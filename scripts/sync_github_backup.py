@@ -7,6 +7,7 @@ and zero files >= 95 MB, and creates a clean git commit ready to push.
 """
 from __future__ import annotations
 
+import argparse
 import fcntl
 import json
 import os
@@ -152,6 +153,10 @@ def audit_repo_before_commit() -> tuple[int, list[str], list[str]]:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--push", action="store_true", help="Push main to configured SSH origin after committing")
+    args = ap.parse_args()
+
     DST.mkdir(parents=True, exist_ok=True)
     if not (DST / ".git").exists():
         run(["git", "init", "-b", "main"], cwd=DST)
@@ -220,6 +225,11 @@ def main() -> int:
     else:
         committed = False
 
+    pushed = False
+    if args.push:
+        run(["git", "push", "-u", "origin", "main"], cwd=DST)
+        pushed = True
+
     du = run(["du", "-sh", str(DST)]).stdout.split()[0]
     head = run(["git", "rev-parse", "--short", "HEAD"], cwd=DST).stdout.strip()
     print(json.dumps({
@@ -227,6 +237,7 @@ def main() -> int:
         "repo": str(DST),
         "head": head,
         "committed": committed,
+        "pushed": pushed,
         "finalized": fin_cnt,
         "total_files": total_files,
         "size": du,

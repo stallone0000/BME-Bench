@@ -1,83 +1,84 @@
-# Role B Blind Independent Verification Report — `bme-249-naturecommun-airqtl-dissects-cell`
+# Role B Blind Independent Verification Report — `bme-249-naturecommun-airqtl-dissects-cell` (Round 1)
 
-## 1. Blind Pre-Check & Real-BME-Systems Authenticity
+## Verdict: `needs_a_repair` (Single Genuine Oracle RSS Defect; All Accuracy & Discrimination Checks Pass)
 
-All agent-visible files (`instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/CONTRACT.md`, `environment/bridge.py`, `environment/kinship.py`, `environment/heritability.py`, `environment/smoke.py`, and `PUBLIC-HANDOFF.md`) were inspected strictly prior to any evaluation of `solution/` or Role A artifacts:
+Role B designed and froze a completely blind, independent hidden verifier strictly from `CONTRACT.md`, `bridge.py`, `kinship.py`, `heritability.py`, `smoke.py`, `instruction.md`, and `task.toml` before ever inspecting `solution/`.
 
-- **Day-1 Anonymity & Zero Provenance Leaks**: Every SHA-256 hash matches `PUBLIC-HANDOFF.md`; regex scan across `instruction.md`, `task.toml`, `environment/**`, and `tests/**` found zero paper titles, authors, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal storage paths, or mirror URLs.
-- **Container & Harbor Compliance**: `environment/Dockerfile` builds from authorized `bmebench-base-compbio-gpu:arm64`, keeps default root user, pins `OPENBLAS_NUM_THREADS=OMP_NUM_THREADS=MKL_NUM_THREADS=TORCH_NUM_THREADS=2`, and matches `task.toml` (`cpus=2`, `memory_mb=4096`, `gpus=0`, `verifier.timeout_sec=600.0`).
-- **Real-BME-Systems Authenticity**: The task is genuinely coupled to the upstream repeated-observation single-cell cis-eQTL mixed-model kernels (`kinship.eigen` reduced per-donor kinship eigendecomposition and `heritability.prod` Woodbury-identity quadratic projection), enforced via isolated unprivileged two-stage transport in `bridge.py`.
-- **Contract Consistency**: `CONTRACT.md` is self-consistent, unambiguous, and specifies exact shapes, dtypes, bounds, isolation rules, and all 10 binary evaluation limits without hidden traps.
-
----
-
-## 2. Independent Hidden Verifier Design (`tasks/bme-249-naturecommun-airqtl-dissects-cell/tests/`)
-
-The verifier consists of three fresh, self-contained files (`test.sh`, `verify_suite.py`, `hidden_cohorts.py`) designed strictly from `CONTRACT.md` and executed in-container by Harbor 0.28.0:
-
-1. **Fresh Isolated Execution & Anti-Bypass (`integrity_and_anti_bypass`, 8 cases)**:
-   - Verifies `/workspace/bridge.py`, `/workspace/kinship.py`, and `/workspace/heritability.py` are regular files (no symlinks).
-   - Enforces exact byte-level SHA-256 integrity on `bridge.py` and protected prefixes up to `# --- extension ---` in `kinship.py` and `heritability.py`.
-   - Stages only those three files into a read-only (`0555` dir, `0444` files) temporary directory and sets `/tests` to `0700` while running `bridge.evaluate(..., private=True)` (`uid/gid 65534`, `python3 -I -B`), cleaning up via `trap cleanup EXIT`.
-   - Directly invokes Stage 2 (`worker('infer', ...)`) on synthetic bridge-computed sufficient statistics without running Stage 1, proving zero hidden cross-stage state/file smuggling.
-   - Instruments `bridge.core` to confirm genuine execution through upstream `kinship.eigen` and `heritability.prod`.
-2. **Boundary, Degeneracy & Equivariance Checks (`boundary_and_invariance`, 5 cases)**:
-   - Minimum dimensions (`D=32, M=36, counts in [2,5]`) with duplicate/collinear SNPs, monomorphic all-0/all-2 SNPs, single-heterozygote SNPs, and strongly negative expression (`y ~ -18`).
-   - Maximum donor/count boundary (`D=128, counts up to 32`).
-   - Determinism across repeated isolated runs (`max_abs_diff <= 1e-9`).
-   - Within-group cell-permutation invariance (`rmse_diff <= 5e-3`).
-   - Allele-orientation equivariance (`g -> 2 - g` flips estimated effect signs, enforcing retention of common coded allele orientation).
-3. **12 Adversarial Hidden Cohorts Across 6 Distinct Biomedical Regimes (12 regime cases + 10 exact `CONTRACT.md` SLA cases)**:
-   - `paired_ld_core` (2 cohorts: `R1_paired_ld_core_a/b`): High-LD (`rho 0.48–0.80`, AR(1) and 2-block LD) multi-causal cis panels with paired donor sharing and common coded alleles (`p in [0.16, 0.84]`).
-   - `ancestry_program_confound` (2 cohorts: `R2_ancestry_program_a/b`): 4-cluster admixed population structure (`r_pop=5–6`) coupled with 10–11 trans expression programs tracking ancestry and sampling depth.
-   - `imbalanced_asymmetric_recovery` (2 cohorts: `R3_imbalanced_recovery_a/b`): Severe state- and ancestry-correlated cell count imbalance (`2..32` cells/group) and asymmetric state-specific donor variances.
-   - `nonlinear_quality_outliers` (2 cohorts: `R4_nonlinear_outliers_a/b`): Strong gene-specific nonlinear cell-quality confounding (`q, q^2, tanh, sin`) with group-shifted quality distributions plus 3.6%–4.2% scattered and whole-cell burst outliers (`±7..15`).
-   - `reversal_and_restricted_stress` (2 cohorts: `R5_reversal_stress_a/b`): High shared-donor variance requiring cross-state `K` cancellation and paired-state shrinkage, with enriched 2-causal reversals and state-restricted variants under LD.
-   - `heteroskedastic_collinear_shift` (2 cohorts: `R6_het_collinear_a/b`): Wide gene-dependent noise heteroskedasticity, near-collinear SNP pairs, negative expression baselines (`mu ~ -2.5..-3.0`), and combined nuisances.
-   - `contract_12cohort_sla` (10 cases): Exact float64 Pool (mean of 12 cohort RMSEs) and Worst (max of 12 cohort RMSEs) against all 10 `CONTRACT.md` limits.
-4. **Resource Budget (`resource_budget`, 2 cases)**:
-   - Peak RSS `<= 3072 MiB` (`3 GiB`) and total 12-cohort wall-clock runtime `<= 600 s`.
+- **Pre-Check (Anonymity, Authenticity, Contract Clarity)**: **PASS**.
+  - All 8 public files match `PUBLIC-HANDOFF.md` SHA-256 digests verbatim.
+  - Zero bibliographic, author, paper-title, venue, DOI, arXiv, GitHub, username, hostname, internal path, or mirror leaks across `instruction.md`, `task.toml`, and `environment/**`.
+  - `environment/Dockerfile` uses `bmebench-base-compbio-gpu:arm64` and retains the default root user required by Harbor Codex.
+  - Real-BME-systems authenticity verified: integrates directly through upstream `airqtl` repeated-observation mixed-model kernels (`kinship.eigen` + `heritability.prod`) for paired-state single-cell cis-eQTL dissection under donor sample-sheet permutations.
+- **Wrong-Control Discrimination**: **PASS** (`8/8` independent wrong/shortcut controls score `0.0`, including `nop`, `standalone_bypass`, `decoupled_static`, two strong competent classical baselines, the archived Round 0 `gpt-6.2-sol medium` winning solution, and two Round-1 partial-alignment shortcuts paired with the Round 0 winning BMA `heritability.py`).
+- **Native Harbor 0.28.0 Double Baseline**:
+  - `nop`: `reward = 0.0` (`8/39` pass, `0` Harbor exceptions, `6.7s`, `172.9 MiB`).
+  - `oracle`: `reward = 0.0` (`87/88` pass, `1/88` fail, `0` Harbor exceptions, `43.55s` verify time):
+    - Passed **87/88** checks including **100%** of integrity/engine checks, interface/edge probes, mathematical invariances (`0.00000` on determinism, within-group cell permutation, and `g -> 2 - g` allele recoding), all 6 regimes, all 12 aggregate accuracy gates (**+19.8% to +54.4% headroom**), and wall time (`43.55s <= 400.0s`).
+    - **FAILED 1 check — `resource_budget/peak_rss_le_384mib`: `392.66 MiB > 384.0 MiB`** (`-2.3%` headroom).
 
 ---
 
-## 3. Wrong-Control Discrimination Matrix & Blind Independent Reference
+## Defect Requiring Role A Repair (Single Pass)
 
-All 5 wrong controls (kept privately in `b-controls/`) and an independent blind reference solver (written purely from `CONTRACT.md` without viewing `solution/`) were executed against the frozen `/tests/test.sh` inside Docker (`--cpus=2`, thread caps = 2):
-
-| Candidate | Description | Reward | Cases Passed | Failed Families / Binding SLA Failures |
-|---|---|---:|---:|---|
-| Control 1: `1_nop` | Untouched starter workspace (`NotImplementedError`) | **0.0** | 8 / 26 | Fails Stage-1/2 execution across all 6 regimes, boundary/invariance, anti-bypass, SLA |
-| Control 2: `2_standalone_bypass` | Modified `bridge.py` bypass | **0.0** | 5 / 7 | Immediately rejected by `integrity_and_anti_bypass` (`exact_bytes_bridge.py` SHA-256 mismatch) |
-| Control 3: `3_decoupled_static` | Linear quality, group means, top-8 PCA, diagonal static `K=0.25I`, Ridge `infer` | **0.0** | 14 / 37 | Fails **10/10** SLA gates (`shared -11.0%/-12.5%`, `restricted -16.5%/-30.1%`, `reversed -62.6%/-59.6%`, `null -232.2%/-267.8%`, `spurious -304.8%/-368.2%`) and all **6/6** regimes |
-| Control 4: `4_strong_competent_lasso_bic` | Full robust Stage 1 (nonlinear quality + Huber + SVD + paired `K` + kinship) + bug-free joint 12D LASSO + BIC + OLS debiasing | **0.0** | 22 / 37 | Fails **3/10** SLA gates (`shared worst 0.1616 > 0.1550 [-4.3%]`, `spurious pool 0.0342 > 0.0257 [-33.1%]`, `spurious worst 0.0405 > 0.0330 [-22.8%]`) and **all 6/6** hidden regimes |
-| Control 5: `5_strong_competent_unstructured_eb` | Full robust Stage 1 + bug-free joint 12D unstructured spike-and-slab EB (no paired-state `{shared, restricted, reversed}` coupling) | **0.0** | 20 / 37 | Fails **4/10** SLA gates (`shared -76.7%/-75.3%`, `reversed -103.2%/-92.0%`), Stage-2 isolation, and **all 6/6** hidden regimes |
-| Blind Reference: `6_blind_independent_solver` | Independent Stage 1 + exact 0/1/2-var paired-state BMA written solely from `CONTRACT.md` | **1.0** | 37 / 37 | Passes all 9 families (`12.09s`, `151.3 MiB` RSS; headroom `+27.6%` to `+64.5%`) |
+### Defect 1: `ORACLE_EXCEEDS_CONTRACT_RSS_LIMIT`
+- **Where**: `tasks/bme-249-naturecommun-airqtl-dissects-cell/solution/prepare.py` (`_summarize`, lines 20–36).
+- **Contract Requirement (`CONTRACT.md`)**:
+  - Scored cohorts allow `M = 2560` genes, `D = 96–104` donors, and `2–32` cells per group (including `asymmetric cell recovery`).
+  - `Peak RSS must be at most 384 MiB, measured as the larger of the verifier and child high-water marks (Linux getrusage ru_maxrss in KiB divided by 1024).`
+- **Root Cause**:
+  - `_summarize(y, n, q)` converts all `M = 2560` genes to `float64` at once (`data = y.astype(float)`), allocates `adjusted = data - coef @ basis` and leaves `adjusted` live across the 4-iteration IRLS loop, which simultaneously materializes `coef @ basis`, `loc[:, cells]`, `resid`, and `step` (~6 full `(2560, N_state)` `float64` arrays in memory at once).
+  - By contrast, `solution/infer.py` already chunks over `128` genes, and Role B's independent blind reference solver chunks `_robust_state_summarize` over `512` genes and peaks at only **`264.5 MiB`** on the exact same 24 cohorts.
+- **Reproducible Counterexample**:
+  - Cohort `asymmetric_recovery_c3` generated by `tests/hidden_cohorts.py:generate_cohort(REGIME_SPECS[2], cohort_idx=3, seed=20261433)`:
+    - Strictly in-contract dimensions: `M = 2560`, `P = 6`, `D = 104`, `counts` in `[2, 32]`, state 0 total `n0 = 2066` cells (mean `19.9`/group, range `9..32`), state 1 total `n1 = 469` cells (mean `4.5`/group, range `2..9`), overall mean `12.2` cells/group.
+  - Per-process `getrusage` profile inside Docker (`--cpus=2 --memory=4g`):
+    - Verifier (`RUSAGE_SELF`): **`261.4 MiB`** (`+31.9%` headroom under `384 MiB`).
+    - Blind reference solver (`RUSAGE_CHILDREN`): **`264.5 MiB`** (`+31.1%` headroom under `384 MiB`).
+    - Role A `solution/prepare.py` (`RUSAGE_CHILDREN`):
+      - `strong_linkage_c0` (`n0=1147, n1=1371`): `321.0 MiB`
+      - `strong_linkage_c3` (`n0=1409, n1=1351`): `334.3 MiB`
+      - `asymmetric_recovery_c0` (`n0=455, n1=1892`): `367.1 MiB`
+      - `asymmetric_recovery_c3` (`n0=2066, n1=469`): **`391.1 MiB`** (Harbor full run: **`392.66 MiB > 384.0 MiB`**).
+- **Exact One-Pass Fix**:
+  - Process genes in chunks (e.g., `chunk = 256` or `512` genes) inside `_summarize()` in `solution/prepare.py` (computing `energy` across chunks or in-place in `float32`/`float64` blocks, then running the quality projection and 4-step bounded IRLS per gene chunk), preserving identical floating-point math while reducing oracle child peak RSS from `392.7 MiB` to `~210–240 MiB` (`> 37%` headroom under `384 MiB` even up to `32` cells/group).
 
 ---
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+## Independent Hidden Verifier Architecture (`tasks/.../tests/`)
 
-Executed natively via `harbor run -e docker`:
+Files created and frozen in `tasks/bme-249-naturecommun-airqtl-dissects-cell/tests/`:
+- `test.sh` (`chmod +x`): sets `OPENBLAS/OMP/MKL/TORCH/NUMEXPR_NUM_THREADS=2`, runs `verify_suite.py` under a `580s` watchdog with `trap cleanup EXIT`, and guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt` even on crashes/timeouts.
+- `hidden_cohorts.py`: independent chunked synthetic cohort and probe generator (zero shared code with Role A) covering all `CONTRACT.md` physics and stresses.
+- `verify_suite.py`: stages ONLY the three regular files (`bridge.py`, `kinship.py`, `heritability.py`, no symlinks) into a read-only `0555`/`0444` temp directory, verifies exact protected byte SHA-256 digests, instruments `bridge.evaluate(..., private=True)` to verify `kinship.eigen` and `heritability.prod` each execute exactly once per evaluation while capturing `z`, and scores **88 total checks across 11 families**:
+  1. `integrity_and_engine` (7 checks): regular files, exact protected bytes for `bridge.py` + `kinship.py` + `heritability.py` prefixes, protected kernel execution count across all 30+ evaluations.
+  2. `interface_and_edge_probes` (4 checks): small negative expression (`D=32, M=36`), upper counts (`D=128, M=96, counts up to 32`), degenerate dosages (constant/duplicate/complementary/single-carrier + negative expression), and Stage-2 isolated `infer()` test on freshly synthesized projected statistics without invoking `prepare()`.
+  3. `mathematical_invariances` (3 checks): repeat determinism (`<= 1e-9`), within-group cell+quality permutation (`RMS <= 0.005`), simultaneous allele recoding `g -> 2 - g` (`RMS(beta(g)+beta(2-g)) <= 0.005` over true nonzero entries).
+  4–9. **6 Adversarial Biomedical Regimes** (`4` independent `M=2560, D in 96..104` cohorts each = `24` scored cohorts; 10 checks per regime = 60 checks):
+     - `regime_1_strong_linkage` (high within-panel LD `rho in [0.76, 0.88]`)
+     - `regime_2_population_structure` (clustered/admixed ancestry shifting both allele frequencies and broad expression programs)
+     - `regime_3_asymmetric_recovery` (severe state/donor cell-count skew `2..9` vs `9..32` + depth-linked programs)
+     - `regime_4_shifting_quality` (strong nonlinear gene- and state-dependent quality curves shifting with depth/donor/state + elevated bursts)
+     - `regime_5_correlated_manifest` (`40%` shared manifest swaps across both states + asymmetric corruption retaining `~54%` vs `~22%` correct labels)
+     - `regime_6_variable_precision` (`24%` high-noise libraries at `2.0–2.6×` cell SD + heavier bursts and state variance)
+  10. `accuracy_aggregate_gates` (12 checks): exact float64 Pool and Worst-regime limits for all 6 `CONTRACT.md` error metrics (inclusive, no rounding).
+  11. `resource_budget` (2 checks): wall time `<= 400.0s` and peak RSS `<= 384.0 MiB`.
 
-- **Harbor `oracle`**: `reward.txt = 1.0`, **37 / 37** checks passed, **0** Harbor exceptions, full verifier wall-clock **20.64 s** (12 cohorts: **14.03 s**; `verifier.timeout_sec = 600.0` is **29.1×** oracle verify time), peak RSS **153.5 MiB** (`<= 3072 MiB`).
-  - Determinism: `max_abs_diff = 0.000e+00`
-  - Within-group cell permutation invariance: `rmse_diff = 7.151e-16`
-  - Allele orientation equivariance: `flip_err = 0.0000` vs `same_sign_err = 0.6514`
-- **Harbor `nop`**: `reward.txt = 0.0`, **8 / 26** checks passed (18 failed), **0** Harbor exceptions, verifier wall-clock **4.79 s**.
+---
 
-### Oracle vs Strong Competent Baselines vs `CONTRACT.md` Thresholds
+## Complete Numeric Comparison: Oracle vs Blind Reference vs Wrong Controls vs Contract Limits
 
-| Metric (12-cohort float64) | `CONTRACT.md` Limit | Harbor `oracle` | Oracle Headroom | Control 4 (`lasso_bic`) | Control 5 (`unstruct_eb`) |
-|---|---:|---:|---:|---:|---:|
-| Shared nonzero — Pool | 0.1360 | **0.1008** | **+25.9%** | 0.1339 (+1.5%) | 0.2403 (-76.7%) |
-| Shared nonzero — Worst | 0.1550 | **0.1192** | **+23.1%** | **0.1616 (-4.3%)** | **0.2718 (-75.3%)** |
-| Restricted — Pool | 0.1100 | **0.0787** | **+28.4%** | 0.0671 (+39.0%) | 0.0874 (+20.6%) |
-| Restricted — Worst | 0.1240 | **0.0953** | **+23.2%** | 0.0787 (+36.5%) | 0.1005 (+18.9%) |
-| Reversed — Pool | 0.0910 | **0.0732** | **+19.5%** | 0.0884 (+2.9%) | **0.1849 (-103.2%)** |
-| Reversed — Worst | 0.1120 | **0.0890** | **+20.5%** | 0.1030 (+8.1%) | **0.2151 (-92.0%)** |
-| Null in both states — Pool | 0.0284 | **0.0176** | **+38.2%** | 0.0233 (+18.1%) | 0.0078 (+72.5%) |
-| Null in both states — Worst | 0.0340 | **0.0205** | **+39.7%** | 0.0263 (+22.6%) | 0.0115 (+66.1%) |
-| Spurious state diff — Pool | 0.0257 | **0.0139** | **+45.7%** | **0.0342 (-33.1%)** | 0.0225 (+12.5%) |
-| Spurious state diff — Worst | 0.0330 | **0.0224** | **+32.1%** | **0.0405 (-22.8%)** | 0.0304 (+7.8%) |
+| Candidate | Reward | Pass / Total | Failed Families | Time (s) | Peak RSS (MiB) | Loc Pool / Worst (`0.337 / 0.434`) | Shared Pool / Worst (`0.118 / 0.127`) | Restr Pool / Worst (`0.083 / 0.094`) | Rev Pool / Worst (`0.0645 / 0.070`) | Null Pool / Worst (`0.0195 / 0.0240`) | SpurDiff Pool / Worst (`0.0122 / 0.0161`) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Harbor `oracle`** | **0.0*** | 87/88 | 1 (`resource_budget`) | 43.6 | **392.7 (FAIL)** | `0.2310 / 0.2717` (+31.5% / +37.4%) | `0.0887 / 0.0929` (+24.8% / +26.9%) | `0.0565 / 0.0588` (+31.9% / +37.4%) | `0.0495 / 0.0558` (+23.3% / +20.2%) | `0.0156 / 0.0172` (+19.8% / +28.5%) | `0.0061 / 0.0073` (+49.7% / +54.4%) |
+| **Role B `blind_ref`** | **1.0** | 88/88 | 0 | 37.5 | 264.5 (+31.1%) | `0.2793 / 0.3534` (+17.1% / +18.6%) | `0.0965 / 0.1012` (+18.2% / +20.3%) | `0.0674 / 0.0770` (+18.8% / +18.1%) | `0.0492 / 0.0542` (+23.7% / +22.6%) | `0.0150 / 0.0163` (+22.9% / +32.2%) | `0.0062 / 0.0094` (+48.9% / +41.4%) |
+| **Harbor `nop`** | **0.0** | 8/39 | 10 | 6.7 | 172.9 | N/A | N/A | N/A | N/A | N/A | N/A |
+| **Ctrl 1: `nop` (local)** | **0.0** | 8/39 | 10 | 6.9 | 168.5 | N/A | N/A | N/A | N/A | N/A | N/A |
+| **Ctrl 2: `standalone_bypass`** | **0.0** | 7/8 | 1 (`integrity_and_engine`) | 0.0 | 54.5 | N/A | N/A | N/A | N/A | N/A | N/A |
+| **Ctrl 3: `decoupled_static`** | **0.0** | 40/88 | 7 | 10.7 | 256.5 | `1.1948 / 1.5142` | `0.3240 / 0.3704` | `0.2599 / 0.3137` | `0.3227 / 0.3584` | `0.1719 / 0.2612` | `0.2031 / 0.2763` |
+| **Ctrl 4: `strong_competent_indep_align_bic`** | **0.0** | 43/88 | 7 | 33.9 | 229.3 | `0.8078 / 1.1939` | `0.2993 / 0.3261` | `0.1792 / 0.2051` | `0.2708 / 0.3034` | `0.0258 / 0.0289` | `0.0679 / 0.0822` |
+| **Ctrl 5: `strong_competent_aligned_unstruct_eb`** | **0.0** | 64/88 | 7 | 31.5 | 264.6 | `0.2793 / 0.3534` | `0.1312 / 0.1514` | `0.0887 / 0.0982` | `0.1156 / 0.1290` | `0.0169 / 0.0182` | `0.0248 / 0.0287` |
+| **Ctrl 6: `r0_sol62m_winner` (Round 0 archive)** | **0.0** | 48/88 | 7 | 52.5 | 257.5 | `1.1144 / 1.4842` | `0.3549 / 0.3818` | `0.2504 / 0.2604` | `0.3362 / 0.3582` | `0.0095 / 0.0134` | `0.0274 / 0.0314` |
+| **Ctrl 7: `indep_align + r0_bma`** | **0.0** | 53/88 | 6 | 36.0 | 231.1 | `0.8078 / 1.1939` | `0.2838 / 0.3347` | `0.1787 / 0.2065` | `0.2488 / 0.2950` | `0.0149 / 0.0159` | `0.0573 / 0.0730` |
+| **Ctrl 8: `cross_state_only + r0_bma`** | **0.0** | 56/88 | 7 | 39.4 | 264.6 | `1.1197 / 1.4947` | `0.3585 / 0.3721` | `0.2447 / 0.2539` | `0.3138 / 0.3365` | `0.0092 / 0.0131` | `0.0073 / 0.0099` |
 
-Every one of the 10 continuous SLAs achieves **`>= 19.5%` oracle headroom** (`19.5%–28.4%` on the binding non-null axes), all 5 independent wrong controls score `0.0`, and Docker images/containers are clean. Status: **`ready_for_c`**.
+\* Once Role A chunks `_summarize()` in `solution/prepare.py` to keep child RSS comfortably below `384.0 MiB` (matching `solution/infer.py`), `harbor_oracle` will pass `88/88` (`reward = 1.0`) with `>= 19.8%` headroom on every accuracy gate, `~89%` wall-time headroom, and `> 35%` RSS headroom.

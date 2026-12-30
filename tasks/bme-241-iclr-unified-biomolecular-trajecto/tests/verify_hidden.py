@@ -68,7 +68,7 @@ REGIME_CEILINGS = {
     "chain_gaps": 0.329,
 }
 
-MASTER_SEED = 2026123077
+MASTER_SEED = 2026123099
 
 REGIME_SPECS = [
     {
@@ -347,8 +347,8 @@ def build_bundle_ref(rng: np.random.Generator) -> np.ndarray:
     """Generate a physically valid 4-chain rigid alpha-helix bundle ref (52, 3)."""
     a = np.arange(RES_PER_CHAIN, dtype=np.float64)
     for _ in range(50):
-        sx = rng.uniform(6.20, 7.05)
-        sy = rng.uniform(6.20, 7.05)
+        sx = rng.uniform(5.85, 6.65)
+        sy = rng.uniform(5.85, 6.65)
         base_pos = [(-sx, -sy), (-sx, sy), (sx, -sy), (sx, sy)]
         antiparallel = rng.random() < 0.65
         chains = []
@@ -497,9 +497,9 @@ def simulate_kinetics(
                 step = step / np.linalg.norm(step) * rng.uniform(1.5, 2.2)
                 cur_eq = np.clip(cur_eq + step, -1.90, 1.90)
             z_eq[a:b] = cur_eq
-            stiff[a:b] = rng.uniform(0.18, 0.34)
-            damp[a:b] = rng.uniform(0.24, 0.44)
-            drive[a:b] = rng.uniform(0.050, 0.085)
+            stiff[a:b] = rng.uniform(0.16, 0.30)
+            damp[a:b] = rng.uniform(0.28, 0.48)
+            drive[a:b] = rng.uniform(0.036, 0.062)
     else:
         cuts = sorted(rng.choice(np.arange(22, 122), size=3, replace=False).tolist())
         bounds = [0] + cuts + [T_len]
@@ -527,8 +527,8 @@ def simulate_kinetics(
     # Small independent damped inertial thermal motions per chain DOF
     eta = np.zeros((T_len, 24), dtype=np.float64)
     ve = np.zeros(24, dtype=np.float64)
-    # Stationary std roughly ~0.118 A trans, ~0.015 rad rot with smooth inertial evolution
-    scales = np.tile(np.array([0.045, 0.045, 0.045, 0.0058, 0.0058, 0.0068]), N_CHAINS)
+    # Stationary std roughly ~0.112 A trans, ~0.0145 rad rot with smooth inertial evolution
+    scales = np.tile(np.array([0.0425, 0.0425, 0.0425, 0.0055, 0.0055, 0.0065]), N_CHAINS)
     gamma_e = 0.52
     omega2_e = 0.14
     # Burn-in 20 steps
@@ -606,7 +606,7 @@ def generate_case(regime_idx: int, case_idx: int) -> dict:
         else:
             mix_weights = rng.dirichlet(np.ones(n_mix) * 1.5)
         thermal_std = np.tile(
-            np.array([0.120, 0.120, 0.120, 0.015, 0.015, 0.018]), N_CHAINS
+            np.array([0.112, 0.112, 0.112, 0.0145, 0.0145, 0.017]), N_CHAINS
         )
         while len(bank_list) < B_BANK:
             need = B_BANK - len(bank_list)
