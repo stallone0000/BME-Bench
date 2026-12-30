@@ -1,0 +1,58 @@
+    @staticmethod
+    def blur_matrix(n, radius, x):
+        # Dirichlet heat operator in the sine basis
+        k = torch.arange(1,n-1,device=x.device,dtype=x.dtype)
+        p = k * (torch.pi/(n-1))
+        vec = torch.sin(k[:,None]*p[None,:])
+        weight = torch.exp(-.5*(radius*p).square())
+        return torch.nn.functional.pad((vec*weight)@vec.T*(2/(n-1)),(1,1,1,1))
+
+    def filter_field(self, x):
+        for i,a in enumerate(self.kernels):
+            x = (x.transpose(i,3) @ a).transpose(i,3)
+        return x
+
+    def sample(self, x, shift):
+        import torch.nn.functional as F
+        grid = self.base+shift*self.units
+        val = F.grid_sample(x.movedim(3,0)[None],grid[None],
+                            padding_mode='border',align_corners=True)
+        return val[0].movedim(0,3)
+
+    def advance(self, field, gradient, spacing, scale, index, count):
+        import torch.nn.functional as F
+        if index == 0:
+            self.base = F.affine_grid(torch.eye(3,4,device=field.device)[None],
+                                      (1,1,*field.shape[:3]),align_corners=True)[0]
+            self.units = field.new_tensor([2/(n-1) for n in field.shape[:3][::-1]])
+            self.inside = (self.base.abs().amax(-1,keepdim=True)<.9999)
+            radius = {4:1.14,2:1.76,1:3.4}[scale]
+            self.kernels = [self.blur_matrix(n,radius*(.65 if i==0 else 1),field)
+                            for i,n in enumerate(field.shape[:3])]
+            self.cut = [self.blur_matrix(n,.8,field) for n in field.shape[:3]]
+            self.m = torch.zeros_like(field)
+            self.v = torch.zeros_like(field)
+        g = self.filter_field(gradient)
+        self.m.lerp_(g,.35)
+        self.v.lerp_(g.square().mean(-1,keepdim=True).expand_as(g),.10)
+        m = self.m/(1-.65**(index+1))
+        v = self.v/(1-.90**(index+1))
+        d = self.filter_field(m/(v+.05*v.mean()+1e-16).sqrt())
+        d[...,2] *= .48
+        rate = {4:.26,2:.21,1:.15}[scale]*(1-.93*index/max(1,count-1))
+        velocity = -rate*d
+        trial = (velocity+self.sample(field,velocity))*self.inside
+        if index==0 and scale<4 or index==count-1:
+            self.kernels, self.cut = self.cut, self.kernels
+            a = self.filter_field(trial)
+            trial = 2*a-self.filter_field(a)
+            self.kernels, self.cut = self.cut, self.kernels
+        delta = trial-field
+        return field+delta*(.62/delta.norm(dim=-1).amax().clamp_min(.62))
+
+    def inverse(self,field,spacing):
+        v = -field
+        for _ in range(28):
+            v = torch.lerp(v,-self.sample(field,v),.64)*self.inside
+        err = field+self.sample(v,field)
+        return (v-.45*self.sample(err,v))*self.inside

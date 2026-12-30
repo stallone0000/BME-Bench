@@ -1,0 +1,456 @@
+{
+  "counts": {
+    "total": 21,
+    "pass": 18,
+    "fail": 3
+  },
+  "reward": 0.0,
+  "elapsed_sec": 102.6699248291552,
+  "families": {
+    "integrity_and_immutability": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0,
+      "passed": true
+    },
+    "smoke_and_interface": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "address_commitments": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "per_epoch_conservation": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_fidelity_pooled": {
+      "total": 6,
+      "pass": 5,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_fidelity_worst": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "repeatability_and_statelessness": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "resource_and_lifecycle": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_immutability",
+      "name": "submission_bytes_and_markers",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "workspace_unmodified",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "isolated_compiler_startup",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "smoke_and_interface",
+      "name": "smoke_panel_contract_and_replay",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "address_commitments",
+      "name": "all_96_calls_banks_masks_admissions_retired",
+      "passed": false,
+      "detail": {
+        "passed": 1,
+        "total": 96,
+        "sample_failures": [
+          "R1_sliding_locus/scan0/ep0: Bank balance violated: counts=[8, 9, 4, 7, 2] (expected [6,6,6,6,6])",
+          "R1_sliding_locus/scan0/ep1: Bank balance violated: counts=[7, 4, 4, 6, 9] (expected [6,6,6,6,6]); Per-transition admissions=16 > 4; Cumulative scan admissions=16 > 9",
+          "R1_sliding_locus/scan0/ep2: Bank balance violated: counts=[6, 5, 4, 6, 9] (expected [6,6,6,6,6]); Retired positions re-entered cache: [26, 36]; Per-transition admissions=10 > 4; Cumulative scan admissions=26 > 9",
+          "R1_sliding_locus/scan0/ep3: Bank balance violated: counts=[6, 5, 7, 8, 4] (expected [6,6,6,6,6]); Retired positions re-entered cache: [2, 16, 18, 21, 25, 41]; Per-transition admissions=17 > 4; Cumulative scan admissions=43 > 9",
+          "R1_sliding_locus/scan1/ep0: Bank balance violated: counts=[6, 7, 6, 6, 5] (expected [6,6,6,6,6])",
+          "R1_sliding_locus/scan1/ep1: Bank balance violated: counts=[7, 4, 7, 3, 9] (expected [6,6,6,6,6]); Per-transition admissions=13 > 4; Cumulative scan admissions=13 > 9",
+          "R1_sliding_locus/scan1/ep2: Bank balance violated: counts=[9, 5, 5, 2, 9] (expected [6,6,6,6,6]); Retired positions re-entered cache: [60, 66, 70, 71, 80]; Per-transition admissions=10 > 4; Cumulative scan admissions=23 > 9",
+          "R1_sliding_locus/scan1/ep3: Bank balance violated: counts=[9, 4, 6, 3, 8] (expected [6,6,6,6,6]); Retired positions re-entered cache: [2, 15, 22, 44, 60, 61]; Per-transition admissions=11 > 4; Cumulative scan admissions=34 > 9",
+          "R1_sliding_locus/scan2/ep1: Bank balance violated: counts=[6, 4, 8, 6, 6] (expected [6,6,6,6,6]); Per-transition admissions=12 > 4; Cumulative scan admissions=12 > 9",
+          "R1_sliding_locus/scan2/ep2: Bank balance violated: counts=[7, 6, 5, 8, 4] (expected [6,6,6,6,6]); Retired positions re-entered cache: [8, 26, 41, 62]; Per-transition admissions=15 > 4; Cumulative scan admissions=27 > 9"
+        ]
+      }
+    },
+    {
+      "family": "per_epoch_conservation",
+      "name": "all_96_calls_exact_conservation_1e-6",
+      "passed": false,
+      "detail": {
+        "passed": 0,
+        "total": 96,
+        "max_intact": 0.0673343041528361,
+        "max_masked": 0.08018249385134342,
+        "max_occupancy": 0.11312735213156123,
+        "sample_failures": [
+          "R1_sliding_locus/scan0/ep0: intact=2.067e-14, masked=4.146e-14, occ=3.562e-02",
+          "R1_sliding_locus/scan0/ep1: intact=4.475e-02, masked=6.018e-02, occ=3.157e-02",
+          "R1_sliding_locus/scan0/ep2: intact=4.352e-02, masked=4.176e-02, occ=3.418e-02",
+          "R1_sliding_locus/scan0/ep3: intact=3.786e-02, masked=2.381e-02, occ=2.708e-02",
+          "R1_sliding_locus/scan1/ep0: intact=5.809e-10, masked=7.493e-10, occ=6.436e-02",
+          "R1_sliding_locus/scan1/ep1: intact=2.969e-02, masked=4.536e-02, occ=6.809e-02",
+          "R1_sliding_locus/scan1/ep2: intact=4.224e-02, masked=5.737e-02, occ=3.988e-02",
+          "R1_sliding_locus/scan1/ep3: intact=1.928e-02, masked=6.097e-02, occ=2.618e-02",
+          "R1_sliding_locus/scan2/ep0: intact=2.173e-11, masked=1.816e-11, occ=5.573e-02",
+          "R1_sliding_locus/scan2/ep1: intact=3.354e-02, masked=2.555e-02, occ=5.282e-02"
+        ]
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_state",
+      "passed": true,
+      "detail": {
+        "value": 0.10781846416660623,
+        "limit": 0.139,
+        "headroom_pct": 22.432759592369624
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_response",
+      "passed": true,
+      "detail": {
+        "value": 0.06303168438102262,
+        "limit": 0.0915,
+        "headroom_pct": 31.112913244784018
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_occupancy",
+      "passed": true,
+      "detail": {
+        "value": 0.04294127834474045,
+        "limit": 0.0495,
+        "headroom_pct": 13.249942737898083
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_readout",
+      "passed": true,
+      "detail": {
+        "value": 0.07416276731523751,
+        "limit": 0.094,
+        "headroom_pct": 21.103439026343075
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_cache",
+      "passed": true,
+      "detail": {
+        "value": 0.10023185603941481,
+        "limit": 0.125,
+        "headroom_pct": 19.814515168468148
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_drift",
+      "passed": false,
+      "detail": {
+        "value": 0.1421111095557431,
+        "limit": 0.139,
+        "headroom_pct": -2.238208313484238
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_state",
+      "passed": true,
+      "detail": {
+        "value": 0.11442909042041677,
+        "limit": 0.151,
+        "headroom_pct": 24.219145416942535,
+        "by_regime": {
+          "R1_sliding_locus": 0.11364266711727855,
+          "R2_hotspot_jump": 0.10388435162181837,
+          "R3_bank_skew_overlap": 0.10373095435491803,
+          "R4_fragmented_n_dense": 0.10107046741861482,
+          "R5_oscillating_staleness": 0.11442909042041677,
+          "R6_asymmetric_narrow_intervals": 0.11015325406659084
+        }
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_response",
+      "passed": true,
+      "detail": {
+        "value": 0.06921189930454641,
+        "limit": 0.1,
+        "headroom_pct": 30.788100695453597,
+        "by_regime": {
+          "R1_sliding_locus": 0.06921189930454641,
+          "R2_hotspot_jump": 0.06361139603339404,
+          "R3_bank_skew_overlap": 0.06120988837669336,
+          "R4_fragmented_n_dense": 0.05297230372406861,
+          "R5_oscillating_staleness": 0.06656571976839332,
+          "R6_asymmetric_narrow_intervals": 0.06461889907903999
+        }
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_occupancy",
+      "passed": true,
+      "detail": {
+        "value": 0.044453794259571064,
+        "limit": 0.054,
+        "headroom_pct": 17.678158778572104,
+        "by_regime": {
+          "R1_sliding_locus": 0.04339640398660294,
+          "R2_hotspot_jump": 0.04242931240917176,
+          "R3_bank_skew_overlap": 0.04275869743158873,
+          "R4_fragmented_n_dense": 0.04277448404459527,
+          "R5_oscillating_staleness": 0.044453794259571064,
+          "R6_asymmetric_narrow_intervals": 0.041834977936912904
+        }
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_readout",
+      "passed": true,
+      "detail": {
+        "value": 0.08481831557347749,
+        "limit": 0.107,
+        "headroom_pct": 20.730546193011687,
+        "by_regime": {
+          "R1_sliding_locus": 0.07088582289472732,
+          "R2_hotspot_jump": 0.07430773143063983,
+          "R3_bank_skew_overlap": 0.06531992109629901,
+          "R4_fragmented_n_dense": 0.06866828094355609,
+          "R5_oscillating_staleness": 0.08481831557347749,
+          "R6_asymmetric_narrow_intervals": 0.08097653195272533
+        }
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_cache",
+      "passed": true,
+      "detail": {
+        "value": 0.10565967833477348,
+        "limit": 0.1335,
+        "headroom_pct": 20.85417353200489,
+        "by_regime": {
+          "R1_sliding_locus": 0.1050829316780534,
+          "R2_hotspot_jump": 0.09310772337690008,
+          "R3_bank_skew_overlap": 0.09614579485038349,
+          "R4_fragmented_n_dense": 0.09755830081939612,
+          "R5_oscillating_staleness": 0.10565967833477348,
+          "R6_asymmetric_narrow_intervals": 0.10383670717698226
+        }
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_drift",
+      "passed": true,
+      "detail": {
+        "value": 0.15101490059056735,
+        "limit": 0.152,
+        "headroom_pct": 0.6480917167320025,
+        "by_regime": {
+          "R1_sliding_locus": 0.14926352371532772,
+          "R2_hotspot_jump": 0.13957481228883478,
+          "R3_bank_skew_overlap": 0.13348243984153865,
+          "R4_fragmented_n_dense": 0.13486440321050489,
+          "R5_oscillating_staleness": 0.14446657768768517,
+          "R6_asymmetric_narrow_intervals": 0.15101490059056735
+        }
+      }
+    },
+    {
+      "family": "repeatability_and_statelessness",
+      "name": "interleaved_identical_calls_with_history",
+      "passed": true,
+      "detail": {
+        "probes": [
+          {
+            "name": "R1_sliding_locus/scan0/ep0_after_R2_hotspot_jump",
+            "ok": true,
+            "ids_identical": true,
+            "max_bias_diff": 0.0
+          },
+          {
+            "name": "R3_bank_skew_overlap/scan1/ep2_after_R5_oscillating_staleness",
+            "ok": true,
+            "ids_identical": true,
+            "max_bias_diff": 0.0
+          },
+          {
+            "name": "R5_oscillating_staleness/scan2/ep3_after_R6_asymmetric_narrow_intervals",
+            "ok": true,
+            "ids_identical": true,
+            "max_bias_diff": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "family": "resource_and_lifecycle",
+      "name": "combined_peak_rss_below_3gib",
+      "passed": true,
+      "detail": {
+        "worker_max_rss_kib": 684568,
+        "child_max_rss_kib": 764328,
+        "sum_max_rss_kib": 1448896,
+        "limit_kib": 3145728
+      }
+    },
+    {
+      "family": "resource_and_lifecycle",
+      "name": "compiler_clean_exit_within_10s",
+      "passed": true,
+      "detail": {
+        "child_exit_code": 0,
+        "child_exit_sec": 0.3821547501720488,
+        "worker_rc": 0,
+        "worker_timed_out": false,
+        "worker_elapsed_sec": 101.59536556620151
+      }
+    }
+  ],
+  "summary": {
+    "pooled": {
+      "State": 0.10781846416660623,
+      "Response": 0.06303168438102262,
+      "Occupancy": 0.04294127834474045,
+      "Readout": 0.07416276731523751,
+      "Cache": 0.10023185603941481,
+      "Drift": 0.1421111095557431
+    },
+    "worst": {
+      "State": 0.11442909042041677,
+      "Response": 0.06921189930454641,
+      "Occupancy": 0.044453794259571064,
+      "Readout": 0.08481831557347749,
+      "Cache": 0.10565967833477348,
+      "Drift": 0.15101490059056735
+    },
+    "regimes": {
+      "R1_sliding_locus": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.11364266711727855,
+          "Response": 0.06921189930454641,
+          "Occupancy": 0.04339640398660294,
+          "Readout": 0.07088582289472732,
+          "Cache": 0.1050829316780534,
+          "Drift": 0.14926352371532772
+        }
+      },
+      "R2_hotspot_jump": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.10388435162181837,
+          "Response": 0.06361139603339404,
+          "Occupancy": 0.04242931240917176,
+          "Readout": 0.07430773143063983,
+          "Cache": 0.09310772337690008,
+          "Drift": 0.13957481228883478
+        }
+      },
+      "R3_bank_skew_overlap": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.10373095435491803,
+          "Response": 0.06120988837669336,
+          "Occupancy": 0.04275869743158873,
+          "Readout": 0.06531992109629901,
+          "Cache": 0.09614579485038349,
+          "Drift": 0.13348243984153865
+        }
+      },
+      "R4_fragmented_n_dense": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.10107046741861482,
+          "Response": 0.05297230372406861,
+          "Occupancy": 0.04277448404459527,
+          "Readout": 0.06866828094355609,
+          "Cache": 0.09755830081939612,
+          "Drift": 0.13486440321050489
+        }
+      },
+      "R5_oscillating_staleness": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.11442909042041677,
+          "Response": 0.06656571976839332,
+          "Occupancy": 0.044453794259571064,
+          "Readout": 0.08481831557347749,
+          "Cache": 0.10565967833477348,
+          "Drift": 0.14446657768768517
+        }
+      },
+      "R6_asymmetric_narrow_intervals": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.11015325406659084,
+          "Response": 0.06461889907903999,
+          "Occupancy": 0.041834977936912904,
+          "Readout": 0.08097653195272533,
+          "Cache": 0.10383670717698226,
+          "Drift": 0.15101490059056735
+        }
+      }
+    },
+    "conservation_max": {
+      "intact": 0.0673343041528361,
+      "masked": 0.08018249385134342,
+      "occupancy": 0.11312735213156123
+    },
+    "resource": {
+      "worker_max_rss_kib": 684568,
+      "child_max_rss_kib": 764328,
+      "sum_max_rss_kib": 1448896,
+      "rss_limit_kib": 3145728,
+      "rss_ok": true,
+      "child_exit_code": 0,
+      "child_exit_sec": 0.3821547501720488,
+      "child_exit_ok": true,
+      "worker_time_ok": true
+    }
+  }
+}

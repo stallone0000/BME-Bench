@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p evidence
+./run build >evidence/build.log 2>&1
+for mode in dev stress; do
+    for i in 1 2; do
+        if [ "$mode" = stress ]; then
+            ./run bash /controls/check oracle 8073319 >evidence/$mode$i.log 2>&1
+        else
+            ./run bash /controls/check oracle >evidence/$mode$i.log 2>&1
+        fi
+        tail -6 evidence/$mode$i.log
+    done
+done

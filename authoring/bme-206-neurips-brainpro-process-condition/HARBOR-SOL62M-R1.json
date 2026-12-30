@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-206-neurips-brainpro-process-condition",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-30T10:45:55+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-206-neurips-brainpro-r1-a1-1798626760/bme-206-neurips-brainpro-process__PscQb69",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 54,
+      "verifier_summary": "m\",\n      \"passed\": true,\n      \"detail\": \"pooled=0.672066 <= 2.32 (lower_bound=False)\"\n    },\n    {\n      \"family\": \"pooled_sla_and_resources\",\n      \"name\": \"worst_regime_seam\",\n      \"passed\": true,\n      \"detail\": \"worst_regime=0.719093 <= 2.49 (lower_bound=False)\"\n    },\n    {\n      \"family\": \"pooled_sla_and_resources\",\n      \"name\": \"peak_rss_limit\",\n      \"passed\": true,\n      \"detail\": \"peak_rss=542.1 MiB <= 3072.0 MiB\"\n    },\n    {\n      \"family\": \"pooled_sla_and_resources\",\n      \"name\": \"wall_time_limit\",\n      \"passed\": true,\n      \"detail\": \"elapsed=319.66s <= 580.0s\"\n    }\n  ]\n}\n",
+      "command_executions": 38,
+      "reasoning_output_tokens": 6204,
+      "solve_postmortem": "Total completed items: 4 agent messages, 19 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and inspect `spatial.py`, then implement the live reconstruction path and run the smoke check on CPU.\n[msg 2] The smoke check passes. In local synthetic runs, some corrupted packets still pull the baseline estimates off course. I’ll tighten that part of the filter and recheck the slow branch errors and frame seams.\n[msg 3] The smoke check passes. In local synthetic runs, some corrupted packets still pull the baseline estimates off course. I’ll tighten that part of the filter and recheck the slow branch errors and frame seams.\n[msg 4] The filter now carries the source and baseline estimates between frames and uses the pilot tones to track gain and delay. In local synthetic runs, the boundary correction reduced frame-handoff jumps. I’ll verify the adjoint numerically and check that replay is deterministic across independent sessions.\n[msg 5] Implemented `SpatialLearner.adjoint` and `SpatialLearner.recover`. Recovery estimates the shared and protocol-specific modes on the source clock, tracks gain, delay, and baseline across frames, and downweights suspected contact faults. It also corrects frame handoffs using the previously committed endpoint.\n\nThe smoke check passed. Additional checks confirmed the adjoint against the frozen forward operator, support for read-only inputs, and exact\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la /workspace && cat /workspace/CONTRACT.md && cat /workspace/spatial.py'\n  [exit=0] /bin/bash -lc \"cat smoke.py && ls -a && python3 - <<'PY' import numpy,scipy,threadpoolctl print(threadpoolctl.threadpool_info()) print(numpy.__version__,scipy.__version__) PY\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p = Path('spatial.py') src = p.read_bytes().split(b'    # Extension point\\\\n')[0] p.write_bytes(src + b'''    # Extension p\n  [exit=0] /bin/bash -lc \"cat > /tmp/spatial_synthetic.py <<'PY' import os os.environ['OPENBLAS_NUM_THREADS']='1' os.environ['OMP_NUM_THREADS']='1' import sys sys.path.insert(0,'/workspace') \n  [exit=0] /bin/bash -lc \"cp reconstruction.py /tmp/reconstruction_v1.py python3 - <<'PY' from pathlib import Path p=Path('reconstruction.py') s=p.read_text().replace('initial[4] * (22 + init\n  [exit=0] /bin/bash -lc \"cp reconstruction.py /tmp/reconstruction_v2.py python3 - <<'PY' from pathlib import Path p=Path('reconstruction.py') s=p.read_text() s=s.replace('_HIGH_PILOT = _HIGH\n  [exit=0] /bin/bash -lc \"cp reconstruction.py /tmp/reconstruction_v3.py cp /tmp/spatial_synthetic.py /tmp/spatial_diagnostic.py python3 - <<'PY' from pathlib import Path p=Path('/tmp/spatial\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('reconstruction.py') s=p.read_text().replace('''        coeff = (np.ones((_FRAME, _MODES)), -process[0], -process[1]\n  [exit=0] /bin/bash -lc \"cp reconstruction.py /tmp/reconstruction_v4.py sed -i 's/(ratio - 1.65) \\\\/ 1.15/(ratio - 2.15) \\\\/ 1.2/; s/np.maximum(9, 17 - 2/np.maximum(7, 13 - 2/' reconstructio\n  [exit=0] /bin/bash -lc 'cat Dockerfile && python3 /workspace/smoke.py && python3 -m py_compile spatial.py reconstruction.py'\n  [exit=0] /bin/bash -lc \"cp reconstruction.py /tmp/reconstruction_v5.py python3 - <<'PY' from pathlib import Path p=Path('reconstruction.py') s=p.read_text().replace('_MODES = 9  # Eight sou\n  [exit=0] /bin/bash -lc \"cp /tmp/spatial_synthetic.py /",
+      "elapsed_sec": 795.27,
+      "job_name": "bme-sol-bme-206-neurips-brainpro-r1-a1-1798626760",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

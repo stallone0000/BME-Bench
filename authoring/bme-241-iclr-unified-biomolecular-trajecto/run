@@ -1,0 +1,37 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+a=$PWD
+idtask=${PWD##*/}
+t=$(realpath ../../tasks/$idtask)
+im=bmebench-a-$idtask:r1
+if [[ $1 == build ]]; then docker build --network=none -t "$im" "$t/environment"; exit; fi
+case "$1" in
+oracle) s="$t/solution";;
+*) s="$a/a-controls/$1";;
+esac
+testdir="$t/tests"
+label=${2:-dev}
+dir="$a/evidence/r1/${3:-$1-$label}"
+mkdir -p "$dir"
+name="sql-bme241-r1-$$"
+tempdir=$(mktemp -d)
+cleanup() {
+  if docker container inspect "$name" &>/dev/null; then docker container rm -f "$name" >/dev/null; fi
+  rm -rf "$tempdir"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
+if [[ $label == previous ]]; then
+    testdir="$a/../../easy-pool/${idtask}__round-0/tests"
+elif [[ $label == fresh ]]; then
+    cp "$testdir/"{test.sh,run_verifier.py} "$tempdir/"
+    sed -i "s/^BASE_ENTROPY_SEED = .*/BASE_ENTROPY_SEED = $(cat evidence/r1/fresh.seed)/" "$tempdir/run_verifier.py"
+    testdir="$tempdir"
+fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=3g -v "$testdir:/tests:ro" -v "$s:/solution:ro" -v "$dir:/logs/verifier" "$im" bash -ec '
+ bash /solution/solve.sh
+ if test -e /solution/method.py || test -e /solution/trajectory_fit.py; then python3 smoke.py; fi
+ time bash /tests/test.sh
+ cat /logs/verifier/reward.txt
+ cat /sys/fs/cgroup/memory.peak' 2>&1 | tee "$dir/run.log"

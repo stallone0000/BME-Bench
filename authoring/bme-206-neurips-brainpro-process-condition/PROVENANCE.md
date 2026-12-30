@@ -33,3 +33,9 @@ App. R–S and the checklist caution that process groupings are coarse, residual
 ## Round 1 scope
 
 The pinned tree, license and mapping above are unchanged. Round 1 keeps the extracted spatial forward operator, bank pairing, canonical grouping, upstream 20-sample masking and regional reconstruction loss on the scoring path. The streaming callback, source and instrument phantoms, two-frequency pilot, time-varying fractional channel delays, baseline state, resynchronization and operational error ceilings are engineering extensions. These are synthetic stress tests of the masked reconstruction subsystem. They do not report clinical performance or a model training result.
+
+## Round 2 scope
+
+The commit and extracted CPU code are unchanged. The reference simulator now explicitly passes packetized voltages through MaskedWindow. The grader calls brain_region_aware_reconstruction_loss with T=8.0 and the retained region priorities. It runs both spatial branches through the original nonlinear layers on three pairs of complete recordings. These paths are checked in audit.py. The calibration and per-frame output dimensions are preserved.
+
+The buffered re-referencing stage, feedback compensation, direct cable transients, delayed rebound, motion maps, coupling equations and numerical limits are engineering choices for a synthetic wearable phantom. The near coincidence of rebound and neural topographies is a deliberate identification stressor. Neither the upstream project nor its paper is being credited with this front end. There are no human recordings or clinical claims.

@@ -1,0 +1,20 @@
+cp core/replay.cpp /tmp/replay-v4.cpp
+cp /tmp/replay-v3.cpp core/replay.cpp
+python3 - <<'PY'
+p='core/replay.cpp';s=open(p).read()
+s=s.replace('0.25 + 12.0 * target.handoff + terminal','0.50 + 19.0 * target.handoff + terminal')
+s=s.replace('8.0 + 12.0 * target.handoff + 2 * terminal','5.5 + 14.0 * target.handoff + 1.8 * terminal')
+s=s.replace('8.0 + 70.0 * target.checkpoint + 4.0 * terminal','3.0 + 52.0 * target.checkpoint + (2.5 + 1.9 * std::max(0, 10 - next_checkpoint[t])) * terminal')
+s=s.replace('std::sqrt(22.0)','std::sqrt(28.0)')
+s=s.replace('const std::vector<Targets>& targets, const Replay& initial,','const std::vector<Targets>& targets, const std::vector<int>& next_checkpoint, const Replay& initial,')
+s=s.replace('    std::array<Replay, pairs> replay;','''    std::vector<int> next_checkpoint(n);
+    int next = n;
+    for (int t = n - 1; t >= 0; --t) {
+        next_checkpoint[t] = next - t;
+        if (targets[t].checkpoint) next = t;
+    }
+    std::array<Replay, pairs> replay;''')
+s=s.replace('frames.data(), targets, replay','frames.data(), targets, next_checkpoint, replay')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace python3 /tmp/probe.py 0 1 2 3

@@ -1,54 +1,58 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-201-iclr-cbramod-a-criss-cross-brain-f`
+# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-201-iclr-cbramod-a-criss-cross-brain-f` (Round 1)
 
 **Verdict**: `ready_for_luna`  
-**Audit Score**: `96 / 100`  
-**Defects**: `0`
+**Audit Score**: **97 / 100**  
+**Real Defects**: `0`
 
 ---
 
-## 1. Strict Full-Text 2025–2026 Paper & Official Repo Verification (PASS)
-- **Seed & Paper Grounding**:
-  - `seed_spec.json` confirms `pub_year = 2025` (ICLR 2025: *CBraMod: A Criss-Cross Brain Foundation Model for EEG Decoding*), `head_sha = b9e961003214326972c567eff390e75b0287e32a`.
-  - `paper.pdf` exists on disk (valid PDF v1.7, 2.2 MiB) and `paper.txt` exists on disk (`138,221` chars, well above the `14,000` char minimum).
-  - `PROVENANCE.md` explicitly maps Paper §§2–3, Figs. 2–5, Eqs. (1)–(12), and Appendices B–E to concrete upstream repository files (`models/cbramod.py`, `models/criss_cross_transformer.py`, `utils/util.py`, `pretrain_trainer.py`, `preprocessing/preprocessing_tueg_for_pretraining.py`).
-- **Official Repository & Critical-Path Integration**:
-  - `authoring/bme-201-iclr-cbramod-a-criss-cross-brain-f/upstream-repo/` exists at exact git HEAD `b9e961003214326972c567eff390e75b0287e32a`.
-  - Direct source comparison confirms substantive critical-path integration:
-    - `environment/stripes.py` integrates `TransformerEncoderLayer` and `TransformerEncoder` from `upstream-repo/models/criss_cross_transformer.py` (exact half-feature spatial/temporal criss-cross multihead self-attention split, pre-norm residuals, FFN).
-    - `environment/instrument.py` integrates `PatchEmbedding`, `_weights_init`, and `ArrayModel` (renamed `CBraMod`) from `upstream-repo/models/cbramod.py` (3-layer Conv2d+GroupNorm(5,25)+GELU temporal branch, `rfft(..., norm='forward')` magnitude + linear spectral branch, `(19, 7)` depthwise asymmetric conditional positional encoding, zero `mask_encoding`, linear `proj_out`).
-  - Critical-path execution is proven non-bypassable: `ctrl2_standalone_bypass` fails with `reward = 0.0` (`6 / 21` passed, `8 / 9` families failed), and `tests/run_grader.py` enforces byte-for-byte SHA-256 locks on protected prefixes of `stripes.py` (5068 B), `instrument.py` (3541 B), and full `bench.py` (622 B), plus direct independent-cotangent `pullback`/`transfer` probes.
+## 1. Strict 2025–2026 Full-Text Paper & Official Repo Grounding (PASS)
+- **Paper Metadata (`seed_spec.json`)**: *CBraMod: A Criss-Cross Brain Foundation Model for EEG Decoding*, ICLR 2025 (`pub_year = 2025`, `arXiv:2412.07236v6`).
+- **Local Artifacts**:
+  - `paper.pdf`: Valid PDF 1.7 document, 37 pages (`pdfinfo` verified, unencrypted, exact title/authors).
+  - `paper.txt`: Present on disk, **138,221 chars** (exceeds `>= 14,000` char requirement).
+  - `upstream-repo/`: Present on disk at exact verified git commit `b9e961003214326972c567eff390e75b0287e32a` (`https://github.com/wjq-learning/cbramod`), matching `seed_spec.json` and `PROVENANCE.md`.
+- **Provenance Mapping (`PROVENANCE.md`)**: Concrete table mapping paper §2 Fig. 2, Eq. (1)–(12), §3 Fig. 4–5, §3.1–3.3, and Appendices B–E to exact upstream files (`models/cbramod.py`, `models/criss_cross_transformer.py`, `utils/util.py`, `pretrain_trainer.py`, `preprocessing/preprocessing_tueg_for_pretraining.py`).
+- **Substantive Code Integration on Critical Path**: Direct line-by-line comparison confirmed `environment/instrument.py` (`PatchEmbedding` + `ArrayModel`) and `environment/stripes.py` (`TransformerEncoderLayer` + `TransformerEncoder`) integrate the core upstream operators (3-layer `Conv2d` + `GroupNorm(5, 25)` + `GELU` temporal stem, forward-normalized 101-bin `rfft` magnitude spectral branch, `(19, 7)` depthwise conv positional encoding, and half-channel parallel spatial `self_attn_s` / temporal `self_attn_t` attention blocks). Role B's live weight-perturbation test (`upstream_weight_perturbation_sensitivity`) confirms `standalone-bypass == 0.0` (7/92).
 
-## 2. Day-1 Anonymity, Hygiene & Task Configuration Audit (PASS)
-- **Zero Provenance Leaks in Agent-Visible Files**: Scanned `instruction.md`, `task.toml`, and every file under `environment/` (`CONTRACT.md`, `Dockerfile`, `bench.py`, `instrument.py`, `smoke.py`, `stripes.py`) — zero leaks of paper title, authors, venue, DOI, arXiv/bioRxiv ID, GitHub/GitLab URLs, `CBraMod`, `criss-cross`, or `TUEG`. No task-root `README.md` exists.
-- **Zero Infrastructure / Mirror / User Leaks in `tasks/`**: Scanned the entire `tasks/bme-201-iclr-cbramod-a-criss-cross-brain-f/` tree — zero occurrences of local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirrors (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-- **License Notice Placement**: `tests/NOTICE` preserves the unmodified MIT copyright notice strictly inside hidden `tests/` (inaccessible to the agent during execution).
-- **`task.toml` Hygiene**: `author_name = "BME-Bench"`, no `[verifier.environment]` block, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, `agent.timeout_sec = 3600.0`.
+## 2. Day-1 Anonymity, Hygiene & Zero Provenance Leak Audit (PASS)
+- **Agent-Visible Provenance Scan** (`instruction.md`, `environment/**`, `task.toml`): `grep` across paper title, authors, venue (`ICLR`), `CBraMod`, `criss-cross`, `2412.07236`, arXiv/bioRxiv/DOI/GitHub/GitLab URLs, and dataset names (`TUEG`, `CHB-MIT`, `ISRUC`) returned **0 matches**.
+- **Full Task Directory Infrastructure Leak Scan** (`tasks/bme-201-iclr-cbramod-a-criss-cross-brain-f/`): `grep` for local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), group (`labdata`), `/data/shared`, and domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`, `modelscope`) returned **0 matches**.
+- **`task.toml`**: `author_name = "BME-Bench"`, no `[verifier.environment]`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`.
+- **License Preservation**: Unmodified upstream MIT notice preserved outside the agent workspace in `tests/NOTICE`.
+- **Public Handoff Checksums**: All 8 SHA-256 digests in `PUBLIC-HANDOFF.md` match the files in `tasks/bme-201-iclr-cbramod-a-criss-cross-brain-f/` byte-for-byte, and the protected prefix SHA-256 constants in `tests/b_grader.py` match `environment/bench.py`, `environment/stripes.py`, and `environment/instrument.py` byte-for-byte.
 
-## 3. Real-BME-Systems Authenticity & Container Audit (PASS)
-- **Authentic Neural-Signal Systems Computation**: Combines exact reverse-mode vector-Jacobian differentiation through the frozen dual time-frequency + criss-cross spatial-temporal EEG transformer with multi-trial inverse cortical dipole localization (`S` sparse rank-1 3D Cartesian blocks), ocular EOG & muscle EMG nuisance separation (`B U`), and faulty readout-line identification (`F`). Neither a JSONL puzzle nor a black-box `model.fit()` wrapper.
-- **Container & Resource Compliance**: `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64`, preserves default root user, bounds BLAS/OpenMP/Torch threads (`=2`; verifier enforces `TORCH_NUM_THREADS=1`), runs 100% offline deterministically on CPU, and peaks at `1332.17 MiB` RSS (`<= 3072 MiB` / `3 GiB` cap, `56.6%` memory headroom) in `61.14 s` (`9.8x` runtime margin vs `600 s`).
+## 3. Real-BME-Systems Authenticity & Resource Gate (PASS)
+- **Authentic BME Computation**: Differentiating through a frozen multi-channel EEG foundation-model encoder to build voltage-space sensitivity charts coupled to a causal 5-trigger differential EEG head-phantom inverse problem featuring 3D spherical dipole leadfields, common-average referencing (`P_car`), bilinear spatial contact-impedance loading (`D_e(z) = z + P_car(h_e ⊙ z)`), decaying ocular/muscle relaxation state (`V_e = ρ_e V_{e-1} + U_e`), ill-conditioned correlated line noise (`cond(Σ_e) <= 236`), and whole-line telemetry faults. Not an offline JSONL puzzle or generic black-box `model.fit()` wrapper.
+- **Container & Offline Determinism**: `environment/Dockerfile` builds from authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, pins BLAS/OMP/Torch threads to 2 (grader enforces `torch.set_num_threads(1)`), runs 100% offline with `0.00e+00` full-session replay determinism error, and peaks at **1332.49 MiB** RSS (`43.4%` of the 3072 MiB limit).
 
 ## 4. Anti-Shortcut, Fairness & Baseline Discrimination Audit (PASS)
-- **Non-Triviality & Anti-Recipe Check**: Joint nonconvex sparse rank-1 dipole support + S² orientation estimation coupled with nuisance projection and adversarial faulty-line rejection (including overloaded rank-1 regimes where `3S + H > M - R` makes unconstrained 3-DoF OLS strictly underdetermined). `CONTRACT.md` defines the forward model, hard checks, and CRLB scoring cleanly without leaking solver recipes.
-- **100% Contract Fairness**: Every coordinate/unit convention (0-indexed, 200 Hz, 1 s patches, 100 µV scaling, CAR, Cartesian x-right/y-anterior/z-superior), calibration tolerance (`<= 3e-5`), hard invariant (`S` nonzero blocks, `s_2/s_1 <= 1e-6`, `|X| <= 25`, `|U| <= 40`, `|W(Xhat)| <= 100 µV`, exact top-`R` residual row-norm set with smaller-index tiebreak), exact CRLB denominator `||L J^+||_F`, and SLA threshold (`<= 1.22` mean, `<= 1.29` max across 12 recordings) is explicitly specified in `instruction.md` + `environment/CONTRACT.md`.
-- **Competent Baseline Discrimination (`b-controls/controls_summary.json` & `run_controls.py`)**:
-  - `ctrl1_nop`: `0.0` (`5 / 21`, 8/9 families failed).
-  - `ctrl2_standalone_bypass`: `0.0` (`6 / 21`, 8/9 families failed).
-  - `ctrl3_decoupled_naive`: `0.0` (`8 / 21`, 7/9 families failed).
-  - `ctrl4a_strong_huber_3dof` (exact calibration + Huber-IRLS fault rejection + 3-DoF Block-OMP + 3-DoF OLS + SVD rank-1 truncation + `U` refit): `0.0` (`8 / 21`, 7/9 families failed — fails all 6 clinical regimes + SLA, max mean ratio `33.84`).
-  - `ctrl4b_strong_pb_rank1_omp` (exact calibration + full-row `P_{B^\perp}` SVD fault drop + greedy rank-1 OMP + rank-1 ALS polish): `0.0` (`12 / 21`, 6/9 families failed — fails 5 clinical regimes + SLA, max mean ratio `30.89`).
-  - `ctrl5_blind_independent_oracle` (Role B independent blind solver): `1.0` (`21 / 21`, max mean ratio `1.0081`).
-- **Oracle Integrity**: `solution/solve.sh` and `solution/{stripes.inc,instrument.inc,inverse.py}` perform genuine batched autograd VJPs and subspace/MUSIC/Riemannian-tangent-Gauss-Newton inverse recovery; zero cheating or `/tests/` access.
+- **Non-Triviality & No Recipe Leakage**: `CONTRACT.md` defines the forward physics, interfaces, coordinates, hard invariants, prefix Cramér–Rao normalization, and acceptance bounds cleanly without leaking algorithmic recipes (no mention of subspace projection, variable projection, Schur-complement Gauss–Newton, or leverage-adjusted fault screening). The problem is a coupled non-convex rank-1 / bilinear / state-space / outlier-rejection inverse problem and is neither self-fuzzable nor self-certifiable convex KKT.
+- **Oracle Cleanliness**: `solution/solve.sh`, `solution/stripes.inc`, `solution/instrument.inc`, and `solution/inverse.py` contain zero references to `/tests/`, `/logs/`, or hidden harness state.
+- **Oracle Headroom**: All 5 global 50-trigger mean ratios (`1.00030–1.00187` vs limit `1.22`) have **17.88%–18.01%** headroom; worst per-regime 10-trigger max ratios (`1.01589–1.02753` vs limit `1.255`) have **18.13%–19.05%** headroom — well above the `>= 15%` fair-headroom threshold with zero flaky microbenchmarks.
+- **Discrimination Controls (Verified on Disk under `b-controls/r1/`)**:
+  - `blind_ref` (independent Role B solver): `1.0` (92/92)
+  - `nop`: `0.0` (5/89, fails all 5 regimes)
+  - `bypass`: `0.0` (7/92, fails anti-bypass & all 5 regimes)
+  - `decoupled`: `0.0` (22/92, fails all 5 regimes, global means `229.5–586.4`)
+  - `strong_seq` (competent sequential GLS + contact ALS + RLS `W` + plug-in `Vhat_{e-1}`): `0.0` (28/92, fails all 5 regimes, global means `2.38–4.04`)
+  - `archived_r0_winner` (Round-0 winning strategy): `0.0` (22/92, fails all 5 regimes, global means `140.8–231.7`)
+  - `archived_short_memory`: `0.0` (42/92, fails all 5 regimes, global means `12.37–14.70`)
+  - `archived_strong_competent_baseline` (full joint prefix tracker ignoring off-diagonal `Σ_e`): `0.0` (68/92, fails 4 of 5 regimes)
 
-## 5. Verified Native Harbor 0.28.0 Receipts & Ground-Truth Spot-Checks (PASS)
-- **Harbor `oracle` receipt** (`synth/b-verify-jobs/bme-201-iclr-cbramod-a-criss-cross-brain-f-oracle/bme-201-iclr-cbramod-a-criss-cro__KWu9fQQ`):
-  - `verifier/reward.txt == 1.0`, `result.json` `verifier_result.rewards.reward == 1.0`, `exception_info == null`.
-  - `verifier/results.json`: `21 / 21` passed across all 9 families (`elapsed_sec = 61.142`, `peak_rss_mib = 1332.17`).
-  - Aggregate 12-recording means: `0.9999–1.0081` vs `<= 1.22` (`17.4%–18.0%` headroom); maxes: `1.0203–1.0527` vs `<= 1.29` (`18.4%–20.9%` headroom) — all comfortably `>= 15%`.
-- **Harbor `nop` receipt** (`synth/b-verify-jobs/bme-201-iclr-cbramod-a-criss-cross-brain-f-nop/bme-201-iclr-cbramod-a-criss-cro__eDPD7tp`):
-  - `verifier/reward.txt == 0.0`, `result.json` `verifier_result.rewards.reward == 0.0`, `exception_info == null`, `5 / 21` passed (`elapsed_sec = 15.529`, `peak_rss_mib = 1252.91`).
-- **Receipt Freshness**: Both trials share `task_checksum = fcd41ece9e332d4ea696c34f2bd13e249840a8c2efd4b13494fe3f78075eb4b9`; zero task files were modified after `2026-12-30T08:02:29.779002+00:00`.
-- **Independent Ground-Truth Spot-Checks (executed inside `bmebench-base-neuro-signal:arm64`)**:
-  1. **Protected Prefix SHA-256 Lock**: `stripes.py` (5068 B), `instrument.py` (3541 B), and `bench.py` (622 B) all match `tests/run_grader.py::PROTECTED` byte-for-byte.
-  2. **CRLB Denominator Formula**: Verified `tests/crlb.py::compute_crlb_denominators` against an independently constructed brute-force orthonormal 90-D tangent-space basis matrix `||L J^+||_F` across all 5 linear readouts (`missing_voltage`, `fast_changes`, `source_components`, `nuisance_separation`, `clean_neural_telemetry`): max relative difference `1.98e-16`.
-  3. **Hidden Recording Contract Invariants & Zero-Spectrum Derivative**: Verified `F2_overloaded_r1_01`, `F3_extreme_nuis_01`, and `F5_mask_fast_zero_01` satisfy CAR (`pilot_CAR <= 1.27e-6`, `basis_CAR <= 5.40e-7`), missing-patch-only readout support (`0.0`), and all three hard checks at ground truth (`HC1=True, HC2=True, HC3=True`); confirmed `grad(abs(rfft(0)))` is exact `0.0` and finite.
+## 5. Native Harbor 0.28.0 Receipts Verification (PASS)
+Verified Role B's actual Harbor 0.28.0 artifacts (no task file was modified after `2026-12-30T09:19:12Z`; both runs share identical `task_checksum = 1a4b5996cabc5b6e17098f3cb7a32001e4ed8f6ae9a359e2c287827d2fe02c69`):
+- **Oracle** (`bme-201-iclr-cbramod-a-criss-cross-brain-f-oracle/bme-201-iclr-cbramod-a-criss-cro__DGDnt8L`):
+  - `verifier/reward.txt == 1.0`, `result.json`: `exception_info: null`, `reward_valid: true`.
+  - `verifier/results.json`: **92 / 92 passed** across all 8 families (`elapsed_sec = 64.31 s` — `9.3×` margin on 600 s timeout, `peak_rss_mib = 1332.49 MiB`).
+- **NOP** (`bme-201-iclr-cbramod-a-criss-cross-brain-f-nop/bme-201-iclr-cbramod-a-criss-cro__XWuHdR8`):
+  - `verifier/reward.txt == 0.0`, `result.json`: `exception_info: null`, `reward_valid: true`.
+  - `verifier/results.json`: **5 / 89 passed** (`all_passed: false`, `elapsed_sec = 27.65 s`).
+
+## 6. Direct Ground-Truth Spot-Checks (`tests/` vs `CONTRACT.md`)
+1. **Prefix CRLB Schur-Complement Derivation (`tests/b_crlb.py`)**: Independently verified the adjoint `D_j^*(g) = g + h_j ⊙ P_car(g)`, the `δβ_j` tangent action on full `Z_j = B X_j + O U_j + TAIL V_{j-1}`, the multi-step state recurrence weights (`gamma *= rhos[r]` producing `1, rho_{j-1}, rho_{j-1} rho_{j-2}, ...`), and the exact block-arrow Schur complement (`K * C_A (R_A^T R_A)^{-1} C_A^T + sum_k N_k S_glob^{-1} N_k^T`) with consistent reshape/transpose axis ordering. Exact match to `CONTRACT.md`.
+2. **Zero-Spectrum & Masked-Only Calibration Edge Case (`tests/b_grader.py`)**: Verified `C=12, P=3, M=24, D=30` standalone call without `model.frame`, explicit zeroed unmasked patch `pilot[0, 3, 1, :] = 0.0` (matching zero magnitude derivative at zero spectrum), masked-only basis zero-transfer check (`<= 3e-5`), and `M=1` nominal-transfer invariance under non-empty contact modes. Exact match to `CONTRACT.md`.
+3. **Hard Checks 1–3 & Regime Parameter Bounds (`tests/b_suite.py`, `tests/b_grader.py`)**: Verified all 10 `SESSION_SPECS` strictly satisfy every contract dimension and bound (`C ∈ [14,18]`, `P ∈ [4,5]`, `K=768`, `G ∈ [112,156]`, `H ∈ [5,8]`, `S ∈ [14,21]`, `R ∈ [4,7]`, `M_0 ∈ [56,68]`, `M_{e>0} ∈ [31,38]`, `S+H+R < M`, `L_e ∈ [5,8]`, `a_e ∈ [0.64,1.18]`, `ρ_e ∈ [0.72,0.93]`, `max |h_e| <= 0.32`, `cond(Σ_e) <= 241`), and verified exact implementation of Hard Check 1 (support, `sv[1]/sv[0] <= 1e-6`, `|X| <= 25`, `|U| <= 40`), Hard Check 2 (nominal missing `|B Xhat| <= 100 µV`), and Hard Check 3 (residual with true `D_e, V_{e-1}, T_e` and deterministic tie-break `(-norm, index)`).
+
+## 7. Final Recommendation
+Approve **`ready_for_luna`** immediately.

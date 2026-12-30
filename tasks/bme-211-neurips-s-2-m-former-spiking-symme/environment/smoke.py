@@ -8,11 +8,11 @@ a = rng.normal(size=(64,10))
 x = rng.normal(size=(128,10))
 y = x @ a.T
 y[[0,1,-2,-1]] = np.nan
-record = dict(y=y, lead=a, ar=np.tile([.9,-.2],(10,1)), sd=np.ones((128,10)),
-              contact=np.array([.02,.08,.4,3.]), sigma=np.array(.8), montage=np.eye(8))
+record = dict(y=y, lead=np.stack([a]*8), ar=np.tile([.9,-.2],(10,1)), sd=np.ones((128,10)),
+              contact=np.r_[.1,np.full(8,.125)], sigma=np.full(8,.8), montage=np.eye(8))
 d = DualBlock()
 try:
-    mean,state = d.restore(record)
+    mean,healthy,state = d.restore(record)
     paths = d.propagate(record, mean, state)
 except NotImplementedError:
     print('Receiver incomplete. Checking only the frozen instrument.')

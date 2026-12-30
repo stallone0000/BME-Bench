@@ -1,0 +1,24 @@
+# Round 2 public handoff
+
+One ARM64 CPU task in T05_CSB extends a compiled C++17 partial-order sequence graph. A family panel couples germline structural variant calls to serial specimens from one child. The public contract defines the observation process, the two method interfaces, all six losses, the pooled and group ceilings, the conservation checks and the execution budgets. All three visits are available within a block. The starter includes a single interface fixture and the graph component's license.
+
+For independent verification use only the files below. Their SHA-256 digests are relative to the task root.
+
+```text
+d36f5adbb7a90d506ce51b8386ee1c6d180fd0013615b6f84328df7ba4084db4  environment/CONTRACT.md
+96710490ac03fec284480fa5480a3ed1f94bd59dc8ffbef162da8045758ea3d6  environment/Dockerfile
+f40fa8bc807a440f3ba7b461faa19d4d6a6eef790df03f77c6b288e6e4f98b3b  environment/LICENSE
+d59abcf775d4ad019172a9405cb9c6c40b29c40ccf6301c9323f1cd0c3d5c972  environment/build.sh
+cca7fa47540467a3ac54897c9c5c086b9eb9ed386e65f4fdb73f57c3d3d891e4  environment/family.hpp
+3e01d0e0680b58d5d0494187094e0bf9b2ed34cacbdfd1256bb308ae55f21137  environment/main.cpp
+1b01ed279c99b9005b37877edfd67cd40d688493e0d0d0ad10102d6aa2585aad  environment/smoke.in
+2532dbb09e7c526d4add3da06081242e6fb005ea2ba4f8deb28deb8d7e825122  environment/smoke.py
+4d4bb753d20c6f702ac7cf9125cb35bb744e15a674fe56a59d89b2c56e53b944  environment/spoa/alignment_engine.hpp
+a773d77fedbed1b91061b34245ae975de2085d1fcd8861fd7e39ccd5614b8f46  environment/spoa/graph.hpp
+6c169b80d49f9a7e1c6da778f8eae688d26f4bc30992bfa315dfc1677d64b310  environment/src/alignment_engine.cpp
+1b77efadc87c06c3d9759f9f8738bd7447cbe0bbf9d799c7f42ce15224d0a507  environment/src/graph.cpp
+cb19dfe5bca7ab5615251894563b7684ee4cac414c42d0cb7dd10e85b1483553  environment/src/sisd_alignment_engine.cpp
+c927078f6e78527c7babf7b0af3761ae57e2b38159762362c9a21fb87cd44ed2  environment/src/sisd_alignment_engine.hpp
+0a02115c26db24c6fa9ebe90af0dad32c9983381f9d614ea311692b848e666a0  instruction.md
+eecd2a94bbec2be59664cb82b5c2a3d8fa20b23efea596026f13e7ec1dff138c  task.toml
+```

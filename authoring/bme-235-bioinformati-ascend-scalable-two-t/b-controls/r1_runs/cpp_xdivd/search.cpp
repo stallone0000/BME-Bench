@@ -1,0 +1,140 @@
+// Ultra-strong Control B: Exact bitmask DP + joint (Z,X,H), EXCEPT unweighted OLS on X/g!
+#include <algorithm>
+#include <cmath>
+#include <vector>
+using namespace std;
+
+namespace {
+constexpr int maxTerms=7, maxGroups=5;
+struct Fit {
+    int parent[maxTerms]{}, size=0;
+    double beta[maxTerms]{}, cost=1e100;
+    void add(int i) {parent[size++]=i;}
+};
+
+struct Trial {
+    int d,h,groups;
+    double *gram,*df,*gain;
+    int width;
+    double penalty;
+    // Unweighted OLS on y/g ~ predictors (classic bug: divides y by g without 1/g^2 variance weighting!)
+    double moment(int i,int j,int y) const {
+        int pos=i*width+j;
+        double v=0;
+        for(int k=0;k<groups;k++){
+            double g=gain[k*d+y];
+            v+=gram[pos+k*width*width]*(i==y?1.0/g:1.0)*(j==y?1.0/g:1.0);
+        }
+        return v;
+    }
+
+    Fit fit(int y, Fit forced, const vector<int>& extras) const {
+        Fit f=forced;
+        double L[maxTerms][maxTerms]{}, rhs[maxTerms]{};
+        double rss=moment(y,y,y);
+        int nz=0, delayed=0;
+        double n=0;
+        for(int k=0;k<groups;k++) n+=df[k];
+        for(int m=0;m<maxTerms;m++){
+            double win=-1e100, coeff=0, drop=0;
+            int pick=-1;
+            bool fixed=m<forced.size;
+            for(int a=0;a<(fixed?1:(int)extras.size());a++){
+                int q=fixed?forced.parent[m]:extras[a];
+                if(!fixed && (q>=h?delayed==1:nz==2)) continue;
+                if(find(f.parent,f.parent+m,q)!=f.parent+m) continue;
+                double v=moment(q,q,y), c=moment(q,y,y), z[maxTerms];
+                for(int b=0;b<m;b++){
+                    double t=moment(q,f.parent[b],y);
+                    for(int u=0;u<b;u++) t-=z[u]*L[b][u];
+                    z[b]=t/L[b][b];
+                    v-=z[b]*z[b];
+                    c-=z[b]*rhs[b];
+                }
+                if(v<=1e-12) continue;
+                double delta=c*c/v;
+                double score=delta/rss;
+                if(score>win){
+                    pick=q; win=score; drop=delta;
+                    copy_n(z,m,L[m]);
+                    L[m][m]=sqrt(v);
+                    coeff=c/L[m][m];
+                }
+            }
+            if(pick<0) break;
+            if(!fixed){
+                if(win*n < penalty+(pick>=h?0.:1.5)) break;
+                f.add(pick);
+                if(pick>=h) delayed++; else nz++;
+            }
+            rhs[m]=coeff;
+            rss-=drop;
+            if(m+1>=forced.size && (extras.empty() || (delayed && nz==2))) break;
+        }
+        for(int a=f.size-1;a>=0;a--){
+            double t=rhs[a];
+            for(int b=a+1;b<f.size;b++) t-=L[b][a]*f.beta[b];
+            f.beta[a]=t/L[a][a];
+        }
+        double tot_rss=max(1e-12,rss);
+        f.cost=penalty*(f.size-1)+1.5*nz + n*log(tot_rss/n);
+        return f;
+    }
+};
+}
+
+extern "C" void network(int *dims,double *gram,double *df,double *gain,int *seed,
+                        int *permit,int *order,double *out,double *lag) {
+    int d=dims[0], h=dims[1], groups=dims[2], final=dims[3];
+    double n=0;
+    for(int g=0;g<groups;g++) n+=df[g];
+    Trial trial{d,h,groups,gram,df,gain,h+d,log(n)+.8};
+    int N=1<<d;
+    vector<double> table(d*N,1e100);
+    for(int j=0;j<d;j++){
+        vector<int> extras;
+        for(int i=0;i<d;i++) if(i!=j) extras.push_back(h+i);
+        for(int i=d;i<h;i++) if(final || seed[j*h+i]) extras.push_back(i);
+        auto value=&table[j*N];
+        Fit chosen;
+        int possible=0;
+        for(int i=0;i<d;i++) if(i!=j && (!final || permit[i+d*j])) possible|=1<<i;
+        for(int mask=possible;;mask=(mask-1)&possible){
+            if(__builtin_popcount(mask)<=3){
+                Fit x;
+                x.add(h+j);
+                for(int bits=mask;bits;bits&=bits-1) x.add(__builtin_ctz(bits));
+                auto f=trial.fit(j,x,extras);
+                value[mask]=f.cost;
+                if(f.cost<chosen.cost) chosen=f;
+            }
+            if(!mask) break;
+        }
+        if(final){
+            chosen=trial.fit(j,chosen,{});
+            for(int a=0;a<chosen.size;a++){
+                int q=chosen.parent[a];
+                double v=clamp(chosen.beta[a],-3.,3.);
+                if(q<d) out[q+d*j]=v;
+                if(q>=h) lag[q-h+d*j]=v;
+            }
+        } else {
+            for(int b=1;b<N;b*=2)
+              for(int m=0;m<N;m+=2*b)
+                for(int r=m;r<m+b;r++) value[r+b]=min(value[r+b],value[r]);
+        }
+    }
+    if(final) return;
+    vector<double> dp(N,1e100);
+    vector<int> sink(N);
+    dp[0]=0;
+    for(int m=1;m<N;m++) for(int b=m;b;b&=b-1){
+        int j=__builtin_ctz(b), rest=m^(1<<j);
+        double cost=dp[rest]+table[j*N+rest];
+        if(cost<dp[m]) {dp[m]=cost; sink[m]=j;}
+    }
+    int m=N-1;
+    for(int r=d-1;r>=0;r--){
+        int j=sink[m]; order[r]=j+1; m^=1<<j;
+    }
+}

@@ -1,101 +1,70 @@
-# Role A engineering report
+# Role A engineering report, Round 1
 
-## Fit and scope
+The original winning patch reproduced its six recorded scores exactly to the logged precision. It scored 1.0 on the archived task and 0.0 on the final streaming task. The upgraded Gaussian baseline missed five of six metrics in every regime. The oracle met all 30 continuous limits in both corpora and reproduced every case on a second run.
 
-The upstream implementation has an offline checkpoint-free path. This task keeps the actual inference code on CPU in the ARM64 neuro-signal image. The paper’s target-encoder computation is adapted to a signal restoration instrument. We use a small, deterministically initialized four-block probe with nonzero angular terms, including the tabulated pair coefficients. This measures fidelity under a fixed nonlinear transform. It does not validate learned features, downstream clinical performance or the paper's pretraining results. See PROVENANCE.md for the citation, code map and distribution notice.
+## System and upstream boundary
 
-The verifier generates 12 groups of 10 independent four-second recordings. The groups vary montages, loss of local electrodes, dominant rhythms, ocular propagation strength, lead noise and the dynamics of unflagged contact faults. Source gains change every 80 ms. Wiring changes every fourth gate, including across second boundaries. The second acquisition bank loses its offset marker in every gate. It samples only six of sixteen ticks. The per-gate fault affects the shared electrode before differencing. Pulse-like ocular envelopes excite two nuisance processes. No human data or external weights enter the task.
+The commit checked locally was 8fcefeda3d5021148376ac82599f6219a6f5f732. See PROVENANCE.md for the source map and UPSTREAM-LICENSE.txt for the distribution terms. The fixed spatial and encoder prefixes, attention layers, configuration and views are unchanged. The calibrated PairwiseLegendreBias generates both the original and moving fields. The frozen hybrid EEGEncoder uses the Legendre anchors and pair bias. The verifier runs encode_teacher_targets and compute_logspec_view on assembled two-second signals. The phantom, front end and fault dynamics are benchmark extensions. This is synthetic instrument validation with a deterministic small probe. It makes no clinical or pretrained-model accuracy claim.
 
-## Execution and validation
+Each gate exposes a single 50 ms packet. The simulator yields copies, the verifier snapshots all three outputs and only then does the generator advance. There is zero lookahead across packets. Within a packet the full burst is available. The electrode baseline integrates motion, contact, ocular and neural voltage at every tick, even without readout. A renewed contact resets the clock draw. Gain changes, cap rotation and partial montage overlap complicate both the subsequent measurements and their interpretation. Outputs stay in the nominal neural field space under a hard subspace check. The verifier checks input and weight immutability, fixed bytes, repeated streams and resource limits. Candidate and reference modules run in the same Python process under the contract's restrictions on introspection.
 
-The spatial calibration method must deliver the complete standardized forward field from the supplied module. The encoder extension predicts a distribution of full fields, timing probabilities and contact probabilities. The packaged worker runs under a separate UID inside the root-launched verifier. Inputs cross a binary pipe and only fixed-size numeric predictions return after shape checks. The grader checks immutable prefixes, imports the upstream core from those verified bytes, and computes the clean and predicted features itself. It checks the geometric field against an independent forward call. It then scores voltage, masked latent L1, spectral relation KL, per-bin empirical CRPS and two calibrated sensor diagnostics. Averaging features and relations after the nonlinear measurements makes a point estimate risky. Finite values, reference, amplitude, probability normalization, shapes and all quantitative locks are conjunctive. No timing score.
+The four populations stress cap motion with short bursts, frontal slow rhythms with high ocular load, sparse rewiring with absent sites, and strong cable traction. A preliminary 64-recording mobile group gave timing margins up to 25.56% after initial calibration. We doubled that population, retained its first 64 dev recordings, and revised the affected limits before a new holdout draw. The other groups each have 64 recordings. Pooled scores weight all 320 recordings equally. Each suite therefore commits 12,800 scored packets plus 160 replay packets. Earlier pilot evidence stays in logs/r1. Final evidence lives in logs/r1-final.
 
-The oracle computes per-gate Gaussian evidence for the joint offset and contact hypotheses using a conditional covariance of the burst given the long bank. It marginalizes both labels for reporting. For the waveform path it fixes the most likely offset, then the most likely contact conditional on that offset. A block-banded precision system spans the entire recording, propagates both quadratures and resets only the contact at each gate. Triangular solves yield 24 antithetic conditional draws. A common scale limits any isolated excursion at each time while preserving the spatial mean. The gate decisions approximate full-record discrete inference, so the waveform ensemble omits uncertainty over alternate wiring fault and timing hypotheses.
+## Oracle
 
-Private validate.py compares the fast evidence with direct dense Gaussian evaluation of every hypothesis and the two-gate conditional mean with dense Gaussian conditioning. Maximum absolute errors were 5.26e-14 and 1.04e-13 or less. Forward hooks recorded coordinate embedding, pair bias, anchor features and blocks 0 through 3. The test recording produced 36 selected tokens with 48 latent dimensions and 45 spectral bins each. The public smoke test passed under the oracle. See logs/operators.
+The continuous state carries both oscillator quadratures, two motion gains and one baseline per physical electrode. Within a packet the solver constructs Gaussian observation and endpoint maps. It marginalizes filtered colored fault voltage jointly with the missing offset, including the cross-covariance with the final baseline. It passes the discrete joint law and moment-matched continuous state across packets. The latter approximation loses some discrete-continuous dependence. The 32 centered draws approximate each packet's posterior and need no future observations. A separate dense lag-covariance calculation in a-controls/physics_check.py agreed within 4e-10 on first-packet joint probabilities and 3e-16 on the next discrete prediction in four independent checks.
 
-## Development history
+## Frozen Docker results
 
-The first synchronous version failed discrimination. A classical solver approached the reference on all physical and representation scores. Adding bank timing uncertainty, contact probabilities and colored temporal evidence exposed errors even when the smoothed voltage looked plausible. A second implementation using diagonal cosine-domain mode covariances still passed a prototype using only quadratic probability losses. The final grading uses logarithmic loss across the suite and bounded root Brier scores per regime. A development stress draw reached 15.045 before range protection. That recording passed after the common scaling fix. Development and stress suites use disjoint random streams. No solver reads the seed, generator, labels or group identity.
+The final verifier uses dev base 720328 and validation base 1713508148. Only the seed differs. The final contract, verifier and solution hashes are recorded in frozen.sha256. Each suite ran twice in clean containers with the same per-case results, full precision pooled scores and 44/44 checks passed. Time includes the verifier shell and interpreter startup, measured in whole seconds. The timeout is 600 s. Headroom is 100 × (1 − score / ceiling).
 
-The primary margin check is the six pooled scores plus the largest regime score per column for the development and independent stress runs. We also retained every ceiling for the additional replication. All its pooled margins stayed in the requested range. Its worst voltage, latent and clock errors were lower, giving those three regime ceilings 25–28% headroom. All exact percentages follow. We left the limits frozen for this extra check.
+| Run | Reward | Time (s) | Margin | Peak RSS (MiB) | Headroom range |
+| --- | --- | --- | --- | --- | --- |
+| dev-oracle | 1.0 | 41 | 14.63× | 560.75 | 15.938–21.654% |
+| dev-repeat-oracle | 1.0 | 39 | 15.38× | 560.6 | 15.938–21.654% |
+| fresh-r1-oracle | 1.0 | 54 | 11.11× | 558.2 | 15.113–23.305% |
+| fresh-repeat-oracle | 1.0 | 42 | 14.29× | 560.15 | 15.113–23.305% |
 
-## Oracle gates
+### Scores and headroom
 
-The development seed is 740925. The independent stress seed is 376194829. After freezing the solver and verifying generalization, we calibrated the sensor ceilings to cover both sets with fair margins. A third seed, 421991, was reserved for an additional post-calibration replication. Only the SEED line differs. Each run starts from the pristine image and installs the solution again. All values are minimized. Percentages give (limit − measured) / limit × 100. Worst means the largest regime score on that axis. Diagnostic pooled scores are log losses in nats and the regime scores are root Brier errors.
+Each cell gives score and percentage headroom.
 
-| Pooled | Limit | Dev | Stress | Additional replication |
-|---|---|---|---|---|
-| Voltage | 0.5 | 0.402576 (19.48%) | 0.397896 (20.42%) | 0.399077 (20.18%) |
-| Latent | 0.335 | 0.269621 (19.52%) | 0.266889 (20.33%) | 0.264965 (20.91%) |
-| Relation | 0.246 | 0.199682 (18.83%) | 0.193770 (21.23%) | 0.197405 (19.75%) |
-| Power | 0.7 | 0.564200 (19.40%) | 0.557799 (20.31%) | 0.557786 (20.32%) |
-| Clock | 0.202 | 0.159399 (21.09%) | 0.165864 (17.89%) | 0.161388 (20.10%) |
-| Contact | 0.7 | 0.545868 (22.02%) | 0.587850 (16.02%) | 0.539501 (22.93%) |
+| Corpus | Population | voltage | latent | relation | power | clock | contact |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| dev-oracle | mobile | 0.409318 (20.52%) | 0.268554 (20.31%) | 0.154580 (19.07%) | 0.703920 (20.19%) | 0.360627 (15.94%) | 0.557051 (20.87%) |
+| dev-oracle | frontal | 0.517272 (20.30%) | 0.332973 (19.77%) | 0.160644 (20.08%) | 0.801733 (20.07%) | 0.398070 (19.91%) | 0.618348 (18.96%) |
+| dev-oracle | sparse | 0.449251 (19.63%) | 0.298604 (19.51%) | 0.174802 (21.26%) | 0.742882 (20.03%) | 0.357256 (21.65%) | 0.499775 (20.42%) |
+| dev-oracle | traction | 0.415855 (21.39%) | 0.269755 (21.35%) | 0.156125 (18.68%) | 0.720182 (19.98%) | 0.311085 (20.64%) | 0.594320 (19.36%) |
+| dev-oracle | pooled | 0.440203 (18.33%) | 0.287688 (18.73%) | 0.160146 (17.87%) | 0.734527 (18.20%) | 0.358600 (18.50%) | 0.566738 (17.98%) |
+| fresh-r1-oracle | mobile | 0.402260 (21.89%) | 0.261264 (22.47%) | 0.152516 (20.15%) | 0.703415 (20.25%) | 0.340010 (20.74%) | 0.557271 (20.84%) |
+| fresh-r1-oracle | frontal | 0.501878 (22.67%) | 0.330404 (20.39%) | 0.162839 (18.98%) | 0.814972 (18.75%) | 0.419369 (15.62%) | 0.633273 (17.00%) |
+| fresh-r1-oracle | sparse | 0.450601 (19.39%) | 0.303086 (18.31%) | 0.170263 (23.30%) | 0.728777 (21.55%) | 0.366920 (19.54%) | 0.504283 (19.70%) |
+| fresh-r1-oracle | traction | 0.424130 (19.82%) | 0.271086 (20.97%) | 0.153371 (20.12%) | 0.709474 (21.17%) | 0.332755 (15.11%) | 0.606278 (17.74%) |
+| fresh-r1-oracle | pooled | 0.436226 (19.07%) | 0.285421 (19.37%) | 0.158301 (18.82%) | 0.732011 (18.48%) | 0.361231 (17.90%) | 0.573412 (17.02%) |
 
-| Worst | Limit | Dev | Stress | Additional replication |
-|---|---|---|---|---|
-| Voltage | 0.61 | 0.494509 (18.93%) | 0.483719 (20.70%) | 0.443656 (27.27%) |
-| Latent | 0.412 | 0.330505 (19.78%) | 0.313353 (23.94%) | 0.303019 (26.45%) |
-| Relation | 0.296 | 0.227131 (23.27%) | 0.230458 (22.14%) | 0.250838 (15.26%) |
-| Power | 0.761 | 0.610793 (19.74%) | 0.605346 (20.45%) | 0.599699 (21.20%) |
-| Clock | 0.51 | 0.401647 (21.25%) | 0.425626 (16.54%) | 0.378281 (25.83%) |
-| Contact | 0.822 | 0.654164 (20.42%) | 0.689816 (16.08%) | 0.644736 (21.56%) |
+## Adversarial controls
 
-All six oracle runs passed field agreement, finite values, ensemble size, dimensions, common reference, voltage range and probability gates. Those discrete gates admit zero violations. Each pair reproduced all 12 regime rows, aggregates and exceedance counts exactly.
+The winner is the unadapted workspace patch extracted from trajectory steps 9, 10, 25, 26 and 32. See a-controls/r0_winner. The archived replay uses the original 120 recordings. On the new interface its gate likelihoods still run, but its backward scans have no future packets, and its observation law omits the moving field, motion pickup and electrode memory.
 
-| Run | Reward | Elapsed seconds | 600 s / elapsed | Cgroup peak MiB |
-|---|---|---|---|---|
-| dev1 | 1.0 | 54 | 11.11× | 696.0 |
-| dev2 | 1.0 | 57 | 10.53× | 693.1 |
-| fresh1 | 1.0 | 53 | 11.32× | 695.6 |
-| fresh2 | 1.0 | 58 | 10.34× | 693.7 |
-| holdout1 | 1.0 | 54 | 11.11× | 696.7 |
-| holdout2 | 1.0 | 56 | 10.71× | 696.2 |
+The strong control shares the full gate likelihood, filtered fault response, posterior sampling and discrete transition with the oracle. It propagates the continuous design covariance through the actual history of settings while treating each packet as a new estimation problem. It avoids feeding previous continuous voltage estimates into the next inverse. The static control uses the nominal prior covariance, mean burst start and spatial minimum mean-square estimator. Both produce valid ensembles. The standalone polynomial and static estimator is installed as predict.py outside the prescribed extension API. Like the untouched starter, it fails at the missing spatial extension. The three integrated negative controls completed all 320 recordings and passed every hard check.
 
-## Controls
+| Control | Reward | Seconds | Misses by regime in contract order | Pooled misses |
+| --- | --- | --- | --- | --- |
+| r0_winner | 0.0 | 107 | 6, 6, 6, 6 | 6 |
+| strong_competent_baseline | 0.0 | 56 | 5, 5, 5, 5 | 5 |
+| decoupled_or_static | 0.0 | 13 | 6, 6, 6, 6 | 6 |
+| standalone_bypass | 0.0 | 2 | field gate | — |
+| nop | 0.0 | 1 | field gate | — |
 
-The untouched and standalone controls fail before scoring because the packaged spatial extension remains unimplemented. The bypass contains an independent polynomial field implementation and a stand-alone static reconstruction. The in-package static estimator uses mean onset, prior incident noise covariance and a minimum-MSE spatial inverse. The strong control evaluates all start/contact combinations with a Gaussian spatial model and colored contact covariance, includes the full first-bank and overlap correction, then performs full temporal smoothing and 24 posterior draws. The additional frequency control also accounts for mode-specific temporal variances in a finite cosine basis. It drops off-diagonal temporal covariance during hypothesis selection. Both use the same full trajectory solver as the oracle once decisions have been made.
+| Pooled result | voltage | latent | relation | power | clock | contact |
+| --- | --- | --- | --- | --- | --- | --- |
+| r0-recheck-r0_winner | 0.395770 | 0.279266 | 0.137324 | 0.554986 | 0.023227 | 0.108751 |
+| dev-r0_winner | 1.062683 | 0.608553 | 0.395393 | 1.562769 | 0.814080 | 1.089885 |
+| dev-strong_competent_baseline | 0.656607 | 0.420139 | 0.254625 | 1.120846 | 0.475982 | 0.623708 |
+| dev-decoupled_or_static | 1.135308 | 0.731070 | 1.507910 | 2.083716 | 0.939858 | 0.803504 |
 
-| Control | Reward | Missed pooled ceilings | Regimes failing ≥2 axes | Seconds |
-|---|---|---|---|---|
-| nop | 0.0 | Field gate | N/A | 4 |
-| standalone_bypass | 0.0 | Field gate | N/A | 4 |
-| decoupled_or_static | 0.0 | Voltage, Latent, Relation, Power, Clock, Contact | 12 | 8 |
-| strong_competent_baseline | 0.0 | Clock, Contact | 6 | 21 |
-| frequency | 0.0 | Clock | 0 | 21 |
+The archived diagnostics used log loss. Round 1 uses root Brier scores throughout. Compare each run to its own ceilings.
 
-| Control statistic | Voltage | Latent | Relation | Power | Clock | Contact |
-|---|---|---|---|---|---|---|
-| decoupled_or_static pooled | 0.831328 | 0.554006 | 1.066432 | 1.532345 | 2.397895 | 2.107835 |
-| decoupled_or_static worst | 0.910686 | 0.602639 | 1.507969 | 1.635407 | 0.953463 | 0.939601 |
-| decoupled_or_static exceeded | 12 | 12 | 12 | 12 | 12 | 12 |
-| strong_competent_baseline pooled | 0.476758 | 0.310814 | 0.216494 | 0.609510 | 0.640875 | 2.944054 |
-| strong_competent_baseline worst | 0.571944 | 0.363353 | 0.253692 | 0.653646 | 0.603437 | 0.984373 |
-| strong_competent_baseline exceeded | 0 | 0 | 0 | 0 | 7 | 11 |
-| frequency pooled | 0.418970 | 0.277732 | 0.202990 | 0.573606 | 0.233351 | 0.661948 |
-| frequency worst | 0.514947 | 0.337583 | 0.236674 | 0.618812 | 0.459531 | 0.696989 |
-| frequency exceeded | 0 | 0 | 0 | 0 | 0 | 0 |
+## Reproduction
 
-Strong baseline double failures in zero-based regimes 1, 3, 7, 8, 9, 10. The additional frequency approximation fails on the pooled suite. Exact unrounded readings and the full per-regime matrix are in logs/final-*.
-
-| Regime | Wiring | Band | Sites / leads | Dev clock | Dev contact | Strong clock | Strong contact |
-|---|---|---|---|---|---|---|---|
-| 0 | chain | alpha | 20 / 7 | 0.282828 | 0.627616 | 0.501455 | 0.974796 |
-| 1 | tree | mu | 18 / 6 | 0.327955 | 0.367058 | 0.595187 | 0.908368 |
-| 2 | star | slow | 22 / 8 | 0.202795 | 0.555377 | 0.431383 | 0.893120 |
-| 3 | chain | beta | 21 / 6 | 0.366075 | 0.625099 | 0.600468 | 0.934313 |
-| 4 | tree | slow | 19 / 7 | 0.125677 | 0.636259 | 0.417351 | 0.984373 |
-| 5 | local | alpha | 24 / 8 | 0.132443 | 0.462260 | 0.416369 | 0.936263 |
-| 6 | star | mu | 22 / 6 | 0.401647 | 0.310194 | 0.592205 | 0.774126 |
-| 7 | local | beta | 20 / 8 | 0.285077 | 0.430138 | 0.559118 | 0.885709 |
-| 8 | chain | mu | 18 / 6 | 0.361556 | 0.654164 | 0.590729 | 0.937175 |
-| 9 | local | slow | 23 / 7 | 0.274106 | 0.420626 | 0.603437 | 0.924775 |
-| 10 | tree | alpha | 24 / 6 | 0.291259 | 0.553326 | 0.540088 | 0.924481 |
-| 11 | star | beta | 21 / 8 | 0.176679 | 0.409055 | 0.445874 | 0.876258 |
-
-## Reproduction and scope
-
-The host ran ARM64 Docker with the authorized shared base and the exact requested development tag. All manual runs used auto-removal, no networking, 2 CPUs, all four thread environment variables at 2, and a 3 GiB cgroup limit. No GPU was exposed. The worker is unprivileged, while the image retains the default root user and capabilities. The 600-second timeout applies to the complete verifier. No Harbor agent session or independent frontier model trial was run. These controls demonstrate discrimination against the specified implementations only.
-
-Build the environment directory under the tag in build.log. From this authoring directory, run `./run.sh oracle local`, `./run.sh oracle stress "$PWD/unseen"` and `./run.sh oracle replication "$PWD/holdout"`. For the controls substitute any name in the table for oracle, using distinct log names. The private installer reuses the spatial and encoder integration code for numerical controls. The public manifest is in PUBLIC-HANDOFF.md. The named notice and license in UPSTREAM-LICENSE.txt must accompany every distributed copy outside the blind runtime.
+Build the environment with tag bmebench-a-bme-208-neurips-spera-spherical-prior-eeg:r1. Use run-r1.sh with the control name or oracle, optionally followed by fresh-r1, fresh-repeat, dev-repeat or r0-recheck as appropriate. The runner uses automatic removal, two CPUs, all four library thread caps, offline networking, 3 GiB and an exit cleanup trap. Run check-physics.sh for the independent calculation and python3 check-evidence.py fresh-r1 for the cross-run audit. The public manifest is in PUBLIC-HANDOFF.md. The existing B and C reports document the archived round only.

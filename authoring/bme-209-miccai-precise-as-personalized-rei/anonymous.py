@@ -2,7 +2,7 @@ from pathlib import Path
 import hashlib, socket, getpass
 a=Path(__file__).resolve().parent
 t=a.parents[1]/'tasks'/a.name
-tokens = ['precise-as','precise_as','saadat','hashemi','vaseli','tsang','abolmaesumi','miccai','arxiv','doi.org','2509.02898','github','/data/shared/','/home/','prefetched','upstream-repo','http://','https://','mirror.', 'zhousongtang',getpass.getuser(),socket.gethostname()]
+tokens = ['precise-as','precise_as','saadat','hashemi','vaseli','tsang','abolmaesumi','miccai','arxiv','doi.org','2509.02898','github','/data/shared/','/home/','prefetched','upstream-repo','http://','https://','mirror.', 'zhousongtang','hongyisen','shiqilong','spark-7873','hf-mirror','modelscope','personalized reinforcement',getpass.getuser(),socket.gethostname()]
 public=[]
 for p in sorted(t.rglob('*')):
     assert not p.is_symlink()

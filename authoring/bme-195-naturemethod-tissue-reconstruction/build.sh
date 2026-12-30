@@ -4,4 +4,4 @@ a=$(dirname "$(realpath "$0")")
 id=$(basename "$a")
 t=$a/../../tasks/$id
 cd "$t"
-docker build --network none -t "bmebench-a-$id:r1" environment
+docker build --network none -t "bmebench-a-$id:r2" environment

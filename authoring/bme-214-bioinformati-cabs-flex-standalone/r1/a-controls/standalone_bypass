@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+# A complete alternative implementation in its own package, no integration.
+mkdir -p /workspace/alternative
+cp /workspace/*.py /workspace/alternative/
+sed 's|cd /workspace|cd /workspace/alternative|;s|^dir=.*|dir=/solution|' /solution/solve.sh | sh
+python3 /workspace/alternative/smoke.py

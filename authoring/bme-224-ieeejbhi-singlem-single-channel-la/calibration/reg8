@@ -1,0 +1,94 @@
+        from scipy.fft import dct
+        import math
+        N, K = x.shape[1], 164
+        mat = torch.tensor(dct(np.eye(N),norm="ortho"),device=x.device,dtype=x.dtype)
+        coeff = x @ mat
+        where = coeff.abs().topk(K).indices
+        # Compute one independent Jacobian per trace.
+        def choose():
+            # Local response to spectral perturbations in both receiver frames.
+            point = coeff.detach().requires_grad_()
+            feat = self.model.receive(point @ mat.T).flatten(1)
+            rows = []
+            for j in range(feat.size(1)):
+                rows.append(torch.autograd.grad(feat[:, j].sum(), point, retain_graph=True)[0])
+            return torch.stack(rows,1)* (1000/math.sqrt(128))
+
+        J = choose()
+        tail = coeff.scatter(1,where,0.).norm(dim=1)
+        reg = 8.
+
+        # Remove one spectral coordinate at a time, compensating with the
+        # surviving coordinates via a rank-one inverse downdate.
+        def eliminate(A, c, d):
+            # Inverse of a regularized local metric, using the smaller Gram.
+            V = torch.ones(N,device=x.device)
+            V[95:363] = .5
+            A = A * (d[:,None,None]/math.sqrt(reg))
+            U = A*V
+            M = A@U.mT + torch.eye(128,device=x.device)
+            R = torch.linalg.cholesky(M)
+            U = torch.linalg.solve_triangular(R,U,upper=False)
+            P = torch.diag(V) - U.mT @ U
+            live = torch.ones_like(c,dtype=torch.bool)
+            idx = torch.arange(len(c), device=c.device)
+            for _ in range(N-K):
+                diag = P.diagonal(dim1=1,dim2=2).clamp_min(1.e-6)
+                cost = (c.square()/diag).masked_fill(~live,torch.inf)
+                j = cost.argmin(1)
+                col = P[idx,j]
+                gain = col / diag[idx,j,None]
+                c = c - gain*c[idx,j,None]
+                P.baddbmm_(gain[:,:,None],col[:,None,:],alpha=-1)
+                live[idx,j] = False
+            return live.float().topk(K).indices
+        where = torch.cat([eliminate(*args) for args in zip(J.split(24), coeff.split(24), tail.split(24))])
+        del J
+        base = coeff.gather(1,where)
+        synthesis = mat.T[where]
+        scale = tail[:,None]
+        goal = self.model.receive(x)
+
+        def evaluate(z):
+            y = torch.bmm(z[:,None],synthesis).squeeze(1)
+            diff = y - x
+            spec = torch.fft.rfft(diff,norm='ortho')[:,48:182]
+            band = 2*spec.abs().square().sum(1)
+            err = self.model.receive(y) - goal
+            loss = err.square().mean((1,2,3))
+            reg = (diff.square().sum(1)+band)/scale[:,0]**2
+            return loss, reg
+
+
+        # Refine the selected amplitudes on the true nonlinear receiver
+        # with batched BFGS, retaining the best iterate for each record.
+        eye = torch.eye(K, device=x.device)
+        def mv(h, v):
+            return torch.bmm(h, v.unsqueeze(2)).squeeze(2)
+        def dot(u,v):
+            return (u*v).sum(1,keepdim=True)
+        def outer(u,v):
+            return torch.bmm(u[:,:,None],v[:,None,:])
+
+        z = base
+        H = eye[None]*scale[:,:,None].square()*.0004
+        best = torch.full_like(scale, torch.inf)
+        out = base
+        for step in range(125):
+            leaf = z.detach().requires_grad_()
+            loss, reg = evaluate(leaf)
+            obj = (loss*1e6 + reg*8).detach()[:,None]
+            grad, = torch.autograd.grad((loss*1e6 + reg*8).sum(),leaf)
+            out = torch.where(obj < best,z,out)
+            best = torch.minimum(obj,best)
+            if step:
+                s, y = z-old, grad-prev
+                hy = mv(H,y)
+                r = 1/dot(s,y).clamp(min=1e-9)
+                update = outer(s*((1+dot(y,hy)*r)*r),s) - outer(s*r,hy) - outer(hy*r,s)
+                H = torch.where((dot(s,y)>1e-8)[:,:,None],H+update,H)
+            old, prev = z, grad
+            direction = mv(H,grad)
+            limit = scale*(.08 if step < 40 else .025)
+            z = z - direction * (limit / direction.norm(dim=1,keepdim=True).clamp(min=1e-10)).clamp(max=1.)
+        return torch.zeros_like(coeff).scatter_(1,where,out).mul_(128).round_().short()

@@ -1,0 +1,8 @@
+#!/usr/bin/python3
+import sys,json
+for n in sys.argv[1:]:
+ x=json.load(open(n+'/results.json'))
+ print(n,x['counts'],x['elapsed_sec'])
+ for c in x['cases']:
+  if 'metrics' in c:print('%25s'%c['family'],*['%7.4f'%y for y in c['metrics'].values()],c['runtime_sec'],sum(h['E'] for h in c['epochs']),[h['panels'] for h in c['epochs']])
+  elif not c['passed']:print(c['name'],c['detail'])

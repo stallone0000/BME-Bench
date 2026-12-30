@@ -1,0 +1,492 @@
+cat > src/mutate.cpp <<'EOF'
+namespace {
+constexpr Key wordCount = 20 * 20 * 20 * 20 * 20;
+constexpr Key wordPrefix = wordCount / 20;
+}
+
+Keys Mutate::mutateSingleSequenceHashes(const std::string& sequence, int loss) {
+    struct Choice {
+        Key digit;
+        int loss;
+    };
+    std::array<std::vector<Choice>, 20> choices;
+    for (unsigned digit = 0; digit < choices.size(); ++digit) {
+        const int self = scoreGetter(digit, digit);
+        for (const auto& [residue, score] : sortedSubstitutionMatrix[digit]) {
+            if (self - score > loss) break;
+            choices[digit].push_back({
+                AminoAcidsProcessing::mapCharToIndex(residue.front()), self - score
+            });
+        }
+    }
+
+    // The diagonal is the maximum of each row in the supplied score table.
+    // A branch can therefore stop as soon as it spends more than the budget.
+    constexpr uint8_t expanded = 1;
+    constexpr uint8_t enumerated = 2;
+    std::vector<uint8_t> state(wordCount);
+    Keys result;
+    auto expand = [&](auto&& visit, const std::array<Key, 5>& digits,
+                      unsigned position, Key key, int remaining) -> void {
+        if (position == digits.size()) {
+            if (!(state[key] & expanded)) {
+                state[key] |= expanded;
+                result.push_back(key);
+            }
+            return;
+        }
+        for (const Choice& choice : choices[digits[position]]) {
+            if (choice.loss > remaining) break;
+            visit(visit, digits, position + 1, 20 * key + choice.digit,
+                  remaining - choice.loss);
+        }
+    };
+
+    Key word = 0;
+    unsigned length = 0;
+    for (char residue : sequence) {
+        if (residue == '*') {
+            word = 0;
+            length = 0;
+            continue;
+        }
+        word = 20 * (word % wordPrefix) + AminoAcidsProcessing::mapCharToIndex(residue);
+        if (++length < 5 || (state[word] & enumerated)) continue;
+        state[word] |= enumerated;
+        std::array<Key, 5> digits;
+        Key suffix = word;
+        for (auto digit = digits.rbegin(); digit != digits.rend(); ++digit) {
+            *digit = suffix % 20;
+            suffix /= 20;
+        }
+        expand(expand, digits, 0, 0, loss);
+    }
+    std::sort(result.begin(), result.end());
+    return result;
+}
+EOF
+cat > src/hibf_util.cpp <<'EOF'
+#include <limits>
+#include <queue>
+
+namespace {
+
+struct CoverNode {
+    int parent = -1;
+    int left = -1;
+    int right = -1;
+    Keys labels;
+    Keys common;
+};
+
+uint64_t layoutHash(uint64_t x) {
+    x += 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);
+}
+
+struct Sketches {
+    size_t stride;
+    std::vector<uint64_t> bits;
+    std::vector<unsigned> sizes;
+};
+
+Sketches sampleBins(const Bins& bins) {
+    std::vector<uint8_t> present(wordCount);
+    for (const auto& words : bins) {
+        for (Key word : words) present[word] = 1;
+    }
+    const auto distinct = std::accumulate(present.begin(), present.end(), size_t{0});
+    constexpr size_t sampleSize = 16384;
+    const uint64_t rate = std::numeric_limits<uint64_t>::max() /
+                          std::max(distinct, sampleSize) * sampleSize;
+    std::vector<int> sample(wordCount, -1);
+    size_t used = 0;
+    for (Key word = 0; word < wordCount; ++word) {
+        if (present[word] && layoutHash(word) <= rate) sample[word] = used++;
+    }
+
+    const size_t stride = (used + 63) / 64;
+    Sketches result{stride, std::vector<uint64_t>((2 * bins.size() - 1) * stride),
+                    std::vector<unsigned>(2 * bins.size() - 1)};
+    for (size_t b = 0; b < bins.size(); ++b) {
+        uint64_t* bits = result.bits.data() + b * stride;
+        for (Key word : bins[b]) {
+            if (sample[word] < 0) continue;
+            const unsigned i = sample[word];
+            bits[i / 64] |= 1ULL << (i % 64);
+            ++result.sizes[b];
+        }
+    }
+    return result;
+}
+
+struct Join {
+    double score;
+    int left;
+    int right;
+
+    bool operator<(const Join& other) const {
+        if (score != other.score) return score < other.score;
+        if (left != other.left) return left > other.left;
+        return right > other.right;
+    }
+};
+
+// Build a hierarchy of nested sets of labels. Every node owns the common
+// words of its labels minus the common words already owned by its ancestors.
+std::vector<CoverNode> makeTree(const Bins& bins, Sketches sketches, int method) {
+    const int count = bins.size();
+    std::vector<CoverNode> nodes;
+    nodes.reserve(2 * count - 1);
+    for (int b = 0; b < count; ++b) nodes.push_back({-1, -1, -1, {Key(b)}, {}});
+    auto common = [&](int i) -> const Keys& {
+        return i < count ? bins[i] : nodes[i].common;
+    };
+
+    const size_t stride = sketches.stride;
+    std::priority_queue<Join> joins;
+    auto consider = [&](int a, int b) {
+        const auto& x = nodes[a];
+        const auto& y = nodes[b];
+        const size_t nx = x.labels.size();
+        const size_t ny = y.labels.size();
+        unsigned overlap = 0;
+        for (size_t i = 0; i < stride; ++i) {
+            overlap += std::popcount(sketches.bits[a * stride + i] &
+                                     sketches.bits[b * stride + i]);
+        }
+        const double sx = sketches.sizes[a];
+        const double sy = sketches.sizes[b];
+        const double small = std::min(sx, sy);
+        const double large = std::max(sx, sy);
+        double score = 0;
+        if (overlap) {
+            const double balance = double(std::min(nx, ny)) / std::max(nx, ny);
+            switch (method) {
+                case 0: score = overlap / (sx + sy - overlap) * (0.8 + 0.2 * balance); break;
+                case 1: score = overlap / small * std::pow(small / large, 0.25) *
+                                (0.7 + 0.3 * balance); break;
+                case 2: score = overlap / std::pow(sx * sy, 0.30) *
+                                (0.65 + 0.35 * balance); break;
+                default: score = overlap / (0.65 * small + 0.35 * large) *
+                                 (0.4 + 0.6 * balance); break;
+            }
+        }
+        joins.push({score, a, b});
+    };
+
+    for (int b = 0; b < count; ++b) {
+        for (int a = 0; a < b; ++a) consider(a, b);
+    }
+    while (!joins.empty()) {
+        const auto [score, a, b] = joins.top();
+        joins.pop();
+        if (nodes[a].parent >= 0 || nodes[b].parent >= 0) continue;
+        const int id = nodes.size();
+        CoverNode merged;
+        merged.left = a;
+        merged.right = b;
+        merged.labels.reserve(nodes[a].labels.size() + nodes[b].labels.size());
+        std::merge(nodes[a].labels.begin(), nodes[a].labels.end(),
+                   nodes[b].labels.begin(), nodes[b].labels.end(),
+                   std::back_inserter(merged.labels));
+
+        const Keys& aw = common(a);
+        const Keys& bw = common(b);
+        std::set_intersection(aw.begin(), aw.end(), bw.begin(), bw.end(),
+                              std::back_inserter(merged.common));
+
+        nodes[a].parent = nodes[b].parent = id;
+        nodes.push_back(std::move(merged));
+        for (size_t i = 0; i < stride; ++i) {
+            const uint64_t bits = sketches.bits[a * stride + i] &
+                                  sketches.bits[b * stride + i];
+            sketches.bits[id * stride + i] = bits;
+            sketches.sizes[id] += std::popcount(bits);
+        }
+        for (int i = 0; i < id; ++i) {
+            if (nodes[i].parent < 0) consider(i, id);
+        }
+    }
+    return nodes;
+}
+
+struct LaneSize {
+    int node;
+    unsigned labels;
+    unsigned words;
+};
+
+struct TreeCut {
+    const std::vector<CoverNode>& tree;
+    const size_t binCount;
+    std::vector<unsigned> words;
+    std::vector<uint8_t> keep;
+    std::vector<std::vector<int>> children;
+    std::vector<int> parent;
+    size_t labelCount = 0;
+
+    TreeCut(const std::vector<CoverNode>& nodes, const Bins& bins)
+        : tree(nodes), binCount(bins.size()), words(nodes.size()),
+          keep(nodes.size(), 1), children(nodes.size()), parent(nodes.size()) {
+        for (size_t i = 0; i < tree.size(); ++i) {
+            const int p = tree[i].parent;
+            const size_t common = i < binCount ? bins[i].size() : tree[i].common.size();
+            words[i] = common - (p < 0 ? 0 : tree[p].common.size());
+            parent[i] = p;
+            if (p >= 0) children[p].push_back(i);
+            if (words[i]) labelCount += tree[i].labels.size();
+        }
+        for (size_t i = binCount; i < tree.size(); ++i) {
+            if (!words[i]) drop(i);
+        }
+    }
+
+    void drop(int node) {
+        keep[node] = 0;
+        if (words[node]) labelCount -= tree[node].labels.size();
+        const int p = parent[node];
+        if (p >= 0) {
+            auto& siblings = children[p];
+            siblings.erase(std::find(siblings.begin(), siblings.end(), node));
+            siblings.insert(siblings.end(), children[node].begin(), children[node].end());
+        }
+        for (int child : children[node]) {
+            parent[child] = p;
+            if (!words[child] && words[node]) labelCount += tree[child].labels.size();
+            words[child] += words[node];
+        }
+    }
+
+    bool prune() {
+        int best = -1;
+        double price = std::numeric_limits<double>::infinity();
+        for (size_t i = binCount; i < tree.size(); ++i) {
+            if (!keep[i]) continue;
+            size_t newLabels = 0;
+            for (int child : children[i]) {
+                if (!words[child]) newLabels += tree[child].labels.size();
+            }
+            const size_t saved = tree[i].labels.size() - newLabels;
+            if (!saved) continue;
+            const double cost = double(words[i]) * (children[i].size() - 1) / saved;
+            if (cost < price) {
+                price = cost;
+                best = i;
+            }
+        }
+        if (best < 0) return false;
+        drop(best);
+        return true;
+    }
+
+    std::vector<LaneSize> lanes() const {
+        std::vector<LaneSize> result;
+        for (size_t i = 0; i < tree.size(); ++i) {
+            if (keep[i] && words[i]) result.push_back({int(i), unsigned(tree[i].labels.size()),
+                                                       words[i]});
+        }
+        return result;
+    }
+};
+
+struct PanelPlan {
+    unsigned rows;
+    unsigned hashes;
+    std::vector<LaneSize> lanes;
+};
+
+struct LayoutPlan {
+    double cost = std::numeric_limits<double>::infinity();
+    double dispatch = std::numeric_limits<double>::infinity();
+    std::vector<PanelPlan> panels;
+    size_t rawWrites = 0;
+};
+
+struct Limits {
+    unsigned rows;
+    unsigned peak;
+    unsigned reads;
+    unsigned writes;
+};
+
+struct Point {
+    unsigned rows;
+    double cost;
+};
+
+struct Segment {
+    double gain;
+    unsigned end;
+    unsigned panel;
+    unsigned hashes;
+};
+
+// Approximate false dispatches with the expected Bloom occupancy. The second
+// part of the membership estimate accounts for observations drawn from the
+// reference collections, using the incidence mass of the lane.
+class PanelSizing {
+    static constexpr unsigned maxHashes = 5;
+    const Limits limits;
+    const std::vector<PanelPlan>& panels;
+    const double incidences;
+    std::vector<std::array<std::vector<Point>, maxHashes + 1>> curves;
+    std::vector<Segment> segments;
+    std::vector<unsigned> mass;
+
+    double dispatch(unsigned panel, unsigned h, unsigned n) const {
+        double result = 0;
+        for (const auto& lane : panels[panel].lanes) {
+            const double occupied = -std::expm1(-double(h) * lane.words / n);
+            double probability = occupied;
+            for (unsigned i = 1; i < h; ++i) probability *= occupied;
+            const double membership = 0.65 * lane.words / wordCount +
+                                      0.35 * lane.words * lane.labels / incidences;
+            result += lane.labels * (1 - membership) * probability;
+        }
+        return result;
+    }
+
+    double allocate(const std::vector<unsigned>& hashes,
+                    std::vector<unsigned>* allocation = nullptr) const {
+        unsigned remaining = limits.rows - panels.size();
+        double cost = 0;
+        std::vector<unsigned> rows(panels.size(), 1);
+        for (size_t p = 0; p < panels.size(); ++p) cost += curves[p][hashes[p]].front().cost;
+        for (const auto& segment : segments) {
+            if (!remaining) break;
+            const unsigned p = segment.panel;
+            if (hashes[p] != segment.hashes) continue;
+            const unsigned step = std::min(remaining, segment.end - rows[p]);
+            remaining -= step;
+            rows[p] += step;
+            cost -= step * segment.gain;
+        }
+        if (allocation) {
+            *allocation = std::move(rows);
+            cost = 0;
+            for (size_t p = 0; p < panels.size(); ++p) {
+                cost += dispatch(p, hashes[p], (*allocation)[p]);
+            }
+        }
+        return cost;
+    }
+
+public:
+    PanelSizing(Limits budget, const std::vector<PanelPlan>& groups, size_t total)
+        : limits(budget), panels(groups), incidences(total),
+          curves(groups.size()), mass(groups.size()) {
+        std::vector<unsigned> grid{1};
+        while (grid.back() < limits.peak) {
+            const unsigned next = std::max(grid.back() + 1, unsigned(grid.back() * 1.16));
+            grid.push_back(std::min(limits.peak, next));
+        }
+        for (size_t p = 0; p < panels.size(); ++p) {
+            for (const auto& lane : panels[p].lanes) mass[p] += lane.words;
+            const unsigned maxUseful = std::min({maxHashes,
+                1 + limits.reads - unsigned(panels.size()), limits.writes / mass[p]});
+            for (unsigned h = 1; h <= maxUseful; ++h) {
+                auto& curve = curves[p][h];
+                for (unsigned rows : grid) {
+                    const Point point{rows, dispatch(p, h, rows)};
+                    while (curve.size() >= 2) {
+                        const Point& last = curve.back();
+                        const Point& previous = curve[curve.size() - 2];
+                        if ((previous.cost - last.cost) * (rows - last.rows) >
+                            (last.cost - point.cost) * (last.rows - previous.rows)) break;
+                        curve.pop_back();
+                    }
+                    curve.push_back(point);
+                }
+                for (size_t i = 1; i < curve.size(); ++i) {
+                    segments.push_back({
+                        (curve[i - 1].cost - curve[i].cost) / (curve[i].rows - curve[i - 1].rows),
+                        curve[i].rows, unsigned(p), h
+                    });
+                }
+            }
+        }
+        std::stable_sort(segments.begin(), segments.end(), [](auto& a, auto& b) {
+            return a.gain > b.gain;
+        });
+    }
+
+    double optimize(std::vector<PanelPlan>& result, bool thorough) const {
+        std::vector<unsigned> hashes(panels.size(), 1);
+        unsigned reads = panels.size();
+        unsigned writes = std::accumulate(mass.begin(), mass.end(), 0U);
+        double cost = allocate(hashes);
+        auto improve = [&](bool exchanges) {
+            double best = cost - 1e-7;
+            size_t first = panels.size(), second = panels.size();
+            int change = 0;
+            for (size_t p = 0; p < panels.size(); ++p) {
+                const unsigned h = hashes[p];
+                if (h > 1) {
+                    --hashes[p];
+                    const double candidate = allocate(hashes);
+                    if (candidate < best) {
+                        best = candidate;
+                        first = p;
+                        second = panels.size();
+                        change = -1;
+                    }
+                    hashes[p] = h;
+                }
+                if (h == maxHashes || curves[p][h + 1].empty()) continue;
+                ++hashes[p];
+                if (reads < limits.reads && writes + mass[p] <= limits.writes) {
+                    const double candidate = allocate(hashes);
+                    if (candidate < best) {
+                        best = candidate;
+                        first = p;
+                        second = panels.size();
+                        change = 1;
+                    }
+                }
+                if (exchanges) {
+                    for (size_t q = 0; q < panels.size(); ++q) {
+                        if (q == p || hashes[q] == 1 ||
+                            writes + mass[p] > limits.writes + mass[q]) continue;
+                        --hashes[q];
+                        const double candidate = allocate(hashes);
+                        if (candidate < best) {
+                            best = candidate;
+                            first = p;
+                            second = q;
+                            change = 1;
+                        }
+                        ++hashes[q];
+                    }
+                }
+                hashes[p] = h;
+            }
+            if (first == panels.size()) return false;
+            hashes[first] += change;
+            reads += change;
+            writes += change * int(mass[first]);
+            if (second != panels.size()) {
+                --hashes[second];
+                --reads;
+                writes -= mass[second];
+            }
+            cost = best;
+            return true;
+        };
+        while (improve(false)) {}
+        if (thorough) {
+            while (improve(true)) {}
+        }
+
+        std::vector<unsigned> rows;
+        cost = allocate(hashes, &rows);
+        for (size_t p = 0; p < panels.size(); ++p) {
+            result[p].rows = rows[p];
+            result[p].hashes = hashes[p];
+        }
+        return cost;
+    }
+};
+EOF

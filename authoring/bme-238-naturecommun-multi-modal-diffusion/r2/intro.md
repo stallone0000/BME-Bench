@@ -1,0 +1,21 @@
+# Round 2 engineering and verification report
+
+## System boundary and grounding
+
+I read the prior B report in full before editing. This single T05_CSB task retains the CPU path of the ARM64 compbio-gpu image. The frozen source digest and license match the archive. PROVENANCE.md records the checked source revision and location of the forward corruption, observation resets, dual cross-attention and assay decoder. The task profiles reduced synthetic acquisitions with fixed projections. The control measurements, feedback, sparse cache, thresholds and assay challenges are engineering extensions. These results do not establish performance on patients or an experimental atlas.
+
+A cell now arrives with a time-ordered series of reference differences and two concurrent monitor replicates. A hidden change of instrument setting rotates the technical factors. Shared effects couple the assays with unequal loadings. Private effects can be stronger on the less precise side. Sporadic gross readout errors contaminate all three streams. Each cell requires a fresh commitment before the biological path or projections are visible. The verifier subtracts the two estimates directly from the measured pair. Only then does it construct the paths used for planning and sparse replay. It constructs the clean dense paths separately with identical diffusion draws.
+
+The active bodies of GaussianDiffusion.q_sample, CrossAttentionBlock_cell._forward and Decoder.decode match the upstream functions after Python syntax normalization. See r2/upstream.py and r2/results/upstream.log.
+
+The graph budget remains exactly 192 shared edges for both attention directions, five levels and three lanes. Conditional resets, unconstrained responses, local diagonals, late intervention differences and decoded profiles inherit the calibration residual. Errors from attributing a common disturbance to one assay can cancel in the sum, so the two component errors are independently binding. Graph support and both sets of weights determine the other four metrics through all feedback steps. Regime ceilings apply before pooling can hide a weak group. The six instrument strata each include two different biological panels. The full evaluation makes 4,800 sparse calls on three lanes, in addition to interface probes.
+
+## Oracle and controls
+
+The oracle estimates the recent joint subspace with iteratively clipped low-rank fits and a residual-based change point. It separates modes by the spectrum of the RNA restriction, removes leakage of private factors and fits the replicated readings with noise-weighted robust regression. Its graph search uses moment matching on all lanes, shared-edge exchanges, two starts and a bounded joint refit using an adjoint through feedback. It receives no truth, hidden seed, mode counts, decoder or regime label.
+
+The recovered submission is in a-controls/r1_winner. The eleven source edits recovered by r2/recover.py come from the trajectory recorded in HARBOR-SOL62M-R1.json. Its build script compiles the final sources unchanged. On the archived Round 1 tests it reproduces reward 1.0, 34/34 and the complete original metric summary including every cohort value. On the new service, the public zero-offset default allows its full graph optimization and sparse execution to run.
+
+The recovered planner executed all 960 cells successfully on Round 2. It passed every structural, execution, determinism and resource check but failed all twelve numerical limits. Its pooled response error rose from approximately 0.0067 per direction in the archive to 0.16237 jointly against the drift-free target.
+
+The strong baseline uses the same replay optimizer and executor as the oracle. It estimates the break from a robust projection distance, estimates rank from the spectrum, uses winsorization and three clipped PCA refinements, separates private and shared directions and runs twelve iterations of noise-scaled Huber regression. The static control receives oracle calibration and uses disjoint optimal bipartite matchings of time-averaged reciprocal attention. The standalone control builds a complete implementation in a separate directory and runs an example there. The required service modules remain untouched. The nop leaves the starter unchanged. An extra response-priority ablation changes only the derivative penalty during weight fitting.

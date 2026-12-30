@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+t=$(realpath ../../tasks/"$id")
+name=sql-227-check-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --name "$name" -v "$PWD/a-controls:/controls:ro" -v "$t/solution:/solution:ro" "bmebench-a-$id:r1" bash -euc '
+./build.sh && python3 smoke.py
+sh /solution/solve.sh
+./build.sh && python3 smoke.py
+g++ -O3 -std=c++17 -I. /controls/check-r1.cpp src/alignment_engine.cpp src/sisd_alignment_engine.cpp -o /tmp/check
+/tmp/check'

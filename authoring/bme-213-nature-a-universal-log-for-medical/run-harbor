@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+task=$(realpath "../../tasks/${PWD##*/}")
+jobs="$PWD/evidence/repair/harbor"
+mkdir -p "$jobs"
+for agent in nop oracle; do
+    /data/shared/envs/harbor-bench/bin/harbor run -p "$task" -a "$agent" --jobs-dir "$jobs" --job-name "sql-213-$agent-$(date +%s)" --force-build > "evidence/repair/harbor-$agent.log" 2>&1
+    tail -20 "evidence/repair/harbor-$agent.log"
+done

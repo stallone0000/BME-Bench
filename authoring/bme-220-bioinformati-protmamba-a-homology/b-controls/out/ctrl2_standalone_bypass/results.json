@@ -1,0 +1,409 @@
+{
+  "counts": {
+    "total": 52,
+    "pass": 20,
+    "fail": 32
+  },
+  "families": {
+    "integrity_and_env": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "coordinate_and_boundary_packing": {
+      "total": 9,
+      "pass": 9,
+      "fail": 0,
+      "passed": true
+    },
+    "integration_and_anti_bypass": {
+      "total": 7,
+      "pass": 0,
+      "fail": 7,
+      "passed": false
+    },
+    "format_bandwidth_and_excursion_stress": {
+      "total": 8,
+      "pass": 1,
+      "fail": 7,
+      "passed": false
+    },
+    "repeatability_and_statelessness": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "scored_group_1_chain_scale": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3,
+      "passed": false
+    },
+    "scored_group_2_span_topology": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3,
+      "passed": false
+    },
+    "scored_group_3_boundary_alignment": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3,
+      "passed": false
+    },
+    "scored_group_4_scale_and_composition": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3,
+      "passed": false
+    },
+    "suite_aggregates_and_resources": {
+      "total": 9,
+      "pass": 3,
+      "fail": 6,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "id": "frozen___init__.py",
+      "family": "integrity_and_env",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "frozen_utils.py",
+      "family": "integrity_and_env",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "frozen_prefix_fim.py",
+      "family": "integrity_and_env",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "frozen_prefix_modules.py",
+      "family": "integrity_and_env",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "clean_import_no_stdout",
+      "family": "integrity_and_env",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "thread_limits_initial",
+      "family": "integrity_and_env",
+      "passed": true,
+      "detail": "ok (torch=2)"
+    },
+    {
+      "id": "min_single_no_span",
+      "family": "coordinate_and_boundary_packing",
+      "passed": true,
+      "detail": "N=2"
+    },
+    {
+      "id": "min_single_full_move",
+      "family": "coordinate_and_boundary_packing",
+      "passed": true,
+      "detail": "N=5"
+    },
+    {
+      "id": "full_alphabet_gaps_insertions",
+      "family": "coordinate_and_boundary_packing",
+      "passed": true,
+      "detail": "N=33"
+    },
+    {
+      "id": "five_touching_spans",
+      "family": "coordinate_and_boundary_packing",
+      "passed": true,
+      "detail": "N=27"
+    },
+    {
+      "id": "max_row_len_1024_with_gaps",
+      "family": "coordinate_and_boundary_packing",
+      "passed": true,
+      "detail": "N=1032"
+    },
+    {
+      "id": "max_rows_192_mixed",
+      "family": "coordinate_and_boundary_packing",
+      "passed": true,
+      "detail": "N=2765"
+    },
+    {
+      "id": "exact_max_n_16384",
+      "family": "coordinate_and_boundary_packing",
+      "passed": true,
+      "detail": "N=16384"
+    },
+    {
+      "id": "zero_moved_multi_row",
+      "family": "coordinate_and_boundary_packing",
+      "passed": true,
+      "detail": "N=15"
+    },
+    {
+      "id": "full_moved_multi_row",
+      "family": "coordinate_and_boundary_packing",
+      "passed": true,
+      "detail": "N=23"
+    },
+    {
+      "id": "pack_upstream_path_spy",
+      "family": "integration_and_anti_bypass",
+      "passed": false,
+      "detail": "ValueError: tokenizer presented rows [] != expected ['A-cDEf', 'GH-i', 'KL-mNPqR', 'ST']"
+    },
+    {
+      "id": "pack_tamper_propagation",
+      "family": "integration_and_anti_bypass",
+      "passed": false,
+      "detail": "ValueError: Tampered apply return not propagated: got (5, 1), expected (28, 8)"
+    },
+    {
+      "id": "compress_upstream_calibrate_spy",
+      "family": "integration_and_anti_bypass",
+      "passed": false,
+      "detail": "ValueError: compress did not call core.modules.calibrate"
+    },
+    {
+      "id": "compress_probe_exact_integers_and_bounds",
+      "family": "integration_and_anti_bypass",
+      "passed": false,
+      "detail": "ValueError: Q[0,0]=-5.0 outside [floor(X)=-7.0, ceil(X)=-7.0] for X=-7.0"
+    },
+    {
+      "id": "compress_probe_disjoint_x_shift",
+      "family": "integration_and_anti_bypass",
+      "passed": false,
+      "detail": "ValueError: Disjoint X shift produced identical archive bytes"
+    },
+    {
+      "id": "compress_probe_key_change",
+      "family": "integration_and_anti_bypass",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=20.937139 > 1.56 (|U|=4.01339, |V|=4.01339, |W|=4.01339, |Z|=20.93714)"
+    },
+    {
+      "id": "compress_probe_bc_perm_and_a_shift",
+      "family": "integration_and_anti_bypass",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=6.638523 > 1.56 (|U|=2.56746, |V|=2.56746, |W|=2.56746, |Z|=6.63852)"
+    },
+    {
+      "id": "tiny_n2_unused_tail",
+      "family": "format_bandwidth_and_excursion_stress",
+      "passed": true,
+      "detail": "N=2, K=1, M=0, max_abs=0.6533"
+    },
+    {
+      "id": "exact_tile_n32",
+      "family": "format_bandwidth_and_excursion_stress",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=5.775591 > 1.56 (|U|=2.01009, |V|=2.01009, |W|=2.01009, |Z|=5.77559)"
+    },
+    {
+      "id": "tile_plus_one_n65",
+      "family": "format_bandwidth_and_excursion_stress",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=7.187082 > 1.56 (|U|=2.11686, |V|=2.11686, |W|=2.11686, |Z|=7.18708)"
+    },
+    {
+      "id": "all_relocated_dense_m",
+      "family": "format_bandwidth_and_excursion_stress",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=17.610374 > 1.56 (|U|=4.44974, |V|=4.44974, |W|=4.44974, |Z|=17.61037)"
+    },
+    {
+      "id": "zero_moved_pure_k_switching",
+      "family": "format_bandwidth_and_excursion_stress",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=18.538334 > 1.56 (|U|=4.61328, |V|=4.61328, |W|=4.61328, |Z|=18.53833)"
+    },
+    {
+      "id": "rapid_toggle_128_short_chains",
+      "family": "format_bandwidth_and_excursion_stress",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=61.134893 > 1.56 (|U|=5.09102, |V|=5.09102, |W|=5.09102, |Z|=61.13489)"
+    },
+    {
+      "id": "extreme_key_zero",
+      "family": "format_bandwidth_and_excursion_stress",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=7.982458 > 1.56 (|U|=2.80339, |V|=2.80339, |W|=2.80339, |Z|=7.98246)"
+    },
+    {
+      "id": "extreme_key_max_int31",
+      "family": "format_bandwidth_and_excursion_stress",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=12.780247 > 1.56 (|U|=2.63346, |V|=2.63346, |W|=2.63346, |Z|=12.78025)"
+    },
+    {
+      "id": "repeatability_after_intervening_calls",
+      "family": "repeatability_and_statelessness",
+      "passed": true,
+      "detail": "identical 1824 bytes"
+    },
+    {
+      "id": "r01_long_chains_low_toggles",
+      "family": "scored_group_1_chain_scale",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=24.766664 > 1.56 (|U|=6.04391, |V|=6.04391, |W|=6.04391, |Z|=24.76666)"
+    },
+    {
+      "id": "r02_short_chains_rapid_toggles",
+      "family": "scored_group_1_chain_scale",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=29.282255 > 1.56 (|U|=6.06471, |V|=6.06471, |W|=6.06471, |Z|=29.28226)"
+    },
+    {
+      "id": "r03_bimodal_chains_mixed",
+      "family": "scored_group_1_chain_scale",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=33.138689 > 1.56 (|U|=5.30203, |V|=5.30203, |W|=5.30203, |Z|=33.13869)"
+    },
+    {
+      "id": "r04_dense_micro_spans",
+      "family": "scored_group_2_span_topology",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=27.780062 > 1.56 (|U|=5.65605, |V|=5.65605, |W|=5.65605, |Z|=27.78006)"
+    },
+    {
+      "id": "r05_long_contiguous_blocks",
+      "family": "scored_group_2_span_topology",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=48.961742 > 1.56 (|U|=7.59064, |V|=7.59064, |W|=7.59064, |Z|=48.96174)"
+    },
+    {
+      "id": "r06_skewed_row_coverage",
+      "family": "scored_group_2_span_topology",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=39.589844 > 1.56 (|U|=6.24442, |V|=6.24442, |W|=6.24442, |Z|=39.58984)"
+    },
+    {
+      "id": "r07_tile_coincident_chains",
+      "family": "scored_group_3_boundary_alignment",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=27.262670 > 1.56 (|U|=7.04436, |V|=7.04436, |W|=7.04436, |Z|=27.26267)"
+    },
+    {
+      "id": "r08_clock_aligned_partial_tile",
+      "family": "scored_group_3_boundary_alignment",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=25.345112 > 1.56 (|U|=5.87427, |V|=5.87427, |W|=5.87427, |Z|=25.34511)"
+    },
+    {
+      "id": "r09_heavy_msa_gaps_rare_aa",
+      "family": "scored_group_3_boundary_alignment",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=38.258612 > 1.56 (|U|=6.44002, |V|=6.44002, |W|=6.44002, |Z|=38.25861)"
+    },
+    {
+      "id": "r10_low_complexity_repeats",
+      "family": "scored_group_4_scale_and_composition",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=56.354350 > 1.56 (|U|=5.61811, |V|=5.61811, |W|=5.61811, |Z|=56.35435)"
+    },
+    {
+      "id": "r11_near_min_n_compact",
+      "family": "scored_group_4_scale_and_composition",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=30.201145 > 1.56 (|U|=5.41146, |V|=5.41146, |W|=5.41146, |Z|=30.20114)"
+    },
+    {
+      "id": "r12_max_n_16384_capacity",
+      "family": "scored_group_4_scale_and_composition",
+      "passed": false,
+      "detail": "ValueError: Excursion limit violated: max_abs=22.035886 > 1.56 (|U|=6.27178, |V|=6.27178, |W|=6.27178, |Z|=22.03589)"
+    },
+    {
+      "id": "suite_mean_switch",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "Only 0/12 scored families completed"
+    },
+    {
+      "id": "suite_mean_preview",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "Only 0/12 scored families completed"
+    },
+    {
+      "id": "suite_mean_full",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "Only 0/12 scored families completed"
+    },
+    {
+      "id": "suite_mean_shared",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "Only 0/12 scored families completed"
+    },
+    {
+      "id": "suite_mean_moved",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "Only 0/12 scored families completed"
+    },
+    {
+      "id": "suite_mean_handoff",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "Only 0/12 scored families completed"
+    },
+    {
+      "id": "thread_limits_final",
+      "family": "suite_aggregates_and_resources",
+      "passed": true,
+      "detail": "ok (torch=2)"
+    },
+    {
+      "id": "runtime_budget",
+      "family": "suite_aggregates_and_resources",
+      "passed": true,
+      "detail": "2.072s <= 580.0s"
+    },
+    {
+      "id": "memory_budget_rss",
+      "family": "suite_aggregates_and_resources",
+      "passed": true,
+      "detail": "peak_rss=587636 KiB (self=587636, child=428292) <= 3145728 KiB"
+    }
+  ],
+  "summary": {
+    "suite_means": {},
+    "suite_ceilings": {
+      "switch": 0.00216,
+      "preview": 1.26e-07,
+      "full": 1.26e-07,
+      "shared": 0.0607,
+      "moved": 0.0658,
+      "handoff": 0.046
+    },
+    "max_family_metrics": {},
+    "each_family_ceilings": {
+      "switch": 0.00239,
+      "preview": 1.29e-07,
+      "full": 1.29e-07,
+      "shared": 0.0686,
+      "moved": 0.0722,
+      "handoff": 0.0479
+    },
+    "group_max_metrics": {},
+    "scored_family_stats": [],
+    "elapsed_sec": 2.0725,
+    "peak_rss_kib": 587636,
+    "rss_self_kib": 587636,
+    "rss_child_kib": 428292
+  }
+}

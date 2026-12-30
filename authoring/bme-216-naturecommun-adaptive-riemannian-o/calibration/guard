@@ -1,0 +1,27 @@
+    @staticmethod
+    def safe(w):
+        import itertools
+        # All corner determinants of the piecewise multilinear map.
+        ratios=[]
+        for bits in itertools.product((0,1), repeat=3):
+            cols=[]
+            for i in (2,1,0):
+                key = [slice(b,n-1+b) for b,n in zip(bits,w.shape)]
+                key[i]=slice(None)
+                col=w[tuple(key)].diff(dim=i)
+                col[...,2-i]+=1
+                cols.append(col)
+            j = (torch.linalg.cross(cols[0],cols[1])*cols[2]).sum(-1)
+            ratios.extend([j.amin(),j.amax()])
+        r=torch.stack(ratios)
+        return bool((r.min()>=.051)&(r.max()<=5.98))
+
+    def project(self,w):
+        import torch.nn.functional as F
+        for i in range(12):
+            if self.safe(w):
+                return w
+            diffused = F.avg_pool3d(w.permute(3,0,1,2)[None],3,1,1)[0].permute(1,2,3,0)
+            w = torch.lerp(w,diffused,.42)
+            w[self.mask[...,0]==0]=0
+        return w

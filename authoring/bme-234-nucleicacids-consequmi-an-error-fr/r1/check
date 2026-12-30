@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(dirname "$(realpath "$0")")")
+id=${a##*/}
+t=$(realpath "$a/../../tasks/$id")
+name="sql-a234-check-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 1' HUP INT TERM
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network=none --memory=4g -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/r1/check.py:/check.py:ro" "bmebench-a-$id:r1" bash -ec '/solution/solve.sh; python3 -B /check.py'

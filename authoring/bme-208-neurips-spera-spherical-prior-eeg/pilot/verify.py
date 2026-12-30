@@ -212,12 +212,12 @@ def make_tree_leads(rng: np.random.Generator, C: int, M: int, allowed_sites: np.
 # Site count, neural modes, leads, gap, RC retention, cable scale,
 # ocular scale, lead noise, montage, excluded sites, slip scale, fault RMS.
 REGIMES = {
-    "mobile": (16, 5, 6, 5, .89, .9, .65, .16, "alt_chain", 2, .12, .94),
-    "frontal": (18, 6, 6, 4, .94, .6, 1.35, .18, "split_hub", 3, .07, .98),
-    "sparse": (20, 6, 5, 5, .92, .8, .75, .14, "random", 8, .09, 1.1),
-    "traction": (14, 5, 6, 4, .85, 1.6, .85, .17, "random", 0, .16, 1.25),
+    "mobile": (16, 5, 5, 8, .89, .9, .65, .16, "alt_chain", 2, .12, .96),
+    "frontal": (18, 6, 5, 7, .94, .6, 1.35, .18, "split_hub", 3, .07, .8),
+    "sparse": (20, 6, 4, 7, .92, .8, .75, .14, "random", 8, .09, .92),
+    "traction": (14, 5, 5, 8, .85, 1.6, .85, .17, "random", 0, .16, .92),
 }
-PER_GROUP = 2
+PER_GROUP = 5
 SEED = 471938
 L, P = 10, 2
 B = 200 * P // L
@@ -259,8 +259,8 @@ def stream(rng, name, ref_config, ref_spatial):
         used = np.flatnonzero(np.any(D, axis=0))
         amp = rng.uniform(.75, 1.25, N) * np.r_[np.full(K, K**-.5), eyes, eyes]
         sigma = noise * rng.uniform(.7, 1.3, M)
-        p, r = (.82 if jolt else .47), rng.uniform(.65, .94)
-        stay, lock, eta = (.12, .33, .6) if jolt else (.58, .86, .99)
+        p, r = (.82 if jolt else .47), rng.uniform(.65, .96)
+        stay, lock, eta = (.12, .33, .6) if jolt else (.58, .74, .99)
         retain = b and (fault == C or fault in used) and rng.random() < stay
         if not retain:
             fault = int(rng.choice(used)) if rng.random() < p else C

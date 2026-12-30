@@ -1,0 +1,5 @@
+Implement family-aware structural variant genotyping and local haplotype reconstruction in the supplied C++ sequence graph engine. Each block contains two parents and two children. The input combines candidate DNA branches with noisy, sometimes clipped observations from long molecules. Some molecules link several breakpoints. A plausible genotype at each site may still give an impossible family or a chromosome with incorrect phase.
+
+Read `/workspace/CONTRACT.md`. Implement both extension methods in `src/graph.cpp` below the designated marker. Return four parental paths, their transmission to the children, genotype probability vectors and pairwise phase probabilities. Use the supplied graph and preserve its existing code, driver, headers and build. Your submission is the edited workspace.
+
+Run `./build.sh && python3 smoke.py` for a minimal interface check. Only held-out accuracy, probability calibration and inheritance checks determine acceptance after the implementation and format checks. The computation must be deterministic, offline and CPU-only.

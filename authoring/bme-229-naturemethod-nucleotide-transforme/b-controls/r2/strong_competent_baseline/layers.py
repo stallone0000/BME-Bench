@@ -1,0 +1,433 @@
+# Copyright 2022 InstaDeep Ltd
+#
+# Licensed under the Creative Commons BY-NC-SA 4.0 License (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      https://creativecommons.org/licenses/by-nc-sa/4.0/
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Adapted and abridged for CPU numerical fixtures. Changes under CC BY-NC-SA 4.0.
+import torch
+from torch.nn import functional as F
+
+H, D = 3, 18
+
+
+def norm(x):
+    return F.layer_norm(x, (D,))
+
+
+class MultiHeadAttention:
+    def __init__(self, matrix):
+        self.q, self.k, self.v, self.out = [matrix(D, D) for _ in range(4)]
+
+    def _linear_projection(self, x, w):
+        return (x @ w).reshape(*x.shape[:-1], H, D // H)
+
+    def attention_weights(self, query, key, attention_weight_bias=None):
+        query_heads = self._linear_projection(query, self.q)
+        key_heads = self._linear_projection(key, self.k)
+        attention_logits = torch.einsum("...thd,...Thd->...htT", query_heads, key_heads)
+        attention_logits = attention_logits / (D // H) ** 0.5
+        if attention_weight_bias is None:
+            attention_weights = attention_logits.softmax(-1)
+        else:
+            attention_weights = (attention_logits + attention_weight_bias[:, None, :]).softmax(-1)
+        return attention_weights
+
+    def compute_embeddings(self, value, attention_weights):
+        value_heads = self._linear_projection(value, self.v)
+        attention = torch.einsum("...htT,...Thd->...thd", attention_weights, value_heads)
+        attention_vec = attention.reshape(*attention.shape[:-2], -1)
+        return attention_vec @ self.out
+
+    def __call__(self, query, key, value, attention_weight_bias=None):
+        attention_weights = self.attention_weights(
+            query, key, attention_weight_bias=attention_weight_bias
+        )
+        embeddings = self.compute_embeddings(value, attention_weights)
+        return {"embeddings": embeddings, "attention_weights": attention_weights}
+
+    @staticmethod
+    def plan(panel):
+        """Compile one shared cache for this panel."""
+        # BEGIN COMPILER
+        from tokenizers import KmersTokenizer
+
+        model = panel.model
+        tokens = panel.tokens
+        n_tok = int(tokens.shape[1])
+        cap = int(panel.capacity)
+        history = panel.history
+        epoch = int(panel.epoch)
+
+        # 1. Token spans and exact interval membership F [N, 4]
+        tok_strs, _ = KmersTokenizer().tokenize(panel.dna)
+        spans = [(0, 0)]
+        cursor = 0
+        for s in tok_strs[1:]:
+            spans.append((cursor, cursor + len(s)))
+            cursor += len(s)
+        f_mat = torch.zeros((n_tok, 4), dtype=torch.float64)
+        for i in range(1, n_tok):
+            si, ei = spans[i]
+            for c, (ac, bc) in enumerate(panel.intervals):
+                if min(ei, bc) > max(si, ac):
+                    f_mat[i, c] = 1.0
+
+        with torch.no_grad():
+            dense = model(tokens)
+            p1_den = dense["attention_map_1"]
+            p2_den = dense["attention_map_2"]
+            z_den = dense["embeddings"]
+            y_den = dense["logits"]
+            e1_den_norm = norm(dense["embeddings_1"])
+            m0_den = torch.einsum("vhqk,kc->vhqc", p1_den, f_mat)
+            m1_den = torch.einsum("vhqk,kc->vhqc", p2_den, f_mat)
+            c_den = m0_den.mean(dim=1)
+            ev_den = 0.5 * (f_mat.unsqueeze(0) + c_den)
+            q_den = torch.einsum("vhqk,vkc->vhqc", p2_den, ev_den)
+
+            # Per-token importance from dense attention + mask + interval salience
+            att1_imp = p1_den.mean(dim=(0, 1, 2))
+            att2_imp = p2_den.mean(dim=(0, 1, 2))
+            mask_cnt = (tokens[1:4] == 2).to(torch.float64).sum(dim=0) / 3.0
+            int_cnt = f_mat.sum(dim=1) / 4.0
+            imp = 1.0 * att1_imp + 1.2 * att2_imp + 0.015 * mask_cnt + 0.008 * int_cnt
+
+        if cap < 30:
+            order = [0] + sorted(range(1, n_tok), key=lambda i: float(imp[i].item()), reverse=True)[: cap - 1]
+            ids = torch.tensor(sorted(order), dtype=torch.int64)
+            return (ids, torch.zeros((2, 3, cap), dtype=torch.float64))
+
+        def _views_ok(id_set):
+            for v in (1, 2, 3):
+                if len({p % 5 for p in id_set if int(tokens[v, p].item()) == 2}) < 2:
+                    return False
+            return True
+
+        # 2. Address selection strictly honoring all bank, mask-bank, retired, per-step, and per-scan rules
+        if history is None:
+            chosen = {b: [] for b in range(5)}
+            chosen[0].append(0)
+            for b in range(5):
+                cands = sorted(
+                    [i for i in range(1, n_tok) if i % 5 == b],
+                    key=lambda i: float(imp[i].item()),
+                    reverse=True,
+                )
+                chosen[b].extend(cands[: 6 - len(chosen[b])])
+            cur_set = {x for b in range(5) for x in chosen[b]}
+            # Repair >= 2 masked banks per view if needed
+            for v in (1, 2, 3):
+                mbanks = {p % 5 for p in cur_set if int(tokens[v, p].item()) == 2}
+                if len(mbanks) >= 2:
+                    continue
+                mpos = sorted(
+                    [i for i in range(1, n_tok) if int(tokens[v, i].item()) == 2 and i not in cur_set],
+                    key=lambda i: float(imp[i].item()),
+                    reverse=True,
+                )
+                for cand in mpos:
+                    b = cand % 5
+                    if b in mbanks:
+                        continue
+                    ev_cands = sorted(
+                        [p for p in cur_set if p % 5 == b and p != 0],
+                        key=lambda i: float(imp[i].item()),
+                    )
+                    for ev in ev_cands:
+                        test_set = (cur_set - {ev}) | {cand}
+                        if all(len({q % 5 for q in test_set if int(tokens[vv, q].item()) == 2}) >= 2 for vv in range(1, v)):
+                            cur_set = test_set
+                            mbanks.add(b)
+                            break
+                    if len(mbanks) >= 2:
+                        break
+            ids_list = sorted(cur_set)
+        else:
+            prev_ids = history.ids.tolist()
+            prev_map = {p: r for r, p in enumerate(prev_ids)}
+            retired = set(history.retired.tolist())
+            cur_set = set(prev_ids)
+            admitted_banks = set()
+            rem_scan = 9 - len(retired)
+            # Keep <= 2 swaps on early epochs so we don't lock > 2 banks busy for the next epoch
+            # (unless feasibility requires more)
+            step_limit = min(4, rem_scan)
+
+            # First: satisfy >= 2 masked banks per view
+            for v in (1, 2, 3):
+                mbanks = {p % 5 for p in cur_set if int(tokens[v, p].item()) == 2}
+                if len(mbanks) >= 2:
+                    continue
+                mpos = sorted(
+                    [i for i in range(1, n_tok) if int(tokens[v, i].item()) == 2 and i not in cur_set and i not in retired],
+                    key=lambda i: float(imp[i].item()),
+                    reverse=True,
+                )
+                for cand in mpos:
+                    b = cand % 5
+                    if b in mbanks or b in admitted_banks or len(admitted_banks) >= step_limit:
+                        continue
+                    ev_cands = sorted(
+                        [p for p in cur_set if p % 5 == b and p != 0],
+                        key=lambda i: float(imp[i].item()),
+                    )
+                    for ev in ev_cands:
+                        test_set = (cur_set - {ev}) | {cand}
+                        if all(len({q % 5 for q in test_set if int(tokens[vv, q].item()) == 2}) >= 2 for vv in range(1, v)):
+                            cur_set = test_set
+                            admitted_banks.add(b)
+                            mbanks.add(b)
+                            break
+                    if len(mbanks) >= 2:
+                        break
+
+            # Second: opportunistic swaps to improve attention mass & replace stale cached rows,
+            # keeping at least 2 unbusy banks for next epoch (so at most 2-3 admissions total at epochs 1-2)
+            target_adm = min(2 if epoch < 3 else 3, step_limit)
+            # Compute staleness penalty per retained slot
+            stale = {}
+            with torch.no_grad():
+                hist_u = norm(history.rows)
+                for p in prev_ids:
+                    r = prev_map[p]
+                    same_views = [v for v in range(4) if int(tokens[v, p].item()) == int(history.tokens[v, p].item())]
+                    if same_views:
+                        diff = hist_u[same_views, r] - e1_den_norm[same_views, p]
+                        stale[p] = float(torch.sqrt(torch.mean(diff * diff)).item())
+                    else:
+                        stale[p] = 0.0
+
+            best_bank_swaps = []
+            for b in range(5):
+                if b in admitted_banks:
+                    continue
+                ev_cands = [p for p in cur_set if p % 5 == b and p != 0]
+                ad_cands = [i for i in range(1, n_tok) if i % 5 == b and i not in cur_set and i not in retired]
+                if not ev_cands or not ad_cands:
+                    continue
+                # Score evictee: low importance + high staleness + pinned penalty (evicting pinned frees a slot!)
+                def ev_score(p):
+                    r = prev_map[p]
+                    pin_bonus = 0.004 if bool(history.pinned[r].item()) else 0.0
+                    return float(imp[p].item()) - 0.03 * stale.get(p, 0.0) - pin_bonus
+                ev_cands.sort(key=ev_score)
+                ad_cands.sort(key=lambda i: float(imp[i].item()), reverse=True)
+                for ev in ev_cands[:3]:
+                    for ad in ad_cands[:3]:
+                        test_set = (cur_set - {ev}) | {ad}
+                        if _views_ok(test_set):
+                            gain = float(imp[ad].item()) - ev_score(ev)
+                            best_bank_swaps.append((gain, b, ev, ad))
+                            break
+                    else:
+                        continue
+                    break
+
+            best_bank_swaps.sort(reverse=True)
+            for gain, b, ev, ad in best_bank_swaps:
+                if len(admitted_banks) >= target_adm:
+                    break
+                if b in admitted_banks or gain <= 0.0:
+                    continue
+                test_set = (cur_set - {ev}) | {ad}
+                if _views_ok(test_set):
+                    cur_set = test_set
+                    admitted_banks.add(b)
+
+            ids_list = sorted(cur_set)
+
+        ids = torch.tensor(ids_list, dtype=torch.int64)
+
+        # 3. Build exact free mask, locked base_bias, reuse_mask, reuse_rows, reuse_trace
+        free_mask = torch.ones((cap,), dtype=torch.bool)
+        base_bias = torch.zeros((2, 3, cap), dtype=torch.float64)
+        reuse_mask = torch.zeros((4, cap), dtype=torch.bool)
+        reuse_rows = torch.zeros((4, cap, 18), dtype=torch.float64)
+        reuse_trace = torch.zeros((4, cap, 4), dtype=torch.float64)
+
+        if history is not None:
+            prev_map = {int(p): r for r, p in enumerate(history.ids.tolist())}
+            for j, p in enumerate(ids_list):
+                if p in prev_map:
+                    r = prev_map[p]
+                    base_bias[:, :, j] = history.bias[:, :, r]
+                    if bool(history.pinned[r].item()) or bool(history.busy[p % 5].item()):
+                        free_mask[j] = False
+                    for v in range(4):
+                        if int(tokens[v, p].item()) == int(history.tokens[v, p].item()):
+                            reuse_mask[v, j] = True
+                            reuse_rows[v, j] = history.rows[v, r]
+                            reuse_trace[v, j] = history.trace[v, r]
+
+        x0 = model.table[tokens] + model.pos[:n_tok]
+        f_sel = f_mat[ids]
+        unmasked = tokens[1:4] != 2
+        both_unmasked = ((tokens[1:4] != 2) & (history.tokens[1:4] != 2)) if history is not None else None
+        hist_err = history.error[1:4] if history is not None else None
+        masked_bool = tokens == 2
+
+        def _forward_all(b_full):
+            out1 = model.layers[0](x0, index=ids, attention_weight_bias=b_full[0])
+            x_mid = out1["embeddings"]
+            p1 = out1["attention_weights"]
+            m0 = torch.einsum("vhqk,kc->vhqc", p1, f_sel)
+            c_dep = m0.mean(dim=1)
+            b_rows = torch.where(reuse_mask.unsqueeze(-1), reuse_rows, x_mid[:, ids])
+            d_dep = torch.where(reuse_mask.unsqueeze(-1), reuse_trace, c_dep[:, ids])
+            u_mat = norm(b_rows)
+            l2 = model.layers[1]
+            out2 = l2.sa_layer(norm(x_mid), u_mat, u_mat, attention_weight_bias=b_full[1])
+            x2 = x_mid + out2["embeddings"]
+            x2 = x2 + l2.mlp(x2)
+            p2 = out2["attention_weights"]
+            head_out = model.head(x2, masked_bool)
+            z_dep = head_out["embeddings"]
+            y_dep = head_out["logits"]
+            m1 = torch.einsum("vhqk,kc->vhqc", p2, f_sel)
+            ev_dep = 0.5 * (f_sel.unsqueeze(0) + d_dep)
+            q_dep = torch.einsum("vhqk,vkc->vhqc", p2, ev_dep)
+
+            e = z_dep - z_den
+            l_err = y_dep - y_den
+            a0 = m0 - m0_den
+            a1 = m1 - m1_den
+            a2 = q_dep - q_den
+            # 58 independent conservation equations (drop last channel of each 18-dim zero-sum layer_norm mean)
+            cons = torch.cat([
+                e[0].mean(dim=0)[:17],
+                e[1:4].mean(dim=(0, 1))[:17],
+                a0.mean(dim=(0, 2)).reshape(-1),
+                a2.mean(dim=(0, 2)).reshape(-1),
+            ])
+            return e, l_err, a0, a1, a2, u_mat, cons
+
+        free_idx = torch.nonzero(free_mask, as_tuple=False).squeeze(-1)
+        n_free = int(free_idx.numel())
+        if n_free == 0:
+            return (ids, base_bias.clone())
+
+        # 4. Multi-objective L-BFGS optimization on free parameters using unconstrained tanh parameterization
+        init_vals = base_bias[:, :, free_idx].clamp(-4.95, 4.95)
+        u_param = torch.atanh(init_vals / 5.0).clone().detach().requires_grad_(True)
+        opt = torch.optim.LBFGS([u_param], lr=1.0, max_iter=25, history_size=12, line_search_fn="strong_wolfe")
+
+        def closure():
+            opt.zero_grad()
+            b_full = base_bias.clone()
+            b_full[:, :, free_idx] = 5.0 * torch.tanh(u_param)
+            e, l_err, a0, a1, a2, u_mat, cons = _forward_all(b_full)
+            s_loss = torch.mean(e * e)
+            r_diff = (e[1:4] - e[0:1])[unmasked]
+            r_loss = torch.mean(r_diff * r_diff)
+            o_loss = (torch.mean(a0 * a0) + torch.mean(a1 * a1) + torch.mean(a2 * a2)) / 3.0
+            l_loss = torch.mean(l_err * l_err)
+            c_loss = torch.mean((u_mat - e1_den_norm[:, ids]) ** 2)
+            loss = 1.0 * s_loss + 2.2 * r_loss + 8.0 * o_loss + 1.5 * l_loss + 1.0 * c_loss + 250.0 * torch.sum(cons * cons)
+            if both_unmasked is not None:
+                d_diff = (e[1:4] - hist_err)[both_unmasked]
+                loss = loss + 1.2 * torch.mean(d_diff * d_diff)
+            loss.backward()
+            return loss
+
+        opt.step(closure)
+
+        # 5. Exact damped Gauss-Newton projection onto all 58 conservation equations (<= 1e-6)
+        theta = (5.0 * torch.tanh(u_param.detach())).reshape(-1).clone()
+        n_var = theta.numel()
+
+        def _eval_cons(th_vec):
+            b_full = base_bias.clone()
+            b_full[:, :, free_idx] = th_vec.reshape(2, 3, n_free)
+            _, _, _, _, _, _, cons = _forward_all(b_full)
+            return cons
+
+        for _ in range(8):
+            with torch.no_grad():
+                r0 = _eval_cons(theta)
+                max_r = float(r0.abs().max().item())
+            if max_r <= 1e-9:
+                break
+            # Exact Jacobian J [58, n_var]
+            jac = torch.autograd.functional.jacobian(_eval_cons, theta, vectorize=True)
+            # Minimum-norm damped step: d = -J^T (J J^T + lam I)^{-1} r0
+            jjt = jac @ jac.T
+            lam = 1e-10
+            step_found = False
+            for _try in range(4):
+                try:
+                    rhs = torch.linalg.solve(jjt + lam * torch.eye(jjt.shape[0], dtype=torch.float64), r0)
+                    delta = -(jac.T @ rhs)
+                    step_found = True
+                    break
+                except RuntimeError:
+                    lam *= 100.0
+            if not step_found:
+                break
+            # Backtracking line search with box clamp [-5, 5]
+            alpha = 1.0
+            r0_norm = float(torch.linalg.norm(r0).item())
+            accepted = False
+            for _ls in range(10):
+                cand = (theta + alpha * delta).clamp(-5.0, 5.0)
+                with torch.no_grad():
+                    rc = _eval_cons(cand)
+                    if float(torch.linalg.norm(rc).item()) < r0_norm:
+                        theta = cand
+                        accepted = True
+                        break
+                alpha *= 0.5
+            if not accepted:
+                break
+
+        bias = base_bias.clone()
+        bias[:, :, free_idx] = theta.reshape(2, 3, n_free).clamp(-5.0, 5.0)
+        return (ids, bias)
+        # END COMPILER
+
+
+class SelfAttentionBlock:
+    def __init__(self, matrix):
+        self.sa_layer = MultiHeadAttention(matrix)
+        self.fc1 = matrix(D, 2 * D)
+        self.fc2 = matrix(2 * D, D)
+
+    def mlp(self, embed):
+        x = norm(embed)
+        x = F.gelu(x @ self.fc1)
+        x = x @ self.fc2
+        return x
+
+    def __call__(self, x, index, attention_weight_bias):
+        res = x
+        x = norm(x)
+        kv = x if index is None else x[:, index]
+        output = self.sa_layer(x, kv, kv, attention_weight_bias=attention_weight_bias)
+        x = output["embeddings"]
+        x = res + x
+        x = x + self.mlp(x)
+        output["embeddings"] = x
+        return output
+
+
+class LMHead:
+    def __init__(self, matrix):
+        self._fc1 = matrix(D, D)
+        self._final_fc = matrix(D, 4104)
+
+    def __call__(self, x, masked):
+        x = norm(x)
+        embeddings = x
+        x = x[masked] @ self._fc1
+        x = F.gelu(x, approximate="none")
+        x = norm(x)
+        logits = x @ self._final_fc
+        return {"embeddings": embeddings, "logits": logits}

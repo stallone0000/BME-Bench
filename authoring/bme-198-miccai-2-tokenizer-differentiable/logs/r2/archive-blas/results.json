@@ -1,0 +1,759 @@
+{
+  "counts": {
+    "total": 42,
+    "pass": 42,
+    "fail": 0
+  },
+  "families": {
+    "upstream_integrity": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "interface_and_determinism": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "differentiable_readout": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "conservation": {
+      "total": 12,
+      "pass": 12,
+      "fail": 0
+    },
+    "regime_hypervascular_hcc_washout": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "regime_delayed_fibrotic_crossover": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "regime_multiscale_gate_skew": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "regime_high_contrast_calc_metal": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "regime_anisotropic_slice_spacing": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "regime_low_snr_renal_excretory": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "pooled_quality": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "resource_budget": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "upstream_integrity",
+      "name": "immutable_files_and_prefixes",
+      "passed": true,
+      "detail": "all immutable files and extension prefixes intact"
+    },
+    {
+      "family": "upstream_integrity",
+      "name": "module_import",
+      "passed": true,
+      "detail": "imported codec.svr.calibrate and codec.tta.response"
+    },
+    {
+      "family": "upstream_integrity",
+      "name": "reader_patches_parity",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "family": "interface_and_determinism",
+      "name": "min_size_interface_case",
+      "passed": true,
+      "detail": "min-size identical-phase interface & readout passed"
+    },
+    {
+      "family": "differentiable_readout",
+      "name": "readout_min_m1",
+      "passed": true,
+      "detail": "outputs and all 5 gradients match (worst_tol_ratio=1.428e-07)",
+      "metrics": {
+        "worst_tol_ratio": 1.4283558139562806e-07
+      }
+    },
+    {
+      "family": "differentiable_readout",
+      "name": "readout_saliency_ties",
+      "passed": true,
+      "detail": "outputs and all 5 gradients match (worst_tol_ratio=1.579e-07)",
+      "metrics": {
+        "worst_tol_ratio": 1.579088774047715e-07
+      }
+    },
+    {
+      "family": "differentiable_readout",
+      "name": "readout_peak_ties",
+      "passed": true,
+      "detail": "outputs and all 5 gradients match (worst_tol_ratio=1.414e-06)",
+      "metrics": {
+        "worst_tol_ratio": 1.4137788778687937e-06
+      }
+    },
+    {
+      "family": "differentiable_readout",
+      "name": "readout_extreme_logits_m128",
+      "passed": true,
+      "detail": "outputs and all 5 gradients match (worst_tol_ratio=7.378e-07)",
+      "metrics": {
+        "worst_tol_ratio": 7.377772897567602e-07
+      }
+    },
+    {
+      "family": "differentiable_readout",
+      "name": "readout_washout_crossover",
+      "passed": true,
+      "detail": "outputs and all 5 gradients match (worst_tol_ratio=2.354e-07)",
+      "metrics": {
+        "worst_tol_ratio": 2.3539668686427745e-07
+      }
+    },
+    {
+      "family": "differentiable_readout",
+      "name": "readout_skewed_prior_psd",
+      "passed": true,
+      "detail": "outputs and all 5 gradients match (worst_tol_ratio=2.494e-07)",
+      "metrics": {
+        "worst_tol_ratio": 2.4935494664546525e-07
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "hypervascular_hcc_washout_v0_conservation",
+      "passed": true,
+      "detail": "max_cons_err=6.661e-16 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 6.661338147750939e-16,
+        "details": {
+          "x_baseline": 8.901299836105991e-17,
+          "y_baseline": 2.7200599628587896e-16,
+          "z_baseline": 1.5126780240188285e-16,
+          "atten_baseline": 1.1102230246251565e-16,
+          "atten_arterial": 6.661338147750939e-16,
+          "atten_venous": 4.440892098500626e-16,
+          "atten_delayed": 4.440892098500626e-16
+        }
+      }
+    },
+    {
+      "family": "regime_hypervascular_hcc_washout",
+      "name": "hypervascular_hcc_washout_v0",
+      "passed": true,
+      "detail": "all 5 worst limits met in 26.64s",
+      "metrics": {
+        "elapsed_sec": 26.6384,
+        "dims": {
+          "T": 10,
+          "H": 28,
+          "W": 32,
+          "s": 2.5,
+          "M": 28,
+          "P": 560
+        },
+        "log_evidence": 0.00325650281713435,
+        "location": 0.00544918644193131,
+        "attenuation_windows": 0.0027605821874292775,
+        "query_sensitivity": 0.008370054327893773,
+        "enhancement_curve": 0.0009197210084984534
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "hypervascular_hcc_washout_v1_conservation",
+      "passed": true,
+      "detail": "max_cons_err=4.034e-16 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 4.034471132029232e-16,
+        "details": {
+          "x_baseline": 1.81603863891322e-17,
+          "y_baseline": 6.762711050878334e-17,
+          "z_baseline": 4.034471132029232e-16,
+          "atten_baseline": 2.220446049250313e-16,
+          "atten_arterial": 3.3306690738754696e-16,
+          "atten_venous": 3.3306690738754696e-16,
+          "atten_delayed": 1.1102230246251565e-16
+        }
+      }
+    },
+    {
+      "family": "regime_hypervascular_hcc_washout",
+      "name": "hypervascular_hcc_washout_v1",
+      "passed": true,
+      "detail": "all 5 worst limits met in 25.51s",
+      "metrics": {
+        "elapsed_sec": 25.5125,
+        "dims": {
+          "T": 14,
+          "H": 32,
+          "W": 36,
+          "s": 2.0,
+          "M": 36,
+          "P": 1008
+        },
+        "log_evidence": 0.003204386503696047,
+        "location": 0.005743021631042939,
+        "attenuation_windows": 0.003879879249105759,
+        "query_sensitivity": 0.007404100990985609,
+        "enhancement_curve": 0.0010445575489860125
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "delayed_fibrotic_crossover_v0_conservation",
+      "passed": true,
+      "detail": "max_cons_err=3.331e-16 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 3.3306690738754696e-16,
+        "details": {
+          "x_baseline": 3.832654679736258e-17,
+          "y_baseline": 1.9907984765907272e-16,
+          "z_baseline": 7.897121101312337e-17,
+          "atten_baseline": 0.0,
+          "atten_arterial": 3.3306690738754696e-16,
+          "atten_venous": 3.3306690738754696e-16,
+          "atten_delayed": 1.1102230246251565e-16
+        }
+      }
+    },
+    {
+      "family": "regime_delayed_fibrotic_crossover",
+      "name": "delayed_fibrotic_crossover_v0",
+      "passed": true,
+      "detail": "all 5 worst limits met in 20.02s",
+      "metrics": {
+        "elapsed_sec": 20.0159,
+        "dims": {
+          "T": 12,
+          "H": 28,
+          "W": 32,
+          "s": 3.0,
+          "M": 32,
+          "P": 672
+        },
+        "log_evidence": 0.0033526610621053663,
+        "location": 0.0065992684975940494,
+        "attenuation_windows": 0.0034029788948435895,
+        "query_sensitivity": 0.009343438307941335,
+        "enhancement_curve": 0.0010868787944834212
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "delayed_fibrotic_crossover_v1_conservation",
+      "passed": true,
+      "detail": "max_cons_err=1.110e-15 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 1.1102230246251565e-15,
+        "details": {
+          "x_baseline": 4.62683277108189e-17,
+          "y_baseline": 4.85722573273506e-17,
+          "z_baseline": 2.498001805406602e-16,
+          "atten_baseline": 1.1102230246251565e-15,
+          "atten_arterial": 0.0,
+          "atten_venous": 0.0,
+          "atten_delayed": 2.220446049250313e-16
+        }
+      }
+    },
+    {
+      "family": "regime_delayed_fibrotic_crossover",
+      "name": "delayed_fibrotic_crossover_v1",
+      "passed": true,
+      "detail": "all 5 worst limits met in 24.00s",
+      "metrics": {
+        "elapsed_sec": 24.0037,
+        "dims": {
+          "T": 16,
+          "H": 36,
+          "W": 32,
+          "s": 1.8,
+          "M": 40,
+          "P": 1152
+        },
+        "log_evidence": 0.0035525128893902007,
+        "location": 0.006903548244264412,
+        "attenuation_windows": 0.00294705261956343,
+        "query_sensitivity": 0.008545902322059902,
+        "enhancement_curve": 0.0009744793374067596
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "multiscale_gate_skew_v0_conservation",
+      "passed": true,
+      "detail": "max_cons_err=5.551e-16 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 5.551115123125783e-16,
+        "details": {
+          "x_baseline": 5.55653613398821e-18,
+          "y_baseline": 5.1943448457422714e-17,
+          "z_baseline": 1.003158060092213e-16,
+          "atten_baseline": 5.551115123125783e-16,
+          "atten_arterial": 3.3306690738754696e-16,
+          "atten_venous": 2.220446049250313e-16,
+          "atten_delayed": 2.220446049250313e-16
+        }
+      }
+    },
+    {
+      "family": "regime_multiscale_gate_skew",
+      "name": "multiscale_gate_skew_v0",
+      "passed": true,
+      "detail": "all 5 worst limits met in 14.96s",
+      "metrics": {
+        "elapsed_sec": 14.9622,
+        "dims": {
+          "T": 10,
+          "H": 28,
+          "W": 32,
+          "s": 3.5,
+          "M": 32,
+          "P": 560
+        },
+        "log_evidence": 0.0036913698951766085,
+        "location": 0.00691297077594112,
+        "attenuation_windows": 0.0036554885777408245,
+        "query_sensitivity": 0.009781763951433164,
+        "enhancement_curve": 0.0010164804338064588
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "multiscale_gate_skew_v1_conservation",
+      "passed": true,
+      "detail": "max_cons_err=5.551e-16 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 5.551115123125783e-16,
+        "details": {
+          "x_baseline": 4.3503612170980865e-17,
+          "y_baseline": 9.516245755812613e-17,
+          "z_baseline": 2.270048298641525e-16,
+          "atten_baseline": 5.551115123125783e-16,
+          "atten_arterial": 4.440892098500626e-16,
+          "atten_venous": 3.3306690738754696e-16,
+          "atten_delayed": 4.440892098500626e-16
+        }
+      }
+    },
+    {
+      "family": "regime_multiscale_gate_skew",
+      "name": "multiscale_gate_skew_v1",
+      "passed": true,
+      "detail": "all 5 worst limits met in 25.74s",
+      "metrics": {
+        "elapsed_sec": 25.7409,
+        "dims": {
+          "T": 14,
+          "H": 32,
+          "W": 36,
+          "s": 2.2,
+          "M": 44,
+          "P": 1008
+        },
+        "log_evidence": 0.0034821081180282302,
+        "location": 0.006238395712592232,
+        "attenuation_windows": 0.003975583625290239,
+        "query_sensitivity": 0.009609709970445612,
+        "enhancement_curve": 0.0012391295426260347
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "high_contrast_calc_metal_v0_conservation",
+      "passed": true,
+      "detail": "max_cons_err=8.882e-16 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 8.881784197001252e-16,
+        "details": {
+          "x_baseline": 1.168227840853131e-17,
+          "y_baseline": 1.5419387771817283e-17,
+          "z_baseline": 2.438893728764829e-16,
+          "atten_baseline": 8.881784197001252e-16,
+          "atten_arterial": 5.551115123125783e-16,
+          "atten_venous": 3.3306690738754696e-16,
+          "atten_delayed": 3.3306690738754696e-16
+        }
+      }
+    },
+    {
+      "family": "regime_high_contrast_calc_metal",
+      "name": "high_contrast_calc_metal_v0",
+      "passed": true,
+      "detail": "all 5 worst limits met in 18.88s",
+      "metrics": {
+        "elapsed_sec": 18.8791,
+        "dims": {
+          "T": 12,
+          "H": 32,
+          "W": 36,
+          "s": 2.5,
+          "M": 36,
+          "P": 864
+        },
+        "log_evidence": 0.002744435110202453,
+        "location": 0.006051547028938316,
+        "attenuation_windows": 0.0034675312837307085,
+        "query_sensitivity": 0.008401216537861297,
+        "enhancement_curve": 0.001148957384523603
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "high_contrast_calc_metal_v1_conservation",
+      "passed": true,
+      "detail": "max_cons_err=1.665e-15 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 1.6653345369377348e-15,
+        "details": {
+          "x_baseline": 1.375445981069423e-16,
+          "y_baseline": 2.467237568762326e-17,
+          "z_baseline": 2.6090241343388975e-16,
+          "atten_baseline": 1.1102230246251565e-15,
+          "atten_arterial": 1.6653345369377348e-15,
+          "atten_venous": 0.0,
+          "atten_delayed": 5.551115123125783e-16
+        }
+      }
+    },
+    {
+      "family": "regime_high_contrast_calc_metal",
+      "name": "high_contrast_calc_metal_v1",
+      "passed": true,
+      "detail": "all 5 worst limits met in 33.82s",
+      "metrics": {
+        "elapsed_sec": 33.8175,
+        "dims": {
+          "T": 16,
+          "H": 36,
+          "W": 40,
+          "s": 1.6,
+          "M": 44,
+          "P": 1440
+        },
+        "log_evidence": 0.0037927548714460826,
+        "location": 0.006113108007929264,
+        "attenuation_windows": 0.0034053221618665997,
+        "query_sensitivity": 0.007813858644902371,
+        "enhancement_curve": 0.0012973832872981584
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "anisotropic_slice_spacing_v0_conservation",
+      "passed": true,
+      "detail": "max_cons_err=1.055e-15 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 1.0547118733938987e-15,
+        "details": {
+          "x_baseline": 1.6653345369377348e-16,
+          "y_baseline": 5.117434254131581e-17,
+          "z_baseline": 1.0547118733938987e-15,
+          "atten_baseline": 3.3306690738754696e-16,
+          "atten_arterial": 3.3306690738754696e-16,
+          "atten_venous": 3.3306690738754696e-16,
+          "atten_delayed": 6.661338147750939e-16
+        }
+      }
+    },
+    {
+      "family": "regime_anisotropic_slice_spacing",
+      "name": "anisotropic_slice_spacing_v0",
+      "passed": true,
+      "detail": "all 5 worst limits met in 36.95s",
+      "metrics": {
+        "elapsed_sec": 36.9467,
+        "dims": {
+          "T": 24,
+          "H": 32,
+          "W": 32,
+          "s": 1.0,
+          "M": 40,
+          "P": 1536
+        },
+        "log_evidence": 0.002919564395760211,
+        "location": 0.006394246442404248,
+        "attenuation_windows": 0.0029837217380176383,
+        "query_sensitivity": 0.007825478870101085,
+        "enhancement_curve": 0.001272937593896813
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "anisotropic_slice_spacing_v1_conservation",
+      "passed": true,
+      "detail": "max_cons_err=5.551e-16 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 5.551115123125783e-16,
+        "details": {
+          "x_baseline": 7.906544342850541e-17,
+          "y_baseline": 6.181985262240786e-17,
+          "z_baseline": 4.007736919329314e-16,
+          "atten_baseline": 4.440892098500626e-16,
+          "atten_arterial": 5.551115123125783e-16,
+          "atten_venous": 1.1102230246251565e-16,
+          "atten_delayed": 2.220446049250313e-16
+        }
+      }
+    },
+    {
+      "family": "regime_anisotropic_slice_spacing",
+      "name": "anisotropic_slice_spacing_v1",
+      "passed": true,
+      "detail": "all 5 worst limits met in 26.57s",
+      "metrics": {
+        "elapsed_sec": 26.5707,
+        "dims": {
+          "T": 8,
+          "H": 44,
+          "W": 48,
+          "s": 5.0,
+          "M": 36,
+          "P": 1056
+        },
+        "log_evidence": 0.004425796764450072,
+        "location": 0.006904581701927579,
+        "attenuation_windows": 0.0037809161146304237,
+        "query_sensitivity": 0.008831574466219079,
+        "enhancement_curve": 0.0010827519686953235
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "low_snr_renal_excretory_v0_conservation",
+      "passed": true,
+      "detail": "max_cons_err=5.551e-16 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 5.551115123125783e-16,
+        "details": {
+          "x_baseline": 2.827057164755953e-17,
+          "y_baseline": 6.270754315113036e-17,
+          "z_baseline": 1.7501437107815716e-16,
+          "atten_baseline": 5.551115123125783e-16,
+          "atten_arterial": 2.220446049250313e-16,
+          "atten_venous": 1.1102230246251565e-16,
+          "atten_delayed": 3.3306690738754696e-16
+        }
+      }
+    },
+    {
+      "family": "regime_low_snr_renal_excretory",
+      "name": "low_snr_renal_excretory_v0",
+      "passed": true,
+      "detail": "all 5 worst limits met in 26.81s",
+      "metrics": {
+        "elapsed_sec": 26.8091,
+        "dims": {
+          "T": 12,
+          "H": 32,
+          "W": 36,
+          "s": 2.0,
+          "M": 44,
+          "P": 864
+        },
+        "log_evidence": 0.003640837917715253,
+        "location": 0.0062997304282939315,
+        "attenuation_windows": 0.0035902269740132682,
+        "query_sensitivity": 0.008289879364210963,
+        "enhancement_curve": 0.001268494590815994
+      }
+    },
+    {
+      "family": "conservation",
+      "name": "low_snr_renal_excretory_v1_conservation",
+      "passed": true,
+      "detail": "max_cons_err=8.882e-16 (tol=2.0e-08)",
+      "metrics": {
+        "max_cons_err": 8.881784197001252e-16,
+        "details": {
+          "x_baseline": 6.7166324585477e-17,
+          "y_baseline": 1.0763925287118198e-16,
+          "z_baseline": 5.217020232068902e-16,
+          "atten_baseline": 5.551115123125783e-16,
+          "atten_arterial": 2.220446049250313e-16,
+          "atten_venous": 1.1102230246251565e-16,
+          "atten_delayed": 8.881784197001252e-16
+        }
+      }
+    },
+    {
+      "family": "regime_low_snr_renal_excretory",
+      "name": "low_snr_renal_excretory_v1",
+      "passed": true,
+      "detail": "all 5 worst limits met in 17.29s",
+      "metrics": {
+        "elapsed_sec": 17.2873,
+        "dims": {
+          "T": 16,
+          "H": 36,
+          "W": 36,
+          "s": 2.4,
+          "M": 56,
+          "P": 1296
+        },
+        "log_evidence": 0.004451444632454799,
+        "location": 0.006421567416099973,
+        "attenuation_windows": 0.0041590825649517535,
+        "query_sensitivity": 0.00781970274508301,
+        "enhancement_curve": 0.0014063752517059528
+      }
+    },
+    {
+      "family": "interface_and_determinism",
+      "name": "interleaved_repeat",
+      "passed": true,
+      "detail": "max_field_diff=0.000e+00, max_masses_diff=0.000e+00 (tol=1.0e-12)",
+      "metrics": {
+        "max_field_diff": 0.0,
+        "max_masses_diff": 0.0
+      }
+    },
+    {
+      "family": "pooled_quality",
+      "name": "pooled_log_evidence",
+      "passed": true,
+      "detail": "pooled=0.00354 <= 0.00855 (headroom=58.6%)",
+      "metrics": {
+        "pooled": 0.003542864581463306,
+        "limit": 0.00855,
+        "worst": 0.004451444632454799,
+        "worst_limit": 0.0115
+      }
+    },
+    {
+      "family": "pooled_quality",
+      "name": "pooled_location",
+      "passed": true,
+      "detail": "pooled=0.00634 <= 0.00990 (headroom=36.0%)",
+      "metrics": {
+        "pooled": 0.00633593102741328,
+        "limit": 0.0099,
+        "worst": 0.00691297077594112,
+        "worst_limit": 0.01355
+      }
+    },
+    {
+      "family": "pooled_quality",
+      "name": "pooled_attenuation_windows",
+      "passed": true,
+      "detail": "pooled=0.00350 <= 0.00565 (headroom=38.0%)",
+      "metrics": {
+        "pooled": 0.0035006971659319592,
+        "limit": 0.00565,
+        "worst": 0.0041590825649517535,
+        "worst_limit": 0.00736
+      }
+    },
+    {
+      "family": "pooled_quality",
+      "name": "pooled_query_sensitivity",
+      "passed": true,
+      "detail": "pooled=0.00850 <= 0.00924 (headroom=8.0%)",
+      "metrics": {
+        "pooled": 0.008503056708261432,
+        "limit": 0.00924,
+        "worst": 0.009781763951433164,
+        "worst_limit": 0.0114
+      }
+    },
+    {
+      "family": "pooled_quality",
+      "name": "pooled_enhancement_curve",
+      "passed": true,
+      "detail": "pooled=0.00115 <= 0.00204 (headroom=43.8%)",
+      "metrics": {
+        "pooled": 0.0011465122285619154,
+        "limit": 0.00204,
+        "worst": 0.0014063752517059528,
+        "worst_limit": 0.0029
+      }
+    },
+    {
+      "family": "upstream_integrity",
+      "name": "no_runtime_monkeypatch",
+      "passed": true,
+      "detail": "fixed operators unmodified at runtime"
+    },
+    {
+      "family": "resource_budget",
+      "name": "peak_rss_under_3gib",
+      "passed": true,
+      "detail": "peak_rss=618.1 MiB (limit=3072.0 MiB)",
+      "metrics": {
+        "peak_rss_bytes": 648126464,
+        "limit_bytes": 3221225472
+      }
+    }
+  ],
+  "summary_metrics": {
+    "elapsed_sec": 312.846,
+    "peak_rss_mib": 618.1,
+    "pooled": {
+      "log_evidence": 0.003542864581463306,
+      "location": 0.00633593102741328,
+      "attenuation_windows": 0.0035006971659319592,
+      "query_sensitivity": 0.008503056708261432,
+      "enhancement_curve": 0.0011465122285619154
+    },
+    "worst": {
+      "log_evidence": 0.004451444632454799,
+      "location": 0.00691297077594112,
+      "attenuation_windows": 0.0041590825649517535,
+      "query_sensitivity": 0.009781763951433164,
+      "enhancement_curve": 0.0014063752517059528
+    },
+    "limits": {
+      "log_evidence": {
+        "pooled": 0.00855,
+        "worst": 0.0115
+      },
+      "location": {
+        "pooled": 0.0099,
+        "worst": 0.01355
+      },
+      "attenuation_windows": {
+        "pooled": 0.00565,
+        "worst": 0.00736
+      },
+      "query_sensitivity": {
+        "pooled": 0.00924,
+        "worst": 0.0114
+      },
+      "enhancement_curve": {
+        "pooled": 0.00204,
+        "worst": 0.0029
+      }
+    }
+  },
+  "reward": 1.0
+}

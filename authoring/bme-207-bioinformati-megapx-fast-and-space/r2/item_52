@@ -1,0 +1,176 @@
+python3 - <<'PY'
+p='src/mutate.cpp';s=open(p).read();s=s.replace('    return result;','''    if (result.size() >= 4096 && result.capacity() - result.size() > result.size() / 4)
+        result.shrink_to_fit();
+    return result;''');open(p,'w').write(s)
+p='src/hibf_util.cpp'
+s=open(p).read()
+s=s.replace('''        if (count) {
+            Lane lane{std::move(node.labels), {}};
+            lane.words.reserve(count);
+            std::set_difference(node.words.begin(), node.words.end(),
+                                excluded.begin(), excluded.end(),
+                                std::back_inserter(lane.words));
+            lanes.push_back(std::move(lane));
+        }''','''        if (count) {
+            Lane lane{std::move(node.labels), {}};
+            if (node.left < 0 && excluded.empty()) {
+                lane.words = std::move(node.words);
+            } else {
+                lane.words.reserve(count);
+                std::set_difference(node.words.begin(), node.words.end(),
+                                    excluded.begin(), excluded.end(),
+                                    std::back_inserter(lane.words));
+            }
+            lanes.push_back(std::move(lane));
+        }''')
+s=s.replace('''        uint64_t signature;
+        Keys words;
+        size_t weight;''','''        Keys words;
+        size_t weight;''')
+s=s.replace('groups.push_back({occurrence.signature, {first, next}, size * (occurrence.count - 1)});','groups.push_back({{first, next}, size * (occurrence.count - 1)});')
+s=s.replace('using LaneBanks =','using Layers = std::array<Bins, 4>;\nusing LaneBanks =')
+start=s.index('Banks uncovered')
+end=s.index('\nstruct Draft',start)
+s=s[:start]+'''Layers uncovered(const Bins& bins, const Banks& sources, const Incidences* remaining,
+                 unsigned firstMutable, bool combineMutable, bool separateOverlap) {
+    Layers result;
+    for (auto& bank : result) bank.resize(bins.size());
+    for (size_t b = 0; b < bins.size(); ++b) {
+        Keys empty;
+        const Keys& core = b < sources[0].size() ? sources[0][b] : empty;
+        const Keys& first = b < sources[firstMutable].size() ? sources[firstMutable][b] : empty;
+        const Keys& other = b < sources[3 - firstMutable].size()
+                            ? sources[3 - firstMutable][b] : empty;
+        auto a = core.begin(), u = first.begin(), v = other.begin();
+        for (Key word : bins[b]) {
+            if (remaining && !remaining->has(b, word)) continue;
+            while (a != core.end() && *a < word) ++a;
+            if (a != core.end() && *a == word) {
+                result[0][b].push_back(word);
+                continue;
+            }
+            while (u != first.end() && *u < word) ++u;
+            unsigned bank = (u != first.end() && *u == word) ? firstMutable : 3 - firstMutable;
+            if (separateOverlap && bank == firstMutable) {
+                while (v != other.end() && *v < word) ++v;
+                if (v != other.end() && *v == word) bank = 3;
+            }
+            result[combineMutable ? 1 : bank][b].push_back(word);
+        }
+    }
+    return result;
+}
+'''+s[end:]
+s=s.replace('bool mixTails, unsigned ordering)', 'bool mixTails, unsigned ordering, bool separateOverlap)')
+s=s.replace('if (mixTails && b && end - i < capacity / 2)', 'if (mixTails && b && !(separateOverlap && b == 3) && end - i < capacity / 2)')
+s=s.replace('''                result.push_back({{ordered.begin() + i, ordered.begin() + end},
+                                  combineMutable && b ? 3U : b});''','''                unsigned bank = combineMutable && b ? 3U : b;
+                if (separateOverlap && b == 3) bank = 4;
+                result.push_back({{ordered.begin() + i, ordered.begin() + end}, bank});''')
+s=s.replace('''        return {{bits / (4.25 * incidences), h * words / (1.108 * incidences),
+                 64 * h / (13.87 * bins), (bank & 1) ? bits / (.975 * incidences) : 0,
+                 (bank & 2) ? bits / (.975 * incidences) : 0},''','''        double risk = bits / (.975 * incidences);
+        return {{bits / (4.25 * incidences), h * words / (1.108 * incidences),
+                 64 * h / (13.87 * bins), bank == 4 ? .4 * risk : (bank & 1) * risk,
+                 bank == 4 ? .4 * risk : ((bank >> 1) & 1) * risk},''')
+s=s.replace('    uint64_t charge = 0;\n','').replace('            best.charge = bits;\n','').replace('        best.charge = fixedBits;\n','')
+s=s.replace('''            if (valid[p] && refresh && (oldBanks[p] & refresh)) {
+                bool sufficient = true;
+                for (const Lane& lane : previous[p].lanes) {
+                    for (Key label : lane.labels) {
+                        if (label >= sources[refresh].size() ||
+                            !std::includes(sources[refresh][label].begin(),
+                                           sources[refresh][label].end(),
+                                           lane.words.begin(), lane.words.end())) {
+                            sufficient = false;
+                            break;
+                        }
+                    }
+                    if (!sufficient) break;
+                }
+                if (!sufficient) oldBanks[p] = 3;
+            }''','''            if (valid[p] && refresh && ((oldBanks[p] & refresh) || oldBanks[p] == 4)) {
+                auto coveredBy = [&](unsigned bank) {
+                    for (const Lane& lane : previous[p].lanes) {
+                        for (Key label : lane.labels) {
+                            if (label >= sources[bank].size() ||
+                                !std::includes(sources[bank][label].begin(),
+                                               sources[bank][label].end(),
+                                               lane.words.begin(), lane.words.end()))
+                                return false;
+                        }
+                    }
+                    return true;
+                };
+                if (oldBanks[p] == 4) {
+                    if (!coveredBy(refresh)) oldBanks[p] = 3 - refresh;
+                } else {
+                    if (!coveredBy(refresh)) {
+                        oldBanks[p] = coveredBy(3 - refresh) ? 3 - refresh : 3;
+                    } else {
+                        oldBanks[p] = refresh;
+                    }
+                }
+            }''')
+s=s.replace('''        for (unsigned variant = 0; variant < 4; ++variant) {
+            const bool combine = variant == 3;
+            Banks layers;
+            if (kept.empty()) {
+                layers = uncovered(bins, sources, nullptr, first, combine);
+            } else {
+                Incidences remaining(bins);
+                for (size_t p : kept) remaining.erase(previous[p]);
+                layers = uncovered(bins, sources, &remaining, first, combine);
+            }
+''','''        std::optional<Incidences> remaining;
+        if (!kept.empty()) {
+            remaining.emplace(bins);
+            for (size_t p : kept) remaining->erase(previous[p]);
+        }
+        for (unsigned variant = 0; variant < 5; ++variant) {
+            const bool combine = variant == 3;
+            const bool separateOverlap = variant == 4;
+            Layers layers = uncovered(bins, sources, remaining ? &*remaining : nullptr,
+                                      first, combine, separateOverlap);
+            if (separateOverlap) {
+                size_t overlap = 0;
+                for (const Keys& words : layers[3]) overlap += words.size();
+                if (overlap < incidences / 30 || !overlap) continue;
+            }
+''')
+s=s.replace('variant == 1 ? .46 : .97', 'variant == 1 || separateOverlap ? .46 : .97')
+start=s.index('            auto evaluate =')
+end=s.index('            if (std::all_of(lanes',start)
+s=s[:start]+'''            auto evaluate = [&](const LaneBanks& arranged, unsigned count) {
+                for (unsigned packing = 0; packing < count; ++packing) {
+                    auto drafts = pack(arranged, packing == 1 ? 48 : 64, combine, packing == 2,
+                                       packing >= 3 ? packing - 2 : 0, separateOverlap);
+                    if (drafts.size() + kept.size() > 128) continue;
+                    Sizing sizing = sizeDrafts(drafts, fixed, keptBits, incidences, bins.size());
+                    if (sizing.value + retirementPenalty >= bestValue) continue;
+                    bestValue = sizing.value + retirementPenalty;
+                    bestLayout.clear();
+                    bestBanks.clear();
+                    for (size_t p : kept) {
+                        bestLayout.push_back(previous[p]);
+                        bestBanks.push_back(oldBanks[p]);
+                    }
+                    for (size_t i = 0; i < drafts.size(); ++i) {
+                        Panel panel{sizing.options[i].rows, sizing.options[i].hashes, {}};
+                        for (const Lane* lane : drafts[i].lanes) panel.lanes.push_back(*lane);
+                        bestLayout.push_back(std::move(panel));
+                        bestBanks.push_back(drafts[i].bank);
+                    }
+                }
+            };
+            evaluate(lanes, 5);
+            if (!combine && !separateOverlap && (variant != 0 || bestValue > .20 + retirementPenalty)) {
+                evaluate(mergePrivate(lanes, bins.size(), false), 3);
+                if (bestValue > .19 + retirementPenalty)
+                    evaluate(mergePrivate(lanes, bins.size(), true), 3);
+            }
+            // There is no residual to regroup if the kept panels cover everything.
+'''+s[end:]
+s=s.replace('#include <limits>','#include <limits>\n#include <optional>')
+open(p,'w').write(s)
+PY

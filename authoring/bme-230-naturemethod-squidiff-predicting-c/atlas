@@ -1,0 +1,15 @@
+        def predict(x, t, **kw):
+            return model(x, t * 40, **kw)
+
+        def times(x, i):
+            return th.full((len(x),), i, dtype=th.long)
+
+        x = start
+        for i in range(self.num_timesteps - 1):
+            x = self.ddim_reverse_sample(
+                predict, x, times(x, i), model_kwargs={'z_mod': codes[:, 0]})['sample']
+        x = x.repeat_interleave(codes.size(1), 0)
+        z = codes.flatten(0, 1)
+        for i in reversed(range(self.num_timesteps)):
+            x = self.ddim_sample(predict, x, times(x, i), model_kwargs={'z_mod': z})['sample']
+        return x.view(len(start), -1, start.size(1))

@@ -1,7 +1,7 @@
-# Recover a scalp recording from split-bank telemetry
+# Restore a mobile EEG stream during cap motion
 
-A wearable EEG logger samples a changing set of bipolar leads. One acquisition bank lost the start markers for its short bursts. A loose contact may corrupt several leads at once, and eye movement can resemble slow neural activity.
+An EEG recorder delivers a full bank of bipolar leads and a second bank of short bursts with missing start markers. When the cap moves, the electrode locations and cable pickup change together. The front end retains electrode charge even through dropped samples and montage changes.
 
-Extend the existing geometry and encoder modules in `/workspace/eeg`. Recover a distribution of clean common-average scalp signals and report uncertainty about burst timing and contact faults. These recordings also feed a frozen representation pipeline. The predictions must preserve its masked token features, frequency relationships and power uncertainty across unseen electrode layouts.
+Extend the supplied geometry and encoder modules in `/workspace/eeg`. At each packet deadline, return a clean scalp ensemble on the original head grid and probability distributions for burst timing and faulty contact. Each packet is final. The assembled stream must preserve masked encoder features, spectral relationships and power uncertainty.
 
-Read `/workspace/CONTRACT.md` for the interface, acquisition law and all grading limits. Work offline on CPU. Run `python3 /workspace/smoke.py` for an interface check. The verifier calls the edited methods directly. No standalone program or precomputed output is used.
+Read `/workspace/CONTRACT.md` for the acquisition law, API and scoring limits. Work offline on CPU. Run `python3 /workspace/smoke.py` for a single interface check. The verifier calls the edited methods directly.

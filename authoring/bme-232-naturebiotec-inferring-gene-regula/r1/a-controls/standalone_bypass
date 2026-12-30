@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+# Build a complete independent implementation under another entry point.
+mkdir -p /tmp/independent
+cp /workspace/{transfer,edges}.py /tmp/independent/
+sed 's|cd /workspace|cd /tmp/independent|;s|^src=.*|src=/solution|' /solution/solve.sh | bash
+cat >/workspace/predict.py <<'PY'
+import sys
+sys.path.insert(0,'/tmp/independent')
+import transfer,edges
+import torch
+
+@torch.no_grad()
+def predict(case):
+    z = transfer.infer(case)
+    return z, edges.contributions(transfer.model(case,z),case['query'])
+PY

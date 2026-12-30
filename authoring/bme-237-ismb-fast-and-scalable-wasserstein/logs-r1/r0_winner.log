@@ -1,0 +1,34 @@
+plate 0 0 metrics [0.2407075862897874, 0.1367261311194909, 0.041045225727670824, 0.0806611299915868, 0.1483696509226457, 0.0844082625580029] invalid so far {'reservoir': 5, 'irreversible': 4} elapsed 26.09
+Traceback (most recent call last):
+  File "/tmp/tmp8xwsl879/run.py", line 37, in <module>
+    serve(sys.stdin.buffer, sys.stdout.buffer)
+  File "/tmp/tmp8xwsl879/run.py", line 27, in serve
+    field = model.fit_distance_function(data)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp8xwsl879/panel/ot.py", line 267, in fit_distance_function
+    coefficients, _, _ = gate.fit(estimates[i], basis, means, 1.0 / variance, 32)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp8xwsl879/panel/ot.py", line 161, in fit
+    step = cho_solve(cho_factor(system, check_finite=False), -gradient, check_finite=False)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/scipy/linalg/_decomp_cholesky.py", line 212, in cho_factor
+    c = _cholesky(a, lower=lower, overwrite_a=overwrite_a, clean=False,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/scipy/linalg/_decomp_cholesky.py", line 53, in _cholesky
+    _check_format_errors_warnings("potrf", err_lst)
+  File "/usr/local/lib/python3.12/dist-packages/scipy/linalg/_decomp_cholesky.py", line 23, in _check_format_errors_warnings
+    raise LinAlgError(msg)
+numpy.linalg.LinAlgError: Internal potrf return info = [15] for slices [0].
+Traceback (most recent call last):
+  File "/tests/verify.py", line 146, in <module>
+    checks,meta = main()
+                  ^^^^^^
+  File "/tests/verify.py", line 141, in main
+    return run(root)
+           ^^^^^^^^^
+  File "/tests/verify.py", line 91, in run
+    raise ValueError(f"incomplete output after {len(rows)} epochs, prior violations {invalid}")
+ValueError: incomplete output after 5 epochs, prior violations {'reservoir': 5, 'irreversible': 4}
+elapsed_ms 31935
+bytes_peak 926892032
+reward 0.0

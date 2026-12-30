@@ -1,0 +1,5 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read().replace('const Panel* history = saved[0].empty() ? nullptr : &saved[0].front();','const Panel* history = previous.empty() || saved[0].empty() ? nullptr : &saved[0].front();')
+open(p,'w').write(s)
+PY

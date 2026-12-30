@@ -13,7 +13,7 @@ MARKER = b"# === Extension point ===\n"
 EXPECTED_FULL_SHA256 = {
     "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "rma.py": "5e2a371426bb5e206834d407d0500b94af8dc1defb53c37962960ef5bdcc414c",
-    "reader.py": "410b38e3835a725c0a38fb8269caa3e5abe02a6be78854ddb8de9c627633b687",
+    "reader.py": "3d59d353c6ffefddef386559f7061d0b9d2738766dea25562612f8eb0b5d399b",
 }
 
 EXPECTED_PREFIX_SHA256 = {
@@ -29,11 +29,11 @@ GRAD_ATOL = 2e-9
 GRAD_RTOL = 2e-8
 
 QUALITY_LIMITS = {
-    "log_evidence": {"pooled": 0.00855, "worst": 0.01150},
-    "location": {"pooled": 0.00990, "worst": 0.01355},
-    "attenuation_windows": {"pooled": 0.00565, "worst": 0.00736},
-    "query_sensitivity": {"pooled": 0.00924, "worst": 0.01140},
-    "enhancement_curve": {"pooled": 0.00204, "worst": 0.00290},
+    "log_evidence": {"pooled": 0.00578, "worst": 0.00668},
+    "location": {"pooled": 0.00744, "worst": 0.00860},
+    "attenuation_windows": {"pooled": 0.00484, "worst": 0.00557},
+    "query_sensitivity": {"pooled": 0.00770, "worst": 0.00890},
+    "enhancement_curve": {"pooled": 0.00228, "worst": 0.00259},
 }
 
 
@@ -119,16 +119,21 @@ def ref_patches(hu: torch.Tensor, spacing: tuple) -> torch.Tensor:
 
 
 def ref_peak_hold(v: torch.Tensor) -> torch.Tensor:
-    """Acquisition-order peak enhancement register on [4, count, 8]."""
-    peak = torch.zeros_like(v[0, :, 3])
+    base = v[0, :, 3]
+    high = pool = base.new_zeros(base.shape)
+    available = torch.ones_like(base)
     out = []
-    for p in range(4):
-        frame = v[p]
-        delta = frame[:, 3] - v[0, :, 3]
-        peak = torch.where(delta > peak, delta, peak)
-        ch3 = frame[:, 3:4] + 2.5 * peak[:, None]
-        out.append(torch.cat([frame[:, :3], ch3, frame[:, 4:]], dim=1))
-    return torch.stack(out, dim=0)
+    for phase, (fraction, duration) in enumerate([(0,0), (.45,3), (.6,5), (.85,9)]):
+        excess = v[phase,:,3] - base
+        high = torch.where(high >= excess, high, excess)
+        pool = (1-fraction)*pool + fraction*excess.relu()
+        available = available / (1 + duration*pool)
+        bound = 1 - available
+        frame = v[phase].clone()
+        frame[:,3] += 1.4*high + .4*bound
+        frame[:,6] = bound
+        out.append(frame)
+    return torch.stack(out)
 
 
 def ref_series_pack(
@@ -227,7 +232,7 @@ def check_tensor_contract(t, expected_shape, name, lo=None, hi=None):
 
 
 def compute_conservation_errors(x: torch.Tensor, v_fine: torch.Tensor, b_fine: torch.Tensor):
-    """Return dict of the 7 absolute conservation residuals."""
+    """Return dict of the 16 absolute conservation residuals."""
     X = x.reshape(4, -1, 8)
     errs = {}
     for c, label in [(0, "x_baseline"), (1, "y_baseline"), (2, "z_baseline")]:
@@ -238,6 +243,11 @@ def compute_conservation_errors(x: torch.Tensor, v_fine: torch.Tensor, b_fine: t
         lhs = (b_fine * v_fine[p, :, 3]).sum().item()
         rhs = X[p, :, 3].mean().item()
         errs[f"atten_{pname}"] = abs(lhs - rhs)
+    for p in (1,2,3):
+        for c in range(3):
+            compact = b_fine @ (v_fine[0,:,c]*(v_fine[p,:,3]-v_fine[0,:,3]))
+            dense = (X[0,:,c]*(X[p,:,3]-X[0,:,3])).mean()
+            errs[f"dipole_{p}_{c}"] = abs((compact-dense).item())
     return errs
 
 
@@ -261,7 +271,7 @@ def compute_study_quality_metrics(x, questions, gates, field, masses, dense_cach
     dz = zc - zd
     dy = yc - yd
     dj = jc - jd
-    denh = dy[1:4, :, [3, 7]] - dy[0:1, :, [3, 7]]
+    denh = dy[1:4, :, [3, 6, 7]] - dy[0:1, :, [3, 6, 7]]
 
     metrics = {
         "log_evidence": float(dz.square().mean().sqrt().item()),

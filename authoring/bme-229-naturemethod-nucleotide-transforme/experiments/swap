@@ -1,0 +1,28 @@
+    best = (energy(ids,bias).item(), ids, bias)
+    used = set()
+    for t in range(10):
+        # Compare all candidate insertions via directional derivatives
+        ext = bias.new_full((2,3,n), -13.)
+        ext[...,ids] = bias
+        ext.requires_grad_()
+        energy(torch.arange(n),ext).backward()
+        grad = ext.grad / ext.detach().exp()
+        gain = (grad.clamp_max(0).square()/(cost+1.e-9)**.55).sum((0,1))
+        gain[ids] = 0
+        gain[list(used)] = 0
+        add = gain.topk(4).indices
+        used.update(add.tolist())
+        sel = torch.cat([ids,add])
+        init = torch.cat([bias.exp(), bias.new_full((2,3,len(add)), .16)],-1)
+        init = (init/init.mean(-1,keepdim=True)).log()
+        b = fit(sel, init, 20)
+        rank = (cost[:,:,sel]**.45 * (2*b).exp()).sum((0,1))
+        rank[0] = torch.inf
+        keep = rank.topk(p.capacity).indices
+        newids, order = sel[keep].sort()
+        newbias = fit(newids, b[...,keep[order]], 28)
+        loss = energy(newids,newbias).item()
+        if loss < best[0]:
+            best = loss,newids,newbias
+            ids,bias = newids,newbias
+    return ids,fit(ids,bias,80)

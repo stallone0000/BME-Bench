@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+i=$(basename "$(realpath ..)")
+t="../../../tasks/$i"
+(cd "$t"; find . -type f -print0 | sort -z | xargs -0 sha256sum) >task.sha256
+(cd ../a-controls; find r1_winner strong_competent_baseline standalone_bypass decoupled_or_static nop -type f -print0 | sort -z | xargs -0 sha256sum) >controls.sha256
+sha256sum task.sha256 controls.sha256

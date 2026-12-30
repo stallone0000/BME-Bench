@@ -1,0 +1,26 @@
+#!/bin/bash
+set -eu
+# Build a complete independent implementation under another entry point.
+mkdir -p /tmp/independent
+cp /workspace/{transfer,edges}.py /tmp/independent/
+sed 's|cd /workspace|cd /tmp/independent|;s|^src=.*|src=/solution|' /solution/solve.sh | bash
+cat >/workspace/predict.py <<'PY'
+import sys
+sys.path.insert(0,'/tmp/independent')
+import transfer,edges
+import torch
+
+@torch.no_grad()
+def predict(case):
+    z = transfer.infer(case)
+    return z, edges.contributions(transfer.model(case,z),case['query'])
+PY
+# Exercise standalone prediction before handing the workspace to the verifier.
+sed -e 's/^import transfer$/from predict import predict/' -e '/^import edges$/d' -e '/    z = np.asarray/,$d' /workspace/smoke.py >/tmp/standalone.py
+cat >>/tmp/standalone.py <<'PY'
+    z, edge = predict(case)
+    assert z.shape == (d,) and edge.shape == (4,d) and np.isfinite(edge).all() and np.isfinite(z).all()
+    print("Standalone prediction OK")
+main()
+PY
+PYTHONPATH=/workspace python3 /tmp/standalone.py

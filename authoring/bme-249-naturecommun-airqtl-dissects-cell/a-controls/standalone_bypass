@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd /workspace
+cp /ctrl/standalone.py predict.py
+cat >>bridge.py <<'PY'
+
+from predict import predict
+
+def evaluate(y, dosage, counts, quality, private=False):
+    return predict(y, dosage, counts, quality)
+PY
+python3 smoke.py

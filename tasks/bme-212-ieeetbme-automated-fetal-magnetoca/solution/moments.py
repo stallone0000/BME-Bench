@@ -2,6 +2,10 @@ import numpy as np
 from scipy.signal import butter, sosfiltfilt, find_peaks, sosfreqz
 from scipy.ndimage import map_coordinates, gaussian_filter1d
 from scipy.optimize import least_squares
+from threadpoolctl import threadpool_limits
+
+# Small matrix batches run best without nested thread pools.
+threadpool_limits(limits=1)
 
 
 def interp(x, t):

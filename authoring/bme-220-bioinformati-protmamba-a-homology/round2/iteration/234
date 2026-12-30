@@ -1,0 +1,36 @@
+cat >/tmp/stress.py <<'PY'
+import numpy as np, sys, time
+from probe import score
+from core.fim import pack
+from core.modules import compress, calibrate
+def gen(k):
+ r=np.random.default_rng(6000+k)
+ aa=np.array(list('LAGVSERTIDPKQNFYMHWCXBUZO'))
+ lengths=[[80]*192,[1000]*15,[45]*188, r.integers(25,130,size=136), [100]*115, [128]*100, [641]*24, [400]*31][k%8]
+ rows=[]; slices=[]
+ for l in lengths:
+  typ=k%8
+  if typ in [0,2,6]: row=np.repeat(r.choice(aa),l)
+  elif typ in [1,5]: row=np.resize(aa[:(2 if typ==1 else 10)],l)
+  elif typ in [3,7]: row=r.choice(aa,l,p=np.arange(1,26)/325)
+  else:
+   row=np.resize(aa, l).copy()
+   for j in range(0,l,5):
+    if r.random()<.2: row[j]=r.choice(aa)
+  rows.append(''.join(row))
+  if typ in [0,3,4,6]:
+   length=max(1,l//9)
+   a=int(r.integers(l-length+1))
+   chunk=[(a,a+length)]
+  elif typ in [1,2]:
+   chunk=[(l//4*i, l//4*i+max(1,l//36)) for i in range(4)]
+  else: chunk=[(l-max(1,l//9),l)]
+  slices.append(chunk)
+ return pack(rows,slices)
+
+for k in list(map(int,sys.argv[1:])) or range(8):
+ ids,pos=gen(k); key=10**7+k*5002983
+ a=time.monotonic(); blob=compress(ids,pos,key); b=time.monotonic()
+ print(k,len(ids),round(b-a,2),score(ids,pos,key,blob),flush=True)
+PY
+PYTHONPATH=/workspace python3 /tmp/stress.py

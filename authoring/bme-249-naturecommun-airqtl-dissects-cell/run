@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=bme-249-naturecommun-airqtl-dissects-cell
+t=$(realpath ../../tasks/$id)
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g -v "$t/tests:/fixtures:ro" -v "$t/solution:/solution:ro" -v "$PWD/a-controls:/ctrl:ro" "bmebench-a-$id:dev" bash -ec "cp -r /fixtures /tests; chmod 700 /tests; $1"

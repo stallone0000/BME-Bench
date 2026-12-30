@@ -190,9 +190,10 @@ def main() -> int:
     # 3. Atomic STATE.json snapshot under STATE.lock
     st = copy_state_atomic(SRC / "synth/STATE.json", SRC / "synth/STATE.lock", DST / "synth/STATE.json")
 
-    # 4. Top-level docs & progress
-    if (SRC / "PROGRESS.md").exists():
-        shutil.copy2(SRC / "PROGRESS.md", DST / "PROGRESS.md")
+    # 4. Top-level docs, release manifests & progress
+    for top_fn in ("PROGRESS.md", "BME-BENCH-40-MANIFEST.json", "BME-BENCH-40-REPORT.md"):
+        if (SRC / top_fn).exists():
+            shutil.copy2(SRC / top_fn, DST / top_fn)
     if MASTER_PLAN.exists():
         (DST / "docs").mkdir(exist_ok=True)
         shutil.copy2(MASTER_PLAN, DST / "docs/BME-Bench-Master-Plan.md")

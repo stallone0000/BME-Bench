@@ -1,0 +1,43 @@
+sed -i '/^    def reconstruct/,$d' encoder.py
+cat >> encoder.py <<'PY'
+    def reconstruct(self,batch):
+        import numpy as np
+        from scipy.special import softmax
+        from scipy.optimize import linear_sum_assignment
+        from assay import profiles, register, unit
+        a,r=profiles(self,batch['panel'])
+        atac=batch['atac']
+        n,h,_,_=atac.shape
+        width=1 if n==1 else 4
+        s=batch['ambient']
+        def evidence(obs,ref,blank):
+            return obs@np.log(((1-s)*ref+s*blank).T)
+        ref=evidence(atac,a,batch['blank_a'])
+        target=softmax(ref,-1)
+        joint=ref.copy()
+        codes=np.zeros((n,3),np.int64)
+        pixels=np.arange(1,h*h+1).reshape(h,h)
+        table=np.stack([register(pixels,k) for k in range(72)])
+        for m,cols in enumerate(batch['measured']):
+            obs=evidence(batch['rna'][:,m],unit(r[:,cols]),batch['blank_r'][m])
+            # Match pseudobulk compositions, then align each pair independently.
+            order=np.arange(n)
+            signature=np.sqrt(softmax(obs,-1).mean((1,2)))
+            for q in range(0,n,width):
+                idx=slice(q,q+width)
+                sim=np.sqrt(target[idx].mean((1,2)))@signature[idx].T
+                order[idx]=q+linear_sum_assignment(-sim)[1]
+            native=obs[order].reshape(n,h*h,-1)
+            moved=np.pad(native,((0,0),(1,0),(0,0)))
+            for start in range(0,n,12):
+                t=slice(start,start+12)
+                views=moved[t][:,table]
+                score=np.log((softmax(views,-1)*target[t,None]).sum(-1)*len(a)+1.e-6).sum((2,3))
+                j=score.argmax(1)
+                codes[t,m]=72*((order[t]-np.arange(n)[t])%width)+j
+                joint[t]+=views[np.arange(len(j)),j]
+        p=softmax(joint,axis=-1)
+        e=np.stack([np.clip(1-(p*np.roll(p,-1,axis=d)).sum(-1),0,1) for d in (1,2)],-1)
+        e[:,-1,:,0]=e[:,:,-1,1]=0
+        return p,e,codes
+PY

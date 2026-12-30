@@ -62,7 +62,7 @@ def phase_lock(sig):
     t = np.arange(sig.size)/100
     z = np.exp(2j*np.pi*center*t)
     base = low(sig*z.conj(),.69)
-    return z*base/np.maximum(abs(base),.001)
+    return z*base/np.maximum(abs(base), max(float(np.max(abs(base)))*1e-6, 1e-12))
 
 
 def estimate(samples):
@@ -75,7 +75,7 @@ def estimate(samples):
     lock = phase_lock(initial)
     time = np.linspace(-1,1,len(raw))
     def harmonics(lock):
-        h = lock**np.arange(1,6)[:,None]
+        h = lock**np.arange(1,8)[:,None]
         h = np.vstack([h.real,h.imag])
         return np.vstack([h,h*time,h*np.sin(2*np.pi*time),h*np.cos(2*np.pi*time)])
     for _ in range(2):
@@ -89,7 +89,8 @@ def estimate(samples):
         cleaned = obs-beta[:len(bank)]@bank
         lock = phase_lock(cleaned)
     # Recover periodic detail while retaining beat-to-beat modulation.
-    h = lock**np.arange(1,6)[:,None]
+    h = lock**np.arange(1,8)[:,None]
     amp = low(h.conj()*cleaned,.47)
     periodic = 2*(amp*h).real.sum(axis=0)
-    return .48*cleaned+.52*periodic
+    recovered = .48*cleaned+.52*periodic
+    return recovered / recovered.std()

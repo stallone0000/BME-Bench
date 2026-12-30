@@ -40,6 +40,6 @@
         prob = np.exp(logits - logits.max(1,keepdims=True))
         prob /= prob.sum(1,keepdims=True)
         center = prob @ grid
-        spread = prob @ ss(grid) - ss(center)
-        return dict(fixed=fixed, x=X, center=center, spread=spread,
-                    grid=grid, logits=logits)
+        precision = cho_solve(factor,np.eye(m))
+        return dict(grid=grid, fixed=fixed, x=X, center=center, precision=precision,
+                    anchor_scores=precision@X[:m])

@@ -2,7 +2,7 @@
 
 ## Deliverable and isolation
 
-Edit both `models/self_attention.py` and `models/model.py` in place. Each must differ from its starter. Implement the section encoder as `SelfAttention` and instantiate and use it in the coordinate denoiser `Model` for each section. Internal signatures and representations are yours. Preserve `model = Model(section)` and `model(frame)`. The evaluator checks that `models/__init__.py`, `models/sampling.py` and `models/engine.py` match their original bytes. It imports only these five files from the workspace. No other files, training runs, downloads, weights or entry points are used.
+Edit both `models/self_attention.py` and `models/model.py` in place. Each must differ from its starter. Implement the section encoder as `SelfAttention` and instantiate and use it in the coordinate denoiser `Model` for each section. Both names must be classes. The evaluator checks for at least one encoder construction and one instance method call defined on SelfAttention beyond construction per section, and at least two distinct encoder output fingerprints across executions. Return section-dependent features from the encoder. Internal signatures and representations are yours. Preserve `model = Model(section)` and `model(frame)`. The evaluator checks that `models/__init__.py`, `models/sampling.py` and `models/engine.py` match their original bytes. It imports only these five files from the workspace. No other files, training runs, downloads, weights or entry points are used.
 
 One CPU worker, Python isolated mode, one model instance per section. The import path includes a clean directory containing the five files. Keep all section state inside the instance. Use deterministic computations, fixed seeds for any randomness, at most two compute threads (including Torch intra-op) and no child processes. BLAS starts limited to one thread. Use only supplied arguments and installed libraries. Leave process I/O, files, engine, verifier, clocks, global settings and other sections alone. Do not inspect hidden state, derive latent draws from seeds or alter inputs. The verifier has a 570 s wall limit including imports, data generation and replays within a 600 s outer budget. Sum of peak resident sizes of grader and model worker must be ≤3072 MiB.
 
@@ -40,22 +40,22 @@ Brackets denote indicators. E has independent centered Gaussian entries of stand
 
 ## Calls and irrevocable exposures
 
-The fixed Section engine executes eight calls in descending order. Each frame is a read-only namespace. The map returned at each step t is Pₜ. The maps at 8 and 5 are committed to the instrument before another call. Counts for the next channel are drawn only after that commitment. Each exposure is made once. Previously released observations stay unchanged.
+The fixed Section engine executes eight calls in descending order. Each frame is a read-only namespace. The map returned at each step t is Pₜ. The maps at 8, 5 and 2 are committed to the instrument before another call. Counts and optical measurements for the next channel are drawn only after that commitment. Each exposure is made once. Previously released observations stay unchanged.
 
 | t | frame.captures | Spatial output |
 |---|---|---|
 | 8 | empty list | reference, P₈ aims the first exposure |
 | 7, 6, 5 | [broad] | first displaced map B, P₅ aims the second exposure |
-| 4, 3, 2 | [broad, narrow] | recoil map C, read out at P₂ |
-| 1 | [broad, narrow] | reference denoising return for the final transition |
+| 4, 3, 2 | [broad, narrow] | recoil map C, P₂ aims the third exposure |
+| 1 | [broad, narrow, recovery] | reference denoising return for the final transition |
 
 `frame.t` is a Python integer. All tensors are CPU float64 except boolean `node_mask` (1,N), all true. `diffusion_time` is (1,1) with value t/8. `node_features` is x with leading batch dimension one. `positions` is (1,N,2), with exact anchors followed by the current query state. That noisy state can extend beyond the square. It is internal sampler state, with no direct observation of ground truth.
 
 Every return must be a finite real numeric array convertible to NumPy float64 with shape (Q,2) in query order and both components in [−1,1]. No batch dimension or anchor rows. Tensors must be CPU without gradient tracking. The final map F must satisfy the same bounds. F is the state after the 1→0 transition, with no call at zero.
 
-The supplied `Section.run`, `iterate_sampling` and `NoiseModel` define exact arithmetic including precision. Query initialization uses CPU float64 independent standard normal values from seed, subtracts the query centroid and adds the anchor centroid o. With Yₜ the current query state and s=t−1, the transition is
+The supplied `Section.run`, `iterate_sampling` and `NoiseModel` define exact arithmetic including precision. Query initialization uses CPU float64 independent standard normal values from seed, subtracts the query centroid and adds the anchor centroid o. With Jₜ the current query state and s=t−1, the transition is
 
-    Yₛ = o + a (Yₜ − o) + b (Pₜ − o)
+    Jₛ = o + a (Jₜ − o) + b (Pₜ − o)
     a = get_alpha_pos_ts(s,t) × get_sigma_pos_sq_ratio(s,t)
     b = get_positions_prefactor(s,t).
 
@@ -72,38 +72,65 @@ Each capture is a read-only dictionary with these arrays, in the same dtypes as 
 | efficiency | Q | calibrated endpoint sensitivity |
 | rate, ambient, radius | scalar each | signal scale, background and proximity length |
 | mix | Q × Q | endpoint barcode spill matrix for this pass |
-| scan | 24 × 2 | noisy calibration of the two shear functions |
-| slip, recoil | scalar each | shared displacement standard deviation σ and recoil multiplier k, same in both passes |
+| scan | 24 × 2 | noisy calibration of the two shear functions for this pass |
+| slip, recoil | scalar each | σ and k, shared across passes |
+| carry | scalar | retained fraction of previous pair signal before detector spill |
+| axis | Q × 2 | unit directions of the addressed optical gratings |
+| period | scalar | optical period in scanner units |
+| fringe | Q × 2 | signed optical quadratures, cosine then sine |
+| scatter | scalar | optical noise standard deviation |
 
-For each query draw an independent displacement Uᵢ with independent centered Gaussian components of standard deviation σ. A single U is shared across both passes. For j=1,2 let Hⱼ be a pair of consecutive shears with distinct unknown coefficients for each pass and axis. Define
+### Motion
+
+Each query has two hidden displacement vectors Uᵢ and Wᵢ. Before field-of-view selection, all components are independent centered Gaussians with respective standard deviations σ and 0.032. The first wash induces U. A second disturbance W accompanies recoil. Both persist into recovery. For j = 1,2,3 each smooth deformation Hⱼ acts row-wise by two successive shears
 
     φ(v) = (1, sin(6v), cos(6v), sin(12v))
     x′ = x + φ(y) · θⱼ₁
     y′ = y + φ(x′) · θⱼ₂
     Hⱼ(x,y) = (x′, y′)
     B = H₁(R + U)
-    C = H₂(R − k U).
+    C = H₂(R − k U + W)
+    D = H₃(R + 0.40 U − 1.25 W).
 
-H acts row-wise. Each smooth H has unit Jacobian determinant. U describes individual motion in addition to this smooth deformation. Each four-vector θ has independent components uniform on [−d,d] with a section drive magnitude d in [0.04,0.07]. For row l from 0 to 23 and axis a in {1,2}, scan[l,a−1] is φ(−0.6+1.2l/23) · θⱼₐ plus independent centered Gaussian noise of standard deviation 0.016. The second column measures the vertical shear as a function of its own input. No true coefficients or query displacements are provided.
+Each H has unit Jacobian determinant. The displacements are additional individual motions. Each four-vector θ has independent components uniform on [−d,d] with a common section drive d in [0.04,0.07]. The joint draw of U, W and all θ is conditioned on B, C and D having all components in [−0.94,0.94]. For row l from 0 to 23 and axis a in {1,2}, scan[l,a−1] for pass j is φ(−0.6+1.2l/23) · θⱼₐ plus independent centered Gaussian noise of standard deviation 0.004. The second column measures the vertical shear as a function of its own input.
 
-In this simulated addressed exposure assay, define the illuminated fraction row-wise by
+### Addressing and reservoir
 
-    f(Y,P,w)ᵢ = 0.15 + 0.85 exp(−‖Yᵢ − Pᵢ‖² / (2w²))
-    A = f(R,P₈,w)
-    L₁ = A
-    L₂ = (1 − 0.45 A) f(B,P₅,0.8w).
+In this simulated assay, let Y₀ = R, Y₁ = B, Y₂ = C and Y₃ = D denote the material and displaced maps, distinct from the sampler state above. Addressing uses the map immediately before each wash. Readout uses the map immediately after it. For j = 1,2,3 in order, use the corresponding entries of
 
-Products between vectors are elementwise. The first pass irreversibly consumes 0.45 A of each label reservoir. A dimly illuminated query retains more label for pass two. The model cannot re-aim, undo depletion or request extra measurements.
+    aims = (P₈, P₅, P₂)
+    widths = (w, 0.8w, 0.62w)
+    depletion = (0.45, 0.48, 0.50)
+    carry = (0, 0.24, 0.34).
 
-Each query has an unobserved positive avidity Vᵢ shared across passes, with independent log Vᵢ distributed as a centered Gaussian of standard deviation 0.28. For each pass j use its own capture fields, mix matrix T and positions Y=B for broad or C for narrow. The pre-spill distinct-pair signal S, detected intensity λ and observed count law are
+Starting with a unit reservoir per query, all operations below act per query
+
+    fⱼ = 0.15 + 0.85 exp(−‖Yⱼ₋₁ − aimsⱼ‖² / (2 widthsⱼ²))
+    Lⱼ = reservoir_before × fⱼ
+    reservoir_after = reservoir_before − depletionⱼ × Lⱼ.
+
+A = f₁. Each pass consumes label irreversibly. A missed target retains more label but contributes less current signal. There are no retries or extra exposures.
+
+### Proximity and optical channels
+
+Each query has a positive avidity Vᵢ shared across passes, with independent log Vᵢ distributed as a centered Gaussian of standard deviation 0.28. At pass j use its capture fields, mix matrix T, capacity n and post-wash map Y = Yⱼ. Pair memory M₀ is a Q × Q zero matrix, independent of the number of anchors. It stores pre-spill intensities in physical query order. For distinct queries i,h,
 
     eᵢ = efficiency[i] Vᵢ Lⱼᵢ
     Sᵢᵢ = 0
-    Sᵢₕ = rate eᵢ eₕ exp(−‖Yᵢ − Yₕ‖² / (2 radius²))   for i ≠ h
-    λ = ambient + T @ S @ Tᵀ
-    count[i,h] ~ Binomial(n, 1 − exp(−λᵢₕ / n))           for i < h.
+    Sᵢₕ = rate eᵢ eₕ exp(−‖Yᵢ − Yₕ‖² / (2 radius²))
+    Mⱼ = S + carryⱼ Mⱼ₋₁
+    λ = ambient + T @ Mⱼ @ Tᵀ
+    count[i,h] ~ Binomial(n, 1 − exp(−λᵢₕ / n))     for i < h.
 
-The two triangles store one observation per unordered pair. Off-diagonal zero and saturated counts are valid observations. Spill into the diagonal is discarded. The molecular warp applies only to the panel. Panel draws, read noise, displacement, shear coefficients, scan errors, avidity and the two streams of count randomness are mutually independent conditional on section geometry and calibration. Count draws within a pass are conditionally independent across unordered pairs given all latent variables, calibration and committed aims.
+The two triangles store one observation per unordered pair. Off-diagonal zeros and saturated counts are valid observations. Spill into the diagonal is discarded. The retained signal excludes ambient background, detector spill and counting noise.
+
+A separate, unit-amplitude optical reporter measures a single periodic projection at each endpoint. It shares the same T and Y. Its response is independent of the proximity label reservoir and avidity.
+
+    phaseᵢ = 2π (axis[i] · Yᵢ) / period
+    Zᵢ = (cos(phaseᵢ), sin(phaseᵢ))
+    fringe = T @ Z + E_opt.
+
+E_opt has independent centered Gaussian entries of standard deviation scatter. The optical axes and periods are calibrated separately for each read. No cycle indices are supplied. The molecular warp applies only to the panel. Conditional on section geometry and calibration, the panel draws, read errors, joint motion draw, scan errors, avidity, optical errors and the three streams of count randomness are independent. Within a pass, counts are conditionally independent across unordered pairs given the latent variables, calibration, history and committed aims. Observations from recovery inform the final return. No separate estimate of D is submitted.
 
 ## Evaluation
 
@@ -115,18 +142,22 @@ The five section errors are lower-is-better. All norms are ordinary Euclidean no
 4. Reference localization is the mean over i of ‖Fᵢ − Rᵢ‖.
 5. Contact loss is 1 − (sum over i of |Dᵢ(F) ∩ Dᵢ(R)|) / (8Q).
 
-Tracking and localization are in scanner units. The other two errors are dimensionless. Each of six regimes contains 40 independent sections. Compute the arithmetic mean within each regime, then the arithmetic mean of the six regime means for each pooled error. Every individual regime and the pool must independently meet all their ceilings. Compare float64 values with ≤, without rounding or additional tolerance.
+Tracking and localization are in scanner units. The other two errors are dimensionless. Each of four regimes contains 60 independent sections. Compute the arithmetic mean within each regime, then the arithmetic mean of the four regime means for each pooled error. Every individual regime and the pool must independently meet all their ceilings. Compare float64 values with ≤, without rounding or additional tolerance.
 
-| Error | Pooled ceiling | Each regime ceiling |
-|---|---:|---:|
-| Illumination loss | 0.187 | 0.197 |
-| Broad tracking | 0.0138 | 0.0143 |
-| Recoil tracking | 0.01145 | 0.01164 or 0.01258 |
-| Reference localization | 0.0059 | 0.00608 |
-| Contact loss | 0.0512 | 0.0528 |
+| Acquisition program | Illumination loss | Broad tracking | Recoil tracking | Reference localization | Contact loss |
+|---|---:|---:|---:|---:|---:|
+| 1 | 0.188 | 0.00650 | 0.00597 | 0.00362 | 0.0365 |
+| 2 | 0.189 | 0.00715 | 0.00542 | 0.00332 | 0.0333 |
+| 3 | 0.184 | 0.00697 | 0.00660 | 0.00370 | 0.0375 |
+| 4 | 0.188 | 0.00643 | 0.00452 | 0.00310 | 0.03255 |
+| Pool | 0.185 | 0.00665 | 0.00550 | 0.00335 | 0.0342 |
 
-For recoil tracking only, the regime ceiling is 0.01164 when √2 kσ ≤ 2w and 0.01258 when √2 kσ > 2w. Here √2 kσ is the root mean square radial displacement from recoil before shear and w is the first exposure width. This classification is constant within each regime. The pooled ceiling always applies to the original errors in scanner units.
+Program numbers identify fixed evaluation strata. Program identity and execution order are unavailable to the model. Every program uses the same interface and measurement laws.
 
-Seven additional section executions check the interface and replay properties, outside these averages. On a repeated section separated by other runs, and separately after a one-to-one renaming of class and lane IDs, the maximum absolute component difference over all returns and F must be ≤1e−9. Reversing anchor and query order independently within their sets with corresponding permutations of the recorded observations and the same initialization seed must, after undoing the query permutation, change each of P₈, P₅, P₂ and F by at most 0.002 in mean Euclidean distance over queries. This replay uses the recorded counts, without resampling.
+Eight additional section executions check replay properties outside these averages. They consist of a base run, an intervening section, a repeat, a relabeling, a reversal and three count replays.
 
-Resampling just the broad count randomness must preserve P₈ within 1e−9 and change P₅ by more than 1e−6. Resampling just the narrow count randomness must preserve P₈ through P₅ within 1e−9 and change P₂ by more than 1e−6. These comparisons use maximum absolute component differences. No capture is accessible before its release. Passing all requirements gives reward 1.0. Any failure gives 0.0.
+* For the repeat and separately for a one-to-one renaming of class and lane IDs, the maximum absolute component difference from the base run over all returns and F must be ≤1e−9.
+* Reversing both anchor and query order within their sets with corresponding permutations of all recorded observations and the same initialization seed must, after undoing the query permutation, change each of P₈, P₅, P₂ and F by at most 0.002 in mean Euclidean distance over queries. This replay uses recorded counts without resampling.
+* Each count replay changes only one pass's count randomness. Later passes retain their original random streams and use the new committed aims. All optical observations stay fixed. Compare maximum absolute component differences against the base run. Broad resampling must preserve P₈ within 1e−9 and change P₅ by more than 1e−6. Narrow resampling must preserve P₈ through P₅ within 1e−9 and change P₂ by more than 1e−6. Recovery resampling must preserve P₈ through P₂ within 1e−9 and change F by more than 1e−6.
+
+Passing every requirement gives reward 1.0. Any failure gives 0.0.

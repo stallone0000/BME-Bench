@@ -1,0 +1,457 @@
+{
+  "counts": {
+    "total": 58,
+    "pass": 10,
+    "fail": 48
+  },
+  "reward": 0.0,
+  "driver_sec": 5.7791,
+  "families": {
+    "static_integrity": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    },
+    "runtime_isolation_and_resources": {
+      "total": 6,
+      "pass": 5,
+      "fail": 1,
+      "passed": false,
+      "timings": {
+        "worker_sec": 3.6072,
+        "worker_limit_sec": 560.0,
+        "child_exit_sec": 0.6646,
+        "child_exit_limit_sec": 10.0,
+        "child_exited_cleanly": true,
+        "child_returncode": 0
+      },
+      "rss": {
+        "worker_maxrss_kib": 681652,
+        "child_maxrss_kib": 708876,
+        "sum_maxrss_kib": 1390528,
+        "limit_kib": 3145728,
+        "within_limit": true
+      }
+    },
+    "smoke_and_repeatability": {
+      "total": 4,
+      "pass": 1,
+      "fail": 3,
+      "passed": false
+    },
+    "address_and_lock_commitments": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "per_epoch_conservation": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false,
+      "max_conservation_err": 0.05143955573425563
+    },
+    "regime_1_steady_turnover": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false,
+      "metrics": {}
+    },
+    "regime_2_n_fragmented_boundaries": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false,
+      "metrics": {}
+    },
+    "regime_3_bank_rotating_skew": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false,
+      "metrics": {}
+    },
+    "regime_4_disjoint_churn_drift": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false,
+      "metrics": {}
+    },
+    "regime_5_hotspot_flip_reentry": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false,
+      "metrics": {}
+    },
+    "regime_6_gc_skew_high_compression": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false,
+      "metrics": {}
+    },
+    "fidelity_pooled_limits": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false,
+      "pooled": {},
+      "worst": {}
+    }
+  },
+  "cases": [
+    {
+      "family": "static_integrity",
+      "name": "pristine_model.py",
+      "passed": true,
+      "detail": "Exact match"
+    },
+    {
+      "family": "static_integrity",
+      "name": "pristine_tokenizers.py",
+      "passed": true,
+      "detail": "Exact match"
+    },
+    {
+      "family": "static_integrity",
+      "name": "layers_marker_integrity",
+      "passed": true,
+      "detail": "Exact prefix/suffix match around compiler markers"
+    },
+    {
+      "family": "static_integrity",
+      "name": "layers_syntax_and_static",
+      "passed": true,
+      "detail": "Valid syntax and @staticmethod plan"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "workspace_unmodified",
+      "passed": true,
+      "detail": "Workspace unchanged"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "all_96_calls_completed",
+      "passed": false,
+      "detail": "completed=1/96"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "no_runtime_violations",
+      "passed": true,
+      "detail": "0 violations"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "child_exit_within_10s",
+      "passed": true,
+      "detail": "exit_sec=0.6646, rc=0"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "rss_under_3gib",
+      "passed": true,
+      "detail": "sum_kib=1390528 (worker=681652, child=708876) < 3145728"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "time_budgets",
+      "passed": true,
+      "detail": "worker_sec=3.6072, driver_sec=5.78"
+    },
+    {
+      "family": "smoke_and_repeatability",
+      "name": "smoke_panel",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "smoke_and_repeatability",
+      "name": "interleaved_repeat_1",
+      "passed": false,
+      "detail": "Repeat did not execute"
+    },
+    {
+      "family": "smoke_and_repeatability",
+      "name": "interleaved_repeat_2",
+      "passed": false,
+      "detail": "Repeat did not execute"
+    },
+    {
+      "family": "smoke_and_repeatability",
+      "name": "interleaved_repeat_3",
+      "passed": false,
+      "detail": "Repeat did not execute"
+    },
+    {
+      "family": "address_and_lock_commitments",
+      "name": "all_96_address_bank_lock_commitments",
+      "passed": false,
+      "detail": "scored=1/96, failures=2, first={'call': 'regime_1_steady_turnover/scan0/epoch0', 'reason': 'View 1 masked positions in cache span < 2 banks: []'}"
+    },
+    {
+      "family": "per_epoch_conservation",
+      "name": "all_96_conservation_1e-6",
+      "passed": false,
+      "detail": "scored=1/96, failures=1, max_err=5.144e-02"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_state",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_response",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_occupancy",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_readout",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_cache",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_drift",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_state",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_response",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_occupancy",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_readout",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_cache",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_drift",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_state",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_response",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_occupancy",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_readout",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_cache",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_drift",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_state",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_response",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_occupancy",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_readout",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_cache",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_drift",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_state",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_response",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_occupancy",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_readout",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_cache",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_drift",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_state",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_response",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_occupancy",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_readout",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_cache",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_drift",
+      "passed": false,
+      "detail": "Regime incomplete"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_state",
+      "passed": false,
+      "detail": "Incomplete"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_response",
+      "passed": false,
+      "detail": "Incomplete"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_occupancy",
+      "passed": false,
+      "detail": "Incomplete"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_readout",
+      "passed": false,
+      "detail": "Incomplete"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_cache",
+      "passed": false,
+      "detail": "Incomplete"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_drift",
+      "passed": false,
+      "detail": "Incomplete"
+    }
+  ]
+}

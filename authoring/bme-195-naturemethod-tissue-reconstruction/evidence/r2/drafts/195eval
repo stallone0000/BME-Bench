@@ -1,0 +1,19 @@
+| Acquisition program | Illumination loss | Broad tracking | Recoil tracking | Reference localization | Contact loss |
+|---|---:|---:|---:|---:|---:|
+| 1 | 0.1860 | 0.006291 | 0.005487 | 0.003655 | 0.03696 |
+| 2 | 0.1913 | 0.007259 | 0.005505 | 0.003358 | 0.03526 |
+| 3 | 0.1957 | 0.006931 | 0.006495 | 0.003849 | 0.03739 |
+| 4 | 0.1865 | 0.007029 | 0.006624 | 0.003699 | 0.03651 |
+| 5 | 0.1867 | 0.006380 | 0.004471 | 0.003038 | 0.03139 |
+| 6 | 0.1917 | 0.006600 | 0.004678 | 0.003214 | 0.03434 |
+| Pool | 0.1870 | 0.006663 | 0.005463 | 0.003411 | 0.03468 |
+
+Program numbers identify fixed evaluation strata. Program identity and execution order are unavailable to the model. Every program uses the same interface and measurement laws.
+
+Eight additional section executions check replay properties outside these averages. They consist of a base run, an intervening section, a repeat, a relabeling, a reversal and three count replays.
+
+* For the repeat and separately for a one-to-one renaming of class and lane IDs, the maximum absolute component difference from the base run over all returns and F must be ≤1e−9.
+* Reversing both anchor and query order within their sets with corresponding permutations of all recorded observations and the same initialization seed must, after undoing the query permutation, change each of P₈, P₅, P₂ and F by at most 0.002 in mean Euclidean distance over queries. This replay uses recorded counts without resampling.
+* Each count replay changes only one pass's count randomness. Later passes retain their original random streams and use the new committed aims. All optical observations stay fixed. Compare maximum absolute component differences against the base run. Broad resampling must preserve P₈ within 1e−9 and change P₅ by more than 1e−6. Narrow resampling must preserve P₈ through P₅ within 1e−9 and change P₂ by more than 1e−6. Recovery resampling must preserve P₈ through P₂ within 1e−9 and change F by more than 1e−6.
+
+Passing every requirement gives reward 1.0. Any failure gives 0.0.

@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-232-naturebiotec-inferring-gene-regula",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-30T13:56:34+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-232-naturebiotec-inf-r1-a1-1798638455/bme-232-naturebiotec-inferring-g__L2veMwZ",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 31,
+      "verifier_summary": "ily\": \"F8_pooled_sla_and_resources\",\n      \"id\": \"pooled_expression\",\n      \"pass\": true,\n      \"details\": {\n        \"loss\": 0.330072,\n        \"limit\": 0.404,\n        \"headroom_pct\": 18.3\n      }\n    },\n    {\n      \"family\": \"F8_pooled_sla_and_resources\",\n      \"id\": \"peak_rss_budget\",\n      \"pass\": true,\n      \"details\": {\n        \"peak_rss_mib\": 560.45,\n        \"limit_mib\": 3072.0\n      }\n    },\n    {\n      \"family\": \"F8_pooled_sla_and_resources\",\n      \"id\": \"runtime_budget\",\n      \"pass\": true,\n      \"details\": {\n        \"elapsed_sec\": 165.13,\n        \"limit_sec\": 580.0\n      }\n    }\n  ]\n}",
+      "command_executions": 26,
+      "reasoning_output_tokens": 4245,
+      "solve_postmortem": "Total completed items: 3 agent messages, 13 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and starter code, then implement the release update and edge extraction and run the CPU smoke check.\n[msg 2] The smoke check passed. I’ll now check the filter against exhaustive inference on small streams and compare the edge allocations with a direct feature-order calculation.\n[msg 3] I’ll read the contract and starter code, then implement the release update and edge extraction and run the CPU smoke check.\n[msg 4] The smoke check passed. I’ll now check the filter against exhaustive inference on small streams and compare the edge allocations with a direct feature-order calculation.\n[msg 5] Implemented causal transfer inference in [transfer.py](/workspace/transfer.py) and exact signed feature allocations in [edges.py](/workspace/edges.py). Each release returns one adjustment for the incoming context. The filter carries evidence forward across releases and uses a bounded candidate search for larger transfer catalogs.\n\n`python3 smoke.py` passed. Small six-release checks matched exhaustive posterior and feature-order calculations, and \n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la && cat CONTRACT.md && cat transfer.py && cat edges.py'\n  [exit=0] /bin/bash -lc 'cat smoke.py; cat Dockerfile; lscpu | head -22; ls -a /workspace'\n  [exit=0] /bin/bash -lc \"cat >> /tmp/nothing <<'EOF' EOF python3 - <<'PY' import numpy as np, torch np.show_config() print(torch.get_num_threads()) PY\"\n  [exit=0] /bin/bash -lc \"cat >> /dev/null <<'EOF' EOF python3 - <<'PY' for name in ('transfer.py','edges.py'):     with open(name) as f:         prefix=f.read().split('# EDIT BELOW\\\\n')[0]+'\n  [exit=0] /bin/bash -lc \"sed -i \\\"s/transition\\\\[0\\\\].sum(axis=0)/transition[0][state['registration']].sum(axis=0)/; s/packet.predict(atlas, values, left if packet.starts_stream else indices\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='transfer.py' s=open(p).read() s=s.replace(\\\"packet.predict(atlas, values, np.unique(left) if packet.starts_stream else indices)\\\\n        weight,\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=2 python3 - <<'PY' import numpy as np, torch, transfer as tr, edges from itertools import permutations from scipy.stats import multivariate_norm\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='transfer.py' s=open(p).read() s=s.replace(\\\"        previous = state.get('registration', np.arange(6))\\\",\\\"        previous = state.get('registra\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=2 python3 - <<'PY' import transfer as tr, edges, numpy as np, torch, time torch.set_num_threads(1) g=np.random.default_rng(7); N=g.standard_norm\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='transfer.py';s=open(p).read() s=s.replace(\\\"            incoming = (self.start if self.starts_stream else transition[0][state['registration'][sta\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='transfer.py' s=open(p).read() s=s.replace('def _evaluate(history, atlas, values, prior, codes):','def _evaluate(history, atlas, values, prior, fi\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import numpy as np import torch import transfer import edges g = np.random.default_rng(42) t, d, n = 3, 6, 3 torch.set_num_threads(1) def stream(): \n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='transfer.py';s=open(p).read() s=s.replace(\\\"        self.log_damage = np.log(burst) - 3 * np.log(4) if burst > 0 else -np.inf\\\", \\\"\\\"\\\"        # ",
+      "elapsed_sec": 539.63,
+      "job_name": "bme-sol-bme-232-naturebiotec-inf-r1-a1-1798638455",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

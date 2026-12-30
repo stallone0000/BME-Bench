@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+case "$1" in
+oracle) prep='/solution/solve.sh';;
+*) prep=/controls/$1;;
+esac
+./run "start=\$(date +%s); $prep; bash /tests/test.sh; cat /logs/verifier/reward.txt; echo elapsed=\$((\$(date +%s)-start)); cat /sys/fs/cgroup/memory.peak || true"

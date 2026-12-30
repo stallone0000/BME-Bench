@@ -1,0 +1,92 @@
+{
+  "counts": {
+    "total": 7,
+    "pass": 6,
+    "fail": 1
+  },
+  "families": {
+    "integrity_and_isolation": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "contract_schema_and_smoke": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "runtime": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    }
+  },
+  "metrics": {
+    "pooled": {},
+    "worst": {},
+    "pooled_limits": {
+      "state": 0.142,
+      "response": 0.094,
+      "occupancy": 0.06,
+      "readout": 0.093,
+      "state_bias": 2.45e-07,
+      "occupancy_bias": 2.45e-07
+    },
+    "worst_limits": {
+      "state": 0.164,
+      "response": 0.105,
+      "occupancy": 0.069,
+      "readout": 0.11,
+      "state_bias": 2.5e-07,
+      "occupancy_bias": 2.5e-07
+    },
+    "per_regime": {}
+  },
+  "cases": [
+    {
+      "family": "integrity_and_isolation",
+      "name": "protected_files_exist",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "model_py_intact",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "tokenizers_py_intact",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "layers_py_markers_and_outer_bytes",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "contract_schema_and_smoke",
+      "name": "plan_is_staticmethod",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "runtime",
+      "name": "worker_exception",
+      "passed": false,
+      "detail": "NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 284, in main\n    s_ids, s_bias, s_ok = call_and_check(smoke_spec, \"smoke_panel\", \"contract_schema_and_smoke\")\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/worker.py\", line 254, in call_and_check\n    out = cand_lay_mod.MultiHeadAttention.plan(panel)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/cache_iso_8hll8kn5/cand/layers.py\", line 61, in plan\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "workspace_unmodified_during_eval",
+      "passed": true,
+      "detail": "ok"
+    }
+  ],
+  "elapsed_sec": 1.849,
+  "peak_rss_kib": 0,
+  "reward": 0.0
+}

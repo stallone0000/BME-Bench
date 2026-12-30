@@ -1,0 +1,56 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read().replace('using LaneBanks = std::array<std::vector<Lane>, 3>;', '''using LaneBanks = std::array<std::vector<Lane>, 4>;
+
+LaneBanks mergePrivate(const LaneBanks& layers, size_t bins, bool includeCore) {
+    LaneBanks result;
+    std::vector<std::array<const Lane*, 3>> singleton(bins);
+    for (unsigned bank = 0; bank < layers.size(); ++bank) {
+        for (const Lane& lane : layers[bank]) {
+            if (bank < 3 && (bank || includeCore) && lane.labels.size() == 1)
+                singleton[lane.labels.front()][bank] = &lane;
+            else
+                result[bank].push_back(lane);
+        }
+    }
+    for (size_t b = 0; b < bins; ++b) {
+        const auto& parts = singleton[b];
+        const unsigned bank = (parts[1] ? 1 : 0) | (parts[2] ? 2 : 0);
+        unsigned count = 0;
+        for (const Lane* lane : parts) count += lane != nullptr;
+        if (count == 1) {
+            for (const Lane* lane : parts) if (lane) result[bank].push_back(*lane);
+        } else if (count > 1) {
+            Lane merged{{static_cast<Key>(b)}, {}};
+            for (const Lane* lane : parts) {
+                if (!lane) continue;
+                size_t mid = merged.words.size();
+                merged.words.insert(merged.words.end(), lane->words.begin(), lane->words.end());
+                std::inplace_merge(merged.words.begin(), merged.words.begin() + mid,
+                                   merged.words.end());
+            }
+            // Keep mixed lanes apart from lanes known to depend on just one bank.
+            result[3].push_back(std::move(merged));
+        }
+    }
+    return result;
+}''')
+s=s.replace('for (unsigned bank = 0; bank < lanes.size(); ++bank) {','for (unsigned bank = 0; bank < layers.size(); ++bank) {')
+start=s.index('            for (unsigned packing')
+end=s.index('            // The unchanged',start)
+block=s[start:end]
+block=block.replace('            for (unsigned packing = 0; packing < 5; ++packing) {','''            auto evaluate = [&](const LaneBanks& arranged, unsigned count) {
+              for (unsigned packing = 0; packing < count; ++packing) {''')
+block=block.replace('pack(lanes,','pack(arranged,')
+block=block.rstrip()[:-1]+'''  }
+            };
+            evaluate(lanes, 5);
+            if (!combine && (variant != 0 || bestValue > .20 + retirementPenalty)) {
+                evaluate(mergePrivate(lanes, bins.size(), false), 3);
+                if (bestValue > .19 + retirementPenalty)
+                    evaluate(mergePrivate(lanes, bins.size(), true), 3);
+            }
+'''
+s=s[:start]+block+s[end:]
+open(p,'w').write(s)
+PY

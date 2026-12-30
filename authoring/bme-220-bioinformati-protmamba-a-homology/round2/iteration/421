@@ -1,0 +1,46 @@
+cat >/tmp/suite.py <<'PY'
+import numpy as np, sys, time, resource
+from probe import score, dataset
+from stress import gen
+from core.fim import pack
+from core.modules import compress
+
+def generate(k):
+ r=np.random.default_rng(494383 + k)
+ aa=np.array(list('LAGVSERTIDPKQNFYMHWCXBUZO'))
+ if k<8: return gen(k)
+ sizes = {8:[615]*23,9:[33]*192,10:[311]*42,11:[367]*32}[k]
+ rows=[]; slices=[]
+ for j,size in enumerate(sizes):
+    if k==8:
+        tokens=np.resize(r.choice(aa,8),size)
+    elif k==9:
+        tokens=np.resize(aa[(j%4):3+(j%4)],size)
+    elif k==10:
+        tokens=r.choice(aa[:7],size,p=[.6,.20,.09,.03,.03,.03,.02])
+    else:
+        tokens=np.resize(aa[j%8:j%8+3],size)
+    rows.append(''.join(tokens))
+    if k==9:
+        slices.append([(0,size)] if j%9==0 else [])
+    elif k==10:
+        slices.append([(0,size//18),(size//3,size//3+size//18)])
+    elif k==11:
+        slices.append([(0,size)] if j%9==0 else [])
+    else:
+        slices.append([(size-size//9,size)])
+ return pack(rows,slices)
+
+results=[]
+for k in map(int,sys.argv[1:]):
+ ids,pos=generate(k); key=10**7+k*5002983
+ assert 7000<=len(ids)<=16384, (k,len(ids))
+ a=time.monotonic(); blob=compress(ids,pos,key); b=time.monotonic()
+ scores, peaks, _ =score(ids,pos,key,blob)
+ results.append(scores)
+ print(k,len(ids),round(b-a,2),np.array(scores),max(peaks),flush=True)
+print('Mean',np.mean(results,axis=0),'Max',np.max(results,axis=0),'RSS',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+PY
+sed -i 's/^for k in list/if __name__=="__main__":\n for k in list/;s/^ ids,pos=gen/  ids,pos=gen/;s/^ a=time/  a=time/;s/^ print(k/  print(k/' /tmp/stress.py
+sed -i 's/9:\[33\]/9:[39]/' /tmp/suite.py
+PYTHONPATH=/workspace python3 /tmp/suite.py 0 1 2 3 4 5 6 7 8 9 10 11

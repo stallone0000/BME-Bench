@@ -1,47 +1,63 @@
-from inverse import evaluate
+from types import SimpleNamespace
+from grade import generate_sample, forward_simulate, REGIME_CONFIGS
+import inverse
 import numpy as np
-from phantoms import _apply_psf_forward, generate_scan, REGIMES
-rng = np.random.default_rng(2026)
-for n,cfg in REGIMES:
-    scan = generate_scan(5609,cfg)
-    o = scan['optics']
-    h,w = o['mask'].shape
-    shift = o['track']
-    turn = float(o['turn'])
-    gain = scan['white']*scan['G_true']*(1-o['retention'])
-    data = scan['raw']-scan['dark_2d'][:,None]
-    weight = 1/o['sd']*(scan['raw'] < 1023)
-    psf = np.stack([o['psf'],o['back_psf']])
-    def loss(im,u,a=0.):
-        gr=np.zeros_like(im)
-        dm=np.zeros(w)
-        lamp = np.zeros((w,100))
-        obj = evaluate(h,w,turn,9.,im,u,gain*np.exp(a),data,weight,psf,o['retention'],gr,dm,lamp)
-        return obj,gr,dm,lamp
-    image=scan['R_true']
-    f,g,m,L=loss(image,shift)
-    q=image.copy()
-    y,x=np.mgrid[:h,:w]
-    v=(y+shift).clip(0,h-1)
-    i=v.astype(int)
-    q[h:] = (1-(v-i)[...,None])*image[h+i,x]+(v-i)[...,None]*image[h+(i+1).clip(0,h-1),x]
-    signal=np.concatenate([_apply_psf_forward(p,im) for p,im in zip(psf,np.split(q,2))])*gain
-    for x in range(1,w): signal[:h,x]+=o['retention']*signal[:h,x-1]
-    signal[h:,-1]+=o['retention']*turn*signal[:h,-1]
-    for x in reversed(range(w-1)):signal[h:,x]+=o['retention']*signal[h:,x+1]
-    e2=((signal-data)*weight)**2
-    cpu=(.5*e2/(1+e2/81)).sum()
-    assert abs(cpu/f-1)<1e-10
-    for tissue in [True,False]:
-        di=rng.normal(size=image.shape)*.05*tissue
-        du=rng.normal(size=shift.shape)*(not tissue)
-        step=1e-6
-        numeric=(loss(image+di*step,shift+du*step)[0]-loss(image-di*step,shift-du*step)[0])/(2*step)
-        exact=(g*di).sum()+m@du
-        print(n, 'tissue' if tissue else 'shift', cpu/f-1,numeric/exact-1)
-        assert abs(numeric/exact-1)<1e-5
-    dl=rng.normal(size=(w,100))
-    numeric=(loss(image,shift,dl*step)[0]-loss(image,shift,-dl*step)[0])/(2*step)
-    exact=(L*dl).sum()
-    print(n,'gain',numeric/exact-1)
-    assert abs(numeric/exact-1)<1e-5
+
+rng=np.random.default_rng(7136)
+for i,cfg in enumerate(REGIME_CONFIGS):
+    scan=generate_sample(i,304332+i)
+    o=scan['optics']
+    h,w=o['mask'].shape
+    shift=np.stack([o['track'],o['strain']])
+    A,E=np.split(scan['truth']['P'],2)
+    lamp=scan['truth']['G']
+    white=scan['white'].astype(float)
+    dark=scan['dark'][:,None]
+    data=scan['raw']-dark
+    weight=(scan['raw']<1023)/o['sd']
+    psf=np.stack([o['psf'],o['back_psf']])
+    def loss(im,d,beta):
+        g=np.zeros_like(im)
+        m=np.zeros_like(d)
+        L=np.zeros((2,w,100))
+        flux=white.copy().reshape(2,h,w,100)
+        flux*=lamp
+        flux[1]*=np.exp(o['pilot'][:,None]*o['filter'])
+        flux*=np.exp(beta[:,None])
+        f=inverse.evaluate(h,w,float(o['turn']),9.,float(o['lag']),float(o['survival']),
+                         im,d,flux,data,weight,psf,o['retention'],o['glow'],o['offset'],g,m,L)
+        return f,g,m,L
+    rate=-np.log(E[...,2]/A[...,2])
+    change=A[...,2]*(1-np.exp(-rate*(o['times'][:,None]**o['power'])))
+    image=np.exp(-(A+change[...,None]*np.array([0.,0.,-1.,1.,0.]))@o['basis'].T)
+    ideal=forward_simulate(A,E,lamp,o['basis'],white,dark,o['times'],shift[0],*psf,
+                           o['retention'],o['turn'],o,shift[1],o['pilot'])
+    e2=((ideal-scan['raw'])*weight)**2
+    expected=(.5*e2/(1+e2/81)).sum()
+    args=[image,shift,np.zeros((2,w,100))]
+    f,*gradient=loss(*args)
+    print(cfg['name'],'relative cost error',abs(f/expected-1))
+    assert abs(f/expected-1)<1e-10
+    for j,g in enumerate(gradient):
+        v=rng.normal(size=g.shape)
+        def trial(e):
+            x=args.copy()
+            x[j]=args[j]+e*v
+            return loss(*x)[0]
+        eps=1e-6
+        rel=(trial(eps)-trial(-eps))/(2*eps)/np.sum(g*v)-1
+        print('adjoint',j,rel)
+        assert abs(rel)<2e-5
+    # Check the parameterization, two priors and all chain rules together.
+    def check(fun,x,args,**kw):
+        value,jac=fun(x,*args)
+        v=rng.normal(size=x.shape)
+        step=1e-4
+        num=(fun(x+step*v,*args)[0]-fun(x-step*v,*args)[0])/(2*step)
+        rel=num/(jac@v)-1
+        print('joint',rel)
+        assert abs(rel)<2e-5
+        return SimpleNamespace(x=x)
+    inverse.minimize=check
+    inverse.reconstruct(SimpleNamespace(raw=scan['raw'],optics=o,calibration=SimpleNamespace(
+                        white_image=white,dark_image=dark)))

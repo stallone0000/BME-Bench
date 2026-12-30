@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+ev=evidence/repair
+payload=$(base64 -w0 "$ev/verify-original.py")
+./run "bash /solution/solve.sh; mkdir /tmp/original; cp /tests/hidden_workload.py /tmp/original; echo $payload | base64 -d > /tmp/original/verify.py; python3 /tmp/original/verify.py; cat /logs/verifier/results.json" > "$ev/unchanged.log" 2>&1
+sed -n '/^{/,$p' "$ev/unchanged.log" > "$ev/unchanged.json"
+head -2 "$ev/unchanged.log"

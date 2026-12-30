@@ -1,0 +1,81 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+s=s.replace('#include <limits>','#include <iterator>\n#include <limits>')
+s=s.replace('''    std::vector<std::vector<Option>> options;
+    const uint32_t maxRows''','''    std::vector<std::vector<Option>> options;
+    std::vector<Shape> shapes;
+    const uint32_t maxRows''')
+s=s.replace('''        Shape shape;
+        for (const Lane* lane : draft.lanes) shape.add(*lane);
+''','''        Shape& shape = shapes.emplace_back();
+        for (const Lane* lane : draft.lanes) shape.add(*lane);
+''',1)
+s=s.replace('''                list.push_back(shape.option(rows, h, draft.bank, incidences, bins));
+                if (rows == limit) break;''','''                Option candidate = shape.option(rows, h, draft.bank, incidences, bins);
+                if (rows == 1 || candidate.falseRate < list.back().falseRate)
+                    list.push_back(candidate);
+                if (rows == limit) break;''',1)
+# Sparse row grids are useful for global exploration. Polish the nearby row
+# counts once the discrete hash decisions have been made.
+needle='''    best.options.reserve(options.size());
+    for (size_t j = 0; j < options.size(); ++j) best.options.push_back(options[j][bestChoices[j]]);
+    if (options.empty() && fixedBits <= 800000000) {
+        best.value = merit(fixed);
+    }
+    return best;'''
+replacement='''    best.options.reserve(options.size());
+    total = fixed;
+    for (size_t j = 0; j < options.size(); ++j) {
+        best.options.push_back(options[j][bestChoices[j]]);
+        total.adjust(best.options.back(), 1);
+    }
+    if (fixedBits > 800000000 || !std::isfinite(best.value)) return best;
+    for (unsigned pass = 0; pass < 2; ++pass) {
+        for (size_t j = 0; j < best.options.size(); ++j) {
+            Option selected = best.options[j];
+            total.adjust(selected, -1);
+            int step = std::max(1U, selected.rows / (pass ? 160 : 54));
+            for (int offset = -4; offset <= 4; ++offset) {
+                int rows = int(best.options[j].rows) + offset * step;
+                if (rows < 1 || rows > int(maxRows)) continue;
+                auto trial = shapes[j].option(rows, selected.hashes, drafts[j].bank, incidences, bins);
+                Budget changed = total;
+                changed.adjust(trial, 1);
+                double value = merit(changed);
+                if (value < best.value && changed.costs[0] * (4.25 * incidences) <= 800000000.1) {
+                    best.value = value;
+                    selected = trial;
+                }
+            }
+            best.options[j] = selected;
+            total.adjust(selected, 1);
+        }
+    }
+    return best;'''
+assert needle in s
+s=s.replace(needle,replacement)
+s=s.replace('''    for (unsigned preserve = 0; preserve < (previous.empty() ? 1U : 3U); ++preserve) {
+        std::vector<size_t> kept;
+        uint64_t keptBits = 0;
+        Budget fixed;
+        for (size_t p = 0; p < previous.size(); ++p) {
+            if (!valid[p] || preserve == 2 || (preserve == 1 && oldBanks[p])) continue;
+            kept.push_back(p);
+            keptBits += panelBits(previous[p]);''','''    std::vector<std::vector<size_t>> tried;
+    for (unsigned preserve = 0; preserve < (previous.empty() ? 1U : 4U); ++preserve) {
+        std::vector<size_t> kept;
+        for (size_t p = 0; p < previous.size(); ++p) {
+            if (!valid[p] || preserve == 3 || (preserve == 2 && oldBanks[p])) continue;
+            if (preserve == 1 && (oldBanks[p] & refresh)) continue;
+            kept.push_back(p);
+        }
+        if (std::find(tried.begin(), tried.end(), kept) != tried.end()) continue;
+        tried.push_back(kept);
+
+        uint64_t keptBits = 0;
+        Budget fixed;
+        for (size_t p : kept) {
+            keptBits += panelBits(previous[p]);''')
+open(p,'w').write(s)
+PY

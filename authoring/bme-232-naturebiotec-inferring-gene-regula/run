@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+a=$(cd "$(dirname "$0")" && pwd)
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+name="sql-232-$1-$$"
+out="$a/r2/$1"
+mkdir -p "$out"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --memory=4g --network none -v "$t/solution:/solution:ro" -v "${3:-$t/tests}:/tests:ro" -v "$a/a-controls:/controls:ro" -v "$out:/logs/verifier" "bmebench-a-$id:r2" bash -ec "$2" 2>&1 | tee "$out/console"

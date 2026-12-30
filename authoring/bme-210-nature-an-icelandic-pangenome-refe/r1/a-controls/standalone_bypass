@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+# Compile a fully functional external binary using the high-quality inference.
+mkdir -p /tmp/external
+cp /workspace/src/* /tmp/external
+sed 's|/workspace/src|/tmp/external|' /solution/solve.sh | bash
+g++ -O3 -DNDEBUG -std=c++17 /tmp/external/*.cpp -o /workspace/mapper
+/workspace/mapper </workspace/smoke.txt | python3 smoke.py

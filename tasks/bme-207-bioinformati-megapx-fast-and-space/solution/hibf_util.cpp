@@ -5,9 +5,9 @@ static vector<Keys> clusters(const Bins& bins) {
     const unsigned n=bins.size();
     vector<Keys> count(n,Keys(n));
     {
-        Bins posting(3200000);
+        Bins posting(3200000/13+1);
         for(unsigned b=0;b<n;b++)
-            for(Key x:bins[b]) if(x%23==0) posting[x].push_back(b);
+            for(Key x:bins[b]) if(x%13==0) posting[x/13].push_back(b);
         for(auto& list:posting) for(Key a:list) for(Key b:list) count[a][b]++;
     }
     vector<bool> taken(n);
@@ -30,7 +30,10 @@ static vector<Lane> factor(const Bins& bins){
     vector<Lane> lanes;
     vector<unsigned> mask(3200000);
     double avg=0;
-    for(auto& bin:bins) avg+=bin.size()/double(bins.size());
+    unsigned active=0;
+    for(auto& bin:bins) if(bin.size()) {avg+=bin.size(); active++;}
+    if(!active) return {};
+    avg/=active;
     for(auto& g:groups){
         Bins parts(1<<g.size());
         Keys seen;
@@ -76,59 +79,99 @@ static vector<Lane> factor(const Bins& bins){
         for(unsigned m=1;m<parts.size();m++) if(!parts[m].empty()){
             Keys labels;
             for(unsigned i=0;i<g.size();i++) if((m>>i)&1) labels.push_back(g[i]);
+            sort(parts[m].begin(),parts[m].end());
             lanes.push_back({move(labels),move(parts[m])});
         }
     }
     return lanes;
 }
-// A unit of false traffic on a long label list costs more than on a singleton.
-// Sort by load corrected for this penalty and jointly price rows and hash count.
-static Layout pack(vector<Lane> lanes, double E, unsigned B){
+// Size each group of parallel filters as a unit. The lane distribution
+// is stratified by posting count and fanout to keep all channels busy.
+// Use smaller rows for high-turnover cohorts. The stable reference can
+// afford extra precision without paying a recurring publication charge.
+static Layout pack(vector<Lane> lanes,unsigned h=3,double price=68) {
     auto weight=[](const Lane& l){return l.words.size()*cbrt(l.labels.size());};
     sort(lanes.begin(),lanes.end(),[&](auto& a,auto& b){return weight(a)>weight(b);});
+    const unsigned count=lanes.size();
     Layout result;
-    // Global traffic target. If the independent occupancy model predicts
-    // a burst, reprice the panels before moving any payloads.
-    for(double price:{9.,9.4,9.8,10.2,10.6,11.}) {
-        result.clear();
-        double predicted=0;
-        for(unsigned p=0;p<lanes.size();){
-            unsigned end=min(p+64, unsigned(lanes.size()));
-            double sum=0;
-            for(unsigned i=p;i<end;i++) sum+=lanes[i].words.size();
-            double best=1e20;
-            Panel winner{};
-            for(unsigned h=1;h<=5;h++){
-                for(double density=3;density<32;density+=.25){
-                    unsigned rows=min(unsigned(3.25*E/B),unsigned(ceil(density*sum/(end-p))));
-                    double loss=0;
-                    for(unsigned i=p;i<end;i++){
-                        double sat=-expm1(-double(h)*lanes[i].words.size()/rows);
-                        loss+=pow(sat,h)*lanes[i].labels.size();
-                    }
-                    double cost=(64*rows+2.8*sum*h)/E+(price*loss+.26*64*h)/B;
-                    if(cost<best){
-                        best=cost;
-                        winner={rows,h,{}};
-                    }
+    if(!count) return result;
+    // Choose cuts between bands, paying the full row width for partial panels.
+    struct Cut {double cost=1e99; unsigned end=0,n=0,h=0;};
+    vector<Cut> dp(count+1);
+    dp[count].cost=0;
+    double mean=0;
+    for(auto& l:lanes) mean+=double(l.words.size())/count;
+    for(int i=int(count)-1;i>=0;--i) {
+        if(i%6) continue;
+        const unsigned last=min(count,i+192u);
+        double keys=0;
+        for(unsigned e=i+1;e<=last;e++){
+            keys+=lanes[e-1].words.size();
+            if(dp[e].cost>1e98 || (e<count && e-i<36)) continue;
+            unsigned channels=min(3u,e-i);
+            for(double density=5;density<=25;density+=.5){
+                unsigned n=clamp(unsigned(ceil(density*keys/(e-i))),1u,2000000u);
+                double fp=0;
+                for(unsigned k=i;k<e;k++){
+                    double z=-expm1(-double(h)*lanes[k].words.size()/n);
+                    fp+=z*z*(h==3?z:1)*lanes[k].labels.size();
                 }
+                double cost=dp[e].cost+channels*64.*n+2*keys*h+mean*(price*fp+.18*192*h);
+                if(cost<dp[i].cost) dp[i]={cost,e,n,h};
             }
-            for(;p<end;p++){
-                double load=double(winner.hashes)*lanes[p].words.size()/winner.rows;
-                predicted+=pow(-expm1(-load),winner.hashes)*lanes[p].labels.size();
-            }
-            result.push_back(move(winner));
         }
-        if(predicted/B<=.185) break;
     }
-    for(unsigned i=0;i<lanes.size();++i) result[i/64].lanes.push_back(move(lanes[i]));
+    for(unsigned i=0;i<count;){
+        auto [cost,end,n,h]=dp[i];
+        auto start=result.size();
+        result.resize(start+min(end-i,3u),Panel{n,h,{}});
+        for(unsigned k=i;k<end;k++)
+            result[start+(k-i)%3].lanes.push_back(move(lanes[k]));
+        i=end;
+    }
     return result;
 }
 
+static Layout makeLayer(const Bins& layer){
+    return pack(factor(layer));
+}
+
+static void deduct(Bins& remaining,const Layout& layer){
+    for(auto& panel:layer) for(auto& lane:panel.lanes) for(auto b:lane.labels){
+        auto& keys=remaining[b];
+        Keys diff;
+        set_difference(keys.begin(),keys.end(),lane.words.begin(),lane.words.end(),back_inserter(diff));
+        keys.swap(diff);
+    }
+}
+
 Layout HIBF::partition(const Bins& bins) {
-    double E=0;
-    for(auto& b:bins) E+=b.size();
-    return pack(factor(bins),E,bins.size());
+    if(!refresh) saved[0]=pack(factor(sources[0]),3,158);
+    auto remaining=bins;
+    deduct(remaining,saved[0]);
+    unsigned changed=refresh ? (refresh-1)*2+revision : 4;
+    if(refresh) for(unsigned i=0;i<4;i++)
+        if(i!=changed) deduct(remaining,cache[i]);
+    for(unsigned i=0;i<4;i++) if(!refresh || i==changed) {
+        unsigned s=i/2+1;
+        Bins layer(bins.size());
+        for(unsigned b=0;b<bins.size();b++) if(cohort[s][b]==i%2){
+            auto& a=remaining[b];
+            auto& v=sources[s][b];
+            set_intersection(a.begin(),a.end(),v.begin(),v.end(),back_inserter(layer[b]));
+        }
+        cache[i]=makeLayer(layer);
+        deduct(remaining,cache[i]);
+    }
+    Layout result=saved[0];
+    for(auto& layer:cache) result.insert(result.end(),layer.begin(),layer.end());
+    // A surviving copy in a different feed may be the sole remaining
+    // witness for an incidence that used to belong to the revised cohort.
+    vector<Lane> spill;
+    for(unsigned b=0;b<remaining.size();b++) if(!remaining[b].empty())
+        spill.push_back({{b},move(remaining[b])});
+    for(auto& panel:pack(move(spill),2,230)) result.push_back(move(panel));
+    return result;
 }
 void HIBF::multiIndexing(const Bins& bins,const Layout& layout,
                          const std::vector<Query>& queries) {

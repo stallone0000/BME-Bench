@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+for i in 1 2; do
+    ./run bash /controls/check oracle 26149013 >evidence/holdout$i.log 2>&1
+    tail -6 evidence/holdout$i.log
+done

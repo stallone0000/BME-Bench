@@ -1,0 +1,55 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+pos=s.index('Keys commonWords')
+s=s[:pos]+'''uint64_t laneFields(const Lane& lane) {
+    return 2 + lane.labels.size() + lane.words.size();
+}
+
+uint64_t panelFields(const Panel& panel) {
+    uint64_t fields = 3;
+    for (const Lane& lane : panel.lanes) fields += laneFields(lane);
+    return fields;
+}
+
+'''+s[pos:]
+s=s.replace('''    // Keep only the previous transition charge and each previous panel's
+    // source dependency. The driver owns the previous panel images.''','''    // Record publication costs and source dependencies. The driver owns
+    // the previous panel images.''')
+s=s.replace('''    const uint64_t lastRetired = history ? history->rows : 0;
+''','''    const uint64_t lastRetired = history ? history->rows : 0;
+    const uint64_t publishedFields = history ? history->hashes : 0;
+    // Allow room for the result cells in five maximal batches.
+    constexpr uint64_t layoutFieldLimit = (384ULL << 18) - 5ULL * (2400 * 512 + 2400 + 512);
+    constexpr double targetFields = layoutFieldLimit / 5.0;
+''')
+s=s.replace('''        uint64_t keptBits = 0;
+        Budget fixed;
+        for (size_t p : kept) {
+            keptBits += panelBits(previous[p]);''','''        uint64_t keptBits = 0;
+        uint64_t keptFields = 1;
+        Budget fixed;
+        for (size_t p : kept) {
+            keptBits += panelBits(previous[p]);
+            keptFields += panelFields(previous[p]);''')
+s=s.replace('''                    if (drafts.size() + kept.size() > 128) continue;
+                    Sizing sizing = sizeDrafts(drafts, fixed, keptBits, incidences, bins.size());
+                    if (sizing.value + retirementPenalty >= bestValue) continue;
+                    bestValue = sizing.value + retirementPenalty;''','''                    if (drafts.size() + kept.size() > 128) continue;
+                    uint64_t fields = keptFields + 3 * drafts.size();
+                    for (const Draft& draft : drafts)
+                        for (const Lane* lane : draft.lanes) fields += laneFields(*lane);
+                    const double certificatePenalty = .6 * excess(fields / targetFields)
+                        + 8 * excess(double(publishedFields + fields) / layoutFieldLimit);
+                    if (retirementPenalty + certificatePenalty >= bestValue) continue;
+                    Sizing sizing = sizeDrafts(drafts, fixed, keptBits, incidences, bins.size());
+                    double value = sizing.value + retirementPenalty + certificatePenalty;
+                    if (value >= bestValue) continue;
+                    bestValue = value;''')
+s=s.replace('''    Panel record{static_cast<uint32_t>(retired), 0, {}};
+''','''    uint64_t cumulativeFields = publishedFields + 1;
+    for (const Panel& panel : bestLayout) cumulativeFields += panelFields(panel);
+    Panel record{static_cast<uint32_t>(retired), static_cast<uint32_t>(cumulativeFields), {}};
+''')
+open(p,'w').write(s)
+PY

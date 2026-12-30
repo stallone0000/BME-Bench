@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+root=$(realpath "$a/../..")
+t=$root/tasks/$id
+suite=$t/tests
+extra=()
+run=$1
+case "$run" in
+  replay) suite=$root/easy-pool/${id}__round-0/tests; extra=(-v "$suite/../environment:/original:ro"); cmd="cp /original/*.py /workspace/; cp /audit/r0_winner/{cluster,trajectory}.py /workspace/";;
+  r0_winner) cmd="cp /audit/r0_winner/{cluster,trajectory}.py /workspace/";;
+  nop|standalone_bypass) cmd=/audit/$run;;
+  dev*|pilot*) cmd=/solution/solve.sh;;
+  fresh*) cmd=/solution/solve.sh; suite=$a/fresh;;
+  *) cmd="/audit/install $run";;
+esac
+out=$a/results-r1/$run
+mkdir -p "$out"
+name="sql-r1-214-$run-$$"
+trap 'docker stop -t 2 "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --memory=4g --memory-swap=4g --network none "${extra[@]}" \
+    -v "$suite:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/audit:ro" -v "$out:/logs/verifier" \
+    "bmebench-a-$id:r1" bash -ec "$cmd; if [[ $run = dev* || $run = replay ]]; then python3 smoke.py; fi; timeout 600 /tests/test.sh; cat /sys/fs/cgroup/memory.peak" 2>&1 | tee "$out/run.log"

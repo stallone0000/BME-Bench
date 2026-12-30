@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+for key in "$@"; do
+    export SUITE=dev
+    case "$key" in
+        dev*) impl=oracle ;;
+        validation*) SUITE=validation; impl=oracle ;;
+        *) impl=$key ;;
+    esac
+    ./run bash /private/r1/grade "$impl" >"r1/$key.json" 2>"r1/$key.log"
+    cat "r1/$key.log"
+done

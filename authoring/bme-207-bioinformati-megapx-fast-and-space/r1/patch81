@@ -1,0 +1,14 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+s=s.replace('constexpr Budget economical', 'constexpr Budget lean{2560, 638, 3600, 3730, 4370};\nconstexpr Budget economical')
+s=s.replace('const double risk = 1.75 * std::max(0.0, dispatch - 0.204);\n    return {dispatch + penalty + risk, dispatch, std::move(panels)};', 'const double risk = 1.75 * std::max(0.0, dispatch - 0.204);\n    const double collisionCost = 0.55 * dispatch + 0.45 * std::max(0.0, dispatch - 0.17);\n    return {collisionCost + penalty + risk, dispatch, std::move(panels)};')
+s=s.replace('{economical, standard, extended, maximum}', '{lean, economical, standard, extended, maximum}')
+s=s.replace('{standard, extended, maximum}', '{lean, economical, standard, extended, maximum}')
+s=s.replace('if (!result.empty() && best.dispatch > 0.135)', 'if (!result.empty() && best.dispatch > 0.10)')
+# Explain the intentionally bounded search used to pack the physical layout.
+s=s.replace('    const Sketches sketches = sampleBins(bins);', '''    // Use the same sample for each clustering metric. It only guides the
+    // search: intersections and the eventual cover use the full key sets.
+    const Sketches sketches = sampleBins(bins);''')
+open(p,'w').write(s)
+PY

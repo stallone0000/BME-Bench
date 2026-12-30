@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-207-bioinformati-megapx-fast-and-space",
+  "gate_mode": "sol62_medium_x1",
+  "round": 2,
+  "updated_utc": "2026-12-30T12:13:37+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-207-bioinformati-meg-r2-a1-1798632048/bme-207-bioinformati-megapx-fast__mGgU2nG",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 65,
+      "verifier_summary": " +56.72%)\",\n      \"value\": 0.127679,\n      \"ceiling\": 0.295,\n      \"headroom_pct\": 56.72\n    },\n    {\n      \"family\": \"aggregate_mean_sla\",\n      \"name\": \"mean_quarantine_peak_ceiling\",\n      \"passed\": true,\n      \"detail\": \"1.490172 <= 1.555000 (headroom +4.17%)\",\n      \"value\": 1.490172,\n      \"ceiling\": 1.555,\n      \"headroom_pct\": 4.17\n    },\n    {\n      \"family\": \"aggregate_mean_sla\",\n      \"name\": \"mean_transfer_ceiling\",\n      \"passed\": true,\n      \"detail\": \"0.482008 <= 0.540000 (headroom +10.74%)\",\n      \"value\": 0.482008,\n      \"ceiling\": 0.54,\n      \"headroom_pct\": 10.74\n    }\n  ]\n}",
+      "command_executions": 54,
+      "reasoning_output_tokens": 11387,
+      "solve_postmortem": "Total completed items: 5 agent messages, 27 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and fixed driver, then implement the engine in the two submitted files and run the build and smoke check.\n[msg 2] The layout must preserve every bin–key pair, while panel bytes and channel placement determine what stays pinned. I’ll group shared keys into lanes, track which release owns each incidence, and keep unchanged panels on their existing channels.\n[msg 3] The engine now builds and screens complete layouts. In synthetic release tests, shared keys could survive a withdrawal and still tie the next update to an earlier feed’s panels. I’ve isolated that overlap and will check the cover, Bloom evidence, and assignments against an independent model.\n[msg 4] The independent checks have passed on randomized five-epoch streams, including byte-identical replays. An instrumented test also confirmed that the engine builds each committed panel once and that injected Bloom bits affect approximate counts without changing exact assignments.\n[msg 5] Implemented peptide expansion, deterministic index publication, Bloom screening, and exact assignment in [mutate.cpp](/workspace/src/mutate.cpp) and [hibf_util.cpp](/workspace/src/hibf_util.cpp). The publisher preserves unchanged panels on their existing channels where possible and tracks retired storage by channel.\n\n`make` and `./smoke.sh` passed. Independent checks passed on 24 five-epoch streams, and an instrumented test confirmed one build pe\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; ls src'\n  [exit=0] /bin/bash -lc 'cat src/{engine.hpp,mutate.cpp,hibf_util.cpp,main.cpp,scores}; cat smoke.sh'\n  [exit=0] /bin/bash -lc 'ls -la /workspace; cat Makefile; find /workspace -name AGENTS.md'\n  [exit=0] /bin/bash -lc \"cat > src/mutate.cpp <<'EOF' Keys Mutate::mutateSingleSequenceHashes(const std::string& sequence, int loss) {     using AminoAcidsProcessing::mapCharToIndex;     std\n  [exit=0] /bin/bash -lc \"cat >> src/hibf_util.cpp <<'EOF'  struct Budget {     uint64_t incidences;     unsigned bins;     bool initial;     Charges pinned{};     Charges upload{}; };  doubl\n  [exit=1] /bin/bash -lc \"python3 - <<'PY' p='src/hibf_util.cpp' s=open(p).read().replace('unsigned i = j / 64;', 'unsigned i = j * count / order.size();') s=s.replace('auto end = std::set_in\n  [exit=1] /bin/bash -lc \"sed -i '/        s,c=(1,0),(2,1),(1,1),(2,0)/d; /    if e:/{N;s/    if e:\\\\n    if e:/    if e:/;P;D;}' /tmp/peptide_check.py python3 /tmp/peptide_check.py 192 700 5\n  [exit=0] /bin/bash -lc \"sed -i '23d' /tmp/peptide_check.py python3 /tmp/peptide_check.py 192 700 55 123 .90 .01 python3 /tmp/peptide_check.py 192 700 25 123 .75 .03 python3 /tmp/peptide_che\n  [exit=0] /bin/bash -lc 'python3 /tmp/peptide_check.py 288 1000 12 123 .92 .00 python3 /tmp/peptide_check.py 256 1000 12 341 .60 .00 python3 /tmp/peptide_check.py 192 900 50 219 .85 .015'\n  [exit=0] /bin/bash -lc \"sed -i 's/-hashes \\\\* double(words)/-double(hashes) * words/' src/hibf_util.cpp make python3 /tmp/peptide_check.py 192 700 55 123 .90 .01 python3 /tmp/peptide_check.\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='src/hibf_util.cpp';s=open(p).read() s=s.replace('constexpr unsigned layers = 5;', 'constexpr unsigned overlapLayer = 5;\\\\nconstexpr unsigned laye\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='src/hibf_util.cpp';s=open(p).read() s=s.replace('sum += labels * (hashes ==",
+      "elapsed_sec": 768.55,
+      "job_name": "bme-sol-bme-207-bioinformati-meg-r2-a1-1798632048",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 2
+    }
+  ]
+}

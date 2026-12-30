@@ -1,0 +1,151 @@
+python3 - <<'PY'
+p = 'src/hibf_util.cpp'
+s=open(p).read()
+s=s.replace('struct Candidate {\n    std::vector<CoverNode> tree;\n    std::vector<PanelPlan> panels;\n};\n\n','')
+s=s.replace('unsigned firstWidth) {','unsigned firstWidth, unsigned width = 64) {')
+s=s.replace('const size_t width = i == 0 ? firstWidth : 64;\n        const size_t end = std::min(i + width, lanes.size());','const size_t end = std::min(i + (i == 0 ? firstWidth : width), lanes.size());')
+a=s.index('} // namespace\n\nLayout HIBF::partition')
+b=s.index('\nvoid HIBF::multiIndexing',a)
+s=s[:a]+'''size_t countWords(const std::vector<LaneSize>& lanes) {
+    return std::accumulate(lanes.begin(), lanes.end(), size_t{0},
+        [](size_t n, const LaneSize& lane) { return n + lane.words; });
+}
+
+LayoutPlan choosePanels(const Bins& bins, const std::vector<CoverNode>& tree,
+                       const std::vector<Lane>& fixed, size_t incidences,
+                       double incumbent) {
+    const size_t binCount = bins.size();
+    size_t fixedLabels = 0;
+    for (const auto& lane : fixed) fixedLabels += lane.labels.size();
+    LayoutPlan best;
+    for (const Budget& budget : {economical, standard, maximum}) {
+        if (budget.storage == maximum.storage && std::min(incumbent, best.dispatch) < 0.185) {
+            continue;
+        }
+        TreeCut cut(tree, bins);
+        const std::array targets{budget.fanout, 4450U, 4050U, 3600U};
+        for (const unsigned fanout : targets) {
+            while ((fixedLabels + cut.labelCount) * 1000 > fanout * binCount && cut.prune()) {}
+            if ((fixedLabels + cut.labelCount) * 1000 > budget.fanout * binCount) continue;
+            auto lanes = cut.lanes();
+            for (size_t i = 0; i < fixed.size(); ++i) {
+                lanes.push_back({int(tree.size() + i), unsigned(fixed[i].labels.size()),
+                                 unsigned(fixed[i].words.size())});
+            }
+            const size_t words = countWords(lanes);
+            if (words * 1000 > incidences * budget.writes) continue;
+            for (double weighting : {0.0, 0.35, 0.7, -0.35}) {
+                for (unsigned firstWidth : {64U, 48U, 32U, 16U, 8U}) {
+                    if (firstWidth != 64 && lanes.size() <= firstWidth) continue;
+                    auto panels = packLanes(lanes, weighting, firstWidth);
+                    auto candidate = sizeLayout(std::move(panels), fixedLabels + cut.labelCount,
+                        lanes.size(), words, binCount, incidences, budget, false);
+                    if (candidate.cost < best.cost) best = std::move(candidate);
+                }
+            }
+        }
+    }
+    if (!best.panels.empty() && best.cost < incumbent + 0.01) {
+        size_t labels = 0, lanes = 0, words = 0;
+        for (const auto& panel : best.panels) {
+            for (const auto& lane : panel.lanes) {
+                labels += lane.labels;
+                words += lane.words;
+                ++lanes;
+            }
+        }
+        const auto initial = best.panels;
+        for (const Budget& budget : {economical, standard, maximum}) {
+            if (budget.storage == maximum.storage && std::min(incumbent, best.dispatch) < 0.185) {
+                continue;
+            }
+            auto improved = sizeLayout(initial, labels, lanes, words, binCount, incidences,
+                                       budget, true);
+            if (improved.cost < best.cost) best = std::move(improved);
+        }
+    }
+    return best;
+}
+
+} // namespace
+
+Layout HIBF::partition(const Bins& bins) {
+    const size_t binCount = bins.size();
+    const size_t incidences = std::accumulate(bins.begin(), bins.end(), size_t{0},
+        [](size_t n, const Keys& words) { return n + words.size(); });
+
+    const Sketches sketches = sampleBins(bins);
+    LayoutPlan best;
+    Layout result;
+    std::vector<CoverNode> firstTree;
+    for (int method = 0; method < 4; ++method) {
+        auto tree = makeTree(bins, sketches, method);
+        auto candidate = choosePanels(bins, tree, {}, incidences, best.cost);
+        if (candidate.cost < best.cost) {
+            result = materialize(bins, tree, candidate.panels);
+            best = std::move(candidate);
+        }
+        if (method == 0) firstTree = std::move(tree);
+    }
+
+    // A second pass can factor words shared by a different set of collections
+    // after the first hierarchy has assigned the dominant shared domains.
+    if (best.dispatch > 0.15) {
+        TreeCut cut(firstTree, bins);
+        for (unsigned fanout : {3400U, 2700U}) {
+            while (cut.labelCount * 1000 > fanout * binCount && cut.prune()) {}
+            auto first = materialize(bins, firstTree, packLanes(cut.lanes(), 0, 64));
+            std::vector<Lane> fixed;
+            Bins residual(binCount);
+            bool nonempty = false;
+            for (auto& panel : first) {
+                for (auto& lane : panel.lanes) {
+                    if (lane.labels.size() == 1) {
+                        residual[lane.labels.front()] = std::move(lane.words);
+                        nonempty = true;
+                    } else {
+                        fixed.push_back(std::move(lane));
+                    }
+                }
+            }
+            if (!nonempty || fixed.empty()) continue;
+            const auto remaining = sampleBins(residual);
+            for (int method : {0, 2}) {
+                auto tree = makeTree(residual, remaining, method);
+                auto candidate = choosePanels(residual, tree, fixed, incidences, best.cost);
+                if (candidate.cost < best.cost) {
+                    result = materialize(residual, tree, candidate.panels, fixed);
+                    best = std::move(candidate);
+                }
+            }
+        }
+    }
+
+    if (result.empty()) {
+        // Some inputs cannot meet the scoring ratios. Keep the layout within
+        // the absolute storage cap and preserve its exact reference cover.
+        TreeCut cut(firstTree, bins);
+        while (cut.labelCount > 4 * binCount && cut.prune()) {}
+        auto lanes = cut.lanes();
+        auto panels = packLanes(lanes, 0, 64);
+        const size_t available = (800000000 - 64 * lanes.size() - 16 * cut.labelCount) / 64;
+        size_t needed = 0;
+        for (auto& panel : panels) {
+            panel.hashes = 2;
+            const size_t largest = panel.lanes.front().words;
+            panel.rows = std::min<size_t>(2000000, 5 * largest);
+            needed += panel.rows;
+        }
+        if (needed > available) {
+            for (auto& panel : panels) panel.rows = std::max<size_t>(1, panel.rows * available / needed);
+        }
+        result = materialize(bins, firstTree, panels);
+    }
+    return result;
+}
+'''+s[b:]
+s=s.replace('const std::vector<PanelPlan>& plans) {','const std::vector<PanelPlan>& plans, const std::vector<Lane>& fixed = {}) {')
+s=s.replace('for (const auto& lane : panel.lanes) retained[lane.node] = 1;', 'for (const auto& lane : panel.lanes) {\n            if (size_t(lane.node) < tree.size()) retained[lane.node] = 1;\n        }')
+s=s.replace('const int i = description.node;\n            Lane lane', 'const int i = description.node;\n            if (size_t(i) >= tree.size()) {\n                panel.lanes.push_back(fixed[i - tree.size()]);\n                continue;\n            }\n            Lane lane')
+open(p,'w').write(s)
+PY

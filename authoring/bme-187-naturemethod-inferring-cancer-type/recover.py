@@ -1,18 +1,13 @@
-"""Rebuild the submitted sources from the successful run's edit steps."""
-from pathlib import Path
-import json, subprocess, tempfile, shutil
-root=Path(__file__).resolve().parent
-dst=root/'a-controls/r0_winner'
-trial=Path(json.loads((root/'HARBOR-SOL62M-R0.json').read_text())['attempts'][0]['trial_dir'])
-steps=json.loads((trial/'agent/trajectory.json').read_text())['steps']
-with tempfile.TemporaryDirectory() as tmp:
-    for name in ('vertex_labeling_util.py','v_optimizer.py'):
-        shutil.copy(root.parents[1]/'easy-pool'/(root.name+'__round-0')/'environment'/name,tmp)
-    for i in (10,11,12,16,35,46,53,59):
-        js=steps[i]['tool_calls'][0]['arguments']['input']
-        cmd=js.split(chr(96))[1].replace(chr(92)*2,chr(92))
-        if i>=16: cmd=cmd.split('\nPY\n')[0]+'\nPY'
-        cmd=cmd.split('\npython3 smoke.py')[0].replace('/tmp/','./')
-        subprocess.run(['bash','-ec',cmd],cwd=tmp,check=True)
-    for name in ('vertex_labeling_util.py','v_optimizer.py','dissemination.py','dissemination_kernel.cpp'):
-        shutil.copy(Path(tmp)/name,dst)
+import json,pathlib
+p=pathlib.Path.cwd()
+d=json.load(open(p/'HARBOR-SOL62M-R1.json'))['attempts'][0]
+steps=json.load(open(d['trial_dir']+'/agent/trajectory.json'))['steps']
+import subprocess,shutil
+dst=p/'a-controls/r1_winner'
+for name in ('vertex_labeling_util.py','v_optimizer.py'):
+    shutil.copyfile(p.parents[1]/'easy-pool'/(p.name+'__round-1')/'environment'/name,dst/name)
+for i in (9,10,11,24,43,48,52,61,68,76):
+    cmd=steps[i]['tool_calls'][0]['arguments']['input'].split(chr(96))[1].replace(chr(92)*2,chr(92))
+    cmd=cmd.split('\nPY\n')[0].removesuffix('\nPY')+'\nPY'
+    cmd='\n'.join(l for l in cmd.splitlines() if not l.startswith(('cp lineage_archive','g++ ')))
+    subprocess.run(['bash','-ec',cmd],cwd=dst,check=True)

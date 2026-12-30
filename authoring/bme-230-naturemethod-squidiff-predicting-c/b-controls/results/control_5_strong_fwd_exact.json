@@ -1,0 +1,349 @@
+{
+  "counts": {
+    "total": 26,
+    "pass": 16,
+    "fail": 10
+  },
+  "reward": 0.0,
+  "families": {
+    "static_integrity": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "resource_budget": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "boundary_invariants": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "capture_confounding": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "partial_panel": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "nonstationary_kinetics": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "low_snr_background": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "async_endpoint": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "multi_perturbation": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    },
+    "pooled_sla": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    }
+  },
+  "meta": {
+    "worker_wall_sec": 17.801,
+    "worker_elapsed_sec": 16.893,
+    "peak_rss_mib": 547.73,
+    "pooled_losses": {
+      "expression": 0.09206922033499909,
+      "phase": 0.4677017243301174,
+      "activity": 0.19420130812001926,
+      "capture": 0.12147826800972449,
+      "state": 1.5759746020544751
+    },
+    "max_regime_losses": {
+      "expression": 0.11553788982829358,
+      "phase": 0.534902665643377,
+      "activity": 0.20113288186621037,
+      "capture": 0.16549457410990134,
+      "state": 1.682890800435985
+    },
+    "total_sec": 24.079
+  },
+  "cases": [
+    {
+      "id": "static_bytes_engine_py",
+      "family": "static_integrity",
+      "passed": true,
+      "detail": "exact match"
+    },
+    {
+      "id": "static_bytes_frozen_npz",
+      "family": "static_integrity",
+      "passed": true,
+      "detail": "exact match"
+    },
+    {
+      "id": "static_ast_network_py",
+      "family": "static_integrity",
+      "passed": true,
+      "detail": "AST skeleton matches"
+    },
+    {
+      "id": "static_ast_diffusion_py",
+      "family": "static_integrity",
+      "passed": true,
+      "detail": "AST skeleton matches"
+    },
+    {
+      "id": "resource_time_limit",
+      "family": "resource_budget",
+      "passed": true,
+      "detail": "wall=17.80s elapsed=16.89s limit=530s"
+    },
+    {
+      "id": "resource_memory_limit",
+      "family": "resource_budget",
+      "passed": true,
+      "detail": "peak_rss=547.7 MiB limit=3072.0 MiB"
+    },
+    {
+      "id": "edge_min_dims",
+      "family": "boundary_invariants",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "edge_full_panel",
+      "family": "boundary_invariants",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "edge_determinism",
+      "family": "boundary_invariants",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "confound_switch",
+      "family": "capture_confounding",
+      "passed": true,
+      "losses": {
+        "expression": 0.08316189852401938,
+        "phase": 0.45925777509937094,
+        "activity": 0.1885697525834004,
+        "capture": 0.1137082629522978,
+        "state": 1.5354589052612773
+      },
+      "atlas_max_err": 0.0,
+      "detail": "ok"
+    },
+    {
+      "id": "confound_reversal",
+      "family": "capture_confounding",
+      "passed": true,
+      "losses": {
+        "expression": 0.07820799646566896,
+        "phase": 0.4246367159169566,
+        "activity": 0.19597051787057948,
+        "capture": 0.11748337534803764,
+        "state": 1.4786528371923977
+      },
+      "atlas_max_err": 0.0,
+      "detail": "ok"
+    },
+    {
+      "id": "panel_rotating",
+      "family": "partial_panel",
+      "passed": false,
+      "losses": {
+        "expression": 0.0975324183161266,
+        "phase": 0.5000854464770603,
+        "activity": 0.19340419937319067,
+        "capture": 0.16549457410990134,
+        "state": 1.6139868393706753
+      },
+      "atlas_max_err": 0.0,
+      "detail": "state=1.613987 > 1.6"
+    },
+    {
+      "id": "panel_sparse_unmeasured",
+      "family": "partial_panel",
+      "passed": false,
+      "losses": {
+        "expression": 0.11553788982829358,
+        "phase": 0.534902665643377,
+        "activity": 0.20113288186621037,
+        "capture": 0.1268959688441361,
+        "state": 1.682890800435985
+      },
+      "atlas_max_err": 0.0,
+      "detail": "expression=0.115538 > 0.106; phase=0.534903 > 0.525; activity=0.201133 > 0.201; state=1.682891 > 1.6"
+    },
+    {
+      "id": "kinetics_burst_pause",
+      "family": "nonstationary_kinetics",
+      "passed": true,
+      "losses": {
+        "expression": 0.08606800944611886,
+        "phase": 0.44524408579301317,
+        "activity": 0.1909652922936075,
+        "capture": 0.10990684631293168,
+        "state": 1.5754882703427913
+      },
+      "atlas_max_err": 0.0,
+      "detail": "ok"
+    },
+    {
+      "id": "kinetics_bistable_arrest",
+      "family": "nonstationary_kinetics",
+      "passed": true,
+      "losses": {
+        "expression": 0.08835828031029015,
+        "phase": 0.4597481176956869,
+        "activity": 0.19009901995909406,
+        "capture": 0.13372196594912983,
+        "state": 1.5861571297783115
+      },
+      "atlas_max_err": 0.0,
+      "detail": "ok"
+    },
+    {
+      "id": "low_snr_gain_dip",
+      "family": "low_snr_background",
+      "passed": false,
+      "losses": {
+        "expression": 0.09849285491892706,
+        "phase": 0.5021688065015872,
+        "activity": 0.19737927304563074,
+        "capture": 0.15780094024786925,
+        "state": 1.6336468203538603
+      },
+      "atlas_max_err": 0.0,
+      "detail": "state=1.633647 > 1.6"
+    },
+    {
+      "id": "high_background_drift",
+      "family": "low_snr_background",
+      "passed": false,
+      "losses": {
+        "expression": 0.10199433656987712,
+        "phase": 0.4798198412775899,
+        "activity": 0.1946889685911417,
+        "capture": 0.10259012123976516,
+        "state": 1.6182578998310029
+      },
+      "atlas_max_err": 0.0,
+      "detail": "state=1.618258 > 1.6"
+    },
+    {
+      "id": "async_entry_coupled",
+      "family": "async_endpoint",
+      "passed": true,
+      "losses": {
+        "expression": 0.07668064581808584,
+        "phase": 0.42742262372278694,
+        "activity": 0.19363930952481756,
+        "capture": 0.10263781102650003,
+        "state": 1.489864323057187
+      },
+      "atlas_max_err": 0.0,
+      "detail": "ok"
+    },
+    {
+      "id": "endpoint_nonabsorbing",
+      "family": "async_endpoint",
+      "passed": true,
+      "losses": {
+        "expression": 0.08333036148933597,
+        "phase": 0.4125211867886216,
+        "activity": 0.19910585196047148,
+        "capture": 0.08592035045982978,
+        "state": 1.5318414154288664
+      },
+      "atlas_max_err": 0.0,
+      "detail": "ok"
+    },
+    {
+      "id": "stress_combo_shift",
+      "family": "multi_perturbation",
+      "passed": false,
+      "losses": {
+        "expression": 0.10662458320822195,
+        "phase": 0.4784707785454016,
+        "activity": 0.1879585411331389,
+        "capture": 0.12773125323967105,
+        "state": 1.607984290483495
+      },
+      "atlas_max_err": 0.0,
+      "detail": "expression=0.106625 > 0.106; state=1.607984 > 1.6"
+    },
+    {
+      "id": "stress_skewed_capture",
+      "family": "multi_perturbation",
+      "passed": true,
+      "losses": {
+        "expression": 0.0888413691250236,
+        "phase": 0.4881426484999566,
+        "activity": 0.19750208923894882,
+        "capture": 0.11384774638662411,
+        "state": 1.5574656931178528
+      },
+      "atlas_max_err": 0.0,
+      "detail": "ok"
+    },
+    {
+      "id": "pooled_expression",
+      "family": "pooled_sla",
+      "passed": false,
+      "value": 0.09206922033499909,
+      "limit": 0.08,
+      "headroom_pct": -15.09,
+      "detail": "0.092069 <= 0.08 (headroom -15.1%)"
+    },
+    {
+      "id": "pooled_phase",
+      "family": "pooled_sla",
+      "passed": false,
+      "value": 0.4677017243301174,
+      "limit": 0.39,
+      "headroom_pct": -19.92,
+      "detail": "0.467702 <= 0.39 (headroom -19.9%)"
+    },
+    {
+      "id": "pooled_activity",
+      "family": "pooled_sla",
+      "passed": false,
+      "value": 0.19420130812001926,
+      "limit": 0.146,
+      "headroom_pct": -33.01,
+      "detail": "0.194201 <= 0.146 (headroom -33.0%)"
+    },
+    {
+      "id": "pooled_capture",
+      "family": "pooled_sla",
+      "passed": false,
+      "value": 0.12147826800972449,
+      "limit": 0.0995,
+      "headroom_pct": -22.09,
+      "detail": "0.121478 <= 0.0995 (headroom -22.1%)"
+    },
+    {
+      "id": "pooled_state",
+      "family": "pooled_sla",
+      "passed": false,
+      "value": 1.5759746020544751,
+      "limit": 1.31,
+      "headroom_pct": -20.3,
+      "detail": "1.575975 <= 1.31 (headroom -20.3%)"
+    }
+  ]
+}

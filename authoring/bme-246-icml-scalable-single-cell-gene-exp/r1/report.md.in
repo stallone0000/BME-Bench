@@ -1,0 +1,53 @@
+# Role A engineering report · Round 1
+
+## Scope
+
+This single CPU task extends the upstream reconstruction experiment. The unchanged gene-query decoder projects the supplied latent tokens and runs its terminal cross-attention block. The negative-binomial transformer head supplies full-panel expression probabilities and gene-specific inverse dispersions. The simulator, reference and independently calculated held-out losses all depend on this calibration. The local source revision and file mapping are recorded in PROVENANCE.md.
+
+The spatial layout, two-lane instrument, capture chemistry and losses are synthetic benchmark extensions. This is an in silico inverse problem with no clinical claims. There is no diffusion training, learned checkpoint download, fitted predictor dataset or GPU requirement. The build uses the ARM64 compbio-gpu base. The single public fixture only exercises the interface.
+
+## Why the previous solution loses
+
+I read the full previous B report and recovered all three workspace-writing commands from the successful Harbor rollout. The original commands and resulting final files are preserved in `a-controls/r0_winner/`. Running that submission against the archived task scored 1.0 on 32/32 checks. All 12 recorded regime metric dictionaries and six pooled metric dictionaries matched the original job exactly. See `r1/replayed.json` and the hashes in the control README.
+
+That implementation uses an empirical spike prior, iterated negative-binomial calibration, two adaptive tissue chains and a continuous-load grid with jitter and resets. It assumes that a count row describes one cell and a gene has one efficiency throughout the field. The same API now presents two separately registered readouts. A slot can contain the correct cell, its mate, or parts of both. Even a perfectly registered row can exhibit a lot-specific spectral bias. The unchanged winner still returns valid outputs and passes the invariance tests. Its failure measures the cost of those assumptions.
+
+## Experimental design
+
+Each suite has 432 scored fields of 2,048 physical cells, or 884,736 reconstructions before checks. Each field uses its own calibration. Three independently ordered biological and collection channels intersect paired lanes on two-lane cartridges. The hidden orientation evolves separately for each readout, with switching rates that can change mid-run. Sparse index reads can be wrong or absent. Cartridges share three unlabeled lot signatures, with spikes reporting only the common field response. Masking is stratified across families of gene queries. The six regimes stress weak indexing, faster orientation changes, stronger chemistry differences, reduced coverage, short biological domains and heterogeneous depth with skewed prevalence.
+
+The clean targets precede both technical effects. Probability mass placed on activation can lower active loss while raising resting loss. Tissue smoothing can improve lineage assignment and simultaneously degrade boundary reconstruction. Explaining a signal as ambient changes both estimated contamination and state evidence. The split loss isolates withheld-gene reconstruction when the recorded halves originate from different cells. Boundary membership uses physical tissue edges. The two populations can overlap.
+
+The oracle uses paired totals to estimate recurring capture spectra without committing to a lane assignment. For each possible pair of orientations it evaluates both halves using the gene-specific count likelihood. The temporal orientation model combines tag counts and evidence from both candidate cells. Removing local evidence before returning a message prevents double counting. The three physical track estimates feed back into registration. The code updates dispersion-weighted capture estimates using paired expectations. This is approximate inference with discretized fractions, a stationary approximation for switching and estimated transition rates. It has no access to the true switches, lot IDs, states, regimes or seeds.
+
+The 12,288-cell probe exercises bounded memory. A table of all pairs of 135 state and fraction hypotheses at every cycle and four orientations would alone require over 3 GiB in float64. Factorization allows exact summation over paired local assignments conditional on the incoming distributions. Inference is offline as stated in the contract.
+
+## Verification and limitations
+
+The grader checks immutable files and the decoder prefix, observes both forward methods on a probe, checks sensitivity to relabeled latent states, and checks immutability, repeatability, permutation invariance, numerical limits and resource use. Forward observation and causal perturbation discriminate the tested alternatives. They do not establish malicious-code isolation in a shared interpreter. The independent `r1/audit.py` examines the generator before masking, verifies both orientation assignments and exact per-gene pair conservation, and verifies zero losses at the true labels. Reversing a complete readout and its tags on alternate cartridges changed oracle outputs by less than 1.5 × 10⁻¹⁴ across the six audit fields. This last diagnostic adds no scoring rule.
+
+The strong control fits all three lots and uses the paired negative-binomial model and both index chains. It computes soft registration using a population prior at each capture update, then performs spatial estimation. It omits feedback from spatial context into the orientation posterior. The static control retains full registration feedback with one field-wide gain curve. The standalone control recomputes the decoder and head algebra through their submodules. It keeps the entire statistical estimator. The nop leaves the starter untouched.
+
+Development uses seed base 163117. A second calibration batch used 995132. The preliminary logs cal1 and cal2 were collected against the old cutoffs to estimate scale. Those provisional rewards have no role in the final verdict. Per-regime limits are the two-batch average divided by 0.805, pooled limits by 0.825, rounded for publication. The private fresh seed base 638928929 was drawn after the limits were frozen. It changes every scored panel and biology seed while preserving the probe checks. Independent validation is evidence for these tested samples and does not guarantee a particular margin under a different simulator.
+
+## Reproduction
+
+Run from this authoring directory. The wrapper builds the required r1 tag and starts two-CPU, two-thread, network-isolated, automatically removed containers with a 3 GiB cgroup limit. The trap removes the named container on interruption. The default trial calls the shipped test script. The fresh branch copies the same verifier and changes only its base seed. Complete measured logs and JSON results are in `r1/`. Earlier authoring notes in `round0/` and the previous B and C reports concern the archived version.
+
+```bash
+./run build
+./run bash -ec 'bash /solution/solve.sh; python3 smoke.py; python3 /evidence/audit.py'
+for repeat in 1 2; do
+    ./trial oracle "dev$repeat"
+    ./trial oracle "validation$repeat" "$(cat r1/fresh_seed)"
+done
+for arm in r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop; do
+    ./trial "$arm" "$arm"
+done
+python3 r1/replay_check.py
+python3 r1/preflight.py
+python3 r1/summary.py
+docker rmi -f bmebench-a-bme-246-icml-scalable-single-cell-gene-exp:r1 || true
+```
+
+## Deterministic oracle checks

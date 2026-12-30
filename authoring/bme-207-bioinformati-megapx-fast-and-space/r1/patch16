@@ -1,0 +1,265 @@
+cat >> src/hibf_util.cpp <<'EOF'
+
+struct Candidate {
+    std::vector<CoverNode> tree;
+    std::vector<PanelPlan> panels;
+};
+
+std::vector<PanelPlan> packLanes(std::vector<LaneSize> lanes, double weighting,
+                                 unsigned firstWidth) {
+    auto priority = [weighting](const LaneSize& lane) {
+        return lane.words * std::pow(double(lane.labels), weighting);
+    };
+    std::sort(lanes.begin(), lanes.end(), [&](const auto& a, const auto& b) {
+        const double aw = priority(a);
+        const double bw = priority(b);
+        if (aw != bw) return aw > bw;
+        return a.node < b.node;
+    });
+    std::vector<PanelPlan> result;
+    for (size_t i = 0; i < lanes.size(); ) {
+        const size_t width = i == 0 ? firstWidth : 64;
+        const size_t end = std::min(i + width, lanes.size());
+        result.push_back({1, 1, {lanes.begin() + i, lanes.begin() + end}});
+        i = end;
+    }
+    return result;
+}
+
+struct Budget {
+    unsigned storage;
+    unsigned writes;
+    unsigned reads;
+    unsigned peak;
+    unsigned fanout;
+};
+
+constexpr Budget economical{2850, 690, 3780, 3930, 4690};
+constexpr Budget standard{2890, 705, 3800, 3950, 4730};
+constexpr Budget maximum{3075, 785, 3900, 4000, 4940};
+
+LayoutPlan sizeLayout(std::vector<PanelPlan> panels, size_t labels, size_t laneCount,
+                      size_t words, size_t bins, size_t incidences, const Budget& budget,
+                      bool thorough) {
+    const size_t descriptors = 64 * laneCount + 16 * labels;
+    const size_t bits = std::min<size_t>(800000000, incidences * budget.storage / 1000);
+    const unsigned rows = bits > descriptors ? (bits - descriptors) / 64 : 0;
+    const unsigned peak = std::min<size_t>(2000000, incidences * budget.peak / (1000 * bins));
+    const unsigned reads = bins * budget.reads / 64000;
+    const unsigned writes = incidences * budget.writes / 1000;
+    if (labels * 1000 > bins * budget.fanout || panels.size() > reads ||
+        panels.size() > rows || words > writes || !peak) return {};
+
+    PanelSizing sizing({rows, peak, reads, writes}, panels, incidences);
+    const double dispatch = sizing.optimize(panels, thorough) / bins;
+    size_t rowSum = 0, readSum = 0, writeSum = 0, maxRows = 0;
+    for (const auto& panel : panels) {
+        rowSum += panel.rows;
+        readSum += panel.hashes;
+        maxRows = std::max(maxRows, size_t(panel.rows));
+        for (const auto& lane : panel.lanes) writeSum += panel.hashes * lane.words;
+    }
+
+    // Prefer solutions with slack in the batch-average limits. Allow more
+    // resources on a difficult batch when they substantially lower dispatch.
+    const auto excess = [](double value, double average) {
+        return std::max(0.0, value / average - 1.0);
+    };
+    const double penalty =
+        0.20 * excess(double(64 * rowSum + descriptors) / incidences, 2.89) +
+        0.12 * excess(double(writeSum) / incidences, 0.705) +
+        0.12 * excess(64.0 * readSum / bins, 3.80) +
+        0.12 * excess(double(maxRows * bins) / incidences, 3.95) +
+        0.10 * excess(double(labels) / bins, 4.73);
+    return {dispatch + penalty, dispatch, std::move(panels), writeSum};
+}
+
+Layout materialize(const Bins& bins, const std::vector<CoverNode>& tree,
+                   const std::vector<PanelPlan>& plans) {
+    std::vector<uint8_t> retained(tree.size());
+    for (const auto& panel : plans) {
+        for (const auto& lane : panel.lanes) retained[lane.node] = 1;
+    }
+
+    Layout result;
+    for (const auto& plan : plans) {
+        Panel panel{plan.rows, plan.hashes, {}};
+        for (const auto& description : plan.lanes) {
+            const int i = description.node;
+            Lane lane{tree[i].labels, {}};
+            const Keys& common = size_t(i) < bins.size() ? bins[i] : tree[i].common;
+            int ancestor = tree[i].parent;
+            while (ancestor >= 0 && !retained[ancestor]) ancestor = tree[ancestor].parent;
+            if (ancestor < 0) {
+                lane.words = common;
+            } else {
+                lane.words.reserve(description.words);
+                const Keys& alreadyOwned = tree[ancestor].common;
+                std::set_difference(common.begin(), common.end(),
+                                    alreadyOwned.begin(), alreadyOwned.end(),
+                                    std::back_inserter(lane.words));
+            }
+            panel.lanes.push_back(std::move(lane));
+        }
+        result.push_back(std::move(panel));
+    }
+    return result;
+}
+
+} // namespace
+
+Layout HIBF::partition(const Bins& bins) {
+    const size_t binCount = bins.size();
+    const size_t incidences = std::accumulate(bins.begin(), bins.end(), size_t{0},
+        [](size_t n, const Keys& words) { return n + words.size(); });
+
+    const Sketches sketches = sampleBins(bins);
+    std::vector<std::vector<CoverNode>> trees;
+    LayoutPlan best;
+    size_t bestTree = 0;
+    for (int method = 0; method < 4; ++method) {
+        trees.push_back(makeTree(bins, sketches, method));
+        for (const Budget& budget : {economical, standard, maximum}) {
+            if (budget.storage == maximum.storage && best.dispatch < 0.185) continue;
+            TreeCut cut(trees.back(), bins);
+            for (unsigned fanout : {budget.fanout, 4450U, 4050U, 3600U}) {
+                while (cut.labelCount * 1000 > fanout * binCount && cut.prune()) {}
+                auto lanes = cut.lanes();
+                const size_t words = std::accumulate(lanes.begin(), lanes.end(), size_t{0},
+                    [](size_t n, const LaneSize& lane) { return n + lane.words; });
+                if (words * 1000 > incidences * budget.writes) continue;
+                for (double weighting : {0.0, 0.35, 0.7}) {
+                    for (unsigned firstWidth : {64U, 48U, 32U}) {
+                        if (firstWidth != 64 && lanes.size() <= firstWidth) continue;
+                        auto panels = packLanes(lanes, weighting, firstWidth);
+                        auto candidate = sizeLayout(std::move(panels), cut.labelCount,
+                            lanes.size(), words, binCount, incidences, budget, false);
+                        if (candidate.cost < best.cost) {
+                            best = std::move(candidate);
+                            bestTree = trees.size() - 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (best.panels.empty()) {
+        // The score ratios can be unattainable for small or disjoint reference
+        // sets. Still emit a valid lossless index and screen those batches.
+        TreeCut cut(trees.front(), bins);
+        while (cut.labelCount > 4 * binCount && cut.prune()) {}
+        best.panels = packLanes(cut.lanes(), 0, 64);
+        for (auto& panel : best.panels) {
+            panel.hashes = 2;
+            const size_t largest = panel.lanes.front().words;
+            panel.rows = std::min<size_t>(2000000, std::max<size_t>(1, 5 * largest));
+        }
+    } else {
+        size_t labels = 0, lanes = 0, words = 0;
+        for (const auto& panel : best.panels) {
+            for (const auto& lane : panel.lanes) {
+                labels += lane.labels;
+                words += lane.words;
+                ++lanes;
+            }
+        }
+        for (const Budget& budget : {economical, standard, maximum}) {
+            if (budget.storage == maximum.storage && best.dispatch < 0.185) continue;
+            auto improved = sizeLayout(best.panels, labels, lanes, words, binCount,
+                                      incidences, budget, true);
+            if (improved.cost < best.cost) best = std::move(improved);
+        }
+    }
+    return materialize(bins, trees[bestTree], best.panels);
+}
+
+void HIBF::multiIndexing(const Bins& bins, const Layout& panels,
+                         const std::vector<Query>& queries) {
+    const size_t binCount = bins.size();
+    const size_t stride = (binCount + 63) / 64;
+    Keys observed;
+    std::vector<int> observedIndex(wordCount, -1);
+    for (const auto& query : queries) {
+        for (Key key : query.words) {
+            if (observedIndex[key] >= 0) continue;
+            observedIndex[key] = observed.size();
+            observed.push_back(key);
+        }
+    }
+
+    std::vector<uint64_t> approximate(observed.size() * stride);
+    for (const auto& panel : panels) {
+        auto filter = buildSingleIBF(panel);
+        std::vector<uint64_t> masks(panel.lanes.size() * stride);
+        for (size_t lane = 0; lane < panel.lanes.size(); ++lane) {
+            for (Key label : panel.lanes[lane].labels) {
+                masks[lane * stride + label / 64] |= 1ULL << (label % 64);
+            }
+        }
+        for (size_t i = 0; i < observed.size(); ++i) {
+            uint64_t* evidence = approximate.data() + i * stride;
+            uint64_t firing = filter.probe(observed[i]);
+            while (firing) {
+                const unsigned lane = std::countr_zero(firing);
+                firing &= firing - 1;
+                if (panel.lanes[lane].labels.size() < stride) {
+                    for (Key label : panel.lanes[lane].labels) {
+                        evidence[label / 64] |= 1ULL << (label % 64);
+                    }
+                } else {
+                    const uint64_t* mask = masks.data() + lane * stride;
+                    for (size_t j = 0; j < stride; ++j) evidence[j] |= mask[j];
+                }
+            }
+        }
+    }
+
+    std::vector<uint64_t> exact(observed.size() * stride);
+    for (size_t b = 0; b < binCount; ++b) {
+        for (Key key : bins[b]) {
+            const int i = observedIndex[key];
+            if (i >= 0) exact[i * stride + b / 64] |= 1ULL << (b % 64);
+        }
+    }
+
+    std::vector<unsigned> columnSums(binCount);
+    std::vector<unsigned> rowSums;
+    std::vector<unsigned> counts(binCount);
+    for (const auto& query : queries) {
+        std::fill(counts.begin(), counts.end(), 0);
+        std::array<size_t, 28> positions;
+        size_t position = 0;
+        for (Key key : query.words) {
+            const size_t offset = observedIndex[key] * stride;
+            positions[position++] = offset;
+            for (size_t j = 0; j < stride; ++j) {
+                uint64_t evidence = approximate[offset + j];
+                while (evidence) {
+                    ++counts[j * 64 + std::countr_zero(evidence)];
+                    evidence &= evidence - 1;
+                }
+            }
+        }
+
+        const unsigned target = query.percent * query.words.size();
+        unsigned calls = 0;
+        for (size_t b = 0; b < binCount; ++b) {
+            bool assigned = false;
+            if (100 * counts[b] >= target) {
+                unsigned confirmed = 0;
+                for (size_t i = 0; i < position; ++i) {
+                    confirmed += (exact[positions[i] + b / 64] >> (b % 64)) & 1;
+                }
+                assigned = 100 * confirmed >= target;
+            }
+            put32(counts[b] + 256 * assigned);
+            calls += assigned;
+            columnSums[b] += assigned;
+        }
+        rowSums.push_back(calls);
+    }
+
+    for (unsigned total : rowSums) put32(total);
+    for (unsigned total : columnSums) put32(total);
+}
+EOF

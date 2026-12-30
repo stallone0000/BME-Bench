@@ -1,0 +1,59 @@
+| slip, recoil | scalar each | σ and k, shared across passes |
+| carry | scalar | retained fraction of previous pair signal before detector spill |
+| axis | Q × 2 | unit directions of the addressed optical gratings |
+| period | scalar | optical period in scanner units |
+| fringe | Q × 2 | signed optical quadratures, cosine then sine |
+| scatter | scalar | optical noise standard deviation |
+
+### Motion
+
+Each query has two hidden displacement vectors Uᵢ and Wᵢ. Before field-of-view selection, all components are independent centered Gaussians with respective standard deviations σ and 0.032. The first wash induces U. A second disturbance W accompanies recoil. Both persist into recovery. For j = 1,2,3 each smooth deformation Hⱼ acts row-wise by two successive shears
+
+    φ(v) = (1, sin(6v), cos(6v), sin(12v))
+    x′ = x + φ(y) · θⱼ₁
+    y′ = y + φ(x′) · θⱼ₂
+    Hⱼ(x,y) = (x′, y′)
+    B = H₁(R + U)
+    C = H₂(R − k U + W)
+    D = H₃(R + 0.40 U − 1.25 W).
+
+Each H has unit Jacobian determinant. The displacements are additional individual motions. Each four-vector θ has independent components uniform on [−d,d] with a common section drive d in [0.04,0.07]. The joint draw of U, W and all θ is conditioned on B, C and D having all components in [−0.94,0.94]. For row l from 0 to 23 and axis a in {1,2}, scan[l,a−1] for pass j is φ(−0.6+1.2l/23) · θⱼₐ plus independent centered Gaussian noise of standard deviation 0.004. The second column measures the vertical shear as a function of its own input.
+
+### Addressing and reservoir
+
+In this simulated assay, let Y₀ = R, Y₁ = B, Y₂ = C and Y₃ = D denote the material and displaced maps, distinct from the sampler state above. Addressing uses the map immediately before each wash. Readout uses the map immediately after it. For j = 1,2,3 in order, use the corresponding entries of
+
+    aims = (P₈, P₅, P₂)
+    widths = (w, 0.8w, 0.62w)
+    depletion = (0.45, 0.48, 0.50)
+    carry = (0, 0.24, 0.34).
+
+Starting with a unit reservoir per query, all operations below act per query
+
+    fⱼ = 0.15 + 0.85 exp(−‖Yⱼ₋₁ − aimsⱼ‖² / (2 widthsⱼ²))
+    Lⱼ = reservoir_before × fⱼ
+    reservoir_after = reservoir_before − depletionⱼ × Lⱼ.
+
+A = f₁. Each pass consumes label irreversibly. A missed target retains more label but contributes less current signal. There are no retries or extra exposures.
+
+### Proximity and optical channels
+
+Each query has a positive avidity Vᵢ shared across passes, with independent log Vᵢ distributed as a centered Gaussian of standard deviation 0.28. At pass j use its capture fields, mix matrix T, capacity n and post-wash map Y = Yⱼ. Pair memory M₀ is a Q × Q zero matrix, independent of the number of anchors. It stores pre-spill intensities in physical query order. For distinct queries i,h,
+
+    eᵢ = efficiency[i] Vᵢ Lⱼᵢ
+    Sᵢᵢ = 0
+    Sᵢₕ = rate eᵢ eₕ exp(−‖Yᵢ − Yₕ‖² / (2 radius²))
+    Mⱼ = S + carryⱼ Mⱼ₋₁
+    λ = ambient + T @ Mⱼ @ Tᵀ
+    count[i,h] ~ Binomial(n, 1 − exp(−λᵢₕ / n))     for i < h.
+
+The two triangles store one observation per unordered pair. Off-diagonal zeros and saturated counts are valid observations. Spill into the diagonal is discarded. The retained signal excludes ambient background, detector spill and counting noise.
+
+A separate, unit-amplitude optical reporter measures a single periodic projection at each endpoint. It shares the same T and Y. Its response is independent of the proximity label reservoir and avidity.
+
+    phaseᵢ = 2π (axis[i] · Yᵢ) / period
+    Zᵢ = (cos(phaseᵢ), sin(phaseᵢ))
+    fringe = T @ Z + E_opt.
+
+E_opt has independent centered Gaussian entries of standard deviation scatter. The optical axes and periods are calibrated separately for each read. No cycle indices are supplied. The molecular warp applies only to the panel. Conditional on section geometry and calibration, the panel draws, read errors, joint motion draw, scan errors, avidity, optical errors and the three streams of count randomness are independent. Within a pass, counts are conditionally independent across unordered pairs given the latent variables, calibration, history and committed aims. Observations from recovery inform the final return. No separate estimate of D is submitted.
+

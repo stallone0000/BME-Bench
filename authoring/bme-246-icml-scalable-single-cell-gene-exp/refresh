@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$PWD
+cd "../../tasks/${PWD##*/}"
+python3 - <<'PY'
+from pathlib import Path
+import re, hashlib
+path=Path('tests/run_verifier.py')
+s=path.read_text()
+for f in ('CONTRACT.md','smoke.py'):
+    s=re.sub('("'+f+'": ")[0-9a-f]+',lambda m:m[1]+hashlib.sha256((Path('environment')/f).read_bytes()).hexdigest(),s)
+path.write_text(s)
+PY
+sed -i '/^```text/,$d' "$a/PUBLIC-HANDOFF.md"
+{ echo '```text'; sha256sum environment/* instruction.md task.toml; echo '```'; } >> "$a/PUBLIC-HANDOFF.md"

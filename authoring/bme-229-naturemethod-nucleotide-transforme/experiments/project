@@ -1,0 +1,21 @@
+def conserve(ids,b,energy):
+    # Enforce aggregate conservation with small corrections in the
+    # free log weights. Reuse the linearization until it stops helping.
+    target = 2.e-7
+    def err(x):
+        return energy(ids, x, None)
+    def rms(x):
+        return x.square().mean().sqrt()
+    def excess(r):
+        return r * (1.-target/rms(r).clamp_min(target))
+    for refresh in range(5):
+        J = torch.func.jacrev(err)(b).flatten(1)
+        J[:,b.abs().flatten() >= 4.99] = 0.
+        inv = torch.linalg.pinv(J, rtol=1.e-9)
+        for step in range(9):
+            r = err(b)
+            if max(rms(r[:36]),rms(r[36:])) < target*1.001:
+                return b
+            delta = inv @ torch.cat([excess(r[:36]),excess(r[36:])])
+            b = (b-.94*delta.view_as(b)).clamp(-5,5)
+    return b

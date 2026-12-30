@@ -1,0 +1,9 @@
+# Round 2 verification files
+
+The private report and status are one directory up. The actual benchmark is the task directory. Run the scripts in this directory unless indicated otherwise.
+
+* build.sh, run.sh and matrix.sh reproduce the final runs. The report gives the invocation. The named result directories dev_a, dev_b, val_a, val_b, regression, r1_winner, strong_competent_baseline, decoupled_or_static, standalone_bypass and nop contain the full driver JSON, reward file and Docker log. Each oracle and compiled control has a per-call diagnostic array under summary.
+* validation/ is the final fresh suite. initial/validation/ is the first held-out suite that became the regression check. Only hidden_regimes.py differs between suites. The offset changes both the random encoder and its workload. probe.sh checks rollout algebra and seed separation. The corresponding outputs are probe.log and initial/probe.log.
+* old/ records the original compiler on the original task. compare.py checks it against the Harbor result. See ../a-controls/r1_winner for the recovery script. The installers for the five controls are in ../a-controls/.
+* audit.py runs from the authoring directory in the Harbor environment. manifest.sh hashes the task. finish.py checks the matrix, recomputes regime aggregates from individual measurements and writes the report and status. checks.py and margins.py show diagnostics for named result directories.
+* Other directories and intermediate scripts are scratch evidence from development. The early installers, partially instrumented tests, exploratory aggregation thresholds, failure reproductions and generation scripts are historical records only. Re-running those scripts can overwrite the task. The final manifest and all verification results use the task files and the two stated generator variants. prerepair.sha256 predates the oracle recovery update, which changed only solution/solve.sh.

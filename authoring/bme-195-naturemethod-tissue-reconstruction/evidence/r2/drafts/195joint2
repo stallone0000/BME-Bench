@@ -1,0 +1,93 @@
+    def unpack(self, v):
+        q = len(self.first)
+        n = len(self.coeff)
+        maps = v[:6*q].reshape(3,q,2)
+        coeff = v[7*q:].reshape(n,2,4)*.16
+        transformed = maps.copy()
+        pull = []
+        for j in range(n):
+            transformed[j], backward = self.inverse(maps[j],coeff[j])
+            pull.append(backward)
+        material = (self.unmix@transformed.reshape(3,-1)).reshape(3,q,2)
+        return maps, coeff, material, pull, v[6*q:7*q]*12
+
+    def joint(self, caps, v, fringe_weight):
+        maps, coef, (r,u,wash), pull, log_gain = self.unpack(v)
+        n = len(caps)
+        delta = (r-self.first).ravel()
+        linear = self.information@delta
+        dr = linear.reshape(-1,2)
+        du = u/caps[0]['slip']**2
+        dw = wash/.032**2
+        cost = .5*(delta@linear+(u*du).sum()+(wash*dw).sum())
+        gain = np.exp(log_gain)
+        focus = self.data['focus']
+        a,da = self.spot(r,self.first,focus)
+        yields = [gain*a]
+        if n > 1:
+            b,db = self.spot(maps[0],self.second,.8*focus)
+            left = 1-.45*a
+            yields.append(gain*left*b)
+        if n > 2:
+            c,dc = self.spot(maps[1],self.third,.62*focus)
+            yields.append(gain*left*(1-.48*b)*c)
+
+        loss, dy, dl = self.observations(caps,maps,yields,fringe_weight)
+        cost += loss+.5*log_gain@log_gain/.28**2
+        dg = log_gain/.28**2+sum(g*l for g,l in zip(dl,yields))
+        ga = dl[0]*gain
+        if n > 1:
+            gl = dl[1]*gain*b
+            gb = dl[1]*gain*left
+            if n > 2:
+                gl += dl[2]*gain*(1-.48*b)*c
+                gb -= .48*dl[2]*gain*left*c
+                dy[1] += (dl[2]*gain*left*(1-.48*b))[:,None]*dc
+            ga -= .45*gl
+            dy[0] += gb[:,None]*db
+        dr += ga[:,None]*da
+        g = np.stack((dr,du,dw))
+        grad = (self.unmix.T@g.reshape(3,-1)).reshape(g.shape)
+        gs = np.empty_like(coef)
+        for i,cap in enumerate(caps):
+            tmp, gs[i] = pull[i](grad[i])
+            grad[i] = dy[i]+tmp
+            err = self.design@coef[i].T - cap['scan']
+            cost += .5*(err*err).sum()/.004**2
+            gs[i] += err.T@self.design/.004**2
+        return cost, np.concatenate((grad.ravel(),12*dg,.16*gs.ravel()))
+
+    def fit_capture(self, caps):
+        from scipy.optimize import minimize
+        n = len(caps)
+        self.design = self.basis(np.linspace(-.6,.6,24))
+        self.coeff.append(np.linalg.lstsq(self.design,caps[-1]['scan'],rcond=None)[0].T)
+        k = float(caps[0]['recoil'])
+        # Free coordinates are displaced maps, plus the unconstrained material
+        # degrees of freedom until the last exposure closes the system.
+        if n == 1:
+            mat = [[1,1,0],[1,0,0],[0,0,1]]
+            maps = [self.shear(self.r,self.coeff[0])[0],self.r,np.zeros_like(self.r)]
+            self.gains = np.full(len(self.r),np.log(.85))
+        elif n == 2:
+            mat = [[1,1,0],[1,-k,1],[1,0,0]]
+            maps = [self.second,self.shear(self.r-k*self.u,self.coeff[1])[0],self.r]
+        else:
+            mat = [[1,1,0],[1,-k,1],[1,.4,-1.25]]
+            d = self.r+.4*self.u-1.25*self.wash
+            maps = [self.maps[0],self.third,self.shear(d,self.coeff[2])[0]]
+        self.unmix = np.linalg.inv(mat)
+        v = np.concatenate((np.ravel(maps),self.gains/12,np.ravel(self.coeff)/.16))
+        # First find the proximity basin, then resolve the periodic phase.
+        for weight,steps in ((.025,(28,32,32)[n-1]), (1.,(40,46,64)[n-1])):
+            fit = minimize(lambda x:self.joint(caps,x,weight),v,jac=True,method='L-BFGS-B',
+                           options=dict(maxiter=steps,ftol=1e-11))
+            v = fit.x
+        self.maps, coeff, state, _, self.gains = self.unpack(v)
+        self.coeff = list(coeff)
+        self.r,self.u,self.wash = state
+        if n == 1:
+            self.second = np.clip(self.maps[0],-1,1)
+        elif n == 2:
+            self.third = np.clip(self.maps[1],-1,1)
+

@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p evidence
+for label in "$@"; do
+ ./run bash -ec '
+    case "$1" in
+    dev*|stress*) bash /solution/solve.sh ;;
+    *) bash /private/a-controls/install.sh "$1";;
+    esac
+    if [[ "$1" == stress* ]]; then
+        mkdir -p /logs/verifier
+        python3 -IB /private/stress.py
+    else
+        bash /tests/test.sh
+    fi
+    echo reward=$(cat /logs/verifier/reward.txt)
+    echo peak=$(cat /sys/fs/cgroup/memory.peak)
+    cat /logs/verifier/results.json
+    echo
+ ' _ "$label" > "evidence/$label.log" 2>&1
+ echo "$label"
+ grep -E '^mean |^reward=|^peak=' "evidence/$label.log"
+done

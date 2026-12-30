@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$PWD
+idtask=${PWD##*/}
+t=$(realpath ../../tasks/$idtask)
+im=bmebench-a-$idtask:dev
+if [[ $1 == build ]]; then docker build --network=none -t "$im" "$t/environment"; exit; fi
+case "$1" in
+oracle) s="$t/solution";;
+*) s="$a/a-controls/$1";;
+esac
+testdir="$t/tests"
+if [[ ${2:-dev} == fresh ]]; then
+    testdir=$(mktemp -d)
+    trap 'rm -f "$testdir"/{test.sh,verify.py,phantom.py}; rmdir "$testdir"' EXIT
+    cp "$t/tests/"{test.sh,phantom.py} "$testdir"
+    sed 's/^seed = 89176$/seed = 4501239/' "$t/tests/verify.py" > "$testdir/verify.py"
+fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g -v "$testdir:/tests:ro" -v "$s:/solution:ro" "$im" bash -ec 'if test -f /solution/solve.sh; then bash /solution/solve.sh; fi; if test -f /solution/method.py; then python3 smoke.py; fi; time bash /tests/test.sh; cat /logs/verifier/reward.txt; cat /sys/fs/cgroup/memory.peak'

@@ -1,0 +1,1783 @@
+{
+  "counts": {
+    "total": 21,
+    "pass": 16,
+    "fail": 5
+  },
+  "reward": 0.0,
+  "elapsed_sec": 116.71701407572255,
+  "families": {
+    "integrity_and_immutability": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0,
+      "passed": true
+    },
+    "smoke_and_interface": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "address_commitments": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "per_epoch_conservation": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_fidelity_pooled": {
+      "total": 6,
+      "pass": 5,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_fidelity_worst": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3,
+      "passed": false
+    },
+    "repeatability_and_statelessness": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "resource_and_lifecycle": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_immutability",
+      "name": "submission_bytes_and_markers",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "workspace_unmodified",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "isolated_compiler_startup",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "smoke_and_interface",
+      "name": "smoke_panel_contract_and_replay",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "address_commitments",
+      "name": "all_96_calls_banks_masks_admissions_retired",
+      "passed": true,
+      "detail": {
+        "passed": 96,
+        "total": 96,
+        "sample_failures": []
+      }
+    },
+    {
+      "family": "per_epoch_conservation",
+      "name": "all_96_calls_exact_conservation_1e-6",
+      "passed": false,
+      "detail": {
+        "passed": 94,
+        "total": 96,
+        "max_intact": 0.002256957946443256,
+        "max_masked": 0.0030093120950229336,
+        "max_occupancy": 0.0012832842322880397,
+        "sample_failures": [
+          "R6_asymmetric_narrow_intervals/scan0/ep2: intact=2.257e-03, masked=3.009e-03, occ=1.283e-03",
+          "R6_asymmetric_narrow_intervals/scan0/ep3: intact=1.358e-03, masked=1.710e-03, occ=1.133e-03"
+        ]
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_state",
+      "passed": true,
+      "detail": {
+        "value": 0.13648600616283832,
+        "limit": 0.139,
+        "headroom_pct": 1.808628659828556
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_response",
+      "passed": true,
+      "detail": {
+        "value": 0.08859499755582663,
+        "limit": 0.0915,
+        "headroom_pct": 3.174866059205867
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_occupancy",
+      "passed": true,
+      "detail": {
+        "value": 0.03826819159086077,
+        "limit": 0.0495,
+        "headroom_pct": 22.690522038665115
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_readout",
+      "passed": false,
+      "detail": {
+        "value": 0.09852608035042787,
+        "limit": 0.094,
+        "headroom_pct": -4.814979096199861
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_cache",
+      "passed": true,
+      "detail": {
+        "value": 0.11296790073113451,
+        "limit": 0.125,
+        "headroom_pct": 9.625679415092392
+      }
+    },
+    {
+      "family": "regime_fidelity_pooled",
+      "name": "pooled_drift",
+      "passed": true,
+      "detail": {
+        "value": 0.13555075641950948,
+        "limit": 0.139,
+        "headroom_pct": 2.481470201791752
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_state",
+      "passed": false,
+      "detail": {
+        "value": 0.1525164027460863,
+        "limit": 0.151,
+        "headroom_pct": -1.0042402291962278,
+        "by_regime": {
+          "R1_sliding_locus": 0.1296587126614153,
+          "R2_hotspot_jump": 0.12439545494009582,
+          "R3_bank_skew_overlap": 0.13272317676960502,
+          "R4_fragmented_n_dense": 0.14135566913944658,
+          "R5_oscillating_staleness": 0.13826662072038098,
+          "R6_asymmetric_narrow_intervals": 0.1525164027460863
+        }
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_response",
+      "passed": true,
+      "detail": {
+        "value": 0.09850043248345897,
+        "limit": 0.1,
+        "headroom_pct": 1.4995675165410394,
+        "by_regime": {
+          "R1_sliding_locus": 0.08663474561683214,
+          "R2_hotspot_jump": 0.08168332583187783,
+          "R3_bank_skew_overlap": 0.08997916093971048,
+          "R4_fragmented_n_dense": 0.08570873696733923,
+          "R5_oscillating_staleness": 0.08906358349574112,
+          "R6_asymmetric_narrow_intervals": 0.09850043248345897
+        }
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_occupancy",
+      "passed": true,
+      "detail": {
+        "value": 0.041223963512349214,
+        "limit": 0.054,
+        "headroom_pct": 23.659326828982934,
+        "by_regime": {
+          "R1_sliding_locus": 0.03763212871774179,
+          "R2_hotspot_jump": 0.03540376266588682,
+          "R3_bank_skew_overlap": 0.041223963512349214,
+          "R4_fragmented_n_dense": 0.03940082461963339,
+          "R5_oscillating_staleness": 0.037361723341133204,
+          "R6_asymmetric_narrow_intervals": 0.0385867466884202
+        }
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_readout",
+      "passed": false,
+      "detail": {
+        "value": 0.1206242152995001,
+        "limit": 0.107,
+        "headroom_pct": -12.732911494859907,
+        "by_regime": {
+          "R1_sliding_locus": 0.09066682796618311,
+          "R2_hotspot_jump": 0.0883501584296486,
+          "R3_bank_skew_overlap": 0.08680340873803256,
+          "R4_fragmented_n_dense": 0.10571454058847332,
+          "R5_oscillating_staleness": 0.09899733108072954,
+          "R6_asymmetric_narrow_intervals": 0.1206242152995001
+        }
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_cache",
+      "passed": true,
+      "detail": {
+        "value": 0.11676734742317964,
+        "limit": 0.1335,
+        "headroom_pct": 12.533822154921626,
+        "by_regime": {
+          "R1_sliding_locus": 0.1070603908617369,
+          "R2_hotspot_jump": 0.10592098975359286,
+          "R3_bank_skew_overlap": 0.11629728307419324,
+          "R4_fragmented_n_dense": 0.11565781657498322,
+          "R5_oscillating_staleness": 0.11676734742317964,
+          "R6_asymmetric_narrow_intervals": 0.11610357669912125
+        }
+      }
+    },
+    {
+      "family": "regime_fidelity_worst",
+      "name": "worst_drift",
+      "passed": false,
+      "detail": {
+        "value": 0.1652329477623333,
+        "limit": 0.152,
+        "headroom_pct": -8.705886685745593,
+        "by_regime": {
+          "R1_sliding_locus": 0.13860166972938523,
+          "R2_hotspot_jump": 0.12547779439781412,
+          "R3_bank_skew_overlap": 0.13538346529874232,
+          "R4_fragmented_n_dense": 0.13351723142639807,
+          "R5_oscillating_staleness": 0.11509142990238384,
+          "R6_asymmetric_narrow_intervals": 0.1652329477623333
+        }
+      }
+    },
+    {
+      "family": "repeatability_and_statelessness",
+      "name": "interleaved_identical_calls_with_history",
+      "passed": true,
+      "detail": {
+        "probes": [
+          {
+            "name": "R1_sliding_locus/scan0/ep0_after_R2_hotspot_jump",
+            "ok": true,
+            "ids_identical": true,
+            "max_bias_diff": 0.0
+          },
+          {
+            "name": "R3_bank_skew_overlap/scan1/ep2_after_R5_oscillating_staleness",
+            "ok": true,
+            "ids_identical": true,
+            "max_bias_diff": 0.0
+          },
+          {
+            "name": "R5_oscillating_staleness/scan2/ep3_after_R6_asymmetric_narrow_intervals",
+            "ok": true,
+            "ids_identical": true,
+            "max_bias_diff": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "family": "resource_and_lifecycle",
+      "name": "combined_peak_rss_below_3gib",
+      "passed": true,
+      "detail": {
+        "worker_max_rss_kib": 684612,
+        "child_max_rss_kib": 849088,
+        "sum_max_rss_kib": 1533700,
+        "limit_kib": 3145728
+      }
+    },
+    {
+      "family": "resource_and_lifecycle",
+      "name": "compiler_clean_exit_within_10s",
+      "passed": true,
+      "detail": {
+        "child_exit_code": 0,
+        "child_exit_sec": 0.5435206908732653,
+        "worker_rc": 0,
+        "worker_timed_out": false,
+        "worker_elapsed_sec": 114.91918901214376
+      }
+    }
+  ],
+  "summary": {
+    "diagnostics": [
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 0,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 8.800510588007189e-11,
+          "masked_max": 1.1903807970572942e-10,
+          "occupancy_max": 5.026658105819849e-11
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 0,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 8.503639599706263e-10,
+          "masked_max": 8.641618420400114e-10,
+          "occupancy_max": 2.8566874974146296e-10
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 0,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 3.0834257938092904e-09,
+          "masked_max": 3.7418024341635035e-09,
+          "occupancy_max": 8.200448175263007e-10
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 0,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 5,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.361413006902026e-09,
+          "masked_max": 1.4654370211730683e-09,
+          "occupancy_max": 1.0457847912614814e-09
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 1,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.7961206843169536e-09,
+          "masked_max": 1.5106260615300804e-09,
+          "occupancy_max": 1.3990345289300018e-09
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 1,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.45450713794297e-09,
+          "masked_max": 1.193474653910795e-09,
+          "occupancy_max": 5.91768294720054e-10
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 1,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 4.614555151188915e-09,
+          "masked_max": 4.850756892540913e-09,
+          "occupancy_max": 1.2789290428462006e-09
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 1,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 4,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 5.768013831715505e-09,
+          "masked_max": 5.854308725715449e-09,
+          "occupancy_max": 2.156842452508008e-09
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 2,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 8.884504464194572e-11,
+          "masked_max": 7.939738912628631e-11,
+          "occupancy_max": 7.232561708627536e-11
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 2,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.1819875690584473e-09,
+          "masked_max": 1.1627749348392005e-09,
+          "occupancy_max": 4.528757099444861e-10
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 2,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 4.609107975334597e-09,
+          "masked_max": 5.732904091684389e-09,
+          "occupancy_max": 7.858544547424306e-10
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 2,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 6,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.9186116585402174e-09,
+          "masked_max": 3.794421536548658e-09,
+          "occupancy_max": 5.711118937301081e-10
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 3,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.3583868020858701e-10,
+          "masked_max": 1.4301836934968877e-10,
+          "occupancy_max": 5.7747473618983805e-11
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 3,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.3246247456139422e-09,
+          "masked_max": 1.245364845895209e-09,
+          "occupancy_max": 1.0988220461215898e-09
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 3,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 3.246951373242192e-09,
+          "masked_max": 3.787242974028211e-09,
+          "occupancy_max": 8.400266891880563e-10
+        }
+      },
+      {
+        "regime": "R1_sliding_locus",
+        "scan": 3,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 5,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.0416173491237456e-09,
+          "masked_max": 1.2680604479635481e-09,
+          "occupancy_max": 1.0710935073464692e-10
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 0,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.063000579986581e-10,
+          "masked_max": 1.761446980257989e-10,
+          "occupancy_max": 5.5999073941622816e-11
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 0,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.019646265794744e-09,
+          "masked_max": 7.87611326203586e-10,
+          "occupancy_max": 3.023692417721093e-10
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 0,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 5.1630491819556964e-09,
+          "masked_max": 5.823442738642598e-09,
+          "occupancy_max": 3.436917790509196e-09
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 0,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 6,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.8820636641299992e-09,
+          "masked_max": 1.652789425420832e-09,
+          "occupancy_max": 8.733572808040089e-10
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 1,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 9.115691098785358e-10,
+          "masked_max": 1.6443866656341953e-09,
+          "occupancy_max": 3.0183552681060735e-10
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 1,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 8.968831189631082e-09,
+          "masked_max": 8.624595107311158e-09,
+          "occupancy_max": 2.4784593411988776e-09
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 1,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 4.855544292364524e-09,
+          "masked_max": 8.033555009495036e-09,
+          "occupancy_max": 1.7839147394732314e-09
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 1,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 6,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 8.47685308851582e-10,
+          "masked_max": 7.203340541444849e-10,
+          "occupancy_max": 6.533825608532964e-10
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 2,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 3.647184538506971e-11,
+          "masked_max": 3.608152360528833e-11,
+          "occupancy_max": 4.9745277532435066e-12
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 2,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 4.524936591477401e-11,
+          "masked_max": 4.529382414511497e-11,
+          "occupancy_max": 3.8067397829814873e-11
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 2,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 7.98504416800415e-09,
+          "masked_max": 5.760295485209311e-09,
+          "occupancy_max": 1.8273118061419889e-09
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 2,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 5,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.8141766507854348e-10,
+          "masked_max": 1.045150455802158e-10,
+          "occupancy_max": 1.983366157512398e-11
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 3,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 7.161380544726408e-10,
+          "masked_max": 6.607506819666055e-10,
+          "occupancy_max": 1.641965747954979e-10
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 3,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 3.148510896444634e-10,
+          "masked_max": 2.4281553908126805e-10,
+          "occupancy_max": 7.961081137211225e-11
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 3,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 9.337211870472125e-09,
+          "masked_max": 8.291198206693964e-09,
+          "occupancy_max": 6.761898232203959e-10
+        }
+      },
+      {
+        "regime": "R2_hotspot_jump",
+        "scan": 3,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 5,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.816841671135778e-10,
+          "masked_max": 2.4949058032582043e-10,
+          "occupancy_max": 1.1830296641879528e-10
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 0,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 3.354988150217547e-09,
+          "masked_max": 3.121231141500114e-09,
+          "occupancy_max": 6.65958785852579e-10
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 0,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.3169099772022842e-09,
+          "masked_max": 1.3942255059802063e-09,
+          "occupancy_max": 2.3397970596806915e-10
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 0,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 6.41083557013258e-11,
+          "masked_max": 4.717240919541459e-11,
+          "occupancy_max": 1.8231973298238095e-11
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 0,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 4,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 8.880745040317845e-10,
+          "masked_max": 8.41042778898998e-10,
+          "occupancy_max": 6.556222356981211e-10
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 1,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 6.164205915463745e-11,
+          "masked_max": 4.431277185587433e-11,
+          "occupancy_max": 1.8217566558952313e-11
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 1,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 9.885343402955411e-12,
+          "masked_max": 1.1891252778174713e-11,
+          "occupancy_max": 5.21454035449735e-12
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 1,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.052301506241749e-09,
+          "masked_max": 9.761221743078918e-10,
+          "occupancy_max": 8.20546498445468e-10
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 1,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 4,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 3.609376840935383e-10,
+          "masked_max": 3.27884062016648e-10,
+          "occupancy_max": 1.8490533445732476e-10
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 2,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 7.019651834443323e-09,
+          "masked_max": 5.621436847414862e-09,
+          "occupancy_max": 1.993667293112627e-09
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 2,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.7778133924245783e-09,
+          "masked_max": 1.1070434351831777e-09,
+          "occupancy_max": 9.510173049125767e-10
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 2,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.1120748090514385e-09,
+          "masked_max": 1.14493096444847e-09,
+          "occupancy_max": 7.204816274459043e-10
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 2,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 5,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 4.472070115190757e-09,
+          "masked_max": 3.3187413449420975e-09,
+          "occupancy_max": 2.0512881097829063e-10
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 3,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 4.964756790103866e-10,
+          "masked_max": 3.459774894983847e-10,
+          "occupancy_max": 5.152750085147165e-10
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 3,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.15271578913283e-10,
+          "masked_max": 2.0232755524440778e-10,
+          "occupancy_max": 9.20158089185401e-11
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 3,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.0760073050663995e-09,
+          "masked_max": 3.2837316119399608e-09,
+          "occupancy_max": 3.13509834044179e-09
+        }
+      },
+      {
+        "regime": "R3_bank_skew_overlap",
+        "scan": 3,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 5,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.795324546003927e-10,
+          "masked_max": 2.460175843112928e-10,
+          "occupancy_max": 2.731013749195743e-10
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 0,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 7.279810349292563e-09,
+          "masked_max": 5.40766405002181e-09,
+          "occupancy_max": 1.2449864218475646e-09
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 0,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 6.067566013486387e-10,
+          "masked_max": 4.751505326266432e-10,
+          "occupancy_max": 4.810116857004295e-10
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 0,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 5.5669873404772325e-09,
+          "masked_max": 5.408249328818508e-09,
+          "occupancy_max": 1.7939163410203897e-09
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 0,
+        "epoch": 3,
+        "admissions": 3,
+        "pinned": 5,
+        "busy": 3,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 7.171839420366032e-10,
+          "masked_max": 8.562955087124427e-10,
+          "occupancy_max": 1.3423792399569063e-10
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 1,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.3480783909205615e-09,
+          "masked_max": 3.6229627209891845e-09,
+          "occupancy_max": 1.9334540842768966e-09
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 1,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.4305834388254738e-10,
+          "masked_max": 2.2595299674250071e-10,
+          "occupancy_max": 6.179895233504222e-11
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 1,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.866440182786174e-10,
+          "masked_max": 3.154311667139419e-10,
+          "occupancy_max": 9.383544163443593e-11
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 1,
+        "epoch": 3,
+        "admissions": 3,
+        "pinned": 4,
+        "busy": 3,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 6.033739698350717e-10,
+          "masked_max": 7.986521298017179e-10,
+          "occupancy_max": 6.129573249529454e-11
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 2,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.8248730831047422e-09,
+          "masked_max": 1.414077077335922e-09,
+          "occupancy_max": 2.4131612919605905e-10
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 2,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 5.400741056478866e-10,
+          "masked_max": 4.895657140376249e-10,
+          "occupancy_max": 1.1901115725094243e-10
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 2,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.412384099473978e-09,
+          "masked_max": 2.1231162804847096e-09,
+          "occupancy_max": 3.7311233808028135e-10
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 2,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 5,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.3100701175224767e-09,
+          "masked_max": 1.2445774409467723e-09,
+          "occupancy_max": 4.48766456706168e-10
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 3,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 6.011854460663448e-11,
+          "masked_max": 5.988874227738745e-11,
+          "occupancy_max": 3.5797496726964525e-11
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 3,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.9844977097211333e-09,
+          "masked_max": 2.439403035519019e-09,
+          "occupancy_max": 4.04224616660143e-10
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 3,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.356306107704391e-10,
+          "masked_max": 1.8607393567618563e-10,
+          "occupancy_max": 3.4791888028390837e-11
+        }
+      },
+      {
+        "regime": "R4_fragmented_n_dense",
+        "scan": 3,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 6,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 7.601918820341985e-10,
+          "masked_max": 7.414850215307448e-10,
+          "occupancy_max": 2.7654311031398634e-10
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 0,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 3.175694735635122e-09,
+          "masked_max": 2.8354411448627735e-09,
+          "occupancy_max": 1.1552943905566214e-09
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 0,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.5711909769320933e-10,
+          "masked_max": 2.7434736618885653e-10,
+          "occupancy_max": 9.214896139502649e-11
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 0,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.173196282669634e-09,
+          "masked_max": 1.1945864417354876e-09,
+          "occupancy_max": 8.324951233116598e-10
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 0,
+        "epoch": 3,
+        "admissions": 1,
+        "pinned": 3,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 3.808705204541912e-09,
+          "masked_max": 3.542535463258206e-09,
+          "occupancy_max": 3.410340092472238e-09
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 1,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 8.89365251606286e-09,
+          "masked_max": 9.90146398693964e-09,
+          "occupancy_max": 2.0184973757984853e-09
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 1,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 8.010232982531761e-10,
+          "masked_max": 7.137090159403004e-10,
+          "occupancy_max": 2.0917762341231164e-10
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 1,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.8891288907728236e-09,
+          "masked_max": 1.6631357023984027e-09,
+          "occupancy_max": 4.123176173146679e-10
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 1,
+        "epoch": 3,
+        "admissions": 3,
+        "pinned": 5,
+        "busy": 3,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 6.323554052424753e-10,
+          "masked_max": 7.133384839955982e-10,
+          "occupancy_max": 9.920070437693472e-11
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 2,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 9.626008908574441e-09,
+          "masked_max": 8.667195128694957e-09,
+          "occupancy_max": 1.1128713816110656e-09
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 2,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 6.569211737890984e-10,
+          "masked_max": 1.0231849695673076e-09,
+          "occupancy_max": 1.2634777417622264e-10
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 2,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 7.603513948952601e-10,
+          "masked_max": 1.1263302181541576e-09,
+          "occupancy_max": 2.1193846451729868e-10
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 2,
+        "epoch": 3,
+        "admissions": 2,
+        "pinned": 4,
+        "busy": 2,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.5488219460187944e-10,
+          "masked_max": 1.8941387304450064e-10,
+          "occupancy_max": 8.778843434659307e-11
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 3,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.4003283204445744e-09,
+          "masked_max": 1.1028889768793037e-09,
+          "occupancy_max": 2.760609090487822e-10
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 3,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 5.930186371829428e-10,
+          "masked_max": 5.243902850778067e-10,
+          "occupancy_max": 7.947518360264295e-11
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 3,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 5.207637863946155e-09,
+          "masked_max": 4.999771328929994e-09,
+          "occupancy_max": 2.5582445640675e-09
+        }
+      },
+      {
+        "regime": "R5_oscillating_staleness",
+        "scan": 3,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 6,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 5.387290826703288e-09,
+          "masked_max": 5.379419270051074e-09,
+          "occupancy_max": 2.4338347412713386e-09
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 0,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.0118137156188708e-10,
+          "masked_max": 1.4147153366479343e-10,
+          "occupancy_max": 6.12392232603022e-11
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 0,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 4.6094275310240263e-10,
+          "masked_max": 4.440527146604762e-10,
+          "occupancy_max": 3.303841367152671e-10
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 0,
+        "epoch": 2,
+        "admissions": 2,
+        "pinned": 3,
+        "busy": 2,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 0.002256957946443256,
+          "masked_max": 0.0030093120950229336,
+          "occupancy_max": 0.0012832842322880397
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 0,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 6,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 0.001358179778861087,
+          "masked_max": 0.0017095342859219805,
+          "occupancy_max": 0.0011331608434153506
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 1,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 5.799621881775113e-10,
+          "masked_max": 6.207766317897647e-10,
+          "occupancy_max": 2.571897519267667e-10
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 1,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.2020549718648888e-09,
+          "masked_max": 1.1417422703731799e-09,
+          "occupancy_max": 5.730395398835338e-10
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 1,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 3.115429001733083e-10,
+          "masked_max": 1.9904132307724896e-10,
+          "occupancy_max": 2.459706585452533e-10
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 1,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 5,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 3.4625188525550933e-09,
+          "masked_max": 2.2851648417735026e-09,
+          "occupancy_max": 4.317625831138179e-10
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 2,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.328245649549369e-09,
+          "masked_max": 2.4563122883198794e-09,
+          "occupancy_max": 7.83404372327648e-10
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 2,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 2.1021887481356045e-10,
+          "masked_max": 2.193087736629446e-10,
+          "occupancy_max": 4.556542931087327e-11
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 2,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.574005854141689e-09,
+          "masked_max": 1.5913236010629661e-09,
+          "occupancy_max": 4.551337224875485e-10
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 2,
+        "epoch": 3,
+        "admissions": 3,
+        "pinned": 4,
+        "busy": 3,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.9617494957096727e-09,
+          "masked_max": 1.6641810411990924e-09,
+          "occupancy_max": 3.5062510120486637e-10
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 3,
+        "epoch": 0,
+        "admissions": 0,
+        "pinned": 0,
+        "busy": 0,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.0198174804632032e-09,
+          "masked_max": 1.4269154484535127e-09,
+          "occupancy_max": 3.7692849008385637e-10
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 3,
+        "epoch": 1,
+        "admissions": 1,
+        "pinned": 1,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.133490996665006e-09,
+          "masked_max": 1.609644569254091e-09,
+          "occupancy_max": 2.810286985037667e-10
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 3,
+        "epoch": 2,
+        "admissions": 1,
+        "pinned": 2,
+        "busy": 1,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 5.651170156828478e-11,
+          "masked_max": 4.196254493573884e-11,
+          "occupancy_max": 1.6735524424604797e-11
+        }
+      },
+      {
+        "regime": "R6_asymmetric_narrow_intervals",
+        "scan": 3,
+        "epoch": 3,
+        "admissions": 4,
+        "pinned": 6,
+        "busy": 4,
+        "address_errors": [],
+        "conservation": {
+          "intact_max": 1.826291365821427e-09,
+          "masked_max": 1.8211914800299784e-09,
+          "occupancy_max": 1.610789128094157e-09
+        }
+      }
+    ],
+    "pooled": {
+      "State": 0.13648600616283832,
+      "Response": 0.08859499755582663,
+      "Occupancy": 0.03826819159086077,
+      "Readout": 0.09852608035042787,
+      "Cache": 0.11296790073113451,
+      "Drift": 0.13555075641950948
+    },
+    "worst": {
+      "State": 0.1525164027460863,
+      "Response": 0.09850043248345897,
+      "Occupancy": 0.041223963512349214,
+      "Readout": 0.1206242152995001,
+      "Cache": 0.11676734742317964,
+      "Drift": 0.1652329477623333
+    },
+    "regimes": {
+      "R1_sliding_locus": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.1296587126614153,
+          "Response": 0.08663474561683214,
+          "Occupancy": 0.03763212871774179,
+          "Readout": 0.09066682796618311,
+          "Cache": 0.1070603908617369,
+          "Drift": 0.13860166972938523
+        }
+      },
+      "R2_hotspot_jump": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.12439545494009582,
+          "Response": 0.08168332583187783,
+          "Occupancy": 0.03540376266588682,
+          "Readout": 0.0883501584296486,
+          "Cache": 0.10592098975359286,
+          "Drift": 0.12547779439781412
+        }
+      },
+      "R3_bank_skew_overlap": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.13272317676960502,
+          "Response": 0.08997916093971048,
+          "Occupancy": 0.041223963512349214,
+          "Readout": 0.08680340873803256,
+          "Cache": 0.11629728307419324,
+          "Drift": 0.13538346529874232
+        }
+      },
+      "R4_fragmented_n_dense": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.14135566913944658,
+          "Response": 0.08570873696733923,
+          "Occupancy": 0.03940082461963339,
+          "Readout": 0.10571454058847332,
+          "Cache": 0.11565781657498322,
+          "Drift": 0.13351723142639807
+        }
+      },
+      "R5_oscillating_staleness": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.13826662072038098,
+          "Response": 0.08906358349574112,
+          "Occupancy": 0.037361723341133204,
+          "Readout": 0.09899733108072954,
+          "Cache": 0.11676734742317964,
+          "Drift": 0.11509142990238384
+        }
+      },
+      "R6_asymmetric_narrow_intervals": {
+        "calls_completed": 16,
+        "calls_expected": 16,
+        "means": {
+          "State": 0.1525164027460863,
+          "Response": 0.09850043248345897,
+          "Occupancy": 0.0385867466884202,
+          "Readout": 0.1206242152995001,
+          "Cache": 0.11610357669912125,
+          "Drift": 0.1652329477623333
+        }
+      }
+    },
+    "conservation_max": {
+      "intact": 0.002256957946443256,
+      "masked": 0.0030093120950229336,
+      "occupancy": 0.0012832842322880397
+    },
+    "resource": {
+      "worker_max_rss_kib": 684612,
+      "child_max_rss_kib": 849088,
+      "sum_max_rss_kib": 1533700,
+      "rss_limit_kib": 3145728,
+      "rss_ok": true,
+      "child_exit_code": 0,
+      "child_exit_sec": 0.5435206908732653,
+      "child_exit_ok": true,
+      "worker_time_ok": true
+    }
+  }
+}

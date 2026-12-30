@@ -1,0 +1,27 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+# Recompute the joint nonlinear model for the latest two releases with
+# independent transfer priors. Retain exact tank fractions and the
+# unconditional registration law at the left edge of the sliding window.
+sed -i 's/^def infer(case):/def update(case):/; s/if not st:/if "prior" not in st:/;s/tank = outlet = 0\./tank,outlet = st["initial"]/;s/    else:$/    if "filter" in st:/;s/        if case\[.epoch.\]==1:/    if (case["source"] or outlet > 0.) and not st.get("expanded"):\n            st["expanded"] = True/;s/if case\[.epoch.\] or g:/if case["advance"] or g:/' transfer.py
+sed -i '/right = np.arange(n)/a\            if "filter" not in st:\n                left = right = np.argsort(-prior)[:119]' transfer.py
+cat >> transfer.py <<'PY'
+
+def infer(case):
+    memory = case['state']
+    init = memory.get('tank',(0.,0.))
+    start = memory['lane'] @ case['bridge'] if memory else case['start']
+    packet = dict(case,start=start,state=None,advance=False)
+    last,initial = memory.get('last',(None,init))
+    window = dict(initial=initial)
+    if last is not None:
+        update(dict(last,state=window))
+    z = update(dict(packet,state=window,advance=last is not None))
+    memory['last'] = packet,init
+    memory['tank'] = window['filter'][-2:]
+    for M in case['move']:
+        start = start @ M
+    memory['lane'] = start
+    return z
+PY

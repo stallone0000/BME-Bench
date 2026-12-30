@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+name=sql-r2-214-check-$$
+trap 'docker stop -t 2 "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT HUP TERM
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=4g \
+  -v "$t/solution:/solution:ro" -v "$a/physics_check.py:/check.py:ro" "bmebench-a-$id:r2" \
+  bash -ec '/solution/solve.sh; python3 - < /check.py' | tee "$a/results-r2/physics.log"

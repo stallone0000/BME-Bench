@@ -1,0 +1,124 @@
+
+real	0m1.631s
+user	0m2.101s
+sys	0m0.309s
+reward=0.0
+612974592
+{
+  "counts": {
+    "total": 13,
+    "pass": 4,
+    "fail": 9
+  },
+  "families": {
+    "F0_integrity": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "F0_antibypass": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F0_edge_determinism": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4
+    },
+    "F0_main_contract_physics": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2
+    }
+  },
+  "metrics": {
+    "timing": {
+      "wall_sec": 0.3,
+      "identify_sec": 0.0,
+      "replay_sec": 0.0,
+      "child_rss_mib": 241.1,
+      "total_rss_mib": 505.9
+    }
+  },
+  "cases": [
+    {
+      "id": "file_regular_size_column.py",
+      "family": "F0_integrity",
+      "passed": true,
+      "detail": "regular=True, bytes=2786"
+    },
+    {
+      "id": "file_regular_size_network.py",
+      "family": "F0_integrity",
+      "passed": true,
+      "detail": "regular=True, bytes=373"
+    },
+    {
+      "id": "column_prefix_immutable",
+      "family": "F0_integrity",
+      "passed": true,
+      "detail": "sha256_match=True"
+    },
+    {
+      "id": "antibypass_probe_runs",
+      "family": "F0_antibypass",
+      "passed": false,
+      "detail": "worker failed: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tmp/verif_E6g4sH/stage/worker_runner.py\", line 86, in main\n    theta = column.identify(batch)\n            ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/verif_E6g4sH/stage/column.py\", line 62, in identify\n    raise NotImplementedError\nNotImplementedError\n; worker failed: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tmp/verif_E6g4sH/stage/worker_runner.py\", line 86, in main\n    theta = column.identify(batch)\n            ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/verif_E6g4sH/stage/column.py\", line 62, in identify\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "antibypass_identify_uses_advance",
+      "family": "F0_antibypass",
+      "passed": false,
+      "detail": "probe run failed"
+    },
+    {
+      "id": "antibypass_replay_uses_advance",
+      "family": "F0_antibypass",
+      "passed": false,
+      "detail": "probe run failed"
+    },
+    {
+      "id": "edge_contract_valid",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "worker failed: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tmp/verif_E6g4sH/stage/worker_runner.py\", line 86, in main\n    theta = column.identify(batch)\n            ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/verif_E6g4sH/stage/column.py\", line 62, in identify\n    raise NotImplementedError\nNotImplementedError\n; worker failed: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tmp/verif_E6g4sH/stage/worker_runner.py\", line 86, in main\n    theta = column.identify(batch)\n            ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/verif_E6g4sH/stage/column.py\", line 62, in identify\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "determinism_exact",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "edge run failed"
+    },
+    {
+      "id": "edge_identical_arms_symmetry",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "edge run failed"
+    },
+    {
+      "id": "edge_replay_consistency",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "edge run failed"
+    },
+    {
+      "id": "main_contract_valid",
+      "family": "F0_main_contract_physics",
+      "passed": false,
+      "detail": "worker failed: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tmp/verif_E6g4sH/stage/worker_runner.py\", line 86, in main\n    theta = column.identify(batch)\n            ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/verif_E6g4sH/stage/column.py\", line 62, in identify\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "main_resource_budget",
+      "family": "F0_main_contract_physics",
+      "passed": true,
+      "detail": "wall=0.30s (lim 540.0s), child_rss=241.1 MiB, total_rss=505.9 MiB (lim 3072 MiB)"
+    },
+    {
+      "id": "main_replay_consistency",
+      "family": "F0_main_contract_physics",
+      "passed": false,
+      "detail": "invalid main output"
+    }
+  ]
+}

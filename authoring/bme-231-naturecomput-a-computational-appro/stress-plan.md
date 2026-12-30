@@ -1,0 +1,3 @@
+# Additional generalization checks
+
+The frozen task uses one 216-subject batch. Six pooled margins and four of six maximum-condition margins met the calibration band on the first blind seed (7239982), and all gates passed. Its worst evoked-response margin was 7.03% and its worst adaptation margin 24.89%. To quantify between-seed variation without further adjusting any limits or solver code, expand the independent stress suite to three batches, seeds 7239982, 825994 and 390866. Use each twice, report every result and combine all 54 subjects per regime for the larger sample estimate of generalization. Retain each individual binary gate. Do not discard or substitute any seed or use the earlier calibration runs in these estimates.

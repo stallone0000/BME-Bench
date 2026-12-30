@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+id=bme-238-naturecommun-multi-modal-diffusion
+a=$PWD/authoring/$id
+name=sql-238a-check-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --memory=4g --network none -v "$PWD/tasks/$id/solution:/solution:ro" -v "$PWD/tasks/$id/tests:/tests:ro" -v "$a/r1/check.py:/check.py:ro" bmebench-a-$id:r1 bash -ec 'bash /solution/solve.sh; python3 /check.py' > "$a/r1/results/gradient.log"
+cat "$a/r1/results/gradient.log"

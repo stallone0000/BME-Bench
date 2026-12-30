@@ -1,0 +1,107 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+point=s.index('std::vector<Lane> sharedLanes')
+s=s[:point]+'''// Within a small family, collect exact support patterns without requiring
+// those same keys to have no occurrences in other families.
+void familyLanes(const std::vector<Cluster>& tree, int root, const Keys& excluded,
+                 std::vector<Lane>& lanes) {
+    auto labels = tree[root].labels;
+    std::vector<const Keys*> leaves;
+    auto gather = [&](auto&& self, int id) -> void {
+        const Cluster& node = tree[id];
+        if (node.left < 0) {
+            leaves.push_back(&node.words);
+        } else {
+            self(self, node.left);
+            self(self, node.right);
+        }
+    };
+    gather(gather, root);
+    // Cursors keep the inversion linear in the number of leaf incidences.
+    std::vector<Keys> patterns(size_t{1} << labels.size());
+    std::vector<size_t> cursor(leaves.size());
+    size_t skip = 0;
+    while (true) {
+        Key next = keySpace;
+        for (size_t i = 0; i < leaves.size(); ++i)
+            if (cursor[i] < leaves[i]->size()) next = std::min(next, (*leaves[i])[cursor[i]]);
+        if (next == keySpace) break;
+        unsigned mask = 0;
+        for (size_t i = 0; i < leaves.size(); ++i) {
+            if (cursor[i] < leaves[i]->size() && (*leaves[i])[cursor[i]] == next) {
+                mask |= 1U << i;
+                ++cursor[i];
+            }
+        }
+        while (skip < excluded.size() && excluded[skip] < next) ++skip;
+        if (skip == excluded.size() || excluded[skip] != next) patterns[mask].push_back(next);
+    }
+
+    labels.clear();
+    auto gatherLabels = [&](auto&& self, int id) -> void {
+        const Cluster& node = tree[id];
+        if (node.left < 0) labels.push_back(node.labels.front());
+        else {
+            self(self, node.left);
+            self(self, node.right);
+        }
+    };
+    gatherLabels(gatherLabels, root);
+    std::vector<Lane> parts(patterns.size());
+    size_t total = 0;
+    for (unsigned mask = 1; mask < patterns.size(); ++mask)
+        total += patterns[mask].size() * std::popcount(mask);
+    const size_t cutoff = std::max<size_t>(6, total / (13 * labels.size()));
+    std::vector<unsigned> choices;
+    for (unsigned mask = 1; mask < patterns.size(); ++mask) {
+        unsigned count = std::popcount(mask);
+        if (count == 1 || patterns[mask].size() * (count - 1) >= cutoff)
+            choices.push_back(mask);
+    }
+    std::stable_sort(choices.begin(), choices.end(), [&](unsigned a, unsigned b) {
+        if (std::popcount(a) != std::popcount(b)) return std::popcount(a) > std::popcount(b);
+        return patterns[a].size() > patterns[b].size();
+    });
+    for (unsigned mask = 1; mask < patterns.size(); ++mask) {
+        if (patterns[mask].empty()) continue;
+        unsigned remaining = mask;
+        for (unsigned choice : choices) {
+            if ((remaining & choice) != choice) continue;
+            auto& words = parts[choice].words;
+            size_t mid = words.size();
+            words.insert(words.end(), patterns[mask].begin(), patterns[mask].end());
+            std::inplace_merge(words.begin(), words.begin() + mid, words.end());
+            remaining ^= choice;
+            if (!remaining) break;
+        }
+    }
+    for (unsigned mask = 1; mask < parts.size(); ++mask) {
+        Lane& lane = parts[mask];
+        if (lane.words.empty()) continue;
+        for (unsigned i = 0; i < labels.size(); ++i)
+            if (mask & (1U << i)) lane.labels.push_back(labels[i]);
+        std::sort(lane.labels.begin(), lane.labels.end());
+        lanes.push_back(std::move(lane));
+    }
+}
+
+'''+s[point:]
+s=s.replace('std::vector<Lane> sharedLanes(Bins bins, double lanePenalty) {', 'std::vector<Lane> sharedLanes(Bins bins, double lanePenalty, bool families = false) {')
+s=s.replace('''        Cluster& node = tree[id];
+        size_t count''','''        Cluster& node = tree[id];
+        if (families && node.labels.size() >= 3 && node.labels.size() <= 8) {
+            familyLanes(tree, id, excluded, lanes);
+            return;
+        }
+        size_t count''',1)
+s=s.replace('variant < 5','variant < 6')
+s=s.replace('''            const bool separateOverlap = variant == 4;
+            Layers layers''','''            const bool separateOverlap = variant == 4;
+            const bool families = variant == 5;
+            if (families && bestValue < .17 + retirementPenalty) continue;
+            Layers layers''')
+s=s.replace('''else lanes[bank] = sharedLanes(std::move(layers[bank]), variant == 1 || separateOverlap ? .46 : .97);''','''else lanes[bank] = sharedLanes(std::move(layers[bank]),
+                    variant == 1 || separateOverlap || families ? .46 : .97, families);''')
+open(p,'w').write(s)
+PY

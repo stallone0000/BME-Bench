@@ -22,10 +22,17 @@ struct Candidate {
     Window left, right;
     int length;                // entire spelled path
 };
+struct Partition {
+    int begin, count;         // consecutive fragments
+    double collision;
+    Row capture;              // one relative efficiency per column
+    Row switch_prob;          // count-1 adjacent links
+};
 struct Family {
     int loci, h;
     Row frequency;
     std::vector<int> member;  // one per fragment
+    std::vector<Partition> partitions;
     Matrix evidence;          // fragment x path
 };
 struct Calls {

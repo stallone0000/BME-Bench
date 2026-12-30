@@ -2,6 +2,7 @@ import ctypes as ct
 from pathlib import Path
 from scipy.ndimage import gaussian_filter1d, median_filter
 import numpy as np
+from threadpoolctl import threadpool_limits
 from scipy.optimize import minimize
 
 
@@ -21,8 +22,8 @@ def fit_lamp(optics):
 
 evaluate = ct.CDLL(str(Path(__file__).with_name('scan.so'))).evaluate
 evaluate.restype = ct.c_double
-evaluate.argtypes = [ct.c_int, ct.c_int, ct.c_double, ct.c_double] + [
-    np.ctypeslib.ndpointer(np.float64, flags='C_CONTIGUOUS')]*10
+evaluate.argtypes = [ct.c_int, ct.c_int, ct.c_double, ct.c_double, ct.c_double, ct.c_double] + [
+    np.ctypeslib.ndpointer(np.float64, flags='C_CONTIGUOUS')]*12
 
 
 def initialize(path, mixed, scale, h, w):
@@ -34,7 +35,17 @@ def initialize(path, mixed, scale, h, w):
     last[:h,1:] = count[:h,:-1]
     last[h:,:-1] = count[h:,1:]
     last[h:,-1] = opt['turn']*count[:h,-1]
-    apparent = (count-last*r)/((1-r)*scale)
+    instant = (count-last*r)/(1-r)
+    z = np.zeros((h,1))
+    for n, plane in enumerate(np.split(instant,2)):
+        if n:
+            z *= opt['survival']
+        for x in (range(w) if not n else reversed(range(w))):
+            plane[:,x] -= z*opt['glow']
+            m = plane[:,x,:46].clip(0,600).mean(1,keepdims=True)
+            z = opt['lag']*z + (1-opt['lag'])*m/(1+m/400)
+    instant[h:] /= np.exp(opt['pilot'][:,None]*opt['filter'])
+    apparent = instant/scale
     valid = (path.raw < 1023) & (apparent > .04) & (apparent < 1.05)
     b = np.column_stack([opt['basis'],opt['modes'][:,4]])
     logy = -np.log(apparent.clip(.04,1.))
@@ -45,31 +56,58 @@ def initialize(path, mixed, scale, h, w):
         lhs = (weight@products).reshape(2*h,w,6,6)
         rhs = (logy*weight)@b
         p = np.linalg.solve(lhs+.002*np.eye(6),rhs[...,None])[...,0]
+    # Separate filter calibration using the paired log spectra. Remove
+    # tissue variation independently per spectral arm, since they see
+    # different sites. The common-mode lamp error cancels in the ratio.
+    from scipy.optimize import least_squares
+    blocks = np.zeros((100,10))
+    blocks[:46,:5] = opt['basis'][:46]
+    blocks[46:,5:] = opt['basis'][46:]
+    template = opt['filter'] - blocks@np.linalg.lstsq(blocks,opt['filter'],rcond=None)[0]
+    ok = valid[:h]&valid[h:]
+    diff = logy[:h]-logy[h:]
+    # Smooth each residual against the projected tissue modes with Tukey weights.
+    theta = diff@np.linalg.pinv(blocks.T)
+    for _ in range(3):
+        residual = diff-theta@blocks.T
+        wt = ok*np.maximum(0,1-(residual/.15)**2)**2
+        gram = blocks.T@(wt[...,None]*blocks)
+        theta = np.linalg.solve(gram+1e-4*np.eye(10),((wt*diff)@blocks)[...,None])[...,0]
+    residual = diff-theta@blocks.T
+    raw = opt['pilot'] + ((residual*wt)@template)/(wt@(template**2)+1e-8)
+    col = np.median(raw,axis=0)
+    se = np.maximum(.005,1.86*np.median(abs(raw-col),axis=0)/np.sqrt(h))
+    def errors(q):
+        return np.r_[(q-opt['pilot'])/opt['pilot_sd'],(q-col)/se,np.diff(q,2)/.02]
+    filter_est = least_squares(errors,opt['pilot'],loss='soft_l1').x
     # Estimate the shared pickoff colour from the tissue spectra.
     bias = np.median(p[...,5],axis=0)
     p = p[...,:5]
     track = opt['track']
     d = gaussian_filter1d(median_filter(track,3), 1.15)
-    # Estimate vertical alignment once using apparent total blood loads.
-    # Fit robustly to the tissue and tracking channels, with a curvature cost.
-    from scipy.ndimage import gaussian_filter
-    from scipy.optimize import least_squares
-    blood = gaussian_filter(p[...,2:4].sum(-1),(.6,.6))
     y,x = np.mgrid[:h,:w]
-    def register(offset):
-        u=(y+offset).clip(0,h-1)
-        i=u.astype(int)
-        pred=blood[i,x]+(u-i)*(blood[(i+1).clip(max=h-1),x]-blood[i,x])
-        return np.r_[((pred-blood[h:])/.022).ravel(),
-                     (offset-track)/opt['track_sd'],np.diff(offset,2)/.15]
-    d = least_squares(register,d,loss='soft_l1',max_nfev=20).x
+    from scipy.ndimage import gaussian_filter
+    strain = gaussian_filter1d(opt['strain'],1.)
+    for sigma in (1.,.48):
+        blood = gaussian_filter(p[...,2:4].sum(-1), (sigma,.55))
+        def residual(v):
+            trans, stretch = v.reshape(2,w)
+            sample = (y+trans+stretch*(2*y/(h-1)-1)).clip(0,h-1)
+            lo = sample.astype(int)
+            aligned = blood[lo,x]+(sample-lo)*(blood[(lo+1).clip(max=h-1),x]-blood[lo,x])
+            return np.r_[((aligned-blood[h:])/.019).ravel(),
+                         (trans-track)/opt['track_sd'], (stretch-opt['strain'])/opt['strain_sd'],
+                         np.diff(trans,2)/.16, np.diff(stretch,2)/.09]
+        fit = least_squares(residual,np.r_[d,strain],loss='soft_l1',max_nfev=13)
+        d,strain = fit.x.reshape(2,w)
     u = (y-d).clip(0,h-1)
     i = u.astype(int)
     back = p[h+i,x]+(u-i)[...,None]*(p[h+(i+1).clip(max=h-1),x]-p[h+i,x])
     mid = (.58*p[:h]+.42*back).clip(.01,.97)
-    return np.dstack([mid, .14*mid[...,2:4].sum(-1)]), d, bias
+    return np.dstack([mid, .14*mid[...,2:4].sum(-1)]), np.stack([d,strain]), bias, filter_est
 
 
+@threadpool_limits.wrap(limits=1, user_api="blas")
 def reconstruct(path):
     gain = fit_lamp(path.optics)
     mixed = (path.raw-path.calibration.dark_image)/(path.calibration.white_image*gain)
@@ -78,15 +116,16 @@ def reconstruct(path):
     sd = np.sqrt(opt['sd']**2+1/12)
     scale = path.calibration.white_image * gain
     h,w = opt['mask'].shape
-    base, d0, bias = initialize(path, mixed, scale, h, w)
+    base, d0, bias, drift0 = initialize(path, mixed, scale, h, w)
     data = np.ascontiguousarray(mixed*scale)
     weight = np.ascontiguousarray(((path.raw>0)&(path.raw<1023))/sd)
     gain = gain*np.exp(-bias[:,None]*opt['modes'][:,4])
     scale = path.calibration.white_image*gain
     kernels = np.stack([opt['psf'],opt['back_psf']])
     decay = opt['retention']
-    drive = np.ascontiguousarray(scale*(1-decay))
-    times = opt['times'][:,None,:,None]-.5
+    drive = np.ascontiguousarray(scale)
+    drive[h:] *= np.exp(drift0[:,None]*opt['filter'])
+    times = opt['times'][:,None,:]**opt['power']-.5
     direction = np.array([0.,0.,-1.,1.,0.])
     center = np.median(base,axis=(0,1))
     slope = np.exp(-B@center[:5])*np.median(scale,axis=(0,1))/sd
@@ -111,28 +150,39 @@ def reconstruct(path):
     lamp_sd = np.full(5, float(opt['ref'])/np.sqrt(2.7))
     lamp_sd[0] = .35
     lamp_scale = .00085
-    x0 = np.r_[((base-center)@np.linalg.inv(transform)).ravel(), np.zeros(6*w)]
-    # Registration is fixed during radiometric fitting.
+    x0 = np.r_[((base-center)@np.linalg.inv(transform)).ravel(), np.zeros(5*w)]
     def objective(vector, width):
-        pars = vector[:-6*w].reshape(h,w,6)@transform+center
-        beta = vector[-6*w:-w].reshape(w,5)*lamp_scale
+        pars = vector[:-5*w].reshape(h,w,6)@transform+center
+        beta = vector[-5*w:].reshape(w,5)*lamp_scale
         flux = drive*np.exp(beta@modes.T)
         d = d0
-        timed = pars[None,...,:5]+times*pars[None,...,5:]*direction
-        image = np.exp(np.clip(-timed@B.T,-7.,1.))
+        # At half dose let M be oxygen and L the instantaneous loss per dose.
+        # O(u)=M exp(-(u-.5)L/M). Continue smoothly near unphysical trials.
+        M = pars[...,2]
+        denom = np.maximum(M,.045)
+        rate = pars[...,5]/denom
+        arg = times*rate
+        ratio = np.exp(-np.clip(arg,-2,2))
+        timed = pars[None,...,:5] + (M*(1-ratio))[...,None]*direction
+        od = timed@B.T
+        image = np.exp(np.clip(-od,-7.,1.))
         adj = np.zeros_like(image)
-        motion = np.zeros(w)
-        lamp = np.zeros((w,100))
-        loss = evaluate(h,w,float(opt['turn']),width,image,d,flux,data,
-                        weight,kernels,decay,adj,motion,lamp)
-        gtime = -(adj*image)@B
+        motion = np.zeros_like(d)
+        lamp = np.zeros((2,w,100))
+        loss = evaluate(h,w,float(opt['turn']),width,float(opt['lag']),float(opt['survival']),
+                        image,d,flux,data,weight,kernels,decay,opt['glow'],opt['offset'],
+                        adj,motion,lamp)
+        gtime = -(adj*image*((od<7)&(od>-1)))@B
         g = np.empty_like(pars)
         g[...,:5] = gtime.sum(0)
-        g[...,5] = ((gtime@direction)*times[...,0]).sum(0)
+        gd = gtime@direction
+        active = ratio*(np.abs(arg)<2)
+        g[...,2] += (gd*(1-ratio-active*arg*(M>.045))).sum(0)
+        g[...,5] = (gd*active*times*(M/denom)).sum(0)
         for axis in (0,1):
             v = pars.swapaxes(axis,0)
             gv = g.swapaxes(axis,0)
-            for order,mat,lam in ((1,reg,.24),(2,bend,.65)):
+            for order,mat,lam in ((1,reg,.24),(2,bend,.88)):
                 delta = np.diff(v,n=order,axis=0)@mat
                 soft = np.sqrt(1+delta**2)
                 loss += lam*soft.sum()
@@ -144,24 +194,17 @@ def reconstruct(path):
                 else:
                     gv[:-1] -= q
                     gv[1:] += q
-        dr = d-opt['track']
-        loss += .5*dr@dr/opt['track_sd']**2
-        motion += dr/opt['track_sd']**2
-        dd = np.diff(d,n=2)/.15
-        norm = np.sqrt(1+dd**2)
-        loss += 2*norm.sum()
-        motion += np.diff(2*dd/norm/.15,n=2,prepend=[0.,0.],append=[0.,0.])
         loss += .5*np.sum((beta/lamp_sd)**2)
-        glamp = (lamp@modes + beta/lamp_sd**2)*lamp_scale
-        return loss, np.r_[(g@transform.T).ravel(), glamp.ravel(), np.zeros_like(motion)]
+        glamp = (lamp.sum(0)@modes + beta/lamp_sd**2)*lamp_scale
+        return loss, np.r_[(g@transform.T).ravel(), glamp.ravel()]
 
-    for width,steps in [(28.,27),(8.,34),(4.7,49)]:
+    for width,steps in [(28.,34),(9.,40),(4.9,61)]:
         opt_result = minimize(objective,x0,args=(width,),jac=True,method="L-BFGS-B",
                               options=dict(maxiter=steps,ftol=1.e-11,maxcor=7))
         x0 = opt_result.x
-    beta = x0[-6*w:-w].reshape(w,5)*lamp_scale
+    beta = x0[-5*w:].reshape(w,5)*lamp_scale
     corrected = np.clip(gain*np.exp(beta@modes.T),.4,2.5)
-    p = x0[:-6*w].reshape(h,w,6)@transform+center
+    p = x0[:-5*w].reshape(h,w,6)@transform+center
     return corrected, p
 
 
@@ -170,5 +213,8 @@ def endpoints(p):
     mid = p[...,:5].clip(.001,.999)
     total = mid[...,2:4].sum(-1,keepdims=True)
     mid[...,2:4] *= total.clip(.101,.999)/total
-    delta = np.clip(.5*p[...,5:],0.,mid[...,2:4].min(-1,keepdims=True))
-    return np.concatenate([mid-delta*direction,mid+delta*direction])
+    rate = np.clip(p[...,5:]/np.maximum(p[...,2:3],.045),0.,3.)
+    def at(s):
+        oxygen = np.minimum(mid[...,2:3]*np.exp(s*rate),mid[...,2:4].sum(-1,keepdims=True))
+        return mid+(mid[...,2:3]-oxygen)*direction
+    return np.concatenate([at(.5),at(-.5)]).clip(0,1)

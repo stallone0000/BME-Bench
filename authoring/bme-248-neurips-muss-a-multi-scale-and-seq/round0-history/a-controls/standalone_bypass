@@ -1,0 +1,13 @@
+#!/bin/sh
+cd /workspace
+cat > predict.py <<'PY'
+import numpy as np
+def predict(batch):
+    obs=batch['atac']
+    ref=batch['panel']['open'].astype(float)
+    best=np.argmax(obs@(ref/np.linalg.norm(ref,axis=1,keepdims=True)).T,axis=-1)
+    p=np.eye(len(ref))[best]
+    e=np.stack([best!=np.roll(best,-1,axis=d) for d in (1,2)],-1).astype(float)
+    e[:,-1,:,0]=e[:,:,-1,1]=0
+    return p,e,np.zeros((len(best),3),int)
+PY

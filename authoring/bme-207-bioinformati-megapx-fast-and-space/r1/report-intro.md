@@ -1,0 +1,23 @@
+# Role A engineering report · Round 1
+
+## Scope
+
+The unit of work is one interactive C++20 peptide assignment engine. The benchmark uses the pinned implementation and score table mapped in PROVENANCE.md. The score loader, sorted substitution search, residue encoding, qMerizeSequence and 64-lane insertion and probe kernel remain intact. The portable backend, synthetic collections and exact confirmation policy carry forward from Round 0. Live publication, two independently versioned accession feeds, immutable panels and a two-epoch read-side grace period are benchmark extensions. They represent a resource model for publishing index versions. They do not establish clinical efficacy or reproduce a measured deployment. The compbio-gpu base is used in its existing two-CPU, zero-GPU configuration.
+
+I read the previous B-REPORT.md before editing. The archived task and its hidden checks remain in easy-pool. The Round 0 B and C reports and older logs in this directory are historical. Current evidence lives under r1/. PUBLIC-HANDOFF.md covers the new public surface.
+
+## From a single batch to a live index
+
+The winner estimated similarities from sketches, refined a tree cover with residual cohorts and support groups, and searched panel widths, hashes and rows against a static budget. It could freely repack every panel. Restoring just the old costs would leave this approach viable. The new driver keeps the member signatures so the two recovered source files can run unchanged. It sends only the current reference material, commits a layout over the active union, takes observations and emits a screen before receiving another replacement. The verifier controls the two handshakes with pipes. Only the driver reads stdin. Replaying the same references under alternate observations checks history independence as well as simple determinism.
+
+Retirement applies to previously active immutable panel images that cease to appear. A later reintroduction cannot reverse that charge. At every commit the previous retirement and the current one coexist. The peak of that overlapping allocation competes with active storage, complete build writes, read traffic and actual false dispatches. Changing a single lane can retire an entire panel. The same incidence can be present in several sources but must have exactly one physical owner. A record can disappear from one feed while the same hit must survive in another. A greedy fixed order can invalidate images belonging to a feed that did not change.
+
+The reference uses the supplied scoring search with a loss-aware cache. It maintains disjoint assignments, retaining previously published contributions from unaffected sources and reconciling uncovered residual incidences against the current union. It estimates related groups from postings and tiles their support sets with a marginal-gain subset dictionary. Packing jointly prices rows, hash count and expected dispatch by lane load and label multiplicity. Probes accumulate evidence per observed position before exact confirmation. The measured cost uses the certificate and actual firing lanes. There is no target padding, sleep, seed lookup or solver-specific reward rule.
+
+## Hidden grading
+
+The six streams exercise clade structure, ragged lengths, cross-family modules, nonaligned drift, noisy observations and larger collections. Every stream has five epochs. Two independent feeds have changing associations across stable logical bins. Queries include evidence from earlier versions. The edge suite covers loss and threshold boundaries, overlapping positions and repetitions, separators, short fragments, simultaneous assignments, duplicate ownership, withdrawal and re-entry.
+
+The independent C++ auditor expands reference words using the score losses and checks the complete incidence relation, filter images, all result cells, both totals and frame boundaries. The Python verifier compares whole panel bytes independent of panel order, accounts for successive retirements, cross-checks active storage with the auditor and uses rational arithmetic for acceptance. It compiles both the clean driver and the direct member harness. The latter counts calls and lanes in the supplied build kernel. This demonstrates rejection of the tested inline replacement. Instrumentation does not prove the internal behavior of arbitrary C++ on every possible input.
+
+The public smoke is one framing example with empty feeds. The hidden license remains byte-identical to the upstream license. The driver and kernel header are checked against canonical SHA-256 digests. No provenance, seed list, solution or cost evaluator is copied into the image.

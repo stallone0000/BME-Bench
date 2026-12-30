@@ -1,0 +1,152 @@
+"""Add ultra-strong control 8: 5-field (including g_n!) per-pair exact-mixture + 2-step spatial shrinkage."""
+from pathlib import Path
+
+TASK_ENV = Path("/data/shared/benchmarks/bme-bench/tasks/bme-231-naturecomput-a-computational-appro/environment")
+OUT_ROOT = Path("/data/shared/benchmarks/bme-bench/authoring/bme-231-naturecomput-a-computational-appro/b-controls/r1")
+PREFIX_COL = (TASK_ENV / "column.py").read_bytes()[:2660].decode("utf-8") + "\n\n"
+EXACT_REPLAY_NET = (OUT_ROOT / "ctrl4_strong_per_pair_huber_2step" / "network.py").read_text(encoding="utf-8")
+
+CTRL8_COL = PREFIX_COL + '''
+def _sim_cond(batch, theta):
+    drive = batch["drive"]
+    b, n, r, ticks = drive.shape
+    x = numpy.ones((b, n), dtype=numpy.float64)
+    y = numpy.zeros((b, n), dtype=numpy.float64)
+    d_res = numpy.zeros((b, n), dtype=numpy.float64)
+    w = batch["initial"][:, :, 0, 2].copy()
+    sig = numpy.empty((b, n, r, ticks // 2, 2), dtype=numpy.float64)
+    pars = tuple(theta[..., j] for j in range(4))
+    rec = batch["recovery"]
+    use = batch["use"]
+    c_clr = -numpy.expm1(-2.5 / 12.0)
+    c_ref = -numpy.expm1(-2.5 / rec)
+    for ep in range(r):
+        e = batch["initial"][:, :, ep, 0].copy()
+        i = batch["initial"][:, :, ep, 1].copy()
+        if ep > 0:
+            w = 0.82 * w + 0.18 * batch["initial"][:, :, ep, 2]
+        for t in range(ticks):
+            u = drive[:, :, ep, t] - 0.12 * (1.0 - x) * e
+            rel = x * (-numpy.expm1(-0.0025 * use * e))
+            clr = y * c_clr
+            ref = d_res * c_ref
+            e, i, w = advance((e, i, w), pars, u)
+            x, y, d_res = x - rel + ref, y + rel - clr, d_res + clr - ref
+            if t % 2 == 1:
+                sig[:, :, ep, t // 2, 0] = numpy.log1p(e)
+                sig[:, :, ep, t // 2, 1] = numpy.log1p(i)
+    return sig
+
+
+def _gls_drift_apply(res, J, w_inv, drift, t_grid):
+    b, n, r, m, c = res.shape
+    phi0 = 1.6 * drift[:, None, None, None, None] * numpy.ones((1, 1, 1, m, 1))
+    phi1 = 0.95 * drift[:, None, None, None, None] * t_grid[None, None, None, :, None]
+    wr = w_inv * res
+    a00 = 1.0 + numpy.sum(w_inv * (phi0 * phi0), axis=3)
+    a01 = numpy.sum(w_inv * (phi0 * phi1), axis=3)
+    a11 = 1.0 + numpy.sum(w_inv * (phi1 * phi1), axis=3)
+    det = numpy.maximum(a00 * a11 - a01 * a01, 1e-12)
+    ia00, ia01, ia11 = a11 / det, -a01 / det, a00 / det
+
+    p0_r = numpy.sum(phi0 * wr, axis=3)
+    p1_r = numpy.sum(phi1 * wr, axis=3)
+    u0_r = ia00 * p0_r + ia01 * p1_r
+    u1_r = ia01 * p0_r + ia11 * p1_r
+    cinv_r = wr - w_inv * (phi0 * u0_r[:, :, :, None, :] + phi1 * u1_r[:, :, :, None, :])
+
+    wJ = w_inv[..., None] * J
+    p0_J = numpy.sum(phi0[..., None] * wJ, axis=3)
+    p1_J = numpy.sum(phi1[..., None] * wJ, axis=3)
+    u0_J = ia00[..., None] * p0_J + ia01[..., None] * p1_J
+    u1_J = ia01[..., None] * p0_J + ia11[..., None] * p1_J
+    cinv_J = wJ - w_inv[..., None] * (phi0[..., None] * u0_J[:, :, :, None, :, :] + phi1[..., None] * u1_J[:, :, :, None, :, :])
+    return cinv_r, cinv_J
+
+
+def identify(batch):
+    b, n, r, m, _ = batch["obs"].shape
+    mean = batch["mean"]
+    spread = batch["spread"]
+    obs = batch["obs"]
+    sensor = batch["sensor"]
+    color_inv = numpy.linalg.inv(batch["color"])
+    M_mat = numpy.einsum("bnrik,bnrkj->bnrij", color_inv, sensor)
+    valid = numpy.isfinite(obs[..., 0]) & numpy.isfinite(obs[..., 1])
+    obs_w = numpy.where(valid[..., None], numpy.einsum("bnrij,bnrmj->bnrmi", color_inv, numpy.where(valid[..., None], obs, 0.0)), 0.0)
+    leak = batch["leak"]
+    drift = batch["drift"]
+    t_grid = numpy.linspace(-1.0, 1.0, m, dtype=numpy.float64)
+    partner = numpy.arange(n) ^ 1
+
+    # 5 latent fields per region: z[..., :4] for theta, z[..., 4] for gain g_n
+    z = numpy.zeros((b, n, 5), dtype=numpy.float64)
+    w_irls = valid[..., None].astype(numpy.float64) * numpy.ones((1, 1, 1, 1, 2))
+    eps = 2e-3
+    lam = 0.5
+    log_odds_const = numpy.log((0.055 / 10.0) / 0.945)
+
+    for it in range(10):
+        th = mean[:, None, :] + spread[:, None, :] * numpy.tanh(0.7 * z[..., :4])
+        g_val = 1.0 + 0.20 * numpy.tanh(0.7 * z[..., 4])
+        dg_dz = 0.20 * 0.7 * (1.0 - numpy.tanh(0.7 * z[..., 4]) ** 2)
+        s_raw = _sim_cond(batch, th)
+        s0 = s_raw * g_val[:, :, None, None, None]
+        mix0 = (1.0 - leak[..., None]) * s0 + leak[..., None] * s0[:, partner]
+        y0 = numpy.einsum("bnrij,bnrmj->bnrmi", M_mat, mix0)
+        res = numpy.where(valid[..., None], obs_w - y0, 0.0)
+
+        ds = numpy.empty((b, n, r, m, 2, 5), dtype=numpy.float64)
+        for j in range(4):
+            zp = z[..., :4].copy()
+            zp[..., j] += eps
+            thp = mean[:, None, :] + spread[:, None, :] * numpy.tanh(0.7 * zp)
+            ds[..., j] = ((_sim_cond(batch, thp) - s_raw) / eps) * g_val[:, :, None, None, None]
+        ds[..., 4] = s_raw * dg_dz[:, :, None, None, None]
+
+        J_self = numpy.einsum("bnrij,bnrmjp->bnrmip", M_mat, (1.0 - leak[..., None, None]) * ds)
+        J_part = numpy.einsum("bnrij,bnrmjp->bnrmip", M_mat, leak[..., None, None] * ds[:, partner])
+
+        J10 = numpy.empty((b, n, r, m, 2, 10), dtype=numpy.float64)
+        J10[:, 0::2, ..., :5] = J_self[:, 0::2]
+        J10[:, 0::2, ..., 5:] = J_part[:, 0::2]
+        J10[:, 1::2, ..., :5] = J_part[:, 1::2]
+        J10[:, 1::2, ..., 5:] = J_self[:, 1::2]
+        J10 = numpy.where(valid[..., None, None], J10, 0.0)
+
+        if it >= 1:
+            cinv_r, _ = _gls_drift_apply(res, J10[:, :, :, :, :, :1], w_irls, drift, t_grid)
+            innov = numpy.where(w_irls > 1e-12, cinv_r / numpy.maximum(w_irls, 1e-12), 0.0)
+            logit = numpy.clip(log_odds_const + 0.495 * innov * innov, -40.0, 40.0)
+            p_out = 1.0 / (1.0 + numpy.exp(-logit))
+            prec = (1.0 - p_out) * 1.0 + p_out * 0.01
+            w_irls = numpy.where(valid[..., None], prec, 0.0)
+
+        cinv_r, cinv_J = _gls_drift_apply(res, J10, w_irls, drift, t_grid)
+        H_det = numpy.einsum("bnrmcp,bnrmcq->bnpq", J10, cinv_J)
+        g_det = numpy.einsum("bnrmcp,bnrmc->bnp", J10, cinv_r)
+        H_pair = H_det[:, 0::2] + H_det[:, 1::2] + (1.0 + lam) * numpy.eye(10)
+        z_pair = numpy.concatenate([z[:, 0::2], z[:, 1::2]], axis=-1)
+        g_pair = g_det[:, 0::2] + g_det[:, 1::2] - z_pair
+        dz_pair = numpy.linalg.solve(H_pair, g_pair[..., None])[..., 0]
+        dz_pair = numpy.clip(dz_pair, -0.7, 0.7)
+        z[:, 0::2] = numpy.clip(z[:, 0::2] + dz_pair[..., :5], -3.8, 3.8)
+        z[:, 1::2] = numpy.clip(z[:, 1::2] + dz_pair[..., 5:], -3.8, 3.8)
+        lam = max(0.02, lam * 0.55)
+
+    # 2-step post-hoc spatial shrinkage using prior covariance Sigma = (1-q^2) B B^T + q^2 I
+    q = float(batch["nugget"])
+    B_mat = batch["basis"]
+    Sigma = (1.0 - q * q) * numpy.einsum("bnk,bmk->bnm", B_mat, B_mat) + (q * q) * numpy.eye(n)[None]
+    # Empirical-Bayes Wiener filter on the 4 theta fields
+    z_sm = numpy.linalg.solve(Sigma + 0.25 * numpy.eye(n)[None], z[..., :4])
+    z_final = numpy.einsum("bnm,bmj->bnj", Sigma, z_sm)
+    th = mean[:, None, :] + spread[:, None, :] * numpy.tanh(0.7 * z_final)
+    return numpy.ascontiguousarray(th, dtype=numpy.float64)
+'''
+
+d = OUT_ROOT / "ctrl8_strong_5field_per_pair_2step"
+d.mkdir(parents=True, exist_ok=True)
+(d / "column.py").write_text(CTRL8_COL, encoding="utf-8")
+(d / "network.py").write_text(EXACT_REPLAY_NET, encoding="utf-8")
+print("Wrote ctrl8_strong_5field_per_pair_2step")

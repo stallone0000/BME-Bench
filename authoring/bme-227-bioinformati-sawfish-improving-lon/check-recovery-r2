@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+arch=$(realpath ../../easy-pool/"${id}__round-1")
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp -r "$arch/environment" "$tmp/workspace"
+w="$PWD/a-controls/r1_winner"
+(cd "$tmp/workspace" && sh "$w/replay.sh" && cmp src/graph.cpp "$w/src/graph.cpp")
+python3 audit-r2.py

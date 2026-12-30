@@ -1,0 +1,439 @@
+VERIFIER SUMMARY: pass=8/53 reward=0.0
+wall 64 peak 1021267968 reward 0.0
+{
+  "reward": 0.0,
+  "counts": {
+    "total": 53,
+    "pass": 8,
+    "fail": 45
+  },
+  "families": {
+    "integrity": {
+      "passed": true,
+      "pass": 4,
+      "total": 4
+    },
+    "runtime": {
+      "passed": false,
+      "pass": 4,
+      "total": 5
+    },
+    "boundary_edge": {
+      "passed": false,
+      "pass": 0,
+      "total": 3
+    },
+    "return_lag": {
+      "passed": false,
+      "pass": 0,
+      "total": 6,
+      "ratios": null,
+      "B": {
+        "Expression": 0.04043688102759203,
+        "Phase": 0.8615509348048873,
+        "Activity": 0.044663705665916854,
+        "Capture": 0.5685202173786426,
+        "State": 1.8862525879377794
+      }
+    },
+    "direction_changes": {
+      "passed": false,
+      "pass": 0,
+      "total": 6,
+      "ratios": null,
+      "B": {
+        "Expression": 0.022608585639791193,
+        "Phase": 0.6499430930949281,
+        "Activity": 0.11461496489374817,
+        "Capture": 0.5724852109472592,
+        "State": 1.8139828581513033
+      }
+    },
+    "depletion_front": {
+      "passed": false,
+      "pass": 0,
+      "total": 6,
+      "ratios": null,
+      "B": {
+        "Expression": 0.036125120533748924,
+        "Phase": 0.7980012300544099,
+        "Activity": 0.06632930741358394,
+        "Capture": 0.5544091482994218,
+        "State": 1.9519026506009536
+      }
+    },
+    "delayed_panel": {
+      "passed": false,
+      "pass": 0,
+      "total": 6,
+      "ratios": null,
+      "B": {
+        "Expression": 0.014109124102778522,
+        "Phase": 0.5043883718385122,
+        "Activity": 0.10176059431004335,
+        "Capture": 0.5090454679349083,
+        "State": 1.5847512575412175
+      }
+    },
+    "optical_continuity": {
+      "passed": false,
+      "pass": 0,
+      "total": 6,
+      "ratios": null,
+      "B": {
+        "Expression": 0.036787955979022215,
+        "Phase": 0.7961619825950327,
+        "Activity": 0.12626919432054415,
+        "Capture": 0.16784062268630567,
+        "State": 1.9618977984245412
+      }
+    },
+    "crossed_banks": {
+      "passed": false,
+      "pass": 0,
+      "total": 6,
+      "ratios": null,
+      "B": {
+        "Expression": 0.01885642855158095,
+        "Phase": 0.585817762070278,
+        "Activity": 0.11808039804173479,
+        "Capture": 0.21506468400967946,
+        "State": 1.741047393929993
+      }
+    },
+    "pooled_sla": {
+      "passed": false,
+      "pass": 0,
+      "total": 5,
+      "ratios": null
+    }
+  },
+  "cases": [
+    {
+      "id": "integrity_bytes_engine.py",
+      "family": "integrity",
+      "passed": true,
+      "detail": "exact sha256 match"
+    },
+    {
+      "id": "integrity_bytes_frozen.npz",
+      "family": "integrity",
+      "passed": true,
+      "detail": "exact sha256 match"
+    },
+    {
+      "id": "integrity_ast_network.py",
+      "family": "integrity",
+      "passed": true,
+      "detail": "AST outside allowed method bodies matches original"
+    },
+    {
+      "id": "integrity_ast_diffusion.py",
+      "family": "integrity",
+      "passed": true,
+      "detail": "AST outside allowed method bodies matches original"
+    },
+    {
+      "id": "runtime_wall_budget",
+      "family": "runtime",
+      "passed": true,
+      "detail": "wall=26.47s limit=400.0s"
+    },
+    {
+      "id": "runtime_rss_budget",
+      "family": "runtime",
+      "passed": true,
+      "detail": "peak_rss=859.0MiB limit=2048.0MiB"
+    },
+    {
+      "id": "determinism_bitwise_replay",
+      "family": "runtime",
+      "passed": false,
+      "detail": "replay_exact=True hooks=['encoder forward insufficient: calls=0, rows=0, expected>=36', 'ddim_reverse_sample indices mismatch: got [], expected 0..11', 'ddim_sample indices mismatch: got [], expected 0..12', 'model original times mismatch: got [], expected 0..480 step 40']"
+    },
+    {
+      "id": "resolve_input_immutability",
+      "family": "runtime",
+      "passed": true,
+      "detail": "inputs unchanged"
+    },
+    {
+      "id": "hard_direct_resolve_edge_full_handover_forced_cycle",
+      "family": "runtime",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "hard_edge_minimal_single_well",
+      "family": "boundary_edge",
+      "passed": false,
+      "detail": "hook: encoder forward insufficient: calls=0, rows=0, expected>=6; hook: ddim_reverse_sample indices mismatch: got [], expected 0..11; hook: ddim_sample indices mismatch: got [], expected 0..12; hook: model original times mismatch: got [], expected 0..480 step 40; atlas max abs error 0.618077 > 0.0002"
+    },
+    {
+      "id": "hard_edge_full_handover_forced_cycle",
+      "family": "boundary_edge",
+      "passed": false,
+      "detail": "hook: encoder forward insufficient: calls=0, rows=0, expected>=18; hook: ddim_reverse_sample indices mismatch: got [], expected 0..11; hook: ddim_sample indices mismatch: got [], expected 0..12; hook: model original times mismatch: got [], expected 0..480 step 40; atlas max abs error 0.798266 > 0.0002"
+    },
+    {
+      "id": "hard_edge_no_handover_reversals",
+      "family": "boundary_edge",
+      "passed": false,
+      "detail": "hook: encoder forward insufficient: calls=0, rows=0, expected>=12; hook: ddim_reverse_sample indices mismatch: got [], expected 0..11; hook: ddim_sample indices mismatch: got [], expected 0..12; hook: model original times mismatch: got [], expected 0..480 step 40; atlas max abs error 0.736314 > 0.0002"
+    },
+    {
+      "id": "hard_return_lag",
+      "family": "return_lag",
+      "passed": false,
+      "detail": "hook: encoder forward insufficient: calls=0, rows=0, expected>=36; hook: ddim_reverse_sample indices mismatch: got [], expected 0..11; hook: ddim_sample indices mismatch: got [], expected 0..12; hook: model original times mismatch: got [], expected 0..480 step 40; atlas max abs error 1.19178 > 0.0002"
+    },
+    {
+      "id": "score_return_lag_Expression",
+      "family": "return_lag",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_return_lag_Phase",
+      "family": "return_lag",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_return_lag_Activity",
+      "family": "return_lag",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_return_lag_Capture",
+      "family": "return_lag",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_return_lag_State",
+      "family": "return_lag",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "hard_direction_changes",
+      "family": "direction_changes",
+      "passed": false,
+      "detail": "hook: encoder forward insufficient: calls=0, rows=0, expected>=36; hook: ddim_reverse_sample indices mismatch: got [], expected 0..11; hook: ddim_sample indices mismatch: got [], expected 0..12; hook: model original times mismatch: got [], expected 0..480 step 40; atlas max abs error 1.16168 > 0.0002"
+    },
+    {
+      "id": "score_direction_changes_Expression",
+      "family": "direction_changes",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_direction_changes_Phase",
+      "family": "direction_changes",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_direction_changes_Activity",
+      "family": "direction_changes",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_direction_changes_Capture",
+      "family": "direction_changes",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_direction_changes_State",
+      "family": "direction_changes",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "hard_depletion_front",
+      "family": "depletion_front",
+      "passed": false,
+      "detail": "hook: encoder forward insufficient: calls=0, rows=0, expected>=36; hook: ddim_reverse_sample indices mismatch: got [], expected 0..11; hook: ddim_sample indices mismatch: got [], expected 0..12; hook: model original times mismatch: got [], expected 0..480 step 40; atlas max abs error 1.29724 > 0.0002"
+    },
+    {
+      "id": "score_depletion_front_Expression",
+      "family": "depletion_front",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_depletion_front_Phase",
+      "family": "depletion_front",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_depletion_front_Activity",
+      "family": "depletion_front",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_depletion_front_Capture",
+      "family": "depletion_front",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_depletion_front_State",
+      "family": "depletion_front",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "hard_delayed_panel",
+      "family": "delayed_panel",
+      "passed": false,
+      "detail": "hook: encoder forward insufficient: calls=0, rows=0, expected>=36; hook: ddim_reverse_sample indices mismatch: got [], expected 0..11; hook: ddim_sample indices mismatch: got [], expected 0..12; hook: model original times mismatch: got [], expected 0..480 step 40; atlas max abs error 1.05479 > 0.0002"
+    },
+    {
+      "id": "score_delayed_panel_Expression",
+      "family": "delayed_panel",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_delayed_panel_Phase",
+      "family": "delayed_panel",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_delayed_panel_Activity",
+      "family": "delayed_panel",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_delayed_panel_Capture",
+      "family": "delayed_panel",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_delayed_panel_State",
+      "family": "delayed_panel",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "hard_optical_continuity",
+      "family": "optical_continuity",
+      "passed": false,
+      "detail": "hook: encoder forward insufficient: calls=0, rows=0, expected>=48; hook: ddim_reverse_sample indices mismatch: got [], expected 0..11; hook: ddim_sample indices mismatch: got [], expected 0..12; hook: model original times mismatch: got [], expected 0..480 step 40; atlas max abs error 1.02382 > 0.0002"
+    },
+    {
+      "id": "score_optical_continuity_Expression",
+      "family": "optical_continuity",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_optical_continuity_Phase",
+      "family": "optical_continuity",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_optical_continuity_Activity",
+      "family": "optical_continuity",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_optical_continuity_Capture",
+      "family": "optical_continuity",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_optical_continuity_State",
+      "family": "optical_continuity",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "hard_crossed_banks",
+      "family": "crossed_banks",
+      "passed": false,
+      "detail": "hook: encoder forward insufficient: calls=0, rows=0, expected>=72; hook: ddim_reverse_sample indices mismatch: got [], expected 0..11; hook: ddim_sample indices mismatch: got [], expected 0..12; hook: model original times mismatch: got [], expected 0..480 step 40; atlas max abs error 1.26403 > 0.0002"
+    },
+    {
+      "id": "score_crossed_banks_Expression",
+      "family": "crossed_banks",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_crossed_banks_Phase",
+      "family": "crossed_banks",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_crossed_banks_Activity",
+      "family": "crossed_banks",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_crossed_banks_Capture",
+      "family": "crossed_banks",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "score_crossed_banks_State",
+      "family": "crossed_banks",
+      "passed": false,
+      "detail": "skipped due to hard check failure"
+    },
+    {
+      "id": "pooled_Expression",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "incomplete scored regimes due to hard check failure"
+    },
+    {
+      "id": "pooled_Phase",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "incomplete scored regimes due to hard check failure"
+    },
+    {
+      "id": "pooled_Activity",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "incomplete scored regimes due to hard check failure"
+    },
+    {
+      "id": "pooled_Capture",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "incomplete scored regimes due to hard check failure"
+    },
+    {
+      "id": "pooled_State",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "incomplete scored regimes due to hard check failure"
+    }
+  ],
+  "summary": {
+    "output_sha256": "ef2a4b37ff5b35c37a3202a28d45aa118b97db1d2e0048317e45b897f996f5c3",
+    "total_verify_sec": 62.62,
+    "reference_sec": 36.09,
+    "worker_wall_sec": 26.47,
+    "peak_rss_mib": 859.0,
+    "pooled_ratios": null
+  }
+}

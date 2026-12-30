@@ -1,87 +1,94 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit Report
+# Role C · Round 2 Independent Engineering, Real-Systems & Anonymity Audit (`bme-207-bioinformati-megapx-fast-and-space`)
 
 - **Task ID**: `bme-207-bioinformati-megapx-fast-and-space`
-- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (CPU-only: `gpus = 0`, `cpus = 2`, `memory_mb = 4096`)
-- **Decision**: **`ready_for_luna`**
-- **Audit Score**: **95 / 100**
+- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (`bmebench-base-compbio-gpu:arm64`, CPU-only `gpus = 0`)
+- **Audit Round**: Round 2
+- **Verdict**: **`ready_for_luna`**
+- **Score**: **`97 / 100`**
 - **Defects**: `0`
 
 ---
 
-## 1. Strict Full-Text 2025–2026 Paper & Upstream Repo Grounding
+## 1. Paper & Official Upstream Repo Grounding (Iron Law Verification)
 
 | Requirement | Verified Evidence | Status |
 |---|---|---|
-| Publication Year `in (2025, 2026)` | `seed_spec.json`: `pub_year = 2026` (*Bioinformatics* `btag134`, DOI `10.1093/bioinformatics/btag134`); linked bioRxiv preprint posted April 19, 2025 (DOI `10.1101/2025.04.14.648734`). | PASS |
-| Full-Text `paper.txt` (`>= 14,000` chars) & Valid `paper.pdf` | `authoring/.../paper.txt`: **79,890 chars** (`>= 14,000`). `authoring/.../paper.pdf`: valid PDF 1.5, **13 pages**, 1,082,160 bytes (`pdfinfo` verified). | PASS |
-| `PROVENANCE.md` Section/Eq -> Repo Mapping | Maps 6 concrete paper sections/equations/figures (pp. 2–9, Eqs. 1–6, Figs. 1–2, BLOSUM62 extension p. 4) to exact upstream repo paths and line ranges (`src/hibf/hibf_util.cpp`, `src/mutate/sequence.hpp`, `src/mutate/mutate.cpp`, `data/matrix/blosum62`, `src/megax_util/minimiser_hashes.hpp`). | PASS |
-| Pinned `upstream-repo/` & `head_sha` | `git -C upstream-repo rev-parse HEAD` returns `dcb1846411ff13291f264df4d6c7f0dcc7c90784`, matching `seed_spec.json` and `PROVENANCE.md`. | PASS |
-| Substantive Upstream Source Integration on Critical Path | `environment/src/scores` is byte-identical to `upstream-repo/data/matrix/blosum62`. `environment/src/engine.hpp` directly integrates upstream `AminoAcidsProcessing` (`INDEX_TO_AMINO_ACID`, `CHAR_TO_INT`, `mapCharToIndex`), `qMerizeSequence`, `PairHash`, `MatrixSearchResults`, `Mutate` (`loadMatrix`, `processMatrix`, `scoreGetter`, `calculateQmerScore`, `scoring`), and `HIBF::buildSingleIBF` (with portable 64-lane SplitMix64 `Filter`). `tests/unit_antibypass.cpp` enforces `buildSingleIBF` execution on the critical path (`ctrl2_standalone_bypass = 0.0`). | PASS |
+| Publication year in `(2025, 2026)` | `seed_spec.json`: `pub_year = 2026` (*Bioinformatics*, `btag134`, DOI `10.1093/bioinformatics/btag134`; bioRxiv preprint Apr 19, 2025) | **PASS** |
+| Valid `paper.pdf` on disk | `authoring/.../paper.pdf` -> valid 13-page PDF (`PDF 1.5`, 1,082,160 bytes, verified via `file -L` and `pdfinfo`) | **PASS** |
+| Full-text `paper.txt` (`>= 14,000` chars) | `authoring/.../paper.txt` -> `79,890` bytes | **PASS** |
+| Official `upstream-repo/` & exact `head_sha` | `git rev-parse HEAD` = `dcb1846411ff13291f264df4d6c7f0dcc7c90784` (matches `seed_spec.json`), remote `https://github.com/rki-mf2/megapx` | **PASS** |
+| `PROVENANCE.md` Paper -> Repo mapping | Maps pp. 2–9, Eqs. 1–6, Figs. 1–2 directly to `src/hibf/hibf_util.cpp`, `src/mutate/sequence.hpp`, `src/mutate/mutate.cpp`, `src/megax_util/minimiser_hashes.hpp`, and `data/matrix/blosum62` (all files verified present on disk) | **PASS** |
+| Critical-path upstream source integration | `environment/src/scores` is byte-for-byte identical to upstream `data/matrix/blosum62`; `environment/src/engine.hpp` preserves upstream `AminoAcidsProcessing`, `qMerizeSequence`, `Mutate` (`loadMatrix`, `processMatrix`, `calculateQmerScore`, `scoring`), `Filter`, `HIBF::buildSingleIBF`, `HIBF::partition`, and `HIBF::multiIndexing`. Both standalone bypass controls (`ctrl2_b_bypass` and oracle-cost `ctrl2_a_bypass`) score `0.0` via `buildSingleIBF` instrumentation + collision injection. | **PASS** |
 
 ---
 
-## 2. Day-1 Anonymity & Hygiene Audit
+## 2. Day-1 Anonymity & Zero Provenance Leak Audit
 
-- **Agent-visible files scanned**: `instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/Makefile`, `environment/smoke.sh`, `environment/CONTRACT.md`, `environment/src/{engine.hpp,main.cpp,mutate.cpp,hibf_util.cpp,scores}`, plus `solution/{solve.sh,mutate.cpp,hibf_util.cpp}`. No task-root `README.md` exists.
-- **Provenance & infrastructure leak grep**: Checked for paper title, `megapx`, authors (`lutfi`, `holstein`, `andreotti`, `muth`), venue (`bioinformatics`), `rki-mf2`, DOIs (`10.1093`, `10.1101`, `btag134`, `648734`), `biorxiv`, `arxiv`, `github.com`, `gitlab.com`, local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), `labdata`, `/data/shared`, and domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-  - **Result**: **0 matches** across all agent-visible files and `solution/`. Only match in `tasks/.../` is `tests/NOTICE` (standard MIT copyright attribution inside non-agent-visible `tests/`).
-- **`task.toml` hygiene**: `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T05_CSB"`, `gpus = 0`, `cpus = 2`, `memory_mb = 4096`, `verifier.timeout_sec = 600.0`, and **no `[verifier.environment]`**.
-- **Canonical hash hygiene**: `sha256sum -c ../../tests/canonical/sha256sums.txt` inside `environment/src/` passed `OK` for `main.cpp`, `engine.hpp`, and `scores`.
-- **Docker hygiene**: No leftover `bme-207` containers or stray verification images.
+- **Agent-visible files** (`instruction.md`, `task.toml`, `environment/**`): Case-insensitive grep for paper title, author surnames (`Lutfi`, `Holstein`, `Andreotti`, `Muth`), venue (`Bioinformatics`), tool/repo names (`megapx`, `rki-mf2`), DOIs/IDs (`btag134`, `648734`, `10.*`), URLs (`github`, `gitlab`, `arxiv`, `biorxiv`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), group (`labdata`), `/data/shared`, and domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`) returned **zero matches** (`CLEAN_AGENT_VISIBLE`).
+- **Task directory** (`tasks/bme-207-bioinformati-megapx-fast-and-space/**`, excluding hidden `tests/NOTICE` which preserves the upstream MIT license outside the public image): **zero matches** (`CLEAN_ALL_TASK_DIR`). No task-root `README.md`.
+- **`task.toml`**: `author_name = "BME-Bench"`, no `[verifier.environment]`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 720.0`.
 
 ---
 
-## 3. Real-BME-Systems Authenticity & Container Gate
+## 3. Real-BME-Systems Authenticity Gate
 
-- **Authentic computational proteomics / bioinformatics engineering**: Implements error-tolerant BLOSUM62 5-mer substitution neighborhood expansion, lossless multi-label interleaved Bloom filter (HIBF) physical layout optimization (biclique cover partitioning + panel packing/sizing), 64-lane SplitMix64 approximate screening, and exact integer confirmation accounting for metaproteomics peptide assignment. Not a JSONL puzzle or generic ML wrapper.
-- **Container & resource compliance**:
-  - `environment/Dockerfile` builds from authorized `bmebench-base-compbio-gpu:arm64`, preserves default `root` user, and copies only local workspace files with zero network access.
-  - CPU-only (`gpus = 0`), no `docker-compose.yaml` required.
-  - Strict `2304 MiB` (`2.25 GiB <= 3 GiB`) `RLIMIT_AS` enforced per candidate process; Role A measured `291.89 MiB` container peak (`<< 3 GiB`).
-  - 100% offline and deterministic (byte-identical double-run under unprivileged `nobody` verified by `unprivileged_determinism`).
-
----
-
-## 4. Anti-Shortcut, Fairness & Baseline Discrimination Audit
-
-- **Anti-shortcut**: Lossless biclique cover + multi-panel HIBF layout optimization under 6 simultaneously competing resource limits (`storage`, `build_writes`, `read_traffic`, `false_dispatches`, `peak_panel`, `update_fanout`) is a genuine NP-hard systems optimization problem, neither self-fuzzable nor KKT-self-certifiable. `CONTRACT.md` defines exact semantics, framing, and rational caps without leaking any algorithmic recipe.
-- **`solution/solve.sh` integrity**: Copies `/solution/{mutate,hibf_util}.cpp` to `/workspace/src/` and runs `make`. Does not read `/tests/`, tamper with canonical files, or cheat.
-- **Baseline discrimination (`b-controls/logs/*` verified against `B-REPORT.md`)**:
-  - `ctrl1_nop`: `0.0` (`3/23` passed; fails `Mutate` unit test and all 18 cover audits).
-  - `ctrl2_standalone_bypass`: `0.0` (`12/28` passed; caught directly by `unit_and_buildSingleIBF_antibypass` with `calls=0` and fails 3 SLA axes).
-  - `ctrl3_decoupled_static`: `0.0` (`13/28` passed; fails 12/12 scored batches on storage, writes, peak).
-  - `ctrl4_strong_competent` (MinHash 64-perm clustering + flat exact intersection + size-sorted `h=3`): `0.0` (`13/28` passed; fails 12/12 scored batches across all 6 hidden regimes).
-  - `ctrl5_super_strong_exact_support` (sampled reciprocal containment + exact support grouping + fanout-weighted sorting + joint `(h, rows)` search + 6-point threshold sweep, without subset-DP retiling): `0.0` (`13/28` passed; fails 11/12 scored batches across all 6 hidden regimes and **4 mean SLA axes simultaneously**: storage `3.0179 > 2.89`, writes `0.7162 > 0.705`, false `0.2109 > 0.210`, fanout `4.9414 > 4.73`).
-- **Oracle headroom assessment**:
-  - Across the 6 primary 12-batch mean SLAs on Role B's independent hidden suite, the un-tuned oracle achieves **+21.7% average headroom** (`+20.53%` storage, `+14.67%` build writes, `+28.92%` read traffic, `+15.55%` false dispatches, `+17.72%` peak panel, `+32.79%` update fanout) and `+10.17%` to `+31.13%` across the worst-of-12 single-batch maxima. Because all 6 metrics are 100% deterministic functions of the layout and fixed queries (zero host-load timing or stochastic variance), this headroom is robust and fair.
-  - Non-blocking minor observation: `solution/mutate.cpp` uses a `static` cache keyed only by `Key`, which is valid per `CONTRACT.md` (one batch / one `L` per process) and passed `unit_antibypass.cpp` cleanly because unit cases had disjoint 5-mers across `L=4` and `L=5`.
+- **Domain & Computation**: Authentic C++20 computational proteomics de novo peptide-to-proteome screening engine using BLOSUM62 5-mer neighborhood expansion, 64-lane interleaved Bloom filter (`HIBF::buildSingleIBF`) multi-indexing, exact binary-search assignment confirmation (`100*C[q,b] >= D*y`), multi-epoch dual-feed cohort revisions with overlapping accessions and withdrawals, and 3-channel (`p mod 3`) immutable panel striping with 3-epoch retirement quarantine. Not a synthetic JSONL puzzle or generic black-box ML wrapper.
+- **Container & Resource Hygiene**:
+  - `environment/Dockerfile` uses authorized `bmebench-base-compbio-gpu:arm64`, retains default `root` user, and copies only `src/`, `CONTRACT.md`, `Makefile`, and `smoke.sh`.
+  - Runs 100% offline deterministically within `RLIMIT_AS = 2304 MiB` (`<= 3 GiB`) and `100 s` wall timeout per build/run.
+  - `tests/canonical/{engine.hpp,main.cpp,scores}` SHA-256 hashes match `environment/src/` byte-for-byte; `tests/engine_instrumented.hpp` differs from `environment/src/engine.hpp` solely in the `VerifierHooks` instrumentation around `buildSingleIBF`.
 
 ---
 
-## 5. Ground-Truth Spot-Check (`tests/` vs `CONTRACT.md`)
+## 4. Anti-Shortcut, Fairness & Control Discrimination Gate
 
-Three critical hidden verifier assertions were audited directly against `environment/CONTRACT.md`:
-
-1. **BLOSUM62 5-mer expansion & base-20 encoding** (`tests/auditor.cpp:74-108, 223-247`; `tests/unit_antibypass.cpp:12-62`):
-   - `AA_ORDER = "ACDEFGHIKLMNPQRSTVWY"` (digits `0..19`, first residue MSB), `*` splits proteins, segments `<5` residues excluded, inclusive score cutoff `score(u, v) >= score(u, u) - L` (`L in {4, 5}`). Verified `src/scores` is symmetric and strictly diagonally dominant (`mat[a][a] > mat[a][b]` for all `a != b`), so per-position non-negative loss pruning in `auditor.cpp` is mathematically exact. Matches `CONTRACT.md` 100%.
-2. **Exact integer confirmation `100 * C[q,b] >= D * y` & binary framing** (`tests/auditor.cpp:447-513`):
-   - `y = seq.size() - 4`, `A_qb = (100ULL * C_row[b] >= (uint64_t)q_D[q] * y) ? 1u : 0u`, cell value `R_row[b] + 256u * A_qb` (`q` outermost, `b` innermost), followed by `Q` row sums and `B` column sums as little-endian `uint32_t`, checking exact EOF. Edge test `E2_threshold_integer_exact` explicitly exercises integer boundary `600 >= 595` (`D=85, y=7`) vs `600 < 602` (`D=86, y=7`). Matches `CONTRACT.md` 100%.
-3. **Exact lossless biclique cover & exact rational SLA limits** (`tests/auditor.cpp:365-445`; `tests/grade.py:34-52, 118-129`):
-   - Bitset cover audit checks all `B * 3,200,000` `(bin, key)` pairs with zero sampling (`duplicate`, `spurious`, and `missing` all rejected), `storage_bits <= 800,000,000`, and `F_total` sums `lane.t_cnt` per `(query position, firing lane)` where `key not in lane.words` (preserving position/query multiplicity). All 12 `Fraction` limits in `grade.py` match `CONTRACT.md` verbatim.
-
----
-
-## 6. Verified Native Harbor 0.28.0 Receipts (No Redundant Re-Run)
-
-| Run | Artifact Directory | `reward.txt` | `exception_info` | `reward_valid` | `results.json` Summary | Elapsed |
-|---|---|---:|---|---|---|---:|
-| `oracle` | `synth/b-verify-jobs/bme-207-bioinformati-megapx-fast-and-space-oracle/bme-207-bioinformati-megapx-fast__ufZXCwJ` | **`1.0`** | `null` | `true` | **28 / 28 passed** (all 8 families + 6 aggregate mean SLAs) | 22.509 s |
-| `nop` | `synth/b-verify-jobs/bme-207-bioinformati-megapx-fast-and-space-nop/bme-207-bioinformati-megapx-fast__LCGxhNF` | **`0.0`** | `null` | `true` | **3 / 23 passed** (fails `unit_and_buildSingleIBF_antibypass`, all 6 edge cases, all 12 scored batches) | 11.266 s |
-
-- Both trials share identical `task_checksum = b59df9bcba3cc95deca3b4d1d100ed94452f8b9fa142fd5da92ff10e89f5293e`, executed strictly after the latest task file modification (`tests/workloads.py` at `17:15:24.114+08`, oracle started `17:15:24.834+08`).
+- **Non-shortcuttable & Leak-free**: `CONTRACT.md` defines the exact interface, stream handshake, reference semantics, layout/channel accounting, and exact decimal limits without leaking closed-form partitioning/packing recipes. Not self-fuzzable or self-certifiable.
+- **100% Fair Contract Alignment**: Every tested rule—fixed-file integrity, `1 MiB` source cap, `2304 MiB` AS limit, `384 MiB` stdout limit, `800,000,000`-bit storage cap, exact reference cover, duplicate-image ban, `p mod 3` channel continuity, `U`/`V`/`G`/`H` equations, `F` pre-dedup false dispatch counting, exact integer threshold `100*C[q,b] >= D*y`, and all 6 pooled/regime decimal limits—is explicitly specified in `instruction.md` and `environment/CONTRACT.md`. Runtime does not enter any cost formula (zero host-load flakiness).
+- **Oracle Integrity**: `solution/solve.sh` only copies `/solution/{mutate,hibf_util}.cpp` into `src/` and runs `make`. Neither file reads `/tests/`, accesses external state, or cheats.
+- **Control Discrimination (Verified on Frozen `tests/` Receipts in `b-controls/logs/r2/frozen/`)**:
+  - `ctrl1_nop`: `reward = 0.0` (`5/61`)
+  - `ctrl2_b_bypass` (standalone bypass): `reward = 0.0` (`31/61`)
+  - `ctrl2_a_bypass` (oracle-cost filter bypass): `reward = 0.0` (`59/61`, caught by `direct_member_antibypass`)
+  - `ctrl3_b_decoupled` (static 1-lane/bin): `reward = 0.0` (`33/61`)
+  - `ctrl4_strong_baseline` (competent heuristic with ownership reconciliation, support factoring, and greedy channel-balanced panel placement): `reward = 0.0` (`51/61` — fails `transfer` across all 6 regimes and mean `0.6689 > 0.540`, plus `quarantine_peak` mean `1.6523 > 1.555` and 3 regimes)
+  - `ctrl5_r1_winner` (Round 1 winning `gpt-6.2-sol medium` strategy): `reward = 0.0` (`47/61` — fails `quarantine_peak` `4.2218 > 1.555` and `transfer` `1.5182 > 0.540` across all 6 regimes)
+  - `ctrl6_r0_winner` (Round 0 winning strategy): `reward = 0.0` (`47/61` — fails `quarantine_peak` `10.2603 > 1.555` and `transfer` `3.4543 > 0.540` across all 6 regimes)
 
 ---
 
-## Verdict
+## 5. Verified Native Harbor 0.28.0 Receipts (No Redundant Re-Run)
 
-All mandatory authenticity, paper/repo grounding, anonymity, fairness, ground-truth soundness, baseline discrimination, and native Harbor 0.28.0 receipt checks pass with zero defects. **Approved as `ready_for_luna` (score 95/100).**
+Inspected directly in `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/` (timestamps `19:55:26` and `19:55:57`, strictly after all task/verifier edits at `19:15`–`19:44`):
+
+| Run | Trial Dir | `reward.txt` | `exception_info` | Checks Passed | Verifier Elapsed | Timeout Margin |
+|---|---|---:|---|---:|---:|---:|
+| **Harbor Oracle** | `bme-207-bioinformati-megapx-fast-and-space-oracle/bme-207-bioinformati-megapx-fast__ovtMxj3` | **`1.0`** | `null` | **61 / 61** (all 11 families) | `27.334 s` | `26.3×` (`720 s`) |
+| **Harbor NOP** | `bme-207-bioinformati-megapx-fast-and-space-nop/bme-207-bioinformati-megapx-fast__kfjsKrz` | **`0.0`** | `null` | **5 / 61** (`56` failed) | `8.978 s` | — |
+
+### Oracle Headroom Verification (from Harbor Oracle `verifier/results.json`)
+
+All 6 axes exceed the `>= 15%` fair oracle headroom requirement on both the 6-regime mean and the worst single regime:
+
+| Axis | 6-Regime Mean | Mean Limit | Mean Headroom | Worst Regime Headroom |
+|---|---:|---:|---:|---:|
+| `active_storage` | `3.800554` | `4.560` | **+16.65%** | **+18.02%** (`regime_4`) |
+| `build_writes` | `0.930508` | `1.170` | **+20.47%** | **+17.97%** (`regime_4`) |
+| `read_traffic` | `15.153063` | `20.050` | **+24.42%** | **+24.43%** (`regime_1`) |
+| `false_dispatches` | `0.233574` | `0.295` | **+20.82%** | **+17.20%** (`regime_2`) |
+| `quarantine_peak` | `1.258798` | `1.555` | **+19.05%** | **+15.73%** (`regime_3`) |
+| `transfer` | `0.434408` | `0.540` | **+19.55%** | **+19.72%** (`regime_3`) |
+
+---
+
+## 6. Direct Ground-Truth Spot-Checks (`tests/` vs `CONTRACT.md`)
+
+1. **Channel Striping, Continuity & 3-Epoch Quarantine (`tests/stream_auditor.cpp` L641–685, `tests/grade.py` L77–106)**: Confirmed exact match to `CONTRACT.md` — panel `p` is assigned channel `d = p % 3`; panel image identity checks both SHA-256 and exact raw `uint32_t` vector equality from `n` through the last key; duplicate panel images within an epoch are rejected across all channels; `U[d,e]` is 0 at `e=0`; `G[d,e] = U[d,e] + U[d,e-1] + U[d,e-2]`; `quarantine_peak` takes `max_{e=0..4}` and `transfer` averages `e=1..4` using exact `fractions.Fraction` against exact inclusive decimals matching the `CONTRACT.md` table.
+2. **Pre-Dedup False Dispatches & Exact Integer Threshold (`tests/stream_auditor.cpp` L741–776)**: Confirmed `F` adds `t[j]` for every firing lane `j` whose `K[j]` omits query word `x` before per-bin position deduplication, while `R[q,b]` counts each position at most once per bin via `seen_pos[b] != pos_mark`, and `A[q,b] = (100ULL * C[b] >= uint64_t(D) * y)` with zero floating-point rounding.
+3. **Direct Anti-Bypass & Collision Injection (`tests/direct_test.cpp` L329–518)**: Confirmed `direct_test.cpp` verifies 1:1 `buildSingleIBF` invocation on externally constructed layouts and injects collision bits for non-member `WWWWW` into two lanes of panel 0 sharing bin 4, proving `R` reflects injected filter collisions (deduplicated per position) while `A` remains exact (`C=3/5 < 80% => A=0` despite `R=5`).
+4. **Workload Contract Compliance (`tests/workloads.py` & Oracle `E_epochs`)**: Verified `validate_and_write_stream` enforces all contract bounds (`B<=512`, `T<=5`, `L in {4,5}`, cohort immutability, collection sizes, query grammar) and actual scored regimes stay well within contract ceilings (`max_E = 3.76M <= 35M`, `sum_E = 18.70M <= 88M`).
+
+---
+
+## 7. Final Decision
+
+All hard-reject gates pass cleanly with zero defects, strong multi-axis control separation (including Round 0 and Round 1 winners and a strong competent heuristic baseline), verified Harbor 0.28.0 receipts (`oracle = 1.0`, `nop = 0.0`), and `15.73%–24.43%` fair oracle headroom across every axis. Approved as **`ready_for_luna`** (`score = 97`).

@@ -5,9 +5,9 @@ static vector<Keys> clusters(const Bins& bins) {
     const unsigned n=bins.size();
     vector<Keys> count(n,Keys(n));
     {
-        Bins posting(3200000);
+        Bins posting(3200000/13+1);
         for(unsigned b=0;b<n;b++)
-            for(Key x:bins[b]) if(x%23==0) posting[x].push_back(b);
+            for(Key x:bins[b]) if(x%13==0) posting[x/13].push_back(b);
         for(auto& list:posting) for(Key a:list) for(Key b:list) count[a][b]++;
     }
     vector<bool> taken(n);
@@ -25,11 +25,15 @@ static vector<Keys> clusters(const Bins& bins) {
     return groups;
 }
 
-static vector<Lane> factor(const Bins& bins,const vector<Keys>& groups,double threshold){
+static vector<Lane> factor(const Bins& bins){
+    auto groups=clusters(bins);
     vector<Lane> lanes;
     vector<unsigned> mask(3200000);
     double avg=0;
-    for(auto& bin:bins) avg+=bin.size()/double(bins.size());
+    unsigned active=0;
+    for(auto& bin:bins) if(bin.size()) {avg+=bin.size(); active++;}
+    if(!active) return {};
+    avg/=active;
     for(auto& g:groups){
         Bins parts(1<<g.size());
         Keys seen;
@@ -42,43 +46,65 @@ static vector<Lane> factor(const Bins& bins,const vector<Keys>& groups,double th
             parts[mask[x]].push_back(x);
             mask[x]=0;
         }
-        // Preserve the exact supports giving the largest compression, and
-        // fold low-payoff tails into per-reference lanes.
-        for(unsigned m=1;m<parts.size();m++)
-            if(popcount(m)>1 && parts[m].size()*(popcount(m)-1)<avg*threshold){
-                for(unsigned i=0;i<g.size();i++) if((m>>i)&1)
-                    parts[1<<i].insert(parts[1<<i].end(),parts[m].begin(),parts[m].end());
-                parts[m].clear();
+        // A selected support may represent the common component of many
+        // different observed supports. Price its marginal cost after retiling.
+        const unsigned N=parts.size();
+        Keys cost(N),choice(N),supports;
+        for(unsigned m=1;m<N;++m){
+            cost[m]=popcount(m);
+            choice[m]=m&-m;
+            if(parts[m].size()) supports.push_back(m);
+        }
+        for(;;){
+            double best=avg*.26;
+            unsigned pick=0;
+            for(unsigned sub=3;sub<N;sub++) if(cost[sub]>1){
+                double gain=0;
+                for(auto m:supports) if((m&sub)==sub && cost[m]>cost[m^sub]+1)
+                    gain+=(cost[m]-cost[m^sub]-1)*parts[m].size();
+                if(gain>best) best=gain,pick=sub;
             }
+            if(!pick) break;
+            for(unsigned m=pick;m<N;++m) if((m&pick)==pick && cost[m]>cost[m^pick]+1){
+                cost[m]=cost[m^pick]+1;
+                choice[m]=pick;
+            }
+        }
+        Bins packed(N);
+        for(auto m:supports) for(unsigned rem=m;rem;rem^=choice[rem]){
+            auto& dst=packed[choice[rem]];
+            dst.insert(dst.end(),parts[m].begin(),parts[m].end());
+        }
+        parts.swap(packed);
         for(unsigned m=1;m<parts.size();m++) if(!parts[m].empty()){
             Keys labels;
             for(unsigned i=0;i<g.size();i++) if((m>>i)&1) labels.push_back(g[i]);
+            sort(parts[m].begin(),parts[m].end());
             lanes.push_back({move(labels),move(parts[m])});
         }
     }
     return lanes;
 }
-// A unit of false traffic on a long label list costs more than on a singleton.
-// Sort by load corrected for this penalty and jointly price rows and hash count.
-static Layout pack(vector<Lane> lanes, double E, unsigned B){
+// Balance the expected dispatch cost of one more bit across lanes.
+static Layout pack(vector<Lane> lanes) {
     auto weight=[](const Lane& l){return l.words.size()*cbrt(l.labels.size());};
     sort(lanes.begin(),lanes.end(),[&](auto& a,auto& b){return weight(a)>weight(b);});
     Layout result;
     for(unsigned p=0;p<lanes.size();){
-        unsigned end=min(p+64, unsigned(lanes.size()));
+        unsigned end=min(p+64,unsigned(lanes.size()));
         double sum=0;
         for(unsigned i=p;i<end;i++) sum+=lanes[i].words.size();
-        double best=1e20;
+        double best=1e30;
         Panel winner{};
-        for(unsigned h=1;h<=5;h++){
-            for(double density=3;density<32;density+=.25){
-                unsigned rows=min(unsigned(3.25*E/B),unsigned(ceil(density*sum/(end-p))));
+        for(unsigned h=2;h<=4;h++){
+            for(double density=4;density<=28;density+=.25){
+                unsigned rows=clamp(unsigned(ceil(density*sum/(end-p))),1u,2000000u);
                 double loss=0;
                 for(unsigned i=p;i<end;i++){
                     double sat=-expm1(-double(h)*lanes[i].words.size()/rows);
                     loss+=pow(sat,h)*lanes[i].labels.size();
                 }
-                double cost=(64*rows+2.8*sum*h)/E+(9*loss+.26*64*h)/B;
+                double cost=64*rows+2.*sum*h+(105*loss+.18*64*h)*sum/(end-p);
                 if(cost<best){
                     best=cost;
                     winner={rows,h,{}};
@@ -88,35 +114,69 @@ static Layout pack(vector<Lane> lanes, double E, unsigned B){
         for(;p<end;p++) winner.lanes.push_back(move(lanes[p]));
         result.push_back(move(winner));
     }
-    return result;
+    // Balance physical panel bytes within each cohort under the exact
+    // slot quotas of the striped descriptor table. Start with the largest.
+    auto size=[](const Panel& p){
+        unsigned bits=p.rows*64;
+        for(auto& l:p.lanes) bits+=64+16*l.labels.size();
+        return bits;
+    };
+    sort(result.begin(),result.end(),[&](auto& a,auto& b){return size(a)>size(b);});
+    Layout ordered(result.size());
+    unsigned next[3]={0,1,2}, used[3]={};
+    for(auto& p:result){
+        unsigned best=3;
+        for(unsigned d=0;d<3;d++) if(next[d]<result.size() &&
+            (best==3 || used[d]<used[best] ||
+            (used[d]==used[best] && next[d]>next[best]))) best=d;
+        used[best]+=size(p);
+        ordered[next[best]]=move(p);
+        next[best]+=3;
+    }
+    return ordered;
+
+}
+
+static Layout makeLayer(const Bins& layer){
+    return pack(factor(layer));
+}
+
+static void deduct(Bins& remaining,const Layout& layer){
+    for(auto& panel:layer) for(auto& lane:panel.lanes) for(auto b:lane.labels){
+        auto& keys=remaining[b];
+        Keys diff;
+        set_difference(keys.begin(),keys.end(),lane.words.begin(),lane.words.end(),back_inserter(diff));
+        keys.swap(diff);
+    }
 }
 
 Layout HIBF::partition(const Bins& bins) {
-    double E=0, B=bins.size();
-    for(auto& b:bins) E+=b.size();
-    Layout winner;
-    double best=1e20;
-    const auto groups=clusters(bins);
-    for(double threshold:{.28,.34,.38,.42,.46,.52,.58}) {
-        auto layout=pack(factor(bins,groups,threshold),E,B);
-        double bits=0,writes=0,reads=0,extra=0,links=0,peak=0;
-        for(auto& p:layout) {
-            bits+=64*p.rows;
-            peak=max(peak,p.rows*B/E);
-            reads+=64*p.hashes;
-            for(auto& l:p.lanes) {
-                double m=l.words.size(),a=l.labels.size();
-                bits+=64+16*a;
-                writes+=p.hashes*m;
-                links+=a;
-                extra+=a*pow(-expm1(-double(p.hashes)*m/double(p.rows)),p.hashes);
-            }
+    if(!refresh) saved[0]=makeLayer(sources[0]);
+    auto remaining=bins;
+    deduct(remaining,saved[0]);
+    unsigned changed=refresh ? (refresh-1)*2+revision : 4;
+    if(refresh) for(unsigned i=0;i<4;i++)
+        if(i!=changed) deduct(remaining,cache[i]);
+    for(unsigned i=0;i<4;i++) if(!refresh || i==changed) {
+        unsigned s=i/2+1;
+        Bins layer(bins.size());
+        for(unsigned b=0;b<bins.size();b++) if(cohort[s][b]==i%2){
+            auto& a=remaining[b];
+            auto& v=sources[s][b];
+            set_intersection(a.begin(),a.end(),v.begin(),v.end(),back_inserter(layer[b]));
         }
-        // Balance predicted normalized violation against the pooled targets.
-        double cost=max({bits/E/2.89,writes/E/.705,reads/B/3.80,extra/B/.210,links/B/4.73,peak/3.95});
-        if(cost<best){best=cost;winner=move(layout);}
+        cache[i]=makeLayer(layer);
+        deduct(remaining,cache[i]);
     }
-    return winner;
+    Layout result=saved[0];
+    for(auto& layer:cache) result.insert(result.end(),layer.begin(),layer.end());
+    // A surviving copy in a different feed may be the sole remaining
+    // witness for an incidence that used to belong to the revised cohort.
+    vector<Lane> spill;
+    for(unsigned b=0;b<remaining.size();b++) if(!remaining[b].empty())
+        spill.push_back({{b},move(remaining[b])});
+    for(auto& panel:pack(move(spill))) result.push_back(move(panel));
+    return result;
 }
 void HIBF::multiIndexing(const Bins& bins,const Layout& layout,
                          const std::vector<Query>& queries) {

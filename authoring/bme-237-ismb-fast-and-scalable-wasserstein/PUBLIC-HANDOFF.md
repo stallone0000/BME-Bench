@@ -1,0 +1,18 @@
+# Round 2 public handoff
+
+All public task files are listed below relative to the task root. The hashes cover the exact file bytes. Source review and a recursive scan found no publication or repository identifiers, personal or machine identifiers, private paths or mirror URLs. The generic license text is unchanged. There are no archives, symlinks, external downloads or public performance fixtures. The only example is a single interface check.
+
+```text
+000c330f49ad51361d01be67b70d53a12a798dc7b3e37296236ce3a0e25a5e0f  environment/CONTRACT.md
+379cc162e19e3393406bbc95c326b97589fa1b2f8b83fdb986a5e91385091ef2  environment/Dockerfile
+3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986  environment/LICENSE
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/panel/__init__.py
+68c56ab0cc32f5e9dea38fd09253d789283fbbc371a659c1e7f012647bbfce63  environment/panel/geometry.py
+8795ca06479be21902ff7b69fbba075ab4854982a90792ff6f886c88872ceeae  environment/panel/layers.py
+c2d5a38abe48cb3803748605b52afbd70efc8871936e630359beb69dbd19335c  environment/panel/models.py
+d75206defc11237be78a438076d212e03809751fb4dc830707e7af1acaf8ec67  environment/panel/ot.py
+3928f3e733b2868c8afe062d345931afdc1d625bb0dc9a19cedbe9c0b35fdd61  environment/run.py
+e1dca28acd3c7bd83009adb1b1da8e35c68abab9b45d78b1db5cd0a64d2ab437  environment/smoke.py
+4d90b58f6d203e8d87491208259b5881b42664f878ddca91962f73ec18f03e52  instruction.md
+f95895b2d011d32a5fa04a522e75d095113ee9cf884fda6ca1e1c1c7e3a5e1b7  task.toml
+```

@@ -1,0 +1,64 @@
+        # Keep the joint distribution but factor the transition along its axes.
+        n, frames, _ = batch['y'].shape
+        cell = np.empty((n, frames, 3, 11, 2))
+        capture = np.empty((n, frames, 3))
+        for lo in range(0, n, 16):
+            sl = slice(lo, lo + 16)
+            deck = profiles[sl]
+            b = len(deck)
+            power = np.expm1(deck)
+            emissions = []
+            for t in range(frames):
+                genes = batch['panel'][t]
+                x = power[..., genes]
+                obs = batch['y'][sl, t]
+                weights = batch['mix'][t]
+                ll = np.zeros((b, 11, 11, 11, 3))
+                for g in range(len(genes)):
+                    a, c, d = x[..., g].transpose(1, 0, 2)
+                    mu = (a[:, :, None, None, None] * weights[:, 0]
+                          + c[:, None, :, None, None] * weights[:, 1]
+                          + d[:, None, None, :, None] * weights[:, 2])
+                    mu *= batch['gain'][t, g]
+                    mu += batch['background'][t, g]
+                    ll += np.log(mu) * obs[:, g, None, None, None, None] - mu
+                rel = ll - ll.max((1, 2, 3, 4), keepdims=True)
+                emissions.append(np.exp(np.maximum(-165,rel)).astype('d').reshape(b,11,1,11,1,11,1,3))
+
+            # Project each joint update onto four chain marginals. Iterate
+            # cavity likelihoods in both directions, retaining speed memory.
+            init = batch['prior'][sl]
+            prior = [*init.transpose(1,0,2),np.tile(batch['initial'],(b,1))]
+            transitions = [[*batch['step'][t],batch['switch'][t]] for t in range(frames)]
+            def norm(x):
+                return x/x.sum(1,keepdims=True)
+            def messages(incoming,t):
+                a,c,d,h = [x.reshape(b,11,2).sum(2) for x in incoming[:3]]+[incoming[3]]
+                L = emissions[t].reshape(b,11,11,11,3)
+                q = np.einsum('bijkm,bm->bijk',L,h)
+                w = np.einsum('bijk,bk->bij',q,d)
+                calls = [np.einsum('bij,bj->bi',w,c),np.einsum('bij,bi->bj',w,a),
+                         np.einsum('bijk,bi,bj->bk',q,a,c)]
+                return [norm(x.repeat(2,axis=1)) for x in calls]+[
+                    norm(np.einsum('bijkm,bi,bj,bk->bm',L,a,c,d))]
+            future = [[np.ones_like(x) for x in prior] for t in range(frames)]
+            for sweep in range(6):
+                past=[]
+                p=prior
+                for t in range(frames):
+                    f=[x@A for x,A in zip(p,transitions[t])]
+                    past.append(f)
+                    ell=messages([x*y for x,y in zip(f,future[t])],t)
+                    p=[norm(x*y) for x,y in zip(f,ell)]
+                for t in reversed(range(frames)):
+                    incoming=[x*y for x,y in zip(past[t],future[t])]
+                    ell=messages(incoming,t)
+                    post=[norm(x*y) for x,y in zip(incoming,ell)]
+                    cell[sl,t]=np.stack(post[:3],1).reshape(b,3,11,2)
+                    capture[sl,t]=post[3]
+                    if t:
+                        prop=[norm((x*y)@A.T) for x,y,A in zip(future[t],ell,transitions[t])]
+                        if sweep:
+                            prop=[.65*x+.35*y for x,y in zip(prop,future[t-1])]
+                        future[t-1]=prop
+        return .98*cell+.02/22,.98*capture+.02/3

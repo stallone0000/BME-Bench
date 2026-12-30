@@ -1,77 +1,89 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-190-npjdigitalme-predict-gbm-a-multice` (Round 1)
+# Role C Independent Audit Report — `bme-190-npjdigitalme-predict-gbm-a-multice` (Round 2)
 
-**Verdict**: `ready_for_luna`  
-**Score**: `96 / 100`  
-**Real Defects**: `0`
-
----
-
-## 1. Iron Law — 2025–2026 Full-Text Paper & Official Upstream Repo Verification
-
-| Check | Status | Verified Evidence |
-|---|---|---|
-| `pub_year in (2025, 2026)` | PASS | `seed_spec.json`: `pub_year = 2026` (*npj Digital Medicine*, DOI `10.1038/s41746-026-03194-0`, arXiv `2509.13360v2`, 15 Mar 2026). |
-| `paper.pdf` valid PDF on disk | PASS | `pdfinfo` confirms valid PDF 1.7, 17 pages, `4,936,078` bytes, matching title & authors (*PREDICT-GBM: A multi-center platform to advance personalized glioblastoma radiotherapy planning*, L. Zimmer et al.). |
-| `paper.txt >= 14,000` chars | PASS | `80,647` bytes on disk, full text matching `paper.pdf`. |
-| `PROVENANCE.md` paper-to-code mapping | PASS | Maps §2, §3, §4, §9, Figs. 2/5/6/7–8, Tables 1–3 to concrete upstream files (`pipeline.py`, `preprocessing/norm_ss_coregistration.py`, `preprocessing/dirac.py`, `evaluation/evaluate.py`, `evaluation/metrics.py`, `utils/utils.py`), and explicitly documents the Round 1 synthetic acquisition/conservation boundary. All 12 cited files exist in `upstream-repo/`. |
-| `upstream-repo/` exact `head_sha` | PASS | `git rev-parse HEAD` == `e845f0f70563339743600a264725391673761d39` (`https://github.com/brainlesion/predictgbm`), matching `seed_spec.json` and `PROVENANCE.md`. |
-| Substantive upstream integration on critical path | PASS | Task executes directly through the upstream module hierarchy (`pipeline.py`, `preprocessing/norm_ss_coregistration.py`, `evaluation/evaluate.py`, `evaluation/metrics.py`). Immutable SHA-256 checks + module-global call observation enforce integration on every case; `ctrl2_standalone_bypass` scored `0.0` (`10/198`). |
+- **Task ID**: `bme-190-npjdigitalme-predict-gbm-a-multice` (`T10_TDST`, `physics-robotics`)
+- **Verdict**: **`ready_for_luna`**
+- **Audit Score**: **96 / 100**
+- **Defects**: **0**
 
 ---
 
-## 2. Day-1 Anonymity, Hygiene & Zero Provenance Leak Audit
+## 1. Full-Text 2025–2026 Paper & Official Repo Grounding — PASS
 
-- **Agent-visible scan (`instruction.md`, `task.toml`, `environment/**`)**: Case-insensitive regex scan for paper title (`predict-gbm`, `predict_gbm`, `predictgbm`, `multicenter`/`multi-center`), repo/org (`brainlesion`), all author surnames (`zimmer`, `weidner`, `balcerak`, `kofler`, `krupa`, `ezhov`, `cepeda`, `lowengrub`, `menze`, `wiestler`), venue/IDs (`npj`, `10.1038`, `2509.13360`, `arxiv`, `biorxiv`, `github`, `gitlab`) returned **0 matches**. No task-root `README.md` exists.
-- **Full task tree scan (`tasks/bme-190-npjdigitalme-predict-gbm-a-multice/**`)**: Scan for local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), internal paths (`/data/shared`), and domestic mirrors (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`) returned **0 matches**.
-- **License hygiene**: `environment/LICENCE` is byte-for-byte identical to upstream `LICENCE` (Apache 2.0, containing only generic boilerplate copyright, zero paper/author/repo attribution), and modified source files carry changed-file notices.
-- **`task.toml` compliance**: `author_name = "BME-Bench"`, no `[verifier.environment]` block, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`.
-
----
-
-## 3. Real-BME-Systems Authenticity & Container Audit
-
-- **Authentic Biomedical Engineering Computation**: Genuine 3D multi-modal (T1c/T2) diffeomorphic longitudinal glioblastoma MRI registration coupled with orthogonal 4-packet interleaved slice motion (`i[2] % 4` axial T1c, `i[1] % 4` coronal T2) and zero-sum packet gains, opposite-polarity phase-encoding susceptibility distortion (`±B(y)e`), surgical resection cavity missing-tissue deformation recovery (~18 mm reverse expansion), anisotropic physical-margin radiotherapy target construction (`create_standard_plan`, `topk_plan` with `float32(1-d/D)` fallback), and dual recurrence coverage auditing (trilinear baseline occupancy `R` vs mass-conserving follow-up volume deposition `M`). Not a JSONL puzzle and not a black-box `model.fit()` wrapper.
-- **Dockerfile & Runtime Hygiene**: `environment/Dockerfile` uses authorized `FROM bmebench-base-physics-robotics:arm64`, preserves default `root` user, pins `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`, and runs 100% offline deterministically with peak verifier RSS `138.92 MiB` (`<= 3072 MiB` limit).
-
----
-
-## 4. Anti-Shortcut, Fairness & Wrong-Control Discrimination Audit
-
-- **Non-triviality & Anti-Leak**: The inverse problem is genuinely non-convex and ill-posed (not self-fuzzable and not a self-certifiable convex KKT system). `environment/CONTRACT.md` specifies the forward acquisition physics, coordinate conventions, exact mathematical definitions, safeguards, and all 20 ceilings without leaking closed-form solver recipes (e.g., DCT basis, L-BFGS-B, Charbonnier weights, or dropout recovery).
-- **Solution Integrity (`solution/solve.sh`, `refine.py`, `interp.cpp`)**: Verified clean. Compiles a 39-line C++ cubic B-spline + spatial gradient evaluator (`interp.cpp`), adds physical `sampling=spacing` to `evaluation/evaluate.py`, and appends a principled two-stage coarse-to-fine DCT-basis joint variational optimizer (`refine.py`) with zero `/tests/` access, zero cheating, and deterministic CPU execution.
-- **100% Fairness & Headroom**: Every tested invariant, unit convention, tie-breaker, safeguard, and ceiling is explicitly derivable from `instruction.md` + `environment/CONTRACT.md`. Across all 20 continuous ceilings, oracle headroom ranges from **`+15.41%`** (Motion log volume change: `0.0118` vs `0.014`) to **`+37.13%`** (Motion recurrence transport: `0.0251` vs `0.040`), satisfying `>= 15%` headroom on every metric, with `6.08×` runtime headroom (`98.672 s` vs `600 s`). Zero host-load microbenchmarks.
-- **Wrong-Control Discrimination (5/5 Failed `0.0`, Executed After Latest Verifier Edit `16:15:25`)**:
-  - `ctrl1_nop`: `reward=0.0` (`10/198`, pooled disp `3.0872 mm` vs `0.171 mm`).
-  - `ctrl2_standalone_bypass`: `reward=0.0` (`10/198`, proves critical-path integration).
-  - `ctrl3_decoupled_static`: `reward=0.0` (`83/198`, pooled disp `3.0677 mm`).
-  - `ctrl4_strong_competent` (exact `evaluate.py` + Huber 12-DOF affine + smooth receive bias + zero-sum 4-packet `t/a` + coarse-to-fine smooth nonrigid `g` + exact Newton inverse `f`, without joint `±B(y)e`/cavity model): `reward=0.0` (`82/198`, failed all 4 regimes and all 20 ceilings; pooled disp `0.9005 mm`).
-  - `ctrl5_r0_winner` (archived Round 0 winning solver from `gpt-6.2-sol medium`): `reward=0.0` (`141/198`, failed all 4 regimes and all 20 ceilings; pooled disp `1.0648 mm`).
+- **Publication Year & Metadata**: `seed_spec.json` confirms `pub_year = 2026` (within 2025–2026), venue `npj Digital Medicine`, DOI `10.1038/s41746-026-03194-0`.
+- **Full-Text Paper Verification**:
+  - `authoring/bme-190-npjdigitalme-predict-gbm-a-multice/paper.pdf` resolves to a valid 17-page PDF (`PDF document, version 1.7`, 4,936,078 bytes, verified via `file -L` and `pdfinfo`).
+  - `authoring/bme-190-npjdigitalme-predict-gbm-a-multice/paper.txt` exists on disk at **80,647 bytes** (`>= 14,000` chars).
+- **Official Upstream Repo Verification**:
+  - `authoring/bme-190-npjdigitalme-predict-gbm-a-multice/upstream-repo/` resolves via `git rev-parse HEAD` to exact commit `e845f0f70563339743600a264725391673761d39` (matching `seed_spec.json` and `PROVENANCE.md`).
+  - `PROVENANCE.md` maps concrete paper sections/figures/equations (§2, §4, Fig. 2, Fig. 6, Table 2a/b, unnumbered `Coverage = |target ∩ rec| / |rec|`) directly to upstream repo source files and line ranges:
+    - `predict_gbm/preprocessing/norm_ss_coregistration.py` (`read_ants_affine_pre_to_post_mm`, lines 336–361; longitudinal refinement handoff, lines 584–594)
+    - `predict_gbm/evaluation/evaluate.py` (`create_standard_plan` L28, `topk_plan` L49, `generate_distance_fade_mask` L120, `evaluate_tumor_model` L178)
+    - `predict_gbm/evaluation/metrics.py` (`recurrence_coverage`, `is_binary_array`)
+  - Spot-checked the upstream files directly against `environment/preprocessing/norm_ss_coregistration.py`, `environment/evaluation/evaluate.py`, and `environment/evaluation/metrics.py`: the benchmark directly adapts these upstream operators (retaining the Apache-2.0 `LICENCE` with changed-unit headers) and routes execution through immutable `pipeline.evaluate`.
+  - Critical-path integration is enforced via immutable SHA-256 checks + runtime module-global call hooks; Role B's `standalone-bypass` control scores `0.0` (11/45 checks, failing `F1..F7`).
 
 ---
 
-## 5. Role B Native Harbor 0.28.0 Receipts Verification
+## 2. Day-1 Anonymity & Zero Provenance Leak Check — PASS
 
-Verified directly from `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-190-npjdigitalme-predict-gbm-a-multice-{oracle,nop}` (both executed at `16:15:33`–`16:18:11`, strictly after the last task/test file modification at `16:15:25`):
-
-| Run | Trial Dir | `reward.txt` | `exception_info` | `n_errors` | Checks Passed | Elapsed (s) | Peak RSS (MiB) |
-|---|---|---:|---|---:|---:|---:|---:|
-| Harbor `oracle` | `bme-190-npjdigitalme-predict-gbm__RZtiZT9` | `1.0` | `null` | `0` | `198/198` (all 8 families, 160 pairs) | `98.672` | `138.92` |
-| Harbor `nop` | `bme-190-npjdigitalme-predict-gbm__u2Re4uv` | `0.0` | `null` | `0` | `10/198` | `23.390` | `120.36` |
-
-All immutable and starter SHA-256 hashes in `tests/b_grader.py` match `environment/` and `PUBLIC-HANDOFF.md` byte-for-byte. No redundant `harbor run` needed.
+- Full recursive regex audit across `tasks/bme-190-npjdigitalme-predict-gbm-a-multice/` (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`):
+  - **0 hits** for paper title (`PREDICT-GBM`), author surnames, venue (`npj Digital Medicine`), DOI (`10.1038/s41746`), arXiv/bioRxiv IDs (`2509.13360`), GitHub/GitLab URLs (`brainlesion`, `github.com`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal group (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
+  - Only HTTP URLs in `tasks/` are standard Apache 2.0 license URLs in `environment/LICENCE`.
+- `task.toml` verified: `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T10_TDST"`, `verifier.timeout_sec = 600.0`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, and **no** `[verifier.environment]`.
 
 ---
 
-## 6. Ground-Truth Spot-Check (`tests/` vs `environment/CONTRACT.md`)
+## 3. Real-BME-Systems Authenticity & Container Hygiene — PASS
 
-1. **Kuhn 6-tetrahedra cell orientation (`tests/b_metrics.py:min_kuhn_tetrahedra_ratio`)**: Iterates over all 6 permutations of `(0, 1, 2)` from each elementary cell's low corner, maps vertices via `idx * sp + u`, computes `det([m1, m2, m3]) / (sgn(perm) * sp0 * sp1 * sp2)` across all cells including exterior, and enforces strict `> 0.0` for both `f` and `g`. Matches `CONTRACT.md` exactly.
-2. **Jacobian `J(u) = det(I + Du)` (`tests/b_metrics.py:compute_jacobian_det`)**: Uses `np.gradient(u[..., a], sp[b], axis=b, edge_order=1)` (centred interior differences divided by `2 * sp[b]`, 1st-order one-sided differences on faces, no mask-boundary adjustment), enforces `0.45 <= J <= 2.25` at every grid point including exterior, and computes two-direction RMS of `ln J(u) - ln J(u*)` over `brain` (`f`) and `post[0] > 0` (`g`). Matches `CONTRACT.md` exactly.
-3. **`topk_plan` physical fallback & C-order tie-breaking (`tests/b_metrics.py:reference_topk_plan`)**: Checks `int((brain & (scores > 0)).sum()) >= k`; when sparse, computes `d = distance_transform_edt(~pos_in_brain, sampling=sp)` in `float64`, `D = float(d.max())`, and `np.float32(1.0 - d / D)`, with no fallback on fully positive grids; selects `candidates[np.argsort(rank_vals, kind="stable")[-k:]]` so larger C-order flat index wins exact ties. Matches `CONTRACT.md` and `tests/b_phantom_gen.py` unit tests 1–6 exactly.
-4. **Dual recurrence transport (`reference_occupancy` & `reference_deposit`)**: `R` uses float64 `map_coordinates(H, i + f/spacing, order=1, mode="nearest").clip(0, 1)`; `M` clamps `j + g/spacing` to `[0, S-1]` and distributes trilinear corner weights via `np.add.at` without clipping or renormalization, conserving exact total count even on upper grid faces. Matches `CONTRACT.md` and `environment/pipeline.py` identically.
-5. **Follow-up acquisition physics (`tests/b_phantom_gen.py:generate_case`)**: Verifies `S in [28, 34]^3`, `spacing in [3, 6]^3`, orthogonal 4-packet indices (`i[2]%4` ch0, `i[1]%4` ch1) with exact zero-sum translations (RMS in `[1.42, 2.09]`) and gains (`|a| <= 0.139`), opposite-polarity smooth `B(y)` along `e=(1,0,0)` clipped within `[-3.98, 3.98]`, order-3 prefiltered spline sampling (`mode="nearest"`), independently perturbed follow-up skull support, receive bias/scale/offset, localized axial attenuation, zero-padded axis-1 ghosting, and Gaussian noise in `[0.009, 0.0138]`. Matches `CONTRACT.md` 100%.
+- **Authentic Biomedical Engineering Computation**: Genuine 3D longitudinal glioblastoma MRI deformable registration and physical-space radiotherapy target coverage auditing. Solvers must invert coupled multi-stack MRI acquisition physics (shared opposing-sign phase susceptibility distortion `B` with local Jacobian intensity compression `1 + s D_0 B`, zero-sum 4-packet SE(3) rigid motion `R[m,k] = exp([ω[m,k]]×)` and gains, nonlinear anatomical warp composition `p = q + g*(q)` with surgical cavity expansion, smooth receive bias, axial slice attenuation/ghosts, and directional causal slice-history readout `ρ = 0.28 / 0.34`) while enforcing diffeomorphic invariants, conservative trilinear mass transport, and causal radiotherapy target freezing (`15 mm` physical margin Plan 0 + iso-volumetric top-K Plan 1 with anisotropic distance-fade fallback). Not a JSONL puzzle or black-box `model.fit()` wrapper.
+- **Container & Resource Compliance**:
+  - `environment/Dockerfile` uses authorized `FROM bmebench-base-physics-robotics:arm64`, keeps default root user, sets 2-thread CPU caps (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`), and runs 100% offline deterministically on CPU.
+  - Observed peak RSS in Harbor oracle verification: **138.6 MiB** (`<= 3072 MiB` budget).
 
 ---
 
-## 7. Final Recommendation
+## 4. Anti-Shortcut, Fairness & Discrimination Gate — PASS
 
-Approve **`ready_for_luna`** immediately.
+- **Anti-Shortcut**: High-dimensional coupled nonlinear inverse problem with private hidden regimes; `CONTRACT.md` specifies exact forward acquisition physics, interfaces, and metrics without leaking any closed-form solver or optimization recipe.
+- **100% Fairness**: Every tested invariant, coordinate convention (LPS mm, `(0,0,0)` origin, centred affine, pull displacement convention), Plan 0/1 rule (physical Euclidean distance, `float32(1-d/D)` global-`D` fallback, larger C-order flat index tie-breaking), Jacobian/strain/tetrahedra formula, round-trip/duality/joint-risk bound, and all 25 continuous ceilings are explicitly defined in `instruction.md` + `environment/CONTRACT.md`.
+- **Oracle Headroom & Cleanliness**:
+  - All 25 continuous ceilings clear with **`>= +15.22%` headroom** (`+15.22%` on `Compound:log_volume_change` up to `+48.97%` on `Compound:target_displacement`); wall-clock margin is **8.63×** (`69.50 s` vs `600 s`).
+  - `solution/solve.sh` + `solution/refine.py` + `solution/interp.cpp` implement a legitimate C++17 + SciPy L-BFGS-B multiresolution solver; zero `/tests/` access, zero cheating, zero hardcoded outputs.
+- **Wrong-Control Discrimination (Verified on Disk in `b-controls-r2/` & Harbor `nop`)**:
+  - `nop`: `reward = 0.0` (11/45 checks, 7/8 families failed, 0/160 safeguards).
+  - `standalone-bypass`: `reward = 0.0` (11/45 checks, 7/8 families failed).
+  - `decoupled-static`: `reward = 0.0` (16/45 checks, 5/8 families failed `F3..F7`).
+  - `strong-competent-baseline`: `reward = 0.0` (28/45 checks, 3/8 families failed `F4_regime_distortion`, `F6_regime_compound`, `F7_pooled_cohort_and_safeguards`, 15/25 ceilings failed, 14/160 safeguards failed).
+  - Archived Round 1 `r1-winner`: `reward = 0.0` (16/45 checks, 5/8 families failed `F3..F7`, 25/25 ceilings failed, 160/160 safeguards failed).
+
+---
+
+## 5. Native Harbor 0.28.0 Receipts Verification — PASS
+
+Verified directly in `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/`:
+- **Freshness & Checksum Integrity**: Latest task file mtime (`2026-12-30T10:21:09Z`) precedes both Harbor runs (`10:21:20Z` and `10:22:52Z`), and both trials record identical `task_checksum = 1653f1c9680126d924c98ce2e84d1a4828563b44f658e3935d53b477147e59e8`. All 6 workspace SHA-256 hashes in `tests/run_verifier.py` (`PRESERVED_SHA256`, `STARTER_SHA256`) match `tasks/.../environment/` byte-for-byte.
+- **Oracle Receipt** (`bme-190-npjdigitalme-predict-gbm-a-multice-oracle/bme-190-npjdigitalme-predict-gbm__M7DatY2`):
+  - `verifier/reward.txt` = `1.0`
+  - `result.json`: `exception_info: null`, `reward_valid: true`, `verifier_result.rewards.reward: 1.0`
+  - `verifier/results.json`: `45/45` checks passed across all 8 families (`160/160` pairs, `160/160` safeguards), `wall_sec = 69.50 s`, `peak_rss_mib = 138.6 MiB`.
+- **Nop Receipt** (`bme-190-npjdigitalme-predict-gbm-a-multice-nop/bme-190-npjdigitalme-predict-gbm__6zTkipM`):
+  - `verifier/reward.txt` = `0.0`
+  - `result.json`: `exception_info: null`, `reward_valid: true`, `verifier_result.rewards.reward: 0.0`
+  - `verifier/results.json`: `11/45` checks passed (7/8 families failed, `0/160` safeguards), `wall_sec = 25.11 s`, `peak_rss_mib = 120.2 MiB`.
+
+---
+
+## 6. Ground-Truth Mathematical Spot-Checks (`tests/` vs `CONTRACT.md`) — PASS
+
+1. **6-Tetrahedra Strict Orientation (`tests/metrics_verifier.py:min_tetrahedron_ratio`)**: Verified all 6 axis permutations and their parity signs (`(0,1,2):+1`, `(0,2,1):-1`, `(1,0,2):-1`, `(1,2,0):+1`, `(2,0,1):+1`, `(2,1,0):-1`), mapped vertex displacements `X + u`, successive edge scalar triple product `(v1-v0)·((v2-v1)×(v3-v2)) / (sgn * prod(spacing))`, and strict positivity (`tet_min > 0.0`) across all grid cells including exterior. Exact match with `CONTRACT.md`.
+2. **Jacobian & Trace-Free Green–Lagrange Strain (`tests/metrics_verifier.py:jacobian_and_strain`)**: Verified `np.gradient(..., sp[b], axis=b, edge_order=1)` matches centred interior / first-order one-sided face differences without mask-boundary adjustment, `F = I + Du`, `C = FᵀF` via `einsum("...ka,...kb->...ab", F, F)`, `S = 0.5 * (C - (tr(C)/3) I)`, and 9-entry squared Frobenius norm. Exact match with `CONTRACT.md`.
+3. **Acquisition Physics, Plan 1 Tie-Breaking/Fallback & Adjoint Duality (`tests/phantom_gen.py`, `tests/metrics_verifier.py`)**:
+   - Verified `q = c + t[m,k] + R[m,k](y - c + s B e)`, `p = q + g*(q)` (trilinear edge-clamped), `order=3` spline with `prefilter=True, mode="nearest"`, intensity factor `(1 + a[m,k])(1 + s D_0 B)`, and directional slice-history recurrence (`m=0` increasing axis 2 `ρ=0.28`, `m=1` decreasing axis 1 `ρ=0.34`, zero reset off support).
+   - Verified Plan 1 stable ascending `argsort` on sorted `np.flatnonzero(brain)` with `[-k:]` selects the larger C-order flat index on ties, and sparse fallback computes `float32(1 - d/D)` with global grid maximum `D`.
+   - Verified adjoint duality `sum(P M) == sum(H U)` and `sum(P R) == sum(H V)` holds identically to `1e-9` as exact transpose operators of clamped trilinear interpolation.
+
+---
+
+## 7. Final Decision
+
+Zero defects found. All hard gates, authenticity checks, anonymity scans, ground-truth spot-checks, control discrimination, and Harbor 0.28.0 receipts are verified. **Approved: `ready_for_luna` (score: 96/100).**

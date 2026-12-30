@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+t=$(realpath "$a/../../tasks/${a##*/}")
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --network=none -v "$t/tests:/test:ro" -v "$a:/work" -v "$t/solution:/sol:ro" -w /work bmebench-base-compbio-gpu:arm64 bash -ec "$1"

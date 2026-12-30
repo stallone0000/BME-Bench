@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd /workspace
+/solution/solve.sh
+case "$1" in
+  strong_competent_baseline)
+    sed -i '/^    def solve(self,k):/,$d' cluster.py
+    cat /audit/strong_competent_baseline.inc >>cluster.py;;
+  decoupled_or_static)
+    sed -i '/^def responses/,/^class Panel:/{ /^class Panel:/!d; }' cluster.py
+    cat /audit/decoupled_or_static.inc >>cluster.py;;
+  first_cycle) sed -i 's/for alpha in (.35,.48):/for alpha in (.35,):/' cluster.py;;
+  *) exit 1;;
+esac

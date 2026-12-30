@@ -69,6 +69,17 @@ void run() {
         std::cin >> f.frequency[j] >> paths[j];
         for (auto [key,v] : minimizers(paths[j], j)) index[key].push_back(v);
     }
+    for (int i=0;i<n;) {
+        Partition p;
+        p.begin=i;
+        std::cin >> p.count >> p.collision;
+        p.capture.resize(k);
+        p.switch_prob.resize(p.count-1);
+        for (auto& x:p.capture) std::cin >> x;
+        for (auto& x:p.switch_prob) std::cin >> x;
+        i+=p.count;
+        f.partitions.push_back(std::move(p));
+    }
     for (int i=0;i<n;++i) {
         int who;
         End a,b;

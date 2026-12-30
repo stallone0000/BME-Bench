@@ -1,0 +1,22 @@
+# Role A · Round 2 · Live peptide publication
+
+## Scope and grounding
+
+This is one CPU C++20 integration task in T05_CSB on the compbio-gpu ARM64 image. The private source record is in `PROVENANCE.md`. I verified the local MegaPX checkout at `dcb1846411ff13291f264df4d6c7f0dcc7c90784` and compared `data/matrix/blosum62` byte for byte with the packaged scores. The task retains the mutation and scoring path, forward five-residue keys, interleaved filter construction, peptide-to-bin thresholding and cross-panel aggregation. The synthetic workloads and channel accounting are benchmark extensions. The bandwidth and retention scores model a deployment and do not claim measured hardware throughput or clinical performance.
+
+## Failure mechanism
+
+The previous winner searches several support factorizations, packs lanes, sizes filters, and preserves panels that still cover live incidences. It prices retirement at the level of whole sources and treats position as irrelevant. Round 2 separates the release schedule of each source into two cohorts. The two rosters can disagree on every bin. Revising one cohort can drop the last copy of a key, expose a surviving witness in another cohort, or leave the incidence unchanged. The next reference block is withheld until the current result arrives. Even past observations cannot determine the published layout.
+
+A panel now resides on the memory channel determined by its ordinal modulo three. Reordering can trigger a full upload and leave a pinned predecessor on another channel. A retired version remains pinned for three epochs even after re-entry. Per-channel bandwidth peaks are charged before averaging. The memory peak uses each channel’s accumulated debt before taking the maximum. These changes couple lane packing, device placement, retention and query work across publications. All six axes have independent pooled and per-stream limits.
+
+The oracle factors supports within immutable and independently revisable collections. It subtracts the still-owned incidences and accounts for surviving copies separately. A dynamic program selects ordered bands of similarly weighted lanes and panel row counts. Parallel panels in each band have common dimensions and share the load. The stable layer gets more space for precision, while smaller high-turnover layers reduce upload and retention. All costs come from emitted bytes and actual probes. The solver has no workload seeds or future releases.
+
+## Verification
+
+The archived Round 1 report was read before editing. The archive itself is unchanged. The original run saved shell commands in place of a final source snapshot. I recovered the two winning files from 13 successful edits in the recorded command log. The source-only excerpts are in `r2/item_*`, with extraction in `r2/extract.py`. The archived replay passed 28 of 28 checks. `r2/winner-check.py` compares the archived job and replay, excluding timing. All 30 scored frame hashes, metrics, checks and epoch records matched. `r2/winner-proof.json` binds those results to the recovered C++ files. The same files run unchanged under the new driver. To recreate the historical comparison, run `r2/replay` separately before building the current image. Both builds use the same designated tag.
+
+The verifier audits exact cover and actual filter contents independently. It checks every approximate count, assignment and total. The direct harness records complete panel images at build time and injects collisions into returned filters. Eleven edge streams include cross-word labels, short fragments, overlapping ownership, a one-bin withdrawal, duplicate re-entry and an unchanged cohort revision. Three edge streams run again with identical and alternate observations. The six scored families cover related groups, length skew, cross-group mosaics, non-aligned bins with drift, background-heavy queries and larger collections.
+
+A separate five-frame Docker fixture in `r2/ledger.py` runs through the stream reader and C++ auditor. It checks same-channel reorder, cross-channel migration, return before expiry, simultaneous pinned copies and expiration on the fourth transition. `r2/validate-inputs.py` checks the token and query grammar, unchanged bins outside each revised cohort, and equality between the reconstructed snapshots and auditor inputs. Its sixty scored input hashes are distinct. `r2/audit.py` binds these to the grader receipts and recomputes charges, conservation, retention windows, pooled and per-regime decisions using exact fractions and limits read from the contract.
+

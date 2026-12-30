@@ -254,25 +254,17 @@ struct Panel {
 };
 using Layout = std::vector<Panel>;
 struct Query { uint32_t percent; Keys words; };
-struct Batch {
-    int loss;
-    std::vector<std::string> proteins;
-    std::vector<Query> queries;
-};
-Batch readBatch(std::istream& in) {
-    Batch b;
-    size_t n,q;
-    in >> n >> q >> b.loss;
-    b.proteins.resize(n);
-    for (auto& s:b.proteins) in >> s;
-    b.queries.resize(q);
-    for (auto& x:b.queries) {
+std::vector<Query> readQueries(std::istream& in) {
+    size_t q;
+    if (!(in >> q)) throw std::runtime_error("missing queries");
+    std::vector<Query> queries(q);
+    for (auto& x:queries) {
         std::string s;
         in >> x.percent >> s;
         for (auto& w:qMerizeSequence(s,5)) x.words.push_back(encode(w));
     }
-    if (!in) throw std::runtime_error("batch");
-    return b;
+    if (!in) throw std::runtime_error("query");
+    return queries;
 }
 
 struct Filter {
@@ -296,6 +288,14 @@ struct Filter {
 };
 
 struct HIBF {
+    std::array<Bins,3> sources;
+    unsigned refresh=0;
+    // Release cohorts for the two mutable feeds. Default cohort is 0.
+    std::array<std::array<unsigned,512>,3> cohort{};
+    unsigned revision=0;
+    std::array<Layout,4> cache; // optional persistent storage
+    Layout previous;
+    std::array<Layout,3> saved; // optional persistent workspace for the implementation
     Filter buildSingleIBF(const Panel& p) {
         Filter ibf(p);
         uint64_t userBinID = 0;

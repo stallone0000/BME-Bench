@@ -1,0 +1,8 @@
+from pathlib import Path
+import hashlib
+d={}
+for n in ['panel.py','layers.py','counts.py','nnets.py']:
+    b=(Path('../../tasks')/Path.cwd().name/'environment'/n).read_bytes()
+    if n=='nnets.py': b=b.split(b'    def reconstruct(')[0]
+    d[n]=hashlib.sha256(b).hexdigest()
+Path('frozen.py').write_text('hashes='+repr(d)+'\n')

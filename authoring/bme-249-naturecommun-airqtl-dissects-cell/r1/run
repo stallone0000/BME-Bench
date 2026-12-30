@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=bme-249-naturecommun-airqtl-dissects-cell
+t=$(realpath ../../../tasks/$id)
+testdir=${FIXTURES:-$t/tests}
+name=sql-249-r1-$$
+cleanup(){ docker rm -f "$name" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=3g -v "$testdir:/root/fixtures:ro" -v "$t/solution:/root/sol:ro" -v "$PWD/../a-controls:/root/controls:ro" "bmebench-a-$id:r1" bash -ec "chmod 700 /root; ln -s /root/sol /sol; cp -r /root/fixtures /tests; cp -r /root/controls /ctrl; chmod 700 /tests /ctrl; $1"

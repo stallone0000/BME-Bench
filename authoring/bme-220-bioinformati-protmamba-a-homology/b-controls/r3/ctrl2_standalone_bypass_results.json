@@ -1,0 +1,351 @@
+{
+  "counts": {
+    "total": 42,
+    "pass": 7,
+    "fail": 35
+  },
+  "families": {
+    "integrity_and_contract": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "integration_anti_bypass": {
+      "total": 7,
+      "pass": 0,
+      "fail": 7
+    },
+    "boundary_and_format_domain": {
+      "total": 10,
+      "pass": 0,
+      "fail": 10
+    },
+    "regime_group1_short_handoff": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "regime_group2_long_tile_align": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "regime_group3_homology_composition": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "regime_group4_asymmetric_boundary": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "suite_aggregates_and_resources": {
+      "total": 9,
+      "pass": 3,
+      "fail": 6
+    }
+  },
+  "cases": [
+    {
+      "id": "frozen_files_unchanged",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "all frozen headers and modules intact"
+    },
+    {
+      "id": "clean_import_and_no_stdout",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "imported core.fim and core.modules cleanly with zero stdout"
+    },
+    {
+      "id": "no_input_mutation",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "pack and compress preserve caller inputs with zero stdout"
+    },
+    {
+      "id": "repeatability_after_intervening",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "byte-identical ids, positions and archive after intervening call"
+    },
+    {
+      "id": "pack_upstream_hooks",
+      "family": "integration_anti_bypass",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 3); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 3"
+    },
+    {
+      "id": "pack_direct_passthrough_apply",
+      "family": "integration_anti_bypass",
+      "passed": false,
+      "detail": "SegmentBatch.apply perturbation never triggered"
+    },
+    {
+      "id": "pack_direct_passthrough_split",
+      "family": "integration_anti_bypass",
+      "passed": false,
+      "detail": "SpanBatch.split_sequences perturbation never triggered"
+    },
+    {
+      "id": "compress_upstream_hooks",
+      "family": "integration_anti_bypass",
+      "passed": false,
+      "detail": "core.modules.calibrate was not called; PositionBlock.forward was not called; tile=0 lane=0 t=1: Q=0.0 outside [floor(X)=2, ceil(X)=3] (X=2.2930621880474344)"
+    },
+    {
+      "id": "compress_disjoint_key_sensitivity",
+      "family": "integration_anti_bypass",
+      "passed": false,
+      "detail": "tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=6, ceil(X)=7] (X=6.4026502642353185); bytes did not change under disjoint calibration key"
+    },
+    {
+      "id": "compress_perturbed_X_and_exact_integers",
+      "family": "integration_anti_bypass",
+      "passed": false,
+      "detail": "bytes unchanged despite disjoint X shift; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=2, ceil(X)=3] (X=2.177701996044086)"
+    },
+    {
+      "id": "compress_permuted_BC_and_modified_A",
+      "family": "integration_anti_bypass",
+      "passed": false,
+      "detail": "tile=0 lane=0 t=1: Q=0.0 outside [floor(X)=2, ceil(X)=3] (X=2.2930621880474344)"
+    },
+    {
+      "id": "edge_minimal_n2",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 1); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 1; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=2, ceil(X)=3] (X=2.410095713244012)",
+      "N": 2,
+      "max_excursion": null
+    },
+    {
+      "id": "edge_full_alphabet_gaps_lower",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 2); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 2; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-4, ceil(X)=-3] (X=-3.977443556465963)",
+      "N": 60,
+      "max_excursion": null
+    },
+    {
+      "id": "edge_tile_boundary_n31",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 1); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 1; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=5, ceil(X)=6] (X=5.303868625479772)",
+      "N": 31,
+      "max_excursion": null
+    },
+    {
+      "id": "edge_tile_boundary_n32",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 1); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 1; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=3, ceil(X)=4] (X=3.0937758333249037)",
+      "N": 32,
+      "max_excursion": null
+    },
+    {
+      "id": "edge_tile_boundary_n33",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 1); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 1; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=6, ceil(X)=7] (X=6.871162999762715)",
+      "N": 33,
+      "max_excursion": null
+    },
+    {
+      "id": "edge_tile_boundary_n64",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 2); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 2; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=5, ceil(X)=6] (X=5.873917749639563)",
+      "N": 66,
+      "max_excursion": null
+    },
+    {
+      "id": "edge_complete_relocation_5touching",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 2); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 2; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-2, ceil(X)=-1] (X=-1.2049933022209391)",
+      "N": 91,
+      "max_excursion": null
+    },
+    {
+      "id": "edge_zero_moved_residues",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 3); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 3; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=5, ceil(X)=6] (X=5.64161153691769)",
+      "N": 117,
+      "max_excursion": null
+    },
+    {
+      "id": "edge_max_row_len_1024",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 1); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 1; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-5, ceil(X)=-4] (X=-4.3746676091801575)",
+      "N": 1032,
+      "max_excursion": null
+    },
+    {
+      "id": "edge_max_row_count_192",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 192); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 192; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-6, ceil(X)=-5] (X=-5.882862895528317)",
+      "N": 2251,
+      "max_excursion": null
+    },
+    {
+      "id": "g1_short_homologs",
+      "family": "regime_group1_short_handoff",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 158); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 158; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=3, ceil(X)=4] (X=3.574680904333192)",
+      "N": 10771,
+      "sec": 0.054
+    },
+    {
+      "id": "g1_micro_motifs",
+      "family": "regime_group1_short_handoff",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 186); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 186; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-6, ceil(X)=-5] (X=-5.774039221100591)",
+      "N": 9626,
+      "sec": 0.048
+    },
+    {
+      "id": "g1_bimodal_fragments",
+      "family": "regime_group1_short_handoff",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 96); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 96; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-7, ceil(X)=-6] (X=-6.426029732642162)",
+      "N": 11884,
+      "sec": 0.059
+    },
+    {
+      "id": "g2_long_domains",
+      "family": "regime_group2_long_tile_align",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 15); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 15; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-3, ceil(X)=-2] (X=-2.5822028350886184)",
+      "N": 13023,
+      "sec": 0.065
+    },
+    {
+      "id": "g2_max_length_sweep",
+      "family": "regime_group2_long_tile_align",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 16); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 16; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-7, ceil(X)=-6] (X=-6.298908354547127)",
+      "N": 15608,
+      "sec": 0.078
+    },
+    {
+      "id": "g2_tile_phase_locked",
+      "family": "regime_group2_long_tile_align",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 44); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 44; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=5, ceil(X)=6] (X=5.912455306091544)",
+      "N": 10816,
+      "sec": 0.054
+    },
+    {
+      "id": "g3_conserved_homologs",
+      "family": "regime_group3_homology_composition",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 74); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 74; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-2, ceil(X)=-1] (X=-1.0277894078321608)",
+      "N": 10729,
+      "sec": 0.053
+    },
+    {
+      "id": "g3_low_complexity_repeats",
+      "family": "regime_group3_homology_composition",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 52); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 52; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-2, ceil(X)=-1] (X=-1.3201785184396835)",
+      "N": 11084,
+      "sec": 0.055
+    },
+    {
+      "id": "g3_rare_alphabet_shift",
+      "family": "regime_group3_homology_composition",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 38); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 38; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-6, ceil(X)=-5] (X=-5.912067951362977)",
+      "N": 11167,
+      "sec": 0.056
+    },
+    {
+      "id": "g4_clustered_full_reloc",
+      "family": "regime_group4_asymmetric_boundary",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 84); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 84; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=-6, ceil(X)=-5] (X=-5.571261897269488)",
+      "N": 9258,
+      "sec": 0.046
+    },
+    {
+      "id": "g4_five_touching_spans",
+      "family": "regime_group4_asymmetric_boundary",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 34); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 34; missing calibrate/PositionBlock hook; tile=0 lane=0 t=0: Q=0.0 outside [floor(X)=2, ceil(X)=3] (X=2.158569673483414)",
+      "N": 12043,
+      "sec": 0.059
+    },
+    {
+      "id": "g4_minimum_scale_dense",
+      "family": "regime_group4_asymmetric_boundary",
+      "passed": false,
+      "detail": "core.utils.tokenizer was not called; tokenizer rows mismatch (got 0 items, expected 62); SegmentBatch.apply called 0 times, expected 1; SpanBatch.split_sequences called 0 times, expected 62; missing calibrate/PositionBlock hook; tile=0 lane=0 t=1: Q=0.0 outside [floor(X)=5, ceil(X)=6] (X=5.090232830337078)",
+      "N": 7786,
+      "sec": 0.039
+    },
+    {
+      "id": "suite_mean_switch",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "only 0/12 scored families produced valid metrics"
+    },
+    {
+      "id": "suite_mean_preview",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "only 0/12 scored families produced valid metrics"
+    },
+    {
+      "id": "suite_mean_full",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "only 0/12 scored families produced valid metrics"
+    },
+    {
+      "id": "suite_mean_shared",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "only 0/12 scored families produced valid metrics"
+    },
+    {
+      "id": "suite_mean_moved",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "only 0/12 scored families produced valid metrics"
+    },
+    {
+      "id": "suite_mean_handoff",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "only 0/12 scored families produced valid metrics"
+    },
+    {
+      "id": "resource_rss_budget",
+      "family": "suite_aggregates_and_resources",
+      "passed": true,
+      "detail": "peak_rss=578960 KiB (self=578960, child=425168) <= 3145728 KiB",
+      "peak_rss_kib": 578960,
+      "rss_self_kib": 578960,
+      "rss_child_kib": 425168
+    },
+    {
+      "id": "cpu_thread_hygiene",
+      "family": "suite_aggregates_and_resources",
+      "passed": true,
+      "detail": "torch_threads=2, env_violations=[]"
+    },
+    {
+      "id": "runtime_budget",
+      "family": "suite_aggregates_and_resources",
+      "passed": true,
+      "detail": "elapsed=1.01s <= 580.0s",
+      "elapsed_sec": 1.007
+    }
+  ]
+}

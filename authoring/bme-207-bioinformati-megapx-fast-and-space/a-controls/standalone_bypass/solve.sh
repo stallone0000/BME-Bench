@@ -1,5 +1,5 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd /workspace
-cp /solution/standalone.cpp .
-g++ -std=c++20 -O3 standalone.cpp -o screen
+cp /solution/{mutate,hibf_util}.cpp src/
+make

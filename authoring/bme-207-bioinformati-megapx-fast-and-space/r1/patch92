@@ -1,0 +1,11 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+s=s.replace('#include <limits>', '#include <iterator>\n#include <limits>',1)
+s=s.replace('std::vector<PanelPlan> packLanes(const std::vector<LaneSize>& ordered, unsigned firstWidth,\n                                 unsigned width = 64) {','std::vector<PanelPlan> packLanes(const std::vector<LaneSize>& ordered, unsigned firstWidth) {')
+s=s.replace('i + (i == 0 ? firstWidth : width)', 'i + (i == 0 ? firstWidth : 64)')
+s=s.replace('            auto cover = splitCover(materialize(bins, firstTree, packLanes(orderLanes(cut.lanes(), 0), 64)),\n                                    binCount);', '            auto panels = packLanes(orderLanes(cut.lanes(), 0), 64);\n            auto cover = splitCover(materialize(bins, firstTree, panels), binCount);')
+s=s.replace('            const auto base = splitCover(\n                materialize(bins, firstTree, packLanes(orderLanes(cut.lanes(), 0), 64)), binCount);', '            auto panels = packLanes(orderLanes(cut.lanes(), 0), 64);\n            const auto base = splitCover(materialize(bins, firstTree, panels), binCount);')
+s=s.replace('            for (auto& panel : panels) panel.rows = std::max<size_t>(1, panel.rows * available / needed);','            for (auto& panel : panels) {\n                panel.rows = std::max<size_t>(1, panel.rows * available / needed);\n            }')
+open(p,'w').write(s)
+PY

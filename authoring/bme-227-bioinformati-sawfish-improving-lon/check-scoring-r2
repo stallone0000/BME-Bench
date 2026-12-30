@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+t=$(realpath ../../tasks/"$id")
+name=sql-227-check-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --name "$name" -v "$PWD/a-controls:/controls:ro" -v "$t/tests:/tests:ro" "bmebench-a-$id:r2" bash -euc '
+g++ -O3 -std=c++17 /controls/score-r2.cpp -o /tmp/check
+/tmp/check'

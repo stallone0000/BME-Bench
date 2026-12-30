@@ -1,11 +1,11 @@
-# Public handoff for Round 1
+# Public handoff for Round 2
 
-The public task covers a paired acquisition with conserved haemoglobin. The full specification is in environment/CONTRACT.md. The unchanged driver calls both extension points. Score the two native endpoint maps separately through the frozen encoder and require all pooled and local limits. The smoke fixture only checks interface compatibility.
+The public task covers a split-arm paired acquisition with dose-dependent oxygen loss, return deformation and filter drift. Charge and delayed light both persist through turnaround. Each of the four regimes has 24 pairs and its own ceilings in addition to the pooled ceilings. All physical constraints apply over the whole field. The full specification is in environment/CONTRACT.md. The unchanged driver calls both extension points. Score the two native endpoint maps separately through the frozen encoder and require all pooled and local limits. The smoke fixture only checks interface compatibility.
 
 The table below covers every public file relative to the task root. SHA-256 was computed on file bytes. The whole task tree including uncompressed model bytes was scanned for the prohibited identity and host terms, paper identifiers, author surnames, title, venue, repository links and mirrors. No matches. Public text manually reviewed. The required institutional MIT notice is retained. The model payload contains tensor values only. No source links, patient data, archives or symlinks are included. CPU-only build, one generated interface smoke, no hidden test data in the image.
 
 ```text
-3cca94eed8924dd881f3f2842090960466a05fa2e1c1224ed4d5e6bdc0a7ba57  environment/CONTRACT.md
+e280fe0c6c8b2840ca5a346d461325abfa67e82fffcef8018931c09deda92bcd  environment/CONTRACT.md
 630048752f578b6aa7fc7497a83be592cb944d890947ad68596e1f74ac7bf2a4  environment/DataPath.py
 347b3c9f30e58b8467ccee9e297c5836a7bea12a9f73a9b85b795daa2b8f3642  environment/Dockerfile
 0b82bcb7d1abff8846dff2d1e675649c959f5b67316ca80df9f6d9554b7864b2  environment/LICENSE
@@ -13,8 +13,8 @@ The table below covers every public file relative to the task root. SHA-256 was 
 0ee1f811a06ff520be2f4a442ac0a17f4022c28d6ed303e934a36b6851048462  environment/hsi.py
 ee610322f1d00d7178d6720a91d7ea08b99f5c02752e9c99f2169ff3e4fbdeab  environment/imaging.py
 15dc7b916c9ad676f65ee246ede51c0bc5fd4d42d7895c1e584293d1e16f7dee  environment/process.py
-241ae1b5db00d0cd423253c71b864e69c3314a4bcbec79040f7a79ebadcaaf06  environment/run_parameter_images.py
-977de95446f3ca02a4c0188374a9f36c4a3cbe88d85accd13f493c10a214c26d  environment/smoke.py
-2e2963aae20f63d4312f1a3ce8a906c4a9d0635a9126262a9257d39dc6975b16  instruction.md
-f8186fe71c27d06cebb1fafa76994831cb7c9064417084d3b48dcbbac3ae8814  task.toml
+a29aa1748daff5d5bcf060f44bef723eb0ce222bcd7821f2e44214cdb55d6e9d  environment/run_parameter_images.py
+d5c16362123d2410c125302b8a90ffb0ba3ae54d7c858ccf8e7c4fbf6db5821b  environment/smoke.py
+b658ea2c9a19e7dba0377e2b1810d44ff610e58bac60766a55e6bef1b93061eb  instruction.md
+1902705ef510c150fb557629225f91b02e9b621f5670768e131d1e9fa1b33e26  task.toml
 ```

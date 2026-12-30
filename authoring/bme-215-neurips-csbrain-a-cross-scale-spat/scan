@@ -1,0 +1,30 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+t=$(realpath "../../tasks/$(basename "$PWD")")
+file=$PWD/PUBLIC-HANDOFF.md
+cd "$t"
+if grep -iEr 'csbrain|neurips|yuchen|jiamin|zichen|zhouheng|weiheng|kunyu|qihao|chunfeng|wanli|chao gou|preprint|doi:|arxiv|git(hub|lab)|spark-7873|labdata|zhousongtang|shiqilong|hongyisen|stallone|/data/shared|tuna|tsinghua|hf-mirror|aliyun|https?://|[0-9a-f]{40}' .; then exit 1; fi
+test -z "$(find . -type l -print)"
+for f in tests/test.sh solution/solve.sh; do bash -n "$f"; test -x "$f"; done
+python3 -B - <<'PY'
+from pathlib import Path
+for p in Path('.').rglob('*'):
+    if p.is_file():
+        s=p.read_text()
+        if p.suffix=='.py':
+            compile(s,str(p),'exec')
+PY
+{
+echo '# Public handoff'
+echo
+echo 'The complete public set is below. All task files were scanned as text and public files reviewed for provenance, host identifiers, personal accounts and mirror URLs. No matching leaks found. No archives or symlinks are shipped. The externally assigned task directory name is excluded from file contents and hashes. The CPU image includes one interface smoke test. The instructor, verifier and solution trees remain separate.'
+echo
+echo '## SHA-256 from task root'
+echo
+echo '```'
+find environment -type f -print0 | sort -z | xargs -0 sha256sum
+sha256sum instruction.md task.toml
+echo '```'
+} > "$file"
+grep -E '^[a-f0-9]{64}  ' "$file" | sha256sum -c -

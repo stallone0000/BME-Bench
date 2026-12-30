@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+case "$1" in
+oracle) install=/solution/solve.sh ;;
+*) install="/lab/a-controls/$1.sh" ;;
+esac
+tag=$2
+offset=${3:-0}
+time ./run bash -ec "bash $install
+if [[ $offset = 0 ]]; then
+  bash /tests/test.sh
+else
+  cp -r /tests /tmp/fresh
+  sed -i 's/START_SEED = [0-9]*/START_SEED = $offset/' /tmp/fresh/verifier_workloads.py
+  python3 /tmp/fresh/run_verifier.py
+fi
+cat /logs/verifier/reward.txt
+cp /logs/verifier/results.json /evidence/$tag.json
+cat /sys/fs/cgroup/memory.peak" >"r1/$tag.log" 2>&1
+tail -4 "r1/$tag.log"

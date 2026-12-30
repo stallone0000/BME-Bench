@@ -1,0 +1,47 @@
+/tmp/tmpc0c01mnd/panel/geometry.py:35: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  transported = source - torch.as_tensor(steps[..., None]) * direction
+plate 0 0 elapsed 13.212
+plate 0 1 elapsed 23.542
+plate 0 2 elapsed 34.646
+plate 0 3 elapsed 44.151
+plate 0 4 elapsed 53.96
+plate 0 5 elapsed 64.398
+plate 0 6 elapsed 75.008
+plate 0 7 elapsed 85.636
+plate 1 0 elapsed 95.492
+plate 1 1 elapsed 106.121
+plate 1 2 elapsed 116.41
+Traceback (most recent call last):
+  File "/tmp/tmpc0c01mnd/run.py", line 37, in <module>
+    serve(sys.stdin.buffer, sys.stdout.buffer)
+  File "/tmp/tmpc0c01mnd/run.py", line 27, in serve
+    field = model.fit_distance_function(data)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpc0c01mnd/panel/ot.py", line 267, in fit_distance_function
+    coefficients, _, _ = gate.fit(estimates[i], basis, means, 1.0 / variance, 32)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpc0c01mnd/panel/ot.py", line 161, in fit
+    step = cho_solve(cho_factor(system, check_finite=False), -gradient, check_finite=False)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/scipy/linalg/_decomp_cholesky.py", line 212, in cho_factor
+    c = _cholesky(a, lower=lower, overwrite_a=overwrite_a, clean=False,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/scipy/linalg/_decomp_cholesky.py", line 53, in _cholesky
+    _check_format_errors_warnings("potrf", err_lst)
+  File "/usr/local/lib/python3.12/dist-packages/scipy/linalg/_decomp_cholesky.py", line 23, in _check_format_errors_warnings
+    raise LinAlgError(msg)
+numpy.linalg.LinAlgError: Internal potrf return info = [19] for slices [0].
+Traceback (most recent call last):
+  File "/tests/verify.py", line 135, in <module>
+    checks,meta = main()
+                  ^^^^^^
+  File "/tests/verify.py", line 130, in main
+    return run(root)
+           ^^^^^^^^^
+  File "/tests/verify.py", line 81, in run
+    step = np.frombuffer(raw,dtype=np.float64).reshape(G,9,N).copy()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (112,9,40)
+elapsed_ms 120014
+bytes_peak 940462080
+reward 0.0

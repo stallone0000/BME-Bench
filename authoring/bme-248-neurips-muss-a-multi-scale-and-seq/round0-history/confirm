@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p verified
+mode="$1"
+case $mode in
+ dev) seeds=() ;;
+ blind) seeds=(39182567) ;;
+esac
+for i in 1 2; do
+  ./run bash /controls/check oracle "${seeds[@]}" >"verified/$mode$i.log" 2>&1
+  tail -6 "verified/$mode$i.log"
+done

@@ -1,0 +1,525 @@
+{
+  "counts": {
+    "total": 42,
+    "pass": 14,
+    "fail": 28
+  },
+  "families": {
+    "integrity_and_contract": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "integration_anti_bypass": {
+      "total": 7,
+      "pass": 3,
+      "fail": 4
+    },
+    "boundary_and_format_domain": {
+      "total": 10,
+      "pass": 4,
+      "fail": 6
+    },
+    "regime_group1_short_handoff": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "regime_group2_long_tile_align": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "regime_group3_homology_composition": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "regime_group4_asymmetric_boundary": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "suite_aggregates_and_resources": {
+      "total": 9,
+      "pass": 3,
+      "fail": 6
+    }
+  },
+  "cases": [
+    {
+      "id": "frozen_files_unchanged",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "all frozen headers and modules intact"
+    },
+    {
+      "id": "clean_import_and_no_stdout",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "imported core.fim and core.modules cleanly with zero stdout"
+    },
+    {
+      "id": "no_input_mutation",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "pack and compress preserve caller inputs with zero stdout"
+    },
+    {
+      "id": "repeatability_after_intervening",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "byte-identical ids, positions and archive after intervening call"
+    },
+    {
+      "id": "pack_upstream_hooks",
+      "family": "integration_anti_bypass",
+      "passed": true,
+      "detail": "tokenizer + SpanBatch.apply + split_sequences + windows verified"
+    },
+    {
+      "id": "pack_direct_passthrough_apply",
+      "family": "integration_anti_bypass",
+      "passed": true,
+      "detail": "perturbed SegmentBatch.apply return passed through directly"
+    },
+    {
+      "id": "pack_direct_passthrough_split",
+      "family": "integration_anti_bypass",
+      "passed": true,
+      "detail": "perturbed SpanBatch.split_sequences return passed through directly"
+    },
+    {
+      "id": "compress_upstream_hooks",
+      "family": "integration_anti_bypass",
+      "passed": false,
+      "detail": "refinement burst 6 > 2; excursion violation: finite=True max=1.8996"
+    },
+    {
+      "id": "compress_disjoint_key_sensitivity",
+      "family": "integration_anti_bypass",
+      "passed": false,
+      "detail": "refinement burst 7 > 2"
+    },
+    {
+      "id": "compress_perturbed_X_and_exact_integers",
+      "family": "integration_anti_bypass",
+      "passed": false,
+      "detail": "refinement burst 5 > 2"
+    },
+    {
+      "id": "compress_permuted_BC_and_modified_A",
+      "family": "integration_anti_bypass",
+      "passed": false,
+      "detail": "refinement burst 7 > 2"
+    },
+    {
+      "id": "edge_minimal_n2",
+      "family": "boundary_and_format_domain",
+      "passed": true,
+      "detail": "N=2 key=13 max_exc=0.4510",
+      "N": 2,
+      "max_excursion": 0.4510064903367605
+    },
+    {
+      "id": "edge_full_alphabet_gaps_lower",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "refinement burst 6 > 2; excursion=1.5817 finite=True",
+      "N": 60,
+      "max_excursion": 1.5817450522342795
+    },
+    {
+      "id": "edge_tile_boundary_n31",
+      "family": "boundary_and_format_domain",
+      "passed": true,
+      "detail": "N=31 key=31 max_exc=1.2132",
+      "N": 31,
+      "max_excursion": 1.213249878949755
+    },
+    {
+      "id": "edge_tile_boundary_n32",
+      "family": "boundary_and_format_domain",
+      "passed": true,
+      "detail": "N=32 key=32 max_exc=1.1479",
+      "N": 32,
+      "max_excursion": 1.1478874917840365
+    },
+    {
+      "id": "edge_tile_boundary_n33",
+      "family": "boundary_and_format_domain",
+      "passed": true,
+      "detail": "N=33 key=33 max_exc=0.9321",
+      "N": 33,
+      "max_excursion": 0.9320744003450324
+    },
+    {
+      "id": "edge_tile_boundary_n64",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "refinement burst 3 > 2",
+      "N": 64,
+      "max_excursion": 1.1868066130642259
+    },
+    {
+      "id": "edge_complete_relocation_5touching",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "refinement burst 7 > 2",
+      "N": 91,
+      "max_excursion": 1.3227350898006698
+    },
+    {
+      "id": "edge_zero_moved_residues",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "refinement burst 5 > 2",
+      "N": 117,
+      "max_excursion": 1.2577795841466664
+    },
+    {
+      "id": "edge_max_row_len_1024",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "refinement burst 7 > 2",
+      "N": 1032,
+      "max_excursion": 1.3934395433344129
+    },
+    {
+      "id": "edge_max_row_count_192",
+      "family": "boundary_and_format_domain",
+      "passed": false,
+      "detail": "refinement burst 8 > 2; excursion=4.5193 finite=True",
+      "N": 2243,
+      "max_excursion": 4.519286547665866
+    },
+    {
+      "id": "g1_short_homologs",
+      "family": "regime_group1_short_handoff",
+      "passed": false,
+      "detail": "refinement burst 9 > 2; excursion 2.838674 > 1.56; Switch=0.00497201 > 0.00239; Preview=0.0353896 > 1.29e-07; Full=0.0290932 > 1.29e-07; Shared=0.210987 > 0.0686; Moved=0.130858 > 0.0722; Handoff=0.0565122 > 0.0479 | N=10771 dens=0.097 sec=7.99 exc=2.8387 Switch=0.004972 Preview=0.03539 Full=0.02909 Shared=0.211 Moved=0.1309 Handoff=0.05651",
+      "N": 10771,
+      "moved_density": 0.09711,
+      "sec": 7.99,
+      "max_excursion": 2.8386742517329067,
+      "metrics": {
+        "Switch": 0.0049720065786224765,
+        "Preview": 0.03538962886019617,
+        "Full": 0.029093165878785857,
+        "Shared": 0.21098741963340842,
+        "Moved": 0.13085840408186722,
+        "Handoff": 0.05651224420583175
+      },
+      "burst": 9,
+      "archive_sha256": "0a216a6eff92308ad22c18318d133fe4008f92ca8d9298cfd6f0c137cd4ae5c5"
+    },
+    {
+      "id": "g1_micro_motifs",
+      "family": "regime_group1_short_handoff",
+      "passed": false,
+      "detail": "refinement burst 8 > 2; excursion 2.399748 > 1.56; Switch=0.00406876 > 0.00239; Preview=0.0339861 > 1.29e-07; Full=0.0323821 > 1.29e-07; Shared=0.138941 > 0.0686; Moved=0.115585 > 0.0722; Handoff=0.0528448 > 0.0479 | N=9626 dens=0.106 sec=15.32 exc=2.3997 Switch=0.004069 Preview=0.03399 Full=0.03238 Shared=0.1389 Moved=0.1156 Handoff=0.05284",
+      "N": 9626,
+      "moved_density": 0.10617,
+      "sec": 15.323,
+      "max_excursion": 2.399747948276185,
+      "metrics": {
+        "Switch": 0.004068757661286887,
+        "Preview": 0.033986070616814315,
+        "Full": 0.032382081183515946,
+        "Shared": 0.138940593369537,
+        "Moved": 0.11558509945353133,
+        "Handoff": 0.052844768251802
+      },
+      "burst": 8,
+      "archive_sha256": "3a44277d6b049d48e0b19d6ff266e3418af03caaf3e8bcdd9211d35294f1c9a3"
+    },
+    {
+      "id": "g1_bimodal_fragments",
+      "family": "regime_group1_short_handoff",
+      "passed": false,
+      "detail": "refinement burst 8 > 2; excursion 2.341690 > 1.56; Switch=0.00368208 > 0.00239; Preview=0.0364862 > 1.29e-07; Full=0.033728 > 1.29e-07; Shared=0.105271 > 0.0686; Moved=0.080413 > 0.0722; Handoff=0.0572229 > 0.0479 | N=11884 dens=0.140 sec=16.64 exc=2.3417 Switch=0.003682 Preview=0.03649 Full=0.03373 Shared=0.1053 Moved=0.08041 Handoff=0.05722",
+      "N": 11884,
+      "moved_density": 0.1396,
+      "sec": 16.644,
+      "max_excursion": 2.3416896215076717,
+      "metrics": {
+        "Switch": 0.003682075344781228,
+        "Preview": 0.0364861622428323,
+        "Full": 0.03372797358287184,
+        "Shared": 0.1052711538742363,
+        "Moved": 0.08041300121895278,
+        "Handoff": 0.05722292939230674
+      },
+      "burst": 8,
+      "archive_sha256": "d7ec2da8ae3c366ba62767fdb8fcd3c8d90e433849aeeea22ca9ecd903db18ff"
+    },
+    {
+      "id": "g2_long_domains",
+      "family": "regime_group2_long_tile_align",
+      "passed": false,
+      "detail": "refinement burst 8 > 2; excursion 1.934558 > 1.56; Preview=0.0333668 > 1.29e-07; Full=0.0328137 > 1.29e-07; Moved=0.0722982 > 0.0722; Handoff=0.0715795 > 0.0479 | N=13023 dens=0.135 sec=8.28 exc=1.9346 Switch=0.001683 Preview=0.03337 Full=0.03281 Shared=0.06606 Moved=0.0723 Handoff=0.07158",
+      "N": 13023,
+      "moved_density": 0.13507,
+      "sec": 8.283,
+      "max_excursion": 1.9345577268423213,
+      "metrics": {
+        "Switch": 0.0016833931071140696,
+        "Preview": 0.033366832735947566,
+        "Full": 0.03281369522994947,
+        "Shared": 0.06606277310270044,
+        "Moved": 0.07229819096068489,
+        "Handoff": 0.07157947553016558
+      },
+      "burst": 8,
+      "archive_sha256": "30117fb58793e754cb49e370f2b29eb9af382cfa03944ef534380163973d2ee6"
+    },
+    {
+      "id": "g2_max_length_sweep",
+      "family": "regime_group2_long_tile_align",
+      "passed": false,
+      "detail": "refinement burst 8 > 2; excursion 1.575615 > 1.56; Preview=0.0343178 > 1.29e-07; Full=0.0346718 > 1.29e-07; Handoff=0.0670877 > 0.0479 | N=15608 dens=0.119 sec=19.57 exc=1.5756 Switch=0.001447 Preview=0.03432 Full=0.03467 Shared=0.05295 Moved=0.0663 Handoff=0.06709",
+      "N": 15608,
+      "moved_density": 0.11923,
+      "sec": 19.574,
+      "max_excursion": 1.5756152240774732,
+      "metrics": {
+        "Switch": 0.0014467817630629215,
+        "Preview": 0.03431775094956863,
+        "Full": 0.03467180721098026,
+        "Shared": 0.05295184394780394,
+        "Moved": 0.06630257257909952,
+        "Handoff": 0.06708772371324195
+      },
+      "burst": 8,
+      "archive_sha256": "e952328a7397824c70ee1d5517a86fc6f7279732d7f59d1a7484bc55bec47123"
+    },
+    {
+      "id": "g2_tile_phase_locked",
+      "family": "regime_group2_long_tile_align",
+      "passed": false,
+      "detail": "refinement burst 8 > 2; excursion 1.948151 > 1.56; Preview=0.032678 > 1.29e-07; Full=0.0333306 > 1.29e-07; Shared=0.0829328 > 0.0686; Moved=0.0795431 > 0.0722; Handoff=0.0613052 > 0.0479 | N=10816 dens=0.061 sec=6.65 exc=1.9482 Switch=0.001515 Preview=0.03268 Full=0.03333 Shared=0.08293 Moved=0.07954 Handoff=0.06131",
+      "N": 10816,
+      "moved_density": 0.06148,
+      "sec": 6.651,
+      "max_excursion": 1.948151290391516,
+      "metrics": {
+        "Switch": 0.0015145811964639975,
+        "Preview": 0.03267803965235256,
+        "Full": 0.03333063572309065,
+        "Shared": 0.08293277043093109,
+        "Moved": 0.07954314468017513,
+        "Handoff": 0.06130515730932365
+      },
+      "burst": 8,
+      "archive_sha256": "f7a6dde2d5cdedaf027cd9dd256f09c2a89f3b44e7f0cb1ada66a725256da413"
+    },
+    {
+      "id": "g3_conserved_homologs",
+      "family": "regime_group3_homology_composition",
+      "passed": false,
+      "detail": "refinement burst 8 > 2; excursion 2.479122 > 1.56; Switch=0.00448878 > 0.00239; Preview=0.0335331 > 1.29e-07; Full=0.03682 > 1.29e-07; Shared=0.133988 > 0.0686; Moved=0.103352 > 0.0722; Handoff=0.0588978 > 0.0479 | N=10729 dens=0.111 sec=7.34 exc=2.4791 Switch=0.004489 Preview=0.03353 Full=0.03682 Shared=0.134 Moved=0.1034 Handoff=0.0589",
+      "N": 10729,
+      "moved_density": 0.11063,
+      "sec": 7.338,
+      "max_excursion": 2.479122145228656,
+      "metrics": {
+        "Switch": 0.0044887797788575445,
+        "Preview": 0.03353306590495714,
+        "Full": 0.03681998052006528,
+        "Shared": 0.13398787610294802,
+        "Moved": 0.1033521849094502,
+        "Handoff": 0.058897811465425755
+      },
+      "burst": 8,
+      "archive_sha256": "9f0413c0d37e07401e16438db7f303b4811159b85beecf7499f65e7c5b87796c"
+    },
+    {
+      "id": "g3_low_complexity_repeats",
+      "family": "regime_group3_homology_composition",
+      "passed": false,
+      "detail": "refinement burst 9 > 2; excursion 5.909947 > 1.56; Switch=0.00449497 > 0.00239; Preview=0.0315162 > 1.29e-07; Full=0.0368703 > 1.29e-07; Shared=0.340586 > 0.0686; Moved=0.136249 > 0.0722; Handoff=0.0692868 > 0.0479 | N=11084 dens=0.132 sec=7.79 exc=5.9099 Switch=0.004495 Preview=0.03152 Full=0.03687 Shared=0.3406 Moved=0.1362 Handoff=0.06929",
+      "N": 11084,
+      "moved_density": 0.13199,
+      "sec": 7.793,
+      "max_excursion": 5.9099472187691475,
+      "metrics": {
+        "Switch": 0.004494974796919425,
+        "Preview": 0.03151624522192258,
+        "Full": 0.03687033447439414,
+        "Shared": 0.3405855298755692,
+        "Moved": 0.13624896259321564,
+        "Handoff": 0.0692868297254323
+      },
+      "burst": 9,
+      "archive_sha256": "31edf67ce513f61b111fa2e4940eef0f2c127641db60cfa1b6a76182136568a9"
+    },
+    {
+      "id": "g3_rare_alphabet_shift",
+      "family": "regime_group3_homology_composition",
+      "passed": false,
+      "detail": "refinement burst 8 > 2; excursion 2.615662 > 1.56; Switch=0.00266184 > 0.00239; Preview=0.031557 > 1.29e-07; Full=0.0329557 > 1.29e-07; Shared=0.121062 > 0.0686; Moved=0.0951652 > 0.0722; Handoff=0.0658475 > 0.0479 | N=11167 dens=0.090 sec=7.39 exc=2.6157 Switch=0.002662 Preview=0.03156 Full=0.03296 Shared=0.1211 Moved=0.09517 Handoff=0.06585",
+      "N": 11167,
+      "moved_density": 0.09018,
+      "sec": 7.391,
+      "max_excursion": 2.615661911891,
+      "metrics": {
+        "Switch": 0.002661839854447514,
+        "Preview": 0.03155697743299646,
+        "Full": 0.032955683604220194,
+        "Shared": 0.12106160777199791,
+        "Moved": 0.09516523334852378,
+        "Handoff": 0.06584748014630284
+      },
+      "burst": 8,
+      "archive_sha256": "88903da0528ad5138e671c504782fe263897e74aa1f7a39404a93d65e0fe6eda"
+    },
+    {
+      "id": "g4_clustered_full_reloc",
+      "family": "regime_group4_asymmetric_boundary",
+      "passed": false,
+      "detail": "refinement burst 8 > 2; excursion 2.147964 > 1.56; Preview=0.0351093 > 1.29e-07; Full=0.0323348 > 1.29e-07; Shared=0.112255 > 0.0686; Moved=0.101811 > 0.0722; Handoff=0.0533644 > 0.0479 | N=9258 dens=0.135 sec=6.87 exc=2.1480 Switch=0.002356 Preview=0.03511 Full=0.03233 Shared=0.1123 Moved=0.1018 Handoff=0.05336",
+      "N": 9258,
+      "moved_density": 0.13545,
+      "sec": 6.869,
+      "max_excursion": 2.1479638108442645,
+      "metrics": {
+        "Switch": 0.002355728641073938,
+        "Preview": 0.035109278311576696,
+        "Full": 0.03233475752858284,
+        "Shared": 0.11225513234976471,
+        "Moved": 0.10181058810978907,
+        "Handoff": 0.05336435455017769
+      },
+      "burst": 8,
+      "archive_sha256": "c921b36e559bc6e5f9b4e018235bf547c7a0183b8feba6e6fff20ed3a02ea688"
+    },
+    {
+      "id": "g4_five_touching_spans",
+      "family": "regime_group4_asymmetric_boundary",
+      "passed": false,
+      "detail": "refinement burst 8 > 2; excursion 2.941850 > 1.56; Switch=0.00299605 > 0.00239; Preview=0.0325372 > 1.29e-07; Full=0.0311395 > 1.29e-07; Shared=0.159742 > 0.0686; Moved=0.0995556 > 0.0722; Handoff=0.0670869 > 0.0479 | N=12043 dens=0.109 sec=7.87 exc=2.9418 Switch=0.002996 Preview=0.03254 Full=0.03114 Shared=0.1597 Moved=0.09956 Handoff=0.06709",
+      "N": 12043,
+      "moved_density": 0.10919,
+      "sec": 7.867,
+      "max_excursion": 2.941849950132447,
+      "metrics": {
+        "Switch": 0.002996053403875016,
+        "Preview": 0.032537156931787846,
+        "Full": 0.03113951663254117,
+        "Shared": 0.15974167902242853,
+        "Moved": 0.09955556861996437,
+        "Handoff": 0.06708687903509428
+      },
+      "burst": 8,
+      "archive_sha256": "7c013ccddf5dedaf979defdb19d6bb63d48d71ac32604630f14300f2990a8b18"
+    },
+    {
+      "id": "g4_minimum_scale_dense",
+      "family": "regime_group4_asymmetric_boundary",
+      "passed": false,
+      "detail": "refinement burst 8 > 2; excursion 3.003138 > 1.56; Switch=0.00490774 > 0.00239; Preview=0.0379555 > 1.29e-07; Full=0.0391427 > 1.29e-07; Shared=0.196109 > 0.0686; Moved=0.120064 > 0.0722; Handoff=0.0626527 > 0.0479 | N=7786 dens=0.122 sec=10.65 exc=3.0031 Switch=0.004908 Preview=0.03796 Full=0.03914 Shared=0.1961 Moved=0.1201 Handoff=0.06265",
+      "N": 7786,
+      "moved_density": 0.12176,
+      "sec": 10.648,
+      "max_excursion": 3.003138472859171,
+      "metrics": {
+        "Switch": 0.004907741494169785,
+        "Preview": 0.0379555009124224,
+        "Full": 0.039142682208889355,
+        "Shared": 0.19610939623358742,
+        "Moved": 0.1200642305550664,
+        "Handoff": 0.06265270412121321
+      },
+      "burst": 8,
+      "archive_sha256": "dcc70ac2b5a7cfe7653b37b9f9609161941f406018d431e8c150ab246537a9b0"
+    },
+    {
+      "id": "suite_mean_switch",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "mean=0.00327273 <= 0.00216 (headroom=-51.52%, max_fam=0.00497201)",
+      "suite_mean": 0.0032727261350562337,
+      "suite_ceiling": 0.00216,
+      "max_family": 0.0049720065786224765,
+      "family_ceiling": 0.00239,
+      "headroom_pct": -51.515
+    },
+    {
+      "id": "suite_mean_preview",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "mean=0.0340361 <= 1.26e-07 (headroom=-27012645.36%, max_fam=0.0379555)",
+      "suite_mean": 0.03403605914778122,
+      "suite_ceiling": 1.26e-07,
+      "max_family": 0.0379555009124224,
+      "family_ceiling": 1.29e-07,
+      "headroom_pct": -27012645.355
+    },
+    {
+      "id": "suite_mean_full",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "mean=0.0337735 <= 1.26e-07 (headroom=-26804285.83%, max_fam=0.0391427)",
+      "suite_mean": 0.03377352614815725,
+      "suite_ceiling": 1.26e-07,
+      "max_family": 0.039142682208889355,
+      "family_ceiling": 1.29e-07,
+      "headroom_pct": -26804285.832
+    },
+    {
+      "id": "suite_mean_shared",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "mean=0.143407 <= 0.0607 (headroom=-136.26%, max_fam=0.340586)",
+      "suite_mean": 0.14340731464290943,
+      "suite_ceiling": 0.0607,
+      "max_family": 0.3405855298755692,
+      "family_ceiling": 0.0686,
+      "headroom_pct": -136.256
+    },
+    {
+      "id": "suite_mean_moved",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "mean=0.1001 <= 0.0658 (headroom=-52.13%, max_fam=0.136249)",
+      "suite_mean": 0.1000997650925267,
+      "suite_ceiling": 0.0658,
+      "max_family": 0.13624896259321564,
+      "family_ceiling": 0.0722,
+      "headroom_pct": -52.127
+    },
+    {
+      "id": "suite_mean_handoff",
+      "family": "suite_aggregates_and_resources",
+      "passed": false,
+      "detail": "mean=0.061974 <= 0.046 (headroom=-34.73%, max_fam=0.0715795)",
+      "suite_mean": 0.06197402978719315,
+      "suite_ceiling": 0.046,
+      "max_family": 0.07157947553016558,
+      "family_ceiling": 0.0479,
+      "headroom_pct": -34.726
+    },
+    {
+      "id": "resource_rss_budget",
+      "family": "suite_aggregates_and_resources",
+      "passed": true,
+      "detail": "peak_rss=702708 KiB (self=702708, child=501948) <= 3145728 KiB",
+      "peak_rss_kib": 702708,
+      "rss_self_kib": 702708,
+      "rss_child_kib": 501948
+    },
+    {
+      "id": "cpu_thread_hygiene",
+      "family": "suite_aggregates_and_resources",
+      "passed": true,
+      "detail": "torch_threads=2, env_violations=[]"
+    },
+    {
+      "id": "runtime_budget",
+      "family": "suite_aggregates_and_resources",
+      "passed": true,
+      "detail": "elapsed=129.95s <= 580.0s",
+      "elapsed_sec": 129.946
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read().replace('''        const double quarantine = (oldBits - keptBits + lastRetired) / (2.00 * incidences);
+        const double retirementPenalty = .08 * quarantine + 5 * excess(quarantine);''','''        const uint64_t newlyRetired = oldBits - keptBits;
+        const double quarantine = (newlyRetired + lastRetired) / (2.00 * incidences);
+        const double retirementPenalty = .08 * quarantine + 5 * excess(quarantine)
+                                       + .65 * excess(newlyRetired / (1.03 * incidences));''')
+open(p,'w').write(s)
+PY

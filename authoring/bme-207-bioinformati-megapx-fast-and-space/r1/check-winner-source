@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+here=$PWD
+tmp=$(mktemp -d "$here/recover.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+# Reviewed, source-only excerpts from trajectory steps. No build or benchmark commands.
+python3 - "$here" <<'PY'
+import json,sys
+from pathlib import Path
+r=Path(sys.argv[1])
+trial=Path(json.loads((r.parent/'HARBOR-SOL62M-R0.json').read_text())['attempts'][0]['trial_dir'])
+for s in json.loads((trial/'agent/trajectory.json').read_text())['steps']:
+    if s['step_id'] in [15,16,29,42,52,57,65,71,81,92]:
+        x=s['tool_calls'][0]['arguments']['input'].split('`')[1].split('\nmake &&')[0]
+        assert (r/('patch%d'%s['step_id'])).read_text()==x.replace('\\\\','\\')+'\n'
+PY
+cd "$tmp"
+mkdir src
+for step in 15 16 29 42 52 57 65 71 81 92; do bash -e "$here/patch$step";done
+for part in mutate.cpp hibf_util.cpp; do cmp "src/$part" "$here/../a-controls/r0_winner/$part";done
+sha256sum src/*.cpp

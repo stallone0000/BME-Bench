@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")"/.. && pwd)
+for ctrl in "$@"; do
+  file=$ctrl
+  if test "$ctrl" = r0_winner; then file=r0_winner/install; fi
+  "$a/run" "$ctrl" "/controls/$file; /tests/test.sh"
+done

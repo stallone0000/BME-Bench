@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-233-bioinformati-faster-inference-of-c",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-30T13:01:37+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-233-bioinformati-fas-r1-a1-1798635001/bme-233-bioinformati-faster-infe__cBymLVH",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 89,
+      "verifier_summary": "led_means\": [\n          0.34750996375400023,\n          0.35008636986517755,\n          0.3498390636928906,\n          0.34881985095670015,\n          0.3497595284522699\n        ],\n        \"max_pooled_mean\": 0.35008636986517755,\n        \"limit\": 0.48,\n        \"headroom_pct\": 27.06533961142134,\n        \"errors\": []\n      }\n    },\n    {\n      \"family\": \"pooled_replay_and_resources\",\n      \"name\": \"resource_memory_and_threads\",\n      \"pass\": true,\n      \"details\": {\n        \"peak_rss_mib\": 285.94,\n        \"max_pool_threads\": 2,\n        \"elapsed_sec\": 103.168,\n        \"errors\": []\n      }\n    }\n  ]\n}\n",
+      "command_executions": 52,
+      "reasoning_output_tokens": 6489,
+      "solve_postmortem": "Total completed items: 5 agent messages, 26 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and supplied operators, then implement and verify the two modules offline.\n[msg 2] The integrator now propagates transmission and mutation through the epochs in forward time. I’m building frame selection around the weighted calibration and column-sum constraints, then testing the same cache across all six occurrences.\n[msg 3] The replay fit and weighted calibration are in place. I found that long, strongly mixed intervals can leave the value block below the required singular-value floor, so I added a correction that preserves column sums. I’ll verify that case alongside the response accuracy and repeatability checks.\n[msg 4] The smoke check passed. The independent checks also passed for the scaled operators, weighted calibration, column sums, and repeatability after an intervening call. I’m finishing the replay checks on synthetic histories.\n[msg 5] Implemented `lift_cm` and `pack`. Only [sfs/migration.py](/workspace/sfs/migration.py) and [sfs/lift.py](/workspace/sfs/lift.py) changed.\n\n`python3 -B smoke.py` passed. Independent checks passed for scaled-operator accuracy, weighted calibration, column-sum conservation, and repeatability. The cache was also tested across six-event synthetic replays. The verifier’s 12-history scores remain unverified.\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; rg --files; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'ls sfs; cat sfs/{__init__,migration,lift}.py; cat smoke.py; cat sfs/operators.py'\n  [exit=0] /bin/bash -lc \"python3 -B - <<'PY' import importlib.util for x in ['torch','jax','numba','scipy','threadpoolctl']:  print(x,importlib.util.find_spec(x)) PY ls -la sfs\"\n  [exit=0] /bin/bash -lc \"cat > sfs/migration.py <<'PY' \\\"\\\"\\\"Continuous migration on one connected block.\\\"\\\"\\\"  import numpy as np import scipy.sparse as sps from scipy.integrate import sol\n  [exit=0] /bin/bash -lc \"cat > sfs/lift.py <<'PY' \\\"\\\"\\\"Calibrate a pair of reusable frames against transmission and pulse replay.\\\"\\\"\\\"  from math import comb  import numpy as np from scipy\n  [exit=1] /bin/bash -lc \"cat >/tmp/tune_sfs.py <<'PY' from check_sfs import * from scipy.optimize import minimize import sys wanted=int(sys.argv[1]) with threadpool_limits(limits=1):     for\n  [exit=0] /bin/bash -lc \"cat >/tmp/check_sfs.py <<'PY' from sfs import lift_cm,lift_cm_aux from sfs.lift import _Frames, _Replay, _weights, _trajectory, pack from collections import OrderedD\n  [exit=0] /bin/bash -lc \"PYTHONPATH=/workspace python3 -B - <<'PY' from sys import path path.insert(0,'/tmp') from check_sfs import * with threadpool_limits(limits=1):  for ns,r in [((6,6),1\n  [exit=0] /bin/bash -lc \"sed -i '1a from sfs.lift import _Frames, _Replay, _weights' /tmp/tune_sfs.py PYTHONPATH=/workspace python3 -B /tmp/tune_sfs.py 0\"\n  [exit=0] /bin/bash -lc \"PYTHONPATH=/workspace python3 -B - <<'PY' import numpy as np from scipy.linalg import null_space from collections import OrderedDict from sfs import lift_cm,lift_cm_\n  [exit=0] /bin/bash -lc \"cat >/tmp/near_sfs.py <<'PY' from check_sfs import * from sfs.lift import _Frames,_Replay,_weights from scipy.optimize import minimize import sys rng=np.random.defau\n  [exit=0] /bin/bash -lc \"cat > /tmp/verify_sfs.py <<'PY' from collections import OrderedDict import numpy as np from scipy.linalg import expm, expm_frechet from threadpoolctl import threadpo\n  [e",
+      "elapsed_sec": 695.37,
+      "job_name": "bme-sol-bme-233-bioinformati-fas-r1-a1-1798635001",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

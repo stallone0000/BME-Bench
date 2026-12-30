@@ -1,0 +1,81 @@
+{
+  "counts": {
+    "total": 6,
+    "pass": 5,
+    "fail": 1
+  },
+  "families": {
+    "integrity_and_isolation": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "runtime": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    }
+  },
+  "metrics": {
+    "pooled": {},
+    "worst": {},
+    "pooled_limits": {
+      "state": 0.139,
+      "response": 0.0915,
+      "occupancy": 0.0495,
+      "readout": 0.094,
+      "cache": 0.125,
+      "drift": 0.139
+    },
+    "worst_limits": {
+      "state": 0.151,
+      "response": 0.1,
+      "occupancy": 0.054,
+      "readout": 0.107,
+      "cache": 0.138,
+      "drift": 0.152
+    },
+    "per_regime": {}
+  },
+  "cases": [
+    {
+      "family": "integrity_and_isolation",
+      "name": "protected_files_exist",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "model_py_intact",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "tokenizers_py_intact",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "layers_py_markers_and_outer_bytes",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "runtime",
+      "name": "worker_exception",
+      "passed": false,
+      "detail": "ValueError: smoke_panel: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 193, in main\n    s_ids, s_bias, s_ok = call_and_check(smoke_spec, \"smoke_panel\", \"contract_schema_and_smoke\")\n                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/worker.py\", line 183, in call_and_check\n    raise ValueError(f\"{label}: {answer}\")\nValueError: smoke_panel: NotImplementedError: \n"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "workspace_unmodified_during_eval",
+      "passed": true,
+      "detail": "ok"
+    }
+  ],
+  "elapsed_sec": 3.203,
+  "peak_rss_kib": 0,
+  "reward": 0.0
+}

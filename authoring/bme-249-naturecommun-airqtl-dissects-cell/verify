@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+case "$1" in
+  dev) pre='bash /solution/solve.sh';;
+  fresh) pre='bash /solution/solve.sh; sed -i s/741092/2433393468/ /tests/grade.py';;
+  *) pre="bash /ctrl/$1";;
+esac
+./run "$pre; time bash /tests/test.sh; cat /logs/verifier/reward.txt; cat /sys/fs/cgroup/memory.peak"

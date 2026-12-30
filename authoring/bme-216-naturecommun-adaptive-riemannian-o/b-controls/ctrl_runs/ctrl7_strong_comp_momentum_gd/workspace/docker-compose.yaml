@@ -1,0 +1,17 @@
+# Harbor 0.28.0 task-level docker-compose.yaml template for BME-Bench GPU tasks:
+# - bmebench-base-imaging-gpu:arm64
+# - bmebench-base-neuro-signal:arm64
+# - bmebench-base-physics-robotics:arm64
+# - bmebench-base-compbio-gpu:arm64
+#
+# Single-container NVIDIA GB10 GPU reservation (no NET_ADMIN / ip_forward caps needed).
+# Leaves default root user intact for Harbor 0.28.0 Codex auth injection.
+services:
+  main:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

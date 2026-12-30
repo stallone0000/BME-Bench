@@ -1,0 +1,57 @@
+## Conservation at the event boundary
+
+For every old cell j and each c from 0 through 4 require
+
+    |sum_i H[c,i,j] − sum_i T_ref[c,i,j]| ≤ 2e−8.
+
+This protects total surviving segregating mass and its derivatives at one use for arbitrary input. T_ref denotes the continuous target. Fixation and loss can take mass out of the segregating grid. A column need not sum to one. The calibration and gauge rules above still apply, with calibration measured against your uncompressed T.
+
+## Repeated events and accumulated mutation
+
+The service reuses **the same** cache at six successive occurrences of this interval, from the most ancient occurrence to the most recent. Each occurrence has the same internally youngest-first epoch table. The four log shifts apply jointly across occurrences. There is one instantaneous pulse between consecutive occurrences. The following table is in forward order.
+
+| After occurrence | Donor | Replacement probability p |
+|---|---|---|
+| 1 | A | 0.18 |
+| 2 | B | 0.32 |
+| 3 | A | 0.08 |
+| 4 | B | 0.24 |
+| 5 | A | 0.40 |
+
+A pulse maps a count column to probabilities over new counts. The donor count is unchanged. Each recipient copy independently stays with probability 1−p or is replaced by a uniform draw with replacement from donor copies. Thus if the donor derived fraction is x and the recipient has k derived copies among m, the new derived count is the sum of independent Binomial(k, 1−p+p x) and Binomial(m−k, p x) variables. The pulse matrix S has new states on rows and old states on columns. Discard both global monomorphic states without redistribution. Pulses add no branch length and their probabilities do not vary under any log shift.
+
+For any five-channel one-interval map X, let A_n be cumulative transmission and B_n the cumulative mutation column at horizon n, immediately after the nth interval and before any next pulse. A_1 = X and B_1 = F_ref. For n = 1,…,5, with S the pulse after occurrence n, the following holds for each Y in {A,B}. The offset J is zero for A and F_ref for B.
+
+    Y_(n+1)[0] = X[0] S Y_n[0] + J[0]
+    Y_(n+1)[c] = X[c] S Y_n[0] + X[0] S Y_n[c] + J[c]    (c = 1,…,4)
+
+These are grading quantities only. Return the one-interval outputs specified above. For scoring, (A,B) uses T_ref as X and (Â,B̂) uses H as X. Both use the same exact one-interval F_ref. Never reset the earlier mutation column.
+
+## Quantitative locks
+
+At each horizon n use the same D and E as for calibration. For matrices X,Y define
+
+    peak(c,X,Y) = d max_ij |[D[c] (X−Y) E[c]]_ij| / ||D[c] X E[c]||_F
+
+where the Frobenius norm includes every segregating row and column. For c>0 let M_n[c] be diagonal with entry at young cell i
+
+    B_n[0,i] B_n[c,i] / (B_n[0,i]^2 + (0.1 mean_i B_n[0,i])^2).
+
+This measures the log response of a smoothed background amplitude with the floor held fixed. The mean uses all d signed entries. The reference background defines the contrast for both trajectories. All scored denominators are nonzero.
+
+For each history the score for channel c is the maximum over n = 1,…,6 and all applicable terms below.
+
+* Inherited variation uses √n peak(c, A_n[c], Â_n[c]).
+* Background contrast for c>0 uses √n peak(c, A_n[c] − M_n[c] A_n[0], Â_n[c] − M_n[c] Â_n[0]).
+* Accumulated mutation uses 2√d max_i |[D[c] (B_n[c] − B̂_n[c])]_i| / ||D[c] B_n[c]||₂.
+
+The service requires increasing relative precision on inherited variation for longer replays. Mutation errors are measured against half the weighted per-cell RMS amplitude. Each of the four sampling panels below contributes three histories and defines a separate regime. Each of the five channel scores must meet the ceiling in **every** history of the corresponding regime.
+
+| Sample counts (a,b) | Cache rank | Ceiling |
+|---|---|---|
+| (6,6) | 16 | 0.445 |
+| (7,5) | 15 | 0.485 |
+| (4,8) | 15 | 0.780 |
+| (6,7) | 18 | 0.625 |
+
+Additionally the **unweighted arithmetic mean over all 12 histories** must be ≤ 0.480 separately for each channel. Use unrounded values. Equality at numerical limits is accepted. Reward is 1.0 only when all hard checks and quantitative limits pass, otherwise 0.0.

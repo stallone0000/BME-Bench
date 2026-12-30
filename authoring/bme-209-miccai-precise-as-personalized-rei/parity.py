@@ -22,7 +22,7 @@ m.load_state_dict(torch.load("/original/afa/classifiers/checkpoints/proto_as_sim
 m.eval()
 reader = load_reader(Reader)
 assert all(torch.equal(a,b) for a,b in zip(m.state_dict().values(),reader.state_dict().values()))
-for seed in [1681729,1246319163]:
+for seed in [620729,1964792474]:
     err = 0
     closest = 100
     over = []

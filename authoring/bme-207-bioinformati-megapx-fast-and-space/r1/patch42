@@ -1,0 +1,179 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+point=s.index('size_t countWords(')
+s=s[:point]+'''// Within a small cohort, count the words supported by every subset of
+// labels. A superset sum computes these intersection sizes from the observed
+// support masks, so several overlapping groups can share distinct words.
+void factorCohort(const Keys& labels, Bins& residual, std::vector<Lane>& fixed,
+                  std::vector<unsigned>& fanout, unsigned maxFanout,
+                  size_t& slots, std::vector<unsigned>& support) {
+    const unsigned count = labels.size();
+    if (count < 2) return;
+    const unsigned subsets = 1U << count;
+    const unsigned all = subsets - 1;
+    Keys words;
+    for (unsigned i = 0; i < count; ++i) {
+        for (Key key : residual[labels[i]]) {
+            if (!support[key]) words.push_back(key);
+            support[key] |= 1U << i;
+        }
+    }
+    const size_t minimum = std::max<size_t>(4, words.size() / (count * 50));
+    std::vector<unsigned> overlap(subsets);
+    while (slots >= 2) {
+        unsigned available = 0;
+        for (unsigned i = 0; i < count; ++i) {
+            if (fanout[labels[i]] < maxFanout) available |= 1U << i;
+        }
+        if (std::popcount(available) < 2) break;
+        std::fill(overlap.begin(), overlap.end(), 0);
+        for (Key key : words) ++overlap[support[key]];
+        for (unsigned bit = 1; bit < subsets; bit <<= 1) {
+            for (unsigned start = 0; start < subsets; start += 2 * bit) {
+                for (unsigned i = 0; i < bit; ++i) {
+                    overlap[start + i] += overlap[start + bit + i];
+                }
+            }
+        }
+
+        bool changed = false;
+        while (slots >= 2) {
+            unsigned best = 0;
+            double benefit = 0;
+            for (unsigned set = available; set; set = (set - 1) & available) {
+                const unsigned size = std::popcount(set);
+                if (size < 2 || size > slots || overlap[set] < minimum) continue;
+                const double value = double(overlap[set]) * (size - 1) / std::sqrt(size);
+                if (value > benefit) {
+                    benefit = value;
+                    best = set;
+                }
+            }
+            if (!best) break;
+            Lane lane;
+            for (unsigned member = best; member; member &= member - 1) {
+                const Key label = labels[std::countr_zero(member)];
+                lane.labels.push_back(label);
+                ++fanout[label];
+            }
+            lane.words.reserve(overlap[best]);
+            for (Key key : words) {
+                if ((support[key] & best) == best) {
+                    lane.words.push_back(key);
+                    support[key] ^= best;
+                }
+            }
+            std::sort(lane.words.begin(), lane.words.end());
+            slots -= lane.labels.size();
+            fixed.push_back(std::move(lane));
+            available &= all ^ best;
+            changed = true;
+        }
+        if (!changed) break;
+    }
+
+    for (unsigned i = 0; i < count; ++i) {
+        Keys& keys = residual[labels[i]];
+        const unsigned bit = 1U << i;
+        keys.erase(std::remove_if(keys.begin(), keys.end(), [&](Key key) {
+            return !(support[key] & bit);
+        }), keys.end());
+    }
+    for (Key key : words) support[key] = 0;
+}
+
+std::vector<Keys> cohorts(const std::vector<CoverNode>& tree, unsigned capacity) {
+    std::vector<Keys> groups;
+    auto visit = [&](auto&& self, int node) -> void {
+        const auto& current = tree[node];
+        if (current.labels.size() <= capacity) {
+            if (groups.empty() || groups.back().size() + current.labels.size() > capacity) {
+                groups.push_back({});
+            }
+            groups.back().insert(groups.back().end(), current.labels.begin(), current.labels.end());
+            return;
+        }
+        self(self, current.left);
+        self(self, current.right);
+    };
+    visit(visit, tree.size() - 1);
+    return groups;
+}
+
+struct CoverParts {
+    Bins residual;
+    std::vector<Lane> shared;
+};
+
+CoverParts splitCover(Layout layout, size_t bins) {
+    CoverParts cover{Bins(bins), {}};
+    for (auto& panel : layout) {
+        for (auto& lane : panel.lanes) {
+            if (lane.labels.size() == 1) {
+                cover.residual[lane.labels.front()] = std::move(lane.words);
+            } else {
+                cover.shared.push_back(std::move(lane));
+            }
+        }
+    }
+    return cover;
+}
+
+'''+s[point:]
+a=s.index('    // A second pass')
+b=s.index('\n    if (result.empty())',a)
+s=s[:a]+'''    auto tryRefinement = [&](const CoverParts& cover, const std::vector<int>& methods) {
+        const auto& residual = cover.residual;
+        if (std::none_of(residual.begin(), residual.end(), [](const auto& words) {
+            return !words.empty();
+        })) return;
+        const auto remaining = sampleBins(residual);
+        for (int method : methods) {
+            auto tree = makeTree(residual, remaining, method);
+            auto candidate = choosePanels(residual, tree, cover.shared, incidences, best.cost);
+            if (candidate.cost < best.cost) {
+                result = materialize(residual, tree, candidate.panels, cover.shared);
+                best = std::move(candidate);
+            }
+        }
+    };
+
+    // A second pass can factor words shared by a different set of collections
+    // after the first hierarchy has assigned the dominant shared domains.
+    if (best.dispatch > 0.15) {
+        TreeCut cut(firstTree, bins);
+        for (unsigned fanout : {3400U, 2700U}) {
+            while (cut.labelCount * 1000 > fanout * binCount && cut.prune()) {}
+            auto cover = splitCover(materialize(bins, firstTree, packLanes(cut.lanes(), 0, 64)),
+                                    binCount);
+            if (!cover.shared.empty()) tryRefinement(cover, {0, 2});
+        }
+    }
+
+    if (best.dispatch > 0.18 && binCount >= 32) {
+        TreeCut cut(firstTree, bins);
+        for (unsigned startFanout : {2250U, 1700U}) {
+            while (cut.labelCount * 1000 > startFanout * binCount && cut.prune()) {}
+            const auto base = splitCover(
+                materialize(bins, firstTree, packLanes(cut.lanes(), 0, 64)), binCount);
+            for (unsigned width : {16U, 12U}) {
+                auto cover = base;
+                std::vector<unsigned> fanout(binCount, 1);
+                std::vector<unsigned> support(wordCount);
+                for (const auto& lane : cover.shared) {
+                    for (Key label : lane.labels) ++fanout[label];
+                }
+                size_t slots = 4400 * binCount / 1000 -
+                               std::accumulate(fanout.begin(), fanout.end(), size_t{0});
+                for (const auto& labels : cohorts(firstTree, width)) {
+                    factorCohort(labels, cover.residual, cover.shared, fanout, 5, slots, support);
+                }
+                if (cover.shared.size() > base.shared.size()) tryRefinement(cover, {0});
+            }
+        }
+    }
+'''+s[b:]
+s=s.replace('size_t slots = 4400 * binCount / 1000 -\n                               std::accumulate(fanout.begin(), fanout.end(), size_t{0});','const size_t used = std::accumulate(fanout.begin(), fanout.end(), size_t{0});\n                const size_t allowance = 4400 * binCount / 1000;\n                size_t slots = allowance > used ? allowance - used : 0;')
+open(p,'w').write(s)
+PY

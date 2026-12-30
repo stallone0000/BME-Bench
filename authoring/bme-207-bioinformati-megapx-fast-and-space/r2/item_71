@@ -1,0 +1,22 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read().replace('''    auto labels = tree[root].labels;
+    std::vector<const Keys*> leaves;''','''    Keys labels;
+    std::vector<const Keys*> leaves;''').replace('''        if (node.left < 0) {
+            leaves.push_back(&node.words);
+''','''        if (node.left < 0) {
+            labels.push_back(node.labels.front());
+            leaves.push_back(&node.words);
+''',1)
+start=s.index('    labels.clear();')
+end=s.index('    std::vector<Lane> parts',start)
+s=s[:start]+s[end:]
+s=s.replace('''            size_t mid = words.size();
+            words.insert(words.end(), patterns[mask].begin(), patterns[mask].end());
+            std::inplace_merge(words.begin(), words.begin() + mid, words.end());''','''            words.insert(words.end(), patterns[mask].begin(), patterns[mask].end());''',1)
+s=s.replace('''        std::sort(lane.labels.begin(), lane.labels.end());
+        lanes.push_back(std::move(lane));''','''        std::sort(lane.labels.begin(), lane.labels.end());
+        std::sort(lane.words.begin(), lane.words.end());
+        lanes.push_back(std::move(lane));''',1)
+open(p,'w').write(s)
+PY

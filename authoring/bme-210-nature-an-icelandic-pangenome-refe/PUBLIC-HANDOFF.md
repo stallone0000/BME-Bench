@@ -1,25 +1,27 @@
-# Public handoff
+# Round 2 public handoff
 
-CPU-only ARM64 build. The only example is a three-fragment interface check. The task text, metadata, build context and embedded source have been reviewed for publication identifiers, personal names, infrastructure labels, local paths and mirror references. No provenance or anonymity leaks were found. There are no packed assets or symlinks in the task. The solution and verifier are outside the build context.
+The C++17 mapper uses the existing two editable translation units and fixed driver. The new contract defines per-member serial capture, depletion, carryover, inventory consistency, two pulse-specific errors and four mapping or inheritance errors. Check all six limits per regime and all six pooled limits. The prior round's partition law and score table no longer apply.
 
-## SHA-256 manifest
+The public smoke test checks a single three-fragment interface example. CPU-only ARM64 execution uses two cores. The solution, verifier and authoring materials are outside the build context. Public text and sources were checked for publication, identity, infrastructure and mirror references. The task contains no symlinks.
+
+## Public SHA-256 manifest
 
 Paths are relative to the task root.
 
 ```text
-848a3fcd2edb94773b0578a3978554a320e57d74b38cd3b6c74e27c78bf41964  instruction.md
+dd0f4f34e6b3ae7ed9ab9124c3c00504207d034d52804ef9b120360b5e531c22  instruction.md
 eecd2a94bbec2be59664cb82b5c2a3d8fa20b23efea596026f13e7ec1dff138c  task.toml
-ba5959724044248c82e907ccca75e79aa0a95637a5a2d1207b50d6ddc5465385  environment/CONTRACT.md
+eb6be418440ff501a656410e4ad55cb9a3d1cde6109be6ae1e7eb7b6f65eba49  environment/CONTRACT.md
 8d600d14efb59299c857a8613887b49448030f775de345d9dfc4b05b4eeb97d1  environment/Dockerfile
 12abf498d488c49877db4bb2b9158d1db95b3660adfa504fd00ada47fe54e534  environment/LICENSE
 9e59bb6b3ac27d7fbc1f536ca8edd2fb25804d57f75b7f0ce9db486e3eb66999  environment/Makefile
 a479c2a0c03ffd69c69d500567422a39fca987ab45d92a165a35a80f089f5e3e  environment/smoke.py
-a2242c02fc2957ede80b537f24acce463091f23eea58bc0f57007680486e817f  environment/smoke.txt
+afad3d03f99cf03aface78b02bda152ff6df895142f2ed074eb8843f87774185  environment/smoke.txt
 f076ae44085b6157fcea38762d42a0e155ccd131344a7a37c73730c3debc1d27  environment/src/alignment_utils.cpp
 b3bb56b202dfe2c9c43293b7886f2a2483a81a52826a97e40674d7c684d0faea  environment/src/alignment_utils.hpp
 956af4901e373a71ff57d67bcf06860556b202a0b6c221a439a607593f7e5470  environment/src/constants.hpp
-68ed4b0edb4dbe9fd2a9fdf415c183e6025ddb3a980ea7cebb9da90f40aade2a  environment/src/driver.cpp
-27d8de4cd06c41cc0dfff038e6a20b755ac474e2a275c96277ed44fba662b794  environment/src/kernel.hpp
+6d4dba91087721b0a5a8c6b2a3ccd5cfd115d00d62626c7432f9d3baa6140d54  environment/src/driver.cpp
+8f5aaa704493677305fa1e5e8fbc95ff91ea3a70d54cf8b8fc88a49356f4fdd7  environment/src/kernel.hpp
 100760b9e0bdc0fc169ae13322a60237cea18834a91808a98da1e7e3599b1cb3  environment/src/sequence_utils.cpp
 aed547222f5e7fe60654c6338945cfc06f0bf2215f0597ab608f86136ba11432  environment/src/sequence_utils.hpp
 204f648e84589e5595d7340cf4c0d85e1734d81bb20c885de1aa97743badbaa6  environment/src/sketch.cpp

@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+import json,sys
+from pathlib import Path
+for r in sys.argv[1:]:
+ p=json.loads(Path('results-r2',r,'results.json').read_text())
+ print(r,p['reward'],p['elapsed_sec'],p['counts'])
+ for c in p['cases']:
+    if not c['passed'] and not ('sla_' in c['name'] or 'pooled_' in c['name']):print(c['name'], c['detail'][:160])
+ for row in [*p['metrics'].get('regimes',{}).values(),p['metrics'].get('pooled',{})]:
+    print(' '.join(f'{x or 0:.6f}' for x in row.values()))

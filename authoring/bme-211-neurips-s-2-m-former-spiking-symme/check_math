@@ -1,0 +1,37 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=${PWD##*/}
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g -v "$(realpath "../../tasks/$id/solution"):/solution:ro" bmebench-a-$id:dev bash -c '/solution/solve.sh && python3 -B -c "
+from circuit import *
+from itertools import product
+from scipy.linalg import block_diag
+rng = np.random.default_rng(303)
+n,d=9,4
+ar=rng.normal(scale=.3,size=(d,2))
+sd=rng.uniform(.3,1.1,(n,d))
+a=rng.normal(size=(n,d,d))
+w=a@a.transpose(0,2,1)
+rhs=rng.normal(size=(n,d))
+r,f=smooth(prior(ar,sd),w,rhs)
+L=np.eye(n*d)
+for j in (1,2):
+    L-=np.kron(np.eye(n,k=-j),np.diag(ar[:,j-1]))
+D=(L.T/sd.ravel()**2)@L + block_diag(*w)
+res=np.abs(D@r.ravel()-rhs.ravel()).max()
+print(\"normal residual\",res)
+assert res<1e-10
+pi=np.array([.25,.3,.45])
+h=.035
+c=rng.random((6,1,len(pi)))
+q=posterior(c,h,pi)
+p=np.zeros_like(q)
+for s in product(range(3),repeat=6):
+    v=pi[s[0]]*np.prod(c[np.arange(6),0,s])
+    for k in range(1,6):
+        v*=(1-h)*(s[k-1]==s[k])+h*pi[s[k]]
+    p[np.arange(6),0,s]+=v
+e=np.abs(p/p.sum(-1,keepdims=True)-q).max()
+print(\"posterior discrepancy\",e)
+assert e<1e-12
+"'

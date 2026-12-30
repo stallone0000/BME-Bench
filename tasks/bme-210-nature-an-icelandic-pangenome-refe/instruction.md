@@ -1,7 +1,7 @@
-# Resolve paired reads in duplicated genomic regions
+# Resolve serial single-cell capture reads in duplicated genomic regions
 
-A capture assay covers several nearly identical loci in two parents and their child. Some phased sequences occur at more than one locus. Misplacing fragments can hide a less common allele or suggest a spurious transmission.
+A family sequencing assay targets several nearly identical loci in two parents and their child. Each pulse consumes a fresh physical copy from a finite single-cell library. The molecule active at the end of one pulse may persist into the next. Read pairs, capture efficiencies and inheritance all constrain which copy was active.
 
-Extend the C++ mapper in `/workspace`. Implement the paired sequence scoring stage in `src/sequence_utils.cpp` and the family inference stage in `src/alignment_utils.cpp`. Return origin probabilities for every fragment and copy probabilities for each parent's transmitted and untransmitted haplotypes. The fixed mapper provides the panel anchors and handles sequence orientation, batching and serialization.
+Extend the C++ mapper in `/workspace`. Implement paired sequence scoring in `src/sequence_utils.cpp` and family inference in `src/alignment_utils.cpp`. Report a distribution over source paths for each pair and over transmitted and remaining haplotypes for each parent at each locus. The fixed mapper provides panel anchors, oriented reads and pulse calibrations.
 
-Read `CONTRACT.md` for the sampling model, source boundaries, probability conventions and all acceptance limits. The task is deterministic, offline and CPU-only. Run `make smoke` to check the interface. The tiny example has no accuracy check. The verifier rebuilds from source and evaluates both pooled errors and worst-case performance across twelve hidden capture regimes.
+Read `CONTRACT.md` for the assay model, source boundaries, output invariants, resource budgets and accuracy limits. The task is deterministic, offline and CPU-only. Run `make smoke` for a three-fragment interface check. The verifier rebuilds from source and checks six errors both within each of six hidden regimes and across the pooled observations.

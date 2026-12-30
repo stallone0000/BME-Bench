@@ -1,0 +1,44 @@
+def disentangle(adata, pred, B):
+    # A residual response along a biological sample direction is hard
+    # to distinguish from true expression by row normalization. Estimate
+    # that overlap using sparsity of protein loadings across programs.
+    obs = adata.obs
+    group = (obs.slide*3+obs.niche).to_numpy()
+    g = np.eye(6)[group]
+    f = obs[['tumor','immune']].to_numpy()/100
+    D = np.c_[g,f]
+    q = np.linalg.qr(D)[0]
+    residual = pred - q@(q.T@pred)
+    from scipy.linalg import eigh
+    _, U = eigh(residual@residual.T,subset_by_index=[len(pred)-8,len(pred)-1])
+    # Whiten and rotate to resolve concentrated protein modules.
+    L = U.T @ residual
+    scale = np.linalg.norm(L,axis=1,keepdims=True)
+    L /= scale
+    rot = np.eye(len(U.T))
+    for _ in range(26):
+        h,_,v = np.linalg.svd(((rot@L)**3)@L.T)
+        rot = h@v
+    scores = (rot@L)*np.sqrt(pred.shape[1])
+    reg = np.linalg.pinv(D)@pred
+    # Estimate projection of each latent field on baseline covariates
+    # via robust regression. Include elution and window nuisance columns.
+    joint = np.c_[scores.T,B]
+    weights = reg@np.linalg.pinv(joint.T)
+    for _ in range(8):
+        a = 1/np.hypot(reg-weights@joint.T,.09)
+        wj = joint.T*a[:,None,:]
+        weights = np.linalg.solve(wj@joint,wj@reg[:,:,None])[:,:,0]
+    factors = U@(scale*rot.T)/np.sqrt(pred.shape[1])+D@weights[:,:8]
+    # Paired niche means and contrasts, phenotype effects and fields.
+    A = np.c_[g[:,:3]+g[:,3:],(g[:,3:]-g[:,:3])*.5,f,factors]
+    coef = np.linalg.pinv(A)@pred
+    coef[:3] -= coef[:3].mean(0)
+    # Allow high uncertainty for phenotype effects in homogeneous niches.
+    eps = np.array([.06]*3+[.055]*3+[.18]*2+[.016]*8)[:,None]
+    projection = coef@B
+    for _ in range(14):
+        w = 1/np.hypot((coef-projection@B.T)/eps,1)**1.65
+        wb = B.T*w[:,None,:]
+        projection = np.linalg.solve(wb@B,wb@coef[:,:,None])[:,:,0]
+    return (A-A.mean(0))@projection@B.T

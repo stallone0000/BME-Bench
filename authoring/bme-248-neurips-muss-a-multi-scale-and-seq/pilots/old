@@ -1,0 +1,103 @@
+#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/^    def reconstruct/,$d' encoder.py
+cat >> encoder.py <<'PY'
+    def reconstruct(self, batch):
+        from assay import profiles, unit, register
+        import numpy as np
+        from scipy.special import softmax
+        from scipy.ndimage import gaussian_filter
+
+        a,r = profiles(self,batch['panel'])
+        b = unit(r[:,batch['measured']])
+        k = len(a)
+        n,h,w,_ = batch['atac'].shape
+        s = batch['ambient']
+
+        # Row-normalized count likelihood, with partially pooled feature yields.
+        def evidence(obs, ref, blank):
+            rate = (1-s)*ref+s*blank
+            count = obs.sum(-1,keepdims=True)
+            total = count.sum((1,2))
+            gain = (obs.sum((1,2))+3)/(total*rate.mean(0)+3)
+            raw = obs@np.log(rate.T)
+            for step in range(3):
+                norm = gain@rate.T
+                ll = raw-count*np.log(norm)[:,None,None]
+                posterior = softmax(ll,axis=-1)
+                effective = (posterior*count).sum((1,2))/norm
+                gain = (obs.sum((1,2))+2.5)/(effective@rate+2.5)
+            # Shared thickness varies between cells. Discount local washout.
+            dep = np.sqrt(count[...,0]+.35)
+            baseline = gaussian_filter(dep,(0,1,1))
+            residual = dep-.55*baseline-.45*dep.mean((1,2),keepdims=True)
+            std = np.sqrt((residual**2).mean((1,2),keepdims=True)+.02)
+            return ll, np.clip(residual/std,-2.,2.)
+
+        # Cavity messages for contiguous fields, with a mobile cell component.
+        def fields(ll,iterations=5,edge=False):
+            local = softmax(ll,axis=-1)
+            escape = .093
+            node = (1-escape)*local+escape/k
+            msg = np.ones((4,)+node.shape)
+            strength = 23.
+            for _ in range(iterations):
+                joint = node*msg.prod(0)
+                cavity = joint/msg
+                sent = 1+strength*unit(cavity)
+                for d in (0,2):
+                    axis=1+d//2
+                    msg[d]=np.roll(sent[d+1],1,axis=axis)
+                    msg[d+1]=np.roll(sent[d],-1,axis=axis)
+                msg[0,:,0]=msg[1,:,-1]=msg[2,:,:,0]=msg[3,:,:,-1]=1
+            context = unit(msg.prod(0))
+            prob = unit(local*((1-escape)*context+escape/k))
+            if not edge:
+                return prob
+            edges = np.zeros(prob.shape[:-1]+(2,))
+            for d in range(2):
+                c1=unit(msg.prod(0)/msg[2*d+1])
+                c2=unit(msg.prod(0)/msg[2*d])
+                def shift(x):
+                    return np.roll(x,-1,axis=d+1)
+                aa=c1*node
+                bb=shift(c2*node)
+                den=aa.sum(-1)*bb.sum(-1)+strength*(aa*bb).sum(-1)
+                same=(local*shift(local)*((escape/k+(1-escape)*c1)*
+                    shift(escape/k+(1-escape)*c2)+strength*(
+                    (escape/k)**2 * (c1*shift(c2)).sum(-1,keepdims=True)+
+                    ((1-escape)**2+2*(1-escape)*escape/k)*c1*shift(c2)))).sum(-1)
+                edges[...,d]=np.clip(1-same/den,0,1)
+            edges[:,-1,:,0]=edges[:,:,-1,1]=0
+            return prob,edges
+
+        A,X=evidence(batch['atac'],a,batch['blank_a'])
+        B,Y=evidence(batch['rna'],b,batch['blank_r'])
+        P,Q=fields(A),fields(B)
+        grid=np.arange(h*w).reshape(h,w)+1
+        lut=np.stack([register(grid,j).ravel() for j in range(72)])
+        def flat(x):
+            return x.reshape(n,h*w,-1)
+        def compat(p,q):
+            return np.log(.035+.965*k*(flat(p)@flat(q).transpose(0,2,1)))
+        sim=.48*compat(P,Q)+.65*compat(softmax(A,-1),softmax(B,-1))
+        x,y=flat(X),flat(Y).transpose(0,2,1)
+        sim+=.48*x*y-.1*(x*x+y*y)+.09
+        joint=np.pad(sim,((0,0),(0,0),(1,0)))[:,np.arange(h*w),lut].sum(-1)
+        top=np.argsort(-joint,axis=-1)[:,:3]
+        weights=softmax(np.take_along_axis(joint,top,axis=1)*.88,axis=-1)
+        result=np.zeros_like(P)
+        boundary=np.zeros(P.shape[:-1]+(2,))
+        table=np.pad(flat(B),((0,0),(1,0),(0,0)))
+        for rank in range(top.shape[1]):
+            ids=np.where(weights[:,rank]>.002)[0]
+            if not len(ids):
+                continue
+            gathered=table[ids[:,None],lut[top[ids,rank]]].reshape(len(ids),h,w,k)
+            p,e=fields(A[ids]+gathered,6,True)
+            wt=weights[ids,rank,None,None,None]
+            result[ids]+=wt*p
+            boundary[ids]+=wt*e
+        return unit(result),np.clip(boundary,0,1),top[:,0]
+PY

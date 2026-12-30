@@ -1,0 +1,3 @@
+# Verification of seed variation
+
+Keep the final estimator and all 12 ceilings fixed. The first prospective draw at offset 2257027962 passed and had 31.69% worst spatial slack. To quantify variability, run four more independent full suites twice, taking the next four offsets in the progression 2257027962 + 1000003 i, for i from 1 through 4. Include every result, including the first prospective draw. Report both single-suite extremes and average margins over the five draws. Compare to the requested interval separately. Each suite must pass unmodified dual grading. Never select a seed set by score or use across-suite averaging to award reward.

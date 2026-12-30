@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+# Exhaustive marginal MAP of the complete signed support, integrating over
+# all registration histories and contamination states, then exact edges.
+sed -i '/^    weights = np.exp(post/,$d' transfer.py
+echo '    return s[post.argmax()].astype(float)' >>transfer.py

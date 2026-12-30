@@ -1,0 +1,37 @@
+interface OK
+
+real	0m2.141s
+user	0m1.919s
+sys	0m0.348s
+Verification complete: reward=0.0 (14/26 cases passed)
+  [PASS] integrity_and_antibypass :: backbone_byte_identical -- sha256=badf85bb1d0389fc21c2b3e4b9354fb86b7d61e4635a38ba458ee3be00ee258e
+  [PASS] integrity_and_antibypass :: module_imports -- imported backbone, diffusion, cell cleanly
+  [PASS] integrity_and_antibypass :: class_inheritance_contract -- Profile(GaussianDiffusion) and Cell(CrossAttentionBlock_cell) verified
+  [PASS] integrity_and_antibypass :: profile_path_unmodified -- max_abs_diff=0.000e+00
+  [PASS] integrity_and_antibypass :: sparse_live_weight_antibypass -- pos_pos:diff=4.44e-16; neg_neg:diff=4.44e-16; pos_neg:diff=3.33e-16
+  [PASS] interface_edge_and_determinism :: smoke_shape_2x8_d3 -- diff=8.88e-16
+  [PASS] interface_edge_and_determinism :: mid_shape_3x12_d5 -- diff=4.44e-16
+  [PASS] interface_edge_and_determinism :: finite_difference_jacobian_check -- max_fd_err=2.026e-10
+  [PASS] interface_edge_and_determinism :: adversarial_boundary_stability -- diff=8.88e-16
+  [PASS] interface_edge_and_determinism :: strict_determinism_reproducibility -- plan_diff=0.000e+00, sparse_diff=0.000e+00
+  [PASS] structural_certificate_invariants :: all_768_cells_certificate_valid -- 768/768 valid
+  [PASS] sparse_operator_and_jacobian_fidelity :: all_768_cells_sparse_and_diag_exact -- 768/768 exact, max_diff=2.665e-15
+  [PASS] sparse_operator_and_jacobian_fidelity :: all_768_cells_decoder_invariants -- 768/768 valid
+  [FAIL] response_fidelity_slas :: rna_response_pooled_sla -- pooled=0.991163 <= 0.010800 (headroom=-9077.4%)
+  [FAIL] response_fidelity_slas :: rna_response_worst_cohort_sla -- worst=1.783311 (c02_deep_open_chromatin) <= 0.017900 (headroom=-9862.6%)
+  [FAIL] response_fidelity_slas :: atac_response_pooled_sla -- pooled=0.976506 <= 0.010900 (headroom=-8858.8%)
+  [FAIL] response_fidelity_slas :: atac_response_worst_cohort_sla -- worst=2.130862 (c01_shallow_dropout_rna) <= 0.018200 (headroom=-11608.0%)
+  [FAIL] sensitivity_jacobian_slas :: rna_sensitivity_pooled_sla -- pooled=0.934513 <= 0.041800 (headroom=-2135.7%)
+  [FAIL] sensitivity_jacobian_slas :: rna_sensitivity_worst_cohort_sla -- worst=1.463033 (c02_deep_open_chromatin) <= 0.068800 (headroom=-2026.5%)
+  [FAIL] sensitivity_jacobian_slas :: atac_sensitivity_pooled_sla -- pooled=0.954883 <= 0.041600 (headroom=-2195.4%)
+  [FAIL] sensitivity_jacobian_slas :: atac_sensitivity_worst_cohort_sla -- worst=1.484601 (c01_shallow_dropout_rna) <= 0.068600 (headroom=-2064.1%)
+  [FAIL] conditional_translation :: contrast_pooled_sla -- pooled=0.787777 <= 0.018600 (headroom=-4135.4%)
+  [FAIL] conditional_translation :: contrast_worst_cohort_sla -- worst=1.580366 (c01_shallow_dropout_rna) <= 0.032500 (headroom=-4762.7%)
+  [FAIL] assay_decoder_and_resource_slas :: assay_error_pooled_sla -- pooled=0.223063 <= 0.002670 (headroom=-8254.4%)
+  [FAIL] assay_decoder_and_resource_slas :: assay_error_worst_cohort_sla -- worst=0.429885 (c02_deep_open_chromatin) <= 0.004560 (headroom=-9327.3%)
+  [PASS] assay_decoder_and_resource_slas :: memory_budget_under_2gib -- est_total_peak_rss=1624.3 MiB < 2048 MiB
+
+real	0m6.936s
+user	0m10.444s
+sys	0m0.940s
+0.0

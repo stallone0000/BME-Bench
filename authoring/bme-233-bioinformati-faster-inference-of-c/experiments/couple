@@ -1,0 +1,17 @@
+def coupled(x,f,data):
+    l,h,a,s,norm=data
+    # log sensitivity of background odds
+    damp=f[0]**2+.01*np.mean(f[0])**2
+    mix=f*f[0]/damp
+    mix[0]=0.
+    c=(x-x[:1]*mix[:,:,None])*l[:,:,None]*h[:,None,:]
+    weight=norm/np.linalg.norm(c,axis=(1,2))
+    other=mix[:,:,None]*l[:,:,None]*h[:,None,:]/(l[0,:,None]*h[0,None,:])*(norm[0]/norm)[:,None,None]
+    def apply(res):
+        return np.stack([res,(res-other*res[:1])*weight[:,None,None]])
+    def backward(g):
+        t=g[1]*weight[:,None,None]
+        v=g[0]+t
+        v[0]-=(other*t).sum(0)
+        return v
+    return apply,backward

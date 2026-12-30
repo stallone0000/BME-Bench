@@ -20,3 +20,7 @@ Frozen parameters from htc/models/common/HTCModel.py lines 527–530 and 1980–
 ## Round 1 acquisition extension
 
 The published workflow remains the basis for binary decoding, calibration, parameter maps and the masked spectral image-to-logit measurement. The bidirectional acquisition, pickoff error, detector persistence model, line tracking and constant-rate closed haemoglobin exchange are synthetic instrument and phantom extensions. The paper does not supply a paired cuff protocol, a calibrated motion tracker, these detector time constants or an oxygen-transfer model. Each stored sweep follows the original spatial convention. Each recovered endpoint passes through the original masked spectral preprocessing and learned response separately. No clinical ground truth is inferred from those responses.
+
+## Round 2 acquisition extension
+
+The instrument benchmark adds split-arm row offsets, return translation and stretch with uncertain sensors, a drift mode in the return filter, a saturable delayed-light reservoir driven by the short-wave arm, and exponential depletion under a programmed dose. These are synthetic stressors. The local paper and upstream implementation ground the data format, optical calibration interfaces, parameter image workflow and downstream frozen representation. The phantom dynamics and detector parameters are benchmark assumptions and carry no claim of calibration to a particular commercial sensor.

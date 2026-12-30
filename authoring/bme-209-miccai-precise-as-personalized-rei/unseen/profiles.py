@@ -23,7 +23,8 @@ def norm(a):
 
 
 def scenario(i, seed):
-    rng = np.random.default_rng([seed, i])
+    rng = np.random.default_rng([417306, i])
+    draw = np.random.default_rng([seed,i])
     long, short, fatigue, persistence, shift, bloom, faint, speed = PROFILES[i]
     prior = np.array([[.70,.21,.09],[.16,.67,.17],[.08,.21,.71]])
     window = np.array([[.52,.39,.09],[.30,.22,.48],[.44,.28,.28]])
@@ -38,7 +39,7 @@ def scenario(i, seed):
     for j in range(4):
         signal = centres + anatomy.normal(0,.034,(4,4))
         signal[3,(i+j)%3] += .12
-        bank[j,:4] += .19 * np.repeat(signal,10,axis=1) + anatomy.normal(0,.023,(4,40)) + rng.normal(0,.002,(4,40))
+        bank[j,:4] += .19 * np.repeat(signal,10,axis=1) + anatomy.normal(0,.023,(4,40)) + draw.normal(0,.002,(4,40))
     emit = np.empty((4,3,4,3,3,5))
     move = np.empty((4,3,4,5,3,3))
     seconds = np.empty((4,3,4,5))
@@ -137,24 +138,58 @@ def scenario(i, seed):
     power[scout] -= .17
     energy = power[:,None] * np.array([1.,1.,1.,1.06,1.14])
     tau = np.array([48.,32.]) if regime == 1 else np.array([27.,19.])
+    gain = np.ones((4,5))
+    extra = np.zeros((4,5))
+    factory = np.random.default_rng([861,i])
+    for j in range(4):
+        gain[j,:3] = factory.permutation([.74,1.,1.21])
+        extra[j,:3] = factory.permutation([0.,4.3,11.7])
     # Each scanner has its own codebook for unflagged observations.
     for j in range(4):
-        ix = np.r_[rng.permutation(3),3,4]
+        ix = np.r_[draw.permutation(3),3,4]
         bank[j] = bank[j,ix]
+        gain[j] = gain[j,ix]
+        extra[j] = extra[j,ix]
         for arr in (emit,slip_emit):
             arr[:,:,j] = arr[:,:,j][...,ix]
         for arr in (move,slip_move):
             arr[:,:,j] = arr[:,:,j][:,:,ix]
+    relapse = factory.uniform(.32,.64,(3,4))
+    reserve = np.array([1.36,1.14,.97]) if regime!=3 else np.array([1.72,1.42,1.20])
+    if regime == 5:
+        # Low-power sweeps in a long breath hold. A final aligned zoom
+        # can exploit the now stable valve window.
+        energy *= .80
+        reserve = np.array([1.56,1.29,1.02])
+        for j in range(4):
+            if j in scout:
+                continue
+            plane = 1+j//2
+            k = bank[j,:3,:30].reshape(3,3,10).mean(2).argmax(1)
+            sharp = np.eye(3)[:,k,None].transpose(0,2,1)
+            clean = np.zeros((3,1,5))
+            clean[:,:,:3] = sharp
+            for table in (emit,slip_emit):
+                table[3,plane,j] = .07*table[3,plane,j]+.93*clean
+    prior = norm((prior*draw.uniform(.95,1.05,prior.shape)).reshape(3,9)).reshape(3,3,3)
+    tilt += draw.uniform(-.024,.024,tilt.shape)
+    strain *= draw.uniform(.96,1.04,strain.shape)
+    relapse *= draw.uniform(.94,1.06,relapse.shape)
+    for table in (emit,slip_emit,move,slip_move):
+        table[:] = norm(table*draw.uniform(.97,1.03,table.shape))
+    gain *= draw.uniform(.99,1.01,gain.shape)
+    lag *= draw.uniform(.985,1.015,4)
     service = SCALES[i]
     return dict(prior=prior, bank=bank, emit=emit, move=move, seconds=seconds,
                 slip_emit=slip_emit, slip_move=slip_move, tilt=tilt, strain=strain,
                 energy=energy, tau=tau, lag=lag,
-                budget=service*np.array([.09 if regime==4 else .106,.011,.106,(21 if regime==1 else 26)*speed])*np.array([[.21,1.,1.,.50],[1.,1.,1.,1.],[1.,.18,.76,.85]]),
+                extra=extra, gain=gain, relapse=relapse, reserve=reserve,
+                budget=service*np.array([.43,.037,.83,(105 if i==3 else 84)*speed])*np.array([[.21,1.,1.,.50],[1.,1.,1.,1.],[1.,.18,.88,.85]]),
                 regular=np.array(24*speed), limit=np.array((36.83 if regime==3 else 54.83)*speed))
 
 
-SCALES = [5.27, 5.30, 5.55, 5.62, 4.53, 5.17, 4.60, 4.82, 5.01, 6.29, 4.11, 4.78]
-SEED = 1246319163
+SCALES = [1.18,1.15,1.045,1.196,1.074,1.11,1.137,1.094,1.133,1.136,.90,.87]
+SEED = 1964792474
 REGIME_SPECS = [
     ("regime_backlog","Long serial processing backlog"),
     ("regime_retention","Slow probe and site cooling"),

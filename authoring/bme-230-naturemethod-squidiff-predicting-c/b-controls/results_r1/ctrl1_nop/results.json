@@ -1,0 +1,55 @@
+{
+  "counts": {
+    "total": 5,
+    "pass": 4,
+    "fail": 1
+  },
+  "families": {
+    "integrity": {
+      "passed": true,
+      "pass": 4,
+      "total": 4
+    },
+    "runtime": {
+      "passed": false,
+      "pass": 0,
+      "total": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "integrity_bytes_engine.py",
+      "family": "integrity",
+      "passed": true,
+      "detail": "exact sha256 match"
+    },
+    {
+      "id": "integrity_bytes_frozen.npz",
+      "family": "integrity",
+      "passed": true,
+      "detail": "exact sha256 match"
+    },
+    {
+      "id": "integrity_ast_network.py",
+      "family": "integrity",
+      "passed": true,
+      "detail": "AST outside allowed method bodies matches original"
+    },
+    {
+      "id": "integrity_ast_diffusion.py",
+      "family": "integrity",
+      "passed": true,
+      "detail": "AST outside allowed method bodies matches original"
+    },
+    {
+      "id": "worker_execution",
+      "family": "runtime",
+      "passed": false,
+      "detail": "eback (most recent call last):\n  File \"/tests/candidate_runner.py\", line 220, in main\n    atlas, cell, cap = engine.run(model, clock, batch)\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py\", line 124, in decorate_context\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/engine.py\", line 27, in run\n    codes = model.encoder.trajectory_codes(start, finish, 11)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/candidate_runner.py\", line 69, in wrapped_traj\n    out = orig_traj(start, finish, levels)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/network.py\", line 222, in trajectory_codes\n    raise NotImplementedError\nNotImplementedError\n"
+    }
+  ],
+  "summary": {
+    "stage": "worker_exception",
+    "worker_wall_sec": 0.01
+  }
+}

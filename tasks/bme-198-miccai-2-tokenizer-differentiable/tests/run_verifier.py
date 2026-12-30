@@ -1,4 +1,4 @@
-"""Independent blind verifier harness for the compact multiphase CT memory codec."""
+"""Round two verifier harness for the compact multiphase CT memory codec."""
 import json
 import os
 import resource
@@ -189,7 +189,7 @@ def run_all():
     except Exception as exc:
         rec.record("interface_and_determinism", "min_size_interface_case", False, f"exception: {exc}\n{traceback.format_exc()}")
 
-    # 3. Differentiable readout & reverse-autograd suite (6 adversarial cases)
+    # 3. Differentiable readout & reverse-autograd suite (7 adversarial cases)
     readout_cases = build_readout_autograd_cases()
     for rcase in readout_cases:
         cname = rcase["name"]
@@ -208,7 +208,10 @@ def run_all():
             M = q_c.shape[0]
             for p in range(4):
                 vp_in = v_c[p : p + 1]
+                saved_v, saved_prior = vp_in.detach().clone(), pr_c.detach().clone()
                 out_p = response_fn(vp_in, q_c, pr_c)
+                if not torch.equal(vp_in,saved_v) or not torch.equal(pr_c,saved_prior):
+                    errs.append("readout input mutation")
                 if type(out_p) is not tuple or len(out_p) != 3:
                     errs.append(f"phase {p}: expected tuple of len 3, got {type(out_p).__name__}")
                     break
@@ -314,6 +317,7 @@ def run_all():
     first_study_out = None
 
     for idx, study in enumerate(studies):
+        print("Scoring",study["id"],round(time.perf_counter()-t_start,2),flush=True)
         sid = study["id"]
         reg = study["regime"]
         dims = study["dims"]
@@ -353,7 +357,20 @@ def run_all():
                     study["x"], study["questions"], study["gates"], field, masses
                 )
                 # Also verify candidate tta.response agrees on phase 1 of this scored study
-                zp_c, yp_c, jp_c = response_fn(emitted[1:2].clone(), study["questions"].clone(), prior.clone())
+                inputs = emitted[1:2], study["questions"], prior
+                copies = tuple(t.clone() for t in inputs)
+                result = response_fn(*copies)
+                if type(result) is not tuple or len(result)!=3:
+                    raise ValueError("expected ordinary triple")
+                if any(not torch.equal(src,dst) for src,dst in zip(inputs,copies)):
+                    errs.append("readout input mutation")
+                zp_c, yp_c, jp_c = result
+                M = dims["M"]
+                for val,shape,label in zip(result,[(M,),(M,8),(M,8,4)],("z","y","j")):
+                    errs.extend(check_tensor_contract(val,shape,label))
+                asym, eig = check_psd_matrix_batch(jp_c)
+                if asym > PSD_ASYM_TOL or eig < PSD_EIG_TOL:
+                    errs.append("scored PSD violation")
                 zp_r, yp_r, jp_r = ref_response(emitted[1:2], study["questions"], prior)
                 ok_z, _, _ = check_close_contract(zp_c, zp_r)
                 ok_y, _, _ = check_close_contract(yp_c, yp_r)
@@ -401,11 +418,18 @@ def run_all():
             torch.manual_seed(987654321)
             np.random.seed(987654321)
             s0 = studies[0]
-            out2 = calibrate_fn(s0["x"].clone(), s0["questions"].clone(), s0["gates"].clone(), s0["slots"])
+            args = (s0["x"],s0["questions"],s0["gates"])
+            copies = tuple(t.clone() for t in args)
+            out2 = calibrate_fn(*copies, s0["slots"])
+            if any(not torch.equal(src,dst) for src,dst in zip(args,copies)):
+                raise ValueError("mutation on repeat")
             if type(out2) is not tuple or len(out2) != 2:
                 rec.record("interface_and_determinism", "interleaved_repeat", False, "invalid tuple on repeat")
             else:
                 f2, m2 = out2
+                if (check_tensor_contract(f2,first_study_out[0].shape,"field",-60.,60.)
+                    or check_tensor_contract(m2,(42,),"masses",-20.,20.)):
+                    raise ValueError("invalid repeat outputs")
                 df = (f2 - first_study_out[0]).abs().max().item()
                 dm = (m2 - first_study_out[1]).abs().max().item()
                 ok = df <= INTERLEAVE_TOL and dm <= INTERLEAVE_TOL

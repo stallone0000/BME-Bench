@@ -1,0 +1,24 @@
+# Public handoff
+
+CPU-only ARM64 task for T05_CSB. The public tree contains only the instruction, metadata, build context, graph engine, interface and one miniature schema fixture. The bundled component retains its MIT license and component copyright notices. No paper authors, title, venue, identifiers, project URLs, private machine identifiers, shared paths or mirror addresses were found. The same scan covered the solution and verifier. All files are plain text. There are no archives, symlinks or compiled artifacts in the task tree.
+
+SHA-256 manifest relative to the task root
+
+```text
+e446e703af48fbaa79763f33274312b0a8075bc1b0675e675fac0849e9089c00  environment/CONTRACT.md
+96710490ac03fec284480fa5480a3ed1f94bd59dc8ffbef162da8045758ea3d6  environment/Dockerfile
+f40fa8bc807a440f3ba7b461faa19d4d6a6eef790df03f77c6b288e6e4f98b3b  environment/LICENSE
+d59abcf775d4ad019172a9405cb9c6c40b29c40ccf6301c9323f1cd0c3d5c972  environment/build.sh
+484f9dd12b52b0e3c245eb57cdaa84b17351f03b0066ada60e4cf9e1c838cf7e  environment/family.hpp
+0e8b7142239b96b35700daec32c01065797853cdce8f59ebcb8cd9e0131e65a6  environment/main.cpp
+47e14161289ead7a56f5d8b3965ed46f57651967f203aafc5e241bc6f11e361b  environment/smoke.in
+951e114a0e5d225bc5b22db3f6017a22d44f54e7b0c862bf2402b621f2a0b18d  environment/smoke.py
+4d4bb753d20c6f702ac7cf9125cb35bb744e15a674fe56a59d89b2c56e53b944  environment/spoa/alignment_engine.hpp
+a773d77fedbed1b91061b34245ae975de2085d1fcd8861fd7e39ccd5614b8f46  environment/spoa/graph.hpp
+6c169b80d49f9a7e1c6da778f8eae688d26f4bc30992bfa315dfc1677d64b310  environment/src/alignment_engine.cpp
+1b77efadc87c06c3d9759f9f8738bd7447cbe0bbf9d799c7f42ce15224d0a507  environment/src/graph.cpp
+cb19dfe5bca7ab5615251894563b7684ee4cac414c42d0cb7dd10e85b1483553  environment/src/sisd_alignment_engine.cpp
+c927078f6e78527c7babf7b0af3761ae57e2b38159762362c9a21fb87cd44ed2  environment/src/sisd_alignment_engine.hpp
+e756dd214f9fed9c6b82dba843410cadcad473250a7ff666cbd3ca46f6d5cc88  instruction.md
+eecd2a94bbec2be59664cb82b5c2a3d8fa20b23efea596026f13e7ec1dff138c  task.toml
+```

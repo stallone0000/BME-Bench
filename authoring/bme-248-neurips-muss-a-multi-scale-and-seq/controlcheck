@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+name=$1
+shift
+./run bash /controls/check "$@" >"r1-evidence/$name.json" 2>"r1-evidence/$name.err"
+python3 - "$name" <<'PY'
+import json,sys
+x=json.load(open('r1-evidence/'+sys.argv[1]+'.json'))
+print(sys.argv[1], x['reward'], x['counts'],{k:v for k,v in x.get('summary',{}).items() if k!='regimes'})
+print([c for c in x['cases'] if not c['pass']][:2])
+PY

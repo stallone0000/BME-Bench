@@ -1,0 +1,14 @@
+
+* The recovered winner assumes identity correspondence and performs its original gain, spatial and joint pose inference.
+* The strong baseline uses the same gain correction, depth residuals, pose search and edge estimation as the oracle. It optimizes each cycle's bijection exactly with pose-marginalized anchor evidence, then jointly registers all assigned scans.
+* The additional pairwise solution optimizes a joint permutation using all six view pairs with independently integrated relative poses. It is close to the pooled link cutoff and represents a competitive alternative.
+* The decoupled baseline matches pseudobulk compositions by linear assignment, registers each scan separately and computes edges from independent posterior marginals.
+* The bypass runs the full reference inference using a separate newly constructed model. It fails the exact-instance forward check. The untouched starter raises its original exception.
+
+## Calibration and reproducibility
+
+The initial pilot used 112 fields and stronger shared depth. The developer runs for the final 160-field assay used bases 3089393 and 6457091. The first validation (85708475) earned 1.0 but showed worst held-out and miss margins below 15%. Their ceilings moved from 1.645 and 0.189 to 1.680 and 0.194. A second run (35849084) also passed, with 27.61% pooled and 25.21% worst link headroom. The pairwise variant was within 0.00045 of the original pooled link ceiling. Link ceilings moved from 0.104 and 0.164 to 0.102 and 0.159. Validation base 59566715 passed with pooled link and frame margins of 24.49% and 24.23%. The final pooled limits are 0.1013 and 0.390 to keep both developer and calibration errors within the requested margin range for this adjustment. These earlier runs are calibration evidence. Generator and oracle remained unchanged across the limit revisions. The additional validation rows quantify finite-sample variation on independent panels.
+
+Run `./run build` and `./confirm` in the authoring directory to reproduce the frozen suite. The wrapper runs offline with the requested image tag on ARM64, two CPUs, four 2-thread caps, a 4 GiB container and automatic removal. The 3 GiB peak RSS check covers the in-process grader. Each control installs its own implementation in an ephemeral workspace. The development control path executes the packaged tests/test.sh. The in-process source, hook, sensitivity and immutability checks enforce ordinary integration. They are not a general sandbox against malicious code.
+
+The 11-file task passed the identity-pattern scan. The public handoff provides only file hashes and scope. The sole smoke example checks one tiny input. No private distributions, references or control scripts are copied into the build context. Role B can independently assess the published interface and thresholds.

@@ -1,0 +1,30 @@
+# Live peptide screening contract
+
+## Integration
+
+Work in `/workspace`. Implement the existing C++20 members in `src/mutate.cpp` and `src/hibf_util.cpp`. Helpers and standard headers may go in those files. Each must be a regular file of at most 1 MiB. The verifier builds a clean copy with `g++ -O3 -std=c++20 -Isrc src/main.cpp -o screen`. Both fragments are included in that order in one translation unit. The driver, `engine.hpp` and `scores` are fixed and checked. Local executables, other files and Makefile edits have no effect.
+
+One process serves one stream. Use the existing driver, scoring machinery and filter kernel. Leave the signatures intact.
+
+* `Mutate::mutateSingleSequenceHashes` returns the distinct expanded keys of a single nonempty source token for the given L. Order is free. Direct calls may use different L values.
+* `HIBF::partition` receives the current per-bin unions, sorted and distinct. Commit the entire physical layout using only released reference data and past reference state. No layout may depend on observations, even earlier ones. Equal reference histories from a cold start must produce byte-identical layouts.
+* `HIBF::multiIndexing` receives those unions, the committed layout and the current observations. Call `buildSingleIBF` on every panel in this invocation and use its returned filter for the screen. Emit the result cells and totals. The driver emits the layout.
+* The same HIBF object persists. Its driver-owned fields are read-only to your code. `sources[s][b]` is the current sorted distinct key vector for source s and bin b. `refresh` is 0 at initialization and the replaced source number thereafter. `previous` is the preceding committed layout, initially empty. The three initially empty Layout objects in `saved` are optional implementation storage and carry no prescribed meaning.
+
+Use only released data, supplied scores and your own computation. No external services, subprocesses, file writes, inspection of the verifier, precomputed answers or extra input. Only the driver consumes stdin. Use deterministic computation and respect the driver and kernel in direct member tests as well as full streams. Direct tests include independent fresh objects, exact expansion checks and instrumentation of filter builds. Replaying identical input must reproduce all stdout bytes.
+
+The executable runs without privileges. A clean compile and each stream have a 100 s wall safety timeout and 2304 MiB address space limit. Stream time includes the handshake and checking between epochs. Total stdout per process is limited to 384 MiB. The verifier has 600 s on two CPU cores with 4096 MiB memory. Runtime does not enter the cost formulas.
+
+## Stream and commit protocol
+
+ASCII whitespace separates tokens. Integers on stdin are decimal. All indices start at zero. The first three integers are B (logical bins, 1–512), T (epochs, 1–5) and L (allowed score loss, 4 or 5). These remain fixed. An epoch consists of the following exchanges in order.
+
+1. At epoch zero the driver receives three blocks in source order 0, 1, 2. Each block contains B collection tokens in bin order. At each subsequent epoch the driver receives one source number (1 or 2) and a complete replacement block for that source. Other blocks persist. Any sequence of replacements is legal, including consecutive revisions of the same source. Withdrawn entries have no biological effect on the current screen.
+2. The driver emits and flushes the layout. Only then does the verifier send Q (1–2400) followed by Q pairs of an integer D (75–100 percent inclusive) and an observed peptide. No future reference block is available.
+3. Emit all results for this epoch. The driver flushes them. The verifier releases the next revision only after receiving these bytes. After T epochs exit successfully with no further output.
+
+A token is either `-` for an empty contribution or one or more nonempty proteins separated by single `*` characters. Source 0 always contains a protein of length at least five in each bin. The current collection is the concatenation of all nonempty contributions in that bin with a single separator between them. Each current collection has 5–24000 characters including separators. At most 1500000 current collection characters and 35000000 distinct (bin, expanded key) pairs occur per epoch.
+
+The residue alphabet in digit order is `ACDEFGHIKLMNPQRSTVWY`. Observations have 5–32 residues without separators. Letters are uppercase and distinct, including I and L. No mass, gap, modification or reverse-strand interpretation applies. Every contiguous five-residue window wholly within one sequence is eligible, including the last possible start. A short protein contributes nothing. No padding or crossing separators or source boundaries.
+
+The workload consists of synthetic proteomics collections with substantial shared domains, variable lengths and related groups. Bin order gives no grouping guarantee. Sources may have different relatedness patterns, overlapping content and changing memberships. Observations include matches, uncertainty, repeated records and background. Streams are independent.

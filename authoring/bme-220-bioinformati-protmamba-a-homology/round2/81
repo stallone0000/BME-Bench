@@ -1,0 +1,13 @@
+cp core/replay.cpp /tmp/replay-v1.cpp
+python3 - <<'PY'
+p='core/replay.cpp';s=open(p).read()
+s=s.replace('0.50 + 5.0 * target.handoff + terminal','0.25 + 12.0 * target.handoff + terminal')
+s=s.replace('1.0 + 6.0 * target.handoff + terminal','8.0 + 12.0 * target.handoff + 2 * terminal')
+s=s.replace('0.55 + 9.0 * target.checkpoint + 0.8 * terminal','8.0 + 70.0 * target.checkpoint + 4.0 * terminal')
+s=s.replace('std::sqrt(5.0)','std::sqrt(22.0)')
+s=s.replace('0.35 * excess * excess','0.01 * excess * excess').replace('45 * std::max','6000 * std::max')
+s=s.replace('7.0e-7','1.05e-6')
+s=s.replace('{12, 24, 36}', '{24, 36}').replace('clock < 0 ? 1 : 36','clock < 0 ? 1 : 42')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace python3 /tmp/probe.py

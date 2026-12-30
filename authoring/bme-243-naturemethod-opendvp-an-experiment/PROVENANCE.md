@@ -1,0 +1,19 @@
+# Private source record
+
+Jose Nimo, Sonja Fritzsche, Daniela S. Valdes, Minh Trinh, Tancredi Pentimalli, Melissa Klingeberg, Simon Schallenberg, Frederick Klauschen, Florian Herse, Stefan Florian, Nikolaus Rajewsky & Fabian Coscia. OpenDVP: an experimental and computational framework for community-empowered deep visual proteomics. Nature Methods 23, 2250–2262 (2026). Online 22 October 2026. DOI 10.1038/s41592-026-03262-z. https://edoc.mdc-berlin.de/id/eprint/27039/1/27039oa.pdf
+
+Code availability identifies https://github.com/coscialab/opendvp . The read-only local checkout resolves to 0981b0bfe7ccf0444f936943e3a2071213847921. See paper.pdf, paper.txt and upstream-repo symlinks. Retain the accompanying UPSTREAM-LICENSE (MIT) with this benchmark, including when packaging for redistribution. The blind evaluation workspace omits identifying attribution.
+
+## Section to implementation map
+
+Paths below are relative to src/opendvp. No numbered equations or named algorithm boxes define this workflow.
+
+* Fig. 1e and Extended Data Fig. 1g, “Integrating imaging and MS-based proteomics data through the scverse ecosystem”, Methods “Proteomic raw file and data analysis”, TNBC (paper.txt 3005–3025). io/DIANN_to_adata.py → import_matrix.py. The four annotation columns, contaminant and gene exclusions, transpose, metadata index alignment and AnnData construction run on every case. The fixture carries log2 quantities at this boundary.
+* Fig. 4, Methods “Image analysis and contour export for LMD”, TNBC. Marker QC, first/last nuclear retention, phenotyping and 30-neighbor seven-topic analysis correspond to tl/filter_by_ratio.py, tl/scimap_phenotype.py and tl/scimap_spatial_lda.py. These are upstream context. The benchmark starts with curated neighborhood labels and phenotype fractions as in Fig. 6f. No segmentation weights, laser operation or clinical decisions.
+* “cnDVP enhances proteome coverage and scalability”, Figs. 5a–e, 6a–g and Methods TNBC. One coherent ~100-cell ROI per well, three sampled niches (tumor, interface, immune), two sections and roughly 200 measurements. tl/filter_features_byNaNs.py → coverage_qc.py, grouped by CN across sections. Use the paper's inclusive count >=70% in any niche instead of comparing rounded missing proportions. Preserve QC and slicing before the calibration extension.
+* TNBC proteomic analysis and Extended Data Fig. 5d–e. tl/impute_gaussian.py → recovery.py. Original per-protein mean minus 1.8 sample SD, width 0.3 SD after filtering. The extension replaces that estimator while retaining the raw-layer and AnnData workflow. The static control exercises the original estimator.
+* Fig. 6i–o, Extended Data Fig. 6c–f. tl/spatial_autocorrelation.py (row-normalized kNN Moran's I), tl/stats_average_samples.py and tl/stats_ttest.py (group means and mean difference). Verifier computes the corresponding spatial and log-contrast functionals independently with vectorized arrays. No significance tests or patient claims. The article describes cohort-specific findings, not ground truth per ROI. Latent fields, acquisition effects, reconstruction errors and thresholds are benchmark extensions motivated by the discussion of technical variability, spatial coherence and low input. No patient data.
+
+## Repair audit
+
+The three seed paths resolve to the existing symlinks and the checkout HEAD matches the recorded SHA. Methods, TNBC (paper.txt 2784–2790), reports written consent for leftover diagnostic material and approval EA1/253/19. This exercise uses no clinical specimens, patient files or decisions. The paired positive mixture model, robust technical calibration, factor estimation and shrinkage in the reference are benchmark estimators. The source study used the featurewise Gaussian imputer. The measured comparison here is against synthetic truth, with no claim of clinical validation.

@@ -1,0 +1,371 @@
+{
+  "counts": {
+    "total": 32,
+    "pass": 14,
+    "fail": 18
+  },
+  "elapsed_sec": 10.567,
+  "peak_rss_mib": 617.07,
+  "families": {
+    "F1_integrity_and_antibypass": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "F2_determinism_and_gene_invariance": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "F3_contract_boundary_and_scale": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "F4_spatial_and_ambient_regimes": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4
+    },
+    "F5_mimicry_and_skew_regimes": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4
+    },
+    "F6_bias_masking_and_boundary_regimes": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4
+    },
+    "F7_pooled_sla_and_resources": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    }
+  },
+  "cases": [
+    {
+      "family": "F1_integrity_and_antibypass",
+      "name": "frozen_files_unchanged",
+      "passed": true,
+      "detail": "all frozen files match SHA-256"
+    },
+    {
+      "family": "F1_integrity_and_antibypass",
+      "name": "nnets_prefix_preserved",
+      "passed": true,
+      "detail": "nnets.py prefix byte-for-byte intact"
+    },
+    {
+      "family": "F1_integrity_and_antibypass",
+      "name": "forward_execution_and_immutability",
+      "passed": true,
+      "detail": "dec_calls=1, head_calls=1, all 15 exemplars & 96 genes covered, inputs/params immutable"
+    },
+    {
+      "family": "F1_integrity_and_antibypass",
+      "name": "causal_latent_swap_antibypass",
+      "passed": true,
+      "detail": "causal swap verified (diff_vs_perm=2.22e-16, diff_vs_unswapped=1.000)"
+    },
+    {
+      "family": "F1_integrity_and_antibypass",
+      "name": "no_cross_call_state",
+      "passed": true,
+      "detail": "max_diff_w=0.00e+00, max_diff_f=0.00e+00 (tol=1e-6)"
+    },
+    {
+      "family": "F2_determinism_and_gene_invariance",
+      "name": "determinism_repeated_calls",
+      "passed": true,
+      "detail": "max_diff_w=0.00e+00, max_diff_f=0.00e+00 (tol=1e-6)"
+    },
+    {
+      "family": "F2_determinism_and_gene_invariance",
+      "name": "gene_permutation_invariance_1",
+      "passed": true,
+      "detail": "max_diff_w=6.16e-15, max_diff_f=3.20e-14 (tol=1e-6)"
+    },
+    {
+      "family": "F2_determinism_and_gene_invariance",
+      "name": "gene_permutation_invariance_2",
+      "passed": true,
+      "detail": "max_diff_w=7.55e-15, max_diff_f=3.55e-14 (tol=1e-6)"
+    },
+    {
+      "family": "F3_contract_boundary_and_scale",
+      "name": "min_track_length_L2",
+      "passed": true,
+      "detail": "N=128, L=2, dt=0.01s, peak_rss=523.0 MiB"
+    },
+    {
+      "family": "F3_contract_boundary_and_scale",
+      "name": "extreme_sparse_masking_1_unmeasured",
+      "passed": true,
+      "detail": "N=128, L=16, dt=0.02s, peak_rss=523.0 MiB"
+    },
+    {
+      "family": "F3_contract_boundary_and_scale",
+      "name": "extreme_heavy_masking_64_unmeasured",
+      "passed": true,
+      "detail": "N=128, L=16, dt=0.01s, peak_rss=523.0 MiB"
+    },
+    {
+      "family": "F3_contract_boundary_and_scale",
+      "name": "extreme_ambient_zero_counts_cell",
+      "passed": true,
+      "detail": "N=128, L=16, dt=0.02s, peak_rss=523.0 MiB"
+    },
+    {
+      "family": "F3_contract_boundary_and_scale",
+      "name": "max_scale_N12288_L128_memory",
+      "passed": true,
+      "detail": "N=12288, L=128, dt=1.08s, peak_rss=617.1 MiB"
+    },
+    {
+      "family": "F4_spatial_and_ambient_regimes",
+      "name": "R01_long_plateau_sparse",
+      "passed": false,
+      "detail": "lin=0.1698 act=0.1136 rst=0.1447 amb=0.1881 rec=253.86 bnd=253.72 (0.9s) | EXCEEDED: lineage=0.1698>0.0308, active=0.1136>0.0311, resting=0.1447>0.0295, ambient=0.1881>0.112, recon=253.8551>51.8, boundary=253.7177>106.0",
+      "metrics": {
+        "lineage": 0.169819,
+        "active": 0.113586,
+        "resting": 0.144663,
+        "ambient": 0.188059,
+        "recon": 253.855058,
+        "boundary": 253.717679
+      }
+    },
+    {
+      "family": "F4_spatial_and_ambient_regimes",
+      "name": "R04_extreme_multi_depth",
+      "passed": false,
+      "detail": "lin=0.1659 act=0.0969 rst=0.1610 amb=0.2085 rec=220.56 bnd=222.54 (0.8s) | EXCEEDED: lineage=0.1659>0.0308, active=0.0969>0.0311, resting=0.1610>0.0295, ambient=0.2085>0.112, recon=220.5620>51.8, boundary=222.5393>106.0",
+      "metrics": {
+        "lineage": 0.165858,
+        "active": 0.096882,
+        "resting": 0.161033,
+        "ambient": 0.20846,
+        "recon": 220.562018,
+        "boundary": 222.53926
+      }
+    },
+    {
+      "family": "F4_spatial_and_ambient_regimes",
+      "name": "R09_active_dominant_jumps",
+      "passed": false,
+      "detail": "lin=0.1090 act=0.0835 rst=0.0744 amb=0.1746 rec=161.06 bnd=165.38 (0.6s) | EXCEEDED: lineage=0.1090>0.0308, active=0.0835>0.0311, resting=0.0744>0.0295, ambient=0.1746>0.112, recon=161.0650>51.8, boundary=165.3790>106.0",
+      "metrics": {
+        "lineage": 0.109029,
+        "active": 0.083537,
+        "resting": 0.074352,
+        "ambient": 0.174581,
+        "recon": 161.064971,
+        "boundary": 165.379025
+      }
+    },
+    {
+      "family": "F4_spatial_and_ambient_regimes",
+      "name": "R11_long_tracks_drift",
+      "passed": false,
+      "detail": "lin=0.1487 act=0.0916 rst=0.1241 amb=0.1947 rec=212.08 bnd=213.18 (0.7s) | EXCEEDED: lineage=0.1487>0.0308, active=0.0916>0.0311, resting=0.1241>0.0295, ambient=0.1947>0.112, recon=212.0792>51.8, boundary=213.1810>106.0",
+      "metrics": {
+        "lineage": 0.148693,
+        "active": 0.091582,
+        "resting": 0.124082,
+        "ambient": 0.19472,
+        "recon": 212.079245,
+        "boundary": 213.181015
+      }
+    },
+    {
+      "family": "F5_mimicry_and_skew_regimes",
+      "name": "R02_strong_active_mimic",
+      "passed": false,
+      "detail": "lin=0.1442 act=0.0961 rst=0.1049 amb=0.1869 rec=205.47 bnd=202.22 (0.6s) | EXCEEDED: lineage=0.1442>0.0308, active=0.0961>0.0311, resting=0.1049>0.0295, ambient=0.1869>0.112, recon=205.4655>51.8, boundary=202.2161>106.0",
+      "metrics": {
+        "lineage": 0.144214,
+        "active": 0.096066,
+        "resting": 0.104909,
+        "ambient": 0.186948,
+        "recon": 205.465491,
+        "boundary": 202.21607
+      }
+    },
+    {
+      "family": "F5_mimicry_and_skew_regimes",
+      "name": "R03_strong_lineage_mimic",
+      "passed": false,
+      "detail": "lin=0.1484 act=0.0775 rst=0.1471 amb=0.1978 rec=161.49 bnd=158.03 (0.6s) | EXCEEDED: lineage=0.1484>0.0308, active=0.0775>0.0311, resting=0.1471>0.0295, ambient=0.1978>0.112, recon=161.4871>51.8, boundary=158.0251>106.0",
+      "metrics": {
+        "lineage": 0.148412,
+        "active": 0.077517,
+        "resting": 0.14709,
+        "ambient": 0.197757,
+        "recon": 161.487087,
+        "boundary": 158.025103
+      }
+    },
+    {
+      "family": "F5_mimicry_and_skew_regimes",
+      "name": "R08_skewed_rare_active",
+      "passed": false,
+      "detail": "lin=0.1284 act=0.0981 rst=0.0830 amb=0.1782 rec=166.76 bnd=169.20 (0.9s) | EXCEEDED: lineage=0.1284>0.0308, active=0.0981>0.0311, resting=0.0830>0.0295, ambient=0.1782>0.112, recon=166.7561>51.8, boundary=169.1978>106.0",
+      "metrics": {
+        "lineage": 0.128424,
+        "active": 0.098057,
+        "resting": 0.083003,
+        "ambient": 0.178188,
+        "recon": 166.756124,
+        "boundary": 169.197763
+      }
+    },
+    {
+      "family": "F5_mimicry_and_skew_regimes",
+      "name": "R12_multi_stress",
+      "passed": false,
+      "detail": "lin=0.1546 act=0.1280 rst=0.1273 amb=0.2012 rec=234.47 bnd=236.22 (0.6s) | EXCEEDED: lineage=0.1546>0.0308, active=0.1280>0.0311, resting=0.1273>0.0295, ambient=0.2012>0.112, recon=234.4710>51.8, boundary=236.2188>106.0",
+      "metrics": {
+        "lineage": 0.154594,
+        "active": 0.127993,
+        "resting": 0.127261,
+        "ambient": 0.201189,
+        "recon": 234.471005,
+        "boundary": 236.218758
+      }
+    },
+    {
+      "family": "F6_bias_masking_and_boundary_regimes",
+      "name": "R05_severe_bias_low_exp",
+      "passed": false,
+      "detail": "lin=0.1781 act=0.1190 rst=0.1873 amb=0.2139 rec=244.30 bnd=242.81 (0.8s) | EXCEEDED: lineage=0.1781>0.0308, active=0.1190>0.0311, resting=0.1873>0.0295, ambient=0.2139>0.112, recon=244.3015>51.8, boundary=242.8109>106.0",
+      "metrics": {
+        "lineage": 0.178058,
+        "active": 0.119004,
+        "resting": 0.187265,
+        "ambient": 0.21391,
+        "recon": 244.301501,
+        "boundary": 242.810925
+      }
+    },
+    {
+      "family": "F6_bias_masking_and_boundary_regimes",
+      "name": "R06_heavy_masking",
+      "passed": false,
+      "detail": "lin=0.1591 act=0.1041 rst=0.1529 amb=0.1969 rec=222.39 bnd=226.93 (0.6s) | EXCEEDED: lineage=0.1591>0.0308, active=0.1041>0.0311, resting=0.1529>0.0295, ambient=0.1969>0.112, recon=222.3911>51.8, boundary=226.9266>106.0",
+      "metrics": {
+        "lineage": 0.159064,
+        "active": 0.104132,
+        "resting": 0.152936,
+        "ambient": 0.196897,
+        "recon": 222.391075,
+        "boundary": 226.926601
+      }
+    },
+    {
+      "family": "F6_bias_masking_and_boundary_regimes",
+      "name": "R07_rapid_islands",
+      "passed": false,
+      "detail": "lin=0.0800 act=0.0433 rst=0.1026 amb=0.1451 rec=122.25 bnd=120.29 (1.0s) | EXCEEDED: lineage=0.0800>0.0308, active=0.0433>0.0311, resting=0.1026>0.0295, ambient=0.1451>0.112, recon=122.2485>51.8, boundary=120.2894>106.0",
+      "metrics": {
+        "lineage": 0.079953,
+        "active": 0.04328,
+        "resting": 0.102582,
+        "ambient": 0.145051,
+        "recon": 122.248467,
+        "boundary": 120.289387
+      }
+    },
+    {
+      "family": "F6_bias_masking_and_boundary_regimes",
+      "name": "R10_short_tracks",
+      "passed": false,
+      "detail": "lin=0.1071 act=0.0837 rst=0.0864 amb=0.1696 rec=158.59 bnd=165.11 (1.0s) | EXCEEDED: lineage=0.1071>0.0308, active=0.0837>0.0311, resting=0.0864>0.0295, ambient=0.1696>0.112, recon=158.5873>51.8, boundary=165.1149>106.0",
+      "metrics": {
+        "lineage": 0.107102,
+        "active": 0.083738,
+        "resting": 0.086353,
+        "ambient": 0.169636,
+        "recon": 158.587264,
+        "boundary": 165.114907
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_lineage",
+      "passed": false,
+      "detail": "pooled=0.141102 vs ceiling=0.0218 (headroom=-547.3%)",
+      "metrics": {
+        "pooled": 0.141102,
+        "ceiling": 0.0218,
+        "headroom_pct": -547.26
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_active",
+      "passed": false,
+      "detail": "pooled=0.094614 vs ceiling=0.0235 (headroom=-302.6%)",
+      "metrics": {
+        "pooled": 0.094614,
+        "ceiling": 0.0235,
+        "headroom_pct": -302.61
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_resting",
+      "passed": false,
+      "detail": "pooled=0.124627 vs ceiling=0.0194 (headroom=-542.4%)",
+      "metrics": {
+        "pooled": 0.124627,
+        "ceiling": 0.0194,
+        "headroom_pct": -542.41
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_ambient",
+      "passed": false,
+      "detail": "pooled=0.187950 vs ceiling=0.0935 (headroom=-101.0%)",
+      "metrics": {
+        "pooled": 0.18795,
+        "ceiling": 0.0935,
+        "headroom_pct": -101.02
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_recon",
+      "passed": false,
+      "detail": "pooled=196.939109 vs ceiling=35.1 (headroom=-461.1%)",
+      "metrics": {
+        "pooled": 196.939109,
+        "ceiling": 35.1,
+        "headroom_pct": -461.08
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_boundary",
+      "passed": false,
+      "detail": "pooled=197.968041 vs ceiling=88.4 (headroom=-123.9%)",
+      "metrics": {
+        "pooled": 197.968041,
+        "ceiling": 88.4,
+        "headroom_pct": -123.95
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "resource_budget_and_cpu_only",
+      "passed": true,
+      "detail": "peak_rss=617.1 MiB (limit 3072 MiB), gpu_used=False",
+      "metrics": {
+        "peak_rss_mib": 617.07,
+        "gpu_used": false
+      }
+    }
+  ],
+  "reward": 0.0
+}

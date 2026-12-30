@@ -1,0 +1,27 @@
+# Source record (private)
+
+Hugo Dalla-Torre et al., “Nucleotide Transformer: building and evaluating robust foundation models for human genomics”, Nature Methods 22(2), 287–297 (2025), DOI 10.1038/s41592-024-02523-z ([PubMed 39609566](https://pubmed.ncbi.nlm.nih.gov/39609566/), [journal](https://www.nature.com/articles/s41592-024-02523-z)). The supplied 38-page PDF/text is the March 9, 2023 preprint “The Nucleotide Transformer: Building and Evaluating Robust Foundation Models for Human Genomics”, doi:10.1101/2023.01.11.523679, https://www.biorxiv.org/content/biorxiv/early/2023/03/09/2023.01.11.523679.full.pdf . All section references below refer to that text. No assumption of identical journal numbering.
+
+https://github.com/instadeepai/nucleotide-transformer at b8338effa8a07928c1565b778e0a06da431828c9 (verified HEAD). Paths below relative to nucleotide_transformer/. Original corporate copyright and CC BY-NC-SA 4.0 notice retained in adapted files. Keep attribution and this source record with any subsequent distribution. No model weights.
+
+* Methods A.2–3 (pp.18–19), Table 1 → constants.py, tokenizers.py:_compute_k_mers, NucleotidesKmersTokenizer.tokenize → tokenizers.py. Retain split, remainder, N and CLS behavior. Pin three specials as in the text in place of the broader repository vocabulary.
+* A.1, A.1.1 (p.16), Fig. 1 → model.py:NucleotideTransformer.__call__, apply_attention_blocks → model.py:Encoder. Fixed embedding and position tables, both directions, all valid tokens, layer outputs retained. No padding or stochastic dropout.
+* A.1.1 and the unscaled case of the unnumbered attention expression in A.1.4 (unit rescaling) → layers.py:MultiHeadAttention.attention_weights, compute_embeddings, __call__, SelfAttentionBlock.mlp and __call__ → layers.py. Specialize pre-norm, no extra bias token, ordinary GELU. Preserve both contractions, optional additive log bias and residual paths. Replace Haiku parameter plumbing with CPU double tensors, unit normalization scales and zero offsets. Gather shared key/value positions at both layers. No adapter training.
+* A.1.2, A.5.1, Fig. 3a–c → layers.py:RobertaLMHead.__call__ → layers.py:LMHead, masked positions only. Test numerical fidelity before softmax, not accuracy or Eq. (1) perplexity. Deterministic test masking, not the training corruption mixture.
+* A.5.3, Fig. 3f → model.py:apply_attention_blocks, layers.py:attention_weights → save all heads, use the paper's any-base intersection indicator. Measure continuous feature mass, not threshold counts or the Bonferroni test. A.1.3 motivates retaining intermediate behavior. A.4 supervised labels and A.5.2 functional prioritization are outside this numerical test. No clinical decisions or safety claims.
+* Discussion pp.11–12 explicitly raises sparse attention to address quadratic context cost. Compiling a shared sparse support for repeated masked reads and scoring against dense replay is a benchmark extension, not a published result. It tests the operator, not the 500M/2.5B training runs, fitted biological knowledge or human performance. JAX/Haiku absent from authorized base. No checkpoint or network dependency.
+
+## Adaptation and replay details
+
+* model.py in the task corresponds to original model.py lines 221–266 and 283–364. The exposure of the final normalization and attention per layer makes both pooled and local replay measurable.
+* layers.py follows original layers.py lines 228–376, 474–574 and 577–616. Sparse gathers, the compiler interface and numerical fixture parameter construction are extensions. GELU uses the exact mode. The test keeps 3 heads, 6 components per head, 18 channels, 2 blocks and a 4,104-output head. These are engineering fixture dimensions.
+* The task tokenizer keeps the executable body of original tokenizers.py lines 434–492 and the Cartesian product helper at lines 24–35. Its lookup table has the article preprint's 4,104 entries including the three specials. Biological token spans drive the hidden occupancy indicators. A test that permutes token order or drops the singletons changes the scored attention masses and subsequent layer outputs.
+* This task contains source adaptations under the original CC BY-NC-SA 4.0 notice. Use the official repository and this mapping when attribution is needed outside the anonymous evaluation environment.
+
+## Round 1 deployment extension
+
+The rolling support, five banks, admission/retirement policy, history tensors, per-view reuse of the second block's inputs, and associated conservation and fidelity tests are benchmark-defined. The first block, second block attention projections and contractions, residual paths, feature indicators, tokenizer and masked head remain the adapted operators described above. At initial fill the deployed path agrees with Encoder's shared sparse forward. Later calls substitute committed normalized rows only for block-two key/value inputs. No claim is made that the cited work uses this cache protocol or these error thresholds.
+
+## Round 2 deployment extension
+
+The current benchmark adds interval traces to the stored block-one outputs. It composes the mean over first-block heads with a residual membership term and the subsequent attention matrix. This residual attention rollout and the two coefficient lock lifetimes are benchmark extensions. They do not change the underlying dense target, coordinates, tokenization, or the vocabulary projection. The five-bank deployment is simulated on CPU. The source commit and method mapping above still apply.

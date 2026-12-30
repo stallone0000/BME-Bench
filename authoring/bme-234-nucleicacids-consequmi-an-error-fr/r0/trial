@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=${a##*/}
+t=$(realpath "$a/../../tasks/$id")
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --network=none -v "$t/tests:/cases:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" -e MODE="$1" -e SEED="$2" "bmebench-a-$id:dev" bash -ec '
+cp -r /cases /tests
+sed -i "s/scores=run(231950)/scores=run($SEED)/" /tests/grade.py
+if [ "$MODE" = oracle ];then /solution/solve.sh; else bash "/controls/$MODE.sh";fi
+if [ "$MODE" != nop ] && [ "$MODE" != standalone_bypass ];then python3 -B smoke.py;fi
+bash /tests/test.sh
+echo reward=$(cat /logs/verifier/reward.txt) memory_peak=$(cat /sys/fs/cgroup/memory.peak)
+'

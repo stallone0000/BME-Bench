@@ -1,0 +1,35 @@
+*** Begin Patch
+*** Update File: network.py
+@@
+     def trajectory_codes(self, start, finish, levels):
+         """Return semantic coordinates for all phase levels."""
+-        raise NotImplementedError
++        first, last = self(th.cat((start, finish), dim=0)).chunk(2, dim=0)
++        fraction = th.linspace(0, 1, levels, dtype=first.dtype, device=first.device)
++        return th.lerp(first[:, None, :], last[:, None, :], fraction[None, :, None])
+*** Update File: diffusion.py
+@@
+     def atlas(self, model, start, codes):
+         """Reconstruct a nonnegative profile at every phase."""
+-        raise NotImplementedError
++        def original_clock(x, index, **kwargs):
++            return model(x, 40 * index, **kwargs)
++
++        rows, levels, width = codes.shape
++        detail = start
++        source_condition = {"z_mod": codes[:, 0]}
++        for index in range(self.num_timesteps - 1):
++            time = th.full((rows,), index, dtype=th.long, device=start.device)
++            detail = self.ddim_reverse_sample(
++                original_clock, detail, time, model_kwargs=source_condition
++            )["sample"]
++
++        state = detail.repeat_interleave(levels, dim=0)
++        phase_condition = {"z_mod": codes.reshape(rows * levels, width)}
++        for index in reversed(range(self.num_timesteps)):
++            time = th.full((len(state),), index, dtype=th.long, device=start.device)
++            state = self.ddim_sample(
++                original_clock, state, time, model_kwargs=phase_condition
++            )["sample"]
++        return state.reshape(rows, levels, start.shape[-1])
+*** End Patch

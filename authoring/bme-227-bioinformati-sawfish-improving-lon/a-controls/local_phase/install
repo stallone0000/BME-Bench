@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+sh /solution/solve.sh
+# Integrate over orientation locally, retaining the common label across visits.
+sed -i 's/l.flip\[s\]=d.flip;/l.flip[s]=.5;/' src/graph.cpp
+grep -Fq 'l.flip[s]=.5;' src/graph.cpp

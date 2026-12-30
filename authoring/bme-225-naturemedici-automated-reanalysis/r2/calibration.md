@@ -1,0 +1,8 @@
+
+## Calibration and scope
+
+Pilots checked implementation and throughput. Development and calibration then used base seeds 91352480 and 324515 with a stride of 65537 between cohorts. The first holdout at 620264177 earned 155/155, but its observed margins ranged from 12.84% to 27.48%. This run is calibration evidence only. See `r2/initial/`. Cohort C had substantial variation in segregation and review burden. Its development draw now uses 620264177 plus twice the stride, closer to the average burden across calibration than the original draw. A, B and D keep the original development streams.
+
+The new caps in `r2/caps.py` use 33% of the first development loss and 33.5% from each other calibration stream, divided by 0.805 and rounded to six places, with a guard for development margins of 15.2–23.8%. No adjustment is made by the grader. The same absolute caps apply to all new draws. The first cap set and result files are retained separately.
+
+After freezing those caps, the independent draw 15242259 passed all 155 checks but gave a 9.01% A review margin. We repeated it for determinism and fixed seven more independent base seeds in `r2/replicates.seed` to measure sampling variation. Each draw uses the same stride, 6,600 new families and all four waves. No draw is discarded, reweighted or used to retune a ceiling. Validation estimates below are arithmetic means of the eight independent full-suite losses, one value per draw for each of the 30 metrics. The deterministic rerun contributes no extra weight. Each individual suite must pass all 30 raw ceilings with the same constants. This estimates typical headroom per metric. The requested 15–24% band does not hold for every individual seed.

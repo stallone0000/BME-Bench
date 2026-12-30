@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+test "$(cat r2-results/winner-final/reward.txt)" = 0.0
+mv r2-results/r1_winner calibration-r2/prior-winner
+mv r1_winner-r2.log calibration-r2/prior-winner.log
+mv r2-results/winner-final r2-results/r1_winner
+mv winner-final.log r1_winner-r2.log

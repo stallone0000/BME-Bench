@@ -1,0 +1,47 @@
+// Size each group of parallel filters as a unit. The lane distribution
+// is stratified by posting count and fanout to keep all channels busy.
+static Layout stripe(vector<Lane> lanes) {
+    auto weight=[](const Lane& l){return l.words.size()*cbrt(l.labels.size());};
+    sort(lanes.begin(),lanes.end(),[&](auto& a,auto& b){return weight(a)>weight(b);});
+    const unsigned count=lanes.size();
+    Layout result;
+    if(!count) return result;
+    // Choose cuts between bands, paying the full row width for partial panels.
+    struct Cut {double cost=1e99; unsigned end=0,n=0,h=0;};
+    vector<Cut> dp(count+1);
+    dp[count].cost=0;
+    double mean=0;
+    for(auto& l:lanes) mean+=double(l.words.size())/count;
+    for(int i=int(count)-1;i>=0;--i) {
+        if(i%6) continue;
+        const unsigned last=min(count,i+192u);
+        double keys=0;
+        for(unsigned e=i+1;e<=last;e++){
+            keys+=lanes[e-1].words.size();
+            if(dp[e].cost>1e98 || (e<count && e-i<36)) continue;
+            unsigned channels=min(3u,e-i);
+            for(unsigned h=2;h<=4;h++){
+                for(double density=5;density<=25;density+=.5){
+                    unsigned n=clamp(unsigned(ceil(density*keys/(e-i))),1u,2000000u);
+                    double fp=0;
+                    for(unsigned k=i;k<e;k++){
+                        double z=-expm1(-double(h)*lanes[k].words.size()/n);
+                        fp+=z*z*(h>=3?z:1)*(h>=4?z:1)*lanes[k].labels.size();
+                    }
+                    double cost=dp[e].cost+channels*64.*n+2*keys*h+mean*(105*fp+.18*192*h);
+                    if(cost<dp[i].cost) dp[i]={cost,e,n,h};
+                }
+            }
+        }
+    }
+    for(unsigned i=0;i<count;){
+        auto [cost,end,n,h]=dp[i];
+        auto start=result.size();
+        result.resize(start+min(end-i,3u),Panel{n,h,{}});
+        for(unsigned k=i;k<end;k++)
+            result[start+(k-i)%3].lanes.push_back(move(lanes[k]));
+        i=end;
+    }
+    return result;
+}
+

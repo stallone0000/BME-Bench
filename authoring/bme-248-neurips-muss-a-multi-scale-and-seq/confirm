@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+s=$(cat r1-evidence/fresh.seed)
+for i in 1 2; do
+  ./controlcheck "dev_release$i" oracle
+  ./controlcheck "validation$i" oracle "$s"
+done
+for c in r0_winner strong_competent_baseline pairwise decoupled_or_static standalone_bypass nop; do
+  ./controlcheck "release_$c" "$c"
+done
+bash validate_seeds
+./controlcheck replicate1_repeat oracle "$((s+1000003))"

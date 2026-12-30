@@ -1,0 +1,23 @@
+## Publication and memory retention
+
+Panels are immutable. Their order in the layout is free. A panel image is its contiguous binary certificate from n through the last key, including all counts and list orders. A panel continues from epoch e−1 to e exactly when the two layouts contain byte-identical panel images, irrespective of panel index. The exact cover and nonempty lanes preclude duplicate images within an epoch. Reordering labels, keys or lanes inside a panel creates a new image. The certificate identifies a version and is excluded from the memory charge.
+
+Let t[j] and m[j] be the sizes of T[j] and K[j]. The charge P[p] of panel p is `64 n[p] + sum over lanes j in p of (64 + 16 t[j])` bits. This includes full 64-bit rows even for partial panels, a 64-bit descriptor per lane and 16 bits per label. The absolute 800000000-bit bound applies to the sum of active P[p] each epoch.
+
+At a transition into epoch e, retire each panel of e−1 that does not continue. Let U[e] be the sum of P[p] for these retired panels. Set U[−1] and U[0] to zero. Earlier readers keep those allocations in quarantine during e and e+1. Thus the extra pinned memory at e is U[e] + U[e−1]. Retirement cannot be cancelled. If a retired image reappears after an absence it occupies a new allocation, even if the old one is still pinned. The verifier accounts for that memory from the published stream. No physical allocation of retired copies is required in the implementation.
+
+## Acceptance
+
+The score is binary. Every build, integration, determinism, stream, layout, cover, filter, result and framing check must pass. Small correctness streams (including repeated releases and withdrawals) carry no numerical cost limits beyond the absolute bounds. Six independent scored regimes each use one five-epoch stream. Each cost must satisfy both its per-regime ceiling and the ceiling on the unweighted arithmetic mean of its six regime values. All limits are inclusive exact decimals. No rounding or tolerance applies.
+
+In each epoch let E be the sum of the sizes of S[b] and W the sum of y over observations. Each lane uses its enclosing panel's h. For every observed window position and every firing lane j whose K[j] lacks the observed key, add t[j] to F. Count this false dispatch before combining evidence, even if another lane supplies a true hit. All sums use the active layout of that epoch unless specified otherwise.
+
+| Cost | Epoch value | Regime reduction over all five epochs | Mean maximum | Regime maximum |
+|---|---|---|---:|---:|
+| Active storage | sum of P[p] / E | arithmetic mean | 4.31 | 4.40 |
+| Build writes | sum over lanes of h times m[j], divided by E | arithmetic mean | 1.14 | 1.18 |
+| Read traffic | 64 times sum of h over panels, divided by B | arithmetic mean | 14.1 | 14.5 |
+| False dispatches | F / (W B) | arithmetic mean | 0.248 | 0.253 |
+| Quarantine peak | (U[e] + U[e−1]) / E | maximum | 2.07 | 2.13 |
+
+Storage and quarantine use bits per current incidence. Writes count logical bit insertions to materialize a complete current screen, including unchanged panels and already-set bits. Read traffic measures bits per observed position per bin for a full probe regardless of caching. All costs are computed from the actual certificate and observations.

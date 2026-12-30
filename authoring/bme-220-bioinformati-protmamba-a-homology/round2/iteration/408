@@ -1,0 +1,13 @@
+PYTHONPATH=/workspace:/tmp python3 - <<'PY'
+from core.fim import pack
+from core.modules import compress
+from probe import score
+import numpy as np
+r=np.random.default_rng(1135)
+letters=np.array(list('LAGVSERTIDPKQNFYMHWCXBUZO'))
+base=r.choice(letters,60)
+rows=[''.join(base) for _ in range(192)]
+spans=[[(19,26)] for _ in rows]
+i,p=pack(rows,spans)
+print(len(i),score(i,p,928702,compress(i,p,928702)),flush=True)
+PY

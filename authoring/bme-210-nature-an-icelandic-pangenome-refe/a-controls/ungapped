@@ -1,0 +1,6 @@
+#!/bin/bash
+# Sequence ablation. Preserve span and path-length weighting, use a
+# no-indel model on nominal diagonals. Keep the entire serial resolver.
+set -eu
+/solution/solve.sh
+sed -i 's/left(a,lib.gap),right(b,lib.gap)/left(a,0.),right(b,0.)/' /workspace/src/sequence_utils.cpp

@@ -1,100 +1,126 @@
-# Role B Blind Independent Verifier Report — `bme-195-naturemethod-tissue-reconstruction`
+# Role B Blind Independent Grader & Adversarial Verification Report (Round 2)
 
-## 1. Pre-Check & Authenticity Audit (Blind Phase)
-
-- **Strict Blindness**: Designed, calibrated, implemented, and froze `tasks/bme-195-naturemethod-tissue-reconstruction/tests/` (`test.sh`, `verify_suite.py`, `hidden_regimes.py`) strictly from `instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`, without reading `solution/` or Role A's authoring files.
-- **Day-1 Anonymity & Provenance Scan**: Zero paper titles, authors, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal storage paths, or mirror URLs found in `instruction.md`, `task.toml`, `environment/**`, or `tests/**`. Upstream MIT notice preserved in `tests/LICENSE`.
-- **Docker & Runtime Hygiene**: `environment/Dockerfile` uses `bmebench-base-compbio-gpu:arm64` with default root user and CPU thread caps (`OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`). Temporary manual verification image `bmebench-b-bme-195-naturemethod-tissue-reconstruction:verify` was removed after control runs; zero orphaned containers remain.
-- **Real-BME-Systems Authenticity**: Authentic spatial-transcriptomics / proximity-capture tissue reconstruction inverse problem integrated directly into the upstream diffusion inference stack (`models/sampling.py` `NoiseModel` + `iterate_sampling`, `models/engine.py` `Section`, `models/self_attention.py` `SelfAttention`, `models/model.py` `Model`). Requires exact joint multivariate Gaussian (warped two-scale spatial covariance + `kind`/`lane` random-effect confounders + heteroscedastic noise) and dual-scale Poisson proximity-capture (`broad` + `narrow` with per-nucleus `efficiency` and `ambient` background) inference under strict causal evidence boundaries.
-- **Contract Clarity**: `environment/CONTRACT.md` is unambiguous across all forward laws, array shapes/dtypes, read-only rules, evidence-arrival schedule ($t=8 \to 1$), tie-breaking, and float64 scoring ceilings.
+**Task ID:** `bme-195-naturemethod-tissue-reconstruction`  
+**Theme / Stack:** `T05_CSB` / `compbio-gpu` (CPU execution)  
+**Verdict:** `ready_for_c`
 
 ---
 
-## 2. Independent Hidden Verifier Architecture (`tests/`)
+## 1. Blind Independence, Anonymity & Real-BME-Systems Pre-Check
 
-Harbor 0.28.0 mounts `tests/` at `/tests/` inside the `main` container after agent exit and executes `/tests/test.sh`.
-- **Isolated Execution**: `tests/test.sh` stages ONLY the three fixed harness files (`models/__init__.py`, `models/engine.py`, `models/sampling.py`) and the two editable submissions (`models/self_attention.py`, `models/model.py`) into a fresh `mktemp -d` directory cleaned via `trap cleanup EXIT`, then runs `verify_suite.py` in Python isolated mode (`python3 -I`) with `OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2` and a hard 575 s timeout inside Harbor's 600 s limit.
-- **Total Verification Surface**: **19 test families, 81 mandatory checks** (`reward.txt = 1.0` iff `81/81` pass, else `0.0`).
+Before inspecting `solution/`, all agent-visible artifacts (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) were audited independently:
 
-### Structural, Anti-Bypass, Causal, Symmetry & Resource Families (`F01–F06`, 16 checks)
-
-| Family | Checks | What It Enforces |
-|---|---:|---|
-| `F01_deliverable_integrity` | 2 | Byte-for-byte SHA-256 verification of `models/__init__.py`, `models/engine.py`, `models/sampling.py`; confirms both `models/self_attention.py` and `models/model.py` differ from starter digests. |
-| `F02_anti_bypass_architecture` | 2 | Clean isolated import of `Model` and `SelfAttention` with no extra `/workspace` files; runtime instrumentation proving `SelfAttention` is instantiated and invoked (or constructs computed state) during `Section.run()`. |
-| `F03_interface_readonly_boundaries` | 3 | Read-only NumPy inputs (`writeable=False`), real finite float64 `(Q,2)` outputs in `[-1,1]^2` without `requires_grad`, and envelope extremes: min `(M=24, Q=100, G=48)`, max `(M=128, Q=256, G=160)`, and near-edge coordinates (`±0.992`). |
-| `F04_causal_evidence_boundaries` | 3 | Counterfactual capture perturbation proves zero lookahead at $t=8$ (`max|ΔP_8| <= 1e-9`) and $t=7,6,5$ (`max|ΔP_{7..5}| <= 1e-9`), and verifies genuine assimilation of both `broad` and `narrow` captures. |
-| `F05_symmetry_determinism_isolation` | 3 | Determinism & zero cross-section state leakage (A→B→A `<= 1e-9`), non-monotonic int64 `kind`/`lane` identifier magnitude invariance, and anchor/query row-order permutation equivariance. |
-| `F06_resource_and_thread_budget` | 3 | Peak RSS (`VmHWM`) `<= 3072 MiB`, total runtime `<= 570 s`, and `torch.get_num_threads() <= 2`. |
-
-### Hidden Quantitative Clinical/Physical Regimes (`R01–R12` + `POOLED_SLA`, 65 checks across 120 sections)
-
-Each of the 12 independent regimes contains 10 independent sections (120 sections total), synthesized procedurally with fixed seeds and exact float64/int64 forward observation laws strictly from `CONTRACT.md`:
-
-1. `R01_cortical_aniso`: Folded cortical ribbon with laminar density gradient, uniform retention, strong anisotropic molecular `warp` (cond=2.3).
-2. `R02_central_dropout`: Deformed tissue disk with central spatial-barcode dropout lesion and absent landmark labels.
-3. `R03_unilateral_loss`: Density-gradient sheet with severe unilateral tag retention loss and absent landmark labels.
-4. `R04_sparse_anchors`: Bilateral two-lobe tissue with ultra-sparse landmarks ($M=28, Q=175$) and absent landmark labels.
-5. `R05_heavy_confounders`: Follicular clusters with strong cell-type (`amp[2]=2.5`) and lane (`amp[3]=2.1`) confounding, absent landmark labels, patchy dropout.
-6. `R06_annulus_lumen`: Non-convex annular tissue with central vascular/ductal void and periodic striped barcode loss.
-7. `R07_extreme_efficiency`: Dense tissue with >8x per-nucleus capture efficiency dynamic range (`eff` 0.35–2.85).
-8. `R08_high_ambient`: C-shaped horseshoe tissue with high Poisson ambient background (`ambient=0.42` broad, `0.18` narrow) and patchy dropout.
-9. `R09_low_gene_panel`: Folded cortical section with low gene panel width ($G=52 \ll N$) and peripheral barcode loss (`interior_only`).
-10. `R10_heteroscedastic_noise`: Bilateral lobes with extreme heteroscedastic molecular noise (`noise` 0.35–1.55, ~20x variance ratio) and striped loss.
-11. `R11_large_dense`: Large dense follicular section ($M=96, Q=236, N=332, G=120$) testing scaling and dense 8-NN contact resolution.
-12. `R12_extreme_warp_offcenter`: Strongly off-center horseshoe section with reflecting anisotropic `warp` (cond=2.5), wide scale separation, and peripheral tag loss.
+- **PUBLIC-HANDOFF integrity:** All 10 public file SHA-256 digests matched `PUBLIC-HANDOFF.md` verbatim.
+- **Day-1 anonymity & zero provenance leaks:** Full grep/content audit over `instruction.md`, `task.toml`, and `environment/**` confirmed zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal storage paths, or mirror URLs. The upstream MIT notice is retained strictly outside the public Docker context in `tests/LICENSE`.
+- **Docker base & user hygiene:** `environment/Dockerfile` builds from authorized `bmebench-base-compbio-gpu:arm64` and retains the default root user required by Harbor.
+- **Real-BME-systems authenticity:** The workspace wraps the genuine upstream spatial-transcriptomics diffusion sampling and section-encoding architecture (`models/sampling.py`, `models/engine.py`, `models/self_attention.py`, `models/model.py`) in an online, irrevocable 3-exposure closed-loop tissue reconstruction system combining:
+  1. Correlated anisotropic Gaussian molecular panels with class/lane confounding and pairwise barcode spill (`mix`),
+  2. Non-rigid unit-Jacobian shear deformations `H_1, H_2, H_3` coupled to two persistent individual displacement fields `(U, W)` (`B = H_1(R+U)`, `C = H_2(R - kU + W)`, `D = H_3(R + 0.40U - 1.25W)`),
+  3. Irreversible per-query label reservoir depletion steered online by committed maps `P_8`, `P_5`, `P_2`,
+  4. Saturating Binomial proximity counts with cross-pass pre-spill pair memory (`carry = 0, 0.24, 0.34`), shared log-normal avidity `V`, and varying barcode spill `T`,
+  5. Periodic interferometric optical quadratures (`fringe = T @ [cos, sin] + E_opt`) without supplied cycle indices, and
+  6. Exact 8-step reverse-diffusion transition arithmetic (`1 -> 0`) producing final map `F`.
+- **Contract consistency:** Every equation, array dtype (`float64`/`int64`), scalar shape `()`, tie-break rule, replay tolerance, and threshold table entry in `environment/CONTRACT.md` was verified unambiguous and mathematically consistent.
 
 ---
 
-## 3. Wrong-Control Discrimination Matrix (4 Independent Controls)
+## 2. Independent Hidden Verifier Architecture (`tasks/bme-195-naturemethod-tissue-reconstruction/tests/`)
 
-All controls are stored privately under `authoring/bme-195-naturemethod-tissue-reconstruction/b-controls/` and executed against the frozen `/tests/test.sh` in Docker (`--rm --cpus=2`, 2-thread caps):
+The finalized Round-2 hidden verifier (`test.sh`, `verify_suite.py`, `worker.py`, `hidden_regimes.py`, `limits.py`, `geometry.csv`, `LICENSE`) executes inside the Harbor main container with zero internet access and fresh isolated worker execution:
 
-| Control | Description | Reward | Pass / Total | Structural `F01–F06` | Failed Regimes | Pooled Metrics (`mol / brd / loc / cnt / len`) |
-|---|---|---:|---:|---|---:|---|
-| `c1_nop` | Untouched starter `self_attention.py` & `model.py` | `0.0` | `14 / 81` | Fails `F01`, `F04` | `12 / 12` | `0.2785 / 0.1707 / 0.2785 / 0.9527 / 0.0610` |
-| `c2_standalone_bypass` | Edits both files, leaves `SelfAttention` uncalled, standalone solver in `Model` | `0.0` | `15 / 81` | Fails `F02` (`init=0, methods=0`) | `12 / 12` | `0.2000 / 0.1454 / 0.1976 / 0.8180 / 0.0488` |
-| `c3_decoupled_naive` | Calls `SelfAttention` + captures via cosine kNN & graph Laplacian smoothing, ignores confounders/`warp`/`efficiency`/`ambient` | `0.0` | `16 / 81` | Passes all `6 / 6` | `12 / 12` | `0.2322 / 0.1648 / 0.2422 / 0.7755 / 0.0419` |
-| `c4_strong_competent_baseline` | Bug-free mixed-model `kind`/`lane` deconfounding + MDS/Procrustes + anchor-only GP MLE + exact Poisson capture MLE + Procrustes & quadratic tether (decoupled molecular/capture) | `0.0` | `39 / 81` | Passes all `6 / 6` | `12 / 12` | `0.1928 / 0.0147 / 0.0962 / 0.1380 / 0.0113` (fails **all 5** pooled ceilings) |
+- **Process isolation & anti-bypass (`worker.py`):**
+  - Verifies exact SHA-256 bytes of immutable workspace files (`models/__init__.py`, `models/sampling.py`, `models/engine.py`) and confirms both `models/self_attention.py` and `models/model.py` differ from starter bytes.
+  - Copies only those five files into a clean temporary directory and launches an isolated single-CPU child worker under `python3 -I` with `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, `TORCH_NUM_THREADS=1`.
+  - Ground truth (`R, B, C, D, U, W, V, theta_1..3`) lives exclusively in the parent grader process; each capture is generated online over an OS pipe strictly after committing `P_8`, `P_5`, `P_2`.
+  - Hardened Round-2 checks added by Role B:
+    - Independent Role B hidden RNG streams (`BASE_SEC_SEED = 735190200`, `BASE_BROAD_SEED = 841273600`, `BASE_NARROW_SEED = 953814200`, `BASE_RECOVERY_SEED = 662948100`, replay seeds `5281041`/`5281042` & `6381901..6381903`), completely disjoint from authoring/calibration draws.
+    - Tracks `in_init` nesting depth in `SelfAttention` instrumentation so only instance method calls *beyond construction* satisfy the encoder usage requirement, plus `>= 2` distinct output fingerprints across sections.
+    - Enforces Python-level thread count (`threading.active_count() <= 2`) alongside Torch intra-op threads (`<= 2`) and `/proc/self/task/*/children` zero-child-process verification.
+    - Installs a lightweight Python `sys.addaudithook` active during candidate execution blocking `open` on `/tests`, process spawning (`subprocess.Popen`, `os.system`, `os.fork`, `os.posix_spawn`), and `socket.connect` without interfering with benign NumPy/SciPy/PyTorch runtime reads.
+    - Explicit `float64`/`int64` dtype enforcement on every capture array and read-only lock + SHA-256 mutation digest checks before and after every step.
+    - Temp-directory cleanup via `trap cleanup EXIT` in `test.sh` and `finally` in `verify_suite.py`.
+
+### Hidden Families (8 Families, 41 Total Mandatory Checks)
+
+1. **`workspace_integrity` (5 checks):** Exact immutable hashes for `__init__.py`, `sampling.py`, `engine.py`; modified hashes for `self_attention.py`, `model.py`.
+2. **`R1_tag_deficit` (5 checks, 60 sections):** Alternating `R1_anisotropic_tag_void` and `R3_confounded_class_lane` (anisotropic warp up to 2.25×, spatial tag voids, missing anchor classes/lanes, strong class/lane confounding).
+3. **`R2_barcode_spill` (5 checks, 60 sections):** `R2_heavy_barcode_spill` (up to 78% paired indices, spill probability `0.25–0.35`, elevated read noise).
+4. **`R3_saturation` (5 checks, 60 sections):** `R4_saturated_ambient_skew` (low bin capacity `80–115`, elevated ambient background `0.28–0.55`, wide endpoint efficiency skew `0.65–1.40`).
+5. **`R4_large_recoil` (5 checks, 60 sections):** Alternating `R5_high_recoil_shear` and `R6_coupled_depletion_recoil` (high slip `0.037–0.042`, high recoil `1.55–1.75`, shear drive `0.056–0.070`, coupled heavy spill + depletion).
+6. **`pooled_metrics` (5 checks, 240 sections):** Arithmetic mean of the 4 regime means across all 5 error metrics, strictly tighter than the mean of individual regime ceilings.
+7. **`replay_and_invariance` (6 checks, 8 additional executions):** Base run, intervening section, repeat determinism (`<= 1e-9`), bijective `kind`/`lane` renaming invariance (`<= 1e-9`), independent anchor & query order reversal equivariance (`<= 0.002` mean Euclidean on `P_8, P_5, P_2, F`), and three single-pass count-perturbation causality & assimilation replays (`broad`, `narrow`, `recovery`: prefix preserved `<= 1e-9`, target response `> 1e-6` with optical fringes held fixed).
+8. **`isolation_and_runtime` (5 checks):** Worker startup, `SelfAttention` instantiation + post-init usage + `>= 2` distinct fingerprints, thread & zero-child-process limits, combined peak RSS `<= 3072 MiB`, wall clock `<= 570 s`.
 
 ---
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+## 3. Discrimination Controls Matrix (All Executed Privately in `b-controls/`)
 
-Executed natively with `harbor run -e docker`:
-- **`oracle`**: `reward.txt = 1.0`, `81 / 81` passed, `0` Harbor exceptions, verifier elapsed **`58.82 s`** (total Harbor job `78 s`; `verifier.timeout_sec = 600 s` gives **10.2x** margin over oracle verify time, exceeding `>= 4x`), peak RSS **`581.18 MiB`** (well below `3072 MiB`).
-- **`nop`**: `reward.txt = 0.0`, `14 / 81` passed, `67` failed, `0` Harbor exceptions, verifier elapsed `2.06 s`.
+All 5 independent controls were evaluated against the exact finalized `tests/` suite in Docker (`--rm --cpus=2 --network=none`, threads capped at 2):
 
-### Pooled SLA Comparison & Oracle Headroom
+| Control | Description | Reward | Checks Passed | Failed Families | Wall (s) | Combined RSS (MiB) | Pooled Illum / Broad / Recoil / Ref / Contact |
+|---|---|---:|---:|---|---:|---:|---|
+| `r2_c1_nop` | Untouched starter workspace | **0.0** | 3/5 | `workspace_integrity` | 0.00 | — | aborted at integrity gate |
+| `r2_c2_standalone_bypass` | Modifies both files; `SelfAttention.encode` returns constant dummy zeros; `Model` ignores encoder | **0.0** | 12/41 | `isolation_and_runtime`, all 4 regimes, `pooled_metrics`, `replay_and_invariance` (3/6) | 9.68 | 546.95 | `0.82844 / 0.24880 / 0.25434 / 0.23775 / 0.92747` |
+| `r2_c3_decoupled_naive` | Cosine anchor regression + OLS shear + heuristic count pull; ignores spill, fringes, carry, coupling | **0.0** | 16/41 | all 4 regimes, `pooled_metrics` | 9.14 | 548.76 | `0.78220 / 0.17796 / 0.18531 / 0.16603 / 0.61128` |
+| `r2_c4_strong_competent_baseline` | Full Round-2 sequential filter: exact GP-LVM panel MAP + exact Binomial/spill/carry + exact optical fringe phase-locking + OLS shears + 3-pass `(R,U,W)` linear elimination + exact `1->0` sampler inversion (no joint multi-pass coupled MAP) | **0.0** | 21/41 | **all 4 regimes & `pooled_metrics`** (fails 4/5 metrics in every regime; passes integrity 5/5, isolation 5/5, replay 6/6, illumination 5/5) | 197.27 | 710.78 | `0.15386 / 0.00776 / 0.00842 / 0.00523 / 0.04509` |
+| `r2_c5_r1_archived_winner` | Archived Round-1 winning agent solution (`a-controls/r1_winner/models`) executed unchanged | **0.0** | 20/41 | **all 4 regimes, `pooled_metrics`, `replay_and_invariance`** (5/6; misses `recovery` assimilation) | 319.95 | 615.16 | `0.15308 / 0.00929 / 0.04231 / 0.02062 / 0.16123` |
 
-| Metric | Ceiling | Oracle | Oracle Headroom | Strong Baseline (`c4`) | Baseline Margin |
-|---|---:|---:|---:|---:|---:|
-| Molecular (`t=8`) | `0.0320` | `0.02557` | **`20.10%`** | `0.19279` | `-502.47%` (FAIL) |
-| Broad geometry (`t=5`) | `0.0110` | `0.00880` | **`19.97%`** | `0.01474` | `-34.00%` (FAIL) |
-| Localization (`F`) | `0.0142` | `0.01049` | **`26.13%`** | `0.09617` | `-577.27%` (FAIL) |
-| Contact loss (`F`) | `0.1370` | `0.10494` | **`23.40%`** | `0.13795` | `-0.70%` (FAIL) |
-| Local length (`F`) | `0.0108` | `0.00838` | **`22.41%`** | `0.01133` | `-4.95%` (FAIL) |
+All 5 wrong controls scored `0.0`. Notably, even the full Round-2 sequential baseline (`r2_c4_strong_competent_baseline`, incorporating exact GP-LVM panel MAP, exact barcode spill deconvolution, carry memory, optical fringe phase-locking, and 3-pass `(R, U, W)` recovery) fails `20/25` quantitative SLAs across all 4 regimes and Pool, confirming strong discrimination against competent non-joint approaches. Likewise, the archived Round-1 winning strategy fails `21/41` checks (including all 4 regimes and recovery assimilation).
 
-### Per-Regime Oracle vs Strong Competent Baseline (`*` = exceeds regime ceiling)
+---
 
-| Regime | Oracle mol (`<=0.056`) | Base mol | Oracle brd (`<=0.0131`) | Base brd | Oracle loc (`<=0.01625`) | Base loc | Oracle cnt (`<=0.153`) | Base cnt | Oracle len (`<=0.0127`) | Base len |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `R01_cortical_aniso` | `0.0233` | `0.1881*` | `0.0087` | `0.0147*` | `0.0106` | `0.1053*` | `0.1154` | `0.1500` | `0.0086` | `0.0114` |
-| `R02_central_dropout` | `0.0282` | `0.3256*` | `0.0097` | `0.0148*` | `0.0118` | `0.1232*` | `0.0944` | `0.1296` | `0.0091` | `0.0124` |
-| `R03_unilateral_loss` | `0.0229` | `0.1154*` | `0.0084` | `0.0138*` | `0.0110` | `0.0474*` | `0.1089` | `0.1399` | `0.0088` | `0.0115` |
-| `R04_sparse_anchors` | `0.0242` | `0.1428*` | `0.0068` | `0.0122` | `0.0098` | `0.0636*` | `0.1159` | `0.1595*` | `0.0077` | `0.0105` |
-| `R05_heavy_confounders` | `0.0312` | `0.2476*` | `0.0086` | `0.0135*` | `0.0107` | `0.1316*` | `0.1072` | `0.1401` | `0.0087` | `0.0119` |
-| `R06_annulus_lumen` | `0.0225` | `0.1238*` | `0.0102` | `0.0153*` | `0.0105` | `0.0457*` | `0.0879` | `0.1112` | `0.0088` | `0.0115` |
-| `R07_extreme_efficiency` | `0.0249` | `0.1501*` | `0.0101` | `0.0144*` | `0.0105` | `0.0646*` | `0.0815` | `0.1025` | `0.0087` | `0.0110` |
-| `R08_high_ambient` | `0.0306` | `0.1730*` | `0.0083` | `0.0133*` | `0.0109` | `0.0823*` | `0.1093` | `0.1346` | `0.0078` | `0.0096` |
-| `R09_low_gene_panel` | `0.0236` | `0.2639*` | `0.0095` | `0.0189*` | `0.0105` | `0.1563*` | `0.1076` | `0.1423` | `0.0085` | `0.0116` |
-| `R10_heteroscedastic_noise` | `0.0245` | `0.2434*` | `0.0070` | `0.0128` | `0.0098` | `0.1400*` | `0.1145` | `0.1606*` | `0.0077` | `0.0109` |
-| `R11_large_dense` | `0.0223` | `0.1690*` | `0.0091` | `0.0140*` | `0.0100` | `0.0586*` | `0.1106` | `0.1399` | `0.0082` | `0.0105` |
-| `R12_extreme_warp_offcenter` | `0.0286` | `0.1707*` | `0.0092` | `0.0191*` | `0.0098` | `0.1356*` | `0.1061` | `0.1452` | `0.0081` | `0.0130*` |
+## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`) & Headroom Table
 
-- **Worst-regime oracle headroom**: `molecular` `44.31%` (`R05`), `broad` `21.95%` (`R06`), `localization` `27.58%` (`R02`), `contact` `24.23%` (`R04`), `local_len` `28.67%` (`R02`). Every continuous SLA exceeds `>= 15%` headroom and sits tightly in the `~20%–28%` calibration band.
-- **Oracle invariance probes**: exact `0.0` diff on `zero_lookahead_t8`, `zero_lookahead_t7_to_t5`, `determinism_and_no_cross_section_leak`, and `label_id_magnitude_invariance`; `1.29e-7` mean diff on `row_order_permutation_equivariance`; `SelfAttention` executed (`init=1, methods=17`).
+Executed via native `harbor run -e docker`:
 
-## 5. Verdict
+- **Harbor `nop`:** `reward.txt = 0.0`, `3/5` checks (`workspace_integrity` aborted cleanly), `0` Harbor exceptions, total job runtime `14s`.
+- **Harbor `oracle`:** `reward.txt = 1.0`, `41/41` checks passed, `0` Harbor exceptions, verifier wall time **`125.604 s`** (`600.0 / 125.604 = 4.78× >= 4×` timeout ratio), combined peak RSS **`601.52 MiB`** (`46.30 MiB` grader + `555.22 MiB` worker, `5.11×` below `3072 MiB` limit).
+- **Oracle Replay & Isolation Checks (all PASS):**
+  - `repeat_determinism`: `max_abs_diff = 0.0` (`<= 1e-9`)
+  - `kind_lane_renaming_invariance`: `max_abs_diff = 0.0` (`<= 1e-9`)
+  - `anchor_query_reversal_equivariance`: `P8 = 9.91e-15`, `P5 = 3.41e-12`, `P2 = 1.62e-6`, `F = 1.04e-6` (`<= 0.002`)
+  - `broad_causality_and_assimilation`: `prefix = 0.0`, `P5_max_abs = 0.02126` (`> 1e-6`)
+  - `narrow_causality_and_assimilation`: `prefix = 0.0`, `P2_max_abs = 0.01378` (`> 1e-6`)
+  - `recovery_causality_and_assimilation`: `prefix = 0.0`, `F_max_abs = 0.01017` (`> 1e-6`)
+  - `self_attention_instantiated_and_used`: `248/248` active sections, `min_inits = 1`, `245` distinct fingerprints
+  - `thread_and_process_limits`: `max_torch_threads = 1`, `max_py_threads = 1`, `no_child_processes = True`
 
-`ready_for_c` — Independent blind verifier is complete, leak-free, discriminates all four wrong controls (`0.0`), and passes native Harbor 0.28.0 double baseline (`oracle = 1.0` in `58.82 s`, `nop = 0.0`, `0` exceptions).
+### Per-Regime & Pooled SLA Table (Harbor Oracle vs Strong Baseline C4 vs Archived R1 Winner C5)
+
+Every single continuous SLA (25/25) lies inside the **`15.36% – 20.92%`** oracle headroom sweet spot:
+
+| Family | Metric | Ceiling | Harbor Oracle | Oracle Headroom | C4 Strong Baseline | C5 R1 Winner |
+|---|---|---:|---:|---:|---:|---:|
+| `R1_tag_deficit` | `illumination_loss` | 0.18800 | 0.157498 | 16.22% | 0.158918 | 0.157235 |
+| `R1_tag_deficit` | `broad_tracking` | 0.00650 | 0.005214 | 19.78% | 0.007699 (FAIL) | 0.008810 (FAIL) |
+| `R1_tag_deficit` | `recoil_tracking` | 0.00597 | 0.004721 | 20.92% | 0.008032 (FAIL) | 0.048735 (FAIL) |
+| `R1_tag_deficit` | `reference_localization` | 0.00362 | 0.002928 | 19.11% | 0.005442 (FAIL) | 0.022906 (FAIL) |
+| `R1_tag_deficit` | `contact_loss` | 0.03650 | 0.029968 | 17.90% | 0.046722 (FAIL) | 0.170491 (FAIL) |
+| `R2_barcode_spill` | `illumination_loss` | 0.18900 | 0.152069 | 19.54% | 0.152483 | 0.152015 |
+| `R2_barcode_spill` | `broad_tracking` | 0.00715 | 0.005662 | 20.80% | 0.008395 (FAIL) | 0.009405 (FAIL) |
+| `R2_barcode_spill` | `recoil_tracking` | 0.00542 | 0.004410 | 18.64% | 0.009237 (FAIL) | 0.037685 (FAIL) |
+| `R2_barcode_spill` | `reference_localization` | 0.00332 | 0.002670 | 19.57% | 0.005472 (FAIL) | 0.020198 (FAIL) |
+| `R2_barcode_spill` | `contact_loss` | 0.03330 | 0.027524 | 17.35% | 0.046674 (FAIL) | 0.162522 (FAIL) |
+| `R3_saturation` | `illumination_loss` | 0.18400 | 0.149765 | 18.61% | 0.151114 | 0.150188 |
+| `R3_saturation` | `broad_tracking` | 0.00697 | 0.005695 | 18.30% | 0.007461 (FAIL) | 0.009810 (FAIL) |
+| `R3_saturation` | `recoil_tracking` | 0.00660 | 0.005309 | 19.56% | 0.007253 (FAIL) | 0.046284 (FAIL) |
+| `R3_saturation` | `reference_localization` | 0.00370 | 0.002994 | 19.09% | 0.004894 (FAIL) | 0.022523 (FAIL) |
+| `R3_saturation` | `contact_loss` | 0.03750 | 0.031019 | 17.28% | 0.045189 (FAIL) | 0.171550 (FAIL) |
+| `R4_large_recoil` | `illumination_loss` | 0.18800 | 0.152450 | 18.91% | 0.152911 | 0.152867 |
+| `R4_large_recoil` | `broad_tracking` | 0.00643 | 0.005199 | 19.15% | 0.007480 (FAIL) | 0.009153 (FAIL) |
+| `R4_large_recoil` | `recoil_tracking` | 0.00452 | 0.003826 | 15.36% | 0.009140 (FAIL) | 0.036547 (FAIL) |
+| `R4_large_recoil` | `reference_localization` | 0.00310 | 0.002481 | 19.98% | 0.005113 (FAIL) | 0.016835 (FAIL) |
+| `R4_large_recoil` | `contact_loss` | 0.03255 | 0.026367 | 19.00% | 0.041767 (FAIL) | 0.140358 (FAIL) |
+| **`pooled_metrics`** | **`illumination_loss`** | **0.18500** | **0.152946** | **17.33%** | 0.153856 | 0.153077 |
+| **`pooled_metrics`** | **`broad_tracking`** | **0.00665** | **0.005442** | **18.16%** | 0.007759 (FAIL) | 0.009294 (FAIL) |
+| **`pooled_metrics`** | **`recoil_tracking`** | **0.00550** | **0.004566** | **16.98%** | 0.008415 (FAIL) | 0.042313 (FAIL) |
+| **`pooled_metrics`** | **`reference_localization`** | **0.00335** | **0.002768** | **17.37%** | 0.005230 (FAIL) | 0.020615 (FAIL) |
+| **`pooled_metrics`** | **`contact_loss`** | **0.03420** | **0.028720** | **16.02%** | 0.045088 (FAIL) | 0.161230 (FAIL) |
+
+---
+
+## 5. Hygiene & Readiness Sign-Off
+
+- Temporary verification Docker image `bmebench-b-bme-195-naturemethod-tissue-reconstruction:verify` removed cleanly; zero stray containers remain.
+- All wrong-control code and logs reside exclusively under `authoring/bme-195-naturemethod-tissue-reconstruction/b-controls/`; `tasks/bme-195-naturemethod-tissue-reconstruction/` contains only clean task files (`instruction.md`, `task.toml`, `environment/`, `solution/`, `tests/`).
+- Task is ready for Role C audit (`status: "ready_for_c"`).

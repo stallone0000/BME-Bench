@@ -8,7 +8,7 @@ class ParameterImages:
         self.paths = paths
 
     def recover(self, path, mixed, gain):
-        """Return native H x W x 5 tissue coefficients."""
+        """Return stacked 2H x W x 5 endpoints in native coordinates."""
         raise NotImplementedError
 
     def compute(self, i):

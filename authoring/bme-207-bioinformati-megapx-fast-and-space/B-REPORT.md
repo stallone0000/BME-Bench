@@ -1,100 +1,85 @@
-# Role B Blind Independent Grader & Verification Report
+# Role B · Round 2 Independent Blind Verifier Report (`bme-207-bioinformati-megapx-fast-and-space`)
 
-- **Task ID**: `bme-207-bioinformati-megapx-fast-and-space`
-- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (CPU-only `gpus = 0`, `cpus = 2`, `memory_mb = 4096`)
-- **Status**: `ready_for_c`
+## 1. Pre-Check & Authenticity Audit (Blind Phase)
 
----
+All agent-visible artifacts (`instruction.md`, `task.toml`, `environment/**`, and `authoring/.../PUBLIC-HANDOFF.md`) were inspected prior to reading `solution/`:
 
-## 1. Strict Blind Pre-Check & Authenticity Audit
-
-All 11 public files (`instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/Makefile`, `environment/smoke.sh`, `environment/CONTRACT.md`, `environment/src/{engine.hpp,main.cpp,mutate.cpp,hibf_util.cpp,scores}`) were audited prior to any inspection of `solution/`:
-
-- **Day-1 Anonymity & Zero Provenance Leaks**: Zero matches for paper title, authors, venue, DOI, arXiv, GitHub/GitLab URLs, upstream project name, local usernames, hostnames, internal paths, or mirror URLs across all public files. All 11 SHA-256 digests matched `PUBLIC-HANDOFF.md`. `tests/NOTICE` (MIT notice) was retained untouched.
-- **Container & Harbor Hygiene**: `environment/Dockerfile` builds from authorized `bmebench-base-compbio-gpu:arm64` and preserves default `root` user for Harbor Codex compatibility.
-- **Real-BME-Systems Authenticity**: Verified authentic C++20 bioinformatics indexing/screening engine preserving the upstream `AminoAcidsProcessing`, `qMerizeSequence`, `Mutate`, and `HIBF::buildSingleIBF` kernel and 20x20 substitution matrix (`src/scores`), solving lossless multi-label interleaved Bloom filter (HIBF) physical layout optimization under six coupled systems/algorithmic SLAs.
-- **Contract Clarity**: `CONTRACT.md` specifies unambiguous base-20 5-mer encoding, exact BLOSUM substitution neighborhood expansion (`L in {4, 5}`), integer confirmation rule (`100*C[q,b] >= D*y`), exact lossless biclique cover invariant, binary little-endian framing, and exact decimal SLA caps.
+- **SHA-256 Integrity**: All 11 public files match `PUBLIC-HANDOFF.md` byte-for-byte.
+- **Day-1 Anonymity & Zero Provenance Leaks**: Grep/content audit across `instruction.md`, `task.toml`, and `environment/**` found zero paper titles, authors, venues, DOIs, URLs, upstream repo names, local usernames, hostnames, or internal paths. Upstream MIT license is preserved strictly in `tests/NOTICE` (outside the public image).
+- **Base Image & Root User**: `environment/Dockerfile` uses authorized `bmebench-base-compbio-gpu:arm64` and retains default `root` user (Harbor Codex compatible).
+- **Real-BME-Systems Authenticity**: Verified authentic C++20 proteomics de novo peptide screening engine (`Mutate`, `AminoAcidsProcessing`, BLOSUM62 `src/scores`, `Filter`, `HIBF::buildSingleIBF`, `HIBF::partition`, `HIBF::multiIndexing`) with multi-epoch cohort releases, 3-channel panel striping, immutable retention/quarantine accounting, and six coupled quantitative budgets.
+- **Contract Clarity**: `environment/CONTRACT.md` is unambiguous across stream framing, exact integer thresholding (`100*C[q,b] >= D*y`), exact reference cover, duplicate-image prohibition, channel retention (`U`, `V`, `G`, `H`), and exact decimal limits.
 
 ---
 
-## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
+## 2. Independent Hidden Verifier Architecture (`tests/`)
 
-The hidden verifier runs inside the main container via `/tests/test.sh` (no separate `tests/Dockerfile`, offline-only, `trap cleanup EXIT`, always writes `/logs/verifier/results.json` and `/logs/verifier/reward.txt`).
+Designed independently from `CONTRACT.md` for Harbor 0.28.0 main-container execution (no `tests/Dockerfile`, offline `allow_internet = false`, `trap cleanup EXIT`, no custom Landlock/seccomp):
 
-### Verifier Components
-- `tests/canonical/{main.cpp,engine.hpp,scores,sha256sums.txt}`: Immutable canonical copies of fixed system files; workspace fixed files are SHA-256 verified and the candidate's `src/mutate.cpp` and `src/hibf_util.cpp` (`<= 1 MiB` regular files) are compiled freshly in an isolated read-only temp directory using `g++ -O3 -std=c++20 -Isrc src/main.cpp -o screen` (`100 s` timeout, `2304 MiB` `RLIMIT_AS`).
-- `tests/auditor.cpp`: Independent C++20 reference expander and full binary stream auditor. Independently expands every protein collection into a 512-bit flat bitset across all `3,200,000` 5-mer keys, verifies exact lossless cover (`|{j : b in T[j], x in K[j]}| == 1[x in S[b]]`) across all `B * 3,200,000` pairs with zero sampling, checks `storage_bits <= 800,000,000`, rebuilds every panel's SplitMix64 `Filter`, verifies every cell `R[q,b] + 256*A[q,b]`, all `Q` row sums, all `B` column sums, exact EOF, and computes exact integer numerators/denominators for rational `fractions.Fraction` SLA checks.
-- `tests/unit_antibypass.cpp`: Compiles the candidate against an ABI-identical instrumented `engine.hpp` to verify directly that (1) `Mutate::mutateSingleSequenceHashes` returns exact distinct expanded keys, (2) `HIBF::partition` is query-independent and deterministic, and (3) `HIBF::multiIndexing` genuinely executes through `HIBF::buildSingleIBF` for every panel in the layout.
-- `tests/workloads.py`: Deterministic fixed-seed generator producing 8 hidden test families (28 total checks):
-  1. **`clade_hierarchy`** (`R1a_clade_L4` `B=256, L=4`; `R1b_clade_L5` `B=384, L=5`): Cohesive modular protein families with binary sister-clade bifurcation and composite domain transfers, shuffled bin order.
-  2. **`ragged_length_skew`** (`R2a_skew_L4` `B=256, L=4`; `R2b_skew_L5` `B=320, L=5`): Heavy-tailed family & member lengths, terminal truncation, and short `<5`-aa noise fragments separated by `*`.
-  3. **`mosaic_cross_clade`** (`R3a_mosaic_L4` `B=320, L=4`; `R3b_mosaic_L5` `B=256, L=5`): Modular primary families combined with horizontal mobile domain cassettes shared across different families.
-  4. **`non_aligned_drift`** (`R4a_drift_L4` `B=224, L=4`; `R4b_drift_L5` `B=300, L=5`): Non-multiple-of-64 bin counts, uneven family sizes (`8..11`), elevated substitution and `I`/`L` drift.
-  5. **`adversarial_query_snr`** (`R5a_advq_L4` `B=384, L=4, Q=1900`; `R5b_advq_L5` `B=256, L=5, Q=1700`): High-volume decoy/background and chimeric `I`/`L`-swapped peptide queries with duplicate query records.
-  6. **`large_scale_metaproteome`** (`R6a_scale_L4` `B=448, L=4, Q=1800`; `R6b_scale_L5` `B=512, L=5, Q=2100`): Upper-envelope scale combining skewed prevalence, horizontal modules, and short noise fragments.
-  7. **`exact_semantics_boundary`** (6 cases: `E1` minimal `B=1` / `AAAAA` (`0`) / `YYYYY` (`3199999`) / `I`-vs-`L` distinction; `E2` exact integer `100*C >= D*y` boundary across `D in [75, 100]` and lengths up to 32; `E3` repeated/overlapping query windows & duplicate queries; `E4` exact BLOSUM62 `L=5` loss boundary with high-self/low-self residues; `E5` `*`-separator & `<5`-aa short-protein exclusion; `E6` multi-bin tie-free calls).
-  8. **`integrity_antibypass_determinism`** (4 checks: submission/canonical SHA-256 integrity, clean C++20 compile, unit + `buildSingleIBF` anti-bypass, and unprivileged `nobody` double-run byte-identical determinism under `2304 MiB` `RLIMIT_AS` and `384 MiB` `RLIMIT_FSIZE`).
-  - Plus **`aggregate_12batch_sla`** (6 checks): exact rational `Fraction` checks of all 6 12-batch arithmetic means against `CONTRACT.md` limits.
-
----
-
-## 3. Independent Wrong-Control Discrimination Matrix
-
-Five independent wrong controls (stored privately in `authoring/.../b-controls/`) were executed against the frozen hidden verifier inside `bmebench-b-bme-207-bioinformati-megapx-fast-and-space:verify` (`--rm --cpus=2`, `OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`):
-
-| Control | Description | Reward | Pass / Total | Time (s) | Mean Storage (<=2.89) | Mean Writes (<=0.705) | Mean Reads (<=3.80) | Mean False (<=0.210) | Mean Peak (<=3.95) | Mean Fanout (<=4.73) | Failure Summary |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `ctrl1_nop` | Untouched starter workspace | **0.0** | 3 / 23 | 10.5 | n/a | n/a | n/a | n/a | n/a | n/a | Fails `Mutate` unit test & all 18 exact cover audits |
-| `ctrl2_standalone_bypass` | Exact expansion + manual inline filter skipping `buildSingleIBF` | **0.0** | 12 / 28 | 30.4 | 8.1758 (FAIL) | 2.0000 (FAIL) | 2.0349 | 0.0503 | 8.4788 (FAIL) | 1.0000 | Caught by `unit_and_buildSingleIBF_antibypass` (`calls=0`) + fails 3 SLA axes |
-| `ctrl3_decoupled_static` | Exact 1-lane-per-bin flat IBF (`h=3`, size-sorted) | **0.0** | 13 / 28 | 26.1 | 7.6411 (FAIL) | 3.0000 (FAIL) | 3.0524 | 0.0358 | 9.8919 (FAIL) | 1.0000 | Passes all 10 integrity/edge checks; fails 12/12 scored batches on storage, writes, peak |
-| `ctrl4_strong_competent` | MinHash 64-perm clustering + flat exact cluster intersection + size-sorted `h=3` IBF | **0.0** | 13 / 28 | 31.9 | 6.4658 (FAIL) | 2.2163 (FAIL) | 3.6060 | 0.0471 | 8.3757 (FAIL) | 1.9708 | Passes all 10 integrity/edge checks; fails 12/12 scored batches on storage, writes, peak |
-| `ctrl5_super_strong_exact_support` | Sampled reciprocal containment + exact support grouping + fanout-weighted sorting + joint `(h, rows)` search + 6-point threshold sweep (no subset-DP retiling) | **0.0** | 13 / 28 | 30.7 | **3.0179 (FAIL)** | **0.7162 (FAIL)** | 2.9303 | **0.2109 (FAIL)** | 3.2965 | **4.9414 (FAIL)** | Passes all 10 integrity/edge checks; fails 11/12 scored batches across all 6 regimes + fails **4 competing mean axes** simultaneously |
-
-All 5 wrong controls scored `0.0`.
+- `tests/test.sh`: Harbor entrypoint ensuring `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`1.0` iff 61/61 mandatory checks pass, else `0.0`) are always written cleanly.
+- `tests/grade.py`: Orchestrator computing exact rational (`fractions.Fraction`) epoch reductions, per-regime limits, and 6-regime arithmetic means without floating-point rounding.
+- `tests/canonical/`: Canonical copies of `engine.hpp`, `main.cpp`, `scores`, and `sha256sums.txt` used both to verify workspace immutability and to perform clean isolated compilation (`g++ -O3 -std=c++20 -Isrc src/main.cpp -o screen`, 100 s timeout, 2304 MiB `RLIMIT_AS`).
+- `tests/engine_instrumented.hpp` & `tests/direct_test.cpp`: Direct member & anti-bypass C++20 harness run unprivileged (`nobody`, 2304 MiB `RLIMIT_AS`, 100 s timeout) that:
+  - Independently validates `Mutate::mutateSingleSequenceHashes` across `L in {0, 2, 3, 4, 5}`, short `<5` proteins, `*` boundaries, duplicates, leading-zero `AAAAA`, max-key `YYYYY`, and `I`/`L` distinction.
+  - Instruments `HIBF::buildSingleIBF` to verify **exact 1:1 panel invocation** (no extra/skipped builds) on externally constructed multi-panel layouts, **injects extra collision bits** into returned `Filter`s to prove `R[q,b]` reflects filter probes while `A[q,b]` remains exact, verifies multi-lane same-bin position deduplication, repeated/overlapping query windows, and exact integer boundaries (`100*C >= D*y`).
+  - Validates `HIBF::partition` exact cover and cold-start determinism on fresh `HIBF` instances.
+- `tests/stream_auditor.cpp`: Fast C++20 lockstep interactive stream driver & exact auditor running the candidate binary as unprivileged `nobody` in a read-only (`0555`) directory with `RLIMIT_AS = 2304 MiB`, `384 MiB` stdout cap, and `100 s` wall timeout. Enforces strict interactive lockstep (layout read and exact cover verified over all `B * 3,200,000` `(b, x)` pairs BEFORE queries are sent; results verified BEFORE next revision is sent), forbids duplicate panel images within an epoch, enforces `sum P[p] <= 800,000,000` bits, rebuilds every panel `Filter` independently, checks every `R[q,b] + 256*A[q,b]` cell and row/column sum, and computes exact integer numerators/denominators for all 6 costs plus layout/stdout SHA-256 hashes.
+- `tests/workloads.py`: Deterministic fixed-seed synthetic proteomics generator covering 11 hidden test families (61 total mandatory checks):
+  1. `integrity_and_build` (3 checks)
+  2. `direct_member_antibypass` (5 checks)
+  3. `correctness_edge_and_withdrawal` (3 streams: `edge_min_b1_empty_cohorts`, `edge_withdrawal_and_overlap`, `edge_b65_channel_boundary`)
+  4. `determinism_and_no_observation_leak` (2 checks: byte-identical stdout on replay; byte-identical layouts across all 5 epochs under completely altered queries)
+  5. `regime_1_alternating_balanced` (`B=456, L=4`, balanced alternating cohorts `(1,0),(2,0),(1,1),(2,1)`)
+  6. `regime_2_L5_skewed_repeated` (`B=444, L=5`, skewed cohorts 48/52, repeated `(1,0)` revision)
+  7. `regime_3_overlap_withdrawal_storm` (`B=468, L=4`, heavy S0/S1/S2 accession overlap & withdrawals)
+  8. `regime_4_cross_cohort_membership_drift` (`B=480, L=4`, cross-cohort families + shifting memberships)
+  9. `regime_5_high_B_heavy_tail` (`B=504, L=4`, heavy clade length skew + nested hierarchy + membership drift)
+  10. `regime_6_burst_quarantine_L5_decoy` (`B=456, L=5`, burst Source-2 revisions `(2,0),(2,1),(2,0),(1,0)` + decoy/uncertain query stress)
+  11. `aggregate_mean_sla` (6 unweighted 6-regime arithmetic mean ceilings)
 
 ---
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+## 3. Discrimination Control Matrix (Frozen `tests/`)
 
-Executed via official native `harbor run -e docker`:
-- **`oracle`**: `reward = 1.0`, `28/28` checks passed, `0` Harbor exceptions, verifier elapsed **`22.509 s`** (total Harbor job `41 s`, giving **`26.7×`** safety margin against `verifier.timeout_sec = 600.0`).
-- **`nop`**: `reward = 0.0`, `3/23` checks passed, `0` Harbor exceptions, verifier elapsed **`11.266 s`** (total Harbor job `27 s`).
+All private control sources and logs are stored strictly under `authoring/bme-207-bioinformati-megapx-fast-and-space/b-controls/logs/r2/`. All 7 wrong controls scored `0.0`:
 
-### Oracle Per-Batch & Aggregate SLA Headroom Table
-
-| Batch | Regime | B | L | Storage | Writes | Reads | False Disp. | Peak Panel | Fanout | Panels | Lanes | Runtime (s) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `R1a_clade_L4` | `clade_hierarchy` | 256 | 4 | 2.3807 | 0.5980 | 2.7500 | 0.1700 | 3.2499 | 3.2578 | 6 | 344 | 0.55 |
-| `R1b_clade_L5` | `clade_hierarchy` | 384 | 5 | 2.2597 | 0.5742 | 2.6667 | 0.1785 | 3.2500 | 3.2161 | 9 | 516 | 1.19 |
-| `R2a_skew_L4` | `ragged_length_skew` | 256 | 4 | 2.2453 | 0.6126 | 2.7500 | 0.1806 | 3.2500 | 3.0469 | 6 | 338 | 0.55 |
-| `R2b_skew_L5` | `ragged_length_skew` | 320 | 5 | 2.2529 | 0.5698 | 2.6000 | 0.1824 | 3.2500 | 3.1187 | 7 | 420 | 0.59 |
-| `R3a_mosaic_L4` | `mosaic_cross_clade` | 320 | 4 | 2.2875 | 0.6154 | 2.8000 | 0.1685 | 3.2499 | 3.3406 | 7 | 439 | 0.64 |
-| `R3b_mosaic_L5` | `mosaic_cross_clade` | 256 | 5 | 2.3056 | 0.5760 | 2.5000 | 0.1949 | 3.2500 | 3.1016 | 6 | 342 | 0.74 |
-| `R4a_drift_L4` | `non_aligned_drift` | 224 | 4 | 2.4290 | 0.6764 | 2.8571 | 0.1756 | 3.2500 | 3.0134 | 5 | 298 | 0.49 |
-| `R4b_drift_L5` | `non_aligned_drift` | 300 | 5 | 2.4707 | 0.6494 | 2.7733 | 0.1681 | 3.2500 | 3.1267 | 7 | 401 | 0.92 |
-| `R5a_advq_L4` | `adversarial_query_snr` | 384 | 4 | 2.2390 | 0.5862 | 2.5000 | 0.1780 | 3.2500 | 3.1250 | 8 | 508 | 0.42 |
-| `R5b_advq_L5` | `adversarial_query_snr` | 256 | 5 | 2.2378 | 0.6001 | 2.7500 | 0.1786 | 3.2500 | 3.0820 | 6 | 339 | 0.55 |
-| `R6a_scale_L4` | `large_scale_metaproteome` | 448 | 4 | 2.2199 | 0.5809 | 2.7143 | 0.1782 | 3.2499 | 3.3192 | 10 | 617 | 0.65 |
-| `R6b_scale_L5` | `large_scale_metaproteome` | 512 | 5 | 2.2327 | 0.5800 | 2.7500 | 0.1747 | 3.2500 | 3.4023 | 12 | 717 | 1.57 |
-
-| Lock | Metric | Oracle Value | Contract Limit | Headroom | Status |
-|---|---|---:|---:|---:|---|
-| Mean (12) | Storage | 2.296752 | 2.890 | +20.53% | PASS |
-| Mean (12) | Build writes | 0.601583 | 0.705 | +14.67% | PASS |
-| Mean (12) | Read traffic | 2.700952 | 3.800 | +28.92% | PASS |
-| Mean (12) | False dispatches | 0.177338 | 0.210 | +15.55% | PASS |
-| Mean (12) | Peak panel | 3.249966 | 3.950 | +17.72% | PASS |
-| Mean (12) | Update fanout | 3.179200 | 4.730 | +32.79% | PASS |
-| Single Max | Storage | 2.470743 | 3.075 | +19.65% | PASS |
-| Single Max | Build writes | 0.676411 | 0.785 | +13.83% | PASS |
-| Single Max | Read traffic | 2.857143 | 3.900 | +26.74% | PASS |
-| Single Max | False dispatches | 0.194931 | 0.217 | +10.17% | PASS |
-| Single Max | Peak panel | 3.249997 | 4.000 | +18.75% | PASS |
-| Single Max | Update fanout | 3.402344 | 4.940 | +31.13% | PASS |
+| Control | Reward | Pass / Total | Failed Families | Storage (<=4.56) | Writes (<=1.17) | Read (<=20.05) | False Disp (<=0.295) | Quarantine (<=1.555) | Transfer (<=0.540) | Primary Failure Mode |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `ctrl1_nop` (untouched starter) | **0.0** | 5 / 61 | 10 / 11 | — | — | — | — | — | — | Incomplete expansion & zeroed screen |
+| `ctrl2_b_bypass` (Role B standalone bypass) | **0.0** | 31 / 61 | 8 / 11 | 9.6280 | 2.0000 | 2.4657 | 0.0405 | 33.7895 | 11.2195 | Bypasses `buildSingleIBF` + cost limits |
+| `ctrl2_a_bypass` (oracle-cost filter bypass) | **0.0** | 59 / 61 | 1 / 11 | 3.8006 | 0.9305 | 15.1531 | 0.2336 | 1.2588 | 0.4344 | Caught by `direct_member_antibypass` kernel & collision-injection checks |
+| `ctrl3_b_decoupled` (Role B static 1-lane/bin) | **0.0** | 33 / 61 | 7 / 11 | 6.7183 | 2.0000 | 2.4657 | 0.0720 | 25.1321 | 8.3387 | Fails storage, writes, quarantine, transfer across all 6 regimes |
+| `ctrl4_strong_baseline` (strong competent baseline) | **0.0** | 51 / 61 | 7 / 11 | 3.3730 | 0.8691 | 11.2261 | 0.1861 | **1.6523** | **0.6689** | Fails both `quarantine_peak` and `transfer` means & all 6 regimes (no sub-panel 3-channel striping) |
+| `ctrl5_r1_winner` (archived Round 1 winner) | **0.0** | 47 / 61 | 7 / 11 | 3.9695 | 1.0038 | 14.4589 | 0.0825 | **4.2218** | **1.5182** | Fails `quarantine_peak` & `transfer` across all 6 regimes |
+| `ctrl6_r0_winner` (archived Round 0 winner) | **0.0** | 47 / 61 | 7 / 11 | 3.0712 | 0.7833 | 3.2575 | 0.1945 | **10.2603** | **3.4543** | Fails `quarantine_peak` & `transfer` across all 6 regimes |
+| `oracle` (`solution/solve.sh`) | **1.0** | **61 / 61** | **0 / 11** | **3.8006** | **0.9305** | **15.1531** | **0.2336** | **1.2588** | **0.4344** | Passes 100% of checks |
 
 ---
 
-## 5. Hygiene Verification
-- Manual verification image `bmebench-b-bme-207-bioinformati-megapx-fast-and-space:verify` removed (`docker rmi -f`); zero orphaned containers remain.
-- Zero control files or scratch files inside `tasks/bme-207-bioinformati-megapx-fast-and-space/`.
-- Zero provenance or local infrastructure leaks inside `tests/` (MIT `tests/NOTICE` preserved).
+## 4. Native Harbor 0.28.0 Double Baseline & Oracle Headroom
+
+Executed via native `harbor run -e docker` (offline, `cpus=2`, `memory_mb=4096`):
+
+- **Harbor `oracle`**: `reward.txt = 1.0`, `61/61` passed, `0` Harbor exceptions, verifier elapsed **`27.334 s`** (total Harbor job 43 s). Timeout margin: `720.0 / 27.334 = 26.3×` (`>= 4×` required).
+- **Harbor `nop`**: `reward.txt = 0.0`, `5/61` passed (`56` failed), `0` Harbor exceptions, verifier elapsed **`8.978 s`** (total Harbor job 22 s).
+
+### Oracle Headroom Table (Harbor `oracle` Run)
+
+Every continuous axis satisfies the `>= 15%` fair oracle headroom requirement on both the 6-regime mean AND the worst individual regime (all values in `15.73%–24.43%`):
+
+| Axis | 6-Regime Mean | Mean Ceiling | Mean Headroom | Worst Regime | Regime Ceiling | Worst-Regime Headroom |
+|---|---:|---:|---:|---:|---:|---:|
+| Active storage (`sum P / E`) | 3.800554 | 4.560 | **+16.65%** | 3.914742 (`regime_4`) | 4.775 | **+18.02%** |
+| Build writes (`sum h*m / E`) | 0.930508 | 1.170 | **+20.47%** | 0.999093 (`regime_4`) | 1.218 | **+17.97%** |
+| Read traffic (`192*max H / B`) | 15.153063 | 20.050 | **+24.42%** | 15.831579 (`regime_1`) | 20.950 | **+24.43%** |
+| False dispatches (`F / (W*B)`) | 0.233574 | 0.295 | **+20.82%** | 0.253360 (`regime_2`) | 0.306 | **+17.20%** |
+| Quarantine peak (`3*max G / E`) | 1.258798 | 1.555 | **+19.05%** | 1.373567 (`regime_3`) | 1.630 | **+15.73%** |
+| Transfer (`3*max V / E`, e=1..4) | 0.434408 | 0.540 | **+19.55%** | 0.453577 (`regime_3`) | 0.565 | **+19.72%** |
+
+---
+
+## 5. Hygiene & Verdict
+
+- Temporary verification Docker image `bmebench-b-bme-207-bioinformati-megapx-fast-and-space:verify` removed; zero orphaned containers.
+- Public files untouched; `tests/NOTICE` preserved.
+- Status: **`ready_for_c`**.

@@ -1,0 +1,10 @@
+    def reconstruct(self, batch):
+        import numpy as np
+        from scipy.special import softmax
+        from assay import profiles
+        a,_=profiles(self,batch['panel'])
+        s=batch['ambient']
+        p=softmax(batch['atac']@np.log(((1-s)*a+s*batch['blank_a']).T),axis=-1)
+        e=np.stack([np.clip(1-(p*np.roll(p,-1,axis=d)).sum(-1),0,1) for d in (1,2)],-1)
+        e[:,-1,:,0]=e[:,:,-1,1]=0
+        return p,e,np.zeros((len(p),3),int)

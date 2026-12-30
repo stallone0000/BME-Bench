@@ -1,0 +1,116 @@
+# Odd and even events carry independent parameter shifts. Cross derivatives
+# only involve first derivatives of individual events.
+even = [3, 4, 2, 1]
+odd = slice(1, 5)
+recent = slice(5, 9)
+mixed = slice(9, 13)
+
+
+def chain(h, f, pulses):
+    d = f.shape[1]
+    y = np.zeros((13, d, d + 1))
+    y[:5, :, :-1] = h
+    y[:5, :, -1] = f
+    outputs = [y]
+    tape = []
+    for i, pulse_map in enumerate(pulses):
+        active, past, idx = (recent, odd, even) if i % 2 == 0 else (odd, recent, odd)
+        state = pulse_map @ y
+        y = h[0] @ state
+        y[active] += h[idx] @ state[0]
+        y[mixed] += h[idx] @ state[past]
+        y[0, :, -1] += f[0]
+        y[active, :, -1] += f[idx]
+        tape.append((pulse_map, state, active, past, idx))
+        outputs.append(y)
+
+    def reverse(g):
+        dh = np.zeros_like(h)
+        dy = g[-1]
+        for i in reversed(range(len(tape))):
+            a, state, active, past, idx = tape[i]
+            dh[0] += (dy @ transpose(state)).sum(axis=0)
+            dh[idx] += dy[active] @ state[0].T + dy[mixed] @ transpose(state[past])
+            ds = h[0].T @ dy
+            ds[0] += (transpose(h[idx]) @ dy[active]).sum(axis=0)
+            ds[past] += transpose(h[idx]) @ dy[mixed]
+            dy = g[i] + a.T @ ds
+        return dh + dy[:5, :, :-1]
+
+    return np.stack(outputs), reverse
+
+
+def conditional(b):
+    # Solve mass * density = branch in increasing derivative order.
+    m = b.sum(-1, keepdims=True)
+    den = m[:, :1]
+    pairs = [(slice(1, 13), slice(0, 1), slice(1, 13)),
+             (mixed, odd, recent), (mixed, recent, odd)]
+    z = b / den
+    for out, low, high in pairs:
+        z[:, out] -= z[:, low] * m[:, high] / den
+
+    def back(g):
+        dm = np.zeros_like(m)
+        for out, low, high in pairs[::-1]:
+            adj = g[:, out] / den
+            dm[:, high] -= (adj * z[:, low]).sum(-1, keepdims=True)
+            part = adj * m[:, high]
+            if low.start == 0:
+                part = part.sum(1, keepdims=True)
+            g[:, low] -= part
+        g /= den
+        dm[:, 0] -= (z * g).sum(axis=(1,2))[:, None]
+        return g + dm
+    return z, back
+
+
+def objective(ns, x, f, l, h):
+    pulses = [pulse(ns, i % 2, p) for i, p in enumerate([0.18, 0.32, 0.08, 0.24, 0.4])]
+    truth, _ = chain(x, f, pulses)
+    d = len(x[0])
+    def expand(w):
+        return np.vstack([w, w[even], np.sqrt(w[1:] * w[even])])
+    left = expand(l)
+    w = left[:, :, None] * expand(h)[:, None, :]
+    branch, _ = conditional(truth[..., -1])
+    a = truth[..., :-1]
+
+    def scaled(target, weight, axes):
+        norm = np.linalg.norm(target * weight, axis=axes, keepdims=True)
+        return weight / np.where(norm > 0, norm, np.inf)
+    wa = scaled(a, w, (2,3)) * d * np.sqrt(np.arange(1, len(truth)+1))[:, None, None, None]
+    wb = scaled(branch, left, 2) * np.sqrt(d)
+    wa[:, 0] *= 1.35
+    wa[:, mixed] *= 0.8
+    wb[:, :9] *= 3
+    wb[:, mixed] *= 1.5
+
+    def loss(y, power):
+        path, back = chain(y, f, pulses)
+        dens, pull = conditional(path[..., -1])
+        err = path - truth
+        err[..., :-1] *= wa
+        err[..., -1] = (dens - branch) * wb
+        scale = max(err.max(), -err.min())
+        err /= scale
+        g = err.copy()
+        for _ in range(power.bit_length() - 2):
+            g *= g * err
+        total = (err * g).sum()
+        value = scale * total ** (1 / power)
+        g *= value / scale / total
+        g[..., :-1] *= wa
+        g[..., -1] = pull(g[..., -1] * wb)
+        return value, back(g)
+    return loss
+
+
+def anchor(ns):
+    from math import comb
+    a,b = ns
+    v = np.array([comb(a,i)*comb(b,j)/comb(a+b,i+j)/(i+j)
+                  for i,j in np.ndindex(a+1,b+1) if 0 < i+j < a+b])
+    return v/v.sum()
+
+

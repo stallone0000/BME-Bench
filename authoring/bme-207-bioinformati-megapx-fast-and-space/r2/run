@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+a=$(realpath ..)
+i=$(basename "$a")
+t=$(realpath "../../../tasks/$i")
+tag=bmebench-a-$i:r2
+if [[ $1 == build ]]; then docker build -t "$tag" "$t/environment";exit;fi
+if [[ $2 == archive ]];then t=$(realpath "../../../easy-pool/${i}__round-1");fi
+who=$1
+out="$PWD/$2"
+mkdir -p "$out"
+sol=$a/a-controls/$who
+if [[ $who == oracle ]];then sol=$t/solution;fi
+name="sql-207r2-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=4096m --network=none --name "$name" \
+  -v "$sol:/solution:ro" -v "$t/tests:/tests:ro" -v "$out:/logs/verifier" -e TRACE_OFFSET="${3:-0}" "$tag" \
+  bash -ec 'bash /solution/solve.sh; ./smoke.sh; bash /tests/test.sh' >"$out/log" 2>&1
+cat "$out/log"

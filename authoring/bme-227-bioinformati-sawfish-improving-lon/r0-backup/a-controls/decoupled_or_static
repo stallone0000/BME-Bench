@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+sed -i '/^\/\/ BEGIN EXTENSION/,$!b; /^\/\/ BEGIN EXTENSION/b; d' src/graph.cpp
+cat /controls/common.inc /controls/independent.inc >> src/graph.cpp
+echo 'return c; } }' >> src/graph.cpp

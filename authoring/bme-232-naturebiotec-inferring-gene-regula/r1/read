@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+import json,sys
+from pathlib import Path
+for arg in sys.argv[1:]:
+ j=json.loads((Path(__file__).parent/arg/'results.json').read_text())
+ print(arg,j['reward'],j['elapsed_sec'],j['counts'])
+ for c in j['cases']:
+  if 'loss' in c.get('metrics',{}):
+   print('%.5f'%c['metrics']['loss'],end='\n' if c['id'].endswith('expression') else ' ')
+  elif not c['passed']:print(c['detail'][:100])

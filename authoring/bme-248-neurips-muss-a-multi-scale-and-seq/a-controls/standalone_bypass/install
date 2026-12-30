@@ -1,0 +1,4 @@
+set -eu
+bash /solution/solve.sh
+sed -i "s/a,r = profiles(self,batch\['panel'\])/from assay import instrument\n        a,r = profiles(instrument(batch['panel']),batch['panel'])/" encoder.py
+grep -q 'profiles(instrument' encoder.py

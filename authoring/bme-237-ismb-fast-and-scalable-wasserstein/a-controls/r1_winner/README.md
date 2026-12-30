@@ -1,0 +1,5 @@
+# Frozen submission from the successful Round 1 trial
+
+The Harbor job was bme-sol-bme-237-ismb-fast-and-sc-r1-a1-1798644001, trial suffix Eo6Mgak. The artifact archive lacked the module. The recorded edits at zero-based trajectory steps 9, 23, 32 and 38 are preserved as source-only commands in logs-r2/initial-edits.sh. The session's final listing at step 41 covers lines 150 through EOF. It captures additional changes in the population mean update and order projection missing from the edit replay. The frozen module joins the first 149 replayed lines and that listing, without algorithm changes. SHA-256 is 5001384265aadca408703f8922d7312c81ce684b15df880cbb74a955689d9569.
+
+The archived verifier replay in logs-r2/archive.log reproduces the original Harbor results.json summary_metrics object exactly, including every unrounded regime and pool value. Run python3 a-controls/r1_winner/verify.py from this task's authoring directory to verify the reconstruction and comparison. install.sh copies the frozen file directly for both rounds.

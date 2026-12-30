@@ -1,0 +1,5 @@
+Implement a structural variant caller in the supplied C++ sequence graph engine. A family panel includes long molecules spanning breakpoint junctions and haplotype-binned copy depth. One child was sampled at three visits. A growing clone may replace a terminal chromosome segment with the corresponding segment from the other parent. The two assays share uncertain phase labels across visits.
+
+Read `/workspace/CONTRACT.md`. Implement both methods below the extension marker in `src/graph.cpp`. Return inherited paths, transmissions, genotype and cis probabilities, the distribution of the replacement tract and its effect on alternate allele balance. Preserve the supplied graph implementation, headers, driver and build. Submit the edited workspace.
+
+Run `./build.sh && python3 smoke.py` for a minimal interface check. Scoring on held-out families requires every pooled and acquisition-group limit, consistency check and execution check to pass. Computation must be deterministic, offline and CPU-only.

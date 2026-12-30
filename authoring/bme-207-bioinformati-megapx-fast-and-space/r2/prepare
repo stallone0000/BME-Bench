@@ -1,0 +1,15 @@
+from pathlib import Path
+root=Path(__file__).resolve().parent
+a=root.parent
+t=a.parents[1]/'tasks'/a.name
+p=t/'solution'/'hibf_util.cpp'
+# Normal filter behavior independent of the instrumented return value.
+dst=a/'a-controls'/'standalone_bypass'
+s=p.read_text().replace('        auto ibf=buildSingleIBF(p);','''        // This variant owns a separate builder and performs the entire
+        // query using the independently reconstructed filter.
+        Filter ibf(p);
+        for(unsigned j=0;j<p.lanes.size();++j)
+            for(auto x:p.lanes[j].words) ibf.emplace(x,j);''')
+assert s!=p.read_text()
+(dst/p.name).write_text(s)
+(dst/'mutate.cpp').write_bytes((t/'solution'/'mutate.cpp').read_bytes())

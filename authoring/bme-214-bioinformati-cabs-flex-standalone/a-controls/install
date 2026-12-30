@@ -1,11 +1,14 @@
-#!/bin/sh
-set -eu
+#!/bin/bash
+set -euo pipefail
 cd /workspace
-sed -i '/# EDIT BELOW/q' trajectory.py
-# Edit each file separately, including on non-GNU sed.
-sed -i '/# EDIT BELOW/q' cluster.py
-cat /solution/profiles.inc >> trajectory.py
-cat "/audit/a-controls/$1.inc" >> cluster.py
-if [ "$1" != decoupled_or_static ]; then
-    sed -n '/^SCALE =/,/^def eliminate/{ /^def eliminate/!p; }' /solution/reduce.inc >> cluster.py
-fi
+/solution/solve.sh
+case "$1" in
+  strong_competent_baseline*)
+    sed -i '/^    def solve(self,k):/,$d' cluster.py
+    cat /audit/strong_competent_baseline.inc >>cluster.py;;
+  decoupled_or_static*)
+    # Preserve both pulse and chase but freeze conformations during the dwell.
+    sed -i 's/jump = tau\*kernel/jump = np.zeros_like(kernel)/' cluster.py;;
+  tangent_only*) sed -i 's/return self.refine(ids,w)/return ids,w/' cluster.py;;
+  *) exit 1;;
+esac

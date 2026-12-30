@@ -1,0 +1,3 @@
+p='src/alignment_utils.cpp'
+s=open(p).read().replace('int begin, columns, steps = 0;', 'int begin, count, columns, steps = 0;').replace(': begin(p.begin), columns', ': begin(p.begin), count(p.count), columns').replace('        std::array<PathValues, 3> dummy{};\n','').replace('                // The caller supplies the count via the original partition table.\n                int count = counts[p.begin];\n                for (int i = 0; i < count;', '                for (int i = 0; i < p.count;').replace('\n    std::array<int, 300> counts{};','')
+open(p,'w').write(s)

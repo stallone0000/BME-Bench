@@ -1,0 +1,10 @@
+#!/bin/bash
+# Run separately from current task verification, since both use the designated tag.
+set -euo pipefail
+cd "$(dirname "$0")"
+i=$(basename "$(realpath ..)")
+tag="bmebench-a-$i:r2"
+trap 'docker rmi -f "$tag" || true' EXIT
+docker build -t "$tag" "../../../easy-pool/${i}__round-1/environment"
+./run r1_winner archive
+python3 winner-check.py

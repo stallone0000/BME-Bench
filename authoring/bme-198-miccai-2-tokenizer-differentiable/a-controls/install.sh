@@ -3,6 +3,7 @@ set -euo pipefail
 cd /workspace
 case "$1" in
     nop) exit 0 ;;
+    r1_winner) (cd /controls/r1_winner && sha256sum -c SHA256SUMS); cp /controls/r1_winner/codec/*.py codec/ ;;
     r0_winner)
         (cd /controls/r0_winner && sha256sum -c SHA256SUMS)
         cp /controls/r0_winner/codec/*.py codec/ ;;

@@ -1,0 +1,5 @@
+Recover regional excitatory and inhibitory decay times, spike adaptation and background drive from short, noisy recordings of isolated cortical columns. Use the fitted maps to predict activity after reconnecting the regions through delayed excitatory tracts. The two replay arms share the same background fluctuations. Only one arm receives focal stimulation.
+
+Implement `identify` in `/workspace/column.py` and `replay` in `/workspace/network.py`. Keep the supplied local dynamics intact. Both entry points must execute the supplied column operator. Only these two Python files travel to the offline grader. Read `/workspace/CONTRACT.md` for the recording model, units, timing, interfaces, resource limits and all acceptance tests.
+
+Run `python3 smoke.py` from `/workspace` to check the interfaces. The smoke check has no reference values. Grading requires accurate regional parameters, physically consistent trajectories and accurate paired responses across all conditions. No training data or external services are needed.

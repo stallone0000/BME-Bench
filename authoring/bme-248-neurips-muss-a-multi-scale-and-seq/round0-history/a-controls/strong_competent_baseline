@@ -1,0 +1,68 @@
+    def reconstruct(self, batch):
+        import numpy as np
+        from scipy.special import softmax
+        from scipy.ndimage import convolve
+        from assay import profiles, unit, register
+
+        a,b=profiles(self,batch['panel'])
+        s=batch['ambient']
+        n,h,w,_=batch['atac'].shape
+        k=len(a)
+        def channel(obs,lib,ambient):
+            rates=(1-s)*lib+s*ambient
+            total=obs.sum(-1,keepdims=True)
+            # Shrink empirical capture factors towards unit response
+            freq=obs.sum((1,2))
+            expected=total.sum((1,2))*rates.mean(0)
+            gain=(freq+3)/(expected+3)
+            ll=obs@np.log(rates.T)-total*np.log(gain@rates.T)[:,None,None]
+            depth=np.log(total+.8)
+            depth=(depth-depth.mean((1,2),keepdims=True))/(.01+depth.std((1,2),keepdims=True))
+            return ll,np.clip(depth,-1.65,1.65)
+        A,X=channel(batch['atac'],a,batch['blank_a'])
+        grid=np.arange(h*w).reshape(h,w)+1
+        indices=np.stack([register(grid,i) for i in range(72)]).reshape(72,-1)
+        def neighbor(x):
+            return convolve(x,np.array([[0,1,0],[1,0,1],[0,1,0]],float)[None,:,:,None],mode='constant')
+        def smooth(x):
+            p=softmax(1.0*x,axis=-1)
+            for _ in range(3):
+                p=softmax(1.0*x+2.25*neighbor(p),axis=-1)
+            return p
+        scans=[(A,X)]
+        for j,cols in enumerate(batch['measured']):
+            scans.append(channel(batch['rna'][:,j],unit(b[:,cols]),batch['blank_r'][j]))
+        def flat(x):
+            return x.reshape(n,h*w,-1)
+        def select(C,Z,B,Y):
+            p,q=smooth(C),smooth(B)
+            u,v=flat(Z),flat(Y).transpose(0,2,1)
+            def overlap(p,q):
+                return np.log(.04+.96*k*(flat(p)@flat(q).transpose(0,2,1)))
+            sim=.35*overlap(p,q)+.75*overlap(softmax(C,-1),softmax(B,-1))
+            sim+=.45*u*v-.095*(u*u+v*v)+.09
+            scores=np.pad(sim,((0,0),(0,0),(1,0)))[:,np.arange(h*w),indices].sum(-1)
+            choices=scores.argmax(-1)
+            def align(x):
+                raw=np.pad(flat(x),((0,0),(1,0),(0,0)))
+                return raw[np.arange(n)[:,None],indices[choices]].reshape(x.shape)
+            return choices,align(B),align(Y)
+        pose=np.empty((n,3),int)
+        signals=[A]
+        depths=[X]
+        for j in range(3):
+            pose[:,j],ll,d=select(A,X,*scans[j+1])
+            signals.append(ll)
+            depths.append(d)
+        # Re-register against the other modalities, alternating two sweeps.
+        for _ in range(2):
+            for j in range(3):
+                C=sum(signals)-signals[j+1]
+                Z=(sum(depths)-depths[j+1])/2.
+                pose[:,j],signals[j+1],depths[j+1]=select(C,Z,*scans[j+1])
+        post=smooth(sum(signals))
+        e=np.zeros((n,h,w,2))
+        for d in range(2):
+            e[...,d]=np.clip(1-(post*np.roll(post,-1,axis=d+1)).sum(-1),0,1)
+        e[:,-1,:,0]=e[:,:,-1,1]=0
+        return post,.8*e,pose

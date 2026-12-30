@@ -1,0 +1,126 @@
+interface OK
+VERIFIER SUMMARY: pass=5/13 fail=8 reward=0.0 elapsed=0.671s
+
+real	0m1.156s
+user	0m1.318s
+sys	0m0.145s
+cgroup bytes 188645376
+{
+  "counts": {
+    "total": 13,
+    "pass": 5,
+    "fail": 8
+  },
+  "reward": 0.0,
+  "elapsed_sec": 0.671,
+  "families": {
+    "integrity_and_contract": {
+      "total": 6,
+      "pass": 5,
+      "fail": 1
+    },
+    "clinical_linkage_and_determinism": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "pooled_sla": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    }
+  },
+  "metrics": {
+    "elapsed_sec": 0.671,
+    "peak_rss_mib": 0.0,
+    "pooled": {},
+    "regimes": {}
+  },
+  "cases": [
+    {
+      "family": "integrity_and_contract",
+      "name": "intact_audit.py",
+      "status": "pass",
+      "detail": "sha256=9d4a3ee2ac35bac6..."
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "intact_replay.py",
+      "status": "pass",
+      "detail": "sha256=610593dcb409054c..."
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "exists_waveforms.py",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "exists_beat_overlay.py",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "worker_execution_clean",
+      "status": "fail",
+      "detail": "EOFError: worker exited early (got 0/192 bytes) | stderr: Traceback (most recent call last):\n  File \"/workspace/replay.py\", line 38, in <module>\n    replay()\n  File \"/workspace/replay.py\", line 16, in replay\n    groups = np.asarray(link(log))\n                        ^^^^^^^^^\n  File \"/workspace/waveforms.py\", line 24, in link\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "memory_budget_3gib",
+      "status": "pass",
+      "detail": "peak_rss_mib=0.0 <= 3072.0",
+      "value": 0.0,
+      "limit": 3072.0
+    },
+    {
+      "family": "clinical_linkage_and_determinism",
+      "name": "all_90_admissions_linkage",
+      "status": "fail",
+      "detail": "incomplete evaluation"
+    },
+    {
+      "family": "clinical_linkage_and_determinism",
+      "name": "deterministic_replay",
+      "status": "fail",
+      "detail": "skipped due to primary run failure"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_trace_sla",
+      "status": "fail",
+      "detail": "incomplete evaluation",
+      "limit": 0.048
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_slope_sla",
+      "status": "fail",
+      "detail": "incomplete evaluation",
+      "limit": 0.0705
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_timing_sla",
+      "status": "fail",
+      "detail": "incomplete evaluation",
+      "limit": 0.0945
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_contour_sla",
+      "status": "fail",
+      "detail": "incomplete evaluation",
+      "limit": 0.00645
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_overlay_sla",
+      "status": "fail",
+      "detail": "incomplete evaluation",
+      "limit": 0.115
+    }
+  ]
+}

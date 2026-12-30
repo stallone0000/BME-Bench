@@ -1,0 +1,174 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+s=s.replace('    size_t rawWrites = 0;\n','')
+s=s.replace('        double cost = allocate(hashes);\n        auto improve', '''        double cost = allocate(hashes);
+        std::vector<unsigned> initial;
+        unsigned initialReads = 0, initialWrites = 0;
+        bool feasible = true;
+        for (size_t p = 0; p < panels.size(); ++p) {
+            const unsigned h = panels[p].hashes;
+            initial.push_back(h);
+            initialReads += h;
+            initialWrites += h * mass[p];
+            feasible &= !curves[p][h].empty();
+        }
+        if (feasible && initialReads <= limits.reads && initialWrites <= limits.writes) {
+            const double previous = allocate(initial);
+            if (previous < cost) {
+                hashes = std::move(initial);
+                reads = initialReads;
+                writes = initialWrites;
+                cost = previous;
+            }
+        }
+        auto improve''')
+s=s.replace('constexpr Budget economical{2850, 690, 3780, 3930, 4690};','constexpr Budget economical{2760, 675, 3740, 3880, 4580};')
+s=s.replace('constexpr Budget maximum{3075, 785, 3900, 4000, 4940};','constexpr Budget extended{2960, 740, 3850, 3980, 4830};\nconstexpr Budget maximum{3075, 785, 3900, 4000, 4940};')
+a=s.index('    // Prefer solutions with slack')
+b=s.index('\n}',a)
+s=s[:a]+'''    // Reward slack below the mean budgets and penalize an overage more
+    // strongly. A dispatch estimate close to the ceiling warrants spending
+    // more of the available budget.
+    const auto resource = [](double value, double average, double savings, double overage) {
+        const double relative = value / average - 1;
+        return relative * (relative < 0 ? savings : overage);
+    };
+    const double penalty =
+        resource(double(64 * rowSum + descriptors) / incidences, 2.89, 0.050, 0.30) +
+        resource(double(writeSum) / incidences, 0.705, 0.025, 0.18) +
+        resource(64.0 * readSum / bins, 3.80, 0.012, 0.15) +
+        resource(double(maxRows * bins) / incidences, 3.95, 0.007, 0.15) +
+        resource(double(labels) / bins, 4.73, 0.010, 0.12);
+    const double risk = 1.75 * std::max(0.0, dispatch - 0.204);
+    return {dispatch + penalty + risk, dispatch, std::move(panels)};'''+s[b:]
+s=s.replace('for (const Budget& budget : {economical, standard, maximum}) {','for (const Budget& budget : {economical, standard, extended, maximum}) {')
+s=s.replace('if (budget.storage == maximum.storage && std::min(incumbent, best.dispatch) < 0.185)', 'if (budget.storage > standard.storage && best.dispatch < 0.18)')
+# Remove the now-invalid comparison between total cost and raw dispatch.
+s=s.replace(' && std::min(incumbent, best.cost) + 0.04', ' && std::min(incumbent, best.cost) + 0.04')
+popen='''// The same shared domain can occur in different branches of the hierarchy.
+// Rank recurring support sets from a deterministic word sample, then take
+// their exact intersections from the still-unassigned incidences.
+bool factorSupportGroups(CoverParts& cover) {
+    struct Pattern {
+        uint64_t signature;
+        Key example;
+    };
+    struct Group {
+        double gain;
+        Key example;
+    };
+    const size_t bins = cover.residual.size();
+    std::vector<uint64_t> signature(wordCount);
+    std::vector<uint16_t> labels(wordCount);
+    for (size_t b = 0; b < bins; ++b) {
+        const uint64_t hash = layoutHash(b);
+        for (Key key : cover.residual[b]) {
+            signature[key] ^= hash;
+            ++labels[key];
+        }
+    }
+    const size_t distinct = std::count_if(labels.begin(), labels.end(), [](uint16_t count) {
+        return count >= 2;
+    });
+    constexpr size_t sampleSize = 131072;
+    const uint64_t threshold = distinct <= sampleSize ? std::numeric_limits<uint64_t>::max() :
+        std::numeric_limits<uint64_t>::max() / distinct * sampleSize;
+    std::vector<Pattern> sampled;
+    sampled.reserve(std::min(distinct, sampleSize));
+    for (Key key = 0; key < wordCount; ++key) {
+        if (labels[key] >= 2 && layoutHash(key + wordCount) <= threshold) {
+            sampled.push_back({signature[key], key});
+        }
+    }
+    std::sort(sampled.begin(), sampled.end(), [](const Pattern& a, const Pattern& b) {
+        if (a.signature != b.signature) return a.signature < b.signature;
+        return a.example < b.example;
+    });
+
+    std::vector<Group> groups;
+    for (size_t first = 0; first < sampled.size(); ) {
+        size_t end = first + 1;
+        while (end < sampled.size() && sampled[end].signature == sampled[first].signature) ++end;
+        const Key key = sampled[first].example;
+        const unsigned n = labels[key];
+        if (end - first >= 8) {
+            groups.push_back({double(end - first) * (n - 1) / std::sqrt(n), key});
+        }
+        first = end;
+    }
+    std::sort(groups.begin(), groups.end(), [](const Group& a, const Group& b) {
+        if (a.gain != b.gain) return a.gain > b.gain;
+        return a.example < b.example;
+    });
+
+    // Resolve each sampled support set before changing any residual set.
+    std::vector<Keys> candidates;
+    for (size_t i = 0; i < std::min(groups.size(), 3 * bins); ++i) {
+        Keys group;
+        for (size_t b = 0; b < bins; ++b) {
+            const Keys& keys = cover.residual[b];
+            if (std::binary_search(keys.begin(), keys.end(), groups[i].example)) group.push_back(b);
+        }
+        candidates.push_back(std::move(group));
+    }
+
+    std::vector<unsigned> fanout(bins, 1);
+    size_t used = bins;
+    for (const auto& lane : cover.shared) {
+        used += lane.labels.size();
+        for (Key label : lane.labels) ++fanout[label];
+    }
+    const size_t allowance = 3 * bins;
+    bool changed = false;
+    for (auto& group : candidates) {
+        group.erase(std::remove_if(group.begin(), group.end(), [&](Key label) {
+            return fanout[label] >= 4 || cover.residual[label].empty();
+        }), group.end());
+        if (group.size() < 2 || used + group.size() > allowance) continue;
+        const auto smallest = std::min_element(group.begin(), group.end(), [&](Key a, Key b) {
+            return cover.residual[a].size() < cover.residual[b].size();
+        });
+        Keys words = cover.residual[*smallest];
+        const size_t minimum = std::max<size_t>(8, words.size() / 22);
+        Keys intersection;
+        for (Key label : group) {
+            if (label == *smallest) continue;
+            const auto& keys = cover.residual[label];
+            std::set_intersection(words.begin(), words.end(), keys.begin(), keys.end(),
+                                  std::back_inserter(intersection));
+            words.swap(intersection);
+            intersection.clear();
+            if (words.size() < minimum) break;
+        }
+        if (words.size() < minimum) continue;
+        for (Key label : group) {
+            auto& keys = cover.residual[label];
+            auto removed = words.begin();
+            auto dest = keys.begin();
+            for (Key key : keys) {
+                if (removed != words.end() && *removed == key) ++removed;
+                else *dest++ = key;
+            }
+            keys.erase(dest, keys.end());
+            ++fanout[label];
+        }
+        used += group.size();
+        cover.shared.push_back({std::move(group), std::move(words)});
+        changed = true;
+    }
+    return changed;
+}
+
+'''
+pos=s.index('size_t countWords(')
+s=s[:pos]+popen+s[pos:]
+pos=s.index('\n    if (result.empty())',s.index('Layout HIBF::partition'))
+s=s[:pos]+'''
+    if (best.dispatch > 0.19 && binCount >= 32) {
+        CoverParts cover{bins, {}};
+        if (factorSupportGroups(cover)) tryRefinement(cover, {0, 2});
+    }
+'''+s[pos:]
+open(p,'w').write(s)
+PY

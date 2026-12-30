@@ -1,0 +1,516 @@
+{
+  "counts": {
+    "total": 63,
+    "pass": 26,
+    "fail": 37
+  },
+  "families": {
+    "integrity": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "runtime": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "anti_bypass": {
+      "total": 9,
+      "pass": 9,
+      "fail": 0
+    },
+    "boundary": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1
+    },
+    "reproducibility": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "immutability": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "hard_invariants": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "regime_R1_cartridge_modular_balance": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "regime_R2_overlapping_blocks_cofactor": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "regime_R3_reversing_flow_uptake": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "regime_R4_valve_residue_demixing": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "regime_R5_end_cut_blind_continuity": {
+      "total": 5,
+      "pass": 2,
+      "fail": 3
+    },
+    "regime_R6_full_12well_10visit_stress": {
+      "total": 5,
+      "pass": 2,
+      "fail": 3
+    },
+    "pooled_sla": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    }
+  },
+  "cases": [
+    {
+      "id": "integrity_bytes_engine.py",
+      "family": "integrity",
+      "passed": true,
+      "detail": "byte-for-byte match"
+    },
+    {
+      "id": "integrity_bytes_frozen.npz",
+      "family": "integrity",
+      "passed": true,
+      "detail": "byte-for-byte match"
+    },
+    {
+      "id": "integrity_ast_network.py",
+      "family": "integrity",
+      "passed": true,
+      "detail": "AST outside allowed method bodies matches original"
+    },
+    {
+      "id": "integrity_ast_diffusion.py",
+      "family": "integrity",
+      "passed": true,
+      "detail": "AST outside allowed method bodies matches original"
+    },
+    {
+      "id": "integrity_no_extra_files",
+      "family": "integrity",
+      "passed": true,
+      "detail": "no extra workspace files"
+    },
+    {
+      "id": "worker_execution",
+      "family": "runtime",
+      "passed": true,
+      "detail": "rc=0 wall=17.86s"
+    },
+    {
+      "id": "runtime_wall_budget",
+      "family": "runtime",
+      "passed": true,
+      "detail": "worker_wall=17.86s (limit=400s)"
+    },
+    {
+      "id": "runtime_rss_budget",
+      "family": "runtime",
+      "passed": true,
+      "detail": "peak_rss=619.8 MiB (limit=2048 MiB)"
+    },
+    {
+      "id": "hooks_boundary_minimal_1x1",
+      "family": "anti_bypass",
+      "passed": true,
+      "detail": "all encoder/DDIM/network calls verified"
+    },
+    {
+      "id": "hard_boundary_minimal_1x1",
+      "family": "boundary",
+      "passed": true,
+      "detail": "atlas & probability/meter/balance invariants OK"
+    },
+    {
+      "id": "hooks_boundary_registered_end_cut",
+      "family": "anti_bypass",
+      "passed": true,
+      "detail": "all encoder/DDIM/network calls verified"
+    },
+    {
+      "id": "hard_boundary_registered_end_cut",
+      "family": "boundary",
+      "passed": true,
+      "detail": "atlas & probability/meter/balance invariants OK"
+    },
+    {
+      "id": "hooks_boundary_cut_zero_full_panel",
+      "family": "anti_bypass",
+      "passed": true,
+      "detail": "all encoder/DDIM/network calls verified"
+    },
+    {
+      "id": "hard_boundary_cut_zero_full_panel",
+      "family": "boundary",
+      "passed": false,
+      "detail": "balance abs err 1.984e+00 > 1e-5"
+    },
+    {
+      "id": "determinism_replay",
+      "family": "reproducibility",
+      "passed": true,
+      "detail": "bitwise identical replay on R3_reversing_flow_uptake"
+    },
+    {
+      "id": "immutability_direct_resolve",
+      "family": "immutability",
+      "passed": false,
+      "detail": "mutated=[] hard_errs=['balance abs err 1.670e+00 > 1e-5']"
+    },
+    {
+      "id": "hooks_R1_cartridge_modular_balance",
+      "family": "anti_bypass",
+      "passed": true,
+      "detail": "all encoder/DDIM/network calls verified"
+    },
+    {
+      "id": "hard_R1_cartridge_modular_balance",
+      "family": "hard_invariants",
+      "passed": false,
+      "detail": "balance abs err 8.167e+00 > 1e-5"
+    },
+    {
+      "id": "score_R1_cartridge_modular_balance_Expression",
+      "family": "regime_R1_cartridge_modular_balance",
+      "passed": false,
+      "detail": "ratio=1.279292 (L=0.205995, B=0.161023, max=1.24)"
+    },
+    {
+      "id": "score_R1_cartridge_modular_balance_Phase",
+      "family": "regime_R1_cartridge_modular_balance",
+      "passed": true,
+      "detail": "ratio=1.213952 (L=1.239352, B=1.020923, max=1.24)"
+    },
+    {
+      "id": "score_R1_cartridge_modular_balance_Activity",
+      "family": "regime_R1_cartridge_modular_balance",
+      "passed": false,
+      "detail": "ratio=2.059810 (L=0.212724, B=0.103273, max=1.24)"
+    },
+    {
+      "id": "score_R1_cartridge_modular_balance_Capture",
+      "family": "regime_R1_cartridge_modular_balance",
+      "passed": false,
+      "detail": "ratio=1.572983 (L=0.685532, B=0.435816, max=1.24)"
+    },
+    {
+      "id": "score_R1_cartridge_modular_balance_State",
+      "family": "regime_R1_cartridge_modular_balance",
+      "passed": false,
+      "detail": "ratio=1.293543 (L=2.493900, B=1.927961, max=1.24)"
+    },
+    {
+      "id": "hooks_R2_overlapping_blocks_cofactor",
+      "family": "anti_bypass",
+      "passed": true,
+      "detail": "all encoder/DDIM/network calls verified"
+    },
+    {
+      "id": "hard_R2_overlapping_blocks_cofactor",
+      "family": "hard_invariants",
+      "passed": false,
+      "detail": "balance abs err 1.586e+01 > 1e-5"
+    },
+    {
+      "id": "score_R2_overlapping_blocks_cofactor_Expression",
+      "family": "regime_R2_overlapping_blocks_cofactor",
+      "passed": false,
+      "detail": "ratio=1.414022 (L=0.296751, B=0.209863, max=1.24)"
+    },
+    {
+      "id": "score_R2_overlapping_blocks_cofactor_Phase",
+      "family": "regime_R2_overlapping_blocks_cofactor",
+      "passed": false,
+      "detail": "ratio=1.285156 (L=1.501432, B=1.168288, max=1.24)"
+    },
+    {
+      "id": "score_R2_overlapping_blocks_cofactor_Activity",
+      "family": "regime_R2_overlapping_blocks_cofactor",
+      "passed": false,
+      "detail": "ratio=2.095161 (L=0.220522, B=0.105253, max=1.24)"
+    },
+    {
+      "id": "score_R2_overlapping_blocks_cofactor_Capture",
+      "family": "regime_R2_overlapping_blocks_cofactor",
+      "passed": false,
+      "detail": "ratio=1.736998 (L=0.687183, B=0.395615, max=1.24)"
+    },
+    {
+      "id": "score_R2_overlapping_blocks_cofactor_State",
+      "family": "regime_R2_overlapping_blocks_cofactor",
+      "passed": false,
+      "detail": "ratio=1.350757 (L=2.886424, B=2.136893, max=1.24)"
+    },
+    {
+      "id": "hooks_R3_reversing_flow_uptake",
+      "family": "anti_bypass",
+      "passed": true,
+      "detail": "all encoder/DDIM/network calls verified"
+    },
+    {
+      "id": "hard_R3_reversing_flow_uptake",
+      "family": "hard_invariants",
+      "passed": false,
+      "detail": "balance abs err 1.079e+01 > 1e-5"
+    },
+    {
+      "id": "score_R3_reversing_flow_uptake_Expression",
+      "family": "regime_R3_reversing_flow_uptake",
+      "passed": false,
+      "detail": "ratio=1.731056 (L=0.120832, B=0.069803, max=1.24)"
+    },
+    {
+      "id": "score_R3_reversing_flow_uptake_Phase",
+      "family": "regime_R3_reversing_flow_uptake",
+      "passed": false,
+      "detail": "ratio=1.377396 (L=1.074389, B=0.780014, max=1.24)"
+    },
+    {
+      "id": "score_R3_reversing_flow_uptake_Activity",
+      "family": "regime_R3_reversing_flow_uptake",
+      "passed": false,
+      "detail": "ratio=2.492088 (L=0.218546, B=0.087696, max=1.24)"
+    },
+    {
+      "id": "score_R3_reversing_flow_uptake_Capture",
+      "family": "regime_R3_reversing_flow_uptake",
+      "passed": false,
+      "detail": "ratio=1.519627 (L=0.609200, B=0.400888, max=1.24)"
+    },
+    {
+      "id": "score_R3_reversing_flow_uptake_State",
+      "family": "regime_R3_reversing_flow_uptake",
+      "passed": false,
+      "detail": "ratio=1.375542 (L=2.691537, B=1.956709, max=1.24)"
+    },
+    {
+      "id": "hooks_R4_valve_residue_demixing",
+      "family": "anti_bypass",
+      "passed": true,
+      "detail": "all encoder/DDIM/network calls verified"
+    },
+    {
+      "id": "hard_R4_valve_residue_demixing",
+      "family": "hard_invariants",
+      "passed": false,
+      "detail": "balance abs err 1.041e+01 > 1e-5"
+    },
+    {
+      "id": "score_R4_valve_residue_demixing_Expression",
+      "family": "regime_R4_valve_residue_demixing",
+      "passed": false,
+      "detail": "ratio=1.289665 (L=0.205656, B=0.159465, max=1.24)"
+    },
+    {
+      "id": "score_R4_valve_residue_demixing_Phase",
+      "family": "regime_R4_valve_residue_demixing",
+      "passed": false,
+      "detail": "ratio=1.252204 (L=1.299718, B=1.037945, max=1.24)"
+    },
+    {
+      "id": "score_R4_valve_residue_demixing_Activity",
+      "family": "regime_R4_valve_residue_demixing",
+      "passed": false,
+      "detail": "ratio=1.977867 (L=0.226913, B=0.114726, max=1.24)"
+    },
+    {
+      "id": "score_R4_valve_residue_demixing_Capture",
+      "family": "regime_R4_valve_residue_demixing",
+      "passed": false,
+      "detail": "ratio=1.320423 (L=0.540967, B=0.409692, max=1.24)"
+    },
+    {
+      "id": "score_R4_valve_residue_demixing_State",
+      "family": "regime_R4_valve_residue_demixing",
+      "passed": false,
+      "detail": "ratio=1.362368 (L=2.598455, B=1.907308, max=1.24)"
+    },
+    {
+      "id": "hooks_R5_end_cut_blind_continuity",
+      "family": "anti_bypass",
+      "passed": true,
+      "detail": "all encoder/DDIM/network calls verified"
+    },
+    {
+      "id": "hard_R5_end_cut_blind_continuity",
+      "family": "hard_invariants",
+      "passed": true,
+      "detail": "atlas & probability/meter/balance invariants OK"
+    },
+    {
+      "id": "score_R5_end_cut_blind_continuity_Expression",
+      "family": "regime_R5_end_cut_blind_continuity",
+      "passed": false,
+      "detail": "ratio=1.255720 (L=0.256445, B=0.204222, max=1.24)"
+    },
+    {
+      "id": "score_R5_end_cut_blind_continuity_Phase",
+      "family": "regime_R5_end_cut_blind_continuity",
+      "passed": true,
+      "detail": "ratio=1.180525 (L=1.393545, B=1.180445, max=1.24)"
+    },
+    {
+      "id": "score_R5_end_cut_blind_continuity_Activity",
+      "family": "regime_R5_end_cut_blind_continuity",
+      "passed": false,
+      "detail": "ratio=1.643234 (L=0.136030, B=0.082782, max=1.24)"
+    },
+    {
+      "id": "score_R5_end_cut_blind_continuity_Capture",
+      "family": "regime_R5_end_cut_blind_continuity",
+      "passed": false,
+      "detail": "ratio=1.931183 (L=0.604250, B=0.312891, max=1.24)"
+    },
+    {
+      "id": "score_R5_end_cut_blind_continuity_State",
+      "family": "regime_R5_end_cut_blind_continuity",
+      "passed": true,
+      "detail": "ratio=1.151157 (L=2.334425, B=2.027895, max=1.24)"
+    },
+    {
+      "id": "hooks_R6_full_12well_10visit_stress",
+      "family": "anti_bypass",
+      "passed": true,
+      "detail": "all encoder/DDIM/network calls verified"
+    },
+    {
+      "id": "hard_R6_full_12well_10visit_stress",
+      "family": "hard_invariants",
+      "passed": false,
+      "detail": "balance abs err 3.632e+01 > 1e-5"
+    },
+    {
+      "id": "score_R6_full_12well_10visit_stress_Expression",
+      "family": "regime_R6_full_12well_10visit_stress",
+      "passed": true,
+      "detail": "ratio=1.237307 (L=0.219175, B=0.177139, max=1.24)"
+    },
+    {
+      "id": "score_R6_full_12well_10visit_stress_Phase",
+      "family": "regime_R6_full_12well_10visit_stress",
+      "passed": true,
+      "detail": "ratio=1.176156 (L=1.327558, B=1.128726, max=1.24)"
+    },
+    {
+      "id": "score_R6_full_12well_10visit_stress_Activity",
+      "family": "regime_R6_full_12well_10visit_stress",
+      "passed": false,
+      "detail": "ratio=2.326831 (L=0.215572, B=0.092646, max=1.24)"
+    },
+    {
+      "id": "score_R6_full_12well_10visit_stress_Capture",
+      "family": "regime_R6_full_12well_10visit_stress",
+      "passed": false,
+      "detail": "ratio=1.574659 (L=0.649753, B=0.412631, max=1.24)"
+    },
+    {
+      "id": "score_R6_full_12well_10visit_stress_State",
+      "family": "regime_R6_full_12well_10visit_stress",
+      "passed": false,
+      "detail": "ratio=1.332061 (L=2.889605, B=2.169274, max=1.24)"
+    },
+    {
+      "id": "pooled_Expression",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "pooled_ratio=1.329431 (L_sum=1.304855, B_sum=0.981514, max=1.2)"
+    },
+    {
+      "id": "pooled_Phase",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "pooled_ratio=1.240591 (L_sum=7.835994, B_sum=6.316341, max=1.2)"
+    },
+    {
+      "id": "pooled_Activity",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "pooled_ratio=2.098151 (L_sum=1.230306, B_sum=0.586376, max=1.2)"
+    },
+    {
+      "id": "pooled_Capture",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "pooled_ratio=1.595283 (L_sum=3.776884, B_sum=2.367533, max=1.2)"
+    },
+    {
+      "id": "pooled_State",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "pooled_ratio=1.310761 (L_sum=15.894346, B_sum=12.126041, max=1.2)"
+    }
+  ],
+  "summary": {
+    "worker_wall_sec": 17.859,
+    "peak_rss_mib": 619.8,
+    "reference_sec": 43.019,
+    "regime_ratios": {
+      "R1_cartridge_modular_balance": {
+        "Expression": 1.279292,
+        "Phase": 1.213952,
+        "Activity": 2.05981,
+        "Capture": 1.572983,
+        "State": 1.293543
+      },
+      "R2_overlapping_blocks_cofactor": {
+        "Expression": 1.414022,
+        "Phase": 1.285156,
+        "Activity": 2.095161,
+        "Capture": 1.736998,
+        "State": 1.350757
+      },
+      "R3_reversing_flow_uptake": {
+        "Expression": 1.731056,
+        "Phase": 1.377396,
+        "Activity": 2.492088,
+        "Capture": 1.519627,
+        "State": 1.375542
+      },
+      "R4_valve_residue_demixing": {
+        "Expression": 1.289665,
+        "Phase": 1.252204,
+        "Activity": 1.977867,
+        "Capture": 1.320423,
+        "State": 1.362368
+      },
+      "R5_end_cut_blind_continuity": {
+        "Expression": 1.25572,
+        "Phase": 1.180525,
+        "Activity": 1.643234,
+        "Capture": 1.931183,
+        "State": 1.151157
+      },
+      "R6_full_12well_10visit_stress": {
+        "Expression": 1.237307,
+        "Phase": 1.176156,
+        "Activity": 2.326831,
+        "Capture": 1.574659,
+        "State": 1.332061
+      }
+    },
+    "pooled_ratios": {
+      "Expression": 1.329431,
+      "Phase": 1.240591,
+      "Activity": 2.098151,
+      "Capture": 1.595283,
+      "State": 1.310761
+    },
+    "total_verify_sec": 61.121
+  }
+}

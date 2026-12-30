@@ -1,0 +1,26 @@
+*** Begin Patch
+*** Update File: diffusion.py
+@@
+-        log_parity = [
+-            np.stack([logsum(log_step[:, :, :, h::2], axis=-1) for h in range(2)],
+-                     axis=-1)
+-        ][0]
++        log_parity = np.stack(
++            [logsum(log_step[:, :, :, h::2], axis=-1) for h in range(2)], axis=-1
++        )
+@@
+-                    pulse += center[:, :, 0, 0, 0].T[:, :, None, None, None]
++                    pulse -= center[:, :, 0, 0, 0].T[:, :, None, None, None]
+@@
+-                    old = forward[-1] * np.exp(center - denominator)
++                    inverse = np.exp(center - denominator)
++                    old = forward[-1] * inverse
+@@
+-                kernels.append((weights, emission, denominator if logarithmic
+-                                else np.exp(center - denominator)))
++                kernels.append((weights, emission, denominator if logarithmic else inverse))
+@@
+-        assignment = np.exp(log_assignment - logsum(log_assignment, axis=1)[:, None])
++        assignment = np.exp(log_assignment - log_assignment.max(axis=1, keepdims=True))
++        assignment /= assignment.sum(axis=1, keepdims=True)
+*** End Patch

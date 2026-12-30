@@ -1,0 +1,1 @@
+Calibration seeds 18941 and 617049. Final development runs 18941 twice. Independent validation seeds 84589317 and 36739541. Limits fixed before these draws. Target margins of about 18% pooled and 20% per regime. Keep all runs including outliers.

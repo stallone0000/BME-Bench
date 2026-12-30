@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=${PWD##*/}
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g -v "$(realpath "../../tasks/$id/tests"):/tests:ro" bmebench-a-$id:dev python3 -B -c '
+from circuit import DualBlock, torch
+import sys
+sys.path.insert(0,"/tests")
+from phantom import case
+torch.set_num_threads(2)
+data,x,_=case(1,218363)
+inputs=torch.tensor(x[None,64:-64],dtype=torch.float32)
+m=torch.tensor(data["montage"],dtype=torch.float32)
+d=DualBlock()
+with torch.inference_mode():
+    ref=d.observe(inputs,m)
+    for name in ("mlp1","mlp2"):
+        r=getattr(d,name).lif7.events
+        print(name,"gate pulse fraction",r.mean().item())
+    alt=d.observe(inputs,m*0.15)
+    print("fixed spatial spike differences",(ref[1]!=alt[1]).sum().item())
+    print("spatial fused triplets changed by spectral perturbation",(ref[2][...,:96]!=alt[2][...,:96]).sum().item())
+    print("repeat max discrepancy", max((a-b).abs().max().item() for a,b in zip(ref,d.observe(inputs,m))))
+'

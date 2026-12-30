@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-245-pnas-stim1-transmembrane-helix-dim",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T15:03:22+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-245-pnas-stim1-trans-r0-a1-1798642379/bme-245-pnas-stim1-transmembrane__HUfCsDP",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 34,
+      "verifier_summary": ",\n      \"limit\": 0.0816\n    },\n    {\n      \"family\": \"regime_12_crossed_tilt_coupled_stress\",\n      \"name\": \"regime_12_crossed_tilt_coupled_stress_shooting_concentration\",\n      \"passed\": true,\n      \"detail\": \"0.315253 <= 0.350000 (headroom +9.93%)\",\n      \"value\": 0.3152526183532358,\n      \"limit\": 0.35\n    },\n    {\n      \"family\": \"regime_12_crossed_tilt_coupled_stress\",\n      \"name\": \"regime_12_crossed_tilt_coupled_stress_reactive_coverage\",\n      \"passed\": true,\n      \"detail\": \"0.182654 <= 0.358000 (headroom +48.98%)\",\n      \"value\": 0.18265376265053862,\n      \"limit\": 0.358\n    }\n  ]\n}\n",
+      "command_executions": 20,
+      "reasoning_output_tokens": 4999,
+      "solve_postmortem": "Total completed items: 4 agent messages, 10 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and the two extension regions, then implement the model and selector and verify them offline on CPU.\n[msg 2] I’ll fit a reversible jump process to the exposure-normalized counts and the first-passage outcomes. The selector will use the fitted reactive population and give more weight to sites where the two launches are likely to split.\n[msg 3] I’ll fit a reversible jump process to the exposure-normalized counts and the first-passage outcomes. The selector will use the fitted reactive population and give more weight to sites where the two launches are likely to split.\n[msg 4] The smoke check passes. I’ll also check the committor solve and proposal on synthetic reversible grids, where the true probabilities and populations are available for comparison.\n[msg 5] Implemented both extension hooks. `Surface` estimates each interior site’s association probability and equilibrium population by fitting a reversible jump process to the local counts and first-passage outcomes. `Planner` returns a shared starting-site distribution for the next two launches, favoring likely splits while retaining coverage of the estimated reactive ensemble.\n\n`python3 smoke.py` passed. On a synthetic nonuniform grid, commitment RMS\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'cat core/rcmodel.py core/selector.py'\n  [exit=127] /bin/bash -lc \"cat CONTRACT.md; rg --files -g 'AGENTS.md' -g '*.py'\"\n  [exit=0] /bin/bash -lc \"cat smoke.py driver.py core/trainset.py; python3 -c 'import scipy; print(scipy.__version__)'\"\n  [exit=0] /bin/bash -lc 'ls -la; find .. -name AGENTS.md'\n  [exit=0] /bin/bash -lc 'cat Dockerfile; ls core; ls -a /workspace/../'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p = Path('core/rcmodel.py') prefix = p.read_text().split('# === EXTENSION ===\\\\n')[0] + '# === EXTENSION ===\\\\n' p.write_te\n  [exit=0] /bin/bash -lc \"python3 smoke.py OPENBLAS_NUM_THREADS=2 python3 - <<'PY' import numpy as np from scipy.sparse.linalg import spsolve from scipy.special import softmax from time impor\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=2 python3 -u - <<'PY' import numpy as np from scipy.sparse.linalg import spsolve from scipy.special import softmax from time import perf_counter\n  [exit=0] /bin/bash -lc \"python3 smoke.py OPENBLAS_NUM_THREADS=2 python3 -u - <<'PY' from time import perf_counter import numpy as np from scipy.special import softmax from driver import run\n  [exit=0] /bin/bash -lc 'python3 smoke.py'",
+      "elapsed_sec": 623.16,
+      "job_name": "bme-sol-bme-245-pnas-stim1-trans-r0-a1-1798642379",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+interface OK
+reward=
+real	0m32.619s
+user	1m0.011s
+sys	0m0.460s
+0.0
+934526976
+{
+  "counts": {
+    "total": 13,
+    "pass": 4,
+    "fail": 9
+  },
+  "families": {
+    "F0_integrity": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "F0_antibypass": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F0_edge_determinism": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4
+    },
+    "F0_main_contract_physics": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2
+    }
+  },
+  "metrics": {
+    "timing": {
+      "wall_sec": 31.051,
+      "identify_sec": 27.375,
+      "replay_sec": 3.287,
+      "child_rss_mib": 536.4,
+      "total_rss_mib": 1088.1
+    }
+  },
+  "cases": [
+    {
+      "id": "file_regular_size_column.py",
+      "family": "F0_integrity",
+      "passed": true,
+      "detail": "regular=True, bytes=9710"
+    },
+    {
+      "id": "file_regular_size_network.py",
+      "family": "F0_integrity",
+      "passed": true,
+      "detail": "regular=True, bytes=1269"
+    },
+    {
+      "id": "column_prefix_immutable",
+      "family": "F0_integrity",
+      "passed": true,
+      "detail": "sha256_match=True"
+    },
+    {
+      "id": "antibypass_probe_runs",
+      "family": "F0_antibypass",
+      "passed": false,
+      "detail": "column.identify did not invoke column.advance; network.replay invoked column.advance 0 times (< 19); column.identify did not invoke column.advance; network.replay invoked column.advance 0 times (< 19)"
+    },
+    {
+      "id": "antibypass_identify_uses_advance",
+      "family": "F0_antibypass",
+      "passed": false,
+      "detail": "probe run failed"
+    },
+    {
+      "id": "antibypass_replay_uses_advance",
+      "family": "F0_antibypass",
+      "passed": false,
+      "detail": "probe run failed"
+    },
+    {
+      "id": "edge_contract_valid",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "column.identify did not invoke column.advance; network.replay invoked column.advance 0 times (< 19); column.identify did not invoke column.advance; network.replay invoked column.advance 0 times (< 19)"
+    },
+    {
+      "id": "determinism_exact",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "edge run failed"
+    },
+    {
+      "id": "edge_identical_arms_symmetry",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "edge run failed"
+    },
+    {
+      "id": "edge_replay_consistency",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "edge run failed"
+    },
+    {
+      "id": "main_contract_valid",
+      "family": "F0_main_contract_physics",
+      "passed": false,
+      "detail": "column.identify did not invoke column.advance; network.replay invoked column.advance 0 times (< 120)"
+    },
+    {
+      "id": "main_resource_budget",
+      "family": "F0_main_contract_physics",
+      "passed": true,
+      "detail": "wall=31.05s (lim 540.0s), child_rss=536.4 MiB, total_rss=1088.1 MiB (lim 3072 MiB)"
+    },
+    {
+      "id": "main_replay_consistency",
+      "family": "F0_main_contract_physics",
+      "passed": false,
+      "detail": "invalid main output"
+    }
+  ]
+}

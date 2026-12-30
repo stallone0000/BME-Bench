@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+t=$(realpath ../../easy-pool/"$id"__round-0)
+tag=bmebench-a-$id:r1
+out=$PWD/r1-results/recovery
+mkdir -p "$out"
+name=sql-227-recovery-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --name "$name" -v "$PWD/a-controls:/controls:ro" -v "$t/environment:/old:ro" -v "$t/tests:/tests:ro" -v "$out:/logs/verifier" "$tag" bash -euc '
+cp -r /old/. /workspace/
+sh /controls/r0_winner/replay.sh
+cmp /controls/r0_winner/src/graph.cpp src/graph.cpp
+bash /tests/test.sh
+cat /logs/verifier/reward.txt'
+python3 - "$out/results.json" ../../synth/harbor-jobs/bme-sol-bme-227-bioinformati-saw-r0-a1-1798630824/bme-227-bioinformati-sawfish-imp__8iDMRwp/verifier/results.json <<'PY'
+import json,sys
+a,b=[json.load(open(x)) for x in sys.argv[1:]]
+assert a['reward']==b['reward']==1 and a['metrics']['groups']==b['metrics']['groups']
+print("All 52 archived score records match the trial")
+PY

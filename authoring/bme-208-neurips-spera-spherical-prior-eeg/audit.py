@@ -26,3 +26,7 @@ for p in public:
 manifest += ['```','', f'Checked {len(public)} public files and {len(paths)} files in the full task tree. No identifying citations, names, repository or mirror URLs, host paths, personal account names, hostnames, internal groups, linked files or archives found. The prescribed outer task ID is excluded from file contents and relative paths. One smoke fixture, CPU only. No hidden data or oracle files are copied into the image.', '', 'For human recipients, supply UPSTREAM-LICENSE.txt from this private authoring package together with any copy. It contains the required named copyright notice and noncommercial terms. Keep those materials outside the blind runtime.']
 (A/'PUBLIC-HANDOFF.md').write_text('\n'.join(manifest)+'\n')
 print('audited',len(paths),'files')
+
+# Round 1 scope
+with (A/"PUBLIC-HANDOFF.md").open("a") as out:
+    out.write('\n## Round 1 review scope\n\nFor blind review use only the public files listed above. The packet deadline falls at the end of each 50 ms gate. A recording starts at index zero and can follow a previous recording on the same instrument. Each of the 40 decisions is final, including ensemble member order. The target geometry stays fixed as the acquisition geometry moves. Score each of six axes over all 320 recordings and separately within each population in the contract. The one dummy smoke call tests the interface only.\n')

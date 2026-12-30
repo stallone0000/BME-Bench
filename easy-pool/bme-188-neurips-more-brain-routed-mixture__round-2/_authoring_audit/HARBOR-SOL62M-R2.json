@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-188-neurips-more-brain-routed-mixture",
+  "gate_mode": "sol62_medium_x1",
+  "round": 2,
+  "updated_utc": "2026-12-30T09:43:12+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-188-neurips-more-bra-r2-a1-1798622833/bme-188-neurips-more-brain-route__9GPv27f",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 61,
+      "verifier_summary": "zen probe parameters and buffers intact\"\n    },\n    {\n      \"family\": \"probe_immutability_and_resources\",\n      \"name\": \"memory_budget\",\n      \"passed\": true,\n      \"detail\": \"total_peak_rss=1463.0 MiB (verifier=660.7, worker=802.3, limit=3072)\",\n      \"metrics\": {\n        \"total_mib\": 1463.0,\n        \"verifier_mib\": 660.7,\n        \"worker_mib\": 802.3\n      }\n    },\n    {\n      \"family\": \"probe_immutability_and_resources\",\n      \"name\": \"wall_time_budget\",\n      \"passed\": true,\n      \"detail\": \"elapsed=418.42s (limit=600s)\",\n      \"metrics\": {\n        \"elapsed_sec\": 418.42\n      }\n    }\n  ]\n}\n",
+      "command_executions": 50,
+      "reasoning_output_tokens": 8140,
+      "solve_postmortem": "Total completed items: 4 agent messages, 25 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and trace the encoder’s inputs and outputs, then implement the missing methods and run the smoke check.\n[msg 2] The contract calls for fitting scanner alignment and tracker origins alongside the field. I’ll use one forward model for calibration and recovery so both account for slow carryover, source-class drainage, and censoring at the recorded volume indices.\n[msg 3] The contract calls for fitting scanner alignment and tracker origins alongside the field. I’ll use one forward model for calibration and recovery so both account for slow carryover, source-class drainage, and censoring at the recorded volume indices.\n[msg 4] The smoke check passed. On independently generated phantoms, the adapter recovered the planted tracker origins and returned exactly opposite fields when the maps were negated. I’ll check solver convergence and the remaining error on those phantoms.\n[msg 5] Implemented all three adapter methods. The adapter calibrates voxel sensitivities, builds gaze-dependent response maps, and registers tracker epochs to recover one canonical field per stimulus. The frozen hierarchy uses those fields to produce the conditioning tensor.\n\n`python3 smoke.py` passed. Local checks also confirmed deterministic replay, exact field sign reversal when maps are negated, and correct registration on independent phantoms. Hidd\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la && rg --files && cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat brain_moe_encoder.py routers.py base_encoders.py prf.py smoke.py; find .. -name AGENTS.md -print'\n  [exit=127] /bin/bash -lc \"python - <<'PY' import importlib.util, os for x in ('numpy','scipy','numba','threadpoolctl','torch'): print(x,importlib.util.find_spec(x)) print(os.cpu_count(),len(o\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import importlib.util, os for x in ('numpy','scipy','numba','threadpoolctl','torch'): print(x,importlib.util.find_spec(x)) print(os.cpu_count(),len(\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import numba, scipy, numpy as np from threadpoolctl import threadpool_info print(numba.__version__, threadpool_info()) PY\"\n  [exit=0] /bin/bash -lc \"cat > visual_recovery.py <<'PY' \\\"\\\"\\\"Subject-local forward model and inverse problems for the visual adapter.\\\"\\\"\\\"  import numpy as np from numba import njit from \n  [exit=0] /bin/bash -lc \"cat >> visual_recovery.py <<'PY'   class LocalizerDesign:     def __init__(self, run, profile, known):         self.sample = np.einsum('evk,eck->evc', profile[run.ga\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p = Path('brain_moe_encoder.py') s = p.read_text().replace('        raise NotImplementedError(\\\"calibrate\\\")','''        fr\n  [exit=0] /bin/bash -lc \"cat > /tmp/visual_phantom_check.py <<'PY' import sys,time import numpy as np from scipy.special import gamma from brain_moe_encoder import instrument from visual_rec\n  [exit=0] /bin/bash -lc 'git status --short; ls -lh'\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 /tmp/visual_phantom_check.py 867 polarity'\n  [exit=1] /bin/bash -lc \"cp /tmp/visual_phantom_check.py /tmp/visual_phantom_oracle.py python3 - <<'PY' from pathlib import Path p=Path('/tmp/visual_phantom_oracle.py') s=p.read_text().repla\n  [exit=0] /bin/b",
+      "elapsed_sec": 958.84,
+      "job_name": "bme-sol-bme-188-neurips-more-bra-r2-a1-1798622833",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 2
+    }
+  ]
+}

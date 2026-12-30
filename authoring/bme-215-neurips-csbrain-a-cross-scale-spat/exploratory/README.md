@@ -1,0 +1,1 @@
+Development only. These pre-calibration logs use temporary limits, preliminary code or earlier metrics. Any reward field here is a plumbing check and has no acceptance meaning. For final scores use the .log files in the parent directory.

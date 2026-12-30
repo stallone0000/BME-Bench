@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+sed -i '/^def infer(case):/,$d' transfer.py
+cat >>transfer.py <<'PY'
+def infer(case):
+    # Frozen atlas at all target loci
+    return np.zeros(case['w'].shape[1])
+PY

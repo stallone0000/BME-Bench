@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-241-iclr-unified-biomolecular-trajecto",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T15:08:21+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-241-iclr-unified-bio-r0-a1-1798642617/bme-241-iclr-unified-biomolecula__AoRfoWJ",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 68,
+      "verifier_summary": "76654525,\n      \"motion\": 0.1409362928122282,\n      \"contact\": 0.0027709292132369052,\n      \"chain_gaps\": 0.11557936800726869\n    },\n    \"R11_nonlinear_rot_skew\": {\n      \"obs_frame\": 0.2718834311808572,\n      \"internal\": 0.10533640204247903,\n      \"motion\": 0.14205677181709248,\n      \"contact\": 0.0027373712469866314,\n      \"chain_gaps\": 0.1263321163461253\n    },\n    \"R12_compound_stress\": {\n      \"obs_frame\": 0.2642433498512658,\n      \"internal\": 0.09917817756601037,\n      \"motion\": 0.13401728513400188,\n      \"contact\": 0.002597660530352838,\n      \"chain_gaps\": 0.11726415669511589\n    }\n  }\n}",
+      "command_executions": 54,
+      "reasoning_output_tokens": 7334,
+      "solve_postmortem": "Total completed items: 5 agent messages, 27 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and inspect the available data before choosing a decoder, then run the required smoke test.\n[msg 2] The two readouts give separate noisy measurements of the start and endpoint. I’ll fit them jointly across adjacent records, using the ensemble to estimate the assembly’s collective motions and a separate rigid pose for each record.\n[msg 3] The smoke test passes. In local simulations, I found that when only two helices are visible, a shared translation can be equally consistent with either helix having slipped. I’ll account for that ambiguity and recheck the geometry.\n[msg 4] The decoder now returns both fields and checks for clashes before returning the reconstructed frames. I’ll run the smoke command again and verify determinism and geometry on local 144-frame simulations with missing chains and readout outliers.\n[msg 5] Implemented `INTERP_MATCHER.recover` in [interpolant_matcher.py](/workspace/interpolant_matcher.py:129). It returns both drift fields for all 52 sites. The decoder fits the four helices jointly across adjacent records, using the structural ensemble to constrain collective motion and estimating a separate observation frame for each record.\n\n`python3 smoke.py` passed. Eight synthetic 144-frame cases with chain gaps and outliers produced determinist\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat interpolant_matcher.py decoder.py geometry.py smoke.py; ls -a /workspace'\n  [exit=127] /bin/bash -lc \"python - <<'PY' import scipy,numpy,threadpoolctl print(scipy.__version__,numpy.__version__) PY\"\n  [exit=0] /bin/bash -lc \"cat > trajectory_fit.py <<'PY' \\\"\\\"\\\"Robust reconstruction of a sequence of rigid helical assemblies.\\\"\\\"\\\"  import numpy as np from scipy.linalg import cholesky_ban\n  [exit=1] /bin/bash -lc \"cat >> trajectory_fit.py <<'PY'   def center_by_helix(values, weights):     values = values.reshape(values.shape[:2] + (4, 13, 3))     weights = weights.reshape(weig\n  [exit=0] /bin/bash -lc \"sed -i 's/return seen \\\\/ deviation\\\\*\\\\*2 \\\\* np.minimum(1, 2.6 \\\\/ np.maximum(radius, 1e-6))/return np.broadcast_to(seen \\\\/ deviation**2 * np.minimum(1, 2.6 \\\\/ n\n  [exit=0] /bin/bash -lc \"cat > /tmp/check_trajectory.py <<'PY' import time, sys import numpy as np from scipy.spatial.transform import Rotation from scipy.spatial.distance import cdist from \n  [exit=0] /bin/bash -lc 'cp /tmp/check_trajectory.py /tmp/check_clean.py sed -i \"s/<.04/<.00/g; s/choice(F,25/choice(F,0/g; s/integers(0,F-11,3)/integers(0,F-11,1)/g\" /tmp/check_clean.py PYT\n  [exit=0] /bin/bash -lc \"cp /tmp/check_clean.py /tmp/check_norepair.py sed -i '/from decoder import decode/a import trajectory_fit\\\\ntrajectory_fit.repair_contacts=lambda x:x' /tmp/check_nor\n  [exit=0] /bin/bash -lc 'cp /tmp/check_trajectory.py /tmp/check_valid.py sed -i \"s/5.4/7.5/g; 0,/choice(F,25/s//choice(F,0/; s/integers(0,F-11,3)/integers(0,F-11,2)/g\" /tmp/check_valid.py PY\n  [exit=0] /bin/bash -lc \"cp /tmp/check_valid.py /tmp/check_debug.py sed -i '/from decoder import decode/a import trajectory_fit as tf\\\\nold=tf.Dynamics.learn\\\\ndef dump(self,*a):\\\\n    old(s\n  [exit=0] /bin/bash -lc \"cp /tmp/check_valid.py /tmp/check_frames.py sed -i '/print(seed/i\\\\    worst=np.argsort(np.mean(np.sum((out-target)**2,axis=-1),axis=-1))[-8:]; print(worst,np.round(\n  [exit=0] /bin/bash -l",
+      "elapsed_sec": 684.22,
+      "job_name": "bme-sol-bme-241-iclr-unified-bio-r0-a1-1798642617",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

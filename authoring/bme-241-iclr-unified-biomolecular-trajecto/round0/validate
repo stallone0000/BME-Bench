@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p evidence
+./run build > evidence/build.log 2>&1
+for label in nop standalone_bypass decoupled_or_static strong_competent_baseline; do
+    ./run "$label" > "evidence/$label.log" 2>&1
+    tail -2 "evidence/$label.log"
+done
+for suite in dev fresh; do
+    for trial in 1 2; do
+        ./run oracle "$suite" > "evidence/$suite-$trial.log" 2>&1
+        tail -9 "evidence/$suite-$trial.log"
+    done
+done

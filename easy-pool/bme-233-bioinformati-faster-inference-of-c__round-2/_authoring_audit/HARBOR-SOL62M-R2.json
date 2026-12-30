@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-233-bioinformati-faster-inference-of-c",
+  "gate_mode": "sol62_medium_x1",
+  "round": 2,
+  "updated_utc": "2026-12-30T14:11:43+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-233-bioinformati-fas-r2-a1-1798639443/bme-233-bioinformati-faster-infe__o2mda5X",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 47,
+      "verifier_summary": ".0,\n          0.0,\n          0.0,\n          0.0,\n          0.0,\n          0.0\n        ]\n      }\n    },\n    {\n      \"family\": \"F1_integrity_and_hygiene\",\n      \"name\": \"thread_memory_and_time_budget\",\n      \"pass\": true,\n      \"details\": {\n        \"max_pool_threads\": 2,\n        \"active_py_threads\": 1,\n        \"peak_rss_mib\": 262.3,\n        \"elapsed_sec\": 64.752,\n        \"pools\": [\n          {\n            \"internal_api\": \"openblas\",\n            \"num_threads\": 2\n          },\n          {\n            \"internal_api\": \"openblas\",\n            \"num_threads\": 2\n          }\n        ]\n      }\n    }\n  ]\n}\n",
+      "command_executions": 32,
+      "reasoning_output_tokens": 4537,
+      "solve_postmortem": "Total completed items: 4 agent messages, 16 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and trace how the evaluator uses both modules, then implement and check the cache offline.\n[msg 2] The interval solver now integrates transmission, mutation injection, and all four sensitivities. I’m building the cache around frames that preserve survival and the split spectrum, then fitting the remaining directions against six-event replay.\n[msg 3] The interval solver now integrates transmission, mutation injection, and all four sensitivities. I’m building the cache around frames that preserve survival and the split spectrum, then fitting the remaining directions against six-event replay.\n[msg 4] The smoke check passed. A separate full-state integration agreed with the reduced solver on both scaled-factor grids. Twelve synthetic histories also met the replay limits, with survival and split-spectrum errors below \\(4\\times10^{-15}\\). I’ll check repeatability and stress the fit on weaker-drift histories.\n[msg 5] Implemented `lift_cm` in [sfs/migration.py](/workspace/sfs/migration.py) and `pack` in [sfs/lift.py](/workspace/sfs/lift.py). Only those two files changed. The supplied operators and `sfs.evaluate` interface remain intact.\n\n`python3 -B smoke.py` passed. Independent checks confirmed scaled-factor integration, weighted calibration, boundary conservation, and deterministic repeatability.\n\nTwelve synthetic histories met all per-history and pooled rep\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; rg --files; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'ls -l sfs; cat sfs/*.py smoke.py; ls -la /workspace/../'\n  [exit=0] /bin/bash -lc \"cat >> /dev/null <<'EOF' EOF python3 - <<'PY' import numpy,scipy print(numpy.__version__,scipy.__version__) PY \"\n  [exit=0] /bin/bash -lc \"cat > sfs/migration.py <<'PY' \\\"\\\"\\\"Continuous migration on one connected block.\\\"\\\"\\\"  import numpy as np import scipy.sparse as sps from scipy.integrate import sol\n  [exit=0] /bin/bash -lc \"cat > sfs/lift.py <<'PY' \\\"\\\"\\\"Conservative, weighted compression of a recurrent exchange event.\\\"\\\"\\\"  import numpy as np from scipy.linalg import qr, solve from sc\n  [exit=0] /bin/bash -lc \"cat > /tmp/interval_check.py <<'PY' from collections import OrderedDict import numpy as np from scipy.integrate import solve_ivp from scipy.sparse import kron,eye fr\n  [exit=0] /bin/bash -lc \"cat > /tmp/replay_check.py <<'PY' import sys,time from collections import OrderedDict import numpy as np from threadpoolctl import threadpool_limits from sfs.operato\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('sfs/lift.py') s=p.read_text().replace('from scipy.linalg import qr, solve','from scipy.linalg import qr') s=s.repla\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('sfs/lift.py') s=p.read_text().replace('    return u, v, center, l, r','''        # When strong exchange erases a mo\n  [exit=0] /bin/bash -lc \"sed -e 's/range(3)/range(2)/' -e 's/integers(2,6)/integers(2,4)/' -e 's/uniform(200,750,e)/uniform(300,700,e)/' -e 's/log(900),np.log(6000)/log(2000),np.log(12000)/'\n  [exit=0] /bin/bash -lc \"cat > /tmp/gradient_check.py <<'PY' import numpy as np import sfs.lift as lift from scipy.optimize import minimize from sfs.migration import lift_cm from sfs.operato\n  [exit=0] /bin/bash -lc \"cat > /tmp/repeat_check.py <<'PY' import numpy as np from threadpoolctl import threadpool_l",
+      "elapsed_sec": 460.18,
+      "job_name": "bme-sol-bme-233-bioinformati-fas-r2-a1-1798639443",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 2
+    }
+  ]
+}

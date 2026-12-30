@@ -60,12 +60,18 @@ def series_pack(x, field, masses, gates):
 
 
 def peak_hold(v):
-    """Acquisition-order enhancement memory on [4, count, 8]."""
-    peak = torch.zeros_like(v[0, :, 3])
+    """Peak, exchange compartment and accumulated exposure per trajectory."""
+    peak = lag = trapped = torch.zeros_like(v[0, :, 3])
     out = []
-    for frame in v:
+    for p, frame in enumerate(v):
         delta = frame[:, 3] - v[0, :, 3]
         peak = torch.where(delta > peak, delta, peak)
-        out.append(torch.cat((frame[:, :3], frame[:, 3:4] + 2.5*peak[:, None],
-                              frame[:, 4:]), dim=1))
+        if p:
+            retain = (0., .55, .40, .15)[p]
+            lag = retain * lag + (1-retain) * torch.relu(delta)
+            load = (0., 3., 5., 9.)[p] * lag
+            trapped = (trapped + load) / (1 + load)
+        key = frame[:, 3] + 1.4*peak + .4*trapped
+        out.append(torch.cat((frame[:, :3], key[:, None], frame[:, 4:6],
+                              trapped[:, None], frame[:, 7:]), dim=1))
     return torch.stack(out)

@@ -1,0 +1,17 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-219-physicsinmed-modeling-bilateral-ly",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 21.05,
+  "independent_oracle_reward": 1.0,
+  "independent_oracle_verify_sec": 35.84,
+  "total_hidden_cases": 590,
+  "wrong_controls_failed": 5,
+  "independent_oracle_verified": true,
+  "defects": [
+    "ORACLE_CRASH_ON_EMPTY_MASK_FIELD_ZERO: solution/planning.py:search() crashes with ValueError ('need at least one array to stack') whenever field==0 is diagnostically feasible (B08_all_negative_K1_floor, r01_c07, r01_c22, r08_c03, r08_c33, r09_c27), violating CONTRACT.md which explicitly allows field in 0..255 and floors K at 1.",
+    "ORACLE_CORD_BLIND_SEARCH_FAILS_DENSE_REGIMES: solution/planning.py:search() ignores cord<=0.65 and setup-shift target<=1.32 feasibility when choosing candidate beams, failing regime_11 (contra_sal=0.1936>0.187, swallowing=0.1818>0.178) and regime_12 (ipsi_sal=0.1983>0.194, contra_sal=0.2020>0.187, swallowing=0.1883>0.178).",
+    "ORACLE_HARDCODED_MIN_MASK_FAILS_POOLED_RESIDUAL: solution/planning.py:optimize() hardcodes minimum-size mask selection (|f|=K) without evaluating K+1 expansions, averaging Residual=0.6415 across the 9 non-crashing regimes (> 0.580 pooled ceiling), whereas joint K/K+1 evaluation passes all 590 checks with 16.6%-24.2% pooled headroom."
+  ]
+}

@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+# Joint path model with the two marginal noise laws, shared damage and
+# delayed evidence. Treat residuals in the two taps as uncorrelated.
+sed -i '/^def advance(paths, packet, echo=None):/,+1 { / = packet$/a\    rho = 0.
+}' transfer.py
+grep -q 'rho = 0\.' transfer.py

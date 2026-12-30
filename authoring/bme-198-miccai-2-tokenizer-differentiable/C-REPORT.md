@@ -1,66 +1,78 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-198-miccai-2-tokenizer-differentiable`
+# BME-Bench Role C Independent Engineering, Real-Systems & Anonymity Audit (Round 1)
 
-- **Task ID**: `bme-198-miccai-2-tokenizer-differentiable` (`T11_BHI`, `neuro-signal`)
-- **Verdict**: **`ready_for_luna`**
+- **Task ID**: `bme-198-miccai-2-tokenizer-differentiable`
+- **Theme / Stack**: `T11_BHI` / `neuro-signal`
+- **Audit Round**: Round 1 (post-R0 upgrade adding 4-phase registered CT contrast kinetics, 2-sparse trajectory selection, non-decreasing `peak_hold` register, 7 exact fine-block conservation constraints, and enhancement-curve quality axis)
+- **Final Decision**: **`ready_for_luna`**
 - **Score**: **`96 / 100`**
-- **Defects**: `0`
+- **Real Defects**: `0`
 
 ---
 
-## 1. Full-Text 2025–2026 Paper & Official Repo Grounding (Iron Law)
-- **`seed_spec.json`**: Verified `pub_year = 2025`, MICCAI 2025, `paper_url = https://arxiv.org/pdf/2507.00316v2.pdf`, `repo_url = https://github.com/siyou-li/u2tokenizer`, `head_sha = 7c9c4d93727eb872e14c678c7d3fb7d043ee7283`.
-- **`paper.pdf` & `paper.txt`**:
-  - `authoring/bme-198-miccai-2-tokenizer-differentiable/paper.pdf`: Exists (symlink to prefetched copy), valid PDF 1.5, **15 pages**, 3,036,358 bytes (`pdfinfo` verified).
-  - `authoring/bme-198-miccai-2-tokenizer-differentiable/paper.txt`: Exists (symlink to prefetched copy), **36,146 bytes** (`>= 14,000` requirement).
-- **`PROVENANCE.md`**: Maps concrete paper sections/figures/equations (§1, §2.1 Fig. 1, §2.2 Fig. 2, §2.2 p. 5 soft token selection & multi-scale pooling, §2.2 visual/text cross-attention, §2.3/§2.4/§3 scope boundary) directly to exact upstream repository source files (`src/model/u2tokenizer/rma.py`, `svr.py`, `tta.py`, `u2Tokenizer.py`, etc.).
-- **`upstream-repo/`**: Exists with exact `git rev-parse HEAD == 7c9c4d93727eb872e14c678c7d3fb7d043ee7283`.
-- **Substantive Source Integration on Critical Path**:
-  - `environment/codec/rma.py` is byte-for-byte identical to upstream `src/model/u2tokenizer/rma.py` (`diff` = 0 lines).
-  - `environment/codec/svr.py` directly incorporates upstream `SpatioTemporalAttentionLayer`, `SpatioTemporalSignificanceScoring`, `DifferentiableTokenSelection`, and `DynamicMultiScalePooling` (extended cleanly for scan-specific score fields and prescribed scale gates).
-  - `environment/codec/tta.py` directly incorporates upstream `MultiHeadCrossAttention` (extended with `log_mass`).
-  - `environment/codec/reader.py` executes all upstream operators on the critical path; `tests/verify_suite.py` enforces exact SHA-256 hashes on frozen files and extension-point prefixes; Role B proved `ctrl2_standalone_bypass == 0.0`.
+## 1. Full-Text 2025–2026 Paper & Official Repo Grounding Verification
+
+- **Seed Metadata (`seed_spec.json`)**: `pub_year = 2025` (MICCAI 2025), `head_sha = 7c9c4d93727eb872e14c678c7d3fb7d043ee7283`.
+- **Full-Text Paper Artifacts**:
+  - `authoring/bme-198-miccai-2-tokenizer-differentiable/paper.txt`: exists (`36,146` bytes `>= 14,000` chars).
+  - `authoring/bme-198-miccai-2-tokenizer-differentiable/paper.pdf`: exists (`3,036,358` bytes, valid `%PDF-` header).
+- **Provenance Mapping (`PROVENANCE.md`)**: Concrete mapping from paper §§1, 2.1–2.4, 3 (Figs. 1–5, Tables 1–2, unnumbered equations) to upstream source files (`src/model/u2tokenizer/rma.py`, `svr.py`, `tta.py`, `u2Tokenizer.py`, etc.), plus transparent documentation of Round 1 engineering extensions.
+- **Official Upstream Repository (`upstream-repo/`)**:
+  - Verified `git rev-parse HEAD` == `7c9c4d93727eb872e14c678c7d3fb7d043ee7283` (exact match).
+  - Verbatim upstream source integration on critical execution path:
+    - `environment/codec/rma.py`: `72/72` (`100.0%`) non-empty lines verbatim from `upstream-repo/src/model/u2tokenizer/rma.py`.
+    - `environment/codec/svr.py` (pre-extension): `84/91` (`92.3%`) non-empty lines verbatim from `upstream-repo/src/model/u2tokenizer/svr.py`.
+    - `environment/codec/tta.py` (pre-extension): `53/56` (`94.6%`) non-empty lines verbatim from `upstream-repo/src/model/u2tokenizer/tta.py`.
+  - Upstream modules are actively executed on the critical path via `codec/reader.py` (`patches`, `pack`, `read`, `series_pack`) and protected by SHA-256 prefix/file checks and runtime `__code__` anti-monkeypatch verification (`r1_ctrl2_standalone_bypass == 0.0`).
+
+---
 
 ## 2. Day-1 Anonymity & Zero Provenance Leak Audit
-- **Agent-visible files** (`instruction.md`, `task.toml`, `environment/**`):
-  - Full case-insensitive scan for paper title, authors (`Siyou Li`, `Pengyao Qin`, `Huanan Wu`, `Dong Nie`, `Arun J. Thirunavukarasu`, `Juntao Yu`, `Le Zhang`), venue (`MICCAI`), arXiv ID (`2507.00316`), repo name (`u2tokenizer`), GitHub/GitLab/DOI URLs, and dataset names (`CT-Rate`, `AMOS-MM`, `AbdomenAtlas`) returned **zero leaks** (one regex substring hit on `dpo` inside `"midpoint"` in `CONTRACT.md:11` confirmed benign).
-  - `tests/NOTICE` (MIT license attribution) is properly placed inside `tests/` outside the agent view.
-- **Entire task directory** (`tasks/bme-198-miccai-2-tokenizer-differentiable/**`):
-  - Zero occurrences of local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-- **`task.toml`**: `author_name = "BME-Bench"`, no `[verifier.environment]`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`.
 
-## 3. Real-BME-Systems Authenticity & Runtime Compliance
-- **Authentic BME Computation**: Executes genuine 3D volumetric CT multi-window Hounsfield-unit encoding (lung `-550/900`, soft tissue `50/340`, bone `400/1400`, narrow liver `100/140` HU), 4x4 non-overlapping spatial patching, slice-spacing-calibrated spatio-temporal relative multi-head attention (`RelativeMultiheadAttention`), 24-slot soft token selection with dyadic `1x/2x/4x` multi-scale pooling, and second-order differentiable clinical query readout (`log Z`, normalized 8-channel readout `y`, and 8x4 query sensitivity Jacobian `dy/dq`) across 6 clinical CT phantom regimes (thoracic nodules, multiphase abdomen, cranial hemorrhage, thin-slice vascular CTA, coarse thoracoabdominal drift, and low-SNR metal streak artifacts).
-- **Dockerfile & Offline Determinism**: Uses authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, sets 2-thread caps (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), requires zero network access, and runs deterministically on CPU (`0` VRAM, peak RSS `568.72 MiB <= 3072 MiB` budget).
+- **Agent-visible files (`instruction.md`, `task.toml`, `environment/**`)**: Comprehensive case-insensitive grep confirmed **zero** occurrences of paper title, authors, venue (`MICCAI`), DOI, arXiv ID (`2507.00316`), GitHub/GitLab URLs, upstream repo name (`u2tokenizer`), or dataset names (`CT-Rate`, `AMOS-MM`, `AbdomenAtlas`).
+- **Entire task directory (`tasks/bme-198-miccai-2-tokenizer-differentiable/**`)**: Confirmed **zero** local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared` paths, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
+- **Hidden tests (`tests/**`, excluding preserved MIT `tests/NOTICE`)**: Zero provenance leaks; `tests/NOTICE` cleanly preserves the upstream MIT copyright notice outside solver visibility.
+- **`task.toml`**: Confirmed `author_name = "BME-Bench"`, `category = "T11_BHI"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, and no `[verifier.environment]`.
 
-## 4. Anti-Shortcut, Fairness & Baseline Discrimination Audit
-- **No Algorithm Leakage**: `CONTRACT.md` specifies exact mathematical definitions, bounds, fixed operators, and quality limits without leaking the active-set simplex-face L-BFGS-B + dyadic pairing algorithm or the closed-form centered covariance formula for `j`.
-- **100% Fairness & Headroom**: Every hidden assertion (shapes, `float64` dense CPU strided tensors, `field in [-60, 60]`, `masses in [-20, 20]`, input immutability, stateless determinism, `<= 2` threads, `<= 3072 MiB` RSS, independent-gate 2nd-order autograd at `atol=2e-9, rtol=2e-8`, and all 8 unrounded inclusive SLA limits across 12 scans) is explicitly specified in `instruction.md` + `CONTRACT.md`.
-  - Oracle headroom across all 8 continuous metrics is **`+16.1%` to `+35.0%`** (all `>= 15%`), with zero host-load microbenchmarks (`30.955s` vs `600s` timeout = `19.4x` margin).
-- **Strong Baseline Discrimination** (verified in `b-controls/controls_summary.json` & `b-controls/run_controls.py`):
-  - `ctrl1_nop`: `8/38`, reward `0.0`
-  - `ctrl2_standalone_bypass`: `17/38`, reward `0.0`
-  - `ctrl3_decoupled_kmeans_mass`: `18/38`, reward `0.0`
-  - `ctrl4_strong_zy_only`: `20/38`, reward `0.0`
-  - `ctrl5_strong_fine_only`: `18/38`, reward `0.0`
-  - `ctrl6_renorm_prior_bug`: `14/38`, reward `0.0`
-  - `ctrl7_strong_2stage_lbfgs` (bug-free competent 2-stage L-BFGS baseline jointly optimizing `(field, masses)` on `(z, y, j)` with true `gates` and exact `tta.response` passing 8/8 autograd checks): `22/38`, reward `0.0`, failing across all 6 clinical regimes on `loc`/`att`/`j` pooled & worst limits.
-- **Oracle Integrity**: `solution/solve.sh`, `solution/compressor.py`, and `solution/response.py` operate strictly on `/workspace/codec/`, do not inspect `/tests/`, preserve frozen prefixes verbatim, and are stateless and deterministic (`max_diff = 0.0`).
+---
 
-## 5. Verified Role B Harbor 0.28.0 Receipts (No Redundant Re-Run)
-- **Timestamps**: All files under `tasks/bme-198-miccai-2-tokenizer-differentiable/` were last modified at or before `2026-12-30 16:05:02 +08`, strictly prior to the Harbor oracle (`08:05:11Z` / `16:05:11 +08`) and nop (`08:06:10Z` / `16:06:10 +08`) runs.
-- **Oracle Receipt** (`synth/b-verify-jobs/bme-198-miccai-2-tokenizer-differentiable-oracle/bme-198-miccai-2-tokenizer-diffe__e4gktPg/`):
-  - `verifier/reward.txt` == `1.0`
-  - `result.json`: `verifier_result.rewards.reward == 1.0`, `reward_valid == true`, `exception_info == null`
-  - `verifier/results.json`: **`38/38` PASS** across all 10 families, `elapsed_sec = 30.955s`, `peak_rss_mib = 568.72 MiB`.
-- **Nop Receipt** (`synth/b-verify-jobs/bme-198-miccai-2-tokenizer-differentiable-nop/bme-198-miccai-2-tokenizer-diffe__BmZGRe5/`):
-  - `verifier/reward.txt` == `0.0`
-  - `result.json`: `verifier_result.rewards.reward == 0.0`, `reward_valid == true`, `exception_info == null`
-  - `verifier/results.json`: **`8/38` PASS / `30/38` FAIL**, `elapsed_sec = 0.194s`.
+## 3. Real-BME-Systems Authenticity & Container Hygiene
 
-## 6. Ground-Truth Spot-Checks Against `CONTRACT.md`
-1. **Independent-gate differentiation (`verify_suite.py:421–430`)**: Tests unnormalized positive `g_unnorm = sc["gates"] * [1.7, 0.8, 1.3]` against independent `torch.autograd.grad(..., create_graph=True)` of `ref_read`. Directly faithful to `CONTRACT.md` ("Gates vary as independent entries for this check, with no renormalization" and `reader.read` formula), cleanly catching accidental `prior` renormalization without requiring anything unspecified.
-2. **Jacobian symmetry & PSD check (`verify_suite.py:217–221`)**: Since `dy[m,c]/dq[m,d] = Cov_w(v[:,c], v[:,d])`, the top-left `4x4` block `j[:, :4, :4]` is mathematically guaranteed symmetric PSD for any exact implementation; tolerances `sym_err <= 1e-10` and `min_eig >= -1e-10` are sound in `float64` (oracle achieved `sym_err <= 2.8e-17`).
-3. **Frozen SHA-256 & per-scan worst SLA checks (`reference_ops.py:9–21`, `verify_suite.py:354–360`)**: Independently recomputed SHA-256 digests of `__init__.py`, `reader.py`, `rma.py` and exact prefix bytes up to `# === Extension point ===` of `svr.py` (4,793 bytes) and `tta.py` (2,436 bytes) — all 5 match `reference_ops.py` verbatim. Per-scan `pass_worst` is mathematically equivalent to `CONTRACT.md`'s worst-scan limit (`max_i e_i <= limit`).
+- **Dockerfile**: Uses authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, sets 2-thread CPU caps (`OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`), runs 100% offline deterministically on CPU.
+- **Authentic Biomedical Engineering Computation**: Models registered 4-phase (baseline, arterial, venous, delayed) volumetric CT patch encoding (patient-coordinate axes, 4 clinical HU windows, upstream relative spatiotemporal attention contextualizer), non-decreasing acquisition-order contrast enhancement `peak_hold` kinetics across 6 clinical regimes (LI-RADS hypervascular HCC washout, delayed cholangiocarcinoma/hemangioma crossover, thoracoabdominal lung-dome multiscale gate skew, calcified plaque/metal CTA, anisotropic slice spacing, low-SNR renal excretory), 2-sparse slot selection with pre-register dyadic pooling, 7 exact physical moment-conservation equalities, and reverse-differentiable cross-attention readout + query-sensitivity covariance Jacobian.
+- **Oracle Solution Integrity (`solution/solve.sh`, `compressor.py`, `response.py`)**: Cleanly splices below `# === Extension point ===` in `codec/svr.py` and `codec/tta.py`. Uses principled multi-start clustering, smoothed peak-hold support search, discrete segment exchange, augmented-Lagrangian + manifold-projection conservation, and exact centered covariance readout via `codec.reader.read`. Zero `/tests/` access, zero monkeypatching, deterministic.
+- **Resource Budget**: Oracle peak RSS `582.44 MiB` (`<= 3072 MiB`), total verifier wall time `80.704s` (`<= 600.0s`).
 
-## 7. Final Decision
-Approved as **`ready_for_luna`** with score **`96 / 100`** and zero defects.
+---
+
+## 4. Anti-Shortcut, Fairness & Discrimination Gate
+
+- **Non-Triviality & Anti-Shortcut**: Joint discrete-continuous 2-sparse trajectory selection + dyadic pre-peak-hold pooling + non-smooth `peak_hold` + 7 exact conservation equalities is non-convex and cannot be solved by naive quadrature or standard heuristic pipelines. `CONTRACT.md` specifies exact mathematical definitions, tolerances, and thresholds without leaking solver recipes.
+- **Discrimination Controls (`b-controls/r1/r1_controls_summary.json`)**: All 6 controls fail (`reward = 0.0`):
+  - `r1_ctrl1_nop`: `0.0` (`5/42`).
+  - `r1_ctrl2_standalone_bypass`: `0.0` (`12/42`, caught by `no_runtime_monkeypatch` + conservation + quality).
+  - `r1_ctrl3_decoupled_baseline`: `0.0` (`13/42`).
+  - `r1_ctrl4_r0_dense_quadrature` (archived R0 winning strategy): `0.0` (`13/42`, fails conservation & all 12 studies at `3.5x–5.2x` over limits).
+  - `r1_ctrl5_strong_kmeans_lbfgs` (4-phase K-means++ + pair ordering + L-BFGS + exact Newton-KL conservation): `0.0` (`25/42`, passes integrity/autograd/conservation but fails all 12 studies & 5 pooled limits at `2.7x–4.6x` over limits).
+  - `r1_ctrl6_strong_annealed_top2_lbfgs` (hierarchical K-means + 250-step annealed soft-to-sharp Adam + top-2 + 100-step L-BFGS + exact Newton-KL conservation): `0.0` (`25/42`, fails all 12 studies & 5 pooled limits at `1.8x–2.9x` over limits).
+- **Fair Oracle Headroom**:
+  - `log_evidence`: pooled `0.00498 / 0.00855` (`+41.8%`), worst `0.00883 / 0.01150` (`+23.2%`).
+  - `location`: pooled `0.00683 / 0.00990` (`+31.0%`), worst `0.01067 / 0.01355` (`+21.2%`).
+  - `attenuation_windows`: pooled `0.00404 / 0.00565` (`+28.5%`), worst `0.00509 / 0.00736` (`+30.9%`).
+  - `query_sensitivity`: pooled `0.00761 / 0.00924` (`+17.7%`), worst `0.00947 / 0.01140` (`+17.0%`).
+  - `enhancement_curve`: pooled `0.00143 / 0.00204` (`+30.1%`), worst `0.00223 / 0.00290` (`+23.0%`).
+  - Every axis satisfies `>= 15%` headroom with zero host-load microbenchmarks.
+
+---
+
+## 5. Verified Native Harbor 0.28.0 Receipts & Ground-Truth Spot-Check
+
+- **Harbor Oracle Receipt** (`/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-198-miccai-2-tokenizer-differentiable-oracle/bme-198-miccai-2-tokenizer-diffe__vHTie8a`):
+  - `started_at = 2026-12-30T09:34:34Z`, `finished_at = 2026-12-30T09:36:10Z` (strictly after latest task file modification at `09:34:33Z`).
+  - `exception_info = null`, `verifier/reward.txt = 1.0`, `verifier/results.json`: `42 / 42` passed across all 12 families, `elapsed_sec = 80.704`, `peak_rss_mib = 582.44`.
+- **Harbor Nop Receipt** (`/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-198-miccai-2-tokenizer-differentiable-nop/bme-198-miccai-2-tokenizer-diffe__LEgjU8y`):
+  - `started_at = 2026-12-30T09:36:14Z`, `finished_at = 2026-12-30T09:36:34Z`.
+  - `exception_info = null`, `verifier/reward.txt = 0.0`, `verifier/results.json`: `5 / 42` passed (`37` failed), `elapsed_sec = 0.777`.
+- **Ground-Truth Spot-Checks Against `CONTRACT.md`**:
+  1. **Saliency top-2 tie-break & fixed-index backward (`tests/hidden_reference.py:ref_series_pack`, `tests/hidden_phantoms.py:readout_saliency_ties`)**: Verified `torch.argsort(saliency, dim=1, descending=True, stable=True)[:, :2]` selects smaller track index `i` on exact 4-way ties and matches `codec/reader.py:series_pack` identically while keeping selected indices fixed during backward.
+  2. **Acquisition-order `peak_hold` strict-greater tie routing (`tests/hidden_reference.py:ref_peak_hold`, `tests/hidden_phantoms.py:readout_peak_ties`)**: Verified `torch.where(delta > peak, delta, peak)` matches `CONTRACT.md` ("strictly greater than peak ... differentiate the earlier peak on a tie") identically to `codec/reader.py:peak_hold`.
+  3. **Input domain, conservation, PSD, autograd tolerances, and inclusive RMS limits (`tests/hidden_phantoms.py`, `tests/run_verifier.py`)**: Verified all 12 scored studies satisfy `T in [6,32]`, `H,W in [16,48]` multiples of 4, `s in [1,5]`, `M in [1,128]`, `questions in [-5,5]`, positive normalized `gates`; all 6 readout autograd cases satisfy in-range logits `[-60,60]`/`[-20,20]` and columnwise gate multipliers in `[0.8, 1.7]`; tolerances (`2e-8` conservation, `1e-12` interleave, `1e-10` PSD, `2e-9 + 2e-8 |ref|` autograd) and inclusive `<=` pooled/worst comparisons match `CONTRACT.md` verbatim.

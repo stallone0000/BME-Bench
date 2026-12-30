@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+sh /solution/solve.sh
+# Joint inference then select the most probable whole tract (including null).
+# All outputs are conditional on this one segmentation.
+python3 - <<'PY'
+from pathlib import Path
+p=Path('src/graph.cpp')
+s=p.read_text()
+at=s.index('  for(auto& d:draws) for(int i=d.start;')
+p.write_text(s[:at]+'''
+  auto segment=[&](auto& d){return d.start==n?4*n:4*d.start+d.state;};
+  vector<int> votes(4*n+1);
+  for(auto& d:draws) votes[segment(d)]++;
+  int mode=max_element(votes.begin(),votes.end())-votes.begin();
+  vector<Draw> conditional;
+  for(auto& d:draws) if(segment(d)==mode) conditional.push_back(d);
+  for(size_t i=0;i<draws.size();i++) draws[i]=conditional[i%conditional.size()];
+'''+s[at:])
+PY

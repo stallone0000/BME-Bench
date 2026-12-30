@@ -1,0 +1,134 @@
+{
+  "counts": {
+    "total": 12,
+    "pass": 5,
+    "fail": 7
+  },
+  "families": {
+    "F1_source_integrity_and_dispatch": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    },
+    "F2_boundary_and_numerical_stability": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "F3_regime0_early_ramp": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "F4_regime1_balanced_reset": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "F5_regime2_late_thermal": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "F6_regime3_split_dropout": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "F7_pooled_quantitative_slas": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "F8_determinism_replay_and_resources": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "family": "F1_source_integrity_and_dispatch",
+      "name": "bridge_py_digest",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "family": "F1_source_integrity_and_dispatch",
+      "name": "common_py_digest",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "family": "F1_source_integrity_and_dispatch",
+      "name": "model_py_prefix_digest",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "family": "F1_source_integrity_and_dispatch",
+      "name": "subclass_dispatch_and_contacts",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "main_worker_execution",
+      "passed": false,
+      "detail": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 143, in run_cases\n    raw = model.reconstruct(case)\n          ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/core/models/model.py\", line 31, in reconstruct\n    mass, bonds = self.interdependency_modeling(case)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/core/models/model.py\", line 37, in interdependency_modeling\n    raise NotImplementedError(\"conditional joint mass and bond map\")\nNotImplementedError: conditional joint mass and bond map\n"
+    },
+    {
+      "family": "F3_regime0_early_ramp",
+      "name": "regime_execution",
+      "passed": false,
+      "detail": "skipped due to main worker failure"
+    },
+    {
+      "family": "F4_regime1_balanced_reset",
+      "name": "regime_execution",
+      "passed": false,
+      "detail": "skipped due to main worker failure"
+    },
+    {
+      "family": "F5_regime2_late_thermal",
+      "name": "regime_execution",
+      "passed": false,
+      "detail": "skipped due to main worker failure"
+    },
+    {
+      "family": "F6_regime3_split_dropout",
+      "name": "regime_execution",
+      "passed": false,
+      "detail": "skipped due to main worker failure"
+    },
+    {
+      "family": "F7_pooled_quantitative_slas",
+      "name": "pooled_slas",
+      "passed": false,
+      "detail": "skipped due to main worker failure"
+    },
+    {
+      "family": "F8_determinism_replay_and_resources",
+      "name": "main_worker_resources",
+      "passed": false,
+      "detail": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 143, in run_cases\n    raw = model.reconstruct(case)\n          ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/core/models/model.py\", line 31, in reconstruct\n    mass, bonds = self.interdependency_modeling(case)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/core/models/model.py\", line 37, in interdependency_modeling\n    raise NotImplementedError(\"conditional joint mass and bond map\")\nNotImplementedError: conditional joint mass and bond map\n"
+    },
+    {
+      "family": "F8_determinism_replay_and_resources",
+      "name": "overall_time_budget",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "metrics": {
+    "total_verifier_sec": 9.73940312070772
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-220-bioinformati-protmamba-a-homology",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-30T13:29:40+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-220-bioinformati-pro-r1-a1-1798636362/bme-220-bioinformati-protmamba-a__XyD9B5J",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 81,
+      "verifier_summary": "\"suite_aggregates_and_resources\",\n      \"passed\": true,\n      \"detail\": \"peak_rss=702892 KiB (self=702892, child=501992) <= 3145728 KiB\",\n      \"peak_rss_kib\": 702892,\n      \"rss_self_kib\": 702892,\n      \"rss_child_kib\": 501992\n    },\n    {\n      \"id\": \"cpu_thread_hygiene\",\n      \"family\": \"suite_aggregates_and_resources\",\n      \"passed\": true,\n      \"detail\": \"torch_threads=2, env_violations=[]\"\n    },\n    {\n      \"id\": \"runtime_budget\",\n      \"family\": \"suite_aggregates_and_resources\",\n      \"passed\": true,\n      \"detail\": \"elapsed=125.76s <= 580.0s\",\n      \"elapsed_sec\": 125.76\n    }\n  ]\n}\n",
+      "command_executions": 52,
+      "reasoning_output_tokens": 12824,
+      "solve_postmortem": "Total completed items: 5 agent messages, 26 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and inspect the existing packer and compressor, then implement the missing pieces and run the smoke check.\n[msg 2] The packer now routes the supplied intervals through the existing tokenizer and batch methods. I’m implementing the compressor around the two delayed query clocks so it can optimize the pooled readouts while carrying recurrent state across tiles and chains.\n[msg 3] The first replay checks showed that pooled cache errors were within range, while switch and moved-residue errors needed more work. The optimizer now evaluates candidate trajectories against all six measurements. I’m checking the tradeoffs across several synthetic family layouts.\n[msg 4] The smoke check passed. Independent replay checks also passed for relocation coordinates, archive encoding, exact-integer samples, and repeatability. I’m now running a 12-family synthetic benchmark to check the numerical ceilings and resource use.\n[msg 5] Implemented the sequence packer and activation compressor under `/workspace/core`. Each call returns one fixed-size archive for both readers. The compressor builds its native CPU helper on first use.\n\n`python3 smoke.py` passed. Independent checks passed for relocation coordinates, archive encoding, calibration overrides, and deterministic output. A local 12-family synthetic suite met all six suite and per-family error ceilings and stayed within t\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; ls -la core; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat core/{fim,modules,utils}.py; cat smoke.py; ls -a /workspace; lscpu | head -25'\n  [exit=0] /bin/bash -lc \"cat >> /dev/null <<'EOF' EOF python3 - <<'PY' p='core/fim.py' s=open(p).read().replace('    raise NotImplementedError','''    from . import utils      tokens = utils\n  [exit=0] /bin/bash -lc \"cat > core/replay.py <<'EOF' \\\"\\\"\\\"Native CPU optimizer for the progressive archive.\\\"\\\"\\\" import ctypes from pathlib import Path import subprocess import tempfile  \n  [exit=0] /bin/bash -lc \"cat > /tmp/probe.py <<'PY' import numpy as np, sys, time from core.fim import pack from core.modules import calibrate, compress  def dataset(seed, count=120, length=\n  [exit=0] /bin/bash -lc \"cp core/replay.cpp /tmp/replay-v1.cpp python3 - <<'PY' p='core/replay.cpp';s=open(p).read() s=s.replace('0.50 + 5.0 * target.handoff + terminal','0.25 + 12.0 * targe\n  [exit=0] /bin/bash -lc \"cp core/replay.cpp /tmp/replay-v2.cpp python3 - <<'PY' p='core/replay.cpp' s=open(p).read().replace('#include <limits>','#include <limits>\\\\n#include <queue>') start\n  [exit=0] /bin/bash -lc \"cp core/replay.cpp /tmp/replay-v3.cpp python3 - <<'PY' p='core/replay.cpp';s=open(p).read() s=s.replace('0.25 + 12.0 * target.handoff','0.35 + 29.0 * target.handoff'\n  [exit=0] /bin/bash -lc \"cp core/replay.cpp /tmp/replay-v4.cpp cp /tmp/replay-v3.cpp core/replay.cpp python3 - <<'PY' p='core/replay.cpp';s=open(p).read() s=s.replace('0.25 + 12.0 * target.h\n  [exit=0] /bin/bash -lc \"cp core/replay.cpp /tmp/replay-v5.cpp python3 - <<'PY' p='core/replay.cpp';s=open(p).read() a=s.index('struct Block {') s=s[:a]+'''using Matrix = std::array<State, d\n  [exit=0] /bin/bash -lc \"cp core/replay.cpp /tmp/replay-v6.cpp python3 - <<'PY' p='core/replay.cpp';s=open(p).read().replace('3.0 + 125.0 * target.checkpoint','8.0 + 185.0 * target.checkpoin\n  [exit=0] /bin/bash -lc \"cp core/re",
+      "elapsed_sec": 1017.42,
+      "job_name": "bme-sol-bme-220-bioinformati-pro-r1-a1-1798636362",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

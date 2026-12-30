@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+root=$PWD
+task=../../tasks/${root##*/}
+( cd "$task" && sha256sum -c "$root/evidence/r1/freeze.sha256" )
+python3 audit.py
+./run build > evidence/r1/build.log 2>&1
+trap 'docker rmi -f bmebench-a-bme-241-iclr-unified-biomolecular-trajecto:r1 || true' EXIT
+./physics | tee evidence/r1/physics.log
+./run r0_winner previous r0_winner-previous
+for label in r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop uncalibrated matched_filter; do
+    ./run "$label" dev "$label"
+done
+for label in dev fresh; do
+    for trial in 1 2; do
+        ./run oracle "$label" "$label-$trial"
+    done
+done
+python3 report.py

@@ -12,9 +12,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from phantom import K,L,N,PROFILES,trial,scores
 
-SEED = 79562017
+SEED = 26384119
 POOL = np.array([.879,.0546,.0263,.047,.0468,.0756])
-WORST = np.array([1.12,.0635,.0375,.0565,.057,.0836])
+WORST = np.array([1.12,.0635,.0375,.055,.0549,.0836])
 ROOT = Path('/workspace')
 LOW = [[-60,53,-50],[-70,75,145]]
 HIGH = [[60,115,50],[70,170,256]]
@@ -52,7 +52,7 @@ def check(process,inputs,truth,ForwardModel):
     r = flat[:K*6].reshape(K,2,3)
     m = flat[K*6:].reshape(K,L,2,3)
     if (not np.isfinite(flat).all() or np.any(r<LOW) or np.any(r>HIGH)
-            or np.max(abs(m))>1.e5):
+            or np.any(np.linalg.norm(m,axis=-1)>[50.,4000.])):
         raise ValueError('invalid inverse result')
     # Reproject at full aperture in the trusted process from both submitted arrays.
     operator = ForwardModel(torch.as_tensor(inputs[0]/1000))
@@ -89,7 +89,9 @@ def main(folder):
 
 if __name__ == '__main__':
     start = time.monotonic()
-    torch.set_num_threads(2)
+    from threadpoolctl import threadpool_limits
+    threadpool_limits(limits=1)
+    torch.set_num_threads(1)
     with tempfile.TemporaryDirectory() as local:
         passed = main(Path(local))
     print('seconds',time.monotonic()-start)

@@ -1,0 +1,128 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+s=s.replace('    unsigned words;\n};\n\nstruct TreeCut', '    unsigned words;\n    unsigned offset = 0;\n};\n\nstruct TreeCut')
+# Precompute lane sorting keys before comparing and reuse the order for all widths.
+a=s.index('std::vector<PanelPlan> packLanes')
+b=s.index('\nstruct Budget',a)
+s=s[:a]+'''std::vector<LaneSize> orderLanes(std::vector<LaneSize> lanes, double weighting) {
+    std::vector<double> weights;
+    weights.reserve(lanes.size());
+    for (const auto& lane : lanes) {
+        weights.push_back(lane.words * std::pow(double(lane.labels), weighting));
+    }
+    std::vector<size_t> order(lanes.size());
+    std::iota(order.begin(), order.end(), size_t{0});
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+        if (weights[a] != weights[b]) return weights[a] > weights[b];
+        if (lanes[a].node != lanes[b].node) return lanes[a].node < lanes[b].node;
+        return lanes[a].offset < lanes[b].offset;
+    });
+    std::vector<LaneSize> sorted;
+    sorted.reserve(lanes.size());
+    for (size_t i : order) sorted.push_back(lanes[i]);
+    return sorted;
+}
+
+std::vector<PanelPlan> packLanes(const std::vector<LaneSize>& ordered, unsigned firstWidth,
+                                 unsigned width = 64) {
+    std::vector<PanelPlan> result;
+    for (size_t i = 0; i < ordered.size(); ) {
+        const size_t end = std::min(i + (i == 0 ? firstWidth : width), ordered.size());
+        result.push_back({1, 1, {ordered.begin() + i, ordered.begin() + end}});
+        i = end;
+    }
+    return result;
+}
+'''+s[b:]
+s=s.replace('for (double weighting : {0.0, 0.35, 0.7, -0.35}) {\n                for', 'for (double weighting : {0.0, 0.35, 0.7, -0.35}) {\n                const auto ordered = orderLanes(lanes, weighting);\n                for')
+s=s.replace('auto panels = packLanes(lanes, weighting, firstWidth);','auto panels = packLanes(ordered, firstWidth);')
+s=s.replace('packLanes(cut.lanes(), 0, 64)','packLanes(orderLanes(cut.lanes(), 0), 64)')
+s=s.replace('auto panels = packLanes(lanes, 0, 64);','auto panels = packLanes(orderLanes(lanes, 0), 64);')
+pos=s.index('\n} // namespace',s.index('LayoutPlan choosePanels'))
+s=s[:pos]+'''
+void trySplitLanes(Layout& layout, LayoutPlan& best, size_t bins, size_t incidences) {
+    struct SplitCandidate {
+        int lane;
+        double priority;
+    };
+
+    std::vector<const Lane*> source;
+    std::vector<LaneSize> original;
+    std::vector<SplitCandidate> candidates;
+    size_t labels = 0;
+    for (const auto& panel : layout) {
+        for (const auto& lane : panel.lanes) {
+            const int id = source.size();
+            const unsigned size = lane.words.size();
+            const unsigned fanout = lane.labels.size();
+            source.push_back(&lane);
+            labels += fanout;
+            original.push_back({id, fanout, size});
+            if (size < 32 || size * bins < incidences / 6) continue;
+            const double perLabel = laneDispatch(original.back(), panel.hashes, panel.rows,
+                                                 incidences) / fanout;
+            candidates.push_back({id, perLabel});
+        }
+    }
+    std::sort(candidates.begin(), candidates.end(), [](const auto& a, const auto& b) {
+        if (a.priority != b.priority) return a.priority > b.priority;
+        return a.lane < b.lane;
+    });
+
+    LayoutPlan winner;
+    for (const Budget& budget : {standard, extended, maximum}) {
+        const size_t allowance = bins * budget.fanout / 1000;
+        if (labels >= allowance) continue;
+        for (unsigned fraction : {50U, 35U, 25U}) {
+            for (size_t laneLimit : {bins / 4, bins / 2, bins}) {
+                auto lanes = original;
+                size_t expandedLabels = labels;
+                for (const auto& candidate : candidates) {
+                    if (lanes.size() - original.size() >= laneLimit) break;
+                    auto& lane = lanes[candidate.lane];
+                    if (expandedLabels + lane.labels > allowance) continue;
+                    const unsigned split = lane.words * fraction / 100;
+                    const LaneSize suffix{lane.node, lane.labels, split, lane.words - split};
+                    lane.words -= split;
+                    expandedLabels += lane.labels;
+                    lanes.push_back(suffix);
+                }
+                if (lanes.size() == original.size()) continue;
+                const size_t words = countWords(lanes);
+                for (double weighting : {0.0, 0.4, 0.75}) {
+                    const auto ordered = orderLanes(lanes, weighting);
+                    for (unsigned firstWidth : {64U, 40U, 20U}) {
+                        auto panels = packLanes(ordered, firstWidth);
+                        auto plan = sizeLayout(std::move(panels), expandedLabels, lanes.size(),
+                                               words, bins, incidences, budget, false);
+                        if (plan.cost < winner.cost && plan.cost < best.cost) winner = std::move(plan);
+                    }
+                }
+            }
+        }
+    }
+
+    if (winner.panels.empty()) return;
+    Layout refined;
+    for (const auto& plan : winner.panels) {
+        Panel panel{plan.rows, plan.hashes, {}};
+        for (const auto& lane : plan.lanes) {
+            const Lane& old = *source[lane.node];
+            auto first = old.words.begin() + lane.offset;
+            panel.lanes.push_back({old.labels, {first, first + lane.words}});
+        }
+        refined.push_back(std::move(panel));
+    }
+    layout = std::move(refined);
+    best = std::move(winner);
+}
+'''+s[pos:]
+pos=s.index('\n    if (result.empty())',s.index('Layout HIBF::partition'))
+s=s[:pos]+'''
+    if (!result.empty() && best.dispatch > 0.175) {
+        trySplitLanes(result, best, binCount, incidences);
+    }
+'''+s[pos:]
+open(p,'w').write(s)
+PY

@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=${a##*/}
+t=$(realpath "$a/../../tasks/$id")
+mode=$1
+seed=$2
+dest="$a/r1/${3:-$mode-$seed}"
+mkdir -p "$dest"
+test ! -e "$dest/results.json" || { echo "Choose a new output directory"; exit 1; }
+if [[ $mode == replay ]]; then
+  t=$(realpath "$a/../../easy-pool/${id}__round-0")
+  mode=r0_winner
+fi
+name="sql-a234-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 1' HUP INT TERM
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network=none --memory=4g -v "$t/tests:/cases:ro" -v "$t/solution:/solution:ro" -v "$t/environment:/starter:ro" -v "$a/a-controls:/controls:ro" -v "$dest:/logs/verifier" -e MODE="$mode" -e SEED="$seed" "bmebench-a-$id:r1" bash -ec '
+cp -r /cases /tests
+if [ "$SEED" = replay ]; then cp /starter/*.py .; elif [ "$SEED" != frozen ]; then sed -i "s/seed=20261231/seed=$SEED/" /tests/hidden_suite.py; fi
+if [ "$MODE" = oracle ];then /solution/solve.sh; else bash "/controls/$MODE/install.sh";fi
+if [ "$MODE" != nop ] && [ "$MODE" != standalone_bypass ];then python3 -B smoke.py;fi
+time timeout -k 3 600 bash /tests/test.sh
+echo reward=$(cat /logs/verifier/reward.txt) memory_peak=$(cat /sys/fs/cgroup/memory.peak)
+' 2>&1 | tee "$dest/run.log"

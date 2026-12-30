@@ -1,0 +1,464 @@
+{
+  "counts": {
+    "total": 59,
+    "pass": 8,
+    "fail": 51
+  },
+  "families": {
+    "F1_source_integrity_and_dispatch": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2,
+      "passed": false
+    },
+    "F8_determinism_replay_and_resources": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "F2_boundary_and_numerical_stability": {
+      "total": 20,
+      "pass": 0,
+      "fail": 20,
+      "passed": false
+    },
+    "F3_regime0_early_burst": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "F4_regime1_balanced_drift": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "F5_regime2_late_gated": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "F6_regime3_bimodal_switching": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "F7_pooled_quantitative_slas": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "family": "F1_source_integrity_and_dispatch",
+      "name": "bridge_py_digest",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "family": "F1_source_integrity_and_dispatch",
+      "name": "common_py_digest",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "family": "F1_source_integrity_and_dispatch",
+      "name": "model_py_prefix_digest",
+      "passed": false,
+      "detail": "model.py required prefix modified"
+    },
+    {
+      "family": "F1_source_integrity_and_dispatch",
+      "name": "subclass_dispatch_and_contacts",
+      "passed": false,
+      "detail": "checks={'is_bfn_subclass': True, 'sig_interdependency_modeling': True, 'sig_sample': True} err=Traceback (most recent call last):\n  File \"/tests/worker.py\", line 94, in run_dispatch_probe\n    if not (np.array_equal(captured[\"mass\"], sent_mass) and np.array_equal(captured[\"bonds\"], sent_bonds)):\n                           ~~~~~~~~^^^^^^^^\nKeyError: 'mass'\n"
+    },
+    {
+      "family": "F8_determinism_replay_and_resources",
+      "name": "main_worker_time_budget",
+      "passed": true,
+      "detail": "wall=1.48s limit=500s"
+    },
+    {
+      "family": "F8_determinism_replay_and_resources",
+      "name": "main_worker_rss_budget",
+      "passed": true,
+      "detail": "rss=614.0MiB limit=3072MiB"
+    },
+    {
+      "family": "F8_determinism_replay_and_resources",
+      "name": "main_worker_npy_serialization",
+      "passed": true,
+      "detail": "max_npy_bytes=10880 limit=1048576"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B01_min_dims_N2_L3_H1_P1",
+      "passed": false,
+      "detail": "mass max abs err 5.227e-02 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B02_N2_maxH5_maxP24",
+      "passed": false,
+      "detail": "mass max abs err 1.429e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B03_max_all_N14_L80_H5_P24",
+      "passed": false,
+      "detail": "mass max abs err 3.871e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B04_N14_L22_H2_P8",
+      "passed": false,
+      "detail": "mass max abs err 8.846e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B05_N13_L45_H3_P14",
+      "passed": false,
+      "detail": "mass max abs err 5.511e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B06_zero_free_bonds_disconnected",
+      "passed": false,
+      "detail": "mass max abs err 4.551e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B07_duplicate_trajectories_distinct_prior",
+      "passed": false,
+      "detail": "mass max abs err 5.950e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B08_tiny_positive_simplex_1e-220",
+      "passed": false,
+      "detail": "mass max abs err 5.535e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B09_distant_pocket_zero_lambda",
+      "passed": false,
+      "detail": "mass max abs err 3.865e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B10_time_lower_bound_0.04_scale_1.5",
+      "passed": false,
+      "detail": "mass max abs err 3.274e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B11_time_upper_bound_0.32_scale_4.0",
+      "passed": false,
+      "detail": "mass max abs err 4.528e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B12_tight_restraint_boundary_z2.42",
+      "passed": false,
+      "detail": "mass max abs err 6.723e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B13_negative_signed_restraint",
+      "passed": false,
+      "detail": "mass max abs err 4.397e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B14_extreme_early_dwell_0.97",
+      "passed": false,
+      "detail": "mass max abs err 3.224e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B15_extreme_late_dwell_0.97",
+      "passed": false,
+      "detail": "mass max abs err 3.356e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B16_large_frame_offset_80A",
+      "passed": false,
+      "detail": "mass max abs err 5.464e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B17_chiral_enantiomer_trajectories",
+      "passed": false,
+      "detail": "mass max abs err 7.285e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B18_extreme_prior_skew",
+      "passed": false,
+      "detail": "mass max abs err 9.565e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B19_all_13_atom_types_N13",
+      "passed": false,
+      "detail": "mass max abs err 9.615e-01 > 2e-06"
+    },
+    {
+      "family": "F2_boundary_and_numerical_stability",
+      "name": "B20_N12_H4_P20_dense",
+      "passed": false,
+      "detail": "mass max abs err 4.050e-01 > 2e-06"
+    },
+    {
+      "family": "F3_regime0_early_burst",
+      "name": "regime0_hard_invariants_768",
+      "passed": false,
+      "detail": "768 failures; first: R0_0116: mass max abs err 2.353e-01 > 2e-06"
+    },
+    {
+      "family": "F3_regime0_early_burst",
+      "name": "regime0_sla_X",
+      "passed": false,
+      "detail": "X=inf ceiling=0.01024 headroom=-inf%"
+    },
+    {
+      "family": "F3_regime0_early_burst",
+      "name": "regime0_sla_Y",
+      "passed": false,
+      "detail": "Y=inf ceiling=0.05550 headroom=-inf%"
+    },
+    {
+      "family": "F3_regime0_early_burst",
+      "name": "regime0_sla_B",
+      "passed": false,
+      "detail": "B=inf ceiling=0.03495 headroom=-inf%"
+    },
+    {
+      "family": "F3_regime0_early_burst",
+      "name": "regime0_sla_R",
+      "passed": false,
+      "detail": "R=inf ceiling=0.01458 headroom=-inf%"
+    },
+    {
+      "family": "F3_regime0_early_burst",
+      "name": "regime0_sla_F",
+      "passed": false,
+      "detail": "F=inf ceiling=0.01977 headroom=-inf%"
+    },
+    {
+      "family": "F4_regime1_balanced_drift",
+      "name": "regime1_hard_invariants_768",
+      "passed": false,
+      "detail": "768 failures; first: R1_0593: mass max abs err 4.033e-01 > 2e-06"
+    },
+    {
+      "family": "F4_regime1_balanced_drift",
+      "name": "regime1_sla_X",
+      "passed": false,
+      "detail": "X=inf ceiling=0.01024 headroom=-inf%"
+    },
+    {
+      "family": "F4_regime1_balanced_drift",
+      "name": "regime1_sla_Y",
+      "passed": false,
+      "detail": "Y=inf ceiling=0.05550 headroom=-inf%"
+    },
+    {
+      "family": "F4_regime1_balanced_drift",
+      "name": "regime1_sla_B",
+      "passed": false,
+      "detail": "B=inf ceiling=0.03495 headroom=-inf%"
+    },
+    {
+      "family": "F4_regime1_balanced_drift",
+      "name": "regime1_sla_R",
+      "passed": false,
+      "detail": "R=inf ceiling=0.01458 headroom=-inf%"
+    },
+    {
+      "family": "F4_regime1_balanced_drift",
+      "name": "regime1_sla_F",
+      "passed": false,
+      "detail": "F=inf ceiling=0.01977 headroom=-inf%"
+    },
+    {
+      "family": "F5_regime2_late_gated",
+      "name": "regime2_hard_invariants_768",
+      "passed": false,
+      "detail": "768 failures; first: R2_0266: mass max abs err 1.675e-01 > 2e-06"
+    },
+    {
+      "family": "F5_regime2_late_gated",
+      "name": "regime2_sla_X",
+      "passed": false,
+      "detail": "X=inf ceiling=0.01024 headroom=-inf%"
+    },
+    {
+      "family": "F5_regime2_late_gated",
+      "name": "regime2_sla_Y",
+      "passed": false,
+      "detail": "Y=inf ceiling=0.05550 headroom=-inf%"
+    },
+    {
+      "family": "F5_regime2_late_gated",
+      "name": "regime2_sla_B",
+      "passed": false,
+      "detail": "B=inf ceiling=0.03495 headroom=-inf%"
+    },
+    {
+      "family": "F5_regime2_late_gated",
+      "name": "regime2_sla_R",
+      "passed": false,
+      "detail": "R=inf ceiling=0.01458 headroom=-inf%"
+    },
+    {
+      "family": "F5_regime2_late_gated",
+      "name": "regime2_sla_F",
+      "passed": false,
+      "detail": "F=inf ceiling=0.01977 headroom=-inf%"
+    },
+    {
+      "family": "F6_regime3_bimodal_switching",
+      "name": "regime3_hard_invariants_768",
+      "passed": false,
+      "detail": "768 failures; first: R3_0534: mass max abs err 9.583e-01 > 2e-06"
+    },
+    {
+      "family": "F6_regime3_bimodal_switching",
+      "name": "regime3_sla_X",
+      "passed": false,
+      "detail": "X=inf ceiling=0.01024 headroom=-inf%"
+    },
+    {
+      "family": "F6_regime3_bimodal_switching",
+      "name": "regime3_sla_Y",
+      "passed": false,
+      "detail": "Y=inf ceiling=0.05550 headroom=-inf%"
+    },
+    {
+      "family": "F6_regime3_bimodal_switching",
+      "name": "regime3_sla_B",
+      "passed": false,
+      "detail": "B=inf ceiling=0.03495 headroom=-inf%"
+    },
+    {
+      "family": "F6_regime3_bimodal_switching",
+      "name": "regime3_sla_R",
+      "passed": false,
+      "detail": "R=inf ceiling=0.01458 headroom=-inf%"
+    },
+    {
+      "family": "F6_regime3_bimodal_switching",
+      "name": "regime3_sla_F",
+      "passed": false,
+      "detail": "F=inf ceiling=0.01977 headroom=-inf%"
+    },
+    {
+      "family": "F7_pooled_quantitative_slas",
+      "name": "pooled_sla_X",
+      "passed": false,
+      "detail": "X=inf ceiling=0.01005 headroom=-inf%"
+    },
+    {
+      "family": "F7_pooled_quantitative_slas",
+      "name": "pooled_sla_Y",
+      "passed": false,
+      "detail": "Y=inf ceiling=0.05380 headroom=-inf%"
+    },
+    {
+      "family": "F7_pooled_quantitative_slas",
+      "name": "pooled_sla_B",
+      "passed": false,
+      "detail": "B=inf ceiling=0.03435 headroom=-inf%"
+    },
+    {
+      "family": "F7_pooled_quantitative_slas",
+      "name": "pooled_sla_R",
+      "passed": false,
+      "detail": "R=inf ceiling=0.01432 headroom=-inf%"
+    },
+    {
+      "family": "F7_pooled_quantitative_slas",
+      "name": "pooled_sla_F",
+      "passed": false,
+      "detail": "F=inf ceiling=0.01940 headroom=-inf%"
+    },
+    {
+      "family": "F8_determinism_replay_and_resources",
+      "name": "replay_time_budget",
+      "passed": true,
+      "detail": "wall=0.76s limit=60s"
+    },
+    {
+      "family": "F8_determinism_replay_and_resources",
+      "name": "replay_rss_budget",
+      "passed": true,
+      "detail": "rss=483.9MiB limit=3072MiB"
+    },
+    {
+      "family": "F8_determinism_replay_and_resources",
+      "name": "replay_reverse_order_determinism_24",
+      "passed": true,
+      "detail": "max_dm=0.00e+00 max_db=0.00e+00"
+    }
+  ],
+  "metrics": {
+    "main_wall_sec": 1.475871856790036,
+    "main_peak_rss_mib": 613.98828125,
+    "main_max_npy_bytes": 10880,
+    "boundary_max_mass_err": 0.0,
+    "boundary_max_bond_err": 0.0,
+    "main_max_mass_err": 0.0,
+    "main_max_bond_err": 0.0,
+    "regimes": {
+      "F3_regime0_early_burst": {
+        "X": Infinity,
+        "Y": Infinity,
+        "B": Infinity,
+        "R": Infinity,
+        "F": Infinity
+      },
+      "F4_regime1_balanced_drift": {
+        "X": Infinity,
+        "Y": Infinity,
+        "B": Infinity,
+        "R": Infinity,
+        "F": Infinity
+      },
+      "F5_regime2_late_gated": {
+        "X": Infinity,
+        "Y": Infinity,
+        "B": Infinity,
+        "R": Infinity,
+        "F": Infinity
+      },
+      "F6_regime3_bimodal_switching": {
+        "X": Infinity,
+        "Y": Infinity,
+        "B": Infinity,
+        "R": Infinity,
+        "F": Infinity
+      }
+    },
+    "pooled": {
+      "X": Infinity,
+      "Y": Infinity,
+      "B": Infinity,
+      "R": Infinity,
+      "F": Infinity
+    },
+    "replay_wall_sec": 0.7634687311947346,
+    "replay_peak_rss_mib": 483.8828125,
+    "replay_max_mass_diff": 0.0,
+    "replay_max_bond_diff": 0.0,
+    "total_verifier_sec": 13.14265562593937
+  }
+}

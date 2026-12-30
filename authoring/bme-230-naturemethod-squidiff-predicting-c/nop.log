@@ -1,0 +1,27 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 26, in <module>
+    result = run(model, clock, dict(data))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/engine.py", line 27, in run
+    codes = model.encoder.trajectory_codes(start, finish, 11)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/network.py", line 222, in trajectory_codes
+    raise NotImplementedError
+NotImplementedError
+Traceback (most recent call last):
+  File "/tests/grade.py", line 96, in <module>
+    main()
+  File "/tests/grade.py", line 84, in main
+    subprocess.run([sys.executable,'-I','-B',str(here/'worker.py'),tmp],
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/python3', '-I', '-B', '/tests/worker.py', '/tmp/tmpqkwmnf61']' returned non-zero exit status 1.
+
+real	0m13.329s
+user	0m18.150s
+sys	0m0.805s
+reward 0.0
+690249728

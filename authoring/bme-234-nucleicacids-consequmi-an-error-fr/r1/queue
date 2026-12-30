@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(dirname "$(realpath "$0")")")
+run_after(){
+  local run="$1"
+  shift
+  while ! test -s "$a/r1/$run/reward.txt"; do sleep 2; done
+  for mode in "$@"; do
+    "$a/trial" "$mode" frozen
+  done
+}
+run_after oracle-frozen strong_competent_baseline standalone_bypass nop &
+run_after "oracle-$(cat "$a/r1/validation.seed")" decoupled_or_static matched &
+wait

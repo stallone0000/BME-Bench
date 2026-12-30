@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=${PWD##*/}
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g -v "$(realpath "../../tasks/$id/solution"):/solution:ro" -v "$PWD/exploratory:/diagnose:ro" bmebench-a-$id:dev bash -c '
+/solution/solve.sh
+sed -i "s/return x\[:,:8\],prob.*factor/return x,prob,shifts/" circuit.py
+PYTHONPATH=/diagnose python3 -B -c "
+from circuit import *
+from truth import case
+for seed in (59120873,130806827):
+    d,x,lag,state=case(3,seed)
+    z,p,l=infer(**d)
+    e=np.mean((z[:,:8]-x[:,:8])**2,axis=1)
+    i=e.argmax()
+    print(seed,e.mean(),e.max(),i,x[i],z[i],np.sum(lag!=l),np.sum(p.argmax(2)[i]!=state[i]))
+    print(np.where(e>.15)[0][:70])
+    print((z[i]-x[i]))
+"'

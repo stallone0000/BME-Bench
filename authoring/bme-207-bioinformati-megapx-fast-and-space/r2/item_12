@@ -1,0 +1,658 @@
+cat > src/mutate.cpp <<'EOF'
+Keys Mutate::mutateSingleSequenceHashes(const std::string& sequence, int loss) {
+    using namespace AminoAcidsProcessing;
+    std::array<std::array<int, TOTAL_RESIDUES>, TOTAL_RESIDUES> costs;
+    for (unsigned r = 0; r < TOTAL_RESIDUES; ++r) {
+        const int diagonal = scoreGetter(r, r);
+        for (unsigned i = 0; i < TOTAL_RESIDUES; ++i) {
+            costs[r][i] = diagonal - sortedSubstitutionMatrix[r][i].second;
+        }
+    }
+
+    constexpr unsigned universe = 20 * 20 * 20 * 20 * 20;
+    constexpr unsigned suffixModulus = universe / 20;
+    std::vector<uint64_t> seen(universe / 64);
+    std::vector<uint64_t> expanded(universe / 64);
+    Keys result;
+    auto add = [&](Key key) {
+        uint64_t bit = uint64_t{1} << (key % 64);
+        if (!(expanded[key / 64] & bit)) {
+            expanded[key / 64] |= bit;
+            result.push_back(key);
+        }
+    };
+
+    Key word = 0;
+    unsigned length = 0;
+    for (char residue : sequence) {
+        if (residue == '*' || residue == '-') {
+            word = 0;
+            length = 0;
+            continue;
+        }
+        word = (word % suffixModulus) * 20 + mapCharToIndex(residue);
+        if (++length < 5) continue;
+        const uint64_t bit = uint64_t{1} << (word % 64);
+        if (seen[word / 64] & bit) continue;
+        seen[word / 64] |= bit;
+        add(word);
+
+        std::array<unsigned, 5> digits;
+        Key remaining = word;
+        for (unsigned i = 5; i > 0; --i) {
+            digits[i - 1] = remaining % 20;
+            remaining /= 20;
+        }
+        std::array<int, 6> suffixMinimum{};
+        for (unsigned i = 5; i > 0; --i) {
+            suffixMinimum[i - 1] = suffixMinimum[i] + costs[digits[i - 1]][0];
+        }
+        auto expand = [&](auto&& self, unsigned pos, int budget, Key key) -> void {
+            if (pos == 5) {
+                add(key);
+                return;
+            }
+            unsigned row = digits[pos];
+            for (unsigned i = 0; i < TOTAL_RESIDUES; ++i) {
+                int left = budget - costs[row][i];
+                if (left < suffixMinimum[pos + 1]) break;
+                auto digit = mapCharToIndex(sortedSubstitutionMatrix[row][i].first[0]);
+                self(self, pos + 1, left, key * 20 + digit);
+            }
+        };
+        expand(expand, 0, loss, 0);
+    }
+    return result;
+}
+EOF
+cat > src/hibf_util.cpp <<'EOF'
+#include <limits>
+#include <queue>
+
+namespace {
+constexpr size_t keySpace = 3200000;
+constexpr size_t keyBlocks = keySpace / 64;
+
+uint32_t mixKey(uint32_t x) {
+    x ^= x >> 16;
+    x *= 0x7feb352dU;
+    x ^= x >> 15;
+    x *= 0x846ca68bU;
+    return x ^ (x >> 16);
+}
+
+uint64_t panelBits(const Panel& panel) {
+    uint64_t bits = 64ULL * panel.rows;
+    for (const Lane& lane : panel.lanes) bits += 64 + 16 * lane.labels.size();
+    return bits;
+}
+
+Keys commonWords(const Keys& a, const Keys& b) {
+    Keys result;
+    if (a.empty() || b.empty()) return result;
+    std::set_intersection(a.begin(), a.end(), b.begin(), b.end(),
+                          std::back_inserter(result));
+    return result;
+}
+
+struct Cluster {
+    Keys labels;
+    Keys words;
+    Keys sample;
+    int left = -1;
+    int right = -1;
+};
+
+struct Merge {
+    double value;
+    int left;
+    int right;
+    bool operator<(const Merge& other) const {
+        if (value != other.value) return value < other.value;
+        if (left != other.left) return left > other.left;
+        return right > other.right;
+    }
+};
+
+std::vector<Lane> sharedLanes(Bins bins, double lanePenalty) {
+    std::vector<Cluster> tree;
+    tree.reserve(2 * bins.size());
+    size_t total = 0;
+    for (const Keys& words : bins) total += words.size();
+    // Sample in key space so that an intersection survives in both children.
+    const uint64_t cutoff = std::min<uint64_t>(1ULL << 32,
+        ((1ULL << 32) * 448 * bins.size()) / std::max<size_t>(1, total));
+    for (unsigned b = 0; b < bins.size(); ++b) {
+        if (bins[b].empty()) continue;
+        Cluster leaf;
+        leaf.labels.push_back(b);
+        leaf.words = std::move(bins[b]);
+        for (Key key : leaf.words) {
+            if (mixKey(key) < cutoff) leaf.sample.push_back(key);
+        }
+        tree.push_back(std::move(leaf));
+    }
+
+    std::vector<bool> root(tree.size(), true);
+    std::priority_queue<Merge> choices;
+    auto compare = [&](int i, int j) {
+        const Cluster& a = tree[i];
+        const Cluster& b = tree[j];
+        unsigned overlap = 0;
+        auto x = a.sample.begin(), y = b.sample.begin();
+        while (x != a.sample.end() && y != b.sample.end()) {
+            if (*x < *y) ++x;
+            else if (*y < *x) ++y;
+            else {
+                ++overlap;
+                ++x;
+                ++y;
+            }
+        }
+        if (overlap) {
+            const double similarity = overlap / std::sqrt(double(a.sample.size()) * b.sample.size());
+            choices.push({overlap * similarity *
+                          std::sqrt(double(std::min(a.labels.size(), b.labels.size()))), i, j});
+        }
+    };
+    for (int j = 0; j < int(tree.size()); ++j) {
+        for (int i = 0; i < j; ++i) compare(i, j);
+    }
+
+    while (!choices.empty()) {
+        Merge next = choices.top();
+        choices.pop();
+        if (!root[next.left] || !root[next.right]) continue;
+        const Cluster& a = tree[next.left];
+        const Cluster& b = tree[next.right];
+        Cluster parent;
+        parent.words = commonWords(a.words, b.words);
+        parent.sample = commonWords(a.sample, b.sample);
+        std::merge(a.labels.begin(), a.labels.end(), b.labels.begin(), b.labels.end(),
+                   std::back_inserter(parent.labels));
+        parent.left = next.left;
+        parent.right = next.right;
+        root[next.left] = root[next.right] = false;
+        int id = tree.size();
+        tree.push_back(std::move(parent));
+        for (int i = 0; i < id; ++i) if (root[i]) compare(i, id);
+        root.push_back(true);
+    }
+
+    std::vector<Lane> lanes;
+    const Keys empty;
+    auto emit = [&](auto&& self, int id, const Keys& excluded) -> void {
+        Cluster& node = tree[id];
+        size_t count = node.words.size() - excluded.size();
+        if (node.left >= 0) {
+            const auto& left = tree[node.left];
+            const auto& right = tree[node.right];
+            auto extra = [&](const Cluster& child) {
+                double weight = std::sqrt(double(child.labels.size()));
+                return weight * (std::sqrt(double(child.words.size() - excluded.size())) -
+                                 std::sqrt(double(child.words.size() - node.words.size())));
+            };
+            const double charge = std::sqrt(double(count) * node.labels.size());
+            if (!count || extra(left) + extra(right) < lanePenalty * charge) {
+                self(self, node.left, excluded);
+                self(self, node.right, excluded);
+                return;
+            }
+        }
+
+        if (count) {
+            Lane lane{std::move(node.labels), {}};
+            lane.words.reserve(count);
+            std::set_difference(node.words.begin(), node.words.end(),
+                                excluded.begin(), excluded.end(),
+                                std::back_inserter(lane.words));
+            lanes.push_back(std::move(lane));
+        }
+        if (node.left >= 0) {
+            self(self, node.left, node.words);
+            self(self, node.right, node.words);
+        }
+    };
+    for (int i = 0; i < int(tree.size()); ++i) if (root[i]) emit(emit, i, empty);
+    return lanes;
+}
+
+class Incidences {
+    std::vector<uint64_t> bits;
+public:
+    explicit Incidences(const Bins& bins) : bits(bins.size() * keyBlocks) {
+        for (size_t b = 0; b < bins.size(); ++b)
+            for (Key x : bins[b])
+                bits[b * keyBlocks + x / 64] |= uint64_t{1} << (x % 64);
+    }
+
+    bool has(Key label, Key word) const {
+        return bits[label * keyBlocks + word / 64] & (uint64_t{1} << (word % 64));
+    }
+
+    bool covers(const Panel& panel) const {
+        for (const Lane& lane : panel.lanes)
+            for (Key label : lane.labels)
+                for (Key word : lane.words)
+                    if (!has(label, word)) return false;
+        return true;
+    }
+
+    void erase(const Panel& panel) {
+        for (const Lane& lane : panel.lanes)
+            for (Key label : lane.labels)
+                for (Key word : lane.words)
+                    bits[label * keyBlocks + word / 64] &= ~(uint64_t{1} << (word % 64));
+    }
+};
+
+using Banks = std::array<Bins, 3>;
+using LaneBanks = std::array<std::vector<Lane>, 3>;
+
+Banks uncovered(const Bins& bins, const Banks& sources, const Incidences* remaining,
+                unsigned firstMutable, bool combineMutable) {
+    Banks result;
+    for (auto& bank : result) bank.resize(bins.size());
+    for (size_t b = 0; b < bins.size(); ++b) {
+        Keys empty;
+        const Keys& core = b < sources[0].size() ? sources[0][b] : empty;
+        const Keys& first = b < sources[firstMutable].size() ? sources[firstMutable][b] : empty;
+        auto a = core.begin(), u = first.begin();
+        for (Key word : bins[b]) {
+            if (remaining && !remaining->has(b, word)) continue;
+            while (a != core.end() && *a < word) ++a;
+            if (a != core.end() && *a == word) {
+                result[0][b].push_back(word);
+                continue;
+            }
+            while (u != first.end() && *u < word) ++u;
+            unsigned bank = (u != first.end() && *u == word) ? firstMutable : 3 - firstMutable;
+            result[combineMutable ? 1 : bank][b].push_back(word);
+        }
+    }
+    return result;
+}
+
+struct Draft {
+    std::vector<const Lane*> lanes;
+    unsigned bank;
+};
+
+std::vector<Draft> pack(const LaneBanks& banks, unsigned capacity, bool combineMutable,
+                        bool mixTails) {
+    std::vector<Draft> result;
+    std::vector<const Lane*> tails;
+    for (unsigned b = 0; b < banks.size(); ++b) {
+        std::vector<const Lane*> ordered;
+        for (const Lane& lane : banks[b]) ordered.push_back(&lane);
+        std::stable_sort(ordered.begin(), ordered.end(), [](const Lane* a, const Lane* b) {
+            return a->words.size() > b->words.size();
+        });
+        for (size_t i = 0; i < ordered.size(); i += capacity) {
+            const size_t end = std::min(i + capacity, ordered.size());
+            if (mixTails && b && end - i < capacity / 2) {
+                tails.insert(tails.end(), ordered.begin() + i, ordered.begin() + end);
+            } else {
+                result.push_back({{ordered.begin() + i, ordered.begin() + end},
+                                  combineMutable && b ? 3U : b});
+            }
+        }
+    }
+    for (size_t i = 0; i < tails.size(); i += 64) {
+        result.push_back({{tails.begin() + i, tails.begin() + std::min(i + 64, tails.size())}, 3});
+    }
+    return result;
+}
+
+using Costs = std::array<double, 5>;
+
+struct Option {
+    Costs costs;
+    double falseRate;
+    uint32_t rows;
+    uint32_t hashes;
+};
+
+struct Shape {
+    std::map<size_t, size_t> weights;
+    uint64_t words = 0;
+    uint64_t descriptors = 0;
+
+    void add(const Lane& lane) {
+        weights[lane.words.size()] += lane.labels.size();
+        words += lane.words.size();
+        descriptors += 64 + 16 * lane.labels.size();
+    }
+
+    Option option(uint32_t rows, unsigned h, unsigned bank, double incidences, double bins) const {
+        double falseRate = 0;
+        const double rate = rows > 1 ? h * std::log1p(-1.0 / rows) : 0;
+        for (auto [size, weight] : weights) {
+            const double fill = rows == 1 ? 1.0 : -std::expm1(rate * size);
+            double fire = fill;
+            for (unsigned i = 1; i < h; ++i) fire *= fill;
+            falseRate += weight * fire;
+        }
+        const double bits = 64.0 * rows + descriptors;
+        return {{bits / (4.25 * incidences), h * words / (1.108 * incidences),
+                 64 * h / (13.87 * bins), (bank & 1) ? bits / (.975 * incidences) : 0,
+                 (bank & 2) ? bits / (.975 * incidences) : 0},
+                falseRate / (.239 * bins), rows, h};
+    }
+};
+
+struct Budget {
+    Costs costs{};
+    double falseRate = 0;
+
+    void adjust(const Option& option, double sign) {
+        for (unsigned i = 0; i < costs.size(); ++i) costs[i] += sign * option.costs[i];
+        falseRate += sign * option.falseRate;
+    }
+};
+
+double excess(double value) { return std::max(0.0, value - 1); }
+
+double merit(const Budget& total) {
+    const auto& c = total.costs;
+    return .07 * total.falseRate + 1.9 * excess(total.falseRate)
+         + .035 * c[0] + 3.8 * excess(c[0])
+         + .012 * c[1] + 4.0 * excess(c[1])
+         + .015 * c[2] + 3.0 * excess(c[2])
+         + .041 * std::max(c[3], c[4]) + .24 * (excess(c[3]) + excess(c[4]));
+}
+
+struct Sizing {
+    std::vector<Option> options;
+    double value = std::numeric_limits<double>::infinity();
+    uint64_t charge = 0;
+};
+
+Sizing sizeDrafts(const std::vector<Draft>& drafts, const Budget& fixed,
+                  uint64_t fixedBits, uint64_t incidences, size_t bins) {
+    std::vector<std::vector<Option>> options;
+    const uint32_t maxRows = std::min<uint64_t>(2000000, 800000000 / 64);
+    for (const Draft& draft : drafts) {
+        Shape shape;
+        for (const Lane* lane : draft.lanes) shape.add(*lane);
+        auto& list = options.emplace_back();
+        const uint32_t limit = std::min<uint64_t>({maxRows, 22 * shape.weights.rbegin()->first,
+             std::max<uint64_t>(1, (incidences * 5) / 64)});
+        for (unsigned h = 1; h <= 5; ++h) {
+            for (uint32_t rows = 1;;) {
+                list.push_back(shape.option(rows, h, draft.bank, incidences, bins));
+                if (rows == limit) break;
+                rows = std::min(limit, rows + std::max(1U, rows / 11));
+            }
+        }
+    }
+
+    Sizing best;
+    std::vector<size_t> chosen(options.size()), bestChoices(options.size());
+    auto consider = [&](const Budget& budget) {
+        double score = merit(budget);
+        auto bits = uint64_t(std::llround(budget.costs[0] * (4.25 * incidences)));
+        if (bits <= 800000000 && score < best.value) {
+            best.value = score;
+            best.charge = bits;
+            bestChoices = chosen;
+        }
+    };
+
+    // Price each resource separately. Trying different prices also finds hash
+    // choices that a single greedy row allocation would miss.
+    for (double risk : {0.11, 0.32, 0.0}) {
+        Costs prices{.65, .3, .14, risk, risk};
+        constexpr Costs maxPrice{4.0, 4.0, 3.0, .55, .55};
+        for (unsigned iteration = 0; iteration < 42; ++iteration) {
+            Budget total = fixed;
+            for (size_t j = 0; j < options.size(); ++j) {
+                double minimum = std::numeric_limits<double>::infinity();
+                for (size_t k = 0; k < options[j].size(); ++k) {
+                    const Option& option = options[j][k];
+                    double score = option.falseRate;
+                    for (unsigned i = 0; i < prices.size(); ++i) score += prices[i] * option.costs[i];
+                    if (score < minimum) {
+                        minimum = score;
+                        chosen[j] = k;
+                    }
+                }
+                total.adjust(options[j][chosen[j]], 1);
+            }
+            consider(total);
+            double step = .63 / std::sqrt(1.0 + .25 * iteration);
+            for (unsigned i = 0; i < prices.size(); ++i) {
+                double floor = i >= 3 ? risk : .015;
+                prices[i] = std::clamp(prices[i] + step * (total.costs[i] - 1),
+                                       floor, maxPrice[i]);
+            }
+        }
+    }
+
+    if (!std::isfinite(best.value)) {
+        // Each list starts with a one-row, one-hash panel.
+        std::fill(bestChoices.begin(), bestChoices.end(), 0);
+    }
+    chosen = bestChoices;
+    Budget total = fixed;
+    for (size_t j = 0; j < options.size(); ++j) total.adjust(options[j][chosen[j]], 1);
+    for (unsigned pass = 0; pass < 4; ++pass) {
+        for (size_t i = 0; i < options.size(); ++i) {
+            size_t j = pass % 2 ? options.size() - 1 - i : i;
+            total.adjust(options[j][chosen[j]], -1);
+            double score = std::numeric_limits<double>::infinity();
+            for (size_t k = 0; k < options[j].size(); ++k) {
+                Budget trial = total;
+                trial.adjust(options[j][k], 1);
+                if (trial.costs[0] * (4.25 * incidences) > 800000000.1) continue;
+                double value = merit(trial);
+                if (value < score) {
+                    score = value;
+                    chosen[j] = k;
+                }
+            }
+            total.adjust(options[j][chosen[j]], 1);
+        }
+        consider(total);
+    }
+
+    best.options.reserve(options.size());
+    for (size_t j = 0; j < options.size(); ++j) best.options.push_back(options[j][bestChoices[j]]);
+    if (options.empty() && fixedBits <= 800000000) {
+        best.value = merit(fixed);
+        best.charge = fixedBits;
+    }
+    return best;
+}
+
+bool samePanel(const Panel& a, const Panel& b) {
+    if (a.rows != b.rows || a.hashes != b.hashes || a.lanes.size() != b.lanes.size()) return false;
+    for (size_t j = 0; j < a.lanes.size(); ++j) {
+        if (a.lanes[j].labels != b.lanes[j].labels || a.lanes[j].words != b.lanes[j].words) return false;
+    }
+    return true;
+}
+} // namespace
+
+Layout HIBF::partition(const Bins& bins) {
+    uint64_t incidences = 0;
+    for (const Keys& words : bins) incidences += words.size();
+
+    // Keep only the previous transition charge and each previous panel's
+    // source dependency. The driver owns the previous panel images.
+    const Panel* history = saved[0].empty() ? nullptr : &saved[0].front();
+    const uint64_t lastRetired = history ? history->rows : 0;
+    std::vector<unsigned> oldBanks(previous.size(), 3);
+    if (history && history->lanes.size() == previous.size()) {
+        for (size_t p = 0; p < previous.size(); ++p) oldBanks[p] = history->lanes[p].labels.front();
+    }
+
+    std::vector<bool> valid(previous.size());
+    uint64_t oldBits = 0;
+    if (!previous.empty()) {
+        Incidences present(bins);
+        for (size_t p = 0; p < previous.size(); ++p) {
+            oldBits += panelBits(previous[p]);
+            valid[p] = present.covers(previous[p]);
+            // After a withdrawal, a surviving panel may now be supplied by
+            // the other mutable bank.
+            if (valid[p] && refresh && (oldBanks[p] & refresh)) {
+                bool sufficient = true;
+                for (const Lane& lane : previous[p].lanes) {
+                    for (Key label : lane.labels) {
+                        if (label >= sources[refresh].size() ||
+                            !std::includes(sources[refresh][label].begin(),
+                                           sources[refresh][label].end(),
+                                           lane.words.begin(), lane.words.end())) {
+                            sufficient = false;
+                            break;
+                        }
+                    }
+                    if (!sufficient) break;
+                }
+                if (!sufficient) oldBanks[p] = 3;
+            }
+        }
+    }
+
+    Layout bestLayout;
+    std::vector<unsigned> bestBanks;
+    double bestValue = std::numeric_limits<double>::infinity();
+    for (unsigned preserve = 0; preserve < (previous.empty() ? 1U : 3U); ++preserve) {
+        std::vector<size_t> kept;
+        uint64_t keptBits = 0;
+        Budget fixed;
+        for (size_t p = 0; p < previous.size(); ++p) {
+            if (!valid[p] || preserve == 2 || (preserve == 1 && oldBanks[p])) continue;
+            kept.push_back(p);
+            keptBits += panelBits(previous[p]);
+            Shape shape;
+            for (const Lane& lane : previous[p].lanes) shape.add(lane);
+            fixed.adjust(shape.option(previous[p].rows, previous[p].hashes,
+                                       oldBanks[p], incidences, bins.size()), 1);
+        }
+        const double quarantine = (oldBits - keptBits + lastRetired) / (2.00 * incidences);
+        const double retirementPenalty = .08 * quarantine + 5 * excess(quarantine);
+        if (retirementPenalty >= bestValue) continue;
+
+        const unsigned first = refresh == 1 ? 2 : 1;
+        for (unsigned variant = 0; variant < 3; ++variant) {
+            const bool combine = variant == 2;
+            Banks layers;
+            if (kept.empty()) {
+                layers = uncovered(bins, sources, nullptr, first, combine);
+            } else {
+                Incidences remaining(bins);
+                for (size_t p : kept) remaining.erase(previous[p]);
+                layers = uncovered(bins, sources, &remaining, first, combine);
+            }
+            LaneBanks lanes;
+            for (unsigned bank = 0; bank < lanes.size(); ++bank)
+                lanes[bank] = sharedLanes(std::move(layers[bank]), variant == 1 ? 1.22 : .97);
+
+            for (unsigned packing = 0; packing < 3; ++packing) {
+                auto drafts = pack(lanes, packing == 1 ? 48 : 64, combine, packing == 2);
+                if (drafts.size() + kept.size() > 128) continue;
+                Sizing sizing = sizeDrafts(drafts, fixed, keptBits, incidences, bins.size());
+                if (sizing.value + retirementPenalty >= bestValue) continue;
+                bestValue = sizing.value + retirementPenalty;
+                bestLayout.clear();
+                bestBanks.clear();
+                for (size_t p : kept) {
+                    bestLayout.push_back(previous[p]);
+                    bestBanks.push_back(oldBanks[p]);
+                }
+                for (size_t i = 0; i < drafts.size(); ++i) {
+                    Panel panel{sizing.options[i].rows, sizing.options[i].hashes, {}};
+                    for (const Lane* lane : drafts[i].lanes) panel.lanes.push_back(*lane);
+                    bestLayout.push_back(std::move(panel));
+                    bestBanks.push_back(drafts[i].bank);
+                }
+            }
+            // The unchanged images are the only possible layout when all
+            // incidences are already covered by the retained panels.
+            if (std::all_of(lanes.begin(), lanes.end(), [](const auto& bank) { return bank.empty(); }))
+                break;
+        }
+        if (kept.size() == previous.size() && bestLayout.size() == previous.size()) break;
+    }
+
+    uint64_t retired = oldBits;
+    for (const Panel& old : previous) {
+        if (std::any_of(bestLayout.begin(), bestLayout.end(),
+                        [&](const Panel& next) { return samePanel(old, next); })) {
+            retired -= panelBits(old);
+        }
+    }
+    Panel record{static_cast<uint32_t>(retired), 0, {}};
+    for (unsigned bank : bestBanks) record.lanes.push_back({{bank}, {}});
+    saved[0].clear();
+    saved[0].push_back(std::move(record));
+    return bestLayout;
+}
+
+void HIBF::multiIndexing(const Bins& bins, const Layout& panels,
+                         const std::vector<Query>& queries) {
+    const size_t binCount = bins.size();
+    std::vector<uint32_t> columns(binCount), totals(queries.size());
+    std::vector<int> wordIds(keySpace, -1);
+    Keys words;
+    for (const auto& query : queries) {
+        for (Key word : query.words) {
+            if (wordIds[word] >= 0) continue;
+            wordIds[word] = words.size();
+            words.push_back(word);
+        }
+    }
+
+    const size_t blocks = (binCount + 63) / 64;
+    std::vector<uint64_t> evidence(words.size() * blocks);
+    for (const Panel& panel : panels) {
+        auto filter = buildSingleIBF(panel);
+        std::vector<uint64_t> labels(panel.lanes.size() * blocks);
+        for (size_t j = 0; j < panel.lanes.size(); ++j) {
+            for (Key b : panel.lanes[j].labels) labels[j * blocks + b / 64] |= 1ULL << (b % 64);
+        }
+        for (size_t i = 0; i < words.size(); ++i) {
+            auto hits = filter.probe(words[i]);
+            while (hits) {
+                size_t lane = std::countr_zero(hits);
+                hits &= hits - 1;
+                for (size_t k = 0; k < blocks; ++k) evidence[i * blocks + k] |= labels[lane * blocks + k];
+            }
+        }
+    }
+
+    std::vector<unsigned> approximate(binCount);
+    for (size_t q = 0; q < queries.size(); ++q) {
+        const Query& query = queries[q];
+        std::fill(approximate.begin(), approximate.end(), 0);
+        for (Key word : query.words) {
+            size_t offset = wordIds[word] * blocks;
+            for (size_t k = 0; k < blocks; ++k) {
+                uint64_t hits = evidence[offset + k];
+                while (hits) {
+                    ++approximate[k * 64 + std::countr_zero(hits)];
+                    hits &= hits - 1;
+                }
+            }
+        }
+        const unsigned threshold = query.percent * query.words.size();
+        for (size_t b = 0; b < binCount; ++b) {
+            unsigned assigned = 0;
+            if (100 * approximate[b] >= threshold) {
+                unsigned exact = 0;
+                for (Key word : query.words) {
+                    exact += std::binary_search(bins[b].begin(), bins[b].end(), word);
+                }
+                assigned = 100 * exact >= threshold;
+            }
+            totals[q] += assigned;
+            columns[b] += assigned;
+            put32(approximate[b] + 256 * assigned);
+        }
+    }
+    for (uint32_t total : totals) put32(total);
+    for (uint32_t total : columns) put32(total);
+}
+EOF

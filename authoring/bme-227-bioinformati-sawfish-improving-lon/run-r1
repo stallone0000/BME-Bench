@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+t=$(realpath ../../tasks/"$id")
+tag=bmebench-a-$id:r1
+if [ "$1" = build ]; then
+  docker build -t "$tag" "$t/environment"
+  exit
+fi
+mode=$1
+out=$PWD/r1-results/$2
+mkdir -p "$out"
+name=sql-227-r1-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --name "$name" -v "$PWD/a-controls:/controls:ro" -v "$t/solution:/solution:ro" -v "$t/tests:/tests:ro" -v "$out:/logs/verifier" "$tag" bash -euc '
+case "$1" in
+oracle) sh /solution/solve.sh ;;
+*) sh /controls/"$1"/install ;;
+esac
+if [ "$2" = default ]; then bash /tests/test.sh
+else
+ mkdir /tmp/check
+ cp /tests/{test.sh,verify.py} /tmp/check/
+ sed -i "s/^MAIN_SEED = .*/MAIN_SEED = $2/;s/^BOUNDARY_SEED = .*/BOUNDARY_SEED = $((2+$2))/;s/^BLOCKS_PER_GROUP = .*/BLOCKS_PER_GROUP = $3/" /tmp/check/verify.py
+ bash /tmp/check/test.sh
+fi
+cat /logs/verifier/reward.txt
+' -- "$mode" "${3:-default}" "${4:-4000}"
+python3 - "$out/results.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1]));m=p['metrics'];print(p['counts'],{k:v for k,v in m.items() if k!='groups'})
+for g,d in m.get('groups',{}).items():print(g,*[(v['value'],v['headroom_pct']) for v in d.values()])
+if 'groups' not in m:print(p['cases'][:7])
+PY

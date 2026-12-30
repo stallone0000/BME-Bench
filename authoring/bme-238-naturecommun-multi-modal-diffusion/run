@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+idtask=bme-238-naturecommun-multi-modal-diffusion
+cd "$(dirname "$0")"
+a=$PWD
+t=$(realpath "../../tasks/$idtask")
+tag=bmebench-a-$idtask:dev
+if [[ $1 = build ]]; then docker build -t "$tag" "$t/environment"; exit; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory 3g --memory-swap 3g --name sql-bme238-$$ -v "$a/a-controls:/controls:ro" -v "${verify_dir:-$t/tests}:/tests:ro" -v "$t/solution:/solution:ro" -v "$a"/dev:/devwork "$tag" bash -ec "$1"

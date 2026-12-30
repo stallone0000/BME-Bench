@@ -1,0 +1,45 @@
+#!/bin/sh
+set -eu
+# Independent per-sample Bayesian path caller, installed outside the graph.
+cat > caller <<'PY'
+#!/usr/bin/env python3
+import sys, math
+for line in sys.stdin:
+    n,m=map(int,line.split())
+    panel=[next(sys.stdin).split() for _ in range(n)]
+    posterior=[]
+    for s in range(4):
+        for f,*_ in panel:
+            p=float(f)
+            posterior.append([(1-p)**2,2*p*(1-p),p**2])
+    for _ in range(m):
+        row=iter(next(sys.stdin).split())
+        s=int(next(row)); visit=int(next(row))
+        next(row); next(row); next(row)
+        for h in range(int(next(row))):
+            i=int(next(row))
+            err,sub,gap=map(float,(next(row),next(row),next(row)))
+            anchor=int(next(row))
+            y=next(row)
+            def dist(x):
+                if anchor>0:x=x[:anchor]
+                if anchor<0:x=x[anchor:]
+                return abs(len(x)-len(y))+sum(a!=b for a,b in zip(x,y))
+            d=dist(panel[i][1])-dist(panel[i][2])
+            alt=.5 if not d else (1-err if d>0 else err)
+            p=posterior[s*n+i]
+            for j,v in enumerate([1-alt,.5,alt]): p[j]*=v
+    for p in posterior:
+        scale=sum(p)
+        if not scale: p[:]=[.25,.5,.25]; continue
+        p[:]=[x/scale for x in p]
+    def call(s,i):
+        return max(range(3),key=posterior[s*n+i].__getitem__)
+    paths=[''.join(str(int(call(h//2,i)>h%2)) for i in range(n)) for h in range(4)]
+    def loss(t):
+        return sum(abs(int(paths[t//2][i])+int(paths[2+t%2][i])-call(3,i)) for i in range(n))
+    t=min(range(4),key=loss)
+    print(*paths,t//2,t%2,*(x for p in posterior for x in p),*([.5]*(2*n*(n-1))),*([0]*(8*n)))
+PY
+chmod +x caller
+./caller < smoke.in | grep -q .

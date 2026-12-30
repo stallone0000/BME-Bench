@@ -1,0 +1,159 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+pos=s.index('// Approximate false dispatches')
+end=s.index('class PanelSizing',pos)
+s=s[:pos]+'''// Estimate false dispatches from Bloom occupancy and the lane's share
+// of the reference incidences.
+double laneDispatch(const LaneSize& lane, unsigned hashes, unsigned rows, double incidences) {
+    const double occupied = -std::expm1(-double(hashes) * lane.words / rows);
+    double probability = occupied;
+    for (unsigned i = 1; i < hashes; ++i) probability *= occupied;
+    const double membership = 0.65 * lane.words / wordCount +
+                              0.35 * lane.words * lane.labels / incidences;
+    return lane.labels * (1 - membership) * probability;
+}
+
+'''+s[end:]
+a=s.index('            const double occupied',s.index('class PanelSizing'))
+b=s.index('\n        }',a)
+s=s[:a]+'            result += laneDispatch(lane, h, n, incidences);'+s[b:]
+pos=s.index('Layout materialize(')
+s=s[:pos]+'''// Reassign lanes between panels with the current row and hash counts.
+// Candidate sizing starts from size-ordered packs, so these exchanges can
+// place high-fanout lanes where an additional hash is most effective.
+bool exchangeLanes(std::vector<PanelPlan>& panels, size_t incidences, const Budget& budget) {
+    std::vector<LaneSize> lanes;
+    std::vector<size_t> owners;
+    std::vector<size_t> widths;
+    int64_t writes = 0;
+    for (size_t p = 0; p < panels.size(); ++p) {
+        widths.push_back(panels[p].lanes.size());
+        for (const auto& lane : panels[p].lanes) {
+            lanes.push_back(lane);
+            owners.push_back(p);
+            writes += panels[p].hashes * lane.words;
+        }
+    }
+    const int64_t limit = incidences * budget.writes / 1000;
+    const size_t width = panels.size();
+    std::vector<double> dispatch(lanes.size() * width);
+    for (size_t i = 0; i < lanes.size(); ++i) {
+        for (size_t p = 0; p < width; ++p) {
+            dispatch[i * width + p] = laneDispatch(lanes[i], panels[p].hashes,
+                                                  panels[p].rows, incidences);
+        }
+    }
+    bool changed = false;
+    for (unsigned round = 0; round < 3; ++round) {
+        bool moved = false;
+        for (size_t i = 0; i < lanes.size(); ++i) {
+            const size_t p = owners[i];
+            size_t bestPanel = p;
+            size_t partner = lanes.size();
+            double bestGain = 1e-6;
+            int64_t bestDelta = 0;
+            for (size_t q = 0; q < width; ++q) {
+                if (q == p || widths[q] >= 64 || widths[p] == 1) continue;
+                const int64_t delta = (int(panels[q].hashes) - int(panels[p].hashes)) *
+                                      int64_t(lanes[i].words);
+                const double gain = dispatch[i * width + p] - dispatch[i * width + q];
+                if (gain > bestGain && writes + delta <= limit) {
+                    bestGain = gain;
+                    bestDelta = delta;
+                    bestPanel = q;
+                }
+            }
+            for (size_t j = i + 1; j < lanes.size(); ++j) {
+                const size_t q = owners[j];
+                if (q == p) continue;
+                const int64_t delta = (int(panels[q].hashes) - int(panels[p].hashes)) *
+                                      (int64_t(lanes[i].words) - lanes[j].words);
+                const double gain = dispatch[i * width + p] - dispatch[i * width + q] +
+                                    dispatch[j * width + q] - dispatch[j * width + p];
+                if (gain > bestGain && writes + delta <= limit) {
+                    bestGain = gain;
+                    bestDelta = delta;
+                    bestPanel = q;
+                    partner = j;
+                }
+            }
+            if (bestPanel == p) continue;
+            writes += bestDelta;
+            owners[i] = bestPanel;
+            if (partner < lanes.size()) {
+                owners[partner] = p;
+            } else {
+                --widths[p];
+                ++widths[bestPanel];
+            }
+            moved = true;
+        }
+        if (!moved) break;
+        changed = true;
+    }
+    if (!changed) return false;
+    for (auto& panel : panels) panel.lanes.clear();
+    for (size_t i = 0; i < lanes.size(); ++i) panels[owners[i]].lanes.push_back(lanes[i]);
+    return true;
+}
+
+'''+s[pos:]
+start=s.index('    for (const Budget& budget',s.index('LayoutPlan choosePanels'))
+end=s.index('    return best;',start)
+s=s[:start]+'''    for (const Budget& budget : {economical, standard, maximum}) {
+        if (budget.storage == maximum.storage && std::min(incumbent, best.dispatch) < 0.185) {
+            continue;
+        }
+        LayoutPlan local;
+        TreeCut cut(tree, bins);
+        const std::array targets{budget.fanout, 4450U, 4050U, 3600U};
+        size_t previousLabels = size_t(-1);
+        for (const unsigned fanout : targets) {
+            while ((fixedLabels + cut.labelCount) * 1000 > fanout * binCount && cut.prune()) {}
+            if (cut.labelCount == previousLabels) continue;
+            previousLabels = cut.labelCount;
+            if ((fixedLabels + cut.labelCount) * 1000 > budget.fanout * binCount) continue;
+            auto lanes = cut.lanes();
+            for (size_t i = 0; i < fixed.size(); ++i) {
+                lanes.push_back({int(tree.size() + i), unsigned(fixed[i].labels.size()),
+                                 unsigned(fixed[i].words.size())});
+            }
+            const size_t words = countWords(lanes);
+            if (words * 1000 > incidences * budget.writes) continue;
+            for (double weighting : {0.0, 0.35, 0.7, -0.35}) {
+                for (unsigned firstWidth : {64U, 48U, 32U, 16U, 8U}) {
+                    if (firstWidth != 64 && lanes.size() <= firstWidth) continue;
+                    auto panels = packLanes(lanes, weighting, firstWidth);
+                    auto candidate = sizeLayout(std::move(panels), fixedLabels + cut.labelCount,
+                        lanes.size(), words, binCount, incidences, budget, false);
+                    if (candidate.cost < local.cost) local = std::move(candidate);
+                }
+            }
+        }
+        if (!local.panels.empty() && local.cost < std::min(incumbent, best.cost) + 0.04) {
+            size_t labels = 0, lanes = 0, words = 0;
+            for (const auto& panel : local.panels) {
+                for (const auto& lane : panel.lanes) {
+                    labels += lane.labels;
+                    words += lane.words;
+                    ++lanes;
+                }
+            }
+            auto refined = sizeLayout(local.panels, labels, lanes, words, binCount, incidences,
+                                      budget, true);
+            if (refined.cost < local.cost) local = std::move(refined);
+            for (unsigned round = 0; round < 3; ++round) {
+                auto panels = local.panels;
+                if (!exchangeLanes(panels, incidences, budget)) break;
+                auto improved = sizeLayout(panels, labels, lanes, words, binCount, incidences,
+                                           budget, true);
+                if (improved.cost >= local.cost) break;
+                local = std::move(improved);
+            }
+        }
+        if (local.cost < best.cost) best = std::move(local);
+    }
+'''+s[end:]
+open(p,'w').write(s)
+PY

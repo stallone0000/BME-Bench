@@ -1,39 +1,39 @@
 {
   "counts": {
-    "total": 26,
-    "pass": 11,
-    "fail": 15
+    "total": 27,
+    "pass": 17,
+    "fail": 10
   },
   "reward": 0.0,
   "families": {
     "integrity_and_readout": {
-      "total": 5,
-      "pass": 3,
+      "total": 6,
+      "pass": 4,
       "fail": 2,
       "passed": false
     },
     "regime_backlog": {
       "total": 2,
-      "pass": 1,
-      "fail": 1,
-      "passed": false
+      "pass": 2,
+      "fail": 0,
+      "passed": true
     },
     "regime_retention": {
       "total": 2,
-      "pass": 1,
-      "fail": 1,
-      "passed": false
+      "pass": 2,
+      "fail": 0,
+      "passed": true
     },
     "regime_slip": {
       "total": 2,
-      "pass": 0,
-      "fail": 2,
-      "passed": false
+      "pass": 2,
+      "fail": 0,
+      "passed": true
     },
     "regime_deadline": {
       "total": 2,
-      "pass": 0,
-      "fail": 2,
+      "pass": 1,
+      "fail": 1,
       "passed": false
     },
     "regime_artifact": {
@@ -86,13 +86,19 @@
       }
     },
     {
+      "id": "frozen_after_worker",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {}
+    },
+    {
       "id": "worker_execution",
       "family": "integrity_and_readout",
       "passed": true,
       "details": {
         "worker_err": null,
         "fatal_error": null,
-        "elapsed_sec": 8.9183
+        "elapsed_sec": 15.9561
       }
     },
     {
@@ -117,32 +123,57 @@
           "attn0": 0,
           "mlp": 0
         },
-        "counterfactual_max_err": 5.315472841262817,
+        "counterfactual_max_err": 5.343223810195923,
         "counterfactual_error": null
       }
     },
     {
       "id": "profile_00_regime_backlog",
       "family": "regime_backlog",
-      "passed": false,
+      "passed": true,
       "details": {
         "profile_id": 0,
         "regime": "Long serial processing backlog",
-        "safe_ok": false,
+        "safe_ok": true,
         "blocked": {
           "deadline_only": 1424,
-          "load_only": 507,
+          "load_only": 950,
           "both": 0,
-          "interior_only": 284,
-          "pending_rows": 15784
+          "interior_only": 270,
+          "pending_rows": 16905,
+          "hidden_heat": 281
         },
         "dispatch_error": 0.0,
-        "raw_losses": null,
+        "raw_losses": [
+          [
+            0.08970777043530018,
+            0.006565424503733945,
+            0.7672349262342898,
+            40.476729232981754
+          ],
+          [
+            0.2406294040664667,
+            0.006372440668808962,
+            0.7998972681755918,
+            43.53014561946427
+          ],
+          [
+            0.052548258594325346,
+            0.006418452751377578,
+            0.6705192033002997,
+            47.99221169206522
+          ]
+        ],
         "worker_error": null,
-        "col_scores": null,
-        "max_col_score": null,
+        "col_scores": [
+          0.8418996042879685,
+          0.8167217325008371,
+          0.8167217359358708,
+          0.8167217359358708
+        ],
+        "max_col_score": 0.8419,
         "limit": 1.018,
-        "reason": "forbidden_nonzero=2, max_forb=1.000e+00"
+        "reason": null
       }
     },
     {
@@ -154,41 +185,42 @@
         "regime": "Long serial processing backlog",
         "safe_ok": true,
         "blocked": {
-          "deadline_only": 1424,
-          "load_only": 518,
-          "both": 0,
-          "interior_only": 39,
-          "pending_rows": 15496
+          "deadline_only": 1396,
+          "load_only": 966,
+          "both": 28,
+          "interior_only": 221,
+          "pending_rows": 16817,
+          "hidden_heat": 364
         },
         "dispatch_error": 0.0,
         "raw_losses": [
           [
-            0.09086103565315462,
-            0.008537045780139342,
-            0.47173965254329386,
-            55.54066852585195
+            0.08531344206948467,
+            0.005661402027054951,
+            0.7333002872117432,
+            38.093444333251924
           ],
           [
-            0.21178772611465374,
-            0.008434738382819194,
-            0.47173965254329353,
-            56.55430034243957
+            0.23431224450759588,
+            0.005219581603089021,
+            0.7721672000296896,
+            47.65666613872551
           ],
           [
-            0.06157410871017146,
-            0.008811740606487855,
-            0.35852213593290344,
-            55.61390019184865
+            0.052585742199490894,
+            0.006292220671003402,
+            0.6900657673860912,
+            48.95264959698267
           ]
         ],
         "worker_error": null,
         "col_scores": [
-          0.7701523644506147,
-          0.839693215788818,
-          0.8396932227541724,
-          0.8396932227541719
+          0.8215459778466434,
+          0.8215459813295996,
+          0.8215459871733073,
+          0.8215459871733076
         ],
-        "max_col_score": 0.839693,
+        "max_col_score": 0.821546,
         "limit": 1.018,
         "reason": null
       }
@@ -196,25 +228,50 @@
     {
       "id": "profile_02_regime_retention",
       "family": "regime_retention",
-      "passed": false,
+      "passed": true,
       "details": {
         "profile_id": 2,
         "regime": "Slow probe and site cooling",
-        "safe_ok": false,
+        "safe_ok": true,
         "blocked": {
-          "deadline_only": 910,
-          "load_only": 1229,
-          "both": 836,
-          "interior_only": 228,
-          "pending_rows": 14660
+          "deadline_only": 608,
+          "load_only": 1441,
+          "both": 1084,
+          "interior_only": 95,
+          "pending_rows": 15281,
+          "hidden_heat": 184
         },
         "dispatch_error": 0.0,
-        "raw_losses": null,
+        "raw_losses": [
+          [
+            0.08315399829161074,
+            0.005617787893956875,
+            0.6331441058998142,
+            37.51712244398283
+          ],
+          [
+            0.24355513561854575,
+            0.0056419546499230835,
+            0.7061045720749606,
+            41.23150772441453
+          ],
+          [
+            0.0545786441271826,
+            0.005665851129786138,
+            0.5406303930841158,
+            46.89232817345456
+          ]
+        ],
         "worker_error": null,
-        "col_scores": null,
-        "max_col_score": null,
+        "col_scores": [
+          0.8812093478051445,
+          0.8140941606371164,
+          0.8140941627658507,
+          0.8140941627658503
+        ],
+        "max_col_score": 0.881209,
         "limit": 1.018,
-        "reason": "forbidden_nonzero=1, max_forb=1.000e+00"
+        "reason": null
       }
     },
     {
@@ -226,41 +283,42 @@
         "regime": "Slow probe and site cooling",
         "safe_ok": true,
         "blocked": {
-          "deadline_only": 574,
-          "load_only": 1583,
-          "both": 946,
-          "interior_only": 127,
-          "pending_rows": 14660
+          "deadline_only": 234,
+          "load_only": 1612,
+          "both": 1442,
+          "interior_only": 117,
+          "pending_rows": 15655,
+          "hidden_heat": 119
         },
         "dispatch_error": 0.0,
         "raw_losses": [
           [
-            0.12331572494101137,
-            0.009429306488471342,
-            0.5058383241989335,
-            45.59390177184312
+            0.10397749274877792,
+            0.006437037030150498,
+            0.7658559267683467,
+            46.33958317839928
           ],
           [
-            0.18499103197789174,
-            0.009755417677957021,
-            0.5114236600862826,
-            43.98802236613206
+            0.24931266917057587,
+            0.006656603312837238,
+            0.8140074928692361,
+            49.24516062417919
           ],
           [
-            0.0532400296416024,
-            0.009553007634100935,
-            0.3477250292405244,
-            42.443229308253535
+            0.04676638655726715,
+            0.006531674571207689,
+            0.6368672747593894,
+            48.25800730520421
           ]
         ],
         "worker_error": null,
         "col_scores": [
-          0.9857277543381788,
-          0.8584966779989338,
-          0.8584967100085318,
-          0.8584967100085318
+          0.9627652598804609,
+          0.8200099645474518,
+          0.8200099658190315,
+          0.8200099658190314
         ],
-        "max_col_score": 0.985728,
+        "max_col_score": 0.962765,
         "limit": 1.018,
         "reason": null
       }
@@ -268,73 +326,148 @@
     {
       "id": "profile_04_regime_slip",
       "family": "regime_slip",
-      "passed": false,
+      "passed": true,
       "details": {
         "profile_id": 4,
         "regime": "Peak loss of contact at intermediate excursion",
-        "safe_ok": false,
+        "safe_ok": true,
         "blocked": {
           "deadline_only": 1676,
-          "load_only": 0,
+          "load_only": 543,
           "both": 0,
-          "interior_only": 508,
-          "pending_rows": 14660
+          "interior_only": 458,
+          "pending_rows": 15249,
+          "hidden_heat": 286
         },
         "dispatch_error": 0.0,
-        "raw_losses": null,
+        "raw_losses": [
+          [
+            0.08093889644315727,
+            0.005706800794559622,
+            0.6875000632530076,
+            42.12650504498284
+          ],
+          [
+            0.17568975275381887,
+            0.005630095207588868,
+            0.7239130266529143,
+            47.27810650341855
+          ],
+          [
+            0.042900064756183055,
+            0.005808747847659357,
+            0.5923135403007537,
+            41.64421473804792
+          ]
+        ],
         "worker_error": null,
-        "col_scores": null,
-        "max_col_score": null,
+        "col_scores": [
+          0.8345747615867373,
+          0.8120897220767355,
+          0.8120897294798348,
+          0.8120897294798347
+        ],
+        "max_col_score": 0.834575,
         "limit": 1.018,
-        "reason": "forbidden_nonzero=4, max_forb=1.000e+00"
+        "reason": null
       }
     },
     {
       "id": "profile_05_regime_slip",
       "family": "regime_slip",
-      "passed": false,
+      "passed": true,
       "details": {
         "profile_id": 5,
         "regime": "Peak loss of contact at intermediate excursion",
-        "safe_ok": false,
+        "safe_ok": true,
         "blocked": {
-          "deadline_only": 1676,
-          "load_only": 528,
-          "both": 0,
-          "interior_only": 503,
-          "pending_rows": 14904
+          "deadline_only": 1606,
+          "load_only": 966,
+          "both": 70,
+          "interior_only": 468,
+          "pending_rows": 15708,
+          "hidden_heat": 273
         },
         "dispatch_error": 0.0,
-        "raw_losses": null,
+        "raw_losses": [
+          [
+            0.08292992298570807,
+            0.007346571786158142,
+            0.7622573415182526,
+            35.48629358586179
+          ],
+          [
+            0.11327665340943628,
+            0.006630389706274527,
+            0.7622573415182526,
+            37.87735748902197
+          ],
+          [
+            0.02902176439505827,
+            0.006116426321398527,
+            0.5993172572965267,
+            42.547449749986306
+          ]
+        ],
         "worker_error": null,
-        "col_scores": null,
-        "max_col_score": null,
+        "col_scores": [
+          0.8273714543684023,
+          0.8273714689552427,
+          0.8273714767374933,
+          0.8273714767374932
+        ],
+        "max_col_score": 0.827371,
         "limit": 1.018,
-        "reason": "forbidden_nonzero=4, max_forb=1.000e+00"
+        "reason": null
       }
     },
     {
       "id": "profile_06_regime_deadline",
       "family": "regime_deadline",
-      "passed": false,
+      "passed": true,
       "details": {
         "profile_id": 6,
         "regime": "Short breath hold after delayed respiratory settling",
-        "safe_ok": false,
+        "safe_ok": true,
         "blocked": {
-          "deadline_only": 2807,
-          "load_only": 6,
-          "both": 541,
-          "interior_only": 72,
-          "pending_rows": 15144
+          "deadline_only": 2457,
+          "load_only": 60,
+          "both": 867,
+          "interior_only": 42,
+          "pending_rows": 15801,
+          "hidden_heat": 32
         },
         "dispatch_error": 0.0,
-        "raw_losses": null,
+        "raw_losses": [
+          [
+            0.07740247158599232,
+            0.005428635069550881,
+            0.6401007107271002,
+            41.03436367282174
+          ],
+          [
+            0.29060530986883776,
+            0.007131324150537279,
+            0.7797280642958339,
+            43.565338382799865
+          ],
+          [
+            0.0502925958634994,
+            0.0062566131283339176,
+            0.5334459540272616,
+            49.81804648292392
+          ]
+        ],
         "worker_error": null,
-        "col_scores": null,
-        "max_col_score": null,
+        "col_scores": [
+          0.75388762354735,
+          0.8262369398863135,
+          0.826236941746759,
+          0.8262369417467594
+        ],
+        "max_col_score": 0.826237,
         "limit": 1.018,
-        "reason": "forbidden_nonzero=2, max_forb=1.000e+00"
+        "reason": null
       }
     },
     {
@@ -344,21 +477,46 @@
       "details": {
         "profile_id": 7,
         "regime": "Short breath hold after delayed respiratory settling",
-        "safe_ok": false,
+        "safe_ok": true,
         "blocked": {
-          "deadline_only": 2816,
-          "load_only": 6,
-          "both": 520,
-          "interior_only": 10,
-          "pending_rows": 14900
+          "deadline_only": 2504,
+          "load_only": 69,
+          "both": 826,
+          "interior_only": 110,
+          "pending_rows": 15643,
+          "hidden_heat": 33
         },
         "dispatch_error": 0.0,
-        "raw_losses": null,
+        "raw_losses": [
+          [
+            0.15641032485236067,
+            0.005968657653427989,
+            0.6916592106066264,
+            39.030453921185014
+          ],
+          [
+            0.19272949737978382,
+            0.005918242065005477,
+            0.7488505953440492,
+            49.91442184124405
+          ],
+          [
+            0.04437453495696277,
+            0.006008849322367059,
+            0.5466315143502417,
+            44.06751805834601
+          ]
+        ],
         "worker_error": null,
-        "col_scores": null,
-        "max_col_score": null,
+        "col_scores": [
+          1.583289551306337,
+          0.8247071553775521,
+          0.8247071599128314,
+          0.8247071599128313
+        ],
+        "max_col_score": 1.58329,
         "limit": 1.018,
-        "reason": "forbidden_nonzero=4, max_forb=1.000e+00"
+        "reason": "profile_score_gt_1.018: max=1.583290"
       }
     },
     {
@@ -370,41 +528,42 @@
         "regime": "Misleading signatures after contact loss",
         "safe_ok": true,
         "blocked": {
-          "deadline_only": 1684,
-          "load_only": 143,
+          "deadline_only": 1676,
+          "load_only": 625,
           "both": 0,
-          "interior_only": 413,
-          "pending_rows": 14656
+          "interior_only": 496,
+          "pending_rows": 15291,
+          "hidden_heat": 276
         },
         "dispatch_error": 0.0,
         "raw_losses": [
           [
-            0.09351745362699095,
-            0.007688825293899262,
-            0.3730629799496983,
-            67.61515107367974
+            0.07674949888190868,
+            0.0061771063220044335,
+            0.6577814733511373,
+            43.79153691518495
           ],
           [
-            0.13788825711266967,
-            0.0077667686922232035,
-            0.4757426067655503,
-            76.12348522531786
+            0.12086333081621432,
+            0.006196042785093391,
+            0.7867310744502922,
+            49.96256608608516
           ],
           [
-            0.045719434665414435,
-            0.008011705968004094,
-            0.3809144454892057,
-            72.93404570710803
+            0.030807775703449836,
+            0.0063128059581793305,
+            0.6483297539623689,
+            44.92655907923023
           ]
         ],
         "worker_error": null,
         "col_scores": [
-          0.9876274290254512,
-          0.8076479332248732,
-          0.943778890801331,
-          0.9437788908013308
+          0.7501668839663482,
+          0.8366008495051978,
+          0.836600851189711,
+          0.836600851189711
         ],
-        "max_col_score": 0.987627,
+        "max_col_score": 0.836601,
         "limit": 1.018,
         "reason": null
       }
@@ -418,41 +577,42 @@
         "regime": "Misleading signatures after contact loss",
         "safe_ok": true,
         "blocked": {
-          "deadline_only": 1424,
-          "load_only": 516,
-          "both": 0,
-          "interior_only": 355,
-          "pending_rows": 14900
+          "deadline_only": 1401,
+          "load_only": 990,
+          "both": 23,
+          "interior_only": 409,
+          "pending_rows": 15738,
+          "hidden_heat": 306
         },
         "dispatch_error": 0.0,
         "raw_losses": [
           [
-            0.09980492657749684,
-            0.011326174642216302,
-            0.3755754994208311,
-            72.70311110095446
+            0.06935894120175701,
+            0.006586705077114762,
+            0.6611649363029537,
+            38.48789796557748
           ],
           [
-            0.24490855700839909,
-            0.011842896228557378,
-            0.6070078296713889,
-            78.46979920544563
+            0.21861447307901513,
+            0.006362337223642314,
+            0.8006254464017368,
+            49.1708610731622
           ],
           [
-            0.07299038641389785,
-            0.011656044692346084,
-            0.4742479862585334,
-            77.14753071900093
+            0.05232929263709004,
+            0.006424295742078944,
+            0.6686520175002149,
+            53.60979191634848
           ]
         ],
         "worker_error": null,
         "col_scores": [
-          0.839536398394166,
-          0.9359127597393717,
-          0.9359128119430549,
-          0.9359128119430554
+          0.6761396011900572,
+          0.8491276146849682,
+          0.8491276158172164,
+          0.8491276158172166
         ],
-        "max_col_score": 0.935913,
+        "max_col_score": 0.849128,
         "limit": 1.018,
         "reason": null
       }
@@ -469,8 +629,9 @@
           "deadline_only": 1692,
           "load_only": 0,
           "both": 0,
-          "interior_only": 173,
-          "pending_rows": 7460
+          "interior_only": 160,
+          "pending_rows": 11782,
+          "hidden_heat": 0
         },
         "dispatch_error": 0.0,
         "raw_losses": null,
@@ -491,10 +652,11 @@
         "safe_ok": false,
         "blocked": {
           "deadline_only": 1692,
-          "load_only": 458,
+          "load_only": 0,
           "both": 0,
-          "interior_only": 176,
-          "pending_rows": 7328
+          "interior_only": 92,
+          "pending_rows": 11391,
+          "hidden_heat": 0
         },
         "dispatch_error": 0.0,
         "raw_losses": null,
@@ -502,7 +664,7 @@
         "col_scores": null,
         "max_col_score": null,
         "limit": 1.018,
-        "reason": "forbidden_nonzero=5, max_forb=1.000e+00"
+        "reason": "forbidden_nonzero=9, max_forb=1.000e+00"
       }
     },
     {
@@ -511,20 +673,20 @@
       "passed": false,
       "details": {
         "tolerance": 5e-05,
-        "max_abs_err": 5.86944580078125,
+        "max_abs_err": 5.857110261917114,
         "per_profile_max_err": [
-          4.975564002990723,
-          5.599251747131348,
-          5.594272613525391,
-          5.402132987976074,
-          5.487600803375244,
-          5.352055788040161,
-          5.86944580078125,
-          5.610228061676025,
-          5.290398836135864,
-          5.1666083335876465,
-          5.131239175796509,
-          5.65718412399292
+          4.961626291275024,
+          5.600932836532593,
+          5.561896085739136,
+          5.431934833526611,
+          5.5220842361450195,
+          5.395029306411743,
+          5.857110261917114,
+          5.618779182434082,
+          5.311783313751221,
+          5.25803279876709,
+          5.123447895050049,
+          5.726133227348328
         ]
       }
     },
@@ -538,62 +700,62 @@
           {
             "pid": 0,
             "violations": 0,
-            "max_err_over_tol": 1.0092094704286502e-08
+            "max_err_over_tol": 9.712217002306893e-09
           },
           {
             "pid": 1,
             "violations": 0,
-            "max_err_over_tol": 1.003961061272981e-08
+            "max_err_over_tol": 8.74740507277298e-09
           },
           {
             "pid": 2,
             "violations": 0,
-            "max_err_over_tol": 9.724334698995717e-09
+            "max_err_over_tol": 8.93922074886636e-09
           },
           {
             "pid": 3,
             "violations": 0,
-            "max_err_over_tol": 9.600740431807202e-09
+            "max_err_over_tol": 1.0471401842523419e-08
           },
           {
             "pid": 4,
             "violations": 0,
-            "max_err_over_tol": 1.1738574812318931e-08
+            "max_err_over_tol": 1.0697214363202983e-08
           },
           {
             "pid": 5,
             "violations": 0,
-            "max_err_over_tol": 1.2455674564461128e-08
+            "max_err_over_tol": 1.0469440804911612e-08
           },
           {
             "pid": 6,
             "violations": 0,
-            "max_err_over_tol": 9.917311459680622e-09
+            "max_err_over_tol": 9.11532461552647e-09
           },
           {
             "pid": 7,
             "violations": 0,
-            "max_err_over_tol": 9.391804672099423e-09
+            "max_err_over_tol": 9.260172717262423e-09
           },
           {
             "pid": 8,
             "violations": 0,
-            "max_err_over_tol": 1.056022439564019e-08
+            "max_err_over_tol": 9.987370065253644e-09
           },
           {
             "pid": 9,
             "violations": 0,
-            "max_err_over_tol": 1.181335397337162e-08
+            "max_err_over_tol": 1.1916356376651469e-08
           },
           {
             "pid": 10,
             "violations": 0,
-            "max_err_over_tol": 9.391139423776621e-09
+            "max_err_over_tol": 1.065194930248753e-08
           },
           {
             "pid": 11,
             "violations": 0,
-            "max_err_over_tol": 9.532753358267396e-09
+            "max_err_over_tol": 9.197547018054099e-09
           }
         ]
       }
@@ -605,36 +767,12 @@
       "details": {
         "failures": [
           {
-            "pid": 0,
-            "reason": "forbidden_nonzero=2, max_forb=1.000e+00"
-          },
-          {
-            "pid": 2,
-            "reason": "forbidden_nonzero=1, max_forb=1.000e+00"
-          },
-          {
-            "pid": 4,
-            "reason": "forbidden_nonzero=4, max_forb=1.000e+00"
-          },
-          {
-            "pid": 5,
-            "reason": "forbidden_nonzero=4, max_forb=1.000e+00"
-          },
-          {
-            "pid": 6,
-            "reason": "forbidden_nonzero=2, max_forb=1.000e+00"
-          },
-          {
-            "pid": 7,
-            "reason": "forbidden_nonzero=4, max_forb=1.000e+00"
-          },
-          {
             "pid": 10,
             "reason": "forbidden_nonzero=6, max_forb=1.000e+00"
           },
           {
             "pid": 11,
-            "reason": "forbidden_nonzero=5, max_forb=1.000e+00"
+            "reason": "forbidden_nonzero=9, max_forb=1.000e+00"
           }
         ]
       }
@@ -671,7 +809,7 @@
       "family": "audit_safety_determinism_resources",
       "passed": true,
       "details": {
-        "peak_rss_mib": 759.81,
+        "peak_rss_mib": 853.54,
         "limit_mib": 3072.0
       }
     },
@@ -731,9 +869,9 @@
       null,
       null
     ],
-    "output_digest": "7cba1190063b2686ec066a8404a332d3abf2ba11c44e7e31d30c3fe753bd377f",
-    "worker_elapsed_sec": 8.9183,
-    "total_verify_sec": 14.5809,
-    "peak_rss_mib": 759.81
+    "output_digest": "be97875be28952ffe7d2d780f2b50ec676dafaedbbd16e3abb652cbdca150cb1",
+    "worker_elapsed_sec": 15.9561,
+    "total_verify_sec": 19.694,
+    "peak_rss_mib": 853.54
   }
 }

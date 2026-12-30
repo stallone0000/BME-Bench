@@ -1,78 +1,71 @@
-# Role C Independent Quality, Real-BME-Systems & Anonymity Audit — `bme-203-naturemedici-clinical-usability-of`
+# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-203-naturemedici-clinical-usability-of` (Round 1)
 
-- **Task ID**: `bme-203-naturemedici-clinical-usability-of` (`T11_BHI`, stack: `neuro-signal`)
-- **Verdict**: `ready_for_luna`
-- **Audit Score**: `97 / 100`
-- **Defects**: `0`
+- **Verdict**: **`ready_for_luna`** (Score: **96 / 100**, **0 defects**)
+- **Task ID**: `bme-203-naturemedici-clinical-usability-of` (`T11_BHI`, stack `neuro-signal`, CPU-only, Round 1)
+- **Harbor 0.28.0 Receipts**: `oracle = 1.0` (`46/46` passed, `54.393s`, `0.967 GiB` RSS, `exception_info = null`), `nop = 0.0` (`6/46` passed, `40/46` failed, `exception_info = null`)
 
 ---
 
-## 1. Strict Full-Text 2025–2026 Paper + Official Repo Grounding (PASS)
-- **Publication Year & Venue**: `pub_year = 2026` (`seed_spec.json`), *Nature Medicine* (`10.1038/s41591-026-04488-2`).
-- **Full-Text Paper Artifacts**:
-  - `authoring/bme-203-naturemedici-clinical-usability-of/paper.txt`: exists on disk, `139,318` bytes (`>= 14,000` chars), header confirmed matching title, authors, venue, and DOI.
-  - `authoring/bme-203-naturemedici-clinical-usability-of/paper.pdf`: exists on disk, valid PDF (`%PDF-1.5`, 31 pages).
-- **Official Upstream Repository**:
-  - `authoring/bme-203-naturemedici-clinical-usability-of/upstream-repo/` exists on disk; `git rev-parse HEAD` returns `4913bed369b37346b03b4cd030f2450b694fe5b9`, matching `seed_spec.json` and `PROVENANCE.md`.
-- **Traceability (`PROVENANCE.md`)**: Maps specific paper sections and line ranges (clinical endpoints, CT/DP/genomics modality dimensions `[11, 128, 768, 4]`, DLIF multimodal attention/cross-decoding architecture, total/reconstruction/Cox survival losses, and fairness/explainability/clinical usability study) directly to upstream repo files (`dlif_pipeline/MIL/mil/models/att_mil.py`, `dlif_pipeline/MIL/mil/_params.py`, `dlif_pipeline/pipeline/train/mask_modalities.py`, `data/features.json`), all confirmed present in `upstream-repo/`.
-- **Substantive Code Integration on Critical Execution Path**:
-  - Diffed `tasks/bme-203-naturemedici-clinical-usability-of/environment/att_mil.py` against upstream `dlif_pipeline/MIL/mil/models/att_mil.py`: direct Apache-2.0 adaptation preserving `Attention` and `MultiModal_Mixed_Attention_MIL` (`encode_all`, `decode_all`, `_masked_attention_scores`, `forward`, `reparameterize`), paired with upstream `MIL/model/torch_utils.py`.
-  - Verifier enforces byte-exact SHA-256 preservation of `att_mil.py` up to `    # PANEL EXTENSION\n` (`9509` bytes, `1527c20f...`) and `MIL/model/torch_utils.py` (`80582190...`), registers forward hooks on all 14 PyTorch submodules (`encoders[0..3]`, `fc_mus[0..3]`, `decoders[0..3]`, `attention`, `head`), and verifies 10 independent component weight-perturbation probes.
-  - Confirmed Role B's `ctrl2_standalone_bypass` (which reproduces exact `0.0` audit error using `F.linear`/`F.batch_norm` on `state_dict` without executing model modules) fails with `reward = 0.0` (`21/57` passed, `36` failed).
+## 1. Strict 2025–2026 Full-Text Paper & Official Repo Grounding (PASS)
+
+| Check | Evidence | Status |
+| --- | --- | --- |
+| Publication year in `{2025, 2026}` | `seed_spec.json` & `paper.txt`: Nature Medicine (2026), DOI `10.1038/s41591-026-04488-2`, `pub_year = 2026` | PASS |
+| Full-text `paper.pdf` & `paper.txt` (`>= 14,000` chars) | `paper.pdf` is a valid PDF 1.5 document (31 pages); `paper.txt` exists on disk with **139,318 bytes** (full text verified) | PASS |
+| `PROVENANCE.md` mapping | Maps concrete paper sections/line ranges (`135–186`, `1317–1373`, `6524–7095`, Figs. 3–5) to upstream files (`dlif_pipeline/MIL/mil/models/att_mil.py`, `dlif_pipeline/MIL/model/torch_utils.py`, `dlif_pipeline/MIL/mil/_params.py`, `mask_modalities.py`, `fairness_analysis.ipynb`) | PASS |
+| Official `upstream-repo/` & exact `head_sha` | `git rev-parse HEAD` = `4913bed369b37346b03b4cd030f2450b694fe5b9`, matching `seed_spec.json` and `PROVENANCE.md` | PASS |
+| Substantive upstream code on critical execution path | `environment/att_mil.py` is directly derived from `upstream-repo/dlif_pipeline/MIL/mil/models/att_mil.py` (Apache 2.0 header + trailing-whitespace cleanup + `# PANEL EXTENSION` stubs); `environment/MIL/model/torch_utils.py` is byte-for-byte identical to `upstream-repo/dlif_pipeline/MIL/model/torch_utils.py`. Verifier enforces exact SHA-256 of both frozen files and 14 forward hooks on `encoders[0..3]`, `fc_mus[0..3]`, `decoders[0..3]`, `attention`, and `head` (`ctrl2_standalone_bypass` scored `0.0`, `6/46`). | PASS |
 
 ---
 
 ## 2. Day-1 Anonymity & Zero Provenance Leak Audit (PASS)
-- Ran case-insensitive regex scans across all files in `tasks/bme-203-naturemedici-clinical-usability-of/` (`instruction.md`, `task.toml`, `environment/**`, `tests/**`, `solution/**`) for paper title, author surnames (`Prelaj`, `Miskovic`, `Sacco`, `I3LUNG`), venue (`Nature Medicine`), DOI (`10.1038`, `41591`), GitHub/GitLab/arXiv/bioRxiv/Aalborg URLs, local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, and domestic mirrors (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`): **0 matches**.
-- Inspected `environment/LICENSE`: standard Apache 2.0 template only (`http://www.apache.org/licenses/`), zero author/repo attribution leaks.
-- Inspected `task.toml`: `author_name = "BME-Bench"`, no `[verifier.environment]` section, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`.
+
+- **Expanded case-insensitive grep across `tasks/bme-203-naturemedici-clinical-usability-of/`**: **0 matches** for paper title, authors (`Prelaj`, `Miskovic`, `Sacco`), venue (`Nature Medicine`), DOI (`10.1038`, `doi.org`), arXiv/bioRxiv IDs, GitHub/GitLab URLs, repo/consortium names (`i3lung`, `ai-on-laboratory`, `pdss`, `nsclc`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), group (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
+- **`environment/LICENSE`**: Standard generic Apache 2.0 boilerplate with zero copyright-holder/author leaks.
+- **`task.toml`**: Confirmed `author_name = "BME-Bench"`, no `[verifier.environment]`, clean resource limits (`cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`).
 
 ---
 
 ## 3. Real-BME-Systems Authenticity & Container Hygiene (PASS)
-- **Authentic Biomedical Engineering Computation**: Combines PyTorch inference through an oncology multimodal attention-MIL network (`[11, 128, 768, 4]` clinical/CT/slide/genomic features) for retrospective reader-study auditing—censoring-aware landmark calibration (`DCR`, `OS6`, `OS24`), Breslow/Cox tied-event partial-likelihood survival score across 4 clinical follow-up bands `(0,6], (6,12], (12,24], (24,∞)`, cross-modal autoencoder reconstruction MSE, and exact 6-order Shapley optional-modality attribution—with constrained multi-objective matched-pair assignment under exact 8-pattern joint test-availability balance.
-- **Container & Resource Hygiene**:
-  - `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, sets 2-thread CPU caps (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), and runs 100% offline deterministically.
-  - Peak RSS during full 192-cohort verification: `0.5489 GiB` (`< 3.0 GiB` limit).
-  - Total verification runtime for oracle: `57.624s` vs `600s` timeout (`10.4×` margin).
+
+- **Authentic BME Computation**: Executes the real upstream PyTorch multimodal mixed-attention MIL + cross-modal VAE architecture (`MultiModal_Mixed_Attention_MIL`) across 4 oncology modalities (clinical/baseline `[11]`, CT descriptors `[128]`, digital pathology `[768]`, genomic alterations `[4]`) to audit endpoint calibration (DCR, OS6, OS24), tied Cox partial-likelihood survival scores across 4 time bands, 12 directed cross-modal reconstruction MSEs, and exact 6-permutation Shapley dependence on optional modalities across preview and final historical cuts, followed by irrevocable 4-release sequential matched-pair arm allocation conserving all 27 two-cut joint test-availability histories under dual-channel cumulative carry and minimax regime tail safety limits.
+- **Container & Runtime Hygiene**: `environment/Dockerfile` uses `FROM bmebench-base-neuro-signal:arm64`, retains default root user, sets 2-thread caps (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), runs 100% offline deterministically, and stays well within RAM (`0.967 GiB < 3.0 GiB`) and runtime (`54.393s <= 560s`, 10.3× Python margin / 11.0× Harbor margin).
+- **Solution Integrity**: `solution/solve.sh` only appends `solution/extension` below `# PANEL EXTENSION` and compiles `solution/panel.cpp` (`-O3`, deterministic fixed-seed PRNG, single-threaded) into `/workspace/panel.so`; zero access to `/tests/` or shortcuts.
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Baseline Discrimination Audit (PASS)
-- **Non-Triviality & No Recipe Leaks**: `allocate` requires minimizing 48 standardized audit imbalances (4 coupled blocks) across `P = 256` pairs under exact Eulerian balance across 8 modality masks, evaluated over 192 hidden cohorts spanning 12 populations / 6 clinical regimes. `CONTRACT.md` specifies exact definitions and SLAs without leaking any search/optimization algorithm.
-- **100% Contract Fairness**: Every tensor dtype/shape, modality order, landmark/censoring/tie rule, survival band edge, SVD `Null(B^T)` scale and `0.4×` survival floor, `1e-16` global floor, coupled safety formula, and inclusive threshold is explicitly derivable from `instruction.md` + `environment/CONTRACT.md`.
-- **Oracle Headroom**:
-  - Pooled SLAs: `+15.40%` (endpoint calibration), `+23.76%` (survival score), `+19.56%` (cross-modal error), `+15.76%` (optional test dependence) — all cleanly `>= 15%`.
-  - Per-population coupled safety SLAs: `+22.58%` to `+29.98%` headroom.
-- **Solution Cleanliness**: `solution/solve.sh` only edits below `# PANEL EXTENSION` in `att_mil.py` and compiles `solution/panel.cpp` (`panel.so`); deterministic fixed PRNG seed, no `/tests/` access, no network.
-- **Wrong-Control Discrimination (Verified in `b-controls/results/`)**:
-  - `ctrl1_nop`: `reward = 0.0` (`7/57` pass).
-  - `ctrl2_standalone_bypass`: `reward = 0.0` (`21/57` pass; fails hooks and audit gates despite `0.0` audit error).
-  - `ctrl3_decoupled_naive`: `reward = 0.0` (`41/57` pass; pooled `[0.240, 0.651, 0.944, 0.947]`).
-  - `ctrl4_strong_competent` (inspected source: exact hooked audit + exact SVD `Null(B^T)` scales & survival floor + 8 Eulerian restarts + full greedy local search over self-loops, parallel-arc 2-cycles, and 2-loop pairs): `reward = 0.0` (`41/57` pass; fails ALL 4 pooled axes `[0.02156, 0.02747, 0.02671, 0.02378]` by 49%–76% and ALL 12 populations / 6 hidden regime families).
-  - `ctrl5_audit_boundary_bug`: `reward = 0.0` (`37/57` pass).
+## 4. Anti-Shortcut, Fairness & Control Discrimination Audit (PASS)
+
+- **Non-triviality & Anti-Leakage**: `CONTRACT.md` specifies exact interface, audit formulas, conservation laws, and ceilings without leaking any optimization algorithm (no mention of simulated annealing, Eulerian repair, or 4-edge hash-exchange). The coupled 27-history Eulerian conservation + 96-dimensional dual-channel cumulative carry minimax problem is genuinely hard and non-self-certifiable.
+- **Round 1 Upgrade vs Round 0 Winner (`HARBOR-SOL62M-R0.json`)**: Round 0's winning solver used a single-cut 8-pattern allocator (`constexpr int patterns = 8`). Round 1 upgrades the problem to two historical cuts, 27 joint test-availability histories, 4 irrevocable sequential releases with dual-channel cumulative carry, and 6 hidden regimes with tail safety ceilings. Role B's `ctrl4_round0_8pattern` proves the Round 0 winning strategy fails immediately with `0.0` (`9/46`) across 3/6 probes and all 72 studies.
+- **Role B Control Discrimination (verified directly in `b-controls/r1/results/`)**:
+  - `ctrl1_nop` (Harbor `nop`): `0.0` (`6/46`)
+  - `ctrl2_standalone_bypass`: `0.0` (`6/46`) — caught by all 14 module execution hooks
+  - `ctrl3_decoupled_myopic`: `0.0` (`18/46`, pooled `2.02–2.69`) — fails all 6 regimes and pooled SLAs
+  - `ctrl4_round0_8pattern` (Round 0 winning strategy): `0.0` (`9/46`) — fails 27-history conservation on 3/6 probes & all 72 studies
+  - `ctrl5_strong_competent` (compiled C++ `-O3` cycle search): `0.0` (`18/46`, pooled `0.102–0.112`) — fails all 6 regimes & pooled SLAs
+  - `ctrl6_audit_boundary_bug`: `0.0` (`8/46`) — caught by `probe_landmark_survival_boundaries` & all 6 regimes
+  - `ctrl7_strong_2opt` (compiled C++ `-O3` 16-restart 2-opt + 2..5-cycle search + minimax reweighting): `0.0` (`18/46`, pooled `0.0940–0.1030`) — fails all 6 regimes (`0.0963–0.1283` vs `0.075–0.083`) & all 4 pooled SLAs
+- **Fair Oracle Headroom**: Minimum oracle headroom across all 28 continuous metric axes (4 pooled + 24 regime safety ceilings) is **23.5%** (`R5_safety_endpoint_calibration`: `0.061225 / 0.080`), comfortably exceeding the `>= 15%` fairness requirement.
 
 ---
 
-## 5. Verified Role B Native Harbor 0.28.0 Receipts (No Redundant Re-Run)
-- **Timestamps Verified**: Last modification to `tasks/bme-203-naturemedici-clinical-usability-of/` was `2026-12-30 16:08:13`; Harbor `oracle` ran `16:08:28–16:09:57` and Harbor `nop` ran `16:10:04–16:10:49`.
-- **Harbor `oracle`** (`synth/b-verify-jobs/bme-203-naturemedici-clinical-usability-of-oracle/bme-203-naturemedici-clinical-us__yumTzAZ`):
-  - `verifier/reward.txt`: `1.0`
-  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward: 1.0`
-  - `verifier/results.json`: `57/57` passed, `0` failed, `total_cohorts: 192`, `max_audit_abs_err: 3.55e-15`, `peak_rss_gib: 0.5489`, `total_verify_sec: 57.624`.
-- **Harbor `nop`** (`synth/b-verify-jobs/bme-203-naturemedici-clinical-usability-of-nop/bme-203-naturemedici-clinical-us__N3ErDie`):
-  - `verifier/reward.txt`: `0.0`
-  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward: 0.0`
-  - `verifier/results.json`: `7/57` passed, `50` failed, `max_audit_abs_err: 105.796`, `total_verify_sec: 24.787`.
+## 5. Harbor 0.28.0 Receipts Verification & Ground-Truth Spot-Checks (PASS)
+
+- **Receipt Integrity**: Both Harbor jobs in `synth/b-verify-jobs/bme-203-naturemedici-clinical-usability-of-{oracle,nop}` ran after the final mtime of all files in `tasks/bme-203-naturemedici-clinical-usability-of/` (`17:30:17+08` vs oracle `17:30:27+08` and nop `17:31:47+08`) with matching `task_checksum = 3be38cf63717d32fc8d0bd91b738d3f4cbc751079c6ce2cd4ca048f7d1d77e81`, `exception_info = null`, and `reward_valid = true`.
+- **Ground-Truth Spot-Checks (`tests/verify.py` vs `environment/CONTRACT.md`)**:
+  1. **Endpoint Calibration & Tied Survival Score (`ref_audit`, lines 370–411)**: Verified `T >= L` landmark survival even on death at `L` (`6.0`, `24.0`), zeroed residuals for live censoring `< L`, exact band boundaries `(0,6], (6,12], (12,24], (24,∞)`, shared risk sets `T_i >= t` for tied deaths and censoring at `t`, and overflow-safe `exp(h - max(h))`. Exact match with `CONTRACT.md`.
+  2. **Cross-Modal Error & Shapley Optional-Test Dependence (`ref_audit`, lines 413–448)**: Verified ascending lexicographic ordered pairs `(s, t)` (`s != t`), `recons[t][:, s, :]` MSE divided by target width with absent-modality zeroing, and exact 6-permutation Shapley average intersecting before/after sets with `mask` (valid because `BatchNorm1d` is in `eval()` mode and strictly row-independent). Exact match with `CONTRACT.md`.
+  3. **27-History Projection, Survival Flooring & Regime Tail Safety (`score_release_reference` & `compute_safety_scores`, lines 595–627, 971–980)**: Verified base-3 history encoding `sum((prev + fin) * 3^(j-1))`, SVD residual projection `D_perp` orthogonal to incidence matrix `B` (`s > 1e-10`, safe for 27-vertex graph incidence matrices), `0.4 × mean` survival band flooring per `z` coordinate before global `1e-16` floor, sign convention `s_vec = 1 - 2*assign`, `0.85 C'^2 + 0.15 L^2` channel max `Q_j`, and top-24 mean of `(2 Q_j + sum_{k!=j} Q_k)/5` against exact contract ceilings. Exact match with `CONTRACT.md`.
+  4. **Generator Contract Compliance (`generate_release` & Probe 6)**: Verified even parity of all 27 joint histories (implying even parity of all 4-bit masks at both cuts), exact pair matching on center/sex/dcr, positive times, and valid administrative cutoffs.
 
 ---
 
-## 6. Ground-Truth Spot-Check (`tests/` vs `CONTRACT.md`)
-1. **Block 0 Landmarks & Block 1 Tied-Death Survival Score (`tests/reference.py` L42–75)**:
-   - Verified `T >= L` counts as `y = 1` even when `death == 1` at `T == L`; live censoring `T < L` sets all 4 landmark entries to `0.0`.
-   - Verified distinct death times `t` are binned strictly into `(0,6]`, `(6,12]`, `(12,24]`, `(24,∞)`, with risk set `T_i >= t` including tied deaths and patients censored at `t`, numerically stabilized `exp(h - h_max)`, and zero division by event count. Exact match with `CONTRACT.md`.
-2. **Block 2 Cross-Modal MSE & Block 3 Shapley Dependence (`tests/reference.py` L78–121)**:
-   - Verified ascending lexicographic `(src, tgt)` with `src != tgt`, `recons[tgt][:, src, :]` MSE divided by target width, masked by `mask[:, src] & mask[:, tgt]` (preserving recorded all-zero feature vectors when `mask == True`).
-   - Verified exact uniform average over all 6 permutations of `(1, 2, 3)` intersected with `rec_bits`, yielding exact zero for unavailable modalities. Exact match with `CONTRACT.md`.
-3. **SVD `Null(B^T)` Scales, Survival Floor & Coupled Safety Score (`tests/reference.py` L155–241)**:
-   - Verified `B` construction (`+= 1` for left code, `-= 1` for right code, yielding `0` on same-mask pairs), rank-deficient/rank-0 SVD projection onto `Null(B^T)`, survival-only `0.4×` per-`z`-coordinate band-mean floor, `1e-16` global floor, `(3*S_j + sum_{k!=j} S_k)/6` coupled safety score, and exact inclusive ceiling checks against all 8 thresholds in `CONTRACT.md`.
+## Final Score Breakdown (96 / 100)
+
+- Paper & Official Repo Grounding + Critical-Path Code Integration: **25 / 25**
+- Anonymity, Licensing & Task Hygiene: **20 / 20**
+- Real-BME-Systems Authenticity & Engineering Depth: **20 / 20**
+- Verifier Mathematical Soundness, Fairness & Headroom: **18 / 20** *(minor note: Probe 2 contains a harmless unused `p0, p1` local pair before `m_solo`)*
+- Wrong-Control Discrimination & Harbor 0.28.0 Receipts: **13 / 15** *(all 7 controls fail cleanly with `0.0` and valid Harbor receipts exist; small deduction solely for leaving compiled `.so` artifacts inside private `b-controls/r1/`)*
+- **Total**: **96 / 100** -> Approved as **`ready_for_luna`**.

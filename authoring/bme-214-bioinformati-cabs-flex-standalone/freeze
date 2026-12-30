@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+cd "$a/../../tasks/$id"
+sha256sum task.toml instruction.md environment/* solution/* tests/* >"$a/results-r1/frozen.sha256"
+cp -r tests "$a/fresh"
+seed=$(python3 -c 'import secrets;print(secrets.randbits(32))')
+echo "$seed" | tee "$a/results-r1/fresh-seed.txt"
+sed -i "s/^SEED = .*/SEED = $seed/" "$a/fresh/phantoms.py"
+docker build -t "bmebench-a-$id:r1" environment >"$a/results-r1/build.log" 2>&1

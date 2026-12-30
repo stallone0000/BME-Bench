@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+./run 'start=$(date +%s); /solution/solve.sh; cp -r /tests /tmp/holdout; sed -i "s/^SEED=.*/SEED=157039283/" /tmp/holdout/grade.py; sed -i "s|/tests/|/tmp/holdout/|g" /tmp/holdout/test.sh; bash /tmp/holdout/test.sh; cat /logs/verifier/reward.txt; echo elapsed=$(($(date +%s)-start)); cat /sys/fs/cgroup/memory.peak'

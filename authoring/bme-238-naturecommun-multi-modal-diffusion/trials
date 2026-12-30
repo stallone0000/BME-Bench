@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+t=$(realpath "../../tasks/bme-238-naturecommun-multi-modal-diffusion")
+for case in "$@";do
+    unset verify_dir
+    case "$case" in
+        fresh*) export verify_dir=$(mktemp -d "$PWD/dev/fresh.XXXX")
+            cp "$t"/tests/* "$verify_dir"
+            sed -i 's/evaluate(43172,/evaluate(20261230,/' "$verify_dir/verify.py"
+            prep='bash /solution/solve.sh; python3 smoke.py';;
+        oracle*) prep='bash /solution/solve.sh; python3 smoke.py';;
+        *) prep="bash /controls/$case";;
+    esac
+    echo "Starting $case"
+    ./run "$prep; time /tests/test.sh; echo reward=\$(cat /logs/verifier/reward.txt); echo peak=\$(cat /sys/fs/cgroup/memory.peak)" > "results/$case" 2>&1 || { cat "results/$case"; exit 1; }
+    tail -10 "results/$case"
+    if [[ -n ${verify_dir:-} ]];then rm -r "$verify_dir";fi
+done

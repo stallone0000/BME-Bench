@@ -10,6 +10,7 @@ if __name__ == '__main__':
         with np.load(path, allow_pickle=False) as archive:
             record = dict(archive)
         decoder = DualBlock()
-        mean, state = decoder.restore(record)
+        mean, healthy, state = decoder.restore(record)
         paths = decoder.propagate(record, mean, state)
+        np.save(path.with_suffix(".health.npy"),healthy,allow_pickle=False)
         np.save(path.with_suffix('.npy'), np.concatenate((mean[None],paths)), allow_pickle=False)

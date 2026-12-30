@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd /workspace
+case "$1" in
+  oracle) bash /solution/solve.sh ;;
+  nop|standalone_bypass) bash /controls/"$1" ;;
+  *) sed -i '/^    def reconstruct/,$d' encoder.py
+     cat /controls/"$1" >> encoder.py ;;
+esac
+if [[ $# = 1 ]]; then
+    bash /tests/test.sh
+    cat /logs/verifier/reward.txt
+else
+    python3 -u -c "import sys; sys.path.insert(0,'/tests');import grade;print(grade.run($2))"
+fi

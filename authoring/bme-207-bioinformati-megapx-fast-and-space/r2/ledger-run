@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+i=$(basename "$(realpath ..)")
+name=sql-207r2-ledger-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network=none --memory=4096m -v "$(realpath "../../../tasks/$i/tests"):/tests:ro" -v "$PWD/ledger.py:/ledger.py:ro" "bmebench-a-$i:r2" python3 -B /ledger.py >ledger.json

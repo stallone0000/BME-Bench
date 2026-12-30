@@ -1,0 +1,5 @@
+A respiratory CT simulator must produce repeat anatomies for five requested breathing states. Its local decoder has crop-dependent drift. Nearby slices can disagree even when they describe the same tissue at the same phase. A sparse navigator sees tissue endpoints, while the local decoder reports velocities. Confusing the two changes both landmark motion and local volume.
+
+Complete the decoder in `/workspace/fusion.py`. Recover calibrated local fields and predict dense, condition-specific motion through the existing paired-volume assembly. The supplied renderer generates repeat CTs. Your reconstruction must preserve orientation everywhere and meet separate limits for landmarks, CT intensity, volume change and axial transitions, including in the worst regime.
+
+Read `/workspace/CONTRACT.md` for the data model, editable boundaries and scoring. This is an offline CPU task. No training data or checkpoints are needed. Run `cd /workspace && python3 smoke.py` to check the interface after editing. The smoke fixture has no quality test. Leave your implementation in place for import by the verifier.

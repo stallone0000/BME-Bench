@@ -1,0 +1,44 @@
+OK
+Process SpawnProcess-1:
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/usr/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/tests/check.py", line 59, in infer
+    w, f = panel.run(*args)
+           ^^^^^^^^^^^^^^^^
+  File "/workspace/panel.py", line 65, in run
+    return dec.reconstruct(head, latent, genes, assay)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/nnets.py", line 65, in reconstruct
+    raise NotImplementedError("implement the inverse measurement model")
+NotImplementedError: implement the inverse measurement model
+Traceback (most recent call last):
+  File "/tests/check.py", line 126, in <module>
+    passed = grade(parent, 1729 if len(sys.argv) == 1 else int(sys.argv[1]))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/check.py", line 94, in grade
+    w, f = evaluate(pipe, args)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/tests/check.py", line 78, in evaluate
+    buf = np.frombuffer(pipe.recv_bytes(16 * n * 8), dtype=np.float64)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 216, in recv_bytes
+    buf = self._recv_bytes(maxlength)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 430, in _recv_bytes
+    buf = self._recv(4)
+          ^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/multiprocessing/connection.py", line 399, in _recv
+    raise EOFError
+EOFError
+0.0
+731316224
+
+real	0m5.827s
+user	0m0.008s
+sys	0m0.026s

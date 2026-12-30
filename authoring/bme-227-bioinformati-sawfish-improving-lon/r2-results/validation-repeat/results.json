@@ -1,0 +1,477 @@
+{
+  "counts": {
+    "total": 42,
+    "pass": 42,
+    "fail": 0
+  },
+  "reward": 1.0,
+  "families": {
+    "integrity_and_build": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "stage_isolation_and_graph_probe": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "boundary_and_determinism": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "pooled_sla_and_execution": {
+      "total": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "regime_g1_capture_dropout": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "regime_g2_chimera_phase_switch": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "regime_g3_noisy_clipped_junctions": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "regime_g4_asymmetric_pedigree": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    }
+  },
+  "timings": {
+    "build_sec": 8.488,
+    "verifier_compile_sec": 1.629,
+    "boundary_run1_sec": 0.105,
+    "boundary_run2_sec": 0.107,
+    "gen_scored_sec": 3.469,
+    "scored_run_sec": 47.542,
+    "eval_scored_sec": 0.874
+  },
+  "cases": [
+    {
+      "family": "integrity_and_build",
+      "id": "regular_files_and_manifest",
+      "status": "pass",
+      "details": {
+        "errors": []
+      }
+    },
+    {
+      "family": "integrity_and_build",
+      "id": "graph_prefix_byte_exact",
+      "status": "pass",
+      "details": {
+        "expected_sha256": "2a19d606dc7feda6cfb6e3e70c7998113b76431adf6551e68b8863e4553a7a24",
+        "got_sha256": "2a19d606dc7feda6cfb6e3e70c7998113b76431adf6551e68b8863e4553a7a24"
+      }
+    },
+    {
+      "family": "integrity_and_build",
+      "id": "static_no_forbidden_io",
+      "status": "pass",
+      "details": {
+        "forbidden_hits": []
+      }
+    },
+    {
+      "family": "integrity_and_build",
+      "id": "clean_isolated_build",
+      "status": "pass",
+      "details": {
+        "returncode": 0,
+        "elapsed_sec": 8.488,
+        "stderr": ""
+      }
+    },
+    {
+      "family": "stage_isolation_and_graph_probe",
+      "id": "resolve_direct_isolation",
+      "status": "pass",
+      "details": {
+        "info": "inv=1 mean_g0=0.952148 mean_g2=0.952799"
+      }
+    },
+    {
+      "family": "stage_isolation_and_graph_probe",
+      "id": "evidence_empty",
+      "status": "pass",
+      "details": {
+        "info": "size=0"
+      }
+    },
+    {
+      "family": "stage_isolation_and_graph_probe",
+      "id": "evidence_snp_alias",
+      "status": "pass",
+      "details": {
+        "info": "w0=0.973514 w1=0.973514 w2_inv=0.973514"
+      }
+    },
+    {
+      "family": "stage_isolation_and_graph_probe",
+      "id": "evidence_anchor_indel",
+      "status": "pass",
+      "details": {
+        "info": "w0=0.99 w1=0.99 w2=0.5 w3_del=0.99"
+      }
+    },
+    {
+      "family": "boundary_and_determinism",
+      "id": "boundary_run1_exec",
+      "status": "pass",
+      "details": {
+        "returncode": 0,
+        "elapsed_sec": 0.105,
+        "timeout": false,
+        "stderr": ""
+      }
+    },
+    {
+      "family": "boundary_and_determinism",
+      "id": "boundary_run2_exec",
+      "status": "pass",
+      "details": {
+        "returncode": 0,
+        "elapsed_sec": 0.107,
+        "timeout": false,
+        "stderr": ""
+      }
+    },
+    {
+      "family": "boundary_and_determinism",
+      "id": "boundary_invariants_and_replay",
+      "status": "pass",
+      "details": {
+        "byte_identical": true,
+        "line_count": 24,
+        "expected_lines": 24,
+        "bad_lines": 0,
+        "first_error": ""
+      }
+    },
+    {
+      "family": "pooled_sla_and_execution",
+      "id": "scored_execution_and_limits",
+      "status": "pass",
+      "details": {
+        "returncode": 0,
+        "elapsed_sec": 47.542,
+        "output_bytes": 42174275,
+        "output_sha256": "cb1cf7e37a76cf332a67517639216d7b4f6ef1a06bae33ba63dfb2ad63e5c113",
+        "line_count": 20000,
+        "expected_lines": 20000,
+        "bad_lines": 0,
+        "first_error": ""
+      }
+    },
+    {
+      "family": "pooled_sla_and_execution",
+      "id": "pooled_gerr",
+      "status": "pass",
+      "details": {
+        "value": 0.08391343,
+        "limit": 0.103828,
+        "headroom_pct": 19.18
+      }
+    },
+    {
+      "family": "pooled_sla_and_execution",
+      "id": "pooled_gbrier",
+      "status": "pass",
+      "details": {
+        "value": 0.11941807,
+        "limit": 0.147513,
+        "headroom_pct": 19.05
+      }
+    },
+    {
+      "family": "pooled_sla_and_execution",
+      "id": "pooled_path",
+      "status": "pass",
+      "details": {
+        "value": 0.04843405,
+        "limit": 0.059786,
+        "headroom_pct": 18.99
+      }
+    },
+    {
+      "family": "pooled_sla_and_execution",
+      "id": "pooled_cis",
+      "status": "pass",
+      "details": {
+        "value": 0.02814965,
+        "limit": 0.034481,
+        "headroom_pct": 18.36
+      }
+    },
+    {
+      "family": "pooled_sla_and_execution",
+      "id": "pooled_tract",
+      "status": "pass",
+      "details": {
+        "value": 0.17596897,
+        "limit": 0.217329,
+        "headroom_pct": 19.03
+      }
+    },
+    {
+      "family": "pooled_sla_and_execution",
+      "id": "pooled_shift",
+      "status": "pass",
+      "details": {
+        "value": 0.00692881,
+        "limit": 0.008674,
+        "headroom_pct": 20.12
+      }
+    },
+    {
+      "family": "regime_g1_capture_dropout",
+      "id": "g1_gerr",
+      "status": "pass",
+      "details": {
+        "value": 0.09536875,
+        "limit": 0.121259,
+        "headroom_pct": 21.35
+      }
+    },
+    {
+      "family": "regime_g1_capture_dropout",
+      "id": "g1_gbrier",
+      "status": "pass",
+      "details": {
+        "value": 0.13548215,
+        "limit": 0.171431,
+        "headroom_pct": 20.97
+      }
+    },
+    {
+      "family": "regime_g1_capture_dropout",
+      "id": "g1_path",
+      "status": "pass",
+      "details": {
+        "value": 0.05425937,
+        "limit": 0.068809,
+        "headroom_pct": 21.14
+      }
+    },
+    {
+      "family": "regime_g1_capture_dropout",
+      "id": "g1_cis",
+      "status": "pass",
+      "details": {
+        "value": 0.02992316,
+        "limit": 0.036975,
+        "headroom_pct": 19.07
+      }
+    },
+    {
+      "family": "regime_g1_capture_dropout",
+      "id": "g1_tract",
+      "status": "pass",
+      "details": {
+        "value": 0.2377294,
+        "limit": 0.298768,
+        "headroom_pct": 20.43
+      }
+    },
+    {
+      "family": "regime_g1_capture_dropout",
+      "id": "g1_shift",
+      "status": "pass",
+      "details": {
+        "value": 0.00828753,
+        "limit": 0.010501,
+        "headroom_pct": 21.08
+      }
+    },
+    {
+      "family": "regime_g2_chimera_phase_switch",
+      "id": "g2_gerr",
+      "status": "pass",
+      "details": {
+        "value": 0.06900436,
+        "limit": 0.087693,
+        "headroom_pct": 21.31
+      }
+    },
+    {
+      "family": "regime_g2_chimera_phase_switch",
+      "id": "g2_gbrier",
+      "status": "pass",
+      "details": {
+        "value": 0.09906871,
+        "limit": 0.126156,
+        "headroom_pct": 21.47
+      }
+    },
+    {
+      "family": "regime_g2_chimera_phase_switch",
+      "id": "g2_path",
+      "status": "pass",
+      "details": {
+        "value": 0.04081569,
+        "limit": 0.051844,
+        "headroom_pct": 21.27
+      }
+    },
+    {
+      "family": "regime_g2_chimera_phase_switch",
+      "id": "g2_cis",
+      "status": "pass",
+      "details": {
+        "value": 0.02655094,
+        "limit": 0.033427,
+        "headroom_pct": 20.57
+      }
+    },
+    {
+      "family": "regime_g2_chimera_phase_switch",
+      "id": "g2_tract",
+      "status": "pass",
+      "details": {
+        "value": 0.14086871,
+        "limit": 0.179724,
+        "headroom_pct": 21.62
+      }
+    },
+    {
+      "family": "regime_g2_chimera_phase_switch",
+      "id": "g2_shift",
+      "status": "pass",
+      "details": {
+        "value": 0.005724,
+        "limit": 0.007488,
+        "headroom_pct": 23.56
+      }
+    },
+    {
+      "family": "regime_g3_noisy_clipped_junctions",
+      "id": "g3_gerr",
+      "status": "pass",
+      "details": {
+        "value": 0.08754474,
+        "limit": 0.107528,
+        "headroom_pct": 18.58
+      }
+    },
+    {
+      "family": "regime_g3_noisy_clipped_junctions",
+      "id": "g3_gbrier",
+      "status": "pass",
+      "details": {
+        "value": 0.1242086,
+        "limit": 0.153754,
+        "headroom_pct": 19.22
+      }
+    },
+    {
+      "family": "regime_g3_noisy_clipped_junctions",
+      "id": "g3_path",
+      "status": "pass",
+      "details": {
+        "value": 0.04780563,
+        "limit": 0.058507,
+        "headroom_pct": 18.29
+      }
+    },
+    {
+      "family": "regime_g3_noisy_clipped_junctions",
+      "id": "g3_cis",
+      "status": "pass",
+      "details": {
+        "value": 0.02065642,
+        "limit": 0.025336,
+        "headroom_pct": 18.47
+      }
+    },
+    {
+      "family": "regime_g3_noisy_clipped_junctions",
+      "id": "g3_tract",
+      "status": "pass",
+      "details": {
+        "value": 0.10214201,
+        "limit": 0.128769,
+        "headroom_pct": 20.68
+      }
+    },
+    {
+      "family": "regime_g3_noisy_clipped_junctions",
+      "id": "g3_shift",
+      "status": "pass",
+      "details": {
+        "value": 0.00560682,
+        "limit": 0.007049,
+        "headroom_pct": 20.46
+      }
+    },
+    {
+      "family": "regime_g4_asymmetric_pedigree",
+      "id": "g4_gerr",
+      "status": "pass",
+      "details": {
+        "value": 0.08369799,
+        "limit": 0.10655,
+        "headroom_pct": 21.45
+      }
+    },
+    {
+      "family": "regime_g4_asymmetric_pedigree",
+      "id": "g4_gbrier",
+      "status": "pass",
+      "details": {
+        "value": 0.11886199,
+        "limit": 0.149677,
+        "headroom_pct": 20.59
+      }
+    },
+    {
+      "family": "regime_g4_asymmetric_pedigree",
+      "id": "g4_path",
+      "status": "pass",
+      "details": {
+        "value": 0.0508508,
+        "limit": 0.064433,
+        "headroom_pct": 21.08
+      }
+    },
+    {
+      "family": "regime_g4_asymmetric_pedigree",
+      "id": "g4_cis",
+      "status": "pass",
+      "details": {
+        "value": 0.03550859,
+        "limit": 0.044741,
+        "headroom_pct": 20.64
+      }
+    },
+    {
+      "family": "regime_g4_asymmetric_pedigree",
+      "id": "g4_tract",
+      "status": "pass",
+      "details": {
+        "value": 0.22352571,
+        "limit": 0.278224,
+        "headroom_pct": 19.66
+      }
+    },
+    {
+      "family": "regime_g4_asymmetric_pedigree",
+      "id": "g4_shift",
+      "status": "pass",
+      "details": {
+        "value": 0.00810327,
+        "limit": 0.010304,
+        "headroom_pct": 21.36
+      }
+    }
+  ]
+}

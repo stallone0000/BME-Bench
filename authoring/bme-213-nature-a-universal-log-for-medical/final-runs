@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p evidence/repair
+image="bmebench-a-${PWD##*/}:dev"
+trap 'docker rmi -f "$image" >/dev/null || true' EXIT
+./run build >evidence/repair/build.log 2>&1
+python3 audit_public.py >evidence/repair/audit.log
+./run 'bash /solution/solve.sh; PYTHONPATH=/workspace:/tests python3 /controls/scale_check.py' > evidence/repair/scale.log
+./evaluate dev1 dev2 &
+dev=$!
+./evaluate blind1 blind2 &
+blind=$!
+wait "$dev"
+wait "$blind"
+./evaluate nop standalone_bypass decoupled_or_static strong_competent_baseline
+./original-check
+./run-harbor
+python3 report.py

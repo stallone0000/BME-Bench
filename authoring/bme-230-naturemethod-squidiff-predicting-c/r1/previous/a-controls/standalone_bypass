@@ -1,0 +1,8 @@
+#!/bin/bash
+# Full reconstruction as a freestanding package, wired to a separate entry point.
+set -eu
+mkdir /workspace/standalone
+cd /workspace/standalone
+cp ../{network.py,diffusion.py,engine.py,frozen.npz} .
+python3 /private/patch.py
+cp ../smoke.py .; python3 smoke.py

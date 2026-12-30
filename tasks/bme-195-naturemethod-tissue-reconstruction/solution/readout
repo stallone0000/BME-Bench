@@ -20,22 +20,49 @@
         return .15+p, -d*(p/w**2)[:,None]
 
     @staticmethod
-    def counts(c, y, light):
+    def observations(caps, maps, yields, fringe_weight):
+        """Return likelihood and adjoints through optical spill and wash memory."""
         from scipy.spatial.distance import cdist
-        eff = c['efficiency']*light
-        h = c['radius']**2
-        signal = c['rate']*np.outer(eff,eff)*np.exp(-.5*cdist(y,y,'sqeuclidean')/h)
-        np.fill_diagonal(signal, 0.)
-        L = c['mix']
-        lam = c['ambient'] + L @ signal @ L.T
-        bins = c['bins']
-        p = -np.expm1(-lam/bins)
-        residual = c['count']/(bins*p)-1
-        np.fill_diagonal(residual, 0.)
-        value = lam*(1-c['count']/bins) - c['count']*np.log(p)
-        w = signal * (L.T @ residual @ L)
-        totals = w.sum(1)
-        return .5*(value.sum()-value.trace()), (totals[:,None]*y-w@y)/h, -totals/light
+        cost = 0.
+        memory = None
+        tape = []
+        dy = []
+        for c, y, light in zip(caps, maps, yields):
+            T = c['mix']
+            h = c['radius']**2
+            eff = c['efficiency']*light
+            S = c['rate']*np.outer(eff,eff)*np.exp(-.5*cdist(y,y,'sqeuclidean')/h)
+            np.fill_diagonal(S,0.)
+            memory = S if memory is None else S + c['carry']*memory
+            lam = c['ambient'] + T @ memory @ T.T
+            n = c['bins']
+            p = -np.expm1(-lam/n)
+            loss = lam*(1-c['count']/n) - c['count']*np.log(p)
+            cost += .5*(loss.sum()-loss.trace())
+            residual = c['count']/(n*p)-1
+            np.fill_diagonal(residual,0.)
+            tape.append((S,T.T @ residual @ T,h))
+
+            omega = (2*np.pi/c['period'])*c['axis']
+            phi = (y*omega).sum(1)
+            z = np.column_stack((np.cos(phi),np.sin(phi)))
+            err = T @ z - c['fringe']
+            wt = fringe_weight/c['scatter']**2
+            cost += .5*wt*(err*err).sum()
+            dz = wt*(T.T@err)
+            dy.append(omega*(dz[:,1]*z[:,0]-dz[:,0]*z[:,1])[:,None])
+
+        dl = [None]*len(caps)
+        future = 0.
+        for i in reversed(range(len(caps))):
+            S, res, h = tape[i]
+            adj = res + future
+            future = caps[i]['carry'] * adj
+            g = S * adj
+            total = g.sum(1)
+            dy[i] += (total[:,None]*maps[i]-g@maps[i])/h
+            dl[i] = -total/yields[i]
+        return cost, dy, dl
 
     def molecular(self, ctx, y, curvature=False):
         from scipy.spatial.distance import cdist
@@ -103,90 +130,98 @@
             return np.column_stack((gx,gb)), -np.stack([g[:,0]@ha,gb@vb])
         return np.column_stack((a,b)), pull
 
-    def joint(self, ctx, caps, flat):
-        q = len(self.r)
-        b,x = flat[:4*q].reshape(2,q,2)
-        log_gain = flat[4*q:5*q]*18
-        gain = np.exp(log_gain)
-        coef = flat[5*q:].reshape(-1,2,4)*.15
-        s,k = caps[0]['slip'],caps[0]['recoil']
-        plus, pb = self.inverse(b,coef[0])
-        if len(caps)==2:
-            minus, pc = self.inverse(x,coef[1])
-            u = (plus-minus)/(1+k)
-            r = plus-u
-        else:
-            r = x
-            u = plus-r
+    def unpack(self, v):
+        q = len(self.first)
+        n = len(self.coeff)
+        maps = v[:6*q].reshape(3,q,2)
+        coeff = v[7*q:].reshape(n,2,4)*.16
+        transformed = maps.copy()
+        pull = []
+        for j in range(n):
+            transformed[j], backward = self.inverse(maps[j],coeff[j])
+            pull.append(backward)
+        material = (self.unmix@transformed.reshape(3,-1)).reshape(3,q,2)
+        return maps, coeff, material, pull, v[6*q:7*q]*12
+
+    def joint(self, caps, v, fringe_weight):
+        maps, coef, (r,u,wash), pull, log_gain = self.unpack(v)
+        n = len(caps)
         delta = (r-self.first).ravel()
         linear = self.information@delta
-        value = .5*delta@linear
         dr = linear.reshape(-1,2)
-        du = u/s**2
-        value += .5*np.sum(u*du)
-        w = self.data['focus']
-        a, da = self.spot(r,self.first,w)
-        # Use total first-pass yield as the free variable in the broad fit.
-        first_only = len(caps)==1
-        log_prior = log_gain-np.log(a) if first_only else log_gain
-        dg = log_prior/.28**2
-        value += .5*np.dot(log_prior,dg)
-        l1 = gain if first_only else gain*a
-        loss, db, gt = self.counts(caps[0],b,l1)
-        value += loss
-        ga = -dg/a if first_only else gt*gain
-        dg += gt*l1
-        dc = np.zeros_like(coef)
-        if first_only:
-            tmp,dc[0] = pb(du)
-            db += tmp
-            dx = dr-du+ga[:,None]*da
-        else:
-            h, dh = self.spot(b,self.second,.8*w)
-            loss, dx, gl = self.counts(caps[1],x,h*(1-.45*a)*gain)
-            value += loss
-            gl *= gain
-            dg += gl*h*(1-.45*a)
-            ga -= .45*h*gl
-            dr += ga[:,None]*da
-            tmp,dc[0] = pb((k*dr+du)/(1+k))
-            db += tmp+(gl*(1-.45*a))[:,None]*dh
-            tmp,dc[1] = pc((dr-du)/(1+k))
-            dx += tmp
-        for j,c in enumerate(caps):
-            err = self.design@coef[j].T - c['scan']
-            value += .5*np.sum(err**2)/.016**2
-            dc[j] += (err.T@self.design)/.016**2
-        return value, np.concatenate([db.ravel(),dx.ravel(),18*dg,.15*dc.ravel()])
+        du = u/caps[0]['slip']**2
+        dw = wash/.032**2
+        cost = .5*(delta@linear+(u*du).sum()+(wash*dw).sum())
+        gain = np.exp(log_gain)
+        focus = self.data['focus']
+        a,da = self.spot(r,self.first,focus)
+        yields = [gain*a]
+        if n > 1:
+            b,db = self.spot(maps[0],self.second,.8*focus)
+            left = 1-.45*a
+            yields.append(gain*left*b)
+        if n > 2:
+            c,dc = self.spot(maps[1],self.third,.62*focus)
+            yields.append(gain*left*(1-.48*b)*c)
 
-    def fit_capture(self, ctx, caps):
+        loss, dy, dl = self.observations(caps,maps,yields,fringe_weight)
+        cost += loss+.5*log_gain@log_gain/.28**2
+        dg = log_gain/.28**2+sum(g*l for g,l in zip(dl,yields))
+        ga = dl[0]*gain
+        if n > 1:
+            gl = dl[1]*gain*b
+            gb = dl[1]*gain*left
+            if n > 2:
+                gl += dl[2]*gain*(1-.48*b)*c
+                gb -= .48*dl[2]*gain*left*c
+                dy[1] += (dl[2]*gain*left*(1-.48*b))[:,None]*dc
+            ga -= .45*gl
+            dy[0] += gb[:,None]*db
+        dr += ga[:,None]*da
+        g = np.stack((dr,du,dw))
+        grad = (self.unmix.T@g.reshape(3,-1)).reshape(g.shape)
+        gs = np.empty_like(coef)
+        for i,cap in enumerate(caps):
+            tmp, gs[i] = pull[i](grad[i])
+            grad[i] = dy[i]+tmp
+            err = self.design@coef[i].T - cap['scan']
+            cost += .5*(err*err).sum()/.004**2
+            gs[i] += err.T@self.design/.004**2
+        return cost, np.concatenate((grad.ravel(),12*dg,.16*gs.ravel()))
+
+    def fit_capture(self, caps):
         from scipy.optimize import minimize
+        n = len(caps)
         self.design = self.basis(np.linspace(-.6,.6,24))
         self.coeff.append(np.linalg.lstsq(self.design,caps[-1]['scan'],rcond=None)[0].T)
-        q = len(self.r)
-        k = caps[0]['recoil']
-        if len(caps)==1:
-            b = self.shear(self.r,self.coeff[0])[0]
-            x = self.r
-            g = np.full(q,np.log(.85))
+        k = float(caps[0]['recoil'])
+        # Free coordinates are displaced maps, plus the unconstrained material
+        # degrees of freedom until the last exposure closes the system.
+        if n == 1:
+            mat = [[1,1,0],[1,0,0],[0,0,1]]
+            maps = [self.shear(self.r,self.coeff[0])[0],self.r,np.zeros_like(self.r)]
+            self.gains = np.full(len(self.r),np.log(.85))
+        elif n == 2:
+            mat = [[1,1,0],[1,-k,1],[1,0,0]]
+            maps = [self.second,self.shear(self.r-k*self.u,self.coeff[1])[0],self.r]
         else:
-            b = self.second
-            x = self.shear(self.r-k*self.u,self.coeff[1])[0]
-            g = self.gains
-        init = np.concatenate([b.ravel(),x.ravel(),g/18,np.ravel(self.coeff)/.15])
-        budget = (72, 98)
-        fit = minimize(lambda v:self.joint(ctx,caps,v),init,jac=True,method='L-BFGS-B',
-                       options=dict(maxiter=budget[len(caps)-1],ftol=1e-10))
-        b,x = fit.x[:4*q].reshape(2,q,2)
-        self.coeff = list(fit.x[5*q:].reshape(-1,2,4)*.15)
-        plus = self.inverse(b,self.coeff[0])[0]
-        if len(caps)==1:
-            self.second = np.clip(b,-1,1)
-            self.r,self.u = x,plus-x
-            self.gains = fit.x[4*q:5*q]*18-np.log(self.spot(x,self.first,self.data['focus'])[0])
-        else:
-            self.third = np.clip(x,-1,1)
-            self.r = (k*plus+self.inverse(x,self.coeff[1])[0])/(1+k)
+            mat = [[1,1,0],[1,-k,1],[1,.4,-1.25]]
+            d = self.r+.4*self.u-1.25*self.wash
+            maps = [self.maps[0],self.third,self.shear(d,self.coeff[2])[0]]
+        self.unmix = np.linalg.inv(mat)
+        v = np.concatenate((np.ravel(maps),self.gains/12,np.ravel(self.coeff)/.16))
+        # First find the proximity basin, then resolve the periodic phase.
+        for weight,steps in ((.025,(28,32,32)[n-1]), (1.,(40,46,64)[n-1])):
+            fit = minimize(lambda x:self.joint(caps,x,weight),v,jac=True,method='L-BFGS-B',
+                           options=dict(maxiter=steps,ftol=1e-11))
+            v = fit.x
+        self.maps, coeff, state, _, self.gains = self.unpack(v)
+        self.coeff = list(coeff)
+        self.r,self.u,self.wash = state
+        if n == 1:
+            self.second = np.clip(self.maps[0],-1,1)
+        elif n == 2:
+            self.third = np.clip(self.maps[1],-1,1)
 
     def relocate(self, ctx, y):
         # Recheck distant modes after the other queries have found their
@@ -251,8 +286,8 @@
                 self.information = self.molecular(context,self.r,curvature=True)
                 self.coeff = []
                 return self.first.copy()
-            if t in (7,4):
-                self.fit_capture(context,caps)
+            if t in (7,4,1):
+                self.fit_capture(caps)
             if t >= 5:
                 return self.second.copy()
             if t > 1:

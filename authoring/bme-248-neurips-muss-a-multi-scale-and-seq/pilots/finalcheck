@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p final
+mode="$1"
+case $mode in
+ dev) seeds=() ;;
+ holdout) seeds=(26149013) ;;
+ blind) seeds=(87142103) ;;
+ stress) seeds=(8073319) ;;
+esac
+for i in 1 2; do
+  ./run bash /controls/check oracle "${seeds[@]}" >"final/$mode$i.log" 2>&1
+  tail -6 "final/$mode$i.log"
+done

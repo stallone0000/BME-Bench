@@ -33,6 +33,9 @@ def smoke(d):
              mask=(y[:6]-3)**2+(x[:6]-4)**2<=4,witness=np.ones((3,w,100)),
              back_psf=psf, times=np.stack([np.full(w,.2), np.full(w,.8)]),
              track=np.zeros(w),track_sd=np.array(.3),retention=np.zeros(100),
+             power=np.array(1.),offset=np.zeros((2,w)),filter=basis[:,2]-basis[:,3],
+             strain=np.zeros(w),strain_sd=np.array(.3),pilot=np.zeros(w),pilot_sd=np.array(.01),
+             glow=np.zeros(100),lag=np.array(.8),survival=np.array(.5),
              turn=np.array(.1), sd=np.ones(100),ref=np.array(.01))
     path = DataPath(d)
     assert np.array_equal(raw,path.raw)

@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+# Separate clean-channel context tracking. Still estimate both contexts,
+# registration, polarity, dropout, correlated noise and triplet damage.
+sed -i "s/outlet = beta.*/outlet = float(case['source'])/" transfer.py

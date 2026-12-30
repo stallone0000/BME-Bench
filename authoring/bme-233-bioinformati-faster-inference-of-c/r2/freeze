@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+t=../../tasks/$(basename "$PWD")
+(cd "$t" && find . -type f -print0 | sort -z | xargs -0 sha256sum) > r2/freeze.sha256
+sha256sum a-controls/*/*.py > r2/controls.sha256
+seed=$(python3 -c 'import secrets;print(secrets.randbits(63))')
+echo "$seed" >r2/validation.seed
+sed "s/63620911/$seed/" "$t/tests/panels.py" >r2/validation.py

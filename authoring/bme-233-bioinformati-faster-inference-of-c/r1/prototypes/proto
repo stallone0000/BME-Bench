@@ -1,0 +1,6 @@
+#!/bin/bash
+set -e
+cp /solution/*.py sfs/
+if test -n "$1"; then cp /private/a-controls/"$1"/*.py sfs/; fi
+sed "/        parts = /a\        return np.array([abs(a).max(axis=(2,3)) for a in parts])" /solution/lift.py > /tmp/lift.py
+PYTHONPATH=/workspace:/private/r1 python3 -Bu /private/r1/check.py

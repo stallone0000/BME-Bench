@@ -1,0 +1,11 @@
+# Round 2 evidence
+
+The active release is in the adjacent tasks tree. PUBLIC-HANDOFF.md is the blind public file manifest. A-REPORT.md and A-STATUS.json summarize private evidence. PROVENANCE.md records the paper, repository revision, and synthetic extensions. B and C reports and statuses at this level belong to Round 1 until refreshed by those roles. r1-archive/ preserves the previous reports, public freeze and controls. The older r1/, r0-archive/ and root measurement scripts are historical.
+
+The private r2/ directory contains the following evidence.
+
+* freeze.sha256 covers all shipped files. freeze.build records the ARM64 build. build.sh and run.sh reproduce the task with the specified tag. Use fresh log names. Validation uses a separate tests directory with one seed substitution. seed.sh records the draw.
+* dev/, dev2/, unseen/, unseen2/, dev_solo/ and unseen_solo/ contain the oracle runs. Each of the five negative controls has a matching directory with its raw Docker log, results and reward. The sources live under a-controls/. The historical r0_winner/ is outside the five-control matrix.
+* replay/ contains the original archived suite run with the recovered winning implementation. recover.py extracts the recorded commands, recover.sh regenerates the sources, and replay_check.py verifies the source bytes, reward, case records and metrics.
+* pilot* precedes the final exchange model. measure* used provisional ceilings. preflight/ retains the eleven-panel runs including the first validation suite. add-*/logs/ completes those suites to nineteen panels per regime. calibration-metrics.json contains those three measurements. expanded/ contains the fourth calibration suite, its original limits and pre-optimization runs. release_caps.py computes final limits from all four suites and limits.log records those values. timing/dev checks the optimized helper with the earlier limits.
+* check.py checks scoring independently. scan.sh verifies generated workloads and public ceilings. audit.py uses the Harbor environment to check the release and refresh PUBLIC-HANDOFF.md. verify.sh runs the replay, public and scoring checks before report.py verifies the evidence and regenerates the A report and status. Run these from r2/. The scripts for source edits and calibration are historical and can overwrite task files.

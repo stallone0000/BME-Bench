@@ -1,77 +1,55 @@
-"""Check the final Docker receipts against both the functional and authoring gates."""
+"""Validate complete receipts before issuing the Round 2 handoff."""
 from pathlib import Path
-import json,re,subprocess
-here=Path(__file__).resolve().parent
-root=here.parents[1]/'tasks'/here.name
-results=here/'results'
-subprocess.run(['sha256sum','--quiet','-c',str(results/'task.sha256')],cwd=root,check=True)
-subprocess.run(['sha256sum','--quiet','-c',str(results/'r0-source.sha256')],cwd=here,check=True)
-assert (results/'train.py').read_bytes()==(root/'tests/bank.py').read_bytes()
-assert '120 prefix likelihoods' in (results/'independent.log').read_text()
-controls=['r0_winner','strong_competent_baseline','decoupled_or_static','two_stage','standalone_bypass','nop']
+import subprocess,json,re
+a=Path(__file__).resolve().parent
+r=a/'results'
+t=a.parents[1]/'tasks'/a.name
+for wd,f in [(t,'task'),(a,'banks'),(a/'a-controls/r1_winner','r1')]:
+    subprocess.run(['sha256sum','--quiet','-c',str(r/(f+'.sha256'))],cwd=wd,check=True)
+assert (r/'develop.json.gz').read_bytes()==(t/'tests/workloads.json.gz').read_bytes()
+assert '2016 prefix likelihoods' in (r/'audit.log').read_text()
+assert 'total 568' in (r/'support.log').read_text()
 oracles=['dev-A','dev-B','validation-A','validation-B']
-def analyze(name):
-    label='final-'+name if name not in ('replay','standalone_bypass','two_stage') else name
-    data=json.loads((results/(label+'.json')).read_text())
-    log=(results/(label+'.log')).read_text()
-    times=re.search(r'real\s+(\d+)m([\d.]+)s',log)
-    elapsed=60*int(times[1])+float(times[2])
-    cases=data['cases']
-    checks={c['name']:c for c in cases}
-    def detail(n):
-        return checks[n]['detail']
-    assert 'grader_crash' not in data['families']
-    d=dict(label=label,reward=data['reward'],passed=data['counts']['pass'],total=len(cases),time=elapsed,
-           full=int(log.split('full_seconds ')[-1]),failed=[c['name'] for c in cases if not c['passed']])
-    if name=='replay':
-        assert data['reward']==1.0 and len(cases)==32
-        assert detail('pooled_sla_and_max_risk')['pooled_errors']==[.037485,.020838,.011717,.019364]
-        assert detail('pooled_sla_and_max_risk')['max_cohort_risk']==0.536166
-        return d
-    assert data['reward']==float(name in oracles)
+controls=['r1_winner','strong_competent_baseline','two_stage','decoupled_or_static','standalone_bypass','nop']
+data={}
+margins=[]
+factors=[]
+for name in ['replay',*oracles,*controls]:
+    d=json.loads((r/(name+'.json')).read_text())
+    log=(r/(name+'.log')).read_text()
+    failed=[c['name'] for c in d['cases'] if not c['passed']]
+    m=d['metrics']
+    z=data[name]=dict(reward=d['reward'],checks=d['counts'],failed=failed,full_seconds=int(log.split('full_seconds ')[-1]),**m)
+    assert d['reward']==float(name in oracles or name=='replay'),(name,failed)
     if name=='nop':
-        assert not checks['candidate_execution_clean']['passed']
-        return d
-    assert checks['candidate_execution_clean']['passed'] and len(cases)==57
-    assert data['families']['F7_direct_temporal_recurrence_audits']['pass']==8
-    co=[c['detail'] for c in cases if 'errors_5' in c['detail']]
-    assert len(co)==30
-    risk=[c['detail']['risk'] for c in cases if c['name']=='regime_ceiling']
-    assert len(risk)==6
-    pooled=[sum(c['errors_5'][j] for c in co)/30 for j in range(5)]
-    assert [round(v,6) for v in pooled]==detail('pooled_sla_and_max_risk')['pooled_errors']
-    margin=[100*(1-x/y) for x,y in zip(pooled,[.142,.0915,.135,.113,.0915])]+[100*(1-r) for r in risk]
-    sizes=sum([c['sizes'] for c in co],[])
-    d.update(risks=risk,risk_fail=sum(x>1 for x in risk),pooled=pooled,margins=margin,
-             patients=len(sizes),rows=sum(sizes),min_rows=min(sizes),max_rows=max(sizes),over12=sum(n>12 for n in sizes),
-             histories=sum(c['histories'] for c in co),max_theta_error=max(c['theta_err'] for c in co),
-             max_mass_gap=max(c['max_mass_gap'] for c in co),mass_failures=sum(c['mass_failures'] for c in co),
-             sha=detail('final_integrity')['output_sha256'],worker=detail('runtime_budget_480s')['wall_sec'],
-             peak=detail('memory_budget_3gib')['peak_rss_self_mib'],size=detail('compact_json_size_limit')['bytes'])
-    assert d['patients']==720 and d['max_theta_error']<=1e-4
+        assert 'NotImplementedError' in str(d)
+        continue
+    assert len(d['cases'])==(37 if name=='replay' else 38)
+    z['risks']=[v['risk'] for v in m['regimes'].values()]
+    z['failed_regimes']=sum(x>1 for x in z['risks'])
+    z['errors']=[v['value'] for v in m['pooled'].values()]
+    if name=='replay':
+        assert [round(v,5) for v in z['risks'][-3:]]==[.70448,.78391,.77395]
+        continue
     if name in oracles:
-        assert all(15<=v<=24 for v in margin)
-        assert d['worker']<=120 and elapsed<=150 and d['full']<=150
-    if name=='r0_winner':
-        assert all(x<0 for x in margin) and d['mass_failures']==720
+        z['headroom']=[v['headroom_pct'] for v in m['pooled'].values()]+[v['headroom_pct'] for v in m['regimes'].values()]
+        margins.extend(z['headroom'])
+        factors.extend([480/m['main_wall_sec'],60/m['repeat_wall_sec'],600/m['total_verify_sec'],600/z['full_seconds']])
+        assert 'max_th_diff=0.00e+00, max_prob_diff=0.00e+00' in str(d)
+    elif name=='standalone_bypass':
+        assert failed==['static_file_prefixes']
+    elif name=='r1_winner':
+        assert 'both_signature_marginals_1e-5' in failed
     else:
-        assert not d['mass_failures']
-    if name in ('r0_winner','strong_competent_baseline','decoupled_or_static','two_stage'):
-        assert checks['immutable_sha256_prefixes']['passed'] and checks['final_integrity']['passed']
-    if name=='strong_competent_baseline':
-        assert d['risk_fail']>=4
-    if name=='decoupled_or_static':
-        assert d['risk_fail']==6
-    if name=='standalone_bypass':
-        assert set(d['failed'])=={'immutable_sha256_prefixes','final_integrity'}
-    if name=='two_stage':
-        assert d['pooled'][2]>.135
-    return d
+        assert all(x.startswith(('pooled_', 'regime_')) for x in failed),failed
+        if name=='strong_competent_baseline':assert z['failed_regimes']>=4
+        if name=='two_stage':assert 'pooled_forecast' in failed
+for k in ['dev','validation']:
+    assert data[k+'-A']['outputs_sha256']==data[k+'-B']['outputs_sha256']
+assert data['dev-A']['outputs_sha256']!=data['validation-A']['outputs_sha256']
+assert min(margins)>=15 and max(margins)<=24,(min(margins),max(margins))
+assert min(factors)>=4
+(r/'matrix.json').write_text(json.dumps(data,indent=2)+'\n')
 if __name__=='__main__':
-    receipts={k:analyze(k) for k in ['replay']+oracles+controls}
-    for kind in ['dev','validation']:
-        a,b=[receipts[kind+'-'+i] for i in 'AB']
-        assert a['sha']==b['sha'] and a['margins']==b['margins']
-    (results/'matrix.json').write_text(json.dumps(receipts,indent=2)+'\n')
-    for key,d in receipts.items():
-        print(key,d['reward'],d['time'],d.get('risk_fail'),d.get('sha','')[:12])
+    print('Margins',min(margins),max(margins),'min factor',min(factors))
+    for k,d in data.items():print(k,d['reward'],d['failed'][:8])

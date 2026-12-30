@@ -1,6 +1,10 @@
 """Causal mixture filter for the differential front end."""
 import numpy as np
 import torch
+from threadpoolctl import threadpool_limits
+
+
+_limits = threadpool_limits(limits=1, user_api="blas")
 from scipy.special import softmax
 from .config import EEGModelConfig
 from .spatial import PairwiseLegendreBias
@@ -19,15 +23,15 @@ def stationary(r):
 
 
 def advance(r, mean, cov):
-    # State at first sample: Re, Im, gain and the capacitor levels.
+    # State at first sample: real, imaginary, gain and the capacitor levels.
     # Columns are independent standard normal coordinates plus an intercept.
     D = r['leads'][0]
     m, length = r['y'].shape[1:]
-    alpha, eta, _, _ = r['dynamics']
+    alpha, _, _, _ = r['dynamics']
     n, c = len(r['freq']), D.shape[1]
     k = n-2
     size = len(mean)
-    w = size + 2*n*length + 2 + 1
+    w = size + 2*n*length + 1
     current = np.zeros((size, w))
     current[:, :size] = np.linalg.cholesky(cov + 1e-10*np.eye(size))
     current[:, -1] = mean
@@ -80,7 +84,7 @@ def update(r, obs, target, previous):
     pos = np.arange(m*length).reshape(m, length)
     valid = np.ones_like(y, bool)
     valid[m//2:, -gap:] = False
-    lead, tick = np.nonzero(valid)
+    lead, _ = np.nonzero(valid)
     idx = pos[valid] + np.arange(gap+1)[:, None]*(lead >= m//2)
     vals = y[valid]
     tick = idx % length
@@ -127,7 +131,7 @@ def update(r, obs, target, previous):
     return target[:, -1]+avg, (var+var.T)*.5, joint
 
 
-def filter_packet(net, r, G, initial=None):
+def reconstruct(net, r, G):
     n, k = len(r['freq']), G.shape[1]
     b = int(r['index'][0])
     if b:
@@ -138,8 +142,6 @@ def filter_packet(net, r, G, initial=None):
         cov[ix, :] *= eta
         cov[:, ix] *= eta
         cov[ix, ix] += 1-eta**2
-        if initial is not None:
-            mean, cov = initial(r)
     else:
         mean, cov = stationary(r)
         last = None
@@ -157,5 +159,3 @@ def filter_packet(net, r, G, initial=None):
     return wave, joint.sum(1)[None], joint.sum(0)[None]
 
 
-def reconstruct(net, r, G):
-    return filter_packet(net, r, G)

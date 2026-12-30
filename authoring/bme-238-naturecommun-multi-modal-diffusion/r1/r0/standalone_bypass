@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+# Produce full-path, degree-regular outputs through a separate top-level API.
+cat > /workspace/standalone.py <<'PY'
+import torch
+from backbone import CrossAttentionBlock_cell
+class Solver(CrossAttentionBlock_cell):
+    def solve(self,x,y,k):
+        i=torch.arange(x.size(1))
+        m=((i[:,None]-i)%len(i)<k).double().repeat(2,1,1)/k
+        return m,self.sparse(x,y,m)
+PY
+sed -n '/    def sparse/,$p' /workspace/cell.py |head -1 >> /workspace/standalone.py
+sed -n '/^        import torch$/,/^        return r,a,dr,da$/p' /controls/strong_competent_baseline >> /workspace/standalone.py
+python3 -c 'import torch, standalone; torch.manual_seed(38); print(standalone.Solver().double().solve(*torch.randn(2,5,24,dtype=torch.double),8)[0].shape)'

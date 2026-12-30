@@ -1,0 +1,54 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+s=s.replace('const uint64_t rate = std::numeric_limits<uint64_t>::max() /\n                          std::max(distinct, sampleSize) * sampleSize;', 'const uint64_t largest = std::numeric_limits<uint64_t>::max();\n    const uint64_t rate = distinct <= sampleSize ? largest : largest / distinct * sampleSize;')
+s=s.replace('    const unsigned all = subsets - 1;\n','')
+s=s.replace('            available &= all ^ best;','            available &= ~best;')
+a=s.index('        for (unsigned fraction',s.index('void trySplitLanes'))
+b=s.index('\n    if (winner.panels.empty())',a)
+s=s[:a]+'''        struct Split {
+            unsigned parts;
+            unsigned percent;
+        };
+        for (const auto split : {Split{2, 50}, Split{2, 35}, Split{2, 25}, Split{3, 0}, Split{4, 0}}) {
+            for (size_t laneLimit : {std::max<size_t>(1, bins / 4), bins / 2, bins}) {
+                auto lanes = original;
+                size_t expandedLabels = labels;
+                size_t splitLanes = 0;
+                for (const auto& candidate : candidates) {
+                    if (splitLanes >= laneLimit) break;
+                    auto& lane = lanes[candidate.lane];
+                    const size_t extra = lane.labels * (split.parts - 1);
+                    if (expandedLabels + extra > allowance) continue;
+                    const unsigned chunk = split.percent ? lane.words * split.percent / 100 :
+                                                          lane.words / split.parts;
+                    lane.words -= chunk * (split.parts - 1);
+                    unsigned offset = lane.words;
+                    const int node = lane.node;
+                    const unsigned labelCount = lane.labels;
+                    for (unsigned i = 1; i < split.parts; ++i) {
+                        lanes.push_back({node, labelCount, chunk, offset});
+                        offset += chunk;
+                    }
+                    expandedLabels += extra;
+                    ++splitLanes;
+                }
+                if (lanes.size() == original.size()) continue;
+                const size_t words = countWords(lanes);
+                for (double weighting : {0.0, 0.4, 0.75}) {
+                    const auto ordered = orderLanes(lanes, weighting);
+                    for (unsigned firstWidth : {64U, 40U, 20U}) {
+                        if (firstWidth != 64 && lanes.size() <= firstWidth) continue;
+                        auto panels = packLanes(ordered, firstWidth);
+                        auto plan = sizeLayout(std::move(panels), expandedLabels, lanes.size(),
+                                               words, bins, incidences, budget, false);
+                        if (plan.cost < winner.cost && plan.cost < best.cost) winner = std::move(plan);
+                    }
+                }
+            }
+        }
+    }
+'''+s[b:]
+s=s.replace('if (!result.empty() && best.dispatch > 0.175)', 'if (!result.empty() && best.dispatch > 0.135)')
+open(p,'w').write(s)
+PY

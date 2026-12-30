@@ -1,0 +1,108 @@
+cp core/replay.cpp /tmp/replay-v5.cpp
+python3 - <<'PY'
+p='core/replay.cpp';s=open(p).read()
+a=s.index('struct Block {')
+s=s[:a]+'''using Matrix = std::array<State, dimensions>;
+
+struct Weights {
+    double state, shared, switching, moved;
+};
+
+Weights weights(const Targets& target) {
+    return {0.50 + 17.0 * target.handoff, 5.0 + 14.0 * target.handoff,
+            3.0 + 125.0 * target.checkpoint, target.moved ? 27.0 : 0.0};
+}
+
+State multiply(const Matrix& matrix, const State& vector) {
+    State result{};
+    for (int i = 0; i < dimensions; ++i)
+        for (int j = 0; j < dimensions; ++j) result[i] += matrix[i][j] * vector[j];
+    return result;
+}
+
+double inner(const State& a, const State& b) {
+    double sum = 0;
+    for (int i = 0; i < dimensions; ++i) sum += a[i] * b[i];
+    return sum;
+}
+
+// The terminal quadratic approximates the subsequent replay with continuous
+// innovations. Penalizing those innovations keeps the estimate conservative.
+std::vector<std::array<Matrix, pairs>> continuation(
+    const std::vector<Frame>& frames, const std::vector<Targets>& targets) {
+    std::vector<std::array<Matrix, pairs>> result(frames.size());
+    for (int t = static_cast<int>(frames.size()) - 1; t > 0; --t) {
+        const auto w = weights(targets[t]);
+        for (int p = 0; p < pairs; ++p) {
+            Matrix transition;
+            Features observed[dimensions];
+            for (int j = 0; j < dimensions; ++j) {
+                State basis{};
+                basis[j] = 1;
+                observed[j] = features(basis, frames[t], p, std::sqrt(w.state),
+                    std::sqrt(w.shared), std::sqrt(w.switching), std::sqrt(w.moved));
+                double zero[2]{};
+                advance(basis, frames[t], p, zero, zero);
+                transition[j] = basis;
+            }
+            Matrix value;
+            for (int i = 0; i < dimensions; ++i)
+                for (int j = 0; j < dimensions; ++j)
+                    value[i][j] = dot(observed[i], observed[j]) + 0.88 * result[t][p][i][j];
+            for (int lane = 0; lane < 2; ++lane) {
+                for (int refinement = 0; refinement <= 1; ++refinement) {
+                    State control{};
+                    double preview[2]{}, full[2]{};
+                    preview[lane] = refinement ? 0.0 : 1.0;
+                    full[lane] = 1;
+                    advance(control, frames[t], p, preview, full);
+                    State image = multiply(value, control);
+                    double denominator = (refinement ? 65.0 : 8.0) + inner(control, image);
+                    for (int i = 0; i < dimensions; ++i)
+                        for (int j = 0; j < dimensions; ++j)
+                            value[i][j] -= image[i] * image[j] / denominator;
+                }
+            }
+            auto& previous = result[t - 1][p];
+            for (int i = 0; i < dimensions; ++i) {
+                State image = multiply(value, transition[i]);
+                for (int j = 0; j <= i; ++j)
+                    previous[i][j] = previous[j][i] = inner(transition[j], image);
+            }
+        }
+    }
+    return result;
+}
+
+'''+s[a:]
+s=s.replace('const std::vector<int>& next_checkpoint','const Matrix& continuation')
+a=s.index('            const auto& target = targets[t];')
+b=s.index('            auto base = features',a)
+s=s[:a]+'''            const auto w = weights(targets[t]);
+            double w_state = std::sqrt(w.state);
+            double w_shared = std::sqrt(w.shared);
+            double w_switch = std::sqrt(w.switching);
+            double w_moved = std::sqrt(w.moved);
+'''+s[b:]
+a=s.index('        if (clock >= 0) {')
+s=s[:a]+'''        State terminal_linear = multiply(continuation, state);
+        for (int v = 0; v < variables; ++v) {
+            const auto& effect = response[end - start][v];
+            linear[v] += 2 * inner(effect, terminal_linear);
+            State image = multiply(continuation, effect);
+            for (int w = 0; w <= v; ++w) {
+                double entry = inner(image, response[end - start][w]);
+                quadratic[v][w] += entry;
+                if (v != w) quadratic[w][v] += entry;
+            }
+        }
+'''+s[a:]
+a=s.index('    std::vector<int> next_checkpoint(n);')
+b=s.index('    std::array<Replay, pairs> replay;',a)
+s=s[:a]+'''    auto future = continuation(frames, targets);
+'''+s[b:]
+s=s.replace('targets, next_checkpoint, replay','targets, future[end], replay').replace('future[end], replay[p]','future[end][p], replay[p]')
+s=s.replace('int remaining = 28000','int remaining = 65000')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace python3 /tmp/probe.py 0 1 2 3

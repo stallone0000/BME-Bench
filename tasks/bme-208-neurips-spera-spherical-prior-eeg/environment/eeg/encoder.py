@@ -488,5 +488,5 @@ class EEGEncoder(nn.Module):
 
     # BEGIN EXTENSION
     def recover(self, record, field):
-        """Return the EEG ensemble, offset probabilities and contact probabilities."""
+        """Return the current gate’s ensemble and the two probability rows."""
         raise NotImplementedError

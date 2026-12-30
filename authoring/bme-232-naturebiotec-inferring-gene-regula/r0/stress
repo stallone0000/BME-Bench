@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")" && pwd)
+"$a/run" "/solution/solve.sh; cp -r /tests /tmp/blind; sed -i 's/^SEED=.*/SEED=$1/' /tmp/blind/check.py; sed -i 's|/tests|/tmp/blind|g' /tmp/blind/test.sh; /tmp/blind/test.sh"

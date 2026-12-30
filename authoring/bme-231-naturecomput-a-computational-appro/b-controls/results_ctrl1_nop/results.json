@@ -1,0 +1,621 @@
+{
+  "counts": {
+    "total": 91,
+    "pass": 4,
+    "fail": 87
+  },
+  "families": {
+    "F0_integrity": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "F0_antibypass": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F0_edge_determinism": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4
+    },
+    "F0_main_contract_physics": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2
+    },
+    "F1_wake": {
+      "total": 12,
+      "pass": 0,
+      "fail": 12
+    },
+    "F2_nrem_adaptation": {
+      "total": 12,
+      "pass": 0,
+      "fail": 12
+    },
+    "F3_anesthesia_gaba": {
+      "total": 12,
+      "pass": 0,
+      "fail": 12
+    },
+    "F4_artifact_sensor_missing": {
+      "total": 12,
+      "pass": 0,
+      "fail": 12
+    },
+    "F5_drift_contrast": {
+      "total": 12,
+      "pass": 0,
+      "fail": 12
+    },
+    "F6_kinetics_connectome": {
+      "total": 12,
+      "pass": 0,
+      "fail": 12
+    },
+    "F7_pooled_sla": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    }
+  },
+  "metrics": {
+    "timing": {
+      "wall_sec": 0.386,
+      "identify_sec": 0.0,
+      "replay_sec": 0.0,
+      "child_rss_mib": 187.9,
+      "total_rss_mib": 400.8
+    }
+  },
+  "cases": [
+    {
+      "id": "file_regular_size_column.py",
+      "family": "F0_integrity",
+      "passed": true,
+      "detail": "regular=True, bytes=2786"
+    },
+    {
+      "id": "file_regular_size_network.py",
+      "family": "F0_integrity",
+      "passed": true,
+      "detail": "regular=True, bytes=373"
+    },
+    {
+      "id": "column_prefix_immutable",
+      "family": "F0_integrity",
+      "passed": true,
+      "detail": "sha256_match=True"
+    },
+    {
+      "id": "antibypass_probe_runs",
+      "family": "F0_antibypass",
+      "passed": false,
+      "detail": "worker failed: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/worker_runner.py\", line 86, in main\n    theta = column.identify(batch)\n            ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/verif_4wDvlw/stage/column.py\", line 62, in identify\n    raise NotImplementedError\nNotImplementedError\n; worker failed: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/worker_runner.py\", line 86, in main\n    theta = column.identify(batch)\n            ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/verif_4wDvlw/stage/column.py\", line 62, in identify\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "antibypass_identify_uses_advance",
+      "family": "F0_antibypass",
+      "passed": false,
+      "detail": "probe run failed"
+    },
+    {
+      "id": "antibypass_replay_uses_advance",
+      "family": "F0_antibypass",
+      "passed": false,
+      "detail": "probe run failed"
+    },
+    {
+      "id": "edge_contract_valid",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "worker failed: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/worker_runner.py\", line 86, in main\n    theta = column.identify(batch)\n            ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/verif_4wDvlw/stage/column.py\", line 62, in identify\n    raise NotImplementedError\nNotImplementedError\n; worker failed: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/worker_runner.py\", line 86, in main\n    theta = column.identify(batch)\n            ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/verif_4wDvlw/stage/column.py\", line 62, in identify\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "determinism_exact",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "edge run failed"
+    },
+    {
+      "id": "edge_identical_arms_symmetry",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "edge run failed"
+    },
+    {
+      "id": "edge_replay_consistency",
+      "family": "F0_edge_determinism",
+      "passed": false,
+      "detail": "edge run failed"
+    },
+    {
+      "id": "main_contract_valid",
+      "family": "F0_main_contract_physics",
+      "passed": false,
+      "detail": "worker failed: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/worker_runner.py\", line 86, in main\n    theta = column.identify(batch)\n            ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/verif_4wDvlw/stage/column.py\", line 62, in identify\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "main_resource_budget",
+      "family": "F0_main_contract_physics",
+      "passed": true,
+      "detail": "wall=0.39s (lim 540.0s), child_rss=187.9 MiB, total_rss=400.8 MiB (lim 3072 MiB)"
+    },
+    {
+      "id": "main_replay_consistency",
+      "family": "F0_main_contract_physics",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C00_wake_base_tau_e",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C00_wake_base_tau_i",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C00_wake_base_b_e",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C00_wake_base_tonic",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C00_wake_base_pop",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C00_wake_base_evoked",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C01_wake_arousal_tau_e",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C01_wake_arousal_tau_i",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C01_wake_arousal_b_e",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C01_wake_arousal_tonic",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C01_wake_arousal_pop",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C01_wake_arousal_evoked",
+      "family": "F1_wake",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C02_nrem_mod_tau_e",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C02_nrem_mod_tau_i",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C02_nrem_mod_b_e",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C02_nrem_mod_tonic",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C02_nrem_mod_pop",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C02_nrem_mod_evoked",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C03_nrem_deep_tau_e",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C03_nrem_deep_tau_i",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C03_nrem_deep_b_e",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C03_nrem_deep_tonic",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C03_nrem_deep_pop",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C03_nrem_deep_evoked",
+      "family": "F2_nrem_adaptation",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C04_anesth_gaba_tau_e",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C04_anesth_gaba_tau_i",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C04_anesth_gaba_b_e",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C04_anesth_gaba_tonic",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C04_anesth_gaba_pop",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C04_anesth_gaba_evoked",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C05_anesth_drift_tau_e",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C05_anesth_drift_tau_i",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C05_anesth_drift_b_e",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C05_anesth_drift_tonic",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C05_anesth_drift_pop",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C05_anesth_drift_evoked",
+      "family": "F3_anesthesia_gaba",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C06_heavy_missing_tau_e",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C06_heavy_missing_tau_i",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C06_heavy_missing_b_e",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C06_heavy_missing_tonic",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C06_heavy_missing_pop",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C06_heavy_missing_evoked",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C07_aniso_sensor_tau_e",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C07_aniso_sensor_tau_i",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C07_aniso_sensor_b_e",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C07_aniso_sensor_tonic",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C07_aniso_sensor_pop",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C07_aniso_sensor_evoked",
+      "family": "F4_artifact_sensor_missing",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C08_high_drift_tau_e",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C08_high_drift_tau_i",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C08_high_drift_b_e",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C08_high_drift_tonic",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C08_high_drift_pop",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C08_high_drift_evoked",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C09_low_drift_tau_e",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C09_low_drift_tau_i",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C09_low_drift_b_e",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C09_low_drift_tonic",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C09_low_drift_pop",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C09_low_drift_evoked",
+      "family": "F5_drift_contrast",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C10_fast_ampa_tau_e",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C10_fast_ampa_tau_i",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C10_fast_ampa_b_e",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C10_fast_ampa_tonic",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C10_fast_ampa_pop",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C10_fast_ampa_evoked",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C11_slow_ampa_tau_e",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C11_slow_ampa_tau_i",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C11_slow_ampa_b_e",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C11_slow_ampa_tonic",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C11_slow_ampa_pop",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "C11_slow_ampa_evoked",
+      "family": "F6_kinetics_connectome",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "pooled_tau_e",
+      "family": "F7_pooled_sla",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "pooled_tau_i",
+      "family": "F7_pooled_sla",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "pooled_b_e",
+      "family": "F7_pooled_sla",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "pooled_tonic",
+      "family": "F7_pooled_sla",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "pooled_pop",
+      "family": "F7_pooled_sla",
+      "passed": false,
+      "detail": "main contract failed"
+    },
+    {
+      "id": "pooled_evoked",
+      "family": "F7_pooled_sla",
+      "passed": false,
+      "detail": "main contract failed"
+    }
+  ]
+}

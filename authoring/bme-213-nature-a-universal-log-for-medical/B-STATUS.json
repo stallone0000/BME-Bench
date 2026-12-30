@@ -1,0 +1,15 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-213-nature-a-universal-log-for-medical",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 65.058,
+  "total_hidden_cases": 74,
+  "wrong_controls_failed": 4,
+  "independent_oracle_verified": true,
+  "defects": [
+    "ORACLE_STATIC_DELAY_BUG: solution/waveforms.py lines 88-95 select per-channel integral delays using a rank-1 constant-gain inner product (r = B @ b), which vanishes whenever a smooth signed gain reverses polarity or has small time-mean (explicitly permitted by CONTRACT.md: 'a smooth signed gain varying over seconds'). Causes Harbor oracle to score 0.0 (28/74 pass; R3_gain_reversal_drift Trace=0.8698, R9_combined_stress_shift Trace=0.7380, R0_baseline_multidelay Trace=0.2004, Pooled Trace=0.3070 vs 0.0815). Replacing rank-1 delay scoring with a 6-basis Legendre projection drops R3 Trace to 0.0417 and Pooled Trace to 0.0473.",
+    "ORACLE_HARMONIC_TRUNCATION_BRADYCARDIA: solution/waveforms.py lines 97 and 110 hardcode 5 harmonics (np.arange(1, 6)) with a 0.58 periodic blend, discarding in-band 6th-7th harmonics (6.8-8.0 Hz) during bradycardia with deep dicrotic closure dip (R8_bradycardia_deep_reflection Contour=0.01219 > 0.01100 even after delay-search fix). Extending to np.arange(1, 8) reduces R8 Contour to 0.00920 (16.4% headroom) with zero regression on R7 tachycardia.",
+    "ORACLE_NON_SCALE_INVARIANT_FLOOR: solution/waveforms.py line 59 hardcodes an absolute floor .001 in phase_lock(sig), violating CONTRACT.md's arbitrary linear sensor units (std > 1e-8) for small-amplitude recordings; replace with max(np.max(np.abs(base)) * 1e-6, 1e-12)."
+  ]
+}

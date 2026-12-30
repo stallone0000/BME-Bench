@@ -1,0 +1,58 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+s=s.replace('''std::vector<Lane> sharedLanes(Bins bins, double lanePenalty, bool families = false) {''','''using MergeOrder = std::vector<std::pair<int, int>>;
+
+std::vector<Lane> sharedLanes(Bins bins, double lanePenalty, bool families = false,
+                              const MergeOrder* replay = nullptr, MergeOrder* record = nullptr) {''')
+s=s.replace('''        for (Key key : leaf.words) {
+            if (mixKey(key) < cutoff) leaf.sample.push_back(key);
+        }''','''        if (!replay) {
+            for (Key key : leaf.words) {
+                if (mixKey(key) < cutoff) leaf.sample.push_back(key);
+            }
+        }''',1)
+start=s.index('    for (int j = 0; j < int(tree.size()); ++j)')
+end=s.index('\n    std::vector<Lane> lanes;',start)
+s=s[:start]+'''    auto append = [&](int left, int right) {
+        const Cluster& a = tree[left];
+        const Cluster& b = tree[right];
+        Cluster parent;
+        parent.words = commonWords(a.words, b.words);
+        parent.sample = commonWords(a.sample, b.sample);
+        std::merge(a.labels.begin(), a.labels.end(), b.labels.begin(), b.labels.end(),
+                   std::back_inserter(parent.labels));
+        parent.left = left;
+        parent.right = right;
+        root[left] = root[right] = false;
+        int id = tree.size();
+        tree.push_back(std::move(parent));
+        root.push_back(true);
+        return id;
+    };
+
+    if (replay) {
+        for (auto [left, right] : *replay) append(left, right);
+    } else {
+        for (int j = 0; j < int(tree.size()); ++j) {
+            for (int i = 0; i < j; ++i) compare(i, j);
+        }
+        while (!choices.empty()) {
+            Merge next = choices.top();
+            choices.pop();
+            if (!root[next.left] || !root[next.right]) continue;
+            int id = append(next.left, next.right);
+            if (record) record->emplace_back(next.left, next.right);
+            for (int i = 0; i < id; ++i) if (root[i]) compare(i, id);
+        }
+    }
+'''+s[end:]
+s=s.replace('''        for (unsigned variant = 0; variant < 6; ++variant) {''','''        std::array<MergeOrder, 4> mergeOrders;
+        for (unsigned variant = 0; variant < 6; ++variant) {''')
+s=s.replace('''                else lanes[bank] = sharedLanes(std::move(layers[bank]),
+                    variant == 1 || separateOverlap || families ? .46 : .97, families);''','''                else lanes[bank] = sharedLanes(std::move(layers[bank]),
+                    variant == 1 || separateOverlap || families ? .46 : .97, families,
+                    variant == 1 || families ? &mergeOrders[bank] : nullptr,
+                    variant == 0 ? &mergeOrders[bank] : nullptr);''')
+open(p,'w').write(s)
+PY

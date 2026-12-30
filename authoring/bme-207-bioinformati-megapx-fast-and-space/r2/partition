@@ -1,0 +1,28 @@
+Layout HIBF::partition(const Bins& bins) {
+    if(!refresh) saved[0]=makeLayer(sources[0]);
+    auto remaining=bins;
+    deduct(remaining,saved[0]);
+    unsigned changed=refresh ? (refresh-1)*2+revision : 4;
+    if(refresh) for(unsigned i=0;i<4;i++)
+        if(i!=changed) deduct(remaining,cache[i]);
+    for(unsigned i=0;i<4;i++) if(!refresh || i==changed) {
+        unsigned s=i/2+1;
+        Bins layer(bins.size());
+        for(unsigned b=0;b<bins.size();b++) if(cohort[s][b]==i%2){
+            auto& a=remaining[b];
+            auto& v=sources[s][b];
+            set_intersection(a.begin(),a.end(),v.begin(),v.end(),back_inserter(layer[b]));
+        }
+        cache[i]=makeLayer(layer);
+        deduct(remaining,cache[i]);
+    }
+    Layout result=saved[0];
+    for(auto& layer:cache) result.insert(result.end(),layer.begin(),layer.end());
+    // A surviving copy in a different feed may be the sole remaining
+    // witness for an incidence that used to belong to the revised cohort.
+    vector<Lane> spill;
+    for(unsigned b=0;b<remaining.size();b++) if(!remaining[b].empty())
+        spill.push_back({{b},move(remaining[b])});
+    for(auto& panel:pack(move(spill),2)) result.push_back(move(panel));
+    return result;
+}

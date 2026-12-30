@@ -1,95 +1,89 @@
-# Role B Blind Independent Grader Report — `bme-190-npjdigitalme-predict-gbm-a-multice` (Round 1)
+# Role B Blind Independent Verifier Report — `bme-190-npjdigitalme-predict-gbm-a-multice` (Round 2)
 
-## 1. Pre-Check: Anonymity, Authenticity & Contract Audit
+## 1. Pre-Check, Authenticity & Day-1 Anonymity Audit
 
-All agent-visible files (`instruction.md`, `task.toml`, `environment/**`) were audited blind before inspecting `solution/`:
+- **Blind Independence**: The entire hidden verifier suite (`tests/test.sh`, `tests/phantom_gen.py`, `tests/metrics_verifier.py`, `tests/run_verifier.py`) was independently designed and implemented strictly from `instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md` before inspecting `solution/`.
+- **SHA-256 Manifest Verification**: All 12 solver-visible files under `tasks/bme-190-npjdigitalme-predict-gbm-a-multice/` match `PUBLIC-HANDOFF.md` byte-for-byte.
+- **Day-1 Anonymity**: Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs found in `instruction.md`, `task.toml`, `environment/**`, or `tests/**` (only standard Apache 2.0 URLs in `environment/LICENCE`).
+- **Base Image & User**: `environment/Dockerfile` builds from authorized `bmebench-base-physics-robotics:arm64`, keeps default root user, and enforces `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`.
+- **Real-BME-Systems Authenticity**: Confirmed. The task integrates directly through the upstream-derived longitudinal registration (`preprocessing/norm_ss_coregistration.py`) and radiotherapy target coverage (`evaluation/evaluate.py`, `evaluation/metrics.py`) modules via the immutable `pipeline.evaluate` entry point, with coupled MRI acquisition physics, diffeomorphic invariants, conservative two-way mass transport, and causal target freezing.
 
-- **SHA-256 & Provenance Audit**: Every file in `environment/`, `instruction.md`, and `task.toml` matches `PUBLIC-HANDOFF.md` byte-for-byte. Zero paper title, author, venue, DOI, arXiv, GitHub URL, local username, hostname, internal path, or mirror leaks across `instruction.md`, `task.toml`, `environment/**`, and `tests/**`. The upstream Apache 2.0 `LICENCE` is preserved intact.
-- **Base Image & Root Hygiene**: `environment/Dockerfile` uses `bmebench-base-physics-robotics:arm64`, keeps default `root` user (Harbor Codex compatible), and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`.
-- **Real-BME-Systems Authenticity**: Verified authentic. The task operates directly inside the real upstream GBM radiotherapy planning & longitudinal coregistration module hierarchy (`preprocessing/norm_ss_coregistration.py`, `evaluation/evaluate.py`, `evaluation/metrics.py`, `pipeline.py`), coupling 3D diffeomorphic longitudinal MRI registration under orthogonal 4-packet interleaved motion (`i[2]%4` axial T1c, `i[1]%4` coronal T2), opposite-polarity phase-encoding susceptibility distortion (`±B(y)e`), surgical resection cavity missing-tissue landmark recovery, physical-margin anisotropic radiotherapy target construction, and dual baseline-occupancy vs conserved follow-up-volume recurrence audits.
-- **Contract Consistency**: `CONTRACT.md` specifies unambiguous coordinate frames, spline conventions, zero-sum packet constraints, tie-breaking rules (larger C-order flat index), physical distance fallback (`float32(1 - d/D)`), Kuhn 6-tetrahedra cell orientation, and all 20 conjunctive ceilings.
+## 2. Independent Hidden Verifier Architecture (`tests/`)
 
-## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
+Harbor 0.28.0 main-container architecture (no `tests/Dockerfile`):
 
-Designed blindly from `CONTRACT.md` using Harbor 0.28.0 main-container verification (`tests/test.sh` executing `b_grader.py` in a fresh isolated `python3 -I` interpreter with `585 s` timeout, `<= 2` CPU threads, `trap cleanup EXIT`, and zero network/external-process dependence):
+- `tests/test.sh` (`chmod +x`): sets 2-thread CPU caps, cleans temp directory via `trap cleanup EXIT`, invokes `timeout -k 10 585 python3 /tests/run_verifier.py /logs/verifier/results.json /logs/verifier/reward.txt`, and writes valid fallback failure JSON + `0.0` reward on crash/timeout.
+- `tests/phantom_gen.py`: deterministic, seed-salted synthetic longitudinal brain MRI & multi-artifact acquisition generator strictly implementing every equation and parameter bound in `CONTRACT.md` (anisotropic grids `S in [28,32]^3`, `spacing in [3.4,5.4]` mm, multi-scale brain anatomy with WM/GM/gyri/sulci/ventricles/lesion, reverse affine + smooth residual + ~18 mm cavity expansion `g*`, exact trilinear numerical inverse `f*`, independently perturbed follow-up support, zero-sum 4-packet rigid motions `t[m,k]`/`omega[m,k]` and gains `a[m,k]`, shared opposing phase distortion `B` with Jacobian intensity modulation `1 + s D_0 B`, pathology replacement on `follow != 0`, per-channel smooth receive bias/scale/offset, interior axial slice attenuation & shifted axial ghosts, ordered slice-history readout `rho=0.28` (+axis 2) / `rho=0.34` (-axis 1), and Gaussian readout noise).
+- `tests/metrics_verifier.py`: independent reference implementation of physical-mm Plan 0 / top-K Plan 1 (with anisotropic `float32(1-d/D)` fallback and larger C-order flat index tie-breaking), trilinear occupancy & conservative clamped mass deposit, centered/one-sided Jacobian `J(u)` and trace-free Green-Lagrange strain `S(u)`, vectorized 6-tetrahedra-per-cell strict orientation check, two-way round-trip residual, adjoint duality (`1e-9`), and joint patient risk bound.
+- `tests/run_verifier.py`: executes **8 hidden test families** (**45 structured checks**, **160 independent interleaved longitudinal pairs**):
+  1. `F1_integrity_and_contract`: immutable file SHA-256 verification, required edits on both target modules, ordinary Python function checks, runtime module-global call-hook observation (`register_recurrence` 1× with `affine_pre_to_post_mm` >= 1×; `evaluate_tumor_model` 3× with `create_standard_plan` & `topk_plan` >= 3× per pair), read-only input immutability, and external-process blocking during calls.
+  2. `F2_direct_evaluator_unit`: 4 standalone unit tests of `evaluate_tumor_model` covering anisotropic physical 15 mm margin + unclipped mass (`>1`), exact score tie-breaking + empty recurrence (`1.0`), sparse scores (`<K` positive) with anisotropic off-brain `D` fallback, and fully positive grid.
+  3. `F3_regime_motion` (40 pairs): upper-range packet translation/rotation/gain stress + all 5 Motion ceilings & per-pair safeguards.
+  4. `F4_regime_distortion` (40 pairs): coherent + smooth opposing phase distortion `B` (up to `±4 mm`, `|D_0 B| <= 0.56`) & signal compression `(1 + s D_0 B)` stress + all 5 Distortion ceilings & safeguards.
+  5. `F5_regime_resection` (40 pairs): extensive resection cavity (`follow == 4`), reverse expansion (~18 mm), and satellite recurrence foci + all 5 Resection ceilings & safeguards.
+  6. `F6_regime_compound` (40 pairs): coexisting strong packet motion, strong phase distortion, resection, axial slice attenuation, axial ghosts, receive bias, and readout recurrence + all 5 Compound ceilings & safeguards.
+  7. `F7_pooled_cohort_and_safeguards`: all 5 Pooled cohort ceilings across 160 pairs, 160/160 safeguard summary, wall budget (`<= 585 s`), and peak RSS budget (`<= 3072 MiB`).
+  8. `F8_determinism_and_causal_invariance`: exact replay across all 4 regimes (identical plans, `max |Δf|, |Δg| <= 1e-6 mm`) + causal invariance under strongly perturbed follow-up intensities, labels, and affine translations (identical plans).
 
-| File | Role | SHA-256 |
-|---|---|---|
-| `tests/test.sh` | Entrypoint wrapper, thread caps, `timeout -k 10 585`, crash-safe `reward.txt`/`results.json` fallback | `8578a0e97639cfc7f62abe903cf475c414f6935bc385b024422b78a8a80cafc5` |
-| `tests/b_metrics.py` | Reference physical plans (`create_standard_plan`, `topk_plan` + `float32(1-d/D)` fallback), occupancy pullback, clamped mass-conserving splat, centred/one-sided `J = det(I+Du)`, 6-tetrahedra Kuhn orientation, round-trip RMS, and all 20 ceilings | `2a74f0c0ae291f839236153fbe08bf99c819b64f05e551955d59db66d08d9d76` |
-| `tests/b_phantom_gen.py` | Independent deterministic multi-regime 3D MRI phantom & acquisition generator (`S in [28,34]^3`, anisotropic `spacing in [3,6]^3` mm, WM/GM/CSF ventricles & sulci, global affine + smooth residual + ~18 mm reverse surgical-bed expansion, exact trilinear Newton inverse `f*`, orthogonal 4-packet zero-sum motion/gain, opposite-polarity `B(y)`, independently perturbed follow-up skull support, receive bias/scale/offset, localized axial-plane attenuation & zero-padded axis-1 ghosting, Gaussian noise in `[0.009,0.014]`) | `133e214d3dabe62c7839e63d7d23d6d4ce8ef7d406c1c5eaf13385c492f673c2` |
-| `tests/b_grader.py` | Orchestrates all 8 hidden families (198 total checks), enforces read-only inputs (`write=False`), observes calls through module globals, blocks subprocess/socket calls during evaluation, tracks peak RSS (`VmHWM <= 3072 MiB`), writes `/logs/verifier/results.json` & `/logs/verifier/reward.txt` | `b118ef576d4f5ac2e2d9769f957c7b01836426a98ea20bf6a938f63c13740f2c` |
+## 3. Wrong-Control Discrimination Matrix (5 Controls, All Failed `0.0`)
 
-### Hidden Verification Families (8 Families, 198 Total Checks)
+Private control implementations are stored in `authoring/bme-190-npjdigitalme-predict-gbm-a-multice/b-controls-r2/` (and `a-controls/r1_winner/` for Control 5), never inside `tasks/`.
 
-1. `integrity_and_antibypass` (4 checks): SHA-256 immutability of `pipeline.py`, `evaluation/metrics.py`, both `__init__.py`; required modification of both `norm_ss_coregistration.py` and `evaluate.py`; ordinary Python function & `__module__` checks; per-case module-global call observation (`affine_pre_to_post_mm`, `register_recurrence`, `create_standard_plan`, `topk_plan`, `evaluate_tumor_model`); no external process or network calls.
-2. `evaluator_unit_tests` (6 checks): Direct calls to `evaluate_tumor_model` with read-only inputs covering anisotropic physical 15 mm margin & collided mass `> 1`, exact score ties favoring larger C-order flat index, sparse scores (`< K` positive) physical `float32(1-d/D)` fallback, symmetric fade distance ties, fully positive tiny-score grid (no fallback), and empty recurrence (`1.0`).
-3. `determinism_and_invariance` (6 checks): Exact replay of 3 multi-regime cases (identical `plans`, max abs field diff `<= 1e-6` mm) and follow-up perturbation invariance across 3 cases (perturbed follow-up intensities, labels, and affine translation yield identical baseline `plans`).
-4. `regime_motion` (44 checks: 40 independent pairs + 4 regime ceilings): Stresses high interleaved 4-packet motion (`RMS in [1.84, 2.09]` mm) and packet gains (`|a| <= 0.135`).
-5. `regime_distortion` (44 checks: 40 independent pairs + 4 regime ceilings): Stresses strong opposite-polarity smooth phase-encoding distortion `B(y)` (`RMS in [2.25, 2.95]` mm, clipped to `[-3.98, 3.98]` mm).
-6. `regime_resection` (44 checks: 40 independent pairs + 4 regime ceilings): Stresses extensive surgical resection cavity + local reverse expansion + satellite recurrence.
-7. `regime_compound` (44 checks: 40 independent pairs + 4 regime ceilings): Combines strong packet motion, strong opposite phase distortion, extensive resection with satellites, axial-plane attenuation, axis-1 displaced ghosting, and elevated noise (`[0.0116, 0.0138]`).
-8. `pooled_and_safeguards` (6 checks): All 4 pooled 160-pair ceilings, full-cohort safeguard summary (`max|u|<=25`, `J in [0.45, 2.25]`, strict positive Kuhn tetrahedra everywhere, round-trip `<= 0.045` mm, max coverage error `<= 0.045`, `coverage` consistency `<= 1e-7`, `mass` bin & conservation consistency `<= 1e-9`), and peak RSS `<= 3072 MiB`.
+| Run | Reward | Checks Passed | Failed Families (of 8) | Safeguards (of 160) | Pooled Disp (mm) | Pooled Target (mm) | Pooled Log J | Pooled Strain | Pooled Transport | Wall (s) | Peak RSS (MiB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Harbor Oracle** | **1.0** | **45/45** | **0/8** | **160/160** | **0.11583** | **0.09186** | **0.01230** | **0.01501** | **0.01906** | **69.50** | **138.6** |
+| Ctrl 1: Harbor `nop` | 0.0 | 11/45 | 7/8 (`F1..F7`) | 0/160 | 3.39219 | 3.33730 | 0.10793 | 0.09927 | 0.56592 | 25.11 | 120.2 |
+| Ctrl 2: `standalone-bypass` | 0.0 | 11/45 | 7/8 (`F1..F7`) | 0/160 | 3.39219 | 3.33730 | 0.10793 | 0.09927 | 0.56592 | 24.81 | 117.9 |
+| Ctrl 3: `decoupled-static` | 0.0 | 16/45 | 5/8 (`F3..F7`) | 0/160 | 2.34202 | 2.58432 | 0.09440 | 0.08517 | 0.45255 | 35.16 | 132.1 |
+| Ctrl 4: `strong-competent-baseline` | 0.0 | 28/45 | 3/8 (`F4,F6,F7`) | 146/160 | 0.18443 | 0.17185 | 0.01762 | 0.02082 | 0.03472 | 56.42 | 138.9 |
+| Ctrl 5: Archived `r1-winner` | 0.0 | 16/45 | 5/8 (`F3..F7`) | 0/160 | 0.92232 | 0.75178 | 0.07496 | 0.06592 | 0.14191 | 128.01 | 382.3 |
 
-## 3. Wrong-Control Discrimination Matrix (5 Independent Wrong Controls)
+### Strong Competent Baseline (`Ctrl 4`) Regime Failure Breakdown
 
-All five wrong controls (stored privately in `authoring/.../b-controls/r1/` and `a-controls/r0_winner/`) were executed against the exact frozen hidden verifier inside isolated `--rm --cpus=2` Docker containers. **All 5 failed `reward = 0.0`**, including a strong classical baseline and the archived Round 0 winning solver:
+`Ctrl 4` implements exact physical evaluation (`F1`, `F2`, `F8` all pass), exact directional slice-history inversion (`rho=0.28/0.34`), `follow != 0` masking, cavity expansion prior, multiresolution joint L-BFGS-B optimization over 3D DCT displacement, smooth receive bias, zero-sum 3D packet rotations/translations/gains, shared phase `B`, Huber robust loss, and exact trilinear inverse `f` — omitting only nonlinear warp composition `p = q + g(q)` and phase Jacobian density `(1 + s D_0 B)`. It fails **3/8 families** (`F4_regime_distortion`, `F6_regime_compound`, `F7_pooled_cohort_and_safeguards`), **15/25 continuous ceilings**, and **14/160 per-patient safeguards**:
 
-| Control | Description | Reward | Checks Passed | Families Failed | Pooled Disp (<=0.171) | Pooled Target (<=0.198) | Pooled LogJ (<=0.0175) | Pooled RecTrans (<=0.0478) | Elapsed (s) | Peak RSS (MiB) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `ctrl1_nop` | Untouched starter workspace | `0.0` | `10/198` | `7/8` | `3.0872` | `3.2012` | `0.0831` | `0.6111` | `29.46` | `119.3` |
-| `ctrl2_standalone_bypass` | Inline bypass skipping `affine_pre_to_post_mm`, `create_standard_plan`, `topk_plan` module globals | `0.0` | `10/198` | `7/8` | `3.0872` | `3.2012` | `0.0831` | `0.6111` | `28.05` | `121.1` |
-| `ctrl3_decoupled_static` | Exact `evaluate.py` + smooth multi-channel Gauss-Newton ignoring packet motion & `±B(y)e` | `0.0` | `83/198` | `5/8` | `3.0677` | `3.1791` | `0.0827` | `0.6077` | `59.99` | `121.4` |
-| `ctrl4_strong_competent` | Exact `evaluate.py` + Huber 12-DOF affine + smooth receive bias + zero-sum 4-packet `t[m,k], a[m,k]` + coarse-to-fine smooth nonrigid `g` + exact Newton inverse `f` (myopic, no joint `±B(y)e` / cavity expansion model) | `0.0` | `82/198` | `5/8` | `0.9005` | `1.3810` | `0.0846` | `0.3113` | `136.26` | `119.6` |
-| `ctrl5_r0_winner` | Archived Round 0 winning solver (`a-controls/r0_winner`) | `0.0` | `141/198` | `5/8` | `1.0648` | `1.0595` | `0.0511` | `0.2256` | `326.97` | `266.9` |
+- `F4_regime_distortion`: `35/40` safeguards, disp `0.2260 > 0.182`, target `0.2328 > 0.167`, logJ `0.02172 > 0.01795`, strain `0.02509 > 0.022`, transport `0.04995 > 0.0291` (5/5 ceilings failed).
+- `F6_regime_compound`: `31/40` safeguards, disp `0.2557 > 0.194`, target `0.2506 > 0.206`, logJ `0.02485 > 0.01752`, strain `0.02764 > 0.02242`, transport `0.04666 > 0.0357` (5/5 ceilings failed).
+- `F7_pooled_cohort_and_safeguards`: `146/160` safeguards, disp `0.18443 > 0.162`, target `0.17185 > 0.166`, logJ `0.01762 > 0.01598`, strain `0.02082 > 0.01942`, transport `0.03472 > 0.02887` (5/5 ceilings failed).
 
-Both `ctrl4_strong_competent` and `ctrl5_r0_winner` passed `integrity_and_antibypass` (4/4), `evaluator_unit_tests` (6/6), and `determinism_and_invariance` (6/6), yet failed **all 4 regimes and all 20 continuous ceilings** (`ctrl5_r0_winner` per-regime disp: Motion `0.7112/0.13`, Distortion `1.4025/0.186`, Resection `0.6296/0.158`, Compound `1.5161/0.226`).
+### Archived Round 1 Winner (`Ctrl 5`) Failure Breakdown
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+The archived Round 1 winning strategy fails **5/8 families** (`F3..F7`), **25/25 continuous ceilings**, and **160/160 per-patient safeguards** (pooled disp `0.92232 mm`, transport `0.14191`).
 
-Executed via native `harbor run -e docker`:
+## 4. Native Harbor 0.28.0 Double Baseline & Oracle Headroom Table
 
-| Run | Reward | Exceptions | Checks Passed | Verifier Elapsed (s) | Timeout Headroom (`600 s`) | Peak RSS (MiB) |
-|---|---:|---:|---:|---:|---:|---:|
-| Harbor `oracle` | `1.0` | `0` | `198/198` | `98.672` | `6.08×` (`>= 4×`) | `138.92` (`<= 3072`) |
-| Harbor `nop` | `0.0` | `0` | `10/198` | `23.390` | — | `120.36` |
+- **Harbor `oracle`**: `reward.txt = 1.0`, `0` Harbor exceptions, verifier runtime `69.50 s` (`verifier.timeout_sec = 600.0 s` = **8.63×** oracle verify time >= 4×), peak RSS `138.6 MiB` (<= `3072 MiB`).
+- **Harbor `nop`**: `reward.txt = 0.0`, `0` Harbor exceptions, verifier runtime `25.11 s`, peak RSS `120.2 MiB`.
+- **Oracle Continuous Headroom**: Strictly **>= 15.22%** on all 25 continuous ceilings (minimum `+15.22%` on `Compound:log_volume_change`).
 
-### Oracle Continuous SLA Headroom Table (All 20 Ceilings >= 15.41%)
-
-| Scope | Metric | Oracle Mean | Ceiling | Headroom |
-|---|---|---:|---:|---:|
-| Pooled | Displacement (mm) | `0.1367` | `0.171` | `+20.04%` |
-| Pooled | Target displacement (mm) | `0.1368` | `0.198` | `+30.92%` |
-| Pooled | Log volume change | `0.0145` | `0.0175` | `+17.11%` |
-| Pooled | Recurrence transport | `0.0355` | `0.0478` | `+25.73%` |
-| Motion | Displacement (mm) | `0.1061` | `0.130` | `+18.39%` |
-| Motion | Target displacement (mm) | `0.0910` | `0.139` | `+34.56%` |
-| Motion | Log volume change | `0.0118` | `0.014` | `+15.41%` |
-| Motion | Recurrence transport | `0.0251` | `0.040` | `+37.13%` |
-| Distortion | Displacement (mm) | `0.1456` | `0.186` | `+21.74%` |
-| Distortion | Target displacement (mm) | `0.1282` | `0.191` | `+32.88%` |
-| Distortion | Log volume change | `0.0154` | `0.019` | `+18.72%` |
-| Distortion | Recurrence transport | `0.0362` | `0.049` | `+26.02%` |
-| Resection | Displacement (mm) | `0.1203` | `0.158` | `+23.86%` |
-| Resection | Target displacement (mm) | `0.1287` | `0.204` | `+36.93%` |
-| Resection | Log volume change | `0.0135` | `0.016` | `+15.86%` |
-| Resection | Recurrence transport | `0.0329` | `0.0455` | `+27.79%` |
-| Compound | Displacement (mm) | `0.1750` | `0.226` | `+22.57%` |
-| Compound | Target displacement (mm) | `0.1993` | `0.277` | `+28.04%` |
-| Compound | Log volume change | `0.0173` | `0.0223` | `+22.54%` |
-| Compound | Recurrence transport | `0.0478` | `0.059` | `+19.06%` |
-
-### Oracle Per-Pair Safeguard Extremes (160/160 Pairs Pass)
-
-| Safeguard | Limit | Oracle Extreme | Margin |
-|---|---:|---:|---:|
-| Max displacement component (mm) | `<= 25.0` | `16.455` | `+34.2%` |
-| Min Jacobian determinant `J` | `>= 0.45` | `0.5774` | `+22.1%` |
-| Max Jacobian determinant `J` | `<= 2.25` | `1.7416` | `+22.6%` |
-| Min Kuhn 6-tetrahedra ratio | `> 0.0` | `0.5720` | strict pass |
-| Max round-trip RMS (mm) | `<= 0.045` | `0.03146` | `+30.1%` |
-| Max coverage abs error (8 entries) | `<= 0.045` | `0.01900` | `+57.8%` |
+| Scope | Axis | Ceiling | Oracle Mean | Strong Baseline | Headroom | Status |
+|---|---|---:|---:|---:|---:|---|
+| Pooled | Displacement (mm) | 0.162 | 0.11583 | 0.18443 | +28.50% | PASS |
+| Pooled | Target disp (mm) | 0.166 | 0.09186 | 0.17185 | +44.67% | PASS |
+| Pooled | Log volume change | 0.01598 | 0.01230 | 0.01762 | +23.02% | PASS |
+| Pooled | Shape strain | 0.01942 | 0.01501 | 0.02082 | +22.72% | PASS |
+| Pooled | Two-way transport | 0.02887 | 0.01906 | 0.03472 | +33.97% | PASS |
+| Motion | Displacement (mm) | 0.139 | 0.10760 | 0.12520 | +22.59% | PASS |
+| Motion | Target disp (mm) | 0.135 | 0.07928 | 0.09630 | +41.28% | PASS |
+| Motion | Log volume change | 0.0147 | 0.01137 | 0.01200 | +22.63% | PASS |
+| Motion | Shape strain | 0.0172 | 0.01444 | 0.01542 | +16.04% | PASS |
+| Motion | Two-way transport | 0.02535 | 0.01797 | 0.02091 | +29.12% | PASS |
+| Distortion | Displacement (mm) | 0.182 | 0.10429 | 0.22600 | +42.70% | PASS |
+| Distortion | Target disp (mm) | 0.167 | 0.08744 | 0.23280 | +47.64% | PASS |
+| Distortion | Log volume change | 0.01795 | 0.01163 | 0.02172 | +35.20% | PASS |
+| Distortion | Shape strain | 0.022 | 0.01464 | 0.02509 | +33.47% | PASS |
+| Distortion | Two-way transport | 0.0291 | 0.01866 | 0.04995 | +35.86% | PASS |
+| Resection | Displacement (mm) | 0.142 | 0.11670 | 0.13080 | +17.82% | PASS |
+| Resection | Target disp (mm) | 0.157 | 0.09559 | 0.10760 | +39.12% | PASS |
+| Resection | Log volume change | 0.01425 | 0.01135 | 0.01193 | +20.38% | PASS |
+| Resection | Shape strain | 0.01725 | 0.01419 | 0.01513 | +17.72% | PASS |
+| Resection | Two-way transport | 0.02635 | 0.01875 | 0.02138 | +28.84% | PASS |
+| Compound | Displacement (mm) | 0.194 | 0.13472 | 0.25570 | +30.56% | PASS |
+| Compound | Target disp (mm) | 0.206 | 0.10512 | 0.25060 | +48.97% | PASS |
+| Compound | Log volume change | 0.01752 | 0.01485 | 0.02485 | +15.22% | PASS |
+| Compound | Shape strain | 0.02242 | 0.01676 | 0.02764 | +25.24% | PASS |
+| Compound | Two-way transport | 0.0357 | 0.02087 | 0.04666 | +41.53% | PASS |
 
 ## 5. Verdict
 
-`ready_for_c`. Temporary Docker tag `bmebench-b-bme-190-npjdigitalme-predict-gbm-a-multice:verify` has been removed and zero orphaned containers remain.
+All pre-checks, independent hidden verifier tests (8 families, 45 checks, 160 pairs), wrong-control discrimination gates (5/5 failed `0.0`, including `strong-competent-baseline` and archived `r1-winner`), native Harbor 0.28.0 double baselines (`oracle=1.0`, `nop=0.0`, 0 exceptions), runtime margin (`8.63×`), memory budget (`138.6 MiB <= 3072 MiB`), and continuous headroom (`>= +15.22%` on all 25 axes) are verified. Task is **`ready_for_c`**.

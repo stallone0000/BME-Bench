@@ -1,0 +1,84 @@
+cp core/replay.cpp /tmp/replay-v7.cpp
+python3 - <<'PY'
+p='core/replay.cpp';s=open(p).read()
+s=s.replace('double cost, projection;','double cost, projection;\n    bool safe;')
+s=s.replace('return {choices, cost + 1000000 * excess, value};','return {choices, cost + 1000000 * excess, value, excess == 0};')
+s=s.replace('int remaining = 65000','int remaining = 100000')
+s=s.replace('''            for (const auto& item : heap) if (item.choices == option.choices) return;''','''            for (auto& item : heap) {
+                if (std::abs(item.projection - option.projection) > 1e-11) continue;
+                if (option.cost + 1e-9 < item.cost) {
+                    item = option;
+                    std::make_heap(heap.begin(), heap.end(), less);
+                }
+                return;
+            }''')
+s=s.replace('''        std::sort_heap(sphere.heap.begin(), sphere.heap.end(), Sphere::less);
+        return sphere.heap;''','''        std::sort_heap(sphere.heap.begin(), sphere.heap.end(), Sphere::less);
+        if (sphere.heap.front().safe)
+            sphere.heap.erase(std::remove_if(sphere.heap.begin(), sphere.heap.end(),
+                [](const Candidate& entry) { return !entry.safe; }), sphere.heap.end());
+        return sphere.heap;''')
+s=s.replace('triples(const Lists& lists, int first, int limit)', 'triples(const Lists& lists, int first, int limit, double ceiling)')
+s=s.replace('''        const auto& x = lists[first][a];
+        for''','''        const auto& x = lists[first][a];
+        if (x.cost + lists[first + 1][0].cost + lists[first + 2][0].cost > ceiling) break;
+        for''')
+s=s.replace('''            const auto& y = lists[first + 1][b];
+            for''','''            const auto& y = lists[first + 1][b];
+            if (x.cost + y.cost + lists[first + 2][0].cost > ceiling) break;
+            for''')
+s=s.replace('''                const auto& z = lists[first + 2][c];
+                result''','''                const auto& z = lists[first + 2][c];
+                if (x.cost + y.cost + z.cost > ceiling) break;
+                result''')
+a=s.index('    double best = std::numeric_limits<double>::infinity();',s.index('std::array<int, pairs> select'))
+b=s.index('    return selected;',a)
+s=s[:a]+'''    double best = std::numeric_limits<double>::infinity();
+    double nearest = best;
+    std::array<int, pairs> closest{};
+    constexpr double tolerance = 1.08e-6;
+    for (int limit : {20, 56}) {
+        double minimum[2]{};
+        for (int p = 0; p < pairs; ++p) minimum[p / 3] += lists[p][0].cost;
+        auto left = triples(lists, 0, limit, best - minimum[1]);
+        auto right = triples(lists, 3, limit, best - minimum[0]);
+        auto order = [](const Triple& a, const Triple& b) {
+            return a.projection > b.projection;
+        };
+        std::sort(left.begin(), left.end(), order);
+        std::sort(right.begin(), right.end(), [](const Triple& a, const Triple& b) {
+            return a.projection < b.projection;
+        });
+        if (right.empty()) break;
+        auto consider = [&](const Triple& a, const Triple& b) {
+            double error = std::abs(a.projection + b.projection);
+            double cost = a.cost + b.cost;
+            if (error <= tolerance && cost < best) {
+                best = cost;
+                std::copy(a.indices.begin(), a.indices.end(), selected.begin());
+                std::copy(b.indices.begin(), b.indices.end(), selected.begin() + 3);
+            }
+            if (error < nearest) {
+                nearest = error;
+                std::copy(a.indices.begin(), a.indices.end(), closest.begin());
+                std::copy(b.indices.begin(), b.indices.end(), closest.begin() + 3);
+            }
+        };
+        size_t r = 0;
+        for (const auto& entry : left) {
+            while (r < right.size() && entry.projection + right[r].projection < -tolerance) ++r;
+            size_t i = r;
+            for (; i < right.size() && entry.projection + right[i].projection <= tolerance; ++i)
+                consider(entry, right[i]);
+            if (i == r && !std::isfinite(best)) {
+                if (r < right.size()) consider(entry, right[r]);
+                if (r) consider(entry, right[r - 1]);
+            }
+        }
+    }
+    if (!std::isfinite(best)) return closest;
+'''+s[b:]
+s=s.replace('clock < 0 ? 1 : 42','clock < 0 ? 1 : 56')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace python3 /tmp/probe.py 0 1 2 3

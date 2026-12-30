@@ -1,0 +1,13 @@
+id=bme-235-bioinformati-ascend-scalable-two-t
+tag=bmebench-a-$id:r1
+a=$(dirname "$(realpath "${BASH_SOURCE[0]}")")
+t=$(realpath "$a/../../tasks/$id")
+build_task() { docker build -t "$tag" "$t/environment"; }
+run_task() (
+  set -eu
+  local name="sql-235-$BASHPID-$RANDOM"
+  trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+  trap 'exit 1' INT TERM HUP
+  docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
+    --name "$name" --network=none --memory=4g -v "$a/a-controls:/controls:ro" "$@"
+)

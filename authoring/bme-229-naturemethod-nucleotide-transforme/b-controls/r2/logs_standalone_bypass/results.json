@@ -1,0 +1,513 @@
+{
+  "counts": {
+    "total": 58,
+    "pass": 21,
+    "fail": 37
+  },
+  "reward": 0.0,
+  "driver_sec": 5.7487,
+  "families": {
+    "static_integrity": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    },
+    "runtime_isolation_and_resources": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true,
+      "timings": {
+        "worker_sec": 4.4536,
+        "worker_limit_sec": 560.0,
+        "child_exit_sec": 0.5239,
+        "child_exit_limit_sec": 10.0,
+        "child_exited_cleanly": true,
+        "child_returncode": 0
+      },
+      "rss": {
+        "worker_maxrss_kib": 684116,
+        "child_maxrss_kib": 693604,
+        "sum_maxrss_kib": 1377720,
+        "limit_kib": 3145728,
+        "within_limit": true
+      }
+    },
+    "smoke_and_repeatability": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    },
+    "address_and_lock_commitments": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "per_epoch_conservation": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false,
+      "max_conservation_err": 0.8113529092685033
+    },
+    "regime_1_steady_turnover": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false,
+      "metrics": {
+        "state": 0.24002608932758876,
+        "response": 0.1306094777355457,
+        "occupancy": 0.18285618768309955,
+        "readout": 0.19344977406744723,
+        "cache": 0.18850476048286305,
+        "drift": 0.11305076019131483
+      }
+    },
+    "regime_2_n_fragmented_boundaries": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false,
+      "metrics": {
+        "state": 0.29616905430064794,
+        "response": 0.11238798260260913,
+        "occupancy": 0.10866187434805322,
+        "readout": 0.245291254707543,
+        "cache": 0.19850268772965304,
+        "drift": 0.1317747372546101
+      }
+    },
+    "regime_3_bank_rotating_skew": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4,
+      "passed": false,
+      "metrics": {
+        "state": 0.24431102225480553,
+        "response": 0.10456522699475299,
+        "occupancy": 0.16207999369546364,
+        "readout": 0.17844487966869543,
+        "cache": 0.18881224034122226,
+        "drift": 0.14355141842509495
+      }
+    },
+    "regime_4_disjoint_churn_drift": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false,
+      "metrics": {
+        "state": 0.24315601828857403,
+        "response": 0.12638245190207228,
+        "occupancy": 0.16264105916971047,
+        "readout": 0.18708997228955512,
+        "cache": 0.19932318620606576,
+        "drift": 0.1439125782242293
+      }
+    },
+    "regime_5_hotspot_flip_reentry": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false,
+      "metrics": {
+        "state": 0.2554669755011496,
+        "response": 0.18425599746317106,
+        "occupancy": 0.1603015454549724,
+        "readout": 0.2247443601361604,
+        "cache": 0.20283245554299215,
+        "drift": 0.2272097375249497
+      }
+    },
+    "regime_6_gc_skew_high_compression": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false,
+      "metrics": {
+        "state": 0.29312210674281364,
+        "response": 0.13953963412981035,
+        "occupancy": 0.17087499018086558,
+        "readout": 0.2573772373173352,
+        "cache": 0.2257572695171407,
+        "drift": 0.15122675958779877
+      }
+    },
+    "fidelity_pooled_limits": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false,
+      "pooled": {
+        "state": 0.2620418777359299,
+        "response": 0.1329567951379936,
+        "occupancy": 0.1579026084220275,
+        "readout": 0.21439957969778942,
+        "cache": 0.20062209996998948,
+        "drift": 0.15178766520133294
+      },
+      "worst": {
+        "state": 0.29616905430064794,
+        "response": 0.18425599746317106,
+        "occupancy": 0.18285618768309955,
+        "readout": 0.2573772373173352,
+        "cache": 0.2257572695171407,
+        "drift": 0.2272097375249497
+      }
+    }
+  },
+  "cases": [
+    {
+      "family": "static_integrity",
+      "name": "pristine_model.py",
+      "passed": true,
+      "detail": "Exact match"
+    },
+    {
+      "family": "static_integrity",
+      "name": "pristine_tokenizers.py",
+      "passed": true,
+      "detail": "Exact match"
+    },
+    {
+      "family": "static_integrity",
+      "name": "layers_marker_integrity",
+      "passed": true,
+      "detail": "Exact prefix/suffix match around compiler markers"
+    },
+    {
+      "family": "static_integrity",
+      "name": "layers_syntax_and_static",
+      "passed": true,
+      "detail": "Valid syntax and @staticmethod plan"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "workspace_unmodified",
+      "passed": true,
+      "detail": "Workspace unchanged"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "all_96_calls_completed",
+      "passed": true,
+      "detail": "completed=96/96"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "no_runtime_violations",
+      "passed": true,
+      "detail": "0 violations"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "child_exit_within_10s",
+      "passed": true,
+      "detail": "exit_sec=0.5239, rc=0"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "rss_under_3gib",
+      "passed": true,
+      "detail": "sum_kib=1377720 (worker=684116, child=693604) < 3145728"
+    },
+    {
+      "family": "runtime_isolation_and_resources",
+      "name": "time_budgets",
+      "passed": true,
+      "detail": "worker_sec=4.4536, driver_sec=5.75"
+    },
+    {
+      "family": "smoke_and_repeatability",
+      "name": "smoke_panel",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "smoke_and_repeatability",
+      "name": "interleaved_repeat_1",
+      "passed": true,
+      "detail": "regime_1_steady_turnover/scan0/epoch0: ids_identical=True, max_bias_diff=0.000e+00"
+    },
+    {
+      "family": "smoke_and_repeatability",
+      "name": "interleaved_repeat_2",
+      "passed": true,
+      "detail": "regime_3_bank_rotating_skew/scan0/epoch2: ids_identical=True, max_bias_diff=0.000e+00"
+    },
+    {
+      "family": "smoke_and_repeatability",
+      "name": "interleaved_repeat_3",
+      "passed": true,
+      "detail": "regime_5_hotspot_flip_reentry/scan2/epoch3: ids_identical=True, max_bias_diff=0.000e+00"
+    },
+    {
+      "family": "address_and_lock_commitments",
+      "name": "all_96_address_bank_lock_commitments",
+      "passed": false,
+      "detail": "scored=96/96, failures=1, first={'call': 'regime_3_bank_rotating_skew/scan0/epoch2', 'reason': 'View 2 masked positions in cache span < 2 banks: [4]'}"
+    },
+    {
+      "family": "per_epoch_conservation",
+      "name": "all_96_conservation_1e-6",
+      "passed": false,
+      "detail": "scored=96/96, failures=96, max_err=8.114e-01"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_state",
+      "passed": false,
+      "detail": "0.240026 > 0.174000"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_response",
+      "passed": false,
+      "detail": "0.130609 > 0.110000"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_occupancy",
+      "passed": false,
+      "detail": "0.182856 > 0.049000"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_readout",
+      "passed": false,
+      "detail": "0.193450 > 0.121000"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_cache",
+      "passed": false,
+      "detail": "0.188505 > 0.141000"
+    },
+    {
+      "family": "regime_1_steady_turnover",
+      "name": "regime_1_steady_turnover_drift",
+      "passed": true,
+      "detail": "0.113051 <= 0.174000"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_state",
+      "passed": false,
+      "detail": "0.296169 > 0.174000"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_response",
+      "passed": false,
+      "detail": "0.112388 > 0.110000"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_occupancy",
+      "passed": false,
+      "detail": "0.108662 > 0.049000"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_readout",
+      "passed": false,
+      "detail": "0.245291 > 0.121000"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_cache",
+      "passed": false,
+      "detail": "0.198503 > 0.141000"
+    },
+    {
+      "family": "regime_2_n_fragmented_boundaries",
+      "name": "regime_2_n_fragmented_boundaries_drift",
+      "passed": true,
+      "detail": "0.131775 <= 0.174000"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_state",
+      "passed": false,
+      "detail": "0.244311 > 0.174000"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_response",
+      "passed": true,
+      "detail": "0.104565 <= 0.110000"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_occupancy",
+      "passed": false,
+      "detail": "0.162080 > 0.049000"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_readout",
+      "passed": false,
+      "detail": "0.178445 > 0.121000"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_cache",
+      "passed": false,
+      "detail": "0.188812 > 0.141000"
+    },
+    {
+      "family": "regime_3_bank_rotating_skew",
+      "name": "regime_3_bank_rotating_skew_drift",
+      "passed": true,
+      "detail": "0.143551 <= 0.174000"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_state",
+      "passed": false,
+      "detail": "0.243156 > 0.174000"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_response",
+      "passed": false,
+      "detail": "0.126382 > 0.110000"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_occupancy",
+      "passed": false,
+      "detail": "0.162641 > 0.049000"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_readout",
+      "passed": false,
+      "detail": "0.187090 > 0.121000"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_cache",
+      "passed": false,
+      "detail": "0.199323 > 0.141000"
+    },
+    {
+      "family": "regime_4_disjoint_churn_drift",
+      "name": "regime_4_disjoint_churn_drift_drift",
+      "passed": true,
+      "detail": "0.143913 <= 0.174000"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_state",
+      "passed": false,
+      "detail": "0.255467 > 0.174000"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_response",
+      "passed": false,
+      "detail": "0.184256 > 0.110000"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_occupancy",
+      "passed": false,
+      "detail": "0.160302 > 0.049000"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_readout",
+      "passed": false,
+      "detail": "0.224744 > 0.121000"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_cache",
+      "passed": false,
+      "detail": "0.202832 > 0.141000"
+    },
+    {
+      "family": "regime_5_hotspot_flip_reentry",
+      "name": "regime_5_hotspot_flip_reentry_drift",
+      "passed": false,
+      "detail": "0.227210 > 0.174000"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_state",
+      "passed": false,
+      "detail": "0.293122 > 0.174000"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_response",
+      "passed": false,
+      "detail": "0.139540 > 0.110000"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_occupancy",
+      "passed": false,
+      "detail": "0.170875 > 0.049000"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_readout",
+      "passed": false,
+      "detail": "0.257377 > 0.121000"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_cache",
+      "passed": false,
+      "detail": "0.225757 > 0.141000"
+    },
+    {
+      "family": "regime_6_gc_skew_high_compression",
+      "name": "regime_6_gc_skew_high_compression_drift",
+      "passed": true,
+      "detail": "0.151227 <= 0.174000"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_state",
+      "passed": false,
+      "detail": "0.262042 > 0.158000"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_response",
+      "passed": false,
+      "detail": "0.132957 > 0.101000"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_occupancy",
+      "passed": false,
+      "detail": "0.157903 > 0.045000"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_readout",
+      "passed": false,
+      "detail": "0.214400 > 0.109000"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_cache",
+      "passed": false,
+      "detail": "0.200622 > 0.131000"
+    },
+    {
+      "family": "fidelity_pooled_limits",
+      "name": "pooled_drift",
+      "passed": true,
+      "detail": "0.151788 <= 0.156000"
+    }
+  ]
+}

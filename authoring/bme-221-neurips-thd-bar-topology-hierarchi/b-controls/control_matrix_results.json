@@ -1,0 +1,2174 @@
+[
+  {
+    "name": "independent_exact_bayes",
+    "rc": 0,
+    "reward": 1.0,
+    "stdout": "Verifier complete: 30/30 passed, reward=1.0 (50.13s)",
+    "stderr": "",
+    "results": {
+      "counts": {
+        "total": 30,
+        "pass": 30,
+        "fail": 0
+      },
+      "elapsed_sec": 50.134,
+      "families": {
+        "F1_integrity_and_antibypass": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0
+        },
+        "F2_edge_cases_and_physical_invariants": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F3_causality_determinism_and_state_reset": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F4_regimes_clinical_outages": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F5_regimes_pickup_and_contact": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F6_regimes_nonstationary_telemetry": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F7_regimes_amplitude_and_combined_stress": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F8_pooled_sla_and_resource_budget": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0
+        }
+      },
+      "cases": [
+        {
+          "name": "check_init_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "check_chorder_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=f12c6b56b2542cc92a09af2d96807cc298ebbbb25ba764a33ff5be4267b2aca0"
+        },
+        {
+          "name": "check_quantizer_prefix_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "prefix_sha256=1b1b2edb4758f6fa8c5f1265f8592b446ac41a311a5db7dea5062a5b8283a838"
+        },
+        {
+          "name": "check_class_instantiation",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "issubclass(nn.Module)=True"
+        },
+        {
+          "name": "check_interface_and_stdout",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "valid=True (ok), stdout_len=0"
+        },
+        {
+          "name": "check_antibypass_and_order_invariance",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "perm_diff=(P:0.00e+00, A:0.00e+00), sensitivity=(P:1.000, A:24.039)"
+        },
+        {
+          "name": "edge_m0_blackout_t0_and_mid",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_m1_and_m90_extreme_sigma",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_near_nyquist_and_rotated_kernels",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "check_strict_causality",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "prefix_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_determinism",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "repeat_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_state_reset_across_recordings",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "subprocess_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "R01_nominal_clinical_drift",
+          "family": "F4_regimes_clinical_outages",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 10.411523700327587,
+            "local_contrast": 6.731516184178629,
+            "amplitude": 6.959174989453968,
+            "token_brier": 0.3654953193616528,
+            "outage_brier": 0.1415161482792294
+          }
+        },
+        {
+          "name": "R02_rolling_zone_blackouts",
+          "family": "F4_regimes_clinical_outages",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 14.474544573148538,
+            "local_contrast": 7.424724895240023,
+            "amplitude": 8.38354409912095,
+            "token_brier": 0.3834230924567364,
+            "outage_brier": 0.14818424347035328
+          }
+        },
+        {
+          "name": "R03_severe_pickup_interference",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 12.850601479968523,
+            "local_contrast": 6.734291620377635,
+            "amplitude": 7.816803249107695,
+            "token_brier": 0.36911010820083395,
+            "outage_brier": 0.14995257287958963
+          }
+        },
+        {
+          "name": "R04_heterogeneous_contact_noise",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 14.153734639129292,
+            "local_contrast": 7.578335805104899,
+            "amplitude": 8.789875716080392,
+            "token_brier": 0.39645452153728256,
+            "outage_brier": 0.14905853149022583
+          }
+        },
+        {
+          "name": "R05_frequency_band_hopping",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 15.981759751736444,
+            "local_contrast": 7.322580671346498,
+            "amplitude": 9.11581590150934,
+            "token_brier": 0.3861786690207242,
+            "outage_brier": 0.14778353003515235
+          }
+        },
+        {
+          "name": "R06_nonstationary_transitions",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 14.392826344225986,
+            "local_contrast": 7.339795298640378,
+            "amplitude": 8.78329940835065,
+            "token_brier": 0.3769417283237768,
+            "outage_brier": 0.14810751857920637
+          }
+        },
+        {
+          "name": "R07_rapid_pickup_and_blackout",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 17.397294524838355,
+            "local_contrast": 7.428657376012188,
+            "amplitude": 9.404800201358597,
+            "token_brier": 0.39279117019542015,
+            "outage_brier": 0.11507501765748877
+          }
+        },
+        {
+          "name": "R08_antiphase_amplitude_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 14.421632581115466,
+            "local_contrast": 7.535751349110188,
+            "amplitude": 8.147156304324579,
+            "token_brier": 0.3624738149325827,
+            "outage_brier": 0.14873466290571252
+          }
+        },
+        {
+          "name": "R09_coupled_refinement_kernels",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 17.34266078437737,
+            "local_contrast": 7.501290751190133,
+            "amplitude": 9.149472165531279,
+            "token_brier": 0.3826516741786026,
+            "outage_brier": 0.1491105189967711
+          }
+        },
+        {
+          "name": "R10_burst_multi_packet_outage",
+          "family": "F4_regimes_clinical_outages",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 13.011095988218164,
+            "local_contrast": 7.173542232460372,
+            "amplitude": 8.097640073406954,
+            "token_brier": 0.37998211129372217,
+            "outage_brier": 0.1638807237018748
+          }
+        },
+        {
+          "name": "R11_tilted_pickup_asymmetric",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 13.833601399389954,
+            "local_contrast": 7.676450763837446,
+            "amplitude": 8.849071113688314,
+            "token_brier": 0.3770804186447714,
+            "outage_brier": 0.148229420952449
+          }
+        },
+        {
+          "name": "R12_combined_full_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 17.251882815251363,
+            "local_contrast": 7.443262384860117,
+            "amplitude": 8.787202993906778,
+            "token_brier": 0.37690172698953905,
+            "outage_brier": 0.17104656613077712
+          }
+        },
+        {
+          "name": "pooled_waveform",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "value=14.626930, ceiling=18.15, headroom=19.41%",
+          "metrics": {
+            "value": 14.626929881810588,
+            "ceiling": 18.15,
+            "headroom_pct": 19.410854645671684
+          }
+        },
+        {
+          "name": "pooled_local_contrast",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "value=7.324183, ceiling=9.42, headroom=22.25%",
+          "metrics": {
+            "value": 7.324183277696544,
+            "ceiling": 9.42,
+            "headroom_pct": 22.24858516245707
+          }
+        },
+        {
+          "name": "pooled_amplitude",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "value=8.523655, ceiling=10.84, headroom=21.37%",
+          "metrics": {
+            "value": 8.52365468465329,
+            "ceiling": 10.84,
+            "headroom_pct": 21.368499219065594
+          }
+        },
+        {
+          "name": "pooled_token_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "value=0.379124, ceiling=0.46, headroom=17.58%",
+          "metrics": {
+            "value": 0.37912369626130366,
+            "ceiling": 0.46,
+            "headroom_pct": 17.58180516058616
+          }
+        },
+        {
+          "name": "pooled_outage_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "value=0.148390, ceiling=0.187, headroom=20.65%",
+          "metrics": {
+            "value": 0.14838995458990253,
+            "ceiling": 0.187,
+            "headroom_pct": 20.647083107003994
+          }
+        },
+        {
+          "name": "resource_memory_budget",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "peak_rss_mib=541.3 MiB <= 3072.0 MiB, suite_sec=48.11s",
+          "metrics": {
+            "peak_rss_kib": 554316,
+            "suite_elapsed_sec": 48.10643401183188
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "ctrl1_nop",
+    "rc": 0,
+    "reward": 0.0,
+    "stdout": "Verifier complete: 4/6 passed, reward=0.0 (0.02s)\n  FAIL [F1_integrity_and_antibypass] check_interface_and_stdout: Exception: \n  FAIL [F1_integrity_and_antibypass] check_antibypass_and_order_invariance: Exception:",
+    "stderr": "",
+    "results": {
+      "counts": {
+        "total": 6,
+        "pass": 4,
+        "fail": 2
+      },
+      "elapsed_sec": 0.018,
+      "families": {
+        "F1_integrity_and_antibypass": {
+          "total": 6,
+          "pass": 4,
+          "fail": 2
+        }
+      },
+      "cases": [
+        {
+          "name": "check_init_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "check_chorder_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=f12c6b56b2542cc92a09af2d96807cc298ebbbb25ba764a33ff5be4267b2aca0"
+        },
+        {
+          "name": "check_quantizer_prefix_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "prefix_sha256=1b1b2edb4758f6fa8c5f1265f8592b446ac41a311a5db7dea5062a5b8283a838"
+        },
+        {
+          "name": "check_class_instantiation",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "issubclass(nn.Module)=True"
+        },
+        {
+          "name": "check_interface_and_stdout",
+          "family": "F1_integrity_and_antibypass",
+          "passed": false,
+          "detail": "Exception: "
+        },
+        {
+          "name": "check_antibypass_and_order_invariance",
+          "family": "F1_integrity_and_antibypass",
+          "passed": false,
+          "detail": "Exception: "
+        }
+      ]
+    }
+  },
+  {
+    "name": "ctrl2_standalone_bypass",
+    "rc": 0,
+    "reward": 0.0,
+    "stdout": "Verifier complete: 12/30 passed, reward=0.0 (13.48s)\n  FAIL [F1_integrity_and_antibypass] check_antibypass_and_order_invariance: perm_diff=(P:0.00e+00, A:0.00e+00), sensitivity=(P:0.000, A:0.349)\n  FAIL [F4_regimes_clinical_outages] R01_nominal_clinical_drift: ceiling violations: waveform=143.765882>21.95, local_contrast=19.478215>11.15, amplitude=91.168919>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F4_regimes_clinical_outages] R02_rolling_zone_blackouts: ceiling violations: waveform=143.310664>21.95, local_contrast=20.062316>11.15, amplitude=81.276018>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F5_regimes_pickup_and_contact] R03_severe_pickup_interference: ceiling violations: waveform=148.703337>21.95, local_contrast=20.011130>11.15, amplitude=90.751539>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F5_regimes_pickup_and_contact] R04_heterogeneous_contact_noise: ceiling violations: waveform=134.010840>21.95, local_contrast=20.407970>11.15, amplitude=86.223488>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R05_frequency_band_hopping: ceiling violations: waveform=127.986791>21.95, local_contrast=20.335482>11.15, amplitude=72.768767>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R06_nonstationary_transitions: ceiling violations: waveform=131.398685>21.95, local_contrast=20.112250>11.15, amplitude=81.857593>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R07_rapid_pickup_and_blackout: ceiling violations: waveform=131.398508>21.95, local_contrast=19.950014>11.15, amplitude=71.645449>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F7_regimes_amplitude_and_combined_stress] R08_antiphase_amplitude_stress: ceiling violations: waveform=147.481793>21.95, local_contrast=21.181122>11.15, amplitude=108.184365>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F7_regimes_amplitude_and_combined_stress] R09_coupled_refinement_kernels: ceiling violations: waveform=120.927376>21.95, local_contrast=19.580283>11.15, amplitude=75.731908>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F4_regimes_clinical_outages] R10_burst_multi_packet_outage: ceiling violations: waveform=141.803361>21.95, local_contrast=19.665152>11.15, amplitude=89.441703>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F5_regimes_pickup_and_contact] R11_tilted_pickup_asymmetric: ceiling violations: waveform=159.201739>21.95, local_contrast=20.485940>11.15, amplitude=96.577969>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F7_regimes_amplitude_and_combined_stress] R12_combined_full_stress: ceiling violations: waveform=142.626634>21.95, local_contrast=19.416333>11.15, amplitude=78.428000>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_waveform: value=139.384634, ceiling=18.15, headroom=-667.96%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_local_contrast: value=20.057184, ceiling=9.42, headroom=-112.92%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_amplitude: value=85.337977, ceiling=10.84, headroom=-687.25%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_token_brier: value=0.800000, ceiling=0.46, headroom=-73.91%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_outage_brier: value=0.800000, ceiling=0.187, headroom=-327.81%",
+    "stderr": "",
+    "results": {
+      "counts": {
+        "total": 30,
+        "pass": 12,
+        "fail": 18
+      },
+      "elapsed_sec": 13.483,
+      "families": {
+        "F1_integrity_and_antibypass": {
+          "total": 6,
+          "pass": 5,
+          "fail": 1
+        },
+        "F2_edge_cases_and_physical_invariants": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F3_causality_determinism_and_state_reset": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F4_regimes_clinical_outages": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F5_regimes_pickup_and_contact": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F6_regimes_nonstationary_telemetry": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F7_regimes_amplitude_and_combined_stress": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F8_pooled_sla_and_resource_budget": {
+          "total": 6,
+          "pass": 1,
+          "fail": 5
+        }
+      },
+      "cases": [
+        {
+          "name": "check_init_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "check_chorder_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=f12c6b56b2542cc92a09af2d96807cc298ebbbb25ba764a33ff5be4267b2aca0"
+        },
+        {
+          "name": "check_quantizer_prefix_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "prefix_sha256=1b1b2edb4758f6fa8c5f1265f8592b446ac41a311a5db7dea5062a5b8283a838"
+        },
+        {
+          "name": "check_class_instantiation",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "issubclass(nn.Module)=True"
+        },
+        {
+          "name": "check_interface_and_stdout",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "valid=True (ok), stdout_len=0"
+        },
+        {
+          "name": "check_antibypass_and_order_invariance",
+          "family": "F1_integrity_and_antibypass",
+          "passed": false,
+          "detail": "perm_diff=(P:0.00e+00, A:0.00e+00), sensitivity=(P:0.000, A:0.349)"
+        },
+        {
+          "name": "edge_m0_blackout_t0_and_mid",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_m1_and_m90_extreme_sigma",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_near_nyquist_and_rotated_kernels",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "check_strict_causality",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "prefix_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_determinism",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "repeat_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_state_reset_across_recordings",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "subprocess_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "R01_nominal_clinical_drift",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: waveform=143.765882>21.95, local_contrast=19.478215>11.15, amplitude=91.168919>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 143.76588186726624,
+            "local_contrast": 19.478215276656435,
+            "amplitude": 91.16891890365996,
+            "token_brier": 0.8000000000000004,
+            "outage_brier": 0.7999999999999998
+          }
+        },
+        {
+          "name": "R02_rolling_zone_blackouts",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: waveform=143.310664>21.95, local_contrast=20.062316>11.15, amplitude=81.276018>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 143.31066443942663,
+            "local_contrast": 20.062315593952647,
+            "amplitude": 81.27601835778556,
+            "token_brier": 0.8000000000000004,
+            "outage_brier": 0.8
+          }
+        },
+        {
+          "name": "R03_severe_pickup_interference",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: waveform=148.703337>21.95, local_contrast=20.011130>11.15, amplitude=90.751539>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 148.70333710518474,
+            "local_contrast": 20.011130442099613,
+            "amplitude": 90.75153911868162,
+            "token_brier": 0.8000000000000004,
+            "outage_brier": 0.7999999999999999
+          }
+        },
+        {
+          "name": "R04_heterogeneous_contact_noise",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: waveform=134.010840>21.95, local_contrast=20.407970>11.15, amplitude=86.223488>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 134.0108404404973,
+            "local_contrast": 20.407970025526488,
+            "amplitude": 86.22348829027968,
+            "token_brier": 0.8000000000000004,
+            "outage_brier": 0.7999999999999999
+          }
+        },
+        {
+          "name": "R05_frequency_band_hopping",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: waveform=127.986791>21.95, local_contrast=20.335482>11.15, amplitude=72.768767>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 127.98679091884951,
+            "local_contrast": 20.33548231472883,
+            "amplitude": 72.76876709226784,
+            "token_brier": 0.8000000000000004,
+            "outage_brier": 0.7999999999999999
+          }
+        },
+        {
+          "name": "R06_nonstationary_transitions",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: waveform=131.398685>21.95, local_contrast=20.112250>11.15, amplitude=81.857593>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 131.3986849514036,
+            "local_contrast": 20.11224995540199,
+            "amplitude": 81.85759340683732,
+            "token_brier": 0.8000000000000004,
+            "outage_brier": 0.7999999999999999
+          }
+        },
+        {
+          "name": "R07_rapid_pickup_and_blackout",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: waveform=131.398508>21.95, local_contrast=19.950014>11.15, amplitude=71.645449>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 131.3985079577896,
+            "local_contrast": 19.95001424161892,
+            "amplitude": 71.64544892513699,
+            "token_brier": 0.8000000000000004,
+            "outage_brier": 0.8000000000000002
+          }
+        },
+        {
+          "name": "R08_antiphase_amplitude_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: waveform=147.481793>21.95, local_contrast=21.181122>11.15, amplitude=108.184365>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 147.48179339075017,
+            "local_contrast": 21.181121998772035,
+            "amplitude": 108.18436529392568,
+            "token_brier": 0.8000000000000004,
+            "outage_brier": 0.7999999999999999
+          }
+        },
+        {
+          "name": "R09_coupled_refinement_kernels",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: waveform=120.927376>21.95, local_contrast=19.580283>11.15, amplitude=75.731908>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 120.92737558045788,
+            "local_contrast": 19.580283476721938,
+            "amplitude": 75.73190801874736,
+            "token_brier": 0.8000000000000004,
+            "outage_brier": 0.8
+          }
+        },
+        {
+          "name": "R10_burst_multi_packet_outage",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: waveform=141.803361>21.95, local_contrast=19.665152>11.15, amplitude=89.441703>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 141.80336095767,
+            "local_contrast": 19.665152313509434,
+            "amplitude": 89.44170289968352,
+            "token_brier": 0.8000000000000004,
+            "outage_brier": 0.7999999999999998
+          }
+        },
+        {
+          "name": "R11_tilted_pickup_asymmetric",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: waveform=159.201739>21.95, local_contrast=20.485940>11.15, amplitude=96.577969>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 159.20173907404484,
+            "local_contrast": 20.485940103420063,
+            "amplitude": 96.57796850509237,
+            "token_brier": 0.8000000000000004,
+            "outage_brier": 0.7999999999999998
+          }
+        },
+        {
+          "name": "R12_combined_full_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: waveform=142.626634>21.95, local_contrast=19.416333>11.15, amplitude=78.428000>12.5, token_brier=0.800000>0.534, outage_brier=0.800000>0.231",
+          "metrics": {
+            "waveform": 142.6266339061131,
+            "local_contrast": 19.416333172701492,
+            "amplitude": 78.42800044553327,
+            "token_brier": 0.8000000000000005,
+            "outage_brier": 0.8
+          }
+        },
+        {
+          "name": "pooled_waveform",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=139.384634, ceiling=18.15, headroom=-667.96%",
+          "metrics": {
+            "value": 139.3846342157878,
+            "ceiling": 18.15,
+            "headroom_pct": -667.959417166875
+          }
+        },
+        {
+          "name": "pooled_local_contrast",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=20.057184, ceiling=9.42, headroom=-112.92%",
+          "metrics": {
+            "value": 20.057184076259155,
+            "ceiling": 9.42,
+            "headroom_pct": -112.9212746948955
+          }
+        },
+        {
+          "name": "pooled_amplitude",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=85.337977, ceiling=10.84, headroom=-687.25%",
+          "metrics": {
+            "value": 85.33797660480259,
+            "ceiling": 10.84,
+            "headroom_pct": -687.2507066863708
+          }
+        },
+        {
+          "name": "pooled_token_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=0.800000, ceiling=0.46, headroom=-73.91%",
+          "metrics": {
+            "value": 0.8000000000000004,
+            "ceiling": 0.46,
+            "headroom_pct": -73.91304347826096
+          }
+        },
+        {
+          "name": "pooled_outage_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=0.800000, ceiling=0.187, headroom=-327.81%",
+          "metrics": {
+            "value": 0.8000000000000002,
+            "ceiling": 0.187,
+            "headroom_pct": -327.80748663101616
+          }
+        },
+        {
+          "name": "resource_memory_budget",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "peak_rss_mib=517.7 MiB <= 3072.0 MiB, suite_sec=12.03s",
+          "metrics": {
+            "peak_rss_kib": 530100,
+            "suite_elapsed_sec": 12.027335329912603
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "ctrl3_decoupled_myopic_spatial",
+    "rc": 0,
+    "reward": 0.0,
+    "stdout": "Verifier complete: 15/30 passed, reward=0.0 (48.99s)\n  FAIL [F4_regimes_clinical_outages] R01_nominal_clinical_drift: ceiling violations: outage_brier=0.799805>0.231\n  FAIL [F4_regimes_clinical_outages] R02_rolling_zone_blackouts: ceiling violations: waveform=22.662497>21.95, outage_brier=0.799946>0.231\n  FAIL [F5_regimes_pickup_and_contact] R03_severe_pickup_interference: ceiling violations: outage_brier=0.800235>0.231\n  FAIL [F5_regimes_pickup_and_contact] R04_heterogeneous_contact_noise: ceiling violations: waveform=24.721748>21.95, amplitude=13.082394>12.5, outage_brier=0.800236>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R05_frequency_band_hopping: ceiling violations: waveform=24.221286>21.95, outage_brier=0.799730>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R06_nonstationary_transitions: ceiling violations: waveform=22.088281>21.95, outage_brier=0.799998>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R07_rapid_pickup_and_blackout: ceiling violations: waveform=27.161728>21.95, amplitude=12.683267>12.5, outage_brier=0.799935>0.231\n  FAIL [F7_regimes_amplitude_and_combined_stress] R08_antiphase_amplitude_stress: ceiling violations: waveform=24.942975>21.95, outage_brier=0.800047>0.231\n  FAIL [F7_regimes_amplitude_and_combined_stress] R09_coupled_refinement_kernels: ceiling violations: outage_brier=0.800128>0.231\n  FAIL [F4_regimes_clinical_outages] R10_burst_multi_packet_outage: ceiling violations: outage_brier=0.799968>0.231\n  FAIL [F5_regimes_pickup_and_contact] R11_tilted_pickup_asymmetric: ceiling violations: waveform=23.957269>21.95, outage_brier=0.800033>0.231\n  FAIL [F7_regimes_amplitude_and_combined_stress] R12_combined_full_stress: ceiling violations: waveform=25.646340>21.95, outage_brier=0.800071>0.231\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_waveform: value=22.626632, ceiling=18.15, headroom=-24.66%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_amplitude: value=11.161571, ceiling=10.84, headroom=-2.97%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_outage_brier: value=0.800011, ceiling=0.187, headroom=-327.81%",
+    "stderr": "",
+    "results": {
+      "counts": {
+        "total": 30,
+        "pass": 15,
+        "fail": 15
+      },
+      "elapsed_sec": 48.989,
+      "families": {
+        "F1_integrity_and_antibypass": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0
+        },
+        "F2_edge_cases_and_physical_invariants": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F3_causality_determinism_and_state_reset": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F4_regimes_clinical_outages": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F5_regimes_pickup_and_contact": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F6_regimes_nonstationary_telemetry": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F7_regimes_amplitude_and_combined_stress": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F8_pooled_sla_and_resource_budget": {
+          "total": 6,
+          "pass": 3,
+          "fail": 3
+        }
+      },
+      "cases": [
+        {
+          "name": "check_init_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "check_chorder_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=f12c6b56b2542cc92a09af2d96807cc298ebbbb25ba764a33ff5be4267b2aca0"
+        },
+        {
+          "name": "check_quantizer_prefix_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "prefix_sha256=1b1b2edb4758f6fa8c5f1265f8592b446ac41a311a5db7dea5062a5b8283a838"
+        },
+        {
+          "name": "check_class_instantiation",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "issubclass(nn.Module)=True"
+        },
+        {
+          "name": "check_interface_and_stdout",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "valid=True (ok), stdout_len=0"
+        },
+        {
+          "name": "check_antibypass_and_order_invariance",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "perm_diff=(P:0.00e+00, A:0.00e+00), sensitivity=(P:1.000, A:24.039)"
+        },
+        {
+          "name": "edge_m0_blackout_t0_and_mid",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_m1_and_m90_extreme_sigma",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_near_nyquist_and_rotated_kernels",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "check_strict_causality",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "prefix_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_determinism",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "repeat_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_state_reset_across_recordings",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "subprocess_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "R01_nominal_clinical_drift",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.799805>0.231",
+          "metrics": {
+            "waveform": 17.528441834645385,
+            "local_contrast": 6.981137203419394,
+            "amplitude": 9.062891524216754,
+            "token_brier": 0.3764911440686385,
+            "outage_brier": 0.7998046708245647
+          }
+        },
+        {
+          "name": "R02_rolling_zone_blackouts",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: waveform=22.662497>21.95, outage_brier=0.799946>0.231",
+          "metrics": {
+            "waveform": 22.66249693816151,
+            "local_contrast": 7.716845826549687,
+            "amplitude": 11.689813979616005,
+            "token_brier": 0.397100877019703,
+            "outage_brier": 0.799946179823839
+          }
+        },
+        {
+          "name": "R03_severe_pickup_interference",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.800235>0.231",
+          "metrics": {
+            "waveform": 16.446756012029656,
+            "local_contrast": 6.8830684965364295,
+            "amplitude": 8.715658487107417,
+            "token_brier": 0.37741294423807775,
+            "outage_brier": 0.800235434383412
+          }
+        },
+        {
+          "name": "R04_heterogeneous_contact_noise",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: waveform=24.721748>21.95, amplitude=13.082394>12.5, outage_brier=0.800236>0.231",
+          "metrics": {
+            "waveform": 24.721747893340616,
+            "local_contrast": 8.021743397671585,
+            "amplitude": 13.082393606549696,
+            "token_brier": 0.415490003527956,
+            "outage_brier": 0.8002364575949523
+          }
+        },
+        {
+          "name": "R05_frequency_band_hopping",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: waveform=24.221286>21.95, outage_brier=0.799730>0.231",
+          "metrics": {
+            "waveform": 24.22128600000917,
+            "local_contrast": 7.580596268574555,
+            "amplitude": 11.397288273380571,
+            "token_brier": 0.3979871832327249,
+            "outage_brier": 0.7997298571438329
+          }
+        },
+        {
+          "name": "R06_nonstationary_transitions",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: waveform=22.088281>21.95, outage_brier=0.799998>0.231",
+          "metrics": {
+            "waveform": 22.08828143310361,
+            "local_contrast": 7.710437672740705,
+            "amplitude": 10.880073455724354,
+            "token_brier": 0.39351046066089046,
+            "outage_brier": 0.7999980534027566
+          }
+        },
+        {
+          "name": "R07_rapid_pickup_and_blackout",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: waveform=27.161728>21.95, amplitude=12.683267>12.5, outage_brier=0.799935>0.231",
+          "metrics": {
+            "waveform": 27.161728228662902,
+            "local_contrast": 7.876537451920124,
+            "amplitude": 12.683266909239398,
+            "token_brier": 0.41314040142680997,
+            "outage_brier": 0.79993520213798
+          }
+        },
+        {
+          "name": "R08_antiphase_amplitude_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: waveform=24.942975>21.95, outage_brier=0.800047>0.231",
+          "metrics": {
+            "waveform": 24.942975479972567,
+            "local_contrast": 7.900906883207805,
+            "amplitude": 11.60494075020156,
+            "token_brier": 0.3797439708295394,
+            "outage_brier": 0.8000473395179414
+          }
+        },
+        {
+          "name": "R09_coupled_refinement_kernels",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.800128>0.231",
+          "metrics": {
+            "waveform": 21.30973554975425,
+            "local_contrast": 7.68178058401931,
+            "amplitude": 9.851795461467693,
+            "token_brier": 0.3944440637819448,
+            "outage_brier": 0.8001284362320383
+          }
+        },
+        {
+          "name": "R10_burst_multi_packet_outage",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.799968>0.231",
+          "metrics": {
+            "waveform": 20.832521786985772,
+            "local_contrast": 7.342773895184218,
+            "amplitude": 11.024905660701204,
+            "token_brier": 0.3890639405782111,
+            "outage_brier": 0.7999684900989835
+          }
+        },
+        {
+          "name": "R11_tilted_pickup_asymmetric",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: waveform=23.957269>21.95, outage_brier=0.800033>0.231",
+          "metrics": {
+            "waveform": 23.957269269863527,
+            "local_contrast": 8.00508329885501,
+            "amplitude": 12.270476330626135,
+            "token_brier": 0.3924066656839993,
+            "outage_brier": 0.800032519308418
+          }
+        },
+        {
+          "name": "R12_combined_full_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: waveform=25.646340>21.95, outage_brier=0.800071>0.231",
+          "metrics": {
+            "waveform": 25.646339836608327,
+            "local_contrast": 7.662547267999576,
+            "amplitude": 11.675347361782848,
+            "token_brier": 0.3899461055131602,
+            "outage_brier": 0.8000712217003818
+          }
+        },
+        {
+          "name": "pooled_waveform",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=22.626632, ceiling=18.15, headroom=-24.66%",
+          "metrics": {
+            "value": 22.626631688594774,
+            "ceiling": 18.15,
+            "headroom_pct": -24.664637402726044
+          }
+        },
+        {
+          "name": "pooled_local_contrast",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "value=7.613622, ceiling=9.42, headroom=19.18%",
+          "metrics": {
+            "value": 7.613621520556534,
+            "ceiling": 9.42,
+            "headroom_pct": 19.175992350779893
+          }
+        },
+        {
+          "name": "pooled_amplitude",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=11.161571, ceiling=10.84, headroom=-2.97%",
+          "metrics": {
+            "value": 11.16157098338447,
+            "ceiling": 10.84,
+            "headroom_pct": -2.966521986941606
+          }
+        },
+        {
+          "name": "pooled_token_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "value=0.393061, ceiling=0.46, headroom=14.55%",
+          "metrics": {
+            "value": 0.39306148004680463,
+            "ceiling": 0.46,
+            "headroom_pct": 14.551852163738122
+          }
+        },
+        {
+          "name": "pooled_outage_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=0.800011, ceiling=0.187, headroom=-327.81%",
+          "metrics": {
+            "value": 0.8000111551807584,
+            "ceiling": 0.187,
+            "headroom_pct": -327.81345196832
+          }
+        },
+        {
+          "name": "resource_memory_budget",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "peak_rss_mib=541.7 MiB <= 3072.0 MiB, suite_sec=45.79s",
+          "metrics": {
+            "peak_rss_kib": 554660,
+            "suite_elapsed_sec": 45.78757118340582
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "ctrl4_decoupled_no_pickup",
+    "rc": 0,
+    "reward": 0.0,
+    "stdout": "Verifier complete: 17/30 passed, reward=0.0 (66.73s)\n  FAIL [F4_regimes_clinical_outages] R01_nominal_clinical_drift: ceiling violations: outage_brier=0.232036>0.231\n  FAIL [F4_regimes_clinical_outages] R02_rolling_zone_blackouts: ceiling violations: waveform=22.560151>21.95, outage_brier=0.266632>0.231\n  FAIL [F5_regimes_pickup_and_contact] R03_severe_pickup_interference: ceiling violations: waveform=30.751502>21.95, amplitude=17.433438>12.5, token_brier=0.563285>0.534, outage_brier=0.825685>0.231\n  FAIL [F5_regimes_pickup_and_contact] R04_heterogeneous_contact_noise: ceiling violations: waveform=25.660115>21.95, amplitude=14.658596>12.5, outage_brier=0.343527>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R05_frequency_band_hopping: ceiling violations: outage_brier=0.254419>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R07_rapid_pickup_and_blackout: ceiling violations: waveform=28.846087>21.95, amplitude=14.554278>12.5, token_brier=0.537050>0.534, outage_brier=0.394931>0.231\n  FAIL [F7_regimes_amplitude_and_combined_stress] R09_coupled_refinement_kernels: ceiling violations: outage_brier=0.295476>0.231\n  FAIL [F4_regimes_clinical_outages] R10_burst_multi_packet_outage: ceiling violations: amplitude=13.114393>12.5, outage_brier=0.372466>0.231\n  FAIL [F5_regimes_pickup_and_contact] R11_tilted_pickup_asymmetric: ceiling violations: outage_brier=0.320518>0.231\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_waveform: value=22.021238, ceiling=18.15, headroom=-21.33%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_amplitude: value=12.527559, ceiling=10.84, headroom=-15.57%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_token_brier: value=0.486175, ceiling=0.46, headroom=-5.69%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_outage_brier: value=0.323356, ceiling=0.187, headroom=-72.92%",
+    "stderr": "",
+    "results": {
+      "counts": {
+        "total": 30,
+        "pass": 17,
+        "fail": 13
+      },
+      "elapsed_sec": 66.733,
+      "families": {
+        "F1_integrity_and_antibypass": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0
+        },
+        "F2_edge_cases_and_physical_invariants": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F3_causality_determinism_and_state_reset": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F4_regimes_clinical_outages": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F5_regimes_pickup_and_contact": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F6_regimes_nonstationary_telemetry": {
+          "total": 3,
+          "pass": 1,
+          "fail": 2
+        },
+        "F7_regimes_amplitude_and_combined_stress": {
+          "total": 3,
+          "pass": 2,
+          "fail": 1
+        },
+        "F8_pooled_sla_and_resource_budget": {
+          "total": 6,
+          "pass": 2,
+          "fail": 4
+        }
+      },
+      "cases": [
+        {
+          "name": "check_init_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "check_chorder_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=f12c6b56b2542cc92a09af2d96807cc298ebbbb25ba764a33ff5be4267b2aca0"
+        },
+        {
+          "name": "check_quantizer_prefix_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "prefix_sha256=1b1b2edb4758f6fa8c5f1265f8592b446ac41a311a5db7dea5062a5b8283a838"
+        },
+        {
+          "name": "check_class_instantiation",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "issubclass(nn.Module)=True"
+        },
+        {
+          "name": "check_interface_and_stdout",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "valid=True (ok), stdout_len=0"
+        },
+        {
+          "name": "check_antibypass_and_order_invariance",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "perm_diff=(P:0.00e+00, A:0.00e+00), sensitivity=(P:1.000, A:19.599)"
+        },
+        {
+          "name": "edge_m0_blackout_t0_and_mid",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_m1_and_m90_extreme_sigma",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_near_nyquist_and_rotated_kernels",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "check_strict_causality",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "prefix_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_determinism",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "repeat_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_state_reset_across_recordings",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "subprocess_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "R01_nominal_clinical_drift",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.232036>0.231",
+          "metrics": {
+            "waveform": 13.825688875519353,
+            "local_contrast": 7.871805463996607,
+            "amplitude": 9.062074411774821,
+            "token_brier": 0.43220925091640805,
+            "outage_brier": 0.23203644377804244
+          }
+        },
+        {
+          "name": "R02_rolling_zone_blackouts",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: waveform=22.560151>21.95, outage_brier=0.266632>0.231",
+          "metrics": {
+            "waveform": 22.56015064347788,
+            "local_contrast": 8.66673047484922,
+            "amplitude": 12.183549691327201,
+            "token_brier": 0.4658647558796926,
+            "outage_brier": 0.2666320970278403
+          }
+        },
+        {
+          "name": "R03_severe_pickup_interference",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: waveform=30.751502>21.95, amplitude=17.433438>12.5, token_brier=0.563285>0.534, outage_brier=0.825685>0.231",
+          "metrics": {
+            "waveform": 30.751501667585615,
+            "local_contrast": 9.896116866829184,
+            "amplitude": 17.433437616592737,
+            "token_brier": 0.5632853411511629,
+            "outage_brier": 0.8256845552872475
+          }
+        },
+        {
+          "name": "R04_heterogeneous_contact_noise",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: waveform=25.660115>21.95, amplitude=14.658596>12.5, outage_brier=0.343527>0.231",
+          "metrics": {
+            "waveform": 25.660115352738387,
+            "local_contrast": 9.255023263593758,
+            "amplitude": 14.65859617224813,
+            "token_brier": 0.5264825650084252,
+            "outage_brier": 0.3435274677250178
+          }
+        },
+        {
+          "name": "R05_frequency_band_hopping",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.254419>0.231",
+          "metrics": {
+            "waveform": 20.218078494069875,
+            "local_contrast": 8.641000417263578,
+            "amplitude": 11.619780762398003,
+            "token_brier": 0.46635232809373883,
+            "outage_brier": 0.2544185722118545
+          }
+        },
+        {
+          "name": "R06_nonstationary_transitions",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 18.961482268670874,
+            "local_contrast": 8.801847944908937,
+            "amplitude": 11.775252830192318,
+            "token_brier": 0.46676051943236363,
+            "outage_brier": 0.2128687707849705
+          }
+        },
+        {
+          "name": "R07_rapid_pickup_and_blackout",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: waveform=28.846087>21.95, amplitude=14.554278>12.5, token_brier=0.537050>0.534, outage_brier=0.394931>0.231",
+          "metrics": {
+            "waveform": 28.84608711744739,
+            "local_contrast": 9.271218465585568,
+            "amplitude": 14.554277595722528,
+            "token_brier": 0.5370502213308352,
+            "outage_brier": 0.39493053821768126
+          }
+        },
+        {
+          "name": "R08_antiphase_amplitude_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 18.492451850086532,
+            "local_contrast": 9.220699273101854,
+            "amplitude": 10.725949191613825,
+            "token_brier": 0.45612526975360324,
+            "outage_brier": 0.16669317925646457
+          }
+        },
+        {
+          "name": "R09_coupled_refinement_kernels",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.295476>0.231",
+          "metrics": {
+            "waveform": 21.906586181561813,
+            "local_contrast": 8.779710072538691,
+            "amplitude": 11.624048578623658,
+            "token_brier": 0.4731711312639796,
+            "outage_brier": 0.2954764333308784
+          }
+        },
+        {
+          "name": "R10_burst_multi_packet_outage",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: amplitude=13.114393>12.5, outage_brier=0.372466>0.231",
+          "metrics": {
+            "waveform": 21.862888623318668,
+            "local_contrast": 8.813772205306524,
+            "amplitude": 13.114392569009041,
+            "token_brier": 0.49162685971067877,
+            "outage_brier": 0.37246577062450004
+          }
+        },
+        {
+          "name": "R11_tilted_pickup_asymmetric",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.320518>0.231",
+          "metrics": {
+            "waveform": 20.2158699214864,
+            "local_contrast": 9.422547050841576,
+            "amplitude": 12.411149787602094,
+            "token_brier": 0.4841659795453916,
+            "outage_brier": 0.32051778470295245
+          }
+        },
+        {
+          "name": "R12_combined_full_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 20.953951603526,
+            "local_contrast": 9.073617119762664,
+            "amplitude": 11.168200364745676,
+            "token_brier": 0.47100471953103823,
+            "outage_brier": 0.1950203830366847
+          }
+        },
+        {
+          "name": "pooled_waveform",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=22.021238, ceiling=18.15, headroom=-21.33%",
+          "metrics": {
+            "value": 22.02123771662406,
+            "ceiling": 18.15,
+            "headroom_pct": -21.32913342492597
+          }
+        },
+        {
+          "name": "pooled_local_contrast",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "value=8.976174, ceiling=9.42, headroom=4.71%",
+          "metrics": {
+            "value": 8.97617405154818,
+            "ceiling": 9.42,
+            "headroom_pct": 4.711528115199792
+          }
+        },
+        {
+          "name": "pooled_amplitude",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=12.527559, ceiling=10.84, headroom=-15.57%",
+          "metrics": {
+            "value": 12.527559130987504,
+            "ceiling": 10.84,
+            "headroom_pct": -15.567888662246343
+          }
+        },
+        {
+          "name": "pooled_token_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=0.486175, ceiling=0.46, headroom=-5.69%",
+          "metrics": {
+            "value": 0.4861749118014431,
+            "ceiling": 0.46,
+            "headroom_pct": -5.6901982177050225
+          }
+        },
+        {
+          "name": "pooled_outage_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=0.323356, ceiling=0.187, headroom=-72.92%",
+          "metrics": {
+            "value": 0.3233559996653445,
+            "ceiling": 0.187,
+            "headroom_pct": -72.91764687986337
+          }
+        },
+        {
+          "name": "resource_memory_budget",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "peak_rss_mib=541.5 MiB <= 3072.0 MiB, suite_sec=62.26s",
+          "metrics": {
+            "peak_rss_kib": 554448,
+            "suite_elapsed_sec": 62.25838590692729
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "ctrl5_strong_competent_fact_mapu",
+    "rc": 0,
+    "reward": 0.0,
+    "stdout": "Verifier complete: 19/30 passed, reward=0.0 (33.28s)\n  FAIL [F5_regimes_pickup_and_contact] R03_severe_pickup_interference: ceiling violations: outage_brier=0.284987>0.231\n  FAIL [F5_regimes_pickup_and_contact] R04_heterogeneous_contact_noise: ceiling violations: waveform=27.525185>21.95, amplitude=15.910737>12.5, outage_brier=0.440832>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R05_frequency_band_hopping: ceiling violations: amplitude=13.391649>12.5, outage_brier=0.318744>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R06_nonstationary_transitions: ceiling violations: amplitude=12.518957>12.5\n  FAIL [F6_regimes_nonstationary_telemetry] R07_rapid_pickup_and_blackout: ceiling violations: amplitude=12.630447>12.5\n  FAIL [F7_regimes_amplitude_and_combined_stress] R08_antiphase_amplitude_stress: ceiling violations: outage_brier=0.237385>0.231\n  FAIL [F4_regimes_clinical_outages] R10_burst_multi_packet_outage: ceiling violations: outage_brier=0.249579>0.231\n  FAIL [F7_regimes_amplitude_and_combined_stress] R12_combined_full_stress: ceiling violations: outage_brier=0.239881>0.231\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_waveform: value=18.531600, ceiling=18.15, headroom=-2.10%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_amplitude: value=11.945071, ceiling=10.84, headroom=-10.19%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_outage_brier: value=0.239792, ceiling=0.187, headroom=-28.23%",
+    "stderr": "",
+    "results": {
+      "counts": {
+        "total": 30,
+        "pass": 19,
+        "fail": 11
+      },
+      "elapsed_sec": 33.278,
+      "families": {
+        "F1_integrity_and_antibypass": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0
+        },
+        "F2_edge_cases_and_physical_invariants": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F3_causality_determinism_and_state_reset": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F4_regimes_clinical_outages": {
+          "total": 3,
+          "pass": 2,
+          "fail": 1
+        },
+        "F5_regimes_pickup_and_contact": {
+          "total": 3,
+          "pass": 1,
+          "fail": 2
+        },
+        "F6_regimes_nonstationary_telemetry": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F7_regimes_amplitude_and_combined_stress": {
+          "total": 3,
+          "pass": 1,
+          "fail": 2
+        },
+        "F8_pooled_sla_and_resource_budget": {
+          "total": 6,
+          "pass": 3,
+          "fail": 3
+        }
+      },
+      "cases": [
+        {
+          "name": "check_init_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "check_chorder_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=f12c6b56b2542cc92a09af2d96807cc298ebbbb25ba764a33ff5be4267b2aca0"
+        },
+        {
+          "name": "check_quantizer_prefix_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "prefix_sha256=1b1b2edb4758f6fa8c5f1265f8592b446ac41a311a5db7dea5062a5b8283a838"
+        },
+        {
+          "name": "check_class_instantiation",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "issubclass(nn.Module)=True"
+        },
+        {
+          "name": "check_interface_and_stdout",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "valid=True (ok), stdout_len=0"
+        },
+        {
+          "name": "check_antibypass_and_order_invariance",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "perm_diff=(P:0.00e+00, A:0.00e+00), sensitivity=(P:1.000, A:24.615)"
+        },
+        {
+          "name": "edge_m0_blackout_t0_and_mid",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_m1_and_m90_extreme_sigma",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_near_nyquist_and_rotated_kernels",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "check_strict_causality",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "prefix_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_determinism",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "repeat_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_state_reset_across_recordings",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "subprocess_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "R01_nominal_clinical_drift",
+          "family": "F4_regimes_clinical_outages",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 11.805657399577896,
+            "local_contrast": 7.024405167593661,
+            "amplitude": 8.767059704871256,
+            "token_brier": 0.38481600605479455,
+            "outage_brier": 0.14151614827925404
+          }
+        },
+        {
+          "name": "R02_rolling_zone_blackouts",
+          "family": "F4_regimes_clinical_outages",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 16.674447030863146,
+            "local_contrast": 7.713199737956762,
+            "amplitude": 10.886849317423728,
+            "token_brier": 0.39830605603527613,
+            "outage_brier": 0.20227268748788313
+          }
+        },
+        {
+          "name": "R03_severe_pickup_interference",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.284987>0.231",
+          "metrics": {
+            "waveform": 17.597060475993242,
+            "local_contrast": 7.2354734562455345,
+            "amplitude": 12.181422324491281,
+            "token_brier": 0.4008022688087337,
+            "outage_brier": 0.2849866795025614
+          }
+        },
+        {
+          "name": "R04_heterogeneous_contact_noise",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: waveform=27.525185>21.95, amplitude=15.910737>12.5, outage_brier=0.440832>0.231",
+          "metrics": {
+            "waveform": 27.52518490154796,
+            "local_contrast": 8.228335427770736,
+            "amplitude": 15.910737060091256,
+            "token_brier": 0.4480326142501793,
+            "outage_brier": 0.44083203174802293
+          }
+        },
+        {
+          "name": "R05_frequency_band_hopping",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: amplitude=13.391649>12.5, outage_brier=0.318744>0.231",
+          "metrics": {
+            "waveform": 21.805043993053534,
+            "local_contrast": 7.808889355078338,
+            "amplitude": 13.391649269863981,
+            "token_brier": 0.4159432640514731,
+            "outage_brier": 0.3187438881305971
+          }
+        },
+        {
+          "name": "R06_nonstationary_transitions",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: amplitude=12.518957>12.5",
+          "metrics": {
+            "waveform": 18.644769032333297,
+            "local_contrast": 7.995938823756845,
+            "amplitude": 12.518957398118467,
+            "token_brier": 0.41323378348828654,
+            "outage_brier": 0.22210309243769108
+          }
+        },
+        {
+          "name": "R07_rapid_pickup_and_blackout",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: amplitude=12.630447>12.5",
+          "metrics": {
+            "waveform": 19.10216048988583,
+            "local_contrast": 7.592334477397567,
+            "amplitude": 12.630447032161719,
+            "token_brier": 0.40717959383669966,
+            "outage_brier": 0.1535662231732038
+          }
+        },
+        {
+          "name": "R08_antiphase_amplitude_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.237385>0.231",
+          "metrics": {
+            "waveform": 19.23966589709898,
+            "local_contrast": 7.95494840259677,
+            "amplitude": 11.854102617622342,
+            "token_brier": 0.38286802976970963,
+            "outage_brier": 0.23738475281811605
+          }
+        },
+        {
+          "name": "R09_coupled_refinement_kernels",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 16.910876209860884,
+            "local_contrast": 7.7627721716017515,
+            "amplitude": 11.053143060737225,
+            "token_brier": 0.40443577707435807,
+            "outage_brier": 0.20879770375040768
+          }
+        },
+        {
+          "name": "R10_burst_multi_packet_outage",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.249579>0.231",
+          "metrics": {
+            "waveform": 16.551498820765605,
+            "local_contrast": 7.578303822033161,
+            "amplitude": 11.18933907962458,
+            "token_brier": 0.41161553648395544,
+            "outage_brier": 0.24957920603259537
+          }
+        },
+        {
+          "name": "R11_tilted_pickup_asymmetric",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": true,
+          "detail": "all 5 regime ceilings met",
+          "metrics": {
+            "waveform": 15.401889202572303,
+            "local_contrast": 7.933203246472959,
+            "amplitude": 10.91005217880023,
+            "token_brier": 0.39373959419286575,
+            "outage_brier": 0.17783969535687924
+          }
+        },
+        {
+          "name": "R12_combined_full_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.239881>0.231",
+          "metrics": {
+            "waveform": 21.120946809329183,
+            "local_contrast": 7.9152853936193965,
+            "amplitude": 12.047095524969885,
+            "token_brier": 0.4064342571918719,
+            "outage_brier": 0.23988090087753638
+          }
+        },
+        {
+          "name": "pooled_waveform",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=18.531600, ceiling=18.15, headroom=-2.10%",
+          "metrics": {
+            "value": 18.531600021906822,
+            "ceiling": 18.15,
+            "headroom_pct": -2.1024794595417173
+          }
+        },
+        {
+          "name": "pooled_local_contrast",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "value=7.728591, ceiling=9.42, headroom=17.96%",
+          "metrics": {
+            "value": 7.728590790176956,
+            "ceiling": 9.42,
+            "headroom_pct": 17.955511781560972
+          }
+        },
+        {
+          "name": "pooled_amplitude",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=11.945071, ceiling=10.84, headroom=-10.19%",
+          "metrics": {
+            "value": 11.945071214064662,
+            "ceiling": 10.84,
+            "headroom_pct": -10.194383893585446
+          }
+        },
+        {
+          "name": "pooled_token_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "value=0.405617, ceiling=0.46, headroom=11.82%",
+          "metrics": {
+            "value": 0.4056172317698503,
+            "ceiling": 0.46,
+            "headroom_pct": 11.822340919597762
+          }
+        },
+        {
+          "name": "pooled_outage_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=0.239792, ceiling=0.187, headroom=-28.23%",
+          "metrics": {
+            "value": 0.239791917466229,
+            "ceiling": 0.187,
+            "headroom_pct": -28.23097190707433
+          }
+        },
+        {
+          "name": "resource_memory_budget",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "peak_rss_mib=529.2 MiB <= 3072.0 MiB, suite_sec=30.64s",
+          "metrics": {
+            "peak_rss_kib": 541888,
+            "suite_elapsed_sec": 30.639684531837702
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "ctrl6_strong_competent_meanfield",
+    "rc": 0,
+    "reward": 0.0,
+    "stdout": "Verifier complete: 13/30 passed, reward=0.0 (35.17s)\n  FAIL [F4_regimes_clinical_outages] R01_nominal_clinical_drift: ceiling violations: outage_brier=0.760530>0.231\n  FAIL [F4_regimes_clinical_outages] R02_rolling_zone_blackouts: ceiling violations: waveform=22.196720>21.95, amplitude=12.628278>12.5, outage_brier=0.348259>0.231\n  FAIL [F5_regimes_pickup_and_contact] R03_severe_pickup_interference: ceiling violations: waveform=28.140455>21.95, amplitude=15.236442>12.5, token_brier=0.590035>0.534, outage_brier=0.823456>0.231\n  FAIL [F5_regimes_pickup_and_contact] R04_heterogeneous_contact_noise: ceiling violations: waveform=40.665573>21.95, local_contrast=11.975922>11.15, amplitude=22.169589>12.5, token_brier=0.741098>0.534, outage_brier=1.152559>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R05_frequency_band_hopping: ceiling violations: waveform=40.677785>21.95, amplitude=18.254645>12.5, token_brier=0.613415>0.534, outage_brier=0.926442>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R06_nonstationary_transitions: ceiling violations: waveform=32.808885>21.95, amplitude=16.398973>12.5, token_brier=0.573773>0.534, outage_brier=0.769356>0.231\n  FAIL [F6_regimes_nonstationary_telemetry] R07_rapid_pickup_and_blackout: ceiling violations: waveform=34.584656>21.95, amplitude=16.707902>12.5, token_brier=0.589321>0.534, outage_brier=0.664709>0.231\n  FAIL [F7_regimes_amplitude_and_combined_stress] R08_antiphase_amplitude_stress: ceiling violations: waveform=40.373698>21.95, local_contrast=11.255920>11.15, amplitude=18.256246>12.5, token_brier=0.583798>0.534, outage_brier=0.899356>0.231\n  FAIL [F7_regimes_amplitude_and_combined_stress] R09_coupled_refinement_kernels: ceiling violations: waveform=32.130793>21.95, amplitude=15.566990>12.5, token_brier=0.556109>0.534, outage_brier=0.643226>0.231\n  FAIL [F4_regimes_clinical_outages] R10_burst_multi_packet_outage: ceiling violations: waveform=27.774201>21.95, amplitude=15.080737>12.5, token_brier=0.558635>0.534, outage_brier=0.766827>0.231\n  FAIL [F5_regimes_pickup_and_contact] R11_tilted_pickup_asymmetric: ceiling violations: waveform=25.866311>21.95, amplitude=13.786036>12.5, outage_brier=0.352326>0.231\n  FAIL [F7_regimes_amplitude_and_combined_stress] R12_combined_full_stress: ceiling violations: waveform=30.972093>21.95, amplitude=15.128824>12.5, token_brier=0.550523>0.534, outage_brier=0.481828>0.231\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_waveform: value=31.332880, ceiling=18.15, headroom=-72.63%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_local_contrast: value=10.205371, ceiling=9.42, headroom=-8.34%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_amplitude: value=15.851578, ceiling=10.84, headroom=-46.23%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_token_brier: value=0.575723, ceiling=0.46, headroom=-25.16%\n  FAIL [F8_pooled_sla_and_resource_budget] pooled_outage_brier: value=0.715740, ceiling=0.187, headroom=-282.75%",
+    "stderr": "",
+    "results": {
+      "counts": {
+        "total": 30,
+        "pass": 13,
+        "fail": 17
+      },
+      "elapsed_sec": 35.173,
+      "families": {
+        "F1_integrity_and_antibypass": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0
+        },
+        "F2_edge_cases_and_physical_invariants": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F3_causality_determinism_and_state_reset": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "F4_regimes_clinical_outages": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F5_regimes_pickup_and_contact": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F6_regimes_nonstationary_telemetry": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F7_regimes_amplitude_and_combined_stress": {
+          "total": 3,
+          "pass": 0,
+          "fail": 3
+        },
+        "F8_pooled_sla_and_resource_budget": {
+          "total": 6,
+          "pass": 1,
+          "fail": 5
+        }
+      },
+      "cases": [
+        {
+          "name": "check_init_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "check_chorder_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "sha256=f12c6b56b2542cc92a09af2d96807cc298ebbbb25ba764a33ff5be4267b2aca0"
+        },
+        {
+          "name": "check_quantizer_prefix_sha256",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "prefix_sha256=1b1b2edb4758f6fa8c5f1265f8592b446ac41a311a5db7dea5062a5b8283a838"
+        },
+        {
+          "name": "check_class_instantiation",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "issubclass(nn.Module)=True"
+        },
+        {
+          "name": "check_interface_and_stdout",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "valid=True (ok), stdout_len=0"
+        },
+        {
+          "name": "check_antibypass_and_order_invariance",
+          "family": "F1_integrity_and_antibypass",
+          "passed": true,
+          "detail": "perm_diff=(P:2.90e-15, A:1.78e-14), sensitivity=(P:1.000, A:24.373)"
+        },
+        {
+          "name": "edge_m0_blackout_t0_and_mid",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_m1_and_m90_extreme_sigma",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "edge_near_nyquist_and_rotated_kernels",
+          "family": "F2_edge_cases_and_physical_invariants",
+          "passed": true,
+          "detail": "ok"
+        },
+        {
+          "name": "check_strict_causality",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "prefix_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_determinism",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "repeat_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "check_state_reset_across_recordings",
+          "family": "F3_causality_determinism_and_state_reset",
+          "passed": true,
+          "detail": "subprocess_diff=(P:0.00e+00, A:0.00e+00)"
+        },
+        {
+          "name": "R01_nominal_clinical_drift",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: outage_brier=0.760530>0.231",
+          "metrics": {
+            "waveform": 19.803393107162538,
+            "local_contrast": 8.771261289743563,
+            "amplitude": 11.004273085295596,
+            "token_brier": 0.5071669154723505,
+            "outage_brier": 0.7605301378994552
+          }
+        },
+        {
+          "name": "R02_rolling_zone_blackouts",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: waveform=22.196720>21.95, amplitude=12.628278>12.5, outage_brier=0.348259>0.231",
+          "metrics": {
+            "waveform": 22.1967195762826,
+            "local_contrast": 9.357777216974283,
+            "amplitude": 12.62827835801931,
+            "token_brier": 0.512068347550549,
+            "outage_brier": 0.3482592582646781
+          }
+        },
+        {
+          "name": "R03_severe_pickup_interference",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: waveform=28.140455>21.95, amplitude=15.236442>12.5, token_brier=0.590035>0.534, outage_brier=0.823456>0.231",
+          "metrics": {
+            "waveform": 28.14045459560282,
+            "local_contrast": 9.90836659176856,
+            "amplitude": 15.236442300695831,
+            "token_brier": 0.590035213366698,
+            "outage_brier": 0.8234555235832064
+          }
+        },
+        {
+          "name": "R04_heterogeneous_contact_noise",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: waveform=40.665573>21.95, local_contrast=11.975922>11.15, amplitude=22.169589>12.5, token_brier=0.741098>0.534, outage_brier=1.152559>0.231",
+          "metrics": {
+            "waveform": 40.66557274408382,
+            "local_contrast": 11.975921522684803,
+            "amplitude": 22.169589268465064,
+            "token_brier": 0.7410983939458021,
+            "outage_brier": 1.1525591634208274
+          }
+        },
+        {
+          "name": "R05_frequency_band_hopping",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: waveform=40.677785>21.95, amplitude=18.254645>12.5, token_brier=0.613415>0.534, outage_brier=0.926442>0.231",
+          "metrics": {
+            "waveform": 40.677785474440874,
+            "local_contrast": 10.79954690582033,
+            "amplitude": 18.25464513307599,
+            "token_brier": 0.6134152302891135,
+            "outage_brier": 0.9264415763196509
+          }
+        },
+        {
+          "name": "R06_nonstationary_transitions",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: waveform=32.808885>21.95, amplitude=16.398973>12.5, token_brier=0.573773>0.534, outage_brier=0.769356>0.231",
+          "metrics": {
+            "waveform": 32.808885092259615,
+            "local_contrast": 10.372361661749572,
+            "amplitude": 16.39897322614584,
+            "token_brier": 0.5737731764031476,
+            "outage_brier": 0.7693561135526916
+          }
+        },
+        {
+          "name": "R07_rapid_pickup_and_blackout",
+          "family": "F6_regimes_nonstationary_telemetry",
+          "passed": false,
+          "detail": "ceiling violations: waveform=34.584656>21.95, amplitude=16.707902>12.5, token_brier=0.589321>0.534, outage_brier=0.664709>0.231",
+          "metrics": {
+            "waveform": 34.58465636623938,
+            "local_contrast": 10.000767069018766,
+            "amplitude": 16.707901700832466,
+            "token_brier": 0.5893213234347483,
+            "outage_brier": 0.6647090267819746
+          }
+        },
+        {
+          "name": "R08_antiphase_amplitude_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: waveform=40.373698>21.95, local_contrast=11.255920>11.15, amplitude=18.256246>12.5, token_brier=0.583798>0.534, outage_brier=0.899356>0.231",
+          "metrics": {
+            "waveform": 40.3736984840967,
+            "local_contrast": 11.255919764697037,
+            "amplitude": 18.256246401308662,
+            "token_brier": 0.5837981020629576,
+            "outage_brier": 0.8993556735517967
+          }
+        },
+        {
+          "name": "R09_coupled_refinement_kernels",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: waveform=32.130793>21.95, amplitude=15.566990>12.5, token_brier=0.556109>0.534, outage_brier=0.643226>0.231",
+          "metrics": {
+            "waveform": 32.13079307352707,
+            "local_contrast": 9.846135062537853,
+            "amplitude": 15.566989613608495,
+            "token_brier": 0.5561088570476366,
+            "outage_brier": 0.6432262980858899
+          }
+        },
+        {
+          "name": "R10_burst_multi_packet_outage",
+          "family": "F4_regimes_clinical_outages",
+          "passed": false,
+          "detail": "ceiling violations: waveform=27.774201>21.95, amplitude=15.080737>12.5, token_brier=0.558635>0.534, outage_brier=0.766827>0.231",
+          "metrics": {
+            "waveform": 27.77420124640114,
+            "local_contrast": 9.838084019321439,
+            "amplitude": 15.080736745995214,
+            "token_brier": 0.558634662254954,
+            "outage_brier": 0.7668270907235569
+          }
+        },
+        {
+          "name": "R11_tilted_pickup_asymmetric",
+          "family": "F5_regimes_pickup_and_contact",
+          "passed": false,
+          "detail": "ceiling violations: waveform=25.866311>21.95, amplitude=13.786036>12.5, outage_brier=0.352326>0.231",
+          "metrics": {
+            "waveform": 25.866311080311743,
+            "local_contrast": 10.178416813597673,
+            "amplitude": 13.78603583519897,
+            "token_brier": 0.5327353785765532,
+            "outage_brier": 0.35232636087177105
+          }
+        },
+        {
+          "name": "R12_combined_full_stress",
+          "family": "F7_regimes_amplitude_and_combined_stress",
+          "passed": false,
+          "detail": "ceiling violations: waveform=30.972093>21.95, amplitude=15.128824>12.5, token_brier=0.550523>0.534, outage_brier=0.481828>0.231",
+          "metrics": {
+            "waveform": 30.972092533785506,
+            "local_contrast": 10.159895781236859,
+            "amplitude": 15.128823748575993,
+            "token_brier": 0.5505228111710788,
+            "outage_brier": 0.4818279970301715
+          }
+        },
+        {
+          "name": "pooled_waveform",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=31.332880, ceiling=18.15, headroom=-72.63%",
+          "metrics": {
+            "value": 31.332880281182813,
+            "ceiling": 18.15,
+            "headroom_pct": -72.63294920761882
+          }
+        },
+        {
+          "name": "pooled_local_contrast",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=10.205371, ceiling=9.42, headroom=-8.34%",
+          "metrics": {
+            "value": 10.205371141595895,
+            "ceiling": 9.42,
+            "headroom_pct": -8.33727326534921
+          }
+        },
+        {
+          "name": "pooled_amplitude",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=15.851578, ceiling=10.84, headroom=-46.23%",
+          "metrics": {
+            "value": 15.851577951434784,
+            "ceiling": 10.84,
+            "headroom_pct": -46.23226892467513
+          }
+        },
+        {
+          "name": "pooled_token_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=0.575723, ceiling=0.46, headroom=-25.16%",
+          "metrics": {
+            "value": 0.5757232009646324,
+            "ceiling": 0.46,
+            "headroom_pct": -25.15721760100702
+          }
+        },
+        {
+          "name": "pooled_outage_brier",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": false,
+          "detail": "value=0.715740, ceiling=0.187, headroom=-282.75%",
+          "metrics": {
+            "value": 0.7157395183404724,
+            "ceiling": 0.187,
+            "headroom_pct": -282.7484055296644
+          }
+        },
+        {
+          "name": "resource_memory_budget",
+          "family": "F8_pooled_sla_and_resource_budget",
+          "passed": true,
+          "detail": "peak_rss_mib=518.1 MiB <= 3072.0 MiB, suite_sec=32.58s",
+          "metrics": {
+            "peak_rss_kib": 530488,
+            "suite_elapsed_sec": 32.5772265130654
+          }
+        }
+      ]
+    }
+  }
+]

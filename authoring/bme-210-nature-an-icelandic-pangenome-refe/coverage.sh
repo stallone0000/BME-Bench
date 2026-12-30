@@ -4,12 +4,10 @@ set -eu
 cd /workspace
 /solution/solve.sh
 g++ -O0 --coverage -std=c++17 src/*.cpp -o mapper
-python3 -B - <<'PY' >/tmp/families
-import sys
-sys.path.insert(0,'/tests')
-from suite import batch
-sys.stdout.buffer.write(batch(10921,6,1)[0])
-PY
+g++ -O2 -std=c++17 /tests/gen_suite.cpp -o /tmp/generate
+/tmp/generate /tmp 1 10921
+cp /tmp/regime_4.in /tmp/families
+head -2 /tmp/families
 ./mapper </tmp/families >/dev/null
 gcov -f mapper-*.gcno >/dev/null
 for module in sketch sketch_cache sequence_utils alignment_utils; do

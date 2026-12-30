@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+cd /workspace
+if [[ $1 == oracle ]]; then
+    bash /solution/solve.sh >&2
+elif [[ $1 != nop ]]; then
+    cp /private/a-controls/"$1"/*.py sfs/
+fi
+bash /tests/test.sh >&2
+cat /logs/verifier/results.json
+echo "reward=$(cat /logs/verifier/reward.txt)" >&2
+echo "peak=$(cat /sys/fs/cgroup/memory.peak)" >&2

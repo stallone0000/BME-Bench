@@ -1,0 +1,117 @@
+"""Online linkage of mapped fragments and split-library observations."""
+from collections import defaultdict, Counter
+from math import log
+from families import UMIFilter
+from caller import lib, Array, profile
+
+
+def variants(u):
+    if len(u) == 9:
+        yield u
+        for i in range(9):
+            for x in b'ACGT':
+                yield u[:i]+bytes([x])+u[i+1:]
+    elif len(u) == 8:
+        for i in range(9):
+            for x in b'ACGT':
+                yield u[:i]+bytes([x])+u[i:]
+    elif len(u) == 10:
+        for i in range(10):
+            yield u[:i]+u[i+1:]
+
+
+def affinity(a,b):
+    left, right = a.corrected_exons,b.corrected_exons
+    d = abs(left[-1][1]-right[-1][1])
+    if d>8 or left[-2][1]!=right[-2][1] or left[-1][0]!=right[-1][0]:
+        return -100
+    w,u,_ = a.evidence
+    v,t,_ = b.evidence
+    common = max((w[k]+v[k] for k in w if k in v),default=-100)
+    if common < -13:
+        return -100
+    exact = abs(left[0][0]-right[0][0])<=8
+    return common + 3.9*exact - 2.6*lib.distance9(u,t) - d*.16
+
+
+def infer(group, sr, old):
+    rows = [m.evidence for m in group]
+    scores = {b:sum(w.get(b,-17) for w,_,_ in rows)
+              for b in set().union(*(w for w,_,_ in rows))}
+    top = max(scores,key=lambda b:(scores[b],b))
+    best = float('-inf')
+    answer = None
+    # A new molecule has a uniform UMI prior. A library observation is an
+    # alternative prior concentrated on one sequence, diluted by local depth.
+    for b,score in sorted(scores.items()):
+        if score < scores[top]-14:
+            continue
+        libset = sr[b]
+        pool = set(libset)
+        profiles = []
+        for _,_,raw in rows:
+            p,u = profile(raw,b)
+            profiles.append(p)
+            pool.update(variants(u))
+            if len(u)!=9:
+                pool.update(variants((u+b'AA')[:9]))
+                pool.update(variants((b'AA'+u)[-9:]))
+        pool = sorted(x for x in pool if b'T' not in x[7:])
+        if not pool:
+            continue
+        n = len(pool)
+        votes = (Array*n)()
+        cand = b''.join(pool)
+        for p in profiles:
+            lib.relative(p,cand,n,votes)
+        for u,v in zip(pool,votes):
+            if u in libset:
+                v += 10.4 - log(len(libset)+1) + .48*log(libset[u])
+            value = v+score+min(2.5,old[b,u]*1.1)
+            if value>best:
+                best = value
+                answer = b,u
+    return answer or (top,b'AAAAAAAAA')
+
+
+class Filter(UMIFilter):
+    def __init__(self):
+        super().__init__()
+        self.history = defaultdict(lambda:defaultdict(list))
+        self.assigned = {}
+
+    def _construct_umi_dict(self, molecule_list):
+        sr = defaultdict(dict)
+        for b,u,count in self.short_reads:
+            sr[b][u.encode()] = count
+        cache = self.history[self.gene]
+        bins = defaultdict(list)
+        # Grow a latent partition. Only the new observations can be
+        # committed, even when a stronger consensus changes the latent call.
+        pending = {}
+        for m in molecule_list:
+            end = m.corrected_exons[-1][1]
+            best = -6.4
+            hit = None
+            for bucket in range((end-8)//9,(end+8)//9+1):
+                for group in cache[bucket]:
+                    w = max(affinity(m,n) for n in group)
+                    if w>best:
+                        hit,best = group,w
+            if hit is None:
+                hit = []
+                cache[end//9].append(hit)
+            hit.append(m)
+            pending[m.read_id] = hit
+        start = molecule_list[0].read_id
+        for m in molecule_list:
+            group = pending[m.read_id]
+            if group[-1] is not m:
+                continue
+            old = Counter(self.assigned[n.read_id] for n in group if n.read_id < start)
+            b,u = infer(group,sr,old)
+            for n in group:
+                if n.read_id >= start:
+                    self.assigned[n.read_id] = b,u
+                    bins[b,u.decode()].append(n)
+        return {k:sorted(ms,key=lambda m:m.read_id) for k,ms in bins.items()}

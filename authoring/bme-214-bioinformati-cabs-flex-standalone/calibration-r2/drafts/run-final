@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+d=$(realpath "$a/../../tasks/$id")
+tag=bmebench-a-$id:r2
+cd "$a"
+while [ ! -s results-r2/nop/reward.txt ] || [ ! -s results-r2/r1_winner/reward.txt ]; do sleep 2; done
+sleep 1
+mv results-r2 calibration-r2
+mv validation-r2 calibration-suite-r2
+mkdir results-r2
+cp -a calibration-r2/replay results-r2/
+cd "$d"
+sed -i 's/0.0542/0.05385/g;s/0.1358/0.1369/g' environment/CONTRACT.md tests/verify.py
+sed -i '1c"""Independent reconstruction of the pulse and separation assay."""' tests/verify.py
+python3 "$a/audit.py"
+sha256sum environment/* tests/* solution/* instruction.md task.toml > "$a/results-r2/frozen.sha256"
+docker build -t "$tag" environment > "$a/results-r2/build.log" 2>&1
+cp -a tests "$a/validation-r2"
+cd "$a"
+seed=$(python3 -c 'import secrets;print(secrets.randbelow(2**32))')
+echo "$seed" | tee results-r2/fresh-seed.txt
+sed -i "s/^SEED = .*/SEED = $seed/" validation-r2/phantoms.py
+./physics

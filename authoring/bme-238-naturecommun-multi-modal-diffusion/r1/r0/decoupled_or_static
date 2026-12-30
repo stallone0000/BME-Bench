@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/        # Replace/,$d' diffusion.py
+cat >> diffusion.py <<'PY'
+        # Maximize time-averaged reciprocal attention with degree regularity.
+        from scipy.optimize import linear_sum_assignment
+        import torch
+        _,_,_,_,p,q=block._forward(rna[:,None],atac[:,None])
+        costs=-(p+q.transpose(-1,-2)).mean(0).numpy()
+        keep=torch.zeros_like(p[0])
+        for _ in range(degree):
+            i,j=linear_sum_assignment(costs)
+            keep[i,j]=1/degree
+            costs[i,j]=float('inf')
+        return keep.repeat(2,1,1)
+PY
+sed -i '/        # TODO/,$d' cell.py
+sed -n '/^        import torch$/,/^        return r,a,dr,da$/p' /controls/strong_competent_baseline >> cell.py

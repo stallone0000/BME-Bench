@@ -1,7 +1,7 @@
 """Independent hidden clinical multiphase CT study & adversarial readout generators.
 
 Covers 6 distinct clinical/physical CT regimes (2 studies each = 12 scored studies),
-a minimum-size identical-phase interface case, and 6 adversarial autograd/readout cases.
+a minimum-size identical-phase interface case, and 7 adversarial autograd/readout cases.
 """
 import numpy as np
 import torch
@@ -93,36 +93,6 @@ def _build_torso(
     return hu
 
 
-def _sample_multiscale_queries_and_gates(
-    rng: np.random.Generator,
-    M: int,
-    gate_alpha,
-    spatial_std: float,
-    atten_std: float,
-    fine_boost: float = 1.35,
-    coarse_damp: float = 0.72,
-):
-    """Sample clinically realistic multiscale queries [-5, 5]^4 and positive gates summing to 1."""
-    g = rng.dirichlet(np.asarray(gate_alpha, dtype=np.float64), size=M)
-    g = np.clip(g, 0.025, 1.0)
-    g = g / g.sum(axis=1, keepdims=True)
-
-    # Scale query sharpness with multiscale gate: finer queries probe sharper focal regions,
-    # coarser quartet-heavy queries probe broader organ/compartment envelopes.
-    scale = g[:, 0] * fine_boost + g[:, 1] * 1.0 + g[:, 2] * coarse_damp  # [M]
-    q = np.empty((M, 4), dtype=np.float64)
-    q[:, :3] = rng.normal(0.0, spatial_std, size=(M, 3)) * scale[:, None]
-    q[:, 3] = rng.normal(0.0, atten_std, size=(M,)) * scale
-
-    # Ensure a subset of strong enhancement-sensitive queries probing arterial/delayed kinetics
-    n_enh = max(3, M // 5)
-    signs = rng.choice([-1.0, 1.0], size=n_enh)
-    q[:n_enh, 3] = signs * rng.uniform(atten_std * 1.1, atten_std * 1.9, size=n_enh) * scale[:n_enh]
-
-    q = np.clip(q, -4.75, 4.75)
-    return torch.from_numpy(q).to(torch.float64), torch.from_numpy(g).to(torch.float64)
-
-
 REGIME_SPECS = [
     ("hypervascular_hcc_washout", 0, 2101),
     ("hypervascular_hcc_washout", 1, 2102),
@@ -141,15 +111,15 @@ REGIME_SPECS = [
 
 def build_scored_study(regime: str, variant: int, seed: int):
     """Build one hidden scored multiphase CT study strictly compliant with CONTRACT.md."""
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng([seed, 741235])
     sx = 0.03 * (1 if variant == 1 else -1)
     sy = -0.02 * (1 if variant == 1 else -1)
 
     if regime == "hypervascular_hcc_washout":
         if variant == 0:
-            T, H, W, s, M = 10, 28, 32, 2.5, 28
+            T, H, W, s = 10, 28, 32, 2.5
         else:
-            T, H, W, s, M = 14, 32, 36, 2.0, 36
+            T, H, W, s = 14, 32, 36, 2.0
         zz, yy, xx = _make_grid(T, H, W)
         hu = _build_torso(zz, yy, xx, rng, lung_base=False, noise_std=9.0, shift_x=sx, shift_y=sy)
         # Two LI-RADS hypervascular HCC nodules: intense arterial spike + portal/delayed washout
@@ -161,13 +131,12 @@ def build_scored_study(regime: str, variant: int, seed: int):
         hu = hu * (1.0 - l2) + l2 * hcc2
         cyst = _ellipsoid(zz, yy, xx, 0.10, -0.18, -0.18, 0.22, 0.10, 0.10, sharpness=12.0)
         hu = hu * (1.0 - cyst) + cyst * 10.0
-        q, g = _sample_multiscale_queries_and_gates(rng, M, [2.8, 1.4, 0.80], spatial_std=0.42, atten_std=0.78)
 
     elif regime == "delayed_fibrotic_crossover":
         if variant == 0:
-            T, H, W, s, M = 12, 28, 32, 3.0, 32
+            T, H, W, s = 12, 28, 32, 3.0
         else:
-            T, H, W, s, M = 16, 36, 32, 1.8, 40
+            T, H, W, s = 16, 36, 32, 1.8
         zz, yy, xx = _make_grid(T, H, W)
         hu = _build_torso(zz, yy, xx, rng, lung_base=False, noise_std=9.0, shift_x=sx, shift_y=sy)
         # Progressive delayed-enhancing cholangiocarcinoma / hemangioma right next to arterial washout shunt
@@ -180,13 +149,12 @@ def build_scored_study(regime: str, variant: int, seed: int):
         scar = _ellipsoid(zz, yy, xx, 0.30, -0.20, 0.08, 0.28, 0.12, 0.13, sharpness=11.0)
         scar_curve = torch.tensor([34.0, 44.0, 98.0, 168.0], dtype=torch.float64)[:, None, None, None]
         hu = hu * (1.0 - scar) + scar * scar_curve
-        q, g = _sample_multiscale_queries_and_gates(rng, M, [2.6, 1.45, 0.85], spatial_std=0.41, atten_std=0.84)
 
     elif regime == "multiscale_gate_skew":
         if variant == 0:
-            T, H, W, s, M = 10, 28, 32, 3.5, 32
+            T, H, W, s = 10, 28, 32, 3.5
         else:
-            T, H, W, s, M = 14, 32, 36, 2.2, 44
+            T, H, W, s = 14, 32, 36, 2.2
         zz, yy, xx = _make_grid(T, H, W)
         hu = _build_torso(zz, yy, xx, rng, lung_base=True, noise_std=8.5, shift_x=sx, shift_y=sy)
         eff = _ellipsoid(zz, yy, xx, 0.56, 0.22, -0.34, 0.28, 0.18, 0.20, sharpness=10.0)
@@ -195,15 +163,12 @@ def build_scored_study(regime: str, variant: int, seed: int):
         dome_curve = torch.tensor([48.0, 188.0, 86.0, 64.0], dtype=torch.float64)[:, None, None, None]
         hu = hu * (1.0 - dome) + dome * dome_curve
         # Heavily skewed toward pair and quartet gates to test pooling hierarchy coherence
-        q, g = _sample_multiscale_queries_and_gates(
-            rng, M, [1.85, 1.90, 1.45], spatial_std=0.39, atten_std=0.74, fine_boost=1.22, coarse_damp=0.66
-        )
 
     elif regime == "high_contrast_calc_metal":
         if variant == 0:
-            T, H, W, s, M = 12, 32, 36, 2.5, 36
+            T, H, W, s = 12, 32, 36, 2.5
         else:
-            T, H, W, s, M = 16, 36, 40, 1.6, 44
+            T, H, W, s = 16, 36, 40, 1.6
         zz, yy, xx = _make_grid(T, H, W)
         hu = _build_torso(zz, yy, xx, rng, lung_base=False, bone_hu=800.0, noise_std=10.0, shift_x=sx, shift_y=sy)
         # Calcified aortic plaque (1150 HU) + clipped surgical clip (1850 HU -> 1500 HU in ch3) + bowel gas
@@ -216,15 +181,14 @@ def build_scored_study(regime: str, variant: int, seed: int):
         aneu = _ellipsoid(zz, yy, xx, 0.24, 0.08, 0.18, 0.24, 0.11, 0.11, sharpness=12.0)
         aneu_curve = torch.tensor([44.0, 340.0, 152.0, 100.0], dtype=torch.float64)[:, None, None, None]
         hu = hu * (1.0 - aneu) + aneu * aneu_curve
-        q, g = _sample_multiscale_queries_and_gates(rng, M, [2.6, 1.40, 0.85], spatial_std=0.40, atten_std=0.68)
 
     elif regime == "anisotropic_slice_spacing":
         if variant == 0:
             # Thin slices, long z-stack (s=1.0 mm, P=1536, L=6144)
-            T, H, W, s, M = 24, 32, 32, 1.0, 40
+            T, H, W, s = 24, 32, 32, 1.0
         else:
             # Thick slices, wide FOV (s=5.0 mm, P=1056, sharp axial jumps)
-            T, H, W, s, M = 8, 44, 48, 5.0, 36
+            T, H, W, s = 8, 44, 48, 5.0
         zz, yy, xx = _make_grid(T, H, W)
         hu = _build_torso(zz, yy, xx, rng, lung_base=(variant == 0), noise_std=9.0, shift_x=sx, shift_y=sy)
         f1 = _ellipsoid(zz, yy, xx, -0.52, -0.12, -0.30, 0.18, 0.14, 0.14, sharpness=13.0)
@@ -233,13 +197,12 @@ def build_scored_study(regime: str, variant: int, seed: int):
         c2 = torch.tensor([38.0, 54.0, 124.0, 178.0], dtype=torch.float64)[:, None, None, None]
         hu = hu * (1.0 - f1) + f1 * c1
         hu = hu * (1.0 - f2) + f2 * c2
-        q, g = _sample_multiscale_queries_and_gates(rng, M, [2.7, 1.40, 0.85], spatial_std=0.40, atten_std=0.74)
 
     elif regime == "low_snr_renal_excretory":
         if variant == 0:
-            T, H, W, s, M = 12, 32, 36, 2.0, 44
+            T, H, W, s = 12, 32, 36, 2.0
         else:
-            T, H, W, s, M = 16, 36, 36, 2.4, 56
+            T, H, W, s = 16, 36, 36, 2.4
         zz, yy, xx = _make_grid(T, H, W)
         hu = _build_torso(zz, yy, xx, rng, lung_base=False, noise_std=22.0, shift_x=sx, shift_y=sy)
         # Delayed excretory collecting-system opacification (peaks strongly at p=3) + hypervascular RCC (p=1 peak)
@@ -251,11 +214,26 @@ def build_scored_study(regime: str, variant: int, seed: int):
         rcc = _ellipsoid(zz, yy, xx, 0.22, 0.28, 0.36, 0.24, 0.12, 0.12, sharpness=12.0)
         rcc_curve = torch.tensor([40.0, 212.0, 100.0, 68.0], dtype=torch.float64)[:, None, None, None]
         hu = hu * (1.0 - rcc) + rcc * rcc_curve
-        q, g = _sample_multiscale_queries_and_gates(rng, M, [2.8, 1.30, 0.75], spatial_std=0.43, atten_std=0.85)
 
     else:
         raise ValueError(f"Unknown regime: {regime}")
 
+    # Uniform directional coverage in each octant. Two attenuation bands,
+    # complemented by axis-aligned high-selectivity probes.
+    from itertools import product
+    M = 40
+    spatial = np.array(list(product([-1.,1.], repeat=3)))
+    basis, _ = np.linalg.qr(np.eye(3) + rng.normal(0,.12,(3,3)))
+    q = np.vstack([np.c_[spatial @ basis * rad,np.full(8,band)]
+                   for rad,band in [(.39,-.73),(.39,.73),(.65,-1.32),(.65,1.32)]]
+                  + [np.diag([1.5,1.5,1.5,2.1])*sign for sign in (-1,1)])
+    q *= rng.uniform(.96,1.04,(M,1))
+    q = torch.from_numpy(q)
+    gate = np.array([[.42,.32,.26],[.64,.25,.11],[.75,.18,.07]])
+    if regime == "multiscale_gate_skew":
+        gate = np.array([[.31,.39,.30],[.49,.34,.17],[.64,.24,.12]])
+    mix = np.repeat(gate,[16,16,8],axis=0)*rng.uniform(.90,1.1,(M,3))
+    g = torch.from_numpy(mix / mix.sum(1,keepdims=True))
     spacing = (float(s), 220.0 / (H - 1), 260.0 / (W - 1))
     phases = [ref_patches(hu[p], spacing) for p in range(4)]
     x = torch.cat(phases, dim=1).contiguous()
@@ -286,7 +264,7 @@ def build_min_size_interface_case():
 
 
 def build_readout_autograd_cases():
-    """Build 6 adversarial differentiable readout & reverse-autograd test cases."""
+    """Build 7 adversarial differentiable readout & reverse-autograd test cases."""
     cases = []
 
     def _base_tensors(seed, T, H, W, M, gate_mult):
@@ -413,4 +391,16 @@ def build_readout_autograd_cases():
         "cz": cz, "cy": cy, "cj": cj,
     })
 
+    # Delayed loss only. Uptake through lag must survive return to baseline.
+    x, q, g, field, masses, cz, cy, cj = _base_tensors(7107, 7, 16, 16, 19, [1., 1., 1.])
+    x[:,7:14,:,3] = x[:,:7,:,3] + .125
+    x[:,14:21,:,3] = x[:,:7,:,3]
+    x[:,21:,:,3] = x[:,:7,:,3] - .25
+    for cot in (cz,cy,cj):
+        cot[:3].zero_()
+    cases.append({
+        "name": "delayed_after_clearance",
+        "x": x, "questions": q, "gates": g, "field": field, "masses": masses,
+        "cz": cz, "cy": cy, "cj": cj,
+    })
     return cases

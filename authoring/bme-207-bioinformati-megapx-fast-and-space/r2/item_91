@@ -1,0 +1,36 @@
+python3 - <<'PY'
+p='src/hibf_util.cpp'
+s=open(p).read()
+s=s.replace('''double merit(const Budget& total) {
+    const auto& c = total.costs;
+    return .07 * total.falseRate + 1.9 * excess(total.falseRate)''','''double merit(const Budget& total, double falseTarget) {
+    const auto& c = total.costs;
+    return .07 * total.falseRate + 1.9 * excess(total.falseRate / falseTarget)''')
+s=s.replace('''                  uint64_t fixedBits, uint64_t incidences, size_t bins) {''','''                  uint64_t fixedBits, uint64_t incidences, size_t bins, double falseTarget) {''')
+s=s.replace('merit(budget)', 'merit(budget, falseTarget)').replace('merit(trial)', 'merit(trial, falseTarget)').replace('merit(changed)', 'merit(changed, falseTarget)')
+s=s.replace('''    const uint64_t publishedFields = history ? history->hashes : 0;
+    // Allow room''','''    const uint64_t publishedFields = history ? history->hashes : 0;
+    const Panel* forecasts = history && saved[0].size() > 1 ? &saved[0][1] : nullptr;
+    const unsigned epoch = forecasts ? std::min(4U, forecasts->hashes) : 0;
+    const double estimatedFalseSpent = forecasts ? forecasts->rows / 1000000.0 : 0;
+    const double falseTarget = 1 + std::clamp((epoch - estimatedFalseSpent) / (5 - epoch), -.08, .16);
+    // Allow room''')
+s=s.replace('sizeDrafts(drafts, fixed, keptBits, incidences, bins.size());','sizeDrafts(drafts, fixed, keptBits, incidences, bins.size(), falseTarget);')
+s=s.replace('''    uint64_t cumulativeFields = publishedFields + 1;
+    for (const Panel& panel : bestLayout) cumulativeFields += panelFields(panel);
+''','''    uint64_t cumulativeFields = publishedFields + 1;
+    double estimatedFalse = estimatedFalseSpent;
+    for (const Panel& panel : bestLayout) {
+        cumulativeFields += panelFields(panel);
+        Shape shape;
+        for (const Lane& lane : panel.lanes) shape.add(lane);
+        estimatedFalse += shape.option(panel.rows, panel.hashes, 0, incidences, bins.size()).falseRate;
+    }
+''')
+s=s.replace('''    saved[0].push_back(std::move(record));
+    return bestLayout;''','''    saved[0].push_back(std::move(record));
+    // The safety margin for false dispatch comes from filter occupancy estimates.
+    saved[0].push_back({static_cast<uint32_t>(std::llround(estimatedFalse * 1000000)), epoch + 1, {}});
+    return bestLayout;''')
+open(p,'w').write(s)
+PY

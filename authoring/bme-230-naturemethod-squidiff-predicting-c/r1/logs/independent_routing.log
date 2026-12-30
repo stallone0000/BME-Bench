@@ -1,0 +1,351 @@
+VERIFIER SUMMARY: reward=0.0 pass=15/20 fail=5
+wall 55 peak 973205504 reward 0.0
+{
+  "counts": {
+    "total": 20,
+    "pass": 15,
+    "fail": 5
+  },
+  "reward": 0.0,
+  "families": {
+    "static_integrity": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "resource_budget": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "boundary_invariants": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "flow": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "carryover": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "depletion": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "arrest": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "rotating": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "integration": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "pooled_sla": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2
+    }
+  },
+  "meta": {
+    "worker_wall_sec": 27.428,
+    "worker_elapsed_sec": 26.426,
+    "peak_rss_mib": 804.46,
+    "pooled_ratios": {
+      "expression": 1.0948688387730792,
+      "phase": 1.0528763959322098,
+      "activity": 1.5027775394501426,
+      "capture": 1.4466856600390963,
+      "state": 1.0554310958000308
+    },
+    "max_regime_ratios": {
+      "expression": 1.3767417489851408,
+      "phase": 1.183437847895078,
+      "activity": 2.185612718687839,
+      "capture": 3.7647322555453693,
+      "state": 1.1741437626207518
+    },
+    "total_sec": 54.32
+  },
+  "cases": [
+    {
+      "id": "static_bytes_engine_py",
+      "family": "static_integrity",
+      "passed": true,
+      "detail": "exact match"
+    },
+    {
+      "id": "static_bytes_frozen_npz",
+      "family": "static_integrity",
+      "passed": true,
+      "detail": "exact match"
+    },
+    {
+      "id": "static_ast_network_py",
+      "family": "static_integrity",
+      "passed": true,
+      "detail": "AST skeleton matches"
+    },
+    {
+      "id": "static_ast_diffusion_py",
+      "family": "static_integrity",
+      "passed": true,
+      "detail": "AST skeleton matches"
+    },
+    {
+      "id": "resource_time_limit",
+      "family": "resource_budget",
+      "passed": true,
+      "detail": "wall=27.43s elapsed=26.43s limit=400s"
+    },
+    {
+      "id": "resource_memory_limit",
+      "family": "resource_budget",
+      "passed": true,
+      "detail": "peak_rss=804.5 MiB limit=2048.0 MiB"
+    },
+    {
+      "id": "edge_min_dims",
+      "family": "boundary_invariants",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "edge_full_panel",
+      "family": "boundary_invariants",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "edge_determinism",
+      "family": "boundary_invariants",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "switchback",
+      "family": "flow",
+      "passed": false,
+      "losses": {
+        "expression": 0.011054722898453568,
+        "phase": 0.32959135338826373,
+        "activity": 0.03751653788810994,
+        "capture": 0.04681912801945047,
+        "state": 1.0254421216201042
+      },
+      "conditional_minima": {
+        "expression": 0.01031352754274734,
+        "phase": 0.3144730895049624,
+        "activity": 0.018542147204766816,
+        "capture": 0.0354759300267885,
+        "state": 0.9679274376541716
+      },
+      "ratios": {
+        "expression": 1.071866328240666,
+        "phase": 1.0480749049373357,
+        "activity": 2.023311403679569,
+        "capture": 1.3197434988764642,
+        "state": 1.0594204500549367
+      },
+      "atlas_max_err": 9.5367431640625e-07,
+      "detail": "activity=2.023311 > 1.3; capture=1.319743 > 1.3"
+    },
+    {
+      "id": "trapped_dye",
+      "family": "carryover",
+      "passed": true,
+      "losses": {
+        "expression": 0.023249645986441313,
+        "phase": 0.455022069929466,
+        "activity": 0.04076647822255864,
+        "capture": 0.1162360677659211,
+        "state": 1.3158869067819547
+      },
+      "conditional_minima": {
+        "expression": 0.023076250620824457,
+        "phase": 0.45241338183769636,
+        "activity": 0.03469421358088296,
+        "capture": 0.1151615049103177,
+        "state": 1.2917767734291319
+      },
+      "ratios": {
+        "expression": 1.0075140181334477,
+        "phase": 1.0057661603226085,
+        "activity": 1.1750224033042094,
+        "capture": 1.0093309205748937,
+        "state": 1.0186643186723512
+      },
+      "atlas_max_err": 9.5367431640625e-07,
+      "detail": "ok"
+    },
+    {
+      "id": "fast_draw",
+      "family": "depletion",
+      "passed": false,
+      "losses": {
+        "expression": 0.01922292655881989,
+        "phase": 0.483643034492309,
+        "activity": 0.06436244803251893,
+        "capture": 0.1825738270211908,
+        "state": 1.4037763284540572
+      },
+      "conditional_minima": {
+        "expression": 0.01396262339904342,
+        "phase": 0.4086763283365838,
+        "activity": 0.029448240066593214,
+        "capture": 0.048495833070801644,
+        "state": 1.1955744885283495
+      },
+      "ratios": {
+        "expression": 1.3767417489851408,
+        "phase": 1.183437847895078,
+        "activity": 2.185612718687839,
+        "capture": 3.7647322555453693,
+        "state": 1.1741437626207518
+      },
+      "atlas_max_err": 7.152557373046875e-07,
+      "detail": "expression=1.376742 > 1.3; activity=2.185613 > 1.3; capture=3.764732 > 1.3"
+    },
+    {
+      "id": "late_quench",
+      "family": "arrest",
+      "passed": false,
+      "losses": {
+        "expression": 0.01459929959402415,
+        "phase": 0.3862076689725274,
+        "activity": 0.02945810266267872,
+        "capture": 0.0825758414243066,
+        "state": 1.1315538729843106
+      },
+      "conditional_minima": {
+        "expression": 0.012708637524067853,
+        "phase": 0.3629277147122718,
+        "activity": 0.018341199418628003,
+        "capture": 0.052051109919564666,
+        "state": 1.0798470526605801
+      },
+      "ratios": {
+        "expression": 1.1487698477807495,
+        "phase": 1.0641448787638383,
+        "activity": 1.6061164807335326,
+        "capture": 1.5864376677444967,
+        "state": 1.047883466641255
+      },
+      "atlas_max_err": 7.152557373046875e-07,
+      "detail": "activity=1.606116 > 1.3; capture=1.586438 > 1.3"
+    },
+    {
+      "id": "split_panel",
+      "family": "rotating",
+      "passed": true,
+      "losses": {
+        "expression": 0.014459026382627043,
+        "phase": 0.3490922277804621,
+        "activity": 0.029336304845563575,
+        "capture": 0.06104646859663025,
+        "state": 1.0694135505119235
+      },
+      "conditional_minima": {
+        "expression": 0.0142525362781124,
+        "phase": 0.3458439876120146,
+        "activity": 0.023530059544104143,
+        "capture": 0.059427558139194495,
+        "state": 1.0507329784097865
+      },
+      "ratios": {
+        "expression": 1.0144879550197496,
+        "phase": 1.0093922123408186,
+        "activity": 1.2467586318928072,
+        "capture": 1.027241746222247,
+        "state": 1.0177786102520632
+      },
+      "atlas_max_err": 9.5367431640625e-07,
+      "detail": "ok"
+    },
+    {
+      "id": "sparse_meter",
+      "family": "integration",
+      "passed": true,
+      "losses": {
+        "expression": 0.014764055815580828,
+        "phase": 0.4119073088504145,
+        "activity": 0.03848548882801848,
+        "capture": 0.08964007596219832,
+        "state": 1.2420118166759542
+      },
+      "conditional_minima": {
+        "expression": 0.01460088980989868,
+        "phase": 0.4098224120897032,
+        "activity": 0.03509874918805505,
+        "capture": 0.08953816203692053,
+        "state": 1.2247086532357738
+      },
+      "ratios": {
+        "expression": 1.0111750727391648,
+        "phase": 1.0050873175775827,
+        "activity": 1.0964917473787361,
+        "capture": 1.0011382177493857,
+        "state": 1.0141283915929427
+      },
+      "atlas_max_err": 7.152557373046875e-07,
+      "detail": "ok"
+    },
+    {
+      "id": "pooled_expression",
+      "family": "pooled_sla",
+      "passed": true,
+      "value": 1.0948688387730792,
+      "limit": 1.24,
+      "headroom_pct": 11.7,
+      "detail": "1.094869 <= 1.24 (headroom +11.7%)"
+    },
+    {
+      "id": "pooled_phase",
+      "family": "pooled_sla",
+      "passed": true,
+      "value": 1.0528763959322098,
+      "limit": 1.24,
+      "headroom_pct": 15.09,
+      "detail": "1.052876 <= 1.24 (headroom +15.1%)"
+    },
+    {
+      "id": "pooled_activity",
+      "family": "pooled_sla",
+      "passed": false,
+      "value": 1.5027775394501426,
+      "limit": 1.24,
+      "headroom_pct": -21.19,
+      "detail": "1.502778 <= 1.24 (headroom -21.2%)"
+    },
+    {
+      "id": "pooled_capture",
+      "family": "pooled_sla",
+      "passed": false,
+      "value": 1.4466856600390963,
+      "limit": 1.24,
+      "headroom_pct": -16.67,
+      "detail": "1.446686 <= 1.24 (headroom -16.7%)"
+    },
+    {
+      "id": "pooled_state",
+      "family": "pooled_sla",
+      "passed": true,
+      "value": 1.0554310958000308,
+      "limit": 1.24,
+      "headroom_pct": 14.88,
+      "detail": "1.055431 <= 1.24 (headroom +14.9%)"
+    }
+  ]
+}

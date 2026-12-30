@@ -1,0 +1,35 @@
+        def choose():
+            # Local response to spectral perturbations in both receiver frames.
+            point = coeff.detach().requires_grad_()
+            feat = self.model.receive(point @ mat.T).flatten(1)
+            rows = []
+            for j in range(feat.size(1)):
+                rows.append(torch.autograd.grad(feat[:, j].sum(), point, retain_graph=True)[0])
+            return torch.stack(rows,1)* (1000/math.sqrt(128))
+
+        J = choose()
+        tail = coeff.scatter(1,where,0.).norm(dim=1)
+        reg = 32.
+        def eliminate(A, c, d):
+            # Inverse of a regularized local metric, using the smaller Gram.
+            V = torch.ones(N,device=x.device)
+            V[95:363] = .5
+            A = A * (d[:,None,None]/math.sqrt(reg))
+            U = A*V
+            M = A@U.mT + torch.eye(128,device=x.device)
+            R = torch.linalg.cholesky(M)
+            U = torch.linalg.solve_triangular(R,U,upper=False)
+            P = torch.diag(V) - U.mT @ U
+            live = torch.ones_like(c,dtype=torch.bool)
+            idx = torch.arange(len(c), device=c.device)
+            for _ in range(N-K):
+                diag = P.diagonal(dim1=1,dim2=2).clamp_min(1.e-6)
+                cost = (c.square()/diag).masked_fill(~live,torch.inf)
+                j = cost.argmin(1)
+                col = P[idx,j]
+                gain = col / diag[idx,j,None]
+                c = c - gain*c[idx,j,None]
+                P.baddbmm_(gain[:,:,None],col[:,None,:],alpha=-1)
+                live[idx,j] = False
+            return live.float().topk(K).indices
+        where = torch.cat([eliminate(*args) for args in zip(J.split(24), coeff.split(24), tail.split(24))])

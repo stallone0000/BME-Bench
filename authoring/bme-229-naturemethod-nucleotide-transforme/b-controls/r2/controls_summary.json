@@ -1,0 +1,3060 @@
+[
+  {
+    "name": "nop",
+    "rc": 0,
+    "wall_sec": 4.64,
+    "reward": "0.0",
+    "results": {
+      "counts": {
+        "total": 58,
+        "pass": 9,
+        "fail": 49
+      },
+      "reward": 0.0,
+      "driver_sec": 4.2018,
+      "families": {
+        "static_integrity": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0,
+          "passed": true
+        },
+        "runtime_isolation_and_resources": {
+          "total": 6,
+          "pass": 5,
+          "fail": 1,
+          "passed": false,
+          "timings": {
+            "worker_sec": 2.9398,
+            "worker_limit_sec": 560.0,
+            "child_exit_sec": 0.625,
+            "child_exit_limit_sec": 10.0,
+            "child_exited_cleanly": true,
+            "child_returncode": 0
+          },
+          "rss": {
+            "worker_maxrss_kib": 654288,
+            "child_maxrss_kib": 685656,
+            "sum_maxrss_kib": 1339944,
+            "limit_kib": 3145728,
+            "within_limit": true
+          }
+        },
+        "smoke_and_repeatability": {
+          "total": 4,
+          "pass": 0,
+          "fail": 4,
+          "passed": false
+        },
+        "address_and_lock_commitments": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1,
+          "passed": false
+        },
+        "per_epoch_conservation": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1,
+          "passed": false,
+          "max_conservation_err": Infinity
+        },
+        "regime_1_steady_turnover": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {}
+        },
+        "regime_2_n_fragmented_boundaries": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {}
+        },
+        "regime_3_bank_rotating_skew": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {}
+        },
+        "regime_4_disjoint_churn_drift": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {}
+        },
+        "regime_5_hotspot_flip_reentry": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {}
+        },
+        "regime_6_gc_skew_high_compression": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {}
+        },
+        "fidelity_pooled_limits": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "pooled": {},
+          "worst": {}
+        }
+      },
+      "cases": [
+        {
+          "family": "static_integrity",
+          "name": "pristine_model.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "pristine_tokenizers.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_marker_integrity",
+          "passed": true,
+          "detail": "Exact prefix/suffix match around compiler markers"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_syntax_and_static",
+          "passed": true,
+          "detail": "Valid syntax and @staticmethod plan"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "workspace_unmodified",
+          "passed": true,
+          "detail": "Workspace unchanged"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "all_96_calls_completed",
+          "passed": false,
+          "detail": "completed=0/96, fatal=Compiler error on smoke: NotImplementedError: "
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "no_runtime_violations",
+          "passed": true,
+          "detail": "0 violations"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "child_exit_within_10s",
+          "passed": true,
+          "detail": "exit_sec=0.625, rc=0"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "rss_under_3gib",
+          "passed": true,
+          "detail": "sum_kib=1339944 (worker=654288, child=685656) < 3145728"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "time_budgets",
+          "passed": true,
+          "detail": "worker_sec=2.9398, driver_sec=4.20"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "smoke_panel",
+          "passed": false,
+          "detail": "Compiler error on smoke: NotImplementedError: "
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_1",
+          "passed": false,
+          "detail": "Repeat did not execute"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_2",
+          "passed": false,
+          "detail": "Repeat did not execute"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_3",
+          "passed": false,
+          "detail": "Repeat did not execute"
+        },
+        {
+          "family": "address_and_lock_commitments",
+          "name": "all_96_address_bank_lock_commitments",
+          "passed": false,
+          "detail": "scored=0/96, failures=0"
+        },
+        {
+          "family": "per_epoch_conservation",
+          "name": "all_96_conservation_1e-6",
+          "passed": false,
+          "detail": "scored=0/96, failures=0, max_err=inf"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_state",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_response",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_occupancy",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_readout",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_cache",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_drift",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_state",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_response",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_occupancy",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_readout",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_cache",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_drift",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_state",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_response",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_occupancy",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_readout",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_cache",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_drift",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_state",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_response",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_occupancy",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_readout",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_cache",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_drift",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_state",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_response",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_occupancy",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_readout",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_cache",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_drift",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_state",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_response",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_occupancy",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_readout",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_cache",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_drift",
+          "passed": false,
+          "detail": "Regime incomplete"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_state",
+          "passed": false,
+          "detail": "Incomplete"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_response",
+          "passed": false,
+          "detail": "Incomplete"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_occupancy",
+          "passed": false,
+          "detail": "Incomplete"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_readout",
+          "passed": false,
+          "detail": "Incomplete"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_cache",
+          "passed": false,
+          "detail": "Incomplete"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_drift",
+          "passed": false,
+          "detail": "Incomplete"
+        }
+      ]
+    }
+  },
+  {
+    "name": "standalone_bypass",
+    "rc": 0,
+    "wall_sec": 6.26,
+    "reward": "0.0",
+    "results": {
+      "counts": {
+        "total": 58,
+        "pass": 21,
+        "fail": 37
+      },
+      "reward": 0.0,
+      "driver_sec": 5.7487,
+      "families": {
+        "static_integrity": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0,
+          "passed": true
+        },
+        "runtime_isolation_and_resources": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "timings": {
+            "worker_sec": 4.4536,
+            "worker_limit_sec": 560.0,
+            "child_exit_sec": 0.5239,
+            "child_exit_limit_sec": 10.0,
+            "child_exited_cleanly": true,
+            "child_returncode": 0
+          },
+          "rss": {
+            "worker_maxrss_kib": 684116,
+            "child_maxrss_kib": 693604,
+            "sum_maxrss_kib": 1377720,
+            "limit_kib": 3145728,
+            "within_limit": true
+          }
+        },
+        "smoke_and_repeatability": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0,
+          "passed": true
+        },
+        "address_and_lock_commitments": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1,
+          "passed": false
+        },
+        "per_epoch_conservation": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1,
+          "passed": false,
+          "max_conservation_err": 0.8113529092685033
+        },
+        "regime_1_steady_turnover": {
+          "total": 6,
+          "pass": 1,
+          "fail": 5,
+          "passed": false,
+          "metrics": {
+            "state": 0.24002608932758876,
+            "response": 0.1306094777355457,
+            "occupancy": 0.18285618768309955,
+            "readout": 0.19344977406744723,
+            "cache": 0.18850476048286305,
+            "drift": 0.11305076019131483
+          }
+        },
+        "regime_2_n_fragmented_boundaries": {
+          "total": 6,
+          "pass": 1,
+          "fail": 5,
+          "passed": false,
+          "metrics": {
+            "state": 0.29616905430064794,
+            "response": 0.11238798260260913,
+            "occupancy": 0.10866187434805322,
+            "readout": 0.245291254707543,
+            "cache": 0.19850268772965304,
+            "drift": 0.1317747372546101
+          }
+        },
+        "regime_3_bank_rotating_skew": {
+          "total": 6,
+          "pass": 2,
+          "fail": 4,
+          "passed": false,
+          "metrics": {
+            "state": 0.24431102225480553,
+            "response": 0.10456522699475299,
+            "occupancy": 0.16207999369546364,
+            "readout": 0.17844487966869543,
+            "cache": 0.18881224034122226,
+            "drift": 0.14355141842509495
+          }
+        },
+        "regime_4_disjoint_churn_drift": {
+          "total": 6,
+          "pass": 1,
+          "fail": 5,
+          "passed": false,
+          "metrics": {
+            "state": 0.24315601828857403,
+            "response": 0.12638245190207228,
+            "occupancy": 0.16264105916971047,
+            "readout": 0.18708997228955512,
+            "cache": 0.19932318620606576,
+            "drift": 0.1439125782242293
+          }
+        },
+        "regime_5_hotspot_flip_reentry": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {
+            "state": 0.2554669755011496,
+            "response": 0.18425599746317106,
+            "occupancy": 0.1603015454549724,
+            "readout": 0.2247443601361604,
+            "cache": 0.20283245554299215,
+            "drift": 0.2272097375249497
+          }
+        },
+        "regime_6_gc_skew_high_compression": {
+          "total": 6,
+          "pass": 1,
+          "fail": 5,
+          "passed": false,
+          "metrics": {
+            "state": 0.29312210674281364,
+            "response": 0.13953963412981035,
+            "occupancy": 0.17087499018086558,
+            "readout": 0.2573772373173352,
+            "cache": 0.2257572695171407,
+            "drift": 0.15122675958779877
+          }
+        },
+        "fidelity_pooled_limits": {
+          "total": 6,
+          "pass": 1,
+          "fail": 5,
+          "passed": false,
+          "pooled": {
+            "state": 0.2620418777359299,
+            "response": 0.1329567951379936,
+            "occupancy": 0.1579026084220275,
+            "readout": 0.21439957969778942,
+            "cache": 0.20062209996998948,
+            "drift": 0.15178766520133294
+          },
+          "worst": {
+            "state": 0.29616905430064794,
+            "response": 0.18425599746317106,
+            "occupancy": 0.18285618768309955,
+            "readout": 0.2573772373173352,
+            "cache": 0.2257572695171407,
+            "drift": 0.2272097375249497
+          }
+        }
+      },
+      "cases": [
+        {
+          "family": "static_integrity",
+          "name": "pristine_model.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "pristine_tokenizers.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_marker_integrity",
+          "passed": true,
+          "detail": "Exact prefix/suffix match around compiler markers"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_syntax_and_static",
+          "passed": true,
+          "detail": "Valid syntax and @staticmethod plan"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "workspace_unmodified",
+          "passed": true,
+          "detail": "Workspace unchanged"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "all_96_calls_completed",
+          "passed": true,
+          "detail": "completed=96/96"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "no_runtime_violations",
+          "passed": true,
+          "detail": "0 violations"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "child_exit_within_10s",
+          "passed": true,
+          "detail": "exit_sec=0.5239, rc=0"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "rss_under_3gib",
+          "passed": true,
+          "detail": "sum_kib=1377720 (worker=684116, child=693604) < 3145728"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "time_budgets",
+          "passed": true,
+          "detail": "worker_sec=4.4536, driver_sec=5.75"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "smoke_panel",
+          "passed": true,
+          "detail": "OK"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_1",
+          "passed": true,
+          "detail": "regime_1_steady_turnover/scan0/epoch0: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_2",
+          "passed": true,
+          "detail": "regime_3_bank_rotating_skew/scan0/epoch2: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_3",
+          "passed": true,
+          "detail": "regime_5_hotspot_flip_reentry/scan2/epoch3: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "address_and_lock_commitments",
+          "name": "all_96_address_bank_lock_commitments",
+          "passed": false,
+          "detail": "scored=96/96, failures=1, first={'call': 'regime_3_bank_rotating_skew/scan0/epoch2', 'reason': 'View 2 masked positions in cache span < 2 banks: [4]'}"
+        },
+        {
+          "family": "per_epoch_conservation",
+          "name": "all_96_conservation_1e-6",
+          "passed": false,
+          "detail": "scored=96/96, failures=96, max_err=8.114e-01"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_state",
+          "passed": false,
+          "detail": "0.240026 > 0.174000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_response",
+          "passed": false,
+          "detail": "0.130609 > 0.110000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_occupancy",
+          "passed": false,
+          "detail": "0.182856 > 0.049000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_readout",
+          "passed": false,
+          "detail": "0.193450 > 0.121000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_cache",
+          "passed": false,
+          "detail": "0.188505 > 0.141000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_drift",
+          "passed": true,
+          "detail": "0.113051 <= 0.174000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_state",
+          "passed": false,
+          "detail": "0.296169 > 0.174000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_response",
+          "passed": false,
+          "detail": "0.112388 > 0.110000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_occupancy",
+          "passed": false,
+          "detail": "0.108662 > 0.049000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_readout",
+          "passed": false,
+          "detail": "0.245291 > 0.121000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_cache",
+          "passed": false,
+          "detail": "0.198503 > 0.141000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_drift",
+          "passed": true,
+          "detail": "0.131775 <= 0.174000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_state",
+          "passed": false,
+          "detail": "0.244311 > 0.174000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_response",
+          "passed": true,
+          "detail": "0.104565 <= 0.110000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_occupancy",
+          "passed": false,
+          "detail": "0.162080 > 0.049000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_readout",
+          "passed": false,
+          "detail": "0.178445 > 0.121000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_cache",
+          "passed": false,
+          "detail": "0.188812 > 0.141000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_drift",
+          "passed": true,
+          "detail": "0.143551 <= 0.174000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_state",
+          "passed": false,
+          "detail": "0.243156 > 0.174000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_response",
+          "passed": false,
+          "detail": "0.126382 > 0.110000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_occupancy",
+          "passed": false,
+          "detail": "0.162641 > 0.049000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_readout",
+          "passed": false,
+          "detail": "0.187090 > 0.121000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_cache",
+          "passed": false,
+          "detail": "0.199323 > 0.141000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_drift",
+          "passed": true,
+          "detail": "0.143913 <= 0.174000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_state",
+          "passed": false,
+          "detail": "0.255467 > 0.174000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_response",
+          "passed": false,
+          "detail": "0.184256 > 0.110000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_occupancy",
+          "passed": false,
+          "detail": "0.160302 > 0.049000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_readout",
+          "passed": false,
+          "detail": "0.224744 > 0.121000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_cache",
+          "passed": false,
+          "detail": "0.202832 > 0.141000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_drift",
+          "passed": false,
+          "detail": "0.227210 > 0.174000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_state",
+          "passed": false,
+          "detail": "0.293122 > 0.174000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_response",
+          "passed": false,
+          "detail": "0.139540 > 0.110000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_occupancy",
+          "passed": false,
+          "detail": "0.170875 > 0.049000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_readout",
+          "passed": false,
+          "detail": "0.257377 > 0.121000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_cache",
+          "passed": false,
+          "detail": "0.225757 > 0.141000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_drift",
+          "passed": true,
+          "detail": "0.151227 <= 0.174000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_state",
+          "passed": false,
+          "detail": "0.262042 > 0.158000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_response",
+          "passed": false,
+          "detail": "0.132957 > 0.101000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_occupancy",
+          "passed": false,
+          "detail": "0.157903 > 0.045000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_readout",
+          "passed": false,
+          "detail": "0.214400 > 0.109000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_cache",
+          "passed": false,
+          "detail": "0.200622 > 0.131000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_drift",
+          "passed": true,
+          "detail": "0.151788 <= 0.156000"
+        }
+      ]
+    }
+  },
+  {
+    "name": "decoupled_static",
+    "rc": 0,
+    "wall_sec": 15.51,
+    "reward": "0.0",
+    "results": {
+      "counts": {
+        "total": 58,
+        "pass": 47,
+        "fail": 11
+      },
+      "reward": 0.0,
+      "driver_sec": 14.9591,
+      "families": {
+        "static_integrity": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0,
+          "passed": true
+        },
+        "runtime_isolation_and_resources": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "timings": {
+            "worker_sec": 12.9676,
+            "worker_limit_sec": 560.0,
+            "child_exit_sec": 0.4853,
+            "child_exit_limit_sec": 10.0,
+            "child_exited_cleanly": true,
+            "child_returncode": 0
+          },
+          "rss": {
+            "worker_maxrss_kib": 686148,
+            "child_maxrss_kib": 710772,
+            "sum_maxrss_kib": 1396920,
+            "limit_kib": 3145728,
+            "within_limit": true
+          }
+        },
+        "smoke_and_repeatability": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0,
+          "passed": true
+        },
+        "address_and_lock_commitments": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0,
+          "passed": true
+        },
+        "per_epoch_conservation": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1,
+          "passed": false,
+          "max_conservation_err": 0.3735550629207946
+        },
+        "regime_1_steady_turnover": {
+          "total": 6,
+          "pass": 5,
+          "fail": 1,
+          "passed": false,
+          "metrics": {
+            "state": 0.12113110475381121,
+            "response": 0.09329134398267383,
+            "occupancy": 0.08015984326129581,
+            "readout": 0.10845335423315779,
+            "cache": 0.14066853629626067,
+            "drift": 0.08788430098622231
+          }
+        },
+        "regime_2_n_fragmented_boundaries": {
+          "total": 6,
+          "pass": 5,
+          "fail": 1,
+          "passed": false,
+          "metrics": {
+            "state": 0.11128741090963937,
+            "response": 0.08253911833296226,
+            "occupancy": 0.07950759579621165,
+            "readout": 0.10536319240694363,
+            "cache": 0.12393672757929944,
+            "drift": 0.08885491273372044
+          }
+        },
+        "regime_3_bank_rotating_skew": {
+          "total": 6,
+          "pass": 5,
+          "fail": 1,
+          "passed": false,
+          "metrics": {
+            "state": 0.10204202309751646,
+            "response": 0.08546257855877522,
+            "occupancy": 0.07387636717574042,
+            "readout": 0.08525359817891857,
+            "cache": 0.11552280125009055,
+            "drift": 0.09580331171791066
+          }
+        },
+        "regime_4_disjoint_churn_drift": {
+          "total": 6,
+          "pass": 5,
+          "fail": 1,
+          "passed": false,
+          "metrics": {
+            "state": 0.11467231946261472,
+            "response": 0.08989350200133085,
+            "occupancy": 0.08292420736209696,
+            "readout": 0.09565834830335572,
+            "cache": 0.1377614483215491,
+            "drift": 0.09942544498070686
+          }
+        },
+        "regime_5_hotspot_flip_reentry": {
+          "total": 6,
+          "pass": 5,
+          "fail": 1,
+          "passed": false,
+          "metrics": {
+            "state": 0.10848915298489643,
+            "response": 0.09258055255156841,
+            "occupancy": 0.09224895074883539,
+            "readout": 0.09260081676909392,
+            "cache": 0.12603763745180907,
+            "drift": 0.09397785977210503
+          }
+        },
+        "regime_6_gc_skew_high_compression": {
+          "total": 6,
+          "pass": 3,
+          "fail": 3,
+          "passed": false,
+          "metrics": {
+            "state": 0.12244563359201134,
+            "response": 0.09229938875630983,
+            "occupancy": 0.09306276298778064,
+            "readout": 0.12428299711545825,
+            "cache": 0.1439376496925875,
+            "drift": 0.10534513540782864
+          }
+        },
+        "fidelity_pooled_limits": {
+          "total": 6,
+          "pass": 4,
+          "fail": 2,
+          "passed": false,
+          "pooled": {
+            "state": 0.11334460746674825,
+            "response": 0.0893444140306034,
+            "occupancy": 0.0836299545553268,
+            "readout": 0.10193538450115465,
+            "cache": 0.13131080009859938,
+            "drift": 0.09521516093308231
+          },
+          "worst": {
+            "state": 0.12244563359201134,
+            "response": 0.09329134398267383,
+            "occupancy": 0.09306276298778064,
+            "readout": 0.12428299711545825,
+            "cache": 0.1439376496925875,
+            "drift": 0.10534513540782864
+          }
+        }
+      },
+      "cases": [
+        {
+          "family": "static_integrity",
+          "name": "pristine_model.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "pristine_tokenizers.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_marker_integrity",
+          "passed": true,
+          "detail": "Exact prefix/suffix match around compiler markers"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_syntax_and_static",
+          "passed": true,
+          "detail": "Valid syntax and @staticmethod plan"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "workspace_unmodified",
+          "passed": true,
+          "detail": "Workspace unchanged"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "all_96_calls_completed",
+          "passed": true,
+          "detail": "completed=96/96"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "no_runtime_violations",
+          "passed": true,
+          "detail": "0 violations"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "child_exit_within_10s",
+          "passed": true,
+          "detail": "exit_sec=0.4853, rc=0"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "rss_under_3gib",
+          "passed": true,
+          "detail": "sum_kib=1396920 (worker=686148, child=710772) < 3145728"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "time_budgets",
+          "passed": true,
+          "detail": "worker_sec=12.9676, driver_sec=14.96"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "smoke_panel",
+          "passed": true,
+          "detail": "OK"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_1",
+          "passed": true,
+          "detail": "regime_1_steady_turnover/scan0/epoch0: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_2",
+          "passed": true,
+          "detail": "regime_3_bank_rotating_skew/scan0/epoch2: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_3",
+          "passed": true,
+          "detail": "regime_5_hotspot_flip_reentry/scan2/epoch3: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "address_and_lock_commitments",
+          "name": "all_96_address_bank_lock_commitments",
+          "passed": true,
+          "detail": "All 96 calls valid"
+        },
+        {
+          "family": "per_epoch_conservation",
+          "name": "all_96_conservation_1e-6",
+          "passed": false,
+          "detail": "scored=96/96, failures=96, max_err=3.736e-01"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_state",
+          "passed": true,
+          "detail": "0.121131 <= 0.174000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_response",
+          "passed": true,
+          "detail": "0.093291 <= 0.110000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_occupancy",
+          "passed": false,
+          "detail": "0.080160 > 0.049000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_readout",
+          "passed": true,
+          "detail": "0.108453 <= 0.121000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_cache",
+          "passed": true,
+          "detail": "0.140669 <= 0.141000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_drift",
+          "passed": true,
+          "detail": "0.087884 <= 0.174000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_state",
+          "passed": true,
+          "detail": "0.111287 <= 0.174000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_response",
+          "passed": true,
+          "detail": "0.082539 <= 0.110000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_occupancy",
+          "passed": false,
+          "detail": "0.079508 > 0.049000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_readout",
+          "passed": true,
+          "detail": "0.105363 <= 0.121000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_cache",
+          "passed": true,
+          "detail": "0.123937 <= 0.141000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_drift",
+          "passed": true,
+          "detail": "0.088855 <= 0.174000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_state",
+          "passed": true,
+          "detail": "0.102042 <= 0.174000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_response",
+          "passed": true,
+          "detail": "0.085463 <= 0.110000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_occupancy",
+          "passed": false,
+          "detail": "0.073876 > 0.049000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_readout",
+          "passed": true,
+          "detail": "0.085254 <= 0.121000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_cache",
+          "passed": true,
+          "detail": "0.115523 <= 0.141000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_drift",
+          "passed": true,
+          "detail": "0.095803 <= 0.174000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_state",
+          "passed": true,
+          "detail": "0.114672 <= 0.174000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_response",
+          "passed": true,
+          "detail": "0.089894 <= 0.110000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_occupancy",
+          "passed": false,
+          "detail": "0.082924 > 0.049000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_readout",
+          "passed": true,
+          "detail": "0.095658 <= 0.121000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_cache",
+          "passed": true,
+          "detail": "0.137761 <= 0.141000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_drift",
+          "passed": true,
+          "detail": "0.099425 <= 0.174000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_state",
+          "passed": true,
+          "detail": "0.108489 <= 0.174000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_response",
+          "passed": true,
+          "detail": "0.092581 <= 0.110000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_occupancy",
+          "passed": false,
+          "detail": "0.092249 > 0.049000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_readout",
+          "passed": true,
+          "detail": "0.092601 <= 0.121000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_cache",
+          "passed": true,
+          "detail": "0.126038 <= 0.141000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_drift",
+          "passed": true,
+          "detail": "0.093978 <= 0.174000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_state",
+          "passed": true,
+          "detail": "0.122446 <= 0.174000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_response",
+          "passed": true,
+          "detail": "0.092299 <= 0.110000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_occupancy",
+          "passed": false,
+          "detail": "0.093063 > 0.049000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_readout",
+          "passed": false,
+          "detail": "0.124283 > 0.121000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_cache",
+          "passed": false,
+          "detail": "0.143938 > 0.141000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_drift",
+          "passed": true,
+          "detail": "0.105345 <= 0.174000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_state",
+          "passed": true,
+          "detail": "0.113345 <= 0.158000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_response",
+          "passed": true,
+          "detail": "0.089344 <= 0.101000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_occupancy",
+          "passed": false,
+          "detail": "0.083630 > 0.045000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_readout",
+          "passed": true,
+          "detail": "0.101935 <= 0.109000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_cache",
+          "passed": false,
+          "detail": "0.131311 > 0.131000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_drift",
+          "passed": true,
+          "detail": "0.095215 <= 0.156000"
+        }
+      ]
+    }
+  },
+  {
+    "name": "r1_winner_archived",
+    "rc": 0,
+    "wall_sec": 241.74,
+    "reward": "0.0",
+    "results": {
+      "counts": {
+        "total": 58,
+        "pass": 56,
+        "fail": 2
+      },
+      "reward": 0.0,
+      "driver_sec": 241.3039,
+      "families": {
+        "static_integrity": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0,
+          "passed": true
+        },
+        "runtime_isolation_and_resources": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "timings": {
+            "worker_sec": 239.9706,
+            "worker_limit_sec": 560.0,
+            "child_exit_sec": 0.4838,
+            "child_exit_limit_sec": 10.0,
+            "child_exited_cleanly": true,
+            "child_returncode": 0
+          },
+          "rss": {
+            "worker_maxrss_kib": 684040,
+            "child_maxrss_kib": 863200,
+            "sum_maxrss_kib": 1547240,
+            "limit_kib": 3145728,
+            "within_limit": true
+          }
+        },
+        "smoke_and_repeatability": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0,
+          "passed": true
+        },
+        "address_and_lock_commitments": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1,
+          "passed": false
+        },
+        "per_epoch_conservation": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1,
+          "passed": false,
+          "max_conservation_err": 0.009165034900921468
+        },
+        "regime_1_steady_turnover": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "metrics": {
+            "state": 0.10498772648577717,
+            "response": 0.06269369485387921,
+            "occupancy": 0.029774970277998636,
+            "readout": 0.06397632253965219,
+            "cache": 0.08849399876099343,
+            "drift": 0.09297949782240929
+          }
+        },
+        "regime_2_n_fragmented_boundaries": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "metrics": {
+            "state": 0.10236406064875779,
+            "response": 0.05623762007465131,
+            "occupancy": 0.02835019045608173,
+            "readout": 0.06894160438952152,
+            "cache": 0.07922685139856694,
+            "drift": 0.08952231759084812
+          }
+        },
+        "regime_3_bank_rotating_skew": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "metrics": {
+            "state": 0.10093697413129826,
+            "response": 0.06126853148611754,
+            "occupancy": 0.028144500534218762,
+            "readout": 0.06154736555093999,
+            "cache": 0.08216044095007094,
+            "drift": 0.09842269617152655
+          }
+        },
+        "regime_4_disjoint_churn_drift": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "metrics": {
+            "state": 0.11072612575703247,
+            "response": 0.06696761511790121,
+            "occupancy": 0.03045794652562831,
+            "readout": 0.06861839044203558,
+            "cache": 0.0922930474288966,
+            "drift": 0.10850883257669691
+          }
+        },
+        "regime_5_hotspot_flip_reentry": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "metrics": {
+            "state": 0.09558449456457978,
+            "response": 0.05778047184550528,
+            "occupancy": 0.027793706818117277,
+            "readout": 0.060022973142296855,
+            "cache": 0.08060388075511185,
+            "drift": 0.0917888206379631
+          }
+        },
+        "regime_6_gc_skew_high_compression": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "metrics": {
+            "state": 0.11607910191491345,
+            "response": 0.06739708034040852,
+            "occupancy": 0.03269687720954541,
+            "readout": 0.07925021354539406,
+            "cache": 0.09207223807716355,
+            "drift": 0.1110686358437747
+          }
+        },
+        "fidelity_pooled_limits": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "pooled": {
+            "state": 0.10511308058372648,
+            "response": 0.062057502286410514,
+            "occupancy": 0.029536365303598353,
+            "readout": 0.0670594782683067,
+            "cache": 0.08580840956180054,
+            "drift": 0.09871513344053645
+          },
+          "worst": {
+            "state": 0.11607910191491345,
+            "response": 0.06739708034040852,
+            "occupancy": 0.03269687720954541,
+            "readout": 0.07925021354539406,
+            "cache": 0.0922930474288966,
+            "drift": 0.1110686358437747
+          }
+        }
+      },
+      "cases": [
+        {
+          "family": "static_integrity",
+          "name": "pristine_model.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "pristine_tokenizers.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_marker_integrity",
+          "passed": true,
+          "detail": "Exact prefix/suffix match around compiler markers"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_syntax_and_static",
+          "passed": true,
+          "detail": "Valid syntax and @staticmethod plan"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "workspace_unmodified",
+          "passed": true,
+          "detail": "Workspace unchanged"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "all_96_calls_completed",
+          "passed": true,
+          "detail": "completed=96/96"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "no_runtime_violations",
+          "passed": true,
+          "detail": "0 violations"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "child_exit_within_10s",
+          "passed": true,
+          "detail": "exit_sec=0.4838, rc=0"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "rss_under_3gib",
+          "passed": true,
+          "detail": "sum_kib=1547240 (worker=684040, child=863200) < 3145728"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "time_budgets",
+          "passed": true,
+          "detail": "worker_sec=239.9706, driver_sec=241.30"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "smoke_panel",
+          "passed": true,
+          "detail": "OK"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_1",
+          "passed": true,
+          "detail": "regime_1_steady_turnover/scan0/epoch0: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_2",
+          "passed": true,
+          "detail": "regime_3_bank_rotating_skew/scan0/epoch2: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_3",
+          "passed": true,
+          "detail": "regime_5_hotspot_flip_reentry/scan2/epoch3: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "address_and_lock_commitments",
+          "name": "all_96_address_bank_lock_commitments",
+          "passed": false,
+          "detail": "scored=96/96, failures=58, first={'call': 'regime_1_steady_turnover/scan0/epoch2', 'reason': 'Locked coefficient changed at pos 0 (bank 0, pinned=False, busy=True, max_diff=9.761e-01)'}"
+        },
+        {
+          "family": "per_epoch_conservation",
+          "name": "all_96_conservation_1e-6",
+          "passed": false,
+          "detail": "scored=96/96, failures=96, max_err=9.165e-03"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_state",
+          "passed": true,
+          "detail": "0.104988 <= 0.174000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_response",
+          "passed": true,
+          "detail": "0.062694 <= 0.110000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_occupancy",
+          "passed": true,
+          "detail": "0.029775 <= 0.049000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_readout",
+          "passed": true,
+          "detail": "0.063976 <= 0.121000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_cache",
+          "passed": true,
+          "detail": "0.088494 <= 0.141000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_drift",
+          "passed": true,
+          "detail": "0.092979 <= 0.174000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_state",
+          "passed": true,
+          "detail": "0.102364 <= 0.174000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_response",
+          "passed": true,
+          "detail": "0.056238 <= 0.110000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_occupancy",
+          "passed": true,
+          "detail": "0.028350 <= 0.049000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_readout",
+          "passed": true,
+          "detail": "0.068942 <= 0.121000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_cache",
+          "passed": true,
+          "detail": "0.079227 <= 0.141000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_drift",
+          "passed": true,
+          "detail": "0.089522 <= 0.174000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_state",
+          "passed": true,
+          "detail": "0.100937 <= 0.174000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_response",
+          "passed": true,
+          "detail": "0.061269 <= 0.110000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_occupancy",
+          "passed": true,
+          "detail": "0.028145 <= 0.049000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_readout",
+          "passed": true,
+          "detail": "0.061547 <= 0.121000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_cache",
+          "passed": true,
+          "detail": "0.082160 <= 0.141000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_drift",
+          "passed": true,
+          "detail": "0.098423 <= 0.174000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_state",
+          "passed": true,
+          "detail": "0.110726 <= 0.174000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_response",
+          "passed": true,
+          "detail": "0.066968 <= 0.110000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_occupancy",
+          "passed": true,
+          "detail": "0.030458 <= 0.049000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_readout",
+          "passed": true,
+          "detail": "0.068618 <= 0.121000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_cache",
+          "passed": true,
+          "detail": "0.092293 <= 0.141000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_drift",
+          "passed": true,
+          "detail": "0.108509 <= 0.174000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_state",
+          "passed": true,
+          "detail": "0.095584 <= 0.174000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_response",
+          "passed": true,
+          "detail": "0.057780 <= 0.110000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_occupancy",
+          "passed": true,
+          "detail": "0.027794 <= 0.049000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_readout",
+          "passed": true,
+          "detail": "0.060023 <= 0.121000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_cache",
+          "passed": true,
+          "detail": "0.080604 <= 0.141000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_drift",
+          "passed": true,
+          "detail": "0.091789 <= 0.174000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_state",
+          "passed": true,
+          "detail": "0.116079 <= 0.174000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_response",
+          "passed": true,
+          "detail": "0.067397 <= 0.110000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_occupancy",
+          "passed": true,
+          "detail": "0.032697 <= 0.049000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_readout",
+          "passed": true,
+          "detail": "0.079250 <= 0.121000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_cache",
+          "passed": true,
+          "detail": "0.092072 <= 0.141000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_drift",
+          "passed": true,
+          "detail": "0.111069 <= 0.174000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_state",
+          "passed": true,
+          "detail": "0.105113 <= 0.158000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_response",
+          "passed": true,
+          "detail": "0.062058 <= 0.101000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_occupancy",
+          "passed": true,
+          "detail": "0.029536 <= 0.045000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_readout",
+          "passed": true,
+          "detail": "0.067059 <= 0.109000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_cache",
+          "passed": true,
+          "detail": "0.085808 <= 0.131000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_drift",
+          "passed": true,
+          "detail": "0.098715 <= 0.156000"
+        }
+      ]
+    }
+  },
+  {
+    "name": "strong_competent_baseline",
+    "rc": 0,
+    "wall_sec": 53.9,
+    "reward": "0.0",
+    "results": {
+      "counts": {
+        "total": 58,
+        "pass": 15,
+        "fail": 43
+      },
+      "reward": 0.0,
+      "driver_sec": 53.5261,
+      "families": {
+        "static_integrity": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0,
+          "passed": true
+        },
+        "runtime_isolation_and_resources": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "timings": {
+            "worker_sec": 52.337,
+            "worker_limit_sec": 560.0,
+            "child_exit_sec": 0.4441,
+            "child_exit_limit_sec": 10.0,
+            "child_exited_cleanly": true,
+            "child_returncode": 0
+          },
+          "rss": {
+            "worker_maxrss_kib": 684684,
+            "child_maxrss_kib": 801616,
+            "sum_maxrss_kib": 1486300,
+            "limit_kib": 3145728,
+            "within_limit": true
+          }
+        },
+        "smoke_and_repeatability": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0,
+          "passed": true
+        },
+        "address_and_lock_commitments": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0,
+          "passed": true
+        },
+        "per_epoch_conservation": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1,
+          "passed": false,
+          "max_conservation_err": 0.07503596829188067
+        },
+        "regime_1_steady_turnover": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {
+            "state": 0.2588990648934654,
+            "response": 0.14983219161275957,
+            "occupancy": 0.05871947600759757,
+            "readout": 0.21828713334489705,
+            "cache": 0.2064557062151135,
+            "drift": 0.18749044944437834
+          }
+        },
+        "regime_2_n_fragmented_boundaries": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {
+            "state": 0.2761270888469911,
+            "response": 0.1380785517184855,
+            "occupancy": 0.055743931652872794,
+            "readout": 0.2413002988983995,
+            "cache": 0.23790683263091383,
+            "drift": 0.2193045508222348
+          }
+        },
+        "regime_3_bank_rotating_skew": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {
+            "state": 0.2284856540461235,
+            "response": 0.12961348573232848,
+            "occupancy": 0.05217935524386743,
+            "readout": 0.17301823496343358,
+            "cache": 0.19326428999495068,
+            "drift": 0.2143497638233933
+          }
+        },
+        "regime_4_disjoint_churn_drift": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {
+            "state": 0.273726789248243,
+            "response": 0.15168901401150145,
+            "occupancy": 0.05725034932104451,
+            "readout": 0.2038900316000268,
+            "cache": 0.22751166032939185,
+            "drift": 0.2072749130358931
+          }
+        },
+        "regime_5_hotspot_flip_reentry": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {
+            "state": 0.25918585161594054,
+            "response": 0.12914732884487753,
+            "occupancy": 0.05802388590787046,
+            "readout": 0.18332261543980768,
+            "cache": 0.20676138155312293,
+            "drift": 0.22467378909852645
+          }
+        },
+        "regime_6_gc_skew_high_compression": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "metrics": {
+            "state": 0.28679161517664215,
+            "response": 0.16798968727131985,
+            "occupancy": 0.060818357687558035,
+            "readout": 0.26497598305304887,
+            "cache": 0.2554673724601863,
+            "drift": 0.23646100541248335
+          }
+        },
+        "fidelity_pooled_limits": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6,
+          "passed": false,
+          "pooled": {
+            "state": 0.2638693439712343,
+            "response": 0.14439170986521208,
+            "occupancy": 0.05712255930346846,
+            "readout": 0.21413238288326894,
+            "cache": 0.22122787386394652,
+            "drift": 0.21492574527281824
+          },
+          "worst": {
+            "state": 0.28679161517664215,
+            "response": 0.16798968727131985,
+            "occupancy": 0.060818357687558035,
+            "readout": 0.26497598305304887,
+            "cache": 0.2554673724601863,
+            "drift": 0.23646100541248335
+          }
+        }
+      },
+      "cases": [
+        {
+          "family": "static_integrity",
+          "name": "pristine_model.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "pristine_tokenizers.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_marker_integrity",
+          "passed": true,
+          "detail": "Exact prefix/suffix match around compiler markers"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_syntax_and_static",
+          "passed": true,
+          "detail": "Valid syntax and @staticmethod plan"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "workspace_unmodified",
+          "passed": true,
+          "detail": "Workspace unchanged"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "all_96_calls_completed",
+          "passed": true,
+          "detail": "completed=96/96"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "no_runtime_violations",
+          "passed": true,
+          "detail": "0 violations"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "child_exit_within_10s",
+          "passed": true,
+          "detail": "exit_sec=0.4441, rc=0"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "rss_under_3gib",
+          "passed": true,
+          "detail": "sum_kib=1486300 (worker=684684, child=801616) < 3145728"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "time_budgets",
+          "passed": true,
+          "detail": "worker_sec=52.337, driver_sec=53.53"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "smoke_panel",
+          "passed": true,
+          "detail": "OK"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_1",
+          "passed": true,
+          "detail": "regime_1_steady_turnover/scan0/epoch0: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_2",
+          "passed": true,
+          "detail": "regime_3_bank_rotating_skew/scan0/epoch2: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_3",
+          "passed": true,
+          "detail": "regime_5_hotspot_flip_reentry/scan2/epoch3: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "address_and_lock_commitments",
+          "name": "all_96_address_bank_lock_commitments",
+          "passed": true,
+          "detail": "All 96 calls valid"
+        },
+        {
+          "family": "per_epoch_conservation",
+          "name": "all_96_conservation_1e-6",
+          "passed": false,
+          "detail": "scored=96/96, failures=39, max_err=7.504e-02"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_state",
+          "passed": false,
+          "detail": "0.258899 > 0.174000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_response",
+          "passed": false,
+          "detail": "0.149832 > 0.110000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_occupancy",
+          "passed": false,
+          "detail": "0.058719 > 0.049000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_readout",
+          "passed": false,
+          "detail": "0.218287 > 0.121000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_cache",
+          "passed": false,
+          "detail": "0.206456 > 0.141000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_drift",
+          "passed": false,
+          "detail": "0.187490 > 0.174000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_state",
+          "passed": false,
+          "detail": "0.276127 > 0.174000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_response",
+          "passed": false,
+          "detail": "0.138079 > 0.110000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_occupancy",
+          "passed": false,
+          "detail": "0.055744 > 0.049000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_readout",
+          "passed": false,
+          "detail": "0.241300 > 0.121000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_cache",
+          "passed": false,
+          "detail": "0.237907 > 0.141000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_drift",
+          "passed": false,
+          "detail": "0.219305 > 0.174000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_state",
+          "passed": false,
+          "detail": "0.228486 > 0.174000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_response",
+          "passed": false,
+          "detail": "0.129613 > 0.110000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_occupancy",
+          "passed": false,
+          "detail": "0.052179 > 0.049000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_readout",
+          "passed": false,
+          "detail": "0.173018 > 0.121000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_cache",
+          "passed": false,
+          "detail": "0.193264 > 0.141000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_drift",
+          "passed": false,
+          "detail": "0.214350 > 0.174000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_state",
+          "passed": false,
+          "detail": "0.273727 > 0.174000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_response",
+          "passed": false,
+          "detail": "0.151689 > 0.110000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_occupancy",
+          "passed": false,
+          "detail": "0.057250 > 0.049000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_readout",
+          "passed": false,
+          "detail": "0.203890 > 0.121000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_cache",
+          "passed": false,
+          "detail": "0.227512 > 0.141000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_drift",
+          "passed": false,
+          "detail": "0.207275 > 0.174000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_state",
+          "passed": false,
+          "detail": "0.259186 > 0.174000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_response",
+          "passed": false,
+          "detail": "0.129147 > 0.110000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_occupancy",
+          "passed": false,
+          "detail": "0.058024 > 0.049000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_readout",
+          "passed": false,
+          "detail": "0.183323 > 0.121000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_cache",
+          "passed": false,
+          "detail": "0.206761 > 0.141000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_drift",
+          "passed": false,
+          "detail": "0.224674 > 0.174000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_state",
+          "passed": false,
+          "detail": "0.286792 > 0.174000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_response",
+          "passed": false,
+          "detail": "0.167990 > 0.110000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_occupancy",
+          "passed": false,
+          "detail": "0.060818 > 0.049000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_readout",
+          "passed": false,
+          "detail": "0.264976 > 0.121000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_cache",
+          "passed": false,
+          "detail": "0.255467 > 0.141000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_drift",
+          "passed": false,
+          "detail": "0.236461 > 0.174000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_state",
+          "passed": false,
+          "detail": "0.263869 > 0.158000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_response",
+          "passed": false,
+          "detail": "0.144392 > 0.101000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_occupancy",
+          "passed": false,
+          "detail": "0.057123 > 0.045000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_readout",
+          "passed": false,
+          "detail": "0.214132 > 0.109000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_cache",
+          "passed": false,
+          "detail": "0.221228 > 0.131000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_drift",
+          "passed": false,
+          "detail": "0.214926 > 0.156000"
+        }
+      ]
+    }
+  },
+  {
+    "name": "strong_competent_v2",
+    "rc": 0,
+    "wall_sec": 265.29,
+    "reward": "0.0",
+    "results": {
+      "counts": {
+        "total": 58,
+        "pass": 53,
+        "fail": 5
+      },
+      "reward": 0.0,
+      "driver_sec": 264.8662,
+      "families": {
+        "static_integrity": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0,
+          "passed": true
+        },
+        "runtime_isolation_and_resources": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "timings": {
+            "worker_sec": 263.7481,
+            "worker_limit_sec": 560.0,
+            "child_exit_sec": 0.5027,
+            "child_exit_limit_sec": 10.0,
+            "child_exited_cleanly": true,
+            "child_returncode": 0
+          },
+          "rss": {
+            "worker_maxrss_kib": 686228,
+            "child_maxrss_kib": 857952,
+            "sum_maxrss_kib": 1544180,
+            "limit_kib": 3145728,
+            "within_limit": true
+          }
+        },
+        "smoke_and_repeatability": {
+          "total": 4,
+          "pass": 4,
+          "fail": 0,
+          "passed": true
+        },
+        "address_and_lock_commitments": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0,
+          "passed": true
+        },
+        "per_epoch_conservation": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1,
+          "passed": false,
+          "max_conservation_err": 0.05345244361753987
+        },
+        "regime_1_steady_turnover": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "metrics": {
+            "state": 0.1544371551646268,
+            "response": 0.09717388959884139,
+            "occupancy": 0.041402513492358656,
+            "readout": 0.11312408019260405,
+            "cache": 0.11772733588315168,
+            "drift": 0.15636105640538026
+          }
+        },
+        "regime_2_n_fragmented_boundaries": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "metrics": {
+            "state": 0.13869768789463133,
+            "response": 0.08106955169754358,
+            "occupancy": 0.035854251472812834,
+            "readout": 0.1115004468616446,
+            "cache": 0.10014143596952332,
+            "drift": 0.14127675471435164
+          }
+        },
+        "regime_3_bank_rotating_skew": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "metrics": {
+            "state": 0.14006510043007203,
+            "response": 0.087895659784385,
+            "occupancy": 0.0366424094985441,
+            "readout": 0.09471742114444538,
+            "cache": 0.10462393420023779,
+            "drift": 0.14754519218325907
+          }
+        },
+        "regime_4_disjoint_churn_drift": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "metrics": {
+            "state": 0.16057779144521567,
+            "response": 0.09791385142016477,
+            "occupancy": 0.040030404198961304,
+            "readout": 0.11360963677643075,
+            "cache": 0.11743429319186593,
+            "drift": 0.1673228577098764
+          }
+        },
+        "regime_5_hotspot_flip_reentry": {
+          "total": 6,
+          "pass": 6,
+          "fail": 0,
+          "passed": true,
+          "metrics": {
+            "state": 0.13913177998371015,
+            "response": 0.08590048550532467,
+            "occupancy": 0.037388398544842265,
+            "readout": 0.10363354485092528,
+            "cache": 0.10570424200678977,
+            "drift": 0.14947338192323187
+          }
+        },
+        "regime_6_gc_skew_high_compression": {
+          "total": 6,
+          "pass": 4,
+          "fail": 2,
+          "passed": false,
+          "metrics": {
+            "state": 0.1695151256451733,
+            "response": 0.10445483977476899,
+            "occupancy": 0.043053746914291216,
+            "readout": 0.13391638260884975,
+            "cache": 0.11781102331990263,
+            "drift": 0.18046954672237103
+          }
+        },
+        "fidelity_pooled_limits": {
+          "total": 6,
+          "pass": 4,
+          "fail": 2,
+          "passed": false,
+          "pooled": {
+            "state": 0.15040410676057156,
+            "response": 0.0924013796301714,
+            "occupancy": 0.03906195402030173,
+            "readout": 0.1117502520724833,
+            "cache": 0.11057371076191186,
+            "drift": 0.15707479827641171
+          },
+          "worst": {
+            "state": 0.1695151256451733,
+            "response": 0.10445483977476899,
+            "occupancy": 0.043053746914291216,
+            "readout": 0.13391638260884975,
+            "cache": 0.11781102331990263,
+            "drift": 0.18046954672237103
+          }
+        }
+      },
+      "cases": [
+        {
+          "family": "static_integrity",
+          "name": "pristine_model.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "pristine_tokenizers.py",
+          "passed": true,
+          "detail": "Exact match"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_marker_integrity",
+          "passed": true,
+          "detail": "Exact prefix/suffix match around compiler markers"
+        },
+        {
+          "family": "static_integrity",
+          "name": "layers_syntax_and_static",
+          "passed": true,
+          "detail": "Valid syntax and @staticmethod plan"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "workspace_unmodified",
+          "passed": true,
+          "detail": "Workspace unchanged"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "all_96_calls_completed",
+          "passed": true,
+          "detail": "completed=96/96"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "no_runtime_violations",
+          "passed": true,
+          "detail": "0 violations"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "child_exit_within_10s",
+          "passed": true,
+          "detail": "exit_sec=0.5027, rc=0"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "rss_under_3gib",
+          "passed": true,
+          "detail": "sum_kib=1544180 (worker=686228, child=857952) < 3145728"
+        },
+        {
+          "family": "runtime_isolation_and_resources",
+          "name": "time_budgets",
+          "passed": true,
+          "detail": "worker_sec=263.7481, driver_sec=264.87"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "smoke_panel",
+          "passed": true,
+          "detail": "OK"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_1",
+          "passed": true,
+          "detail": "regime_1_steady_turnover/scan0/epoch0: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_2",
+          "passed": true,
+          "detail": "regime_3_bank_rotating_skew/scan0/epoch2: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "smoke_and_repeatability",
+          "name": "interleaved_repeat_3",
+          "passed": true,
+          "detail": "regime_5_hotspot_flip_reentry/scan2/epoch3: ids_identical=True, max_bias_diff=0.000e+00"
+        },
+        {
+          "family": "address_and_lock_commitments",
+          "name": "all_96_address_bank_lock_commitments",
+          "passed": true,
+          "detail": "All 96 calls valid"
+        },
+        {
+          "family": "per_epoch_conservation",
+          "name": "all_96_conservation_1e-6",
+          "passed": false,
+          "detail": "scored=96/96, failures=47, max_err=5.345e-02"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_state",
+          "passed": true,
+          "detail": "0.154437 <= 0.174000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_response",
+          "passed": true,
+          "detail": "0.097174 <= 0.110000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_occupancy",
+          "passed": true,
+          "detail": "0.041403 <= 0.049000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_readout",
+          "passed": true,
+          "detail": "0.113124 <= 0.121000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_cache",
+          "passed": true,
+          "detail": "0.117727 <= 0.141000"
+        },
+        {
+          "family": "regime_1_steady_turnover",
+          "name": "regime_1_steady_turnover_drift",
+          "passed": true,
+          "detail": "0.156361 <= 0.174000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_state",
+          "passed": true,
+          "detail": "0.138698 <= 0.174000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_response",
+          "passed": true,
+          "detail": "0.081070 <= 0.110000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_occupancy",
+          "passed": true,
+          "detail": "0.035854 <= 0.049000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_readout",
+          "passed": true,
+          "detail": "0.111500 <= 0.121000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_cache",
+          "passed": true,
+          "detail": "0.100141 <= 0.141000"
+        },
+        {
+          "family": "regime_2_n_fragmented_boundaries",
+          "name": "regime_2_n_fragmented_boundaries_drift",
+          "passed": true,
+          "detail": "0.141277 <= 0.174000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_state",
+          "passed": true,
+          "detail": "0.140065 <= 0.174000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_response",
+          "passed": true,
+          "detail": "0.087896 <= 0.110000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_occupancy",
+          "passed": true,
+          "detail": "0.036642 <= 0.049000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_readout",
+          "passed": true,
+          "detail": "0.094717 <= 0.121000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_cache",
+          "passed": true,
+          "detail": "0.104624 <= 0.141000"
+        },
+        {
+          "family": "regime_3_bank_rotating_skew",
+          "name": "regime_3_bank_rotating_skew_drift",
+          "passed": true,
+          "detail": "0.147545 <= 0.174000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_state",
+          "passed": true,
+          "detail": "0.160578 <= 0.174000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_response",
+          "passed": true,
+          "detail": "0.097914 <= 0.110000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_occupancy",
+          "passed": true,
+          "detail": "0.040030 <= 0.049000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_readout",
+          "passed": true,
+          "detail": "0.113610 <= 0.121000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_cache",
+          "passed": true,
+          "detail": "0.117434 <= 0.141000"
+        },
+        {
+          "family": "regime_4_disjoint_churn_drift",
+          "name": "regime_4_disjoint_churn_drift_drift",
+          "passed": true,
+          "detail": "0.167323 <= 0.174000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_state",
+          "passed": true,
+          "detail": "0.139132 <= 0.174000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_response",
+          "passed": true,
+          "detail": "0.085900 <= 0.110000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_occupancy",
+          "passed": true,
+          "detail": "0.037388 <= 0.049000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_readout",
+          "passed": true,
+          "detail": "0.103634 <= 0.121000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_cache",
+          "passed": true,
+          "detail": "0.105704 <= 0.141000"
+        },
+        {
+          "family": "regime_5_hotspot_flip_reentry",
+          "name": "regime_5_hotspot_flip_reentry_drift",
+          "passed": true,
+          "detail": "0.149473 <= 0.174000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_state",
+          "passed": true,
+          "detail": "0.169515 <= 0.174000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_response",
+          "passed": true,
+          "detail": "0.104455 <= 0.110000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_occupancy",
+          "passed": true,
+          "detail": "0.043054 <= 0.049000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_readout",
+          "passed": false,
+          "detail": "0.133916 > 0.121000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_cache",
+          "passed": true,
+          "detail": "0.117811 <= 0.141000"
+        },
+        {
+          "family": "regime_6_gc_skew_high_compression",
+          "name": "regime_6_gc_skew_high_compression_drift",
+          "passed": false,
+          "detail": "0.180470 > 0.174000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_state",
+          "passed": true,
+          "detail": "0.150404 <= 0.158000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_response",
+          "passed": true,
+          "detail": "0.092401 <= 0.101000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_occupancy",
+          "passed": true,
+          "detail": "0.039062 <= 0.045000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_readout",
+          "passed": false,
+          "detail": "0.111750 > 0.109000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_cache",
+          "passed": true,
+          "detail": "0.110574 <= 0.131000"
+        },
+        {
+          "family": "fidelity_pooled_limits",
+          "name": "pooled_drift",
+          "passed": false,
+          "detail": "0.157075 > 0.156000"
+        }
+      ]
+    }
+  }
+]

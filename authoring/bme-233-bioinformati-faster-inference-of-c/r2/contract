@@ -1,0 +1,77 @@
+The same event must also reproduce standing variation at a population split. Take the pooled neutral spectrum proportional to 1/k at total derived count k. Allocate the k copies uniformly among the a+b labeled samples. In the segregating order define the column
+
+    w[i,j] = choose(a,i) choose(b,j) / (choose(a+b,k) k Z)
+    k = i+j,   Z = sum_{q=1}^{a+b−1} 1/q.
+
+For every output cell i and every c = 0,…,4 require
+
+    |[(H[c] − T_ref[c]) w]_i| ≤ 2e−8.
+
+This condition applies jointly with survival, calibration and the gauge on all grids, including direct calls to pack. The split input is fixed under parameter shifts.
+
+## Repeated events and accumulated mutation
+
+The service reuses the same cache at six occurrences, numbered oldest to youngest. Each occurrence has the same internally youngest-first epoch table. One instantaneous pulse follows each of the first five occurrences.
+
+| After occurrence | Donor | Replacement probability p |
+|---|---|---|
+| 1 | A | 0.18 |
+| 2 | B | 0.32 |
+| 3 | A | 0.08 |
+| 4 | B | 0.24 |
+| 5 | A | 0.40 |
+
+A pulse maps a count column to probabilities over new counts. The donor count is unchanged. Each recipient copy independently stays with probability 1−p or is replaced by a uniform draw with replacement from donor copies. Thus if the donor derived fraction is x and the recipient has k derived copies among m, the new derived count is the sum of independent Binomial(k, 1−p+p x) and Binomial(m−k, p x) variables. The pulse matrix S has new states on rows and old states on columns. Discard both global monomorphic states without redistribution. Pulses add no branch length and their probabilities do not vary under any log shift.
+
+### Cross-occurrence sensitivities
+
+Each experiment varies one parameter in all odd occurrences by a log shift u and another in all even occurrences by a separate log shift v. The ordered channel pairs (odd c, even k) are (1,3), (2,4), (3,2), (4,1). These measure interactions between population size and exchange in different intervals. The shifts affect transmission and new mutation together.
+
+For each experiment, take X = T_ref for the reference trajectory and X = H for the cached trajectory. Both use the same exact F_ref. With (s,j) = (u,c) at odd n and (v,k) at even n, define
+
+    W_n = X[0] + s X[j]
+    J_n = F_ref[0] + s F_ref[j].
+
+Only values, first partials and the mixed partial ∂²/(∂u∂v) at u=v=0 are scored. No occurrence depends on both shifts, so the specification needs no second derivative within an occurrence.
+
+Let A_n denote inherited transmission and B_n cumulative mutation, both immediately after interval n before any next pulse. Start with A_0 = I_d and B_0 = 0. Use S_0 = I_d and S_i equal to the pulse after occurrence i. The targets are
+
+    A_n = W_n S_(n−1) A_(n−1)
+    B_n = W_n S_(n−1) B_(n−1) + J_n
+    P_n = B_n / (sum_i B_n[i]).
+
+Here P_n denotes the normalized mutation spectrum for replay only, distinct from wrapper output P. Require finite trajectories and strictly positive total B_n at zero shifts on both paths at every scored horizon. Differentiate the entire ratio, including its own denominator on each path. Only B_n carries mutations forward. All these quantities are for grading. Return the one-interval outputs.
+
+## Quantitative locks
+
+For each experiment at each horizon n = 1,…,6, take components j in the table below. A component means the indicated value or derivative at zero shifts. Omit v and uv at n=1. The square root of a diagonal matrix acts entrywise.
+
+| j | Component | Young weight L | Old weight R |
+|---|---|---|---|
+| 0 | value | D[0] | E[0] |
+| u | ∂/∂u | D[c] | E[c] |
+| v | ∂/∂v | D[k] | E[k] |
+| uv | ∂²/(∂u∂v) | √(D[c] D[k]) | √(E[c] E[k]) |
+
+Write A and p for that component of A_n and P_n on the reference path, and Â and p̂ for the corresponding cached component. With maxabs over all entries, the two errors are
+
+    I_j = √n d maxabs(L (A − Â) R) / ||L A R||_F
+    M_j = √d maxabs(L (p − p̂)) / ||L p||₂.
+
+Each denominator is nonzero on the scored cases. These errors measure the largest weighted cell discrepancy in units of the weighted reference RMS. Inherited variation has an additional √n penalty for persistence.
+
+The five scores of a history, in order, are the following maxima over all horizons, all four channel pairs and all indicated components.
+
+1. Inherited level uses I_0.
+2. Inherited gradients use both I_u and I_v.
+3. Inherited interaction uses I_uv.
+4. Mutation level and gradients use M_0, M_u and M_v.
+5. Mutation interaction uses M_uv.
+
+Each sampling regime has three distinct histories of two to five epochs, with changing sizes and directional rates. Only these 12 histories have quantitative replay limits. Each individual history must meet all five ceilings in its row. The unweighted arithmetic mean of the 12 scores on each axis must also meet the corresponding pooled limit.
+
+| Counts | Rank | Inherited level | Gradients | Interaction | Mutation level and gradients | Mutation interaction |
+|---|---|---|---|---|---|---|
+LIMITS
+
+Use unrounded values. Equality at upper and lower bounds is accepted. Reward is 1.0 exactly when all hard checks and quantitative limits pass, otherwise 0.0.

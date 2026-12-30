@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+case "$1" in
+oracle) setup='bash /sol/solve.sh' ;;
+r0_winner) setup='cp /ctrl/r0_winner/*.py .' ;;
+*) setup="bash /ctrl/$1" ;;
+esac
+if [[ -n ${3:-} ]]; then setup="$setup; sed -i 's/^BASE_SEED = .*/BASE_SEED = $3/' /tests/hidden_cohorts.py"; fi
+./run "$setup; bash /tests/test.sh; cat /logs/verifier/results.json" >"$2.log" 2>&1
+python3 - "$2" <<'PY'
+import sys,json,pathlib
+p=pathlib.Path(sys.argv[1])
+s=p.with_suffix('.log').read_text()
+r=json.loads(s[s.index('\n{')+1:])
+p.with_suffix('.json').write_text(json.dumps(r,indent=2)+'\n')
+print(p,r['reward'],r['counts'])
+for c in r['cases']:
+ if not c['pass'] or c['family'] in ('contract_24cohort_sla','resource_budget'):print(c['name'],c['detail'])
+PY

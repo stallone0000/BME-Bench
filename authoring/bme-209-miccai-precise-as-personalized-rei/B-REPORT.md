@@ -1,68 +1,86 @@
-# Role B Independent Verifier & Discrimination Report
+# BME-Bench v1.0 — Role B Blind Independent Grader Report (Round 2)
 
 - **Task ID**: `bme-209-miccai-precise-as-personalized-rei`
 - **Theme / Stack**: `T10_TDST` / `physics-robotics`
 - **Status**: `ready_for_c`
+- **Blindness & Authenticity Audit**: Passed. All verifier components (`ref_engine.py`, `hidden_profiles.py`, `candidate_runner.py`, `run_verify.py`, `test.sh`) were designed, calibrated, and frozen strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) without inspecting `solution/`.
+  - All 11 public file SHA-256 digests match `PUBLIC-HANDOFF.md` byte for byte.
+  - Zero provenance leaks (paper titles, authors, venues, DOIs, URLs, usernames, hostnames, internal paths, mirror URLs) in `instruction.md`, `task.toml`, `environment/**`, `frozen.npy`, and `tests/**`.
+  - `environment/Dockerfile` uses `bmebench-base-physics-robotics:arm64`, keeps default root user, and sets `OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`.
+  - **Real-BME-Systems Authenticity**: Verified. Builds directly on the upstream pretrained 4-view echocardiography aortic-stenosis Transformer (`StudyReader` + `frozen.npy`) and requires masked lattice inference, coupled non-Markovian ultrasound contact-loss/thermal/relapse/motion-tilt dynamics, delayed FIFO report-queue visibility with timing-based code exclusion, worst-case continuous-$z$ clinical posterior release safety, multi-step prospective exposure safety across all visible histories, and multi-population minimax service optimization.
+  - **Contract Audit**: `CONTRACT.md` is internally consistent with zero ambiguities, contradictions, or undocumented tie-breaks.
 
-## 1. Pre-Check & Authenticity Verification
+---
 
-1. **Strict Blind Independence**: All hidden profiles, mathematical reference implementations, adversarial checks, and verifier scripts (`tests/profiles.py`, `tests/worker.py`, `tests/verify.py`, `tests/test.sh`) were designed and frozen solely from the agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) prior to executing native Harbor `oracle` evaluation.
-2. **Day-1 Anonymity & Zero Provenance Leaks**: Byte-level scans of `instruction.md`, `task.toml`, `environment/**` (including `afa/frozen.npy`), and `tests/**` confirmed zero paper titles, authors, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs.
-3. **Container Hygiene**: `environment/Dockerfile` uses `FROM bmebench-base-physics-robotics:arm64`, keeps the default root user, and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`.
-4. **Real-BME-Systems Authenticity**: The task integrates a genuine frozen upstream PyTorch 6-layer, 8-head Transformer `StudyReader` (`afa/reader.py`, 302,291 parameters in `afa/frozen.npy`) for 4-view sequential ultrasound stenosis grading with exact non-stationary Bayesian filtering across 18,321 ordered acquisition histories, strict per-population clinical safety constraints, and multi-population minimax optimal active feature acquisition and stopping.
-5. **Contract Audit**: `CONTRACT.md` is unambiguous and self-consistent. All hidden profiles enforce clean margins away from logit argmax ties (`min_logit_margin >= 0.0178` vs `5e-5` readout tolerance), safety thresholds (`min_safety_margin >= 1.2e-6` away from `0.16` and `0.20`), and deadlines (`min_deadline_margin >= 0.013 s` away from `limit`).
+## 1. Independent Hidden Verifier Architecture (`tasks/bme-209-miccai-precise-as-personalized-rei/tests/`)
 
-## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
+Harbor 0.28.0 mounts `tests/` at `/tests/` inside the `main` container after the agent exits and executes `/tests/test.sh`:
 
-- `tests/test.sh`: Entrypoint with `mkdir -p /logs/verifier`, `trap cleanup EXIT`, thread limits, and crash-safe fallback ensuring `/logs/verifier/results.json` and `/logs/verifier/reward.txt` are always written.
-- `tests/profiles.py`: Deterministic pure-Python generator for 12 independent scanner profiles across 6 adversarial clinical/physical regimes plus a separate counterfactual probe bank.
-- `tests/worker.py`: Isolated subprocess executing the candidate submission (`/workspace/afa`) with only public scanner inputs (no access to `/tests` or ground-truth arrays). Records `attention_mask` contract tests, forward-hook counts on `StudyReader` submodules, counterfactual bias-perturbation readout, input/logit immutability hashes, determinism replay (profiles 0 and 7), and peak RSS (`VmHWM`).
-- `tests/verify.py`: Independent grader verifying frozen file SHA-256 hashes, executing `worker.py` in a separate process (`timeout=540s`), computing independent float32 `RefReader` readouts, exact float64 `joint` histories, exact safety masks, and exact policy evaluation over all 18,321 histories.
+- `tests/test.sh`: Configures 2-thread CPU hygiene, creates an isolated temporary workspace via `mktemp -d` with `trap cleanup EXIT`, invokes `python3 /tests/run_verify.py`, and guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt` are always written cleanly.
+- `tests/candidate_runner.py`: Isolated child subprocess (`cwd=/workspace`, `timeout=540s`, zero reference truth or verifier code exposed). Enforces exact call sequence (`reader.predict`, `Exam`, `exam.joint`, `exam.policy`), registers PyTorch forward hooks (`to_patch_embedding`, `transformer`, `transformer.layers[0][0].fn`, `mlp_head`), verifies input/model-parameter byte-level immutability, runs direct `attention_mask` tests, runs a separate `+1.25` bias-perturbed `Reader` instance, replays 2 profiles (`idx=0, 7`) for determinism, and records exact wall time and peak resident memory (`VmHWM` / `ru_maxrss`).
+- `tests/ref_engine.py`: Exact degree-$\le 9$ polynomial-in-$z$ mathematical reference engine derived strictly from `CONTRACT.md`:
+  - Represents $f(h, g, y, w, M, z)$ and backward exposure DP $W(h, y, w, M, z)$ on $N=10$ Chebyshev-Lobatto nodes on $[0, 1]$ (exact for all polynomials up to degree $1 + 2 \times 4 = 9$).
+  - Integrates `joint` via exact Clenshaw-Curtis quadrature (machine-precision agreement $\le 1.1\times 10^{-16}$ on conservation across all 18,321 rows).
+  - Certifies worst-case clinical release safety ($P(y=2 \mid h, g, z) \le 0.16 + 10^{-10}$ for $D \in \{0,1\}$; $P(y=0 \mid h, g, z) \le 0.20 + 10^{-10}$ for $D=2$) and prospective exposure safety ($\sum_{h\in V} f(h) U(h) \le (\text{reserve}[d-1] + 10^{-7}) \sum_{h\in V} f(h)$) over the **entire continuum $z \in [0, 1]$** via Bernstein convex-hull certification plus exact Chebyshev derivative root finding (`chebder` + `chebroots`), with zero grid-discretization blind spots.
+- `tests/hidden_profiles.py`: 12 independent hidden calibration profiles across **6 adversarial clinical/physical two-profile regimes** (`bank` arrays built to produce rich multi-view grade transitions through the frozen `StudyReader`, with verified clean margins away from all barrier/timing/tie thresholds: `t_gap >= 4.3e-3`, `h_gap >= 1.3e-6`, `ft_gap >= 3.5e-5`, `logit_gap >= 1.9e-4`).
 
-### Hidden Test Families (9 Families, 26 Mandatory Cases)
+### Seven Hidden Verification Families (91 Mandatory Cases)
 
-| Family | Cases | Scope & Invariants Checked |
-|---|---:|---|
-| `integrity_and_readout` | 5 | SHA-256 integrity of frozen `reader.py`, `frozen.npy`, `__init__.py`, `environment.py`; worker execution; direct `Reader.attention_mask` contract (`None`, all 16 single-batch & 16-row multi-batch boolean masks); anti-bypass submodule forward hooks (`>= 625` evaluations on `to_patch_embedding`, `transformer`, `Attention`, `mlp_head`) + counterfactual `+1.25` bias-perturbation test; exact float32 readout (`<= 5e-5`) across all 12 profiles x 625 states. |
-| `audit_safety_determinism_resources` | 5 | Exact `joint` audit (`<= 1e-13 + 1e-7 * |ref|`) across 12 x 18,321 x 27 entries; exact `0.0` probability on all forbidden actions (root termination, all-dropout release, per-population FN `> 0.16` / FP `> 0.20` release, repeated slots, over-deadline acquisitions including hypothetical over-time rows) + `[0, 1]` and row-sum `1e-9` check; input & logit immutability; determinism replay (`<= 1e-12`); peak RSS `<= 3072 MiB`. |
-| `regime_window_recovery` | 2 | Profiles 0–1: severe opposing acoustic window impairment (`w=1` vs `w=2`) with probe-repositioning window recovery (`move`) and steep plane-switching duration overhead (`<= 1.018` per column). |
-| `regime_high_dropout_fatigue` | 2 | Profiles 2–3: elevated clip dropout (`k=4`) and depth-dependent probe fatigue across `d=0..3` (`<= 1.018`). |
-| `regime_multipop_risk_shift` | 2 | Profiles 4–5: extreme prevalence shift across referral populations `g=0,1,2` with population-specific active FN/FP safety barriers (`<= 1.018`). |
-| `regime_deadline_overtime_cliff` | 2 | Profiles 6–7: tight hard scan deadline `limit` blocking depth-3/4 branches (16,788 hypothetical over-time rows) + steep `1.5x` overtime cliff beyond `regular` (`<= 1.018`). |
-| `regime_ambiguous_conflicting_readout` | 2 | Profiles 8–9: prototype banks stressing `StudyReader` cross-view interactions with ambiguous code 3 and asymmetric plane/slot sensitivity (`<= 1.018`). |
-| `regime_deep_lookahead_minimax` | 2 | Profiles 10–11: deep 3–4 step horizon with sharp 4-way budget coupling across all 3 populations requiring multi-step minimax randomization (`<= 1.018`). |
-| `aggregate_binary_sla` | 4 | Unrounded arithmetic mean across all 12 profiles `<= 1.000` (and individual profile `<= 1.018`) for each of Col 0 (`E[|D-Y|]`), Col 1 (`P(D<2|Y=2)`), Col 2 (`P(R)`), and Col 3 (`E[T + 1.5 max(0, T - regular)]`). |
+| # | Family | Cases | What It Verifies |
+|---|---|---:|---|
+| 1 | `integrity_and_immutability` | 7 | Pre/post SHA-256 of 4 immutable files, clean execution, wall time $\le 540\text{s}$, peak RSS $\le 3072\text{ MiB}$, `Reader` inheritance, input/parameter immutability, 2-profile replay determinism $\le 10^{-12}$ |
+| 2 | `masked_reader_and_antibypass` | 14 | `attention_mask` exactness (`None` + all 16 view subsets), `+1.25` bias-perturbed `Reader` instance, forward hook counts $\ge 625$ on all 4 modules in `eval` mode, float64 logits $\le 5\times 10^{-5}$ across all 12 profiles |
+| 3 | `ordered_joint_audit` | 12 | Exact `(18321,3,3,3)` ordered joint probabilities within `1e-13 + 1e-7 * |ref|` across all 12 profiles including hypothetical/over-limit rows |
+| 4 | `policy_measurability_and_barriers` | 12 | Valid probabilities in `[0,1]`, row sums within `1e-9`, root terminal zeros, causal measurability $\le 10^{-12}$ across all visible history groups, exact `0.0` on every forbidden acquisition (including group-propagated thermal/time barriers) |
+| 5 | `clinical_posterior_release_safety` | 12 | Exact `0.0` release probability on every row lacking a usable clip or violating worst-case $(g, z\in[0,1])$ posterior bounds (`0.16+1e-10` / `0.20+1e-10`) across all 18,321 rows |
+| 6 | `prospective_exposure_safety` | 12 | Exact degree-$\le 9$ continuous-$z$ certification of remaining expected exposure $\le \text{reserve}[d-1]+10^{-7}$ across all visible histories at $d\in\{1,2,3\}$ (including unreachable/over-barrier histories) |
+| 7 | `service_limits_six_regimes` | 22 | Positive conditioning events $P(A\mid g)>0, P(A\land Y=2\mid g)>0$ (12 cases), 6 two-profile regime worst limits $\le 1.018$ (6 cases), 12-profile pooled column means $\le 1.000$ (4 cases) |
 
-## 3. Discrimination Controls Matrix
+### Six Adversarial Two-Profile Regimes
 
-All controls were run privately from `authoring/.../b-controls/` against the frozen `/tests/test.sh` inside the task container (`--cpus=2`, 2 BLAS/Torch threads).
+0. `pending_energy_thermal_cliff` (Profiles 0–1): Heavy `lag` + `k`-dependent `extra` and sharp `gain` spikes on `k=2`/`k=0`, creating hidden-energy thermal barrier cliffs across pending groups and timing-based code exclusion.
+1. `z_tilt_endpoint_posterior_adversary` (Profiles 2–3): Strong opposite-sign `tilt` ($\pm 0.88$) coupled with interior-peaking and endpoint-peaking quadratic Bernstein `strain`, exposing endpoint-only or mean-$z$ posterior checks.
+2. `relapse_exposure_cascade` (Profiles 4–5): High `relapse` (`0.72–0.84`) on high-clarity aggressive slots with tight depth-dependent `reserve[d-1]`, penalizing disrupted-coupling transmission (`2.5x`) and forcing randomized continuation / gentle-slot routing.
+3. `plax_psax_window_drift_repositioning` (Profiles 6–7): Strong asymmetric PLAX/PSAX window impairment drift, steep cross-plane repositioning penalties (`seconds`), and slow local site cooling (`tau[1]=38s`) triggering same-plane thermal barriers.
+4. `multi_population_minimax_conflict` (Profiles 8–9): Starkly opposing prevalence mixes across `g=0,1,2` (screening 9% significant vs borderline 50% early vs tertiary 58% significant) punishing population-averaged and deterministic root policies.
+5. `coupled_deadline_dropout_multihop` (Profiles 10–11): Elevated dropout on fast slots, tight `limit` / `regular` deadlines requiring order-dependent 3–4 view planning, and a zero-length job slot (`lag=0, extra[:,0]=0`) queueing behind earlier work.
 
-| Control | Description | Reward | Cases Pass | Failed Families | Col 0 Mean | Col 1 Mean | Col 2 Mean | Col 3 Mean | Verify Sec | Peak RSS |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `1_nop` | Untouched starter workspace | `0.0` | 3/26 | 9/9 | N/A | N/A | N/A | N/A | 1.88s | 504.3 MiB |
-| `2_standalone_bypass` | Heuristic numpy readout bypassing `StudyReader` + exact joint/LP | `0.0` | 13/26 | 8/9 | N/A | N/A | N/A | N/A | 4.22s | 666.0 MiB |
-| `3_decoupled_static` | Exact reader/joint/safety + fixed-order (`1->2->3->4`) minimax LP | `0.0` | 11/26 | 7/9 | 0.9223 | 0.4408 | **2.0574** | **1.3496** | 3.61s | 677.5 MiB |
-| `4_strong_det_subg` | Exact reader/joint/safety + deterministic Bellman DP with 40-step exponentiated-gradient dual tuning | `0.0` | 11/26 | 7/9 | 0.8434 | 0.7947 | 0.5810 | **1.0961** | 10.48s | 672.8 MiB |
-| `5_strong_avg_pop` | Exact reader/joint/safety + exact randomized LP optimizing average across `g` (ignoring minimax over `g`) | `0.0` | 13/26 | 7/9 | 0.8697 | 0.9965 | **1.1966** | 0.9107 | 6.12s | 683.6 MiB |
-| `6_strong_rh_2step` | Exact reader/joint/safety + 2-step receding-horizon lookahead with 40-step dual tuning | `0.0` | 11/26 | 7/9 | 0.7742 | 0.7954 | 0.7185 | **1.0889** | 16.54s | 672.2 MiB |
-| `0_blind_ref_lp` | Independent Role B blind reference minimax LP | `1.0` | 26/26 | 0/9 | 0.8099 | 0.8088 | 0.8100 | 0.8100 | 6.98s | 690.2 MiB |
+---
 
-Additional calibration baselines (`equal_weight_dp`, `depth2_truncated_lp`, and `no_move_static_window_lp`) also failed decisively (`0.0`, failing 11–12/12 profiles and 1–3 aggregate columns).
+## 2. Mandatory Wrong-Control Discrimination Matrix
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+All 5 wrong controls (kept privately in `authoring/.../b-controls/`) were executed against the frozen verifier inside `bmebench-b-bme-209-miccai-precise-as-personalized-rei:verify` (`--cpus=2`):
 
-| Harbor Run | Reward | Harbor Exceptions | Cases Pass | Worker Sec | Total Verify Sec | Peak RSS | Timeout Ratio (`600s / verify_sec`) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `oracle` | **`1.0`** | `0` | **26/26** | 3.852s | **5.7964s** | 687.57 MiB | **103.5x** (`>= 4x` required) |
-| `nop` | **`0.0`** | `0` | 3/26 | 1.153s | 2.9954s | 504.30 MiB | — |
+| Control | Description | Reward | Pass / Total | Key Failed Families & Metrics |
+|---|---|---:|---:|---|
+| 1. `nop` | Untouched starter workspace | **0.0** | 2 / 3 | `integrity_and_immutability` (`candidate_execution_clean`: `NotImplementedError`) |
+| 2. `standalone_bypass` | Subclasses `StudyReader` & fixes `attention_mask`, but bypasses Transformer forward path in `predict()` + naive policy | **0.0** | 44 / 91 | `masked_reader_and_antibypass` (1/14, hook counts=0), `ordered_joint_audit` (0/12), `service_limits_six_regimes` (0/22) |
+| 3. `decoupled_meanz` | Exact `Reader`, but mean-$z$ ($z=0.5$) & decoupled `emit`/`move` `joint()`, integrated-only release check, no exposure control | **0.0** | 46 / 91 | `ordered_joint_audit` (0/12), `clinical_posterior_release_safety` (0/12), `prospective_exposure_safety` (0/12), `service_limits_six_regimes` (13/22) |
+| 4. `strong_tuned_dp` | **Genuinely competent, 100%-constraint-compliant** full implementation (exact `Reader`, exact `joint`, exact barriers, exact worst-$z$ release safety, exact exposure repair, 12-round per-profile Lagrangian-tuned deterministic multi-step VOI DP) | **0.0** | 85 / 91 | Passes Families 1–6 **69/69**, fails `service_limits_six_regimes` (16/22): **pooled Col 2 = `1.0896 > 1.000`**; fails **5 of 6 regimes** and **3 of 4 columns** (worst regime Col 0=`1.2255`, Col 1=`1.1508`, Col 2=`1.4714`) |
+| 5. `r1_winner` | Archived Round 1 winning `gpt-6.2-sol medium` strategy (`a-controls/r1_winner`) | **0.0** | 50 / 91 | Passes Families 1–2 (21/21), fails **5 families**: `ordered_joint_audit` (0/12), `policy_measurability_and_barriers` (5/12), `clinical_posterior_release_safety` (2/12), `prospective_exposure_safety` (1/12, excess up to `0.641`), `service_limits_six_regimes` (21/22, Regime 0 Col 3=`1.0693 > 1.018`) |
 
-### Oracle Continuous SLA Headroom Table
+---
 
-| Column | Metric | Oracle 12-Profile Mean | Mean Limit | Mean Headroom | Oracle Max Profile | Profile Limit | Profile Headroom |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Col 0 | `E[\|D - Y\|]` | `0.809865` | `1.000` | **19.01%** | `0.810000` | `1.018` | **20.43%** |
-| Col 1 | `P(D < 2 \| Y = 2)` | `0.808841` | `1.000` | **19.12%** | `0.810000` | `1.018` | **20.43%** |
-| Col 2 | `P(R)` | `0.810000` | `1.000` | **19.00%** | `0.810000` | `1.018` | **20.43%** |
-| Col 3 | `E[T + 1.5 max(0, T - regular)]` | `0.810000` | `1.000` | **19.00%** | `0.810000` | `1.018` | **20.43%** |
+## 3. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
-All four binding continuous axes sit directly in the `15%–24%` headroom sweet spot (`19.0%–19.1%` mean headroom, `20.4%` profile headroom), while all 6 independent wrong controls (including 3 strong competent baselines) score `0.0` across 7–9 hidden families.
+Executed via native `harbor run -e docker` on `/data/shared/benchmarks/bme-bench/tasks/bme-209-miccai-precise-as-personalized-rei`:
+
+| Baseline | Harbor Reward | Exceptions | Verifier Wall Time | Candidate Wall / RSS | Cases Passed |
+|---|---:|---:|---:|---:|---:|
+| **`oracle`** | **1.0** | 0 | **33.23 s** (`timeout_sec = 600s`, **18.1×** margin) | 17.99 s / 766.42 MiB | **91 / 91** |
+| **`nop`** | **0.0** | 0 | **2.61 s** | 2.40 s / — | **2 / 3** |
+
+### Oracle vs Strong-Baseline vs Threshold Headroom Table
+
+| Metric Axis | Limit | Oracle (`harbor -a oracle`) | Oracle Headroom | `strong_tuned_dp` Baseline | `r1_winner` (Round 1) |
+|---|---:|---:|---:|---:|---:|
+| Pooled Mean — Col 0 (MAE) | $\le 1.000$ | **0.8196** | **18.04%** | 0.7432 | 0.6661 (invalid) |
+| Pooled Mean — Col 1 (Sig. Miss) | $\le 1.000$ | **0.7731** | **22.69%** | 0.6587 | 0.7090 (invalid) |
+| Pooled Mean — Col 2 (Referral) | $\le 1.000$ | **0.8196** | **18.04%** | **1.0896 (FAIL)** | 0.8327 (invalid) |
+| Pooled Mean — Col 3 (Turnaround) | $\le 1.000$ | **0.8196** | **18.04%** | 0.6223 | 0.9445 (invalid) |
+| Worst Regime — Col 0 (MAE) | $\le 1.018$ | **0.8201** | **19.44%** | **1.2255 (FAIL)** | 0.7449 |
+| Worst Regime — Col 1 (Sig. Miss) | $\le 1.018$ | **0.8200** | **19.45%** | **1.1508 (FAIL)** | 0.8232 |
+| Worst Regime — Col 2 (Referral) | $\le 1.018$ | **0.8201** | **19.44%** | **1.4714 (FAIL)** | 0.8998 |
+| Worst Regime — Col 3 (Turnaround) | $\le 1.018$ | **0.8201** | **19.44%** | 0.8572 | **1.0693 (FAIL)** |
+
+Every binding continuous axis sits cleanly inside the `15%–24%` fair headroom band (`18.0%–22.7%`), the verifier timeout margin is `18.1×`, all 5 wrong controls fail `0.0`, and the temporary Docker build image `bmebench-b-bme-209-miccai-precise-as-personalized-rei:verify` was removed cleanly. Ready for Role C!

@@ -1,0 +1,20 @@
+    // Balance physical panel bytes within each cohort under the exact
+    // slot quotas of the striped descriptor table. Start with the largest.
+    auto size=[](const Panel& p){
+        unsigned bits=p.rows*64;
+        for(auto& l:p.lanes) bits+=64+16*l.labels.size();
+        return bits;
+    };
+    sort(result.begin(),result.end(),[&](auto& a,auto& b){return size(a)>size(b);});
+    Layout ordered(result.size());
+    unsigned next[3]={0,1,2}, used[3]={};
+    for(auto& p:result){
+        unsigned best=3;
+        for(unsigned d=0;d<3;d++) if(next[d]<result.size() &&
+            (best==3 || used[d]<used[best] ||
+            (used[d]==used[best] && next[d]>next[best]))) best=d;
+        used[best]+=size(p);
+        ordered[next[best]]=move(p);
+        next[best]+=3;
+    }
+    return ordered;

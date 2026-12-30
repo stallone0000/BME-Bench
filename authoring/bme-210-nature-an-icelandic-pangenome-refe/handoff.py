@@ -10,14 +10,24 @@ for p in root.rglob('*'):
         assert not re.search(deny,str(p.relative_to(root))+'\n'+p.read_text(),re.I),p
 config=tomllib.loads((root/'task.toml').read_text())
 assert config['environment']==dict(cpus=2,memory_mb=4096,storage_mb=8192,gpus=0)
-for row in (root/'tests/sources').read_text().splitlines():
- name,pre,digest=row.split()
+import ast
+verify=ast.parse((root/'tests/verify.py').read_text())
+data={n.targets[0].id:ast.literal_eval(n.value) for n in verify.body if isinstance(n,ast.Assign) and n.targets[0].id in ('FIXED_SHA256','EDITABLE_SPECS','CEILINGS')}
+for name,digest in data['FIXED_SHA256'].items():
  assert hashlib.sha256((root/'environment/src'/name).read_bytes()).hexdigest()==digest
+for name,spec in data['EDITABLE_SPECS'].items():
+ b=(root/'environment/src'/name).read_bytes()
+ assert hashlib.sha256(b).hexdigest()==spec['starter_sha256']
+ assert hashlib.sha256(b[:spec['prefix_len']]).hexdigest()==spec['prefix_sha256']
+rows=[list(map(float,row.split('|')[2:-1])) for row in (root/'environment/CONTRACT.md').read_text().splitlines() if re.match(r'^\| ([0-5]|Pooled) \|',row)]
+assert rows==data['CEILINGS'] and len(rows)==7 and all(len(r)==6 for r in rows)
 for fn in ('solution/solve.sh','tests/test.sh'):
  assert (root/fn).stat().st_mode & 0o111
 assert len(pub)==20,len(pub)
 with (here/'PUBLIC-HANDOFF.md').open('w') as out:
- print('''# Public handoff
+ print('''# Round 1 public handoff
+
+The fixed C++ driver supplies partition calibrations, mate windows and family evidence. The public contract defines the capture model, locked-link invariant and six error measures, each with six local ceilings and one pooled ceiling. Review the current contract and source manifest for this round. Older verification reports cover a different input format.
 
 CPU-only ARM64 build. The only example is a three-fragment interface check. The task text, metadata, build context and embedded source have been reviewed for publication identifiers, personal names, infrastructure labels, local paths and mirror references. No provenance or anonymity leaks were found. There are no packed assets or symlinks in the task. The solution and verifier are outside the build context.
 

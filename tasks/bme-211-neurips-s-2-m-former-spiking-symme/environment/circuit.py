@@ -250,7 +250,7 @@ class DualBlock(nn.Module):
 
     # Editable receiver starts here
     def restore(self, record):
-        """Return the source estimate and arbitrary in-memory state."""
+        """Return the source estimate, contact probabilities and arbitrary in-memory state."""
         raise NotImplementedError
 
     def propagate(self, record, mean, state):

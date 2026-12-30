@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd /workspace
+if [[ $1 == oracle ]]; then bash /solution/solve.sh; else bash "/controls/$1/install"; fi
+if [[ $# == 1 ]]; then
+    bash /tests/test.sh
+    cat /logs/verifier/results.json
+else
+    sed "s/^BASE_SEED = .*/BASE_SEED = $2/" /tests/grader.py >/tmp/check.py
+    python3 /tmp/check.py /tmp/out /tmp/rew
+    cat /tmp/out
+fi

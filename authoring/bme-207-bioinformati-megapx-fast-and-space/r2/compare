@@ -1,0 +1,8 @@
+#!/usr/bin/python3
+import json,sys
+import statistics as s
+for n in sys.argv[1:]:
+ x=json.load(open(n+'/results.json'))
+ for k in x['metrics_mean']:
+    vals=[c['metrics'][k] for c in x['cases'] if 'metrics' in c]
+    print(k,*(round(x,5) for x in [min(vals),s.mean(vals),max(vals),s.mean(vals)/.81,max(vals)/.84,min(vals)/.76]))

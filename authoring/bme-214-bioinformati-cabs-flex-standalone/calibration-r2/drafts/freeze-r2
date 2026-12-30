@@ -1,0 +1,12 @@
+from pathlib import Path
+import sys,subprocess
+p=Path('tests/verify.py')
+s=p.read_text()
+axes = 'position excursion covariance contact process'.split()
+lo = '0.0533 0.0400 0.0666 0.1339 0.001112'.split()
+hi = '0.0542 0.0408 0.0679 0.1358 0.001130'.split()
+def block(name,vals):
+    return name+' = {\n'+''.join('    "'+ax+'": '+v+',\n' for ax,v in zip(axes,vals))+'}\n\n'
+s=s[:s.index('POOLED_LIMITS =')] +block('POOLED_LIMITS',lo)+block('REGIME_LIMITS',hi)+s[s.index('from phantoms import REPEATS'):]
+p.write_text(s)
+subprocess.run([sys.executable,Path(__file__).with_name('contract.py'),*lo,*hi],check=True)

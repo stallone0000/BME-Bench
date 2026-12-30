@@ -1,0 +1,14 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-245-pnas-stim1-transmembrane-helix-dim",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 69.95,
+  "total_hidden_cases": 55,
+  "wrong_controls_failed": 5,
+  "independent_oracle_verified": false,
+  "defects": [
+    "ORACLE_OVERFIT_SPECTRAL_TRUNCATION: solution/rcmodel.py fails native Harbor 0.28.0 blind verification (reward=0.0, 48/55 pass, failing pooled neighbor_diff=0.007317 vs limit 0.00546 and all 6 regimes by -27.3% to -37.2%). Even on a noiseless, unrestrained (U=0), unbiased (L=0), zero-loss (gamma=1), isotropic (D=2), full-exposure (t=100) smooth Gaussian barrier F=2.8*exp(-0.5*((x-x0)/w)^2)+0.8*x^2+0.7*cos(phi), modes(r,phi,8,5) with 1/(1+hypot(order/4.3,freq/2.25)**7) fails neighbor_diff for every w<=0.22 (w=0.15: 0.01573, w=0.18: 0.01141, w=0.22: 0.00690 vs limit 0.00546). Widening the cutoff to (6.5, 3.5, ord=11) passes 55/55 (reward=1.0, 86.3s, +16.7% to +44.2% headroom) while the matching quasi-Poisson strong baseline still fails 0.0 (41/55, failing all 6 regimes on neighbor_diff and equilibrium).",
+    "ORACLE_HARDCODED_UNDOCUMENTED_PRIORS_AND_SLICES: solution/rcmodel.py hardcodes undocumented CV residue slices sc[:,4:26] and sharp[:,5:21] (d0=1.0 nm), magic basis indices ridge[[10,11,16,21]] coupled to freq=5, and nonzero P2 curvature prior mean target[21]=-0.85, none of which are specified in CONTRACT.md. Generalize the spatial basis and prior so the reference oracle does not rely on generator-specific magic indices or residue slices."
+  ]
+}

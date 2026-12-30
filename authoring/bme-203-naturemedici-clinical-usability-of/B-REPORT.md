@@ -1,68 +1,69 @@
-# Role B Independent Blind Verifier Report — `bme-203-naturemedici-clinical-usability-of`
+# Role B Independent Blind Verification Report — `bme-203-naturemedici-clinical-usability-of` (Round 1)
 
-## 1. Blind Pre-Check & Authenticity Audit
-- **Strict Blindness**: Designed and wrote the complete independent verifier (`tests/reference.py`, `tests/populations.py`, `tests/run_verifier.py`, `tests/test.sh`) strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) without inspecting `solution/` or prior test drafts. On the very first blind run against Harbor `oracle`, the independent reference audit agreed with the oracle across all 4,718,592 graded entries to `1.55e-15` (final calibrated run: `3.55e-15`).
-- **Day-1 Anonymity & Zero Provenance Leaks**: Verified SHA-256 hashes of all 8 public files against `PUBLIC-HANDOFF.md` and grepped `instruction.md`, `task.toml`, `environment/**`, and `tests/**` for paper titles, author surnames, venues, DOIs, URLs, usernames, hostnames, and internal paths. Zero leaks found (only standard Apache 2.0 template URLs in `environment/LICENSE`).
-- **Container & Base Image Check**: `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, sets 2-thread BLAS/OMP/PyTorch env caps, and has zero external/network dependencies.
-- **Real-BME-Systems Authenticity**: Authentic extension of the upstream `MultiModal_Mixed_Attention_MIL` PyTorch oncology architecture (`att_mil.py`, `MIL/model/torch_utils.py`), combining exact retrospective multimodal model auditing (endpoint landmark calibration, Cox/Breslow survival score across time bands with tied deaths and censored risk sets, cross-modal decoder MSE, and exact 6-order Shapley optional-modality attribution) with constrained Eulerian-graph multi-objective discrepancy minimization (`P = 256`, 48 standardized columns, exact 8-pattern joint availability balance, and coupled per-population safety SLAs).
-- **Contract Clarity**: `CONTRACT.md` is unambiguous and mathematically self-consistent (even 4-bit mask counts guarantee Eulerian orientation feasibility for exact mask balance; all tie/landmark/scale-floor rules are fully specified).
+## 0. Blind Pre-Check & Real-BME-Systems Audit
 
-## 2. Independent Hidden Verifier Architecture (`tasks/bme-203-naturemedici-clinical-usability-of/tests/`)
-- `tests/test.sh`: Main-container Harbor 0.28.0 verifier entrypoint (`chmod +x`), enforces 2-thread CPU caps (`OPENBLAS/OMP/MKL/TORCH/NUMEXPR_NUM_THREADS=2`), cleans temp dirs via `trap cleanup EXIT`, runs `/tests/run_verifier.py` under `timeout 560s`, and always emits `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`1.0` iff 100% of 57 mandatory checks pass, else `0.0`).
-- `tests/reference.py`: Independent double-precision CPU reference for `audit` (Blocks 0–3), SVD `Null(B^T)` residual scales `E_c` with survival-block `0.4×` per-`z` floor and `1e-16` global floor, exact 8-pattern mask balance validation, and coupled safety scores `(3*S_j + sum_{k!=j} S_k)/6`.
-- `tests/populations.py`: Deterministic generator for **12 hidden clinical populations × 16 independent cohorts = 192 graded cohorts** (`P = 256`, `N = 512`) across 6 clinical/physical regimes, plus **6 targeted adversarial edge-case cohorts** (`P = 16`, `N = 32`).
-- `tests/run_verifier.py`: Runs 9 verification families (57 test cases total):
-  1. `contract_integrity` (4 cases): Byte-exact SHA-256 preservation of `att_mil.py` prefix up to and including `    # PANEL EXTENSION\n` (pre- and post-run), byte-exact SHA-256 of `MIL/model/torch_utils.py`, clean class import.
-  2. `anti_bypass_and_hooks` (3 cases): Forward hooks on all 14 submodules (`encoders[0..3]`, `fc_mus[0..3]`, `decoders[0..3]`, `attention`, `head`) + **10 independent component weight-perturbation sensitivity probes** verifying candidate output shifts and tracks the exact perturbed reference (`<= 1e-8 + 1e-8*|ref|`).
-  3. `immutability_and_determinism` (3 cases): Bitwise immutability of model `state_dict` and all input tensors, deterministic repeat execution, and pair-order permutation + left/right swap validity.
-  4. `edge_case_audit_invariants` (6 cases): Exact landmark boundaries (`T = 6, 12, 24` with tied deaths & simultaneous censoring), empty survival bands, all-censored zero-death cohort, recorded all-zero feature vectors with `mask == True`, `+25.0` log-hazard bias shift stability, and rank-0 identical-mask `B = 0`.
-  5. `graded_audit_accuracy_192` (12 cases, 1 per population): Exact tolerance (`<= 1e-8 + 1e-8*|ref|`) and full hook firing across all 192 cohorts (4,718,592 elements).
-  6. `graded_exact_mask_balance_192` (12 cases, 1 per population): Exact Arm A == Arm B counts for all 8 joint availability patterns across all 192 cohorts.
-  7. `graded_pooled_block_slas` (4 cases): Inclusive checks against pooled ceilings `[0.0145, 0.01595, 0.0152, 0.0144]`.
-  8. `graded_population_safety_slas` (12 cases, 48 checks): Inclusive checks against per-population coupled safety ceilings `[0.0178, 0.0190, 0.0178, 0.0170]` in every one of the 12 populations.
-  9. `resource_limits` (1 case): Peak RSS `< 3.0 GiB`.
+Before inspecting `solution/` or any Round 0/Role A internal files, all agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) were audited:
 
-### Hidden Clinical Regimes (12 Populations × 16 Cohorts = 192 Graded Cohorts)
-| Regime Family | Populations | Adversarial / Clinical Stress Characteristics |
-| --- | --- | --- |
-| 1. Case Mix & Multi-Center Shifts | `pop_00_balanced_multicenter`, `pop_01_eight_center_shift` | 4-center baseline & 8-center domain shifts (LDH/NLR, CT/slide center offsets) |
-| 2. Follow-Up & Survival Extremes | `pop_02_heavy_censoring_ties`, `pop_03_sparse_late_high_hazard` | Heavy pre-6m/24m censoring, tied death times, exact landmarks `T=6,12,24`, sparse/empty `(24,∞)` band + high hazard spread |
-| 3. Testing Access & Mask Topology | `pop_04_fragmented_cross_mask`, `pop_05_scarce_recorded_zeros` | Elevated cross-mask pairing (tight Eulerian cycle constraints) & scarce imaging/pathology with recorded all-zero vectors (`mask=True`) |
-| 4. Acquisition & Cross-Modal Shift | `pop_06_heavy_tail_acquisition`, `pop_07_modality_discordance` | Student-t heavy-tailed CT/slide artifacts & rotated/discordant modality latent factors + sharper attention |
-| 5. Pathology & Calibration Drift | `pop_08_metastatic_miscalibrated`, `pop_09_responder_bimodal_pdl1` | High-burden metastatic cohort with head bias drift (low DCR ~25%) & high-PD-L1 bimodal responder cohort (high DCR ~75%) |
-| 6. Leverage, Rank-Deficiency & Coupling | `pop_10_high_leverage_outliers`, `pop_11_rank_deficient_coupled` | ~8% extreme-leverage clinical/imaging outliers & restricted 5-of-8 mask subset (rank-deficient `B`, nonunique minimizer `v`) |
+- **Public SHA-256 Integrity**: All 8 public files match `PUBLIC-HANDOFF.md` byte-for-byte.
+- **Day-1 Anonymity & Provenance**: Zero paper titles, authors, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs found in `instruction.md`, `task.toml`, `environment/**`, or the newly authored `tests/**`.
+- **Docker Base & User**: `environment/Dockerfile` uses `FROM bmebench-base-neuro-signal:arm64` and retains the default root user with `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`.
+- **Real-BME-Systems Authenticity**: The task genuinely extends the real upstream `MultiModal_Mixed_Attention_MIL` PyTorch multimodal attention + VAE-style encoder/decoder oncology architecture (`/workspace/att_mil.py` + `MIL/model/torch_utils.py`). It requires live execution of all 4 modality encoders, 4 mean projections, 4 decoders, masked attention, and head to audit 4 clinical/statistical blocks across preview & final historical cuts, followed by irrevocable sequential matched-pair arm allocation conserving all 27 two-cut joint test-availability histories under dual-channel cumulative carry and regime-wise minimax safety constraints.
+- **Contract Consistency**: `CONTRACT.md` is mathematically unambiguous, self-consistent (every joint history having an even count guarantees an Eulerian circulation satisfying $B^T s = 0$ on the 27-vertex history multigraph), and free of hidden traps.
+
+## 1. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
+
+The complete hidden verifier was designed and frozen in:
+- `tasks/bme-203-naturemedici-clinical-usability-of/tests/test.sh` (`chmod +x`, Harbor 0.28.0 main-container runner with `trap cleanup EXIT`, 2-thread env caps, 560s Python timeout, clean fallback JSON/reward on crash or timeout).
+- `tasks/bme-203-naturemedici-clinical-usability-of/tests/verify.py` (fully self-contained, offline, deterministic RNG seeds, zero on-disk fixture leaks, 46 mandatory cases across 10 distinct families).
+
+### Hidden Verification Families (46 Mandatory Checks)
+
+| Family | Cases | Description |
+| --- | ---: | --- |
+| `integrity` | 3 | Exact SHA-256 verification of `att_mil.py` prefix up to and including `    # PANEL EXTENSION` (9,508 bytes), exact SHA-256 of `MIL/model/torch_utils.py`, and clean import of `MultiModal_Mixed_Attention_MIL`. |
+| `correctness_probes` | 6 | `P = 16` adversarial probes: (1) exact landmark/band boundaries (`T = 6, 12, 24`, tied deaths, tied censoring at death times, empty `(24, ∞)` band, high-magnitude log-hazard stability); (2) recorded zero vectors with `mask = True` and modality-0-only patients; (3) isolated weight perturbations across `encoders`, `fc_mus`, `decoders`, `attention`, and `head` proving live weight usage; (4) identical preview/final cuts with zero carry (`E` floored at `1e-16`); (5) fresh-copy determinism with intervening dummy release and reordered/reversed pairs; (6) adversarial zero-self-loop history graph (pure 3-, 4-, and 5-cycles). Every `audit` call also checks all 14 forward hooks (`encoders[0..3]`, `fc_mus[0..3]`, `decoders[0..3]`, `attention`, `head`), exact `1e-8 + 1e-8*|ref|` tolerance, and bit-for-bit immutability of model state & input tensors. |
+| `regime_R1` | 5 | Multi-center baseline heterogeneity & moderate longitudinal turnaround (12 studies × 4 releases × 256 pairs; validity + 4 safety blocks `<= [0.080, 0.081, 0.081, 0.081]`). |
+| `regime_R2` | 5 | Severe turnaround lag & pathology/genomics maturation burst (strong preview→final shift; validity + 4 safety blocks `<= [0.080, 0.081, 0.081, 0.081]`). |
+| `regime_R3` | 5 | Early administrative censoring & quantized tied survival risk-set shifts across bands (validity + 4 safety blocks `<= [0.080, 0.081, 0.081, 0.081]`). |
+| `regime_R4` | 5 | Adversarial cross-history entanglement across all 27 histories & heavy-tailed metastatic outliers with strong release drift (validity + 4 safety blocks `<= [0.082, 0.082, 0.083, 0.082]`). |
+| `regime_R5` | 5 | Center-dependent CT/slide acquisition shift & molecular/clinical discordance (validity + 4 safety blocks `<= [0.080, 0.081, 0.081, 0.081]`). |
+| `regime_R6` | 5 | High-availability structured multi-center cohort with shared latent biology and tightest safety limits (validity + 4 safety blocks `<= [0.075, 0.076, 0.077, 0.076]`). |
+| `pooled_sla` | 4 | Arithmetic mean of $Q_j$ over all 288 graded releases `<= [0.0685, 0.0705, 0.0740, 0.0760]`. |
+| `resource_budget` | 3 | `torch.get_num_threads() <= 2`, peak RSS `< 3.0 GiB`, wall time `<= 560.0s`. |
+
+## 2. Wrong-Control Discrimination Matrix (7 Independent Controls)
+
+All wrong controls were stored privately in `authoring/bme-203-naturemedici-clinical-usability-of/b-controls/r1/` and evaluated against the frozen verifier inside Docker (`--cpus=2`, 2-thread caps):
+
+| Control | Description | Reward | Pass / Fail | Pooled `[B0, B1, B2, B3]` | Binding Failure Mode |
+| --- | --- | ---: | ---: | --- | --- |
+| `ctrl1_nop` (Harbor `nop`) | Untouched starter workspace | **0.0** | 6 / 40 | N/A | Fails all 6 probes (hooks & audit zeros) and all 72 studies. |
+| `ctrl2_standalone_bypass` | Recomputes linear/BN/ReLU/attention/head/decoder manually via `F.*` bypassing submodules + Eulerian conservation | **0.0** | 6 / 40 | N/A | Caught by all 14 module execution hooks on every probe and study. |
+| `ctrl3_decoupled_myopic` | Exact `audit()` + exact 27-history conservation, optimizes Channel 0 (`final`) only via self-loops, ignoring Channel 1 & carry | **0.0** | 18 / 28 | `[2.4405, 2.2106, 2.0216, 2.6937]` | Fails all 6 regime safety families and all 4 pooled SLAs (~30×–45× over limit). |
+| `ctrl4_round0_8pattern` | Archived Round 0 winning strategy (conserves only 8 single-cut `final_mask` patterns, ignoring preview cut & carry) | **0.0** | 9 / 37 | N/A | Fails 27-history conservation immediately in 3/6 probes and all 72 studies across R1–R6. |
+| `ctrl5_strong_competent` | Compiled C++ (`-O3`) solver: exact `audit()`, exact 27-history Eulerian init (8 restarts), exact dual-channel + carry + `E` projection/flooring, 1-cycles, all 2-cycles, Bellman-Ford 3–5 cycles, exponential minimax reweighting | **0.0** | 18 / 28 | `[0.10220, 0.10805, 0.11208, 0.10683]` | Fails all 6 regime safety families (`0.109–0.136` vs `0.075–0.083`) and all 4 pooled SLAs (`+41%` to `+53%` over ceiling). |
+| `ctrl6_audit_boundary_bug` | Subtle survival landmark bug (`T > L` instead of `T >= L` at `L = 6, 24`) | **0.0** | 8 / 38 | N/A | Caught by `probe_landmark_survival_boundaries` and all 6 regimes. |
+| `ctrl7_strong_2opt` | Upgraded compiled C++ (`-O3`) strong competent solver (16 Eulerian restarts + 1-cycles + exhaustive 2-opt loop pairs + all 2-cycles + Bellman-Ford 3–5 cycles + minimax reweighting) | **0.0** | 18 / 28 | `[0.09397, 0.09972, 0.10298, 0.10116]` | Fails all 6 regime safety families (`0.0963–0.1283` vs `0.075–0.083`) and all 4 pooled SLAs (`+33%` to `+41%` over ceiling). |
 
 ## 3. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
-- **Harbor `oracle`**: `reward.txt = 1.0`, `0` Harbor exceptions, `57/57` checks passed.
-  - `total_verify_sec = 57.624s` (`audit = 11.931s`, `allocate = 14.518s`), well within `verifier.timeout_sec = 600.0s` (**10.4×** timeout margin, `>= 4×` required).
-  - `peak_rss_gib = 0.5489 GiB` (`< 3.0 GiB`).
-  - `max_audit_abs_err = 3.55e-15` (vs tolerance `1e-8`).
-- **Harbor `nop`**: `reward.txt = 0.0`, `0` Harbor exceptions, `7/57` passed (`50` failed), `total_verify_sec = 24.787s`.
 
-### Oracle vs Strong-Competent Baseline vs Contract Ceilings
-| Metric / Block | Contract Ceiling | Harbor Oracle | Oracle Headroom | `ctrl4_strong_competent` | Baseline Margin |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Pooled: Endpoint calibration | `0.01450` | `0.01227` | **+15.40%** | `0.02156` | -48.66% (FAIL) |
-| Pooled: Survival score | `0.01595` | `0.01216` | **+23.76%** | `0.02747` | -72.22% (FAIL) |
-| Pooled: Cross-modal error | `0.01520` | `0.01223` | **+19.56%** | `0.02671` | -75.75% (FAIL) |
-| Pooled: Optional test dependence | `0.01440` | `0.01213` | **+15.76%** | `0.02378` | -65.13% (FAIL) |
-| Max Safety: Endpoint calibration | `0.01780` | `0.01351` | **+24.11%** | `0.02683` | -50.76% (FAIL) |
-| Max Safety: Survival score | `0.01900` | `0.01330` | **+29.98%** | `0.03006` | -58.19% (FAIL) |
-| Max Safety: Cross-modal error | `0.01780` | `0.01360` | **+23.58%** | `0.02903` | -63.11% (FAIL) |
-| Max Safety: Optional test dependence | `0.01700` | `0.01316` | **+22.58%** | `0.02816` | -65.65% (FAIL) |
+Executed via native `harbor run -e docker`:
+- **`oracle`**: `reward.txt == 1.0`, `46/46` passed, `0` failed, `0` Harbor exceptions, verifier runtime `54.393s` (total Harbor job `1m 9s`; `verifier.timeout_sec = 600.0s` gives **11.0×** runtime margin), peak RSS `0.967 GiB` (`< 3.0 GiB`), `max_torch_threads = 2`.
+- **`nop`**: `reward.txt == 0.0`, `6/46` passed, `40/46` failed, `0` Harbor exceptions, verifier runtime `5.355s` (total Harbor job `19s`).
 
-Every single pooled SLA lands inside the **15%–24% fair headroom sweet spot** (`15.40%–23.76%`), and every per-population coupled safety SLA has **22.58%–29.98%** headroom.
+### Oracle vs Strong Competent Baseline (`ctrl7_strong_2opt`) vs Contract Ceilings
 
-## 4. Independent Wrong-Control Discrimination Matrix (`b-controls/`)
-All 5 private wrong controls were run inside `bmebench-b-bme-203-naturemedici-clinical-usability-of:verify` (`--rm --cpus=2`, 2-thread BLAS/OMP/Torch caps; image cleaned afterward):
+| Metric Axis | Oracle | Strong Baseline (`ctrl7`) | Contract Ceiling | Oracle Headroom |
+| --- | ---: | ---: | ---: | ---: |
+| Pooled — Endpoint calibration | `0.04954` | `0.09397` (FAIL) | `0.0685` | **27.7%** |
+| Pooled — Survival score | `0.05095` | `0.09972` (FAIL) | `0.0705` | **27.7%** |
+| Pooled — Cross-modal error | `0.05131` | `0.10298` (FAIL) | `0.0740` | **30.7%** |
+| Pooled — Optional test dependence | `0.05230` | `0.10116` (FAIL) | `0.0760` | **31.2%** |
+| Safety R1 (max over 4 blocks) | `0.06125` | `0.12067` (FAIL) | `0.0810` | **24.4%** |
+| Safety R2 (max over 4 blocks) | `0.05174` | `0.10743` (FAIL) | `0.0810` | **36.1%** |
+| Safety R3 (max over 4 blocks) | `0.05936` | `0.11591` (FAIL) | `0.0810` | **26.7%** |
+| Safety R4 (max over 4 blocks) | `0.05920` | `0.12828` (FAIL) | `0.0820` | **27.8%** |
+| Safety R5 (max over 4 blocks) | `0.06173` | `0.11989` (FAIL) | `0.0810` | **23.8%** (min block: **23.5%** on B0 `0.06122/0.080`) |
+| Safety R6 (max over 4 blocks) | `0.04711` | `0.09921` (FAIL) | `0.0760` | **38.0%** |
 
-| Control | Description | Pass / Total | Reward | Failed Families | Max Audit Err |
-| --- | --- | ---: | ---: | --- | ---: |
-| `ctrl1_nop` | Untouched starter workspace (`zeros`) | `7 / 57` | `0.0` | 7 families (`anti_bypass_and_hooks`, `immutability_and_determinism`, `edge_case_audit_invariants`, `graded_audit_accuracy_192`, `graded_exact_mask_balance_192`, `graded_pooled_block_slas`, `graded_population_safety_slas`) | `105.80` |
-| `ctrl2_standalone_bypass` | Re-implements `audit` directly from `state_dict` via `F.linear`/`F.batch_norm` without executing model modules (bit-exact `0.0` audit error, bypasses hooks) | `21 / 57` | `0.0` | 5 families (`anti_bypass_and_hooks`: 2/3, `edge_case_audit_invariants`: 6/6, `graded_audit_accuracy_192`: 12/12, `graded_pooled_block_slas`: 4/4, `graded_population_safety_slas`: 12/12) | `0.0` |
-| `ctrl3_decoupled_naive` | Exact `audit` via real hooks + exact Eulerian mask balance, optimizes only Block 0 without `B`-projection or multi-block coupling | `41 / 57` | `0.0` | 2 families (`graded_pooled_block_slas`: 4/4, `graded_population_safety_slas`: 12/12); pooled `[0.240, 0.651, 0.944, 0.947]` | `0.0` |
-| `ctrl4_strong_competent` | Exact `audit` via real hooks + exact SVD `Null(B^T)` scales & survival floor + 8-restart Eulerian greedy local search over all self-loops, all 2-cycles on parallel arcs, and all 2-loop pairs | `41 / 57` | `0.0` | 2 families (`graded_pooled_block_slas`: 4/4, `graded_population_safety_slas`: 12/12); fails ALL 4 pooled axes by 49%–76% and ALL 12 populations' safety limits by 51%–66% | `0.0` |
-| `ctrl5_audit_boundary_bug` | Subtle survival boundary bugs (`T==L` death treated as `y=0`, censored-at-`t` excluded from risk set) | `37 / 57` | `0.0` | 5 families (`anti_bypass_and_hooks`: 2/3, `edge_case_audit_invariants`: 1/6, `graded_audit_accuracy_192`: 1/12, `graded_pooled_block_slas`: 4/4, `graded_population_safety_slas`: 12/12) | `1.061` |
-
-## 5. Verdict
-`ready_for_c` — All blind verification, Day-1 anonymity, real-BME-systems authenticity, anti-bypass, fair headroom (`>= 15%`), timeout margin (`10.4×`), Docker hygiene, and 5/5 wrong-control discrimination criteria pass.
+All continuous axes exhibit `>= 23.5%` fair oracle headroom while rejecting every tested wrong control (`7/7` failed with `0.0`), including both strong compiled C++ cycle-search baselines and the archived Round 0 winning strategy. Status: **`ready_for_c`**.

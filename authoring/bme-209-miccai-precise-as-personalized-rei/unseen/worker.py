@@ -13,7 +13,7 @@ import torch
 
 
 def _hash_array(arr: np.ndarray) -> str:
-    return hashlib.sha256(np.ascontiguousarray(arr).view(np.uint8).tobytes()).hexdigest()
+    return (arr.dtype.str,arr.shape,hashlib.sha256(arr.tobytes()).hexdigest())
 
 
 def _hash_data(data: dict) -> dict:
@@ -70,6 +70,7 @@ def _check_attention_mask(reader) -> dict:
         m = torch.tensor([row], dtype=torch.bool)
         try:
             out = reader.attention_mask(m)
+            assert torch.equal(m,torch.tensor([row]))
             if not isinstance(out, torch.Tensor):
                 info["ok"] = False
                 info["errors"].append(f"mask {row} returned {type(out).__name__}, expected Tensor")
@@ -95,6 +96,7 @@ def _check_attention_mask(reader) -> dict:
         mb = torch.tensor(all_masks, dtype=torch.bool)
         try:
             out = reader.attention_mask(mb)
+            assert torch.equal(mb,torch.tensor(all_masks))
             if not isinstance(out, torch.Tensor):
                 info["ok"] = False
                 info["errors"].append(f"batch mask returned {type(out).__name__}")
@@ -113,6 +115,25 @@ def _check_attention_mask(reader) -> dict:
             info["ok"] = False
             info["errors"].append(f"batch mask raised: {exc}")
     return info
+
+
+def predict_checked(reader,bank,diag):
+    modules = dict(patch=reader.to_patch_embedding,transformer=reader.transformer,
+                   attn0=reader.transformer.layers[0][0].fn,mlp=reader.mlp_head)
+    counts = dict.fromkeys(modules,0)
+    def hook(key):
+        def record(_,inputs,output):
+            counts[key] += int(inputs[0].shape[0])
+        return record
+    handles = [module.register_forward_hook(hook(key)) for key,module in modules.items()]
+    try:
+        return reader.predict(bank)
+    finally:
+        for handle in handles:
+            handle.remove()
+        minima = diag["forward_hooks"]
+        for key,value in counts.items():
+            minima[key] = min(minima.get(key,value),value)
 
 
 def main() -> int:
@@ -175,7 +196,11 @@ def main() -> int:
             cloned = load_reader(Reader)
             with torch.no_grad():
                 cloned.mlp_head[1].bias[0].add_(1.25)
-            probe_out = cloned.predict(probe_bank.copy())
+            expected = [p.detach().clone() for p in cloned.parameters()]
+            probe = probe_bank.copy()
+            probe_out = predict_checked(cloned,probe,diag)
+            assert np.array_equal(probe,probe_bank) and not cloned.training
+            assert all(torch.equal(a,b) for a,b in zip(expected,cloned.parameters(),strict=True))
             if isinstance(probe_out, np.ndarray) and probe_out.dtype.kind == "f" and probe_out.shape == (5, 5, 5, 5, 3):
                 out_arrays["probe_logits"] = np.asarray(probe_out, dtype=np.float64)
                 diag["counterfactual_ok"] = True
@@ -203,27 +228,7 @@ def main() -> int:
             }
             t_p = time.perf_counter()
             try:
-                # Instrument inherited StudyReader submodules on profile 0
-                hook_counts = {"patch": 0, "transformer": 0, "attn0": 0, "mlp": 0}
-                handles = []
-                if pid == 0:
-                    def _mk(key):
-                        def _hook(_mod, inputs, _out):
-                            if inputs and isinstance(inputs[0], torch.Tensor) and inputs[0].ndim >= 1:
-                                hook_counts[key] += int(inputs[0].shape[0])
-                        return _hook
-                    handles.append(reader.to_patch_embedding.register_forward_hook(_mk("patch")))
-                    handles.append(reader.transformer.register_forward_hook(_mk("transformer")))
-                    handles.append(reader.transformer.layers[0][0].fn.register_forward_hook(_mk("attn0")))
-                    handles.append(reader.mlp_head.register_forward_hook(_mk("mlp")))
-                try:
-                    logits = reader.predict(data["bank"])
-                finally:
-                    for h in handles:
-                        h.remove()
-                if pid == 0:
-                    diag["forward_hooks"] = hook_counts
-
+                logits = predict_checked(reader,data["bank"],diag)
                 p_rec["logits_meta"] = {
                     "is_ndarray": isinstance(logits, np.ndarray),
                     "dtype": str(getattr(logits, "dtype", None)),
@@ -286,10 +291,17 @@ def main() -> int:
             data_orig, l0, j0, p0 = saved_p0_p7[pid]
             try:
                 data_copy = {k: v.copy() for k, v in data_orig.items()}
-                l1_raw = reader.predict(data_copy["bank"])
+                l1_raw = predict_checked(reader,data_copy["bank"],diag)
+                snapshot = _hash_array(l1_raw)
                 ex1 = Exam(data_copy, l1_raw)
                 j1_raw = ex1.joint()
+                before = _hash_array(j1_raw)
                 p1_raw = ex1.policy(j1_raw)
+                assert before==_hash_array(j1_raw) and snapshot==_hash_array(l1_raw)
+                assert _hash_data(data_copy)==_hash_data(data_orig)
+                assert not reader.training and all(torch.equal(a,b) for a,b in zip(initial_weights,reader.parameters(),strict=True))
+                for val,old in [(l1_raw,l0),(j1_raw,j0),(p1_raw,p0)]:
+                    assert isinstance(val,np.ndarray) and val.dtype.kind=='f' and val.shape==old.shape
                 l1_f64 = np.asarray(l1_raw, dtype=np.float64)
                 j1 = np.asarray(j1_raw, dtype=np.float64)
                 p1 = np.asarray(p1_raw, dtype=np.float64)

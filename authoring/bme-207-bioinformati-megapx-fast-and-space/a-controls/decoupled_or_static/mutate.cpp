@@ -5,7 +5,7 @@ Keys Mutate::mutateSingleSequenceHashes(const std::string& sequence,int loss) {
         const std::string_view qMer=std::string_view{sequence}.substr(i,5);
         if(qMer.find('*')!=std::string_view::npos) continue;
         Key x=encode(qMer);
-        auto [entry,fresh]=cache.try_emplace(x);
+        auto [entry,fresh]=cache.try_emplace(x+3200000u*(loss-4));
         if(fresh){
             std::string w(qMer);
             auto neighbors=scoring(qMer,calculateQmerScore(w,w)-loss);

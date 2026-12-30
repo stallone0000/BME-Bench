@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")"/.. && pwd)
+t=$(dirname "$(dirname "$a")")/tasks/$(basename "$a")
+mkdir -p "$a/r1/$1-tests"
+cp "$t/tests/"* "$a/r1/$1-tests/"
+sed -i "s/^SEED = .*/SEED = $2/" "$a/r1/$1-tests/verify_worker.py"
+"$a/run" "$1" "/solution/solve.sh; /tests/test.sh" "$a/r1/$1-tests"

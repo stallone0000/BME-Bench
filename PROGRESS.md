@@ -872,3 +872,333 @@
 - 2026-12-30T09:33:05+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] B DONE (3294.2s) -> ready_for_c
 - 2026-12-30T09:35:08+00:00 | bme-v1 | bme-201-iclr-cbramod-a-criss-cross-brain-f [neuro-signal/T07_NRE] B DONE (2823.3s) -> ready_for_c
 - 2026-12-30T09:35:40+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T09:37:32+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T09:37:50+00:00 | bme-v1 | bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] B DONE (1413.1s) -> ready_for_c
+- 2026-12-30T09:38:40+00:00 | bme-v1 | bme-201-iclr-cbramod-a-criss-cross-brain-f [neuro-signal/T07_NRE] C-review DONE (score=97) -> preflight
+- 2026-12-30T09:41:17+00:00 | bme-v1 | bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T09:41:46+00:00 | bme-v1 | bme-212-ieeetbme-automated-fetal-magnetoca [neuro-signal/T01_BSP] A-new DONE (774.1s) -> ready_for_b
+- 2026-12-30T09:42:03+00:00 | bme-v1 | bme-215-neurips-csbrain-a-cross-scale-spat [neuro-signal/T07_NRE] A-new DONE (786.1s) -> ready_for_b
+- 2026-12-30T09:42:09+00:00 | bme-v1 | bme-216-naturecommun-adaptive-riemannian-o [imaging-gpu/T03_MIC] A-new DONE (648.1s) -> ready_for_b
+- 2026-12-30T09:42:50+00:00 | bme-v1 | bme-203-naturemedici-clinical-usability-of [neuro-signal/T11_BHI] B DONE (1836.1s) -> ready_for_c
+- 2026-12-30T09:42:57+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T09:43:06+00:00 | bme-v1 | bme-213-nature-a-universal-log-for-medical [neuro-signal/T11_BHI] A-new DONE (852.1s) -> ready_for_b
+- 2026-12-30T09:43:28+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T09:44:23+00:00 | bme-v1 | bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] A-new DONE (927.1s) -> ready_for_b
+- 2026-12-30T09:45:15+00:00 | bme-v1 | bme-194-scienceadvan-ai-powered-skin-spect [physics-robotics/T10_TDST] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T09:45:47+00:00 | bme-v1 | bme-211-neurips-s-2-m-former-spiking-symme [neuro-signal/T07_NRE] A-new DONE (1017.1s) -> ready_for_b
+- 2026-12-30T09:46:00+00:00 | bme-v1 | bme-203-naturemedici-clinical-usability-of [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T09:46:08+00:00 | bme-v1 | bme-205-medicalimage-temporal-diffusion-br [imaging-gpu/T03_MIC] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T09:46:55+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] A-harden-r1 DONE (888.1s) -> ready_for_b
+- 2026-12-30T09:47:05+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T09:49:24+00:00 | bme-v1 | FINALIZED bme-205-medicalimage-temporal-diffusion-br [imaging-gpu/T03_MIC] r=0 score=96 (34/40)
+- 2026-12-30T09:50:19+00:00 | bme-v1 | bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] B DONE (1884.1s) -> ready_for_c
+- 2026-12-30T09:52:34+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T09:54:09+00:00 | bme-v1 | bme-201-iclr-cbramod-a-criss-cross-brain-f [neuro-signal/T07_NRE] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T09:59:04+00:00 | bme-v1 | bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T10:00:01+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] A-harden-r2 DONE (837.1s) -> ready_for_b
+- 2026-12-30T10:00:47+00:00 | bme-v1 | FINALIZED bme-201-iclr-cbramod-a-criss-cross-brain-f [neuro-signal/T07_NRE] r=1 score=97 (35/40)
+- 2026-12-30T10:01:49+00:00 | bme-v1 | bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-30T10:01:53+00:00 | bme-v1 | claim bme-217-neurips-brainomni-a-brain-foundati [neuro-signal/T01_BSP] (NeurIPS 2025) repo=https://github.com/opentslab/brainomni
+- 2026-12-30T10:07:14+00:00 | bme-v1 | bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] B DONE (2697.2s) -> ready_for_c
+- 2026-12-30T10:07:55+00:00 | bme-v1 | bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T10:08:14+00:00 | bme-v1 | bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] B DONE (1428.1s) -> ready_for_c
+- 2026-12-30T10:10:52+00:00 | bme-v1 | bme-215-neurips-csbrain-a-cross-scale-spat [neuro-signal/T07_NRE] B DONE (1728.2s) -> ready_for_c
+- 2026-12-30T10:11:18+00:00 | bme-v1 | bme-203-naturemedici-clinical-usability-of [neuro-signal/T11_BHI] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T10:13:10+00:00 | bme-v1 | bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T10:13:22+00:00 | bme-v1 | bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T10:15:23+00:00 | bme-v1 | FINALIZED bme-203-naturemedici-clinical-usability-of [neuro-signal/T11_BHI] r=1 score=96 (36/40)
+- 2026-12-30T10:15:28+00:00 | bme-v1 | claim bme-218-neurips-conservative-continuous-ti [physics-robotics/T10_TDST] (NeurIPS 2026) repo=https://github.com/samholt/ode-discovery-for-longitudinal-heterogeneous-treatment-effects-inference
+- 2026-12-30T10:16:40+00:00 | bme-v1 | bme-218-neurips-conservative-continuous-ti [physics-robotics/T10_TDST] A-new -> SKIPPED: SKIP_NON_FIT: Paper p. 7 footnote 3 names NoraSchneider/SigCTO. Its only branch at 6a2e7830e60adbd832e974e468174f765384e
+- 2026-12-30T10:16:43+00:00 | bme-v1 | claim bme-219-physicsinmed-modeling-bilateral-ly [physics-robotics/T10_TDST] (Physics in Medicine & Biology 2026) repo=https://github.com/lycosystem/lymph
+- 2026-12-30T10:16:47+00:00 | bme-v1 | bme-217-neurips-brainomni-a-brain-foundati [neuro-signal/T01_BSP] A-new DONE (894.1s) -> ready_for_b
+- 2026-12-30T10:17:54+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] A-harden-r1 DONE (1155.1s) -> ready_for_b
+- 2026-12-30T10:19:08+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] A-harden-r1 DONE (1227.2s) -> ready_for_b
+- 2026-12-30T10:19:47+00:00 | bme-v1 | bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] A-harden-r2 DONE (1134.1s) -> ready_for_b
+- 2026-12-30T10:19:48+00:00 | bme-v1 | claim bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] (Bioinformatics 2025) repo=https://github.com/bitbol-lab/protmamba-ssm
+- 2026-12-30T10:20:21+00:00 | bme-v1 | bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T10:20:22+00:00 | bme-v1 | bme-194-scienceadvan-ai-powered-skin-spect [physics-robotics/T10_TDST] A-harden-r2 DONE (1305.1s) -> ready_for_b
+- 2026-12-30T10:23:51+00:00 | bme-v1 | bme-216-naturecommun-adaptive-riemannian-o [imaging-gpu/T03_MIC] B DONE (2499.2s) -> ready_for_c
+- 2026-12-30T10:24:55+00:00 | bme-v1 | bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] A-harden-r2 DONE (690.1s) -> ready_for_b
+- 2026-12-30T10:26:20+00:00 | bme-v1 | bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T10:26:46+00:00 | bme-v1 | bme-213-nature-a-universal-log-for-medical [neuro-signal/T11_BHI] A-repair DONE (711.0s) -> ready_for_b
+- 2026-12-30T10:28:16+00:00 | bme-v1 | bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] B DONE (3336.2s) -> ready_for_c
+- 2026-12-30T10:29:52+00:00 | bme-v1 | bme-219-physicsinmed-modeling-bilateral-ly [physics-robotics/T10_TDST] A-new DONE (789.1s) -> ready_for_b
+- 2026-12-30T10:29:54+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] B DONE (3501.4s) -> ready_for_c
+- 2026-12-30T10:31:05+00:00 | bme-v1 | bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] C-review DONE (score=97) -> preflight
+- 2026-12-30T10:31:09+00:00 | bme-v1 | claim bme-221-neurips-thd-bar-topology-hierarchi [neuro-signal/T01_BSP] (NeurIPS 2025) repo=https://github.com/thdbar/thd-bar
+- 2026-12-30T10:31:29+00:00 | bme-v1 | bme-211-neurips-s-2-m-former-spiking-symme [neuro-signal/T07_NRE] B DONE (2742.2s) -> ready_for_c
+- 2026-12-30T10:31:36+00:00 | bme-v1 | claim bme-222-miccai-synthrct-scalable-condition [physics-robotics/T10_TDST] (MICCAI 2026) repo=https://github.com/tomasguija/synthrct
+- 2026-12-30T10:32:29+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-30T10:32:34+00:00 | bme-v1 | claim bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] (Nature Communications 2025) repo=https://github.com/ucl-cssb/cin_sv
+- 2026-12-30T10:33:36+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] A-new DONE (828.1s) -> ready_for_b
+- 2026-12-30T10:34:25+00:00 | bme-v1 | bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] A-harden-r1 DONE (633.1s) -> ready_for_b
+- 2026-12-30T10:34:40+00:00 | bme-v1 | bme-212-ieeetbme-automated-fetal-magnetoca [neuro-signal/T01_BSP] B DONE (3171.3s) -> ready_for_c
+- 2026-12-30T10:37:13+00:00 | bme-v1 | bme-212-ieeetbme-automated-fetal-magnetoca [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-30T10:37:13+00:00 | bme-v1 | claim bme-224-ieeejbhi-singlem-single-channel-la [neuro-signal/T01_BSP] (IEEE JBHI 2026) repo=https://github.com/ttlabtuat/singlem
+- 2026-12-30T10:38:28+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] B DONE (1230.1s) -> ready_for_c
+- 2026-12-30T10:42:20+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] B DONE (2535.2s) -> ready_for_c
+- 2026-12-30T10:45:27+00:00 | bme-v1 | bme-221-neurips-thd-bar-topology-hierarchi [neuro-signal/T01_BSP] A-new DONE (858.1s) -> ready_for_b
+- 2026-12-30T10:45:46+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] A-new DONE (792.1s) -> ready_for_b
+- 2026-12-30T10:45:55+00:00 | bme-v1 | bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T10:46:12+00:00 | bme-v1 | bme-222-miccai-synthrct-scalable-condition [physics-robotics/T10_TDST] A-new DONE (876.1s) -> ready_for_b
+- 2026-12-30T10:47:15+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] C-review DONE (score=98) -> preflight
+- 2026-12-30T10:47:48+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] B-repair DONE (306.0s) -> ready_for_c
+- 2026-12-30T10:49:10+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T10:49:54+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T10:50:25+00:00 | bme-v1 | bme-224-ieeejbhi-singlem-single-channel-la [neuro-signal/T01_BSP] A-new DONE (792.1s) -> ready_for_b
+- 2026-12-30T10:51:12+00:00 | bme-v1 | bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] B DONE (1575.2s) -> ready_for_c
+- 2026-12-30T10:51:48+00:00 | bme-v1 | bme-212-ieeetbme-automated-fetal-magnetoca [neuro-signal/T01_BSP] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T10:52:07+00:00 | bme-v1 | FINALIZED bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] r=2 score=96 (37/40)
+- 2026-12-30T10:52:31+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] B DONE (3783.4s) -> ready_for_c
+- 2026-12-30T10:53:17+00:00 | bme-v1 | bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] C-review DONE (score=97) -> preflight
+- 2026-12-30T10:53:22+00:00 | bme-v1 | claim bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] (Nature Medicine 2026) repo=https://github.com/populationgenomics/talos
+- 2026-12-30T10:53:49+00:00 | bme-v1 | FINALIZED bme-212-ieeetbme-automated-fetal-magnetoca [neuro-signal/T01_BSP] r=0 score=96 (38/40)
+- 2026-12-30T10:55:11+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-30T10:55:19+00:00 | bme-v1 | claim bme-226-nature-semantic-design-of-function [compbio-gpu/T05_CSB] (Nature 2026) repo=https://github.com/evo-design/evo
+- 2026-12-30T10:56:34+00:00 | bme-v1 | bme-226-nature-semantic-design-of-function [compbio-gpu/T05_CSB] A-new -> SKIPPED: SKIP_NON_FIT: Paper §2.1 requires 7B-parameter Evo. Upstream evo/models.py:146-150 loads the full model in predominantly
+- 2026-12-30T10:56:37+00:00 | bme-v1 | claim bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] (Bioinformatics 2025) repo=https://github.com/pacificbiosciences/sawfish
+- 2026-12-30T10:57:21+00:00 | bme-v1 | claim bme-228-bioinformati-de-novo-protein-ligan [compbio-gpu/T05_CSB] (Bioinformatics 2026) repo=https://github.com/jakobagamia/ai-mclig
+- 2026-12-30T10:58:04+00:00 | bme-v1 | bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] A-harden-r2 DONE (642.1s) -> ready_for_b
+- 2026-12-30T10:58:04+00:00 | bme-v1 | claim bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] (Nature Methods 2025) repo=https://github.com/instadeepai/nucleotide-transformer
+- 2026-12-30T10:58:11+00:00 | bme-v1 | bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] A-harden-r2 DONE (1881.2s) -> ready_for_b
+- 2026-12-30T10:58:39+00:00 | bme-v1 | bme-228-bioinformati-de-novo-protein-ligan [compbio-gpu/T05_CSB] A-new -> SKIPPED: SKIP_NON_FIT: Both simulation paths require Chai-1 with ESM-2 3B for complex rebuilding. Even at 16 bits its weights alo
+- 2026-12-30T10:58:41+00:00 | bme-v1 | claim bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] (Nature Methods 2025) repo=https://github.com/siyuh/squidiff
+- 2026-12-30T11:00:50+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] A-repair DONE (552.1s) -> ready_for_b
+- 2026-12-30T11:04:41+00:00 | bme-v1 | bme-217-neurips-brainomni-a-brain-foundati [neuro-signal/T01_BSP] A-repair DONE (699.0s) -> ready_for_b
+- 2026-12-30T11:04:42+00:00 | bme-v1 | claim bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] (Nature Computational Science 2025) repo=https://github.com/mariasacha/paper_pipeline_hub
+- 2026-12-30T11:05:16+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] A-new DONE (714.1s) -> ready_for_b
+- 2026-12-30T11:08:13+00:00 | bme-v1 | claim bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] (Nature Biotechnology 2025) repo=https://github.com/durenlab/linger
+- 2026-12-30T11:09:08+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] B DONE (1398.1s) -> ready_for_c
+- 2026-12-30T11:10:07+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T11:11:12+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T11:11:44+00:00 | bme-v1 | claim bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] (Bioinformatics 2026) repo=https://github.com/jthlab/demestats
+- 2026-12-30T11:12:08+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] B DONE (678.1s) -> ready_for_c
+- 2026-12-30T11:13:10+00:00 | bme-v1 | bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] A-new DONE (993.1s) -> ready_for_b
+- 2026-12-30T11:14:18+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T11:16:38+00:00 | bme-v1 | bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] A-new DONE (1077.1s) -> ready_for_b
+- 2026-12-30T11:17:46+00:00 | bme-v1 | bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] A-new DONE (573.1s) -> ready_for_b
+- 2026-12-30T11:17:53+00:00 | bme-v1 | bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] A-new DONE (1188.1s) -> ready_for_b
+- 2026-12-30T11:19:20+00:00 | bme-v1 | bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] B DONE (2694.4s) -> ready_for_c
+- 2026-12-30T11:19:21+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T11:20:01+00:00 | bme-v1 | bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] A-new DONE (918.1s) -> ready_for_b
+- 2026-12-30T11:20:18+00:00 | bme-v1 | bme-221-neurips-thd-bar-topology-hierarchi [neuro-signal/T01_BSP] B DONE (2085.2s) -> ready_for_c
+- 2026-12-30T11:20:29+00:00 | bme-v1 | bme-194-scienceadvan-ai-powered-skin-spect [physics-robotics/T10_TDST] B DONE (3603.3s) -> ready_for_c
+- 2026-12-30T11:21:06+00:00 | bme-v1 | bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] B DONE (1374.1s) -> ready_for_c
+- 2026-12-30T11:21:26+00:00 | bme-v1 | bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T11:22:53+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] A-harden-r2 DONE (699.1s) -> ready_for_b
+- 2026-12-30T11:23:27+00:00 | bme-v1 | bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T11:27:05+00:00 | bme-v1 | bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] A-new DONE (921.1s) -> ready_for_b
+- 2026-12-30T11:28:38+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T11:29:13+00:00 | bme-v1 | bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T11:29:55+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] A-harden-r1 DONE (630.0s) -> ready_for_b
+- 2026-12-30T11:33:38+00:00 | bme-v1 | bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] B DONE (945.1s) -> ready_for_c
+- 2026-12-30T11:35:51+00:00 | bme-v1 | bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T11:37:11+00:00 | bme-v1 | bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] B DONE (1437.1s) -> ready_for_c
+- 2026-12-30T11:39:13+00:00 | bme-v1 | bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T11:40:24+00:00 | bme-v1 | bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] A-harden-r2 DONE (666.0s) -> ready_for_b
+- 2026-12-30T11:42:23+00:00 | bme-v1 | bme-222-miccai-synthrct-scalable-condition [physics-robotics/T10_TDST] B DONE (3366.3s) -> ready_for_c
+- 2026-12-30T11:43:52+00:00 | bme-v1 | bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] B DONE (1632.1s) -> ready_for_c
+- 2026-12-30T11:45:06+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] A-harden-r1 DONE (987.1s) -> ready_for_b
+- 2026-12-30T11:45:30+00:00 | bme-v1 | bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T11:46:04+00:00 | bme-v1 | bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T11:46:46+00:00 | bme-v1 | bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T11:47:10+00:00 | bme-v1 | bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] B DONE (1626.1s) -> ready_for_c
+- 2026-12-30T11:48:23+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] A-repair DONE (513.1s) -> ready_for_b
+- 2026-12-30T11:49:10+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] B DONE (5401.8s) -> ready_for_c
+- 2026-12-30T11:49:20+00:00 | bme-v1 | bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T11:50:25+00:00 | bme-v1 | bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T11:53:18+00:00 | bme-v1 | bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] B DONE (1572.1s) -> ready_for_c
+- 2026-12-30T11:55:23+00:00 | bme-v1 | bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T11:57:00+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] B DONE (2046.2s) -> ready_for_c
+- 2026-12-30T11:57:19+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] B DONE (1644.1s) -> ready_for_c
+- 2026-12-30T11:57:44+00:00 | bme-v1 | bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] A-harden-r1 DONE (654.1s) -> ready_for_b
+- 2026-12-30T11:58:36+00:00 | bme-v1 | bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T11:59:22+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T11:59:46+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T12:01:50+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] B DONE (804.1s) -> ready_for_c
+- 2026-12-30T12:01:51+00:00 | bme-v1 | bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] B DONE (2643.2s) -> ready_for_c
+- 2026-12-30T12:02:03+00:00 | bme-v1 | bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T12:02:30+00:00 | bme-v1 | bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] A-harden-r1 DONE (1020.1s) -> ready_for_b
+- 2026-12-30T12:03:11+00:00 | bme-v1 | bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] A-harden-r1 DONE (765.1s) -> ready_for_b
+- 2026-12-30T12:04:19+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T12:04:21+00:00 | bme-v1 | bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T12:07:49+00:00 | bme-v1 | bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] A-harden-r1 DONE (552.0s) -> ready_for_b
+- 2026-12-30T12:08:39+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T12:09:20+00:00 | bme-v1 | bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T12:11:32+00:00 | bme-v1 | bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] A-harden-r1 DONE (567.0s) -> ready_for_b
+- 2026-12-30T12:11:33+00:00 | bme-v1 | bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] B DONE (1869.2s) -> ready_for_c
+- 2026-12-30T12:11:35+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T12:13:28+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] A-repair DONE (603.1s) -> ready_for_b
+- 2026-12-30T12:13:49+00:00 | bme-v1 | bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T12:19:12+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] A-harden-r2 DONE (633.0s) -> ready_for_b
+- 2026-12-30T12:25:02+00:00 | bme-v1 | bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] B DONE (1032.1s) -> ready_for_c
+- 2026-12-30T12:26:48+00:00 | bme-v1 | bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] A-harden-r1 DONE (1047.1s) -> ready_for_b
+- 2026-12-30T12:26:58+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] A-harden-r1 DONE (921.1s) -> ready_for_b
+- 2026-12-30T12:27:36+00:00 | bme-v1 | bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T12:31:44+00:00 | bme-v1 | bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] B DONE (1752.2s) -> ready_for_c
+- 2026-12-30T12:33:56+00:00 | bme-v1 | bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T12:41:36+00:00 | bme-v1 | bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] B DONE (2628.2s) -> ready_for_c
+- 2026-12-30T12:41:45+00:00 | bme-v1 | bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T12:43:48+00:00 | bme-v1 | bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T12:45:07+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] A-repair DONE (609.1s) -> ready_for_b
+- 2026-12-30T12:45:41+00:00 | bme-v1 | bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] B DONE (2049.2s) -> ready_for_c
+- 2026-12-30T12:47:49+00:00 | bme-v1 | bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T12:48:09+00:00 | bme-v1 | bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T12:51:17+00:00 | bme-v1 | bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] B DONE (2883.3s) -> ready_for_c
+- 2026-12-30T12:53:50+00:00 | bme-v1 | bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T12:57:20+00:00 | bme-v1 | bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T12:58:19+00:00 | bme-v1 | bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] A-harden-r2 DONE (993.1s) -> ready_for_b
+- 2026-12-30T13:01:13+00:00 | bme-v1 | bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T13:01:37+00:00 | bme-v1 | bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T13:02:44+00:00 | bme-v1 | bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] A-harden-r2 DONE (894.1s) -> ready_for_b
+- 2026-12-30T13:04:06+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] B-repair DONE (4293.5s) -> ready_for_c
+- 2026-12-30T13:06:11+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T13:06:19+00:00 | bme-v1 | claim bme-234-nucleicacids-consequmi-an-error-fr [compbio-gpu/T05_CSB] (Nucleic Acids Research 2025) repo=https://github.com/nanoporetech/medaka
+- 2026-12-30T13:06:20+00:00 | bme-v1 | claim bme-235-bioinformati-ascend-scalable-two-t [compbio-gpu/T05_CSB] (Bioinformatics 2026) repo=https://github.com/sparkailab/ascend
+- 2026-12-30T13:06:22+00:00 | bme-v1 | claim bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] (Bioinformatics 2026) repo=https://github.com/bleach366/molpif
+- 2026-12-30T13:06:22+00:00 | bme-v1 | claim bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] (ISMB 2025) repo=https://github.com/poseidonchan/w1ot
+- 2026-12-30T13:06:24+00:00 | bme-v1 | claim bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] (Nature Communications 2026) repo=https://github.com/eperluo/scdiffusion-x
+- 2026-12-30T13:06:26+00:00 | bme-v1 | claim bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] (Nature Communications 2025) repo=https://github.com/algbio/spl-isoquant
+- 2026-12-30T13:08:05+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] B DONE (1377.1s) -> ready_for_c
+- 2026-12-30T13:08:46+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] A-repair DONE (474.1s) -> ready_for_b
+- 2026-12-30T13:10:45+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T13:11:17+00:00 | bme-v1 | bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] A-harden-r2 DONE (834.1s) -> ready_for_b
+- 2026-12-30T13:13:16+00:00 | bme-v1 | bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] A-harden-r2 DONE (699.1s) -> ready_for_b
+- 2026-12-30T13:14:24+00:00 | bme-v1 | bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] A-harden-r2 DONE (789.1s) -> ready_for_b
+- 2026-12-30T13:16:46+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T13:17:19+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] A-new DONE (657.1s) -> ready_for_b
+- 2026-12-30T13:18:26+00:00 | bme-v1 | bme-234-nucleicacids-consequmi-an-error-fr [compbio-gpu/T05_CSB] A-new DONE (726.1s) -> ready_for_b
+- 2026-12-30T13:18:44+00:00 | bme-v1 | bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] A-new DONE (741.1s) -> ready_for_b
+- 2026-12-30T13:20:06+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] A-new DONE (822.1s) -> ready_for_b
+- 2026-12-30T13:22:39+00:00 | bme-v1 | bme-235-bioinformati-ascend-scalable-two-t [compbio-gpu/T05_CSB] A-new DONE (978.1s) -> ready_for_b
+- 2026-12-30T13:24:29+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] A-new DONE (1083.1s) -> ready_for_b
+- 2026-12-30T13:27:17+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] A-repair DONE (330.0s) -> ready_for_b
+- 2026-12-30T13:27:24+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] A-harden-r2 DONE (633.1s) -> ready_for_b
+- 2026-12-30T13:27:34+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] B DONE (3636.3s) -> ready_for_c
+- 2026-12-30T13:29:40+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T13:30:29+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T13:36:09+00:00 | bme-v1 | bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] B DONE (2004.2s) -> ready_for_c
+- 2026-12-30T13:38:15+00:00 | bme-v1 | bme-229-naturemethod-nucleotide-transforme [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T13:38:56+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T13:39:54+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] B DONE (1182.1s) -> ready_for_c
+- 2026-12-30T13:41:24+00:00 | bme-v1 | bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] B DONE (2583.2s) -> ready_for_c
+- 2026-12-30T13:41:29+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] A-harden-r2 DONE (657.0s) -> ready_for_b
+- 2026-12-30T13:42:03+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T13:43:41+00:00 | bme-v1 | bme-231-naturecomput-a-computational-appro [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T13:43:45+00:00 | bme-v1 | bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] B DONE (4614.4s) -> ready_for_c
+- 2026-12-30T13:43:51+00:00 | bme-v1 | bme-234-nucleicacids-consequmi-an-error-fr [compbio-gpu/T05_CSB] B DONE (1521.1s) -> ready_for_c
+- 2026-12-30T13:45:11+00:00 | bme-v1 | bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] B DONE (2034.2s) -> ready_for_c
+- 2026-12-30T13:45:56+00:00 | bme-v1 | bme-234-nucleicacids-consequmi-an-error-fr [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T13:46:03+00:00 | bme-v1 | bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T13:46:59+00:00 | bme-v1 | bme-227-bioinformati-sawfish-improving-lon [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T13:48:58+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] B DONE (2409.2s) -> ready_for_c
+- 2026-12-30T13:49:42+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T13:51:41+00:00 | bme-v1 | bme-223-naturecommun-cell-cycle-dependent [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T13:55:44+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] B DONE (1872.2s) -> ready_for_c
+- 2026-12-30T13:56:34+00:00 | bme-v1 | bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T13:57:29+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] A-harden-r2 DONE (1110.1s) -> ready_for_b
+- 2026-12-30T13:58:06+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T13:58:21+00:00 | bme-v1 | bme-234-nucleicacids-consequmi-an-error-fr [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T13:59:38+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] A-harden-r1 DONE (591.0s) -> ready_for_b
+- 2026-12-30T13:59:44+00:00 | bme-v1 | bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] B DONE (2784.3s) -> ready_for_c
+- 2026-12-30T14:00:32+00:00 | bme-v1 | bme-235-bioinformati-ascend-scalable-two-t [compbio-gpu/T05_CSB] B DONE (2271.2s) -> ready_for_c
+- 2026-12-30T14:00:33+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] B DONE (1992.2s) -> ready_for_c
+- 2026-12-30T14:01:01+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] B DONE (1167.1s) -> ready_for_c
+- 2026-12-30T14:02:07+00:00 | bme-v1 | bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] B DONE (2862.2s) -> ready_for_c
+- 2026-12-30T14:02:15+00:00 | bme-v1 | bme-233-bioinformati-faster-inference-of-c [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T14:02:46+00:00 | bme-v1 | bme-235-bioinformati-ascend-scalable-two-t [compbio-gpu/T05_CSB] C-review DONE (score=95) -> preflight
+- 2026-12-30T14:02:51+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T14:03:21+00:00 | bme-v1 | bme-220-bioinformati-protmamba-a-homology [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T14:04:43+00:00 | bme-v1 | bme-230-naturemethod-squidiff-predicting-c [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T14:05:52+00:00 | bme-v1 | bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] B DONE (2823.3s) -> ready_for_c
+- 2026-12-30T14:08:17+00:00 | bme-v1 | bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T14:10:46+00:00 | bme-v1 | bme-234-nucleicacids-consequmi-an-error-fr [compbio-gpu/T05_CSB] A-harden-r1 DONE (744.1s) -> ready_for_b
+- 2026-12-30T14:11:32+00:00 | bme-v1 | bme-235-bioinformati-ascend-scalable-two-t [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T14:11:49+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T14:12:05+00:00 | bme-v1 | bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] A-harden-r2 DONE (930.1s) -> ready_for_b
+- 2026-12-30T14:12:19+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T14:15:19+00:00 | bme-v1 | bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T14:17:07+00:00 | bme-v1 | claim bme-240-naturecommun-de-novo-design-of-epi [compbio-gpu/T05_CSB] (Nature Communications 2025) repo=https://github.com/tencentai4s/tfold
+- 2026-12-30T14:17:07+00:00 | bme-v1 | claim bme-241-iclr-unified-biomolecular-trajecto [compbio-gpu/T05_CSB] (ICLR 2026) repo=https://github.com/yaledeus/pvb
+- 2026-12-30T14:17:09+00:00 | bme-v1 | claim bme-242-icml-switchcraft-a-programmatic-fr [compbio-gpu/T05_CSB] (ICML 2026) repo=https://github.com/bjing2016/switchcraft
+- 2026-12-30T14:17:09+00:00 | bme-v1 | claim bme-243-naturemethod-opendvp-an-experiment [compbio-gpu/T05_CSB] (Nature Methods 2026) repo=https://github.com/coscialab/opendvp
+- 2026-12-30T14:17:11+00:00 | bme-v1 | claim bme-244-neurips-sctrilemma-balancing-ident [compbio-gpu/T05_CSB] (NeurIPS 2026) repo=https://github.com/yunhak0/sctrilemma
+- 2026-12-30T14:17:11+00:00 | bme-v1 | claim bme-245-pnas-stim1-transmembrane-helix-dim [compbio-gpu/T05_CSB] (PNAS 2025) repo=https://github.com/bio-phys/aimmd
+- 2026-12-30T14:18:40+00:00 | bme-v1 | bme-240-naturecommun-de-novo-design-of-epi [compbio-gpu/T05_CSB] A-new -> SKIPPED: SKIP_NON_FIT: The upstream design entry point requires three absent checkpoints. BaseModel.restore holds the 2.6 GB ESM-
+- 2026-12-30T14:18:42+00:00 | bme-v1 | bme-242-icml-switchcraft-a-programmatic-fr [compbio-gpu/T05_CSB] A-new -> SKIPPED: SKIP_NON_FIT: switchcraft.py:101–119 unconditionally calls _init_boltz, which loads boltz1_conf.ckpt on CUDA (lines 15–4
+- 2026-12-30T14:18:48+00:00 | bme-v1 | claim bme-246-icml-scalable-single-cell-gene-exp [compbio-gpu/T05_CSB] (ICML 2026) repo=https://github.com/czi-ai/scldm
+- 2026-12-30T14:18:50+00:00 | bme-v1 | claim bme-247-iclr-scalable-spatio-temporal-se-3 [compbio-gpu/T05_CSB] (ICLR 2026) repo=https://github.com/bjing2016/mdgen
+- 2026-12-30T14:18:59+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] B DONE (1158.1s) -> ready_for_c
+- 2026-12-30T14:19:47+00:00 | bme-v1 | bme-247-iclr-scalable-spatio-temporal-se-3 [compbio-gpu/T05_CSB] A-new -> SKIPPED: SKIP_NON_FIT: Appendix F footnote 3 identifies the pinned bjing2016/mdgen checkout as the MDGen baseline. mdgen/model/la
+- 2026-12-30T14:19:49+00:00 | bme-v1 | claim bme-248-neurips-muss-a-multi-scale-and-seq [compbio-gpu/T05_CSB] (NeurIPS 2026) repo=https://github.com/lotfollahi-lab/muss_neurips26
+- 2026-12-30T14:20:52+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T14:20:56+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] B DONE (3210.4s) -> ready_for_c
+- 2026-12-30T14:22:46+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T14:25:06+00:00 | bme-v1 | bme-235-bioinformati-ascend-scalable-two-t [compbio-gpu/T05_CSB] A-harden-r1 DONE (813.1s) -> ready_for_b
+- 2026-12-30T14:26:47+00:00 | bme-v1 | bme-241-iclr-unified-biomolecular-trajecto [compbio-gpu/T05_CSB] A-new DONE (579.0s) -> ready_for_b
+- 2026-12-30T14:27:56+00:00 | bme-v1 | bme-243-naturemethod-opendvp-an-experiment [compbio-gpu/T05_CSB] A-new DONE (645.1s) -> ready_for_b
+- 2026-12-30T14:27:56+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] A-harden-r1 DONE (936.1s) -> ready_for_b
+- 2026-12-30T14:27:58+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] A-harden-r1 DONE (966.1s) -> ready_for_b
+- 2026-12-30T14:28:36+00:00 | bme-v1 | bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] A-harden-r1 DONE (795.1s) -> ready_for_b
+- 2026-12-30T14:29:37+00:00 | bme-v1 | bme-245-pnas-stim1-transmembrane-helix-dim [compbio-gpu/T05_CSB] A-new DONE (744.1s) -> ready_for_b
+- 2026-12-30T14:30:21+00:00 | bme-v1 | bme-244-neurips-sctrilemma-balancing-ident [compbio-gpu/T05_CSB] A-new DONE (789.1s) -> ready_for_b
+- 2026-12-30T14:32:57+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T14:35:50+00:00 | bme-v1 | bme-248-neurips-muss-a-multi-scale-and-seq [compbio-gpu/T05_CSB] A-new DONE (960.1s) -> ready_for_b
+- 2026-12-30T14:36:33+00:00 | bme-v1 | bme-246-icml-scalable-single-cell-gene-exp [compbio-gpu/T05_CSB] A-new DONE (1065.1s) -> ready_for_b
+- 2026-12-30T14:43:20+00:00 | bme-v1 | claim bme-249-naturecommun-airqtl-dissects-cell [compbio-gpu/T05_CSB] (Nature Communications 2025) repo=https://github.com/grnlab/airqtl
+- 2026-12-30T14:44:14+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] A-harden-r2 DONE (675.0s) -> ready_for_b
+- 2026-12-30T14:49:52+00:00 | bme-v1 | bme-245-pnas-stim1-transmembrane-helix-dim [compbio-gpu/T05_CSB] B DONE (1215.1s) -> ready_for_c
+- 2026-12-30T14:51:53+00:00 | bme-v1 | bme-249-naturecommun-airqtl-dissects-cell [compbio-gpu/T05_CSB] A-new DONE (513.0s) -> ready_for_b
+- 2026-12-30T14:52:09+00:00 | bme-v1 | bme-245-pnas-stim1-transmembrane-helix-dim [compbio-gpu/T05_CSB] C-review DONE (score=95) -> preflight
+- 2026-12-30T14:54:00+00:00 | bme-v1 | bme-241-iclr-unified-biomolecular-trajecto [compbio-gpu/T05_CSB] B DONE (1632.1s) -> ready_for_c
+- 2026-12-30T14:56:00+00:00 | bme-v1 | bme-241-iclr-unified-biomolecular-trajecto [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T14:56:23+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] B DONE (3534.3s) -> ready_for_c
+- 2026-12-30T14:58:52+00:00 | bme-v1 | bme-225-naturemedici-automated-reanalysis [compbio-gpu/T05_CSB] C-review DONE (score=98) -> preflight
+- 2026-12-30T15:00:14+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] B DONE (1935.2s) -> ready_for_c
+- 2026-12-30T15:01:49+00:00 | bme-v1 | bme-244-neurips-sctrilemma-balancing-ident [compbio-gpu/T05_CSB] B DONE (1887.2s) -> ready_for_c
+- 2026-12-30T15:03:06+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T15:03:22+00:00 | bme-v1 | bme-245-pnas-stim1-transmembrane-helix-dim [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T15:03:53+00:00 | bme-v1 | bme-244-neurips-sctrilemma-balancing-ident [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T15:05:53+00:00 | bme-v1 | bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] B DONE (3225.3s) -> ready_for_c
+- 2026-12-30T15:07:59+00:00 | bme-v1 | bme-232-naturebiotec-inferring-gene-regula [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T15:08:05+00:00 | bme-v1 | bme-249-naturecommun-airqtl-dissects-cell [compbio-gpu/T05_CSB] B DONE (969.1s) -> ready_for_c
+- 2026-12-30T15:08:21+00:00 | bme-v1 | bme-241-iclr-unified-biomolecular-trajecto [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T15:08:45+00:00 | bme-v1 | bme-248-neurips-muss-a-multi-scale-and-seq [compbio-gpu/T05_CSB] B DONE (1971.3s) -> ready_for_c
+- 2026-12-30T15:09:17+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] B DONE (1503.1s) -> ready_for_c
+- 2026-12-30T15:09:53+00:00 | bme-v1 | bme-249-naturecommun-airqtl-dissects-cell [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T15:11:06+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] B DONE (2589.3s) -> ready_for_c
+- 2026-12-30T15:11:13+00:00 | bme-v1 | bme-248-neurips-muss-a-multi-scale-and-seq [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T15:11:31+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T15:12:09+00:00 | bme-v1 | bme-246-icml-scalable-single-cell-gene-exp [compbio-gpu/T05_CSB] B DONE (2133.2s) -> ready_for_c
+- 2026-12-30T15:12:45+00:00 | bme-v1 | bme-243-naturemethod-opendvp-an-experiment [compbio-gpu/T05_CSB] A-repair DONE (1329.1s) -> ready_for_b
+- 2026-12-30T15:13:12+00:00 | bme-v1 | bme-244-neurips-sctrilemma-balancing-ident [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T15:13:22+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T15:14:24+00:00 | bme-v1 | bme-246-icml-scalable-single-cell-gene-exp [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T15:15:26+00:00 | bme-v1 | bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] B DONE (2808.3s) -> ready_for_c
+- 2026-12-30T15:15:40+00:00 | bme-v1 | bme-249-naturecommun-airqtl-dissects-cell [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T15:16:31+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T15:17:36+00:00 | bme-v1 | bme-245-pnas-stim1-transmembrane-helix-dim [compbio-gpu/T05_CSB] A-harden-r1 DONE (852.1s) -> ready_for_b
+- 2026-12-30T15:17:43+00:00 | bme-v1 | bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T15:19:11+00:00 | bme-v1 | bme-246-icml-scalable-single-cell-gene-exp [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T15:19:13+00:00 | bme-v1 | bme-243-naturemethod-opendvp-an-experiment [compbio-gpu/T05_CSB] B DONE (387.0s) -> ready_for_c
+- 2026-12-30T15:21:30+00:00 | bme-v1 | bme-243-naturemethod-opendvp-an-experiment [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T15:22:42+00:00 | bme-v1 | bme-235-bioinformati-ascend-scalable-two-t [compbio-gpu/T05_CSB] B DONE (3450.4s) -> ready_for_c
+- 2026-12-30T15:23:06+00:00 | bme-v1 | bme-234-nucleicacids-consequmi-an-error-fr [compbio-gpu/T05_CSB] B DONE (4338.4s) -> ready_for_c
+- 2026-12-30T15:23:22+00:00 | bme-v1 | bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T15:23:22+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T15:23:48+00:00 | bme-v1 | bme-241-iclr-unified-biomolecular-trajecto [compbio-gpu/T05_CSB] A-harden-r1 DONE (924.1s) -> ready_for_b
+- 2026-12-30T15:24:58+00:00 | bme-v1 | bme-234-nucleicacids-consequmi-an-error-fr [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T15:25:08+00:00 | bme-v1 | bme-235-bioinformati-ascend-scalable-two-t [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T15:25:11+00:00 | bme-v1 | bme-248-neurips-muss-a-multi-scale-and-seq [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T15:25:28+00:00 | bme-v1 | FINALIZED bme-238-naturecommun-multi-modal-diffusion [compbio-gpu/T05_CSB] r=2 score=96 (39/40)
+- 2026-12-30T15:28:59+00:00 | bme-v1 | bme-249-naturecommun-airqtl-dissects-cell [compbio-gpu/T05_CSB] A-harden-r1 DONE (798.1s) -> ready_for_b
+- 2026-12-30T15:30:23+00:00 | bme-v1 | bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T15:30:35+00:00 | bme-v1 | bme-246-icml-scalable-single-cell-gene-exp [compbio-gpu/T05_CSB] A-harden-r1 DONE (678.1s) -> ready_for_b
+- 2026-12-30T15:33:27+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] A-harden-r2 DONE (603.0s) -> ready_for_b
+- 2026-12-30T15:34:30+00:00 | bme-v1 | bme-243-naturemethod-opendvp-an-experiment [compbio-gpu/T05_CSB] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T15:36:02+00:00 | bme-v1 | FINALIZED bme-243-naturemethod-opendvp-an-experiment [compbio-gpu/T05_CSB] r=0 score=96 (40/40)
+- 2026-12-30T15:36:55+00:00 | bme-v1 | bme-235-bioinformati-ascend-scalable-two-t [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T15:42:49+00:00 | bme-v1 | bme-234-nucleicacids-consequmi-an-error-fr [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T15:42:52+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] A-harden-r2 DONE (1578.1s) -> ready_for_b
+- 2026-12-30T15:44:17+00:00 | bme-v1 | bme-248-neurips-muss-a-multi-scale-and-seq [compbio-gpu/T05_CSB] A-harden-r1 DONE (1146.1s) -> ready_for_b
+- 2026-12-30T15:45:08+00:00 | bme-v1 | bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] A-harden-r2 DONE (885.1s) -> ready_for_b

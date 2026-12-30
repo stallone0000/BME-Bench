@@ -13,21 +13,47 @@ def expnorm(z):
 
 
 def hold(raw, eps):
-    """Smooth the running maximum during support search only."""
     x = raw.copy()
-    peak = np.zeros(x.shape[1])
+    peak = lag = bound = np.zeros(x.shape[1])
+    x[0,:,6] = 0.
     tape = []
-    for t in range(1,4):
-        d = raw[t,:,3] - raw[0,:,3] - peak
+    for t,r,k in [(1,.55,3.),(2,.4,5.),(3,.15,9.)]:
+        delta = raw[t,:,3] - raw[0,:,3]
+        d = delta - peak
         if eps:
-            r = np.sqrt(d*d + eps**2)
-            tape.append(.5*(1+d/r))
-            peak += .5*(d+r)
+            a = np.sqrt(d*d + eps**2)
+            slope = .5*(1+d/a)
+            peak = peak + .5*(d+a)
         else:
-            tape.append(d>0)
-            peak += d.clip(0)
-        x[t,:,3] += 2.5*peak
+            slope = d>0
+            peak = peak + d.clip(0)
+        lag = lag*r + (1-r)*delta.clip(0)
+        inv = 1/(1+k*lag)
+        tape.append((slope,r,delta>0,inv,k*(1-bound)*inv*inv))
+        bound = (bound+k*lag)*inv
+        x[t,:,3] += 1.4*peak + .4*bound
+        x[t,:,6] = bound
     return x, tape
+
+
+def features(nodes):
+    pos = nodes[:,:3]
+    att = nodes[:,3::8]
+    dip = pos[:,None,:]*(att[:,1:]-att[:,:1])[:,:,None]
+    return np.column_stack((pos,att,dip.reshape(-1,9)))
+
+
+def pull(nodes, v):
+    # Vector-Jacobian product for the moment map of a fine node.
+    g = np.zeros_like(nodes)
+    att = nodes[:,3::8]
+    tensor = v[7:].reshape(3,3)
+    g[:,:3] = v[:3]+(att[:,1:]-att[:,:1])@tensor
+    g[:,3::8] = v[3:7]
+    h = nodes[:,:3]@tensor.T
+    g[:,11::8] += h
+    g[:,3] -= h.sum(1)
+    return g
 
 
 def moments(q, x, prob):
@@ -47,17 +73,13 @@ class Fit:
         self.q = q
         self.g = np.repeat(gates,[24,12,6],axis=1)
         self.ref = moments(q,hold(raw,0)[0],1/len(self.x))
-        self.w = 1/np.square([1.6,1.15,.95,1.1,.34])
+        self.w = 1/np.square([1.1,1.35,.9,1.1,.65])
         self.eps = 0.
-        # Whiten the seven linear conservation conditions in track space.
-        ids = [0,1,2,3,11,19,27]
-        feat = self.x[:,ids]
+        feat = features(self.x)
         self.center = feat.mean(0)
         _, sv, vt = np.linalg.svd(feat-self.center,full_matrices=False)
-        self.transform = np.eye(32)[:,ids] @ (vt.T * (np.sqrt(len(feat))/sv.clip(1.e-7)))
-        self.basis = (self.x-self.x.mean(0))@self.transform
-        self.goal = self.x.mean(0)@self.transform
-        self.mult = np.zeros(7)
+        self.transform = vt.T * (np.sqrt(len(feat))/sv.clip(1.e-7))
+        self.mult = np.zeros(16)
         self.penalty = 0.
         self.power = 1
 
@@ -67,7 +89,7 @@ class Fit:
         x, tape = hold(raw,self.eps)
         z,y,d,p,u = moments(self.q,x,self.g*m)
         dz, dy, dd = z-self.ref[0], y-self.ref[1], d-self.ref[2]
-        diff = dy[1:,:,3::4] - dy[:1,:,3::4]
+        diff = dy[1:,:,[3,6,7]] - dy[:1,:,[3,6,7]]
         if report:
             return np.array([(v*v).mean()**.5 for v in
                              (dz,dy[:,:,:3],dy[:,:,3:],dd,diff)])
@@ -83,10 +105,10 @@ class Fit:
         wz,wl,wh,wj,wt = weights
         dr = dy*np.array([wl/3]*3+[wh/5]*5)
         dc = dd*(wj/32)
-        dt = diff*(wt*2/3)
+        dt = diff*(wt*4/9)
         loss = (wz*(dz*dz).sum()+(dy*dr).sum()+(dd*dc).sum()+(diff*dt).sum())
-        dr[1:,:,3::4] += dt
-        dr[0,:,3::4] -= dt.sum(0)
+        dr[1:,:,[3,6,7]] += dt
+        dr[0,:,[3,6,7]] -= dt.sum(0).T
         dr -= (dc*y[:,:,None,:4]).sum(-1)
         dr[:,:,:4] -= (dc*y[...,None]).sum(2)
         dc = dc.reshape(4,-1,32)
@@ -98,21 +120,26 @@ class Fit:
         dm = b.sum((0,1))
         for r in blocks:
             dm[r] -= m[r]*dm[r].sum()
-        # Backpropagate all the way to the earliest peak and baseline.
-        carry = 0.
+        peak = lag = bound = 0.
         for t in (3,2,1):
-            carry = carry + 2.5*dx[t,:,3]
-            new = carry*tape[t-1]
-            dx[t,:,3] += new
-            dx[0,:,3] -= new
-            carry -= new
+            slope,r,positive,inv,rate = tape[t-1]
+            peak = peak + 1.4*dx[t,:,3]
+            bound = bound + .4*dx[t,:,3] + dx[t,:,6]
+            lag = lag + rate*bound
+            d = slope*peak + (1-r)*positive*lag
+            dx[t,:,3] += d
+            dx[0,:,3] -= d
+            peak = peak*(1.-slope)
+            bound = bound*inv
+            lag = lag*r
+        dx[:,:,6] = 0.
         dn = R.T @ dx.transpose(1,0,2).reshape(L,32)
         if self.penalty:
-            h = nodes@self.transform
-            residual = m[:K]@h - self.goal
+            h = (features(nodes)-self.center)@self.transform
+            residual = m[:K]@h
             lam = self.mult + self.penalty*residual
             loss += residual@(self.mult + lam)
-            dn += m[:K,None]*(self.transform@lam)
+            dn += m[:K,None]*pull(nodes,self.transform@lam)
             dm[:K] += m[:K]*((h - m[:K]@h)@lam)
         return .5*loss, dn, dm
 
@@ -194,28 +221,35 @@ def search(fit, seed):
         active = np.argsort(-a,axis=1)[:,:count]
         np.put_along_axis(cost,active,np.inf,axis=1)
         idx = np.column_stack([active,np.argsort(cost,axis=1)[:,:6]])
-        a,m = refine(fit,a,m,idx,105)
+        a,m = refine(fit,a,m,idx,90)
         fit.eps *= .7
     fit.eps = .00025
     for n in (5,4,3,2):
-        a,m = refine(fit,a,m,np.argsort(-a,axis=1)[:,:n],200)
+        a,m = refine(fit,a,m,np.argsort(-a,axis=1)[:,:n],145)
     return a,m
 
 
 def conserve(fit,a,m,idx):
     # Finish on the constraint manifold with minimum-norm steps in
     # amplitudes and fine mass logits. No new support can be introduced.
-    v = fit.basis[idx]
+    v = fit.x[idx]
     p = np.sqrt(np.take_along_axis(a,idx,axis=1))
-    for _ in range(32):
+    for _ in range(60):
         w = expnorm(m[:K])
-        h = np.einsum('ij,ijk->ik',p*p,v)
+        nodes = np.einsum('ij,ijk->ik',p*p,v)
+        h = (features(nodes)-fit.center)@fit.transform
         r = w@h
-        if np.linalg.norm(r) < 1.e-12:
+        if np.linalg.norm(r) < 1.e-11:
             break
-        da = (2*w[:,None]*p)[...,None]*(v-h[:,None])
+        dv = v-nodes[:,None]
+        att = nodes[:,3::8]
+        d = dv[:,:,3::8]
+        cross = (dv[:,:,None,:3]*(att[:,None,1:]-att[:,None,:1])[...,None]
+                 +nodes[:,None,None,:3]*(d[:,:,1:]-d[:,:,:1])[...,None])
+        deriv = np.concatenate((dv[:,:,:3], d, cross.reshape(K,2,9)),axis=2)
+        da = (2*w[:,None]*p)[...,None]*(deriv@fit.transform)
         dm = w[:,None]*(h-r)
-        j = np.vstack((da.reshape(-1,7),dm))
+        j = np.vstack((da.reshape(-1,16),dm))
         update = np.linalg.lstsq(j.T,r,rcond=1.e-10)[0]
         damp = min(1.,.15/max(abs(update).max(),1.e-15))
         p -= damp*update[:-K].reshape(p.shape)
@@ -233,7 +267,7 @@ def finish(fit,a,m):
                               (.00002,32.,370),(0.,90.,260)]:
         fit.eps,fit.penalty = eps,penalty
         a,m = refine(fit,a,m,idx,steps)
-        fit.mult += penalty*(expnorm(m[:K])@(a@fit.basis))
+        fit.mult += penalty*(expnorm(m[:K])@((features(a@fit.x)-fit.center)@fit.transform))
     fit.penalty = 0.
     return conserve(fit,a,m,idx)
 
@@ -245,7 +279,7 @@ def exchange(fit, a, m):
     fit.penalty = .85
     fit.eps = .0004
     a,m = refine(fit,a,m,np.argsort(-a,axis=1)[:,:2],350)
-    for it in range(28):
+    for it in range(17):
         f,dy,_ = fit.eval(a@fit.x,m)
         active = np.argsort(-a,axis=1)[:,:2]
         cost = dy@fit.x.T
@@ -257,72 +291,71 @@ def exchange(fit, a, m):
         mask = np.zeros_like(trial,dtype=float)
         mask[:,:2] = 1.
         mask[rows] = 1.
-        b,n = refine(fit,a,m,trial,120,mask)
-        b,n = refine(fit,b,n,np.argsort(-b,axis=1)[:,:2],160)
+        b,n = refine(fit,a,m,trial,95,mask)
+        b,n = refine(fit,b,n,np.argsort(-b,axis=1)[:,:2],125)
         if fit.eval(b@fit.x,n)[0] < f:
             a,m = b,n
     return a,m
 
 
-def polish(fit,a,m):
-    # Discrete local search near either endpoint of each chosen segment.
-    # Include nearby sites at different depths and re-fit the continuous
-    # variables after each change before comparing costs.
+def local(fit,a,m):
+    # Screen small changes in support by distance in space and kinetics,
+    # and compare candidates only after re-equilibrating the scale masses.
     fit.power = 3
-    fit.eps = .00025
+    fit.eps = .0002
     fit.penalty = 2.
-    fit.mult.fill(0.)
-    rng = np.random.default_rng(1902)
-    x = fit.x
-    features = x.reshape(-1,4,8).mean(1)
-    features[:,4:] *= .45
+    f = fit.x.reshape(-1,4,8).mean(1)
+    f[:,4:] *= .5
     idx = np.argsort(-a,axis=1)[:,:2]
-    a,m = refine(fit,a,m,idx,320)
-    for pos in rng.permutation(2*K):
+    a,m = refine(fit,a,m,idx,300)
+    rng = np.random.default_rng(1902)
+    for pos in rng.permutation(2*K)[:28]:
         i,j = divmod(pos,2)
-        f,grad,_ = fit.eval(a@x,m)
+        val,grad,_ = fit.eval(a@fit.x,m)
         old = idx[i,j]
-        dist = ((features-features[old])**2).sum(1)
-        dist[idx[i]]=np.inf
-        near = np.argsort(dist)[:12]
-        improvement = (x[old]-x[near])@grad[i]
-        chosen = near[np.argmax(improvement/(dist[near]+.01))]
-        nxt = idx.copy()
-        nxt[i,j] = chosen
+        dist = ((f-f[old])**2).sum(1)
+        dist[idx[i]] = np.inf
+        near = np.argsort(dist)[:20]
+        gain = (fit.x[old]-fit.x[near])@grad[i]
+        chosen = near[np.argmax(gain/(dist[near]+.015))]
+        trial = idx.copy()
+        trial[i,j] = chosen
         b = a.copy()
         b[i,chosen],b[i,old] = b[i,old],0.
-        b,n = refine(fit,b,m,nxt,105)
-        if fit.eval(b@x,n)[0] < f:
-            idx,a,m = nxt,b,n
-    fit.power = 32
-    return finish(fit,a,m)
+        b,n = refine(fit,b,m,trial,74)
+        if fit.eval(b@fit.x,n)[0] < val:
+            idx,a,m = trial,b,n
+    return a,m
 
 
 def design(fit):
-    fit.penalty = .35
-    choices = [search(fit,i) for i in range(5)]
+    fit.penalty = .22
+    if np.all(fit.x[:,3::8] == fit.x[:,3:4]):
+        # With no enhancement the kinetic constraints vanish.
+        return finish(fit,*search(fit,0))
+    choices = [search(fit,i) for i in range(3)]
     fit.eps = 0
-    a,m = min(choices,key=lambda t:fit.eval(t[0]@fit.x,t[1])[0])
-    fit.w = 1/np.square([1.3,1.42,.87,1.36,.30])
+    choices.sort(key=lambda t:fit.eval(t[0]@fit.x,t[1])[0])
     fit.power = 2
-    a,m = exchange(fit,a,m)
-    fit.power = 7
-    a,m = finish(fit,a,m)
-    # When the worst-scan constraint is active, prioritize the largest
-    # fraction of its budget, retaining the best feasible iterate.
-    ceiling = np.array([.01150,.01355,.00736,.01140,.00290])
-    risk = (fit.eval(a@fit.x,m,True)/ceiling).max()
-    if risk > .73:
-        fit.w = (ceiling/.005)**-2
-        fit.power = 32
-        b,n = finish(fit,a,m)
-        if (fit.eval(b@fit.x,n,True)/ceiling).max() < risk:
-            a,m = b,n
-    if (fit.eval(a@fit.x,m,True)/ceiling).max() > .84:
-        b,n = polish(fit,a,m)
-        if (fit.eval(b@fit.x,n,True)/ceiling).max() < (fit.eval(a@fit.x,m,True)/ceiling).max():
+    a,m = exchange(fit,*choices[0])
+    fit.w = 1/np.square([1.1,1.35,.9,1.28,.43])
+    for initial in [local(fit,a,m), (a,m), *choices]:
+        fit.power = 14
+        b,n = finish(fit,*initial)
+        if np.max(np.abs(expnorm(n[:K])@features(b@fit.x)-fit.center)) < 1e-10:
+            # On difficult studies redistribute the remaining approximation
+            # error by the most stressed study-level budgets.
+            caps = np.array([.00668,.00860,.00557,.00890,.00259])
+            risk = np.max(fit.eval(b@fit.x,n,True)/caps)
+            if risk > .835:
+                fit.w = (.005/caps)**2
+                fit.power = 24
+                c,o = finish(fit,b,n)
+                feasible = np.max(abs(expnorm(o[:K])@features(c@fit.x)-fit.center)) < 1e-10
+                if feasible and np.max(fit.eval(c@fit.x,o,True)/caps) < risk:
+                    return c,o
             return b,n
-    return a,m
+    raise RuntimeError("no feasible support")
 
 
 def calibrate(x, questions, gates, slots):

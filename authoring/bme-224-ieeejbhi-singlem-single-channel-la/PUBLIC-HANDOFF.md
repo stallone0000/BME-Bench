@@ -1,0 +1,16 @@
+# Public handoff
+
+SHA-256 paths are relative to the task root. The complete task tree, including private solution and verifier files and the raw float32 weight file, passed the identity, URL, author, publication, host, username, path, group and mirror scan. No paper title, citation, author name or repository link is present. The required MIT organizational copyright notice remains intact. No embedded archive, pickle metadata or source symlink is shipped. The GPU reservation template is byte-identical to the authorized version. Only one public interface smoke input is included.
+
+```text
+75048f8ff70c9aa6dd0528be8f76496a8539d8f9ddc86936cd9666fe5ba64228  environment/CONTRACT.md
+6aa7591908673cdf9aa0e05ec6821c3d033026acf313e5f54379aec0fc318e63  environment/Dockerfile
+c7ae20aebe2740b2f1750d19f48a8973eba6964c99575457748b64d75022dbda  environment/LICENSE
+b7cc8ed583d2791a3209d2c28f306bdd5730d35b3dcc78d7aa8891d768807a96  environment/adapter.py
+a0de013e8d7dd2536930dbab5c32874e053aa4011b4cbdffb72dbe377488da76  environment/docker-compose.yaml
+4152fe1c8a477a21a212d260fc5f0d2d1bdfdd44887d2d264a7ff6d5f7cda5ba  environment/model.py
+a8a5ca0d0027881f61a0727a4e3ff47f026a92601c32125501406cb05d25cb28  environment/smoke.py
+12a4698d29a0aee3a715620c7066aeb3776d69d3a93354ef7023d460dca92f7c  environment/weights.bin
+cff5b03756b1178620fa257f63eda9c9e11c9a68c38c124d46da9cfa790d97d1  instruction.md
+13bf3af8241395a591923221d496799c92176d990de9e70a3dc948c47fabb4c5  task.toml
+```

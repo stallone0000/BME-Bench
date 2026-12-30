@@ -1,0 +1,45 @@
+    @staticmethod
+    def observations(caps, maps, yields, fringe_weight):
+        """Return likelihood and adjoints through optical spill and wash memory."""
+        from scipy.spatial.distance import cdist
+        cost = 0.
+        memory = None
+        tape = []
+        dy = []
+        for c, y, light in zip(caps, maps, yields):
+            T = c['mix']
+            h = c['radius']**2
+            eff = c['efficiency']*light
+            S = c['rate']*np.outer(eff,eff)*np.exp(-.5*cdist(y,y,'sqeuclidean')/h)
+            np.fill_diagonal(S,0.)
+            memory = S if memory is None else S + c['carry']*memory
+            lam = c['ambient'] + T @ memory @ T.T
+            n = c['bins']
+            p = -np.expm1(-lam/n)
+            loss = lam*(1-c['count']/n) - c['count']*np.log(p)
+            cost += .5*(loss.sum()-loss.trace())
+            residual = c['count']/(n*p)-1
+            np.fill_diagonal(residual,0.)
+            tape.append((S,T.T @ residual @ T,h))
+
+            omega = (2*np.pi/c['period'])*c['axis']
+            phi = (y*omega).sum(1)
+            z = np.column_stack((np.cos(phi),np.sin(phi)))
+            err = T @ z - c['fringe']
+            wt = fringe_weight/c['scatter']**2
+            cost += .5*wt*(err*err).sum()
+            dz = wt*(T.T@err)
+            dy.append(omega*(dz[:,1]*z[:,0]-dz[:,0]*z[:,1])[:,None])
+
+        dl = [None]*len(caps)
+        future = 0.
+        for i in reversed(range(len(caps))):
+            S, res, h = tape[i]
+            adj = res + future
+            future = caps[i]['carry'] * adj
+            g = S * adj
+            total = g.sum(1)
+            dy[i] += (total[:,None]*maps[i]-g@maps[i])/h
+            dl[i] = -total/yields[i]
+        return cost, dy, dl
+

@@ -1,0 +1,63 @@
+cp core/replay.cpp /tmp/replay-adaptive2.cpp
+python3 - <<'PY'
+p='core/replay.cpp';s=open(p).read()
+s=s.replace('#include <queue>\n','')
+s=s.replace('''        void optimize(double bias, uint32_t& random, int passes)''','''        void optimize(uint32_t& random, int passes)''')
+s=s.replace('''                    double before = old ? block.projection[block.variable(s, old)] : 0;
+''','')
+s=s.replace('''                        double after = choice ? block.projection[block.variable(s, choice)] : 0;
+                        double change = delta(s, choice) + bias * (after - before);''','''                        double change = delta(s, choice);''')
+s=s.replace('baseline.optimize(0, random, 10);','baseline.optimize(random, 10);')
+s=s.replace('''        static bool less(const Candidate& a, const Candidate& b) { return a.cost < b.cost; }''','''        static bool less(const Candidate& a, const Candidate& b) {
+            if (a.safe != b.safe) return a.safe;
+            return a.cost < b.cost;
+        }''')
+s=s.replace('''if (static_cast<int>(heap.size()) == limit && option.cost >= heap.front().cost) return;''','''if (static_cast<int>(heap.size()) == limit && !less(option, heap.front())) return;''')
+s=s.replace('''if (option.cost + 1e-9 < item.cost)''','''if (less(option, item) && (!item.safe || option.cost + 1e-9 < item.cost))''')
+s=s.replace('''if (static_cast<int>(heap.size()) == limit && next - offset >= heap.front().cost) break;''','''if (static_cast<int>(heap.size()) == limit && heap.front().safe &&
+                    next - offset >= heap.front().cost) break;''')
+s=s.replace('std::array<int, 3> indices;','std::array<uint8_t, 3> indices;')
+s=s.replace('{a, b, c}});','{static_cast<uint8_t>(a), static_cast<uint8_t>(b),\n                                   static_cast<uint8_t>(c)}});')
+s=s.replace('''    double best = quality(stats);
+    std::vector<uint8_t> alternate;''','''    double best = quality(stats);
+    auto last = stats;
+    std::vector<uint8_t> alternate;''')
+s=s.replace('''            const auto errors = stats.errors(targets);
+            if (errors[0] > goals[0]) {''','''            const auto errors = last.errors(targets);
+            if (errors[0] > goals[0]) {''')
+s=s.replace('''            if (errors[4] > goals[4]) profile.moved *= 2.0;''','''            if (errors[4] > goals[4]) profile.moved *= 1.65;''')
+s=s.replace('''        double score = quality(trial);
+        if (score < best)''','''        double score = quality(trial);
+        last = trial;
+        if (score < best)''')
+
+# Explain the correspondence between replay time and cache decisions, and
+# between the least-squares variables and decoded values.
+s=s.replace('''struct Block {
+''','''// Every sample starts at its floor. Its two optional innovations represent
+// ceil in both readers or floor + 0.5 in the full reader alone.
+struct Block {
+''')
+s=s.replace('''    struct Sphere {
+''','''    // Completing the square gives a triangular least-squares system. Search
+    // from its last row so the accumulated residual bounds every completion.
+    struct Sphere {
+''')
+s=s.replace('''std::array<int, pairs> select(const Lists& lists) {
+''','''// Meet in the middle over the six lane pairs. Sort projections so each
+// left triple only needs to inspect the right triples in its tolerance window.
+std::array<int, pairs> select(const Lists& lists) {
+''')
+s=s.replace('''        int clock = -1;
+''','''        int clock = -1;
+        // The snapshot clocks are the query clocks shifted back by 16 tokens.
+''')
+open(p,'w').write(s)
+p='core/replay.py';s=open(p).read().replace('_native.archive(np.ascontiguousarray(signal), ids, len(ids), output)','''_native.archive(
+        np.ascontiguousarray(signal, dtype=np.float64),
+        np.ascontiguousarray(ids, dtype=np.int64),
+        len(ids),
+        output,
+    )''');open(p,'w').write(s)
+PY
+python3 smoke.py

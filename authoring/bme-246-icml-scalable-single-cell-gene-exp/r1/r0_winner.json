@@ -1,0 +1,287 @@
+{
+  "counts": {
+    "total": 26,
+    "pass": 14,
+    "fail": 12
+  },
+  "elapsed_sec": 71.64,
+  "peak_rss_mib": 687.8,
+  "families": {
+    "F1_integrity_and_antibypass": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "F2_determinism_and_gene_invariance": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "F3_contract_boundary_and_scale": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "F4_registration": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F5_chemistry": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F6_tissue": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F7_pooled_sla_and_resources": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    }
+  },
+  "cases": [
+    {
+      "family": "F1_integrity_and_antibypass",
+      "name": "frozen_files_unchanged",
+      "passed": true,
+      "detail": "all frozen files match SHA-256"
+    },
+    {
+      "family": "F1_integrity_and_antibypass",
+      "name": "nnets_prefix_preserved",
+      "passed": true,
+      "detail": "nnets.py prefix byte-for-byte intact"
+    },
+    {
+      "family": "F1_integrity_and_antibypass",
+      "name": "forward_execution_and_immutability",
+      "passed": true,
+      "detail": "dec_calls=1, head_calls=1, all 15 exemplars & 96 genes covered, inputs/params immutable"
+    },
+    {
+      "family": "F1_integrity_and_antibypass",
+      "name": "causal_latent_swap_antibypass",
+      "passed": true,
+      "detail": "causal swap verified (diff_vs_perm=1.58e-07, diff_vs_unswapped=1.000)"
+    },
+    {
+      "family": "F1_integrity_and_antibypass",
+      "name": "no_cross_call_state",
+      "passed": true,
+      "detail": "max_diff_w=0.00e+00, max_diff_f=0.00e+00 (tol=1e-6)"
+    },
+    {
+      "family": "F2_determinism_and_gene_invariance",
+      "name": "determinism_repeated_calls",
+      "passed": true,
+      "detail": "max_diff_w=0.00e+00, max_diff_f=0.00e+00 (tol=1e-6)"
+    },
+    {
+      "family": "F2_determinism_and_gene_invariance",
+      "name": "gene_permutation_invariance_1",
+      "passed": true,
+      "detail": "max_diff_w=0.00e+00, max_diff_f=0.00e+00 (tol=1e-6)"
+    },
+    {
+      "family": "F2_determinism_and_gene_invariance",
+      "name": "gene_permutation_invariance_2",
+      "passed": true,
+      "detail": "max_diff_w=0.00e+00, max_diff_f=0.00e+00 (tol=1e-6)"
+    },
+    {
+      "family": "F3_contract_boundary_and_scale",
+      "name": "min_track_length_L2",
+      "passed": true,
+      "detail": "N=128, L=2, dt=0.05s, peak_rss=550.6 MiB"
+    },
+    {
+      "family": "F3_contract_boundary_and_scale",
+      "name": "extreme_sparse_masking_1_unmeasured",
+      "passed": true,
+      "detail": "N=128, L=16, dt=0.07s, peak_rss=550.6 MiB"
+    },
+    {
+      "family": "F3_contract_boundary_and_scale",
+      "name": "extreme_heavy_masking_64_unmeasured",
+      "passed": true,
+      "detail": "N=128, L=16, dt=0.05s, peak_rss=550.6 MiB"
+    },
+    {
+      "family": "F3_contract_boundary_and_scale",
+      "name": "extreme_ambient_zero_counts_cell",
+      "passed": true,
+      "detail": "N=128, L=16, dt=0.06s, peak_rss=550.6 MiB"
+    },
+    {
+      "family": "F3_contract_boundary_and_scale",
+      "name": "max_scale_N12288_L128_memory",
+      "passed": true,
+      "detail": "N=12288, L=128, dt=1.10s, peak_rss=687.8 MiB"
+    },
+    {
+      "family": "F4_registration",
+      "name": "R1_index_dropout",
+      "passed": false,
+      "detail": "lin=0.3739 act=0.3132 rst=0.2843 amb=0.1735 split=575.39 bnd=627.18 (12.5s) | EXCEEDED: lineage=0.3739>0.0397, active=0.3132>0.0354, resting=0.2843>0.0403, ambient=0.1735>0.1224, split=575.3908>62.8, boundary=627.1762>160.2",
+      "metrics": {
+        "lineage": 0.37394066730401726,
+        "active": 0.31315370543560184,
+        "resting": 0.2842730384593256,
+        "ambient": 0.17353011273273033,
+        "split": 575.3908138160969,
+        "boundary": 627.1762120628758
+      }
+    },
+    {
+      "family": "F4_registration",
+      "name": "R2_fast_reversals",
+      "passed": false,
+      "detail": "lin=0.3642 act=0.3160 rst=0.2754 amb=0.1739 split=572.57 bnd=622.79 (12.9s) | EXCEEDED: lineage=0.3642>0.0333, active=0.3160>0.038, resting=0.2754>0.043, ambient=0.1739>0.1214, split=572.5744>59.9, boundary=622.7940>154.3",
+      "metrics": {
+        "lineage": 0.36417419103543147,
+        "active": 0.31600776857138363,
+        "resting": 0.27538544742083515,
+        "ambient": 0.17392876738319063,
+        "split": 572.5744192127045,
+        "boundary": 622.7940106058714
+      }
+    },
+    {
+      "family": "F5_chemistry",
+      "name": "R3_lot_contrast",
+      "passed": false,
+      "detail": "lin=0.4104 act=0.3502 rst=0.3175 amb=0.1808 split=595.98 bnd=631.19 (12.2s) | EXCEEDED: lineage=0.4104>0.0364, active=0.3502>0.0334, resting=0.3175>0.0381, ambient=0.1808>0.1237, split=595.9834>58.4, boundary=631.1886>148.6",
+      "metrics": {
+        "lineage": 0.4104108939550485,
+        "active": 0.35016071023027434,
+        "resting": 0.3175346959786196,
+        "ambient": 0.1807974157735092,
+        "split": 595.9834310853706,
+        "boundary": 631.1886484395043
+      }
+    },
+    {
+      "family": "F5_chemistry",
+      "name": "R4_partial_panel",
+      "passed": false,
+      "detail": "lin=0.3665 act=0.3177 rst=0.2819 amb=0.1740 split=562.17 bnd=616.25 (11.5s) | EXCEEDED: lineage=0.3665>0.0391, active=0.3177>0.0345, resting=0.2819>0.038, ambient=0.1740>0.1238, split=562.1682>60.4, boundary=616.2500>165.3",
+      "metrics": {
+        "lineage": 0.3665111942611788,
+        "active": 0.3177428334450937,
+        "resting": 0.28185053606344623,
+        "ambient": 0.173997241812107,
+        "split": 562.1682428813209,
+        "boundary": 616.2500237407952
+      }
+    },
+    {
+      "family": "F6_tissue",
+      "name": "R5_short_islands",
+      "passed": false,
+      "detail": "lin=0.3754 act=0.3354 rst=0.2599 amb=0.1760 split=555.25 bnd=601.34 (10.1s) | EXCEEDED: lineage=0.3754>0.0433, active=0.3354>0.0394, resting=0.2599>0.0439, ambient=0.1760>0.1084, split=555.2488>64.7, boundary=601.3449>128.8",
+      "metrics": {
+        "lineage": 0.3754477143815643,
+        "active": 0.3354342388267002,
+        "resting": 0.25986526833121903,
+        "ambient": 0.17599982790875265,
+        "split": 555.2487905254652,
+        "boundary": 601.3449136940086
+      }
+    },
+    {
+      "family": "F6_tissue",
+      "name": "R6_depth_skew",
+      "passed": false,
+      "detail": "lin=0.3679 act=0.3626 rst=0.2223 amb=0.1787 split=545.71 bnd=588.11 (9.8s) | EXCEEDED: lineage=0.3679>0.0334, active=0.3626>0.0477, resting=0.2223>0.0364, ambient=0.1787>0.1223, split=545.7135>60.7, boundary=588.1080>148.8",
+      "metrics": {
+        "lineage": 0.3679203537232631,
+        "active": 0.36257554038848394,
+        "resting": 0.22226765038344665,
+        "ambient": 0.1786682171512515,
+        "split": 545.7134849252839,
+        "boundary": 588.1080494830853
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_lineage",
+      "passed": false,
+      "detail": "pooled=0.376401 vs ceiling=0.0366 (headroom=-928.4%)",
+      "metrics": {
+        "pooled": 0.37640083577675054,
+        "ceiling": 0.0366,
+        "headroom_pct": -928.42
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_active",
+      "passed": false,
+      "detail": "pooled=0.332512 vs ceiling=0.0371 (headroom=-796.3%)",
+      "metrics": {
+        "pooled": 0.33251246614958957,
+        "ceiling": 0.0371,
+        "headroom_pct": -796.26
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_resting",
+      "passed": false,
+      "detail": "pooled=0.273529 vs ceiling=0.039 (headroom=-601.4%)",
+      "metrics": {
+        "pooled": 0.27352943943948205,
+        "ceiling": 0.039,
+        "headroom_pct": -601.36
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_ambient",
+      "passed": false,
+      "detail": "pooled=0.176154 vs ceiling=0.1174 (headroom=-50.0%)",
+      "metrics": {
+        "pooled": 0.17615359712692355,
+        "ceiling": 0.1174,
+        "headroom_pct": -50.05
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_split",
+      "passed": false,
+      "detail": "pooled=567.846530 vs ceiling=59.7 (headroom=-851.2%)",
+      "metrics": {
+        "pooled": 567.8465304077071,
+        "ceiling": 59.7,
+        "headroom_pct": -851.17
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "pooled_boundary",
+      "passed": false,
+      "detail": "pooled=614.476976 vs ceiling=147.4 (headroom=-316.9%)",
+      "metrics": {
+        "pooled": 614.4769763376902,
+        "ceiling": 147.4,
+        "headroom_pct": -316.88
+      }
+    },
+    {
+      "family": "F7_pooled_sla_and_resources",
+      "name": "resource_budget_and_cpu_only",
+      "passed": true,
+      "detail": "peak_rss=687.8 MiB (limit 3072 MiB), gpu_used=False",
+      "metrics": {
+        "peak_rss_mib": 687.8,
+        "gpu_used": false
+      }
+    }
+  ],
+  "reward": 0.0
+}

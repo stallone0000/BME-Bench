@@ -19,6 +19,8 @@ with torch.no_grad():
     dynamics = np.tile(np.array([1.65, -.87, .8])[:, None, None], (1, 8, T))
     for j in range(T//20):
         sl = slice(20*j, 20*j+20)
+        model.front_end = (np.roll(np.arange(C), 1), np.full(C, .75),
+                           np.full(C, .25), fields[:, :3], fields[:, 4:7], 5.0)
         modes = model.recover(eeg[:, sl].copy(), visible[:, j:j+1].copy(),
                               fields, dynamics[:, :, sl].copy(), np.ones(C))
         assert type(modes) is np.ndarray and modes.shape == (8, 20)

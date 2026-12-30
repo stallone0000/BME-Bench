@@ -1,83 +1,99 @@
-# Role B Independent Blind Grader Report — `bme-187-naturemethod-inferring-cancer-type`
+# Role B Blind Independent Verifier Report (Round 2)
 
-## 1. Blind Pre-Check & Real-BME-Systems Authenticity
-
-- **Blindness maintained**: `tasks/bme-187-naturemethod-inferring-cancer-type/tests/` was designed, implemented, brute-force verified, calibrated, and frozen strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) without inspecting `solution/` or `A-REPORT.md`.
-- **Day-1 anonymity & provenance**: Verified zero leaks of paper titles, authors, venues, DOIs, arXiv/bioRxiv IDs, GitHub/GitLab URLs, local usernames, hostnames, internal paths, or domestic mirrors across `instruction.md`, `task.toml`, `environment/**`, and the newly authored `tests/**`.
-- **Container & contract compliance**: `environment/Dockerfile` uses `bmebench-base-compbio-gpu:arm64` with default `root` user and CPU thread caps (`OPENBLAS_NUM_THREADS=2`, etc.); `task.toml` specifies `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`.
-- **Real-BME-Systems authenticity**: Genuine computational cancer phylogenetics and metastatic migration-history inference built directly on the vendored upstream CPU tensor driver (`pipeline.py`), witness tree expansion & scoring (`vertex_labeling_util.py`), and batch Pareto filtering (`v_optimizer.py`). No ambiguity or contradictions were found in `CONTRACT.md`.
+- **Task ID**: `bme-187-naturemethod-inferring-cancer-type` (`T05_CSB`, stack `compbio-gpu`, CPU-only `gpus = 0`, 2 CPUs, 4096 MiB RAM, `verifier.timeout_sec = 600.0`)
+- **Blind Independence**: The complete hidden test suite, mathematical ground-truth engine (`pareto_enum.c`), isolated candidate worker (`worker.py`), grader (`verifier.py`), and `test.sh` were independently designed, built, and frozen strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) **without ever reading `solution/`**.
 
 ---
 
-## 2. Independent Hidden Verifier Architecture (`tasks/bme-187-naturemethod-inferring-cancer-type/tests/`)
+## 1. Pre-Check & Authenticity Audit
 
-Harbor 0.28.0 copies `tests/` into `/tests/` inside the `main` container after the agent exits and executes `/tests/test.sh` (no separate `tests/Dockerfile`, no custom seccomp/Landlock interference, offline only, temporary directory cleaned via `trap cleanup EXIT`).
-
-| File | Role |
-|---|---|
-| `tests/exact_engine.cpp` | Independent C++ exact Pareto-optimal enumerator (`enumerate_pareto`) using exact Sankoff migration lower bounds (`m <= m_single`), sound `(m_lb, c_lb, s_lb)` strict-dominance pruning, and exact ancestral same-route recurrence bitmasks (`eval_batch_exact`). Cross-checked 40/40 (100%) against pure-Python brute force on random trees (`N <= 7, K <= 4`). |
-| `tests/workloads.py` | Deterministic generator for the 12 scored cohorts × 24 patients (288 patients, `N in [16..30]`, `K in [2..7]`, `W in [7..22]`, `median|H| = 540`, `max|H| = 4860`), 2 boundary cohorts (`P=1, N=2, K=2, W=2` and `P=2, N=30, K=7, W=28` with exact `U == 0.05`, `0.05 - 1e-12`, and `0.05 + 1e-12`), and 8 adversarial `temporal(A, V)` recurrence audit suites up to `B = 96`. |
-| `tests/candidate_runner.py` | Fresh isolated candidate execution harness (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=1`, 480s timeout), verifying upstream module bindings (`pipeline.v_optimizer`, `pipeline.vu`), input tensor non-mutation, native Python return types, compact JSON byte length (`<= 4 MiB`), peak RSS (`<= 3 GiB`), and wall-clock runtime. |
-| `tests/grader.py` | Independent grader checking exact SHA-256 hashes of immutable starter prefixes (`pipeline.py`: 1,714 B; `v_optimizer.py` prefix: 1,048 B; `vertex_labeling_util.py` prefix: 12,345 B), compiling `exact_engine.cpp` freshly, validating all 32 checks across 8 hidden families, running a second fresh-process determinism audit, and emitting `/logs/verifier/results.json` and `/logs/verifier/reward.txt`. |
-| `tests/test.sh` | Executable Harbor entrypoint handling crashes/timeouts cleanly and guaranteeing `results.json` + `reward.txt` (`1.0` iff 100% of checks pass, else `0.0`). |
+| Check | Result | Evidence |
+|---|---|---|
+| Public manifest SHA-256 integrity | **PASS** | All 8 public files match `PUBLIC-HANDOFF.md` byte-for-byte (`CONTRACT.md`, `Dockerfile`, `pipeline.py`, `smoke.py`, `v_optimizer.py`, `vertex_labeling_util.py`, `instruction.md`, `task.toml`). |
+| Day-1 anonymity & zero provenance leaks | **PASS** | Zero paper title/author/venue/DOI/arXiv/GitHub URLs and zero local usernames/hostnames/internal paths/mirror URLs across `instruction.md`, `task.toml`, and `environment/**`. Hidden `.json.gz` fixtures use anonymous gzip headers (`mtime=0`, empty filename). |
+| Authorized base image & root user | **PASS** | `environment/Dockerfile` uses `FROM bmebench-base-compbio-gpu:arm64` and preserves default `root` user. |
+| Real-BME-Systems authenticity | **PASS** | Genuine phylogenetic metastatic clonal dissemination inference built directly on upstream `vertex_labeling_util.py` (`MigrationHistoryNode`, `full_adj_matrix_using_inferred_observed_clones`, `migration_number`, `comigration_number_approximation`, `seeding_site_number`, `genetic_distance_score`, `organotropism_score`, `pareto_front`) and `v_optimizer.py` (`filter_batch_pareto`) via fixed `pipeline.py`. |
+| Contract unambiguity & fairness | **PASS** | All tree/witness thresholds (`U > 0.05` float64), exact recurrence counts, Pareto eligibility (`|H| <= 12,000`), strictly convex cohort simplex `theta*`, deterministic marker tie-breaks (`alpha, beta, gamma, delta, epsilon`), adaptive 5-readout degradation/depletion model, 6 pooled maxima, and 6 `L_12` regime risks are completely unambiguous. |
 
 ---
 
-## 3. Eight Independent Hidden Verification Families (32 Checks)
+## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
+
+Harbor 0.28.0 copies `tests/` into `/tests/` inside the main container after agent exit and runs `/tests/test.sh` (single-threaded numeric libraries `OPENBLAS/OMP/MKL/TORCH/NUMEXPR_NUM_THREADS=1`, `PYTHONDONTWRITEBYTECODE=1`, `trap cleanup EXIT`, offline).
+
+### 2.1 Verifier Files (572 KiB total)
+- `tests/test.sh`: Entrypoint with clean temp directory, `trap cleanup EXIT`, guaranteed `/logs/verifier/results.json` & `/logs/verifier/reward.txt` emission.
+- `tests/worker.py`: Isolated candidate subprocess with non-intrusive call-counting wrappers on `vertex_labeling_util.*` and `v_optimizer.infer`, runtime monkeypatch detection, input tensor immutability checks, and raw Python object return via pickle for exact native type checking (rejecting `bool`, `np.generic`, `torch.Tensor` where native Python `int`/`float` is required).
+- `tests/verifier.py`: Independent exact mathematical grader across **12 families / 62 checks**, with live `/proc/<pid>/status` `VmHWM` + `ru_maxrss` memory monitoring across worker and children (`<= 3 GiB`), workspace mutation / persistent answer cache detection, compact JSON byte length auditing (`<= 4 MiB`), and fresh-process repeatability testing (`<= 60s`, `<= 1e-7`).
+- `tests/pareto_enum.c`: Independent exact branch-and-bound Pareto-optimal history enumerator (cross-checked 100% against brute-force `K^(N-1)` enumeration across 300 random trees).
+- `tests/hidden_inputs.json.gz` (215 KiB) & `tests/truth_meta.json.gz` (278 KiB): 30 interleaved scored cohorts of 24 patients (720 patients across 6 biomedical regimes), 2 interface cohorts (`P = 1`, `P = 2`), and 8 adversarial recurrence audit cases (up to `B = 96`, `N = 30`, `K = 7`, `W = 28`).
+
+### 2.2 Hidden Families & Biomedical Regimes (12 Families, 62 Checks)
 
 | Family | Checks | Scope & Adversarial Stress |
 |---|---:|---|
-| `F1_organotropism_dissemination` | 2 | Cohorts 0–1 (48 patients): rare-ancestor / common-descendant organotropism vs. cascade trade-offs (`K=5..7, N=16..22`), cohort `theta` (`<= 1e-4`), eligibility, driver 5-score agreement (`<= 1e-7`), cohort risk `<= 1.0`. |
-| `F2_ancestral_recurrence_cycles` | 2 | Cohorts 2–3 (48 patients): deep reseeding backbones where 48/48 patients have nonzero ancestral recurrence (`temporal > 0`) on the Pareto front. |
-| `F3_polytomy_multimodal_cascades` | 2 | Cohorts 4–5 (48 patients): high-degree multifurcations (`K=6..7, N=17..23`, `median|H| ~ 950`) inducing broad multimodal seeding ambiguity where MAP/clustering compression fails. |
-| `F4_polyclonal_parallel_waves` | 2 | Cohorts 6–7 (48 patients): 2–3 parallel subtrees sharing metastatic site subsets (`K=6..7, N=17..23`), distinguishing incomparable parallel comigration from nested ancestral recurrence. |
-| `F5_scale_boundary_cutoff_stress` | 2 | Cohorts 8–9 (48 patients): `N` up to 30, `K=2..7`, exact `U == 0.05` / `0.05 - 1e-9` / `0.05 + 1e-9` witness cutoff stress, extreme SNV dynamic range (`1..3000`), and steep organotropism `O`. |
-| `F6_simplex_calibration_extremes` | 2 | Cohorts 10–11 (48 patients): contrasting calibration regimes across the 2-simplex (`K=6..7, N=16..22`). |
-| `F7_direct_temporal_recurrence_audits` | 8 | Direct `vertex_labeling_util.temporal(A, V)` & `pipeline.recurrences` audits: multi-return chains, multi-match branching (count earlier edge once), incomparable parallel zero-recurrence, witness-triggered recurrence, arbitrary intervening sites, multifurcation `B=96`, single-item `B=1`, and max-scale `N=30, K=7, W=28, B=96`. |
-| `F8_integrity_interface_pooled_and_budget` | 12 | Immutable SHA-256 prefixes, clean execution, upstream module binding, tensor non-mutation, native Python types, boundary cohorts (`P=1, N=2, K=2` and `P=2, N=30, K=7, W=28`), fresh-process determinism, compact JSON `<= 4 MiB`, RAM `<= 3 GiB`, runtime `<= 480s`, and the 4 pooled SLAs + max cohort risk. |
+| `integrity_and_anti_bypass` | 6 | Exact SHA-256 of `pipeline.py` and fixed prefixes of `vertex_labeling_util.py` (12,345 B) & `v_optimizer.py` (1,048 B); no workspace mutation / answer cache; zero monkeypatching; verified upstream call counts (`infer >= 33`, `temporal >= 731`, scoring ops `>= 723`) and input immutability. |
+| `temporal_recurrence_audit` | 8 | Direct `vertex_labeling_util.temporal(A, V)` (CPU tensor, real numeric non-bool dtype, shape `(B,)`, finite, immutability) & `pipeline.recurrences` on: triple chain + witness recurrence; branching multi-match counted once & incomparable sibling zero-recurrence; intervening-site cycles; tiny `N=2, K=2` (`B=1, 2`); polytomy `B=96`; deep reseeding `B=96`; max-scale `N=30, K=7, W=28, B=96`. |
+| `interface_and_boundary_cohorts` | 2 | `P=1` (`K=2`, `rec > 0`, exact `U = 0.05` / `0.0500001` threshold, boundary simplex `theta*`); `P=2` (extreme scale pair: tiny `N=2, K=2` zero-count marker tie-break + large `N>=26, K=7` cohort capacity allocation). |
+| `scored_functional_and_calibration` | 30 | All 30 scored cohorts (720 patients): native Python types, finite values, root `0`, no duplicate labelings, weights `> 0` summing to `1` (`1e-7`), `1 <= k_p <= 20`, cohort `sum k_p <= 288`, exact Pareto eligibility, driver scores `(m, c, s, g, o)` within `1e-7`, `theta` within `1e-4` of exact simplex optimum, 8 seeding + 4 origin marginals within `1e-5`. |
+| `pooled_sla_accuracy` | 6 | 720-patient arithmetic means vs. `[0.218, 0.146, 0.265, 0.178, 0.485, 0.532]` (Origin, Seeder, Route, Carrier, Panel linkage, Forecast). |
+| `regime_1_organ_preference` | 1 | 5 cohorts (120p): strongly skewed primary organotropism `O`, `a_1 = 1.18`, `|H|` med 199 (max 864). |
+| `regime_2_ancestral_return` | 1 | 5 cohorts (120p): explicit reseeding chains (`rec > 0` in `H` on 113/120 patients, boundary `theta_c = 0`), `a_2 = 1.14`, `|H|` med 180 (max 928). |
+| `regime_3_multifurcation` | 1 | 5 cohorts (120p): polytomy hubs (degree 3–6), `a_3 = 1.22`, `|H|` med 196 (max 2,048). |
+| `regime_4_parallel_spread` | 1 | 5 cohorts (120p): 3–4 parallel clades independently seeding shared metastatic sites, `a_4 = 1.21`, `|H|` med 204 (max 1,440). |
+| `regime_5_scale_and_threshold` | 1 | 5 cohorts (120p): large scale (`N` up to 29, `K` up to 7, `W` up to 28, `|H|` up to 7,680) + exact `U = 0.05`, `0.0499999`, `0.0500001` boundaries, `a_5 = 1.03`. |
+| `regime_6_calibration_contrast` | 1 | 5 cohorts (120p): contrasting genetic branch lengths vs. organotropism driving diverse simplex `theta*`, `a_6 = 1.19`, `|H|` med 190 (max 1,368). |
+| `determinism_budget_and_serialization` | 4 | Compact JSON over 30 scored calls `<= 4 MiB`, main runtime `<= 480s`, peak RSS `<= 3 GiB`, fresh-process repeatability on scored cohort 0 within `60s` and `1e-7`. |
 
 ---
 
-## 4. Mandatory Discrimination Control Matrix (Frozen `tests/test.sh`)
+## 3. Wrong-Control Discrimination Matrix (`b-controls-r2/`)
 
-All 5 private controls live in `authoring/bme-187-naturemethod-inferring-cancer-type/b-controls/` (never inside `tasks/`) and were executed in isolated `--cpus=2` Docker containers against the exact frozen `/tests/test.sh`:
+All 7 independent wrong controls were executed in isolated Docker containers (`--rm --cpus=2`, single-threaded numeric libs) against the frozen `/tests/test.sh`:
 
-| Control | Description | `smoke.py` | Cases Passed | Failed Families | Pooled `[O, S, R, C]` | Max Cohort Risk | Reward |
-|---|---|---|---:|---|---|---:|---:|
-| `ctrl1_nop` | Untouched starter workspace (`NotImplementedError`) | Fail | 1 / 10 | F1–F8 | N/A (crashed) | N/A | **0.0** |
-| `ctrl2_standalone_bypass` | Edits `pipeline.py` to bypass upstream scoring path | N/A | 7 / 32 | F1–F7, F8 (SHA-256, pooled) | N/A (ineligible) | N/A | **0.0** |
-| `ctrl3_decoupled_naive` | Returns eligible all-primary labeling, `temporal = 0`, static `theta = [1/3,1/3,1/3]` | Pass | 10 / 32 | F1–F7, F8 (boundary `theta`, pooled) | N/A (score/theta fail) | N/A | **0.0** |
-| `ctrl4_strong_top6_map` | **Strong competent baseline**: exact `temporal` (8/8), exact Pareto `H_p`, exact `theta*` (`< 1e-4`), exact `Q_p`, Top-6 MAP renormalized | Pass | 19 / 32 | **F1–F6 (0/12 cohorts)**, F8 (pooled SLA) | `[0.3591, 0.2242, 0.5243, 0.3035]` | **6.796** (`> 1.0`) | **0.0** |
-| `ctrl5_strong_kmedoids` | **Strong competent baseline**: exact `temporal` (8/8), exact `H_p`, exact `theta*`, exact `Q_p`, weighted 6-medoid Voronoi quantization on joint 4-metric space | Pass | 19 / 32 | **F1–F6 (0/12 cohorts)**, F8 (pooled SLA) | `[0.2148, 0.1659, 0.1062, 0.2028]` | **4.041** (`> 1.0`) | **0.0** |
-
-Additionally, offline calibration verified that even an exact-`H_p`/exact-`theta*`/exact-`Q_p` marginal compressor optimizing **Origin-only** fails the Seeding clone pooled SLA (`0.04585 > 0.043`), while `no_temporal` fails cohort `theta` (`max_err = 0.0658 >> 0.0001`), `static_theta` fails (`MaxRisk = 12.99`), and `min_m_only` fails (`MaxRisk = 8.38`).
+| Control | Description | Pass / Total | Reward | Failure Mechanism |
+|---|---|---:|---:|---|
+| `ctrl1_nop` | Untouched starter stubs | 4 / 16 | **0.0** | Worker raises `NotImplementedError`; caught cleanly without crashing grader. |
+| `ctrl2_standalone_bypass` | Modifies `pipeline.py` and returns trivial `[0]*N` panels | 17 / 62 | **0.0** | Fails `integrity_and_anti_bypass` (`pipeline_py_unchanged`) + 0/2 interface + 0/30 scored cohorts. |
+| `ctrl3_decoupled_no_temporal` | `temporal()` returns zeros; top-12 `Q` ignoring 8+4 marginals | 12 / 62 | **0.0** | Fails 6/8 `temporal_recurrence_audit` + 0/2 interface + 0/30 scored cohorts (driver `c` & marginal errors). |
+| `ctrl4_strong_competent_baseline` | Bug-free exact `temporal`, `H`, `theta*`, 8+4 marginals via LP BFS + top-`Q` cells (fixed-12, mode rep, KL weights) | 51 / 62 | **0.0** | Passes 46/46 functional/calibration/marginal checks; **fails 5/6 pooled axes** (`O=1.134, S=1.050, R=1.715, C=1.348, F=1.057`) and **all 6/6 regimes** (`1.240–1.485`). |
+| `ctrl5_strong_competent_centroid` | Same as `ctrl4` + exact intra-cell centroid representatives | 51 / 62 | **0.0** | Passes 46/46 functional checks; **fails 5/6 pooled axes** (`O=1.092, S=1.026, R=1.517, C=1.263, F=1.057`) and **all 6/6 regimes** (`1.112–1.368`). |
+| `ctrl6_r1_winner` | Archived Round 1 winning strategy (`a-controls/r1_winner/`) | 19 / 62 | **0.0** | Passes integrity (6/6), recurrence (8/8), repeatability (4/4); fails `interface_cohort_1_P2` & all 30/30 scored cohorts on Round 2 coupled origin-signature marginals (`1e-2–1.4e-1 > 1e-5`). |
+| `ctrl7_strong_cohort_alloc_kl` | Bug-free exact `temporal`/`H`/`theta*`/8+4 marginals + centroid reps + KL weights + **greedy cohort-level 288 budget allocation** | 51 / 62 | **0.0** | Passes 46/46 functional checks; **fails 5/6 pooled axes** (`O=1.089, S=1.020, R=1.517, C=1.258, F=1.033`) and **all 6/6 regimes** (`1.110–1.360`). |
 
 ---
 
-## 5. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
-Executed via native `harbor run -e docker` with zero exceptions:
+Executed via `harbor run -e docker -p tasks/bme-187-naturemethod-inferring-cancer-type -a {oracle,nop}`:
 
-- **Harbor `oracle`**: `reward.txt = 1.0` (`32/32` passed across all 8 families, `0` exceptions).
-  - Exact verifier duration: **6.99 s** (candidate wall time: **4.05 s**, `elapsed_sec = 2.70 s`; total Harbor job time: **22.5 s**).
-  - Timeout ratio: `verifier.timeout_sec (600s) / 6.99s = 85.8×` (and `26.7×` total job time; well above `>= 4×`).
-  - Peak RSS: **573.25 MiB** (`<= 3072 MiB` budget, `81.3%` headroom).
-  - Compact JSON size: **206,162 bytes** (`<= 4,194,304 bytes`, `95.1%` headroom).
-  - Fresh-process determinism: `theta_diff = 0.0`, `max_marginal_diff = 0.0`.
-  - Calibration agreement across all 12 cohorts: `max |theta - theta*| = 0.000000 <= 0.0001`.
-- **Harbor `nop`**: `reward.txt = 0.0` (`1/10` passed, `0` exceptions, total Harbor job time **18 s**).
+| Run | Reward | Exceptions | Passed Cases | Verifier Time | Main / Repeat Sec | Peak RSS | Compact JSON |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Harbor `oracle`** | **1.0** | **0** | **62 / 62** | **27.05 s** (`22.2x` under 600 s timeout) | 21.27 s / 2.94 s | 612.56 MiB (`<= 3072 MiB`) | 963,336 B (`0.919 MiB <= 4 MiB`) |
+| **Harbor `nop`** | **0.0** | **0** | 4 / 16 | 2.87 s | 2.13 s / — | 528.35 MiB | — |
 
-### Quantitative SLA & Headroom Table (Harbor Oracle vs. Strong Baselines)
+Oracle numerical precision on functional audits:
+- `max_theta_err = 5.28e-7` (`<= 1e-4`)
+- `max_marginal_err = 4.34e-7` (`<= 1e-5`)
+- `max_score_err = 2.66e-15` (`<= 1e-7`)
 
-| Metric | `CONTRACT.md` Limit | Harbor `oracle` | Oracle Headroom | `ctrl4_strong_top6_map` | `ctrl5_strong_kmedoids` |
-|---|---:|---:|---:|---:|---:|
-| Pooled Origin Error | `<= 0.0660` | **0.041581** | **+37.00%** | 0.359058 (-444.0%) | 0.214794 (-225.5%) |
-| Pooled Seeding Clone Error | `<= 0.0430` | **0.027080** | **+37.02%** | 0.224213 (-421.4%) | 0.165861 (-285.7%) |
-| Pooled Route Error | `<= 0.0570` | **0.023206** | **+59.29%** | 0.524319 (-819.9%) | 0.106175 (-86.3%) |
-| Pooled Clone-to-Dest Error | `<= 0.0435` | **0.024905** | **+42.75%** | 0.303527 (-597.8%) | 0.202757 (-366.1%) |
-| Max Cohort Risk ($L_8$) | `<= 1.0000` | **0.575936** | **+42.41%** | 6.795516 (-579.6%) | 4.041100 (-304.1%) |
-| Max Cohort $\|\hat\theta - \theta^*\|_\infty$ | `<= 0.0001` | **0.000000** | **100.00%** | 0.000000 (pass) | 0.000000 (pass) |
-| Direct `temporal(A, V)` Audits | `8 / 8` | **8 / 8** | Exact | 8 / 8 | 8 / 8 |
-| **Overall Reward** | **1.0** | **1.0** | **PASS** | **0.0 (FAIL)** | **0.0 (FAIL)** |
+### 4.1 Oracle vs. Strong Competent Controls vs. Contract Ceilings (Headroom Table)
 
-Temporary Docker tag `bmebench-b-bme-187-naturemethod-inferring-cancer-type:verify` has been removed and zero orphaned containers remain. Task is **ready for Role C**.
+| Axis / Regime | Ceiling | Oracle Value | Oracle Ratio | Oracle Headroom | `ctrl4` (fix12 mode) | `ctrl5` (fix12 cent) | `ctrl7` (cohort-alloc KL) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Pooled Origin | `0.218` | `0.1442` | `0.6617` | **33.8%** | `1.1338` (FAIL) | `1.0919` (FAIL) | `1.0886` (FAIL) |
+| Pooled Seeder | `0.146` | `0.0904` | `0.6191` | **38.1%** | `1.0504` (FAIL) | `1.0257` (FAIL) | `1.0203` (FAIL) |
+| Pooled Route | `0.265` | `0.2220` | `0.8378` | **16.2%** | `1.7145` (FAIL) | `1.5167` (FAIL) | `1.5171` (FAIL) |
+| Pooled Carrier | `0.178` | `0.1293` | `0.7264` | **27.4%** | `1.3476` (FAIL) | `1.2625` (FAIL) | `1.2576` (FAIL) |
+| Pooled Panel linkage | `0.485` | `0.3400` | `0.7011` | **29.9%** | `0.7711` (pass) | `0.7711` (pass) | `0.7483` (pass) |
+| Pooled Forecast | `0.532` | `0.3811` | `0.7163` | **28.4%** | `1.0567` (FAIL) | `1.0567` (FAIL) | `1.0326` (FAIL) |
+| Regime 1 (`a_1=1.18`) | `1.000` | `0.6782` | `0.6782` | **32.2%** | `1.2904` (FAIL) | `1.1894` (FAIL) | `1.1847` (FAIL) |
+| Regime 2 (`a_2=1.14`) | `1.000` | `0.7709` | `0.7709` | **22.9%** | `1.3755` (FAIL) | `1.3006` (FAIL) | `1.2943` (FAIL) |
+| Regime 3 (`a_3=1.22`) | `1.000` | `0.7138` | `0.7138` | **28.6%** | `1.4457` (FAIL) | `1.2314` (FAIL) | `1.2347` (FAIL) |
+| Regime 4 (`a_4=1.21`) | `1.000` | `0.6774` | `0.6774` | **32.3%** | `1.2510` (FAIL) | `1.1116` (FAIL) | `1.1099` (FAIL) |
+| Regime 5 (`a_5=1.03`) | `1.000` | `0.7798` | `0.7798` | **22.0%** | `1.4849` (FAIL) | `1.3676` (FAIL) | `1.3604` (FAIL) |
+| Regime 6 (`a_6=1.19`) | `1.000` | `0.6875` | `0.6875` | **31.3%** | `1.2398` (FAIL) | `1.1395` (FAIL) | `1.1383` (FAIL) |
+
+Binding continuous oracle headroom is **16.2%** on Pooled Route and **22.0% / 22.9%** on Regimes 5 & 2 (squarely inside the `15%–24%` sweet spot), while all 7 wrong controls (including strong competent baselines with exact marginals, centroid reps, KL weights, and cohort allocation, plus the archived Round 1 winner) decisively fail with `reward = 0.0`.
+
+Status: **`ready_for_c`**.

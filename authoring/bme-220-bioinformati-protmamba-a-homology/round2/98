@@ -1,0 +1,91 @@
+cp core/replay.cpp /tmp/replay-v2.cpp
+python3 - <<'PY'
+p='core/replay.cpp'
+s=open(p).read().replace('#include <limits>','#include <limits>\n#include <queue>')
+start=s.index('    std::vector<Candidate> candidates(')
+end=s.index('    void commit(',start)
+open(p,'w').write(s[:start]+'''    struct Sphere {
+        const Block& block;
+        double upper[max_variables][max_variables]{};
+        double residual[max_variables]{};
+        double offset = 0;
+        int limit;
+        int remaining = 28000;
+        Choices choices{};
+        static bool less(const Candidate& a, const Candidate& b) { return a.cost < b.cost; }
+        std::vector<Candidate> heap;
+
+        Sphere(const Block& block, int limit) : block(block), limit(limit) {
+            for (int j = 0; j < block.variables; ++j) {
+                for (int i = 0; i <= j; ++i) {
+                    double entry = block.quadratic[i][j];
+                    for (int k = 0; k < i; ++k) entry -= upper[k][i] * upper[k][j];
+                    upper[i][j] = i == j ? std::sqrt(std::max(entry, 1e-12)) : entry / upper[i][i];
+                }
+                double entry = block.linear[j] / 2;
+                for (int i = 0; i < j; ++i) entry -= upper[i][j] * residual[i];
+                residual[j] = entry / upper[j][j];
+                offset += residual[j] * residual[j];
+            }
+        }
+
+        void insert(Candidate option) {
+            if (static_cast<int>(heap.size()) == limit && option.cost >= heap.front().cost) return;
+            for (const auto& item : heap) if (item.choices == option.choices) return;
+            if (static_cast<int>(heap.size()) == limit) {
+                std::pop_heap(heap.begin(), heap.end(), less);
+                heap.pop_back();
+            }
+            heap.push_back(option);
+            std::push_heap(heap.begin(), heap.end(), less);
+        }
+
+        void visit(int site, double partial) {
+            if (--remaining < 0) return;
+            if (site < 0) {
+                insert(block.evaluate(choices, partial - offset));
+                return;
+            }
+            int i = 2 * site;
+            double costs[3];
+            costs[0] = residual[i] * residual[i] + residual[i + 1] * residual[i + 1];
+            double first = residual[i] + upper[i][i];
+            costs[1] = first * first + residual[i + 1] * residual[i + 1];
+            first = residual[i] + upper[i][i + 1];
+            double second = residual[i + 1] + upper[i + 1][i + 1];
+            costs[2] = first * first + second * second;
+            std::array<int, 3> order{0, 1, 2};
+            if (costs[order[0]] > costs[order[1]]) std::swap(order[0], order[1]);
+            if (costs[order[1]] > costs[order[2]]) std::swap(order[1], order[2]);
+            if (costs[order[0]] > costs[order[1]]) std::swap(order[0], order[1]);
+            for (int choice : order) {
+                double next = partial + costs[choice];
+                if (static_cast<int>(heap.size()) == limit && next - offset >= heap.front().cost) break;
+                if (!block.legal(site, choice, choices)) continue;
+                choices[site] = choice;
+                int v = i + choice - 1;
+                if (choice) for (int j = 0; j < i; ++j) residual[j] += upper[j][v];
+                visit(site - 1, next);
+                if (choice) for (int j = 0; j < i; ++j) residual[j] -= upper[j][v];
+                choices[site] = 0;
+            }
+        }
+    };
+
+    std::vector<Candidate> candidates(uint32_t& random, int limit) const {
+        Sphere sphere(*this, limit);
+        Search baseline(*this);
+        for (int s = 0; s < sites; ++s) {
+            double x = frames[start + s / 2][2 * pair + s % 2].x;
+            if (x - lower[s] > 0.5) baseline.set(s, 1, baseline.delta(s, 1));
+        }
+        baseline.optimize(0, random, 10);
+        sphere.insert(evaluate(baseline.choices, baseline.cost));
+        sphere.visit(sites - 1, 0);
+        std::sort_heap(sphere.heap.begin(), sphere.heap.end(), Sphere::less);
+        return sphere.heap;
+    }
+
+'''+s[end:])
+PY
+PYTHONPATH=/workspace python3 /tmp/probe.py

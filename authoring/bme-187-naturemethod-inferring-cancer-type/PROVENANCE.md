@@ -26,3 +26,7 @@ The missing temporal extension and batched cohort entry point are task interface
 ## Round 1 additions
 
 The same driver and two vendored prefixes still execute in the scored path. The parent-clone convention and seeding flags follow util/plotting_util.py migration_edges and _seeding_clusters (lines 149–202). Joint seeding extends the paper's clonality summaries to posterior co-activity of pairs. The adaptive readouts, hypothetical finite-specimen model, frequency preservation, shared archive capacity and evaluation losses are benchmark extensions. Neither the readout probabilities nor the risk limits represent a measurement or clinical recommendation from the publication. There are no animal or patient records. The attribution and license stay with the private distribution.
+
+## Round 2 additions
+
+The supplied witness expansion, parent-clone migration semantics, parsimony filter, recurrence and biological score calculations are unchanged. The origin panel measures the same one-hot site labeling as the upstream tensor representation. The paired frequency preservation, selection of conditionally informative origin indicators, five-step damage and depletion process, posterior association and readout forecasting losses are research benchmark extensions. No assay law or operating threshold is attributed to the publication. Private test generation samples simulated topologies using the archived workload generator. Round 2 modifies the previous independent exact grader with a new assay reference and new acceptance tests.

@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+root=$(dirname "$(dirname "$a")")
+t=$root/tasks/$id
+tag=bmebench-a-$id:r1
+if [[ $1 == build ]]; then docker build --network=none -t "$tag" "$t/environment"; exit; fi
+name=sql-248-r1-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --memory=4g --memory-swap=4g --network none -v "$a/a-controls:/controls:ro" -v "$t/tests:/tests:ro" -v "$root/easy-pool/${id}__round-0/tests:/old:ro" -v "$t/solution:/solution:ro" "$tag" "$@"

@@ -2,22 +2,22 @@
 
 Automated stage backup of **BME-Bench-40** (10 official IEEE EMBC 2025 executable themes x 4 tasks, 2025-2026 paper+repo grounded, Harbor 0.28.0 + `gpt-6.2-sol medium` difficulty gate).
 
-- **Snapshot UTC**: `2026-12-30T09:36:02Z`
-- **Finalized**: `33 / 40`
+- **Snapshot UTC**: `2026-12-30T15:50:45Z`
+- **Finalized**: `40 / 40`
 
 ## Theme Progress
 | Theme | Finalized |
 |---|---:|
-| `T01_BSP` | 3 / 4 |
+| `T01_BSP` | 4 / 4 |
 | `T02_BIIP_TECH` | 4 / 4 |
-| `T03_MIC` | 3 / 4 |
-| `T05_CSB` | 2 / 4 |
+| `T03_MIC` | 4 / 4 |
+| `T05_CSB` | 4 / 4 |
 | `T06_CPS` | 4 / 4 |
-| `T07_NRE` | 3 / 4 |
+| `T07_NRE` | 4 / 4 |
 | `T08_BSWS` | 4 / 4 |
 | `T09_BRB` | 4 / 4 |
-| `T10_TDST` | 3 / 4 |
-| `T11_BHI` | 3 / 4 |
+| `T10_TDST` | 4 / 4 |
+| `T11_BHI` | 4 / 4 |
 
 ## Directory Layout
 - `tasks/` — Synthesized Harbor 0.28.0 tasks (`instruction.md`, `task.toml`, `environment/`, `solution/`, `tests/`).

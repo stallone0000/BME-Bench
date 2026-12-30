@@ -1,93 +1,66 @@
-# BME-Bench v1.0 Role B Independent Verification Report
+# Role B Blind Independent Verification Report — `bme-210-nature-an-icelandic-pangenome-refe` (Round 2)
 
-- **Task ID**: `bme-210-nature-an-icelandic-pangenome-refe`
-- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (CPU-only ARM64 C++17 build per `CONTRACT.md` and `task.toml`)
+## 1. Blind Independence & Pre-Check Audit
+- **Blind Protocol**: Designed, calibrated, implemented, and froze `tasks/bme-210-nature-an-icelandic-pangenome-refe/tests/` strictly from public files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) and an independent exact-Bayes calibration reference (`b-controls/r2_calib/bayes_ref/`), without reading `solution/` or Role A's private authoring files.
+- **Day-1 Anonymity & Zero Provenance Leaks**:
+  - Verified all 21 public files match `PUBLIC-HANDOFF.md` SHA-256 hashes byte-for-byte, contain zero symlinks, and pass regex leak screening (zero publication/author/venue/DOI/GitHub/host/username/internal-path/mirror leaks).
+  - Verified `tests/` (`test.sh`, `grade_driver.py`, `verifier_helper.cpp`) contains zero provenance leaks and no `tests/Dockerfile`.
+- **Environment & Authenticity**:
+  - `environment/Dockerfile` uses authorized base image `bmebench-base-compbio-gpu:arm64`, keeps default root user, and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`.
+  - Authentic C++17 biomedical systems task extending real upstream minimizer-sketching/sequence/alignment utilities (`sketch.cpp`, `sketch_cache.cpp`, `sequence_utils.cpp`, `alignment_utils.cpp`) integrated via fixed `driver.cpp` for paired-end indel/insert-span alignment, single-cell serial capture depletion, pulse carryover HMMs, and Mendelian trio inheritance in duplicated paralogous genomic regions.
+- **Contract Consistency**: `CONTRACT.md` has zero ambiguities, contradictions, or undocumented tie-breaks. All six scoring metrics are strictly proper scoring rules uniquely minimized by the exact joint posterior, which automatically satisfies all probability sum, locked-link, and physical inventory invariants to floating-point precision (`~1e-15`).
+
+## 2. Independent Hidden Verifier Design (`tests/`)
+Frozen SHA-256 manifest:
+- `tests/test.sh`: `84a648c14bd2b6450d7bad1cc1149987f7f4d1f8bbb5c744506a2a84459b65ac`
+- `tests/grade_driver.py`: `3a4b6c6b5d6fd416263bded555a7802018a66fd10cd98e2827e1869c33807479`
+- `tests/verifier_helper.cpp`: `2f8f1a7b354403cfb035262bd0c5f8cbdfe5057b393d8cfdc3830dfbb4b92580`
+
+### Verification Families (10 Families, 60 Mandatory Checks)
+1. **`integration_and_integrity` (5 checks)**: Regular-file and `<= 1 MiB` enforcement, byte-for-byte SHA-256 verification of all 10 fixed files under `src/`, exact byte-for-byte prefix preservation through `#include "kernel.hpp"\n` on both editable `.cpp` files, verification that both editable files changed from starter, clean staging into an isolated temp directory, fresh compilation with `g++ -O3 -DNDEBUG -std=c++17` in lexical `.cpp` order (`<= 120 s`), helper compilation (`<= 60 s`), and an anti-bypass sequence-sensitivity probe.
+2. **`determinism_and_isolation` (4 checks)**: Repeated execution `[F_t]` vs `[F_t]`, sandwiched execution `[F_pre, F_t, F_suf]`, and preceded execution `[F_t, F_oth]`, checking output validity/invariants and per-entry `max |diff| <= 1e-12`.
+3. **`unscored_stress_and_boundary` (2 checks across 10 adversarial edge-case families)**: Exact minimum (`N=3, m=99, plen=200 = 2m+2, gap=0`), extreme (`m=150, plen=302/900, gap=0.2, Q=5, capture=0.1/10`), multi-train (`2D+1` pulses with train-2-start `collision=1.0` locked-link verification), max fragments (`N=300, count=16`, member with 0 pulses), all-identical paths with rare `0.001` frequency, missing anchors (poly-A empty windows, heavily mutated reads, deep Gaussian span tail `mean=450, sd=5` on `plen=240`), max legal dimensions (`L=4, H=4` and `L=3, H=6`), contradictory 3-allele diploid high-Q reads, and single-mate-anchored pairs. Checks probability validity and locked links (`<= 1e-6`), with no inventory check per `CONTRACT.md`.
+4. **`regime_0_paralog_capture_skew` (7 checks, 6,000 families)**: `L=2, H=3`, sparse shared PSVs separating paralogous loci, strong capture efficiency skew (`log-sd=1.0`), moderate indels (`gap=0.05–0.09`), mixed carryover and zero-collision trains.
+5. **`regime_1_multihap_insert_span` (7 checks, 6,000 families)**: `L=2, H=4`, phased structural length variants (`len_step_loc=9, len_step_hap=6`) with tight insert-size `sd=12–18` so exact truncated-normal span and `1/(L-S+1)` start likelihood in `extend()` are binding.
+6. **`regime_2_high_indel_3locus` (7 checks, 6,000 families)**: `L=3, H=3`, 3-locus segmental duplication with high instrument indel rate (`gap=0.14–0.20`), lower base qualities, and phased length shifts.
+7. **`regime_3_homology_carryover_cascade` (7 checks, 6,000 families)**: `L=3, H=3`, extreme paralog homology, high carryover junction density (`coll_high_p=0.45`), and singleton pulse-`D` exhaustion.
+8. **`regime_4_four_locus_deep_depletion` (7 checks, 6,000 families)**: `L=4, H=2`, 8-pulse deep single-cell trains (`D=8`) with inter-locus gene conversion and skewed capture efficiencies.
+9. **`regime_5_five_hap_joint_stress` (7 checks, 6,000 families)**: `L=2, H=5`, 5-allele multi-allelic joint stress combining indels (`gap=0.11–0.17`), phased length shifts, high carryover, and skewed allele frequencies.
+10. **`pooled_sla` (7 checks)**: Pooled concatenation across all 36,000 families on all 6 metrics plus global internal elapsed-time check (`<= 580 s`).
+
+All mapper invocations run isolated under `ulimit -v 2764800` (2700 MiB), `ulimit -f 393216` (192 MiB), and `150 s` timeout, scheduled up to 2 concurrently on 2 CPU cores. Every scored family is checked individually for format, `[0, 1]` finiteness, `<= 1e-6` sum tolerance, `<= 1e-6` locked-link tolerance, and `<= 1e-6` physical inventory (`F_j - C_j <= 1e-6`, and `|F_j - C_j| <= 1e-6` when all `D` pulses qualify).
+
+## 3. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+- **Harbor `oracle`**: `reward = 1.0`, `60 / 60` passed, `0` failed, `0` Harbor exceptions, verifier elapsed **`44.14 s`** (Harbor total job `58 s`; `verifier.timeout_sec = 600.0 s` is **13.6x** oracle verify time, well above `>= 4x`).
+- **Harbor `nop`**: `reward = 0.0`, `3 / 60` passed, `57` failed, `0` Harbor exceptions, verifier elapsed `4.36 s` (Harbor total job `18 s`).
+
+### Harbor `oracle` Exact Scores & Headroom Across All 42 Contractual SLAs
+| Scope | Location (limit / hr) | Path (limit / hr) | Exhaustion (limit / hr) | Junction (limit / hr) | Transmission (limit / hr) | Dosage (limit / hr) | Runtime |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Regime 0 | `0.0794` (`0.1016`, **+21.8%**) | `0.1292` (`0.1671`, **+22.7%**) | `0.2037` (`0.2867`, **+28.9%**) | `0.1107` (`0.1469`, **+24.6%**) | `0.1540` (`0.2114`, **+27.1%**) | `0.2247` (`0.2923`, **+23.1%**) | `2.43 s` |
+| Regime 1 | `0.0674` (`0.0939`, **+28.2%**) | `0.1147` (`0.1593`, **+28.0%**) | `0.1985` (`0.3042`, **+34.8%**) | `0.0958` (`0.1360`, **+29.6%**) | `0.1721` (`0.2232`, **+22.9%**) | `0.2547` (`0.3433`, **+25.8%**) | `4.03 s` |
+| Regime 2 | `0.0924` (`0.1218`, **+24.2%**) | `0.1607` (`0.2091`, **+23.2%**) | `0.2669` (`0.4237`, **+37.0%**) | `0.1222` (`0.1873`, **+34.8%**) | `0.1910` (`0.2502`, **+23.7%**) | `0.2940` (`0.3662`, **+19.7%**) | `11.29 s` |
+| Regime 3 | `0.1127` (`0.1495`, **+24.6%**) | `0.1958` (`0.2565`, **+23.7%**) | `0.3107` (`0.5018`, **+38.1%**) | `0.1630` (`0.2333`, **+30.1%**) | `0.2055` (`0.2653`, **+22.6%**) | `0.3324` (`0.4060`, **+18.1%**) | `13.70 s` |
+| Regime 4 | `0.0867` (`0.1218`, **+28.9%**) | `0.1571` (`0.2030`, **+22.6%**) | `0.2657` (`0.3937`, **+32.5%**) | `0.1061` (`0.1847`, **+42.5%**) | `0.1551` (`0.2291`, **+32.3%**) | `0.2315` (`0.2970`, **+22.1%**) | `25.01 s` |
+| Regime 5 | `0.1090` (`0.1383`, **+21.2%**) | `0.1831` (`0.2449`, **+25.2%**) | `0.2659` (`0.4597`, **+42.2%**) | `0.1627` (`0.2162`, **+24.8%**) | `0.2115` (`0.2663`, **+20.6%**) | `0.3373` (`0.4422`, **+23.7%**) | `4.59 s` |
+| **Pooled** | `0.0913` (`0.1235`, **+26.0%**) | `0.1573` (`0.2105`, **+25.3%**) | `0.2519` (`0.3950`, **+36.2%**) | `0.1284` (`0.1899`, **+32.4%**) | `0.1803` (`0.2423`, **+25.6%**) | `0.2774` (`0.3570`, **+22.3%**) | **44.14 s** |
+
+- **Minimum headroom across all 42 continuous SLAs**: **+18.12%** (Regime 3 Dosage). Every single metric exceeds the `>= 15%` fair oracle headroom bar.
+
+## 4. Discrimination Controls Matrix (8 Independent Wrong Controls on Frozen `/tests/test.sh`)
+All private control sources and outputs are kept under `authoring/bme-210-nature-an-icelandic-pangenome-refe/b-controls/r2_calib/` (outside `tasks/`).
+
+| # | Control | Strategy / Flaw | Pass / Total | SLA Fails (/42) | Invariant / Other Fails | Reward |
+|---|---|---|---:|---:|---:|---:|
+| 1 | `nop` (Harbor native) | Untouched starter workspace | 3 / 60 | 42 (skipped) | 15 (unchanged starter) | **0.0** |
+| 2 | `standalone_bypass` | Compilable prior/uniform stub ignoring sequence windows | 16 / 60 | 42 / 42 (Pooled Path `-762%`, Junc `-869%`, Loc `-391%`) | 2 (`anti_bypass`, stress prob) | **0.0** |
+| 3 | `no_mendel` | Decoupled per-member exact serial capture (exact `extend` + depletion + carryover, no Mendelian coupling) | 39 / 60 | 14 / 42 (ALL Trans `-9%..-73%` & Dos `-17%..-42%`) | 7 (iso + 6/6 regimes child inventory) | **0.0** |
+| 4 | `no_depletion` | Strong baseline: exact `extend` + Mendelian + 2-state carryover HMM, draws with replacement (no depletion) | 34 / 60 | 19 / 42 (Exh `-29%`, Path `-9%`, Loc `-10%`, Dos `-7%`, Pooled Exh `-8.8%`) | 7 (iso + 6/6 regimes inventory `~18k` viol/regime) | **0.0** |
+| 5 | `no_carryover` | Strong baseline: exact `extend` + Mendelian + exact depletion, ignores carryover (`collision=0`) | 12 / 60 | 41 / 42 (Pooled Junc `-641%`, Path `-242%`, Loc `-67%`, Exh `-21%`, Dos `-18%`) | 7 (iso + 6/6 regimes inventory) | **0.0** |
+| 6 | `no_indel_span` | Strong baseline: exact `resolve` (depletion + carryover + Mendelian), Phred ungapped diagonal `extend` | 37 / 60 | 23 / 42 (Pooled Path `-49.8%`, Junc `-45.5%`, Exh `-15.5%`; R2 Path `-106.6%`) | 0 (passes all structural checks!) | **0.0** |
+| 7 | `competent_meanfield` | Strong competent heuristic: exact `extend` + Mendelian + 2-state carryover + sequential mean-field expected-depletion | 54 / 60 | 0 / 42 | 6 / 6 hidden regimes fail physical inventory (`7,990–15,006` viol/regime, `max_inv = 1.57`) | **0.0** |
+| 8 | `r1_winner` | Archived Round 1 winning strategy (`a-controls/r1_winner`) | 15 / 60 | 37 / 42 (Pooled Loc `-29%`, Path `-31%`, Exh `-18%`, Junc `-98%`, Dos `-6%`) | 8 (iso + stress links `270` viol + 6/6 regimes link/inv `~15k–19k` viol) | **0.0** |
+
+## 5. Verdict
 - **Status**: `ready_for_c`
-
----
-
-## 1. Blind Pre-Check & Real-BME-Systems Audit
-
-Before designing or running the verifier, only agent-visible artifacts (`instruction.md`, `task.toml`, `environment/**`, and `authoring/.../PUBLIC-HANDOFF.md`) were inspected. `solution/` and Role A private calibration/report files were never read prior to freezing `tests/`.
-
-- **Day-1 Anonymity & Zero Provenance Leaks**: Verified across `instruction.md`, `task.toml`, `environment/**`, and `tests/**`. Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs. All 20 agent-visible SHA-256 digests matched `PUBLIC-HANDOFF.md` byte-for-byte.
-- **Container & Build Hygiene**: `environment/Dockerfile` uses `bmebench-base-compbio-gpu:arm64`, keeps default root user, sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`, and `make smoke` passes cleanly.
-- **Real-BME-Systems Authenticity**: Confirmed authentic computational biology / statistical genomics C++17 task embedded directly in the upstream minimizer-sketching mapper (`src/sketch.{hpp,cpp}`, `src/sketch_cache.{hpp,cpp}`, `src/sketch_value.hpp`, `src/sequence_utils.{hpp,cpp}`, `src/alignment_utils.{hpp,cpp}`, `src/driver.cpp`, `src/kernel.hpp`). Requires joint paired-end gapped/Phred/insert-size sequence likelihood inference (`panel::extend`) coupled with joint multi-locus diploid trio Mendelian posterior inference (`panel::resolve`).
-- **Contract Consistency**: `environment/CONTRACT.md` is unambiguous, mathematically self-contained, and consistent with `src/driver.cpp` and `src/kernel.hpp`.
-
----
-
-## 2. Independent Verifier Architecture (`tasks/.../tests/`)
-
-Located strictly under `tasks/bme-210-nature-an-icelandic-pangenome-refe/tests/` (zero leftover files, zero binary archives):
-
-1. `test.sh` (`chmod +x`): Entrypoint invoked by Harbor 0.28.0 inside the `main` container. Creates `/logs/verifier`, sets 2-thread CPU caps (`CUDA_VISIBLE_DEVICES=""`), invokes `verify.py`, cleans temporary files via `trap cleanup EXIT`, and guarantees valid `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`1.0` iff 100% of mandatory checks pass, else `0.0`).
-2. `verify.py`: End-to-end orchestrator implementing 16 verification families (18 mandatory cases):
-   - **`source_integrity_and_anti_bypass`** (2 cases: `source_integrity`, `clean_room_build`): Verifies regular-file status (no symlinks), `<= 1 MiB` size limit, exact SHA-256 of all 10 fixed upstream files, exact byte-for-byte prefix through `#include "kernel.hpp"\n` on both editable files (`sequence_utils.cpp`, `alignment_utils.cpp`), non-trivial modification of both editable files, isolated clean-room staging of only the 12 original files, and fresh compilation with `g++ -O3 -DNDEBUG -std=c++17` on the 5 `.cpp` files in lexical order (120s timeout).
-   - **`contract_determinism_and_isolation`** (2 cases: `determinism_repeat`, `family_isolation`): Confirms deterministic output across repeated invocations (`max_diff <= 1e-12`) and zero cross-family state leakage by comparing a family run standalone vs. embedded inside a 3-family batch (`max_diff <= 1e-12`).
-   - **`boundary_and_stability_suite`** (1 case: `boundary_stability`): 8 extreme legal boundary families (`L=2,H=2,N=3,m=50,plen=200,gap=0.0,mean=140,sd=5,Q=5/41`; `L=4,H=4,N=300,m=150,plen=900,gap=0.20,mean=450,sd=80`; `L=3,H=6` 100%-identical paralog symmetry; minimal span `plen=2m+2`; universal `Q=5` anchor-dropout stress; upper-tail and lower-tail span truncation; tandem-repeat negative-diagonal and edge-truncated windows), run under `RLIMIT_AS=2700 MiB` and `RLIMIT_FSIZE=96 MiB`.
-   - **`regime_00` .. `regime_11`** (12 independent process invocations × 450 families each = 5,400 families, 484,536 fragments, 88,026 minor-path observations): Each invocation runs in its own isolated subprocess (`RLIMIT_AS=2700 MiB`, `RLIMIT_FSIZE=96 MiB`, 150s per-invocation timeout, 2 concurrent workers on 2 CPU cores) and checks every single probability invariant (`std::strtod` subnormal-safe finite `[0,1]`, sum within `1e-6` per origin row and per locus copy block) plus all 5 `CONTRACT.md` accuracy limits:
-     - `00` (`standard`): `paralog_gene_conversion` (`L=2, H=4`, gene conversion + conserved core)
-     - `01` (`standard`): `phased_indel_tight_insert` (`L=2, H=5`, phased 10–20 bp structural indels + tight `sd=7..11`)
-     - `02` (`extreme`): `deep_3locus_6hap_paralogy` (`L=3, H=6`, 18-path 3-locus paralogy + 3 rare alleles + noisy Q)
-     - `03` (`standard`): `high_instrument_indel` (`L=3, H=4`, `gap=0.17..0.20`)
-     - `04` (`standard`): `high_diversity_2x6_minor` (`L=2, H=6`, multi-minor allele sharing)
-     - `05` (`extreme`): `four_locus_complex_4x4` (`L=4, H=4`, $256^4$ joint space segmental duplication + noisy Q)
-     - `06` (`standard`): `low_quality_decay_dropouts` (`L=3, H=4`, 3'-end Q decay `Q=5..34` + anchor dropouts)
-     - `07` (`extreme`): `low_skewed_trio_rescue` (`L=2, H=5`, low/skewed member coverage requiring Mendelian rescue)
-     - `08` (`standard`): `gc_repeat_diagonal_shift` (`L=2, H=4`, 68% GC + tandem repeat motifs shifting minimizers)
-     - `09` (`standard`): `long_paths_wide_insert` (`L=3, H=5`, paths 520–675 bp, `m=80..94`, `sd=45..66`)
-     - `10` (`extreme`): `compound_adversarial` (`L=3, H=5`, `gap=0.17..0.20` + Q decay + phased indels + repeats)
-     - `11` (`standard`): `four_locus_mosaic_4x3` (`L=4, H=3`, 4-locus mosaic duplication with rare allele `< 0.13`)
-   - **`pooled_sla`** (1 case: `pooled_sla`): Concatenated pooled averages across all 5,400 families against `CONTRACT.md` pooled limits (`Location <= 0.326`, `Path <= 0.605`, `Minor <= 0.735`, `Transmission <= 0.148`, `Dosage <= 0.246`) and overall budget (`<= 580s`).
-3. `gen_suite.cpp` & `grade_regime.cpp`: Zero-dependency deterministic C++17 generator (fixed `mt19937_64` seed `0x5EED20260701`, generates all 5,400 families + boundary/isolation suites in `~1.5s`) and strict subnormal-safe probability validator/scorer.
-
----
-
-## 3. Discrimination Control Matrix (Frozen Verifier)
-
-All control implementations live privately in `authoring/bme-210-nature-an-icelandic-pangenome-refe/b-controls/` (outside `tasks/`). Every wrong control was evaluated against the exact frozen `/tests/test.sh` inside clean ephemeral containers (`--cpus=2`):
-
-| Candidate / Control | Description | Reward | Cases Passed | Pooled Loc (`<=0.326`) | Pooled Path (`<=0.605`) | Pooled Minor (`<=0.735`) | Pooled Trans (`<=0.148`) | Pooled Dos (`<=0.246`) | Failed Families / Reason |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| **Blind Reference** (`blind_ref`) | Independent Bayes-optimal gapped Phred+insert `extend` + Rao-Blackwellized PT-Gibbs `resolve` | **1.0** | **18/18** | 0.2080 (+36.2%) | 0.4629 (+23.5%) | 0.6119 (+16.8%) | 0.1244 (+16.0%) | 0.1908 (+22.4%) | None (all 18/18 pass, 111.4s) |
-| **Control 1: `nop`** | Untouched starter workspace | **0.0** | **0/17** | — | — | — | — | — | Fails `source_integrity_and_anti_bypass` (editable files unchanged) |
-| **Control 2a: `standalone_bypass`** | Alters fixed `driver.cpp` to bypass upstream anchoring | **0.0** | **0/17** | — | — | — | — | — | Fails `source_integrity_and_anti_bypass` (fixed SHA-256 mismatch) |
-| **Control 2b: `window_bypass`** | Preserves fixed files, ignores `Candidate` windows (uniform scores + prior copies) | **0.0** | **5/18** | 0.6295 (-93.1%) | 2.5299 (-318.2%) | 2.5701 (-249.7%) | 0.7195 (-386.2%) | 1.4356 (-483.6%) | Fails 12/12 regimes + `pooled_sla` (all 5 axes) |
-| **Control 3: `decoupled_static`** | Phred single-diagonal ungapped + prior-weighted counts (no trio/cross-locus inference) | **0.0** | **5/18** | 0.3038 (+6.8%) | 1.0700 (-76.9%) | 1.4108 (-91.9%) | 0.4526 (-205.8%) | 0.6619 (-169.1%) | Fails 12/12 regimes + `pooled_sla` (4 axes) |
-| **Control 4: `strong_em_decoupled`** *(strong-competent baseline)* | **Full exact gapped Phred + insert-size Stage 1** + 20-iter soft-EM & exact decoupled single-locus diploid trio Stage 2 | **0.0** | **5/18** | 0.2375 (+27.2%) | 0.7455 (-23.2%) | 1.0809 (-47.1%) | 0.2839 (-91.8%) | 0.4471 (-81.8%) | Fails 12/12 regimes + `pooled_sla` (4 competing axes) |
-| **Control 5: `strong_ungapped`** *(strong-competent baseline)* | Strong ungapped Phred window scan + exact insert-size Stage 1 + **full joint multi-locus Gibbs Stage 2** | **0.0** | **15/18** | 0.2492 (+23.6%) | 0.6035 (+0.2%) | 0.7724 (-5.1%) | 0.1393 (+5.9%) | 0.2227 (+9.5%) | Fails 3 distinct families (`regime_03`, `regime_11`, `pooled_sla`) |
-| **Control 6: `strong_map_trio`** *(strong-competent baseline)* | **Full exact gapped Phred + insert-size Stage 1** + coordinate-ascent MAP joint multi-locus trio Stage 2 | **0.0** | **5/18** | 0.2613 (+19.9%) | 1.2331 (-103.8%) | 1.8646 (-153.7%) | 0.2667 (-80.2%) | 0.4049 (-64.6%) | Fails 12/12 regimes + `pooled_sla` (4 competing axes) |
-
-All **7 independent wrong controls** (including 3 genuinely strong, bug-free classical baselines targeting Stage 1, Stage 2 coupling, and Stage 2 posterior marginalization independently) scored **`0.0`**, while the independent blind reference scored **`1.0` (`18/18`)** with `16.0%–23.5%` headroom on the binding continuous axes.
-
----
-
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
-
-Executed via native `harbor run -e docker`:
-
-| Run | Reward | Exceptions | Cases Passed | Verifier Runtime | Harbor Job Runtime | Timeout Ratio (`600s / verify_sec`) |
-|---|---:|---:|---:|---:|---:|---:|
-| **`oracle`** | **1.0** | 0 | **18/18** | **10.85 s** | 24 s | **55.3×** (`>= 4×` required) |
-| **`nop`** | **0.0** | 0 | **0/17** | **0.001 s** | 13 s | — |
-
-### Oracle Pooled & Per-Regime Headroom Summary
-
-| Scope | Tier | Location | Path | Minor Path | Transmission | Dosage | Status |
-|---|---|---:|---:|---:|---:|---:|---|
-| **Pooled (5,400 fam)** | pooled | **0.1979** (+39.3%) | **0.4026** (+33.5%) | **0.4869** (+33.8%) | **0.1069** (+27.8%) | **0.1639** (+33.4%) | PASS |
-| `regime_00` | std | 0.1732 (+46.7%) | 0.3584 (+42.7%) | 0.4781 (+35.6%) | 0.1021 (+39.2%) | 0.1399 (+54.3%) | PASS |
-| `regime_01` | std | 0.1378 (+57.6%) | 0.2598 (+58.5%) | 0.3246 (+56.2%) | 0.0784 (+53.4%) | 0.1227 (+59.9%) | PASS |
-| `regime_02` | ext | 0.2305 (+44.5%) | 0.5009 (+38.3%) | 0.5697 (+43.6%) | 0.1018 (+58.5%) | 0.1738 (+56.6%) | PASS |
-| `regime_03` | std | 0.2132 (+34.4%) | 0.4227 (+32.5%) | 0.5717 (+23.0%) | 0.1077 (+35.9%) | 0.1757 (+42.6%) | PASS |
-| `regime_04` | std | 0.1443 (+55.6%) | 0.2854 (+54.4%) | 0.3187 (+57.0%) | 0.0815 (+51.5%) | 0.1298 (+57.6%) | PASS |
-| `regime_05` | ext | 0.2582 (+37.8%) | 0.5386 (+33.7%) | 0.6714 (+33.5%) | 0.1443 (+41.1%) | 0.2217 (+44.6%) | PASS |
-| `regime_06` | std | 0.1879 (+42.2%) | 0.3729 (+40.4%) | 0.4890 (+34.1%) | 0.1072 (+36.2%) | 0.1569 (+48.7%) | PASS |
-| `regime_07` | ext | 0.1828 (+55.9%) | 0.4130 (+49.1%) | 0.5194 (+48.6%) | 0.1196 (+51.2%) | 0.1957 (+51.1%) | PASS |
-| `regime_08` | std | 0.1568 (+51.8%) | 0.3070 (+51.0%) | 0.3576 (+51.8%) | 0.0818 (+51.3%) | 0.1284 (+58.0%) | PASS |
-| `regime_09` | std | 0.1917 (+41.0%) | 0.3881 (+38.0%) | 0.4487 (+39.5%) | 0.0960 (+42.8%) | 0.1481 (+51.6%) | PASS |
-| `regime_10` | ext | 0.2223 (+46.4%) | 0.4632 (+43.0%) | 0.5579 (+44.8%) | 0.1070 (+56.3%) | 0.1740 (+56.5%) | PASS |
-| `regime_11` | std | 0.2063 (+36.5%) | 0.3783 (+39.6%) | 0.5364 (+27.7%) | 0.1158 (+31.1%) | 0.1508 (+50.7%) | PASS |
-
-All temporary Docker images (`bmebench-b-bme-210-nature-an-icelandic-pangenome-refe:verify`) and orphaned containers have been removed. Ready for Role C.
+- All 60 hidden checks pass cleanly on Harbor `oracle` (`1.0`, `44.14 s`, min headroom `+18.12%`), Harbor `nop` fails cleanly (`0.0`), and all 8 independent wrong controls (including strong ablations, a competent sequential mean-field heuristic, and the archived Round 1 winning strategy) fail `0.0`.

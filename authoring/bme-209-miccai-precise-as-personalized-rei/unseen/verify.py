@@ -16,7 +16,7 @@ WORKSPACE_DIR = Path("/workspace")
 LOG_DIR = Path("/logs/verifier")
 
 sys.path.insert(0, str(TESTS_DIR))
-from dynamics import reference, dispatch_error
+from dynamics import reference, dispatch_error, excess
 from profiles import REGIME_SPECS, generate_all_profiles, generate_probe_bank  # noqa: E402
 
 EXPECTED_FROZEN_SHA256 = {
@@ -115,6 +115,10 @@ def build_history_tree() -> dict:
         "children": children,
         "layer_starts": layer_starts,
     }
+
+
+def any_violations(checks):
+    return any(row["violations"] for row in checks)
 
 
 def evaluate_policy(tree: dict, data: dict, joint: np.ndarray, times: np.ndarray, grades: np.ndarray, policy: np.ndarray):
@@ -286,6 +290,8 @@ def main() -> int:
                 for k in loaded.files:
                     worker_arrays[k] = loaded[k]
 
+    add_case("frozen_after_worker","integrity_and_readout",
+             all(sha256_file(WORKSPACE_DIR/name)==digest for name,digest in EXPECTED_FROZEN_SHA256.items()),{})
     # 3. Grade integrity_and_readout family
     ref_reader = load_reference_reader()
     ref_probe_reader = load_reference_reader()
@@ -356,7 +362,7 @@ def main() -> int:
         regime_key, regime_desc = REGIME_SPECS[pid // 2]
         ref_logits_f32 = ref_reader.predict(data["bank"])
         ref_logits_f64 = ref_logits_f32.astype(np.float64)
-        ref_joint, times, allowed, grades, groups, blocked = reference(tree,data,ref_logits_f32)
+        ref_joint, times, allowed, grades, groups, blocked, aux = reference(tree,data,ref_logits_f32)
         causal_err = None
         scores_raw = None
 
@@ -420,6 +426,8 @@ def main() -> int:
                     p_fail_reason = f"forbidden_nonzero={forb_nonzero}, max_forb={max_forb:.3e}"
                 elif causal_err > 1e-12:
                     p_fail_reason = f"dispatch discrepancy={causal_err}"
+                elif any_violations(risk := excess(tree,data,cand_pol,groups,aux)):
+                    p_fail_reason = f"exposure violations {risk}"
                 elif (metrics := evaluate_policy(tree,data,ref_joint,times,grades,cand_pol)) is None:
                     p_fail_reason = "empty conditioning event"
                 else:

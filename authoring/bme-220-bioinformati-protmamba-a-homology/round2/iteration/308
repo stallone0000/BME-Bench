@@ -1,0 +1,32 @@
+cat >/tmp/excursion.py <<'PY'
+import numpy as np,time
+from unittest.mock import patch
+from core import modules
+from core.fim import pack
+from probe import score
+rng=np.random.default_rng(77778)
+rows=[''.join(rng.choice(list('LAGVSERTIDPKQNFYMHWCXBUZO'),150)) for _ in range(19)]
+ids,pos=pack(rows,[[(0,17),(30,38),(40,46)] for _ in rows])
+base=modules.calibrate(ids,pos,17)
+for k in range(8):
+ s=base.copy()
+ if k%2: s[:,:,1:4]=1-rng.uniform(1e-8,.01,s[:,:,1:4].shape)
+ s[:,:,4:7]=s[:,:,4:7][:,:,[1,2,0]]
+ s[:,:,7:]=s[:,:,7:][:,:,[2,1,0]]
+ mask=(np.arange(len(ids))%48)<24
+ if k//2==0: s[:,:,0]=rng.integers(-7,7,s[:,:,0].shape)+.5
+ if k//2==1:
+  s[:,:,0]=rng.integers(-7,7,s[:,:,0].shape)+.5
+  s[:,:,0][mask]=3
+ if k//2==2:
+  s[:,:,0]=rng.uniform(-7,7,s[:,:,0].shape)
+  s[:,:,0][mask]=3
+ if k//2==3:
+  s[:,:,0]=-6.48
+  s[:,:,0][mask]=1
+ with patch.object(modules,'calibrate',return_value=s):
+  data=modules.compress(ids,pos,17)
+ result=score(ids,pos,17,data,s)
+ print(k,result[1],flush=True)
+PY
+PYTHONPATH=/workspace python3 /tmp/excursion.py

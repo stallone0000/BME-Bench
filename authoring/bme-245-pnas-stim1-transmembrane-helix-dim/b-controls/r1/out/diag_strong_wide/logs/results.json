@@ -1,0 +1,526 @@
+{
+  "counts": {
+    "total": 55,
+    "pass": 41,
+    "fail": 14
+  },
+  "families": {
+    "integrity_and_staging": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "interface_and_antibypass": {
+      "total": 10,
+      "pass": 10,
+      "fail": 0,
+      "passed": true
+    },
+    "batch_execution_and_validity": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "pooled_metrics": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_0_fpos_tilt_curv": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_1_fpos_angular_patch": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_2_fpos_severe_dirloss": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_3_fneg_tilt_curv": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_4_fneg_angular_patch": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_5_fneg_severe_dirloss": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "name": "frozen_file_driver.py",
+      "family": "integrity_and_staging",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "frozen_file_core/__init__.py",
+      "family": "integrity_and_staging",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "frozen_file_core/trainset.py",
+      "family": "integrity_and_staging",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "prefix_core/rcmodel.py",
+      "family": "integrity_and_staging",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "prefix_core/selector.py",
+      "family": "integrity_and_staging",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "probe_execution_within_90s",
+      "family": "interface_and_antibypass",
+      "passed": true,
+      "value": 0.806,
+      "limit": 90.0,
+      "detail": "ok"
+    },
+    {
+      "name": "probe_peak_rss_within_3gib",
+      "family": "interface_and_antibypass",
+      "passed": true,
+      "value": 77.85,
+      "limit": 3072.0,
+      "detail": "77.8 MiB"
+    },
+    {
+      "name": "no_base_method_overrides",
+      "family": "interface_and_antibypass",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "upstream_hook_call_chain",
+      "family": "interface_and_antibypass",
+      "passed": true,
+      "detail": "calls={'train_hook': 1, 'log_prob_hook': 3, 'rc_call': 2, 'sel_biases': 1, 'correction': 1}"
+    },
+    {
+      "name": "input_immutability",
+      "family": "interface_and_antibypass",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "small_grid_9x8_48pairs_valid",
+      "family": "interface_and_antibypass",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "small_grid_repeatability_1e-10",
+      "family": "interface_and_antibypass",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00"
+    },
+    {
+      "name": "log_prob_subset_consistency_9x8_1e-12",
+      "family": "interface_and_antibypass",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00"
+    },
+    {
+      "name": "log_prob_subset_consistency_21x20_1e-12",
+      "family": "interface_and_antibypass",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00"
+    },
+    {
+      "name": "large_grid_21x20_repeatability_1e-10",
+      "family": "interface_and_antibypass",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00"
+    },
+    {
+      "name": "batch_driver_within_510s",
+      "family": "batch_execution_and_validity",
+      "passed": true,
+      "value": 48.319,
+      "limit": 510.0,
+      "detail": "ok"
+    },
+    {
+      "name": "batch_peak_rss_within_3gib",
+      "family": "batch_execution_and_validity",
+      "passed": true,
+      "value": 375.54,
+      "limit": 3072.0,
+      "detail": "375.5 MiB"
+    },
+    {
+      "name": "batch_output_shape_and_dtype",
+      "family": "batch_execution_and_validity",
+      "passed": true,
+      "detail": "shape=(864, 3, 19, 20), dtype=float64"
+    },
+    {
+      "name": "all_864_windows_valid_probabilities",
+      "family": "batch_execution_and_validity",
+      "passed": true,
+      "value": 0,
+      "limit": 0,
+      "detail": "ok"
+    },
+    {
+      "name": "all_864_windows_restart_budget",
+      "family": "batch_execution_and_validity",
+      "passed": true,
+      "value": 0,
+      "limit": 0,
+      "detail": "bad_windows=0, max_excess=5.204e-18"
+    },
+    {
+      "name": "pooled_commitment",
+      "family": "pooled_metrics",
+      "passed": true,
+      "value": 0.016093,
+      "limit": 0.017,
+      "headroom_pct": 5.34,
+      "detail": "0.016093 <= 0.017 (headroom +5.34%)"
+    },
+    {
+      "name": "pooled_neighbor_diff",
+      "family": "pooled_metrics",
+      "passed": false,
+      "value": 0.00616,
+      "limit": 0.00546,
+      "headroom_pct": -12.83,
+      "detail": "0.006160 <= 0.00546 (headroom -12.83%)"
+    },
+    {
+      "name": "pooled_equilibrium",
+      "family": "pooled_metrics",
+      "passed": false,
+      "value": 0.094554,
+      "limit": 0.0849,
+      "headroom_pct": -11.37,
+      "detail": "0.094554 <= 0.0849 (headroom -11.37%)"
+    },
+    {
+      "name": "pooled_split_regret",
+      "family": "pooled_metrics",
+      "passed": true,
+      "value": 0.208504,
+      "limit": 0.249,
+      "headroom_pct": 16.26,
+      "detail": "0.208504 <= 0.249 (headroom +16.26%)"
+    },
+    {
+      "name": "pooled_reactive_coverage",
+      "family": "pooled_metrics",
+      "passed": true,
+      "value": 0.211764,
+      "limit": 0.275,
+      "headroom_pct": 23.0,
+      "detail": "0.211764 <= 0.275 (headroom +23.00%)"
+    },
+    {
+      "name": "regime_0_fpos_tilt_curv_commitment",
+      "family": "regime_0_fpos_tilt_curv",
+      "passed": true,
+      "value": 0.016879,
+      "limit": 0.0188,
+      "headroom_pct": 10.22,
+      "detail": "0.016879 <= 0.0188 (headroom +10.22%)"
+    },
+    {
+      "name": "regime_0_fpos_tilt_curv_neighbor_diff",
+      "family": "regime_0_fpos_tilt_curv",
+      "passed": false,
+      "value": 0.006148,
+      "limit": 0.00575,
+      "headroom_pct": -6.92,
+      "detail": "0.006148 <= 0.00575 (headroom -6.92%)"
+    },
+    {
+      "name": "regime_0_fpos_tilt_curv_equilibrium",
+      "family": "regime_0_fpos_tilt_curv",
+      "passed": false,
+      "value": 0.090901,
+      "limit": 0.085,
+      "headroom_pct": -6.94,
+      "detail": "0.090901 <= 0.085 (headroom -6.94%)"
+    },
+    {
+      "name": "regime_0_fpos_tilt_curv_split_regret",
+      "family": "regime_0_fpos_tilt_curv",
+      "passed": true,
+      "value": 0.207176,
+      "limit": 0.254,
+      "headroom_pct": 18.43,
+      "detail": "0.207176 <= 0.254 (headroom +18.43%)"
+    },
+    {
+      "name": "regime_0_fpos_tilt_curv_reactive_coverage",
+      "family": "regime_0_fpos_tilt_curv",
+      "passed": true,
+      "value": 0.210255,
+      "limit": 0.28,
+      "headroom_pct": 24.91,
+      "detail": "0.210255 <= 0.28 (headroom +24.91%)"
+    },
+    {
+      "name": "regime_1_fpos_angular_patch_commitment",
+      "family": "regime_1_fpos_angular_patch",
+      "passed": true,
+      "value": 0.01647,
+      "limit": 0.0188,
+      "headroom_pct": 12.39,
+      "detail": "0.016470 <= 0.0188 (headroom +12.39%)"
+    },
+    {
+      "name": "regime_1_fpos_angular_patch_neighbor_diff",
+      "family": "regime_1_fpos_angular_patch",
+      "passed": false,
+      "value": 0.006211,
+      "limit": 0.00575,
+      "headroom_pct": -8.02,
+      "detail": "0.006211 <= 0.00575 (headroom -8.02%)"
+    },
+    {
+      "name": "regime_1_fpos_angular_patch_equilibrium",
+      "family": "regime_1_fpos_angular_patch",
+      "passed": false,
+      "value": 0.093183,
+      "limit": 0.085,
+      "headroom_pct": -9.63,
+      "detail": "0.093183 <= 0.085 (headroom -9.63%)"
+    },
+    {
+      "name": "regime_1_fpos_angular_patch_split_regret",
+      "family": "regime_1_fpos_angular_patch",
+      "passed": true,
+      "value": 0.210865,
+      "limit": 0.254,
+      "headroom_pct": 16.98,
+      "detail": "0.210865 <= 0.254 (headroom +16.98%)"
+    },
+    {
+      "name": "regime_1_fpos_angular_patch_reactive_coverage",
+      "family": "regime_1_fpos_angular_patch",
+      "passed": true,
+      "value": 0.210418,
+      "limit": 0.28,
+      "headroom_pct": 24.85,
+      "detail": "0.210418 <= 0.28 (headroom +24.85%)"
+    },
+    {
+      "name": "regime_2_fpos_severe_dirloss_commitment",
+      "family": "regime_2_fpos_severe_dirloss",
+      "passed": true,
+      "value": 0.01811,
+      "limit": 0.0188,
+      "headroom_pct": 3.67,
+      "detail": "0.018110 <= 0.0188 (headroom +3.67%)"
+    },
+    {
+      "name": "regime_2_fpos_severe_dirloss_neighbor_diff",
+      "family": "regime_2_fpos_severe_dirloss",
+      "passed": false,
+      "value": 0.006648,
+      "limit": 0.00575,
+      "headroom_pct": -15.63,
+      "detail": "0.006648 <= 0.00575 (headroom -15.63%)"
+    },
+    {
+      "name": "regime_2_fpos_severe_dirloss_equilibrium",
+      "family": "regime_2_fpos_severe_dirloss",
+      "passed": false,
+      "value": 0.098572,
+      "limit": 0.085,
+      "headroom_pct": -15.97,
+      "detail": "0.098572 <= 0.085 (headroom -15.97%)"
+    },
+    {
+      "name": "regime_2_fpos_severe_dirloss_split_regret",
+      "family": "regime_2_fpos_severe_dirloss",
+      "passed": true,
+      "value": 0.208077,
+      "limit": 0.254,
+      "headroom_pct": 18.08,
+      "detail": "0.208077 <= 0.254 (headroom +18.08%)"
+    },
+    {
+      "name": "regime_2_fpos_severe_dirloss_reactive_coverage",
+      "family": "regime_2_fpos_severe_dirloss",
+      "passed": true,
+      "value": 0.213946,
+      "limit": 0.28,
+      "headroom_pct": 23.59,
+      "detail": "0.213946 <= 0.28 (headroom +23.59%)"
+    },
+    {
+      "name": "regime_3_fneg_tilt_curv_commitment",
+      "family": "regime_3_fneg_tilt_curv",
+      "passed": true,
+      "value": 0.014367,
+      "limit": 0.0158,
+      "headroom_pct": 9.07,
+      "detail": "0.014367 <= 0.0158 (headroom +9.07%)"
+    },
+    {
+      "name": "regime_3_fneg_tilt_curv_neighbor_diff",
+      "family": "regime_3_fneg_tilt_curv",
+      "passed": false,
+      "value": 0.005766,
+      "limit": 0.00532,
+      "headroom_pct": -8.38,
+      "detail": "0.005766 <= 0.00532 (headroom -8.38%)"
+    },
+    {
+      "name": "regime_3_fneg_tilt_curv_equilibrium",
+      "family": "regime_3_fneg_tilt_curv",
+      "passed": false,
+      "value": 0.089992,
+      "limit": 0.087,
+      "headroom_pct": -3.44,
+      "detail": "0.089992 <= 0.087 (headroom -3.44%)"
+    },
+    {
+      "name": "regime_3_fneg_tilt_curv_split_regret",
+      "family": "regime_3_fneg_tilt_curv",
+      "passed": true,
+      "value": 0.207662,
+      "limit": 0.254,
+      "headroom_pct": 18.24,
+      "detail": "0.207662 <= 0.254 (headroom +18.24%)"
+    },
+    {
+      "name": "regime_3_fneg_tilt_curv_reactive_coverage",
+      "family": "regime_3_fneg_tilt_curv",
+      "passed": true,
+      "value": 0.211231,
+      "limit": 0.28,
+      "headroom_pct": 24.56,
+      "detail": "0.211231 <= 0.28 (headroom +24.56%)"
+    },
+    {
+      "name": "regime_4_fneg_angular_patch_commitment",
+      "family": "regime_4_fneg_angular_patch",
+      "passed": true,
+      "value": 0.015046,
+      "limit": 0.0158,
+      "headroom_pct": 4.78,
+      "detail": "0.015046 <= 0.0158 (headroom +4.78%)"
+    },
+    {
+      "name": "regime_4_fneg_angular_patch_neighbor_diff",
+      "family": "regime_4_fneg_angular_patch",
+      "passed": false,
+      "value": 0.006059,
+      "limit": 0.00532,
+      "headroom_pct": -13.89,
+      "detail": "0.006059 <= 0.00532 (headroom -13.89%)"
+    },
+    {
+      "name": "regime_4_fneg_angular_patch_equilibrium",
+      "family": "regime_4_fneg_angular_patch",
+      "passed": false,
+      "value": 0.094804,
+      "limit": 0.087,
+      "headroom_pct": -8.97,
+      "detail": "0.094804 <= 0.087 (headroom -8.97%)"
+    },
+    {
+      "name": "regime_4_fneg_angular_patch_split_regret",
+      "family": "regime_4_fneg_angular_patch",
+      "passed": true,
+      "value": 0.208404,
+      "limit": 0.254,
+      "headroom_pct": 17.95,
+      "detail": "0.208404 <= 0.254 (headroom +17.95%)"
+    },
+    {
+      "name": "regime_4_fneg_angular_patch_reactive_coverage",
+      "family": "regime_4_fneg_angular_patch",
+      "passed": true,
+      "value": 0.209391,
+      "limit": 0.28,
+      "headroom_pct": 25.22,
+      "detail": "0.209391 <= 0.28 (headroom +25.22%)"
+    },
+    {
+      "name": "regime_5_fneg_severe_dirloss_commitment",
+      "family": "regime_5_fneg_severe_dirloss",
+      "passed": true,
+      "value": 0.015393,
+      "limit": 0.0158,
+      "headroom_pct": 2.58,
+      "detail": "0.015393 <= 0.0158 (headroom +2.58%)"
+    },
+    {
+      "name": "regime_5_fneg_severe_dirloss_neighbor_diff",
+      "family": "regime_5_fneg_severe_dirloss",
+      "passed": false,
+      "value": 0.006096,
+      "limit": 0.00532,
+      "headroom_pct": -14.58,
+      "detail": "0.006096 <= 0.00532 (headroom -14.58%)"
+    },
+    {
+      "name": "regime_5_fneg_severe_dirloss_equilibrium",
+      "family": "regime_5_fneg_severe_dirloss",
+      "passed": false,
+      "value": 0.099466,
+      "limit": 0.087,
+      "headroom_pct": -14.33,
+      "detail": "0.099466 <= 0.087 (headroom -14.33%)"
+    },
+    {
+      "name": "regime_5_fneg_severe_dirloss_split_regret",
+      "family": "regime_5_fneg_severe_dirloss",
+      "passed": true,
+      "value": 0.20882,
+      "limit": 0.254,
+      "headroom_pct": 17.79,
+      "detail": "0.208820 <= 0.254 (headroom +17.79%)"
+    },
+    {
+      "name": "regime_5_fneg_severe_dirloss_reactive_coverage",
+      "family": "regime_5_fneg_severe_dirloss",
+      "passed": true,
+      "value": 0.215278,
+      "limit": 0.28,
+      "headroom_pct": 23.11,
+      "detail": "0.215278 <= 0.28 (headroom +23.11%)"
+    }
+  ],
+  "meta": {
+    "probe_sec": 0.806,
+    "probe_rss_mb": 77.85,
+    "gen_sec": 2.326,
+    "batch_sec": 48.319,
+    "batch_rss_mb": 375.54,
+    "total_verify_sec": 51.704
+  }
+}

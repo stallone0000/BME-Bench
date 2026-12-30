@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+id=bme-238-naturecommun-multi-modal-diffusion
+a=$PWD/authoring/$id
+t=$PWD/tasks/$id
+src=$a/a-controls/$1
+[[ $1 != oracle ]] || src=$t/solution
+testdir=${3:-$t/tests}
+name=sql-238a-$$
+dest=$a/r1/results/$2
+mkdir -p "$dest"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=4g -v "$src:/solution:ro" -v "$testdir:/tests:ro" -v "$dest:/logs/verifier" bmebench-a-$id:r1 bash -ec 'time bash /solution/solve.sh; time timeout 598 bash /tests/test.sh; cat /logs/verifier/reward.txt' > "$dest/log" 2>&1 || { tail -30 "$dest/log"; exit 1; }
+python3 - "$dest/results.json" <<'PY'
+import sys,json
+d=json.load(open(sys.argv[1]))
+print(sys.argv[1],d['reward'],d.get('elapsed_sec'),d['counts'])
+for k,v in d.get('metrics',{}).items():print(k,*[v.get(i) for i in ('pooled','worst','pooled_headroom_pct','worst_headroom_pct')])
+for c in d['cases'][:14]:
+ if not c['passed']:print(c)
+PY

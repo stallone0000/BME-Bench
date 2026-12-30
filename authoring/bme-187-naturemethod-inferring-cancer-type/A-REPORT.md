@@ -1,92 +1,87 @@
-# Role A engineering report, Round 1
+# Round 2 Role A engineering report
 
-## Result
+The oracle passed 38 of 38 checks in each of four Docker runs. All six negative controls received zero. The twelve binding quality limits had 15.22% to 21.33% headroom over the development and fresh validation suites. The minimum runtime factor was 15.00×. This is local Role A verification. A new blind Role B evaluation and a model trial remain outstanding.
 
-Both suites scored 1.0 twice. The maximum worker time left a 5.28× margin against 480 seconds. The full verifier retained 5.74× against 600 seconds, or 5.61× including container startup, solution installation and container removal as measured by the wrapper. All five pooled ceilings and all six individual regime risks had 16.73% to 22.19% headroom. All six negative controls scored 0.0. This is a mechanical discrimination result. There has been no new frontier-model trial or independent Round 1 Role B evaluation.
+## What changes the inference problem
 
-## Why the previous solution fails
+Round 1 made every outcome likelihood constant within a seeding signature. Exact signature masses then fixed the assay normalizers. Round 2 adds a separate site-of-origin panel measured on the same histories. Its indicators are chosen by discrimination within groups of histories agreeing on all earlier indicators. Preserving each panel leaves their association undetermined. A seeding group can now have several different likelihoods. Submitted and reference distributions have separate normalizers.
 
-The archived solver compressed four unconditional arrays into six histories per patient. Shared calibration and the biological definitions still apply. The assay archive now has to preserve the joint distribution of the three seeding indicators and support posterior inference throughout a specimen's lifetime. The marker selection criterion counts pairs of eligible labeled trees. Deduplicating equal scores changes those counts. Correlated specimen quality, outcome-dependent assay order and irreversible consumption make later evidence depend on earlier results. Conditioning on a branch changes relative probabilities across marker combinations. Cancellations in the baseline marginal errors need not survive this change. A clone pair can have incorrect joint activity even when both single-clone probabilities are right.
+The archive is irrevocably frozen before the first result. The read order switches across panels. Depletion depends on both the true bit and measured result. Repeated readout can irreversibly degrade quality. The five reconstruction measurements use all 63 prefixes. The forecast tests the 28 branches where both panels have already been sampled and a future result remains. A pilot including second-result forecasts also rewarded a two-readout optimizer. The final experiment isolates forecasts of tests three through five. The exact same truncated optimizer now fails. See results/early for superseded pilot receipts. The final validation bank was drawn after that revision.
 
-Each archive is submitted only once. All 15 observation prefixes are scored from those same submitted weights. The shared capacity of 288 rows for 24 patients, with a local limit of 20, makes allocating an extra history to one patient a decision that can constrain another. Both runtime and memory are bounded. No access to future results or hidden assay draws is available. This is an exhaustive prospective stress test with fixed assay laws.
+The shared limit of 12P rows and the individual cap of 20 apply to actual eligible labelings. No relaxation to synthetic fractional histories is allowed. The 8 and 4 marginal totals impose at most 11 independent equalities even though there can be 32 joint states. Feasibility follows from the reference distribution itself. A cycle of supported cells can transfer mass with alternating signs until a cell disappears while preserving both marginals. With only a forest left, at most eleven cells are needed. Choosing a single eligible labeling per cell is then feasible. Good conditional approximation under the remaining capacity is the hard part.
 
-The benchmark retains the upstream CPU tree expansion, strict witness cutoff, multigraph parsimony, ancestral recurrences, biological scores, batch Pareto filter and cohort calibration. The driver and immutable module prefixes are unchanged. Every selected history is passed through the supplied scoring code. The serial assays and limits are synthetic research extensions. See PROVENANCE.md and UPSTREAM-LICENSE for the code locations and scope. No clinical samples, external profiles or model weights enter the task.
+The task retains the pinned upstream tensor tree expansion, witness threshold, site adjacency, recurrence definition, genetic and organ priors, Pareto filter and joint cohort calibration. The driver and both supplied prefixes are unchanged. See PROVENANCE.md for source mapping and UPSTREAM-LICENSE for attribution. The assays and limits are synthetic research extensions. There are no clinical records or network dependencies.
 
-## Reference implementation and independent checks
+## Recovered winner
 
-The compiled tree search charges excess costs above conditional subtree minima. It tracks directed routes and ancestor masks and retains distinct labelings through strict dominance pruning. The native Pareto filter selects surviving score triples. The calibration fit accounts for multiplicity and optimizes on the closed simplex.
+recover.py replays the source-writing portions of the archived trajectory, including the final portfolio change. The four source files and installer are in a-controls/r1_winner. results/r1.sha256 records their checksums. Against the archived verifier this build earned 1.0 on all 37 checks and reproduced the reported regime risks. The same sources and compiler flags earned 0.0 against Round 2. Peak signature error was 0.360632 against 0.00001. The original seeding table alone agreed within 1.92e-8. The winning archive fails even if its original weights could be replaced freely.
 
-The archive solver centers features within each signature. Given conserved signature mass, the full distribution determines every prefix normalizer. Summing outer products of the normalized likelihood vectors with the contract's prefix weights gives a small quadratic form coupling the eight signatures. A three-start search uses within-signature exchanges, incremental support additions and constrained mass refits. It generates alternative sizes per patient. A finite budget optimization then chooses one option per patient. The discrete approximation is heuristic, with no assertion of global optimality.
+support.py examines every nonempty subset of origin columns for each reported support. Its required probability minus a tolerance per column cannot exceed the sum of available neighboring seed row masses plus one tolerance per such row. Violations certify infeasibility for 568 of 720 patients, distributed 97, 95, 102, 95, 92 and 87 across the regimes. The largest shortfall after tolerances was 0.51787. This diagnostic uses only the unchanged calibrated target, marker definitions and submitted support. See results/support.log. The signature constraints are part of the scientific specification and apply to every implementation.
 
-The grader is a Round 1 adaptation of the earlier independent reference. Its C++ search uses an absolute subtree-cost bound and counts repeats by union of ancestral sets. It recomputes calibration and checks the returned labelings, certificates and marker mass against the complete population. It traverses the observation tree with separate quality masses and computes the two sets of normalized posterior expectations directly. It also scores valid panels when the mass check fails. Reference targets are independent of the submitted solver and its predictions.
+## Implementation and audit
 
-The private audit independently enumerated 31,509 assignments on 96 small trees. Of these, 8,774 contained ancestral repeats. Both searches matched all 204 eligible labelings, and recurrence counts agreed exactly. Direct enumeration of history pairs verified marker ties. A reversed distribution check compared all five posterior errors and signature discrepancies. Summation of full-path probabilities verified all 120 prefix likelihoods across eight signatures. The audit also checked normalized samples and complete witness coverage on both scored suites, all boundary cases and temporal fixtures. It caught an overfilled sample in a cutoff fixture and an absent site in the parallel recurrence fixture. Both were corrected before the final matrix. The scored patient banks and all limits remained unchanged.
+The solution compiles a conditional subtree search with ancestral route masks. It uses the supplied batch Pareto filter on score triples, retaining labeling multiplicities for calibration. Archive construction uses a stratified candidate set and alternating transfers around cycles. The search uses a quadratic approximation to conditional errors, including a log-odds derivative, then scores alternatives with their exact individual normalizers. A cohort budget optimization selects among patient alternatives. The discrete compression is heuristic and has no optimality guarantee.
 
-## Workload and execution
+The private verifier reuses the archived independent enumeration and separate simplex fit. The new measurement code computes both distributions directly. It uses breadth-first outcomes and forward propagation of quality masses. The oracle traverses the binary tree recursively. audit.py checked 37,455 assignments on 96 small trees, including 10,732 repeat-bearing histories and 211 eligible labelings. It checked marker choices by direct pair comparisons, all 2,016 prefix likelihoods by summing over full outcomes and timing of first degradation, and all six errors on 30 additional comparisons. All checks passed. Two inherited fixtures had incomplete or rounded row sums. Only their normal tissue fractions changed. The audit verified complete witness coverage and normalized rows in both banks, interface cohorts and temporal fixtures.
 
-The prescribed ARM64 compbio-gpu base runs on two CPUs with no GPU request. The image tag is bmebench-a-bme-187-naturemethod-inferring-cancer-type:r1. Each Docker run uses automatic removal, two cores, all four specified thread caps of two, a 3 GiB memory and swap ceiling, offline networking and an exit trap. The grader runs numeric libraries with one thread per process. The public smoke case is a single shape check.
+## Frozen limits
 
-The main bank uses seed 48103. Seed 798413 was generated after the limits were fixed. Each bank has 30 cohorts of 24 patients in six regimes. All 1,440 scored patient seeds are distinct. Fixed interface fixtures and direct recurrence audits are common to both. Private sampling stratifies by topology, observation and prior settings, selecting populations of 320–3,500 eligible histories with multiple parsimony triples. A subset of the return regime must have ancestral repeats on the front. Sampling uses only the inputs and reference populations. Early pilot runs used 18 cohorts. The final five cohorts per regime stabilize the regime estimates.
+The following figures use unrounded grader values. Headroom is 100 times one minus value divided by limit. Accuracy tolerances, exact conservation, capacity bounds and resource checks are separate from the twelve continuous quality gates.
 
-| Run | Reward | Checks | Worker s | Verifier s | Full s | Worker peak MiB | Output bytes |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| dev-A | 1.0 | 57/57 | 90.850 | 104.598 | 107 | 626.15 | 1,025,318 |
-| dev-B | 1.0 | 57/57 | 83.565 | 96.988 | 99 | 622.97 | 1,025,318 |
-| validation-A | 1.0 | 57/57 | 80.273 | 94.177 | 96 | 622.51 | 1,027,959 |
-| validation-B | 1.0 | 57/57 | 65.511 | 76.156 | 79 | 621.9 | 1,027,959 |
-
-Development had 611,282 eligible histories and 8,640 submitted rows. Panels ranged from 8 to 20 rows. 262 patients used more than 12 rows. Maximum calibration and joint mass errors were 4.36e-07 and 5.8e-08. The two scored-output SHA-256 hashes matched at `9dc25833a62e9dbf90131f9b2961c19d571d9271bfbdb78e85171e08d6db5d19`.
-
-Validation had 616,435 eligible histories and 8,640 submitted rows. Panels ranged from 8 to 20 rows. 256 patients used more than 12 rows. Maximum calibration and joint mass errors were 5.2e-07 and 2.14e-07. The two scored-output SHA-256 hashes matched at `ef867b8f199926ee47ce95330b9332aaa8d73d12455c550369e7d1463a81385c`.
-
-## Acceptance margins
-
-Headroom equals 100 × (1 − value / limit). The six risk values already include the contract's scales and regime factors. Tolerances for exact model reproduction, hard capacity limits and resource budgets are independent checks.
-
-| Axis | Limit | Dev | Margin | Fresh | Margin |
+| Measurement | Maximum | Dev | Margin | Fresh | Margin |
 |---|---:|---:|---:|---:|---:|
-| Origin | 0.142 | 0.1138923 | 19.79% | 0.1148692 | 19.11% |
-| Seeder | 0.0915 | 0.0737567 | 19.39% | 0.0739979 | 19.13% |
-| Route | 0.135 | 0.1054339 | 21.90% | 0.1076825 | 20.24% |
-| Carrier | 0.113 | 0.0906365 | 19.79% | 0.0911419 | 19.34% |
-| Joint seeding | 0.0915 | 0.0736743 | 19.48% | 0.0742084 | 18.90% |
-| Organ preference | 1 | 0.7903656 | 20.96% | 0.8327313 | 16.73% |
-| Ancestral return | 1 | 0.8065306 | 19.35% | 0.7959570 | 20.40% |
-| Multifurcation | 1 | 0.7999428 | 20.01% | 0.8136533 | 18.63% |
-| Parallel spread | 1 | 0.8045477 | 19.55% | 0.7962645 | 20.37% |
-| Scale and threshold | 1 | 0.8084902 | 19.15% | 0.7781400 | 22.19% |
-| Calibration contrast | 1 | 0.7907578 | 20.92% | 0.8178321 | 18.22% |
+| Origin | 0.218 | 0.174433 | 19.98% | 0.176748 | 18.92% |
+| Seeder | 0.146 | 0.116918 | 19.92% | 0.118781 | 18.64% |
+| Route | 0.265 | 0.211803 | 20.07% | 0.217021 | 18.11% |
+| Carrier | 0.178 | 0.142493 | 19.95% | 0.144675 | 18.72% |
+| Panel linkage | 0.485 | 0.389345 | 19.72% | 0.391728 | 19.23% |
+| Forecast | 0.532 | 0.428568 | 19.44% | 0.428631 | 19.43% |
 
-## Preserved winner and controls
+| Regime risk | Maximum | Dev | Margin | Fresh | Margin | Strong baseline |
+|---|---:|---:|---:|---:|---:|---:|
+| Organ preference | 1 | 0.800380 | 19.96% | 0.847835 | 15.22% | 1.104331 |
+| Ancestral return | 1 | 0.801776 | 19.82% | 0.813479 | 18.65% | 1.085756 |
+| Multifurcation | 1 | 0.793690 | 20.63% | 0.790479 | 20.95% | 1.129090 |
+| Parallel spread | 1 | 0.801462 | 19.85% | 0.797054 | 20.29% | 1.092645 |
+| Scale and observation threshold | 1 | 0.800123 | 19.99% | 0.828023 | 17.20% | 1.104051 |
+| Calibration contrast | 1 | 0.801015 | 19.90% | 0.786736 | 21.33% | 1.140805 |
 
-recover.py replays the file edits from trajectory steps 10, 11, 12, 16, 35, 46, 53 and 59 of the recorded winning trial on the original starter. The four resulting files are in a-controls/r0_winner. The replay against the archived Round 0 verifier received 1.0 with 32/32 checks and reproduced all four original errors (0.037485, 0.020838, 0.011717, 0.019364) and maximum risk 0.536166. The same sources and signatures run unchanged against Round 1.
+## Control matrix
 
-| Control | Reward | Passed | Origin | Seeder | Route | Carrier | Joint | Patients failing mass | Regimes over risk |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| r0_winner | 0.0 | 19/57 | 0.233810 | 0.162564 | 0.270700 | 0.195601 | 0.145602 | 720 | 6 |
-| strong_competent_baseline | 0.0 | 50/57 | 0.271070 | 0.174351 | 0.193386 | 0.237610 | 0.136734 | 0 | 6 |
-| decoupled_or_static | 0.0 | 50/57 | 0.176409 | 0.105249 | 0.247746 | 0.134870 | 0.094998 | 0 | 6 |
-| two_stage | 0.0 | 56/57 | 0.127906 | 0.080672 | 0.147352 | 0.098744 | 0.080057 | 0 | 0 |
-| standalone_bypass | 0.0 | 55/57 | 0.113892 | 0.073757 | 0.105434 | 0.090637 | 0.073674 | 0 | 0 |
-| nop | 0.0 | 1/10 | — | — | — | — | — | — | — |
+| Docker run | Reward | Passed | Failed regimes | Forecast error | Main wall s | Repeat wall s | Full s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| dev-A | 1.0 | 38/38 | 0 | 0.428568 | 29.65 | 2.12 | 39 |
+| dev-B | 1.0 | 38/38 | 0 | 0.428568 | 29.95 | 1.96 | 38 |
+| validation-A | 1.0 | 38/38 | 0 | 0.428631 | 30.94 | 2.28 | 40 |
+| validation-B | 1.0 | 38/38 | 0 | 0.428631 | 28.42 | 1.86 | 37 |
+| r1_winner | 0.0 | 35/38 | 0 | 0.573789 | 30.41 | 2.32 | 39 |
+| strong_competent_baseline | 0.0 | 31/38 | 6 | 0.682716 | 22.91 | 1.71 | 32 |
+| two_stage | 0.0 | 37/38 | 0 | 0.582960 | 29.10 | 2.72 | 38 |
+| decoupled_or_static | 0.0 | 30/38 | 6 | 0.600242 | 27.46 | 2.01 | 35 |
+| standalone_bypass | 0.0 | 37/38 | 0 | 0.428568 | 32.18 | 2.46 | 42 |
+| nop | 0.0 | 1/14 | — | — | — | — | 3 |
 
-The winner passed the recurrence audits and calibration. Its 720 joint mass failures, five pooled failures and six regime failures are independent of interface compatibility.
+The original winner also exceeded the pooled forecast ceiling. The strong control solves the exact population and calibration, fits a feasible coupling by minimum-cost linear programming using joint probability and within-cell distortion, then optimizes representatives, splits and cohort allocation under full serial likelihoods. Fixing the coupling at that vertex missed the forecast ceiling and all six regime limits. The two-stage control uses the same compression architecture through the first two readouts. The static control optimizes only the initial distribution. The standalone alternative replaces the immutable driver with a separate certificate calculation and otherwise passes. The untouched starter stops at its unimplemented function. No control branches on hidden inputs.
 
-The strong baseline computes the same exact population, calibration, adaptive observation likelihoods and signature constraints as the oracle. It starts with one weighted medoid per signature and greedily adds representatives to minimize weighted nearest-representative distortion, with a bounded candidate list for large classes. It then jointly refits positive weights against all epochs. All 30 functional cohort checks passed. The distortion objective still lost posterior information in every regime.
+## Evidence and reproduction
 
-The static control keeps marker conservation, calibration, multi-start exchanges and shared allocation while fitting unconditional moments. The two-stage control uses all prefixes through the second assay. It passed 56 of 57 checks, including all six regime ceilings. Its pooled route error of 0.147352 exceeded 0.135. This isolates the effect of ignoring the third assay and demonstrates that the pooled test adds discrimination. The standalone control computes correct predictions and replacement certificates with a separate scorer. Only the immutable driver checks reject it. The untouched starter fails at the missing implementation.
+Development uses seed 394051. Final validation uses 81957204. Each bank contains 720 scored patients across 30 cohorts. A common set of boundary and recurrence probes is excluded from quality averages. The private sampler selects for complete witness coverage, multiple parsimony triples, 350–2900 eligible histories and ancestral recurrence in the return regime. The published interface bound remains 12,000. Sampling uses the input and exact population only. Seed 7021259 belonged to the superseded pilot. Frozen hashes are in results/task.sha256 and results/banks.sha256. The anonymity scan reads all 20 task files, including the decompressed hidden bank. PUBLIC-HANDOFF.md contains only public information.
 
-| Regime | Winner | Strong | Static | Two stages |
-|---|---:|---:|---:|---:|
-| Organ preference | 1.75658 | 1.91303 | 1.36444 | 0.91490 |
-| Ancestral return | 1.77913 | 1.97686 | 1.61932 | 0.96599 |
-| Multifurcation | 1.70993 | 2.03331 | 1.15948 | 0.88211 |
-| Parallel spread | 1.71585 | 1.94976 | 1.41758 | 0.92508 |
-| Scale and threshold | 1.78318 | 1.81293 | 1.32309 | 0.90076 |
-| Calibration contrast | 1.67508 | 1.74278 | 1.13921 | 0.86789 |
+The maximum oracle main wall time was 30.938 s out of 480 s. Maximum repeat wall time was 2.282 s out of 60 s. Maximum verifier time was 38.587 s out of 600 s. The full column includes installation and container overhead. Maximum RSS was 590.79 MiB. The largest archive with certificates used 1,031,268 bytes. Maximum theta, signature and score errors were 4.18e-07, 3.48e-07 and 1.78e-15. Every new-process comparison had zero difference. Both complete reruns agreed byte for byte on the serialized scored outputs, with the following SHA-256 digests.
 
-## Reproduction
+* Development `4c099a844c026c1541f70d87dc8ac8392e27d8a0c5baaba5210561d69bb504c9`
+* Validation `60f53140fc29a544eccf078ee8659197516f02ee62a8decb5bbc378fd273c423`
 
-For a complete serial rerun use `./verify-round.sh`. For individual runs build with `./run.sh build` here. The commands `./run.sh oracle final-dev-A` and `./run.sh oracle final-validation-A 798413` exercise the two banks. Replace A with B for repeats. The retained validation bank can be regenerated using `./run.sh generate bank-798413 798413`. The main bank is tests/bank.py. Regenerate a comparison with `./run.sh generate train 48103`. Use `./run.sh audit independent` for the exhaustive checks and `./run.sh replay replay` for the archived positive replay. For controls pass the table name as the first argument and the corresponding results/matrix.json label as the second. Run `python3 check.py` to enforce the receipts, exact hashes, margins and runtime gates. The verifier is tests/test.sh in every acceptance run. The run logs and full-precision per-regime values are preserved in results. The task manifest is results/task.sha256. After verification remove the temporary tag with `docker rmi -f bmebench-a-bme-187-naturemethod-inferring-cancer-type:r1 || true`.
+From this directory run the following commands on the target host. Each manual Docker invocation uses automatic removal, two cores, four thread limits of two, a 4 GiB cgroup limit, no network and an exit cleanup trap. The grader sets one numerical library thread per worker. The two CPU cores are available for helper code. The private run uses the task's own solve and test entry points. The benchmark remains a single CPU task on the ARM64 compbio-gpu image.
 
-The public handoff lists the eight public hashes. The complete task tree passed the anonymity scan. Keep prior B and C reviews as historical Round 0 records. The next independent review should use the new public contract.
+```bash
+./run.sh build
+./run.sh replay replay
+./run.sh audit audit
+./run.sh support support
+for group in dev validation archive truncated other; do ./matrix.sh "$group"; done
+python3 check.py
+docker rmi -f bmebench-a-bme-187-naturemethod-inferring-cancer-type:r2 || true
+```
+
+The results directory contains individual logs and JSON receipts plus matrix.json. The round1 directory retains the previous authoring files. Historical reviewer reports predate this task revision. Keep all controls, seeds, receipts, source attribution and the reference implementation private during blind review.

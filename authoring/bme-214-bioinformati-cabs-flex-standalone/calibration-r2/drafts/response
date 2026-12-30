@@ -1,0 +1,49 @@
+def responses(w, bias, contacts, n):
+    # Jacobians act on perturbations tangent to the population simplex.
+    p = w / w.sum()
+    eye = np.eye(len(p))
+    count = contacts.sum(1)
+    kernel = np.exp(-(count[:,None]+count-2*contacts@contacts.T)/(.65*n))
+    protection = np.exp(-count/n)
+    m = np.array([p, p*0])
+    jac = np.array([eye, eye*0])
+
+    def conditional(mass, deriv, log_a, dlog):
+        for i in range(2):
+            total = mass[i].sum()
+            dt = deriv[i].sum(0)
+            row = mass[i]/total
+            J = (deriv[i]-row[:,None]*dt)/total
+            if i == 0:
+                yield row, J, log_a, dlog, 0
+            else:
+                yield row, J, total, dt, 1
+
+    for alpha, tau in ((.35,.45), (.48,.90)):
+        jump = tau*kernel
+        stay = 1-jump@p
+        for i,b in enumerate(bias):
+            probe = bias[(i+1)%len(bias)]
+            tag = -np.expm1(-.8*protection*probe/(1+probe))
+            m[1] += tag*m[0]
+            m[0] *= 1-tag
+            jac[1] += tag[:,None]*jac[0]
+            jac[0] *= (1-tag[:,None])
+            aff = np.stack((b,3*np.sqrt(b)))
+            a = brentq(lambda z: (m/(1+np.exp(-z)/aff)).sum()-alpha, -40.,40.,xtol=1e-14)
+            h = 1/(1+np.exp(-a)/aff)
+            slope = m*h*(1-h)
+            da = -np.einsum('ij,ijk->k',h,jac)/slope.sum()
+            bound = m*h
+            deriv = h[:,:,None]*jac + slope[:,:,None]*da
+            yield from conditional(bound/alpha,deriv/alpha,a,da)
+            free = m*(1-h)/(1-alpha)
+            dj = (jac-deriv)/(1-alpha)
+            # Differentiating the reversible jump includes destination and stay terms.
+            influx = free@jump
+            m = stay*free + p*influx
+            jac = stay[:,None]*dj + p[:,None]*(jump@dj)
+            jac += eye*influx[:,:,None]-free[:,:,None]*jump
+    yield from conditional(m,jac,0.,p*0)
+
+

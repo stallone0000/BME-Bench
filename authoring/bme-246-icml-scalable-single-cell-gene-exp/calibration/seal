@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+t="../../tasks/${PWD##*/}"
+mkdir -p calibration/nine
+mv dev?.log stress?.log nop.log standalone_bypass.log decoupled_or_static.log strong_competent_baseline.log calibration/nine/
+sed -i -e 's/0.0313/0.0307/g' -e 's/0.0299/0.0295/g' -e 's/50\.2/51.8/g' "$t/tests/check.py" "$t/environment/CONTRACT.md"
+./run build >build.log 2>&1
+tail -4 build.log
+for i in 1 2; do ./trial oracle 1729 >dev$i.log 2>&1; grep -v ^scores dev$i.log; done

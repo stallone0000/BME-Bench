@@ -2,9 +2,9 @@
 set -euo pipefail
 a="$(cd "$(dirname "$0")" && pwd)"
 t="$(cd "$a/../../tasks/${a##*/}" && pwd)"
-name=bme206-a-r1-audit-$$
+name=sql-bme206-a-r2-audit-$$
 trap 'docker rm -f "$name" >/dev/null 2>&1 || :' EXIT
 trap 'exit 130' INT TERM HUP
 docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --name "$name" \
 -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/audit.py:/audit.py:ro" \
-bmebench-a-bme-206-neurips-brainpro-process-condition:r1 bash -ec '/solution/solve.sh; python3 -B /workspace/smoke.py; python3 -B /audit.py'
+bmebench-a-bme-206-neurips-brainpro-process-condition:r2 bash -ec '/solution/solve.sh; python3 -B /workspace/smoke.py; python3 -B /audit.py'

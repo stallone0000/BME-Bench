@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+import json,sys
+for name in sys.argv[1:]:
+ result=json.load(open(name+'/results.json'))
+ print(name,result['counts'],result['elapsed_sec'])
+ for c in result['cases']:
+    if 'metrics' in c:
+        print('%27s'%c['family'],*(f'{x:.5f}' for x in c['metrics'].values()),' E',c['epochs'][0]['E'],'q',*[round(x['retired']/x['E'],3) for x in c['epochs']],c['runtime_sec'])
+    elif not c['passed']:print(c['name'],c['detail'][:150])
+ for k in ['metrics_mean','metrics_max']:
+    if k in result:print('%27s'%k,*(f"{x['value']:.5f}" for x in result[k].values()),*(round(x['headroom_pct'],1) for x in result[k].values()))

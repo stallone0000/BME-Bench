@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+t=$(realpath ../../tasks/"$id")
+tag=bmebench-a-$id:r2
+if [ "$1" = build ]; then
+ docker build -t "$tag" "$t/environment"
+ exit
+fi
+mode=$1
+out=$PWD/r2-results/$2
+mkdir -p "$out"
+tests=$t/tests
+if [ "$2" = recovery ]; then tests=$(realpath ../../easy-pool/"${id}__round-1/tests"); fi
+if [ "${3:-default}" != default ]; then
+ mkdir -p "$out/tests"
+ cp "$tests/"* "$out/tests/"
+ tests=$out/tests
+ sed -i -E "s/rng\([0-9]+ULL\); *\/\/ scored/rng(${3}ULL);/;s/98765432101ULL/$((3+$3))ULL/" "$tests/verifier.cpp"
+ sed -i "s/^N_PER_GROUP = .*/N_PER_GROUP = ${4:-5000}/" "$tests/run_verify.py"
+fi
+name=sql-227-r2-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+time docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --name "$name" -v "$PWD/a-controls:/controls:ro" -v "$t/solution:/solution:ro" -v "$tests:/tests:ro" -v "$out:/logs/verifier" "$tag" bash -euc '
+case "$1" in
+oracle) sh /solution/solve.sh ;;
+smoke) ./build.sh && python3 smoke.py && sh /solution/solve.sh && ./build.sh && python3 smoke.py; exit ;;
+*) sh /controls/"$1"/install ;;
+esac
+bash /tests/test.sh
+cat /logs/verifier/reward.txt
+' -- "$mode"
+if [ "$mode" = smoke ]; then exit; fi
+python3 - "$out/results.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1]));print(p['counts'],p['timings'])
+for c in p['cases']:
+ d=c['details']
+ if 'value' in d:print(c['id'],d['value'],d['headroom_pct'])
+ elif c['status']!='pass': print(c['id'],str(d)[:400])
+PY

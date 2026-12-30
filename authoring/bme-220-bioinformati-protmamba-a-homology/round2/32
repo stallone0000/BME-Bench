@@ -1,0 +1,27 @@
+cat >> /dev/null <<'EOF'
+EOF
+python3 - <<'PY'
+p='core/fim.py'
+s=open(p).read().replace('    raise NotImplementedError','''    from . import utils
+
+    tokens = utils.tokenizer(rows, concatenate=False)
+    batch = SpanBatch(add_position_ids=True)
+    batch.windows = {}
+    raw = []
+    bounds = []
+    for row, intervals in zip(tokens, spans):
+        start = len(raw)
+        raw.extend(row.tolist())
+        bounds.append((start, len(raw)))
+        batch.windows[start] = [
+            (start + 1 + int(a), start + 1 + int(b)) for a, b in intervals
+        ]
+    ids, positions = batch.apply(raw, bounds)
+    return np.ascontiguousarray(ids, dtype=np.int64), np.ascontiguousarray(positions, dtype=np.int64)''')
+open(p,'w').write(s)
+PY
+which c++; python3 - <<'PY'
+import threadpoolctl, numpy, torch
+print(threadpoolctl.threadpool_info())
+PY
+cat /sys/fs/cgroup/cpu.max

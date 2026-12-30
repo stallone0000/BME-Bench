@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+for w in "$@"; do
+  case "$w" in
+    dev*) ./run oracle "$w" >"$w.log";;
+    fresh*) ./run oracle "$w" "$(cat fresh-offset)" >"$w.log";;
+    *) ./run "$w" "$w" >"$w.log";;
+  esac
+  ./summary "$w"
+done

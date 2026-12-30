@@ -1,0 +1,5 @@
+mkdir -p /tmp/replay-alt/core
+cp core/*.py core/replay.cpp /tmp/replay-alt/core/
+sed -i 's/double moved = 33.0/double moved = 43.0/;s/double refinement = 105.0/double refinement = 220.0/;s/attempt < 2/attempt < 0/' /tmp/replay-alt/core/replay.cpp
+cd /tmp/replay-alt
+PYTHONPATH=/tmp/replay-alt python3 /tmp/stress.py 0 2 6

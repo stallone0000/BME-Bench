@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+from pathlib import Path
+import sys,json
+for name in sys.argv[1:]:
+ f=Path(__file__).resolve().parent/name/'results.json'
+ if not f.exists():print('pending',name);continue
+ r=json.load(f.open())
+ print(name, r['reward'],r['counts'],r.get('elapsed_sec'))
+ for c in r['cases']:
+    x=c['details']
+    if 'loss' in x: print(x['loss'],end='\n' if 'expression' in c['id'] else ' ')
+    elif not c['pass']:print(c['id'],str(x)[:400])

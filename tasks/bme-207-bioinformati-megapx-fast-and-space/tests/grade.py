@@ -1,19 +1,9 @@
 #!/usr/bin/env python3
-"""
-Independent blind grader for BME-Bench peptide screening engine.
-Strictly enforces CONTRACT.md:
-  - Submission integrity (mutate.cpp, hibf_util.cpp regular files <= 1 MiB; fixed canonical driver/header/scores)
-  - Clean C++20 build (g++ -O3 -std=c++20 -Isrc src/main.cpp -o screen, 100s timeout, 2304 MiB RLIMIT_AS)
-  - Family 8: Integrity, unit Mutate/partition checks, buildSingleIBF anti-bypass, unprivileged determinism
-  - Family 7: 6 exact-semantics & boundary edge cases
-  - Families 1-6: 12 scored proteomics batches across 6 regimes with exact lossless cover,
-    exact R/A/totals verification, and exact decimal Fraction checks on all 6 SLA bounds
-    (both per-batch single maxima AND 12-batch arithmetic mean maxima).
-"""
+"""Independent adversarial grader for live peptide screening (CONTRACT.md)."""
+from fractions import Fraction
 import hashlib
 import json
 import os
-import pwd
 import resource
 import shutil
 import stat
@@ -21,157 +11,111 @@ import subprocess
 import sys
 import tempfile
 import time
-from fractions import Fraction
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
-CANONICAL_DIR = os.path.join(TESTS_DIR, "canonical")
 WORKSPACE_DIR = os.environ.get("BME_WORKSPACE", "/workspace")
-LOGS_DIR = os.environ.get("BME_LOGS_DIR", "/logs/verifier")
+LOG_DIR = os.environ.get("BME_VERIFIER_LOG_DIR", "/logs/verifier")
 
-MAX_SRC_BYTES = 1024 * 1024  # 1 MiB
-PROC_TIMEOUT_SEC = 100.0
-MEM_LIMIT_BYTES = 2304 * 1024 * 1024  # 2304 MiB address space
-OUT_LIMIT_BYTES = 384 * 1024 * 1024   # 384 MiB output limit
+MAX_SRC_BYTES = 1048576
+RLIMIT_AS_BYTES = 2304 * 1024 * 1024
+WALL_TIMEOUT_SEC = 100
 
-# Exact decimal limits from CONTRACT.md (inclusive, no rounding or tolerance)
-MEAN_LIMITS = {
-    "storage": Fraction(289, 100),
-    "build_writes": Fraction(705, 1000),
-    "read_traffic": Fraction(380, 100),
-    "false_dispatches": Fraction(210, 1000),
-    "peak_panel": Fraction(395, 100),
-    "update_fanout": Fraction(473, 100),
-}
-SINGLE_LIMITS = {
-    "storage": Fraction(3075, 1000),
-    "build_writes": Fraction(785, 1000),
-    "read_traffic": Fraction(390, 100),
-    "false_dispatches": Fraction(217, 1000),
-    "peak_panel": Fraction(400, 100),
-    "update_fanout": Fraction(494, 100),
+# Exact inclusive decimal ceilings from CONTRACT.md
+LIMITS = {
+    "active_storage":   {"mean": Fraction("4.56"),  "regime": Fraction("4.775")},
+    "build_writes":     {"mean": Fraction("1.17"),  "regime": Fraction("1.218")},
+    "read_traffic":     {"mean": Fraction("20.05"), "regime": Fraction("20.95")},
+    "false_dispatches": {"mean": Fraction("0.295"), "regime": Fraction("0.306")},
+    "quarantine_peak":  {"mean": Fraction("1.555"), "regime": Fraction("1.630")},
+    "transfer":         {"mean": Fraction("0.540"), "regime": Fraction("0.565")},
 }
 
-def sha256_file(path):
+
+def sha256_file(path: str) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
-        while True:
-            chunk = f.read(65536)
-            if not chunk:
-                break
+        for chunk in iter(lambda: f.read(65536), b""):
             h.update(chunk)
     return h.hexdigest()
 
-def get_nobody_ids():
-    pw = pwd.getpwnam("nobody")
-    return pw.pw_uid, pw.pw_gid
 
-def make_preexec(drop_privs=True, mem_bytes=MEM_LIMIT_BYTES, fsize_bytes=OUT_LIMIT_BYTES):
-    uid, gid = get_nobody_ids() if drop_privs else (None, None)
-    def _fn():
-        if mem_bytes is not None:
-            resource.setrlimit(resource.RLIMIT_AS, (mem_bytes, mem_bytes))
-        if fsize_bytes is not None:
-            resource.setrlimit(resource.RLIMIT_FSIZE, (fsize_bytes, fsize_bytes))
+def make_preexec(drop_privs: bool, set_as: bool):
+    def _preexec():
+        if set_as:
+            resource.setrlimit(resource.RLIMIT_AS, (RLIMIT_AS_BYTES, RLIMIT_AS_BYTES))
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
         if drop_privs and os.geteuid() == 0:
             os.setgroups([])
-            os.setgid(gid)
-            os.setuid(uid)
-    return _fn
+            os.setgid(65534)
+            os.setuid(65534)
+    return _preexec
 
-def run_candidate(binary_path, cwd, batch_path, out_path):
+
+def run_cmd(cmd, cwd=None, timeout=WALL_TIMEOUT_SEC, drop_privs=False, set_as=False):
     t0 = time.monotonic()
     try:
-        with open(batch_path, "rb") as fin, open(out_path, "wb") as fout:
-            # Ensure output file is writable by nobody if running as root -> drop privs
-            if os.geteuid() == 0:
-                uid, gid = get_nobody_ids()
-                os.chown(out_path, uid, gid)
-            proc = subprocess.run(
-                [binary_path],
-                stdin=fin,
-                stdout=fout,
-                stderr=subprocess.PIPE,
-                cwd=cwd,
-                timeout=PROC_TIMEOUT_SEC,
-                preexec_fn=make_preexec(drop_privs=True, mem_bytes=MEM_LIMIT_BYTES, fsize_bytes=OUT_LIMIT_BYTES),
-                env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
-            )
-        dt = time.monotonic() - t0
-        if proc.returncode != 0:
-            err_tail = proc.stderr.decode("utf-8", errors="replace")[-400:]
-            return False, dt, f"candidate exited rc={proc.returncode}: {err_tail}"
-        if os.path.getsize(out_path) > OUT_LIMIT_BYTES:
-            return False, dt, "candidate output exceeded 384 MiB limit"
-        return True, dt, ""
-    except subprocess.TimeoutExpired:
-        return False, time.monotonic() - t0, f"candidate timed out after {PROC_TIMEOUT_SEC}s"
-    except Exception as e:
-        return False, time.monotonic() - t0, f"candidate execution error: {e}"
-
-def run_auditor(auditor_bin, scores_path, batch_path, out_path):
-    try:
         proc = subprocess.run(
-            [auditor_bin, scores_path, batch_path, out_path],
+            cmd,
+            cwd=cwd,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            timeout=120.0,
+            timeout=timeout,
+            preexec_fn=make_preexec(drop_privs, set_as),
+            text=True,
         )
-        txt = proc.stdout.decode("utf-8", errors="replace").strip()
-        if not txt:
-            return {"ok": False, "error": f"auditor empty output rc={proc.returncode} stderr={proc.stderr.decode('utf-8','replace')[-300:]}"}
-        return json.loads(txt)
-    except Exception as e:
-        return {"ok": False, "error": f"auditor failure: {e}"}
+        return proc.returncode, proc.stdout, proc.stderr, time.monotonic() - t0, False
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        err = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        return -1, out, err, time.monotonic() - t0, True
 
-def compute_exact_metrics(audit):
-    E = int(audit["E"])
-    W = int(audit["W"])
-    B = int(audit["B"])
+
+def compute_regime_metrics(audit_json: dict):
+    B = int(audit_json["B"])
+    epochs = audit_json["epochs"]
+    assert len(epochs) == 5, f"expected 5 epochs, got {len(epochs)}"
+
+    act_vals = []
+    wrt_vals = []
+    rd_vals = []
+    fd_vals = []
+    q_vals = []
+    tr_vals = []
+
+    for e, ep in enumerate(epochs):
+        E = int(ep["E"])
+        W = int(ep["W"])
+        act_vals.append(Fraction(int(ep["active_bits"]), E))
+        wrt_vals.append(Fraction(int(ep["build_writes"]), E))
+        rd_vals.append(Fraction(192 * int(ep["max_H"]), B))
+        fd_vals.append(Fraction(int(ep["F"]), W * B))
+        q_vals.append(Fraction(3 * int(ep["max_G"]), E))
+        if e >= 1:
+            tr_vals.append(Fraction(3 * int(ep["max_V"]), E))
+
     return {
-        "storage": Fraction(int(audit["storage_bits"]), E),
-        "build_writes": Fraction(int(audit["sum_hm"]), E),
-        "read_traffic": Fraction(64 * int(audit["sum_h"]), B),
-        "false_dispatches": Fraction(int(audit["F"]), W * B),
-        "peak_panel": Fraction(B * int(audit["max_n"]), E),
-        "update_fanout": Fraction(int(audit["sum_t"]), B),
+        "active_storage":   sum(act_vals, Fraction(0)) / 5,
+        "build_writes":     sum(wrt_vals, Fraction(0)) / 5,
+        "read_traffic":     sum(rd_vals, Fraction(0)) / 5,
+        "false_dispatches": sum(fd_vals, Fraction(0)) / 5,
+        "quarantine_peak":  max(q_vals),
+        "transfer":         sum(tr_vals, Fraction(0)) / 4,
     }
 
-def build_instrumented_header(src_header, dst_header):
-    with open(src_header, "r", encoding="utf-8") as f:
-        code = f.read()
-    hook_decl = (
-        "#include <atomic>\n"
-        "static inline std::atomic<uint64_t> g_verifier_build_single_ibf_calls{0};\n"
-        "static inline std::atomic<uint64_t> g_verifier_build_single_ibf_lanes{0};\n"
-    )
-    target = "Filter buildSingleIBF(const Panel& p) {"
-    assert target in code, "canonical engine.hpp missing buildSingleIBF signature"
-    replacement = (
-        "Filter buildSingleIBF(const Panel& p) {\n"
-        "        g_verifier_build_single_ibf_calls.fetch_add(1, std::memory_order_relaxed);\n"
-        "        g_verifier_build_single_ibf_lanes.fetch_add(p.lanes.size(), std::memory_order_relaxed);"
-    )
-    code = hook_decl + code.replace(target, replacement, 1)
-    with open(dst_header, "w", encoding="utf-8") as f:
-        f.write(code)
-
-def write_results(results, passed_all):
-    os.makedirs(LOGS_DIR, exist_ok=True)
-    with open(os.path.join(LOGS_DIR, "results.json"), "w", encoding="utf-8") as f:
-        json.dump(results, f, indent=2)
-    with open(os.path.join(LOGS_DIR, "reward.txt"), "w", encoding="utf-8") as f:
-        f.write("1.0\n" if passed_all else "0.0\n")
 
 def main():
-    t_start = time.monotonic()
+    os.makedirs(LOG_DIR, exist_ok=True)
+    t_all = time.monotonic()
+
     cases = []
     families = {}
+    summary_metrics = {}
 
-    def record(family, name, passed, detail="", extra=None):
-        entry = {"family": family, "name": name, "passed": bool(passed), "detail": detail}
+    def record(family: str, name: str, passed: bool, detail: str = "ok", extra: dict = None):
+        item = {"family": family, "name": name, "passed": bool(passed), "detail": detail}
         if extra:
-            entry.update(extra)
-        cases.append(entry)
+            item.update(extra)
+        cases.append(item)
         fam = families.setdefault(family, {"total": 0, "pass": 0, "fail": 0})
         fam["total"] += 1
         if passed:
@@ -179,320 +123,298 @@ def main():
         else:
             fam["fail"] += 1
 
-    work_tmp = tempfile.mkdtemp(prefix="bmebench_verify_")
-    os.chmod(work_tmp, 0o755)
-    try:
-        # --- Family 8: Integrity, Build, Anti-Bypass, Determinism ---
-        fam_sec = "integrity_antibypass_determinism"
-
-        # 8.1 Check submission files and canonical workspace integrity
-        ok_sub = True
-        sub_errs = []
-        for fn in ("mutate.cpp", "hibf_util.cpp"):
-            p = os.path.join(WORKSPACE_DIR, "src", fn)
-            if not os.path.exists(p):
-                ok_sub = False
-                sub_errs.append(f"missing src/{fn}")
-                continue
-            st = os.lstat(p)
-            if not stat.S_ISREG(st.st_mode):
-                ok_sub = False
-                sub_errs.append(f"src/{fn} is not a regular file")
-            elif st.st_size > MAX_SRC_BYTES:
-                ok_sub = False
-                sub_errs.append(f"src/{fn} exceeds 1 MiB ({st.st_size} bytes)")
-        # Verify workspace fixed files were not modified
-        with open(os.path.join(CANONICAL_DIR, "sha256sums.txt"), "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                exp_hash, fname = line.split()
-                wp = os.path.join(WORKSPACE_DIR, "src", fname)
-                if not os.path.isfile(wp) or sha256_file(wp) != exp_hash:
-                    ok_sub = False
-                    sub_errs.append(f"fixed file src/{fname} was modified or missing")
-        record(fam_sec, "submission_and_canonical_integrity", ok_sub, "; ".join(sub_errs) if sub_errs else "ok")
-
-        if not ok_sub:
-            # Cannot proceed safely if submission files missing/invalid
-            results = {
-                "counts": {"total": len(cases), "pass": sum(c["passed"] for c in cases), "fail": sum(not c["passed"] for c in cases)},
-                "families": families,
-                "cases": cases,
-                "elapsed_sec": round(time.monotonic() - t_start, 3),
-            }
-            write_results(results, False)
-            return
-
-        # Prepare clean isolated build directory with canonical main.cpp, engine.hpp, scores
-        build_dir = os.path.join(work_tmp, "build")
-        src_dir = os.path.join(build_dir, "src")
-        os.makedirs(src_dir, exist_ok=True)
-        os.chmod(build_dir, 0o755)
-        os.chmod(src_dir, 0o755)
-
-        for fn in ("main.cpp", "engine.hpp", "scores"):
-            dst = os.path.join(src_dir, fn)
-            shutil.copyfile(os.path.join(CANONICAL_DIR, fn), dst)
-            os.chmod(dst, 0o444)
-        for fn in ("mutate.cpp", "hibf_util.cpp"):
-            dst = os.path.join(src_dir, fn)
-            shutil.copyfile(os.path.join(WORKSPACE_DIR, "src", fn), dst)
-            os.chmod(dst, 0o444)
-
-        # 8.2 Clean compile candidate binary
-        screen_bin = os.path.join(build_dir, "screen")
-        c_proc = subprocess.run(
-            ["g++", "-O3", "-std=c++20", "-Isrc", "src/main.cpp", "-o", screen_bin],
-            cwd=build_dir,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=PROC_TIMEOUT_SEC,
-            preexec_fn=make_preexec(drop_privs=False, mem_bytes=MEM_LIMIT_BYTES, fsize_bytes=None),
-        )
-        compile_ok = (c_proc.returncode == 0 and os.path.isfile(screen_bin))
-        record(
-            fam_sec,
-            "clean_cpp20_compile",
-            compile_ok,
-            "ok" if compile_ok else c_proc.stderr.decode("utf-8", errors="replace")[-600:],
-        )
-        if not compile_ok:
-            results = {
-                "counts": {"total": len(cases), "pass": sum(c["passed"] for c in cases), "fail": sum(not c["passed"] for c in cases)},
-                "families": families,
-                "cases": cases,
-                "elapsed_sec": round(time.monotonic() - t_start, 3),
-            }
-            write_results(results, False)
-            return
-        os.chmod(screen_bin, 0o555)
-        # Lock build_dir read-only so unprivileged candidate cannot write files into cwd
-        os.chmod(src_dir, 0o555)
-        os.chmod(build_dir, 0o555)
-
-        # Compile independent auditor & unit_antibypass harness
-        tools_dir = os.path.join(work_tmp, "tools")
-        os.makedirs(tools_dir, exist_ok=True)
-        auditor_bin = os.path.join(tools_dir, "auditor")
-        a_proc = subprocess.run(
-            ["g++", "-O3", "-std=c++20", os.path.join(TESTS_DIR, "auditor.cpp"), "-o", auditor_bin],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=100.0,
-        )
-        if a_proc.returncode != 0:
-            raise RuntimeError("auditor compile failed: " + a_proc.stderr.decode("utf-8", errors="replace"))
-
-        # 8.3 Unit Mutate + Partition Determinism + buildSingleIBF Anti-Bypass
-        unit_dir = os.path.join(work_tmp, "unit")
-        unit_src = os.path.join(unit_dir, "src")
-        os.makedirs(unit_src, exist_ok=True)
-        build_instrumented_header(os.path.join(CANONICAL_DIR, "engine.hpp"), os.path.join(unit_src, "engine_instrumented.hpp"))
-        shutil.copyfile(os.path.join(CANONICAL_DIR, "scores"), os.path.join(unit_src, "scores"))
-        os.chmod(os.path.join(unit_src, "scores"), 0o444)
-        shutil.copyfile(os.path.join(WORKSPACE_DIR, "src", "mutate.cpp"), os.path.join(unit_src, "mutate.cpp"))
-        shutil.copyfile(os.path.join(WORKSPACE_DIR, "src", "hibf_util.cpp"), os.path.join(unit_src, "hibf_util.cpp"))
-        shutil.copyfile(os.path.join(TESTS_DIR, "unit_antibypass.cpp"), os.path.join(unit_src, "unit_antibypass.cpp"))
-        unit_bin = os.path.join(unit_dir, "unit_antibypass")
-        u_build = subprocess.run(
-            ["g++", "-O3", "-std=c++20", "-Isrc", "src/unit_antibypass.cpp", "-o", unit_bin],
-            cwd=unit_dir,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=PROC_TIMEOUT_SEC,
-        )
-        if u_build.returncode != 0:
-            record(fam_sec, "unit_and_buildSingleIBF_antibypass", False,
-                   "unit build failed: " + u_build.stderr.decode("utf-8", errors="replace")[-500:])
-        else:
-            os.chmod(unit_dir, 0o555)
-            os.chmod(unit_src, 0o555)
-            os.chmod(unit_bin, 0o555)
-            try:
-                u_run = subprocess.run(
-                    [unit_bin],
-                    cwd=unit_dir,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    timeout=PROC_TIMEOUT_SEC,
-                    preexec_fn=make_preexec(drop_privs=True, mem_bytes=MEM_LIMIT_BYTES, fsize_bytes=OUT_LIMIT_BYTES),
-                    env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
-                )
-                if u_run.returncode == 0:
-                    u_info = json.loads(u_run.stdout.decode("utf-8", errors="replace").strip())
-                    record(fam_sec, "unit_and_buildSingleIBF_antibypass", bool(u_info.get("ok")), "ok", {"unit_info": u_info})
-                else:
-                    record(fam_sec, "unit_and_buildSingleIBF_antibypass", False,
-                           u_run.stderr.decode("utf-8", errors="replace")[-400:] or f"rc={u_run.returncode}")
-            except Exception as e:
-                record(fam_sec, "unit_and_buildSingleIBF_antibypass", False, str(e))
-
-        # Generate hidden workloads into temp dir
-        sys.path.insert(0, TESTS_DIR)
-        import workloads
-
-        batch_dir = os.path.join(work_tmp, "batches")
-        out_dir = os.path.join(work_tmp, "outputs")
-        os.makedirs(batch_dir, exist_ok=True)
-        os.makedirs(out_dir, exist_ok=True)
-        os.chmod(batch_dir, 0o755)
-        os.chmod(out_dir, 0o755)
-
-        canonical_scores = os.path.join(CANONICAL_DIR, "scores")
-        edge_meta = workloads.generate_edge_batches(batch_dir)
-        scored_meta = workloads.generate_scored_batches(batch_dir, canonical_scores)
-
-        # 8.4 Unprivileged Determinism Check (run E6 twice under nobody, compare SHA-256)
-        det_batch = edge_meta[-1][1]
-        det_out1 = os.path.join(out_dir, "det1.bin")
-        det_out2 = os.path.join(out_dir, "det2.bin")
-        ok1, _, err1 = run_candidate(screen_bin, build_dir, det_batch, det_out1)
-        ok2, _, err2 = run_candidate(screen_bin, build_dir, det_batch, det_out2)
-        if ok1 and ok2:
-            same = (sha256_file(det_out1) == sha256_file(det_out2))
-            record(fam_sec, "unprivileged_determinism", same, "byte-identical" if same else "non-deterministic stdout across identical runs")
-        else:
-            record(fam_sec, "unprivileged_determinism", False, err1 or err2)
-        for p in (det_out1, det_out2):
-            if os.path.exists(p):
-                os.unlink(p)
-
-        # --- Family 7: Exact Semantics & Boundary Edge Cases (6 cases) ---
-        fam_edge = "exact_semantics_boundary"
-        for ename, epath in edge_meta:
-            eout = os.path.join(out_dir, f"{ename}.bin")
-            ok_run, dt, err_run = run_candidate(screen_bin, build_dir, epath, eout)
-            if not ok_run:
-                record(fam_edge, ename, False, err_run, {"runtime_sec": round(dt, 3)})
-            else:
-                aud = run_auditor(auditor_bin, canonical_scores, epath, eout)
-                if aud.get("ok"):
-                    record(fam_edge, ename, True, "exact cover + R/A/totals OK", {"runtime_sec": round(dt, 3)})
-                else:
-                    record(fam_edge, ename, False, aud.get("error", "audit failed"), {"runtime_sec": round(dt, 3)})
-            if os.path.exists(eout):
-                os.unlink(eout)
-
-        # --- Families 1-6: 12 Scored Proteomics Batches ---
-        per_batch_metrics = []
-        all_12_exact_ok = True
-        for binfo in scored_meta:
-            bname = binfo["name"]
-            bfam = binfo["family"]
-            bpath = binfo["path"]
-            bout = os.path.join(out_dir, f"{bname}.bin")
-            ok_run, dt, err_run = run_candidate(screen_bin, build_dir, bpath, bout)
-            if not ok_run:
-                all_12_exact_ok = False
-                record(bfam, bname, False, err_run, {"runtime_sec": round(dt, 3)})
-            else:
-                aud = run_auditor(auditor_bin, canonical_scores, bpath, bout)
-                if not aud.get("ok"):
-                    all_12_exact_ok = False
-                    record(bfam, bname, False, aud.get("error", "audit failed"), {"runtime_sec": round(dt, 3)})
-                else:
-                    metrics = compute_exact_metrics(aud)
-                    per_batch_metrics.append((bname, metrics))
-                    violations = []
-                    metrics_float = {}
-                    for k, val in metrics.items():
-                        metrics_float[k] = round(float(val), 6)
-                        if val > SINGLE_LIMITS[k]:
-                            violations.append(f"{k}={float(val):.6f}>{float(SINGLE_LIMITS[k]):.3f}")
-                    passed_single = (len(violations) == 0)
-                    record(
-                        bfam,
-                        bname,
-                        passed_single,
-                        "ok" if passed_single else "single-batch SLA violation: " + ", ".join(violations),
-                        {
-                            "runtime_sec": round(dt, 3),
-                            "E": aud["E"],
-                            "W": aud["W"],
-                            "panels": aud["panels"],
-                            "lanes": aud["lanes"],
-                            "metrics": metrics_float,
-                        },
-                    )
-            if os.path.exists(bout):
-                os.unlink(bout)
-
-        # Aggregate 12-batch arithmetic mean SLA checks (exact Fraction)
-        fam_agg = "aggregate_12batch_sla"
-        metrics_mean_out = {}
-        metrics_max_out = {}
-        if all_12_exact_ok and len(per_batch_metrics) == 12:
-            for k in MEAN_LIMITS:
-                vals = [m[k] for _, m in per_batch_metrics]
-                mean_val = sum(vals, Fraction(0, 1)) / Fraction(12, 1)
-                max_val = max(vals)
-                mean_lim = MEAN_LIMITS[k]
-                single_lim = SINGLE_LIMITS[k]
-                mean_hd = float((mean_lim - mean_val) / mean_lim) * 100.0
-                single_hd = float((single_lim - max_val) / single_lim) * 100.0
-                metrics_mean_out[k] = {
-                    "value": round(float(mean_val), 6),
-                    "limit": float(mean_lim),
-                    "headroom_pct": round(mean_hd, 2),
-                    "passed": bool(mean_val <= mean_lim),
-                }
-                metrics_max_out[k] = {
-                    "value": round(float(max_val), 6),
-                    "limit": float(single_lim),
-                    "headroom_pct": round(single_hd, 2),
-                    "passed": bool(max_val <= single_lim),
-                }
-                ok_mean = (mean_val <= mean_lim)
-                record(
-                    fam_agg,
-                    f"mean_{k}",
-                    ok_mean,
-                    f"{float(mean_val):.6f} <= {float(mean_lim):.3f} (headroom {mean_hd:+.2f}%)"
-                    if ok_mean
-                    else f"mean SLA violation: {float(mean_val):.6f} > {float(mean_lim):.3f}",
-                )
-        else:
-            record(fam_agg, "all_12_batches_audited", False, f"only {len(per_batch_metrics)}/12 scored batches passed exact audit")
-
+    def finalize_and_write():
         total = len(cases)
         passed = sum(1 for c in cases if c["passed"])
         failed = total - passed
-        passed_all = (total > 0 and failed == 0)
-
-        results = {
+        reward = 1.0 if (total > 0 and failed == 0) else 0.0
+        payload = {
             "counts": {"total": total, "pass": passed, "fail": failed},
+            "reward": reward,
+            "elapsed_sec": round(time.monotonic() - t_all, 3),
             "families": families,
-            "metrics_mean": metrics_mean_out,
-            "metrics_max": metrics_max_out,
+            "metrics": summary_metrics,
             "cases": cases,
-            "elapsed_sec": round(time.monotonic() - t_start, 3),
         }
-        write_results(results, passed_all)
+        with open(os.path.join(LOG_DIR, "results.json"), "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+        with open(os.path.join(LOG_DIR, "reward.txt"), "w", encoding="utf-8") as f:
+            f.write(f"{reward:.1f}\n")
+        return reward
 
-        # Concise summary to stdout for Harbor logs
-        print(f"[VERIFIER] total={total} pass={passed} fail={failed} reward={'1.0' if passed_all else '0.0'} elapsed={results['elapsed_sec']}s")
-        for c in cases:
-            status = "PASS" if c["passed"] else "FAIL"
-            print(f"  [{status}] {c['family']}::{c['name']} - {c['detail']}")
-    except Exception as e:
-        results = {
-            "counts": {"total": max(1, len(cases)), "pass": sum(c["passed"] for c in cases), "fail": max(1, sum(not c["passed"] for c in cases))},
-            "families": families,
-            "cases": cases + [{"family": "verifier_internal", "name": "exception", "passed": False, "detail": str(e)}],
-            "elapsed_sec": round(time.monotonic() - t_start, 3),
-        }
-        write_results(results, False)
-        print(f"[VERIFIER ERROR] {e}", file=sys.stderr)
-    finally:
-        # Restore writable perms before rmtree
-        for root, dirs, files in os.walk(work_tmp, topdown=True):
+    work_root = tempfile.mkdtemp(prefix="bme207-verify-")
+    os.chmod(work_root, 0o755)
+    try:
+        # ------------------------------------------------------------------
+        # Family 1: integrity_and_build
+        # ------------------------------------------------------------------
+        canon_dir = os.path.join(TESTS_DIR, "canonical")
+        expected_hashes = {}
+        with open(os.path.join(canon_dir, "sha256sums.txt"), "r", encoding="utf-8") as f:
+            for line in f:
+                parts = line.strip().split()
+                if len(parts) == 2:
+                    expected_hashes[parts[1]] = parts[0]
+
+        # 1a. Check fixed workspace files are untouched
+        fixed_ok = True
+        fixed_err = []
+        for fname, exp_sha in expected_hashes.items():
+            fpath = os.path.join(WORKSPACE_DIR, "src", fname)
+            if not os.path.isfile(fpath) or os.path.islink(fpath):
+                fixed_ok = False
+                fixed_err.append(f"missing or symlink: src/{fname}")
+            elif sha256_file(fpath) != exp_sha:
+                fixed_ok = False
+                fixed_err.append(f"modified fixed file: src/{fname}")
+        record("integrity_and_build", "fixed_files_integrity", fixed_ok,
+               "ok" if fixed_ok else "; ".join(fixed_err))
+
+        # 1b. Check submitted files are regular files <= 1 MiB
+        sub_ok = True
+        sub_err = []
+        for fname in ("mutate.cpp", "hibf_util.cpp"):
+            fpath = os.path.join(WORKSPACE_DIR, "src", fname)
             try:
-                os.chmod(root, 0o700)
+                st = os.lstat(fpath)
+                if not stat.S_ISREG(st.st_mode):
+                    sub_ok = False
+                    sub_err.append(f"src/{fname} is not a regular file")
+                elif st.st_size > MAX_SRC_BYTES:
+                    sub_ok = False
+                    sub_err.append(f"src/{fname} size {st.st_size} > {MAX_SRC_BYTES}")
+            except OSError as exc:
+                sub_ok = False
+                sub_err.append(f"cannot stat src/{fname}: {exc}")
+        record("integrity_and_build", "submission_files_valid", sub_ok,
+               "ok" if sub_ok else "; ".join(sub_err))
+
+        if not (fixed_ok and sub_ok):
+            finalize_and_write()
+            return
+
+        # 1c. Clean isolated build of candidate binary (canonical main/engine/scores + submitted mutate/hibf_util)
+        build_dir = os.path.join(work_root, "build")
+        build_src = os.path.join(build_dir, "src")
+        os.makedirs(build_src, exist_ok=True)
+        for fname in ("engine.hpp", "main.cpp", "scores"):
+            shutil.copyfile(os.path.join(canon_dir, fname), os.path.join(build_src, fname))
+        for fname in ("mutate.cpp", "hibf_util.cpp"):
+            shutil.copyfile(os.path.join(WORKSPACE_DIR, "src", fname), os.path.join(build_src, fname))
+
+        rc, out, err, dt, timed_out = run_cmd(
+            ["g++", "-O3", "-std=c++20", "-Isrc", "src/main.cpp", "-o", "screen"],
+            cwd=build_dir, timeout=WALL_TIMEOUT_SEC, drop_privs=False, set_as=True
+        )
+        build_ok = (rc == 0 and not timed_out and os.path.isfile(os.path.join(build_dir, "screen")))
+        record("integrity_and_build", "clean_candidate_build", build_ok,
+               f"ok ({dt:.2f}s)" if build_ok else f"build failed rc={rc} timeout={timed_out}: {err[:400]}")
+
+        # Prepare read-only unprivileged run_dir with screen + src/scores ONLY
+        run_dir = os.path.join(work_root, "run")
+        run_src = os.path.join(run_dir, "src")
+        os.makedirs(run_src, exist_ok=True)
+        shutil.copyfile(os.path.join(canon_dir, "scores"), os.path.join(run_src, "scores"))
+        os.chmod(os.path.join(run_src, "scores"), 0o444)
+        os.chmod(run_src, 0o555)
+        if build_ok:
+            cand_bin = os.path.join(run_dir, "screen")
+            shutil.copyfile(os.path.join(build_dir, "screen"), cand_bin)
+            os.chmod(cand_bin, 0o555)
+        os.chmod(run_dir, 0o555)
+
+        # Build private stream_auditor (root-owned private directory, unreachable by nobody)
+        priv_dir = os.path.join(work_root, "private")
+        os.makedirs(priv_dir, exist_ok=True)
+        os.chmod(priv_dir, 0o700)
+        auditor_bin = os.path.join(priv_dir, "stream_auditor")
+        rc_a, _, err_a, _, _ = run_cmd(
+            ["g++", "-O3", "-std=c++20", os.path.join(TESTS_DIR, "stream_auditor.cpp"), "-o", auditor_bin],
+            cwd=priv_dir, timeout=120, drop_privs=False, set_as=False
+        )
+        if rc_a != 0:
+            record("integrity_and_build", "auditor_compile", False, f"internal auditor build failed: {err_a[:400]}")
+            finalize_and_write()
+            return
+
+        # ------------------------------------------------------------------
+        # Family 2: direct_member_antibypass
+        # ------------------------------------------------------------------
+        dt_dir = os.path.join(work_root, "direct_build")
+        dt_src = os.path.join(dt_dir, "src")
+        os.makedirs(dt_src, exist_ok=True)
+        shutil.copyfile(os.path.join(TESTS_DIR, "engine_instrumented.hpp"), os.path.join(dt_src, "engine_instrumented.hpp"))
+        shutil.copyfile(os.path.join(TESTS_DIR, "direct_test.cpp"), os.path.join(dt_src, "direct_test.cpp"))
+        shutil.copyfile(os.path.join(canon_dir, "scores"), os.path.join(dt_src, "scores"))
+        for fname in ("mutate.cpp", "hibf_util.cpp"):
+            shutil.copyfile(os.path.join(WORKSPACE_DIR, "src", fname), os.path.join(dt_src, fname))
+
+        dt_bin_build = os.path.join(dt_dir, "direct_test")
+        rc_db, _, err_db, dt_db, to_db = run_cmd(
+            ["g++", "-O3", "-std=c++20", "-Isrc", "src/direct_test.cpp", "-o", dt_bin_build],
+            cwd=dt_dir, timeout=WALL_TIMEOUT_SEC, drop_privs=False, set_as=True
+        )
+        db_ok = (rc_db == 0 and not to_db and os.path.isfile(dt_bin_build))
+        record("direct_member_antibypass", "direct_test_build", db_ok,
+               f"ok ({dt_db:.2f}s)" if db_ok else f"direct test build failed rc={rc_db} timeout={to_db}: {err_db[:400]}")
+
+        if db_ok:
+            # Copy direct_test binary into read-only unprivileged dir with src/scores
+            dt_run = os.path.join(work_root, "direct_run")
+            dt_run_src = os.path.join(dt_run, "src")
+            os.makedirs(dt_run_src, exist_ok=True)
+            shutil.copyfile(os.path.join(canon_dir, "scores"), os.path.join(dt_run_src, "scores"))
+            dt_bin = os.path.join(dt_run, "direct_test")
+            shutil.copyfile(dt_bin_build, dt_bin)
+            os.chmod(os.path.join(dt_run_src, "scores"), 0o444)
+            os.chmod(dt_run_src, 0o555)
+            os.chmod(dt_bin, 0o555)
+            os.chmod(dt_run, 0o555)
+
+            rc_dr, out_dr, err_dr, dt_dr, to_dr = run_cmd(
+                [dt_bin], cwd=dt_run, timeout=WALL_TIMEOUT_SEC, drop_privs=True, set_as=True
+            )
+            if rc_dr != 0 or to_dr:
+                record("direct_member_antibypass", "direct_test_exec", False,
+                       f"direct_test failed rc={rc_dr} timeout={to_dr}: {err_dr[:300]}")
+            else:
+                try:
+                    parsed = json.loads(out_dr)
+                    for c in parsed["cases"]:
+                        record("direct_member_antibypass", c["name"], bool(c["passed"]), c.get("detail", ""))
+                except Exception as exc:
+                    record("direct_member_antibypass", "direct_test_parse", False, f"invalid json: {exc}")
+
+        if not build_ok:
+            finalize_and_write()
+            return
+
+        # Generate all workloads into private root-only directory
+        sys.path.insert(0, TESTS_DIR)
+        import workloads
+        wl_dir = os.path.join(priv_dir, "streams")
+        manifest = workloads.generate_all(wl_dir)
+        scores_path = os.path.join(canon_dir, "scores")
+
+        def run_audit(stream_path: str):
+            rc_s, out_s, err_s, _, to_s = run_cmd(
+                [auditor_bin, cand_bin, run_dir, scores_path, stream_path, str(WALL_TIMEOUT_SEC)],
+                cwd=priv_dir, timeout=WALL_TIMEOUT_SEC + 20, drop_privs=False, set_as=False
+            )
+            if to_s or rc_s != 0:
+                return {"ok": False, "error": f"auditor rc={rc_s} timeout={to_s} stderr={err_s[:300]}"}
+            try:
+                return json.loads(out_s)
+            except Exception as exc:
+                return {"ok": False, "error": f"auditor json parse error: {exc} raw={out_s[:200]}"}
+
+        # ------------------------------------------------------------------
+        # Family 3: correctness_edge_and_withdrawal
+        # ------------------------------------------------------------------
+        for ename, epath in manifest["edge"].items():
+            res = run_audit(epath)
+            ok = bool(res.get("ok", False))
+            detail = f"ok ({res.get('elapsed_sec', 0):.2f}s)" if ok else res.get("error", "failed")
+            record("correctness_edge_and_withdrawal", ename, ok, detail)
+
+        # ------------------------------------------------------------------
+        # Family 4: determinism_and_no_observation_leak
+        # ------------------------------------------------------------------
+        res_a1 = run_audit(manifest["determinism"]["det_A"])
+        res_a2 = run_audit(manifest["determinism"]["det_A"])
+        res_c = run_audit(manifest["determinism"]["det_C"])
+        det_ok = bool(res_a1.get("ok") and res_a2.get("ok"))
+        if det_ok:
+            same_stdout = (res_a1["stdout_sha256"] == res_a2["stdout_sha256"])
+            record("determinism_and_no_observation_leak", "replay_byte_identical_stdout", same_stdout,
+                   "ok" if same_stdout else "replaying identical stream produced different stdout bytes")
+        else:
+            record("determinism_and_no_observation_leak", "replay_byte_identical_stdout", False,
+                   f"stream failed: {res_a1.get('error') or res_a2.get('error')}")
+
+        noleak_ok = bool(res_a1.get("ok") and res_c.get("ok"))
+        if noleak_ok:
+            h_a = [ep["layout_sha256"] for ep in res_a1["epochs"]]
+            h_c = [ep["layout_sha256"] for ep in res_c["epochs"]]
+            same_layouts = (h_a == h_c)
+            record("determinism_and_no_observation_leak", "zero_observation_dependence_layouts", same_layouts,
+                   "ok" if same_layouts else f"layout differed under changed observations: {h_a} vs {h_c}")
+        else:
+            record("determinism_and_no_observation_leak", "zero_observation_dependence_layouts", False,
+                   f"stream failed: {res_a1.get('error') or res_c.get('error')}")
+
+        # ------------------------------------------------------------------
+        # Families 5..10: Six independent scored regimes
+        # ------------------------------------------------------------------
+        regime_results = {}
+        all_regimes_valid = True
+        for rname, rpath in manifest["regimes"].items():
+            res = run_audit(rpath)
+            if not res.get("ok", False):
+                all_regimes_valid = False
+                record(rname, f"{rname}_stream_correctness", False, res.get("error", "stream failed"))
+                for mkey in LIMITS:
+                    record(rname, f"{rname}_{mkey}_ceiling", False, "skipped: stream failed")
+                continue
+
+            record(rname, f"{rname}_stream_correctness", True,
+                   f"ok ({res.get('elapsed_sec', 0):.2f}s, stdout={res.get('stdout_bytes', 0)}B)")
+            rmet = compute_regime_metrics(res)
+            regime_results[rname] = rmet
+            summary_metrics[rname] = {k: round(float(v), 6) for k, v in rmet.items()}
+            summary_metrics[rname]["elapsed_sec"] = res.get("elapsed_sec", 0)
+            summary_metrics[rname]["E_epochs"] = [int(ep["E"]) for ep in res["epochs"]]
+
+            for mkey, lim in LIMITS.items():
+                val = rmet[mkey]
+                ceil = lim["regime"]
+                ok = (val <= ceil)
+                headroom_pct = float((ceil - val) / ceil * 100)
+                record(
+                    rname, f"{rname}_{mkey}_ceiling", ok,
+                    f"{float(val):.6f} <= {float(ceil):.6f} (headroom {headroom_pct:+.2f}%)"
+                    if ok else f"EXCEEDED: {float(val):.6f} > {float(ceil):.6f}",
+                    {"value": round(float(val), 6), "ceiling": float(ceil), "headroom_pct": round(headroom_pct, 2)}
+                )
+
+        # ------------------------------------------------------------------
+        # Family 11: aggregate_mean_sla (unweighted 6-regime arithmetic mean)
+        # ------------------------------------------------------------------
+        if all_regimes_valid and len(regime_results) == 6:
+            mean_summary = {}
+            for mkey, lim in LIMITS.items():
+                mean_val = sum((regime_results[rn][mkey] for rn in regime_results), Fraction(0)) / 6
+                ceil = lim["mean"]
+                ok = (mean_val <= ceil)
+                headroom_pct = float((ceil - mean_val) / ceil * 100)
+                mean_summary[mkey] = {
+                    "value": round(float(mean_val), 6),
+                    "ceiling": float(ceil),
+                    "headroom_pct": round(headroom_pct, 2),
+                    "passed": ok,
+                }
+                record(
+                    "aggregate_mean_sla", f"mean_{mkey}_ceiling", ok,
+                    f"{float(mean_val):.6f} <= {float(ceil):.6f} (headroom {headroom_pct:+.2f}%)"
+                    if ok else f"EXCEEDED: {float(mean_val):.6f} > {float(ceil):.6f}",
+                    {"value": round(float(mean_val), 6), "ceiling": float(ceil), "headroom_pct": round(headroom_pct, 2)}
+                )
+            summary_metrics["six_regime_mean"] = mean_summary
+        else:
+            for mkey in LIMITS:
+                record("aggregate_mean_sla", f"mean_{mkey}_ceiling", False,
+                       "skipped: not all 6 regimes completed validly")
+
+        finalize_and_write()
+    finally:
+        # Restore write permissions before removing read-only subdirs
+        for dirpath, dirnames, filenames in os.walk(work_root):
+            try:
+                os.chmod(dirpath, 0o700)
             except OSError:
                 pass
-        shutil.rmtree(work_tmp, ignore_errors=True)
+        shutil.rmtree(work_root, ignore_errors=True)
+
 
 if __name__ == "__main__":
     main()

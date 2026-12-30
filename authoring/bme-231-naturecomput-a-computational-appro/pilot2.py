@@ -1,0 +1,17 @@
+import phantom as ph
+import column,network,time,sys,numpy as np
+t=time.monotonic()
+p=int(sys.argv[1])
+d,z=ph.build_cohort(2537291,p)
+print('build',time.monotonic()-t)
+th=column.identify(d)
+print('fit',time.monotonic()-t,np.abs((th-z)/d['spread'][:,None]).mean((0,1)))
+out=network.replay(d,th)
+print('replay',time.monotonic()-t)
+print('consistency',np.max(abs(out-ph.sim_replay_exact(d,th))))
+truth=ph.sim_replay_exact(d,z)
+delta=np.log1p(out[...,:2])-np.log1p(truth[...,:2])
+pe=np.arcsinh(np.abs((th-z)/d['spread'][:,None])/.1)
+val=np.column_stack((pe[...,:2].mean((1,2)),pe[...,2:].mean(1),np.arcsinh(abs(delta)/.015).mean((1,2,3,4)),np.arcsinh(abs(delta[:,:,1,12:]-delta[:,:,0,12:])/.0005).mean((1,2,3))))
+print(val.reshape(4,p,5).mean(1),val.mean(0),val.std(0))
+print('done',time.monotonic()-t)

@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")"/.. && pwd)
+"$a/run" dev-1 '/solution/solve.sh; python3 smoke.py; /tests/test.sh'
+"$a/r1/variant" holdout-2 "$(cat "$a/r1/holdout-seed")"

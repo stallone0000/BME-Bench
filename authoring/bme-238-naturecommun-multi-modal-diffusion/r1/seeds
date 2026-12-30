@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+id=bme-238-naturecommun-multi-modal-diffusion
+d=$PWD/authoring/$id/r1/$1
+mkdir -p "$d"
+cp tasks/$id/tests/* "$d/"
+sed -i "s/seed=5710/seed=$2/g" "$d/cohorts.py"

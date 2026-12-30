@@ -1,0 +1,8 @@
+cp core/replay.cpp /tmp/replay-v6.cpp
+python3 - <<'PY'
+p='core/replay.cpp';s=open(p).read().replace('3.0 + 125.0 * target.checkpoint','8.0 + 185.0 * target.checkpoint').replace('refinement ? 65.0 : 8.0','refinement ? 105.0 : 8.0').replace('0.50 + 17.0 * target.handoff','0.50 + 23.0 * target.handoff').replace('5.0 + 14.0 * target.handoff','5.0 + 16.0 * target.handoff')
+s=s.replace('for (int refinement = 0; refinement <= 1; ++refinement) {','''if (frames[t][2 * p + lane].x == std::floor(frames[t][2 * p + lane].x)) continue;
+                for (int refinement = 0; refinement <= 1; ++refinement) {''')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace python3 /tmp/probe.py 0 1 2 3 4 5 6 7

@@ -1,0 +1,50 @@
+from tangent import *
+def comp(z,data):
+    l,h,a,s,norm=data
+    u,v=z
+    p=l[:,:,None]*u
+    q=h[:,:,None]*v
+    lp=np.linalg.solve(transpose(p)@p,transpose(p))
+    rp=np.linalg.solve(transpose(q)@q,transpose(q))
+    pa=lp@a
+    aq=a@transpose(rp)
+    core=pa@transpose(rp)
+    b=pa-core@transpose(q)
+    d=aq-p@core
+    res=a-p@pa-d@transpose(q)
+    res[0]=a[0]-p[0]@core[0]@q[0].T
+    b[0]=core[0]@q[0].T
+    d[0]=p[0]@core[0]
+    def grad(g):
+        gl=g-p@(lp@g)
+        gr=g-(g@q)@rp
+        rr=res.copy()
+        rr[0]=a[0]@q[0]@rp[0]-p[0]@b[0]
+        du=gl@transpose(b)+rr@(transpose(g)@transpose(lp))
+        rr[0]=p[0]@pa[0]-p[0]@b[0]
+        dv=transpose(gr)@d+transpose(rr)@(g@transpose(rp))
+        return -np.stack([(l[:,:,None]*du).sum(0),(h[:,:,None]*dv).sum(0)]).ravel()
+    return res,grad
+def score(res):
+    m=res.reshape(5,-1)**2
+    return np.sqrt(np.partition(m,-8)[:,-8:].sum(1))
+
+def best(x,r,ns):
+    data=prepare(ns,x,r)
+    l,h,a,s,norm=data
+    size=(2,x.shape[1],r)
+    z=np.stack([basis(a,r),basis(transpose(a),r)]).ravel()
+    def fun(z,power):
+        res,grad=comp(z.reshape(size),data)
+        # mixed p-norm
+        m=res.reshape(5,-1)**2
+        idx=np.argpartition(m,-8)[:,-8:]
+        val=np.take_along_axis(m,idx,axis=1).sum(1)
+        w=((val/val.max())**(power-1))[:,None]
+        g=np.zeros_like(m)
+        np.put_along_axis(g,idx,w,axis=1)
+        return np.linalg.norm(val,ord=power),grad(2*res*g.reshape(res.shape))/np.linalg.norm(val/val.max(),ord=power)**(power-1)
+    for power,steps in [(2,110),(6,135),(16,160)]:
+        opt=minimize(lambda z:fun(z,power),z,jac=True,method='L-BFGS-B',options=dict(maxiter=steps,maxcor=14,ftol=1e-14))
+        z=np.linalg.qr(opt.x.reshape(size))[0].ravel()
+    return score(comp(z.reshape(size),data)[0])

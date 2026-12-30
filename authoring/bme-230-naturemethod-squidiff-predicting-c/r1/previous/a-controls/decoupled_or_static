@@ -1,0 +1,10 @@
+        # Predict the kinetic and capture processes from their priors.
+        p = batch['prior']
+        h = batch['initial']
+        cells, modes = [], []
+        for A,M in zip(batch['step'],batch['switch']):
+            p = np.einsum('bcs,csd->bcd',p,A)
+            h = h @ M
+            cells.append(p.reshape(-1,3,11,2))
+            modes.append(np.broadcast_to(h,(len(p),3)))
+        return np.stack(cells,1),np.stack(modes,1)

@@ -1,0 +1,5 @@
+env | grep -E 'THREAD|OMP|BLAS'; python3 - <<'PY'
+import torch
+print(torch.get_num_threads(),torch.get_num_interop_threads())
+PY
+head -n 12 core/replay.py; command -v clang-format || true

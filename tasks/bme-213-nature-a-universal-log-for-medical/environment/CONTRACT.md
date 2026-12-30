@@ -4,7 +4,7 @@
 
 Implement the three Python entry points below in the supplied modules. Local helper modules are allowed. The evaluator uses Python 3, NumPy, pandas and SciPy from this CPU image. It imports your files in a persistent worker with the workspace on the module path. The fixed transport in `replay.py` owns stdin and stdout. Keep that file and `audit.py` byte-for-byte intact. Diagnostics may go to stderr. No separate command or output file is consulted.
 
-Each admission starts with one ledger call. Each retained event then gets one recording and one landmark call, in flattened group order. Windows are independent, already centered on their invocation and available in full. No chronological streaming constraint applies within a window. Only use the supplied ledger for linkage and the current window for signal analysis. Do not use event order, IDs or evaluation state to infer waveform parameters. Do not access tests, other processes, or external services. Results must be deterministic. Budget for 2 CPU cores, at most 3 GiB combined memory and 600 seconds total including verification. All times below use seconds unless indicated.
+Each admission starts with one ledger call. Each retained event then gets one recording and one landmark call, in flattened group order. Windows are independent, already centered on their invocation and available in full. No chronological streaming constraint applies within a window. Only use the supplied ledger for linkage and the current window for signal analysis. Do not use event order, IDs or evaluation state to infer waveform parameters. Do not access tests, other processes, or external services. Results must be deterministic. Budget for 2 CPU cores, at most 3 GiB combined memory and 600 seconds total including verification. The main worker has 480 seconds for all admissions, including the initial linkage and validity check. A fresh worker has 120 seconds for deterministic replay of one admission. Each ledger or recording exchange must finish within 60 seconds. The overall 600-second budget still applies. All times below use seconds unless indicated.
 
 ## Clinical linkage
 
@@ -54,15 +54,15 @@ For each group within each admission the fixed archive selects one submitted win
 
 ## Binary scoring
 
-There are 10 hidden regimes of 9 admissions each, 6 recordings per group, 2160 windows total. Each recording contributes the following five losses. Unprimed symbols denote the submitted data and primed symbols refer to the clean recording at the same event. RMS(v) is the square root of the mean of squared entries. Z and Z′ are the two traces restricted to I and independently centered and divided by population standard deviation on I. D is the adjacent forward difference, length 2699, with no time scaling.
+There are 10 scored regimes of 9 admissions each, 6 recordings per group, 2160 scored windows total. One additional admission of the same size is checked for linkage and output validity only. The fresh worker must reproduce the selected admission’s groups, traces and landmarks exactly. Neither extra pass contributes to the means. Each recording contributes the following five losses. Unprimed symbols denote the submitted data and primed symbols refer to the clean recording at the same event. RMS(v) is the square root of the mean of squared entries. Z and Z′ are the two traces restricted to I and independently centered and divided by population standard deviation on I. D is the adjacent forward difference, length 2699, with no time scaling.
 
 |Loss|Definition|Pooled maximum|Maximum for each regime|
 |---|---|---:|---:|
-|Trace|RMS(Z − Z′)|0.0815|0.0995|
-|Slope|RMS(D(Z − Z′)) / RMS(DZ′)|0.1125|0.142|
-|Timing|[d(p,p′) + d(p′,p)] / 2 in samples|0.177|0.225|
-|Contour|RMS(M − M′)|0.00875|0.011|
-|Overlay|RMS(B[c] − B′) + abs(H[c]/H′ − 1)|0.132|0.160|
+|Trace|RMS(Z − Z′)|0.048|0.0604|
+|Slope|RMS(D(Z − Z′)) / RMS(DZ′)|0.0705|0.081|
+|Timing|[d(p,p′) + d(p′,p)] / 2 in samples|0.0945|0.1055|
+|Contour|RMS(M − M′)|0.00645|0.0071|
+|Overlay|RMS(B[c] − B′) + abs(H[c]/H′ − 1)|0.115|0.129|
 
 Here d(a,b) averages min(10, min over j of abs(a[i] − b[j])) over all i in a. Equal nearest distances give the same cost. Matching is independent for each landmark. For overlay, the same representative is compared with **each** clean central cycle in its group, including its own.
 

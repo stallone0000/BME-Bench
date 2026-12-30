@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-233-bioinformati-faster-inference-of-c",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T12:02:03+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-233-bioinformati-fas-r0-a1-1798631778/bme-233-bioinformati-faster-infe__3T7mN4g",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 39,
+      "verifier_summary": "  \"limit\": 0.56\n      }\n    },\n    {\n      \"family\": \"pooled_quantitative_locks_and_resources\",\n      \"name\": \"pooled_mean_ch4\",\n      \"status\": \"pass\",\n      \"details\": {\n        \"channel\": 4,\n        \"mean_score\": 0.31862468424951795,\n        \"max_score\": 0.5255979278300286,\n        \"limit\": 0.56\n      }\n    },\n    {\n      \"family\": \"pooled_quantitative_locks_and_resources\",\n      \"name\": \"resource_budget\",\n      \"status\": \"pass\",\n      \"details\": {\n        \"peak_rss_mib\": 201.11,\n        \"max_rss_mib\": 3072.0,\n        \"elapsed_sec\": 14.205,\n        \"max_wall_sec\": 580.0\n      }\n    }\n  ]\n}\n",
+      "command_executions": 30,
+      "reasoning_output_tokens": 3472,
+      "solve_postmortem": "Total completed items: 4 agent messages, 15 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and supplied operator code, then implement the exchange calculation and cache and verify both.\n[msg 2] The exchange solver and calibrated cache pass the shape and type check. I’m now checking the responses against an independent full-state calculation and measuring peak errors on synthetic histories.\n[msg 3] The exchange solver and calibrated cache pass the shape and type check. I’m now checking the responses against an independent full-state calculation and measuring peak errors on synthetic histories.\n[msg 4] The full-state reference and tighter-tolerance solve agree with the uncompressed responses within the contract tolerance. I also checked the cache’s weighted projections and gauges against independent calculations. The 12 grading histories are unavailable, so I can only assess peak fit on synthetic histories.\n[msg 5] Implemented continuous exchange and its four log-parameter derivatives in [sfs/migration.py](/workspace/sfs/migration.py), and the weighted rank‑r cache in [sfs/lift.py](/workspace/sfs/lift.py). Only those two files changed.\n\n`python3 -B smoke.py` passed. Independent numerical checks confirmed the uncompressed responses and weighted cache calibration within the contract tolerances.\n\nA 12-history synthetic suite met both peak limits. The shape-onl\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; rg --files; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc \"ls -la sfs; cat sfs/*.py smoke.py; find /workspace -name AGENTS.md; python3 -B -c 'import threadpoolctl; print(threadpoolctl.__version__)'\"\n  [exit=0] /bin/bash -lc \"cat > sfs/migration.py <<'PY' \\\"\\\"\\\"Continuous migration on one connected block.\\\"\\\"\\\"  import numpy as np import scipy.sparse as sps from scipy.integrate import sol\n  [exit=0] /bin/bash -lc \"cat > sfs/lift.py <<'PY' \\\"\\\"\\\"Reusable event representation.\\\"\\\"\\\"  import numpy as np from scipy.optimize import minimize from threadpoolctl import threadpool_limi\n  [exit=0] /bin/bash -lc \"cat > /tmp/sfscheck.py <<'PY' import sys, time import numpy as np from collections import OrderedDict from sfs.migration import lift_cm from sfs.operators import lif\n  [exit=0] /bin/bash -lc \"cat > /tmp/sfsaccuracy.py <<'PY' import numpy as np from collections import OrderedDict from scipy.linalg import expm from threadpoolctl import threadpool_limits fro\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='/tmp/sfscheck.py' s=open(p).read() a=s.index('cases=[') b=s.index('with threadpool_limits',a) s=s[:a]+'''cases=[  ((4,4),4,1200 if False else 100\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='sfs/lift.py' s=open(p).read().replace('''        for power, steps in stages:             frames''','''        for power, steps in stages:        \n  [exit=0] /bin/bash -lc \"PYTHONPATH=/workspace python3 -B - <<'PY' import numpy as np,time from collections import OrderedDict from sfs.migration import lift_cm from sfs.operators import lif\n  [exit=0] /bin/bash -lc \"ls -l sfs; sed -n '1,260p' sfs/lift.py\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='sfs/lift.py' s=open(p).read() s=s.replace('''    residual = target - (left @ core) @ right.T     if tangent:         row = row - core @ right.T  \n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='sfs/migration.py' s=open(p).read().replace('''    pops = list(aux[\\\"drift\\\"])     drift = [{pop: aux[\\\"drift\\\"][pop]} for pop in pops]     migrat\n  [",
+      "elapsed_sec": 345.64,
+      "job_name": "bme-sol-bme-233-bioinformati-fas-r0-a1-1798631778",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

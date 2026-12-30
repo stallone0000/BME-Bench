@@ -84,5 +84,5 @@ class SpatialLearner(nn.Module):
         raise NotImplementedError("Complete the calibrated spatial map")
 
     def recover(self, eeg, visible, fields, dynamics, sigma):
-        """Return this frame of shared and selected modes on the source clock."""
+        """Use self.front_end for the current frame. Return both mode banks."""
         raise NotImplementedError("Complete the inverse in SpatialLearner")

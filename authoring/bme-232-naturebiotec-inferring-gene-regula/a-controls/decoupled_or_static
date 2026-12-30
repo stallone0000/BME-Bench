@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+# Static program per source. Retain all possible hydraulic pulses.
+sed -i 's/^        child = lut.*/        child = old[parents]/' transfer.py
+grep -Fq 'child = old[parents]' transfer.py

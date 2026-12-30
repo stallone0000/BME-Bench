@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+# Treat residual polarity drift as a Gaussian random effect (correct
+# first two ordinary moments). Keep paired likelihood and both tanks.
+sed -i "/^def infer(case):/a\    v = case['shift']\n    case = dict(case,cov=case['cov']+v[:,:,None]*v[:,None,:],shift=np.zeros_like(v))" transfer.py

@@ -1,0 +1,153 @@
+*** Begin Patch
+*** Update File: diffusion.py
+@@
+     def resolve(self, profiles, batch):
+         """Infer time-dependent cell and capture marginals."""
+-        raise NotImplementedError
++        wells, visits, channels = batch["y"].shape
++        cell = np.empty((wells, visits, 3, 11, 2))
++        capture = np.empty((wells, visits, 3))
++        abundance = th.from_numpy(np.expm1(profiles))
++        matrices = list(zip(
++            th.from_numpy(batch["switch"]),
++            *th.from_numpy(batch["step"]).unbind(dim=1),
++        ))
++        prior = (th.from_numpy(batch["initial"]), *th.from_numpy(batch["prior"]).unbind(1))
++        gain = th.from_numpy(batch["gain"])
++        mix = th.from_numpy(batch["mix"])
++        background = th.from_numpy(batch["background"])
++        counts = th.from_numpy(batch["y"])
++        state_shape = (3, 22, 22, 22)
++        activity_shape = (3, 11, 2, 11, 2, 11, 2)
++        phase_index = th.arange(22) // 2
++        tiny = th.finfo(th.float64).tiny
++
++        def outer(factors):
++            mode, first, second, third = factors
++            return (
++                mode[:, :, None, None, None]
++                * first[:, None, :, None, None]
++                * second[:, None, None, :, None]
++                * third[:, None, None, None, :]
++            )
++
++        def move(message, transitions, backward=False):
++            # Apply the Kronecker factors as small matrix products along their axes.
++            for axis, transition in enumerate(transitions, start=1):
++                rows = message.movedim(axis, -1)
++                width = rows.shape[-1]
++                matrix = transition.T if backward else transition
++                result = rows.reshape(-1, width) @ matrix
++                message = result.reshape(rows.shape).movedim(-1, axis)
++            return message
++
++        def likelihood(block, obs, visit, supports):
++            panel = batch["panel"][visit]
++            measured = block[..., panel] * gain[visit]
++            weighted = measured[:, None] * mix[visit][None, :, :, None, None]
++            first, second, third = weighted.unbind(dim=2)
++            rate = (
++                first[:, :, :, None, None, :]
++                + second[:, :, None, :, None, :]
++                + third[:, :, None, None, :, :]
++                + background[visit]
++            )
++            # The omitted sum of log-factorials is constant across states.
++            log_weight = (rate.log().mul_(obs[:, None, None, None, None, :])
++                          .sub_(rate).sum(dim=-1))
++            mode, *lineages = supports
++            phase_support = [s.reshape(-1, 11, 2).any(-1) for s in lineages]
++            reachable = outer((mode, *phase_support))
++            log_weight.masked_fill_(~reachable, -th.inf)
++            return log_weight - log_weight.amax(dim=(1, 2, 3, 4), keepdim=True)
++
++        def record(joint, indices, visit):
++            for axis in range(1, 5):
++                marginal = joint.sum(dim=tuple(d for d in range(1, 5) if d != axis))
++                marginal /= marginal.sum(dim=1, keepdim=True).clamp_min(tiny)
++                if axis == 1:
++                    capture[indices, visit] = marginal.numpy()
++                else:
++                    cell[indices, visit, axis - 2] = marginal.reshape(-1, 11, 2).numpy()
++
++        def move_log(message, transitions, backward=False):
++            for axis, transition in enumerate(transitions, start=1):
++                matrix = transition.T if backward else transition
++                # Gather only as many incoming edges per state as the table needs.
++                degree = int((matrix > 0).sum(dim=0).max())
++                weights, sources = matrix.T.topk(degree, dim=1)
++                rows = message.movedim(axis, -1)
++                result = th.logsumexp(rows[..., sources] + weights.log(), dim=-1)
++                message = result.movedim(-1, axis)
++            return message
++
++        def recover_in_log_space(indices, factors, emissions):
++            # Keep the same model for wells whose total scaled evidence is too
++            # small to bound roundoff from discarded probability-space terms.
++            mode, first, second, third = [factor.log() for factor in factors]
++            message = (mode[:, :, None, None, None] + first[:, None, :, None, None]
++                       + second[:, None, None, :, None] + third[:, None, None, None, :])
++            forward = []
++            weights = []
++            for transitions, emission in zip(matrices, emissions):
++                weight = emission[:, :, phase_index][:, :, :, phase_index][
++                    :, :, :, :, phase_index
++                ]
++                weights.append(weight)
++                message = move_log(message, transitions) + weight
++                message -= message.amax(dim=(1, 2, 3, 4), keepdim=True)
++                forward.append(message)
++
++            future = th.zeros_like(message)
++            for visit in reversed(range(visits)):
++                joint = forward[visit] + future
++                joint -= joint.amax(dim=(1, 2, 3, 4), keepdim=True)
++                record(joint.exp(), indices, visit)
++                if visit:
++                    future = move_log(future + weights[visit], matrices[visit], backward=True)
++                    future -= future.amax(dim=(1, 2, 3, 4), keepdim=True)
++
++        for begin in range(0, wells, 24):
++            end = min(begin + 24, wells)
++            indices = np.arange(begin, end)
++            factors = (prior[0].expand(end - begin, -1), *(p[begin:end] for p in prior[1:]))
++            supports = [p > 0 for p in factors]
++            message = outer(factors)
++            forward, emissions, weights = [], [], []
++            log_evidence = th.zeros(end - begin, dtype=message.dtype)
++            for visit, transitions in enumerate(matrices):
++                supports = [
++                    (support[:, :, None] & (matrix > 0)).any(dim=1)
++                    for support, matrix in zip(supports, transitions)
++                ]
++                emission = likelihood(abundance[begin:end], counts[begin:end, visit],
++                                      visit, supports)
++                emissions.append(emission)
++                weight = emission.exp()[:, :, :, None, :, None, :, None]
++                weights.append(weight)
++
++                predicted = move(message, transitions)
++                message = (predicted.reshape(-1, *activity_shape) * weight).reshape(
++                    -1, *state_shape
++                )
++                scale = message.sum(dim=(1, 2, 3, 4), keepdim=True)
++                log_evidence += scale.flatten().log()
++                message /= scale.clamp_min(tiny)
++                forward.append(message)
++
++            future = th.ones_like(message)
++            for visit in reversed(range(visits)):
++                record(forward[visit] * future, indices, visit)
++                if visit:
++                    weighted_future = future.reshape(-1, *activity_shape) * weights[visit]
++                    future = move(weighted_future.reshape(-1, *state_shape),
++                                  matrices[visit], backward=True)
++                    future /= future.amax(dim=(1, 2, 3, 4), keepdim=True).clamp_min(tiny)
++
++            difficult = th.where(log_evidence < -500)[0]
++            for group in difficult.split(4):
++                if group.numel():
++                    recover_in_log_space(indices[group.numpy()], [p[group] for p in factors],
++                                         [emission[group] for emission in emissions])
++        return cell, capture
+*** End Patch

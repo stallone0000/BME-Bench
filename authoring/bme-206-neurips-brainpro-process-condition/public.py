@@ -16,15 +16,18 @@ for p in t.rglob('*'):
     assert not re.search(scan,str(p.relative_to(t))+'\n'+p.read_text(),re.I),p
     if p.suffix=='.py': ast.parse(p.read_text())
 doc=(e/'CONTRACT.md').read_text()
-caps=[list(map(float,line.strip('|').split('|')[-2:])) for line in doc.splitlines() if re.match(r'^\| (Combined|Shared|Selected|Increment|Features|Seam) ',line)]
-test=(t/'tests/run_verifier.py').read_text()
-for vals,key in zip(zip(*caps),['CEIL_POOLED','CEIL_REGIME']):
-    assert tuple(ast.literal_eval(re.search('^'+key+r' = dict\(zip\(AXIS_NAMES, (.+)\)\)$',test,re.M)[1]))==vals
-assert len(caps)==6 and '28 sessions per regime' in doc and 'WINDOWS_PER_REGIME = 28' in test
+caps=[list(map(float,line.strip('|').split('|')[-2:])) for line in doc.splitlines() if re.match(r'^\| (Combined|Slow|Rebound|Increment|Features|Seam) ',line)]
+test=(t/'tests/grade.py').read_text()
+constants={n.targets[0].id:ast.literal_eval(n.value) for n in ast.parse(test).body
+           if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name)
+           and n.targets[0].id in ('AXES','CEILINGS_POOLED','CEILINGS_REGIME','SESSIONS_PER_REGIME')}
+for vals,key in zip(zip(*caps),['CEILINGS_POOLED','CEILINGS_REGIME']):
+    assert tuple(constants[key][axis] for axis in constants['AXES'])==vals
+assert len(caps)==6 and '20 sessions per regime' in doc and constants['SESSIONS_PER_REGIME']==20
 with (a/'PUBLIC-HANDOFF.md').open('w') as f:
-    f.write('''# Round 1 public handoff
+    f.write('''# Round 2 public handoff
 
-The public set consists of the two task entry files and the complete environment tree. Paths below are relative to the task root. The verifier and reference solution are outside the build context. Only smoke.py supplies a public fixture, with two frames for a shape and finiteness check. CONTRACT.md describes the causal frame interface and both limits on each of six losses. The public set is self-contained.
+The public set consists of the two task entry files and the complete environment tree. Paths below are relative to the task root. The verifier and reference solution are outside the build context. Only smoke.py supplies a public fixture, with two frames for a shape and finiteness check. CONTRACT.md describes the causal frame interface, switched inputs, cable pickup, electrode rebound, DC feedback and both limits on each of six losses. A successful run covers all 240 sessions. The metadata tuple is set before each recover call. The reference clock, gain placement, two prehistory samples and the current crossbar convention apply even across a switch. The public set is self-contained.
 
 Review of file names and contents found zero paper, author, publication, repository, personal, host, shared-path or mirror leaks under the specified exclusion list. The institutional copyright and license terms remain byte-identical as required. No archive, hidden data, remote dependency, paper link, cache or symlink is included. No GPU slot is requested.
 

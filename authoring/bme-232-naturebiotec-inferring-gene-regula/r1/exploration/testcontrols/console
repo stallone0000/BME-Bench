@@ -1,0 +1,41 @@
+two_release
+Interface OK
+strong_competent_baseline
+Interface OK
+decoupled_or_static
+Interface OK
+marginal_map
+Interface OK
+    st = case['state']
+    d = case['w'].shape[1]
+    s = library(d,int(case['k'])).astype(float)
+    if "prior" not in st:
+        D = case['direction']
+        Q = (D.T@D)*graph(case['motif']).numpy()*case['smooth']
+        Q += np.diag((D**2*case['precision']).sum(0))
+        logp = -.5*((s@Q)*s).sum(1)
+        prior = np.exp(logp-logp.max())
+        a = np.arange(len(s))
+        b = a
+        tank,outlet = st["initial"]
+        p = np.repeat(case['start']*.5,2)[:,None]*prior
+        st['prior'] = prior
+    if "filter" in st:
+        a,b,p,tank,outlet = st['filter']
+    if case["source"] and not st.get("expanded"):
+            st["expanded"] = True
+            # Introduce the second context only once it can affect the sensor.
+            n = len(s)
+            prior = st['prior']
+            left = np.argsort(-p.sum(0))[:max(3,14000//n)]
+            right = np.arange(n)
+            p = (p[:,left,None]*prior[right]).reshape(12,-1)
+            a,b = a[left].repeat(len(right)),np.tile(right,len(left))
+    pred = predict(case,s)
+    mu = case['tf'] @ case['load']
+    inv = np.linalg.inv(np.linalg.cholesky(case['cov']))
+    burst = float(case['burst'])
+    for g,(alpha,beta) in enumerate(case['retain']):
+        tank = alpha*tank+(1-alpha)*case['source']
+        outlet = beta*outlet+(1-beta)*tank
+        if case["advance"] or g:
