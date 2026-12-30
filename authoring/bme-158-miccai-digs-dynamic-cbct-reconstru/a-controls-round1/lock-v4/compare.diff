@@ -1,0 +1,19 @@
+--- authoring/bme-158-miccai-digs-dynamic-cbct-reconstru/a-controls/lock-v4/verify_suite.py	2026-12-30 12:58:48.832356015 +0800
++++ tasks/bme-158-miccai-digs-dynamic-cbct-reconstru/tests/verify_suite.py	2026-12-30 13:00:46.230893576 +0800
+@@ -54,4 +54,4 @@
+     "tracking_mm": 3.07,
+-    "preview_mae": 0.0282,
+-    "jac_det_mae": 0.0615,
++    "preview_mae": 0.02442,
++    "jac_det_mae": 0.0639,
+ }
+@@ -64,2 +64,5 @@
+         return HALF_FAN_VOLUME_CEILING
++    if metric == "preview_mae":
++        # Relative line error with an absolute floor for low-attenuation fields.
++        return max(WORST_CASE_CEILINGS[metric], 0.0222 * scan_metrics["mean_clean_line"])
+     return WORST_CASE_CEILINGS[metric]
+@@ -728,2 +731,3 @@
+             "half_fan": bool(np.max(np.abs(scan["offDetector"][0])) > .20 * width),
++            "mean_clean_line": float(np.mean(gt["clean"], dtype=np.float64)),
+             "preview_mae": preview_mae,

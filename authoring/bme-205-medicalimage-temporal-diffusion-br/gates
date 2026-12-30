@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p recheck
+id=bme-205-medicalimage-temporal-diffusion-br
+docker build --tag "bmebench-a-$id:dev" "../../tasks/$id/environment"
+(cd "../../tasks/$id" && sha256sum solution/* tests/* environment/* instruction.md task.toml) >recheck/snapshot.sha256
+verify_twice() {
+  for n in 1 2; do
+    ./run oracle "$1$n" "$2"
+    grep -q 'pass=82/82 fail=0 reward=1.0' "recheck/$1$n.log"
+  done
+}
+controls() {
+  for kind in nop standalone_bypass decoupled_or_static strong_competent_baseline; do
+    ./run "$kind" "$kind"
+    grep -q 'reward=0.0' "recheck/$kind.log"
+  done
+}
+verify_twice dev "" &
+dev=$!
+verify_twice stress 5000000 &
+stress=$!
+controls &
+wrong=$!
+wait "$dev"
+wait "$stress"
+wait "$wrong"
+./docker bash -ec '/solution/solve.sh; python3 smoke.py; python3 /devdata/regression.py' >recheck/regcheck.log
+./docker bash -ec '/solution/solve.sh; python3 /devdata/profile_test.py' >recheck/profiles.log
+./docker bash -ec '/solution/solve.sh; python3 /devdata/validate_physics.py' >recheck/physics.log
+./docker bash -ec '/solution/solve.sh; python3 /devdata/motion_check.py' >recheck/motion.log
+python3 audit.py

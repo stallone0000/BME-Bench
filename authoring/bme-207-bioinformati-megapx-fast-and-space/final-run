@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p final-logs
+for mode in "$@"; do
+    args=()
+    case "$mode" in
+        dev*) run=reference;;
+        fresh*) run=reference; args+=("$PWD/fresh-final");;
+        blind*) run=reference; args+=("$PWD/blind");;
+        *) run="$mode";;
+    esac
+    ./launch "$run" "${args[@]}" > "final-logs/$mode.log" 2>&1
+    tail -4 "final-logs/$mode.log"
+done

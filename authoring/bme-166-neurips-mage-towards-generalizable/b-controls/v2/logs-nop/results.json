@@ -1,0 +1,179 @@
+{
+  "counts": {
+    "total": 15,
+    "pass": 8,
+    "fail": 7
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity_and_anti_bypass": {
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "determinism_and_state_isolation": {
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "hard_physical_invariants_and_resources": {
+      "pass": 3,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_36_40_32_balanced": {
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_40_40_44_high_skew": {
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_32_36_40_high_loading_low_bw": {
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_40_32_36_mid_scale_bottleneck": {
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "pooled_and_worst_period_slas": {
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    }
+  },
+  "resources": {
+    "worker_startup_sec": 0.8416,
+    "max_init_sec": 0.028915960807353258,
+    "max_call_sec": 0.0009548179805278778,
+    "peak_rss_mib": 535.59,
+    "total_elapsed_sec": 1.2886
+  },
+  "metrics": {
+    "recordings_ppm": {},
+    "periods_ppm": {}
+  },
+  "cases": [
+    {
+      "id": "static_hash_instrument.py",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "exact_match",
+      "metrics": {}
+    },
+    {
+      "id": "static_hash_layout.json",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "exact_match",
+      "metrics": {}
+    },
+    {
+      "id": "static_hash_frozen.bin",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "exact_match",
+      "metrics": {}
+    },
+    {
+      "id": "static_backbone_prefix",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "prefix_exact_match",
+      "metrics": {}
+    },
+    {
+      "id": "worker_startup",
+      "family": "hard_physical_invariants_and_resources",
+      "passed": true,
+      "detail": "started_in_0.842s",
+      "metrics": {
+        "elapsed_sec": 0.8416,
+        "limit_sec": 30.0
+      }
+    },
+    {
+      "id": "init_instrument_det_run0",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "verified_in_0.029s",
+      "metrics": {
+        "elapsed_sec": 0.0289
+      }
+    },
+    {
+      "id": "call_det_run0_e0",
+      "family": "hard_physical_invariants_and_resources",
+      "passed": false,
+      "detail": "receiver_exception:NotImplementedError: missing EEG receiver",
+      "metrics": {}
+    },
+    {
+      "id": "determinism_check_completed",
+      "family": "determinism_and_state_isolation",
+      "passed": false,
+      "detail": "aborted_during_determinism_check",
+      "metrics": {}
+    },
+    {
+      "id": "sla_36,40,32_unrun",
+      "family": "regime_36_40_32_balanced",
+      "passed": false,
+      "detail": "aborted_before_recordings",
+      "metrics": {}
+    },
+    {
+      "id": "sla_40,40,44_unrun",
+      "family": "regime_40_40_44_high_skew",
+      "passed": false,
+      "detail": "aborted_before_recordings",
+      "metrics": {}
+    },
+    {
+      "id": "sla_32,36,40_unrun",
+      "family": "regime_32_36_40_high_loading_low_bw",
+      "passed": false,
+      "detail": "aborted_before_recordings",
+      "metrics": {}
+    },
+    {
+      "id": "sla_40,32,36_unrun",
+      "family": "regime_40_32_36_mid_scale_bottleneck",
+      "passed": false,
+      "detail": "aborted_before_recordings",
+      "metrics": {}
+    },
+    {
+      "id": "sla_pooled_worst_unrun",
+      "family": "pooled_and_worst_period_slas",
+      "passed": false,
+      "detail": "aborted_before_recordings",
+      "metrics": {}
+    },
+    {
+      "id": "resource_peak_rss",
+      "family": "hard_physical_invariants_and_resources",
+      "passed": true,
+      "detail": "peak_rss=535.59MiB<=limit=3072.0MiB",
+      "metrics": {
+        "peak_rss_mib": 535.59,
+        "limit_mib": 3072.0
+      }
+    },
+    {
+      "id": "resource_total_time",
+      "family": "hard_physical_invariants_and_resources",
+      "passed": true,
+      "detail": "total=1.29s<=limit=560.0s",
+      "metrics": {
+        "total_elapsed_sec": 1.289,
+        "limit_sec": 560.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+#!/bin/bash
+set -eu
+bash /controls/repair.sh
+cat >> inference.py <<'PY'
+
+def recover(case):
+    # Independent microstate and contact draws with exact mean one-step
+    # code transitions. Keep the lagged waveform model, smooth the chain.
+    L = likelihood(case)
+    T,B,H,N,_ = L.shape
+    def stationary(P):
+        return np.linalg.matrix_power(P,200)[0]
+    S = stationary(case['renew'])*(case['dwell']@np.arange(1,5))
+    S /= S.sum()
+    C = stationary(np.einsum('s,shj->hj', S,case['contact']))
+    P = np.einsum('s,sij->ij',S,case['source'])
+    edges = np.einsum('h,tbhij->tbij', C,L)*P
+    a = np.broadcast_to(case['p0']@case['init'],(B,1,N))
+    Z = []
+    for edge in edges:
+        Z.append(a)
+        a = a @ edge
+        a = a/a.sum(-1,keepdims=True)
+    b = np.ones((B,N,1))
+    for t in reversed(range(T)):
+        e = edges[t].copy()
+        q = e*Z[t].transpose(0,2,1)*b.transpose(0,2,1)
+        edges[t] = q/q.sum((1,2),keepdims=True)
+        b = e@b
+        b /= b.sum(1,keepdims=True)
+    return edges.swapaxes(0,1)
+PY

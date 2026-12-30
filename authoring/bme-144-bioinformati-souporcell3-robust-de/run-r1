@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+a=$(cd "$(dirname "$0")" && pwd)
+id=$(basename "$a")
+t=$(cd "$a/../../tasks/$id" && pwd)
+mode=$1
+dest="$a/r1-results/$2"
+mkdir -p "$dest"
+cp -a "$t/tests" "$dest/"
+if [[ ${3:-0} != 0 ]]; then
+  printf '\nfor config in EXPERIMENTS:\n    config["seed"] += %d\n' "$3" >> "$dest/tests/hidden_suite.py"
+fi
+src="$a/a-controls/$mode"
+[[ "$mode" == oracle ]] && src="$t/solution"
+sha256sum "$src"/* "$dest"/tests/* > "$dest/digests"
+docker run --rm --network none --memory 4g --memory-swap 4g --cpus 2 \
+  -v "$dest/tests:/tests:ro" -v "$dest:/logs/verifier" -v "$src:/solution:ro" \
+  "bmebench-a-$id:r1" bash -ec '
+    bash /solution/solve.sh
+    python3 smoke.py
+    /tests/test.sh
+    cat /logs/verifier/reward.txt
+    tail -16 /logs/verifier/results.json' | tee "$dest/run.log"

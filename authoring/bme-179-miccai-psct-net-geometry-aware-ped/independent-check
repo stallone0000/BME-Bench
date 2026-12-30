@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+cp "$t"/tests/* "$a/independent/"
+sed -i "s/seed=187101/seed=$1/" "$a/independent/evaluate.py"

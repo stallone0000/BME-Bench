@@ -1,0 +1,37 @@
+#!/bin/bash
+set -euo pipefail
+a=$(cd "$(dirname "$0")" && pwd)
+id=$(basename "$a")
+t=$(cd "$a/../../tasks/$id" && pwd)
+mode=$1
+dest="$a/repair-results/$2"
+mkdir -p "$dest"
+tests="$t/tests"
+if [[ $2 == fresh* || $2 == holdout* ]]; then
+    seed=330170923
+    if [[ $2 == holdout* ]]; then seed=731905241; fi
+    if [[ $2 == holdout-b* ]]; then seed=248136579; fi
+    if [[ $2 == holdout-c* ]]; then seed=640285713; fi
+    if [[ $2 == holdout-d* ]]; then seed=574821603; fi
+    sed "s/^BASE_SEED = 918273645$/BASE_SEED = $seed/" "$tests/hidden_suite.py" > "$dest/hidden_suite.py"
+    override=(-v "$dest/hidden_suite.py:/tests/hidden_suite.py:ro")
+else
+    override=()
+fi
+src="$a/a-controls/$mode"
+if [[ "$mode" == eval ]]; then src="$a/repair-results/eval"; fi
+[[ "$mode" == oracle ]] && src="$t/solution"
+sha256sum "$src"/* "$tests"/* > "$dest/digests"
+affinity=()
+if [[ $2 == timing* || $2 == holdout ]]; then
+    affinity=(--cpuset-cpus 5-9,15-19)
+    if [[ $2 == timing-two ]]; then affinity=(--cpuset-cpus 5,16); fi
+fi
+docker run --rm --network none --memory 3g --memory-swap 3g --cpus 2 "${affinity[@]}" \
+    -v "$tests:/tests:ro" "${override[@]}" -v "$dest:/logs/verifier" -v "$src:/solution:ro" \
+    "bmebench-a-$id:dev" bash -ec '
+    bash /solution/solve.sh
+    python3 smoke.py
+    time /tests/test.sh
+    cat /logs/verifier/reward.txt
+    tail -16 /logs/verifier/results.json' 2>&1 | tee "$dest/run.log"

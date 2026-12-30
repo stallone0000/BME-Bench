@@ -1,0 +1,37 @@
+#!/bin/bash
+set -eu
+bash /solution/solve.sh
+# Exact posterior model. Quantize each marker pattern independently with
+# weighted facility location, then refit masses for the complete assay tree.
+sed -i '/^    menu={}/,$d' /workspace/v_optimizer.py
+cat >> /workspace/v_optimizer.py <<'PY'
+    # Start with the weighted medoid of each occupied class. Add the point
+    # that most reduces expected weighted nearest-representative distortion.
+    # Limit pairwise workspace on large classes with a deterministic shortlist.
+    candidates=[]
+    for a,r in enumerate(rows):
+        pool=r
+        if len(r)>128:
+            pool=np.unique(np.r_[r[np.argsort(sq[r])[:32]], r[np.linspace(0,len(r)-1,96,dtype=int)]])
+        dist=np.maximum(0.,sq[pool,None]+sq[r]-2*F[pool]@F[r].T)
+        near=np.maximum(0.,sq[ids[a]]+sq[r]-2*F[r]@F[ids[a]])
+        candidates.append((r,pool,dist,near))
+    for size in range(m,min(12,h)):
+        best=-1.
+        for a,(r,pool,dist,near) in enumerate(candidates):
+            gain=np.maximum(near-dist,0.)@(q[r]/mass[a])
+            i=gain.argmax()
+            if gain[i]>best:
+                best=gain[i]
+                chosen=pool[i]
+                update=(near,dist[i])
+        if best<=1e-13:break
+        np.minimum(*update,out=update[0])
+        ids=np.append(ids,chosen)
+    ids,w=fit(ids)
+    panel=[(Y[j].tolist(),float(v*mass[group[j]])) for j,v in zip(ids,w)]
+    return {len(panel):(0.,panel)}
+
+def allocate(menus):
+    return [next(iter(menu.values()))[1] for menu in menus]
+PY

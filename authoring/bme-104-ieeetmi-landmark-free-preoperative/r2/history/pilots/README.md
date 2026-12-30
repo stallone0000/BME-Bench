@@ -1,0 +1,1 @@
+Development snapshots only. The first timing pilots predate the swept transition check. The accelerated pilot includes this check and precedes calibration of the final accuracy ceilings. Scripts here are records of intermediate edits and are superseded by the frozen task. Use r2/reproduce.sh from the benchmark root to check the release.

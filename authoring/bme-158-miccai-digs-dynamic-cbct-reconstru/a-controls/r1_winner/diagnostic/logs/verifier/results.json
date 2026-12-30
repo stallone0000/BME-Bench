@@ -1,0 +1,156 @@
+{
+  "counts": {
+    "total": 8,
+    "pass": 4,
+    "fail": 4
+  },
+  "reward": 0.0,
+  "elapsed_sec": 82.13470259029418,
+  "families": {
+    "unit_ffd_and_integration": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1
+    },
+    "panel_stream_causality": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "irregular_respiratory_fullfan": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "pooled_dual_lock": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "repeatability_and_resources": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "ffd_float64_reference_all_modes",
+      "family": "unit_ffd_and_integration",
+      "passed": true,
+      "metrics": {
+        "max_disp_err": 7.287359755827477e-08,
+        "max_k_err": 1.9205771328856258e-07,
+        "max_clamp_err": 0.0,
+        "err_10ch": 4.502437772613277e-08,
+        "affine_disp_err": 4.29153442504937e-08,
+        "affine_k_err": 8.583068855649856e-08
+      }
+    },
+    {
+      "id": "ffd_autograd_directional",
+      "family": "unit_ffd_and_integration",
+      "passed": true,
+      "metrics": {
+        "rel_err_points": 0.0013849609375,
+        "rel_err_ctrl": 0.0003491353155339806
+      }
+    },
+    {
+      "id": "gaussian_model_render_query_integration",
+      "family": "unit_ffd_and_integration",
+      "passed": false,
+      "error": "Relative opacity error under material transport: 0.15531569719314575\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 706, in check_stage1_ffd_and_integration\n    assert err <= 1e-4, f\"Relative opacity error under material transport: {err}\"\n           ^^^^^^^^^^^\nAssertionError: Relative opacity error under material transport: 0.15531569719314575\n"
+    },
+    {
+      "id": "panel_stream_causality_isolation",
+      "family": "panel_stream_causality",
+      "passed": true,
+      "metrics": {
+        "max_prefix_diff": 0.0,
+        "max_isolation_diff": 0.0
+      }
+    },
+    {
+      "id": "scan_01_resp_amp_mod",
+      "family": "irregular_respiratory_fullfan",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": true,
+        "dynamic_backward": true,
+        "panel_parity": true,
+        "gaussian_budget_schema": true,
+        "ffd_antibypass": true,
+        "fd_jacobian_consistency": true,
+        "canonical_zero_mean_gauge": true,
+        "diffeomorphic_safety": true,
+        "sla_vol_rmse_e3": true,
+        "sla_moving_dssim": true,
+        "sla_heldout_proj_nrmse_pct": false,
+        "sla_tracking_mm": true,
+        "sla_preview_peak5": false,
+        "sla_jac_det_mae": true
+      },
+      "metrics": {
+        "preview_peak5": 0.2754032361078394,
+        "mean_clean_line": 0.719089686870575,
+        "cli_elapsed_sec": 73.51959412172437,
+        "raster_deform_jac_cuda_calls": 3648,
+        "raster_deform_jac_nonidentity_calls": 3645,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 7500,
+        "fd_rel_err": 2.901456199096695e-06,
+        "zero_disp_max": 0.0,
+        "zero_k_max": 0.0,
+        "gauge_max_mm": 2.349946107779102e-07,
+        "det_min_all": 0.6603196383955103,
+        "det_max_all": 1.3840549023088966,
+        "vol_rmse_e3": 1.499837075243704,
+        "moving_dssim": 0.16005941687263914,
+        "heldout_proj_nrmse_pct": 10.077405755124891,
+        "dvf_epe_mm": 2.902954542802104,
+        "tumor_tre_mm": 2.759236614088761,
+        "tracking_mm": 2.8813968534951027,
+        "jac_det_mae": 0.057742783355509274,
+        "vol_rmse_e3_ceiling": 1.8,
+        "preview_peak5_ceiling": 0.02442
+      }
+    },
+    {
+      "id": "pooled_dual_lock_12_scans",
+      "family": "pooled_dual_lock",
+      "passed": false,
+      "metrics": {},
+      "checks": {},
+      "error": "Only 1/12 scans produced complete metrics"
+    },
+    {
+      "id": "repeatability_seed0",
+      "family": "repeatability_and_resources",
+      "passed": false,
+      "metrics": {},
+      "checks": {},
+      "error": "scan_01 failed; repeatability check skipped"
+    },
+    {
+      "id": "resource_memory_budget",
+      "family": "repeatability_and_resources",
+      "metrics": {
+        "worker_peak_rss_gib": 2.0214385986328125,
+        "worker_peak_cuda_gib": 0.10234785079956055,
+        "eval_peak_cuda_gib": 0.19191455841064453,
+        "combined_mem_gib": 2.213353157043457,
+        "total_verifier_sec": 81.16860840143636
+      },
+      "checks": {
+        "combined_le_3gib": true,
+        "worker_cuda_le_2gib": true,
+        "eval_cuda_le_2gib": true
+      },
+      "passed": true
+    }
+  ]
+}

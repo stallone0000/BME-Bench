@@ -1,0 +1,70 @@
+cp wbc/control_node.py /tmp/control_before_recovery.py
+cp wbc/cosserat.py /tmp/cosserat_before_trend.py
+python3 - <<'PY'
+from pathlib import Path
+p=Path('wbc/control_node.py')
+s=p.read_text()
+s=s.replace('def _clearance(body, zones, jacobian=None):','def _clearance(body, zones, jacobian=None, full=False):')
+s=s.replace('    return gaps, np.einsum("ij,ijk->ik", normal, point_jac)','    gap_jac = np.einsum("ij,ijk->ik", normal, point_jac)\n    if full:\n        return gaps, gap_jac, point_jac, normal, segment[index]\n    return gaps, gap_jac')
+s=s.replace('    def _evaluate(self, step, linearize=False):','    def _evaluate(self, step, linearize=False, geometry=False):')
+s=s.replace('            gaps, gap_jac = _clearance(body, self._zones, jac)','            clear = _clearance(body, self._zones, jac, full=geometry)\n            gaps, gap_jac = clear[:2]')
+s=s.replace('aim_scale = 30. * .70','aim_scale = 30. * .80')
+s=s.replace('        return residual, jacobian, soft, soft_jac\n','        if geometry:\n            return residual, jacobian, soft, soft_jac, clear\n        return residual, jacobian, soft, soft_jac\n')
+start=s.index('        step = np.clip(self._previous, lower, upper)\n')
+end=s.index('        self._previous = step',start)
+s=s[:start]+'''        step = self._refine(np.clip(self._previous, lower, upper), lower, upper)
+        if frame.k < 18:
+            step = self._recover_approach(step, lower, upper)
+'''+s[end:]
+s+='''
+    def _refine(self, step, lower, upper, iterations=6):
+        for _ in range(iterations):
+            residual, jac, soft, soft_jac = self._evaluate(step, linearize=True)
+            direction = _linear_step(residual, jac, soft, soft_jac, lower - step, upper - step)
+            if np.max(np.abs(direction)) < .001:
+                break
+            positive = np.maximum(0., soft)
+            merit = residual @ residual + positive @ positive
+            for fraction in (1., .5, .25, .125, .0625):
+                candidate = np.clip(step + fraction * direction, lower, upper)
+                if self._evaluate(candidate) < merit - 1.e-8:
+                    step = candidate
+                    break
+            else:
+                break
+        return step
+
+    def _recover_approach(self, step, lower, upper):
+        # A clearance gradient is radial. If it opposes the tip correction,
+        # trial motions tangential to the sphere can reveal a different route.
+        residual, jac, soft, soft_jac, geometry = self._evaluate(step, linearize=True, geometry=True)
+        gaps, _, point_jac, normal, segment = geometry
+        if np.linalg.norm(residual[:3]) < 2. or np.all(gaps > self._required + .9):
+            return step
+
+        positive = np.maximum(0., soft)
+        best_value = residual @ residual + positive @ positive
+        best = step
+        for index in np.flatnonzero(gaps < self._required + .9):
+            tangent = np.cross(normal[index], segment[index])
+            tangent /= max(np.linalg.norm(tangent), 1.e-9)
+            for sign in (-1., 1.):
+                trial_jac = 3. * point_jac[index]
+                trial_residual = -3. * sign * 4. * tangent
+                direction = _linear_step(
+                    np.r_[residual[:6] * .24, residual[6:], trial_residual],
+                    np.vstack((jac[:6] * .24, jac[6:], trial_jac)),
+                    soft[-2:], soft_jac[-2:], lower - step, upper - step)
+                candidate = np.clip(step + direction, lower, upper)
+                value = self._evaluate(candidate)
+                if value < best_value:
+                    best, best_value = candidate, value
+
+        if best is step:
+            return step
+        return self._refine(best, lower, upper, iterations=3)
+'''
+p.write_text(s)
+PY
+python3 smoke.py
+OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace python3 /tmp/check_probe.py 4 .045 8.5 .008 4.5 .2 debug

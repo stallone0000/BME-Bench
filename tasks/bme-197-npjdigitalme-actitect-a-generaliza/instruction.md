@@ -1,0 +1,5 @@
+A sleep lab uses a wrist accelerometer and a synchronized reference on the bed. Vibration can mimic nocturnal movement, especially when the wrist rolls. The existing front end also assumes factory calibration and a stable clock. Its downstream detector can merge brief twitches, invent bouts in quiet intervals or distort their energy.
+
+Repair both stages in `/workspace/wrist/calibration.py` and `/workspace/wrist/resampling.py`. Recover a calibrated, gravity-inclusive wrist trajectory on the common time grid. Preserve small physiological oscillations, burst timing and amplitude while rejecting bed motion and sensor artifacts. The existing downstream code will measure the consequences for each recording. This is an offline engineering study with physical phantoms. No diagnosis or classifier is requested.
+
+Read `/workspace/CONTRACT.md` for the two function interfaces, sensor assumptions, protected files and scoring rules. Run `python3 smoke.py` in `/workspace` for an interface check. The smoke example has no accuracy assertions. Leave your implementation in the package.

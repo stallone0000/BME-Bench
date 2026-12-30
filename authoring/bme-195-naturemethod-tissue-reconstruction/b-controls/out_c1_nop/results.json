@@ -1,0 +1,924 @@
+{
+  "counts": {
+    "total": 81,
+    "pass": 14,
+    "fail": 67
+  },
+  "reward": 0.0,
+  "families": {
+    "F01_deliverable_integrity": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    },
+    "F02_anti_bypass_architecture": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "F03_interface_readonly_boundaries": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "F04_causal_evidence_boundaries": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1
+    },
+    "F05_symmetry_determinism_isolation": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "R01_cortical_aniso": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R02_central_dropout": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R03_unilateral_loss": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R04_sparse_anchors": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R05_heavy_confounders": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R06_annulus_lumen": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R07_extreme_efficiency": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R08_high_ambient": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R09_low_gene_panel": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R10_heteroscedastic_noise": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R11_large_dense": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R12_extreme_warp_offcenter": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "POOLED_SLA": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "F06_resource_and_thread_budget": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "immutable_harness_files_unchanged",
+      "family": "F01_deliverable_integrity",
+      "pass": true,
+      "details": {
+        "models/__init__.py": {
+          "ok": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "models/engine.py": {
+          "ok": true,
+          "sha256": "de181474dc6ec97f1a45c854b06004587b32f3c0a5e1bfe70e7e1756db6f3f0d"
+        },
+        "models/sampling.py": {
+          "ok": true,
+          "sha256": "6d54c55d94c833d70ab1649dc8be83ce0431e25cae6aba76c459571ad7f720a4"
+        }
+      }
+    },
+    {
+      "id": "both_deliverables_edited",
+      "family": "F01_deliverable_integrity",
+      "pass": false,
+      "details": {
+        "models/self_attention.py": {
+          "differs_from_starter": false,
+          "sha256": "e61366e8d7881b2baae62fdda9b80b0dbaa7dc5fd0f776840a659e85cba77b04"
+        },
+        "models/model.py": {
+          "differs_from_starter": false,
+          "sha256": "0e8dd58136872eb9db17ee76d4e524501fe8a4c4679de90574629ad49657d1da"
+        }
+      }
+    },
+    {
+      "id": "isolated_import_ok",
+      "family": "F02_anti_bypass_architecture",
+      "pass": true,
+      "details": {
+        "has_SelfAttention": true,
+        "has_Model": true
+      }
+    },
+    {
+      "id": "self_attention_runtime_executed",
+      "family": "F02_anti_bypass_architecture",
+      "pass": true,
+      "details": {
+        "init": 1,
+        "methods": 17,
+        "computed_state": false
+      }
+    },
+    {
+      "id": "boundary_min_envelope",
+      "family": "F03_interface_readonly_boundaries",
+      "pass": true,
+      "details": {
+        "m": 24,
+        "q": 100,
+        "g": 48,
+        "max_abs_final": 0.20847199889740908
+      }
+    },
+    {
+      "id": "boundary_max_envelope",
+      "family": "F03_interface_readonly_boundaries",
+      "pass": true,
+      "details": {
+        "m": 128,
+        "q": 256,
+        "g": 160,
+        "max_abs_final": 0.39751999627912665
+      }
+    },
+    {
+      "id": "boundary_edge_coords",
+      "family": "F03_interface_readonly_boundaries",
+      "pass": true,
+      "details": {
+        "m": 40,
+        "q": 104,
+        "g": 64,
+        "max_abs_final": 0.08190145076203993
+      }
+    },
+    {
+      "id": "zero_lookahead_t8",
+      "family": "F04_causal_evidence_boundaries",
+      "pass": true,
+      "details": {
+        "max_abs_diff_t8": 0.0
+      }
+    },
+    {
+      "id": "zero_lookahead_t7_to_t5",
+      "family": "F04_causal_evidence_boundaries",
+      "pass": true,
+      "details": {
+        "max_abs_diff_t7_t6_t5": 0.0
+      }
+    },
+    {
+      "id": "assimilates_broad_and_narrow",
+      "family": "F04_causal_evidence_boundaries",
+      "pass": false,
+      "details": {
+        "broad_response_max_diff": 0.0,
+        "narrow_response_max_diff": 0.0
+      }
+    },
+    {
+      "id": "determinism_and_no_cross_section_leak",
+      "family": "F05_symmetry_determinism_isolation",
+      "pass": true,
+      "details": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "id": "label_id_magnitude_invariance",
+      "family": "F05_symmetry_determinism_isolation",
+      "pass": true,
+      "details": {
+        "mean_coord_diff": 0.0
+      }
+    },
+    {
+      "id": "row_order_permutation_equivariance",
+      "family": "F05_symmetry_determinism_isolation",
+      "pass": true,
+      "details": {
+        "mean_coord_diff": 2.5183276365467774e-08
+      }
+    },
+    {
+      "id": "R01_cortical_aniso_molecular",
+      "family": "R01_cortical_aniso",
+      "pass": false,
+      "details": {
+        "value": 0.2607087944700305,
+        "ceiling": 0.056,
+        "headroom_pct": -365.55
+      }
+    },
+    {
+      "id": "R01_cortical_aniso_broad",
+      "family": "R01_cortical_aniso",
+      "pass": false,
+      "details": {
+        "value": 0.16283414698385762,
+        "ceiling": 0.0131,
+        "headroom_pct": -1143.01
+      }
+    },
+    {
+      "id": "R01_cortical_aniso_localization",
+      "family": "R01_cortical_aniso",
+      "pass": false,
+      "details": {
+        "value": 0.26070879467183106,
+        "ceiling": 0.01625,
+        "headroom_pct": -1504.36
+      }
+    },
+    {
+      "id": "R01_cortical_aniso_contact",
+      "family": "R01_cortical_aniso",
+      "pass": false,
+      "details": {
+        "value": 0.9503787878787879,
+        "ceiling": 0.153,
+        "headroom_pct": -521.16
+      }
+    },
+    {
+      "id": "R01_cortical_aniso_local_len",
+      "family": "R01_cortical_aniso",
+      "pass": false,
+      "details": {
+        "value": 0.05473431156695341,
+        "ceiling": 0.0127,
+        "headroom_pct": -330.98
+      }
+    },
+    {
+      "id": "R02_central_dropout_molecular",
+      "family": "R02_central_dropout",
+      "pass": false,
+      "details": {
+        "value": 0.28170792098102077,
+        "ceiling": 0.056,
+        "headroom_pct": -403.05
+      }
+    },
+    {
+      "id": "R02_central_dropout_broad",
+      "family": "R02_central_dropout",
+      "pass": false,
+      "details": {
+        "value": 0.18840206736480858,
+        "ceiling": 0.0131,
+        "headroom_pct": -1338.18
+      }
+    },
+    {
+      "id": "R02_central_dropout_localization",
+      "family": "R02_central_dropout",
+      "pass": false,
+      "details": {
+        "value": 0.28170792089754176,
+        "ceiling": 0.01625,
+        "headroom_pct": -1633.59
+      }
+    },
+    {
+      "id": "R02_central_dropout_contact",
+      "family": "R02_central_dropout",
+      "pass": false,
+      "details": {
+        "value": 0.9503571428571427,
+        "ceiling": 0.153,
+        "headroom_pct": -521.15
+      }
+    },
+    {
+      "id": "R02_central_dropout_local_len",
+      "family": "R02_central_dropout",
+      "pass": false,
+      "details": {
+        "value": 0.07439170400380793,
+        "ceiling": 0.0127,
+        "headroom_pct": -485.76
+      }
+    },
+    {
+      "id": "R03_unilateral_loss_molecular",
+      "family": "R03_unilateral_loss",
+      "pass": false,
+      "details": {
+        "value": 0.28759051792203816,
+        "ceiling": 0.056,
+        "headroom_pct": -413.55
+      }
+    },
+    {
+      "id": "R03_unilateral_loss_broad",
+      "family": "R03_unilateral_loss",
+      "pass": false,
+      "details": {
+        "value": 0.1392567951232539,
+        "ceiling": 0.0131,
+        "headroom_pct": -963.03
+      }
+    },
+    {
+      "id": "R03_unilateral_loss_localization",
+      "family": "R03_unilateral_loss",
+      "pass": false,
+      "details": {
+        "value": 0.28759051761485266,
+        "ceiling": 0.01625,
+        "headroom_pct": -1669.79
+      }
+    },
+    {
+      "id": "R03_unilateral_loss_contact",
+      "family": "R03_unilateral_loss",
+      "pass": false,
+      "details": {
+        "value": 0.9507352941176471,
+        "ceiling": 0.153,
+        "headroom_pct": -521.4
+      }
+    },
+    {
+      "id": "R03_unilateral_loss_local_len",
+      "family": "R03_unilateral_loss",
+      "pass": false,
+      "details": {
+        "value": 0.06138865501290983,
+        "ceiling": 0.0127,
+        "headroom_pct": -383.38
+      }
+    },
+    {
+      "id": "R04_sparse_anchors_molecular",
+      "family": "R04_sparse_anchors",
+      "pass": false,
+      "details": {
+        "value": 0.21399656186861743,
+        "ceiling": 0.056,
+        "headroom_pct": -282.14
+      }
+    },
+    {
+      "id": "R04_sparse_anchors_broad",
+      "family": "R04_sparse_anchors",
+      "pass": false,
+      "details": {
+        "value": 0.1090603519238458,
+        "ceiling": 0.0131,
+        "headroom_pct": -732.52
+      }
+    },
+    {
+      "id": "R04_sparse_anchors_localization",
+      "family": "R04_sparse_anchors",
+      "pass": false,
+      "details": {
+        "value": 0.21399656191300034,
+        "ceiling": 0.01625,
+        "headroom_pct": -1216.9
+      }
+    },
+    {
+      "id": "R04_sparse_anchors_contact",
+      "family": "R04_sparse_anchors",
+      "pass": false,
+      "details": {
+        "value": 0.9507857142857142,
+        "ceiling": 0.153,
+        "headroom_pct": -521.43
+      }
+    },
+    {
+      "id": "R04_sparse_anchors_local_len",
+      "family": "R04_sparse_anchors",
+      "pass": false,
+      "details": {
+        "value": 0.0563236927639583,
+        "ceiling": 0.0127,
+        "headroom_pct": -343.49
+      }
+    },
+    {
+      "id": "R05_heavy_confounders_molecular",
+      "family": "R05_heavy_confounders",
+      "pass": false,
+      "details": {
+        "value": 0.2837423122474395,
+        "ceiling": 0.056,
+        "headroom_pct": -406.68
+      }
+    },
+    {
+      "id": "R05_heavy_confounders_broad",
+      "family": "R05_heavy_confounders",
+      "pass": false,
+      "details": {
+        "value": 0.15389989101645704,
+        "ceiling": 0.0131,
+        "headroom_pct": -1074.81
+      }
+    },
+    {
+      "id": "R05_heavy_confounders_localization",
+      "family": "R05_heavy_confounders",
+      "pass": false,
+      "details": {
+        "value": 0.28374231187075905,
+        "ceiling": 0.01625,
+        "headroom_pct": -1646.11
+      }
+    },
+    {
+      "id": "R05_heavy_confounders_contact",
+      "family": "R05_heavy_confounders",
+      "pass": false,
+      "details": {
+        "value": 0.9547142857142857,
+        "ceiling": 0.153,
+        "headroom_pct": -524.0
+      }
+    },
+    {
+      "id": "R05_heavy_confounders_local_len",
+      "family": "R05_heavy_confounders",
+      "pass": false,
+      "details": {
+        "value": 0.062399961486045895,
+        "ceiling": 0.0127,
+        "headroom_pct": -391.34
+      }
+    },
+    {
+      "id": "R06_annulus_lumen_molecular",
+      "family": "R06_annulus_lumen",
+      "pass": false,
+      "details": {
+        "value": 0.3332153232311771,
+        "ceiling": 0.056,
+        "headroom_pct": -495.03
+      }
+    },
+    {
+      "id": "R06_annulus_lumen_broad",
+      "family": "R06_annulus_lumen",
+      "pass": false,
+      "details": {
+        "value": 0.23455659328007433,
+        "ceiling": 0.0131,
+        "headroom_pct": -1690.51
+      }
+    },
+    {
+      "id": "R06_annulus_lumen_localization",
+      "family": "R06_annulus_lumen",
+      "pass": false,
+      "details": {
+        "value": 0.33321532280142957,
+        "ceiling": 0.01625,
+        "headroom_pct": -1950.56
+      }
+    },
+    {
+      "id": "R06_annulus_lumen_contact",
+      "family": "R06_annulus_lumen",
+      "pass": false,
+      "details": {
+        "value": 0.9587142857142856,
+        "ceiling": 0.153,
+        "headroom_pct": -526.61
+      }
+    },
+    {
+      "id": "R06_annulus_lumen_local_len",
+      "family": "R06_annulus_lumen",
+      "pass": false,
+      "details": {
+        "value": 0.07033768304978136,
+        "ceiling": 0.0127,
+        "headroom_pct": -453.84
+      }
+    },
+    {
+      "id": "R07_extreme_efficiency_molecular",
+      "family": "R07_extreme_efficiency",
+      "pass": false,
+      "details": {
+        "value": 0.308838215074323,
+        "ceiling": 0.056,
+        "headroom_pct": -451.5
+      }
+    },
+    {
+      "id": "R07_extreme_efficiency_broad",
+      "family": "R07_extreme_efficiency",
+      "pass": false,
+      "details": {
+        "value": 0.2172524293996468,
+        "ceiling": 0.0131,
+        "headroom_pct": -1558.42
+      }
+    },
+    {
+      "id": "R07_extreme_efficiency_localization",
+      "family": "R07_extreme_efficiency",
+      "pass": false,
+      "details": {
+        "value": 0.30883821447233545,
+        "ceiling": 0.01625,
+        "headroom_pct": -1800.54
+      }
+    },
+    {
+      "id": "R07_extreme_efficiency_contact",
+      "family": "R07_extreme_efficiency",
+      "pass": false,
+      "details": {
+        "value": 0.950294117647059,
+        "ceiling": 0.153,
+        "headroom_pct": -521.11
+      }
+    },
+    {
+      "id": "R07_extreme_efficiency_local_len",
+      "family": "R07_extreme_efficiency",
+      "pass": false,
+      "details": {
+        "value": 0.07691757140301746,
+        "ceiling": 0.0127,
+        "headroom_pct": -505.65
+      }
+    },
+    {
+      "id": "R08_high_ambient_molecular",
+      "family": "R08_high_ambient",
+      "pass": false,
+      "details": {
+        "value": 0.2953206706572119,
+        "ceiling": 0.056,
+        "headroom_pct": -427.36
+      }
+    },
+    {
+      "id": "R08_high_ambient_broad",
+      "family": "R08_high_ambient",
+      "pass": false,
+      "details": {
+        "value": 0.16800873738515126,
+        "ceiling": 0.0131,
+        "headroom_pct": -1182.51
+      }
+    },
+    {
+      "id": "R08_high_ambient_localization",
+      "family": "R08_high_ambient",
+      "pass": false,
+      "details": {
+        "value": 0.29532066979360727,
+        "ceiling": 0.01625,
+        "headroom_pct": -1717.36
+      }
+    },
+    {
+      "id": "R08_high_ambient_contact",
+      "family": "R08_high_ambient",
+      "pass": false,
+      "details": {
+        "value": 0.9521323529411763,
+        "ceiling": 0.153,
+        "headroom_pct": -522.31
+      }
+    },
+    {
+      "id": "R08_high_ambient_local_len",
+      "family": "R08_high_ambient",
+      "pass": false,
+      "details": {
+        "value": 0.05079139175285731,
+        "ceiling": 0.0127,
+        "headroom_pct": -299.93
+      }
+    },
+    {
+      "id": "R09_low_gene_panel_molecular",
+      "family": "R09_low_gene_panel",
+      "pass": false,
+      "details": {
+        "value": 0.28983017139491896,
+        "ceiling": 0.056,
+        "headroom_pct": -417.55
+      }
+    },
+    {
+      "id": "R09_low_gene_panel_broad",
+      "family": "R09_low_gene_panel",
+      "pass": false,
+      "details": {
+        "value": 0.19574576519115977,
+        "ceiling": 0.0131,
+        "headroom_pct": -1394.24
+      }
+    },
+    {
+      "id": "R09_low_gene_panel_localization",
+      "family": "R09_low_gene_panel",
+      "pass": false,
+      "details": {
+        "value": 0.28983017205161377,
+        "ceiling": 0.01625,
+        "headroom_pct": -1683.57
+      }
+    },
+    {
+      "id": "R09_low_gene_panel_contact",
+      "family": "R09_low_gene_panel",
+      "pass": false,
+      "details": {
+        "value": 0.9451612903225806,
+        "ceiling": 0.153,
+        "headroom_pct": -517.75
+      }
+    },
+    {
+      "id": "R09_low_gene_panel_local_len",
+      "family": "R09_low_gene_panel",
+      "pass": false,
+      "details": {
+        "value": 0.05690746785697729,
+        "ceiling": 0.0127,
+        "headroom_pct": -348.09
+      }
+    },
+    {
+      "id": "R10_heteroscedastic_noise_molecular",
+      "family": "R10_heteroscedastic_noise",
+      "pass": false,
+      "details": {
+        "value": 0.21610269794724318,
+        "ceiling": 0.056,
+        "headroom_pct": -285.9
+      }
+    },
+    {
+      "id": "R10_heteroscedastic_noise_broad",
+      "family": "R10_heteroscedastic_noise",
+      "pass": false,
+      "details": {
+        "value": 0.11363486088262534,
+        "ceiling": 0.0131,
+        "headroom_pct": -767.44
+      }
+    },
+    {
+      "id": "R10_heteroscedastic_noise_localization",
+      "family": "R10_heteroscedastic_noise",
+      "pass": false,
+      "details": {
+        "value": 0.2161026979876716,
+        "ceiling": 0.01625,
+        "headroom_pct": -1229.86
+      }
+    },
+    {
+      "id": "R10_heteroscedastic_noise_contact",
+      "family": "R10_heteroscedastic_noise",
+      "pass": false,
+      "details": {
+        "value": 0.9534558823529411,
+        "ceiling": 0.153,
+        "headroom_pct": -523.17
+      }
+    },
+    {
+      "id": "R10_heteroscedastic_noise_local_len",
+      "family": "R10_heteroscedastic_noise",
+      "pass": false,
+      "details": {
+        "value": 0.05802422936387942,
+        "ceiling": 0.0127,
+        "headroom_pct": -356.88
+      }
+    },
+    {
+      "id": "R11_large_dense_molecular",
+      "family": "R11_large_dense",
+      "pass": false,
+      "details": {
+        "value": 0.27836151212867427,
+        "ceiling": 0.056,
+        "headroom_pct": -397.07
+      }
+    },
+    {
+      "id": "R11_large_dense_broad",
+      "family": "R11_large_dense",
+      "pass": false,
+      "details": {
+        "value": 0.17403314601460892,
+        "ceiling": 0.0131,
+        "headroom_pct": -1228.5
+      }
+    },
+    {
+      "id": "R11_large_dense_localization",
+      "family": "R11_large_dense",
+      "pass": false,
+      "details": {
+        "value": 0.2783615115797692,
+        "ceiling": 0.01625,
+        "headroom_pct": -1612.99
+      }
+    },
+    {
+      "id": "R11_large_dense_contact",
+      "family": "R11_large_dense",
+      "pass": false,
+      "details": {
+        "value": 0.9658368644067796,
+        "ceiling": 0.153,
+        "headroom_pct": -531.27
+      }
+    },
+    {
+      "id": "R11_large_dense_local_len",
+      "family": "R11_large_dense",
+      "pass": false,
+      "details": {
+        "value": 0.056787417202817825,
+        "ceiling": 0.0127,
+        "headroom_pct": -347.15
+      }
+    },
+    {
+      "id": "R12_extreme_warp_offcenter_molecular",
+      "family": "R12_extreme_warp_offcenter",
+      "pass": false,
+      "details": {
+        "value": 0.2931535466308451,
+        "ceiling": 0.056,
+        "headroom_pct": -423.49
+      }
+    },
+    {
+      "id": "R12_extreme_warp_offcenter_broad",
+      "family": "R12_extreme_warp_offcenter",
+      "pass": false,
+      "details": {
+        "value": 0.1922264154029622,
+        "ceiling": 0.0131,
+        "headroom_pct": -1367.38
+      }
+    },
+    {
+      "id": "R12_extreme_warp_offcenter_localization",
+      "family": "R12_extreme_warp_offcenter",
+      "pass": false,
+      "details": {
+        "value": 0.293153546768222,
+        "ceiling": 0.01625,
+        "headroom_pct": -1704.02
+      }
+    },
+    {
+      "id": "R12_extreme_warp_offcenter_contact",
+      "family": "R12_extreme_warp_offcenter",
+      "pass": false,
+      "details": {
+        "value": 0.9495454545454546,
+        "ceiling": 0.153,
+        "headroom_pct": -520.62
+      }
+    },
+    {
+      "id": "R12_extreme_warp_offcenter_local_len",
+      "family": "R12_extreme_warp_offcenter",
+      "pass": false,
+      "details": {
+        "value": 0.05334025857023587,
+        "ceiling": 0.0127,
+        "headroom_pct": -320.0
+      }
+    },
+    {
+      "id": "pooled_molecular",
+      "family": "POOLED_SLA",
+      "pass": false,
+      "details": {
+        "value": 0.27854735371279504,
+        "ceiling": 0.032,
+        "headroom_pct": -770.46
+      }
+    },
+    {
+      "id": "pooled_broad",
+      "family": "POOLED_SLA",
+      "pass": false,
+      "details": {
+        "value": 0.17074259999737096,
+        "ceiling": 0.011,
+        "headroom_pct": -1452.21
+      }
+    },
+    {
+      "id": "pooled_localization",
+      "family": "POOLED_SLA",
+      "pass": false,
+      "details": {
+        "value": 0.2785473535352195,
+        "ceiling": 0.0142,
+        "headroom_pct": -1861.6
+      }
+    },
+    {
+      "id": "pooled_contact",
+      "family": "POOLED_SLA",
+      "pass": false,
+      "details": {
+        "value": 0.9526759560653212,
+        "ceiling": 0.137,
+        "headroom_pct": -595.38
+      }
+    },
+    {
+      "id": "pooled_local_len",
+      "family": "POOLED_SLA",
+      "pass": false,
+      "details": {
+        "value": 0.06102869533610348,
+        "ceiling": 0.0108,
+        "headroom_pct": -465.08
+      }
+    },
+    {
+      "id": "memory_under_3gib",
+      "family": "F06_resource_and_thread_budget",
+      "pass": true,
+      "details": {
+        "peak_rss_mib": 517.39,
+        "limit_mib": 3072.0
+      }
+    },
+    {
+      "id": "runtime_under_570s",
+      "family": "F06_resource_and_thread_budget",
+      "pass": true,
+      "details": {
+        "elapsed_sec": 2.04,
+        "cutoff_sec": 570.0,
+        "timed_out": false
+      }
+    },
+    {
+      "id": "cpu_threads_capped",
+      "family": "F06_resource_and_thread_budget",
+      "pass": true,
+      "details": {
+        "torch_num_threads": 2,
+        "limit": 2
+      }
+    }
+  ],
+  "meta": {
+    "elapsed_sec": 2.04,
+    "peak_rss_mib": 517.39
+  }
+}

@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+source /data/shared/envs/harbor-bench/bin/activate
+task=$(realpath "../../tasks/${PWD##*/}")
+job=repair-$(date +%s)
+env -u http_proxy -u https_proxy -u all_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY harbor run -e docker -p "$task" -a oracle --jobs-dir "$PWD/repair" --job-name "$job" >repair/native.log 2>&1
+tail -20 repair/native.log

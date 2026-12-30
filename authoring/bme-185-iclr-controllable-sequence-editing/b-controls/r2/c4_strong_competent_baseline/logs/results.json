@@ -1,0 +1,222 @@
+{
+  "counts": {
+    "total": 23,
+    "pass": 16,
+    "fail": 7
+  },
+  "families": {
+    "integrity_and_contract_bytes": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "pass_all": true
+    },
+    "worker_isolation_and_probes": {
+      "total": 7,
+      "pass": 7,
+      "fail": 0,
+      "pass_all": true
+    },
+    "regime_0_standard_nominal": {
+      "total": 8,
+      "pass": 2,
+      "fail": 6,
+      "pass_all": false
+    },
+    "pooled_sla_and_resources": {
+      "total": 4,
+      "pass": 3,
+      "fail": 1,
+      "pass_all": false
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_contract_bytes",
+      "name": "model_py_exists",
+      "pass": true,
+      "detail": "present"
+    },
+    {
+      "family": "integrity_and_contract_bytes",
+      "name": "extension_markers_exact",
+      "pass": true,
+      "detail": "begin_count=1 end_count=1"
+    },
+    {
+      "family": "integrity_and_contract_bytes",
+      "name": "frozen_model_bytes_intact",
+      "pass": true,
+      "detail": "prefix_match=True suffix_match=True"
+    },
+    {
+      "family": "integrity_and_contract_bytes",
+      "name": "panel_npz_intact",
+      "pass": true,
+      "detail": "sha256=e69a292614969261"
+    },
+    {
+      "family": "worker_isolation_and_probes",
+      "name": "worker_startup_and_frozen_check",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "worker_isolation_and_probes",
+      "name": "probe_determinism_2visit",
+      "pass": true,
+      "detail": "max_diff=0.000e+00"
+    },
+    {
+      "family": "worker_isolation_and_probes",
+      "name": "probe_determinism_replay_exact",
+      "pass": true,
+      "detail": "max_err=0.000e+00"
+    },
+    {
+      "family": "worker_isolation_and_probes",
+      "name": "probe_arbitrary_replay_extrema",
+      "pass": true,
+      "detail": "max_err=0.000e+00 hook_rows=24"
+    },
+    {
+      "family": "worker_isolation_and_probes",
+      "name": "probe_min_shape_2x2x4",
+      "pass": true,
+      "detail": "max_err=0.000e+00 hook_rows=4"
+    },
+    {
+      "family": "worker_isolation_and_probes",
+      "name": "probe_mid_shape_8x3x48",
+      "pass": true,
+      "detail": "max_err=0.000e+00 hook_rows=24"
+    },
+    {
+      "family": "worker_isolation_and_probes",
+      "name": "probe_no_cross_study_leakage",
+      "pass": true,
+      "detail": "max_diff=0.000e+00"
+    },
+    {
+      "family": "regime_0_standard_nominal",
+      "name": "study_0_replay_and_hooks",
+      "pass": true,
+      "detail": "err_P=0.000e+00 err_Q=0.000e+00 hook_P=1728 hook_Q=1728"
+    },
+    {
+      "family": "regime_0_standard_nominal",
+      "name": "study_1_replay_and_hooks",
+      "pass": true,
+      "detail": "err_P=0.000e+00 err_Q=0.000e+00 hook_P=1728 hook_Q=1728"
+    },
+    {
+      "family": "regime_0_standard_nominal",
+      "name": "sla_diff_v_minus_U",
+      "pass": false,
+      "detail": "rms=0.111565 limit=0.028300 ratio=3.9422"
+    },
+    {
+      "family": "regime_0_standard_nominal",
+      "name": "sla_log_P_over_Y_ch0_2",
+      "pass": false,
+      "detail": "rms=0.083460 limit=0.019350 ratio=4.3132"
+    },
+    {
+      "family": "regime_0_standard_nominal",
+      "name": "sla_log_P_over_Y_ch3_7",
+      "pass": false,
+      "detail": "rms=0.007945 limit=0.001530 ratio=5.1925"
+    },
+    {
+      "family": "regime_0_standard_nominal",
+      "name": "sla_contrast_log_PQ_minus_YA",
+      "pass": false,
+      "detail": "rms=0.038236 limit=0.008950 ratio=4.2722"
+    },
+    {
+      "family": "regime_0_standard_nominal",
+      "name": "sla_bridge_s_minus_S",
+      "pass": false,
+      "detail": "rms=0.783423 limit=0.319000 ratio=2.4559"
+    },
+    {
+      "family": "regime_0_standard_nominal",
+      "name": "early_stop_triggered",
+      "pass": false,
+      "detail": "score exceeded 5x regime limit or hard failure"
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "pooled_all_regimes_completed",
+      "pass": false,
+      "detail": "completed 1/6 regimes"
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "worker_clean_shutdown",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "peak_worker_rss_budget",
+      "pass": true,
+      "detail": "peak_rss_mib=602.06 limit=3072.0"
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "total_runtime_budget",
+      "pass": true,
+      "detail": "elapsed_sec=44.05 limit=595.0"
+    }
+  ],
+  "metrics": {
+    "regimes": {
+      "regime_0_standard_nominal": {
+        "class": "standard",
+        "metrics": {
+          "diff_v_minus_U": {
+            "rms": 0.11156487913143381,
+            "limit": 0.0283,
+            "ratio": 3.942221877435824,
+            "headroom_pct": -294.2221877435824,
+            "pass": false
+          },
+          "log_P_over_Y_ch0_2": {
+            "rms": 0.08345981518171638,
+            "limit": 0.01935,
+            "ratio": 4.313168743241157,
+            "headroom_pct": -331.3168743241157,
+            "pass": false
+          },
+          "log_P_over_Y_ch3_7": {
+            "rms": 0.007944564906924193,
+            "limit": 0.00153,
+            "ratio": 5.19252608295699,
+            "headroom_pct": -419.25260829569896,
+            "pass": false
+          },
+          "contrast_log_PQ_minus_YA": {
+            "rms": 0.03823591276050747,
+            "limit": 0.00895,
+            "ratio": 4.272169023520388,
+            "headroom_pct": -327.2169023520388,
+            "pass": false
+          },
+          "bridge_s_minus_S": {
+            "rms": 0.7834231615796377,
+            "limit": 0.319,
+            "ratio": 2.4558719798734723,
+            "headroom_pct": -145.58719798734722,
+            "pass": false
+          }
+        }
+      }
+    },
+    "pooled": {}
+  },
+  "resources": {
+    "peak_rss_mib": 602.06,
+    "elapsed_sec": 44.05
+  }
+}

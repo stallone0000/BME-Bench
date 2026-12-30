@@ -1,0 +1,20 @@
+# Local handoff manifest
+
+All public paths are relative to the task directory. SHA-256 covers every file in the Docker build context plus the instruction and task definition. The task tree was inspected as plain text including tests and solution. It contains no paper or author attribution, bibliographic identifiers, repository links, private paths, host or user identifiers, internal group names, domestic mirrors, archives or symlinks. Only one interface smoke fixture is present. The license text is the unmodified anonymous code section. See private PROVENANCE.md for restrictions before any redistribution.
+
+```text
+c463dfa5a3b6fca52428fc8c07b1c844ddbcdca8849f47ac6f53b243e32994ba  environment/CONTRACT.md
+3c899397555d9d2b9203613c618e1d2f87a28372e5e8b623cf74166d020b793c  environment/Dockerfile
+a2960a56985e260d0bcde3bcfcef4a78de8ef61d73a1795a992e9ccde9d33570  environment/LICENSE
+5a9f9db7ec90be88b88cc697704b05a7a1e6d60734024287ca6dd60d2102a8a5  environment/smoke.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/wrist/__init__.py
+08d926c5491a0b5805875adef218be684bbb6fbe0a872c58cdbb1f431e997195  environment/wrist/calibration.py
+9804dfd3b4158661d101cf1f03df6b1851fe96126c27746f901fa3a6ac13d923  environment/wrist/filter.py
+83490de9b08dd892f867302083d4356d337e034cc15fcf36c1d7b1700fa091d4  environment/wrist/local_.py
+52e2655fcaa714bb2560946feb048d0883653f7abaa166e53f7d8fb19bcc5ea8  environment/wrist/movements.py
+378114c83b29457cb5c8b604ab041b54f17c33248e9e452c705b42032ec1cab1  environment/wrist/pipeline.py
+46d54f64602d24654a6143f9b945d5271c2622608c89fbe3b8d613e0be4a5d50  environment/wrist/resampling.py
+c5d506b6cc13353300e3547759bdb441e2088c59b0edafcbfbc80285d6137535  environment/wrist/utils.py
+d2454234c6dd9373f2bf5e307882e3e53a396d2879b824e46ee763ce41c4e3a4  instruction.md
+43189550c071660a6d1e0caa770dab5450273c5a9b2fb9660518b52653c2fdc2  task.toml
+```

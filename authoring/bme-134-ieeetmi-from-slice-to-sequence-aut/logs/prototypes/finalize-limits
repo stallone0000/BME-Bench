@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+T=../../tasks/${PWD##*/}
+sed -i -e 's/\.1825,\.174/.131,.131/g' -e 's/\.278,\.104/.278,.106/' -e 's/{3,5,8,9,10,11}/{1,3,5,8,9,10,11}/' -e 's/checks\[:2\] += values\[0\]+values\[1\]/checks[:2] = 0.25*values[:2] + (values[0]+values[1])/' "$T/tests/grade.py"
+sed -i -e 's/(0.1825 − excess area)\/2/(0.131 − excess area)\/1.25/' -e 's/(0.174 − missed area)\/2/(0.131 − missed area)\/1.25/' -e 's/0.104 standard/0.106 standard/' -e 's/Six standard and six adverse/Five standard and seven adverse/' "$T/environment/CONTRACT.md"
+sed -i -e 's/2\*x+y,x+2\*y/1.25*x+y,x+1.25*y/' -e 's/2M + E ≤ 0.1825 and M + 2E ≤ 0.174/1.25M + E ≤ 0.131 and M + 1.25E ≤ 0.131/' -e 's/until the final solver and limits were fixed/until the solver and pooled limits were fixed. After the first blind pass we rebalanced the two local area ceilings and classified the thin long-track regime with the adverse acquisitions, then reran all checks without changing the solver or pooled limits/' report.py
+mkdir -p logs/prebalance
+mv logs/{oracle?,unseen?,blind?,nop,decoupled_or_static,standalone_bypass,strong_competent_baseline} logs/prebalance/
+python3 audit.py
+./dev build >logs/build 2>&1
+for i in 1 2; do ./verify oracle $i & ./verify blind $i & ./verify unseen $i & wait; done

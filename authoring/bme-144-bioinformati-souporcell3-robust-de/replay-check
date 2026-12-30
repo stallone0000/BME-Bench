@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+a=$(cd "$(dirname "$0")" && pwd)
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+cd "$scratch"
+for edit in "$a"/r0/replay/edit-*.sh; do
+    bash -e "$edit"
+    if [[ $edit == */edit-103.sh ]]; then
+        test "$(stat --format=%s cluster.py)" = 27533
+        test "$(stat --format=%s consensus.py)" = 10688
+    fi
+done
+for module in cluster.py consensus.py; do
+    cmp "$module" "$a/a-controls/r0_winner/$module"
+    sha256sum "$module"
+done

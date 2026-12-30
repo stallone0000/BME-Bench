@@ -1,0 +1,31 @@
+# Independent grading decision
+
+**needs_a_repair**. The full Cauchy control earned 1.0 on 91/91 mandatory checks. The Huber control earned 0.0 on 90/91 and missed only one family. The archived winner failed two. The native oracle and nop rewards, verifier time, resource use and minimum oracle margins all meet their gates.
+
+## Counterexample and repair
+
+Run the supplied private Cauchy control on all twelve fixed records. It uses the coupled forward solver, searches the five possible clock offsets separately per tool, and fits all ten parameters by damped, bounded Gauss–Newton. It projects out tool drift and per-frame registration by weighted least squares, with a common weight for each observed vector. The only change from the independent Huber control is the standard Cauchy weight 1 / (1 + mean squared standardized vector residual / scale²). Both use the same ten-iteration budget, numerical sensitivities and scale schedule. No control uses test data outside the driver input.
+
+For example, specimen 2 has tissue RMS 0.004636532272454122 for the oracle, 0.004955838126516611 for Cauchy and 0.025969734439686865 for Huber against 0.0256. Huber still passes the deformation gate on specimen 11 at 0.01371565499332423 against 0.01375. The archived winner misses both gates.
+
+**Ceiling changes alone cannot separate Cauchy on this suite.** Over the 72 individual scores and six pooled scores the largest Cauchy / oracle ratio is 1.1291272250650533 (linear impulse, specimen 3). A ceiling retaining 15% oracle margin must be at least 1 / 0.85 ≈ 1.17647 times the oracle value. Every such ceiling also admits Cauchy. Preserve these records as a regression check. For the next round, qualify less informative acquisitions with competing rotational and translational transfer loads, then test the two block-weighted controls on a separately frozen panel. If discrimination still fails, revise the acquisition model and public contract together. Recheck the full margin and discrimination matrix before release.
+
+## Independence and physical coverage
+
+All 22 public files matched the handoff. A public source and path scan found no provenance or host leaks. The physics-robotics ARM64 base ran as root. No blocking contract ambiguity was found. The task runs the 16³ MLS-MPM host, quadratic transfers, finite deformation update and arc and strand queries on CPU. Only the three allowed extensions are collected. The original tests are preserved in `b-original-tests`. The new fixtures, observer and scorer were frozen in `b-controls/blind3/frozen.sha256` before solution access. The earlier reference headers received temporary appended definitions during setup. Those additions were removed before controls ran.
+
+The private generator uses seeds 571389 through 571400 and the public engine. An independent solver eliminates the common nodal velocity, assembles the twelve rigid velocity unknowns in double precision and solves the symmetric system by LDLT. It advances one fading stress history per particle. Calibration has 512 particles, four regions, six markers per region, and all twelve duration × instrument settings. The audit checks sampling, vector gaps, clock edges, speed and inertia bounds and output dimensions. The generator applies delayed, load-biased gain loss and pickup, affine drift, marker dropout, tracking contamination and correlated registration. Each replay rotates the thread direction, changes both twists and reduces the drive amplitudes. Six equally weighted pairs span the following regimes.
+
+| IDs | Replay frames | Needle mass (mg) | Relaxation time (ms) |
+| --- | --- | --- | --- |
+| 0–1 | 36, 40 | 8, 11 | 0.240, 0.294 |
+| 2–3 | 44, 48 | 14, 17 | 0.348, 0.402 |
+| 4–5 | 52, 56 | 20, 23 | 0.456, 0.510 |
+| 6–7 | 60, 64 | 26, 29 | 0.564, 0.240 |
+| 8–9 | 68, 72 | 32, 35 | 0.294, 0.348 |
+| 10–11 | 76, 80 | 38, 41 | 0.402, 0.456 |
+
+The observer reconstructs net linear and angular responses on every host simulation, including fits, then tests the final relative velocity law at every active pair. The fixed engine checks inactive impulses, grid containment and volume ratios. The verifier checks determinant bounds and the full midpoint field, then scores clean transfers and parameter recovery. One host gate, twelve midpoint gates and six families of thirteen numerical gates all carry veto power. A build rejection ends evaluation at the host gate.
+
+Each invocation starts a freshly built static executable in an unprivileged chroot with a 768 MiB address limit, 2 MiB stream caps and a 30 second deadline. The build has 160 seconds. The verifier initializes failure logs and cleans its scratch directory on exit. Private negative probes rejected nonfinite output, abort, allocation above the memory budget, stream overflow and malformed shape. The driver has no public malformed-input recovery requirement. No extra invalid clinical inputs count toward reward. The bypass builds and runs a substitute driver, then fails the fixed driver digest. Static uses correct physics and midpoint identification. No timing score or GPU requirement applies.
+

@@ -1,0 +1,5 @@
+A mobile neuroengineering lab is replaying overground walking bouts. Its calibrated electrode cap moves relative to the scalp, and packet loss and contact transients corrupt the EEG. Recover the gait-related field in the original montage, track the cap displacement, and decode synchronized bilateral hip, knee and ankle trajectories. A low average angle error alone is insufficient. Timing, movement velocity, signal fidelity and the most difficult sessions all count.
+
+Work in `/workspace`. Implement the two marked method bodies in `graph.py` and `trajectory.py`. The fixed graph runs between them. Both methods must work independently using only their documented inputs. Leave the remaining code and interfaces intact.
+
+Read `CONTRACT.md` for the calibrated forward model, units, timing, output requirements and grading rules. Run `python3 smoke.py` for a small interface check. The verifier evaluates complete offline bouts on CPU. No external data or model downloads are needed. These are simulator outputs for research, with no device actuation.

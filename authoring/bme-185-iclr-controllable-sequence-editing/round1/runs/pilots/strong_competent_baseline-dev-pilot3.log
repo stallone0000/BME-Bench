@@ -1,0 +1,51 @@
+Traceback (most recent call last):
+  File "/tests/verify_submission.py", line 244, in main
+    a=run(0,True)
+      ^^^^^^^^^^^
+  File "/tests/verify_submission.py", line 210, in run
+    for b,truth in study(net,seed,r,probe):
+  File "/tests/hidden_cohorts.py", line 158, in study
+    bus=rng.choice(anchors,6,replace=False)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "numpy/random/_generator.pyx", line 925, in numpy.random._generator.Generator.choice
+ValueError: Cannot take a larger sample than population when replace is False
+{
+  "counts": {
+    "total": 2,
+    "pass": 1,
+    "fail": 1
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "probe": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "integrity",
+      "family": "integrity",
+      "passed": true,
+      "detail": "frozen regions and checkpoint",
+      "metrics": {}
+    },
+    {
+      "name": "execution",
+      "family": "probe",
+      "passed": false,
+      "detail": "ValueError('Cannot take a larger sample than population when replace is False')",
+      "metrics": {}
+    }
+  ],
+  "runtime_sec": 0.09657420497387648
+}
+reward=0.0
+peak=311463936
+elapsed_ns=3294856306

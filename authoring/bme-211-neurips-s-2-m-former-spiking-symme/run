@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=${PWD##*/}
+t=../../tasks/$id
+tag=bmebench-a-$id:dev
+if [ "$1" = build ]; then
+    docker build -t "$tag" "$t/environment" >build.log 2>&1
+    exit
+fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g -v "$(realpath "$t/tests"):/tests:ro" -v "$(realpath "$t/solution"):/solution:ro" -v "$PWD/a-controls:/controls:ro" "$tag" bash -c '
+set -eu
+if [ "$1" = oracle ]; then
+    /solution/solve.sh
+else
+    bash /controls/"$1".sh
+fi
+if [ "$2" = dev ]; then
+    /tests/test.sh
+else
+    python3 -B -c "import sys;sys.path.insert(0,\"/tests\");import grade;print(float(grade.grade($2)))"
+fi
+cat /sys/fs/cgroup/memory.peak
+' _ "$1" "${2-dev}"

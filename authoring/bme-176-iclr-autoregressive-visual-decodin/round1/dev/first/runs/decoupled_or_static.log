@@ -1,0 +1,343 @@
+Verifier complete: 18/30 passed, reward=0.0, time=53.422s, peak_rss=1008.64 MiB
+ns 56373323099
+peak 830529536
+reward 0.0
+{
+  "counts": {
+    "total": 30,
+    "pass": 18,
+    "fail": 12
+  },
+  "families": {
+    "integrity_and_antibypass": {
+      "total": 11,
+      "pass": 11,
+      "fail": 0,
+      "passed": true
+    },
+    "boundary_and_stability": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "resource_and_determinism": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "rapid_rsvp": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "colored_noise": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "severe_nuisance": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "dropout_gain": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "scatter_markov": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "combined_stress": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "pooled_sla": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "id": "frozen_calibration.py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "frozen_instrument.npy",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "frozen_models/__init__.py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "frozen_models/basic_var.py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "frozen_models/helpers.py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "frozen_models/quant.py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "exists_inverse_py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "inverse.py present"
+    },
+    {
+      "id": "var_eeg_prefix",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "prefix byte-identical"
+    },
+    {
+      "id": "stage_and_import",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "Staged modules imported cleanly"
+    },
+    {
+      "id": "antibypass_render_sensitivity",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "perturbed_delta=4.3992, base_consist=5.36e-07, clone_consist=2.38e-06"
+    },
+    {
+      "id": "edge_N1_rho0_isi20",
+      "family": "boundary_and_stability",
+      "passed": true,
+      "detail": "ok (consistency=4.77e-07)"
+    },
+    {
+      "id": "edge_negligible_init_sparse",
+      "family": "boundary_and_stability",
+      "passed": true,
+      "detail": "ok (consistency=6.56e-07)"
+    },
+    {
+      "id": "edge_one_live_lead_high_scatter",
+      "family": "boundary_and_stability",
+      "passed": true,
+      "detail": "ok (consistency=1.22e-06)"
+    },
+    {
+      "id": "edge_low_scatter_002",
+      "family": "boundary_and_stability",
+      "passed": true,
+      "detail": "ok (consistency=7.15e-07)"
+    },
+    {
+      "id": "edge_render_batches_and_determinism",
+      "family": "boundary_and_stability",
+      "passed": true,
+      "detail": "max_consistency=3.43e-06"
+    },
+    {
+      "id": "determinism_infer",
+      "family": "resource_and_determinism",
+      "passed": true,
+      "detail": "max_repeat_diff=0.00e+00"
+    },
+    {
+      "id": "r01_rapid_isi22_antisticky",
+      "family": "rapid_rsvp",
+      "passed": false,
+      "detail": "Exceeded per-regime limits on ['coord', 'brier', 'logloss', 'contrast', 'loc']: coord=0.7294>0.612, brier=0.7433>0.617, logloss=1.2376>0.586, contrast=0.4369>0.37, loc=0.4701>0.403",
+      "metrics": {
+        "early": 0.7529991586662242,
+        "coord": 0.7294484333811413,
+        "logloss": 1.2375979265854906,
+        "contrast": 0.43689896306290793,
+        "loc": 0.4701185040253799,
+        "brier": 0.7433013598375529,
+        "infer_sec": 2.654,
+        "render_sec": 3.661
+      }
+    },
+    {
+      "id": "r03_colored_rho91_nonstat",
+      "family": "colored_noise",
+      "passed": false,
+      "detail": "Exceeded per-regime limits on ['coord', 'brier', 'logloss', 'contrast', 'loc']: coord=0.7250>0.612, brier=0.7119>0.617, logloss=1.1046>0.586, contrast=0.4408>0.37, loc=0.4507>0.403",
+      "metrics": {
+        "early": 0.7524761555838895,
+        "coord": 0.7250050995048358,
+        "logloss": 1.1045906000204462,
+        "contrast": 0.4408096270013369,
+        "loc": 0.4506654793096613,
+        "brier": 0.7118658426656003,
+        "infer_sec": 3.501,
+        "render_sec": 5.316
+      }
+    },
+    {
+      "id": "r04_nuisance_eog_drift",
+      "family": "severe_nuisance",
+      "passed": false,
+      "detail": "Exceeded per-regime limits on ['early', 'coord', 'brier', 'logloss', 'contrast', 'loc']: early=0.7823>0.78, coord=0.7851>0.612, brier=0.7803>0.617, logloss=1.4774>0.586, contrast=0.4662>0.37, loc=0.4835>0.403",
+      "metrics": {
+        "early": 0.7822923612633741,
+        "coord": 0.7851435390113175,
+        "logloss": 1.4773775477551105,
+        "contrast": 0.46624094229202717,
+        "loc": 0.4835411866462861,
+        "brier": 0.7802837122984589,
+        "infer_sec": 5.934,
+        "render_sec": 3.109
+      }
+    },
+    {
+      "id": "r07_dropout_run0_attenuat",
+      "family": "dropout_gain",
+      "passed": false,
+      "detail": "Exceeded per-regime limits on ['early', 'coord', 'brier', 'logloss', 'contrast', 'loc']: early=0.8391>0.78, coord=0.8503>0.612, brier=0.8107>0.617, logloss=1.7177>0.586, contrast=0.4987>0.37, loc=0.5136>0.403",
+      "metrics": {
+        "early": 0.8390688005323979,
+        "coord": 0.8502836597230997,
+        "logloss": 1.717725018270127,
+        "contrast": 0.49872859117577006,
+        "loc": 0.5135602297754744,
+        "brier": 0.8107155555251031,
+        "infer_sec": 2.78,
+        "render_sec": 3.334
+      }
+    },
+    {
+      "id": "r08_high_scatter_sparse",
+      "family": "scatter_markov",
+      "passed": false,
+      "detail": "Exceeded per-regime limits on ['coord', 'brier', 'logloss', 'contrast', 'loc']: coord=0.6542>0.612, brier=0.6568>0.617, logloss=0.8919>0.586, contrast=0.4003>0.37, loc=0.4202>0.403",
+      "metrics": {
+        "early": 0.7326932784012645,
+        "coord": 0.6541527906503222,
+        "logloss": 0.8919215648817664,
+        "contrast": 0.4003362269220093,
+        "loc": 0.4201778106284549,
+        "brier": 0.6568099700706255,
+        "infer_sec": 0.548,
+        "render_sec": 4.454
+      }
+    },
+    {
+      "id": "r11_combined_uniform",
+      "family": "combined_stress",
+      "passed": false,
+      "detail": "Exceeded per-regime limits on ['coord', 'brier', 'logloss', 'contrast', 'loc']: coord=0.7516>0.612, brier=0.7594>0.617, logloss=1.3609>0.586, contrast=0.4519>0.37, loc=0.4711>0.403",
+      "metrics": {
+        "early": 0.7611511737224028,
+        "coord": 0.7515542077836636,
+        "logloss": 1.3608757995681167,
+        "contrast": 0.4519214445611783,
+        "loc": 0.47114961882920414,
+        "brier": 0.7594201317096001,
+        "infer_sec": 5.56,
+        "render_sec": 5.539
+      }
+    },
+    {
+      "id": "pooled_early",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "early=0.77011 > 0.766"
+    },
+    {
+      "id": "pooled_coord",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "coord=0.74926 > 0.597"
+    },
+    {
+      "id": "pooled_brier",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "brier=0.74373 > 0.605"
+    },
+    {
+      "id": "pooled_logloss",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "logloss=1.29835 > 0.574"
+    },
+    {
+      "id": "pooled_contrast",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "contrast=0.44916 > 0.361"
+    },
+    {
+      "id": "pooled_loc",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "loc=0.46820 > 0.395"
+    },
+    {
+      "id": "instrument_immutable",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "model parameters/buffers unchanged; max_regime_consistency=3.70e-06"
+    },
+    {
+      "id": "memory_budget_3gib",
+      "family": "resource_and_determinism",
+      "passed": true,
+      "detail": "peak_rss=1008.6 MiB <= 3072 MiB"
+    }
+  ],
+  "limits": {
+    "pooled": {
+      "early": 0.766,
+      "coord": 0.597,
+      "brier": 0.605,
+      "logloss": 0.574,
+      "contrast": 0.361,
+      "loc": 0.395
+    },
+    "regime": {
+      "early": 0.78,
+      "coord": 0.612,
+      "brier": 0.617,
+      "logloss": 0.586,
+      "contrast": 0.37,
+      "loc": 0.403
+    }
+  },
+  "runtime_sec": 53.422,
+  "peak_rss_mib": 1008.64,
+  "pooled_metrics": {
+    "early": 0.7701134880282589,
+    "coord": 0.74926462167573,
+    "brier": 0.7437327620178236,
+    "logloss": 1.298348076180176,
+    "contrast": 0.44915596583587164,
+    "loc": 0.4682021382024102
+  }
+}

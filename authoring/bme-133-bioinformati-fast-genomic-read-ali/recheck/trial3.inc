@@ -1,0 +1,59 @@
+#include <algorithm>
+namespace {
+struct Proposal {
+    Pick p;
+    int a,b;
+    double joint;
+};
+}
+
+vector<Pick> mb_pair(const Library& l,const vector<Hit>& hits) {
+    vector<double> marginal;
+    vector<Proposal> candidates;
+    double z=0;
+    for(const auto& hit:hits) {
+        const auto& e=hit.ext;
+        z+=hit.locus.prior*((1-l.mix)*e[0].total[0]*e[1].total[0]+
+                            l.mix*e[0].total[1]*e[1].total[1]);
+    }
+    for(int h=0;h<int(hits.size());++h) {
+        const auto& e=hits[h].ext;
+        auto prob=[&](Weights x,Weights y) {
+            return hits[h].locus.prior*((1-l.mix)*x[0]*y[0]+l.mix*x[1]*y[1])/z;
+        };
+        int base[2];
+        for(int j=0;j<2;j++) {
+            base[j]=marginal.size();
+            for(auto& r:e[j].rows) marginal.push_back(prob(r.value,e[1-j].total));
+        }
+        for(int a=0;a<int(e[0].rows.size());++a) for(int b=0;b<int(e[1].rows.size());++b) {
+            double p=prob(e[0].rows[a].value,e[1].rows[b].value);
+            candidates.push_back({{h,a,b},base[0]+a,base[1]+b,p});
+        }
+    }
+
+    static double pairDebt=0, rowDebt=0;
+    double price=.022*exp(clamp(pairDebt/110.,-3.,3.));
+    double storage=.024*exp(clamp(rowDebt/65.,-3.,3.));
+    vector<bool> exported(marginal.size());
+    vector<Pick> out;
+    while(out.size()<64 && !candidates.empty()) {
+        int k=-1;
+        double best=-1e100;
+        for(int i=0;i<int(candidates.size());++i) {
+            const auto& c=candidates[i];
+            double gain=c.joint-price;
+            for(int x:{c.a,c.b}) if(!exported[x]) gain+=.38*marginal[x]-storage;
+            if(gain>best) best=gain,k=i;
+        }
+        if(best<=0 && !out.empty()) break;
+        const auto& c=candidates[k];
+        out.push_back(c.p);
+        exported[c.a]=exported[c.b]=true;
+        candidates[k]=candidates.back();
+        candidates.pop_back();
+    }
+    pairDebt=clamp(pairDebt+out.size()-8.42,-330.,330.);
+    rowDebt=clamp(rowDebt+count(exported.begin(),exported.end(),true)-7.45,-195.,195.);
+    return out;
+}

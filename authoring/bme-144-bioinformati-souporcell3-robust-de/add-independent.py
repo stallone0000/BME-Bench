@@ -1,0 +1,17 @@
+from pathlib import Path
+p=Path('certify-r2.py')
+s=p.read_text().replace("positive=['dev','dev-repeat','validation','validation-repeat']", "positive=['dev','dev-repeat','validation','validation-repeat','independent','independent-repeat']")
+s=s.replace("if name.startswith('validation') and f.name=='hidden_suite.py':", """if name in positive and not name.startswith('dev') and f.name=='hidden_suite.py':
+            seed_file = name.split('-')[0] + '-seed'""").replace("+(r/'validation-seed').read_text().strip()", "+(r/seed_file).read_text().strip()")
+s=s.replace("for name in ('dev','validation'):","for name in ('dev','validation','independent'):")
+s=s.replace("'dev_and_validation_repeats_exact':True,", """'dev_and_validation_repeats_exact':True, 'independent_seed':int((r/'independent-seed').read_text()),""")
+s=s.replace("The largest combined peak was {rss:.2f} MiB. The maximum score across the two sets of paired replays differed from its repeat by zero at full precision, including every individual lane and discovery score.", "The largest combined oracle peak was {rss:.2f} MiB. Repeats reproduced all metrics exactly, including every individual lane and discovery score.")
+s=s.replace("The independent replay changes only the base seed.", "Independent replication uses {status['independent_seed']}. The held-out suites change only the base seed.")
+s=s.replace("Every discovery recall and ARI floor also passed.","The oracle also passed every discovery recall and ARI floor.")
+s=s.replace("'Validation','Margin','Winner','Strong'", "'Validation','Margin','Independent','Margin','Winner','Strong'")
+s=s.replace("report+='|---|---|---:|---:|---:|---:|---:|---:|---:|\\n'", "report+='|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\\n'")
+s=s.replace("('dev','validation',*negative[:2])", "('dev','validation','independent',*negative[:2])").replace("in vals[:2]", "in vals[:3]").replace("in vals[2:]", "in vals[3:]")
+s=s.replace("assert 'PASS all experiment'", """assert canonical(results['dev'])==canonical(json.loads((r/'match-dev/results.json').read_text()))
+assert canonical(results['validation'])==canonical(json.loads((r/'match-new/results.json').read_text()))
+assert 'PASS all experiment'""")
+p.write_text(s)

@@ -1,0 +1,5 @@
+A wrist accelerometer on a moving critical-care bed can report convincing activity while its wearer is resting. Bed vibration overlaps real movement, the mechanical coupling drifts, and brief packet losses and electronic transients affect both monitoring streams.
+
+Repair the existing monitor in `/workspace/preprocess.py` and `/workspace/model.py`. Recover the wrist waveform from paired wrist and bed measurements, then deliver aligned minute statistics, spectral images and four frozen mobility scores. The engineering goal is to preserve small changes of posture and rhythmic movement without reporting transport or sensor faults as movement.
+
+Read `/workspace/CONTRACT.md` for the signal model, API and acceptance limits. Run `python3 smoke.py` for an interface check. The evaluation runs offline on two CPU cores. Use the supplied monitor and frozen inference modules. A separate command-line estimator cannot be graded. This is a synthetic sensor qualification exercise with no patient data or treatment decisions.

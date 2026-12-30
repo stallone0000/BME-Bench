@@ -1,0 +1,4 @@
+from pathlib import Path
+s=Path('b-controls/competent.py').read_text().replace('    t=np.linspace','    if N<5:\n        return np.array([200,14,2,5,.08,.4,.003,0])\n    t=np.linspace')
+s=s.replace('def guess(freq):\n        arg=good*freq','def guess(freq,bend):\n        arg=good*freq+bend*(good-7)**2').replace('energy,freq,phases','energy,bend,freq,phases').replace('_,freq,phases=min(map(guess,np.linspace(fmin,fmax,101)))','_,bend,freq,phases=min(guess(f,b) for f in np.linspace(fmin,fmax,41)\n                           for b in np.linspace(-.024,.024,9))').replace('return good[:,None]*v[-8]', 'return (good[:,None]-7)**2*v[-9]+good[:,None]*v[-8]').replace('[J,(good','[J,((good[:,None]-7)**2*d)[mask],(good').replace('clean.x,freq','clean.x,bend,freq').replace('lb,fmin','lb,-.025,fmin').replace('ub,fmax','ub,.025,fmax')
+Path('../../tasks/'+Path.cwd().name+'/solution/fit.py').write_text(s)

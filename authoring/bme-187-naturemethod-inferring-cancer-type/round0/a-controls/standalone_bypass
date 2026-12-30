@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+# Install a complete working solver only in an independent copy.
+mkdir /tmp/standalone
+cp /workspace/*.py /tmp/standalone/
+sed 's@/workspace@/tmp/standalone@g' /solution/solve.sh >/tmp/standalone/solve.sh
+cp /solution/*.cpp /solution/*.py /tmp/standalone/
+sed -i 's@/workspace@/tmp/standalone@g' /tmp/standalone/engine.py
+bash /tmp/standalone/solve.sh
+cd /tmp/standalone
+python3 smoke.py

@@ -1,0 +1,23 @@
+### Discrete equilibrium
+
+On an element of current width h use local fractions t = (1 ± 1/√3)/2, shape functions N = (1−t,t), derivatives N′ = (−1,1)/h and quadrature weights h/2. Radius r and displacement u are linearly interpolated, with u′ = (u_right−u_left)/h. Each nodal pre-stretch profile is interpolated at both fractions to give the two cached values. The mechanical kernel interpolates that cached pair again with N to give pr and pt. The original nodal hoop profile at node i is 1 + s(i/n − 1/2).
+
+In radial, circumferential and axial order, the point quantities are
+
+```text
+lr = 1/(1−u′)                     lt = 1/(1−u/r)
+phi = 1 − (1−phi0)/(lr lt)
+k = 0.001 k0 ((1−phi0)/(1−phi))² (phi/phi0)³
+lambda = (pr lr, pt lt, 1)         J = product(lambda)
+S = (lambda J^(−1/3))²             E = (S−1)/2
+G = [[0.0089, 0.0193, 0.0295],
+     [0.0193, 0.9925, 0.0749],
+     [0.0295, 0.0749, 0.4180]]
+v_i = S_i (G E)_i
+stress_i = (C/J) exp(Eᵀ G E) (v_i − mean(v)) + K W
+```
+
+Squares of vectors are componentwise. For J ≤ 1, W = (J − 1/J)/2. Otherwise with d = J−1 and l = d+1e−12, W = (beta gamma l^(gamma−1) + d) exp(beta l^gamma + d²/2).
+
+The elemental `inverse_kr` is the quadrature integral of 1/(k r). The assembled residual at each displacement node is the negative sum of adjacent element integrals of `stress_r r N′ + stress_theta N + (q/k) N` for that node. The other three residuals in order are −P−q times the summed resistance (meaning −(P + q Σ inverse_kr)), a−a0−u[0] and b−b0−u[n]. Equilibrium requires all residuals to vanish within the stated tolerances.
+

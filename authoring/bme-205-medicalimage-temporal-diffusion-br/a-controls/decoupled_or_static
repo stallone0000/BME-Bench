@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+cd /workspace
+cat >> bolus_simulation.py <<'PY'
+
+def fit(case):
+    return np.r_[np.ones(1+max(case['group'])), .08,.115,10.]
+PY
+sed -n '1,/^def matrices/{ /^def matrices/!p; }' /devdata/a-controls/strong_reconstruction.py >> inference.py
+cat >> inference.py <<'PY'
+
+def estimate(case, fit):
+    warp = np.zeros((len(case['time']),2,5))
+    register(case,warp)
+    return fit(case),warp,np.zeros((len(warp),2))
+PY

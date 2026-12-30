@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+t=$(realpath ../../../tasks/$(basename "$(realpath ..)"))
+for suite in dev holdout independent blind scaleoriginal; do
+    dir=$PWD/$suite
+    if [ "$suite" = dev ]; then dir=$t/tests; else
+        dir=$PWD/locked-$suite
+        mkdir -p "$dir"; cp "$t"/tests/* "$dir"; cp "$PWD/$suite/phantom.py" "$dir"
+    fi
+    (
+    for i in 1 2; do ./run oracle "locked-$suite$i" "$dir" >"locked-$suite$i.log" 2>&1; done
+    ) &
+done
+wait
+for c in nop standalone_bypass decoupled_or_static strong_competent_baseline preferred line local_centers; do ./run $c locked-$c >locked-$c.log 2>&1 & done
+wait
+for s in holdout scaleoriginal; do for c in preferred line; do ./run $c locked-$s$c $PWD/locked-$s >locked-$s$c.log 2>&1 & done; done
+wait

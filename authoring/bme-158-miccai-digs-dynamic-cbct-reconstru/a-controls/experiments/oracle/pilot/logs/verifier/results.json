@@ -1,0 +1,236 @@
+{
+  "counts": {
+    "total": 19,
+    "pass": 4,
+    "fail": 15
+  },
+  "reward": 0.0,
+  "elapsed_sec": 16.759024552069604,
+  "families": {
+    "unit_ffd_and_integration": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "panel_stream_causality": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "irregular_respiratory_fullfan": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "hysteresis_cardiopulmonary_multimode": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "displaced_halffan_truncation": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "shortscan_limited_arc_sparse": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "lowdose_quantum_panel_stress": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "anisotropic_compression_anatomical_shift": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "pooled_dual_lock": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "repeatability_and_resources": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "ffd_float64_reference_all_modes",
+      "family": "unit_ffd_and_integration",
+      "passed": true,
+      "metrics": {
+        "max_disp_err": 6.099923473192742e-08,
+        "max_k_err": 2.1040113781789493e-07,
+        "max_clamp_err": 0.0,
+        "err_10ch": 4.502437772613277e-08,
+        "affine_disp_err": 2.6226043697841206e-08,
+        "affine_k_err": 3.337860099428269e-08
+      }
+    },
+    {
+      "id": "ffd_autograd_directional",
+      "family": "unit_ffd_and_integration",
+      "passed": true,
+      "metrics": {
+        "rel_err_points": 0.0001778169014084507,
+        "rel_err_ctrl": 0.0003493628640776699
+      }
+    },
+    {
+      "id": "gaussian_model_render_query_integration",
+      "family": "unit_ffd_and_integration",
+      "passed": true,
+      "metrics": {
+        "cov_path_max_abs_diff": 2.9802322387695312e-08,
+        "grad_norms": {
+          "xyz": 0.0015101538738235831,
+          "density": 0.014685433357954025,
+          "scaling": 0.00025629138690419495,
+          "rotation": 1.873593467871526e-11,
+          "v_grid": 0.0022081828210502863,
+          "t_grid": 6.564908835571259e-05
+        }
+      }
+    },
+    {
+      "id": "panel_stream_causality_isolation",
+      "family": "panel_stream_causality",
+      "passed": false,
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 767, in check_panel_causality_isolation\n    m1, sh1 = s1.step(\n              ^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_01_resp_amp_mod",
+      "family": "irregular_respiratory_fullfan",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_02_resp_transient_drift",
+      "family": "irregular_respiratory_fullfan",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_03_hysteresis_cardiac",
+      "family": "hysteresis_cardiopulmonary_multimode",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_04_bilateral_3mode_shear",
+      "family": "hysteresis_cardiopulmonary_multimode",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_05_halffan_resp_drift",
+      "family": "displaced_halffan_truncation",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_06_halffan_hysteresis_flex",
+      "family": "displaced_halffan_truncation",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_07_shortscan_240deg_sparse",
+      "family": "shortscan_limited_arc_sparse",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_08_shortscan_232deg_cardiac",
+      "family": "shortscan_limited_arc_sparse",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_09_lowdose_heavy_lag_stripes",
+      "family": "lowdose_quantum_panel_stress",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_10_lowdose_spectral_jumps",
+      "family": "lowdose_quantum_panel_stress",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_11_shifted_origin_high_shear",
+      "family": "anisotropic_compression_anatomical_shift",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "scan_12_sparse40_large_excursion",
+      "family": "anisotropic_compression_anatomical_shift",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "axis 0 is out of bounds for array of dimension 0\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 983, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 730, in replay_panel_stream\n    res = stream.step(\n          ^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 41, in step\n    load = .65*self.dose + .35*np.mean(self.dose, axis=0)\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/fromnumeric.py\", line 3862, in mean\n    return _methods._mean(a, axis=axis, dtype=dtype,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 120, in _mean\n    rcount = _count_reduce_items(arr, axis, keepdims=keepdims, where=where)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/numpy/_core/_methods.py\", line 83, in _count_reduce_items\n    items *= arr.shape[mu.normalize_axis_index(ax, arr.ndim)]\n                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nnumpy.exceptions.AxisError: axis 0 is out of bounds for array of dimension 0\n"
+    },
+    {
+      "id": "pooled_dual_lock_12_scans",
+      "family": "pooled_dual_lock",
+      "passed": false,
+      "metrics": {},
+      "checks": {},
+      "error": "Only 0/12 scans produced complete metrics"
+    },
+    {
+      "id": "repeatability_seed0",
+      "family": "repeatability_and_resources",
+      "passed": false,
+      "metrics": {},
+      "checks": {},
+      "error": "scan_01 failed; repeatability check skipped"
+    },
+    {
+      "id": "resource_memory_budget",
+      "family": "repeatability_and_resources",
+      "metrics": {
+        "worker_peak_rss_gib": 0.0,
+        "worker_peak_cuda_gib": 0.0,
+        "eval_peak_cuda_gib": 0.19191455841064453,
+        "combined_mem_gib": 0.19191455841064453,
+        "total_verifier_sec": 16.242484977003187
+      },
+      "checks": {
+        "combined_le_3gib": true,
+        "worker_cuda_le_2gib": true,
+        "eval_cuda_le_2gib": true
+      },
+      "passed": true
+    }
+  ]
+}

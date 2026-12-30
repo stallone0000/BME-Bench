@@ -1,0 +1,26 @@
+# Role A engineering report, Round 1
+
+## Scope
+
+The task stays in T10_TDST on the CPU physics-robotics stack. The upstream checkout at eb1498abd13aa8ec31cc4bff036e99273739b4a1 and the original frozen encoder bytes are unchanged. PROVENANCE.md maps the study and software paths to the loader, calibration records, parameter maps, masked L1 normalization, resampling, ResNeSt-14d stages and two-logit head. This is a synthetic instrument bench. The two-sweep exposure dynamics, pickoff faults, persistence and known phantom physiology are engineering extensions. There are no patient measurements or clinical performance claims.
+
+I read B-REPORT.md in full before editing. That report and B-STATUS.json refer to the archived round. I left the B and C reviews in place and preserved the earlier A files in round0/. The prior single-sweep task is in easy-pool/. The new tests are a working Role A verifier built on the prior independent suite. Role B still needs to review this round independently.
+
+## Structural changes
+
+* Both encoded planes belong to a single moving specimen. Each source column sees a different intermediate oxygen state. On the return sweep an uncertain vertical displacement precedes a different calibrated chromatic mixing kernel. Detector charge follows acquisition order and survives the turnaround. Readout faults cannot reset that charge. All three monitor strips share a spectral bias that is confounded with a real illumination mode.
+* The solver must return the two endpoints in native coordinates. Haemoglobin can only move from the oxygenated to the deoxygenated pool. Total haemoglobin, scattering, attenuation and water are fixed site by site, including outside the mask. A 1e-7 absolute tolerance enforces the closed system. The full paired acquisition is available offline. The resource limits and physical conservation are enforced independently of accuracy.
+* The fixed driver and both signatures are unchanged. The old strategy can process the arrays without adaptation. The tests check protected code before and after processing, input hashes, finite outputs, bounds, balance, permutation stability and driver budgets. There are six scalar errors, each tested pooled and locally in all six regimes. The response check runs the supplied encoder separately on both native endpoints, for 144 truth/estimate batches. The public smoke contains a tiny identity example only.
+* The six regimes exercise turnaround memory with abrupt illumination, tracker slips, monitor faults, strong chromatic dispersion across fine vessels, heteroscedastic noise with hydrated patches and band loss, and simultaneous faults near the mask edge. Each uses twelve independently seeded pairs. Fine detail and response constrain smoothing. Exchange measures the change in saturation directly, while oxygen measures the absolute values.
+
+## Reference and controls
+
+The reference combines robust monitor regression, a preliminary spectral estimate of pickoff bias and a joint fit in detector counts. A compiled forward and adjoint operator propagates through the two mixing stencils, interpolation, shared illumination and detector recurrence. The optimizer fits midpoint tissue, local exchange, displacement and lamp corrections together using a robust loss with a decreasing scale. Correlated spatial derivatives regularize fine structures. The second method converts the midpoint and transfer to feasible native endpoints. No solver input contains latent fields, motion truth, seeds, class decisions or regime labels.
+
+The private gradient check in a-controls/probe compares the detector loss to an independent NumPy computation and checks all three directional derivatives by centered finite differences on each regime. The maximum relative loss discrepancy is below 2e-15 and the derivative discrepancy below 1e-7. Both smoke modes passed. See logs/r1/final-adjoint/output.
+
+* **r0_winner** comes from replay_winner.py. It replays the two reconstruction heredocs and the actual ordered patches from the winning rollout against the archived starter. Its three Python files are installed unmodified. The recovered implementation includes the Gaussian-process monitor estimate with jumps, coupled lamp elimination, empirical frequency prior, spatially adaptive regularizer and constrained output projection.
+* **strong_competent_baseline** uses the same full dynamic count model, robust pickoff calibration, illumination refinement, transfer, priors and constraints. It estimates motion first by robust least squares on smoothed apparent total haemoglobin, tracker readings and a displacement curvature term. It then holds this registration fixed during the nonlinear radiometric fit.
+* **decoupled_or_static** fits one stationary optical image to both sweeps while retaining motion, illumination fitting, persistence, mixing and the constrained output interface.
+* **standalone_bypass** supplies an independent binary reader and writer, monitor estimate, spectral inversion and conservative endpoint projection. A separate execution produced valid arrays on six test pairs (logs/r1/standalone-check2/output). The official entry point rejects the missing hook implementations. **nop** leaves the starter untouched.
+

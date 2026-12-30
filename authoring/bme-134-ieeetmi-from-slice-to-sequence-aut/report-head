@@ -1,0 +1,34 @@
+# Role A engineering report
+
+## Scope and execution
+
+The seed's GPU flag was a starting recommendation. The inference subsystem runs within budget on CPU using the authorized ARM64 imaging image, so this task requests zero GPUs and no Compose override. It tests the paper's sequential inference problem with deterministic encoder outputs. The benchmark makes no patient-performance claim. The clinical training data, learned CNN, multi-layer deformable stack and optimizer are outside this inference exercise. See PROVENANCE.md for version differences and the line-level extraction record.
+
+The task requires the solver to implement the measurement head in decoder.py and the identity and final measurement heads in evaluation_hook.py. The frozen path gathers fresh encoder proposals, prepends the live track embeddings and reference logits, performs the asymmetric attention update and predicts aligned reference boxes. The image is sampled on the aligned grid. Query projection scores compare the old and new content. The accepted embeddings and refined reference boxes are the input to the next decoder call. Track rows can only retain their own identity. Detection rows can refresh one existing ID or start a new one. Closed identities cannot be reconnected. The last calibration pass can correct each corner by at most two pixels and must retain the assigned axial support.
+
+The source extracts use fixed analytic projections with the real torch attention operator. The score depends on the resulting coordinates and association decisions. The protected source check covers both prefixes and the complete box utility. A private perturbation test moved the track input to x=25 against a fresh x=27. The propagated output moved to x=25.99229 while the fresh row stayed at 27. The same probe checked empty detection, identity error zero, exclusion at exactly 0.1 IoU and rejection of duplicate tissue. An edited box utility was rejected before inference. See logs/probe. The grader creates HU and proposal arrays separately from annotation arrays, invokes the workspace in a separate interpreter and reads only fixed-shape numeric output with pickle disabled. The benchmark assumes a trusted verifier. It provides no adversarial process isolation.
+
+## Measurement problem
+
+Each suite has 96 independent 18 × 120 × 144 CT volumes, 1,440 target identities, vessel distractors and false proposals. The generator varies native pitch and thickness, in-plane edge spread, ellipse orientation and axial phase, shared displacement, streaks, local texture, contrast, correlated noise, duplicate rate, localization error and missing interior detections. Every case includes crowded sites. A field audit found subpixel and one-pixel overhangs in two additional seed sets. The final generator translates each affected continuous trajectory and its proposals together before rendering so its tight boxes fit the field. The stress seeds are unchanged. The field check in a-controls/fields.py examines every target and counts fresh proposals on each plane. See logs/fields for the minimum edge clearance in pixels and maximum proposal count on each of the three suites. The hard subgroups include both near-overlapping lateral projections and adjacent node ends with no intervening blank plane.
+
+| Regime | Main pressure |
+|---|---|
+| 00 | Mixed isolated and paired nodes |
+| 01 | Thin sections, long tracks and misses |
+| 02 | Thick sections and rapid changes |
+| 03 | Low contrast at high noise |
+| 04 | Oblique tracks and localization error |
+| 05 | Broad edge spread |
+| 06 | Duplicate-rich axial crowding |
+| 07 | Interior proposal loss |
+| 08 | Structured streaks |
+| 09 | Consecutive end sections |
+| 10 | Sheared sections with noise and blur |
+| 11 | Thick sections with displacement and poor contrast |
+
+The reference estimates elliptical geometry and local HU plane and contrast parameters jointly with robust weighted nonlinear updates. It uses a shape-based test for whether the current sequence has reached its distal cap. This prevents a new object from inheriting a mature ID simply because both end sections have similar widths. Pair costs combine estimated common displacement, size and adjacent query evidence. Global calibration estimates one translation per plane after eliminating each track's oblique line. The size estimator fits a latent axial phase and two transverse scales. A simpler shrinkage test was rejected during development because it prematurely truncated long objects.
+
+## Controls
+
+Each private control installs into a fresh instance. The untouched starter emits no objects. The standalone component detector uses 3D smoothing and connected components. It emitted 121 section rows when independently exercised on a volume (logs/standalone_smoke). The grading path ignores that new entry point and retains the starter output. The static tracker uses detection-only suppression and Hungarian overlap assignment with box validation. The strong baseline samples 32 radial profiles at subpixel resolution, repeatedly recenters an IRLS conic fit, suppresses duplicates, estimates shared displacement and damped velocities, solves a one-to-one assignment with appearance and scale costs, rejects tubes and smooths squared diameters. It completes the full suite with valid tracks.

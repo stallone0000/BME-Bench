@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-191-miccai-wavedit-distribution-aware",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-30T08:01:14+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-191-miccai-wavedit-d-r1-a1-1798616912/bme-191-miccai-wavedit-distribut__RsV6427",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 73,
+      "verifier_summary": "ly\": \"pooled_accuracy_and_resources\",\n      \"name\": \"pooled_mean_memory\",\n      \"passed\": true,\n      \"details\": {\n        \"value\": 9.645550841064034e-08,\n        \"ceiling\": 1.31e-06,\n        \"ratio\": 0.07363015909209186,\n        \"headroom_pct\": 92.63698409079082\n      }\n    },\n    {\n      \"family\": \"pooled_accuracy_and_resources\",\n      \"name\": \"combined_peak_rss_budget\",\n      \"passed\": true,\n      \"details\": {\n        \"service_rss_mib\": 505.64,\n        \"worker_rss_mib\": 514.24,\n        \"combined_rss_mib\": 1019.88,\n        \"limit_mib\": 3072.0,\n        \"elapsed_sec\": 58.64\n      }\n    }\n  ]\n}",
+      "command_executions": 48,
+      "reasoning_output_tokens": 11880,
+      "solve_postmortem": "Total completed items: 4 agent messages, 24 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and inspect the sampler and objective, then update both files and run `python3 smoke.py`.\n[msg 2] The contract gives an exact path for acquired coefficients. I’ll use it at every probe call and integrate the free coefficients in normalized coordinates, with local risk carried along the same trajectory.\n[msg 3] The contract gives an exact path for acquired coefficients. I’ll use it at every probe call and integrate the free coefficients in normalized coordinates, with local risk carried along the same trajectory.\n[msg 4] The smoke check passed. I’m using synthetic fields from the documented equations to check the sampler’s accuracy near the endpoint, where the risk memory changes fastest.\n[msg 5] Updated [sampling.py](/workspace/sampling.py) to preserve acquired coefficients and integrate the free coefficients with local risk memory within each preview’s 32-call budget. Updated [objective.py](/workspace/objective.py) to return the full signed Gaussian score field.\n\n`python3 smoke.py` passed. Analytic checks also passed for all three acquisition stages, strided inputs, and interleaved repeatability. `flow.py` and `haar.py` are byte-for-byt\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la && rg --files && cat CONTRACT.md'\n  [exit=0] /bin/bash -lc \"cat CONTRACT.md && cat sampling.py objective.py flow.py smoke.py && sed -n '1,300p' haar.py\"\n  [exit=0] /bin/bash -lc 'sha256sum flow.py haar.py && ls -a'\n  [exit=0] /bin/bash -lc \"cat > objective.py <<'PY' \\\"\\\"\\\"Spatial Gaussian velocity scores.\\\"\\\"\\\"   def weighted_velocity_loss(v_pred, v_target, log_vars_map):     residual = v_pred - v_targe\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('sampling.py') s=p.read_text().replace('age = (end - points) + np.log1p(\\\\n            0.0045 / (1 + _CLOCK_OFFSET) \n  [exit=0] /bin/bash -lc \"cp /tmp/progressive_proxy.py /tmp/progressive_debug.py python3 - <<'PY' from pathlib import Path p=Path('/tmp/progressive_debug.py'); s=p.read_text() s=s.replace('_,\n  [exit=0] /bin/bash -lc \"cp sampling.py /tmp/progressive_v1.py python3 - <<'PY' from pathlib import Path p=Path('sampling.py');s=p.read_text() s=s.replace('grid[anchor], grid[i + 1], anchor_\n  [exit=0] /bin/bash -lc \"cp sampling.py /tmp/progressive_v2.py cat > /tmp/edit_progressive.py <<'PY' from pathlib import Path p=Path('sampling.py') s=p.read_text().replace('_CLOCK_OFFSET = 0\n  [exit=0] /bin/bash -lc \"cp sampling.py /tmp/progressive_v3.py python3 - <<'PY' from pathlib import Path p=Path('/tmp/progressive_proxy.py');s=p.read_text() s=s.replace('    def field(t,x,h)\n  [exit=0] /bin/bash -lc \"sed -n '1,280p' sampling.py\"\n  [exit=127] /bin/bash -lc \"cat > /tmp/progressive_bench.py <<'PY' import time, sys, torch sys.path.insert(0,'/workspace') import sampling from objective import weighted_velocity_loss torch.set\n  [exit=0] /bin/bash -lc 'OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 /tmp/progressive_bench.py'\n  [exit=0] /bin/bash -lc \"cp sampling.py /tmp/progressive_v4.py python3 - <<'PY' from pathlib import Path p=Path('sampling.py');s=p.read_text() s=s.replace('_GAUSS_NODES, _GAUSS_WEIGHTS = np.\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('sampling.py');s=p.read_text().replace('_LAG = 2','_LAG = 2\\\\n_PREDICT = 4').replace('nodes[-4:], mode_stencil[-4:],\n  ... (10 more comma",
+      "elapsed_sec": 761.35,
+      "job_name": "bme-sol-bme-191-miccai-wavedit-d-r1-a1-1798616912",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

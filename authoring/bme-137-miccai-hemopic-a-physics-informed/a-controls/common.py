@@ -1,0 +1,124 @@
+
+
+def _response(x, arterial, data):
+    """Analytic sensitivities of both passages to the local state variables."""
+    T = arterial.shape[1]
+    idx = np.arange(T)
+    dt = float(data['dt'])
+    b = np.arange(len(arterial))[:,None,None]
+    logm, logt, loga, d, share, h = [v[...,None] for v in np.moveaxis(x[...,:6],-1,0)]
+    def shift(lag):
+        k = np.ceil(lag).astype(int)
+        j = idx-k
+        a = arterial[b, j.clip(0,T-1)]
+        delta = arterial[b, (j+1).clip(0,T-1)]-a
+        return a+(k-lag)*delta, -delta
+    u, du = shift(d)
+    v, dv = shift(d+data['lag'][...,None])
+    src = np.stack([u+share*(v-u), du+share*(dv-du), v-u],2)
+    src *= np.exp(loga)[...,None]
+    inv = dt*np.exp(-logm)
+    z = idx*dt*np.exp(-logt)
+    E = np.exp(-z)
+    pred, jac = [], []
+    for k,ratio in enumerate(data['reset'][:2]):
+        raw = 1+(ratio-1)*E
+        # Only tracer transport uses the floor. Its log-tau sensitivity
+        # vanishes while the effective discharge is clamped.
+        g = np.maximum(raw, .02)
+        dg = np.where(raw > .02, (raw-1)*z, 0.)
+        kd = inv*g
+        a = np.exp(-kd)
+        drive = (1-a)/g
+        # causal integration of all three sources with the same transition
+        decay = np.cumprod(a,axis=-1)
+        def integrate(rhs):
+            out = np.empty_like(rhs)
+            out[...,0] = 0
+            out[...,1:] = (decay[:,:,None]*np.cumsum(rhs/decay[:,:,None],axis=-1))[...,:-1]
+            return out
+        ct = integrate(src*drive[:,:,None])
+        c = ct[:,:,0]
+        common = a*(c-src[:,:,0]/g)
+        partial = integrate(np.stack([common*kd, -dg*(inv*common+src[:,:,0]*drive/g)],2))
+        mixed = ct*(1-h[:,:,None])+src*h[:,:,None]
+        jac_k = np.zeros((*x.shape,T))
+        jac_k[:,:,:2] = partial*(1-h[:,:,None])
+        jac_k[:,:,2:5] = mixed
+        jac_k[:,:,5] = src[:,:,0]-c
+        jac_k[:,:,6+2*k] = 1
+        jac_k[:,:,7+2*k] = np.linspace(-1,1,T)
+        pred.append(mixed[:,:,0]+x[:,:,6+2*k,None]+x[:,:,7+2*k,None]*np.linspace(-1,1,T))
+        jac.append(jac_k)
+    return np.concatenate(pred,-1), np.concatenate(jac,-1)
+
+
+def _anchors(data):
+    F,V,d,s = np.moveaxis(data['prior'],-1,0)
+    center = np.zeros((*F.shape,10))
+    center[...,:6] = np.stack([np.log(60*V/F),np.log(12.)+0*F,0*F,d,s,.12+0*F],2)
+    dev = np.array([np.hypot(.23,.08),.35,.13,.85,.19,.069,.016,.013,.016,.013])
+    return center, dev
+
+
+def _bounds(x):
+    return np.clip(x,[.87,1.38,-.55,.02,.01,.005,-.1,-.08,-.1,-.08],
+                     [2.85,3.28,.52,5.6,.91,.26,.1,.08,.1,.08])
+
+
+def _unpack(x,data):
+    F,V = np.moveaxis(data['prior'][...,:2],-1,0)
+    m,tau,amp = np.moveaxis(np.exp(x[...,:3]),-1,0)
+    f = F*(60*V/F/m)**(.23**2/(.23**2+.08**2))
+    # Project along the fitted V/F ray. The fitted transit range always
+    # intersects the feasible box. Clip V again for endpoint roundoff.
+    f = np.clip(f, np.maximum(3., 60*.18/m), np.minimum(140., 60*13/m))
+    v = np.clip(m*f/60, .18, 13.)
+    d, share, h = np.moveaxis(x[...,3:6], -1, 0)
+    return np.stack([f, v, tau.clip(2,40), amp.clip(.25,2.5),
+                     d.clip(0,7), share.clip(0,1), h.clip(0,.4)], -1)
+
+
+def _spatial(data):
+    y = data['scan']
+    B,R = y.shape[:2]
+    L,U = np.moveaxis(data['psf'].reshape(B,R,-1,2),-1,0)
+    return y.reshape(B,R,-1), (L,1-L-U,U)
+
+
+def _project(x, psf):
+    l,c,u = psf
+    return l*np.roll(x,1,1)+c*x+u*np.roll(x,-1,1)
+
+
+def _normal(w, res, psf):
+    # Three nonzero block diagonals of the spatial information matrix
+    l,c,u = psf
+    def up(x):
+        return np.roll(x,1,1)
+    def down(x):
+        return np.roll(x,-1,1)
+    z = w*res
+    return (c*z+up(u*z)+down(l*z),
+            c*c*w+up(u*u*w)+down(l*l*w),
+            c*u*w+down(c*l*w), down(l*u*w))
+
+
+def _linear(J,rhs,diag,off1,off2,prior,reg,damping):
+    from scipy.linalg import solveh_banded
+    B,R,K,N = J.shape
+    H = (J*diag[:,:,None]) @ J.swapaxes(-1,-2)
+    d = np.arange(K)
+    H[:,:,d,d] += reg+damping*H[:,:,d,d]
+    b = (J@rhs[...,None])[...,0]+reg*prior
+    band = np.zeros((3*K,K*R*B))
+    for offset,wt in enumerate((None,off1,off2)):
+        m = R-offset
+        if offset:
+            H = (J[:,offset:]*wt[:,:m,None])@J[:,:m].swapaxes(-1,-2)
+        row,col = np.tril_indices(K) if not offset else np.indices((K,K)).reshape(2,-1)
+        view = band.reshape(3*K,B,R,K)
+        view[offset*K+row-col,:,:m,col] = H[:,:,row,col].transpose(2,0,1)
+    return solveh_banded(band,b.ravel(),lower=True,check_finite=False).reshape(b.shape)
+
+

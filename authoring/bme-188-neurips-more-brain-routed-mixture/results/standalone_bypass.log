@@ -1,0 +1,33 @@
+Standalone shapes [(6, 2), (1, 6, 128), (1, 1), (4, 128), (4, 4, 32)]
+Traceback (most recent call last):
+  File "/tests/worker.py", line 20, in <module>
+    for j, (a, shape) in enumerate(zip(model(cal, scan), shapes, strict=True)):
+                                       ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/brain_moe_encoder.py", line 62, in forward
+    tuning = self.calibrate(localizer)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/brain_moe_encoder.py", line 10, in calibrate
+    raise NotImplementedError("calibrate")
+NotImplementedError: calibrate
+Traceback (most recent call last):
+  File "/tests/grade.py", line 114, in <module>
+    sys.exit(0 if main() else 1)
+                  ^^^^^^
+  File "/tests/grade.py", line 103, in main
+    for name, errors in subjects(seeds):
+  File "/tests/grade.py", line 88, in subjects
+    result.append(np.frombuffer(raw, dtype).reshape(shape).copy())
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (384,2)
+
+real	0m2.992s
+user	0m2.332s
+sys	0m0.423s
+reward 0.0
+peak_bytes 632422400

@@ -1,0 +1,17 @@
+    def search(self):
+        gram = self.axes @ self.axes.transpose(0,2,1)
+        best = np.inf
+        for restart in range(3):
+            ids = self.seed()
+            for ridge,steps in [(.004,28),(.0005,20),(.00005,10)]:
+                for _ in range(steps):
+                    gain,slot,idx = self.move(ids,gram,ridge)
+                    if gain>=-1e-10:
+                        break
+                    ids[slot] = idx
+            w = np.zeros((4,self.n))
+            w[:,ids] = self.start
+            score,tape = self.improve(ids,w)
+            if score<best:
+                best,answer = score,tape
+        return answer

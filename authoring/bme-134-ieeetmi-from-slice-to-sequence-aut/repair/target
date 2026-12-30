@@ -1,0 +1,5 @@
+#!/bin/bash
+cd "$(dirname "$0")"/..
+id=${PWD##*/}
+task=$(realpath "../../tasks/$id")
+docker run --rm --network none --memory 3g --memory-swap 3g --cpus 2 -v "$(realpath unread.*/tests):/tests:ro" -v "$task/solution:/solution:ro" -v "$PWD/a-controls:/controls:ro" "bmebench-a-$id:dev" bash -ec "bash /solution/solve.sh; sed -i '$2' decoder.py; python3 -IB /controls/targeted.py" >repair/target-$1.log 2>&1

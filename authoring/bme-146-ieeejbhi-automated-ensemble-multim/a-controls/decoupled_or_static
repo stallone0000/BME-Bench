@@ -1,0 +1,78 @@
+#!/bin/bash
+set -eu
+cd /workspace
+/solution/solve.sh
+
+# Full seven-node audit. Shift weights are fixed after initial calibration.
+# Entropy priority and daily quotas use the imaging budget alone.
+cat /solution/calibration.py /solution/design.py >src/ensemble.py
+cat >>src/ensemble.py <<'PY'
+
+def _raps_dec(probs, y_true=None, lam=0.02):
+    order = np.argsort(-probs, axis=-1)
+    sorted_p = np.take_along_axis(probs, order, axis=-1)
+    csum = np.cumsum(sorted_p, axis=-1)
+    ranks = np.argsort(order, axis=-1)
+    scores = np.take_along_axis(csum, ranks, axis=-1) + lam * ranks
+    if y_true is not None:
+        return scores[np.arange(len(y_true)), y_true]
+    return scores
+
+
+class ClinicSession:
+    """Static pre-shift ensemble weights with uncoupled ACI and uniform pacing."""
+
+    def __init__(self, val_preds, val_labels, num_days, budget, daily_cap, alpha, feedback_lag):
+        self.w0 = search_weights(val_preds, val_labels)
+        self.daily_cap = int(daily_cap)
+        self.alpha = float(alpha)
+        self.alpha_t = float(alpha)
+        val_mm = np.tensordot(self.w0, val_preds, axes=(0, 0))
+        val_ch = np.asarray(val_preds[0], dtype=np.float64)
+        self.nc_mm = _raps_dec(val_mm, val_labels)[-80:].tolist()
+        self.nc_ch = _raps_dec(val_ch, val_labels)[-80:].tolist()
+        self._pending = {}
+
+    def observe_feedback(self, day, labels):
+        day = int(day)
+        if day not in self._pending:
+            return
+        rec = self._pending.pop(day)
+        y_ep = np.asarray(labels, dtype=np.int64)
+        set_ep = rec["pred_set"]
+        cov = np.mean([1.0 if set_ep[i, y_ep[i]] else 0.0 for i in range(len(y_ep))])
+        self.alpha_t = float(np.clip(self.alpha_t + 0.12 * (self.alpha - (1.0 - cov)), 0.005, 0.35))
+
+    def select_acquisitions(self, day, chart, chart_probs, remaining_budget, remaining_days):
+        m = len(chart_probs)
+        max_today = min(self.daily_cap, int(remaining_budget), m)
+        acq = np.zeros(m, dtype=bool)
+        n_take = min(max_today, int(round(int(remaining_budget) / max(1, int(remaining_days)))))
+        if n_take > 0:
+            ent = -np.sum(chart_probs * np.log(np.clip(chart_probs, 1e-12, 1.0)), axis=1)
+            acq[np.argsort(-ent, kind="stable")[:n_take]] = True
+        return acq
+
+    def predict_day(self, day, chart, chart_probs, acquired, member_probs):
+        acq = np.asarray(acquired, dtype=bool)
+        prob = np.asarray(chart_probs, dtype=np.float64).copy()
+        idx_a = np.flatnonzero(acq)
+        if len(idx_a) > 0:
+            prob[idx_a] = np.tensordot(self.w0, member_probs, axes=(0, 0))
+        qt_mm = float(np.quantile(self.nc_mm, np.clip(1.0 - self.alpha_t, 0.0, 1.0)))
+        qt_ch = float(np.quantile(self.nc_ch, np.clip(1.0 - self.alpha_t, 0.0, 1.0)))
+        sc = _raps_dec(prob)
+        pred_set = np.zeros_like(prob, dtype=bool)
+        for i in range(len(prob)):
+            qt = qt_mm if acq[i] else qt_ch
+            s_i = sc[i] <= qt + 1e-12
+            if not s_i.any():
+                s_i[int(np.argmax(prob[i]))] = True
+            pred_set[i] = s_i
+        mal = np.maximum(prob[:,MALIGNANT_IDX].sum(1), chart_probs[:,MALIGNANT_IDX].sum(1))
+        add = (mal>=.08) & ~pred_set[:,MALIGNANT_IDX].any(1)
+        top = MALIGNANT_IDX[prob[:,MALIGNANT_IDX].argmax(1)]
+        pred_set[add,top[add]] = True
+        self._pending[int(day)] = {"pred_set": pred_set.copy()}
+        return self.w0.copy(), prob, pred_set
+PY

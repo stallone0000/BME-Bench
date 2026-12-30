@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+r=$(dirname "$(realpath "$0")")
+cd "$r"
+case "$1" in
+    oracle)
+        ./run oracle "oracle_${2}_1" "$3"
+        ./run oracle "oracle_${2}_2" "$3" ;;
+    controls)
+        for target in "${@:2}"; do
+            ./run "$target" "ctrl_${target##*/}"
+        done ;;
+esac

@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+r=$(dirname "$(realpath "$0")")
+a=$(dirname "$r")
+id=$(basename "$a")
+cd "$r"
+python3 - <<'PY'
+from pathlib import Path
+s=Path('evidence.py').read_text()
+exec(compile(s[:s.index("assert (r/'cleanup.log')")],"evidence.py","exec"),{'__file__':str(Path('evidence.py').resolve())})
+PY
+(
+  docker rmi -f "bmebench-a-$id:r2" || true
+  if docker image inspect "bmebench-a-$id:r2" >/dev/null 2>&1; then exit 1; fi
+  echo "tag absent"
+  for sha in 494a5f70b91134239ee4c2bb2fdd7dab68305c1339bff218e8ca100dfa0cf97b affbb4a428a694af6b0494e2dd6b57edc0ca72089226ed012003bd7039b6b638 2222879f2fe037ca0f60c4d1d5bba4f11e7236f97a2d79dcec237be5c95d1987; do
+    if test "$(docker image inspect "$sha" --format '{{len .RepoTags}}' 2>/dev/null || true)" = 0; then
+        docker rmi "$sha"
+    fi
+  done
+) > cleanup.log 2>&1
+python3 evidence.py

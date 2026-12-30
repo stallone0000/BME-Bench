@@ -1,0 +1,23 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+"$a/run" 'python3 smoke.py
+/solution/solve.sh
+python3 smoke.py
+python3 - <<PY
+import torch
+from geometry import camera
+torch.manual_seed(97)
+c=camera(40,52,torch.tensor([[-1.6,.1,.08,1.,2.,0.],[-1.53,.03,1.5,0.,1.,2.]],device="cuda"))
+x=torch.rand(3,40,40,40,device="cuda",requires_grad=True)
+p=c(x)
+y=torch.randn_like(p)
+s=(p.double()*y).sum()
+ad=c.adjoint(y)
+t=(x.double()*ad).sum()
+print("dot",s.item(),t.item(),"relative",float((s-t).abs()/s.abs()))
+assert (s-t).abs()<1.e-5*s.abs()
+assert torch.equal(torch.autograd.grad(s,x)[0],ad)
+assert torch.equal(ad,c.adjoint(y))
+print("adjoint and repeat pass")
+PY'

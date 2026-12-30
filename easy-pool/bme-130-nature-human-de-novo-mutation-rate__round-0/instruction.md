@@ -1,0 +1,5 @@
+Extend the pedigree analysis code in `/workspace` to recover autosomal inheritance, localize crossovers and estimate new tandem-repeat expansions and contractions. The same observed length can reflect a transmission from the other parental homolog, a real length change or an assay error. A false event changes both a family's call set and the estimated rate for its motif group.
+
+Implement the missing functionality in **both** `consistency.py` and `inheritance.py`. Keep the supplied operators and use the installed pipeline. The interface, measurement model, hard constraints and six quantitative gates are in `/workspace/CONTRACT.md`. A single interface check is available with `python3 smoke.py`. It checks shapes and probability constraints only.
+
+Grading uses deterministic simulated pedigrees, including missing observations and varying linkage and assay quality. The panels are enriched for candidates. Their rates have no clinical or population interpretation. Work offline on CPU. Submit your changes in place.

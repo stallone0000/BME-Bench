@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+task=${PWD##*/}
+taskdir=$(realpath "../../tasks/$task")
+name=$1 mode=$2 seed=${3:-618433179325}
+[[ "$seed" =~ ^[0-9]+$ ]]
+if [[ "$mode" == archive ]]; then
+    taskdir=$(realpath "../../easy-pool/${task}__round-1")
+    mode=r1_winner
+    seed=original
+fi
+out="$PWD/results/r2/$name"
+mkdir -p "$out/verifier"
+[[ ! -e "$out/verifier/results.json" ]]
+id="a182-r2-$$-$RANDOM"
+trap 'docker rm -f "$id" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
+  --name "$id" --network none --memory=4g --memory-swap=4g \
+  -v "$taskdir/environment:/starter:ro" -v "$PWD/a-controls:/controls:ro" -v "$taskdir/solution:/solution:ro" \
+  -v "$taskdir/tests:/original:ro" -v "$out:/logs" \
+  "bmebench-a-$task:r2" bash -ec '
+    cp -r /original /tests
+    if [[ "$2" == original ]]; then cp /starter/*.py /starter/CONTRACT.md /workspace/; fi
+    if grep -q "^MASTER_SEED" /tests/regimes.py; then sed -i "s/^MASTER_SEED = .*/MASTER_SEED = $2/" /tests/regimes.py; fi
+    echo "$1 seed=$2"
+    if [[ "$1" == oracle ]]; then bash /solution/solve.sh; python3 smoke.py; else bash /controls/"$1"/run.sh; fi
+    if [[ "$1" == mechanism ]]; then exit 0; fi
+    timeout -k 10s 590s bash /tests/test.sh
+    cat /sys/fs/cgroup/memory.peak
+    cat /logs/verifier/reward.txt
+  ' bash "$mode" "$seed" 2>&1 | tee "$out/log"

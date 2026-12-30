@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$(realpath "$0")")"
+export BENCH_CPUS=5,6,7,8,9,15,16,17,18,19
+for c in r0_winner strong_competent_baseline decoupled_or_static adaptive_joint; do
+  ./check "final-$c" "$c" &
+done
+./check final-dev1 oracle &
+./check final-dev2 oracle &
+./check final-fresh2 oracle "$(cat holdout1.seed)" &
+./check final-nop nop
+./check final-standalone_bypass standalone_bypass
+wait

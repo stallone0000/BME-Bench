@@ -1,0 +1,20 @@
+from pathlib import Path
+p=Path('../../../tasks')/Path.cwd().parent.name/'tests/verify.py'
+s=p.read_text()
+s=s.replace('import signal\n','')
+s=s.replace('session_idx: int) -> dict[str, Any]:', 'session_idx: int):')
+s=s.replace('        worker = IsolatedWorker(deadline)', '        committed = hashlib.sha256()\n        worker = IsolatedWorker(deadline)')
+s=s.replace('                    D_e = np.frombuffer', '''                    for raw in (d_b, a_b, v_b):
+                        committed.update(raw)
+                    D_e = np.frombuffer''')
+s=s.replace('        extra["completed_sessions"]', '        extra["response_sha256"] = committed.hexdigest()\n        extra["completed_sessions"]')
+s=s.replace('        replay_pos_b = next(i for i, (r, _) in enumerate(schedule) if r == "Memory" and i > 100)','        replay_pos_b = max(i for i, (r, _) in enumerate(schedule) if r != "Oblique")\n        replay_pos_a, replay_pos_b = sorted((replay_pos_a, replay_pos_b))')
+s=s.replace('session_idx: int) -> dict[str, Any]:','session_idx: int):')
+s=s.replace('preexec_fn=_drop_privs,','preexec_fn=_drop_privs,')
+s=s.replace('    # Commissioning pilots (P = 304)','    # Commissioning pilots (P = 304)').replace('P, B, Q = 304, 64, 4','P, B = 304, 64')
+s=s.replace('max_frame_err > 1e-3 or max_carrier_err > 1e-3 or max_compound_err > 1e-3','max_frame_err > 2e-6 or max_carrier_err > 3e-6 or max_compound_err > 5e-6')
+s=s.replace('exp_ep','thermal_ep')
+s=s.replace('            os.setgroups([])\n            os.setgid(65534)\n            os.setuid(65534)','            os.setgroups([])\n            os.setgid(65534)\n            os.setuid(65534)')
+s=s.replace('        def _drop_privs() -> None:\n            os.setgroups([])\n            os.setgid(65534)\n            os.setuid(65534)\n','')
+s=s.replace('preexec_fn=_drop_privs,','user=65534, group=65534, extra_groups=[],')
+p.write_text(s)

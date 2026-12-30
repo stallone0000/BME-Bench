@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+v=$(dirname "$(realpath "$0")")
+a=$(dirname "$v")
+s=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$s
+name=bme166-r2-probe-$$
+cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+trap 'exit 143' HUP INT TERM
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
+ --name "$name" --network none --cpuset-cpus 0-4,12-14 --memory 4g --memory-swap 4g \
+ -v "$t/tests:/tests:ro" -v "$v:/audit:ro" -v "$t/solution:/solution:ro" -v "$(realpath "$a/upstream-repo"):/input:ro" \
+ "bmebench-a-$s:r2" bash -ec 'export PYTHONPATH=/workspace:/tests:/audit OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 TORCH_NUM_THREADS=1; timeout 590 python3 -u "/audit/$1.py" "${@:2}"' -- "$@"

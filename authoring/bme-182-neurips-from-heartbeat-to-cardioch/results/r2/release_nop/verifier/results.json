@@ -1,0 +1,67 @@
+{
+  "counts": {
+    "total": 6,
+    "pass": 5,
+    "fail": 1
+  },
+  "reward": 0.0,
+  "families": {
+    "workspace_integrity": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "runtime_execution": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    }
+  },
+  "metrics": {
+    "regimes": {},
+    "pooled": {},
+    "stress": {}
+  },
+  "resources": {},
+  "fatal_error": "Traceback (most recent call last):\n  File \"/tests/verify.py\", line 373, in main\n    m, phys, _ = evaluate_run(cfg, ref_encoder, w1, w2, record_preds=False)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify.py\", line 255, in evaluate_run\n    r1 = w1.call({\"trace\": trace_ro, \"cal\": cal_ro})\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify.py\", line 134, in call\n    raise RuntimeError(f\"{self.stage} call failed:\\n{resp.get('traceback', '')}\")\nRuntimeError: stage1 call failed:\nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 169, in main\n    res = fn(trace, cal)\n          ^^^^^^^^^^^^^^\n  File \"/workspace/acquisition.py\", line 6, in measure\n    raise NotImplementedError\nNotImplementedError\n\n",
+  "cases": [
+    {
+      "family": "workspace_integrity",
+      "name": "regular_files_exist",
+      "passed": true,
+      "detail": "acquisition.py, ecg_mesh_model.py, phantom.py must be regular files"
+    },
+    {
+      "family": "workspace_integrity",
+      "name": "phantom_byte_identical",
+      "passed": true,
+      "detail": "sha256=1fba7d5787b33f916cdeee7223aa5e115d7071c4788629f1bd041db897a4b083"
+    },
+    {
+      "family": "workspace_integrity",
+      "name": "no_instrument_shadowing",
+      "passed": true,
+      "detail": "shadow_dirs=[]"
+    },
+    {
+      "family": "workspace_integrity",
+      "name": "encoder_prefix_preserved",
+      "passed": true,
+      "detail": "exact prefix preserved (83 lines before recover)"
+    },
+    {
+      "family": "workspace_integrity",
+      "name": "encoder_condition_unmodified",
+      "passed": true,
+      "detail": "lag_diff=0.000e+00, phase_diff=0.000e+00"
+    },
+    {
+      "family": "runtime_execution",
+      "name": "no_uncaught_exception",
+      "passed": false,
+      "detail": ""
+    }
+  ]
+}

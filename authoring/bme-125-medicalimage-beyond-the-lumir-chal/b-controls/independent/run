@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+id=bme-125-medicalimage-beyond-the-lumir-chal
+root=$PWD/authoring/$id/b-controls
+out=$root/independent/$1
+mkdir -p "$out"
+docker run --rm --network none --memory 4g --cpus 2 -v "$PWD/tasks/$id/tests:/source:ro" -v "$root:/controls:ro" -v "$out:/logs/verifier" bmebench-b-$id:verify bash -ec '
+cp -r /source /tests
+case "$1" in
+standalone-bypass) bash /controls/setup.sh standalone-bypass ;;
+prior) cp /controls/archived/{geometry,registration}.py .; cp /controls/independent/prior.py optimize.py ;;
+*) cp /controls/"$1"/*.py . ;;
+esac
+chmod -R a+rX /workspace
+trap "chmod 755 /logs/verifier" EXIT
+bash /tests/test.sh' _ "$1"

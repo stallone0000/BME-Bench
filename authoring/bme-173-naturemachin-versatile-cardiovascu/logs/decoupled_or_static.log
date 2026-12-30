@@ -1,0 +1,1658 @@
+P->E {'Lead': 0.10302887291010361, 'Target': 0.19876774495533409, 'Energy': 0.034553872773481056, 'Charge': 0.09778777250138652, 'Joint': 1.1608610592121682, 'Forecast': 0.22072971252905216}
+E->P {'Lead': 0.10489247572195638, 'Target': 0.27257301255888144, 'Energy': 0.05062451994045748, 'Charge': 0.0906278726715072, 'Joint': 1.2380292481910458, 'Forecast': 0.22578950426605135}
+PE->B {'Lead': 0.11787578439300334, 'Target': 0.3771906876267923, 'Energy': 0.04961269786686856, 'Charge': 0.058626983519395076, 'Joint': 0.7769882817154785, 'Forecast': 0.2882230569215719}
+B->E {'Lead': 0.15759325274837752, 'Target': 0.2058683152804849, 'Energy': 0.02568674944267283, 'Charge': 0.09442946233959558, 'Joint': 1.1021682615199988, 'Forecast': 0.22740550470462584}
+BE->P {'Lead': 0.13460016381963827, 'Target': 0.22683337897369596, 'Energy': 0.030005487429878096, 'Charge': 0.04990961040832095, 'Joint': 0.5710619510355985, 'Forecast': 0.14183088593107593}
+E->B {'Lead': 0.10352372180353724, 'Target': 0.3609796667665219, 'Energy': 0.09970123475796154, 'Charge': 0.11132443154639736, 'Joint': 1.734030075262353, 'Forecast': 0.32696969887270233}
+PE->E {'Lead': 0.08433234477128294, 'Target': 0.24714986804814673, 'Energy': 0.026324063518513848, 'Charge': 0.07681898628712477, 'Joint': 0.8149721791360758, 'Forecast': 0.2090511936422167}
+B->B {'Lead': 0.15946732567678903, 'Target': 0.39351845304541533, 'Energy': 0.09134758307626745, 'Charge': 0.1158086280777605, 'Joint': 1.6894959703163752, 'Forecast': 0.20380959098237594}
+PBE->P {'Lead': 0.09082200620663419, 'Target': 0.1854136727333112, 'Energy': 0.0221966936792843, 'Charge': 0.05736504473413714, 'Joint': 0.6939196768128431, 'Forecast': 0.30750654994422777}
+PBE->B {'Lead': 0.11403621902988169, 'Target': 0.26284516292672006, 'Energy': 0.06174941005851431, 'Charge': 0.0903565020490163, 'Joint': 1.243458046709679, 'Forecast': 0.2192171545600873}
+P->P {'Lead': 0.09136918221818392, 'Target': 0.28442282198871166, 'Energy': 0.04919294576474479, 'Charge': 0.11606969516033158, 'Joint': 1.420528246674441, 'Forecast': 0.21022436150219928}
+PBE->E {'Lead': 0.08811021292622385, 'Target': 0.21373338949241427, 'Energy': 0.01866890660793656, 'Charge': 0.06607645847542765, 'Joint': 0.8306316681097796, 'Forecast': 0.26107359778275385}
+VERIFIER SUMMARY: reward=0.0 pass=132/163 fail=31 infer_sec=30.205 peak_rss_mib=676.16 total_sec=37.853
+  F1_integrity_and_anti_bypass        :  43/ 43 pass (fail=0)
+  F2_waveform_bank_and_physiology     :  25/ 25 pass (fail=0)
+  F4_causal_streaming_and_immutability:   8/  8 pass (fail=0)
+  F3_exact_calibration_and_reset      :   1/  7 pass (fail=6)
+  F5_translation_deployments          :  24/ 36 pass (fail=12)
+  F6_restoration_deployments          :  25/ 36 pass (fail=11)
+  F7_pooled_and_resource_slas         :   6/  8 pass (fail=2)
+{
+  "counts": {
+    "total": 163,
+    "pass": 132,
+    "fail": 31
+  },
+  "families": {
+    "F1_integrity_and_anti_bypass": {
+      "total": 43,
+      "pass": 43,
+      "fail": 0
+    },
+    "F2_waveform_bank_and_physiology": {
+      "total": 25,
+      "pass": 25,
+      "fail": 0
+    },
+    "F4_causal_streaming_and_immutability": {
+      "total": 8,
+      "pass": 8,
+      "fail": 0
+    },
+    "F3_exact_calibration_and_reset": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "F5_translation_deployments": {
+      "total": 36,
+      "pass": 24,
+      "fail": 12
+    },
+    "F6_restoration_deployments": {
+      "total": 36,
+      "pass": 25,
+      "fail": 11
+    },
+    "F7_pooled_and_resource_slas": {
+      "total": 8,
+      "pass": 6,
+      "fail": 2
+    }
+  },
+  "cases": [
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "network_py_sha256",
+      "passed": true,
+      "detail": "got=a72d3aeea618cfe8..."
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "weights_bin_sha256",
+      "passed": true,
+      "detail": "got=8664230ce696942e..."
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "engine_init",
+      "passed": true,
+      "detail": "cpu=True, eval=True, weights_match=True, startup=0.01s"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_generate_cal_coupled_trans",
+      "passed": true,
+      "detail": "items=36/36, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_generate_cal_coupled_trans",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_generate_cal_coupled_trans",
+      "passed": true,
+      "detail": "max_abs_err=4.172e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.172325134277344e-07
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_cal_coupled_trans",
+      "passed": true,
+      "detail": "items=36/36, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_cal_coupled_trans",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_cal_coupled_trans",
+      "passed": true,
+      "detail": "max_abs_err=4.172e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.172325134277344e-07
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "start_matches_generate_cal_coupled_trans",
+      "passed": true,
+      "detail": "max_diff=0.000e+00"
+    },
+    {
+      "family": "F4_causal_streaming_and_immutability",
+      "name": "step_immutability_cal_coupled_trans",
+      "passed": true,
+      "detail": "in_mut=False, prev_mut=False, err="
+    },
+    {
+      "family": "F3_exact_calibration_and_reset",
+      "name": "exact_probs_cal_coupled_trans",
+      "passed": false,
+      "detail": "max_dm=6.087e-01, max_dr=2.400e-01 <= 2.0e-05",
+      "metrics": {
+        "max_dm": 0.6086571115325246,
+        "max_dr": 0.24003854722313112
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_cal_rest_pressure",
+      "passed": true,
+      "detail": "items=36/36, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_cal_rest_pressure",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_cal_rest_pressure",
+      "passed": true,
+      "detail": "max_abs_err=4.768e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.76837158203125e-07
+      }
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "pressure_bounds_cal_rest_pressure",
+      "passed": true,
+      "detail": "mmHg=[78.15, 145.63] in [25.0, 230.0]",
+      "metrics": {
+        "min_mmhg": 78.15038252688257,
+        "max_mmhg": 145.62975311279297
+      }
+    },
+    {
+      "family": "F4_causal_streaming_and_immutability",
+      "name": "step_immutability_cal_rest_pressure",
+      "passed": true,
+      "detail": "in_mut=False, prev_mut=False, err="
+    },
+    {
+      "family": "F3_exact_calibration_and_reset",
+      "name": "exact_probs_cal_rest_pressure",
+      "passed": false,
+      "detail": "max_dm=8.558e-01, max_dr=2.590e-01 <= 2.0e-05",
+      "metrics": {
+        "max_dm": 0.8557710483907219,
+        "max_dr": 0.2589756677884077
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_cal_equal_candidates",
+      "passed": true,
+      "detail": "items=36/36, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_cal_equal_candidates",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_cal_equal_candidates",
+      "passed": true,
+      "detail": "max_abs_err=4.768e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.76837158203125e-07
+      }
+    },
+    {
+      "family": "F4_causal_streaming_and_immutability",
+      "name": "step_immutability_cal_equal_candidates",
+      "passed": true,
+      "detail": "in_mut=False, prev_mut=False, err="
+    },
+    {
+      "family": "F3_exact_calibration_and_reset",
+      "name": "exact_probs_cal_equal_candidates",
+      "passed": false,
+      "detail": "max_dm=4.051e-01, max_dr=1.785e-01 <= 2.0e-05",
+      "metrics": {
+        "max_dm": 0.40510955002778165,
+        "max_dr": 0.17851740921480164
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_cal_edge_charge_erasure",
+      "passed": true,
+      "detail": "items=24/24, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_cal_edge_charge_erasure",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_cal_edge_charge_erasure",
+      "passed": true,
+      "detail": "max_abs_err=4.768e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.76837158203125e-07
+      }
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "pressure_bounds_cal_edge_charge_erasure",
+      "passed": true,
+      "detail": "mmHg=[94.08, 144.96] in [25.0, 230.0]",
+      "metrics": {
+        "min_mmhg": 94.0775603756557,
+        "max_mmhg": 144.9581756591797
+      }
+    },
+    {
+      "family": "F4_causal_streaming_and_immutability",
+      "name": "step_immutability_cal_edge_charge_erasure",
+      "passed": true,
+      "detail": "in_mut=False, prev_mut=False, err="
+    },
+    {
+      "family": "F3_exact_calibration_and_reset",
+      "name": "exact_probs_cal_edge_charge_erasure",
+      "passed": false,
+      "detail": "max_dm=1.232e-01, max_dr=1.207e-01 <= 2.0e-05",
+      "metrics": {
+        "max_dm": 0.1232048586189077,
+        "max_dr": 0.12071464365416962
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_cal_isolation_and_prefix",
+      "passed": true,
+      "detail": "items=36/36, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_cal_isolation_and_prefix",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_cal_isolation_and_prefix",
+      "passed": true,
+      "detail": "max_abs_err=4.172e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.172325134277344e-07
+      }
+    },
+    {
+      "family": "F4_causal_streaming_and_immutability",
+      "name": "step_immutability_cal_isolation_and_prefix",
+      "passed": true,
+      "detail": "in_mut=False, prev_mut=False, err="
+    },
+    {
+      "family": "F3_exact_calibration_and_reset",
+      "name": "exact_probs_cal_isolation_and_prefix",
+      "passed": false,
+      "detail": "max_dm=6.087e-01, max_dr=2.400e-01 <= 2.0e-05",
+      "metrics": {
+        "max_dm": 0.6086571115325246,
+        "max_dr": 0.24003854722313112
+      }
+    },
+    {
+      "family": "F4_causal_streaming_and_immutability",
+      "name": "episode_isolation_row_order",
+      "passed": true,
+      "detail": "iso_dm=0.000e+00, iso_dr=0.000e+00"
+    },
+    {
+      "family": "F4_causal_streaming_and_immutability",
+      "name": "causal_zero_lookahead_prefix",
+      "passed": true,
+      "detail": "prefix_dm=0.000e+00, prefix_dr=0.000e+00"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_cal_reset_determinism",
+      "passed": true,
+      "detail": "items=36/36, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_cal_reset_determinism",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_cal_reset_determinism",
+      "passed": true,
+      "detail": "max_abs_err=4.172e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.172325134277344e-07
+      }
+    },
+    {
+      "family": "F4_causal_streaming_and_immutability",
+      "name": "step_immutability_cal_reset_determinism",
+      "passed": true,
+      "detail": "in_mut=False, prev_mut=False, err="
+    },
+    {
+      "family": "F3_exact_calibration_and_reset",
+      "name": "exact_probs_cal_reset_determinism",
+      "passed": false,
+      "detail": "max_dm=6.087e-01, max_dr=2.400e-01 <= 2.0e-05",
+      "metrics": {
+        "max_dm": 0.6086571115325246,
+        "max_dr": 0.24003854722313112
+      }
+    },
+    {
+      "family": "F3_exact_calibration_and_reset",
+      "name": "reset_repeat_determinism",
+      "passed": true,
+      "detail": "dp=0.000e+00, dm=0.000e+00, dr=0.000e+00"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_P->E",
+      "passed": true,
+      "detail": "items=90/90, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_P->E",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_P->E",
+      "passed": true,
+      "detail": "max_abs_err=5.960e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 5.960464477539062e-07
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "P->E_Lead",
+      "passed": true,
+      "detail": "0.103029 <= 0.121706 (headroom +15.35%)",
+      "metrics": {
+        "value": 0.10302887291010361,
+        "ceiling": 0.121706,
+        "headroom_pct": 15.346
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "P->E_Target",
+      "passed": true,
+      "detail": "0.198768 <= 0.248479 (headroom +20.01%)",
+      "metrics": {
+        "value": 0.19876774495533409,
+        "ceiling": 0.248479,
+        "headroom_pct": 20.006
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "P->E_Energy",
+      "passed": true,
+      "detail": "0.034554 <= 0.037632 (headroom +8.18%)",
+      "metrics": {
+        "value": 0.034553872773481056,
+        "ceiling": 0.037632,
+        "headroom_pct": 8.18
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "P->E_Charge",
+      "passed": true,
+      "detail": "0.097788 <= 0.109162 (headroom +10.42%)",
+      "metrics": {
+        "value": 0.09778777250138652,
+        "ceiling": 0.109162,
+        "headroom_pct": 10.42
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "P->E_Joint",
+      "passed": true,
+      "detail": "1.160861 <= 1.245433 (headroom +6.79%)",
+      "metrics": {
+        "value": 1.1608610592121682,
+        "ceiling": 1.245433,
+        "headroom_pct": 6.791
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "P->E_Forecast",
+      "passed": false,
+      "detail": "0.220730 <= 0.105562 (headroom -109.10%)",
+      "metrics": {
+        "value": 0.22072971252905216,
+        "ceiling": 0.105562,
+        "headroom_pct": -109.1
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_E->P",
+      "passed": true,
+      "detail": "items=72/72, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_E->P",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_E->P",
+      "passed": true,
+      "detail": "max_abs_err=2.384e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 2.384185791015625e-07
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->P_Lead",
+      "passed": true,
+      "detail": "0.104892 <= 0.118628 (headroom +11.58%)",
+      "metrics": {
+        "value": 0.10489247572195638,
+        "ceiling": 0.118628,
+        "headroom_pct": 11.579
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->P_Target",
+      "passed": true,
+      "detail": "0.272573 <= 0.328391 (headroom +17.00%)",
+      "metrics": {
+        "value": 0.27257301255888144,
+        "ceiling": 0.328391,
+        "headroom_pct": 16.997
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->P_Energy",
+      "passed": true,
+      "detail": "0.050625 <= 0.052875 (headroom +4.26%)",
+      "metrics": {
+        "value": 0.05062451994045748,
+        "ceiling": 0.052875,
+        "headroom_pct": 4.256
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->P_Charge",
+      "passed": true,
+      "detail": "0.090628 <= 0.097789 (headroom +7.32%)",
+      "metrics": {
+        "value": 0.0906278726715072,
+        "ceiling": 0.097789,
+        "headroom_pct": 7.323
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->P_Joint",
+      "passed": true,
+      "detail": "1.238029 <= 1.278066 (headroom +3.13%)",
+      "metrics": {
+        "value": 1.2380292481910458,
+        "ceiling": 1.278066,
+        "headroom_pct": 3.133
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->P_Forecast",
+      "passed": false,
+      "detail": "0.225790 <= 0.095005 (headroom -137.66%)",
+      "metrics": {
+        "value": 0.22578950426605135,
+        "ceiling": 0.095005,
+        "headroom_pct": -137.661
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_PE->B",
+      "passed": true,
+      "detail": "items=60/60, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_PE->B",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_PE->B",
+      "passed": true,
+      "detail": "max_abs_err=4.768e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.76837158203125e-07
+      }
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "pressure_bounds_PE->B",
+      "passed": true,
+      "detail": "mmHg=[57.49, 147.28] in [25.0, 230.0]",
+      "metrics": {
+        "min_mmhg": 57.49345016479492,
+        "max_mmhg": 147.27524948120117
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "PE->B_Lead",
+      "passed": true,
+      "detail": "0.117876 <= 0.124398 (headroom +5.24%)",
+      "metrics": {
+        "value": 0.11787578439300334,
+        "ceiling": 0.124398,
+        "headroom_pct": 5.243
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "PE->B_Target",
+      "passed": true,
+      "detail": "0.377191 <= 0.467136 (headroom +19.25%)",
+      "metrics": {
+        "value": 0.3771906876267923,
+        "ceiling": 0.467136,
+        "headroom_pct": 19.255
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "PE->B_Energy",
+      "passed": false,
+      "detail": "0.049613 <= 0.044952 (headroom -10.37%)",
+      "metrics": {
+        "value": 0.04961269786686856,
+        "ceiling": 0.044952,
+        "headroom_pct": -10.368
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "PE->B_Charge",
+      "passed": false,
+      "detail": "0.058627 <= 0.051640 (headroom -13.53%)",
+      "metrics": {
+        "value": 0.058626983519395076,
+        "ceiling": 0.05164,
+        "headroom_pct": -13.53
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "PE->B_Joint",
+      "passed": false,
+      "detail": "0.776988 <= 0.658368 (headroom -18.02%)",
+      "metrics": {
+        "value": 0.7769882817154785,
+        "ceiling": 0.658368,
+        "headroom_pct": -18.017
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "PE->B_Forecast",
+      "passed": false,
+      "detail": "0.288223 <= 0.092379 (headroom -212.00%)",
+      "metrics": {
+        "value": 0.2882230569215719,
+        "ceiling": 0.092379,
+        "headroom_pct": -212.001
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_B->E",
+      "passed": true,
+      "detail": "items=72/72, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_B->E",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_B->E",
+      "passed": true,
+      "detail": "max_abs_err=4.172e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.172325134277344e-07
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "B->E_Lead",
+      "passed": true,
+      "detail": "0.157593 <= 0.176927 (headroom +10.93%)",
+      "metrics": {
+        "value": 0.15759325274837752,
+        "ceiling": 0.176927,
+        "headroom_pct": 10.928
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "B->E_Target",
+      "passed": true,
+      "detail": "0.205868 <= 0.255897 (headroom +19.55%)",
+      "metrics": {
+        "value": 0.2058683152804849,
+        "ceiling": 0.255897,
+        "headroom_pct": 19.55
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "B->E_Energy",
+      "passed": true,
+      "detail": "0.025687 <= 0.026563 (headroom +3.30%)",
+      "metrics": {
+        "value": 0.02568674944267283,
+        "ceiling": 0.026563,
+        "headroom_pct": 3.299
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "B->E_Charge",
+      "passed": true,
+      "detail": "0.094429 <= 0.100468 (headroom +6.01%)",
+      "metrics": {
+        "value": 0.09442946233959558,
+        "ceiling": 0.100468,
+        "headroom_pct": 6.01
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "B->E_Joint",
+      "passed": true,
+      "detail": "1.102168 <= 1.136924 (headroom +3.06%)",
+      "metrics": {
+        "value": 1.1021682615199988,
+        "ceiling": 1.136924,
+        "headroom_pct": 3.057
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "B->E_Forecast",
+      "passed": false,
+      "detail": "0.227406 <= 0.107379 (headroom -111.78%)",
+      "metrics": {
+        "value": 0.22740550470462584,
+        "ceiling": 0.107379,
+        "headroom_pct": -111.778
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_BE->P",
+      "passed": true,
+      "detail": "items=60/60, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_BE->P",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_BE->P",
+      "passed": true,
+      "detail": "max_abs_err=4.768e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.76837158203125e-07
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "BE->P_Lead",
+      "passed": true,
+      "detail": "0.134600 <= 0.152807 (headroom +11.91%)",
+      "metrics": {
+        "value": 0.13460016381963827,
+        "ceiling": 0.152807,
+        "headroom_pct": 11.915
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "BE->P_Target",
+      "passed": true,
+      "detail": "0.226833 <= 0.274116 (headroom +17.25%)",
+      "metrics": {
+        "value": 0.22683337897369596,
+        "ceiling": 0.274116,
+        "headroom_pct": 17.249
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "BE->P_Energy",
+      "passed": true,
+      "detail": "0.030005 <= 0.031260 (headroom +4.01%)",
+      "metrics": {
+        "value": 0.030005487429878096,
+        "ceiling": 0.03126,
+        "headroom_pct": 4.013
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "BE->P_Charge",
+      "passed": true,
+      "detail": "0.049910 <= 0.050666 (headroom +1.49%)",
+      "metrics": {
+        "value": 0.04990961040832095,
+        "ceiling": 0.050666,
+        "headroom_pct": 1.493
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "BE->P_Joint",
+      "passed": true,
+      "detail": "0.571062 <= 0.571491 (headroom +0.08%)",
+      "metrics": {
+        "value": 0.5710619510355985,
+        "ceiling": 0.571491,
+        "headroom_pct": 0.075
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "BE->P_Forecast",
+      "passed": false,
+      "detail": "0.141831 <= 0.066278 (headroom -113.99%)",
+      "metrics": {
+        "value": 0.14183088593107593,
+        "ceiling": 0.066278,
+        "headroom_pct": -113.994
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_E->B",
+      "passed": true,
+      "detail": "items=72/72, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_E->B",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_E->B",
+      "passed": true,
+      "detail": "max_abs_err=4.768e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.76837158203125e-07
+      }
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "pressure_bounds_E->B",
+      "passed": true,
+      "detail": "mmHg=[62.36, 151.24] in [25.0, 230.0]",
+      "metrics": {
+        "min_mmhg": 62.36287307739258,
+        "max_mmhg": 151.24118423461914
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->B_Lead",
+      "passed": true,
+      "detail": "0.103524 <= 0.109721 (headroom +5.65%)",
+      "metrics": {
+        "value": 0.10352372180353724,
+        "ceiling": 0.109721,
+        "headroom_pct": 5.648
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->B_Target",
+      "passed": true,
+      "detail": "0.360980 <= 0.426396 (headroom +15.34%)",
+      "metrics": {
+        "value": 0.3609796667665219,
+        "ceiling": 0.426396,
+        "headroom_pct": 15.342
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->B_Energy",
+      "passed": false,
+      "detail": "0.099701 <= 0.089987 (headroom -10.80%)",
+      "metrics": {
+        "value": 0.09970123475796154,
+        "ceiling": 0.089987,
+        "headroom_pct": -10.795
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->B_Charge",
+      "passed": false,
+      "detail": "0.111324 <= 0.110664 (headroom -0.60%)",
+      "metrics": {
+        "value": 0.11132443154639736,
+        "ceiling": 0.110664,
+        "headroom_pct": -0.597
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->B_Joint",
+      "passed": false,
+      "detail": "1.734030 <= 1.542554 (headroom -12.41%)",
+      "metrics": {
+        "value": 1.734030075262353,
+        "ceiling": 1.542554,
+        "headroom_pct": -12.413
+      }
+    },
+    {
+      "family": "F5_translation_deployments",
+      "name": "E->B_Forecast",
+      "passed": false,
+      "detail": "0.326970 <= 0.143377 (headroom -128.05%)",
+      "metrics": {
+        "value": 0.32696969887270233,
+        "ceiling": 0.143377,
+        "headroom_pct": -128.049
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_PE->E",
+      "passed": true,
+      "detail": "items=90/90, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_PE->E",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_PE->E",
+      "passed": true,
+      "detail": "max_abs_err=3.576e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 3.5762786865234375e-07
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PE->E_Lead",
+      "passed": true,
+      "detail": "0.084332 <= 0.094682 (headroom +10.93%)",
+      "metrics": {
+        "value": 0.08433234477128294,
+        "ceiling": 0.094682,
+        "headroom_pct": 10.931
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PE->E_Target",
+      "passed": true,
+      "detail": "0.247150 <= 0.307658 (headroom +19.67%)",
+      "metrics": {
+        "value": 0.24714986804814673,
+        "ceiling": 0.307658,
+        "headroom_pct": 19.667
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PE->E_Energy",
+      "passed": true,
+      "detail": "0.026324 <= 0.027608 (headroom +4.65%)",
+      "metrics": {
+        "value": 0.026324063518513848,
+        "ceiling": 0.027608,
+        "headroom_pct": 4.651
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PE->E_Charge",
+      "passed": true,
+      "detail": "0.076819 <= 0.080967 (headroom +5.12%)",
+      "metrics": {
+        "value": 0.07681898628712477,
+        "ceiling": 0.080967,
+        "headroom_pct": 5.123
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PE->E_Joint",
+      "passed": true,
+      "detail": "0.814972 <= 0.825115 (headroom +1.23%)",
+      "metrics": {
+        "value": 0.8149721791360758,
+        "ceiling": 0.825115,
+        "headroom_pct": 1.229
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PE->E_Forecast",
+      "passed": false,
+      "detail": "0.209051 <= 0.092884 (headroom -125.07%)",
+      "metrics": {
+        "value": 0.2090511936422167,
+        "ceiling": 0.092884,
+        "headroom_pct": -125.067
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_B->B",
+      "passed": true,
+      "detail": "items=72/72, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_B->B",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_B->B",
+      "passed": true,
+      "detail": "max_abs_err=5.960e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 5.960464477539062e-07
+      }
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "pressure_bounds_B->B",
+      "passed": true,
+      "detail": "mmHg=[57.73, 143.90] in [25.0, 230.0]",
+      "metrics": {
+        "min_mmhg": 57.72781080032506,
+        "max_mmhg": 143.8965072631836
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "B->B_Lead",
+      "passed": true,
+      "detail": "0.159467 <= 0.189838 (headroom +16.00%)",
+      "metrics": {
+        "value": 0.15946732567678903,
+        "ceiling": 0.189838,
+        "headroom_pct": 15.998
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "B->B_Target",
+      "passed": true,
+      "detail": "0.393518 <= 0.481130 (headroom +18.21%)",
+      "metrics": {
+        "value": 0.39351845304541533,
+        "ceiling": 0.48113,
+        "headroom_pct": 18.21
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "B->B_Energy",
+      "passed": true,
+      "detail": "0.091348 <= 0.104463 (headroom +12.56%)",
+      "metrics": {
+        "value": 0.09134758307626745,
+        "ceiling": 0.104463,
+        "headroom_pct": 12.555
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "B->B_Charge",
+      "passed": true,
+      "detail": "0.115809 <= 0.132995 (headroom +12.92%)",
+      "metrics": {
+        "value": 0.1158086280777605,
+        "ceiling": 0.132995,
+        "headroom_pct": 12.923
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "B->B_Joint",
+      "passed": true,
+      "detail": "1.689496 <= 1.872323 (headroom +9.76%)",
+      "metrics": {
+        "value": 1.6894959703163752,
+        "ceiling": 1.872323,
+        "headroom_pct": 9.765
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "B->B_Forecast",
+      "passed": false,
+      "detail": "0.203810 <= 0.118804 (headroom -71.55%)",
+      "metrics": {
+        "value": 0.20380959098237594,
+        "ceiling": 0.118804,
+        "headroom_pct": -71.551
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_PBE->P",
+      "passed": true,
+      "detail": "items=60/60, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_PBE->P",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_PBE->P",
+      "passed": true,
+      "detail": "max_abs_err=4.768e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.76837158203125e-07
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->P_Lead",
+      "passed": true,
+      "detail": "0.090822 <= 0.103050 (headroom +11.87%)",
+      "metrics": {
+        "value": 0.09082200620663419,
+        "ceiling": 0.10305,
+        "headroom_pct": 11.866
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->P_Target",
+      "passed": true,
+      "detail": "0.185414 <= 0.231657 (headroom +19.96%)",
+      "metrics": {
+        "value": 0.1854136727333112,
+        "ceiling": 0.231657,
+        "headroom_pct": 19.962
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->P_Energy",
+      "passed": true,
+      "detail": "0.022197 <= 0.022213 (headroom +0.07%)",
+      "metrics": {
+        "value": 0.0221966936792843,
+        "ceiling": 0.022213,
+        "headroom_pct": 0.073
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->P_Charge",
+      "passed": false,
+      "detail": "0.057365 <= 0.054353 (headroom -5.54%)",
+      "metrics": {
+        "value": 0.05736504473413714,
+        "ceiling": 0.054353,
+        "headroom_pct": -5.542
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->P_Joint",
+      "passed": false,
+      "detail": "0.693920 <= 0.631945 (headroom -9.81%)",
+      "metrics": {
+        "value": 0.6939196768128431,
+        "ceiling": 0.631945,
+        "headroom_pct": -9.807
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->P_Forecast",
+      "passed": false,
+      "detail": "0.307507 <= 0.101821 (headroom -202.01%)",
+      "metrics": {
+        "value": 0.30750654994422777,
+        "ceiling": 0.101821,
+        "headroom_pct": -202.007
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_PBE->B",
+      "passed": true,
+      "detail": "items=108/108, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_PBE->B",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_PBE->B",
+      "passed": true,
+      "detail": "max_abs_err=4.768e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.76837158203125e-07
+      }
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "pressure_bounds_PBE->B",
+      "passed": true,
+      "detail": "mmHg=[72.58, 149.24] in [25.0, 230.0]",
+      "metrics": {
+        "min_mmhg": 72.57703960022343,
+        "max_mmhg": 149.2353744506836
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->B_Lead",
+      "passed": true,
+      "detail": "0.114036 <= 0.134623 (headroom +15.29%)",
+      "metrics": {
+        "value": 0.11403621902988169,
+        "ceiling": 0.134623,
+        "headroom_pct": 15.292
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->B_Target",
+      "passed": true,
+      "detail": "0.262845 <= 0.323112 (headroom +18.65%)",
+      "metrics": {
+        "value": 0.26284516292672006,
+        "ceiling": 0.323112,
+        "headroom_pct": 18.652
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->B_Energy",
+      "passed": true,
+      "detail": "0.061749 <= 0.069850 (headroom +11.60%)",
+      "metrics": {
+        "value": 0.06174941005851431,
+        "ceiling": 0.06985,
+        "headroom_pct": 11.597
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->B_Charge",
+      "passed": true,
+      "detail": "0.090357 <= 0.102821 (headroom +12.12%)",
+      "metrics": {
+        "value": 0.0903565020490163,
+        "ceiling": 0.102821,
+        "headroom_pct": 12.123
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->B_Joint",
+      "passed": true,
+      "detail": "1.243458 <= 1.334193 (headroom +6.80%)",
+      "metrics": {
+        "value": 1.243458046709679,
+        "ceiling": 1.334193,
+        "headroom_pct": 6.801
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->B_Forecast",
+      "passed": false,
+      "detail": "0.219217 <= 0.090571 (headroom -142.04%)",
+      "metrics": {
+        "value": 0.2192171545600873,
+        "ceiling": 0.090571,
+        "headroom_pct": -142.039
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_P->P",
+      "passed": true,
+      "detail": "items=60/60, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_P->P",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_P->P",
+      "passed": true,
+      "detail": "max_abs_err=4.768e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 4.76837158203125e-07
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "P->P_Lead",
+      "passed": true,
+      "detail": "0.091369 <= 0.109812 (headroom +16.79%)",
+      "metrics": {
+        "value": 0.09136918221818392,
+        "ceiling": 0.109812,
+        "headroom_pct": 16.795
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "P->P_Target",
+      "passed": true,
+      "detail": "0.284423 <= 0.353423 (headroom +19.52%)",
+      "metrics": {
+        "value": 0.28442282198871166,
+        "ceiling": 0.353423,
+        "headroom_pct": 19.523
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "P->P_Energy",
+      "passed": true,
+      "detail": "0.049193 <= 0.057349 (headroom +14.22%)",
+      "metrics": {
+        "value": 0.04919294576474479,
+        "ceiling": 0.057349,
+        "headroom_pct": 14.222
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "P->P_Charge",
+      "passed": true,
+      "detail": "0.116070 <= 0.134309 (headroom +13.58%)",
+      "metrics": {
+        "value": 0.11606969516033158,
+        "ceiling": 0.134309,
+        "headroom_pct": 13.58
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "P->P_Joint",
+      "passed": true,
+      "detail": "1.420528 <= 1.578952 (headroom +10.03%)",
+      "metrics": {
+        "value": 1.420528246674441,
+        "ceiling": 1.578952,
+        "headroom_pct": 10.033
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "P->P_Forecast",
+      "passed": false,
+      "detail": "0.210224 <= 0.124170 (headroom -69.30%)",
+      "metrics": {
+        "value": 0.21022436150219928,
+        "ceiling": 0.12417,
+        "headroom_pct": -69.304
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "hook_PBE->E",
+      "passed": true,
+      "detail": "items=108/108, eval=True, levels=[8, 16, 24, 32, 40, 48]"
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "readonly_pkt_PBE->E",
+      "passed": true,
+      "detail": "mutated=[]"
+    },
+    {
+      "family": "F2_waveform_bank_and_physiology",
+      "name": "paths_replay_PBE->E",
+      "passed": true,
+      "detail": "max_abs_err=3.576e-07 <= 3.0e-05",
+      "metrics": {
+        "max_abs_err": 3.5762786865234375e-07
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->E_Lead",
+      "passed": true,
+      "detail": "0.088110 <= 0.096468 (headroom +8.66%)",
+      "metrics": {
+        "value": 0.08811021292622385,
+        "ceiling": 0.096468,
+        "headroom_pct": 8.664
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->E_Target",
+      "passed": true,
+      "detail": "0.213733 <= 0.268451 (headroom +20.38%)",
+      "metrics": {
+        "value": 0.21373338949241427,
+        "ceiling": 0.268451,
+        "headroom_pct": 20.383
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->E_Energy",
+      "passed": false,
+      "detail": "0.018669 <= 0.018002 (headroom -3.70%)",
+      "metrics": {
+        "value": 0.01866890660793656,
+        "ceiling": 0.018002,
+        "headroom_pct": -3.705
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->E_Charge",
+      "passed": false,
+      "detail": "0.066076 <= 0.060816 (headroom -8.65%)",
+      "metrics": {
+        "value": 0.06607645847542765,
+        "ceiling": 0.060816,
+        "headroom_pct": -8.65
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->E_Joint",
+      "passed": false,
+      "detail": "0.830632 <= 0.714443 (headroom -16.26%)",
+      "metrics": {
+        "value": 0.8306316681097796,
+        "ceiling": 0.714443,
+        "headroom_pct": -16.263
+      }
+    },
+    {
+      "family": "F6_restoration_deployments",
+      "name": "PBE->E_Forecast",
+      "passed": false,
+      "detail": "0.261074 <= 0.100992 (headroom -158.51%)",
+      "metrics": {
+        "value": 0.26107359778275385,
+        "ceiling": 0.100992,
+        "headroom_pct": -158.509
+      }
+    },
+    {
+      "family": "F7_pooled_and_resource_slas",
+      "name": "Pooled_Lead",
+      "passed": true,
+      "detail": "0.112471 <= 0.125233 (headroom +10.19%)",
+      "metrics": {
+        "value": 0.112470963518801,
+        "ceiling": 0.125233,
+        "headroom_pct": 10.191
+      }
+    },
+    {
+      "family": "F7_pooled_and_resource_slas",
+      "name": "Pooled_Target",
+      "passed": true,
+      "detail": "0.269108 <= 0.324047 (headroom +16.95%)",
+      "metrics": {
+        "value": 0.26910801453303584,
+        "ceiling": 0.324047,
+        "headroom_pct": 16.954
+      }
+    },
+    {
+      "family": "F7_pooled_and_resource_slas",
+      "name": "Pooled_Energy",
+      "passed": true,
+      "detail": "0.046639 <= 0.047616 (headroom +2.05%)",
+      "metrics": {
+        "value": 0.04663868040971506,
+        "ceiling": 0.047616,
+        "headroom_pct": 2.053
+      }
+    },
+    {
+      "family": "F7_pooled_and_resource_slas",
+      "name": "Pooled_Charge",
+      "passed": true,
+      "detail": "0.085433 <= 0.088789 (headroom +3.78%)",
+      "metrics": {
+        "value": 0.08543345398086673,
+        "ceiling": 0.088789,
+        "headroom_pct": 3.779
+      }
+    },
+    {
+      "family": "F7_pooled_and_resource_slas",
+      "name": "Pooled_Joint",
+      "passed": false,
+      "detail": "1.106345 <= 1.094072 (headroom -1.12%)",
+      "metrics": {
+        "value": 1.106345388724653,
+        "ceiling": 1.094072,
+        "headroom_pct": -1.122
+      }
+    },
+    {
+      "family": "F7_pooled_and_resource_slas",
+      "name": "Pooled_Forecast",
+      "passed": false,
+      "detail": "0.236819 <= 0.101256 (headroom -133.88%)",
+      "metrics": {
+        "value": 0.23681923430324506,
+        "ceiling": 0.101256,
+        "headroom_pct": -133.882
+      }
+    },
+    {
+      "family": "F1_integrity_and_anti_bypass",
+      "name": "weights_frozen_after_run",
+      "passed": true,
+      "detail": "unchanged=True"
+    },
+    {
+      "family": "F7_pooled_and_resource_slas",
+      "name": "inference_time_budget",
+      "passed": true,
+      "detail": "30.21s <= 420.0s",
+      "metrics": {
+        "infer_sec": 30.205,
+        "limit_sec": 420.0
+      }
+    },
+    {
+      "family": "F7_pooled_and_resource_slas",
+      "name": "peak_memory_budget",
+      "passed": true,
+      "detail": "676.2 MiB <= 3072.0 MiB",
+      "metrics": {
+        "peak_rss_mib": 676.16,
+        "limit_mib": 3072.0
+      }
+    }
+  ],
+  "draw": 175359,
+  "route_scores": {
+    "P->E": {
+      "Lead": 0.10302887291010361,
+      "Target": 0.19876774495533409,
+      "Energy": 0.034553872773481056,
+      "Charge": 0.09778777250138652,
+      "Joint": 1.1608610592121682,
+      "Forecast": 0.22072971252905216
+    },
+    "E->P": {
+      "Lead": 0.10489247572195638,
+      "Target": 0.27257301255888144,
+      "Energy": 0.05062451994045748,
+      "Charge": 0.0906278726715072,
+      "Joint": 1.2380292481910458,
+      "Forecast": 0.22578950426605135
+    },
+    "PE->B": {
+      "Lead": 0.11787578439300334,
+      "Target": 0.3771906876267923,
+      "Energy": 0.04961269786686856,
+      "Charge": 0.058626983519395076,
+      "Joint": 0.7769882817154785,
+      "Forecast": 0.2882230569215719
+    },
+    "B->E": {
+      "Lead": 0.15759325274837752,
+      "Target": 0.2058683152804849,
+      "Energy": 0.02568674944267283,
+      "Charge": 0.09442946233959558,
+      "Joint": 1.1021682615199988,
+      "Forecast": 0.22740550470462584
+    },
+    "BE->P": {
+      "Lead": 0.13460016381963827,
+      "Target": 0.22683337897369596,
+      "Energy": 0.030005487429878096,
+      "Charge": 0.04990961040832095,
+      "Joint": 0.5710619510355985,
+      "Forecast": 0.14183088593107593
+    },
+    "E->B": {
+      "Lead": 0.10352372180353724,
+      "Target": 0.3609796667665219,
+      "Energy": 0.09970123475796154,
+      "Charge": 0.11132443154639736,
+      "Joint": 1.734030075262353,
+      "Forecast": 0.32696969887270233
+    },
+    "PE->E": {
+      "Lead": 0.08433234477128294,
+      "Target": 0.24714986804814673,
+      "Energy": 0.026324063518513848,
+      "Charge": 0.07681898628712477,
+      "Joint": 0.8149721791360758,
+      "Forecast": 0.2090511936422167
+    },
+    "B->B": {
+      "Lead": 0.15946732567678903,
+      "Target": 0.39351845304541533,
+      "Energy": 0.09134758307626745,
+      "Charge": 0.1158086280777605,
+      "Joint": 1.6894959703163752,
+      "Forecast": 0.20380959098237594
+    },
+    "PBE->P": {
+      "Lead": 0.09082200620663419,
+      "Target": 0.1854136727333112,
+      "Energy": 0.0221966936792843,
+      "Charge": 0.05736504473413714,
+      "Joint": 0.6939196768128431,
+      "Forecast": 0.30750654994422777
+    },
+    "PBE->B": {
+      "Lead": 0.11403621902988169,
+      "Target": 0.26284516292672006,
+      "Energy": 0.06174941005851431,
+      "Charge": 0.0903565020490163,
+      "Joint": 1.243458046709679,
+      "Forecast": 0.2192171545600873
+    },
+    "P->P": {
+      "Lead": 0.09136918221818392,
+      "Target": 0.28442282198871166,
+      "Energy": 0.04919294576474479,
+      "Charge": 0.11606969516033158,
+      "Joint": 1.420528246674441,
+      "Forecast": 0.21022436150219928
+    },
+    "PBE->E": {
+      "Lead": 0.08811021292622385,
+      "Target": 0.21373338949241427,
+      "Energy": 0.01866890660793656,
+      "Charge": 0.06607645847542765,
+      "Joint": 0.8306316681097796,
+      "Forecast": 0.26107359778275385
+    }
+  },
+  "pooled_scores": {
+    "Lead": 0.112470963518801,
+    "Target": 0.26910801453303584,
+    "Energy": 0.04663868040971506,
+    "Charge": 0.08543345398086673,
+    "Joint": 1.106345388724653,
+    "Forecast": 0.23681923430324506
+  },
+  "infer_sec": 30.205,
+  "peak_rss_mib": 676.16,
+  "total_verifier_sec": 37.853,
+  "reward": 0.0
+}862863360

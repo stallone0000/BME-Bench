@@ -1,0 +1,25 @@
+# Stage 0 review
+
+Yang Bai, Haoran Cheng, Yang Zhou et al. “A clinical multimodal vision language foundation model with fine-grain explainability.” *Nature Medicine* (2026). DOI [10.1038/s41591-026-04655-5](https://doi.org/10.1038/s41591-026-04655-5). [Prefetched paper source](https://ora.ox.ac.uk/objects/uuid:5b34c3f3-2081-4b50-a67e-d7fc6b1f9978/files/rn296x192g). The paper's Code availability section identifies the EVLF repository and Zenodo archive 10.5281/zenodo.21772695.
+
+The official checkout at https://github.com/baiyang4/evlf has verified HEAD `448d51a9861cd0108ac81ba67342dfa348152bf5`. All paths below are relative to the read-only upstream-repo link. Paper line references use the linked paper.txt. The displayed equations in Methods are unnumbered.
+
+## Paper to implementation
+
+| Paper section and operation | Source at this commit |
+|---|---|
+| Methods, Disease-level exemplar prompting (2690–2704). The global feature e = f_disease(I) is projected by φ_disease. | `SFT/internvl/train/model_davit.py` and `SFT/internvl/model/internvl_chat/modeling_internvl_sam.py` lines 251–252, 535–536. The model calls tsm_model.forward_features and mlp2. |
+| Pixel-level exemplar prompting (2705–2720). Spatial features p = f_pixel(I) pass through φ_pixel without global pooling. | `SFT/segment_anything/modeling/image_encoder.py` and `SFT/internvl/model/internvl_chat/modeling_internvl_sam.py` lines 264–277, 545–548. The image encoder grid becomes a token sequence through sam_mlp. |
+| Unified exemplar prompting objective and SFT with LoRA (2721–2756). Mean negative log likelihood of R given image, question and both prompts. | `SFT/internvl/model/internvl_chat/modeling_internvl_sam.py` lines 168–222 and 274–351 concatenate visual tokens, substitute image contexts and score shifted labels. Adapter wrappers include both auxiliary encoders and the language model. `SFT/internvl/train/internvl_chat_finetune_sam.py` lines 955–1001 load checkpoints. `SFT/tools/merge_lora_sam.py` merges adapters. |
+| Reinforcement learning with GRPO (2757–2815). Group-centered, standardized advantages, clipped policy ratio and reference-policy KL penalty. | `stage2/src/open_r1/trainer/by_trainer.py` lines 942–955, 1115–1142 implement group normalization with a 1e-4 stabilizer, clipping and sampled KL. |
+| Reward design and Sentence-level clinical reasoning alignment (2816–2900). Task reward plus weighted reasoning F1. Directional term matches are gated by contradictions, then maximized per sentence and averaged for completeness and faithfulness. | `stage2/src/open_r1/grpo_train.py` lines 356–358 register rewards. `stage2/src/open_r1/vlm_modules/by_module.py` iou_reward handles boxes. `stage2/src/think_align/ot.py` implements semi_relaxed_sinkhorn. `stage2/src/think_align/reward.py` lines 116–169 score both directions and combine them. `stage2/src/open_r1/rewards/think_reward.py` lines 294–310 request contradiction scores. |
+| Reasoning data curation pipeline (2908–2996). Contrastive semantic entropy from clean and distorted views, filtering and external model rescoring. | No VASE curation implementation identified in the Python tree. The training reward code above consumes references, a separate operation. |
+| Results, internal and external validation (286–402, 1039–1122). Diagnosis accuracy and F1, closed and open VQA, localization mean IoU and accuracy at IoU 0.1, 0.3 and 0.5. External evaluation includes zero-shot and 8/16/32/64-shot diagnostics. | `SFT/demo/run_test_demo.sh` and `SFT/eval/eval_batch_sam.py` lines 109–168 run merged-checkpoint inference. The small VQA demo covers only a subset of the paper's evaluation. Human S.C.O.R.E. review is separate. |
+
+The Discussion (2281–2342) limits the model to static 2D inputs and describes population and device bias, clinician oversight, uncertainty reporting and the need for prospective validation. Data availability (3000–3019) distinguishes restricted cohorts from public data. The resource failure holds even with public or phantom images.
+
+## Stage 0 decision
+
+**SKIP_NON_FIT**. The checkout contains substantive model code but no .safetensors, .bin, .pt or .pth weights. The root README directs users to download the released BF16 checkpoint. SFT/README.md lines 108–116 and SFT/demo/run_demo.sh lines 11–13 and 44–62 require InternVL3-8B, MedImageInsight and SAM-Med2D even for the reduced training demo. The stage 2 demo also defaults to InternVL3-8B and requires a separate NLI service. Evaluation loads the merged model onto CUDA.
+
+At the stated 8B scale, 8 billion parameters × 2 bytes / 2^30 ≈ 14.9 GiB for backbone weights alone, before auxiliary encoders or activations. This exceeds both 3 GiB combined and 2 GiB GPU caps. This is a size estimate from the documented format, not a measured run. The static test encoder in stage2/src/think_align/encoder.py (272 onward) can exercise text matching on supplied vectors but cannot produce image-conditioned clinical responses or spatial grounding. Using only that helper would remove the core image-to-response mechanism. No checkpoint download, build or benchmark run was attempted.

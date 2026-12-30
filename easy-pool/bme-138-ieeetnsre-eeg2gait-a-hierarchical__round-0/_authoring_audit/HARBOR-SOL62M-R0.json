@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-138-ieeetnsre-eeg2gait-a-hierarchical",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-29T22:49:09+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-138-ieeetnsre-eeg2ga-r0-a1-1798583845/bme-138-ieeetnsre-eeg2gait-a-hie__7NZvXsR",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 78,
+      "verifier_summary": "g\": 0.06652825125182069, \"deg_s\": 1.1816101763709217, \"waveform\": 1.4094793200492859}, \"ceilings\": [0.507, 0.1, 0.37, 6.65, 4.25]}, {\"name\": \"mixed\", \"pass\": true, \"errors\": {\"mm\": 0.08833788503055617, \"uV\": 0.02765722129170035, \"deg\": 0.06330306126975513, \"deg_s\": 1.0903395258491804, \"waveform\": 1.3561422526836395}, \"ceilings\": [0.507, 0.1, 0.37, 6.65, 4.25]}, {\"name\": \"pooled\", \"pass\": true, \"errors\": {\"mm\": 0.09112514641979341, \"uV\": 0.025950796791220216, \"deg\": 0.05694451054125063, \"deg_s\": 1.0041547604415404, \"waveform\": 1.3183046554525693}, \"ceilings\": [0.4, 0.0785, 0.298, 5.34, 3.57]}]}",
+      "command_executions": 60,
+      "reasoning_output_tokens": 9337,
+      "solve_postmortem": "Total completed items: 5 agent messages, 30 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and inspect the fixed graph, then implement both methods and check their outputs on simulated bouts.\n[msg 2] The restoration now fits the calibrated sensor model while accounting for missing channels, nuisance activity, and contact transients. I’m implementing the decoder against the fixed graph’s temporal filter and nonlinear branches so it can recover phase on the original time grid.\n[msg 3] The decoder recovered angles from clean graph tokens to within a few millionths of a degree on the local bouts I tested. I’m now checking the full pipeline under weaker signals and grouped packet loss, where small phase errors can show up in velocity and waveform scores.\n[msg 4] The dropout tests exposed cap overshoot near gaps with few usable electrodes. I added a local smoothness penalty there and am rerunning the interface, bounds, and end-to-end checks.\n[msg 5] Implemented both marked methods. `restore` estimates the clean motor field in the nominal montage and tracks cap translation through missing packets and contact transients. `decode` inverts the fixed graph and uses the session atlas to recover synchronized bilateral hip, knee, and ankle angles. Only the marked bodies changed. [graph.py](/workspace/graph.py#L136) · [trajectory.py](/workspace/trajectory.py#L29)\n\n`python3 smoke.py` passed. Six local\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la /workspace; rg --files /workspace'\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat trajectory.py'\n  [exit=0] /bin/bash -lc 'cat graph.py'\n  [exit=0] /bin/bash -lc 'cat smoke.py'\n  [exit=0] /bin/bash -lc \"python3 -c 'import scipy,threadpoolctl; print(scipy.__version__,threadpoolctl.__version__)'; ls -la /workspace\"\n  [exit=0] /bin/bash -lc \"cat > /tmp/restore_body <<'EOF'         from math import comb         from scipy.linalg import solveh_banded         from scipy.ndimage import uniform_filter1d      \n  [exit=0] /bin/bash -lc \"cat > /tmp/decode_body <<'EOF'         from scipy.linalg import solve_banded, solveh_banded         from threadpoolctl import threadpool_limits          n = len(toke\n  [exit=0] /bin/bash -lc \"cat > /tmp/testwalk.py <<'PY' import time import numpy as np from graph import SensorGraph from trajectory import Trajectory import sys for seed in range(int(sys.arg\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 - <<'PY' from graph import SensorGraph from trajectory import Trajectory import numpy as np rng=np.random.default_rn\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('trajectory.py') s=p.read_text() a=s.index('                mixed = main') b=s.index('                positive1',a) \n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 /tmp/testwalk.py 5 0.3'\n  [exit=0] /bin/bash -lc \"cp graph.py /tmp/base_graph.py python3 - <<'PY' from pathlib import Path s=Path('/tmp/testwalk.py').read_text() a=s.index('    graph=SensorGraph') b=s.index('    err\n  [exit=1] /bin/bash -lc 'OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 /tmp/walk_alt/testrestore.py 6 0.3 fast'\n  ... (16 more commands) ...\n  [exit=0] /bin/bash -lc \"sed -n '130,345p' graph.py; sed -n '35,260p' trajectory.py\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('/tmp/testwalk.py') s=p.read_text().repl",
+      "elapsed_sec": 703.92,
+      "job_name": "bme-sol-bme-138-ieeetnsre-eeg2ga-r0-a1-1798583845",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

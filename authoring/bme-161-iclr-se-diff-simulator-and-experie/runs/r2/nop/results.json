@@ -1,0 +1,3386 @@
+{
+  "counts": {
+    "total": 36,
+    "pass": 3,
+    "fail": 33
+  },
+  "families": {
+    "integrity_and_training_probe": {
+      "pass": 2,
+      "fail": 1,
+      "total": 3
+    },
+    "causality_determinism_and_resources": {
+      "pass": 1,
+      "fail": 2,
+      "total": 3
+    },
+    "regime_cable_reseat": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_slow_front_end": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_motion_dropout": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_axis_excursion": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "pooled_regime_sla": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_training_probe",
+      "name": "immutable_file_digests",
+      "passed": true,
+      "detail": "all 6 immutable files match SHA-256"
+    },
+    {
+      "family": "integrity_and_training_probe",
+      "name": "module_imports",
+      "passed": true,
+      "detail": "imported cleanly"
+    },
+    {
+      "family": "integrity_and_training_probe",
+      "name": "standalone_training_objectives_and_autograd",
+      "passed": false,
+      "detail": "probe 33: loss scalar mismatch (max ratio=4781096.042): cand=[17026.340733859215, 16888.269976588082, 0.0] vs ref=[16992.347328724354, 16890.749804184103, 2.1841067107393495]; probe 1337: loss scalar mismatch (max ratio=4665960.467): cand=[17224.958877276913, 17053.98739800435, 0.0] vs ref=[17190.586009215258, 17056.16129817718, 1.3968288184023474]; probe 424242: loss scalar mismatch (max ratio=4677522.128): cand=[17542.125244253355, 17791.712750812057, 0.0] vs ref=[17507.117109485225, 17793.045346717143, 1.4504939803636527]; probe 987654: loss scalar mismatch (max ratio=4720110.435): cand=[17549.072800544745, 17465.04792356329, 0.0] vs ref=[17514.03993602661, 17466.436535013454, 1.6864188672816238]"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "replay_determinism_and_readonly_isolation",
+      "passed": false,
+      "detail": "replay execution failed: a1=['visit 0 training probe: loss scalar mismatch (max ratio=4967602.567): cand=[16435.214921510033, 16578.398636608916, 0.0] vs ref=[16402.37531148067, 16581.023371579515, 15.333321601786091]'], b=['visit 0 training probe: loss scalar mismatch (max ratio=4967862.587): cand=[17375.184855468597, 17178.93208323224, 0.0] vs ref=[17340.485376935627, 17180.681811908235, 15.458190497785147]'], a2=['visit 0 training probe: loss scalar mismatch (max ratio=4967602.567): cand=[16435.214921510033, 16578.398636608916, 0.0] vs ref=[16402.37531148067, 16581.023371579515, 15.333321601786091]']"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "contract_bounds_and_per_visit_training_probes",
+      "passed": false,
+      "detail": "384 failed subjects; first: Cable reseat[0] -> visit 0 training probe: loss scalar mismatch (max ratio=4967602.567): cand=[16435.214921510033, 16578.398636608916, 0.0] vs ref=[16402.37531148067, 16581.023371579515, 15.333321601786091]"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "peak_rss_memory_budget",
+      "passed": true,
+      "detail": "total_peak_rss=1770.6 MiB (parent=586.4, w0=594.3, w1=590.0) <= 3072 MiB"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Voltage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Slew",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Response",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Late",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Outage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Guidance",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Voltage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Slew",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Response",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Late",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Outage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Guidance",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Voltage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Slew",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Response",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Late",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Outage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Guidance",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Voltage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Slew",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Response",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Late",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Outage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Guidance",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Voltage",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Slew",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Response",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Late",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Outage",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Guidance",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    }
+  ],
+  "metrics": {
+    "Cable reseat": {
+      "Voltage": null,
+      "Slew": null,
+      "Response": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Slow front end": {
+      "Voltage": null,
+      "Slew": null,
+      "Response": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Motion dropout": {
+      "Voltage": null,
+      "Slew": null,
+      "Response": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Axis excursion": {
+      "Voltage": null,
+      "Slew": null,
+      "Response": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Pooled": {
+      "Voltage": null,
+      "Slew": null,
+      "Response": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "subjects": [
+      {
+        "regime": "Cable reseat",
+        "index": 0,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967602.567): cand=[16435.214921510033, 16578.398636608916, 0.0] vs ref=[16402.37531148067, 16581.023371579515, 15.333321601786091]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 1,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967862.587): cand=[17375.184855468597, 17178.93208323224, 0.0] vs ref=[17340.485376935627, 17180.681811908235, 15.458190497785147]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 1,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967692.904): cand=[17372.639423070945, 17344.97374941323, 0.0] vs ref=[17337.926527263997, 17347.67871902742, 15.376475899851515]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 3,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967464.160): cand=[18196.99041364889, 17787.910868513143, 0.0] vs ref=[18160.682074263153, 17790.519633298867, 15.267668234849175]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 5,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967620.410): cand=[17653.18504813641, 17929.22137794023, 0.0] vs ref=[17617.971769699107, 17931.629991246962, 15.341826385136061]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 7,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967648.743): cand=[16756.961868286242, 16482.701645235145, 0.0] vs ref=[16723.52050296682, 16484.579535619057, 15.355349809540675]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 9,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967514.171): cand=[17536.547830784486, 17568.887589123493, 0.0] vs ref=[17501.532286692458, 17571.38639115342, 15.291326675237896]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 11,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967832.788): cand=[17855.82774099975, 17782.930167899678, 0.0] vs ref=[17820.151446461667, 17785.95346843877, 15.443778135697515]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 13,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967944.538): cand=[17907.059799213042, 18439.254594867154, 0.0] vs ref=[17871.284289179308, 18441.978478968445, 15.49796571570183]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 15,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967984.240): cand=[17247.698772571148, 17168.77192130078, 0.0] vs ref=[17213.25260206792, 17170.26322427259, 15.517308472150887]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 17,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967693.258): cand=[17400.81635822502, 17856.559413047893, 0.0] vs ref=[17366.10025935361, 17858.437720424972, 15.376645624123796]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 19,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968196.278): cand=[17309.871365290244, 17755.87320690034, 0.0] vs ref=[17275.257913899517, 17758.09014042765, 15.621430324733378]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 21,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967362.249): cand=[17301.48909303937, 17009.484382280752, 0.0] vs ref=[17266.914118289256, 17011.399765124504, 15.219683143305884]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 23,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968334.765): cand=[17622.199354351775, 18323.444790502686, 0.0] vs ref=[17586.994233734942, 18325.62940764264, 15.690187570614066]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 25,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968017.648): cand=[17099.93655851439, 17232.09762883895, 0.0] vs ref=[17065.797693168784, 17234.61530464162, 15.533622145193867]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 27,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968429.248): cand=[17399.486934561304, 17240.437916601124, 0.0] vs ref=[17364.73250277868, 17242.982896314734, 15.737443293724924]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 29,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4966984.578): cand=[17694.402695612618, 17996.545538695165, 0.0] vs ref=[17659.08950677572, 17998.313480660163, 15.044437475042903]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 31,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967826.540): cand=[17409.5367100374, 17170.283753158626, 0.0] vs ref=[17374.74991804601, 17172.445012162738, 15.440759310996278]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 33,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968073.611): cand=[17491.237860448276, 17576.78001638021, 0.0] vs ref=[17456.32349816156, 17579.381954959503, 15.56102584070538]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 35,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967614.601): cand=[17105.65159697205, 16647.845354654986, 0.0] vs ref=[17071.54015151129, 16648.926185561948, 15.339056484409266]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 37,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967827.328): cand=[16550.914902017157, 16738.745886915982, 0.0] vs ref=[16517.89359711419, 16740.263682182274, 15.44114020310913]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 39,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967334.407): cand=[18325.743426155383, 18933.120171720715, 0.0] vs ref=[18289.11384679998, 18935.24417808043, 15.206625676909747]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 41,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967618.376): cand=[17305.38150930664, 17256.66536076351, 0.0] vs ref=[17270.830071754306, 17259.666602542937, 15.34085601514943]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 43,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967906.548): cand=[17665.89983829976, 18037.045559518905, 0.0] vs ref=[17630.61795319739, 18039.75858645972, 15.479502190872868]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 45,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967093.089): cand=[17409.538533612522, 17604.060184292233, 0.0] vs ref=[17374.724309470013, 17605.993130416457, 15.09437664911813]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 47,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968445.764): cand=[17355.74534242384, 17419.579410642524, 0.0] vs ref=[17321.048400552583, 17421.350136656216, 15.745733269186907]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 49,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968204.714): cand=[17299.27479114991, 17897.918102905547, 0.0] vs ref=[17264.707496722596, 17899.568940239984, 15.625601573882737]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 51,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967534.784): cand=[17335.67336481968, 17587.380112518706, 0.0] vs ref=[17301.076426377676, 17589.140345481414, 15.301098625194303]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 53,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967254.813): cand=[17280.420340530138, 17211.10349316882, 0.0] vs ref=[17245.924322773404, 17213.60997406256, 15.169419455114317]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 55,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968012.075): cand=[17034.65959083155, 16914.950905750193, 0.0] vs ref=[17000.635483516653, 16916.782525250965, 15.530898340432486]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 57,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967714.569): cand=[16917.027487526087, 16794.41223028633, 0.0] vs ref=[16883.24016117527, 16798.358540148092, 15.38686133157432]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 59,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968382.147): cand=[17598.119051523838, 18040.68484183875, 0.0] vs ref=[17562.997021453724, 18042.227163542455, 15.713850471113021]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 61,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967411.789): cand=[17434.76049615639, 17515.100980071038, 0.0] vs ref=[17399.973464706483, 17517.40990563977, 15.242971551188507]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 63,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967230.156): cand=[17378.87305320059, 17423.73937245377, 0.0] vs ref=[17344.14839962776, 17424.62788347399, 15.157930585473045]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 65,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967442.475): cand=[17556.374686784493, 17045.578967120164, 0.0] vs ref=[17521.348002441995, 17047.0823836497, 15.25743284869295]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 67,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968070.017): cand=[17726.194061336984, 17149.242037583128, 0.0] vs ref=[17690.78858928502, 17151.64408848103, 15.559262923095421]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 69,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967896.113): cand=[17034.391818222408, 16867.314672888737, 0.0] vs ref=[17000.37691423652, 16869.10056317897, 15.474438105949357]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 71,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968164.519): cand=[16924.3853413037, 16689.999430557014, 0.0] vs ref=[16890.567772720482, 16691.93277541528, 15.60574685880999]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 73,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967137.456): cand=[17831.373754520733, 18397.1241584735, 0.0] vs ref=[17795.76411093184, 18399.86209620532, 15.114890336834382]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 75,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967619.750): cand=[17138.850251637923, 16628.13946471617, 0.0] vs ref=[17104.61937892997, 16629.018288243755, 15.341511492302471]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 77,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968241.814): cand=[17687.70095557511, 17693.67822790271, 0.0] vs ref=[17652.381302815964, 17696.20814610969, 15.643972037662223]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 79,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967811.902): cand=[16886.99752777494, 16639.389074091676, 0.0] vs ref=[16853.281963895868, 16642.53639532583, 15.433691879704734]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 81,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968241.366): cand=[18049.536463882763, 18203.324931726773, 0.0] vs ref=[18013.4764940981, 18204.128682284958, 15.643750093317847]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 83,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968108.432): cand=[16823.830592424314, 16555.591128482374, 0.0] vs ref=[16790.23670378499, 16558.618340129848, 15.578125313813523]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 85,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967372.075): cand=[17289.40455211537, 17289.636775528936, 0.0] vs ref=[17254.909587768227, 17291.294427895034, 15.224296499651278]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 87,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967893.584): cand=[17439.920657234543, 17399.267271469667, 0.0] vs ref=[17405.07937197094, 17400.934664056596, 15.473211143832982]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 89,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968582.596): cand=[19259.84498004034, 19144.254819759564, 0.0] vs ref=[19221.375776962184, 19146.73237928117, 15.814745953334048]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 91,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967930.441): cand=[17494.847740396293, 17113.49257736664, 0.0] vs ref=[17459.93717189057, 17117.34592391831, 15.491109257180629]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 93,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968010.438): cand=[17675.139242612113, 17770.752608691528, 0.0] vs ref=[17639.832643639966, 17772.431228246547, 15.530098166849383]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 95,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967619.961): cand=[16326.18263982582, 16198.683110559465, 0.0] vs ref=[16293.577105497217, 16199.374520213703, 15.341611888816987]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 1,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967476.344): cand=[17838.76253385136, 17567.11895420994, 0.0] vs ref=[17803.143100342866, 17568.230338183555, 15.273425625639877]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 3,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967732.503): cand=[18137.83963757297, 18730.784045145687, 0.0] vs ref=[18101.60088697266, 18732.744765759493, 15.39546908215004]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 5,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968246.444): cand=[17492.914527842353, 17516.490513966008, 0.0] vs ref=[17457.98918232544, 17518.711620586044, 15.646268002278292]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 7,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967860.611): cand=[17335.98241144612, 17494.69705298122, 0.0] vs ref=[17301.35821020914, 17497.46455867704, 15.457234146206822]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 9,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967673.147): cand=[17653.78610903471, 17764.50432353525, 0.0] vs ref=[17618.54572788339, 17766.239166181444, 15.367017559533654]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 11,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967624.729): cand=[16926.992977476228, 16631.891468959377, 0.0] vs ref=[16893.198465966263, 16633.877596815815, 15.343886284173749]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 13,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967711.617): cand=[17513.54530916498, 17407.4826947952, 0.0] vs ref=[17478.560012622147, 17409.622405805796, 15.385445625391457]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 15,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967645.763): cand=[17219.807099803627, 17282.84288891377, 0.0] vs ref=[17185.448543896808, 17285.15319878666, 15.35392663554233]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 17,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967947.254): cand=[17006.962831945726, 16905.10443398943, 0.0] vs ref=[16972.959579824004, 16907.565916040832, 15.499287695856127]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 19,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968214.523): cand=[17595.801588442668, 17866.792949059378, 0.0] vs ref=[17560.68886881426, 17869.4786986725, 15.630454483917541]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 21,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968114.544): cand=[17249.60756821466, 17215.436443753686, 0.0] vs ref=[17215.15935090389, 17219.13088036936, 15.581130680342909]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 23,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968405.145): cand=[16627.51772028116, 16679.684363699373, 0.0] vs ref=[16594.31351623946, 16681.87499528037, 15.72536120906997]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 25,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967495.400): cand=[17176.111209951618, 17410.228403719135, 0.0] vs ref=[17141.830466424588, 17411.41277590921, 15.282437983682359]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 27,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967515.420): cand=[17805.801913869273, 17889.99494592456, 0.0] vs ref=[17770.276912661207, 17891.631991136197, 15.291918319845637]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 29,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967908.676): cand=[17238.66563244973, 17024.313949523814, 0.0] vs ref=[17204.216076133507, 17026.12878058845, 15.480535311155657]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 31,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967761.708): cand=[17323.400882720303, 17333.290458965363, 0.0] vs ref=[17288.798188233253, 17336.252084343007, 15.409506417251293]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 33,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968113.720): cand=[17245.946369499867, 17469.981640906786, 0.0] vs ref=[17211.503659210804, 17471.73528195825, 15.580725164156469]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 35,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967875.393): cand=[17005.43215008591, 16548.389135697034, 0.0] vs ref=[16971.46939835463, 16550.008540907118, 15.464392885949003]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 37,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967279.640): cand=[17120.255802317228, 16848.280249864012, 0.0] vs ref=[17086.068713839726, 16849.98051379002, 15.181005499215596]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 39,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967594.066): cand=[17005.762574075066, 17096.284532652688, 0.0] vs ref=[16971.78982568796, 17098.976441101335, 15.32927276263778]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 41,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967071.273): cand=[17145.399071439228, 17202.31196056427, 0.0] vs ref=[17111.160710563036, 17205.320000249885, 15.084310101580883]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 43,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967680.601): cand=[16349.33974556236, 16149.428585900587, 0.0] vs ref=[16316.715702555606, 16151.840752341306, 15.370584920990824]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 45,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968126.782): cand=[16506.661053422595, 16453.413677376062, 0.0] vs ref=[16473.750290846587, 16455.421577272416, 15.587151731979652]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 47,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967747.506): cand=[17881.93467476883, 17894.194596193294, 0.0] vs ref=[17846.241619785018, 17895.803669638022, 15.40267732261782]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 49,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967888.851): cand=[17833.234209789993, 17467.941710816034, 0.0] vs ref=[17797.625029378552, 17471.033898933023, 15.470915961291176]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 51,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968262.296): cand=[17416.83988866291, 17718.772535489, 0.0] vs ref=[17382.065747418324, 17721.006543151394, 15.654132597147067]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 53,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967947.074): cand=[17108.886103994195, 16886.755069746498, 0.0] vs ref=[17074.753738752122, 16888.33737487837, 15.499199843878602]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 55,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967207.165): cand=[16844.08146332145, 16744.71484681998, 0.0] vs ref=[16810.422305773514, 16746.445069425037, 15.14723292067395]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 57,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967695.533): cand=[17019.42197127442, 17314.156319264184, 0.0] vs ref=[16985.44929226238, 17316.509280734655, 15.377735621528196]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 59,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967163.769): cand=[17047.85948930165, 16752.801770794387, 0.0] vs ref=[17013.802686359784, 16755.050539432574, 15.12708261427555]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 61,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967549.651): cand=[17397.512545223148, 17206.800937777545, 0.0] vs ref=[17362.75502500839, 17208.158730616768, 15.308154559617144]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 63,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968163.603): cand=[17434.87679437847, 17421.293152068392, 0.0] vs ref=[17400.096308935837, 17423.515346185148, 15.605294584249606]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 65,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967893.502): cand=[17425.941239510197, 17258.202105468707, 0.0] vs ref=[17391.13949176519, 17260.184357413145, 15.473171433650938]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 67,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968302.179): cand=[17739.81792619534, 17632.825398996647, 0.0] vs ref=[17704.334471932016, 17635.294046323226, 15.67395480718225]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 69,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4966977.550): cand=[17167.848050765624, 16922.66196884987, 0.0] vs ref=[17133.52949114643, 16924.764409251795, 15.04121440547723]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 71,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967969.992): cand=[16889.337569239633, 17264.674276174017, 0.0] vs ref=[16855.616141789927, 17268.27004195727, 15.51036133823846]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 73,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967860.918): cand=[17176.746893945907, 17128.612559682864, 0.0] vs ref=[17142.436725740532, 17130.131948173246, 15.457382965425646]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 75,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968472.185): cand=[17449.070465640085, 17714.280403082914, 0.0] vs ref=[17414.209229982047, 17716.304290896915, 15.75901218678592]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 77,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967654.771): cand=[17374.010926795723, 17384.400770673637, 0.0] vs ref=[17339.334150472027, 17386.79810423407, 15.358230459614525]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 79,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967699.021): cand=[17731.671718194797, 17890.168577688848, 0.0] vs ref=[17696.259891919253, 17893.946090520814, 15.379406965072661]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 81,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967905.103): cand=[17559.619912989416, 17915.603406370734, 0.0] vs ref=[17524.54795318924, 17917.57155525257, 15.47880055391176]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 83,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967990.752): cand=[17659.921038284447, 17633.498270311677, 0.0] vs ref=[17624.648585039162, 17636.071347155063, 15.520485736367485]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 85,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968220.094): cand=[17474.889103779296, 17350.23780267533, 0.0] vs ref=[17440.015734583136, 17352.454656059926, 15.63321206739889]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 87,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968006.578): cand=[17717.699963372386, 18005.035809509045, 0.0] vs ref=[17682.32071244274, 18008.471377223657, 15.528212761325783]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 89,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968145.612): cand=[17980.20654210498, 18139.710980587355, 0.0] vs ref=[17944.306194060493, 18140.051234092938, 15.596424673663535]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 91,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967880.102): cand=[17299.848825719924, 17126.983919386294, 0.0] vs ref=[17265.32001574404, 17130.64681874936, 15.466674576247051]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 93,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967150.663): cand=[17402.379163964444, 17310.815055635758, 0.0] vs ref=[17367.660971725094, 17313.814656128485, 15.121007440971445]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 95,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967783.296): cand=[17274.101468206773, 17283.44245344779, 0.0] vs ref=[17239.59499200468, 17285.45075836297, 15.419899052081316]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 1,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967138.878): cand=[17286.53602031403, 17506.714491037485, 0.0] vs ref=[17251.983213713353, 17507.693096098817, 15.115548682830637]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 3,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967838.808): cand=[17519.299646188316, 17756.885206139556, 0.0] vs ref=[17484.269081432587, 17759.958512898065, 15.446687674422954]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 5,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968244.173): cand=[17543.65272039265, 17672.502884638983, 0.0] vs ref=[17508.61141561867, 17675.375965894604, 15.645141937041027]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 7,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967478.998): cand=[17327.477602956842, 17109.253724868988, 0.0] vs ref=[17292.853301410916, 17112.15165183804, 15.274680235665333]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 9,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967392.233): cand=[16607.615045898714, 16476.07080802285, 0.0] vs ref=[16574.44252456623, 16478.47737163409, 15.233770160518898]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 11,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967745.747): cand=[17722.86220692713, 17337.174476688975, 0.0] vs ref=[17687.511854090593, 17340.409344419444, 15.401831851433663]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 13,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968034.359): cand=[16790.28871815831, 16561.450142814392, 0.0] vs ref=[16756.76997030078, 16564.40263057606, 15.541794906358538]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 15,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967399.363): cand=[17019.199864955746, 17213.959924000657, 0.0] vs ref=[16985.219804304204, 17215.6259628285, 15.237123703845883]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 17,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968256.354): cand=[17233.008561531064, 17417.789275294555, 0.0] vs ref=[17198.57812497325, 17419.619292181367, 15.651183906716527]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 19,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967387.152): cand=[17235.104805976953, 16679.814755704814, 0.0] vs ref=[17200.65481528859, 16681.992810595508, 15.231380947976833]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 21,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967812.529): cand=[17476.207557203274, 17654.662124060713, 0.0] vs ref=[17441.313674153414, 17657.215841886908, 15.433994368572806]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 23,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968117.938): cand=[17472.993241093252, 17352.792132457835, 0.0] vs ref=[17438.125101641293, 17354.739598013613, 15.582799903343957]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 25,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967584.646): cand=[17367.715986549043, 17275.694920279864, 0.0] vs ref=[17333.033469527214, 17279.013341970498, 15.324789064798532]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 27,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968185.589): cand=[17552.69827936362, 17106.327149826306, 0.0] vs ref=[17517.671029600777, 17108.492800636417, 15.616148238870855]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 29,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967865.397): cand=[17213.896023307036, 17281.103282620796, 0.0] vs ref=[17179.50638866292, 17284.36799088271, 15.459551048400622]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 31,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968562.448): cand=[18138.474804050617, 18358.760435918633, 0.0] vs ref=[18102.245683136618, 18359.481721601143, 15.80454614964823]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 33,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967233.505): cand=[17878.43378656551, 17661.318027877765, 0.0] vs ref=[17842.718132658156, 17664.58246957755, 15.159489802797635]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 35,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967812.277): cand=[18109.140118535226, 17890.20107211751, 0.0] vs ref=[18072.91083387451, 17892.496030643306, 15.433872855187506]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 37,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968296.381): cand=[17888.348658514355, 18024.28764562039, 0.0] vs ref=[17852.674542373094, 18026.139558768158, 15.67107017659469]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 39,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967848.926): cand=[17925.485809894682, 18025.017532065747, 0.0] vs ref=[17889.6920249824, 18027.077087053298, 15.451579826606595]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 41,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968435.131): cand=[17183.027035943764, 16815.89978542858, 0.0] vs ref=[17148.668414931082, 16817.30988787543, 15.740394992258196]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 43,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967585.648): cand=[17547.51623757291, 16990.793456655127, 0.0] vs ref=[17512.478369139455, 16993.795751935686, 15.325266088755155]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 45,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968475.243): cand=[17324.72512103057, 17200.525820673396, 0.0] vs ref=[17290.129030280015, 17202.21834881019, 15.760550563097517]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 47,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968301.892): cand=[17162.767840857014, 16749.221948413346, 0.0] vs ref=[17128.496099375523, 16751.17737073056, 15.673812000264604]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 49,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967556.898): cand=[17537.67714932746, 17421.503243334933, 0.0] vs ref=[17502.67359084121, 17423.668791709802, 15.311596627427885]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 51,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4966935.248): cand=[16593.965370197617, 16456.465856170456, 0.0] vs ref=[16560.806708020173, 16459.044777219413, 15.021843335584707]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 53,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967936.159): cand=[17134.790570184407, 17048.946456431535, 0.0] vs ref=[17100.58782521802, 17050.80674305656, 15.493889817766526]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 55,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967813.569): cand=[17583.399563108862, 17502.309574103616, 0.0] vs ref=[17548.270360196413, 17504.839149470063, 15.4344965546057]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 57,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967979.625): cand=[17258.854010589283, 17606.6059538632, 0.0] vs ref=[17224.394197500158, 17608.587398122934, 15.515057634359728]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 59,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967860.410): cand=[17363.480610059418, 16885.52685556604, 0.0] vs ref=[17328.79597327617, 16887.976836370257, 15.45713696151798]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 61,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967970.857): cand=[16764.36755480141, 16992.07666011248, 0.0] vs ref=[16730.890198025354, 16994.954589951667, 15.510783059897486]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 63,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967350.681): cand=[17202.668788280287, 17355.752710962806, 0.0] vs ref=[17168.34079539356, 17358.425096781022, 15.214255319267616]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 65,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967099.306): cand=[17900.83562544798, 17653.36045188336, 0.0] vs ref=[17865.083454066647, 17655.635645113416, 15.097247835716095]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 67,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968224.197): cand=[17515.023788804632, 17455.82564134691, 0.0] vs ref=[17480.085046216343, 17457.59860388196, 15.635243541963137]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 69,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967412.235): cand=[17151.580371889137, 17309.323711019715, 0.0] vs ref=[17117.33178729648, 17312.453116688972, 15.243181819936208]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 71,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968567.222): cand=[17264.15734948954, 17148.734669681042, 0.0] vs ref=[17229.7120075785, 17150.696080998398, 15.806961975515959]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 73,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967696.098): cand=[17222.103139492312, 16889.93902818089, 0.0] vs ref=[17187.720771061162, 16891.50661885451, 15.378006160195477]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 75,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967122.151): cand=[17146.90382987556, 17279.242952080484, 0.0] vs ref=[17112.674903586067, 17281.676126286005, 15.107807618906532]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 77,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967275.367): cand=[17178.536011418826, 17024.159726532096, 0.0] vs ref=[17144.24827280033, 17026.914403531067, 15.179010353192796]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 79,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967531.360): cand=[17470.49396642459, 17683.05448002158, 0.0] vs ref=[17435.584890531223, 17684.65342903172, 15.299474799436306]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 81,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967337.697): cand=[17067.259206442315, 17020.624415393817, 0.0] vs ref=[17033.166682599458, 17022.479659846766, 15.208167206677704]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 83,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968025.613): cand=[17606.325770233787, 17936.022085926368, 0.0] vs ref=[17571.196111475823, 17937.59692403812, 15.537516592880998]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 85,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967936.129): cand=[16725.513870131785, 16476.90389413072, 0.0] vs ref=[16692.14015574589, 16477.437006316253, 15.49387502762672]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 87,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967968.061): cand=[16793.839719096162, 16583.280661250043, 0.0] vs ref=[16760.27445156869, 16584.47761611348, 15.50942046453076]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 89,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968081.017): cand=[17269.683919973522, 16799.11263431369, 0.0] vs ref=[17235.18671812583, 16802.359875380145, 15.564659649197628]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 91,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968079.227): cand=[18322.338045618413, 18357.401057399096, 0.0] vs ref=[18285.80764571457, 18360.28357755223, 15.563781255998808]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 93,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967389.837): cand=[17358.272473737285, 17544.564548508373, 0.0] vs ref=[17323.58693651394, 17546.75141719544, 15.232643351482446]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 95,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967918.440): cand=[17450.444905547945, 17312.692134880468, 0.0] vs ref=[17415.649187985873, 17314.44014531574, 15.485277176321846]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 2,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968074.868): cand=[18053.213107010026, 18572.735510944716, 0.0] vs ref=[18017.203043085123, 18575.63728189327, 15.561642242406176]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 4,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968022.843): cand=[17879.647288581964, 18655.610363374064, 0.0] vs ref=[17843.920883376326, 18658.059269668764, 15.536161593010213]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 6,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967797.470): cand=[17826.638868905535, 18098.624701016906, 0.0] vs ref=[17791.02430077126, 18101.550257623003, 15.426730514777567]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 8,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967739.939): cand=[17788.1534507074, 18044.78743463903, 0.0] vs ref=[17752.621843994297, 18048.33915589541, 15.399040899902083]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 10,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967348.633): cand=[17597.310508171326, 17200.78771218824, 0.0] vs ref=[17562.125870871034, 17203.012701112377, 15.213294689012685]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 12,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968035.724): cand=[17488.935982000956, 17452.971193267367, 0.0] vs ref=[17454.0199031621, 17455.47989961654, 15.542462706096096]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 14,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967957.711): cand=[16728.230889728122, 16566.270307222567, 0.0] vs ref=[16694.855235304207, 16569.260474311344, 15.504378410572876]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 16,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967821.377): cand=[17394.86483955369, 17325.304906256715, 0.0] vs ref=[17360.10600462473, 17327.956178747347, 15.43826564851422]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 18,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967347.084): cand=[17052.53438689559, 16825.907314210017, 0.0] vs ref=[17018.49710607013, 16828.289688815585, 15.21256815303765]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 20,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967724.862): cand=[17486.067686915314, 17361.09651061247, 0.0] vs ref=[17451.143140137512, 17363.151200068725, 15.391800675980399]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 22,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968417.186): cand=[16792.271700888414, 16752.072370096208, 0.0] vs ref=[16758.768865973074, 16753.54124788564, 15.731395113511345]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 24,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967941.222): cand=[16958.785341654162, 16986.785744162706, 0.0] vs ref=[16924.91911426451, 16988.475549427138, 15.496352221320137]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 26,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967957.946): cand=[17794.641563081077, 18596.880377452064, 0.0] vs ref=[17759.112766914324, 18599.46896400802, 15.504492960913195]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 28,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967873.468): cand=[17143.738379887192, 16692.073643392905, 0.0] vs ref=[17109.510117927988, 16694.37190966225, 15.463460306178668]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 30,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967688.808): cand=[17226.890441565814, 17297.914541689395, 0.0] vs ref=[17192.484759466082, 17300.267813740556, 15.37451417365352]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 32,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967573.819): cand=[18020.667137483015, 17695.531984746118, 0.0] vs ref=[17984.672920385896, 17697.21556628304, 15.319638736233312]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 34,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967684.169): cand=[17202.077624392718, 17627.259896341748, 0.0] vs ref=[17167.744169347185, 17630.02397032815, 15.372293028277896]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 36,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967701.098): cand=[17233.334071330413, 16484.823052689135, 0.0] vs ref=[17198.924267794304, 16487.66414855885, 15.380402467546244]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 38,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967719.435): cand=[17274.51110273231, 17402.70001549716, 0.0] vs ref=[17240.02622551198, 17404.629084603006, 15.389195820796285]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 40,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967182.163): cand=[17275.402225347887, 17145.524640078213, 0.0] vs ref=[17240.89996554464, 17147.656709398143, 15.135617198573875]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 42,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967019.680): cand=[16645.878135574112, 16355.66528700289, 0.0] vs ref=[16612.623802932532, 16357.889100065926, 15.060556126744322]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 44,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967843.380): cand=[17663.551644476214, 18191.926047952467, 0.0] vs ref=[17628.28319923773, 18194.382856853375, 15.44889800791516]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 46,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967100.372): cand=[17348.645115906438, 17315.49058716843, 0.0] vs ref=[17313.99758164137, 17317.761693224973, 15.097740230331093]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 48,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967910.877): cand=[17146.78614876267, 17194.752498092326, 0.0] vs ref=[17112.55076702436, 17196.89309626657, 15.4816036321519]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 50,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967921.882): cand=[17786.973551450155, 17504.822653553056, 0.0] vs ref=[17751.484943221018, 17506.80338081269, 15.48694927188201]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 52,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967883.902): cand=[17190.795069372216, 17342.038384277563, 0.0] vs ref=[17156.474541028234, 17343.569624952306, 15.468516456662055]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 54,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967691.644): cand=[17776.77400725485, 17887.002317915776, 0.0] vs ref=[17741.289905879636, 17889.094013625796, 15.375872391821783]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 56,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968218.712): cand=[17230.10915178764, 17603.278542342494, 0.0] vs ref=[17195.724229481395, 17605.13108144002, 15.632527743858967]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 58,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968186.381): cand=[17590.431666441127, 18292.99583376955, 0.0] vs ref=[17555.308588208765, 18295.817621317536, 15.616539419207836]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 60,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967073.487): cand=[17294.969921303215, 16942.007419027752, 0.0] vs ref=[17260.41652013955, 16944.39587177092, 15.08533098165367]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 62,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967981.565): cand=[17132.43240944659, 17253.58220004778, 0.0] vs ref=[17098.186622120018, 17255.801265998616, 15.51600355440269]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 64,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967941.655): cand=[16633.69452898252, 16399.05284356831, 0.0] vs ref=[16600.485911570337, 16402.503072883133, 15.49656289079426]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 66,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967997.448): cand=[16803.312755751474, 16413.239735647207, 0.0] vs ref=[16769.751789118145, 16415.00469174457, 15.523753792586218]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 68,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967192.459): cand=[17350.069767859542, 17328.70773552737, 0.0] vs ref=[17315.424908139226, 17331.74744891456, 15.140398686503627]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 70,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967685.624): cand=[16527.818277555238, 16598.91539647878, 0.0] vs ref=[16494.834092607514, 16601.299667085394, 15.37298952565212]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 72,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968271.069): cand=[17243.718916704038, 17161.328485844715, 0.0] vs ref=[17209.30291012868, 17163.783547117982, 15.658488821821281]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 74,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968475.467): cand=[17924.250649667065, 17538.200530636193, 0.0] vs ref=[17888.46899998462, 17540.45412073625, 15.760663322094652]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 76,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967510.758): cand=[17632.557293490034, 17835.320089275614, 0.0] vs ref=[17597.34566628566, 17838.394185364756, 15.289709466743728]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 78,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967528.549): cand=[18323.66020982499, 18700.56742483665, 0.0] vs ref=[18287.101860083687, 18702.89910379299, 15.298141760906548]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 80,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967622.328): cand=[16902.541571235866, 16607.70007232009, 0.0] vs ref=[16868.77240410543, 16609.963521003854, 15.342740838115036]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 82,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967359.997): cand=[17167.147360140614, 16859.138716392852, 0.0] vs ref=[17132.886245814447, 16860.55287537603, 15.218625848337297]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 84,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968064.265): cand=[17669.30970807875, 17630.107403125818, 0.0] vs ref=[17634.069301355463, 17631.552116428084, 15.556442532631356]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 86,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967858.740): cand=[17897.91240715307, 18072.560442847498, 0.0] vs ref=[17862.163267140975, 18074.349312881677, 15.45632854746745]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 88,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967551.282): cand=[16386.932888665546, 16195.90539198482, 0.0] vs ref=[16354.185207189668, 16197.694317185029, 15.308929375514778]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 90,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967312.357): cand=[17958.940889289453, 17739.185986329718, 0.0] vs ref=[17923.070425221424, 17740.872467069046, 15.196300070965188]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 92,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967751.999): cand=[17254.4004918207, 17334.142296107588, 0.0] vs ref=[17219.958489869037, 17334.911934468157, 15.404836937551973]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 2,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968179.547): cand=[17332.079922739827, 17120.510332070895, 0.0] vs ref=[17297.45660020498, 17121.55910478728, 15.61316420108784]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 4,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967518.279): cand=[16908.927223893672, 16591.638264302677, 0.0] vs ref=[16875.15280399153, 16593.90252274562, 15.293273210688856]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 6,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967132.604): cand=[17862.189369936514, 17582.604330714268, 0.0] vs ref=[17826.526576323355, 17585.562813417495, 15.112644350649484]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 8,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968105.704): cand=[17788.52555832003, 17688.831199131015, 0.0] vs ref=[17753.051099188513, 17690.227033632018, 15.576784548979516]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 10,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967408.405): cand=[17555.765326524677, 17671.765293569224, 0.0] vs ref=[17520.700657801313, 17674.758388128626, 15.241378576465088]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 12,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967359.867): cand=[17166.07045414371, 17485.077090489627, 0.0] vs ref=[17131.76622319598, 17487.522079623446, 15.21856501685221]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 14,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967886.507): cand=[17682.6595442023, 17799.158360705725, 0.0] vs ref=[17647.34634655841, 17802.199581589197, 15.46977940044214]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 16,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968154.125): cand=[16826.074114227427, 16806.36655199086, 0.0] vs ref=[16792.42814173198, 16808.071366127053, 15.600620513852284]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 18,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967594.331): cand=[17245.102456254746, 17456.520875152797, 0.0] vs ref=[17210.60346769978, 17458.50133956941, 15.329399002579656]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 20,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967221.086): cand=[17525.02422016628, 17065.571260329485, 0.0] vs ref=[17490.04350378079, 17067.64050831291, 15.153708710904304]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 22,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968101.525): cand=[16993.36827331168, 17265.314559569324, 0.0] vs ref=[16959.42710948255, 17267.3171434579, 15.57473072292293]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 24,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967756.519): cand=[17459.034689097007, 17214.159636130567, 0.0] vs ref=[17424.140896562996, 17215.164131248424, 15.407010451646475]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 26,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967823.301): cand=[17871.447092926566, 17577.43765202455, 0.0] vs ref=[17835.781460111557, 17579.416764286332, 15.439195010105411]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 28,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967862.254): cand=[17280.01997098602, 17412.35070364467, 0.0] vs ref=[17245.53298354631, 17415.622103445538, 15.45802952241235]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 30,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967740.083): cand=[17304.244217374187, 17365.88973028805, 0.0] vs ref=[17269.699273472306, 17368.336892921652, 15.399109699947164]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 32,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967102.623): cand=[17080.80465040141, 16969.133857300225, 0.0] vs ref=[17046.69387291146, 16971.2882528951, 15.098780132937167]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 34,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968556.967): cand=[17937.82386837638, 17537.80464385736, 0.0] vs ref=[17902.01373118112, 17539.344956881512, 15.801773627233773]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 36,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967883.626): cand=[16505.656832261648, 16354.209428453816, 0.0] vs ref=[16472.699865411207, 16356.433712258447, 15.468382795336144]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 38,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967792.868): cand=[17437.597458337288, 17048.515113630343, 0.0] vs ref=[17402.794732316415, 17050.3562846438, 15.424511924627009]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 40,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967634.580): cand=[16744.764223343092, 16755.13087372741, 0.0] vs ref=[16711.320753073065, 16756.31212925128, 15.348586816572428]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 42,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968290.901): cand=[18309.668868012137, 18883.447639656708, 0.0] vs ref=[18273.13408172527, 18886.14953983901, 15.668344537611432]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 44,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967304.342): cand=[17276.25977507774, 16898.536009387888, 0.0] vs ref=[17241.852024501375, 16899.585418230152, 15.192550597353605]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 46,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967367.446): cand=[17151.3192596765, 16996.331350798682, 0.0] vs ref=[17117.05157156762, 16998.53404299527, 15.222122626099134]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 48,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967923.896): cand=[16910.25986631372, 16107.75428630021, 0.0] vs ref=[16876.489268981823, 16110.335212563852, 15.487927942610096]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 50,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967763.384): cand=[17381.91407658782, 17519.93393715735, 0.0] vs ref=[17347.218966151424, 17522.716553026334, 15.410313013713973]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 52,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967456.579): cand=[17479.139739916645, 17082.84224472061, 0.0] vs ref=[17444.24603006648, 17084.980009383526, 15.26408838890561]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 54,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968017.347): cand=[17234.82207867629, 17427.0360495094, 0.0] vs ref=[17200.4223419598, 17429.3403866502, 15.533474984533127]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 56,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967657.457): cand=[17549.60367210188, 17897.103101296045, 0.0] vs ref=[17514.534753858512, 17898.579700772654, 15.359513916267353]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 58,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968058.762): cand=[18387.154453646894, 19186.03025881277, 0.0] vs ref=[18350.488324168335, 19189.374078021927, 15.553744960217294]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 60,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968092.577): cand=[17028.79134557325, 16816.235954019496, 0.0] vs ref=[16994.797489557426, 16818.22579967319, 15.570334763675337]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 62,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967408.636): cand=[18311.017836847008, 18573.787418978845, 0.0] vs ref=[18274.4783068206, 18576.14640682999, 15.241487398363745]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 64,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967479.609): cand=[16903.85429074131, 16925.845480747983, 0.0] vs ref=[16870.127266951855, 16927.7633725694, 15.274969006562408]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 66,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968067.820): cand=[17511.09795684416, 17060.02820387965, 0.0] vs ref=[17476.139512489648, 17060.960298483813, 15.558185600800861]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 68,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967972.195): cand=[17162.60480476289, 17342.192366807514, 0.0] vs ref=[17128.36134996509, 17344.629854066967, 15.511435103479565]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 70,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968054.289): cand=[17420.570486963366, 17800.898808102138, 0.0] vs ref=[17385.81027132754, 17803.603391992972, 15.551553193779537]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 72,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968083.056): cand=[17246.08959863857, 17442.016553333928, 0.0] vs ref=[17211.647505478722, 17443.72657690515, 15.5656603360307]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 74,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968034.737): cand=[16548.522349007144, 16215.3111409476, 0.0] vs ref=[16515.51052190467, 16218.37988769493, 15.541979760328912]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 76,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967782.657): cand=[16922.090096836626, 16899.418536511177, 0.0] vs ref=[16888.28895946589, 16901.189318314897, 15.419591506600613]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 78,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967764.628): cand=[17203.148547488647, 17137.895886260238, 0.0] vs ref=[17168.782977785242, 17140.63887429329, 15.4109112583133]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 80,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968220.365): cand=[17563.50385521724, 17602.095770367356, 0.0] vs ref=[17528.44162487752, 17603.617640118173, 15.633346127886632]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 82,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967997.912): cand=[17489.022859340912, 17631.763653716713, 0.0] vs ref=[17454.068381188783, 17632.887990148512, 15.52398072677382]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 84,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967979.960): cand=[17217.30655127806, 16899.166556540316, 0.0] vs ref=[17182.921406644487, 16901.141542277488, 15.515221136692888]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 86,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968289.152): cand=[17108.216369268113, 17179.634897006334, 0.0] vs ref=[17074.065016663848, 17182.417648842347, 15.6674748331667]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 88,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967804.348): cand=[17164.007269115787, 17194.83718156325, 0.0] vs ref=[17129.713641973216, 17197.287550491514, 15.430047281392312]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 90,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967386.159): cand=[17419.80637264249, 18175.091625609828, 0.0] vs ref=[17385.042046952705, 18176.389043139745, 15.230914205466036]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 92,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967446.796): cand=[17132.325723569218, 16866.13427940737, 0.0] vs ref=[17098.164776175705, 16869.62849172474, 15.259471200268413]"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 94,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967719.092): cand=[17474.816121819218, 17967.034460945484, 0.0] vs ref=[17439.929465613022, 17970.19714165437, 15.389031679976805]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 0,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967539.787): cand=[16848.326881063585, 16615.79351421359, 0.0] vs ref=[16814.70992569904, 16617.93952671087, 15.303472706395574]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 2,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967612.637): cand=[17199.473890586843, 16999.346167229305, 0.0] vs ref=[17165.106602141852, 17001.87652709995, 15.338120063947189]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 4,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967790.640): cand=[17997.364836779907, 18302.38162112719, 0.0] vs ref=[17961.418338246265, 18306.20554101746, 15.42343766975208]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 6,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967867.731): cand=[17561.23209045695, 17402.495957831612, 0.0] vs ref=[17526.136896473152, 17404.14912689656, 15.460681509972668]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 8,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967661.715): cand=[16951.6860762694, 17161.98006969825, 0.0] vs ref=[16917.854499287172, 17163.582331611968, 15.361549651003735]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 10,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967657.064): cand=[17242.096507596256, 17432.166518190206, 0.0] vs ref=[17207.66359273278, 17434.80315061876, 15.359326207874384]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 12,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967304.696): cand=[17070.915739044183, 17079.857051541378, 0.0] vs ref=[17036.83983811686, 17081.455255572782, 15.192715956769714]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 14,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967949.150): cand=[17963.630264949825, 18209.13551087068, 0.0] vs ref=[17927.835743659765, 18210.84326177521, 15.500210212976462]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 16,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968443.538): cand=[17397.264394490256, 17038.5645946976, 0.0] vs ref=[17362.50337905383, 17040.88380219361, 15.744615308991646]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 18,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967796.544): cand=[16654.78074840849, 16495.32897121757, 0.0] vs ref=[16621.490433808376, 16497.052542297835, 15.426283761203102]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 20,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967854.720): cand=[17538.14899474575, 17408.945530809986, 0.0] vs ref=[17503.1184565855, 17410.703067121434, 15.454383003191108]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 22,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967610.540): cand=[17131.25655180612, 17351.483941093502, 0.0] vs ref=[17097.069782391332, 17353.163124288025, 15.337120627681903]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 24,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968208.942): cand=[17049.469972415933, 17090.99628433092, 0.0] vs ref=[17015.469133965624, 17093.03191644192, 15.62769278580182]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 26,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967807.726): cand=[16634.299464476462, 16215.511025821826, 0.0] vs ref=[16601.025445573625, 16218.272645899466, 15.431677114059982]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 28,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967615.912): cand=[17191.316887749363, 17496.079308760345, 0.0] vs ref=[17156.94910079007, 17498.45224388273, 15.339681391905621]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 30,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967870.066): cand=[17539.32158506033, 17294.430206268953, 0.0] vs ref=[17504.313757165844, 17296.296225178645, 15.461812281677782]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 32,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968189.870): cand=[17385.670726395125, 17750.44123266726, 0.0] vs ref=[17350.96572210419, 17752.751201608044, 15.61826314804609]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 34,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967827.760): cand=[17082.848664890575, 17434.802805930318, 0.0] vs ref=[17048.751980381447, 17437.13055686165, 15.441348686802987]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 36,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967415.695): cand=[17147.72929173586, 17209.364986859484, 0.0] vs ref=[17113.48227843986, 17210.14352211744, 15.244810876779134]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 38,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4966864.348): cand=[16617.70754802129, 16676.123972233687, 0.0] vs ref=[16584.523221404903, 16677.908974598264, 14.989487471695519]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 40,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968228.653): cand=[17457.963526185315, 17448.491856423792, 0.0] vs ref=[17423.094122693037, 17450.2996265407, 15.637450255115873]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 42,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967975.926): cand=[16896.575117295113, 16444.99578912279, 0.0] vs ref=[16862.807701704663, 16447.70819041395, 15.51325415533654]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 44,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968279.665): cand=[19214.64480062125, 19431.33753973096, 0.0] vs ref=[19176.262244936166, 19433.560377748967, 15.662759159380775]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 46,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967680.725): cand=[17218.906193274644, 17049.135480259087, 0.0] vs ref=[17184.514226329826, 17051.256164010374, 15.370644092372522]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 48,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967388.347): cand=[17084.198023678102, 16901.59474998239, 0.0] vs ref=[17050.053873355064, 16902.9671390135, 15.231942936740047]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 50,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967827.622): cand=[17473.558573412105, 17837.726066392977, 0.0] vs ref=[17438.64465434743, 17839.45929492737, 15.441282048926569]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 52,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967906.403): cand=[17559.166653990742, 17995.08363650016, 0.0] vs ref=[17524.110568611464, 17997.39045431754, 15.479431843410417]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 54,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967593.211): cand=[17356.687518598457, 16786.65126574488, 0.0] vs ref=[17322.024204940313, 16787.068266457118, 15.328865889556523]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 56,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967275.258): cand=[17572.30776606788, 17419.68714196967, 0.0] vs ref=[17537.23250605816, 17422.41195466474, 15.178959348998863]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 58,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967938.862): cand=[16859.929303036097, 17043.635142190047, 0.0] vs ref=[16826.256004365314, 17046.558264600328, 15.49520448686281]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 60,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967886.518): cand=[17623.04574221331, 17464.27631157368, 0.0] vs ref=[17587.80455400527, 17466.362071560266, 15.469784748961299]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 62,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967426.101): cand=[17818.19057247619, 17911.549021625367, 0.0] vs ref=[17782.572183642704, 17913.667780625194, 15.249712755266295]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 64,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967581.072): cand=[17554.20163483571, 17699.23064871542, 0.0] vs ref=[17519.157894762368, 17701.917277034612, 15.323088475019997]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 66,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967374.273): cand=[16793.343074954406, 16415.69569045368, 0.0] vs ref=[16759.803356418022, 16416.959292386775, 15.225328933731893]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 68,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967655.223): cand=[17482.086682179786, 17187.94066366811, 0.0] vs ref=[17447.187934768117, 17189.372681443936, 15.358446230080176]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 70,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968067.226): cand=[17052.168689096285, 17120.64142943908, 0.0] vs ref=[17018.127116911735, 17123.591482996322, 15.557894278638734]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 72,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968039.155): cand=[18184.060728140892, 18150.23939940114, 0.0] vs ref=[18147.77832254403, 18151.554238689558, 15.544141921320971]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 74,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967785.758): cand=[17629.039927081634, 18022.76241675584, 0.0] vs ref=[17593.831697974732, 18025.178983311755, 15.421085372264413]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 76,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967676.238): cand=[17273.998030230196, 16532.670937061135, 0.0] vs ref=[17239.508339801618, 16534.99676027069, 15.368496477517802]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 78,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967878.723): cand=[16859.761742247378, 16876.359203045013, 0.0] vs ref=[16826.106921564286, 16878.4050410989, 15.466006362653022]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 80,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968248.343): cand=[17286.120512744707, 17176.991816123656, 0.0] vs ref=[17251.59542025969, 17180.81899779798, 15.647209518422244]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 82,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967801.193): cand=[17354.578187254796, 17328.551007508853, 0.0] vs ref=[17319.91684107758, 17329.919529606275, 15.428525476080267]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 84,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967801.122): cand=[17775.642702162848, 17611.150226684473, 0.0] vs ref=[17740.19173330892, 17613.81038550894, 15.428491204424834]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 86,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968291.417): cand=[17318.78871356757, 17648.866179052893, 0.0] vs ref=[17284.20343518613, 17651.480295198835, 15.66860135014769]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 88,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967715.407): cand=[17211.869915094296, 17494.481961209294, 0.0] vs ref=[17177.509418209585, 17497.196044697925, 15.387263508725267]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 90,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967540.047): cand=[17305.292485812624, 17449.87489528798, 0.0] vs ref=[17270.7479918111, 17452.26079140226, 15.303596124008456]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 92,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967343.788): cand=[16940.22929976177, 16957.131368007285, 0.0] vs ref=[16906.406381043475, 16960.198822070965, 15.211022598883225]"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 94,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967869.773): cand=[17349.831772721303, 17405.205309653727, 0.0] vs ref=[17315.208736165856, 17405.994374868093, 15.461670227173206]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 0,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967488.751): cand=[17069.110543602652, 16702.830869002137, 0.0] vs ref=[17035.020988348155, 16704.767668159435, 15.279292230475003]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 2,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967814.866): cand=[17425.100607821143, 17345.501207337038, 0.0] vs ref=[17390.295937409068, 17347.14470912442, 15.435122409016584]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 4,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967813.569): cand=[17397.380859382014, 16911.378155779446, 0.0] vs ref=[17362.66621731902, 16913.03775191953, 15.434496504295339]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 6,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968112.590): cand=[17424.784540127413, 17397.91115257849, 0.0] vs ref=[17389.992106984308, 17401.442971305445, 15.580169596628012]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 8,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967596.586): cand=[16990.75162098174, 17020.29219576593, 0.0] vs ref=[16956.82598710722, 17023.0257805793, 15.330472781689748]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 10,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967946.369): cand=[17429.596638505278, 17115.272063601653, 0.0] vs ref=[17394.810932272674, 17117.497330564805, 15.498856897681167]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 12,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967293.749): cand=[17166.76385533355, 16962.31141586415, 0.0] vs ref=[17132.502333422864, 16964.90333973362, 15.187597492246303]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 14,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968211.180): cand=[17071.607819474008, 17206.313065984512, 0.0] vs ref=[17037.534727183556, 17207.54502338402, 15.628800203496976]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 16,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968122.262): cand=[17538.306776098983, 17857.527020873084, 0.0] vs ref=[17503.31338766554, 17860.03081716333, 15.584927358670313]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 18,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967496.905): cand=[17169.64996595881, 16777.380985115706, 0.0] vs ref=[17135.392641026105, 16779.713470585808, 15.28315064966885]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 20,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967701.053): cand=[16723.440858142145, 16677.028558524216, 0.0] vs ref=[16690.039433257967, 16679.89538053339, 15.380381010096263]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 22,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4966967.985): cand=[16746.047870334158, 16542.14349032084, 0.0] vs ref=[16712.62302649643, 16544.434522149008, 15.036829979543642]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 24,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968096.058): cand=[17289.45875756822, 17590.16105711396, 0.0] vs ref=[17254.93580529033, 17592.466529832298, 15.572044521908133]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 26,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967774.650): cand=[17193.45667111579, 16809.51503325484, 0.0] vs ref=[17159.128539672656, 16812.854315151402, 15.415735166344014]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 28,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968059.352): cand=[16716.882517935086, 16187.850567181526, 0.0] vs ref=[16683.517767230267, 16189.975999875965, 15.55403444270762]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 30,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4966986.885): cand=[17238.662919305036, 17337.45062162327, 0.0] vs ref=[17204.25983618471, 17338.857749628452, 15.045495742188315]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 32,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967532.872): cand=[17209.38695224478, 17128.109080377508, 0.0] vs ref=[17175.02585678001, 17131.066885783337, 15.300191991834728]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 34,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967513.965): cand=[17658.36585211768, 17427.998729786963, 0.0] vs ref=[17623.085945734918, 17430.157622529463, 15.291229008858316]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 36,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967652.800): cand=[17690.93770773252, 17478.172500266686, 0.0] vs ref=[17655.638210962672, 17480.30711055108, 15.357288213232627]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 38,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967804.752): cand=[17428.711082479153, 17700.966269999444, 0.0] vs ref=[17393.87429729215, 17703.115482421934, 15.430242183529547]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 40,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968200.773): cand=[17633.13710493753, 17403.1644945069, 0.0] vs ref=[17597.93431147152, 17405.175076613872, 15.623652794579613]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 42,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968341.266): cand=[17557.224019613965, 17642.334411783297, 0.0] vs ref=[17522.13258099973, 17645.139188290093, 15.693430123376706]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 44,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967380.267): cand=[17018.012847148977, 17007.93355087925, 0.0] vs ref=[16984.01236484066, 17010.863475013208, 15.22814499778815]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 46,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967449.768): cand=[16976.71685124766, 16515.702360809715, 0.0] vs ref=[16942.81326158805, 16518.09058208521, 15.260873429327546]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 48,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967575.186): cand=[17226.731511763148, 17011.05786663441, 0.0] vs ref=[17192.373655871503, 17013.428867355266, 15.320288997894473]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 50,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4966955.170): cand=[17119.184725621737, 16954.065242440764, 0.0] vs ref=[17085.0539059983, 16955.956541902153, 15.030959744031426]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 52,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968353.010): cand=[16523.16159651356, 16650.22210487286, 0.0] vs ref=[16490.156339151396, 16652.487904237903, 15.6992910345872]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 54,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968149.912): cand=[17704.796730057013, 17861.821840702825, 0.0] vs ref=[17669.46475583316, 17863.272812907533, 15.598543714205185]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 56,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967425.322): cand=[18853.42841290327, 18878.15848352404, 0.0] vs ref=[18815.759812646786, 18880.08182547811, 15.249345854364037]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 58,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967533.301): cand=[17007.175020290935, 17079.65589091475, 0.0] vs ref=[16973.199005079874, 17081.86163222511, 15.300395338837651]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 60,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967718.535): cand=[16996.875809859142, 16736.360890317857, 0.0] vs ref=[16962.895201869855, 16738.24654802344, 15.388764032721898]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 62,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968101.925): cand=[16887.560417298802, 16986.821941390685, 0.0] vs ref=[16853.891553597976, 16989.795038152763, 15.57492723175892]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 64,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968226.837): cand=[17883.193182349045, 18484.9962920795, 0.0] vs ref=[17847.502235559663, 18486.9223731332, 15.636551213724646]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 66,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967946.633): cand=[16706.120149792176, 17004.575375942528, 0.0] vs ref=[16672.764029744947, 17007.279306723514, 15.498985282259886]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 68,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968033.403): cand=[17384.856777172707, 17159.49758058613, 0.0] vs ref=[17350.184616116054, 17161.071932187166, 15.541326922659696]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 70,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4966877.583): cand=[17487.986254493044, 17567.248425460984, 0.0] vs ref=[17453.059449094657, 17569.29315588558, 14.99551673567776]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 72,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967651.574): cand=[17249.468660724662, 17191.9652415058, 0.0] vs ref=[17215.01461017981, 17193.902312851566, 15.356702447579924]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 74,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967989.689): cand=[18005.03285484146, 17818.58272052901, 0.0] vs ref=[17969.076959739898, 17820.725619719822, 15.519966797587504]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 76,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967721.558): cand=[17035.34776633867, 16737.20815461879, 0.0] vs ref=[17001.31376894392, 16738.14033136993, 15.390214798983449]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 78,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967757.186): cand=[17754.846417263612, 17665.1393313751, 0.0] vs ref=[17719.35993085192, 17666.688709090693, 15.407331128299315]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 80,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967762.259): cand=[16795.35256043541, 16729.786500435304, 0.0] vs ref=[16761.86149587246, 16732.1545119839, 15.409771420128708]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 82,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967392.888): cand=[17446.628993966162, 17297.95844507774, 0.0] vs ref=[17411.770484019766, 17301.048932374015, 15.234077869235879]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 84,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967476.912): cand=[17663.7323839468, 17001.66228142366, 0.0] vs ref=[17628.433489578576, 17004.09482434369, 15.273693766077189]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 86,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967514.177): cand=[17835.948338372993, 16703.86536116686, 0.0] vs ref=[17800.329990094826, 16706.63505621896, 15.291329325680241]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 88,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967660.297): cand=[17295.646813192187, 17279.092016726445, 0.0] vs ref=[17261.107629071364, 17280.30007987923, 15.360871606578286]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 90,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967963.905): cand=[18101.706401868425, 18395.324061832856, 0.0] vs ref=[18065.58522761604, 18398.029354442348, 15.507395158012693]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 92,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968120.101): cand=[17198.051546575407, 17055.77228454809, 0.0] vs ref=[17163.715739629642, 17058.229769355352, 15.583864136890636]"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 94,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967767.165): cand=[16974.560927972336, 17501.285814411167, 0.0] vs ref=[16940.6197085816, 17504.177714044323, 15.412132345172191]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 0,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967571.779): cand=[16987.315769731693, 17088.017482151987, 0.0] vs ref=[16953.38748489693, 17089.810397517296, 15.318668781789723]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 3,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968174.275): cand=[17967.473886117594, 18067.891597134272, 0.0] vs ref=[17931.59314636836, 18069.634241691623, 15.610561230986868]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 5,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967957.719): cand=[17704.93353030892, 17515.065580006467, 0.0] vs ref=[17669.583304670392, 17517.79683078165, 15.504382254645273]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 7,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967381.680): cand=[17957.32813502194, 18128.287439179265, 0.0] vs ref=[17921.41770071884, 18130.873581283115, 15.228809312431698]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 9,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967282.951): cand=[17341.79978406968, 17578.462387206484, 0.0] vs ref=[17307.129262227736, 17581.801903308045, 15.182551958393951]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 11,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967485.192): cand=[17196.69766677709, 17184.328238822633, 0.0] vs ref=[17162.347245001074, 17185.233414711816, 15.277608981501222]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 13,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968079.289): cand=[17610.753804426684, 17230.48295904717, 0.0] vs ref=[17575.60108780215, 17232.43033054953, 15.56381156760315]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 15,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967273.886): cand=[17346.926286515565, 17488.047689727624, 0.0] vs ref=[17312.325699357385, 17490.278026886026, 15.178318918895014]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 17,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967821.977): cand=[18227.999092384274, 18282.78801611539, 0.0] vs ref=[18191.61045400197, 18284.46674058171, 15.438555467071486]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 19,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967546.624): cand=[17192.66634359666, 17091.310692298786, 0.0] vs ref=[17158.30391613649, 17092.352580603867, 15.30671754434353]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 21,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967734.972): cand=[16842.74843832366, 16934.88524317863, 0.0] vs ref=[16809.121840103257, 16936.72574126671, 15.396654605283077]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 23,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967190.773): cand=[16895.724281052593, 17046.76908873532, 0.0] vs ref=[16862.006739776174, 17049.524304915863, 15.139615181760345]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 25,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967902.685): cand=[17208.55614784851, 17211.8982491185, 0.0] vs ref=[17174.203086465677, 17214.053113821257, 15.477627196401171]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 27,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967872.748): cand=[17367.55925697274, 17570.659063098923, 0.0] vs ref=[17332.87065498095, 17573.115751483114, 15.463111233363328]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 29,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967819.879): cand=[17096.971465352613, 17369.33803343358, 0.0] vs ref=[17062.84471362443, 17373.725802915655, 15.437542804841472]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 31,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967417.008): cand=[16837.46493410894, 16762.53339769574, 0.0] vs ref=[16803.84284471761, 16765.604981352404, 15.245429520354882]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 33,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967896.594): cand=[16845.144433288613, 16928.73941721558, 0.0] vs ref=[16811.510057513122, 16931.918052517023, 15.474671294611325]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 35,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967615.340): cand=[17669.629954446184, 17592.44587540953, 0.0] vs ref=[17634.357999491098, 17594.91128164708, 15.339408424471218]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 37,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968311.379): cand=[16997.455151158287, 16923.401548931528, 0.0] vs ref=[16963.542966352274, 16924.71143828506, 15.678534516620346]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 39,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967656.005): cand=[18187.191937919575, 18922.178979184224, 0.0] vs ref=[18150.90240729551, 18924.519969165118, 15.35882006892118]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 41,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4966579.228): cand=[17570.0367841257, 17216.40848471214, 0.0] vs ref=[17534.949105170654, 17219.33107287105, 14.860755407775262]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 43,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968480.598): cand=[16943.78726858745, 16247.624503548606, 0.0] vs ref=[16909.908124240595, 16249.421470990863, 15.763245099183093]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 45,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968050.006): cand=[17173.021137744498, 17403.777566640747, 0.0] vs ref=[17138.722032862792, 17404.601470745136, 15.549455109059895]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 47,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4966647.307): cand=[16939.983190426938, 16781.81535948377, 0.0] vs ref=[16906.194425963124, 16784.45915403307, 14.891293022368359]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 49,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967461.961): cand=[17553.78625029066, 17369.35008755289, 0.0] vs ref=[17518.72909495471, 17370.939499312415, 15.266630002735667]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 51,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967519.840): cand=[17596.627135402672, 18101.799767279932, 0.0] vs ref=[17561.473391411055, 18103.483792147956, 15.294012642063535]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 53,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967481.623): cand=[17242.173271392196, 17048.02920429117, 0.0] vs ref=[17207.738186167353, 17050.02250356668, 15.275921254459446]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 55,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968077.131): cand=[17012.81008963602, 16755.09639799769, 0.0] vs ref=[16978.88877127948, 16755.68574166828, 15.562752837027801]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 57,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968277.582): cand=[17227.725145046, 16787.60657064801, 0.0] vs ref=[17193.32742820361, 16791.081514274214, 15.661723906640809]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 59,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967560.934): cand=[17563.917529083064, 17151.920580345024, 0.0] vs ref=[17528.833121381365, 17153.479170980416, 15.313513915082215]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 61,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968065.402): cand=[17379.332244657726, 17567.652287761364, 0.0] vs ref=[17344.650380921124, 17568.664396845023, 15.55699993229257]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 63,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967284.902): cand=[16664.839099744084, 16846.856922168754, 0.0] vs ref=[16631.559277565695, 16849.64044276679, 15.183463392716265]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 65,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967672.709): cand=[17510.61522580195, 17616.197171831103, 0.0] vs ref=[17475.703010557143, 17618.764644697116, 15.366807825338583]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 67,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967902.537): cand=[16712.944945655418, 16514.38117493438, 0.0] vs ref=[16679.603898590834, 16517.773168979453, 15.477555156195699]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 69,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967158.254): cand=[17224.394575374292, 17183.448410522353, 0.0] vs ref=[17190.014318926016, 17185.270666518765, 15.124525357228736]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 71,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968554.217): cand=[18707.57865887665, 18667.718604130052, 0.0] vs ref=[18670.241400971372, 18672.291274758703, 15.80038302361182]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 73,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967841.152): cand=[17036.60230784505, 16690.43763526812, 0.0] vs ref=[17002.564713509004, 16693.653972735072, 15.447820743809558]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 75,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967962.274): cand=[16785.49632677079, 16289.26306405033, 0.0] vs ref=[16751.965432662702, 16291.11320954609, 15.506600945563637]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 77,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967712.306): cand=[17231.057954360276, 16967.623126877123, 0.0] vs ref=[17196.6451501499, 16970.243679721818, 15.385776083767745]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 79,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967361.927): cand=[17728.84421808391, 17477.82270391604, 0.0] vs ref=[17693.427100303543, 17481.41790414954, 15.219531860498684]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 81,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967431.979): cand=[17565.062783989448, 17758.43622458909, 0.0] vs ref=[17529.928827267402, 17761.72931802632, 15.252483498727088]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 83,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967966.268): cand=[17271.87420181522, 17328.23481672421, 0.0] vs ref=[17237.39230546931, 17330.432684263702, 15.508546596687085]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 85,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967874.671): cand=[17916.345912399196, 17841.822481092302, 0.0] vs ref=[17880.5643426489, 17844.675057691376, 15.46404288353381]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 87,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967472.245): cand=[16975.240012537994, 17070.898621848177, 0.0] vs ref=[16941.384993676213, 17073.258108345493, 15.271488319710231]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 89,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968299.530): cand=[17030.864947310263, 16890.56044859488, 0.0] vs ref=[16996.84818550043, 16892.94046483615, 15.67263689833441]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 91,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967889.372): cand=[17136.829026396852, 17555.793694785214, 0.0] vs ref=[17102.61389139858, 17557.630649435243, 15.47116861678442]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 93,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4968089.746): cand=[17536.104321217594, 17748.637797370277, 0.0] vs ref=[17501.102360657995, 17750.728673735157, 15.568944313554141]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 95,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967441.148): cand=[16511.452912332574, 16512.507483849, 0.0] vs ref=[16478.500879241266, 16513.25519837451, 15.256806822849228]"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 94,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: loss scalar mismatch (max ratio=4967717.331): cand=[16869.203180620523, 16509.422735824057, 0.0] vs ref=[16835.479744591863, 16510.9408047737, 15.388186747662068]"
+        ]
+      }
+    ]
+  },
+  "resources": {
+    "elapsed_sec": 27.123,
+    "parent_peak_rss_mib": 586.38,
+    "worker0_peak_rss_mib": 594.25,
+    "worker1_peak_rss_mib": 590.0,
+    "total_peak_rss_mib": 1770.63
+  },
+  "reward": 0.0
+}

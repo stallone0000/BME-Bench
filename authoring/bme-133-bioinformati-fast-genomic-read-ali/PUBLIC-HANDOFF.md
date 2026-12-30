@@ -1,0 +1,25 @@
+# Public file handoff
+
+This manifest covers the complete public tree, including the single smoke input. Paths are relative to the task root. The anonymous task metadata and CPU-only settings were parsed and checked. Inspection and a full text scan found zero prohibited provenance or anonymity leaks. No paper citation, paper author, venue, external URL, source identifier, private path, user or mirror appears. The MIT copyright and permission notice retains the institutional rights holder. No packed artifacts or symlinks are shipped.
+
+## SHA-256
+
+```text
+f69c89013065028b7934796324f72cf40f7c5ee4effcabf3b7f6300f5d0a5d82  environment/CONTRACT.md
+96710490ac03fec284480fa5480a3ed1f94bd59dc8ffbef162da8045758ea3d6  environment/Dockerfile
+a23e13a9c52b12330520c8962557c7be6c0280bd07613252d126728ae853b552  environment/LICENSE
+68ad34a57b4fda872830dafc459d32be0acca0dd569de391371c1c5cd69668d2  environment/Makefile
+cda357683025fb3f8bc9a0a1513cfbd9f5d35cfc385330a6a6b6053e9ef6958e  environment/bwt.c
+b8fb859622ff800bec06d1390444ce512c7e7c9d12cde8cad5f5edcca8dbd4de  environment/bwt.h
+e82d03ab38a44609d805bb61c12dacbd76b62c026bd389277effb3e8a8f9592f  environment/driver.cpp
+095b07825c42436673deb1d287e9f0b9c8ab9db7abbe8b913c1ac6e79187505d  environment/kalloc.c
+c9572f6fc6ec02c531e405815edcce6cd170d56553af264816d5599138fe6d24  environment/kalloc.h
+1330d49a8b2d7304b09b6d556079cd7b62fff96a7ba96add8f06a989f7bcd1e1  environment/kommon.h
+555a168f88eb90a87212173a9de225552e9427222b17fddd3da90926ea6da958  environment/panel.hpp
+d2f483e1089e4cb858beff000d640ce9c20a32124c98ed829dc2bae1147a6070  environment/pe.cpp
+03db44995508638ba0da94592b1c4a59a81fe8116a1fc6a56878a5ed22a89ce1  environment/seed.cpp
+2a5c80fdba5ef2c2d211148fc053f1a116c2c62fbd20962d55af3be94695ae54  environment/smoke.sh
+2d40a82769bed24804edd5d81cfcfcebfca9cdf6a57dcd44c959130caa042525  environment/tiny.in
+fedc1beb32a03178741e0d8c4210f1d368a1589fbe1278751c5659a214b28e95  instruction.md
+eecd2a94bbec2be59664cb82b5c2a3d8fa20b23efea596026f13e7ec1dff138c  task.toml
+```

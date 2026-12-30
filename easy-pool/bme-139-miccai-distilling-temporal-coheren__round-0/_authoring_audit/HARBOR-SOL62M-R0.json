@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-139-miccai-distilling-temporal-coheren",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T00:44:16+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-139-miccai-distillin-r0-a1-1798590084/bme-139-miccai-distilling-tempor__DVoHLYB",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 119,
+      "verifier_summary": ",\n        0.1611550860106945\n      ],\n      \"failed\": [],\n      \"ok\": true\n    },\n    \"compound\": {\n      \"metrics\": [\n        0.0686092539690435,\n        0.01869295071810484,\n        0.016265118470949656,\n        0.06779763102531433,\n        0.15151529386639595\n      ],\n      \"failed\": [],\n      \"ok\": true\n    },\n    \"pooled\": {\n      \"metrics\": [\n        0.027075677768152673,\n        0.012694340392044978,\n        0.009125201338355558,\n        0.02768662527523702,\n        0.08381559274857864\n      ],\n      \"failed\": [],\n      \"ok\": true\n    }\n  },\n  \"error\": null,\n  \"peak_bytes\": 1277394944\n}",
+      "command_executions": 90,
+      "reasoning_output_tokens": 17864,
+      "solve_postmortem": "Total completed items: 5 agent messages, 45 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and training code first, then implement both calibration steps and run the smoke check.\n[msg 2] The motion fit now estimates a smooth displacement field directly from the image pairs. I’ll use it to align the calibration frames, then trace the capsule with help from both logit views and the shared feature channels.\n[msg 3] The smoke check passed. On a separate synthetic sweep with known motion, the capsule fit improved the soft labels, and the motion test exposed a few bad initializations. I’ve updated the initializer and am testing subpixel refinements.\n[msg 4] The smoke check and a known-translation test passed, including the flow direction and determinant checks. I’m now checking whether small, bounded changes to the soft labels help the fixed head fit on a separate sweep.\n[msg 5] Implemented current-grid tissue registration in [ultrasound_flow.py](/workspace/src/utils/ultrasound_flow.py) and capsule-guided soft supervision repair in [train.py](/workspace/src/train.py). The fixed adaptation and deployment code is unchanged. Deployment still uses one frame at a time.\n\n`python3 smoke.py` passed. Synthetic checks verified flow direction, displacement and determinant bounds, and deterministic output. A separate-sweep test met \n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la; rg --files'\n  [exit=0] /bin/bash -lc 'find . -type f; cat CONTRACT.md; cat src/utils/ultrasound_flow.py; cat src/train.py'\n  [exit=0] /bin/bash -lc 'find /workspace -name AGENTS.md; cat src/{pipeline,engine}.py src/utils/{util,losses}.py smoke.py'\n  [exit=0] /bin/bash -lc \"ls -la src src/utils; python3 - <<'PY' import scipy, cv2, numpy print(scipy.__version__, cv2.__version__) PY\"\n  [exit=0] /bin/bash -lc \"cat > src/utils/ultrasound_flow.py <<'PY' import cv2 import numpy as np from scipy import ndimage   def _coordinates(shape):     y, x = np.indices(shape, dtype=np.fl\n  [exit=0] /bin/bash -lc \"cat > src/train.py <<'PY' import numpy as np from scipy import ndimage from scipy.special import expit  from .utils.ultrasound_flow import _coordinates   def _pull(f\n  [exit=0] /bin/bash -lc \"cat > /tmp/check_calibration.py <<'PY' import sys, time sys.path.insert(0, '/workspace') import numpy as np from scipy import ndimage as ndi from scipy.special impor\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('src/utils/ultrasound_flow.py') s=p.read_text() s=s.replace('def _refine(previous', '''def _translation(previous, cu\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('src/train.py') s=p.read_text().replace('return shape.astype(np.float32), quality','return shape.astype(np.float32),\n  [exit=1] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('src/utils/ultrasound_flow.py') s=p.read_text() pos=s.index('\\\\n\\\\ndef register') s=s[:pos]+'''  def _sweep_fit(text\n  [exit=0] /bin/bash -lc \"sed -i 's/(modes @ coefficients).transpose(0, 3, 1, 2)/(matrix @ coefficients).transpose(0, 2, 1).reshape(count, 2, *shape)/' src/utils/ultrasound_flow.py OPENBLAS_N\n  [exit=0] /bin/bash -lc \"cat > /tmp/check_adapt.py <<'PY' from check_calibration import * from scipy.special import logit for seed in range(8):     rng=np.random.default_rng(seed)     c=rng.\n  [exit=0] /bin/bash -lc \"cat > /tmp/sweep_motion.py <<'PY' from check_calibration import * import src.utils.ul",
+      "elapsed_sec": 1371.82,
+      "job_name": "bme-sol-bme-139-miccai-distillin-r0-a1-1798590084",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

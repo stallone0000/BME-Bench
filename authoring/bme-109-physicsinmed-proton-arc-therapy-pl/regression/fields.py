@@ -1,0 +1,64 @@
+import numpy as np
+
+# sector count, sector span, population, phase period, excursion, setup,
+# patch opacity, acceleration, pulse scale, pitch, candidate count
+REGIMES = {
+    'rapid_breathing': (8,17,96,2.31,4.6,1.2,.29,.6,1.,2.,18),
+    'dense_interface': (9,16,128,4.61,2.3,2.8,.32,.55,.88,2.,22),
+    'moving_shadow': (10,16,112,3.85,3.2,1.5,.65,.52,.92,2.,25),
+    'slow_gantry': (8,19,144,5.16,2.8,1.6,.34,.32,1.,2.25,24),
+    'pulse_surge': (9,18,120,3.25,3.6,1.8,.37,.68,1.28,1.9,28),
+    'wide_arc': (12,18,192,3.63,3.4,2.,.42,.56,1.,1.65,40)
+}
+
+def phantom(i):
+    name=list(REGIMES)[i//2]
+    s,h,m,period,amp,err,opacity,acc,scale,pitch,k=REGIMES[name]
+    rng=np.random.default_rng(715091+i)
+    a=s*h
+    theta=np.arange(a)[:,None]*np.deg2rad(pitch)
+    phase=np.arange(8)[:,None,None]*np.pi/4
+    x,y,z=rng.uniform(-1,1,(3,m))
+    u=x*np.cos(theta)+y*np.sin(theta)
+    v=y*np.cos(theta)-x*np.sin(theta)
+    mid=140+5*np.cos(2*theta)+2*np.sin(theta)
+    wave=np.sin(phase+theta+.4*z)
+    depth=mid+7*u+3*z+amp*wave+1.25*np.sin(3*v+theta)
+    if name=='dense_interface':
+        depth+=3*np.tanh(6*v+wave)
+    delta=err*(1+.28*u+.12*wave)
+    wet=np.stack([depth-delta,depth,depth+delta])
+    shadow=np.exp(-((v-.55*np.sin(3*theta+phase))/.37)**2)
+    q=.025+.06*(1+np.cos(5*theta+z+phase))+opacity*shadow
+    if i%2:
+        q=np.where((v>.9)&(wave>.7),1.,q)
+    mu=rng.integers(51,88,a)
+    if name=='pulse_surge':
+        mu[::7]+=60
+    mu=np.rint(scale*mu).astype(np.int64)
+    spots=rng.integers(44,106,a)
+    windows=[]
+    for sector in range(s):
+        options=[]
+        for j in range(k):
+            n=7+j%5
+            start=sector*h+int(rng.integers(h-n))
+            center=round(float(mid[start+n//2,0]))+int(rng.integers(-3,4))
+            ranges=center+2*(n-1)-4*np.arange(n)
+            options.append((start,ranges))
+        windows.append(options)
+    goal=(1.55 if name!='moving_shadow' else 1.4)*s
+    return dict(windows=windows,pitch=pitch,spots=spots,mu=mu,
+                machine=dict(v_max=5.,a_max=acc,a_min=-acc,j_max=.5),
+                window=1.38,levels=16,up=5.5,down=.6,wet=wet,obstruction=q,
+                period=period,phase0=float(rng.random()),band=8.,goal=goal,
+                floor=.85*s,limits=LIMITS[name][i%2])
+
+LIMITS={
+    'rapid_breathing': [[.088,.069,1.12,75.],[.098,.079,1.34,75.]],
+    'dense_interface': [[.128,.104,1.35,83.],[.125,.098,1.59,83.]],
+    'moving_shadow': [[.145,.11,3.55,99.],[.15,.112,3.95,99.]],
+    'slow_gantry': [[.102,.08,1.35,105.],[.109,.086,1.64,105.]],
+    'pulse_surge': [[.11,.085,1.55,100.],[.115,.088,1.79,100.]],
+    'wide_arc': [[.237,.19,2.53,125.],[.245,.194,2.85,125.]]
+}

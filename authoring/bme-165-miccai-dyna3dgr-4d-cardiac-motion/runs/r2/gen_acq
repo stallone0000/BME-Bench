@@ -1,0 +1,10 @@
+    # Line-interleaved acquisitions. Compute with Fourier line selection here.
+    even = np.einsum("ztk,kzhw->tzhw",mix,B_true)
+    odd = np.einsum("ztk,kzhw->tzhw",alternate,B_true)
+    spectrum = np.fft.fft(even,axis=2)
+    spectrum[:,:,1::2] = np.fft.fft(odd,axis=2)[:,:,1::2]
+    base = np.fft.ifft(spectrum,axis=2).real
+    base *= np.exp(b_true[:,None]*sensitivity)[...,None,None]
+    aliased = np.roll(base,(D//2,W//2),axis=(1,3))
+    A_true = base+(leak[:,None]*folding)[...,None,None]*aliased
+

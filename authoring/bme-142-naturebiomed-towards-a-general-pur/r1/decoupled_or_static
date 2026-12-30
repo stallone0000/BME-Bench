@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/^    def forward_decoder/,$d' volume.py
+cat >>volume.py <<'PY'
+    def forward_decoder(self, y, packet):
+        import numpy as np
+        from scipy.ndimage import gaussian_filter
+        a = y.numpy()
+        radius = (0,.9,.9,.9,1.4)
+        val = gaussian_filter(np.nan_to_num(a),radius)
+        mass = gaussian_filter(np.isfinite(a).astype(float),radius)
+        design = np.stack([packet['te']/30,np.ones(3)],axis=1)
+        fields = np.einsum('ij,jabcd->iabcd',np.linalg.pinv(design),val/np.maximum(mass,.001))
+        for img,maps in zip(fields,np.split(packet["maps"],[int(packet["split"])])):
+            v=maps.reshape(len(maps),-1).T
+            img[:]=(v@np.linalg.lstsq(v,img.reshape(len(v),-1),rcond=None)[0]).reshape(img.shape)
+        return self.patchify(torch.from_numpy(fields[:,None]).contiguous())
+PY

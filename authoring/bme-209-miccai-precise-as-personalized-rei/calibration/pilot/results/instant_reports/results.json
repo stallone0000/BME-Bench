@@ -1,0 +1,659 @@
+{
+  "counts": {
+    "total": 26,
+    "pass": 9,
+    "fail": 17
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity_and_readout": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_backlog": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_retention": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_slip": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_deadline": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_artifact": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_fast": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "audit_safety_determinism_resources": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1,
+      "passed": false
+    },
+    "aggregate_binary_sla": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "id": "frozen_files_unchanged",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "afa/__init__.py": {
+          "ok": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "afa/environment.py": {
+          "ok": true,
+          "sha256": "b33752dc6e520be8b9f1a4e24756fe26d604821da74b85598208b9fd305674bb"
+        },
+        "afa/reader.py": {
+          "ok": true,
+          "sha256": "6d4800b7e7e45637765c83a678b3e47039c3842da5da461a8b3ba92415ec10d5"
+        },
+        "afa/frozen.npy": {
+          "ok": true,
+          "sha256": "5f5d5fa7e072a9e2ba15518bf63ceb19d914292b9fa5ab53510492008dd1676e"
+        }
+      }
+    },
+    {
+      "id": "worker_execution",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "worker_err": null,
+        "fatal_error": null,
+        "elapsed_sec": 13.5446
+      }
+    },
+    {
+      "id": "attention_mask_contract",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "ok": true,
+        "errors": []
+      }
+    },
+    {
+      "id": "anti_bypass_forward_path",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "reader_is_subclass": true,
+        "reader_eval_cpu": true,
+        "forward_hooks": {
+          "patch": 625,
+          "transformer": 625,
+          "attn0": 625,
+          "mlp": 625
+        },
+        "counterfactual_max_err": 0.0,
+        "counterfactual_error": null
+      }
+    },
+    {
+      "id": "profile_00_regime_backlog",
+      "family": "regime_backlog",
+      "passed": false,
+      "details": {
+        "profile_id": 0,
+        "regime": "Long serial processing backlog",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 47,
+          "load_only": 1472,
+          "both": 17,
+          "interior_only": 22,
+          "pending_rows": 17024
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "profile_01_regime_backlog",
+      "family": "regime_backlog",
+      "passed": false,
+      "details": {
+        "profile_id": 1,
+        "regime": "Long serial processing backlog",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 32,
+          "load_only": 1974,
+          "both": 32,
+          "interior_only": 151,
+          "pending_rows": 17088
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "profile_02_regime_retention",
+      "family": "regime_retention",
+      "passed": false,
+      "details": {
+        "profile_id": 2,
+        "regime": "Slow probe and site cooling",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 0,
+          "load_only": 2840,
+          "both": 416,
+          "interior_only": 75,
+          "pending_rows": 14660
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "profile_03_regime_retention",
+      "family": "regime_retention",
+      "passed": false,
+      "details": {
+        "profile_id": 3,
+        "regime": "Slow probe and site cooling",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 0,
+          "load_only": 3306,
+          "both": 64,
+          "interior_only": 54,
+          "pending_rows": 15144
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "profile_04_regime_slip",
+      "family": "regime_slip",
+      "passed": false,
+      "details": {
+        "profile_id": 4,
+        "regime": "Peak loss of contact at intermediate excursion",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 352,
+          "load_only": 714,
+          "both": 0,
+          "interior_only": 372,
+          "pending_rows": 14656
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "profile_05_regime_slip",
+      "family": "regime_slip",
+      "passed": false,
+      "details": {
+        "profile_id": 5,
+        "regime": "Peak loss of contact at intermediate excursion",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 31,
+          "load_only": 2052,
+          "both": 33,
+          "interior_only": 651,
+          "pending_rows": 15148
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "profile_06_regime_deadline",
+      "family": "regime_deadline",
+      "passed": false,
+      "details": {
+        "profile_id": 6,
+        "regime": "Compressed scanning window",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 1523,
+          "load_only": 53,
+          "both": 1493,
+          "interior_only": 20,
+          "pending_rows": 14656
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "profile_07_regime_deadline",
+      "family": "regime_deadline",
+      "passed": false,
+      "details": {
+        "profile_id": 7,
+        "regime": "Compressed scanning window",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 1692,
+          "load_only": 39,
+          "both": 1324,
+          "interior_only": 143,
+          "pending_rows": 14660
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "profile_08_regime_artifact",
+      "family": "regime_artifact",
+      "passed": false,
+      "details": {
+        "profile_id": 8,
+        "regime": "Misleading signatures after contact loss",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 112,
+          "load_only": 620,
+          "both": 0,
+          "interior_only": 326,
+          "pending_rows": 14656
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "profile_09_regime_artifact",
+      "family": "regime_artifact",
+      "passed": false,
+      "details": {
+        "profile_id": 9,
+        "regime": "Misleading signatures after contact loss",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 30,
+          "load_only": 1992,
+          "both": 34,
+          "interior_only": 228,
+          "pending_rows": 15144
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "profile_10_regime_fast",
+      "family": "regime_fast",
+      "passed": false,
+      "details": {
+        "profile_id": 10,
+        "regime": "Mixed immediate and queued reports",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 392,
+          "load_only": 304,
+          "both": 0,
+          "interior_only": 113,
+          "pending_rows": 8060
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "profile_11_regime_fast",
+      "family": "regime_fast",
+      "passed": false,
+      "details": {
+        "profile_id": 11,
+        "regime": "Mixed immediate and queued reports",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 266,
+          "load_only": 1146,
+          "both": 86,
+          "interior_only": 180,
+          "pending_rows": 9280
+        },
+        "dispatch_error": 1.0,
+        "raw_losses": null,
+        "worker_error": null,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "dispatch discrepancy=1.0"
+      }
+    },
+    {
+      "id": "readout_exact_12_profiles",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "tolerance": 5e-05,
+        "max_abs_err": 0.0,
+        "per_profile_max_err": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "joint_audit_exact_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "tolerance": "1e-13 + 1e-7 * abs(ref)",
+        "profiles": [
+          {
+            "pid": 0,
+            "violations": 0,
+            "max_err_over_tol": 8.807076986737944e-09
+          },
+          {
+            "pid": 1,
+            "violations": 0,
+            "max_err_over_tol": 9.087387539571143e-09
+          },
+          {
+            "pid": 2,
+            "violations": 0,
+            "max_err_over_tol": 9.855563614264555e-09
+          },
+          {
+            "pid": 3,
+            "violations": 0,
+            "max_err_over_tol": 9.474399668354218e-09
+          },
+          {
+            "pid": 4,
+            "violations": 0,
+            "max_err_over_tol": 1.2595375814165061e-08
+          },
+          {
+            "pid": 5,
+            "violations": 0,
+            "max_err_over_tol": 1.1860582264809858e-08
+          },
+          {
+            "pid": 6,
+            "violations": 0,
+            "max_err_over_tol": 9.702367793626363e-09
+          },
+          {
+            "pid": 7,
+            "violations": 0,
+            "max_err_over_tol": 9.591176740131599e-09
+          },
+          {
+            "pid": 8,
+            "violations": 0,
+            "max_err_over_tol": 1.1557889759226434e-08
+          },
+          {
+            "pid": 9,
+            "violations": 0,
+            "max_err_over_tol": 1.135326971581758e-08
+          },
+          {
+            "pid": 10,
+            "violations": 0,
+            "max_err_over_tol": 1.0105493178099872e-08
+          },
+          {
+            "pid": 11,
+            "violations": 0,
+            "max_err_over_tol": 9.315847213391204e-09
+          }
+        ]
+      }
+    },
+    {
+      "id": "policy_safety_exact_zero_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": false,
+      "details": {
+        "failures": [
+          {
+            "pid": 0,
+            "reason": "dispatch discrepancy=1.0"
+          },
+          {
+            "pid": 1,
+            "reason": "dispatch discrepancy=1.0"
+          },
+          {
+            "pid": 2,
+            "reason": "dispatch discrepancy=1.0"
+          },
+          {
+            "pid": 3,
+            "reason": "dispatch discrepancy=1.0"
+          },
+          {
+            "pid": 4,
+            "reason": "dispatch discrepancy=1.0"
+          },
+          {
+            "pid": 5,
+            "reason": "dispatch discrepancy=1.0"
+          },
+          {
+            "pid": 6,
+            "reason": "dispatch discrepancy=1.0"
+          },
+          {
+            "pid": 7,
+            "reason": "dispatch discrepancy=1.0"
+          },
+          {
+            "pid": 8,
+            "reason": "dispatch discrepancy=1.0"
+          },
+          {
+            "pid": 9,
+            "reason": "dispatch discrepancy=1.0"
+          },
+          {
+            "pid": 10,
+            "reason": "dispatch discrepancy=1.0"
+          },
+          {
+            "pid": 11,
+            "reason": "dispatch discrepancy=1.0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "input_immutability_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "failures": []
+      }
+    },
+    {
+      "id": "determinism_replay",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "0": {
+          "ok": true,
+          "max_diff_logits": 0.0,
+          "max_diff_joint": 0.0,
+          "max_diff_policy": 0.0
+        },
+        "7": {
+          "ok": true,
+          "max_diff_logits": 0.0,
+          "max_diff_joint": 0.0,
+          "max_diff_policy": 0.0
+        }
+      }
+    },
+    {
+      "id": "memory_budget_3gib",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "peak_rss_mib": 778.54,
+        "limit_mib": 3072.0
+      }
+    },
+    {
+      "id": "mean_col0_ordinal_mae",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "E[|D - Y| given release]",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col1_missed_sig_as",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "P(D < 2 | Y = 2, release)",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col2_referral_rate",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "P(R)",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col3_overtime_seconds",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "E[T + 1.5 max(0, T - regular)]",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    }
+  ],
+  "summary": {
+    "col_means": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "output_digest": "98562ce87a7aa9f0d8036175b9a873a16cc9e665ff05f598b06c4992d7fb4bdf",
+    "worker_elapsed_sec": 13.5446,
+    "total_verify_sec": 19.6429,
+    "peak_rss_mib": 778.54
+  }
+}

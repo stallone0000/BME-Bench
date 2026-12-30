@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+id=$(basename "$PWD")
+task=$(realpath "../../tasks/$id")
+docker run --rm --network none --cpus 2 --memory 3g --memory-swap 3g -v "$task/tests:/tests:ro" -v "$task/solution:/solution:ro" -v "$PWD/b-controls:/private:ro" -v "$PWD/round3/boundary.py:/boundary.py:ro" bmebench-a-$id:dev bash -ec '
+export PYTHONPATH=/workspace:/tests:/private
+python3 /private/independent/check.py
+mkdir -p /logs/verifier
+(cd /tests && python3 /boundary.py)
+bash /solution/solve.sh
+python3 smoke.py
+'

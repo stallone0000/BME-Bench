@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+r=$(dirname "$(realpath "$0")")
+a=$(dirname "$r")
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+target=$1
+name=$2
+seed=${3:-20381700}
+mkdir -p "$r/$name"
+case "$target" in
+  oracle) setup=/solution/solve.sh ;;
+  r1_winner) setup=/controls/r1_winner/apply.sh ;;
+  *) setup=/controls/$target ;;
+esac
+start=$(date +%s.%N)
+docker run --rm --network none --cpus 2 --memory 4g \
+ -v "$a/a-controls:/controls:ro" -v "$t/solution:/solution:ro" -v "$t/tests:/frozen:ro" \
+ -v "$r/$name:/logs/verifier" "bmebench-a-$id:r2" bash -ec '
+ cp -r /frozen /tests
+ sed -i "s/^BASE_SEED = .*/BASE_SEED = $1/" /tests/verify.py
+ bash "$2"
+ bash /tests/test.sh
+ ' _ "$seed" "$setup" > "$r/$name.log" 2>&1
+python3 - "$start" "$r/$name" "$seed" <<'PY'
+import json,sys,time,pathlib
+p=pathlib.Path(sys.argv[2])
+d=json.load(open(p/'results.json'))
+print(p.name,d['counts'],d.get('summary',{}).get('pooled'),(p/'reward.txt').read_text())
+(p.parent/(p.name+'.time')).write_text(f'{time.time()-float(sys.argv[1]):.3f} seconds including Docker\nseed {sys.argv[3]}\n')
+PY

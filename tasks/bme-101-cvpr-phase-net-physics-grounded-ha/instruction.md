@@ -1,0 +1,5 @@
+A contactless pulse monitor is losing the waveform when subjects move under changing light. The camera provides a registered grid of regional RGB measurements, optical calibration and validity information. The embedded readout between the imaging and telemetry stages is fixed. It can transmit only one regional mixture and a few associated signals at each exposure.
+
+Complete the two streaming modules in `/workspace/spatial.py` and `/workspace/temporal.py`. Keep the existing class interfaces. Your monitor must limit optical interference, recover signed pulse morphology and local heart rate, and continue reporting during complete loss of the camera signal. Measurements must remain aligned to the specified delay.
+
+Read `/workspace/CONTRACT.md` for the camera model, time convention, permitted interfaces, measurement limits and scoring rules. The offline CPU image has the required numerical libraries. Run `python3 smoke.py` in `/workspace` for a short interface check. The verifier imports the two modules directly. No separate executable or prediction file is used.

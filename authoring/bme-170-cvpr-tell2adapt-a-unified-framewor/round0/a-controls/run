@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+here=$(cd "$(dirname "$0")"; pwd)
+task=$(cd "$here/../../../tasks/$(basename "$(dirname "$here")")"; pwd)
+tag=bmebench-a-$(basename "$task"):dev
+docker run --rm --network none --memory 3g --cpus 2 -v "$here:/controls:ro" -v "$task/solution:/solution:ro" "$tag" bash /controls/trial "$@"

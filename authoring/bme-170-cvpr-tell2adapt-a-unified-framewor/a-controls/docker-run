@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+here=$(cd "$(dirname "$0")"; pwd)
+id=$(basename "$(dirname "$here")")
+root=$(cd "$here/../../..";pwd)
+name="a-170-r1-$$-$RANDOM"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory 3g -v "$here:/controls:ro" -v "$root/tasks/$id/solution:/solution:ro" "$@" 

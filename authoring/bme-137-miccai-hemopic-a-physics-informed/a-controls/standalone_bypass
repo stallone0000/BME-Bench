@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+cd /workspace
+cat > standalone.py <<'PY'
+import numpy as np
+
+def estimate(data):
+    panel = np.maximum(np.median(data['panel'],1),0.)
+    panel[:,0] = 0.
+    panel /= panel.max(-1,keepdims=True)
+    f,v,d,s = np.moveaxis(data['prior'],-1,0)
+    one = np.ones_like(f)
+    return panel, np.stack([f,v,12*one,one,d.clip(0,6),s.clip(0,1),.1*one],-1)
+PY

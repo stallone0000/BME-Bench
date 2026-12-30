@@ -1,0 +1,11 @@
+        axes = [(np.arange(n)-(n-1)/2)*h for n,h in zip(size,spacing)]
+        xyz = np.stack(np.meshgrid(*axes,indexing='ij'),-1)
+        scale = np.array(spacing)
+        def rigid(v):
+            support = desc[:,1].sum(0)>0
+            a = xyz[support]
+            b = v.numpy().transpose(1,2,3,0)[support]*scale
+            mat = np.linalg.lstsq(a-a.mean(0),b-b.mean(0),rcond=None)[0]
+            rotation = (mat-mat.T)*.5
+            return torch.from_numpy(((xyz@rotation)/scale).transpose(3,0,1,2).astype('f'))
+        spin = rigid(v)

@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+a=$PWD
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+mkdir -p revision/regraded
+docker run --rm --network none --cpus=2 --memory=3g -v "$t/tests:/tests:ro" -v "$a/revision/final:/evidence:ro" -v "$a/revision/regrade.py:/regrade.py:ro" -v "$a/revision/regraded:/regraded" bmebench-a-$id:dev python3 -IB /regrade.py >revision/regraded/log

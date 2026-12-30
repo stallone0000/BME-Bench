@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-117-npjdigitalme-braincsd-a-hierarchic",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-29T20:30:18+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-117-npjdigitalme-bra-r0-a1-1798575201/bme-117-npjdigitalme-braincsd-a__fzseB3T",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 66,
+      "verifier_summary": "\"axis\": \"Retained\", \"limit\": 0.1669, \"passed\": true, \"error\": 0.09802467683044715}, {\"family\": \"Pooled\", \"axis\": \"Censored\", \"limit\": 0.2849, \"passed\": true, \"error\": 0.21592182542341756}, {\"family\": \"Pooled\", \"axis\": \"Run\", \"limit\": 0.0425, \"passed\": true, \"error\": 0.022447584680748697}, {\"family\": \"Pooled\", \"axis\": \"Windows\", \"limit\": 0.0981, \"passed\": true, \"error\": 0.05216245016876924}, {\"family\": \"Pooled\", \"axis\": \"Change\", \"limit\": 0.028, \"passed\": true, \"error\": 0.012684598129563967}, {\"family\": \"Pooled\", \"axis\": \"Cohort\", \"limit\": 0.0796, \"passed\": true, \"error\": 0.05786017401618277}]}",
+      "command_executions": 42,
+      "reasoning_output_tokens": 10921,
+      "solve_postmortem": "Total completed items: 4 agent messages, 21 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and existing routines, then implement the reconstruction and connectivity outputs and run the requested CPU smoke check.\n[msg 2] I’ve mapped the observation model to the atlas coordinates. The fit will account for motion-dependent mixing, slice offsets, nuisance regressors, censoring, and spikes together. I’ll use the inferred recruitment patterns for the cohort estimate and the fitted run for subject connectivity.\n[msg 3] I’ve mapped the observation model to the atlas coordinates. The fit will account for motion-dependent mixing, slice offsets, nuisance regressors, censoring, and spikes together. I’ll use the inferred recruitment patterns for the cohort estimate and the fitted run for subject connectivity.\n[msg 4] The smoke check passes. I’m checking the full-size path with locally generated scans to verify the numerical invariants and measure CPU time and memory. Those checks can’t establish accuracy on the hidden regimes.\n[msg 5] Implemented offline CPU reconstruction in [Connect_gen.py](/workspace/Connect_gen.py), [Connect_gen_f.py](/workspace/Connect_gen_f.py), and [recovery.py](/workspace/recovery.py). The model returns the complete regional time series, measured Pearson correlations, refined subject connectivity, and a matched-cohort estimate for the full run and all five windows. The scanner calibration files retain their original hashes.\n\n`python3 smoke.py` passed. \n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc \"ls -la; rg --files --hidden -g '\"'! .git'\"'\"\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat experts.py'\n  [exit=0] /bin/bash -lc 'cat Connect_gen.py Connect_gen_f.py acquisition.py smoke.py'\n  [exit=0] /bin/bash -lc \"sha256sum acquisition.py experts.py; lscpu | head -24; cat /sys/fs/cgroup/cpu.max; python3 - <<'PY' import numpy,scipy,torch,threadpoolctl print(numpy.__version__,sc\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import numpy as np, time from scipy.linalg import cholesky from threadpoolctl import threadpool_limits for n in [800,1600,4000,8000,11040]:   for th\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import numpy as np from scipy.linalg.lapack import spotrf,spotri,dpotrf,dpotri from time import monotonic from threadpoolctl import threadpool_limit\n  [exit=0] /bin/bash -lc \"cat > /workspace/Connect_gen.py <<'PY' \\\"\\\"\\\"Recover regional BOLD responses and measure temporal connectivity.\\\"\\\"\\\" import numpy as np import torch from torch impo\n  [exit=0] /bin/bash -lc \"cat > /tmp/check_recovery.py <<'PY' import os, sys, time, resource sys.path.insert(0, '/workspace') import numpy as np from acquisition import reconstruct import rec\n  [exit=0] /bin/bash -lc 'DENSE=1 OPENBLAS_NUM_THREADS=2 python3 /tmp/check_recovery.py 38'\n  [exit=0] /bin/bash -lc \"cp recovery.py /tmp/recovery_initial.py; sed -n '1,340p' recovery.py\"\n  [exit=0] /bin/bash -lc 'python3 smoke.py; python3 -m py_compile Connect_gen.py Connect_gen_f.py recovery.py; sha256sum acquisition.py experts.py'\n  [exit=0] /bin/bash -lc 'python3 smoke.py; python3 -m py_compile Connect_gen.py Connect_gen_f.py recovery.py'\n  [exit=0] /bin/bash -lc \"sed -i 's/np.percentile(result\\\\[mask\\\\]/np.percentile(result[0][mask]/' /tmp/check_recovery.py OPENBLAS_NUM_THREADS=2 python3 /tmp/check_recovery.py\"\n  ... (7 more commands) ...\n  [exit=0] /bin/bash -lc \"sed -i 's/posterior_correlations",
+      "elapsed_sec": 1016.48,
+      "job_name": "bme-sol-bme-117-npjdigitalme-bra-r0-a1-1798575201",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

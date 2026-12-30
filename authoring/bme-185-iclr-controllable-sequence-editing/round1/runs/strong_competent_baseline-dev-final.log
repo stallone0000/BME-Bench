@@ -1,0 +1,827 @@
+washout 0.03375317 0.02317739 0.00195800 0.01049985 0.00948942 7.52s
+reverse_pulse 0.03581168 0.02521751 0.00204712 0.01136441 0.01150602 10.37s
+sparse_baseline 0.03355974 0.02372482 0.00195564 0.01065460 0.01104469 14.33s
+alternating 0.03658614 0.02541969 0.00203136 0.01198663 0.01182030 17.44s
+late_crossover 0.03306865 0.02315612 0.00174494 0.01060489 0.00994172 20.02s
+high_exchange 0.02989072 0.02073384 0.00197691 0.00932408 0.00787425 23.17s
+lagged_sampling 0.03175868 0.02254311 0.00179854 0.01020329 0.00807831 27.44s
+mixed_precision 0.03998358 0.02773004 0.00248183 0.01294386 0.01285616 30.17s
+clustered_visits 0.03118813 0.02248180 0.00180058 0.01016845 0.00979543 32.80s
+delayed_withdrawal 0.03499969 0.02466221 0.00218935 0.01271846 0.01159065 35.35s
+pooled 0.03417385 0.02395630 0.00200893 0.01110318 0.01051579 35.35s
+{
+  "counts": {
+    "total": 68,
+    "pass": 13,
+    "fail": 55
+  },
+  "reward": 0.0,
+  "families": {
+    "alternating": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "clustered_visits": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "delayed_withdrawal": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "high_exchange": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "integrity": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "lagged_sampling": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "late_crossover": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "mixed_precision": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "pooled": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "probe": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "resource": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "reverse_pulse": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "sparse_baseline": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "washout": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    }
+  },
+  "cases": [
+    {
+      "name": "integrity",
+      "family": "integrity",
+      "passed": true,
+      "detail": "frozen regions and checkpoint",
+      "metrics": {}
+    },
+    {
+      "name": "repeat",
+      "family": "probe",
+      "passed": true,
+      "detail": "two-visit replay and repeatability",
+      "metrics": {
+        "max_delta": 0.0
+      }
+    },
+    {
+      "name": "washout_integration",
+      "family": "washout",
+      "passed": true,
+      "detail": "commits, frozen model and dual replay",
+      "metrics": {
+        "rows": 3456,
+        "max_error": 8.881784197001252e-16
+      }
+    },
+    {
+      "name": "washout_increment",
+      "family": "washout",
+      "passed": false,
+      "detail": "0.033753172 <= 0.02955",
+      "metrics": {
+        "value": 0.03375317223939381,
+        "limit": 0.02955,
+        "headroom_pct": -14.223933128236244
+      }
+    },
+    {
+      "name": "washout_direct",
+      "family": "washout",
+      "passed": false,
+      "detail": "0.023177394 <= 0.0199",
+      "metrics": {
+        "value": 0.023177394092231855,
+        "limit": 0.0199,
+        "headroom_pct": -16.46931704639123
+      }
+    },
+    {
+      "name": "washout_indirect",
+      "family": "washout",
+      "passed": false,
+      "detail": "0.0019580005 <= 0.00164",
+      "metrics": {
+        "value": 0.001958000490593031,
+        "limit": 0.00164,
+        "headroom_pct": -19.39027381664824
+      }
+    },
+    {
+      "name": "washout_contrast",
+      "family": "washout",
+      "passed": false,
+      "detail": "0.010499848 <= 0.00922",
+      "metrics": {
+        "value": 0.010499848226814332,
+        "limit": 0.00922,
+        "headroom_pct": -13.881217210567588
+      }
+    },
+    {
+      "name": "washout_offset",
+      "family": "washout",
+      "passed": false,
+      "detail": "0.0094894196 <= 0.00418",
+      "metrics": {
+        "value": 0.009489419626697249,
+        "limit": 0.00418,
+        "headroom_pct": -127.01960829419257
+      }
+    },
+    {
+      "name": "reverse_pulse_integration",
+      "family": "reverse_pulse",
+      "passed": true,
+      "detail": "commits, frozen model and dual replay",
+      "metrics": {
+        "rows": 3456,
+        "max_error": 8.881784197001252e-16
+      }
+    },
+    {
+      "name": "reverse_pulse_increment",
+      "family": "reverse_pulse",
+      "passed": false,
+      "detail": "0.035811677 <= 0.0279",
+      "metrics": {
+        "value": 0.03581167678502175,
+        "limit": 0.0279,
+        "headroom_pct": -28.35726446244353
+      }
+    },
+    {
+      "name": "reverse_pulse_direct",
+      "family": "reverse_pulse",
+      "passed": false,
+      "detail": "0.025217512 <= 0.01875",
+      "metrics": {
+        "value": 0.025217511977175547,
+        "limit": 0.01875,
+        "headroom_pct": -34.49339721160292
+      }
+    },
+    {
+      "name": "reverse_pulse_indirect",
+      "family": "reverse_pulse",
+      "passed": false,
+      "detail": "0.0020471174 <= 0.00153",
+      "metrics": {
+        "value": 0.0020471174221512547,
+        "limit": 0.00153,
+        "headroom_pct": -33.79852432361143
+      }
+    },
+    {
+      "name": "reverse_pulse_contrast",
+      "family": "reverse_pulse",
+      "passed": false,
+      "detail": "0.011364407 <= 0.0088",
+      "metrics": {
+        "value": 0.011364407065248409,
+        "limit": 0.0088,
+        "headroom_pct": -29.140989377822812
+      }
+    },
+    {
+      "name": "reverse_pulse_offset",
+      "family": "reverse_pulse",
+      "passed": false,
+      "detail": "0.011506025 <= 0.00418",
+      "metrics": {
+        "value": 0.01150602455404538,
+        "limit": 0.00418,
+        "headroom_pct": -175.2637453120905
+      }
+    },
+    {
+      "name": "sparse_baseline_integration",
+      "family": "sparse_baseline",
+      "passed": true,
+      "detail": "commits, frozen model and dual replay",
+      "metrics": {
+        "rows": 3456,
+        "max_error": 6.661338147750939e-16
+      }
+    },
+    {
+      "name": "sparse_baseline_increment",
+      "family": "sparse_baseline",
+      "passed": false,
+      "detail": "0.033559737 <= 0.0279",
+      "metrics": {
+        "value": 0.03355973697372687,
+        "limit": 0.0279,
+        "headroom_pct": -20.28579560475581
+      }
+    },
+    {
+      "name": "sparse_baseline_direct",
+      "family": "sparse_baseline",
+      "passed": false,
+      "detail": "0.023724819 <= 0.01875",
+      "metrics": {
+        "value": 0.02372481909048227,
+        "limit": 0.01875,
+        "headroom_pct": -26.5323684825721
+      }
+    },
+    {
+      "name": "sparse_baseline_indirect",
+      "family": "sparse_baseline",
+      "passed": false,
+      "detail": "0.0019556416 <= 0.00153",
+      "metrics": {
+        "value": 0.0019556416324037463,
+        "limit": 0.00153,
+        "headroom_pct": -27.819714536192585
+      }
+    },
+    {
+      "name": "sparse_baseline_contrast",
+      "family": "sparse_baseline",
+      "passed": false,
+      "detail": "0.010654601 <= 0.0088",
+      "metrics": {
+        "value": 0.010654600724141278,
+        "limit": 0.0088,
+        "headroom_pct": -21.075008228878154
+      }
+    },
+    {
+      "name": "sparse_baseline_offset",
+      "family": "sparse_baseline",
+      "passed": false,
+      "detail": "0.011044686 <= 0.00418",
+      "metrics": {
+        "value": 0.01104468648796075,
+        "limit": 0.00418,
+        "headroom_pct": -164.22694947274522
+      }
+    },
+    {
+      "name": "alternating_integration",
+      "family": "alternating",
+      "passed": true,
+      "detail": "commits, frozen model and dual replay",
+      "metrics": {
+        "rows": 3456,
+        "max_error": 1.1102230246251565e-15
+      }
+    },
+    {
+      "name": "alternating_increment",
+      "family": "alternating",
+      "passed": false,
+      "detail": "0.036586136 <= 0.0279",
+      "metrics": {
+        "value": 0.036586136067232364,
+        "limit": 0.0279,
+        "headroom_pct": -31.133104183628536
+      }
+    },
+    {
+      "name": "alternating_direct",
+      "family": "alternating",
+      "passed": false,
+      "detail": "0.025419692 <= 0.01875",
+      "metrics": {
+        "value": 0.0254196923881379,
+        "limit": 0.01875,
+        "headroom_pct": -35.571692736735486
+      }
+    },
+    {
+      "name": "alternating_indirect",
+      "family": "alternating",
+      "passed": false,
+      "detail": "0.0020313576 <= 0.00153",
+      "metrics": {
+        "value": 0.002031357573962312,
+        "limit": 0.00153,
+        "headroom_pct": -32.768468886425616
+      }
+    },
+    {
+      "name": "alternating_contrast",
+      "family": "alternating",
+      "passed": false,
+      "detail": "0.011986627 <= 0.0088",
+      "metrics": {
+        "value": 0.011986627440346795,
+        "limit": 0.0088,
+        "headroom_pct": -36.21167545848629
+      }
+    },
+    {
+      "name": "alternating_offset",
+      "family": "alternating",
+      "passed": false,
+      "detail": "0.011820304 <= 0.00418",
+      "metrics": {
+        "value": 0.011820303812269896,
+        "limit": 0.00418,
+        "headroom_pct": -182.78238785334682
+      }
+    },
+    {
+      "name": "late_crossover_integration",
+      "family": "late_crossover",
+      "passed": true,
+      "detail": "commits, frozen model and dual replay",
+      "metrics": {
+        "rows": 3456,
+        "max_error": 6.661338147750939e-16
+      }
+    },
+    {
+      "name": "late_crossover_increment",
+      "family": "late_crossover",
+      "passed": false,
+      "detail": "0.033068652 <= 0.0279",
+      "metrics": {
+        "value": 0.03306865231456313,
+        "limit": 0.0279,
+        "headroom_pct": -18.525635536068563
+      }
+    },
+    {
+      "name": "late_crossover_direct",
+      "family": "late_crossover",
+      "passed": false,
+      "detail": "0.02315612 <= 0.01875",
+      "metrics": {
+        "value": 0.02315611994717773,
+        "limit": 0.01875,
+        "headroom_pct": -23.499306384947904
+      }
+    },
+    {
+      "name": "late_crossover_indirect",
+      "family": "late_crossover",
+      "passed": false,
+      "detail": "0.0017449394 <= 0.00153",
+      "metrics": {
+        "value": 0.001744939386643578,
+        "limit": 0.00153,
+        "headroom_pct": -14.048325924416872
+      }
+    },
+    {
+      "name": "late_crossover_contrast",
+      "family": "late_crossover",
+      "passed": false,
+      "detail": "0.010604886 <= 0.0088",
+      "metrics": {
+        "value": 0.010604886177400704,
+        "limit": 0.0088,
+        "headroom_pct": -20.510070197735274
+      }
+    },
+    {
+      "name": "late_crossover_offset",
+      "family": "late_crossover",
+      "passed": false,
+      "detail": "0.0099417214 <= 0.00418",
+      "metrics": {
+        "value": 0.009941721438446951,
+        "limit": 0.00418,
+        "headroom_pct": -137.8402258001663
+      }
+    },
+    {
+      "name": "high_exchange_integration",
+      "family": "high_exchange",
+      "passed": true,
+      "detail": "commits, frozen model and dual replay",
+      "metrics": {
+        "rows": 3456,
+        "max_error": 8.881784197001252e-16
+      }
+    },
+    {
+      "name": "high_exchange_increment",
+      "family": "high_exchange",
+      "passed": false,
+      "detail": "0.029890715 <= 0.02955",
+      "metrics": {
+        "value": 0.0298907151898618,
+        "limit": 0.02955,
+        "headroom_pct": -1.1530124868419644
+      }
+    },
+    {
+      "name": "high_exchange_direct",
+      "family": "high_exchange",
+      "passed": false,
+      "detail": "0.020733839 <= 0.0199",
+      "metrics": {
+        "value": 0.020733838776934133,
+        "limit": 0.0199,
+        "headroom_pct": -4.190144607709212
+      }
+    },
+    {
+      "name": "high_exchange_indirect",
+      "family": "high_exchange",
+      "passed": false,
+      "detail": "0.0019769096 <= 0.00164",
+      "metrics": {
+        "value": 0.00197690959506192,
+        "limit": 0.00164,
+        "headroom_pct": -20.543267991580507
+      }
+    },
+    {
+      "name": "high_exchange_contrast",
+      "family": "high_exchange",
+      "passed": false,
+      "detail": "0.0093240796 <= 0.00922",
+      "metrics": {
+        "value": 0.009324079612761134,
+        "limit": 0.00922,
+        "headroom_pct": -1.1288461253919024
+      }
+    },
+    {
+      "name": "high_exchange_offset",
+      "family": "high_exchange",
+      "passed": false,
+      "detail": "0.0078742506 <= 0.00418",
+      "metrics": {
+        "value": 0.007874250575739367,
+        "limit": 0.00418,
+        "headroom_pct": -88.3792003765399
+      }
+    },
+    {
+      "name": "lagged_sampling_integration",
+      "family": "lagged_sampling",
+      "passed": true,
+      "detail": "commits, frozen model and dual replay",
+      "metrics": {
+        "rows": 3456,
+        "max_error": 6.661338147750939e-16
+      }
+    },
+    {
+      "name": "lagged_sampling_increment",
+      "family": "lagged_sampling",
+      "passed": false,
+      "detail": "0.031758676 <= 0.02955",
+      "metrics": {
+        "value": 0.031758676413908164,
+        "limit": 0.02955,
+        "headroom_pct": -7.474370267032704
+      }
+    },
+    {
+      "name": "lagged_sampling_direct",
+      "family": "lagged_sampling",
+      "passed": false,
+      "detail": "0.022543106 <= 0.0199",
+      "metrics": {
+        "value": 0.02254310617188947,
+        "limit": 0.0199,
+        "headroom_pct": -13.281940562258644
+      }
+    },
+    {
+      "name": "lagged_sampling_indirect",
+      "family": "lagged_sampling",
+      "passed": false,
+      "detail": "0.0017985446 <= 0.00164",
+      "metrics": {
+        "value": 0.0017985445906802875,
+        "limit": 0.00164,
+        "headroom_pct": -9.667353090261432
+      }
+    },
+    {
+      "name": "lagged_sampling_contrast",
+      "family": "lagged_sampling",
+      "passed": false,
+      "detail": "0.010203293 <= 0.00922",
+      "metrics": {
+        "value": 0.01020329308703917,
+        "limit": 0.00922,
+        "headroom_pct": -10.66478402428599
+      }
+    },
+    {
+      "name": "lagged_sampling_offset",
+      "family": "lagged_sampling",
+      "passed": false,
+      "detail": "0.0080783097 <= 0.00418",
+      "metrics": {
+        "value": 0.008078309705667853,
+        "limit": 0.00418,
+        "headroom_pct": -93.26099774325007
+      }
+    },
+    {
+      "name": "mixed_precision_integration",
+      "family": "mixed_precision",
+      "passed": true,
+      "detail": "commits, frozen model and dual replay",
+      "metrics": {
+        "rows": 3456,
+        "max_error": 8.881784197001252e-16
+      }
+    },
+    {
+      "name": "mixed_precision_increment",
+      "family": "mixed_precision",
+      "passed": false,
+      "detail": "0.039983581 <= 0.0279",
+      "metrics": {
+        "value": 0.03998358109964049,
+        "limit": 0.0279,
+        "headroom_pct": -43.3103265220089
+      }
+    },
+    {
+      "name": "mixed_precision_direct",
+      "family": "mixed_precision",
+      "passed": false,
+      "detail": "0.027730042 <= 0.01875",
+      "metrics": {
+        "value": 0.0277300424991029,
+        "limit": 0.01875,
+        "headroom_pct": -47.893559995215476
+      }
+    },
+    {
+      "name": "mixed_precision_indirect",
+      "family": "mixed_precision",
+      "passed": false,
+      "detail": "0.0024818281 <= 0.00153",
+      "metrics": {
+        "value": 0.0024818280507904683,
+        "limit": 0.00153,
+        "headroom_pct": -62.21098371179532
+      }
+    },
+    {
+      "name": "mixed_precision_contrast",
+      "family": "mixed_precision",
+      "passed": false,
+      "detail": "0.012943859 <= 0.0088",
+      "metrics": {
+        "value": 0.01294385904851553,
+        "limit": 0.0088,
+        "headroom_pct": -47.08930736949466
+      }
+    },
+    {
+      "name": "mixed_precision_offset",
+      "family": "mixed_precision",
+      "passed": false,
+      "detail": "0.012856161 <= 0.00418",
+      "metrics": {
+        "value": 0.012856161021096772,
+        "limit": 0.00418,
+        "headroom_pct": -207.56366079178883
+      }
+    },
+    {
+      "name": "clustered_visits_integration",
+      "family": "clustered_visits",
+      "passed": true,
+      "detail": "commits, frozen model and dual replay",
+      "metrics": {
+        "rows": 3456,
+        "max_error": 8.881784197001252e-16
+      }
+    },
+    {
+      "name": "clustered_visits_increment",
+      "family": "clustered_visits",
+      "passed": false,
+      "detail": "0.031188134 <= 0.0279",
+      "metrics": {
+        "value": 0.031188134292061985,
+        "limit": 0.0279,
+        "headroom_pct": -11.785427570114626
+      }
+    },
+    {
+      "name": "clustered_visits_direct",
+      "family": "clustered_visits",
+      "passed": false,
+      "detail": "0.022481799 <= 0.01875",
+      "metrics": {
+        "value": 0.022481799105696434,
+        "limit": 0.01875,
+        "headroom_pct": -19.90292856371432
+      }
+    },
+    {
+      "name": "clustered_visits_indirect",
+      "family": "clustered_visits",
+      "passed": false,
+      "detail": "0.001800575 <= 0.00153",
+      "metrics": {
+        "value": 0.0018005750033896117,
+        "limit": 0.00153,
+        "headroom_pct": -17.684640744419067
+      }
+    },
+    {
+      "name": "clustered_visits_contrast",
+      "family": "clustered_visits",
+      "passed": false,
+      "detail": "0.010168451 <= 0.0088",
+      "metrics": {
+        "value": 0.010168451111919188,
+        "limit": 0.0088,
+        "headroom_pct": -15.550580817263482
+      }
+    },
+    {
+      "name": "clustered_visits_offset",
+      "family": "clustered_visits",
+      "passed": false,
+      "detail": "0.0097954277 <= 0.00418",
+      "metrics": {
+        "value": 0.009795427688464869,
+        "limit": 0.00418,
+        "headroom_pct": -134.34037532212608
+      }
+    },
+    {
+      "name": "delayed_withdrawal_integration",
+      "family": "delayed_withdrawal",
+      "passed": true,
+      "detail": "commits, frozen model and dual replay",
+      "metrics": {
+        "rows": 3456,
+        "max_error": 1.1102230246251565e-15
+      }
+    },
+    {
+      "name": "delayed_withdrawal_increment",
+      "family": "delayed_withdrawal",
+      "passed": false,
+      "detail": "0.034999688 <= 0.0279",
+      "metrics": {
+        "value": 0.034999688135324475,
+        "limit": 0.0279,
+        "headroom_pct": -25.44691087929918
+      }
+    },
+    {
+      "name": "delayed_withdrawal_direct",
+      "family": "delayed_withdrawal",
+      "passed": false,
+      "detail": "0.024662214 <= 0.01875",
+      "metrics": {
+        "value": 0.024662214402041718,
+        "limit": 0.01875,
+        "headroom_pct": -31.531810144222504
+      }
+    },
+    {
+      "name": "delayed_withdrawal_indirect",
+      "family": "delayed_withdrawal",
+      "passed": false,
+      "detail": "0.0021893519 <= 0.00153",
+      "metrics": {
+        "value": 0.0021893518725414726,
+        "limit": 0.00153,
+        "headroom_pct": -43.094893630161614
+      }
+    },
+    {
+      "name": "delayed_withdrawal_contrast",
+      "family": "delayed_withdrawal",
+      "passed": false,
+      "detail": "0.012718462 <= 0.00932",
+      "metrics": {
+        "value": 0.012718461698106174,
+        "limit": 0.00932,
+        "headroom_pct": -36.46418131015208
+      }
+    },
+    {
+      "name": "delayed_withdrawal_offset",
+      "family": "delayed_withdrawal",
+      "passed": false,
+      "detail": "0.011590646 <= 0.00418",
+      "metrics": {
+        "value": 0.01159064595469228,
+        "limit": 0.00418,
+        "headroom_pct": -177.2881807342651
+      }
+    },
+    {
+      "name": "pooled_increment",
+      "family": "pooled",
+      "passed": false,
+      "detail": "0.034173854 <= 0.0277",
+      "metrics": {
+        "value": 0.03417385392989828,
+        "limit": 0.0277,
+        "headroom_pct": -23.371313826347585
+      }
+    },
+    {
+      "name": "pooled_direct",
+      "family": "pooled",
+      "passed": false,
+      "detail": "0.0239563 <= 0.0186",
+      "metrics": {
+        "value": 0.02395630036914207,
+        "limit": 0.0186,
+        "headroom_pct": -28.797313812591785
+      }
+    },
+    {
+      "name": "pooled_indirect",
+      "family": "pooled",
+      "passed": false,
+      "detail": "0.0020089289 <= 0.0015",
+      "metrics": {
+        "value": 0.002008928907204499,
+        "limit": 0.0015,
+        "headroom_pct": -33.92859381363327
+      }
+    },
+    {
+      "name": "pooled_contrast",
+      "family": "pooled",
+      "passed": false,
+      "detail": "0.011103179 <= 0.0086",
+      "metrics": {
+        "value": 0.011103178504579786,
+        "limit": 0.0086,
+        "headroom_pct": -29.106726797439375
+      }
+    },
+    {
+      "name": "pooled_offset",
+      "family": "pooled",
+      "passed": false,
+      "detail": "0.010515786 <= 0.00408",
+      "metrics": {
+        "value": 0.010515785544403132,
+        "limit": 0.00408,
+        "headroom_pct": -157.73984177458655
+      }
+    },
+    {
+      "name": "worker_memory",
+      "family": "resource",
+      "passed": true,
+      "detail": "peak worker RSS in MiB",
+      "metrics": {
+        "peak": 879.8984375
+      }
+    }
+  ],
+  "runtime_sec": 36.48523114295676
+}
+reward=0.0
+peak=1035259904
+elapsed_ns=37996247773

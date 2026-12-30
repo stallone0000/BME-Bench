@@ -1,0 +1,45 @@
+    // Directed random walks give cycles of arbitrary length. Descend on
+    // their exact quadratic gain, then polish with short composite moves.
+    void descent(){
+        vector<int> out[V];
+        vector<int> pos(n);
+        auto add=[&](int i){
+            auto &bin=out[from(i)];
+            pos[i]=bin.size(); bin.push_back(i);
+        };
+        for(int i=0;i<n;i++)add(i);
+        for(int trial=0;trial<6000;trial++){
+            int path[V+1],seen[V];
+            fill(seen,seen+V,-1);
+            int i=rng.pick(n),m=0;
+            int at=from(i);
+            while(seen[at]<0){
+                seen[at]=m;
+                path[m++]=i;
+                at=to(i);
+                i=out[at][rng.pick(out[at].size())];
+            }
+            int first=seen[at];
+            double d=0;
+            for(int a=first;a<m;a++){
+                d+=delta(path[a]);
+                for(int b=first;b<a;b++) d+=pairCost(path[a],path[b]);
+            }
+            if(d < -1.e-10){
+                for(int a=first;a<m;a++){
+                    int k=path[a];
+                    auto &bin=out[from(k)];
+                    pos[bin.back()]=pos[k];bin[pos[k]]=bin.back();bin.pop_back();
+                    flip(k);add(k);
+                }
+            }
+        }
+    }
+    void search(){
+        for(int k=0;k<32;k++){
+            euler();descent();polish(min(n,110));
+        }
+        s=champion;reset();polish(n);
+    }
+};
+}

@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(dirname "$(realpath "$0")")")
+n=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$n
+docker run --rm --cpus 2 --network none --memory 3g -v "$a/r1:/audit:ro" -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/check.py:/check.py:ro" bmebench-a-$n:r1 bash -ec 'export PYTHONPATH=/workspace:/tests:/solution; python3 /check.py; python3 /audit/contract_check.py' |tee "$a/r1/contract-audit.log"

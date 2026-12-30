@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+id=$(basename "$PWD")
+mkdir -p revision/scored
+docker run --rm --network none --memory=3g --cpus=2 -v "$PWD/../../tasks/$id/tests:/tests:ro" -v "$PWD/revision/regrade.py:/grade_again.py:ro" -v "$PWD/revision/logs:/raw:ro" -v "$PWD/revision/scored:/out" bmebench-a-$id:dev python3 -IB /grade_again.py "$@"

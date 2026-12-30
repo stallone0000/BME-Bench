@@ -1,0 +1,5 @@
+Recover functional brain connectivity from a multi-echo fMRI scan with no diffusion imaging. A slice packet can move between readouts. The displacement changes which parcels contribute and leaves a decaying spin-history artifact that survives censoring. Regional vascular transit shifts the observed response, while recruitment in overlapping networks persists across reporting windows.
+
+Repair the atlas extraction and temporal correlation routines in `/workspace/Connect_gen.py` and extend the individual and group outputs in `/workspace/Connect_gen_f.py`. Recover the complete common-grid series, its measured Pearson correlations, refined subject connectivity and an estimate for a matched cohort. The entire run and five short windows matter.
+
+Follow the measurement model, interface, resource limits and acceptance criteria in `/workspace/CONTRACT.md`. Keep the fixed scanner modules intact. Work offline on CPU. You may add helper modules under `/workspace`. The evaluator calls the model directly. Run `python3 smoke.py` for a miniature interface check.

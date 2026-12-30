@@ -1,0 +1,356 @@
+{
+  "counts": {
+    "total": 22,
+    "pass": 5,
+    "fail": 17
+  },
+  "families": {
+    "integrity_and_isolation": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "F1_imbalance": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F2_relatedness": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F3_doublets_asymmetric": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F4_celltype_sparse": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F5_ambient_burst": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F6_compound_large_k": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "pooled_and_resource_slas": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_isolation",
+      "name": "untampered_engine_and_adapter",
+      "pass": true,
+      "detail": "bridge.py, engine.rs, and /usr/local/bin/project verified intact"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "standalone_cluster_zero_rate_and_determinism",
+      "pass": true,
+      "detail": "elapsed=0.56s"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "standalone_cluster_with_doublets",
+      "pass": true,
+      "detail": "elapsed=0.87s"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "standalone_consensus_contract_and_determinism",
+      "pass": true,
+      "detail": "elapsed=0.19s"
+    },
+    {
+      "family": "F1_imbalance",
+      "name": "F1_imbal_20",
+      "pass": false,
+      "detail": "min_recall=0.0000<0.8; dosage_rms=0.1488>0.147; singlet_loss=1.4370>0.282; doublet_loss=6.7461>3.55",
+      "metrics": {
+        "dosage_rms": 0.148817,
+        "singlet_loss": 1.436969,
+        "doublet_loss": 6.746056,
+        "pair_error": 0.555,
+        "false_doublet_mass": 0.253216,
+        "min_donor_recall": 0.0,
+        "ari": 0.947488,
+        "cluster_sec": 1.248,
+        "consensus_sec": 0.183
+      }
+    },
+    {
+      "family": "F1_imbalance",
+      "name": "F1_imbal_28",
+      "pass": false,
+      "detail": "min_recall=0.0000<0.8; dosage_rms=0.1642>0.147; singlet_loss=1.9956>0.282; doublet_loss=8.2285>3.55",
+      "metrics": {
+        "dosage_rms": 0.164181,
+        "singlet_loss": 1.995628,
+        "doublet_loss": 8.228528,
+        "pair_error": 0.608173,
+        "false_doublet_mass": 0.251243,
+        "min_donor_recall": 0.0,
+        "ari": 0.931888,
+        "cluster_sec": 2.115,
+        "consensus_sec": 0.564
+      }
+    },
+    {
+      "family": "F2_relatedness",
+      "name": "F2_rel_zero_rate",
+      "pass": false,
+      "detail": "min_recall=0.0000<0.8; singlet_loss=1.4114>0.282; doublet_loss=6.3586>3.55",
+      "metrics": {
+        "dosage_rms": 0.123688,
+        "singlet_loss": 1.411444,
+        "doublet_loss": 6.358629,
+        "pair_error": 0.59,
+        "false_doublet_mass": 0.246815,
+        "min_donor_recall": 0.0,
+        "ari": 0.973234,
+        "cluster_sec": 0.687,
+        "consensus_sec": 0.169
+      }
+    },
+    {
+      "family": "F2_relatedness",
+      "name": "F2_rel_sibs",
+      "pass": false,
+      "detail": "min_recall=0.0000<0.8; singlet_loss=1.6698>0.282; doublet_loss=7.5042>3.55",
+      "metrics": {
+        "dosage_rms": 0.135911,
+        "singlet_loss": 1.669804,
+        "doublet_loss": 7.50417,
+        "pair_error": 0.614815,
+        "false_doublet_mass": 0.221887,
+        "min_donor_recall": 0.0,
+        "ari": 0.952663,
+        "cluster_sec": 0.871,
+        "consensus_sec": 0.221
+      }
+    },
+    {
+      "family": "F3_doublets_asymmetric",
+      "name": "F3_dub_asym_18",
+      "pass": false,
+      "detail": "doublet_loss=8.1052>3.55",
+      "metrics": {
+        "dosage_rms": 0.08717,
+        "singlet_loss": 0.060823,
+        "doublet_loss": 8.105156,
+        "pair_error": 0.544471,
+        "false_doublet_mass": 0.119952,
+        "min_donor_recall": 1.0,
+        "ari": 1.0,
+        "cluster_sec": 0.644,
+        "consensus_sec": 0.173
+      }
+    },
+    {
+      "family": "F3_doublets_asymmetric",
+      "name": "F3_dub_asym_24",
+      "pass": false,
+      "detail": "min_recall=0.0000<0.8; singlet_loss=1.3393>0.282; doublet_loss=10.0098>3.55",
+      "metrics": {
+        "dosage_rms": 0.139562,
+        "singlet_loss": 1.339292,
+        "doublet_loss": 10.009805,
+        "pair_error": 0.618371,
+        "false_doublet_mass": 0.180888,
+        "min_donor_recall": 0.0,
+        "ari": 0.961181,
+        "cluster_sec": 0.861,
+        "consensus_sec": 0.247
+      }
+    },
+    {
+      "family": "F4_celltype_sparse",
+      "name": "F4_ct_sparse_16",
+      "pass": false,
+      "detail": "doublet_loss=4.1051>3.55",
+      "metrics": {
+        "dosage_rms": 0.089246,
+        "singlet_loss": 0.060629,
+        "doublet_loss": 4.105064,
+        "pair_error": 0.367769,
+        "false_doublet_mass": 0.115606,
+        "min_donor_recall": 1.0,
+        "ari": 1.0,
+        "cluster_sec": 1.2,
+        "consensus_sec": 0.158
+      }
+    },
+    {
+      "family": "F4_celltype_sparse",
+      "name": "F4_ct_sparse_24",
+      "pass": false,
+      "detail": "min_recall=0.0000<0.8; ari=0.6180<0.835; dosage_rms=0.2705>0.147; singlet_loss=9.7101>0.282; doublet_loss=11.4582>3.55; pair_error=0.8497>0.745; false_doublet_mass=0.6536>0.303",
+      "metrics": {
+        "dosage_rms": 0.270535,
+        "singlet_loss": 9.7101,
+        "doublet_loss": 11.458226,
+        "pair_error": 0.849702,
+        "false_doublet_mass": 0.653572,
+        "min_donor_recall": 0.0,
+        "ari": 0.617988,
+        "cluster_sec": 1.488,
+        "consensus_sec": 0.205
+      }
+    },
+    {
+      "family": "F5_ambient_burst",
+      "name": "F5_amb_burst_18",
+      "pass": false,
+      "detail": "doublet_loss=6.8243>3.55",
+      "metrics": {
+        "dosage_rms": 0.103389,
+        "singlet_loss": 0.142744,
+        "doublet_loss": 6.824316,
+        "pair_error": 0.498333,
+        "false_doublet_mass": 0.170991,
+        "min_donor_recall": 1.0,
+        "ari": 1.0,
+        "cluster_sec": 0.681,
+        "consensus_sec": 0.147
+      }
+    },
+    {
+      "family": "F5_ambient_burst",
+      "name": "F5_amb_burst_22",
+      "pass": false,
+      "detail": "doublet_loss=7.8956>3.55",
+      "metrics": {
+        "dosage_rms": 0.107003,
+        "singlet_loss": 0.182821,
+        "doublet_loss": 7.895555,
+        "pair_error": 0.575397,
+        "false_doublet_mass": 0.191509,
+        "min_donor_recall": 1.0,
+        "ari": 1.0,
+        "cluster_sec": 0.913,
+        "consensus_sec": 0.389
+      }
+    },
+    {
+      "family": "F6_compound_large_k",
+      "name": "F6_large_30",
+      "pass": false,
+      "detail": "min_recall=0.0000<0.8; ari=0.7888<0.835; dosage_rms=0.2397>0.147; singlet_loss=7.0626>0.282; doublet_loss=12.6228>3.55; pair_error=0.7746>0.745; false_doublet_mass=0.5120>0.303",
+      "metrics": {
+        "dosage_rms": 0.239664,
+        "singlet_loss": 7.062621,
+        "doublet_loss": 12.622775,
+        "pair_error": 0.774603,
+        "false_doublet_mass": 0.512036,
+        "min_donor_recall": 0.0,
+        "ari": 0.788788,
+        "cluster_sec": 1.149,
+        "consensus_sec": 0.292
+      }
+    },
+    {
+      "family": "F6_compound_large_k",
+      "name": "F6_large_32",
+      "pass": false,
+      "detail": "min_recall=0.0000<0.8; ari=0.7532<0.835; dosage_rms=0.2420>0.147; singlet_loss=8.4180>0.282; doublet_loss=14.3445>3.55; pair_error=0.8684>0.745; false_doublet_mass=0.5978>0.303",
+      "metrics": {
+        "dosage_rms": 0.242,
+        "singlet_loss": 8.418006,
+        "doublet_loss": 14.344476,
+        "pair_error": 0.868421,
+        "false_doublet_mass": 0.597845,
+        "min_donor_recall": 0.0,
+        "ari": 0.753156,
+        "cluster_sec": 1.365,
+        "consensus_sec": 0.643
+      }
+    },
+    {
+      "family": "pooled_and_resource_slas",
+      "name": "pooled_dosage_rms",
+      "pass": false,
+      "detail": "value=0.154264, cap=0.139000, headroom=-11.0%",
+      "metrics": {
+        "value": 0.154264,
+        "cap": 0.139,
+        "headroom_pct": -10.98
+      }
+    },
+    {
+      "family": "pooled_and_resource_slas",
+      "name": "pooled_singlet_loss",
+      "pass": false,
+      "detail": "value=2.790907, cap=0.161000, headroom=-1633.5%",
+      "metrics": {
+        "value": 2.790907,
+        "cap": 0.161,
+        "headroom_pct": -1633.48
+      }
+    },
+    {
+      "family": "pooled_and_resource_slas",
+      "name": "pooled_doublet_loss",
+      "pass": false,
+      "detail": "value=8.683563, cap=2.500000, headroom=-247.3%",
+      "metrics": {
+        "value": 8.683563,
+        "cap": 2.5,
+        "headroom_pct": -247.34
+      }
+    },
+    {
+      "family": "pooled_and_resource_slas",
+      "name": "pooled_pair_error",
+      "pass": false,
+      "detail": "value=0.622088, cap=0.550000, headroom=-13.1%",
+      "metrics": {
+        "value": 0.622088,
+        "cap": 0.55,
+        "headroom_pct": -13.11
+      }
+    },
+    {
+      "family": "pooled_and_resource_slas",
+      "name": "pooled_false_doublet_mass",
+      "pass": false,
+      "detail": "value=0.292963, cap=0.217000, headroom=-35.0%",
+      "metrics": {
+        "value": 0.292963,
+        "cap": 0.217,
+        "headroom_pct": -35.01
+      }
+    },
+    {
+      "family": "pooled_and_resource_slas",
+      "name": "resource_and_workspace_budget",
+      "pass": true,
+      "detail": "elapsed=33.02s, peak_mem=729.2MiB",
+      "metrics": {
+        "elapsed_sec": 33.024,
+        "peak_combined_mib": 729.22
+      }
+    }
+  ],
+  "summary": {
+    "total_elapsed_sec": 33.024,
+    "peak_combined_mib": 729.22,
+    "experiments_completed": 12,
+    "pooled": {
+      "dosage_rms": 0.154264,
+      "singlet_loss": 2.790907,
+      "doublet_loss": 8.683563,
+      "pair_error": 0.622088,
+      "false_doublet_mass": 0.292963
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-120-ieeejbhi-codephys-robust-video-bas",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-29T21:31:52+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-120-ieeejbhi-codephy-r0-a1-1798579065/bme-120-ieeejbhi-codephys-robust__KsXHkF9",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 74,
+      "verifier_summary": ".14961361256990244,\n      \"ceiling\": 0.228\n    },\n    {\n      \"name\": \"pooled/rate\",\n      \"family\": \"pooled\",\n      \"pass\": true,\n      \"value\": 0.040079365079365076,\n      \"ceiling\": 0.12\n    },\n    {\n      \"name\": \"pooled/tokens\",\n      \"family\": \"pooled\",\n      \"pass\": true,\n      \"value\": 0.08267524994215593,\n      \"ceiling\": 0.165\n    },\n    {\n      \"name\": \"pooled/map\",\n      \"family\": \"pooled\",\n      \"pass\": true,\n      \"value\": 0.027121277534244842,\n      \"ceiling\": 0.076\n    }\n  ],\n  \"stats\": {\n    \"peak_kib\": 1297040,\n    \"worker_sec\": 82.39990018727258,\n    \"clips_scored\": 36\n  }\n}",
+      "command_executions": 54,
+      "reasoning_output_tokens": 12029,
+      "solve_postmortem": "Total completed items: 5 agent messages, 27 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the measurement contract and baselines, then implement both methods and check them with the supplied smoke test.\n[msg 2] The contract lets me separate the RGB nuisance directions and use the passive patches to estimate the spatial lighting field. I’ll fit those components with sensor persistence in the model, so missing frames stay on the original clock. I’ll also check how the fixed codec changes the recovered waveform.\n[msg 3] The smoke test passed. In synthetic checks, the fixed codec sometimes shifted local rate even when fed the clean pulse. I’ve added a readout-aware input selection step and am testing it alongside the optical fit under noise, occlusion and frame loss.\n[msg 4] The repeatability check matched exactly. On a synthetic clip with lighting steps and missing-frame bursts, the map RMS error was 0.015 density units and the worst local rate error was 0.1 bpm. Heavier noise and occlusion still pushed some errors past the contract limits.\n[msg 5] Implemented both methods in their marked regions. `WeightMapGenerator.measure` estimates absolute tile gains while accounting for lighting changes, color interference, sensor persistence, and missing frames. `PulseCodec.estimate` selects an input by scoring the fixed codec’s decoded waveform for timing, upstroke fidelity, and code changes.\n\n`python3 smoke.py` passed, and repeated inference produced identical outputs. Some heavier synthetic noise \n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la && rg --files && git status --short'\n  [exit=2] /bin/bash -lc 'cat smoke.py bench.py; git status --short; ls /workspace/AGENTS.md /AGENTS.md'\n  [exit=0] /bin/bash -lc 'cat spatial.py pulse.py'\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 python3 - <<'PY' import torch,numpy as np from bench import * torch.set_num_threads(1) m=instrument() for n,p in m.named_parameters():  a=p.de\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from bench import * import torch,numpy as np torch.set_num_threads(1) m=instrument(); C=m.codebook.weight.detach().numpy(); d=((C[:,None]-C)**2).mea\n  [exit=0] /bin/bash -lc \"ls -la /workspace; python3 - <<'PY' import numpy,scipy,torch print(numpy.__version__,scipy.__version__,torch.__version__) PY\"\n  [exit=0] /bin/bash -lc \"cat > optical_fit.py <<'PY' \\\"\\\"\\\"Robust optical density and pulse fits on the acquisition clock.\\\"\\\"\\\" import numpy as np from scipy.linalg import cho_factor, cho_s\n  [exit=0] /bin/bash -lc \"cat > /tmp/check_optical.py <<'PY' import numpy as np import torch from bench import * from time import perf_counter torch.set_num_threads(1) t=np.arange(300)/30 r,c\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('optical_fit.py') s=p.read_text().replace('gaussian_filter1d, median_filter','gaussian_filter1d, maximum_filter1d, m\n  [exit=0] /bin/bash -lc \"cat > pulse_fit.py <<'PY' \\\"\\\"\\\"Choose a codec input using the measured pulse and the fixed readout.\\\"\\\"\\\" import numpy as np import torch from threadpoolctl import \n  [exit=0] /bin/bash -lc \"cp /tmp/check_optical.py /tmp/check_extra.py python3 - <<'PY' p='/tmp/check_extra.py' s=open(p).read().replace('if mode>=3:', 'if mode in (3, 4):').replace('  for i \n  [exit=0] /bin/bash -lc \"cp optical_fit.py /tmp/optical_prev.py python3 - <<'PY' from pathlib import Path p=Path('optical_fit.py') s=p.",
+      "elapsed_sec": 846.81,
+      "job_name": "bme-sol-bme-120-ieeejbhi-codephy-r0-a1-1798579065",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

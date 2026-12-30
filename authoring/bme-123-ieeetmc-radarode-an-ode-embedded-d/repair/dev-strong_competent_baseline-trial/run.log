@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/workspace/smoke.py", line 16, in <module>
+    beats = ECGParameterEstimator().eval()(features)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/nets/ODE_solver.py", line 69, in forward
+    return estimate(*x)
+           ^^^^^^^^^^^^
+  File "/workspace/nets/ODE_solver.py", line 100, in estimate
+    path.append(cost.argmax(1))
+                ^^^^^^^^^^^^^^
+ValueError: attempt to get argmax of an empty sequence

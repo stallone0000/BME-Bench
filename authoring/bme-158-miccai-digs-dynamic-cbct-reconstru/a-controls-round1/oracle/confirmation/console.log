@@ -1,0 +1,29 @@
+Reference solution installed into /workspace/cbct4d/{ffd.py,reconstruct.py}
+[PASS] ffd_exact_bspline_and_jacobian (1.263s) {'max_disp_err': 3.8241904174590724e-08, 'max_jac_err': 1.831015960934712e-07, 'lin_err': 2.2351741790771484e-08, 'lin_k_err': 4.470348358154297e-08}
+[PASS] ffd_cuda_autograd (1.841s) {'rel_grad_ctrl': 0.0003806639487926293, 'rel_grad_pts': 0.0007921913002371431}
+[PASS] gaussian_model_render_query_cuda (1.585s) {'cov_diff': 1.4901161193847656e-08, 'v_grid_grad_norm': 0.0003172220604028553}
+[PASS] R01_amp_mod_drift (29.379s) rmse=1.402 dssim=0.133 proj=1.53% epe=1.94mm live=0.009304533192646756 tre=2.85mm jmae=0.0401 detK=[0.80,1.26] fails=[]
+[PASS] R02_hysteresis_out_of_phase (18.502s) rmse=1.426 dssim=0.130 proj=1.79% epe=2.17mm live=0.010551769772251387 tre=2.92mm jmae=0.0385 detK=[0.71,1.25] fails=[]
+[PASS] R03_deep_inhale_transient (16.954s) rmse=1.428 dssim=0.132 proj=1.21% epe=1.37mm live=0.009817916519348121 tre=1.52mm jmae=0.0381 detK=[0.77,1.39] fails=[]
+[PASS] R04_cardiac_respiratory_3mode (16.311s) rmse=1.343 dssim=0.134 proj=1.21% epe=1.47mm live=0.010504490630842156 tre=2.84mm jmae=0.0417 detK=[0.79,1.27] fails=[]
+[PASS] R05_strong_lung_compression (13.392s) rmse=1.441 dssim=0.144 proj=1.90% epe=2.37mm live=0.009317089162320501 tre=3.28mm jmae=0.0488 detK=[0.82,1.30] fails=[]
+[PASS] R06_diaphragm_shear_sliding (19.323s) rmse=1.290 dssim=0.114 proj=1.32% epe=1.37mm live=0.01080164647701687 tre=1.85mm jmae=0.0310 detK=[0.71,1.42] fails=[]
+[PASS] R07_displaced_halffan (18.379s) rmse=1.541 dssim=0.158 proj=1.20% epe=1.64mm live=0.00746165220796743 tre=1.87mm jmae=0.0407 detK=[0.77,1.24] fails=[]
+[PASS] R08_shortscan_limited_arc (16.896s) rmse=1.298 dssim=0.129 proj=1.11% epe=1.15mm live=0.009816503635127167 tre=1.54mm jmae=0.0322 detK=[0.82,1.22] fails=[]
+[PASS] R09_sparse_42views (9.864s) rmse=1.211 dssim=0.115 proj=1.04% epe=0.78mm live=0.009807411660949584 tre=0.69mm jmae=0.0237 detK=[0.77,1.25] fails=[]
+[PASS] R10_nonuniform_timestamps_halffan (9.536s) rmse=1.272 dssim=0.128 proj=1.00% epe=1.17mm live=0.009381451707919463 tre=1.39mm jmae=0.0364 detK=[0.81,1.29] fails=[]
+[PASS] R11_lowdose_quantum_noise (10.64s) rmse=1.452 dssim=0.135 proj=1.72% epe=1.45mm live=0.023680948537903847 tre=2.24mm jmae=0.0324 detK=[0.80,1.14] fails=[]
+Traceback (most recent call last):
+  File "/tests/verify_suite.py", line 1050, in <module>
+    main()
+  File "/tests/verify_suite.py", line 953, in main
+    rcase = evaluate_single_regime(spec, device=device, work_root=work_root)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify_suite.py", line 538, in evaluate_single_regime
+    bundle = generate_regime_data(spec, device=device)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/phantom_gen.py", line 818, in generate_regime_data
+    assert gt_det_min > 0.45 and gt_det_max < 2.0, (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: GT phantom R12_defective_stripes_combined out of diffeomorphic bounds: detK=[0.446, 1.376]
+

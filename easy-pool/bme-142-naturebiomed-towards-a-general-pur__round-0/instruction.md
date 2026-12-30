@@ -1,0 +1,5 @@
+Recover a reference-space BOLD movie and an echo-independent companion signal from incomplete multi-echo fMRI. The scanner transmits selected 4D patches. A surviving sample may still contain a receiver transient, and a slice can be sampled between consecutive reference frames. A useful reconstruction must retain regional cofluctuation and fast changes while separating motion, drift and echo contrast.
+
+Work in `/workspace`. Implement `Volume.forward_decoder` in `volume.py`. You can add local numerical modules. Keep the supplied packet handling and patch geometry in the execution path. Read `CONTRACT.md` for the calibration, interface, physical constraints and all scoring rules. The task runs offline on CPU with the installed scientific stack. Do not train on external data or access verifier files.
+
+Run `python3 smoke.py` for a tiny interface check. The starter already passes that check. Evaluation requires successful reconstruction on each acquisition regime as well as across the suite.

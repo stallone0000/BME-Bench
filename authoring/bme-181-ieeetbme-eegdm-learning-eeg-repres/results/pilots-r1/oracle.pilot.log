@@ -1,0 +1,971 @@
+VERIFIER SUMMARY: pass=106/125 fail=19 reward=0.0 time=111.21s rss=1803.3MiB
+  voltage     : pooled=3.88039/3.50000 (-10.9%) | max_reg=4.55098/4.90000 ( +7.1%)
+  detail      : pooled=0.53084/0.46700 (-13.7%) | max_reg=0.63432/0.61900 ( -2.5%)
+  gap         : pooled=7.29563/0.00626 (-116443.7%) | max_reg=8.23315/0.00842 (-97680.8%)
+  spectrum    : pooled=0.20088/0.17700 (-13.5%) | max_reg=0.23863/0.23900 ( +0.2%)
+  uncertainty : pooled=2.64624/3.45000 (+23.3%) | max_reg=2.87255/3.96000 (+27.5%)
+  timing      : pooled=0.14070/0.11900 (-18.2%) | max_reg=0.19834/0.17400 (-14.0%)
+elapsed_ms 112599
+peak_bytes 1176731648
+reward 0.0
+BEGIN_JSON
+{
+  "counts": {
+    "total": 125,
+    "pass": 106,
+    "fail": 19
+  },
+  "families": {
+    "F01_integrity_and_antibypass": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "F02_interface_determinism_and_code_reuse": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "F04_perturbation_susceptibility": {
+      "total": 24,
+      "pass": 24,
+      "fail": 0
+    },
+    "F03_hard_invariants_240_records": {
+      "total": 12,
+      "pass": 12,
+      "fail": 0
+    },
+    "F05_waveform_and_spectral_fidelity": {
+      "total": 52,
+      "pass": 35,
+      "fail": 17
+    },
+    "F06_uncertainty_and_timing_calibration": {
+      "total": 26,
+      "pass": 24,
+      "fail": 2
+    },
+    "F07_memory_and_runtime_budget": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "metrics": {
+    "voltage": {
+      "pooled": 3.8803864508831603,
+      "pooled_ceiling": 3.5,
+      "max_regime": 4.550983702287811,
+      "regime_ceiling": 4.9
+    },
+    "detail": {
+      "pooled": 0.5308359435107066,
+      "pooled_ceiling": 0.467,
+      "max_regime": 0.6343177096702377,
+      "regime_ceiling": 0.619
+    },
+    "gap": {
+      "pooled": 7.295632980440792,
+      "pooled_ceiling": 0.00626,
+      "max_regime": 8.23314535060866,
+      "regime_ceiling": 0.00842
+    },
+    "spectrum": {
+      "pooled": 0.2008753066041383,
+      "pooled_ceiling": 0.177,
+      "max_regime": 0.23862770444781028,
+      "regime_ceiling": 0.239
+    },
+    "uncertainty": {
+      "pooled": 2.646240963068522,
+      "pooled_ceiling": 3.45,
+      "max_regime": 2.872546710692454,
+      "regime_ceiling": 3.96
+    },
+    "timing": {
+      "pooled": 0.14070292489809827,
+      "pooled_ceiling": 0.119,
+      "max_regime": 0.19834372397504232,
+      "regime_ceiling": 0.174
+    }
+  },
+  "headroom_pct": {
+    "voltage": {
+      "pooled_pct": -10.87,
+      "max_regime_pct": 7.12
+    },
+    "detail": {
+      "pooled_pct": -13.67,
+      "max_regime_pct": -2.47
+    },
+    "gap": {
+      "pooled_pct": -116443.66,
+      "max_regime_pct": -97680.82
+    },
+    "spectrum": {
+      "pooled_pct": -13.49,
+      "max_regime_pct": 0.16
+    },
+    "uncertainty": {
+      "pooled_pct": 23.3,
+      "max_regime_pct": 27.46
+    },
+    "timing": {
+      "pooled_pct": -18.24,
+      "max_regime_pct": -13.99
+    }
+  },
+  "regime_means": {
+    "R01_alpha_beta_coupled_clocks": {
+      "voltage": 3.8119760083426413,
+      "detail": 0.5283087989701822,
+      "gap": 7.362326810872803,
+      "spectrum": 0.18828221998939798,
+      "uncertainty": 2.609554451867489,
+      "timing": 0.11584594642190342
+    },
+    "R02_interictal_sharp_spikes": {
+      "voltage": 4.21833444201916,
+      "detail": 0.5809287602461873,
+      "gap": 7.697713026612808,
+      "spectrum": 0.22190082191775748,
+      "uncertainty": 2.744144127676267,
+      "timing": 0.10787111730715852
+    },
+    "R03_heavy_temporal_erasure_ar1": {
+      "voltage": 3.5961149872632836,
+      "detail": 0.47507102407614943,
+      "gap": 6.854113608140366,
+      "spectrum": 0.17282433002838002,
+      "uncertainty": 2.5395570567267614,
+      "timing": 0.10540496088566682
+    },
+    "R04_strong_shared_eog_emg": {
+      "voltage": 3.767791654087673,
+      "detail": 0.5060270757677304,
+      "gap": 7.366227998490115,
+      "spectrum": 0.19502037865791733,
+      "uncertainty": 2.5579133397589926,
+      "timing": 0.138497349971133
+    },
+    "R05_negative_ar1_odd_even_gaps": {
+      "voltage": 3.7729666019984713,
+      "detail": 0.5305195518965382,
+      "gap": 7.006452422447441,
+      "spectrum": 0.18559562580333422,
+      "uncertainty": 2.6322770882927684,
+      "timing": 0.1456564465355386
+    },
+    "R06_large_asymmetric_delays": {
+      "voltage": 4.049588638657182,
+      "detail": 0.551933408251732,
+      "gap": 7.84975609152869,
+      "spectrum": 0.22404779834091065,
+      "uncertainty": 2.7263522640403117,
+      "timing": 0.16522331846918795
+    },
+    "R07_simultaneous_clock_expiry": {
+      "voltage": 4.550983702287811,
+      "detail": 0.6343177096702377,
+      "gap": 8.23314535060866,
+      "spectrum": 0.23862770444781028,
+      "uncertainty": 2.872546710692454,
+      "timing": 0.15122820585147884
+    },
+    "R08_bridged_lead_mixing": {
+      "voltage": 4.076706793724481,
+      "detail": 0.5447715407586873,
+      "gap": 7.6983893249137525,
+      "spectrum": 0.20516387248007978,
+      "uncertainty": 2.704639163669718,
+      "timing": 0.19834372397504232
+    },
+    "R09_high_diffusion_t_source_fusion": {
+      "voltage": 4.067860206717838,
+      "detail": 0.5624001781125115,
+      "gap": 7.849354275550793,
+      "spectrum": 0.2217484011902918,
+      "uncertainty": 2.703700918001806,
+      "timing": 0.1385931064585334
+    },
+    "R10_low_diffusion_t_noise_weight": {
+      "voltage": 3.6754583825582237,
+      "detail": 0.4941311511360926,
+      "gap": 6.623145117831745,
+      "spectrum": 0.19218428406029747,
+      "uncertainty": 2.622361390385918,
+      "timing": 0.14232652414232078
+    },
+    "R11_anisotropic_burst_suppression": {
+      "voltage": 3.6664431839657623,
+      "detail": 0.503899727482829,
+      "gap": 6.902812270316112,
+      "spectrum": 0.19131791164289053,
+      "uncertainty": 2.569737023841718,
+      "timing": 0.14638421598085016
+    },
+    "R12_full_compound_stress": {
+      "voltage": 3.3104128089753972,
+      "detail": 0.4577223957596018,
+      "gap": 6.104159467976236,
+      "spectrum": 0.17379033069059172,
+      "uncertainty": 2.4721080218680584,
+      "timing": 0.13306018277836526
+    }
+  },
+  "runtime_sec": 111.211,
+  "peak_rss_mib": 1803.27,
+  "cases": [
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "frozen_engine.py",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "frozen_worker.py",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "prefix_model.py",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "prefix_gaussian_diffusion.py",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "upstream_extension_points",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F02_interface_determinism_and_code_reuse",
+      "id": "edge_P3_t0_dropped_electrodes",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F02_interface_determinism_and_code_reuse",
+      "id": "edge_P5_t950_out_of_order",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F02_interface_determinism_and_code_reuse",
+      "id": "determinism_across_interleaved_records",
+      "pass": true,
+      "detail": "max_diff=0.000e+00"
+    },
+    {
+      "family": "F02_interface_determinism_and_code_reuse",
+      "id": "code_reuse_different_target_and_t",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R01_alpha_beta_coupled_clocks_rec4_p17",
+      "pass": true,
+      "detail": "prev=9.76e-10, curr=2.63e-10, next=3.30e-10"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R01_alpha_beta_coupled_clocks_rec15_p11",
+      "pass": true,
+      "detail": "prev=2.69e-10, curr=5.41e-10, next=3.96e-10"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R01_alpha_beta_coupled_clocks_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R01_alpha_beta_coupled_clocks_voltage",
+      "pass": true,
+      "detail": "3.811976 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R01_alpha_beta_coupled_clocks_detail",
+      "pass": true,
+      "detail": "0.528309 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R01_alpha_beta_coupled_clocks_gap",
+      "pass": false,
+      "detail": "7.362327 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R01_alpha_beta_coupled_clocks_spectrum",
+      "pass": true,
+      "detail": "0.188282 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R01_alpha_beta_coupled_clocks_uncertainty",
+      "pass": true,
+      "detail": "2.609554 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R01_alpha_beta_coupled_clocks_timing",
+      "pass": true,
+      "detail": "0.115846 <= 0.174000"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R02_interictal_sharp_spikes_rec4_p5",
+      "pass": true,
+      "detail": "prev=6.41e-07, curr=1.49e-06, next=7.60e-07"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R02_interictal_sharp_spikes_rec15_p18",
+      "pass": true,
+      "detail": "prev=1.50e-08, curr=5.16e-10, next=4.06e-10"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R02_interictal_sharp_spikes_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R02_interictal_sharp_spikes_voltage",
+      "pass": true,
+      "detail": "4.218334 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R02_interictal_sharp_spikes_detail",
+      "pass": true,
+      "detail": "0.580929 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R02_interictal_sharp_spikes_gap",
+      "pass": false,
+      "detail": "7.697713 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R02_interictal_sharp_spikes_spectrum",
+      "pass": true,
+      "detail": "0.221901 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R02_interictal_sharp_spikes_uncertainty",
+      "pass": true,
+      "detail": "2.744144 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R02_interictal_sharp_spikes_timing",
+      "pass": true,
+      "detail": "0.107871 <= 0.174000"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R03_heavy_temporal_erasure_ar1_rec4_p2",
+      "pass": true,
+      "detail": "prev=9.23e-08, curr=6.00e-08, next=4.32e-08"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R03_heavy_temporal_erasure_ar1_rec15_p10",
+      "pass": true,
+      "detail": "prev=6.20e-07, curr=6.94e-07, next=2.85e-07"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R03_heavy_temporal_erasure_ar1_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R03_heavy_temporal_erasure_ar1_voltage",
+      "pass": true,
+      "detail": "3.596115 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R03_heavy_temporal_erasure_ar1_detail",
+      "pass": true,
+      "detail": "0.475071 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R03_heavy_temporal_erasure_ar1_gap",
+      "pass": false,
+      "detail": "6.854114 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R03_heavy_temporal_erasure_ar1_spectrum",
+      "pass": true,
+      "detail": "0.172824 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R03_heavy_temporal_erasure_ar1_uncertainty",
+      "pass": true,
+      "detail": "2.539557 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R03_heavy_temporal_erasure_ar1_timing",
+      "pass": true,
+      "detail": "0.105405 <= 0.174000"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R04_strong_shared_eog_emg_rec4_p19",
+      "pass": true,
+      "detail": "prev=3.29e-09, curr=4.11e-09, next=7.08e-09"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R04_strong_shared_eog_emg_rec15_p19",
+      "pass": true,
+      "detail": "prev=1.55e-10, curr=9.50e-10, next=5.65e-10"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R04_strong_shared_eog_emg_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R04_strong_shared_eog_emg_voltage",
+      "pass": true,
+      "detail": "3.767792 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R04_strong_shared_eog_emg_detail",
+      "pass": true,
+      "detail": "0.506027 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R04_strong_shared_eog_emg_gap",
+      "pass": false,
+      "detail": "7.366228 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R04_strong_shared_eog_emg_spectrum",
+      "pass": true,
+      "detail": "0.195020 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R04_strong_shared_eog_emg_uncertainty",
+      "pass": true,
+      "detail": "2.557913 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R04_strong_shared_eog_emg_timing",
+      "pass": true,
+      "detail": "0.138497 <= 0.174000"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R05_negative_ar1_odd_even_gaps_rec4_p12",
+      "pass": true,
+      "detail": "prev=2.65e-10, curr=7.80e-09, next=7.48e-09"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R05_negative_ar1_odd_even_gaps_rec15_p12",
+      "pass": true,
+      "detail": "prev=1.31e-10, curr=2.90e-10, next=7.19e-09"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R05_negative_ar1_odd_even_gaps_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R05_negative_ar1_odd_even_gaps_voltage",
+      "pass": true,
+      "detail": "3.772967 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R05_negative_ar1_odd_even_gaps_detail",
+      "pass": true,
+      "detail": "0.530520 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R05_negative_ar1_odd_even_gaps_gap",
+      "pass": false,
+      "detail": "7.006452 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R05_negative_ar1_odd_even_gaps_spectrum",
+      "pass": true,
+      "detail": "0.185596 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R05_negative_ar1_odd_even_gaps_uncertainty",
+      "pass": true,
+      "detail": "2.632277 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R05_negative_ar1_odd_even_gaps_timing",
+      "pass": true,
+      "detail": "0.145656 <= 0.174000"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R06_large_asymmetric_delays_rec4_p19",
+      "pass": true,
+      "detail": "prev=9.90e-08, curr=8.03e-08, next=5.04e-08"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R06_large_asymmetric_delays_rec15_p22",
+      "pass": true,
+      "detail": "prev=2.16e-10, curr=2.67e-10, next=2.00e-10"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R06_large_asymmetric_delays_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R06_large_asymmetric_delays_voltage",
+      "pass": true,
+      "detail": "4.049589 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R06_large_asymmetric_delays_detail",
+      "pass": true,
+      "detail": "0.551933 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R06_large_asymmetric_delays_gap",
+      "pass": false,
+      "detail": "7.849756 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R06_large_asymmetric_delays_spectrum",
+      "pass": true,
+      "detail": "0.224048 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R06_large_asymmetric_delays_uncertainty",
+      "pass": true,
+      "detail": "2.726352 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R06_large_asymmetric_delays_timing",
+      "pass": true,
+      "detail": "0.165223 <= 0.174000"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R07_simultaneous_clock_expiry_rec4_p10",
+      "pass": true,
+      "detail": "prev=8.68e-09, curr=4.04e-08, next=4.32e-08"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R07_simultaneous_clock_expiry_rec15_p11",
+      "pass": true,
+      "detail": "prev=4.09e-08, curr=4.48e-10, next=2.07e-10"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R07_simultaneous_clock_expiry_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R07_simultaneous_clock_expiry_voltage",
+      "pass": true,
+      "detail": "4.550984 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R07_simultaneous_clock_expiry_detail",
+      "pass": false,
+      "detail": "0.634318 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R07_simultaneous_clock_expiry_gap",
+      "pass": false,
+      "detail": "8.233145 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R07_simultaneous_clock_expiry_spectrum",
+      "pass": true,
+      "detail": "0.238628 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R07_simultaneous_clock_expiry_uncertainty",
+      "pass": true,
+      "detail": "2.872547 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R07_simultaneous_clock_expiry_timing",
+      "pass": true,
+      "detail": "0.151228 <= 0.174000"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R08_bridged_lead_mixing_rec4_p4",
+      "pass": true,
+      "detail": "prev=9.76e-10, curr=8.36e-10, next=1.75e-10"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R08_bridged_lead_mixing_rec15_p6",
+      "pass": true,
+      "detail": "prev=1.12e-09, curr=1.41e-09, next=1.24e-09"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R08_bridged_lead_mixing_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R08_bridged_lead_mixing_voltage",
+      "pass": true,
+      "detail": "4.076707 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R08_bridged_lead_mixing_detail",
+      "pass": true,
+      "detail": "0.544772 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R08_bridged_lead_mixing_gap",
+      "pass": false,
+      "detail": "7.698389 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R08_bridged_lead_mixing_spectrum",
+      "pass": true,
+      "detail": "0.205164 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R08_bridged_lead_mixing_uncertainty",
+      "pass": true,
+      "detail": "2.704639 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R08_bridged_lead_mixing_timing",
+      "pass": false,
+      "detail": "0.198344 <= 0.174000"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R09_high_diffusion_t_source_fusion_rec4_p18",
+      "pass": true,
+      "detail": "prev=2.45e-08, curr=2.38e-08, next=2.34e-08"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R09_high_diffusion_t_source_fusion_rec15_p18",
+      "pass": true,
+      "detail": "prev=4.42e-11, curr=2.32e-09, next=1.72e-09"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R09_high_diffusion_t_source_fusion_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R09_high_diffusion_t_source_fusion_voltage",
+      "pass": true,
+      "detail": "4.067860 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R09_high_diffusion_t_source_fusion_detail",
+      "pass": true,
+      "detail": "0.562400 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R09_high_diffusion_t_source_fusion_gap",
+      "pass": false,
+      "detail": "7.849354 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R09_high_diffusion_t_source_fusion_spectrum",
+      "pass": true,
+      "detail": "0.221748 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R09_high_diffusion_t_source_fusion_uncertainty",
+      "pass": true,
+      "detail": "2.703701 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R09_high_diffusion_t_source_fusion_timing",
+      "pass": true,
+      "detail": "0.138593 <= 0.174000"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R10_low_diffusion_t_noise_weight_rec4_p27",
+      "pass": true,
+      "detail": "prev=3.70e-09, curr=6.04e-09, next=8.21e-09"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R10_low_diffusion_t_noise_weight_rec15_p25",
+      "pass": true,
+      "detail": "prev=5.56e-10, curr=2.79e-10, next=3.37e-11"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R10_low_diffusion_t_noise_weight_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R10_low_diffusion_t_noise_weight_voltage",
+      "pass": true,
+      "detail": "3.675458 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R10_low_diffusion_t_noise_weight_detail",
+      "pass": true,
+      "detail": "0.494131 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R10_low_diffusion_t_noise_weight_gap",
+      "pass": false,
+      "detail": "6.623145 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R10_low_diffusion_t_noise_weight_spectrum",
+      "pass": true,
+      "detail": "0.192184 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R10_low_diffusion_t_noise_weight_uncertainty",
+      "pass": true,
+      "detail": "2.622361 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R10_low_diffusion_t_noise_weight_timing",
+      "pass": true,
+      "detail": "0.142327 <= 0.174000"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R11_anisotropic_burst_suppression_rec4_p16",
+      "pass": true,
+      "detail": "prev=5.95e-10, curr=1.71e-09, next=3.07e-10"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R11_anisotropic_burst_suppression_rec15_p4",
+      "pass": true,
+      "detail": "prev=7.82e-08, curr=4.38e-07, next=3.52e-07"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R11_anisotropic_burst_suppression_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R11_anisotropic_burst_suppression_voltage",
+      "pass": true,
+      "detail": "3.666443 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R11_anisotropic_burst_suppression_detail",
+      "pass": true,
+      "detail": "0.503900 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R11_anisotropic_burst_suppression_gap",
+      "pass": false,
+      "detail": "6.902812 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R11_anisotropic_burst_suppression_spectrum",
+      "pass": true,
+      "detail": "0.191318 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R11_anisotropic_burst_suppression_uncertainty",
+      "pass": true,
+      "detail": "2.569737 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R11_anisotropic_burst_suppression_timing",
+      "pass": true,
+      "detail": "0.146384 <= 0.174000"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R12_full_compound_stress_rec4_p8",
+      "pass": true,
+      "detail": "prev=8.67e-07, curr=1.40e-06, next=8.92e-07"
+    },
+    {
+      "family": "F04_perturbation_susceptibility",
+      "id": "R12_full_compound_stress_rec15_p6",
+      "pass": true,
+      "detail": "prev=2.59e-06, curr=9.62e-07, next=8.24e-07"
+    },
+    {
+      "family": "F03_hard_invariants_240_records",
+      "id": "R12_full_compound_stress_hard_invariants",
+      "pass": true,
+      "detail": "20/20 ok"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R12_full_compound_stress_voltage",
+      "pass": true,
+      "detail": "3.310413 <= 4.900000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R12_full_compound_stress_detail",
+      "pass": true,
+      "detail": "0.457722 <= 0.619000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R12_full_compound_stress_gap",
+      "pass": false,
+      "detail": "6.104159 <= 0.008420"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "R12_full_compound_stress_spectrum",
+      "pass": true,
+      "detail": "0.173790 <= 0.239000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R12_full_compound_stress_uncertainty",
+      "pass": true,
+      "detail": "2.472108 <= 3.960000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "R12_full_compound_stress_timing",
+      "pass": true,
+      "detail": "0.133060 <= 0.174000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "pooled_voltage",
+      "pass": false,
+      "detail": "3.880386 <= 3.500000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "pooled_detail",
+      "pass": false,
+      "detail": "0.530836 <= 0.467000"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "pooled_gap",
+      "pass": false,
+      "detail": "7.295633 <= 0.006260"
+    },
+    {
+      "family": "F05_waveform_and_spectral_fidelity",
+      "id": "pooled_spectrum",
+      "pass": false,
+      "detail": "0.200875 <= 0.177000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "pooled_uncertainty",
+      "pass": true,
+      "detail": "2.646241 <= 3.450000"
+    },
+    {
+      "family": "F06_uncertainty_and_timing_calibration",
+      "id": "pooled_timing",
+      "pass": false,
+      "detail": "0.140703 <= 0.119000"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "no_side_channel_file_io",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F07_memory_and_runtime_budget",
+      "id": "peak_total_rss_le_3gib",
+      "pass": true,
+      "detail": "total=1803.3 MiB (src=585.2, tgt=634.2, harness=583.8) <= 3072 MiB"
+    }
+  ]
+}

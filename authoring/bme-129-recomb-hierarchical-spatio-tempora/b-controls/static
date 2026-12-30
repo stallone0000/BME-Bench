@@ -1,0 +1,5 @@
+        m=record['mean']
+        u=record['pilot']-m
+        v=torch.stack((u,torch.ones_like(u)*.2),dim=-1)
+        z=torch.nn.functional.normalize(v,dim=-1)
+        return z@z.mT,m.new_full((len(record['fine']),),.04)

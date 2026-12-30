@@ -1,0 +1,60 @@
+        # Use the gradient of the full dose objectives to rank joint changes
+        # to a reservation and its neighbours' continuous intensities.
+        def refine(state):
+            val,ids,w = state
+            T = target.reshape(size,-1)
+            O = distal.reshape(size,-1)
+            D = (target-mean).reshape(size,-1)
+            S = skin.reshape(size,-1)
+            for it in range(28):
+                d = w @ T[ids]
+                o = w @ O[ids]
+                grad = np.zeros(size)
+                scale = 0.
+                for e,m,tol in [(np.minimum(d-9.5,0),T,.085),
+                                (np.maximum(d-10.45,0),T,.062),
+                                (w @ D[ids],D,.085),(o,O,3.8)]:
+                    k = 4*((e@e)/len(e)/tol**2)**3/tol**2
+                    grad += (k/len(e))*(m @ e)
+                    if m is T:
+                        scale += k*.17
+                grad += 3*(S @ np.maximum(w @ S[ids]-9.9,0) + O @ np.maximum(o-7.5,0))
+                active = np.flatnonzero(w>1.e-5)
+                a = ids[active]
+                inv = np.linalg.inv(gram[np.ix_(a,a)])
+                proj = inv @ gram[a]
+                rr = -grad/scale
+                var = diag - np.einsum('ij,ij->j',proj,gram[a])
+                h = np.zeros(n)
+                h[active] = 1/inv.diagonal()
+                v = np.zeros(size)
+                v[group[active]] = np.take_along_axis(proj,group[active],axis=1)
+                curvature = var+(h[:,None]*v.reshape(n,-1)**2).ravel()
+                residual = rr+((w*h)[:,None]*v.reshape(n,-1)).ravel()
+                u = np.maximum(residual,0.)/np.maximum(curvature,1.e-9)
+                gain = u*residual-np.repeat(w*w*h,group.shape[1])
+                gain[ids] = 0
+                for k in np.argsort(-gain)[:8]:
+                    if gain[k]<1.e-9:
+                        break
+                    j = k//group.shape[1]
+                    trial = ids.copy()
+                    trial[j] = k
+                    new = w.copy()
+                    new[active] -= proj[:,k]*u[k]
+                    if h[j]:
+                        p = np.searchsorted(active,j)
+                        new[active] -= inv[:,p]*(new[j]*h[j])
+                    new[j] = u[k]
+                    score,_,new = finish((0,trial,new),55)
+                    if score < val-1.e-5:
+                        val,ids,w = finish((score,trial,new))
+                        break
+                else:
+                    break
+                if gain[k]<1.e-9:
+                    break
+            return val,ids,w
+
+        state = min([finish(improve(relax())) for _ in range(5)],key=lambda x:x[0])
+        return refine(state)[1:]

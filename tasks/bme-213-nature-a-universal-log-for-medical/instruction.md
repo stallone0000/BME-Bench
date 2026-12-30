@@ -1,0 +1,5 @@
+A wearable monitor has archived optical pulse recordings around severity alerts. Reviewers need to compare dismissed alerts before deterioration with stable periods. Contact motion contaminates the pulse at the same frequencies as the heartbeat. A plausible average rate can still hide a lost reflection or a displaced systolic peak.
+
+Repair the retrospective review pipeline in `/workspace`. Implement `link` and `PPGRecording.recover` in `waveforms.py` and `detect` in `beat_overlay.py`. Reconcile late clinical annotations, recover each pulse trace on its original clock and supply systolic landmarks. The archive will use those landmarks to extract cycles and choose one actual recording per review group.
+
+Read `CONTRACT.md` for the input domain, exclusions, numerical conventions and grading limits. Run `python3 smoke.py` to check the interface. Leave your edits in place for offline CPU evaluation. All records are synthetic. This is an engineering audit exercise with no patient-facing decisions.

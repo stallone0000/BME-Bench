@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-188-neurips-more-brain-routed-mixture",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T06:46:26+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-188-neurips-more-bra-r0-a1-1798612418/bme-188-neurips-more-brain-route__rVrnb9X",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 43,
+      "verifier_summary": ".052763 <= 0.0653 (headroom +19.2%)\"\n    },\n    {\n      \"id\": \"max_regime_BOLD\",\n      \"family\": \"F6_clean_test_bold_consistency\",\n      \"passed\": true,\n      \"detail\": \"0.057857 <= 0.0759 at R04_strong_physio_modes (headroom +23.8%)\"\n    },\n    {\n      \"id\": \"pooled_C\",\n      \"family\": \"F7_frozen_probe_conditioning_C\",\n      \"passed\": true,\n      \"detail\": \"0.113904 <= 0.15 (headroom +24.1%)\"\n    },\n    {\n      \"id\": \"max_regime_C\",\n      \"family\": \"F7_frozen_probe_conditioning_C\",\n      \"passed\": true,\n      \"detail\": \"0.123597 <= 0.175 at R05_tight_gaze_shifts (headroom +29.4%)\"\n    }\n  ]\n}",
+      "command_executions": 36,
+      "reasoning_output_tokens": 6283,
+      "solve_postmortem": "Total completed items: 5 agent messages, 18 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and trace the path into the frozen probe before implementing the three methods.\n[msg 2] The contract specifies exact gaze states, temporal responses, and a noise model. I’ll use those to fit the localizer and scan, with slab-level fault detection before the final field estimate.\n[msg 3] The smoke test passes. A separate synthetic subject with censoring and injected slice faults also recovered the exact gaze offsets. I’ll check numerical agreement against a direct solve and run a broader synthetic case.\n[msg 4] The iterative field fit agreed with a direct dense GLS solve to within `7.1e-10` on a small independent case. The synthetic stress case also recovered the exact gaze offsets, though its calibration and clean BOLD errors exceeded the contract’s per-regime limits. The hidden verifier remains untested.\n[msg 5] Implemented all three adapter methods. The adapter estimates voxel sensitivities from the localizer, builds maps for every gaze, registers each tracker epoch, and reconstructs one canonical field per stimulus. The frozen probe consumes those fields directly with its original weights and computation.\n\n`python3 smoke.py` passed. Additional checks confirmed deterministic outputs, map accuracy, and agreement with a direct dense GLS solve. Synthetic c\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; rg --files; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc \"cat brain_moe_encoder.py routers.py smoke.py prf.py; python3 -c 'import scipy, threadpoolctl; print(scipy.__version__)'\"\n  [exit=0] /bin/bash -lc \"ls -a /workspace; ls -a /; python3 -c 'import numpy as np; np.show_config()'\"\n  [exit=0] /bin/bash -lc \"cat > fmri_recovery.py <<'PY' \\\"\\\"\\\"Subject-level inverse model for the visual localizer and rapid runs.\\\"\\\"\\\"  import numpy as np from scipy.linalg import cho_facto\n  [exit=0] /bin/bash -lc \"cat >> fmri_recovery.py <<'PY'   def inverse_field_covariance(data):     eigenvalues, eigenvectors = eigh(data['cov'])     return eigenvectors * np.sqrt(np.maximum(e\n  [exit=1] /bin/bash -lc \"cat >/tmp/check_fmri_adapter.py <<'PY' import sys,time,numpy as np from scipy.spatial.distance import cdist from brain_moe_encoder import instrument from fmri_recove\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('fmri_recovery.py') s=p.read_text() s=s.replace(\\\"    decay = rho ** np.diff(times)\\\\n\\\", \\\"    if len(times) == 0:\\\n  [exit=0] /bin/bash -lc \"sed -i 's/predictors\\\\[:, vs.start + col\\\\]/predictors[times, vs.start + col]/' fmri_recovery.py env PYTHONPATH=/workspace OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 p\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('fmri_recovery.py') s=p.read_text().replace(\\\"from scipy.linalg import eigh\\\", \\\"from scipy.linalg import eigh, solv\n  [exit=0] /bin/bash -lc \"cat >/tmp/check_fmri_gls.py <<'PY' import numpy as np from scipy.linalg import block_diag, cho_factor, cho_solve from fmri_recovery import Run, field_fit  rng=np.ran\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('fmri_recovery.py') s=p.read_text() start=s.index('def register(') end=s.index('\\\\n\\\\ndef recover',start) s=s[:start\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from scipy.linalg import solve_banded import numpy as np for n in [0,1,2]:     try:         print(n, solve_banded((1,0),np.ones((2,n",
+      "elapsed_sec": 768.45,
+      "job_name": "bme-sol-bme-188-neurips-more-bra-r0-a1-1798612418",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

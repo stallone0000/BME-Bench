@@ -1,0 +1,35 @@
+    def readout(self, context, data):
+        from scipy.optimize import minimize
+        from scipy.spatial.distance import cdist
+        u = context['center']
+        t = data.t
+        if t == 8:
+            G = context['grid']
+            log = context['logits']
+            p = np.exp(log - log.max(1,keepdims=True))
+            p /= p.sum(1,keepdims=True)
+            cov = (p @ (G[:,:,None]*G[:,None,:]).reshape(len(G),4)).reshape(-1,2,2)
+            cov -= u[:,:,None]*u[:,None,:]
+            self.prec = np.linalg.inv(cov + .003**2*np.eye(2))
+            self.xy = u.copy()
+        if t in (7,6,5,4,3,1):
+            captures = [(c['count'],c['radius']**2,c['ambient'],c['rate']*
+                         np.outer(c['efficiency'],c['efficiency'])) for c in data.captures]
+            beta = {7:.32, 6:.7, 5:1., 4:.4, 3:.75, 1:1.}[t]
+            def fg(y):
+                y = y.reshape(-1,2)
+                r = cdist(y,y,'sqeuclidean')
+                grad = np.einsum('ijk,ik->ij',self.prec,y-u)
+                score = .5*np.sum((y-u)*grad)
+                for k,(obs,var,bg,peak) in enumerate(captures):
+                    gain = beta if k+1 == len(captures) else 1.
+                    sig = peak*np.exp(-r/(2*var))
+                    lam = bg + sig
+                    score += .5*gain*(lam-obs*np.log(lam)).sum()
+                    P = gain*(obs/lam-1)*sig/var
+                    grad += P.sum(1)[:,None]*y-P@y
+                return score,grad.ravel()
+            res = minimize(fg,self.xy.ravel(),jac=True,method='L-BFGS-B',
+                           options=dict(maxiter=35,ftol=1e-10))
+            self.xy = res.x.reshape(-1,2)
+        return self.xy

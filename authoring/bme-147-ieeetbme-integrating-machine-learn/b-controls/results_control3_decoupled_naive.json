@@ -1,0 +1,1070 @@
+{
+  "counts": {
+    "total": 31,
+    "pass": 4,
+    "fail": 27
+  },
+  "reward": 0.0,
+  "runtime_sec": 18.041,
+  "peak_rss_gib": 0.7776,
+  "pooled_metrics": {},
+  "worst_case_metrics": {},
+  "pooled_ceilings": {
+    "vgrf_mae_bw": 3.36,
+    "grf_3d_mae_bw": 2.0,
+    "cop_2d_mae_cm": 1.9,
+    "ik_rms_deg": 1.81,
+    "moment_10dof_mae_bwht": 0.481,
+    "kam_peak_err_bwht": 0.425,
+    "pelvis_res_force_n": 3.0,
+    "pelvis_res_moment_nm": 0.525,
+    "jcf_mean_mae_bw": 0.3,
+    "mcf_mae_bw": 0.224,
+    "mcf_peak_err_bw": 0.33
+  },
+  "worst_case_ceilings": {
+    "mcf_peak_err_bw": 1.35,
+    "kam_peak_err_bwht": 1.55,
+    "vgrf_mae_bw": 6.1,
+    "cop_2d_mae_cm": 3.35,
+    "moment_10dof_mae_bwht": 0.74,
+    "pelvis_res_force_n": 8.0,
+    "pelvis_res_moment_nm": 3.2,
+    "jcf_mean_mae_bw": 0.45,
+    "mcf_mae_bw": 0.39
+  },
+  "families": {
+    "F7_integrity_antibypass_resources": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "F1_nominal_speed_overground": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F2_treadmill_variable_speed": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F3_heading_offsets_units": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F4_drift_and_contact_compliance": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F5_ml_grf_cop_corruptions": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F6_pathological_retraining": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F8_pooled_quantitative_slas": {
+      "total": 11,
+      "pass": 0,
+      "fail": 11
+    }
+  },
+  "cases": [
+    {
+      "id": "check_immutable_assets_sha256",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "check_critical_path_antibypass",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "call_counts": {
+        "foot_opt_calls": 1,
+        "mlp_ar_forward_calls": 171,
+        "cop_ckpt_loaded": 1,
+        "cop_weights_verified": 1,
+        "rnea_model_inits": 1,
+        "muscle_model_inits": 1188,
+        "casadi_nlp_calls": 1
+      },
+      "errors": []
+    },
+    {
+      "id": "check_cli_and_determinism",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "details": {
+        "cli_sec": 6.533,
+        "max_abs_diff": 0.0
+      },
+      "errors": []
+    },
+    {
+      "id": "reg01_overground_nom_l",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "trajectory_sha256": "b035805b9d35f265848b85b252f596aa3b223aee2365b3308397598b991bc49d",
+      "runtime_sec": 0.0,
+      "invariant_errors": [
+        "Trapezoidal q defect 6.6626e-03 > 5e-3",
+        "Trapezoidal qd defect 1.0456e-01 > 1e-1",
+        "Muscle static equilibrium RMS in stance 71.43 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=7.8312 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=15.1794 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=29.4313 > 6.1",
+        "Per-regime worst-case moment_10dof_mae_bwht=6.2823 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=570.2709 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=485.5299 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=5.9373 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=3.3612 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 29.43128,
+        "grf_3d_mae_bw": 33.42431,
+        "cop_2d_mae_cm": 3.06445,
+        "ik_rms_deg": 1.12339,
+        "moment_10dof_mae_bwht": 6.28229,
+        "kam_peak_err_bwht": 15.17942,
+        "pelvis_res_force_n": 570.2709,
+        "pelvis_res_moment_nm": 485.52992,
+        "jcf_mean_mae_bw": 5.93726,
+        "mcf_mae_bw": 3.36121,
+        "mcf_peak_err_bw": 7.8312
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.006663,
+        "qd_trap_err": 0.104563,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.024967,
+        "foot_min_y_m": 0.010675,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 71.427531,
+        "swing_ghost_fy_n": 0.073667
+      }
+    },
+    {
+      "id": "reg02_overground_slow_r",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "trajectory_sha256": "c4d4069b005e97af2d2117dd60b4943b47ec944f4759166488426aed61751481",
+      "runtime_sec": 5.401,
+      "invariant_errors": [
+        "Trapezoidal q defect 1.6698e-02 > 5e-3",
+        "Trapezoidal qd defect 2.4309e-01 > 1e-1",
+        "Foot-floor tunneling violation: min_foot_y=-0.0066 m < 0.0",
+        "Muscle static equilibrium RMS in stance 235.14 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=11.2548 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=36.9586 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=74.6641 > 6.1",
+        "Per-regime worst-case moment_10dof_mae_bwht=16.5488 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=1289.6273 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=957.5886 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=8.5117 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=5.0157 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 74.66412,
+        "grf_3d_mae_bw": 87.1908,
+        "cop_2d_mae_cm": 2.41977,
+        "ik_rms_deg": 1.2149,
+        "moment_10dof_mae_bwht": 16.54878,
+        "kam_peak_err_bwht": 36.95865,
+        "pelvis_res_force_n": 1289.62731,
+        "pelvis_res_moment_nm": 957.58855,
+        "jcf_mean_mae_bw": 8.51173,
+        "mcf_mae_bw": 5.01566,
+        "mcf_peak_err_bw": 11.25479
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.016698,
+        "qd_trap_err": 0.243094,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.01,
+        "foot_min_y_m": -0.006638,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 235.137743,
+        "swing_ghost_fy_n": 2.723086
+      }
+    },
+    {
+      "id": "reg03_overground_fast_l",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "trajectory_sha256": "25c01e92b12a7a0d36653f468f435abe14ee379c91645160ae58a7aa5bc632ad",
+      "runtime_sec": 0.658,
+      "invariant_errors": [
+        "Trapezoidal q defect 1.0344e-02 > 5e-3",
+        "Trapezoidal qd defect 1.9042e-01 > 1e-1",
+        "Muscle static equilibrium RMS in stance 98.62 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=8.0803 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=19.5455 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=29.2053 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=4.1592 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=5.3498 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=622.2801 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=478.3941 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=3.7700 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=2.4539 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 29.20525,
+        "grf_3d_mae_bw": 29.19717,
+        "cop_2d_mae_cm": 4.15924,
+        "ik_rms_deg": 1.56593,
+        "moment_10dof_mae_bwht": 5.34977,
+        "kam_peak_err_bwht": 19.5455,
+        "pelvis_res_force_n": 622.28007,
+        "pelvis_res_moment_nm": 478.3941,
+        "jcf_mean_mae_bw": 3.76996,
+        "mcf_mae_bw": 2.45386,
+        "mcf_peak_err_bw": 8.08025
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.010344,
+        "qd_trap_err": 0.190419,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.01,
+        "foot_min_y_m": 0.01304,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 98.62302,
+        "swing_ghost_fy_n": -0.0
+      }
+    },
+    {
+      "id": "reg04_treadmill_nom_r",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "trajectory_sha256": "b45f87ae60e9e370aa087b3d86ac2741fe9f34c97b8eb134541b1fec913e127e",
+      "runtime_sec": 0.653,
+      "invariant_errors": [
+        "Trapezoidal q defect 5.7819e-03 > 5e-3",
+        "Trapezoidal qd defect 1.0790e-01 > 1e-1",
+        "Muscle static equilibrium RMS in stance 127.30 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=4.5052 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=4.8716 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=47.0651 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=5.4361 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=8.4371 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=720.1442 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=508.7507 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=5.8872 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=1.9595 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 47.06509,
+        "grf_3d_mae_bw": 46.89333,
+        "cop_2d_mae_cm": 5.43607,
+        "ik_rms_deg": 1.13679,
+        "moment_10dof_mae_bwht": 8.43713,
+        "kam_peak_err_bwht": 4.87157,
+        "pelvis_res_force_n": 720.14423,
+        "pelvis_res_moment_nm": 508.75075,
+        "jcf_mean_mae_bw": 5.88722,
+        "mcf_mae_bw": 1.95952,
+        "mcf_peak_err_bw": 4.50521
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.005782,
+        "qd_trap_err": 0.107903,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.013678,
+        "foot_min_y_m": 0.016211,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 127.296269,
+        "swing_ghost_fy_n": 29.534754
+      }
+    },
+    {
+      "id": "reg05_treadmill_fast_rot_l",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "trajectory_sha256": "e50fd6749b266ade6e98b58f55dfb8c72173fa09ac380ea2cca727b96128c6a4",
+      "runtime_sec": 0.252,
+      "invariant_errors": [
+        "Trapezoidal q defect 5.0665e-03 > 5e-3",
+        "Trapezoidal qd defect 1.0892e-01 > 1e-1",
+        "GRF physics realizability mismatch: 2418.84 N > 2.5 N",
+        "Pelvis residual force mismatch: 2418.85 N > 2.5 N",
+        "Pelvis residual moment mismatch: 2238.68 Nm > 1.2 Nm",
+        "Joint moments physics mismatch: 1512.10 Nm > 1.2 Nm",
+        "JCF physics realizability mismatch: 427.74 N > 2.5 N",
+        "MCF physics realizability mismatch: 6698.34 N > 2.5 N",
+        "Muscle static equilibrium RMS in stance 316.09 Nm > 8.0 Nm",
+        "Swing-phase ghost vertical GRF 36.27 N > 35.0 N"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=7.5694 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=11.7406 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=71.5138 > 6.1",
+        "Per-regime worst-case moment_10dof_mae_bwht=14.4051 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=1330.1384 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=1004.9257 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=8.0684 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=2.0143 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 71.51382,
+        "grf_3d_mae_bw": 73.47999,
+        "cop_2d_mae_cm": 2.55976,
+        "ik_rms_deg": 1.20551,
+        "moment_10dof_mae_bwht": 14.40512,
+        "kam_peak_err_bwht": 11.74064,
+        "pelvis_res_force_n": 1330.13838,
+        "pelvis_res_moment_nm": 1004.92574,
+        "jcf_mean_mae_bw": 8.06844,
+        "mcf_mae_bw": 2.01435,
+        "mcf_peak_err_bw": 7.56941
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.005067,
+        "qd_trap_err": 0.108916,
+        "grf_disc_n": 2418.842667,
+        "res_f_disc_n": 2418.849615,
+        "res_m_disc_nm": 2238.676715,
+        "mom_disc_nm": 1512.102285,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.01,
+        "foot_min_y_m": 0.009867,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 427.740877,
+        "mcf_disc_n": 6698.341494,
+        "musc_eq_stance_rms_nm": 316.087965,
+        "swing_ghost_fy_n": 36.266059
+      }
+    },
+    {
+      "id": "reg06_treadmill_slow_rot_r",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "trajectory_sha256": "397142a8422fb0bae3d6d2728702c4acf1cf018d1ededcd8fee366a18faf15c5",
+      "runtime_sec": 0.53,
+      "invariant_errors": [
+        "Trapezoidal q defect 9.7823e-03 > 5e-3",
+        "Trapezoidal qd defect 1.5266e-01 > 1e-1",
+        "GRF physics realizability mismatch: 2201.27 N > 2.5 N",
+        "Pelvis residual force mismatch: 2201.35 N > 2.5 N",
+        "Pelvis residual moment mismatch: 2172.31 Nm > 1.2 Nm",
+        "Joint moments physics mismatch: 1843.34 Nm > 1.2 Nm",
+        "JCF physics realizability mismatch: 430.55 N > 2.5 N",
+        "MCF physics realizability mismatch: 9985.11 N > 2.5 N",
+        "Muscle static equilibrium RMS in stance 366.99 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=10.1881 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=28.6608 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=24.4330 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=19.2928 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=7.3248 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=624.2101 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=539.7603 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=7.8198 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=5.8931 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 24.43304,
+        "grf_3d_mae_bw": 36.86306,
+        "cop_2d_mae_cm": 19.29278,
+        "ik_rms_deg": 1.19863,
+        "moment_10dof_mae_bwht": 7.32482,
+        "kam_peak_err_bwht": 28.66076,
+        "pelvis_res_force_n": 624.21012,
+        "pelvis_res_moment_nm": 539.76029,
+        "jcf_mean_mae_bw": 7.8198,
+        "mcf_mae_bw": 5.89313,
+        "mcf_peak_err_bw": 10.18809
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.009782,
+        "qd_trap_err": 0.152663,
+        "grf_disc_n": 2201.274138,
+        "res_f_disc_n": 2201.354383,
+        "res_m_disc_nm": 2172.306224,
+        "mom_disc_nm": 1843.335831,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.022129,
+        "foot_min_y_m": 0.01591,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 430.553115,
+        "mcf_disc_n": 9985.108606,
+        "musc_eq_stance_rms_nm": 366.992717,
+        "swing_ghost_fy_n": 0.02281
+      }
+    },
+    {
+      "id": "reg07_heading_145_study_l",
+      "family": "F3_heading_offsets_units",
+      "passed": false,
+      "trajectory_sha256": "924e4a3ae8296bb69668a8bc2e92d126a3b78bf37bd4083132a789dccb4c83d0",
+      "runtime_sec": 0.286,
+      "invariant_errors": [
+        "Trapezoidal q defect 5.2913e-03 > 5e-3",
+        "Trapezoidal qd defect 1.0149e-01 > 1e-1"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case kam_peak_err_bwht=2.1554 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=65.5430 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=27.5594 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=2.2071 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=575.4664 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=184.4970 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=1.3103 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=1.3167 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 65.54302,
+        "grf_3d_mae_bw": 26.79377,
+        "cop_2d_mae_cm": 27.55939,
+        "ik_rms_deg": 1.17048,
+        "moment_10dof_mae_bwht": 2.20706,
+        "kam_peak_err_bwht": 2.15536,
+        "pelvis_res_force_n": 575.46641,
+        "pelvis_res_moment_nm": 184.49697,
+        "jcf_mean_mae_bw": 1.31025,
+        "mcf_mae_bw": 1.31675,
+        "mcf_peak_err_bw": 0.00554
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.005291,
+        "qd_trap_err": 0.101492,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.01,
+        "foot_min_y_m": 0.024175,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 1.1e-05,
+        "swing_ghost_fy_n": 3e-06
+      }
+    },
+    {
+      "id": "reg08_heading_m95_offrem_r",
+      "family": "F3_heading_offsets_units",
+      "passed": false,
+      "runtime_sec": 0.162,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: KeyError: \"None of ['r_calc_study', 'r_calc'] found in markers.\"",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg09_severe_vertical_drift_l",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "trajectory_sha256": "559c4e5797f0ef362126b1480dfdb11001e27841c16e6d870c2b01a8c7924039",
+      "runtime_sec": 0.22,
+      "invariant_errors": [
+        "Trapezoidal q defect 8.0956e-03 > 5e-3",
+        "Trapezoidal qd defect 1.4496e-01 > 1e-1",
+        "Muscle static equilibrium RMS in stance 9.58 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=4.4704 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=6.4111 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=64.7411 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=96.0212 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=3.1022 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=681.9973 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=202.9937 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=2.8766 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=1.8389 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 64.7411,
+        "grf_3d_mae_bw": 30.54393,
+        "cop_2d_mae_cm": 96.02122,
+        "ik_rms_deg": 1.26807,
+        "moment_10dof_mae_bwht": 3.10218,
+        "kam_peak_err_bwht": 6.41112,
+        "pelvis_res_force_n": 681.99732,
+        "pelvis_res_moment_nm": 202.99369,
+        "jcf_mean_mae_bw": 2.87664,
+        "mcf_mae_bw": 1.83893,
+        "mcf_peak_err_bw": 4.47037
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.008096,
+        "qd_trap_err": 0.144956,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.01,
+        "foot_min_y_m": 0.022429,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 9.580379,
+        "swing_ghost_fy_n": 1.1e-05
+      }
+    },
+    {
+      "id": "reg10_compliant_shoe_r",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "trajectory_sha256": "b52f0ad1183fef32aebdf786ebba62af200741326674fabd485165d7ea40d050",
+      "runtime_sec": 0.579,
+      "invariant_errors": [
+        "Trapezoidal q defect 5.6231e-03 > 5e-3",
+        "Muscle static equilibrium RMS in stance 59.61 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=5.7751 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=11.9602 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=17.1024 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=3.8637 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=5.5253 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=574.6141 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=532.1126 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=4.6868 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=2.3587 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 17.10238,
+        "grf_3d_mae_bw": 26.61828,
+        "cop_2d_mae_cm": 3.86366,
+        "ik_rms_deg": 1.2716,
+        "moment_10dof_mae_bwht": 5.5253,
+        "kam_peak_err_bwht": 11.96024,
+        "pelvis_res_force_n": 574.61406,
+        "pelvis_res_moment_nm": 532.11258,
+        "jcf_mean_mae_bw": 4.6868,
+        "mcf_mae_bw": 2.35873,
+        "mcf_peak_err_bw": 5.77514
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.005623,
+        "qd_trap_err": 0.097618,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.021917,
+        "foot_min_y_m": 0.008874,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 59.607719,
+        "swing_ghost_fy_n": 23.638677
+      }
+    },
+    {
+      "id": "reg11_rigid_barefoot_l",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "trajectory_sha256": "efc2c2d319a82354c3665980b57b2c9839d05f59eb8038536b3b6c81be9cfae3",
+      "runtime_sec": 0.184,
+      "invariant_errors": [
+        "Foot-floor tunneling violation: min_foot_y=-0.0004 m < 0.0",
+        "Muscle static equilibrium RMS in stance 222.60 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=7.0714 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=30.6233 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=71.5163 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=3.8391 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=15.0589 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=1063.1443 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=888.0206 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=9.0880 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=3.2504 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 71.51629,
+        "grf_3d_mae_bw": 82.53577,
+        "cop_2d_mae_cm": 3.83907,
+        "ik_rms_deg": 1.11037,
+        "moment_10dof_mae_bwht": 15.05894,
+        "kam_peak_err_bwht": 30.62326,
+        "pelvis_res_force_n": 1063.14432,
+        "pelvis_res_moment_nm": 888.02055,
+        "jcf_mean_mae_bw": 9.08802,
+        "mcf_mae_bw": 3.25041,
+        "mcf_peak_err_bw": 7.07138
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.004202,
+        "qd_trap_err": 0.083368,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.026745,
+        "foot_min_y_m": -0.000353,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 222.601307,
+        "swing_ghost_fy_n": -0.000497
+      }
+    },
+    {
+      "id": "reg12_ml_swing_spikes_r",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "trajectory_sha256": "d2cf08b50494bbebae2029a1ab922c04260603cb70a1e84bde3673d869ab5b58",
+      "runtime_sec": 0.518,
+      "invariant_errors": [
+        "Trapezoidal q defect 8.4012e-03 > 5e-3",
+        "Trapezoidal qd defect 1.2425e-01 > 1e-1",
+        "Muscle static equilibrium RMS in stance 125.49 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=10.4587 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=25.1482 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=45.8947 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=3.8642 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=7.0854 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=687.0031 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=449.8162 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=4.3897 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=4.3472 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 45.89472,
+        "grf_3d_mae_bw": 39.32994,
+        "cop_2d_mae_cm": 3.86423,
+        "ik_rms_deg": 1.15354,
+        "moment_10dof_mae_bwht": 7.08535,
+        "kam_peak_err_bwht": 25.14817,
+        "pelvis_res_force_n": 687.00309,
+        "pelvis_res_moment_nm": 449.81616,
+        "jcf_mean_mae_bw": 4.38973,
+        "mcf_mae_bw": 4.34715,
+        "mcf_peak_err_bw": 10.45874
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.008401,
+        "qd_trap_err": 0.124253,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.01,
+        "foot_min_y_m": 0.007668,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 125.494048,
+        "swing_ghost_fy_n": 5e-06
+      }
+    },
+    {
+      "id": "reg13_ml_scale_cop_bias_l",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "trajectory_sha256": "dfc4cb923eec2bdf91c51f4ce940356686296e1d3b57f6bb6d7a012922bb67c1",
+      "runtime_sec": 0.26,
+      "invariant_errors": [
+        "Trapezoidal q defect 1.0846e-02 > 5e-3",
+        "Trapezoidal qd defect 2.3293e-01 > 1e-1",
+        "Muscle static equilibrium RMS in stance 88.89 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=10.2767 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=30.8070 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=51.8911 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=14.5930 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=4.6618 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=658.9764 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=266.1022 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=2.8853 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=2.6594 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 51.89115,
+        "grf_3d_mae_bw": 34.51415,
+        "cop_2d_mae_cm": 14.593,
+        "ik_rms_deg": 1.26292,
+        "moment_10dof_mae_bwht": 4.66182,
+        "kam_peak_err_bwht": 30.80703,
+        "pelvis_res_force_n": 658.97639,
+        "pelvis_res_moment_nm": 266.10216,
+        "jcf_mean_mae_bw": 2.88532,
+        "mcf_mae_bw": 2.65943,
+        "mcf_peak_err_bw": 10.27667
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.010846,
+        "qd_trap_err": 0.232931,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.01,
+        "foot_min_y_m": 0.017614,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 88.892715,
+        "swing_ghost_fy_n": 0.006448
+      }
+    },
+    {
+      "id": "reg14_ml_combined_tm_r",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "trajectory_sha256": "fb64746660188f8fca85296aecf79dde22ff86b9784fe206dc9534b75ab0363b",
+      "runtime_sec": 0.599,
+      "invariant_errors": [
+        "Trapezoidal q defect 6.2262e-03 > 5e-3",
+        "Trapezoidal qd defect 1.0732e-01 > 1e-1",
+        "GRF physics realizability mismatch: 3067.34 N > 2.5 N",
+        "Pelvis residual force mismatch: 3067.34 N > 2.5 N",
+        "Pelvis residual moment mismatch: 3071.98 Nm > 1.2 Nm",
+        "Joint moments physics mismatch: 1511.35 Nm > 1.2 Nm",
+        "JCF physics realizability mismatch: 75.26 N > 2.5 N",
+        "MCF physics realizability mismatch: 10120.46 N > 2.5 N",
+        "Muscle static equilibrium RMS in stance 196.25 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=10.0850 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=24.7693 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=66.4613 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=31.5742 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=4.7595 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=874.6981 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=548.4726 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=3.8795 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=4.0125 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 66.46134,
+        "grf_3d_mae_bw": 37.24949,
+        "cop_2d_mae_cm": 31.57421,
+        "ik_rms_deg": 1.33328,
+        "moment_10dof_mae_bwht": 4.75945,
+        "kam_peak_err_bwht": 24.76935,
+        "pelvis_res_force_n": 874.69815,
+        "pelvis_res_moment_nm": 548.47255,
+        "jcf_mean_mae_bw": 3.87953,
+        "mcf_mae_bw": 4.01254,
+        "mcf_peak_err_bw": 10.08498
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.006226,
+        "qd_trap_err": 0.107316,
+        "grf_disc_n": 3067.338243,
+        "res_f_disc_n": 3067.338319,
+        "res_m_disc_nm": 3071.981807,
+        "mom_disc_nm": 1511.350189,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.032923,
+        "foot_min_y_m": 0.01532,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 75.255542,
+        "mcf_disc_n": 10120.458343,
+        "musc_eq_stance_rms_nm": 196.253687,
+        "swing_ghost_fy_n": 0.0
+      }
+    },
+    {
+      "id": "reg15_varus_crouch_l",
+      "family": "F6_pathological_retraining",
+      "passed": false,
+      "trajectory_sha256": "e9b5155781ca427953ecd32624996110e0430a186de81ffe57b86bad5a8f6d92",
+      "runtime_sec": 0.286,
+      "invariant_errors": [
+        "Trapezoidal q defect 9.2666e-03 > 5e-3",
+        "Trapezoidal qd defect 1.2192e-01 > 1e-1",
+        "Muscle static equilibrium RMS in stance 103.34 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=6.9046 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=15.1038 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=45.9933 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=15.1615 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=5.3883 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=655.6623 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=447.8814 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=4.4733 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=3.0679 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 45.9933,
+        "grf_3d_mae_bw": 37.86238,
+        "cop_2d_mae_cm": 15.16153,
+        "ik_rms_deg": 1.20711,
+        "moment_10dof_mae_bwht": 5.38834,
+        "kam_peak_err_bwht": 15.10383,
+        "pelvis_res_force_n": 655.66229,
+        "pelvis_res_moment_nm": 447.88137,
+        "jcf_mean_mae_bw": 4.47326,
+        "mcf_mae_bw": 3.06785,
+        "mcf_peak_err_bw": 6.90462
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.009267,
+        "qd_trap_err": 0.121919,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.01,
+        "foot_min_y_m": 0.007731,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 103.343116,
+        "swing_ghost_fy_n": 0.00015
+      }
+    },
+    {
+      "id": "reg16_toe_out_antalgic_r",
+      "family": "F6_pathological_retraining",
+      "passed": false,
+      "trajectory_sha256": "13e699a89b025beba53b9270326b42fafd22d48c94e18e4ed0c462023ffbe175",
+      "runtime_sec": 0.518,
+      "invariant_errors": [
+        "Trapezoidal q defect 6.2704e-03 > 5e-3",
+        "Trapezoidal qd defect 1.0706e-01 > 1e-1",
+        "Foot-floor tunneling violation: min_foot_y=-0.0080 m < 0.0",
+        "Muscle static equilibrium RMS in stance 299.20 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=16.4669 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=44.4415 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=131.6230 > 6.1",
+        "Per-regime worst-case cop_2d_mae_cm=3.6042 > 3.35",
+        "Per-regime worst-case moment_10dof_mae_bwht=21.2923 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=1894.4437 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=1313.3075 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=10.4445 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=6.6069 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 131.62299,
+        "grf_3d_mae_bw": 125.52966,
+        "cop_2d_mae_cm": 3.60422,
+        "ik_rms_deg": 1.26602,
+        "moment_10dof_mae_bwht": 21.29227,
+        "kam_peak_err_bwht": 44.44147,
+        "pelvis_res_force_n": 1894.44374,
+        "pelvis_res_moment_nm": 1313.30751,
+        "jcf_mean_mae_bw": 10.44446,
+        "mcf_mae_bw": 6.60688,
+        "mcf_peak_err_bw": 16.46694
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.00627,
+        "qd_trap_err": 0.107058,
+        "grf_disc_n": 0.0,
+        "res_f_disc_n": 0.0,
+        "res_m_disc_nm": 0.0,
+        "mom_disc_nm": 0.0,
+        "cop_disc_cm": 0.0,
+        "knee_min_rad": 0.020497,
+        "foot_min_y_m": -0.008014,
+        "act_min": 0.01,
+        "act_max": 1.0,
+        "jcf_disc_n": 0.0,
+        "mcf_disc_n": 0.0,
+        "musc_eq_stance_rms_nm": 299.200813,
+        "swing_ghost_fy_n": -0.0
+      }
+    },
+    {
+      "id": "pooled_vgrf_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 3.36,
+      "errors": [
+        "Pooled mean vgrf_mae_bw unavailable (only 15/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_grf_3d_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 2.0,
+      "errors": [
+        "Pooled mean grf_3d_mae_bw unavailable (only 15/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_cop_2d_mae_cm",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 1.9,
+      "errors": [
+        "Pooled mean cop_2d_mae_cm unavailable (only 15/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_ik_rms_deg",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 1.81,
+      "errors": [
+        "Pooled mean ik_rms_deg unavailable (only 15/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_moment_10dof_mae_bwht",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.481,
+      "errors": [
+        "Pooled mean moment_10dof_mae_bwht unavailable (only 15/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_kam_peak_err_bwht",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.425,
+      "errors": [
+        "Pooled mean kam_peak_err_bwht unavailable (only 15/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_pelvis_res_force_n",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 3.0,
+      "errors": [
+        "Pooled mean pelvis_res_force_n unavailable (only 15/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_pelvis_res_moment_nm",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.525,
+      "errors": [
+        "Pooled mean pelvis_res_moment_nm unavailable (only 15/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_jcf_mean_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.3,
+      "errors": [
+        "Pooled mean jcf_mean_mae_bw unavailable (only 15/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_mcf_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.224,
+      "errors": [
+        "Pooled mean mcf_mae_bw unavailable (only 15/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_mcf_peak_err_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.33,
+      "errors": [
+        "Pooled mean mcf_peak_err_bw unavailable (only 15/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "check_peak_memory_budget",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "peak_rss_gib": 0.7776,
+      "limit_gib": 3.0,
+      "errors": []
+    }
+  ]
+}

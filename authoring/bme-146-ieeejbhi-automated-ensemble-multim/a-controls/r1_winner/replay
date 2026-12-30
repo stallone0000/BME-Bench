@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+a=$(realpath "$(dirname "$0")/../..")
+id=${a##*/}
+archive=$(realpath "$a/../../easy-pool/${id}__round-1")
+mkdir -p "$a/runs-r2/archived"
+docker run --rm --network none --cpus 2 --memory 3g --memory-swap 3g \
+ -v "$archive/tests:/tests:ro" -v "$archive/environment:/archive:ro" \
+ -v "$a/a-controls:/controls:ro" -v "$a/runs-r2/archived:/saved" \
+ "bmebench-a-$id:r2" bash -ec 'cp -r /archive/. /workspace/; /controls/r1_winner/run; /tests/test.sh; cp /logs/verifier/* /saved; cat /saved/reward.txt' | tee "$a/runs-r2/archived/run.log"

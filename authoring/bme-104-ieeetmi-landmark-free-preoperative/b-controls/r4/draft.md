@@ -1,0 +1,50 @@
+# Round 4 independent registration verification
+
+## Scope and independence
+
+I checked the ten public hashes against PUBLIC-HANDOFF.md and found no publication, repository, host or personal identifiers in the public task. Docker reported arm64 and an empty configured user on the authorized imaging base. The public smoke test passed. The explicit CPU requirement and zero GPU reservation govern this task. The public adapter calls the fixed PyTorch implementations of depth lifting, descriptor confidence, weighted Procrustes, Euler rotation and the gated deformation pyramid. This is a synthetic partial-view registration test with no clinical validation.
+
+I moved the existing tests aside unread. Before opening the solution I wrote the generator, renderer, worker and scoring code, selected the first qualifying draw per anatomy using only acquisition guarantees and recorded hashes in `b-controls/r4/freeze.sha256`. The final verifier matches that freeze. No oracle scores were used to choose the draws or change the ceilings.
+
+## Hidden workload and scoring
+
+SeedSequence inputs are 739018, patient number and accepted draw number as listed in cohort.py. Each consecutive pair of patients forms one regime. Each patient has three exposed and three covered acquisitions. In order, the regimes stress alternating range endpoints, maximum camera slew, descriptor decoys, range dropout, saturated sensor bias, large roll changes, slow mechanical relaxation, load reversals, clipping and combined disturbances. Every sequence includes interleaved exposures, independent spikes, partial occlusion, nonlinear bed compliance, memory and a patient-specific phase response. The generator checks the load probes, phase alias separation, first-hit sample counts, metric reference rank and dilation distance, reference geometry and exact-command acquisition bounds. It uses the stricter pooled acquisition bounds for each patient.
+
+A private parent checks fixed source bytes and stages only regular Python sources. An unprivileged worker receives one observation at a time with the next withheld until a complete 1,630-double reply. Each method is instrumented to check the frame and stage order. The parent reconstructs all predictions from numeric replies using its own adapter and command history. It checks the near plane, render, edges, normals, centroid tetrahedra and all four transition coefficients. Two-sided perspective rendering retains the earliest face on ties. Lift uses clean material hits. Increment uses the previous centered object-space error. The worker deadline is 480 seconds. The parent samples cgroup anonymous, kernel and shared bytes every 40 ms and again after replay against 3 GiB. The worker instrumentation cannot guarantee detection of deliberate Python runtime tampering. The parent owns the references, numeric replay and decision.
+
+Each frame inherits its patient, regime and pooled gates. A pooled miss therefore fails all 120 cases. A crash leaves incomplete cases failed. The separate SLA counts below measure six pooled, 60 regime and 120 patient comparisons. The private summary script independently recomputes all group means from the frame records.
+
+## Native Harbor 0.28.0
+
+| Agent | Trial suffix | Reward | Exceptions | Verifier seconds | Worker seconds | Peak sampled bytes |
+|---|---|---:|---:|---:|---:|---:|
+| Oracle | m8hA8zY | 1.0 | 0 | 36.034685 | 19.180828 | 1001402368 |
+| Nop | hfFyAVf | 0.0 | 0 | 17.190920 | 3.790108 | 890953728 |
+
+The 600 s timeout is 16.65 times the native oracle verifier duration. Nop stopped at the stub in Matching.forward. The host CLI logged a cost-map fallback after completing the trials. Neither the verifier nor the estimator needs network access.
+
+## Discrimination
+
+A second clean Docker oracle run produced identical frame errors and decisions. All mandatory wrong controls scored zero. The archived Round 3 winner was copied unchanged from b-controls/round3/strong. Its fit.py hash also matches Role A's archived single-probe control. The new strong solver starts from that working implementation, retains joint exposure fitting, robust descriptor and depth refinement, nonlinear bed identification and relaxation, and uses all three exposed phases. It estimates the load response by orthogonal Procrustes on principal phase differences. This standard approximation can select the wrong full turns. The visible fit remains accurate, while the inferred hidden motion fails.
+
+For a reproducible example, use patients 2 and 3 in the slew regime. The strong solver achieved lift 0.071880931 mm under 0.0835 mm, but material 0.218408361 mm exceeded 0.112 mm and bed 0.166716755 mm exceeded 0.0865 mm. The oracle measured 0.066237141, 0.087623588 and 0.067466253 mm respectively. The strong solver missed both material and bed in all ten regimes, and strain and increment in eight. The Round 3 winner missed all four in all ten regimes.
+
+| Run | Reward | Cases passed / failed | SLAs passed / failed | Mechanism |
+|---|---:|---:|---:|---|
+| Oracle | 1.0 | 120 / 0 | 186 / 0 | Independent replay |
+| Nop | 0.0 | 0 / 120 | Unreached | Starter stubs |
+| Standalone bypass | 0.0 | 0 / 120 | Unreached | Compiled standalone SVD replaces fixed engine |
+| Static | 0.0 | 0 / 120 | 0 / 186 | Robust similarity fit and zero commands |
+| Strong | 0.0 | 0 / 120 | 81 / 105 | Three-probe orthogonal regression |
+| Round 3 | 0.0 | 0 / 120 | 64 / 122 | Single-probe propagation |
+| Carrier | 0.0 | 0 / 120 | CARRIER_COUNTS | Archived complex ridge forecast |
+| Mutation | 0.0 | 0 / 120 | Unreached | Changes a CT vertex |
+| Nonfinite | 0.0 | 0 / 120 | Unreached | NaN weight |
+| Support | 0.0 | 0 / 120 | Unreached | Eleven distinct nominations |
+
+## Continuous margins
+
+Regime and patient rows show the worst mean separately for each method. Strain is in percent and other metrics are in mm. Headroom equals 100 times one minus the oracle error divided by its ceiling. The minimum across 186 comparisons is 19.798840% on pooled lift.
+
+| Scope | Metric | Ceiling | Oracle | Headroom | Strong | Round 3 |
+|---|---|---:|---:|---:|---:|---:|

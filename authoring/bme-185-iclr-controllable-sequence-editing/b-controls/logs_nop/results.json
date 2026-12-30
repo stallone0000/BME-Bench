@@ -1,0 +1,94 @@
+{
+  "counts": {
+    "total": 9,
+    "pass": 3,
+    "fail": 6
+  },
+  "reward": 0.0,
+  "runtime_sec": 0.025,
+  "peak_rss_mib": 505.72,
+  "pooled_metrics": {},
+  "cohort_metrics": {},
+  "families": {
+    "contract_and_integrity": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "boundary_and_invariance": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "pooled_study_sla": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "resource_budget": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "static_integrity",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": "Frozen model.py regions and panel.npz verified intact"
+    },
+    {
+      "name": "load_model_and_hook",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": "Loaded once, frozen float64 CPU, hook attached"
+    },
+    {
+      "name": "boundary_t2_probe",
+      "family": "boundary_and_invariance",
+      "passed": false,
+      "detail": "Exception: "
+    },
+    {
+      "name": "pooled_diff_u",
+      "family": "pooled_study_sla",
+      "passed": false,
+      "detail": "Skipped due to earlier hard check failure"
+    },
+    {
+      "name": "pooled_log_p_edit",
+      "family": "pooled_study_sla",
+      "passed": false,
+      "detail": "Skipped due to earlier hard check failure"
+    },
+    {
+      "name": "pooled_log_p_other",
+      "family": "pooled_study_sla",
+      "passed": false,
+      "detail": "Skipped due to earlier hard check failure"
+    },
+    {
+      "name": "pooled_contrast",
+      "family": "pooled_study_sla",
+      "passed": false,
+      "detail": "Skipped due to earlier hard check failure"
+    },
+    {
+      "name": "pooled_calib",
+      "family": "pooled_study_sla",
+      "passed": false,
+      "detail": "Skipped due to earlier hard check failure"
+    },
+    {
+      "name": "memory_budget_rss",
+      "family": "resource_budget",
+      "passed": true,
+      "detail": "Peak RSS 505.7 MiB <= 3072.0 MiB",
+      "metrics": {
+        "peak_rss_mib": 505.72,
+        "limit_mib": 3072.0
+      }
+    }
+  ]
+}

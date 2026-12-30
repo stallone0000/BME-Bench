@@ -1,0 +1,13 @@
+#!/bin/bash
+# Full RF and slice physics. Choose the lower-residual prediction or corrected
+# navigator pose for a single joint iterated Gaussian update at each arrival.
+set -eu
+cd /workspace
+cp /controls/r2/joint.py inverse.py
+sed -i '/^    def forward_decoder/,$d' volume.py
+cat >> volume.py <<'PY'
+    def forward_decoder(self, y, packet):
+        from inverse import recover
+        fields = recover(y.numpy(), packet)
+        return self.patchify(torch.from_numpy(fields[:,None]).contiguous())
+PY

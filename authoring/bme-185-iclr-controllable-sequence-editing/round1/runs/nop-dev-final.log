@@ -1,0 +1,63 @@
+Traceback (most recent call last):
+  File "/tests/verify_submission.py", line 287, in <module>
+    if sys.argv[1]=='worker': worker()
+                              ^^^^^^^^
+  File "/tests/verify_submission.py", line 167, in worker
+    out=net.reconstruct(b)
+        ^^^^^^^^^^^^^^^^^^
+  File "/workspace/model.py", line 81, in reconstruct
+    raise NotImplementedError
+NotImplementedError
+Traceback (most recent call last):
+  File "/tests/verify_submission.py", line 250, in main
+    a=run(0,True)
+      ^^^^^^^^^^^
+  File "/tests/verify_submission.py", line 217, in run
+    result=request(b)
+           ^^^^^^^^^^
+  File "/tests/verify_submission.py", line 210, in request
+    require(answer is not None,'worker exited before returning output')
+  File "/tests/verify_submission.py", line 147, in require
+    if not ok: raise RuntimeError(msg)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: worker exited before returning output
+{
+  "counts": {
+    "total": 2,
+    "pass": 1,
+    "fail": 1
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "probe": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "integrity",
+      "family": "integrity",
+      "passed": true,
+      "detail": "frozen regions and checkpoint",
+      "metrics": {}
+    },
+    {
+      "name": "execution",
+      "family": "probe",
+      "passed": false,
+      "detail": "RuntimeError('worker exited before returning output')",
+      "metrics": {}
+    }
+  ],
+  "runtime_sec": 0.914215911179781
+}
+reward=0.0
+peak=606511104
+elapsed_ns=2392773040

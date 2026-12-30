@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+T="$(realpath "../../tasks/$id")"
+tests="$T/tests"
+case "$1" in
+oracle) src="$T/solution"; step="bash /solution/solve.sh";;
+nop) src="$PWD/a-controls/nop"; step=":";;
+replay) src="$PWD/a-controls/r0_winner"; step='cp /solution/*.py /workspace'; tests="$PWD/../../easy-pool/${id}__round-0/tests";;
+*) src="$PWD/a-controls/$1"; step='cp /solution/*.py /workspace';;
+esac
+name="qualification-186-r1-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
+  --name "$name" --memory=3g --memory-swap=3g --network=none \
+  -v "$tests:/tests:ro" -v "$src:/solution:ro" -v "$PWD/check:/check:ro" \
+  "bmebench-a-$id:r1" bash -ec "$step; ${2:-bash /tests/test.sh}; if test -f /logs/verifier/results.json; then cat /logs/verifier/results.json; echo; cat /logs/verifier/reward.txt; fi; cat /sys/fs/cgroup/memory.peak"

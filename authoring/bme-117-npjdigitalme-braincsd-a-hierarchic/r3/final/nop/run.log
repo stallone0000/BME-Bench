@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 70, in <module>
+    run()
+  File "/tests/worker.py", line 56, in run
+    outputs = reconstruct(signal,scan)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/acquisition.py", line 49, in reconstruct
+    series, context = engine.coff(signal, scan)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/worker.py", line 50, in tracked
+    return original(self,*args,**kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Connect_gen.py", line 34, in coff
+    mask_flatten = mask.view(-1)
+                   ^^^^^^^^^
+AttributeError: 'dict' object has no attribute 'view'
+Traceback (most recent call last):
+  File "/tests/evaluate.py", line 97, in <module>
+    evaluate()
+  File "/tests/evaluate.py", line 72, in evaluate
+    outputs = [read(TV)]+[read((6,V,V)) for _ in range(3)]
+               ^^^^^^^^
+  File "/tests/evaluate.py", line 56, in read
+    assert len(buf)==np.prod(shape)*8, 'model worker exited or returned incomplete data'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: model worker exited or returned incomplete data
+{'total': 1, 'pass': 0, 'fail': 1} 474066944 5.43616982921958
+0.0

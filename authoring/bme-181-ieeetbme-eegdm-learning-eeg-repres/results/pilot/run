@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+id=${a##*/}
+t=$(realpath "$a/../../tasks/$id")
+control=${1:-oracle}
+seed=${2:-8142991}
+count=${3:-16}
+docker run --rm --network none --cpus 2 --memory=3g --memory-swap=3g -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" "bmebench-a-$id:dev" bash -ec '
+if [ "$1" = oracle ]; then /solution/solve.sh; else bash /controls/"$1".sh; fi
+ret=0
+if [ "$2" = default ]; then bash /tests/test.sh; cat /logs/verifier/reward.txt
+else python3 -B -c "import sys;sys.path.insert(0,\"/tests\"); import verify;verify.REPEATS=$3;print(float(verify.main($2)))" || ret=$?; fi
+cat /sys/fs/cgroup/memory.peak
+exit $ret' -- "$control" "$seed" "$count"

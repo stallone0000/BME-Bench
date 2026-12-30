@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+t=$(realpath "$a/../../tasks/$(basename "$a")")
+tests="$t/tests"
+if [ "${2:-dev}" != dev ]; then
+ tests="$a/$2"
+ mkdir -p "$tests"
+ cp "$t"/tests/* "$tests"/
+ sed -i "s/^SEED = .*/SEED = $2/" "$tests/verify.py"
+fi
+path="$a/a-controls/$1"
+if [ "$1" = oracle ]; then path="$t/solution"; fi
+docker run --rm --network none --memory 3g --memory-swap 3g --cpus 2 \
+ -v "$path:/solution:ro" -v "$tests:/tests:ro" "bmebench-a-$(basename "$a"):dev" \
+ bash -ec 'bash /solution/solve.sh; bash /tests/test.sh; cat /sys/fs/cgroup/memory.peak'

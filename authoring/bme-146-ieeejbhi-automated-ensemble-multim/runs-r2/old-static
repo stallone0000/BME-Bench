@@ -1,0 +1,115 @@
+#!/bin/bash
+set -eu
+cd /workspace
+/solution/solve.sh
+
+# Decoupled / static control: exact calibration + exact baseline IG,
+# first-moment-only capped review reducer (ignores variances & cross-modal covariances),
+# and static ensemble weights with uncoupled ACI in ClinicSession.
+cat /solution/calibration.py > /workspace/src/ensemble.py
+cat >> /workspace/src/ensemble.py <<'PY'
+
+def _proj_cap(y, cap):
+    lo, hi = float(y.min()) - cap, float(y.max())
+    for _ in range(52):
+        mid = 0.5 * (lo + hi)
+        if np.clip(y - mid, 0.0, cap).sum() > 1.0:
+            lo = mid
+        else:
+            hi = mid
+    w = np.clip(y - 0.5 * (lo + hi), 0.0, cap)
+    return w / w.sum()
+
+
+def reduce_panel(probability, attribution, mass, k, max_weight):
+    """Decoupled first-moment-only greedy + capped projection (ignores variance & cross-modal covariance)."""
+    n = len(mass)
+    k = min(int(k), n)
+    cap = float(max_weight)
+    info = build_audit_blocks(probability, attribution, mass)
+    X_mean = np.hstack((info["Qs"], info["Rs"], info["Ss"], info["Cs"]))
+    norms2 = np.einsum("ij,ij->i", X_mean, X_mean)
+    idx = [int(np.argmin(norms2))]
+    w = np.array([1.0], dtype=np.float64)
+    for _ in range(1, k):
+        res = w @ X_mean[idx]
+        dots = X_mean @ res
+        r2 = float(res @ res)
+        denom = np.maximum(norms2 + r2 - 2.0 * dots, 1e-15)
+        a = np.clip((r2 - dots) / denom, 0.0, 1.0)
+        vals = (1.0 - a) ** 2 * r2 + 2.0 * a * (1.0 - a) * dots + a ** 2 * norms2
+        vals[idx] = np.inf
+        idx.append(int(np.argmin(vals)))
+        Z = X_mean[idx]
+        G = Z @ Z.T + 1e-10 * np.eye(len(idx))
+        sol = np.linalg.solve(G, np.ones(len(idx)))
+        w = _proj_cap(sol / sol.sum(), min(1.0, max(cap, 1.0 / len(idx) + 1e-6)))
+    out = np.zeros(n, dtype=np.float64)
+    out[idx] = _proj_cap(w, cap)
+    return out
+
+
+def _raps_dec(probs, y_true=None, lam=0.02):
+    order = np.argsort(-probs, axis=-1)
+    sorted_p = np.take_along_axis(probs, order, axis=-1)
+    csum = np.cumsum(sorted_p, axis=-1)
+    ranks = np.argsort(order, axis=-1)
+    scores = np.take_along_axis(csum, ranks, axis=-1) + lam * ranks
+    if y_true is not None:
+        return scores[np.arange(len(y_true)), y_true]
+    return scores
+
+
+class ClinicSession:
+    """Static pre-shift ensemble weights with uncoupled ACI and uniform pacing."""
+
+    def __init__(self, val_preds, val_labels, num_days, budget, daily_cap, alpha, feedback_lag):
+        self.w0 = search_weights(val_preds, val_labels)
+        self.daily_cap = int(daily_cap)
+        self.alpha = float(alpha)
+        self.alpha_t = float(alpha)
+        val_mm = np.tensordot(self.w0, val_preds, axes=(0, 0))
+        val_ch = np.asarray(val_preds[0], dtype=np.float64)
+        self.nc_mm = _raps_dec(val_mm, val_labels)[-80:].tolist()
+        self.nc_ch = _raps_dec(val_ch, val_labels)[-80:].tolist()
+        self._pending = {}
+
+    def observe_feedback(self, day, labels):
+        day = int(day)
+        if day not in self._pending:
+            return
+        rec = self._pending.pop(day)
+        y_ep = np.asarray(labels, dtype=np.int64)
+        set_ep = rec["pred_set"]
+        cov = np.mean([1.0 if set_ep[i, y_ep[i]] else 0.0 for i in range(len(y_ep))])
+        self.alpha_t = float(np.clip(self.alpha_t + 0.12 * (self.alpha - (1.0 - cov)), 0.005, 0.35))
+
+    def select_acquisitions(self, day, chart, chart_probs, remaining_budget, remaining_days):
+        m = len(chart_probs)
+        max_today = min(self.daily_cap, int(remaining_budget), m)
+        acq = np.zeros(m, dtype=bool)
+        n_take = min(max_today, int(round(int(remaining_budget) / max(1, int(remaining_days)))))
+        if n_take > 0:
+            ent = -np.sum(chart_probs * np.log(np.clip(chart_probs, 1e-12, 1.0)), axis=1)
+            acq[np.argsort(-ent, kind="stable")[:n_take]] = True
+        return acq
+
+    def predict_day(self, day, chart, chart_probs, acquired, member_probs):
+        acq = np.asarray(acquired, dtype=bool)
+        prob = np.asarray(chart_probs, dtype=np.float64).copy()
+        idx_a = np.flatnonzero(acq)
+        if len(idx_a) > 0:
+            prob[idx_a] = np.tensordot(self.w0, member_probs, axes=(0, 0))
+        qt_mm = float(np.quantile(self.nc_mm, np.clip(1.0 - self.alpha_t, 0.0, 1.0)))
+        qt_ch = float(np.quantile(self.nc_ch, np.clip(1.0 - self.alpha_t, 0.0, 1.0)))
+        sc = _raps_dec(prob)
+        pred_set = np.zeros_like(prob, dtype=bool)
+        for i in range(len(prob)):
+            qt = qt_mm if acq[i] else qt_ch
+            s_i = sc[i] <= qt + 1e-12
+            if not s_i.any():
+                s_i[int(np.argmax(prob[i]))] = True
+            pred_set[i] = s_i
+        self._pending[int(day)] = {"pred_set": pred_set.copy()}
+        return self.w0.copy(), prob, pred_set
+PY

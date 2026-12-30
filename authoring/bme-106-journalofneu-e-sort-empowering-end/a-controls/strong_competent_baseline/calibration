@@ -1,0 +1,22 @@
+    def estimate(self):
+        import numpy as np
+        from scipy.ndimage import gaussian_filter1d
+        # Robust averaging, low rank shrinkage in noise coordinates, smooth taper.
+        sig = np.linalg.cholesky(np.cov(self.noise.reshape(-1,16).T))
+        inv = np.linalg.inv(sig)
+        templates = []
+        for x in self.examples[:, :, 19:79]:
+            x = x@inv.T
+            center = np.median(x,0)
+            for _ in range(4):
+                cost = np.sum((gaussian_filter1d(x-center,1.7,axis=1))**2,(1,2))
+                weights = np.minimum(1,(np.median(cost)*1.12/cost)**5)
+                center = np.average(x,0,weights=weights)
+            avg = gaussian_filter1d(center,1.1,axis=0)
+            # First two modes preserve spatial differences of trough and rebound.
+            taper = np.interp(np.arange(-29,31),[-29,-17,-10,15,25,30],[0,.15,1,1,.4,0])
+            u,s,v = np.linalg.svd(avg*taper[:,None],full_matrices=False)
+            floor = np.median(s[2:])*2.3
+            s[1:] = np.sqrt(np.maximum(s[1:]**2-floor**2,0))
+            templates.append(((u[:,:2]*s[:2])@v[:2])@sig.T)
+        return np.array(templates,'f')

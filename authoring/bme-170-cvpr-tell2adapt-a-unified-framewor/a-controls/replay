@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(basename "$(dirname "$PWD")")
+arch=$(realpath "../../../easy-pool/${id}__round-0")
+./docker-run -v "$arch/tests:/tests:ro" -v "$arch/environment:/original:ro" bmebench-a-$id:r1 bash -c 'cp /original/* /workspace/; cp /controls/r0_winner/component.py .; bash /tests/test.sh >&2; cat /logs/verifier/results.json'

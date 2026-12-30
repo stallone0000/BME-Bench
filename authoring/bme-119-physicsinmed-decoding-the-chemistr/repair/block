@@ -1,0 +1,51 @@
+def burst_adjustment(mask, J, residual):
+    """Marginalize the six signed detector disturbances in the local fit."""
+    from scipy.special import ndtr, ndtri
+    # Whiten with the residual precision after integrating out the local
+    # pulse parameters, independent jitter and electronic drift.
+    X = J[:len(residual)]
+    precision = np.eye(len(residual)) - X @ np.linalg.solve(J.T @ J, X.T)
+    indices = np.flatnonzero(mask)
+    blocks = []
+    for length in range(1,4):
+        starts = np.arange(4*(len(mask)-length+1))
+        dt = indices[:,None]-starts
+        blocks.append(((dt>=0)&(dt<4*length)&(dt%4==0)).astype(float))
+    B = np.column_stack(blocks)
+    proj = B.T @ precision
+    gram = proj @ B
+    var = np.maximum(gram.diagonal(),1e-12)
+    root = np.sqrt(var)
+    score = proj @ residual
+    # Conditional draws integrate the uniform magnitude on [5,13] for
+    # both polarities. A missing interval has unit likelihood.
+    rng = np.random.default_rng(739)
+    positions = np.zeros(6,int)
+    heights = np.zeros(6)
+    mean = np.zeros(len(residual))
+    for sweep in range(48):
+        for i in range(6):
+            score += gram[:,positions[i]]*heights[i]
+            z = abs(score)/root
+            lo, hi = 5*root-z, 13*root-z
+            tail = lo>0
+            mass = np.where(tail,ndtr(-lo)-ndtr(-hi),ndtr(hi)-ndtr(lo))
+            mass += ndtr(-5*root-z)-ndtr(-13*root-z)
+            logp = .5*z*z+np.log(np.maximum(mass,1e-300)/root)
+            cdf = np.cumsum(np.exp(logp-logp.max()))
+            j = positions[i] = np.searchsorted(cdf,rng.random()*cdf[-1])
+            # Draw a truncated normal conditional on the selected block.
+            a = ndtr(-5*root[j]-z[j])-ndtr(-13*root[j]-z[j])
+            if rng.random()*mass[j] < a:
+                left,right = -13.,-5.
+            else:
+                left,right = 5.,13.
+            sign = -1 if left*root[j]>z[j] else 1
+            p,q = ndtr(sign*(np.array([left,right])*root[j]-z[j]))
+            quant = ndtri(np.clip(p+(q-p)*rng.random(),1e-300,1-1e-15))
+            heights[i] = np.copysign(1.,score[j])*np.clip((z[j]+sign*quant)/root[j],left,right)
+            score -= gram[:,j]*heights[i]
+        if sweep>=12:
+            mean += B[:,positions]@heights
+    return mean/36
+

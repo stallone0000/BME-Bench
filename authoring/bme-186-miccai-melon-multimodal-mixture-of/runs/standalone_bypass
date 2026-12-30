@@ -1,0 +1,25 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 39, in <module>
+    result = monitor(y,r,noise)
+             ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/model.py", line 16, in forward
+    clean = preprocess.restore(wrist, witness, noise)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/worker.py", line 19, in wrapped
+    y = fn(*args, **kw)
+        ^^^^^^^^^^^^^^^
+  File "/workspace/preprocess.py", line 29, in restore
+    raise NotImplementedError("restore the sampled bursts")
+NotImplementedError: restore the sampled bursts
+monitor stopped before delivering all four arrays
+0.0
+741564416

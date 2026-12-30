@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+id=bme-107-icra-ms-rppg-multi-spectral-state
+b=$PWD/authoring/$id/b-controls
+t=$PWD/tasks/$id
+mkdir -p "$b/$1/logs"
+docker run --rm --network none --memory 4g --cpus 2 -v "$t/environment:/source:ro" -v "$t/tests:/hidden:ro" -v "$b:/controls:ro" -v "$b/$1/logs:/logs" bmebench-base-neuro-signal:arm64 bash -ec '
+mkdir -p /workspace
+cp -r /hidden /tests
+cp /source/* /workspace
+chmod -R a+rX /workspace
+cd /workspace
+if [ "$1" != nop ]; then python3 /controls/build.py "$1"; fi
+bash /tests/test.sh
+chmod -R a+rX /logs
+' _ "$1"
+cat "$b/$1/logs/verifier/reward.txt"

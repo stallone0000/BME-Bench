@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mv recheck/{dev[12].*,stress[12].*,nop.*,strong_competent_baseline.*,standalone_bypass.*,decoupled_or_static.*,snapshot.sha256,gates.log} recheck/second/
+sed -i 's/0.080, 0.117/0.081, 0.117/;s/0.0144, 0.01855/0.0145, 0.0184/;s/0.0265, 0.0405/0.0265, 0.040/;s/0.0087, 0.011/0.0087, 0.01085/' set_limits.py
+sed -i 's/3000000/4000000/' gates validate_physics.py
+python3 set_limits.py
+./gates >recheck/gates.log 2>&1

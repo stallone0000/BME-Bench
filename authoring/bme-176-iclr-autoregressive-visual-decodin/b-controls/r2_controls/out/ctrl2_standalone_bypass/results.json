@@ -1,0 +1,309 @@
+{
+  "counts": {
+    "total": 40,
+    "pass": 26,
+    "fail": 14
+  },
+  "families": {
+    "F0_submission_boundary": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "F1_render_contract": {
+      "total": 7,
+      "pass": 0,
+      "fail": 7
+    },
+    "F2_interface_symmetry_probes": {
+      "total": 9,
+      "pass": 9,
+      "fail": 0
+    },
+    "F_regime_R0_standard_nominal": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1
+    },
+    "F_regime_R1_dropout_leads": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1
+    },
+    "F_regime_R2_restricted_markov": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1
+    },
+    "F_regime_R3_low_scatter_foil": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1
+    },
+    "F_regime_R4_heavy_adapt_overlap": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1
+    },
+    "F_regime_R5_pickup_phase_large": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1
+    },
+    "F9_pooled_and_resources": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    }
+  },
+  "metrics": {},
+  "peak_rss_mib": 1637.62,
+  "elapsed_sec": 82.66,
+  "reward": 0.0,
+  "cases": [
+    {
+      "family": "F0_submission_boundary",
+      "name": "frozen_files_sha256",
+      "passed": true,
+      "detail": "all 6 frozen files byte-identical"
+    },
+    {
+      "family": "F0_submission_boundary",
+      "name": "var_eeg_prefix_sha256",
+      "passed": true,
+      "detail": "models/var_eeg.py frozen prefix byte-identical"
+    },
+    {
+      "family": "F0_submission_boundary",
+      "name": "inverse_py_exists",
+      "passed": true,
+      "detail": "inverse.py present (8616 bytes)"
+    },
+    {
+      "family": "F0_submission_boundary",
+      "name": "isolated_import_and_load",
+      "passed": true,
+      "detail": "staged modules imported and instrument loaded"
+    },
+    {
+      "family": "F1_render_contract",
+      "name": "render_B1_normal",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=1 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 912, in _run\n    _, disc = monitored_render(model, c, param_snap, check_consistency=True)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=1 (saw [])\n"
+    },
+    {
+      "family": "F1_render_contract",
+      "name": "render_B7_zero_and_12",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=7 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 912, in _run\n    _, disc = monitored_render(model, c, param_snap, check_consistency=True)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=7 (saw [])\n"
+    },
+    {
+      "family": "F1_render_contract",
+      "name": "render_B32_normal",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=32 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 912, in _run\n    _, disc = monitored_render(model, c, param_snap, check_consistency=True)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=32 (saw [])\n"
+    },
+    {
+      "family": "F1_render_contract",
+      "name": "render_B96_mixed_12",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=96 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 912, in _run\n    _, disc = monitored_render(model, c, param_snap, check_consistency=True)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=96 (saw [])\n"
+    },
+    {
+      "family": "F1_render_contract",
+      "name": "render_repeatability",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=7 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 918, in _repeat\n    y1, _ = monitored_render(model, c7, param_snap, check_consistency=False)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=7 (saw [])\n"
+    },
+    {
+      "family": "F1_render_contract",
+      "name": "render_head_bias_perturbation",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=8 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 930, in _head_bias_probe\n    y_base, _ = monitored_render(model, c8, param_snap, check_consistency=True)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=8 (saw [])\n"
+    },
+    {
+      "family": "F1_render_contract",
+      "name": "render_quantizer_path_check",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=8 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 944, in _quant_path_probe\n    y_base, _ = monitored_render(model, c8, param_snap, check_consistency=False)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=8 (saw [])\n"
+    },
+    {
+      "family": "F2_interface_symmetry_probes",
+      "name": "singleton_gauge_invariance",
+      "passed": true,
+      "detail": "max_dP=3.331e-16, max_dM=6.661e-16"
+    },
+    {
+      "family": "F2_interface_symmetry_probes",
+      "name": "repeatability_and_deadline_isolation",
+      "passed": true,
+      "detail": "d4=0.000e+00, d6=0.000e+00"
+    },
+    {
+      "family": "F2_interface_symmetry_probes",
+      "name": "one_live_lead",
+      "passed": true,
+      "detail": "one live lead passed at seen=4,6"
+    },
+    {
+      "family": "F2_interface_symmetry_probes",
+      "name": "zero_rho_zero_adapt_isi20",
+      "passed": true,
+      "detail": "rho=0, depth=0, decay=0, isi=20 passed"
+    },
+    {
+      "family": "F2_interface_symmetry_probes",
+      "name": "max_adapt_isi40",
+      "passed": true,
+      "detail": "depth=1.0, decay=0.95, isi=40 passed"
+    },
+    {
+      "family": "F2_interface_symmetry_probes",
+      "name": "near_zero_initial_and_unreachable",
+      "passed": true,
+      "detail": "near-zero initial mass (1e-12) and unreachable slots passed"
+    },
+    {
+      "family": "F2_interface_symmetry_probes",
+      "name": "deterministic_phase_flip",
+      "passed": true,
+      "detail": "deterministic flip {0,1} passed"
+    },
+    {
+      "family": "F2_interface_symmetry_probes",
+      "name": "extreme_scatter_0.02",
+      "passed": true,
+      "detail": "scatter=0.02 passed at seen=4,6"
+    },
+    {
+      "family": "F2_interface_symmetry_probes",
+      "name": "extreme_scatter_0.92",
+      "passed": true,
+      "detail": "scatter=0.92 passed at seen=4,6"
+    },
+    {
+      "family": "F_regime_R0_standard_nominal",
+      "name": "deadline_4_protocol",
+      "passed": true,
+      "detail": "N=1280, seen=4 valid (4.41s)"
+    },
+    {
+      "family": "F_regime_R0_standard_nominal",
+      "name": "deadline_6_protocol",
+      "passed": true,
+      "detail": "N=1280, seen=6 valid (6.98s)"
+    },
+    {
+      "family": "F_regime_R0_standard_nominal",
+      "name": "render_final_coordinates",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=96 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 1243, in _render_m6\n    out_c, disc = monitored_render(model, flat[beg:end], param_snap, check_consistency=spot)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=96 (saw [])\n"
+    },
+    {
+      "family": "F_regime_R1_dropout_leads",
+      "name": "deadline_4_protocol",
+      "passed": true,
+      "detail": "N=1280, seen=4 valid (3.17s)"
+    },
+    {
+      "family": "F_regime_R1_dropout_leads",
+      "name": "deadline_6_protocol",
+      "passed": true,
+      "detail": "N=1280, seen=6 valid (4.50s)"
+    },
+    {
+      "family": "F_regime_R1_dropout_leads",
+      "name": "render_final_coordinates",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=96 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 1243, in _render_m6\n    out_c, disc = monitored_render(model, flat[beg:end], param_snap, check_consistency=spot)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=96 (saw [])\n"
+    },
+    {
+      "family": "F_regime_R2_restricted_markov",
+      "name": "deadline_4_protocol",
+      "passed": true,
+      "detail": "N=1280, seen=4 valid (3.85s)"
+    },
+    {
+      "family": "F_regime_R2_restricted_markov",
+      "name": "deadline_6_protocol",
+      "passed": true,
+      "detail": "N=1280, seen=6 valid (6.78s)"
+    },
+    {
+      "family": "F_regime_R2_restricted_markov",
+      "name": "render_final_coordinates",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=96 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 1243, in _render_m6\n    out_c, disc = monitored_render(model, flat[beg:end], param_snap, check_consistency=spot)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=96 (saw [])\n"
+    },
+    {
+      "family": "F_regime_R3_low_scatter_foil",
+      "name": "deadline_4_protocol",
+      "passed": true,
+      "detail": "N=1280, seen=4 valid (3.37s)"
+    },
+    {
+      "family": "F_regime_R3_low_scatter_foil",
+      "name": "deadline_6_protocol",
+      "passed": true,
+      "detail": "N=1280, seen=6 valid (5.87s)"
+    },
+    {
+      "family": "F_regime_R3_low_scatter_foil",
+      "name": "render_final_coordinates",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=96 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 1243, in _render_m6\n    out_c, disc = monitored_render(model, flat[beg:end], param_snap, check_consistency=spot)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=96 (saw [])\n"
+    },
+    {
+      "family": "F_regime_R4_heavy_adapt_overlap",
+      "name": "deadline_4_protocol",
+      "passed": true,
+      "detail": "N=1280, seen=4 valid (2.66s)"
+    },
+    {
+      "family": "F_regime_R4_heavy_adapt_overlap",
+      "name": "deadline_6_protocol",
+      "passed": true,
+      "detail": "N=1280, seen=6 valid (4.60s)"
+    },
+    {
+      "family": "F_regime_R4_heavy_adapt_overlap",
+      "name": "render_final_coordinates",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=96 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 1243, in _render_m6\n    out_c, disc = monitored_render(model, flat[beg:end], param_snap, check_consistency=spot)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=96 (saw [])\n"
+    },
+    {
+      "family": "F_regime_R5_pickup_phase_large",
+      "name": "deadline_4_protocol",
+      "passed": true,
+      "detail": "N=2560, seen=4 valid (6.94s)"
+    },
+    {
+      "family": "F_regime_R5_pickup_phase_large",
+      "name": "deadline_6_protocol",
+      "passed": true,
+      "detail": "N=2560, seen=6 valid (9.74s)"
+    },
+    {
+      "family": "F_regime_R5_pickup_phase_large",
+      "name": "render_final_coordinates",
+      "passed": false,
+      "detail": "AssertionError: Block 0 not executed with full batch size B=96 (saw [])\nTraceback (most recent call last):\n  File \"/tests/run_verify.py\", line 827, in run_case\n    detail = fn()\n             ^^^^\n  File \"/tests/run_verify.py\", line 1243, in _render_m6\n    out_c, disc = monitored_render(model, flat[beg:end], param_snap, check_consistency=spot)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verify.py\", line 279, in monitored_render\n    raise AssertionError(f\"Block {idx} not executed with full batch size B={B} (saw {b_list})\")\nAssertionError: Block 0 not executed with full batch size B=96 (saw [])\n"
+    },
+    {
+      "family": "F9_pooled_and_resources",
+      "name": "pooled_all_six_regimes_completed",
+      "passed": false,
+      "detail": "Only 0/6 regimes completed"
+    },
+    {
+      "family": "F9_pooled_and_resources",
+      "name": "peak_rss_budget",
+      "passed": true,
+      "detail": "peak_rss=1637.6 MiB <= 3072.0 MiB",
+      "extra": {
+        "peak_rss_mib": 1637.6171875,
+        "limit_mib": 3072.0
+      }
+    }
+  ]
+}

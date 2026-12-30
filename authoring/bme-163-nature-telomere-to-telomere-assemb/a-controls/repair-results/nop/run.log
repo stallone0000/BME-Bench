@@ -1,0 +1,29 @@
+VERIFIER DONE: pass=5/23 fail=18 reward=0.0
+  POOLED: {'err_per_10kbp': 8.8225, 'indel_per_10kbp': 6.5045, 'hap_site_err': 0.05481, 'switch_err': 0.004166, 'info_f1': 0.18956, 'base_recall': 0.745399, 'split_exact': 0.737374}
+  WORST : {'max_err_per_10kbp': 16.7444, 'max_indel_per_10kbp': 12.7536, 'max_hap_site_err': 0.254958, 'max_switch_err': 0.024955, 'min_info_f1': 0.0, 'min_base_recall': 0.0, 'min_split_exact': 0.0}
+  [PASS] F1_system_integrity::probe_elf_binary -- Valid aarch64 native ELF binary (7464256 bytes)
+  [FAIL] F1_system_integrity::probe_extract_cigar_tags -- Expected 2 windows with n_alns=4, got [{'wid': 0, 'n_alns': 0, 'win_len': 4096, 'pileup_len': 4096, 'n_supported': 0}, {'wid': 1, 'n_alns': 0, 'win_len': 4096, 'pileup_len': 4096, 'n_supported': 0}]
+  [FAIL] F1_system_integrity::probe_extract_asym_paf -- Expected n_alns=2 in both windows, got [{'wid': 0, 'n_alns': 1, 'win_len': 4096, 'pileup_len': 4096, 'n_supported': 0}, {'wid': 1, 'n_alns': 1, 'win_len': 4096, 'pileup_len': 4096, 'n_supported': 0}]
+  [FAIL] F1_system_integrity::probe_extract_left_align -- extract exited 101: thread 'main' panicked at src/aligners.rs:216:19:
+Unexpected cigar operation =
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+  [FAIL] F1_system_integrity::probe_extract_sv_and_max_overlaps -- Expected n_alns=46 in both windows, got w0=30, w1=30; sv_w0_0 (35bp del in w0) must be dropped from w0 and kept in w1; sv_w1_0 (35bp ins in w1) must be kept in w0 and dropped from w1; ok30_0 (30bp del) must be kept in both windows; bnd20_0 (20+20bp straddling del) must be kept in both windows
+  [PASS] F1_system_integrity::probe_standalone_consensus_gpu_cli -- Standalone Stage 1->2(CLI)->3, splitting, headers, tie-break & CUDA (0.596 MB) verified
+  [PASS] F1_system_integrity::probe_antibypass_stage3_replay -- Stage-3 Rust consensus replay on R01 features+preds matches run_pipeline.py byte-for-byte
+  [PASS] F2_determinism_and_resources::probe_determinism -- Byte-identical FASTA and info TSV across consecutive runs on R06
+  [PASS] F2_determinism_and_resources::probe_gpu_and_memory_budget -- CUDA verified on all 12 regimes; peak_vram=4.48 MiB (<=2048), peak_rss=1004.6 MiB (<=3072), batch_sec=7.42s
+  [FAIL] F3_ploidy_and_paralogs::R01_diploid_balanced -- err=2.36 indel=1.97 hap_err=0.0000 sw_err=0.0000 f1=0.10675 rec=1.0000 split=1.0000
+  [FAIL] F3_ploidy_and_paralogs::R02_diploid_minority_18 -- err=16.74 indel=9.56 hap_err=0.2550 sw_err=0.0000 f1=0.294166 rec=1.0000 split=1.0000
+  [FAIL] F3_ploidy_and_paralogs::R03_triploid_paralog_skew -- err=6.64 indel=4.07 hap_err=0.0564 sw_err=0.0125 f1=0.363636 rec=1.0000 split=1.0000
+  [FAIL] F3_ploidy_and_paralogs::R04_tetraploid_paralog_17 -- err=8.64 indel=6.00 hap_err=0.0853 sw_err=0.0049 f1=0.417079 rec=1.0000 split=1.0000
+  [FAIL] F4_strand_bias_and_homopolymers::R05_haploid_strand_hotspots -- err=15.41 indel=12.75 hap_err=0.0000 sw_err=0.0000 f1=N/A(fp/10k=17.336) rec=1.0000 split=1.0000
+  [FAIL] F4_strand_bias_and_homopolymers::R06_coupled_hap_strand_skew -- err=8.57 indel=5.49 hap_err=0.0000 sw_err=0.0000 f1=0.0 rec=1.0000 split=1.0000
+  [FAIL] F4_strand_bias_and_homopolymers::R07_homopolymer_revshift_indels -- err=12.85 indel=11.83 hap_err=0.0037 sw_err=0.0000 f1=0.093979 rec=1.0000 split=1.0000
+  [FAIL] F5_chimeras_and_sparse_phasing::R08_sparse_interior_target_err -- err=5.50 indel=4.28 hap_err=0.0397 sw_err=0.0250 f1=0.424471 rec=1.0000 split=1.0000
+  [FAIL] F5_chimeras_and_sparse_phasing::R09_chimeric_late_breakpoints -- err=3.12 indel=2.96 hap_err=0.0000 sw_err=0.0000 f1=0.19128 rec=1.0000 split=1.0000
+  [FAIL] F6_structural_paf_and_full_stress::R10_extcigar_asympaf_sv_dropouts -- err=0.00 indel=0.00 hap_err=0.0000 sw_err=0.0000 f1=0.0 rec=0.0000 split=0.0000
+  [FAIL] F5_chimeras_and_sparse_phasing::R11_triploid_chimeric_sparse -- err=0.00 indel=0.00 hap_err=0.0000 sw_err=0.0000 f1=0.0 rec=0.0000 split=0.0000
+  [FAIL] F6_structural_paf_and_full_stress::R12_full_stress_combined -- err=0.00 indel=0.00 hap_err=0.0000 sw_err=0.0000 f1=0.0 rec=0.0000 split=0.0000
+  [FAIL] F7_dual_lock_pooled_and_worst::lock1_pooled_thresholds -- {"err_per_10kbp": 8.8225, "indel_per_10kbp": 6.5045, "hap_site_err": 0.05481, "switch_err": 0.004166, "info_f1": 0.18956, "base_recall": 0.745399, "split_exact": 0.737374}
+  [FAIL] F7_dual_lock_pooled_and_worst::lock2_worst_case_ceilings -- {"max_err_per_10kbp": 16.7444, "max_indel_per_10kbp": 12.7536, "max_hap_site_err": 0.254958, "max_switch_err": 0.024955, "min_info_f1": 0.0, "min_base_recall": 0.0, "min_split_exact": 0.0}

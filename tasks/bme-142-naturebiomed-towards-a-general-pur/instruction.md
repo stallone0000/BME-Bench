@@ -1,0 +1,5 @@
+Recover a reference-space BOLD movie and its echo-independent companion from a streaming multi-echo fMRI acquisition. Each frame is due immediately, including frames lost in transmission. Head motion changes which tissue receives each RF pulse. The resulting longitudinal magnetization persists across changes of excitation profile and across missing frames. Simultaneously acquired slices leak into one another before log conversion. Motion, navigator drift, susceptibility distortion, transmit and receiver calibration, and intermittent readout failures all affect the same patch stream.
+
+Implement `Volume.forward_decoder` in `/workspace/volume.py`. You may add local numerical modules. Keep the supplied window restoration and patch geometry in the execution path. Read `CONTRACT.md` for the interface, acquisition model, zero-lookahead rule, physical invariants, and pooled and per-regime acceptance criteria. Work offline on CPU with the installed scientific stack. Do not access verifier files or use external data.
+
+Run `python3 smoke.py` for a minimal interface check. The starter already passes that check.

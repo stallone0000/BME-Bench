@@ -1,0 +1,5 @@
+Repair the masked EEG reconstruction path in `/workspace/spatial.py`. A research recorder uses different electrode sets between sessions and transmits only part of each 100 ms frame. Each clip comes with a spatial calibration for ongoing activity and a second calibration selected by the experimental protocol. Electrode contact, reference pickup and lost packets can obscure both contributions.
+
+Implement `SpatialLearner.adjoint` and `SpatialLearner.recover` in the supplied module. Reconstruct both sets of mode traces over the full window. The downstream consumer needs their individual scalp projections, their sum, its temporal changes and the spatial features of the result. A plausible total waveform alone can conceal serious mixing between the two components.
+
+Read `/workspace/CONTRACT.md` for the acquisition model, allowed edits, units and all acceptance criteria. Run `python3 /workspace/smoke.py` for an interface check. Work offline on CPU. No training corpus, external weights or standalone executable is needed. These are synthetic recordings for engineering evaluation only.

@@ -1,0 +1,314 @@
+{
+  "counts": {
+    "total": 17,
+    "pass": 2,
+    "fail": 15
+  },
+  "families": {
+    "structural_and_determinism": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2
+    },
+    "timing_jumps": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "nonlinear_coupling": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "gain_nonlinearity": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "disturbance_loss": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "denoising_bandwidth": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "combined_stress": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "aggregate_means": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    }
+  },
+  "means": {},
+  "maxes": {},
+  "mean_ceilings": {
+    "quiet_rms": 0.00134,
+    "active_de": 0.123,
+    "loss_rms": 0.55,
+    "a_mae": 0.0209,
+    "d_rms": 1.64,
+    "p_mae": 0.0021
+  },
+  "indiv_ceilings": {
+    "quiet_rms": 0.001705,
+    "active_de": 0.15,
+    "loss_rms": 0.65,
+    "a_mae": 0.0277,
+    "d_rms": 1.99,
+    "p_mae": 0.0029
+  },
+  "elapsed_sec": 4.856087370309979,
+  "peak_rss_mib": 651.94921875,
+  "cases": [
+    {
+      "id": "frozen_files_sha256",
+      "family": "structural_and_determinism",
+      "passed": true,
+      "details": {
+        "errors": []
+      }
+    },
+    {
+      "id": "pre_structural_probe",
+      "family": "structural_and_determinism",
+      "passed": false,
+      "details": {
+        "errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 5.975e-01 > 2e-6"
+        ]
+      }
+    },
+    {
+      "id": "R01_rapid_clock_hops",
+      "family": "timing_jumps",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.081e-01 > 2e-6"
+        ],
+        "call_sec": 0.2161488006822765
+      }
+    },
+    {
+      "id": "R02_boundary_tap_carry",
+      "family": "timing_jumps",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.067e-01 > 2e-6"
+        ],
+        "call_sec": 0.07445771479979157
+      }
+    },
+    {
+      "id": "R03_posture_sweeps",
+      "family": "nonlinear_coupling",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.081e-01 > 2e-6"
+        ],
+        "call_sec": 0.07759362878277898
+      }
+    },
+    {
+      "id": "R04_bursty_loading_hysteresis",
+      "family": "nonlinear_coupling",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.079e-01 > 2e-6"
+        ],
+        "call_sec": 0.07226006593555212
+      }
+    },
+    {
+      "id": "R05_steep_gain_ramps",
+      "family": "gain_nonlinearity",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.069e-01 > 2e-6"
+        ],
+        "call_sec": 0.11092253495007753
+      }
+    },
+    {
+      "id": "R06_strong_quadratic_shocks",
+      "family": "gain_nonlinearity",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "X norm out of [0.25, 2.5] g: [0.250000, 2.089092]",
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.067e-01 > 2e-6"
+        ],
+        "call_sec": 0.1266944371163845
+      }
+    },
+    {
+      "id": "R07_clustered_glitches",
+      "family": "disturbance_loss",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.079e-01 > 2e-6"
+        ],
+        "call_sec": 0.06934733828529716
+      }
+    },
+    {
+      "id": "R08_active_long_gaps",
+      "family": "disturbance_loss",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.059e-01 > 2e-6"
+        ],
+        "call_sec": 0.09197294292971492
+      }
+    },
+    {
+      "id": "R09_high_noise_quiet_heavy",
+      "family": "denoising_bandwidth",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.070e-01 > 2e-6"
+        ],
+        "call_sec": 0.2025866429321468
+      }
+    },
+    {
+      "id": "R10_fast_cadence_harmonics",
+      "family": "denoising_bandwidth",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.069e-01 > 2e-6"
+        ],
+        "call_sec": 0.07164457300677896
+      }
+    },
+    {
+      "id": "R11_mixed_shift_extremes",
+      "family": "combined_stress",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.075e-01 > 2e-6"
+        ],
+        "call_sec": 0.08419398497790098
+      }
+    },
+    {
+      "id": "R12_adversarial_coincident",
+      "family": "combined_stress",
+      "passed": false,
+      "details": {
+        "structural_errors": [
+          "X norm out of [0.25, 2.5] g: [0.250000, 1.974486]",
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 6.076e-01 > 2e-6"
+        ],
+        "call_sec": 0.20446704095229506
+      }
+    },
+    {
+      "id": "post_structural_probe_and_determinism",
+      "family": "structural_and_determinism",
+      "passed": false,
+      "details": {
+        "errors": [
+          "preprocess.restore called 0 times, expected 1",
+          "preprocess.compute_window_features was not called",
+          "preprocess.create_spectrogram was not called",
+          "readout.Fusion was not called",
+          "P vs frozen Fusion(A(X), D(X)) max diff 5.975e-01 > 2e-6"
+        ],
+        "max_diffs": {
+          "X": 0.0,
+          "A": 0.0,
+          "D": 0.0,
+          "P": 0.0
+        }
+      }
+    },
+    {
+      "id": "aggregate_12_shift_means",
+      "family": "aggregate_means",
+      "passed": false,
+      "details": {
+        "error": "only 0/12 shifts completed structural checks"
+      }
+    },
+    {
+      "id": "runtime_and_memory_budget",
+      "family": "structural_and_determinism",
+      "passed": true,
+      "details": {
+        "elapsed_sec": 4.856087370309979,
+        "peak_rss_mib": 651.94921875,
+        "errors": []
+      }
+    }
+  ],
+  "reward": 0.0
+}

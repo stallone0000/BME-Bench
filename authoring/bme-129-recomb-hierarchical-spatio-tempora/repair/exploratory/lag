@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+a=$PWD; id=$(basename "$a"); t=$(realpath "$a/../../tasks/$id")
+docker run --rm --network none --cpus=2 --memory=3g -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" bmebench-a-$id:dev bash -ec '
+/solution/solve.sh
+sed -i "s/.43 /2.1 /" models.py
+sed -i "/def discrepancy/i\        return errors.argmin(0),orientation,flips" models.py
+sed "/archive = model/i\    labels = polarity[:,:,None] * polarity[:,None,:]" /tests/cohort.py | sed "s/return rec, (pearson.*/return rec, labels/" > cohort.py
+python3 -u - <<"PY"
+from models import Encoder
+import torch
+for seed in (38052,843163):
+    exec(open("cohort.py").read().replace("38052 + site * 181",f"{seed} + site * {181 if seed==38052 else 307}"))
+    model=Encoder().eval()
+    for i in range(12):
+        r,labels=make(i,model)
+        a,b,f=model.reconstruct(r)
+        print(seed,i,*[int((x!=labels).any(-1).any(-1).sum()) for x in (f[a],b)])
+PY'

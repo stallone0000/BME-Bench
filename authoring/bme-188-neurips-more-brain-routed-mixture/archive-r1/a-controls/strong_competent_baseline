@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+cp "/controls/$(basename "$0").py" adapter.py
+sed -i 's/raise NotImplementedError("subject_maps")/from adapter import subject_maps\n        return subject_maps(scan, tuning)/' routers.py
+sed -i 's/raise NotImplementedError("calibrate")/from adapter import calibrate\n        return calibrate(localizer)/;s/raise NotImplementedError("recover")/from adapter import recover\n        return recover(scan, maps)/' brain_moe_encoder.py
+python3 smoke.py

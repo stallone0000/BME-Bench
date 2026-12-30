@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+cd /workspace
+# Non-causal batch oracle control: uses full clip (violating strict L=2 causality)
+cp /solution/inverse.py /workspace/inverse_noncausal.py
+python3 - <<'PYEOF'
+from pathlib import Path
+p = Path('/workspace/inverse_noncausal.py')
+s = p.read_text()
+# Change start_s = min(CAUSAL_LAG, T - 1) to start_s = T - 1 so it solves the entire clip in batch!
+assert 'start_s = min(CAUSAL_LAG, T - 1)' in s
+s = s.replace('start_s = min(CAUSAL_LAG, T - 1)', 'start_s = T - 1')
+s = s.replace('for t_emit in range(max(0, s - CAUSAL_LAG), T):', 'for t_emit in range(T):')
+p.write_text(s)
+
+vp = Path('/workspace/volume.py')
+before = vp.read_bytes().split(b'    def forward_decoder(self, y, packet):', 1)[0]
+vp.write_bytes(before + (
+    b'    def forward_decoder(self, y, packet):\n'
+    b'        from inverse_noncausal import recover\n'
+    b'        fields = recover(y.numpy(), packet)\n'
+    b'        return self.patchify(torch.from_numpy(fields[:, None]).contiguous())\n'
+))
+PYEOF

@@ -1,0 +1,10 @@
+*** Begin Patch
+*** Update File: TimeCalculation/SVB.py
+@@
+-        starts = case["gates"][:, :, None] + case["delay"][:, None, :]
++        starts = np.add(case["gates"][:, :, None], case["delay"][:, None, :], dtype=np.float64)
+*** Update File: Simulations/SimuPT.py
+@@
+-        x, y, z = case["vox"].T
++        x, y, z = np.asarray(case["vox"], dtype=np.intp).T
+*** End Patch

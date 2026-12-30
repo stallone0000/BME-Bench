@@ -1,0 +1,123 @@
+{
+  "counts": {
+    "total": 6,
+    "pass": 3,
+    "fail": 3
+  },
+  "reward": 0.0,
+  "families": {
+    "F01_source_and_build": {
+      "pass": 2,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F02_adversarial_edge_and_underflow": {
+      "pass": 0,
+      "fail": 1,
+      "status": "fail"
+    },
+    "F03_causality_and_stream_isolation": {
+      "pass": 0,
+      "fail": 1,
+      "status": "fail"
+    },
+    "F04_memory_and_runtime_budget": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F05_suite12_numerical": {
+      "pass": 0,
+      "fail": 1,
+      "status": "fail"
+    }
+  },
+  "cases": [
+    {
+      "family": "F01_source_and_build",
+      "name": "source_integrity_and_antibypass",
+      "pass": true,
+      "detail": {
+        "errors": [],
+        "details": {
+          "tuningconfigs.hpp": {
+            "editable_regions": 1,
+            "editable_bytes": [
+              370
+            ]
+          },
+          "pairhmm_kernels.cuh": {
+            "editable_regions": 2,
+            "editable_bytes": [
+              275,
+              109
+            ]
+          }
+        }
+      }
+    },
+    {
+      "family": "F01_source_and_build",
+      "name": "nvcc_clean_build",
+      "pass": true,
+      "detail": {
+        "returncode": 0,
+        "elapsed_sec": 4.144,
+        "stderr_tail": ""
+      }
+    },
+    {
+      "family": "F02_adversarial_edge_and_underflow",
+      "name": "edge_underflow_seam_N_dups",
+      "pass": false,
+      "detail": {
+        "run": {
+          "returncode": 0,
+          "timed_out": false,
+          "elapsed_sec": 0.7901,
+          "max_vmhwm_kib": 102444,
+          "max_gpu_kib": 178176,
+          "combined_mem_kib": 280620,
+          "cuda_device_seen": true
+        },
+        "stderr_tail": "CUDA device NVIDIA GB10 SM 12.1\n",
+        "verify_stderr": "Left boundary mismatch s=0 ep=0 r=0 fi=0 row=0 err=expected positive p\n"
+      }
+    },
+    {
+      "family": "F03_causality_and_stream_isolation",
+      "name": "zero_lookahead_and_stream_isolation",
+      "pass": false,
+      "detail": {
+        "causal_a": {
+          "verify_failed": true,
+          "stderr": "Left boundary mismatch s=0 ep=0 r=0 fi=0 row=0 err=expected positive p\n"
+        }
+      }
+    },
+    {
+      "family": "F04_memory_and_runtime_budget",
+      "name": "gpu_exec_runtime_and_3GiB_memory",
+      "pass": true,
+      "detail": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_sec": 4.5879,
+        "cuda_device_seen": true,
+        "max_vmhwm_kib": 116604,
+        "max_gpu_kib": 196608,
+        "combined_mem_kib": 313212,
+        "mem_limit_kib": 3145728,
+        "stderr_tail": "CUDA device NVIDIA GB10 SM 12.1\n"
+      }
+    },
+    {
+      "family": "F05_suite12_numerical",
+      "name": "all_miss_boundaries_and_complete_answers",
+      "pass": false,
+      "detail": {
+        "stderr": "Left boundary mismatch s=0 ep=0 r=0 fi=0 row=0 err=expected positive p\n"
+      }
+    }
+  ]
+}

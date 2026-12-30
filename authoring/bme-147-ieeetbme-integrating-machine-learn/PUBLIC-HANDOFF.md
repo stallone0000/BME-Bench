@@ -1,0 +1,44 @@
+# Blind handoff for hybrid gait dynamics
+
+The CPU-only workspace uses `bmebench-base-physics-robotics:arm64` with two CPUs, 4096 MB RAM, 8192 MB storage, a 900 s verifier and a 3600 s agent budget. The RSS limit is 3 GiB. The Docker build uses the default root user. The only public input is the single overground smoke trial.
+
+Read `instruction.md` and `environment/CONTRACT.md` for the API, physical conventions, immutable files, required calls and grading rules. The treadmill correction vector is required on treadmill trials. Section 6.2 gives the eleven pooled and nine individual ceilings. All physical checks and both sets of ceilings must pass.
+
+## Anonymity and integrity
+
+No paper or repository identifiers, author names, private paths, personal account or host identifiers, mirror addresses or Python cache files were found in the task tree. The check covered text, binary data and archive members. All 30 files in the built workspace matched their source digests. The following 32 SHA-256 entries cover every public file, including dotfiles, relative to the task root.
+
+```text
+9ca0979e85ef22b3d2add7d6bb61b1009cd2381f1a943b40a3b9f340943df293  environment/.dockerignore
+418abac44c39d2c4e3dd814c32c6c3c70b2ab5bf7f10bb54f4fd918889360f4f  environment/CONTRACT.md
+345f450fb1119ea5e6cb9211295233a8dcda5d70c9243864c8a2a8ea406b10b0  environment/Dockerfile
+c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4  environment/LICENSE
+c2c9b04473487bd7bb1bf908947c99ffe9a12b753338d25faeed9d601aca4331  environment/NOTICE
+7e20278f3dcc42f5c29cd158424e6d1d759d929367db907f299a30f5bed8da0d  environment/gait_dynamics/__init__.py
+dfd14dee36b2d7f096ffcaf9c0d08114f6a00bf870d35b29b545d67bad800615  environment/gait_dynamics/cop_predictor.py
+dffbf65149c3565857a1deefd811710d2882f916692b532240a9c47f46b118bd  environment/gait_dynamics/direct_collocation/__init__.py
+e62407fdaafd375720acaa56c27d6701125ccc53b8f7ace8dc67037cd924eb7e  environment/gait_dynamics/direct_collocation/bounds.py
+f604cd70b6a43528ee68ad6df84a66bf229f2b3dac6a7fa431081f19d1028ee7  environment/gait_dynamics/direct_collocation/casadi_helpers.py
+5718d834099d9f21bdf5a9d7a0f84374d69eef29b8a41a00de807be1325c7041  environment/gait_dynamics/direct_collocation/hybrid_tracker.py
+883a67664b47eeaabd30538d4acd5afec95ba54fe51d81414f54ab0a2bbcab69  environment/gait_dynamics/direct_collocation/initial_guess.py
+6fb8844540c6bd1d53fc29195fe2b8fdbc0011d8eabae4956e0cf30a361e1ee9  environment/gait_dynamics/direct_collocation/muscle_data.py
+bde140b2974583a77c91d0983becf7ab31ed2a94667823b21033d4fe70cd5378  environment/gait_dynamics/direct_collocation/muscle_model.py
+51fa3096e6216a7b6fd53e423078e126ef7946b2d6d026d727befc8da247f04a  environment/gait_dynamics/direct_collocation/settings.py
+ec67a904b8b69f697b15f9722cbd700495e1715a159e507ed9eb3e766370b8a0  environment/gait_dynamics/direct_collocation/utils_ocp.py
+7dce6f0e6e1d5de9f05cfefa74e0c7e0788d76834623f94aca33a8e2e32bb09a  environment/gait_dynamics/foot_contact_optimizer.py
+a0e62034a259a5bc18aab36184e4b15b621a11c28e649594506295734e885ba2  environment/gait_dynamics/gait_events.py
+c8a4b5f161b720826759f1384fe65d56102fc3ea53f0ac01e5044afef16de089  environment/gait_dynamics/joint_loading.py
+75903f7e6b9fa0cc4056b72489daa4a02cabb7a8652fec5276c1a7dd657367c0  environment/gait_dynamics/models/cop_mlp_ar.pt
+cd14075eadb38b5b4ec253a81d12269a12048c600f70af63648024284a9668c4  environment/gait_dynamics/models/gait23_musculoskeletal.osim
+0bbe93740cf7babd795abb2479308c36a6b2811ddd8b4a02ecd64252608c0a37  environment/gait_dynamics/mot_io.py
+b64a1f3e49e1262441bfbbeb63bb7be679236e57ccc083f39053aabd77de0b51  environment/gait_dynamics/multibody_rnea.py
+0a83673240c5f40a3bb4d66752bb97afe051555804f4a3c381c9f42b0d6bfee4  environment/gait_dynamics/pipeline.py
+c2d0231767ba264a9659b11cb95277858ef360eb8d3ebb353ece1c4cb41973ca  environment/gait_dynamics/trc_io.py
+1bb804c41898410cdf21e9db558b220d83f61fde17eb867aeb102d521da68ccf  environment/smoke_check.py
+a07041839388969ff50841b6b63130c3c473f43712f7e5ebfeaf5c585a178bb9  environment/smoke_data/smoke_trial_01/ik_kinematics.mot
+d7041549c72b6e1f57f5c73ad9bf4161b47ac237f8950737087092d369d39e6c  environment/smoke_data/smoke_trial_01/markers.trc
+c02c1dac364bd2ce12bda8afbd98f73eb65318e617ebe9324ad4b677177b4b6f  environment/smoke_data/smoke_trial_01/ml_grf.mot
+40c9462b59afad4b2a41ea46ca8c954b91a2398f1ee91d2ac423b1dbcdeedf2e  environment/smoke_data/smoke_trial_01/trial_meta.json
+f5ec5f082e9ad7a6c22f9ba4206c78942c74bc882536469b1e6fe4ed71e8d059  instruction.md
+77de43d073fad4ff3171f029b5a252ea585d252a71ada6e8d8dd9956d9c7b386  task.toml
+```

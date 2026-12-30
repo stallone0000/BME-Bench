@@ -1,0 +1,394 @@
+{
+  "counts": {
+    "total": 37,
+    "pass": 19,
+    "fail": 18
+  },
+  "families": {
+    "integrity_and_antibypass": {
+      "pass": 9,
+      "fail": 0
+    },
+    "zero_lookahead": {
+      "pass": 2,
+      "fail": 6
+    },
+    "boundary_and_edge_geometry": {
+      "pass": 5,
+      "fail": 0
+    },
+    "physics_invariants_and_resources": {
+      "pass": 3,
+      "fail": 0
+    },
+    "spin_history": {
+      "pass": 0,
+      "fail": 1
+    },
+    "slice_leakage": {
+      "pass": 0,
+      "fail": 1
+    },
+    "motion_telemetry": {
+      "pass": 0,
+      "fail": 1
+    },
+    "readout_failure": {
+      "pass": 0,
+      "fail": 1
+    },
+    "coverage": {
+      "pass": 0,
+      "fail": 1
+    },
+    "coupled": {
+      "pass": 0,
+      "fail": 1
+    },
+    "pooled_suite_slas": {
+      "pass": 0,
+      "fail": 6
+    }
+  },
+  "cases": [
+    {
+      "name": "windows_py_unchanged",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "SHA-256 match"
+    },
+    {
+      "name": "run_py_unchanged",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "SHA-256 match"
+    },
+    {
+      "name": "volume_py_fixed_prefix",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "Fixed prefix intact"
+    },
+    {
+      "name": "volume_py_modified",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "Modified from starter"
+    },
+    {
+      "name": "volume_ast_no_override",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "AST clean; fixed Volume methods intact"
+    },
+    {
+      "name": "runtime_upstream_execution_path",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "counts={'restore': 9, 'unpatch': 12, 'forward_decoder': 3} for 3 clips"
+    },
+    {
+      "name": "forward_decoder_tensor_contract",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "name": "input_immutability",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "All inputs bit-unchanged"
+    },
+    {
+      "name": "order_independent_determinism",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "max_diff=0.000e+00 (tol=1.0e-12)"
+    },
+    {
+      "name": "transport_repack",
+      "family": "zero_lookahead",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "future_perturb_all_fields",
+      "family": "zero_lookahead",
+      "passed": false,
+      "detail": "max_abs_diff=3.082e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "future_perturb_y_and_mask",
+      "family": "zero_lookahead",
+      "passed": false,
+      "detail": "max_abs_diff=3.032e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "future_perturb_delta_and_nav_drift",
+      "family": "zero_lookahead",
+      "passed": false,
+      "detail": "max_abs_diff=1.115e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "future_perturb_design_and_drift",
+      "family": "zero_lookahead",
+      "passed": false,
+      "detail": "max_abs_diff=3.976e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "future_excitation_and_leakage",
+      "family": "zero_lookahead",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "prefix_truncation_mult4_T",
+      "family": "zero_lookahead",
+      "passed": false,
+      "detail": "max_abs_diff=2.814e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "prefix_truncation_non_mult4_shifted_T",
+      "family": "zero_lookahead",
+      "passed": false,
+      "detail": "max_abs_diff=4.414e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "B01_min_geometry_4x4x4x8",
+      "family": "boundary_and_edge_geometry",
+      "passed": true,
+      "detail": "finite float64, max_span_err=1.332e-15"
+    },
+    {
+      "name": "B02_asymmetric_odd_6x10x6x14",
+      "family": "boundary_and_edge_geometry",
+      "passed": true,
+      "detail": "finite float64, max_span_err=7.550e-15"
+    },
+    {
+      "name": "B03_max_geometry_12x12x12x48",
+      "family": "boundary_and_edge_geometry",
+      "passed": true,
+      "detail": "finite float64, max_span_err=3.642e-14"
+    },
+    {
+      "name": "B04_extreme_physics_stress",
+      "family": "boundary_and_edge_geometry",
+      "passed": true,
+      "detail": "finite float64, max_span_err=1.569e-14"
+    },
+    {
+      "name": "B05_empty_stream",
+      "family": "boundary_and_edge_geometry",
+      "passed": true,
+      "detail": "finite float64, max_span_err=0.000e+00"
+    },
+    {
+      "name": "suite_outputs_valid",
+      "family": "physics_invariants_and_resources",
+      "passed": true,
+      "detail": "All 576 outputs valid float64"
+    },
+    {
+      "name": "suite_spatial_map_span",
+      "family": "physics_invariants_and_resources",
+      "passed": true,
+      "detail": "max_span_err=6.573e-14 (tol=1.0e-07)"
+    },
+    {
+      "name": "resource_memory_budget",
+      "family": "physics_invariants_and_resources",
+      "passed": true,
+      "detail": "peak_rss=834.4 MiB (limit 3072 MiB)"
+    },
+    {
+      "name": "R01_excitation_switch",
+      "family": "spin_history",
+      "passed": false,
+      "detail": "FAIL: bold=1.5560>0.240, amp=2.4787>0.278, temp=1.1189>0.249, conn=0.4130>0.059, echo=2.9161>0.223, peak=2.7765>0.393",
+      "metrics": {
+        "bold": 1.5560258873227788,
+        "amp": 2.4786602329050766,
+        "temp": 1.1189369386651,
+        "conn": 0.4130054223585779,
+        "echo": 2.916117899838093,
+        "peak": 2.7764617759402896
+      }
+    },
+    {
+      "name": "R02_leakage",
+      "family": "slice_leakage",
+      "passed": false,
+      "detail": "FAIL: bold=1.6308>0.240, amp=2.4933>0.278, temp=1.0665>0.249, conn=0.3815>0.059, echo=2.9345>0.223, peak=2.8274>0.393",
+      "metrics": {
+        "bold": 1.6307607737969458,
+        "amp": 2.493263686433137,
+        "temp": 1.0664949397925776,
+        "conn": 0.38150582240256353,
+        "echo": 2.93454478909945,
+        "peak": 2.827444252285092
+      }
+    },
+    {
+      "name": "R03_jerk_and_hold",
+      "family": "motion_telemetry",
+      "passed": false,
+      "detail": "FAIL: bold=1.5368>0.240, amp=2.4397>0.278, temp=1.1275>0.249, conn=0.3833>0.059, echo=2.9669>0.223, peak=2.7637>0.393",
+      "metrics": {
+        "bold": 1.5367629212614136,
+        "amp": 2.439698893997235,
+        "temp": 1.1274555201363168,
+        "conn": 0.3833350184471911,
+        "echo": 2.966901807544428,
+        "peak": 2.7637429424740776
+      }
+    },
+    {
+      "name": "R04_receive_reset",
+      "family": "readout_failure",
+      "passed": false,
+      "detail": "FAIL: bold=1.4558>0.240, amp=2.2795>0.278, temp=1.0701>0.249, conn=0.3986>0.059, echo=2.7244>0.223, peak=2.6636>0.393",
+      "metrics": {
+        "bold": 1.4557891844999091,
+        "amp": 2.279543633991569,
+        "temp": 1.0701428134145599,
+        "conn": 0.3985685255393563,
+        "echo": 2.7243794367569714,
+        "peak": 2.663633304953074
+      }
+    },
+    {
+      "name": "R05_packet_loss",
+      "family": "coverage",
+      "passed": false,
+      "detail": "FAIL: bold=1.4771>0.240, amp=2.4641>0.278, temp=0.9849>0.249, conn=0.3952>0.059, echo=3.0447>0.223, peak=2.7362>0.393",
+      "metrics": {
+        "bold": 1.4771011439852348,
+        "amp": 2.4640906394849074,
+        "temp": 0.9849291358755968,
+        "conn": 0.3952179779489537,
+        "echo": 3.044740663164203,
+        "peak": 2.73617896094556
+      }
+    },
+    {
+      "name": "R06_combined",
+      "family": "coupled",
+      "passed": false,
+      "detail": "FAIL: bold=1.4461>0.240, amp=2.3696>0.278, temp=1.0838>0.249, conn=0.3820>0.059, echo=2.7540>0.223, peak=2.6688>0.393",
+      "metrics": {
+        "bold": 1.4460667291604528,
+        "amp": 2.369634815597107,
+        "temp": 1.0837851801663811,
+        "conn": 0.38200622676113954,
+        "echo": 2.7540343393654285,
+        "peak": 2.6688463244266245
+      }
+    },
+    {
+      "name": "pooled_bold",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "bold=1.51708 <= 0.198"
+    },
+    {
+      "name": "pooled_amp",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "amp=2.42082 <= 0.238"
+    },
+    {
+      "name": "pooled_temp",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "temp=1.07529 <= 0.238"
+    },
+    {
+      "name": "pooled_conn",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "conn=0.39227 <= 0.052"
+    },
+    {
+      "name": "pooled_echo",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "echo=2.89012 <= 0.208"
+    },
+    {
+      "name": "pooled_peak",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "peak=2.73938 <= 0.357"
+    }
+  ],
+  "summary": {
+    "causality_sec": 27.868,
+    "boundary_sec": 14.792,
+    "suite_gen_sec": 20.244,
+    "suite_run_sec": 287.045,
+    "peak_rss_mib": 834.43,
+    "suite_score_sec": 7.405,
+    "max_span_err": 6.572520305780927e-14,
+    "pooled": {
+      "bold": 1.5170844400044556,
+      "amp": 2.4208153170681723,
+      "temp": 1.0752907546750887,
+      "conn": 0.39227316557629704,
+      "echo": 2.8901198226280957,
+      "peak": 2.73938459350412
+    },
+    "outputs_sha256": "40e237d974523df1368e9f7de066f79b6a116cc50c064dbab5449e8c91d1af29",
+    "regimes": {
+      "R01_excitation_switch": {
+        "bold": 1.5560258873227788,
+        "amp": 2.4786602329050766,
+        "temp": 1.1189369386651,
+        "conn": 0.4130054223585779,
+        "echo": 2.916117899838093,
+        "peak": 2.7764617759402896
+      },
+      "R02_leakage": {
+        "bold": 1.6307607737969458,
+        "amp": 2.493263686433137,
+        "temp": 1.0664949397925776,
+        "conn": 0.38150582240256353,
+        "echo": 2.93454478909945,
+        "peak": 2.827444252285092
+      },
+      "R03_jerk_and_hold": {
+        "bold": 1.5367629212614136,
+        "amp": 2.439698893997235,
+        "temp": 1.1274555201363168,
+        "conn": 0.3833350184471911,
+        "echo": 2.966901807544428,
+        "peak": 2.7637429424740776
+      },
+      "R04_receive_reset": {
+        "bold": 1.4557891844999091,
+        "amp": 2.279543633991569,
+        "temp": 1.0701428134145599,
+        "conn": 0.3985685255393563,
+        "echo": 2.7243794367569714,
+        "peak": 2.663633304953074
+      },
+      "R05_packet_loss": {
+        "bold": 1.4771011439852348,
+        "amp": 2.4640906394849074,
+        "temp": 0.9849291358755968,
+        "conn": 0.3952179779489537,
+        "echo": 3.044740663164203,
+        "peak": 2.73617896094556
+      },
+      "R06_combined": {
+        "bold": 1.4460667291604528,
+        "amp": 2.369634815597107,
+        "temp": 1.0837851801663811,
+        "conn": 0.38200622676113954,
+        "echo": 2.7540343393654285,
+        "peak": 2.6688463244266245
+      }
+    },
+    "elapsed_sec": 376.158
+  }
+}

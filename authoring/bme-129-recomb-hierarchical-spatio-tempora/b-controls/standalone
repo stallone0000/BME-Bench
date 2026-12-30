@@ -1,0 +1,4 @@
+        import numpy as np
+        x=record['mean'].numpy()
+        b=np.stack([np.corrcoef(x[max(0,j-1):j+2].T) for j in range(len(x))])
+        return torch.from_numpy(b),torch.full((len(record['fine']),),.03,dtype=torch.double)

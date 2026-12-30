@@ -1,0 +1,83 @@
+    # Regional delay and viscoelastic relaxation with a common systolic clock.
+    power = rng.uniform(.665,.765)
+    relax = rng.uniform(.052,.115,M)
+    lag = rng.uniform(.008,.033,M)
+    lesion = rng.uniform(0., 2*np.pi)
+    u, theta = np.array(node_meta).T
+    scar = np.exp(2.5*(np.cos(theta-lesion)-1)-2*u*u)
+    lag += [.052,.068,.080,.101][regime]*scar
+    def activation(t):
+        return np.sin(np.pi*np.maximum(0,t-lag)**power)**2
+    A = np.array([activation(t) for t in time])
+    S = np.zeros_like(A)
+    for k in range(1,T):
+        S[k] = A[k]+(S[k-1]-A[k])*np.exp((time[k-1]-time[k])/relax)
+    shortening = rng.uniform(4.4,5.9,M)*(1-.47*scar)
+    twist = rng.uniform(3.,4.8,M)*u + .55*np.sin(2*theta)
+    longitudinal = rng.uniform(3.3,4.6,M)*(.5-u)+.45*np.cos(theta)
+    peak_d = np.stack([longitudinal,-shortening*np.cos(theta)-twist*np.sin(theta),
+                        -shortening*np.sin(theta)+twist*np.cos(theta)],-1)
+    peak_d += rng.normal(0,.19,(M,3))
+    resp = rng.normal(0,.55,(2,3))
+    bulk = np.stack([np.sin(2*np.pi*time),1-np.cos(2*np.pi*time)],axis=1)@resp
+    bulk += rng.normal(0,.11,(T,3))
+    bulk[0] = 0.
+    d_true = A[:,:,None]*peak_d+bulk[:,None,:]
+    sr = rng.uniform(.16,.26,M)*(1-.4*scar)
+    sc = -rng.uniform(.45,.72,M)*sr
+    s_true = np.exp(S[:,:,None]*np.stack([sr,sc,-sr-sc],axis=1))
+    j_min, j_max = check_jacobian_path(spatial,d_true)
+    assert .45 < j_min <= j_max < 1.55
+    assert np.max(abs(d_true)) < 14 and np.all((s_true>=.55)&(s_true<=1.6))
+    assert np.allclose(s_true.prod(-1),1,atol=1e-13,rtol=0)
+
+    t1 = rng.uniform(.84,1.31,N)
+    from scipy.linalg import expm
+    # Normalized exchange generator. Positive rates with different pool capacities.
+    kf = rng.uniform(.55,1.35,N)*(1.55 if regime==0 else 1.)
+    kb = kf*rng.uniform(3.5,6.,N)
+    rates = np.stack([-1/t1-kf,kf,kb,-rng.uniform(1.6,2.5,N)-kb],-1).reshape(N,2,2)
+    recovery = expm(np.diff(time)[:,None,None,None]*rates)
+    bound = rng.uniform(1.1,1.9,N)
+    drive = rng.uniform(-.115,.115,T-1)
+    direction = rng.normal(size=(T-1,3))
+    direction[:,regime%3] *= 1.75
+    direction /= np.linalg.norm(direction,axis=1)[:,None]
+    depth = [.36,.26,.29,.315][regime]
+    tag = np.column_stack((direction*rng.uniform(.19,.43,(T-1,1)),
+                           rng.uniform(-np.pi,np.pi,T-1),rng.uniform(depth-.045,depth+.045,T-1)))
+    profile = np.zeros((T,D,D))
+    mix = np.zeros((D,T,T))
+    alternate = np.zeros_like(mix)
+    for z in range(D):
+        for k in range(T):
+            p = [.19,.115,.11,.13][regime]
+            left,right = p*rng.uniform(.78,1.22,2)
+            profile[k,z,z] = 1-left-right
+            profile[k,z,max(z-1,0)] += left
+            profile[k,z,min(z+1,D-1)] += right
+            side = 1 if (z+k)%2 else -1
+            blur = [.15,.26,.16,.175][regime]*rng.uniform(.88,1.12)
+            mix[z,k,k],mix[z,k,(k+side)%T],mix[z,k,(k-side)%T] = 1-1.3*blur,blur,.3*blur
+            alternate[z,k,k],alternate[z,k,(k-side)%T] = 1-1.55*blur,1.55*blur
+    sensitivity = (-1.)**np.arange(D)*rng.uniform(.67,1.,D)
+    b_true = rng.uniform(-.19,.19,T)
+    folding = rng.choice([-1.,1.],D)*rng.uniform(.7,1.,D)
+    leak = rng.choice([-1.,1.],T)*rng.uniform(.055,.18 if regime!=2 else .235,T)
+    valid = rng.random((T,D,H,W)) > [.045,.06,.08,.065][regime]
+    for k in range(T):
+        if k or regime==3:
+            missing = rng.choice(np.arange(1,D-1),size=2 if regime==3 else 1,replace=False)
+            valid[k,missing] = False
+        for _ in range(3):
+            z = rng.integers(2,D-2)
+            h,w = rng.integers(3,H-10,2)
+            valid[k,z,h:h+9,w:w+10] = False
+    noise_val = [.0055,.006,.0065,.006][regime]
+    case = dict(time=time, spacing=spacing, center=center, width=width, basis=basis,
+                peak=peak, nodes=nodes, radius=radius, weights=weights, spatial=spatial,
+                power=np.array(power), relax=relax, recovery=recovery, bound=bound,
+                t1=t1, tag=tag, profile=profile, mix=mix, alternate=alternate,
+                sensitivity=sensitivity, folding=folding, noise=np.array(noise_val),
+                cine=np.zeros((T,D,H,W)),valid=valid)
+

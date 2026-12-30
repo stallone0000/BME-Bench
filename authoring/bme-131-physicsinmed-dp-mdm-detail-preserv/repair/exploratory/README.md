@@ -1,0 +1,1 @@
+Historical diagnostics only. These runs span evolving scan counts, receiver schedules, metrics and caps. In particular stress-oracle2 used sixteen scans and stress-oracle1 was later run with eighteen. They are not a replay pair. Use the top-level repair directories and A-REPORT.md for the final gate.

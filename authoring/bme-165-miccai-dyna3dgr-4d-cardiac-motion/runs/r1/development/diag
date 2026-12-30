@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$a/../../tasks/$id
+docker run --rm --network none --cpus 2 --memory=4096m -v "$t/tests:/tests:ro" -v "$a/diag.py:/diag.py:ro" -v "${2:-$t/solution}:/solution:ro" bmebench-a-$id:r1 bash -ec 'cp /solution/* .; PYTHONPATH=/workspace:/tests python3 /diag.py "$1"' _ "$1"

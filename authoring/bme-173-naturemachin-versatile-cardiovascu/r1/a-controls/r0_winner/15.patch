@@ -1,0 +1,9 @@
+*** Begin Patch
+*** Update File: /workspace/telemetry.py
+@@
+-        self.raw = np.linalg.solve(self.factor[:, None], aperture.transpose(0, 2, 1))
++        self.raw = np.linalg.solve(self.factor[:, None], aperture.transpose(0, 2, 1)[None])
+@@
+-        whitened = np.linalg.solve(self.factor, y.T)
++        whitened = np.linalg.solve(self.factor, y.T[None])
+*** End Patch

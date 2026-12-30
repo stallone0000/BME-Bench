@@ -1,0 +1,5 @@
+A transcranial ultrasound bench has a frozen field predictor for individual sectors of a focused array. The calibrated array must also predict the peak pressure when sectors fire together. Unknown skull transmission and delay can move the focus, and the hydrophone records only magnitude. Some scan bursts have lost their trigger alignment.
+
+Extend the existing modules in `/workspace/models` to register the skull and free-field volumes, calibrate each phantom from both acquisitions, and synthesize the requested three-dimensional pressure fields. Deliver working Python code in the workspace. Keep the supplied model and its weights frozen.
+
+Read `/workspace/CONTRACT.md` for the physical conventions, extension points, acquisition uncertainties, tolerances and scoring limits. Run `python3 smoke.py` from `/workspace` for a shape and interface check. Its readings are dummy data. The verifier uses separate physical phantoms and evaluates all cases offline on CPU. This exercise concerns synthetic bench data only.

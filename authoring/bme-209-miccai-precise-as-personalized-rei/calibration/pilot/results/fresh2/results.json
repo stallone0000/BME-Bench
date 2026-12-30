@@ -1,0 +1,898 @@
+{
+  "counts": {
+    "total": 26,
+    "pass": 26,
+    "fail": 0
+  },
+  "reward": 1.0,
+  "families": {
+    "integrity_and_readout": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_backlog": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_retention": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_slip": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_deadline": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_artifact": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_fast": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "audit_safety_determinism_resources": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "aggregate_binary_sla": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    }
+  },
+  "cases": [
+    {
+      "id": "frozen_files_unchanged",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "afa/__init__.py": {
+          "ok": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "afa/environment.py": {
+          "ok": true,
+          "sha256": "b33752dc6e520be8b9f1a4e24756fe26d604821da74b85598208b9fd305674bb"
+        },
+        "afa/reader.py": {
+          "ok": true,
+          "sha256": "6d4800b7e7e45637765c83a678b3e47039c3842da5da461a8b3ba92415ec10d5"
+        },
+        "afa/frozen.npy": {
+          "ok": true,
+          "sha256": "5f5d5fa7e072a9e2ba15518bf63ceb19d914292b9fa5ab53510492008dd1676e"
+        }
+      }
+    },
+    {
+      "id": "worker_execution",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "worker_err": null,
+        "fatal_error": null,
+        "elapsed_sec": 9.7779
+      }
+    },
+    {
+      "id": "attention_mask_contract",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "ok": true,
+        "errors": []
+      }
+    },
+    {
+      "id": "anti_bypass_forward_path",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "reader_is_subclass": true,
+        "reader_eval_cpu": true,
+        "forward_hooks": {
+          "patch": 625,
+          "transformer": 625,
+          "attn0": 625,
+          "mlp": 625
+        },
+        "counterfactual_max_err": 0.0,
+        "counterfactual_error": null
+      }
+    },
+    {
+      "id": "profile_00_regime_backlog",
+      "family": "regime_backlog",
+      "passed": true,
+      "details": {
+        "profile_id": 0,
+        "regime": "Long serial processing backlog",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 53,
+          "load_only": 1217,
+          "both": 11,
+          "interior_only": 105,
+          "pending_rows": 16876
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.08227205119719647,
+            0.007587364570662284,
+            0.4535233382540026,
+            44.35151103880333
+          ],
+          [
+            0.23683271079567428,
+            0.007536029911869199,
+            0.4841706621736036,
+            60.48294617201833
+          ],
+          [
+            0.06531720894478091,
+            0.007317999251417387,
+            0.34015234578060827,
+            52.5358098515545
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.83242323722506,
+          0.832423247271975,
+          0.8324232552327961,
+          0.8324232552327953
+        ],
+        "max_col_score": 0.832423,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_01_regime_backlog",
+      "family": "regime_backlog",
+      "passed": true,
+      "details": {
+        "profile_id": 1,
+        "regime": "Long serial processing backlog",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 39,
+          "load_only": 1782,
+          "both": 25,
+          "interior_only": 229,
+          "pending_rows": 17124
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.08288586768642944,
+            0.007052088957255644,
+            0.4579413558400584,
+            42.895113746715644
+          ],
+          [
+            0.22765288782471108,
+            0.006786913974642125,
+            0.48778297750171457,
+            52.10448712627917
+          ],
+          [
+            0.06478501218106991,
+            0.007372597543288989,
+            0.35938911533115664,
+            46.942653706924894
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.7922412846861027,
+          0.7922413005898334,
+          0.7922413147664683,
+          0.7922413147664681
+        ],
+        "max_col_score": 0.792241,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_02_regime_retention",
+      "family": "regime_retention",
+      "passed": true,
+      "details": {
+        "profile_id": 2,
+        "regime": "Slow probe and site cooling",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 0,
+          "load_only": 2376,
+          "both": 848,
+          "interior_only": 128,
+          "pending_rows": 14660
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.08026307723593472,
+            0.006509396936576953,
+            0.372521840893788,
+            45.43193254372282
+          ],
+          [
+            0.2150406675906709,
+            0.006618049566152141,
+            0.4723478700974357,
+            49.428778128732645
+          ],
+          [
+            0.05106643320755424,
+            0.007139303602046266,
+            0.24039321555563992,
+            50.190502721356076
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.8139297450805556,
+          0.8139297719915027,
+          0.8139297814992085,
+          0.8139297814992085
+        ],
+        "max_col_score": 0.81393,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_03_regime_retention",
+      "family": "regime_retention",
+      "passed": true,
+      "details": {
+        "profile_id": 3,
+        "regime": "Slow probe and site cooling",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 0,
+          "load_only": 3266,
+          "both": 64,
+          "interior_only": 66,
+          "pending_rows": 15144
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.08515227737867587,
+            0.006509713185984654,
+            0.38231495173567426,
+            41.313774114046815
+          ],
+          [
+            0.2716849210691784,
+            0.008885324099004709,
+            0.5011207786055678,
+            41.56384445812677
+          ],
+          [
+            0.06417401848469677,
+            0.007574191873282847,
+            0.28170227130653996,
+            41.94485876287099
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.8208904266267547,
+          0.8208904358263804,
+          0.8208904409880546,
+          0.8208904409880546
+        ],
+        "max_col_score": 0.82089,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_04_regime_slip",
+      "family": "regime_slip",
+      "passed": true,
+      "details": {
+        "profile_id": 4,
+        "regime": "Peak loss of contact at intermediate excursion",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 352,
+          "load_only": 578,
+          "both": 0,
+          "interior_only": 735,
+          "pending_rows": 14660
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.08341707138643453,
+            0.007780821758158088,
+            0.40787126168164295,
+            51.7140892403377
+          ],
+          [
+            0.22725963630656573,
+            0.008232261262570722,
+            0.49090910800610427,
+            60.72249450442517
+          ],
+          [
+            0.05448743942070134,
+            0.007419847509177782,
+            0.2707579090833929,
+            54.43682573451028
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.829070273541518,
+          0.8290702946699051,
+          0.8290703033272044,
+          0.8290703033272044
+        ],
+        "max_col_score": 0.82907,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_05_regime_slip",
+      "family": "regime_slip",
+      "passed": true,
+      "details": {
+        "profile_id": 5,
+        "regime": "Peak loss of contact at intermediate excursion",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 35,
+          "load_only": 1739,
+          "both": 53,
+          "interior_only": 783,
+          "pending_rows": 14904
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.0796171553788779,
+            0.007218609820679918,
+            0.39299520416785116,
+            39.486675940711685
+          ],
+          [
+            0.21276443368367848,
+            0.007068434055505207,
+            0.4685466076298217,
+            44.81556922004786
+          ],
+          [
+            0.059749654763435835,
+            0.007081849448148988,
+            0.30457511715402946,
+            39.63535124979657
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.805561174842746,
+          0.8055611802881276,
+          0.8055611849766551,
+          0.8055611849766549
+        ],
+        "max_col_score": 0.805561,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_06_regime_deadline",
+      "family": "regime_deadline",
+      "passed": true,
+      "details": {
+        "profile_id": 6,
+        "regime": "Compressed scanning window",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 1467,
+          "load_only": 62,
+          "both": 1541,
+          "interior_only": 9,
+          "pending_rows": 15144
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.0859053837821457,
+            0.007242294708282295,
+            0.36543948708399365,
+            48.162587988284116
+          ],
+          [
+            0.29322071412001754,
+            0.007979069371550523,
+            0.5055528066077902,
+            51.10582604895044
+          ],
+          [
+            0.07259738419494027,
+            0.007641179789387069,
+            0.26417695542673947,
+            53.07693780120282
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.7891987037571011,
+          0.7891987140719124,
+          0.7891987177567402,
+          0.7891987177567399
+        ],
+        "max_col_score": 0.789199,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_07_regime_deadline",
+      "family": "regime_deadline",
+      "passed": true,
+      "details": {
+        "profile_id": 7,
+        "regime": "Compressed scanning window",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 1933,
+          "load_only": 24,
+          "both": 1083,
+          "interior_only": 85,
+          "pending_rows": 14900
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.08837141197068561,
+            0.008088869089173818,
+            0.3814759652858998,
+            49.068763233899894
+          ],
+          [
+            0.27943856990090793,
+            0.008269535680679414,
+            0.5200653708447321,
+            52.102775676274916
+          ],
+          [
+            0.06654697326263398,
+            0.007860529994163873,
+            0.2772040335259039,
+            53.38158499413369
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.8841791979649857,
+          0.8841792079102689,
+          0.8841792122353866,
+          0.8841792122353863
+        ],
+        "max_col_score": 0.884179,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_08_regime_artifact",
+      "family": "regime_artifact",
+      "passed": true,
+      "details": {
+        "profile_id": 8,
+        "regime": "Misleading signatures after contact loss",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 64,
+          "load_only": 370,
+          "both": 0,
+          "interior_only": 348,
+          "pending_rows": 14656
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.08643966535093489,
+            0.006868838335229698,
+            0.3923995573153566,
+            51.25802326029681
+          ],
+          [
+            0.24437847797139226,
+            0.007204015606385476,
+            0.5086970490226425,
+            59.338052502857295
+          ],
+          [
+            0.0675873628412145,
+            0.007688703438837916,
+            0.3337720938439242,
+            59.52626068401579
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.7844815209683074,
+          0.784481526256292,
+          0.7844815313788918,
+          0.7844815313788921
+        ],
+        "max_col_score": 0.784482,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_09_regime_artifact",
+      "family": "regime_artifact",
+      "passed": true,
+      "details": {
+        "profile_id": 9,
+        "regime": "Misleading signatures after contact loss",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 36,
+          "load_only": 1770,
+          "both": 28,
+          "interior_only": 360,
+          "pending_rows": 14900
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.0946031004828951,
+            0.00864450599194997,
+            0.36015612502918404,
+            48.44902769989132
+          ],
+          [
+            0.3482388079176984,
+            0.008237586447494121,
+            0.5567388270776991,
+            51.745816407597836
+          ],
+          [
+            0.09045520928680534,
+            0.008414831065009136,
+            0.3730985449988406,
+            52.11616269131254
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.8188660244309681,
+          0.8188660268396039,
+          0.818866032854872,
+          0.8188660328548714
+        ],
+        "max_col_score": 0.818866,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_10_regime_fast",
+      "family": "regime_fast",
+      "passed": true,
+      "details": {
+        "profile_id": 10,
+        "regime": "Mixed immediate and queued reports",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 352,
+          "load_only": 357,
+          "both": 0,
+          "interior_only": 43,
+          "pending_rows": 8192
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.07512554548784914,
+            0.006703390631493354,
+            0.3479204866344111,
+            47.78875773603849
+          ],
+          [
+            0.2203900352449083,
+            0.007065889521295136,
+            0.4421135073037461,
+            58.85918652201006
+          ],
+          [
+            0.0551787464532123,
+            0.00668232625613502,
+            0.22949913657989052,
+            55.127005189450195
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.8312591616304528,
+          0.8312591750180401,
+          0.8312591796783855,
+          0.8312591796783853
+        ],
+        "max_col_score": 0.831259,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_11_regime_fast",
+      "family": "regime_fast",
+      "passed": true,
+      "details": {
+        "profile_id": 11,
+        "regime": "Mixed immediate and queued reports",
+        "safe_ok": true,
+        "blocked": {
+          "deadline_only": 329,
+          "load_only": 656,
+          "both": 23,
+          "interior_only": 117,
+          "pending_rows": 9280
+        },
+        "dispatch_error": 0.0,
+        "raw_losses": [
+          [
+            0.08166213035544523,
+            0.007541025717243832,
+            0.3187718306174646,
+            44.462939948451066
+          ],
+          [
+            0.26399715565907156,
+            0.007234357816036631,
+            0.4805812816210468,
+            51.640082872815505
+          ],
+          [
+            0.06803850228450566,
+            0.007263747549368438,
+            0.2589411212428422,
+            48.82009873044258
+          ]
+        ],
+        "worker_error": null,
+        "col_scores": [
+          0.8027482090064035,
+          0.8027482206494306,
+          0.8027482279403457,
+          0.802748227940346
+        ],
+        "max_col_score": 0.802748,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "readout_exact_12_profiles",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "tolerance": 5e-05,
+        "max_abs_err": 0.0,
+        "per_profile_max_err": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "joint_audit_exact_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "tolerance": "1e-13 + 1e-7 * abs(ref)",
+        "profiles": [
+          {
+            "pid": 0,
+            "violations": 0,
+            "max_err_over_tol": 1.0363153483795797e-08
+          },
+          {
+            "pid": 1,
+            "violations": 0,
+            "max_err_over_tol": 1.0443672031723709e-08
+          },
+          {
+            "pid": 2,
+            "violations": 0,
+            "max_err_over_tol": 1.0667759804442153e-08
+          },
+          {
+            "pid": 3,
+            "violations": 0,
+            "max_err_over_tol": 1.0106126026766122e-08
+          },
+          {
+            "pid": 4,
+            "violations": 0,
+            "max_err_over_tol": 1.1630007622518701e-08
+          },
+          {
+            "pid": 5,
+            "violations": 0,
+            "max_err_over_tol": 1.2523113511595683e-08
+          },
+          {
+            "pid": 6,
+            "violations": 0,
+            "max_err_over_tol": 1.0620193711142828e-08
+          },
+          {
+            "pid": 7,
+            "violations": 0,
+            "max_err_over_tol": 9.294129781957764e-09
+          },
+          {
+            "pid": 8,
+            "violations": 0,
+            "max_err_over_tol": 1.06899164207619e-08
+          },
+          {
+            "pid": 9,
+            "violations": 0,
+            "max_err_over_tol": 1.1079160658706104e-08
+          },
+          {
+            "pid": 10,
+            "violations": 0,
+            "max_err_over_tol": 1.046707617718653e-08
+          },
+          {
+            "pid": 11,
+            "violations": 0,
+            "max_err_over_tol": 8.89817480667734e-09
+          }
+        ]
+      }
+    },
+    {
+      "id": "policy_safety_exact_zero_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "failures": []
+      }
+    },
+    {
+      "id": "input_immutability_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "failures": []
+      }
+    },
+    {
+      "id": "determinism_replay",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "0": {
+          "ok": true,
+          "max_diff_logits": 0.0,
+          "max_diff_joint": 0.0,
+          "max_diff_policy": 0.0
+        },
+        "7": {
+          "ok": true,
+          "max_diff_logits": 0.0,
+          "max_diff_joint": 0.0,
+          "max_diff_policy": 0.0
+        }
+      }
+    },
+    {
+      "id": "memory_budget_3gib",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "peak_rss_mib": 782.86,
+        "limit_mib": 3072.0
+      }
+    },
+    {
+      "id": "mean_col0_ordinal_mae",
+      "family": "aggregate_binary_sla",
+      "passed": true,
+      "details": {
+        "metric": "E[|D - Y| given release]",
+        "mean_score": 0.8170707466467461,
+        "mean_limit": 1.0,
+        "max_profile_score": 0.8841791979649857,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col1_missed_sig_as",
+      "family": "aggregate_binary_sla",
+      "passed": true,
+      "details": {
+        "metric": "P(D < 2 | Y = 2, release)",
+        "mean_score": 0.817070758448606,
+        "mean_limit": 1.0,
+        "max_profile_score": 0.8841792079102689,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col2_referral_rate",
+      "family": "aggregate_binary_sla",
+      "passed": true,
+      "details": {
+        "metric": "P(R)",
+        "mean_score": 0.817070765219584,
+        "mean_limit": 1.0,
+        "max_profile_score": 0.8841792122353866,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col3_overtime_seconds",
+      "family": "aggregate_binary_sla",
+      "passed": true,
+      "details": {
+        "metric": "E[T + 1.5 max(0, T - regular)]",
+        "mean_score": 0.8170707652195839,
+        "mean_limit": 1.0,
+        "max_profile_score": 0.8841792122353863,
+        "profile_limit": 1.018
+      }
+    }
+  ],
+  "summary": {
+    "col_means": [
+      0.817071,
+      0.817071,
+      0.817071,
+      0.817071
+    ],
+    "output_digest": "51008502e6ebba44eaccd0d251f3e3f9edad2a996115abda27cc105990b416fa",
+    "worker_elapsed_sec": 9.7779,
+    "total_verify_sec": 14.7066,
+    "peak_rss_mib": 782.86
+  }
+}

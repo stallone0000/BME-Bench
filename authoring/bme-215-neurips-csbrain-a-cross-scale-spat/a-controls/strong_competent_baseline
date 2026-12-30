@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+cd /workspace
+python3 /controls/repair.py
+cp /controls/strong.py inverse.py
+sed -i 's/return raw.clone().*/from inverse import recover\n        return recover(self, raw, lost, field, spectrum, envelope, floor, packet, sigma)/' recorder.py

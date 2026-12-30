@@ -1,0 +1,50 @@
+def stream(w, count=100, boundary=False):
+    # Give the callback independent buffers without a view into future frames.
+    model = w['model']
+    ids, regions = w['ch_idx'], w['reg_idx']
+    saved = [v.clone() for v in (ids, regions, *model.state_dict().values())]
+    fields = model.adjoint(ids, regions)
+    error = _validate_fields(fields, len(ids))
+    if error:
+        raise ValueError(error)
+    adjerr = float(np.max(np.abs(fields - w['fields'])))
+    if adjerr > ADJOINT_TOL:
+        raise ValueError(f"calibration error {adjerr}")
+    committed = []
+    for j in range(count):
+        sl = slice(20*j,20*j+20)
+        args = [w['eeg'][:,sl].copy(), w['visible'][:,j:j+1].copy(),
+                fields.copy(), w['dynamics'][:,:,sl].copy(), w['sigma'].copy()]
+        if boundary and j == 3:
+            args[0][args[1][:,0],0] = 0.
+        backup = [a.copy() for a in args]
+        for a in args:
+            a.flags.writeable = False
+        z = model.recover(*args)
+        err, _ = _validate_modes(z,20,w['fields'])
+        if err:
+            raise ValueError(f"frame {j}: {err}")
+        committed.append(z.copy())
+        if any(not np.array_equal(x,y) for x,y in zip(args,backup)):
+            raise ValueError("changed input")
+    current = [ids, regions, *model.state_dict().values()]
+    if len(current)!=len(saved) or not all(torch.equal(x,y) for x,y in zip(current,saved)):
+        raise ValueError("changed calibration")
+    return np.concatenate(committed,axis=1), adjerr
+
+
+def check_boundary_and_determinism(rec):
+    from copy import deepcopy
+    rng = np.random.default_rng(3001)
+    w = generate_window(rng,0,REGIMES[1][3])
+    same = deepcopy(w)
+    first, _ = stream(w,10,True)
+    stream(generate_window(rng,2,REGIMES[-1][3]),6)
+    # Alter the unseen suffix. Fresh instances must have identical prefixes.
+    same["eeg"][:,200:] = 0
+    second, _ = stream(same,10,True)
+    delta = float(abs(first-second).max())
+    rec.add("stream", "prefix_replay_with_received_zero", delta<=1.e-9,
+            {"max_difference":delta})
+
+

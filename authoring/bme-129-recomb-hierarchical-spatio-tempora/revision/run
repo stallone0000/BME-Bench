@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(dirname "$(realpath "$0")")")
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+src="$a/a-controls/$1"
+if [ "$1" = solution ]; then src="$t/solution"; fi
+out=$a/revision/final/$2
+mkdir -p "$out"
+docker run --rm --network none --cpus=2 --cpuset-cpus=5-9,15-19 --memory=3g -v "${3:-$t/tests}:/tests:ro" -v "$src:/solution:ro" -v "$out:/logs/verifier" bmebench-a-$id:dev bash -ec '
+/solution/solve.sh
+start=$(date +%s%N)
+/tests/test.sh
+echo elapsed_ms $((($(date +%s%N)-start)/1000000))
+echo memory_peak $(cat /sys/fs/cgroup/memory.peak)
+echo reward $(cat /logs/verifier/reward.txt)' > "$out/log" 2>&1
+tail -5 "$out/log"

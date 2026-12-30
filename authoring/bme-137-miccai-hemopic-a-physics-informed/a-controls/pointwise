@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/^def recover_input/,$d' core/preprocessing.py
+sed -i '/^def fit_scan/,$d' core/roi_fit.py
+cat /solution/input.py >>core/preprocessing.py
+cat /controls/pointwise.py >>core/roi_fit.py

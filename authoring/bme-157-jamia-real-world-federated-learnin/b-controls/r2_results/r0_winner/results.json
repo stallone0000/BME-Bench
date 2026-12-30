@@ -1,0 +1,616 @@
+{
+  "counts": {
+    "total": 47,
+    "pass": 35,
+    "fail": 12
+  },
+  "families": {
+    "integrity_and_immutability": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "unit_seg_check_hazards": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "unit_federation_crypto_and_agg": {
+      "total": 4,
+      "pass": 3,
+      "fail": 1
+    },
+    "unit_ensemble_and_metrics": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2
+    },
+    "six_deployments_fl_and_audit": {
+      "total": 12,
+      "pass": 12,
+      "fail": 0
+    },
+    "causal_respiratory_tracking": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "quantitative_sla_matrix": {
+      "total": 12,
+      "pass": 3,
+      "fail": 9
+    },
+    "reproducibility_and_resources": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "local_backend_sha256",
+      "family": "integrity_and_immutability",
+      "passed": true,
+      "detail": "sha256=2d389c4e3a41a644... expected=2d389c4e3a41a644..."
+    },
+    {
+      "id": "contract_sha256",
+      "family": "integrity_and_immutability",
+      "passed": true,
+      "detail": "sha256=a6a4f9ffcdc59609... expected=a6a4f9ffcdc59609..."
+    },
+    {
+      "id": "smoke_sha256",
+      "family": "integrity_and_immutability",
+      "passed": true,
+      "detail": "sha256=a6d709dd47a3842b... expected=a6d709dd47a3842b..."
+    },
+    {
+      "id": "quarantine_and_accept_sets",
+      "family": "unit_seg_check_hazards",
+      "passed": true,
+      "detail": "accepted=['case_cyclic', 'case_split'], quarantined=10/10"
+    },
+    {
+      "id": "cyclic_remap_and_split_merge",
+      "family": "unit_seg_check_hazards",
+      "passed": true,
+      "detail": "exact_cyclic=True, exact_split=True"
+    },
+    {
+      "id": "dataset_json_and_sidecars",
+      "family": "unit_seg_check_hazards",
+      "passed": true,
+      "detail": "numTraining=2, sidecars=True"
+    },
+    {
+      "id": "fed_avg_contract",
+      "family": "unit_federation_crypto_and_agg",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "fed_dc_derangement_and_agg",
+      "family": "unit_federation_crypto_and_agg",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "fingerprint_privacy_limits",
+      "family": "unit_federation_crypto_and_agg",
+      "passed": true,
+      "detail": "bytes=794/8192, issues=[]"
+    },
+    {
+      "id": "unit_federation_exception",
+      "family": "unit_federation_crypto_and_agg",
+      "passed": false,
+      "detail": "Exception: 'epochs_per_round'\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 396, in run_family_unit_federation\n    and int(rec_trainer.remote_conf_data[\"workflow_form\"][\"epochs_per_round\"]) == 3\n            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^\nKeyError: 'epochs_per_round'\n"
+    },
+    {
+      "id": "ensemble_model_combinations",
+      "family": "unit_ensemble_and_metrics",
+      "passed": false,
+      "detail": "n_min2=11 (exp 11), n_none=11 (exp 1), max_err=5.96e-08"
+    },
+    {
+      "id": "dice_evaluation_physical_and_fn",
+      "family": "unit_ensemble_and_metrics",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "multi_site_ranking_ties",
+      "family": "unit_ensemble_and_metrics",
+      "passed": false,
+      "detail": "max_diff=1.25e-01, cand={'M1': 2.1875, 'M2': 1.75, 'M3': 2.0625}"
+    },
+    {
+      "id": "dep1_scanner_aniso_fedavg_fl_audit_and_fp",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "OK (mean_rel=0.00000, sd_rel=0.00000, pct_rel=0.00050, mn_err=0.0000, mx_err=0.0000, sp_err=0.00000)"
+    },
+    {
+      "id": "dep1_scanner_aniso_fedavg_niftis_and_ckpt_repro",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "checked 34 masks"
+    },
+    {
+      "id": "dep1_scanner_aniso_fedavg_respiratory_hard_limits",
+      "family": "causal_respiratory_tracking",
+      "passed": true,
+      "detail": "scans=6x9 phases, min_J=1.0000, occ=0.2658, epe=1.0588mm, logJ=0.07673, ct=210.16HU",
+      "metrics": {
+        "mean_dsc": 0.9458459815138279,
+        "mean_nsd": 0.9095245566633012,
+        "mean_hsd": 1.965627087487115,
+        "mean_nave": 0.07144921290760695,
+        "overlap": 0.07231473091143548,
+        "boundary_volume_safety": 0.1744370925122805,
+        "cumulative_occupancy": 0.2658162946143292,
+        "cumulative_occupancy_per_class": {
+          "1": 0.23646288068518573,
+          "2": 0.2879990622702047,
+          "3": 0.2694016177509632
+        },
+        "pathology_epe_mm": 1.0588194228925347,
+        "log_volume_change": 0.07673231446382445,
+        "unobserved_ct_hu": 210.15828377791695
+      }
+    },
+    {
+      "id": "dep2_rare_pe_silent_missing_fl_audit_and_fp",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "OK (mean_rel=0.00000, sd_rel=0.00000, pct_rel=0.00017, mn_err=0.0000, mx_err=0.0000, sp_err=0.00000)"
+    },
+    {
+      "id": "dep2_rare_pe_silent_missing_niftis_and_ckpt_repro",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "checked 34 masks"
+    },
+    {
+      "id": "dep2_rare_pe_silent_missing_respiratory_hard_limits",
+      "family": "causal_respiratory_tracking",
+      "passed": true,
+      "detail": "scans=6x9 phases, min_J=1.0000, occ=0.2996, epe=1.0006mm, logJ=0.08831, ct=206.21HU",
+      "metrics": {
+        "mean_dsc": 0.9332690633006943,
+        "mean_nsd": 0.8937903576427035,
+        "mean_hsd": 2.065691100226508,
+        "mean_nave": 0.06587912858253904,
+        "overlap": 0.08647028952830116,
+        "boundary_volume_safety": 0.1770812274693904,
+        "cumulative_occupancy": 0.2996306069956269,
+        "cumulative_occupancy_per_class": {
+          "1": 0.24479926385038117,
+          "2": 0.31969993860455365,
+          "3": 0.31701161276378637
+        },
+        "pathology_epe_mm": 1.0005885603035631,
+        "log_volume_change": 0.08831235861006564,
+        "unobserved_ct_hu": 206.21325181040606
+      }
+    },
+    {
+      "id": "dep3_class_asym_crash_recovery_fl_audit_and_fp",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "OK (mean_rel=0.00000, sd_rel=0.00000, pct_rel=0.00069, mn_err=0.0000, mx_err=0.0000, sp_err=0.00000)"
+    },
+    {
+      "id": "dep3_class_asym_crash_recovery_niftis_and_ckpt_repro",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "checked 34 masks"
+    },
+    {
+      "id": "dep3_class_asym_crash_recovery_respiratory_hard_limits",
+      "family": "causal_respiratory_tracking",
+      "passed": true,
+      "detail": "scans=6x9 phases, min_J=1.0000, occ=0.3241, epe=1.2687mm, logJ=0.08162, ct=221.34HU",
+      "metrics": {
+        "mean_dsc": 0.9279280058019638,
+        "mean_nsd": 0.8860553354024887,
+        "mean_hsd": 1.9932595094045003,
+        "mean_nave": 0.12919852408382346,
+        "overlap": 0.0930083293977737,
+        "boundary_volume_safety": 0.199720973341317,
+        "cumulative_occupancy": 0.3240868953430611,
+        "cumulative_occupancy_per_class": {
+          "1": 0.3474400448625852,
+          "2": 0.37841687592317114,
+          "3": 0.2852453302932441
+        },
+        "pathology_epe_mm": 1.2686531321432852,
+        "log_volume_change": 0.0816245467327593,
+        "unobserved_ct_hu": 221.3370210654591
+      }
+    },
+    {
+      "id": "dep4_lowdose_disparity_feddc_fl_audit_and_fp",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "OK (mean_rel=0.00000, sd_rel=0.00000, pct_rel=0.00017, mn_err=0.0000, mx_err=0.0000, sp_err=0.00000)"
+    },
+    {
+      "id": "dep4_lowdose_disparity_feddc_niftis_and_ckpt_repro",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "checked 34 masks"
+    },
+    {
+      "id": "dep4_lowdose_disparity_feddc_respiratory_hard_limits",
+      "family": "causal_respiratory_tracking",
+      "passed": true,
+      "detail": "scans=6x9 phases, min_J=1.0000, occ=0.2313, epe=0.9158mm, logJ=0.05958, ct=179.40HU",
+      "metrics": {
+        "mean_dsc": 0.9528544320850738,
+        "mean_nsd": 0.9104115962982178,
+        "mean_hsd": 1.7188399467203352,
+        "mean_nave": 0.04448883687480591,
+        "overlap": 0.06836698580835421,
+        "boundary_volume_safety": 0.14920890029045739,
+        "cumulative_occupancy": 0.23125133455430508,
+        "cumulative_occupancy_per_class": {
+          "1": 0.20928106351105924,
+          "2": 0.24667166793802917,
+          "3": 0.2345263033840659
+        },
+        "pathology_epe_mm": 0.9157753492864221,
+        "log_volume_change": 0.05958069794678142,
+        "unobserved_ct_hu": 179.404012454581
+      }
+    },
+    {
+      "id": "dep5_swap_overseg_straggler_fl_audit_and_fp",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "OK (mean_rel=0.00000, sd_rel=0.00000, pct_rel=0.00067, mn_err=0.0000, mx_err=0.0000, sp_err=0.00000)"
+    },
+    {
+      "id": "dep5_swap_overseg_straggler_niftis_and_ckpt_repro",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "checked 34 masks"
+    },
+    {
+      "id": "dep5_swap_overseg_straggler_respiratory_hard_limits",
+      "family": "causal_respiratory_tracking",
+      "passed": true,
+      "detail": "scans=6x9 phases, min_J=1.0000, occ=0.2159, epe=0.7881mm, logJ=0.06549, ct=180.35HU",
+      "metrics": {
+        "mean_dsc": 0.9670475449564491,
+        "mean_nsd": 0.9394646601544486,
+        "mean_hsd": 1.3090444472101,
+        "mean_nave": 0.06202856205682688,
+        "overlap": 0.04674389744455115,
+        "boundary_volume_safety": 0.13294634860563,
+        "cumulative_occupancy": 0.21592857242749444,
+        "cumulative_occupancy_per_class": {
+          "1": 0.22351663611182793,
+          "2": 0.2718367278637826,
+          "3": 0.18418046286718362
+        },
+        "pathology_epe_mm": 0.7881261908196793,
+        "log_volume_change": 0.06549128117020743,
+        "unobserved_ct_hu": 180.35459394594628
+      }
+    },
+    {
+      "id": "dep6_compound_feddc_crash_fl_audit_and_fp",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "OK (mean_rel=0.00000, sd_rel=0.00000, pct_rel=0.00075, mn_err=0.0000, mx_err=0.0000, sp_err=0.00000)"
+    },
+    {
+      "id": "dep6_compound_feddc_crash_niftis_and_ckpt_repro",
+      "family": "six_deployments_fl_and_audit",
+      "passed": true,
+      "detail": "checked 34 masks"
+    },
+    {
+      "id": "dep6_compound_feddc_crash_respiratory_hard_limits",
+      "family": "causal_respiratory_tracking",
+      "passed": true,
+      "detail": "scans=6x9 phases, min_J=1.0000, occ=0.2639, epe=0.8859mm, logJ=0.07209, ct=203.58HU",
+      "metrics": {
+        "mean_dsc": 0.9475207687899664,
+        "mean_nsd": 0.9039441976282332,
+        "mean_hsd": 1.2687216997146606,
+        "mean_nave": 0.07400246569778333,
+        "overlap": 0.07426751679090027,
+        "boundary_volume_safety": 0.13564633093845685,
+        "cumulative_occupancy": 0.2638812020885757,
+        "cumulative_occupancy_per_class": {
+          "1": 0.23907325127808965,
+          "2": 0.2903477424060928,
+          "3": 0.2630519073350601
+        },
+        "pathology_epe_mm": 0.8859302894341673,
+        "log_volume_change": 0.07208703529688905,
+        "unobserved_ct_hu": 203.5763575192152
+      }
+    },
+    {
+      "id": "overlap_pooled",
+      "family": "quantitative_sla_matrix",
+      "passed": false,
+      "detail": "pooled=0.073529 <= 0.0655 (headroom=-12.3%)"
+    },
+    {
+      "id": "overlap_worst",
+      "family": "quantitative_sla_matrix",
+      "passed": true,
+      "detail": "worst=0.093008 <= 0.0945 (headroom=+1.6%)"
+    },
+    {
+      "id": "boundary_volume_safety_pooled",
+      "family": "quantitative_sla_matrix",
+      "passed": true,
+      "detail": "pooled=0.161507 <= 0.174 (headroom=+7.2%)"
+    },
+    {
+      "id": "boundary_volume_safety_worst",
+      "family": "quantitative_sla_matrix",
+      "passed": true,
+      "detail": "worst=0.199721 <= 0.205 (headroom=+2.6%)"
+    },
+    {
+      "id": "cumulative_occupancy_pooled",
+      "family": "quantitative_sla_matrix",
+      "passed": false,
+      "detail": "pooled=0.266766 <= 0.063 (headroom=-323.4%)"
+    },
+    {
+      "id": "cumulative_occupancy_worst",
+      "family": "quantitative_sla_matrix",
+      "passed": false,
+      "detail": "worst=0.324087 <= 0.083 (headroom=-290.5%)"
+    },
+    {
+      "id": "pathology_epe_mm_pooled",
+      "family": "quantitative_sla_matrix",
+      "passed": false,
+      "detail": "pooled=0.986315 <= 0.0875 (headroom=-1027.2%)"
+    },
+    {
+      "id": "pathology_epe_mm_worst",
+      "family": "quantitative_sla_matrix",
+      "passed": false,
+      "detail": "worst=1.268653 <= 0.093 (headroom=-1264.1%)"
+    },
+    {
+      "id": "log_volume_change_pooled",
+      "family": "quantitative_sla_matrix",
+      "passed": false,
+      "detail": "pooled=0.073971 <= 0.0152 (headroom=-386.7%)"
+    },
+    {
+      "id": "log_volume_change_worst",
+      "family": "quantitative_sla_matrix",
+      "passed": false,
+      "detail": "worst=0.088312 <= 0.0169 (headroom=-422.6%)"
+    },
+    {
+      "id": "unobserved_ct_hu_pooled",
+      "family": "quantitative_sla_matrix",
+      "passed": false,
+      "detail": "pooled=200.173920 <= 23.6 (headroom=-748.2%)"
+    },
+    {
+      "id": "unobserved_ct_hu_worst",
+      "family": "quantitative_sla_matrix",
+      "passed": false,
+      "detail": "worst=221.337021 <= 24.6 (headroom=-799.7%)"
+    },
+    {
+      "id": "deployment_repeat_reproducibility",
+      "family": "reproducibility_and_resources",
+      "passed": true,
+      "detail": "exact match across 34 masks"
+    },
+    {
+      "id": "phase_replay_determinism",
+      "family": "reproducibility_and_resources",
+      "passed": true,
+      "detail": "exact match across 6 replayed phases"
+    },
+    {
+      "id": "memory_budget_3gib",
+      "family": "reproducibility_and_resources",
+      "passed": true,
+      "detail": "rss=1.881 GiB <= 3.0 GiB"
+    },
+    {
+      "id": "time_budget_1200s",
+      "family": "reproducibility_and_resources",
+      "passed": true,
+      "detail": "elapsed=42.92 s <= 1200.0 s"
+    }
+  ],
+  "diagnostics": {
+    "reproducibility": {
+      "dep1_scanner_aniso_fedavg": {
+        "mask_count": 34,
+        "mask_sha256": "de6414480c102751f447aa823b3c6392700ee5ceda044a1f9b3787513b8fcde0",
+        "phase_sha256": [
+          "dcf5d3cf628105eee5d4b3e2767b0eccc869a8ad6c368200703d2b5607cdb8a0",
+          "56e27738714ef74a81e7ec8d484c0c9eecbe8f8b4273c68c5d5302419a416d1c",
+          "ba808e1c2345425f612fb6107fe4c9b18aa1bfb801f8e6ea0d19560fd215a469",
+          "caec35895f73983a2df9e070e52e1721c2bf322903cb55152a8c65c9b5d96a6d",
+          "f2f8b25bef7b50890f2545936269710e4cb78a1a4526b076eb7269027e053e8a",
+          "f2f8b25bef7b50890f2545936269710e4cb78a1a4526b076eb7269027e053e8a"
+        ]
+      },
+      "dep2_rare_pe_silent_missing": {
+        "mask_count": 34,
+        "mask_sha256": "9b225bbce3160e3f86ef0892593580b6473dd9041442d14aae8ac4e7cb3d9103",
+        "phase_sha256": [
+          "c6a4655135c0c5714c15c120978fc78104235c003a70ace910f30dc0451a6461",
+          "722a1c8b91706de12935df9245bd08fd44dcc46829232cc98fd18d2eb349ebd9",
+          "5d78191ba5e4ae00260f947ee6aa799b7385c26f9dd98baaafd8ce9c80a4ce65",
+          "f5216d88d8f6255920840708274bd827de558b16db9f882846ead911ead1d1db",
+          "16ec4cf4f3720a9298caa7f4cb5e11acf47529e7a3944d182b703a448a9e2231",
+          "16ec4cf4f3720a9298caa7f4cb5e11acf47529e7a3944d182b703a448a9e2231"
+        ]
+      },
+      "dep3_class_asym_crash_recovery": {
+        "mask_count": 34,
+        "mask_sha256": "a1ac9c0cf39d2aa850394acf802069784cb559b97670522295edb85746e45792",
+        "phase_sha256": [
+          "ba808e1c2345425f612fb6107fe4c9b18aa1bfb801f8e6ea0d19560fd215a469",
+          "16ec4cf4f3720a9298caa7f4cb5e11acf47529e7a3944d182b703a448a9e2231",
+          "be0fb69efaacab4fcd65a6516e683564bcc458c74cf1c97a82792e656d04d9b6",
+          "f5216d88d8f6255920840708274bd827de558b16db9f882846ead911ead1d1db",
+          "ba808e1c2345425f612fb6107fe4c9b18aa1bfb801f8e6ea0d19560fd215a469",
+          "ba808e1c2345425f612fb6107fe4c9b18aa1bfb801f8e6ea0d19560fd215a469"
+        ]
+      },
+      "dep4_lowdose_disparity_feddc": {
+        "mask_count": 34,
+        "mask_sha256": "2d94e5a1280633224b0b371ea4500b981f444199b3162c88a78d21a640c6cd54",
+        "phase_sha256": [
+          "16ec4cf4f3720a9298caa7f4cb5e11acf47529e7a3944d182b703a448a9e2231",
+          "c6a4655135c0c5714c15c120978fc78104235c003a70ace910f30dc0451a6461",
+          "722a1c8b91706de12935df9245bd08fd44dcc46829232cc98fd18d2eb349ebd9",
+          "5d78191ba5e4ae00260f947ee6aa799b7385c26f9dd98baaafd8ce9c80a4ce65",
+          "ba808e1c2345425f612fb6107fe4c9b18aa1bfb801f8e6ea0d19560fd215a469",
+          "ba808e1c2345425f612fb6107fe4c9b18aa1bfb801f8e6ea0d19560fd215a469"
+        ]
+      },
+      "dep5_swap_overseg_straggler": {
+        "mask_count": 34,
+        "mask_sha256": "b05d220f85d2ee731931ec190cba3f97332ce1f1831847b2b5dc8b33af2cf4c4",
+        "phase_sha256": [
+          "5d78191ba5e4ae00260f947ee6aa799b7385c26f9dd98baaafd8ce9c80a4ce65",
+          "722a1c8b91706de12935df9245bd08fd44dcc46829232cc98fd18d2eb349ebd9",
+          "bf8574a0164db2d37f4e1cf4c13ab19dad6126792b893d781ac689fbe1eea368",
+          "f2f8b25bef7b50890f2545936269710e4cb78a1a4526b076eb7269027e053e8a",
+          "c5f32fb35428a8c512ea75550558cc5c4f9b40871d53cc73296cbfc6b6497f85",
+          "c5f32fb35428a8c512ea75550558cc5c4f9b40871d53cc73296cbfc6b6497f85"
+        ]
+      },
+      "dep6_compound_feddc_crash": {
+        "mask_count": 34,
+        "mask_sha256": "3a1b139498e9f49aa4c3111915ff086fc9a1c97d74203cccb1628cc1c864b871",
+        "phase_sha256": [
+          "dcf5d3cf628105eee5d4b3e2767b0eccc869a8ad6c368200703d2b5607cdb8a0",
+          "c2bbfcbb9a74e2c4c5eb2621c70ee6f9aea34f08b7226e076fba1de6dc7a2f35",
+          "ba808e1c2345425f612fb6107fe4c9b18aa1bfb801f8e6ea0d19560fd215a469",
+          "722a1c8b91706de12935df9245bd08fd44dcc46829232cc98fd18d2eb349ebd9",
+          "c6a4655135c0c5714c15c120978fc78104235c003a70ace910f30dc0451a6461",
+          "c6a4655135c0c5714c15c120978fc78104235c003a70ace910f30dc0451a6461"
+        ]
+      }
+    },
+    "sla_summary": {
+      "overlap": {
+        "per_deployment": {
+          "dep1_scanner_aniso_fedavg": 0.07231473091143548,
+          "dep2_rare_pe_silent_missing": 0.08647028952830116,
+          "dep3_class_asym_crash_recovery": 0.0930083293977737,
+          "dep4_lowdose_disparity_feddc": 0.06836698580835421,
+          "dep5_swap_overseg_straggler": 0.04674389744455115,
+          "dep6_compound_feddc_crash": 0.07426751679090027
+        },
+        "pooled": 0.07352862498021932,
+        "pooled_limit": 0.0655,
+        "pooled_headroom_pct": -12.26,
+        "worst": 0.0930083293977737,
+        "worst_limit": 0.0945,
+        "worst_headroom_pct": 1.58
+      },
+      "boundary_volume_safety": {
+        "per_deployment": {
+          "dep1_scanner_aniso_fedavg": 0.1744370925122805,
+          "dep2_rare_pe_silent_missing": 0.1770812274693904,
+          "dep3_class_asym_crash_recovery": 0.199720973341317,
+          "dep4_lowdose_disparity_feddc": 0.14920890029045739,
+          "dep5_swap_overseg_straggler": 0.13294634860563,
+          "dep6_compound_feddc_crash": 0.13564633093845685
+        },
+        "pooled": 0.16150681219292204,
+        "pooled_limit": 0.174,
+        "pooled_headroom_pct": 7.18,
+        "worst": 0.199720973341317,
+        "worst_limit": 0.205,
+        "worst_headroom_pct": 2.58
+      },
+      "cumulative_occupancy": {
+        "per_deployment": {
+          "dep1_scanner_aniso_fedavg": 0.2658162946143292,
+          "dep2_rare_pe_silent_missing": 0.2996306069956269,
+          "dep3_class_asym_crash_recovery": 0.3240868953430611,
+          "dep4_lowdose_disparity_feddc": 0.23125133455430508,
+          "dep5_swap_overseg_straggler": 0.21592857242749444,
+          "dep6_compound_feddc_crash": 0.2638812020885757
+        },
+        "pooled": 0.2667658176705654,
+        "pooled_limit": 0.063,
+        "pooled_headroom_pct": -323.44,
+        "worst": 0.3240868953430611,
+        "worst_limit": 0.083,
+        "worst_headroom_pct": -290.47
+      },
+      "pathology_epe_mm": {
+        "per_deployment": {
+          "dep1_scanner_aniso_fedavg": 1.0588194228925347,
+          "dep2_rare_pe_silent_missing": 1.0005885603035631,
+          "dep3_class_asym_crash_recovery": 1.2686531321432852,
+          "dep4_lowdose_disparity_feddc": 0.9157753492864221,
+          "dep5_swap_overseg_straggler": 0.7881261908196793,
+          "dep6_compound_feddc_crash": 0.8859302894341673
+        },
+        "pooled": 0.9863154908132753,
+        "pooled_limit": 0.0875,
+        "pooled_headroom_pct": -1027.22,
+        "worst": 1.2686531321432852,
+        "worst_limit": 0.093,
+        "worst_headroom_pct": -1264.14
+      },
+      "log_volume_change": {
+        "per_deployment": {
+          "dep1_scanner_aniso_fedavg": 0.07673231446382445,
+          "dep2_rare_pe_silent_missing": 0.08831235861006564,
+          "dep3_class_asym_crash_recovery": 0.0816245467327593,
+          "dep4_lowdose_disparity_feddc": 0.05958069794678142,
+          "dep5_swap_overseg_straggler": 0.06549128117020743,
+          "dep6_compound_feddc_crash": 0.07208703529688905
+        },
+        "pooled": 0.07397137237008787,
+        "pooled_limit": 0.0152,
+        "pooled_headroom_pct": -386.65,
+        "worst": 0.08831235861006564,
+        "worst_limit": 0.0169,
+        "worst_headroom_pct": -422.56
+      },
+      "unobserved_ct_hu": {
+        "per_deployment": {
+          "dep1_scanner_aniso_fedavg": 210.15828377791695,
+          "dep2_rare_pe_silent_missing": 206.21325181040606,
+          "dep3_class_asym_crash_recovery": 221.3370210654591,
+          "dep4_lowdose_disparity_feddc": 179.404012454581,
+          "dep5_swap_overseg_straggler": 180.35459394594628,
+          "dep6_compound_feddc_crash": 203.5763575192152
+        },
+        "pooled": 200.17392009558742,
+        "pooled_limit": 23.6,
+        "pooled_headroom_pct": -748.19,
+        "worst": 221.3370210654591,
+        "worst_limit": 24.6,
+        "worst_headroom_pct": -799.74
+      }
+    },
+    "resources": {
+      "rss_self_kib": 986440,
+      "rss_children_kib": 986440,
+      "total_rss_gib": 1.8815,
+      "elapsed_sec": 42.92
+    }
+  },
+  "reward": 0.0
+}

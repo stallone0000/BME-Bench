@@ -1,0 +1,14 @@
+## Calibration and limits
+
+The final reference passed Role B's original verifier unchanged (hold, 26/26). For heart 10 it recovered focus 599 and scored material 1.142368, baseline 0.209964, paced 0.170096 and peaks 0.360093 ms. The original verifier's pooled physical errors were 0.766088, 0.172040, 0.186932 and 0.218733. All six maximum errors and means met the 15% floor with the original ceilings.
+
+Role B requested preservation of the public ceilings. The author's binding-axis calibration requirement called for tightening after the improved oracle exceeded 28% headroom. Only four pooled ceilings changed, all downward, from 1.15, 0.24, 0.255 and 0.36. See repair/frozen-verify.py and frozen-contract.md for the originals. The generators, seeds, shuffle, per-heart bounds, discrete criteria, aggregation, worker and test entry point were preserved. The final calibration used the measured errors from both suites. The extra hearts were unseen by the frozen solver when first evaluated. The second run tests repeatability. Keep the larger individual guards and rank tolerances as safety checks given the variability of isolated outliers and discrete counts.
+
+All reported percentages use 100 × (1 − error / ceiling) on unrounded metrics. The first four pooled axes bind. Regret is a discrete choice constraint. The absolute cap remains 0.41 ms even when two near-tied leads exchange order. The fresh maximum uses 87.88% of that cap (12.12% gap), outside the continuous metrics. All 24 true foci, edge checks, forward maps, input checks, predicted optima and regret checks must pass per suite. No fractional reward is awarded.
+
+The final verification uses the Role B suite starting at 704610 and a disjoint 24-heart draw starting at 347920. The same 12 regime definitions and permutation are used. Each seed is the start plus the subject index. Only the temporary verifier copy in the fresh container changes its seed.
+
+## Other development observations
+
+The calibration is specific to these two suites. It does not guarantee feasibility on arbitrary reseeding. An exploratory set starting at 813062 exposed a focus error in late clutter. Projecting a free global intercept out of the probe Jacobian as a second initialization recovered node 62 instead of 970 (repair/recheck.log). In that same exploratory set, seed 813068 remains a counterexample. The true intrinsic site is about 1 mm from one probe and the other probe is also near the apex. The correct focus was found, but the nearly redundant timing differences poorly constrain the overall speed. Material 2.365 and baseline 1.024 exceed the ceilings. The final isolated replay retained the same estimates. No such subject was removed from either graded suite. When designing additional experiments, report calibration geometry and check identifiability independently.
+

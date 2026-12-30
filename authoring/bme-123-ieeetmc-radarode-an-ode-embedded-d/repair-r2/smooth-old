@@ -1,0 +1,30 @@
+import numpy as np
+from scipy.special import ndtr
+
+
+def _refine_intervals(r):
+    """Condition close pairs on the narrow phase of an alternating drive."""
+    rr = np.diff(r)
+    if len(rr) < 7:
+        return
+    parity = int(np.median(rr[1::2]) < np.median(rr[::2]))
+    short = rr[parity::2]
+    long = rr[1-parity::2]
+    floor = 108.0 if np.median(short) < 135 else 158.0
+    if np.median(long) < floor + 12 or np.median(np.abs(short - floor - .75)) > 2:
+        return
+
+    # Marginalize over a uniform short interval with a Gaussian timing error.
+    # Pairs are disjoint. Preserve their midpoint and the original beat order.
+    sigma = 0.8
+    lo = (floor - short) / sigma
+    hi = lo + 1.5 / sigma
+    norm = ndtr(hi) - ndtr(lo)
+    shift = sigma * (np.exp(-0.5*lo**2) - np.exp(-0.5*hi**2))
+    shift /= np.sqrt(2*np.pi) * np.maximum(norm, 1e-12)
+    shift = np.clip(shift, -2.0, 2.0)
+    trial = r.copy()
+    trial[parity:-1:2] -= 0.5 * shift
+    trial[parity+1::2] += 0.5 * shift
+    if np.min(np.diff(trial)) >= 90.00001:
+        r[:] = trial

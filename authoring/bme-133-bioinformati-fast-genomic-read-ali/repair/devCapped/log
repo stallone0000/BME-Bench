@@ -1,0 +1,35 @@
+    rng=random.Random(3197107+7919*k)
+rm -f mapper *.o
+g++ -O3 -std=c++17 -Wall -Wextra -Wno-sign-compare   -c -o driver.o driver.cpp
+g++ -O3 -std=c++17 -Wall -Wextra -Wno-sign-compare   -c -o seed.o seed.cpp
+g++ -O3 -std=c++17 -Wall -Wextra -Wno-sign-compare   -c -o pe.o pe.cpp
+cc -O3 -std=gnu11 -Wall -Wextra -Wno-sign-compare   -c -o bwt.o bwt.c
+cc -O3 -std=gnu11 -Wall -Wextra -Wno-sign-compare   -c -o kalloc.o kalloc.c
+g++ driver.o seed.o pe.o bwt.o kalloc.o -o mapper
+{'name': 'build', 'pass': True}
+{'name': 'short', 'pass': True, 'values': [0.12279307836367875, 0.02839923462493197, 10.158333333333333, 10.609375]}
+{'name': 'long', 'pass': True, 'values': [0.15326122206950854, 0.04266399368846224, 9.478125, 10.097916666666666]}
+{'name': 'conversion', 'pass': True, 'values': [0.13782745699073848, 0.03605950745350798, 8.585416666666667, 9.258333333333333]}
+{'name': 'inverted', 'pass': True, 'values': [0.12681052960395828, 0.031566202481092535, 9.228125, 9.482291666666667]}
+{'name': 'low_quality', 'pass': True, 'values': [0.1448007985645184, 0.03958179425238709, 9.083333333333334, 10.139583333333333]}
+{'name': 'sparse', 'pass': True, 'values': [0.12323168103434974, 0.029984982920531325, 8.639583333333333, 9.75]}
+{'name': 'dense', 'pass': True, 'values': [0.14381869235932068, 0.03914824575858442, 8.146875, 8.946875]}
+{'name': 'twins', 'pass': True, 'values': [0.14069362752366055, 0.034911365073351464, 10.155208333333333, 11.302083333333334]}
+{'name': 'insert_tail', 'pass': True, 'values': [0.13213904696302217, 0.03383928892919043, 9.521875, 9.746875]}
+{'name': 'unknown', 'pass': True, 'values': [0.1443599479547716, 0.038180219702709135, 9.792708333333334, 10.404166666666667]}
+{'name': 'band_edge', 'pass': True, 'values': [0.1371247794914248, 0.036907369314166265, 8.052083333333334, 9.4375]}
+{'name': 'switching', 'pass': True, 'values': [0.13525748467679571, 0.037426226135309756, 8.942708333333334, 9.763541666666667]}
+{'name': 'pooled_J', 'pass': True, 'value': 0.13684319546631232, 'limit': 0.17}
+{'name': 'pooled_M', 'pass': True, 'value': 0.03572236919451872, 'limit': 0.0435}
+{'name': 'pooled_A', 'pass': True, 'value': 9.148697916666666, 'limit': 11.5}
+{'name': 'pooled_U', 'pass': True, 'value': 9.911545138888888, 'limit': 12.5}
+{'name': 'worst_J', 'pass': True, 'value': 0.15326122206950854, 'limit': 0.186}
+{'name': 'worst_M', 'pass': True, 'value': 0.04266399368846224, 'limit': 0.0545}
+{'name': 'worst_A', 'pass': True, 'value': 10.158333333333333, 'limit': 13.2}
+{'name': 'worst_U', 'pass': True, 'value': 11.302083333333334, 'limit': 14.3}
+
+real	0m58.421s
+user	0m24.039s
+sys	0m1.097s
+reward 1.0
+peak 211042304

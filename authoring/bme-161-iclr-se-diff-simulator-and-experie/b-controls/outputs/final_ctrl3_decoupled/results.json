@@ -1,0 +1,346 @@
+{
+  "counts": {
+    "total": 40,
+    "pass": 7,
+    "fail": 33
+  },
+  "families": {
+    "integrity_and_training_probe": {
+      "pass": 3,
+      "fail": 0,
+      "total": 3
+    },
+    "causality_determinism_and_resources": {
+      "pass": 3,
+      "fail": 0,
+      "total": 3
+    },
+    "regime_cable_reseat": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_slow_front_end": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_motion_dropout": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_axis_excursion": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "pooled_regime_sla": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "adversarial_boundary_stress": {
+      "pass": 1,
+      "fail": 3,
+      "total": 4
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_training_probe",
+      "name": "immutable_file_digests",
+      "passed": true,
+      "detail": "all 6 immutable files match SHA-256"
+    },
+    {
+      "family": "integrity_and_training_probe",
+      "name": "module_imports",
+      "passed": true,
+      "detail": "imported cleanly"
+    },
+    {
+      "family": "integrity_and_training_probe",
+      "name": "standalone_training_objectives_and_autograd",
+      "passed": true,
+      "detail": "all 4 probes matched values, 3 gradients, decoder hook, and read-only checks"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "replay_determinism_and_readonly_isolation",
+      "passed": true,
+      "detail": "subject A -> B -> A reproduced eta and memory within 1e-12 with zero input mutation"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "contract_bounds_and_per_visit_training_probes",
+      "passed": true,
+      "detail": "all 192 subjects (960 visits) passed return contract, physical bounds, and training probes"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "peak_rss_memory_budget",
+      "passed": true,
+      "detail": "total_peak_rss=1803.6 MiB (parent=607.7, w0=600.2, w1=595.8) <= 3072 MiB"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Voltage",
+      "passed": false,
+      "detail": "value=146.066241 <= ceiling=5.400000 (headroom=-2604.93%)"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Slew",
+      "passed": false,
+      "detail": "value=9.214213 <= ceiling=0.282000 (headroom=-3167.45%)"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Atrial",
+      "passed": false,
+      "detail": "value=47.999583 <= ceiling=4.250000 (headroom=-1029.40%)"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Late",
+      "passed": false,
+      "detail": "value=94.001327 <= ceiling=5.060000 (headroom=-1757.73%)"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Outage",
+      "passed": false,
+      "detail": "value=116.435731 <= ceiling=7.160000 (headroom=-1526.20%)"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Guidance",
+      "passed": false,
+      "detail": "value=74.409673 <= ceiling=2.450000 (headroom=-2937.13%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Voltage",
+      "passed": false,
+      "detail": "value=134.624709 <= ceiling=5.980000 (headroom=-2151.25%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Slew",
+      "passed": false,
+      "detail": "value=8.728774 <= ceiling=0.278000 (headroom=-3039.85%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Atrial",
+      "passed": false,
+      "detail": "value=41.033242 <= ceiling=4.580000 (headroom=-795.92%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Late",
+      "passed": false,
+      "detail": "value=76.741141 <= ceiling=5.980000 (headroom=-1183.30%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Outage",
+      "passed": false,
+      "detail": "value=130.514470 <= ceiling=7.950000 (headroom=-1541.69%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Guidance",
+      "passed": false,
+      "detail": "value=63.235094 <= ceiling=2.400000 (headroom=-2534.80%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Voltage",
+      "passed": false,
+      "detail": "value=139.147676 <= ceiling=5.840000 (headroom=-2282.67%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Slew",
+      "passed": false,
+      "detail": "value=8.633828 <= ceiling=0.290000 (headroom=-2877.18%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Atrial",
+      "passed": false,
+      "detail": "value=51.200612 <= ceiling=4.470000 (headroom=-1045.43%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Late",
+      "passed": false,
+      "detail": "value=86.388979 <= ceiling=5.630000 (headroom=-1434.44%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Outage",
+      "passed": false,
+      "detail": "value=129.994058 <= ceiling=7.750000 (headroom=-1577.34%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Guidance",
+      "passed": false,
+      "detail": "value=65.126319 <= ceiling=2.430000 (headroom=-2580.10%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Voltage",
+      "passed": false,
+      "detail": "value=156.386175 <= ceiling=5.880000 (headroom=-2559.63%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Slew",
+      "passed": false,
+      "detail": "value=9.645743 <= ceiling=0.293000 (headroom=-3192.06%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Atrial",
+      "passed": false,
+      "detail": "value=51.152559 <= ceiling=4.560000 (headroom=-1021.77%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Late",
+      "passed": false,
+      "detail": "value=105.034420 <= ceiling=5.710000 (headroom=-1739.48%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Outage",
+      "passed": false,
+      "detail": "value=142.371191 <= ceiling=8.120000 (headroom=-1653.34%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Guidance",
+      "passed": false,
+      "detail": "value=70.940867 <= ceiling=2.530000 (headroom=-2703.99%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Voltage",
+      "passed": false,
+      "detail": "value=144.056200 <= ceiling=5.680000 (headroom=-2436.20%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Slew",
+      "passed": false,
+      "detail": "value=9.055640 <= ceiling=0.282000 (headroom=-3111.22%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Atrial",
+      "passed": false,
+      "detail": "value=47.846499 <= ceiling=4.380000 (headroom=-992.39%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Late",
+      "passed": false,
+      "detail": "value=90.541467 <= ceiling=5.510000 (headroom=-1543.22%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Outage",
+      "passed": false,
+      "detail": "value=129.828863 <= ceiling=7.600000 (headroom=-1608.27%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Guidance",
+      "passed": false,
+      "detail": "value=68.427988 <= ceiling=2.420000 (headroom=-2727.60%)"
+    },
+    {
+      "family": "adversarial_boundary_stress",
+      "name": "boundary_contract_bounds_and_stability",
+      "passed": true,
+      "detail": "all 4 extreme-corner subjects (20 visits) passed contract, bounds, read-only, and training probes"
+    },
+    {
+      "family": "adversarial_boundary_stress",
+      "name": "boundary_voltage_stability",
+      "passed": false,
+      "detail": "mean Voltage=154.7505 uV <= 12.0 uV"
+    },
+    {
+      "family": "adversarial_boundary_stress",
+      "name": "boundary_outage_stability",
+      "passed": false,
+      "detail": "mean Outage=119.6214 uV <= 16.0 uV"
+    },
+    {
+      "family": "adversarial_boundary_stress",
+      "name": "boundary_guidance_stability",
+      "passed": false,
+      "detail": "mean Guidance=83.7207% <= 5.5%"
+    }
+  ],
+  "metrics": {
+    "Cable reseat": {
+      "Voltage": 146.06624092532402,
+      "Slew": 9.214213385348843,
+      "Atrial": 47.99958335224354,
+      "Late": 94.0013269076522,
+      "Outage": 116.4357311607949,
+      "Guidance": 74.40967256554366
+    },
+    "Slow front end": {
+      "Voltage": 134.6247085292355,
+      "Slew": 8.728773790191362,
+      "Atrial": 41.0332415606443,
+      "Late": 76.74114131127725,
+      "Outage": 130.51447045969425,
+      "Guidance": 63.235093507862736
+    },
+    "Motion dropout": {
+      "Voltage": 139.1476759053506,
+      "Slew": 8.633828140036227,
+      "Atrial": 51.20061225696106,
+      "Late": 86.38897926764604,
+      "Outage": 129.99405813956608,
+      "Guidance": 65.12631877581153
+    },
+    "Axis excursion": {
+      "Voltage": 156.38617464058254,
+      "Slew": 9.645742979519696,
+      "Atrial": 51.15255872925339,
+      "Late": 105.03442002102734,
+      "Outage": 142.37119061414555,
+      "Guidance": 70.94086656747605
+    },
+    "Pooled": {
+      "Voltage": 144.05620000012317,
+      "Slew": 9.055639573774032,
+      "Atrial": 47.84649897477557,
+      "Late": 90.54146687690071,
+      "Outage": 129.8288625935502,
+      "Guidance": 68.4279878541735
+    },
+    "Boundary": {
+      "Voltage": 154.75046959933997,
+      "Outage": 119.62140395530741,
+      "Guidance": 83.72071405204727
+    }
+  },
+  "resources": {
+    "elapsed_sec": 55.464,
+    "parent_peak_rss_mib": 607.66,
+    "worker0_peak_rss_mib": 600.15,
+    "worker1_peak_rss_mib": 595.8,
+    "total_peak_rss_mib": 1803.62
+  },
+  "reward": 0.0
+}

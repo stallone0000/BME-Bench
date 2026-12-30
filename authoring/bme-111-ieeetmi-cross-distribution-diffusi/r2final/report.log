@@ -1,0 +1,33 @@
+
+## Docker evidence
+
+The seed base is 603710 for the frozen suite, 675196726 for a stress replay and 860773537 for a new draw after solver selection. The stress replay substitutes the base in a disposable copy of scans.py, retaining family, anatomy, noise, coverage and conditioning rules. All other checks are identical. Each pair matched exactly on the first 355 records, including all 192 probe errors and all 65 numerical scores. The resource record varies by run. RSS samples count shared mappings more than once and can miss short peaks. Each run also has a 3 GiB cgroup limit with swap disabled. The CPU-only image uses the authorized arm64 imaging base. No GPU slot or network is used.
+
+| Run | Reward | Passed / 356 | Failed groups / 4 | Exams failing ≥2 axes / 12 | Failed pooled axes | Seconds | Peak sampled RSS MiB | Cgroup peak MiB |
+|---|---:|---:|---:|---:|---|---:|---:|---:|
+| dev1 | 1.0 | 356 | 0 | 0 | none | 42.09 | 1641.2 | 1084.3 |
+| dev2 | 1.0 | 356 | 0 | 0 | none | 36.24 | 1625.6 | 1081.2 |
+| fresh1 | 1.0 | 356 | 0 | 0 | none | 40.44 | 1639.2 | 1083.9 |
+| fresh2 | 1.0 | 356 | 0 | 0 | none | 34.10 | 1636.9 | 1069.9 |
+| unseen1 | 1.0 | 356 | 0 | 0 | none | 46.41 | 1643.1 | 1088.7 |
+| unseen2 | 1.0 | 356 | 0 | 0 | none | 36.63 | 1645.7 | 1090.0 |
+| nop | 0.0 | 99 | 4 | 12 | attenuation, temporal, section, calibration, projection | 15.54 | 921.9 | 628.3 |
+| standalone_bypass | 0.0 | 99 | 4 | 12 | attenuation, temporal, section, calibration, projection | 11.45 | 926.7 | 626.0 |
+| decoupled_or_static | 0.0 | 291 | 4 | 12 | attenuation, temporal, section, calibration, projection | 14.14 | 920.0 | 625.5 |
+| strong_competent_baseline | 0.0 | 291 | 4 | 12 | attenuation, temporal, section, calibration, projection | 90.45 | 982.9 | 673.0 |
+| tv_feedback | 0.0 | 314 | 4 | 11 | attenuation, temporal, section, calibration | 63.90 | 1647.5 | 1078.9 |
+
+The starter is untouched for nop. The standalone control runs a damped sparse inversion outside the editable modules and leaves the workflow unchanged. The static control uses normalized iterative reconstruction with a fixed encoder and a valid adjoint. The independent strong control is byte-identical to B’s bounded robust L-BFGS-B solver, including spectral conversion, causal convolution and its transpose, TV across the image and sections, temporal and channel sharing and prior correction. The additional TV control uses the local prior correction, nonlinear physics and an increased iteration budget with smooth TV. All control sources are under a-controls/r2.
+
+## Numerical comparison
+
+Headroom is 100 × (1 − measured / ceiling). Worst means the largest of all 12 examination errors, equivalently the largest family maximum. The pooled row uses the arithmetic mean. The strong column uses B’s solver on the frozen suite. Every ceiling was tightened from B’s original values.
+
+| Error | Statistic | Limit | Dev | Margin | Replay | Margin | Blind | Margin | Strong |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| attenuation | mean | 0.001 | 0.0007981265406 | 20.187% | 0.0007816818548 | 21.832% | 0.0007922551235 | 20.774% | 0.005900835313 |
+| attenuation | worst | 0.00109 | 0.0008557284214 | 21.493% | 0.0008826357736 | 19.024% | 0.000869025503 | 20.273% | 0.01044566867 |
+| temporal | mean | 0.00031 | 0.0002458894444 | 20.681% | 0.0002467047489 | 20.418% | 0.0002434674018 | 21.462% | 0.001639653122 |
+| temporal | worst | 0.000347 | 0.0002789666862 | 19.606% | 0.0002878613131 | 17.043% | 0.0002650203194 | 23.625% | 0.00325814672 |
+| section | mean | 0.000729 | 0.00057226315 | 21.500% | 0.0005792676526 | 20.539% | 0.0005867869566 | 19.508% | 0.006462701042 |
+17.04284926476306 23.819410665612907

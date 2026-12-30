@@ -1,0 +1,481 @@
+{
+  "counts": {
+    "total": 28,
+    "pass": 13,
+    "fail": 15
+  },
+  "families": {
+    "integrity_contract": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    },
+    "antibypass_invariants": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "physics_edge_audit": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0,
+      "passed": true
+    },
+    "R1_steep_wedge_pullback": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "R2_latency_phase_trap": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "R3_curved_oar_heterogeneous": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "R4_nominal_decoy_drift": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "R5_dwell_blur_kinematic_shift": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "R6_compound_high_dim_stress": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "ensemble_12case_means": {
+      "total": 4,
+      "pass": 1,
+      "fail": 3,
+      "passed": false
+    }
+  },
+  "summary": {
+    "elapsed_sec": 40.533,
+    "max_rss_mib": 231.96,
+    "mean_cold": 0.729446,
+    "mean_hot": 0.668693,
+    "mean_motion": 0.838687,
+    "mean_distal": 4.164038,
+    "headroom_pct": {
+      "cold": -768.39,
+      "hot": -1094.09,
+      "motion": -1048.89,
+      "distal": 16.38
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_contract",
+      "name": "fixed_files_sha256",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "integrity_contract",
+      "name": "editable_prefixes_byte_identical",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "integrity_contract",
+      "name": "smoke_script_runs",
+      "passed": true,
+      "detail": "rc=0, elapsed=0.26s"
+    },
+    {
+      "family": "integrity_contract",
+      "name": "no_prohibited_hooks",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "antibypass_invariants",
+      "name": "upstream_generate_beam_used",
+      "passed": true,
+      "detail": "CALLS=6 ERR=8.482e-14"
+    },
+    {
+      "family": "antibypass_invariants",
+      "name": "upstream_hu_to_rsp_used",
+      "passed": true,
+      "detail": "ERR=8.682e-14"
+    },
+    {
+      "family": "antibypass_invariants",
+      "name": "optimizer_uses_supplied_beams",
+      "passed": true,
+      "detail": "SCALED_TARGET_MEAN=9.5364"
+    },
+    {
+      "family": "antibypass_invariants",
+      "name": "readonly_input_safety",
+      "passed": true,
+      "detail": "READONLY_OK"
+    },
+    {
+      "family": "antibypass_invariants",
+      "name": "deterministic_replay",
+      "passed": true,
+      "detail": "max_diff=0.000e+00"
+    },
+    {
+      "family": "physics_edge_audit",
+      "name": "edge_ties_knots",
+      "passed": true,
+      "detail": "OK (elapsed=0.33s)"
+    },
+    {
+      "family": "physics_edge_audit",
+      "name": "edge_wedge_clamp_vol",
+      "passed": true,
+      "detail": "OK (elapsed=0.10s)"
+    },
+    {
+      "family": "physics_edge_audit",
+      "name": "edge_beam_clamp_simpson",
+      "passed": true,
+      "detail": "OK (elapsed=0.09s)"
+    },
+    {
+      "family": "R1_steep_wedge_pullback",
+      "name": "R1_wedge_pos",
+      "passed": false,
+      "detail": "cold=1.3622>0.09; hot=1.2031>0.062; motion=1.2522>0.091; max_target=17.260>12.0; min_d95=5.314<7.8; min_v95=38.57<70.0",
+      "elapsed_sec": 1.553,
+      "peak_rss_mib": 206.51,
+      "errors": {
+        "coords": 0.0,
+        "beams": 1.1501910535116622e-13,
+        "dose": 2.753353101070388e-13,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 1.362204,
+        "hot": 1.203128,
+        "motion": 1.252211,
+        "distal": 3.808377,
+        "max_target": 17.2603,
+        "max_entrance": 9.9734,
+        "max_distal": 8.989,
+        "min_d95": 5.3142,
+        "min_v95": 38.5714
+      }
+    },
+    {
+      "family": "R1_steep_wedge_pullback",
+      "name": "R1_wedge_neg",
+      "passed": false,
+      "detail": "cold=0.2821>0.09; hot=0.1114>0.062; motion=0.2284>0.091; min_v95=61.90<70.0",
+      "elapsed_sec": 1.553,
+      "peak_rss_mib": 207.86,
+      "errors": {
+        "coords": 0.0,
+        "beams": 1.176836406102666e-13,
+        "dose": 2.2648549702353193e-13,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.282088,
+        "hot": 0.111444,
+        "motion": 0.228424,
+        "distal": 4.462147,
+        "max_target": 11.3205,
+        "max_entrance": 10.6796,
+        "max_distal": 8.8688,
+        "min_d95": 8.5281,
+        "min_v95": 61.9048
+      }
+    },
+    {
+      "family": "R2_latency_phase_trap",
+      "name": "R2_delay_bimodal_a",
+      "passed": false,
+      "detail": "cold=0.5874>0.09; hot=0.8565>0.062; motion=0.8676>0.091; max_target=14.116>12.0; max_distal=10.039>9.2; min_d95=6.757<7.8",
+      "elapsed_sec": 2.645,
+      "peak_rss_mib": 208.18,
+      "errors": {
+        "coords": 0.0,
+        "beams": 7.194245199571014e-14,
+        "dose": 1.1013412404281553e-13,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.587392,
+        "hot": 0.856492,
+        "motion": 0.867635,
+        "distal": 4.501413,
+        "max_target": 14.116,
+        "max_entrance": 9.7746,
+        "max_distal": 10.0389,
+        "min_d95": 6.7573,
+        "min_v95": 73.3333
+      }
+    },
+    {
+      "family": "R2_latency_phase_trap",
+      "name": "R2_delay_bimodal_b",
+      "passed": false,
+      "detail": "cold=0.5691>0.09; hot=0.7545>0.062; motion=0.8052>0.091; max_target=13.729>12.0; max_distal=10.381>9.2; min_d95=7.173<7.8",
+      "elapsed_sec": 2.437,
+      "peak_rss_mib": 208.18,
+      "errors": {
+        "coords": 0.0,
+        "beams": 7.37188088351104e-14,
+        "dose": 1.3233858453531866e-13,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.569144,
+        "hot": 0.754489,
+        "motion": 0.805188,
+        "distal": 4.562249,
+        "max_target": 13.7286,
+        "max_entrance": 10.241,
+        "max_distal": 10.3807,
+        "min_d95": 7.1732,
+        "min_v95": 73.3333
+      }
+    },
+    {
+      "family": "R3_curved_oar_heterogeneous",
+      "name": "R3_dome_oar_het_a",
+      "passed": false,
+      "detail": "cold=0.5799>0.09; hot=0.8187>0.062; motion=0.7398>0.091; max_target=15.879>12.0; min_d95=7.309<7.8",
+      "elapsed_sec": 2.745,
+      "peak_rss_mib": 208.21,
+      "errors": {
+        "coords": 0.0,
+        "beams": 5.5067062021407764e-14,
+        "dose": 7.72715225139109e-14,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.57994,
+        "hot": 0.818671,
+        "motion": 0.739763,
+        "distal": 4.736512,
+        "max_target": 15.8786,
+        "max_entrance": 11.6147,
+        "max_distal": 8.3288,
+        "min_d95": 7.3093,
+        "min_v95": 75.2381
+      }
+    },
+    {
+      "family": "R3_curved_oar_heterogeneous",
+      "name": "R3_saddle_oar_het_b",
+      "passed": false,
+      "detail": "cold=0.9032>0.09; hot=1.0647>0.062; motion=1.0673>0.091; max_target=18.109>12.0; max_distal=11.254>9.2; min_d95=5.725<7.8; min_v95=58.57<70.0",
+      "elapsed_sec": 1.588,
+      "peak_rss_mib": 208.68,
+      "errors": {
+        "coords": 0.0,
+        "beams": 5.639932965095795e-14,
+        "dose": 8.526512829121202e-14,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.903217,
+        "hot": 1.064744,
+        "motion": 1.067282,
+        "distal": 4.218403,
+        "max_target": 18.1089,
+        "max_entrance": 10.4615,
+        "max_distal": 11.254,
+        "min_d95": 5.7249,
+        "min_v95": 58.5714
+      }
+    },
+    {
+      "family": "R4_nominal_decoy_drift",
+      "name": "R4_cough_drift_a",
+      "passed": false,
+      "detail": "cold=0.7990>0.09; hot=0.3969>0.062; motion=0.7431>0.091; max_target=13.079>12.0; min_d95=7.263<7.8; min_v95=37.14<70.0",
+      "elapsed_sec": 1.986,
+      "peak_rss_mib": 208.72,
+      "errors": {
+        "coords": 0.0,
+        "beams": 9.414691248821327e-14,
+        "dose": 1.461053500406706e-13,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.799006,
+        "hot": 0.396864,
+        "motion": 0.743133,
+        "distal": 3.644056,
+        "max_target": 13.0794,
+        "max_entrance": 10.3596,
+        "max_distal": 8.5233,
+        "min_d95": 7.2633,
+        "min_v95": 37.1429
+      }
+    },
+    {
+      "family": "R4_nominal_decoy_drift",
+      "name": "R4_asymmetric_drift_b",
+      "passed": false,
+      "detail": "cold=1.2663>0.09; hot=0.9770>0.062; motion=1.5839>0.091; max_target=15.881>12.0; max_distal=11.591>9.2; min_d95=6.103<7.8; min_v95=20.48<70.0",
+      "elapsed_sec": 2.217,
+      "peak_rss_mib": 231.96,
+      "errors": {
+        "coords": 0.0,
+        "beams": 9.281464485866309e-14,
+        "dose": 1.8474111129762605e-13,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 1.266318,
+        "hot": 0.976954,
+        "motion": 1.583919,
+        "distal": 4.287782,
+        "max_target": 15.8809,
+        "max_entrance": 9.9487,
+        "max_distal": 11.5908,
+        "min_d95": 6.1029,
+        "min_v95": 20.4762
+      }
+    },
+    {
+      "family": "R5_dwell_blur_kinematic_shift",
+      "name": "R5_long_dwell_a",
+      "passed": false,
+      "detail": "cold=0.9711>0.09; hot=0.6768>0.062; motion=0.8066>0.091; max_target=15.626>12.0; min_d95=5.797<7.8; min_v95=50.48<70.0",
+      "elapsed_sec": 1.64,
+      "peak_rss_mib": 231.96,
+      "errors": {
+        "coords": 0.0,
+        "beams": 9.414691248821327e-14,
+        "dose": 1.4477308241112041e-13,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.971071,
+        "hot": 0.676841,
+        "motion": 0.806574,
+        "distal": 3.116866,
+        "max_target": 15.626,
+        "max_entrance": 9.9179,
+        "max_distal": 8.4953,
+        "min_d95": 5.797,
+        "min_v95": 50.4762
+      }
+    },
+    {
+      "family": "R5_dwell_blur_kinematic_shift",
+      "name": "R5_long_dwell_b",
+      "passed": false,
+      "detail": "cold=0.3033>0.09; hot=0.1282>0.062; motion=0.2423>0.091",
+      "elapsed_sec": 2.256,
+      "peak_rss_mib": 231.96,
+      "errors": {
+        "coords": 0.0,
+        "beams": 1.0969003483296547e-13,
+        "dose": 1.8030021919912542e-13,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.303338,
+        "hot": 0.128222,
+        "motion": 0.242254,
+        "distal": 3.137905,
+        "max_target": 11.7815,
+        "max_entrance": 10.4353,
+        "max_distal": 6.291,
+        "min_d95": 8.3138,
+        "min_v95": 70.9524
+      }
+    },
+    {
+      "family": "R6_compound_high_dim_stress",
+      "name": "R6_compound_scale_a",
+      "passed": false,
+      "detail": "cold=0.6864>0.09; hot=0.5310>0.062; motion=0.9805>0.091; max_target=14.388>12.0; max_distal=9.702>9.2; min_d95=7.127<7.8; min_v95=52.86<70.0",
+      "elapsed_sec": 1.715,
+      "peak_rss_mib": 231.96,
+      "errors": {
+        "coords": 0.0,
+        "beams": 5.46229728115577e-14,
+        "dose": 7.016609515630989e-14,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.686398,
+        "hot": 0.53102,
+        "motion": 0.980476,
+        "distal": 4.463372,
+        "max_target": 14.3881,
+        "max_entrance": 10.0248,
+        "max_distal": 9.7017,
+        "min_d95": 7.1267,
+        "min_v95": 52.8571
+      }
+    },
+    {
+      "family": "R6_compound_high_dim_stress",
+      "name": "R6_compound_scale_b",
+      "passed": false,
+      "detail": "cold=0.4432>0.09; hot=0.5054>0.062; motion=0.7474>0.091; max_target=13.105>12.0; max_distal=9.631>9.2; min_d95=7.558<7.8; min_v95=69.05<70.0",
+      "elapsed_sec": 2.906,
+      "peak_rss_mib": 231.96,
+      "errors": {
+        "coords": 0.0,
+        "beams": 5.595524044110789e-14,
+        "dose": 9.237055564881302e-14,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.443242,
+        "hot": 0.505443,
+        "motion": 0.747381,
+        "distal": 5.029376,
+        "max_target": 13.105,
+        "max_entrance": 10.1709,
+        "max_distal": 9.6314,
+        "min_d95": 7.5576,
+        "min_v95": 69.0476
+      }
+    },
+    {
+      "family": "ensemble_12case_means",
+      "name": "mean_cold_ceiling",
+      "passed": false,
+      "detail": "0.72945 <= 0.084"
+    },
+    {
+      "family": "ensemble_12case_means",
+      "name": "mean_hot_ceiling",
+      "passed": false,
+      "detail": "0.66869 <= 0.056"
+    },
+    {
+      "family": "ensemble_12case_means",
+      "name": "mean_motion_ceiling",
+      "passed": false,
+      "detail": "0.83869 <= 0.073"
+    },
+    {
+      "family": "ensemble_12case_means",
+      "name": "mean_distal_ceiling",
+      "passed": true,
+      "detail": "4.1640 <= 4.98"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+BASE_SEED = 705832
+
+def generate_regime_stream(regime_idx: int, stream_rep: int) -> dict:
+    """Successive phased flanks around a complex variant interval."""
+    j = regime_idx
+    rng = random.Random(BASE_SEED + 1019*j + 251*stream_rep)
+    read_lens = [[94,161], [63,129], [105,182], [256,241], [80,137], [48,194],
+                 [34,219], [72,125], [115,143], [93,162], [4,127,128,129], [70,170]][j]
+    nprob = 0.06 if j==4 else 0
+    motif = {2:"CAG", 8:"A", 11:"ATGC"}.get(j)
+    base = rand_seq(rng, 134, nprob)
+    end = rand_seq(rng, 134, nprob)
+    opts = dict(n_prob=nprob)
+    if j==3:
+        opts.update(q_range=(39,42),id_range=(41,44),gap_range=(15,16),force_mismatch=True)
+    if j in (2,8):
+        opts.update(q_range=(10,25),id_range=(5,19),gap_range=(1,6))
+    reads = make_reads(rng,base+end,read_lens,**opts)
+    # Family-specific SNPs and indels, with two independently evolving inner arms.
+    def trunk(seq,d):
+        u=list(mutate_flank(rng,seq,len(seq)+d,8,nprob,motif))
+        for pos in rng.sample(range(12,78),6):
+            u[pos]=rng.choice(BASES)
+        return ''.join(u)
+    families=[]
+    for k in range(8):
+        d = ([-6,6,-3,3][k%4] if j!=6 else [-21,18,21,-18][k%4])
+        families.append((trunk(base,d),trunk(end[::-1],d)))
+    schedule=[
+        [0,1,2,3], [0,1,2,3], [0,1,2,4], [0,1,2,4], [0,1,5,4],
+        [0,1,5,4], [6,1,5,4], [6,1,5,4], [6,7,5,4], [6,7,5,4]]
+    if j in (1,4,11):
+        schedule=[[0,1,2,3]]*3+[[0,1,4,5]]*3+[[6,7,4,5]]*4
+    elif j in (2,7,8):
+        schedule=[[0,1,2,3],[1,2,3,4],[0,2,3,4],[0,2,3,4],[0,2,5,4],
+                  [0,2,5,4],[0,6,5,4],[0,6,5,4],[7,6,5,4],[7,6,5,4]]
+    elif j in (5,9):
+        schedule=[[0,1,2,3]]*2+[[0,1,2,4]]*3+[[0,1,5,4]]+[[6,1,5,4]]*2+[[6,7,5,4]]*2
+    def variants(t,sign):
+        # Independent haplotypes carrying indels/SNVs at both interval edges.
+        letters=list(BASES); rng.shuffle(letters)
+        lens=[17,25,34,43]
+        if j in (1,6,10): lens=[15,26,35,44]
+        if j==2: lens=[17,26,35,44]
+        out=[]
+        ref=rand_seq(rng,48,nprob)
+        for i,n in enumerate(lens):
+            n+=sign
+            piece=(motif*48 if motif else ref)[:n-2]
+            piece=mutate_flank(rng,piece,n-2,3,nprob,motif)
+            out.append(t+letters[i]+piece+BASES[i])
+        return out
+    epochs=[]
+    for ep,group in enumerate(schedule):
+        panel=[]
+        for k in group:
+            a,b=families[k]
+            shift=rng.choice([-4,-2,2,4])
+            l=variants(a,shift)
+            r=variants(b,-shift)
+            pairs=[(x,y) for x in range(4) for y in range(4)]
+            missing=rng.sample(pairs,2)
+            panel.extend(l[x]+r[y][::-1] for x,y in pairs if (x,y) not in missing)
+        if j in (8,11):
+            panel.extend(rng.sample(panel,3))
+        rng.shuffle(panel)
+        epochs.append(panel)
+    return dict(R=len(reads), E=len(epochs), K_cap=8 if j==5 else 10,
+                reads=reads, epochs=epochs)
+
+

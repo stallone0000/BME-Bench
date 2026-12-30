@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+mode=$1
+suite=${2:-dev}
+tests=$t/tests
+if [[ $suite = stress ]]; then tests=$a/stress; fi
+log=$a/$mode-$suite-${3:-1}.log
+docker run --rm --network none --cpus 2 --memory 3g --memory-swap 3g -v "$tests:/tests:ro" -v "$a/a-controls:/controls:ro" -v "$t/solution:/solution:ro" "bmebench-a-$id:dev" bash -ec '
+case "$1" in
+  nop|standalone_bypass) bash "/controls/$1.sh";;
+  oracle) bash /solution/solve.sh;;
+  *) bash /controls/install.sh "$1";;
+esac
+start=$(date +%s%N)
+bash /tests/test.sh
+echo elapsed_ns $(( $(date +%s%N) - start ))
+echo peak_bytes $(cat /sys/fs/cgroup/memory.peak)
+echo reward $(cat /logs/verifier/reward.txt)
+' -- "$mode" 2>&1 |tee "$log"

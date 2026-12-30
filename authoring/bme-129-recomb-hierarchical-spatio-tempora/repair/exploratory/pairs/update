@@ -1,0 +1,41 @@
+from pathlib import Path
+p=Path('repair/pairs/oracle/reconstruct.inc')
+s=p.read_text().replace('repeat=3)]).repeat_interleave(4','repeat=7)]).repeat_interleave(2')
+s=s[:s.index('        # Refine')]+'''        # Test updates on interleaved frames with surrounding context intact.
+        moves = 1 - 2*torch.eye(8,dtype=K.dtype).repeat_interleave(2,1)
+        moves = moves[:,:,None]*moves[:,None,:]
+        for sweep in range(5):
+            changed = False
+            for offset in range(3):
+                ix = slice(offset,None,3)
+                field = base*orientation
+                costs = [mismatch(field)[ix]]
+                for g in moves:
+                    field[ix] = base[ix]*orientation[ix]*g
+                    costs.append(mismatch(field)[ix])
+                choice = torch.stack(costs).argmin(0)
+                changed |= bool(choice.any())
+                orientation[ix] *= torch.cat((torch.ones_like(moves[:1]),moves))[choice]
+            if not changed:
+                break
+
+'''+s[s.index('        def discrepancy'):]
+p.write_text(s)
+q=Path('a-controls/oriented_map')
+q.mkdir(exist_ok=True)
+for f in Path('a-controls/strong_competent_baseline').iterdir():
+    (q/f.name).write_bytes(f.read_bytes())
+(q/'solve.sh').chmod(0o755)
+p=q/'reconstruct.py'
+s=p.read_text().replace('        def cost(v):','''        from itertools import product
+        signs = K.new_tensor([[1,*v] for v in product((-1,1),repeat=7)]).repeat_interleave(2,1)
+        flips = signs[:,:,None]*signs[:,None,:]
+        factors = contrast @ torch.nn.functional.normalize(init,dim=1)
+        R = windows(factors.mT@factors,avg,dev,D)
+        base = scanner(R,record['mixing'],record['nuisance']+.5*record['motion'])
+        def error(g):
+            return sum(((a-b.nan_to_num()).square()*m).flatten(1).sum(1)
+                       for a,b,m in zip(self(base*g),obs,valid))
+        orientation = flips[torch.stack([error(g) for g in flips]).argmin(0)]
+        def cost(v):''').replace("record['motion']))","record['motion'])*orientation)")
+p.write_text(s)

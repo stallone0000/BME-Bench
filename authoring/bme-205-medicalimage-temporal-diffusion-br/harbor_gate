@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=bme-205-medicalimage-temporal-diffusion-br
+task=$(realpath ../../tasks/"$id")
+jobdir="$PWD/recheck/native"
+export OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2
+for kind in oracle nop; do
+    /data/shared/envs/harbor-bench/bin/harbor run -p "$task" -a "$kind" -n 1 --jobs-dir "$jobdir" --job-name "$kind" --no-stream --force-build --delete -q > "recheck/harbor-$kind.log" 2>&1
+done
+python3 native_result.py > recheck/harbor.log
+cat recheck/harbor.log

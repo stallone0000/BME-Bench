@@ -1,0 +1,11 @@
+        # Correlated range bias. Marginalize a soft offset per local patch.
+        if it>=5:
+            u0,v0 = np.nonzero(d>0)
+            h,w0 = d.shape
+            bins = (u0[ok]//12)*((w0+11)//12)+v0[ok]//12
+            nbin = bins.max()+1
+            gain = 1/(12+np.bincount(bins,weights=w*slope**2))
+            L = np.stack([np.bincount(bins,weights=w*slope*j,minlength=nbin) for j in J.T],1)
+            beta = np.bincount(bins,weights=w*slope*resid)
+            H -= L.T@(L*gain[:,None])
+            rhs += L.T@(beta*gain)

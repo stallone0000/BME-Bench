@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+cp /solution/adapter.py /workspace/standalone.py
+cat >> standalone.py <<'PY'
+
+def reconstruct(model, loc, scan):
+    w = calibrate(loc)
+    m = subject_maps(scan, w)
+    o, x = recover(scan, m)
+    return w, m, o, x, model.condition(x, scan["context"])
+PY
+python3 - <<'PY'
+from pathlib import Path
+p = Path('brain_moe_encoder.py')
+s = p.read_text()
+p.write_text(s[:s.index('        tuning = self.calibrate')] + '''        from standalone import reconstruct
+        return reconstruct(self, localizer, scan)
+''' + s[s.index('\n\n@torch.no_grad()'):])
+PY
+python3 smoke.py

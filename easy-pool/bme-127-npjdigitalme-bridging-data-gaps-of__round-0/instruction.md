@@ -1,0 +1,5 @@
+An ICU training service can retain only four admissions from each source condition when adapting its mortality model to a rare target. Small changes in the replay mix can distort the learned physiology, the risk update, and the ability of the domain classifier to distinguish conditions. The original training cohort is available once, at compression time.
+
+Complete the two extensions in `/workspace/models/replay.py` and `/workspace/dataset/replay.py`. Recover the required per-admission responses of the supplied networks and design a deterministic, bounded replay distribution. It must conserve the event fraction within every selected condition while meeting all four error limits across the evaluation suite and in each individual cohort.
+
+Read `/workspace/CONTRACT.md` for tensor conventions, interfaces, invariants and scoring. Run `python3 smoke.py` from `/workspace` to check the interface. The smoke test gives no performance estimate. Work offline on CPU. The records are synthetic and this exercise is for training-system evaluation only.

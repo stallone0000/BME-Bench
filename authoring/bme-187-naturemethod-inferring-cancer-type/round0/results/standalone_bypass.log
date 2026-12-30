@@ -1,0 +1,24 @@
+Interface OK
+Traceback (most recent call last):
+  File "/tests/worker.py", line 7, in <module>
+    results=[(pipeline.evaluate(group),pipeline.recurrences(group[0],audit)) for group,audit in groups]
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/pipeline.py", line 19, in evaluate
+    theta,panels=v_optimizer.infer(trees,organs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/v_optimizer.py", line 37, in infer
+    raise NotImplementedError
+NotImplementedError
+Traceback (most recent call last):
+  File "/tests/verify.py", line 138, in <module>
+    main()
+  File "/tests/verify.py", line 126, in main
+    cases=grade(Path(tmp))
+          ^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 94, in grade
+    subprocess.run([sys.executable,'-IB','/tests/worker.py',str(inp),str(out)],cwd=WORK,
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/python3', '-IB', '/tests/worker.py', '/tmp/tmparylflsq/cohorts', '/tmp/tmparylflsq/result']' returned non-zero exit status 1.
+0.0
+352944128

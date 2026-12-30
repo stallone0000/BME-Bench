@@ -1,0 +1,499 @@
+{
+  "counts": {
+    "total": 40,
+    "pass": 22,
+    "fail": 18
+  },
+  "families": {
+    "integrity_and_antibypass": {
+      "pass": 9,
+      "fail": 0
+    },
+    "strict_fixed_lag_causality": {
+      "pass": 6,
+      "fail": 0
+    },
+    "boundary_and_edge_geometry": {
+      "pass": 4,
+      "fail": 0
+    },
+    "physics_invariants_and_resources": {
+      "pass": 3,
+      "fail": 0
+    },
+    "kinematics_and_navigator_regimes": {
+      "pass": 0,
+      "fail": 3
+    },
+    "susceptibility_and_timing_regimes": {
+      "pass": 0,
+      "fail": 3
+    },
+    "masking_and_gap_regimes": {
+      "pass": 0,
+      "fail": 3
+    },
+    "adversarial_corruption_and_coupled_regimes": {
+      "pass": 0,
+      "fail": 3
+    },
+    "pooled_suite_slas": {
+      "pass": 0,
+      "fail": 6
+    }
+  },
+  "cases": [
+    {
+      "name": "windows_py_unchanged",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "SHA-256 match"
+    },
+    {
+      "name": "run_py_unchanged",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "SHA-256 match"
+    },
+    {
+      "name": "volume_py_fixed_prefix",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "Fixed prefix intact"
+    },
+    {
+      "name": "volume_py_modified",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "Modified from starter"
+    },
+    {
+      "name": "volume_ast_no_override",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "AST clean; fixed Volume methods intact"
+    },
+    {
+      "name": "runtime_upstream_execution_path",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "counts={'restore': 9, 'unpatch': 12, 'forward_decoder': 3} for 3 clips"
+    },
+    {
+      "name": "forward_decoder_tensor_contract",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "name": "input_immutability",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "All inputs bit-unchanged"
+    },
+    {
+      "name": "order_independent_determinism",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "max_diff=0.000e+00 (tol=1.0e-12)"
+    },
+    {
+      "name": "future_perturb_all_fields",
+      "family": "strict_fixed_lag_causality",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "future_perturb_y_and_mask",
+      "family": "strict_fixed_lag_causality",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "future_perturb_delta_and_nav_drift",
+      "family": "strict_fixed_lag_causality",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "future_perturb_design_and_drift",
+      "family": "strict_fixed_lag_causality",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "prefix_truncation_mult4_T",
+      "family": "strict_fixed_lag_causality",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "prefix_truncation_non_mult4_shifted_T",
+      "family": "strict_fixed_lag_causality",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (tol=1.0e-10)"
+    },
+    {
+      "name": "B01_min_geometry_4x4x4x8",
+      "family": "boundary_and_edge_geometry",
+      "passed": true,
+      "detail": "finite float64, max_span_err=8.882e-16"
+    },
+    {
+      "name": "B02_asymmetric_odd_6x10x6x14",
+      "family": "boundary_and_edge_geometry",
+      "passed": true,
+      "detail": "finite float64, max_span_err=5.773e-15"
+    },
+    {
+      "name": "B03_max_geometry_12x12x12x48",
+      "family": "boundary_and_edge_geometry",
+      "passed": true,
+      "detail": "finite float64, max_span_err=2.487e-14"
+    },
+    {
+      "name": "B04_extreme_physics_stress",
+      "family": "boundary_and_edge_geometry",
+      "passed": true,
+      "detail": "finite float64, max_span_err=4.885e-15"
+    },
+    {
+      "name": "suite_outputs_valid",
+      "family": "physics_invariants_and_resources",
+      "passed": true,
+      "detail": "All 336 outputs valid float64"
+    },
+    {
+      "name": "suite_spatial_map_span",
+      "family": "physics_invariants_and_resources",
+      "passed": true,
+      "detail": "max_span_err=5.107e-14 (tol=1.0e-07)"
+    },
+    {
+      "name": "resource_memory_budget",
+      "family": "physics_invariants_and_resources",
+      "passed": true,
+      "detail": "peak_rss=739.2 MiB (limit 3072 MiB)"
+    },
+    {
+      "name": "R01_nominal_balanced",
+      "family": "kinematics_and_navigator_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.3301>0.150, amp=0.5729>0.184, temp=0.2006>0.146, conn=0.1583>0.072, echo=0.6183>0.160, peak=0.6094>0.296",
+      "metrics": {
+        "bold": 0.33010401544239437,
+        "amp": 0.572946534282537,
+        "temp": 0.20058716849444677,
+        "conn": 0.158269164403925,
+        "echo": 0.6183233599789275,
+        "peak": 0.6094311184138844
+      }
+    },
+    {
+      "name": "R02_abrupt_motion_jerks",
+      "family": "kinematics_and_navigator_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.4065>0.150, amp=0.6024>0.184, temp=0.2600>0.146, conn=0.2070>0.072, echo=0.7105>0.160, peak=0.8624>0.296",
+      "metrics": {
+        "bold": 0.4065132736339137,
+        "amp": 0.6024475584719114,
+        "temp": 0.26003399275168965,
+        "conn": 0.20704878791127293,
+        "echo": 0.7105126726757248,
+        "peak": 0.8624055984352693
+      }
+    },
+    {
+      "name": "R03_drifting_glitched_nav",
+      "family": "kinematics_and_navigator_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.6999>0.150, amp=0.8234>0.184, temp=0.3175>0.146, conn=0.2015>0.072, echo=1.0456>0.160, peak=1.2912>0.296",
+      "metrics": {
+        "bold": 0.6999482655112057,
+        "amp": 0.8234144577355016,
+        "temp": 0.31754046072522485,
+        "conn": 0.20145338840009877,
+        "echo": 1.0455603953490817,
+        "peak": 1.2911738106926944
+      }
+    },
+    {
+      "name": "R04_strong_b0_jacobian",
+      "family": "susceptibility_and_timing_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.3997>0.150, amp=0.5867>0.184, temp=0.2246>0.146, conn=0.1423>0.072, echo=0.6967>0.160, peak=0.7482>0.296",
+      "metrics": {
+        "bold": 0.3997050961878591,
+        "amp": 0.5866913903162301,
+        "temp": 0.22461779585116104,
+        "conn": 0.14234646306670273,
+        "echo": 0.6966834940210802,
+        "peak": 0.7482454938190989
+      }
+    },
+    {
+      "name": "R05_strong_slice_timing",
+      "family": "susceptibility_and_timing_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.3799>0.150, amp=0.4863>0.184, temp=0.2476>0.146, conn=0.1743>0.072, echo=0.5834>0.160, peak=0.7959>0.296",
+      "metrics": {
+        "bold": 0.3799048475061798,
+        "amp": 0.4862580687557891,
+        "temp": 0.2476088789375865,
+        "conn": 0.17433872582167018,
+        "echo": 0.5834330393922669,
+        "peak": 0.7958947672813411
+      }
+    },
+    {
+      "name": "R06_heavy_coil_drift",
+      "family": "susceptibility_and_timing_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.5557>0.150, amp=0.7269>0.184, temp=0.3568>0.146, conn=0.2593>0.072, echo=0.8612>0.160, peak=1.2875>0.296",
+      "metrics": {
+        "bold": 0.5556585483689701,
+        "amp": 0.7269353479057534,
+        "temp": 0.3568111082886949,
+        "conn": 0.2592567429890108,
+        "echo": 0.8612372951527486,
+        "peak": 1.2874912622109058
+      }
+    },
+    {
+      "name": "R07_low_coverage_redundancy",
+      "family": "masking_and_gap_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.4184>0.150, amp=0.6282>0.184, temp=0.2280>0.146, conn=0.1728>0.072, echo=0.7205>0.160, peak=0.8194>0.296",
+      "metrics": {
+        "bold": 0.41835209878102264,
+        "amp": 0.6281676492968294,
+        "temp": 0.2280265273394215,
+        "conn": 0.17284028154423672,
+        "echo": 0.7205166403091828,
+        "peak": 0.8193753149068979
+      }
+    },
+    {
+      "name": "R08_consecutive_frame_gaps",
+      "family": "masking_and_gap_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.4000>0.150, amp=0.5264>0.184, temp=0.1908>0.146, conn=0.1831>0.072, echo=0.5839>0.160, peak=0.6826>0.296",
+      "metrics": {
+        "bold": 0.3999673229436961,
+        "amp": 0.5264108708569647,
+        "temp": 0.19076408359844832,
+        "conn": 0.18314525752512908,
+        "echo": 0.5838635116651592,
+        "peak": 0.6826429422542178
+      }
+    },
+    {
+      "name": "R09_spatial_holes_asymmetric",
+      "family": "masking_and_gap_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.4037>0.150, amp=0.5519>0.184, temp=0.2172>0.146, conn=0.1879>0.072, echo=0.7027>0.160, peak=0.7281>0.296",
+      "metrics": {
+        "bold": 0.4037256124483096,
+        "amp": 0.5518556744783815,
+        "temp": 0.2172443680462828,
+        "conn": 0.18786908725488347,
+        "echo": 0.7027422551334646,
+        "peak": 0.7280738876177509
+      }
+    },
+    {
+      "name": "R10_severe_voxel_spikes",
+      "family": "adversarial_corruption_and_coupled_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.4273>0.150, amp=0.6132>0.184, temp=0.2483>0.146, conn=0.1756>0.072, echo=0.7555>0.160, peak=0.8698>0.296",
+      "metrics": {
+        "bold": 0.42732061245968544,
+        "amp": 0.6131931107537882,
+        "temp": 0.2482724352039054,
+        "conn": 0.1756104822215052,
+        "echo": 0.7555233542784437,
+        "peak": 0.8698399558697113
+      }
+    },
+    {
+      "name": "R11_echo_frame_transients",
+      "family": "adversarial_corruption_and_coupled_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.3835>0.150, amp=0.5438>0.184, temp=0.2261>0.146, conn=0.1430>0.072, echo=0.6169>0.160, peak=0.7357>0.296",
+      "metrics": {
+        "bold": 0.38346175476865485,
+        "amp": 0.5437710213740935,
+        "temp": 0.2260706623861974,
+        "conn": 0.14300752095300856,
+        "echo": 0.6168554742392516,
+        "peak": 0.7356532803745236
+      }
+    },
+    {
+      "name": "R12_coupled_extreme_stress",
+      "family": "adversarial_corruption_and_coupled_regimes",
+      "passed": false,
+      "detail": "FAIL: bold=0.4453>0.150, amp=0.6510>0.184, temp=0.2689>0.146, conn=0.1761>0.072, echo=0.7379>0.160, peak=0.7709>0.296",
+      "metrics": {
+        "bold": 0.44529644636358745,
+        "amp": 0.6510411263776488,
+        "temp": 0.2688610218055707,
+        "conn": 0.17606582514417726,
+        "echo": 0.7379430149521929,
+        "peak": 0.7709433039405347
+      }
+    },
+    {
+      "name": "pooled_bold",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "bold=0.43750 <= 0.125"
+    },
+    {
+      "name": "pooled_amp",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "amp=0.60943 <= 0.142"
+    },
+    {
+      "name": "pooled_temp",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "temp=0.24887 <= 0.122"
+    },
+    {
+      "name": "pooled_conn",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "conn=0.18177 <= 0.059"
+    },
+    {
+      "name": "pooled_echo",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "echo=0.71943 <= 0.130"
+    },
+    {
+      "name": "pooled_peak",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "peak=0.85010 <= 0.232"
+    }
+  ],
+  "summary": {
+    "causality_sec": 9.672,
+    "boundary_sec": 9.758,
+    "suite_gen_sec": 3.666,
+    "suite_run_sec": 139.355,
+    "peak_rss_mib": 739.19,
+    "suite_score_sec": 1.473,
+    "max_span_err": 5.10702591327572e-14,
+    "pooled": {
+      "bold": 0.43749649120128997,
+      "amp": 0.609427734217119,
+      "temp": 0.24886987528571916,
+      "conn": 0.18177097726963506,
+      "echo": 0.7194328755956271,
+      "peak": 0.8500975613180691
+    },
+    "regimes": {
+      "R01_nominal_balanced": {
+        "bold": 0.33010401544239437,
+        "amp": 0.572946534282537,
+        "temp": 0.20058716849444677,
+        "conn": 0.158269164403925,
+        "echo": 0.6183233599789275,
+        "peak": 0.6094311184138844
+      },
+      "R02_abrupt_motion_jerks": {
+        "bold": 0.4065132736339137,
+        "amp": 0.6024475584719114,
+        "temp": 0.26003399275168965,
+        "conn": 0.20704878791127293,
+        "echo": 0.7105126726757248,
+        "peak": 0.8624055984352693
+      },
+      "R03_drifting_glitched_nav": {
+        "bold": 0.6999482655112057,
+        "amp": 0.8234144577355016,
+        "temp": 0.31754046072522485,
+        "conn": 0.20145338840009877,
+        "echo": 1.0455603953490817,
+        "peak": 1.2911738106926944
+      },
+      "R04_strong_b0_jacobian": {
+        "bold": 0.3997050961878591,
+        "amp": 0.5866913903162301,
+        "temp": 0.22461779585116104,
+        "conn": 0.14234646306670273,
+        "echo": 0.6966834940210802,
+        "peak": 0.7482454938190989
+      },
+      "R05_strong_slice_timing": {
+        "bold": 0.3799048475061798,
+        "amp": 0.4862580687557891,
+        "temp": 0.2476088789375865,
+        "conn": 0.17433872582167018,
+        "echo": 0.5834330393922669,
+        "peak": 0.7958947672813411
+      },
+      "R06_heavy_coil_drift": {
+        "bold": 0.5556585483689701,
+        "amp": 0.7269353479057534,
+        "temp": 0.3568111082886949,
+        "conn": 0.2592567429890108,
+        "echo": 0.8612372951527486,
+        "peak": 1.2874912622109058
+      },
+      "R07_low_coverage_redundancy": {
+        "bold": 0.41835209878102264,
+        "amp": 0.6281676492968294,
+        "temp": 0.2280265273394215,
+        "conn": 0.17284028154423672,
+        "echo": 0.7205166403091828,
+        "peak": 0.8193753149068979
+      },
+      "R08_consecutive_frame_gaps": {
+        "bold": 0.3999673229436961,
+        "amp": 0.5264108708569647,
+        "temp": 0.19076408359844832,
+        "conn": 0.18314525752512908,
+        "echo": 0.5838635116651592,
+        "peak": 0.6826429422542178
+      },
+      "R09_spatial_holes_asymmetric": {
+        "bold": 0.4037256124483096,
+        "amp": 0.5518556744783815,
+        "temp": 0.2172443680462828,
+        "conn": 0.18786908725488347,
+        "echo": 0.7027422551334646,
+        "peak": 0.7280738876177509
+      },
+      "R10_severe_voxel_spikes": {
+        "bold": 0.42732061245968544,
+        "amp": 0.6131931107537882,
+        "temp": 0.2482724352039054,
+        "conn": 0.1756104822215052,
+        "echo": 0.7555233542784437,
+        "peak": 0.8698399558697113
+      },
+      "R11_echo_frame_transients": {
+        "bold": 0.38346175476865485,
+        "amp": 0.5437710213740935,
+        "temp": 0.2260706623861974,
+        "conn": 0.14300752095300856,
+        "echo": 0.6168554742392516,
+        "peak": 0.7356532803745236
+      },
+      "R12_coupled_extreme_stress": {
+        "bold": 0.44529644636358745,
+        "amp": 0.6510411263776488,
+        "temp": 0.2688610218055707,
+        "conn": 0.17606582514417726,
+        "echo": 0.7379430149521929,
+        "peak": 0.7709433039405347
+      }
+    },
+    "elapsed_sec": 173.64
+  }
+}

@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+cd /workspace
+# Fully functional alternative entry point with no edit to the shipped module.
+sed '/^    # PANEL EXTENSION/,$d' att_mil.py > independent.py
+cat /solution/extension >> independent.py
+g++ -shared -fPIC -O3 -march=native -ffast-math -std=c++17 /solution/panel.cpp -o panel.so
+sed 's/from att_mil/from independent/' smoke.py > independent_smoke.py
+python3 independent_smoke.py

@@ -1,0 +1,23 @@
+# Round 1 Role A verification
+
+## What changed
+
+This remains a single transcranial ultrasound bench task. The commissioned 16-sector cap now has eight paired pad loads and eight slower deformation coordinates. A calibrated 32×16 sensitivity matrix couples both to zero-mean delay and log transmission. Each new epoch can include abrupt reseating. Three short magnitude scans see only the transition, with the last commanded sample at about 68% settling. The detector retains envelope history in command time. Trigger slips, drift and circular adjacent corruption act in recorded time. Fields are requested at the settled state. No hidden information enters the requested drives.
+
+Each phantom uses all 48 frozen forward volumes. Every session consists of commissioning and eight updates. The private generator yields one packet, waits for the full reply, validates it and adds its squared pressure to the running exposure before continuing. An earlier prediction cannot be repaired. The two replay sessions use a second worker in reverse session order with exact byte checks over D, A and pressure. There are 432 scored sessions, 3,888 commitments and 46,656 held-out 12³ volumes per suite, excluding replay.
+
+The six regimes cover rotated geometry, split delay clusters, heterogeneous attenuation with muted probes, late settling, high detector memory and mixed aperture dropout. Each has its own six loss ceilings. Each pooled ceiling is stricter than the average of the corresponding local ceilings. The pointwise peak guard, frozen forward, units, synthesis, finiteness and state bounds are hard validity checks. They cannot be traded for a better aggregate score. Public smoke exercises only the initial interface on dummy data.
+
+## Scope and grounding
+
+The private source map and paper qualification remain in PROVENANCE.md. The upstream checkout resolves to a51acc7c6f0e2626703f02bf4137d1ce3daa30f2. The five source modules, MIT notice, compact synthetic-trained parameter vector and bank loader are byte-identical to the archive. The operator still uses the dual coordinate encoder, CT stem, conditioned latent transformer and query decoder. A trusted import from verified prefixes independently checks the kernel and synthesizes every volume. The pressure envelope, peak and half-maximum support follow the upstream field evaluation setting. The coherent sector model, pad dynamics, electronic transients and equal-dwell squared-pressure exposure are synthetic bench extensions. They have no patient validation or therapeutic dose interpretation.
+
+## Recovered solver and reference
+
+The directory a-controls/r0_winner contains the winning workspace edits. r1/recover.py extracts the five write blocks from the supplied trial's rollout at zero-based lines 37, 54, 63, 72 and 124 and replays them against the archived starter. r1/recovery.log records the rollout digest and four file digests. The installer copies those exact files. The archived Docker verifier yielded 1.0 with 93/93 checks. The original and recovered results agree on every check except measured memory, with identical metric values. Only elapsed time and memory measurements differ in the full receipts.
+
+The same code completed 27 Round 1 epochs before the repeated physical failure stop. It passed integrity checks and produced an initial response error of 0.006439 on those three sessions. Re-estimating from the commissioning acquisition misses later pad changes. The worst relative peak error reached 0.433122 against the hard 0.12 bound. The break is numerical and physical, with no missing arguments or incompatible shapes.
+
+The reference fits robust multi-band phasors, fixes delay gauge by pairwise consensus and jointly profiles burst rotations, impulses and affine electronics. During tracking it carries covariance over load and creep, jointly estimates the prior endpoint and innovation, and profiles scan timing and corruption under the causal detector response. It compares competing discrete loads after continuous refinement. The solution receives no root seeds, regime labels or truth.
+
+The design trials showed that a monitor lasting the entire settling interval let a one-step conditional fit approach the reference. Ending the scan early forces actual prediction of the remainder. In testing, an ambiguous jump defeated selection by initial residual. Reprofiling plausible competing histories resolved it. A separate pilot exposed transmission overshoot, now bounded in the reference. Proposed true loads are drawn conditionally within the physical bounds, as specified. No sessions are discarded based on solver errors.

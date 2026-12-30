@@ -1,0 +1,23 @@
+#!/bin/bash
+set -eu
+repo=$PWD
+out=$(dirname "$(realpath "$0")")
+id=bme-188-neurips-more-brain-routed-mixture
+cp easy-pool/${id}__round-1/environment/{brain_moe_encoder,routers}.py "$out/"
+file=$(echo synth/harbor-jobs/bme-sol-bme-188*1798617916/*route__*/agent/sessions/*/*/*/*jsonl)
+python3 - "$file" "$out" <<'PY'
+import json,sys,pathlib
+dest=pathlib.Path(sys.argv[2])
+calls=[json.loads(row)['payload'].get('input','') for row in open(sys.argv[1])]
+a,b=[s.split("<<'PY'\n",1)[1] for s in calls if 'visual_recovery.py <<' in s]
+src=a.split('\nPY`')[0]+'\n'+b.split('\nPY\n')[0]+'\n'
+(dest/'visual_recovery.py').write_text(src)
+(dest/'wire').write_text(b.split("python3 - <<'PY'\n")[1].split('\nPY\n')[0].replace('\\\\n','\\n'))
+patch,=[s.split('apply_patch(`')[1].split('`)')[0] for s in calls if 'apply_patch(`' in s]
+(dest/'delta').write_text(patch+'\n')
+PY
+cd "$out"
+python3 wire
+apply_patch < delta
+rm wire delta
+sha256sum *.py

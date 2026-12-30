@@ -1,0 +1,22 @@
+# Public handoff · Round 2
+
+The task has one CUDA engine and three editable regions. The submission contract is in `environment/CONTRACT.md`. The public check covers compilation and the binary interface only. All public files are regular UTF-8 text, including the unmodified Apache 2.0 license. The package contains no source links, personal or infrastructure identifiers, hidden generator, or solution in the build context.
+
+Verify the following SHA-256 digests relative to the task root.
+
+```text
+fcf2e87db8f69657d7fd33b72477c711d8be49df3d563f54b27adb229d5e5fdc  environment/CONTRACT.md
+96710490ac03fec284480fa5480a3ed1f94bd59dc8ffbef162da8045758ea3d6  environment/Dockerfile
+c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4  environment/LICENSE
+92de2caaf4a5636c0ec426a4aa354a312e509c1e7fa087fa5af4dee321ae5c86  environment/Makefile
+2a8ebdb1c56b1d74ce13762d408a6efac3cd46c9b4277c669dbac6580db3b523  environment/docker-compose.yaml
+ac2feaa7b5e634959b7084efa4a8cd11da6cfd740a2d9877b2a334185330533e  environment/main.cu
+013649d3f4551a66de208f6faa7b9368fb208f815a786425ee725323d2c2c90e  environment/pairhmm_kernels.cuh
+5d6a3305ae204f4cd5c134a1f7cb661ad84ef9232bc0c5bc5c77c5d1d7e75747  environment/smoke.in
+71d26d0c30640c2646bb40516240304c8a3b736dfc088803802399856a514e98  environment/smoke.py
+5547e74c03385dbec0dd68ad2acc021441cb3d41bf73eb5c7de443f527d9bcdb  environment/tuningconfigs.hpp
+3b62ffacf2224eb5f70d9add2ceb5faba9f4458b71144161ddff13a7e4b1ee3a  environment/types.hpp
+bb837165b888bf72edbddd71b71bf30550e8ca719772d2a96c7e61352063fc5f  environment/utility_kernels.cuh
+88d048d07d040008fd34a7836f6a8ba9bebd6b5e7e16149a37623dd11ba7b8a7  instruction.md
+f1e541a5fa81ced1a3f23df1285a58f4e2586fbe9b0fdc6808a804b65b8fc3d1  task.toml
+```

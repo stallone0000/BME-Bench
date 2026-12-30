@@ -1,0 +1,541 @@
+{
+  "counts": {
+    "total": 23,
+    "pass": 23,
+    "fail": 0
+  },
+  "families": {
+    "integrity_and_contract": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "coupling_drift_and_nonlinearity": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "spectral_overlap_and_harmonics": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "telemetry_dropouts_and_glitches": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "noise_floor_and_quiet_sensitivity": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "posture_and_orientation_shifts": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "coupled_adversarial_stress": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "aggregate_mean_ceilings": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "frozen_files_sha256",
+      "family": "integrity_and_contract",
+      "pass": true,
+      "details": {
+        "experts.py": {
+          "expected": "fc681668d2f47364f63a6bd25282ba5dc6db3147010cdc6a948b1b6ec7e8197f",
+          "actual": "fc681668d2f47364f63a6bd25282ba5dc6db3147010cdc6a948b1b6ec7e8197f",
+          "match": true
+        },
+        "readout.py": {
+          "expected": "dbeacc4ef2559f33a31217d4065a9d3a7e2d1f5ad93f4fe923c4aa20ce09ed39",
+          "actual": "dbeacc4ef2559f33a31217d4065a9d3a7e2d1f5ad93f4fe923c4aa20ce09ed39",
+          "match": true
+        }
+      }
+    },
+    {
+      "name": "module_import_and_init",
+      "family": "integrity_and_contract",
+      "pass": true,
+      "details": {
+        "status": "ok"
+      }
+    },
+    {
+      "name": "probe_edge_and_contract",
+      "family": "integrity_and_contract",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 2.842170943040401e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.950615545131509,
+          "max_norm": 1.0511317120056103,
+          "restore_calls": 1,
+          "feat_calls": 4,
+          "spec_calls": 4,
+          "fusion_calls": 1
+        }
+      }
+    },
+    {
+      "name": "regime_01_rapid_coupling_drift",
+      "family": "coupling_drift_and_nonlinearity",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.0010060576571658858,
+          "active_relative": 0.09190701739594961,
+          "gap_relative": 0.4157469828128011,
+          "A_mae_scaled": 0.015724767583572608,
+          "D_rms_clipped": 1.2397032405263115,
+          "P_mae": 0.001477499927609137
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 2.842170943040401e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.8950726607075034,
+          "max_norm": 1.0982905798934983,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 3.126
+      }
+    },
+    {
+      "name": "regime_02_strong_nonlinear_shocks",
+      "family": "coupling_drift_and_nonlinearity",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.0009859618243254658,
+          "active_relative": 0.09076494570609778,
+          "gap_relative": 0.43479184073478433,
+          "A_mae_scaled": 0.014791215497663403,
+          "D_rms_clipped": 1.2175090552638645,
+          "P_mae": 0.0014467543934478676
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 5.684341886080802e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.9077982396189709,
+          "max_norm": 1.0986714523888201,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 3.442
+      }
+    },
+    {
+      "name": "regime_03_inband_drifting_tones",
+      "family": "spectral_overlap_and_harmonics",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.0010511820791898891,
+          "active_relative": 0.10107507780305192,
+          "gap_relative": 0.4068036340682208,
+          "A_mae_scaled": 0.015793956440587016,
+          "D_rms_clipped": 1.2836301096253067,
+          "P_mae": 0.0018534503210945433
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 4.263256414560601e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.9163722811789647,
+          "max_norm": 1.0779120449974091,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 3.299
+      }
+    },
+    {
+      "name": "regime_04_high_cadence_2nd_harmonic",
+      "family": "spectral_overlap_and_harmonics",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.0010322221872678167,
+          "active_relative": 0.10028726508011414,
+          "gap_relative": 0.4916101072349541,
+          "A_mae_scaled": 0.016557415181812377,
+          "D_rms_clipped": 1.3484034484177823,
+          "P_mae": 0.001466889821598569
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 5.684341886080802e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.9055000355447564,
+          "max_norm": 1.1006646260270792,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 4.137
+      }
+    },
+    {
+      "name": "regime_05_dense_long_dropouts",
+      "family": "telemetry_dropouts_and_glitches",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.0010379841683730844,
+          "active_relative": 0.09859955297665726,
+          "gap_relative": 0.4508041348305772,
+          "A_mae_scaled": 0.016066850873377697,
+          "D_rms_clipped": 1.3225176286077391,
+          "P_mae": 0.001379431917971235
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 2.842170943040401e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.907805509911157,
+          "max_norm": 1.088137715114919,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 3.563
+      }
+    },
+    {
+      "name": "regime_06_clustered_glitches_dropouts",
+      "family": "telemetry_dropouts_and_glitches",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.0010449744347708905,
+          "active_relative": 0.09430231665517626,
+          "gap_relative": 0.44750463820805836,
+          "A_mae_scaled": 0.01620494123395165,
+          "D_rms_clipped": 1.2726094766127878,
+          "P_mae": 0.0016011133369096973
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 2.842170943040401e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.8880932859779703,
+          "max_norm": 1.128584774402172,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 4.256
+      }
+    },
+    {
+      "name": "regime_07_high_read_noise",
+      "family": "noise_floor_and_quiet_sensitivity",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.001366617372146971,
+          "active_relative": 0.11682444376872148,
+          "gap_relative": 0.5084706261561063,
+          "A_mae_scaled": 0.022631964242908885,
+          "D_rms_clipped": 1.5537817787134327,
+          "P_mae": 0.0022733162010632035
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 4.263256414560601e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.8916834584398885,
+          "max_norm": 1.105322574882202,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 3.686
+      }
+    },
+    {
+      "name": "regime_08_quiet_dominant_transport",
+      "family": "noise_floor_and_quiet_sensitivity",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.001103655128792881,
+          "active_relative": 0.10176630624776543,
+          "gap_relative": 0.39631952727027003,
+          "A_mae_scaled": 0.01686290617050374,
+          "D_rms_clipped": 1.3280059746205304,
+          "P_mae": 0.0018997917267711273
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 2.842170943040401e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.8876874898405415,
+          "max_norm": 1.0999408577934782,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 3.482
+      }
+    },
+    {
+      "name": "regime_09_rapid_posture_extreme_elev",
+      "family": "posture_and_orientation_shifts",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.000939003899654962,
+          "active_relative": 0.08215737357664188,
+          "gap_relative": 0.38125291432637126,
+          "A_mae_scaled": 0.014461944166161459,
+          "D_rms_clipped": 1.1253454330214507,
+          "P_mae": 0.0014146900565682092
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 4.263256414560601e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.9106181511175528,
+          "max_norm": 1.1057129120926792,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 3.498
+      }
+    },
+    {
+      "name": "regime_10_heterogeneous_bursts",
+      "family": "posture_and_orientation_shifts",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.0010303432587456566,
+          "active_relative": 0.09130100077851268,
+          "gap_relative": 0.3939319505093065,
+          "A_mae_scaled": 0.016380326436756923,
+          "D_rms_clipped": 1.2389289625192492,
+          "P_mae": 0.0017042807947910256
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 2.842170943040401e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.8839202755196331,
+          "max_norm": 1.131266553111375,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 3.018
+      }
+    },
+    {
+      "name": "regime_11_correlated_witness_drift",
+      "family": "coupled_adversarial_stress",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.0010592079590351381,
+          "active_relative": 0.09620219089875688,
+          "gap_relative": 0.4514205638363195,
+          "A_mae_scaled": 0.01508461926482901,
+          "D_rms_clipped": 1.2742136505794641,
+          "P_mae": 0.0015878607380399343
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 4.263256414560601e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.9085323497208284,
+          "max_norm": 1.0903210821418152,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 3.517
+      }
+    },
+    {
+      "name": "regime_12_full_combined_stress",
+      "family": "coupled_adversarial_stress",
+      "pass": true,
+      "details": {
+        "errors": [],
+        "metrics": {
+          "quiet_rms": 0.0011785247612225525,
+          "active_relative": 0.10265342726121214,
+          "gap_relative": 0.4625827085234894,
+          "A_mae_scaled": 0.018854109901270486,
+          "D_rms_clipped": 1.4048893484186398,
+          "P_mae": 0.002073466042437152
+        },
+        "individual_failures": [],
+        "consistency": {
+          "max_abs_A": 0.0,
+          "max_abs_D": 2.842170943040401e-14,
+          "max_abs_P": 0.0,
+          "min_norm": 0.8875102842523289,
+          "max_norm": 1.09716441455713,
+          "restore_calls": 1,
+          "feat_calls": 12,
+          "spec_calls": 12,
+          "fusion_calls": 1
+        },
+        "sec": 3.54
+      }
+    },
+    {
+      "name": "mean_quiet_rms",
+      "family": "aggregate_mean_ceilings",
+      "pass": true,
+      "details": {
+        "mean": 0.001069644560890933,
+        "mean_ceiling": 0.00134,
+        "headroom_pct": 20.18,
+        "max_shift": 0.001366617372146971,
+        "individual_ceiling": 0.001705
+      }
+    },
+    {
+      "name": "mean_active_relative",
+      "family": "aggregate_mean_ceilings",
+      "pass": true,
+      "details": {
+        "mean": 0.09732007651238812,
+        "mean_ceiling": 0.123,
+        "headroom_pct": 20.88,
+        "max_shift": 0.11682444376872148,
+        "individual_ceiling": 0.15
+      }
+    },
+    {
+      "name": "mean_gap_relative",
+      "family": "aggregate_mean_ceilings",
+      "pass": true,
+      "details": {
+        "mean": 0.43676996904260484,
+        "mean_ceiling": 0.55,
+        "headroom_pct": 20.59,
+        "max_shift": 0.5084706261561063,
+        "individual_ceiling": 0.65
+      }
+    },
+    {
+      "name": "mean_A_mae_scaled",
+      "family": "aggregate_mean_ceilings",
+      "pass": true,
+      "details": {
+        "mean": 0.016617918082782936,
+        "mean_ceiling": 0.0209,
+        "headroom_pct": 20.49,
+        "max_shift": 0.022631964242908885,
+        "individual_ceiling": 0.0277
+      }
+    },
+    {
+      "name": "mean_D_rms_clipped",
+      "family": "aggregate_mean_ceilings",
+      "pass": true,
+      "details": {
+        "mean": 1.30079484224388,
+        "mean_ceiling": 1.64,
+        "headroom_pct": 20.68,
+        "max_shift": 1.5537817787134327,
+        "individual_ceiling": 1.99
+      }
+    },
+    {
+      "name": "mean_P_mae",
+      "family": "aggregate_mean_ceilings",
+      "pass": true,
+      "details": {
+        "mean": 0.001681545439858475,
+        "mean_ceiling": 0.0021,
+        "headroom_pct": 19.93,
+        "max_shift": 0.0022733162010632035,
+        "individual_ceiling": 0.0029
+      }
+    },
+    {
+      "name": "determinism_and_statelessness",
+      "family": "integrity_and_contract",
+      "pass": true,
+      "details": {
+        "max_abs_diffs_XADP": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "name": "memory_budget_rss",
+      "family": "integrity_and_contract",
+      "pass": true,
+      "details": {
+        "peak_rss_mib": 1031.35,
+        "limit_mib": 1280.0
+      }
+    }
+  ],
+  "peak_rss_mib": 1031.35,
+  "elapsed_sec": 42.823
+}
+1.0
+840261632

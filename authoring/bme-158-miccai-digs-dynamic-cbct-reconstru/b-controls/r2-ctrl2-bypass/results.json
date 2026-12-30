@@ -1,0 +1,471 @@
+{
+  "counts": {
+    "total": 19,
+    "pass": 5,
+    "fail": 14
+  },
+  "reward": 0.0,
+  "elapsed_sec": 41.20734162768349,
+  "families": {
+    "unit_ffd_and_integration": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "panel_stream_causality": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "irregular_respiratory_fullfan": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "hysteresis_cardiopulmonary_multimode": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "displaced_halffan_truncation": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "shortscan_limited_arc_sparse": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "lowdose_quantum_panel_stress": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "anisotropic_compression_anatomical_shift": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "pooled_dual_lock": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "repeatability_and_resources": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "ffd_float64_reference_all_modes",
+      "family": "unit_ffd_and_integration",
+      "passed": true,
+      "metrics": {
+        "max_disp_err": 6.099923473192742e-08,
+        "max_k_err": 1.9549997662404728e-07,
+        "max_clamp_err": 0.0,
+        "err_10ch": 4.502437772613277e-08,
+        "affine_disp_err": 2.1457672111369064e-08,
+        "affine_k_err": 5.245208734017126e-08
+      }
+    },
+    {
+      "id": "ffd_autograd_directional",
+      "family": "unit_ffd_and_integration",
+      "passed": true,
+      "metrics": {
+        "rel_err_points": 0.00017762128325508607,
+        "rel_err_ctrl": 0.00034921116504854367
+      }
+    },
+    {
+      "id": "gaussian_model_render_query_integration",
+      "family": "unit_ffd_and_integration",
+      "passed": true,
+      "metrics": {
+        "cov_path_max_abs_diff": 2.9802322387695312e-08,
+        "grad_norms": {
+          "xyz": 0.0015101537574082613,
+          "density": 0.014685433357954025,
+          "scaling": 0.0002562913578003645,
+          "rotation": 1.9386131588916555e-11,
+          "v_grid": 0.0022081825882196426,
+          "t_grid": 6.564909563167021e-05
+        },
+        "opacity_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vjp_errors": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "panel_stream_causality_isolation",
+      "family": "panel_stream_causality",
+      "passed": true,
+      "metrics": {
+        "max_prefix_diff": 0.0,
+        "max_isolation_diff": 0.0
+      }
+    },
+    {
+      "id": "scan_01_resp_amp_mod",
+      "family": "irregular_respiratory_fullfan",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": false,
+        "half_fan": false,
+        "preview_peak5": 0.00842039162724184,
+        "cli_elapsed_sec": 0.3023294690065086,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "scan_02_resp_transient_drift",
+      "family": "irregular_respiratory_fullfan",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": false,
+        "half_fan": false,
+        "preview_peak5": 0.009379408115822468,
+        "cli_elapsed_sec": 0.2994550671428442,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "scan_03_hysteresis_cardiac",
+      "family": "hysteresis_cardiopulmonary_multimode",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": false,
+        "half_fan": false,
+        "preview_peak5": 0.007550500085822094,
+        "cli_elapsed_sec": 0.21761596389114857,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "scan_04_bilateral_3mode_shear",
+      "family": "hysteresis_cardiopulmonary_multimode",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": false,
+        "half_fan": false,
+        "preview_peak5": 0.00936844707112007,
+        "cli_elapsed_sec": 0.35942763229832053,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "scan_05_halffan_resp_drift",
+      "family": "displaced_halffan_truncation",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": false,
+        "half_fan": true,
+        "preview_peak5": 0.008141400684219723,
+        "cli_elapsed_sec": 0.3018166637048125,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "scan_06_halffan_hysteresis_flex",
+      "family": "displaced_halffan_truncation",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": false,
+        "half_fan": true,
+        "preview_peak5": 0.009174094662395516,
+        "cli_elapsed_sec": 0.5799460760317743,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "scan_07_shortscan_240deg_sparse",
+      "family": "shortscan_limited_arc_sparse",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": true,
+        "half_fan": false,
+        "preview_peak5": 0.009187968560228112,
+        "cli_elapsed_sec": 0.13849406316876411,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "scan_08_shortscan_232deg_cardiac",
+      "family": "shortscan_limited_arc_sparse",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": true,
+        "half_fan": false,
+        "preview_peak5": 0.011153510206483714,
+        "cli_elapsed_sec": 0.1682621999643743,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "scan_09_lowdose_heavy_lag_stripes",
+      "family": "lowdose_quantum_panel_stress",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": false,
+        "half_fan": false,
+        "preview_peak5": 0.011302655323501387,
+        "cli_elapsed_sec": 0.18374354392290115,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "scan_10_lowdose_spectral_jumps",
+      "family": "lowdose_quantum_panel_stress",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": false,
+        "half_fan": false,
+        "preview_peak5": 0.015086834847611762,
+        "cli_elapsed_sec": 0.30263308295980096,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "scan_11_shifted_origin_high_shear",
+      "family": "anisotropic_compression_anatomical_shift",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": false,
+        "half_fan": false,
+        "preview_peak5": 0.009090545473752636,
+        "cli_elapsed_sec": 0.1769191799685359,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "scan_12_sparse40_large_excursion",
+      "family": "anisotropic_compression_anatomical_shift",
+      "passed": false,
+      "checks": {
+        "live_panel_ok": true,
+        "sla_preview_peak5": true,
+        "cli_ok": true,
+        "rasterizer_deform_jac_cuda": false,
+        "dynamic_backward": false,
+        "panel_parity": true,
+        "gaussian_budget_schema": true
+      },
+      "metrics": {
+        "short_arc": true,
+        "half_fan": false,
+        "preview_peak5": 0.009736861586852611,
+        "cli_elapsed_sec": 0.44001337699592113,
+        "raster_deform_jac_cuda_calls": 0,
+        "raster_deform_jac_nonidentity_calls": 0,
+        "panel_mono_diff": 0.0,
+        "panel_shift_diff": 0.0,
+        "n_gaussians": 512
+      },
+      "error": "evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1093, in main\n    hook_res = check_evaluate_deformation_and_antibypass(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 887, in check_evaluate_deformation_and_antibypass\n    assert total_ffd_calls > 0 and rank4_calls > 0, (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: evaluate_deformation bypassed FFD.forward (total=0, rank4=0)\n"
+    },
+    {
+      "id": "pooled_dual_lock_12_scans",
+      "family": "pooled_dual_lock",
+      "passed": false,
+      "metrics": {
+        "pooled_means": {
+          "preview_peak5": 0.009799384853754327
+        }
+      },
+      "checks": {
+        "pooled_preview_peak5": true
+      },
+      "error": "Only 0/12 scans produced complete metrics"
+    },
+    {
+      "id": "repeatability_seed0",
+      "family": "repeatability_and_resources",
+      "passed": false,
+      "metrics": {},
+      "checks": {},
+      "error": "scan_01 failed; repeatability check skipped"
+    },
+    {
+      "id": "resource_memory_budget",
+      "family": "repeatability_and_resources",
+      "metrics": {
+        "worker_peak_rss_gib": 0.5759735107421875,
+        "worker_peak_cuda_gib": 0.0,
+        "eval_peak_cuda_gib": 0.19191455841064453,
+        "combined_mem_gib": 0.767888069152832,
+        "total_verifier_sec": 40.42713962495327
+      },
+      "checks": {
+        "combined_le_3gib": true,
+        "worker_cuda_le_2gib": true,
+        "eval_cuda_le_2gib": true
+      },
+      "passed": true
+    }
+  ]
+}

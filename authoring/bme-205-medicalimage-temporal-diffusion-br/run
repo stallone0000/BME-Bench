@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+kind=$1
+name=$2
+seed=${3:-}
+if [ "$kind" = oracle ]; then
+  prep=/solution/solve.sh
+else
+  prep=/devdata/a-controls/$kind
+fi
+./docker bash -ec '
+  "$1" >&2
+  if [ -n "$2" ]; then
+    mkdir -p /logs/verifier
+    python3 -c "import sys; sys.path.insert(0, \"/tests\"); import run_verifier as e; g=e.synth_regimes; original=g.generate_study; g.generate_study=lambda r,s: original(r,s+int(sys.argv[1])); e.main()" "$2" >&2
+  else
+    /tests/test.sh >&2
+  fi
+  cat /sys/fs/cgroup/memory.peak >&2
+  cat /logs/verifier/results.json
+' check "$prep" "$seed" > "recheck/$name.json" 2> "recheck/$name.log"
+cat "recheck/$name.log"

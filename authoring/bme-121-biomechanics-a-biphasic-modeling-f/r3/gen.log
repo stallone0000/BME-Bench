@@ -1,0 +1,18 @@
+0 [1.61802217e-06 1.63922711e-05 2.77221483e-06 5.03270618e-06
+ 6.37736015e-04 2.52083401e-04]
+Traceback (most recent call last):
+  File "/tests/make.py", line 64, in <module>
+    records=[create(i) for i in range(16)]
+             ^^^^^^^^^
+  File "/tests/make.py", line 58, in create
+    target=restrict(history(dict(c,n=2*n),m,solve))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/audit.py", line 65, in history
+    x=solve(case,a8,P)
+      ^^^^^^^^^^^^^^^^
+  File "/tests/make.py", line 6, in solve
+    return wall.sweep(c,m,np.linspace(P/8,P,8))[-1]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/wall.py", line 21, in sweep
+    raise ArithmeticError(f'failed at load {status}')
+ArithmeticError: failed at load 7

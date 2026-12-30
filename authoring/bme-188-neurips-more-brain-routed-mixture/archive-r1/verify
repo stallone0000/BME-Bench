@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+id=bme-188-neurips-more-brain-routed-mixture
+a=$PWD/authoring/$id
+t=$PWD/tasks/$id
+tag=bmebench-a-$id:r1
+out=$a/results/r1/final
+mkdir -p "$out"
+name=""
+cleanup() { if [[ -n $name ]]; then docker rm -f "$name" >/dev/null 2>&1 || true; fi; }
+trap cleanup EXIT
+trap 'exit 130' TERM INT HUP
+for c in "$@"; do
+    tests=$t/tests
+    grade='/tests/test.sh'
+    case $c in
+        calibration*) install='/solution/solve.sh && python3 smoke.py'; grade='mkdir -p /logs/verifier && python3 -I /controls/unseen.py 13628140';;
+        build) docker build -t "$tag" "$t/environment" >"$out/build.log" 2>&1; continue ;;
+        replay) install=/controls/r0_winner/install; tests=$PWD/easy-pool/${id}__round-0/tests ;;
+        r0_winner) install=/controls/r0_winner/install ;;
+        dev*|pilot*) install='/solution/solve.sh && python3 smoke.py' ;;
+        holdout*) install='/solution/solve.sh && python3 smoke.py'; grade='mkdir -p /logs/verifier && python3 -I /controls/unseen.py 95082032' ;;
+        stress*) install='/solution/solve.sh && python3 smoke.py'; grade='mkdir -p /logs/verifier && python3 -I /controls/unseen.py 57143927' ;;
+        fresh*) install='/solution/solve.sh && python3 smoke.py'; grade='mkdir -p /logs/verifier && python3 -I /controls/unseen.py 17041082' ;;
+        calibrate_only) install='/solution/solve.sh'; grade='PYTHONPATH=/workspace:/tests python3 -u /controls/calibrate_only.py' ;;
+        diagnose) install='/solution/solve.sh'; grade='PYTHONPATH=/workspace:/tests python3 -u /controls/diagnose.py' ;;
+        mechanisms) install='/solution/solve.sh'; grade='PYTHONPATH=/workspace:/tests python3 /controls/mechanisms.py' ;;
+        *) install="/controls/$c" ;;
+    esac
+    name=bme188-a-r1-$$-$c
+    echo "Running $c"
+    docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --memory=3g --memory-swap=3g --network=none -v "$tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" "$tag" bash -ec "$install
+    time { $grade; }
+    echo peak_bytes \$(cat /sys/fs/cgroup/memory.peak)
+    if [[ $c != mechanisms && $c != diagnose && $c != calibrate_only ]]; then
+      echo reward \$(cat /logs/verifier/reward.txt)
+      echo RESULTS
+      cat /logs/verifier/results.json
+    fi" > "$out/$c.log" 2>&1 || { head -30 "$out/$c.log"; exit 1; }
+    name=""
+    sed -n '/^RESULTS$/q;p' "$out/$c.log" | tail -16
+    if [[ $c != mechanisms && $c != diagnose && $c != calibrate_only ]]; then sed '1,/^RESULTS$/d' "$out/$c.log" > "$out/$c.json"; fi
+done

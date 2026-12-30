@@ -1,0 +1,1 @@
+These are superseded local experiments retained for review. Some are one-time transforms of earlier files and depend on their original working directory. The current reference is the checked-in task solution. Reproduce its verification from the authoring root with build.sh, validation.sh, system-audit.sh and report.py.

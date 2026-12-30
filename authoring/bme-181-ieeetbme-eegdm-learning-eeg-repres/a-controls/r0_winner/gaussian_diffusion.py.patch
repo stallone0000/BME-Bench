@@ -1,0 +1,158 @@
+*** Begin Patch
+*** Update File: /workspace/gaussian_diffusion.py
+@@
+     # BEGIN SUBMISSION
+     def condition(self, spec, code, x, t):
+         """Return epsilon and (within-patch covariance, lag-one covariance, clock probabilities)."""
+-        p, d = len(code), spec["B"].shape[-1]
+-        return np.zeros_like(x), (np.tile(np.eye(d), (p, 1, 1)),
+-                                  np.zeros((p - 1, d, d)), np.full((p,5,5), .04))
++        patches = len(code)
++        dimensions = spec["B"].shape[-1]
++        span = spec["B"].reshape(-1, dimensions)
++        q = self.alphas_cumprod[t]
++        signal_scale, noise_scale = np.sqrt(q), np.sqrt(1 - q)
++
++        source_precision, source_natural, source_offset = _unpack_source_likelihood(
++            code, len(spec["mix"]), dimensions
++        )
++        identity = np.eye(dimensions)
++        prior_factor = np.linalg.cholesky(spec["prior"])
++        inverse_prior_factor = np.linalg.solve(
++            prior_factor, np.broadcast_to(identity, prior_factor.shape)
++        )
++        prior_precision = inverse_prior_factor.swapaxes(-1, -2) @ inverse_prior_factor
++
++        # Integrate out s separately for every (neural regime, contact).
++        # Orthogonal target components have the same likelihood in all states.
++        target_natural = signal_scale / (1 - q) * (x.reshape(patches, -1) @ span)
++        precision = (
++            source_precision[:, None] + prior_precision[None, :, None]
++            + q / (1 - q) * identity
++        )
++        natural = source_natural[:, None] + target_natural[:, None, None]
++        factor = np.linalg.cholesky(precision)
++        inverse_factor = np.linalg.solve(factor, np.broadcast_to(identity, factor.shape))
++        whitened_natural = inverse_factor @ natural[..., None]
++        means = (inverse_factor.swapaxes(-1, -2) @ whitened_natural)[..., 0]
++        conditional_cov = inverse_factor.swapaxes(-1, -2) @ inverse_factor
++        log_emission = (
++            source_offset[:, None]
++            - np.log(np.diagonal(prior_factor, axis1=-2, axis2=-1)).sum(-1)[None, :, None]
++            - np.log(np.diagonal(factor, axis1=-2, axis2=-1)).sum(-1)
++            + .5 * np.sum(whitened_natural[..., 0]**2, axis=-1)
++        )
++
++        state_prob, pair_prob = _smooth_clocks(spec, log_emission)
++        label_prob = state_prob.sum(axis=(3, 4))
++        clocks = state_prob.sum(axis=(1, 2))
++        mean = np.einsum("pab,pabd->pd", label_prob, means)
++        centered = means - mean[:, None, None]
++        within = (
++            np.einsum("pab,pabde->pde", label_prob, conditional_cov)
++            + np.einsum("pab,pabd,pabe->pde", label_prob, centered, centered)
++        )
++        # Conditional on a path the source vectors are independent across
++        # patches. Only the coupled posterior label means contribute here.
++        centered = centered.reshape(patches, -1, dimensions)
++        lag = centered[:-1].swapaxes(-1, -2) @ pair_prob @ centered[1:]
++        clean = (mean @ span.T).reshape(x.shape)
++        eps = (x - signal_scale * clean) / noise_scale
++        return eps, (within, lag, clocks)
++
++
++def _pack_source_likelihood(precision, natural, offset):
++    """Serialize the symmetric information matrices and likelihood offsets."""
++    patches, contacts, dimensions = natural.shape
++    lower = np.tril_indices(dimensions)
++    stats = np.concatenate((precision[..., lower[0], lower[1]], natural, offset[..., None]), axis=-1)
++    code = np.zeros((patches, 512))
++    code[:, :contacts * stats.shape[-1]] = stats.reshape(patches, -1)
++    return code
++
++
++def _unpack_source_likelihood(code, contacts, dimensions):
++    lower = np.tril_indices(dimensions)
++    triangle_size = len(lower[0])
++    width = triangle_size + dimensions + 1
++    stats = code[:, :contacts * width].reshape(len(code), contacts, width)
++    precision = np.empty((len(code), contacts, dimensions, dimensions))
++    precision[..., lower[0], lower[1]] = stats[..., :triangle_size]
++    precision[..., lower[1], lower[0]] = stats[..., :triangle_size]
++    return precision, stats[..., triangle_size:-1], stats[..., -1]
++
++
++def _clock_transition(duration, jump):
++    """Index by old label, old opposite label, old length, new label, new length."""
++    labels, _, lengths = duration.shape
++    transition = np.zeros((labels, labels, lengths, labels, lengths))
++    transition[:, :, 0] = jump[..., None] * duration.transpose(1, 0, 2)[None]
++    for label in range(labels):
++        transition[label, :, 1:, label, :-1] = np.eye(lengths - 1)
++    return transition
++
++
++def _log_group_sum(values, groups, size):
++    """Sparse log-sum-exp, including groups with no reachable states."""
++    peaks = np.full(size, -np.inf)
++    np.maximum.at(peaks, groups, values)
++    offsets = np.where(np.isfinite(peaks), peaks, 0.)
++    sums = np.bincount(groups, np.exp(values - offsets[groups]), minlength=size)
++    np.log(sums, out=peaks, where=sums > 0)
++    return peaks + offsets
++
++
++def _smooth_clocks(spec, log_emission):
++    from scipy.special import logsumexp
++
++    patches, regimes, contacts = log_emission.shape
++    durations = spec["duration"]
++    lengths = durations.shape[-1]
++    label_count = regimes * contacts
++    state_count = label_count * lengths**2
++    neural = _clock_transition(durations[0], spec["jump"][0])
++    contact = _clock_transition(durations[1], spec["jump"][1]).swapaxes(0, 1)
++    # Old axes are (a, b, i, j) and new axes are (A, B, I, J).
++    # Both renewal tables are indexed by the old opposite label.
++    transitions = (
++        neural[:, :, :, None, :, None, :, None]
++        * contact[:, :, None, :, None, :, None, :]
++    ).reshape(state_count, state_count)
++    old, new = np.nonzero(transitions)
++    log_transition = np.log(transitions[old, new])
++    state_label = np.arange(state_count) // lengths**2
++    pair_group = state_label[old] * label_count + state_label[new]
++
++    initial = (
++        spec["start"][:, :, None, None] * durations[0, :, :, :, None]
++        * durations[1].swapaxes(0, 1)[:, :, None, :]
++    ).reshape(-1)
++    emission = log_emission.reshape(patches, label_count)[:, state_label]
++    emission -= np.max(emission, axis=1, keepdims=True)
++    forward = np.empty((patches, state_count))
++    log_initial = np.log(initial, out=np.full_like(initial, -np.inf), where=initial > 0)
++    forward[0] = log_initial + emission[0]
++    forward[0] -= logsumexp(forward[0])
++    for patch in range(1, patches):
++        forward[patch] = emission[patch] + _log_group_sum(
++            forward[patch - 1, old] + log_transition, new, state_count
++        )
++        forward[patch] -= logsumexp(forward[patch])
++
++    state_prob = np.empty_like(forward)
++    state_prob[-1] = np.exp(forward[-1])
++    pair_prob = np.empty((patches - 1, label_count, label_count))
++    backward = np.zeros(state_count)
++    for patch in range(patches - 2, -1, -1):
++        incoming = log_transition + (emission[patch + 1] + backward)[new]
++        edge = forward[patch, old] + incoming
++        edge -= np.max(edge)
++        pair = np.bincount(pair_group, np.exp(edge), minlength=label_count**2)
++        pair_prob[patch] = pair.reshape(label_count, label_count) / pair.sum()
++        backward = _log_group_sum(incoming, old, state_count)
++        backward -= np.max(backward)
++        marginal = forward[patch] + backward
++        state_prob[patch] = np.exp(marginal - logsumexp(marginal))
++
++    return state_prob.reshape(patches, regimes, contacts, lengths, lengths), pair_prob
+*** End Patch

@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+for mode in "$@"; do
+    mkdir -p "$mode"
+    docker run --rm --network none --cpus 2 --memory 4g -v "$PWD/../../../tasks/$(basename "$(dirname "$PWD")")/tests:/tests:ro" -v "$PWD:/private:ro" -v "$PWD/$mode:/logs/verifier" -e MODE="$mode" "bmebench-a-$(basename "$(dirname "$PWD")"):dev" bash -c '
+case "$MODE" in
+multistart) sed -i "/^# Extension point/q" trajectory.py; sed "s/range(100)/range(500)/" /private/strong.py >>trajectory.py;;
+strong) sed -i "/^# Extension point/q" trajectory.py; cat /private/strong.py >>trajectory.py;;
+static) sed -i "/^# Extension point/q" trajectory.py; cat /private/static.py >>trajectory.py;;
+bypass) cp /private/bypass.py trajectory.py; python3 -m py_compile trajectory.py;;
+nop) ;;
+esac
+bash /tests/test.sh' > "$mode/output.log"
+done

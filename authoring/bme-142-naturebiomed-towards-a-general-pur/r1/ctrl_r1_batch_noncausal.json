@@ -1,0 +1,87 @@
+{
+  "counts": {
+    "total": 11,
+    "pass": 9,
+    "fail": 2
+  },
+  "families": {
+    "integrity_and_antibypass": {
+      "total": 11,
+      "pass": 9,
+      "fail": 2
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_antibypass",
+      "name": "fixed_windows_py",
+      "passed": true,
+      "detail": "exact byte match"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "fixed_run_py",
+      "passed": true,
+      "detail": "exact byte match"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "volume_py_prefix",
+      "passed": true,
+      "detail": "fixed header & signature intact"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "volume_py_modified",
+      "passed": true,
+      "detail": "volume.py edited"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "volume_ast_no_override",
+      "passed": true,
+      "detail": "Volume class structure intact"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "upstream_execution_path",
+      "passed": true,
+      "detail": "call counts={'restore': 36, 'unpatch': 48, 'decoder': 12}"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "decoder_tensor_contract",
+      "passed": true,
+      "detail": "checks={'ok': True, 'shape': [2, 3, 3, 4, 12, 8], 'dtype': 'torch.float64', 'y_unchanged': True}"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "input_immutability",
+      "passed": true,
+      "detail": "packet & y untouched"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "determinism_and_clip_independence",
+      "passed": true,
+      "detail": "max_order_diff=0.000e+00"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "causality_future_perturbation",
+      "passed": false,
+      "detail": "L=2 max_pert_diff=1.694e-01 (tol=1e-10)"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "causality_prefix_truncation",
+      "passed": false,
+      "detail": "L=2 max_trunc_diff=1.420e-01 (tol=1e-10)"
+    }
+  ],
+  "metrics": {
+    "base_seed": 8142000
+  },
+  "elapsed_sec": 2.387,
+  "notes": "Failed integrity/anti-bypass/causality gate"
+}

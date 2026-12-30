@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+a=$PWD
+id=${a##*/}
+t=$PWD/../../tasks/$id
+kind=$1
+suite=${2:-dev}
+dir=$a/repair/${3:-$kind-$suite}
+mkdir -p "$dir"
+action=/solution/solve.sh
+extra=()
+if [[ $kind != oracle ]]; then
+  action=/control/install.sh
+  extra=(-v "$a/a-controls/$kind:/control:ro")
+fi
+src=$t/tests
+if [[ $suite == uncapped ]]; then src=$a/repair/uncapped; suite=38721751; fi
+if [[ $suite == original ]]; then src=$a/repair/b-original; fi
+docker run --rm --network none --cpus=2 --memory=2750m --memory-swap=2750m -v "$src:/source:ro" -v "$dir:/logs/verifier" -v "$t/solution:/solution:ro" "${extra[@]}" bmebench-a-$id:dev bash -ec '
+mkdir -p /tests
+cp /source/*.py /source/test.sh /tests/
+if [[ "$2" =~ ^[0-9]+$ ]]; then
+  sed -i "s/^SEED = .*/SEED = $2/" /tests/fixtures.py
+fi
+bash "$1"
+python3 smoke.py
+start=$(date +%s%N)
+bash /tests/test.sh
+echo "duration_ns $(($(date +%s%N) - start)) peak_bytes $(cat /sys/fs/cgroup/memory.peak)"
+echo "reward $(cat /logs/verifier/reward.txt)"
+' bash "$action" "$suite" | tee "$dir/run.log"

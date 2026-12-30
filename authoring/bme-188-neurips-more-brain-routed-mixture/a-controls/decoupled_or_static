@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+# One alias correction per run from full-run pair coherence.
+# Continue fitting segment-specific leakage, with the full vascular model.
+sed -i 's/self.phase = corr.argmax(0)/self.phase = np.full(corr.shape[1],corr.mean(1).argmax())/;s/self.phase\[j\], self.label\[j\] = divmod(int(np.argmin(score)),2)/self.label[j] = np.argmin(score.reshape(-1,2)[self.phase[j]])/' adapter.py
+grep -q 'self.phase = np.full' adapter.py
+python3 smoke.py

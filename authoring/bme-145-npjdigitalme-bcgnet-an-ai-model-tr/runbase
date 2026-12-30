@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+t=$(realpath "$a/../../tasks/$(basename "$a")")
+docker run --rm --network none --cpus=2 --memory=3g --memory-swap=3g -v "$a:/private" -v "$t:/task" -w /task/environment -e PYTHONDONTWRITEBYTECODE=1 -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 -e PYTHONPATH=/task/environment:/task/tests:/private bmebench-base-neuro-signal:arm64 "$@"

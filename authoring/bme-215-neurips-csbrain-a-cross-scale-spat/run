@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+task=$(realpath "../../tasks/$id")
+tag=bmebench-a-$id:dev
+if [[ $1 == build ]]; then exec docker build -q -t "$tag" "$task/environment"; fi
+exec docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --memory-swap=3g --name sql-215-$$ -v "$task/tests:/tests:ro" -v "$task/solution:/solution:ro" -v "$PWD/a-controls:/controls:ro" "$tag" "$@"

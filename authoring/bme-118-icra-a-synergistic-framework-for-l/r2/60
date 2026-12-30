@@ -1,0 +1,66 @@
+python3 - <<'PY'
+from pathlib import Path
+p=Path('wbc/control_node.py')
+s=p.read_text()
+i=s.index('def _box_quadratic')
+j=s.index('def _linear_step',i)
+optimizer=s[i:j].rstrip()
+optimizer=optimizer.replace('def _box_quadratic','def box_quadratic')
+Path('wbc/_optim.py').write_text('"""Small bound-constrained quadratic solver used by the estimator and controller."""\nimport numpy as np\n\n\n'+optimizer+'\n')
+s=s[:i]+s[j:]
+s=s.replace('from .runtime import Firmware, LIMIT, RATE','from ._optim import box_quadratic\nfrom .runtime import Firmware, LIMIT, RATE')
+s=s.replace('candidate = _box_quadratic(','candidate = box_quadratic(')
+idx=s.index('def _linear_step')
+s=s[:idx]+'''def _task(body, jacobian, goal, axis, tip_weight, aim_weight):
+    tip = body[-1] - goal
+    chord = body[30] - body[25]
+    chord_length = np.linalg.norm(chord)
+    aim = chord / chord_length
+    error = np.r_[tip_weight * tip, aim_weight * (aim - axis)]
+    if jacobian is None:
+        return error, None
+    aim_jac = ((aim_weight / chord_length) * (np.eye(3) - np.outer(aim, aim))
+               @ (jacobian[30] - jacobian[25]))
+    return error, np.vstack((tip_weight * jacobian[-1], aim_jac))
+
+
+'''+s[idx:]
+i=s.index('        tip_error = body[-1]')
+j=s.index('        scaled_command =',i)
+s=s[:i]+'''        goal, axis = self._frame.goals[0], self._frame.axis
+        task_error, task_jac = _task(body, jac, goal, axis, 1.10, 24.)
+        tip_error = body[-1] - goal
+        tip_distance = np.linalg.norm(tip_error)
+'''+s[j:]
+s=s.replace('residual = np.r_[1.10 * tip_error, aim_error, self._smooth','residual = np.r_[task_error, self._smooth')
+i=s.index('        aim_jac = (aim_scale')
+j=s.index('        limit_gradient =',i)
+s=s[:i]+s[j:]
+s=s.replace('jacobian = np.vstack((1.10 * jac[-1], aim_jac, np.diag(self._smooth),',
+            'jacobian = np.vstack((task_jac, np.diag(self._smooth),')
+i=s.index('            tip = body[-1] - frame.goals[0]')
+j=s.index('            soft =',i)
+s=s[:i]+'''            error, task_jac = _task(body, jac, frame.goals[0], frame.axis, 2., 26.)
+            residual = np.r_[error, 1.3 * pose]
+'''+s[j:]
+s=s.replace('                aim_jac = (26. / length) * (np.eye(3) - np.outer(aim, aim)) @ (jac[-1] - jac[-6])\n                jacobian = np.vstack((2. * jac[-1], aim_jac, 1.3 * np.eye(9)))',
+            '                jacobian = np.vstack((task_jac, 1.3 * np.eye(9)))')
+s=s.replace('            return residual @ residual + np.maximum(0., soft) @ np.maximum(0., soft)',
+            '            positive = np.maximum(0., soft)\n            return residual @ residual + positive @ positive')
+s=s.replace('        if evaluate(plan) > 10.:','        value = evaluate(plan)\n        if value > 10.:').replace(
+            '            if evaluate(alternate) < evaluate(plan):\n                plan = alternate',
+            '            alternate_value = evaluate(alternate)\n            if alternate_value < value:\n                plan, value = alternate, alternate_value')
+s=s.replace('self._posture_weight = .42 if evaluate(plan) < 30. else .12','self._posture_weight = .42 if value < 30. else .12')
+p.write_text(s)
+
+p=Path('wbc/cosserat.py')
+s=p.read_text().replace('from . import config','from . import config\nfrom ._optim import box_quadratic')
+s=s.replace('            delta = np.linalg.solve(information, jac.T @ residual - precision * (values - reference))\n            values = np.clip(values + delta, _LOW[:12], _HIGH[:12])',
+            '''            gradient = precision * (values - reference) - jac.T @ residual
+            delta = box_quadratic(information, gradient, _LOW[:12] - values,
+                                  _HIGH[:12] - values, np.zeros(12))
+            values += delta''')
+p.write_text(s)
+PY
+python3 smoke.py
+OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace python3 /tmp/check_probe.py 4 .032 9.5 .006 3.5 .25

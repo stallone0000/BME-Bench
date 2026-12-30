@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=${a##*/}
+t=$(realpath "$a/../../tasks/$id")
+ctl=$1
+trial=${2:-dev}
+args=()
+if [[ "$trial" == stress* ]]; then
+    sed "s/8142991/$(cat "$a/stress.seed")/g" "$t/tests/test.sh" > "$a/results/$trial.sh"
+    args+=(-v "$a/results/$trial.sh:/tests/test.sh:ro")
+fi
+docker run --rm --network none --cpus 2 --memory=3g --memory-swap=3g \
+    -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" \
+    "${args[@]}" "bmebench-a-$id:dev" bash -ec '
+if [ "$1" = oracle ]; then /solution/solve.sh; else bash /controls/"$1".sh; fi
+start=$(date +%s%N)
+bash /tests/test.sh
+echo elapsed_ms $((($(date +%s%N)-start)/1000000))
+echo peak_bytes "$(cat /sys/fs/cgroup/memory.peak)"
+echo reward "$(cat /logs/verifier/reward.txt)"' -- "$ctl" 2>&1 | tee "$a/results/$ctl.$trial.log"

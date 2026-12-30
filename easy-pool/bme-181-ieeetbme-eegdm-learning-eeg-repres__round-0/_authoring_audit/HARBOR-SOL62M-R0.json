@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-181-ieeetbme-eegdm-learning-eeg-repres",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T06:04:28+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-181-ieeetbme-eegdm-l-r0-a1-1798610331/bme-181-ieeetbme-eegdm-learning__XJasDip",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 30,
+      "verifier_summary": ": \"pooled_uncertainty\",\n      \"pass\": true,\n      \"detail\": \"2.853690 <= 3.450000\"\n    },\n    {\n      \"family\": \"F06_uncertainty_and_timing_calibration\",\n      \"id\": \"pooled_timing\",\n      \"pass\": true,\n      \"detail\": \"0.099712 <= 0.119000\"\n    },\n    {\n      \"family\": \"F01_integrity_and_antibypass\",\n      \"id\": \"no_side_channel_file_io\",\n      \"pass\": true,\n      \"detail\": \"ok\"\n    },\n    {\n      \"family\": \"F07_memory_and_runtime_budget\",\n      \"id\": \"peak_total_rss_le_3gib\",\n      \"pass\": true,\n      \"detail\": \"total=1728.1 MiB (src=574.9, tgt=571.4, harness=581.8) <= 3072 MiB\"\n    }\n  ]\n}\n",
+      "command_executions": 20,
+      "reasoning_output_tokens": 2550,
+      "solve_postmortem": "Total completed items: 4 agent messages, 10 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and the existing diffusion code, then implement both extension points and run the smoke test plus local checks for reconstruction and boundary uncertainty.\n[msg 2] The three source views can be compressed into exact Gaussian likelihoods for each contact configuration. Those likelihoods fit within 512 values per patch. I’ll combine them with the noisy target and smooth both clocks over the full record to estimate the signal and adjacent-patch covariance.\n[msg 3] The three source views can be compressed into exact Gaussian likelihoods for each contact configuration. Those likelihoods fit within 512 values per patch. I’ll combine them with the noisy target and smooth both clocks over the full record to estimate the signal and adjacent-patch covariance.\n[msg 4] The smoke test passed. On synthetic records, all posterior outputs matched an independent dense calculation. The full-size checks also passed for covariance response, common-average reference, and clock countdown mass. I’ll now verify the handoff between the separate workers.\n[msg 5] Implemented both EEG restoration extension points. The source encoder compresses the three degraded views into a 512-value Gaussian likelihood representation per patch. The target predictor combines that representation with the noisy target and smooths both clocks across the recording. It returns the predicted noise, within-patch and adjacent-patch covariance, and joint clock probabilities. The reconstructed signal stays in the supplied zero-sum \n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la && rg --files && cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat model.py gaussian_diffusion.py engine.py worker.py smoke.py'\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=0] /bin/bash -lc \"cat Dockerfile && ls -a && python3 -c 'import numpy, scipy, torch, sklearn, threadpoolctl; print(numpy.__version__, scipy.__version__); print(threadpoolctl.threadpoo\n  [exit=0] /bin/bash -lc 'python3 -m py_compile model.py gaussian_diffusion.py'\n  [exit=0] /bin/bash -lc 'python3 smoke.py'\n  [exit=0] /bin/bash -lc \"cat > /tmp/eeg_verify.py <<'PY' import itertools import time import numpy as np from scipy.linalg import block_diag from engine import reverse, schedule from model i\n  [exit=0] /bin/bash -lc \"ls -la && nl -ba model.py | sed -n '40,115p' && nl -ba gaussian_diffusion.py | sed -n '232,298p'\"\n  [exit=0] /bin/bash -lc \"PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY' import io import struct import subprocess import numpy as np from engine import schedule from model import PCAEmbedder  de\n  [exit=0] /bin/bash -lc 'rm -- __pycache__/model.cpython-312.pyc __pycache__/gaussian_diffusion.cpython-312.pyc /tmp/eeg_verify.py && rmdir __pycache__'",
+      "elapsed_sec": 337.53,
+      "job_name": "bme-sol-bme-181-ieeetbme-eegdm-l-r0-a1-1798610331",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

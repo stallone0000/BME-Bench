@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/tests/grade.py", line 128, in <module>
+    sys.exit(0 if evaluate() else 1)
+                  ^^^^^^^^^^
+  File "/tests/grade.py", line 113, in evaluate
+    scores.append(score(pred,*case))
+                  ^^^^^^^^^^^^^^^^^
+  File "/tests/grade.py", line 59, in score
+    iou = inter/(area(a)+area(b)-inter)
+                 ^^^^^^^
+  File "/tests/grade.py", line 24, in area
+    return np.prod(np.maximum(box[...,2:]-box[...,:2],0),axis=-1)
+                              ~~~~~~~~~~~^~~~~~~~~~~~
+ValueError: operands could not be broadcast together with shapes (4,) (2,) 
+
+real	0m33.770s
+user	0m15.959s
+sys	0m1.383s

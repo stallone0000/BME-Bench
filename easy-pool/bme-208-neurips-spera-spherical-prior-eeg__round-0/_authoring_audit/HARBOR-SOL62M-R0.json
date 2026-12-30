@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-208-neurips-spera-spherical-prior-eeg",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T09:32:06+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-208-neurips-spera-sp-r0-a1-1798622619/bme-208-neurips-spera-spherical__HR7p8on",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 49,
+      "verifier_summary": "\"name\": \"pooled.contact\",\n      \"passed\": true,\n      \"value\": 0.108751,\n      \"ceiling\": 0.7,\n      \"headroom_pct\": 84.46\n    }\n  ],\n  \"summary\": {\n    \"pooled_scores\": {\n      \"voltage\": 0.39577,\n      \"latent\": 0.279266,\n      \"relation\": 0.137324,\n      \"power\": 0.554986,\n      \"clock\": 0.023227,\n      \"contact\": 0.108751\n    },\n    \"pooled_headroom_pct\": {\n      \"voltage\": 20.85,\n      \"latent\": 16.64,\n      \"relation\": 44.18,\n      \"power\": 20.72,\n      \"clock\": 88.5,\n      \"contact\": 84.46\n    },\n    \"elapsed_sec\": 25.75,\n    \"recordings_evaluated\": 120,\n    \"peak_rss_mib\": 596.2\n  }\n}\n",
+      "command_executions": 40,
+      "reasoning_output_tokens": 7806,
+      "solve_postmortem": "Total completed items: 4 agent messages, 20 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and existing modules, then implement the recovery and encoder changes and run the CPU smoke check.\n[msg 2] I’ll use the supplied acquisition model to score each gate’s possible offsets and contact faults. The recovery will carry the neural and ocular states across gate boundaries, so neighboring gates can help resolve ambiguous measurements.\n[msg 3] I’ll use the supplied acquisition model to score each gate’s possible offsets and contact faults. The recovery will carry the neural and ocular states across gate boundaries, so neighboring gates can help resolve ambiguous measurements.\n[msg 4] The interface check passed. I’m testing the recovery on synthetic recordings with known offsets and faults, including larger layouts and nearly empty short bursts, to check probability calibration and CPU runtime.\n[msg 5] Implemented calibrated lead fields and EEG recovery. The encoder returns 32 approximate posterior draws of the clean common-average scalp signal, plus per-gate probability distributions for burst timing and contact faults.\n\n`python3 /workspace/smoke.py` passed. On a small synthetic recording, the gate likelihoods and conditional waveform means agreed with a direct Gaussian calculation. Repeated calls produced identical outputs and left the inputs\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc \"ls -la; rg --files -g 'AGENTS.md' -g '*.py' -g '*.md'\"\n  [exit=0] /bin/bash -lc 'cat /workspace/CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat eeg/spatial.py eeg/encoder.py smoke.py'\n  [exit=2] /bin/bash -lc 'ls -la /workspace/eeg; find /workspace -name AGENTS.md; ls -l /AGENTS.md'\n  [exit=0] /bin/bash -lc 'cat eeg/views.py; python3 -m pip list'\n  [exit=0] /bin/bash -lc \"cat /sys/fs/cgroup/cpu.max; cat /sys/fs/cgroup/memory.max; ls -la /workspace; python3 - <<'PY' import numpy as np from threadpoolctl import threadpool_info print(thr\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('eeg/spatial.py') s=p.read_bytes().split(b'    # BEGIN EXTENSION\\\\n')[0] p.write_bytes(s+b'''    # BEGIN EXTENSION  \n  [exit=0] /bin/bash -lc \"cat > eeg/recovery.py <<'PY' \\\"\\\"\\\"Gaussian state-space inference for the split-bank acquisition model.\\\"\\\"\\\"  from typing import NamedTuple  import numpy as np from\n  [exit=0] /bin/bash -lc \"cat >/tmp/eeg_local_check.py <<'PY' import argparse import time import numpy as np import torch from eeg.config import EEGModelConfig from eeg.spatial import Pairwis\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace python3 /tmp/eeg_local_check.py difficult --count 3 --features'\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace python3 /tmp/eeg_local_check.py max --count 1 --features'\n  [exit=127] /bin/bash -lc \"PYTHONPATH=/workspace /usr/bin/time -f '%e sec, %M KiB' python3 /tmp/eeg_local_check.py maxgap --features; PYTHONPATH=/workspace /usr/bin/time -f '%e sec, %M KiB' py\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace python3 /tmp/eeg_local_check.py maxgap --features; PYTHONPATH=/workspace python3 /tmp/eeg_local_check.py short --features; PYTHONPATH=/workspac\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import scipy.linalg as la, inspect print(inspect.getsource(la.solve_triangular)[-3200:]) print(inspect.getsource(la.cho_solve)[-1900:]) PY\"\n  ... (6 more commands) ...\n  [exit=0] /bin/bash -lc \"cat >/tmp/eeg_exact_check.py <<'PY' import numpy as np from sc",
+      "elapsed_sec": 506.65,
+      "job_name": "bme-sol-bme-208-neurips-spera-sp-r0-a1-1798622619",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

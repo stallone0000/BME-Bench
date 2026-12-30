@@ -1,0 +1,21 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+id=$(basename "$PWD")
+task=$(realpath "../../tasks/$id")
+name=$1
+case "$name" in
+oracle*) sol=$task/solution;;
+pilot) sol=$PWD/round3/pilot;;
+*) sol=$PWD/a-controls/$name;;
+esac
+out=$PWD/round3/$name
+mkdir -p "$out"
+docker run --rm --network none --cpus 2 --memory 3g --memory-swap 3g -v "$task/tests:/tests:ro" -v "$sol:/solution:ro" -v "$out:/logs/verifier" bmebench-a-$id:dev bash -ec '
+bash /solution/solve.sh
+start=$(date +%s%N)
+bash /tests/test.sh
+echo "$(( $(date +%s%N) - start ))" > /logs/verifier/ns
+cat /sys/fs/cgroup/memory.peak > /logs/verifier/peak
+' > "$out/output.log"
+echo "$name $(cat "$out/reward.txt")"

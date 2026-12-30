@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 18, in <module>
+    case = {key: np.lib.format.read_array(sys.stdin.buffer, allow_pickle=False)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/numpy/lib/_format_impl.py", line 849, in read_array
+    array = numpy.fromfile(fp, dtype=dtype, count=count)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: obtaining file position failed
+Traceback (most recent call last):
+  File "/tests/check.py", line 112, in <module>
+    sys.exit(0 if run() else 1)
+                  ^^^^^
+  File "/tests/check.py", line 87, in run
+    w,d = call(proc, case)
+          ^^^^^^^^^^^^^^^^
+  File "/tests/check.py", line 64, in call
+    proc.stdin.write(stream.getvalue())
+BrokenPipeError: [Errno 32] Broken pipe
+0.0

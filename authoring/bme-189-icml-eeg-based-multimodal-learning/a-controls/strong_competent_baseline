@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+bash /controls/repair.sh
+cat >> inference.py <<'PY'
+
+joint_smoother = recover
+
+def separable(matrix):
+    # Maximum likelihood Kronecker covariance. Alternate the exact spatial
+    # and temporal conditional optima with a fixed trace gauge.
+    C = matrix.reshape(3,100,3,100)
+    S = np.eye(3)
+    for _ in range(50):
+        V = np.einsum('itju,ij->tu', C, np.linalg.inv(S))/3
+        S1 = np.einsum('itju,tu->ij', C, np.linalg.inv(V))/100
+        S1 = 3*S1/np.trace(S1)
+        if np.max(abs(S-S1)) < 1e-10:
+            break
+        S = S1
+    return np.kron(S,V)
+
+def recover(case):
+    return joint_smoother(dict(case, cov=np.stack([separable(M) for M in case['cov']])))
+PY

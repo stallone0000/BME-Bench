@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+case $1 in
+oracle) installcmd='bash /solution/solve.sh';;
+nop|standalone_bypass) installcmd="bash /controls/$1";;
+*) installcmd="bash /controls/install /controls/$1";;
+esac
+testcmd="bash /tests/test.sh"
+if [[ ${2:-dev} == fresh ]]; then
+    testcmd="cd /tests; mkdir -p /logs/verifier; if python3 -c 'import verify,sys; sys.exit(0 if verify.main(7024131) else 1)'; then echo 1.0; else echo 0.0; fi > /tmp/unseen.log; tail -1 /tmp/unseen.log > /logs/verifier/reward.txt; cat /tmp/unseen.log"
+fi
+"$a/run" "$installcmd; $testcmd; cat /logs/verifier/reward.txt /sys/fs/cgroup/memory.peak"

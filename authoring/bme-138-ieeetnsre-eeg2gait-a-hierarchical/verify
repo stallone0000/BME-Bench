@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p runs-r2
+case "$1" in
+  dev|fresh|holdout) setup="bash /solution/solve.sh";;
+  *) setup="bash /controls/$1/run.sh";;
+esac
+tests=/tests
+if [[ $1 == fresh || $1 == holdout ]]; then
+    seed=4219381
+    if [[ $1 == holdout ]]; then seed=773109; fi
+    tests=/tmp/unseen
+    setup="$setup; cp -r /tests /tmp/unseen; sed -i 's/ROOT_SEED = 514150/ROOT_SEED = $seed/' /tmp/unseen/simulator.py; sed -i 's|/tests/|/tmp/unseen/|g' /tmp/unseen/test.sh"
+fi
+./run "$setup; SECONDS=0; bash $tests/test.sh; echo Elapsed \$SECONDS; echo Memory; cat /sys/fs/cgroup/memory.peak; echo Reward; cat /logs/verifier/reward.txt; cp /logs/verifier/results.json /runs/$1$2.results.json" | tee "runs-r2/$1$2.log"

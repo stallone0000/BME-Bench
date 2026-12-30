@@ -1,0 +1,6 @@
+import sys,json
+for label in sys.argv[1:]:
+ r=json.load(open('revision/logs/'+label+'/results.json'))
+ print(label,r['counts'],r.get('seconds'),r.get('peak_kib'))
+ for k,v in r['families'].items():
+  print(f'{k:21}',*(f'{x:.6f}' for x in v.get('values',{}).values()),*v['failed'])

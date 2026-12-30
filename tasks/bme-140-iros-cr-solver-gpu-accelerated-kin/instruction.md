@@ -1,0 +1,5 @@
+A four-section tendon-driven instrument must trace a moving six-degree-of-freedom scan in a benchtop access phantom. Moving exclusion surfaces crowd the shaft. Calibration captures several possible drive responses, and the controller must commit to one motor program before the scan starts. A tip pose that looks accurate can still cause contact between samples or overload a proximal cable.
+
+Complete the two Python interfaces in `/workspace/arm/tdcr_robot.py` and `/workspace/arm/traj_optimizer.py`. Implement the calibrated response and return an offline command history that meets the pose, actuation and clearance requirements in `/workspace/CONTRACT.md`. You can add Python modules under `arm/`. Keep the fixed geometry and existing public interfaces intact.
+
+Run `python3 smoke.py` from `/workspace` for an interface check. Grading replays your commands across all calibrations and checks every trajectory as well as the combined scan set. No external data or network access is needed. This is a simulation exercise only.

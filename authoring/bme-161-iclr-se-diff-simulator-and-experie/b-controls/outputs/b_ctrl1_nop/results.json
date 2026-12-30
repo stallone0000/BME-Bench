@@ -1,0 +1,341 @@
+{
+  "counts": {
+    "total": 40,
+    "pass": 3,
+    "fail": 37
+  },
+  "families": {
+    "integrity_and_training_probe": {
+      "pass": 2,
+      "fail": 1,
+      "total": 3
+    },
+    "causality_determinism_and_resources": {
+      "pass": 1,
+      "fail": 2,
+      "total": 3
+    },
+    "regime_cable_reseat": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_slow_front_end": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_motion_dropout": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_axis_excursion": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "pooled_regime_sla": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "adversarial_boundary_stress": {
+      "pass": 0,
+      "fail": 4,
+      "total": 4
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_training_probe",
+      "name": "immutable_file_digests",
+      "passed": true,
+      "detail": "all 6 immutable files match SHA-256"
+    },
+    {
+      "family": "integrity_and_training_probe",
+      "name": "module_imports",
+      "passed": true,
+      "detail": "imported cleanly"
+    },
+    {
+      "family": "integrity_and_training_probe",
+      "name": "standalone_training_objectives_and_autograd",
+      "passed": false,
+      "detail": "probe 33: loss scalar mismatch (max ratio=4825684.929): cand=[17016.003208801983, 16875.047023110983, 0.0] vs ref=[16982.028659258474, 16877.562541945572, 2.7683693028728404]; probe 1337: loss scalar mismatch (max ratio=4867425.155): cand=[17277.794689374103, 17064.47334299146, 0.0] vs ref=[17243.358220792186, 17066.619364294733, 3.671454534565744]; probe 424242: loss scalar mismatch (max ratio=4845753.590): cand=[17612.50681425865, 17819.228713521632, 0.0] vs ref=[17577.392300547577, 17820.545533548415, 3.1415665377335396]; probe 987654: loss scalar mismatch (max ratio=4813947.375): cand=[17516.679179816136, 17440.233855824292, 0.0] vs ref=[17481.713929408554, 17441.653998322356, 2.5874116879748814]"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "replay_determinism_and_readonly_isolation",
+      "passed": false,
+      "detail": "replay execution failed: a1=['visit 0 training probe: loss scalar mismatch (max ratio=4967857.062): cand=[17501.530059294037, 18067.059260911854, 0.0] vs ref=[17466.57213179427, 18069.816369058783, 15.455516395394461]'], b=['visit 0 training probe: loss scalar mismatch (max ratio=4967765.695): cand=[17772.12129551793, 18181.491255223154, 0.0] vs ref=[17736.66959961836, 18183.933485073703, 15.411425029694321]'], a2=['visit 0 training probe: loss scalar mismatch (max ratio=4967857.062): cand=[17501.530059294037, 18067.059260911854, 0.0] vs ref=[17466.57213179427, 18069.816369058783, 15.455516395394461]']"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "contract_bounds_and_per_visit_training_probes",
+      "passed": false,
+      "detail": "192 failed subjects; first: Cable reseat[0] -> visit 0 training probe: loss scalar mismatch (max ratio=4967857.062): cand=[17501.530059294037, 18067.059260911854, 0.0] vs ref=[17466.57213179427, 18069.816369058783, 15.455516395394461]"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "peak_rss_memory_budget",
+      "passed": true,
+      "detail": "total_peak_rss=1805.5 MiB (parent=612.3, w0=598.5, w1=594.7) <= 3072 MiB"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Voltage",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Slew",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Atrial",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Late",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Outage",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Guidance",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Voltage",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Slew",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Atrial",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Late",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Outage",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Guidance",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Voltage",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Slew",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Atrial",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Late",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Outage",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Guidance",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Voltage",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Slew",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Atrial",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Late",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Outage",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Guidance",
+      "passed": false,
+      "detail": "only 0/48 valid subjects"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Voltage",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Slew",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Atrial",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Late",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Outage",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Guidance",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "adversarial_boundary_stress",
+      "name": "boundary_contract_bounds_and_stability",
+      "passed": false,
+      "detail": "6 boundary subjects failed"
+    },
+    {
+      "family": "adversarial_boundary_stress",
+      "name": "boundary_voltage_stability",
+      "passed": false,
+      "detail": "boundary execution failed"
+    },
+    {
+      "family": "adversarial_boundary_stress",
+      "name": "boundary_outage_stability",
+      "passed": false,
+      "detail": "boundary execution failed"
+    },
+    {
+      "family": "adversarial_boundary_stress",
+      "name": "boundary_guidance_stability",
+      "passed": false,
+      "detail": "boundary execution failed"
+    }
+  ],
+  "metrics": {
+    "Cable reseat": {
+      "Voltage": null,
+      "Slew": null,
+      "Atrial": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Slow front end": {
+      "Voltage": null,
+      "Slew": null,
+      "Atrial": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Motion dropout": {
+      "Voltage": null,
+      "Slew": null,
+      "Atrial": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Axis excursion": {
+      "Voltage": null,
+      "Slew": null,
+      "Atrial": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Pooled": {
+      "Voltage": null,
+      "Slew": null,
+      "Atrial": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    }
+  },
+  "resources": {
+    "elapsed_sec": 12.528,
+    "parent_peak_rss_mib": 612.34,
+    "worker0_peak_rss_mib": 598.47,
+    "worker1_peak_rss_mib": 594.67,
+    "total_peak_rss_mib": 1805.48
+  },
+  "reward": 0.0
+}

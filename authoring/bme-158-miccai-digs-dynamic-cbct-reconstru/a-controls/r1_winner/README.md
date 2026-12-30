@@ -1,0 +1,5 @@
+# Archived winning submission
+
+The success receipt is `archived_results.json` from the Round 1 trial named in `source.sha256`. Run the recovery from a clean copy of the Round 1 environment. Pass the archived codex.txt to recover.py, redirect stdout to replay.sh and run that script with bash -e. The script selects the actual file writes in execution order. It redirects two scratch filenames to the working directory. It excludes test invocations, local simulations and read-only operations. The dtype edit in record 92 completed before an independent exploratory test in the same shell returned nonzero. Record 93 corrects the temporal grid size. The only changed workspace modules are ffd.py, panel.py and reconstruct.py. Verify their bytes with sha256sum -c winner.sha256.
+
+The scored installer copies only those three modules unchanged. No interface shim is required. The one-case diagnostic ran the entire reconstruction on the first new scan before the live rejection gate was enabled. Its aggregate is irrelevant. The final scored run uses the full twelve-scan verifier.

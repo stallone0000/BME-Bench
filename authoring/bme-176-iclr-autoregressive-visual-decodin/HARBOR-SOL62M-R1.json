@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-176-iclr-autoregressive-visual-decodin",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-30T06:48:35+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-176-iclr-autoregress-r1-a1-1798611621/bme-176-iclr-autoregressive-visu__StBaxrN",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 113,
+      "verifier_summary": "2056\n      },\n      \"root_brier\": {\n        \"value\": 0.44629517552387665,\n        \"ceiling\": 0.612,\n        \"headroom_pct\": 27.07595171178486\n      },\n      \"event_log_loss\": {\n        \"value\": 0.3837698173438098,\n        \"ceiling\": 0.592,\n        \"headroom_pct\": 35.17401734057266\n      },\n      \"contrast\": {\n        \"value\": 0.2703476055277662,\n        \"ceiling\": 0.367,\n        \"headroom_pct\": 26.335802308510566\n      },\n      \"localized_contrast\": {\n        \"value\": 0.32875345932526795,\n        \"ceiling\": 0.4,\n        \"headroom_pct\": 17.811635168683015\n      }\n    },\n    \"reward\": 1.0\n  }\n}\n",
+      "command_executions": 64,
+      "reasoning_output_tokens": 26744,
+      "solve_postmortem": "Total completed items: 6 agent messages, 32 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and inspect the decoder stubs, then implement both functions and run the smoke check.\n[msg 2] The acquisition model gives a Gaussian likelihood for each ordered attended–foil slot pair. I’ll use those likelihoods to track both recurring images across runs, then render each conditional estimate through the frozen backbone and quantizer.\n[msg 3] The four-run schedule proposal closely matched exhaustive posterior sums on the synthetic checks. For the six-run release, I’ll combine path and continuous integration. On the test schedules, each captured some posterior mass that the other estimated poorly.\n[msg 4] The current decoder agrees closely with exhaustive sums on the synthetic schedules I tested. It also returns identical results when I change only the unobserved run slices. I’m now measuring runtime against the suite’s 600-second limit.\n[msg 5] Implemented both release deadlines in [inverse.py](/workspace/inverse.py) and the four cumulative contrast maps in [models/var_eeg.py](/workspace/models/var_eeg.py). The decoder tracks the attended image and foil jointly. It sums small schedule spaces exactly and uses deterministic integration for larger ones.\n\n`python3 smoke.py` passed. Synthetic checks confirmed repeatability and independence from unobserved runs. The renderer matched the maske\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la && rg --files'\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md && find .. -name AGENTS.md -print'\n  [exit=0] /bin/bash -lc 'ls -l models && cat inverse.py smoke.py calibration.py Dockerfile && cat models/var_eeg.py && ls -a /workspace/..'\n  [exit=0] /bin/bash -lc \"sed -n '65,180p' models/quant.py; sed -n '30,145p' models/basic_var.py; python3 -c 'import scipy, torch, threadpoolctl, numba; print(scipy.__version__,torch.__versio\n  [exit=0] /bin/bash -lc \"lscpu | head -25; free -m; env | grep -E 'THREAD|OMP|MKL'; ls -la /logs\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path(\\\"models/var_eeg.py\\\") s=p.read_text() s=s[:s.index(\\\"    def render(self, condition):\\\")]+'''    @torch.inference_m\n  [exit=1] /bin/bash -lc \"cat > inverse.py <<'PY' import numpy as np from numba import njit from scipy.linalg import cholesky, cho_solve, solve_triangular from scipy.special import logsumexp,\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path(\\\"inverse.py\\\") s=p.read_text() s=s.replace('    dual[:, :-1] -= rho * dual[:, 1:]\\\\n    # The first coefficient has\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path(\\\"inverse.py\\\") s=p.read_text().replace('    states, dims = precision.shape[1:3]\\\\n    eye', '    dims = precision.s\n  [exit=0] /bin/bash -lc \"PYTHONPATH=/workspace python3 - <<'PY' import torch from calibration import instrument volume = instrument() shifted = instrument() with torch.no_grad():     shifted\n  [exit=0] /bin/bash -lc \"cat > /tmp/decoder_compare.py <<'PY' import time import numpy as np from scipy.special import logsumexp from inverse import infer, _run_likelihood from decoder_probe\n  [exit=0] /bin/bash -lc \"PYTHONPATH=/workspace:/tmp python3 - <<'PY' import cProfile,pstats from decoder_probe import fixture from inverse import infer p,*_=fixture(64,scale=.20) warm,*_=fix\n  [exit=127] /bin/bash -lc \"/usr/bin/time -f 'Peak RSS %M KiB' env PYTHONPATH=/workspace:",
+      "elapsed_sec": 1694.6,
+      "job_name": "bme-sol-bme-176-iclr-autoregress-r1-a1-1798611621",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

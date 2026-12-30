@@ -1,0 +1,5 @@
+    first = mean.unfold(0, width, 1).mean(-1)
+    second = blocks * sd.unsqueeze(2) * sd.unsqueeze(1) + mean.unsqueeze(2) * mean.unsqueeze(1)
+    cov = second.unfold(0, width, 1).mean(-1) - first.unsqueeze(2) * first.unsqueeze(1)
+    scale = cov.diagonal(dim1=1, dim2=2).rsqrt()
+    return cov * scale.unsqueeze(2) * scale.unsqueeze(1)

@@ -1,0 +1,97 @@
+from scipy.optimize import minimize
+from scipy.ndimage import convolve1d
+
+
+def smooth(z, h):
+    k = [h,1-2*h,h]
+    return convolve1d(convolve1d(z,k,axis=1),k,axis=2)
+
+
+def invert(x, h):
+    n = x.shape[1]
+    mat = convolve1d(np.eye(n),[h,1-2*h,h],axis=0)
+    inv = np.linalg.inv(mat)
+    return inv @ x @ inv
+
+
+def regularize(a, grad, weight, eps, power):
+    # Coupled sparse jumps with a separate penalty on through-plane changes
+    loss = 0.
+    for ax,coeff in enumerate((.62,1.,1.)):
+        left = [slice(None)]*3
+        right = left.copy()
+        left[ax], right[ax] = slice(None,-1), slice(1,None)
+        i,j = tuple(left),tuple(right)
+        diff = a[i]-a[j]
+        u = 1+(diff/eps)**2
+        base = np.sqrt(u) if power==1 else u**(power/2)
+        w = weight*coeff
+        loss += w*eps/power*(base-1).sum()
+        g = w/eps*diff*(base/u)
+        grad[i] += g
+        grad[j] -= g
+    return loss
+
+
+def recover(self, x, stage):
+    dat, det = self.data, self.response
+    mask, y = dat['mask'], dat['y']
+    enc, valid = dat['encoder'], dat['valid']
+    h = float(dat['spread'])
+    # Robust loss scales follow the estimated dose.
+    sigma = dat['sigma']
+    level = np.median(sigma[valid])
+    wt = valid*np.clip((level/sigma)**2,.28,2.8)
+    scale = np.maximum(sigma,.5*level)*[9,4,2.6,2][stage]
+    roughness = [1.25,.8,.48,.27][stage]*level
+    eps = [.028,.012,.005,.002][stage]
+    power = [1.,1.,1.,1.][stage]
+    target = x.copy()
+    if stage == 0:
+        # Warm start with the shifted normal equations.
+        self.gamma = .7
+        x = self.CG(lambda v:self.AT(valid*self.A(v))+self.gamma*v,
+                    self.AT(y),x.copy(),n_inner=22)
+        x = x.clip(0,2.5)*mask
+    z = invert(x,h)
+    start = np.concatenate([z.ravel(),det.d.ravel()*4.,det.b])
+    k,l = z.size,z.size+enc.size
+    def unpack(v):
+        f = v[:k].reshape(x.shape)
+        det.d = v[k:l].reshape(enc.shape)/4.
+        det.b = v[l:]
+        return f
+    def objective(v):
+        f = unpack(v)
+        image = smooth(f,h)*mask
+        rays = det.raw(image)
+        r = det.blend(rays)+det.b-y
+        norm = np.sqrt(1+(r/scale)**2)
+        cost = np.sum(wt*scale**2*(norm-1))
+        deriv = wt*r/norm
+        gb = deriv.sum((0,1))
+        gd = (deriv*det.shear(rays)).sum(2)
+        gx = self.AT(deriv)
+        # Uncertain readout and persistent offsets
+        for a,g,rho in [(det.d-enc,gd,(level/.115)**2),(det.b,gb,(level/.3)**2),
+                        (det.d-det.d.clip(-.40,.40),gd,140.)]:
+            cost += .5*rho*np.sum(a*a)
+            g += rho*a
+        if stage:
+            rho = [.0,.24,.13,.07][stage]
+            diff = image-target
+            cost += .5*rho*(diff**2).sum()
+            gx += rho*diff
+        grad = smooth(gx*mask,h)
+        extra = f-f.clip(0.,2.5)*mask
+        cost += 2.*np.sum(extra*extra)
+        grad += 4.*extra
+        cost += regularize(f,grad,roughness,eps,power)
+        return cost, np.concatenate([grad.ravel(),gd.ravel()/4.,gb])
+    res = minimize(objective,start,jac=True,method='L-BFGS-B',
+                   options={'maxiter':[260,340,460,620][stage], 'maxcor':10, 'ftol':1.e-10})
+    out = smooth(unpack(res.x),h)*mask
+    det.d = det.d.clip(-.4,.4)
+    det.d[~valid.any(2)] = enc[~valid.any(2)]
+    det.b = det.b.clip(-1.5,1.5)
+    return out.clip(0.,2.5),det.d,det.b,int(h>.14),.75

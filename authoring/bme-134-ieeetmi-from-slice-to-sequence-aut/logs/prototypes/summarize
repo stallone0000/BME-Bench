@@ -1,0 +1,8 @@
+#!/bin/bash
+cd "$(dirname "$0")"
+for f in logs/{oracle1,unseen1,confirm1,blind1}; do
+if [ -s "$f" ]; then
+echo "$f"
+awk '/^r[0-9]/ {for(i=2;i<=6;i++) if($i>m[i])m[i]=$i} /^pool/ {print; for(i=2;i<=6;i++)printf " %.6f",m[i];print ""}' "$f"
+fi
+done

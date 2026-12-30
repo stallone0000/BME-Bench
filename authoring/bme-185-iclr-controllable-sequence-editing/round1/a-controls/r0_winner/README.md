@@ -1,0 +1,3 @@
+# Archived winning submission
+
+The Harbor trial ended in `__wEjxUqk`. Its artifact manifest did not contain the submitted Python files. The complete session does contain the source-writing commands. From the benchmark root, run `python3 authoring/bme-185-iclr-controllable-sequence-editing/a-controls/r0_winner/restore.py` to replay their reviewed edits against the archived Round 0 starter. The command indices are 4, 7, 10, 11 and 16, counting from zero. Benchmark scripts, tests and cache deletion are excluded. The hashes in SHA256SUMS identify the resulting source files. The control copies both files intact. No wrapper changes returned estimates or data. The measured control uses the submitted tempering schedule, nonlinear reweighting and constraint projection.

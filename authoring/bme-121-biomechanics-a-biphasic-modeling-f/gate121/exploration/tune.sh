@@ -1,0 +1,1 @@
+docker run --rm --network none --memory 3g --cpus 2 -v "$t/solution:/solution:ro" -v "$t/tests:/tests:ro" -v "$a/gate121:/scripts:ro" "$tag" bash -ec 'bash /solution/solve.sh; ./build.sh; PYTHONPATH=.:/tests python3 /scripts/exploration/tune.py' >gate121/exploration/tune.log

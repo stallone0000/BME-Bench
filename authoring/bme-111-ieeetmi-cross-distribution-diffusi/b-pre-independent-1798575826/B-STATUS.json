@@ -1,0 +1,7 @@
+{
+  "status": "needs_a_repair",
+  "defects": [
+    "CONTRACT.md lines 24–27, 37, 46 and 69 leave drift observability unspecified for partially missing views. Take N=48, V=40, B=109, radius=192 and pitch=1. In one view retain only bins 0 through 5. Even bin 6, needed by the response, misses the entire square (closest approach 48/sqrt(1+(48/192)^2) > 24*sqrt(2)). This view is unlocked. D=+0.1 and D=-0.1 with encoder=0 give identical available observations, noise law and inputs. With no required relation between views, at least one truth forces drift RMS >= 0.1/sqrt(80) = 0.01118, exceeding 0.00083 even if every other estimate is exact. Specify a minimum informative coverage or sensitivity for every unlocked view and a compatible noise range, or explicitly lock uninformative views with true D equal to encoder.",
+    "CONTRACT.md lines 24–26, 37 and 70 do not guarantee any valid measurement of each shared channel. With B=109 and one bin missing throughout, C=+0.5 and C=-0.5 there yield identical inputs. At least one truth forces stripe RMS >= 0.5/sqrt(109) = 0.04789 > 0.036. Specify sufficient valid coverage across views per channel or a public rule fixing unobserved offsets. The blind verifier otherwise has to invent exclusions to avoid impossible cases."
+  ]
+}

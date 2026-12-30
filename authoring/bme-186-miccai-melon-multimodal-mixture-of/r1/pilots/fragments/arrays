@@ -1,0 +1,23 @@
+## Array definitions
+
+Let M = N/600. A window with zero-based index j in [0,M) contains local samples [600 j, min(600 j + 1200, N)). Use the available 600 samples of the last window as-is. Perform the signal operations in float64.
+
+* X has shape (B,N,3). Report estimates everywhere including losses, at the original clock without added delay.
+* A has shape (B,M,5), tolerance 1e−7. In order, report mean and sample SD of vector magnitude in g, mean and sample SD of signed x elevation in degrees, then dominant magnitude frequency in Hz. Magnitude is the square root of the sum of squared components. Elevation is the inverse sine of x divided by magnitude, ratio clipped to [−1,1]. SD uses divisor L−1 for window length L. Frequency is the bin index times 20/L for the largest absolute coefficient of the length-L real FFT of mean-subtracted magnitude, unwindowed, DC set to zero and Nyquist included. Choose the lowest index on ties and report zero for constant magnitude. The numerical reference uses NumPy float64 reductions over contiguous axes and SciPy FFT.
+* D has shape (B,M,33,36), tolerance 1e−5 dB. Use the arithmetic mean across x,y,z as the signal in g. The image is the one-sided power spectrum by time frame, in increasing frequency and then chronological column order. Match `scipy.signal.spectrogram` with fs 20, periodic Tukey window of length 64 and shape 0.25, overlap 32, nfft 64, constant detrend per frame, spectrum scaling and PSD mode. Complete frames start at offsets 0,32,… within each minute. Discard incomplete frames. Entries are 10 log10(power in g² + 1e−10). No color mapping or rescaling. The last window has 17 real columns and 19 right padding columns fixed at −100 dB.
+* P has shape (B,M,4), tolerance 2e−6 against frozen inference on the recomputed A and D. Use D with its padding, without any floor beyond the stated logarithm convention.
+
+## Acceptance
+
+There are 12 hidden regimes. Each supplies one shift. For each regime, the verifier has S, its corresponding arrays A*, D*, P* under the definitions above, a continuous synthetic movement envelope in [0,1] and the packet loss mask. Quiet samples have envelope < 0.05. Active pairs are consecutive samples in the same burst with both envelopes > 0.85. These sets are fixed by the phantom independently of the estimates. Both include lost samples when applicable. RMS means the square root of the arithmetic mean of all squared scalar entries over the specified set, including all axes. MAE averages absolute scalar entries. Let E = X − S.
+
+| Error per shift | Mean ceiling | Individual ceiling |
+|---|---:|---:|
+| RMS of E on quiet samples, g | 0.00168 | 0.00189 |
+| RMS of E[b,t] − E[b,t−1] on active pairs, g per sample | 0.00248 | 0.00327 |
+| RMS of E on lost samples, g | 0.00770 | 0.0117 |
+| MAE of A − A* after columnwise division by (0.005, 0.005, 0.3, 0.3, 5) | 0.0250 | 0.0299 |
+| RMS of max(D,−75) − max(D*,−75) including padding, dB | 1.86 | 1.97 |
+| MAE of P − P* over all scores | 0.00216 | 0.00296 |
+
+Reward is 1.0 exactly when all structural checks pass, each unweighted arithmetic mean of the 12 shift errors is at most its mean ceiling and every shift meets every individual ceiling. Otherwise reward is 0.0. No rounding before comparison. The smoke script checks only the interface.

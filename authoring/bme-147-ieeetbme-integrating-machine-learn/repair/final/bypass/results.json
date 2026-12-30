@@ -1,0 +1,534 @@
+{
+  "counts": {
+    "total": 31,
+    "pass": 3,
+    "fail": 28
+  },
+  "reward": 0.0,
+  "runtime_sec": 8.987,
+  "peak_rss_gib": 0.6071,
+  "pooled_metrics": {},
+  "worst_case_metrics": {},
+  "pooled_ceilings": {
+    "vgrf_mae_bw": 3.36,
+    "grf_3d_mae_bw": 2.0,
+    "cop_2d_mae_cm": 1.9,
+    "ik_rms_deg": 1.81,
+    "moment_10dof_mae_bwht": 0.481,
+    "kam_peak_err_bwht": 0.425,
+    "pelvis_res_force_n": 3.0,
+    "pelvis_res_moment_nm": 0.525,
+    "jcf_mean_mae_bw": 0.3,
+    "mcf_mae_bw": 0.224,
+    "mcf_peak_err_bw": 0.33
+  },
+  "worst_case_ceilings": {
+    "mcf_peak_err_bw": 1.35,
+    "kam_peak_err_bwht": 1.55,
+    "vgrf_mae_bw": 6.1,
+    "cop_2d_mae_cm": 3.35,
+    "moment_10dof_mae_bwht": 0.74,
+    "pelvis_res_force_n": 8.0,
+    "pelvis_res_moment_nm": 3.2,
+    "jcf_mean_mae_bw": 0.45,
+    "mcf_mae_bw": 0.39
+  },
+  "families": {
+    "F7_integrity_antibypass_resources": {
+      "total": 4,
+      "pass": 3,
+      "fail": 1
+    },
+    "F1_nominal_speed_overground": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F2_treadmill_variable_speed": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F3_heading_offsets_units": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F4_drift_and_contact_compliance": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F5_ml_grf_cop_corruptions": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F6_pathological_retraining": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F8_pooled_quantitative_slas": {
+      "total": 11,
+      "pass": 0,
+      "fail": 11
+    }
+  },
+  "cases": [
+    {
+      "id": "check_immutable_assets_sha256",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "check_critical_path_antibypass",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": false,
+      "call_counts": {
+        "foot_opt_calls": 0,
+        "mlp_ar_forward_calls": 0,
+        "cop_ckpt_loaded": 0,
+        "rnea_model_inits": 0,
+        "muscle_model_inits": 0,
+        "casadi_nlp_calls": 0
+      },
+      "errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ]
+    },
+    {
+      "id": "check_cli_and_determinism",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "details": {
+        "cli_sec": 2.187,
+        "max_abs_diff": 0.0
+      },
+      "errors": []
+    },
+    {
+      "id": "reg01_overground_nom_l",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "trajectory_sha256": "3364233d62ae75105e4b68ae1d83b4d73e9b75ed32c6cbf01c53c571383a0933",
+      "runtime_sec": 0.0,
+      "invariant_errors": [
+        "Trapezoidal q defect 6.6626e-03 > 5e-3",
+        "Trapezoidal qd defect 1.0456e-01 > 1e-1",
+        "GRF physics realizability mismatch: 781.59 N > 2.5 N",
+        "Pelvis residual force mismatch: 777.37 N > 2.5 N",
+        "Pelvis residual moment mismatch: 807.62 Nm > 1.2 Nm",
+        "Joint moments physics mismatch: 665.86 Nm > 1.2 Nm",
+        "COP physics realizability mismatch: 3.58 cm > 0.8 cm",
+        "JCF physics realizability mismatch: 3057.25 N > 2.5 N",
+        "MCF physics realizability mismatch: 2980.49 N > 2.5 N",
+        "Muscle static equilibrium RMS in stance 180.62 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=1.9048 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=15.4788 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=29.6653 > 6.1",
+        "Per-regime worst-case moment_10dof_mae_bwht=6.2876 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=573.4080 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=487.9225 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=0.9176 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=1.3987 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 29.66534,
+        "grf_3d_mae_bw": 33.50721,
+        "cop_2d_mae_cm": 3.05902,
+        "ik_rms_deg": 1.12339,
+        "moment_10dof_mae_bwht": 6.28759,
+        "kam_peak_err_bwht": 15.47882,
+        "pelvis_res_force_n": 573.40797,
+        "pelvis_res_moment_nm": 487.92252,
+        "jcf_mean_mae_bw": 0.91762,
+        "mcf_mae_bw": 1.3987,
+        "mcf_peak_err_bw": 1.90478
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.006663,
+        "qd_trap_err": 0.104563,
+        "grf_disc_n": 781.586593,
+        "res_f_disc_n": 777.371568,
+        "res_m_disc_nm": 807.62374,
+        "mom_disc_nm": 665.860442,
+        "cop_disc_cm": 3.5771,
+        "knee_min_rad": 0.024967,
+        "foot_min_y_m": 0.009534,
+        "act_min": 0.1,
+        "act_max": 0.1,
+        "jcf_disc_n": 3057.247113,
+        "mcf_disc_n": 2980.49483,
+        "musc_eq_stance_rms_nm": 180.61763,
+        "swing_ghost_fy_n": 0.09534
+      }
+    },
+    {
+      "id": "reg02_overground_slow_r",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "runtime_sec": 4.792,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 630 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg03_overground_fast_l",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "runtime_sec": 0.015,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg04_treadmill_nom_r",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 0.065,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg05_treadmill_fast_rot_l",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 0.015,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg06_treadmill_slow_rot_r",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 0.072,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 630 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg07_heading_145_study_l",
+      "family": "F3_heading_offsets_units",
+      "passed": false,
+      "runtime_sec": 0.016,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg08_heading_m95_offrem_r",
+      "family": "F3_heading_offsets_units",
+      "passed": false,
+      "runtime_sec": 0.061,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg09_severe_vertical_drift_l",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 0.016,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg10_compliant_shoe_r",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 0.069,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg11_rigid_barefoot_l",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 0.016,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg12_ml_swing_spikes_r",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 0.071,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg13_ml_scale_cop_bias_l",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 0.016,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg14_ml_combined_tm_r",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 0.061,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg15_varus_crouch_l",
+      "family": "F6_pathological_retraining",
+      "passed": false,
+      "runtime_sec": 0.027,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg16_toe_out_antalgic_r",
+      "family": "F6_pathological_retraining",
+      "passed": false,
+      "runtime_sec": 0.062,
+      "invariant_errors": [
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) / cop_mlp_ar.pt (0) not executed",
+        "Bypass detected: MusculoskeletalModel23 was not instantiated",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 630 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "pooled_vgrf_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 3.36,
+      "errors": [
+        "Pooled mean vgrf_mae_bw unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_grf_3d_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 2.0,
+      "errors": [
+        "Pooled mean grf_3d_mae_bw unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_cop_2d_mae_cm",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 1.9,
+      "errors": [
+        "Pooled mean cop_2d_mae_cm unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_ik_rms_deg",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 1.81,
+      "errors": [
+        "Pooled mean ik_rms_deg unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_moment_10dof_mae_bwht",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.481,
+      "errors": [
+        "Pooled mean moment_10dof_mae_bwht unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_kam_peak_err_bwht",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.425,
+      "errors": [
+        "Pooled mean kam_peak_err_bwht unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_pelvis_res_force_n",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 3.0,
+      "errors": [
+        "Pooled mean pelvis_res_force_n unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_pelvis_res_moment_nm",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.525,
+      "errors": [
+        "Pooled mean pelvis_res_moment_nm unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_jcf_mean_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.3,
+      "errors": [
+        "Pooled mean jcf_mean_mae_bw unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_mcf_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.224,
+      "errors": [
+        "Pooled mean mcf_mae_bw unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_mcf_peak_err_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.33,
+      "errors": [
+        "Pooled mean mcf_peak_err_bw unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "check_peak_memory_budget",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "peak_rss_gib": 0.6071,
+      "limit_gib": 3.0,
+      "errors": []
+    }
+  ]
+}

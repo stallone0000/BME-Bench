@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+t=../../tasks/$id
+t=$(realpath "$t")
+job=${1:-oracle}
+if [ "$job" = oracle ]; then dir=$t/solution; else dir=$PWD/a-controls/$job; fi
+docker run --network none --cpus 2 --memory 3g --memory-swap 3g --rm -v "$dir":/solution:ro -v "$PWD/regression":/tests:ro bmebench-a-$id:dev bash -c '
+set -e
+bash /solution/solve.sh
+bash /tests/test.sh || true
+echo "reward $(cat /logs/verifier/reward.txt)"
+echo "peak $(cat /sys/fs/cgroup/memory.peak)"
+'

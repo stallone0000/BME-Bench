@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+a=$PWD; id=$(basename "$a"); t=$(realpath "$a/../../tasks/$id")
+tag=bmebench-a-$id:dev
+mkdir -p repair/final
+docker build -t "$tag" "$t/environment" >repair/final/build.log 2>&1
+docker run --rm --network none --cpus=2 --memory=3g -v "$(realpath upstream-repo):/upstream:ro" -v "$a/check_operators.py:/workspace/check_operators.py:ro" -v "$t/solution:/solution:ro" "$tag" bash -ec 'python3 smoke.py --instrument-only; python3 check_operators.py; /solution/solve.sh; python3 smoke.py' >repair/final/operations.log 2>&1 &
+for suite in dev unseen; do
+  (
+    path="$t/tests"
+    if [ "$suite" = unseen ]; then path=$a/repair/unseen; fi
+    for i in 1 2; do
+        repair/run solution "$path" >repair/final/$suite$i.log 2>&1
+    done
+  ) &
+done
+for name in strong_competent_baseline oriented_map; do repair/run "$name" >repair/final/$name.log 2>&1 & done
+for name in nop standalone_bypass decoupled_or_static; do repair/run "$name" >repair/final/$name.log 2>&1; done
+wait

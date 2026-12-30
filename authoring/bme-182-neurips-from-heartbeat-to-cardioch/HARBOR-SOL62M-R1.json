@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-182-neurips-from-heartbeat-to-cardioch",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-30T08:04:35+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-182-neurips-from-hea-r1-a1-1798616804/bme-182-neurips-from-heartbeat-t__rYHyArB",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 75,
+      "verifier_summary": "\"name\": \"zero_worker_stdout\",\n      \"passed\": true,\n      \"detail\": \"stage1=0B, stage2=0B\"\n    },\n    {\n      \"family\": \"pooled_sla_and_budgets\",\n      \"name\": \"no_subprocesses_or_forbidden_access\",\n      \"passed\": true,\n      \"detail\": \"violations=[], child_cpu_delta=(0.0000, 0.0000)\"\n    },\n    {\n      \"family\": \"pooled_sla_and_budgets\",\n      \"name\": \"runtime_budget\",\n      \"passed\": true,\n      \"detail\": \"276.65s <= 570.0s\"\n    },\n    {\n      \"family\": \"pooled_sla_and_budgets\",\n      \"name\": \"vmhwm_memory_budget\",\n      \"passed\": true,\n      \"detail\": \"1458.6 MiB <= 2160.0 MiB\"\n    }\n  ]\n}",
+      "command_executions": 64,
+      "reasoning_output_tokens": 11209,
+      "solve_postmortem": "Total completed items: 5 agent messages, 32 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and starter code, then implement both recovery stages and run the CPU smoke check.\n[msg 2] I’ve implemented the lead-local fit with the calibrated voltage templates, AR noise model, and gap handling. I’m now building the joint filter so probe travel and carrier relaxation can be estimated separately.\n[msg 3] The smoke check passed. In synthetic runs, averaging over plausible contact-fault assignments improved clean-voltage recovery, especially with missing leads. I’m checking the wrapped mechanical fit and replay behavior next.\n[msg 4] The outage and replay checks passed with bit-for-bit identical coefficients in reverse run order. The reconstructed meshes also passed the hard limits in those checks. I’m running a final full-batch test to check recovery accuracy and runtime.\n[msg 5] Implemented ECG timing and gain recovery in [acquisition.py](/workspace/acquisition.py) and joint electrical and contractile recovery in [ecg_mesh_model.py](/workspace/ecg_mesh_model.py). The online filter estimates immediate probe motion separately from the slower electrode carrier relaxation.\n\n`python3 smoke.py` passed. Synthetic checks passed for lead outages, trigger-crossing gaps, mesh limits, and bit-for-bit reverse replay. Some synthetic s\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc \"ls -la && rg --files --hidden -g '\"'!**/.git/**'\"'\"\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat acquisition.py ecg_mesh_model.py'\n  [exit=0] /bin/bash -lc 'cat phantom.py smoke.py && find /workspace -name AGENTS.md'\n  [exit=0] /bin/bash -lc \"ls -a /workspace /tmp && python3 -c 'import numpy, scipy, torch; print(numpy.__version__,scipy.__version__,torch.__version__)'\"\n  [exit=0] /bin/bash -lc \"cat > acquisition.py <<'PY' \\\"\\\"\\\"Estimate lead-local timing and gain from a single gated voltage window.\\\"\\\"\\\" import numpy as np  from phantom import SIGN, pulse  \n  [exit=0] /bin/bash -lc \"cat > ventricular_filter.py <<'PY' \\\"\\\"\\\"Beat-local likelihoods and Gaussian filtering for the calibrated phantom.\\\"\\\"\\\" import numpy as np  import phantom as p from\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path f=Path('ventricular_filter.py') s=f.read_text() s=s.replace('''.044 * dep + .015 * sine[..., 1] * 0 + .015 * sine[..., 0]  \n  [exit=0] /bin/bash -lc \"cat > /tmp/vent_test.py <<'PY' import os, time import numpy as np import torch from acquisition import measure from ecg_mesh_model import Encoder import phantom as p\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 /tmp/vent_test.py 18 16'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path f=Path('ventricular_filter.py') s=f.read_text() s=s.replace('    covariance = np.linalg.inv(normal)[:, :_SIZE, :_SIZE]\\\\n  \n  [exit=0] /bin/bash -lc \"cp /tmp/vent_test.py /tmp/vent_target.py python3 - <<'PY' from pathlib import Path f=Path('/tmp/vent_target.py') s=f.read_text().replace('noise, ar = .047, .48','noi\n  [exit=0] /bin/bash -lc 'python3 smoke.py'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path f=Path('ventricular_filter.py') s=f.read_text() start=s.index('def _probe_start(') end=s.index('\\\\ndef _joint_fit(',start) \n  ... (18 more commands) ...\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path f=Path('acquisition.py') s=f.read_",
+      "elapsed_sec": 1070.02,
+      "job_name": "bme-sol-bme-182-neurips-from-hea-r1-a1-1798616804",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

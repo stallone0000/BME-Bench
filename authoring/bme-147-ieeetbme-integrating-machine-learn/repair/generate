@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$(dirname "$PWD")
+mkdir -p "$1"
+for j in 0 1;do
+ docker run --rm --network none --cpus=2 --memory=3g --memory-swap=3g -v "$a/dev-eval:/devdata:ro" -v "$PWD:/repair:ro" -v "$PWD/$1:/out" -e PYTHONPATH=/workspace:/devdata "bmebench-a-${a##*/}:dev" python3 /repair/suites.py "$1" "$2" "$j" > "$1-$j.log" 2>&1 &
+done
+wait
+test "$(find "$1" -name gt.npz |wc -l)" = 16

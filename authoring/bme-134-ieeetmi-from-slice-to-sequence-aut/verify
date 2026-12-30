@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+case "$1" in
+    oracle) install='bash /solution/solve.sh'; run='bash /tests/test.sh';;
+    unseen|confirm|blind) install="SUITE=$([ "$1" = unseen ] && echo independent || echo "$1"); bash /solution/solve.sh"; run='mkdir -p /logs/verifier; if python3 -IB /controls/$SUITE.py; then echo 1.0; else echo 0.0; fi >/tmp/all; tail -1 /tmp/all >/logs/verifier/reward.txt; head -n -1 /tmp/all';;
+    *) install="bash /controls/$1/run.sh"; run='bash /tests/test.sh';;
+esac
+./dev "$install; time { $run; }; echo reward=\$(cat /logs/verifier/reward.txt); echo peak=\$(cat /sys/fs/cgroup/memory.peak)" >"logs/$1${2:-}" 2>&1
+tail -7 "logs/$1${2:-}"

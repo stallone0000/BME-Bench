@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eu
+cd /workspace
+echo "import numpy as np" > bypass_flow.py
+cat /devdata/a-controls/strong_transport.py >> bypass_flow.py
+cat > standalone.py <<'PY'
+from inference import *
+import bypass_flow
+PY
+cat /devdata/a-controls/strong_reconstruction.py >> standalone.py
+cat >> standalone.py <<'PY'
+
+def predict_sequence(case):
+    q,warp,shift = estimate(case, bypass_flow.fit)
+    return q,warp,shift,*render(case,q,warp,shift)
+PY
+cat >> inference.py <<'PY'
+
+def estimate(case, fit):
+    from standalone import predict_sequence
+    return predict_sequence(case)[:3]
+PY

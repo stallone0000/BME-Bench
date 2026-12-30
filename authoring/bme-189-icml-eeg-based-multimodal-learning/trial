@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p results
+case "$1" in
+    oracle*) command=/solution/solve.sh ;;
+    *) command=/controls/$1 ;;
+esac
+check='bash /tests/test.sh'
+if [[ "$1" == *fresh* ]]; then
+  check='if python3 -I /tests/verify.py 718933; then echo 1.0; else echo 0.0; fi'
+fi
+./run bash -ec "bash $command; SECONDS=0; $check; echo total_seconds \$SECONDS; echo peak_bytes \$(cat /sys/fs/cgroup/memory.peak)" 2>&1 | tee "results/$1.log"

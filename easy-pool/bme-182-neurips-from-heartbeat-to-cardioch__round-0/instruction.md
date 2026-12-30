@@ -1,0 +1,3 @@
+A gated ventricular phantom loses regional timing when electrodes move or tissue tracks drift. Repair the acquisition and reconstruction stages in `/workspace/acquisition.py` and `/workspace/ecg_mesh_model.py`. Estimate the electrical fields and contractile reserve of every beat from the recorded leads and sparse directional displacement measurements. The existing conditioning and deformation code turns those estimates into a moving ventricular surface.
+
+Read `/workspace/CONTRACT.md` for the instrument model, interfaces, physical limits and scoring. Work offline on CPU. Run `python3 smoke.py` to check the two interfaces. It provides no accuracy check.

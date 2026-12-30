@@ -1,0 +1,21 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$(dirname "$PWD")
+t="$a/../../tasks/${a##*/}"
+docker run --rm -i --network none --cpus=2 --memory=3g --memory-swap=3g -v "$t/solution:/sol_ro:ro" -e PYTHONPATH=/workspace "bmebench-a-${a##*/}:dev" bash -ec 'bash /sol_ro/solve.sh; python3 -' <<'PY'
+from gait_dynamics.gait_events import canonical_markers
+from gait_dynamics.foot_contact_optimizer import select_foot_marker_names
+from itertools import permutations, product
+keys=['L_toe','L_calc','r_toe','r_calc']
+variants=['','_study','_study_offsetRemoved']
+for a in product(variants,repeat=4):
+    labels=[k+s for k,s in zip(keys,a)]
+    assert set(canonical_markers(dict.fromkeys(labels)))==set(keys)
+    assert set(select_foot_marker_names(labels))==set(labels)
+for order in permutations(variants):
+    markers={k+s:s for s in order for k in keys}
+    assert canonical_markers(markers)==dict.fromkeys(keys,variants[-1])
+    assert set(select_foot_marker_names(list(markers)))==set(k+variants[-1] for k in keys)
+print("PASS all 81 mixed exports and six duplicate orders")
+PY

@@ -1,0 +1,90 @@
+# Round 1 hardening for Role B
+
+## What changed
+
+The frozen entry point reconstructs a four-echo gradient echo train. It
+synchronizes the full image stack before every conditional estimate and
+the proposals before every receiver update. The previous per-echo method
+signatures and protected extension prefixes remain usable. Each pass goes
+through the actual rank-calibrated, weighted predictor and corrector system
+described in PROVENANCE.md. One train entails four reference projections,
+600 conditional means and 600 measured-data updates. All computations run
+offline on the native arm64 imaging image with two CPU cores and zero GPUs.
+
+The acquisition adds physically coupled water and fat signals, common
+effective decay, smooth off-resonance and affine shot drift between echoes.
+This single-line fat model is a synthetic extension to the upstream inverse
+problem. Water and fat add at the endpoints, enter in quadrature in the
+second echo and subtract in the third. The signal can thus have a true
+zero or a phase reversal inside tissue. The relative time convention puts
+the first in-phase echo at zero. No extra unknown physical maps are passed
+to the worker.
+
+| Protocol | Grid | Coils | Shots | Acquisition stress |
+|---|---|---:|---:|---|
+| Staggered | 40 × 48 | 7 | 5 | Diagonal shot allocation with differing echo masks |
+| Periodic | 48 × 48 | 8 | 6 | Alternating line direction and acceleration |
+| Late | 48 × 56 | 8 | 6 | Variable density, sparse last echo, endpoint bounds |
+| Bursts | 56 × 48 | 9 | 7 | Coil interference extending to adjacent bins |
+
+Each protocol has six independent realizations. The verifier enforces
+all five means over 24 trains and all five per-train ceilings in each
+protocol. It compares the absolute complex stack and the unwrapped
+trajectory error together under Calibration. This keeps absolute phase
+and air signal relevant. Detail measures fine magnitude structure, Unseen
+measures missing complex samples, Decay measures quantitative in-phase
+signal loss and Inlier checks the observed spectra without injected spikes.
+The last criterion retains Gaussian noise. Giving the scorer exact truth
+produces inlier errors from 0.011172 to 0.018423 on development trains.
+The public smoke exercises one tiny interface and discloses no quality runs.
+
+The oracle fits affine shot endpoints using navigator and robust main
+measurement information. It demodulates smooth spatial phases, separates
+sum and difference amplitudes and estimates a common voxel decay using
+variable projection. It applies spatial regularization to the material
+maps and accounts for coil noise in the measurement gain. The fixed loop
+retains the image state. No external weights or phantom parameters enter
+the reference.
+
+## Regression and controls
+
+I read the full prior B report before editing. The archived winner came
+from the numbered file dump and two final edit scripts in the supplied
+trial. The reconstruction procedure and source files are in
+`a-controls/r0_winner` and `r1/recover.py`. The archived image inputs
+and tests reproduced reward 1 and all 20 original IDs, verdicts and
+unrounded metric dictionaries exactly. See `r1/identity.log`. The new
+private harness hashes both installed winner modules and the audit checks those
+digests against the recovered bytes.
+
+The upgraded baseline is the first working joint chemical and trajectory
+solver from this round, frozen before further refinements. It has the
+full echo model, smooth phase fit, robust navigator-anchored tracking,
+acceleration and edge-dependent decay regularization. The reference
+additionally regularizes both material amplitudes, tapers smoothing and
+rebalances the late measurement gains. Static independently fits navigator
+phases, with fixed gains and complex TV. The standalone implementation
+runs navigator-corrected regularized conjugate gradients on all echoes.
+The separate operator probe confirms finite CLI output for every train.
+Only the four submitted modules enter grading. Installing the standalone
+CLI leaves all 24 scored output hashes identical to nop. All controls
+complete the scanner schedule and fresh replay.
+
+## Verification and limitations
+
+The scorer uses a separate double-precision encoder. The worker receives
+only the acquired train. File integrity, call counts, array validity,
+resource checks and fresh replay fail closed. The parent starts with a
+zero reward, and the harness owns the full 600-second deadline. As in the
+previous verifier, Python instrumentation and sampled memory checks do not
+provide adversarial process isolation. These simulations do not establish
+clinical performance. These are Role A Docker results. Independent
+Harbor verification remains with Role B.
+
+The private operator probe checks normalized maps, spectral round trips,
+patch fold, shot drift, spike exclusion, truth errors and CLI output in
+`r1/final-probe.log`. File checks and the public byte manifest are in
+PUBLIC-HANDOFF.md. Reproduce from this directory with `./gate.sh`.
+The private gate requires the archived task and the supplied rollout.
+Run `python3 r1/confirm.py` to audit existing receipts without Docker.
+The previous B and C reports and the older repair runs describe Round 0.

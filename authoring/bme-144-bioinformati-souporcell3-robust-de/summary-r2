@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import sys,json
+for name in sys.argv[1:]:
+ f=Path(__file__).parent/'r2-results'/name/'results.json'
+ if not f.exists(): print('pending',name);continue
+ d=json.load(f.open())
+ print(name,d['counts'],d.get('resources'),d['reward'])
+ m=d.get('metrics',{})
+ for group,r in [*m.get('regimes',{}).items(), ('Pooled',m.get('pooled',{}))]: print(group,*[round(x,5) for x in r.values()])
+ print([c['detail'] for c in d['cases'] if not c['pass'] and not c['id'].endswith('cap')][:3])

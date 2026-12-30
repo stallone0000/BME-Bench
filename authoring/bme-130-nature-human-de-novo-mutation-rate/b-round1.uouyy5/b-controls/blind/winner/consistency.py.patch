@@ -1,0 +1,57 @@
+*** Begin Patch
+*** Update File: /workspace/consistency.py
+@@
+ # EDIT BELOW
++def _length_probability(distance, decay, in_uniform_range):
++    """Probability of one observed length at the given absolute residual."""
++    normalizer = 1 + 2 * decay + 2 * decay**2
++    local = decay ** np.minimum(distance, 2)
++    local *= distance <= 2
++    return (0.99 / normalizer) * local + (0.01 / 64) * in_uniform_range
++
++
+ def measure(panel, means, distances, best):
+-    """Prepare repeat evidence for the inheritance engine."""
+-    raise NotImplementedError("extend the repeat engine")
++    """Compute likelihoods and event probabilities by listed pair and bias."""
++    # The individual residuals retain both orderings and the same-source
++    # assignments needed for dropout.
++    copies = panel.calls // panel.unit[:, None, None, None]
++    observed = copies[:, :, None, None, None, :, None, :]
++    decay = panel.decay[:, :, None, None, None, :, None, None]
++    p = _length_probability(distances, decay, (observed >= 1) & (observed <= 64))
++    keep_both = p[..., 0, 0] * p[..., 1, 1] + p[..., 0, 1] * p[..., 1, 0]
++    one_source = p[..., 0, 0] * p[..., 0, 1] + p[..., 1, 0] * p[..., 1, 1]
++    dropout = panel.dropout[:, :, None, None, None, :]
++    assay = (1 - dropout) * keep_both + dropout * one_source
++    equal = copies[..., 0] == copies[..., 1]
++    assay *= np.where(equal, 0.5, 1)[:, :, None, None, None, :]
++    available = np.any(copies != 0, axis=-1)
++    assay = np.where(available[:, :, None, None, None, :], assay, 1)
++
++    descendant = panel.desc // panel.unit[:, None]
++    observed_desc = descendant[:, :, None, None, None]
++    p_desc = _length_probability(
++        np.abs(means[:, None] - observed_desc),
++        0.04,
++        (observed_desc >= 1) & (observed_desc <= 64),
++    )
++    link = panel.link[:, :, None, None]
++    offspring = link * p_desc[..., 0] + (1 - link) * p_desc[..., 1]
++    offspring = np.where(descendant[:, :, None, None] != 0, offspring, 1)
++
++    steps = np.array([0.06, 0.14, 0.30, 0.30, 0.14, 0.06])
++    prior = np.empty((len(panel.unit), 13))
++    prior[:, 0] = 1 - panel.risk
++    prior[:, 1:7] = (panel.risk * panel.father)[:, None] * steps
++    prior[:, 7:] = (panel.risk * (1 - panel.father))[:, None] * steps
++
++    joint = assay.prod(axis=-1) * offspring[..., None] * prior[:, None, None, :, None]
++    joint = joint.swapaxes(-1, -2)
++    likelihood = joint.sum(axis=-1)
++    classes = np.divide(
++        joint, likelihood[..., None], out=np.zeros_like(joint),
++        where=likelihood[..., None] > 0,
++    )
++    return likelihood, classes
+*** End Patch

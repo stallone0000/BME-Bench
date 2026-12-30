@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-181-ieeetbme-eegdm-learning-eeg-repres",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-30T07:22:14+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-181-ieeetbme-eegdm-l-r1-a1-1798614990/bme-181-ieeetbme-eegdm-learning__kYGb2Lo",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 28,
+      "verifier_summary": "emp_files\",\n      \"passed\": true,\n      \"detail\": \"src_clean=True, tgt_clean=True\"\n    },\n    {\n      \"family\": \"resource_and_process_limits\",\n      \"name\": \"no_child_processes_spawned\",\n      \"passed\": true,\n      \"detail\": \"ok\"\n    },\n    {\n      \"family\": \"resource_and_process_limits\",\n      \"name\": \"peak_rss_within_3072_mib\",\n      \"passed\": true,\n      \"detail\": \"total=2006.4 MiB (verifier=792.7, src=578.4, tgt=635.3)\"\n    },\n    {\n      \"family\": \"resource_and_process_limits\",\n      \"name\": \"per_call_latency_within_45s\",\n      \"passed\": true,\n      \"detail\": \"max_call=2.312s\"\n    }\n  ]\n}",
+      "command_executions": 20,
+      "reasoning_output_tokens": 2910,
+      "solve_postmortem": "Total completed items: 4 agent messages, 10 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the measurement contract and both extension points, then implement the recovery stages and run the checks.\n[msg 2] The source views can be compressed into exact Gaussian likelihood statistics. I’ll use those statistics to evaluate each possible episode of up to five patches, then smooth over the clock and relay states across the full record.\n[msg 3] The source views can be compressed into exact Gaussian likelihood statistics. I’ll use those statistics to evaluate each possible episode of up to five patches, then smooth over the clock and relay states across the full record.\n[msg 4] The implementation matches a direct Gaussian calculation over 624 enumerated paths for the mean, both covariances, and clock probabilities. A 30-patch synthetic record also passed the countdown, covariance, and target perturbation checks.\n[msg 5] Implemented both EEG recovery stages. The encoder passes exact source likelihood statistics in the compact code. The decoder combines them with the noisy target and uses the full record to estimate the waveform, within-patch and adjacent-patch covariance, and joint neural and contact countdown probabilities.\n\n`python3 smoke.py` passed. An independent 624-path calculation matched all four posterior quantities within `5e-15`. A synthetic 30-patch r\n--- Key commands executed by winning solver ---\n  [exit=128] /bin/bash -lc 'cat CONTRACT.md; git status --short'\n  [exit=127] /bin/bash -lc 'ls -la; rg --files'\n  [exit=0] /bin/bash -lc 'cat model.py smoke.py'\n  [exit=0] /bin/bash -lc 'cat gaussian_diffusion.py engine.py worker.py'\n  [exit=0] /bin/bash -lc \"python3 -c 'import numpy, scipy; print(numpy.__version__, scipy.__version__)' \"\n  [exit=0] /bin/bash -lc \"cat > eeg_recovery.py <<'PY' \\\"\\\"\\\"Gaussian measurements and episode smoothing for the offline EEG codec.\\\"\\\"\\\"  import numpy as np from scipy.sparse import csr_matr\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 - <<'PY' import numpy as np from scipy.linalg import block_diag, cho_factor, cho_solve from scipy.\n  [exit=0] /bin/bash -lc \"sed -n '1,350p' eeg_recovery.py\"\n  [exit=0] /bin/bash -lc 'cat Dockerfile; ls -la'\n  [exit=0] /bin/bash -lc 'python3 smoke.py'",
+      "elapsed_sec": 343.79,
+      "job_name": "bme-sol-bme-181-ieeetbme-eegdm-l-r1-a1-1798614990",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

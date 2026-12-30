@@ -1,0 +1,3 @@
+Exploratory runs only. The initial 22-subject panels had high between-panel variance on lead outages and guidance. The two extra batches contain subjects 22 to 35. The validation panel for the final benchmark uses a different independent root seed. Measurements here were excluded from the final run receipts.
+
+The expanded 36-subject pilots in panel36 passed the binary oracle tests but showed excess margin on motion dropout guidance. The batches extra12 and fresh12 extend those panels to 48 subjects each. Only runs/r1/locked is authoritative. The final unseen panel uses a separate seed from all pilots. The earlier pilot driver files record the progression and target superseded drafts. Use the top-level verify.sh to reproduce the finished runs.

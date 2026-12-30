@@ -1,0 +1,1 @@
+docker run --rm --network none --cpus 2 --memory 2800m --memory-swap 2800m -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 -v "$t/solution:/solution:ro" -v "$a/revised/explore:/source:ro" -v "$a/revised:/analysis:ro" "$img" bash -ec 'bash /solution/solve.sh; PYTHONPATH=.:/source python3 -B /analysis/check.py'

@@ -1,0 +1,56 @@
+import numpy as np
+from torch import nn
+
+
+class SpatialAttentionHead(nn.Module):
+    """Robust photometric consensus with a memory of local deformation."""
+    def __init__(self, in_channels):
+        super().__init__()
+        self.risk = np.zeros((8,8))
+        self.cast = np.zeros((8,8))
+
+    def forward(self, frame):
+        live = frame[:,:,0]>0
+        if not live.any():
+            self.risk *= .91
+            return np.zeros_like(self.risk)
+        r,g,b = (-np.log(frame[:,:,:3].clip(1e-7)/frame[:,:,3:6])).transpose(2,0,1)
+        k,s = frame[:,:,6],frame[:,:,7]
+        value = (g-.5*(r+b))/k
+        shade = (r+b)/.10
+        tilt = (r-b)/.02
+        # External illumination monitor removes most global motion.
+        a,c = 0.,0.
+        for width in (.29,.19):
+            w = live*np.exp(-.5*((shade-a)**2+.3*(tilt-c)**2)/width**2)
+            w /= max(1e-15,w.sum())
+            a,c = .09*(w*shade).sum(),.25*(w*tilt).sum()
+        d = ((shade-a)/.132)**2 + ((tilt-c)/.39)**2
+        self.risk = .82*self.risk + .18*np.where(live,d.clip(0,8),0)
+        prior = live / (s**1.7) / (((1+.52*d)**2)*(1+.27*self.risk))
+        loc = (prior*value).sum()/prior.sum()
+        # Shrink the contribution of photometric outliers relative to
+        # their own noise floor, preserving coherent changes in blood volume.
+        self.cast = .74*self.cast + .26*np.where(live,(value-loc).clip(-1,1),0.)
+        prior /= 1+6*self.cast**2
+        w = prior/(1+.38*((value-loc)/s)**2)
+        # Select a convex readout that also matches the displacement-
+        # corrected consensus, avoiding bias when most tiles move together.
+        offset = shade-a-.08*(tilt-c)
+        estimate = value-offset
+        target = np.sum(prior*estimate)/prior.sum()
+        w /= w.sum()
+        for _ in range(3):
+            center = (w*value).sum()
+            scale = (w*(value-center)**2).sum()+.018
+            w *= np.exp(((target-center)*(value-center)/scale).clip(-1,1))
+            w /= w.sum()
+        for _ in range(8):
+            w /= w.sum()
+            if w.max() < .130:
+                break
+            w = np.minimum(w,.116)
+        w /= w.sum()
+        mix = min(1., (.128-1/live.sum())/max(1.e-8,w.max()-1/live.sum()))
+        w = mix*w + (1-mix)*live/live.sum()
+        return np.log(w.clip(1e-15))

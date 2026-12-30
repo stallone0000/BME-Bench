@@ -1,0 +1,42 @@
+def devices(diff):
+    """Detect long, subpixel wire shadows in the registered subtraction."""
+    T,H,W = diff.shape
+    y,x = np.indices((H,W))
+    y = (y-H/2)/H
+    wires = np.zeros_like(diff)
+    angles = np.linspace(-.8,.8,81)
+    # Match the narrow cross-section after cancelling local background.
+    for i,im in enumerate(diff):
+        high = im - .5*(np.roll(im,2,axis=1)+np.roll(im,-2,axis=1))
+        for _ in range(4):
+            mask = (high>9)&(high>=np.roll(high,1,axis=1))&(high>np.roll(high,-1,axis=1))
+            mask[:, :2] = mask[:, -2:] = False
+            if mask.sum()<H*.35:
+                break
+            vote = np.rint(x[mask]+W-angles[:,None]*H*y[mask]).astype(int)
+            acc = np.bincount((vote+3*W*np.arange(len(angles))[:,None]).ravel(),
+                              np.tile(high[mask],len(angles)),minlength=3*W*len(angles))
+            acc = acc.reshape(len(angles),-1)
+            k,l = np.unravel_index(acc.argmax(),acc.shape)
+            if acc[k,l] < H*6.5:
+                break
+            params = np.array([l-W,angles[k]*H,30.])
+            region = np.abs(x-params[0]-params[1]*y)<4
+            xx,yy,obs = x[region],y[region],high[region]
+            for j in range(5):
+                t = xx-params[0]-params[1]*yy
+                a,b,c = [np.exp(-(d/.85)**2) for d in (t,t-2,t+2)]
+                kernel = a-.5*(b+c)
+                deriv = (2*t*kernel+2*(b-c))*(params[2]/.85**2)
+                design = np.stack((deriv,deriv*yy,kernel))
+                err = obs-params[2]*kernel
+                weighted = design/(1+(err/(12 if j<2 else 7))**2)
+                params += np.linalg.solve(weighted@design.T+np.eye(3)*.01,weighted@err)
+            if params[2]<15 or params[2]>65:
+                break
+            wire = params[2]*np.exp(-((x-params[0]-params[1]*y)/.85)**2)
+            wires[i] += wire
+            high -= wire - .5*(np.roll(wire,2,axis=1)+np.roll(wire,-2,axis=1))
+    return wires
+
+

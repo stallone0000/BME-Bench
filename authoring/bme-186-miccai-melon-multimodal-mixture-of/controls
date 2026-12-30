@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+for name in r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop; do
+    ./run "$name" > "r1/final/$name.log" 2>&1
+    python3 summarize.py "r1/final/$name.log"
+done

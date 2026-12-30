@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-206-neurips-brainpro-process-condition",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T09:09:34+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-206-neurips-brainpro-r0-a1-1798620844/bme-206-neurips-brainpro-process__yJSoy3s",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 64,
+      "verifier_summary": " 0.06461153280771847\n    },\n    \"worst_regime\": {\n      \"Combined\": 1.1466903932354955,\n      \"Shared\": 0.8749424810042099,\n      \"Selected\": 0.9077806713537955,\n      \"Increment\": 0.6774155521575571,\n      \"Features\": 0.0710472416307379\n    },\n    \"headroom_pooled_pct\": {\n      \"Combined\": 30.83,\n      \"Shared\": 34.76,\n      \"Selected\": 35.64,\n      \"Increment\": 24.57,\n      \"Features\": 34.74\n    },\n    \"headroom_worst_pct\": {\n      \"Combined\": 35.94,\n      \"Shared\": 37.28,\n      \"Selected\": 34.93,\n      \"Increment\": 30.88,\n      \"Features\": 44.92\n    },\n    \"total_verify_sec\": 306.224\n  }\n}\n",
+      "command_executions": 42,
+      "reasoning_output_tokens": 9208,
+      "solve_postmortem": "Total completed items: 4 agent messages, 21 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and supplied module, then implement the reconstruction and check that it recovers both components separately.\n[msg 2] The calibration map and full-window smoother are in place, and the smoke check passes. I’m using synthetic clips to check how packet faults affect each branch and how closely the fit recovers the recorder gains.\n[msg 3] The calibration map and full-window smoother are in place, and the smoke check passes. I’m using synthetic clips to check how packet faults affect each branch and how closely the fit recovers the recorder gains.\n[msg 4] The synthetic checks show that leaving each packet out of its own quality check reduces the effect of contact faults on both branches. I’m checking gain refinement, runtime at the largest montage size, and byte preservation of the frozen code.\n[msg 5] Implemented `SpatialLearner.adjoint` and `SpatialLearner.recover` in [spatial.py](/workspace/spatial.py:82). Recovery returns all eight mode traces in calibration order across the full window. It uses the supplied AR(2) dynamics, estimates recorder gains and the common reference, and downweights suspect packets using held-out predictions.\n\n`python3 /workspace/smoke.py` passed. Offline synthetic checks verified the adjoint against the forward oper\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc \"ls -la; rg --files -g 'AGENTS.md' -g '*.py' -g '*.md'\"\n  [exit=0] /bin/bash -lc 'cat /workspace/CONTRACT.md; cat /workspace/spatial.py'\n  [exit=0] /bin/bash -lc \"cat smoke.py; cat window.py; cat Dockerfile; ls -la /workspace/AGENTS.md /AGENTS.md; python3 -c 'import numpy,scipy,threadpoolctl; print(numpy.__version__, scipy.__v\n  [exit=0] /bin/bash -lc \"lscpu | head -25; env | sort | awk '/THREAD/'; sed -n '1,140p' channels.py\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p = Path('spatial.py') s = p.read_text() p.write_text(s[:s.index('    def adjoint', s.index('    # Extension point'))] + ''\n  [exit=0] /bin/bash -lc \"cat > /tmp/eeg_reconstruction_check.py <<'PY' import sys, time import numpy as np sys.path.insert(0, \\\"/workspace\\\") from spatial import SpatialLearner  def example(\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 - <<'PY' import sys sys.path.insert(0,'/tmp') from eeg_reconstruction_check import example for i in range(3):   prin\n  [exit=0] /bin/bash -lc \"cp spatial.py /tmp/spatial_early.py python3 - <<'PY' from pathlib import Path p = Path('spatial.py') s = p.read_text().replace('reference_energy, information\\\\n', 'r\n  [exit=0] /bin/bash -lc \"cp spatial.py /tmp/spatial_predictive.py python3 - <<'PY' from pathlib import Path p=Path('spatial.py') s=p.read_text() s=s.replace('def _predictive_weights(y, resid\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('spatial.py') s=p.read_text() s=s.replace('''            offset_weight = 0.5 * offset_probability ''','''           \n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 - <<'PY' import sys, cProfile, pstats sys.path.insert(0,'/tmp') from eeg_reconstruction_check import example p=cProf\n  [exit=0] /bin/bash -lc \"cp spatial.py /tmp/spatial_salvage.py cp /tmp/spatial_predictive.py spatial.py python3 - <<'PY' from pathlib import Path p=Path('spatial.py') s=p.read_text().replace\n  [exit=0] /bin/bash -lc \"cp spatial.py /tmp/s",
+      "elapsed_sec": 929.79,
+      "job_name": "bme-sol-bme-206-neurips-brainpro-r0-a1-1798620844",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

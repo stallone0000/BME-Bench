@@ -1,0 +1,17 @@
+# Private source record
+
+Yuchen Zhou, Jiamin Wu, Zichen Ren, Zhouheng Yao, Weiheng Lu, Kunyu Peng, Qihao Zheng, Chunfeng Song, Wanli Ouyang, and Chao Gou. “CSBrain: A Cross-scale Spatiotemporal Brain Foundation Model for EEG Decoding.” 39th Conference on Neural Information Processing Systems (NeurIPS 2025), 2025. [Proceedings PDF](https://proceedings.neurips.cc/paper_files/paper/2025/file/7e199ad8ae40eb19b2980f61f659cb07-Paper-Conference.pdf). No DOI in seed. Local paper.pdf and paper.txt link to the 46-page proceedings version.
+
+Official source https://github.com/yuchen2199/csbrain at 185aee55b24d0410a830df8dd08d03f675616998 (verified by rev-parse on the prefetched checkout). No license file or header on the extracted classes at this revision. Verify redistribution rights before external publication.
+
+| Paper | Repository implementation | Correspondence |
+|---|---|---|
+| §2.1, §3.1, App B Table 3 | datasets/pretraining_dataset.py, pretrain_main.py, models/CSBrain.py PatchEmbedding | Dataset consumes processed patches. 200 Hz, 100 µV units, one-second patches. Convolutions with GroupNorm and GELU, forward-normalized rFFT magnitudes, spectral projection and depthwise positional convolution. Pretraining filter specification 0.3–75 Hz and 60 Hz notch. Downstream preprocessing/HMC/data_process.py and Siena/data_process.py vary the filter settings. |
+| §2.2 Eqs (1),(2), Fig 2 | models/CSBrain_transformer.py TemEmbedEEGLayer, BrainEmbedEEGLayer and models/CSBrain.py forward | Shared 1/3/5 banks with 100/50/50 outputs, residual additions. The original temporal view reinterprets storage across axes. Spatial padding is circular except singletons. pretrain_main.py specifies the 19-channel topology. |
+| §2.3 Eq (3) | models/CSBrain_transformerlayer.py _inter_window_attention | Equal offset across five-patch windows. Original tail padding contributes keys. |
+| §2.3 Eqs (4),(5), App E.3 | same file, RegionAttentionMaskBuilder and _inter_region_attention_static | Cyclic representatives, union mask, regional mean through global_fc, grouped multihead attention. |
+| §2.3 Eq (6), Fig 2 | same file forward and _ff_block, models/CSBrain_transformer.py CSBrain_TransformerEncoder, models/CSBrain.py forward | Pre-norm feedforward residual, repeated blocks, learned output projection. |
+| §2.4 Eq (7), Fig 3 | utils/util.py generate_mask, models/CSBrain.py PatchEmbedding and proj_out, pretrain_trainer.py lines 56–64 | Zero token per Table 3 and implementation despite text describing learnable embeddings. Original forward sorts signals without sorting masks or undoing the sort. MSE restricted to masked samples. |
+| §§3.1–3.3, Tables 1–2, Apps C–D, F | pretrain_main.py, finetune_main.py, finetune_evaluator.py, models/model_for_*.py and datasets/*_dataset.py | Original pretraining masks 50% of 30 s TUEG samples. Downstream 11 tasks on 16 datasets include 10 s seizure and slowing windows, motor imagery, sleep, emotion and vigilance. Balanced accuracy, kappa/weighted F1 or PR/ROC areas and regression correlation/R²/RMSE. App F examines regional maps and inter-channel similarity. |
+
+No clinical intervention limits or validated diagnostic safety envelope are given. The checklist and App G concern research use, generalization and scaling limitations. Here we test signal recovery only. No clinical labels, hospital data, model download or reproduction of downstream accuracy is implied.

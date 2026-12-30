@@ -1,0 +1,24 @@
+def restore(wrist,witness,noise):
+    from scipy.interpolate import CubicSpline
+    from scipy.ndimage import uniform_filter1d
+    aligned = synchronize(wrist,witness)
+    x,_,_ = estimate(wrist,aligned,noise)
+    # Robust outlier removal around a band-limited pilot, cubic gap repair.
+    guide = impute(x)
+    for _ in range(3):
+        local = signal.sosfiltfilt(signal.butter(5,5.4,fs=20,output='sos'),guide,axis=1)
+        good = power(x-local)<.044**2
+        for y,a,ok in zip(guide,x,good):
+            y[ok] = a[ok]
+            y[~ok] = CubicSpline(np.where(ok)[0],a[ok])(np.where(~ok)[0])
+    # Pool local periodograms across axes and neighboring times. Preserve
+    # slow posture and estimate the mobile component with a Wiener mask.
+    trend = signal.sosfiltfilt(signal.butter(4,.30,fs=20,output='sos'),guide,axis=1)
+    dynamic = np.pad((guide-trend).transpose(0,2,1),((0,0),(0,0),(64,64)),mode='reflect')
+    f,t,z = signal.stft(dynamic,fs=20,nperseg=96,noverlap=80)
+    p = uniform_filter1d((abs(z)**2).mean(1),5,axis=-1)
+    floor = noise**2*1.5/96
+    gain = np.maximum(0,1-1.2*floor/np.maximum(p,1.e-15))
+    gain[:,f>5.7] = 0
+    _,y = signal.istft(z*gain[:,None],fs=20,nperseg=96,noverlap=80)
+    return trend+y[:,:,64:64+x.shape[1]].transpose(0,2,1)

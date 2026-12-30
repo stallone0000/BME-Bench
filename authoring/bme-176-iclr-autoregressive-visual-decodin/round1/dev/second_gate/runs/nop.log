@@ -1,0 +1,245 @@
+Verifier complete: 11/25 passed, reward=0.0, time=10.002s, peak_rss=1155.52 MiB
+ns 12202472127
+peak 1001627648
+reward 0.0
+{
+  "counts": {
+    "total": 25,
+    "pass": 11,
+    "fail": 14
+  },
+  "families": {
+    "integrity_and_antibypass": {
+      "total": 11,
+      "pass": 10,
+      "fail": 1,
+      "passed": false
+    },
+    "boundary_and_stability": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5,
+      "passed": false
+    },
+    "resource_and_determinism": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1,
+      "passed": false
+    },
+    "rapid_rsvp": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "colored_noise": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "severe_nuisance": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "dropout_gain": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "scatter_markov": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "combined_stress": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "pooled_sla": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "id": "frozen_calibration.py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "frozen_instrument.npy",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "frozen_models/__init__.py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "frozen_models/basic_var.py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "frozen_models/helpers.py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "frozen_models/quant.py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "sha256 ok"
+    },
+    {
+      "id": "exists_inverse_py",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "inverse.py present"
+    },
+    {
+      "id": "var_eeg_prefix",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "prefix byte-identical"
+    },
+    {
+      "id": "stage_and_import",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "Staged modules imported cleanly"
+    },
+    {
+      "id": "antibypass_render_sensitivity",
+      "family": "integrity_and_antibypass",
+      "passed": false,
+      "detail": "Exception: "
+    },
+    {
+      "id": "edge_N1_rho0_isi20",
+      "family": "boundary_and_stability",
+      "passed": false,
+      "detail": "Exception: "
+    },
+    {
+      "id": "edge_negligible_init_sparse",
+      "family": "boundary_and_stability",
+      "passed": false,
+      "detail": "Exception: "
+    },
+    {
+      "id": "edge_one_live_lead_high_scatter",
+      "family": "boundary_and_stability",
+      "passed": false,
+      "detail": "Exception: "
+    },
+    {
+      "id": "edge_low_scatter_002",
+      "family": "boundary_and_stability",
+      "passed": false,
+      "detail": "Exception: "
+    },
+    {
+      "id": "edge_render_batches_and_determinism",
+      "family": "boundary_and_stability",
+      "passed": false,
+      "detail": "Exception: "
+    },
+    {
+      "id": "determinism_infer",
+      "family": "resource_and_determinism",
+      "passed": false,
+      "detail": "Exception: "
+    },
+    {
+      "id": "r01_rapid_isi22_antisticky",
+      "family": "rapid_rsvp",
+      "passed": false,
+      "detail": "Exception: \nTraceback (most recent call last):\n  File \"/tests/verify.py\", line 793, in main\n    valid, reason, pe, me = validate_infer_output(inverse.infer(early), N)\n                                                  ^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme176_verify.fo3c5F/inverse.py\", line 3, in infer\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "r03_colored_rho91_nonstat",
+      "family": "colored_noise",
+      "passed": false,
+      "detail": "Exception: \nTraceback (most recent call last):\n  File \"/tests/verify.py\", line 793, in main\n    valid, reason, pe, me = validate_infer_output(inverse.infer(early), N)\n                                                  ^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme176_verify.fo3c5F/inverse.py\", line 3, in infer\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "r04_nuisance_eog_drift",
+      "family": "severe_nuisance",
+      "passed": false,
+      "detail": "Exception: \nTraceback (most recent call last):\n  File \"/tests/verify.py\", line 793, in main\n    valid, reason, pe, me = validate_infer_output(inverse.infer(early), N)\n                                                  ^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme176_verify.fo3c5F/inverse.py\", line 3, in infer\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "r07_dropout_run0_attenuat",
+      "family": "dropout_gain",
+      "passed": false,
+      "detail": "Exception: \nTraceback (most recent call last):\n  File \"/tests/verify.py\", line 793, in main\n    valid, reason, pe, me = validate_infer_output(inverse.infer(early), N)\n                                                  ^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme176_verify.fo3c5F/inverse.py\", line 3, in infer\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "r08_high_scatter_sparse",
+      "family": "scatter_markov",
+      "passed": false,
+      "detail": "Exception: \nTraceback (most recent call last):\n  File \"/tests/verify.py\", line 793, in main\n    valid, reason, pe, me = validate_infer_output(inverse.infer(early), N)\n                                                  ^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme176_verify.fo3c5F/inverse.py\", line 3, in infer\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "r11_combined_uniform",
+      "family": "combined_stress",
+      "passed": false,
+      "detail": "Exception: \nTraceback (most recent call last):\n  File \"/tests/verify.py\", line 793, in main\n    valid, reason, pe, me = validate_infer_output(inverse.infer(early), N)\n                                                  ^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme176_verify.fo3c5F/inverse.py\", line 3, in infer\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "pooled_incomplete",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "Only 0/6 regimes completed cleanly"
+    },
+    {
+      "id": "instrument_immutable",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": "model parameters/buffers unchanged; max_regime_consistency=0.00e+00"
+    },
+    {
+      "id": "memory_budget_3gib",
+      "family": "resource_and_determinism",
+      "passed": true,
+      "detail": "peak_rss=1155.5 MiB <= 3072 MiB"
+    }
+  ],
+  "limits": {
+    "pooled": {
+      "early": 0.766,
+      "coord": 0.597,
+      "brier": 0.605,
+      "logloss": 0.584,
+      "contrast": 0.361,
+      "loc": 0.395
+    },
+    "regime": {
+      "early": 0.78,
+      "coord": 0.612,
+      "brier": 0.617,
+      "logloss": 0.608,
+      "contrast": 0.37,
+      "loc": 0.403
+    }
+  },
+  "runtime_sec": 10.002,
+  "peak_rss_mib": 1155.52
+}

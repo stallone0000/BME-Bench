@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-191-miccai-wavedit-distribution-aware",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T06:32:27+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-191-miccai-wavedit-d-r0-a1-1798611664/bme-191-miccai-wavedit-distribut__oFsnX3f",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 71,
+      "verifier_summary": "   \"mean_ceiling\": 9.1e-06,\n        \"headroom_pct\": 91.47809143444944\n      }\n    },\n    {\n      \"name\": \"mean_sla_integrated_risk\",\n      \"family\": \"aggregate_12_volume_sla\",\n      \"passed\": true,\n      \"detail\": {\n        \"mean_error\": 1.1581036354139909e-06,\n        \"mean_ceiling\": 0.00167,\n        \"headroom_pct\": 99.93065247692132\n      }\n    },\n    {\n      \"name\": \"resource_memory_and_threads\",\n      \"family\": \"invariants_and_boundary\",\n      \"passed\": true,\n      \"detail\": {\n        \"peak_rss_mib\": 541.79,\n        \"max_ram_mib\": 3072.0,\n        \"torch_num_threads\": 2\n      }\n    }\n  ]\n}\n",
+      "command_executions": 46,
+      "reasoning_output_tokens": 13481,
+      "solve_postmortem": "Total completed items: 5 agent messages, 23 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and supplied code, then update the sampler and objective and run the smoke check.\n[msg 2] I’ll integrate in coefficient coordinates scaled by the nominal Gaussian trajectory. This removes the known contraction from the state equation and lets me spend more of the 32 calls where the bands change fastest, near the endpoint.\n[msg 3] The smoke check passed with the full score field. I’m now comparing the sampler against dense integrations of synthetic fields to check how it handles narrow bands and how it accumulates risk along the trajectory.\n[msg 4] The strided 48³ Gaussian check used exactly 32 calls and matched the analytic state and risk. The stress tests still show larger state errors when sharp component changes overlap across bands. Accuracy on the evaluation volumes remains unverified.\n[msg 5] Updated [sampling.py](/workspace/sampling.py) to return the state at `t=0.9`, the endpoint, and a voxelwise accumulated risk map from the same noise draw using 32 shared service calls. Updated [objective.py](/workspace/objective.py) to return the unreduced Gaussian score field. The supplied driver and Haar transform are byte-for-byte unchanged.\n\n`python3 smoke.py` passed. Synthetic checks also confirmed determinism, the physical bounds, and the c\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc \"cat CONTRACT.md && rg --files --hidden -g '\"'! .git'\"'\"\n  [exit=128] /bin/bash -lc 'ls -la && find .. -maxdepth 2 -name AGENTS.md -print && git status --short && cat sampling.py objective.py flow.py haar.py smoke.py'\n  [exit=0] /bin/bash -lc 'cat sampling.py objective.py flow.py smoke.py && sha256sum flow.py haar.py'\n  [exit=0] /bin/bash -lc \"ls -a /workspace && python3 - <<'PY' import importlib.util for mod in ('torch','scipy','numpy'):  print(mod, bool(importlib.util.find_spec(mod))) PY\"\n  [exit=0] /bin/bash -lc \"cat > objective.py <<'PY' \\\"\\\"\\\"Pointwise Gaussian velocity scores.\\\"\\\"\\\"  import torch   def weighted_velocity_loss(v_pred, v_target, log_vars_map):     squared_err\n  [exit=0] /bin/bash -lc \"cat > /tmp/volume_ode_check.py <<'PY' import sys, math sys.path.insert(0,'/workspace') import torch import sampling from objective import weighted_velocity_loss  tor\n  [exit=0] /bin/bash -lc \"cp sampling.py /tmp/sampling_angle.py python3 - <<'PY' p='sampling.py' s=open(p).read().replace('_TAIL_SCALE = 0.008','_TAIL_SCALE = 0.002').replace('increment.addcd\n  [exit=0] /bin/bash -lc \"cp sampling.py /tmp/sampling_lam.py python3 - <<'PY' p='sampling.py' s=open(p).read() s=s.replace('_ORDER = 7','_ORDER = 7\\\\n_ANGLE_BLEND = 0.45') a=s.index('    for\n  [exit=0] /bin/bash -lc \"cp /tmp/sampling_lam.py sampling.py cp sampling.py /tmp/sampling_before_retro.py python3 - <<'PY' p='sampling.py' s=open(p).read().replace('_ORDER = 7','_ORDER = 8\\\\\n  [exit=0] /bin/bash -lc \"cp sampling.py /tmp/sampling_retro.py python3 - <<'PY' p='sampling.py' s=open(p).read() a=s.index('_TAIL_SCALE') b=s.index('def _lagrange') s=s[:a]+'''_ORDER = 8 _PR\n  [exit=0] /bin/bash -lc \"cp /tmp/volume_ode_check.py /tmp/volume_ode_mild.py sed -i -e 's/2.95/1.6/g' -e 's/0.7\\\\*torch/0.24*torch/' -e 's/0.8\\\\*torch.cos/0.30*torch.cos/' -e 's/0.3\\\\*torch.\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import torch,sampling for p in (0,.003,.02,.1,.21):     torch.manual_seed(15)     s=.002*(150**torch.rand(10000)) if p==0 else p*(.6+.8*torch.",
+      "elapsed_sec": 683.14,
+      "job_name": "bme-sol-bme-191-miccai-wavedit-d-r0-a1-1798611664",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

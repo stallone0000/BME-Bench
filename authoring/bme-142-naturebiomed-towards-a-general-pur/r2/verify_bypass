@@ -1,0 +1,29 @@
+#!/bin/bash
+set -eu
+r=$(dirname "$(realpath "$0")")
+a=$(dirname "$r")
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+docker run --rm --network none --cpus 2 --memory 4g -e PYTHONPATH=/tests:/workspace \
+  -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" "bmebench-a-$id:r2" bash -ec '
+  cp volume.py /tmp/original
+  bash /solution/solve.sh
+  python3 - <<PY
+from verify import generate_clip,make_regime_defs
+from windows import WindowBlock
+from run import reconstruct,Volume
+import numpy as np
+p,*_ = generate_clip(193656,make_regime_defs()[-1][2],0,Volume,WindowBlock,2)
+np.savez("/tmp/p.npz",**p)
+np.save("/tmp/reference.npy",reconstruct(p))
+PY
+  cp /tmp/original volume.py
+  bash /controls/standalone_bypass
+  python3 - <<PY
+from run import reconstruct
+import numpy as np
+out = reconstruct(dict(np.load("/tmp/p.npz")))
+ref = np.load("/tmp/reference.npy")
+print("shape", out.shape, "max difference",np.max(np.abs(out-ref)))
+assert np.array_equal(out,ref)
+PY'

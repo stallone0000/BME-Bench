@@ -1,0 +1,35 @@
+    def associate(self, frames, spacing, dt):
+        from itertools import product
+        t=len(self.depth)
+        # A state makes all three simultaneous assignments. Both the loading
+        # and the closing transition are conditional on the initial state.
+        states=[]
+        locations=[]
+        costs=[]
+        for k in range(t):
+            rows=frames[k::t]
+            state=np.array(list(product(*(range(len(row)) for row in rows))))
+            obs=[[row[j] for row,j in zip(rows,s)] for s in state]
+            xy=np.array([[p["center"] for p,w in pairs] for pairs in obs])
+            loss=np.array([sum(min(18.,max(0.,9.-c["log_score"]))+
+                                3.*(not c["keep"]) for pair in pairs for c in pair)
+                           for pairs in obs])
+            states.append(state)
+            locations.append(xy)
+            costs.append(loss+.018*spacing**2*np.sum(np.diff(xy,axis=1)**2,axis=(1,2)))
+        transitions=[np.sum((locations[k-1][:,None]-locations[k][None,:])**2,axis=(2,3))
+                     * (.020*spacing**2) for k in range(t)]
+        E=np.full((len(states[0]),len(states[0])),np.inf)
+        np.fill_diagonal(E,costs[0])
+        path=[]
+        for edge,obs in zip(transitions[1:],costs[1:]):
+            joint=E[:,:,None]+edge
+            path.append(joint.argmin(axis=1))
+            E=joint.min(axis=1)+obs
+        E+=transitions[0].T
+        first,last=np.unravel_index(E.argmin(),E.shape)
+        seq=[last]
+        for pred in path[::-1]:
+            seq.append(pred[first,seq[-1]])
+        return np.stack([row[j] for row,j in zip(states,seq[::-1])],1).ravel()
+

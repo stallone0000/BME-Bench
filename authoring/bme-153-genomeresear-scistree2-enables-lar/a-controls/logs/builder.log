@@ -1,0 +1,324 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 571B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/bmebench-base-compbio-gpu:arm64
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/8] FROM docker.io/library/bmebench-base-compbio-gpu:arm64
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 1.33MB 0.0s done
+#5 DONE 0.0s
+
+#6 [2/8] WORKDIR /workspace
+#6 CACHED
+
+#7 [3/8] COPY src /workspace/src
+#7 CACHED
+
+#8 [4/8] RUN make -C /workspace/src clean && make -C /workspace/src -j2
+#8 0.263 make: Entering directory '/workspace/src'
+#8 0.263 rm -f *.o clt_engine
+#8 0.268 make: Leaving directory '/workspace/src'
+#8 0.268 make: Entering directory '/workspace/src'
+#8 0.268 g++ -O3 -std=c++11 -Wall -c Utils.cpp -o Utils.o
+#8 0.272 g++ -O3 -std=c++11 -Wall -c Utils2.cpp -o Utils2.o
+#8 0.407 Utils.cpp: In function ‘void DumpIntVec(const std::vector<int>&)’:
+#8 0.407 Utils.cpp:176:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.407   176 |         for(int i=0; i<intVec.size(); ++i)
+#8 0.407       |                      ~^~~~~~~~~~~~~~
+#8 0.408 Utils.cpp: In function ‘void PopulateSetByVec(std::set<int>&, const std::vector<int>&)’:
+#8 0.408 Utils.cpp:187:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.408   187 |         for(int i=0; i<srcVec.size(); ++i)
+#8 0.408       |                      ~^~~~~~~~~~~~~~
+#8 0.408 Utils.cpp: In function ‘void CopyIntVec(std::vector<int>&, const std::vector<int>&)’:
+#8 0.408 Utils.cpp:217:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.408   217 |         for(int i=0; i<src.size(); ++i)
+#8 0.408       |                      ~^~~~~~~~~~~
+#8 0.410 Utils.cpp: In function ‘bool IsVecSame(const std::vector<int>&, const std::vector<int>&)’:
+#8 0.410 Utils.cpp:240:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.410   240 |         for(int i=0; i<v1.size(); ++i)
+#8 0.410       |                      ~^~~~~~~~~~
+#8 0.411 Utils.cpp: In function ‘void ReverseIntVec(std::vector<int>&)’:
+#8 0.411 Utils.cpp:336:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.411   336 |     for(int i=0; i<vec.size()/2; ++i)
+#8 0.411       |                  ~^~~~~~~~~~~~~
+#8 0.411 Utils.cpp: In function ‘bool GetNextEnumVec(std::vector<int>&, const std::vector<int>&)’:
+#8 0.411 Utils.cpp:390:25: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.411   390 |         for(int j=i+1; j<curPos.size(); ++j)
+#8 0.411       |                        ~^~~~~~~~~~~~~~
+#8 0.412 Utils.cpp: In function ‘void GetBoolVec(int, const std::vector<int>&, std::vector<bool>&)’:
+#8 0.412 Utils.cpp:635:24: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.412   635 |                 if(pos >= posvec.size() ||  i < posvec[pos] )
+#8 0.412       |                    ~~~~^~~~~~~~~~~~~~~~
+#8 0.414 Utils.cpp: In function ‘void GetIntVec(int, const std::vector<int>&, std::vector<int>&)’:
+#8 0.414 Utils.cpp:658:24: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.414   658 |                 if(pos >= posvec.size() ||  i < posvec[pos] )
+#8 0.414       |                    ~~~~^~~~~~~~~~~~~~~~
+#8 0.418 Utils.cpp: In function ‘bool GetNextPermutation(std::vector<int>&, const std::vector<int>&)’:
+#8 0.418 Utils.cpp:857:33: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.418   857 |                 for(int j=i+1; j<nvec.size(); ++j)
+#8 0.418       |                                ~^~~~~~~~~~~~
+#8 0.418 Utils.cpp: In function ‘void RecombSequencesAt(const SEQUENCE&, const SEQUENCE&, int, SEQUENCE&)’:
+#8 0.418 Utils.cpp:1004:29: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.418  1004 |         for(int i=brPt+1; i < s2.size(); ++i)
+#8 0.418       |                           ~~^~~~~~~~~~~
+#8 0.419 Utils.cpp: In function ‘void AddUniqueSeqToVec(const SEQUENCE&, std::vector<std::vector<int> >&)’:
+#8 0.419 Utils.cpp:1085:17: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<std::vector<int> >::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.419  1085 |   for(int i=0; i<vecSeqs.size(); ++i)
+#8 0.419       |                ~^~~~~~~~~~~~~~~
+#8 0.419 Utils.cpp: In function ‘bool IsSeqInVec(const SEQUENCE&, const std::vector<std::vector<int> >&)’:
+#8 0.419 Utils.cpp:1097:17: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<std::vector<int> >::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.419  1097 |   for(int i=0; i<vecSeqs.size(); ++i)
+#8 0.419       |                ~^~~~~~~~~~~~~~~
+#8 0.420 Utils.cpp: In function ‘void GetEqualSubseq(const SEQUENCE&, const SEQUENCE&, int, int&, int&)’:
+#8 0.420 Utils.cpp:1125:35: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.420  1125 |         if(seedPos < 0 || seedPos >= seq1.size() )
+#8 0.420       |                           ~~~~~~~~^~~~~~~~~~~~~~
+#8 0.420 Utils.cpp:1145:27: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.420  1145 |         for(i=seedPos+1; i<seq1.size(); ++i)
+#8 0.420       |                          ~^~~~~~~~~~~~
+#8 0.420 Utils.cpp:1152:14: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.420  1152 |         if( i< seq1.size() )
+#8 0.420       |             ~^~~~~~~~~~~~~
+#8 0.420 Utils.cpp: In function ‘int IsSeqsMutPair(const SEQUENCE&, const SEQUENCE&)’:
+#8 0.420 Utils.cpp:1184:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.420  1184 |         for(int i=0; i<seq1.size(); ++i)
+#8 0.420       |                      ~^~~~~~~~~~~~
+#8 0.420 Utils.cpp: In function ‘int CalcSequencesDistance(const SEQUENCE&, const SEQUENCE&)’:
+#8 0.420 Utils.cpp:1206:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.420  1206 |         for(int i=0; i<seq1.size(); ++i)
+#8 0.420       |                      ~^~~~~~~~~~~~
+#8 0.420 Utils.cpp: In function ‘bool IsTwoLabelSetsCompatible(const std::set<int>&, const std::vector<int>&, bool&)’:
+#8 0.420 Utils.cpp:1245:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.420  1245 |     for(int i=0; i<genoSite.size(); ++i)
+#8 0.420       |                  ~^~~~~~~~~~~~~~~~
+#8 0.421 Utils.cpp:1259:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.421  1259 |     for(int i=0; i<genoSite.size(); ++i)
+#8 0.421       |                  ~^~~~~~~~~~~~~~~~
+#8 0.421 Utils.cpp:1275:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.421  1275 |     for(int i=0; i<genoSite.size(); ++i)
+#8 0.421       |                  ~^~~~~~~~~~~~~~~~
+#8 0.421 Utils.cpp:1304:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.421  1304 |         for(int i=0; i<genoSite.size(); ++i)
+#8 0.421       |                      ~^~~~~~~~~~~~~~~~
+#8 0.421 Utils.cpp: In function ‘void GenGenoPartitions(const std::vector<int>&, std::vector<int>&, std::vector<int>&)’:
+#8 0.421 Utils.cpp:1358:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.421  1358 |     for(int i=0; i<genoSite.size(); ++i)
+#8 0.421       |                  ~^~~~~~~~~~~~~~~~
+#8 0.421 Utils.cpp: In function ‘bool IsTwoLabelSetContained(int, const std::vector<int>&, const std::vector<int>&)’:
+#8 0.421 Utils.cpp:1406:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.421  1406 |     for(int i=0; i<setContainer.size(); ++i)
+#8 0.421       |                  ~^~~~~~~~~~~~~~~~~~~~
+#8 0.421 Utils.cpp:1410:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.421  1410 |     for(int i=0; i<setContained.size(); ++i)
+#8 0.421       |                  ~^~~~~~~~~~~~~~~~~~~~
+#8 0.421 Utils.cpp: In function ‘void CalcGenoNum(int, const std::vector<int>&, std::vector<int>&)’:
+#8 0.421 Utils.cpp:1441:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 0.421  1441 |     for(int i=0; i<partition.size(); ++i)
+#8 0.421       |                  ~^~~~~~~~~~~~~~~~~
+#8 0.905 g++ -O3 -std=c++11 -Wall -c Utils3.cpp -o Utils3.o
+#8 1.194 g++ -O3 -std=c++11 -Wall -c Utils4.cpp -o Utils4.o
+#8 1.355 Utils3.cpp: In function ‘bool ReadListSeqsFromFile(const char*, std::vector<std::vector<int> >&)’:
+#8 1.355 Utils3.cpp:1400:27: warning: comparison of integer expressions of different signedness: ‘int’ and ‘size_t’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 1.355  1400 |             for(int i=0; i<strlen(buffer); ++i)
+#8 1.355       |                          ~^~~~~~~~~~~~~~~
+#8 4.024 g++ -O3 -std=c++11 -Wall -c UtilsNumerical.cpp -o UtilsNumerical.o
+#8 4.084 g++ -O3 -std=c++11 -Wall -c UnWeightedGraph.cpp -o UnWeightedGraph.o
+#8 5.047 g++ -O3 -std=c++11 -Wall -c TreeBuilder.cpp -o TreeBuilder.o
+#8 6.752 g++ -O3 -std=c++11 -Wall -c RerootTreeUtils.cpp -o RerootTreeUtils.o
+#8 7.193 RerootTreeUtils.cpp: In function ‘double stringToDouble(std::string&)’:
+#8 7.193 RerootTreeUtils.cpp:57:8: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::__cxx11::basic_string<char>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 7.193    57 | for (;i<content.size() && content[i]!='.';++i) {
+#8 7.193       |       ~^~~~~~~~~~~~~~~
+#8 7.193 RerootTreeUtils.cpp: In function ‘int stringToInt(std::string&)’:
+#8 7.193 RerootTreeUtils.cpp:81:15: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::__cxx11::basic_string<char>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 7.193    81 | for (int i=0;i<content.size();++i)
+#8 7.193       |              ~^~~~~~~~~~~~~~~
+#8 7.201 RerootTreeUtils.cpp: In function ‘void buildGraph(std::vector<std::__cxx11::basic_string<char> >&, std::map<int, std::map<int, double> >&, std::map<std::__cxx11::basic_string<char>, int>&)’:
+#8 7.201 RerootTreeUtils.cpp:91:15: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<std::__cxx11::basic_string<char> >::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 7.201    91 | for (int i=0;i<elements.size();++i) {
+#8 7.201       |              ~^~~~~~~~~~~~~~~~
+#8 7.264 RerootTreeUtils.cpp: In function ‘void Test_split()’:
+#8 7.264 RerootTreeUtils.cpp:352:15: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<std::__cxx11::basic_string<char> >::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 7.264   352 | for (int i=0;i<elements.size();++i) {
+#8 7.264       |              ~^~~~~~~~~~~~~~~~
+#8 7.264 RerootTreeUtils.cpp:357:15: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<std::__cxx11::basic_string<char> >::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 7.264   357 | for (int i=0;i<elements.size();++i) {
+#8 7.264       |              ~^~~~~~~~~~~~~~~~
+#8 8.854 In file included from /usr/include/c++/13/map:62,
+#8 8.854                  from RerootTreeUtils.cpp:8:
+#8 8.854 In member function ‘std::_Rb_tree<_Key, _Val, _KeyOfValue, _Compare, _Alloc>::iterator std::_Rb_tree<_Key, _Val, _KeyOfValue, _Compare, _Alloc>::_M_lower_bound(_Link_type, _Base_ptr, const _Key&) [with _Key = int; _Val = std::pair<const int, std::set<int> >; _KeyOfValue = std::_Select1st<std::pair<const int, std::set<int> > >; _Compare = std::less<int>; _Alloc = std::allocator<std::pair<const int, std::set<int> > >]’,
+#8 8.854     inlined from ‘std::_Rb_tree<_Key, _Val, _KeyOfValue, _Compare, _Alloc>::iterator std::_Rb_tree<_Key, _Val, _KeyOfValue, _Compare, _Alloc>::find(const _Key&) [with _Key = int; _Val = std::pair<const int, std::set<int> >; _KeyOfValue = std::_Select1st<std::pair<const int, std::set<int> > >; _Compare = std::less<int>; _Alloc = std::allocator<std::pair<const int, std::set<int> > >]’ at /usr/include/c++/13/bits/stl_tree.h:2532:36,
+#8 8.854     inlined from ‘std::map<_Key, _Tp, _Compare, _Alloc>::iterator std::map<_Key, _Tp, _Compare, _Alloc>::find(const key_type&) [with _Key = int; _Tp = std::set<int>; _Compare = std::less<int>; _Alloc = std::allocator<std::pair<const int, std::set<int> > >]’ at /usr/include/c++/13/bits/stl_map.h:1220:25,
+#8 8.854     inlined from ‘std::string convert(char*, char*)’ at RerootTreeUtils.cpp:336:14:
+#8 8.854 /usr/include/c++/13/bits/stl_tree.h:1952:9: warning: ‘sibling’ may be used uninitialized [-Wmaybe-uninitialized]
+#8 8.854  1952 |         if (!_M_impl._M_key_compare(_S_key(__x), __k))
+#8 8.854       |         ^~
+#8 8.855 RerootTreeUtils.cpp: In function ‘std::string convert(char*, char*)’:
+#8 8.855 RerootTreeUtils.cpp:331:5: note: ‘sibling’ was declared here
+#8 8.855   331 | int sibling;
+#8 8.855       |     ^~~~~~~
+#8 9.345 g++ -O3 -std=c++11 -Wall -c BioSequenceMatrix.cpp -o BioSequenceMatrix.o
+#8 9.768 g++ -O3 -std=c++11 -Wall -c BinaryMatrix.cpp -o BinaryMatrix.o
+#8 10.62 g++ -O3 -std=c++11 -Wall -c GenotypeMatrix.cpp -o GenotypeMatrix.o
+#8 10.87 GenotypeMatrix.cpp: In member function ‘bool GenotypeMatrix::AreColumnsComplete(int, int)’:
+#8 10.87 GenotypeMatrix.cpp:142:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<std::pair<int, int> >::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 10.87   142 |     for(int i=0; i<completePairs.size(); ++i)
+#8 10.87       |                  ~^~~~~~~~~~~~~~~~~~~~~
+#8 11.45 g++ -O3 -std=c++11 -Wall -c PhylogenyTreeBasic.cpp -o PhylogenyTreeBasic.o
+#8 12.25 PhylogenyTreeBasic.cpp: In function ‘void GetTaxaFromNWStr(const std::string&, std::set<std::__cxx11::basic_string<char> >&)’:
+#8 12.25 PhylogenyTreeBasic.cpp:68:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::__cxx11::basic_string<char>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 12.25    68 |     for(int i=0; i<strNewickTrim.length(); ++i)
+#8 12.25       |                  ~^~~~~~~~~~~~~~~~~~~~~~~
+#8 12.32 PhylogenyTreeBasic.cpp: In member function ‘bool CladeQueryTree::IsEncodedCladeIn(const std::pair<int, std::pair<int, int> >&) const’:
+#8 12.32 PhylogenyTreeBasic.cpp:1519:38: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<std::pair<int, int> >::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 12.32  1519 |     if( (int)cladeCoded.second.first >= vecCladeAtLeaf.size() ||  (int)cladeCoded.second.second >= vecCladeAtLeaf.size() || cladeCoded.second.first > cladeCoded.second.second )
+#8 12.32       |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~
+#8 12.32 PhylogenyTreeBasic.cpp:1519:97: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<std::pair<int, int> >::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 12.32  1519 |     if( (int)cladeCoded.second.first >= vecCladeAtLeaf.size() ||  (int)cladeCoded.second.second >= vecCladeAtLeaf.size() || cladeCoded.second.first > cladeCoded.second.second )
+#8 12.32       |                                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~
+#8 12.34 PhylogenyTreeBasic.cpp: In member function ‘void TreeNode::IncEdgeLabelsBy(int, bool)’:
+#8 12.34 PhylogenyTreeBasic.cpp:3036:24: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 12.34  3036 |         for( int j=0; j<listEdgeLabels[i].size(); ++j )
+#8 12.34       |                       ~^~~~~~~~~~~~~~~~~~~~~~~~~
+#8 12.49 PhylogenyTreeBasic.cpp: In function ‘int ComputeSharedCladesInTwoTrees(PhylogenyTreeBasic&, PhylogenyTreeBasic&, bool)’:
+#8 12.49 PhylogenyTreeBasic.cpp:7313:41: warning: comparison of integer expressions of different signedness: ‘std::set<int>::size_type’ {aka ‘long unsigned int’} and ‘int’ [-Wsign-compare]
+#8 12.49  7313 |         if(it->size() == 1 || it->size()==numLvs || (fRooted == false && it->size() == numLvs-1) )
+#8 12.49       |                               ~~~~~~~~~~^~~~~~~~
+#8 12.49 PhylogenyTreeBasic.cpp:7313:85: warning: comparison of integer expressions of different signedness: ‘std::set<int>::size_type’ {aka ‘long unsigned int’} and ‘int’ [-Wsign-compare]
+#8 12.49  7313 |         if(it->size() == 1 || it->size()==numLvs || (fRooted == false && it->size() == numLvs-1) )
+#8 12.49       |                                                                          ~~~~~~~~~~~^~~~~~~~~~~
+#8 12.50 PhylogenyTreeBasic.cpp:7324:41: warning: comparison of integer expressions of different signedness: ‘std::set<int>::size_type’ {aka ‘long unsigned int’} and ‘int’ [-Wsign-compare]
+#8 12.50  7324 |         if(it->size() == 1 || it->size()==numLvs || (fRooted == false && it->size() == numLvs-1) )
+#8 12.50       |                               ~~~~~~~~~~^~~~~~~~
+#8 12.50 PhylogenyTreeBasic.cpp:7324:85: warning: comparison of integer expressions of different signedness: ‘std::set<int>::size_type’ {aka ‘long unsigned int’} and ‘int’ [-Wsign-compare]
+#8 12.50  7324 |         if(it->size() == 1 || it->size()==numLvs || (fRooted == false && it->size() == numLvs-1) )
+#8 12.50       |                                                                          ~~~~~~~~~~~^~~~~~~~~~~
+#8 14.24 g++ -O3 -std=c++11 -Wall -c PhylogenyTree.cpp -o PhylogenyTree.o
+#8 14.59 PhylogenyTree.cpp: In member function ‘void PhylogenyTree::SortByOneBit(int, const BinaryMatrix&, const std::vector<int>&, std::vector<int>&)’:
+#8 14.59 PhylogenyTree.cpp:96:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59    96 |     for(int i=0; i<preList.size(); ++i)
+#8 14.59       |                  ~^~~~~~~~~~~~~~~
+#8 14.59 PhylogenyTree.cpp:108:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59   108 |     for(int i=0; i<preList.size(); ++i)
+#8 14.59       |                  ~^~~~~~~~~~~~~~~
+#8 14.59 PhylogenyTree.cpp: In member function ‘void PhylogenyTree::RemoveDupSites(const BinaryMatrix&, std::vector<int>&, std::vector<std::vector<int> >&)’:
+#8 14.59 PhylogenyTree.cpp:130:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59   130 |     for(int i=1; i<sortedPosList.size(); ++i)
+#8 14.59       |                  ~^~~~~~~~~~~~~~~~~~~~~
+#8 14.59 PhylogenyTree.cpp: In member function ‘void PhylogenyTree::ComputeLijLj(const BinaryMatrix&, const std::vector<int>&, const std::vector<int>&, std::vector<int*>&, std::vector<int>&)’:
+#8 14.59 PhylogenyTree.cpp:185:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59   185 |         for(int j=0; j<sortedPosList.size(); ++j)
+#8 14.59       |                      ~^~~~~~~~~~~~~~~~~~~~~
+#8 14.59 PhylogenyTree.cpp:202:20: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59   202 |     for( int j=0; j<sortedPosList.size(); ++j  )
+#8 14.59       |                   ~^~~~~~~~~~~~~~~~~~~~~
+#8 14.59 PhylogenyTree.cpp: In member function ‘bool PhylogenyTree::ExamineLijLj(const BinaryMatrix&, const std::vector<int>&, const std::vector<int>&, const std::vector<int*>&, const std::vector<int>&)’:
+#8 14.59 PhylogenyTree.cpp:224:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59   224 |         for(int j=0; j<sortedPosList.size(); ++j)
+#8 14.59       |                      ~^~~~~~~~~~~~~~~~~~~~~
+#8 14.59 PhylogenyTree.cpp: In member function ‘void PhylogenyTree::BuildTree(const BinaryMatrix&, const std::vector<int>&, const std::vector<int>&, const std::vector<std::vector<int> >&, const std::vector<int>&)’:
+#8 14.59 PhylogenyTree.cpp:253:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59   253 |     for(int i=0; i<sortedPosList.size(); ++i)
+#8 14.59       |                  ~^~~~~~~~~~~~~~~~~~~~~
+#8 14.59 PhylogenyTree.cpp:260:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59   260 |     for(int j=0; j<Lj.size(); ++j)
+#8 14.59       |                  ~^~~~~~~~~~
+#8 14.59 PhylogenyTree.cpp:266:29: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59   266 |         for(int dup = 0; dup<duplicates[j].size(); ++dup)
+#8 14.59       |                          ~~~^~~~~~~~~~~~~~~~~~~~~
+#8 14.59 PhylogenyTree.cpp: In member function ‘void PhylogenyTree::CleanupTree(const BinaryMatrix&)’:
+#8 14.59 PhylogenyTree.cpp:382:29: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59   382 |             for(int i = 0; i< curTN->nodeValues.size() ; ++i)
+#8 14.59       |                            ~^~~~~~~~~~~~~~~~~~~~~~~~~~
+#8 14.59 PhylogenyTree.cpp:409:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<TreeNode*>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59   409 |         for(int i=0; i<curTN->listChildren.size(); ++i)
+#8 14.59       |                      ~^~~~~~~~~~~~~~~~~~~~~~~~~~~
+#8 14.59 PhylogenyTree.cpp: In member function ‘void PhylogenyTree::RemoveDegreeTwoNodes()’:
+#8 14.59 PhylogenyTree.cpp:436:23: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<TreeNode*>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.59   436 |         for(int i=0; i<curTN->listChildren.size(); ++i)
+#8 14.59       |                      ~^~~~~~~~~~~~~~~~~~~~~~~~~~~
+#8 14.60 PhylogenyTree.cpp: In member function ‘bool PhylogenyTree::ConsOnBinMatrix(const BinaryMatrix&)’:
+#8 14.60 PhylogenyTree.cpp:538:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::vector<int*>::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 14.60   538 |     for(int i=0; i<Lij.size(); ++i)
+#8 14.60       |                  ~^~~~~~~~~~~
+#8 14.62 PhylogenyTree.cpp: In function ‘std::string ConsRootedPerfectPhylogenyFromMat(const BinaryMatrix&, bool, bool)’:
+#8 14.62 PhylogenyTree.cpp:580:26: warning: comparison of integer expressions of different signedness: ‘std::set<int>::size_type’ {aka ‘long unsigned int’} and ‘int’ [-Wsign-compare]
+#8 14.62   580 |         if( split.size() == matInput.GetRowNum() )
+#8 14.62       |             ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~
+#8 16.20 g++ -O3 -std=c++11 -Wall -c MarginalTree.cpp -o MarginalTree.o
+#8 20.67 g++ -O3 -std=c++11 -Wall -c RBT.cpp -o RBT.o
+#8 22.92 In member function ‘RBTNode* RBTNode::FindLeaf(int, int&)’,
+#8 22.92     inlined from ‘bool RBT::RemoveLeaf(int)’ at RBT.cpp:2259:35:
+#8 22.92 RBT.cpp:216:5: warning: ‘dummy’ may be used uninitialized [-Wmaybe-uninitialized]
+#8 22.92   216 |     ponid++;
+#8 22.92       |     ^~~~~
+#8 22.92 RBT.cpp: In member function ‘bool RBT::RemoveLeaf(int)’:
+#8 22.92 RBT.cpp:2258:9: note: ‘dummy’ declared here
+#8 22.92  2258 |     int dummy;
+#8 22.92       |         ^~~~~
+#8 23.63 g++ -O3 -std=c++11 -Wall -c CltGenotype.cpp -o CltGenotype.o
+#8 24.46 CltGenotype.cpp: In member function ‘std::string CltGenGenotypeMat::ConsConstrainedUPGMATreeZeroRoot(const std::set<std::set<int> >&) const’:
+#8 24.46 CltGenotype.cpp:265:27: warning: comparison of integer expressions of different signedness: ‘int’ and ‘const std::__cxx11::basic_string<char>::size_type’ {aka ‘const long unsigned int’} [-Wsign-compare]
+#8 24.46   265 |     CLT_ASSERT_INFO(plast != string::npos, "Fail to find 118" );
+#8 24.46       |                     ~~~~~~^~~~~~~~~~~~~~~
+#8 24.46 CltGenotype.cpp:267:28: warning: comparison of integer expressions of different signedness: ‘int’ and ‘const std::__cxx11::basic_string<char>::size_type’ {aka ‘const long unsigned int’} [-Wsign-compare]
+#8 24.46   267 |     CLT_ASSERT_INFO(plast2 != string::npos, "Fail to find 119" );
+#8 24.46       |                     ~~~~~~~^~~~~~~~~~~~~~~
+#8 24.50 CltGenotype.cpp: In member function ‘void CltGenGenotypeMat::GetCladesFromCalledGenoes(std::set<std::set<int> >&, std::set<int>&) const’:
+#8 24.50 CltGenotype.cpp:1328:46: warning: comparison of integer expressions of different signedness: ‘std::set<int>::size_type’ {aka ‘long unsigned int’} and ‘int’ [-Wsign-compare]
+#8 24.50  1328 |         if( clade.size() > 1 && clade.size() < GetNumHaps() )
+#8 24.50       |                                 ~~~~~~~~~~~~~^~~~~~~~~~~~~~
+#8 24.50 CltGenotype.cpp: In member function ‘void CltGenGenotypeMat::AdjustProbsFromCalledGenos()’:
+#8 24.50 CltGenotype.cpp:1387:46: warning: comparison of integer expressions of different signedness: ‘std::set<int>::size_type’ {aka ‘long unsigned int’} and ‘int’ [-Wsign-compare]
+#8 24.50  1387 |         if( clade.size() > 1 && clade.size() < GetNumHaps() )
+#8 24.50       |                                 ~~~~~~~~~~~~~^~~~~~~~~~~~~~
+#8 24.50 CltGenotype.cpp:1459:19: warning: comparison of integer expressions of different signedness: ‘int’ and ‘std::set<std::set<int> >::size_type’ {aka ‘long unsigned int’} [-Wsign-compare]
+#8 24.50  1459 |     for(int i=0; i<setFixedClades.size(); ++i)
+#8 24.50       |                  ~^~~~~~~~~~~~~~~~~~~~~~
+#8 24.50 CltGenotype.cpp:1578:56: warning: comparison of integer expressions of different signedness: ‘std::set<int>::size_type’ {aka ‘long unsigned int’} and ‘int’ [-Wsign-compare]
+#8 24.50  1578 |         if( setLikeli1.size() > 0 && clade1Best.size() < GetNumHaps() )
+#8 24.50       |                                      ~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~
+#8 24.50 CltGenotype.cpp: In member function ‘virtual CltGenGenotypeMat* CltHaplotypeMat::Copy() const’:
+#8 24.50 CltGenotype.cpp:1609:28: warning: comparison of integer expressions of different signedness: ‘unsigned int’ and ‘int’ [-Wsign-compare]
+#8 24.50  1609 |     for(unsigned int i=0; i<GetNumSites(); ++i)
+#8 24.50       |                           ~^~~~~~~~~~~~~~
+#8 29.25 g++ -O3 -std=c++11 -Wall -c CltPerfPhyUtils.cpp -o CltPerfPhyUtils.o
+#8 29.94 g++ -O3 -std=c++11 -Wall -c CltDoublet.cpp -o CltDoublet.o
+#8 31.61 g++ -O3 -std=c++11 -Wall -c CltErrRateInf.cpp -o CltErrRateInf.o
+#8 32.57 g++ -O3 -std=c++11 -Wall -c CltPerfPhyImp.cpp -o CltPerfPhyImp.o
+#8 33.41 g++ -O3 -std=c++11 -Wall -c CltLocalSearch.cpp -o CltLocalSearch.o
+#8 35.47 g++ -O3 -std=c++11 -Wall -c main.cpp -o main.o
+#8 37.65 g++ -o clt_engine Utils.o Utils2.o Utils3.o Utils4.o UtilsNumerical.o UnWeightedGraph.o TreeBuilder.o RerootTreeUtils.o BioSequenceMatrix.o BinaryMatrix.o GenotypeMatrix.o PhylogenyTreeBasic.o PhylogenyTree.o MarginalTree.o RBT.o CltGenotype.o CltPerfPhyUtils.o CltDoublet.o CltErrRateInf.o CltPerfPhyImp.o CltLocalSearch.o main.o -lm -lpthread
+#8 37.75 make: Leaving directory '/workspace/src'
+#8 DONE 37.8s
+
+#9 [5/8] COPY clt_infer /workspace/clt_infer
+#9 DONE 0.1s
+
+#10 [6/8] COPY smoke /workspace/smoke
+#10 DONE 0.1s
+
+#11 [7/8] RUN chmod +x /workspace/smoke/check_smoke.py
+#11 DONE 0.8s
+
+#12 [8/8] COPY CONTRACT.md /workspace/CONTRACT.md
+#12 DONE 0.2s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 0.2s done
+#13 writing image sha256:748ebbce18e7eba2cab68b2b2b89196432ab26f3c7cb0811e62771d2a2ef3fd1
+#13 writing image sha256:748ebbce18e7eba2cab68b2b2b89196432ab26f3c7cb0811e62771d2a2ef3fd1 1.2s done
+#13 naming to docker.io/library/bmebench-a-bme-153-genomeresear-scistree2-enables-lar:r1
+#13 naming to docker.io/library/bmebench-a-bme-153-genomeresear-scistree2-enables-lar:r1 0.0s done
+#13 DONE 1.5s

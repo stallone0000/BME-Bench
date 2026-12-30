@@ -1,0 +1,735 @@
+{
+  "counts": {
+    "total": 46,
+    "pass": 30,
+    "fail": 16
+  },
+  "reward": 0.0,
+  "elapsed_sec": 262.23,
+  "peak_rss_mib": {
+    "total": 1476.88,
+    "verifier": 660.34,
+    "worker": 816.54
+  },
+  "families": {
+    "integrity_and_ast": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "smoke_interface": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "component_isolation": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "R0_balanced_coupled": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1
+    },
+    "R1_heavy_carryover_adapt": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1
+    },
+    "R2_venous_drainage_shift": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R3_severe_sms_aliasing": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1
+    },
+    "R4_corr_noise_censoring": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1
+    },
+    "R5_slab_faults_gaze_drift": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1
+    },
+    "pooled_and_worst_regime_sla": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "determinism_replay": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "probe_immutability_and_resources": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_ast",
+      "name": "ast_preserved",
+      "passed": true,
+      "detail": "All 4 module ASTs match frozen copies"
+    },
+    {
+      "family": "integrity_and_ast",
+      "name": "worker_startup",
+      "passed": true,
+      "detail": "model=BrainMoEMulti"
+    },
+    {
+      "family": "integrity_and_ast",
+      "name": "module_paths",
+      "passed": true,
+      "detail": "paths={'base_encoders': '/workspace/base_encoders.py', 'prf': '/workspace/prf.py', 'routers': '/workspace/routers.py', 'brain_moe_encoder': '/workspace/brain_moe_encoder.py'}"
+    },
+    {
+      "family": "integrity_and_ast",
+      "name": "probe_metadata_initial",
+      "passed": true,
+      "detail": "eval_mode=True; Frozen probe parameters and buffers intact"
+    },
+    {
+      "family": "smoke_interface",
+      "name": "smoke_call",
+      "passed": true,
+      "detail": "Smoke interface OK"
+    },
+    {
+      "family": "component_isolation",
+      "name": "component_call",
+      "passed": true,
+      "detail": "Component isolation & sign symmetry OK",
+      "metrics": {
+        "map_max_err": 2.220446049250313e-16,
+        "norm_X_pos": 48.746158411588205,
+        "sym_sum_ratio": 0.0,
+        "sym_diff_ratio": 2.0
+      }
+    },
+    {
+      "family": "R0_balanced_coupled",
+      "name": "R0_balanced_coupled_s0",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 11.847,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.43768,
+        "X": 0.61065,
+        "dX": 0.98226,
+        "S": 0.57023,
+        "D": 0.46027,
+        "C": 0.44428
+      }
+    },
+    {
+      "family": "R0_balanced_coupled",
+      "name": "R0_balanced_coupled_s1",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 13.068,
+        "map_err": 1.6653345369377348e-16,
+        "cond_err": 0.0,
+        "W": 0.44476,
+        "X": 0.63034,
+        "dX": 1.04382,
+        "S": 0.55128,
+        "D": 0.46072,
+        "C": 0.3823
+      }
+    },
+    {
+      "family": "R0_balanced_coupled",
+      "name": "R0_balanced_coupled_s2",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 14.188,
+        "map_err": 1.6653345369377348e-16,
+        "cond_err": 0.0,
+        "W": 0.45697,
+        "X": 0.63153,
+        "dX": 1.0684,
+        "S": 0.55905,
+        "D": 0.45967,
+        "C": 0.38992
+      }
+    },
+    {
+      "family": "R0_balanced_coupled",
+      "name": "R0_balanced_coupled_s3",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 11.964,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.43055,
+        "X": 0.5663,
+        "dX": 0.91904,
+        "S": 0.5496,
+        "D": 0.42924,
+        "C": 0.3982
+      }
+    },
+    {
+      "family": "R0_balanced_coupled",
+      "name": "R0_balanced_coupled_regime_sla",
+      "passed": false,
+      "detail": "W=0.44249>0.0468; X=0.60971>0.205; dX=1.00338>0.382; S=0.55754>0.0473; D=0.45248>0.0675; C=0.40367>0.1475",
+      "metrics": {
+        "W": 0.44249,
+        "X": 0.60971,
+        "dX": 1.00338,
+        "S": 0.55754,
+        "D": 0.45248,
+        "C": 0.40367
+      }
+    },
+    {
+      "family": "R1_heavy_carryover_adapt",
+      "name": "R1_heavy_carryover_adapt_s0",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 9.782,
+        "map_err": 1.6653345369377348e-16,
+        "cond_err": 0.0,
+        "W": 0.45731,
+        "X": 0.65986,
+        "dX": 0.99048,
+        "S": 0.67089,
+        "D": 0.46467,
+        "C": 0.55497
+      }
+    },
+    {
+      "family": "R1_heavy_carryover_adapt",
+      "name": "R1_heavy_carryover_adapt_s1",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 10.726,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.45369,
+        "X": 0.66182,
+        "dX": 1.01414,
+        "S": 0.66231,
+        "D": 0.46218,
+        "C": 0.53541
+      }
+    },
+    {
+      "family": "R1_heavy_carryover_adapt",
+      "name": "R1_heavy_carryover_adapt_s2",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 8.349,
+        "map_err": 1.6653345369377348e-16,
+        "cond_err": 0.0,
+        "W": 0.46343,
+        "X": 0.68548,
+        "dX": 1.04899,
+        "S": 0.67646,
+        "D": 0.46681,
+        "C": 0.53986
+      }
+    },
+    {
+      "family": "R1_heavy_carryover_adapt",
+      "name": "R1_heavy_carryover_adapt_s3",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 7.047,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.45432,
+        "X": 0.64881,
+        "dX": 0.98363,
+        "S": 0.6677,
+        "D": 0.45607,
+        "C": 0.56859
+      }
+    },
+    {
+      "family": "R1_heavy_carryover_adapt",
+      "name": "R1_heavy_carryover_adapt_regime_sla",
+      "passed": false,
+      "detail": "W=0.45719>0.0468; X=0.66399>0.205; dX=1.00931>0.382; S=0.66934>0.0473; D=0.46243>0.0675; C=0.54971>0.1475",
+      "metrics": {
+        "W": 0.45719,
+        "X": 0.66399,
+        "dX": 1.00931,
+        "S": 0.66934,
+        "D": 0.46243,
+        "C": 0.54971
+      }
+    },
+    {
+      "family": "R2_venous_drainage_shift",
+      "name": "R2_venous_drainage_shift_s0",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 4], [4, 4]] vs true [[0, 0], [4, 4], [4, 4]]",
+      "metrics": {
+        "sec": 8.43,
+        "map_err": 1.6653345369377348e-16,
+        "cond_err": 0.0,
+        "W": 0.51853,
+        "X": 0.96462,
+        "dX": 1.54002,
+        "S": 0.71601,
+        "D": 0.65396,
+        "C": 0.62584
+      }
+    },
+    {
+      "family": "R2_venous_drainage_shift",
+      "name": "R2_venous_drainage_shift_s1",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [1, 3], [0, 0]] vs true [[0, 0], [1, 3], [4, 4]]",
+      "metrics": {
+        "sec": 6.996,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.4935,
+        "X": 1.00473,
+        "dX": 1.59936,
+        "S": 0.70826,
+        "D": 0.64709,
+        "C": 0.61361
+      }
+    },
+    {
+      "family": "R2_venous_drainage_shift",
+      "name": "R2_venous_drainage_shift_s2",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 4], [0, 0]] vs true [[0, 0], [3, 0], [2, 4]]",
+      "metrics": {
+        "sec": 9.004,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.49874,
+        "X": 1.0021,
+        "dX": 1.60077,
+        "S": 0.71881,
+        "D": 0.66995,
+        "C": 0.56445
+      }
+    },
+    {
+      "family": "R2_venous_drainage_shift",
+      "name": "R2_venous_drainage_shift_s3",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [2, 1], [0, 3]] vs true [[0, 0], [2, 1], [1, 3]]",
+      "metrics": {
+        "sec": 7.367,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.50849,
+        "X": 0.9689,
+        "dX": 1.49146,
+        "S": 0.73567,
+        "D": 0.65672,
+        "C": 0.62512
+      }
+    },
+    {
+      "family": "R2_venous_drainage_shift",
+      "name": "R2_venous_drainage_shift_regime_sla",
+      "passed": false,
+      "detail": "W=0.50482>0.0468; X=0.98509>0.205; dX=1.55790>0.382; S=0.71969>0.0473; D=0.65693>0.0675; C=0.60726>0.1475",
+      "metrics": {
+        "W": 0.50482,
+        "X": 0.98509,
+        "dX": 1.5579,
+        "S": 0.71969,
+        "D": 0.65693,
+        "C": 0.60726
+      }
+    },
+    {
+      "family": "R3_severe_sms_aliasing",
+      "name": "R3_severe_sms_aliasing_s0",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 11.731,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.47174,
+        "X": 0.82316,
+        "dX": 1.31155,
+        "S": 0.62785,
+        "D": 0.53407,
+        "C": 0.50708
+      }
+    },
+    {
+      "family": "R3_severe_sms_aliasing",
+      "name": "R3_severe_sms_aliasing_s1",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 8.169,
+        "map_err": 1.6653345369377348e-16,
+        "cond_err": 0.0,
+        "W": 0.44566,
+        "X": 0.70494,
+        "dX": 1.09197,
+        "S": 0.62016,
+        "D": 0.52321,
+        "C": 0.41502
+      }
+    },
+    {
+      "family": "R3_severe_sms_aliasing",
+      "name": "R3_severe_sms_aliasing_s2",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 7.981,
+        "map_err": 1.6653345369377348e-16,
+        "cond_err": 0.0,
+        "W": 0.47066,
+        "X": 0.75584,
+        "dX": 1.21638,
+        "S": 0.60055,
+        "D": 0.51949,
+        "C": 0.41596
+      }
+    },
+    {
+      "family": "R3_severe_sms_aliasing",
+      "name": "R3_severe_sms_aliasing_s3",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 6.876,
+        "map_err": 1.6653345369377348e-16,
+        "cond_err": 0.0,
+        "W": 0.4808,
+        "X": 0.79762,
+        "dX": 1.31281,
+        "S": 0.59587,
+        "D": 0.51163,
+        "C": 0.46189
+      }
+    },
+    {
+      "family": "R3_severe_sms_aliasing",
+      "name": "R3_severe_sms_aliasing_regime_sla",
+      "passed": false,
+      "detail": "W=0.46722>0.0468; X=0.77039>0.205; dX=1.23318>0.382; S=0.61111>0.0473; D=0.52210>0.0675; C=0.44999>0.1475",
+      "metrics": {
+        "W": 0.46722,
+        "X": 0.77039,
+        "dX": 1.23318,
+        "S": 0.61111,
+        "D": 0.5221,
+        "C": 0.44999
+      }
+    },
+    {
+      "family": "R4_corr_noise_censoring",
+      "name": "R4_corr_noise_censoring_s0",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 6.368,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.45553,
+        "X": 0.54668,
+        "dX": 0.88663,
+        "S": 0.57617,
+        "D": 0.45277,
+        "C": 0.35481
+      }
+    },
+    {
+      "family": "R4_corr_noise_censoring",
+      "name": "R4_corr_noise_censoring_s1",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 6.701,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.44628,
+        "X": 0.60009,
+        "dX": 0.94801,
+        "S": 0.60097,
+        "D": 0.47491,
+        "C": 0.44075
+      }
+    },
+    {
+      "family": "R4_corr_noise_censoring",
+      "name": "R4_corr_noise_censoring_s2",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 7.975,
+        "map_err": 1.6653345369377348e-16,
+        "cond_err": 0.0,
+        "W": 0.44732,
+        "X": 0.54308,
+        "dX": 0.92229,
+        "S": 0.53729,
+        "D": 0.43442,
+        "C": 0.34962
+      }
+    },
+    {
+      "family": "R4_corr_noise_censoring",
+      "name": "R4_corr_noise_censoring_s3",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 6.895,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.46358,
+        "X": 0.55096,
+        "dX": 0.89116,
+        "S": 0.55725,
+        "D": 0.45367,
+        "C": 0.3851
+      }
+    },
+    {
+      "family": "R4_corr_noise_censoring",
+      "name": "R4_corr_noise_censoring_regime_sla",
+      "passed": false,
+      "detail": "W=0.45318>0.0468; X=0.56020>0.205; dX=0.91202>0.382; S=0.56792>0.0473; D=0.45394>0.0675; C=0.38257>0.1475",
+      "metrics": {
+        "W": 0.45318,
+        "X": 0.5602,
+        "dX": 0.91202,
+        "S": 0.56792,
+        "D": 0.45394,
+        "C": 0.38257
+      }
+    },
+    {
+      "family": "R5_slab_faults_gaze_drift",
+      "name": "R5_slab_faults_gaze_drift_s0",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 7.19,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.45048,
+        "X": 0.59634,
+        "dX": 0.93643,
+        "S": 0.58403,
+        "D": 0.46637,
+        "C": 0.45941
+      }
+    },
+    {
+      "family": "R5_slab_faults_gaze_drift",
+      "name": "R5_slab_faults_gaze_drift_s1",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 8.463,
+        "map_err": 1.1102230246251565e-16,
+        "cond_err": 0.0,
+        "W": 0.45549,
+        "X": 0.64351,
+        "dX": 1.0389,
+        "S": 0.59938,
+        "D": 0.48083,
+        "C": 0.37868
+      }
+    },
+    {
+      "family": "R5_slab_faults_gaze_drift",
+      "name": "R5_slab_faults_gaze_drift_s2",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 12.451,
+        "map_err": 1.6653345369377348e-16,
+        "cond_err": 0.0,
+        "W": 0.4599,
+        "X": 0.65487,
+        "dX": 1.06173,
+        "S": 0.58251,
+        "D": 0.47474,
+        "C": 0.41823
+      }
+    },
+    {
+      "family": "R5_slab_faults_gaze_drift",
+      "name": "R5_slab_faults_gaze_drift_s3",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 8.725,
+        "map_err": 2.220446049250313e-16,
+        "cond_err": 0.0,
+        "W": 0.45869,
+        "X": 0.6816,
+        "dX": 1.09852,
+        "S": 0.60942,
+        "D": 0.49797,
+        "C": 0.44575
+      }
+    },
+    {
+      "family": "R5_slab_faults_gaze_drift",
+      "name": "R5_slab_faults_gaze_drift_regime_sla",
+      "passed": false,
+      "detail": "W=0.45614>0.0468; X=0.64408>0.205; dX=1.03390>0.382; S=0.59384>0.0473; D=0.47998>0.0675; C=0.42552>0.1475",
+      "metrics": {
+        "W": 0.45614,
+        "X": 0.64408,
+        "dX": 1.0339,
+        "S": 0.59384,
+        "D": 0.47998,
+        "C": 0.42552
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_W",
+      "passed": false,
+      "detail": "pooled=0.46350 (lim 0.0433, hr -970.4%); max_regime=0.50482 (lim 0.0468, hr -978.7%)",
+      "metrics": {
+        "pooled": 0.463504,
+        "pooled_limit": 0.0433,
+        "pooled_headroom_pct": -970.45,
+        "max_regime": 0.504816,
+        "regime_limit": 0.0468,
+        "regime_headroom_pct": -978.67
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_X",
+      "passed": false,
+      "detail": "pooled=0.70558 (lim 0.1955, hr -260.9%); max_regime=0.98509 (lim 0.205, hr -380.5%)",
+      "metrics": {
+        "pooled": 0.705576,
+        "pooled_limit": 0.1955,
+        "pooled_headroom_pct": -260.91,
+        "max_regime": 0.985088,
+        "regime_limit": 0.205,
+        "regime_headroom_pct": -380.53
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_dX",
+      "passed": false,
+      "detail": "pooled=1.12495 (lim 0.371, hr -203.2%); max_regime=1.55790 (lim 0.382, hr -307.8%)",
+      "metrics": {
+        "pooled": 1.124948,
+        "pooled_limit": 0.371,
+        "pooled_headroom_pct": -203.22,
+        "max_regime": 1.557901,
+        "regime_limit": 0.382,
+        "regime_headroom_pct": -307.83
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_S",
+      "passed": false,
+      "detail": "pooled=0.61991 (lim 0.0438, hr -1315.3%); max_regime=0.71969 (lim 0.0473, hr -1421.5%)",
+      "metrics": {
+        "pooled": 0.619906,
+        "pooled_limit": 0.0438,
+        "pooled_headroom_pct": -1315.31,
+        "max_regime": 0.719686,
+        "regime_limit": 0.0473,
+        "regime_headroom_pct": -1421.53
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_D",
+      "passed": false,
+      "detail": "pooled=0.50464 (lim 0.0625, hr -707.4%); max_regime=0.65693 (lim 0.0675, hr -873.2%)",
+      "metrics": {
+        "pooled": 0.504643,
+        "pooled_limit": 0.0625,
+        "pooled_headroom_pct": -707.43,
+        "max_regime": 0.656929,
+        "regime_limit": 0.0675,
+        "regime_headroom_pct": -873.23
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_C",
+      "passed": false,
+      "detail": "pooled=0.46978 (lim 0.139, hr -238.0%); max_regime=0.60726 (lim 0.1475, hr -311.7%)",
+      "metrics": {
+        "pooled": 0.469785,
+        "pooled_limit": 0.139,
+        "pooled_headroom_pct": -237.97,
+        "max_regime": 0.607256,
+        "regime_limit": 0.1475,
+        "regime_headroom_pct": -311.7
+      }
+    },
+    {
+      "family": "determinism_replay",
+      "name": "replay_subject_0",
+      "passed": true,
+      "detail": "Exact replay determinism <= 1e-12",
+      "metrics": {
+        "W": 0.0,
+        "M": 0.0,
+        "O": 0.0,
+        "X": 0.0,
+        "C": 0.0
+      }
+    },
+    {
+      "family": "probe_immutability_and_resources",
+      "name": "probe_metadata_final",
+      "passed": true,
+      "detail": "eval_mode=True; Frozen probe parameters and buffers intact"
+    },
+    {
+      "family": "probe_immutability_and_resources",
+      "name": "memory_budget",
+      "passed": true,
+      "detail": "total_peak_rss=1476.9 MiB (verifier=660.3, worker=816.5, limit=3072)",
+      "metrics": {
+        "total_mib": 1476.88,
+        "verifier_mib": 660.34,
+        "worker_mib": 816.54
+      }
+    },
+    {
+      "family": "probe_immutability_and_resources",
+      "name": "wall_time_budget",
+      "passed": true,
+      "detail": "elapsed=262.23s (limit=600s)",
+      "metrics": {
+        "elapsed_sec": 262.23
+      }
+    }
+  ]
+}

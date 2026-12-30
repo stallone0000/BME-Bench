@@ -1,0 +1,56 @@
+--- before-worker-fix.py	2026-12-30 10:30:14.062886402 +0800
++++ /data/shared/benchmarks/bme-bench/tasks/bme-123-ieeetmc-radarode-an-ode-embedded-d/tests/verify_blind.py	2026-12-30 10:30:14.077332273 +0800
+@@ -9,6 +9,7 @@
+ import shutil
+ import tempfile
+ import time
++from threading import Lock
+ from concurrent.futures import ThreadPoolExecutor
+ from pathlib import Path
+ 
+@@ -147,11 +148,18 @@
+     os.replace(rew_tmp, out_dir / "reward.txt")
+ 
+ 
++# Process.start polls all outstanding children during cleanup. A competing
++# join must not read the same fork-server status pipe at the same time.
++# Serialize only process bookkeeping. Acquisition and inference stay parallel.
++_process_lock = Lock()
++
++
+ def run_session(ctx, staged, empty, kernel, epochs):
+     # Fork from a clean server that has never loaded the simulator or truth.
+     parent, child = ctx.Pipe()
+     proc = ctx.Process(target=infer, args=(staged, empty, child))
+-    proc.start()
++    with _process_lock:
++        proc.start()
+     child.close()
+     rows = []
+     offset = 0
+@@ -171,16 +179,18 @@
+             rows.append(beats)
+             offset += n
+         rss = int.from_bytes(parent.recv_bytes(8), "little")
+-        proc.join()
+-        if proc.exitcode != 0:
+-            raise RuntimeError("Worker exited abnormally")
++        with _process_lock:
++            proc.join()
++            if proc.exitcode != 0:
++                raise RuntimeError(f"Worker exited with status {proc.exitcode}")
+         return np.vstack(rows), rss
+     finally:
+         parent.close()
+-        if proc.is_alive():
+-            proc.kill()
+-        proc.join()
+-        proc.close()
++        with _process_lock:
++            if proc.is_alive():
++                proc.kill()
++            proc.join()
++            proc.close()
+ 
+ 
+ def main():

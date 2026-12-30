@@ -1,0 +1,18 @@
+/tmp/tmp.5OAJllcfh2/engine.py:15: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  d, k = map(torch.from_numpy, (raw['depth'], raw['K']))
+Traceback (most recent call last):
+  File "/tmp/tmp.5OAJllcfh2/worker.py", line 15, in <module>
+    output=engine.estimate(raw)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.5OAJllcfh2/engine.py", line 59, in estimate
+    coarse = Matching()(f)
+             ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.5OAJllcfh2/models/matching.py", line 22, in forward
+    raise NotImplementedError("complete Matching.forward")
+NotImplementedError: complete Matching.forward

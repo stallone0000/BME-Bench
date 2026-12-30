@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(basename "$(realpath ../..)")
+task=$(realpath ../../../../tasks/$id)
+mode=$1
+mkdir -p "$mode"
+sol=$task/solution
+if [ "$mode" = previous_oracle ]; then sol=$(realpath ../../a-controls/previous_oracle); fi
+docker run --rm --network none --cpus 2 --memory 3g --memory-swap 3g -v "$task/tests:/tests:ro" -v "$sol:/solution:ro" -v "$PWD/..:/private:ro" -v "$PWD/$mode:/logs/verifier" -e MODE="$mode" bmebench-a-$id:dev bash -ec '
+case "$MODE" in
+oracle|previous_oracle) bash /solution/solve.sh;;
+multistart) sed -i "/^# Extension point/q" trajectory.py; sed "s/range(100)/range(500)/" /private/strong.py >>trajectory.py;;
+strong|static) sed -i "/^# Extension point/q" trajectory.py; cat /private/$MODE.py >>trajectory.py;;
+bypass) cp /private/bypass.py trajectory.py; python3 -m py_compile trajectory.py;;
+nop) ;;
+esac
+bash /tests/test.sh' >"$mode/output.log"

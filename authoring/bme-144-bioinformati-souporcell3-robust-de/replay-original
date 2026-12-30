@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+a=$(cd "$(dirname "$0")" && pwd)
+id=$(basename "$a")
+t="$a/r1-archive/task"
+mode=$1
+dest="$a/r2-results/$2"
+mkdir -p "$dest"
+cp -r "$t/tests" "$dest/"
+tests="$dest/tests"
+if [[ -n ${3:-} ]]; then
+    sed -i "s/^BASE_SEED = .*/BASE_SEED = $3/" "$tests/hidden_suite.py"
+fi
+src="$a/a-controls/$mode"
+[[ "$mode" == oracle ]] && src="$t/solution"
+cp -r "$src" "$dest/submission"
+(cd "$dest"; sha256sum submission/* tests/* > digests)
+name="bme144-r2-$2-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 1' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none -v "$t/environment/bridge.py:/workspace/bridge.py:ro" -v "$t/environment/smoke.py:/workspace/smoke.py:ro" --memory 4g --memory-swap 4g --name "$name" \
+    -v "$tests:/tests:ro" -v "$dest:/logs/verifier" -v "$dest/submission:/solution:ro" \
+    "bmebench-a-$id:r2" bash -ec '
+    bash /solution/solve.sh
+    python3 smoke.py
+    time /tests/test.sh
+    cat /logs/verifier/reward.txt
+    tail -16 /logs/verifier/results.json' 2>&1 | tee "$dest/run.log"

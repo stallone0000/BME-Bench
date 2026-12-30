@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+d="$a/../../tasks/$(basename "$a")"
+p="$a/runs/r2/transfer"
+mkdir -p "$p"
+cp -r "$d/tests" "$p/"
+python3 - "$p" <<'PY'
+from pathlib import Path
+import sys,secrets,re,json
+root=Path(sys.argv[1])
+p=root/'tests/phantom_suite.py'
+seeds=[secrets.randbits(32) for _ in range(2)]
+(root/'roots.json').write_text(json.dumps(seeds))
+s=re.sub(r'(?m)^SEED = .*$',f'SEED = {seeds[0]}',p.read_text())
+s=s.replace('    # Regional delay',f'''    # Prospective paired change in tissue contrast and regional contraction.
+    load = np.random.default_rng([{seeds[1]},regime,seq_idx])
+    contrast = load.uniform(.94,1.06,N)
+    a_true *= contrast
+    peak = np.clip(peak*contrast,.04,1.)
+    # Regional delay''').replace('    d_true = A','    peak_d *= load.uniform(.9,1.1,(M,1))\n    d_true = A').replace('    s_true = np.exp(S[:,:,None]*','    s_true = np.exp(load.uniform(.9,1.1,(M,1))*S[:,:,None]*')
+p.write_text(s)
+PY
+TESTDIR="$p/tests" "$a/check2" transfer oracle

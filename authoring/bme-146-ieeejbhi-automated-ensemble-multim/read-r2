@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+import sys,json,pathlib
+for arg in sys.argv[1:]:
+ d=json.loads((pathlib.Path(__file__).parent/'runs-r2'/arg/'results.json').read_text())
+ print(arg,d['counts'],d.get('resources',''))
+ for c in d['cases']:
+    if c['name'].endswith(('_pooled','_every_regime')):
+        x=c['detail']
+        val=x.get("value",x.get("pooled_rms",x.get("worst_rms")))
+        print(c['name'],round(val,6),round(100*(1-val/x['limit']),2))
+    elif not c['passed'] or 'mass_constraints' in c['name']: print(c['name'],str(c['detail'])[:1300])

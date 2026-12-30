@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+t=$(realpath ../../../tasks/bme-113-cell-perturb-multimodal-a-platform)
+name=$1
+mkdir -p "$name/logs"
+cp -r "$t/environment/processing" "$name/"
+for mod in registration spot_decoding; do
+ if test -f "$name/$mod.py"; then cp "$name/$mod.py" "$name/processing/"; fi
+done
+docker run --rm --network none --cpus 2 --memory 4g -v "$t/tests:/tests:ro" -v "$PWD/$name:/workspace:ro" -v "$PWD/$name/logs:/logs/verifier" bmebench-base-compbio-gpu:arm64 bash /tests/test.sh
+head -6 "$name/logs/results.json"

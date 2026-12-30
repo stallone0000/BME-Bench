@@ -1,0 +1,5 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+docker build --network=none -t "bmebench-a-$id:r2" "$a/../../tasks/$id/environment" 2>&1 | tee "$a/runs/r2/build.log"

@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+cd /workspace
+cat >>core/preprocessing.py <<'PY'
+
+
+def recover_input(data):
+    y = np.maximum(np.median(data['panel'],1),0)
+    y[:,0] = 0
+    return y/y.max(-1,keepdims=True)
+PY
+cat >>core/roi_fit.py <<'PY'
+
+
+def fit_scan(data, arterial):
+    f,v,d,s = np.moveaxis(data['prior'],-1,0)
+    one = np.ones_like(f)
+    return np.stack([f.clip(4,125),v.clip(.25,12),12*one,one,d.clip(0,6),s.clip(0,1),.1*one],-1)
+PY

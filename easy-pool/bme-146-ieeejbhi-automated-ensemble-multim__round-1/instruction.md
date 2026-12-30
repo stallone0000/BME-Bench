@@ -1,0 +1,10 @@
+# Causal multimodal lesion triage and cross-modal capture-uncertainty audit
+
+A clinical quality team operates a six-class skin lesion decision system that fuses clinical charts with smartphone or dermatoscopic lesion images through a five-member ensemble. Deployment faces two coupled challenges:
+
+1. **Multi-day causal clinic triage under non-stationary drift and irreversible imaging capacity**: Patients arrive in sequential daily clinic batches with clinical charts available first. Acquiring a lesion image permanently consumes one slot from a finite shift-wide imaging budget and daily scanner capacity. Histopathology adjudication labels arrive with a multi-day delay, while capture hardware, symptom completeness, and malignancy prevalence can shift abruptly mid-shift. The system must adapt ensemble weights online, allocate scarce imaging slots causally by value of information, emit calibrated diagnostic probabilities, and construct adaptive conformal diagnosis sets that preserve coverage and malignant safety without inflating set size.
+2. **Baseline-referenced multimodal attribution and capped cross-modal capture-uncertainty review**: For audited lesions with a weighted population of plausible paired captures, the system must compute exact path-integrated evidence relative to a lesion-specific healthy-skin and reference-chart baseline, and compress the uncertainty distribution to a bounded sparse clinician review console preserving diagnostic, risk-tail, spatial-evidence, chart-evidence, and cross-modal covariance structure.
+
+Complete the calibration, causal triage session, and panel reduction code in `/workspace/src/ensemble.py` and the baseline-referenced explanation code in `/workspace/src/interpretability_vision.py`. The frozen inference pipeline calls both modules directly. Keep all existing entry points unchanged. Follow `/workspace/CONTRACT.md` for exact mathematical definitions, causal invariants, tolerances, and resource limits.
+
+Use `python3 smoke.py` in `/workspace` for a minimal interface check. Work offline on CPU. All examinations are synthetic and intended for model validation only.

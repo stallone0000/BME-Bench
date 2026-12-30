@@ -1,0 +1,29 @@
+#!/bin/bash
+set -eu
+r=$(dirname "$(realpath "$0")")
+a=$(dirname "$r")
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+cd "$t"
+python3 - "$@" <<'PY'
+import pathlib,sys
+assert len(sys.argv)==13
+p=pathlib.Path('tests/verify.py')
+c=pathlib.Path('environment/CONTRACT.md')
+s=p.read_text()
+doc=c.read_text()
+for name,lim in zip(['POOLED','REGIME'],[sys.argv[1:7],sys.argv[7:13]]):
+    limits=dict(zip(['bold','amp','temp','conn','echo','peak'],map(float,lim)))
+    i=s.index(name+'_CEILINGS = {')
+    j=s.index('}',i)
+    s=s[:i]+name+'_CEILINGS = {\n'+''.join(f'    "{k}": {v},\n' for k,v in limits.items())+s[j:]
+    label='Pooled' if name=='POOLED' else 'Every regime'
+    i=doc.index('| '+label+' |')
+    j=doc.index('\n',i)
+    doc=doc[:i]+'| '+label+' | '+' | '.join(map(str,limits.values()))+' |'+doc[j:]
+p.write_text(s)
+c.write_text(doc)
+PY
+python3 "$r/audit_public.py"
+docker build -t "bmebench-a-$id:r2" environment > "$r/build-final.log" 2>&1
+docker run --rm --network none --cpus 2 --memory 4g "bmebench-a-$id:r2" python3 smoke.py > "$r/smoke.log"

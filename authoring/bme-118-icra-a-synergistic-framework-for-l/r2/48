@@ -1,0 +1,30 @@
+cp wbc/control_node.py /tmp/control_before_budget.py
+python3 - <<'PY'
+from pathlib import Path
+p=Path('wbc/control_node.py')
+s=p.read_text().replace('            _, dose = _heat(self._temperature, self._exposure, middle)\n            safe = (middle - .035 * dose >= 4.33) & (dose <= 76.)','''            temperature, dose = _heat(self._temperature, self._exposure, middle)
+            cooling = temperature * .82**np.arange(1, 13)[:, None]
+            committed = np.sum((np.maximum(0., cooling - .55) / .45)**2, axis=0)
+            safe = (middle - .035 * dose >= 4.40) & (dose + committed <= 76.)''')
+s=s.replace('        residual = np.r_[tip_error, aim_error, self._smooth * (step - self._previous),\n                         .30 * step, .22 * command / LIMIT]','''        scaled_command = command / LIMIT
+        near_limit = np.maximum(0., np.abs(scaled_command) - .68)
+        residual = np.r_[1.10 * tip_error, aim_error, self._smooth * (step - self._previous),
+                         .30 * step, .35 * scaled_command, 1.8 * near_limit]''')
+s=s.replace('position_limit = .82 if','position_limit = .71 if')
+s=s.replace('        jacobian = np.vstack((jac[-1], aim_jac, np.diag(self._smooth),\n                              .30 * np.eye(9), .22 * np.diag(RATE / LIMIT)))','''        limit_gradient = np.sign(command) * (near_limit > 0.) * RATE / LIMIT
+        jacobian = np.vstack((1.10 * jac[-1], aim_jac, np.diag(self._smooth),
+                              .30 * np.eye(9), .35 * np.diag(RATE / LIMIT),
+                              1.8 * np.diag(limit_gradient)))''')
+s=s.replace('        self._thermal_goal = 8.55 + np.clip(.45 * (self._temperature - .85), -.15, .65)\n        self._thermal_weight = .37 + .25 * np.clip(self._temperature - .7, 0., 2.)','''        # Divide remaining exposure by the possible remaining intervals. The
+        # equivalent steady temperature is a soft target, with stricter
+        # demand once a sphere has used a substantial part of its budget.
+        dose_rate = np.maximum(0., 70. - self._exposure) / max(12, 118 - frame.k)
+        equilibrium = np.minimum(.84, .55 + .45 * np.sqrt(dose_rate))
+        self._thermal_goal = 8. - 3. * np.log(equilibrium) + np.clip(
+            .55 * (self._temperature - equilibrium), -.12, .90)
+        self._thermal_weight = (.42 + .34 * np.clip(self._temperature - .7, 0., 2.)
+                                + 1.45 * np.clip((self._exposure - 26.) / 44., 0., 1.))''')
+p.write_text(s)
+PY
+python3 smoke.py
+OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace python3 /tmp/check_probe.py 4 .045 8.5 .008 4.5 .2 debug

@@ -1,0 +1,11 @@
+            if blur < .3:
+                support = (left[1]*right[1]/weight[1].square()).clamp(0,1)
+                g = lambda t: torch.from_numpy(gaussian(t.numpy(),2.0))
+                err[0] -= g(support*err[0])/g(support).clamp_min(.05)
+                reliability = .08/(.01+g(err[0]**2))
+                grad[:,0] *= reliability.sqrt()
+                err[0] *= reliability.sqrt()
+                avg = .5*(left[0]+right[0])
+                scale = torch.rsqrt(1.+avg.square()*8)
+                grad[:,0] *= scale
+                err[0] *= scale

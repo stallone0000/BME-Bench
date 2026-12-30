@@ -1,0 +1,944 @@
+{
+  "counts": {
+    "total": 19,
+    "pass": 19,
+    "fail": 0
+  },
+  "reward": 1.0,
+  "families": {
+    "F01_source_and_build": {
+      "pass": 2,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F02_adversarial_edge_and_underflow": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F03_causality_and_stream_isolation": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F04_memory_and_runtime_budget": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F05_suite12_numerical": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F06_R01_germline_indel_flanks": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F07_R02_somatic_subclone_emergence": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F08_R03_str_tandem_repeat_locus": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F09_R04_deep_underflow_long_reads": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F10_R05_masked_N_ambiguous_panel": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F11_R06_tight_cache_eviction": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F12_R07_multimodal_length_stragglers": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F13_R08_cyclic_allele_recurrence": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F14_R09_homopolymer_duplicate_panel": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F15_R10_gradual_drift_turnover": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F16_R11_extreme_read_seam_edges": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F17_R12_compound_repeat_recombinants": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    },
+    "F18_pooled_suite_slas": {
+      "pass": 1,
+      "fail": 0,
+      "status": "pass"
+    }
+  },
+  "cases": [
+    {
+      "family": "F01_source_and_build",
+      "name": "source_integrity_and_antibypass",
+      "pass": true,
+      "detail": {
+        "errors": [],
+        "details": {
+          "tuningconfigs.hpp": {
+            "editable_regions": 1,
+            "editable_bytes": [
+              8278
+            ]
+          },
+          "pairhmm_kernels.cuh": {
+            "editable_regions": 2,
+            "editable_bytes": [
+              3651,
+              2087
+            ]
+          }
+        }
+      }
+    },
+    {
+      "family": "F01_source_and_build",
+      "name": "nvcc_clean_build",
+      "pass": true,
+      "detail": {
+        "returncode": 0,
+        "elapsed_sec": 9.59,
+        "stderr_tail": ""
+      }
+    },
+    {
+      "family": "F02_adversarial_edge_and_underflow",
+      "name": "edge_underflow_seam_N_dups",
+      "pass": true,
+      "detail": {
+        "run": {
+          "returncode": 0,
+          "timed_out": false,
+          "elapsed_sec": 1.2519,
+          "max_vmhwm_kib": 105408,
+          "max_gpu_kib": 184320,
+          "combined_mem_kib": 289728,
+          "cuda_device_seen": true
+        },
+        "stderr_tail": "CUDA device NVIDIA GB10 SM 12.1\n",
+        "resumed": 288,
+        "streams": 5,
+        "min_exp_seen": -1371,
+        "max_var_ext_seen": 534.815099773,
+        "checked_boundaries": 1064,
+        "checked_answers": 1566
+      }
+    },
+    {
+      "family": "F03_causality_and_stream_isolation",
+      "name": "zero_lookahead_and_stream_isolation",
+      "pass": true,
+      "detail": {
+        "zero_lookahead": true,
+        "stream_isolated": true
+      }
+    },
+    {
+      "family": "F04_memory_and_runtime_budget",
+      "name": "gpu_exec_runtime_and_3GiB_memory",
+      "pass": true,
+      "detail": {
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_sec": 14.3647,
+        "cuda_device_seen": true,
+        "max_vmhwm_kib": 105000,
+        "max_gpu_kib": 191488,
+        "combined_mem_kib": 296488,
+        "mem_limit_kib": 3145728,
+        "stderr_tail": "CUDA device NVIDIA GB10 SM 12.1\n"
+      }
+    },
+    {
+      "family": "F05_suite12_numerical",
+      "name": "all_miss_boundaries_and_complete_answers",
+      "pass": true,
+      "detail": {
+        "streams": 24,
+        "resumed": 14868,
+        "saved_cells": 282608782,
+        "checked_boundaries": 21568,
+        "checked_answers": 33398,
+        "min_exp_seen": -1229,
+        "max_var_ext_seen": 1181.01422851,
+        "max_ans_err": [
+          5.68434188608e-14,
+          9.23705556488e-14,
+          6.67910171614e-13,
+          1.6432100125e-10
+        ]
+      }
+    },
+    {
+      "family": "F06_R01_germline_indel_flanks",
+      "name": "regime_01_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 9732585,
+            "den": 127569360,
+            "value": 0.076292,
+            "ceiling": 0.0945,
+            "headroom_pct": 19.27,
+            "pass": true
+          },
+          "R": {
+            "num": 9787155,
+            "den": 127569360,
+            "value": 0.07672,
+            "ceiling": 0.0945,
+            "headroom_pct": 18.81,
+            "pass": true
+          },
+          "M": {
+            "num": 1672,
+            "den": 5092,
+            "value": 0.328358,
+            "ceiling": 0.405,
+            "headroom_pct": 18.92,
+            "pass": true
+          },
+          "S": {
+            "num": 5285130,
+            "den": 127569360,
+            "value": 0.041429,
+            "ceiling": 0.0512,
+            "headroom_pct": 19.08,
+            "pass": true
+          },
+          "W": {
+            "num": 9554595,
+            "den": 127569360,
+            "value": 0.074897,
+            "ceiling": 0.0946,
+            "headroom_pct": 20.83,
+            "pass": true
+          },
+          "C": {
+            "num": 64,
+            "den": 5092,
+            "value": 0.012569,
+            "ceiling": 0.0156,
+            "headroom_pct": 19.43,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F07_R02_somatic_subclone_emergence",
+      "name": "regime_02_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 7629312,
+            "den": 96897792,
+            "value": 0.078736,
+            "ceiling": 0.0945,
+            "headroom_pct": 16.68,
+            "pass": true
+          },
+          "R": {
+            "num": 7397568,
+            "den": 96897792,
+            "value": 0.076344,
+            "ceiling": 0.0945,
+            "headroom_pct": 19.21,
+            "pass": true
+          },
+          "M": {
+            "num": 1680,
+            "den": 5120,
+            "value": 0.328125,
+            "ceiling": 0.405,
+            "headroom_pct": 18.98,
+            "pass": true
+          },
+          "S": {
+            "num": 4032768,
+            "den": 96897792,
+            "value": 0.041619,
+            "ceiling": 0.0512,
+            "headroom_pct": 18.71,
+            "pass": true
+          },
+          "W": {
+            "num": 7655232,
+            "den": 96897792,
+            "value": 0.079003,
+            "ceiling": 0.0946,
+            "headroom_pct": 16.49,
+            "pass": true
+          },
+          "C": {
+            "num": 64,
+            "den": 5120,
+            "value": 0.0125,
+            "ceiling": 0.0156,
+            "headroom_pct": 19.87,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F08_R03_str_tandem_repeat_locus",
+      "name": "regime_03_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 10787182,
+            "den": 143762031,
+            "value": 0.075035,
+            "ceiling": 0.0945,
+            "headroom_pct": 20.6,
+            "pass": true
+          },
+          "R": {
+            "num": 11037159,
+            "den": 143762031,
+            "value": 0.076774,
+            "ceiling": 0.0945,
+            "headroom_pct": 18.76,
+            "pass": true
+          },
+          "M": {
+            "num": 1640,
+            "den": 5120,
+            "value": 0.320312,
+            "ceiling": 0.405,
+            "headroom_pct": 20.91,
+            "pass": true
+          },
+          "S": {
+            "num": 5828109,
+            "den": 143762031,
+            "value": 0.04054,
+            "ceiling": 0.0512,
+            "headroom_pct": 20.82,
+            "pass": true
+          },
+          "W": {
+            "num": 10576811,
+            "den": 143762031,
+            "value": 0.073572,
+            "ceiling": 0.0946,
+            "headroom_pct": 22.23,
+            "pass": true
+          },
+          "C": {
+            "num": 64,
+            "den": 5120,
+            "value": 0.0125,
+            "ceiling": 0.0156,
+            "headroom_pct": 19.87,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F09_R04_deep_underflow_long_reads",
+      "name": "regime_04_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 18900413,
+            "den": 250149046,
+            "value": 0.075557,
+            "ceiling": 0.0945,
+            "headroom_pct": 20.05,
+            "pass": true
+          },
+          "R": {
+            "num": 19167799,
+            "den": 250149046,
+            "value": 0.076626,
+            "ceiling": 0.0945,
+            "headroom_pct": 18.91,
+            "pass": true
+          },
+          "M": {
+            "num": 1672,
+            "den": 5124,
+            "value": 0.326308,
+            "ceiling": 0.405,
+            "headroom_pct": 19.43,
+            "pass": true
+          },
+          "S": {
+            "num": 10439982,
+            "den": 250149046,
+            "value": 0.041735,
+            "ceiling": 0.0512,
+            "headroom_pct": 18.49,
+            "pass": true
+          },
+          "W": {
+            "num": 18757277,
+            "den": 250149046,
+            "value": 0.074984,
+            "ceiling": 0.0946,
+            "headroom_pct": 20.74,
+            "pass": true
+          },
+          "C": {
+            "num": 64,
+            "den": 5124,
+            "value": 0.01249,
+            "ceiling": 0.0156,
+            "headroom_pct": 19.93,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F10_R05_masked_N_ambiguous_panel",
+      "name": "regime_05_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 8309581,
+            "den": 109348253,
+            "value": 0.075992,
+            "ceiling": 0.0945,
+            "headroom_pct": 19.59,
+            "pass": true
+          },
+          "R": {
+            "num": 8569764,
+            "den": 109348253,
+            "value": 0.078371,
+            "ceiling": 0.0945,
+            "headroom_pct": 17.07,
+            "pass": true
+          },
+          "M": {
+            "num": 1682,
+            "den": 5120,
+            "value": 0.328516,
+            "ceiling": 0.405,
+            "headroom_pct": 18.89,
+            "pass": true
+          },
+          "S": {
+            "num": 4382315,
+            "den": 109348253,
+            "value": 0.040077,
+            "ceiling": 0.0512,
+            "headroom_pct": 21.73,
+            "pass": true
+          },
+          "W": {
+            "num": 8664593,
+            "den": 109348253,
+            "value": 0.079239,
+            "ceiling": 0.0946,
+            "headroom_pct": 16.24,
+            "pass": true
+          },
+          "C": {
+            "num": 64,
+            "den": 5120,
+            "value": 0.0125,
+            "ceiling": 0.0156,
+            "headroom_pct": 19.87,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F11_R06_tight_cache_eviction",
+      "name": "regime_06_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 9147600,
+            "den": 121663322,
+            "value": 0.075188,
+            "ceiling": 0.0945,
+            "headroom_pct": 20.44,
+            "pass": true
+          },
+          "R": {
+            "num": 9238350,
+            "den": 121663322,
+            "value": 0.075934,
+            "ceiling": 0.0945,
+            "headroom_pct": 19.65,
+            "pass": true
+          },
+          "M": {
+            "num": 1636,
+            "den": 5120,
+            "value": 0.319531,
+            "ceiling": 0.405,
+            "headroom_pct": 21.1,
+            "pass": true
+          },
+          "S": {
+            "num": 4915262,
+            "den": 121663322,
+            "value": 0.040401,
+            "ceiling": 0.0512,
+            "headroom_pct": 21.09,
+            "pass": true
+          },
+          "W": {
+            "num": 8901970,
+            "den": 121663322,
+            "value": 0.073169,
+            "ceiling": 0.0946,
+            "headroom_pct": 22.65,
+            "pass": true
+          },
+          "C": {
+            "num": 64,
+            "den": 5120,
+            "value": 0.0125,
+            "ceiling": 0.0156,
+            "headroom_pct": 19.87,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F12_R07_multimodal_length_stragglers",
+      "name": "regime_07_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 9559099,
+            "den": 128365622,
+            "value": 0.074468,
+            "ceiling": 0.0945,
+            "headroom_pct": 21.2,
+            "pass": true
+          },
+          "R": {
+            "num": 9700779,
+            "den": 128365622,
+            "value": 0.075571,
+            "ceiling": 0.0945,
+            "headroom_pct": 20.03,
+            "pass": true
+          },
+          "M": {
+            "num": 1640,
+            "den": 5120,
+            "value": 0.320312,
+            "ceiling": 0.405,
+            "headroom_pct": 20.91,
+            "pass": true
+          },
+          "S": {
+            "num": 5345890,
+            "den": 128365622,
+            "value": 0.041646,
+            "ceiling": 0.0512,
+            "headroom_pct": 18.66,
+            "pass": true
+          },
+          "W": {
+            "num": 9445755,
+            "den": 128365622,
+            "value": 0.073585,
+            "ceiling": 0.0946,
+            "headroom_pct": 22.21,
+            "pass": true
+          },
+          "C": {
+            "num": 64,
+            "den": 5120,
+            "value": 0.0125,
+            "ceiling": 0.0156,
+            "headroom_pct": 19.87,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F13_R08_cyclic_allele_recurrence",
+      "name": "regime_08_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 7434386,
+            "den": 98525216,
+            "value": 0.075457,
+            "ceiling": 0.0945,
+            "headroom_pct": 20.15,
+            "pass": true
+          },
+          "R": {
+            "num": 7501169,
+            "den": 98525216,
+            "value": 0.076135,
+            "ceiling": 0.0945,
+            "headroom_pct": 19.43,
+            "pass": true
+          },
+          "M": {
+            "num": 1638,
+            "den": 5120,
+            "value": 0.319922,
+            "ceiling": 0.405,
+            "headroom_pct": 21.01,
+            "pass": true
+          },
+          "S": {
+            "num": 3977036,
+            "den": 98525216,
+            "value": 0.040366,
+            "ceiling": 0.0512,
+            "headroom_pct": 21.16,
+            "pass": true
+          },
+          "W": {
+            "num": 7275801,
+            "den": 98525216,
+            "value": 0.073847,
+            "ceiling": 0.0946,
+            "headroom_pct": 21.94,
+            "pass": true
+          },
+          "C": {
+            "num": 64,
+            "den": 5120,
+            "value": 0.0125,
+            "ceiling": 0.0156,
+            "headroom_pct": 19.87,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F14_R09_homopolymer_duplicate_panel",
+      "name": "regime_09_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 9748530,
+            "den": 131532786,
+            "value": 0.074115,
+            "ceiling": 0.0945,
+            "headroom_pct": 21.57,
+            "pass": true
+          },
+          "R": {
+            "num": 9882174,
+            "den": 131532786,
+            "value": 0.075131,
+            "ceiling": 0.0945,
+            "headroom_pct": 20.5,
+            "pass": true
+          },
+          "M": {
+            "num": 1658,
+            "den": 5228,
+            "value": 0.317138,
+            "ceiling": 0.405,
+            "headroom_pct": 21.69,
+            "pass": true
+          },
+          "S": {
+            "num": 5390910,
+            "den": 131532786,
+            "value": 0.040985,
+            "ceiling": 0.0512,
+            "headroom_pct": 19.95,
+            "pass": true
+          },
+          "W": {
+            "num": 9596826,
+            "den": 131532786,
+            "value": 0.072961,
+            "ceiling": 0.0946,
+            "headroom_pct": 22.87,
+            "pass": true
+          },
+          "C": {
+            "num": 64,
+            "den": 5228,
+            "value": 0.012242,
+            "ceiling": 0.0156,
+            "headroom_pct": 21.53,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F15_R10_gradual_drift_turnover",
+      "name": "regime_10_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 9942195,
+            "den": 128231085,
+            "value": 0.077533,
+            "ceiling": 0.0945,
+            "headroom_pct": 17.95,
+            "pass": true
+          },
+          "R": {
+            "num": 9650730,
+            "den": 128231085,
+            "value": 0.07526,
+            "ceiling": 0.0945,
+            "headroom_pct": 20.36,
+            "pass": true
+          },
+          "M": {
+            "num": 1678,
+            "den": 5120,
+            "value": 0.327734,
+            "ceiling": 0.405,
+            "headroom_pct": 19.08,
+            "pass": true
+          },
+          "S": {
+            "num": 5252745,
+            "den": 128231085,
+            "value": 0.040963,
+            "ceiling": 0.0512,
+            "headroom_pct": 19.99,
+            "pass": true
+          },
+          "W": {
+            "num": 9513540,
+            "den": 128231085,
+            "value": 0.074191,
+            "ceiling": 0.0946,
+            "headroom_pct": 21.57,
+            "pass": true
+          },
+          "C": {
+            "num": 64,
+            "den": 5120,
+            "value": 0.0125,
+            "ceiling": 0.0156,
+            "headroom_pct": 19.87,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F16_R11_extreme_read_seam_edges",
+      "name": "regime_11_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 14696276,
+            "den": 195861624,
+            "value": 0.075034,
+            "ceiling": 0.0945,
+            "headroom_pct": 20.6,
+            "pass": true
+          },
+          "R": {
+            "num": 14871264,
+            "den": 195861624,
+            "value": 0.075927,
+            "ceiling": 0.0945,
+            "headroom_pct": 19.65,
+            "pass": true
+          },
+          "M": {
+            "num": 3328,
+            "den": 10272,
+            "value": 0.323988,
+            "ceiling": 0.405,
+            "headroom_pct": 20.0,
+            "pass": true
+          },
+          "S": {
+            "num": 8033152,
+            "den": 195861624,
+            "value": 0.041014,
+            "ceiling": 0.0512,
+            "headroom_pct": 19.89,
+            "pass": true
+          },
+          "W": {
+            "num": 14444464,
+            "den": 195861624,
+            "value": 0.073748,
+            "ceiling": 0.0946,
+            "headroom_pct": 22.04,
+            "pass": true
+          },
+          "C": {
+            "num": 128,
+            "den": 10272,
+            "value": 0.012461,
+            "ceiling": 0.0156,
+            "headroom_pct": 20.12,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F17_R12_compound_repeat_recombinants",
+      "name": "regime_12_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 9225840,
+            "den": 123778320,
+            "value": 0.074535,
+            "ceiling": 0.0945,
+            "headroom_pct": 21.13,
+            "pass": true
+          },
+          "R": {
+            "num": 9295920,
+            "den": 123778320,
+            "value": 0.075101,
+            "ceiling": 0.0945,
+            "headroom_pct": 20.53,
+            "pass": true
+          },
+          "M": {
+            "num": 1644,
+            "den": 5240,
+            "value": 0.31374,
+            "ceiling": 0.405,
+            "headroom_pct": 22.53,
+            "pass": true
+          },
+          "S": {
+            "num": 4974960,
+            "den": 123778320,
+            "value": 0.040192,
+            "ceiling": 0.0512,
+            "headroom_pct": 21.5,
+            "pass": true
+          },
+          "W": {
+            "num": 9468240,
+            "den": 123778320,
+            "value": 0.076494,
+            "ceiling": 0.0946,
+            "headroom_pct": 19.14,
+            "pass": true
+          },
+          "C": {
+            "num": 64,
+            "den": 5240,
+            "value": 0.012214,
+            "ceiling": 0.0156,
+            "headroom_pct": 21.71,
+            "pass": true
+          }
+        }
+      }
+    },
+    {
+      "family": "F18_pooled_suite_slas",
+      "name": "pooled_6_metric_slas",
+      "pass": true,
+      "detail": {
+        "metrics": {
+          "L": {
+            "num": 125112999,
+            "den": 1655684457,
+            "value": 0.075566,
+            "ceiling": 0.093,
+            "headroom_pct": 18.75,
+            "pass": true
+          },
+          "R": {
+            "num": 126099831,
+            "den": 1655684457,
+            "value": 0.076162,
+            "ceiling": 0.093,
+            "headroom_pct": 18.11,
+            "pass": true
+          },
+          "M": {
+            "num": 21568,
+            "den": 66796,
+            "value": 0.322894,
+            "ceiling": 0.398,
+            "headroom_pct": 18.87,
+            "pass": true
+          },
+          "S": {
+            "num": 67858259,
+            "den": 1655684457,
+            "value": 0.040985,
+            "ceiling": 0.0504,
+            "headroom_pct": 18.68,
+            "pass": true
+          },
+          "W": {
+            "num": 123855104,
+            "den": 1655684457,
+            "value": 0.074806,
+            "ceiling": 0.093,
+            "headroom_pct": 19.56,
+            "pass": true
+          },
+          "C": {
+            "num": 832,
+            "den": 66796,
+            "value": 0.012456,
+            "ceiling": 0.0153,
+            "headroom_pct": 18.59,
+            "pass": true
+          }
+        }
+      }
+    }
+  ]
+}

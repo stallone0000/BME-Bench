@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+cd /workspace
+sed -i '/^    def audit/,$d' att_mil.py
+cat /controls/functional >> att_mil.py
+sed -n '/^    def allocate/,$p' /solution/extension >> att_mil.py

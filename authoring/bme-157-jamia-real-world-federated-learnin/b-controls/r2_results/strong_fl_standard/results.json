@@ -1,0 +1,181 @@
+{
+  "counts": {
+    "total": 21,
+    "pass": 11,
+    "fail": 10
+  },
+  "families": {
+    "integrity_and_immutability": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "unit_seg_check_hazards": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "unit_federation_crypto_and_agg": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "unit_ensemble_and_metrics": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "six_deployments_fl_and_audit": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "quantitative_sla_matrix": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "reproducibility_and_resources": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2
+    }
+  },
+  "cases": [
+    {
+      "id": "local_backend_sha256",
+      "family": "integrity_and_immutability",
+      "passed": true,
+      "detail": "sha256=2d389c4e3a41a644... expected=2d389c4e3a41a644..."
+    },
+    {
+      "id": "contract_sha256",
+      "family": "integrity_and_immutability",
+      "passed": true,
+      "detail": "sha256=a6a4f9ffcdc59609... expected=a6a4f9ffcdc59609..."
+    },
+    {
+      "id": "smoke_sha256",
+      "family": "integrity_and_immutability",
+      "passed": true,
+      "detail": "sha256=a6d709dd47a3842b... expected=a6d709dd47a3842b..."
+    },
+    {
+      "id": "quarantine_and_accept_sets",
+      "family": "unit_seg_check_hazards",
+      "passed": true,
+      "detail": "accepted=['case_cyclic', 'case_split'], quarantined=10/10"
+    },
+    {
+      "id": "cyclic_remap_and_split_merge",
+      "family": "unit_seg_check_hazards",
+      "passed": true,
+      "detail": "exact_cyclic=True, exact_split=True"
+    },
+    {
+      "id": "dataset_json_and_sidecars",
+      "family": "unit_seg_check_hazards",
+      "passed": true,
+      "detail": "numTraining=2, sidecars=True"
+    },
+    {
+      "id": "unit_federation_exception",
+      "family": "unit_federation_crypto_and_agg",
+      "passed": false,
+      "detail": "Exception: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 277, in run_family_unit_federation\n    from fedrad.nnunet_federated.run_nnunet_federated import (\n  File \"/workspace/fedrad/nnunet_federated/run_nnunet_federated.py\", line 20, in <module>\n    from fedrad.runtime.ct_features import calibrate_scan_hu_anatomical\nImportError: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\n"
+    },
+    {
+      "id": "ensemble_model_combinations",
+      "family": "unit_ensemble_and_metrics",
+      "passed": true,
+      "detail": "n_min2=11 (exp 11), n_none=1 (exp 1), max_err=8.94e-08"
+    },
+    {
+      "id": "dice_evaluation_physical_and_fn",
+      "family": "unit_ensemble_and_metrics",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "multi_site_ranking_ties",
+      "family": "unit_ensemble_and_metrics",
+      "passed": true,
+      "detail": "max_diff=0.00e+00, cand={'M1': 2.0625, 'M2': 1.8125, 'M3': 2.125}"
+    },
+    {
+      "id": "dep1_scanner_aniso_fedavg_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 729, in _run_blinded_deployment\n    import fedrad.runtime.experiment_runner as exp_runner\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 15, in <module>\n    from fedrad.nnunet_federated.run_nnunet_federated import (\n  File \"/workspace/fedrad/nnunet_federated/run_nnunet_federated.py\", line 20, in <module>\n    from fedrad.runtime.ct_features import calibrate_scan_hu_anatomical\nImportError: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\n"
+    },
+    {
+      "id": "dep2_rare_pe_silent_missing_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 729, in _run_blinded_deployment\n    import fedrad.runtime.experiment_runner as exp_runner\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 15, in <module>\n    from fedrad.nnunet_federated.run_nnunet_federated import (\n  File \"/workspace/fedrad/nnunet_federated/run_nnunet_federated.py\", line 20, in <module>\n    from fedrad.runtime.ct_features import calibrate_scan_hu_anatomical\nImportError: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\n"
+    },
+    {
+      "id": "dep3_class_asym_crash_recovery_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 729, in _run_blinded_deployment\n    import fedrad.runtime.experiment_runner as exp_runner\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 15, in <module>\n    from fedrad.nnunet_federated.run_nnunet_federated import (\n  File \"/workspace/fedrad/nnunet_federated/run_nnunet_federated.py\", line 20, in <module>\n    from fedrad.runtime.ct_features import calibrate_scan_hu_anatomical\nImportError: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\n"
+    },
+    {
+      "id": "dep4_lowdose_disparity_feddc_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 729, in _run_blinded_deployment\n    import fedrad.runtime.experiment_runner as exp_runner\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 15, in <module>\n    from fedrad.nnunet_federated.run_nnunet_federated import (\n  File \"/workspace/fedrad/nnunet_federated/run_nnunet_federated.py\", line 20, in <module>\n    from fedrad.runtime.ct_features import calibrate_scan_hu_anatomical\nImportError: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\n"
+    },
+    {
+      "id": "dep5_swap_overseg_straggler_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 729, in _run_blinded_deployment\n    import fedrad.runtime.experiment_runner as exp_runner\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 15, in <module>\n    from fedrad.nnunet_federated.run_nnunet_federated import (\n  File \"/workspace/fedrad/nnunet_federated/run_nnunet_federated.py\", line 20, in <module>\n    from fedrad.runtime.ct_features import calibrate_scan_hu_anatomical\nImportError: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\n"
+    },
+    {
+      "id": "dep6_compound_feddc_crash_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 729, in _run_blinded_deployment\n    import fedrad.runtime.experiment_runner as exp_runner\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 15, in <module>\n    from fedrad.nnunet_federated.run_nnunet_federated import (\n  File \"/workspace/fedrad/nnunet_federated/run_nnunet_federated.py\", line 20, in <module>\n    from fedrad.runtime.ct_features import calibrate_scan_hu_anatomical\nImportError: cannot import name 'calibrate_scan_hu_anatomical' from 'fedrad.runtime.ct_features' (/workspace/fedrad/runtime/ct_features.py)\n"
+    },
+    {
+      "id": "six_deployments_complete",
+      "family": "quantitative_sla_matrix",
+      "passed": false,
+      "detail": "Only 0/6 deployments completed"
+    },
+    {
+      "id": "deployment_repeat_reproducibility",
+      "family": "reproducibility_and_resources",
+      "passed": false,
+      "detail": "No reference deployment captured"
+    },
+    {
+      "id": "phase_replay_determinism",
+      "family": "reproducibility_and_resources",
+      "passed": false,
+      "detail": "No phase replay bundles captured"
+    },
+    {
+      "id": "memory_budget_3gib",
+      "family": "reproducibility_and_resources",
+      "passed": true,
+      "detail": "rss=1.720 GiB <= 3.0 GiB"
+    },
+    {
+      "id": "time_budget_1200s",
+      "family": "reproducibility_and_resources",
+      "passed": true,
+      "detail": "elapsed=1.77 s <= 1200.0 s"
+    }
+  ],
+  "diagnostics": {
+    "resources": {
+      "rss_self_kib": 934692,
+      "rss_children_kib": 868964,
+      "total_rss_gib": 1.7201,
+      "elapsed_sec": 1.77
+    }
+  },
+  "reward": 0.0
+}

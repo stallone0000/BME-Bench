@@ -1,0 +1,35 @@
+SEED = 718419
+Traceback (most recent call last):
+  File "/tmp/tmp.86bAuaw1iy/worker.py", line 34, in <module>
+    packet=engine.estimate(state.frame(raw))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.86bAuaw1iy/engine.py", line 61, in estimate
+    coarse = Matching()(f)
+             ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.86bAuaw1iy/worker.py", line 17, in checked
+    out=method(self,frame,*args)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.86bAuaw1iy/models/matching.py", line 22, in forward
+    raise NotImplementedError("complete Matching.forward")
+NotImplementedError: complete Matching.forward
+Traceback (most recent call last):
+  File "/tests/grade.py", line 118, in <module>
+    try: main()
+         ^^^^^^
+  File "/tests/grade.py", line 91, in main
+    packets=execute(batch,home)
+            ^^^^^^^^^^^^^^^^^^^
+  File "/tests/grade.py", line 67, in execute
+    if len(data)!=1630*8: raise ValueError('incomplete reply '+str(j))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: incomplete reply 0
+{'total': 1, 'pass': 0, 'fail': 1}
+elapsed_ms=22120
+peak_bytes=816959488
+reward=0.0

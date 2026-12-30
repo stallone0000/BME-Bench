@@ -1,0 +1,18 @@
+# Public handoff for Round 1
+
+The ten public inputs below are relative to the task root. The environment is offline ARM64 with two CPUs and no GPU reservation. The public image contains the fixed operators, sequence adapter, two estimator stubs, contract and a small wiring check. The check does not execute an estimator or generate a graded sequence. The contract defines the mechanical and measurement models, causal boundary, geometry checks and all ceilings. Regime assignments, seeds, controls and validation results stay private.
+
+A text and path review of the public inputs found no names of people, institution, publication, repository, mirror, private machine or account. All task files are regular text or empty. The verifier and reference are outside the Docker build context. The full private manifest is in `r1/freeze.sha256`.
+
+```text
+7f253e6d5aec64132cefbbc233d95ec30e11dc1d5842302da9d8585f8fba4778  environment/CONTRACT.md
+4d30225e989f924fbd69269c1536ca304cff4e6cac2c778a72de4d3ed86c1d2f  environment/Dockerfile
+8fdbcb58ff65e8b1bc41deee9f9cc00bd6d448196abd60f735bbbaf897a77aa8  environment/engine.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/models/__init__.py
+1891c5c3da9891d7fb1989eadad197bae1b1d6cc3ac99086d1baa2f550977c7f  environment/models/deform.py
+b6e4dfe98d196232d11443121afc73c9a9a2df3174ae5ba9fe4fe3a26829eda4  environment/models/matching.py
+ca9d2f14c2cfa4a15fa5394a29f3288cf962a7e112813489df6c82c7bad33574  environment/models/operators.py
+6d217163b450d73b8d3f45c7bcea66e326b0c0cbe24db4b9901cd72af73ad379  environment/smoke.py
+dad49c4f8d6cb7dff788ecefc1967bff67ed37205fc027ed8f2ce6587fe9f737  instruction.md
+8fe9649df9a4dbe3a353b7b6bd4badf06ee8a29420b6f5ce0654d89d13d2fe83  task.toml
+```

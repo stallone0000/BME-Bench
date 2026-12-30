@@ -1,0 +1,14 @@
+from pathlib import Path
+a=Path(__file__).resolve().parents[1]
+t=a.parents[1]/'tasks'/a.name
+s=(a.parents[1]/'easy-pool'/(a.name+'__round-0')/'environment/CONTRACT.md').read_text()
+s=s[:s.index('## Certification')]
+s=s.replace('# Arterial inflation bench','# Arterial inflation and pulse perfusion bench').replace('The experiment is a mechanics test and carries no diagnostic interpretation.', '''The protocol couples quasi-static mechanics to an irreversible two-region binding experiment. The binding law and instrumentation are synthetic bench models without diagnostic interpretation.''').replace('There is no path dependence.', 'At fixed material each equilibrium is path independent. Conditioning changes the material between holds.').replace('Return a one-dimensional sequence of eight finite numbers for the production mesh.', 'Return a one-dimensional sequence of eleven finite real numbers for the production mesh. A mechanical-only vector of eight numbers is also valid and selects nominal binding parameters (0.012, 0.012, 1.2).').replace('No console output on stdout.', 'Leave stdout to the binding in both processes.').replace('Keep total use below 3 GiB.', 'The clean build and submissions run with a 64 MiB file-size limit and core dumps disabled. Sampled aggregate resident memory of unprivileged processes must stay strictly below 3 GiB. Samples are taken while monitoring the child, roughly every 25 ms or on output. A bridge response is limited to 100000 bytes. The container has two CPU cores and 4096 MiB memory.').replace('accepts a positive pressure sequence', 'takes the eight instantaneous mechanical parameters only and accepts a positive pressure sequence').replace('The eight numbers, in order, have these closed domains.', 'The eleven initial parameters, in order, have these closed domains.').replace('| mode | 0 or 1 | transverse coupling |','''| mode | 0 or 1 | transverse coupling |
+| kI | 0.003–0.028 | inner binding rate per second per unit concentration |
+| kO | 0.003–0.028 | outer binding rate in the same units |
+| chi | 0.65–1.7 | log permeability sensitivity to occupancy |''').replace('## Specimen dictionary','''## Specimen dictionary
+
+Each case is a dictionary of numeric scalars, strings and nested lists with None for missing entries. Three matched runs start from the same untreated parameters and reference geometry. Each run starts with zero tracer. Both calibration records and the exact validation commands are available together. All indices are zero based.
+
+### Untreated calibration''').replace("A specimen's material and coupling are constant across all its readings and validation loads.",'No tracer enters the untreated calibration. The same initial vector governs both the conditioning assay and the validation protocol.')
+(t/'environment/CONTRACT.md').write_text(s)

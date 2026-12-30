@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(basename "$(dirname "$PWD")")
+extra=()
+if [ "$1" = audit ]; then extra=(-v "$(realpath ../upstream-repo):/source:ro"); fi
+./docker-run "${extra[@]}" bmebench-a-$id:r1 bash /controls/trial "$@"

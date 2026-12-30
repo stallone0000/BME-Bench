@@ -1,0 +1,5 @@
+A cell-lineage viewer has room for only a small panel of posterior trees. Users can stop loading the panel at any of three sizes. The viewer can update display weights at each size while keeping the histories already loaded. The display must preserve lineage exposure, marker prevalence, uncertainty, changes over time and the association between early and late exposures after a revision of the population history.
+
+Extend the C++ engine in `/workspace`. Implement the joint ancestry and marker events in `core/ancestral_tree_prober.cpp`, the demographic correction in `core/coalescent.cpp`, and progressive panel selection and weighting in `core/panel.cpp`. The installed driver calls these functions for each ensemble. Keep the supplied tree, population and event engine on that path.
+
+Read `/workspace/CONTRACT.md` for the biological conventions, interfaces, scoring and limits. Work offline on CPU. Run `make smoke` to check compilation and output shape. The starter already passes that check. Verification also requires accurate probabilities for every draw and all five quality limits both across the suite and in each case.

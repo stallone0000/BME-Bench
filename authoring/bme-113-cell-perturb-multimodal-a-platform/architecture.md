@@ -1,0 +1,24 @@
+# Role A engineering report
+
+## Decision
+
+Ready for independent verification on CPU. PROVENANCE.md records the source selection and preprint/publication differences. This task isolates the optical front end of the wildtype tissue experiment. Tissue and labels are synthetic. The benchmark makes no clinical claims and requires no training or pretrained models.
+
+The ARM64 image bmebench-a-bme-113-cell-perturb-multimodal-a-platform:dev used the authorized base with no extra installs and no GPU. The image ID is in logs/build. From the benchmark root, build that tag from the task environment and run the private gate.sh. Each run uses a fresh auto-removed container with two CPUs, a 3 GiB memory limit without extra swap, disabled networking and read-only candidate and test mounts. Direct Docker runs exercised the actual verifier. No Harbor agent trial or specific model defeat is claimed.
+
+## Computational path
+
+1. The fixed package calls the upstream upsampled translation kernel for every fiducial frame. The first submitted module estimates residual affine motion. The reference fits local Gaussian peaks with a pedestal and progressively reweights point correspondences. The resulting displacement drives cubic resampling of all 21 channels in each section. Unsafe or displaced reference geometry is rejected before decoding.
+2. The second module receives the resampled stack, panel, calibration and masks. The reference estimates a shared robust pedestal, separates colours, finds code-supported peaks, fits anisotropic 3D profiles, discovers additional sources in residual volumes and iteratively refits after subtracting neighbors. Spatial agreement of active channels rejects mixed traces. Overlapping sources compete for evidence and total intensity. Filtering away faint candidates trades missed sources against false calls, localization and radiometry.
+3. The fixed upstream trace decoder assigns identities and magnitudes. It accepts only nonblank calls within the declared radius. Mask lookup and the adapted count kernel sum observations per cell and label. Truth counts use independent indexed accumulation. Per-label one-to-one assignment measures detection, weighted position and log-amplitude errors. Only the two extension modules are submitted. Digest checks protect the fixed kernels. A separate unprivileged worker with Linux Landlock read restrictions receives arrays over pipes. Scoring stays in the parent.
+4. Extracted functions in processing/kernels.py include register_translation_2d and decode_spots, with unused imports and comments removed and one neighbor-search job. The count loop is adapted from the table implementation to raster IDs. The starter preserves extract_spot_traces_pool. The solution extends both processing modules. There is no distributed scheduler, instrument control or cell-model dependency.
+
+## Measurements
+
+The fields vary sampling depth, cell boundaries, density, pairing, blur, pedestal, exposure, gain, mixing, dropout, drift, missing fiducials and debris. The simulator evaluates displaced PSFs independently of the registration and fitting code. Early pilots with frequent three-bit debris introduced a substantial population indistinguishable from true single-bit losses. The final debris distribution is 54% single, 42% double and 4% triple. This leaves ambiguity while keeping the false-call target below 5%. The worst-field gate is independent on each axis.
+
+## Repair verification
+
+The acquisition contract now gives the dropout, clutter, subset and shared brightness distributions before field selection. The generator rejects any fixture outside the published parameter and realized prevalence bounds before rendering. This preserves all seeds, detector draws, reference code and score thresholds. A compatible three-bit trace remains ambiguous individually. At the population level compatible debris contributes at most 0.021 N false calls, while at most 0.05 N true sites have fewer than three bits. Even counting all compatible triples and missing all such low-support sources in otherwise perfect recovery would give false discovery at most 0.021 / (0.95 + 0.021) = 2.163% and misses at most 5%. These are ambiguity costs alone. The measured scores include optical overlap and estimation errors.
+
+The private envelope_check.py exercises both prevalence limits independently, dropout boundaries and the review example. The 410-source interpretation is excluded. The 550-source interpretation meets the prevalence bounds with ordinary additional single-bit clutter. Independent subset enumeration in logs/sanity found 2–11 compatible debris sites per field, at most 10/495 of N and at most 7/61 of singly dropped sources. Harbor 0.28.0 TaskConfig parsed network_mode as NO_NETWORK with no separate verifier environment. The build and all Docker checks ran with networking disabled.

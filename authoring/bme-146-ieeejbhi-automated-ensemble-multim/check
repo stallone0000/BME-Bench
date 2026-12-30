@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+label=${2:-$1}
+seed=${3:-0}
+case $1 in
+oracle) setup='/solution/solve.sh; python3 smoke.py' ;;
+r1_winner) setup=/controls/r1_winner/run ;;
+*) setup="/controls/$1" ;;
+esac
+mkdir -p "$a/runs-r2/$label"
+verifier=/tests/test.sh
+if [ "$seed" != 0 ]; then
+  setup="$setup; cp -r /tests /tmp/eval; sed -i 's/^COHORT_OFFSET = 0/COHORT_OFFSET = $seed/' /tmp/eval/grader.py; sed -i 's|/tests/grader.py|/tmp/eval/grader.py|' /tmp/eval/test.sh"
+  verifier=/tmp/eval/test.sh
+fi
+"$a/run" bash -ec "$setup; start=\$(date +%s%N); $verifier; echo verifier_ns \$((\$(date +%s%N)-start)); echo reward \$(cat /logs/verifier/reward.txt) peak_bytes \$(cat /sys/fs/cgroup/memory.peak); cp /logs/verifier/* /runs/$label/" | tee "$a/runs-r2/$label/run.log"

@@ -1,0 +1,552 @@
+{
+  "counts": {
+    "total": 75,
+    "pass": 11,
+    "fail": 64
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity_and_upstream": {
+      "total": 8,
+      "pass": 8,
+      "fail": 0
+    },
+    "audit_standalone_and_materialized": {
+      "total": 21,
+      "pass": 0,
+      "fail": 21
+    },
+    "interface_boundary_adversarial": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "profile_pressure": {
+      "total": 8,
+      "pass": 0,
+      "fail": 8
+    },
+    "profile_cascade": {
+      "total": 8,
+      "pass": 0,
+      "fail": 8
+    },
+    "profile_contention": {
+      "total": 8,
+      "pass": 0,
+      "fail": 8
+    },
+    "profile_drift": {
+      "total": 8,
+      "pass": 0,
+      "fail": 8
+    },
+    "pooled_and_resources": {
+      "total": 9,
+      "pass": 3,
+      "fail": 6
+    }
+  },
+  "metrics": {
+    "pressure": {
+      "Annotation": null,
+      "Fact": null,
+      "Flow": null,
+      "Diversion": null,
+      "Breach": null,
+      "Handoff": null
+    },
+    "cascade": {
+      "Annotation": null,
+      "Fact": null,
+      "Flow": null,
+      "Diversion": null,
+      "Breach": null,
+      "Handoff": null
+    },
+    "contention": {
+      "Annotation": null,
+      "Fact": null,
+      "Flow": null,
+      "Diversion": null,
+      "Breach": null,
+      "Handoff": null
+    },
+    "drift": {
+      "Annotation": null,
+      "Fact": null,
+      "Flow": null,
+      "Diversion": null,
+      "Breach": null,
+      "Handoff": null
+    },
+    "Pooled": {
+      "Annotation": null,
+      "Fact": null,
+      "Flow": null,
+      "Diversion": null,
+      "Breach": null,
+      "Handoff": null
+    }
+  },
+  "resources": {
+    "wall_sec": 6.861,
+    "wall_limit_sec": 560.0,
+    "grader_peak_rss_kib": 618528,
+    "worker_peak_rss_kib": 538692,
+    "total_peak_rss_kib": 1157220,
+    "rss_limit_kib": 3145728
+  },
+  "cases": [
+    {
+      "family": "integrity_and_upstream",
+      "name": "byte_identical_utils.py",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "family": "integrity_and_upstream",
+      "name": "byte_identical_reader.py",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "family": "integrity_and_upstream",
+      "name": "worker_import",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "family": "integrity_and_upstream",
+      "name": "import_no_stdout",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "family": "integrity_and_upstream",
+      "name": "imported_from_workspace",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "family": "integrity_and_upstream",
+      "name": "pytorch_module_structure",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "family": "integrity_and_upstream",
+      "name": "fixed_scoring_head_logits",
+      "pass": true,
+      "detail": "max_abs_diff=0.000e+00"
+    },
+    {
+      "family": "integrity_and_upstream",
+      "name": "legacy_reward_exact",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_both_empty",
+      "pass": false,
+      "detail": "expected=[0, 0, 0] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_hyp_empty",
+      "pass": false,
+      "detail": "expected=[0, 0, 11] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_ref_empty",
+      "pass": false,
+      "detail": "expected=[0, 1, 0] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_arbitrary_ids_and_case",
+      "pass": false,
+      "detail": "expected=[1, 1, 1] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_standalone_meas_dep_on_ord_root_match",
+      "pass": false,
+      "detail": "expected=[10, 10, 10] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_standalone_meas_literal_unit_mismatch",
+      "pass": false,
+      "detail": "expected=[0, 10, 10] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_literal_number_mismatch",
+      "pass": false,
+      "detail": "expected=[0, 10, 10] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_repeated_fact_multiplicity_2_vs_1",
+      "pass": false,
+      "detail": "expected=[1, 2, 1] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_repeated_meas_fact_2_vs_2",
+      "pass": false,
+      "detail": "expected=[20, 20, 20] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_repeated_meas_fact_1_vs_2",
+      "pass": false,
+      "detail": "expected=[10, 10, 20] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_dependent_multiset_multiplicity",
+      "pass": false,
+      "detail": "expected=[0, 1, 1] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_no_partial_credit_extra_dep",
+      "pass": false,
+      "detail": "expected=[0, 1, 1] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_edge_kind_mismatch",
+      "pass": false,
+      "detail": "expected=[0, 10, 10] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_dep_label_mismatch",
+      "pass": false,
+      "detail": "expected=[0, 1, 1] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_root_label_mismatch",
+      "pass": false,
+      "detail": "expected=[0, 1, 1] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_unequal_masses_reordered_roots",
+      "pass": false,
+      "detail": "expected=[11, 12, 11] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_unordered_dependents_match",
+      "pass": false,
+      "detail": "expected=[1, 1, 1] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_no_abbreviation_expansion",
+      "pass": false,
+      "detail": "expected=[0, 1, 1] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_root_bare_vs_attached",
+      "pass": false,
+      "detail": "expected=[0, 10, 10] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_swapped_root_attachments",
+      "pass": false,
+      "detail": "expected=[0, 2, 2] resp={'ok': False, 'error': 'Traceback (most recent call last):\\n  File \"/tests/worker.py\", line 126, in main\\n    out = rewards.compute_reward(hyp, ref, \"audit\")\\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \"/workspace/rewards.py\", line 160, in compute_reward\\n    raise NotImplementedError(\"implement the audit counts\")\\nNotImplementedError: implement the audit counts\\n', 'stdout': ''}"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "materialized_audit_exact",
+      "pass": false,
+      "detail": "mismatch/error: ok=False types=None mut=None out=''"
+    },
+    {
+      "family": "interface_boundary_adversarial",
+      "name": "fixture_minimal_n2_g1_no_profile",
+      "pass": false,
+      "detail": "batch 0 exception: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 151, in main\n    out = extractor.decode(report)\n          ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/relation.py\", line 78, in decode\n    raise NotImplementedError(\"implement report decoding\")\nNotImplementedError: implement report decoding\n"
+    },
+    {
+      "family": "interface_boundary_adversarial",
+      "name": "fixture_extreme_potentials_and_quota_jumps",
+      "pass": false,
+      "detail": "batch 0 exception: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 151, in main\n    out = extractor.decode(report)\n          ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/relation.py\", line 78, in decode\n    raise NotImplementedError(\"implement report decoding\")\nNotImplementedError: implement report decoding\n"
+    },
+    {
+      "family": "interface_boundary_adversarial",
+      "name": "fixture_unique_legal_port_collision",
+      "pass": false,
+      "detail": "batch 0 exception: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 151, in main\n    out = extractor.decode(report)\n          ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/relation.py\", line 78, in decode\n    raise NotImplementedError(\"implement report decoding\")\nNotImplementedError: implement report decoding\n"
+    },
+    {
+      "family": "interface_boundary_adversarial",
+      "name": "fixture_max48_tokens_identical_roots_slot_callback",
+      "pass": false,
+      "detail": "batch 0 exception: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 151, in main\n    out = extractor.decode(report)\n          ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/relation.py\", line 78, in decode\n    raise NotImplementedError(\"implement report decoding\")\nNotImplementedError: implement report decoding\n"
+    },
+    {
+      "family": "interface_boundary_adversarial",
+      "name": "fixture_g6_all_optional_omissions",
+      "pass": false,
+      "detail": "batch 0 exception: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 151, in main\n    out = extractor.decode(report)\n          ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/relation.py\", line 78, in decode\n    raise NotImplementedError(\"implement report decoding\")\nNotImplementedError: implement report decoding\n"
+    },
+    {
+      "family": "profile_pressure",
+      "name": "pressure_execution_and_legality",
+      "pass": false,
+      "detail": "pressure[0] batch 0 exception: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 151, in main\n    out = extractor.decode(report)\n          ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/relation.py\", line 78, in decode\n    raise NotImplementedError(\"implement report decoding\")\nNotImplementedError: implement report decoding\n"
+    },
+    {
+      "family": "profile_pressure",
+      "name": "pressure_audit_exact",
+      "pass": false,
+      "detail": "execution failed"
+    },
+    {
+      "family": "profile_pressure",
+      "name": "pressure_Annotation",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_pressure",
+      "name": "pressure_Fact",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_pressure",
+      "name": "pressure_Flow",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_pressure",
+      "name": "pressure_Diversion",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_pressure",
+      "name": "pressure_Breach",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_pressure",
+      "name": "pressure_Handoff",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_cascade",
+      "name": "cascade_execution_and_legality",
+      "pass": false,
+      "detail": "cascade[0] batch 0 exception: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 151, in main\n    out = extractor.decode(report)\n          ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/relation.py\", line 78, in decode\n    raise NotImplementedError(\"implement report decoding\")\nNotImplementedError: implement report decoding\n"
+    },
+    {
+      "family": "profile_cascade",
+      "name": "cascade_audit_exact",
+      "pass": false,
+      "detail": "execution failed"
+    },
+    {
+      "family": "profile_cascade",
+      "name": "cascade_Annotation",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_cascade",
+      "name": "cascade_Fact",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_cascade",
+      "name": "cascade_Flow",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_cascade",
+      "name": "cascade_Diversion",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_cascade",
+      "name": "cascade_Breach",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_cascade",
+      "name": "cascade_Handoff",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_contention",
+      "name": "contention_execution_and_legality",
+      "pass": false,
+      "detail": "contention[0] batch 0 exception: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 151, in main\n    out = extractor.decode(report)\n          ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/relation.py\", line 78, in decode\n    raise NotImplementedError(\"implement report decoding\")\nNotImplementedError: implement report decoding\n"
+    },
+    {
+      "family": "profile_contention",
+      "name": "contention_audit_exact",
+      "pass": false,
+      "detail": "execution failed"
+    },
+    {
+      "family": "profile_contention",
+      "name": "contention_Annotation",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_contention",
+      "name": "contention_Fact",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_contention",
+      "name": "contention_Flow",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_contention",
+      "name": "contention_Diversion",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_contention",
+      "name": "contention_Breach",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_contention",
+      "name": "contention_Handoff",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_drift",
+      "name": "drift_execution_and_legality",
+      "pass": false,
+      "detail": "drift[0] batch 0 exception: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 151, in main\n    out = extractor.decode(report)\n          ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/relation.py\", line 78, in decode\n    raise NotImplementedError(\"implement report decoding\")\nNotImplementedError: implement report decoding\n"
+    },
+    {
+      "family": "profile_drift",
+      "name": "drift_audit_exact",
+      "pass": false,
+      "detail": "execution failed"
+    },
+    {
+      "family": "profile_drift",
+      "name": "drift_Annotation",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_drift",
+      "name": "drift_Fact",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_drift",
+      "name": "drift_Flow",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_drift",
+      "name": "drift_Diversion",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_drift",
+      "name": "drift_Breach",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "profile_drift",
+      "name": "drift_Handoff",
+      "pass": false,
+      "detail": "skipped due to execution failure"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "worker_clean_exit_no_stdout",
+      "pass": true,
+      "detail": "rc=0 stdout_bytes=0"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Annotation",
+      "pass": false,
+      "detail": "incomplete streams"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Fact",
+      "pass": false,
+      "detail": "incomplete streams"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Flow",
+      "pass": false,
+      "detail": "incomplete streams"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Diversion",
+      "pass": false,
+      "detail": "incomplete streams"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Breach",
+      "pass": false,
+      "detail": "incomplete streams"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Handoff",
+      "pass": false,
+      "detail": "incomplete streams"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "wall_time_budget",
+      "pass": true,
+      "detail": "wall_sec=6.86 limit=560.0"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "peak_rss_budget",
+      "pass": true,
+      "detail": "total_kib=1157220 (grader=618528, worker=538692) limit=3145728"
+    }
+  ]
+}

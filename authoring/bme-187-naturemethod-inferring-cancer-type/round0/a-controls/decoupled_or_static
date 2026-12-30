@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+bash /solution/solve.sh
+cat >> /workspace/v_optimizer.py <<'PY'
+
+def infer(trees,organs):
+    labels=list(search(trees))
+    panels=[]
+    for t,o,y in zip(trees,organs,labels):
+        x,g,d=features(t,o,y,True)
+        # Fixed migration-first tradeoff, conventional top-six report.
+        cost=x@[6.,2.,1.]+g+d
+        idx=np.argsort(cost)[:6]
+        panels.append([(y[i].tolist(),float(w)) for i,w in zip(idx,distribution(cost[idx]))])
+    return [2/3,2/9,1/9],panels
+PY

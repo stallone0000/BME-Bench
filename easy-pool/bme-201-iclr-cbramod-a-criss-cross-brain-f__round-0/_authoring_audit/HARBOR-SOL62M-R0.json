@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-201-iclr-cbramod-a-criss-cross-brain-f",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T08:21:56+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-201-iclr-cbramod-a-c-r0-a1-1798618365/bme-201-iclr-cbramod-a-criss-cro__c7u3BCr",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 56,
+      "verifier_summary": "missing_voltage\": 1.0527061020937125,\n          \"fast_changes\": 1.0415842928524275,\n          \"source_components\": 1.0382645661366499,\n          \"nuisance_separation\": 1.0202596124153034,\n          \"clean_neural_telemetry\": 1.0370824431484291\n        },\n        \"mean_limit\": 1.22,\n        \"indiv_limit\": 1.29\n      }\n    },\n    {\n      \"id\": \"memory_and_runtime_budget\",\n      \"family\": \"aggregate_sla_and_resources\",\n      \"passed\": true,\n      \"details\": {\n        \"peak_rss_mib\": 1345.61,\n        \"limit_mib\": 3072.0,\n        \"elapsed_sec\": 32.922,\n        \"limit_sec\": 600.0\n      }\n    }\n  ]\n}\n",
+      "command_executions": 40,
+      "reasoning_output_tokens": 8378,
+      "solve_postmortem": "Total completed items: 4 agent messages, 20 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read `CONTRACT.md` and inspect the extension points, then verify the implementation with `smoke.py` and the available benchmark.\n[msg 2] The calibration methods now differentiate the installed PyTorch forwards directly. I’m implementing the trial fit with one direction per active event and a shared set of faulty lines across repeats.\n[msg 3] The calibration methods now differentiate the installed PyTorch forwards directly. I’m implementing the trial fit with one direction per active event and a shared set of faulty lines across repeats.\n[msg 4] `smoke.py` passes. I’ve also checked recovery on phantoms with correlated drives and similar candidate fields. I’m now comparing the calibration against direct differentiation and testing the voltage limits.\n[msg 5] Completed the three extension methods in [stripes.py](/workspace/stripes.py) and [instrument.py](/workspace/instrument.py), with deterministic CPU recovery in [reconstruction.py](/workspace/reconstruction.py). The protected calibration code and `bench.py` remain unchanged.\n\n`python3 smoke.py` passed. Direct differentiation matched the encoder pullback exactly and the transfer matrix to `9.93 × 10⁻⁷` relative error. Synthetic checks recovered the \n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la && rg --files && cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat stripes.py instrument.py bench.py smoke.py Dockerfile'\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import torch, scipy, numpy print(torch.__version__, scipy.__version__, numpy.__version__) PY ls -a\"\n  [exit=0] /bin/bash -lc \"cat > reconstruction.py <<'PY' \\\"\\\"\\\"Rank-one group fitting for a single differential recording.\\\"\\\"\\\"  import math  import torch   def residualize(q, matrix):     r\n  [exit=0] /bin/bash -lc \"cat >/tmp/check_recovery.py <<'PY' import time import torch from reconstruction import solve torch.set_num_threads(1) torch.set_default_dtype(torch.float64) for seed\n  [exit=0] /bin/bash -lc \"sed -i -e 's/est,v=solve(torch.cat((a,b),dim=1),y,1,s,r,g,None)/mult = max(1,x.abs().max().item()\\\\/18)\\\\n    a *= mult\\\\n    x \\\\/= mult\\\\n    est,v=solve(torch.cat\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path test=Path('/tmp/check_recovery.py').read_text().replace('from reconstruction import solve','from reconstruction import solv\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace python3 /tmp/check_recovery.py'\n  [exit=2] /bin/bash -lc 'ls -la /workspace /workspace/.git && find /workspace -maxdepth 1 -name AGENTS.md'\n  [exit=0] /bin/bash -lc 'python3 smoke.py'\n  [exit=0] /bin/bash -lc \"cat >/tmp/check_instrument.py <<'PY' import time import torch from bench import sensor, measure  torch.set_num_threads(1) model = sensor(39) m,c,p,g,h,k,s,r = 56,14,\n  [exit=1] /bin/bash -lc \"cat >/tmp/check_bounds.py <<'PY' import torch from scipy.optimize import minimize from reconstruction import bounded_coefficients torch.set_num_threads(1) torch.manu\n  [exit=127] /bin/bash -lc \"cat >/tmp/check_large.py <<'PY' import time import torch from bench import sensor, measure torch.set_num_threads(1) m,c,p,g,h,k,s,r=96,20,8,256,9,256,17,13 model=sen\n  ... (6 more commands) ...\n  [exit=0] /bin/bash -lc 'python3 smoke.py && ls -la'\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace python3 /tmp/check_recovery.py && PYTHONPATH=/workspace python3 /",
+      "elapsed_sec": 551.41,
+      "job_name": "bme-sol-bme-201-iclr-cbramod-a-c-r0-a1-1798618365",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

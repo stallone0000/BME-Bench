@@ -1,0 +1,3 @@
+from pathlib import Path
+s=Path('improved/recover.py').read_text().replace('delta = image-x0','delta = f-CTReconstructor.material0').replace('gx += (strength/width)*delta*(v0/u)','temporal = (strength/width)*delta*(v0/u)').replace('width = [.04,.012,.005,.00065]','width = [.022,.009,.005,.0018]').replace('[.055,.025,.012,.008]','[.035,.022,.018,.014]').replace('cost += regularize(f-CTReconstructor.material0,grad,roughness,eps,power)','grad += temporal\n            cost += regularize(delta,grad,.44*roughness,eps,power)').replace('[110,120,130,150] if follow else [230,285,300,340]', '[80,95,100,125] if follow else [175,235,235,275]')
+Path('sparse/recover.py').write_text(s)

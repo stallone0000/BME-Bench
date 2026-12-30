@@ -1,0 +1,593 @@
+{
+  "counts": {
+    "total": 18,
+    "pass": 18,
+    "fail": 0
+  },
+  "reward": 1.0,
+  "total_elapsed_sec": 289.92,
+  "families": {
+    "ffd_and_integration": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "irregular_respiratory": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "transients_and_multimode": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "biomech_shear_compression": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "geometry_halffan_shortscan": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "sparse_nonuniform_acquisition": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "lowdose_defective_detector": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "pooled_clinical_sla": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "anti_bypass_determinism_resources": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    }
+  },
+  "pooled": {
+    "vol_rmse_e3": {
+      "mean": 1.383656032383442,
+      "threshold": 1.72,
+      "worst": 1.4089688807725906,
+      "ceiling": 1.8,
+      "raw_max": 1.504610925912857,
+      "worst_headroom_pct": 21.72,
+      "headroom_pct": 19.55
+    },
+    "moving_dssim": {
+      "mean": 0.13577562818924585,
+      "threshold": 0.171,
+      "worst": 0.16516032814979553,
+      "ceiling": 0.207,
+      "raw_max": 0.16516032814979553,
+      "worst_headroom_pct": 20.21,
+      "headroom_pct": 20.6
+    },
+    "heldout_proj_nrmse_pct": {
+      "mean": 1.355084214773443,
+      "threshold": 1.71,
+      "worst": 1.7224737604459126,
+      "ceiling": 2.31,
+      "raw_max": 1.7224737604459126,
+      "worst_headroom_pct": 25.43,
+      "headroom_pct": 20.76
+    },
+    "tracking_mm": {
+      "mean": 1.6951889586945372,
+      "threshold": 2.04,
+      "worst": 2.4613531470298766,
+      "ceiling": 3.07,
+      "raw_max": 2.4613531470298766,
+      "worst_headroom_pct": 19.83,
+      "headroom_pct": 16.9
+    },
+    "preview_mae": {
+      "mean": 0.010845024252129269,
+      "threshold": 0.01365,
+      "worst": 0.020928939020683674,
+      "ceiling": 0.025176811223798508,
+      "raw_max": 0.020928939020683674,
+      "worst_headroom_pct": 16.87,
+      "headroom_pct": 20.55
+    },
+    "jac_det_mae": {
+      "mean": 0.036588591833909355,
+      "threshold": 0.0445,
+      "worst": 0.051068346947431564,
+      "ceiling": 0.0639,
+      "raw_max": 0.051068346947431564,
+      "worst_headroom_pct": 20.08,
+      "headroom_pct": 17.78
+    }
+  },
+  "cases": [
+    {
+      "id": "ffd_exact_bspline_and_jacobian",
+      "family": "ffd_and_integration",
+      "passed": true,
+      "elapsed_sec": 0.589,
+      "metrics": {
+        "max_disp_err": 3.8241904174590724e-08,
+        "max_jac_err": 1.831015960934712e-07,
+        "lin_err": 2.2351741790771484e-08,
+        "lin_k_err": 4.470348358154297e-08
+      }
+    },
+    {
+      "id": "ffd_cuda_autograd",
+      "family": "ffd_and_integration",
+      "passed": true,
+      "elapsed_sec": 1.018,
+      "metrics": {
+        "rel_grad_ctrl": 0.0003806639487926293,
+        "rel_grad_pts": 0.0007921913002371431
+      }
+    },
+    {
+      "id": "gaussian_model_render_query_cuda",
+      "family": "ffd_and_integration",
+      "passed": true,
+      "elapsed_sec": 0.483,
+      "metrics": {
+        "cov_diff": 1.4901161193847656e-08,
+        "v_grid_grad_norm": 0.0003172220312990248
+      }
+    },
+    {
+      "id": "R01_amp_mod_drift",
+      "family": "irregular_respiratory",
+      "passed": true,
+      "elapsed_sec": 20.336,
+      "cli_sec": 16.646,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.1388384133043283,
+        "preview_mae": 0.009050591935164057,
+        "tracking_mm": 2.1193822503089903,
+        "vol_rmse_e3": 1.3124881088733673,
+        "moving_dssim": 0.12346483021974564,
+        "heldout_proj_nrmse_pct": 1.7224737604459126,
+        "dvf_epe_mm": 2.0307247638702393,
+        "tumor_tre_mm": 2.621774673461914,
+        "jac_det_mae": 0.038764894008636475,
+        "min_jac_det": 0.7549,
+        "max_jac_det": 1.2062,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 1e-06,
+        "n_gaussians": 1928,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.178,
+        "gt_max_disp_mm": 16.77
+      },
+      "failures": []
+    },
+    {
+      "id": "R02_hysteresis_out_of_phase",
+      "family": "irregular_respiratory",
+      "passed": true,
+      "elapsed_sec": 22.346,
+      "cli_sec": 17.653,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.2768911801042677,
+        "preview_mae": 0.010196616874886136,
+        "tracking_mm": 1.8000649034976959,
+        "vol_rmse_e3": 1.4089688807725906,
+        "moving_dssim": 0.12341909855604172,
+        "heldout_proj_nrmse_pct": 1.5829467972119649,
+        "dvf_epe_mm": 1.7506071329116821,
+        "tumor_tre_mm": 2.0803256034851074,
+        "jac_det_mae": 0.03566986322402954,
+        "min_jac_det": 0.7918,
+        "max_jac_det": 1.3182,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 2026,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.182,
+        "gt_max_disp_mm": 15.23
+      },
+      "failures": []
+    },
+    {
+      "id": "R03_deep_inhale_transient",
+      "family": "transients_and_multimode",
+      "passed": true,
+      "elapsed_sec": 22.127,
+      "cli_sec": 16.887,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.109566324693889,
+        "preview_mae": 0.009847529170460499,
+        "tracking_mm": 0.9300376564264297,
+        "vol_rmse_e3": 1.3807277977466583,
+        "moving_dssim": 0.11803905665874481,
+        "heldout_proj_nrmse_pct": 1.2256511251131694,
+        "dvf_epe_mm": 0.9600840210914612,
+        "tumor_tre_mm": 0.759774923324585,
+        "jac_det_mae": 0.030925706028938293,
+        "min_jac_det": 0.6962,
+        "max_jac_det": 1.2574,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 1926,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.182,
+        "gt_max_disp_mm": 22.41
+      },
+      "failures": []
+    },
+    {
+      "id": "R04_cardiac_respiratory_3mode",
+      "family": "transients_and_multimode",
+      "passed": true,
+      "elapsed_sec": 21.806,
+      "cli_sec": 13.997,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.232367182924553,
+        "preview_mae": 0.00900979159506278,
+        "tracking_mm": 1.6503001332283018,
+        "vol_rmse_e3": 1.3136968165636063,
+        "moving_dssim": 0.13276245445013046,
+        "heldout_proj_nrmse_pct": 1.272093693415324,
+        "dvf_epe_mm": 1.4487416744232178,
+        "tumor_tre_mm": 2.7924647331237793,
+        "jac_det_mae": 0.041826654225587845,
+        "min_jac_det": 0.7973,
+        "max_jac_det": 1.2644,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 1833,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.183,
+        "gt_max_disp_mm": 14.84
+      },
+      "failures": []
+    },
+    {
+      "id": "R05_strong_lung_compression",
+      "family": "biomech_shear_compression",
+      "passed": true,
+      "elapsed_sec": 23.975,
+      "cli_sec": 19.3,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.1180893850914204,
+        "preview_mae": 0.00914734068425657,
+        "tracking_mm": 2.4613531470298766,
+        "vol_rmse_e3": 1.4057542979717255,
+        "moving_dssim": 0.14575015753507614,
+        "heldout_proj_nrmse_pct": 1.4058484435081482,
+        "dvf_epe_mm": 2.3451988697052,
+        "tumor_tre_mm": 3.119560718536377,
+        "jac_det_mae": 0.051068346947431564,
+        "min_jac_det": 0.8168,
+        "max_jac_det": 1.3894,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 1899,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.183,
+        "gt_max_disp_mm": 19.03
+      },
+      "failures": []
+    },
+    {
+      "id": "R06_diaphragm_shear_sliding",
+      "family": "biomech_shear_compression",
+      "passed": true,
+      "elapsed_sec": 22.955,
+      "cli_sec": 16.545,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.2254420926203684,
+        "preview_mae": 0.009690165983047337,
+        "tracking_mm": 1.6658830881118774,
+        "vol_rmse_e3": 1.3827292919158936,
+        "moving_dssim": 0.12356115132570267,
+        "heldout_proj_nrmse_pct": 1.4973720510800679,
+        "dvf_epe_mm": 1.6333355903625488,
+        "tumor_tre_mm": 1.8503189086914062,
+        "jac_det_mae": 0.03599858656525612,
+        "min_jac_det": 0.7567,
+        "max_jac_det": 1.3397,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 1e-06,
+        "n_gaussians": 2063,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.183,
+        "gt_max_disp_mm": 16.63
+      },
+      "failures": []
+    },
+    {
+      "id": "R07_displaced_halffan",
+      "family": "geometry_halffan_shortscan",
+      "passed": true,
+      "elapsed_sec": 23.744,
+      "cli_sec": 14.496,
+      "metrics": {
+        "half_fan": true,
+        "mean_clean_line": 0.9081665810412951,
+        "preview_mae": 0.007128630794229766,
+        "tracking_mm": 2.0417607247829435,
+        "vol_rmse_e3": 1.4898190200328827,
+        "moving_dssim": 0.16516032814979553,
+        "heldout_proj_nrmse_pct": 1.2459375063578289,
+        "dvf_epe_mm": 1.8633171319961548,
+        "tumor_tre_mm": 3.052941083908081,
+        "jac_det_mae": 0.04089434817433357,
+        "min_jac_det": 0.8314,
+        "max_jac_det": 1.283,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 1907,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.195,
+        "gt_max_disp_mm": 14.62
+      },
+      "failures": []
+    },
+    {
+      "id": "R08_shortscan_limited_arc",
+      "family": "geometry_halffan_shortscan",
+      "passed": true,
+      "elapsed_sec": 19.063,
+      "cli_sec": 12.497,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.082605407266109,
+        "preview_mae": 0.009542131712426523,
+        "tracking_mm": 0.9187363862991333,
+        "vol_rmse_e3": 1.2458837777376175,
+        "moving_dssim": 0.1270807981491089,
+        "heldout_proj_nrmse_pct": 1.0822570224603016,
+        "dvf_epe_mm": 0.9776713848114014,
+        "tumor_tre_mm": 0.5847713947296143,
+        "jac_det_mae": 0.02488815411925316,
+        "min_jac_det": 0.7754,
+        "max_jac_det": 1.2923,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 3e-06,
+        "n_gaussians": 1578,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.198,
+        "gt_max_disp_mm": 14.82
+      },
+      "failures": []
+    },
+    {
+      "id": "R09_sparse_42views",
+      "family": "sparse_nonuniform_acquisition",
+      "passed": true,
+      "elapsed_sec": 25.417,
+      "cli_sec": 19.954,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.186095835712198,
+        "preview_mae": 0.009557834057393069,
+        "tracking_mm": 1.2379595160484314,
+        "vol_rmse_e3": 1.2709603756666183,
+        "moving_dssim": 0.1185780018568039,
+        "heldout_proj_nrmse_pct": 1.0980596045653026,
+        "dvf_epe_mm": 1.2204755544662476,
+        "tumor_tre_mm": 1.3370352983474731,
+        "jac_det_mae": 0.03183435648679733,
+        "min_jac_det": 0.7745,
+        "max_jac_det": 1.2215,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 2150,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.198,
+        "gt_max_disp_mm": 14.92
+      },
+      "failures": []
+    },
+    {
+      "id": "R10_nonuniform_timestamps_halffan",
+      "family": "sparse_nonuniform_acquisition",
+      "passed": true,
+      "elapsed_sec": 28.223,
+      "cli_sec": 18.049,
+      "metrics": {
+        "half_fan": true,
+        "mean_clean_line": 1.0036154552372982,
+        "preview_mae": 0.0085420323075965,
+        "tracking_mm": 1.496519547700882,
+        "vol_rmse_e3": 1.504610925912857,
+        "moving_dssim": 0.14574942737817764,
+        "heldout_proj_nrmse_pct": 1.149919976790746,
+        "dvf_epe_mm": 1.3984369039535522,
+        "tumor_tre_mm": 2.052321195602417,
+        "jac_det_mae": 0.0379474051296711,
+        "min_jac_det": 0.8881,
+        "max_jac_det": 1.2526,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 1801,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.198,
+        "gt_max_disp_mm": 18.33
+      },
+      "failures": []
+    },
+    {
+      "id": "R11_lowdose_quantum_noise",
+      "family": "lowdose_defective_detector",
+      "passed": true,
+      "elapsed_sec": 23.674,
+      "cli_sec": 17.191,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.1340905956665994,
+        "preview_mae": 0.020928939020683674,
+        "tracking_mm": 1.684684270620346,
+        "vol_rmse_e3": 1.4046969264745712,
+        "moving_dssim": 0.14396610856056213,
+        "heldout_proj_nrmse_pct": 1.5018218159675598,
+        "dvf_epe_mm": 1.5984810590744019,
+        "tumor_tre_mm": 2.1731691360473633,
+        "jac_det_mae": 0.03344244509935379,
+        "min_jac_det": 0.7665,
+        "max_jac_det": 1.2932,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 1975,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.198,
+        "gt_max_disp_mm": 13.38
+      },
+      "failures": []
+    },
+    {
+      "id": "R12_defective_stripes_combined",
+      "family": "lowdose_defective_detector",
+      "passed": true,
+      "elapsed_sec": 20.115,
+      "cli_sec": 14.273,
+      "metrics": {
+        "half_fan": true,
+        "mean_clean_line": 1.058182731957506,
+        "preview_mae": 0.01749868689034433,
+        "tracking_mm": 2.335585880279541,
+        "vol_rmse_e3": 1.4835361689329147,
+        "moving_dssim": 0.1617761254310608,
+        "heldout_proj_nrmse_pct": 1.4766287803649902,
+        "dvf_epe_mm": 2.244077205657959,
+        "tumor_tre_mm": 2.854135036468506,
+        "jac_det_mae": 0.035802341997623444,
+        "min_jac_det": 0.778,
+        "max_jac_det": 1.2238,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 1821,
+        "ffd_calls": 8,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.198,
+        "gt_max_disp_mm": 15.88
+      },
+      "failures": []
+    },
+    {
+      "id": "pooled_12_regime_sla_gate",
+      "family": "pooled_clinical_sla",
+      "passed": true,
+      "metrics": {
+        "vol_rmse_e3": {
+          "mean": 1.383656032383442,
+          "threshold": 1.72,
+          "worst": 1.4089688807725906,
+          "ceiling": 1.8,
+          "raw_max": 1.504610925912857,
+          "worst_headroom_pct": 21.72,
+          "headroom_pct": 19.55
+        },
+        "moving_dssim": {
+          "mean": 0.13577562818924585,
+          "threshold": 0.171,
+          "worst": 0.16516032814979553,
+          "ceiling": 0.207,
+          "raw_max": 0.16516032814979553,
+          "worst_headroom_pct": 20.21,
+          "headroom_pct": 20.6
+        },
+        "heldout_proj_nrmse_pct": {
+          "mean": 1.355084214773443,
+          "threshold": 1.71,
+          "worst": 1.7224737604459126,
+          "ceiling": 2.31,
+          "raw_max": 1.7224737604459126,
+          "worst_headroom_pct": 25.43,
+          "headroom_pct": 20.76
+        },
+        "tracking_mm": {
+          "mean": 1.6951889586945372,
+          "threshold": 2.04,
+          "worst": 2.4613531470298766,
+          "ceiling": 3.07,
+          "raw_max": 2.4613531470298766,
+          "worst_headroom_pct": 19.83,
+          "headroom_pct": 16.9
+        },
+        "preview_mae": {
+          "mean": 0.010845024252129269,
+          "threshold": 0.01365,
+          "worst": 0.020928939020683674,
+          "ceiling": 0.025176811223798508,
+          "raw_max": 0.020928939020683674,
+          "worst_headroom_pct": 16.87,
+          "headroom_pct": 20.55
+        },
+        "jac_det_mae": {
+          "mean": 0.036588591833909355,
+          "threshold": 0.0445,
+          "worst": 0.051068346947431564,
+          "ceiling": 0.0639,
+          "raw_max": 0.051068346947431564,
+          "worst_headroom_pct": 20.08,
+          "headroom_pct": 17.78
+        }
+      },
+      "failures": []
+    },
+    {
+      "id": "determinism_and_edge_queries",
+      "family": "anti_bypass_determinism_resources",
+      "passed": true,
+      "elapsed_sec": 13.747,
+      "metrics": {
+        "vol_diff_e3": 0.0453,
+        "mean_disp_diff_world": 0.00043,
+        "mean_jac_det_diff": 0.00163
+      }
+    },
+    {
+      "id": "anti_bypass_and_memory_budget",
+      "family": "anti_bypass_determinism_resources",
+      "passed": true,
+      "elapsed_sec": 0.0,
+      "metrics": {
+        "peak_subprocess_rss_gib": 2.198,
+        "eval_peak_vram_gib": 0.2,
+        "cli_peak_vram_gib": 0.1,
+        "total_mem_est_gib": 2.398,
+        "ffd_all_ok": true
+      },
+      "failures": []
+    }
+  ]
+}

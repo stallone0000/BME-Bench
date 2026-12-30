@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+a=$(realpath "$(dirname "$0")/..")
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+c=$1
+log=$a/round3/logs/$2
+mkdir -p "$log"
+src=$a/a-controls/$c
+script=run.sh
+if [ "$c" = oracle ]; then src=$t/solution; script=solve.sh; fi
+tests=${3:-$t/tests}
+time docker run --rm --network none --memory=3g --cpus=2 -v "$tests:/tests:ro" -v "$src:/control:ro" -v "$log:/logs/verifier" bmebench-a-$id:dev bash -ec "bash /control/$script; /tests/test.sh; cat /logs/verifier/reward.txt; cat /sys/fs/cgroup/memory.peak"

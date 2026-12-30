@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 26, in <module>
+    logits = check(reader.predict(data['bank']), (5,5,5,5,3))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/worker.py", line 18, in check
+    assert isinstance(arr, np.ndarray) and arr.shape == shape, (type(arr), getattr(arr,'shape',None), shape)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'numpy.ndarray'>, (1, 3), (5, 5, 5, 5, 3))
+Traceback (most recent call last):
+  File "/tests/verify.py", line 148, in <module>
+    main()
+  File "/tests/verify.py", line 136, in main
+    subprocess.run([sys.executable,'-IB',str(HERE/'worker.py'),*files],check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/python3', '-IB', '/tests/worker.py', '/tmp/tmp74t0msuv/0.npz', '/tmp/tmp74t0msuv/1.npz', '/tmp/tmp74t0msuv/2.npz', '/tmp/tmp74t0msuv/3.npz', '/tmp/tmp74t0msuv/4.npz', '/tmp/tmp74t0msuv/5.npz', '/tmp/tmp74t0msuv/6.npz', '/tmp/tmp74t0msuv/7.npz', '/tmp/tmp74t0msuv/8.npz', '/tmp/tmp74t0msuv/9.npz', '/tmp/tmp74t0msuv/10.npz', '/tmp/tmp74t0msuv/11.npz']' returned non-zero exit status 1.
+
+real	0m6.667s
+user	0m5.487s
+sys	0m0.712s
+reward
+0.0
+peak_bytes
+629346304

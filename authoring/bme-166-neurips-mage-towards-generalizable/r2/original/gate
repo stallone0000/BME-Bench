@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+n=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$n
+mode=$1
+suite=${2:-dev}
+case $suite in
+  dev) tests=$t/tests ;;
+  fresh) tests=$a/r1/heldout ;;
+  *) exit 2 ;;
+esac
+run=$a/r1/$mode-$suite-${3:-1}
+mkdir -p "$run"
+docker run --rm --network none --cpus 2 --memory 3g --memory-swap 3g \
+  -v "$tests:/tests:ro" -v "$a/a-controls:/controls:ro" -v "$t/solution:/solution:ro" \
+  -v "$run:/logs/verifier" "bmebench-a-$n:r1" bash -ec '
+case "$1" in
+  oracle) bash /solution/solve.sh; python3 smoke.py;;
+  r0_winner) cp /controls/r0_winner/{backbone,eeg_receiver}.py .; sha256sum backbone.py eeg_receiver.py;;
+  nop) bash /controls/nop.sh;;
+  *) bash /controls/install.sh "$1";;
+esac
+start=$(date +%s%N)
+timeout 600 bash /tests/test.sh
+echo elapsed_ns $(( $(date +%s%N) - start ))
+echo peak_bytes $(cat /sys/fs/cgroup/memory.peak)
+cat /logs/verifier/grader.stderr
+echo reward $(cat /logs/verifier/reward.txt)
+' -- "$mode" 2>&1 |tee "$run/gate.log"

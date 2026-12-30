@@ -1,0 +1,28 @@
+    def prepare(self):
+        from engine import Tissue
+        from scipy.optimize import least_squares
+        c=self.case
+        t=self.tissue=Tissue(c)
+        t.A=self.coeff
+        obs=c['picks'].mean(2)
+        m=c['contacts']
+        def rest(d):
+            return t.set(d,np.zeros(6)).beat(c['probes'])[:,m].T
+        def residual(d):
+            e=obs[:,1:]-rest(d)
+            return np.r_[(e-e.mean()).ravel(),e[:,1]-e[:,0]]
+        d=least_squares(residual,np.ones(6),bounds=(.1,2.),loss='soft_l1',f_scale=5,max_nfev=22).x
+        a=(obs[:,1:]-rest(d)).mean(1)
+        fit=abs(t.beat(c['foci'])[:,m]-obs[:,0]+a).sum(1)
+        self.f=c['foci'][fit.argmin()]
+        return d,a
+
+    def propagate(self,sample):
+        t=self.tissue.set(sample['regions'].numpy(),self.recovery)
+        root,risk,maps=t.plans(self.f)
+        self.program=risk.argmin(1)
+        self.chosen=self.case['leads'][risk.min(1).argmin()]
+        return np.vstack([root]+[maps[j,k] for j,k in enumerate(self.program)])
+
+    def select(self,maps):
+        return self.chosen

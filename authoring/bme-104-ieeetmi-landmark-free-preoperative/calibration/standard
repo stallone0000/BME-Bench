@@ -1,0 +1,15 @@
+        # Robust point landmark surrogate from noisy dense correspondences.
+        support = frame['confidence']
+        idx = support.argmax(0)
+        tgt = frame['target']
+        residual3 = p[idx]-s*tgt
+        w3 = np.minimum(1.,support.max(0)**.45*2)/(1+(residual3**2).sum(1)/49)**2
+        A = np.empty((len(idx),3,J.shape[1]))
+        A[:,:,:3] = np.cross(q[idx,None,:],np.eye(3)[None])
+        A[:,:,3:6] = np.eye(3)
+        A[:,:,6] = -p[idx]/s
+        A[:,:,7:] = r @ B[idx]
+        A = A.reshape(-1,J.shape[1])
+        ww = w3.repeat(3)*.25
+        H += A.T@(ww[:,None]*A)
+        rhs -= A.T@(ww*residual3.ravel())

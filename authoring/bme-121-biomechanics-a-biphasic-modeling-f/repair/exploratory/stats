@@ -1,0 +1,9 @@
+import re,sys
+for d in sys.argv[1:]:
+ vals=[]
+ for l in open('repair/'+d+'/log'):
+    row=[float(x) for x in re.findall(r'np.float64\((.*?)\)',l)]
+    if len(row)==6:vals.append(row)
+ print(d)
+ for row in vals+[[sum(a)/len(a) for a in zip(*vals)],[max(a) for a in zip(*vals)]]:
+    print(' '.join('%7.2f'%(x*1e6) for x in row))

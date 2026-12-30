@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+# Working independent implementation plus its own entrypoint, leaving the core untouched.
+cp /controls/joint.py /workspace/standalone.py
+sed 's/from back_pro import/from standalone import/' /workspace/smoke.py > /workspace/standalone_run.py
+python3 /workspace/standalone_run.py

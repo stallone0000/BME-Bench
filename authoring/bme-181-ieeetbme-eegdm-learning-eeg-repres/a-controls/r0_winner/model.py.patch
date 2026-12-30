@@ -1,0 +1,76 @@
+*** Begin Patch
+*** Update File: /workspace/model.py
+@@
+     # BEGIN SUBMISSION
+     def encode_views(self, spec, views):
+-        """Return the compact conditioning representation (P, 512)."""
+-        return np.zeros((len(views), 512))
++        """Encode the Gaussian source likelihood for each patch and contact."""
++        from gaussian_diffusion import _pack_source_likelihood
++
++        patches, n_views, channels, samples = views.shape
++        contacts = len(spec["mix"])
++        dimensions = spec["B"].shape[-1]
++        waveforms = np.einsum("ckd,kt->ctd", spec["B"], spec["basis"])
++        neural = np.zeros((contacts, n_views, channels, samples, dimensions))
++        for contact in range(contacts):
++            for view in range(n_views):
++                delay = int(spec["delay"][contact, view])
++                first, stop = max(0, delay), min(samples, samples + delay)
++                if first < stop:
++                    neural[contact, view, :, first:stop] = (
++                        spec["gain"][view]
++                        * np.einsum("ce,etd->ctd", spec["mix"][contact, view],
++                                    waveforms[:, first - delay:stop - delay])
++                    )
++
++        streams = n_views * channels
++        artifact = spec["artifact"].reshape(streams * samples, -1)
++        nuisance = artifact.shape[-1]
++        neural = neural.reshape(contacts, streams * samples, dimensions)
++        observations = views.reshape(patches, streams * samples)
++        rho = spec["rho"].reshape(streams)
++        sigma = spec["sigma"].reshape(streams)
++        precision = np.empty((patches, contacts, dimensions, dimensions))
++        natural = np.empty((patches, contacts, dimensions))
++        offset = np.empty((patches, contacts))
++
++        for pattern in np.unique(spec["pattern"]):
++            rows = np.flatnonzero(spec["pattern"] == pattern)
++            valid = np.flatnonzero(spec["masks"][pattern].reshape(-1))
++            stream, sample = np.divmod(valid, samples)
++            previous = np.arange(len(valid))
++            continued = np.flatnonzero(stream[1:] == stream[:-1]) + 1
++            previous[continued] -= 1
++            ar = np.zeros(len(valid))
++            ar[continued] = rho[stream[continued]] ** (
++                sample[continued] - sample[previous[continued]]
++            )
++            # The first available sample in a stream has its stationary
++            # variance. Later innovations span the entire intervening gap.
++            inv_std = 1 / (sigma[stream] * np.sqrt(1 - ar**2))
++
++            def whiten(values):
++                return (values - ar[:, None] * values[previous]) * inv_std[:, None]
++
++            whitened_artifact = whiten(artifact[valid])
++            y = np.pad(whiten(observations[np.ix_(rows, valid)].T), ((0, nuisance), (0, 0)))
++            for contact in range(contacts):
++                # The identity rows encode the shared nuisance's N(0, I)
++                # prior. Orthogonal projection marginalizes it across all views.
++                design = np.pad(whiten(neural[contact, valid]), ((0, nuisance), (0, 0)))
++                colored = whitened_artifact @ spec["color"][contact]
++                orthogonal, triangular = np.linalg.qr(np.vstack((colored, np.eye(nuisance))))
++                coordinates = orthogonal.T @ y
++                design -= orthogonal @ (orthogonal.T @ design)
++                residual = y - orthogonal @ coordinates
++                precision[rows, contact] = design.T @ design
++                natural[rows, contact] = (design.T @ residual).T
++                # The omitted observation-only term is common to all contacts.
++                offset[rows, contact] = (
++                    .5 * np.sum(coordinates**2, axis=0)
++                    - np.sum(np.log(np.abs(np.diag(triangular))))
++                )
++
++        return _pack_source_likelihood(precision, natural, offset)
+*** End Patch

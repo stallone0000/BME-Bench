@@ -1,0 +1,32 @@
+Traceback (most recent call last):
+  File "/tests/audit.py", line 150, in <module>
+    case(i,row)
+  File "/tests/audit.py", line 123, in case
+    W=ReplaySampler.compress(bank,d.numpy(),y.numpy())
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dataset/replay.py", line 25, in compress
+    return Design(blocks, domain, y).search()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dataset/replay.py", line 290, in search
+    ids,(score,tape) = self.improve(ids,w)
+                       ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dataset/replay.py", line 263, in improve
+    score,w = refit(ids,w[:,ids[k:]].ravel())
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dataset/replay.py", line 258, in refit
+    y = fit(g,self.initial,self.basis,prev)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dataset/replay.py", line 71, in fit
+    mult = solve(proj[np.ix_(active,active)],target-w[active],
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/scipy/linalg/_basic.py", line 262, in solve
+    _format_emit_errors_warnings(err_lst)
+  File "/usr/local/lib/python3.12/dist-packages/scipy/linalg/_basic.py", line 42, in _format_emit_errors_warnings
+    raise LinAlgError(
+numpy.linalg.LinAlgError: A singular matrix detected: slice(s) [0] are singular.
+
+real	1m17.348s
+user	0m33.623s
+sys	0m1.336s
+peak 714772480
+reward 0.0

@@ -1,0 +1,297 @@
+{
+  "counts": {
+    "total": 22,
+    "pass": 1,
+    "fail": 21
+  },
+  "reward": 0.0,
+  "elapsed_sec": 6.739581630099565,
+  "families": {
+    "family_01_integrity": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2,
+      "passed": false
+    },
+    "family_02_antibypass_calibration": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3,
+      "passed": false
+    },
+    "family_03_physics_invariants": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "family_04_regime_1_drift_wedge": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "family_05_regime_2_phase_delay": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "family_06_regime_3_thermal_bottleneck": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "family_07_regime_4_distal_oar": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "family_08_regime_5_amp_surge": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "family_09_regime_6_compound": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "family_10_pooled_and_resource": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "family": "family_01_integrity",
+      "name": "workspace_immutability",
+      "passed": true,
+      "details": {
+        "errors": []
+      }
+    },
+    {
+      "family": "family_01_integrity",
+      "name": "smoke_interface",
+      "passed": false,
+      "details": {
+        "returncode": 1,
+        "elapsed_sec": 0.21200294885784388,
+        "stdout": "",
+        "stderr": "= run(case)\n             ^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError"
+      }
+    },
+    {
+      "family": "family_01_integrity",
+      "name": "readonly_and_determinism",
+      "passed": false,
+      "details": {
+        "error": "Read-only run failed: Traceback (most recent call last):\n  File \"<string>\", line 8, in <module>\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n"
+      }
+    },
+    {
+      "family": "family_02_antibypass_calibration",
+      "name": "probe_lookup_id_and_kernel",
+      "passed": false,
+      "details": {
+        "error": "Calibration probe 1 crashed: Traceback (most recent call last):\n  File \"<string>\", line 7, in <module>\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n"
+      }
+    },
+    {
+      "family": "family_02_antibypass_calibration",
+      "name": "probe_hu_to_rsp_scale",
+      "passed": false,
+      "details": {
+        "error": "Calibration probe 2 crashed: Traceback (most recent call last):\n  File \"<string>\", line 7, in <module>\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n"
+      }
+    },
+    {
+      "family": "family_02_antibypass_calibration",
+      "name": "probe_optimizer_scaled_2p5",
+      "passed": false,
+      "details": {
+        "error": "Scaled optimizer probe crashed: Traceback (most recent call last):\n  File \"<string>\", line 10, in <module>\n  File \"/workspace/WeightOptimisation/Optimisation.py\", line 33, in otimizing_weights\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.23597426200285554
+      }
+    },
+    {
+      "family": "family_03_physics_invariants",
+      "name": "edge_clamping_boundaries_ties",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.23978640092536807,
+        "peak_rss_mib": 26.91015625
+      }
+    },
+    {
+      "family": "family_03_physics_invariants",
+      "name": "wedge_simpson_volume_counterfactual",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.2579075391404331,
+        "peak_rss_mib": 26.921875
+      }
+    },
+    {
+      "family": "family_04_regime_1_drift_wedge",
+      "name": "r1_a",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.2855645245872438,
+        "peak_rss_mib": 27.1328125
+      }
+    },
+    {
+      "family": "family_04_regime_1_drift_wedge",
+      "name": "r1_b",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.36987989163026214,
+        "peak_rss_mib": 27.1328125
+      }
+    },
+    {
+      "family": "family_05_regime_2_phase_delay",
+      "name": "r2_a",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.31403946690261364,
+        "peak_rss_mib": 27.14453125
+      }
+    },
+    {
+      "family": "family_05_regime_2_phase_delay",
+      "name": "r2_b",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.1889233011752367,
+        "peak_rss_mib": 26.984375
+      }
+    },
+    {
+      "family": "family_06_regime_3_thermal_bottleneck",
+      "name": "r3_a",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.3121886942535639,
+        "peak_rss_mib": 27.13671875
+      }
+    },
+    {
+      "family": "family_06_regime_3_thermal_bottleneck",
+      "name": "r3_b",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.32838142616674304,
+        "peak_rss_mib": 26.98046875
+      }
+    },
+    {
+      "family": "family_07_regime_4_distal_oar",
+      "name": "r4_a",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.09418013039976358,
+        "peak_rss_mib": 27.4375
+      }
+    },
+    {
+      "family": "family_07_regime_4_distal_oar",
+      "name": "r4_b",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.23568678880110383,
+        "peak_rss_mib": 27.453125
+      }
+    },
+    {
+      "family": "family_08_regime_5_amp_surge",
+      "name": "r5_a",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.17036933032795787,
+        "peak_rss_mib": 27.24609375
+      }
+    },
+    {
+      "family": "family_08_regime_5_amp_surge",
+      "name": "r5_b",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.18199260998517275,
+        "peak_rss_mib": 27.3046875
+      }
+    },
+    {
+      "family": "family_09_regime_6_compound",
+      "name": "r6_a",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.19746180390939116,
+        "peak_rss_mib": 27.19921875
+      }
+    },
+    {
+      "family": "family_09_regime_6_compound",
+      "name": "r6_b",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "error": "worker.py exited 1: Traceback (most recent call last):\n  File \"/workspace/worker.py\", line 58, in <module>\n    outputs = run(dict(data))\n              ^^^^^^^^^^^^^^^\n  File \"/workspace/worker.py\", line 34, in run\n    points = OrderPoints_SVB().get_time_point(c)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/TimeCalculation/SVB.py\", line 28, in get_time_point\n    raise NotImplementedError\nNotImplementedError\n",
+        "elapsed_sec": 0.10978172533214092,
+        "peak_rss_mib": 27.30078125
+      }
+    },
+    {
+      "family": "family_10_pooled_and_resource",
+      "name": "pooled_completeness",
+      "passed": false,
+      "details": {
+        "error": "Only 0/12 acceptance cases produced valid replays"
+      }
+    },
+    {
+      "family": "family_10_pooled_and_resource",
+      "name": "peak_worker_rss_budget",
+      "passed": false,
+      "details": {
+        "max_peak_rss_mib": 0.0,
+        "limit_mib": 3072.0,
+        "max_worker_sec": 0.0
+      }
+    }
+  ]
+}

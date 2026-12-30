@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+t=$(realpath ../../../tasks/$(basename "$(realpath ..)"))
+for suite in dev independent blind scaleoriginal; do
+    dir=$PWD/$suite
+    if [ "$suite" = dev ]; then dir=$t/tests; else cp "$t/tests/grade.py" "$dir"; fi
+    (
+    for i in 1 2; do ./run oracle "final-$suite$i" "$dir" >"final-$suite$i.log" 2>&1; done
+    ) &
+done
+wait
+for c in preferred line; do
+    ./run "$c" "final-blind$c" "$PWD/blind" >"final-blind$c.log" 2>&1 &
+done
+wait

@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+mode=$1; shift
+case "$mode" in
+oracle) /solution/solve.sh;;
+nop) source /controls/nop;;
+standalone_bypass) cp /controls/standalone_bypass.py custom.py; python3 -c "from smoke import *; import custom; print(custom.reconstruct(image,labels,confidence,1.5,.08)[1].shape)";;
+*) sed -i '/# === CINE EXTENSION ===/q' component.py; cat "/controls/$mode.inc" >> component.py;;
+esac
+export PYTHONPATH=/workspace
+python3 /controls/judge.py "$@"
+cat /sys/fs/cgroup/memory.peak

@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+task=$(realpath "../../tasks/$id")
+name=a-189-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network=none --memory=3g --memory-swap=3g --name "$name" -v "$task/tests:/tests:ro" -v "$task/solution:/solution:ro" -v "$PWD/a-controls:/controls:ro" "bmebench-a-$id:dev" "$@"

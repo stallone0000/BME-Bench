@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-158-miccai-digs-dynamic-cbct-reconstru",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-30T07:08:06+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-158-miccai-digs-dyna-r1-a1-1798612890/bme-158-miccai-digs-dynamic-cbct__QW36Gt8",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 71,
+      "verifier_summary": "      \"det_repeat\": true,\n        \"vol_repeat\": true\n      }\n    },\n    {\n      \"id\": \"resource_memory_budget\",\n      \"family\": \"repeatability_and_resources\",\n      \"metrics\": {\n        \"worker_peak_rss_gib\": 1.9914360046386719,\n        \"worker_peak_cuda_gib\": 0.10262584686279297,\n        \"eval_peak_cuda_gib\": 0.0908651351928711,\n        \"combined_mem_gib\": 2.094061851501465,\n        \"total_verifier_sec\": 841.3413659441285\n      },\n      \"checks\": {\n        \"combined_le_3gib\": true,\n        \"worker_cuda_le_2gib\": true,\n        \"eval_cuda_le_2gib\": true\n      },\n      \"passed\": true\n    }\n  ]\n}",
+      "command_executions": 60,
+      "reasoning_output_tokens": 9749,
+      "solve_postmortem": "Total completed items: 5 agent messages, 30 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and inspect the CUDA code before implementing calibration, deformation, and reconstruction.\n[msg 2] The cubic FFD now passes the public Jacobian and CUDA autograd checks, and the supplied Gaussian model renders and voxelizes with it. I’ll use the calibrated projections and actual panel geometry to fit the canonical volume and continuous motion together.\n[msg 3] The public smoke suite passed. In a separate simulated half-fan scan with detector lag, drift, and noise, the fit took about 78 seconds and reached 0.61% held-out projection NRMSE. I’ve since refined the scatter inversion and determinant bounds, so I’ll rerun the smoke suite on the updated code.\n[msg 4] The stronger simulation used trilinear voxel-sampled rays, low-dose noise, and larger motion. It reached 0.81% held-out projection NRMSE and 1.97 mm mean displacement error. I’ll check repeatability on the same input and seed.\n[msg 5] Implemented causal panel calibration, a differentiable CUDA cubic FFD with analytical spatial Jacobians, and unbinned reconstruction. The CLI writes `panel.npz`, `model.npz`, and `deform.npz`. The reconstruction and `evaluate_deformation` use the same continuous motion field.\n\n`python3 /workspace/scripts/check_smoke.py` passed. A separate low-dose half-fan simulation reached **0.81% held-out projection NRMSE** and **1.97 mm mean displacement erro\n--- Key commands executed by winning solver ---\n  [exit=128] /bin/bash -lc 'cat CONTRACT.md; git status --short'\n  [exit=0] /bin/bash -lc \"rg --files --hidden -g '\"'!.git'\"'; ls -la /workspace; nvidia-smi\"\n  [exit=0] /bin/bash -lc 'cat scripts/check_smoke.py; cat cbct4d/gaussian/__init__.py; cat cbct4d/dataset/{dataset_readers,cameras}.py'\n  [exit=0] /bin/bash -lc 'find . -maxdepth 4 -type f | head -100; cat README.md; cat cbct4d/{panel,ffd,reconstruct}.py'\n  [exit=0] /bin/bash -lc 'cat cbct4d/gaussian/render_query.py cbct4d/utils/graphics_utils.py cbct4d/dataset/__init__.py'\n  [exit=0] /bin/bash -lc 'cat cbct4d/gaussian/gaussian_model.py'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import torch,scipy,numpy as np print(torch.__version__,scipy.__version__,torch.cuda.is_available()); print(torch.cuda.get_device_name()); d=np.load(\n  [exit=0] /bin/bash -lc \"cat > cbct4d/panel.py <<'PY' \\\"\\\"\\\"Causal flat-panel calibration in detector pixel coordinates.\\\"\\\"\\\"  import numpy as np from scipy.ndimage import convolve1d, dista\n  [exit=0] /bin/bash -lc \"cat cbct4d/utils/camera_utils.py; sed -n '1,260p' cuda_ext/xray_gaussian_rasterization_voxelization/cuda_rasterizer/forward.cu | tail -180; env | grep -E 'PYTHONPATH\n  [exit=0] /bin/bash -lc \"cat >/tmp/panel_sim.py <<'PY' import numpy as np from scipy.ndimage import shift as sh from cbct4d.panel import PanelStream, _scatter_blur rng=np.random.default_rng(\n  [exit=0] /bin/bash -lc \"cat > cbct4d/reconstruct.py <<'PY' \\\"\\\"\\\"Unbinned cone-beam reconstruction with a continuous Gaussian deformation model.\\\"\\\"\\\"  import argparse from pathlib import P\n  [exit=0] /bin/bash -lc 'ls -la /tmp/tmp9oe5aggj; ps -eo pid,etime,pcpu,rss,comm | head -30'\n  [exit=127] /bin/bash -lc \"cat > /tmp/cbct_trial.py <<'PY' import os, sys, time from pathlib import Path import numpy as np import torch from scipy.ndimage import gaussian_filter from cbct4d.d\n  [exit=0] /bin/bash -lc \"cp cbct4d/panel.py /tmp/panel_original.py python3 - <<'PY' from pathlib import Path ",
+      "elapsed_sec": 1595.77,
+      "job_name": "bme-sol-bme-158-miccai-digs-dyna-r1-a1-1798612890",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

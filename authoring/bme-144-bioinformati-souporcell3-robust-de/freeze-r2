@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+a=$(cd "$(dirname "$0")" && pwd)
+id=$(basename "$a")
+t=$(cd "$a/../../tasks/$id" && pwd)
+cd "$t"
+python3 "$a/audit.py"
+find . -type f -print0 | sort -z | xargs -0 sha256sum > "$a/r2-results/frozen.sha256"
+docker build -t "bmebench-a-$id:r2" environment 2>&1 | tee "$a/r2-results/build.log"
+docker image inspect "bmebench-a-$id:r2" --format '{{.Os}}/{{.Architecture}} {{.Id}}' | tee "$a/r2-results/image.txt"

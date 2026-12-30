@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+t="$(realpath ../../tasks/$(basename "$PWD"))"
+tag=bmebench-a-bme-207-bioinformati-megapx-fast-and-space:dev
+if [[ $1 = build ]]; then
+    docker build --network=none -t "$tag" "$t/environment"
+    exit
+fi
+case "$1" in
+  reference) solution="$t/solution";;
+  *) solution="$PWD/a-controls/$1";;
+esac
+tests="${2:-$t/tests}"
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --network=none -v "$solution":/solution:ro -v "$tests":/tests:ro "$tag" bash -ec '
+  export LC_ALL=C
+  bash /solution/solve.sh
+  bash /tests/test.sh
+  cat /logs/verifier/reward.txt
+  if test -f /sys/fs/cgroup/memory.peak; then cat /sys/fs/cgroup/memory.peak; fi'

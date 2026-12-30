@@ -1,0 +1,57 @@
+        // A homopolymer can yield an entire group of equally useful
+        // combinations. Compare opening a group to opening a single edge.
+        // Rank rows within each locus by their full marginal probability.
+        if(best<=0) {
+            vector<int> group;
+            double surplus=0;
+            for(int h=0;h<int(hits.size());++h) {
+                vector<int> ids;
+                for(int i=0;i<int(candidates.size());++i)
+                    if(candidates[i].p.hit==h && candidates[i].joint>price)
+                        ids.push_back(i);
+                if(ids.size()<2) continue;
+                auto order=[&](bool left) {
+                    vector<int> rows;
+                    for(int i:ids)
+                        rows.push_back(left?candidates[i].a:candidates[i].b);
+                    sort(rows.begin(),rows.end());
+                    rows.erase(unique(rows.begin(),rows.end()),rows.end());
+                    stable_sort(rows.begin(),rows.end(),[&](int a,int b){
+                        return marginal[a]>marginal[b];
+                    });
+                    return rows;
+                };
+                auto left=order(true),right=order(false);
+                vector<bool> active(marginal.size());
+                for(int a:left) {
+                    active[a]=true;
+                    for(int b:right) {
+                        active[b]=true;
+                        vector<int> block;
+                        vector<bool> used=exported;
+                        double gain=0;
+                        for(int i:ids) {
+                            auto& e=candidates[i];
+                            if(!active[e.a] || !active[e.b]) continue;
+                            block.push_back(i);
+                            gain+=e.joint-price;
+                            for(int x:{e.a,e.b}) if(!used[x]) {
+                                used[x]=true;
+                                gain+=.38*marginal[x]-storage;
+                            }
+                        }
+                        if(gain>surplus && out.size()+block.size()<=64) {
+                            group=move(block);
+                            surplus=gain;
+                        }
+                    }
+                    for(int b:right) active[b]=false;
+                }
+            }
+            if(group.empty() && !out.empty()) break;
+            if(!group.empty()) {
+                for(auto it=group.rbegin();it!=group.rend();++it) take(*it);
+                continue;
+            }
+        }
+        take(k);

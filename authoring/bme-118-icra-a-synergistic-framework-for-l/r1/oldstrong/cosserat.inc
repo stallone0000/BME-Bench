@@ -1,0 +1,33 @@
+    def observe(self, frame):
+        from scipy.optimize import least_squares
+        f = frame
+        if f.k == 0:
+            self.set_loads((0,0,-f.weight),(0,0,-1))
+            self.sim = CosseratRobot.real(steps=10,tip_load=(0,0,-f.weight))
+            self.g = np.ones(9)
+            self.b = np.zeros(9)
+            self.z = np.zeros(9)
+            self.force = np.zeros(2)
+            cable = np.arange(9)%3!=0
+            def residual(x):
+                self.g[cable], self.b[cable] = x[:6],x[6:]
+                q = self.g*(f.bench_q-.55*np.clip(f.bench_q,-self.b,self.b))
+                pred = self.sim.shape(.001*q)[:,10::10]*1000
+                return np.r_[(pred-f.bench_xyz).flatten()/.105,(x-initial)/.08]
+            initial = np.repeat([1.,.165],6)
+            opt = least_squares(residual,initial,bounds=(np.repeat([.91,.06],6),np.repeat([1.09,.27],6)),max_nfev=14)
+            residual(opt.x)
+        self.z = np.clip(self.z,f.encoder-self.b,f.encoder+self.b)
+        q = .001*self.g*(.45*f.encoder+.55*self.z)
+        def pose(force):
+            self.set_loads((*force,-f.weight),(0,0,-1))
+            return self.shape(q)[0]*1000
+        base = pose(self.force)
+        J = np.stack([(pose(self.force+v)-base)/.01 for v in np.eye(2)*.01],-1)
+        sigma = np.array([.17,.20,.33])[:,None]
+        good = np.isfinite(f.markers)
+        H = (J[10::10]/sigma[...,None])[good]
+        err = ((f.markers-base[10::10])/sigma)[good]
+        self.force = np.clip(self.force+.45*np.linalg.lstsq(H,err,rcond=None)[0],-.2,.2)
+        self.sim.set_loads((*self.force,-f.weight),(0,0,-1))
+        return pose(self.force)-f.prior

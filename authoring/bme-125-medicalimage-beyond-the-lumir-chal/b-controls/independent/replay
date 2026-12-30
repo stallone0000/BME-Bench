@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+id=bme-125-medicalimage-beyond-the-lumir-chal
+out=$PWD/authoring/$id/b-controls/independent/replay-log
+mkdir -p "$out"
+docker run --rm --memory 3g --memory-swap 3g --cpus 2 --network none -v "$PWD/tasks/$id/tests:/source:ro" -v "$PWD/tasks/$id/solution:/solution:ro" -v "$out:/logs/verifier" bmebench-b-$id:verify bash -ec '
+cp -r /source /tests
+bash /solution/solve.sh
+trap "chmod 755 /logs/verifier" EXIT
+bash /tests/test.sh
+cat /sys/fs/cgroup/memory.peak'

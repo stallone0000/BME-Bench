@@ -1,0 +1,27 @@
+#!/bin/bash
+set -eu
+cd /workspace
+cp /controls/classical.py .
+cat > standalone.py <<'PY'
+import numpy as np
+from classical import recover
+
+
+def solve(packet):
+    d,h,w,t = packet['shape']
+    shape = np.array([d//2,h//2,w//2,t])
+    win = np.array([2,2,2,4])
+    counts = (shape+win-1)//win
+    def dense(token,shift):
+        a = token.reshape(*counts,*win,8).transpose(0,4,1,5,2,6,3,7,8)
+        a = np.roll(a.reshape(*(win*counts),8),shift,(0,1,2,3))
+        a = a[:shape[0],:shape[1],:shape[2],:t].reshape(*shape,2,2,2)
+        return a.transpose(0,4,1,5,2,6,3).reshape(d,h,w,t)
+    return recover(np.stack([dense(x,s) for x,s in zip(packet['tokens'],packet['shift'])]),packet)
+
+
+if __name__ == '__main__':
+    import sys
+    with np.load(sys.argv[1],allow_pickle=False) as f:
+        np.save(sys.argv[2],solve(dict(f)))
+PY

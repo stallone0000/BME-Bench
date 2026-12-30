@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+name=$1
+mode=$2
+seed=${3:-38916527}
+action=/work/a-controls/$mode/run.sh
+if [ "$mode" = oracle ]; then action=/solution/solve.sh; fi
+./run "set -eu; bash $action; cp -r /tests /tmp/check; sed -i 's/^SEED = .*/SEED = $seed/' /tmp/check/grade.py; bash /tmp/check/test.sh; cat /sys/fs/cgroup/memory.peak || true" > results/"$name" 2>&1
+tail -n 5 results/"$name"

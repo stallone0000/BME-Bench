@@ -1,0 +1,11 @@
+def link(log):
+    import pandas as pd
+    from audit import strata
+    last = log.sort_values('revision').drop_duplicates(['event','field'],keep='last')
+    header = last[last.field=='open'].set_index('event')
+    review = last[last.field=='review'].set_index('event')
+    header['alert_dt'] = pd.to_datetime(header.second,unit='s',utc=True)
+    header['current_ablett'] = review.grade
+    header['possible_reason'] = review.reason
+    return strata(header)
+

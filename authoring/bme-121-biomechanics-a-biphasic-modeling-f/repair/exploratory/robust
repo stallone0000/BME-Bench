@@ -1,0 +1,40 @@
+    # Project out individual gauge errors, then rank joint frame omissions
+    # by their remaining linearized material and scale residual.
+    import itertools
+    def rank_frames(x):
+        R=residual(x)
+        J=derivative(x).reshape(N,6,-1)
+        A=np.concatenate([J[:,:,:9],R[:,:,None]],axis=2)
+        g=J[:,:,9:].sum(axis=2)
+        A-=g[:,:,None]*((g[:,:,None]*A).sum(1)/(g*g).sum(1)[:,None])[:,None,:]
+        gram=A.transpose(0,2,1)@A
+        lost=np.array(list(itertools.combinations(range(N),4)))
+        H=gram.sum(0)-gram[lost].sum(1)
+        b=H[:,:9,9]
+        cost=H[:,9,9]-(b*np.linalg.solve(H[:,:9,:9]+1e-10*np.eye(9),b[:,:,None])[:,:,0]).sum(1)
+        return [np.setdiff1d(np.arange(N),lost[i]) for i in cost.argsort()[:3]]
+    candidates=rank_frames(x)
+    candidates.append(np.sort(np.argsort(np.linalg.norm(residual(x),axis=1))[:-4]))
+    for band in (p.argsort()[4:],p.argsort()[:-4]):
+        candidates.append(np.sort(band))
+    model=case
+    def refit(good,x):
+        active=np.r_[np.arange(9),9+good]
+        mask=np.c_[np.isfinite(data),np.ones(N,bool)][good]
+        def unpack(v):
+            z=x.copy()
+            z[active]=v[:len(active)]
+            return z
+        lb,ub=[b[active] for b in bounds]
+        clean=least_squares(lambda v:residual(unpack(v))[good][mask],x[active],
+            jac=lambda v:derivative(unpack(v)).reshape(N,6,-1)[good][mask][:,active],
+            bounds=(lb,ub),x_scale='jac',max_nfev=35)
+        return clean.cost,good,unpack(clean.x)
+    trials=[]
+    for rows in candidates:
+        if any(np.array_equal(rows,entry[1]) for entry in trials):
+            continue
+        trials.append(refit(rows,x))
+        if trials[-1][0]<32:
+            break
+    cost,good,x=min(trials,key=lambda a:a[0])

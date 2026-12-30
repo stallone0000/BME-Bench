@@ -1,0 +1,14 @@
+    def delineate(self, image, labels, confidence, centers, spacing, dt):
+        from scipy.ndimage import map_coordinates, gaussian_filter, gaussian_filter1d
+        T=len(image)
+        angle=np.arange(72)*np.pi/36
+        dr=.25
+        grid=np.arange(0,35,dr)
+        uv=np.array([np.sin(angle),np.cos(angle)])[:,:,None]*grid
+        coords=[uv+c[:,None,None] for c in centers]
+        profile=np.stack([map_coordinates(im.astype(float),xy,order=3,mode='nearest')
+                          for im,xy in zip(image,coords)])
+        hard=np.stack([map_coordinates(l,xy,order=0,mode='nearest')
+                       for l,xy in zip(labels,coords)])
+        coarse=gaussian_filter1d(np.stack([(hard==1).sum(-1),(hard>0).sum(-1)],1)*dr,
+                                 1.45,axis=-1,mode='wrap')

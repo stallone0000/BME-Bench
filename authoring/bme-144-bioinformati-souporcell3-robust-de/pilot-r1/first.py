@@ -1,0 +1,111 @@
+"""Rolling inference with latent expression states and diploid uncertainty."""
+import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.special import softmax
+
+
+def resolve(count, total, alt, ref, k, freq, het, ambient, rho, rate, burst, minor, prior):
+    m, l = alt.shape
+    row, col = np.nonzero(alt+ref)
+    depth = np.repeat(np.arange(1,5), np.arange(2,6))
+    a = np.concatenate([np.arange(i+1) for i in range(1,5)])
+    r = depth-a
+    d = (alt+ref)[row,col].astype(int)
+    code = 14*col + d*(d+1)//2-1 + alt[row,col]
+    features = csr_matrix((np.ones(len(row), 'f'), (row,code)), shape=(m,l*14))
+
+    # Transferred singlet counts average over the two cell states.
+    f = np.clip(freq, 1e-8, 1-1e-8)
+    base = np.log(np.stack(((1-f)**2,2*f*(1-f),f**2),axis=1))
+    b = rho+.04
+    u = .009+.982*((1-b)*np.array([0,.5,1])+b*ambient[:,None])
+    anchor = base+.83*(count[...,None]*np.log(u)+(total-count)[...,None]*np.log1p(-u))
+    post = softmax(anchor,axis=-1).astype('f')
+    h = np.stack((het,1-het))
+    expr = np.stack((0*h,h,1+0*h),axis=-1)
+    p = .009+.982*((1-b)*expr+b*ambient[None,:,None])
+
+    def kernel(q):
+        # Shape (locus, category, ...genotypes). Binomial coefficient cancels.
+        x = q[:,None]
+        shape = (1,14)+(1,)*(q.ndim-1)
+        i,j = a.reshape(shape),r.reshape(shape)
+        return ((1-burst)*x**i*(1-x)**j+burst*((j==0)*x+(i==0)*(1-x))).astype('f')
+
+    likelihood = np.stack([kernel(q).reshape(-1,3) for q in p])
+    loglike = np.log(likelihood)
+    offsets = features.indptr[:-1]
+    cells = np.arange(m)
+    chosen = np.zeros(m, int)
+    message = np.zeros((len(row),3),'f')
+
+    def exclude():
+        z = post[chosen[row],col]*np.exp(-message)
+        return z/z.sum(1,keepdims=True)
+
+    def single_scores():
+        scores = np.empty((m,2,k))
+        cavity = exclude()
+        for t in range(2):
+            pred = np.einsum('lcg,klg->lck',likelihood[t].reshape(l,14,3),post)
+            scores[:,t] = features @ np.log(pred.reshape(-1,k))
+            own = np.einsum('ig,ig->i',cavity,likelihood[t,code])
+            scores[cells,t,chosen] = np.bincount(row,np.log(own),minlength=m)
+        return scores.reshape(m,-1)
+
+    def update(weights):
+        nonlocal chosen, message, post
+        weights = weights.reshape(m,2,k)
+        mass = weights.sum(1)
+        chosen = mass.argmax(1)
+        # Only use a droplet's leading donor for panel adaptation.
+        state = weights[cells,:,chosen].astype('f')
+        message = sum(state[row,t,None]*loglike[t,code] for t in range(2))
+        index = chosen[row]*l+col
+        evidence = np.stack([np.bincount(index,x,minlength=l*k).reshape(k,l)
+                             for x in message.T],axis=-1)
+        post = softmax(anchor+evidence,axis=-1).astype('f')
+
+    for temp in (1.25,1.,1.):
+        update(.80*softmax(single_scores()/temp,axis=1))
+
+    i,j = np.triu_indices(k,1)
+    n = len(i)
+    def classify():
+        # Conditional on the major contributor, integrate over both possible
+        # expression states and all genotypes of each minor partner.
+        single = single_scores()
+        cavity = exclude()
+        pair = np.zeros((m,k,k))
+        best = single.max(1)
+        for t in range(2):
+            matrices = []
+            for s in range(2):
+                q = (1-minor)*p[t,:,:,None]+minor*p[s,:,None,:]
+                mixed = np.einsum('lcgh,klh->lcgk',kernel(q),post)
+                matrices.append(mixed.reshape(-1,3,k))
+            table = np.concatenate(matrices,axis=2)
+            rr,major = np.nonzero(single[:,t*k:(t+1)*k] >= best[:,None]-12)
+            for start in range(0,len(rr),128):
+                rows = rr[start:start+128]
+                dom = major[start:start+128]
+                feat = features[rows]
+                ix = np.repeat(np.arange(len(rows)), np.diff(feat.indptr))
+                obs = offsets[rows[ix]]+np.arange(len(ix))-feat.indptr[ix]
+                leading = dom[ix]
+                q = post[leading,col[obs]]
+                same = leading == chosen[row[obs]]
+                q[same] = cavity[obs[same]]
+                pred = np.einsum('ig,igk->ik',q,table[code[obs]])
+                ll = np.add.reduceat(np.log(pred),feat.indptr[:-1],axis=0)
+                pair[rows,dom] += np.exp(ll.astype(float)-best[rows,None]).reshape(-1,2,k).sum(1)
+        both = (pair[:,i,j]+pair[:,j,i])*(prior/(8*n))
+        sing = np.exp(single-best[:,None])*((1-prior)/(2*k))
+        norm = sing.sum(1)+both.sum(1)
+        return sing/norm[:,None],both/norm[:,None]
+
+    sing,both = classify()
+    update(sing)
+    sing,both = classify()
+    prob = np.column_stack((sing.reshape(m,2,k).sum(1),both))
+    return np.clip(post[:,:,1].astype(float)*.5+post[:,:,2],0,1),prob

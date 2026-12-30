@@ -1,0 +1,481 @@
+{
+  "counts": {
+    "total": 28,
+    "pass": 7,
+    "fail": 21
+  },
+  "families": {
+    "integrity_contract": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    },
+    "antibypass_invariants": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2,
+      "passed": false
+    },
+    "physics_edge_audit": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3,
+      "passed": false
+    },
+    "R1_steep_wedge_pullback": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "R2_latency_phase_trap": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "R3_curved_oar_heterogeneous": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "R4_nominal_decoy_drift": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "R5_dwell_blur_kinematic_shift": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "R6_compound_high_dim_stress": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "ensemble_12case_means": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4,
+      "passed": false
+    }
+  },
+  "summary": {
+    "elapsed_sec": 22.628,
+    "max_rss_mib": 232.12,
+    "mean_cold": 0.573192,
+    "mean_hot": 0.6678,
+    "mean_motion": 0.248818,
+    "mean_distal": 7.387391,
+    "headroom_pct": {
+      "cold": -582.37,
+      "hot": -1092.5,
+      "motion": -240.85,
+      "distal": -48.34
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_contract",
+      "name": "fixed_files_sha256",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "integrity_contract",
+      "name": "editable_prefixes_byte_identical",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "integrity_contract",
+      "name": "smoke_script_runs",
+      "passed": true,
+      "detail": "rc=0, elapsed=0.49s"
+    },
+    {
+      "family": "integrity_contract",
+      "name": "no_prohibited_hooks",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "family": "antibypass_invariants",
+      "name": "upstream_generate_beam_used",
+      "passed": false,
+      "detail": "Traceback (most recent call last):\n  File \"<string>\", line 21, in <module>\nAssertionError: scaled lookup_ID mismatch: 3.079901785752403\n"
+    },
+    {
+      "family": "antibypass_invariants",
+      "name": "upstream_hu_to_rsp_used",
+      "passed": false,
+      "detail": "Traceback (most recent call last):\n  File \"<string>\", line 14, in <module>\nAssertionError: perturbed HU_to_RSP mismatch: 2.211325893069792\n"
+    },
+    {
+      "family": "antibypass_invariants",
+      "name": "optimizer_uses_supplied_beams",
+      "passed": true,
+      "detail": "SCALED_TARGET_MEAN=9.4648"
+    },
+    {
+      "family": "antibypass_invariants",
+      "name": "readonly_input_safety",
+      "passed": true,
+      "detail": "READONLY_OK"
+    },
+    {
+      "family": "antibypass_invariants",
+      "name": "deterministic_replay",
+      "passed": true,
+      "detail": "max_diff=0.000e+00"
+    },
+    {
+      "family": "physics_edge_audit",
+      "name": "edge_ties_knots",
+      "passed": false,
+      "detail": "beams_err=2.653e-01>2e-07"
+    },
+    {
+      "family": "physics_edge_audit",
+      "name": "edge_wedge_clamp_vol",
+      "passed": false,
+      "detail": "beams_err=2.248e+00>2e-07"
+    },
+    {
+      "family": "physics_edge_audit",
+      "name": "edge_beam_clamp_simpson",
+      "passed": false,
+      "detail": "beams_err=1.350e+00>2e-07"
+    },
+    {
+      "family": "R1_steep_wedge_pullback",
+      "name": "R1_wedge_pos",
+      "passed": false,
+      "detail": "beams_err=4.503e+00>2e-07; dose_err=5.528e+00>2e-06; cold=0.8413>0.09; hot=0.9595>0.062; motion=0.2982>0.091; distal=6.557>5.4; max_target=16.701>12.0; max_entrance=13.426>12.0; max_distal=10.582>9.2; min_d95=7.490<7.8; min_v95=62.38<70.0",
+      "elapsed_sec": 0.886,
+      "peak_rss_mib": 206.48,
+      "errors": {
+        "coords": 0.0,
+        "beams": 4.502952194308737,
+        "dose": 5.527977056258155,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.841332,
+        "hot": 0.959497,
+        "motion": 0.298195,
+        "distal": 6.556954,
+        "max_target": 16.7005,
+        "max_entrance": 13.4262,
+        "max_distal": 10.5824,
+        "min_d95": 7.4899,
+        "min_v95": 62.381
+      }
+    },
+    {
+      "family": "R1_steep_wedge_pullback",
+      "name": "R1_wedge_neg",
+      "passed": false,
+      "detail": "beams_err=4.486e+00>2e-07; dose_err=6.162e+00>2e-06; cold=0.5890>0.09; hot=0.6755>0.062; motion=0.2655>0.091; distal=6.731>5.4; max_target=14.541>12.0; max_entrance=15.925>12.0; max_distal=12.393>9.2; min_v95=60.00<70.0",
+      "elapsed_sec": 0.767,
+      "peak_rss_mib": 207.95,
+      "errors": {
+        "coords": 0.0,
+        "beams": 4.485953379745553,
+        "dose": 6.161669863798804,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.588993,
+        "hot": 0.675462,
+        "motion": 0.265471,
+        "distal": 6.731303,
+        "max_target": 14.5409,
+        "max_entrance": 15.9246,
+        "max_distal": 12.3929,
+        "min_d95": 7.9666,
+        "min_v95": 60.0
+      }
+    },
+    {
+      "family": "R2_latency_phase_trap",
+      "name": "R2_delay_bimodal_a",
+      "passed": false,
+      "detail": "beams_err=3.552e+00>2e-07; dose_err=4.714e+00>2e-06; cold=0.4682>0.09; hot=0.3920>0.062; motion=0.3441>0.091; distal=8.054>5.4; max_target=12.796>12.0; max_distal=12.662>9.2; min_v95=60.48<70.0",
+      "elapsed_sec": 1.096,
+      "peak_rss_mib": 208.15,
+      "errors": {
+        "coords": 0.0,
+        "beams": 3.551611919408866,
+        "dose": 4.714438575282902,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.468218,
+        "hot": 0.391987,
+        "motion": 0.34415,
+        "distal": 8.05367,
+        "max_target": 12.796,
+        "max_entrance": 10.9052,
+        "max_distal": 12.6621,
+        "min_d95": 8.2668,
+        "min_v95": 60.4762
+      }
+    },
+    {
+      "family": "R2_latency_phase_trap",
+      "name": "R2_delay_bimodal_b",
+      "passed": false,
+      "detail": "beams_err=3.720e+00>2e-07; dose_err=5.020e+00>2e-06; cold=0.4001>0.09; hot=0.4818>0.062; motion=0.2516>0.091; distal=8.891>5.4; max_target=13.439>12.0; max_distal=13.755>9.2; min_v95=64.29<70.0",
+      "elapsed_sec": 0.69,
+      "peak_rss_mib": 208.15,
+      "errors": {
+        "coords": 0.0,
+        "beams": 3.72009800342219,
+        "dose": 5.019706218806544,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.400059,
+        "hot": 0.481766,
+        "motion": 0.251556,
+        "distal": 8.891378,
+        "max_target": 13.4392,
+        "max_entrance": 10.3077,
+        "max_distal": 13.7551,
+        "min_d95": 8.409,
+        "min_v95": 64.2857
+      }
+    },
+    {
+      "family": "R3_curved_oar_heterogeneous",
+      "name": "R3_dome_oar_het_a",
+      "passed": false,
+      "detail": "beams_err=3.713e+00>2e-07; dose_err=3.629e+00>2e-06; cold=0.5398>0.09; hot=0.5907>0.062; motion=0.1621>0.091; distal=7.642>5.4; max_target=13.367>12.0; max_entrance=12.216>12.0; max_distal=13.349>9.2; min_v95=57.14<70.0",
+      "elapsed_sec": 0.712,
+      "peak_rss_mib": 208.15,
+      "errors": {
+        "coords": 0.0,
+        "beams": 3.713413941545533,
+        "dose": 3.628976100467872,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.539836,
+        "hot": 0.590655,
+        "motion": 0.162073,
+        "distal": 7.641717,
+        "max_target": 13.3669,
+        "max_entrance": 12.2159,
+        "max_distal": 13.3495,
+        "min_d95": 8.1171,
+        "min_v95": 57.1429
+      }
+    },
+    {
+      "family": "R3_curved_oar_heterogeneous",
+      "name": "R3_saddle_oar_het_b",
+      "passed": false,
+      "detail": "beams_err=4.281e+00>2e-07; dose_err=4.261e+00>2e-06; cold=0.6767>0.09; hot=0.8179>0.062; motion=0.2214>0.091; distal=6.467>5.4; max_target=15.228>12.0; max_distal=11.669>9.2; min_d95=7.720<7.8; min_v95=57.62<70.0",
+      "elapsed_sec": 0.955,
+      "peak_rss_mib": 208.57,
+      "errors": {
+        "coords": 0.0,
+        "beams": 4.281393645050755,
+        "dose": 4.261337409755482,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.676684,
+        "hot": 0.817923,
+        "motion": 0.2214,
+        "distal": 6.466695,
+        "max_target": 15.2278,
+        "max_entrance": 10.4922,
+        "max_distal": 11.6693,
+        "min_d95": 7.7202,
+        "min_v95": 57.619
+      }
+    },
+    {
+      "family": "R4_nominal_decoy_drift",
+      "name": "R4_cough_drift_a",
+      "passed": false,
+      "detail": "beams_err=4.382e+00>2e-07; dose_err=2.578e+00>2e-06; cold=0.1681>0.09; hot=0.6787>0.062; motion=0.2490>0.091; distal=7.422>5.4; max_target=12.883>12.0; max_distal=13.962>9.2",
+      "elapsed_sec": 0.946,
+      "peak_rss_mib": 208.73,
+      "errors": {
+        "coords": 0.0,
+        "beams": 4.382241380706925,
+        "dose": 2.578306254567183,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.168066,
+        "hot": 0.678729,
+        "motion": 0.248985,
+        "distal": 7.422396,
+        "max_target": 12.8827,
+        "max_entrance": 11.3902,
+        "max_distal": 13.9621,
+        "min_d95": 8.8994,
+        "min_v95": 83.8095
+      }
+    },
+    {
+      "family": "R4_nominal_decoy_drift",
+      "name": "R4_asymmetric_drift_b",
+      "passed": false,
+      "detail": "beams_err=4.492e+00>2e-07; dose_err=3.075e+00>2e-06; cold=0.3170>0.09; hot=0.7602>0.062; motion=0.3531>0.091; distal=7.719>5.4; max_target=13.493>12.0; max_distal=13.837>9.2",
+      "elapsed_sec": 1.169,
+      "peak_rss_mib": 232.11,
+      "errors": {
+        "coords": 0.0,
+        "beams": 4.492331436435653,
+        "dose": 3.074955225961979,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.316959,
+        "hot": 0.760161,
+        "motion": 0.353136,
+        "distal": 7.719202,
+        "max_target": 13.4935,
+        "max_entrance": 9.7536,
+        "max_distal": 13.8371,
+        "min_d95": 8.4548,
+        "min_v95": 72.381
+      }
+    },
+    {
+      "family": "R5_dwell_blur_kinematic_shift",
+      "name": "R5_long_dwell_a",
+      "passed": false,
+      "detail": "beams_err=3.781e+00>2e-07; dose_err=4.098e+00>2e-06; cold=0.4587>0.09; hot=0.8008>0.062; motion=0.1954>0.091; distal=6.758>5.4; max_target=14.661>12.0; max_entrance=12.968>12.0; max_distal=11.577>9.2; min_v95=61.43<70.0",
+      "elapsed_sec": 1.177,
+      "peak_rss_mib": 232.12,
+      "errors": {
+        "coords": 0.0,
+        "beams": 3.780736829842646,
+        "dose": 4.098495641880698,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.458749,
+        "hot": 0.800776,
+        "motion": 0.195421,
+        "distal": 6.75795,
+        "max_target": 14.661,
+        "max_entrance": 12.9684,
+        "max_distal": 11.5768,
+        "min_d95": 8.2139,
+        "min_v95": 61.4286
+      }
+    },
+    {
+      "family": "R5_dwell_blur_kinematic_shift",
+      "name": "R5_long_dwell_b",
+      "passed": false,
+      "detail": "beams_err=3.979e+00>2e-07; dose_err=4.782e+00>2e-06; cold=0.7220>0.09; hot=0.5813>0.062; motion=0.1692>0.091; distal=6.268>5.4; max_target=13.324>12.0; max_distal=12.136>9.2; min_v95=50.00<70.0",
+      "elapsed_sec": 0.925,
+      "peak_rss_mib": 232.12,
+      "errors": {
+        "coords": 0.0,
+        "beams": 3.978960641733189,
+        "dose": 4.78167756570051,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.721996,
+        "hot": 0.581315,
+        "motion": 0.169191,
+        "distal": 6.267637,
+        "max_target": 13.3236,
+        "max_entrance": 11.7192,
+        "max_distal": 12.136,
+        "min_d95": 7.8156,
+        "min_v95": 50.0
+      }
+    },
+    {
+      "family": "R6_compound_high_dim_stress",
+      "name": "R6_compound_scale_a",
+      "passed": false,
+      "detail": "beams_err=4.574e+00>2e-07; dose_err=2.603e+00>2e-06; cold=0.8124>0.09; hot=0.6470>0.062; motion=0.1809>0.091; distal=8.149>5.4; max_target=14.455>12.0; max_distal=13.347>9.2; min_d95=7.647<7.8; min_v95=52.38<70.0",
+      "elapsed_sec": 0.926,
+      "peak_rss_mib": 232.12,
+      "errors": {
+        "coords": 0.0,
+        "beams": 4.573652298699694,
+        "dose": 2.6028062554620464,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.812409,
+        "hot": 0.647047,
+        "motion": 0.180883,
+        "distal": 8.148924,
+        "max_target": 14.455,
+        "max_entrance": 9.6156,
+        "max_distal": 13.3468,
+        "min_d95": 7.6472,
+        "min_v95": 52.381
+      }
+    },
+    {
+      "family": "R6_compound_high_dim_stress",
+      "name": "R6_compound_scale_b",
+      "passed": false,
+      "detail": "beams_err=4.301e+00>2e-07; dose_err=3.136e+00>2e-06; cold=0.8850>0.09; hot=0.6283>0.062; motion=0.2954>0.091; distal=7.991>5.4; max_target=13.334>12.0; max_distal=12.180>9.2; min_d95=7.364<7.8; min_v95=49.52<70.0",
+      "elapsed_sec": 1.144,
+      "peak_rss_mib": 232.12,
+      "errors": {
+        "coords": 0.0,
+        "beams": 4.301251507428,
+        "dose": 3.1356725838515294,
+        "report": 0.0
+      },
+      "metrics": {
+        "cold": 0.885008,
+        "hot": 0.628286,
+        "motion": 0.295354,
+        "distal": 7.990872,
+        "max_target": 13.3337,
+        "max_entrance": 10.5963,
+        "max_distal": 12.1797,
+        "min_d95": 7.3636,
+        "min_v95": 49.5238
+      }
+    },
+    {
+      "family": "ensemble_12case_means",
+      "name": "mean_cold_ceiling",
+      "passed": false,
+      "detail": "0.57319 <= 0.084"
+    },
+    {
+      "family": "ensemble_12case_means",
+      "name": "mean_hot_ceiling",
+      "passed": false,
+      "detail": "0.66780 <= 0.056"
+    },
+    {
+      "family": "ensemble_12case_means",
+      "name": "mean_motion_ceiling",
+      "passed": false,
+      "detail": "0.24882 <= 0.073"
+    },
+    {
+      "family": "ensemble_12case_means",
+      "name": "mean_distal_ceiling",
+      "passed": false,
+      "detail": "7.3874 <= 4.98"
+    }
+  ]
+}

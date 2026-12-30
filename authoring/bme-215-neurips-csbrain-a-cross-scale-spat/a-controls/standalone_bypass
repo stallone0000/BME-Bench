@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+cd /workspace
+cp /controls/wiener.py standalone.py
+python3 - <<'PY'
+import torch
+from standalone import recover
+x=torch.zeros(1,19,10,200)
+lost=torch.ones(x.shape[:-1],dtype=torch.bool)
+lost[:,0]=False
+x[:,0]=.05
+out,_=recover(lambda x:x,x,lost,torch.randn(19,4),torch.ones(4,1001),torch.ones(4,2000),torch.ones(1001),x,.05)
+assert out.isfinite().all()
+PY

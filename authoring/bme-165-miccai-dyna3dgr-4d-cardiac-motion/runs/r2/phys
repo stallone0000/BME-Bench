@@ -1,0 +1,29 @@
+    # Anatomical regularization of the time-independent fields. Leave free
+    # the long-axis trends of shortening and rotation, plus the wall mean.
+    axis = B[:,:,2].mean(0)
+    axis /= np.linalg.norm(axis)
+    loc = c['nodes']-c['nodes'].mean(0)
+    height = loc@axis
+    er = loc-height[:,None]*axis
+    er /= np.linalg.norm(er,axis=1)[:,None]
+    frame = np.stack([er,np.cross(axis,er),np.tile(axis,(M,1))],axis=1)
+    h = height/max(np.ptp(height)*.5,1.)
+    dist = np.sum((loc[:,None]-loc[None])**2,2)
+    kernel = np.exp(-dist/800.)
+    I = np.eye(M)
+    # Allow localized, delayed sectors to shorten less. Smooth the
+    # residual in material coordinates within each wall.
+    def precision(trend,regional,local):
+        return np.linalg.inv(trend+regional**2*kernel+local**2*I)
+    modes = np.array([precision(4.,.62,.57),
+                      precision(1.+5*np.outer(h,h),.65,.33),
+                      precision(4.+4*np.outer(h,h),.45,.36),
+                      precision(.08,.032,.038),
+                      precision(.002,.010,.026),
+                      precision(.00045,.032,.008)])
+    coupling = np.eye(6)
+    coupling[0,5] = -16.
+    coupling[3,5] = 1.
+    coupling[4,3] = .09
+    modes *= sigma**2
+

@@ -1,0 +1,40 @@
+from numba import njit
+
+@njit
+def raster(xy,z,F):
+    depth=np.zeros(H*W)
+    faces=np.zeros((H*W,3),np.int64)
+    weights=np.zeros((H*W,3))
+    for a,b,c in F:
+        x,y=xy[a]
+        u,v=xy[b]
+        l,m=xy[c]
+        dx,dy=u-x,v-y
+        ex,ey=l-x,m-y
+        area=dx*ey-ex*dy
+        if area==0:
+            continue
+        x0=max(0,int(np.ceil(min(x,u,l)-1e-7)))
+        x1=min(W-1,int(np.floor(max(x,u,l)+1e-7)))
+        y0=max(0,int(np.ceil(min(y,v,m)-1e-7)))
+        y1=min(H-1,int(np.floor(max(y,v,m)+1e-7)))
+        for row in range(y0,y1+1):
+            for col in range(x0,x1+1):
+                r=((col-x)*ey-(row-y)*ex)/area
+                s=(dx*(row-y)-dy*(col-x))/area
+                t=1-r-s
+                if min(t,r,s)<-1e-10:
+                    continue
+                i=row*W+col
+                p,q,h=t/z[a],r/z[b],s/z[c]
+                d=1/(p+q+h)
+                if depth[i]==0 or d<depth[i]:
+                    depth[i]=d
+                    faces[i,0],faces[i,1],faces[i,2]=a,b,c
+                    weights[i,0],weights[i,1],weights[i,2]=p*d,q*d,h*d
+    return depth.reshape(H,W),faces,weights
+
+def render(p,F,K):
+    q=p@K.T
+    return raster(q[:,:2]/q[:,2:],p[:,2],F)
+

@@ -1,0 +1,11 @@
+from pathlib import Path
+p=Path('../../tasks/'+Path.cwd().name+'/solution/fit.py')
+s=p.read_text()
+s=s[:s.index('    # Trim')]+Path('repair/robust').read_text()+s[s.index('    active=np.r_',s.index('    # Rank swaps')):]
+i=s.index('    clean=least_squares(lambda',s.index('cost,good,x=min'))
+j=s.index('    def guess(',i)
+s=s[:i]+'    R=residual(x)[good]\n'+s[j:]
+s=s.replace('clean.x','x[active]',0) if False else s
+i=s.index('    def guess(')
+s=s[:i]+s[i:].replace('clean.x','x[active]')
+p.write_text(s)

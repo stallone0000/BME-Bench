@@ -1,0 +1,5 @@
+Complete the dense ECG reconstruction branch in `/workspace/network/model.py`. A wearable receiver provides encoded patches from a changing subset of electrical leads and an optical pulse channel. Each recording also comes with a paired calibration session for that subject. Recover the clean, simultaneous twelve-lead ECG for every beat, including times affected by packet loss and motion.
+
+The recovered signals must preserve the timing and voltage distribution of ventricular depolarization, ST levels and repolarization. All six limb leads must describe the same instantaneous electrode potentials. This is a synthetic engineering validation exercise. Its outputs are unsuitable for patient care.
+
+Read `/workspace/CONTRACT.md` for the interface, physical conventions and all grading limits. Keep the supplied receiver and its trained channel readout in the signal path. Implement the missing branch in place. You can add Python modules under `network/`. Run `python3 smoke.py` to check the tensor interface. The smoke case does not estimate reconstruction quality.

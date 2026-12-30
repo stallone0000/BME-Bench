@@ -1,0 +1,5 @@
+A CT reporting workstation needs a compact visual memory for a panel of embedded clinical questions. Dense attention over the entire scan preserves tissue contrast and spatial context, but each follow-up read is expensive. The workstation allows only 24 shared selection slots and derives two lower resolutions from them. Small structures can lose contrast during pooling, and reproducing a single answer can mask a wrong response to a change in the question.
+
+Complete the two extension points in `/workspace/codec/svr.py` and `/workspace/codec/tta.py`. Design a scan-specific compressor and implement a differentiable readout that includes local sensitivity. Your memory must preserve the dense reader's evidence strength, spatial localization, attenuation and window responses, and sensitivity across all scans.
+
+Read `/workspace/CONTRACT.md` for the interface, fixed operators and grading limits. Work offline on CPU. You may add Python helpers under `codec/`. Use `python3 smoke.py` for a tiny interface check after implementing both extensions. Hidden tests run your modules directly. No training data, external checkpoints or report generation are required.

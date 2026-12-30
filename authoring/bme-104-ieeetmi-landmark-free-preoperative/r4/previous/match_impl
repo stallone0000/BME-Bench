@@ -1,0 +1,35 @@
+        from models.operators import SoftProcrustesLayer
+        x, y, conf = frame['V'], frame['target'], frame['confidence']
+        idx = conf.argmax(0)
+        a = x[idx]
+        c = conf.max(0)
+        prob = np.minimum(c**.55, .45)
+        prob /= prob.sum()
+        rng = np.random.default_rng(819)
+        sample = rng.choice(len(a), size=(512,5), p=prob)
+        u,v = a[sample],y[sample]
+        u0, v0 = u.mean(1), v.mean(1)
+        u,v = u-u0[:,None],v-v0[:,None]
+        left,sv,right = np.linalg.svd(v.transpose(0,2,1)@u)
+        sign = np.linalg.det(left@right)
+        left[:,:,2] *= sign[:,None]
+        sv[:,2] *= sign
+        rots = left@right
+        scale = np.clip(sv.sum(1)/np.maximum((v*v).sum((1,2)),1e-8),.55,1.95)
+        t = v0*scale[:,None]-(rots@u0[:,:,None])[:,:,0]
+        diff = a@rots.transpose(0,2,1)+t[:,None]-scale[:,None,None]*y
+        d2 = np.einsum('ijk,ijk->ij',diff,diff)
+        best = np.argmax(np.maximum(1-d2/144,0)@prob)
+        dist = d2[best]
+        for width in [17,14,12,11,10,10,10]:
+            w = np.minimum(1., 2.8*c**.48)/(1+dist/width**2)**2
+            w[dist>(2*width)**2] = 0
+            X,Y,W = [torch.from_numpy(z)[None] for z in (a,y,w[:,None])]
+            R,_,_ = SoftProcrustesLayer.batch_weighted_procrustes(X,Y,W,eps=0.)
+            b = a@R[0].numpy().T
+            m = np.average(b,0,w)
+            n = np.average(y,0,w)
+            s = np.sqrt((w @ ((b-m)**2).sum(1))/(w @ ((y-n)**2).sum(1)))
+            dist = (((b-m)-s*(y-n))**2).sum(1)
+        from models.fit import balance
+        return balance(frame,(float(np.clip(s,.55,1.95)),R[0].numpy(),s*n-m),idx,w)

@@ -1,0 +1,13 @@
+        # A shared displacement across nearby tiles projects onto their
+        # local sensitivity. The underlying calibrated basis stays fixed.
+        jitter=np.random.default_rng([2424,i,j,int(wrist)])
+        for start in range(24,n-36,62 if wrist else 44):
+            k=start+jitter.integers(12)
+            span=jitter.integers(14,25)
+            cols=(jitter.integers(12)+np.arange(4))%12
+            phase=np.arange(span)*jitter.uniform(.18,.55)+jitter.uniform(0,6)
+            slip=np.sin(phase)*np.hanning(span)**.5
+            v[k:k+span,cols]+=scale*slip[:,None]*sens[cols]
+        # Simultaneous transport interruptions with unequal recovery times.
+        for k in range(90,900,195):
+            valid[(s>=k)&(s<k+(17 if wrist else 10))]=False

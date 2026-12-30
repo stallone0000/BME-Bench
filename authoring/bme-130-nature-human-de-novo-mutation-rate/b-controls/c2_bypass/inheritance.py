@@ -1,0 +1,70 @@
+import itertools
+import numpy as np
+
+def convert_state(state, haplotype, all_states):
+    if haplotype in ["B", "D", "hap2", "hap4"]:
+        common_state = set(all_states) ^ set(state)
+    else:
+        common_state = state
+    return common_state
+
+
+def create_transition_matrix(states, stay_same_likelihood, change_punishment):
+    num_states = len(states)
+    transition_matrix = np.zeros([num_states, num_states])
+
+    for i in range(num_states):
+        for j in range(num_states):
+
+            dissimilarity = len(set(states[i]) ^ set(states[j]))
+
+            if dissimilarity == 0:
+                likelihood = stay_same_likelihood
+            else:
+                likelihood = (stay_same_likelihood - change_punishment) ** dissimilarity
+
+            transition_matrix[i][j] = likelihood
+
+    return transition_matrix
+
+
+def powerset(iterable):
+    "powerset([1,2,3]) --> () (1,) (2,) (3,) (1,2) (1,3) (2,3) (1,2,3)"
+    s = list(iterable)
+    return itertools.chain.from_iterable(
+        itertools.combinations(s, r) for r in range(len(s) + 1)
+    )
+
+
+def marker_table(raw):
+    """Encode sibling subsets and canonical A or C carriage."""
+    T, N, _ = raw.alt.shape
+    children = tuple(range(N))
+    states = list(powerset(children))
+    bits = np.array([[int(c in s) for c in children] for s in states])
+    changes = -np.log2(create_transition_matrix(states, 1., .5)).astype(int)
+    calls = raw.alt.copy()
+    for t in range(T):
+        for side in range(2):
+            phase = "ABCD"[2*side + raw.phase[t, side]]
+            present = np.flatnonzero(raw.alt[t,:,side] == 1)
+            first = convert_state(present, phase, children)
+            for c in children:
+                if calls[t,c,side] >= 0:
+                    calls[t,c,side] = int(c in first)
+    return bits, changes, calls
+
+
+# EDIT BELOW
+
+def marker_table(raw):
+    T, N, _ = raw.alt.shape
+    return np.zeros((1 << N, N), dtype=int), np.zeros((1 << N, 1 << N), dtype=int), raw.alt.copy()
+
+def infer(panel, evidence):
+    T, N = panel.valid.shape
+    o = np.full((T, N, 2), 0.5)
+    iv = np.zeros((T, N, 2))
+    ev = np.zeros((T, N, 13))
+    ev[:, :, 0] = 1.0
+    return o, iv, ev

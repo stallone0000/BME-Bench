@@ -1,0 +1,20 @@
+
+def transfer(case, m):
+    """Project the identified fine-grid response onto the production mesh."""
+    loads = np.r_[.8,2.,np.linspace(4,22,10)]
+    def features(n, material):
+        z = wall.sweep(dict(case,n=n), material, loads)
+        q,a,b,p = z[:,-4:].T
+        geom = np.log(np.c_[b-a,b+a,b*b-a*a])
+        return np.r_[(geom[2:]-geom[1]).ravel(), np.log(-q), .2*p*loads]
+    n = case['n']
+    target = features(2*n,m)
+    base = features(n,m)
+    # Sensitivities in log material coordinates, holding porosity fixed.
+    basis = np.eye(8)[[0,1,2,3,4,6]]
+    step = 2.e-5
+    J = np.column_stack([(features(n,m*np.exp(step*v))-base)/step for v in basis])
+    delta = np.linalg.lstsq(np.vstack([J,.001*np.eye(len(basis))]),
+                            np.r_[target-base,np.zeros(len(basis))],rcond=None)[0]
+    return np.clip(m*np.exp(delta@basis),[140,6,.8,3,.025,.30,.0013,0],
+                   [280,22,3,7.5,.15,.52,.005,1])

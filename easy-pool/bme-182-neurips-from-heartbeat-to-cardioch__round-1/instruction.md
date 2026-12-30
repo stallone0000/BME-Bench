@@ -1,0 +1,3 @@
+A ventricular calibration rig streams twelve ECG channels and phase-encoded displacement tracks. When the fixture shifts, the probe moves immediately and the electrode carrier relaxes over several beats. Recover the clean electrical fields and contractile reserve of each moving heart before the next beat arrives.
+
+Implement the two stages in `/workspace/acquisition.py` and `/workspace/ecg_mesh_model.py`. The calibrated encoder and deformation model turn the recovered coefficients into a moving surface. Read `/workspace/CONTRACT.md` for the online protocol, sensor equations, limits and scoring. Work offline on CPU. Run `python3 smoke.py` for an interface check.

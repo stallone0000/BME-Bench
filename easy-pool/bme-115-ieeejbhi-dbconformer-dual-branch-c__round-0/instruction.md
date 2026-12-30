@@ -1,0 +1,5 @@
+Repair the input path of a motor-imagery EEG monitor in `/workspace`. It must preserve the response of a calibrated decoder when a wearable cap loses samples, picks up interference and changes contact gain during a trial. A plausible class decision alone can hide serious errors in the reconstructed signals or the electrodes emphasized by the monitor.
+
+Implement recovery and chronological normalization in `alignment.py`. Extend `Monitor.forward` in `decoder.py` to expose the temporal, electrode and decision outputs from the existing inference graph. Keep the calibrated layers and weights intact. The system receives one complete four-second window at a time and must finish each result before seeing the next window.
+
+Read `/workspace/CONTRACT.md` for the acquisition model, interfaces, invariants and all scoring limits. Use `python3 smoke.py` for a small interface check. It does not measure recovery quality. Leave your working source in place. The verifier imports it directly on CPU, offline.

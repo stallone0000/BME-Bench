@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+# Equilibrium venous split per voxel. Keep the full two-pool feedback,
+# carry between runs, phase registration, delay, transport and noise model.
+sed -i 's/self\.divert = r\[.divert.\]\[order\]/self.base = self.base + .30*r["divert"][order]\n        self.divert = np.zeros_like(self.base)/' adapter.py
+grep -q 'self.divert = np.zeros_like' adapter.py
+python3 smoke.py

@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$PWD
+t=$PWD/../../tasks/${PWD##*/}
+docker run --rm --network none --cpus 2 --memory 2750m -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/tests:/workspace:/solution -v "$a:/devwork" -v "$t/tests:/tests:ro" -v "$t/environment:/workspace:ro" -v "$t/solution:/solution:ro" bmebench-base-physics-robotics:arm64 python3 -u "$@"

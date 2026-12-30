@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$(realpath "$0")")"
+run_suite() {
+    echo "Starting $2 $(date -Is)"
+    BENCH_CPUS="$1" ./check "$2" "$3" "${4:-}"
+    python3 summary1.py "$2"
+}
+run_suite 5,6 fresh1 oracle "$(cat holdout1.seed)" &
+run_suite 7,8 dev1 oracle &
+run_suite 15,16 r0_winner r0_winner &
+run_suite 17,18 strong_competent_baseline strong_competent_baseline &
+run_suite 9,19 nop nop
+run_suite 9,19 standalone_bypass standalone_bypass
+run_suite 9,19 decoupled_or_static decoupled_or_static &
+wait

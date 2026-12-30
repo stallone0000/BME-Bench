@@ -1,0 +1,20 @@
+Interface OK
+Traceback (most recent call last):
+  File "/workspace/smoke.py", line 46, in <module>
+    smoke(Path(folder))
+  File "/workspace/smoke.py", line 38, in smoke
+    gain,coeff = ParameterImages([path]).compute(0)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/run_parameter_images.py", line 18, in compute
+    coeff = self.recover(path, cube, gain)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/run_parameter_images.py", line 13, in recover
+    return restore(path, mixed, gain)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/inverse.py", line 64, in restore
+    base, d0 = initialize(path, mixed, scale, h, w)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/inverse.py", line 31, in initialize
+    r = opt['retention']
+        ~~~^^^^^^^^^^^^^
+KeyError: 'retention'

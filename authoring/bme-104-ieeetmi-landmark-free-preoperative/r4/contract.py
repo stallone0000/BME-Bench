@@ -1,0 +1,5 @@
+from pathlib import Path
+import os
+p=Path(os.environ['t'])/'environment/CONTRACT.md'
+s=p.read_text().replace('The true phase at the next epoch is given componentwise by','''Let Lₑ be the two-component load at epoch e and let L₋₁ be zero. An unknown real 3 × 2 matrix Q is constant within each sequence and has orthonormal columns. It maps changes in the two loading directions to phase shifts. The true phase at the next epoch is''').replace('φ_next = φ + 2.1','φ_next = φ + 4.25 Q @ (Lₑ − Lₑ₋₁) + 2.1').replace('All terms on the right use the current epoch.', '''The scalar 2.1 is added to every component. Apart from the explicitly lagged load all inputs on the right are current. For each of the first two unit loads L, every vector 4.25 Q @ L + 2π k for a nonzero integer triple k has Euclidean norm differing from 4.25 by at least 0.60 radians.''').replace('Every submitted final mesh','All supplied preoperative faces have nonzero T(V). Every submitted final mesh').replace('| Initial placement (mm) | 0.68 | 0.74 | 0.769 |','| Initial placement (mm) | 0.63 | 0.68 | 0.71 |')
+p.write_text(s)

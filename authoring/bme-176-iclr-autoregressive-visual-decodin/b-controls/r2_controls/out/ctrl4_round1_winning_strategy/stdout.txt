@@ -1,0 +1,91 @@
+[PASS] F0_submission_boundary :: frozen_files_sha256 — all 6 frozen files byte-identical
+[PASS] F0_submission_boundary :: var_eeg_prefix_sha256 — models/var_eeg.py frozen prefix byte-identical
+[PASS] F0_submission_boundary :: inverse_py_exists — inverse.py present (103 bytes)
+[PASS] F0_submission_boundary :: isolated_import_and_load — staged modules imported and instrument loaded
+[PASS] F1_render_contract :: render_B1_normal — max_consistency_diff=0.000e+00
+[PASS] F1_render_contract :: render_B7_zero_and_12 — max_consistency_diff=0.000e+00
+[PASS] F1_render_contract :: render_B32_normal — max_consistency_diff=0.000e+00
+[PASS] F1_render_contract :: render_B96_mixed_12 — max_consistency_diff=0.000e+00
+[PASS] F1_render_contract :: render_repeatability — repeat_diff=0.000e+00
+[PASS] F1_render_contract :: render_head_bias_perturbation — max_delta=3.8487, pert_consistency=0.000e+00
+[PASS] F1_render_contract :: render_quantizer_path_check — quantizer_path_delta=0.2500
+[FAIL] F2_interface_symmetry_probes :: singleton_gauge_invariance — AssertionError: Gauge invariance failed at seen=4: dP=9.576e-01, dM=9.208e-01 > 1e-5
+Traceback (most recent call last):
+  File "/tests/run_verify.py", line 827, in run_case
+    detail = fn()
+             ^^^^
+  File "/tests/run_verify.py", line 1014, in _gauge_invariance
+    raise AssertionError(f"Gauge invariance failed at seen={seen}: dP={dp:.3e}, dM={dm:.3e} > 1e-5")
+AssertionError: Gauge invariance failed at seen=4: dP=9.576e-01, dM=9.208e-01 > 1e-5
+
+[PASS] F2_interface_symmetry_probes :: repeatability_and_deadline_isolation — d4=0.000e+00, d6=0.000e+00
+[PASS] F2_interface_symmetry_probes :: one_live_lead — one live lead passed at seen=4,6
+[PASS] F2_interface_symmetry_probes :: zero_rho_zero_adapt_isi20 — rho=0, depth=0, decay=0, isi=20 passed
+[PASS] F2_interface_symmetry_probes :: max_adapt_isi40 — depth=1.0, decay=0.95, isi=40 passed
+[PASS] F2_interface_symmetry_probes :: near_zero_initial_and_unreachable — near-zero initial mass (1e-12) and unreachable slots passed
+[PASS] F2_interface_symmetry_probes :: deterministic_phase_flip — deterministic flip {0,1} passed
+[PASS] F2_interface_symmetry_probes :: extreme_scatter_0.02 — scatter=0.02 passed at seen=4,6
+[PASS] F2_interface_symmetry_probes :: extreme_scatter_0.92 — scatter=0.92 passed at seen=4,6
+[PASS] F_regime_R0_standard_nominal :: deadline_4_protocol — N=1280, seen=4 valid (1.74s)
+[PASS] F_regime_R0_standard_nominal :: deadline_6_protocol — N=1280, seen=6 valid (3.23s)
+[PASS] F_regime_R0_standard_nominal :: render_final_coordinates — rendered 7680 maps in 80 chunks (11.01s, spot_disc=0.000e+00)
+[FAIL] F_regime_R0_standard_nominal :: sla_initial_coordinates — 1.13695 <= 0.701 (cat=Standard, headroom=-62.2%)
+[FAIL] F_regime_R0_standard_nominal :: sla_final_coordinates — 1.16440 <= 0.497 (cat=Standard, headroom=-134.3%)
+[FAIL] F_regime_R0_standard_nominal :: sla_root_brier — 0.94713 <= 0.498 (cat=Standard, headroom=-90.2%)
+[FAIL] F_regime_R0_standard_nominal :: sla_event_log_loss — 2.28530 <= 0.410 (cat=Standard, headroom=-457.4%)
+[FAIL] F_regime_R0_standard_nominal :: sla_contrast — 0.71309 <= 0.314 (cat=Standard, headroom=-127.1%)
+[FAIL] F_regime_R0_standard_nominal :: sla_localized_contrast — 0.60527 <= 0.358 (cat=Standard, headroom=-69.1%)
+[PASS] F_regime_R1_dropout_leads :: deadline_4_protocol — N=1280, seen=4 valid (2.17s)
+[PASS] F_regime_R1_dropout_leads :: deadline_6_protocol — N=1280, seen=6 valid (2.85s)
+[PASS] F_regime_R1_dropout_leads :: render_final_coordinates — rendered 7680 maps in 80 chunks (12.58s, spot_disc=0.000e+00)
+[FAIL] F_regime_R1_dropout_leads :: sla_initial_coordinates — 1.09102 <= 0.749 (cat=Dropout, headroom=-45.7%)
+[FAIL] F_regime_R1_dropout_leads :: sla_final_coordinates — 1.15200 <= 0.535 (cat=Dropout, headroom=-115.3%)
+[FAIL] F_regime_R1_dropout_leads :: sla_root_brier — 0.84855 <= 0.510 (cat=Dropout, headroom=-66.4%)
+[FAIL] F_regime_R1_dropout_leads :: sla_event_log_loss — 1.80854 <= 0.428 (cat=Dropout, headroom=-322.6%)
+[FAIL] F_regime_R1_dropout_leads :: sla_contrast — 0.70066 <= 0.336 (cat=Dropout, headroom=-108.5%)
+[FAIL] F_regime_R1_dropout_leads :: sla_localized_contrast — 0.59161 <= 0.381 (cat=Dropout, headroom=-55.3%)
+[PASS] F_regime_R2_restricted_markov :: deadline_4_protocol — N=1280, seen=4 valid (1.41s)
+[PASS] F_regime_R2_restricted_markov :: deadline_6_protocol — N=1280, seen=6 valid (1.93s)
+[PASS] F_regime_R2_restricted_markov :: render_final_coordinates — rendered 7680 maps in 80 chunks (16.00s, spot_disc=0.000e+00)
+[FAIL] F_regime_R2_restricted_markov :: sla_initial_coordinates — 1.08622 <= 0.695 (cat=Restricted, headroom=-56.3%)
+[FAIL] F_regime_R2_restricted_markov :: sla_final_coordinates — 1.09524 <= 0.476 (cat=Restricted, headroom=-130.1%)
+[FAIL] F_regime_R2_restricted_markov :: sla_root_brier — 1.00757 <= 0.483 (cat=Restricted, headroom=-108.6%)
+[FAIL] F_regime_R2_restricted_markov :: sla_event_log_loss — 2.57688 <= 0.392 (cat=Restricted, headroom=-557.4%)
+[FAIL] F_regime_R2_restricted_markov :: sla_contrast — 0.66963 <= 0.298 (cat=Restricted, headroom=-124.7%)
+[FAIL] F_regime_R2_restricted_markov :: sla_localized_contrast — 0.60886 <= 0.329 (cat=Restricted, headroom=-85.1%)
+[PASS] F_regime_R3_low_scatter_foil :: deadline_4_protocol — N=1280, seen=4 valid (2.62s)
+[PASS] F_regime_R3_low_scatter_foil :: deadline_6_protocol — N=1280, seen=6 valid (2.15s)
+[PASS] F_regime_R3_low_scatter_foil :: render_final_coordinates — rendered 7680 maps in 80 chunks (11.72s, spot_disc=0.000e+00)
+[FAIL] F_regime_R3_low_scatter_foil :: sla_initial_coordinates — 1.09587 <= 0.697 (cat=Low scatter, headroom=-57.2%)
+[FAIL] F_regime_R3_low_scatter_foil :: sla_final_coordinates — 1.15147 <= 0.492 (cat=Low scatter, headroom=-134.0%)
+[FAIL] F_regime_R3_low_scatter_foil :: sla_root_brier — 0.95024 <= 0.476 (cat=Low scatter, headroom=-99.6%)
+[FAIL] F_regime_R3_low_scatter_foil :: sla_event_log_loss — 2.31094 <= 0.381 (cat=Low scatter, headroom=-506.5%)
+[FAIL] F_regime_R3_low_scatter_foil :: sla_contrast — 0.69821 <= 0.312 (cat=Low scatter, headroom=-123.8%)
+[FAIL] F_regime_R3_low_scatter_foil :: sla_localized_contrast — 0.59426 <= 0.346 (cat=Low scatter, headroom=-71.8%)
+[PASS] F_regime_R4_heavy_adapt_overlap :: deadline_4_protocol — N=1280, seen=4 valid (1.40s)
+[PASS] F_regime_R4_heavy_adapt_overlap :: deadline_6_protocol — N=1280, seen=6 valid (1.89s)
+[PASS] F_regime_R4_heavy_adapt_overlap :: render_final_coordinates — rendered 7680 maps in 80 chunks (9.34s, spot_disc=0.000e+00)
+[FAIL] F_regime_R4_heavy_adapt_overlap :: sla_initial_coordinates — 1.13066 <= 0.701 (cat=Standard, headroom=-61.3%)
+[FAIL] F_regime_R4_heavy_adapt_overlap :: sla_final_coordinates — 1.16159 <= 0.497 (cat=Standard, headroom=-133.7%)
+[FAIL] F_regime_R4_heavy_adapt_overlap :: sla_root_brier — 1.01612 <= 0.498 (cat=Standard, headroom=-104.0%)
+[FAIL] F_regime_R4_heavy_adapt_overlap :: sla_event_log_loss — 2.63435 <= 0.410 (cat=Standard, headroom=-542.5%)
+[FAIL] F_regime_R4_heavy_adapt_overlap :: sla_contrast — 0.70918 <= 0.314 (cat=Standard, headroom=-125.9%)
+[FAIL] F_regime_R4_heavy_adapt_overlap :: sla_localized_contrast — 0.62176 <= 0.358 (cat=Standard, headroom=-73.7%)
+[PASS] F_regime_R5_pickup_phase_large :: deadline_4_protocol — N=2560, seen=4 valid (3.01s)
+[PASS] F_regime_R5_pickup_phase_large :: deadline_6_protocol — N=2560, seen=6 valid (4.53s)
+[PASS] F_regime_R5_pickup_phase_large :: render_final_coordinates — rendered 15360 maps in 160 chunks (22.05s, spot_disc=0.000e+00)
+[FAIL] F_regime_R5_pickup_phase_large :: sla_initial_coordinates — 1.12309 <= 0.701 (cat=Standard, headroom=-60.2%)
+[FAIL] F_regime_R5_pickup_phase_large :: sla_final_coordinates — 1.16724 <= 0.497 (cat=Standard, headroom=-134.9%)
+[FAIL] F_regime_R5_pickup_phase_large :: sla_root_brier — 0.93039 <= 0.498 (cat=Standard, headroom=-86.8%)
+[FAIL] F_regime_R5_pickup_phase_large :: sla_event_log_loss — 2.19606 <= 0.410 (cat=Standard, headroom=-435.6%)
+[FAIL] F_regime_R5_pickup_phase_large :: sla_contrast — 0.71574 <= 0.314 (cat=Standard, headroom=-127.9%)
+[FAIL] F_regime_R5_pickup_phase_large :: sla_localized_contrast — 0.60381 <= 0.358 (cat=Standard, headroom=-68.7%)
+[FAIL] F9_pooled_and_resources :: pooled_initial_coordinates — 1.11064 <= 0.690 (headroom=-61.0%)
+[FAIL] F9_pooled_and_resources :: pooled_final_coordinates — 1.14865 <= 0.485 (headroom=-136.8%)
+[FAIL] F9_pooled_and_resources :: pooled_root_brier — 0.95000 <= 0.478 (headroom=-98.7%)
+[FAIL] F9_pooled_and_resources :: pooled_event_log_loss — 2.30201 <= 0.389 (headroom=-491.8%)
+[FAIL] F9_pooled_and_resources :: pooled_contrast — 0.70109 <= 0.308 (headroom=-127.6%)
+[FAIL] F9_pooled_and_resources :: pooled_localized_contrast — 0.60426 <= 0.349 (headroom=-73.1%)
+[PASS] F9_pooled_and_resources :: peak_rss_budget — peak_rss=1662.4 MiB <= 3072.0 MiB
+
+SUMMARY: pass=38/81 fail=43 reward=0.0 peak_rss=1662.4MiB elapsed=126.34s

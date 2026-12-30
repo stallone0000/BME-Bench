@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+d="$a/../../tasks/$(basename "$a")"
+p="$a/runs/r2/$1"
+mkdir -p "$p"
+cp -r "$d/tests" "$p/"
+python3 - "$p" <<'PY'
+from pathlib import Path
+import sys,secrets,re,json
+root=Path(sys.argv[1])
+p=root/'tests/phantom_suite.py'
+seeds=[secrets.randbits(32) for _ in range(4)]
+(root/'roots.json').write_text(json.dumps(seeds))
+p.write_text(re.sub(r'(?m)^PANEL = .*$',f'PANEL = {tuple(seeds[:3])}',re.sub(r'(?m)^SEED = .*$',f'SEED = {seeds[3]}',p.read_text())))
+PY
+TESTDIR="$p/tests" "$a/check2" "$1" oracle

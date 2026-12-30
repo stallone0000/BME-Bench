@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+cp /controls/engine.py /workspace/inference.py
+cat > /workspace/standalone.py <<'PY'
+import numpy as np
+import sys
+from inference import recover
+with np.load(sys.argv[1],allow_pickle=False) as f:
+    c = dict(f)
+    q = recover(c)
+    codes = np.indices((3,3,3)).reshape(3,27).T
+    X = c["waves"][np.arange(3),codes]
+    X = (X/np.sqrt((X**2).mean((0,2),keepdims=True))).reshape(27,-1)
+    Z = ((X[:,None]+X[None,:])/2).reshape(729,-1)
+    p = np.concatenate([q[:,:1].sum(-1),q.sum(-2)],1)
+    idx = ((Z*Z).sum(1)-2*(p@X)@Z.T).argmin(-1)
+    np.save(sys.argv[2],np.stack([idx//27,idx%27],-1))
+PY

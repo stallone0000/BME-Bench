@@ -1,0 +1,66 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 33, in <module>
+    out = head(*args)
+          ^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/network/model.py", line 37, in forward
+    raise NotImplementedError
+NotImplementedError
+{'total': 4, 'pass': 3, 'fail': 1}
+reward 0.0
+{
+  "counts": {
+    "total": 4,
+    "pass": 3,
+    "fail": 1
+  },
+  "families": {
+    "execution": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "integrity": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "resource": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity",
+      "name": "receiver",
+      "pass": true,
+      "detail": "frozen weights, modules and projection prefix"
+    },
+    {
+      "family": "execution",
+      "name": "stream",
+      "pass": false,
+      "detail": "incomplete dense output"
+    },
+    {
+      "family": "resource",
+      "name": "elapsed",
+      "pass": true,
+      "detail": 3.5208970960229635
+    },
+    {
+      "family": "resource",
+      "name": "sum_peak_mib",
+      "pass": true,
+      "detail": 1322.68359375
+    }
+  ]
+}
+cgroup_peak 773120000

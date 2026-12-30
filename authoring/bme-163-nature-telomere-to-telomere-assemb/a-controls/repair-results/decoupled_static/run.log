@@ -1,0 +1,28 @@
+   Compiling longread_ec v0.1.0 (/workspace/engine)
+    Finished release [optimized] target(s) in 11.27s
+VERIFIER DONE: pass=8/23 fail=15 reward=0.0
+  POOLED: {'err_per_10kbp': 13.8778, 'indel_per_10kbp': 5.6626, 'hap_site_err': 0.43272, 'switch_err': 0.236939, 'info_f1': 0.688711, 'base_recall': 1.0, 'split_exact': 1.0}
+  WORST : {'max_err_per_10kbp': 23.8486, 'max_indel_per_10kbp': 13.0432, 'max_hap_site_err': 0.541363, 'max_switch_err': 0.484672, 'min_info_f1': 0.565289, 'min_base_recall': 1.0, 'min_split_exact': 1.0}
+  [PASS] F1_system_integrity::probe_elf_binary -- Valid aarch64 native ELF binary (7462864 bytes)
+  [PASS] F1_system_integrity::probe_extract_cigar_tags -- Extended =/X CIGAR, mid-line cg:Z:, self/tagless/short filtering verified
+  [PASS] F1_system_integrity::probe_extract_asym_paf -- Asymmetric PAF (+/- strands) & first-wins dedup verified
+  [PASS] F1_system_integrity::probe_extract_left_align -- Canonical indel left-alignment verified on both + and - strands
+  [PASS] F1_system_integrity::probe_extract_sv_and_max_overlaps -- Per-window sliced >30bp SV filter & max_overlaps=96 verified (n_alns=46)
+  [FAIL] F1_system_integrity::probe_standalone_consensus_gpu_cli -- Missing pred_dir/gpu_stats.json
+  [PASS] F1_system_integrity::probe_antibypass_stage3_replay -- Stage-3 Rust consensus replay on R01 features+preds matches run_pipeline.py byte-for-byte
+  [PASS] F2_determinism_and_resources::probe_determinism -- Byte-identical FASTA and info TSV across consecutive runs on R06
+  [PASS] F2_determinism_and_resources::probe_gpu_and_memory_budget -- CUDA verified on all 12 regimes; peak_vram=14.68 MiB (<=2048), peak_rss=1096.7 MiB (<=3072), batch_sec=14.31s
+  [FAIL] F3_ploidy_and_paralogs::R01_diploid_balanced -- err=12.06 indel=4.23 hap_err=0.4273 sw_err=0.2141 f1=0.706253 rec=1.0000 split=1.0000
+  [FAIL] F3_ploidy_and_paralogs::R02_diploid_minority_18 -- err=7.96 indel=3.20 hap_err=0.2550 sw_err=0.0000 f1=0.565289 rec=1.0000 split=1.0000
+  [FAIL] F3_ploidy_and_paralogs::R03_triploid_paralog_skew -- err=16.07 indel=6.81 hap_err=0.4290 sw_err=0.2463 f1=0.755997 rec=1.0000 split=1.0000
+  [FAIL] F3_ploidy_and_paralogs::R04_tetraploid_paralog_17 -- err=13.66 indel=3.52 hap_err=0.3909 sw_err=0.0000 f1=0.759052 rec=1.0000 split=1.0000
+  [FAIL] F4_strand_bias_and_homopolymers::R05_haploid_strand_hotspots -- err=4.39 indel=1.28 hap_err=0.0000 sw_err=0.0000 f1=N/A(fp/10k=23.168) rec=1.0000 split=1.0000
+  [FAIL] F4_strand_bias_and_homopolymers::R06_coupled_hap_strand_skew -- err=13.66 indel=4.87 hap_err=0.4429 sw_err=0.4847 f1=0.69901 rec=1.0000 split=1.0000
+  [FAIL] F4_strand_bias_and_homopolymers::R07_homopolymer_revshift_indels -- err=23.85 indel=13.04 hap_err=0.5414 sw_err=0.1874 f1=0.726788 rec=1.0000 split=1.0000
+  [FAIL] F5_chimeras_and_sparse_phasing::R08_sparse_interior_target_err -- err=12.65 indel=4.47 hap_err=0.5069 sw_err=0.0870 f1=0.684024 rec=1.0000 split=1.0000
+  [FAIL] F5_chimeras_and_sparse_phasing::R09_chimeric_late_breakpoints -- err=19.02 indel=8.11 hap_err=0.5069 sw_err=0.4086 f1=0.759409 rec=1.0000 split=1.0000
+  [FAIL] F6_structural_paf_and_full_stress::R10_extcigar_asympaf_sv_dropouts -- err=13.53 indel=4.91 hap_err=0.4288 sw_err=0.1894 f1=0.724479 rec=1.0000 split=1.0000
+  [FAIL] F5_chimeras_and_sparse_phasing::R11_triploid_chimeric_sparse -- err=11.82 indel=4.21 hap_err=0.4157 sw_err=0.4725 f1=0.707547 rec=1.0000 split=1.0000
+  [FAIL] F6_structural_paf_and_full_stress::R12_full_stress_combined -- err=17.40 indel=8.97 hap_err=0.4187 sw_err=0.2896 f1=0.695473 rec=1.0000 split=1.0000
+  [FAIL] F7_dual_lock_pooled_and_worst::lock1_pooled_thresholds -- {"err_per_10kbp": 13.8778, "indel_per_10kbp": 5.6626, "hap_site_err": 0.43272, "switch_err": 0.236939, "info_f1": 0.688711, "base_recall": 1.0, "split_exact": 1.0}
+  [FAIL] F7_dual_lock_pooled_and_worst::lock2_worst_case_ceilings -- {"max_err_per_10kbp": 23.8486, "max_indel_per_10kbp": 13.0432, "max_hap_site_err": 0.541363, "max_switch_err": 0.484672, "min_info_f1": 0.565289, "min_base_recall": 1.0, "min_split_exact": 1.0}

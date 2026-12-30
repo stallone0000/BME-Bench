@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+# Run the complete implementation from a separate application directory.
+# The actual installed pipeline is left intact.
+mkdir /tmp/offline
+cp -r /workspace/src /workspace/smoke.py /tmp/offline
+sed 's|cd /workspace|cd /tmp/offline|' /solution/solve.sh | bash
+cd /tmp/offline
+python3 smoke.py
+echo 'Out-of-tree application passed'

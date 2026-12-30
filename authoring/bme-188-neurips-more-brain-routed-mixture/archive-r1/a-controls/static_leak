@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+# Marginal readout under equal prior odds for both navigator solutions.
+sed -i '/^        f = self.leak\[/c\        f = self.leak.mean(axis=1)' adapter.py
+python3 smoke.py

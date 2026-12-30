@@ -1,0 +1,623 @@
+{
+  "counts": {
+    "total": 45,
+    "pass": 12,
+    "fail": 33
+  },
+  "families": {
+    "workspace_and_model_integrity": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "determinism_and_state_isolation": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_36_40_32_balanced_transients": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_40_40_44_high_timing_skew": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_32_36_40_heavy_contact_loading": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_40_32_36_midscale_dropout": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5,
+      "passed": false
+    },
+    "recording_hard_invariants": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2,
+      "passed": false
+    },
+    "period_limits": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5,
+      "passed": false
+    },
+    "pooled_sla_and_resource_budget": {
+      "total": 7,
+      "pass": 2,
+      "fail": 5,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "id": "frozen_instrument.py",
+      "family": "workspace_and_model_integrity",
+      "passed": true,
+      "detail": "Byte-identical"
+    },
+    {
+      "id": "frozen_layout.json",
+      "family": "workspace_and_model_integrity",
+      "passed": true,
+      "detail": "Byte-identical"
+    },
+    {
+      "id": "frozen_frozen.bin",
+      "family": "workspace_and_model_integrity",
+      "passed": true,
+      "detail": "Byte-identical"
+    },
+    {
+      "id": "backbone_prefix_exact",
+      "family": "workspace_and_model_integrity",
+      "passed": true,
+      "detail": "Prefix byte-identical through '# Receiver extension'"
+    },
+    {
+      "id": "backbone_ast_structure",
+      "family": "workspace_and_model_integrity",
+      "passed": true,
+      "detail": "Class structure and protected methods intact"
+    },
+    {
+      "id": "prefix_hard_invariants",
+      "family": "determinism_and_state_isolation",
+      "passed": false,
+      "detail": "run0 ep1: Per-lead unit power violated: max|mean(Y^2)-1|=5.852e-01 > 2.0e-07; run1 ep1: Per-lead unit power violated: max|mean(Y^2)-1|=5.852e-01 > 2.0e-07"
+    },
+    {
+      "id": "prefix_epoch_0_bit_identical",
+      "family": "determinism_and_state_isolation",
+      "passed": true,
+      "detail": "Bit-identical across fresh instruments at epoch 0"
+    },
+    {
+      "id": "prefix_epoch_1_bit_identical",
+      "family": "determinism_and_state_isolation",
+      "passed": true,
+      "detail": "Bit-identical across fresh instruments at epoch 1"
+    },
+    {
+      "id": "36,40,32_voltage",
+      "family": "regime_36_40_32_balanced_transients",
+      "passed": false,
+      "detail": "388426.22 ppm > 129.00 ppm",
+      "value": 0.388426224792656,
+      "ceiling": 0.000129,
+      "headroom_pct": -301005.6
+    },
+    {
+      "id": "36,40,32_slope",
+      "family": "regime_36_40_32_balanced_transients",
+      "passed": false,
+      "detail": "170992.85 ppm > 57.00 ppm",
+      "value": 0.17099284756635705,
+      "ceiling": 5.7e-05,
+      "headroom_pct": -299887.45
+    },
+    {
+      "id": "36,40,32_rhythm",
+      "family": "regime_36_40_32_balanced_transients",
+      "passed": false,
+      "detail": "149080.64 ppm > 49.00 ppm",
+      "value": 0.14908063571908678,
+      "ceiling": 4.9e-05,
+      "headroom_pct": -304146.2
+    },
+    {
+      "id": "36,40,32_local_peak",
+      "family": "regime_36_40_32_balanced_transients",
+      "passed": false,
+      "detail": "1123402.61 ppm > 373.00 ppm",
+      "value": 1.1234026100836865,
+      "ceiling": 0.000373,
+      "headroom_pct": -301080.32
+    },
+    {
+      "id": "36,40,32_representation",
+      "family": "regime_36_40_32_balanced_transients",
+      "passed": false,
+      "detail": "115425.33 ppm > 37.60 ppm",
+      "value": 0.11542533065989175,
+      "ceiling": 3.76e-05,
+      "headroom_pct": -306882.26
+    },
+    {
+      "id": "40,40,44_voltage",
+      "family": "regime_40_40_44_high_timing_skew",
+      "passed": false,
+      "detail": "764541.82 ppm > 128.00 ppm",
+      "value": 0.7645418214362402,
+      "ceiling": 0.000128,
+      "headroom_pct": -597198.3
+    },
+    {
+      "id": "40,40,44_slope",
+      "family": "regime_40_40_44_high_timing_skew",
+      "passed": false,
+      "detail": "339285.52 ppm > 56.50 ppm",
+      "value": 0.3392855190821213,
+      "ceiling": 5.65e-05,
+      "headroom_pct": -600405.34
+    },
+    {
+      "id": "40,40,44_rhythm",
+      "family": "regime_40_40_44_high_timing_skew",
+      "passed": false,
+      "detail": "289991.60 ppm > 49.00 ppm",
+      "value": 0.28999160237165494,
+      "ceiling": 4.9e-05,
+      "headroom_pct": -591719.6
+    },
+    {
+      "id": "40,40,44_local_peak",
+      "family": "regime_40_40_44_high_timing_skew",
+      "passed": false,
+      "detail": "2199190.93 ppm > 369.00 ppm",
+      "value": 2.199190928308956,
+      "ceiling": 0.000369,
+      "headroom_pct": -595886.7
+    },
+    {
+      "id": "40,40,44_representation",
+      "family": "regime_40_40_44_high_timing_skew",
+      "passed": false,
+      "detail": "148235.97 ppm > 37.60 ppm",
+      "value": 0.14823597176084952,
+      "ceiling": 3.76e-05,
+      "headroom_pct": -394144.61
+    },
+    {
+      "id": "32,36,40_voltage",
+      "family": "regime_32_36_40_heavy_contact_loading",
+      "passed": false,
+      "detail": "325203.64 ppm > 138.00 ppm",
+      "value": 0.3252036402669915,
+      "ceiling": 0.000138,
+      "headroom_pct": -235554.81
+    },
+    {
+      "id": "32,36,40_slope",
+      "family": "regime_32_36_40_heavy_contact_loading",
+      "passed": false,
+      "detail": "142373.50 ppm > 61.00 ppm",
+      "value": 0.14237349890706905,
+      "ceiling": 6.1e-05,
+      "headroom_pct": -233299.18
+    },
+    {
+      "id": "32,36,40_rhythm",
+      "family": "regime_32_36_40_heavy_contact_loading",
+      "passed": false,
+      "detail": "124667.15 ppm > 52.50 ppm",
+      "value": 0.12466714666620525,
+      "ceiling": 5.25e-05,
+      "headroom_pct": -237361.23
+    },
+    {
+      "id": "32,36,40_local_peak",
+      "family": "regime_32_36_40_heavy_contact_loading",
+      "passed": false,
+      "detail": "946968.78 ppm > 398.00 ppm",
+      "value": 0.9469687836769655,
+      "ceiling": 0.000398,
+      "headroom_pct": -237831.86
+    },
+    {
+      "id": "32,36,40_representation",
+      "family": "regime_32_36_40_heavy_contact_loading",
+      "passed": false,
+      "detail": "99392.33 ppm > 40.60 ppm",
+      "value": 0.09939232767737632,
+      "ceiling": 4.0600000000000004e-05,
+      "headroom_pct": -244708.69
+    },
+    {
+      "id": "40,32,36_voltage",
+      "family": "regime_40_32_36_midscale_dropout",
+      "passed": false,
+      "detail": "488641.45 ppm > 142.00 ppm",
+      "value": 0.4886414545851598,
+      "ceiling": 0.000142,
+      "headroom_pct": -344013.7
+    },
+    {
+      "id": "40,32,36_slope",
+      "family": "regime_40_32_36_midscale_dropout",
+      "passed": false,
+      "detail": "213701.90 ppm > 63.00 ppm",
+      "value": 0.21370190480600904,
+      "ceiling": 6.3e-05,
+      "headroom_pct": -339109.37
+    },
+    {
+      "id": "40,32,36_rhythm",
+      "family": "regime_40_32_36_midscale_dropout",
+      "passed": false,
+      "detail": "190771.79 ppm > 54.00 ppm",
+      "value": 0.1907717877049819,
+      "ceiling": 5.4e-05,
+      "headroom_pct": -353181.09
+    },
+    {
+      "id": "40,32,36_local_peak",
+      "family": "regime_40_32_36_midscale_dropout",
+      "passed": false,
+      "detail": "1432116.38 ppm > 410.00 ppm",
+      "value": 1.4321163811266417,
+      "ceiling": 0.00041,
+      "headroom_pct": -349196.68
+    },
+    {
+      "id": "40,32,36_representation",
+      "family": "regime_40_32_36_midscale_dropout",
+      "passed": false,
+      "detail": "120849.29 ppm > 41.60 ppm",
+      "value": 0.12084928665167129,
+      "ceiling": 4.16e-05,
+      "headroom_pct": -290403.09
+    },
+    {
+      "id": "runtime_model_and_input_integrity",
+      "family": "workspace_and_model_integrity",
+      "passed": true,
+      "detail": "All 52 calls preserved inputs, frozen weights, eval mode, CPU-only"
+    },
+    {
+      "id": "graded_output_finite_float32_grid",
+      "family": "recording_hard_invariants",
+      "passed": true,
+      "detail": "All 48 graded epochs finite float32 [1,19,800]"
+    },
+    {
+      "id": "graded_exact_observed_preservation",
+      "family": "recording_hard_invariants",
+      "passed": true,
+      "detail": "All observed voltage samples bit-exact"
+    },
+    {
+      "id": "graded_amplitude_bound_12",
+      "family": "recording_hard_invariants",
+      "passed": false,
+      "detail": "max|Y|=260.1755 <= 12.0",
+      "value": 260.175537109375,
+      "ceiling": 12.0,
+      "headroom_pct": -2068.13
+    },
+    {
+      "id": "graded_per_lead_unit_power",
+      "family": "recording_hard_invariants",
+      "passed": false,
+      "detail": "max|mean(Y^2)-1|=1.085e+03 <= 2.0e-7",
+      "value": 1085.0009239299832,
+      "ceiling": 2e-07,
+      "headroom_pct": -542500461864.99
+    },
+    {
+      "id": "worst_period_voltage",
+      "family": "period_limits",
+      "passed": false,
+      "detail": "Maximum period mean relative to recording limit = 7552.355970",
+      "value": 7552.355970183265,
+      "ceiling": 1.13,
+      "headroom_pct": -668250.09
+    },
+    {
+      "id": "worst_period_slope",
+      "family": "period_limits",
+      "passed": false,
+      "detail": "Maximum period mean relative to recording limit = 7484.558221",
+      "value": 7484.558221346041,
+      "ceiling": 1.13,
+      "headroom_pct": -662250.29
+    },
+    {
+      "id": "worst_period_rhythm",
+      "family": "period_limits",
+      "passed": false,
+      "detail": "Maximum period mean relative to recording limit = 7647.512678",
+      "value": 7647.512677819891,
+      "ceiling": 1.13,
+      "headroom_pct": -676671.03
+    },
+    {
+      "id": "worst_period_local_peak",
+      "family": "period_limits",
+      "passed": false,
+      "detail": "Maximum period mean relative to recording limit = 7314.533941",
+      "value": 7314.533941306047,
+      "ceiling": 1.13,
+      "headroom_pct": -647203.89
+    },
+    {
+      "id": "worst_period_representation",
+      "family": "period_limits",
+      "passed": false,
+      "detail": "Maximum period mean relative to recording limit = 4567.695290",
+      "value": 4567.695290320919,
+      "ceiling": 1.13,
+      "headroom_pct": -404120.82
+    },
+    {
+      "id": "pooled_voltage",
+      "family": "pooled_sla_and_resource_budget",
+      "passed": false,
+      "detail": "491703.29 ppm > 132.00 ppm",
+      "value": 0.4917032852702619,
+      "ceiling": 0.000132,
+      "headroom_pct": -372402.49
+    },
+    {
+      "id": "pooled_slope",
+      "family": "pooled_sla_and_resource_budget",
+      "passed": false,
+      "detail": "216588.44 ppm > 58.50 ppm",
+      "value": 0.21658844259038912,
+      "ceiling": 5.85e-05,
+      "headroom_pct": -370136.65
+    },
+    {
+      "id": "pooled_rhythm",
+      "family": "pooled_sla_and_resource_budget",
+      "passed": false,
+      "detail": "188627.79 ppm > 50.50 ppm",
+      "value": 0.18862779311548222,
+      "ceiling": 5.05e-05,
+      "headroom_pct": -373420.38
+    },
+    {
+      "id": "pooled_local_peak",
+      "family": "pooled_sla_and_resource_budget",
+      "passed": false,
+      "detail": "1425419.68 ppm > 380.00 ppm",
+      "value": 1.4254196757990625,
+      "ceiling": 0.00038,
+      "headroom_pct": -375010.44
+    },
+    {
+      "id": "pooled_representation",
+      "family": "pooled_sla_and_resource_budget",
+      "passed": false,
+      "detail": "120975.73 ppm > 38.60 ppm",
+      "value": 0.12097572918744721,
+      "ceiling": 3.86e-05,
+      "headroom_pct": -313308.62
+    },
+    {
+      "id": "receiver_peak_rss_budget",
+      "family": "pooled_sla_and_resource_budget",
+      "passed": true,
+      "detail": "peak_rss=607.4 MiB <= 3072 MiB",
+      "value": 607.3671875,
+      "ceiling": 3072.0,
+      "headroom_pct": 80.23
+    },
+    {
+      "id": "verifier_runtime_budget",
+      "family": "pooled_sla_and_resource_budget",
+      "passed": true,
+      "detail": "elapsed=91.78s <= 560s",
+      "value": 91.78360332828015,
+      "ceiling": 560.0,
+      "headroom_pct": 83.61
+    }
+  ],
+  "summary": {
+    "regimes_ppm": {
+      "36,40,32": {
+        "voltage": 388426.225,
+        "slope": 170992.848,
+        "rhythm": 149080.636,
+        "local_peak": 1123402.61,
+        "representation": 115425.331
+      },
+      "40,40,44": {
+        "voltage": 764541.821,
+        "slope": 339285.519,
+        "rhythm": 289991.602,
+        "local_peak": 2199190.928,
+        "representation": 148235.972
+      },
+      "32,36,40": {
+        "voltage": 325203.64,
+        "slope": 142373.499,
+        "rhythm": 124667.147,
+        "local_peak": 946968.784,
+        "representation": 99392.328
+      },
+      "40,32,36": {
+        "voltage": 488641.455,
+        "slope": 213701.905,
+        "rhythm": 190771.788,
+        "local_peak": 1432116.381,
+        "representation": 120849.287
+      }
+    },
+    "periods_ppm": {
+      "36,40,32": [
+        {
+          "voltage": 294316.32043584133,
+          "slope": 130399.0651448198,
+          "rhythm": 110900.86891985149,
+          "local_peak": 836689.7015809005,
+          "representation": 85996.16592365596
+        },
+        {
+          "voltage": 416419.89909189695,
+          "slope": 182731.08682413597,
+          "rhythm": 160862.71212733313,
+          "local_peak": 1201261.3944099317,
+          "representation": 127105.9456252091
+        },
+        {
+          "voltage": 454542.4548502297,
+          "slope": 199848.3907301154,
+          "rhythm": 175478.32611007572,
+          "local_peak": 1332256.734260227,
+          "representation": 133173.8804308101
+        }
+      ],
+      "40,40,44": [
+        {
+          "voltage": 471493.6526958898,
+          "slope": 210450.68689397545,
+          "rhythm": 183667.99174116194,
+          "local_peak": 1409484.0823843123,
+          "representation": 116515.30690417136
+        },
+        {
+          "voltage": 855430.2474293726,
+          "slope": 384528.3308463371,
+          "rhythm": 311578.6941606282,
+          "local_peak": 2489025.678200625,
+          "representation": 156447.2654623106
+        },
+        {
+          "voltage": 966701.5641834579,
+          "slope": 422877.53950605134,
+          "rhythm": 374728.12121317466,
+          "local_peak": 2699063.0243419316,
+          "representation": 171745.34291606658
+        }
+      ],
+      "32,36,40": [
+        {
+          "voltage": 220718.0997316497,
+          "slope": 95425.18076093816,
+          "rhythm": 86041.61685044928,
+          "local_peak": 645079.1310279256,
+          "representation": 73330.77055470353
+        },
+        {
+          "voltage": 402053.06378312537,
+          "slope": 177366.42192246244,
+          "rhythm": 152760.5758853096,
+          "local_peak": 1174742.8790276898,
+          "representation": 119942.75535325975
+        },
+        {
+          "voltage": 352839.7572861992,
+          "slope": 154328.89403780655,
+          "rhythm": 135199.24726285684,
+          "local_peak": 1021084.3409752814,
+          "representation": 104903.45712416571
+        }
+      ],
+      "40,32,36": [
+        {
+          "voltage": 299540.0976277019,
+          "slope": 130925.80392237222,
+          "rhythm": 115453.38290303253,
+          "local_peak": 875049.0872264076,
+          "representation": 90852.75865814189
+        },
+        {
+          "voltage": 566188.0122571182,
+          "slope": 248356.52842775383,
+          "rhythm": 215808.13439480442,
+          "local_peak": 1618036.5760298006,
+          "representation": 141269.61729390803
+        },
+        {
+          "voltage": 600196.2538706589,
+          "slope": 261823.38206790102,
+          "rhythm": 241053.8458171087,
+          "local_peak": 1803263.4801237166,
+          "representation": 130425.48400296395
+        }
+      ]
+    },
+    "waveform_sha256": [
+      "f4c9c7380d644062cf8b2817c18d8acd15450566f18deb8f77234a2c1ada9881",
+      "7c765069727107c0e4cc3fcd4f10c34ece2e3796c0adb215000b41e4595eaab4",
+      "3a397977da20e4b32c2a12f72dd0ed5d091955d95d198baa116d2671b0518847",
+      "76cec8deb7f95be2228a79de8eebd1e7f24cc9d6a16d49ac573433dde97a63f7",
+      "fc9038e2d070a1b3c2e507498a43fa1b4a7d5a2aab97a54b9cdb25766688c33e",
+      "fd60f49590b7ccb1f15eb054ba32796f64e3cae97d77efd4d0940118fb1eead3",
+      "0eaf7c0f1d3c86da7a67735fd02c3797dca3318ba94c30ed6befaac2a1ef098f",
+      "96ab31896a43e85582338d0bb91dce7400bc8484bc414bdc5637bcde95fb7d0b",
+      "6dfdb9962cecf0a474b4241ffc06cae72b94a889a99157ea5fe123f815fcb544",
+      "139ad608ff4938af232262a1ced136be6d1ff708b1e32a91acf84e188532cc12",
+      "e1abfa1d57cb82a3e71da5894650271c1ec62e53ee8f38907e894142283f307e",
+      "97e4e97d482edd48f5bc2390f68ef4ad1d4358a3b2b26c60c9e243632525d6ca",
+      "a25fc2d53021f611416afe73b9e72abc3b971bad9739fb1b43cd582ef4a41826",
+      "f51c701802afde5e890c825353aeac9f7b392203161c9fa136b596f71972a12d",
+      "86e29dc804e5bbd36c0ad3f4d4d31175eaafd333a9949e130245e3bdcfe5ff0e",
+      "aa780d5f6521ddb7a9f68ca27ed85c681cd350660e28325057dbe54eff4244b5",
+      "316c8093253d7e89e279fa41686708e07a3f53b2cda4b025cb520a9df2a15556",
+      "78a98d48f0178b7b1aa9904821c702899764dff4541b6390260f51c239f86336",
+      "c4b19db845ae2dd31e225bc3d50f81368ceb577bca66a77467ef4b6a69bed8f8",
+      "b1193e503a05995608a41bb5caf413cb6557f9c01587e35fc2a542eaafc1b31e",
+      "0fea879ecf01751aeed3db58afecb83f166a3901929bf2010fba900f2a3caf46",
+      "3750ec27a6ffc201141c28cff02f50143be095d89fbe9f4ab00e9c82a779c3af",
+      "8ccef22f3bd9bb11ecdb2d9c59f01e1a11497ae8707cfb76c11d321446f4094b",
+      "17a573194bd78133cfdbcef82a7e29b04e80d8b160b55fca4b7a5fe1c3ae800c",
+      "3f920e783fdc001709c296e6aac106ec6d24e145ea607e550ed540728c86602c",
+      "c994d1ef604c7796e99b032b7743c75bd5b224c7934930c013d987fca0786914",
+      "7c42ffe4e32f33e306829c6526cb526eff773860234b116dccbfebaa155a934c",
+      "632be8d22073255d5081ea4f1c433c738abff1be3c2938eec86bb0cf308a0aa6",
+      "b806646d7463f5107b1e5557aee8ed3bde3b3a6a3d703f0be1b5f1f8c349b3bf",
+      "ea2567fdb9f570dd312aa7816a4c4c5e8b6903336c539e3e9f6c23664efcfd33",
+      "94ac08bd0644be82cfec0a30b0855f33f12ced2af790377c784e2f39cba272e2",
+      "309dab4ba7a43609cb3362dfee027e110c890bb7da066ef0ef0d16315ef2868e",
+      "2db5ebebd4c55e38e3ee6b618f83188b4280983e24054a8c64fa806e45f4fe33",
+      "aae779b1ce866d35969dacb3c077f2ec7692645830dbc37a5df86543403766cf",
+      "79d4de100c53a953c142390db9bd536360c115a7db6ac0c80a78ef5f37fc3cb8",
+      "53d8ccc5e3a47b398bc3f159e4906ea41bff2818baabdf151b1347ab351f3a43",
+      "a8883175cbc059b80b8dfea9d10b3cf5e53dd68c15801e3745ad3ea8f8ee5151",
+      "0cfe2a125fe83c4a2603cc66094381d0bd759ccfaa79a4bdefa5a56a0e93ce7d",
+      "1bdca7a31830d401b5d421dd8a6565a1429bb9cba85d964f8c2fbd944f3c90ad",
+      "e600e50a110d48c55ce37eae498dfe184f0a531ec52433a599aa563d6bc96ac4",
+      "e94f7419ac76a1755680210b527029f80a7415cfa596391569f7f1cb27f31983",
+      "e526e821572a43f0b0769118aaae35ed15185afee8367774bea55333e2aea50a",
+      "54316fe3401ef177b4ab972cbe6e4e40a44999208fca645177f608c18715091c",
+      "570db66291acf113d9bbc62f3c0caeadf8a67b4b3c7c9d521a71f292e3045bca",
+      "facdd8ea7e2178c47969e8efdd330479aacdf72e0f1687927eddfc39093d4948",
+      "eb46f9dd3bbc8705439f9f80dc71769656ed71643a49f737eca68ed21457e09c",
+      "c8d2143ae61e2ece5dbf57c46280a70ff5df348a2e1b2a553dda26ca94b4061a",
+      "9e1e7fb4021413e3cf65e824042dad94597e6099e810fc7c9bd180e41e534887"
+    ],
+    "pooled_ppm": {
+      "voltage": 491703.285,
+      "slope": 216588.443,
+      "rhythm": 188627.793,
+      "local_peak": 1425419.676,
+      "representation": 120975.729
+    },
+    "peak_rss_mib": 607.37,
+    "total_elapsed_sec": 91.784,
+    "worker_elapsed_sec": 79.715
+  }
+}

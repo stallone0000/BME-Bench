@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+for name in "$@"; do
+  tests="$t/tests"
+  case "$name" in
+    fresh*) setup=/solution/solve.sh; tests="$a/independent";;
+    dev*) setup=/solution/solve.sh;;
+    *) setup=/controls/$name;;
+  esac
+  echo "$name"
+  docker run --rm --gpus all --network none --cpus 2 --memory 3g -v "$tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" "bmebench-a-$id:dev" bash -ec "
+    $setup
+    start=\$(date +%s%N)
+    bash /tests/test.sh || echo failed
+    echo duration_ms \$(((\$(date +%s%N)-start)/1000000))
+    echo cgroup_peak \$(cat /sys/fs/cgroup/memory.peak)
+    echo reward \$(cat /logs/verifier/reward.txt)
+    " 2>&1 | tee "$a/logs/$name"
+done

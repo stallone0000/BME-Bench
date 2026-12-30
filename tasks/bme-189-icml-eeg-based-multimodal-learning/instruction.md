@@ -1,0 +1,5 @@
+A sleep lab needs to archive short, synchronized brain, eye and chin recordings from a noisy telemetry system. Its replay device can store only two clean motif indices per second. It averages the two streams after decoding, including when it displays cross-channel interactions. A good waveform reconstruction can still give a misleading display.
+
+Repair the three methods identified in `/workspace/CONTRACT.md` inside the supplied PyTorch model. Restore the calibrated fusion geometry and recover two coherent tracks for each recording. Preserve the measured waveforms, including transitions and missing leads, and the uncertainty visible through the model. The phantom and probe outputs are for engineering evaluation only.
+
+Work offline in `/workspace`. You may add local helper modules. The contract defines the acquisition law, array layout, permitted edits, physical checks and all twelve score limits. Run `python3 smoke.py` for one small interface check. It has no accuracy tests. The verifier imports the repaired model directly and evaluates both the pooled results and every individual recording regime.

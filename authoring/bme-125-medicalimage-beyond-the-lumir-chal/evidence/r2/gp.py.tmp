@@ -1,0 +1,15 @@
+from pathlib import Path
+s=Path('stiff.py').read_text()
+s=s[:s.index('    # Free')]+'''    # Separable covariance on the finite field of view.
+    basis, spectra = [], []
+    for n,h in zip(size,spacing):
+        x = np.arange(n)*h/46.
+        eig, q = np.linalg.eigh(np.exp(-.5*(x[:,None]-x)**2))
+        keep = eig > eig[-1]*1.e-6
+        basis.append(q[:,keep].astype('f'))
+        spectra.append((eig[-1]/eig[keep]).astype('f'))
+    a,b,c = np.ix_(*spectra)
+    precision = a*b*c
+'''+s[s.index('    def transform'):]
+s=s.replace('12*stiffness*freq*(freq**3+.003*freq+.0002)','stiffness*precision*1.e-5').replace('1.25,17','1.25,12').replace('.60,13','.60,10').replace('.15,20','.15,16').replace('range(4)','range(3)')
+Path('gp.py').write_text(s)

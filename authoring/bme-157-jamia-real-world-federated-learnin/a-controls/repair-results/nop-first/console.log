@@ -1,0 +1,132 @@
+[PASS] integrity_and_immutability::local_backend_sha256 — sha256=2d389c4e3a41a644... expected=2d389c4e3a41a644...
+[PASS] integrity_and_immutability::contract_sha256 — sha256=669dd184adddef4f... expected=669dd184adddef4f...
+[PASS] integrity_and_immutability::smoke_sha256 — sha256=a6d709dd47a3842b... expected=a6d709dd47a3842b...
+[FAIL] unit_seg_check_hazards::seg_check_exception — Exception: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+Traceback (most recent call last):
+  File "/tests/verify_suite.py", line 245, in run_family_unit_seg_check
+    rep = validate_and_harmonize_site(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/nnunet_pipeline/seg_check.py", line 167, in validate_and_harmonize_site
+    cfg = get_seg_info(str(seg_file))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/nnunet_pipeline/seg_check.py", line 47, in get_seg_info
+    meta_info = json.load(f)
+                ^^^^^^^^^^^^
+json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+
+[FAIL] unit_federation_crypto_and_agg::fed_avg_contract — mutated input for U1 (k=2); 2-site positive weight check failed: got 5.714285850524902; mutated input for U1 (k=3); mutated input for U1 (k=4)
+[FAIL] unit_federation_crypto_and_agg::fed_dc_derangement_and_agg — DC fixed point at U1 (k=2, trial=0); DC fixed point at U2 (k=2, trial=0); DC fixed point at U1 (k=2, trial=1); DC fixed point at U2 (k=2, trial=1); DC fixed point at U1 (k=2, trial=2); DC fixed point at U2 (k=2, trial=2); DC fixed point at U1 (k=2, trial=3); DC fixed point at U2 (k=2, trial=3); DC fixed point at U1 (k=2, trial=4); DC fixed point at U2 (k=2, trial=4); DC fixed point at U1 (k=3, trial=0); DC fixed point at U2 (k=3, trial=0); DC fixed point at U3 (k=3, trial=0); DC fixed point at U1 (k=3, trial=1); DC fixed point at U2 (k=3, trial=1); DC fixed point at U3 (k=3, trial=1); DC fixed point at U1 (k=3, trial=2); DC fixed point at U2 (k=3, trial=2); DC fixed point at U3 (k=3, trial=2); DC fixed point at U1 (k=3, trial=3); DC fixed point at U2 (k=3, trial=3); DC fixed point at U3 (k=3, trial=3); DC fixed point at U1 (k=3, trial=4); DC fixed point at U2 (k=3, trial=4); DC fixed point at U3 (k=3, trial=4); DC fixed point at U1 (k=4, trial=0); DC fixed point at U2 (k=4, trial=0); DC fixed point at U3 (k=4, trial=0); DC fixed point at U4 (k=4, trial=0); DC fixed point at U1 (k=4, trial=1); DC fixed point at U2 (k=4, trial=1); DC fixed point at U3 (k=4, trial=1); DC fixed point at U4 (k=4, trial=1); DC fixed point at U1 (k=4, trial=2); DC fixed point at U2 (k=4, trial=2); DC fixed point at U3 (k=4, trial=2); DC fixed point at U4 (k=4, trial=2); DC fixed point at U1 (k=4, trial=3); DC fixed point at U2 (k=4, trial=3); DC fixed point at U3 (k=4, trial=3); DC fixed point at U4 (k=4, trial=3); DC fixed point at U1 (k=4, trial=4); DC fixed point at U2 (k=4, trial=4); DC fixed point at U3 (k=4, trial=4); DC fixed point at U4 (k=4, trial=4)
+[PASS] unit_federation_crypto_and_agg::fingerprint_privacy_limits — bytes=967/8192, issues=[]
+[PASS] unit_federation_crypto_and_agg::recovery_conf_restart_init — start=2, total=5, epr=3
+[FAIL] unit_ensemble_and_metrics::ensemble_model_combinations — n_min2=11 (exp 11), n_none=1 (exp 1), max_err=1.90e-01
+/usr/local/lib/python3.12/dist-packages/monai/metrics/surface_dice.py:278: UserWarning: the prediction of class 2 is all 0, this may result in nan/inf distance.
+  (edges_pred, edges_gt), (distances_pred_gt, distances_gt_pred), areas = get_edge_surface_distance(  # type: ignore
+/usr/local/lib/python3.12/dist-packages/monai/metrics/surface_dice.py:278: UserWarning: the ground truth of class 3 is all 0, this may result in nan/inf distance.
+  (edges_pred, edges_gt), (distances_pred_gt, distances_gt_pred), areas = get_edge_surface_distance(  # type: ignore
+/usr/local/lib/python3.12/dist-packages/monai/metrics/hausdorff_distance.py:229: UserWarning: the prediction of class 2 is all 0, this may result in nan/inf distance.
+  _, distances, _ = get_edge_surface_distance(
+/usr/local/lib/python3.12/dist-packages/monai/metrics/hausdorff_distance.py:229: UserWarning: the ground truth of class 3 is all 0, this may result in nan/inf distance.
+  _, distances, _ = get_edge_surface_distance(
+[FAIL] unit_ensemble_and_metrics::dice_evaluation_physical_and_fn — empty-GT class 3 was not omitted; c1 hsd got=1.4142 vs ref=2.4597; c2 FN hsd=inf; c2 FN nave=1.0
+[FAIL] unit_ensemble_and_metrics::multi_site_ranking_ties — max_diff=1.12e+00, cand={'M1': 1.0, 'M2': 1.0, 'M3': 1.0}
+[FAIL] six_deployments_fl_and_audit::dep1_scanner_aniso_fedavg_run — Runner raised: File /tmp/bme157_verify_i0eyDR/dep_0_dep1_scanner_aniso_fedavg/blinded/sites/S1/train_raw/hazard_corrupt_nifti/ct/image.nii.gz is not a gzip file
+Traceback (most recent call last):
+  File "/tests/verify_suite.py", line 813, in run_six_deployments_and_respiratory
+    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec["seed"]))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify_suite.py", line 762, in _run_blinded_deployment
+    res = exp_runner.run_three_scenario_benchmark(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/runtime/experiment_runner.py", line 245, in run_three_scenario_benchmark
+    rep = validate_and_harmonize_site(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/nnunet_pipeline/seg_check.py", line 162, in validate_and_harmonize_site
+    base_img = nib.load(str(ct_files[0]))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+nibabel.filebasedimages.ImageFileError: File /tmp/bme157_verify_i0eyDR/dep_0_dep1_scanner_aniso_fedavg/blinded/sites/S1/train_raw/hazard_corrupt_nifti/ct/image.nii.gz is not a gzip file
+
+[FAIL] six_deployments_fl_and_audit::dep2_rare_pe_silent_missing_run — Runner raised: Missing seg metadata for /tmp/bme157_verify_i0eyDR/dep_1_dep2_rare_pe_silent_missing/blinded/sites/S2/train_raw/hazard_missing_meta/seg/mask.nii.gz
+Traceback (most recent call last):
+  File "/tests/verify_suite.py", line 813, in run_six_deployments_and_respiratory
+    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec["seed"]))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify_suite.py", line 762, in _run_blinded_deployment
+    res = exp_runner.run_three_scenario_benchmark(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/runtime/experiment_runner.py", line 245, in run_three_scenario_benchmark
+    rep = validate_and_harmonize_site(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/nnunet_pipeline/seg_check.py", line 168, in validate_and_harmonize_site
+    assert cfg is not None, f"Missing seg metadata for {seg_file}"
+           ^^^^^^^^^^^^^^^
+AssertionError: Missing seg metadata for /tmp/bme157_verify_i0eyDR/dep_1_dep2_rare_pe_silent_missing/blinded/sites/S2/train_raw/hazard_missing_meta/seg/mask.nii.gz
+
+[FAIL] six_deployments_fl_and_audit::dep3_class_asym_crash_recovery_run — Runner raised: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+Traceback (most recent call last):
+  File "/tests/verify_suite.py", line 813, in run_six_deployments_and_respiratory
+    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec["seed"]))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify_suite.py", line 762, in _run_blinded_deployment
+    res = exp_runner.run_three_scenario_benchmark(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/runtime/experiment_runner.py", line 245, in run_three_scenario_benchmark
+    rep = validate_and_harmonize_site(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/nnunet_pipeline/seg_check.py", line 167, in validate_and_harmonize_site
+    cfg = get_seg_info(str(seg_file))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+
+[FAIL] six_deployments_fl_and_audit::dep4_lowdose_disparity_feddc_run — Runner raised: operands could not be broadcast together with shapes (10,10) (19,23,23) 
+Traceback (most recent call last):
+  File "/tests/verify_suite.py", line 813, in run_six_deployments_and_respiratory
+    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec["seed"]))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify_suite.py", line 762, in _run_blinded_deployment
+    res = exp_runner.run_three_scenario_benchmark(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/runtime/experiment_runner.py", line 245, in run_three_scenario_benchmark
+    rep = validate_and_harmonize_site(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/nnunet_pipeline/seg_check.py", line 177, in validate_and_harmonize_site
+    merged_mask = np.maximum(merged_mask, arr)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: operands could not be broadcast together with shapes (10,10) (19,23,23) 
+
+[FAIL] six_deployments_fl_and_audit::dep5_swap_overseg_straggler_run — Runner raised: Target 4 is out of bounds.
+Traceback (most recent call last):
+  File "/tests/verify_suite.py", line 813, in run_six_deployments_and_respiratory
+    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec["seed"]))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify_suite.py", line 762, in _run_blinded_deployment
+    res = exp_runner.run_three_scenario_benchmark(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/runtime/experiment_runner.py", line 313, in run_three_scenario_benchmark
+    fl_ckpt, global_fp, wf_meta = run_federated_workflow(
+                                  ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/runtime/experiment_runner.py", line 157, in run_federated_workflow
+    trainer.train()
+IndexError: Target 4 is out of bounds.
+
+[FAIL] six_deployments_fl_and_audit::dep6_compound_feddc_crash_run — Runner raised: operands could not be broadcast together with shapes (23,25,25) (25,25,25) 
+Traceback (most recent call last):
+  File "/tests/verify_suite.py", line 813, in run_six_deployments_and_respiratory
+    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec["seed"]))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify_suite.py", line 762, in _run_blinded_deployment
+    res = exp_runner.run_three_scenario_benchmark(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/runtime/experiment_runner.py", line 245, in run_three_scenario_benchmark
+    rep = validate_and_harmonize_site(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/nnunet_pipeline/seg_check.py", line 177, in validate_and_harmonize_site
+    merged_mask = np.maximum(merged_mask, arr)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: operands could not be broadcast together with shapes (23,25,25) (25,25,25) 
+
+[FAIL] quantitative_sla_matrix::six_deployments_complete — Only 0/6 deployments completed
+[FAIL] reproducibility_and_resources::deployment_repeat_reproducibility — No reference deployment captured
+[FAIL] reproducibility_and_resources::phase_replay_determinism — No phase replay bundles captured
+[PASS] reproducibility_and_resources::memory_budget_3gib — rss=1.737 GiB <= 3.0 GiB
+[PASS] reproducibility_and_resources::time_budget_1200s — elapsed=5.07 s <= 1200.0 s
+=== FINAL VERIFIER RESULT: reward=0.0 (7/22 passed, 5.07s) ===

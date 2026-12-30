@@ -1,0 +1,187 @@
+{
+  "counts": {
+    "total": 22,
+    "pass": 7,
+    "fail": 15
+  },
+  "families": {
+    "integrity_and_immutability": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "unit_seg_check_hazards": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "unit_federation_crypto_and_agg": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2
+    },
+    "unit_ensemble_and_metrics": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "six_deployments_fl_and_audit": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "quantitative_sla_matrix": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "reproducibility_and_resources": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2
+    }
+  },
+  "cases": [
+    {
+      "id": "local_backend_sha256",
+      "family": "integrity_and_immutability",
+      "passed": true,
+      "detail": "sha256=2d389c4e3a41a644... expected=2d389c4e3a41a644..."
+    },
+    {
+      "id": "contract_sha256",
+      "family": "integrity_and_immutability",
+      "passed": true,
+      "detail": "sha256=a6a4f9ffcdc59609... expected=a6a4f9ffcdc59609..."
+    },
+    {
+      "id": "smoke_sha256",
+      "family": "integrity_and_immutability",
+      "passed": true,
+      "detail": "sha256=a6d709dd47a3842b... expected=a6d709dd47a3842b..."
+    },
+    {
+      "id": "seg_check_exception",
+      "family": "unit_seg_check_hazards",
+      "passed": false,
+      "detail": "Exception: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 245, in run_family_unit_seg_check\n    rep = validate_and_harmonize_site(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/nnunet_pipeline/seg_check.py\", line 167, in validate_and_harmonize_site\n    cfg = get_seg_info(str(seg_file))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/nnunet_pipeline/seg_check.py\", line 47, in get_seg_info\n    meta_info = json.load(f)\n                ^^^^^^^^^^^^\njson.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\n"
+    },
+    {
+      "id": "fed_avg_contract",
+      "family": "unit_federation_crypto_and_agg",
+      "passed": false,
+      "detail": "mutated input for U1 (k=2); 2-site positive weight check failed: got 5.714285850524902; mutated input for U1 (k=3); mutated input for U1 (k=4)"
+    },
+    {
+      "id": "fed_dc_derangement_and_agg",
+      "family": "unit_federation_crypto_and_agg",
+      "passed": false,
+      "detail": "DC fixed point at U1 (k=2, trial=0); DC fixed point at U2 (k=2, trial=0); DC fixed point at U1 (k=2, trial=1); DC fixed point at U2 (k=2, trial=1); DC fixed point at U1 (k=2, trial=2); DC fixed point at U2 (k=2, trial=2); DC fixed point at U1 (k=2, trial=3); DC fixed point at U2 (k=2, trial=3); DC fixed point at U1 (k=2, trial=4); DC fixed point at U2 (k=2, trial=4); DC fixed point at U1 (k=3, trial=0); DC fixed point at U2 (k=3, trial=0); DC fixed point at U3 (k=3, trial=0); DC fixed point at U1 (k=3, trial=1); DC fixed point at U2 (k=3, trial=1); DC fixed point at U3 (k=3, trial=1); DC fixed point at U1 (k=3, trial=2); DC fixed point at U2 (k=3, trial=2); DC fixed point at U3 (k=3, trial=2); DC fixed point at U1 (k=3, trial=3); DC fixed point at U2 (k=3, trial=3); DC fixed point at U3 (k=3, trial=3); DC fixed point at U1 (k=3, trial=4); DC fixed point at U2 (k=3, trial=4); DC fixed point at U3 (k=3, trial=4); DC fixed point at U1 (k=4, trial=0); DC fixed point at U2 (k=4, trial=0); DC fixed point at U3 (k=4, trial=0); DC fixed point at U4 (k=4, trial=0); DC fixed point at U1 (k=4, trial=1); DC fixed point at U2 (k=4, trial=1); DC fixed point at U3 (k=4, trial=1); DC fixed point at U4 (k=4, trial=1); DC fixed point at U1 (k=4, trial=2); DC fixed point at U2 (k=4, trial=2); DC fixed point at U3 (k=4, trial=2); DC fixed point at U4 (k=4, trial=2); DC fixed point at U1 (k=4, trial=3); DC fixed point at U2 (k=4, trial=3); DC fixed point at U3 (k=4, trial=3); DC fixed point at U4 (k=4, trial=3); DC fixed point at U1 (k=4, trial=4); DC fixed point at U2 (k=4, trial=4); DC fixed point at U3 (k=4, trial=4); DC fixed point at U4 (k=4, trial=4)"
+    },
+    {
+      "id": "fingerprint_privacy_limits",
+      "family": "unit_federation_crypto_and_agg",
+      "passed": true,
+      "detail": "bytes=967/8192, issues=[]"
+    },
+    {
+      "id": "recovery_conf_restart_init",
+      "family": "unit_federation_crypto_and_agg",
+      "passed": true,
+      "detail": "start=2, total=5, epr=3"
+    },
+    {
+      "id": "ensemble_model_combinations",
+      "family": "unit_ensemble_and_metrics",
+      "passed": false,
+      "detail": "n_min2=11 (exp 11), n_none=1 (exp 1), max_err=1.90e-01"
+    },
+    {
+      "id": "dice_evaluation_physical_and_fn",
+      "family": "unit_ensemble_and_metrics",
+      "passed": false,
+      "detail": "empty-GT class 3 was not omitted; c1 hsd got=1.4142 vs ref=2.4597; c2 FN hsd=inf; c2 FN nave=1.0"
+    },
+    {
+      "id": "multi_site_ranking_ties",
+      "family": "unit_ensemble_and_metrics",
+      "passed": false,
+      "detail": "max_diff=1.12e+00, cand={'M1': 1.0, 'M2': 1.0, 'M3': 1.0}"
+    },
+    {
+      "id": "dep1_scanner_aniso_fedavg_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: File /tmp/bme157_verify_eOv7sA/dep_0_dep1_scanner_aniso_fedavg/blinded/sites/S1/train_raw/hazard_corrupt_nifti/ct/image.nii.gz is not a gzip file\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 762, in _run_blinded_deployment\n    res = exp_runner.run_three_scenario_benchmark(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 245, in run_three_scenario_benchmark\n    rep = validate_and_harmonize_site(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/nnunet_pipeline/seg_check.py\", line 162, in validate_and_harmonize_site\n    base_img = nib.load(str(ct_files[0]))\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^\nnibabel.filebasedimages.ImageFileError: File /tmp/bme157_verify_eOv7sA/dep_0_dep1_scanner_aniso_fedavg/blinded/sites/S1/train_raw/hazard_corrupt_nifti/ct/image.nii.gz is not a gzip file\n"
+    },
+    {
+      "id": "dep2_rare_pe_silent_missing_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: Missing seg metadata for /tmp/bme157_verify_eOv7sA/dep_1_dep2_rare_pe_silent_missing/blinded/sites/S2/train_raw/hazard_missing_meta/seg/mask.nii.gz\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 762, in _run_blinded_deployment\n    res = exp_runner.run_three_scenario_benchmark(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 245, in run_three_scenario_benchmark\n    rep = validate_and_harmonize_site(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/nnunet_pipeline/seg_check.py\", line 168, in validate_and_harmonize_site\n    assert cfg is not None, f\"Missing seg metadata for {seg_file}\"\n           ^^^^^^^^^^^^^^^\nAssertionError: Missing seg metadata for /tmp/bme157_verify_eOv7sA/dep_1_dep2_rare_pe_silent_missing/blinded/sites/S2/train_raw/hazard_missing_meta/seg/mask.nii.gz\n"
+    },
+    {
+      "id": "dep3_class_asym_crash_recovery_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 762, in _run_blinded_deployment\n    res = exp_runner.run_three_scenario_benchmark(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 245, in run_three_scenario_benchmark\n    rep = validate_and_harmonize_site(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/nnunet_pipeline/seg_check.py\", line 167, in validate_and_harmonize_site\n    cfg = get_seg_info(str(seg_file))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^\njson.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\n"
+    },
+    {
+      "id": "dep4_lowdose_disparity_feddc_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: operands could not be broadcast together with shapes (10,10) (19,23,23) \nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 762, in _run_blinded_deployment\n    res = exp_runner.run_three_scenario_benchmark(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 245, in run_three_scenario_benchmark\n    rep = validate_and_harmonize_site(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/nnunet_pipeline/seg_check.py\", line 177, in validate_and_harmonize_site\n    merged_mask = np.maximum(merged_mask, arr)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: operands could not be broadcast together with shapes (10,10) (19,23,23) \n"
+    },
+    {
+      "id": "dep5_swap_overseg_straggler_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: Target 4 is out of bounds.\nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 762, in _run_blinded_deployment\n    res = exp_runner.run_three_scenario_benchmark(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 313, in run_three_scenario_benchmark\n    fl_ckpt, global_fp, wf_meta = run_federated_workflow(\n                                  ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 157, in run_federated_workflow\n    trainer.train()\nIndexError: Target 4 is out of bounds.\n"
+    },
+    {
+      "id": "dep6_compound_feddc_crash_run",
+      "family": "six_deployments_fl_and_audit",
+      "passed": false,
+      "detail": "Runner raised: operands could not be broadcast together with shapes (23,25,25) (25,25,25) \nTraceback (most recent call last):\n  File \"/tests/verify_suite.py\", line 813, in run_six_deployments_and_respiratory\n    res, f_info = _run_blinded_deployment(dep_data, run_out_dir, seed=int(spec[\"seed\"]))\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/verify_suite.py\", line 762, in _run_blinded_deployment\n    res = exp_runner.run_three_scenario_benchmark(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 245, in run_three_scenario_benchmark\n    rep = validate_and_harmonize_site(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/nnunet_pipeline/seg_check.py\", line 177, in validate_and_harmonize_site\n    merged_mask = np.maximum(merged_mask, arr)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: operands could not be broadcast together with shapes (23,25,25) (25,25,25) \n"
+    },
+    {
+      "id": "six_deployments_complete",
+      "family": "quantitative_sla_matrix",
+      "passed": false,
+      "detail": "Only 0/6 deployments completed"
+    },
+    {
+      "id": "deployment_repeat_reproducibility",
+      "family": "reproducibility_and_resources",
+      "passed": false,
+      "detail": "No reference deployment captured"
+    },
+    {
+      "id": "phase_replay_determinism",
+      "family": "reproducibility_and_resources",
+      "passed": false,
+      "detail": "No phase replay bundles captured"
+    },
+    {
+      "id": "memory_budget_3gib",
+      "family": "reproducibility_and_resources",
+      "passed": true,
+      "detail": "rss=1.738 GiB <= 3.0 GiB"
+    },
+    {
+      "id": "time_budget_1200s",
+      "family": "reproducibility_and_resources",
+      "passed": true,
+      "detail": "elapsed=5.38 s <= 1200.0 s"
+    }
+  ],
+  "diagnostics": {
+    "resources": {
+      "rss_self_kib": 953012,
+      "rss_children_kib": 869236,
+      "total_rss_gib": 1.7378,
+      "elapsed_sec": 5.38
+    }
+  },
+  "reward": 0.0
+}

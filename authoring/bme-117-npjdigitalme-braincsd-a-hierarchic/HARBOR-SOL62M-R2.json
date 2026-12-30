@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-117-npjdigitalme-braincsd-a-hierarchic",
+  "gate_mode": "sol62_medium_x1",
+  "round": 2,
+  "updated_utc": "2026-12-29T22:46:20+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-117-npjdigitalme-bra-r2-a1-1798583361/bme-117-npjdigitalme-braincsd-a__kBBcmtz",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 71,
+      "verifier_summary": ": \"Windows\",\n      \"value\": 0.03971688219446516,\n      \"limit\": 0.047528,\n      \"lower_bound\": false,\n      \"passed\": true\n    },\n    {\n      \"family\": \"Pooled\",\n      \"axis\": \"Change\",\n      \"value\": 0.05539665289095727,\n      \"limit\": 0.066383,\n      \"lower_bound\": false,\n      \"passed\": true\n    },\n    {\n      \"family\": \"Pooled\",\n      \"axis\": \"Cohort\",\n      \"value\": 0.05863249701562514,\n      \"limit\": 0.073515,\n      \"lower_bound\": false,\n      \"passed\": true\n    },\n    {\n      \"family\": \"Replay\",\n      \"passed\": true\n    }\n  ],\n  \"peak_bytes\": 1004027904,\n  \"seconds\": 265.5183487646282\n}",
+      "command_executions": 48,
+      "reasoning_output_tokens": 14043,
+      "solve_postmortem": "Total completed items: 5 agent messages, 24 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and inspect the existing pipeline before changing the atlas extraction, temporal correlations, and refinement.\n[msg 2] The existing extraction assumes a voxel mask, while the wrapper supplies calibrated parcel measurements. I’ll fit the common-grid event amplitudes jointly with transit, vascular tone, packet motion, and nuisance terms so the state dynamics continue through censored frames.\n[msg 3] The pipeline now returns all four arrays through the fixed wrapper. The miniature check passed. I’m testing full-size synthetic scans against their known clean signals and checking runtime, censoring, and the forward model’s derivatives.\n[msg 4] A full-size synthetic scan passed the response-space, Pearson, positive-semidefinite, and exact-replay checks. It took about six seconds to reconstruct. The synthetic stress tests showed larger subject-connectivity errors as noise and mixing increased, so the hidden accuracy thresholds remain unverified.\n[msg 5] Implemented the common-grid reconstruction, temporal Pearson correlations, and subject and matched-cohort connectivity estimates for the full run and five windows. The fixed scanner modules are unchanged.\n\n`python3 smoke.py` passed. A full-size synthetic check also verified response-space membership, Pearson agreement, positive semidefiniteness, and exact replay. Some subject-connectivity errors in synthetic stress tests exceeded the contract’s n\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=127] /bin/bash -lc \"ls -la; rg --files -g 'AGENTS.md' -g '*.py' -g 'CONTRACT.md'\"\n  [exit=0] /bin/bash -lc \"cat Connect_gen.py Connect_gen_f.py acquisition.py smoke.py; ls -a /workspace / | head -60; sed -n '1,110p' experts.py\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import scipy, numpy, torch from threadpoolctl import threadpool_info print(scipy.__version__,numpy.__version__,torch.__version__); print(threadpool_\n  [exit=0] /bin/bash -lc \"cat > Connect_gen.py <<'PY' \\\"\\\"\\\"Recover common-grid atlas responses and measure their temporal correlation.\\\"\\\"\\\" import numpy as np import torch from torch import\n  [exit=0] /bin/bash -lc \"cat > /tmp/atlas_trial.py <<'PY' import sys,time import numpy as np from scipy.signal import lfilter from threadpoolctl import threadpool_limits from acquisition imp\n  [exit=0] /bin/bash -lc \"cp /tmp/atlas_trial.py /tmp/atlas_diag.py python3 - <<'PY' p='/tmp/atlas_diag.py' s=open(p).read() s=s.replace(\\\"original=AtlasFit.readout\\\",'''true_cov=[] for b in \n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import torch print(torch.get_num_threads()) PY \"\n  [exit=0] /bin/bash -lc \"mkdir -p /tmp/atlas_oracle cp Connect_gen*.py connectivity_fit.py /tmp/atlas_oracle/ python3 - <<'PY' p='/tmp/atlas_oracle/connectivity_fit.py' s=open(p).read().repl\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='/tmp/atlas_oracle_run.py' s=open(p).read() s=s.replace(\\\"Y=np.exp\\\", \\\"beta=rng.normal(size=(9,V)); noises=sigma*rng.normal(size=(T,V))\\\\nY=np.ex\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='connectivity_fit.py' s=open(p).read().replace('from scipy.special import softmax','from scipy.special import ndtr, softmax') start=s.index('     \n  [exit=0] /bin/bash -lc 'OPENBLAS_NUM_THREADS=1 PYTHONPATH=/tmp/atlas_oracle:/workspace ORACLE=1 python3 /tmp/atlas_oracle_run.py 36 .65'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='c",
+      "elapsed_sec": 1018.78,
+      "job_name": "bme-sol-bme-117-npjdigitalme-bra-r2-a1-1798583361",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 2
+    }
+  ]
+}

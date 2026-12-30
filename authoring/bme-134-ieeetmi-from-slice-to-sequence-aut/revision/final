@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+for c in "$@"; do
+  case "$c" in
+    dev*) revision/run oracle final-$c >revision/final-$c.log 2>&1;;
+    fresh*) revision/run oracle final-$c "$PWD/revision/fresh" >revision/final-$c.log 2>&1;;
+    *) revision/run "$c" final-$c >revision/final-$c.log 2>&1;;
+  esac
+done

@@ -1,0 +1,225 @@
+Agent 'oracle' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.
+⠋ 0/1 Running trials...                                          0:01:58 -:--:--
+⠋ 0:01:56 bme-123-ieeetmc-radarode-an-ode__36zPRy3: running verifier...
+06:42:33 - LiteLLM:WARNING: get_model_cost_map.py:448 - LiteLLM: Failed to fetch remote model cost map from https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: error fetching https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json: upstream request timed out: deadline has elapsed. Falling back to local backup.
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/cli/jobs. │
+│ py:2100 in start                                                             │
+│                                                                              │
+│   2097 │   options.apply_defaults()                                          │
+│   2098 │   try:                                                              │
+│   2099 │   │   config = build_job_config(**options.arguments)                │
+│ ❱ 2100 │   │   return _execute_job(                                          │
+│   2101 │   │   │   config,                                                   │
+│   2102 │   │   │   diff_sources=options.arguments["diff_sources"],           │
+│   2103 │   │   │   print_config=options.arguments["print_config"],           │
+│                                                                              │
+│ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/cli/jobs. │
+│ py:2454 in _execute_job                                                      │
+│                                                                              │
+│   2451 │   # (when --upload is set) so everything stays on one event loop.   │
+│        See                                                                   │
+│   2452 │   # the long comment in `HarborHubUploadPlugin.on_job_end` for why  │
+│        this matters.                                                         │
+│   2453 │   try:                                                              │
+│ ❱ 2454 │   │   job, job_result = run_async(_run_job())                       │
+│   2455 │   except DATASET_RESOLUTION_ERRORS as exc:                          │
+│   2456 │   │   abort_dataset_resolution(console, exc, "No job was started.") │
+│   2457                                                                       │
+│                                                                              │
+│ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/cli/utils │
+│ .py:164 in run_async                                                         │
+│                                                                              │
+│   161 │   │   return asyncio.run(                                            │
+│   162 │   │   │   _with_command_cleanup(coro),                               │
+│       loop_factory=asyncio.ProactorEventLoop                                 │
+│   163 │   │   )                                                              │
+│ ❱ 164 │   return asyncio.run(_with_command_cleanup(coro))                    │
+│   165                                                                        │
+│   166                                                                        │
+│   167 def parse_kwargs(kwargs_list: list[str] | None) -> dict[str, Any]:     │
+│                                                                              │
+│ /usr/lib/python3.12/asyncio/runners.py:194 in run                            │
+│                                                                              │
+│   191 │   │   │   "asyncio.run() cannot be called from a running event       │
+│       loop")                                                                 │
+│   192 │                                                                      │
+│   193 │   with Runner(debug=debug, loop_factory=loop_factory) as runner:     │
+│ ❱ 194 │   │   return runner.run(main)                                        │
+│   195                                                                        │
+│   196                                                                        │
+│   197 def _cancel_all_tasks(loop):                                           │
+│                                                                              │
+│ /usr/lib/python3.12/asyncio/runners.py:118 in run                            │
+│                                                                              │
+│   115 │   │                                                                  │
+│   116 │   │   self._interrupt_count = 0                                      │
+│   117 │   │   try:                                                           │
+│ ❱ 118 │   │   │   return self._loop.run_until_complete(task)                 │
+│   119 │   │   except exceptions.CancelledError:                              │
+│   120 │   │   │   if self._interrupt_count > 0:                              │
+│   121 │   │   │   │   uncancel = getattr(task, "uncancel", None)             │
+│                                                                              │
+│ /usr/lib/python3.12/asyncio/base_events.py:687 in run_until_complete         │
+│                                                                              │
+│    684 │   │   if not future.done():                                         │
+│    685 │   │   │   raise RuntimeError('Event loop stopped before Future      │
+│        completed.')                                                          │
+│    686 │   │                                                                 │
+│ ❱  687 │   │   return future.result()                                        │
+│    688 │                                                                     │
+│    689 │   def stop(self):                                                   │
+│    690 │   │   """Stop running the event loop.                               │
+│                                                                              │
+│ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/cli/utils │
+│ .py:149 in _with_command_cleanup                                             │
+│                                                                              │
+│   146                                                                        │
+│   147 async def _with_command_cleanup[T](coro: Awaitable[T]) -> T:           │
+│   148 │   async with api_client_scope():                                     │
+│ ❱ 149 │   │   return await with_async_cleanup(coro)                          │
+│   150                                                                        │
+│   151                                                                        │
+│   152 def run_async[T](coro: Awaitable[T]) -> T:                             │
+│                                                                              │
+│ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/utils/asy │
+│ nc_cleanup.py:40 in with_async_cleanup                                       │
+│                                                                              │
+│   37 │   │   async with stack:                                               │
+│   38 │   │   │   token = _exit_stack.set(stack)                              │
+│   39 │   │   │   try:                                                        │
+│ ❱ 40 │   │   │   │   return await coro                                       │
+│   41 │   │   │   finally:                                                    │
+│   42 │   │   │   │   _exit_stack.reset(token)                                │
+│   43 │   finally:                                                            │
+│                                                                              │
+│ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/cli/jobs. │
+│ py:2411 in _run_job                                                          │
+│                                                                              │
+│   2408 │   │   │   )                                                         │
+│   2409 │   │   │   await hub_plugin.on_job_start(job)                        │
+│   2410 │   │                                                                 │
+│ ❱ 2411 │   │   job_result = await job.run()                                  │
+│   2412 │   │                                                                 │
+│   2413 │   │   # Print the run summary BEFORE plugin and Harbor Hub finalize │
+│        so users                                                              │
+│   2414 │   │   # see results even if downstream operations fail.             │
+│                                                                              │
+│ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/job.py:11 │
+│ 89 in run                                                                    │
+│                                                                              │
+│   1186 │   │   │   │   │   │   completed=n_existing,                         │
+│   1187 │   │   │   │   │   )                                                 │
+│   1188 │   │   │   │   │                                                     │
+│ ❱ 1189 │   │   │   │   │   trial_results = await                             │
+│        self._run_trials_with_queue(                                          │
+│   1190 │   │   │   │   │   │   loading_progress, progress_task,              │
+│        running_progress                                                      │
+│   1191 │   │   │   │   │   )                                                 │
+│   1192                                                                       │
+│                                                                              │
+│ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/job.py:13 │
+│ 41 in _run_trials_with_queue                                                 │
+│                                                                              │
+│   1338 │   │                                                                 │
+│   1339 │   │   coros =                                                       │
+│        self._trial_queue.submit_batch(self._remaining_trial_configs)         │
+│   1340 │   │                                                                 │
+│ ❱ 1341 │   │   async with asyncio.TaskGroup() as tg:                         │
+│   1342 │   │   │   tasks = [tg.create_task(coro) for coro in coros]          │
+│   1343 │   │                                                                 │
+│   1344 │   │   return [t.result() for t in tasks]                            │
+│                                                                              │
+│ /usr/lib/python3.12/asyncio/taskgroups.py:145 in __aexit__                   │
+│                                                                              │
+│   142 │   │   │   # a bunch of them.                                         │
+│   143 │   │   │   try:                                                       │
+│   144 │   │   │   │   me = BaseExceptionGroup('unhandled errors in a         │
+│       TaskGroup', self._errors)                                              │
+│ ❱ 145 │   │   │   │   raise me from None                                     │
+│   146 │   │   │   finally:                                                   │
+│   147 │   │   │   │   self._errors = None                                    │
+│   148                                                                        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+
+╭────────────────────────────── Sub-exception #1 ──────────────────────────────╮
+│ ╭─────────────────── Traceback (most recent call last) ────────────────────╮ │
+│ │ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/trial │ │
+│ │ /queue.py:223 in _run_trial                                              │ │
+│ │                                                                          │ │
+│ │   220 │   async def _run_trial(self, trial_config: TrialConfig) ->       │ │
+│ │       TrialResult:                                                       │ │
+│ │   221 │   │   """Execute a single trial, acquiring the semaphore for     │ │
+│ │       concurrency control."""                                            │ │
+│ │   222 │   │   async with self._semaphore:                                │ │
+│ │ ❱ 223 │   │   │   return await                                           │ │
+│ │       self._execute_trial_with_retries(trial_config)                     │ │
+│ │   224 │                                                                  │ │
+│ │   225 │   def submit(self, trial_config: TrialConfig) -> Coroutine[Any,  │ │
+│ │       Any, TrialResult]:                                                 │ │
+│ │   226 │   │   """                                                        │ │
+│ │                                                                          │ │
+│ │ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/trial │ │
+│ │ /queue.py:181 in _execute_trial_with_retries                             │ │
+│ │                                                                          │ │
+│ │   178 │   │   for attempt in range(self._retry_config.max_retries + 1):  │ │
+│ │   179 │   │   │   trial = await Trial.create(trial_config)               │ │
+│ │   180 │   │   │   self._setup_hooks(trial)                               │ │
+│ │ ❱ 181 │   │   │   result = await trial.run()                             │ │
+│ │   182 │   │   │                                                          │ │
+│ │   183 │   │   │   exceptions = result.recorded_exceptions()              │ │
+│ │   184 │   │   │   if not exceptions:                                     │ │
+│ │                                                                          │ │
+│ │ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/trial │ │
+│ │ /trial.py:636 in run                                                     │ │
+│ │                                                                          │ │
+│ │    633 │   │   │   await self._recover_outputs()                         │ │
+│ │    634 │   │   finally:                                                  │ │
+│ │    635 │   │   │   try:                                                  │ │
+│ │ ❱  636 │   │   │   │   await self._finalize()                            │ │
+│ │    637 │   │   │   finally:                                              │ │
+│ │    638 │   │   │   │   try:                                              │ │
+│ │    639 │   │   │   │   │   self._scrub_jobs_dir()                        │ │
+│ │                                                                          │ │
+│ │ /data/shared/envs/harbor-bench/lib/python3.12/site-packages/harbor/trial │ │
+│ │ /trial.py:678 in _finalize                                               │ │
+│ │                                                                          │ │
+│ │    675 │   │   finally:                                                  │ │
+│ │    676 │   │   │   await self._stop_agent_environment()                  │ │
+│ │    677 │   │   self.result.finished_at = self._now()                     │ │
+│ │ ❱  678 │   │                                                             │ │
+│ │        self.paths.result_path.write_text(self.result.model_dump_json(ind │ │
+│ │        ent=4))                                                           │ │
+│ │    679 │   │   # END hooks may upload trial files, so scrub them before  │ │
+│ │        hooks run.                                                        │ │
+│ │    680 │   │   self._scrub_jobs_dir()                                    │ │
+│ │    681 │   │   await self._emit(TrialEvent.END)                          │ │
+│ │                                                                          │ │
+│ │ /usr/lib/python3.12/pathlib.py:1049 in write_text                        │ │
+│ │                                                                          │ │
+│ │   1046 │   │   │   raise TypeError('data must be str, not %s' %          │ │
+│ │   1047 │   │   │   │   │   │   │   data.__class__.__name__)              │ │
+│ │   1048 │   │   encoding = io.text_encoding(encoding)                     │ │
+│ │ ❱ 1049 │   │   with self.open(mode='w', encoding=encoding,               │ │
+│ │        errors=errors, newline=newline) as f:                             │ │
+│ │   1050 │   │   │   return f.write(data)                                  │ │
+│ │   1051 │                                                                 │ │
+│ │   1052 │   def iterdir(self):                                            │ │
+│ │                                                                          │ │
+│ │ /usr/lib/python3.12/pathlib.py:1015 in open                              │ │
+│ │                                                                          │ │
+│ │   1012 │   │   """                                                       │ │
+│ │   1013 │   │   if "b" not in mode:                                       │ │
+│ │   1014 │   │   │   encoding = io.text_encoding(encoding)                 │ │
+│ │ ❱ 1015 │   │   return io.open(self, mode, buffering, encoding, errors,   │ │
+│ │        newline)                                                          │ │
+│ │   1016 │                                                                 │ │
+│ │   1017 │   def read_bytes(self):                                         │ │
+│ │   1018 │   │   """                                                       │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│ FileNotFoundError: [Errno 2] No such file or directory:                      │
+│ '/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-123-ieeetmc-radar │
+│ ode-an-ode-embedded-d-oracle/bme-123-ieeetmc-radarode-an-ode__36zPRy3/result │
+│ .json'                                                                       │
+╰──────────────────────────────────────────────────────────────────────────────╯

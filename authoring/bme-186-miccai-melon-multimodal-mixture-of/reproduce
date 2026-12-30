@@ -1,0 +1,22 @@
+#!/bin/bash
+# Validate the frozen build and all five controls in disposable containers.
+set -euo pipefail
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+out="$PWD/r1/final"
+(cd "../../tasks/$id" && sha256sum -c "$out/frozen.sha256")
+cleanup() {
+    docker rmi -f "bmebench-a-$id:r1" || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
+./build > build.log 2>&1
+./run replay > "$out/replay.log" 2>&1
+./run oracle 'python3 smoke.py && python3 /check/physics.py && python3 /check/trace.py' > "$out/trace.log" 2>&1
+for i in 1 2; do
+    ./run oracle > "$out/dev$i.log" 2>&1
+    ./run oracle "bash /check/stress.sh $(cat "$out/heldout_seed")" > "$out/fresh$i.log" 2>&1
+done
+./run oracle 'bash /check/stress.sh 811375193' > "$out/correction.log" 2>&1
+./controls
+python3 -B verify_runs.py | tee "$out/verification.txt"

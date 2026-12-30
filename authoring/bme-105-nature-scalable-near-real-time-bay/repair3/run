@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")/..
+id=$(basename "$(realpath "$a")")
+t=$(realpath "$a/../../tasks/$id")
+for tag in "$@"; do
+ d=$(realpath "$a/repair3")/$tag
+ mkdir -p "$d"
+ solver=$(realpath "$a")/a-controls/$tag
+ case $tag in oracle*|cal*) solver=$t/solution;; esac
+ time docker run --rm --network none --memory=3g --memory-swap=3g --cpus=2 -v "$t/tests:/tests:ro" -v "$solver:/solution:ro" -v "$d:/logs/verifier" "bmebench-a-$id:dev" bash -ec 'start=$SECONDS; bash /solution/solve.sh; bash /tests/test.sh; echo $((SECONDS-start)) $(cat /sys/fs/cgroup/memory.peak) > /logs/verifier/resources' > "$d/log"
+ cat "$d"/{reward.txt,resources}
+done

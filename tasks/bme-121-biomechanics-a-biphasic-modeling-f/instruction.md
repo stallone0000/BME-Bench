@@ -1,0 +1,5 @@
+An arterial inflation bench is being used to calibrate a perfusion experiment. A pressure sweep characterizes the untreated wall. A second run delivers a binding tracer in pulses. Its outlet detector is slow and intermittently unreliable. Fluid moves through the deformed wall, and material retained near either face changes how the segment deforms and filters the next pulse.
+
+Restore the nonlinear equilibrium solver in `/workspace/src/NewtonSolver/NewtonSolver.cpp` and implement `identify(case)` in `/workspace/fit.py`. Supply one effective parameter vector per specimen for a separate sequence of loading, binding and washout. The bench advances that sequence using your C++ equilibria. The production mesh has half as many elements through the wall as the target. Certification covers conservation, motion, transport, pressure and both stress components, with limits on pooled errors and the worst specimen in each regime.
+
+Read `/workspace/CONTRACT.md` for the model, observations, allowed edits and acceptance criteria. Work offline on CPU. Run `./build.sh && python3 smoke.py` in `/workspace` for a two-frame interface check.

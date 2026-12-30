@@ -1,0 +1,40 @@
+    def relocate(self, ctx, y):
+        # Recheck distant modes after the other queries have found their
+        # neighborhoods. For each row the conditional predictor must exclude
+        # that row's own measurement, including the mixed detector noise.
+        from scipy.spatial.distance import cdist
+        from scipy.linalg import cho_factor, cho_solve
+        d = self.data
+        grid, X = ctx['grid'][::2], ctx['x']
+        anchors = d['anchor']
+        m = len(anchors)
+        z = np.vstack((anchors,y))@d['warp']
+        def spatial(v):
+            dist = cdist(v,z,'sqeuclidean')
+            return sum(a*a*np.exp(-.5*dist/l**2) for a,l in zip(d['amp'],d['scales']))
+        K = ctx['fixed']+spatial(z)
+        P = cho_solve(cho_factor(K),np.eye(len(z)))
+        alpha = P@X
+        precision = P.diagonal()[m:]
+        S = spatial(grid@d['warp'])
+        C = ctx['fixed'][m:]
+        B = S@P
+        A = C@P
+        dot = lambda x,y: np.einsum('ij,ij->i',x,y)
+        w = (B[:,m:]+A[:,m:].diagonal())/precision
+        var = (K.diagonal()[m:]-dot(A,C)-dot(B,S)[:,None]-2*B@C.T
+               + w*w*precision)
+        delta = X[m:]-C@alpha
+        pred = S@alpha
+        correction = alpha[m:]
+        sq = dot(correction,correction)
+        error = (dot(delta,delta)+dot(pred,pred)[:,None]-2*pred@delta.T
+                 + w*(w*sq+2*(dot(delta,correction)-pred@correction.T)))
+        obj = X.shape[1]*np.log(var) + error/var
+        best = grid[obj.argmin(0)]
+        gain = sq/precision-X.shape[1]*np.log(precision)-obj.min(0)
+        changed = (gain>8)&(np.linalg.norm(best-y,axis=1)>.10)
+        if not changed.any():
+            return None
+        return np.where(changed[:,None],best,y)
+

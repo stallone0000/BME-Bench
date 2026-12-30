@@ -1,0 +1,3 @@
+A ventricular rig streams twelve ECG channels, intermittent optical readings and phase-encoded tissue displacements. Its rotating collar can reseat between beats, moving the sampled territories and leaving strain in the electrode carrier. Reconstruct the clean electrical fields and contractile reserve in the heart's rest coordinates before each new beat arrives. Every committed surface contributes to the running mechanical work measurement.
+
+Implement the two stages in `/workspace/acquisition.py` and `/workspace/ecg_mesh_model.py`. Read `/workspace/CONTRACT.md` for the instrument equations, online protocol, physical limits and scoring. Work offline on CPU. Run `python3 smoke.py` for an interface check.

@@ -1,0 +1,5 @@
+# Motion repair receipts
+
+Use tail for the final build and all validation and control runs. The final manifest is freeze.sha256 at this level. Verify it from the task root. The independent generation and scoring checks are in audit.sh and tail/report.py. Rebuild with tail/go.sh from this authoring tree, reserving new output directories if keeping the original receipts. It builds the authorized dev tag, runs the four oracle panels twice, the mixed probe once and the six controls. Remove the image after checking results.
+
+The original/ and before/ snapshots and the reproduce and pilot805173 receipts compare the original and repaired inference on the unchanged Role B verifier. The other pilot, serial, calibration2, locked, and root-level development and stress receipts are exploratory. They document the instability of a single maximum in small cohorts. The calibration generator for the last iteration is in tail/tests. Its Peak limits are placeholders from the preceding iteration, so use its raw per-session errors for calibration. The delivered verifier in the task is authoritative.

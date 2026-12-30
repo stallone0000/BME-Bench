@@ -1,0 +1,22 @@
+{
+  "task_id": "bme-153-genomeresear-scistree2-enables-lar",
+  "subdomain": "T05_CSB",
+  "stack": "compbio-gpu",
+  "status": "needs_b_repair",
+  "gate_mode": "sol62_medium_x1",
+  "difficulty_label": null,
+  "score": null,
+  "round": 0,
+  "harbor_oracle_reward": 1.0,
+  "harbor_nop_reward": 0.0,
+  "harbor_solver_reward": 0.0,
+  "real_systems_verified": true,
+  "anonymity_clean": true,
+  "gpu_required": false,
+  "difficulty_gate_valid": false,
+  "blockers": [
+    "Verifier bug in tests/run_verifier.py (lines 446-465, CLI_engine_flags_and_formats): step 2 accepts explicit cell names (c1..c20) from `-n` (line 424), and step 4 intends to pass a 1-based index Newick tree (`1..n`) to `-i <init_tree_file>` per CONTRACT.md §3.1 — even carrying the comment `# Convert cell names back to 1..n if needed` on line 449 — but omits the conversion code and passes `c1..c20` directly to `-i`. The solver's contract-compliant `-i` parser rejected non-integer leaf labels (`rc=1`), causing the ONLY failure (25/26 passed, ALL 5 quantitative axes passed, all 14 hidden regimes and all 6 engine benchmarks passed).",
+    "Because gpt-6.2-sol medium effectively solved 25/26 cases and cleared every quantitative axis (often outperforming oracle), the 0/1 result is a false-negative grader bug rather than a valid difficulty failure; Role B must fix the `-i` 1-based index conversion in tests/run_verifier.py and the difficulty gate must be re-run (expecting likely 1/1 solve on current difficulty unless subsequently hardened)."
+  ],
+  "verified_utc": "2026-12-30T01:26:09Z"
+}

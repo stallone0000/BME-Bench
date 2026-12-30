@@ -1,0 +1,643 @@
+VERIFIER DONE: pass=35/35 reward=1.0 time=75.028s
+  Combined  : pooled=2.1441/2.68 (+20.0%) | worst=2.5119/3.19 (+21.3%)
+  Shared    : pooled=1.0694/1.36 (+21.4%) | worst=1.1722/1.58 (+25.8%)
+  Selected  : pooled=1.0212/1.26 (+18.9%) | worst=1.1232/1.48 (+24.1%)
+  Increment : pooled=0.8278/1.035 (+20.0%) | worst=0.8965/1.105 (+18.9%)
+  Features  : pooled=0.1423/0.178 (+20.1%) | worst=0.1594/0.198 (+19.5%)
+  Seam      : pooled=1.8570/2.32 (+19.9%) | worst=1.9589/2.49 (+21.3%)
+wall_seconds 77
+cgroup_peak_bytes 346374144
+reward 1.0
+{
+  "counts": {
+    "total": 35,
+    "pass": 35,
+    "fail": 0
+  },
+  "families": {
+    "integrity_and_antibypass": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "calibration_adjoint_exactness": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "stream": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "affective": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "motor": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "residual": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "boundary_determinism_and_resources": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "sla_pooled_and_worst_ceilings": {
+      "total": 12,
+      "pass": 12,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_antibypass",
+      "name": "frozen_files_sha256",
+      "passed": true,
+      "details": {
+        "channels_ok": true,
+        "window_ok": true,
+        "spatial_prefix_ok": true
+      }
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "antibypass_live_model_coupling",
+      "passed": true,
+      "details": {
+        "max_err_m1": 1.1102230246251565e-16,
+        "max_err_m2": 1.1102230246251565e-16,
+        "inter_model_diff": 2.642298633511553
+      }
+    },
+    {
+      "family": "calibration_adjoint_exactness",
+      "name": "full_60_canonical_aff",
+      "passed": true,
+      "details": {
+        "max_abs_err": 1.1102230246251565e-16,
+        "C": 60,
+        "cue": 0
+      }
+    },
+    {
+      "family": "calibration_adjoint_exactness",
+      "name": "min_30_permuted_mot",
+      "passed": true,
+      "details": {
+        "max_abs_err": 1.1102230246251565e-16,
+        "C": 30,
+        "cue": 1
+      }
+    },
+    {
+      "family": "calibration_adjoint_exactness",
+      "name": "midline_plus_one_grouped_res",
+      "passed": true,
+      "details": {
+        "max_abs_err": 0.0,
+        "C": 9,
+        "cue": 2
+      }
+    },
+    {
+      "family": "calibration_adjoint_exactness",
+      "name": "unbalanced_region_counts_aff",
+      "passed": true,
+      "details": {
+        "max_abs_err": 1.1102230246251565e-16,
+        "C": 18,
+        "cue": 0
+      }
+    },
+    {
+      "family": "calibration_adjoint_exactness",
+      "name": "extreme_small_scale_mot",
+      "passed": true,
+      "details": {
+        "max_abs_err": 1.0842021724855044e-19,
+        "C": 38,
+        "cue": 1
+      }
+    },
+    {
+      "family": "calibration_adjoint_exactness",
+      "name": "extreme_large_scale_res",
+      "passed": true,
+      "details": {
+        "max_abs_err": 3.552713678800501e-15,
+        "C": 44,
+        "cue": 2
+      }
+    },
+    {
+      "family": "stream",
+      "name": "prefix_replay_with_received_zero",
+      "passed": true,
+      "details": {
+        "max_difference": 0.0
+      }
+    },
+    {
+      "family": "affective",
+      "name": "variable_montage",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 2.083851733374764,
+          "Shared": 1.0654142337245691,
+          "Selected": 1.0078331194006243,
+          "Increment": 0.7961412792131329,
+          "Features": 0.13768841216861094,
+          "Seam": 1.7651932221782387
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "affective",
+      "name": "blink",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 2.200980305743575,
+          "Shared": 1.1716401403486933,
+          "Selected": 1.093310083495398,
+          "Increment": 0.8225436275594462,
+          "Features": 0.1499174795005852,
+          "Seam": 1.875182452420141
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "affective",
+      "name": "overlap",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 1.9925141264545987,
+          "Shared": 1.1411198122892605,
+          "Selected": 0.9812444898747591,
+          "Increment": 0.806693492427705,
+          "Features": 0.1492155283100006,
+          "Seam": 1.767877173269779
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "affective",
+      "name": "bad_contacts",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 2.1419263094705485,
+          "Shared": 1.0244869328907669,
+          "Selected": 1.0123242285999952,
+          "Increment": 0.8180785108888922,
+          "Features": 0.14549379490846664,
+          "Seam": 1.8788953528777708
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "motor",
+      "name": "low_duty",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 1.924514906323484,
+          "Shared": 0.9572088587135413,
+          "Selected": 0.9697235038928705,
+          "Increment": 0.8299395283044055,
+          "Features": 0.13901981359947305,
+          "Seam": 1.8756882317598014
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "motor",
+      "name": "sweeps",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 1.9792979815615122,
+          "Shared": 1.1231048828792067,
+          "Selected": 1.0514028470829129,
+          "Increment": 0.8220279609762513,
+          "Features": 0.1314004488455054,
+          "Seam": 1.8009594850196011
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "motor",
+      "name": "resync",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 1.9622123010581178,
+          "Shared": 0.98991930819856,
+          "Selected": 1.0084275859234002,
+          "Increment": 0.8261087389362841,
+          "Features": 0.13435118544759989,
+          "Seam": 1.8636394195486468
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "motor",
+      "name": "small_montage",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 1.9471169484443873,
+          "Shared": 1.0221664229771616,
+          "Selected": 1.0263056038641774,
+          "Increment": 0.8371081531635615,
+          "Features": 0.12994250448223582,
+          "Seam": 1.8660381226931202
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "residual",
+      "name": "polarization",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 2.5119477969208823,
+          "Shared": 1.1721870278399789,
+          "Selected": 1.1232253449208476,
+          "Increment": 0.8054780390771065,
+          "Features": 0.15938681210044142,
+          "Seam": 1.8651341007879167
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "residual",
+      "name": "mixed_noise",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 2.252252960526957,
+          "Shared": 1.1047867187558982,
+          "Selected": 0.899508104050475,
+          "Increment": 0.8063300730570983,
+          "Features": 0.1398248777757525,
+          "Seam": 1.820831282865941
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "residual",
+      "name": "fast",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 2.2104502503362173,
+          "Shared": 0.9382086319466095,
+          "Selected": 0.9660178476678162,
+          "Increment": 0.8965445776081931,
+          "Features": 0.13610473195783618,
+          "Seam": 1.9358383028430186
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "residual",
+      "name": "compound",
+      "passed": true,
+      "details": {
+        "scores": {
+          "Combined": 2.427241711430045,
+          "Shared": 1.0897549708215555,
+          "Selected": 1.0937779421010188,
+          "Increment": 0.8614709748910733,
+          "Features": 0.15154226282868302,
+          "Seam": 1.958850451420694
+        },
+        "ceilings": {
+          "Combined": 3.19,
+          "Shared": 1.58,
+          "Selected": 1.48,
+          "Increment": 1.105,
+          "Features": 0.198,
+          "Seam": 2.49
+        },
+        "sessions": 28,
+        "lower_bounds": false
+      }
+    },
+    {
+      "family": "boundary_determinism_and_resources",
+      "name": "all_returned_frames_contract_and_amplitude_cap",
+      "passed": true,
+      "details": {
+        "contract_errors": [],
+        "adjoint_max_err": 0.0,
+        "max_abs_uv": 190.41721238226722,
+        "candidate_sec": 61.236
+      }
+    },
+    {
+      "family": "boundary_determinism_and_resources",
+      "name": "peak_memory_within_3gib",
+      "passed": true,
+      "details": {
+        "peak_rss_mib": 546.98,
+        "limit_mib": 3072.0
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "pooled_combined",
+      "passed": true,
+      "details": {
+        "value": 2.144134452984014,
+        "ceiling": 2.68,
+        "headroom_pct": 19.99
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "worst_regime_combined",
+      "passed": true,
+      "details": {
+        "value": 2.5119477969208823,
+        "ceiling": 3.19,
+        "headroom_pct": 21.26
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "pooled_shared",
+      "passed": true,
+      "details": {
+        "value": 1.0694364277264774,
+        "ceiling": 1.36,
+        "headroom_pct": 21.36
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "worst_regime_shared",
+      "passed": true,
+      "details": {
+        "value": 1.1721870278399789,
+        "ceiling": 1.58,
+        "headroom_pct": 25.81
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "pooled_selected",
+      "passed": true,
+      "details": {
+        "value": 1.0212340292814388,
+        "ceiling": 1.26,
+        "headroom_pct": 18.95
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "worst_regime_selected",
+      "passed": true,
+      "details": {
+        "value": 1.1232253449208476,
+        "ceiling": 1.48,
+        "headroom_pct": 24.11
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "pooled_increment",
+      "passed": true,
+      "details": {
+        "value": 0.8278007294778178,
+        "ceiling": 1.035,
+        "headroom_pct": 20.02
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "worst_regime_increment",
+      "passed": true,
+      "details": {
+        "value": 0.8965445776081931,
+        "ceiling": 1.105,
+        "headroom_pct": 18.86
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "pooled_features",
+      "passed": true,
+      "details": {
+        "value": 0.1422555381418835,
+        "ceiling": 0.178,
+        "headroom_pct": 20.08
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "worst_regime_features",
+      "passed": true,
+      "details": {
+        "value": 0.15938681210044142,
+        "ceiling": 0.198,
+        "headroom_pct": 19.5
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "pooled_seam",
+      "passed": true,
+      "details": {
+        "value": 1.8570469873694806,
+        "ceiling": 2.32,
+        "headroom_pct": 19.95
+      }
+    },
+    {
+      "family": "sla_pooled_and_worst_ceilings",
+      "name": "worst_regime_seam",
+      "passed": true,
+      "details": {
+        "value": 1.958850451420694,
+        "ceiling": 2.49,
+        "headroom_pct": 21.33
+      }
+    }
+  ],
+  "summary": {
+    "candidate_sec": 61.236,
+    "peak_rss_mib": 546.98,
+    "sessions_completed": [
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28
+    ],
+    "lower_bounds": false,
+    "pooled": {
+      "Combined": 2.144134452984014,
+      "Shared": 1.0694364277264774,
+      "Selected": 1.0212340292814388,
+      "Increment": 0.8278007294778178,
+      "Features": 0.1422555381418835,
+      "Seam": 1.8570469873694806
+    },
+    "worst_regime": {
+      "Combined": 2.5119477969208823,
+      "Shared": 1.1721870278399789,
+      "Selected": 1.1232253449208476,
+      "Increment": 0.8965445776081931,
+      "Features": 0.15938681210044142,
+      "Seam": 1.958850451420694
+    },
+    "headroom_pooled_pct": {
+      "Combined": 19.99,
+      "Shared": 21.36,
+      "Selected": 18.95,
+      "Increment": 20.02,
+      "Features": 20.08,
+      "Seam": 19.95
+    },
+    "headroom_worst_pct": {
+      "Combined": 21.26,
+      "Shared": 25.81,
+      "Selected": 24.11,
+      "Increment": 18.86,
+      "Features": 19.5,
+      "Seam": 21.33
+    },
+    "seed": 161242088463250,
+    "sessions_per_regime": 28,
+    "total_verify_sec": 75.028
+  }
+}

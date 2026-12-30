@@ -1,0 +1,441 @@
+Frozen probe OK. Adapter incomplete: calibrate
+Verifier complete: pass=3/54 fail=51 reward=0.0 elapsed=7.52s
+
+real	0m8.265s
+user	0m13.021s
+sys	0m0.746s
+peak_bytes 734814208
+reward 0.0
+RESULTS
+{
+  "counts": {
+    "total": 54,
+    "pass": 3,
+    "fail": 51
+  },
+  "families": {
+    "F1_integrity_and_ast": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "F2_interface_and_contract_guards": {
+      "total": 4,
+      "pass": 1,
+      "fail": 3
+    },
+    "F3_hard_invariants_and_registration": {
+      "total": 36,
+      "pass": 0,
+      "fail": 36
+    },
+    "F4_calibration_accuracy_W": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F5_field_and_gradient_recovery_X_dX": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4
+    },
+    "F8_adaptation_memory": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F6_clean_test_bold_consistency": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F7_frozen_probe_conditioning_C": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    }
+  },
+  "summary": {
+    "exact_O_count": 0,
+    "total_subjects": 36,
+    "elapsed_sec": 7.52,
+    "peak_rss_mib": 1122.7,
+    "incomplete": true
+  },
+  "regimes": {
+    "R01_baseline_balanced": {
+      "mean": null,
+      "subjects": []
+    },
+    "R02_high_ar1_censoring": {
+      "mean": null,
+      "subjects": []
+    },
+    "R03_heavy_slice_faults": {
+      "mean": null,
+      "subjects": []
+    },
+    "R04_strong_physio_modes": {
+      "mean": null,
+      "subjects": []
+    },
+    "R05_tight_gaze_shifts": {
+      "mean": null,
+      "subjects": []
+    },
+    "R06_rapid_hrf_overlap": {
+      "mean": null,
+      "subjects": []
+    },
+    "R07_cross_channel_aniso": {
+      "mean": null,
+      "subjects": []
+    },
+    "R08_broad_prf_deconv": {
+      "mean": null,
+      "subjects": []
+    },
+    "R09_asymmetric_coverage": {
+      "mean": null,
+      "subjects": []
+    },
+    "R10_severe_nuisance_hetero": {
+      "mean": null,
+      "subjects": []
+    },
+    "R11_compound_faults_modes": {
+      "mean": null,
+      "subjects": []
+    },
+    "R12_compound_all_stresses": {
+      "mean": null,
+      "subjects": []
+    }
+  },
+  "cases": [
+    {
+      "id": "ast_exact_match",
+      "family": "F1_integrity_and_ast",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "frozen_probe_weights",
+      "family": "F1_integrity_and_ast",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "smoke_shape_interface",
+      "family": "F2_interface_and_contract_guards",
+      "passed": false,
+      "detail": "Traceback (most recent call last):\n  File \"/tests/worker_runner.py\", line 153, in main\n    out = m(loc, scn)\n          ^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "component_maps_and_antibypass",
+      "family": "F2_interface_and_contract_guards",
+      "passed": false,
+      "detail": "Traceback (most recent call last):\n  File \"/tests/worker_runner.py\", line 172, in main\n    W_cal = m.calibrate(loc)\n            ^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R01_baseline_balanced_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R01_baseline_balanced_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R01_baseline_balanced_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R02_high_ar1_censoring_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R02_high_ar1_censoring_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R02_high_ar1_censoring_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R03_heavy_slice_faults_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R03_heavy_slice_faults_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R03_heavy_slice_faults_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R04_strong_physio_modes_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R04_strong_physio_modes_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R04_strong_physio_modes_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R05_tight_gaze_shifts_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R05_tight_gaze_shifts_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R05_tight_gaze_shifts_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R06_rapid_hrf_overlap_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R06_rapid_hrf_overlap_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R06_rapid_hrf_overlap_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R07_cross_channel_aniso_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R07_cross_channel_aniso_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R07_cross_channel_aniso_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R08_broad_prf_deconv_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R08_broad_prf_deconv_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R08_broad_prf_deconv_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R09_asymmetric_coverage_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R09_asymmetric_coverage_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R09_asymmetric_coverage_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R10_severe_nuisance_hetero_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R10_severe_nuisance_hetero_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R10_severe_nuisance_hetero_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R11_compound_faults_modes_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R11_compound_faults_modes_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R11_compound_faults_modes_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R12_compound_all_stresses_s0",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R12_compound_all_stresses_s1",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "hard_R12_compound_all_stresses_s2",
+      "family": "F3_hard_invariants_and_registration",
+      "passed": false,
+      "detail": "es/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 62, in forward\n    tuning = self.calibrate(localizer)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/brain_moe_encoder.py\", line 10, in calibrate\n    raise NotImplementedError(\"calibrate\")\nNotImplementedError: calibrate\n"
+    },
+    {
+      "id": "determinism_and_statelessness",
+      "family": "F2_interface_and_contract_guards",
+      "passed": false,
+      "detail": "Skipped due to earlier failure"
+    },
+    {
+      "id": "memory_budget_3gib",
+      "family": "F2_interface_and_contract_guards",
+      "passed": true,
+      "detail": "parent+worker_peak_rss=1122.7 MiB (limit 3072 MiB)"
+    },
+    {
+      "id": "pooled_W",
+      "family": "F4_calibration_accuracy_W",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    },
+    {
+      "id": "max_regime_W",
+      "family": "F4_calibration_accuracy_W",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    },
+    {
+      "id": "pooled_X",
+      "family": "F5_field_and_gradient_recovery_X_dX",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    },
+    {
+      "id": "max_regime_X",
+      "family": "F5_field_and_gradient_recovery_X_dX",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    },
+    {
+      "id": "pooled_dX",
+      "family": "F5_field_and_gradient_recovery_X_dX",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    },
+    {
+      "id": "max_regime_dX",
+      "family": "F5_field_and_gradient_recovery_X_dX",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    },
+    {
+      "id": "pooled_state",
+      "family": "F8_adaptation_memory",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    },
+    {
+      "id": "max_regime_state",
+      "family": "F8_adaptation_memory",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    },
+    {
+      "id": "pooled_BOLD",
+      "family": "F6_clean_test_bold_consistency",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    },
+    {
+      "id": "max_regime_BOLD",
+      "family": "F6_clean_test_bold_consistency",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    },
+    {
+      "id": "pooled_C",
+      "family": "F7_frozen_probe_conditioning_C",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    },
+    {
+      "id": "max_regime_C",
+      "family": "F7_frozen_probe_conditioning_C",
+      "passed": false,
+      "detail": "Incomplete subject evaluation"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+t="$(realpath ../../tasks/$(basename "$PWD"))"
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --network=none -v "$t/solution":/solution:ro -v "$t/tests":/tests:ro bmebench-a-bme-207-bioinformati-megapx-fast-and-space:dev bash -ec '
+./smoke.sh
+bash /solution/solve.sh
+./smoke.sh
+g++ -std=c++20 -O3 -Isrc /tests/audit.cpp -o audit
+python3 -B - <<'"'"'PY'"'"'
+import sys,subprocess as sp,struct
+from pathlib import Path
+sys.path.insert(0,"/tests")
+from batches import generate
+def check(blob,ok):
+    Path("/tmp/index").write_bytes(blob)
+    p=sp.run(["./audit","/tmp/index"],input=data,capture_output=True)
+    assert (p.returncode==0)==ok
+    print(p.stdout.decode().strip() or p.stderr.decode().strip())
+data=b"3 5 4\nACDEF*ACDE*F*YYYYY\nACDEFG*YYYYY*ACDEFG\nAAAAAA*IKLLL\n100 YYYYYY\n85 IKLLL\n75 AAAAAAA\n80 ACDEFGHIK\n99 MMMMM\n"
+answer=sp.check_output(["./screen"],input=data)
+check(answer,True)
+assert answer==sp.check_output(["./screen"],input=data)
+for bad in (answer[:-1],answer+b"x",b"\0"*4+answer[4:]):
+    check(bad,False)
+for off in (4,24,60):
+    bad=bytearray(answer)
+    bad[-off]^=1
+    check(bad,False)
+data=generate(6,857229361)
+check(sp.check_output(["./screen"],input=data),True)
+PY'

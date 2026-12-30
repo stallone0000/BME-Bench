@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$(dirname "$PWD")
+t="$a/../../tasks/${a##*/}"
+name=$1
+script=$2
+suite=${3:-hidden}
+dest="$PWD/$name"
+mkdir -p "$dest"
+opts=()
+if [[ "$suite" != hidden ]]; then opts=(-v "$PWD/$suite:/tests/fixtures:ro"); fi
+docker run --rm --network none --cpus=2 --cpuset-cpus=5-9,15-19 --memory=3g --memory-swap=3g -v "$t/tests:/tests:ro" "${opts[@]}" -v "$dest:/logs/verifier" -v "$t/solution:/sol_ro:ro" -v "$a/a-controls:/controls:ro" -v "$a/dev-eval:/devdata:ro" -v "$PWD:/repair:ro" "bmebench-a-${a##*/}:dev" bash -ec "bash $script; bash /tests/test.sh; cat /sys/fs/cgroup/memory.peak" > "$dest/log" 2>&1
+tail -15 "$dest/log"

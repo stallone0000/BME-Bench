@@ -1,0 +1,135 @@
+    @staticmethod
+    def shear(z, coeff):
+        def offset(x, p):
+            u = 6*x
+            s, c = np.sin(u), np.cos(u)
+            return (p[0]+p[1]*s+p[2]*c+p[3]*np.sin(2*u),
+                    6*(p[1]*c-p[2]*s+2*p[3]*np.cos(2*u)))
+        dx, a = offset(z[:,1], coeff[0])
+        x = z[:,0]+dx
+        dy, b = offset(x, coeff[1])
+        def pull(g):
+            gx = g[:,0] + b*g[:,1]
+            return np.column_stack((gx, g[:,1] + a*gx))
+        return np.column_stack((x, z[:,1]+dy)), pull
+
+    @staticmethod
+    def spot(z, aim, w):
+        d = z-aim
+        p = .85*np.exp(-.5*np.sum(d*d,1)/w**2)
+        return .15+p, -d*(p/w**2)[:,None]
+
+    @staticmethod
+    def counts(c, y, light):
+        from scipy.spatial.distance import cdist
+        eff = c['efficiency']*light
+        h = c['radius']**2
+        signal = c['rate']*np.outer(eff,eff)*np.exp(-.5*cdist(y,y,'sqeuclidean')/h)
+        np.fill_diagonal(signal, 0.)
+        L = c['mix']
+        lam = c['ambient'] + L @ signal @ L.T
+        residual = c['count']/lam-1
+        np.fill_diagonal(residual, 0.)
+        value = lam - c['count']*np.log(lam)
+        w = signal * (L.T @ residual @ L)
+        totals = w.sum(1)
+        return .5*(value.sum()-value.trace()), (totals[:,None]*y-w@y)/h, -totals/light
+
+    def molecular(self, ctx, y):
+        from scipy.spatial.distance import cdist
+        from scipy.linalg import cho_factor
+        from scipy.linalg.lapack import dpotri
+        d = self.data
+        m = len(d['anchor'])
+        W = d['warp']
+        X = ctx['x']
+        g = X.shape[1]
+        z = np.concatenate((d['anchor'],y))
+        r = cdist(z@W,z@W,'sqeuclidean')
+        K = ctx['fixed'].copy()
+        D = np.zeros_like(K)
+        for a,l in zip(d['amp'], d['scales']):
+            h = a*a * np.exp(-.5*r/l**2)
+            K += h
+            D -= h/l**2
+        L = cho_factor(K,lower=True,check_finite=False,overwrite_a=True)
+        logdet_half = np.log(L[0].diagonal()).sum()
+        triangle, info = dpotri(L[0], lower=1, overwrite_c=1)
+        if info != 0:
+            raise ArithmeticError("covariance inversion failed")
+        inv = np.tril(triangle) + np.tril(triangle,-1).T
+        alpha = inv @ X
+        cost = g*logdet_half + .5*np.sum(alpha*X)
+        G = (g*inv[m:] - alpha[m:]@alpha.T)*D[m:]
+        grad = (G.sum(1)[:,None]*y-G@z) @ W @ W.T
+        return cost, grad
+
+    def joint(self, ctx, caps, flat):
+        r,u = flat.reshape(2,-1,2)
+        c = caps[0]
+        value, dr = self.molecular(ctx,r)
+        du = u/c['slip']**2
+        value += .5*np.sum(u*du)
+        w = self.data['focus']
+        a, da = self.spot(r,self.first,w)
+        b, pull = self.shear(r+u,self.coeff[0])
+        loss, db, ga = self.counts(c,b,a)
+        value += loss
+        if len(caps)==2:
+            k = c['recoil']
+            y, back = self.shear(r-k*u,self.coeff[1])
+            h, dh = self.spot(b,self.second,.8*w)
+            loss, dy, gl = self.counts(caps[1],y,h*(1-.45*a))
+            value += loss
+            ga -= .45*h*gl
+            db += (gl*(1-.45*a))[:,None]*dh
+            tmp = back(dy)
+            dr += tmp
+            du -= k*tmp
+        tmp = pull(db)
+        dr += tmp + ga[:,None]*da
+        du += tmp
+        return value, np.stack([dr,du]).ravel()
+
+    def readout(self, context, data):
+        from scipy.optimize import minimize
+        from threadpoolctl import threadpool_limits
+        t = data.t
+        caps = data.captures
+        with threadpool_limits(limits=1, user_api='blas'):
+            if t == 8:
+                def fun(x):
+                    f,g = self.molecular(context,x.reshape(-1,2))
+                    return f,g.ravel()
+                fit = minimize(fun,context['center'].ravel(),jac=True,method='L-BFGS-B',
+                               options=dict(maxiter=20,ftol=1e-10))
+                self.r = np.clip(fit.x.reshape(-1,2),-.99,.99)
+                self.u = np.zeros_like(self.r)
+                self.first = self.r.copy()
+                self.coeff = []
+                return self.first.copy()
+            if t in (7,4):
+                v = 6*np.linspace(-.6,.6,24)
+                design = np.column_stack((np.ones_like(v),np.sin(v),np.cos(v),np.sin(2*v)))
+                self.coeff.append(np.linalg.lstsq(design,caps[-1]['scan'],rcond=None)[0].T)
+                fit = minimize(lambda x:self.joint(context,caps,x),np.stack([self.r,self.u]).ravel(),
+                               jac=True,method='L-BFGS-B',
+                               options=dict(maxiter=40 if t==7 else 60,ftol=1e-10))
+                self.r,self.u = fit.x.reshape(2,-1,2)
+                if t == 7:
+                    self.second = np.clip(self.shear(self.r+self.u,self.coeff[0])[0],-1,1)
+                else:
+                    self.third = np.clip(self.shear(self.r-caps[0]['recoil']*self.u,self.coeff[1])[0],-1,1)
+            if t >= 5:
+                return self.second.copy()
+            if t > 1:
+                return self.third.copy()
+            from models.sampling import NoiseModel
+            schedule = NoiseModel(8)
+            s,j = torch.tensor([[0]]),torch.tensor([[1]])
+            old = float(schedule.get_alpha_pos_ts(s,j)*schedule.get_sigma_pos_sq_ratio(s,j))
+            new = float(schedule.get_positions_prefactor(s,j))
+            a = self.data['anchor']
+            origin = a.mean(0)
+            noisy = data.positions[0,len(a):].numpy()
+            return np.clip(origin+(self.r-origin-old*(noisy-origin))/new,-.999,.999)

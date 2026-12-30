@@ -1,0 +1,40 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile:
+#1 transferring dockerfile: 476B done
+#1 DONE 1.8s
+
+#2 [internal] load metadata for docker.io/library/bmebench-base-imaging-gpu:arm64
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/5] FROM docker.io/library/bmebench-base-imaging-gpu:arm64
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 23.43kB done
+#5 DONE 0.0s
+
+#6 [2/5] WORKDIR /workspace
+#6 CACHED
+
+#7 [3/5] COPY rays.cu geometry.py back_pro.py smoke.py CONTRACT.md ./
+#7 DONE 0.2s
+
+#8 [4/5] RUN nvcc -O3 -arch=sm_121 -shared -Xcompiler=-fPIC rays.cu -o /opt/rays.so
+#8 DONE 2.0s
+
+#9 [5/5] RUN sha256sum geometry.py rays.cu /opt/rays.so > /opt/scanner.sha256
+#9 DONE 0.8s
+
+#10 exporting to image
+#10 exporting layers 0.1s done
+#10 writing image sha256:d6bbb3c6fb3beb8e1d6d52548d26a9113d3576fc0c3cf3e9919e1fe06f7bbf5b
+#10 writing image sha256:d6bbb3c6fb3beb8e1d6d52548d26a9113d3576fc0c3cf3e9919e1fe06f7bbf5b 2.1s done
+#10 naming to docker.io/library/bmebench-a-bme-179-miccai-psct-net-geometry-aware-ped:dev
+#10 naming to docker.io/library/bmebench-a-bme-179-miccai-psct-net-geometry-aware-ped:dev 0.1s done
+#10 DONE 2.3s

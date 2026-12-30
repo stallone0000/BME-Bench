@@ -1,0 +1,32 @@
+# Anonymous workspace handoff
+
+The public set consists of the two root files and every file in environment. Paths below are relative to the task root. The image uses the CPU path, with root preserved for Harbor. Only smoke.sh supplies public sample data. Keep tests and solution outside the build context.
+
+All 42 task files including raw fixture bytes and relative names passed audit_public.py. Review found zero paper, author, venue, paper identifier, source URL, private path, account, host, group or mirror leaks. No archives or source symlinks occur in the task. The task directory identifier is assigned externally and must not be shown to participants. Preserve the accompanying UPSTREAM-LICENSE in the source distribution. This internal blinded workspace must not be distributed alone.
+
+## SHA-256
+
+```text
+d3777d022be882a5342437ad9e763ef7016a730f334a22a67c966ecd480e1c06  environment/CONTRACT.md
+5c4365643c0d4d8cf95cfa5d522f0d8582f5b34fd4f6fb6bf2bff21abeafd745  environment/Dockerfile
+5a8a85f07cb130c14d389826041ceb599289fe59fb4932e711ae4b20ecacb8e5  environment/api.h
+22c399932b70aac8bef9d15cf38104fd41523286b3542e4dfe1c51c5f08556bc  environment/build.sh
+2d4d1ee11fe842c5a2054aee3e73f632f121224d6f085702e5be2580203d91e3  environment/core/constitutive_models.h
+0d2622a1c77eb1df796f7d83603c20d69960d8890a236b87fd27ae060378063a  environment/core/cuda_compat.h
+6de571d15694cd0cf832d5112bf23615a3774003a7d42d9169c4d4e729faa8fa  environment/core/mat33.h
+17b1987eaf9a049506b4269ee3020d51a41a1b22ec804737a9125e25b53af5c7  environment/core/math_helpers.h
+25d30c0bbb4e4326d2d5824e51895faf96cc6126973c6d0fad7b62bee3254f1a  environment/core/mpm_rigid_contact.h
+67d7ef30466884295d1a9f35796d22437cbf4158c3e51ad2e396c8972414efa5  environment/core/preprocessor.h
+8804a8b09eee2ef36439d89e72188cfaf5fffafb1ea671929892a876d4409fb1  environment/core/sdf.h
+897bb6d3316f467982ea264833121d9baa03071ae696102b4ec30a46204a141c  environment/core/shape_functions.h
+5abf3b9328896a273627fd9f817cd541fca6d0475cd7c1f6b77aca4c061f88ab  environment/core/transfer.h
+5e43c12efcc72aa2c25edb58f6083a2251021757d95c775ad367e174514604a5  environment/core/vec3.h
+1688ffa06c36555c413f692827de4125045d3876db3f8321432892ae8fd15eab  environment/driver.cpp
+d08fe3c34a8571f1553d54cca07a004b2ed87f1abd3c0004de1e2a7d9cefaf3a  environment/engine.cpp
+8381da80fdfcbb25f9c1fda5221534e0148ffe481459f3bf2cea3f56956910b8  environment/identify.cpp
+c62795ea89aad430d56790fe37012a2f1f7004467abf9f94a40f9131645b28cd  environment/observer.cpp
+dbd256452f3958efe88c9359dc28a1cb9ce77155fb3c1029da5dd6ffa3680f9f  environment/operators.cpp
+e1ae817e4ca327c54e7015ff5a64ee92439d13a0ccf3dab48c08cd9f7cecd3eb  environment/smoke.sh
+729983c60b701fbc2fa5c859f19d391b8797c4df67870387321b3a8db9ce1c7f  instruction.md
+2e4f0814480b0732bac87821327d98d45c169dba4d5af44488b2df48efc25964  task.toml
+```

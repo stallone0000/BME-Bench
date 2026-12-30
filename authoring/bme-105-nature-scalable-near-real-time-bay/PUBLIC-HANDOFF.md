@@ -1,0 +1,27 @@
+# Public handoff
+
+Checked the complete task tree, including hidden tests and solution, for identifying paper text, individual author names, publication identifiers, repo coordinates, local accounts, machine paths, groups and mirror strings. No such leaks were found. The required institutional copyright and permission notice is retained verbatim in environment/LICENSE. It contains no personal bylines or source links. No archives, embedded paths, links to the prefetch, compiled artifacts, control variants or hidden fixtures are in the workspace image. The only example is tiny.in.
+
+## Public SHA-256 manifest
+
+Paths below are relative to the task root.
+
+```text
+ffc34a6cad9c50ca33e39503f035463c633c0e6e9b5363bb50293c3f191cc392  environment/CONTRACT.md
+96710490ac03fec284480fa5480a3ed1f94bd59dc8ffbef162da8045758ea3d6  environment/Dockerfile
+ff188bc2b7d7964a94d410e651c149b5cea1b1e6e0014ff9c396f4d993b3ec07  environment/LICENSE
+9c81663b5e889d520dcd9477321b755b2b1eb7d78f059005a5aa69000745675e  environment/Makefile
+811c2e30d49b95caffd97ebb19e553d7f86f5c74f4f202f5fc602a9c2b82393b  environment/core/ancestral_tree_prober.cpp
+5e95dd7386a74728de1a9186a07c22a8d0add6c52ede31c152d13da1ad00af2f  environment/core/api.h
+e120d11b42664944753ab8857c79b9c5011ed983413bc053a48e9c3475e2d955  environment/core/coalescent.cpp
+3bddf744954d7236df9c24c6a00716f3040d3afb609929e3c8bbd6d72ae85996  environment/core/generic_tree_prober.cpp
+dac2e7abbe98ebcd6590b33afb9e2c3464237993e8309d1daf70f6173b0fdc59  environment/core/generic_tree_prober.h
+33e512817d6d4157feb49d73917ae308b35e427cfeb90329662202c2d24be54b  environment/core/panel.cpp
+9815c835bed8ec4f7ca24e92f49ad9e3dc298076803482766678ca0ed707bf50  environment/core/pop_model.cpp
+421d95bd2ad7ae1c1e0433bb49112e1ecdb1d887b34c1824904d020f11517f29  environment/core/pop_model.h
+c110713a5f483c60e088959d4228c412cfee6d6b8cbd662c400bf904ba19e9eb  environment/core/tree.h
+88572c70ccccd1961fa93b320a0e671ae73c3e4c5debfd9768bd01131d98cd1c  environment/driver.cpp
+0d8b9b9bdb2cd2db02b3c45ecd41e946270ff34d6376b67ee45c50a4d3208bec  environment/tiny.in
+efaba225f18aaf122f05e4390b08a414fc4fb053837b7a35c35fb150828ebb80  instruction.md
+467bb9fd8d94ee455753f0d20e095c21ecb5c55be625058a9c0241bb1d100a3e  task.toml
+```

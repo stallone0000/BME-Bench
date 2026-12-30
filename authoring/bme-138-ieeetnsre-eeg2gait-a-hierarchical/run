@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+ID=$(basename "$PWD")
+T="$(realpath ../../tasks/"$ID")"
+mkdir -p "$PWD/runs-r2"
+docker run --rm --network none --cpus 2 --memory 3g --memory-swap 3g \
+  -v "$T/tests:/tests:ro" \
+  -v "$T/solution:/solution:ro" \
+  -v "$PWD/a-controls:/controls:ro" \
+  -v "$PWD/runs-r2:/runs" \
+  "bmebench-a-$ID:r2" bash -ec "$1"

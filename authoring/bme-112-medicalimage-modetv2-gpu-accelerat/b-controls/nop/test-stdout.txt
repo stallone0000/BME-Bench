@@ -1,0 +1,31 @@
+operators.py: OK
+local.cu: OK
+pyramid.py: OK
+/usr/local/lib/local.so: OK
+Traceback (most recent call last):
+  File "/tests/run_gpu.py", line 22, in <module>
+    u = pyramid.register(pair,tuple(s),audit=True)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/pyramid.py", line 44, in register
+    q, k, bias = project(*args)
+                 ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/projection.py", line 15, in forward
+    raise NotImplementedError("complete the paired projection")
+NotImplementedError: complete the paired projection
+Traceback (most recent call last):
+  File "/tests/grade.py", line 66, in <module>
+    grade()
+  File "/tests/grade.py", line 49, in grade
+    subprocess.run([sys.executable,'-IB','/tests/run_gpu.py',str(root)],cwd=root,check=True,timeout=510)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/python3', '-IB', '/tests/run_gpu.py', '/tmp/tmp.SAYgsSgTar']' returned non-zero exit status 1.

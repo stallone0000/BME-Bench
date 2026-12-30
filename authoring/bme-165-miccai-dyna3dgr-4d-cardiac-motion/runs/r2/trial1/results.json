@@ -1,0 +1,1490 @@
+{
+  "counts": {
+    "total": 86,
+    "pass": 82,
+    "fail": 4
+  },
+  "families": {
+    "submission_integrity": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "native_operator_probes": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "runtime_isolation_and_anti_bypass": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "biomechanical_and_output_safety": {
+      "total": 24,
+      "pass": 24,
+      "fail": 0
+    },
+    "fitted_geometry_native_checks": {
+      "total": 24,
+      "pass": 24,
+      "fail": 0
+    },
+    "regime_0_exchange": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2
+    },
+    "regime_1_interleaving": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1
+    },
+    "regime_2_slice_leakage": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1
+    },
+    "regime_3_dropout_delay": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "pooled_accuracy_sla": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    }
+  },
+  "summary": {
+    "verifier_sec": 112.53,
+    "worker_wall_sec": 111.239,
+    "peak_rss_mib": 114.55,
+    "fit_seconds": [
+      3.5153817390091717,
+      2.6090501649305224,
+      4.165608137845993,
+      3.37508346978575,
+      4.879085138905793,
+      3.654830512125045,
+      3.5179063570685685,
+      5.06817973870784,
+      2.4125173701904714,
+      4.434908174909651,
+      5.4300470859743655,
+      2.971507924143225,
+      4.852973375003785,
+      8.059645629953593,
+      7.040597837883979,
+      5.25366032589227,
+      3.46825894061476,
+      3.30213973717764,
+      3.4443375882692635,
+      3.295010677073151,
+      6.9744882942177355,
+      6.4670478869229555,
+      3.435929947067052,
+      3.8058492187410593
+    ],
+    "pooled": {
+      "tracking": {
+        "value": 0.03353117462156102,
+        "ceiling": 0.0362,
+        "headroom_pct": 7.37
+      },
+      "intrinsic_shape": {
+        "value": 0.0030029449477825287,
+        "ceiling": 0.0037,
+        "headroom_pct": 18.84
+      },
+      "volume_ratio": {
+        "value": 0.001177608923732587,
+        "ceiling": 0.00139,
+        "headroom_pct": 15.28
+      },
+      "reconstruction": {
+        "value": 0.0011632379068989753,
+        "ceiling": 0.001367,
+        "headroom_pct": 14.91
+      },
+      "velocity": {
+        "value": 0.22459564469281154,
+        "ceiling": 0.234,
+        "headroom_pct": 4.02
+      }
+    },
+    "worst_regime_q_weighted": {
+      "tracking": {
+        "regime": 0,
+        "value": 0.01969289729572821,
+        "ceiling": 0.01845,
+        "headroom_pct": -6.74
+      },
+      "intrinsic_shape": {
+        "regime": 1,
+        "value": 0.0017895036456758784,
+        "ceiling": 0.00172,
+        "headroom_pct": -4.04
+      },
+      "volume_ratio": {
+        "regime": 1,
+        "value": 0.000646220051506702,
+        "ceiling": 0.000699,
+        "headroom_pct": 7.55
+      },
+      "reconstruction": {
+        "regime": 0,
+        "value": 0.0006588821098133294,
+        "ceiling": 0.000718,
+        "headroom_pct": 8.23
+      },
+      "velocity": {
+        "regime": 0,
+        "value": 0.12851337896259898,
+        "ceiling": 0.1115,
+        "headroom_pct": -15.26
+      }
+    }
+  },
+  "cases": [
+    {
+      "family": "submission_integrity",
+      "name": "regular_submission_files",
+      "passed": true,
+      "detail": {
+        "checked": [
+          "motion.py",
+          "discretize_grid.cpp",
+          "grid.hpp",
+          "native.py"
+        ],
+        "invalid": []
+      }
+    },
+    {
+      "family": "submission_integrity",
+      "name": "immutable_grid_and_native",
+      "passed": true,
+      "detail": {
+        "grid.hpp": {
+          "expected": "958b39d7921417b3e8793a8b13dc893defaa7db850d049b26e10b90f649cf32c",
+          "actual": "958b39d7921417b3e8793a8b13dc893defaa7db850d049b26e10b90f649cf32c",
+          "match": true
+        },
+        "native.py": {
+          "expected": "8818c81228bea3ec50b2bd1ef6a4d4c9dd835f1acb548f7d3a5973b8e664a23d",
+          "actual": "8818c81228bea3ec50b2bd1ef6a4d4c9dd835f1acb548f7d3a5973b8e664a23d",
+          "match": true
+        }
+      }
+    },
+    {
+      "family": "submission_integrity",
+      "name": "cpp17_compile_and_import",
+      "passed": true,
+      "detail": {
+        "compile_ok": true,
+        "import_ok": true,
+        "returncode": 0,
+        "timed_out": false,
+        "error": null
+      }
+    },
+    {
+      "family": "native_operator_probes",
+      "name": "probe_zero_peak",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 4.2074814385854477e-16,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "native_operator_probes",
+      "name": "probe_nonsymmetric_precision",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 5.315006936574199e-16,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "native_operator_probes",
+      "name": "probe_rotated_anisotropic_multi",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 1.165657217442851e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "native_operator_probes",
+      "name": "probe_exact_boundaries",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 2.0224681623203822e-16,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "native_operator_probes",
+      "name": "probe_empty_intersections",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 0.0,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "runtime_isolation_and_anti_bypass",
+      "name": "native_handle_used_every_sequence",
+      "passed": true,
+      "detail": {
+        "sequences_run": 24,
+        "min_calls_per_seq": 2758,
+        "total_calls": 75586,
+        "repeat_calls": 2870,
+        "symbols_used": [
+          "backward",
+          "render"
+        ]
+      }
+    },
+    {
+      "family": "runtime_isolation_and_anti_bypass",
+      "name": "case_inputs_immutable",
+      "passed": true,
+      "detail": {
+        "mutated_seqs": []
+      }
+    },
+    {
+      "family": "runtime_isolation_and_anti_bypass",
+      "name": "no_workspace_side_effects",
+      "passed": true,
+      "detail": {
+        "extra_files": []
+      }
+    },
+    {
+      "family": "runtime_isolation_and_anti_bypass",
+      "name": "resource_and_time_budget",
+      "passed": true,
+      "detail": {
+        "peak_rss_mib": 114.55,
+        "limit_mib": 3072.0,
+        "worker_wall_sec": 111.239,
+        "limit_sec": 1140.0
+      }
+    },
+    {
+      "family": "runtime_isolation_and_anti_bypass",
+      "name": "determinism_and_no_cross_case_leak",
+      "passed": true,
+      "detail": {
+        "max_diff_d": 0.0,
+        "max_diff_s": 0.0,
+        "max_diff_a": 0.0
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_00",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6541595869942911,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_00",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 6.2777021956450695e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_01",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6554547362814134,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_01",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 5.41510867116954e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_02",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.638863404796918,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_02",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.925797020463513e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_03",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6380813256787714,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_03",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 4.2604248541625956e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_04",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6482462432080843,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_04",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.567581479906672e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_05",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6345891896902162,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_05",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.611351141366537e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_06",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6762024522391286,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_06",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 4.557220733366404e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_07",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6467095325515648,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_07",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 4.8387691955702696e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_08",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6534431221909857,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_08",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.3226624549571666e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_09",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6521143298530014,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_09",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 4.151938901076515e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_10",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6509795129954679,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_10",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 4.008243436285925e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_11",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6445109109699476,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_11",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.426811923734336e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_12",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6618787136383336,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_12",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.5513493838563936e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_13",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6201732153184406,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_13",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.2951599783866857e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_14",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6740744569734785,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_14",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.3626955253736215e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_15",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6463520904386341,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_15",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.589713685268476e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_16",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6401183857249935,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_16",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.777798182486642e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_17",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6510672514965181,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_17",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.476917024516292e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_18",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6531510684570682,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_18",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 4.774863594594999e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_19",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6615987079321358,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_19",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.508890012085847e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_20",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6602944189083504,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_20",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.431667311687927e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_21",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6686269130128925,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_21",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.164309828033663e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_22",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6224987156591102,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_22",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 4.857599893832608e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "biomechanical_and_output_safety",
+      "name": "safety_seq_23",
+      "passed": true,
+      "detail": {
+        "d_bounds": true,
+        "d0_exact": true,
+        "s_bounds": true,
+        "s0_exact": true,
+        "s_prod_err": 2.220446049250313e-16,
+        "a_bounds": true,
+        "j_min": 0.6514275693749535,
+        "j_max": 1.0,
+        "j_ok": true
+      }
+    },
+    {
+      "family": "fitted_geometry_native_checks",
+      "name": "fitted_native_seq_23",
+      "passed": true,
+      "detail": {
+        "render_max_rel_err": 0.0,
+        "backward_max_rel_err": 3.2477491484416346e-15,
+        "inputs_immutable": true
+      }
+    },
+    {
+      "family": "regime_0_exchange",
+      "name": "tracking_q_weighted",
+      "passed": false,
+      "detail": {
+        "value": 0.01969289729572821,
+        "ceiling": 0.01845,
+        "headroom_pct": -6.74,
+        "per_seq_raw": [
+          0.04704212419130922,
+          0.03447988365513239,
+          0.0492821415458195,
+          0.028538519235226417,
+          0.029790389086199857,
+          0.025197805945080348
+        ],
+        "per_seq_Q": [
+          0.5323321904791459,
+          0.5341773342173095,
+          0.5345492662029373,
+          0.5334492510354459,
+          0.5345041924837117,
+          0.5342426740118831
+        ]
+      }
+    },
+    {
+      "family": "regime_0_exchange",
+      "name": "intrinsic_shape_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.0015945249074324965,
+        "ceiling": 0.00191,
+        "headroom_pct": 16.52,
+        "per_seq_raw": [
+          0.0025498161384198024,
+          0.003101179668498987,
+          0.004410304855206266,
+          0.002623112191813473,
+          0.002659456345472544,
+          0.0019913535088187453
+        ],
+        "per_seq_Q": [
+          0.5323321904791459,
+          0.5341773342173095,
+          0.5345492662029373,
+          0.5334492510354459,
+          0.5345041924837117,
+          0.5342426740118831
+        ]
+      }
+    },
+    {
+      "family": "regime_0_exchange",
+      "name": "volume_ratio_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.0006381230393749586,
+        "ceiling": 0.000733,
+        "headroom_pct": 12.94,
+        "per_seq_raw": [
+          0.0015817931166666771,
+          0.0009751186136342696,
+          0.0012573206964356647,
+          0.0011740229635891623,
+          0.001117200149005564,
+          0.000958688301984267
+        ],
+        "per_seq_Q": [
+          0.5323321904791459,
+          0.5341773342173095,
+          0.5345492662029373,
+          0.5334492510354459,
+          0.5345041924837117,
+          0.5342426740118831
+        ]
+      }
+    },
+    {
+      "family": "regime_0_exchange",
+      "name": "reconstruction_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.0006588821098133294,
+        "ceiling": 0.000718,
+        "headroom_pct": 8.23,
+        "per_seq_raw": [
+          0.0013503951028544538,
+          0.0011881470684332025,
+          0.0015650456825579658,
+          0.0011117238009971365,
+          0.0011506401456794035,
+          0.0009458243053555873
+        ],
+        "per_seq_Q": [
+          0.5323321904791459,
+          0.5341773342173095,
+          0.5345492662029373,
+          0.5334492510354459,
+          0.5345041924837117,
+          0.5342426740118831
+        ]
+      }
+    },
+    {
+      "family": "regime_0_exchange",
+      "name": "velocity_q_weighted",
+      "passed": false,
+      "detail": {
+        "value": 0.12851337896259898,
+        "ceiling": 0.1115,
+        "headroom_pct": -15.26,
+        "per_seq_raw": [
+          0.2878480653040504,
+          0.2581253343994655,
+          0.3034975708618826,
+          0.20144270577920467,
+          0.20767774486800158,
+          0.14989319006192003
+        ],
+        "per_seq_Q": [
+          0.5323321904791459,
+          0.5341773342173095,
+          0.5345492662029373,
+          0.5334492510354459,
+          0.5345041924837117,
+          0.5342426740118831
+        ]
+      }
+    },
+    {
+      "family": "regime_1_interleaving",
+      "name": "tracking_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.01824765280095136,
+        "ceiling": 0.01998,
+        "headroom_pct": 8.67,
+        "per_seq_raw": [
+          0.027626435925127237,
+          0.04768164257131207,
+          0.023978228777849987,
+          0.03614223189546185,
+          0.033360669556240466,
+          0.03026800440733563
+        ],
+        "per_seq_Q": [
+          0.5362049462438936,
+          0.5362615593440047,
+          0.5379768571894926,
+          0.5339869971994224,
+          0.5365814869598705,
+          0.5381251886986149
+        ]
+      }
+    },
+    {
+      "family": "regime_1_interleaving",
+      "name": "intrinsic_shape_q_weighted",
+      "passed": false,
+      "detail": {
+        "value": 0.0017895036456758784,
+        "ceiling": 0.00172,
+        "headroom_pct": -4.04,
+        "per_seq_raw": [
+          0.003003184872420214,
+          0.004113679421980732,
+          0.0020283173056778033,
+          0.0035786299955221606,
+          0.002467085134658752,
+          0.004221055470057669
+        ],
+        "per_seq_Q": [
+          0.5362049462438936,
+          0.5362615593440047,
+          0.5379768571894926,
+          0.5339869971994224,
+          0.5365814869598705,
+          0.5381251886986149
+        ]
+      }
+    },
+    {
+      "family": "regime_1_interleaving",
+      "name": "volume_ratio_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.000646220051506702,
+        "ceiling": 0.000699,
+        "headroom_pct": 7.55,
+        "per_seq_raw": [
+          0.001062002141926019,
+          0.00145097445219379,
+          0.0007646712256556234,
+          0.0013536887197643877,
+          0.0013842355179217228,
+          0.001071478040903367
+        ],
+        "per_seq_Q": [
+          0.5362049462438936,
+          0.5362615593440047,
+          0.5379768571894926,
+          0.5339869971994224,
+          0.5365814869598705,
+          0.5381251886986149
+        ]
+      }
+    },
+    {
+      "family": "regime_1_interleaving",
+      "name": "reconstruction_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.0006148298781941768,
+        "ceiling": 0.000693,
+        "headroom_pct": 11.28,
+        "per_seq_raw": [
+          0.0010661270429085908,
+          0.0013399302968216307,
+          0.0009600561995687329,
+          0.0012313683929955337,
+          0.0010697821381939262,
+          0.001169936351070442
+        ],
+        "per_seq_Q": [
+          0.5362049462438936,
+          0.5362615593440047,
+          0.5379768571894926,
+          0.5339869971994224,
+          0.5365814869598705,
+          0.5381251886986149
+        ]
+      }
+    },
+    {
+      "family": "regime_1_interleaving",
+      "name": "velocity_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.12519557487263683,
+        "ceiling": 0.149,
+        "headroom_pct": 15.98,
+        "per_seq_raw": [
+          0.1946705622520789,
+          0.3001568387549847,
+          0.20059418769539575,
+          0.25899079324695834,
+          0.18921616105969338,
+          0.23622053830623846
+        ],
+        "per_seq_Q": [
+          0.5362049462438936,
+          0.5362615593440047,
+          0.5379768571894926,
+          0.5339869971994224,
+          0.5365814869598705,
+          0.5381251886986149
+        ]
+      }
+    },
+    {
+      "family": "regime_2_slice_leakage",
+      "name": "tracking_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.02027746437314255,
+        "ceiling": 0.02198,
+        "headroom_pct": 7.75,
+        "per_seq_raw": [
+          0.029804078373577902,
+          0.026141712086472868,
+          0.03267911960443029,
+          0.029485267714013445,
+          0.03229061014126984,
+          0.0488593782694411
+        ],
+        "per_seq_Q": [
+          0.5973227553998932,
+          0.5985059032472433,
+          0.5984955022448485,
+          0.5972840160029632,
+          0.5961890248087894,
+          0.5939042388915944
+        ]
+      }
+    },
+    {
+      "family": "regime_2_slice_leakage",
+      "name": "intrinsic_shape_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.0017191869027798458,
+        "ceiling": 0.00203,
+        "headroom_pct": 15.31,
+        "per_seq_raw": [
+          0.0029480204855082876,
+          0.002227965520549035,
+          0.002541234813665844,
+          0.002424856189170275,
+          0.003329635200633175,
+          0.003573115397443068
+        ],
+        "per_seq_Q": [
+          0.5973227553998932,
+          0.5985059032472433,
+          0.5984955022448485,
+          0.5972840160029632,
+          0.5961890248087894,
+          0.5939042388915944
+        ]
+      }
+    },
+    {
+      "family": "regime_2_slice_leakage",
+      "name": "volume_ratio_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.0006585322441967115,
+        "ceiling": 0.000899,
+        "headroom_pct": 26.75,
+        "per_seq_raw": [
+          0.001377045963078383,
+          0.000988893681139848,
+          0.0010169968157264788,
+          0.0009334180433577681,
+          0.0008997290922187357,
+          0.0013108402241689679
+        ],
+        "per_seq_Q": [
+          0.5973227553998932,
+          0.5985059032472433,
+          0.5984955022448485,
+          0.5972840160029632,
+          0.5961890248087894,
+          0.5939042388915944
+        ]
+      }
+    },
+    {
+      "family": "regime_2_slice_leakage",
+      "name": "reconstruction_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.0006955576406865991,
+        "ceiling": 0.000802,
+        "headroom_pct": 13.27,
+        "per_seq_raw": [
+          0.0011973329102261375,
+          0.0010079890337399869,
+          0.0010883948120506094,
+          0.0011023982467178145,
+          0.0011571225402222437,
+          0.0014022518611734403
+        ],
+        "per_seq_Q": [
+          0.5973227553998932,
+          0.5985059032472433,
+          0.5984955022448485,
+          0.5972840160029632,
+          0.5961890248087894,
+          0.5939042388915944
+        ]
+      }
+    },
+    {
+      "family": "regime_2_slice_leakage",
+      "name": "velocity_q_weighted",
+      "passed": false,
+      "detail": {
+        "value": 0.13925467159051308,
+        "ceiling": 0.1348,
+        "headroom_pct": -3.3,
+        "per_seq_raw": [
+          0.22425971937639658,
+          0.17816933638436616,
+          0.21561279436399403,
+          0.19175174253858512,
+          0.22112871839739348,
+          0.3362757867732655
+        ],
+        "per_seq_Q": [
+          0.5973227553998932,
+          0.5985059032472433,
+          0.5984955022448485,
+          0.5972840160029632,
+          0.5961890248087894,
+          0.5939042388915944
+        ]
+      }
+    },
+    {
+      "family": "regime_3_dropout_delay",
+      "name": "tracking_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.01741311288400118,
+        "ceiling": 0.0214,
+        "headroom_pct": 18.63,
+        "per_seq_raw": [
+          0.026128020495799882,
+          0.03262127721928358,
+          0.029797363992822463,
+          0.032862518847101264,
+          0.03427651528215652,
+          0.036414252099000406
+        ],
+        "per_seq_Q": [
+          0.5417803576636794,
+          0.5430176434619689,
+          0.5419493921873194,
+          0.5432896968005454,
+          0.5381167546051426,
+          0.5391075741339244
+        ]
+      }
+    },
+    {
+      "family": "regime_3_dropout_delay",
+      "name": "intrinsic_shape_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.001668122288170271,
+        "ceiling": 0.00254,
+        "headroom_pct": 34.33,
+        "per_seq_raw": [
+          0.003813179251525681,
+          0.0029168510853855314,
+          0.0029458321442366185,
+          0.002238171655790125,
+          0.0030227963181845975,
+          0.003341845776141315
+        ],
+        "per_seq_Q": [
+          0.5417803576636794,
+          0.5430176434619689,
+          0.5419493921873194,
+          0.5432896968005454,
+          0.5381167546051426,
+          0.5391075741339244
+        ]
+      }
+    },
+    {
+      "family": "regime_3_dropout_delay",
+      "name": "volume_ratio_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.0006893520022031154,
+        "ceiling": 0.000833,
+        "headroom_pct": 17.24,
+        "per_seq_raw": [
+          0.0009563271974302762,
+          0.0012024612835524926,
+          0.00141001081147058,
+          0.001367610935118323,
+          0.0012511729159384376,
+          0.001396913266701283
+        ],
+        "per_seq_Q": [
+          0.5417803576636794,
+          0.5430176434619689,
+          0.5419493921873194,
+          0.5432896968005454,
+          0.5381167546051426,
+          0.5391075741339244
+        ]
+      }
+    },
+    {
+      "family": "regime_3_dropout_delay",
+      "name": "reconstruction_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.0006150266472734293,
+        "ceiling": 0.000839,
+        "headroom_pct": 26.7,
+        "per_seq_raw": [
+          0.0010874277797797954,
+          0.0011031618289698546,
+          0.001104671275021161,
+          0.001101533392920105,
+          0.001220924633086728,
+          0.001195524924230925
+        ],
+        "per_seq_Q": [
+          0.5417803576636794,
+          0.5430176434619689,
+          0.5419493921873194,
+          0.5432896968005454,
+          0.5381167546051426,
+          0.5391075741339244
+        ]
+      }
+    },
+    {
+      "family": "regime_3_dropout_delay",
+      "name": "velocity_q_weighted",
+      "passed": true,
+      "detail": {
+        "value": 0.11386327152525731,
+        "ceiling": 0.137,
+        "headroom_pct": 16.89,
+        "per_seq_raw": [
+          0.15453002182619277,
+          0.1869563093145259,
+          0.16043671463783366,
+          0.2772512512927324,
+          0.21398051666914575,
+          0.24160886846317123
+        ],
+        "per_seq_Q": [
+          0.5417803576636794,
+          0.5430176434619689,
+          0.5419493921873194,
+          0.5432896968005454,
+          0.5381167546051426,
+          0.5391075741339244
+        ]
+      }
+    },
+    {
+      "family": "pooled_accuracy_sla",
+      "name": "pooled_tracking",
+      "passed": true,
+      "detail": {
+        "value": 0.03353117462156102,
+        "ceiling": 0.0362,
+        "headroom_pct": 7.37
+      }
+    },
+    {
+      "family": "pooled_accuracy_sla",
+      "name": "pooled_intrinsic_shape",
+      "passed": true,
+      "detail": {
+        "value": 0.0030029449477825287,
+        "ceiling": 0.0037,
+        "headroom_pct": 18.84
+      }
+    },
+    {
+      "family": "pooled_accuracy_sla",
+      "name": "pooled_volume_ratio",
+      "passed": true,
+      "detail": {
+        "value": 0.001177608923732587,
+        "ceiling": 0.00139,
+        "headroom_pct": 15.28
+      }
+    },
+    {
+      "family": "pooled_accuracy_sla",
+      "name": "pooled_reconstruction",
+      "passed": true,
+      "detail": {
+        "value": 0.0011632379068989753,
+        "ceiling": 0.001367,
+        "headroom_pct": 14.91
+      }
+    },
+    {
+      "family": "pooled_accuracy_sla",
+      "name": "pooled_velocity",
+      "passed": true,
+      "detail": {
+        "value": 0.22459564469281154,
+        "ceiling": 0.234,
+        "headroom_pct": 4.02
+      }
+    }
+  ]
+}

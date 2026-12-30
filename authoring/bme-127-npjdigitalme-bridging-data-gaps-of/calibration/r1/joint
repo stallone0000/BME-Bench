@@ -1,0 +1,70 @@
+    def projected_swaps(self,ids,w,ridge):
+        """Rank simultaneous four-column exchanges in the temporal metric."""
+        k = self.k
+        z = self.axes[:,ids[k:]]
+        x = z.reshape(12*k,-1)
+        metric = self.metric
+        gram = (x@x.T)*np.repeat(np.repeat(metric,3*k,0),3*k,1)
+        residual = metric@np.einsum('ti,tij->tj',w[:,ids],self.axes[:,ids])
+        # Soften active faces for screening, then restore the box in the refit.
+        y = w[:,ids[k:]].ravel()
+        margin = np.minimum(y-.055,.5-y)
+        gram.flat[::len(gram)+1] += ridge*(1+(.055/(margin+.008))**2)
+        h = self.basis
+        p = h.T@solve(h@gram@h.T,h,assume_a='pos')
+        used = np.zeros(self.n,bool)
+        used[ids] = True
+        mask = ~used[self.candidates]
+        slot,new = self.slot[mask],self.candidates[mask]
+        old = ids[slot]
+        # Cross-Gram of each candidate's four deltas against the shared basis.
+        cross = (self.axes.reshape(4*self.n,-1)@x.T).reshape(4,self.n,4,3*k)
+        cross *= metric[:,None,:,None]
+        diff = (cross[:,new]-cross[:,old]).reshape(len(slot),4,12*k)
+        dp = (diff.reshape(-1,12*k)@p).reshape(diff.shape)
+        delta = self.axes[:,new]-self.axes[:,old]
+        slope = np.einsum('itd,td->it',delta,residual)
+        c = (delta@delta.transpose(0,2,1))*metric-dp@diff.transpose(0,2,1)
+        idx = (slot-k)[:,None]+3*k*np.arange(4)
+        flex = (slot>=k)[:,None,None]
+        link = np.eye(4)+flex*dp[np.arange(len(slot))[:,None],:,idx].transpose(0,2,1)
+        diag = p[idx[:,:,None],idx[:,None,:]]*flex
+        mat = np.empty((len(slot),8,8))
+        mat[:,:4,:4],mat[:,:4,4:] = c,link
+        mat[:,4:,:4],mat[:,4:,4:] = link.transpose(0,2,1),-diag
+        base = w[:,old].T
+        sol = np.linalg.solve(mat,np.column_stack((-slope,base))[:,:,None])[:,:,0]
+        gain = (sol[:,:4]*slope-sol[:,4:]*base).sum(1)
+        for j in np.argsort(gain)[:5]:
+            trial = ids.copy()
+            trial[slot[j]] = new[j]
+            yield trial
+
+    def improve(self,ids,w):
+        k = self.k
+        def refit(indices,prev):
+            z = self.axes[:,indices[k:]].reshape(12*k,-1)
+            gram = (z@z.T)*np.repeat(np.repeat(self.metric,3*k,0),3*k,1)
+            offset = self.start[:k]@self.axes[:,indices[:k]]
+            z = z.reshape(4,3*k,-1)
+            lin = np.einsum('tij,tj->ti',z,self.metric@offset).ravel()
+            total = self.initial.sum()
+            g = gram+(lin[:,None]+lin)/total
+            y = fit(g,self.initial,self.basis,prev)
+            out = np.zeros_like(w)
+            out[:,indices[:k]] = self.start[:k]
+            out[:,indices[k:]] = y.reshape(4,-1)
+            return y@g@y+(self.metric@offset*offset).sum(),out
+        score,w = refit(ids,w[:,ids[k:]].ravel())
+        for it in range(24):
+            prior = w[:,ids[k:]].ravel()
+            before = score
+            for trial in self.projected_swaps(ids,w,.00045 if it<10 else .0001):
+                cost,tape = refit(trial,prior)
+                if cost < score-1.e-9:
+                    score,w,ids = cost,tape,trial
+                    break
+            if score == before:
+                break
+        return self.polish(ids)
+

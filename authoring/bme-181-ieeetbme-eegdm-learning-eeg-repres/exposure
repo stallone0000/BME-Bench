@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=${a##*/}
+name="bme181-a-r2-coverage-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
+    --network none --name "$name" --memory=3g --memory-swap=3g \
+    -v "$a/a-verifier:/tests:ro" -v "$a/exposure.py:/exposure.py:ro" \
+    "bmebench-a-$id:r2" bash -ec 'export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 TORCH_NUM_THREADS=1
+timeout --kill-after=5 180 python3 /exposure.py 15820391 "$1"' -- "$(cat "$a/validation.seed")" |tee "$a/results/r2/exposure.json"

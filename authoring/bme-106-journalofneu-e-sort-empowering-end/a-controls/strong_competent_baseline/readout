@@ -1,0 +1,78 @@
+    def forward(self, templates, noise, geometry, samples, centers, clips, features):
+        import numpy as np
+        from scipy.ndimage import shift
+        from scipy.special import softmax
+        k = len(templates)
+        result = np.full((len(clips),33,k),-12.,dtype='f')
+        if not len(clips):
+            return result
+        # Denoise common transients and whiten in time and space.
+        common = np.median(clips,axis=-1)
+        bad = np.max(abs(common),axis=1) > 6*noise.std()
+        clips = clips.copy()
+        clips[bad] -= common[bad,:,None]
+        # Repair a single bipolar contact excursion when neighboring sites
+        # show little energy and the extreme channel dominates both phases.
+        hi, lo = clips.max(1), -clips.min(1)
+        swing = np.minimum(hi,lo)
+        m = swing.argmax(1)
+        for i in np.where((swing.max(1)>4*noise.std()) &
+                          (swing.max(1)>1.5*np.partition(swing,-2,axis=1)[:,-2]))[0]:
+            clips[i,:,m[i]] = np.median(clips[i],axis=1)
+        a = np.linalg.inv(np.linalg.cholesky(np.cov(noise.reshape(-1,16).T))).T
+        z = noise@a
+        rho = np.mean(z[:,:-1]*z[:,1:])
+        def white(x):
+            return (((x[:,1:]-rho*x[:,:-1])@a)/np.sqrt(1-rho**2)).astype('f')
+        x = white(clips)
+        scale = np.clip(np.median(abs(np.diff(x,axis=1)),axis=(1,2))/.96,.84,1.2)
+        # Template bank for smooth or abrupt axial translation.
+        ds = np.arange(-1.75,1.76,.25)
+        src = white(templates).reshape(k,59,8,2)
+        A = np.stack([shift(src,(0,0,d,0),order=3,mode='grid-constant') for d in ds],axis=1)
+        power = np.linalg.norm(A.reshape(k,len(ds),-1),axis=-1)
+        basis = A.reshape(k,len(ds),-1)/power[:,:,None]
+        def corr(x):
+            w = np.lib.stride_tricks.sliding_window_view(x[:,3:94],59,axis=1)
+            y = w.transpose(0,1,3,2).reshape(-1,944)@basis.reshape(-1,944).T
+            return y.reshape(len(x),33,k,len(ds))
+        scores = corr(x)
+        # Locally weighted drift votes with robust confidence saturation.
+        z = scores.max(axis=(1,2))
+        strength = np.clip((z.max(1)/scale-6)/4,0,1)
+        vote = softmax(3*z,axis=1)*strength[:,None]
+        dt = centers[:,None]-centers
+        density = np.exp(-.5*(dt/(samples*.035))**2)@vote
+        smoothing = np.exp(-.5*((ds[:,None]-ds)/.35)**2)
+        drift = ds[(density@smoothing).argmax(1)] if strength.sum() else np.zeros(len(x))
+        # Greedy multi-unit residual fitting with shrinkage toward normal amplitudes.
+        proposals=[]
+        idx=np.arange(len(x))
+        used=np.zeros((len(x),k),bool)
+        for _ in range(k):
+            height=scores.max(axis=1)
+            likelihood=.5*height.clip(min=0)**2
+            likelihood-=.5*((height-power)/np.hypot(1,power*.23))**2
+            likelihood-=.5*((ds-drift[idx,None,None])/.32)**2
+            likelihood[used[idx]]=-np.inf
+            i=np.arange(len(idx))
+            u,h=np.unravel_index(likelihood.reshape(len(idx),-1).argmax(1),power.shape)
+            p=scores[i,:,u,h].argmax(1)
+            value=likelihood[i,u,h]
+            z=height[i,u,h]
+            accept=(value>12.5*scale[idx]**2)&(z>5*scale[idx])
+            if not accept.any():
+                break
+            idx,u,h,p,value,z=[a[accept] for a in (idx,u,h,p,value,z)]
+            used[idx,u]=True
+            proposals.extend(zip(value,idx,u,p.clip(1,31)))
+            rows=idx[:,None],p[:,None]+3+np.arange(59)
+            x[rows]-=basis[u,h].reshape(-1,59,16)*z[:,None,None]
+            scores=corr(x[idx])
+        taken=np.zeros((k,samples),bool)
+        for q,i,u,p in sorted(proposals,reverse=True):
+            t=centers[i]+p-16
+            if not taken[u,t]:
+                taken[u,t-31:t+32]=True
+                result[i,p-1:p+2,u]=12.
+        return result

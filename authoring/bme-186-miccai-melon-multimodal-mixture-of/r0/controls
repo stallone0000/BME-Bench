@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+for i in nop standalone_bypass decoupled_or_static strong_competent_baseline adaptive_spline; do
+    ./run "$i" > "runs/$i" 2>&1
+    echo "$i"
+    tail -5 "runs/$i"
+done

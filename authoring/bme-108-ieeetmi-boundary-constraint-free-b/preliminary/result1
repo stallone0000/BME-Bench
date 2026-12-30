@@ -1,0 +1,23 @@
+g++ -std=c++17 -O3 -DNDEBUG -DEIGEN_USE_BLAS -I/usr/include/eigen3 -c src/ForceModel.cpp -o ForceModel.o
+src/ForceModel.cpp: In member function ‘void ForceDrivenRegistration::initialize()’:
+src/ForceModel.cpp:4:25: error: parse error in template argument list
+    4 |     auto& model = state.emplace<Inverse>();
+      |                         ^~~~~~~~~~~~~~~~
+src/ForceModel.cpp:4:41: error: no matching function for call to ‘std::any::emplace<<expression error> >()’
+    4 |     auto& model = state.emplace<Inverse>();
+      |                   ~~~~~~~~~~~~~~~~~~~~~~^~
+In file included from src/Engine.h:3,
+                 from src/Model.h:2,
+                 from src/ForceModel.cpp:1:
+/usr/include/c++/13/any:265:7: note: candidate: ‘template<class _Tp, class ... _Args> std::any::__emplace_t<typename std::decay<_Tp>::type, _Args ...> std::any::emplace(_Args&& ...)’
+  265 |       emplace(_Args&&... __args)
+      |       ^~~~~~~
+/usr/include/c++/13/any:265:7: note:   template argument deduction/substitution failed:
+src/ForceModel.cpp:4:41: error: template argument 1 is invalid
+    4 |     auto& model = state.emplace<Inverse>();
+      |                   ~~~~~~~~~~~~~~~~~~~~~~^~
+/usr/include/c++/13/any:276:7: note: candidate: ‘template<class _Tp, class _Up, class ... _Args> std::any::__emplace_t<typename std::decay<_Tp>::type, std::initializer_list<_Value>&, _Args&& ...> std::any::emplace(std::initializer_list<_Value>, _Args&& ...)’
+  276 |       emplace(initializer_list<_Up> __il, _Args&&... __args)
+      |       ^~~~~~~
+/usr/include/c++/13/any:276:7: note:   candidate expects at least 1 argument, 0 provided
+make: *** [Makefile:8: ForceModel.o] Error 1

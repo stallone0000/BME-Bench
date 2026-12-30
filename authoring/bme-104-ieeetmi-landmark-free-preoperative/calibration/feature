@@ -1,0 +1,32 @@
+        # Differentiate the projected descriptor field through the current ray hits.
+        select = frame['sample']
+        live = select[ok[select]]
+        vi = f[which[d>0][live]]
+        lam = bary[d>0][live]
+        pt = np.einsum('ij,ijk->ik',lam,p[vi])
+        feat = frame['src'][vi]
+        feat0 = np.einsum('ij,ijk->ik',lam,feat)
+        leng = np.linalg.norm(feat0,axis=1)
+        feat0 /= leng[:,None]
+        obs = frame['dst'][ok[select]]
+        dot = (obs*feat0).sum(1)
+        # Geometry with coordinates relative to the first vertex and camera ray.
+        D = np.concatenate([p[vi[:,1:]]-p[vi[:,:1]],rays[live,None]],1)
+        # Tangent map for unit descriptors.
+        A = feat[:,1:]-feat[:,:1]
+        A -= np.einsum('ijk,ik->ij',A,feat0)[:,:,None]*feat0[:,None]
+        A /= leng[:,None,None]
+        G = np.linalg.inv(D)[:,:,:2] @ A
+        # First two singular modes span the feature gradients.
+        u,sv,vh = np.linalg.svd(G,full_matrices=False)
+        g = u.transpose(0,2,1)[:,:2] * np.minimum(sv[:,:2,None],.55)
+        rr = np.einsum('ijk,ik->ij',vh[:,:2],obs-feat0)
+        ww = (np.clip((dot-.28)/.38,0,1)**2)*46
+        JJ = np.empty((len(g),2,J.shape[1]))
+        JJ[:,:,:3] = np.cross((pt-t)[:,None],g)
+        JJ[:,:,3:6] = g
+        JJ[:,:,6] = 0.
+        JJ[:,:,7:] = np.einsum('ijk,ikl->ijl',g@r,np.einsum('ij,ijkl->ikl',lam,B[vi]))
+        J2 = JJ.reshape(-1,J.shape[1])
+        H += J2.T@(J2*ww.repeat(2)[:,None])
+        rhs -= J2.T@(ww[:,None]*rr).ravel()

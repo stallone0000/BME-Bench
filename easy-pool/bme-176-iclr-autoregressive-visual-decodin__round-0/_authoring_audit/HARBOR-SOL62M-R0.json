@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-176-iclr-autoregressive-visual-decodin",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T05:02:43+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-176-iclr-autoregress-r0-a1-1798606737/bme-176-iclr-autoregressive-visu__mSkiAie",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 19,
+      "verifier_summary": ": {\n    \"pooled\": {\n      \"coord\": 0.66,\n      \"brier\": 0.385,\n      \"logloss\": 0.755,\n      \"contrast\": 0.416,\n      \"loc\": 0.48,\n      \"false\": 0.187\n    },\n    \"regime\": {\n      \"coord\": 0.705,\n      \"brier\": 0.459,\n      \"logloss\": 0.893,\n      \"contrast\": 0.438,\n      \"loc\": 0.509,\n      \"false\": 0.204\n    }\n  },\n  \"runtime_sec\": 37.933,\n  \"peak_rss_mib\": 772.15,\n  \"pooled_metrics\": {\n    \"coord\": 0.5109341504317612,\n    \"brier\": 0.3074029325634792,\n    \"logloss\": 0.6013766268827333,\n    \"contrast\": 0.31974590270048553,\n    \"loc\": 0.3835492569964494,\n    \"false\": 0.15132168210568672\n  }\n}",
+      "command_executions": 14,
+      "reasoning_output_tokens": 2542,
+      "solve_postmortem": "Total completed items: 3 agent messages, 7 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and inspect the frozen model, then implement the decoder and renderer and run the CPU smoke check.\n[msg 2] The acquisition model reduces to a small Gaussian problem per run. I’ll combine those results across all permitted event sequences so that a strong distractor response in one run can’t decide the target on its own.\n[msg 3] I’ll read the acquisition contract and inspect the frozen model, then implement the decoder and renderer and run the CPU smoke check.\n[msg 4] The acquisition model reduces to a small Gaussian problem per run. I’ll combine those results across all permitted event sequences so that a strong distractor response in one run can’t decide the target on its own.\n[msg 5] Implemented exact Bayesian event probabilities and run-zero conditional visual coordinates in [inverse.py](/workspace/inverse.py). The decoder combines all six recordings and accounts for overlapping responses, lead loss, nuisance modes, and correlated noise.\n\nImplemented all four cumulative contrast maps in [models/var_eeg.py](/workspace/models/var_eeg.py) using the frozen attention blocks and quantizer.\n\n`python3 smoke.py` passed. An independen\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la; rg --files'\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md; cat inverse.py calibration.py smoke.py; ls -la models; cat models/var_eeg.py; find / -name AGENTS.md 2>/dev/null | head -40'\n  [exit=0] /bin/bash -lc 'cat models/quant.py; cat models/basic_var.py; cat Dockerfile; python3 -m pip list | head -65'\n  [exit=0] /bin/bash -lc 'OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 python3 smoke.py'\n  [exit=0] /bin/bash -lc \"ls -la; find models -maxdepth 1 -type f -printf '%f %s\\\\n'\"\n  [exit=0] /bin/bash -lc \"OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY' from time import perf_counter import numpy as np import torch i\n  [exit=0] /bin/bash -lc \"OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY' import itertools import numpy as np from scipy.linalg import ch",
+      "elapsed_sec": 226.66,
+      "job_name": "bme-sol-bme-176-iclr-autoregress-r0-a1-1798606737",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

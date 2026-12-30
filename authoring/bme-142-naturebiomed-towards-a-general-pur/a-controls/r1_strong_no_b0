@@ -1,0 +1,23 @@
+#!/bin/bash
+set -eu
+cd /workspace
+# Strong causal joint GN ablation: full unified joint GN over (x, G, delta, B_nav) + 3-way robust screening, omitting B0/Jacobian (b0_basis=0)
+cp /solution/inverse.py /workspace/inverse_nob0.py
+python3 - <<'PYEOF'
+from pathlib import Path
+p = Path('/workspace/inverse_nob0.py')
+s = p.read_text()
+old = '    b0_basis = packet["b0_basis"]'
+new = '    b0_basis = np.zeros_like(packet["b0_basis"])'
+assert old in s
+p.write_text(s.replace(old, new))
+
+vp = Path('/workspace/volume.py')
+before = vp.read_bytes().split(b'    def forward_decoder(self, y, packet):', 1)[0]
+vp.write_bytes(before + (
+    b'    def forward_decoder(self, y, packet):\n'
+    b'        from inverse_nob0 import recover\n'
+    b'        fields = recover(y.numpy(), packet)\n'
+    b'        return self.patchify(torch.from_numpy(fields[:, None]).contiguous())\n'
+))
+PYEOF

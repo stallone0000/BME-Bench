@@ -1,0 +1,36 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 479B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/bmebench-base-physics-robotics:arm64
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context:
+#3 transferring context: 2B done
+#3 DONE 0.1s
+
+#4 [1/4] FROM docker.io/library/bmebench-base-physics-robotics:arm64
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 1.82MB 0.1s done
+#5 DONE 0.2s
+
+#6 [2/4] WORKDIR /workspace
+#6 CACHED
+
+#7 [3/4] COPY . /workspace/
+#7 DONE 0.2s
+
+#8 [4/4] RUN mkdir -p cpp/build /opt/rig && g++ -O3 -std=c++17 -pthread -fPIC -shared -Icpp/include cpp/src/*.cpp -o cpp/build/libwbc.so &&     cp -r wbc cpp coefficients.bin /opt/rig/ && python3 smoke.py
+#8 5.122 interface OK
+#8 DONE 5.3s
+
+#9 exporting to image
+#9 exporting layers 0.1s done
+#9 writing image sha256:5a43181607580c748d474d0057a93faeb5775b6c92659051b8910679447f61a0 done
+#9 naming to docker.io/library/bmebench-a-bme-118-icra-a-synergistic-framework-for-l:r1 0.0s done
+#9 DONE 0.2s

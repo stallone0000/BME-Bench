@@ -1,0 +1,231 @@
+{
+  "counts": {
+    "total": 22,
+    "pass": 5,
+    "fail": 17
+  },
+  "reward": 0.0,
+  "runtime_sec": 6.389,
+  "peak_rss_mib": 529.18,
+  "pooled_metrics": {},
+  "cohort_metrics": {
+    "calib_web_1": {
+      "diff_u": 0.08759140821209525,
+      "log_p_edit": 0.17327627450141128,
+      "log_p_other": 0.017077953213464166,
+      "contrast": 0.06476937885234527,
+      "calib": 0.022567704807650555
+    },
+    "hetero_mixed_1": {
+      "diff_u": 0.07859856001293475,
+      "log_p_edit": 0.17325599463350339,
+      "log_p_other": 0.01830716378063801,
+      "contrast": 0.06610420414707419,
+      "calib": 0.019675904050436833
+    }
+  },
+  "families": {
+    "contract_and_integrity": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "boundary_and_invariance": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "pooled_aliquot_deconvolution": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "overlapping_calibration_web": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "long_horizon_propagation": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "correlated_multichannel_stress": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "heteroscedastic_mixed_precision": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "confounded_block_calibration": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "pooled_study_sla": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "resource_budget": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "static_integrity",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": "Frozen model.py regions and panel.npz verified intact"
+    },
+    {
+      "name": "load_model_and_hook",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": "Loaded once, frozen float64 CPU, hook attached"
+    },
+    {
+      "name": "boundary_t2_probe",
+      "family": "boundary_and_invariance",
+      "passed": true,
+      "detail": "T=2 OK (rows=8,8, err=0.00e+00)"
+    },
+    {
+      "name": "fresh_process_determinism",
+      "family": "boundary_and_invariance",
+      "passed": true,
+      "detail": "Fresh-process determinism verified (dv=0.0e+00, ds=0.0e+00, dp=0.0e+00)"
+    },
+    {
+      "name": "pooled_aliquot_1",
+      "family": "pooled_aliquot_deconvolution",
+      "passed": false,
+      "detail": "Hard check failed: simulate values outside [0.2, 4.0]: [0.210796, 7.44605]; simulate values outside [0.2, 4.0]: [0.311171, 4.24951]; OK"
+    },
+    {
+      "name": "pooled_aliquot_2",
+      "family": "pooled_aliquot_deconvolution",
+      "passed": false,
+      "detail": "Hard check failed: simulate values outside [0.2, 4.0]: [0.156053, 9.62559]; OK; OK"
+    },
+    {
+      "name": "calib_web_1",
+      "family": "overlapping_calibration_web",
+      "passed": false,
+      "detail": "Cohort SLA exceeded: diff_u=0.087591>0.0398, log_p_edit=0.173276>0.0272, log_p_other=0.017078>0.00255, contrast=0.064769>0.01295, calib=0.022568>0.00965",
+      "metrics": {
+        "diff_u": 0.08759140821209525,
+        "log_p_edit": 0.17327627450141128,
+        "log_p_other": 0.017077953213464166,
+        "contrast": 0.06476937885234527,
+        "calib": 0.022567704807650555
+      }
+    },
+    {
+      "name": "calib_web_2",
+      "family": "overlapping_calibration_web",
+      "passed": false,
+      "detail": "Hard check failed: simulate values outside [0.2, 4.0]: [0.183848, 7.49923]; OK; OK"
+    },
+    {
+      "name": "long_horizon_1",
+      "family": "long_horizon_propagation",
+      "passed": false,
+      "detail": "Hard check failed: simulate values outside [0.2, 4.0]: [0.139817, 9.55231]; simulate values outside [0.2, 4.0]: [0.268921, 4.80852]; OK"
+    },
+    {
+      "name": "long_horizon_2",
+      "family": "long_horizon_propagation",
+      "passed": false,
+      "detail": "Hard check failed: simulate values outside [0.2, 4.0]: [0.0766949, 9.83799]; OK; OK"
+    },
+    {
+      "name": "corr_multich_1",
+      "family": "correlated_multichannel_stress",
+      "passed": false,
+      "detail": "Hard check failed: simulate values outside [0.2, 4.0]: [0.160299, 6.35173]; OK; OK"
+    },
+    {
+      "name": "corr_multich_2",
+      "family": "correlated_multichannel_stress",
+      "passed": false,
+      "detail": "Hard check failed: simulate values outside [0.2, 4.0]: [0.16737, 5.96563]; simulate values outside [0.2, 4.0]: [0.189504, 3.78881]; OK"
+    },
+    {
+      "name": "hetero_mixed_1",
+      "family": "heteroscedastic_mixed_precision",
+      "passed": false,
+      "detail": "Cohort SLA exceeded: diff_u=0.078599>0.0398, log_p_edit=0.173256>0.0272, log_p_other=0.018307>0.00255, contrast=0.066104>0.01295, calib=0.019676>0.00965",
+      "metrics": {
+        "diff_u": 0.07859856001293475,
+        "log_p_edit": 0.17325599463350339,
+        "log_p_other": 0.01830716378063801,
+        "contrast": 0.06610420414707419,
+        "calib": 0.019675904050436833
+      }
+    },
+    {
+      "name": "hetero_mixed_2",
+      "family": "heteroscedastic_mixed_precision",
+      "passed": false,
+      "detail": "Hard check failed: simulate values outside [0.2, 4.0]: [0.172629, 8.91561]; OK; OK"
+    },
+    {
+      "name": "confounded_blk_1",
+      "family": "confounded_block_calibration",
+      "passed": false,
+      "detail": "Hard check failed: simulate values outside [0.2, 4.0]: [0.218199, 6.04848]; OK; OK"
+    },
+    {
+      "name": "confounded_blk_2",
+      "family": "confounded_block_calibration",
+      "passed": false,
+      "detail": "Hard check failed: simulate values outside [0.2, 4.0]: [0.17248, 6.98809]; OK; OK"
+    },
+    {
+      "name": "pooled_diff_u",
+      "family": "pooled_study_sla",
+      "passed": false,
+      "detail": "Skipped due to earlier hard check failure"
+    },
+    {
+      "name": "pooled_log_p_edit",
+      "family": "pooled_study_sla",
+      "passed": false,
+      "detail": "Skipped due to earlier hard check failure"
+    },
+    {
+      "name": "pooled_log_p_other",
+      "family": "pooled_study_sla",
+      "passed": false,
+      "detail": "Skipped due to earlier hard check failure"
+    },
+    {
+      "name": "pooled_contrast",
+      "family": "pooled_study_sla",
+      "passed": false,
+      "detail": "Skipped due to earlier hard check failure"
+    },
+    {
+      "name": "pooled_calib",
+      "family": "pooled_study_sla",
+      "passed": false,
+      "detail": "Skipped due to earlier hard check failure"
+    },
+    {
+      "name": "memory_budget_rss",
+      "family": "resource_budget",
+      "passed": true,
+      "detail": "Peak RSS 529.2 MiB <= 3072.0 MiB",
+      "metrics": {
+        "peak_rss_mib": 529.18,
+        "limit_mib": 3072.0
+      }
+    }
+  ]
+}

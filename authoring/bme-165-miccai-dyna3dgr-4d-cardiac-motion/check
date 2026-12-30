@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$a/../../tasks/$id
+out="$a/runs/r1/$1"
+mkdir -p "$out"
+tests="$a/runs/r1/frozen/tests"
+if [[ $1 = original ]]; then tests="$a/../../easy-pool/${id}__round-0/tests"; fi
+docker run --rm ${BENCH_CPUS:+--cpuset-cpus="$BENCH_CPUS"} --cpus=2 --memory=4096m --memory-swap=4096m --network none \
+  -v "$out:/logs/verifier" -v "$tests:/verify:ro" \
+  -v "$a/a-controls/$2:/control:ro" -v "$t/solution:/solution:ro" \
+  bmebench-a-$id:r1 bash -euc '
+  cp -r /verify /tests
+  chmod 700 /tests
+  if [[ "$1" == "oracle" ]]; then
+    bash /solution/solve.sh
+  else
+    bash /control/install.sh
+  fi
+  sha256sum motion.py discretize_grid.cpp > /logs/verifier/sources
+  if [[ "$2" != "" ]]; then sed -i "s/^SEED = [0-9]*/SEED = $2/" /tests/generator.py; fi
+  bash /tests/test.sh
+  cat /logs/verifier/reward.txt
+  cat /sys/fs/cgroup/memory.peak > /logs/verifier/memory.bytes
+  cat /sys/fs/cgroup/cpu.stat > /logs/verifier/cpu.stat
+' _ "$2" "${3:-}"

@@ -1,0 +1,25 @@
+# Role A repair and release measurements
+
+## What changed
+
+The frozen B suite is preserved at round3/regression. It matches b-controls/blind3/frozen.sha256. An offline rerun with the original image contents reproduced Cauchy 91/91 (round3/reproduction.json). Its largest relative error increase was too small for a fair change of limits. Restoring the old suite was also inadequate.
+
+The new 12 calibration maneuvers require inference of a common subframe sampling pattern from two asynchronous instruments and partially visible tissue markers. A load-dependent multiplexer error can select the complementary phase on one tool, with gain loss and pickup. Both tools can plausibly agree with different timings. At least one reaction vector is present without this fault at each exposure. Detections must generalize to an independent drive with rotated thread, different inertias and a repeating clock. Scoring uses raw full-field midpoint checks, then exposure-integrated impulses and moments, raw tissue motion, raw final strain-related deformation and both normalized parameter groups. Even a perfect clock cannot compensate for incorrect raw transfer or tissue and interface estimates.
+
+Preload repeatability is a synthetic model of calibration uncertainty. Fixed hidden changes of 1.064–1.736% and 0.266–0.434% of the respective parameter widths separate calibration and target in the tissue and interface groups. The full uncertainty is included in the measured errors below. No subtraction, score offsets, relative advantage over controls or oracle-dependent grading. These are simulator tolerances without a patient safety interpretation.
+
+## Physical execution
+
+The hot path is the extracted host solver in engine.cpp and core. Each of 512 particles visits the quadratic 27-node stencil on a 16³ grid, carries a finite-deformation gradient and advances its own fading stress. Active nodes query the finite arc and the closest segment of the driven strand. The reference eliminates shared nodal velocities and solves for both twists, returning impulses to tissue. The observer recomputes the opposite linear and angular reactions and enforces the final relative velocity law on every call, including numerical sensitivities. The fixed gather advances positions and deformation gradients. See PROVENANCE.md for equation and release mappings.
+
+The independent reference binary in b-controls/blind3/ref supplies clean calibration, midpoint and replay fields. The oracle infers integer shifts from the acquisition edges, fits ten constitutive and interface parameters jointly with all exposure phases, and projects out sensor drift and frame registration. It also re-evaluates competing tool-specific phase fits using their transverse residuals and robust drift estimates. This prevents the common clock estimate from remaining near a faulty readout during local optimization. Oracle inputs consist exclusively of public data passed to the compiled solver.
+
+The protocol specifies frame origin, units, pressure and impulse conventions, sample ordering, prehistory, phase repetition, reaction signs, angular reference, dropout precedence, load ranking ties, stencil boundaries, segment ties, clock edges and scoring reductions. The only smoke fixture is a one-particle, one-frame interface exercise. Starter and reference both pass it. All fixed source digests and the public anonymity inventory were regenerated.
+
+## Validation design
+
+The frozen panels use separate seed ranges for new acquisitions and sensor errors, marker draws, parameter perturbations and replay speed variations. They share the twelve physical protocol strata, nominal specimen families, preload directions, replay geometry and nominal drive directions. This checks repeat acquisitions within those strata. It does not establish a guarantee for arbitrary new phantoms. The 12 strata cross three acquisition lengths and four sensor noise scales with 36–80 replay frames, needle masses from 8 to 41 mg and relaxation times from 0.240 to 0.564 ms. The second instrument is 4 mg heavier during replay. Only five to nine markers are visible per frame.
+
+From round3 use bash gen.sh with an empty output directory name and seed 4287701 or 8042781 to regenerate the JSON data, then compare against echo and fresh respectively. The final scoring scripts are in the task tests and fresh. The pre-holdout manifest locks algorithm and ceilings. The envelope audit adjusted the free speed description to cover the analytic bound of the blended drive. No changes to oracle, score rules or thresholds were made from holdout results.
+
+Run python3 audit.py final fresh and python3 verify.py final fresh, then bash batch.sh and python3 report.py. The runner builds only the authorized dev tag, uses offline disposable Docker containers with two CPUs and 3 GiB and mounts the evaluation files read-only. Remove the dev image after verification. All paths below are relative to round3 unless indicated. The final logs supersede the exploratory runs.

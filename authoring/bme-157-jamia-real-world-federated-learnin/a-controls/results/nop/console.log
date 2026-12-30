@@ -1,0 +1,63 @@
+/usr/local/lib/python3.12/dist-packages/monai/metrics/surface_dice.py:278: UserWarning: the prediction of class 2 is all 0, this may result in nan/inf distance.
+  (edges_pred, edges_gt), (distances_pred_gt, distances_gt_pred), areas = get_edge_surface_distance(  # type: ignore
+/usr/local/lib/python3.12/dist-packages/monai/metrics/surface_dice.py:278: UserWarning: the ground truth of class 3 is all 0, this may result in nan/inf distance.
+  (edges_pred, edges_gt), (distances_pred_gt, distances_gt_pred), areas = get_edge_surface_distance(  # type: ignore
+/usr/local/lib/python3.12/dist-packages/monai/metrics/hausdorff_distance.py:229: UserWarning: the prediction of class 2 is all 0, this may result in nan/inf distance.
+  _, distances, _ = get_edge_surface_distance(
+/usr/local/lib/python3.12/dist-packages/monai/metrics/hausdorff_distance.py:229: UserWarning: the ground truth of class 3 is all 0, this may result in nan/inf distance.
+  _, distances, _ = get_edge_surface_distance(
+network_1 {'overlap': 0.9946363508597534, 'safety': 0.964962766956136, 'occupancy': 0.9968410861842772, 'epe': 1.6003756385832508, 'strain': 0.04772765315289565, 'hu': 246.12843068002198}
+network_2 {'overlap': 0.9837088413676608, 'safety': 0.964378583164185, 'occupancy': 0.9887946914224064, 'epe': 1.5768528398307948, 'strain': 0.04879680275141717, 'hu': 246.40942976881203}
+network_3 {'overlap': 1.0, 'safety': 0.9667565139263252, 'occupancy': 1.0, 'epe': 1.6035018642830463, 'strain': 0.04996020128854969, 'hu': 248.0675965081528}
+Traceback (most recent call last):
+  File "/tests/verify_all.py", line 727, in run_all_regimes_and_checks
+    res = sealed_run(
+          ^^^^^^^^^^^
+  File "/tests/verify_all.py", line 670, in sealed_run
+    return runner.run_three_scenario_benchmark(reg_dir,*args,**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/runtime/experiment_runner.py", line 245, in run_three_scenario_benchmark
+    rep = validate_and_harmonize_site(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/nnunet_pipeline/seg_check.py", line 162, in validate_and_harmonize_site
+    base_img = nib.load(str(ct_files[0]))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/nibabel/loadsave.py", line 119, in load
+    raise ImageFileError(msg)
+nibabel.filebasedimages.ImageFileError: File /tmp/fedrad_grader.SEqlIX/fedrad_verify_pni2fswr/regimes/network_4/sites/SITE_1/train_raw/SITE_1_bad_corrupt_ct/ct/image.nii.gz is not a gzip file
+network_5 {'overlap': 1.0, 'safety': 0.9667565139263252, 'occupancy': 1.0, 'epe': 1.5482702960175798, 'strain': 0.04792772277158377, 'hu': 248.64127109153821}
+Traceback (most recent call last):
+  File "/tests/verify_all.py", line 727, in run_all_regimes_and_checks
+    res = sealed_run(
+          ^^^^^^^^^^^
+  File "/tests/verify_all.py", line 670, in sealed_run
+    return runner.run_three_scenario_benchmark(reg_dir,*args,**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/runtime/experiment_runner.py", line 245, in run_three_scenario_benchmark
+    rep = validate_and_harmonize_site(
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/fedrad/nnunet_pipeline/seg_check.py", line 177, in validate_and_harmonize_site
+    merged_mask = np.maximum(merged_mask, arr)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: operands could not be broadcast together with shapes (17,24,24) (15,22,22) 
+VERIFIER DONE: reward=0.0 pass=3/20 elapsed=93.71s
+  [PASS] F1_integrity_antibypass::local_backend_sha256_intact
+  [FAIL] F2_unit_contracts::unit_seg_check_harmonization_quarantine
+  [FAIL] F2_unit_contracts::unit_dice_evaluation_and_ranking
+  [FAIL] F2_unit_contracts::unit_ensemble_model_combinations
+  [FAIL] F2_unit_contracts::unit_fed_dc_derangement_and_fed_avg_safety
+  [FAIL] F2_unit_contracts::unit_round_minus2_fingerprint_accuracy_and_privacy
+  [FAIL] F3_deployment::network_1
+  [FAIL] F3_deployment::network_2
+  [FAIL] F3_deployment::network_3
+  [FAIL] F3_deployment::network_4
+  [FAIL] F3_deployment::network_5
+  [FAIL] F3_deployment::network_6
+  [FAIL] F4_dual_locks::overlap
+  [FAIL] F4_dual_locks::safety
+  [FAIL] F4_dual_locks::occupancy
+  [FAIL] F4_dual_locks::epe
+  [FAIL] F4_dual_locks::strain
+  [FAIL] F4_dual_locks::hu
+  [PASS] F1_integrity_antibypass::determinism_repeat_run_bit_exact
+  [PASS] F1_integrity_antibypass::resource_peak_ram_budget

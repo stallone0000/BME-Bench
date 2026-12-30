@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-115-ieeejbhi-dbconformer-dual-branch-c",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-29T20:25:47+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-115-ieeejbhi-dbconfo-r0-a1-1798575083/bme-115-ieeejbhi-dbconformer-dua__4LsUizG",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 82,
+      "verifier_summary": "654776607,\n      \"limit\": 0.0196\n    },\n    {\n      \"family\": \"pooled\",\n      \"name\": \"all/temporal\",\n      \"pass\": true,\n      \"value\": 0.053658047453436906,\n      \"limit\": 0.083\n    },\n    {\n      \"family\": \"pooled\",\n      \"name\": \"all/weights\",\n      \"pass\": true,\n      \"value\": 1.6581997517768655e-05,\n      \"limit\": 3.2e-05\n    },\n    {\n      \"family\": \"pooled\",\n      \"name\": \"all/margin\",\n      \"pass\": true,\n      \"value\": 0.12594129985406233,\n      \"limit\": 0.162\n    },\n    {\n      \"family\": \"integration\",\n      \"name\": \"memory\",\n      \"pass\": true\n    }\n  ],\n  \"peak_bytes\": 1230401536\n}",
+      "command_executions": 62,
+      "reasoning_output_tokens": 17579,
+      "solve_postmortem": "Total completed items: 5 agent messages, 31 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and inspect the decoder, then implement the input path and check recovery quality separately from the smoke test.\n[msg 2] The smoke test passes with all three telemetry outputs. I’ll now test the recovery on synthetic windows with known clean signals, including cases where the entire cap drops out.\n[msg 3] The recovery now fits the scalp signal and contact electronics jointly, using the supplied spatial modes and Fourier band. Synthetic checks show that burst-aware weighting improves recovery. Long gaps and prolonged contact loss still produce the largest errors.\n[msg 4] The implementation passes the smoke test, and the calibrated files match their original hashes. I’ll verify the covariance update and telemetry against independent calculations across consecutive windows.\n[msg 5] Implemented robust EEG recovery and chronological whitening in [alignment.py](/workspace/alignment.py). Updated [decoder.py](/workspace/decoder.py) to return temporal states, electrode pooling weights, and raw logits from the calibrated graph. `blocks.py` and `calibration.bin` remain byte-identical.\n\n`python3 smoke.py` and independent six-window integration checks passed. Three synthetic recovery scenarios met all six fidelity limits. A harsher c\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=128] /bin/bash -lc \"ls -la; rg --files --hidden -g '\"'!**/.git/**'\"' | head -80; git status --short\"\n  [exit=0] /bin/bash -lc 'cat alignment.py decoder.py smoke.py'\n  [exit=0] /bin/bash -lc \"cat blocks.py; sha256sum blocks.py calibration.bin; python3 -c 'import scipy;print(scipy.__version__)'\"\n  [exit=0] /bin/bash -lc \"cat NOTICE.md; python3 -c 'import numpy as n; print(n.__version__); n.show_config()'; lscpu | head -18\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p = Path('decoder.py') p.write_text(p.read_text().replace('return x_fused, out', 'return x_temporal, attn_weights.squeeze(-\n  [exit=0] /bin/bash -lc \"cat > /tmp/test_monitor.py <<'PY' import time import numpy as np import torch from pathlib import Path from alignment import Stream from decoder import Monitor  torc\n  [exit=0] /bin/bash -lc \"sed '/start = time.monotonic()/,\"'$d'\"' /tmp/test_monitor.py > /tmp/diagnose_monitor.py cat >> /tmp/diagnose_monitor.py <<'PY' import alignment as al rng = np.random\n  [exit=0] /bin/bash -lc \"cp alignment.py /tmp/alignment_v1.py python3 - <<'PY' from pathlib import Path p=Path('alignment.py') s=p.read_text().replace('(12 * signal_scale**2)', '(2 * signal_\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' s=open('/tmp/diagnose_monitor.py').read().replace(\\\"'    for iteration in range(11):', '''    for iteration in range(14):'''\\\",\\\"'    for iteration \n  [exit=0] /bin/bash -lc \"cp alignment.py /tmp/alignment_v2.py python3 - <<'PY' from pathlib import Path p=Path('alignment.py') s=p.read_text().replace('[3., 5., 5.]','[3., 6., 6.]').replace(\n  [exit=0] /bin/bash -lc \"sed 's/y\\\\[c,s:s+length\\\\] += rng.uniform(-24,24) \\\\* np.hanning(length)/y[c,s:s+length] += 0 * rng.uniform(-24,24) * np.hanning(length)/' /tmp/test_monitor.py > /tm\n  [exit=0] /bin/bash -lc \"cp alignment.py /tmp/alignment_v3.py python3 - <<'PY' from pathlib import Path p=Path('alignment.py') s=p.read_text().replace('range(18)', 'range(23)').replace('iter\n  [exit=0] /bin/bash -lc \"cp alignment.py /tmp/",
+      "elapsed_sec": 864.15,
+      "job_name": "bme-sol-bme-115-ieeejbhi-dbconfo-r0-a1-1798575083",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

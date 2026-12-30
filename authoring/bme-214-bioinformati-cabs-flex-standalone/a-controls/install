@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd /workspace
+sed -i '/# EDIT BELOW/q' trajectory.py
+# Edit each file separately, including on non-GNU sed.
+sed -i '/# EDIT BELOW/q' cluster.py
+cat /solution/profiles.inc >> trajectory.py
+cat "/audit/a-controls/$1.inc" >> cluster.py
+if [ "$1" != decoupled_or_static ]; then
+    sed -n '/^SCALE =/,/^def eliminate/{ /^def eliminate/!p; }' /solution/reduce.inc >> cluster.py
+fi

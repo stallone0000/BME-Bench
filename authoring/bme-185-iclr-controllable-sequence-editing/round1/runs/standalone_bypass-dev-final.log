@@ -1,0 +1,63 @@
+Traceback (most recent call last):
+  File "/tests/verify_submission.py", line 287, in <module>
+    if sys.argv[1]=='worker': worker()
+                              ^^^^^^^^
+  File "/tests/verify_submission.py", line 176, in worker
+    require(rows[0]>=n*t,f'{key} activation saw {rows[0]} of {n*t} required rows')
+  File "/tests/verify_submission.py", line 147, in require
+    if not ok: raise RuntimeError(msg)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: P activation saw 0 of 8 required rows
+Traceback (most recent call last):
+  File "/tests/verify_submission.py", line 250, in main
+    a=run(0,True)
+      ^^^^^^^^^^^
+  File "/tests/verify_submission.py", line 222, in run
+    sim=request(dict(b,committed=v))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify_submission.py", line 210, in request
+    require(answer is not None,'worker exited before returning output')
+  File "/tests/verify_submission.py", line 147, in require
+    if not ok: raise RuntimeError(msg)
+               ^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: worker exited before returning output
+{
+  "counts": {
+    "total": 2,
+    "pass": 1,
+    "fail": 1
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "probe": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "integrity",
+      "family": "integrity",
+      "passed": true,
+      "detail": "frozen regions and checkpoint",
+      "metrics": {}
+    },
+    {
+      "name": "execution",
+      "family": "probe",
+      "passed": false,
+      "detail": "RuntimeError('worker exited before returning output')",
+      "metrics": {}
+    }
+  ],
+  "runtime_sec": 2.928131753578782
+}
+reward=0.0
+peak=645214208
+elapsed_ns=5605263903

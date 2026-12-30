@@ -1,0 +1,33 @@
+import sys,wall,numpy as np,ctypes as ct
+from pathlib import Path
+from types import SimpleNamespace
+T=Path(sys.argv[1])
+exec((T/'tests/workloads.py').read_text().replace('121370',sys.argv[2] if len(sys.argv)>2 else '121370')+'')
+v=(T/'tests/verify.py').read_text()
+exec(v[v.index('def fields'):v.index('start="""')])
+def require(ok,msg):
+ assert ok,msg
+w=SimpleNamespace(_lib=ct.CDLL(str(Path(__file__).with_name("ref.so"))))
+w._lib.audit.argtypes=[ct.c_int,ct.c_double,ct.c_double,wall._arr,ct.c_double,wall._arr,wall._arr]
+exec((T/'solution/fit.py').read_text().replace('wall._lib.profile','w._lib.audit'))
+def measure(c,m):
+ n=c['n']
+ fine=dict(c,n=2*n)
+ ref=fields(w,fine,m,wall.sweep(fine,m,loads))
+ ref[3]=ref[3][:,1::2]
+ for k in (2,4,5):
+    ref[k]=ref[k].reshape(8,n,4).mean(axis=2)
+ def score(z):
+    pred=fields(w,c,z,wall.sweep(c,z,loads))
+    for k in (2,4,5):
+        pred[k]=pred[k].reshape(8,n,2).mean(axis=2)
+    return np.array([np.mean(abs(u/v-1 if k<2 else u-v)) for k,(u,v) in enumerate(zip(pred,ref))])
+ return np.array([score(m),score(transfer(c,m))])
+out=[]
+np.set_printoptions(precision=3,suppress=True)
+for i in range(12):
+ c,m=specimen(i,wall)
+ out.append(measure(c,m))
+a,b=np.array(out).transpose(1,0,2)
+print('raw',a*1e6,'projected',b*1e6,'ratios',b/a,sep='\n')
+for x in [a,b,b/a]:print(np.stack([x.mean(0),x.max(0)])*(1e6 if x.max()<1 else 1))

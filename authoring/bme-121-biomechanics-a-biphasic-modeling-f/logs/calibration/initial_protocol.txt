@@ -1,0 +1,44 @@
+names=['thick_soft','thick_coupled','thin_coupled','thin_weak',
+       'steep_weak','steep_coupled','dry_stiff','dry_soft',
+       'compliant_coupled','compliant_wet','stiff_wide','stiff_narrow']
+
+SEED = 387451
+
+def specimen(i):
+    A,h,n,*m=bank[i]
+    rng=np.random.default_rng(SEED+i)
+    # Stratify by wall shape. Vary size, stiffness, conductivity and loading.
+    size=rng.uniform(max(.90,.25/A,.08/h),min(1.10,.40/A,.16/h))
+    c=dict(a0=A*size,b0=(A+h)*size,n=n)
+    gain=rng.uniform(.96,1.015)
+    m[0]*=gain
+    m[1]*=gain
+    m[6]=rng.uniform(.0014,.0049)
+    trace=np.random.default_rng(157900+i)
+    p=(np.linspace(1.35,18.45,15)+trace.uniform(-.31,.31,15))*gain
+    if i%3:
+        trace.shuffle(p)
+    sigma=np.array([.00040,.00085,.005,.000090,.00043])
+    ps=[.065,.076,.06,.058,.08,.055][i//2]*gain
+    # Fixed normalized instrument traces, independent random polarity.
+    z=trace.normal(size=(15,6))*rng.choice([-1,1])
+    if rng.integers(2):
+        p,z=p[::-1],z[::-1]
+    obs=fields(c,m,p)[0]+sigma*z[:,:5]
+    d,e=rng.uniform([-.008,-.006],[.008,.006])
+    obs[:,:2]+=(d+e*np.linspace(-1,1,15))[:,None]
+    # Loss of registration in two separated pressure bands.
+    idx=p.argsort()
+    faults=idx[[1,2,11,12] if i%2 else [3,4,10,11]]
+    direction=rng.choice([-1,1])*np.array([1,-1,1,1,-1])
+    obs[faults]+=direction*sigma*rng.uniform(10,19,(4,5))
+    readings=obs.tolist()
+    for j in faults:
+        readings[j][rng.integers(2,5)]=None
+    for j in idx[[6,8]]:
+        readings[j][2+i%3]=None
+    c.update(pressure=(p+ps*z[:,5].clip(-2.8,2.8)).tolist(),
+             sigma=sigma.tolist(),p_std=ps,readings=readings)
+    loads=[.95*gain,2.,4.*gain,7.*gain,10.*gain,14.*gain,18.*gain,21.6*gain]
+    return c,loads,fields(c,m,loads)
+

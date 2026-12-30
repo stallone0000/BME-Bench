@@ -1,0 +1,22 @@
+{
+  "task_id": "bme-165-miccai-dyna3dgr-4d-cardiac-motion",
+  "subdomain": "T03_MIC",
+  "stack": "imaging-gpu",
+  "status": "needs_b_repair",
+  "gate_mode": "sol62_medium_x1",
+  "difficulty_label": null,
+  "score": null,
+  "round": 0,
+  "harbor_oracle_reward": 1.0,
+  "harbor_nop_reward": 0.0,
+  "harbor_solver_reward": 0.0,
+  "real_systems_verified": true,
+  "anonymity_clean": true,
+  "gpu_required": false,
+  "difficulty_gate_valid": false,
+  "blockers": [
+    "UNCONTRACTED GRADER CHECK / FALSE-NEGATIVE BUG in tests/grader.py (lines 253-260, F7_native_kernel_exactness::native_library_used_in_fit): requires both `render_calls >= 12` AND `backward_calls >= 12` inside `motion.fit(case, lib)`. Neither instruction.md nor environment/CONTRACT.md requires `motion.fit` to call `lib.backward`; the contract only requires preserving the C ABI (`render`, `backward`), extending `discretize_grid.cpp`, and passing exact forward/backward verification on all fitted frames. In trial bme-165-miccai-dyna3dgr-4d-cardi__bUB8FW4, gpt-6.2-sol medium genuinely implemented an exact `backward` kernel in discretize_grid.cpp (passing the rotated-Gaussian probe at max_ratio=1.33e-7 and all 84 fitted frames at max_ratio=4.39e-7) AND genuinely used the compiled native library on the critical path (1,890 `lib.render` calls plus a custom C++ `linearize` Gauss-Newton Jacobian kernel built on `compute_intensity_forward_kernel` from `grid.hpp`). It passed 20/21 checks—clearing all 12 hidden sequences across R1-R6, all 5 pooled ceilings with +41.85% to +73.99% headroom (outperforming the L-BFGS oracle on all 5 axes), determinism (0.0), and memory budget (358.59 MiB)—failing ONLY `native_library_used_in_fit` because `backward_calls == 0`.",
+    "Role B must fix `native_library_used_in_fit` in tests/grader.py (e.g., check `render_calls >= n_seqs`, which still rejects pure-Python bypasses like ctrl2_standalone_bypass where render_calls=0, without penalizing legitimate C++ Gauss-Newton extensions in discretize_grid.cpp that do not invoke `lib.backward` inside `fit`), re-verify controls and Harbor oracle/nop receipts, and re-run the sol62_medium_x1 difficulty gate. Note: once this grader bug is fixed, gpt-6.2-sol medium will likely solve 1/1 on current difficulty (clearing all 5 pooled axes by 41.85%-73.99%), so subsequent Role A difficulty hardening will likely be required after the re-gate."
+  ],
+  "verified_utc": "2026-12-30T03:18:00Z"
+}

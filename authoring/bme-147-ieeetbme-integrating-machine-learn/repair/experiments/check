@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+for i in {1..90};do
+ if [[ $(find "$1" -name gt.npz |wc -l) == 16 ]]; then ./run "$2" /sol_ro/solve.sh "$1";exit;fi
+ sleep 2
+done
+exit 1

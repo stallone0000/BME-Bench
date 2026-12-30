@@ -1,0 +1,4 @@
+#!/bin/bash
+cd "$(dirname "$0")"
+t=$PWD/../../tasks/${PWD##*/}
+docker run --rm --network none --memory=3g --cpus=2 -v "$t":/bench:ro -v "$PWD/diagnose.py":/diagnose.py:ro -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 -e PYTHONPATH=/bench/tests:/bench/solution:/bench/environment bmebench-base-neuro-signal:arm64 python3 -B /diagnose.py

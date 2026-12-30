@@ -1,0 +1,65 @@
+        # Work in a co-moving frame, transporting the polar charts explicitly.
+        basis=np.stack([np.sin(angle),np.cos(angle)],-1)
+        def transport(x,shift):
+            points=x[...,None]*basis-shift[:,None,None,:]
+            az=np.arctan2(points[...,0],points[...,1])
+            radius=np.linalg.norm(points,axis=-1)
+            out=np.empty_like(x)
+            for i in range(T):
+                for j in range(2):
+                    out[i,j]=np.interp(angle,az[i,j],radius[i,j],period=2*np.pi)
+            return out
+        shift=(x.mean(axis=1)@basis)/36.
+        x=transport(x,shift)
+        coords=[uv+c[:,None,None] for c in centers+shift]
+        profile=np.stack([map_coordinates(im.astype(float),xy,order=3,mode='nearest')
+                          for im,xy in zip(image,coords)])
+        from scipy.special import ndtr
+        def sample(offset,base):
+            ind=np.broadcast_to(np.clip((base[...,None]+offset)/dr,0,len(grid)-1),
+                                (T,72,len(offset)))
+            lo=ind.astype(int)
+            w=ind-lo
+            return (np.take_along_axis(profile,lo,-1)*(1-w)+
+                    np.take_along_axis(profile,np.minimum(lo+1,len(grid)-1),-1)*w)
+        # Estimate a shading field from reliable blood pool and wall samples.
+        # The low harmonics for intensity need not match those for deformation.
+        def lowpass(a,sig):
+            return gaussian_filter(a,(.85,sig),mode='wrap')
+        def shade_fit(samples,sig):
+            sm=lowpass(samples,sig)
+            for i in range(3):
+                weights=1/(1+((samples-sm)/14)**2)
+                sm=lowpass(weights*samples,sig)/lowpass(weights,sig)
+            return sm
+        freq=(np.minimum(w,T-w))
+        def regularize(z):
+            f=np.fft.rfft2(z,axes=(0,2))
+            a=f.mean(axis=1)
+            b=(f[:,1]-f[:,0])*.5
+            a/=1+.08*(k/5)**8+.07*(freq/2)**6*np.where(k==1,.0001,1)
+            b/=1+.13*(k/3.5)**6+.11*(freq/2)**6
+            return np.fft.irfft2(np.stack([a-b,a+b],1),axes=(0,2))
+        # Joint partial-volume likelihood. Estimate the effective blur and
+        # downweight tissue dropouts by their pre-edge signal and fit residual.
+        u=np.arange(-3.,3.1,.5)
+        for iteration in range(16):
+            i,o=x[:,0],x[:,1]
+            blood=shade_fit(sample(np.arange(-8,-4,.5),i).mean(-1),4)
+            mid=sample(np.array([-.5,0,.5]),.5*(i+o)).mean(-1)
+            wall=shade_fit(mid,2.6)
+            outside=shade_fit(sample(np.arange(3.,5.,.5),o).mean(-1),1.6)
+            edge=np.stack([sample(u,i),sample(u,o)],1)
+            contrast=np.stack([blood-wall,outside-wall],1)
+            direction=np.array([-1,1])[None,:,None,None]
+            sig=1.2
+            model=wall[:,None,:,None]+contrast[...,None]*ndtr(direction*u/sig)
+            error=edge-model
+            weights=1/(1+(error/21)**2)
+            der=-direction*contrast[...,None]*np.exp(-.5*(u/sig)**2)/(sig*np.sqrt(2*np.pi))
+            step=(weights*error*der).sum(-1)/((weights*der**2).sum(-1)+150.)
+            rel=np.minimum(1.,np.maximum(0,contrast)/35.)
+            rel[:,0]*=1/(1+(np.minimum(error[:,0,:,:5].mean(-1),0)/21.)**2)
+            rel/=1+(step/1.4)**2
+            x=regularize(x+rel*step)
+        x=transport(x,-shift)

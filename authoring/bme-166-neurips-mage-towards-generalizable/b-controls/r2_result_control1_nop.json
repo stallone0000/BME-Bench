@@ -1,0 +1,76 @@
+{
+  "reward": 0.0,
+  "report": {
+    "counts": {
+      "total": 7,
+      "pass": 5,
+      "fail": 2
+    },
+    "families": {
+      "integrity_and_anti_bypass": {
+        "total": 5,
+        "pass": 5,
+        "fail": 0
+      },
+      "determinism_and_instrument_isolation": {
+        "total": 2,
+        "pass": 0,
+        "fail": 2
+      }
+    },
+    "cases": [
+      {
+        "family": "integrity_and_anti_bypass",
+        "name": "file_hash_instrument.py",
+        "status": "pass",
+        "detail": "exact match"
+      },
+      {
+        "family": "integrity_and_anti_bypass",
+        "name": "file_hash_layout.json",
+        "status": "pass",
+        "detail": "exact match"
+      },
+      {
+        "family": "integrity_and_anti_bypass",
+        "name": "file_hash_frozen.bin",
+        "status": "pass",
+        "detail": "exact match"
+      },
+      {
+        "family": "integrity_and_anti_bypass",
+        "name": "backbone_prefix_exact",
+        "status": "pass",
+        "detail": "byte-identical through receiver marker"
+      },
+      {
+        "family": "integrity_and_anti_bypass",
+        "name": "worker_startup",
+        "status": "pass",
+        "detail": "isolated worker initialized"
+      },
+      {
+        "family": "determinism_and_instrument_isolation",
+        "name": "prefix_hard_and_integrity",
+        "status": "fail",
+        "detail": "run0 ep0 failed: recover_exception Traceback (most recent call last):\n  File \"/tests/worker.py\", line 181, in main\n    y = device.patch_embed.recover(received, indices, side, sigma)\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/backbone.py\", line 1023, in recover\n    raise NotImplementedError(\""
+      },
+      {
+        "family": "determinism_and_instrument_isolation",
+        "name": "exact_determinism_and_zero_leakage",
+        "status": "fail",
+        "detail": "skipped due to prefix failure"
+      }
+    ],
+    "summary": {
+      "per_recording_ppm": {},
+      "per_period_ratios": {},
+      "pooled_ppm": {},
+      "worst_recording_ppm": {},
+      "max_period_ratio": {},
+      "max_call_sec": 0.0,
+      "peak_rss_mib": 502.19921875,
+      "total_elapsed_sec": 0.8787321629934013
+    }
+  }
+}

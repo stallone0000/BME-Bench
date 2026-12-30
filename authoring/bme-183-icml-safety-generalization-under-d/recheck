@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$0")
+name=$1
+if [ "$name" = ref ]; then setup='bash /solution/solve.sh'; else setup="bash /controls/$name/install.sh"; fi
+"$a/run" "$setup; time SUITE_SEED=$2 bash /tests/test.sh; cat /logs/verifier/reward.txt" > "$a/logs/$3" 2>&1
+tail -n 10 "$a/logs/$3"

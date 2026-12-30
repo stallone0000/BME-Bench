@@ -1,0 +1,642 @@
+{
+  "counts": {
+    "total": 18,
+    "pass": 3,
+    "fail": 15
+  },
+  "reward": 0.0,
+  "total_elapsed_sec": 482.69,
+  "families": {
+    "ffd_and_integration": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "irregular_respiratory": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "transients_and_multimode": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "biomech_shear_compression": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "geometry_halffan_shortscan": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "sparse_nonuniform_acquisition": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "lowdose_defective_detector": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "pooled_clinical_sla": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "anti_bypass_determinism_resources": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    }
+  },
+  "pooled": {
+    "vol_rmse_e3": {
+      "mean": 4.082887666920821,
+      "threshold": 1.87,
+      "worst": 4.868405818939209,
+      "ceiling": 2.16,
+      "worst_headroom_pct": -125.39,
+      "headroom_pct": -118.34
+    },
+    "moving_dssim": {
+      "mean": 0.4534394529958566,
+      "threshold": 0.203,
+      "worst": 0.5551396533846855,
+      "ceiling": 0.247,
+      "worst_headroom_pct": -124.75,
+      "headroom_pct": -123.37
+    },
+    "heldout_proj_nrmse_pct": {
+      "mean": 14.116863071918488,
+      "threshold": 1.9,
+      "worst": 16.848937511444092,
+      "ceiling": 2.29,
+      "worst_headroom_pct": -635.76,
+      "headroom_pct": -642.99
+    },
+    "tracking_mm": {
+      "mean": 5.463981032371521,
+      "threshold": 2.47,
+      "worst": 6.665398645401001,
+      "ceiling": 3.5,
+      "worst_headroom_pct": -90.44,
+      "headroom_pct": -121.21
+    },
+    "jac_det_mae": {
+      "mean": 0.11584682141741116,
+      "threshold": 0.0545,
+      "worst": 0.1636623591184616,
+      "ceiling": 0.076,
+      "worst_headroom_pct": -115.35,
+      "headroom_pct": -112.56
+    }
+  },
+  "cases": [
+    {
+      "id": "ffd_exact_bspline_and_jacobian",
+      "family": "ffd_and_integration",
+      "passed": true,
+      "elapsed_sec": 0.766,
+      "metrics": {
+        "max_disp_err": 3.8241904174590724e-08,
+        "max_jac_err": 1.9316210142505952e-07,
+        "lin_err": 2.2351741790771484e-08,
+        "lin_k_err": 4.470348358154297e-08
+      }
+    },
+    {
+      "id": "ffd_cuda_autograd",
+      "family": "ffd_and_integration",
+      "passed": true,
+      "elapsed_sec": 0.379,
+      "metrics": {
+        "rel_grad_ctrl": 0.00014014974704163586,
+        "rel_grad_pts": 8.291887865357113e-05
+      }
+    },
+    {
+      "id": "gaussian_model_render_query_cuda",
+      "family": "ffd_and_integration",
+      "passed": true,
+      "elapsed_sec": 1.885,
+      "metrics": {
+        "cov_diff": 2.2351741790771484e-08,
+        "v_grid_grad_norm": 0.0003172220604028553
+      }
+    },
+    {
+      "id": "R01_amp_mod_drift",
+      "family": "irregular_respiratory",
+      "passed": false,
+      "elapsed_sec": 24.692,
+      "cli_sec": 21.361,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 5.020254445075988,
+        "vol_rmse_e3": 3.897599011659622,
+        "moving_dssim": 0.4310758337378502,
+        "heldout_proj_nrmse_pct": 13.93742831548055,
+        "dvf_epe_mm": 4.742651462554932,
+        "tumor_tre_mm": 6.5933380126953125,
+        "jac_det_mae": 0.09760819375514984,
+        "min_jac_det": 0.7236,
+        "max_jac_det": 1.3369,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 6523,
+        "ffd_calls": 16,
+        "transport_renders": 2240,
+        "peak_rss_gib": 2.04,
+        "gt_max_disp_mm": 16.77
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=3.8976 > ceiling 2.1600",
+        "moving_dssim=0.4311 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=13.9374 > ceiling 2.2900",
+        "tracking_mm=5.0203 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.0976 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "R02_hysteresis_out_of_phase",
+      "family": "irregular_respiratory",
+      "passed": false,
+      "elapsed_sec": 32.174,
+      "cli_sec": 29.342,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 5.382521486282348,
+        "vol_rmse_e3": 4.089578360319138,
+        "moving_dssim": 0.4453216642141342,
+        "heldout_proj_nrmse_pct": 15.729291598002115,
+        "dvf_epe_mm": 5.22600793838501,
+        "tumor_tre_mm": 6.2694315910339355,
+        "jac_det_mae": 0.12055013328790665,
+        "min_jac_det": 0.8082,
+        "max_jac_det": 1.3676,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 3e-06,
+        "n_gaussians": 6615,
+        "ffd_calls": 16,
+        "transport_renders": 2240,
+        "peak_rss_gib": 2.042,
+        "gt_max_disp_mm": 15.23
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=4.0896 > ceiling 2.1600",
+        "moving_dssim=0.4453 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=15.7293 > ceiling 2.2900",
+        "tracking_mm=5.3825 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.1206 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "R03_deep_inhale_transient",
+      "family": "transients_and_multimode",
+      "passed": false,
+      "elapsed_sec": 30.183,
+      "cli_sec": 23.635,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 5.9303802967071535,
+        "vol_rmse_e3": 4.123777508735657,
+        "moving_dssim": 0.44785428792238235,
+        "heldout_proj_nrmse_pct": 13.909170627593994,
+        "dvf_epe_mm": 5.736083507537842,
+        "tumor_tre_mm": 7.031395435333252,
+        "jac_det_mae": 0.1339731365442276,
+        "min_jac_det": 0.7398,
+        "max_jac_det": 1.3093,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 3e-06,
+        "n_gaussians": 7400,
+        "ffd_calls": 16,
+        "transport_renders": 2400,
+        "peak_rss_gib": 2.043,
+        "gt_max_disp_mm": 22.41
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=4.1238 > ceiling 2.1600",
+        "moving_dssim=0.4479 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=13.9092 > ceiling 2.2900",
+        "tracking_mm=5.9304 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.1340 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "R04_cardiac_respiratory_3mode",
+      "family": "transients_and_multimode",
+      "passed": false,
+      "elapsed_sec": 23.137,
+      "cli_sec": 17.769,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 5.759744620323181,
+        "vol_rmse_e3": 3.9115282893180847,
+        "moving_dssim": 0.4321497827768326,
+        "heldout_proj_nrmse_pct": 14.880128542582193,
+        "dvf_epe_mm": 5.467318534851074,
+        "tumor_tre_mm": 7.416825771331787,
+        "jac_det_mae": 0.12234830856323242,
+        "min_jac_det": 0.7704,
+        "max_jac_det": 1.3913,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 3e-06,
+        "n_gaussians": 6586,
+        "ffd_calls": 16,
+        "transport_renders": 2560,
+        "peak_rss_gib": 2.044,
+        "gt_max_disp_mm": 14.84
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=3.9115 > ceiling 2.1600",
+        "moving_dssim=0.4321 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=14.8801 > ceiling 2.2900",
+        "tracking_mm=5.7597 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.1223 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "R05_strong_lung_compression",
+      "family": "biomech_shear_compression",
+      "passed": false,
+      "elapsed_sec": 34.487,
+      "cli_sec": 29.581,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 6.200766086578369,
+        "vol_rmse_e3": 4.0734803378582,
+        "moving_dssim": 0.48464185744524,
+        "heldout_proj_nrmse_pct": 14.257503827412924,
+        "dvf_epe_mm": 6.014736652374268,
+        "tumor_tre_mm": 7.254932880401611,
+        "jac_det_mae": 0.1636623591184616,
+        "min_jac_det": 0.6871,
+        "max_jac_det": 1.5177,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 4e-06,
+        "n_gaussians": 7400,
+        "ffd_calls": 16,
+        "transport_renders": 2240,
+        "peak_rss_gib": 2.044,
+        "gt_max_disp_mm": 19.03
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=4.0735 > ceiling 2.1600",
+        "moving_dssim=0.4846 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=14.2575 > ceiling 2.2900",
+        "tracking_mm=6.2008 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.1637 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "R06_diaphragm_shear_sliding",
+      "family": "biomech_shear_compression",
+      "passed": false,
+      "elapsed_sec": 30.707,
+      "cli_sec": 25.746,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 5.191984629631042,
+        "vol_rmse_e3": 3.796948730945587,
+        "moving_dssim": 0.41901732236146927,
+        "heldout_proj_nrmse_pct": 12.024172703425089,
+        "dvf_epe_mm": 5.0793538093566895,
+        "tumor_tre_mm": 5.830225944519043,
+        "jac_det_mae": 0.1137438639998436,
+        "min_jac_det": 0.7987,
+        "max_jac_det": 1.4215,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 6519,
+        "ffd_calls": 16,
+        "transport_renders": 2240,
+        "peak_rss_gib": 2.044,
+        "gt_max_disp_mm": 16.63
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=3.7969 > ceiling 2.1600",
+        "moving_dssim=0.4190 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=12.0242 > ceiling 2.2900",
+        "tracking_mm=5.1920 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.1137 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "R07_displaced_halffan",
+      "family": "geometry_halffan_shortscan",
+      "passed": false,
+      "elapsed_sec": 32.893,
+      "cli_sec": 27.119,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 4.776011228561401,
+        "vol_rmse_e3": 3.727161705493927,
+        "moving_dssim": 0.42689261585474014,
+        "heldout_proj_nrmse_pct": 12.793422857920328,
+        "dvf_epe_mm": 4.48952054977417,
+        "tumor_tre_mm": 6.399458408355713,
+        "jac_det_mae": 0.08087056130170822,
+        "min_jac_det": 0.8063,
+        "max_jac_det": 1.2792,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 7400,
+        "ffd_calls": 16,
+        "transport_renders": 2400,
+        "peak_rss_gib": 2.044,
+        "gt_max_disp_mm": 14.62
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=3.7272 > ceiling 2.1600",
+        "moving_dssim=0.4269 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=12.7934 > ceiling 2.2900",
+        "tracking_mm=4.7760 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.0809 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "R08_shortscan_limited_arc",
+      "family": "geometry_halffan_shortscan",
+      "passed": false,
+      "elapsed_sec": 43.913,
+      "cli_sec": 38.233,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 4.475343251228332,
+        "vol_rmse_e3": 4.063116669654846,
+        "moving_dssim": 0.46406519412994385,
+        "heldout_proj_nrmse_pct": 13.775333722432455,
+        "dvf_epe_mm": 4.404609680175781,
+        "tumor_tre_mm": 4.876166820526123,
+        "jac_det_mae": 0.09670227020978928,
+        "min_jac_det": 0.7986,
+        "max_jac_det": 1.3856,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 6898,
+        "ffd_calls": 16,
+        "transport_renders": 2080,
+        "peak_rss_gib": 2.044,
+        "gt_max_disp_mm": 14.82
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=4.0631 > ceiling 2.1600",
+        "moving_dssim=0.4641 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=13.7753 > ceiling 2.2900",
+        "tracking_mm=4.4753 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.0967 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "R09_sparse_42views",
+      "family": "sparse_nonuniform_acquisition",
+      "passed": false,
+      "elapsed_sec": 37.245,
+      "cli_sec": 32.681,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 5.602857160568237,
+        "vol_rmse_e3": 4.273638665676117,
+        "moving_dssim": 0.4527590870857239,
+        "heldout_proj_nrmse_pct": 16.848937511444092,
+        "dvf_epe_mm": 5.309797286987305,
+        "tumor_tre_mm": 7.2635297775268555,
+        "jac_det_mae": 0.11517859995365143,
+        "min_jac_det": 0.7633,
+        "max_jac_det": 1.4073,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 4e-06,
+        "n_gaussians": 6490,
+        "ffd_calls": 16,
+        "transport_renders": 1680,
+        "peak_rss_gib": 2.044,
+        "gt_max_disp_mm": 14.92
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=4.2736 > ceiling 2.1600",
+        "moving_dssim=0.4528 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=16.8489 > ceiling 2.2900",
+        "tracking_mm=5.6029 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.1152 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "R10_nonuniform_timestamps_halffan",
+      "family": "sparse_nonuniform_acquisition",
+      "passed": false,
+      "elapsed_sec": 44.879,
+      "cli_sec": 38.33,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 5.390683555603027,
+        "vol_rmse_e3": 4.209661066532135,
+        "moving_dssim": 0.4524216279387474,
+        "heldout_proj_nrmse_pct": 12.25009298324585,
+        "dvf_epe_mm": 5.043915271759033,
+        "tumor_tre_mm": 7.355703830718994,
+        "jac_det_mae": 0.1000233069062233,
+        "min_jac_det": 0.8448,
+        "max_jac_det": 1.3662,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 7400,
+        "ffd_calls": 16,
+        "transport_renders": 2160,
+        "peak_rss_gib": 2.044,
+        "gt_max_disp_mm": 18.33
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=4.2097 > ceiling 2.1600",
+        "moving_dssim=0.4524 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=12.2501 > ceiling 2.2900",
+        "tracking_mm=5.3907 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.1000 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "R11_lowdose_quantum_noise",
+      "family": "lowdose_defective_detector",
+      "passed": false,
+      "elapsed_sec": 39.951,
+      "cli_sec": 34.62,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 5.171826982498169,
+        "vol_rmse_e3": 3.959755837917328,
+        "moving_dssim": 0.4299345090985298,
+        "heldout_proj_nrmse_pct": 12.742947578430176,
+        "dvf_epe_mm": 4.959322929382324,
+        "tumor_tre_mm": 6.376016616821289,
+        "jac_det_mae": 0.11156860738992691,
+        "min_jac_det": 0.7418,
+        "max_jac_det": 1.383,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 3e-06,
+        "n_gaussians": 6560,
+        "ffd_calls": 16,
+        "transport_renders": 2320,
+        "peak_rss_gib": 2.044,
+        "gt_max_disp_mm": 13.38
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=3.9598 > ceiling 2.1600",
+        "moving_dssim=0.4299 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=12.7429 > ceiling 2.2900",
+        "tracking_mm=5.1718 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.1116 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "R12_defective_stripes_combined",
+      "family": "lowdose_defective_detector",
+      "passed": false,
+      "elapsed_sec": 42.231,
+      "cli_sec": 38.458,
+      "metrics": {
+        "preview_mae": null,
+        "tracking_mm": 6.665398645401001,
+        "vol_rmse_e3": 4.868405818939209,
+        "moving_dssim": 0.5551396533846855,
+        "heldout_proj_nrmse_pct": 16.253926595052082,
+        "dvf_epe_mm": 6.47477912902832,
+        "tumor_tre_mm": 7.745575904846191,
+        "jac_det_mae": 0.13393251597881317,
+        "min_jac_det": 0.7479,
+        "max_jac_det": 1.5419,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 4e-06,
+        "n_gaussians": 6492,
+        "ffd_calls": 16,
+        "transport_renders": 2320,
+        "peak_rss_gib": 2.044,
+        "gt_max_disp_mm": 15.88
+      },
+      "failures": [
+        "Live panel failed: NotImplementedError: Implement the live panel state.",
+        "vol_rmse_e3=4.8684 > ceiling 2.1600",
+        "moving_dssim=0.5551 > ceiling 0.2470",
+        "heldout_proj_nrmse_pct=16.2539 > ceiling 2.2900",
+        "tracking_mm=6.6654 > ceiling 3.5000",
+        "Missing or nonfinite preview_mae",
+        "jac_det_mae=0.1339 > ceiling 0.0760"
+      ]
+    },
+    {
+      "id": "pooled_12_regime_sla_gate",
+      "family": "pooled_clinical_sla",
+      "passed": false,
+      "metrics": {
+        "vol_rmse_e3": {
+          "mean": 4.082887666920821,
+          "threshold": 1.87,
+          "worst": 4.868405818939209,
+          "ceiling": 2.16,
+          "worst_headroom_pct": -125.39,
+          "headroom_pct": -118.34
+        },
+        "moving_dssim": {
+          "mean": 0.4534394529958566,
+          "threshold": 0.203,
+          "worst": 0.5551396533846855,
+          "ceiling": 0.247,
+          "worst_headroom_pct": -124.75,
+          "headroom_pct": -123.37
+        },
+        "heldout_proj_nrmse_pct": {
+          "mean": 14.116863071918488,
+          "threshold": 1.9,
+          "worst": 16.848937511444092,
+          "ceiling": 2.29,
+          "worst_headroom_pct": -635.76,
+          "headroom_pct": -642.99
+        },
+        "tracking_mm": {
+          "mean": 5.463981032371521,
+          "threshold": 2.47,
+          "worst": 6.665398645401001,
+          "ceiling": 3.5,
+          "worst_headroom_pct": -90.44,
+          "headroom_pct": -121.21
+        },
+        "jac_det_mae": {
+          "mean": 0.11584682141741116,
+          "threshold": 0.0545,
+          "worst": 0.1636623591184616,
+          "ceiling": 0.076,
+          "worst_headroom_pct": -115.35,
+          "headroom_pct": -112.56
+        }
+      },
+      "failures": [
+        "pooled vol_rmse_e3=4.0829 > 1.8700",
+        "pooled moving_dssim=0.4534 > 0.2030",
+        "pooled heldout_proj_nrmse_pct=14.1169 > 1.9000",
+        "pooled tracking_mm=5.4640 > 2.4700",
+        "Missing or nonfinite preview_mae",
+        "pooled jac_det_mae=0.1158 > 0.0545"
+      ]
+    },
+    {
+      "id": "determinism_and_edge_queries",
+      "family": "anti_bypass_determinism_resources",
+      "passed": false,
+      "elapsed_sec": 62.244,
+      "error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/cbct4d_verifier_hZPDug/cbct4d_verify_rgvyi6v1/R01_amp_mod_drift/out/panel.npz'"
+    },
+    {
+      "id": "anti_bypass_and_memory_budget",
+      "family": "anti_bypass_determinism_resources",
+      "passed": false,
+      "elapsed_sec": 0.0,
+      "metrics": {
+        "peak_subprocess_rss_gib": 2.044,
+        "eval_peak_vram_gib": 1.936,
+        "cli_peak_vram_gib": 0.179,
+        "total_mem_est_gib": 3.98,
+        "ffd_all_ok": true
+      },
+      "failures": [
+        "RSS + GPU 3.980 GiB > 3.0 GiB"
+      ]
+    }
+  ]
+}

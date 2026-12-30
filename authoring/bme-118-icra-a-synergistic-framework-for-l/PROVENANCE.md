@@ -1,0 +1,36 @@
+# Private source record
+
+Mohammadreza Kasaei, Farshid Alambeigi and Mohsen Khadem. “A Synergistic Framework for Learning Shape Estimation and Shape-Aware Whole-Body Control Policy for Continuum Robots.” IEEE International Conference on Robotics and Automation (ICRA), 2025. Citation per repository README and seed. Full text read from paper.txt (arXiv:2501.03859v4, 20 February 2025), https://arxiv.org/pdf/2501.03859.pdf. No DOI in seed.
+
+Official repository https://github.com/sirglab/wholebodycontrol_ctr at 9dadd176fc985b619ce66505308f44bfc6e8c7a5 (verified with git rev-parse HEAD). README and pyproject declare MIT. No standalone LICENSE or source copyright line found. The three links in this directory refer to the original prefetch.
+
+| Paper | Implementation at that commit |
+|---|---|
+| II.A, Fig. 1, coupled observation and bounded actuation | scripts/evaluate_control.py closed_loop and cpp/src/closed_loop.cpp main pass predicted points, measured tip, q and goal to the policy before advancing the physical robot. |
+| II.B (1)–(3) frame, tangent, curvature and segment continuation | cpp/include/wbc/cosserat.hpp Robot, Loads, Solution and cpp/src/cosserat.cpp rhs, integrate, constant_curvature implement position via the frame tangent, continuous frame across segments, distributed and tip force, stiffness and two cable integrals per segment. Use the code's tangent interpretation of (3). |
+| II.B (4)–(9) IVP and boundary data | cpp/src/solvers.cpp shoot_newton, shoot_lm solve cable residuals for base curvatures, cpp/src/capi.cpp solve_one, wbc_solve_batch and wbc/cosserat.py CosseratRobot.shape expose loaded truth. wbc/shape_node.py prior_curvature, _rhs, forward and cpp/src/nn.cpp ShapeNode::rhs/forward implement separate learned base correction and augmented derivatives with normalized segment RK4 (the repo does not use Table I fixed-Adams or batch masking). |
+| II.B (10), Table I, III.A Table II | scripts/train_shape.py dataset/errors and wbc/config.py set shape supervision, geometry mismatch, actuation box and sampling. scripts/export_models.py and trainedModel/wbc_models.bin provide the deployable three-segment shape and policy parameters. |
+| II.C (11)–(12), Table I | wbc/control_node.py downsample/ControlNODE.forward/rollout_loss, scripts/train_control.py sample_batch, cpp/src/nn.cpp downsample, ControlNode::act. Ten body samples, tip feedback and goal discrepancy, bounded tanh outputs. Tracking, action and shape changes, terminal term, optional clearance hinge in repo vs 1 cm binary example in III.A. |
+| III Figs. 2–4, Tables II–III, IV Figs. 5–6 and Table IV, V comparison | wbc/trajectories.py, scripts/evaluate_control.py goals_for, closed_loop, jacobian_open_loop, min_distance, cpp/src/closed_loop.cpp. Simulated three-section tracking, turns, obstacle and payload response with noisy tip feedback. Physical camera and 5–20 g tests are motivation only. No human or hardware data. |
+
+Benchmark changes include calibration, variable loads, limited drive speed and response, sparse observations, moving exclusion zones, pre-update shape error, and hard whole-backbone clearance. These are simulator extensions, not claims about the paper's results or clinical safety.
+
+## Vendoring and execution
+
+The task vendors cpp/src/{cosserat,solvers}.cpp and trainedModel/wbc_models.bin (as coefficients.bin) byte-for-byte. C++ model identifiers are neutralized to Backbone and Servo, remaining cpp headers, nn.cpp and capi.cpp have comment and naming edits. wbc/cosserat.py retains the batch binding with a single-thread default and a new correction hook. wbc/config.py retains the physical constants. wbc/control_node.py is a small deployment adaptation of downsample and the bounded forward interface using NumPy and the exported C++ network instead of a duplicate torch model. wbc/runtime.py binds the exported networks. The test motion generator in tests/motion.py implements custom analytic paths based on the evaluation regimes, including radial and crossing trajectories. It does not import the upstream trajectory module. The two exclusion regions move at different depths with varying radial separation and azimuth. The controller has preview of both. The closed loop adapts the upstream evaluation to separate worker and plant processes. No training scripts or upstream result fixtures are shipped.
+
+## Repair verification
+
+Rechecked the pinned commit and compared the two physical kernels and coefficient file byte for byte. The private plant in tests/check.py calls Firmware.predict, Firmware.drive and CosseratRobot.shape every tick. These call the deployed Backbone::forward, Servo::act and solve_one through the C interface. The scored body corresponds to the current state. Clearance, tip tracking and exposure use the state after actuation. The benchmark augments the deployment with its own load observer and constrained preview controller in the reference solution.
+
+## Round 1 verification
+
+Rechecked commit 9dadd176fc985b619ce66505308f44bfc6e8c7a5 and compared cpp/src/cosserat.cpp, cpp/src/solvers.cpp and the 1,768,639-byte deployed coefficient file with the prefetched checkout. All are identical. The current verifier files are tests/phantom.py, grade.py, worker.py and test.sh. Earlier check.py and motion.py references describe superseded implementations.
+
+The added coupled guide displacement, delayed relaxation, pointing task, temperature filter, accumulated exposure and expanding clearance allowance are benchmark phantom models. The temperature equation represents attenuated heating from a fixed-power shaft with first-order cooling. The accumulated squared excess above a temperature threshold is an engineering exposure index in normalized units. Neither a clinical thermal dose law nor a tissue-injury calibration is assumed. The equations operate directly on segment distances of the upstream physical solution. The pointing objective is derived from the same solution. The current setpoint is duplicated across the legacy slots so the original winning submission can run unchanged while receiving no subsequent samples.
+
+## Round 2 verification
+
+Reconfirmed commit 9dadd176fc985b619ce66505308f44bfc6e8c7a5 in the local checkout. Byte comparisons passed for cpp/src/cosserat.cpp, cpp/src/solvers.cpp and the export trainedModel/wbc_models.bin against environment/coefficients.bin. The unmodified loaded rod integration and boundary solvers, renamed exported shape network and servo, and the batch binding remain active in every trial. tests/plant.py and tests/grade.py supersede the old private simulator. The shape and control hooks still operate on the original deployed networks and rod geometry.
+
+The command queue, installed speed and travel limits, two moving sleeves, relaxing offsets, normalized work, linked heat reservoirs, temperature/exposure-dependent take-up and scoring rules are additions for this benchmark. The local reaction is an empirical effective-input correction applied before the next rod solve. It does not represent a new continuum contact solver. The normalized exposure model and displacement caps are engineering assumptions for a simulated bench. They have no clinical calibration. The signed-excitation audit in r2/check.py evaluates the equations independently against both qualification suites.

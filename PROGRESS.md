@@ -1,0 +1,874 @@
+- 2026-12-29T19:50:05+00:00 | bme-v1 | claim bme-101-cvpr-phase-net-physics-grounded-ha [neuro-signal/T01_BSP] (CVPR 2026) repo=https://github.com/alex036225/phasenet
+- 2026-12-29T19:50:07+00:00 | bme-v1 | claim bme-102-miccai-fusion-e2pulse-a-multimodal [imaging-gpu/T02_BIIP_TECH] (MICCAI 2026) repo=https://github.com/fengqianiqan/fusion_e2pulse
+- 2026-12-29T19:50:09+00:00 | bme-v1 | claim bme-103-ieeetpami-physmle-generalizable-an [physics-robotics/T06_CPS] (IEEE TPAMI 2025) repo=https://github.com/wjulyw/physmle
+- 2026-12-29T19:50:11+00:00 | bme-v1 | claim bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] (IEEE TMI 2025) repo=https://github.com/junzastar/self-p2ir
+- 2026-12-29T19:50:13+00:00 | bme-v1 | claim bme-105-nature-scalable-near-real-time-bay [compbio-gpu/T05_CSB] (Nature 2026) repo=https://github.com/broadinstitute/delphy
+- 2026-12-29T19:50:20+00:00 | bme-v1 | claim bme-106-journalofneu-e-sort-empowering-end [neuro-signal/T07_NRE] (Journal of Neural Engineering 2025) repo=https://github.com/lucashancef/e-sort
+- 2026-12-29T19:50:23+00:00 | bme-v1 | claim bme-107-icra-ms-rppg-multi-spectral-state [neuro-signal/T08_BSWS] (ICRA 2026) repo=https://github.com/ziiho08/ms-rppg
+- 2026-12-29T19:50:25+00:00 | bme-v1 | claim bme-108-ieeetmi-boundary-constraint-free-b [physics-robotics/T09_BRB] (IEEE TMI 2025) repo=https://github.com/zixinyang9109/bcf-fem
+- 2026-12-29T19:50:27+00:00 | bme-v1 | claim bme-109-physicsinmed-proton-arc-therapy-pl [physics-robotics/T10_TDST] (Physics in Medicine & Biology 2025) repo=https://github.com/raysearchlabs/arctrajectoryoptimizationmethod
+- 2026-12-29T19:50:29+00:00 | bme-v1 | claim bme-110-naturemedici-a-reasoning-large-lan [neuro-signal/T11_BHI] (Nature Medicine 2026) repo=https://github.com/sczzz3/radar
+- 2026-12-29T19:50:39+00:00 | bme-v1 | claim bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] (IEEE TMI 2026) repo=https://github.com/graeme-lee/cdpir
+- 2026-12-29T19:50:41+00:00 | bme-v1 | claim bme-112-medicalimage-modetv2-gpu-accelerat [imaging-gpu/T03_MIC] (Medical Image Analysis 2025) repo=https://github.com/zax130/modetv2
+- 2026-12-29T19:50:43+00:00 | bme-v1 | claim bme-113-cell-perturb-multimodal-a-platform [compbio-gpu/T05_CSB] (Cell 2025) repo=https://github.com/weallen/invivomultimodalperturbation
+- 2026-12-29T19:50:45+00:00 | bme-v1 | claim bme-114-ieeetmi-morphinet-a-graph-subdivis [physics-robotics/T06_CPS] (IEEE TMI 2026) repo=https://github.com/malikteng/morphinetv2
+- 2026-12-29T19:50:47+00:00 | bme-v1 | claim bme-115-ieeejbhi-dbconformer-dual-branch-c [neuro-signal/T07_NRE] (IEEE JBHI 2025) repo=https://github.com/wzwvv/dbconformer
+- 2026-12-29T19:51:50+00:00 | bme-v1 | bme-110-naturemedici-a-reasoning-large-lan [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: RaDaR diagnosis requires an external 32B checkpoint (README.md lines 108–112). Even 4-bit weights alone ne
+- 2026-12-29T19:51:53+00:00 | bme-v1 | claim bme-116-naturemedici-a-clinical-multimodal [neuro-signal/T11_BHI] (Nature Medicine 2026) repo=https://github.com/baiyang4/evlf
+- 2026-12-29T19:53:17+00:00 | bme-v1 | bme-116-naturemedici-a-clinical-multimodal [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: No checkpoints are bundled. SFT/demo/run_demo.sh requires InternVL3-8B in BF16 (~14.9 GiB for backbone wei
+- 2026-12-29T19:53:22+00:00 | bme-v1 | claim bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] (npj Digital Medicine 2026) repo=https://github.com/sxr3015/braincsd
+- 2026-12-29T20:00:06+00:00 | bme-v1 | bme-103-ieeetpami-physmle-generalizable-an [physics-robotics/T06_CPS] A-new DONE (597.0s) -> ready_for_b
+- 2026-12-29T20:01:16+00:00 | bme-v1 | bme-108-ieeetmi-boundary-constraint-free-b [physics-robotics/T09_BRB] A-new DONE (651.0s) -> ready_for_b
+- 2026-12-29T20:01:49+00:00 | bme-v1 | bme-105-nature-scalable-near-real-time-bay [compbio-gpu/T05_CSB] A-new DONE (696.1s) -> ready_for_b
+- 2026-12-29T20:01:50+00:00 | bme-v1 | bme-112-medicalimage-modetv2-gpu-accelerat [imaging-gpu/T03_MIC] A-new DONE (669.0s) -> ready_for_b
+- 2026-12-29T20:01:55+00:00 | bme-v1 | bme-102-miccai-fusion-e2pulse-a-multimodal [imaging-gpu/T02_BIIP_TECH] A-new DONE (708.0s) -> ready_for_b
+- 2026-12-29T20:01:55+00:00 | bme-v1 | bme-113-cell-perturb-multimodal-a-platform [compbio-gpu/T05_CSB] A-new DONE (672.0s) -> ready_for_b
+- 2026-12-29T20:02:05+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] A-new DONE (714.0s) -> ready_for_b
+- 2026-12-29T20:02:33+00:00 | bme-v1 | bme-109-physicsinmed-proton-arc-therapy-pl [physics-robotics/T10_TDST] A-new DONE (726.0s) -> ready_for_b
+- 2026-12-29T20:02:36+00:00 | bme-v1 | bme-114-ieeetmi-morphinet-a-graph-subdivis [physics-robotics/T06_CPS] A-new DONE (711.1s) -> ready_for_b
+- 2026-12-29T20:02:39+00:00 | bme-v1 | bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] A-new DONE (720.0s) -> ready_for_b
+- 2026-12-29T20:02:47+00:00 | bme-v1 | bme-107-icra-ms-rppg-multi-spectral-state [neuro-signal/T08_BSWS] A-new DONE (744.0s) -> ready_for_b
+- 2026-12-29T20:03:36+00:00 | bme-v1 | bme-106-journalofneu-e-sort-empowering-end [neuro-signal/T07_NRE] A-new DONE (795.0s) -> ready_for_b
+- 2026-12-29T20:03:38+00:00 | bme-v1 | bme-115-ieeejbhi-dbconformer-dual-branch-c [neuro-signal/T07_NRE] A-new DONE (771.1s) -> ready_for_b
+- 2026-12-29T20:04:07+00:00 | bme-v1 | bme-103-ieeetpami-physmle-generalizable-an [physics-robotics/T06_CPS] A-repair DONE (159.0s) -> ready_for_b
+- 2026-12-29T20:04:49+00:00 | bme-v1 | bme-113-cell-perturb-multimodal-a-platform [compbio-gpu/T05_CSB] A-repair DONE (111.0s) -> ready_for_b
+- 2026-12-29T20:04:53+00:00 | bme-v1 | bme-101-cvpr-phase-net-physics-grounded-ha [neuro-signal/T01_BSP] A-new DONE (888.1s) -> ready_for_b
+- 2026-12-29T20:05:13+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] A-new DONE (711.1s) -> ready_for_b
+- 2026-12-29T20:06:23+00:00 | bme-v1 | bme-108-ieeetmi-boundary-constraint-free-b [physics-robotics/T09_BRB] A-repair DONE (204.0s) -> ready_for_b
+- 2026-12-29T20:08:47+00:00 | bme-v1 | bme-115-ieeejbhi-dbconformer-dual-branch-c [neuro-signal/T07_NRE] B DONE (306.0s) -> ready_for_c
+- 2026-12-29T20:09:04+00:00 | bme-v1 | bme-102-miccai-fusion-e2pulse-a-multimodal [imaging-gpu/T02_BIIP_TECH] A-repair DONE (186.0s) -> ready_for_b
+- 2026-12-29T20:09:43+00:00 | bme-v1 | bme-114-ieeetmi-morphinet-a-graph-subdivis [physics-robotics/T06_CPS] A-repair DONE (159.0s) -> ready_for_b
+- 2026-12-29T20:09:59+00:00 | bme-v1 | bme-112-medicalimage-modetv2-gpu-accelerat [imaging-gpu/T03_MIC] A-repair DONE (177.0s) -> ready_for_b
+- 2026-12-29T20:10:02+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] B DONE (285.0s) -> ready_for_c
+- 2026-12-29T20:10:05+00:00 | bme-v1 | bme-105-nature-scalable-near-real-time-bay [compbio-gpu/T05_CSB] A-repair DONE (189.0s) -> ready_for_b
+- 2026-12-29T20:10:09+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] A-repair DONE (216.0s) -> ready_for_b
+- 2026-12-29T20:10:15+00:00 | bme-v1 | bme-115-ieeejbhi-dbconformer-dual-branch-c [neuro-signal/T07_NRE] C-review DONE (score=100) -> preflight
+- 2026-12-29T20:10:18+00:00 | bme-v1 | claim bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] (ICRA 2025) repo=https://github.com/sirglab/wholebodycontrol_ctr
+- 2026-12-29T20:11:27+00:00 | bme-v1 | bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] A-repair DONE (255.0s) -> ready_for_b
+- 2026-12-29T20:12:00+00:00 | bme-v1 | bme-107-icra-ms-rppg-multi-spectral-state [neuro-signal/T08_BSWS] A-repair DONE (249.0s) -> ready_for_b
+- 2026-12-29T20:12:21+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-29T20:12:24+00:00 | bme-v1 | bme-109-physicsinmed-proton-arc-therapy-pl [physics-robotics/T10_TDST] A-repair DONE (261.0s) -> ready_for_b
+- 2026-12-29T20:12:28+00:00 | bme-v1 | claim bme-119-physicsinmed-decoding-the-chemistr [physics-robotics/T10_TDST] (Physics in Medicine & Biology 2025) repo=https://github.com/rtonneau/radiopyo
+- 2026-12-29T20:12:35+00:00 | bme-v1 | bme-103-ieeetpami-physmle-generalizable-an [physics-robotics/T06_CPS] A-repair DONE (213.0s) -> ready_for_b
+- 2026-12-29T20:13:23+00:00 | bme-v1 | bme-106-journalofneu-e-sort-empowering-end [neuro-signal/T07_NRE] A-repair DONE (282.0s) -> ready_for_b
+- 2026-12-29T20:13:23+00:00 | bme-v1 | bme-113-cell-perturb-multimodal-a-platform [compbio-gpu/T05_CSB] A-repair DONE (210.0s) -> ready_for_b
+- 2026-12-29T20:13:58+00:00 | bme-v1 | bme-101-cvpr-phase-net-physics-grounded-ha [neuro-signal/T01_BSP] A-repair DONE (258.0s) -> ready_for_b
+- 2026-12-29T20:15:28+00:00 | bme-v1 | bme-103-ieeetpami-physmle-generalizable-an [physics-robotics/T06_CPS] A-repair DONE (120.0s) -> ready_for_b
+- 2026-12-29T20:15:32+00:00 | bme-v1 | bme-108-ieeetmi-boundary-constraint-free-b [physics-robotics/T09_BRB] A-repair DONE (240.0s) -> ready_for_b
+- 2026-12-29T20:15:52+00:00 | bme-v1 | bme-113-cell-perturb-multimodal-a-platform [compbio-gpu/T05_CSB] A-repair DONE (108.0s) -> ready_for_b
+- 2026-12-29T20:16:46+00:00 | bme-v1 | bme-106-journalofneu-e-sort-empowering-end [neuro-signal/T07_NRE] B DONE (201.0s) -> ready_for_c
+- 2026-12-29T20:16:57+00:00 | bme-v1 | bme-112-medicalimage-modetv2-gpu-accelerat [imaging-gpu/T03_MIC] A-repair DONE (168.0s) -> ready_for_b
+- 2026-12-29T20:17:34+00:00 | bme-v1 | bme-114-ieeetmi-morphinet-a-graph-subdivis [physics-robotics/T06_CPS] A-repair DONE (198.0s) -> ready_for_b
+- 2026-12-29T20:17:42+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] A-repair DONE (174.0s) -> ready_for_b
+- 2026-12-29T20:17:59+00:00 | bme-v1 | bme-101-cvpr-phase-net-physics-grounded-ha [neuro-signal/T01_BSP] A-repair DONE (183.0s) -> ready_for_b
+- 2026-12-29T20:18:00+00:00 | bme-v1 | bme-102-miccai-fusion-e2pulse-a-multimodal [imaging-gpu/T02_BIIP_TECH] A-repair DONE (180.0s) -> ready_for_b
+- 2026-12-29T20:18:35+00:00 | bme-v1 | bme-105-nature-scalable-near-real-time-bay [compbio-gpu/T05_CSB] A-repair DONE (222.0s) -> ready_for_b
+- 2026-12-29T20:19:27+00:00 | bme-v1 | bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] A-repair DONE (207.0s) -> ready_for_b
+- 2026-12-29T20:20:18+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] A-new DONE (600.1s) -> ready_for_b
+- 2026-12-29T20:20:45+00:00 | bme-v1 | claim bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] (IEEE JBHI 2025) repo=https://github.com/xjtucsy/codephys
+- 2026-12-29T20:20:58+00:00 | bme-v1 | bme-107-icra-ms-rppg-multi-spectral-state [neuro-signal/T08_BSWS] A-repair DONE (207.0s) -> ready_for_b
+- 2026-12-29T20:21:03+00:00 | bme-v1 | bme-106-journalofneu-e-sort-empowering-end [neuro-signal/T07_NRE] B-repair DONE (147.0s) -> ready_for_c
+- 2026-12-29T20:21:19+00:00 | bme-v1 | bme-113-cell-perturb-multimodal-a-platform [compbio-gpu/T05_CSB] B DONE (324.0s) -> ready_for_c
+- 2026-12-29T20:22:06+00:00 | bme-v1 | bme-109-physicsinmed-proton-arc-therapy-pl [physics-robotics/T10_TDST] A-repair DONE (288.0s) -> ready_for_b
+- 2026-12-29T20:22:38+00:00 | bme-v1 | bme-114-ieeetmi-morphinet-a-graph-subdivis [physics-robotics/T06_CPS] A-repair DONE (228.0s) -> ready_for_b
+- 2026-12-29T20:22:43+00:00 | bme-v1 | bme-106-journalofneu-e-sort-empowering-end [neuro-signal/T07_NRE] C-review DONE (score=100) -> preflight
+- 2026-12-29T20:22:43+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] A-repair DONE (243.0s) -> ready_for_b
+- 2026-12-29T20:22:47+00:00 | bme-v1 | claim bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] (Biomechanics and Modeling in Mechanobiology 2026) repo=https://github.com/oubiomechlab/axisymmetricbiphasicmodeling
+- 2026-12-29T20:23:09+00:00 | bme-v1 | bme-113-cell-perturb-multimodal-a-platform [compbio-gpu/T05_CSB] C-review DONE (score=94) -> preflight
+- 2026-12-29T20:23:09+00:00 | bme-v1 | claim bme-122-neurips-4d-point-splatting-for-mmw [neuro-signal/T08_BSWS] (NeurIPS 2026) repo=https://github.com/adnan-armouti/3d-point-splatting
+- 2026-12-29T20:23:18+00:00 | bme-v1 | bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] A-repair DONE (186.0s) -> ready_for_b
+- 2026-12-29T20:23:47+00:00 | bme-v1 | bme-108-ieeetmi-boundary-constraint-free-b [physics-robotics/T09_BRB] A-repair DONE (222.0s) -> ready_for_b
+- 2026-12-29T20:24:30+00:00 | bme-v1 | bme-122-neurips-4d-point-splatting-for-mmw [neuro-signal/T08_BSWS] A-new -> SKIPPED: SKIP_NON_FIT: Commit 8d9f42596ff7eb2c7918c3faf8ac6e676e761ea7 releases static 3DPS for ColoRadar. mm3DPS/rasterizer_fact
+- 2026-12-29T20:24:36+00:00 | bme-v1 | claim bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] (IEEE TMC 2025) repo=https://github.com/zyy0844/radarode-mtl
+- 2026-12-29T20:24:46+00:00 | bme-v1 | bme-112-medicalimage-modetv2-gpu-accelerat [imaging-gpu/T03_MIC] A-repair DONE (198.0s) -> ready_for_b
+- 2026-12-29T20:24:57+00:00 | bme-v1 | bme-102-miccai-fusion-e2pulse-a-multimodal [imaging-gpu/T02_BIIP_TECH] A-repair DONE (147.0s) -> ready_for_b
+- 2026-12-29T20:24:58+00:00 | bme-v1 | bme-119-physicsinmed-decoding-the-chemistr [physics-robotics/T10_TDST] A-new DONE (750.1s) -> ready_for_b
+- 2026-12-29T20:25:47+00:00 | bme-v1 | bme-115-ieeejbhi-dbconformer-dual-branch-c [neuro-signal/T07_NRE] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T20:26:09+00:00 | bme-v1 | bme-109-physicsinmed-proton-arc-therapy-pl [physics-robotics/T10_TDST] B DONE (243.0s) -> ready_for_c
+- 2026-12-29T20:27:32+00:00 | bme-v1 | bme-101-cvpr-phase-net-physics-grounded-ha [neuro-signal/T01_BSP] A-repair DONE (255.0s) -> ready_for_b
+- 2026-12-29T20:28:20+00:00 | bme-v1 | claim bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] (IROS 2025) repo=https://github.com/yafei-ou/cressim-mpm
+- 2026-12-29T20:28:59+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] B DONE (372.0s) -> ready_for_c
+- 2026-12-29T20:29:01+00:00 | bme-v1 | bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] B DONE (342.0s) -> ready_for_c
+- 2026-12-29T20:29:17+00:00 | bme-v1 | bme-105-nature-scalable-near-real-time-bay [compbio-gpu/T05_CSB] A-repair DONE (273.0s) -> ready_for_b
+- 2026-12-29T20:29:26+00:00 | bme-v1 | claim bme-125-medicalimage-beyond-the-lumir-chal [imaging-gpu/T03_MIC] (Medical Image Analysis 2026) repo=https://github.com/jhu-medimage-reg/lumir_l2r
+- 2026-12-29T20:29:58+00:00 | bme-v1 | bme-107-icra-ms-rppg-multi-spectral-state [neuro-signal/T08_BSWS] A-repair DONE (261.0s) -> ready_for_b
+- 2026-12-29T20:30:02+00:00 | bme-v1 | bme-102-miccai-fusion-e2pulse-a-multimodal [imaging-gpu/T02_BIIP_TECH] B DONE (303.0s) -> ready_for_c
+- 2026-12-29T20:30:18+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T20:30:53+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-29T20:31:01+00:00 | bme-v1 | bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=96) -> preflight
+- 2026-12-29T20:31:05+00:00 | bme-v1 | claim bme-126-npjdigitalme-rapid-prediction-of-c [physics-robotics/T06_CPS] (npj Digital Medicine 2026) repo=https://github.com/ehsanngh/deepcardiosim
+- 2026-12-29T20:31:12+00:00 | bme-v1 | bme-109-physicsinmed-proton-arc-therapy-pl [physics-robotics/T10_TDST] B-repair DONE (174.0s) -> ready_for_c
+- 2026-12-29T20:32:53+00:00 | bme-v1 | bme-101-cvpr-phase-net-physics-grounded-ha [neuro-signal/T01_BSP] B DONE (318.0s) -> ready_for_c
+- 2026-12-29T20:32:55+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] A-repair DONE (468.0s) -> ready_for_b
+- 2026-12-29T20:33:18+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] A-new DONE (630.1s) -> ready_for_b
+- 2026-12-29T20:33:19+00:00 | bme-v1 | bme-109-physicsinmed-proton-arc-therapy-pl [physics-robotics/T10_TDST] C-review DONE (score=98) -> preflight
+- 2026-12-29T20:33:25+00:00 | bme-v1 | claim bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] (npj Digital Medicine 2026) repo=https://github.com/jasonzuu/knowrare
+- 2026-12-29T20:33:30+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] A-new DONE (765.1s) -> ready_for_b
+- 2026-12-29T20:34:20+00:00 | bme-v1 | bme-102-miccai-fusion-e2pulse-a-multimodal [imaging-gpu/T02_BIIP_TECH] B-repair DONE (153.0s) -> ready_for_c
+- 2026-12-29T20:34:26+00:00 | bme-v1 | bme-119-physicsinmed-decoding-the-chemistr [physics-robotics/T10_TDST] A-repair DONE (207.0s) -> ready_for_b
+- 2026-12-29T20:34:33+00:00 | bme-v1 | claim bme-128-iccv-egoppg-heart-rate-estimation [neuro-signal/T08_BSWS] (ICCV 2025) repo=https://github.com/eth-siplab/egoppg
+- 2026-12-29T20:34:45+00:00 | bme-v1 | bme-101-cvpr-phase-net-physics-grounded-ha [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-29T20:34:45+00:00 | bme-v1 | claim bme-129-recomb-hierarchical-spatio-tempora [neuro-signal/T01_BSP] (RECOMB 2025) repo=https://github.com/yuxiangwei0808/functionalmamba
+- 2026-12-29T20:35:45+00:00 | bme-v1 | claim bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] (Nature 2025) repo=https://github.com/platinum-pedigree-consortium/platinum-pedigree-inheritance
+- 2026-12-29T20:35:54+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] A-new DONE (678.1s) -> ready_for_b
+- 2026-12-29T20:36:01+00:00 | bme-v1 | bme-102-miccai-fusion-e2pulse-a-multimodal [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=100) -> preflight
+- 2026-12-29T20:36:04+00:00 | bme-v1 | claim bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] (Physics in Medicine & Biology 2025) repo=https://github.com/yqx7150/dp-mdm
+- 2026-12-29T20:40:46+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] A-repair DONE (210.0s) -> ready_for_b
+- 2026-12-29T20:40:56+00:00 | bme-v1 | bme-106-journalofneu-e-sort-empowering-end [neuro-signal/T07_NRE] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-29T20:41:08+00:00 | bme-v1 | bme-126-npjdigitalme-rapid-prediction-of-c [physics-robotics/T06_CPS] A-new DONE (603.0s) -> ready_for_b
+- 2026-12-29T20:41:26+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] B DONE (507.1s) -> ready_for_c
+- 2026-12-29T20:41:38+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] A-new DONE (798.1s) -> ready_for_b
+- 2026-12-29T20:41:40+00:00 | bme-v1 | bme-115-ieeejbhi-dbconformer-dual-branch-c [neuro-signal/T07_NRE] A-harden-r1 DONE (822.1s) -> ready_for_b
+- 2026-12-29T20:42:18+00:00 | bme-v1 | FINALIZED bme-106-journalofneu-e-sort-empowering-end [neuro-signal/T07_NRE] r=0 score=100 (1/40)
+- 2026-12-29T20:43:04+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] C-review DONE (score=96) -> preflight
+- 2026-12-29T20:43:07+00:00 | bme-v1 | claim bme-132-medicalphysi-compressed-radiothera [physics-robotics/T10_TDST] (Medical Physics 2025) repo=https://github.com/portpy-project/compressrtp
+- 2026-12-29T20:43:10+00:00 | bme-v1 | bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] A-new DONE (585.0s) -> ready_for_b
+- 2026-12-29T20:43:35+00:00 | bme-v1 | bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T20:43:35+00:00 | bme-v1 | bme-125-medicalimage-beyond-the-lumir-chal [imaging-gpu/T03_MIC] A-new DONE (849.1s) -> ready_for_b
+- 2026-12-29T20:43:49+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] A-harden-r1 DONE (774.1s) -> ready_for_b
+- 2026-12-29T20:44:48+00:00 | bme-v1 | bme-128-iccv-egoppg-heart-rate-estimation [neuro-signal/T08_BSWS] A-new DONE (615.0s) -> ready_for_b
+- 2026-12-29T20:46:15+00:00 | bme-v1 | bme-119-physicsinmed-decoding-the-chemistr [physics-robotics/T10_TDST] A-repair DONE (339.0s) -> ready_for_b
+- 2026-12-29T20:46:37+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] A-new DONE (651.1s) -> ready_for_b
+- 2026-12-29T20:47:00+00:00 | bme-v1 | bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] B DONE (228.0s) -> ready_for_c
+- 2026-12-29T20:47:05+00:00 | bme-v1 | bme-113-cell-perturb-multimodal-a-platform [compbio-gpu/T05_CSB] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-29T20:48:11+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T20:48:12+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] A-repair DONE (351.0s) -> ready_for_b
+- 2026-12-29T20:48:24+00:00 | bme-v1 | bme-129-recomb-hierarchical-spatio-tempora [neuro-signal/T01_BSP] A-new DONE (819.1s) -> ready_for_b
+- 2026-12-29T20:48:58+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] A-new DONE (774.1s) -> ready_for_b
+- 2026-12-29T20:51:24+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] A-repair DONE (618.1s) -> ready_for_b
+- 2026-12-29T20:52:06+00:00 | bme-v1 | bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] B-repair DONE (195.0s) -> ready_for_c
+- 2026-12-29T20:52:45+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] B DONE (363.1s) -> ready_for_c
+- 2026-12-29T20:53:16+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] A-repair DONE (474.0s) -> ready_for_b
+- 2026-12-29T20:53:28+00:00 | bme-v1 | bme-101-cvpr-phase-net-physics-grounded-ha [neuro-signal/T01_BSP] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-29T20:53:46+00:00 | bme-v1 | bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-29T20:55:17+00:00 | bme-v1 | FINALIZED bme-101-cvpr-phase-net-physics-grounded-ha [neuro-signal/T01_BSP] r=0 score=96 (2/40)
+- 2026-12-29T20:56:19+00:00 | bme-v1 | bme-102-miccai-fusion-e2pulse-a-multimodal [imaging-gpu/T02_BIIP_TECH] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-29T20:56:20+00:00 | bme-v1 | bme-109-physicsinmed-proton-arc-therapy-pl [physics-robotics/T10_TDST] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-29T20:56:43+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] A-repair DONE (594.1s) -> ready_for_b
+- 2026-12-29T20:57:49+00:00 | bme-v1 | FINALIZED bme-102-miccai-fusion-e2pulse-a-multimodal [imaging-gpu/T02_BIIP_TECH] r=0 score=100 (3/40)
+- 2026-12-29T20:58:23+00:00 | bme-v1 | FINALIZED bme-109-physicsinmed-proton-arc-therapy-pl [physics-robotics/T10_TDST] r=0 score=98 (4/40)
+- 2026-12-29T21:01:11+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] A-repair DONE (351.0s) -> ready_for_b
+- 2026-12-29T21:01:46+00:00 | bme-v1 | bme-132-medicalphysi-compressed-radiothera [physics-robotics/T10_TDST] A-new DONE (1119.1s) -> ready_for_b
+- 2026-12-29T21:02:55+00:00 | bme-v1 | bme-119-physicsinmed-decoding-the-chemistr [physics-robotics/T10_TDST] A-repair DONE (636.1s) -> ready_for_b
+- 2026-12-29T21:04:43+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] A-repair DONE (561.1s) -> ready_for_b
+- 2026-12-29T21:05:04+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] A-repair DONE (390.1s) -> ready_for_b
+- 2026-12-29T21:05:18+00:00 | bme-v1 | bme-115-ieeejbhi-dbconformer-dual-branch-c [neuro-signal/T07_NRE] A-repair DONE (969.1s) -> ready_for_b
+- 2026-12-29T21:06:24+00:00 | bme-v1 | bme-129-recomb-hierarchical-spatio-tempora [neuro-signal/T01_BSP] A-repair DONE (708.1s) -> ready_for_b
+- 2026-12-29T21:06:31+00:00 | bme-v1 | bme-128-iccv-egoppg-heart-rate-estimation [neuro-signal/T08_BSWS] A-repair DONE (729.1s) -> ready_for_b
+- 2026-12-29T21:06:36+00:00 | bme-v1 | bme-126-npjdigitalme-rapid-prediction-of-c [physics-robotics/T06_CPS] A-repair DONE (753.1s) -> ready_for_b
+- 2026-12-29T21:07:26+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T21:08:22+00:00 | bme-v1 | bme-132-medicalphysi-compressed-radiothera [physics-robotics/T10_TDST] B DONE (393.1s) -> ready_for_c
+- 2026-12-29T21:08:42+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] A-repair DONE (645.1s) -> ready_for_b
+- 2026-12-29T21:08:59+00:00 | bme-v1 | bme-125-medicalimage-beyond-the-lumir-chal [imaging-gpu/T03_MIC] A-repair DONE (1158.1s) -> ready_for_b
+- 2026-12-29T21:09:15+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] A-repair DONE (639.1s) -> ready_for_b
+- 2026-12-29T21:09:24+00:00 | bme-v1 | bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T21:09:54+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] A-harden-r1 DONE (1248.2s) -> ready_for_b
+- 2026-12-29T21:10:19+00:00 | bme-v1 | bme-126-npjdigitalme-rapid-prediction-of-c [physics-robotics/T06_CPS] B DONE (222.0s) -> ready_for_c
+- 2026-12-29T21:10:37+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] B DONE (333.0s) -> ready_for_c
+- 2026-12-29T21:11:26+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] B DONE (399.2s) -> ready_for_c
+- 2026-12-29T21:11:42+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] A-repair DONE (300.0s) -> ready_for_b
+- 2026-12-29T21:12:03+00:00 | bme-v1 | bme-126-npjdigitalme-rapid-prediction-of-c [physics-robotics/T06_CPS] C-review DONE (score=96) -> preflight
+- 2026-12-29T21:12:06+00:00 | bme-v1 | bme-128-iccv-egoppg-heart-rate-estimation [neuro-signal/T08_BSWS] B DONE (327.1s) -> ready_for_c
+- 2026-12-29T21:12:30+00:00 | bme-v1 | bme-132-medicalphysi-compressed-radiothera [physics-robotics/T10_TDST] B-repair DONE (132.0s) -> ready_for_c
+- 2026-12-29T21:13:04+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-29T21:13:56+00:00 | bme-v1 | bme-128-iccv-egoppg-heart-rate-estimation [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight
+- 2026-12-29T21:13:59+00:00 | bme-v1 | claim bme-133-bioinformati-fast-genomic-read-ali [compbio-gpu/T05_CSB] (Bioinformatics 2026) repo=https://github.com/lh3/minibwa
+- 2026-12-29T21:14:14+00:00 | bme-v1 | bme-132-medicalphysi-compressed-radiothera [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-29T21:14:14+00:00 | bme-v1 | claim bme-134-ieeetmi-from-slice-to-sequence-aut [imaging-gpu/T03_MIC] (IEEE TMI 2026) repo=https://github.com/alibaba-damo-academy/ln-tracker
+- 2026-12-29T21:14:44+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] B-repair DONE (144.0s) -> ready_for_c
+- 2026-12-29T21:16:14+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] B DONE (375.1s) -> ready_for_c
+- 2026-12-29T21:16:16+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-29T21:16:19+00:00 | bme-v1 | claim bme-135-journalofbio-a-predictive-simulati [physics-robotics/T09_BRB] (Journal of Biomechanics 2026) repo=https://github.com/kuleuvenneuromechanics/predsim
+- 2026-12-29T21:17:28+00:00 | bme-v1 | bme-135-journalofbio-a-predictive-simulati [physics-robotics/T09_BRB] A-new -> SKIPPED: SKIP_NON_FIT: The pinned solver requires MATLAB with Statistics and Machine Learning and Signal Processing toolboxes (RE
+- 2026-12-29T21:17:32+00:00 | bme-v1 | claim bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] (IEEE/ACM TCBB 2026) repo=https://github.com/asbschmidt/gpupairhmm
+- 2026-12-29T21:17:33+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T21:17:37+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] B DONE (354.0s) -> ready_for_c
+- 2026-12-29T21:18:22+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] C-review DONE (score=100) -> preflight
+- 2026-12-29T21:18:57+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] A-repair DONE (843.1s) -> ready_for_b
+- 2026-12-29T21:21:40+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] B DONE (777.1s) -> ready_for_c
+- 2026-12-29T21:23:27+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-29T21:23:31+00:00 | bme-v1 | claim bme-137-miccai-hemopic-a-physics-informed [physics-robotics/T06_CPS] (MICCAI 2026) repo=https://github.com/jhuldr/hemopic
+- 2026-12-29T21:25:39+00:00 | bme-v1 | bme-126-npjdigitalme-rapid-prediction-of-c [physics-robotics/T06_CPS] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T21:26:03+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] B-repair DONE (390.0s) -> ready_for_c
+- 2026-12-29T21:26:15+00:00 | bme-v1 | bme-129-recomb-hierarchical-spatio-tempora [neuro-signal/T01_BSP] A-repair DONE (846.1s) -> ready_for_b
+- 2026-12-29T21:26:28+00:00 | bme-v1 | bme-125-medicalimage-beyond-the-lumir-chal [imaging-gpu/T03_MIC] A-repair DONE (585.0s) -> ready_for_b
+- 2026-12-29T21:26:53+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] A-repair DONE (612.1s) -> ready_for_b
+- 2026-12-29T21:27:12+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] A-repair DONE (843.1s) -> ready_for_b
+- 2026-12-29T21:28:03+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight
+- 2026-12-29T21:31:36+00:00 | bme-v1 | bme-132-medicalphysi-compressed-radiothera [physics-robotics/T10_TDST] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T21:31:52+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T21:32:18+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] A-harden-r1 DONE (834.1s) -> ready_for_b
+- 2026-12-29T21:33:15+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] A-new DONE (942.1s) -> ready_for_b
+- 2026-12-29T21:33:36+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] B DONE (399.0s) -> ready_for_c
+- 2026-12-29T21:34:20+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] B DONE (426.0s) -> ready_for_c
+- 2026-12-29T21:34:33+00:00 | bme-v1 | bme-134-ieeetmi-from-slice-to-sequence-aut [imaging-gpu/T03_MIC] A-new DONE (1218.1s) -> ready_for_b
+- 2026-12-29T21:34:50+00:00 | bme-v1 | bme-115-ieeejbhi-dbconformer-dual-branch-c [neuro-signal/T07_NRE] A-repair DONE (1320.2s) -> ready_for_b
+- 2026-12-29T21:34:56+00:00 | bme-v1 | bme-128-iccv-egoppg-heart-rate-estimation [neuro-signal/T08_BSWS] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-29T21:35:13+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] C-review DONE (score=96) -> preflight
+- 2026-12-29T21:35:17+00:00 | bme-v1 | bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] A-harden-r1 DONE (3003.4s) -> ready_for_b
+- 2026-12-29T21:35:38+00:00 | bme-v1 | bme-133-bioinformati-fast-genomic-read-ali [compbio-gpu/T05_CSB] A-new DONE (1299.2s) -> ready_for_b
+- 2026-12-29T21:36:00+00:00 | bme-v1 | bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] A-harden-r1 DONE (1443.1s) -> ready_for_b
+- 2026-12-29T21:36:34+00:00 | bme-v1 | FINALIZED bme-128-iccv-egoppg-heart-rate-estimation [neuro-signal/T08_BSWS] r=0 score=96 (5/40)
+- 2026-12-29T21:36:44+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] r1 SOLVED -> HARDEN r2/2
+- 2026-12-29T21:38:06+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] B DONE (342.0s) -> ready_for_c
+- 2026-12-29T21:38:40+00:00 | bme-v1 | bme-137-miccai-hemopic-a-physics-informed [physics-robotics/T06_CPS] A-new DONE (909.1s) -> ready_for_b
+- 2026-12-29T21:39:14+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] A-harden-r1 DONE (1746.2s) -> ready_for_b
+- 2026-12-29T21:39:19+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] A-repair DONE (675.1s) -> ready_for_b
+- 2026-12-29T21:39:20+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] B-repair DONE (168.0s) -> ready_for_c
+- 2026-12-29T21:40:29+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-29T21:41:00+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=100) -> preflight
+- 2026-12-29T21:45:02+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] r1 SOLVED -> HARDEN r2/2
+- 2026-12-29T21:45:57+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] B DONE (393.0s) -> ready_for_c
+- 2026-12-29T21:47:28+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] C-review DONE (score=96) -> preflight
+- 2026-12-29T21:49:30+00:00 | bme-v1 | bme-129-recomb-hierarchical-spatio-tempora [neuro-signal/T01_BSP] A-repair DONE (579.1s) -> ready_for_b
+- 2026-12-29T21:49:30+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] A-repair DONE (507.1s) -> ready_for_b
+- 2026-12-29T21:49:52+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] B DONE (633.1s) -> ready_for_c
+- 2026-12-29T21:50:17+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-29T21:50:46+00:00 | bme-v1 | bme-125-medicalimage-beyond-the-lumir-chal [imaging-gpu/T03_MIC] A-repair DONE (846.1s) -> ready_for_b
+- 2026-12-29T21:51:05+00:00 | bme-v1 | bme-132-medicalphysi-compressed-radiothera [physics-robotics/T10_TDST] A-harden-r1 DONE (945.1s) -> ready_for_b
+- 2026-12-29T21:53:33+00:00 | bme-v1 | bme-126-npjdigitalme-rapid-prediction-of-c [physics-robotics/T06_CPS] A-harden-r1 DONE (1563.2s) -> ready_for_b
+- 2026-12-29T21:55:12+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T21:55:13+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T21:55:49+00:00 | bme-v1 | bme-133-bioinformati-fast-genomic-read-ali [compbio-gpu/T05_CSB] A-repair DONE (756.1s) -> ready_for_b
+- 2026-12-29T21:56:04+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] A-harden-r2 DONE (1020.1s) -> ready_for_b
+- 2026-12-29T21:57:23+00:00 | bme-v1 | bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] A-repair DONE (987.1s) -> ready_for_b
+- 2026-12-29T21:57:34+00:00 | bme-v1 | bme-115-ieeejbhi-dbconformer-dual-branch-c [neuro-signal/T07_NRE] A-repair DONE (1035.1s) -> ready_for_b
+- 2026-12-29T21:58:25+00:00 | bme-v1 | bme-137-miccai-hemopic-a-physics-informed [physics-robotics/T06_CPS] A-repair DONE (813.1s) -> ready_for_b
+- 2026-12-29T21:59:12+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T21:59:19+00:00 | bme-v1 | bme-134-ieeetmi-from-slice-to-sequence-aut [imaging-gpu/T03_MIC] A-repair DONE (1128.1s) -> ready_for_b
+- 2026-12-29T21:59:54+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] B-repair DONE (516.1s) -> ready_for_c
+- 2026-12-29T22:00:01+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T22:00:11+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] A-harden-r2 DONE (759.1s) -> ready_for_b
+- 2026-12-29T22:01:08+00:00 | bme-v1 | bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] A-repair DONE (1218.1s) -> ready_for_b
+- 2026-12-29T22:01:30+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] C-review DONE (score=98) -> preflight
+- 2026-12-29T22:02:33+00:00 | bme-v1 | bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] B DONE (306.0s) -> ready_for_c
+- 2026-12-29T22:02:38+00:00 | bme-v1 | bme-126-npjdigitalme-rapid-prediction-of-c [physics-robotics/T06_CPS] B DONE (543.1s) -> ready_for_c
+- 2026-12-29T22:04:11+00:00 | bme-v1 | bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] C-review DONE (score=100) -> preflight
+- 2026-12-29T22:04:36+00:00 | bme-v1 | bme-126-npjdigitalme-rapid-prediction-of-c [physics-robotics/T06_CPS] C-review DONE (score=96) -> preflight
+- 2026-12-29T22:04:37+00:00 | bme-v1 | claim bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] (IEEE TNSRE 2025) repo=https://github.com/nghanwei/eeg2gait
+- 2026-12-29T22:09:22+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] A-repair DONE (381.0s) -> ready_for_b
+- 2026-12-29T22:09:34+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] A-harden-r1 DONE (2145.2s) -> ready_for_b
+- 2026-12-29T22:10:29+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] A-harden-r1 DONE (861.1s) -> ready_for_b
+- 2026-12-29T22:10:43+00:00 | bme-v1 | bme-132-medicalphysi-compressed-radiothera [physics-robotics/T10_TDST] A-repair DONE (522.0s) -> ready_for_b
+- 2026-12-29T22:10:52+00:00 | bme-v1 | bme-133-bioinformati-fast-genomic-read-ali [compbio-gpu/T05_CSB] A-repair DONE (510.0s) -> ready_for_b
+- 2026-12-29T22:11:45+00:00 | bme-v1 | bme-134-ieeetmi-from-slice-to-sequence-aut [imaging-gpu/T03_MIC] A-repair DONE (459.0s) -> ready_for_b
+- 2026-12-29T22:12:06+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] A-harden-r1 DONE (705.1s) -> ready_for_b
+- 2026-12-29T22:14:19+00:00 | bme-v1 | bme-137-miccai-hemopic-a-physics-informed [physics-robotics/T06_CPS] A-repair DONE (606.1s) -> ready_for_b
+- 2026-12-29T22:14:28+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] B DONE (306.0s) -> ready_for_c
+- 2026-12-29T22:14:28+00:00 | bme-v1 | bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] A-repair DONE (462.1s) -> ready_for_b
+- 2026-12-29T22:14:29+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] A-harden-r1 DONE (906.1s) -> ready_for_b
+- 2026-12-29T22:15:09+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-29T22:16:14+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] B DONE (399.1s) -> ready_for_c
+- 2026-12-29T22:16:18+00:00 | bme-v1 | bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-29T22:16:28+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] A-repair DONE (663.1s) -> ready_for_b
+- 2026-12-29T22:16:33+00:00 | bme-v1 | bme-126-npjdigitalme-rapid-prediction-of-c [physics-robotics/T06_CPS] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-29T22:17:52+00:00 | bme-v1 | FINALIZED bme-126-npjdigitalme-rapid-prediction-of-c [physics-robotics/T06_CPS] r=1 score=96 (6/40)
+- 2026-12-29T22:17:52+00:00 | bme-v1 | FINALIZED bme-127-npjdigitalme-bridging-data-gaps-of [neuro-signal/T11_BHI] r=1 score=100 (7/40)
+- 2026-12-29T22:18:08+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] A-repair DONE (612.1s) -> ready_for_b
+- 2026-12-29T22:18:11+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] C-review DONE (score=100) -> preflight
+- 2026-12-29T22:19:34+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] B-repair DONE (183.0s) -> ready_for_c
+- 2026-12-29T22:20:19+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] A-new DONE (942.1s) -> ready_for_b
+- 2026-12-29T22:20:46+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] A-harden-r1 DONE (1155.1s) -> ready_for_b
+- 2026-12-29T22:21:12+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] A-harden-r2 DONE (1248.2s) -> ready_for_b
+- 2026-12-29T22:21:19+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-29T22:21:21+00:00 | bme-v1 | claim bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] (MICCAI 2026) repo=https://github.com/dydevelop/dtc-trus
+- 2026-12-29T22:24:42+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] B DONE (447.0s) -> ready_for_c
+- 2026-12-29T22:26:35+00:00 | bme-v1 | bme-117-npjdigitalme-braincsd-a-hierarchic [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-29T22:26:39+00:00 | bme-v1 | claim bme-140-iros-cr-solver-gpu-accelerated-kin [physics-robotics/T09_BRB] (IROS 2026) repo=https://github.com/noietch/cr-solver
+- 2026-12-29T22:26:54+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] B DONE (390.1s) -> ready_for_c
+- 2026-12-29T22:27:08+00:00 | bme-v1 | bme-132-medicalphysi-compressed-radiothera [physics-robotics/T10_TDST] A-repair DONE (549.0s) -> ready_for_b
+- 2026-12-29T22:27:49+00:00 | bme-v1 | bme-134-ieeetmi-from-slice-to-sequence-aut [imaging-gpu/T03_MIC] A-repair DONE (576.1s) -> ready_for_b
+- 2026-12-29T22:27:57+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] A-repair DONE (534.1s) -> ready_for_b
+- 2026-12-29T22:29:06+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] A-repair DONE (669.1s) -> ready_for_b
+- 2026-12-29T22:33:16+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] B-repair DONE (270.1s) -> ready_for_c
+- 2026-12-29T22:33:37+00:00 | bme-v1 | bme-133-bioinformati-fast-genomic-read-ali [compbio-gpu/T05_CSB] A-repair DONE (936.1s) -> ready_for_b
+- 2026-12-29T22:33:42+00:00 | bme-v1 | bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] A-new DONE (741.1s) -> ready_for_b
+- 2026-12-29T22:33:48+00:00 | bme-v1 | claim bme-141-ieeetmi-fedlppa-learning-personali [imaging-gpu/T03_MIC] (IEEE TMI 2025) repo=https://github.com/llmir/fedlppa
+- 2026-12-29T22:34:56+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-29T22:34:59+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] A-repair DONE (408.1s) -> ready_for_b
+- 2026-12-29T22:35:02+00:00 | bme-v1 | claim bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] (Nature Biomedical Engineering 2026) repo=https://github.com/cuhk-aim-group/neurostorm
+- 2026-12-29T22:36:30+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] B DONE (510.1s) -> ready_for_c
+- 2026-12-29T22:38:02+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] C-review DONE (score=100) -> preflight
+- 2026-12-29T22:38:04+00:00 | bme-v1 | claim bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] (ICLR 2026) repo=https://github.com/c1theo/bw-glyco
+- 2026-12-29T22:38:20+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] A-repair DONE (1071.2s) -> ready_for_b
+- 2026-12-29T22:39:07+00:00 | bme-v1 | claim bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] (Bioinformatics 2026) repo=https://github.com/wheaton5/souporcell
+- 2026-12-29T22:39:12+00:00 | bme-v1 | bme-140-iros-cr-solver-gpu-accelerated-kin [physics-robotics/T09_BRB] A-new DONE (753.1s) -> ready_for_b
+- 2026-12-29T22:39:30+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] A-repair DONE (678.1s) -> ready_for_b
+- 2026-12-29T22:40:43+00:00 | bme-v1 | bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-29T22:41:16+00:00 | bme-v1 | bme-111-ieeetmi-cross-distribution-diffusi [imaging-gpu/T02_BIIP_TECH] A-repair DONE (1182.2s) -> ready_for_b
+- 2026-12-29T22:41:56+00:00 | bme-v1 | bme-137-miccai-hemopic-a-physics-informed [physics-robotics/T06_CPS] A-repair DONE (1371.2s) -> ready_for_b
+- 2026-12-29T22:42:29+00:00 | bme-v1 | FINALIZED bme-120-ieeejbhi-codephys-robust-video-bas [neuro-signal/T01_BSP] r=1 score=100 (8/40)
+- 2026-12-29T22:42:34+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] B DONE (453.1s) -> ready_for_c
+- 2026-12-29T22:44:14+00:00 | bme-v1 | bme-104-ieeetmi-landmark-free-preoperative [imaging-gpu/T03_MIC] C-review DONE (score=98) -> preflight
+- 2026-12-29T22:44:17+00:00 | bme-v1 | claim bme-145-npjdigitalme-bcgnet-an-ai-model-tr [neuro-signal/T08_BSWS] (npj Digital Medicine 2026) repo=https://github.com/fiveseasonsmedical/bcgnet
+- 2026-12-29T22:44:34+00:00 | bme-v1 | claim bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] (IEEE JBHI 2025) repo=https://github.com/vanderschaarlab/autoprognosis-multimodal
+- 2026-12-29T22:45:51+00:00 | bme-v1 | bme-132-medicalphysi-compressed-radiothera [physics-robotics/T10_TDST] A-repair DONE (732.1s) -> ready_for_b
+- 2026-12-29T22:47:49+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] A-harden-r2 DONE (1884.2s) -> ready_for_b
+- 2026-12-29T22:48:56+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] A-repair DONE (1059.2s) -> ready_for_b
+- 2026-12-29T22:49:01+00:00 | bme-v1 | bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] A-repair DONE (585.1s) -> ready_for_b
+- 2026-12-29T22:49:09+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T22:49:15+00:00 | bme-v1 | bme-141-ieeetmi-fedlppa-learning-personali [imaging-gpu/T03_MIC] A-new DONE (927.1s) -> ready_for_b
+- 2026-12-29T22:49:41+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] A-repair DONE (684.1s) -> ready_for_b
+- 2026-12-29T22:50:06+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] A-new DONE (903.1s) -> ready_for_b
+- 2026-12-29T22:51:06+00:00 | bme-v1 | bme-140-iros-cr-solver-gpu-accelerated-kin [physics-robotics/T09_BRB] A-repair DONE (366.0s) -> ready_for_b
+- 2026-12-29T22:52:04+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] A-new DONE (777.1s) -> ready_for_b
+- 2026-12-29T22:52:04+00:00 | bme-v1 | bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] A-new DONE (840.1s) -> ready_for_b
+- 2026-12-29T22:54:33+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-29T22:54:52+00:00 | bme-v1 | bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] B DONE (165.0s) -> ready_for_c
+- 2026-12-29T22:56:28+00:00 | bme-v1 | bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] A-new DONE (714.1s) -> ready_for_b
+- 2026-12-29T22:59:20+00:00 | bme-v1 | bme-145-npjdigitalme-bcgnet-an-ai-model-tr [neuro-signal/T08_BSWS] A-new DONE (903.1s) -> ready_for_b
+- 2026-12-29T23:00:02+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T23:00:40+00:00 | bme-v1 | bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] B-repair DONE (204.0s) -> ready_for_c
+- 2026-12-29T23:07:04+00:00 | bme-v1 | claim bme-147-ieeetbme-integrating-machine-learn [physics-robotics/T09_BRB] (IEEE TBME 2026) repo=https://github.com/utahmobl/opencap-processing-grf
+- 2026-12-29T23:07:04+00:00 | bme-v1 | claim bme-148-miccai-surgtpgs-semantic-3d-surgic [imaging-gpu/T03_MIC] (MICCAI 2025) repo=https://github.com/lastbasket/surgtpgs
+- 2026-12-29T23:07:04+00:00 | bme-v1 | claim bme-149-bioinformati-af3complex-yields-imp [compbio-gpu/T05_CSB] (Bioinformatics 2025) repo=https://github.com/jfeldman34/af3complex
+- 2026-12-29T23:07:06+00:00 | bme-v1 | claim bme-150-naturemachin-map-a-knowledge-drive [physics-robotics/T10_TDST] (Nature Machine Intelligence 2026) repo=https://github.com/magic-ai4med/map
+- 2026-12-29T23:07:06+00:00 | bme-v1 | claim bme-151-naturecommun-a-physics-informed-ei [physics-robotics/T06_CPS] (Nature Communications 2026) repo=https://github.com/medunigraz/pie-model-experiments
+- 2026-12-29T23:07:07+00:00 | bme-v1 | claim bme-152-neurips-qoq-med-building-multimoda [neuro-signal/T11_BHI] (NeurIPS 2025) repo=https://github.com/ddvd233/qoq_med
+- 2026-12-29T23:09:37+00:00 | bme-v1 | bme-149-bioinformati-af3complex-yields-imp [compbio-gpu/T05_CSB] A-new -> SKIPPED: SKIP_NON_FIT: Upstream repo (jfeldman34/af3complex @ e7be847db2895213b7a5cce151a0722de60b94bf) is a ~150-LOC downstream 
+- 2026-12-29T23:09:43+00:00 | bme-v1 | claim bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] (Genome Research 2025) repo=https://github.com/yufengwudcs/scistree2
+- 2026-12-29T23:09:46+00:00 | bme-v1 | bme-151-naturecommun-a-physics-informed-ei [physics-robotics/T06_CPS] A-new -> SKIPPED: SKIP_NON_FIT: Official repo medunigraz/pie-model-experiments (commit 272fa325c76626b0bf453976527cc895be51a3e0) contains 
+- 2026-12-29T23:09:48+00:00 | bme-v1 | claim bme-154-miccai-physiology-and-anatomy-awar [physics-robotics/T06_CPS] (MICCAI 2026) repo=https://github.com/wangmengxiao319/paa-net-cardiac-digital-twin
+- 2026-12-29T23:10:17+00:00 | bme-v1 | bme-152-neurips-qoq-med-building-multimoda [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: Upstream repo ddvd233/qoq_med (commit 06a3bccf8749953cc579e87acb6d5876ef35356f) is a thin ByteDance veRL/E
+- 2026-12-29T23:10:22+00:00 | bme-v1 | claim bme-155-naturemachin-empowering-biomedical [neuro-signal/T11_BHI] (Nature Machine Intelligence 2026) repo=https://github.com/ryanwangzf/biodsa
+- 2026-12-29T23:10:29+00:00 | bme-v1 | bme-150-naturemachin-map-a-knowledge-drive [physics-robotics/T10_TDST] A-new -> SKIPPED: SKIP_NON_FIT: Commit 629ebdc1617eaf89825185a1512d772eccc3dc7e bundles no pretrained weights, vocabularies, or KG/perturb
+- 2026-12-29T23:10:34+00:00 | bme-v1 | claim bme-156-miccai-doserad2026-task-3-proton-d [physics-robotics/T10_TDST] (MICCAI 2026) repo=https://github.com/maximfyn/beamlet-frame-proton-dose
+- 2026-12-29T23:13:25+00:00 | bme-v1 | bme-155-naturemachin-empowering-biomedical [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: DeepEvidence (ryanwangzf/biodsa @ 1c7f7d1af3f5b93db59afbf6e0fb3c8c587aa864) is an LLM-orchestrated multi-a
+- 2026-12-29T23:13:30+00:00 | bme-v1 | claim bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] (JAMIA 2025) repo=https://github.com/kaapana/kaapana
+- 2026-12-29T23:17:16+00:00 | bme-v1 | bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] A-repair DONE (612.0s) -> ready_for_b
+- 2026-12-29T23:23:39+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] A-repair DONE (996.1s) -> ready_for_b
+- 2026-12-29T23:25:48+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] A-repair DONE (1161.1s) -> ready_for_b
+- 2026-12-29T23:28:30+00:00 | bme-v1 | bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] B-repair DONE (642.0s) -> ready_for_c
+- 2026-12-29T23:30:50+00:00 | bme-v1 | bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-29T23:48:06+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] B DONE (1032.1s) -> ready_for_c
+- 2026-12-29T23:48:57+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] A-harden-r1 DONE (3405.3s) -> ready_for_b
+- 2026-12-29T23:50:24+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight
+- 2026-12-29T23:52:51+00:00 | bme-v1 | bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] r0 SOLVED -> HARDEN r1/2
+- 2026-12-29T23:52:59+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] B DONE (1629.1s) -> ready_for_c
+- 2026-12-29T23:55:31+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] C-review DONE (score=96) -> preflight
+- 2026-12-29T23:56:08+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] A-harden-r1 DONE (2982.3s) -> ready_for_b
+- 2026-12-30T00:00:31+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] A-new DONE (3048.4s) -> ready_for_b
+- 2026-12-30T00:04:10+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] B DONE (909.1s) -> ready_for_c
+- 2026-12-30T00:06:20+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T00:06:39+00:00 | bme-v1 | bme-130-nature-human-de-novo-mutation-rate [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T00:11:19+00:00 | bme-v1 | bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T00:14:39+00:00 | bme-v1 | bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] B DONE (846.1s) -> ready_for_c
+- 2026-12-30T00:17:26+00:00 | bme-v1 | FINALIZED bme-121-biomechanics-a-biphasic-modeling-f [physics-robotics/T06_CPS] r=1 score=96 (9/40)
+- 2026-12-30T00:19:20+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] B DONE (1734.2s) -> ready_for_c
+- 2026-12-30T00:19:52+00:00 | bme-v1 | bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T00:21:17+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] B DONE (1545.2s) -> ready_for_c
+- 2026-12-30T00:21:28+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=98) -> preflight
+- 2026-12-30T00:23:12+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-30T00:24:58+00:00 | bme-v1 | bme-140-iros-cr-solver-gpu-accelerated-kin [physics-robotics/T09_BRB] B DONE (1098.1s) -> ready_for_c
+- 2026-12-30T00:27:32+00:00 | bme-v1 | bme-140-iros-cr-solver-gpu-accelerated-kin [physics-robotics/T09_BRB] C-review DONE (score=96) -> preflight
+- 2026-12-30T00:28:29+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] B DONE (3885.4s) -> ready_for_c
+- 2026-12-30T00:29:36+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] B DONE (2004.3s) -> ready_for_c
+- 2026-12-30T00:30:48+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] C-review DONE (score=96) -> preflight
+- 2026-12-30T00:32:01+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T00:32:04+00:00 | bme-v1 | claim bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] (MICCAI 2025) repo=https://github.com/yuliang-huang/digs
+- 2026-12-30T00:32:15+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] A-harden-r2 DONE (5401.9s) -> ready_for_b
+- 2026-12-30T00:37:07+00:00 | bme-v1 | bme-147-ieeetbme-integrating-machine-learn [physics-robotics/T09_BRB] A-new DONE (5401.9s) -> ready_for_b
+- 2026-12-30T00:38:20+00:00 | bme-v1 | bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T00:38:26+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] B DONE (1164.1s) -> ready_for_c
+- 2026-12-30T00:39:02+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T00:39:38+00:00 | bme-v1 | bme-140-iros-cr-solver-gpu-accelerated-kin [physics-robotics/T09_BRB] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T00:39:49+00:00 | bme-v1 | bme-154-miccai-physiology-and-anatomy-awar [physics-robotics/T06_CPS] A-new DONE (5401.3s) -> ready_for_b
+- 2026-12-30T00:40:09+00:00 | bme-v1 | FINALIZED bme-131-physicsinmed-dp-mdm-detail-preserv [imaging-gpu/T02_BIIP_TECH] r=1 score=98 (10/40)
+- 2026-12-30T00:41:26+00:00 | bme-v1 | FINALIZED bme-140-iros-cr-solver-gpu-accelerated-kin [physics-robotics/T09_BRB] r=0 score=96 (11/40)
+- 2026-12-30T00:41:49+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-30T00:43:32+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] A-new DONE (5401.9s) -> ready_for_b
+- 2026-12-30T00:44:13+00:00 | bme-v1 | bme-141-ieeetmi-fedlppa-learning-personali [imaging-gpu/T03_MIC] B DONE (1512.2s) -> ready_for_c
+- 2026-12-30T00:44:16+00:00 | bme-v1 | bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T00:45:41+00:00 | bme-v1 | bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] B DONE (1452.1s) -> ready_for_c
+- 2026-12-30T00:46:21+00:00 | bme-v1 | bme-141-ieeetmi-fedlppa-learning-personali [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T00:48:11+00:00 | bme-v1 | bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T00:48:16+00:00 | bme-v1 | claim bme-159-npjdigitalme-benchecg-and-xecg-a-b [neuro-signal/T01_BSP] (npj Digital Medicine 2026) repo=https://github.com/dlaskalab/bench-xecg
+- 2026-12-30T00:48:49+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] B DONE (1533.1s) -> ready_for_c
+- 2026-12-30T00:50:37+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T00:50:39+00:00 | bme-v1 | claim bme-160-miccai-hwa-unetr-hierarchical-wind [imaging-gpu/T03_MIC] (MICCAI 2025) repo=https://github.com/jeming-creater/hwa-unetr
+- 2026-12-30T00:51:07+00:00 | bme-v1 | bme-159-npjdigitalme-benchecg-and-xecg-a-b [neuro-signal/T01_BSP] A-new -> SKIPPED: SKIP_NON_FIT: BenchECG/xECG (dlaskalab/bench-xecg) is a large-scale ECG foundation-model pretraining and multi-dataset f
+- 2026-12-30T00:51:10+00:00 | bme-v1 | claim bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] (ICLR 2026) repo=https://github.com/ignite-abd/se-diff
+- 2026-12-30T00:51:42+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T00:52:57+00:00 | bme-v1 | bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T00:53:15+00:00 | bme-v1 | bme-160-miccai-hwa-unetr-hierarchical-wind [imaging-gpu/T03_MIC] A-new -> SKIPPED: SKIP_NON_FIT: Pure supervised 3D deep-learning segmentation training repo (300 epochs on 4x A100 GPUs over external 500-
+- 2026-12-30T00:54:42+00:00 | bme-v1 | bme-147-ieeetbme-integrating-machine-learn [physics-robotics/T09_BRB] A-repair DONE (789.1s) -> ready_for_b
+- 2026-12-30T00:55:03+00:00 | bme-v1 | FINALIZED bme-118-icra-a-synergistic-framework-for-l [physics-robotics/T09_BRB] r=2 score=96 (12/40)
+- 2026-12-30T00:56:39+00:00 | bme-v1 | bme-145-npjdigitalme-bcgnet-an-ai-model-tr [neuro-signal/T08_BSWS] A-repair DONE (546.0s) -> ready_for_b
+- 2026-12-30T01:01:37+00:00 | bme-v1 | bme-145-npjdigitalme-bcgnet-an-ai-model-tr [neuro-signal/T08_BSWS] B DONE (297.0s) -> ready_for_c
+- 2026-12-30T01:01:50+00:00 | bme-v1 | bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T01:02:35+00:00 | bme-v1 | bme-141-ieeetmi-fedlppa-learning-personali [imaging-gpu/T03_MIC] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T01:04:17+00:00 | bme-v1 | bme-145-npjdigitalme-bcgnet-an-ai-model-tr [neuro-signal/T08_BSWS] C-review DONE (score=95) -> preflight
+- 2026-12-30T01:04:46+00:00 | bme-v1 | bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] A-harden-r1 DONE (2037.3s) -> ready_for_b
+- 2026-12-30T01:06:27+00:00 | bme-v1 | FINALIZED bme-141-ieeetmi-fedlppa-learning-personali [imaging-gpu/T03_MIC] r=0 score=96 (13/40)
+- 2026-12-30T01:13:29+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] B DONE (1794.3s) -> ready_for_c
+- 2026-12-30T01:17:09+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T01:17:13+00:00 | bme-v1 | claim bme-162-naturecommun-rbm20-isoform-regulat [compbio-gpu/T05_CSB] (Nature Communications 2026) repo=https://github.com/freebayes/freebayes
+- 2026-12-30T01:19:16+00:00 | bme-v1 | bme-162-naturecommun-rbm20-isoform-regulat [compbio-gpu/T05_CSB] A-new -> SKIPPED: SKIP_NON_FIT: Paper-repo mismatch and non-algorithmic experimental biology paper. Radke et al. (Nature Communications 20
+- 2026-12-30T01:19:22+00:00 | bme-v1 | claim bme-163-nature-telomere-to-telomere-assemb [compbio-gpu/T05_CSB] (Nature 2026) repo=https://github.com/lbcb-sci/herro
+- 2026-12-30T01:23:15+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T01:24:21+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] A-repair DONE (2130.2s) -> ready_for_b
+- 2026-12-30T01:28:59+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] A-repair DONE (1302.2s) -> ready_for_b
+- 2026-12-30T01:31:58+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] B DONE (453.2s) -> ready_for_c
+- 2026-12-30T01:33:38+00:00 | bme-v1 | bme-145-npjdigitalme-bcgnet-an-ai-model-tr [neuro-signal/T08_BSWS] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T01:34:14+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T01:36:01+00:00 | bme-v1 | FINALIZED bme-145-npjdigitalme-bcgnet-an-ai-model-tr [neuro-signal/T08_BSWS] r=0 score=95 (14/40)
+- 2026-12-30T01:47:19+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] B-repair DONE (1218.2s) -> ready_for_c
+- 2026-12-30T01:47:50+00:00 | bme-v1 | bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] A-repair DONE (705.2s) -> ready_for_b
+- 2026-12-30T01:49:19+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] C-review DONE (score=95) -> preflight
+- 2026-12-30T01:49:21+00:00 | bme-v1 | claim bme-164-iclr-a-cognitive-process-inspired [neuro-signal/T07_NRE] (ICLR 2026) repo=https://github.com/xmed-lab/vcflow
+- 2026-12-30T01:51:41+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T01:52:06+00:00 | bme-v1 | bme-164-iclr-a-cognitive-process-inspired [neuro-signal/T07_NRE] A-new -> SKIPPED: SKIP_NON_FIT: Upstream repo (xmed-lab/vcflow @ 3499d9a29d80180b83debb4f7c413bf733a14f28) is a 6-stage stochastic deep-le
+- 2026-12-30T01:52:37+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] A-harden-r1 DONE (3465.3s) -> ready_for_b
+- 2026-12-30T01:57:38+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] A-harden-r2 DONE (5403.1s) -> ready_for_b
+- 2026-12-30T02:02:06+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] A-new DONE (5402.3s) -> ready_for_b
+- 2026-12-30T02:02:25+00:00 | bme-v1 | bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] B DONE (870.1s) -> ready_for_c
+- 2026-12-30T02:03:56+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T02:05:12+00:00 | bme-v1 | bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] A-harden-r1 DONE (3522.4s) -> ready_for_b
+- 2026-12-30T02:05:14+00:00 | bme-v1 | bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] C-review DONE (score=97) -> preflight
+- 2026-12-30T02:05:44+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] B DONE (2205.3s) -> ready_for_c
+- 2026-12-30T02:06:03+00:00 | bme-v1 | bme-154-miccai-physiology-and-anatomy-awar [physics-robotics/T06_CPS] A-repair DONE (4257.6s) -> ready_for_b
+- 2026-12-30T02:06:25+00:00 | bme-v1 | bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] A-harden-r1 DONE (4803.6s) -> ready_for_b
+- 2026-12-30T02:06:26+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] B-repair DONE (666.1s) -> ready_for_c
+- 2026-12-30T02:07:09+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] A-harden-r2 DONE (5190.7s) -> ready_for_b
+- 2026-12-30T02:07:20+00:00 | bme-v1 | claim bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] (MICCAI 2025) repo=https://github.com/windrise/dyna3dgr
+- 2026-12-30T02:07:46+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] C-review DONE (score=96) -> preflight
+- 2026-12-30T02:07:47+00:00 | bme-v1 | claim bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] (NeurIPS 2026) repo=https://github.com/kietdoan/mage
+- 2026-12-30T02:08:31+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] C-review DONE (score=98) -> preflight
+- 2026-12-30T02:08:36+00:00 | bme-v1 | claim bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] (Physics in Medicine & Biology 2026) repo=https://github.com/nairvonmuehlenen/4d_protontherapy_treatmentplanning
+- 2026-12-30T02:11:58+00:00 | bme-v1 | claim bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] (MICCAI 2026) repo=https://github.com/cmme-lab/tfusoperator
+- 2026-12-30T02:16:43+00:00 | bme-v1 | bme-154-miccai-physiology-and-anatomy-awar [physics-robotics/T06_CPS] B DONE (639.1s) -> ready_for_c
+- 2026-12-30T02:18:47+00:00 | bme-v1 | bme-154-miccai-physiology-and-anatomy-awar [physics-robotics/T06_CPS] C-review DONE (score=96) -> preflight
+- 2026-12-30T02:18:48+00:00 | bme-v1 | claim bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] (npj Digital Medicine 2025) repo=https://github.com/stanford-aimi/radgraph
+- 2026-12-30T02:20:54+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] A-new DONE (738.1s) -> ready_for_b
+- 2026-12-30T02:22:15+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] A-harden-r1 DONE (1020.1s) -> ready_for_b
+- 2026-12-30T02:22:56+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] A-new DONE (936.1s) -> ready_for_b
+- 2026-12-30T02:23:58+00:00 | bme-v1 | bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] A-new DONE (720.1s) -> ready_for_b
+- 2026-12-30T02:25:44+00:00 | bme-v1 | bme-147-ieeetbme-integrating-machine-learn [physics-robotics/T09_BRB] A-repair DONE (1506.1s) -> ready_for_b
+- 2026-12-30T02:26:49+00:00 | bme-v1 | bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T02:30:37+00:00 | bme-v1 | bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] B DONE (1524.2s) -> ready_for_c
+- 2026-12-30T02:31:00+00:00 | bme-v1 | bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] A-new DONE (732.1s) -> ready_for_b
+- 2026-12-30T02:32:37+00:00 | bme-v1 | FINALIZED bme-124-iros-cressim-mpm-a-material-point [physics-robotics/T09_BRB] r=2 score=96 (15/40)
+- 2026-12-30T02:33:06+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] A-new DONE (1518.1s) -> ready_for_b
+- 2026-12-30T02:33:06+00:00 | bme-v1 | bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T02:33:26+00:00 | bme-v1 | bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T02:34:56+00:00 | bme-v1 | FINALIZED bme-143-iclr-bw-glyco-physiology-first-cau [physics-robotics/T10_TDST] r=1 score=97 (16/40)
+- 2026-12-30T02:35:02+00:00 | bme-v1 | claim bme-170-cvpr-tell2adapt-a-unified-framewor [imaging-gpu/T03_MIC] (CVPR 2026) repo=https://github.com/derekshiii/tell2adapt
+- 2026-12-30T02:35:34+00:00 | bme-v1 | bme-147-ieeetbme-integrating-machine-learn [physics-robotics/T09_BRB] B DONE (588.1s) -> ready_for_c
+- 2026-12-30T02:37:28+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] A-repair DONE (1659.2s) -> ready_for_b
+- 2026-12-30T02:37:43+00:00 | bme-v1 | bme-147-ieeetbme-integrating-machine-learn [physics-robotics/T09_BRB] C-review DONE (score=96) -> preflight
+- 2026-12-30T02:37:44+00:00 | bme-v1 | claim bme-171-ieeetmi-spirit-diffusion-self-cons [imaging-gpu/T02_BIIP_TECH] (IEEE TMI 2025) repo=https://github.com/zhyjsiat/spirit-diffusion
+- 2026-12-30T02:39:19+00:00 | bme-v1 | bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] A-new DONE (1086.1s) -> ready_for_b
+- 2026-12-30T02:44:02+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] B DONE (3084.3s) -> ready_for_c
+- 2026-12-30T02:44:34+00:00 | bme-v1 | bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] B DONE (714.1s) -> ready_for_c
+- 2026-12-30T02:46:04+00:00 | bme-v1 | bme-163-nature-telomere-to-telomere-assemb [compbio-gpu/T05_CSB] A-new DONE (5202.6s) -> ready_for_b
+- 2026-12-30T02:46:06+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] C-review DONE (score=97) -> preflight
+- 2026-12-30T02:46:09+00:00 | bme-v1 | claim bme-172-ieeetbme-tinymyo-a-tiny-foundation [neuro-signal/T08_BSWS] (IEEE TBME 2026) repo=https://github.com/pulp-bio/biofoundation
+- 2026-12-30T02:46:54+00:00 | bme-v1 | bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] C-review DONE (score=95) -> preflight
+- 2026-12-30T02:46:55+00:00 | bme-v1 | claim bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] (Nature Machine Intelligence 2025) repo=https://github.com/thu-ml/unicardio
+- 2026-12-30T02:49:07+00:00 | bme-v1 | bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] B DONE (1503.1s) -> ready_for_c
+- 2026-12-30T02:49:50+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] B DONE (1611.1s) -> ready_for_c
+- 2026-12-30T02:50:35+00:00 | bme-v1 | bme-170-cvpr-tell2adapt-a-unified-framewor [imaging-gpu/T03_MIC] A-new DONE (933.0s) -> ready_for_b
+- 2026-12-30T02:50:47+00:00 | bme-v1 | bme-171-ieeetmi-spirit-diffusion-self-cons [imaging-gpu/T02_BIIP_TECH] A-new DONE (783.1s) -> ready_for_b
+- 2026-12-30T02:51:00+00:00 | bme-v1 | bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T02:51:40+00:00 | bme-v1 | bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] C-review DONE (score=97) -> preflight
+- 2026-12-30T02:51:56+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T02:51:57+00:00 | bme-v1 | claim bme-174-medicalimage-harnessing-12-lead-ec [physics-robotics/T06_CPS] (Medical Image Analysis 2025) repo=https://github.com/juliacamps/cardiac-digital-twin
+- 2026-12-30T02:52:37+00:00 | bme-v1 | bme-147-ieeetbme-integrating-machine-learn [physics-robotics/T09_BRB] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T02:53:30+00:00 | bme-v1 | bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] B DONE (2820.2s) -> ready_for_c
+- 2026-12-30T02:55:26+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] B DONE (3198.3s) -> ready_for_c
+- 2026-12-30T02:56:13+00:00 | bme-v1 | bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T02:56:28+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] B DONE (1377.1s) -> ready_for_c
+- 2026-12-30T02:57:12+00:00 | bme-v1 | FINALIZED bme-147-ieeetbme-integrating-machine-learn [physics-robotics/T09_BRB] r=0 score=96 (17/40)
+- 2026-12-30T02:57:42+00:00 | bme-v1 | bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T02:58:45+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=96) -> preflight
+- 2026-12-30T02:58:49+00:00 | bme-v1 | claim bme-175-naturecommun-high-resolution-detec [compbio-gpu/T05_CSB] (Nature Communications 2025) repo=https://github.com/parklab/hiscanner
+- 2026-12-30T02:58:58+00:00 | bme-v1 | bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] A-new DONE (723.0s) -> ready_for_b
+- 2026-12-30T02:59:36+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-30T02:59:42+00:00 | bme-v1 | claim bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] (ICLR 2026) repo=https://github.com/ddicee/avde
+- 2026-12-30T03:00:18+00:00 | bme-v1 | bme-172-ieeetbme-tinymyo-a-tiny-foundation [neuro-signal/T08_BSWS] A-new DONE (849.1s) -> ready_for_b
+- 2026-12-30T03:00:20+00:00 | bme-v1 | bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T03:00:59+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] B DONE (3225.4s) -> ready_for_c
+- 2026-12-30T03:03:31+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] C-review DONE (score=97) -> preflight
+- 2026-12-30T03:05:59+00:00 | bme-v1 | bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] A-harden-r2 DONE (855.1s) -> ready_for_b
+- 2026-12-30T03:05:59+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T03:09:27+00:00 | bme-v1 | bme-174-medicalimage-harnessing-12-lead-ec [physics-robotics/T06_CPS] A-new DONE (1050.1s) -> ready_for_b
+- 2026-12-30T03:10:21+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T03:11:50+00:00 | bme-v1 | bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] A-harden-r1 DONE (843.1s) -> ready_for_b
+- 2026-12-30T03:12:19+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T03:13:30+00:00 | bme-v1 | bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] A-new DONE (828.1s) -> ready_for_b
+- 2026-12-30T03:13:47+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] B DONE (2175.2s) -> ready_for_c
+- 2026-12-30T03:15:02+00:00 | bme-v1 | bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T03:15:26+00:00 | bme-v1 | bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] B DONE (2163.2s) -> ready_for_c
+- 2026-12-30T03:16:01+00:00 | bme-v1 | bme-123-ieeetmc-radarode-an-ode-embedded-d [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight
+- 2026-12-30T03:16:49+00:00 | bme-v1 | bme-175-naturecommun-high-resolution-detec [compbio-gpu/T05_CSB] A-new DONE (1080.1s) -> ready_for_b
+- 2026-12-30T03:17:09+00:00 | bme-v1 | FINALIZED bme-139-miccai-distilling-temporal-coheren [imaging-gpu/T03_MIC] r=1 score=96 (18/40)
+- 2026-12-30T03:18:07+00:00 | bme-v1 | bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-30T03:21:41+00:00 | bme-v1 | bme-171-ieeetmi-spirit-diffusion-self-cons [imaging-gpu/T02_BIIP_TECH] B DONE (1851.2s) -> ready_for_c
+- 2026-12-30T03:22:02+00:00 | bme-v1 | bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] A-harden-r1 DONE (1242.1s) -> ready_for_b
+- 2026-12-30T03:22:18+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] A-repair DONE (1125.1s) -> ready_for_b
+- 2026-12-30T03:23:47+00:00 | bme-v1 | bme-171-ieeetmi-spirit-diffusion-self-cons [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=96) -> preflight
+- 2026-12-30T03:25:32+00:00 | bme-v1 | bme-170-cvpr-tell2adapt-a-unified-framewor [imaging-gpu/T03_MIC] B DONE (2094.2s) -> ready_for_c
+- 2026-12-30T03:25:41+00:00 | bme-v1 | bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] B DONE (1599.1s) -> ready_for_c
+- 2026-12-30T03:26:01+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] B-repair DONE (573.1s) -> ready_for_c
+- 2026-12-30T03:27:48+00:00 | bme-v1 | bme-170-cvpr-tell2adapt-a-unified-framewor [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T03:27:48+00:00 | bme-v1 | claim bme-177-icml-ecg-r1-protocol-guided-and-mo [neuro-signal/T11_BHI] (ICML 2026) repo=https://github.com/pkudigitalhealth/ecg-r1
+- 2026-12-30T03:28:16+00:00 | bme-v1 | bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T03:28:29+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] C-review DONE (score=97) -> preflight
+- 2026-12-30T03:29:27+00:00 | bme-v1 | bme-177-icml-ecg-r1-protocol-guided-and-mo [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: Released ECG-R1-8B-RL inference uses BF16 (~14.9 GiB for weights alone, above 3 GiB). The checkout lacks t
+- 2026-12-30T03:29:31+00:00 | bme-v1 | claim bme-178-npjdigitalme-identification-of-dig [neuro-signal/T11_BHI] (npj Digital Medicine 2025) repo=https://github.com/beards-lab/triseg-digital-twins
+- 2026-12-30T03:30:57+00:00 | bme-v1 | FINALIZED bme-138-ieeetnsre-eeg2gait-a-hierarchical [neuro-signal/T07_NRE] r=2 score=97 (19/40)
+- 2026-12-30T03:31:03+00:00 | bme-v1 | bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-30T03:31:04+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] B DONE (525.1s) -> ready_for_c
+- 2026-12-30T03:31:05+00:00 | bme-v1 | claim bme-179-miccai-psct-net-geometry-aware-ped [imaging-gpu/T02_BIIP_TECH] (MICCAI 2026) repo=https://github.com/dydevelop/psct-net
+- 2026-12-30T03:31:08+00:00 | bme-v1 | claim bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] (Nature Machine Intelligence 2026) repo=https://github.com/guxiao0822/cardiac-sensing-fm
+- 2026-12-30T03:33:10+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-30T03:33:14+00:00 | bme-v1 | claim bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] (IEEE TBME 2026) repo=https://github.com/wangsc18/eegdm
+- 2026-12-30T03:34:42+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] A-harden-r1 DONE (978.1s) -> ready_for_b
+- 2026-12-30T03:35:24+00:00 | bme-v1 | bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] B DONE (1413.1s) -> ready_for_c
+- 2026-12-30T03:35:29+00:00 | bme-v1 | bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T03:37:36+00:00 | bme-v1 | bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] C-review DONE (score=99) -> preflight
+- 2026-12-30T03:42:23+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] A-harden-r2 DONE (1455.2s) -> ready_for_b
+- 2026-12-30T03:43:20+00:00 | bme-v1 | bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] A-new DONE (732.1s) -> ready_for_b
+- 2026-12-30T03:46:07+00:00 | bme-v1 | bme-178-npjdigitalme-identification-of-dig [neuro-signal/T11_BHI] A-new DONE (996.1s) -> ready_for_b
+- 2026-12-30T03:46:32+00:00 | bme-v1 | bme-175-naturecommun-high-resolution-detec [compbio-gpu/T05_CSB] A-repair DONE (936.1s) -> ready_for_b
+- 2026-12-30T03:46:38+00:00 | bme-v1 | bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] A-new DONE (804.1s) -> ready_for_b
+- 2026-12-30T03:46:58+00:00 | bme-v1 | bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] B DONE (2457.3s) -> ready_for_c
+- 2026-12-30T03:47:52+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T03:48:15+00:00 | bme-v1 | bme-179-miccai-psct-net-geometry-aware-ped [imaging-gpu/T02_BIIP_TECH] A-new DONE (1029.1s) -> ready_for_b
+- 2026-12-30T03:49:43+00:00 | bme-v1 | bme-146-ieeejbhi-automated-ensemble-multim [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T03:51:31+00:00 | bme-v1 | bme-174-medicalimage-harnessing-12-lead-ec [physics-robotics/T06_CPS] B DONE (2520.3s) -> ready_for_c
+- 2026-12-30T03:52:46+00:00 | bme-v1 | bme-163-nature-telomere-to-telomere-assemb [compbio-gpu/T05_CSB] A-repair DONE (1737.2s) -> ready_for_b
+- 2026-12-30T03:53:42+00:00 | bme-v1 | bme-174-medicalimage-harnessing-12-lead-ec [physics-robotics/T06_CPS] C-review DONE (score=96) -> preflight
+- 2026-12-30T03:53:45+00:00 | bme-v1 | claim bme-182-neurips-from-heartbeat-to-cardioch [physics-robotics/T06_CPS] (NeurIPS 2026) repo=https://github.com/chrisa142857/time2track
+- 2026-12-30T03:54:21+00:00 | bme-v1 | bme-175-naturecommun-high-resolution-detec [compbio-gpu/T05_CSB] B DONE (468.0s) -> ready_for_c
+- 2026-12-30T03:54:52+00:00 | bme-v1 | bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] B DONE (1968.2s) -> ready_for_c
+- 2026-12-30T03:56:08+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T03:56:38+00:00 | bme-v1 | bme-175-naturecommun-high-resolution-detec [compbio-gpu/T05_CSB] C-review DONE (score=98) -> preflight
+- 2026-12-30T03:57:06+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T03:57:11+00:00 | bme-v1 | bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] C-review DONE (score=98) -> preflight
+- 2026-12-30T03:57:21+00:00 | bme-v1 | bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] B DONE (2409.2s) -> ready_for_c
+- 2026-12-30T03:58:46+00:00 | bme-v1 | bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] B DONE (921.1s) -> ready_for_c
+- 2026-12-30T03:59:14+00:00 | bme-v1 | bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] A-harden-r1 DONE (1296.2s) -> ready_for_b
+- 2026-12-30T03:59:46+00:00 | bme-v1 | bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-30T03:59:52+00:00 | bme-v1 | claim bme-183-icml-safety-generalization-under-d [physics-robotics/T10_TDST] (ICML 2026) repo=https://github.com/safe-autonomy-lab/glucoalg
+- 2026-12-30T04:01:10+00:00 | bme-v1 | bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight
+- 2026-12-30T04:03:09+00:00 | bme-v1 | bme-154-miccai-physiology-and-anatomy-awar [physics-robotics/T06_CPS] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T04:04:58+00:00 | bme-v1 | FINALIZED bme-154-miccai-physiology-and-anatomy-awar [physics-robotics/T06_CPS] r=0 score=96 (20/40)
+- 2026-12-30T04:05:07+00:00 | bme-v1 | claim bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] (MICCAI 2026) repo=https://github.com/yifangao112/dinounet
+- 2026-12-30T04:05:47+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] A-harden-r2 DONE (1002.1s) -> ready_for_b
+- 2026-12-30T04:08:03+00:00 | bme-v1 | bme-182-neurips-from-heartbeat-to-cardioch [physics-robotics/T06_CPS] A-new DONE (858.1s) -> ready_for_b
+- 2026-12-30T04:10:46+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T04:11:40+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T04:13:43+00:00 | bme-v1 | bme-183-icml-safety-generalization-under-d [physics-robotics/T10_TDST] A-new DONE (831.1s) -> ready_for_b
+- 2026-12-30T04:14:00+00:00 | bme-v1 | bme-163-nature-telomere-to-telomere-assemb [compbio-gpu/T05_CSB] B DONE (1269.2s) -> ready_for_c
+- 2026-12-30T04:15:29+00:00 | bme-v1 | bme-178-npjdigitalme-identification-of-dig [neuro-signal/T11_BHI] B DONE (1758.2s) -> ready_for_c
+- 2026-12-30T04:15:43+00:00 | bme-v1 | bme-163-nature-telomere-to-telomere-assemb [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T04:17:09+00:00 | bme-v1 | bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] B DONE (1830.2s) -> ready_for_c
+- 2026-12-30T04:17:34+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] A-repair DONE (1671.1s) -> ready_for_b
+- 2026-12-30T04:17:50+00:00 | bme-v1 | bme-172-ieeetbme-tinymyo-a-tiny-foundation [neuro-signal/T08_BSWS] B DONE (4650.4s) -> ready_for_c
+- 2026-12-30T04:18:07+00:00 | bme-v1 | bme-178-npjdigitalme-identification-of-dig [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T04:18:59+00:00 | bme-v1 | bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T04:19:16+00:00 | bme-v1 | bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] C-review DONE (score=98) -> preflight
+- 2026-12-30T04:20:16+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] A-new DONE (909.1s) -> ready_for_b
+- 2026-12-30T04:20:36+00:00 | bme-v1 | bme-172-ieeetbme-tinymyo-a-tiny-foundation [neuro-signal/T08_BSWS] C-review DONE (score=94) -> preflight
+- 2026-12-30T04:20:37+00:00 | bme-v1 | claim bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] (ICLR 2026) repo=https://github.com/mims-harvard/clef
+- 2026-12-30T04:21:54+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] A-harden-r1 DONE (1479.2s) -> ready_for_b
+- 2026-12-30T04:22:20+00:00 | bme-v1 | bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T04:24:44+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] A-harden-r1 DONE (1683.2s) -> ready_for_b
+- 2026-12-30T04:30:51+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T04:31:12+00:00 | bme-v1 | bme-170-cvpr-tell2adapt-a-unified-framewor [imaging-gpu/T03_MIC] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T04:32:01+00:00 | bme-v1 | bme-182-neurips-from-heartbeat-to-cardioch [physics-robotics/T06_CPS] B DONE (1434.2s) -> ready_for_c
+- 2026-12-30T04:32:07+00:00 | bme-v1 | bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] A-new DONE (690.1s) -> ready_for_b
+- 2026-12-30T04:34:56+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] A-repair DONE (1008.1s) -> ready_for_b
+- 2026-12-30T04:36:23+00:00 | bme-v1 | bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T04:39:00+00:00 | bme-v1 | bme-171-ieeetmi-spirit-diffusion-self-cons [imaging-gpu/T02_BIIP_TECH] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T04:40:40+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] A-harden-r1 DONE (1494.2s) -> ready_for_b
+- 2026-12-30T04:41:19+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] B DONE (2130.2s) -> ready_for_c
+- 2026-12-30T04:42:46+00:00 | bme-v1 | bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] A-harden-r2 DONE (1410.1s) -> ready_for_b
+- 2026-12-30T04:43:27+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] B DONE (1290.1s) -> ready_for_c
+- 2026-12-30T04:44:42+00:00 | bme-v1 | bme-183-icml-safety-generalization-under-d [physics-robotics/T10_TDST] B DONE (1857.2s) -> ready_for_c
+- 2026-12-30T04:51:55+00:00 | bme-v1 | bme-163-nature-telomere-to-telomere-assemb [compbio-gpu/T05_CSB] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T04:54:53+00:00 | bme-v1 | bme-179-miccai-psct-net-geometry-aware-ped [imaging-gpu/T02_BIIP_TECH] B DONE (3996.3s) -> ready_for_c
+- 2026-12-30T04:56:14+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] B DONE (2316.3s) -> ready_for_c
+- 2026-12-30T04:58:19+00:00 | bme-v1 | bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] B DONE (3540.4s) -> ready_for_c
+- 2026-12-30T05:00:29+00:00 | bme-v1 | FINALIZED bme-171-ieeetmi-spirit-diffusion-self-cons [imaging-gpu/T02_BIIP_TECH] r=0 score=96 (21/40)
+- 2026-12-30T05:00:55+00:00 | bme-v1 | bme-183-icml-safety-generalization-under-d [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-30T05:00:59+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] C-review DONE (score=98) -> preflight
+- 2026-12-30T05:01:05+00:00 | bme-v1 | bme-179-miccai-psct-net-geometry-aware-ped [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=97) -> preflight
+- 2026-12-30T05:01:06+00:00 | bme-v1 | bme-136-ieeeacmtcbb-gpupairhmm-high-speed [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T05:01:15+00:00 | bme-v1 | bme-182-neurips-from-heartbeat-to-cardioch [physics-robotics/T06_CPS] C-review DONE (score=96) -> preflight
+- 2026-12-30T05:01:31+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T05:01:37+00:00 | bme-v1 | claim bme-186-miccai-melon-multimodal-mixture-of [neuro-signal/T08_BSWS] (MICCAI 2025) repo=https://github.com/iheallab/melon
+- 2026-12-30T05:01:45+00:00 | bme-v1 | bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] C-review DONE (score=97) -> preflight
+- 2026-12-30T05:02:33+00:00 | bme-v1 | FINALIZED bme-163-nature-telomere-to-telomere-assemb [compbio-gpu/T05_CSB] r=0 score=96 (22/40)
+- 2026-12-30T05:02:37+00:00 | bme-v1 | claim bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] (Nature Methods 2026) repo=https://github.com/morrislab/metient
+- 2026-12-30T05:02:43+00:00 | bme-v1 | bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T05:10:58+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] A-harden-r1 DONE (3375.2s) -> ready_for_b
+- 2026-12-30T05:12:27+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] B DONE (5401.8s) -> ready_for_c
+- 2026-12-30T05:13:06+00:00 | bme-v1 | bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] A-harden-r1 DONE (708.0s) -> ready_for_b
+- 2026-12-30T05:13:31+00:00 | bme-v1 | bme-174-medicalimage-harnessing-12-lead-ec [physics-robotics/T06_CPS] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T05:16:56+00:00 | bme-v1 | bme-186-miccai-melon-multimodal-mixture-of [neuro-signal/T08_BSWS] A-new DONE (918.1s) -> ready_for_b
+- 2026-12-30T05:17:09+00:00 | bme-v1 | bme-170-cvpr-tell2adapt-a-unified-framewor [imaging-gpu/T03_MIC] A-harden-r1 DONE (957.1s) -> ready_for_b
+- 2026-12-30T05:17:43+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] A-new DONE (906.1s) -> ready_for_b
+- 2026-12-30T05:18:27+00:00 | bme-v1 | FINALIZED bme-174-medicalimage-harnessing-12-lead-ec [physics-robotics/T06_CPS] r=0 score=96 (23/40)
+- 2026-12-30T05:18:35+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] B DONE (3228.3s) -> ready_for_c
+- 2026-12-30T05:18:54+00:00 | bme-v1 | bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] A-harden-r2 DONE (1065.1s) -> ready_for_b
+- 2026-12-30T05:20:07+00:00 | bme-v1 | bme-178-npjdigitalme-identification-of-dig [neuro-signal/T11_BHI] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T05:21:03+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T05:21:44+00:00 | bme-v1 | bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] A-harden-r1 DONE (1140.2s) -> ready_for_b
+- 2026-12-30T05:22:01+00:00 | bme-v1 | bme-175-naturecommun-high-resolution-detec [compbio-gpu/T05_CSB] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T05:22:23+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] B-repair DONE (324.0s) -> ready_for_c
+- 2026-12-30T05:23:23+00:00 | bme-v1 | FINALIZED bme-178-npjdigitalme-identification-of-dig [neuro-signal/T11_BHI] r=0 score=96 (24/40)
+- 2026-12-30T05:23:59+00:00 | bme-v1 | FINALIZED bme-175-naturecommun-high-resolution-detec [compbio-gpu/T05_CSB] r=0 score=98 (25/40)
+- 2026-12-30T05:24:02+00:00 | bme-v1 | claim bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] (NeurIPS 2025) repo=https://github.com/yuxiangwei0808/more-brain
+- 2026-12-30T05:25:25+00:00 | bme-v1 | bme-142-naturebiomed-towards-a-general-pur [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-30T05:25:30+00:00 | bme-v1 | claim bme-189-icml-eeg-based-multimodal-learning [neuro-signal/T01_BSP] (ICML 2026) repo=https://github.com/zhourunhe/eeg-moce
+- 2026-12-30T05:33:49+00:00 | bme-v1 | bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] B DONE (1971.2s) -> ready_for_c
+- 2026-12-30T05:34:41+00:00 | bme-v1 | bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] B DONE (2049.2s) -> ready_for_c
+- 2026-12-30T05:34:57+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] A-harden-r1 DONE (2037.2s) -> ready_for_b
+- 2026-12-30T05:36:00+00:00 | bme-v1 | bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T05:36:01+00:00 | bme-v1 | claim bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] (npj Digital Medicine 2026) repo=https://github.com/brainlesion/predictgbm
+- 2026-12-30T05:36:07+00:00 | bme-v1 | bme-186-miccai-melon-multimodal-mixture-of [neuro-signal/T08_BSWS] B DONE (1101.1s) -> ready_for_c
+- 2026-12-30T05:36:43+00:00 | bme-v1 | bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T05:36:55+00:00 | bme-v1 | bme-168-miccai-tfusoperator-operator-learn [physics-robotics/T10_TDST] C-review DONE (score=99) -> preflight
+- 2026-12-30T05:37:05+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] B DONE (2286.2s) -> ready_for_c
+- 2026-12-30T05:38:05+00:00 | bme-v1 | bme-186-miccai-melon-multimodal-mixture-of [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight
+- 2026-12-30T05:38:10+00:00 | bme-v1 | claim bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] (MICCAI 2026) repo=https://github.com/sisinflab/wavedit
+- 2026-12-30T05:38:58+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] B DONE (2397.2s) -> ready_for_c
+- 2026-12-30T05:39:24+00:00 | bme-v1 | bme-189-icml-eeg-based-multimodal-learning [neuro-signal/T01_BSP] A-new DONE (834.1s) -> ready_for_b
+- 2026-12-30T05:39:31+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] C-review DONE (score=97) -> preflight
+- 2026-12-30T05:39:38+00:00 | bme-v1 | bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] A-new DONE (936.1s) -> ready_for_b
+- 2026-12-30T05:41:03+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-30T05:41:38+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T05:41:57+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T05:47:42+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T05:50:17+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] B DONE (5401.2s) -> ready_for_c
+- 2026-12-30T05:50:55+00:00 | bme-v1 | bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] A-new DONE (765.1s) -> ready_for_b
+- 2026-12-30T05:57:46+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] A-new DONE (1305.2s) -> ready_for_b
+- 2026-12-30T05:57:49+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T05:59:13+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T06:01:56+00:00 | bme-v1 | bme-170-cvpr-tell2adapt-a-unified-framewor [imaging-gpu/T03_MIC] B DONE (2682.3s) -> ready_for_c
+- 2026-12-30T06:03:29+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] B-repair DONE (591.0s) -> ready_for_c
+- 2026-12-30T06:04:10+00:00 | bme-v1 | bme-170-cvpr-tell2adapt-a-unified-framewor [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T06:04:28+00:00 | bme-v1 | bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T06:04:29+00:00 | bme-v1 | bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] B DONE (3078.3s) -> ready_for_c
+- 2026-12-30T06:05:38+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T06:06:32+00:00 | bme-v1 | bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] B DONE (936.1s) -> ready_for_c
+- 2026-12-30T06:06:33+00:00 | bme-v1 | bme-179-miccai-psct-net-geometry-aware-ped [imaging-gpu/T02_BIIP_TECH] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T06:06:52+00:00 | bme-v1 | bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] C-review DONE (score=97) -> preflight
+- 2026-12-30T06:08:22+00:00 | bme-v1 | FINALIZED bme-179-miccai-psct-net-geometry-aware-ped [imaging-gpu/T02_BIIP_TECH] r=0 score=97 (26/40)
+- 2026-12-30T06:08:33+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] A-harden-r2 DONE (1593.1s) -> ready_for_b
+- 2026-12-30T06:09:11+00:00 | bme-v1 | bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T06:10:50+00:00 | bme-v1 | bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T06:11:51+00:00 | bme-v1 | bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] B DONE (3003.3s) -> ready_for_c
+- 2026-12-30T06:14:19+00:00 | bme-v1 | bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-30T06:17:38+00:00 | bme-v1 | bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T06:18:36+00:00 | bme-v1 | bme-182-neurips-from-heartbeat-to-cardioch [physics-robotics/T06_CPS] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T06:19:03+00:00 | bme-v1 | bme-189-icml-eeg-based-multimodal-learning [neuro-signal/T01_BSP] B DONE (2376.2s) -> ready_for_c
+- 2026-12-30T06:19:12+00:00 | bme-v1 | bme-170-cvpr-tell2adapt-a-unified-framewor [imaging-gpu/T03_MIC] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T06:19:39+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] A-harden-r2 DONE (837.1s) -> ready_for_b
+- 2026-12-30T06:20:47+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] A-harden-r2 DONE (2349.2s) -> ready_for_b
+- 2026-12-30T06:21:02+00:00 | bme-v1 | bme-183-icml-safety-generalization-under-d [physics-robotics/T10_TDST] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T06:21:33+00:00 | bme-v1 | bme-189-icml-eeg-based-multimodal-learning [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-30T06:21:36+00:00 | bme-v1 | FINALIZED bme-170-cvpr-tell2adapt-a-unified-framewor [imaging-gpu/T03_MIC] r=1 score=96 (27/40)
+- 2026-12-30T06:22:33+00:00 | bme-v1 | bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] B DONE (3816.3s) -> ready_for_c
+- 2026-12-30T06:23:04+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] A-harden-r2 DONE (1131.1s) -> ready_for_b
+- 2026-12-30T06:23:32+00:00 | bme-v1 | FINALIZED bme-183-icml-safety-generalization-under-d [physics-robotics/T10_TDST] r=0 score=96 (28/40)
+- 2026-12-30T06:26:20+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] A-harden-r2 DONE (1071.2s) -> ready_for_b
+- 2026-12-30T06:26:23+00:00 | bme-v1 | bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] A-harden-r1 DONE (1029.1s) -> ready_for_b
+- 2026-12-30T06:26:45+00:00 | bme-v1 | bme-169-npjdigitalme-echograph-system-for [neuro-signal/T11_BHI] C-review DONE (score=98) -> preflight
+- 2026-12-30T06:27:59+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T06:29:11+00:00 | bme-v1 | bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T06:30:01+00:00 | bme-v1 | bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] B DONE (3018.3s) -> ready_for_c
+- 2026-12-30T06:31:57+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] B DONE (2049.3s) -> ready_for_c
+- 2026-12-30T06:32:27+00:00 | bme-v1 | bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T06:32:31+00:00 | bme-v1 | bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-30T06:32:42+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] B DONE (4899.4s) -> ready_for_c
+- 2026-12-30T06:32:42+00:00 | bme-v1 | bme-186-miccai-melon-multimodal-mixture-of [neuro-signal/T08_BSWS] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T06:33:03+00:00 | bme-v1 | bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] A-harden-r2 DONE (3363.2s) -> ready_for_b
+- 2026-12-30T06:33:21+00:00 | bme-v1 | bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] A-harden-r2 DONE (585.0s) -> ready_for_b
+- 2026-12-30T06:33:46+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-30T06:35:10+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=95) -> preflight
+- 2026-12-30T06:42:56+00:00 | bme-v1 | bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] A-harden-r1 DONE (1716.2s) -> ready_for_b
+- 2026-12-30T06:43:10+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] B DONE (1290.1s) -> ready_for_c
+- 2026-12-30T06:43:11+00:00 | bme-v1 | bme-189-icml-eeg-based-multimodal-learning [neuro-signal/T01_BSP] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T06:44:00+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] B DONE (2121.2s) -> ready_for_c
+- 2026-12-30T06:45:20+00:00 | bme-v1 | FINALIZED bme-189-icml-eeg-based-multimodal-learning [neuro-signal/T01_BSP] r=0 score=96 (29/40)
+- 2026-12-30T06:46:26+00:00 | bme-v1 | bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T06:46:35+00:00 | bme-v1 | bme-165-miccai-dyna3dgr-4d-cardiac-motion [imaging-gpu/T03_MIC] C-review DONE (score=97) -> preflight
+- 2026-12-30T06:47:20+00:00 | bme-v1 | bme-182-neurips-from-heartbeat-to-cardioch [physics-robotics/T06_CPS] A-harden-r1 DONE (1230.1s) -> ready_for_b
+- 2026-12-30T06:47:51+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] C-review DONE (score=97) -> preflight
+- 2026-12-30T06:48:08+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] B DONE (1305.1s) -> ready_for_c
+- 2026-12-30T06:48:35+00:00 | bme-v1 | bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T06:48:36+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] B DONE (5401.8s) -> ready_for_c
+- 2026-12-30T06:49:50+00:00 | bme-v1 | bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] A-harden-r1 DONE (960.1s) -> ready_for_b
+- 2026-12-30T06:50:11+00:00 | bme-v1 | bme-167-physicsinmed-magnet-free-proton-th [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-30T06:50:56+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] A-harden-r1 DONE (1104.1s) -> ready_for_b
+- 2026-12-30T06:53:41+00:00 | bme-v1 | bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] A-harden-r1 DONE (891.1s) -> ready_for_b
+- 2026-12-30T06:55:03+00:00 | bme-v1 | bme-186-miccai-melon-multimodal-mixture-of [neuro-signal/T08_BSWS] A-harden-r1 DONE (1188.1s) -> ready_for_b
+- 2026-12-30T07:02:26+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T07:07:15+00:00 | bme-v1 | bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] A-harden-r2 DONE (1020.1s) -> ready_for_b
+- 2026-12-30T07:07:17+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] A-repair DONE (1161.1s) -> ready_for_b
+- 2026-12-30T07:07:37+00:00 | bme-v1 | bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T07:08:06+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T07:10:49+00:00 | bme-v1 | bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] B DONE (2664.2s) -> ready_for_c
+- 2026-12-30T07:11:16+00:00 | bme-v1 | bme-186-miccai-melon-multimodal-mixture-of [neuro-signal/T08_BSWS] B DONE (972.1s) -> ready_for_c
+- 2026-12-30T07:12:33+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] B-repair DONE (1299.1s) -> ready_for_c
+- 2026-12-30T07:13:15+00:00 | bme-v1 | FINALIZED bme-166-neurips-mage-towards-generalizable [neuro-signal/T07_NRE] r=2 score=97 (30/40)
+- 2026-12-30T07:14:16+00:00 | bme-v1 | bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-30T07:14:47+00:00 | bme-v1 | bme-186-miccai-melon-multimodal-mixture-of [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight
+- 2026-12-30T07:15:10+00:00 | bme-v1 | bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] B DONE (1518.2s) -> ready_for_c
+- 2026-12-30T07:16:07+00:00 | bme-v1 | bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] A-harden-r1 DONE (1770.1s) -> ready_for_b
+- 2026-12-30T07:16:25+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T07:16:41+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] B DONE (564.1s) -> ready_for_c
+- 2026-12-30T07:17:05+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] B DONE (3375.4s) -> ready_for_c
+- 2026-12-30T07:17:18+00:00 | bme-v1 | bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T07:17:21+00:00 | bme-v1 | claim bme-192-npjdigitalme-meda-pkd-a-dynamic-re [neuro-signal/T11_BHI] (npj Digital Medicine 2026) repo=https://github.com/nephro-adpkd/meda
+- 2026-12-30T07:18:42+00:00 | bme-v1 | bme-192-npjdigitalme-meda-pkd-a-dynamic-re [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: Paper p. 11 limits the public release to generic data transformation and storage. Commit 418013eb68d656f5c
+- 2026-12-30T07:18:46+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T07:18:48+00:00 | bme-v1 | claim bme-193-npjdigitalme-toward-federated-larg [neuro-signal/T11_BHI] (npj Digital Medicine 2026) repo=https://github.com/yale-bids-chen-lab/fl_llm_med
+- 2026-12-30T07:18:48+00:00 | bme-v1 | claim bme-194-scienceadvan-ai-powered-skin-spect [physics-robotics/T10_TDST] (Science Advances 2025) repo=https://github.com/imsy-dkfz/htc
+- 2026-12-30T07:19:02+00:00 | bme-v1 | bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] B DONE (2739.2s) -> ready_for_c
+- 2026-12-30T07:19:24+00:00 | bme-v1 | bme-144-bioinformati-souporcell3-robust-de [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-30T07:19:25+00:00 | bme-v1 | claim bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] (Nature Methods 2026) repo=https://github.com/mlbio-epfl/luna
+- 2026-12-30T07:20:23+00:00 | bme-v1 | bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] B DONE (2835.2s) -> ready_for_c
+- 2026-12-30T07:20:30+00:00 | bme-v1 | bme-193-npjdigitalme-toward-federated-larg [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: No configured pretrained causal LM checkpoint is present in the checkout or offline ARM64 base. The smalle
+- 2026-12-30T07:20:36+00:00 | bme-v1 | claim bme-196-miccai-radalign-advancing-radiolog [neuro-signal/T11_BHI] (MICCAI 2025) repo=https://github.com/difeigu/radalign
+- 2026-12-30T07:21:47+00:00 | bme-v1 | bme-173-naturemachin-versatile-cardiovascu [neuro-signal/T01_BSP] C-review DONE (score=97) -> preflight
+- 2026-12-30T07:21:53+00:00 | bme-v1 | claim bme-197-npjdigitalme-actitect-a-generaliza [neuro-signal/T08_BSWS] (npj Digital Medicine 2026) repo=https://github.com/bozeklab/actitect
+- 2026-12-30T07:22:12+00:00 | bme-v1 | bme-196-miccai-radalign-advancing-radiolog [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: No trained concept checkpoint or report-token bank is bundled (downstream_config_mimicbest.yaml lines 9–11
+- 2026-12-30T07:22:14+00:00 | bme-v1 | bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T07:22:45+00:00 | bme-v1 | bme-161-iclr-se-diff-simulator-and-experie [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-30T07:22:49+00:00 | bme-v1 | claim bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] (MICCAI 2025) repo=https://github.com/siyou-li/u2tokenizer
+- 2026-12-30T07:23:28+00:00 | bme-v1 | claim bme-199-neurips-coe-agent-co-evolving-pati [neuro-signal/T11_BHI] (NeurIPS 2026) repo=https://github.com/hotdogisme/coe-agent
+- 2026-12-30T07:23:52+00:00 | bme-v1 | bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] B DONE (1809.1s) -> ready_for_c
+- 2026-12-30T07:24:58+00:00 | bme-v1 | bme-199-neurips-coe-agent-co-evolving-pati [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: Appendix E specifies Qwen3-4B in BF16 (~7.45 GiB for one backbone alone, above 3 GiB). tools/patient_agent
+- 2026-12-30T07:25:07+00:00 | bme-v1 | claim bme-200-nature-comprehensive-echocardiogra [neuro-signal/T11_BHI] (Nature 2026) repo=https://github.com/echonet/echoprime
+- 2026-12-30T07:26:15+00:00 | bme-v1 | bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T07:26:17+00:00 | bme-v1 | claim bme-201-iclr-cbramod-a-criss-cross-brain-f [neuro-signal/T07_NRE] (ICLR 2025) repo=https://github.com/wjq-learning/cbramod
+- 2026-12-30T07:26:55+00:00 | bme-v1 | bme-200-nature-comprehensive-echocardiogra [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: The offline checkout lacks the trained video encoder, view classifier and report bank. echo_prime/model.py
+- 2026-12-30T07:27:00+00:00 | bme-v1 | claim bme-202-icml-mmedpo-aligning-medical-visio [neuro-signal/T11_BHI] (ICML 2025) repo=https://github.com/aiming-lab/mmedpo
+- 2026-12-30T07:28:52+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] A-harden-r1 DONE (840.1s) -> ready_for_b
+- 2026-12-30T07:29:00+00:00 | bme-v1 | bme-202-icml-mmedpo-aligning-medical-visio [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: README and scripts/train_dpo_visual-text.sh require pretrained LLaVA-Med-1.5 7B for BF16 preference traini
+- 2026-12-30T07:29:04+00:00 | bme-v1 | claim bme-203-naturemedici-clinical-usability-of [neuro-signal/T11_BHI] (Nature Medicine 2026) repo=https://github.com/ai-on-laboratory/i3lung_pdss
+- 2026-12-30T07:29:21+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T07:29:35+00:00 | bme-v1 | bme-182-neurips-from-heartbeat-to-cardioch [physics-robotics/T06_CPS] B DONE (2529.2s) -> ready_for_c
+- 2026-12-30T07:29:58+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] B DONE (4011.4s) -> ready_for_c
+- 2026-12-30T07:32:04+00:00 | bme-v1 | bme-182-neurips-from-heartbeat-to-cardioch [physics-robotics/T06_CPS] C-review DONE (score=97) -> preflight
+- 2026-12-30T07:32:26+00:00 | bme-v1 | bme-153-genomeresear-scistree2-enables-lar [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T07:32:28+00:00 | bme-v1 | claim bme-204-medicalimage-neuralbonereg-an-inst [imaging-gpu/T03_MIC] (Medical Image Analysis 2026) repo=https://github.com/renlanghuang/castv2
+- 2026-12-30T07:33:46+00:00 | bme-v1 | bme-204-medicalimage-neuralbonereg-an-inst [imaging-gpu/T03_MIC] A-new -> SKIPPED: SKIP_NON_FIT: The pinned CASTv2 repository is the baseline cited in §4.3, footnote 6. Its models/models/cast.py uses cor
+- 2026-12-30T07:33:52+00:00 | bme-v1 | bme-194-scienceadvan-ai-powered-skin-spect [physics-robotics/T10_TDST] A-new DONE (903.1s) -> ready_for_b
+- 2026-12-30T07:33:54+00:00 | bme-v1 | claim bme-205-medicalimage-temporal-diffusion-br [imaging-gpu/T03_MIC] (Medical Image Analysis 2026) repo=https://github.com/advanced-ai-in-medicine-and-physics-lab/tdbm
+- 2026-12-30T07:34:38+00:00 | bme-v1 | bme-197-npjdigitalme-actitect-a-generaliza [neuro-signal/T08_BSWS] A-new DONE (765.1s) -> ready_for_b
+- 2026-12-30T07:36:31+00:00 | bme-v1 | bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] A-harden-r2 DONE (855.1s) -> ready_for_b
+- 2026-12-30T07:36:37+00:00 | bme-v1 | bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] A-new DONE (828.1s) -> ready_for_b
+- 2026-12-30T07:36:58+00:00 | bme-v1 | bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] A-new DONE (1053.1s) -> ready_for_b
+- 2026-12-30T07:37:41+00:00 | bme-v1 | bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T07:37:46+00:00 | bme-v1 | bme-186-miccai-melon-multimodal-mixture-of [neuro-signal/T08_BSWS] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T07:40:47+00:00 | bme-v1 | bme-201-iclr-cbramod-a-criss-cross-brain-f [neuro-signal/T07_NRE] A-new DONE (870.2s) -> ready_for_b
+- 2026-12-30T07:42:24+00:00 | bme-v1 | FINALIZED bme-186-miccai-melon-multimodal-mixture-of [neuro-signal/T08_BSWS] r=1 score=96 (31/40)
+- 2026-12-30T07:47:10+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] A-harden-r1 DONE (903.1s) -> ready_for_b
+- 2026-12-30T07:49:04+00:00 | bme-v1 | bme-203-naturemedici-clinical-usability-of [neuro-signal/T11_BHI] A-new DONE (1200.1s) -> ready_for_b
+- 2026-12-30T07:50:21+00:00 | bme-v1 | bme-205-medicalimage-temporal-diffusion-br [imaging-gpu/T03_MIC] A-new DONE (987.1s) -> ready_for_b
+- 2026-12-30T07:54:49+00:00 | bme-v1 | bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] B DONE (2853.3s) -> ready_for_c
+- 2026-12-30T07:55:52+00:00 | bme-v1 | bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] B DONE (2382.2s) -> ready_for_c
+- 2026-12-30T07:56:14+00:00 | bme-v1 | bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T07:56:53+00:00 | bme-v1 | bme-176-iclr-autoregressive-visual-decodin [neuro-signal/T07_NRE] C-review DONE (score=97) -> preflight
+- 2026-12-30T07:58:57+00:00 | bme-v1 | FINALIZED bme-157-jamia-real-world-federated-learnin [neuro-signal/T11_BHI] r=1 score=96 (32/40)
+- 2026-12-30T07:59:38+00:00 | bme-v1 | bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-30T07:59:44+00:00 | bme-v1 | claim bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] (NeurIPS 2026) repo=https://github.com/yi-ding-cs/brainpro
+- 2026-12-30T08:01:14+00:00 | bme-v1 | bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T08:02:06+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] B DONE (4269.4s) -> ready_for_c
+- 2026-12-30T08:04:16+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T08:04:35+00:00 | bme-v1 | bme-182-neurips-from-heartbeat-to-cardioch [physics-robotics/T06_CPS] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T08:05:50+00:00 | bme-v1 | bme-201-iclr-cbramod-a-criss-cross-brain-f [neuro-signal/T07_NRE] B DONE (1398.1s) -> ready_for_c
+- 2026-12-30T08:08:45+00:00 | bme-v1 | bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] A-harden-r2 DONE (831.1s) -> ready_for_b
+- 2026-12-30T08:10:18+00:00 | bme-v1 | bme-197-npjdigitalme-actitect-a-generaliza [neuro-signal/T08_BSWS] A-repair DONE (675.1s) -> ready_for_b
+- 2026-12-30T08:10:58+00:00 | bme-v1 | bme-201-iclr-cbramod-a-criss-cross-brain-f [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-30T08:11:13+00:00 | bme-v1 | bme-172-ieeetbme-tinymyo-a-tiny-foundation [neuro-signal/T08_BSWS] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T08:12:06+00:00 | bme-v1 | bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] B DONE (2124.2s) -> ready_for_c
+- 2026-12-30T08:12:20+00:00 | bme-v1 | bme-194-scienceadvan-ai-powered-skin-spect [physics-robotics/T10_TDST] B DONE (2307.2s) -> ready_for_c
+- 2026-12-30T08:12:42+00:00 | bme-v1 | bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] B DONE (2142.2s) -> ready_for_c
+- 2026-12-30T08:13:01+00:00 | bme-v1 | bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] B DONE (5401.3s) -> ready_for_c
+- 2026-12-30T08:13:59+00:00 | bme-v1 | FINALIZED bme-172-ieeetbme-tinymyo-a-tiny-foundation [neuro-signal/T08_BSWS] r=0 score=94 (33/40)
+- 2026-12-30T08:14:30+00:00 | bme-v1 | bme-194-scienceadvan-ai-powered-skin-spect [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-30T08:14:33+00:00 | bme-v1 | claim bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] (Bioinformatics 2026) repo=https://github.com/rki-mf2/megapx
+- 2026-12-30T08:14:55+00:00 | bme-v1 | bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-30T08:14:56+00:00 | bme-v1 | claim bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] (NeurIPS 2026) repo=https://github.com/sees4321/spera_eeg
+- 2026-12-30T08:15:31+00:00 | bme-v1 | bme-203-naturemedici-clinical-usability-of [neuro-signal/T11_BHI] B DONE (1584.1s) -> ready_for_c
+- 2026-12-30T08:16:15+00:00 | bme-v1 | bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T08:16:20+00:00 | bme-v1 | claim bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] (MICCAI 2025) repo=https://github.com/armin-saadat/precise-as
+- 2026-12-30T08:16:42+00:00 | bme-v1 | bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T08:17:07+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] A-harden-r2 DONE (3768.3s) -> ready_for_b
+- 2026-12-30T08:17:21+00:00 | bme-v1 | bme-203-naturemedici-clinical-usability-of [neuro-signal/T11_BHI] C-review DONE (score=97) -> preflight
+- 2026-12-30T08:17:23+00:00 | bme-v1 | bme-197-npjdigitalme-actitect-a-generaliza [neuro-signal/T08_BSWS] B DONE (423.0s) -> ready_for_c
+- 2026-12-30T08:19:38+00:00 | bme-v1 | bme-197-npjdigitalme-actitect-a-generaliza [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight
+- 2026-12-30T08:19:39+00:00 | bme-v1 | claim bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] (Nature 2026) repo=https://github.com/decodegenetics/weaver
+- 2026-12-30T08:21:03+00:00 | bme-v1 | bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] A-new DONE (1278.2s) -> ready_for_b
+- 2026-12-30T08:21:29+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T08:21:44+00:00 | bme-v1 | bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] A-harden-r2 DONE (1044.1s) -> ready_for_b
+- 2026-12-30T08:21:56+00:00 | bme-v1 | bme-201-iclr-cbramod-a-criss-cross-brain-f [neuro-signal/T07_NRE] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T08:26:39+00:00 | bme-v1 | bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] B DONE (3006.3s) -> ready_for_c
+- 2026-12-30T08:29:21+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] B DONE (3624.3s) -> ready_for_c
+- 2026-12-30T08:29:34+00:00 | bme-v1 | bme-181-ieeetbme-eegdm-learning-eeg-repres [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-30T08:31:26+00:00 | bme-v1 | bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] A-new DONE (906.1s) -> ready_for_b
+- 2026-12-30T08:31:41+00:00 | bme-v1 | bme-182-neurips-from-heartbeat-to-cardioch [physics-robotics/T06_CPS] A-harden-r2 DONE (1239.1s) -> ready_for_b
+- 2026-12-30T08:31:47+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-30T08:33:22+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] A-new DONE (1128.1s) -> ready_for_b
+- 2026-12-30T08:34:59+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] A-new DONE (1203.1s) -> ready_for_b
+- 2026-12-30T08:37:21+00:00 | bme-v1 | bme-194-scienceadvan-ai-powered-skin-spect [physics-robotics/T10_TDST] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T08:37:38+00:00 | bme-v1 | bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] B-repair DONE (1317.1s) -> ready_for_c
+- 2026-12-30T08:38:02+00:00 | bme-v1 | bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] A-harden-r2 DONE (1236.1s) -> ready_for_b
+- 2026-12-30T08:38:09+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] A-new DONE (1110.1s) -> ready_for_b
+- 2026-12-30T08:38:14+00:00 | bme-v1 | bme-205-medicalimage-temporal-diffusion-br [imaging-gpu/T03_MIC] A-repair DONE (1416.1s) -> ready_for_b
+- 2026-12-30T08:38:22+00:00 | bme-v1 | bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T08:39:05+00:00 | bme-v1 | bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] B DONE (1815.2s) -> ready_for_c
+- 2026-12-30T08:41:19+00:00 | bme-v1 | bme-185-iclr-controllable-sequence-editing [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-30T08:42:04+00:00 | bme-v1 | bme-203-naturemedici-clinical-usability-of [neuro-signal/T11_BHI] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T08:42:30+00:00 | bme-v1 | bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T08:42:54+00:00 | bme-v1 | bme-197-npjdigitalme-actitect-a-generaliza [neuro-signal/T08_BSWS] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-30T08:45:58+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] B DONE (1728.2s) -> ready_for_c
+- 2026-12-30T08:48:00+00:00 | bme-v1 | bme-201-iclr-cbramod-a-criss-cross-brain-f [neuro-signal/T07_NRE] A-harden-r1 DONE (969.1s) -> ready_for_b
+- 2026-12-30T08:48:19+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] A-harden-r2 DONE (1122.1s) -> ready_for_b
+- 2026-12-30T08:50:25+00:00 | bme-v1 | bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] B DONE (1758.2s) -> ready_for_c
+- 2026-12-30T08:50:58+00:00 | bme-v1 | bme-194-scienceadvan-ai-powered-skin-spect [physics-robotics/T10_TDST] A-harden-r1 DONE (798.1s) -> ready_for_b
+- 2026-12-30T08:52:44+00:00 | bme-v1 | bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] C-review DONE (score=97) -> preflight
+- 2026-12-30T08:54:06+00:00 | bme-v1 | bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] B DONE (1356.1s) -> ready_for_c
+- 2026-12-30T08:56:29+00:00 | bme-v1 | bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] C-review DONE (score=94) -> preflight
+- 2026-12-30T08:56:41+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] r1 SOLVED -> HARDEN r2/2
+- 2026-12-30T09:01:46+00:00 | bme-v1 | bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T09:02:50+00:00 | bme-v1 | bme-182-neurips-from-heartbeat-to-cardioch [physics-robotics/T06_CPS] B DONE (1866.2s) -> ready_for_c
+- 2026-12-30T09:09:34+00:00 | bme-v1 | bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T09:11:29+00:00 | bme-v1 | bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] B DONE (2979.2s) -> ready_for_c
+- 2026-12-30T09:12:10+00:00 | bme-v1 | bme-203-naturemedici-clinical-usability-of [neuro-signal/T11_BHI] A-harden-r1 DONE (1164.1s) -> ready_for_b
+- 2026-12-30T09:13:50+00:00 | bme-v1 | bme-191-miccai-wavedit-distribution-aware [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T09:14:13+00:00 | bme-v1 | bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] A-harden-r1 DONE (1692.1s) -> ready_for_b
+- 2026-12-30T09:14:58+00:00 | bme-v1 | bme-205-medicalimage-temporal-diffusion-br [imaging-gpu/T03_MIC] A-repair DONE (1137.1s) -> ready_for_b
+- 2026-12-30T09:17:19+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] B DONE (5403.2s) -> ready_for_c
+- 2026-12-30T09:18:54+00:00 | bme-v1 | bme-209-miccai-precise-as-personalized-rei [physics-robotics/T10_TDST] A-harden-r1 DONE (963.1s) -> ready_for_b
+- 2026-12-30T09:20:28+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] B DONE (2823.2s) -> ready_for_c
+- 2026-12-30T09:20:45+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] B DONE (2739.3s) -> ready_for_c
+- 2026-12-30T09:21:26+00:00 | bme-v1 | bme-187-naturemethod-inferring-cancer-type [compbio-gpu/T05_CSB] C-review DONE (score=95) -> preflight
+- 2026-12-30T09:22:05+00:00 | bme-v1 | bme-205-medicalimage-temporal-diffusion-br [imaging-gpu/T03_MIC] B DONE (426.1s) -> ready_for_c
+- 2026-12-30T09:22:14+00:00 | bme-v1 | bme-195-naturemethod-tissue-reconstruction [compbio-gpu/T05_CSB] A-harden-r1 DONE (2451.2s) -> ready_for_b
+- 2026-12-30T09:22:37+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-30T09:22:46+00:00 | bme-v1 | bme-207-bioinformati-megapx-fast-and-space [compbio-gpu/T05_CSB] C-review DONE (score=95) -> preflight
+- 2026-12-30T09:23:37+00:00 | bme-v1 | bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] B DONE (2733.2s) -> ready_for_c
+- 2026-12-30T09:24:18+00:00 | bme-v1 | bme-205-medicalimage-temporal-diffusion-br [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-30T09:25:38+00:00 | bme-v1 | bme-188-neurips-more-brain-routed-mixture [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-30T09:28:19+00:00 | bme-v1 | bme-194-scienceadvan-ai-powered-skin-spect [physics-robotics/T10_TDST] B DONE (2238.2s) -> ready_for_c
+- 2026-12-30T09:28:50+00:00 | bme-v1 | claim bme-211-neurips-s-2-m-former-spiking-symme [neuro-signal/T07_NRE] (NeurIPS 2025) repo=https://github.com/jackiewang9811/s2m-former
+- 2026-12-30T09:28:52+00:00 | bme-v1 | claim bme-212-ieeetbme-automated-fetal-magnetoca [neuro-signal/T01_BSP] (IEEE TBME 2026) repo=https://github.com/mli-lab/fetal_magnetocardiography
+- 2026-12-30T09:28:54+00:00 | bme-v1 | claim bme-213-nature-a-universal-log-for-medical [neuro-signal/T11_BHI] (Nature 2026) repo=https://github.com/mims-harvard/medlog
+- 2026-12-30T09:28:56+00:00 | bme-v1 | claim bme-214-bioinformati-cabs-flex-standalone [compbio-gpu/T05_CSB] (Bioinformatics 2026) repo=https://github.com/lcbio/cabsflex_standalone
+- 2026-12-30T09:28:57+00:00 | bme-v1 | claim bme-215-neurips-csbrain-a-cross-scale-spat [neuro-signal/T07_NRE] (NeurIPS 2025) repo=https://github.com/yuchen2199/csbrain
+- 2026-12-30T09:31:21+00:00 | bme-v1 | claim bme-216-naturecommun-adaptive-riemannian-o [imaging-gpu/T03_MIC] (Nature Communications 2026) repo=https://github.com/rohitrango/fireants
+- 2026-12-30T09:31:29+00:00 | bme-v1 | bme-190-npjdigitalme-predict-gbm-a-multice [physics-robotics/T10_TDST] A-harden-r2 DONE (2085.2s) -> ready_for_b
+- 2026-12-30T09:32:06+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] r0 SOLVED -> HARDEN r1/2
+- 2026-12-30T09:32:21+00:00 | bme-v1 | bme-194-scienceadvan-ai-powered-skin-spect [physics-robotics/T10_TDST] C-review DONE (score=96) -> preflight
+- 2026-12-30T09:32:36+00:00 | bme-v1 | bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] A-harden-r1 DONE (1122.1s) -> ready_for_b
+- 2026-12-30T09:32:45+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] B DONE (2664.3s) -> ready_for_c
+- 2026-12-30T09:33:05+00:00 | bme-v1 | bme-210-nature-an-icelandic-pangenome-refe [compbio-gpu/T05_CSB] B DONE (3294.2s) -> ready_for_c
+- 2026-12-30T09:35:08+00:00 | bme-v1 | bme-201-iclr-cbramod-a-criss-cross-brain-f [neuro-signal/T07_NRE] B DONE (2823.3s) -> ready_for_c
+- 2026-12-30T09:35:40+00:00 | bme-v1 | bme-184-miccai-dino-u-net-exploiting-high [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight

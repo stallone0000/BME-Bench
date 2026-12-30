@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+for suite in "$@"; do
+  if [ "$suite" = current_measured ]; then revision/run current_measured check-measured >revision/check-measured.log 2>&1; continue; fi
+  path=()
+  if [ "$suite" != dev ]; then path=("$PWD/revision/$suite"); fi
+  for i in 1 2; do
+    revision/run oracle check-$suite$i "${path[@]}" >revision/check-$suite$i.log 2>&1
+  done
+done

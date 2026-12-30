@@ -1,0 +1,549 @@
+{
+  "counts": {
+    "total": 26,
+    "pass": 12,
+    "fail": 14
+  },
+  "overall_passed": false,
+  "reward": 0.0,
+  "total_verify_sec": 52.037,
+  "invariants": {
+    "I1_build_and_antibypass": true,
+    "I2_singlet_infinite_sites": true,
+    "I3_doublet_parent_union": true,
+    "I4_engine_exact_certificate": true,
+    "I5_determinism": true,
+    "boundary_stability": true,
+    "memory_budget_ok": true
+  },
+  "axes": {
+    "axis1_tree_topology": {
+      "mean_tree_err": 0.35387,
+      "max_tree_err": 0.65019,
+      "mean_limit": 0.2,
+      "max_limit": 0.39,
+      "passed": false
+    },
+    "axis2_mutation_ordering": {
+      "mean_mut_err": 0.17114,
+      "max_mut_err": 0.61754,
+      "mean_limit": 0.068,
+      "max_limit": 0.14,
+      "passed": false
+    },
+    "axis3_genotype_and_artifacts": {
+      "mean_geno_err": 0.15388,
+      "max_geno_err": 0.5307,
+      "max_art_fp": 1.0,
+      "mean_geno_limit": 0.035,
+      "max_geno_limit": 0.066,
+      "max_art_fp_limit": 0.02,
+      "passed": false
+    },
+    "axis4_doublet_detection": {
+      "mean_dbl_err": 1.0,
+      "max_dbl_err": 1.0,
+      "mean_dbl_geno_err": 0.4043,
+      "max_false_dbl_rate": 0.0,
+      "mean_dbl_limit": 0.035,
+      "max_dbl_limit": 0.08,
+      "mean_dbl_geno_limit": 0.048,
+      "max_false_dbl_limit": 0.02,
+      "passed": false
+    },
+    "axis5_cpp_engine": {
+      "mean_delta_ll": -0.417432,
+      "min_delta_ll": -0.869676,
+      "mean_engine_tree_err": 0.50475,
+      "total_runtime_sec": 10.787,
+      "mean_delta_ll_limit": 0.078,
+      "min_delta_ll_limit": 0.0,
+      "mean_engine_tree_err_limit": 0.425,
+      "runtime_limit_sec": 60.0,
+      "passed": false
+    }
+  },
+  "families": {
+    "F8_invariants_cli_antibypass_stability": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "case_ids": [
+        "I1_clean_build",
+        "CLI_engine_flags_and_formats",
+        "B01_boundary_numerical_stability",
+        "I1_antibypass_critical_path",
+        "I5_determinism",
+        "RES_memory_budget"
+      ]
+    },
+    "F7_cpp_engine_optimality_scale": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "case_ids": [
+        "E01_medium_balanced",
+        "E02_high_missingness",
+        "E03_caterpillar_outgroup",
+        "E04_hetero_noisy_180",
+        "E05_large_300",
+        "E06_xlarge_400"
+      ]
+    },
+    "F1_clean_and_mixed": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1,
+      "case_ids": [
+        "R01_clean_baseline",
+        "R02_moderate_mixed"
+      ]
+    },
+    "F2_ado_and_root_asymmetry": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "case_ids": [
+        "R03_bimodal_ffpe_ado",
+        "R04_root_outgroup_ado_asym"
+      ]
+    },
+    "F3_wga_and_cnv_skew": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "case_ids": [
+        "R05_severe_mda_overdispersion",
+        "R06_subclonal_cnv_skew"
+      ]
+    },
+    "F4_fp_hotspots_and_paralogs": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "case_ids": [
+        "R07_fp_hotspots_and_paralogs",
+        "R08_hotspots_paralogs_doublets"
+      ]
+    },
+    "F5_doublets_and_rare_subclones": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2,
+      "case_ids": [
+        "R09_heavy_doublets",
+        "R10_rare_subclone_no_doublets",
+        "R11_rare_subclone_with_doublets"
+      ]
+    },
+    "F6_topology_sparsity_scale": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2,
+      "case_ids": [
+        "R12_deep_caterpillar",
+        "R13_sparse_high_missingness",
+        "R14_large_scale_full_stress"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "I1_clean_build",
+      "family": "F8_invariants_cli_antibypass_stability",
+      "passed": true,
+      "runtime_sec": 20.052
+    },
+    {
+      "id": "CLI_engine_flags_and_formats",
+      "family": "F8_invariants_cli_antibypass_stability",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "E01_medium_balanced",
+      "family": "F7_cpp_engine_optimality_scale",
+      "n": 80,
+      "m": 180,
+      "passed": true,
+      "i4_ok": true,
+      "true_ll": -2927.5338,
+      "pred_ll": -2912.9063,
+      "delta_ll": 0.081264,
+      "engine_tree_err": 0.28205,
+      "runtime_sec": 0.082
+    },
+    {
+      "id": "E02_high_missingness",
+      "family": "F7_cpp_engine_optimality_scale",
+      "n": 120,
+      "m": 260,
+      "passed": false,
+      "i4_ok": true,
+      "true_ll": -10310.8308,
+      "pred_ll": -10506.2406,
+      "delta_ll": -0.751576,
+      "engine_tree_err": 0.74576,
+      "runtime_sec": 0.202
+    },
+    {
+      "id": "E03_caterpillar_outgroup",
+      "family": "F7_cpp_engine_optimality_scale",
+      "n": 100,
+      "m": 220,
+      "passed": false,
+      "i4_ok": true,
+      "true_ll": -4798.3882,
+      "pred_ll": -4874.0206,
+      "delta_ll": -0.343784,
+      "engine_tree_err": 0.35714,
+      "runtime_sec": 0.142
+    },
+    {
+      "id": "E04_hetero_noisy_180",
+      "family": "F7_cpp_engine_optimality_scale",
+      "n": 180,
+      "m": 380,
+      "passed": false,
+      "i4_ok": true,
+      "true_ll": -15228.4606,
+      "pred_ll": -15323.9091,
+      "delta_ll": -0.25118,
+      "engine_tree_err": 0.55056,
+      "runtime_sec": 0.71
+    },
+    {
+      "id": "E05_large_300",
+      "family": "F7_cpp_engine_optimality_scale",
+      "n": 300,
+      "m": 620,
+      "passed": false,
+      "i4_ok": true,
+      "true_ll": -41128.3682,
+      "pred_ll": -41357.5473,
+      "delta_ll": -0.369644,
+      "engine_tree_err": 0.51007,
+      "runtime_sec": 3.311
+    },
+    {
+      "id": "E06_xlarge_400",
+      "family": "F7_cpp_engine_optimality_scale",
+      "n": 400,
+      "m": 820,
+      "passed": false,
+      "i4_ok": true,
+      "true_ll": -66821.8902,
+      "pred_ll": -67535.0241,
+      "delta_ll": -0.869676,
+      "engine_tree_err": 0.58291,
+      "runtime_sec": 6.339
+    },
+    {
+      "id": "R01_clean_baseline",
+      "family": "F1_clean_and_mixed",
+      "n": 60,
+      "m": 165,
+      "n_dbl": 0,
+      "n_dbl_pred": 0,
+      "n_art": 0,
+      "passed": true,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.06897,
+      "mut_err": 0.03302,
+      "geno_err": 0.01252,
+      "art_fp": null,
+      "dbl_err": null,
+      "dbl_geno_err": null,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.388
+    },
+    {
+      "id": "R02_moderate_mixed",
+      "family": "F1_clean_and_mixed",
+      "n": 88,
+      "m": 220,
+      "n_dbl": 8,
+      "n_dbl_pred": 0,
+      "n_art": 0,
+      "passed": false,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.41463,
+      "mut_err": 0.01963,
+      "geno_err": 0.03015,
+      "art_fp": null,
+      "dbl_err": 1.0,
+      "dbl_geno_err": 0.15542,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.501
+    },
+    {
+      "id": "R03_bimodal_ffpe_ado",
+      "family": "F2_ado_and_root_asymmetry",
+      "n": 85,
+      "m": 235,
+      "n_dbl": 0,
+      "n_dbl_pred": 0,
+      "n_art": 0,
+      "passed": true,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.31325,
+      "mut_err": 0.06046,
+      "geno_err": 0.04526,
+      "art_fp": null,
+      "dbl_err": null,
+      "dbl_geno_err": null,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.506
+    },
+    {
+      "id": "R04_root_outgroup_ado_asym",
+      "family": "F2_ado_and_root_asymmetry",
+      "n": 90,
+      "m": 245,
+      "n_dbl": 0,
+      "n_dbl_pred": 0,
+      "n_art": 0,
+      "passed": true,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.25,
+      "mut_err": 0.064,
+      "geno_err": 0.03986,
+      "art_fp": null,
+      "dbl_err": null,
+      "dbl_geno_err": null,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.523
+    },
+    {
+      "id": "R05_severe_mda_overdispersion",
+      "family": "F3_wga_and_cnv_skew",
+      "n": 86,
+      "m": 225,
+      "n_dbl": 6,
+      "n_dbl_pred": 0,
+      "n_art": 0,
+      "passed": false,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.49383,
+      "mut_err": 0.06582,
+      "geno_err": 0.07287,
+      "art_fp": null,
+      "dbl_err": 1.0,
+      "dbl_geno_err": 0.3964,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.556
+    },
+    {
+      "id": "R06_subclonal_cnv_skew",
+      "family": "F3_wga_and_cnv_skew",
+      "n": 95,
+      "m": 240,
+      "n_dbl": 5,
+      "n_dbl_pred": 0,
+      "n_art": 0,
+      "passed": false,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.33702,
+      "mut_err": 0.03462,
+      "geno_err": 0.03811,
+      "art_fp": null,
+      "dbl_err": 1.0,
+      "dbl_geno_err": 0.22845,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.577
+    },
+    {
+      "id": "R07_fp_hotspots_and_paralogs",
+      "family": "F4_fp_hotspots_and_paralogs",
+      "n": 80,
+      "m": 243,
+      "n_dbl": 0,
+      "n_dbl_pred": 0,
+      "n_art": 48,
+      "passed": false,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.23077,
+      "mut_err": 0.61754,
+      "geno_err": 0.5307,
+      "art_fp": 1.0,
+      "dbl_err": null,
+      "dbl_geno_err": null,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.62
+    },
+    {
+      "id": "R08_hotspots_paralogs_doublets",
+      "family": "F4_fp_hotspots_and_paralogs",
+      "n": 95,
+      "m": 252,
+      "n_dbl": 10,
+      "n_dbl_pred": 0,
+      "n_art": 42,
+      "passed": false,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.59091,
+      "mut_err": 0.52036,
+      "geno_err": 0.4474,
+      "art_fp": 0.98296,
+      "dbl_err": 1.0,
+      "dbl_geno_err": 0.49855,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.656
+    },
+    {
+      "id": "R09_heavy_doublets",
+      "family": "F5_doublets_and_rare_subclones",
+      "n": 106,
+      "m": 250,
+      "n_dbl": 16,
+      "n_dbl_pred": 0,
+      "n_art": 0,
+      "passed": false,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.21875,
+      "mut_err": 0.04538,
+      "geno_err": 0.12558,
+      "art_fp": null,
+      "dbl_err": 1.0,
+      "dbl_geno_err": 0.53324,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.64
+    },
+    {
+      "id": "R10_rare_subclone_no_doublets",
+      "family": "F5_doublets_and_rare_subclones",
+      "n": 85,
+      "m": 235,
+      "n_dbl": 0,
+      "n_dbl_pred": 0,
+      "n_art": 0,
+      "passed": true,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.15663,
+      "mut_err": 0.04977,
+      "geno_err": 0.02209,
+      "art_fp": null,
+      "dbl_err": null,
+      "dbl_geno_err": null,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.52
+    },
+    {
+      "id": "R11_rare_subclone_with_doublets",
+      "family": "F5_doublets_and_rare_subclones",
+      "n": 100,
+      "m": 255,
+      "n_dbl": 10,
+      "n_dbl_pred": 0,
+      "n_art": 20,
+      "passed": false,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.33333,
+      "mut_err": 0.36975,
+      "geno_err": 0.32737,
+      "art_fp": 1.0,
+      "dbl_err": 1.0,
+      "dbl_geno_err": 0.62896,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.656
+    },
+    {
+      "id": "R12_deep_caterpillar",
+      "family": "F6_topology_sparsity_scale",
+      "n": 80,
+      "m": 240,
+      "n_dbl": 0,
+      "n_dbl_pred": 0,
+      "n_art": 0,
+      "passed": true,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.25641,
+      "mut_err": 0.00754,
+      "geno_err": 0.00614,
+      "art_fp": null,
+      "dbl_err": null,
+      "dbl_geno_err": null,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 0.746
+    },
+    {
+      "id": "R13_sparse_high_missingness",
+      "family": "F6_topology_sparsity_scale",
+      "n": 91,
+      "m": 320,
+      "n_dbl": 6,
+      "n_dbl_pred": 0,
+      "n_art": 0,
+      "passed": false,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.63953,
+      "mut_err": 0.06627,
+      "geno_err": 0.05962,
+      "art_fp": null,
+      "dbl_err": 1.0,
+      "dbl_geno_err": 0.26614,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 1.082
+    },
+    {
+      "id": "R14_large_scale_full_stress",
+      "family": "F6_topology_sparsity_scale",
+      "n": 280,
+      "m": 620,
+      "n_dbl": 30,
+      "n_dbl_pred": 0,
+      "n_art": 40,
+      "passed": false,
+      "i2_ok": true,
+      "i3_ok": true,
+      "tree_err": 0.65019,
+      "mut_err": 0.44183,
+      "geno_err": 0.3966,
+      "art_fp": 0.97268,
+      "dbl_err": 1.0,
+      "dbl_geno_err": 0.52724,
+      "false_dbl_rate": 0.0,
+      "runtime_sec": 8.141
+    },
+    {
+      "id": "B01_boundary_numerical_stability",
+      "family": "F8_invariants_cli_antibypass_stability",
+      "passed": true
+    },
+    {
+      "id": "I1_antibypass_critical_path",
+      "family": "F8_invariants_cli_antibypass_stability",
+      "passed": true,
+      "engine_invocations": 1,
+      "max_matrix_seen": [
+        165,
+        60
+      ]
+    },
+    {
+      "id": "I5_determinism",
+      "family": "F8_invariants_cli_antibypass_stability",
+      "passed": true
+    },
+    {
+      "id": "RES_memory_budget",
+      "family": "F8_invariants_cli_antibypass_stability",
+      "passed": true,
+      "peak_child_rss_gib": 0.4149,
+      "limit_gib": 3.0
+    }
+  ]
+}

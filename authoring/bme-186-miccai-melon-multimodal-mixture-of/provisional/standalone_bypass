@@ -1,0 +1,35 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 39, in <module>
+    result = monitor(y,r,noise)
+             ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/model.py", line 16, in forward
+    clean = preprocess.restore(wrist, witness, noise)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/worker.py", line 19, in wrapped
+    y = fn(*args, **kw)
+        ^^^^^^^^^^^^^^^
+  File "/workspace/preprocess.py", line 29, in restore
+    raise NotImplementedError("restore the sampled bursts")
+NotImplementedError: restore the sampled bursts
+Traceback (most recent call last):
+  File "/tests/judge.py", line 74, in <module>
+    sys.exit(0 if main() else 1)
+                  ^^^^^^
+  File "/tests/judge.py", line 55, in main
+    values = measure(truth,submit(proc,*args))
+                           ^^^^^^^^^^^^^^^^^^
+  File "/tests/judge.py", line 40, in submit
+    a = np.frombuffer(buf, '<f8').reshape(shape)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (24,7200,3)
+0.0
+741552128

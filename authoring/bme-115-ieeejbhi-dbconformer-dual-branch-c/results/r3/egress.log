@@ -1,0 +1,64 @@
+/bme-115-ieeejbhi-dbconformer-dua__r4kibme__env-harbor-docker-egress-control-sidecar-1 bme-115-ieeejbhi-dbconformer-dua__r4kibme__env_default
+/bme-115-ieeejbhi-dbconformer-dua__r4kibme__env-main-1 container:9bd182743a7195b5f663e383832ab3813b4871ad7d868da2e485855b3a50d170
+{"handler":"red","kind":"service","level":"info","listener":"red","msg":"listening on [::]:12345/tcp","service":"transparent-egress","time":"2026-12-29T21:17:05.454Z"}
+ok: deny all controlled TCP egress
+harbor-docker-egress-control-sidecar ready: initial egress policy is no-network
+-P PREROUTING ACCEPT
+-P INPUT ACCEPT
+-P OUTPUT ACCEPT
+-P POSTROUTING ACCEPT
+-N DOCKER_OUTPUT
+-N DOCKER_POSTROUTING
+-A OUTPUT -d 127.0.0.11/32 -j DOCKER_OUTPUT
+-A POSTROUTING -d 127.0.0.11/32 -j DOCKER_POSTROUTING
+-A DOCKER_OUTPUT -d 127.0.0.11/32 -p tcp -m tcp --dport 53 -j DNAT --to-destination 127.0.0.11:38437
+-A DOCKER_OUTPUT -d 127.0.0.11/32 -p udp -m udp --dport 53 -j DNAT --to-destination 127.0.0.11:37952
+-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p tcp -m tcp --sport 38437 -j SNAT --to-source :53
+-A DOCKER_POSTROUTING -s 127.0.0.11/32 -p udp -m udp --sport 37952 -j SNAT --to-source :53
+-P PREROUTING ACCEPT
+-P INPUT ACCEPT
+-P OUTPUT ACCEPT
+-P POSTROUTING ACCEPT
+# Warning: table ip nat is managed by iptables-nft, do not touch!
+table ip nat {
+	chain DOCKER_OUTPUT {
+		ip daddr 127.0.0.11 tcp dport 53 counter packets 0 bytes 0 xt target "DNAT"
+		ip daddr 127.0.0.11 udp dport 53 counter packets 0 bytes 0 xt target "DNAT"
+	}
+
+	chain OUTPUT {
+		type nat hook output priority dstnat; policy accept;
+		ip daddr 127.0.0.11 counter packets 0 bytes 0 jump DOCKER_OUTPUT
+	}
+
+	chain DOCKER_POSTROUTING {
+		ip saddr 127.0.0.11 tcp sport 38437 counter packets 0 bytes 0 xt target "SNAT"
+		ip saddr 127.0.0.11 udp sport 37952 counter packets 0 bytes 0 xt target "SNAT"
+	}
+
+	chain POSTROUTING {
+		type nat hook postrouting priority srcnat; policy accept;
+		ip daddr 127.0.0.11 counter packets 0 bytes 0 jump DOCKER_POSTROUTING
+	}
+}
+table inet gost_egress {
+	chain output {
+		type nat hook output priority dstnat; policy accept;
+		meta mark 0x0001bf52 return
+		fib daddr type local return
+		ip daddr 127.0.0.11 udp dport 53 return
+		ip daddr 127.0.0.11 tcp dport 53 return
+		meta l4proto tcp redirect to :12345
+	}
+
+	chain egress {
+		type filter hook output priority filter; policy accept;
+		meta mark 0x0001bf52 accept
+		fib daddr type local accept
+		ip daddr 127.0.0.11 udp dport 53 accept
+		ip daddr 127.0.0.11 tcp dport 53 accept
+		ip protocol icmp accept
+		ip6 nexthdr ipv6-icmp accept
+		meta l4proto != tcp reject
+	}
+}

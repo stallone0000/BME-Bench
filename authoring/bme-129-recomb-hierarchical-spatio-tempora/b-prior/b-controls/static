@@ -1,0 +1,4 @@
+        mu = record['mean']
+        trend = torch.gradient(mu,dim=0)[0]
+        signs = torch.where(trend>=0,1.,-1.).double()
+        return signs.unsqueeze(2)*signs.unsqueeze(1),mu.new_full((len(record['mixing']),),.5)

@@ -1,0 +1,50 @@
+*** Begin Patch
+*** Update File: /workspace/engine.py
+@@
+ from network import Backbone
++from telemetry import infer_mass
+@@
+-    def generate(self, packet):
++    @torch.inference_mode()
++    def generate(self, packet):
+         """Return the calibrated paths, one bank per candidate."""
+-        raise NotImplementedError('implement mixed-condition inference')
++        target = packet['target']
++        channels = packet['channels']
++        atlas = torch.as_tensor(packet['atlas'], dtype=torch.float32)
++        probes = torch.as_tensor(packet['probe'], dtype=torch.float32)
++        candidates, probe_count = len(atlas), len(probes)
++        mode = 3 if target in channels else target
++
++        slots = torch.zeros(candidates, probe_count, 4, 64, dtype=torch.float32)
++        for column, channel in enumerate(channels):
++            slots[:, :, channel] = atlas[:, None, column]
++        if mode == 3:
++            slots[:, :, target, packet['gap']] = -2.5
++        slots[:, :, mode] = probes
++
++        slot_ids = torch.arange(4).repeat_interleave(64)
++        condition_keys = torch.isin(slot_ids, torch.as_tensor(channels))
++        mask = ~((slot_ids[:, None] == slot_ids[None, :]) | condition_keys[None, :])
++
++        batch = candidates * probe_count
++        windows = slots.view(batch, 1, 256)
++        state = slots.view(batch, 4, 64)[:, mode]
++        paths = torch.empty(batch, 7, 64, dtype=torch.float32)
++        paths[:, 0] = state
++
++        levels = (48, 40, 32, 24, 16, 8, 0)
++        signal = np.sqrt(self.alpha)
++        noise = np.sqrt(1 - self.alpha)
++        for step, (current, following) in enumerate(zip(levels, levels[1:]), 1):
++            level = torch.tensor([current], dtype=torch.long)
++            clean = self.diffmodel(windows, level, mask, mode, target)[:, 0]
++            residual = (state - signal[current] * clean) / noise[current]
++            state.copy_(signal[following] * clean + noise[following] * residual)
++            paths[:, step] = state
++
++        return paths.view(candidates, probe_count, 7, 64).numpy()
+@@
+-        raise NotImplementedError('implement telemetry reconstruction')
++        return infer_mass(packet), self.generate(packet)
+*** End Patch

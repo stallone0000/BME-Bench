@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+mkdir -p /logs/verifier
+printf '0.0\n' > /logs/verifier/reward.txt
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+cd /tests
+if python3 -IB verify.py; then
+    printf '1.0\n' > /logs/verifier/reward.txt
+fi

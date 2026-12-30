@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-166-neurips-mage-towards-generalizable",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T03:10:21+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-166-neurips-mage-tow-r0-a1-1798599645/bme-166-neurips-mage-towards-gen__neyohqc",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 60,
+      "verifier_summary": "      \"local_peak\": 0.000265,\n          \"representation\": 2.55e-05\n        },\n        \"headroom_pct\": {\n          \"voltage\": 32.934141415719495,\n          \"slope\": 37.937119413604904,\n          \"rhythm\": 34.87009390570096,\n          \"local_peak\": 27.90032602526953,\n          \"representation\": 20.159940233174368\n        },\n        \"failed_axes\": []\n      }\n    },\n    {\n      \"id\": \"F7_runtime_state_and_memory\",\n      \"family\": \"F7_integrity_system\",\n      \"passed\": true,\n      \"details\": {\n        \"peak_rss_mib\": 549.953125,\n        \"limit_mib\": 3072.0,\n        \"errors\": []\n      }\n    }\n  ]\n}\n",
+      "command_executions": 48,
+      "reasoning_output_tokens": 7199,
+      "solve_postmortem": "Total completed items: 5 agent messages, 24 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and receiver code, then implement the reconstruction and run the requested interface check.\n[msg 2] The contract gives the clean waveform an exact frequency band and a known per-lead variance. I’ll use those constraints alongside the packet measurements, and use the frozen front end to evaluate candidate waveforms.\n[msg 3] The interface check passed. A separate synthetic burst test exposed a failure where the fit assigned damage to the wrong packet. I’m adding a retry for leads whose final fit leaves unusually large residuals in the precise stream.\n[msg 4] The three-epoch synthetic check produced identical output for repeated epochs and preserved every received sample exactly. It took about 11 seconds and peaked at about 557 MiB RSS. Some synthetic burst patterns still exceeded reconstruction-error ceilings.\n[msg 5] Implemented [MultiScalePatchEmbedding.recover](/workspace/backbone.py:1022) with deterministic CPU reconstruction. It preserves every received sample exactly and uses the EEG frequency band, per-lead variance, and packet measurements to recover missing samples.\n\n`python3 smoke.py` passed, and checksum checks confirmed the frozen instrument files and protected backbone prefix are byte-for-byte intact. A three-epoch synthetic check took about 11 se\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la && rg --files && cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md && cat smoke.py && cat instrument.py'\n  [exit=0] /bin/bash -lc \"grep -nE '\"'^class|''^def|receiver|recover'\"' backbone.py && head -c 1800 layout.json && find .. -name AGENTS.md\"\n  [exit=0] /bin/bash -lc \"sed -n '684,797p;936,\"'$p'\"' backbone.py; cat Dockerfile; lscpu | head -22\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import torch,numpy as np,scipy from instrument import Instrument m=Instrument(800) for p in m.patch_embed.patch_embedding_list:  for l in p.temporal\n  [exit=127] /bin/bash -lc \"sha256sum backbone.py instrument.py layout.json frozen.bin > /tmp/eeg_original_hashes sed -n '1,/\"'^    # Receiver extension$/p'\"' backbone.py | sha256sum > /tmp/eeg\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='eeg_receiver.py' s=open(p).read().replace('            for step in (1., 0.5, 0.25, 0.125, 0.0625, 0.03125):\\\\n                trial = retract(coe\n  [exit=0] /bin/bash -lc \"sed -n '1,/\"'^    # Receiver extension$/p'\"' backbone.py | sha256sum -c /tmp/eeg_prefix_hash tail -n +2 /tmp/eeg_original_hashes | sha256sum -c ls -a\"\n  [exit=0] /bin/bash -lc \"cat > /tmp/test_eeg_recover.py <<'PY' import numpy as np, torch, sys,time,os from scipy.ndimage import convolve1d from instrument import Instrument rng=np.random.def\n  [exit=0] /bin/bash -lc \"sed -n '618,683p;797,936p' backbone.py PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 /tmp/test_eeg_recover.py 42 block 8\"\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 k=40,48,56 python3 /tmp/test_eeg_recover.py 123 bursts'\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 k=40,48,56 python3 /tmp/test_eeg_recover.py 123 block'\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 k=40,48,56 python3 /tmp/test_eeg_recover.py 123 uniform'\n  [exit=0] /bin/bash -lc \"mkdir -p /tmp/eeg_debug cp eeg_receiver.py /tmp/ee",
+      "elapsed_sec": 576.07,
+      "job_name": "bme-sol-bme-166-neurips-mage-tow-r0-a1-1798599645",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

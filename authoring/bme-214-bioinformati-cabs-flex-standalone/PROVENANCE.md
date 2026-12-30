@@ -1,0 +1,15 @@
+# Private grounding
+
+Chandran Nithin, Karol Wróblewski, Piotr Szukało, Ayomide Fasemire, Aleksander Kuriata, Mateusz Kurcinski, Andrzej Koliński, Sebastian Kmiecik. CABS-flex standalone 3: an open command-line platform for protein flexibility simulation, peptide structure modeling, and protein-peptide docking. Bioinformatics, 42(12), December 2026, btag876. DOI 10.1093/bioinformatics/btag876.
+
+Read the supplied eight-page manuscript (paper.txt, lines 1–295 and linked PDF, https://arxiv.org/pdf/2606.24487v1.pdf). Bibliographic details from seed and checkout AGENTS.md. Official https://github.com/lcbio/cabsflex_standalone at 8c2b291bd8276fee1443a7d172bf0eadab759537 (verified HEAD). Original files linked, checkout read only. No B/C reports on entry.
+
+## Mechanism map
+
+The manuscript is a workflow paper with **no numbered equations, algorithm listings or numeric clinical safety criteria**. These are section to implementation correspondences, not claims of paper-specified thresholds.
+
+* §§1–2 and Fig 1A. Near-native coarse-grained flexibility with adjustable distance restraints. CABS/core/cabs.py builds the sampler from CABS/data/data*.dat. CABS/analysis/restraints.py represents target distance, width and asymmetric weights. The benchmark starts at the sampled trajectory boundary. The generator uses near-native backbone phantoms with varying restraint bias. No sampling executable, peptide design, docking or all-atom rebuilding is required.
+* §§2–4, Table 1 flexibility example, Fig 1A/B. CABS/core/job.py:901 aligns, FlexTask.score_results:2240–2251 calls CABS/analysis/cluster.py Clustering.cabs_clustering → calculate_distance_matrix and k_medoids → medoid Trajectory and cluster objects. CABS/core/trajectory.py:258–297 and CABS/utils/utils.py:335–386 supply weighted proper rigid least squares (center, SVD of weighted cross moment, determinant correction). We retain the weighted branch and full-chain template, and extend this representative selection path to weighted shared representatives. Ten representatives are the paper default, not a fixed experimental constraint.
+* §§3–4, Fig 1B. CABS/core/trajectory.py:379–392 and CABS/core/job.py:1382–1390 use mean Euclidean excursion from the ensemble mean despite the RMSF label. CABS/analysis/cmap.py:60–127 and CABS/core/job.py:2348 compare distances strictly below threshold and aggregate contacts. The benchmark uses one Cα site per residue. The central dot product matrix adds correlated fluctuation to the local magnitude and map outputs.
+* §5. Pseudo-dynamics, no physical clock, no inference of binding free energy or therapeutic efficacy. Reweighting, error normalizations, challenge regimes and thresholds are benchmark extensions. The paper gives illustrative workflows, no quantitative pass/fail benchmark.
+* Coordinate-only excerpts from tests/inputs in the checkout are used privately as reference traces. Upstream pyproject.toml declares MIT. Extracted Python methods have no embedded copyright attribution. No Fortran code or associated license block copied.

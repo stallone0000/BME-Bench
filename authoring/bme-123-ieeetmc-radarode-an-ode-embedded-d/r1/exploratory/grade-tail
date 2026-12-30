@@ -1,0 +1,39 @@
+    if len(raw)!=289 or raw[:1]!=b'=':
+        raise CandidateError(raw[1:265].decode('utf8','replace') or 'missing output')
+    return np.frombuffer(raw[1:],dtype='d').copy().reshape(12,3)
+
+
+def acquire(proc,k,j):
+    estimates,refs = [],[]
+    start = 0
+    for epoch,(x,q,h,truth) in enumerate(session(k,j)):
+        y = predict(proc,x,q,h)
+        n = x.shape[1]
+        estimates.append(y)
+        refs.append(truth)
+        y[:,0] += start
+        truth[:,0] += start
+        start += n
+        if not (np.isfinite(y).all() and (y[:,0]>=start-n).all() and
+                (y[:,0]<start).all() and (abs(y[:,1:])<=1).all()):
+            # Drain the session before reporting bad coordinates.
+            estimates[-1] = None
+    if any(y is None for y in estimates):
+        raise CandidateError('invalid coordinates')
+    y = np.vstack(estimates)
+    if np.min(np.diff(y[:,0])) < 90:
+        raise CandidateError('refractory separation below 450 ms')
+    return y,np.vstack(refs),start
+
+
+def errors(y,truth,n,z,z0):
+    w,t=assemble(y[:,0],z,n)
+    w0,t0=assemble(truth[:,0],z0,n)
+    dr=y[:,0]-truth[:,0]
+    peak=abs(z.max(1)/z0.max(1)-1)
+    bounds=[5*abs(dr).max(),5*np.diff(y[:,0]).min(),peak.max()]
+    values=[5*abs(dr).mean(),5*abs(np.diff(dr)).mean(),5*abs(t-t0).mean(),
+            np.sqrt(np.mean((w-w0)**2)),np.sqrt(np.mean((z-z0)**2)),
+            peak.reshape(4,12).max(1).mean()]
+    return bounds,values
+

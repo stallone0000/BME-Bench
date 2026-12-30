@@ -1,0 +1,37 @@
+*** Begin Patch
+*** Update File: models/var_eeg.py
+@@
+     # Extension point. Keep this line and all preceding lines unchanged.
++    @torch.no_grad()
+     def render(self, condition):
+         """Return cumulative contrast maps for a batch of neural conditions."""
+-        raise NotImplementedError
++        batch = condition.shape[0]
++        quant = self.vae_quant_proxy[0]
++        levels = len(self.patch_nums)
++        size = self.patch_nums[-1]
++        cond = self.embed_proj(condition)
++        block_cond = self.shared_ada_lin(cond)
++        positions = self.lvl_embed(self.lvl_1L) + self.pos_1LC
++        tokens = cond.unsqueeze(1).expand(-1, self.first_l, -1) + self.pos_start
++        cumulative = condition.new_zeros(batch, self.Cvae, size, size)
++        maps = []
++        for level, ((start, end), side) in enumerate(zip(self.begin_ends, self.patch_nums)):
++            # Recompute the masked prefix with the context from earlier maps.
++            # This shares the forward path's attention mask and needs no caches.
++            hidden = tokens + positions[:, :end]
++            mask = self.attn_bias_for_masking[:, :, :end, :end]
++            for block in self.blocks:
++                hidden = block(x=hidden, cond_BD=block_cond, attn_bias=mask)
++            logits = self.get_logits(hidden[:, start:end], cond)
++            expected = logits.softmax(dim=-1) @ quant.embedding.weight
++            field = expected.transpose(1, 2).reshape(batch, self.Cvae, side, side)
++            cumulative, context = quant.get_next_autoregressive_input(
++                level, levels, cumulative, field,
++            )
++            maps.append(cumulative[:, 0].clone())
++            if level + 1 < levels:
++                next_tokens = self.word_embed(context.flatten(2).transpose(1, 2))
++                tokens = torch.cat((tokens, next_tokens), dim=1)
++        return torch.stack(maps, dim=1)
+*** End Patch

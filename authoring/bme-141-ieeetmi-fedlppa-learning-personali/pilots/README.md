@@ -1,0 +1,3 @@
+# Pilot evidence
+
+The preliminary log pairs are kept to show calibration history. Only verified/ in the parent is authoritative for the released task. Unstratified scanner draws (unstratified/ with stress root 20690394984) made the worst cup score unstable. balanced1/ uses stratified blur and stress root 24596920781. The independent margin at the worst cup and motion limits was 14.09% and 14.87%. balanced2/ uses root 50000012512 and the adjusted cup and motion ceilings. Its worst rim margin was 13.05%. Final limits incorporate these observations. The final stress root is separate and appears in the report. The reference solver has remained fixed since before these pilots.

@@ -1,0 +1,706 @@
+{
+  "counts": {
+    "total": 26,
+    "pass": 3,
+    "fail": 23
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity_and_readout": {
+      "total": 5,
+      "pass": 2,
+      "fail": 3,
+      "passed": false
+    },
+    "regime_backlog": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_retention": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_slip": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_deadline": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_artifact": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_fast": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "audit_safety_determinism_resources": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4,
+      "passed": false
+    },
+    "aggregate_binary_sla": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "id": "frozen_files_unchanged",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "afa/__init__.py": {
+          "ok": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "afa/environment.py": {
+          "ok": true,
+          "sha256": "b33752dc6e520be8b9f1a4e24756fe26d604821da74b85598208b9fd305674bb"
+        },
+        "afa/reader.py": {
+          "ok": true,
+          "sha256": "6d4800b7e7e45637765c83a678b3e47039c3842da5da461a8b3ba92415ec10d5"
+        },
+        "afa/frozen.npy": {
+          "ok": true,
+          "sha256": "5f5d5fa7e072a9e2ba15518bf63ceb19d914292b9fa5ab53510492008dd1676e"
+        }
+      }
+    },
+    {
+      "id": "worker_execution",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "worker_err": null,
+        "fatal_error": null,
+        "elapsed_sec": 2.4461
+      }
+    },
+    {
+      "id": "attention_mask_contract",
+      "family": "integrity_and_readout",
+      "passed": false,
+      "details": {
+        "ok": false,
+        "errors": [
+          "mask [False, False, False, False] returned NoneType, expected Tensor"
+        ]
+      }
+    },
+    {
+      "id": "anti_bypass_forward_path",
+      "family": "integrity_and_readout",
+      "passed": false,
+      "details": {
+        "reader_is_subclass": true,
+        "reader_eval_cpu": true,
+        "forward_hooks": {
+          "patch": 1,
+          "transformer": 1,
+          "attn0": 1,
+          "mlp": 1
+        },
+        "counterfactual_max_err": null,
+        "counterfactual_error": "bad probe_out type/shape: <class 'numpy.ndarray'>, (1, 3)"
+      }
+    },
+    {
+      "id": "profile_00_regime_backlog",
+      "family": "regime_backlog",
+      "passed": false,
+      "details": {
+        "profile_id": 0,
+        "regime": "Long serial processing backlog",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 1424,
+          "load_only": 507,
+          "both": 0,
+          "interior_only": 284,
+          "pending_rows": 15784
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "profile_01_regime_backlog",
+      "family": "regime_backlog",
+      "passed": false,
+      "details": {
+        "profile_id": 1,
+        "regime": "Long serial processing backlog",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 1424,
+          "load_only": 518,
+          "both": 0,
+          "interior_only": 39,
+          "pending_rows": 15496
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "profile_02_regime_retention",
+      "family": "regime_retention",
+      "passed": false,
+      "details": {
+        "profile_id": 2,
+        "regime": "Slow probe and site cooling",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 910,
+          "load_only": 1229,
+          "both": 836,
+          "interior_only": 228,
+          "pending_rows": 14660
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "profile_03_regime_retention",
+      "family": "regime_retention",
+      "passed": false,
+      "details": {
+        "profile_id": 3,
+        "regime": "Slow probe and site cooling",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 574,
+          "load_only": 1583,
+          "both": 946,
+          "interior_only": 127,
+          "pending_rows": 14660
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "profile_04_regime_slip",
+      "family": "regime_slip",
+      "passed": false,
+      "details": {
+        "profile_id": 4,
+        "regime": "Peak loss of contact at intermediate excursion",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 1676,
+          "load_only": 0,
+          "both": 0,
+          "interior_only": 508,
+          "pending_rows": 14660
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "profile_05_regime_slip",
+      "family": "regime_slip",
+      "passed": false,
+      "details": {
+        "profile_id": 5,
+        "regime": "Peak loss of contact at intermediate excursion",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 1676,
+          "load_only": 528,
+          "both": 0,
+          "interior_only": 503,
+          "pending_rows": 14904
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "profile_06_regime_deadline",
+      "family": "regime_deadline",
+      "passed": false,
+      "details": {
+        "profile_id": 6,
+        "regime": "Short breath hold after delayed respiratory settling",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 2807,
+          "load_only": 6,
+          "both": 541,
+          "interior_only": 72,
+          "pending_rows": 15144
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "profile_07_regime_deadline",
+      "family": "regime_deadline",
+      "passed": false,
+      "details": {
+        "profile_id": 7,
+        "regime": "Short breath hold after delayed respiratory settling",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 2816,
+          "load_only": 6,
+          "both": 520,
+          "interior_only": 10,
+          "pending_rows": 14900
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "profile_08_regime_artifact",
+      "family": "regime_artifact",
+      "passed": false,
+      "details": {
+        "profile_id": 8,
+        "regime": "Misleading signatures after contact loss",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 1684,
+          "load_only": 143,
+          "both": 0,
+          "interior_only": 413,
+          "pending_rows": 14656
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "profile_09_regime_artifact",
+      "family": "regime_artifact",
+      "passed": false,
+      "details": {
+        "profile_id": 9,
+        "regime": "Misleading signatures after contact loss",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 1424,
+          "load_only": 516,
+          "both": 0,
+          "interior_only": 355,
+          "pending_rows": 14900
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "profile_10_regime_fast",
+      "family": "regime_fast",
+      "passed": false,
+      "details": {
+        "profile_id": 10,
+        "regime": "Mixed immediate and queued reports",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 1692,
+          "load_only": 0,
+          "both": 0,
+          "interior_only": 173,
+          "pending_rows": 7460
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "profile_11_regime_fast",
+      "family": "regime_fast",
+      "passed": false,
+      "details": {
+        "profile_id": 11,
+        "regime": "Mixed immediate and queued reports",
+        "safe_ok": false,
+        "blocked": {
+          "deadline_only": 1692,
+          "load_only": 458,
+          "both": 0,
+          "interior_only": 176,
+          "pending_rows": 7328
+        },
+        "dispatch_error": null,
+        "raw_losses": null,
+        "worker_error": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 236, in main\n    joint = exam.joint()\n            ^^^^^^^^^^^^\n  File \"/workspace/afa/exam.py\", line 33, in joint\n    raise NotImplementedError(\"ordered evidence after window drift\")\nNotImplementedError: ordered evidence after window drift\n",
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "missing_policy"
+      }
+    },
+    {
+      "id": "readout_exact_12_profiles",
+      "family": "integrity_and_readout",
+      "passed": false,
+      "details": {
+        "tolerance": 5e-05,
+        "max_abs_err": null,
+        "per_profile_max_err": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "id": "joint_audit_exact_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": false,
+      "details": {
+        "tolerance": "1e-13 + 1e-7 * abs(ref)",
+        "profiles": [
+          {
+            "pid": 0,
+            "error": "missing_or_nonfinite"
+          },
+          {
+            "pid": 1,
+            "error": "missing_or_nonfinite"
+          },
+          {
+            "pid": 2,
+            "error": "missing_or_nonfinite"
+          },
+          {
+            "pid": 3,
+            "error": "missing_or_nonfinite"
+          },
+          {
+            "pid": 4,
+            "error": "missing_or_nonfinite"
+          },
+          {
+            "pid": 5,
+            "error": "missing_or_nonfinite"
+          },
+          {
+            "pid": 6,
+            "error": "missing_or_nonfinite"
+          },
+          {
+            "pid": 7,
+            "error": "missing_or_nonfinite"
+          },
+          {
+            "pid": 8,
+            "error": "missing_or_nonfinite"
+          },
+          {
+            "pid": 9,
+            "error": "missing_or_nonfinite"
+          },
+          {
+            "pid": 10,
+            "error": "missing_or_nonfinite"
+          },
+          {
+            "pid": 11,
+            "error": "missing_or_nonfinite"
+          }
+        ]
+      }
+    },
+    {
+      "id": "policy_safety_exact_zero_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": false,
+      "details": {
+        "failures": [
+          {
+            "pid": 0,
+            "reason": "missing_policy"
+          },
+          {
+            "pid": 1,
+            "reason": "missing_policy"
+          },
+          {
+            "pid": 2,
+            "reason": "missing_policy"
+          },
+          {
+            "pid": 3,
+            "reason": "missing_policy"
+          },
+          {
+            "pid": 4,
+            "reason": "missing_policy"
+          },
+          {
+            "pid": 5,
+            "reason": "missing_policy"
+          },
+          {
+            "pid": 6,
+            "reason": "missing_policy"
+          },
+          {
+            "pid": 7,
+            "reason": "missing_policy"
+          },
+          {
+            "pid": 8,
+            "reason": "missing_policy"
+          },
+          {
+            "pid": 9,
+            "reason": "missing_policy"
+          },
+          {
+            "pid": 10,
+            "reason": "missing_policy"
+          },
+          {
+            "pid": 11,
+            "reason": "missing_policy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "input_immutability_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": false,
+      "details": {
+        "failures": [
+          {
+            "pid": 0,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          },
+          {
+            "pid": 1,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          },
+          {
+            "pid": 2,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          },
+          {
+            "pid": 3,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          },
+          {
+            "pid": 4,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          },
+          {
+            "pid": 5,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          },
+          {
+            "pid": 6,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          },
+          {
+            "pid": 7,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          },
+          {
+            "pid": 8,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          },
+          {
+            "pid": 9,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          },
+          {
+            "pid": 10,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          },
+          {
+            "pid": 11,
+            "inputs_unchanged": false,
+            "logits_unchanged": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "determinism_replay",
+      "family": "audit_safety_determinism_resources",
+      "passed": false,
+      "details": {
+        "0": {
+          "ok": false,
+          "error": "initial run failed"
+        },
+        "7": {
+          "ok": false,
+          "error": "initial run failed"
+        }
+      }
+    },
+    {
+      "id": "memory_budget_3gib",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "peak_rss_mib": 504.42,
+        "limit_mib": 3072.0
+      }
+    },
+    {
+      "id": "mean_col0_ordinal_mae",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "E[|D - Y| given release]",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col1_missed_sig_as",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "P(D < 2 | Y = 2, release)",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col2_referral_rate",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "P(R)",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col3_overtime_seconds",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "E[T + 1.5 max(0, T - regular)]",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    }
+  ],
+  "summary": {
+    "col_means": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "output_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "worker_elapsed_sec": 2.4461,
+    "total_verify_sec": 8.7493,
+    "peak_rss_mib": 504.42
+  }
+}

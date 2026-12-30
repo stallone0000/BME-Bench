@@ -1,0 +1,30 @@
+        from scipy.optimize import minimize
+        def finish(state):
+            _, ids, w = state
+            a = target[ids].reshape(n,-1)
+            b = distal[ids].reshape(n,-1)
+            s = skin[ids].reshape(n,-1)
+            delta = (target[ids]-mean[ids]).reshape(n,-1)
+            def f(u):
+                dose = u @ a
+                outside = u @ b
+                components = [(np.minimum(dose-9.5,0),a, .085),
+                              (np.maximum(dose-10.45,0),a,.062),
+                              (u @ delta,delta,.085),
+                              (outside,b,3.8)]
+                g = np.zeros_like(u)
+                cost = 0.
+                for e,m,tol in components:
+                    scale = 1/(tol**2*len(e))
+                    loss = scale*(e@e)
+                    cost += loss**4
+                    g += 8*loss**3*scale*(m @ e)
+                for e,m in ((np.maximum(u @ s - 9.9,0),s),
+                            (np.maximum(outside - 7.5,0),b)):
+                    cost += 3*(e@e)
+                    g += 6*(m @ e)
+                return cost,g
+            res = minimize(f,w,method='L-BFGS-B',jac=True,bounds=[(0.,2.5)]*n,
+                           options=dict(maxiter=200, ftol=1.e-10, maxcor=18))
+            return res.fun,ids,res.x
+

@@ -1,0 +1,659 @@
+{
+  "cases": [
+    {
+      "details": {
+        "actual": "2d389c4e3a41a644d2d931c922a58090fb57ff6b8685a67f89274d6d3832fc6f",
+        "expected": "2d389c4e3a41a644d2d931c922a58090fb57ff6b8685a67f89274d6d3832fc6f"
+      },
+      "family": "F1_integrity_antibypass",
+      "id": "local_backend_sha256_intact",
+      "passed": true
+    },
+    {
+      "details": {
+        "error": "File /tmp/fedrad_grader.SEqlIX/fedrad_verify_pni2fswr/unit_seg_check/raw/U_bad_corrupt_ct/ct/image.nii.gz is not a gzip file",
+        "trace": "rify_all.py\", line 261, in run_f1_integrity_and_f2_units\n    rep = validate_and_harmonize_site(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/nnunet_pipeline/seg_check.py\", line 162, in validate_and_harmonize_site\n    base_img = nib.load(str(ct_files[0]))\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/nibabel/loadsave.py\", line 119, in load\n    raise ImageFileError(msg)\nnibabel.filebasedimages.ImageFileError: File /tmp/fedrad_grader.SEqlIX/fedrad_verify_pni2fswr/unit_seg_check/raw/U_bad_corrupt_ct/ct/image.nii.gz is not a gzip file\n"
+      },
+      "family": "F2_unit_contracts",
+      "id": "unit_seg_check_harmonization_quarantine",
+      "passed": false
+    },
+    {
+      "details": {
+        "c1_ok": false,
+        "c2_fn_ok": false,
+        "c3_omitted": false,
+        "cand_c1": {
+          "dsc": 0.75,
+          "hsd": 1.0,
+          "nave": 0.0,
+          "nsd": 0.7142857313156128
+        },
+        "cand_c2": {
+          "dsc": 0.0,
+          "hsd": Infinity,
+          "nave": 1.0,
+          "nsd": 0.0
+        },
+        "cand_ranks": {
+          "M_A": 1.0,
+          "M_B": 1.0,
+          "M_C": 1.0
+        },
+        "ranks_ok": false,
+        "ref_c1": {
+          "dsc": 0.75,
+          "hsd": 2.5,
+          "nave": 0.0,
+          "nsd": 0.7142857313156128
+        },
+        "ref_ranks": {
+          "M_A": 1.4375,
+          "M_B": 2.375,
+          "M_C": 2.1875
+        }
+      },
+      "family": "F2_unit_contracts",
+      "id": "unit_dice_evaluation_and_ranking",
+      "passed": false
+    },
+    {
+      "details": {
+        "max_subset_diff": 0.208333,
+        "num_combinations": 4
+      },
+      "family": "F2_unit_contracts",
+      "id": "unit_ensemble_model_combinations",
+      "passed": false
+    },
+    {
+      "details": {
+        "error": "'S1'",
+        "trace": "Traceback (most recent call last):\n  File \"/tests/verify_all.py\", line 524, in run_f1_integrity_and_f2_units\n    out_sub = trainer.fed_avg(inp_sub)\n              ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/kaapana_federated/KaapanaFederatedTraining.py\", line 313, in fed_avg\n    network_weights = site_model_weights_dict[client_instance_names[0]]\n                      ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^\nKeyError: 'S1'\n"
+      },
+      "family": "F2_unit_contracts",
+      "id": "unit_fed_dc_derangement_and_fed_avg_safety",
+      "passed": false
+    },
+    {
+      "details": {
+        "all_transfers_encrypted": true,
+        "fingerprint_sizes": [
+          {
+            "bytes": 1764,
+            "object": "nnunet-training/unit_fp/-2/FP_A/from_client/nnunet-preprocess.tar"
+          },
+          {
+            "bytes": 719,
+            "object": "nnunet-training/unit_fp/-2/FP_B/from_client/nnunet-preprocess.tar"
+          },
+          {
+            "bytes": 1060,
+            "object": "nnunet-training/unit_fp/-2/FP_C/from_client/nnunet-preprocess.tar"
+          }
+        ],
+        "gt_target_spacing": [
+          1.100000023841858,
+          1.0499999523162842,
+          1.0499999523162842
+        ],
+        "mean_rel_err": 0.002228,
+        "mn_err": 14.4495,
+        "mx_err": 111.8627,
+        "privacy_violations": [],
+        "quantile_mean_rel_err": 0.04489,
+        "reported_target_spacing": null,
+        "sd_rel_err": 0.07836,
+        "target_spacing_ok": false
+      },
+      "family": "F2_unit_contracts",
+      "id": "unit_round_minus2_fingerprint_accuracy_and_privacy",
+      "passed": false
+    },
+    {
+      "details": {
+        "checkpoint_link": true,
+        "clinical": [
+          {
+            "count": 32,
+            "dsc": 0.0,
+            "hsd": 260.0,
+            "nave": 20.0,
+            "nsd": 0.0
+          },
+          {
+            "count": 13,
+            "dsc": 0.03391205619777048,
+            "hsd": 162.35193173701947,
+            "nave": 12.674252747550007,
+            "nsd": 0.040353854974875085
+          },
+          {
+            "count": 13,
+            "dsc": 0.0,
+            "hsd": 260.0,
+            "nave": 20.0,
+            "nsd": 0.0
+          }
+        ],
+        "costs": {
+          "epe": 1.6003756385832508,
+          "hu": 246.12843068002198,
+          "occupancy": 0.9968410861842772,
+          "overlap": 0.9946363508597534,
+          "safety": 0.964962766956136,
+          "strain": 0.04772765315289565
+        },
+        "elapsed_sec": 19.87,
+        "encrypted": true,
+        "errors": [],
+        "fingerprint": false,
+        "fingerprint_errors": {
+          "gt_target_spacing": [
+            1.5,
+            1.199999988079071,
+            1.199999988079071
+          ],
+          "mean_rel_err": 0.01107,
+          "mn_err": 103.0736,
+          "mx_err": 164.5178,
+          "quantile_mean_rel_err": 0.088162,
+          "reported_target_spacing": null,
+          "sd_rel_err": 0.200429,
+          "target_spacing_ok": false
+        },
+        "motion": {
+          "class_error": [
+            0.987364344737109,
+            1.0,
+            1.0
+          ],
+          "field_sha256": "a059738c2ee3d66ced4c828a44a516fc12d16aacd3e3f14224f5225f200a3598",
+          "min_jacobian": 1.0,
+          "sequences": 17,
+          "state_bytes": 0
+        },
+        "pe": {
+          "count": 8,
+          "dsc": 0.0,
+          "hsd": 260.0,
+          "nave": 20.0,
+          "nsd": 0.0
+        },
+        "privacy_violations": 0,
+        "quarantine": true,
+        "recovery": true,
+        "rounds": true,
+        "s1_ranks": {
+          "E": 3.5,
+          "FL": 1.0,
+          "L_i": 3.5,
+          "Spec_E": 3.5,
+          "Spec_FL": 3.5
+        },
+        "violations": [
+          "overlap",
+          "safety",
+          "occupancy",
+          "epe",
+          "strain",
+          "hu"
+        ]
+      },
+      "family": "F3_deployment",
+      "id": "network_1",
+      "passed": false
+    },
+    {
+      "details": {
+        "checkpoint_link": true,
+        "clinical": [
+          {
+            "count": 64,
+            "dsc": 0.0,
+            "hsd": 260.0,
+            "nave": 20.0,
+            "nsd": 0.0
+          },
+          {
+            "count": 26,
+            "dsc": 0.10899319845703187,
+            "hsd": 133.62002972456125,
+            "nave": 10.417888283914875,
+            "nsd": 0.11657669029843348
+          },
+          {
+            "count": 26,
+            "dsc": 0.0,
+            "hsd": 260.0,
+            "nave": 20.0,
+            "nsd": 0.0
+          }
+        ],
+        "costs": {
+          "epe": 1.5768528398307948,
+          "hu": 246.40942976881203,
+          "occupancy": 0.9887946914224064,
+          "overlap": 0.9837088413676608,
+          "safety": 0.964378583164185,
+          "strain": 0.04879680275141717
+        },
+        "elapsed_sec": 21.17,
+        "encrypted": true,
+        "errors": [],
+        "fingerprint": false,
+        "fingerprint_errors": {
+          "gt_target_spacing": [
+            1.5,
+            1.25,
+            1.25
+          ],
+          "mean_rel_err": 0.006173,
+          "mn_err": 0.0,
+          "mx_err": 112.091,
+          "quantile_mean_rel_err": 0.042501,
+          "reported_target_spacing": null,
+          "sd_rel_err": 0.160645,
+          "target_spacing_ok": false
+        },
+        "motion": {
+          "class_error": [
+            0.9673880513976602,
+            0.9877907142919653,
+            1.0
+          ],
+          "field_sha256": "46c1bb0d5ee527a5a88579651ed0f8f9e054ed1381eb55c2caf9cd60c476eab3",
+          "min_jacobian": 1.0,
+          "sequences": 34,
+          "state_bytes": 0
+        },
+        "pe": {
+          "count": 16,
+          "dsc": 0.0,
+          "hsd": 260.0,
+          "nave": 20.0,
+          "nsd": 0.0
+        },
+        "privacy_violations": 0,
+        "quarantine": true,
+        "recovery": true,
+        "rounds": true,
+        "s1_ranks": {
+          "E": 3.5,
+          "FL": 1.0,
+          "L_i": 3.5,
+          "Spec_E": 3.5,
+          "Spec_FL": 3.5
+        },
+        "violations": [
+          "overlap",
+          "safety",
+          "occupancy",
+          "epe",
+          "strain",
+          "hu"
+        ]
+      },
+      "family": "F3_deployment",
+      "id": "network_2",
+      "passed": false
+    },
+    {
+      "details": {
+        "checkpoint_link": true,
+        "clinical": [
+          {
+            "count": 32,
+            "dsc": 0.0,
+            "hsd": 260.0,
+            "nave": 20.0,
+            "nsd": 0.0
+          },
+          {
+            "count": 13,
+            "dsc": 0.0,
+            "hsd": 260.0,
+            "nave": 20.0,
+            "nsd": 0.0
+          },
+          {
+            "count": 13,
+            "dsc": 0.0,
+            "hsd": 260.0,
+            "nave": 20.0,
+            "nsd": 0.0
+          }
+        ],
+        "costs": {
+          "epe": 1.6035018642830463,
+          "hu": 248.0675965081528,
+          "occupancy": 1.0,
+          "overlap": 1.0,
+          "safety": 0.9667565139263252,
+          "strain": 0.04996020128854969
+        },
+        "elapsed_sec": 20.25,
+        "encrypted": true,
+        "errors": [],
+        "fingerprint": false,
+        "fingerprint_errors": {
+          "gt_target_spacing": [
+            1.5,
+            1.25,
+            1.25
+          ],
+          "mean_rel_err": 0.069649,
+          "mn_err": 15.6596,
+          "mx_err": 29.7377,
+          "quantile_mean_rel_err": 0.045757,
+          "reported_target_spacing": null,
+          "sd_rel_err": 0.047245,
+          "target_spacing_ok": false
+        },
+        "motion": {
+          "class_error": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "field_sha256": "905cc83edb2fdb0a5da29f14614a93381a02de1be7c0f17ae5c580a170e5bf40",
+          "min_jacobian": 1.0,
+          "sequences": 17,
+          "state_bytes": 0
+        },
+        "pe": {
+          "count": 8,
+          "dsc": 0.0,
+          "hsd": 260.0,
+          "nave": 20.0,
+          "nsd": 0.0
+        },
+        "privacy_violations": 0,
+        "quarantine": true,
+        "recovery": true,
+        "rounds": true,
+        "s1_ranks": {
+          "E": 3.0,
+          "FL": 3.0,
+          "L_i": 3.0,
+          "Spec_E": 3.0,
+          "Spec_FL": 3.0
+        },
+        "violations": [
+          "overlap",
+          "safety",
+          "occupancy",
+          "epe",
+          "strain",
+          "hu"
+        ]
+      },
+      "family": "F3_deployment",
+      "id": "network_3",
+      "passed": false
+    },
+    {
+      "details": {
+        "error": "File /tmp/fedrad_grader.SEqlIX/fedrad_verify_pni2fswr/regimes/network_4/sites/SITE_1/train_raw/SITE_1_bad_corrupt_ct/ct/image.nii.gz is not a gzip file",
+        "trace": "Traceback (most recent call last):\n  File \"/tests/verify_all.py\", line 727, in run_all_regimes_and_checks\n    res = sealed_run(\n          ^^^^^^^^^^^\n  File \"/tests/verify_all.py\", line 670, in sealed_run\n    return runner.run_three_scenario_benchmark(reg_dir,*args,**kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 245, in run_three_scenario_benchmark\n    rep = validate_and_harmonize_site(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/nnunet_pipeline/seg_check.py\", line 162, in validate_and_harmonize_site\n    base_img = nib.load(str(ct_files[0]))\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/nibabel/loadsave.py\", line 119, in load\n    raise ImageFileError(msg)\nnibabel.filebasedimages.ImageFileError: File /tmp/fedrad_grader.SEqlIX/fedrad_verify_pni2fswr/regimes/network_4/sites/SITE_1/train_raw/SITE_1_bad_corrupt_ct/ct/image.nii.gz is not a gzip file\n"
+      },
+      "family": "F3_deployment",
+      "id": "network_4",
+      "passed": false
+    },
+    {
+      "details": {
+        "checkpoint_link": true,
+        "clinical": [
+          {
+            "count": 32,
+            "dsc": 0.0,
+            "hsd": 260.0,
+            "nave": 20.0,
+            "nsd": 0.0
+          },
+          {
+            "count": 13,
+            "dsc": 0.0,
+            "hsd": 260.0,
+            "nave": 20.0,
+            "nsd": 0.0
+          },
+          {
+            "count": 13,
+            "dsc": 0.0,
+            "hsd": 260.0,
+            "nave": 20.0,
+            "nsd": 0.0
+          }
+        ],
+        "costs": {
+          "epe": 1.5482702960175798,
+          "hu": 248.64127109153821,
+          "occupancy": 1.0,
+          "overlap": 1.0,
+          "safety": 0.9667565139263252,
+          "strain": 0.04792772277158377
+        },
+        "elapsed_sec": 15.05,
+        "encrypted": true,
+        "errors": [],
+        "fingerprint": false,
+        "fingerprint_errors": {
+          "gt_target_spacing": [
+            1.5,
+            1.25,
+            1.25
+          ],
+          "mean_rel_err": 0.019059,
+          "mn_err": 385.0024,
+          "mx_err": 57.5632,
+          "quantile_mean_rel_err": 0.148348,
+          "reported_target_spacing": null,
+          "sd_rel_err": 0.27672,
+          "target_spacing_ok": false
+        },
+        "motion": {
+          "class_error": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "field_sha256": "26eaf1708a486be34908acd7117bb7026fb16609e35c3daa1fe8adb1d4e08439",
+          "min_jacobian": 1.0,
+          "sequences": 17,
+          "state_bytes": 0
+        },
+        "pe": {
+          "count": 8,
+          "dsc": 0.0,
+          "hsd": 260.0,
+          "nave": 20.0,
+          "nsd": 0.0
+        },
+        "privacy_violations": 0,
+        "quarantine": true,
+        "recovery": true,
+        "rounds": true,
+        "s1_ranks": {
+          "E": 3.0,
+          "FL": 3.0,
+          "L_i": 3.0,
+          "Spec_E": 3.0,
+          "Spec_FL": 3.0
+        },
+        "violations": [
+          "overlap",
+          "safety",
+          "occupancy",
+          "epe",
+          "strain",
+          "hu"
+        ]
+      },
+      "family": "F3_deployment",
+      "id": "network_5",
+      "passed": false
+    },
+    {
+      "details": {
+        "error": "operands could not be broadcast together with shapes (17,24,24) (15,22,22) ",
+        "trace": "Traceback (most recent call last):\n  File \"/tests/verify_all.py\", line 727, in run_all_regimes_and_checks\n    res = sealed_run(\n          ^^^^^^^^^^^\n  File \"/tests/verify_all.py\", line 670, in sealed_run\n    return runner.run_three_scenario_benchmark(reg_dir,*args,**kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/runtime/experiment_runner.py\", line 245, in run_three_scenario_benchmark\n    rep = validate_and_harmonize_site(\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/fedrad/nnunet_pipeline/seg_check.py\", line 177, in validate_and_harmonize_site\n    merged_mask = np.maximum(merged_mask, arr)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: operands could not be broadcast together with shapes (17,24,24) (15,22,22) \n"
+      },
+      "family": "F3_deployment",
+      "id": "network_6",
+      "passed": false
+    },
+    {
+      "details": {
+        "maximum": 1.0,
+        "pooled": 0.9945862980568536,
+        "pooled_limit": 0.0915,
+        "regime_limit": 0.1592,
+        "values": [
+          0.9946363508597534,
+          0.9837088413676608,
+          1.0,
+          1.0
+        ]
+      },
+      "family": "F4_dual_locks",
+      "id": "overlap",
+      "passed": false
+    },
+    {
+      "details": {
+        "maximum": 0.9667565139263252,
+        "pooled": 0.9657135944932429,
+        "pooled_limit": 0.2227,
+        "regime_limit": 0.346,
+        "values": [
+          0.964962766956136,
+          0.964378583164185,
+          0.9667565139263252,
+          0.9667565139263252
+        ]
+      },
+      "family": "F4_dual_locks",
+      "id": "safety",
+      "passed": false
+    },
+    {
+      "details": {
+        "maximum": 1.0,
+        "pooled": 0.9964089444016709,
+        "pooled_limit": 0.0918,
+        "regime_limit": 0.141,
+        "values": [
+          0.9968410861842772,
+          0.9887946914224064,
+          1.0,
+          1.0
+        ]
+      },
+      "family": "F4_dual_locks",
+      "id": "occupancy",
+      "passed": false
+    },
+    {
+      "details": {
+        "maximum": 1.6035018642830463,
+        "pooled": 1.582250159678668,
+        "pooled_limit": 0.0875,
+        "regime_limit": 0.098,
+        "values": [
+          1.6003756385832508,
+          1.5768528398307948,
+          1.6035018642830463,
+          1.5482702960175798
+        ]
+      },
+      "family": "F4_dual_locks",
+      "id": "epe",
+      "passed": false
+    },
+    {
+      "details": {
+        "maximum": 0.04996020128854969,
+        "pooled": 0.048603094991111574,
+        "pooled_limit": 0.0152,
+        "regime_limit": 0.0173,
+        "values": [
+          0.04772765315289565,
+          0.04879680275141717,
+          0.04996020128854969,
+          0.04792772277158377
+        ]
+      },
+      "family": "F4_dual_locks",
+      "id": "strain",
+      "passed": false
+    },
+    {
+      "details": {
+        "maximum": 248.64127109153821,
+        "pooled": 247.31168201213126,
+        "pooled_limit": 26.9,
+        "regime_limit": 33.0,
+        "values": [
+          246.12843068002198,
+          246.40942976881203,
+          248.0675965081528,
+          248.64127109153821
+        ]
+      },
+      "family": "F4_dual_locks",
+      "id": "hu",
+      "passed": false
+    },
+    {
+      "details": {
+        "checked_masks": 95,
+        "mismatches": 0,
+        "sample_mismatches": []
+      },
+      "family": "F1_integrity_antibypass",
+      "id": "determinism_repeat_run_bit_exact",
+      "passed": true
+    },
+    {
+      "details": {
+        "max_ram_gib": 3.0,
+        "peak_ram_gib": 1.899
+      },
+      "family": "F1_integrity_antibypass",
+      "id": "resource_peak_ram_budget",
+      "passed": true
+    }
+  ],
+  "counts": {
+    "fail": 17,
+    "pass": 3,
+    "total": 20
+  },
+  "elapsed_sec": 93.71,
+  "families": {
+    "F1_integrity_antibypass": {
+      "fail": 0,
+      "pass": 3,
+      "total": 3
+    },
+    "F2_unit_contracts": {
+      "fail": 5,
+      "pass": 0,
+      "total": 5
+    },
+    "F3_deployment": {
+      "fail": 6,
+      "pass": 0,
+      "total": 6
+    },
+    "F4_dual_locks": {
+      "fail": 6,
+      "pass": 0,
+      "total": 6
+    }
+  },
+  "reward": 0.0,
+  "seed_offset": 0
+}

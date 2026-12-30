@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+bash /solution/solve.sh
+# Keep the population, calibration, conservation, solver and pooling.
+# Design the report for baseline marginals, without follow-up observations.
+sed -i 's/^    L,P=evidence()/    L,P=np.ones((1,8)),np.ones(1)/' /workspace/v_optimizer.py

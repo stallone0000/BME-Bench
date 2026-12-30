@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+t=$(dirname "$(dirname "$a")")/tasks/$(basename "$a")
+d=$a/r2-calibration
+python3 -B "$t/tests/gen_workloads.py" "$d" >/dev/null
+f=${1:-$t/solution/plan.inc}
+g++ -O3 -std=c++17 "-DPLAN=\"$(realpath "$f")\"" -I"$t/environment" "$a/r2-probe.cpp" -o "$d/$(basename "$f").exe"
+TRACE=1 "$d/$(basename "$f").exe" < "$d/${2:-suite12.in}"

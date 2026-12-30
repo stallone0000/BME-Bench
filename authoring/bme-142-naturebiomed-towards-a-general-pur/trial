@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+candidate=/controls/$1
+if [[ $1 = oracle ]]; then candidate=/solution/solve.sh; fi
+"$a/dock" bash -ec 'bash "$1"; shift; /tests/test.sh "$@"; echo reward "$(cat /logs/verifier/reward.txt)"; if test -r /sys/fs/cgroup/memory.peak; then echo bytes "$(cat /sys/fs/cgroup/memory.peak)"; fi' bash "$candidate" "${@:3}" 2>&1 | tee "$a/$2.log"

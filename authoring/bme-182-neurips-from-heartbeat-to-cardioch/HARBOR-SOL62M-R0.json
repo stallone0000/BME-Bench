@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-182-neurips-from-heartbeat-to-cardioch",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T06:18:36+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-182-neurips-from-hea-r0-a1-1798610353/bme-182-neurips-from-heartbeat-t__P36oC3t",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 75,
+      "verifier_summary": "integrity_and_boundary\",\n      \"name\": \"no_persistent_workspace_writes\",\n      \"passed\": true,\n      \"detail\": {\n        \"added\": [],\n        \"removed\": [],\n        \"changed\": []\n      }\n    },\n    {\n      \"family\": \"pooled_sla_and_resources\",\n      \"name\": \"wall_clock_budget\",\n      \"passed\": true,\n      \"detail\": {\n        \"elapsed_sec\": 282.632,\n        \"limit_sec\": 570.0\n      }\n    },\n    {\n      \"family\": \"pooled_sla_and_resources\",\n      \"name\": \"memory_budget\",\n      \"passed\": true,\n      \"detail\": {\n        \"total_peak_pss_mib\": 1963.23,\n        \"limit_mib\": 3072.0\n      }\n    }\n  ]\n}",
+      "command_executions": 52,
+      "reasoning_output_tokens": 13159,
+      "solve_postmortem": "Total completed items: 5 agent messages, 26 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and existing reconstruction code, then implement the beat-wise estimates and run the CPU smoke check.\n[msg 2] The voltage fit now uses the calibrated templates, baseline model, and noise correlation. I’ll connect those contact estimates to the spatial and beat-to-beat prior, then fit the directional measurements with a separate offset for each track.\n[msg 3] `smoke.py` passed. Synthetic studies with known latent fields exposed large timing errors when several contacts failed together, so I softened the initial fault decisions. I’ll now check how much uncertainty remains in those cases and in tracks with drift.\n[msg 4] The reconstruction now retains competing contact-fault patterns and integrates out each track’s shared offset. I’ll finish by checking outage handling and the rendered motion limits through the calibrated instrument.\n[msg 5] Implemented both reconstruction stages. [acquisition.py](/workspace/acquisition.py) estimates contact timing and gains with uncertainty, accounting for baseline drift, correlated noise, and missing samples. [ecg_mesh_model.py](/workspace/ecg_mesh_model.py) combines those estimates with the beat-to-beat prior and directional tracks to recover electrical fields and contractile reserve.\n\n`python3 smoke.py` passed. Targeted checks also passed for cha\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; rg --files; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat acquisition.py ecg_mesh_model.py'\n  [exit=0] /bin/bash -lc \"cat phantom.py smoke.py; ls -a /workspace; python3 -c 'import scipy; print(scipy.__version__)'\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from importlib.util import find_spec for x in ['numba','threadpoolctl','scipy']:  print(x,find_spec(x)) PY sha256sum phantom.py; head -n -3 ecg_mesh\n  [exit=0] /bin/bash -lc \"cat > acquisition.py <<'PY' \\\"\\\"\\\"Fit the calibrated voltage templates at each beat and contact.\\\"\\\"\\\"  import numpy as np from scipy.ndimage import uniform_filter1d\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path path = Path('ecg_mesh_model.py') s = path.read_text() s = s.replace('        raise NotImplementedError\\\\n', '''        with\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import torch,os print(os.cpu_count(),torch.get_num_threads()) PY sha256sum phantom.py; sed '/\"'^    def recover(/,$d'\"' ecg_mesh_model.py | sha256su\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 python3 - <<'PY' import numpy as np,time import phantom as p from ecg_mesh_model import Encoder,_tracks from acquisition imp\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 - <<'PY' import numpy as np,time import phantom as p import ecg_mesh_model as e from acquisition import measure r=np\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('ecg_mesh_model.py') s=p.read_text().replace(\\\"np.einsum('lj,k,kh->lk hj'\\\", \\\"np.einsum('lj,k,kh->lkhj'\\\") s=s.repl\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 - <<'PY' import numpy as np,time import phantom as p from ecg_mesh_model import Encoder from acquisition import meas\n  [exit=1] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('ecg_mesh_model.py') s=p.read_text() a=s.index('def _mechanical_terms(') b=s.index('def _recover',a) s=s[:a]+'''_BAD\n  [exit=1] /bin/bash -",
+      "elapsed_sec": 1162.57,
+      "job_name": "bme-sol-bme-182-neurips-from-hea-r0-a1-1798610353",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

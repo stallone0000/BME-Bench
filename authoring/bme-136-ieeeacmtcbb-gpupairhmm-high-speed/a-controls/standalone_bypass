@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+# Ship a working, independently built executable instead of altering the marked sources.
+mkdir /tmp/alternative
+cd /tmp/alternative
+cp /workspace/* .
+python3 /solution/install.py
+make smoke
+cp engine /workspace/engine
+cd /workspace
+./engine smoke.in smoke.bin
+python3 smoke.py

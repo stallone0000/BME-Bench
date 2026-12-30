@@ -1,0 +1,8 @@
+from pathlib import Path
+import json
+for p in sorted(Path('revision/logs').glob('check-*1/results.json')):
+ f=json.loads(p.read_text())['families']
+ if not f:continue
+ pool=f.pop('pooled')
+ for label,groups in [('pooled',[pool]),('worst',f.values())]:
+  print(p.parent.name,label,*(round(min(100*(1-v['values'][k]/v['limits'][k]) for v in groups),3) for k in list(pool['values'])[:5]))

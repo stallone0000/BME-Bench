@@ -1,0 +1,328 @@
+{
+  "counts": {
+    "total": 38,
+    "pass": 37,
+    "fail": 1
+  },
+  "families": {
+    "integrity_and_upstream_preservation": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "audit_standalone_and_materialized": {
+      "total": 16,
+      "pass": 16,
+      "fail": 0,
+      "passed": true
+    },
+    "boundary_and_edge_cases": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_port_contention": {
+      "total": 7,
+      "pass": 7,
+      "fail": 0,
+      "passed": true
+    },
+    "pooled_sla_and_resources": {
+      "total": 4,
+      "pass": 3,
+      "fail": 1,
+      "passed": false
+    }
+  },
+  "metrics": {
+    "output_sha256": "68e26e71b11747fb5680813f3a4d31d92e9d1f3c51d9180089c355d76576363f",
+    "pooled": {},
+    "regimes": {
+      "regime_port_contention": {
+        "Annotation": 0.02617146865432716,
+        "Fact": 0.07395814361498446,
+        "Flow": 0.05789970224285869,
+        "Diversion": 0.08706545723873016,
+        "Breach": 1.0100307948026905,
+        "Handoff": 0.98457269117344
+      }
+    },
+    "elapsed_sec": 53.74437737418339,
+    "total_rss_kib": 1201876
+  },
+  "elapsed_sec": 53.744,
+  "cases": [
+    {
+      "family": "integrity_and_upstream_preservation",
+      "name": "byte_identical_utils.py",
+      "passed": true,
+      "detail": "exact match"
+    },
+    {
+      "family": "integrity_and_upstream_preservation",
+      "name": "byte_identical_reader.py",
+      "passed": true,
+      "detail": "exact match"
+    },
+    {
+      "family": "integrity_and_upstream_preservation",
+      "name": "worker_init",
+      "passed": true,
+      "detail": "RelationExtractor is torch.nn.Module; clean import"
+    },
+    {
+      "family": "integrity_and_upstream_preservation",
+      "name": "scoring_head_fidelity",
+      "passed": true,
+      "detail": "max abs float64 diff = 0.000e+00",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "family": "integrity_and_upstream_preservation",
+      "name": "legacy_rewards_exact",
+      "passed": true,
+      "detail": "all 4 legacy levels match including empty inputs"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_both_empty",
+      "passed": true,
+      "detail": "exact [0, 0, 0]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_empty_hyp_nonempty_ref",
+      "passed": true,
+      "detail": "exact [0, 0, 11]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_nonempty_hyp_empty_ref",
+      "passed": true,
+      "detail": "exact [0, 11, 0]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_arbitrary_ids_reordered_case",
+      "passed": true,
+      "detail": "exact [1, 1, 1]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_meas_dep_on_ordinary_root_match",
+      "passed": true,
+      "detail": "exact [10, 10, 10]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_meas_dep_on_ordinary_root_unit_literal",
+      "passed": true,
+      "detail": "exact [0, 10, 10]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_repeated_facts_multiplicity",
+      "passed": true,
+      "detail": "exact [12, 23, 12]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_dependent_multiplicity_no_partial_credit",
+      "passed": true,
+      "detail": "exact [0, 1, 1]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_edge_kind_mismatch",
+      "passed": true,
+      "detail": "exact [0, 1, 1]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_root_label_mismatch",
+      "passed": true,
+      "detail": "exact [0, 1, 1]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_dependent_label_mismatch",
+      "passed": true,
+      "detail": "exact [0, 1, 1]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_unequal_masses_mixed_roots",
+      "passed": true,
+      "detail": "exact [11, 12, 21]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_literal_numeric_no_rounding",
+      "passed": true,
+      "detail": "exact [0, 10, 10]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_swapped_root_order_match",
+      "passed": true,
+      "detail": "exact [2, 2, 2]"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "boundary_n2_g1_slashes_periods",
+      "passed": true,
+      "detail": "1 batches valid"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "boundary_extreme_potentials_pm12",
+      "passed": true,
+      "detail": "3 batches valid"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "boundary_n4_g6_48tok_port_trap",
+      "passed": true,
+      "detail": "2 batches valid"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "boundary_unique_legal_port_exclusion",
+      "passed": true,
+      "detail": "1 batches valid"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "boundary_mixed_batch_lengths_2345",
+      "passed": true,
+      "detail": "4 batches valid"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "determinism_after_interleaved_streams",
+      "passed": true,
+      "detail": "exact identical replay"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "materialized_boundary_audit_consistency",
+      "passed": true,
+      "detail": "140 materialized checks exact"
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "stream_execution",
+      "passed": true,
+      "detail": "80 streams x 4 batches x 5 fields valid"
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_annotation",
+      "passed": true,
+      "detail": "0.026171 <= 0.03270 (headroom +20.0%)",
+      "metrics": {
+        "value": 0.02617146865432716,
+        "ceiling": 0.0327,
+        "headroom_pct": 19.96492766260807
+      }
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_fact",
+      "passed": true,
+      "detail": "0.073958 <= 0.09350 (headroom +20.9%)",
+      "metrics": {
+        "value": 0.07395814361498446,
+        "ceiling": 0.0935,
+        "headroom_pct": 20.900381160444432
+      }
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_flow",
+      "passed": true,
+      "detail": "0.057900 <= 0.07650 (headroom +24.3%)",
+      "metrics": {
+        "value": 0.05789970224285869,
+        "ceiling": 0.0765,
+        "headroom_pct": 24.3141147152174
+      }
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_diversion",
+      "passed": true,
+      "detail": "0.087065 <= 0.11100 (headroom +21.6%)",
+      "metrics": {
+        "value": 0.08706545723873016,
+        "ceiling": 0.111,
+        "headroom_pct": 21.562651136279136
+      }
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_breach",
+      "passed": true,
+      "detail": "1.010031 <= 1.27000 (headroom +20.5%)",
+      "metrics": {
+        "value": 1.0100307948026905,
+        "ceiling": 1.27,
+        "headroom_pct": 20.470016157268464
+      }
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_handoff",
+      "passed": true,
+      "detail": "0.984573 <= 1.24500 (headroom +20.9%)",
+      "metrics": {
+        "value": 0.98457269117344,
+        "ceiling": 1.245,
+        "headroom_pct": 20.917856130647394
+      }
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "materialized_stream_audit_consistency",
+      "passed": true,
+      "detail": "8 stream materialized checks exact"
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "pooled_completeness",
+      "passed": false,
+      "detail": "not all 4 regimes completed validly"
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "worker_clean_exit_and_no_raw_stdout",
+      "passed": true,
+      "detail": "rc=0, raw_stdout_len=0"
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "peak_rss_budget",
+      "passed": true,
+      "detail": "1201876 KiB (grader=608692, worker=593184) <= 3145728 KiB",
+      "metrics": {
+        "total_rss_kib": 1201876,
+        "grader_rss_kib": 608692,
+        "worker_rss_kib": 593184
+      }
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "wall_time_budget",
+      "passed": true,
+      "detail": "53.74s <= 560.0s",
+      "metrics": {
+        "elapsed_sec": 53.74437737418339
+      }
+    }
+  ],
+  "reward": 0.0
+}

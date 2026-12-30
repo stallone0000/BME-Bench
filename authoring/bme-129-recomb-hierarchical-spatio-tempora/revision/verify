@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+a=$PWD
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+img=bmebench-a-$id:dev
+cmp b-controls/strong a-controls/strong_competent_baseline/reconstruct.py
+cmp b-controls/windows a-controls/strong_competent_baseline/windows.py
+docker build -t "$img" "$t/environment" > revision/build.log 2>&1
+docker run --rm --network none --cpus=2 --memory=3g -v "$(realpath upstream-repo):/upstream:ro" -v "$a/check_operators.py:/workspace/check_operators.py:ro" -v "$t/solution:/solution:ro" "$img" bash -ec 'python3 smoke.py --instrument-only; python3 check_operators.py; /solution/solve.sh; python3 smoke.py' >revision/operations.log 2>&1 &
+for mode in strong_competent_baseline quiet_start; do revision/run "$mode" "$mode" & done
+revision/run strong_competent_baseline blindstrong "$a/revision/blind" &
+wait
+for suite in dev blind unseen holdout; do
+ (
+ path=$a/revision/$suite
+ if [[ $suite == dev ]]; then path=$t/tests; fi
+ for i in 1 2; do revision/run solution "check$suite$i" "$path"; done
+ cmp "revision/final/check${suite}1/results.json" "revision/final/check${suite}2/results.json"
+ ) &
+done
+wait
+for mode in nop standalone_bypass decoupled_or_static; do revision/run "$mode" "$mode"; done

@@ -1,0 +1,19 @@
+python3 - <<'PY'
+from pathlib import Path
+p=Path('wbc/cosserat.py')
+s=p.read_text().replace('        self._state = np.clip(prediction + delta, _LOW, _HIGH)\n','        self._state = np.clip(prediction + delta, _LOW, _HIGH)\n        return weights[1]\n')
+s=s.replace('            self._relaxed = np.zeros(9)\n            self._calibrate(frame)','            self._relaxed = np.zeros(9)\n            self._force_trend = np.zeros(2)\n            self._calibrate(frame)')
+s=s.replace('        effective, _, travel, gap_gradient = self._transmission(frame)','        previous_force = self._state[12:].copy()\n        self._state[12:] = self.forecast_force()\n        effective, _, travel, gap_gradient = self._transmission(frame)')
+s=s.replace('        self._update_state(self._state, jac, residual, noise)\n        effective, self._play','        jump = self._update_state(self._state, jac, residual, noise)\n        drift = np.clip(self._state[12:] - previous_force, -.018, .018)\n        self._force_trend = (1. - jump) * (.75 * self._force_trend + .25 * drift)\n        effective, self._play')
+s += '''
+    def forecast_force(self):
+        """One-interval load extrapolation from the filtered lateral drift."""
+        return np.clip(self._state[12:] + .65 * self._force_trend, -.2, .2)
+'''
+p.write_text(s)
+p=Path('wbc/control_node.py')
+s=p.read_text().replace('self.robot._backbone(samples)','self.robot._backbone(samples, self._force)').replace('self.robot._backbone(effective)[0]','self.robot._backbone(effective, self._force)[0]')
+s=s.replace('        self._frame = frame\n','        self._frame = frame\n        self._force = self.robot.forecast_force()\n')
+p.write_text(s)
+PY
+OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace python3 /tmp/check_probe.py 4 .032 9.5 .014 3.5 .45

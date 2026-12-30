@@ -1,0 +1,33 @@
+#!/bin/bash
+set -eu
+cd /workspace
+# Strong causal joint GN ablation: full unified joint GN over (x, G, delta, eta, B_nav) with voxelwise Cauchy IRLS only (no readout-group reliability)
+cp /solution/inverse.py /workspace/inverse_cauchy.py
+python3 - <<'PYEOF'
+from pathlib import Path
+p = Path('/workspace/inverse_cauchy.py')
+s = p.read_text()
+old = '''                    else:
+                        n_v = len(v_idx)
+                        bad = float(np.sum(np.minimum(r_abs ** 2, 16.0)))
+                        rate = (bad + 10.0) / (n_v + 10.0)
+                        if is_new_frame and rate > max_new_rate:
+                            max_new_rate = rate
+                        thresh = 3.8 if (is_cold and it == 2) or (is_new_frame and it == 1) else 2.85
+                        ro_rel[(e, t)] = 1.0 / (1.0 + (rate / thresh) ** 8)
+                        spike_wts[(e, t)] = 1.0 / (1.0 + (r_abs / 3.5) ** 6)'''
+new = '''                    else:
+                        ro_rel[(e, t)] = 1.0
+                        spike_wts[(e, t)] = 1.0 / (1.0 + (r_abs / 2.35) ** 2)'''
+assert old in s
+p.write_text(s.replace(old, new))
+
+vp = Path('/workspace/volume.py')
+before = vp.read_bytes().split(b'    def forward_decoder(self, y, packet):', 1)[0]
+vp.write_bytes(before + (
+    b'    def forward_decoder(self, y, packet):\n'
+    b'        from inverse_cauchy import recover\n'
+    b'        fields = recover(y.numpy(), packet)\n'
+    b'        return self.patchify(torch.from_numpy(fields[:, None]).contiguous())\n'
+))
+PYEOF

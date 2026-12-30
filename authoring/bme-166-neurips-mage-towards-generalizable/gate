@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+s=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$s
+v=$a/round-2
+mode=$1
+suite=${2:-dev}
+case $suite in
+  dev) tests=$t/tests ;;
+  archived) tests=$(dirname "$(dirname "$a")")/easy-pool/${s}__round-1/tests ;;
+  fresh) tests=$v/heldout ;;
+  *) exit 2 ;;
+esac
+run=$v/$mode-$suite-${3:-1}
+mkdir "$run"
+name=bme166-r2-$mode-$$
+cleanup() { docker rm -f "$name" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+trap 'exit 143' HUP INT TERM
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
+  --name "$name" --network none --cpuset-cpus "${AFFINITY:-7-11,15-19}" --memory 4g --memory-swap 4g \
+  -v "$tests:/tests:ro" -v "$a/a-controls:/controls:ro" -v "$t/solution:/solution:ro" \
+  -v "$run:/logs/verifier" "bmebench-a-$s:r2" bash -ec '
+case "$1" in
+  oracle) bash /solution/solve.sh; sha256sum backbone.py; python3 smoke.py;;
+  r1_winner) cp /controls/r1_winner/{backbone,eeg_receiver}.py .; sha256sum backbone.py eeg_receiver.py;;
+  nop) bash /controls/nop.sh;;
+  *) bash /controls/install.sh "$1"; sha256sum backbone.py decoder.py;;
+esac
+start=$(date +%s%N)
+timeout 600 bash /tests/test.sh
+echo elapsed_ns $(( $(date +%s%N) - start ))
+echo peak_bytes $(cat /sys/fs/cgroup/memory.peak)
+echo reward $(cat /logs/verifier/reward.txt)
+' -- "$mode" 2>&1 |tee "$run/gate.log"

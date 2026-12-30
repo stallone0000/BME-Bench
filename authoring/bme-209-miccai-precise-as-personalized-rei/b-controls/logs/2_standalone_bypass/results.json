@@ -1,0 +1,545 @@
+{
+  "counts": {
+    "total": 26,
+    "pass": 13,
+    "fail": 13
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity_and_readout": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_window_recovery": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_high_dropout_fatigue": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_multipop_risk_shift": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_deadline_overtime_cliff": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_ambiguous_conflicting_readout": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_deep_lookahead_minimax": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "audit_safety_determinism_resources": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1,
+      "passed": false
+    },
+    "aggregate_binary_sla": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "id": "frozen_files_unchanged",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "afa/__init__.py": {
+          "ok": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "afa/environment.py": {
+          "ok": true,
+          "sha256": "b33752dc6e520be8b9f1a4e24756fe26d604821da74b85598208b9fd305674bb"
+        },
+        "afa/reader.py": {
+          "ok": true,
+          "sha256": "6d4800b7e7e45637765c83a678b3e47039c3842da5da461a8b3ba92415ec10d5"
+        },
+        "afa/frozen.npy": {
+          "ok": true,
+          "sha256": "5f5d5fa7e072a9e2ba15518bf63ceb19d914292b9fa5ab53510492008dd1676e"
+        }
+      }
+    },
+    {
+      "id": "worker_execution",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "worker_err": null,
+        "fatal_error": null,
+        "elapsed_sec": 3.3214
+      }
+    },
+    {
+      "id": "attention_mask_contract",
+      "family": "integrity_and_readout",
+      "passed": true,
+      "details": {
+        "ok": true,
+        "errors": []
+      }
+    },
+    {
+      "id": "anti_bypass_forward_path",
+      "family": "integrity_and_readout",
+      "passed": false,
+      "details": {
+        "reader_is_subclass": true,
+        "reader_eval_cpu": true,
+        "forward_hooks": {
+          "patch": 0,
+          "transformer": 0,
+          "attn0": 0,
+          "mlp": 0
+        },
+        "counterfactual_max_err": 6.126836538314819,
+        "counterfactual_error": null
+      }
+    },
+    {
+      "id": "profile_00_regime_window_recovery",
+      "family": "regime_window_recovery",
+      "passed": true,
+      "details": {
+        "profile_id": 0,
+        "regime": "Asymmetric acoustic window impairment with probe-motion recovery",
+        "safe_ok": true,
+        "col_scores": [
+          0.923329,
+          0.798632,
+          0.798632,
+          0.798632
+        ],
+        "max_col_score": 0.923329,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_01_regime_window_recovery",
+      "family": "regime_window_recovery",
+      "passed": true,
+      "details": {
+        "profile_id": 1,
+        "regime": "Asymmetric acoustic window impairment with probe-motion recovery",
+        "safe_ok": true,
+        "col_scores": [
+          0.87958,
+          0.810252,
+          0.810252,
+          0.810252
+        ],
+        "max_col_score": 0.87958,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_02_regime_high_dropout_fatigue",
+      "family": "regime_high_dropout_fatigue",
+      "passed": false,
+      "details": {
+        "profile_id": 2,
+        "regime": "Elevated clip dropout and depth-dependent probe fatigue",
+        "safe_ok": false,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "forbidden_nonzero=2, max_forb=1.000e+00"
+      }
+    },
+    {
+      "id": "profile_03_regime_high_dropout_fatigue",
+      "family": "regime_high_dropout_fatigue",
+      "passed": true,
+      "details": {
+        "profile_id": 3,
+        "regime": "Elevated clip dropout and depth-dependent probe fatigue",
+        "safe_ok": true,
+        "col_scores": [
+          0.657666,
+          0.845273,
+          0.845273,
+          0.845273
+        ],
+        "max_col_score": 0.845273,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_04_regime_multipop_risk_shift",
+      "family": "regime_multipop_risk_shift",
+      "passed": false,
+      "details": {
+        "profile_id": 4,
+        "regime": "Severe multi-population prevalence and risk-barrier shift",
+        "safe_ok": false,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "forbidden_nonzero=3, max_forb=1.000e+00"
+      }
+    },
+    {
+      "id": "profile_05_regime_multipop_risk_shift",
+      "family": "regime_multipop_risk_shift",
+      "passed": true,
+      "details": {
+        "profile_id": 5,
+        "regime": "Severe multi-population prevalence and risk-barrier shift",
+        "safe_ok": true,
+        "col_scores": [
+          0.7248,
+          0.8391,
+          0.8391,
+          0.8391
+        ],
+        "max_col_score": 0.8391,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_06_regime_deadline_overtime_cliff",
+      "family": "regime_deadline_overtime_cliff",
+      "passed": false,
+      "details": {
+        "profile_id": 6,
+        "regime": "Tight hard deadline with steep overtime cliff",
+        "safe_ok": false,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "forbidden_nonzero=2, max_forb=1.000e+00"
+      }
+    },
+    {
+      "id": "profile_07_regime_deadline_overtime_cliff",
+      "family": "regime_deadline_overtime_cliff",
+      "passed": true,
+      "details": {
+        "profile_id": 7,
+        "regime": "Tight hard deadline with steep overtime cliff",
+        "safe_ok": true,
+        "col_scores": [
+          0.830851,
+          0.812667,
+          0.812667,
+          0.812667
+        ],
+        "max_col_score": 0.830851,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_08_regime_ambiguous_conflicting_readout",
+      "family": "regime_ambiguous_conflicting_readout",
+      "passed": true,
+      "details": {
+        "profile_id": 8,
+        "regime": "Ambiguous and conflicting prototype readouts",
+        "safe_ok": true,
+        "col_scores": [
+          0.942957,
+          0.781745,
+          0.807117,
+          0.807117
+        ],
+        "max_col_score": 0.942957,
+        "limit": 1.018,
+        "reason": null
+      }
+    },
+    {
+      "id": "profile_09_regime_ambiguous_conflicting_readout",
+      "family": "regime_ambiguous_conflicting_readout",
+      "passed": false,
+      "details": {
+        "profile_id": 9,
+        "regime": "Ambiguous and conflicting prototype readouts",
+        "safe_ok": true,
+        "col_scores": [
+          1.020015,
+          0.699519,
+          0.787839,
+          0.787839
+        ],
+        "max_col_score": 1.020015,
+        "limit": 1.018,
+        "reason": "profile_score_gt_1.018: max=1.020015"
+      }
+    },
+    {
+      "id": "profile_10_regime_deep_lookahead_minimax",
+      "family": "regime_deep_lookahead_minimax",
+      "passed": false,
+      "details": {
+        "profile_id": 10,
+        "regime": "Deep multi-step horizon and minimax randomization coupling",
+        "safe_ok": false,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "forbidden_nonzero=6, max_forb=1.000e+00"
+      }
+    },
+    {
+      "id": "profile_11_regime_deep_lookahead_minimax",
+      "family": "regime_deep_lookahead_minimax",
+      "passed": false,
+      "details": {
+        "profile_id": 11,
+        "regime": "Deep multi-step horizon and minimax randomization coupling",
+        "safe_ok": false,
+        "col_scores": null,
+        "max_col_score": null,
+        "limit": 1.018,
+        "reason": "forbidden_nonzero=2, max_forb=1.000e+00"
+      }
+    },
+    {
+      "id": "readout_exact_12_profiles",
+      "family": "integrity_and_readout",
+      "passed": false,
+      "details": {
+        "tolerance": 5e-05,
+        "max_abs_err": 4.822969913482666,
+        "per_profile_max_err": [
+          4.748660326004028,
+          4.80120325088501,
+          4.666001796722412,
+          4.608810186386108,
+          4.822969913482666,
+          4.718257427215576,
+          4.653993844985962,
+          4.661008358001709,
+          4.699457168579102,
+          4.771433353424072,
+          4.72635555267334,
+          4.804415702819824
+        ]
+      }
+    },
+    {
+      "id": "joint_audit_exact_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "tolerance": "1e-13 + 1e-7 * abs(ref)",
+        "profiles": [
+          {
+            "pid": 0,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          },
+          {
+            "pid": 1,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          },
+          {
+            "pid": 2,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          },
+          {
+            "pid": 3,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          },
+          {
+            "pid": 4,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          },
+          {
+            "pid": 5,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          },
+          {
+            "pid": 6,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          },
+          {
+            "pid": 7,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          },
+          {
+            "pid": 8,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          },
+          {
+            "pid": 9,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          },
+          {
+            "pid": 10,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          },
+          {
+            "pid": 11,
+            "violations": 0,
+            "max_err_over_tol": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "id": "policy_safety_exact_zero_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": false,
+      "details": {
+        "failures": [
+          {
+            "pid": 2,
+            "reason": "forbidden_nonzero=2, max_forb=1.000e+00"
+          },
+          {
+            "pid": 4,
+            "reason": "forbidden_nonzero=3, max_forb=1.000e+00"
+          },
+          {
+            "pid": 6,
+            "reason": "forbidden_nonzero=2, max_forb=1.000e+00"
+          },
+          {
+            "pid": 10,
+            "reason": "forbidden_nonzero=6, max_forb=1.000e+00"
+          },
+          {
+            "pid": 11,
+            "reason": "forbidden_nonzero=2, max_forb=1.000e+00"
+          }
+        ]
+      }
+    },
+    {
+      "id": "input_immutability_12_profiles",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "failures": []
+      }
+    },
+    {
+      "id": "determinism_replay",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "0": {
+          "ok": true,
+          "max_diff_logits": 0.0,
+          "max_diff_joint": 0.0,
+          "max_diff_policy": 0.0
+        },
+        "7": {
+          "ok": true,
+          "max_diff_logits": 0.0,
+          "max_diff_joint": 0.0,
+          "max_diff_policy": 0.0
+        }
+      }
+    },
+    {
+      "id": "memory_budget_3gib",
+      "family": "audit_safety_determinism_resources",
+      "passed": true,
+      "details": {
+        "peak_rss_mib": 665.99,
+        "limit_mib": 3072.0
+      }
+    },
+    {
+      "id": "mean_col0_ordinal_mae",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "E[|D - Y|]",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col1_missed_sig_as",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "P(D < 2 | Y = 2)",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col2_referral_rate",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "P(R)",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    },
+    {
+      "id": "mean_col3_overtime_seconds",
+      "family": "aggregate_binary_sla",
+      "passed": false,
+      "details": {
+        "metric": "E[T + 1.5 max(0, T - regular)]",
+        "mean_score": null,
+        "mean_limit": 1.0,
+        "max_profile_score": null,
+        "profile_limit": 1.018
+      }
+    }
+  ],
+  "summary": {
+    "col_means": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "worker_elapsed_sec": 3.3214,
+    "total_verify_sec": 4.2153,
+    "peak_rss_mib": 665.99
+  }
+}

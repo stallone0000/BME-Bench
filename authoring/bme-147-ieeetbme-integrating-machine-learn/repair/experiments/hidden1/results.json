@@ -1,0 +1,421 @@
+{
+  "counts": {
+    "total": 31,
+    "pass": 2,
+    "fail": 29
+  },
+  "reward": 0.0,
+  "runtime_sec": 8.867,
+  "peak_rss_gib": 0.7417,
+  "pooled_metrics": {},
+  "worst_case_metrics": {},
+  "pooled_ceilings": {
+    "vgrf_mae_bw": 3.4,
+    "grf_3d_mae_bw": 2.01,
+    "cop_2d_mae_cm": 1.58,
+    "ik_rms_deg": 1.85,
+    "moment_10dof_mae_bwht": 0.47,
+    "kam_peak_err_bwht": 0.35,
+    "pelvis_res_force_n": 3.1,
+    "pelvis_res_moment_nm": 0.65,
+    "jcf_mean_mae_bw": 0.255,
+    "mcf_mae_bw": 0.205,
+    "mcf_peak_err_bw": 0.25
+  },
+  "worst_case_ceilings": {
+    "vgrf_mae_bw": 5.9,
+    "cop_2d_mae_cm": 3.45,
+    "moment_10dof_mae_bwht": 0.74,
+    "pelvis_res_force_n": 8.0,
+    "pelvis_res_moment_nm": 4.0,
+    "jcf_mean_mae_bw": 0.43,
+    "mcf_mae_bw": 0.37
+  },
+  "families": {
+    "F7_integrity_antibypass_resources": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2
+    },
+    "F1_nominal_speed_overground": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F2_treadmill_variable_speed": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F3_heading_offsets_units": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F4_drift_and_contact_compliance": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F5_ml_grf_cop_corruptions": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F6_pathological_retraining": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F8_pooled_quantitative_slas": {
+      "total": 11,
+      "pass": 0,
+      "fail": 11
+    }
+  },
+  "cases": [
+    {
+      "id": "check_immutable_assets_sha256",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "check_critical_path_antibypass",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": false,
+      "call_counts": {
+        "foot_opt_calls": 1,
+        "mlp_ar_forward_calls": 163,
+        "cop_ckpt_loaded": 1,
+        "rnea_model_inits": 1,
+        "muscle_model_inits": 0,
+        "casadi_nlp_calls": 0
+      },
+      "errors": [
+        "Pipeline raised exception during anti-bypass trace: NameError: name 'canonical_markers' is not defined",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ]
+    },
+    {
+      "id": "check_cli_and_determinism",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": false,
+      "details": {},
+      "errors": [
+        "Skipped CLI determinism check because first API run produced no output"
+      ]
+    },
+    {
+      "id": "reg01_overground_nom_l",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "runtime_sec": 0.337,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg02_overground_slow_r",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "runtime_sec": 0.563,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg03_overground_fast_l",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "runtime_sec": 0.252,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg04_treadmill_nom_r",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 0.373,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg05_treadmill_fast_rot_l",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 0.224,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg06_treadmill_slow_rot_r",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 0.497,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg07_heading_145_study_l",
+      "family": "F3_heading_offsets_units",
+      "passed": false,
+      "runtime_sec": 0.339,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg08_heading_m95_offrem_r",
+      "family": "F3_heading_offsets_units",
+      "passed": false,
+      "runtime_sec": 0.281,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg09_severe_vertical_drift_l",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 0.377,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg10_compliant_shoe_r",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 0.28,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg11_rigid_barefoot_l",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 0.308,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg12_ml_swing_spikes_r",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 0.361,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg13_ml_scale_cop_bias_l",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 0.357,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg14_ml_combined_tm_r",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 0.36,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg15_varus_crouch_l",
+      "family": "F6_pathological_retraining",
+      "passed": false,
+      "runtime_sec": 0.322,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg16_toe_out_antalgic_r",
+      "family": "F6_pathological_retraining",
+      "passed": false,
+      "runtime_sec": 0.408,
+      "invariant_errors": [
+        "Candidate crashed: NameError: name 'canonical_markers' is not defined"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "pooled_vgrf_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 3.4,
+      "errors": [
+        "Pooled mean vgrf_mae_bw unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_grf_3d_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 2.01,
+      "errors": [
+        "Pooled mean grf_3d_mae_bw unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_cop_2d_mae_cm",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 1.58,
+      "errors": [
+        "Pooled mean cop_2d_mae_cm unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_ik_rms_deg",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 1.85,
+      "errors": [
+        "Pooled mean ik_rms_deg unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_moment_10dof_mae_bwht",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.47,
+      "errors": [
+        "Pooled mean moment_10dof_mae_bwht unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_kam_peak_err_bwht",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.35,
+      "errors": [
+        "Pooled mean kam_peak_err_bwht unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_pelvis_res_force_n",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 3.1,
+      "errors": [
+        "Pooled mean pelvis_res_force_n unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_pelvis_res_moment_nm",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.65,
+      "errors": [
+        "Pooled mean pelvis_res_moment_nm unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_jcf_mean_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.255,
+      "errors": [
+        "Pooled mean jcf_mean_mae_bw unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_mcf_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.205,
+      "errors": [
+        "Pooled mean mcf_mae_bw unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_mcf_peak_err_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.25,
+      "errors": [
+        "Pooled mean mcf_peak_err_bw unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "check_peak_memory_budget",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "peak_rss_gib": 0.7417,
+      "limit_gib": 3.0,
+      "errors": []
+    }
+  ]
+}

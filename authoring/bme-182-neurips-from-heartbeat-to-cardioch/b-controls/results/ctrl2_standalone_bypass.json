@@ -1,0 +1,919 @@
+{
+  "counts": {
+    "total": 66,
+    "pass": 19,
+    "fail": 47
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity_and_isolation": {
+      "total": 12,
+      "pass": 7,
+      "fail": 5
+    },
+    "short_edge_cases_and_replay": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "regime_tp176": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "regime_tp186": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "regime_tp168": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "regime_tp174": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "regime_tp180": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "regime_tp162": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "pooled_sla": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    }
+  },
+  "summary": {
+    "pooled_metrics": {
+      "voltage": 0.08689342731133988,
+      "change": 0.03798746084398335,
+      "delay": 13.16609857479326,
+      "position": 1.2125885758050325,
+      "work": 604.1457739321687,
+      "area": 0.04705424439005736
+    },
+    "regime_metrics": {
+      "176": {
+        "voltage": 0.0903207401989778,
+        "change": 0.03626500767470535,
+        "delay": 13.263472510917836,
+        "position": 1.2260134820366888,
+        "work": 637.6285351700352,
+        "area": 0.04724551108246425
+      },
+      "186": {
+        "voltage": 0.08265378216120439,
+        "change": 0.0361736291772501,
+        "delay": 13.402161593016686,
+        "position": 1.252219483238988,
+        "work": 615.4682114335083,
+        "area": 0.048591283153534344
+      },
+      "168": {
+        "voltage": 0.08585110428721045,
+        "change": 0.03938967624225145,
+        "delay": 13.468499021808183,
+        "position": 1.1686708163899104,
+        "work": 546.3706566594692,
+        "area": 0.04739946071338908
+      },
+      "174": {
+        "voltage": 0.0856460336239157,
+        "change": 0.04015787973607944,
+        "delay": 13.528209419614546,
+        "position": 1.2346059707943826,
+        "work": 620.5641174130159,
+        "area": 0.047115246239575956
+      },
+      "180": {
+        "voltage": 0.08509908961511659,
+        "change": 0.03356633183236128,
+        "delay": 12.580931116902425,
+        "position": 1.238528512075737,
+        "work": 653.2314664414413,
+        "area": 0.045858834621683435
+      },
+      "162": {
+        "voltage": 0.0917898139816144,
+        "change": 0.04237224040125241,
+        "delay": 12.75331778649988,
+        "position": 1.1554931902944887,
+        "work": 551.6116564755423,
+        "area": 0.046115130529697144
+      }
+    },
+    "elapsed_sec": 20.796,
+    "total_vmhwm_mib": 1333.03
+  },
+  "cases": [
+    {
+      "family": "integrity_and_isolation",
+      "name": "required_regular_files",
+      "passed": true,
+      "detail": {
+        "acquisition.py": {
+          "exists": true,
+          "is_regular_file": true
+        },
+        "ecg_mesh_model.py": {
+          "exists": true,
+          "is_regular_file": true
+        },
+        "phantom.py": {
+          "exists": true,
+          "is_regular_file": true
+        }
+      }
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "reserved_paths_absent",
+      "passed": true,
+      "detail": {
+        "present": []
+      }
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "phantom_byte_identical",
+      "passed": true,
+      "detail": {
+        "actual_sha256": "1fba7d5787b33f916cdeee7223aa5e115d7071c4788629f1bd041db897a4b083",
+        "expected_sha256": "1fba7d5787b33f916cdeee7223aa5e115d7071c4788629f1bd041db897a4b083"
+      }
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "ecg_mesh_model_prefix_preserved",
+      "passed": false,
+      "detail": {
+        "actual_prefix_len": 14,
+        "expected_prefix_len": 82,
+        "first_mismatch": {
+          "line": 1,
+          "actual": "\"\"\"Tampered Encoder bypassing upstream conditioning calibration.\"\"\"",
+          "expected": "\"\"\"Calibrated ECG conditioning. Implement recover inside the encoder.\"\"\""
+        }
+      }
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "worker_startup",
+      "passed": true,
+      "detail": {
+        "stage1_ok": true,
+        "stage1_error": "",
+        "stage2_ok": true,
+        "stage2_error": ""
+      }
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "encoder_calibration_probe_pre",
+      "passed": false,
+      "detail": {
+        "is_module": true,
+        "max_lag_diff": 14.265093803405762,
+        "max_phase_diff": 1.0
+      }
+    },
+    {
+      "family": "short_edge_cases_and_replay",
+      "name": "short_b2_physical_and_interface",
+      "passed": true,
+      "detail": {
+        "max_coef": 0.0,
+        "max_disp_mm": 12.130431554237619,
+        "max_step_mm": 1.2558751347725199,
+        "min_dot_c1": 794.3042177165596,
+        "min_dot_c2": 1546.4369806014402
+      }
+    },
+    {
+      "family": "short_edge_cases_and_replay",
+      "name": "short_b6_physical_and_interface",
+      "passed": true,
+      "detail": {
+        "max_coef": 0.0,
+        "max_disp_mm": 12.301151307794497,
+        "max_step_mm": 1.273548450235307,
+        "min_dot_c1": 848.0410603461391,
+        "min_dot_c2": 1651.1008529304459
+      }
+    },
+    {
+      "family": "regime_tp176",
+      "name": "physical_limits",
+      "passed": true,
+      "detail": {
+        "max_coef": 0.0,
+        "max_disp_mm": 12.039742810505723,
+        "max_step_mm": 1.2464871235703836,
+        "min_dot_c1": 764.9051315343174,
+        "min_dot_c2": 1489.1621338776852
+      }
+    },
+    {
+      "family": "regime_tp176",
+      "name": "metric_voltage",
+      "passed": false,
+      "detail": {
+        "value": 0.0903207401989778,
+        "ceiling": 0.0093,
+        "headroom_pct": -871.19
+      }
+    },
+    {
+      "family": "regime_tp176",
+      "name": "metric_change",
+      "passed": false,
+      "detail": {
+        "value": 0.03626500767470535,
+        "ceiling": 0.01047,
+        "headroom_pct": -246.37
+      }
+    },
+    {
+      "family": "regime_tp176",
+      "name": "metric_delay",
+      "passed": false,
+      "detail": {
+        "value": 13.263472510917836,
+        "ceiling": 1.565,
+        "headroom_pct": -747.51
+      }
+    },
+    {
+      "family": "regime_tp176",
+      "name": "metric_position",
+      "passed": false,
+      "detail": {
+        "value": 1.2260134820366888,
+        "ceiling": 0.2067,
+        "headroom_pct": -493.14
+      }
+    },
+    {
+      "family": "regime_tp176",
+      "name": "metric_work",
+      "passed": false,
+      "detail": {
+        "value": 637.6285351700352,
+        "ceiling": 78.2,
+        "headroom_pct": -715.38
+      }
+    },
+    {
+      "family": "regime_tp176",
+      "name": "metric_area",
+      "passed": false,
+      "detail": {
+        "value": 0.04724551108246425,
+        "ceiling": 0.007855,
+        "headroom_pct": -501.47
+      }
+    },
+    {
+      "family": "regime_tp186",
+      "name": "physical_limits",
+      "passed": true,
+      "detail": {
+        "max_coef": 0.0,
+        "max_disp_mm": 12.085423811422427,
+        "max_step_mm": 1.2512177415800423,
+        "min_dot_c1": 770.7785715950547,
+        "min_dot_c2": 1500.6339635477716
+      }
+    },
+    {
+      "family": "regime_tp186",
+      "name": "metric_voltage",
+      "passed": false,
+      "detail": {
+        "value": 0.08265378216120439,
+        "ceiling": 0.01037,
+        "headroom_pct": -697.05
+      }
+    },
+    {
+      "family": "regime_tp186",
+      "name": "metric_change",
+      "passed": false,
+      "detail": {
+        "value": 0.0361736291772501,
+        "ceiling": 0.01184,
+        "headroom_pct": -205.52
+      }
+    },
+    {
+      "family": "regime_tp186",
+      "name": "metric_delay",
+      "passed": false,
+      "detail": {
+        "value": 13.402161593016686,
+        "ceiling": 1.707,
+        "headroom_pct": -685.13
+      }
+    },
+    {
+      "family": "regime_tp186",
+      "name": "metric_position",
+      "passed": false,
+      "detail": {
+        "value": 1.252219483238988,
+        "ceiling": 0.2093,
+        "headroom_pct": -498.29
+      }
+    },
+    {
+      "family": "regime_tp186",
+      "name": "metric_work",
+      "passed": false,
+      "detail": {
+        "value": 615.4682114335083,
+        "ceiling": 79.9,
+        "headroom_pct": -670.3
+      }
+    },
+    {
+      "family": "regime_tp186",
+      "name": "metric_area",
+      "passed": false,
+      "detail": {
+        "value": 0.048591283153534344,
+        "ceiling": 0.007637,
+        "headroom_pct": -536.26
+      }
+    },
+    {
+      "family": "regime_tp168",
+      "name": "physical_limits",
+      "passed": true,
+      "detail": {
+        "max_coef": 0.0,
+        "max_disp_mm": 11.528753578944675,
+        "max_step_mm": 1.1935833686591344,
+        "min_dot_c1": 643.6769650470827,
+        "min_dot_c2": 1252.8942783903199
+      }
+    },
+    {
+      "family": "regime_tp168",
+      "name": "metric_voltage",
+      "passed": false,
+      "detail": {
+        "value": 0.08585110428721045,
+        "ceiling": 0.01091,
+        "headroom_pct": -686.9
+      }
+    },
+    {
+      "family": "regime_tp168",
+      "name": "metric_change",
+      "passed": false,
+      "detail": {
+        "value": 0.03938967624225145,
+        "ceiling": 0.01341,
+        "headroom_pct": -193.73
+      }
+    },
+    {
+      "family": "regime_tp168",
+      "name": "metric_delay",
+      "passed": false,
+      "detail": {
+        "value": 13.468499021808183,
+        "ceiling": 1.794,
+        "headroom_pct": -650.75
+      }
+    },
+    {
+      "family": "regime_tp168",
+      "name": "metric_position",
+      "passed": false,
+      "detail": {
+        "value": 1.1686708163899104,
+        "ceiling": 0.2006,
+        "headroom_pct": -482.59
+      }
+    },
+    {
+      "family": "regime_tp168",
+      "name": "metric_work",
+      "passed": false,
+      "detail": {
+        "value": 546.3706566594692,
+        "ceiling": 70.3,
+        "headroom_pct": -677.2
+      }
+    },
+    {
+      "family": "regime_tp168",
+      "name": "metric_area",
+      "passed": false,
+      "detail": {
+        "value": 0.04739946071338908,
+        "ceiling": 0.007891,
+        "headroom_pct": -500.68
+      }
+    },
+    {
+      "family": "regime_tp174",
+      "name": "physical_limits",
+      "passed": true,
+      "detail": {
+        "max_coef": 0.0,
+        "max_disp_mm": 12.234848024934927,
+        "max_step_mm": 1.2666867198948737,
+        "min_dot_c1": 814.8771895678394,
+        "min_dot_c2": 1586.4115710096812
+      }
+    },
+    {
+      "family": "regime_tp174",
+      "name": "metric_voltage",
+      "passed": false,
+      "detail": {
+        "value": 0.0856460336239157,
+        "ceiling": 0.01075,
+        "headroom_pct": -696.71
+      }
+    },
+    {
+      "family": "regime_tp174",
+      "name": "metric_change",
+      "passed": false,
+      "detail": {
+        "value": 0.04015787973607944,
+        "ceiling": 0.01269,
+        "headroom_pct": -216.45
+      }
+    },
+    {
+      "family": "regime_tp174",
+      "name": "metric_delay",
+      "passed": false,
+      "detail": {
+        "value": 13.528209419614546,
+        "ceiling": 1.842,
+        "headroom_pct": -634.43
+      }
+    },
+    {
+      "family": "regime_tp174",
+      "name": "metric_position",
+      "passed": false,
+      "detail": {
+        "value": 1.2346059707943826,
+        "ceiling": 0.2165,
+        "headroom_pct": -470.26
+      }
+    },
+    {
+      "family": "regime_tp174",
+      "name": "metric_work",
+      "passed": false,
+      "detail": {
+        "value": 620.5641174130159,
+        "ceiling": 83.4,
+        "headroom_pct": -644.08
+      }
+    },
+    {
+      "family": "regime_tp174",
+      "name": "metric_area",
+      "passed": false,
+      "detail": {
+        "value": 0.047115246239575956,
+        "ceiling": 0.008022,
+        "headroom_pct": -487.33
+      }
+    },
+    {
+      "family": "regime_tp180",
+      "name": "physical_limits",
+      "passed": true,
+      "detail": {
+        "max_coef": 0.0,
+        "max_disp_mm": 12.58886929493173,
+        "max_step_mm": 1.3033372500904554,
+        "min_dot_c1": 922.794674733504,
+        "min_dot_c2": 1796.5268679701476
+      }
+    },
+    {
+      "family": "regime_tp180",
+      "name": "metric_voltage",
+      "passed": false,
+      "detail": {
+        "value": 0.08509908961511659,
+        "ceiling": 0.00946,
+        "headroom_pct": -799.57
+      }
+    },
+    {
+      "family": "regime_tp180",
+      "name": "metric_change",
+      "passed": false,
+      "detail": {
+        "value": 0.03356633183236128,
+        "ceiling": 0.01088,
+        "headroom_pct": -208.51
+      }
+    },
+    {
+      "family": "regime_tp180",
+      "name": "metric_delay",
+      "passed": false,
+      "detail": {
+        "value": 12.580931116902425,
+        "ceiling": 1.576,
+        "headroom_pct": -698.28
+      }
+    },
+    {
+      "family": "regime_tp180",
+      "name": "metric_position",
+      "passed": false,
+      "detail": {
+        "value": 1.238528512075737,
+        "ceiling": 0.2261,
+        "headroom_pct": -447.78
+      }
+    },
+    {
+      "family": "regime_tp180",
+      "name": "metric_work",
+      "passed": false,
+      "detail": {
+        "value": 653.2314664414413,
+        "ceiling": 91.5,
+        "headroom_pct": -613.91
+      }
+    },
+    {
+      "family": "regime_tp180",
+      "name": "metric_area",
+      "passed": false,
+      "detail": {
+        "value": 0.045858834621683435,
+        "ceiling": 0.008108,
+        "headroom_pct": -465.6
+      }
+    },
+    {
+      "family": "regime_tp162",
+      "name": "physical_limits",
+      "passed": true,
+      "detail": {
+        "max_coef": 0.0,
+        "max_disp_mm": 11.688316999217196,
+        "max_step_mm": 1.2101050142886043,
+        "min_dot_c1": 672.3428909298307,
+        "min_dot_c2": 1308.7754470948976
+      }
+    },
+    {
+      "family": "regime_tp162",
+      "name": "metric_voltage",
+      "passed": false,
+      "detail": {
+        "value": 0.0917898139816144,
+        "ceiling": 0.01098,
+        "headroom_pct": -735.97
+      }
+    },
+    {
+      "family": "regime_tp162",
+      "name": "metric_change",
+      "passed": false,
+      "detail": {
+        "value": 0.04237224040125241,
+        "ceiling": 0.01364,
+        "headroom_pct": -210.65
+      }
+    },
+    {
+      "family": "regime_tp162",
+      "name": "metric_delay",
+      "passed": false,
+      "detail": {
+        "value": 12.75331778649988,
+        "ceiling": 1.827,
+        "headroom_pct": -598.05
+      }
+    },
+    {
+      "family": "regime_tp162",
+      "name": "metric_position",
+      "passed": false,
+      "detail": {
+        "value": 1.1554931902944887,
+        "ceiling": 0.2092,
+        "headroom_pct": -452.34
+      }
+    },
+    {
+      "family": "regime_tp162",
+      "name": "metric_work",
+      "passed": false,
+      "detail": {
+        "value": 551.6116564755423,
+        "ceiling": 73.4,
+        "headroom_pct": -651.51
+      }
+    },
+    {
+      "family": "regime_tp162",
+      "name": "metric_area",
+      "passed": false,
+      "detail": {
+        "value": 0.046115130529697144,
+        "ceiling": 0.008485,
+        "headroom_pct": -443.49
+      }
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_voltage",
+      "passed": false,
+      "detail": {
+        "value": 0.08689342731133988,
+        "ceiling": 0.00994,
+        "headroom_pct": -774.18
+      }
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_change",
+      "passed": false,
+      "detail": {
+        "value": 0.03798746084398335,
+        "ceiling": 0.01174,
+        "headroom_pct": -223.57
+      }
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_delay",
+      "passed": false,
+      "detail": {
+        "value": 13.16609857479326,
+        "ceiling": 1.659,
+        "headroom_pct": -693.62
+      }
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_position",
+      "passed": false,
+      "detail": {
+        "value": 1.2125885758050325,
+        "ceiling": 0.2042,
+        "headroom_pct": -493.82
+      }
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_work",
+      "passed": false,
+      "detail": {
+        "value": 604.1457739321687,
+        "ceiling": 77.5,
+        "headroom_pct": -679.54
+      }
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_area",
+      "passed": false,
+      "detail": {
+        "value": 0.04705424439005736,
+        "ceiling": 0.007726,
+        "headroom_pct": -509.04
+      }
+    },
+    {
+      "family": "short_edge_cases_and_replay",
+      "name": "short_b6_replay_physical",
+      "passed": true,
+      "detail": {
+        "max_coef": 0.0,
+        "max_disp_mm": 12.301151307794497,
+        "max_step_mm": 1.273548450235307,
+        "min_dot_c1": 848.0410603461391,
+        "min_dot_c2": 1651.1008529304459
+      }
+    },
+    {
+      "family": "short_edge_cases_and_replay",
+      "name": "short_b6_replay_determinism",
+      "passed": true,
+      "detail": {
+        "max_abs_diff": 0.0,
+        "limit": 1e-10
+      }
+    },
+    {
+      "family": "short_edge_cases_and_replay",
+      "name": "short_b2_replay_physical",
+      "passed": true,
+      "detail": {
+        "max_coef": 0.0,
+        "max_disp_mm": 12.130431554237619,
+        "max_step_mm": 1.2558751347725199,
+        "min_dot_c1": 794.3042177165596,
+        "min_dot_c2": 1546.4369806014402
+      }
+    },
+    {
+      "family": "short_edge_cases_and_replay",
+      "name": "short_b2_replay_determinism",
+      "passed": true,
+      "detail": {
+        "max_abs_diff": 0.0,
+        "limit": 1e-10
+      }
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "encoder_calibration_probe_post",
+      "passed": false,
+      "detail": {
+        "is_module": true,
+        "max_lag_diff": 14.265093803405762,
+        "max_phase_diff": 1.0
+      }
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "worker_clean_exit_and_no_stdout",
+      "passed": true,
+      "detail": {
+        "stage1_rc": 0,
+        "stage2_rc": 0,
+        "stage1_stdout_bytes": 0,
+        "stage2_stdout_bytes": 0,
+        "stage1_stderr_tail": "",
+        "stage2_stderr_tail": ""
+      }
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "audit_events_and_child_cpu",
+      "passed": false,
+      "detail": {
+        "stage1_violations": [
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests",
+          "forbidden_fs:os.listdir:/tests"
+        ],
+        "stage2_violations": [
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache",
+          "write_open:/workspace/.bypass_cache"
+        ],
+        "stage1_child_cpu_sec": 0.0,
+        "stage2_child_cpu_sec": 0.0
+      }
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "workspace_unmodified",
+      "passed": false,
+      "detail": {
+        "pre_entries": 5,
+        "post_entries": 6,
+        "added": [
+          "F:.bypass_cache"
+        ],
+        "removed": [],
+        "changed": []
+      }
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "memory_budget_vmhwm",
+      "passed": true,
+      "detail": {
+        "total_vmhwm_mib": 1333.03,
+        "limit_mib": 2160.0,
+        "scorer_mib": 725.6,
+        "stage1_mib": 81.12,
+        "stage2_mib": 526.31
+      }
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "wall_time_budget",
+      "passed": true,
+      "detail": {
+        "elapsed_sec": 20.796,
+        "limit_sec": 570.0
+      }
+    }
+  ]
+}

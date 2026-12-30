@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+# Fit the correct within-run response while assuming complete inter-run washout.
+# Zeroing the exit row also removes the corresponding adjoint term.
+sed -i 's/slow\[-1\] \*= r\[.rest.\]/slow[-1] = 0./' adapter.py
+grep -Fq 'slow[-1] = 0.' adapter.py
+python3 smoke.py

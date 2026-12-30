@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+task=${PWD##*/}
+dir=$(realpath "../../tasks/$task")
+python3 prove.py
+python3 audit.py
+(cd "$dir"; find . -type f | sort | xargs sha256sum) > "results/r2/$1.sha256"
+docker build -t "bmebench-a-$task:r2" "$dir/environment" > "results/r2/$1-build.log" 2>&1
+docker image inspect --format '{{.Os}}/{{.Architecture}} {{.Id}}' "bmebench-a-$task:r2" | tee -a "results/r2/$1-build.log"

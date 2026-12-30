@@ -1,0 +1,62 @@
+*** Begin Patch
+*** Update File: /workspace/engine.py
+@@
+ from network import Backbone
++from telemetry import TelemetryFilter
+@@
+-    def generate(self, packet):
++    @torch.inference_mode()
++    def generate(self, packet):
+         """Return the calibrated paths, one bank per candidate."""
+-        raise NotImplementedError('implement mixed-condition inference')
++        self.diffmodel.eval()
++        target = packet['target']
++        channels = packet['channels']
++        atlas = packet['atlas']
++        probes = packet['probe']
++        candidates, probe_count = len(atlas), len(probes)
++        restoring = target in channels
++        mode = 3 if restoring else target
++
++        slots = torch.zeros((candidates, probe_count, 4, 64), dtype=torch.float32)
++        for source, channel in enumerate(channels):
++            condition = torch.tensor(atlas[:, source], dtype=torch.float32)
++            if channel == target:
++                condition[:, packet['gap']] = -2.5
++            slots[:, :, channel, :] = condition[:, None, :]
++
++        slot_ids = np.repeat(np.arange(4), 64)
++        allowed = (slot_ids[:, None] == slot_ids) | np.isin(slot_ids, channels)
++        mask = torch.from_numpy(~allowed)
++        paths = np.empty((candidates, probe_count, 7, 64), dtype=np.float32)
++        paths[:, :, 0] = probes
++        state = torch.tensor(probes).repeat(candidates, 1)
++        windows = slots.view(-1, 4, 64)
++        levels = (48, 40, 32, 24, 16, 8, 0)
++        for i, (current, following) in enumerate(zip(levels, levels[1:])):
++            windows[:, mode, :] = state
++            clean = self.diffmodel(windows.view(-1, 1, 256),
++                                   torch.tensor([current], dtype=torch.long),
++                                   mask, mode, target)[:, 0]
++            noise = (state - np.sqrt(self.alpha[current]) * clean) / np.sqrt(
++                1 - self.alpha[current]
++            )
++            state = np.sqrt(self.alpha[following]) * clean + np.sqrt(
++                1 - self.alpha[following]
++            ) * noise
++            paths[:, :, i + 1] = state.reshape(candidates, probe_count, 64).numpy()
++        return paths
+@@
+-        raise NotImplementedError('initialize stream')
++        paths = self.generate(packet)
++        waveform = paths[:, :, -1].astype(np.float64)
++        target_channel = np.flatnonzero(packet['channels'] == packet['target'])
++        if target_channel.size:
++            known = ~packet['gap']
++            waveform[:, :, known] = packet['atlas'][:, target_channel[0], known][:, None]
++        self._stream = TelemetryFilter(packet, waveform)
++        return paths
+@@
+-        raise NotImplementedError('process frame')
++        return self._stream.step(y, symbols)
+*** End Patch

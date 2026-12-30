@@ -1,0 +1,47 @@
+
+def bootstrap(frame,x,B,initial,sensor):
+    # Local triangle search using descriptor projection, independent of pose.
+    s,r,t = initial
+    f = frame['F']
+    src,dst = frame['src'],frame['dst']
+    leading = np.argmax(dst@src.T,axis=1)
+    ring = [[] for _ in range(len(x))]
+    for i,face in enumerate(f):
+        for j in face:
+            ring[j].append(i)
+    count = np.array([len(ring[j]) for j in leading])
+    pairs = np.repeat(np.arange(len(count)),count)
+    faces = f[np.concatenate([ring[j] for j in leading])]
+    Q = src[faces]
+    rhs = np.einsum('ijk,ik->ij',Q,dst[pairs])
+    blend = np.einsum('ijk,ik->ij',np.linalg.inv(Q@Q.transpose(0,2,1)),rhs)
+    cost = (1-(blend*rhs).sum(1))+np.minimum(blend,0).__pow__(2).sum(1)
+    ii = np.lexsort((cost,pairs))[np.cumsum(count)-count]
+    alpha = blend[ii].clip(0)
+    alpha /= alpha.sum(1,keepdims=True)
+    quality = np.clip((np.sort(alpha,1)[:,1]-.02)*8,.02,1)
+    tri = faces[ii]
+    base = np.einsum('ij,ijk->ik',alpha,x[tri])
+    mode = np.einsum('ij,ijkl->ikl',alpha,B[tri])
+    y = frame['target']
+    bias = (y/y[:,2:])[:,:,None]*sensor[frame['sample'],None,:]
+    c = np.zeros(B.shape[2])
+    b = np.zeros(4)
+    eye = np.eye(3)
+    for it in range(15):
+        q = (base+mode@c)@r.T
+        err = q+t-y*s+bias@b
+        J = np.concatenate([np.cross(q[:,None,:],eye),np.broadcast_to(eye,(len(q),3,3)),
+                            -y[:,:,None],r@mode,bias],2)
+        width = max(.5,6*.76**it)
+        weight = quality/(1+(err**2).sum(1)/width**2)**2
+        jj = J.reshape(-1,J.shape[2])
+        wj = jj.T*weight.repeat(3)
+        ridge = np.r_[np.full(7,.0001),np.full(len(c),.1),np.full(4,.4)]*max(1,8-it)
+        step = np.linalg.solve(wj@jj+np.diag(ridge),-wj@err.ravel()-ridge*np.r_[np.zeros(7),c,b])
+        r = Rotation.from_rotvec(step[:3]).as_matrix()@r
+        t = t+step[3:6]
+        s += step[6]
+        c += step[7:-4]
+        b += step[-4:]
+    return s,r,t,c,b

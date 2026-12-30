@@ -1,0 +1,5 @@
+Recover functional brain connectivity from an incomplete multi-echo fMRI scan. This acquisition has no diffusion scan. Motion changes the parcel mixtures, individual regions go dark for extended periods, and transient activity can look like corruption. A single averaged network map loses information needed to distinguish a subject’s response from correlations likely to recur.
+
+Repair the atlas and temporal correlation routines in `/workspace/Connect_gen.py` and extend the individual and group outputs in `/workspace/Connect_gen_f.py`. The scanner calibration is fixed. Return the complete regional time series, its measured correlations, refined subject connectivity and a separate estimate for a matched cohort. Both the full run and five short windows matter.
+
+Use the interface, coordinate definitions, statistical model and acceptance criteria in `/workspace/CONTRACT.md`. Work offline on CPU. You can add helper modules under `/workspace`. The evaluator calls the model directly. Run `python3 smoke.py` for a miniature interface check. It does not assess reconstruction quality.

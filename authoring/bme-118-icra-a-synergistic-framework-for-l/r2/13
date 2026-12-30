@@ -1,0 +1,158 @@
+cat > /tmp/estimator_methods <<'EOF'
+    def _backbone(self, effective, force=None):
+        if force is None:
+            force = self._state[12:]
+        self.set_loads((*force, -self._weight), (0., 0., -1.))
+        return 1000. * self.shape(.001 * effective)
+
+    def _calibrate(self, frame):
+        """Fit the twelve cable parameters against independent fixture poses."""
+        encoder = frame.bench_q
+        pull = encoder[:, _CABLES]
+        values = np.r_[np.ones(6), np.full(6, .165)]
+        precision = 1. / np.r_[np.full(6, .052), np.full(6, .061)]**2
+        reference = values.copy()
+        h = .002
+
+        def system(parameters):
+            gain, gap = parameters.reshape(2, 6)
+            z = np.clip(0., pull - gap, pull + gap)
+            travel = .45 * pull + .55 * z
+            q = encoder.copy()
+            q[:, _CABLES] = gain * travel
+            actions = q[:, None, :] + h * _CABLE_STEPS
+            shapes = self._backbone(actions.reshape(-1, 9), (0., 0.))
+            xyz = shapes[:, 10::10].reshape(len(q), 7, 9)
+            gradients = (xyz[:, 1:] - xyz[:, :1]).transpose(0, 2, 1) / h
+            gap_gradient = -.55 * gain * np.sign(z)
+            jacobian = np.concatenate((gradients * travel[:, None, :],
+                                       gradients * gap_gradient[:, None, :]), axis=2)
+            residual = frame.bench_xyz.reshape(len(q), 9) - xyz[:, 0]
+            return jacobian.reshape(-1, 12) / .105, residual.ravel() / .105
+
+        for _ in range(4):
+            jac, residual = system(values)
+            information = jac.T @ jac + np.diag(precision)
+            delta = np.linalg.solve(information, jac.T @ residual - precision * (values - reference))
+            values = np.clip(values + delta, _LOW[:12], _HIGH[:12])
+            if np.max(np.abs(delta)) < 1.e-5:
+                break
+        self._state = np.r_[values, 0., 0.]
+        self._cov = np.zeros((14, 14))
+        self._cov[:12, :12] = np.linalg.inv(information)
+        self._cov[12:, 12:] = .115**2 * np.eye(2)
+
+    def _transmission(self, frame):
+        """Recover play state and its local derivative from the measured encoders."""
+        gain, gap = self._state[:12].reshape(2, 6)
+        z = np.zeros(6)
+        slope = np.zeros(6)
+        for encoder in self._encoder_history:
+            lower, upper = encoder - gap, encoder + gap
+            slope = np.where(z < lower, -1., np.where(z > upper, 1., slope))
+            z = np.clip(z, lower, upper)
+        travel = .45 * frame.encoder[_CABLES] + .55 * z
+        q = frame.encoder.copy()
+        q[_CABLES] = gain * travel
+        effective = _route(q, frame.encoder, self._relaxed)
+        return effective, z, travel, .55 * gain * slope
+
+    def predict_motion(self, encoder, derivative=False):
+        """Apply the installed transmission to a candidate next encoder pose."""
+        relaxed = .86 * self._relaxed + .14 * encoder
+        gain, gap = self._state[:12].reshape(2, 6)
+        pulls = encoder[_CABLES]
+        z = np.clip(self._play, pulls - gap, pulls + gap)
+        q = encoder.copy()
+        q[_CABLES] = gain * (.45 * pulls + .55 * z)
+        effective = _route(q, encoder, relaxed)
+        if derivative:
+            jac = _GUIDE_JACOBIAN.copy()
+            active = (self._play <= pulls - gap) | (self._play >= pulls + gap)
+            jac[_CABLES, _CABLES] += gain * (.45 + .55 * active)
+            return effective, jac
+        return effective
+
+    def _update_state(self, prediction, jacobian, residual, noise):
+        # Mixture of ordinary force drift and a jump. The marker innovation
+        # determines the jump probability in the observable directions.
+        base = self._cov.copy()
+        base[12:, 12:] += .010**2 * np.eye(2)
+        jump = base.copy()
+        jump[12:, 12:] += .090**2 * np.eye(2)
+        estimates, covariances, scores = [], [], []
+        for covariance, frequency in ((base, .965), (jump, .035)):
+            cross = covariance @ jacobian.T
+            innovation = jacobian @ cross + np.diag(noise**2)
+            gain = np.linalg.solve(innovation, cross.T).T
+            delta = gain @ residual
+            estimates.append(delta)
+            covariances.append(covariance - gain @ cross.T)
+            score = np.linalg.slogdet(innovation)[1] + residual @ np.linalg.solve(innovation, residual)
+            scores.append(np.log(frequency) - .5 * score)
+        weights = np.exp(scores - np.max(scores))
+        weights /= weights.sum()
+        delta = weights @ estimates
+        self._cov = sum(w * (p + np.outer(d - delta, d - delta))
+                        for w, p, d in zip(weights, covariances, estimates))
+        self._cov = .5 * (self._cov + self._cov.T)
+        self._state = np.clip(prediction + delta, _LOW, _HIGH)
+
+    def observe(self, frame):
+        """Return an additive (31,3) correction to the current backbone in mm."""
+        if frame.k == 0 or not hasattr(self, "_encoder_history"):
+            self._weight = frame.weight
+            self._encoder_history = []
+            self._relaxed = np.zeros(9)
+            self._calibrate(frame)
+        self._encoder_history.append(frame.encoder[_CABLES])
+        self._relaxed = .86 * self._relaxed + .14 * frame.encoder
+        effective, _, travel, gap_gradient = self._transmission(frame)
+        visible = np.isfinite(frame.markers).all(axis=1)
+        nodes = _MARKER_NODES[visible]
+        noise = np.repeat(_MARKER_NOISE[visible], 3)
+        h = .002
+        shapes = self._backbone(effective + h * _CABLE_STEPS)
+        current = shapes[0]
+        jac = (shapes[1:, nodes] - current[nodes]).reshape(6, -1).T / h
+        force_jac = []
+        for offset in h * np.eye(2):
+            shifted = self._backbone(effective, self._state[12:] + offset)[0]
+            force_jac.append((shifted[nodes] - current[nodes]).ravel() / h)
+        jac = np.column_stack((jac * travel, jac * gap_gradient, np.transpose(force_jac)))
+        residual = (frame.markers[visible] - current[nodes]).ravel()
+        self._update_state(self._state, jac, residual, noise)
+        effective, self._play, _, _ = self._transmission(frame)
+        return self._backbone(effective)[0] - frame.prior
+EOF
+python3 - <<'PY'
+from pathlib import Path
+p=Path('wbc/cosserat.py')
+s=p.read_text().split('    def observe(')[0]
+support='''_CABLES = np.array([1, 2, 4, 5, 7, 8])
+_MARKER_NODES = np.array([10, 20, 30])
+_MARKER_NOISE = np.array([.17, .20, .33])
+_LOW = np.repeat([.91, .06, -.2], [6, 6, 2])
+_HIGH = np.repeat([1.09, .27, .2], [6, 6, 2])
+_CABLE_STEPS = np.vstack((np.zeros(9), np.eye(9)[_CABLES]))
+
+
+def _route(travel, encoder, relaxed):
+    x = encoder - relaxed
+    effective = travel.copy()
+    effective[_CABLES] -= .145 * x[_CABLES]
+    effective[4:6] -= .21 * np.array([-encoder[2], encoder[1]]) + x[0] * np.array([.027, -.020])
+    effective[7:9] += (.24 * np.array([-encoder[5], encoder[4]]) - .11 * encoder[1:3]
+                       - x[3] * np.array([-.025, .028]))
+    return effective
+
+
+# Encoder derivative of the guide routing after the relaxation update.
+_GUIDE_JACOBIAN = np.column_stack([_route(np.zeros(9), axis, .14 * axis) for axis in np.eye(9)])
+_GUIDE_JACOBIAN[[0, 3, 6], [0, 3, 6]] = 1.
+
+
+'''
+i=s.index('def _load')
+p.write_text(s[:i]+support+s[i:]+Path('/tmp/estimator_methods').read_text())
+PY

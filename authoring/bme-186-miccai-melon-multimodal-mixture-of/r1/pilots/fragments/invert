@@ -1,0 +1,65 @@
+
+def impute(y):
+    from scipy.ndimage import median_filter
+    z = np.nan_to_num(y)
+    med = median_filter(z,(1,5,1))
+    z = y.copy()
+    z[power(z-med)>.065**2] = np.nan
+    for row in z:
+        good = np.isfinite(row[:,0])
+        for a in row.T:
+            a[~good] = np.interp(np.flatnonzero(~good),np.flatnonzero(good),a[good])
+    return z
+
+
+def contact(s):
+    axis = signal.lfilter([.025],[1,-.975],s,axis=1,zi=.975*s[:,:1])[0]
+    energy = power(s-axis)
+    v = energy/(energy+.038**2)
+    load = 1+.70*signal.lfilter([.018],[1,-.982],v,axis=1)
+    return axis,load[...,None]
+
+
+def apply(x,axis,load):
+    return (x+.65*axis*dot(x,axis))*load
+
+
+def unmix(x,axis,load):
+    return (x-axis*(.65/(1+.65*dot(axis,axis))*dot(x,axis)))/load
+
+
+def estimate(wrist,aligned,noise):
+    # Initial linearization at constant load, then update both mechanical
+    # states from the decontaminated sequence and solve for shared knots.
+    y = fit(wrist,aligned,noise,2,4)
+    for it in range(4):
+        s = impute(y)
+        axis,load = contact(s)
+        base = signal.savgol_filter(s,21,2,axis=1)
+        z = unmix(wrist-base,axis,load)
+        res = fit(z,aligned,noise,2,4)
+        y = base + apply(res,axis,load)
+    return y,axis,load
+
+
+def restore(wrist,witness,noise):
+    aligned = synchronize(wrist,witness)
+    x,axis,load = estimate(wrist,aligned,noise)
+    b = len(x)
+    r = design(aligned)
+    # Local motion-dependent precision. Express gain corrections in
+    # coordinates before directional coupling, including the current load.
+    blocks = x.reshape(-1,40,3)
+    left, right = [], []
+    for y, a in zip(np.array_split(blocks,12),np.array_split(r.reshape(-1,40,24),12)):
+        inv = posterior(y,noise*1.15,True)
+        atw = a.transpose(0,2,1)@inv
+        left.append(atw@a)
+        right.append(atw@np.nan_to_num(y))
+    lhs = np.concatenate(left).reshape(b,-1,30,24,24)
+    rhs = np.concatenate(right).reshape(b,-1,30,24,3)
+    u = axis.reshape(b,-1,30,40,3).mean(3)[...,None,:]
+    h = load.reshape(b,-1,30,40,1).mean(3)[...,None,:]
+    rhs = unmix(rhs,u,h).sum(2)
+    correction = (r@solve_knots(lhs.sum(2),rhs)).reshape(x.shape)
+    x -= apply(correction,axis,load)

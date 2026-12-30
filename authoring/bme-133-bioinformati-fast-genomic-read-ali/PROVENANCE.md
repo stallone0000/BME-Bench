@@ -1,0 +1,39 @@
+# Private grounding
+
+Heng Li and Nils Homer. “Fast genomic read alignment with minibwa.” Bioinformatics (2026), DOI 10.1093/bioinformatics/btag856 (venue and DOI from seed metadata). Full text read in the supplied seven-page preprint dated 13 June 2026, https://arxiv.org/pdf/2606.15357.pdf (arXiv:2606.15357v1). Its typeset venue and DOI still say TBD. Official https://github.com/lh3/minibwa at 18bd00aaa868529c9dc5357a59d767d17d5da44a, verified with git rev-parse HEAD. Local evidence is symlinked, including the read-only checkout.
+
+## Source correspondence
+
+- §§2.1–2.3, Algorithm 1, Fig. 1. The double-strand suffix interval of R followed by its reverse complement and sentinel uses LF via cumulative counts plus rank. index.c sa_to_bwt and mb_bwt_libsais, bwt.c mb_bwt_init_from_raw, mb_bwt_rank11/1a/2a and mb_bwt_extend implement the sentinel adjustment, 128-base packed blocks and two-ended interval updates. Current code also caches half-block counts.
+- §2.4 Algorithm 2. bwt.c mb_bwt_gen_sa, bwt_invPsi, mb_bwt_sa and mb_bwt_sa_batch implement sampled suffix lookup and interleaved prefetch. seed.c process_batch turns rows into contig coordinates.
+- §2.5 Algorithm 3 and §2.6. bwt.c se_one_step_back, mb_bwt_smem_batch, tiny_queue_t and mb_bwt_cache implement the queued backward, forward and restart passes. seed.c mb_seed_intv_batch adds nested higher-occurrence intervals, using half the actual span in code. lchain.c comput_sc, mb_lchain_dp and mb_chain_backtrack reward incremental span and penalize diagonal changes. map-algo.c mb_map_sai links seeding to align.c mb_align_skeleton, mb_align1, mb_align_pair and ksw2_extd2_sse.c for ungapped / two-affine extension.
+- §2.7. pe.c mb_insert_dir and mb_pair_score assign orientation, outer separation and a log erfc insert penalty. The unnumbered M_t diagonal q-mer count maps to mb_ungap, mb_matesw_align and mb_matesw, followed by mb_pair. §2.8 length interpolation with 100 and 2000 bp breakpoints is options.c mb_opt_adap.
+- §2.9. index.c mb_bwt_libsais makes converted copies. seed.c process_batch filters strand and mb_anchor_split_meth checks original bases against directional conversion. align.c mb_align_pair supports asymmetric scores. The task fixes fragment ends and orients both mates along each possible molecule, so the second mate is reverse complemented before C-to-T projection.
+- §§3.1–3.3, Fig. 2 (position overlap and mapping quality), Fig. 3 (throughput and memory), Table 2 (variant errors), §4. Repetition, insert uncertainty, longer indels, and conversion ambiguity motivate retaining alternative paired placements for downstream analysis. Simulated short, directional and accurate long reads and real WGS, SBX, Hi-C, HiFi, ONT and BS data are paper evaluation settings. No clinical intervention or patient safety cutoff is specified. Neither human-scale index construction nor external variant calling is required here.
+
+## Adaptation
+
+The benchmark targets a compact paired alignment export on synthetic homologous capture fragments. It runs the original packed index, queued two-pass interval search and batched locate, then specializes coordinate filtering and pairing to known fragment endpoints. The two-regime quality-dependent alignment distribution, bounded list objective and verifier are benchmark extensions, not results or formulas claimed in the paper. Public source includes the upstream MIT notice. No third-party suffix sorter, alternate allocator, GPL index builds or full mapper CLI are included. Small panels use an in-memory suffix sort. CPU C/C++ is sufficient for ARM64.
+
+## Exact public extraction
+
+- bwt.c from the start through mb_bwt_cache. Removed the disk loader tail, mmap destruction branch, and external method credits in two comments. bwt.h removes file API declarations. kalloc.c, kalloc.h and kommon.h are byte-identical. The small index builder takes the suffixes of projected forward and reverse templates and their reflected text, removing the sentinel in the same coordinate system as index.c.
+- seed.cpp retains the complete seed.c lines 56–103 implementation of mb_seed_intv_batch. Its capture-specific mb_anchor combines the position lookup and original-base run check from process_batch and mb_anchor_split_meth. Two passes use a minimum projected length of 11 and subinterval limit of 10. The 9 bp original-compatible run test, end clipping and ±8 diagonal are panel-specific. A match on either mate admits a locus to joint extension.
+- pe.cpp includes pe.c lines 10–31 for mb_insert_dir and mb_pair_score. Lightweight structures carry only the fields used by those functions. The wrapper evaluates the insert term with zero alignment scores, match scale 1 and orientation 1. Both legal directions reduce to that orientation. Extension and export functions below these upstream units are the two assignment sites.
+- The only upstream license distributed is the MIT section of LICENSE.txt covering the retained files. The names of unused third-party projects from the trailing inventory are omitted.
+
+## Repair workload
+
+The paired no-call intervals extend the capture simulation to test export after ambiguous extension at both endpoints. Each interval covers a single inserted base, creating alternative legal placements. The fixed source, insert term, candidate rule and forward scoring model are unchanged. This stress distribution and its work limits are benchmark design choices, with no claimed clinical prevalence. The repair rechecked the symlinks, full text and checkout at the SHA above.
+
+## Role B replay and second repair
+
+Rechecked the three local symlinks, checkout HEAD, allocator and common headers, and the source slices from seed.c and pe.c against the environment. The active generator is now Role B's panels.py (base seed 931840, stride 1987). It supersedes the earlier paired no-call distribution above. It simulates homologous capture ends, conversion, asymmetric missing calls, repeated runs with multiple valid gap placements and occasional longer gaps. All four scores are still computed on legal alignments from the fixed mapper. The work targets, loss tolerances and causal feedback in the reference are benchmark choices.
+
+## Distribution-preserving export repair
+
+The current mixed panel generator supersedes the second repair description. Sections 2.6, 2.7 and 2.9 motivate testing redundant extension effort, fragment assignment and errors caused by conversion in homologous windows. The paired two-state scores and total variation objectives are benchmark extensions. They model a downstream consumer that recomputes the relative support of placements from a truncated list. They are not performance claims about the source mapper. The frozen candidate generation and insert prior remain on the execution path. Rechecked the supplied checkout HEAD, the two source slices above and the unchanged allocator and common headers.
+
+The simulation combines the diffuse workload from the latest B review with the concentrated design from the previous calibration. Both were adapted to 24-pair panels. A third synthetic block introduces a paralog substitution at the boundary of a repeated base, so distinct loci need not have the same multiplicity of high-scoring paths. These are deliberate stress conditions with no clinical frequency interpretation. The active sources are tests/panels.py, diffuse.py, concentrated.py and asymmetric.py. The previous verifier and oracle are preserved in tv/original.
+
+The final paralog stress block includes complete second-mate no-calls with a length offset in a subset of pairs. In the previous check the same phenomenon occurred mainly in diffuse cases. The revision exercises both mate dropout and multi-locus competition together. It still uses an intact first-mate seed and does not change the admissible path model. No task-specific claims of clinical prevalence follow.

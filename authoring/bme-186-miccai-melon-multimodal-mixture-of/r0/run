@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+T="$(realpath "../../tasks/$id")"
+case "$1" in
+oracle) src="$T/solution"; step="bash /solution/solve.sh";;
+nop) src="$PWD/a-controls/nop"; step=":";;
+standalone_bypass) src="$PWD/a-controls/$1"; step="cp /solution/estimate.py /workspace && python3 estimate.py";;
+*) src="$PWD/a-controls/$1"; step='cp /solution/*.py /workspace';;
+esac
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network=none -v "$T/tests:/tests:ro" -v "$src:/solution:ro" -v "$PWD/check:/check:ro" "bmebench-a-$id:dev" bash -ec "$step; ${2:-bash /tests/test.sh}; cat /sys/fs/cgroup/memory.peak"

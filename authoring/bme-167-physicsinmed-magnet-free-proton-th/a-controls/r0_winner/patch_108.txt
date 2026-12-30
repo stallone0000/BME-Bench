@@ -1,0 +1,25 @@
+*** Begin Patch
+*** Update File: WeightOptimisation/Optimisation.py
+@@
+         self.cold_edge = prescription - 0.34
+         self.hot_edge = prescription + 0.39
+         self.distal_goal = 4.65
++        self.motion_priority = 1.
+@@
+-            (self.motion, motion, 1.5, 6., 0.060),
++            (self.motion, motion, 1.5 * self.motion_priority, 6. * self.motion_priority, 0.060),
+@@
+     _, ids, weights = best
+     dose = problem.matrix[:, ids] @ weights
+     target = dose[problem.target].reshape(problem.scenarios, -1)
+     if np.any(np.mean(target >= 9.505, axis=1) < 0.72):
+         problem.cold_edge += 0.12
++    elif np.sqrt(np.mean(np.minimum(target - 9.5, 0.) ** 2)) > 0.079:
++        problem.cold_edge += 0.045
++    if np.sqrt(np.mean(np.maximum(target - 10.45, 0.) ** 2)) > 0.052:
++        problem.hot_edge -= 0.05
++    if np.linalg.norm(dose[problem.motion]) / np.sqrt(len(problem.motion)) > 0.069:
++        problem.motion_priority = 1.7
+     if np.sqrt(np.mean(dose[problem.distal] ** 2)) > 4.96:
+         problem.distal_goal -= 0.25
+*** End Patch

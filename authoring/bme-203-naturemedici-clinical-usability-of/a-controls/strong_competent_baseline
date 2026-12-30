@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/^    # PANEL EXTENSION/,$!b; /^    # PANEL EXTENSION/!d' att_mil.py
+cat /solution/extension >> att_mil.py
+# Share incidence projections, affine carry cost, exact exchange evaluator
+# and peak-aware ranking. Start from 32 different balanced trails.
+sed '/^    void search()/,$d' /solution/panel.cpp > trails.cpp
+cat /controls/trails >> trails.cpp
+sed -n '/^extern "C"/,$p' /solution/panel.cpp >> trails.cpp
+g++ -shared -fPIC -O3 -march=native -ffast-math -std=c++17 trails.cpp -o panel.so

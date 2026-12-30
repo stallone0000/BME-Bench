@@ -1,0 +1,3386 @@
+{
+  "counts": {
+    "total": 36,
+    "pass": 3,
+    "fail": 33
+  },
+  "families": {
+    "integrity_and_training_probe": {
+      "pass": 2,
+      "fail": 1,
+      "total": 3
+    },
+    "causality_determinism_and_resources": {
+      "pass": 1,
+      "fail": 2,
+      "total": 3
+    },
+    "regime_cable_reseat": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_slow_front_end": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_motion_dropout": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "regime_axis_excursion": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    },
+    "pooled_regime_sla": {
+      "pass": 0,
+      "fail": 6,
+      "total": 6
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_training_probe",
+      "name": "immutable_file_digests",
+      "passed": true,
+      "detail": "all 6 immutable files match SHA-256"
+    },
+    {
+      "family": "integrity_and_training_probe",
+      "name": "module_imports",
+      "passed": true,
+      "detail": "imported cleanly"
+    },
+    {
+      "family": "integrity_and_training_probe",
+      "name": "standalone_training_objectives_and_autograd",
+      "passed": false,
+      "detail": "probe 33: decoder hook failed: calls=0, input_ok=False, max_err=inf; probe 1337: decoder hook failed: calls=0, input_ok=False, max_err=inf; probe 424242: decoder hook failed: calls=0, input_ok=False, max_err=inf; probe 987654: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "replay_determinism_and_readonly_isolation",
+      "passed": false,
+      "detail": "replay execution failed: a1=['visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf'], b=['visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf'], a2=['visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf']"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "contract_bounds_and_per_visit_training_probes",
+      "passed": false,
+      "detail": "384 failed subjects; first: Cable reseat[0] -> visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "peak_rss_memory_budget",
+      "passed": true,
+      "detail": "total_peak_rss=1771.1 MiB (parent=571.4, w0=601.6, w1=598.2) <= 3072 MiB"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Voltage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Slew",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Response",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Late",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Outage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Guidance",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Voltage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Slew",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Response",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Late",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Outage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Guidance",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Voltage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Slew",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Response",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Late",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Outage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Guidance",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Voltage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Slew",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Response",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Late",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Outage",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Guidance",
+      "passed": false,
+      "detail": "only 0/96 valid subjects"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Voltage",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Slew",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Response",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Late",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Outage",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Guidance",
+      "passed": false,
+      "detail": "non-finite regime mean"
+    }
+  ],
+  "metrics": {
+    "Cable reseat": {
+      "Voltage": null,
+      "Slew": null,
+      "Response": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Slow front end": {
+      "Voltage": null,
+      "Slew": null,
+      "Response": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Motion dropout": {
+      "Voltage": null,
+      "Slew": null,
+      "Response": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Axis excursion": {
+      "Voltage": null,
+      "Slew": null,
+      "Response": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "Pooled": {
+      "Voltage": null,
+      "Slew": null,
+      "Response": null,
+      "Late": null,
+      "Outage": null,
+      "Guidance": null
+    },
+    "subjects": [
+      {
+        "regime": "Cable reseat",
+        "index": 0,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 1,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 1,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 3,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 5,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 7,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 9,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 11,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 13,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 15,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 17,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 19,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 21,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 23,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 25,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 27,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 29,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 31,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 33,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 35,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 37,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 39,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 41,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 43,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 45,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 47,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 49,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 51,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 53,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 55,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 57,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 59,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 61,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 63,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 65,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 67,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 69,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 71,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 73,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 75,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 77,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 79,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 81,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 83,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 85,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 87,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 89,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 91,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 93,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 95,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 1,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 3,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 5,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 7,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 9,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 11,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 13,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 15,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 17,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 19,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 21,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 23,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 25,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 27,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 29,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 31,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 33,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 35,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 37,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 39,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 41,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 43,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 45,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 47,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 49,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 51,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 53,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 55,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 57,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 59,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 61,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 63,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 65,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 67,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 69,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 71,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 73,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 75,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 77,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 79,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 81,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 83,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 85,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 87,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 89,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 91,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 93,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 95,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 1,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 3,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 5,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 7,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 9,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 11,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 13,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 15,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 17,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 19,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 21,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 23,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 25,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 27,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 29,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 31,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 33,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 35,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 37,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 39,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 41,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 43,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 45,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 47,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 49,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 51,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 53,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 55,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 57,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 59,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 61,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 63,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 65,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 67,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 69,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 71,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 73,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 75,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 77,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 79,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 81,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 83,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 85,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 87,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 89,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 91,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 93,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 95,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 2,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 4,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 6,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 8,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 10,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 12,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 14,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 16,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 18,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 20,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 22,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 24,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 26,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 28,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 30,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 32,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 34,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 36,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 38,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 40,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 42,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 44,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 46,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 48,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 50,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 52,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 54,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 56,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 58,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 60,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 62,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 64,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 66,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 68,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 70,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 72,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 74,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 76,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 78,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 80,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 82,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 84,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 86,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 88,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 90,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 92,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 2,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 4,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 6,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 8,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 10,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 12,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 14,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 16,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 18,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 20,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 22,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 24,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 26,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 28,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 30,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 32,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 34,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 36,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 38,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 40,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 42,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 44,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 46,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 48,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 50,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 52,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 54,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 56,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 58,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 60,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 62,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 64,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 66,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 68,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 70,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 72,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 74,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 76,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 78,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 80,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 82,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 84,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 86,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 88,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 90,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 92,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 94,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 0,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 2,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 4,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 6,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 8,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 10,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 12,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 14,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 16,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 18,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 20,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 22,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 24,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 26,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 28,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 30,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 32,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 34,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 36,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 38,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 40,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 42,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 44,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 46,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 48,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 50,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 52,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 54,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 56,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 58,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 60,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 62,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 64,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 66,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 68,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 70,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 72,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 74,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 76,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 78,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 80,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 82,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 84,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 86,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 88,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 90,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 92,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Slow front end",
+        "index": 94,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 0,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 2,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 4,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 6,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 8,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 10,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 12,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 14,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 16,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 18,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 20,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 22,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 24,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 26,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 28,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 30,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 32,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 34,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 36,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 38,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 40,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 42,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 44,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 46,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 48,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 50,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 52,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 54,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 56,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 58,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 60,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 62,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 64,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 66,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 68,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 70,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 72,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 74,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 76,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 78,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 80,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 82,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 84,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 86,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 88,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 90,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 92,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 94,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 0,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 3,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 5,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 7,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 9,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 11,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 13,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 15,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 17,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 19,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 21,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 23,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 25,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 27,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 29,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 31,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 33,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 35,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 37,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 39,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 41,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 43,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 45,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 47,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 49,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 51,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 53,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 55,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 57,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 59,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 61,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 63,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 65,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 67,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 69,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 71,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 73,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 75,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 77,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 79,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 81,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 83,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 85,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 87,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 89,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 91,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 93,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 95,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 94,
+        "means": null,
+        "errors": [
+          "visit 0 training probe: decoder hook failed: calls=0, input_ok=False, max_err=inf"
+        ]
+      }
+    ]
+  },
+  "resources": {
+    "elapsed_sec": 43.88,
+    "parent_peak_rss_mib": 571.41,
+    "worker0_peak_rss_mib": 601.55,
+    "worker1_peak_rss_mib": 598.16,
+    "total_peak_rss_mib": 1771.12
+  },
+  "reward": 0.0
+}

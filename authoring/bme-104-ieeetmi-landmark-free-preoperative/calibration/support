@@ -1,0 +1,14 @@
+    # Pool local evidence using the strongest, spatially separated observations.
+    import torch
+    from models.operators import attention
+    conf = frame['confidence']
+    order = np.argsort(-conf.max(0))
+    tiles = np.floor(target[order,:2]*s/10)
+    picks = order[np.unique(tiles,axis=0,return_index=True)[1]][:256]
+    key = torch.from_numpy(frame['dst'][picks])
+    query = torch.from_numpy(frame['src'])
+    response,_ = attention(query*np.sqrt(key.size(1))/.08,key,key)
+    agreement = (query*response).sum(1).numpy().clip(0,1)
+    energy = np.sum(B[:,:,nb:]**2,axis=1)
+    coverage = (agreement @ energy)/energy.sum(0)
+    reg[7+nb:] *= np.clip(.34/(coverage+.06),.65,2.8)

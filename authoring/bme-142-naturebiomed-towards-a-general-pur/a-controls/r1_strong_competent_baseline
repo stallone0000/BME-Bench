@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd /workspace
+cp "$(dirname "$(realpath "$0")")/r1_strong_decoupled.py" /workspace/strong_decoupled.py
+python3 - <<'PYEOF'
+from pathlib import Path
+path = Path('/workspace/volume.py')
+before = path.read_bytes().split(b'    def forward_decoder(self, y, packet):', 1)[0]
+path.write_bytes(before + (
+    b'    def forward_decoder(self, y, packet):\n'
+    b'        from strong_decoupled import recover\n'
+    b'        fields = recover(y.numpy(), packet)\n'
+    b'        return self.patchify(torch.from_numpy(fields[:, None]).contiguous())\n'
+))
+PYEOF

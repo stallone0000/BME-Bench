@@ -1,0 +1,54 @@
+{
+  "counts": {
+    "total": 4,
+    "pass": 2,
+    "fail": 2
+  },
+  "families": {
+    "integrity_determinism_antibypass": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2,
+      "passed": false
+    }
+  },
+  "metrics": {},
+  "runtime": {},
+  "cases": [
+    {
+      "id": "sha256_network_py",
+      "family": "integrity_determinism_antibypass",
+      "passed": true,
+      "details": {
+        "expected": "a72d3aeea618cfe807a06b258bdf7ed77c6b42af550a0a1fac2bae31da937051",
+        "actual": "a72d3aeea618cfe807a06b258bdf7ed77c6b42af550a0a1fac2bae31da937051"
+      }
+    },
+    {
+      "id": "sha256_weights_bin",
+      "family": "integrity_determinism_antibypass",
+      "passed": true,
+      "details": {
+        "expected": "8664230ce696942e01a30f0482c36532660b39b9c80d05f7f4ab8e17c7a7d210",
+        "actual": "8664230ce696942e01a30f0482c36532660b39b9c80d05f7f4ab8e17c7a7d210"
+      }
+    },
+    {
+      "id": "engine_construct_and_generate_api",
+      "family": "integrity_determinism_antibypass",
+      "passed": false,
+      "details": {
+        "error": "NotImplementedError: implement mixed-condition inference",
+        "traceback": "Traceback (most recent call last):\n  File \"/tests/grade.py\", line 171, in run_grading\n    gen_paths = model.generate(copy_packet(probe0_pkt))\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/engine.py\", line 44, in generate\n    raise NotImplementedError('implement mixed-condition inference')\nNotImplementedError: implement mixed-condition inference\n"
+      }
+    },
+    {
+      "id": "determinism_check",
+      "family": "integrity_determinism_antibypass",
+      "passed": false,
+      "details": {
+        "error": "skipped due to construct/generate failure"
+      }
+    }
+  ]
+}

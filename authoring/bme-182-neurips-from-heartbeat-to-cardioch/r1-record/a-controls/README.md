@@ -1,0 +1,5 @@
+# Private controls
+
+The verify driver installs one candidate in a disposable container. The two Python files in r0_winner are reconstructed directly from the successful session. Both archive and r0_winner mode use exactly these files. replay.py records the session path and regenerates the two sources if the local session is available. The stored Harbor scores and hashes allow the private check to run without regenerating the files.
+
+The other controls use the solver as a shared implementation for their unaffected stages. Run scripts create their own candidate files in the disposable workspace. The Huber and Cauchy variants retain the entire motion and temporal update. The independent snapshot estimator retains the correct instantaneous pose and carrier prior. The rigid-fixture control retains heart and pose history. The standalone version runs a functional local estimator under separate module names. The no-op leaves the submission untouched. Mechanism is a separate instrument check with exact-state input and a timing ablation.

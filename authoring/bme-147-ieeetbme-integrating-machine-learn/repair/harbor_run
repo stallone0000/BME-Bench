@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$(dirname "$PWD")
+t="$a/../../tasks/${a##*/}"
+export HARBOR_PURE_OFFLINE_NETWORK_NONE=1
+/data/shared/envs/harbor-bench/bin/harbor run -p "$(realpath "$t")" -a "$1" --jobs-dir "$PWD/final/jobs" --job-name "${2:-$1}" --force-build --delete -q >final/harbor_"${2:-$1}".log 2>&1
+tail -22 final/harbor_"${2:-$1}".log

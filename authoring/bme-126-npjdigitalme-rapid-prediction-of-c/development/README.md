@@ -1,0 +1,1 @@
+These are historical calibration experiments. extract.py produced an intermediate API before the contact labels were added. Do not regenerate the finished task from it. The gate uses the finalized task directly via ../run-gate.sh.

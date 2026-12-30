@@ -1,0 +1,627 @@
+{
+  "counts": {
+    "total": 18,
+    "pass": 4,
+    "fail": 14
+  },
+  "reward": 0.0,
+  "total_elapsed_sec": 251.9,
+  "families": {
+    "ffd_and_integration": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "irregular_respiratory": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "transients_and_multimode": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "biomech_shear_compression": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "geometry_halffan_shortscan": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "sparse_nonuniform_acquisition": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "lowdose_defective_detector": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "pooled_clinical_sla": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "anti_bypass_determinism_resources": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    }
+  },
+  "pooled": {
+    "vol_rmse_e3": {
+      "mean": 1.3815419437984626,
+      "threshold": 1.72,
+      "worst": 1.406806319952011,
+      "ceiling": 1.8,
+      "raw_max": 1.503505602478981,
+      "worst_headroom_pct": 21.84,
+      "headroom_pct": 19.68
+    },
+    "moving_dssim": {
+      "mean": 0.13533461776872477,
+      "threshold": 0.171,
+      "worst": 0.16163577139377594,
+      "ceiling": 0.207,
+      "raw_max": 0.16163577139377594,
+      "worst_headroom_pct": 21.92,
+      "headroom_pct": 20.86
+    },
+    "heldout_proj_nrmse_pct": {
+      "mean": 1.3512930365072355,
+      "threshold": 1.71,
+      "worst": 1.7260412375132244,
+      "ceiling": 2.31,
+      "raw_max": 1.7260412375132244,
+      "worst_headroom_pct": 25.28,
+      "headroom_pct": 20.98
+    },
+    "tracking_mm": {
+      "mean": 1.683464326709509,
+      "threshold": 2.04,
+      "worst": 2.46024249792099,
+      "ceiling": 3.07,
+      "raw_max": 2.46024249792099,
+      "worst_headroom_pct": 19.86,
+      "headroom_pct": 17.48
+    },
+    "preview_mae": {
+      "mean": 0.010845024252129269,
+      "threshold": 0.01365,
+      "worst": 0.020928939020683674,
+      "ceiling": 0.025176811223798508,
+      "raw_max": 0.020928939020683674,
+      "worst_headroom_pct": 16.87,
+      "headroom_pct": 20.55
+    },
+    "jac_det_mae": {
+      "mean": 0.036540956857303776,
+      "threshold": 0.0445,
+      "worst": 0.051156241446733475,
+      "ceiling": 0.0639,
+      "raw_max": 0.051156241446733475,
+      "worst_headroom_pct": 19.94,
+      "headroom_pct": 17.89
+    }
+  },
+  "cases": [
+    {
+      "id": "ffd_exact_bspline_and_jacobian",
+      "family": "ffd_and_integration",
+      "passed": true,
+      "elapsed_sec": 0.639,
+      "metrics": {
+        "max_disp_err": 3.8241904174590724e-08,
+        "max_jac_err": 1.831015960934712e-07,
+        "lin_err": 2.2351741790771484e-08,
+        "lin_k_err": 4.470348358154297e-08
+      }
+    },
+    {
+      "id": "ffd_cuda_autograd",
+      "family": "ffd_and_integration",
+      "passed": true,
+      "elapsed_sec": 1.664,
+      "metrics": {
+        "rel_grad_ctrl": 0.0003806639487926293,
+        "rel_grad_pts": 0.0007921913002371431
+      }
+    },
+    {
+      "id": "gaussian_model_render_query_cuda",
+      "family": "ffd_and_integration",
+      "passed": true,
+      "elapsed_sec": 0.433,
+      "metrics": {
+        "cov_diff": 1.4901161193847656e-08,
+        "v_grid_grad_norm": 0.0003172220604028553
+      }
+    },
+    {
+      "id": "R01_amp_mod_drift",
+      "family": "irregular_respiratory",
+      "passed": false,
+      "elapsed_sec": 25.132,
+      "cli_sec": 22.02,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.1388384133043283,
+        "preview_mae": 0.009050591935164057,
+        "tracking_mm": 2.135345959663391,
+        "vol_rmse_e3": 1.3136613219976425,
+        "moving_dssim": 0.12419868260622025,
+        "heldout_proj_nrmse_pct": 1.7260412375132244,
+        "dvf_epe_mm": 2.050414562225342,
+        "tumor_tre_mm": 2.616623878479004,
+        "jac_det_mae": 0.038969215005636215,
+        "min_jac_det": 0.7551,
+        "max_jac_det": 1.2063,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 1e-06,
+        "n_gaussians": 1928,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.178,
+        "gt_max_disp_mm": 16.77
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "R02_hysteresis_out_of_phase",
+      "family": "irregular_respiratory",
+      "passed": false,
+      "elapsed_sec": 20.455,
+      "cli_sec": 15.327,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.2768911801042677,
+        "preview_mae": 0.010196616874886136,
+        "tracking_mm": 1.7925006687641143,
+        "vol_rmse_e3": 1.4053939878940582,
+        "moving_dssim": 0.12292848527431488,
+        "heldout_proj_nrmse_pct": 1.5741411050160725,
+        "dvf_epe_mm": 1.7407690286636353,
+        "tumor_tre_mm": 2.085646629333496,
+        "jac_det_mae": 0.03573799505829811,
+        "min_jac_det": 0.7926,
+        "max_jac_det": 1.3155,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 2026,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.182,
+        "gt_max_disp_mm": 15.23
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "R03_deep_inhale_transient",
+      "family": "transients_and_multimode",
+      "passed": false,
+      "elapsed_sec": 18.626,
+      "cli_sec": 11.393,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.109566324693889,
+        "preview_mae": 0.009847529170460499,
+        "tracking_mm": 0.9323808819055557,
+        "vol_rmse_e3": 1.3809439092874527,
+        "moving_dssim": 0.1180431991815567,
+        "heldout_proj_nrmse_pct": 1.2257927457491558,
+        "dvf_epe_mm": 0.9607571959495544,
+        "tumor_tre_mm": 0.771581768989563,
+        "jac_det_mae": 0.03097735159099102,
+        "min_jac_det": 0.6959,
+        "max_jac_det": 1.2578,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 1926,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.182,
+        "gt_max_disp_mm": 22.41
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "R04_cardiac_respiratory_3mode",
+      "family": "transients_and_multimode",
+      "passed": false,
+      "elapsed_sec": 23.723,
+      "cli_sec": 19.313,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.232367182924553,
+        "preview_mae": 0.00900979159506278,
+        "tracking_mm": 1.6263639748096466,
+        "vol_rmse_e3": 1.3125225007534027,
+        "moving_dssim": 0.13258419930934906,
+        "heldout_proj_nrmse_pct": 1.2711385488510132,
+        "dvf_epe_mm": 1.4286197423934937,
+        "tumor_tre_mm": 2.7469146251678467,
+        "jac_det_mae": 0.041538216173648834,
+        "min_jac_det": 0.7976,
+        "max_jac_det": 1.2651,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 3e-06,
+        "n_gaussians": 1833,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.182,
+        "gt_max_disp_mm": 14.84
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "R05_strong_lung_compression",
+      "family": "biomech_shear_compression",
+      "passed": false,
+      "elapsed_sec": 22.089,
+      "cli_sec": 15.68,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.1180893850914204,
+        "preview_mae": 0.00914734068425657,
+        "tracking_mm": 2.46024249792099,
+        "vol_rmse_e3": 1.4044146835803986,
+        "moving_dssim": 0.1464870125055313,
+        "heldout_proj_nrmse_pct": 1.4035624265670776,
+        "dvf_epe_mm": 2.345719575881958,
+        "tumor_tre_mm": 3.109205722808838,
+        "jac_det_mae": 0.051156241446733475,
+        "min_jac_det": 0.8167,
+        "max_jac_det": 1.3924,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 1899,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.182,
+        "gt_max_disp_mm": 19.03
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "R06_diaphragm_shear_sliding",
+      "family": "biomech_shear_compression",
+      "passed": false,
+      "elapsed_sec": 19.8,
+      "cli_sec": 16.292,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.2254420926203684,
+        "preview_mae": 0.009690165983047337,
+        "tracking_mm": 1.6526336967945099,
+        "vol_rmse_e3": 1.3825503140687943,
+        "moving_dssim": 0.123636394739151,
+        "heldout_proj_nrmse_pct": 1.4972764054934184,
+        "dvf_epe_mm": 1.6176152229309082,
+        "tumor_tre_mm": 1.8510717153549194,
+        "jac_det_mae": 0.03585204482078552,
+        "min_jac_det": 0.7568,
+        "max_jac_det": 1.3408,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 1e-06,
+        "n_gaussians": 2063,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.182,
+        "gt_max_disp_mm": 16.63
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "R07_displaced_halffan",
+      "family": "geometry_halffan_shortscan",
+      "passed": false,
+      "elapsed_sec": 25.484,
+      "cli_sec": 20.645,
+      "metrics": {
+        "half_fan": true,
+        "mean_clean_line": 0.9081665810412951,
+        "preview_mae": 0.007128630794229766,
+        "tracking_mm": 1.948011553287506,
+        "vol_rmse_e3": 1.4636286497116089,
+        "moving_dssim": 0.15977200865745544,
+        "heldout_proj_nrmse_pct": 1.2278459668159485,
+        "dvf_epe_mm": 1.7781872749328613,
+        "tumor_tre_mm": 2.910349130630493,
+        "jac_det_mae": 0.039386965334415436,
+        "min_jac_det": 0.8299,
+        "max_jac_det": 1.2838,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 3e-06,
+        "n_gaussians": 1907,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.194,
+        "gt_max_disp_mm": 14.62
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "R08_shortscan_limited_arc",
+      "family": "geometry_halffan_shortscan",
+      "passed": false,
+      "elapsed_sec": 16.557,
+      "cli_sec": 11.196,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.082605407266109,
+        "preview_mae": 0.009542131712426523,
+        "tracking_mm": 0.90174161195755,
+        "vol_rmse_e3": 1.2451452612876892,
+        "moving_dssim": 0.1271093264222145,
+        "heldout_proj_nrmse_pct": 1.082465300957362,
+        "dvf_epe_mm": 0.9609321355819702,
+        "tumor_tre_mm": 0.5663286447525024,
+        "jac_det_mae": 0.024554016068577766,
+        "min_jac_det": 0.7757,
+        "max_jac_det": 1.291,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 3e-06,
+        "n_gaussians": 1578,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.196,
+        "gt_max_disp_mm": 14.82
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "R09_sparse_42views",
+      "family": "sparse_nonuniform_acquisition",
+      "passed": false,
+      "elapsed_sec": 17.283,
+      "cli_sec": 14.556,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.186095835712198,
+        "preview_mae": 0.009557834057393069,
+        "tracking_mm": 1.2338614642620087,
+        "vol_rmse_e3": 1.2758178263902664,
+        "moving_dssim": 0.11912451684474945,
+        "heldout_proj_nrmse_pct": 1.0998241305351257,
+        "dvf_epe_mm": 1.2192977666854858,
+        "tumor_tre_mm": 1.3163890838623047,
+        "jac_det_mae": 0.031362488865852356,
+        "min_jac_det": 0.7728,
+        "max_jac_det": 1.2229,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 2149,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.196,
+        "gt_max_disp_mm": 14.92
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "R10_nonuniform_timestamps_halffan",
+      "family": "sparse_nonuniform_acquisition",
+      "passed": false,
+      "elapsed_sec": 17.046,
+      "cli_sec": 13.366,
+      "metrics": {
+        "half_fan": true,
+        "mean_clean_line": 1.0036154552372982,
+        "preview_mae": 0.0085420323075965,
+        "tracking_mm": 1.5276053607463835,
+        "vol_rmse_e3": 1.503505602478981,
+        "moving_dssim": 0.14435975253582,
+        "heldout_proj_nrmse_pct": 1.1333031853040059,
+        "dvf_epe_mm": 1.4343024492263794,
+        "tumor_tre_mm": 2.056321859359741,
+        "jac_det_mae": 0.03857474774122238,
+        "min_jac_det": 0.8865,
+        "max_jac_det": 1.2534,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 1801,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.196,
+        "gt_max_disp_mm": 18.33
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "R11_lowdose_quantum_noise",
+      "family": "lowdose_defective_detector",
+      "passed": false,
+      "elapsed_sec": 13.929,
+      "cli_sec": 9.396,
+      "metrics": {
+        "half_fan": false,
+        "mean_clean_line": 1.1340905956665994,
+        "preview_mae": 0.020928939020683674,
+        "tracking_mm": 1.6993176996707915,
+        "vol_rmse_e3": 1.406806319952011,
+        "moving_dssim": 0.14413606375455856,
+        "heldout_proj_nrmse_pct": 1.5073943535486858,
+        "dvf_epe_mm": 1.6138724088668823,
+        "tumor_tre_mm": 2.1835076808929443,
+        "jac_det_mae": 0.034343212842941284,
+        "min_jac_det": 0.768,
+        "max_jac_det": 1.2932,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 3e-06,
+        "n_gaussians": 1975,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.196,
+        "gt_max_disp_mm": 13.38
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "R12_defective_stripes_combined",
+      "family": "lowdose_defective_detector",
+      "passed": false,
+      "elapsed_sec": 15.342,
+      "cli_sec": 11.567,
+      "metrics": {
+        "half_fan": true,
+        "mean_clean_line": 1.058182731957506,
+        "preview_mae": 0.01749868689034433,
+        "tracking_mm": 2.291566550731659,
+        "vol_rmse_e3": 1.484112948179245,
+        "moving_dssim": 0.16163577139377594,
+        "heldout_proj_nrmse_pct": 1.466731031735738,
+        "dvf_epe_mm": 2.1901795864105225,
+        "tumor_tre_mm": 2.8660926818847656,
+        "jac_det_mae": 0.03603898733854294,
+        "min_jac_det": 0.7793,
+        "max_jac_det": 1.2185,
+        "folded_frac": 0.0,
+        "zero_mean_mm": 0.0,
+        "jac_fd_rel": 2e-06,
+        "n_gaussians": 1821,
+        "ffd_calls": 0,
+        "transport_renders": 1314,
+        "peak_rss_gib": 2.196,
+        "gt_max_disp_mm": 15.88
+      },
+      "failures": [
+        "Anti-bypass failure: cbct4d.ffd.FFD.forward not properly invoked (calls=0)",
+        "Zero FFD controls did not restore the identity map through FFD.forward"
+      ]
+    },
+    {
+      "id": "pooled_12_regime_sla_gate",
+      "family": "pooled_clinical_sla",
+      "passed": true,
+      "metrics": {
+        "vol_rmse_e3": {
+          "mean": 1.3815419437984626,
+          "threshold": 1.72,
+          "worst": 1.406806319952011,
+          "ceiling": 1.8,
+          "raw_max": 1.503505602478981,
+          "worst_headroom_pct": 21.84,
+          "headroom_pct": 19.68
+        },
+        "moving_dssim": {
+          "mean": 0.13533461776872477,
+          "threshold": 0.171,
+          "worst": 0.16163577139377594,
+          "ceiling": 0.207,
+          "raw_max": 0.16163577139377594,
+          "worst_headroom_pct": 21.92,
+          "headroom_pct": 20.86
+        },
+        "heldout_proj_nrmse_pct": {
+          "mean": 1.3512930365072355,
+          "threshold": 1.71,
+          "worst": 1.7260412375132244,
+          "ceiling": 2.31,
+          "raw_max": 1.7260412375132244,
+          "worst_headroom_pct": 25.28,
+          "headroom_pct": 20.98
+        },
+        "tracking_mm": {
+          "mean": 1.683464326709509,
+          "threshold": 2.04,
+          "worst": 2.46024249792099,
+          "ceiling": 3.07,
+          "raw_max": 2.46024249792099,
+          "worst_headroom_pct": 19.86,
+          "headroom_pct": 17.48
+        },
+        "preview_mae": {
+          "mean": 0.010845024252129269,
+          "threshold": 0.01365,
+          "worst": 0.020928939020683674,
+          "ceiling": 0.025176811223798508,
+          "raw_max": 0.020928939020683674,
+          "worst_headroom_pct": 16.87,
+          "headroom_pct": 20.55
+        },
+        "jac_det_mae": {
+          "mean": 0.036540956857303776,
+          "threshold": 0.0445,
+          "worst": 0.051156241446733475,
+          "ceiling": 0.0639,
+          "raw_max": 0.051156241446733475,
+          "worst_headroom_pct": 19.94,
+          "headroom_pct": 17.89
+        }
+      },
+      "failures": []
+    },
+    {
+      "id": "determinism_and_edge_queries",
+      "family": "anti_bypass_determinism_resources",
+      "passed": false,
+      "elapsed_sec": 13.349,
+      "error": "AssertionError: FFD probe failed in determinism check"
+    },
+    {
+      "id": "anti_bypass_and_memory_budget",
+      "family": "anti_bypass_determinism_resources",
+      "passed": false,
+      "elapsed_sec": 0.0,
+      "metrics": {
+        "peak_subprocess_rss_gib": 2.196,
+        "eval_peak_vram_gib": 0.192,
+        "cli_peak_vram_gib": 0.1,
+        "total_mem_est_gib": 2.389,
+        "ffd_all_ok": false
+      },
+      "failures": [
+        "Not all 12 regimes passed FFD anti-bypass probe"
+      ]
+    }
+  ]
+}

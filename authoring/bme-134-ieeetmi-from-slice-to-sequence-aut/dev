@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+A=$PWD
+id=${A##*/}
+T=$(realpath "../../tasks/$id")
+tag=bmebench-a-$id:dev
+if [[ "$1" == build ]]; then
+    docker build -t "$tag" "$T/environment"
+    exit
+fi
+exec docker run --rm --network none --memory 3g --memory-swap 3g --cpus 2 \
+    -v "$T/tests:/tests:ro" -v "$T/solution:/solution:ro" -v "$A/a-controls:/controls:ro" \
+    "$tag" bash -ec "$*"

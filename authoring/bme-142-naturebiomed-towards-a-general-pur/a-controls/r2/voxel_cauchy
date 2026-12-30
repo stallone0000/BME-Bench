@@ -1,0 +1,17 @@
+#!/bin/bash
+# Matched coupled estimator, classical robust M-estimation at the voxel level.
+set -eu
+bash /solution/solve.sh
+cd /workspace
+python3 - <<'PY'
+from pathlib import Path
+p = Path('inverse.py')
+s = p.read_text()
+i = s.index('            # Large coherent')
+j = s.index('            cols = self.cols', i)
+s = s[:i]+'''            # Use the common MAD to set the initial scale, then the calibrated SD.
+            scale = max(1.,best*.65) if it<2 else 1.
+            weight = 1/((scale*sd)**2*(1+(z/(2.385*scale))**2))
+'''+s[j:]
+p.write_text(s)
+PY

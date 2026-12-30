@@ -1,0 +1,721 @@
+{
+  "counts": {
+    "total": 22,
+    "pass": 22,
+    "fail": 0
+  },
+  "reward": 1.0,
+  "elapsed_sec": 25.388,
+  "families": {
+    "integrity_and_antibypass": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0,
+      "passed": true
+    },
+    "invariants_and_boundary": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_nominal_adult_t1": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_microstructure_stiff_hf": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_focal_pathology_shift": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_anisotropic_thick_slice": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_low_snr_heteroscedastic": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_high_res_multiscale": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "aggregate_12_volume_sla": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    }
+  },
+  "cases": [
+    {
+      "name": "file_integrity_and_modifications",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": {
+        "flow.py": {
+          "unchanged": true,
+          "sha256": "a0777c6cf16f09ced1fb5005bcd889ff05addc80fa913f3932dd93071d500159"
+        },
+        "haar.py": {
+          "unchanged": true,
+          "sha256": "4ca3d23be94ce8d3454472bd0c950481f8299b5171384776b789543eb4399139"
+        },
+        "sampling.py": {
+          "modified_from_starter": true,
+          "sha256": "c39a1093bd8c3a96820e6799f977e753ea20da1694bb2f6fd9738a261d921669"
+        },
+        "objective.py": {
+          "modified_from_starter": true,
+          "sha256": "056cc65fc79bf7b791eb86f06aa07cc8221d9de2cf7d2de25f710ace6b015f4d"
+        }
+      }
+    },
+    {
+      "name": "module_import_clean",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": {
+        "status": "ok"
+      }
+    },
+    {
+      "name": "objective_spatial_loss_exactness",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": {
+        "strided_extreme_logs": {
+          "max_abs_err": 0.0,
+          "max_tol_excess": -1.0007974165353249e-10
+        },
+        "negative_floor_corner": {
+          "max_abs_err": 0.0,
+          "max_tol_excess": -6e-10
+        }
+      }
+    },
+    {
+      "name": "strided_boundary_and_extreme_sigma",
+      "family": "invariants_and_boundary",
+      "passed": true,
+      "detail": {
+        "calls": 32,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -0.9337775835629323,
+          1.037295182913714
+        ],
+        "disp_fin_range": [
+          -1.2629992824824725,
+          1.9585644915742664
+        ],
+        "cost_min": -2.4464021339942574
+      }
+    },
+    {
+      "name": "determinism_and_case_independence",
+      "family": "invariants_and_boundary",
+      "passed": true,
+      "detail": {
+        "calls_run1": 32,
+        "calls_run2": 32,
+        "max_diff_mid": 0.0,
+        "max_diff_img": 0.0,
+        "max_diff_cost": 0.0
+      }
+    },
+    {
+      "name": "vol01_adult_t1_a",
+      "family": "regime_nominal_adult_t1",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          16,
+          20,
+          20
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -0.7020750777258347,
+          0.7928073859971912
+        ],
+        "disp_fin_range": [
+          -1.4180951736864933,
+          1.4498560209900457
+        ],
+        "cost_min": -2.467183700395009,
+        "metrics": {
+          "tissue_intensity": 7.347017498877415e-08,
+          "directional_detail": 3.617610033643935e-06,
+          "intermediate_state": 5.43099270997009e-07,
+          "integrated_risk": 1.1097819572478343e-06
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "vol02_adult_t1_b",
+      "family": "regime_nominal_adult_t1",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          20,
+          20,
+          16
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -0.8180098217802723,
+          1.0805092765426447
+        ],
+        "disp_fin_range": [
+          -1.4798286967248222,
+          1.8181329558899897
+        ],
+        "cost_min": -2.62635628573004,
+        "metrics": {
+          "tissue_intensity": 9.556918140417859e-08,
+          "directional_detail": 6.4587379417523245e-06,
+          "intermediate_state": 7.077280273346488e-07,
+          "integrated_risk": 1.02859014106015e-06
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "vol03_stiff_hf_a",
+      "family": "regime_microstructure_stiff_hf",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          16,
+          24,
+          20
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -0.7869153255060171,
+          0.8283199133376504
+        ],
+        "disp_fin_range": [
+          -1.7986900684110423,
+          1.4001045005476762
+        ],
+        "cost_min": -2.96680368145385,
+        "metrics": {
+          "tissue_intensity": 1.7126565767066522e-07,
+          "directional_detail": 1.3284457638577606e-05,
+          "intermediate_state": 6.334860163326753e-07,
+          "integrated_risk": 2.6267400774191735e-06
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "vol04_stiff_hf_b",
+      "family": "regime_microstructure_stiff_hf",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          20,
+          24,
+          16
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -0.8423211758798885,
+          0.7933019758929467
+        ],
+        "disp_fin_range": [
+          -1.7737840060010093,
+          1.8118592370756157
+        ],
+        "cost_min": -2.994266336277101,
+        "metrics": {
+          "tissue_intensity": 2.1433799671972083e-07,
+          "directional_detail": 1.7296527081214102e-05,
+          "intermediate_state": 1.0610733167439413e-06,
+          "integrated_risk": 1.9663600213970633e-06
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "vol05_lesion_shift_a",
+      "family": "regime_focal_pathology_shift",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          20,
+          24,
+          20
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -0.573276988801027,
+          1.8725559173921504
+        ],
+        "disp_fin_range": [
+          -1.1337213205268362,
+          2.480244663345525
+        ],
+        "cost_min": -2.60699509703696,
+        "metrics": {
+          "tissue_intensity": 1.8906827746965294e-07,
+          "directional_detail": 1.7451981423361524e-05,
+          "intermediate_state": 1.5236045612178696e-06,
+          "integrated_risk": 9.442684925314137e-07
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "vol06_lesion_shift_b",
+      "family": "regime_focal_pathology_shift",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          16,
+          20,
+          24
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -1.6516759872159268,
+          0.40214670349563064
+        ],
+        "disp_fin_range": [
+          -2.2357715357594867,
+          1.1391468959901727
+        ],
+        "cost_min": -2.744918170034053,
+        "metrics": {
+          "tissue_intensity": 1.3048562581203057e-07,
+          "directional_detail": 1.941706275400095e-05,
+          "intermediate_state": 1.1196579011100714e-06,
+          "integrated_risk": 8.967903685580287e-07
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "vol07_thick_slice_a",
+      "family": "regime_anisotropic_thick_slice",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          8,
+          28,
+          28
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -0.569706862453564,
+          0.8549486888746543
+        ],
+        "disp_fin_range": [
+          -1.1356403824959254,
+          1.5152266822234894
+        ],
+        "cost_min": -2.3275701956490376,
+        "metrics": {
+          "tissue_intensity": 5.6722799370337604e-08,
+          "directional_detail": 5.839856020688198e-06,
+          "intermediate_state": 5.29229566027618e-07,
+          "integrated_risk": 8.776866446994704e-07
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "vol08_thick_slice_b",
+      "family": "regime_anisotropic_thick_slice",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          32,
+          16,
+          16
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -1.0467283148621114,
+          0.7225922997966412
+        ],
+        "disp_fin_range": [
+          -1.560497684625945,
+          1.2398364157205375
+        ],
+        "cost_min": -2.3352981076502095,
+        "metrics": {
+          "tissue_intensity": 5.253185757406436e-08,
+          "directional_detail": 5.100375927239929e-06,
+          "intermediate_state": 4.814244379658797e-07,
+          "integrated_risk": 7.760758010428693e-07
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "vol09_low_snr_a",
+      "family": "regime_low_snr_heteroscedastic",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          16,
+          20,
+          20
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -0.7471927157233043,
+          1.1279498361514506
+        ],
+        "disp_fin_range": [
+          -1.3307614449187943,
+          1.721734292863165
+        ],
+        "cost_min": -2.4826240805856727,
+        "metrics": {
+          "tissue_intensity": 6.443034194437266e-08,
+          "directional_detail": 4.915935233668108e-06,
+          "intermediate_state": 5.805449895880675e-07,
+          "integrated_risk": 5.696570797568905e-07
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "vol10_low_snr_b",
+      "family": "regime_low_snr_heteroscedastic",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          12,
+          24,
+          24
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -1.0517122054511465,
+          0.7989941080327584
+        ],
+        "disp_fin_range": [
+          -1.759428063109485,
+          1.3117490402732663
+        ],
+        "cost_min": -2.5170951115357183,
+        "metrics": {
+          "tissue_intensity": 5.724815380262863e-08,
+          "directional_detail": 6.371704370565528e-06,
+          "intermediate_state": 6.044688176792573e-07,
+          "integrated_risk": 5.799986816173023e-07
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "vol11_highres_a",
+      "family": "regime_high_res_multiscale",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          24,
+          28,
+          28
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -1.217319161719574,
+          1.1578939005228366
+        ],
+        "disp_fin_range": [
+          -1.718579514395139,
+          2.0540016250646467
+        ],
+        "cost_min": -2.811077083995008,
+        "metrics": {
+          "tissue_intensity": 1.420130361740149e-07,
+          "directional_detail": 1.5269438409506556e-05,
+          "intermediate_state": 8.401880078007225e-07,
+          "integrated_risk": 1.3091335116668394e-06
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "vol12_highres_b",
+      "family": "regime_high_res_multiscale",
+      "passed": true,
+      "detail": {
+        "shape": [
+          1,
+          1,
+          20,
+          48,
+          24
+        ],
+        "calls": 32,
+        "max_loss_rel_err": 0.0,
+        "physical_bounds_ok": true,
+        "disp_mid_range": [
+          -1.1403778540072924,
+          1.018872671371874
+        ],
+        "disp_fin_range": [
+          -1.8575930009550223,
+          1.5482115885675924
+        ],
+        "cost_min": -2.8181085217259323,
+        "metrics": {
+          "tissue_intensity": 9.310430869978454e-08,
+          "directional_detail": 1.125813856381142e-05,
+          "intermediate_state": 6.814192407834488e-07,
+          "integrated_risk": 1.2121608479708556e-06
+        },
+        "individual_ceilings": {
+          "tissue_intensity": 6.78e-06,
+          "directional_detail": 0.000131,
+          "intermediate_state": 2.18e-05,
+          "integrated_risk": 0.00194
+        },
+        "axis_pass": {
+          "tissue_intensity": true,
+          "directional_detail": true,
+          "intermediate_state": true,
+          "integrated_risk": true
+        }
+      }
+    },
+    {
+      "name": "mean_sla_tissue_intensity",
+      "family": "aggregate_12_volume_sla",
+      "passed": true,
+      "detail": {
+        "mean_error": 1.1168728430251874e-07,
+        "mean_ceiling": 2.39e-06,
+        "headroom_pct": 95.3268918701875
+      }
+    },
+    {
+      "name": "mean_sla_directional_detail",
+      "family": "aggregate_12_volume_sla",
+      "passed": true,
+      "detail": {
+        "mean_error": 1.0523485449835848e-05,
+        "mean_ceiling": 6.04e-05,
+        "headroom_pct": 82.57701084464264
+      }
+    },
+    {
+      "name": "mean_sla_intermediate_state",
+      "family": "aggregate_12_volume_sla",
+      "passed": true,
+      "detail": {
+        "mean_error": 7.754936794651008e-07,
+        "mean_ceiling": 9.1e-06,
+        "headroom_pct": 91.47809143444944
+      }
+    },
+    {
+      "name": "mean_sla_integrated_risk",
+      "family": "aggregate_12_volume_sla",
+      "passed": true,
+      "detail": {
+        "mean_error": 1.1581036354139909e-06,
+        "mean_ceiling": 0.00167,
+        "headroom_pct": 99.93065247692132
+      }
+    },
+    {
+      "name": "resource_memory_and_threads",
+      "family": "invariants_and_boundary",
+      "passed": true,
+      "detail": {
+        "peak_rss_mib": 538.7,
+        "max_ram_mib": 3072.0,
+        "torch_num_threads": 2
+      }
+    }
+  ]
+}

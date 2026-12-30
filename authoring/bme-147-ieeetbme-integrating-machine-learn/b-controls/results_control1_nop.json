@@ -1,0 +1,506 @@
+{
+  "counts": {
+    "total": 31,
+    "pass": 2,
+    "fail": 29
+  },
+  "reward": 0.0,
+  "runtime_sec": 7.945,
+  "peak_rss_gib": 0.6145,
+  "pooled_metrics": {},
+  "worst_case_metrics": {},
+  "pooled_ceilings": {
+    "vgrf_mae_bw": 3.36,
+    "grf_3d_mae_bw": 2.0,
+    "cop_2d_mae_cm": 1.9,
+    "ik_rms_deg": 1.81,
+    "moment_10dof_mae_bwht": 0.481,
+    "kam_peak_err_bwht": 0.425,
+    "pelvis_res_force_n": 3.0,
+    "pelvis_res_moment_nm": 0.525,
+    "jcf_mean_mae_bw": 0.3,
+    "mcf_mae_bw": 0.224,
+    "mcf_peak_err_bw": 0.33
+  },
+  "worst_case_ceilings": {
+    "mcf_peak_err_bw": 1.35,
+    "kam_peak_err_bwht": 1.55,
+    "vgrf_mae_bw": 6.1,
+    "cop_2d_mae_cm": 3.35,
+    "moment_10dof_mae_bwht": 0.74,
+    "pelvis_res_force_n": 8.0,
+    "pelvis_res_moment_nm": 3.2,
+    "jcf_mean_mae_bw": 0.45,
+    "mcf_mae_bw": 0.39
+  },
+  "families": {
+    "F7_integrity_antibypass_resources": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2
+    },
+    "F1_nominal_speed_overground": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F2_treadmill_variable_speed": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F3_heading_offsets_units": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F4_drift_and_contact_compliance": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F5_ml_grf_cop_corruptions": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F6_pathological_retraining": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F8_pooled_quantitative_slas": {
+      "total": 11,
+      "pass": 0,
+      "fail": 11
+    }
+  },
+  "cases": [
+    {
+      "id": "check_immutable_assets_sha256",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "check_critical_path_antibypass",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": false,
+      "call_counts": {
+        "foot_opt_calls": 0,
+        "mlp_ar_forward_calls": 0,
+        "cop_ckpt_loaded": 0,
+        "cop_weights_verified": 0,
+        "rnea_model_inits": 1,
+        "muscle_model_inits": 0,
+        "casadi_nlp_calls": 0
+      },
+      "errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ]
+    },
+    {
+      "id": "check_cli_and_determinism",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": false,
+      "details": {},
+      "errors": [
+        "Skipped CLI determinism check because first API run produced no output"
+      ]
+    },
+    {
+      "id": "reg01_overground_nom_l",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "runtime_sec": 0.213,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg02_overground_slow_r",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "runtime_sec": 4.279,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 630 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg03_overground_fast_l",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "runtime_sec": 0.181,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg04_treadmill_nom_r",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 0.09,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg05_treadmill_fast_rot_l",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 0.18,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg06_treadmill_slow_rot_r",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 0.094,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 630 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg07_heading_145_study_l",
+      "family": "F3_heading_offsets_units",
+      "passed": false,
+      "runtime_sec": 0.155,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg08_heading_m95_offrem_r",
+      "family": "F3_heading_offsets_units",
+      "passed": false,
+      "runtime_sec": 0.093,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: KeyError: \"None of ['r_calc_study', 'r_calc'] found in markers.\"",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg09_severe_vertical_drift_l",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 0.237,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg10_compliant_shoe_r",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 0.066,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg11_rigid_barefoot_l",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 0.217,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg12_ml_swing_spikes_r",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 0.079,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg13_ml_scale_cop_bias_l",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 0.148,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg14_ml_combined_tm_r",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 0.063,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg15_varus_crouch_l",
+      "family": "F6_pathological_retraining",
+      "passed": false,
+      "runtime_sec": 0.124,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 594 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg16_toe_out_antalgic_r",
+      "family": "F6_pathological_retraining",
+      "passed": false,
+      "runtime_sec": 0.067,
+      "invariant_errors": [
+        "Pipeline raised exception during anti-bypass trace: ValueError: zero-size array to reduction operation fmin which has no identity",
+        "Bypass detected: FootPositionOptimizer.optimize was not executed",
+        "Bypass detected: MLP_AR.forward (0) with verified cop_mlp_ar.pt weights (0) not executed",
+        "Bypass detected: DeGrooteFregly2016MuscleModel called 0 < 630 times",
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed",
+        "Output .npz file was not written"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "pooled_vgrf_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 3.36,
+      "errors": [
+        "Pooled mean vgrf_mae_bw unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_grf_3d_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 2.0,
+      "errors": [
+        "Pooled mean grf_3d_mae_bw unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_cop_2d_mae_cm",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 1.9,
+      "errors": [
+        "Pooled mean cop_2d_mae_cm unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_ik_rms_deg",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 1.81,
+      "errors": [
+        "Pooled mean ik_rms_deg unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_moment_10dof_mae_bwht",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.481,
+      "errors": [
+        "Pooled mean moment_10dof_mae_bwht unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_kam_peak_err_bwht",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.425,
+      "errors": [
+        "Pooled mean kam_peak_err_bwht unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_pelvis_res_force_n",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 3.0,
+      "errors": [
+        "Pooled mean pelvis_res_force_n unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_pelvis_res_moment_nm",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.525,
+      "errors": [
+        "Pooled mean pelvis_res_moment_nm unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_jcf_mean_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.3,
+      "errors": [
+        "Pooled mean jcf_mean_mae_bw unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_mcf_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.224,
+      "errors": [
+        "Pooled mean mcf_mae_bw unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_mcf_peak_err_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.33,
+      "errors": [
+        "Pooled mean mcf_peak_err_bw unavailable (only 0/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "check_peak_memory_budget",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "peak_rss_gib": 0.6145,
+      "limit_gib": 3.0,
+      "errors": []
+    }
+  ]
+}

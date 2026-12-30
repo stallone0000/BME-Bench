@@ -1,0 +1,31 @@
+tensor([[ 0.,  0.,  2.],
+        [ 0.,  0., -2.]], device='cuda:0')
+operators.py: OK
+local.cu: OK
+pyramid.py: OK
+/usr/local/lib/local.so: OK
+Traceback (most recent call last):
+  File "/tests/worker.py", line 29, in <module>
+    field = pyramid.register(pair,tuple(spacing),audit=True)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/pyramid.py", line 44, in register
+    q, k, bias = project(*args)
+                 ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/projection.py", line 15, in forward
+    raise NotImplementedError("complete the paired projection")
+NotImplementedError: complete the paired projection
+0.0
+856797184
+
+real	0m6.003s
+user	0m0.009s
+sys	0m0.013s

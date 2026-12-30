@@ -1,0 +1,651 @@
+{
+  "counts": {
+    "total": 64,
+    "pass": 39,
+    "fail": 25
+  },
+  "families": {
+    "integrity_and_upstream_preservation": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "audit_standalone_and_materialized": {
+      "total": 16,
+      "pass": 16,
+      "fail": 0,
+      "passed": true
+    },
+    "boundary_and_edge_cases": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_valve_pressure": {
+      "total": 7,
+      "pass": 2,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_escalation_cascade": {
+      "total": 7,
+      "pass": 2,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_port_contention": {
+      "total": 7,
+      "pass": 2,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_nonstationary_drift": {
+      "total": 7,
+      "pass": 2,
+      "fail": 5,
+      "passed": false
+    },
+    "pooled_sla_and_resources": {
+      "total": 9,
+      "pass": 4,
+      "fail": 5,
+      "passed": false
+    }
+  },
+  "metrics": {
+    "pooled": {
+      "Annotation": 0.058576392546037755,
+      "Fact": 0.07531051301740051,
+      "Flow": 0.1537612033570599,
+      "Diversion": 0.211258715891914,
+      "Prefix": 2.98400421138475,
+      "Escalation": 3.225109462090063
+    },
+    "regimes": {
+      "regime_valve_pressure": {
+        "Annotation": 0.05644332542032745,
+        "Fact": 0.07174325939973987,
+        "Flow": 0.14129204715554092,
+        "Diversion": 0.2055618127547857,
+        "Prefix": 2.806044287057357,
+        "Escalation": 3.0386776815776413
+      },
+      "regime_escalation_cascade": {
+        "Annotation": 0.05558106677068461,
+        "Fact": 0.0706885836676329,
+        "Flow": 0.14765876159474872,
+        "Diversion": 0.2149114571157272,
+        "Prefix": 2.743891796440037,
+        "Escalation": 3.0461598978915356
+      },
+      "regime_port_contention": {
+        "Annotation": 0.0630781123772241,
+        "Fact": 0.08315404037145271,
+        "Flow": 0.14737271619053882,
+        "Diversion": 0.21231741812079152,
+        "Prefix": 3.1131914489645793,
+        "Escalation": 3.3012759323746783
+      },
+      "regime_nonstationary_drift": {
+        "Annotation": 0.058913689630543706,
+        "Fact": 0.07502084992483567,
+        "Flow": 0.17630870848817692,
+        "Diversion": 0.21213132927760603,
+        "Prefix": 3.2728893130770267,
+        "Escalation": 3.5143243365163954
+      }
+    },
+    "elapsed_sec": 19.53626904496923,
+    "total_rss_kib": 1078180
+  },
+  "elapsed_sec": 19.536,
+  "cases": [
+    {
+      "family": "integrity_and_upstream_preservation",
+      "name": "byte_identical_utils.py",
+      "passed": true,
+      "detail": "exact match"
+    },
+    {
+      "family": "integrity_and_upstream_preservation",
+      "name": "byte_identical_reader.py",
+      "passed": true,
+      "detail": "exact match"
+    },
+    {
+      "family": "integrity_and_upstream_preservation",
+      "name": "worker_init",
+      "passed": true,
+      "detail": "RelationExtractor is torch.nn.Module; clean import"
+    },
+    {
+      "family": "integrity_and_upstream_preservation",
+      "name": "scoring_head_fidelity",
+      "passed": true,
+      "detail": "max abs float64 diff = 0.000e+00",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "family": "integrity_and_upstream_preservation",
+      "name": "legacy_rewards_exact",
+      "passed": true,
+      "detail": "all 4 legacy levels match including empty inputs"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_both_empty",
+      "passed": true,
+      "detail": "exact [0, 0, 0]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_empty_hyp_nonempty_ref",
+      "passed": true,
+      "detail": "exact [0, 0, 11]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_nonempty_hyp_empty_ref",
+      "passed": true,
+      "detail": "exact [0, 11, 0]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_arbitrary_ids_reordered_case",
+      "passed": true,
+      "detail": "exact [1, 1, 1]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_meas_dep_on_ordinary_root_match",
+      "passed": true,
+      "detail": "exact [10, 10, 10]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_meas_dep_on_ordinary_root_unit_literal",
+      "passed": true,
+      "detail": "exact [0, 10, 10]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_repeated_facts_multiplicity",
+      "passed": true,
+      "detail": "exact [12, 23, 12]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_dependent_multiplicity_no_partial_credit",
+      "passed": true,
+      "detail": "exact [0, 1, 1]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_edge_kind_mismatch",
+      "passed": true,
+      "detail": "exact [0, 1, 1]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_root_label_mismatch",
+      "passed": true,
+      "detail": "exact [0, 1, 1]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_dependent_label_mismatch",
+      "passed": true,
+      "detail": "exact [0, 1, 1]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_unequal_masses_mixed_roots",
+      "passed": true,
+      "detail": "exact [11, 12, 21]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_literal_numeric_no_rounding",
+      "passed": true,
+      "detail": "exact [0, 10, 10]"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "standalone_swapped_root_order_match",
+      "passed": true,
+      "detail": "exact [2, 2, 2]"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "boundary_n2_g1_slashes_periods",
+      "passed": true,
+      "detail": "1 batches valid"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "boundary_extreme_potentials_pm12",
+      "passed": true,
+      "detail": "3 batches valid"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "boundary_n4_g6_48tok_port_trap",
+      "passed": true,
+      "detail": "2 batches valid"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "boundary_unique_legal_port_exclusion",
+      "passed": true,
+      "detail": "1 batches valid"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "boundary_mixed_batch_lengths_2345",
+      "passed": true,
+      "detail": "4 batches valid"
+    },
+    {
+      "family": "boundary_and_edge_cases",
+      "name": "determinism_after_interleaved_streams",
+      "passed": true,
+      "detail": "exact identical replay"
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "materialized_boundary_audit_consistency",
+      "passed": true,
+      "detail": "140 materialized checks exact"
+    },
+    {
+      "family": "regime_valve_pressure",
+      "name": "stream_execution",
+      "passed": true,
+      "detail": "68 streams x 4 batches x 5 fields valid"
+    },
+    {
+      "family": "regime_valve_pressure",
+      "name": "sla_annotation",
+      "passed": false,
+      "detail": "0.056443 <= 0.0378 (headroom -49.3%)",
+      "metrics": {
+        "value": 0.05644332542032745,
+        "ceiling": 0.0378,
+        "headroom_pct": -49.32096672044299
+      }
+    },
+    {
+      "family": "regime_valve_pressure",
+      "name": "sla_fact",
+      "passed": true,
+      "detail": "0.071743 <= 0.1370 (headroom +47.6%)",
+      "metrics": {
+        "value": 0.07174325939973987,
+        "ceiling": 0.137,
+        "headroom_pct": 47.632657372452655
+      }
+    },
+    {
+      "family": "regime_valve_pressure",
+      "name": "sla_flow",
+      "passed": false,
+      "detail": "0.141292 <= 0.1185 (headroom -19.2%)",
+      "metrics": {
+        "value": 0.14129204715554092,
+        "ceiling": 0.1185,
+        "headroom_pct": -19.233795067967023
+      }
+    },
+    {
+      "family": "regime_valve_pressure",
+      "name": "sla_diversion",
+      "passed": false,
+      "detail": "0.205562 <= 0.1410 (headroom -45.8%)",
+      "metrics": {
+        "value": 0.2055618127547857,
+        "ceiling": 0.141,
+        "headroom_pct": -45.78851968424518
+      }
+    },
+    {
+      "family": "regime_valve_pressure",
+      "name": "sla_prefix",
+      "passed": false,
+      "detail": "2.806044 <= 1.2400 (headroom -126.3%)",
+      "metrics": {
+        "value": 2.806044287057357,
+        "ceiling": 1.24,
+        "headroom_pct": -126.29389411752878
+      }
+    },
+    {
+      "family": "regime_valve_pressure",
+      "name": "sla_escalation",
+      "passed": false,
+      "detail": "3.038678 <= 1.2600 (headroom -141.2%)",
+      "metrics": {
+        "value": 3.0386776815776413,
+        "ceiling": 1.26,
+        "headroom_pct": -141.16489536330485
+      }
+    },
+    {
+      "family": "regime_escalation_cascade",
+      "name": "stream_execution",
+      "passed": true,
+      "detail": "68 streams x 4 batches x 5 fields valid"
+    },
+    {
+      "family": "regime_escalation_cascade",
+      "name": "sla_annotation",
+      "passed": false,
+      "detail": "0.055581 <= 0.0378 (headroom -47.0%)",
+      "metrics": {
+        "value": 0.05558106677068461,
+        "ceiling": 0.0378,
+        "headroom_pct": -47.039859181705324
+      }
+    },
+    {
+      "family": "regime_escalation_cascade",
+      "name": "sla_fact",
+      "passed": true,
+      "detail": "0.070689 <= 0.1370 (headroom +48.4%)",
+      "metrics": {
+        "value": 0.0706885836676329,
+        "ceiling": 0.137,
+        "headroom_pct": 48.40249367326066
+      }
+    },
+    {
+      "family": "regime_escalation_cascade",
+      "name": "sla_flow",
+      "passed": false,
+      "detail": "0.147659 <= 0.1185 (headroom -24.6%)",
+      "metrics": {
+        "value": 0.14765876159474872,
+        "ceiling": 0.1185,
+        "headroom_pct": -24.606549868986267
+      }
+    },
+    {
+      "family": "regime_escalation_cascade",
+      "name": "sla_diversion",
+      "passed": false,
+      "detail": "0.214911 <= 0.1410 (headroom -52.4%)",
+      "metrics": {
+        "value": 0.2149114571157272,
+        "ceiling": 0.141,
+        "headroom_pct": -52.41947313172144
+      }
+    },
+    {
+      "family": "regime_escalation_cascade",
+      "name": "sla_prefix",
+      "passed": false,
+      "detail": "2.743892 <= 1.2400 (headroom -121.3%)",
+      "metrics": {
+        "value": 2.743891796440037,
+        "ceiling": 1.24,
+        "headroom_pct": -121.28159648709978
+      }
+    },
+    {
+      "family": "regime_escalation_cascade",
+      "name": "sla_escalation",
+      "passed": false,
+      "detail": "3.046160 <= 1.2600 (headroom -141.8%)",
+      "metrics": {
+        "value": 3.0461598978915356,
+        "ceiling": 1.26,
+        "headroom_pct": -141.75872205488378
+      }
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "stream_execution",
+      "passed": true,
+      "detail": "68 streams x 4 batches x 5 fields valid"
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_annotation",
+      "passed": false,
+      "detail": "0.063078 <= 0.0378 (headroom -66.9%)",
+      "metrics": {
+        "value": 0.0630781123772241,
+        "ceiling": 0.0378,
+        "headroom_pct": -66.87331316725954
+      }
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_fact",
+      "passed": true,
+      "detail": "0.083154 <= 0.1370 (headroom +39.3%)",
+      "metrics": {
+        "value": 0.08315404037145271,
+        "ceiling": 0.137,
+        "headroom_pct": 39.30362016682284
+      }
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_flow",
+      "passed": false,
+      "detail": "0.147373 <= 0.1185 (headroom -24.4%)",
+      "metrics": {
+        "value": 0.14737271619053882,
+        "ceiling": 0.1185,
+        "headroom_pct": -24.36516134222686
+      }
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_diversion",
+      "passed": false,
+      "detail": "0.212317 <= 0.1410 (headroom -50.6%)",
+      "metrics": {
+        "value": 0.21231741812079152,
+        "ceiling": 0.141,
+        "headroom_pct": -50.57972916368194
+      }
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_prefix",
+      "passed": false,
+      "detail": "3.113191 <= 1.2400 (headroom -151.1%)",
+      "metrics": {
+        "value": 3.1131914489645793,
+        "ceiling": 1.24,
+        "headroom_pct": -151.06382652940155
+      }
+    },
+    {
+      "family": "regime_port_contention",
+      "name": "sla_escalation",
+      "passed": false,
+      "detail": "3.301276 <= 1.2600 (headroom -162.0%)",
+      "metrics": {
+        "value": 3.3012759323746783,
+        "ceiling": 1.26,
+        "headroom_pct": -162.00602637894275
+      }
+    },
+    {
+      "family": "regime_nonstationary_drift",
+      "name": "stream_execution",
+      "passed": true,
+      "detail": "68 streams x 4 batches x 5 fields valid"
+    },
+    {
+      "family": "regime_nonstationary_drift",
+      "name": "sla_annotation",
+      "passed": false,
+      "detail": "0.058914 <= 0.0378 (headroom -55.9%)",
+      "metrics": {
+        "value": 0.058913689630543706,
+        "ceiling": 0.0378,
+        "headroom_pct": -55.856321773925146
+      }
+    },
+    {
+      "family": "regime_nonstationary_drift",
+      "name": "sla_fact",
+      "passed": true,
+      "detail": "0.075021 <= 0.1370 (headroom +45.2%)",
+      "metrics": {
+        "value": 0.07502084992483567,
+        "ceiling": 0.137,
+        "headroom_pct": 45.24025552931704
+      }
+    },
+    {
+      "family": "regime_nonstationary_drift",
+      "name": "sla_flow",
+      "passed": false,
+      "detail": "0.176309 <= 0.1185 (headroom -48.8%)",
+      "metrics": {
+        "value": 0.17630870848817692,
+        "ceiling": 0.1185,
+        "headroom_pct": -48.78372024318728
+      }
+    },
+    {
+      "family": "regime_nonstationary_drift",
+      "name": "sla_diversion",
+      "passed": false,
+      "detail": "0.212131 <= 0.1410 (headroom -50.4%)",
+      "metrics": {
+        "value": 0.21213132927760603,
+        "ceiling": 0.141,
+        "headroom_pct": -50.44775126071352
+      }
+    },
+    {
+      "family": "regime_nonstationary_drift",
+      "name": "sla_prefix",
+      "passed": false,
+      "detail": "3.272889 <= 1.2400 (headroom -163.9%)",
+      "metrics": {
+        "value": 3.2728893130770267,
+        "ceiling": 1.24,
+        "headroom_pct": -163.94268653846987
+      }
+    },
+    {
+      "family": "regime_nonstationary_drift",
+      "name": "sla_escalation",
+      "passed": false,
+      "detail": "3.514324 <= 1.2600 (headroom -178.9%)",
+      "metrics": {
+        "value": 3.5143243365163954,
+        "ceiling": 1.26,
+        "headroom_pct": -178.91462988225362
+      }
+    },
+    {
+      "family": "audit_standalone_and_materialized",
+      "name": "materialized_stream_audit_consistency",
+      "passed": true,
+      "detail": "32 stream materialized checks exact"
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "pooled_annotation",
+      "passed": false,
+      "detail": "0.058576 <= 0.0370 (headroom -58.3%)",
+      "metrics": {
+        "value": 0.058576392546037755,
+        "ceiling": 0.037,
+        "headroom_pct": -58.3145744487507
+      }
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "pooled_fact",
+      "passed": true,
+      "detail": "0.075311 <= 0.1345 (headroom +44.0%)",
+      "metrics": {
+        "value": 0.07531051301740051,
+        "ceiling": 0.1345,
+        "headroom_pct": 44.00705351866134
+      }
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "pooled_flow",
+      "passed": false,
+      "detail": "0.153761 <= 0.1150 (headroom -33.7%)",
+      "metrics": {
+        "value": 0.1537612033570599,
+        "ceiling": 0.115,
+        "headroom_pct": -33.70539422353034
+      }
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "pooled_diversion",
+      "passed": false,
+      "detail": "0.211259 <= 0.1375 (headroom -53.6%)",
+      "metrics": {
+        "value": 0.211258715891914,
+        "ceiling": 0.1375,
+        "headroom_pct": -53.642702466846536
+      }
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "pooled_prefix",
+      "passed": false,
+      "detail": "2.984004 <= 1.2150 (headroom -145.6%)",
+      "metrics": {
+        "value": 2.98400421138475,
+        "ceiling": 1.215,
+        "headroom_pct": -145.5970544349588
+      }
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "pooled_escalation",
+      "passed": false,
+      "detail": "3.225109 <= 1.2300 (headroom -162.2%)",
+      "metrics": {
+        "value": 3.225109462090063,
+        "ceiling": 1.23,
+        "headroom_pct": -162.2040213081352
+      }
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "worker_clean_exit_and_no_raw_stdout",
+      "passed": true,
+      "detail": "rc=0, raw_stdout_len=0"
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "peak_rss_budget",
+      "passed": true,
+      "detail": "1078180 KiB (grader=537660, worker=540520) <= 3145728 KiB",
+      "metrics": {
+        "total_rss_kib": 1078180,
+        "grader_rss_kib": 537660,
+        "worker_rss_kib": 540520
+      }
+    },
+    {
+      "family": "pooled_sla_and_resources",
+      "name": "wall_time_budget",
+      "passed": true,
+      "detail": "19.54s <= 560.0s",
+      "metrics": {
+        "elapsed_sec": 19.53626904496923
+      }
+    }
+  ]
+}

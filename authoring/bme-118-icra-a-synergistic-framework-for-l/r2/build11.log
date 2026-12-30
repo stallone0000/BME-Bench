@@ -1,0 +1,39 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 479B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/bmebench-base-physics-robotics:arm64
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/4] FROM docker.io/library/bmebench-base-physics-robotics:arm64
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 1.82MB 0.1s done
+#5 DONE 0.2s
+
+#6 [2/4] WORKDIR /workspace
+#6 CACHED
+
+#7 [3/4] COPY . /workspace/
+#7 DONE 0.3s
+
+#8 [4/4] RUN mkdir -p cpp/build /opt/rig && g++ -O3 -std=c++17 -pthread -fPIC -shared -Icpp/include cpp/src/*.cpp -o cpp/build/libwbc.so &&     cp -r wbc cpp coefficients.bin /opt/rig/ && python3 smoke.py
+#8 6.302 interface OK
+#8 DONE 6.5s
+
+#9 exporting to image
+#9 exporting layers
+#9 exporting layers 0.3s done
+#9 writing image sha256:79bd0ad780b11d369696a101ebbbe264d95fb0807f9799c3892328b6e392598d
+#9 writing image sha256:79bd0ad780b11d369696a101ebbbe264d95fb0807f9799c3892328b6e392598d 9.4s done
+#9 naming to docker.io/library/bmebench-a-bme-118-icra-a-synergistic-framework-for-l:r2
+#9 naming to docker.io/library/bmebench-a-bme-118-icra-a-synergistic-framework-for-l:r2 0.1s done
+#9 DONE 9.8s
+sha256:79bd0ad780b11d369696a101ebbbe264d95fb0807f9799c3892328b6e392598d linux/arm64

@@ -1,0 +1,21 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+a=$PWD
+id=${a##*/}
+t=$a/../../tasks/$id
+s=$a/a-controls/$1
+if [[ $1 = oracle ]];then s=$t/solution;fi
+out=$a/repair/$2
+mkdir -p "$out"
+tests=$t/tests
+if [[ ${3:-} = blind ]]; then tests=$a/repair/blind;fi
+docker run --rm --network none --memory 3g --cpus 2 -v "$tests:/suite:ro" -v "$out:/logs/verifier" -v "$s:/solution:ro" -e SEED="${3:-121370}" bmebench-a-$id:dev bash -ec '
+cp -r /suite /tests
+if [[ $SEED = blind ]];then sed -i "s/65534/50121/g" /tests/verify.py; (cd /workspace; sha256sum src/NewtonSolver/NewtonSolver.hpp >>/tests/fixed.sha256; sed -i "4d" /tests/fixed.sha256);else sed -i "s/121370+i/$SEED+i/" /tests/workloads.py;fi
+bash /solution/solve.sh
+start=$SECONDS
+bash /tests/test.sh
+echo $((SECONDS-start)) > /logs/verifier/seconds
+chmod 755 /logs/verifier
+cat /logs/verifier/reward.txt' > "$out/log" 2>&1

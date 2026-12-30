@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+out="$a/runs/r2/$1"
+mkdir -p "$out"
+name="bme165-a2-$1-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
+  --name "$name" --network none --memory=4096m --memory-swap=4096m \
+  -v "$out:/logs/verifier" -v "${TESTDIR:-$t/tests}:/verify:ro" \
+  -v "$a/a-controls/$2:/control:ro" -v "$t/solution:/solution:ro" \
+  bmebench-a-$id:r2 bash -euc '
+  cp -r /verify /tests
+  chmod 700 /tests
+  if [[ "$1" == "oracle" ]]; then bash /solution/solve.sh; else bash /control/install.sh; fi
+  sha256sum motion.py discretize_grid.cpp > /logs/verifier/sources
+  if [[ "$2" != "" ]]; then sed -i "s/^SEED = [0-9]*/SEED = $2/" /tests/phantom_suite.py; fi
+  sha256sum /tests/* > /logs/verifier/tests.sha256
+  bash /tests/test.sh
+  cat /logs/verifier/reward.txt
+  cat /sys/fs/cgroup/memory.peak > /logs/verifier/memory.bytes
+  cat /sys/fs/cgroup/cpu.stat > /logs/verifier/cpu.stat
+' _ "$2" "${3:-}"

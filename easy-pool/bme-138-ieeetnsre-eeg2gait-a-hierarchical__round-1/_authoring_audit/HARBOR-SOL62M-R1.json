@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-138-ieeetnsre-eeg2gait-a-hierarchical",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-30T00:39:02+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-138-ieeetnsre-eeg2ga-r1-a1-1798590287/bme-138-ieeetnsre-eeg2gait-a-hie__Cmpecdx",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 71,
+      "verifier_summary": "true,\n      \"detail\": \"7.9358 <= 12.1500 (headroom=34.7%)\"\n    },\n    {\n      \"family\": \"F8_compound_stress_and_pooled\",\n      \"name\": \"pooled_wf\",\n      \"passed\": true,\n      \"detail\": \"3.2475 <= 4.6700 (headroom=30.5%)\"\n    },\n    {\n      \"family\": \"F8_compound_stress_and_pooled\",\n      \"name\": \"pooled_w1s\",\n      \"passed\": true,\n      \"detail\": \"0.4193 <= 0.6850 (headroom=38.8%)\"\n    },\n    {\n      \"family\": \"F1_integrity_and_antibypass\",\n      \"name\": \"memory_budget_3gib\",\n      \"passed\": true,\n      \"detail\": \"stage1_rss=510.3MiB + stage2_rss=518.3MiB = 1028.5MiB (<= 3072MiB)\"\n    }\n  ]\n}",
+      "command_executions": 48,
+      "reasoning_output_tokens": 14110,
+      "solve_postmortem": "Total completed items: 5 agent messages, 24 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and the two method stubs, then check how the fixed graph connects them before implementing and testing the causal pipeline.\n[msg 2] The contract gives phase and excursion constraints for both legs. I’ll use them to fit the moving sensor model, then invert the fixed graph one row at a time using its known taps and previously recovered rows.\n[msg 3] The smoke test passes. In synthetic bouts with contact faults and dropouts, the graph inversion closely matched the restored motor coefficients. The largest errors came from sensor tracking during bank dropouts, so I’ll test how much weight those sparse frames should carry.\n[msg 4] Prefix truncation and future-row replacement checks passed at seven cuts in a synthetic bout. The joint outputs also stayed within the angle, velocity, and acceleration bounds. Some synthetic dropout cases still exceeded the accuracy ceilings, so I’m comparing tracker settings before settling on the final version.\n[msg 5] Implemented both marked methods and preserved the fixed graph and interfaces.\n\n- `SensorGraph.restore` estimates the nominal motor field and cap displacement online while accounting for missing packets, polarization pops, and degraded contacts. [graph.py](/workspace/graph.py:150)\n- `Trajectory.decode` inverts the fixed graph one sample at a time, applies the bilateral joint atlas, and enforces angle, velocity, and acceleration limits. [trajectory\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la && rg --files'\n  [exit=0] /bin/bash -lc 'cat graph.py trajectory.py smoke.py'\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=0] /bin/bash -lc \"python3 -c 'import scipy, threadpoolctl; print(scipy.__version__,threadpoolctl.__version__)'; env | sort | sed -n '/BLAS\\\\|OMP/p'; ls -a /workspace\"\n  [exit=0] /bin/bash -lc \"cat > /tmp/decode_body <<'EOF'         from scipy.linalg import solve          as_array = lambda value: value.detach().cpu().numpy().astype(np.float64)         kerne\n  [exit=0] /bin/bash -lc \"cat > /tmp/restore_body <<'EOF'         from scipy.linalg import solve          n = len(eeg)         z = np.empty((n, 12))         d = np.empty((n, 2))         if n \n  [exit=0] /bin/bash -lc \"cat > /tmp/check_walk.py <<'PY' import sys,time sys.path.insert(0,'/workspace') from graph import SensorGraph from trajectory import Trajectory import numpy as np fr\n  [exit=0] /bin/bash -lc \"cat > /tmp/diag_walk.py <<'PY' from check_walk import * v=run(int(sys.argv[1]),float(sys.argv[2]),'fault_drop') for k in ['yy','a','dd','d','t','eeg','zz','z','amp',\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('trajectory.py') s=p.read_text().replace('        deep_current = current[:, None] * deep_first\\\\n','''        deep_c\n  [exit=0] /bin/bash -lc \"cp graph.py /tmp/graph_base.py cp trajectory.py /tmp/trajectory_fast.py python3 - <<'PY' from pathlib import Path p=Path('graph.py') s=p.read_text() s=s.replace(''' \n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import sys sys.path.insert(0,'/tmp') from tune_walk import base,disp_accel from pathlib import Path s=disp_accel(base,.00014) s=s.replace('''       \n  [exit=0] /bin/bash -lc \"cp graph.py /tmp/graph_banks.py cat > /tmp/tune_walk.py <<'PY' import sys,contextlib,io,types sys.path.insert(0,'/tmp') import check_walk import numpy as np base=ope\n  [exit=1] /bin/bash -lc \"cat > /tmp/v",
+      "elapsed_sec": 854.76,
+      "job_name": "bme-sol-bme-138-ieeetnsre-eeg2ga-r1-a1-1798590287",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

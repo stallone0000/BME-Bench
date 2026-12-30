@@ -1,0 +1,1 @@
+docker run --rm --network none --cpus 2 --memory 2600m -e PYTHONDONTWRITEBYTECODE=1 -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 -e PYTHONPATH=/src:/sol:/test -v "$T/environment:/src:ro" -v "$T/tests:/test:ro" -v "$T/solution:/sol:ro" -v "$A:/work:ro" -w /work bmebench-base-physics-robotics:arm64 python3 check.py

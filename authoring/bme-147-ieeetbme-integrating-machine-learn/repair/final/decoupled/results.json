@@ -1,0 +1,470 @@
+{
+  "counts": {
+    "total": 31,
+    "pass": 3,
+    "fail": 28
+  },
+  "reward": 0.0,
+  "runtime_sec": 39.701,
+  "peak_rss_gib": 0.7687,
+  "pooled_metrics": {},
+  "worst_case_metrics": {},
+  "pooled_ceilings": {
+    "vgrf_mae_bw": 3.36,
+    "grf_3d_mae_bw": 2.0,
+    "cop_2d_mae_cm": 1.9,
+    "ik_rms_deg": 1.81,
+    "moment_10dof_mae_bwht": 0.481,
+    "kam_peak_err_bwht": 0.425,
+    "pelvis_res_force_n": 3.0,
+    "pelvis_res_moment_nm": 0.525,
+    "jcf_mean_mae_bw": 0.3,
+    "mcf_mae_bw": 0.224,
+    "mcf_peak_err_bw": 0.33
+  },
+  "worst_case_ceilings": {
+    "mcf_peak_err_bw": 1.35,
+    "kam_peak_err_bwht": 1.55,
+    "vgrf_mae_bw": 6.1,
+    "cop_2d_mae_cm": 3.35,
+    "moment_10dof_mae_bwht": 0.74,
+    "pelvis_res_force_n": 8.0,
+    "pelvis_res_moment_nm": 3.2,
+    "jcf_mean_mae_bw": 0.45,
+    "mcf_mae_bw": 0.39
+  },
+  "families": {
+    "F7_integrity_antibypass_resources": {
+      "total": 4,
+      "pass": 3,
+      "fail": 1
+    },
+    "F1_nominal_speed_overground": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F2_treadmill_variable_speed": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F3_heading_offsets_units": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F4_drift_and_contact_compliance": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F5_ml_grf_cop_corruptions": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "F6_pathological_retraining": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F8_pooled_quantitative_slas": {
+      "total": 11,
+      "pass": 0,
+      "fail": 11
+    }
+  },
+  "cases": [
+    {
+      "id": "check_immutable_assets_sha256",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "errors": []
+    },
+    {
+      "id": "check_critical_path_antibypass",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": false,
+      "call_counts": {
+        "foot_opt_calls": 1,
+        "mlp_ar_forward_calls": 163,
+        "cop_ckpt_loaded": 1,
+        "rnea_model_inits": 1,
+        "muscle_model_inits": 1188,
+        "casadi_nlp_calls": 0
+      },
+      "errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ]
+    },
+    {
+      "id": "check_cli_and_determinism",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "details": {
+        "cli_sec": 12.52,
+        "max_abs_diff": 0.0
+      },
+      "errors": []
+    },
+    {
+      "id": "reg01_overground_nom_l",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "trajectory_sha256": "758c289e945a12f3fe10bd9058253f7f1c696795d8211cc0e7d0c597bf32de32",
+      "runtime_sec": 0.0,
+      "invariant_errors": [
+        "Trapezoidal q defect 6.6626e-03 > 5e-3",
+        "Trapezoidal qd defect 1.0456e-01 > 1e-1",
+        "GRF physics realizability mismatch: 2397.63 N > 2.5 N",
+        "Pelvis residual force mismatch: 2696.50 N > 2.5 N",
+        "Pelvis residual moment mismatch: 2580.69 Nm > 1.2 Nm",
+        "Joint moments physics mismatch: 2129.40 Nm > 1.2 Nm",
+        "COP physics realizability mismatch: 14.17 cm > 0.8 cm",
+        "JCF physics realizability mismatch: 1879.73 N > 2.5 N",
+        "MCF physics realizability mismatch: 2723.18 N > 2.5 N",
+        "Muscle static equilibrium RMS in stance 511.15 Nm > 8.0 Nm"
+      ],
+      "sla_errors": [
+        "Per-regime worst-case mcf_peak_err_bw=2.4540 > 1.35",
+        "Per-regime worst-case kam_peak_err_bwht=32.0376 > 1.55",
+        "Per-regime worst-case vgrf_mae_bw=105.8082 > 6.1",
+        "Per-regime worst-case moment_10dof_mae_bwht=17.2098 > 0.74",
+        "Per-regime worst-case pelvis_res_force_n=2021.8541 > 8.0",
+        "Per-regime worst-case pelvis_res_moment_nm=1551.1453 > 3.2",
+        "Per-regime worst-case jcf_mean_mae_bw=1.1619 > 0.45",
+        "Per-regime worst-case mcf_mae_bw=1.2378 > 0.39"
+      ],
+      "metrics": {
+        "vgrf_mae_bw": 105.80816,
+        "grf_3d_mae_bw": 103.34469,
+        "cop_2d_mae_cm": 3.27517,
+        "ik_rms_deg": 1.12339,
+        "moment_10dof_mae_bwht": 17.20983,
+        "kam_peak_err_bwht": 32.03764,
+        "pelvis_res_force_n": 2021.85408,
+        "pelvis_res_moment_nm": 1551.14534,
+        "jcf_mean_mae_bw": 1.16185,
+        "mcf_mae_bw": 1.23785,
+        "mcf_peak_err_bw": 2.454
+      },
+      "invariants": {
+        "time_err_s": 0.0,
+        "q_trap_err": 0.006663,
+        "qd_trap_err": 0.104563,
+        "grf_disc_n": 2397.631778,
+        "res_f_disc_n": 2696.499573,
+        "res_m_disc_nm": 2580.689092,
+        "mom_disc_nm": 2129.395018,
+        "cop_disc_cm": 14.167768,
+        "knee_min_rad": 0.024967,
+        "foot_min_y_m": 0.006817,
+        "act_min": 0.01,
+        "act_max": 0.721597,
+        "jcf_disc_n": 1879.731342,
+        "mcf_disc_n": 2723.177942,
+        "musc_eq_stance_rms_nm": 511.152973,
+        "swing_ghost_fy_n": 0.110658
+      }
+    },
+    {
+      "id": "reg02_overground_slow_r",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "runtime_sec": 12.065,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg03_overground_fast_l",
+      "family": "F1_nominal_speed_overground",
+      "passed": false,
+      "runtime_sec": 3.64,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg04_treadmill_nom_r",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 1.14,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg05_treadmill_fast_rot_l",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 3.018,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg06_treadmill_slow_rot_r",
+      "family": "F2_treadmill_variable_speed",
+      "passed": false,
+      "runtime_sec": 4.575,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg07_heading_145_study_l",
+      "family": "F3_heading_offsets_units",
+      "passed": false,
+      "runtime_sec": 2.662,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg08_heading_m95_offrem_r",
+      "family": "F3_heading_offsets_units",
+      "passed": false,
+      "runtime_sec": 2.08,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg09_severe_vertical_drift_l",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 2.838,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg10_compliant_shoe_r",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 0.955,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg11_rigid_barefoot_l",
+      "family": "F4_drift_and_contact_compliance",
+      "passed": false,
+      "runtime_sec": 2.505,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg12_ml_swing_spikes_r",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 3.916,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg13_ml_scale_cop_bias_l",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 0.598,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg14_ml_combined_tm_r",
+      "family": "F5_ml_grf_cop_corruptions",
+      "passed": false,
+      "runtime_sec": 5.242,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg15_varus_crouch_l",
+      "family": "F6_pathological_retraining",
+      "passed": false,
+      "runtime_sec": 0.944,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "reg16_toe_out_antalgic_r",
+      "family": "F6_pathological_retraining",
+      "passed": false,
+      "runtime_sec": 2.635,
+      "invariant_errors": [
+        "Bypass detected: CasADi nonlinear optimization (nlpsol/Opti.solve) was not executed"
+      ],
+      "sla_errors": [],
+      "metrics": {},
+      "invariants": {}
+    },
+    {
+      "id": "pooled_vgrf_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 3.36,
+      "errors": [
+        "Pooled mean vgrf_mae_bw unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_grf_3d_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 2.0,
+      "errors": [
+        "Pooled mean grf_3d_mae_bw unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_cop_2d_mae_cm",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 1.9,
+      "errors": [
+        "Pooled mean cop_2d_mae_cm unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_ik_rms_deg",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 1.81,
+      "errors": [
+        "Pooled mean ik_rms_deg unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_moment_10dof_mae_bwht",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.481,
+      "errors": [
+        "Pooled mean moment_10dof_mae_bwht unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_kam_peak_err_bwht",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.425,
+      "errors": [
+        "Pooled mean kam_peak_err_bwht unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_pelvis_res_force_n",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 3.0,
+      "errors": [
+        "Pooled mean pelvis_res_force_n unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_pelvis_res_moment_nm",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.525,
+      "errors": [
+        "Pooled mean pelvis_res_moment_nm unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_jcf_mean_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.3,
+      "errors": [
+        "Pooled mean jcf_mean_mae_bw unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_mcf_mae_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.224,
+      "errors": [
+        "Pooled mean mcf_mae_bw unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "pooled_mcf_peak_err_bw",
+      "family": "F8_pooled_quantitative_slas",
+      "passed": false,
+      "value": null,
+      "ceiling": 0.33,
+      "errors": [
+        "Pooled mean mcf_peak_err_bw unavailable (only 1/16 regimes produced metrics)"
+      ]
+    },
+    {
+      "id": "check_peak_memory_budget",
+      "family": "F7_integrity_antibypass_resources",
+      "passed": true,
+      "peak_rss_gib": 0.7687,
+      "limit_gib": 3.0,
+      "errors": []
+    }
+  ]
+}

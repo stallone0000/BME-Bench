@@ -1,0 +1,24 @@
+# Provenance & Stage 0 Strong-Fit Audit — `bme-152-neurips-qoq-med-building-multimoda`
+
+## Paper & Upstream Repository Metadata
+- **Title**: *QoQ-Med: Building Multimodal Clinical Foundation Models with Domain-Aware GRPO Training*
+- **Authors**: Wei Dai, Peilin Chen, Chanakya Ekbote, Paul Pu Liang (MIT Media Lab & MIT EECS)
+- **Venue / Year**: NeurIPS 2025 (39th Conference on Neural Information Processing Systems); `arXiv:2506.00711v2` (22 Oct 2025)
+- **Paper URL**: `https://arxiv.org/pdf/2506.00711.pdf`
+- **Upstream Repository**: `https://github.com/ddvd233/qoq_med`
+- **Pinned Commit SHA**: `06a3bccf8749953cc579e87acb6d5876ef35356f`
+- **Target Subdomain / Stack**: `T11_BHI` / `neuro-signal` (`bmebench-base-neuro-signal:arm64`)
+
+## Paper Sections / Equations / Algorithms ↔ Upstream Repo Files Mapping
+| Paper Section / Equations / Algorithms | Upstream Repo Files | Implementation Status / Findings |
+|---|---|---|
+| Sec. 3.1–3.2 (Multimodal Qwen2.5-VL-7B/32B + ECG-JEPA architecture & 2-stage RL training) | `verl/models/transformers/time_series_qwen2_5_vl/{modeling,processing,configuration,tokenization}_time_series_qwen2_5_vl.py`, `verl/models/transformers/vllm_qwen.py` | Wraps `transformers.Qwen2_5_VLForConditionalGeneration` & `vllm`; hardcodes `"Qwen/Qwen2.5-VL-7B-Instruct"`; imports unbundled `from ecg_jepa import ecg_jepa` (missing from repo and `requirements.txt`); `README.md` admits time-series support is a non-migratable hack around `transformers`. |
+| Sec. 3.3, App. B.1–B.2 (GRPO Eq. 1; DRPO Stage-1 intra-domain K-means elbow clustering, Stage-2 hierarchical temperature scaling Eqs. 2–3, KL-aware damping Eqs. 4–5) | `verl/trainer/core_algos.py` (`compute_drpo_outcome_advantage`, `_select_k_elbow`, `_cluster_info_question`, `_quantile_safe`, lines 171–323); `verl/trainer/domain_scaler.py` | ~150 lines added to ByteDance `veRL`/`EasyR1` `core_algos.py`. KL-aware damping (Eqs. 4–5) is commented out at lines 313–321. `domain_scaler.py` (71 LOC) is dead/commented-out code in `ray_trainer.py`. |
+| Sec. 3.4, App. B.3 (Accuracy F1 reward, semantic alignment bbox/mask IoU reward, auxiliary JSON format & length rewards, Eq. 6) | `examples/reward_function/medical.py` (`medical_compute_score`, `calculate_bbox_iou`, `evaluate_bbox_format`, `bbox_to_mask`, `parse_conditions`) | 408 LOC rule-based LLM text-output scorer using `mathruler.grader.extract_boxed_content` (regex `\boxed{...}` + markdown JSON extraction). Visual coherence (Eq. 7) is not implemented in `medical.py`. |
+| Sec. 4, App. D.2–D.3 (Hierarchical class → dataset → domain balanced accuracy & macro-F1, Eqs. 8–19) | `examples/reward_function/evaluation.py` (`compute_confusion_matrices`, `compute_dataset_metrics`, `compute_metrics_by_data_source`) | 314 LOC confusion-matrix aggregation over LLM string predictions. |
+| App. C & D.1 (CLIMB 2.61M QA corpus, MIMIC-IV, FSDP + Ray + vLLM 8×A100/H200 training) | `verl/trainer/{main,ray_trainer,config,data_loader,metrics}.py`, `verl/workers/**`, `verl/single_controller/**`, `verl/utils/dataset.py`, `examples/grpo_climb_engaging.yaml` | ~68 of 75 `.py` files (~9,800 / 10,955 LOC) are distributed ByteDance `veRL`/`EasyR1` multi-GPU LLM RLHF infrastructure requiring `ray`, `vllm>=0.7.3`, `transformers>=4.51.0`, `tensordict`, `torchdata`, `datasets`, `liger-kernel`, `omegaconf`, `pyarrow`, `mathruler`, and 14–64 GB `Qwen2.5-VL-7B/32B` weights. |
+
+## Stage 0 Strong-Fit Gate Verdict: `SKIP_NON_FIT`
+1. **Unrunnable Offline Within `<= 3.0 GiB` RAM+VRAM / `<= 120s` Container Constraints**: The core method is 7B/32B MLLM RLHF post-training (`Qwen2.5-VL-7B-Instruct` / `QoQ-Med-VL-7B/32B`, 14–64 GB weights) on 8×A100/H200 GPUs over 2.61M CLIMB/MIMIC-IV QA pairs using `ray`, `vllm>=0.7.3`, `FSDP`, `transformers>=4.51.0`, `tensordict`, `liger-kernel`, and `datasets`. None of these LLM/distributed-RLHF dependencies exist in `bmebench-base-neuro-signal:arm64`, and loading multi-GB foundation checkpoints is explicitly prohibited.
+2. **Missing Core Time-Series Source & Incomplete Code**: `modeling_time_series_qwen2_5_vl.py` imports `from ecg_jepa import ecg_jepa` which is absent from the repository and `requirements.txt`; `README.md` states time-series integration is broken/non-migratable. In `core_algos.py`, DRPO's KL-aware damping (Eqs. 4–5) is commented out.
+3. **No Standalone Real-BME-Systems Engine**: Stripping the unrunnable 7B VLM + `veRL` distributed infrastructure discards >90% of the repository (~68/75 files), leaving only ~100 LOC of K-means reward scaling and regex/IoU/F1 string-grading scripts with no biomedical signal-processing, imaging-physics, physiological-modeling, or standalone clinical inference engine. Authoring a task would require fabricating either a banned offline JSONL/rollout-replay formula puzzle or a banned synthetic black-box classifier/RL training exercise disconnected from the upstream system.

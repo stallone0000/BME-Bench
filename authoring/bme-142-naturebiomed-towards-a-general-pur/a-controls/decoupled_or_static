@@ -1,0 +1,29 @@
+#!/bin/bash
+set -eu
+cd /workspace
+# Causal (L=0) static 4D smoothing + multi-echo regression + map-span projection (ignores motion/B0/drift/transients)
+python3 - <<'PYEOF'
+from pathlib import Path
+path = Path('/workspace/volume.py')
+before = path.read_bytes().split(b'    def forward_decoder(self, y, packet):', 1)[0]
+path.write_bytes(before + b'''    def forward_decoder(self, y, packet):
+        import numpy as np
+        from scipy.ndimage import gaussian_filter
+        a = y.numpy()
+        T = a.shape[-1]
+        design = np.stack([packet['te'] / 30.0, np.ones(3)], axis=1)
+        pinv = np.linalg.pinv(design)
+        fields = np.zeros((2, *a.shape[1:]), dtype=np.float64)
+        for t in range(T):
+            end = t + 1
+            sub = a[..., :end]
+            radius = (0.0, 0.9, 0.9, 0.9, 1.4)
+            val = gaussian_filter(np.nan_to_num(sub), radius)[..., t]
+            mass = gaussian_filter(np.isfinite(sub).astype(float), radius)[..., t]
+            fields[..., t] = np.einsum('ij,jabc->iabc', pinv, val / np.maximum(mass, 0.001))
+        for img, maps in zip(fields, np.split(packet['maps'], [int(packet['split'])])):
+            v = maps.reshape(len(maps), -1).T
+            img[:] = (v @ np.linalg.lstsq(v, img.reshape(len(v), -1), rcond=None)[0]).reshape(img.shape)
+        return self.patchify(torch.from_numpy(fields[:, None]).contiguous())
+''')
+PYEOF

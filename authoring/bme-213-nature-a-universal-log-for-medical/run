@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+T=$(basename "$PWD")
+D=$(realpath "../../tasks/$T")
+image=bmebench-a-$T:dev
+if [[ $1 == build ]]; then docker build -t "$image" "$D/environment"; exit; fi
+name=sql-213-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network=none --memory=3g --name "$name" -v "$D/tests:/tests:ro" -v "$D/solution:/solution:ro" -v "$PWD/a-controls:/controls:ro" "$image" bash -ec "$1"

@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+for trial in "$@"; do
+case "$trial" in
+  dev*) init='bash /solution/solve.sh; python3 smoke.py';;
+  blind*) init="bash /solution/solve.sh; python3 smoke.py; mkdir /tmp/fresh; cp /tests/*.py /tmp/fresh; sed -i 's/^SEED = .*/SEED = 571790387/' /tmp/fresh/check.py; sed 's|/tests/check.py|/tmp/fresh/check.py|' /tests/test.sh > /tmp/fresh.sh";;
+  *) init="bash /controls/$trial/run.sh";;
+esac
+testfile=/tests/test.sh
+[[ "$trial" != blind* ]] || testfile=/tmp/fresh.sh
+./run "$init; { time bash $testfile; }; echo -n 'cgroup bytes '; cat /sys/fs/cgroup/memory.peak; echo -n 'Harbor reward '; cat /logs/verifier/reward.txt" > "evidence/$trial" 2>&1
+tail -5 "evidence/$trial"
+done

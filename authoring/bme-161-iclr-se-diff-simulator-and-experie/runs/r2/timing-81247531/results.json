@@ -1,0 +1,5306 @@
+{
+  "counts": {
+    "total": 36,
+    "pass": 36,
+    "fail": 0
+  },
+  "families": {
+    "integrity_and_training_probe": {
+      "pass": 3,
+      "fail": 0,
+      "total": 3
+    },
+    "causality_determinism_and_resources": {
+      "pass": 3,
+      "fail": 0,
+      "total": 3
+    },
+    "regime_cable_reseat": {
+      "pass": 6,
+      "fail": 0,
+      "total": 6
+    },
+    "regime_slow_front_end": {
+      "pass": 6,
+      "fail": 0,
+      "total": 6
+    },
+    "regime_motion_dropout": {
+      "pass": 6,
+      "fail": 0,
+      "total": 6
+    },
+    "regime_axis_excursion": {
+      "pass": 6,
+      "fail": 0,
+      "total": 6
+    },
+    "pooled_regime_sla": {
+      "pass": 6,
+      "fail": 0,
+      "total": 6
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_training_probe",
+      "name": "immutable_file_digests",
+      "passed": true,
+      "detail": "all 6 immutable files match SHA-256"
+    },
+    {
+      "family": "integrity_and_training_probe",
+      "name": "module_imports",
+      "passed": true,
+      "detail": "imported cleanly"
+    },
+    {
+      "family": "integrity_and_training_probe",
+      "name": "standalone_training_objectives_and_autograd",
+      "passed": true,
+      "detail": "all 4 probes matched values, 3 gradients, decoder hook, and read-only checks"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "replay_determinism_and_readonly_isolation",
+      "passed": true,
+      "detail": "subject A -> B -> A reproduced eta and memory within 1e-12 with zero input mutation"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "contract_bounds_and_per_visit_training_probes",
+      "passed": true,
+      "detail": "all 384 subjects (1920 visits) passed return contract, physical bounds, and training probes"
+    },
+    {
+      "family": "causality_determinism_and_resources",
+      "name": "peak_rss_memory_budget",
+      "passed": true,
+      "detail": "total_peak_rss=1821.5 MiB (parent=587.7, w0=619.3, w1=614.5) <= 3072 MiB"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Voltage",
+      "passed": true,
+      "detail": "value=5.816674 <= ceiling=7.010000 (headroom=+17.02%)"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Slew",
+      "passed": true,
+      "detail": "value=0.283940 <= ceiling=0.352900 (headroom=+19.54%)"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Response",
+      "passed": true,
+      "detail": "value=10.076880 <= ceiling=11.882000 (headroom=+15.19%)"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Late",
+      "passed": true,
+      "detail": "value=5.412750 <= ceiling=6.457000 (headroom=+16.17%)"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Outage",
+      "passed": true,
+      "detail": "value=7.439313 <= ceiling=9.300000 (headroom=+20.01%)"
+    },
+    {
+      "family": "regime_cable_reseat",
+      "name": "Cable reseat:Guidance",
+      "passed": true,
+      "detail": "value=2.105922 <= ceiling=2.669000 (headroom=+21.10%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Voltage",
+      "passed": true,
+      "detail": "value=6.228112 <= ceiling=7.526000 (headroom=+17.25%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Slew",
+      "passed": true,
+      "detail": "value=0.287104 <= ceiling=0.344400 (headroom=+16.64%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Response",
+      "passed": true,
+      "detail": "value=10.432094 <= ceiling=12.787000 (headroom=+18.42%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Late",
+      "passed": true,
+      "detail": "value=6.100890 <= ceiling=7.282000 (headroom=+16.22%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Outage",
+      "passed": true,
+      "detail": "value=8.433950 <= ceiling=9.842000 (headroom=+14.31%)"
+    },
+    {
+      "family": "regime_slow_front_end",
+      "name": "Slow front end:Guidance",
+      "passed": true,
+      "detail": "value=2.107798 <= ceiling=2.574000 (headroom=+18.11%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Voltage",
+      "passed": true,
+      "detail": "value=7.043459 <= ceiling=8.651000 (headroom=+18.58%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Slew",
+      "passed": true,
+      "detail": "value=0.315035 <= ceiling=0.389700 (headroom=+19.16%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Response",
+      "passed": true,
+      "detail": "value=11.919598 <= ceiling=14.606000 (headroom=+18.39%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Late",
+      "passed": true,
+      "detail": "value=6.887723 <= ceiling=8.504000 (headroom=+19.01%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Outage",
+      "passed": true,
+      "detail": "value=9.020221 <= ceiling=11.317000 (headroom=+20.29%)"
+    },
+    {
+      "family": "regime_motion_dropout",
+      "name": "Motion dropout:Guidance",
+      "passed": true,
+      "detail": "value=2.266173 <= ceiling=2.747000 (headroom=+17.50%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Voltage",
+      "passed": true,
+      "detail": "value=6.202589 <= ceiling=7.544000 (headroom=+17.78%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Slew",
+      "passed": true,
+      "detail": "value=0.290510 <= ceiling=0.344500 (headroom=+15.67%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Response",
+      "passed": true,
+      "detail": "value=10.522833 <= ceiling=12.725000 (headroom=+17.31%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Late",
+      "passed": true,
+      "detail": "value=5.973175 <= ceiling=7.194000 (headroom=+16.97%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Outage",
+      "passed": true,
+      "detail": "value=8.336525 <= ceiling=9.975000 (headroom=+16.43%)"
+    },
+    {
+      "family": "regime_axis_excursion",
+      "name": "Axis excursion:Guidance",
+      "passed": true,
+      "detail": "value=2.153121 <= ceiling=2.617000 (headroom=+17.73%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Voltage",
+      "passed": true,
+      "detail": "value=6.322709 <= ceiling=7.589000 (headroom=+16.69%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Slew",
+      "passed": true,
+      "detail": "value=0.294147 <= ceiling=0.353500 (headroom=+16.79%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Response",
+      "passed": true,
+      "detail": "value=10.737851 <= ceiling=12.843000 (headroom=+16.39%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Late",
+      "passed": true,
+      "detail": "value=6.093635 <= ceiling=7.270000 (headroom=+16.18%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Outage",
+      "passed": true,
+      "detail": "value=8.307502 <= ceiling=9.986000 (headroom=+16.81%)"
+    },
+    {
+      "family": "pooled_regime_sla",
+      "name": "Pooled:Guidance",
+      "passed": true,
+      "detail": "value=2.158253 <= ceiling=2.620000 (headroom=+17.62%)"
+    }
+  ],
+  "metrics": {
+    "Cable reseat": {
+      "Voltage": 5.816674428712612,
+      "Slew": 0.28394045682647856,
+      "Response": 10.076880240600893,
+      "Late": 5.4127503654181055,
+      "Outage": 7.439312826775894,
+      "Guidance": 2.1059219429283416
+    },
+    "Slow front end": {
+      "Voltage": 6.228112206488732,
+      "Slew": 0.28710384341349,
+      "Response": 10.432093936756418,
+      "Late": 6.1008896790241245,
+      "Outage": 8.433949718514027,
+      "Guidance": 2.1077975065812846
+    },
+    "Motion dropout": {
+      "Voltage": 7.043458924438554,
+      "Slew": 0.31503459547232543,
+      "Response": 11.919597551856436,
+      "Late": 6.887723427029905,
+      "Outage": 9.020221108300928,
+      "Guidance": 2.2661725835253743
+    },
+    "Axis excursion": {
+      "Voltage": 6.202589080581269,
+      "Slew": 0.29050957025341007,
+      "Response": 10.522832650092946,
+      "Late": 5.973175119937511,
+      "Outage": 8.336525344775067,
+      "Guidance": 2.1531213671098297
+    },
+    "Pooled": {
+      "Voltage": 6.322708660055292,
+      "Slew": 0.294147116491426,
+      "Response": 10.737851094826672,
+      "Late": 6.0936346478524115,
+      "Outage": 8.30750224959148,
+      "Guidance": 2.1582533500362073
+    },
+    "subjects": [
+      {
+        "regime": "Cable reseat",
+        "index": 0,
+        "means": {
+          "Voltage": 4.490964695391124,
+          "Slew": 0.24086775492819892,
+          "Response": 7.027416142229264,
+          "Late": 3.907331960439965,
+          "Outage": 5.563173150583051,
+          "Guidance": 1.7977264920907163
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 1,
+        "means": {
+          "Voltage": 8.222297513564508,
+          "Slew": 0.263066938571563,
+          "Response": 15.935996554662674,
+          "Late": 7.528210313745575,
+          "Outage": 12.944824819185722,
+          "Guidance": 2.2668459089892123
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 1,
+        "means": {
+          "Voltage": 5.760217288400069,
+          "Slew": 0.25610134543108254,
+          "Response": 11.97895468976741,
+          "Late": 5.132037969930576,
+          "Outage": 8.238196207333207,
+          "Guidance": 2.0652086377917933
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 3,
+        "means": {
+          "Voltage": 4.885764044305399,
+          "Slew": 0.22273776807202106,
+          "Response": 8.146890843814216,
+          "Late": 4.838809781267125,
+          "Outage": 5.7004474479777985,
+          "Guidance": 1.7049083706831456
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 5,
+        "means": {
+          "Voltage": 7.051228282432165,
+          "Slew": 0.3172262676134877,
+          "Response": 11.089562952700202,
+          "Late": 6.942850054466956,
+          "Outage": 13.334280291250014,
+          "Guidance": 2.283852997328185
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 7,
+        "means": {
+          "Voltage": 7.050201248839184,
+          "Slew": 0.2908086070398294,
+          "Response": 14.006185567316416,
+          "Late": 6.239765987221601,
+          "Outage": 8.431496653660544,
+          "Guidance": 2.2673501609012954
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 9,
+        "means": {
+          "Voltage": 5.011865205132802,
+          "Slew": 0.2033831562938106,
+          "Response": 9.44977331089213,
+          "Late": 4.781232868867984,
+          "Outage": 5.756983358830242,
+          "Guidance": 1.3251085150055038
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 11,
+        "means": {
+          "Voltage": 6.212930198615905,
+          "Slew": 0.31856676725634675,
+          "Response": 10.156634564288854,
+          "Late": 5.099540010467092,
+          "Outage": 6.983519269024702,
+          "Guidance": 2.395095778484488
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 13,
+        "means": {
+          "Voltage": 10.243622874170992,
+          "Slew": 0.3557840899067065,
+          "Response": 20.702592266056637,
+          "Late": 11.418807806519428,
+          "Outage": 8.926515093329431,
+          "Guidance": 2.069156989134473
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 15,
+        "means": {
+          "Voltage": 4.319722821496798,
+          "Slew": 0.23797582966699432,
+          "Response": 6.770364288700809,
+          "Late": 3.823033936712753,
+          "Outage": 6.0907718763258565,
+          "Guidance": 1.5169495571488496
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 17,
+        "means": {
+          "Voltage": 5.2036005431151775,
+          "Slew": 0.25675650696503916,
+          "Response": 8.240218531143933,
+          "Late": 4.372763581878889,
+          "Outage": 6.814300173140618,
+          "Guidance": 2.2244938192378276
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 19,
+        "means": {
+          "Voltage": 4.302929468978623,
+          "Slew": 0.23929327518308155,
+          "Response": 7.450596744862691,
+          "Late": 3.7399151735039053,
+          "Outage": 5.595893679772878,
+          "Guidance": 1.8872328832177612
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 21,
+        "means": {
+          "Voltage": 5.217934997605295,
+          "Slew": 0.22266018699579854,
+          "Response": 9.666455511074947,
+          "Late": 5.49677297130081,
+          "Outage": 7.961492994607865,
+          "Guidance": 1.9635731081651446
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 23,
+        "means": {
+          "Voltage": 5.144861829725787,
+          "Slew": 0.28154221784264866,
+          "Response": 9.851557626445569,
+          "Late": 4.643686523976895,
+          "Outage": 7.65702175471381,
+          "Guidance": 1.9681981775837465
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 25,
+        "means": {
+          "Voltage": 6.464705407688546,
+          "Slew": 0.28974860558049775,
+          "Response": 11.471531408792234,
+          "Late": 5.6166466224239056,
+          "Outage": 10.804104184237929,
+          "Guidance": 2.1386537921360587
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 27,
+        "means": {
+          "Voltage": 6.285070568173119,
+          "Slew": 0.3850599913502958,
+          "Response": 12.52331947910534,
+          "Late": 6.075927626553229,
+          "Outage": 8.95408500593291,
+          "Guidance": 3.4270150916357323
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 29,
+        "means": {
+          "Voltage": 5.935837584179847,
+          "Slew": 0.25968079851063797,
+          "Response": 12.292436504031041,
+          "Late": 5.375021792509644,
+          "Outage": 8.196884280790133,
+          "Guidance": 1.8219506713383122
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 31,
+        "means": {
+          "Voltage": 7.408599623244468,
+          "Slew": 0.3566731066168135,
+          "Response": 11.415988756768556,
+          "Late": 7.129033798457613,
+          "Outage": 8.11790040735133,
+          "Guidance": 2.628345506559147
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 33,
+        "means": {
+          "Voltage": 6.061148929663661,
+          "Slew": 0.24478577216399877,
+          "Response": 10.308868502751972,
+          "Late": 6.206322152838048,
+          "Outage": 6.368964491668968,
+          "Guidance": 1.542147686836876
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 35,
+        "means": {
+          "Voltage": 3.859735705476022,
+          "Slew": 0.2267629251885539,
+          "Response": 5.442632554642415,
+          "Late": 3.286157303133016,
+          "Outage": 4.947224037393567,
+          "Guidance": 1.3826709405973159
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 37,
+        "means": {
+          "Voltage": 7.503236484069989,
+          "Slew": 0.458103554429905,
+          "Response": 9.493811160777856,
+          "Late": 6.354886763951256,
+          "Outage": 10.830777151114104,
+          "Guidance": 3.4502611349519667
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 39,
+        "means": {
+          "Voltage": 4.190210775453604,
+          "Slew": 0.24219754557278828,
+          "Response": 6.0285223103321695,
+          "Late": 3.139110277452521,
+          "Outage": 6.132731584064448,
+          "Guidance": 1.8870226683244398
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 41,
+        "means": {
+          "Voltage": 5.068023873439536,
+          "Slew": 0.2927249521909319,
+          "Response": 8.893163885223242,
+          "Late": 4.879153461068354,
+          "Outage": 7.002865359788707,
+          "Guidance": 1.7897116323720657
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 43,
+        "means": {
+          "Voltage": 7.080506662989282,
+          "Slew": 0.49022636165193967,
+          "Response": 10.701330951784684,
+          "Late": 6.100291081010973,
+          "Outage": 8.225123100410805,
+          "Guidance": 3.866670991293528
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 45,
+        "means": {
+          "Voltage": 5.6346830517501365,
+          "Slew": 0.2899618544614754,
+          "Response": 10.537086373535265,
+          "Late": 4.947734441438077,
+          "Outage": 5.796344059178732,
+          "Guidance": 1.8136565357779166
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 47,
+        "means": {
+          "Voltage": 4.696190138576588,
+          "Slew": 0.31068151721813353,
+          "Response": 7.094832562173698,
+          "Late": 3.9375219635824346,
+          "Outage": 5.297412713503384,
+          "Guidance": 2.0532423627324614
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 49,
+        "means": {
+          "Voltage": 7.290657892808359,
+          "Slew": 0.31754106398021686,
+          "Response": 9.834780298017119,
+          "Late": 7.021691229014619,
+          "Outage": 8.919813190020744,
+          "Guidance": 2.5106032876996367
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 51,
+        "means": {
+          "Voltage": 5.5822170749426885,
+          "Slew": 0.2899768157855167,
+          "Response": 10.410595012089027,
+          "Late": 4.861677828113498,
+          "Outage": 8.558529665031946,
+          "Guidance": 1.9791418003243457
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 53,
+        "means": {
+          "Voltage": 7.284546708592681,
+          "Slew": 0.36977865827224254,
+          "Response": 12.129215371507282,
+          "Late": 6.52440343750703,
+          "Outage": 8.442696238296268,
+          "Guidance": 3.1939385858804634
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 55,
+        "means": {
+          "Voltage": 5.248110934454873,
+          "Slew": 0.2662265862365195,
+          "Response": 7.893777830614402,
+          "Late": 4.7672584744778215,
+          "Outage": 5.8033084724410475,
+          "Guidance": 2.0958104319582893
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 57,
+        "means": {
+          "Voltage": 3.261375862291473,
+          "Slew": 0.18393287132980332,
+          "Response": 5.9284434024762565,
+          "Late": 2.9716872898975075,
+          "Outage": 4.034752262880652,
+          "Guidance": 1.2736781310375498
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 59,
+        "means": {
+          "Voltage": 6.143681449566257,
+          "Slew": 0.25068068603043625,
+          "Response": 11.050634703859117,
+          "Late": 5.05130151659856,
+          "Outage": 8.494668765115254,
+          "Guidance": 1.8297377197915128
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 61,
+        "means": {
+          "Voltage": 6.726511340814949,
+          "Slew": 0.2306663185404308,
+          "Response": 12.00973480587545,
+          "Late": 6.038922221452096,
+          "Outage": 8.437020781712217,
+          "Guidance": 1.1599172464920162
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 63,
+        "means": {
+          "Voltage": 4.853667591620814,
+          "Slew": 0.2798142957733959,
+          "Response": 8.432305304894498,
+          "Late": 4.460319640531748,
+          "Outage": 6.215727863070995,
+          "Guidance": 2.3304810480641627
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 65,
+        "means": {
+          "Voltage": 6.479926011540293,
+          "Slew": 0.3578401812807031,
+          "Response": 9.598311420400345,
+          "Late": 5.680610062831798,
+          "Outage": 6.058513614035664,
+          "Guidance": 2.535031275072682
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 67,
+        "means": {
+          "Voltage": 5.702182158008844,
+          "Slew": 0.24879453685399472,
+          "Response": 9.137231854733775,
+          "Late": 5.266521969745874,
+          "Outage": 9.099467917517698,
+          "Guidance": 2.127915460697522
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 69,
+        "means": {
+          "Voltage": 3.6895324279428108,
+          "Slew": 0.2217712781470757,
+          "Response": 6.482723400107078,
+          "Late": 3.029424620364968,
+          "Outage": 4.433153897137128,
+          "Guidance": 1.9102103497825695
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 71,
+        "means": {
+          "Voltage": 6.694130847867389,
+          "Slew": 0.38761722042094,
+          "Response": 11.050629501935592,
+          "Late": 5.581486238922957,
+          "Outage": 7.537460286523362,
+          "Guidance": 2.7808776980321226
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 73,
+        "means": {
+          "Voltage": 5.420160071151331,
+          "Slew": 0.27108657216792864,
+          "Response": 8.980636496411519,
+          "Late": 4.890384302366912,
+          "Outage": 7.6810006453386155,
+          "Guidance": 1.8731978313362831
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 75,
+        "means": {
+          "Voltage": 4.954733288719509,
+          "Slew": 0.24092998354131545,
+          "Response": 7.9718192018813925,
+          "Late": 4.640941654834426,
+          "Outage": 5.779921758099981,
+          "Guidance": 1.2317118292620166
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 77,
+        "means": {
+          "Voltage": 7.8559908945718435,
+          "Slew": 0.37500828349082926,
+          "Response": 16.30428380434997,
+          "Late": 7.21166076043104,
+          "Outage": 7.793361817327487,
+          "Guidance": 2.7907138672815015
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 79,
+        "means": {
+          "Voltage": 4.363053679955369,
+          "Slew": 0.21590768949643616,
+          "Response": 6.961176788015459,
+          "Late": 4.1419382905526785,
+          "Outage": 4.269970726307516,
+          "Guidance": 1.4396549502263754
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 81,
+        "means": {
+          "Voltage": 8.40148001088731,
+          "Slew": 0.28440448261722195,
+          "Response": 19.28721646165119,
+          "Late": 9.8891421269627,
+          "Outage": 12.364619609725185,
+          "Guidance": 1.8436411597887925
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 83,
+        "means": {
+          "Voltage": 7.362333353753996,
+          "Slew": 0.26196834293564303,
+          "Response": 10.682005860563116,
+          "Late": 7.284955475261891,
+          "Outage": 10.654228435980414,
+          "Guidance": 2.1216644262111597
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 85,
+        "means": {
+          "Voltage": 6.219182707354885,
+          "Slew": 0.31116006615565467,
+          "Response": 10.57073890363694,
+          "Late": 5.043715223817446,
+          "Outage": 8.949243767130007,
+          "Guidance": 2.16706815553762
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 87,
+        "means": {
+          "Voltage": 5.840949812996717,
+          "Slew": 0.26398323800863605,
+          "Response": 10.453822756635208,
+          "Late": 5.409244806395135,
+          "Outage": 9.249506605562594,
+          "Guidance": 2.2736154618688147
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 89,
+        "means": {
+          "Voltage": 10.436687202713554,
+          "Slew": 0.3996914467140957,
+          "Response": 20.75673052355507,
+          "Late": 11.058023001322889,
+          "Outage": 6.549142115441284,
+          "Guidance": 2.610282473287836
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 91,
+        "means": {
+          "Voltage": 6.986854357890603,
+          "Slew": 0.34073681836879793,
+          "Response": 13.347348925181734,
+          "Late": 6.827481825638385,
+          "Outage": 8.369865536848996,
+          "Guidance": 1.9995986254770801
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 93,
+        "means": {
+          "Voltage": 5.732485545492933,
+          "Slew": 0.25095015495111395,
+          "Response": 8.152222637365991,
+          "Late": 5.75711435167062,
+          "Outage": 7.937834932190155,
+          "Guidance": 1.8047940756956737
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 95,
+        "means": {
+          "Voltage": 5.714748744209265,
+          "Slew": 0.2564313444358154,
+          "Response": 9.473167768026876,
+          "Late": 5.068648520410683,
+          "Outage": 6.4224860825415355,
+          "Guidance": 1.8151557138429582
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 1,
+        "means": {
+          "Voltage": 5.369402196117816,
+          "Slew": 0.2313073045733805,
+          "Response": 9.602879877080644,
+          "Late": 5.429545176477722,
+          "Outage": 6.726589223021767,
+          "Guidance": 1.4651614750472015
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 3,
+        "means": {
+          "Voltage": 7.013900091196994,
+          "Slew": 0.3031051344135328,
+          "Response": 11.886508206778135,
+          "Late": 6.543952106507854,
+          "Outage": 9.346384209817533,
+          "Guidance": 2.0684138469435287
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 5,
+        "means": {
+          "Voltage": 3.989865594709432,
+          "Slew": 0.20795029557770164,
+          "Response": 6.4225414467925885,
+          "Late": 4.096095461800958,
+          "Outage": 5.13482787400124,
+          "Guidance": 1.6375885017462575
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 7,
+        "means": {
+          "Voltage": 4.009274610725681,
+          "Slew": 0.23740385947907963,
+          "Response": 6.393555977104541,
+          "Late": 3.921386687093546,
+          "Outage": 4.33451750793939,
+          "Guidance": 1.9399757939315503
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 9,
+        "means": {
+          "Voltage": 9.279469257722688,
+          "Slew": 0.3196101214576759,
+          "Response": 16.61961580463976,
+          "Late": 9.354947652944253,
+          "Outage": 14.681889795493934,
+          "Guidance": 2.035438188811796
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 11,
+        "means": {
+          "Voltage": 6.006145220642724,
+          "Slew": 0.2491845279840498,
+          "Response": 10.904663673996145,
+          "Late": 6.404282061949002,
+          "Outage": 9.353899968344844,
+          "Guidance": 2.0071985561895334
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 13,
+        "means": {
+          "Voltage": 5.552987040406658,
+          "Slew": 0.2738210721610546,
+          "Response": 8.728383120070298,
+          "Late": 5.020346951306183,
+          "Outage": 7.406971568785357,
+          "Guidance": 2.5076947230355877
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 15,
+        "means": {
+          "Voltage": 5.056607446526993,
+          "Slew": 0.2737389571418699,
+          "Response": 8.088200667169295,
+          "Late": 4.730480287863484,
+          "Outage": 5.579171576102975,
+          "Guidance": 1.7097689691430218
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 17,
+        "means": {
+          "Voltage": 5.6877892763865265,
+          "Slew": 0.27954368891718095,
+          "Response": 9.099659978763766,
+          "Late": 4.675044878984517,
+          "Outage": 5.846793773668912,
+          "Guidance": 2.0657733866418195
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 19,
+        "means": {
+          "Voltage": 5.902389176608324,
+          "Slew": 0.25556474704368537,
+          "Response": 11.348755518601724,
+          "Late": 5.106098976186684,
+          "Outage": 8.339888419731075,
+          "Guidance": 2.508801649726002
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 21,
+        "means": {
+          "Voltage": 5.156620974173673,
+          "Slew": 0.26873300478766465,
+          "Response": 6.954503574405232,
+          "Late": 4.794316047014982,
+          "Outage": 8.966138028406093,
+          "Guidance": 2.1674891773248093
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 23,
+        "means": {
+          "Voltage": 5.259262227584708,
+          "Slew": 0.2975647674390339,
+          "Response": 9.406519843859943,
+          "Late": 4.815496121202753,
+          "Outage": 8.067786855857065,
+          "Guidance": 2.265284433618644
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 25,
+        "means": {
+          "Voltage": 6.754789014348864,
+          "Slew": 0.382658213122791,
+          "Response": 8.492179629999104,
+          "Late": 6.849535341760716,
+          "Outage": 6.688547525234002,
+          "Guidance": 2.62404636027844
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 27,
+        "means": {
+          "Voltage": 4.6542821844901985,
+          "Slew": 0.26305292845952294,
+          "Response": 8.486516397500516,
+          "Late": 4.210581541090447,
+          "Outage": 6.716303485889937,
+          "Guidance": 2.02596426065424
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 29,
+        "means": {
+          "Voltage": 6.809950455503346,
+          "Slew": 0.3208853655128942,
+          "Response": 13.163953641800017,
+          "Late": 6.695755422225503,
+          "Outage": 8.840534243884624,
+          "Guidance": 1.8896964328751007
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 31,
+        "means": {
+          "Voltage": 6.958508740188104,
+          "Slew": 0.3462665700005484,
+          "Response": 13.291855639340838,
+          "Late": 6.263620924634888,
+          "Outage": 7.909477648903094,
+          "Guidance": 2.915874552038777
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 33,
+        "means": {
+          "Voltage": 4.874518668854767,
+          "Slew": 0.24305592583304653,
+          "Response": 7.637880501971836,
+          "Late": 5.30621724199437,
+          "Outage": 6.127603629502069,
+          "Guidance": 1.990678959686024
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 35,
+        "means": {
+          "Voltage": 5.3434889740105564,
+          "Slew": 0.2643525892726772,
+          "Response": 8.043079352847968,
+          "Late": 5.439934474957829,
+          "Outage": 7.843217039325116,
+          "Guidance": 1.6002477619721485
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 37,
+        "means": {
+          "Voltage": 6.051756737028908,
+          "Slew": 0.33733313369881696,
+          "Response": 8.8729195409317,
+          "Late": 4.96966039432194,
+          "Outage": 8.331216847120544,
+          "Guidance": 3.1916094298261704
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 39,
+        "means": {
+          "Voltage": 5.120351078868874,
+          "Slew": 0.28286502737057534,
+          "Response": 9.181144614082537,
+          "Late": 4.787869569337029,
+          "Outage": 6.852704361612644,
+          "Guidance": 2.722754354924091
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 41,
+        "means": {
+          "Voltage": 6.566662429702949,
+          "Slew": 0.2969603911136086,
+          "Response": 10.609859204155896,
+          "Late": 7.122734508777778,
+          "Outage": 7.6919197074890135,
+          "Guidance": 1.809514499612656
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 43,
+        "means": {
+          "Voltage": 5.045696945395782,
+          "Slew": 0.2636858119107971,
+          "Response": 9.267784460428157,
+          "Late": 4.882448880764617,
+          "Outage": 7.336771080609887,
+          "Guidance": 1.6119871783416713
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 45,
+        "means": {
+          "Voltage": 5.985377151141307,
+          "Slew": 0.3716869944347697,
+          "Response": 8.916191935646882,
+          "Late": 4.7083263661644965,
+          "Outage": 7.771329057512981,
+          "Guidance": 2.208437670613744
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 47,
+        "means": {
+          "Voltage": 5.757414089616828,
+          "Slew": 0.3512773465667023,
+          "Response": 10.125884051809823,
+          "Late": 5.012978075140855,
+          "Outage": 7.324146102578475,
+          "Guidance": 2.7348691127987084
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 49,
+        "means": {
+          "Voltage": 8.177202797950489,
+          "Slew": 0.29393410035631673,
+          "Response": 12.5596541294289,
+          "Late": 7.911038733006267,
+          "Outage": 10.971643344324145,
+          "Guidance": 1.7951656464944192
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 51,
+        "means": {
+          "Voltage": 5.480303130289433,
+          "Slew": 0.2703514147817713,
+          "Response": 8.657185121271475,
+          "Late": 5.148696917349793,
+          "Outage": 6.366740616096092,
+          "Guidance": 1.6253176404139833
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 53,
+        "means": {
+          "Voltage": 5.880318219448249,
+          "Slew": 0.32225893352198115,
+          "Response": 8.926946012544569,
+          "Late": 4.953559771552217,
+          "Outage": 8.900985518210458,
+          "Guidance": 2.897271795091978
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 55,
+        "means": {
+          "Voltage": 5.186032093450552,
+          "Slew": 0.28076523620703947,
+          "Response": 8.527653462147175,
+          "Late": 3.8119217427277867,
+          "Outage": 7.374207156157514,
+          "Guidance": 2.6636678169454244
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 57,
+        "means": {
+          "Voltage": 6.070909799392031,
+          "Slew": 0.25316843159848856,
+          "Response": 11.277942429866666,
+          "Late": 6.196049902282388,
+          "Outage": 8.841495989358041,
+          "Guidance": 1.484987075704559
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 59,
+        "means": {
+          "Voltage": 5.683550007128362,
+          "Slew": 0.3725258130869736,
+          "Response": 9.3925460835184,
+          "Late": 5.438833311132961,
+          "Outage": 7.511567130827961,
+          "Guidance": 2.3952652153454
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 61,
+        "means": {
+          "Voltage": 10.408826332040729,
+          "Slew": 0.3776879586133564,
+          "Response": 18.51996110414548,
+          "Late": 11.515804306055506,
+          "Outage": 14.594679569026129,
+          "Guidance": 2.7898783268760323
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 63,
+        "means": {
+          "Voltage": 4.567497296591922,
+          "Slew": 0.21445977023678142,
+          "Response": 7.918384889990158,
+          "Late": 4.618245639417598,
+          "Outage": 6.721351568735,
+          "Guidance": 1.729972323194429
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 65,
+        "means": {
+          "Voltage": 7.301481483649797,
+          "Slew": 0.28624071721760747,
+          "Response": 10.493663927649,
+          "Late": 7.318459705302011,
+          "Outage": 10.700288944579897,
+          "Guidance": 1.833599567086587
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 67,
+        "means": {
+          "Voltage": 5.329949808589697,
+          "Slew": 0.24768014977664238,
+          "Response": 8.382864706867073,
+          "Late": 5.263740730725321,
+          "Outage": 6.882676461203525,
+          "Guidance": 1.8811277625911962
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 69,
+        "means": {
+          "Voltage": 5.024517848759743,
+          "Slew": 0.3049894282363476,
+          "Response": 7.310254096021566,
+          "Late": 4.0327874996329,
+          "Outage": 5.891998416285065,
+          "Guidance": 2.0063976355637
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 71,
+        "means": {
+          "Voltage": 5.429408916524081,
+          "Slew": 0.24994573718511431,
+          "Response": 8.483464903680593,
+          "Late": 4.936966566562739,
+          "Outage": 6.772366031365302,
+          "Guidance": 2.120547735043162
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 73,
+        "means": {
+          "Voltage": 6.04712360816175,
+          "Slew": 0.26889787773143825,
+          "Response": 8.729928517264264,
+          "Late": 5.800127969564642,
+          "Outage": 8.603328056390819,
+          "Guidance": 2.1706152104344323
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 75,
+        "means": {
+          "Voltage": 5.911457262709075,
+          "Slew": 0.29025166546663245,
+          "Response": 11.469651679590514,
+          "Late": 5.2225983160650085,
+          "Outage": 7.002058025769095,
+          "Guidance": 2.595566254087241
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 77,
+        "means": {
+          "Voltage": 7.217721429699647,
+          "Slew": 0.24226446550274244,
+          "Response": 13.003647146523296,
+          "Late": 7.659341328001545,
+          "Outage": 10.314498950407955,
+          "Guidance": 1.8331017038145885
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 79,
+        "means": {
+          "Voltage": 6.669471969278443,
+          "Slew": 0.2521887631665993,
+          "Response": 12.596135116575397,
+          "Late": 7.467078028774258,
+          "Outage": 10.493350086896875,
+          "Guidance": 1.4378585576654712
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 81,
+        "means": {
+          "Voltage": 7.212965615169795,
+          "Slew": 0.3338609865639209,
+          "Response": 13.495304788055648,
+          "Late": 6.757067047573315,
+          "Outage": 12.855385549008187,
+          "Guidance": 3.0349434280083
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 83,
+        "means": {
+          "Voltage": 7.4738746861344065,
+          "Slew": 0.367555405327907,
+          "Response": 12.852758705091697,
+          "Late": 8.100807978601145,
+          "Outage": 10.439070325706217,
+          "Guidance": 2.4202756246903263
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 85,
+        "means": {
+          "Voltage": 5.402902113572941,
+          "Slew": 0.3432941214961211,
+          "Response": 8.171836774364172,
+          "Late": 4.284575871364019,
+          "Outage": 7.1777261494042754,
+          "Guidance": 2.7216754521254276
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 87,
+        "means": {
+          "Voltage": 8.684529211971043,
+          "Slew": 0.3416165579386263,
+          "Response": 17.738770490800043,
+          "Late": 7.825316024157284,
+          "Outage": 9.165448045772482,
+          "Guidance": 2.744237950722538
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 89,
+        "means": {
+          "Voltage": 5.830453050073118,
+          "Slew": 0.22925383969080074,
+          "Response": 9.7757452886682,
+          "Late": 6.2988609992800795,
+          "Outage": 8.59578131732593,
+          "Guidance": 1.4811402310462267
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 91,
+        "means": {
+          "Voltage": 6.253854725595208,
+          "Slew": 0.26832645320658743,
+          "Response": 9.688892141455076,
+          "Late": 6.071230260796651,
+          "Outage": 7.54883757009742,
+          "Guidance": 1.8804452119664998
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 93,
+        "means": {
+          "Voltage": 6.958996989321902,
+          "Slew": 0.34629829105545823,
+          "Response": 8.678055200931592,
+          "Late": 7.611397671821334,
+          "Outage": 9.396190853775543,
+          "Guidance": 2.26807786815671
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 95,
+        "means": {
+          "Voltage": 5.943929543931256,
+          "Slew": 0.2830402846437553,
+          "Response": 9.274021872821113,
+          "Late": 5.093385171464794,
+          "Outage": 7.840138618751329,
+          "Guidance": 1.6337556871274057
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 1,
+        "means": {
+          "Voltage": 9.466490126939199,
+          "Slew": 0.39213529273303116,
+          "Response": 18.959759317292004,
+          "Late": 8.875393423686473,
+          "Outage": 14.382447761389416,
+          "Guidance": 2.5513886460801856
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 3,
+        "means": {
+          "Voltage": 7.934739236764545,
+          "Slew": 0.28880402193407245,
+          "Response": 14.932248293419297,
+          "Late": 7.353220843430227,
+          "Outage": 11.61715830384017,
+          "Guidance": 1.6754618787085427
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 5,
+        "means": {
+          "Voltage": 6.15033882759271,
+          "Slew": 0.29264697129993905,
+          "Response": 11.145204800057973,
+          "Late": 6.080078286307076,
+          "Outage": 8.43856572217345,
+          "Guidance": 2.111814976464741
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 7,
+        "means": {
+          "Voltage": 5.989562904281819,
+          "Slew": 0.2537052133800112,
+          "Response": 11.330526575188195,
+          "Late": 6.404680022944801,
+          "Outage": 8.685784384589695,
+          "Guidance": 1.9398187199654284
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 9,
+        "means": {
+          "Voltage": 7.820593899336467,
+          "Slew": 0.47638676646726574,
+          "Response": 12.364780666626078,
+          "Late": 7.27657481374477,
+          "Outage": 9.765319399005952,
+          "Guidance": 3.98958908188552
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 11,
+        "means": {
+          "Voltage": 8.07979716413259,
+          "Slew": 0.30229080413001286,
+          "Response": 11.59056939408133,
+          "Late": 9.136957485630818,
+          "Outage": 9.38888183785574,
+          "Guidance": 1.9679139115933164
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 13,
+        "means": {
+          "Voltage": 4.938639150114922,
+          "Slew": 0.24879022983945168,
+          "Response": 8.277445611877488,
+          "Late": 4.767017159207832,
+          "Outage": 6.229801186836683,
+          "Guidance": 1.7104217530728352
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 15,
+        "means": {
+          "Voltage": 7.733303882026588,
+          "Slew": 0.3340727031964647,
+          "Response": 13.512775063855589,
+          "Late": 7.373235695998178,
+          "Outage": 8.381785576753602,
+          "Guidance": 2.0251134958511976
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 17,
+        "means": {
+          "Voltage": 5.688593422709168,
+          "Slew": 0.29831734264185866,
+          "Response": 8.852616347472097,
+          "Late": 5.4210111049860545,
+          "Outage": 6.715543967882651,
+          "Guidance": 1.944710196642183
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 19,
+        "means": {
+          "Voltage": 7.166597289701592,
+          "Slew": 0.3701132748218584,
+          "Response": 9.783329382667237,
+          "Late": 6.4450621848323255,
+          "Outage": 7.3526681582900775,
+          "Guidance": 2.339227568677414
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 21,
+        "means": {
+          "Voltage": 6.560803423275482,
+          "Slew": 0.3949895661245494,
+          "Response": 10.847778953548508,
+          "Late": 6.145698943975494,
+          "Outage": 7.397096240484384,
+          "Guidance": 3.346107703961509
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 23,
+        "means": {
+          "Voltage": 6.886706789396553,
+          "Slew": 0.416019371172408,
+          "Response": 12.81062953159614,
+          "Late": 6.6135800341478985,
+          "Outage": 7.034295830292459,
+          "Guidance": 3.2130548674815778
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 25,
+        "means": {
+          "Voltage": 8.52157289957304,
+          "Slew": 0.4175222309790745,
+          "Response": 15.318187929636997,
+          "Late": 9.73493989394348,
+          "Outage": 13.677078397425607,
+          "Guidance": 3.1455040533908147
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 27,
+        "means": {
+          "Voltage": 9.531034073419843,
+          "Slew": 0.41070884663936924,
+          "Response": 17.839595130836692,
+          "Late": 9.253879963541944,
+          "Outage": 13.634272043322392,
+          "Guidance": 2.573009582951695
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 29,
+        "means": {
+          "Voltage": 5.230094300549481,
+          "Slew": 0.2696198025505105,
+          "Response": 9.385849348963799,
+          "Late": 4.442411602284652,
+          "Outage": 7.064832316677695,
+          "Guidance": 1.9853463445318198
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 31,
+        "means": {
+          "Voltage": 6.000243565715712,
+          "Slew": 0.3457967420182383,
+          "Response": 9.240522355217978,
+          "Late": 5.379279637292198,
+          "Outage": 8.31109821708214,
+          "Guidance": 3.0618982801291663
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 33,
+        "means": {
+          "Voltage": 7.532550513657445,
+          "Slew": 0.2592490109174684,
+          "Response": 15.353049401984084,
+          "Late": 7.6926013752796845,
+          "Outage": 11.470436136310264,
+          "Guidance": 1.5134627744112163
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 35,
+        "means": {
+          "Voltage": 6.840774156382677,
+          "Slew": 0.3313419645074112,
+          "Response": 11.615499029264772,
+          "Late": 6.461624542246417,
+          "Outage": 10.178212586649213,
+          "Guidance": 1.8535912099924203
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 37,
+        "means": {
+          "Voltage": 7.201623260943239,
+          "Slew": 0.2677879675909865,
+          "Response": 12.08689557040711,
+          "Late": 8.795871785585552,
+          "Outage": 9.646166400845447,
+          "Guidance": 1.4765538203105284
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 39,
+        "means": {
+          "Voltage": 5.566829512732913,
+          "Slew": 0.24518996129012857,
+          "Response": 6.0006541970034295,
+          "Late": 5.403814054547911,
+          "Outage": 5.997552839125671,
+          "Guidance": 1.8338987369802293
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 41,
+        "means": {
+          "Voltage": 4.9731282495877185,
+          "Slew": 0.3185415568213376,
+          "Response": 7.45813830929648,
+          "Late": 4.049857369550313,
+          "Outage": 6.617113146145218,
+          "Guidance": 3.000919612933817
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 43,
+        "means": {
+          "Voltage": 8.98215319885102,
+          "Slew": 0.2819257732759616,
+          "Response": 12.26233436946651,
+          "Late": 8.52874927412547,
+          "Outage": 11.083284973049182,
+          "Guidance": 1.6917597848404413
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 45,
+        "means": {
+          "Voltage": 6.739295930878467,
+          "Slew": 0.27956678291636716,
+          "Response": 11.821430301690638,
+          "Late": 6.8855607483423285,
+          "Outage": 9.42553920853056,
+          "Guidance": 1.7331757448286527
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 47,
+        "means": {
+          "Voltage": 7.079038297123456,
+          "Slew": 0.3227561103068216,
+          "Response": 9.904881152516772,
+          "Late": 6.569951926062314,
+          "Outage": 8.519420871792596,
+          "Guidance": 2.0207466727961494
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 49,
+        "means": {
+          "Voltage": 4.06728121549005,
+          "Slew": 0.22984538354773537,
+          "Response": 5.654173608552933,
+          "Late": 3.9688825645033745,
+          "Outage": 5.08706576061085,
+          "Guidance": 2.055226797943166
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 51,
+        "means": {
+          "Voltage": 12.849788406978547,
+          "Slew": 0.4189143440595017,
+          "Response": 28.792602450965585,
+          "Late": 11.768182261512413,
+          "Outage": 18.363930661889043,
+          "Guidance": 1.659372747216804
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 53,
+        "means": {
+          "Voltage": 10.707915587887516,
+          "Slew": 0.3997904468971082,
+          "Response": 19.71820217012661,
+          "Late": 10.567554762578606,
+          "Outage": 10.038900265835709,
+          "Guidance": 2.7230642143471284
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 55,
+        "means": {
+          "Voltage": 9.237895443173459,
+          "Slew": 0.35182287542234225,
+          "Response": 12.381296858383356,
+          "Late": 9.131960000583623,
+          "Outage": 13.775119155043381,
+          "Guidance": 2.2741830191359425
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 57,
+        "means": {
+          "Voltage": 5.220083711554649,
+          "Slew": 0.27074310143841746,
+          "Response": 7.623437138940119,
+          "Late": 5.453339419945697,
+          "Outage": 6.1929645340783,
+          "Guidance": 1.812417274975952
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 59,
+        "means": {
+          "Voltage": 4.820210090462548,
+          "Slew": 0.2801407901920487,
+          "Response": 8.059928828256451,
+          "Late": 4.420742399473562,
+          "Outage": 5.557036281782564,
+          "Guidance": 2.7864898930277624
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 61,
+        "means": {
+          "Voltage": 5.027370462298199,
+          "Slew": 0.28694330975732285,
+          "Response": 6.693550157309531,
+          "Late": 4.45326398473656,
+          "Outage": 5.685096314827999,
+          "Guidance": 2.350516961109211
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 63,
+        "means": {
+          "Voltage": 9.727256008273965,
+          "Slew": 0.3691273185389381,
+          "Response": 20.23164394787127,
+          "Late": 9.959959393391653,
+          "Outage": 12.07763091930801,
+          "Guidance": 2.001075230947253
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 65,
+        "means": {
+          "Voltage": 7.162906019763222,
+          "Slew": 0.32170542127517765,
+          "Response": 12.772546873472002,
+          "Late": 7.3155749363828475,
+          "Outage": 11.927779382988707,
+          "Guidance": 2.232739099838527
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 67,
+        "means": {
+          "Voltage": 3.785123042938163,
+          "Slew": 0.2562785349886865,
+          "Response": 7.323687985134166,
+          "Late": 3.2547119894408745,
+          "Outage": 5.354012549940329,
+          "Guidance": 2.064980168356015
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 69,
+        "means": {
+          "Voltage": 5.839741529831256,
+          "Slew": 0.2593567267747764,
+          "Response": 7.22111766050846,
+          "Late": 6.498213298467038,
+          "Outage": 8.453257455087225,
+          "Guidance": 1.3847603079493058
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 71,
+        "means": {
+          "Voltage": 11.01769969445424,
+          "Slew": 0.40519275946226,
+          "Response": 18.71851319018007,
+          "Late": 10.657584344581904,
+          "Outage": 17.39561347881188,
+          "Guidance": 3.0846759443685854
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 73,
+        "means": {
+          "Voltage": 8.707863797101313,
+          "Slew": 0.29321317096800853,
+          "Response": 15.503046894607246,
+          "Late": 9.00438548585195,
+          "Outage": 12.641274099714742,
+          "Guidance": 2.193524072800133
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 75,
+        "means": {
+          "Voltage": 7.438921540297042,
+          "Slew": 0.27178797521331577,
+          "Response": 10.409560350278905,
+          "Late": 7.287062793885684,
+          "Outage": 7.751425943767423,
+          "Guidance": 2.0480214379465442
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 77,
+        "means": {
+          "Voltage": 8.620114044701817,
+          "Slew": 0.3544388180303425,
+          "Response": 13.966905784756396,
+          "Late": 9.128091375961738,
+          "Outage": 12.080553250570327,
+          "Guidance": 2.244494034581998
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 79,
+        "means": {
+          "Voltage": 6.070599730441432,
+          "Slew": 0.3695158252823521,
+          "Response": 9.719874888611646,
+          "Late": 5.123265156989232,
+          "Outage": 5.953944742393979,
+          "Guidance": 3.1194994134472878
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 81,
+        "means": {
+          "Voltage": 5.285207425703621,
+          "Slew": 0.23096125366419723,
+          "Response": 8.50022153174731,
+          "Late": 5.748638223654405,
+          "Outage": 8.143501798046756,
+          "Guidance": 1.5877042554487164
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 83,
+        "means": {
+          "Voltage": 8.394211150525638,
+          "Slew": 0.36911675137944855,
+          "Response": 15.345329480772952,
+          "Late": 8.132512221870561,
+          "Outage": 9.01926147533592,
+          "Guidance": 3.1620461024483832
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 85,
+        "means": {
+          "Voltage": 5.9033212145095275,
+          "Slew": 0.2740988253613382,
+          "Response": 11.148731744127412,
+          "Late": 5.45060005803795,
+          "Outage": 6.830686437800847,
+          "Guidance": 1.9401509185018369
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 87,
+        "means": {
+          "Voltage": 5.231420739234292,
+          "Slew": 0.26764766727254274,
+          "Response": 9.17432049010036,
+          "Late": 5.103552697207413,
+          "Outage": 6.205801171701699,
+          "Guidance": 1.7193491621501633
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 89,
+        "means": {
+          "Voltage": 12.468144690071645,
+          "Slew": 0.4629170569259699,
+          "Response": 25.739242827170727,
+          "Late": 10.109108928843744,
+          "Outage": 18.488034784489727,
+          "Guidance": 3.2494364737763943
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 91,
+        "means": {
+          "Voltage": 7.07305263549261,
+          "Slew": 0.2756425945484024,
+          "Response": 11.129577978991263,
+          "Late": 7.499580967914275,
+          "Outage": 9.584821397732531,
+          "Guidance": 1.879293816283679
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 93,
+        "means": {
+          "Voltage": 4.586920925375599,
+          "Slew": 0.24812955025491967,
+          "Response": 8.248208791639597,
+          "Late": 4.231897878096654,
+          "Outage": 5.370734817765694,
+          "Guidance": 2.077710392715076
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 95,
+        "means": {
+          "Voltage": 6.080940445395401,
+          "Slew": 0.3229637804576934,
+          "Response": 10.77073065316532,
+          "Late": 5.092130214937301,
+          "Outage": 7.300031126177849,
+          "Guidance": 2.9363201517863247
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 2,
+        "means": {
+          "Voltage": 7.161222465449521,
+          "Slew": 0.3086637734149594,
+          "Response": 10.345339307096108,
+          "Late": 7.070759813558472,
+          "Outage": 8.366869509862104,
+          "Guidance": 1.9510320217884278
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 4,
+        "means": {
+          "Voltage": 4.640003877562515,
+          "Slew": 0.24120740430038862,
+          "Response": 8.646324061020387,
+          "Late": 4.326134321043287,
+          "Outage": 7.529680151751215,
+          "Guidance": 1.8244094298253022
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 6,
+        "means": {
+          "Voltage": 5.153115988010796,
+          "Slew": 0.23769949754703093,
+          "Response": 9.445500238011826,
+          "Late": 4.846723074475039,
+          "Outage": 7.859203593290227,
+          "Guidance": 1.9891242566864829
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 8,
+        "means": {
+          "Voltage": 6.591004965209519,
+          "Slew": 0.25948133826472064,
+          "Response": 11.53281628899443,
+          "Late": 6.5361968196808125,
+          "Outage": 10.062553702374126,
+          "Guidance": 1.7462471196571445
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 10,
+        "means": {
+          "Voltage": 6.110498875727425,
+          "Slew": 0.28646831718923976,
+          "Response": 10.025647280402497,
+          "Late": 5.609407573179046,
+          "Outage": 8.511838429720784,
+          "Guidance": 2.1889045936185676
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 12,
+        "means": {
+          "Voltage": 4.715121845425156,
+          "Slew": 0.29210479100490316,
+          "Response": 6.536092604924747,
+          "Late": 4.225382641287534,
+          "Outage": 6.848060981723705,
+          "Guidance": 2.7617194626755657
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 14,
+        "means": {
+          "Voltage": 6.327260012427571,
+          "Slew": 0.2537139152522012,
+          "Response": 10.012173372534834,
+          "Late": 6.302073473072149,
+          "Outage": 6.377614860433392,
+          "Guidance": 1.8630100254743056
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 16,
+        "means": {
+          "Voltage": 6.759752294630765,
+          "Slew": 0.27705288456553384,
+          "Response": 11.620479833057768,
+          "Late": 6.35086314038947,
+          "Outage": 8.84472330542197,
+          "Guidance": 1.6712035587259575
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 18,
+        "means": {
+          "Voltage": 5.810083625345151,
+          "Slew": 0.2730081187563992,
+          "Response": 7.687888854488998,
+          "Late": 5.463429329742383,
+          "Outage": 5.86472579471266,
+          "Guidance": 1.8996004454739979
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 20,
+        "means": {
+          "Voltage": 6.197121925566303,
+          "Slew": 0.33022663978021266,
+          "Response": 11.833160356147696,
+          "Late": 5.860123358978159,
+          "Outage": 7.732807619347611,
+          "Guidance": 2.1454396546249206
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 22,
+        "means": {
+          "Voltage": 5.521815129628455,
+          "Slew": 0.3438872708416031,
+          "Response": 6.791726661518725,
+          "Late": 5.003176020858426,
+          "Outage": 7.108279135938544,
+          "Guidance": 3.3217072638648815
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 24,
+        "means": {
+          "Voltage": 5.229313845452735,
+          "Slew": 0.25247675197180985,
+          "Response": 7.679084048337225,
+          "Late": 5.285511079514405,
+          "Outage": 6.442878924140975,
+          "Guidance": 2.1203539083611322
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 26,
+        "means": {
+          "Voltage": 8.362136502417304,
+          "Slew": 0.2855322059323101,
+          "Response": 17.756943928290276,
+          "Late": 9.149290466398941,
+          "Outage": 16.22988489152454,
+          "Guidance": 2.125835840656614
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 28,
+        "means": {
+          "Voltage": 9.83843418198963,
+          "Slew": 0.3024315113796784,
+          "Response": 22.83519482165142,
+          "Late": 11.555041483107402,
+          "Outage": 14.778655591973262,
+          "Guidance": 1.7045411445595515
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 30,
+        "means": {
+          "Voltage": 4.477050095227596,
+          "Slew": 0.24026353786704485,
+          "Response": 7.670158403760562,
+          "Late": 4.015290259015541,
+          "Outage": 7.057533351767921,
+          "Guidance": 2.0136651561287
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 32,
+        "means": {
+          "Voltage": 4.561207490756123,
+          "Slew": 0.33282578751756314,
+          "Response": 5.839881390385424,
+          "Late": 3.1431413949929228,
+          "Outage": 6.4250534673561805,
+          "Guidance": 2.1724496266119755
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 34,
+        "means": {
+          "Voltage": 5.751925984748231,
+          "Slew": 0.2685527565133176,
+          "Response": 11.394065481413888,
+          "Late": 5.717074382653538,
+          "Outage": 8.433104477817432,
+          "Guidance": 1.9486187818341285
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 36,
+        "means": {
+          "Voltage": 11.669459394468927,
+          "Slew": 0.38955099323098596,
+          "Response": 21.606664841701594,
+          "Late": 12.36785941697876,
+          "Outage": 12.294465038545855,
+          "Guidance": 2.7428461822126025
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 38,
+        "means": {
+          "Voltage": 6.751574019615125,
+          "Slew": 0.3220693533482878,
+          "Response": 12.333451007782882,
+          "Late": 6.7026457975942835,
+          "Outage": 7.784170262518098,
+          "Guidance": 2.341774039649972
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 40,
+        "means": {
+          "Voltage": 5.53686392576988,
+          "Slew": 0.2811139955887662,
+          "Response": 8.28472065629737,
+          "Late": 5.672982732684192,
+          "Outage": 7.994332498538453,
+          "Guidance": 1.9098468914472242
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 42,
+        "means": {
+          "Voltage": 4.831166823798304,
+          "Slew": 0.2658912675760976,
+          "Response": 8.376150139490793,
+          "Late": 4.555017915142931,
+          "Outage": 5.944276937698945,
+          "Guidance": 2.0247026229877205
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 44,
+        "means": {
+          "Voltage": 6.317314367922297,
+          "Slew": 0.33926848078968896,
+          "Response": 10.322829917693698,
+          "Late": 6.1910822072205685,
+          "Outage": 8.160271252665634,
+          "Guidance": 2.106632896518808
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 46,
+        "means": {
+          "Voltage": 5.355966221058216,
+          "Slew": 0.2617417060213394,
+          "Response": 7.488129151986014,
+          "Late": 4.607354590689896,
+          "Outage": 6.310216363389552,
+          "Guidance": 1.8662245856059922
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 48,
+        "means": {
+          "Voltage": 6.035304735037323,
+          "Slew": 0.2492357086304267,
+          "Response": 9.311842504979229,
+          "Late": 7.396901390192143,
+          "Outage": 7.99097293206078,
+          "Guidance": 2.04904078271773
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 50,
+        "means": {
+          "Voltage": 7.018740602137359,
+          "Slew": 0.34691981915669484,
+          "Response": 12.10792003522641,
+          "Late": 7.263780529078152,
+          "Outage": 9.844978394661732,
+          "Guidance": 2.476485242884352
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 52,
+        "means": {
+          "Voltage": 7.029121772519114,
+          "Slew": 0.36849636796903296,
+          "Response": 12.260488592155971,
+          "Late": 6.616080911787438,
+          "Outage": 8.552154017553143,
+          "Guidance": 2.448935152520521
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 54,
+        "means": {
+          "Voltage": 5.636079009932663,
+          "Slew": 0.2881715984617302,
+          "Response": 8.79467148919976,
+          "Late": 4.538032736049617,
+          "Outage": 7.112770888456333,
+          "Guidance": 2.301244558562437
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 56,
+        "means": {
+          "Voltage": 5.323330318305538,
+          "Slew": 0.2537286896639043,
+          "Response": 7.731063816176009,
+          "Late": 5.701357558253077,
+          "Outage": 4.688663857985752,
+          "Guidance": 1.9882748991327426
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 58,
+        "means": {
+          "Voltage": 9.404646348176733,
+          "Slew": 0.48130212645063625,
+          "Response": 13.022432773847845,
+          "Late": 8.767766025712277,
+          "Outage": 12.121694492560138,
+          "Guidance": 3.4814253222825706
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 60,
+        "means": {
+          "Voltage": 8.455577721631624,
+          "Slew": 0.3162892839735848,
+          "Response": 16.070967134242025,
+          "Late": 8.319127064204931,
+          "Outage": 10.439705022799284,
+          "Guidance": 2.0594030524234883
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 62,
+        "means": {
+          "Voltage": 6.051039461183703,
+          "Slew": 0.26197704850335624,
+          "Response": 10.89543337325364,
+          "Late": 5.562989164758991,
+          "Outage": 7.813169604319199,
+          "Guidance": 2.1582876108680065
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 64,
+        "means": {
+          "Voltage": 5.446971678909181,
+          "Slew": 0.21603261794712036,
+          "Response": 8.380558825908885,
+          "Late": 5.207566395698339,
+          "Outage": 7.276972296383339,
+          "Guidance": 1.4904986199863584
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 66,
+        "means": {
+          "Voltage": 4.972308587523036,
+          "Slew": 0.2478226784770683,
+          "Response": 9.118365263181742,
+          "Late": 4.19642986708512,
+          "Outage": 7.144467531933116,
+          "Guidance": 2.5517559971759454
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 68,
+        "means": {
+          "Voltage": 5.519336455871368,
+          "Slew": 0.31807346347915794,
+          "Response": 9.01832760102637,
+          "Late": 5.517572440435966,
+          "Outage": 7.799773550778906,
+          "Guidance": 2.0245019327476763
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 70,
+        "means": {
+          "Voltage": 3.3011853260607738,
+          "Slew": 0.19091144639377103,
+          "Response": 5.280305469206465,
+          "Late": 3.2303690326127326,
+          "Outage": 4.745777984483763,
+          "Guidance": 1.82397771659919
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 72,
+        "means": {
+          "Voltage": 4.7177979901267415,
+          "Slew": 0.25540531309900294,
+          "Response": 7.662757346847582,
+          "Late": 3.9216422087628637,
+          "Outage": 6.130842313267077,
+          "Guidance": 2.0518869693439465
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 74,
+        "means": {
+          "Voltage": 5.126101792622684,
+          "Slew": 0.2510144057082208,
+          "Response": 8.887778362906626,
+          "Late": 5.557202705377992,
+          "Outage": 6.684452051404497,
+          "Guidance": 1.9535534219538193
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 76,
+        "means": {
+          "Voltage": 4.117227027487995,
+          "Slew": 0.2562589969890465,
+          "Response": 5.128401306455279,
+          "Late": 3.5230179817183824,
+          "Outage": 5.641774271878523,
+          "Guidance": 1.7271005847429983
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 78,
+        "means": {
+          "Voltage": 4.961345483262053,
+          "Slew": 0.25369163997892036,
+          "Response": 8.840432690835168,
+          "Late": 4.729637154941349,
+          "Outage": 6.224030175981406,
+          "Guidance": 1.5929600247092746
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 80,
+        "means": {
+          "Voltage": 4.4303852225144364,
+          "Slew": 0.24198410394775038,
+          "Response": 7.668357302337226,
+          "Late": 4.19104321299314,
+          "Outage": 5.561590063448582,
+          "Guidance": 1.656862964070981
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 82,
+        "means": {
+          "Voltage": 4.369250797542828,
+          "Slew": 0.22605817986901172,
+          "Response": 6.412734157967452,
+          "Late": 4.058878805975716,
+          "Outage": 5.0470182370817875,
+          "Guidance": 1.451878905612543
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 84,
+        "means": {
+          "Voltage": 5.383081469208224,
+          "Slew": 0.2486392321386984,
+          "Response": 8.70650767696674,
+          "Late": 5.062423154121518,
+          "Outage": 8.101176227386105,
+          "Guidance": 1.48718129503694
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 86,
+        "means": {
+          "Voltage": 9.520135787788021,
+          "Slew": 0.31213173048658877,
+          "Response": 13.203101429946718,
+          "Late": 10.96921958861326,
+          "Outage": 12.267447353324792,
+          "Guidance": 2.0559619643422167
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 88,
+        "means": {
+          "Voltage": 5.993959229936591,
+          "Slew": 0.3249217071441386,
+          "Response": 10.577348912608542,
+          "Late": 5.576371295863675,
+          "Outage": 9.925557435210674,
+          "Guidance": 2.489307429652622
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 90,
+        "means": {
+          "Voltage": 5.168450098656153,
+          "Slew": 0.2363962930452498,
+          "Response": 8.391248082982186,
+          "Late": 4.68124783403988,
+          "Outage": 6.341737601524548,
+          "Guidance": 1.938582002882124
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 92,
+        "means": {
+          "Voltage": 9.076960124313576,
+          "Slew": 0.2989916516451597,
+          "Response": 10.415491030127203,
+          "Late": 11.344402103957751,
+          "Outage": 11.754076687924586,
+          "Guidance": 1.9031701407370332
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 2,
+        "means": {
+          "Voltage": 5.033744349642496,
+          "Slew": 0.3064409106987871,
+          "Response": 6.559574678615602,
+          "Late": 4.350452971151045,
+          "Outage": 5.30956290722934,
+          "Guidance": 2.248871274872935
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 4,
+        "means": {
+          "Voltage": 4.329792851033579,
+          "Slew": 0.3400732858834994,
+          "Response": 7.042801696668329,
+          "Late": 2.801826117433247,
+          "Outage": 4.465966187937316,
+          "Guidance": 3.1388099188389003
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 6,
+        "means": {
+          "Voltage": 4.079342394210793,
+          "Slew": 0.2634604027461397,
+          "Response": 6.936813643029626,
+          "Late": 3.342431464101466,
+          "Outage": 5.2913006584882964,
+          "Guidance": 1.830823182689418
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 8,
+        "means": {
+          "Voltage": 3.8684898080345165,
+          "Slew": 0.22455541055477846,
+          "Response": 5.4426796591535,
+          "Late": 3.2970567634368493,
+          "Outage": 5.06250889718044,
+          "Guidance": 1.9114296136115736
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 10,
+        "means": {
+          "Voltage": 5.878031635517871,
+          "Slew": 0.2784663213443168,
+          "Response": 9.113514666805914,
+          "Late": 6.24809752115775,
+          "Outage": 7.796759334507865,
+          "Guidance": 2.5336912112243937
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 12,
+        "means": {
+          "Voltage": 4.662742007978532,
+          "Slew": 0.2603998143434296,
+          "Response": 9.109699300987808,
+          "Late": 4.252892271148644,
+          "Outage": 4.739617352707045,
+          "Guidance": 2.0763122533547786
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 14,
+        "means": {
+          "Voltage": 5.733855238428255,
+          "Slew": 0.24351524627639148,
+          "Response": 10.44271052406862,
+          "Late": 5.518662864365397,
+          "Outage": 5.369541874795663,
+          "Guidance": 1.5525462651632562
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 16,
+        "means": {
+          "Voltage": 7.160474053880392,
+          "Slew": 0.2477945821808226,
+          "Response": 14.545772539994925,
+          "Late": 6.494386907555713,
+          "Outage": 7.366165485307142,
+          "Guidance": 1.7340027719736057
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 18,
+        "means": {
+          "Voltage": 7.490861806518976,
+          "Slew": 0.337513209667052,
+          "Response": 14.372093327020938,
+          "Late": 6.116883259321754,
+          "Outage": 11.699481153749428,
+          "Guidance": 2.1893130726902355
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 20,
+        "means": {
+          "Voltage": 5.852885083050994,
+          "Slew": 0.27996136147706135,
+          "Response": 11.401397748229902,
+          "Late": 5.254949548658691,
+          "Outage": 6.805141799039419,
+          "Guidance": 1.9044977321331662
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 22,
+        "means": {
+          "Voltage": 6.743278970314312,
+          "Slew": 0.27986420842042714,
+          "Response": 12.485025519949144,
+          "Late": 5.953268338219176,
+          "Outage": 9.670896094316443,
+          "Guidance": 2.035161817734328
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 24,
+        "means": {
+          "Voltage": 3.8423361249688996,
+          "Slew": 0.20935048146465238,
+          "Response": 7.010267084389713,
+          "Late": 3.5045582070782344,
+          "Outage": 5.29299135498755,
+          "Guidance": 1.4505530908949371
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 26,
+        "means": {
+          "Voltage": 7.314703777565512,
+          "Slew": 0.3280431146178553,
+          "Response": 13.318137108358991,
+          "Late": 7.347542353912314,
+          "Outage": 7.537010525324357,
+          "Guidance": 2.817263141021786
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 28,
+        "means": {
+          "Voltage": 4.165267404787417,
+          "Slew": 0.2824658075746476,
+          "Response": 7.39913497147411,
+          "Late": 3.888137007816565,
+          "Outage": 5.992684719237627,
+          "Guidance": 2.1313831378880375
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 30,
+        "means": {
+          "Voltage": 5.205494479092179,
+          "Slew": 0.2344162176889754,
+          "Response": 7.471993399910192,
+          "Late": 5.48324448899802,
+          "Outage": 6.173436686170906,
+          "Guidance": 1.7555362794375469
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 32,
+        "means": {
+          "Voltage": 5.517650373382932,
+          "Slew": 0.28964217715182305,
+          "Response": 11.381773734284636,
+          "Late": 4.919848635514466,
+          "Outage": 7.259051987854665,
+          "Guidance": 1.694721802772389
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 34,
+        "means": {
+          "Voltage": 4.613979660802907,
+          "Slew": 0.28202843431870517,
+          "Response": 8.304133043251781,
+          "Late": 3.5334936323708623,
+          "Outage": 6.579445931989101,
+          "Guidance": 2.789203197104181
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 36,
+        "means": {
+          "Voltage": 4.744135823825006,
+          "Slew": 0.23216984795740495,
+          "Response": 7.763517041733985,
+          "Late": 4.359060788489719,
+          "Outage": 7.519668121574014,
+          "Guidance": 1.5842430392713016
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 38,
+        "means": {
+          "Voltage": 5.195257715963403,
+          "Slew": 0.2665466622372449,
+          "Response": 8.297974055131565,
+          "Late": 4.2370958228813596,
+          "Outage": 6.860190694750498,
+          "Guidance": 2.5515251758230564
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 40,
+        "means": {
+          "Voltage": 6.046935415412017,
+          "Slew": 0.37187130062355256,
+          "Response": 9.160007859990605,
+          "Late": 6.55927182402737,
+          "Outage": 7.537249056508129,
+          "Guidance": 3.368729495411718
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 42,
+        "means": {
+          "Voltage": 7.094601795855597,
+          "Slew": 0.3438471968971796,
+          "Response": 12.860397336673236,
+          "Late": 6.645672860989272,
+          "Outage": 10.511086360782151,
+          "Guidance": 3.1575535187057193
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 44,
+        "means": {
+          "Voltage": 5.536661559669227,
+          "Slew": 0.23773417542898856,
+          "Response": 10.113804685858259,
+          "Late": 5.655773335612414,
+          "Outage": 6.266323939570443,
+          "Guidance": 1.9094801311993415
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 46,
+        "means": {
+          "Voltage": 5.763291056482541,
+          "Slew": 0.30428081227720916,
+          "Response": 9.84752647702921,
+          "Late": 5.203504245534516,
+          "Outage": 7.433392438200333,
+          "Guidance": 1.9896464233849922
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 48,
+        "means": {
+          "Voltage": 6.0790231868500655,
+          "Slew": 0.2959951161473757,
+          "Response": 11.301368796448973,
+          "Late": 6.524128959894192,
+          "Outage": 7.733391965931687,
+          "Guidance": 2.253814534338108
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 50,
+        "means": {
+          "Voltage": 4.861016649029599,
+          "Slew": 0.22903906430217497,
+          "Response": 8.698019796480017,
+          "Late": 4.812189893707096,
+          "Outage": 5.983418788873617,
+          "Guidance": 1.963842266641604
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 52,
+        "means": {
+          "Voltage": 5.4908762143933725,
+          "Slew": 0.26456146751582776,
+          "Response": 9.10121181979751,
+          "Late": 5.392649438936891,
+          "Outage": 7.8554568869036405,
+          "Guidance": 2.2571409462726186
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 54,
+        "means": {
+          "Voltage": 5.451528790718013,
+          "Slew": 0.25565809289489927,
+          "Response": 10.302607348502947,
+          "Late": 5.3890839888412625,
+          "Outage": 6.555636415365818,
+          "Guidance": 2.0172623127528304
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 56,
+        "means": {
+          "Voltage": 5.649830983507217,
+          "Slew": 0.22365206990473424,
+          "Response": 9.99887127141361,
+          "Late": 5.385320010638681,
+          "Outage": 5.293165644290923,
+          "Guidance": 1.3567093426772163
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 58,
+        "means": {
+          "Voltage": 4.86839799241051,
+          "Slew": 0.22423545919667376,
+          "Response": 9.869772165424981,
+          "Late": 4.604689138222998,
+          "Outage": 8.013786396923365,
+          "Guidance": 1.8158668440975148
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 60,
+        "means": {
+          "Voltage": 5.165226300691673,
+          "Slew": 0.2973953657264463,
+          "Response": 8.557834743007746,
+          "Late": 5.058870496446336,
+          "Outage": 6.367555107392148,
+          "Guidance": 1.6624604319776057
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 62,
+        "means": {
+          "Voltage": 7.359781131026852,
+          "Slew": 0.2862794520162645,
+          "Response": 15.025842771706076,
+          "Late": 8.212234097821339,
+          "Outage": 10.6907364169584,
+          "Guidance": 1.778752650050088
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 64,
+        "means": {
+          "Voltage": 4.7420147028613995,
+          "Slew": 0.25706475493045955,
+          "Response": 7.19735282656769,
+          "Late": 4.367860339884517,
+          "Outage": 8.01756274914576,
+          "Guidance": 1.8327314207194298
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 66,
+        "means": {
+          "Voltage": 4.886150894389293,
+          "Slew": 0.3488790402192068,
+          "Response": 6.876790286436277,
+          "Late": 3.7907824994931203,
+          "Outage": 5.869224973291126,
+          "Guidance": 2.4425462204247075
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 68,
+        "means": {
+          "Voltage": 6.514407222453909,
+          "Slew": 0.2995481115441868,
+          "Response": 10.522906397613932,
+          "Late": 5.470751800043035,
+          "Outage": 6.535642980456686,
+          "Guidance": 2.3344728605396825
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 70,
+        "means": {
+          "Voltage": 4.6020118365416725,
+          "Slew": 0.32665202141162347,
+          "Response": 6.260532468305908,
+          "Late": 3.767724482234825,
+          "Outage": 5.789422597313035,
+          "Guidance": 3.0905269668182753
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 72,
+        "means": {
+          "Voltage": 4.627651419018643,
+          "Slew": 0.22618702230534282,
+          "Response": 8.357272356329393,
+          "Late": 4.46376925952634,
+          "Outage": 6.51621478607597,
+          "Guidance": 1.7173982640138843
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 74,
+        "means": {
+          "Voltage": 4.812445067909509,
+          "Slew": 0.3049222247172114,
+          "Response": 6.612540763074186,
+          "Late": 3.8810914282160907,
+          "Outage": 6.831113832700879,
+          "Guidance": 2.040043919872307
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 76,
+        "means": {
+          "Voltage": 6.861810022266987,
+          "Slew": 0.26953175551030556,
+          "Response": 11.034300436945204,
+          "Late": 6.943703316691021,
+          "Outage": 7.834550692499395,
+          "Guidance": 1.7671929581841315
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 78,
+        "means": {
+          "Voltage": 5.0169848856696575,
+          "Slew": 0.24403127721935372,
+          "Response": 7.755200805414231,
+          "Late": 4.726750157852297,
+          "Outage": 6.384925442309859,
+          "Guidance": 1.7265576044324127
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 80,
+        "means": {
+          "Voltage": 6.901690302976353,
+          "Slew": 0.3204038236937822,
+          "Response": 11.385116715240356,
+          "Late": 5.8964492790711365,
+          "Outage": 8.601787562800105,
+          "Guidance": 2.397969359041594
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 82,
+        "means": {
+          "Voltage": 5.5417384052118965,
+          "Slew": 0.25201114196317825,
+          "Response": 8.01009401910958,
+          "Late": 5.297938926585308,
+          "Outage": 6.880332196966064,
+          "Guidance": 1.6557597109384523
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 84,
+        "means": {
+          "Voltage": 5.1258328366099715,
+          "Slew": 0.2925759948920962,
+          "Response": 8.042723624742969,
+          "Late": 4.995729053095468,
+          "Outage": 5.849304257615137,
+          "Guidance": 2.353218247222293
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 86,
+        "means": {
+          "Voltage": 5.886238090901574,
+          "Slew": 0.3153243062940926,
+          "Response": 10.483467024570375,
+          "Late": 5.546504193887114,
+          "Outage": 7.620185138673314,
+          "Guidance": 3.0094423089953475
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 88,
+        "means": {
+          "Voltage": 8.769244140680547,
+          "Slew": 0.2771916953481737,
+          "Response": 17.7068454826445,
+          "Late": 8.335805408662143,
+          "Outage": 18.509492483342644,
+          "Guidance": 2.00190538842197
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 90,
+        "means": {
+          "Voltage": 6.971372931577028,
+          "Slew": 0.2852333250847892,
+          "Response": 11.757583741170695,
+          "Late": 6.159536317148821,
+          "Outage": 8.030636710023176,
+          "Guidance": 1.7764424815028115
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 92,
+        "means": {
+          "Voltage": 7.284712487731525,
+          "Slew": 0.26034329222152675,
+          "Response": 12.779500365664097,
+          "Late": 8.447109796233741,
+          "Outage": 10.6512532119021,
+          "Guidance": 1.769528905447465
+        },
+        "errors": null
+      },
+      {
+        "regime": "Cable reseat",
+        "index": 94,
+        "means": {
+          "Voltage": 5.727953001502186,
+          "Slew": 0.2899173047854943,
+          "Response": 11.721716445467937,
+          "Late": 5.222340787133163,
+          "Outage": 7.434957258261024,
+          "Guidance": 1.8229769225590897
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 0,
+        "means": {
+          "Voltage": 5.778209989711273,
+          "Slew": 0.35785395660585095,
+          "Response": 7.701470847189245,
+          "Late": 4.44273947981419,
+          "Outage": 8.372958829585276,
+          "Guidance": 2.4049462650554427
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 2,
+        "means": {
+          "Voltage": 5.728056900825662,
+          "Slew": 0.33038323369817946,
+          "Response": 9.409910295513779,
+          "Late": 5.537076729483971,
+          "Outage": 6.9974435357501195,
+          "Guidance": 2.0191124958723807
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 4,
+        "means": {
+          "Voltage": 7.674290830641722,
+          "Slew": 0.27023298832041953,
+          "Response": 15.761178009827722,
+          "Late": 7.099437472178673,
+          "Outage": 11.50664615120558,
+          "Guidance": 1.7949545127796536
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 6,
+        "means": {
+          "Voltage": 6.101191019932385,
+          "Slew": 0.28415025616431155,
+          "Response": 9.499602575476473,
+          "Late": 6.021809440946969,
+          "Outage": 8.576716582973619,
+          "Guidance": 1.7100521066083938
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 8,
+        "means": {
+          "Voltage": 4.9707071630985835,
+          "Slew": 0.250510604994127,
+          "Response": 9.055393504029746,
+          "Late": 5.1413797789840805,
+          "Outage": 7.357157295082641,
+          "Guidance": 1.9150881699491986
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 10,
+        "means": {
+          "Voltage": 6.325433391372525,
+          "Slew": 0.36482997177032883,
+          "Response": 11.006278841023464,
+          "Late": 5.615005934732957,
+          "Outage": 6.744275264095828,
+          "Guidance": 2.909750613051691
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 12,
+        "means": {
+          "Voltage": 5.7901746415262405,
+          "Slew": 0.2599220713589182,
+          "Response": 12.327213534151422,
+          "Late": 5.909309427903483,
+          "Outage": 7.942621882657631,
+          "Guidance": 1.7499901515520253
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 14,
+        "means": {
+          "Voltage": 8.621995356080163,
+          "Slew": 0.32913091957714535,
+          "Response": 17.298359329790927,
+          "Late": 8.892901024645207,
+          "Outage": 11.14350983537766,
+          "Guidance": 1.8384480728173855
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 16,
+        "means": {
+          "Voltage": 6.160136025135458,
+          "Slew": 0.2884937940268853,
+          "Response": 10.462090006412266,
+          "Late": 5.626535068485779,
+          "Outage": 7.390700769081667,
+          "Guidance": 3.382940922695694
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 18,
+        "means": {
+          "Voltage": 5.778165665162655,
+          "Slew": 0.23411042481720065,
+          "Response": 9.79357527488116,
+          "Late": 5.998323249626703,
+          "Outage": 6.584311591410701,
+          "Guidance": 1.698311091390996
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 20,
+        "means": {
+          "Voltage": 4.741186247587506,
+          "Slew": 0.2410084682910588,
+          "Response": 8.186510973788423,
+          "Late": 4.117765183070278,
+          "Outage": 6.969759885906484,
+          "Guidance": 1.5379757318017202
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 22,
+        "means": {
+          "Voltage": 6.779523895934851,
+          "Slew": 0.26948549189279103,
+          "Response": 12.863974109172645,
+          "Late": 6.7153138241303765,
+          "Outage": 8.963038430963685,
+          "Guidance": 2.1546905623639736
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 24,
+        "means": {
+          "Voltage": 5.896530868364086,
+          "Slew": 0.28436868464556697,
+          "Response": 8.198820795006222,
+          "Late": 5.8438625550261785,
+          "Outage": 8.317435521218382,
+          "Guidance": 2.076377033808657
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 26,
+        "means": {
+          "Voltage": 6.335759161634046,
+          "Slew": 0.257102706157762,
+          "Response": 10.47417898566878,
+          "Late": 7.065041645764012,
+          "Outage": 7.310915073200565,
+          "Guidance": 2.334277757151775
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 28,
+        "means": {
+          "Voltage": 5.989973487617798,
+          "Slew": 0.2811731642187671,
+          "Response": 10.846311042679677,
+          "Late": 6.606071831241425,
+          "Outage": 7.827091795169451,
+          "Guidance": 1.9186499163630866
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 30,
+        "means": {
+          "Voltage": 6.17583218699575,
+          "Slew": 0.2648899415468909,
+          "Response": 10.123451367953068,
+          "Late": 5.614662056353207,
+          "Outage": 9.637286249645365,
+          "Guidance": 1.6672478395304307
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 32,
+        "means": {
+          "Voltage": 7.310886718490761,
+          "Slew": 0.29840540861532155,
+          "Response": 12.398894822514782,
+          "Late": 8.438729539025102,
+          "Outage": 7.7143798718306495,
+          "Guidance": 1.6878508239459247
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 34,
+        "means": {
+          "Voltage": 9.468292562782457,
+          "Slew": 0.28784849690126146,
+          "Response": 16.051271688495387,
+          "Late": 10.456158280415076,
+          "Outage": 15.230288917908227,
+          "Guidance": 2.1615492270666192
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 36,
+        "means": {
+          "Voltage": 5.154925831660867,
+          "Slew": 0.2228708521969937,
+          "Response": 7.1223598152070675,
+          "Late": 5.4231234033504965,
+          "Outage": 8.54708757409406,
+          "Guidance": 1.9768556742007726
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 38,
+        "means": {
+          "Voltage": 10.17089774013144,
+          "Slew": 0.3620374808647949,
+          "Response": 19.96494586463146,
+          "Late": 9.18806759767664,
+          "Outage": 16.181128581243627,
+          "Guidance": 2.7900740196431038
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 40,
+        "means": {
+          "Voltage": 4.997297506135796,
+          "Slew": 0.3211158898777328,
+          "Response": 8.55284239738335,
+          "Late": 5.053215767521676,
+          "Outage": 6.031459998510558,
+          "Guidance": 2.3220380497222526
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 42,
+        "means": {
+          "Voltage": 8.004146470336309,
+          "Slew": 0.2965520598069539,
+          "Response": 11.649839445757324,
+          "Late": 8.65741338048874,
+          "Outage": 10.232100732149048,
+          "Guidance": 1.831783088324898
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 44,
+        "means": {
+          "Voltage": 4.958011531747497,
+          "Slew": 0.24438776881434712,
+          "Response": 8.728405047593412,
+          "Late": 4.802156891820802,
+          "Outage": 6.594540481382762,
+          "Guidance": 1.6718504580921638
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 46,
+        "means": {
+          "Voltage": 6.2657301380159725,
+          "Slew": 0.22787678711962017,
+          "Response": 12.29233947661831,
+          "Late": 6.88866275576724,
+          "Outage": 6.5063677797527655,
+          "Guidance": 1.8709483076607245
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 48,
+        "means": {
+          "Voltage": 7.154225736250834,
+          "Slew": 0.2706452138136991,
+          "Response": 12.366802432530374,
+          "Late": 7.356974396614454,
+          "Outage": 8.712845341697806,
+          "Guidance": 2.02975421597419
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 50,
+        "means": {
+          "Voltage": 5.597873382858549,
+          "Slew": 0.2587504214491824,
+          "Response": 9.504665869502954,
+          "Late": 5.428881545527854,
+          "Outage": 6.234034758328692,
+          "Guidance": 1.7455869500262833
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 52,
+        "means": {
+          "Voltage": 6.511583201587525,
+          "Slew": 0.28173864017839606,
+          "Response": 11.345743123350468,
+          "Late": 5.835323650346853,
+          "Outage": 9.94968904202423,
+          "Guidance": 1.567811604538975
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 54,
+        "means": {
+          "Voltage": 6.4649822618175365,
+          "Slew": 0.29290162482699944,
+          "Response": 11.33802490337512,
+          "Late": 5.854233674341889,
+          "Outage": 10.530593592733391,
+          "Guidance": 2.866067995092102
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 56,
+        "means": {
+          "Voltage": 5.786819819696651,
+          "Slew": 0.264268895728412,
+          "Response": 10.010702141478763,
+          "Late": 5.6922352822335345,
+          "Outage": 6.127086275523203,
+          "Guidance": 2.031695919121213
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 58,
+        "means": {
+          "Voltage": 6.409622397211516,
+          "Slew": 0.30214855463194923,
+          "Response": 11.47435009016473,
+          "Late": 6.567019078676081,
+          "Outage": 8.09418630261215,
+          "Guidance": 1.7342903949578907
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 60,
+        "means": {
+          "Voltage": 4.799801478051371,
+          "Slew": 0.2435055590357495,
+          "Response": 6.708972001650965,
+          "Late": 4.408609332626595,
+          "Outage": 6.681533880855673,
+          "Guidance": 2.0331347774343653
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 62,
+        "means": {
+          "Voltage": 5.968635989455843,
+          "Slew": 0.24911699185198283,
+          "Response": 8.02201529217076,
+          "Late": 5.698930043034295,
+          "Outage": 7.659269400785116,
+          "Guidance": 1.5718083823845617
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 64,
+        "means": {
+          "Voltage": 4.995665374334651,
+          "Slew": 0.2565264880494971,
+          "Response": 7.887098118336245,
+          "Late": 5.204562628182505,
+          "Outage": 7.797704206060864,
+          "Guidance": 2.2568706491265877
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 66,
+        "means": {
+          "Voltage": 9.126725245285089,
+          "Slew": 0.2946974165377554,
+          "Response": 15.278279471820658,
+          "Late": 9.325949838905132,
+          "Outage": 13.594408440875446,
+          "Guidance": 1.4488777619636362
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 68,
+        "means": {
+          "Voltage": 5.885755512235276,
+          "Slew": 0.2533054089679,
+          "Response": 10.190093913617195,
+          "Late": 6.388259725028941,
+          "Outage": 8.743142242792366,
+          "Guidance": 1.9766546085555632
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 70,
+        "means": {
+          "Voltage": 9.080757281229989,
+          "Slew": 0.3258124680969788,
+          "Response": 11.143078672464693,
+          "Late": 10.349759001132814,
+          "Outage": 11.610971328787636,
+          "Guidance": 2.3366977417301475
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 72,
+        "means": {
+          "Voltage": 4.06465614414409,
+          "Slew": 0.28350863019961453,
+          "Response": 6.339969885306274,
+          "Late": 3.6336413464912547,
+          "Outage": 5.567799054642815,
+          "Guidance": 1.8695283597135437
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 74,
+        "means": {
+          "Voltage": 5.955495171637695,
+          "Slew": 0.2946573685598596,
+          "Response": 7.557048780736795,
+          "Late": 6.059104207076193,
+          "Outage": 8.893149113246269,
+          "Guidance": 3.425099010596101
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 76,
+        "means": {
+          "Voltage": 7.04477368776964,
+          "Slew": 0.2905953604921644,
+          "Response": 11.71517567183086,
+          "Late": 8.138448505467045,
+          "Outage": 9.186963785357984,
+          "Guidance": 2.2325691776965915
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 78,
+        "means": {
+          "Voltage": 7.2464079459958155,
+          "Slew": 0.3074066494707992,
+          "Response": 10.606645332269782,
+          "Late": 6.948792835056116,
+          "Outage": 9.132694691483557,
+          "Guidance": 2.211149964379306
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 80,
+        "means": {
+          "Voltage": 6.121511923056017,
+          "Slew": 0.24692171796858794,
+          "Response": 10.206894629361447,
+          "Late": 6.596709816269586,
+          "Outage": 8.057201387232183,
+          "Guidance": 2.0524720860328562
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 82,
+        "means": {
+          "Voltage": 5.513404548230698,
+          "Slew": 0.33023997864772703,
+          "Response": 9.673755803048717,
+          "Late": 5.784192881590803,
+          "Outage": 7.72438629707849,
+          "Guidance": 2.9446918400321236
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 84,
+        "means": {
+          "Voltage": 7.058755909682352,
+          "Slew": 0.33800101494330986,
+          "Response": 13.791259495340276,
+          "Late": 5.553882161478351,
+          "Outage": 10.984373520405148,
+          "Guidance": 1.9287601469733886
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 86,
+        "means": {
+          "Voltage": 6.606226230930349,
+          "Slew": 0.3005126965394331,
+          "Response": 10.517472038901513,
+          "Late": 6.572161296401404,
+          "Outage": 8.25814830222247,
+          "Guidance": 2.3296250604150357
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 88,
+        "means": {
+          "Voltage": 5.698004359855136,
+          "Slew": 0.2539127847926751,
+          "Response": 8.96679801327556,
+          "Late": 5.8684720611382275,
+          "Outage": 8.740012971939239,
+          "Guidance": 1.616867558487939
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 90,
+        "means": {
+          "Voltage": 6.59707214423675,
+          "Slew": 0.29570789586789203,
+          "Response": 10.903673095266281,
+          "Late": 7.3095694147673,
+          "Outage": 7.992221517586227,
+          "Guidance": 1.628358587854537
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 92,
+        "means": {
+          "Voltage": 4.568723509493002,
+          "Slew": 0.27378382870993034,
+          "Response": 7.098806630708029,
+          "Late": 2.90033560417943,
+          "Outage": 6.371072451990244,
+          "Guidance": 1.9507146758381613
+        },
+        "errors": null
+      },
+      {
+        "regime": "Slow front end",
+        "index": 94,
+        "means": {
+          "Voltage": 6.110149715563756,
+          "Slew": 0.2620977551696452,
+          "Response": 11.594169222292237,
+          "Late": 6.575051897582107,
+          "Outage": 10.156018614581154,
+          "Guidance": 1.9845492754516645
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 0,
+        "means": {
+          "Voltage": 5.8065231359334035,
+          "Slew": 0.33620797508319944,
+          "Response": 9.600037998493628,
+          "Late": 4.434058145457665,
+          "Outage": 7.991467999519378,
+          "Guidance": 2.6926388106965193
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 2,
+        "means": {
+          "Voltage": 6.338322532973127,
+          "Slew": 0.3145549058035235,
+          "Response": 11.60452204708565,
+          "Late": 5.6660386849932225,
+          "Outage": 8.876488143148823,
+          "Guidance": 2.250576564406809
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 4,
+        "means": {
+          "Voltage": 5.225048011390886,
+          "Slew": 0.24880797875606628,
+          "Response": 9.56777047423507,
+          "Late": 5.2478860968438905,
+          "Outage": 5.4809928285701,
+          "Guidance": 2.364743926407191
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 6,
+        "means": {
+          "Voltage": 12.311113617187285,
+          "Slew": 0.31028660985667156,
+          "Response": 22.17141757284891,
+          "Late": 11.17281015016548,
+          "Outage": 11.86609051120875,
+          "Guidance": 2.2205535997560384
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 8,
+        "means": {
+          "Voltage": 7.059827485840134,
+          "Slew": 0.39125528967857337,
+          "Response": 10.366293749913458,
+          "Late": 5.850409527326319,
+          "Outage": 9.895726094312968,
+          "Guidance": 3.298712245259982
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 10,
+        "means": {
+          "Voltage": 6.887005635536812,
+          "Slew": 0.28485029724693145,
+          "Response": 11.360175764653409,
+          "Late": 7.039672206348492,
+          "Outage": 9.360517300942965,
+          "Guidance": 1.510067794767109
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 12,
+        "means": {
+          "Voltage": 5.90116231093386,
+          "Slew": 0.25854955116265066,
+          "Response": 9.24278109291966,
+          "Late": 5.209428634021583,
+          "Outage": 8.992879266636711,
+          "Guidance": 1.585525478380659
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 14,
+        "means": {
+          "Voltage": 9.10435240725156,
+          "Slew": 0.35090464135969596,
+          "Response": 16.63162741382166,
+          "Late": 9.053460017910547,
+          "Outage": 8.778253009117254,
+          "Guidance": 2.119204025258658
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 16,
+        "means": {
+          "Voltage": 7.798718945379032,
+          "Slew": 0.34249735490420086,
+          "Response": 14.2255438963435,
+          "Late": 7.724733521808953,
+          "Outage": 9.970682992683109,
+          "Guidance": 2.3033922453057705
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 18,
+        "means": {
+          "Voltage": 3.9596228461883585,
+          "Slew": 0.2195447819887452,
+          "Response": 7.4256517958171315,
+          "Late": 3.2207048123306925,
+          "Outage": 5.386995909911436,
+          "Guidance": 1.599587565777513
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 20,
+        "means": {
+          "Voltage": 7.054726550118704,
+          "Slew": 0.37009757108063707,
+          "Response": 12.26987639688368,
+          "Late": 7.0515566533503655,
+          "Outage": 10.089312844458197,
+          "Guidance": 2.6668209520480453
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 22,
+        "means": {
+          "Voltage": 7.502820141389054,
+          "Slew": 0.26838686413080426,
+          "Response": 13.24913784167082,
+          "Late": 8.72009746197866,
+          "Outage": 9.079994148419425,
+          "Guidance": 1.4833000860412815
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 24,
+        "means": {
+          "Voltage": 14.311274621183,
+          "Slew": 0.4756602957565518,
+          "Response": 30.76175142808122,
+          "Late": 12.181242939906712,
+          "Outage": 22.534030064991097,
+          "Guidance": 2.5595578663256644
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 26,
+        "means": {
+          "Voltage": 6.951618300778395,
+          "Slew": 0.27639848726062255,
+          "Response": 11.066665068904335,
+          "Late": 6.62149071402128,
+          "Outage": 8.163174745717882,
+          "Guidance": 2.0976123669349254
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 28,
+        "means": {
+          "Voltage": 4.8334842668018485,
+          "Slew": 0.25735962193158335,
+          "Response": 6.940138125966968,
+          "Late": 4.407739358360012,
+          "Outage": 6.262069343630628,
+          "Guidance": 1.98704937725554
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 30,
+        "means": {
+          "Voltage": 6.105562848718054,
+          "Slew": 0.2967898761948932,
+          "Response": 10.416671126462209,
+          "Late": 6.166457025693946,
+          "Outage": 7.992717378926763,
+          "Guidance": 1.9736269989085387
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 32,
+        "means": {
+          "Voltage": 6.641875061191392,
+          "Slew": 0.29405505638929663,
+          "Response": 11.020937670751202,
+          "Late": 6.5426622799849214,
+          "Outage": 9.158995526631859,
+          "Guidance": 2.317047913240681
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 34,
+        "means": {
+          "Voltage": 6.342201698056805,
+          "Slew": 0.35594253553411714,
+          "Response": 9.17623584723996,
+          "Late": 6.5595937705124685,
+          "Outage": 6.690661728768032,
+          "Guidance": 2.7099388970796285
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 36,
+        "means": {
+          "Voltage": 4.961216644304637,
+          "Slew": 0.2598280864971493,
+          "Response": 8.412465640638754,
+          "Late": 4.915893353619865,
+          "Outage": 5.223046695577465,
+          "Guidance": 2.1872077767660043
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 38,
+        "means": {
+          "Voltage": 7.173792758516242,
+          "Slew": 0.3558028800807528,
+          "Response": 9.22463016271356,
+          "Late": 6.382005531513937,
+          "Outage": 10.286530445733472,
+          "Guidance": 2.099880781447259
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 40,
+        "means": {
+          "Voltage": 7.3991249788848705,
+          "Slew": 0.2871361640203223,
+          "Response": 13.71898378866616,
+          "Late": 7.609958267707121,
+          "Outage": 8.639500100751631,
+          "Guidance": 2.037073007581672
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 42,
+        "means": {
+          "Voltage": 6.265180954812476,
+          "Slew": 0.2612608343730304,
+          "Response": 12.533399745096688,
+          "Late": 5.977046457613338,
+          "Outage": 6.788758555024757,
+          "Guidance": 2.3083796609776095
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 44,
+        "means": {
+          "Voltage": 7.437253476677782,
+          "Slew": 0.3187808804528759,
+          "Response": 12.192182563543438,
+          "Late": 7.209414389443791,
+          "Outage": 7.546122143950891,
+          "Guidance": 2.3710752957269206
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 46,
+        "means": {
+          "Voltage": 8.912572229185539,
+          "Slew": 0.3247343753417267,
+          "Response": 18.23139284550946,
+          "Late": 11.225249442103426,
+          "Outage": 12.249517087128455,
+          "Guidance": 2.267253450558066
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 48,
+        "means": {
+          "Voltage": 8.273793923895775,
+          "Slew": 0.4831506679629891,
+          "Response": 13.693710426997194,
+          "Late": 7.634410004565015,
+          "Outage": 11.3959952514189,
+          "Guidance": 4.220603978165685
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 50,
+        "means": {
+          "Voltage": 4.946966703973802,
+          "Slew": 0.24690892469521203,
+          "Response": 8.790008819653773,
+          "Late": 4.495626732202939,
+          "Outage": 6.013209875896758,
+          "Guidance": 2.014995192875787
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 52,
+        "means": {
+          "Voltage": 6.636243341578995,
+          "Slew": 0.26603598577152393,
+          "Response": 9.09974107435225,
+          "Late": 7.656363608040718,
+          "Outage": 9.02504977546465,
+          "Guidance": 1.7387330362275688
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 54,
+        "means": {
+          "Voltage": 7.840533577782864,
+          "Slew": 0.3100994680631385,
+          "Response": 12.035870024369206,
+          "Late": 8.431923852252426,
+          "Outage": 9.34767546198675,
+          "Guidance": 2.0993863317409236
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 56,
+        "means": {
+          "Voltage": 7.33794087557501,
+          "Slew": 0.27329604432423854,
+          "Response": 10.620381238887951,
+          "Late": 7.15608523222745,
+          "Outage": 9.398792598881833,
+          "Guidance": 2.2518359298307464
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 58,
+        "means": {
+          "Voltage": 5.101807160013633,
+          "Slew": 0.23616884504163105,
+          "Response": 8.09920632245667,
+          "Late": 4.831650053392272,
+          "Outage": 5.983598208339746,
+          "Guidance": 1.5192713349679465
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 60,
+        "means": {
+          "Voltage": 8.28710215754278,
+          "Slew": 0.3563914714567317,
+          "Response": 12.497804586554398,
+          "Late": 9.008447270158007,
+          "Outage": 7.466963346782944,
+          "Guidance": 1.9834864048413834
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 62,
+        "means": {
+          "Voltage": 4.476139817001915,
+          "Slew": 0.25592188733796994,
+          "Response": 7.900505798362038,
+          "Late": 3.8533791799218244,
+          "Outage": 4.368517432920294,
+          "Guidance": 1.9517038411746266
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 64,
+        "means": {
+          "Voltage": 4.3108987610323055,
+          "Slew": 0.27387895007372454,
+          "Response": 7.192680769870772,
+          "Late": 3.446638074979935,
+          "Outage": 5.224441349093196,
+          "Guidance": 2.0819422662481033
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 66,
+        "means": {
+          "Voltage": 6.975035104311518,
+          "Slew": 0.254732006129814,
+          "Response": 9.948396536888037,
+          "Late": 7.20713393228273,
+          "Outage": 10.06166341750972,
+          "Guidance": 1.4271269249636065
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 68,
+        "means": {
+          "Voltage": 7.973403981012756,
+          "Slew": 0.37101173806616194,
+          "Response": 11.295025048920671,
+          "Late": 8.109544114881702,
+          "Outage": 10.68257787058441,
+          "Guidance": 3.3281152891601655
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 70,
+        "means": {
+          "Voltage": 6.289388185500769,
+          "Slew": 0.36250238111252864,
+          "Response": 11.5912921017424,
+          "Late": 4.605952621113009,
+          "Outage": 7.79814949613593,
+          "Guidance": 3.0045978668712463
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 72,
+        "means": {
+          "Voltage": 8.129583954574239,
+          "Slew": 0.3868203482995939,
+          "Response": 9.523492148952759,
+          "Late": 9.112340121870233,
+          "Outage": 9.513711366737073,
+          "Guidance": 2.481436670707109
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 74,
+        "means": {
+          "Voltage": 4.571424286703801,
+          "Slew": 0.22371845359272466,
+          "Response": 6.7774267010718585,
+          "Late": 4.259302025495237,
+          "Outage": 6.154007060678255,
+          "Guidance": 1.7898930871011145
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 76,
+        "means": {
+          "Voltage": 5.860422259279352,
+          "Slew": 0.25570040550605083,
+          "Response": 10.910951177418317,
+          "Late": 6.558847752170577,
+          "Outage": 8.952770462023532,
+          "Guidance": 2.199149119892513
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 78,
+        "means": {
+          "Voltage": 5.253443278335325,
+          "Slew": 0.2980805626974568,
+          "Response": 7.562574936804481,
+          "Late": 4.468511390172506,
+          "Outage": 6.241832765078806,
+          "Guidance": 3.1955079073310024
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 80,
+        "means": {
+          "Voltage": 6.975274985892298,
+          "Slew": 0.27135272526828225,
+          "Response": 12.524455712478371,
+          "Late": 7.649785845811313,
+          "Outage": 9.905731096300478,
+          "Guidance": 2.4183994905459087
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 82,
+        "means": {
+          "Voltage": 9.06687429191286,
+          "Slew": 0.32857683864894305,
+          "Response": 19.687496064921703,
+          "Late": 7.529630592950961,
+          "Outage": 10.46412558988824,
+          "Guidance": 1.8271632637216104
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 84,
+        "means": {
+          "Voltage": 12.007090628201036,
+          "Slew": 0.39668423322142565,
+          "Response": 22.781016422410783,
+          "Late": 14.71895426433041,
+          "Outage": 13.707127072033787,
+          "Guidance": 2.58127133551558
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 86,
+        "means": {
+          "Voltage": 5.545766806066242,
+          "Slew": 0.29628940519275293,
+          "Response": 8.483356311323337,
+          "Late": 5.077658050225603,
+          "Outage": 7.29754698968865,
+          "Guidance": 2.274349746970031
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 88,
+        "means": {
+          "Voltage": 4.063045568042998,
+          "Slew": 0.22122209654456704,
+          "Response": 6.212948331045021,
+          "Late": 4.054036357435646,
+          "Outage": 5.816314160943686,
+          "Guidance": 1.4087942152351645
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 90,
+        "means": {
+          "Voltage": 6.688003793227638,
+          "Slew": 0.2969041112574743,
+          "Response": 10.133757949762735,
+          "Late": 7.191280382410644,
+          "Outage": 7.744682530433491,
+          "Guidance": 2.257704037491293
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 92,
+        "means": {
+          "Voltage": 7.684914755561458,
+          "Slew": 0.45216538233262205,
+          "Response": 11.111355313076952,
+          "Late": 8.195703434760938,
+          "Outage": 8.386558275558041,
+          "Guidance": 3.0986110395495405
+        },
+        "errors": null
+      },
+      {
+        "regime": "Motion dropout",
+        "index": 94,
+        "means": {
+          "Voltage": 5.654063462206264,
+          "Slew": 0.2574427285936192,
+          "Response": 6.856467781998775,
+          "Late": 5.326787127658803,
+          "Outage": 7.392826764695963,
+          "Guidance": 2.096121710815604
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 0,
+        "means": {
+          "Voltage": 6.310078580328708,
+          "Slew": 0.2989508221384046,
+          "Response": 9.553391352820878,
+          "Late": 5.807632721797214,
+          "Outage": 8.137446768048644,
+          "Guidance": 2.1415285964231194
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 3,
+        "means": {
+          "Voltage": 5.295707073159425,
+          "Slew": 0.2349945244130609,
+          "Response": 9.254800214638484,
+          "Late": 5.820571475826391,
+          "Outage": 8.250146818179687,
+          "Guidance": 2.1538470328601758
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 5,
+        "means": {
+          "Voltage": 4.864752422466478,
+          "Slew": 0.23578227306615704,
+          "Response": 9.05567316261229,
+          "Late": 4.9153298836092265,
+          "Outage": 5.534005014825976,
+          "Guidance": 1.8911374531713718
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 7,
+        "means": {
+          "Voltage": 6.464436354067244,
+          "Slew": 0.3128308157448799,
+          "Response": 9.504331716222426,
+          "Late": 6.358237741720005,
+          "Outage": 7.618822946942286,
+          "Guidance": 2.512529062372489
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 9,
+        "means": {
+          "Voltage": 4.812594911915779,
+          "Slew": 0.21323580950475846,
+          "Response": 9.25939319118469,
+          "Late": 4.606641676793464,
+          "Outage": 5.737038466877909,
+          "Guidance": 2.0622096290931493
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 11,
+        "means": {
+          "Voltage": 8.276971578679055,
+          "Slew": 0.30828492431815224,
+          "Response": 13.382640318979316,
+          "Late": 9.456939316860675,
+          "Outage": 10.084393902492737,
+          "Guidance": 2.4142315355792205
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 13,
+        "means": {
+          "Voltage": 6.8487299350442274,
+          "Slew": 0.3645246436373895,
+          "Response": 12.595703493609195,
+          "Late": 6.564894507930889,
+          "Outage": 7.327203224572763,
+          "Guidance": 2.52083604577131
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 15,
+        "means": {
+          "Voltage": 5.639886927284437,
+          "Slew": 0.2734969914626538,
+          "Response": 9.689322527786953,
+          "Late": 5.35493440304351,
+          "Outage": 7.669929179522143,
+          "Guidance": 2.4021198477444408
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 17,
+        "means": {
+          "Voltage": 6.691742961131031,
+          "Slew": 0.36005818425236386,
+          "Response": 10.50668828547448,
+          "Late": 6.011293197161435,
+          "Outage": 8.180110969737044,
+          "Guidance": 2.5946586942409255
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 19,
+        "means": {
+          "Voltage": 5.2875457006453646,
+          "Slew": 0.2926039351889371,
+          "Response": 8.535539743481916,
+          "Late": 4.606017017027357,
+          "Outage": 6.543948544593111,
+          "Guidance": 2.785502198095929
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 21,
+        "means": {
+          "Voltage": 12.825672804894745,
+          "Slew": 0.3835419382441262,
+          "Response": 27.39634598570392,
+          "Late": 9.853413512169372,
+          "Outage": 24.552691255381006,
+          "Guidance": 2.134593037123428
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 23,
+        "means": {
+          "Voltage": 4.842952801810091,
+          "Slew": 0.2944434586049777,
+          "Response": 7.725852253830324,
+          "Late": 4.110902315668348,
+          "Outage": 6.039547271641593,
+          "Guidance": 2.336179556488888
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 25,
+        "means": {
+          "Voltage": 7.116665068100912,
+          "Slew": 0.32830822093391127,
+          "Response": 14.107932165375491,
+          "Late": 5.622148861360933,
+          "Outage": 10.46661902695516,
+          "Guidance": 2.7560464319996765
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 27,
+        "means": {
+          "Voltage": 5.080586796577321,
+          "Slew": 0.2637887307283519,
+          "Response": 8.067761807019329,
+          "Late": 4.653037996509196,
+          "Outage": 7.9722081935367015,
+          "Guidance": 1.5129141938751856
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 29,
+        "means": {
+          "Voltage": 5.082250976286131,
+          "Slew": 0.270868169679312,
+          "Response": 8.95797015994339,
+          "Late": 4.032178893140413,
+          "Outage": 6.642942645028101,
+          "Guidance": 2.1786885764202735
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 31,
+        "means": {
+          "Voltage": 6.321376844580721,
+          "Slew": 0.37273564223062416,
+          "Response": 9.58179238618494,
+          "Late": 5.492874780993231,
+          "Outage": 8.263577293376487,
+          "Guidance": 2.407702689589139
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 33,
+        "means": {
+          "Voltage": 6.698571845430334,
+          "Slew": 0.4118538411132119,
+          "Response": 10.7613433428417,
+          "Late": 6.014478345090071,
+          "Outage": 8.444969118267768,
+          "Guidance": 2.6064271958417384
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 35,
+        "means": {
+          "Voltage": 5.413299363825169,
+          "Slew": 0.20740129945851113,
+          "Response": 9.94746195628527,
+          "Late": 5.724077284990619,
+          "Outage": 6.58050010368221,
+          "Guidance": 1.449821210332732
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 37,
+        "means": {
+          "Voltage": 8.106799029401216,
+          "Slew": 0.3167859940305549,
+          "Response": 16.050085526305967,
+          "Late": 7.659665045272122,
+          "Outage": 11.58680509327599,
+          "Guidance": 2.4452866284231765
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 39,
+        "means": {
+          "Voltage": 5.662251455653694,
+          "Slew": 0.2730988011121183,
+          "Response": 9.869931502882508,
+          "Late": 5.137806301136569,
+          "Outage": 6.276241674534708,
+          "Guidance": 2.0413427218950146
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 41,
+        "means": {
+          "Voltage": 6.60741486286165,
+          "Slew": 0.29398011931836293,
+          "Response": 10.887353524741112,
+          "Late": 5.95769030940755,
+          "Outage": 9.58543770037931,
+          "Guidance": 1.9041180561607678
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 43,
+        "means": {
+          "Voltage": 5.982401032969835,
+          "Slew": 0.244891015868942,
+          "Response": 9.917263562027436,
+          "Late": 6.755090446845079,
+          "Outage": 5.809289916475179,
+          "Guidance": 1.9131160857701743
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 45,
+        "means": {
+          "Voltage": 7.64396250477683,
+          "Slew": 0.322626116170991,
+          "Response": 14.35469517268102,
+          "Late": 8.05626097012059,
+          "Outage": 10.229446521148983,
+          "Guidance": 2.9479804984534166
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 47,
+        "means": {
+          "Voltage": 5.406189037949348,
+          "Slew": 0.26909474662740124,
+          "Response": 7.706568218141139,
+          "Late": 5.470484173658367,
+          "Outage": 8.364560053943178,
+          "Guidance": 1.5918193581518565
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 49,
+        "means": {
+          "Voltage": 9.66314699070164,
+          "Slew": 0.27008179443854907,
+          "Response": 22.48628880083411,
+          "Late": 10.337819751934045,
+          "Outage": 11.470512102164879,
+          "Guidance": 2.306217928547184
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 51,
+        "means": {
+          "Voltage": 4.907639147958088,
+          "Slew": 0.25970501991556455,
+          "Response": 8.267088951150612,
+          "Late": 4.1482390825817745,
+          "Outage": 6.9705531846956745,
+          "Guidance": 1.6273852520300298
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 53,
+        "means": {
+          "Voltage": 6.681642089925587,
+          "Slew": 0.29098046458414023,
+          "Response": 11.85614041706589,
+          "Late": 6.632143217367139,
+          "Outage": 8.488159317928373,
+          "Guidance": 2.355398617872347
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 55,
+        "means": {
+          "Voltage": 6.534862669800596,
+          "Slew": 0.28321786269905314,
+          "Response": 11.020882454962173,
+          "Late": 6.008823510010337,
+          "Outage": 9.020626805193958,
+          "Guidance": 2.272983157542947
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 57,
+        "means": {
+          "Voltage": 7.78995610833339,
+          "Slew": 0.3237066417123198,
+          "Response": 14.107702693794057,
+          "Late": 7.940560169599616,
+          "Outage": 8.951450993354733,
+          "Guidance": 2.3333953526917677
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 59,
+        "means": {
+          "Voltage": 4.289878670241007,
+          "Slew": 0.27830993786590225,
+          "Response": 6.423200601677242,
+          "Late": 3.907248083909919,
+          "Outage": 5.282158755683641,
+          "Guidance": 2.8932804734301327
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 61,
+        "means": {
+          "Voltage": 4.562541109981705,
+          "Slew": 0.23020539470516224,
+          "Response": 7.263482329015446,
+          "Late": 4.455675523105438,
+          "Outage": 5.562189366666011,
+          "Guidance": 1.7116523727333015
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 63,
+        "means": {
+          "Voltage": 5.589533421038524,
+          "Slew": 0.2784144110868402,
+          "Response": 9.210323104035634,
+          "Late": 5.318326775696351,
+          "Outage": 7.778143241162331,
+          "Guidance": 1.7398850565658148
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 65,
+        "means": {
+          "Voltage": 5.014066392235518,
+          "Slew": 0.3559674260266436,
+          "Response": 8.102234774583351,
+          "Late": 4.2434824476572475,
+          "Outage": 7.566685542410743,
+          "Guidance": 3.1886311411359873
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 67,
+        "means": {
+          "Voltage": 5.441126657519763,
+          "Slew": 0.2989281464771918,
+          "Response": 9.343842465493932,
+          "Late": 4.789248207687614,
+          "Outage": 7.897067701998503,
+          "Guidance": 2.185566047893521
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 69,
+        "means": {
+          "Voltage": 5.7061835198224085,
+          "Slew": 0.3292871978468182,
+          "Response": 10.05307131576669,
+          "Late": 5.058184179667953,
+          "Outage": 8.428765916650676,
+          "Guidance": 2.2235993363452256
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 71,
+        "means": {
+          "Voltage": 5.82432628082681,
+          "Slew": 0.357685410377389,
+          "Response": 9.94162011495304,
+          "Late": 4.433325597638051,
+          "Outage": 8.100271786623953,
+          "Guidance": 1.997775542669006
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 73,
+        "means": {
+          "Voltage": 5.888696326216213,
+          "Slew": 0.26290453838289407,
+          "Response": 11.027034523531631,
+          "Late": 6.073391472776763,
+          "Outage": 8.695480706716067,
+          "Guidance": 2.0122318506490187
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 75,
+        "means": {
+          "Voltage": 6.256020414487108,
+          "Slew": 0.3178137138626134,
+          "Response": 11.669534617608516,
+          "Late": 6.522930566986153,
+          "Outage": 7.654749533566312,
+          "Guidance": 2.013421871274307
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 77,
+        "means": {
+          "Voltage": 5.1649067575047525,
+          "Slew": 0.35049895299486844,
+          "Response": 8.53345373207846,
+          "Late": 4.607974498152306,
+          "Outage": 6.800849253191274,
+          "Guidance": 2.6356729672250667
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 79,
+        "means": {
+          "Voltage": 4.827324092420285,
+          "Slew": 0.25869137235800954,
+          "Response": 8.51336702115635,
+          "Late": 4.232061729977692,
+          "Outage": 6.32703072096887,
+          "Guidance": 2.3310124645394468
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 81,
+        "means": {
+          "Voltage": 10.176935142564862,
+          "Slew": 0.3932369786117576,
+          "Response": 20.007105637475718,
+          "Late": 8.55190709949343,
+          "Outage": 13.229650367241579,
+          "Guidance": 2.576161953845149
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 83,
+        "means": {
+          "Voltage": 7.253768698405347,
+          "Slew": 0.3555573588120389,
+          "Response": 10.501960467134392,
+          "Late": 6.62884123426354,
+          "Outage": 10.941258380963369,
+          "Guidance": 2.787563117308559
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 85,
+        "means": {
+          "Voltage": 4.778406216074093,
+          "Slew": 0.2789112921983456,
+          "Response": 8.413070426853448,
+          "Late": 4.3527313560859,
+          "Outage": 6.1528262956932505,
+          "Guidance": 2.538188910654199
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 87,
+        "means": {
+          "Voltage": 6.412791110168764,
+          "Slew": 0.22480441814138738,
+          "Response": 11.156897677778089,
+          "Late": 6.570849284263291,
+          "Outage": 10.612658118117578,
+          "Guidance": 1.6282295754096867
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 89,
+        "means": {
+          "Voltage": 5.2249146697712305,
+          "Slew": 0.2650236675791045,
+          "Response": 7.236565478638819,
+          "Late": 4.937437638762323,
+          "Outage": 6.373331408242731,
+          "Guidance": 1.6687309495936735
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 91,
+        "means": {
+          "Voltage": 5.8072574303026965,
+          "Slew": 0.30974035051643894,
+          "Response": 9.46092507142269,
+          "Late": 5.03094342927345,
+          "Outage": 8.455958728500288,
+          "Guidance": 2.0911186818947445
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 93,
+        "means": {
+          "Voltage": 6.328876669987804,
+          "Slew": 0.2398008295723808,
+          "Response": 9.121820136966836,
+          "Late": 6.3785421025761,
+          "Outage": 9.210828333379729,
+          "Guidance": 2.151160522802765
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 95,
+        "means": {
+          "Voltage": 4.089803849602095,
+          "Slew": 0.26106147990810763,
+          "Response": 7.576213767872169,
+          "Late": 3.0797459136594165,
+          "Outage": 5.865949075913508,
+          "Guidance": 2.0404767356692264
+        },
+        "errors": null
+      },
+      {
+        "regime": "Axis excursion",
+        "index": 94,
+        "means": {
+          "Voltage": 9.001058017552142,
+          "Slew": 0.3134497254217715,
+          "Response": 12.341311876262651,
+          "Late": 11.123946694504529,
+          "Outage": 13.454567803852658,
+          "Guidance": 1.8162630173782446
+        },
+        "errors": null
+      }
+    ]
+  },
+  "resources": {
+    "elapsed_sec": 124.625,
+    "parent_peak_rss_mib": 587.68,
+    "worker0_peak_rss_mib": 619.29,
+    "worker1_peak_rss_mib": 614.52,
+    "total_peak_rss_mib": 1821.48
+  },
+  "reward": 1.0
+}

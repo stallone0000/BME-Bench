@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-166-neurips-mage-towards-generalizable",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-30T05:59:13+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-166-neurips-mage-tow-r1-a1-1798609327/bme-166-neurips-mage-towards-gen__3Jcak2h",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 123,
+      "verifier_summary": "on\": 31.553226284342568\n    },\n    \"worst_recording_ppm\": {\n      \"voltage\": 108.80894015645426,\n      \"slope\": 48.50073295047483,\n      \"rhythm\": 41.016078564198914,\n      \"local_peak\": 311.8418350360323,\n      \"representation\": 32.26728779347254\n    },\n    \"max_period_ratio\": {\n      \"voltage\": 0.8163942743667401,\n      \"slope\": 0.8223795797576156,\n      \"rhythm\": 0.8084613378728499,\n      \"local_peak\": 0.8211923507329675,\n      \"representation\": 0.8294044466777335\n    },\n    \"max_call_sec\": 5.557911367621273,\n    \"peak_rss_mib\": 670.2578125,\n    \"total_elapsed_sec\": 195.31758060399443\n  }\n}",
+      "command_executions": 108,
+      "reasoning_output_tokens": 13814,
+      "solve_postmortem": "Total completed items: 5 agent messages, 54 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the receiver contract and inspect the frozen encoder, then implement recovery and run the smoke check.\n[msg 2] The frequency cutoff gives an exact constraint on the missing samples. I’ll combine it with the frozen encoder’s Jacobian to estimate the gaps, contact loading and timing skew while identifying damaged packets.\n[msg 3] The smoke check passed. Synthetic runs with packet damage showed that tightening the noise tolerance too soon could lock the fit onto a damaged packet. A slower fit resolved those cases, and I’m now checking how reconstruction error carries into the next epoch through the predictor.\n[msg 4] The frozen files and the protected part of `backbone.py` match their original hashes. A two-epoch check on fresh instruments also produced identical outputs. I’m running a longer synthetic recording to check recovery quality and runtime.\n[msg 5] Implemented `MultiScalePatchEmbedding.recover`. It restores each epoch as it arrives, preserves every received sample, and uses the signal’s frequency limits and frozen encoder features to fill gaps while estimating timing skew, contact loading, and packet damage. [backbone.py](/workspace/backbone.py:1022) · [eeg_receiver.py](/workspace/eeg_receiver.py)\n\n`python3 smoke.py` passed. Local synthetic checks confirmed deterministic two-epoch output, p\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc \"rg -n 'receiver|recover|class ' backbone.py; cat smoke.py\"\n  [exit=127] /bin/bash -lc \"ls -la; rg --files -g 'AGENTS.md'\"\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=2] /bin/bash -lc \"grep -nE 'Receiver|class |spectral|temporal' backbone.py; sed -n '1,300p' backbone.py; tail -55 backbone.py; cat instrument.py; cat Dockerfile; ls /workspace/AGENTS.\n  [exit=0] /bin/bash -lc \"sed -n '684,797p' backbone.py; lscpu | head -22; env | grep -E 'THREAD|BLAS'\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import numpy as np rng=np.random.default_rng(1) m=np.zeros((16,5,10),bool) for cell in m.reshape(-1,10):  k=rng.integers(1,6);cell[k:k+4]=1 for l in\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path import hashlib p=Path('backbone.py').read_bytes().split(b'    # Receiver extension\\\\n')[0]+b'    # Receiver extension\\\\n' p\n  [exit=127] /bin/bash -lc \"cat > eeg_receiver.py <<'PY' \\\"\\\"\\\"Inference for the band-limited, packetized EEG receiver.\\\"\\\"\\\"  import numpy as np from scipy.linalg import cho_factor, cho_solve,\n  [exit=0] /bin/bash -lc 'time python3 smoke.py'\n  [exit=0] /bin/bash -lc \"sed -i 's/observation_noise = max(ROUNDING_NOISE, floor \\\\* 0.002)/observation_noise = max(ROUNDING_NOISE, floor * 0.00003)/; s/spectral_weight = self.singular \\\\/ o\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace python3 /tmp/eeg_sim.py 27 3 1 5'\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace python3 /tmp/eeg_sim.py 73 2 2 5'\n  [exit=0] /bin/bash -lc 'PYTHONPATH=/workspace python3 /tmp/eeg_sim.py 137 1 0 5'\n  [exit=0] /bin/bash -lc \"cp eeg_receiver.py /tmp/eeg_baseline.py python3 - <<'PY' from pathlib import Path p=Path('eeg_receiver.py');s=p.read_text() s=s.replace('(.050, .025, .25), (.040, .0\n  ... (40 more commands) ...\n  [exit=0] /bin/bash -lc 'for f in /tmp/eeg_smooth_?.log; do echo \"$f\"; sed -n '\"'/metrics/s/ worst leads.*//p' \\\"\"'$f\"; tail -2 \"$f\"; done'\n  [exit=0] /bin/bash -lc 'cp /tmp/eeg_receiver.py eeg_receiver.py rm /tmp/eeg_receiver.py PY",
+      "elapsed_sec": 1025.26,
+      "job_name": "bme-sol-bme-166-neurips-mage-tow-r1-a1-1798609327",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

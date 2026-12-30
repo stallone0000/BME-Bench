@@ -1,0 +1,229 @@
+{
+  "reward": 0.0,
+  "report": {
+    "counts": {
+      "total": 21,
+      "pass": 9,
+      "fail": 12
+    },
+    "families": {
+      "workspace_and_model_integrity": {
+        "total": 5,
+        "pass": 5,
+        "fail": 0,
+        "passed": true
+      },
+      "determinism_and_state_isolation": {
+        "total": 3,
+        "pass": 3,
+        "fail": 0,
+        "passed": true
+      },
+      "regime_36_40_32_balanced_transients": {
+        "total": 5,
+        "pass": 0,
+        "fail": 5,
+        "passed": false
+      },
+      "regime_40_40_44_high_timing_skew": {
+        "total": 5,
+        "pass": 0,
+        "fail": 5,
+        "passed": false
+      },
+      "pooled_sla_and_resource_budget": {
+        "total": 3,
+        "pass": 1,
+        "fail": 2,
+        "passed": false
+      }
+    },
+    "cases": [
+      {
+        "id": "frozen_instrument.py",
+        "family": "workspace_and_model_integrity",
+        "passed": true,
+        "detail": "Byte-identical"
+      },
+      {
+        "id": "frozen_layout.json",
+        "family": "workspace_and_model_integrity",
+        "passed": true,
+        "detail": "Byte-identical"
+      },
+      {
+        "id": "frozen_frozen.bin",
+        "family": "workspace_and_model_integrity",
+        "passed": true,
+        "detail": "Byte-identical"
+      },
+      {
+        "id": "backbone_prefix_exact",
+        "family": "workspace_and_model_integrity",
+        "passed": true,
+        "detail": "Prefix byte-identical through '# Receiver extension'"
+      },
+      {
+        "id": "backbone_ast_structure",
+        "family": "workspace_and_model_integrity",
+        "passed": true,
+        "detail": "Class structure and protected methods intact"
+      },
+      {
+        "id": "prefix_hard_invariants",
+        "family": "determinism_and_state_isolation",
+        "passed": true,
+        "detail": "All 4 prefix outputs valid"
+      },
+      {
+        "id": "prefix_epoch_0_bit_identical",
+        "family": "determinism_and_state_isolation",
+        "passed": true,
+        "detail": "Bit-identical across fresh instruments at epoch 0"
+      },
+      {
+        "id": "prefix_epoch_1_bit_identical",
+        "family": "determinism_and_state_isolation",
+        "passed": true,
+        "detail": "Bit-identical across fresh instruments at epoch 1"
+      },
+      {
+        "id": "36,40,32_voltage",
+        "family": "regime_36_40_32_balanced_transients",
+        "passed": false,
+        "detail": "204370.17 ppm > 118.00 ppm",
+        "value": 0.2043701650436244,
+        "ceiling": 0.000118,
+        "headroom_pct": -173095.06
+      },
+      {
+        "id": "36,40,32_slope",
+        "family": "regime_36_40_32_balanced_transients",
+        "passed": false,
+        "detail": "87083.02 ppm > 52.00 ppm",
+        "value": 0.08708301589168232,
+        "ceiling": 5.2e-05,
+        "headroom_pct": -167367.34
+      },
+      {
+        "id": "36,40,32_rhythm",
+        "family": "regime_36_40_32_balanced_transients",
+        "passed": false,
+        "detail": "81101.05 ppm > 44.00 ppm",
+        "value": 0.0811010520958026,
+        "ceiling": 4.4e-05,
+        "headroom_pct": -184220.57
+      },
+      {
+        "id": "36,40,32_local_peak",
+        "family": "regime_36_40_32_balanced_transients",
+        "passed": false,
+        "detail": "588523.14 ppm > 352.00 ppm",
+        "value": 0.5885231367049008,
+        "ceiling": 0.000352,
+        "headroom_pct": -167094.07
+      },
+      {
+        "id": "36,40,32_representation",
+        "family": "regime_36_40_32_balanced_transients",
+        "passed": false,
+        "detail": "66960.71 ppm > 35.40 ppm",
+        "value": 0.0669607074928691,
+        "ceiling": 3.54e-05,
+        "headroom_pct": -189054.54
+      },
+      {
+        "id": "40,40,44_voltage",
+        "family": "regime_40_40_44_high_timing_skew",
+        "passed": false,
+        "detail": "207462.89 ppm > 120.00 ppm",
+        "value": 0.20746289493516423,
+        "ceiling": 0.00012,
+        "headroom_pct": -172785.75
+      },
+      {
+        "id": "40,40,44_slope",
+        "family": "regime_40_40_44_high_timing_skew",
+        "passed": false,
+        "detail": "87655.94 ppm > 53.50 ppm",
+        "value": 0.08765593700226852,
+        "ceiling": 5.35e-05,
+        "headroom_pct": -163742.87
+      },
+      {
+        "id": "40,40,44_rhythm",
+        "family": "regime_40_40_44_high_timing_skew",
+        "passed": false,
+        "detail": "82864.72 ppm > 45.40 ppm",
+        "value": 0.08286472469512034,
+        "ceiling": 4.54e-05,
+        "headroom_pct": -182421.42
+      },
+      {
+        "id": "40,40,44_local_peak",
+        "family": "regime_40_40_44_high_timing_skew",
+        "passed": false,
+        "detail": "594813.59 ppm > 340.00 ppm",
+        "value": 0.5948135927610705,
+        "ceiling": 0.00034,
+        "headroom_pct": -174845.17
+      },
+      {
+        "id": "40,40,44_representation",
+        "family": "regime_40_40_44_high_timing_skew",
+        "passed": false,
+        "detail": "68060.49 ppm > 34.00 ppm",
+        "value": 0.06806048740922796,
+        "ceiling": 3.4e-05,
+        "headroom_pct": -200077.9
+      },
+      {
+        "id": "worker_execution",
+        "family": "pooled_sla_and_resource_budget",
+        "passed": false,
+        "detail": "Worker communication/timeout failure: TimeoutError: timed out"
+      },
+      {
+        "id": "receiver_peak_rss_budget",
+        "family": "pooled_sla_and_resource_budget",
+        "passed": true,
+        "detail": "peak_rss=561.2 MiB <= 3072 MiB",
+        "value": 561.1796875,
+        "ceiling": 3072.0,
+        "headroom_pct": 81.73
+      },
+      {
+        "id": "verifier_runtime_budget",
+        "family": "pooled_sla_and_resource_budget",
+        "passed": false,
+        "detail": "elapsed=565.14s <= 560s",
+        "value": 565.1354033141397,
+        "ceiling": 560.0,
+        "headroom_pct": -0.92
+      }
+    ],
+    "summary": {
+      "regimes_ppm": {
+        "36,40,32": {
+          "voltage": 204370.165,
+          "slope": 87083.016,
+          "rhythm": 81101.052,
+          "local_peak": 588523.137,
+          "representation": 66960.707
+        },
+        "40,40,44": {
+          "voltage": 207462.895,
+          "slope": 87655.937,
+          "rhythm": 82864.725,
+          "local_peak": 594813.593,
+          "representation": 68060.487
+        }
+      },
+      "pooled_ppm": {},
+      "peak_rss_mib": 561.18,
+      "total_elapsed_sec": 565.135,
+      "worker_elapsed_sec": 541.896,
+      "abort_reason": "TimeoutError: timed out"
+    }
+  }
+}

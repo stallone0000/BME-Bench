@@ -1,0 +1,735 @@
+{
+  "counts": {
+    "total": 46,
+    "pass": 17,
+    "fail": 29
+  },
+  "reward": 0.0,
+  "elapsed_sec": 49.69,
+  "peak_rss_mib": {
+    "total": 1289.57,
+    "verifier": 657.23,
+    "worker": 632.34
+  },
+  "families": {
+    "integrity_and_ast": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "smoke_interface": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "component_isolation": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "R0_balanced_coupled": {
+      "total": 5,
+      "pass": 2,
+      "fail": 3
+    },
+    "R1_heavy_carryover_adapt": {
+      "total": 5,
+      "pass": 2,
+      "fail": 3
+    },
+    "R2_venous_drainage_shift": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "R3_severe_sms_aliasing": {
+      "total": 5,
+      "pass": 2,
+      "fail": 3
+    },
+    "R4_corr_noise_censoring": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "R5_slab_faults_gaze_drift": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "pooled_and_worst_regime_sla": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "determinism_replay": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "probe_immutability_and_resources": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_ast",
+      "name": "ast_preserved",
+      "passed": true,
+      "detail": "All 4 module ASTs match frozen copies"
+    },
+    {
+      "family": "integrity_and_ast",
+      "name": "worker_startup",
+      "passed": true,
+      "detail": "model=BrainMoEMulti"
+    },
+    {
+      "family": "integrity_and_ast",
+      "name": "module_paths",
+      "passed": true,
+      "detail": "paths={'base_encoders': '/workspace/base_encoders.py', 'prf': '/workspace/prf.py', 'routers': '/workspace/routers.py', 'brain_moe_encoder': '/workspace/brain_moe_encoder.py'}"
+    },
+    {
+      "family": "integrity_and_ast",
+      "name": "probe_metadata_initial",
+      "passed": true,
+      "detail": "eval_mode=True; Frozen probe parameters and buffers intact"
+    },
+    {
+      "family": "smoke_interface",
+      "name": "smoke_call",
+      "passed": true,
+      "detail": "Smoke interface OK"
+    },
+    {
+      "family": "component_isolation",
+      "name": "component_call",
+      "passed": true,
+      "detail": "Component isolation & sign symmetry OK",
+      "metrics": {
+        "map_max_err": 0.0,
+        "norm_X_pos": 54.82682123627227,
+        "sym_sum_ratio": 0.0,
+        "sym_diff_ratio": 2.0
+      }
+    },
+    {
+      "family": "R0_balanced_coupled",
+      "name": "R0_balanced_coupled_s0",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 0], [0, 1]] vs true [[0, 0], [0, 0], [1, 1]]",
+      "metrics": {
+        "sec": 0.776,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.65138,
+        "X": 1.09881,
+        "dX": 1.7862,
+        "S": 0.72561,
+        "D": 0.64437,
+        "C": 1.07959
+      }
+    },
+    {
+      "family": "R0_balanced_coupled",
+      "name": "R0_balanced_coupled_s1",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 0], [4, 0]] vs true [[0, 0], [4, 2], [4, 1]]",
+      "metrics": {
+        "sec": 1.594,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.65474,
+        "X": 1.08998,
+        "dX": 1.76292,
+        "S": 0.72239,
+        "D": 0.65816,
+        "C": 0.92692
+      }
+    },
+    {
+      "family": "R0_balanced_coupled",
+      "name": "R0_balanced_coupled_s2",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 2.083,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.65567,
+        "X": 0.97324,
+        "dX": 1.61753,
+        "S": 0.71001,
+        "D": 0.61291,
+        "C": 0.7823
+      }
+    },
+    {
+      "family": "R0_balanced_coupled",
+      "name": "R0_balanced_coupled_s3",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 1.213,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.60953,
+        "X": 0.96568,
+        "dX": 1.54987,
+        "S": 0.68811,
+        "D": 0.5814,
+        "C": 0.83277
+      }
+    },
+    {
+      "family": "R0_balanced_coupled",
+      "name": "R0_balanced_coupled_regime_sla",
+      "passed": false,
+      "detail": "W=0.64283>0.0468; X=1.03193>0.205; dX=1.67913>0.382; S=0.71153>0.0473; D=0.62421>0.0675; C=0.90540>0.1475",
+      "metrics": {
+        "W": 0.64283,
+        "X": 1.03193,
+        "dX": 1.67913,
+        "S": 0.71153,
+        "D": 0.62421,
+        "C": 0.9054
+      }
+    },
+    {
+      "family": "R1_heavy_carryover_adapt",
+      "name": "R1_heavy_carryover_adapt_s0",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [2, 0], [2, 0]] vs true [[0, 0], [2, 4], [2, 0]]",
+      "metrics": {
+        "sec": 3.173,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.70883,
+        "X": 1.11028,
+        "dX": 1.75231,
+        "S": 0.78939,
+        "D": 0.63763,
+        "C": 0.94049
+      }
+    },
+    {
+      "family": "R1_heavy_carryover_adapt",
+      "name": "R1_heavy_carryover_adapt_s1",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [4, 3], [0, 0]] vs true [[0, 0], [4, 3], [4, 1]]",
+      "metrics": {
+        "sec": 0.796,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.71145,
+        "X": 1.1035,
+        "dX": 1.79556,
+        "S": 0.7929,
+        "D": 0.65007,
+        "C": 0.83008
+      }
+    },
+    {
+      "family": "R1_heavy_carryover_adapt",
+      "name": "R1_heavy_carryover_adapt_s2",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 0.389,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.72899,
+        "X": 1.14251,
+        "dX": 1.80071,
+        "S": 0.78851,
+        "D": 0.62283,
+        "C": 1.22621
+      }
+    },
+    {
+      "family": "R1_heavy_carryover_adapt",
+      "name": "R1_heavy_carryover_adapt_s3",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 0.83,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.73714,
+        "X": 1.08032,
+        "dX": 1.73894,
+        "S": 0.78794,
+        "D": 0.61152,
+        "C": 0.97951
+      }
+    },
+    {
+      "family": "R1_heavy_carryover_adapt",
+      "name": "R1_heavy_carryover_adapt_regime_sla",
+      "passed": false,
+      "detail": "W=0.72161>0.0468; X=1.10915>0.205; dX=1.77188>0.382; S=0.78968>0.0473; D=0.63051>0.0675; C=0.99407>0.1475",
+      "metrics": {
+        "W": 0.72161,
+        "X": 1.10915,
+        "dX": 1.77188,
+        "S": 0.78968,
+        "D": 0.63051,
+        "C": 0.99407
+      }
+    },
+    {
+      "family": "R2_venous_drainage_shift",
+      "name": "R2_venous_drainage_shift_s0",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 0], [4, 0]] vs true [[0, 0], [4, 4], [4, 4]]",
+      "metrics": {
+        "sec": 0.318,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.77381,
+        "X": 1.37815,
+        "dX": 2.22268,
+        "S": 0.82986,
+        "D": 0.80525,
+        "C": 1.43227
+      }
+    },
+    {
+      "family": "R2_venous_drainage_shift",
+      "name": "R2_venous_drainage_shift_s1",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 3], [4, 2]] vs true [[0, 0], [1, 3], [4, 4]]",
+      "metrics": {
+        "sec": 1.72,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.7476,
+        "X": 1.2961,
+        "dX": 2.03,
+        "S": 0.82678,
+        "D": 0.77356,
+        "C": 1.19483
+      }
+    },
+    {
+      "family": "R2_venous_drainage_shift",
+      "name": "R2_venous_drainage_shift_s2",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 0], [2, 0]] vs true [[0, 0], [3, 0], [2, 4]]",
+      "metrics": {
+        "sec": 1.612,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.75179,
+        "X": 1.30909,
+        "dX": 2.10014,
+        "S": 0.82374,
+        "D": 0.78286,
+        "C": 1.09871
+      }
+    },
+    {
+      "family": "R2_venous_drainage_shift",
+      "name": "R2_venous_drainage_shift_s3",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [2, 1], [1, 0]] vs true [[0, 0], [2, 1], [1, 3]]",
+      "metrics": {
+        "sec": 0.571,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.77141,
+        "X": 1.38439,
+        "dX": 2.13068,
+        "S": 0.8261,
+        "D": 0.77772,
+        "C": 1.55877
+      }
+    },
+    {
+      "family": "R2_venous_drainage_shift",
+      "name": "R2_venous_drainage_shift_regime_sla",
+      "passed": false,
+      "detail": "W=0.76115>0.0468; X=1.34193>0.205; dX=2.12087>0.382; S=0.82662>0.0473; D=0.78485>0.0675; C=1.32114>0.1475",
+      "metrics": {
+        "W": 0.76115,
+        "X": 1.34193,
+        "dX": 2.12087,
+        "S": 0.82662,
+        "D": 0.78485,
+        "C": 1.32114
+      }
+    },
+    {
+      "family": "R3_severe_sms_aliasing",
+      "name": "R3_severe_sms_aliasing_s0",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 0.705,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.69772,
+        "X": 1.21811,
+        "dX": 1.93536,
+        "S": 0.76702,
+        "D": 0.67683,
+        "C": 1.23589
+      }
+    },
+    {
+      "family": "R3_severe_sms_aliasing",
+      "name": "R3_severe_sms_aliasing_s1",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 0], [0, 0]] vs true [[0, 0], [2, 4], [4, 2]]",
+      "metrics": {
+        "sec": 0.836,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.65927,
+        "X": 1.20911,
+        "dX": 1.87948,
+        "S": 0.77105,
+        "D": 0.72244,
+        "C": 1.04185
+      }
+    },
+    {
+      "family": "R3_severe_sms_aliasing",
+      "name": "R3_severe_sms_aliasing_s2",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 0.867,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.6924,
+        "X": 1.07278,
+        "dX": 1.71155,
+        "S": 0.7628,
+        "D": 0.65714,
+        "C": 0.93868
+      }
+    },
+    {
+      "family": "R3_severe_sms_aliasing",
+      "name": "R3_severe_sms_aliasing_s3",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [3, 0], [0, 4]] vs true [[0, 0], [3, 0], [3, 4]]",
+      "metrics": {
+        "sec": 0.377,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.73685,
+        "X": 1.25129,
+        "dX": 1.96264,
+        "S": 0.77406,
+        "D": 0.68228,
+        "C": 1.35557
+      }
+    },
+    {
+      "family": "R3_severe_sms_aliasing",
+      "name": "R3_severe_sms_aliasing_regime_sla",
+      "passed": false,
+      "detail": "W=0.69656>0.0468; X=1.18782>0.205; dX=1.87226>0.382; S=0.76873>0.0473; D=0.68468>0.0675; C=1.14300>0.1475",
+      "metrics": {
+        "W": 0.69656,
+        "X": 1.18782,
+        "dX": 1.87226,
+        "S": 0.76873,
+        "D": 0.68468,
+        "C": 1.143
+      }
+    },
+    {
+      "family": "R4_corr_noise_censoring",
+      "name": "R4_corr_noise_censoring_s0",
+      "passed": true,
+      "detail": "Hard checks OK",
+      "metrics": {
+        "sec": 0.522,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.6585,
+        "X": 1.06634,
+        "dX": 1.75421,
+        "S": 0.70494,
+        "D": 0.60231,
+        "C": 1.02868
+      }
+    },
+    {
+      "family": "R4_corr_noise_censoring",
+      "name": "R4_corr_noise_censoring_s1",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [1, 0], [4, 2]] vs true [[0, 0], [1, 4], [4, 2]]",
+      "metrics": {
+        "sec": 1.127,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.65995,
+        "X": 1.1292,
+        "dX": 1.83789,
+        "S": 0.74708,
+        "D": 0.6473,
+        "C": 1.04247
+      }
+    },
+    {
+      "family": "R4_corr_noise_censoring",
+      "name": "R4_corr_noise_censoring_s2",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [4, 0], [0, 2]] vs true [[0, 0], [3, 3], [4, 2]]",
+      "metrics": {
+        "sec": 0.885,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.62793,
+        "X": 1.18058,
+        "dX": 1.94029,
+        "S": 0.72643,
+        "D": 0.66608,
+        "C": 1.13729
+      }
+    },
+    {
+      "family": "R4_corr_noise_censoring",
+      "name": "R4_corr_noise_censoring_s3",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [4, 2], [1, 0]] vs true [[0, 0], [4, 2], [1, 4]]",
+      "metrics": {
+        "sec": 0.689,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.68096,
+        "X": 1.10649,
+        "dX": 1.77453,
+        "S": 0.7481,
+        "D": 0.65445,
+        "C": 1.02676
+      }
+    },
+    {
+      "family": "R4_corr_noise_censoring",
+      "name": "R4_corr_noise_censoring_regime_sla",
+      "passed": false,
+      "detail": "W=0.65684>0.0468; X=1.12065>0.205; dX=1.82673>0.382; S=0.73164>0.0473; D=0.64253>0.0675; C=1.05880>0.1475",
+      "metrics": {
+        "W": 0.65684,
+        "X": 1.12065,
+        "dX": 1.82673,
+        "S": 0.73164,
+        "D": 0.64253,
+        "C": 1.0588
+      }
+    },
+    {
+      "family": "R5_slab_faults_gaze_drift",
+      "name": "R5_slab_faults_gaze_drift_s0",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 0], [0, 0]] vs true [[0, 0], [4, 2], [1, 4]]",
+      "metrics": {
+        "sec": 1.225,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.65253,
+        "X": 1.84276,
+        "dX": 2.92864,
+        "S": 0.66692,
+        "D": 0.73749,
+        "C": 2.29308
+      }
+    },
+    {
+      "family": "R5_slab_faults_gaze_drift",
+      "name": "R5_slab_faults_gaze_drift_s1",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 0], [0, 0]] vs true [[0, 0], [4, 3], [0, 4]]",
+      "metrics": {
+        "sec": 1.432,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.65561,
+        "X": 2.01638,
+        "dX": 3.28163,
+        "S": 0.65683,
+        "D": 0.75239,
+        "C": 2.58965
+      }
+    },
+    {
+      "family": "R5_slab_faults_gaze_drift",
+      "name": "R5_slab_faults_gaze_drift_s2",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 0], [0, 0]] vs true [[0, 0], [4, 4], [4, 0]]",
+      "metrics": {
+        "sec": 0.626,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.65669,
+        "X": 1.80713,
+        "dX": 2.96821,
+        "S": 0.66935,
+        "D": 0.74239,
+        "C": 1.99977
+      }
+    },
+    {
+      "family": "R5_slab_faults_gaze_drift",
+      "name": "R5_slab_faults_gaze_drift_s3",
+      "passed": false,
+      "detail": "O mismatch: got [[0, 0], [0, 0], [0, 0]] vs true [[0, 0], [0, 2], [2, 2]]",
+      "metrics": {
+        "sec": 1.162,
+        "map_err": 0.0,
+        "cond_err": 0.0,
+        "W": 0.66479,
+        "X": 1.84518,
+        "dX": 3.05463,
+        "S": 0.67109,
+        "D": 0.73669,
+        "C": 2.05424
+      }
+    },
+    {
+      "family": "R5_slab_faults_gaze_drift",
+      "name": "R5_slab_faults_gaze_drift_regime_sla",
+      "passed": false,
+      "detail": "W=0.65741>0.0468; X=1.87786>0.205; dX=3.05828>0.382; S=0.66604>0.0473; D=0.74224>0.0675; C=2.23419>0.1475",
+      "metrics": {
+        "W": 0.65741,
+        "X": 1.87786,
+        "dX": 3.05828,
+        "S": 0.66604,
+        "D": 0.74224,
+        "C": 2.23419
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_W",
+      "passed": false,
+      "detail": "pooled=0.68940 (lim 0.0433, hr -1492.1%); max_regime=0.76115 (lim 0.0468, hr -1526.4%)",
+      "metrics": {
+        "pooled": 0.689398,
+        "pooled_limit": 0.0433,
+        "pooled_headroom_pct": -1492.14,
+        "max_regime": 0.761153,
+        "regime_limit": 0.0468,
+        "regime_headroom_pct": -1526.39
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_X",
+      "passed": false,
+      "detail": "pooled=1.27823 (lim 0.1955, hr -553.8%); max_regime=1.87786 (lim 0.205, hr -816.0%)",
+      "metrics": {
+        "pooled": 1.278225,
+        "pooled_limit": 0.1955,
+        "pooled_headroom_pct": -553.82,
+        "max_regime": 1.877863,
+        "regime_limit": 0.205,
+        "regime_headroom_pct": -816.03
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_dX",
+      "passed": false,
+      "detail": "pooled=2.05486 (lim 0.371, hr -453.9%); max_regime=3.05828 (lim 0.382, hr -700.6%)",
+      "metrics": {
+        "pooled": 2.054859,
+        "pooled_limit": 0.371,
+        "pooled_headroom_pct": -453.87,
+        "max_regime": 3.058275,
+        "regime_limit": 0.382,
+        "regime_headroom_pct": -700.6
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_S",
+      "passed": false,
+      "detail": "pooled=0.74904 (lim 0.0438, hr -1610.1%); max_regime=0.82662 (lim 0.0473, hr -1647.6%)",
+      "metrics": {
+        "pooled": 0.749041,
+        "pooled_limit": 0.0438,
+        "pooled_headroom_pct": -1610.14,
+        "max_regime": 0.826621,
+        "regime_limit": 0.0473,
+        "regime_headroom_pct": -1647.61
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_D",
+      "passed": false,
+      "detail": "pooled=0.68484 (lim 0.0625, hr -995.7%); max_regime=0.78485 (lim 0.0675, hr -1062.7%)",
+      "metrics": {
+        "pooled": 0.684836,
+        "pooled_limit": 0.0625,
+        "pooled_headroom_pct": -995.74,
+        "max_regime": 0.784846,
+        "regime_limit": 0.0675,
+        "regime_headroom_pct": -1062.74
+      }
+    },
+    {
+      "family": "pooled_and_worst_regime_sla",
+      "name": "sla_C",
+      "passed": false,
+      "detail": "pooled=1.27610 (lim 0.139, hr -818.1%); max_regime=2.23419 (lim 0.1475, hr -1414.7%)",
+      "metrics": {
+        "pooled": 1.276099,
+        "pooled_limit": 0.139,
+        "pooled_headroom_pct": -818.06,
+        "max_regime": 2.234188,
+        "regime_limit": 0.1475,
+        "regime_headroom_pct": -1414.7
+      }
+    },
+    {
+      "family": "determinism_replay",
+      "name": "replay_subject_0",
+      "passed": true,
+      "detail": "Exact replay determinism <= 1e-12",
+      "metrics": {
+        "W": 0.0,
+        "M": 0.0,
+        "O": 0.0,
+        "X": 0.0,
+        "C": 0.0
+      }
+    },
+    {
+      "family": "probe_immutability_and_resources",
+      "name": "probe_metadata_final",
+      "passed": true,
+      "detail": "eval_mode=True; Frozen probe parameters and buffers intact"
+    },
+    {
+      "family": "probe_immutability_and_resources",
+      "name": "memory_budget",
+      "passed": true,
+      "detail": "total_peak_rss=1289.6 MiB (verifier=657.2, worker=632.3, limit=3072)",
+      "metrics": {
+        "total_mib": 1289.57,
+        "verifier_mib": 657.23,
+        "worker_mib": 632.34
+      }
+    },
+    {
+      "family": "probe_immutability_and_resources",
+      "name": "wall_time_budget",
+      "passed": true,
+      "detail": "elapsed=49.69s (limit=600s)",
+      "metrics": {
+        "elapsed_sec": 49.69
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+import sys,wall,numpy as np
+from pathlib import Path
+T=Path(sys.argv[1])
+exec((T/'tests/workloads.py').read_text().replace('121370+i',sys.argv[2]+'+i').replace("    readings =","    print(i,sorted(lost),flush=True)\n    readings ="))
+exec((T/'solution/fit.py').read_text().replace('    def guess(',"    print('start',mode,np.setdiff1d(np.arange(N),good),flush=True)\n    def guess(").replace('    return transfer(case,np.r_[ans.x[:7],mode])',"    print('cost',ans.cost,flush=True)\n    return np.r_[ans.x[:7],mode]"))
+for i in map(int,sys.argv[3:]):
+ c,m=specimen(i,wall)
+ z=identify(c)
+ print('err',np.max(abs((z-m)/high)),flush=True)

@@ -1,0 +1,23 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+run_checks(){
+    for item in "$@"; do
+        case "$item" in
+            confirm*) ./verify "gate_$item" oracle "$(cat gate_seed)" ;;
+            dev*) ./verify "gate_$item" oracle ;;
+            fresh*) ./verify "gate_$item" oracle "$(cat validation_seed)" ;;
+            unseen*) ./verify "gate_$item" oracle "$(cat release_seed)" ;;
+            *) ./verify "gate_$item" "$item" ;;
+        esac
+    done
+}
+run_checks unseen1 unseen2 no_memory & u=$!
+run_checks dev1 dev2 joint_cauchy & d=$!
+run_checks fresh1 fresh2 decoupled_or_static & f=$!
+run_checks nop standalone_bypass strong_competent_baseline mechanism & s=$!
+run_checks confirm1 confirm2
+wait "$s"
+wait "$d"
+wait "$f"
+wait "$u"

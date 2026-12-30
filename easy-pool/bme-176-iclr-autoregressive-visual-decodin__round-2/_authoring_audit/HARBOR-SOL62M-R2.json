@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-176-iclr-autoregressive-visual-decodin",
+  "gate_mode": "sol62_medium_x1",
+  "round": 2,
+  "updated_utc": "2026-12-30T08:24:24+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-176-iclr-autoregress-r2-a1-1798617573/bme-176-iclr-autoregressive-visu__y2NZbns",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 88,
+      "verifier_summary": "\": 27.037507622036472\n      }\n    },\n    {\n      \"family\": \"F9_pooled_and_resources\",\n      \"name\": \"pooled_localized_contrast\",\n      \"passed\": true,\n      \"detail\": \"0.27387 <= 0.349 (headroom=+21.5%)\",\n      \"extra\": {\n        \"value\": 0.27386741285934973,\n        \"limit\": 0.349,\n        \"headroom_pct\": 21.52796193141841\n      }\n    },\n    {\n      \"family\": \"F9_pooled_and_resources\",\n      \"name\": \"peak_rss_budget\",\n      \"passed\": true,\n      \"detail\": \"peak_rss=1686.1 MiB <= 3072.0 MiB\",\n      \"extra\": {\n        \"peak_rss_mib\": 1686.078125,\n        \"limit_mib\": 3072.0\n      }\n    }\n  ]\n}\n",
+      "command_executions": 56,
+      "reasoning_output_tokens": 22349,
+      "solve_postmortem": "Total completed items: 5 agent messages, 28 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and inspect the supplied instrument, then implement both functions and run the smoke check.\n[msg 2] The acquisition model ties the diode and scalp recordings to the same interference coefficients. I’ll keep them in one joint likelihood while scoring slot and phase paths. The renderer now uses masked attention and the supplied quantizer to build each cumulative map.\n[msg 3] The reduced likelihood agrees with a direct Gaussian calculation on a one-lead fixture, and the controller convention check returned identical outputs on the probe. The normal and bias-shifted renderers both stayed within \\(8\\times10^{-6}\\) of the masked reference. I’m checking posterior accuracy on denser path spaces next.\n[msg 4] The denser exhaustive checks showed that most of the approximation error came from many individually weak paths. I added a separate estimate of their combined probability mass. I’m now checking both deadlines on a 2,560-group batch.\n[msg 5] Implemented both functions. [inverse.infer](/workspace/inverse.py:747) returns target-slot probabilities and conditional visual coordinates at both deadlines. It jointly models the diode and EEG interference and approximates the posterior over slot and phase paths. [VAREEG.render](/workspace/models/var_eeg.py:148) returns all four cumulative contrast maps through the supplied attention backbone and quantizer.\n\n`python3 smoke.py` passed. Synthetic\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la && rg --files | head -100'\n  [exit=128] /bin/bash -lc 'cat CONTRACT.md inverse.py calibration.py smoke.py models/var_eeg.py; ls -la models; git status --short'\n  [exit=0] /bin/bash -lc 'cat Dockerfile; cat models/quant.py; cat models/basic_var.py; python3 -m pip list'\n  [exit=0] /bin/bash -lc \"uname -m; lscpu | head -25; python3 -c 'import numba; print(numba.__version__)'; env | sort | awk '/THREAD|CPU/'\"\n  [exit=0] /bin/bash -lc \"cat > inverse.py <<'PY' import numpy as np from numba import njit from scipy.linalg import cholesky, cho_solve, solve_triangular   def _phase_and_slots(p, runs):    \n  [exit=0] /bin/bash -lc \"cat >> inverse.py <<'PY'   @njit def _accumulate(path, value, mean, attended, probabilities, coordinate_sum, maximum):     if value > maximum:         factor = np.ex\n  [exit=127] /bin/bash -lc \"cat > /tmp/counterphase_check.py <<'PY' import os, sys, time sys.path.insert(0, '/workspace') import numpy as np from scipy.ndimage import gaussian_filter1d from inv\n  [exit=1] /bin/bash -lc 'python3 /tmp/counterphase_check.py 128'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import torch from torch.nn import functional as F from calibration import instrument torch.manual_seed(9) model = instrument() biased = instrument()\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import sys sys.path.append('/tmp') from counterphase_check import fixture import numpy as np from scipy.linalg import cholesky, cho_solve import inv\n  [exit=0] /bin/bash -lc 'python3 /tmp/counterphase_check.py 128'\n  [exit=0] /bin/bash -lc 'cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max; ps -o pid,psr,pcpu,rss,etime,command -C python3; wc -l inverse.py'\n  [exit=0] /bin/bash -lc \"cat > /tmp/counterphase_dense.py <<'PY' import time, numpy as np from numba import njit from inverse import _phase_and_slots,_gaussian_factors,_path_priors,_evaluate\n  [exit=0] /bin/bash -lc",
+      "elapsed_sec": 1491.31,
+      "job_name": "bme-sol-bme-176-iclr-autoregress-r2-a1-1798617573",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 2
+    }
+  ]
+}

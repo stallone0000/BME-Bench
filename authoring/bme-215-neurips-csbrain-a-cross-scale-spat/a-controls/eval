@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+if [ "$1" = oracle ]; then /solution/solve.sh; else "/controls/$1"; fi
+if [ "$2" = dev ]; then
+  /tests/test.sh
+else
+  mkdir -p /tmp/alternate
+  cp /tests/*.py /tests/test.sh /tmp/alternate/
+  sed -i "s/verify(9462,/verify($2,/" /tmp/alternate/verify.py
+  sed 's|cd /tests|cd /tmp/alternate|' /tmp/alternate/test.sh | bash
+fi
+echo reward "$(cat /logs/verifier/reward.txt)"

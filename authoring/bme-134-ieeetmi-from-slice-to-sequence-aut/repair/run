@@ -1,0 +1,21 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+id=${PWD##*/}
+task=$(realpath "../../tasks/$id")
+tests=$task/tests
+run='bash /tests/test.sh'
+case $1 in
+ dev|fresh|holdout|validation|finalcheck) tests=$(realpath unread.*/tests)
+ if [[ $1 != dev ]]; then
+ run='mkdir -p /logs/verifier; export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1; if python3 -IB /controls/SUITE.py; then echo 1.0; else echo 0.0; fi >/tmp/out; tail -1 /tmp/out >/logs/verifier/reward.txt; head -n -1 /tmp/out'
+ run=${run/SUITE/$1}
+ fi;;
+esac
+control=${2:-oracle}
+install="bash /controls/$control/run.sh"
+if [[ $control == oracle ]]; then install="bash /solution/solve.sh"; fi
+dir=$PWD/repair/$1-$control${3:-}
+mkdir -p "$dir"
+docker run --rm --network none --memory 3g --memory-swap 3g --cpus 2 -v "$tests:/tests:ro" -v "$task/solution:/solution:ro" -v "$PWD/a-controls:/controls:ro" -v "$dir:/logs" "bmebench-a-$id:dev" bash -ec "$install; time { $run; }; echo reward=\$(cat /logs/verifier/reward.txt); echo peak=\$(cat /sys/fs/cgroup/memory.peak)" >"$dir/run.log" 2>&1
+tail -7 "$dir/run.log"

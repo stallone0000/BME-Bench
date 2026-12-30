@@ -1,0 +1,19 @@
+    # Smooth minimax fit to the six discretization errors.
+    from scipy.optimize import minimize
+    budget=np.array([.55,.49,.51,.92,1.18,1.15])
+    scale=np.linalg.pinv(stack(J))
+    _,s,Vt=np.linalg.svd(stack(J),full_matrices=False)
+    transform=Vt.T/s
+    D=[j@transform for j in J]
+    def objective(u):
+        f=[]
+        g=[]
+        for A,b,limit in zip(D,r,budget):
+            y=A@u+b
+            err=np.hypot(y,.015)
+            f.append(err.mean()/limit)
+            g.append((y/err)@A/(limit*len(y)))
+        f=np.asarray(f)
+        return f@f+np.sum(f**16), (2*f+16*f**15)@g
+    start=np.linalg.lstsq(stack(J)@transform,-stack(r),rcond=None)[0]
+    delta=transform@minimize(objective,start,jac=True,method='BFGS',options={'maxiter':60}).x

@@ -1,0 +1,45 @@
+    def encode(self, features):
+        import numpy as np
+        from scipy.linalg import cho_factor, cho_solve
+        from scipy.spatial.distance import cdist
+        d = self.data
+        A = d['anchor']
+        m = len(A)
+        U = np.linalg.inv(d['mix'])
+        X = U @ features[0, :, :-3].numpy()
+        g = X.shape[1]
+        a = d['amp']
+        W = d['warp']
+        def kernel(r):
+            return sum(v*v*np.exp(-.5*r/l**2) for v,l in zip(a,d['scales']))
+        fixed = sum(v*v*(d[k][:,None] == d[k]) for v,k in zip(a[2:],('kind','lane')))
+        fixed[np.diag_indices(len(X))] += d['noise']**2
+        fixed += (U * d['read']**2) @ U.T
+        K = kernel(cdist(A@W,A@W,'sqeuclidean')) + fixed[:m,:m]
+        factor = cho_factor(K)
+        # Two additive parts of the cross-covariance, one constant per cell
+        # and the other shared over all queries at each quadrature node.
+        x = np.arange(-.72,.721,.022)
+        grid = np.stack(np.meshgrid(x,x),axis=-1).reshape(-1,2)
+        r = cdist(grid,A,'sqeuclidean')
+        keep = r.min(1) < .185**2
+        grid, r = grid[keep], r[keep]
+        mass = np.exp(-r/(2*.052**2)).sum(1) + .025
+        S = kernel(cdist(grid@W,A@W,'sqeuclidean'))
+        C = fixed[m:,:m]
+        B = cho_solve(factor,S.T).T
+        F = cho_solve(factor,C.T).T
+        resid = X[m:] - F @ X[:m]
+        mu = B @ X[:m]
+        def ss(a):
+            return (a*a).sum(1)
+        err = ss(resid)[:,None] + ss(mu) - 2*resid@mu.T
+        var0 = np.diag(fixed)[m:] + a[:2]@a[:2] - (F*C).sum(1)
+        var = var0[:,None] - (B*S).sum(1) - 2*C@B.T
+        logits = np.log(mass) - .5*(g*np.log(var)+err/var)
+        prob = np.exp(logits - logits.max(1,keepdims=True))
+        prob /= prob.sum(1,keepdims=True)
+        center = prob @ grid
+        precision = cho_solve(factor,np.eye(m))
+        return dict(fixed=fixed, x=X, center=center, precision=precision,
+                    anchor_scores=precision@X[:m])

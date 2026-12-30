@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(basename "$(realpath ../..)")
+t=$(realpath "../../../../tasks/$id")
+name=$1
+mkdir -p "runs/$name"
+docker run --rm --network none --cpus 2 --memory=3g --memory-swap=3g -v "$t/tests:/tests:ro" -v "$PWD:/private:ro" -v "$PWD/runs/$name:/logs/verifier" -v "$t/environment:/starter:ro" -e name="$name" bmebench-a-$id:dev bash -ec '
+cp /starter/trajectory.py /workspace/
+case "$name" in
+nop) ;;
+bypass) cp /private/bypass.py trajectory.py; python3 -m py_compile trajectory.py;;
+strong|static) cat /private/$name.py >> trajectory.py;;
+*) ln -s /private/$name /solution; bash /solution/solve.sh;;
+esac
+bash /tests/test.sh
+cat /sys/fs/cgroup/memory.peak > /logs/verifier/peak
+echo "$name $(cat /logs/verifier/reward.txt)"
+'

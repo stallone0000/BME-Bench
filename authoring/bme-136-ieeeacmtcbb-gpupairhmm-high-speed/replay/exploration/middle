@@ -1,0 +1,32 @@
+    center=[91,107,129,152,180,201,218,213,225,197,153,230][k]+j
+    # Three linked haplotype families. Within each, short indels flank
+    # a conserved tract whose position differs between families.
+    h=[]
+    for group,count in enumerate((8,9,10)):
+        width=rng.randint(center//5,center//3)
+        tract=seq(width)
+        if k==6:tract=('AT'*width)[:width]
+        if k==3:tract=tract.replace('A','C')
+        def alleles(side):
+            ref=seq(center)
+            if k==3:ref=ref.replace('A','C')
+            if k==9:ref='G'*(center//2)+ref[center//2:]
+            out=[]
+            for i in range(count):
+                n=center+round(center*.18*(i/(count-1)-.5))-width//2-side*(width%2)
+                s=list(ref[:n])
+                for p in rng.sample(range(n),5):
+                    s[p]=rng.choice('CGT' if k==3 else 'ACGT')
+                s[-6:]=seq(6).replace('A','C') if k==3 else seq(6)
+                out.append(''.join(reversed(s) if side else s))
+            return out
+        left,right=alleles(0),alleles(1)
+        # A spanning cycle plus sampled recombinants keeps rare alleles.
+        order=list(range(count))
+        rng.shuffle(order)
+        edges={(i,order[(i+d)%count]) for i in range(count) for d in range(2)}
+        extra=[(i,b) for i in range(count) for b in range(count) if (i,b) not in edges]
+        size=(44,52,64)[group]-(5 if k==7 else 0)
+        edges.update(rng.sample(extra,size-len(edges)))
+        h.extend(left[i]+tract+right[b] for i,b in sorted(edges))
+    if k==7:h.extend(rng.sample(h,15))

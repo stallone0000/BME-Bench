@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 70, in <module>
+    run()
+  File "/tests/worker.py", line 62, in run
+    assert snapshot(scan,signal)==before, 'modified inputs'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: modified inputs
+Traceback (most recent call last):
+  File "/tests/evaluate.py", line 92, in <module>
+    evaluate()
+  File "/tests/evaluate.py", line 67, in evaluate
+    outputs = [read(TV)]+[read((6,V,V)) for _ in range(3)]
+               ^^^^^^^^
+  File "/tests/evaluate.py", line 51, in read
+    assert len(buf)==np.prod(shape)*8, 'model worker exited or returned incomplete data'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: model worker exited or returned incomplete data
+{'total': 1, 'pass': 0, 'fail': 1} 466776064 3.2196379653178155

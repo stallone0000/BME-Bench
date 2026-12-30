@@ -1,0 +1,8 @@
+import json,sys
+for name in sys.argv[1:]:
+ d=json.load(open('logs/'+name+'/results.json'))
+ print(name,d.get('error'),d['counts'])
+ if not d['families']:continue
+ v=d['families'].copy()
+ p=v.pop('pooled')
+ for row in [p.values(),map(max,zip(*(x.values() for x in v.values())))]:print(*[round(x or 0,7) for x in row])

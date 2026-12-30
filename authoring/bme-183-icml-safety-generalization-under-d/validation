@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$0")
+"$a/build" > "$a/logs/image"
+"$a/run" 'python3 smoke.py; bash /solution/solve.sh; python3 smoke.py' >"$a/logs/smoke" 2>&1
+(
+  for n in 1 2; do "$a/recheck" ref 631762 dev.$n; done
+) &
+first=$!
+(
+  for n in 1 2; do "$a/recheck" ref 8051997 unseen.$n; done
+) &
+second=$!
+for control in nop standalone_bypass decoupled_or_static strong_competent_baseline; do
+    "$a/recheck" "$control" 631762 "$control.final"
+done
+wait "$first" "$second"

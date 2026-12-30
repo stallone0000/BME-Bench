@@ -1,0 +1,3 @@
+#!/bin/bash
+cd "$(dirname "$0")"
+{ sed '/^def restore/,$d' preprocess.orig; cat sync invert; sed -n '/^    out = np.zeros_like(x)/,$p' preprocess.orig; } > "../../../tasks/$(basename "$(dirname "$PWD")")/solution/preprocess.py"

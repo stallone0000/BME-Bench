@@ -1,0 +1,32 @@
+*** Begin Patch
+*** Update File: /workspace/telemetry.py
+@@
+         self.posterior = None
++        self.time = 0
+         self.history = []
+         self.log_rows = {}
++        self.log_normalizer = None
+@@
+     def step(self, y, symbols):
+-        time = len(self.history)
++        time = self.time
+@@
+             likelihood = law.initial_sampled if time == 0 else law.sampled
+             posterior = law.advance(likelihood(y), codes, self.posterior, self.initial)
+             sums = posterior.reshape(batch, -1).sum(axis=1)
+-            usable = sums > 1e-200
++            # A succession of small normalizers can amplify an underflowed
++            # tail even when every individual frame could be normalized.
++            if time == 0:
++                self.log_normalizer = np.zeros(batch)
++            self.log_normalizer += log_probability(sums)
++            usable = (sums > 1e-200) & (self.log_normalizer > -640)
+@@
+         self._restore_log_rows(log_rows, time, y, codes, posterior)
+-        self.history.append((y.copy(), codes))
++        if len(self.log_rows) < batch:
++            self.history.append((y.copy(), codes))
++        else:
++            self.history.clear()
++        self.time += 1
+*** End Patch

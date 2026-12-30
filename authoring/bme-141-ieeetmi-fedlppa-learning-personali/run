@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$a/../../tasks/$id
+control=$1
+dir="$a/a-controls/$control"
+if [ "$control" = oracle ]; then dir="$t/solution"; fi
+tests="$t/tests"
+if [ "${2:-dev}" = fresh ]; then tests="$a/fresh"; fi
+docker run --rm --network none --cpus=2 --memory=3g --memory-swap=3g -v "$dir":/solution:ro -v "$tests":/tests:ro bmebench-a-$id:dev bash -ec '
+/solution/solve.sh
+/tests/test.sh
+cat /logs/verifier/reward.txt
+'

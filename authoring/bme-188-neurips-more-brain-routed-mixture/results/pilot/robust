@@ -1,0 +1,99 @@
+from pathlib import Path
+p = Path('solution/adapter.py')
+s = Path('/data/shared/benchmarks/bme-bench/authoring/bme-188-neurips-more-brain-routed-mixture/a-controls/joint.py').read_text()
+s=s.replace('def temporal(p, r):','def projector(p, r):').replace("    return q @ r['h'][:, idx], (q @ r['y'][idx]) / p['noise']",'''    return q
+
+
+def faults(p, r, q):
+    # Detect intermittent slice artifacts with the temporal prediction
+    # residual. Remove smooth common physiology before pooling by slab.
+    h = r['h'][:, r['keep']]
+    y = r['y'][r['keep']]
+    if y.shape[1] < 24:
+        return np.zeros_like(y, dtype=bool)
+    yy = y / p['noise']
+    est = np.zeros_like(yy)
+    proj = precision(p, slice(None))
+    # Conservative temporal filter. Refit after removing impulse estimates.
+    k = np.mean(h @ h.transpose(0, 2, 1), 0)
+    f = q.T @ np.linalg.solve(np.eye(len(q)) + 12*q @ k @ q.T, q)
+    diag = np.maximum(np.diag(f)[:, None], .01)
+    for _ in range(7):
+        z = est + .58 * proj(f @ (yy-est)) / diag
+        strength = np.mean((z*p['noise']).reshape(len(y), -1, 24)**2, -1)**.5
+        est = z * np.repeat(np.maximum(0, 1 - .26/(strength + 1e-9)), 24, 1)
+    return np.repeat(strength > .65, 24, 1)
+
+
+def temporal(p, r):
+    q = projector(p, r)
+    keep = r['keep']
+    y = r['y'][keep].copy()
+    bad = faults(p, r, q)
+    t, = np.where(keep)
+    for j in range(y.shape[1]):
+        ok = ~bad[:, j]
+        y[~ok, j] = np.interp(t[~ok], t[ok], y[ok, j])
+    return q @ r['h'][:, keep], (q @ y) / p['noise']
+
+
+class Missing:
+    # Extra coordinates in the normal system for contaminated raw samples.
+    def __init__(self, p, r, order):
+        q = projector(p, r)
+        mask = faults(p, r, q)[:, order]
+        self.rows, self.cols = np.where(mask)
+        self.scale = p['noise'][order][self.cols]**2 / 1.55**2
+        self.q = q
+        self.count = len(self.rows)
+        self.diag = (q*q).sum(0)[self.rows] + self.scale
+        self.y = (q @ r['y'][r['keep']])[:, order] / p['noise'][order]
+
+    def forward(self, z):
+        arr = np.zeros_like(self.y)
+        arr[self.rows, self.cols] = z
+        return self.q @ arr
+
+    def back(self, a):
+        return (self.q.T @ a)[self.rows, self.cols]
+''')
+s=s.replace("    def adj(v):",'''    missing = Missing(p, r, slice(None))
+    n = 2 * len(p['noise'])
+    def adj(v):''')
+i=s.index('    def gram(w):')
+j=s.index('def sessions',i)
+s=s[:i]+'''    def gram(v):
+        w = v[:n].reshape(-1, 2)
+        a = prec(np.einsum('tvc,vc->tv', design, w) + missing.forward(v[n:]))
+        return np.r_[np.einsum('tvc,tv->vc', design, a).ravel() + 2*v[:n],
+                     missing.back(a) + missing.scale*v[n:]]
+    inv = np.linalg.inv(np.einsum('tva,tvb->vab', design, design) + 2*np.eye(2))
+    def pre(v):
+        return np.r_[np.einsum('vab,vb->va', inv, v[:n].reshape(-1, 2)).ravel(), v[n:]/missing.diag]
+    rhs = np.r_[adj(missing.y).ravel(), missing.back(prec(missing.y))]
+    return invert(gram, rhs, pre, 1e-8, 60)[:n].reshape(-1, 2)
+
+
+'''+s[j:]
+s=s.replace('self.parts.append((h, y, bundle))','self.parts.append((h, y, bundle, Missing(p, r, order)))')
+s=s.replace('    def adjoint(self, x=None):','''    def split(self, v):
+        k = int(np.prod(self.shape))
+        coords = np.split(v[k:], np.cumsum([m.count for _, _, _, m in self.parts])[:-1])
+        return v[:k].reshape(self.shape), coords
+
+    def adjoint(self, v=None):
+        extra = []
+        x, coords = self.split(v) if v is not None else (None, [None]*len(self.parts))''')
+s=s.replace('for h, y, bundle in self.parts:', 'for (h, y, bundle, m), z in zip(self.parts, coords):').replace('residual = self.prec(y)','residual = self.prec(m.y)\n                extra.append(m.back(residual))').replace('residual = self.prec(signal)','residual = self.prec(signal + m.forward(z))\n                extra.append(m.back(residual) + m.scale*z)')
+s=s.replace("        return out\n\n    def solve", "        return np.concatenate([out.ravel()] + extra)\n\n    def solve")
+i=s.index('        def precond(x):')
+j=s.index('def recover',i)
+s=s[:i]+'''        def precond(v):
+            x, coords = self.split(v)
+            terms = [z/m.diag for z, (_, _, _, m) in zip(coords, self.parts)]
+            return np.concatenate([np.einsum('nij,nj->ni', self.inv, x).ravel()] + terms)
+        return self.split(invert(self.adjoint, self.adjoint(), precond, 1e-5, 135))[0]
+
+
+'''+s[j:]
+p.write_text(s)

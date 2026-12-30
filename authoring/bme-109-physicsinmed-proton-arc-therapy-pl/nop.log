@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<string>", line 12, in <module>
+  File "/workspace/trajectory.py", line 217, in plan
+    raise NotImplementedError
+NotImplementedError
+Traceback (most recent call last):
+  File "/tests/verify.py", line 31, in <module>
+    subprocess.run(['python3','-IB','-c',"""
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['python3', '-IB', '-c', "\nimport sys,json,numpy as np\nfrom pathlib import Path\nsys.path.insert(0,'/workspace')\nimport trajectory\nbase=Path(sys.argv[1])\nc=json.loads((base/'case.json').read_text())\nc.update(dict(np.load(base/'fields.npz',allow_pickle=False)))\nc['windows']=[[(a,np.array(r)) for a,r in w] for w in c['windows']]\nc['spots']=np.array(c['spots'])\nc['mu']=np.array(c['mu'])\n(base/'plan.json').write_text(json.dumps(trajectory.plan(c),allow_nan=False))\n", '/tmp/tmp_ofwwzoe']' returned non-zero exit status 1.
+reward 0.0
+peak 67338240

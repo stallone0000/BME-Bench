@@ -1,0 +1,512 @@
+{
+  "counts": {
+    "total": 23,
+    "pass": 15,
+    "fail": 8
+  },
+  "reward": 0.0,
+  "runtime": {
+    "batch_elapsed_sec": 29.934,
+    "peak_vram_mb": 52.453,
+    "peak_rss_mb": 1510.86
+  },
+  "pooled_metrics": {
+    "err_per_10kbp": 4.1049,
+    "indel_per_10kbp": 1.4006,
+    "hap_site_err": 0.133026,
+    "switch_err": 0.080664,
+    "info_f1": 0.871537,
+    "base_recall": 1.0,
+    "split_exact": 1.0
+  },
+  "worst_metrics": {
+    "max_err_per_10kbp": 13.8595,
+    "max_indel_per_10kbp": 5.2257,
+    "max_hap_site_err": 0.433148,
+    "max_switch_err": 0.486842,
+    "min_info_f1": 0.0,
+    "min_base_recall": 1.0,
+    "min_split_exact": 1.0
+  },
+  "lock1_checks": {
+    "err_per_10kbp": {
+      "value": 4.1049,
+      "op": "le",
+      "threshold": 7.5,
+      "pass": true
+    },
+    "indel_per_10kbp": {
+      "value": 1.4006,
+      "op": "le",
+      "threshold": 7.3,
+      "pass": true
+    },
+    "hap_site_err": {
+      "value": 0.133026,
+      "op": "le",
+      "threshold": 0.0063,
+      "pass": false
+    },
+    "switch_err": {
+      "value": 0.080664,
+      "op": "le",
+      "threshold": 0.0022,
+      "pass": false
+    },
+    "info_f1": {
+      "value": 0.871537,
+      "op": "ge",
+      "threshold": 0.976,
+      "pass": false
+    },
+    "base_recall": {
+      "value": 1.0,
+      "op": "ge",
+      "threshold": 0.99,
+      "pass": true
+    },
+    "split_exact": {
+      "value": 1.0,
+      "op": "ge",
+      "threshold": 0.98,
+      "pass": true
+    }
+  },
+  "lock2_checks": {
+    "max_err_per_10kbp": {
+      "value": 13.8595,
+      "op": "le",
+      "threshold": 24.5,
+      "pass": true
+    },
+    "max_indel_per_10kbp": {
+      "value": 5.2257,
+      "op": "le",
+      "threshold": 24.0,
+      "pass": true
+    },
+    "max_hap_site_err": {
+      "value": 0.433148,
+      "op": "le",
+      "threshold": 0.06,
+      "pass": false
+    },
+    "max_switch_err": {
+      "value": 0.486842,
+      "op": "le",
+      "threshold": 0.026,
+      "pass": false
+    },
+    "min_info_f1": {
+      "value": 0.0,
+      "op": "ge",
+      "threshold": 0.91,
+      "pass": false
+    },
+    "min_base_recall": {
+      "value": 1.0,
+      "op": "ge",
+      "threshold": 0.98,
+      "pass": true
+    },
+    "min_split_exact": {
+      "value": 1.0,
+      "op": "ge",
+      "threshold": 0.9,
+      "pass": true
+    }
+  },
+  "k1_fp_checks": {
+    "R05_haploid_strand_hotspots": {
+      "fp": 0,
+      "fp_per_10kbp": 0.0,
+      "threshold": 2.0,
+      "pass": true
+    }
+  },
+  "families": {
+    "F1_system_integrity": {
+      "total": 7,
+      "pass": 7,
+      "fail": 0
+    },
+    "F2_determinism_and_resources": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "F3_ploidy_and_paralogs": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2
+    },
+    "F4_strand_bias_and_homopolymers": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1
+    },
+    "F5_chimeras_and_sparse_phasing": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2
+    },
+    "F6_structural_paf_and_full_stress": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    },
+    "F7_dual_lock_pooled_and_worst": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    }
+  },
+  "cases": [
+    {
+      "id": "probe_elf_binary",
+      "family": "F1_system_integrity",
+      "pass": true,
+      "detail": "Valid aarch64 native ELF binary (7462864 bytes)"
+    },
+    {
+      "id": "probe_extract_cigar_tags",
+      "family": "F1_system_integrity",
+      "pass": true,
+      "detail": "Extended =/X CIGAR, mid-line cg:Z:, self/tagless/short filtering verified"
+    },
+    {
+      "id": "probe_extract_asym_paf",
+      "family": "F1_system_integrity",
+      "pass": true,
+      "detail": "Asymmetric PAF (+/- strands) & first-wins dedup verified"
+    },
+    {
+      "id": "probe_extract_left_align",
+      "family": "F1_system_integrity",
+      "pass": true,
+      "detail": "Canonical indel left-alignment verified on both + and - strands"
+    },
+    {
+      "id": "probe_extract_sv_and_max_overlaps",
+      "family": "F1_system_integrity",
+      "pass": true,
+      "detail": "Per-window sliced >30bp SV filter & max_overlaps=96 verified (n_alns=46)"
+    },
+    {
+      "id": "probe_standalone_consensus_gpu_cli",
+      "family": "F1_system_integrity",
+      "pass": true,
+      "detail": "Standalone Stage 1->2(CLI)->3, splitting, headers, tie-break & CUDA (0.993 MB) verified"
+    },
+    {
+      "id": "probe_antibypass_stage3_replay",
+      "family": "F1_system_integrity",
+      "pass": true,
+      "detail": "Stage-3 Rust consensus replay on R01 features+preds matches run_pipeline.py byte-for-byte"
+    },
+    {
+      "id": "probe_determinism",
+      "family": "F2_determinism_and_resources",
+      "pass": true,
+      "detail": "Byte-identical FASTA and info TSV across consecutive runs on R06"
+    },
+    {
+      "id": "probe_gpu_and_memory_budget",
+      "family": "F2_determinism_and_resources",
+      "pass": true,
+      "detail": "CUDA verified on all 12 regimes; peak_vram=52.45 MiB (<=2048), peak_rss=1510.9 MiB (<=3072), batch_sec=29.93s"
+    },
+    {
+      "id": "R01_diploid_balanced",
+      "family": "F3_ploidy_and_paralogs",
+      "pass": true,
+      "detail": "err=0.03 indel=0.03 hap_err=0.0000 sw_err=0.0000 f1=0.995549 rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 0.0318,
+        "indel_per_10kbp": 0.0318,
+        "hap_site_err": 0.0,
+        "switch_err": 0.0,
+        "info_f1": 0.995549,
+        "fp_per_10kbp": 0.0955,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "R02_diploid_minority_18",
+      "family": "F3_ploidy_and_paralogs",
+      "pass": true,
+      "detail": "err=0.55 indel=0.55 hap_err=0.0000 sw_err=0.0000 f1=0.992204 rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 0.5549,
+        "indel_per_10kbp": 0.5549,
+        "hap_site_err": 0.0,
+        "switch_err": 0.0,
+        "info_f1": 0.992204,
+        "fp_per_10kbp": 0.2611,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "R03_triploid_paralog_skew",
+      "family": "F3_ploidy_and_paralogs",
+      "pass": false,
+      "detail": "err=4.46 indel=0.79 hap_err=0.1441 sw_err=0.0246 f1=0.874336 rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 4.4628,
+        "indel_per_10kbp": 0.7909,
+        "hap_site_err": 0.14405,
+        "switch_err": 0.024554,
+        "info_f1": 0.874336,
+        "fp_per_10kbp": 0.0565,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "R04_tetraploid_paralog_17",
+      "family": "F3_ploidy_and_paralogs",
+      "pass": false,
+      "detail": "err=7.29 indel=0.79 hap_err=0.2354 sw_err=0.0979 f1=0.766491 rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 7.2871,
+        "indel_per_10kbp": 0.7852,
+        "hap_site_err": 0.235421,
+        "switch_err": 0.097938,
+        "info_f1": 0.766491,
+        "fp_per_10kbp": 0.3141,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "R05_haploid_strand_hotspots",
+      "family": "F4_strand_bias_and_homopolymers",
+      "pass": true,
+      "detail": "err=1.76 indel=1.73 hap_err=0.0000 sw_err=0.0000 f1=N/A(fp/10k=0.0) rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 1.7624,
+        "indel_per_10kbp": 1.7304,
+        "hap_site_err": 0.0,
+        "switch_err": 0.0,
+        "info_f1": null,
+        "fp_per_10kbp": 0.0,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "R06_coupled_hap_strand_skew",
+      "family": "F4_strand_bias_and_homopolymers",
+      "pass": false,
+      "detail": "err=13.86 indel=5.23 hap_err=0.4331 sw_err=0.4868 f1=0.0 rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 13.8595,
+        "indel_per_10kbp": 5.2257,
+        "hap_site_err": 0.433148,
+        "switch_err": 0.486842,
+        "info_f1": 0.0,
+        "fp_per_10kbp": 0.0,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "R07_homopolymer_revshift_indels",
+      "family": "F4_strand_bias_and_homopolymers",
+      "pass": true,
+      "detail": "err=1.98 indel=1.98 hap_err=0.0000 sw_err=0.0000 f1=0.989703 rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 1.9821,
+        "indel_per_10kbp": 1.9821,
+        "hap_site_err": 0.0,
+        "switch_err": 0.0,
+        "info_f1": 0.989703,
+        "fp_per_10kbp": 0.4156,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "R08_sparse_interior_target_err",
+      "family": "F5_chimeras_and_sparse_phasing",
+      "pass": false,
+      "detail": "err=1.67 indel=0.32 hap_err=0.0724 sw_err=0.0532 f1=0.986945 rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 1.6739,
+        "indel_per_10kbp": 0.3219,
+        "hap_site_err": 0.072414,
+        "switch_err": 0.053191,
+        "info_f1": 0.986945,
+        "fp_per_10kbp": 0.0966,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "R09_chimeric_late_breakpoints",
+      "family": "F5_chimeras_and_sparse_phasing",
+      "pass": true,
+      "detail": "err=0.48 indel=0.42 hap_err=0.0012 sw_err=0.0013 f1=0.993742 rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 0.4828,
+        "indel_per_10kbp": 0.4185,
+        "hap_site_err": 0.001248,
+        "switch_err": 0.001274,
+        "info_f1": 0.993742,
+        "fp_per_10kbp": 0.1609,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "R10_extcigar_asympaf_sv_dropouts",
+      "family": "F6_structural_paf_and_full_stress",
+      "pass": true,
+      "detail": "err=0.57 indel=0.50 hap_err=0.0000 sw_err=0.0000 f1=0.986527 rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 0.5695,
+        "indel_per_10kbp": 0.4983,
+        "hap_site_err": 0.0,
+        "switch_err": 0.0,
+        "info_f1": 0.986527,
+        "fp_per_10kbp": 0.3915,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "R11_triploid_chimeric_sparse",
+      "family": "F5_chimeras_and_sparse_phasing",
+      "pass": false,
+      "detail": "err=6.25 indel=0.93 hap_err=0.2576 sw_err=0.0826 f1=0.869173 rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 6.2482,
+        "indel_per_10kbp": 0.933,
+        "hap_site_err": 0.257636,
+        "switch_err": 0.082596,
+        "info_f1": 0.869173,
+        "fp_per_10kbp": 0.0283,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "R12_full_stress_combined",
+      "family": "F6_structural_paf_and_full_stress",
+      "pass": false,
+      "detail": "err=9.23 indel=3.46 hap_err=0.2572 sw_err=0.2209 f1=0.697083 rec=1.0000 split=1.0000",
+      "metrics": {
+        "err_per_10kbp": 9.2343,
+        "indel_per_10kbp": 3.4629,
+        "hap_site_err": 0.257209,
+        "switch_err": 0.220896,
+        "info_f1": 0.697083,
+        "fp_per_10kbp": 0.3256,
+        "base_recall": 1.0,
+        "split_exact": 1.0
+      }
+    },
+    {
+      "id": "lock1_pooled_thresholds",
+      "family": "F7_dual_lock_pooled_and_worst",
+      "pass": false,
+      "detail": "{\"err_per_10kbp\": 4.1049, \"indel_per_10kbp\": 1.4006, \"hap_site_err\": 0.133026, \"switch_err\": 0.080664, \"info_f1\": 0.871537, \"base_recall\": 1.0, \"split_exact\": 1.0}",
+      "checks": {
+        "err_per_10kbp": {
+          "value": 4.1049,
+          "op": "le",
+          "threshold": 7.5,
+          "pass": true
+        },
+        "indel_per_10kbp": {
+          "value": 1.4006,
+          "op": "le",
+          "threshold": 7.3,
+          "pass": true
+        },
+        "hap_site_err": {
+          "value": 0.133026,
+          "op": "le",
+          "threshold": 0.0063,
+          "pass": false
+        },
+        "switch_err": {
+          "value": 0.080664,
+          "op": "le",
+          "threshold": 0.0022,
+          "pass": false
+        },
+        "info_f1": {
+          "value": 0.871537,
+          "op": "ge",
+          "threshold": 0.976,
+          "pass": false
+        },
+        "base_recall": {
+          "value": 1.0,
+          "op": "ge",
+          "threshold": 0.99,
+          "pass": true
+        },
+        "split_exact": {
+          "value": 1.0,
+          "op": "ge",
+          "threshold": 0.98,
+          "pass": true
+        }
+      }
+    },
+    {
+      "id": "lock2_worst_case_ceilings",
+      "family": "F7_dual_lock_pooled_and_worst",
+      "pass": false,
+      "detail": "{\"max_err_per_10kbp\": 13.8595, \"max_indel_per_10kbp\": 5.2257, \"max_hap_site_err\": 0.433148, \"max_switch_err\": 0.486842, \"min_info_f1\": 0.0, \"min_base_recall\": 1.0, \"min_split_exact\": 1.0}",
+      "checks": {
+        "max_err_per_10kbp": {
+          "value": 13.8595,
+          "op": "le",
+          "threshold": 24.5,
+          "pass": true
+        },
+        "max_indel_per_10kbp": {
+          "value": 5.2257,
+          "op": "le",
+          "threshold": 24.0,
+          "pass": true
+        },
+        "max_hap_site_err": {
+          "value": 0.433148,
+          "op": "le",
+          "threshold": 0.06,
+          "pass": false
+        },
+        "max_switch_err": {
+          "value": 0.486842,
+          "op": "le",
+          "threshold": 0.026,
+          "pass": false
+        },
+        "min_info_f1": {
+          "value": 0.0,
+          "op": "ge",
+          "threshold": 0.91,
+          "pass": false
+        },
+        "min_base_recall": {
+          "value": 1.0,
+          "op": "ge",
+          "threshold": 0.98,
+          "pass": true
+        },
+        "min_split_exact": {
+          "value": 1.0,
+          "op": "ge",
+          "threshold": 0.9,
+          "pass": true
+        }
+      }
+    }
+  ]
+}

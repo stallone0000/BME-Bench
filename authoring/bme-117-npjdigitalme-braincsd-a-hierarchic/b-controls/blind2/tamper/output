@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 19, in <module>
+    integrity()
+  File "/tests/worker.py", line 18, in integrity
+    assert not path.is_symlink() and sha256(path.read_bytes()).hexdigest()==digest
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+Traceback (most recent call last):
+  File "/tests/evaluate.py", line 92, in <module>
+    evaluate()
+  File "/tests/evaluate.py", line 64, in evaluate
+    assert np.max(abs(read(TV)-Y))<1e-10, 'calibration'
+                      ^^^^^^^^
+  File "/tests/evaluate.py", line 51, in read
+    assert len(buf)==np.prod(shape)*8, 'model worker exited or returned incomplete data'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: model worker exited or returned incomplete data
+{'total': 1, 'pass': 0, 'fail': 1} 343166976 4.640240566339344

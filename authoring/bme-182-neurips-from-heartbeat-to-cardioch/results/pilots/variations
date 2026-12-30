@@ -1,0 +1,3 @@
+#!/bin/bash
+set -eu
+./run "mkdir /tmp/tmpcases; cd /tmp/tmpcases; cp /tests/{cases,score}.py .; sed -i '/ = REGIMES\[r\]/a\    sigma *= .72\n    slip += .045' cases.py; cd /workspace; bash $1; PYTHONPATH=/tmp/tmpcases:. python3 -u /work/debug.py 12"

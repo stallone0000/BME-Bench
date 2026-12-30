@@ -1,0 +1,4 @@
+{
+  "status": "blocked",
+  "reason": "SKIP_NON_FIT: Commit 629ebdc1617eaf89825185a1512d772eccc3dc7e bundles no pretrained weights, vocabularies, or KG/perturbation data. The core MAP pipeline strictly requires external multi-GB foundation checkpoints and TB-scale atlases (STATE SE-600M se600m.safetensors ~2.24 GiB FP32, ESM-2 19,790x5,120 table ~0.39 GiB, HuggingFace dmis-lab/biobert-v1.1 ~0.42 GiB, MoleculeSTM molecule_model.pth, MAP-KG best_model.pt, and 4 TB Tahoe-100M/OP3/SciPlex3 per README.md:25-33,62), exceeding the <= 3 GiB offline RAM+VRAM cap. Multiple upstream source/asset files are also missing (MAP/model/pert_ca.py imported at MAP/model/model.py:7; bart_vocab.txt required by STMencoder_ddp.py:17; ds_{nips,sciplex,combosciplex}_lora_se.py). Without those foundation models, only MLP/Llama/InfoNCE DDP training wrappers remain (no standalone deterministic BME solver; forcing synthetic tensors would become a banned PyTorch model.fit() exercise)."
+}

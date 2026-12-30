@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 34, in <module>
+    run()
+  File "/tests/worker.py", line 25, in run
+    z,c,d,r = reconstruct(data.pop('signal'),data)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/acquisition.py", line 49, in reconstruct
+    series, context = engine.coff(signal, scan)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Connect_gen.py", line 34, in coff
+    mask_flatten = mask.view(-1)
+                   ^^^^^^^^^
+AttributeError: 'dict' object has no attribute 'view'
+Traceback (most recent call last):
+  File "/tests/verify.py", line 68, in <module>
+    scores=evaluate()
+           ^^^^^^^^^^
+  File "/tests/verify.py", line 50, in evaluate
+    z=read_array(child.stdout,(200,160))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 26, in read_array
+    return np.frombuffer(pipe.read(8*int(np.prod(shape))),dtype=np.float64).reshape(shape)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (200,160)

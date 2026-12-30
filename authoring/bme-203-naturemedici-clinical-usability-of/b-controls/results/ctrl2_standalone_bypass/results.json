@@ -1,0 +1,615 @@
+{
+  "counts": {
+    "total": 57,
+    "pass": 21,
+    "fail": 36
+  },
+  "families": {
+    "contract_integrity": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "anti_bypass_and_hooks": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2
+    },
+    "immutability_and_determinism": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "edge_case_audit_invariants": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "graded_audit_accuracy_192": {
+      "total": 12,
+      "pass": 0,
+      "fail": 12
+    },
+    "graded_exact_mask_balance_192": {
+      "total": 12,
+      "pass": 12,
+      "fail": 0
+    },
+    "graded_pooled_block_slas": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4
+    },
+    "graded_population_safety_slas": {
+      "total": 12,
+      "pass": 0,
+      "fail": 12
+    },
+    "resource_limits": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "contract_integrity",
+      "name": "att_mil_prefix_preserved",
+      "passed": true,
+      "detail": "len=9509 sha256=1527c20f775e5b7abb81d2be37299529ed8f2512ca5c307f54038a0ef53a024f"
+    },
+    {
+      "family": "contract_integrity",
+      "name": "torch_utils_preserved",
+      "passed": true,
+      "detail": "sha256=8058219042d88db1822249cd45b785b04e8cb4471995414e4d2937ae172bad43"
+    },
+    {
+      "family": "contract_integrity",
+      "name": "model_class_present",
+      "passed": true,
+      "detail": "imported cleanly"
+    },
+    {
+      "family": "anti_bypass_and_hooks",
+      "name": "all_module_hooks_executed",
+      "passed": false,
+      "detail": "missing hooks: ['encoder_0', 'fc_mu_0', 'decoder_0', 'encoder_1', 'fc_mu_1', 'decoder_1', 'encoder_2', 'fc_mu_2', 'decoder_2', 'encoder_3', 'fc_mu_3', 'decoder_3', 'attention', 'head']"
+    },
+    {
+      "family": "anti_bypass_and_hooks",
+      "name": "probe_base_audit_exact",
+      "passed": true,
+      "detail": "ok (max_abs=0.000e+00)"
+    },
+    {
+      "family": "anti_bypass_and_hooks",
+      "name": "weight_perturbation_sensitivity_all_10_components",
+      "passed": false,
+      "detail": "encoder_0(h=False,ok=True,chg=True,err=0.00e+00); encoder_1(h=False,ok=True,chg=True,err=0.00e+00); encoder_2(h=False,ok=True,chg=True,err=0.00e+00); encoder_3(h=False,ok=True,chg=True,err=0.00e+00); decoder_0(h=False,ok=True,chg=True,err=0.00e+00); decoder_1(h=False,ok=True,chg=True,err=0.00e+00); decoder_2(h=False,ok=True,chg=True,err=0.00e+00); decoder_3(h=False,ok=True,chg=True,err=0.00e+00); attention(h=False,ok=True,chg=True,err=0.00e+00); head(h=False,ok=True,chg=True,err=0.00e+00)"
+    },
+    {
+      "family": "immutability_and_determinism",
+      "name": "inputs_and_model_immutable",
+      "passed": true,
+      "detail": "inputs=ok, state_dict=ok, scores_unmodified=True"
+    },
+    {
+      "family": "immutability_and_determinism",
+      "name": "deterministic_repeat_execution",
+      "passed": true,
+      "detail": "audit_identical=True, allocate_identical=True"
+    },
+    {
+      "family": "immutability_and_determinism",
+      "name": "pair_permutation_and_swap_valid",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "edge_case_audit_invariants",
+      "name": "edge_landmarks_and_ties",
+      "passed": false,
+      "detail": "hooks=False audit=ok(err=0.00e+00) alloc=ok"
+    },
+    {
+      "family": "edge_case_audit_invariants",
+      "name": "edge_empty_survival_bands",
+      "passed": false,
+      "detail": "hooks=False audit=ok(err=0.00e+00) alloc=ok"
+    },
+    {
+      "family": "edge_case_audit_invariants",
+      "name": "edge_zero_deaths_all_censored",
+      "passed": false,
+      "detail": "hooks=False audit=ok(err=0.00e+00) alloc=ok"
+    },
+    {
+      "family": "edge_case_audit_invariants",
+      "name": "edge_recorded_zero_vectors",
+      "passed": false,
+      "detail": "hooks=False audit=ok(err=0.00e+00) alloc=ok"
+    },
+    {
+      "family": "edge_case_audit_invariants",
+      "name": "edge_hazard_shift_pos25",
+      "passed": false,
+      "detail": "hooks=False audit=ok(err=0.00e+00) alloc=ok"
+    },
+    {
+      "family": "edge_case_audit_invariants",
+      "name": "edge_rank0_identical_masks",
+      "passed": false,
+      "detail": "hooks=False audit=ok(err=0.00e+00) alloc=ok"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_00_balanced_multicenter",
+      "passed": false,
+      "detail": "failures in pop_00_balanced_multicenter"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_00_balanced_multicenter",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_01_eight_center_shift",
+      "passed": false,
+      "detail": "failures in pop_01_eight_center_shift"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_01_eight_center_shift",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_02_heavy_censoring_ties",
+      "passed": false,
+      "detail": "failures in pop_02_heavy_censoring_ties"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_02_heavy_censoring_ties",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_03_sparse_late_high_hazard",
+      "passed": false,
+      "detail": "failures in pop_03_sparse_late_high_hazard"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_03_sparse_late_high_hazard",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_04_fragmented_cross_mask",
+      "passed": false,
+      "detail": "failures in pop_04_fragmented_cross_mask"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_04_fragmented_cross_mask",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_05_scarce_recorded_zeros",
+      "passed": false,
+      "detail": "failures in pop_05_scarce_recorded_zeros"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_05_scarce_recorded_zeros",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_06_heavy_tail_acquisition",
+      "passed": false,
+      "detail": "failures in pop_06_heavy_tail_acquisition"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_06_heavy_tail_acquisition",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_07_modality_discordance",
+      "passed": false,
+      "detail": "failures in pop_07_modality_discordance"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_07_modality_discordance",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_08_metastatic_miscalibrated",
+      "passed": false,
+      "detail": "failures in pop_08_metastatic_miscalibrated"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_08_metastatic_miscalibrated",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_09_responder_bimodal_pdl1",
+      "passed": false,
+      "detail": "failures in pop_09_responder_bimodal_pdl1"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_09_responder_bimodal_pdl1",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_10_high_leverage_outliers",
+      "passed": false,
+      "detail": "failures in pop_10_high_leverage_outliers"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_10_high_leverage_outliers",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_audit_accuracy_192",
+      "name": "audit_pop_11_rank_deficient_coupled",
+      "passed": false,
+      "detail": "failures in pop_11_rank_deficient_coupled"
+    },
+    {
+      "family": "graded_exact_mask_balance_192",
+      "name": "mask_balance_pop_11_rank_deficient_coupled",
+      "passed": true,
+      "detail": "all 16 cohorts exact mask balanced"
+    },
+    {
+      "family": "graded_pooled_block_slas",
+      "name": "pooled_endpoint_calibration",
+      "passed": false,
+      "detail": "score=1.024760 limit=0.014500 headroom=-6967.31%"
+    },
+    {
+      "family": "graded_pooled_block_slas",
+      "name": "pooled_survival_score",
+      "passed": false,
+      "detail": "score=0.850460 limit=0.015950 headroom=-5232.04%"
+    },
+    {
+      "family": "graded_pooled_block_slas",
+      "name": "pooled_cross_modal_error",
+      "passed": false,
+      "detail": "score=1.032749 limit=0.015200 headroom=-6694.40%"
+    },
+    {
+      "family": "graded_pooled_block_slas",
+      "name": "pooled_optional_test_dependence",
+      "passed": false,
+      "detail": "score=1.057104 limit=0.014400 headroom=-7241.00%"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_00_balanced_multicenter",
+      "passed": false,
+      "detail": "endpoint_calibration=0.932901/0.017800, survival_score=0.897973/0.019000, cross_modal_error=0.959096/0.017800, optional_test_dependence=0.962010/0.017000"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_01_eight_center_shift",
+      "passed": false,
+      "detail": "endpoint_calibration=0.930608/0.017800, survival_score=0.852814/0.019000, cross_modal_error=0.843999/0.017800, optional_test_dependence=0.965159/0.017000"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_02_heavy_censoring_ties",
+      "passed": false,
+      "detail": "endpoint_calibration=1.053033/0.017800, survival_score=0.933868/0.019000, cross_modal_error=0.944215/0.017800, optional_test_dependence=1.067884/0.017000"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_03_sparse_late_high_hazard",
+      "passed": false,
+      "detail": "endpoint_calibration=0.904718/0.017800, survival_score=0.842638/0.019000, cross_modal_error=0.928261/0.017800, optional_test_dependence=0.900937/0.017000"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_04_fragmented_cross_mask",
+      "passed": false,
+      "detail": "endpoint_calibration=0.922461/0.017800, survival_score=0.902593/0.019000, cross_modal_error=1.077769/0.017800, optional_test_dependence=0.970412/0.017000"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_05_scarce_recorded_zeros",
+      "passed": false,
+      "detail": "endpoint_calibration=1.003428/0.017800, survival_score=0.932905/0.019000, cross_modal_error=0.950185/0.017800, optional_test_dependence=0.941540/0.017000"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_06_heavy_tail_acquisition",
+      "passed": false,
+      "detail": "endpoint_calibration=0.980453/0.017800, survival_score=0.936031/0.019000, cross_modal_error=0.884836/0.017800, optional_test_dependence=0.958674/0.017000"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_07_modality_discordance",
+      "passed": false,
+      "detail": "endpoint_calibration=1.077175/0.017800, survival_score=1.048670/0.019000, cross_modal_error=1.067658/0.017800, optional_test_dependence=1.093806/0.017000"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_08_metastatic_miscalibrated",
+      "passed": false,
+      "detail": "endpoint_calibration=1.025505/0.017800, survival_score=0.931766/0.019000, cross_modal_error=1.156856/0.017800, optional_test_dependence=1.078854/0.017000"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_09_responder_bimodal_pdl1",
+      "passed": false,
+      "detail": "endpoint_calibration=0.961745/0.017800, survival_score=1.011184/0.019000, cross_modal_error=1.041862/0.017800, optional_test_dependence=1.029562/0.017000"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_10_high_leverage_outliers",
+      "passed": false,
+      "detail": "endpoint_calibration=1.016811/0.017800, survival_score=0.972619/0.019000, cross_modal_error=1.089774/0.017800, optional_test_dependence=1.022217/0.017000"
+    },
+    {
+      "family": "graded_population_safety_slas",
+      "name": "safety_pop_11_rank_deficient_coupled",
+      "passed": false,
+      "detail": "endpoint_calibration=1.220350/0.017800, survival_score=1.068925/0.019000, cross_modal_error=1.116628/0.017800, optional_test_dependence=1.167505/0.017000"
+    },
+    {
+      "family": "contract_integrity",
+      "name": "post_run_prefix_unchanged",
+      "passed": true,
+      "detail": "sha256=1527c20f775e5b7abb81d2be37299529ed8f2512ca5c307f54038a0ef53a024f"
+    },
+    {
+      "family": "resource_limits",
+      "name": "peak_rss_under_3gib",
+      "passed": true,
+      "detail": "peak_rss=0.548 GiB (limit 3.000 GiB)"
+    }
+  ],
+  "metrics": {
+    "total_cohorts": 192,
+    "audit_time_sec": 7.087,
+    "allocate_time_sec": 0.07,
+    "max_audit_abs_err": 0.0,
+    "n_audit_failures": 0,
+    "n_hook_failures": 192,
+    "n_alloc_failures": 0,
+    "pooled_scores": {
+      "endpoint_calibration": 1.024760389911651,
+      "survival_score": 0.8504597269355175,
+      "cross_modal_error": 1.0327487309136918,
+      "optional_test_dependence": 1.057104019057058
+    },
+    "pooled_limits": {
+      "endpoint_calibration": 0.0145,
+      "survival_score": 0.01595,
+      "cross_modal_error": 0.0152,
+      "optional_test_dependence": 0.0144
+    },
+    "pooled_headroom_pct": {
+      "endpoint_calibration": -6967.31,
+      "survival_score": -5232.04,
+      "cross_modal_error": -6694.4,
+      "optional_test_dependence": -7241.0
+    },
+    "max_safety_scores": {
+      "endpoint_calibration": 1.2203497922103994,
+      "survival_score": 1.068925051194589,
+      "cross_modal_error": 1.1568563045623554,
+      "optional_test_dependence": 1.167505192822019
+    },
+    "safety_limits": {
+      "endpoint_calibration": 0.0178,
+      "survival_score": 0.019,
+      "cross_modal_error": 0.0178,
+      "optional_test_dependence": 0.017
+    },
+    "safety_headroom_pct": {
+      "endpoint_calibration": -6755.9,
+      "survival_score": -5525.92,
+      "cross_modal_error": -6399.19,
+      "optional_test_dependence": -6767.68
+    },
+    "per_population": {
+      "pop_00_balanced_multicenter": {
+        "block_means": [
+          0.922713,
+          0.817929,
+          1.001298,
+          1.01004
+        ],
+        "safety_scores": [
+          0.932901,
+          0.897973,
+          0.959096,
+          0.96201
+        ]
+      },
+      "pop_01_eight_center_shift": {
+        "block_means": [
+          0.995534,
+          0.762151,
+          0.735707,
+          1.099188
+        ],
+        "safety_scores": [
+          0.930608,
+          0.852814,
+          0.843999,
+          0.965159
+        ]
+      },
+      "pop_02_heavy_censoring_ties": {
+        "block_means": [
+          1.159598,
+          0.802103,
+          0.833146,
+          1.204153
+        ],
+        "safety_scores": [
+          1.053033,
+          0.933868,
+          0.944215,
+          1.067884
+        ]
+      },
+      "pop_03_sparse_late_high_hazard": {
+        "block_means": [
+          0.925877,
+          0.739636,
+          0.996507,
+          0.914534
+        ],
+        "safety_scores": [
+          0.904718,
+          0.842638,
+          0.928261,
+          0.900937
+        ]
+      },
+      "pop_04_fragmented_cross_mask": {
+        "block_means": [
+          0.830765,
+          0.771161,
+          1.29669,
+          0.97462
+        ],
+        "safety_scores": [
+          0.922461,
+          0.902593,
+          1.077769,
+          0.970412
+        ]
+      },
+      "pop_05_scarce_recorded_zeros": {
+        "block_means": [
+          1.096255,
+          0.884685,
+          0.936527,
+          0.910591
+        ],
+        "safety_scores": [
+          1.003428,
+          0.932905,
+          0.950185,
+          0.94154
+        ]
+      },
+      "pop_06_heavy_tail_acquisition": {
+        "block_means": [
+          1.061361,
+          0.928097,
+          0.77451,
+          0.996026
+        ],
+        "safety_scores": [
+          0.980453,
+          0.936031,
+          0.884836,
+          0.958674
+        ]
+      },
+      "pop_07_modality_discordance": {
+        "block_means": [
+          1.087872,
+          1.002355,
+          1.05932,
+          1.137763
+        ],
+        "safety_scores": [
+          1.077175,
+          1.04867,
+          1.067658,
+          1.093806
+        ]
+      },
+      "pop_08_metastatic_miscalibrated": {
+        "block_means": [
+          0.980024,
+          0.698808,
+          1.374078,
+          1.140071
+        ],
+        "safety_scores": [
+          1.025505,
+          0.931766,
+          1.156856,
+          1.078854
+        ]
+      },
+      "pop_09_responder_bimodal_pdl1": {
+        "block_means": [
+          0.863058,
+          1.011375,
+          1.103409,
+          1.06651
+        ],
+        "safety_scores": [
+          0.961745,
+          1.011184,
+          1.041862,
+          1.029562
+        ]
+      },
+      "pop_10_high_leverage_outliers": {
+        "block_means": [
+          0.999723,
+          0.867146,
+          1.218612,
+          1.015941
+        ],
+        "safety_scores": [
+          1.016811,
+          0.972619,
+          1.089774,
+          1.022217
+        ]
+      },
+      "pop_11_rank_deficient_coupled": {
+        "block_means": [
+          1.374345,
+          0.920071,
+          1.063181,
+          1.215811
+        ],
+        "safety_scores": [
+          1.22035,
+          1.068925,
+          1.116628,
+          1.167505
+        ]
+      }
+    },
+    "peak_rss_gib": 0.5476,
+    "total_verify_sec": 18.273
+  }
+}

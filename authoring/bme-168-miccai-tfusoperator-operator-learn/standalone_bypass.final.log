@@ -1,0 +1,33 @@
+standalone output (3, 2, 12, 12, 12)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/workspace/run.py", line 36, in worker
+    args,k,d,a,v=execute(net,case)
+                 ^^^^^^^^^^^^^^^^^
+  File "/workspace/run.py", line 8, in execute
+    args = net.encoder.frames(case)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/models/encoder.py", line 435, in frames
+    raise NotImplementedError
+NotImplementedError
+elapsed 3.096079499926418
+Traceback (most recent call last):
+  File "/tests/grade.py", line 104, in <module>
+    main()
+  File "/tests/grade.py", line 94, in main
+    evaluate(net,proc)
+  File "/tests/grade.py", line 74, in evaluate
+    metrics=np.mean([score(net,proc,rng,i) for _ in range(COUNT)],axis=0)
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/grade.py", line 50, in score
+    if np.max(abs(read(proc,y)-y))>2e-6:
+                  ^^^^^^^^^^^^
+  File "/tests/grade.py", line 36, in read
+    raise ValueError('incomplete result')
+ValueError: incomplete result
+
+real	0m6.172s
+user	0m2.620s
+sys	0m0.540s
+0.0
+631767040

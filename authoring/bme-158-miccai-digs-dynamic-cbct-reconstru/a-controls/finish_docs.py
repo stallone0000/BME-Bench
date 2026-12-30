@@ -1,0 +1,23 @@
+from pathlib import Path
+for f in ['acceptance.py','provenance_check.py','report.py','README.md']:
+    p=Path(f)
+    s=p.read_text().replace('oracle/release','oracle/scored-r2').replace('oracle/unseen','oracle/blind-r2').replace("k+'/release'","k+'/scored-r2'").replace('/release\'','/scored-r2\'').replace("('release','unseen')","('scored-r2','blind-r2')")
+    s=s.replace('independent.offset','blind.offset').replace("w/'independent'/","w/'blind'/").replace('$PWD/independent','$PWD/blind').replace('`independent`','`blind`').replace('independent directory','blind directory').replace('five `release`','five `scored-r2`')
+    s=s.replace('freeze_release.sh','build_r2.sh')
+    if f=='report.py':
+        s=s.replace('In the final version the half-fan caps','In the fifth version the half-fan caps')
+        s=s.replace('The last calibration results, including those outside the target band, remain archived. The scored release uses a separate unseen subject draw and a newly built image.', 'The last calibration results, including those outside the target band, remain archived.')
+        s=s.replace('1.41% for displaced half-fan panels','1.44% for displaced half-fan panels').replace('1.48 mm and 0.028','1.48 mm and 0.030').replace(' / 1.41 half-fan',' / 1.44 half-fan').replace(' / 0.028 half-fan',' / 0.030 half-fan')
+        s=s.replace("para(f'The acceptance limits", """para('The fifth calibration cohort reached 0.0241 determinant MAE on a displaced half-fan scan, leaving only 14.0% headroom. It also reached 1.1858% projection error. The final half-fan limits for these two measurements are 0.030 and 1.44%. The final mean determinant ceiling is 0.0141. No solver, phantom or negative control code changed between locks. All scored runs use the final image. The validation subjects were drawn after this lock.')
+para(f'The acceptance limits""")
+        s=s.replace('The four earlier development runs','The five earlier development runs')
+        s=s.replace("Largest secondary margin (%) |','|---|---:|---:|---:|---:|'","Largest secondary margin (%) |','|---|---:|---:|---:|---:|'")
+        s=s.replace('The historical first_subjects and second_subjects runs have secondary margins above 28% when rescored, even though their binding limits are in the target range.', 'Some historical runs have secondary margins above 28% when rescored. The individual figures are included to distinguish the two criteria.')
+    if f.endswith('.py'):compile(s,f,'exec')
+    p.write_text(s)
+p=Path('retrospective.py')
+s=p.read_text().replace("'prior','final']","'prior','final','release']").replace("'confirmation','final','heldout']","'confirmation','final','heldout','release','unseen']")
+p.write_text(s)
+p=Path('README.md')
+s=p.read_text().replace('The current release receipts', 'The labels `release`, `oracle/unseen`, `independent` and `fifth_lock` refer to the fifth calibration. The current release receipts')
+p.write_text(s)

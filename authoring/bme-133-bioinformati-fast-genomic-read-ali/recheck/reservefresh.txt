@@ -1,0 +1,32 @@
+rm -f mapper *.o
+g++ -O3 -std=c++17 -Wall -Wextra -Wno-sign-compare   -c -o driver.o driver.cpp
+g++ -O3 -std=c++17 -Wall -Wextra -Wno-sign-compare   -c -o seed.o seed.cpp
+g++ -O3 -std=c++17 -Wall -Wextra -Wno-sign-compare   -c -o pe.o pe.cpp
+cc -O3 -std=gnu11 -Wall -Wextra -Wno-sign-compare   -c -o bwt.o bwt.c
+cc -O3 -std=gnu11 -Wall -Wextra -Wno-sign-compare   -c -o kalloc.o kalloc.c
+g++ driver.o seed.o pe.o bwt.o kalloc.o -o mapper
+
+real	0m31.494s
+user	0m12.999s
+sys	0m0.829s
+235356160
+short 0.17029 0.09254 7.29063 6.3
+conversion 0.18664 0.09342 7.54271 6.3375
+insert_tail 0.17598 0.07898 7.35104 5.97708
+dropout 0.17685 0.0936 7.39896 6.30208
+low_phred 0.22329 0.12152 7.98333 6.92708
+paralogs 0.1397 0.10571 6.80938 6.53854
+long_gap 0.18139 0.10252 7.42604 6.50833
+state_shift 0.24811 0.12131 8.86458 7.24688
+long_reads 0.18758 0.09952 7.50729 6.45
+strand 0.15945 0.09845 7.1125 6.38958
+repeat 0.19835 0.10584 7.53021 6.55208
+mixed 0.20235 0.11006 7.66979 6.64792
+pooled_J 0.18749831618102164
+pooled_M 0.10195507851221859
+pooled_A 7.540538194444444
+pooled_U 6.514756944444444
+worst_J 0.24811048042603492
+worst_M 0.12152156628657429
+worst_A 8.864583333333334
+worst_U 7.246875

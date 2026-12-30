@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+id=${PWD##*/}
+im=bmebench-a-$id:dev
+docker build -t "$im" "../../tasks/$id/environment"
+trap 'docker rmi -f "$im" || true' EXIT
+repair/run oracle dev1
+repair/run oracle dev2
+repair/run oracle fresh1 487203
+repair/run oracle fresh2 487203
+repair/run oracle original blind
+repair/run nop nop
+repair/run standalone_bypass standalone
+repair/run decoupled_or_static static
+repair/run strong_competent_baseline reviewer
+repair/run chirp fullclock
+repair/run response_fit response
+python3 handoff.py
+python3 repair/report.py

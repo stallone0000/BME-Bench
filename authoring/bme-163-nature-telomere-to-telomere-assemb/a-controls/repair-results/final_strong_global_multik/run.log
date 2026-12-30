@@ -1,0 +1,28 @@
+   Compiling longread_ec v0.1.0 (/workspace/engine)
+    Finished release [optimized] target(s) in 10.84s
+VERIFIER DONE: pass=23/23 fail=0 reward=1.0
+  POOLED: {'err_per_10kbp': 0.6964, 'indel_per_10kbp': 0.5969, 'hap_site_err': 0.004131, 'switch_err': 0.000319, 'info_f1': 0.98255, 'base_recall': 1.0, 'split_exact': 1.0}
+  WORST : {'max_err_per_10kbp': 1.9821, 'max_indel_per_10kbp': 1.9821, 'max_hap_site_err': 0.039841, 'max_switch_err': 0.006309, 'min_info_f1': 0.92109, 'min_base_recall': 1.0, 'min_split_exact': 1.0}
+  [PASS] F1_system_integrity::probe_elf_binary -- Valid aarch64 native ELF binary (7462864 bytes)
+  [PASS] F1_system_integrity::probe_extract_cigar_tags -- Extended =/X CIGAR, mid-line cg:Z:, self/tagless/short filtering verified
+  [PASS] F1_system_integrity::probe_extract_asym_paf -- Asymmetric PAF (+/- strands) & first-wins dedup verified
+  [PASS] F1_system_integrity::probe_extract_left_align -- Canonical indel left-alignment verified on both + and - strands
+  [PASS] F1_system_integrity::probe_extract_sv_and_max_overlaps -- Per-window sliced >30bp SV filter & max_overlaps=96 verified (n_alns=46)
+  [PASS] F1_system_integrity::probe_standalone_consensus_gpu_cli -- Standalone Stage 1->2(CLI)->3, splitting, headers, tie-break & CUDA (1.072 MB) verified
+  [PASS] F1_system_integrity::probe_antibypass_stage3_replay -- Stage-3 Rust consensus replay on R01 features+preds matches run_pipeline.py byte-for-byte
+  [PASS] F2_determinism_and_resources::probe_determinism -- Byte-identical FASTA and info TSV across consecutive runs on R06
+  [PASS] F2_determinism_and_resources::probe_gpu_and_memory_budget -- CUDA verified on all 12 regimes; peak_vram=54.58 MiB (<=2048), peak_rss=1831.6 MiB (<=3072), batch_sec=29.04s
+  [PASS] F3_ploidy_and_paralogs::R01_diploid_balanced -- err=0.03 indel=0.03 hap_err=0.0000 sw_err=0.0000 f1=0.996294 rec=1.0000 split=1.0000
+  [PASS] F3_ploidy_and_paralogs::R02_diploid_minority_18 -- err=0.55 indel=0.55 hap_err=0.0000 sw_err=0.0000 f1=0.992204 rec=1.0000 split=1.0000
+  [PASS] F3_ploidy_and_paralogs::R03_triploid_paralog_skew -- err=0.06 indel=0.06 hap_err=0.0000 sw_err=0.0000 f1=0.998427 rec=1.0000 split=1.0000
+  [PASS] F3_ploidy_and_paralogs::R04_tetraploid_paralog_17 -- err=0.03 indel=0.03 hap_err=0.0000 sw_err=0.0000 f1=0.990291 rec=1.0000 split=1.0000
+  [PASS] F4_strand_bias_and_homopolymers::R05_haploid_strand_hotspots -- err=1.51 indel=1.47 hap_err=0.0000 sw_err=0.0000 f1=N/A(fp/10k=0.1282) rec=1.0000 split=1.0000
+  [PASS] F4_strand_bias_and_homopolymers::R06_coupled_hap_strand_skew -- err=0.52 indel=0.52 hap_err=0.0000 sw_err=0.0000 f1=0.978517 rec=1.0000 split=1.0000
+  [PASS] F4_strand_bias_and_homopolymers::R07_homopolymer_revshift_indels -- err=1.98 indel=1.98 hap_err=0.0000 sw_err=0.0000 f1=0.990315 rec=1.0000 split=1.0000
+  [PASS] F5_chimeras_and_sparse_phasing::R08_sparse_interior_target_err -- err=0.32 indel=0.32 hap_err=0.0000 sw_err=0.0000 f1=0.996552 rec=1.0000 split=1.0000
+  [PASS] F5_chimeras_and_sparse_phasing::R09_chimeric_late_breakpoints -- err=0.45 indel=0.42 hap_err=0.0000 sw_err=0.0000 f1=0.995628 rec=1.0000 split=1.0000
+  [PASS] F6_structural_paf_and_full_stress::R10_extcigar_asympaf_sv_dropouts -- err=0.43 indel=0.39 hap_err=0.0000 sw_err=0.0000 f1=0.987285 rec=1.0000 split=1.0000
+  [PASS] F5_chimeras_and_sparse_phasing::R11_triploid_chimeric_sparse -- err=1.27 indel=0.42 hap_err=0.0398 sw_err=0.0063 f1=0.92109 rec=1.0000 split=1.0000
+  [PASS] F6_structural_paf_and_full_stress::R12_full_stress_combined -- err=1.15 indel=1.01 hap_err=0.0058 sw_err=0.0000 f1=0.960095 rec=1.0000 split=1.0000
+  [PASS] F7_dual_lock_pooled_and_worst::lock1_pooled_thresholds -- {"err_per_10kbp": 0.6964, "indel_per_10kbp": 0.5969, "hap_site_err": 0.004131, "switch_err": 0.000319, "info_f1": 0.98255, "base_recall": 1.0, "split_exact": 1.0}
+  [PASS] F7_dual_lock_pooled_and_worst::lock2_worst_case_ceilings -- {"max_err_per_10kbp": 1.9821, "max_indel_per_10kbp": 1.9821, "max_hap_site_err": 0.039841, "max_switch_err": 0.006309, "min_info_f1": 0.92109, "min_base_recall": 1.0, "min_split_exact": 1.0}

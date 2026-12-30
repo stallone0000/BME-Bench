@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-168-miccai-tfusoperator-operator-learn",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T03:00:20+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-168-miccai-tfusopera-r0-a1-1798599190/bme-168-miccai-tfusoperator-oper__6MGuGWA",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 42,
+      "verifier_summary": " \"headroom_pct\": 35.9\n    },\n    {\n      \"family\": \"fresh_isolation\",\n      \"name\": \"reverse_fresh:R12_max_scale_tilted_Q10_p00\",\n      \"passed\": true,\n      \"delay_rms\": 0.00182,\n      \"log_tx_rms\": 0.003517\n    },\n    {\n      \"family\": \"fresh_isolation\",\n      \"name\": \"reverse_fresh:R02_severe_delay_wrapping_p00\",\n      \"passed\": true,\n      \"delay_rms\": 0.002201,\n      \"log_tx_rms\": 0.004895\n    },\n    {\n      \"family\": \"resource_budget\",\n      \"name\": \"peak_rss_le_3gib\",\n      \"passed\": true,\n      \"detail\": \"peak_rss=576.8 MiB (limit 3072.0 MiB)\",\n      \"peak_rss_mib\": 576.78\n    }\n  ]\n}\n",
+      "command_executions": 40,
+      "reasoning_output_tokens": 4357,
+      "solve_postmortem": "Total completed items: 3 agent messages, 20 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and inspect the supplied modules first, then implement the calibration and field synthesis around the frozen predictor.\n[msg 2] The smoke check passes. I’m now testing with synthetic readings that include known delays, transmission corrections, trigger slips, baseline drift and impulses, so I can check numerical recovery as well as the interface.\n[msg 3] I’ll read the contract and inspect the supplied modules first, then implement the calibration and field synthesis around the frozen predictor.\n[msg 4] The smoke check passes. I’m now testing with synthetic readings that include known delays, transmission corrections, trigger slips, baseline drift and impulses, so I can check numerical recovery as well as the interface.\n[msg 5] Implemented volume registration, per-phantom calibration from both acquisitions, and coherent 3D pressure synthesis in `/workspace/models`. The supplied predictor and weights remain frozen. [Calibration code](/workspace/models/calibration.py)\n\n`python3 smoke.py` passed, including under UID 65534. Independent checks also passed for patch coordinates, carrier phase, and pressure synthesis.\n\nA 24-phantom synthetic test with dense drives met all five\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc \"ls -la && rg --files --hidden -g '\"'!**/.git/**'\"' \"\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md'\n  [exit=0] /bin/bash -lc \"ls -la models && cat models/*.py run.py smoke.py Dockerfile && python3 -c 'import scipy; print(scipy.__version__)'\"\n  [exit=2] /bin/bash -lc 'tail -25 models/decoder.py && cat bank.py && ls -la /workspace/AGENTS.md /AGENTS.md'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p = Path('models/encoder.py') s = p.read_bytes() prefix = s.split(b'    # Extension point\\\\n')[0] p.write_bytes(prefix + b'\n  [exit=0] /bin/bash -lc \"cat > models/calibration.py <<'PY' \\\"\\\"\\\"Magnitude-only calibration of one phantom.\\\"\\\"\\\" import numpy as np from scipy.linalg import helmert from scipy.optimize imp\n  [exit=1] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('models/calibration.py') s=p.read_text().replace('sector_response(frequency[:, None], candidates, log_amp).transpose\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('models/calibration.py') s=p.read_text().replace('        slope_error = self.slope_error[pair]\\\\n','        if not l\n  [exit=0] /bin/bash -lc 'python3 smoke.py'\n  [exit=0] /bin/bash -lc 'OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace python3 /tmp/calibration_trial.py 14 2'\n  [exit=0] /bin/bash -lc 'OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace python3 /tmp/calibration_trial.py 14 3'\n  [exit=0] /bin/bash -lc 'OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace python3 /tmp/calibration_trial.py 14 1'\n  [exit=0] /bin/bash -lc \"OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH=/workspace:/tmp python3 - <<'PY' import numpy as np from calibration_trial import generate from models.calibratio\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('models/calibration.py') s=p.read_text().replace('leggauss(10)','leggauss(14)') where='\\\\n\\\\nclass Bursts:' s=s.repl\n  ... (6 more commands) ...\n  [exit=0] /bin/bash -lc \"setpriv --reuid=65534 --regid=65534 --clear-groups env OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITE",
+      "elapsed_sec": 429.53,
+      "job_name": "bme-sol-bme-168-miccai-tfusopera-r0-a1-1798599190",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

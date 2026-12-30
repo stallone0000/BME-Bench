@@ -1,0 +1,216 @@
+{
+  "counts": {
+    "total": 19,
+    "pass": 1,
+    "fail": 18
+  },
+  "reward": 0.0,
+  "elapsed_sec": 43.082683932967484,
+  "families": {
+    "unit_ffd_and_integration": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "panel_stream_causality": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "irregular_respiratory_fullfan": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "hysteresis_cardiopulmonary_multimode": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "displaced_halffan_truncation": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "shortscan_limited_arc_sparse": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "lowdose_quantum_panel_stress": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "anisotropic_compression_anatomical_shift": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "pooled_dual_lock": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "repeatability_and_resources": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "ffd_float64_reference_all_modes",
+      "family": "unit_ffd_and_integration",
+      "passed": false,
+      "error": "Implement differentiable 3D cubic B-spline FFD in cbct4d/ffd.py.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 507, in check_stage1_ffd_and_integration\n    disp_t, K_t = ffd(\n                  ^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/ffd.py\", line 63, in forward\n    raise NotImplementedError(\"Implement differentiable 3D cubic B-spline FFD in cbct4d/ffd.py.\")\nNotImplementedError: Implement differentiable 3D cubic B-spline FFD in cbct4d/ffd.py.\n"
+    },
+    {
+      "id": "ffd_autograd_directional",
+      "family": "unit_ffd_and_integration",
+      "passed": false,
+      "error": "Implement differentiable 3D cubic B-spline FFD in cbct4d/ffd.py.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 616, in check_stage1_ffd_and_integration\n    loss = _func(pts, ctrl)\n           ^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 613, in _func\n    d, K = ffd(p, c)\n           ^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/ffd.py\", line 63, in forward\n    raise NotImplementedError(\"Implement differentiable 3D cubic B-spline FFD in cbct4d/ffd.py.\")\nNotImplementedError: Implement differentiable 3D cubic B-spline FFD in cbct4d/ffd.py.\n"
+    },
+    {
+      "id": "gaussian_model_render_query_integration",
+      "family": "unit_ffd_and_integration",
+      "passed": false,
+      "error": "Implement differentiable 3D cubic B-spline FFD in cbct4d/ffd.py.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 676, in check_stage1_ffd_and_integration\n    r_cuda = render(cams[3], gm, stage=\"fine\", compute_cov3D_python=False)[\"render\"]\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/gaussian/render_query.py\", line 157, in render\n    means3D_deformed, jacobians = pc.deformation(means3D, viewpoint_camera.t)\n                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/gaussian/gaussian_model.py\", line 188, in deformation\n    displacement, jacobian = self.DeformNetwork(xyz.contiguous(), grid)\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/ffd.py\", line 63, in forward\n    raise NotImplementedError(\"Implement differentiable 3D cubic B-spline FFD in cbct4d/ffd.py.\")\nNotImplementedError: Implement differentiable 3D cubic B-spline FFD in cbct4d/ffd.py.\n"
+    },
+    {
+      "id": "panel_stream_causality_isolation",
+      "family": "panel_stream_causality",
+      "passed": false,
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 797, in check_panel_causality_isolation\n    ma, sa = replay_panel_stream(npz_a)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_01_resp_amp_mod",
+      "family": "irregular_respiratory_fullfan",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_02_resp_transient_drift",
+      "family": "irregular_respiratory_fullfan",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_03_hysteresis_cardiac",
+      "family": "hysteresis_cardiopulmonary_multimode",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_04_bilateral_3mode_shear",
+      "family": "hysteresis_cardiopulmonary_multimode",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_05_halffan_resp_drift",
+      "family": "displaced_halffan_truncation",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_06_halffan_hysteresis_flex",
+      "family": "displaced_halffan_truncation",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_07_shortscan_240deg_sparse",
+      "family": "shortscan_limited_arc_sparse",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_08_shortscan_232deg_cardiac",
+      "family": "shortscan_limited_arc_sparse",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_09_lowdose_heavy_lag_stripes",
+      "family": "lowdose_quantum_panel_stress",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_10_lowdose_spectral_jumps",
+      "family": "lowdose_quantum_panel_stress",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_11_shifted_origin_high_shear",
+      "family": "anisotropic_compression_anatomical_shift",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "scan_12_sparse40_large_excursion",
+      "family": "anisotropic_compression_anatomical_shift",
+      "passed": false,
+      "checks": {},
+      "metrics": {},
+      "error": "Implement the live panel state.\nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 1003, in main\n    live_mono, live_shift = replay_panel_stream(npz)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 762, in replay_panel_stream\n    stream = PanelStream(np.array(npz[\"mix\"], dtype=np.float32, copy=True))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/cbct4d/panel.py\", line 7, in __init__\n    raise NotImplementedError(\"Implement the live panel state.\")\nNotImplementedError: Implement the live panel state.\n"
+    },
+    {
+      "id": "pooled_dual_lock_12_scans",
+      "family": "pooled_dual_lock",
+      "passed": false,
+      "metrics": {},
+      "checks": {},
+      "error": "Only 0/12 scans produced complete metrics"
+    },
+    {
+      "id": "repeatability_seed0",
+      "family": "repeatability_and_resources",
+      "passed": false,
+      "metrics": {},
+      "checks": {},
+      "error": "scan_01 failed; repeatability check skipped"
+    },
+    {
+      "id": "resource_memory_budget",
+      "family": "repeatability_and_resources",
+      "metrics": {
+        "worker_peak_rss_gib": 0.0,
+        "worker_peak_cuda_gib": 0.0,
+        "eval_peak_cuda_gib": 0.16066455841064453,
+        "combined_mem_gib": 0.16066455841064453,
+        "total_verifier_sec": 42.76471921475604
+      },
+      "checks": {
+        "combined_le_3gib": true,
+        "worker_cuda_le_2gib": true,
+        "eval_cuda_le_2gib": true
+      },
+      "passed": true
+    }
+  ]
+}

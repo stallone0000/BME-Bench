@@ -1,0 +1,48 @@
+{
+  "task_id": "bme-153-genomeresear-scistree2-enables-lar",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-30T03:57:06+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-153-genomeresear-sci-r0-a1-1798592003/bme-153-genomeresear-scistree2-e__2Me4zEY",
+      "reward": 0.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": false,
+      "turns": 137,
+      "verifier_summary": "ariants_cli_antibypass_stability\",\n      \"passed\": true\n    },\n    {\n      \"id\": \"I1_antibypass_critical_path\",\n      \"family\": \"F8_invariants_cli_antibypass_stability\",\n      \"passed\": true,\n      \"engine_invocations\": 3,\n      \"max_matrix_seen\": [\n        165,\n        60\n      ]\n    },\n    {\n      \"id\": \"I5_determinism\",\n      \"family\": \"F8_invariants_cli_antibypass_stability\",\n      \"passed\": true\n    },\n    {\n      \"id\": \"RES_memory_budget\",\n      \"family\": \"F8_invariants_cli_antibypass_stability\",\n      \"passed\": true,\n      \"peak_child_rss_gib\": 0.1794,\n      \"limit_gib\": 3.0\n    }\n  ]\n}",
+      "command_executions": 112,
+      "reasoning_output_tokens": 24781,
+      "elapsed_sec": 1792.06,
+      "job_name": "bme-sol-bme-153-genomeresear-sci-r0-a1-1798592003",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0,
+      "invalidated_by_c_final": true
+    },
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-153-genomeresear-sci-r0-a2-1798601433/bme-153-genomeresear-scistree2-e__wXeuwMN",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 131,
+      "verifier_summary": "ariants_cli_antibypass_stability\",\n      \"passed\": true\n    },\n    {\n      \"id\": \"I1_antibypass_critical_path\",\n      \"family\": \"F8_invariants_cli_antibypass_stability\",\n      \"passed\": true,\n      \"engine_invocations\": 2,\n      \"max_matrix_seen\": [\n        165,\n        60\n      ]\n    },\n    {\n      \"id\": \"I5_determinism\",\n      \"family\": \"F8_invariants_cli_antibypass_stability\",\n      \"passed\": true\n    },\n    {\n      \"id\": \"RES_memory_budget\",\n      \"family\": \"F8_invariants_cli_antibypass_stability\",\n      \"passed\": true,\n      \"peak_child_rss_gib\": 0.4143,\n      \"limit_gib\": 3.0\n    }\n  ]\n}",
+      "command_executions": 106,
+      "reasoning_output_tokens": 31702,
+      "solve_postmortem": "Total completed items: 6 agent messages, 53 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract first, then trace the C++ search and Python inference paths before making changes.\n[msg 2] The native search stubs currently fall back to NNI or return no move. I’ll add shared likelihood tables for scoring rooted SPR and rerooting, then use the same objective to produce the final tree, likelihood, and genotype certificate.\n[msg 3] Independent checks confirmed that the native likelihood and genotype calls agree with the objective, and exhaustive checks found no improving SPR or reroot move on 20 small matrices. The hardest simulated read cohorts still showed missed doublets and topology errors, so I’m refining those cases and measuring native runtime at 400 cells.\n[msg 4] The final edge-case checks passed, including one-cell inputs, one-step SPR against exhaustive enumeration, and byte-identical CLI outputs at a fixed seed. The 400-cell native runs completed, but several quantitative errors on the combined-noise simulations still exceed the contract ceilings.\n[msg 5] Built [clt_engine](/workspace/src/clt_engine) with exact rooted SPR, ancestral regrafts, subtree rerooting, and missing-data-aware initialization. The [Python CLI](/workspace/clt_infer/cli.py) uses it to infer `tree.nwk`, `genotypes.npy`, and `doublets.json` from calibrated read likelihoods. Singlet calls follow tree clades, and each declared doublet’s genotype is the exact union of its inferred parents.\n\nThe clean rebuild and public smoke test p\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc \"cat CONTRACT.md; git status --short; rg --files -g 'AGENTS.md' -g '\"'!*.o'\"' -g '\"'!clt_engine'\"'\"\n  [exit=0] /bin/bash -lc 'ls -la; ls -l src clt_infer smoke; find .. -name AGENTS.md -print; cat clt_infer/{cli,engine,probability}.py'\n  [exit=0] /bin/bash -lc 'cat src/CltLocalSearch.hpp; cat src/CltLocalSearch.cpp'\n  [exit=0] /bin/bash -lc \"cat src/Makefile; grep -nE 'HAPLOID|main\\\\(|LocalSearch|Maximum log|Initial tree|constructed|Constructed|genos.imp' src/main.cpp; cat smoke/check_smoke.py; grep -nE \n  [exit=0] /bin/bash -lc \"sed -n '340,445p;610,830p' src/main.cpp grep -nE 'CltFast|Constructed single|Maximum log|genos.imp' src/CltPerfPhy*.cpp grep -nE 'Distance|Dist.*Mat|ConsNJ' src/CltG\n  [exit=0] /bin/bash -lc \"sed -n '145,225p;310,450p' src/CltGenotype.cpp grep -n 'CalcHap' src/CltGenotype.cpp sed -n '660,810p;895,994p' src/CltPerfPhyImp.cpp sed -n '1440,1615p' src/Margina\n  [exit=0] /bin/bash -lc \"sed -n '525,665p;815,885p' src/CltPerfPhyImp.cpp; grep -n 'CalcHammingDistBetwHaps\\\\|ReadFromFile\\\\|OutputImput' src/CltGenotype.cpp; grep -R -n '#define CLT_VERY_SM\n  [exit=0] /bin/bash -lc \"sed -n '936,1007p;1109,1147p;1634,1708p;2213,2260p' src/CltGenotype.cpp sed -n '190,210p;285,340p' src/main.cpp sed -n '452,525p' src/CltPerfPhyImp.cpp grep -n 'GetN\n  [exit=0] /bin/bash -lc \"cat > src/CltLocalSearch.cpp <<'EOF' #include \\\"CltLocalSearch.hpp\\\" #include \\\"CltGenotype.hpp\\\"  #include <algorithm> #include <cmath> #include <fstream> #include \n  [exit=0] /bin/bash -lc \"head -40 src/main.cpp; sed -n '1007,1064p' src/CltGenotype.cpp; grep -n 'GetNumHaps' src/CltGenotype.hpp | head; sed -n '70,90p' src/main.cpp\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('src/CltLocalSearch.cpp'); s=p.read_text() start=s.index('        int child = dst, v = parent[dst]') end=s.index('  \n  [exit=0] /bin/bash -",
+      "elapsed_sec": 1592.9,
+      "job_name": "bme-sol-bme-153-genomeresear-sci-r0-a2-1798601433",
+      "attempt_idx": 2,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

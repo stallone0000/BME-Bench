@@ -1,0 +1,25 @@
+Traceback (most recent call last):
+  File "/workspace/process.py", line 24, in <module>
+    main(Path(sys.argv[1]))
+  File "/workspace/process.py", line 14, in main
+    gain, coeff = ParameterImages([path]).compute(0)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/run_parameter_images.py", line 16, in compute
+    cube, gain = path.read_cube()
+                 ^^^^^^^^^^^^^^^^
+  File "/workspace/DataPath.py", line 38, in read_cube
+    gain = self.estimate_gain()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/DataPath.py", line 35, in estimate_gain
+    raise NotImplementedError
+NotImplementedError
+Traceback (most recent call last):
+  File "/tests/verify.py", line 114, in <module>
+    sys.exit(0 if verify() else 1)
+                  ^^^^^^^^
+  File "/tests/verify.py", line 92, in verify
+    subprocess.run([sys.executable,"-IB",str(ROOT/"process.py"),str(wd)],check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/python3', '-IB', '/workspace/process.py', '/tmp/tmpr4ruad6y']' returned non-zero exit status 1.
+0.0
