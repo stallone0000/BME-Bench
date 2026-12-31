@@ -49,7 +49,7 @@ The fixed functions define the scoring operator. They do not estimate any of the
 
 ## Evaluation
 
-There are 12 hidden regimes with six independently generated preparations each. In every epoch of each preparation the verifier applies 48 independent test sweeps drawn from balanced bipolar, guarded and distributed patterns with phase widths in [35,920] µs. Repeated patterns are allowed. Test sweeps use the same underlying fields and fiber parameters as the calibration data. Metrics compare predictions with clean, noiseless phantom responses, with no sweep offsets. No measurements from test sweeps are supplied.
+There are 12 hidden regimes with twelve independently generated preparations each. In every epoch of each preparation the verifier applies 48 independent test sweeps drawn from balanced bipolar, guarded and distributed patterns with phase widths in [35,920] µs. Repeated patterns are allowed. Test sweeps use the same underlying fields and fiber parameters as the calibration data. Metrics compare predictions with clean, noiseless phantom responses, with no sweep offsets. No measurements from test sweeps are supplied.
 
 For each preparation, use all epochs, fibers and test sweeps with equal weight. A hat denotes a prediction. For activation quantities also include all 17 amplitudes A[k] = 0.025 × 2^(k/2) mA, k=0,…,16 (implemented by `np.geomspace(.025,6.4,17)`). Compute activation with the original thresholds before clipping.
 
@@ -63,10 +63,10 @@ Take the arithmetic mean of each preparation score within each regime. The poole
 
 | Component | Pooled limit | Worst regime limit |
 |---|---:|---:|
-| Drive | 0.00364 | 0.004335 |
-| Threshold | 0.01118 | 0.01345 |
-| Miss | 0.00194 | 0.00216 (miss-priority risk) |
-| False | 0.00120 | 0.00182 (false-priority risk) |
-| Curve | 0.01125 | 0.01310 |
+| Drive | 0.00360 | 0.00430 |
+| Threshold | 0.01110 | 0.01350 |
+| Miss | 0.00193 | 0.00219 (miss-priority risk) |
+| False | 0.00120 | 0.00179 (false-priority risk) |
+| Curve | 0.01125 | 0.01315 |
 
 Reward is binary. All models must obey the bounds, normalizations and code contract. Invalid results, failure to execute either stage or any exceeded limit earn zero. The full verifier has 600 seconds on two CPU cores. Keep total working memory below 3 GiB. Neither timing nor storage is a continuous score.

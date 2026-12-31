@@ -1,0 +1,52 @@
+python3 - <<'PY'
+from pathlib import Path
+p=Path('codec.py')
+s=p.read_text().replace('                loss = np.abs(error).sum(axis=1)','                np.abs(error, out=error)\\n                loss = error.sum(axis=1)')
+s=s.replace('            interval_samples = np.arange(samples)[section]\\n            interval_index = np.arange(len(interval_samples))\\n\\n            def local_codes(source):\\n                d = depth[source, interval_samples // 8]\\n                rank = ranks[codes[source, section]]','            def local_codes(source, region, packet_index):\\n                d = depth[source, packet_index]\\n                rank = ranks[codes[source, region]]')
+a=s.index('            for sweep in range(12):')
+b=s.index('            codes, depth = best_codes',a)
+s=s[:a]+'''            hard_field = np.mean(np.abs(field_error)) > .145
+            for sweep in range(12):
+                full = hard_field and sweep % 3 == 0
+                region = slice(None) if full else section
+                differential_region = section if full else slice(None)
+                time_index = np.arange(samples)[region]
+                packet_index = time_index // 8
+                sample_index = np.arange(time_index.size)
+                if sweep % 2 == 0 or full:
+                    update_spectrum(spectral_weight)
+                order = generator.permutation(sources)
+                for first, second in order.reshape(-1, 2):
+                    left = local_codes(first, region, packet_index)
+                    right = local_codes(second, region, packet_index)
+                    left_delta = levels[left] - q[first, region]
+                    right_delta = levels[right] - q[second, region]
+                    error = (field_error[None, None, :, region]
+                             + field[None, None, :, first, None] * left_delta[:, None, None, :]
+                             + field[None, None, :, second, None] * right_delta[None, :, None, :])
+                    np.abs(error, out=error)
+                    loss = error.sum(axis=2)
+                    error = (diff_error[None, None, :, :]
+                             + difference[None, None, :, first, None] * left_delta[:, None, None, differential_region]
+                             + difference[None, None, :, second, None] * right_delta[None, :, None, differential_region])
+                    loss[:, :, differential_region] += diff_weight * np.abs(error).sum(axis=2)
+                    slopes = spectral_gradient[:, region] + spectral_curvature[:, region] * (
+                        q[:, region] - spectral_anchor[:, region])
+                    loss += (left_delta * (slopes[first] +
+                                           .5 * spectral_curvature[first, region] * left_delta))[:, None, :]
+                    loss += (right_delta * (slopes[second] +
+                                            .5 * spectral_curvature[second, region] * right_delta))[None, :, :]
+                    choice = loss.reshape(9, -1).argmin(axis=0)
+                    for source, candidates, index in ((first, left, choice // 3), (second, right, choice % 3)):
+                        new_codes = candidates[index, sample_index]
+                        new = levels[new_codes]
+                        delta = new - q[source, region]
+                        field_error[:, region] += field[:, source, None] * delta
+                        diff_error[:] += difference[:, source, None] * delta[differential_region]
+                        q[source, region] = new
+                        codes[source, region] = new_codes
+                record_candidate()
+'''+s[b:]
+p.write_text(s)
+PY
+OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/stress.py 1 pack 1.5 .35

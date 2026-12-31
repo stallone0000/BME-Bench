@@ -1,0 +1,54 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 977B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/bmebench-base-imaging-gpu:arm64
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [ 1/10] FROM docker.io/library/bmebench-base-imaging-gpu:arm64
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 524.86kB 0.0s done
+#5 DONE 0.0s
+
+#6 [ 2/10] RUN apt-get -o Acquire::ForceIPv4=true -o Acquire::http::Timeout=15 update -qq &&     apt-get install -y -qq --no-install-recommends libglm-dev &&     rm -rf /var/lib/apt/lists/*
+#6 CACHED
+
+#7 [ 5/10] RUN TORCH_CUDA_ARCH_LIST="12.1" pip install --no-cache-dir --no-build-isolation --no-deps     /workspace/cuda_ext/xray_gaussian_rasterization_voxelization &&     rm -rf /workspace/cuda_ext/xray_gaussian_rasterization_voxelization/build            /workspace/cuda_ext/xray_gaussian_rasterization_voxelization/*.egg-info
+#7 CACHED
+
+#8 [ 6/10] COPY cbct4d /workspace/cbct4d
+#8 CACHED
+
+#9 [ 3/10] WORKDIR /workspace
+#9 CACHED
+
+#10 [ 7/10] COPY smoke_data /workspace/smoke_data
+#10 CACHED
+
+#11 [ 4/10] COPY cuda_ext /workspace/cuda_ext
+#11 CACHED
+
+#12 [ 8/10] COPY scripts /workspace/scripts
+#12 CACHED
+
+#13 [ 9/10] COPY CONTRACT.md /workspace/CONTRACT.md
+#13 DONE 0.0s
+
+#14 [10/10] COPY README.md /workspace/README.md
+#14 DONE 0.1s
+
+#15 exporting to image
+#15 exporting layers 0.1s done
+#15 writing image sha256:ab3635ffbfbefaefef5b5f9c7c96d6aa96c8902d6bb4076678075586b775582b
+#15 writing image sha256:ab3635ffbfbefaefef5b5f9c7c96d6aa96c8902d6bb4076678075586b775582b 1.4s done
+#15 naming to docker.io/library/bmebench-a-bme-158-miccai-digs-dynamic-cbct-reconstru:dev
+#15 naming to docker.io/library/bmebench-a-bme-158-miccai-digs-dynamic-cbct-reconstru:dev 0.0s done
+#15 DONE 1.5s

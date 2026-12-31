@@ -1,0 +1,15 @@
+cp inverse.py /tmp/inverse_before_init.py
+python3 - <<'PY'
+from pathlib import Path
+p=Path('inverse.py')
+s=p.read_text().replace('        return prediction, field_jac','        return prediction, field_jac')
+s=s.replace('            for _ in range(3):\\n', '''            if iteration < len(warmup):
+                log_peak = a + np.log1p(self.width_term[..., None] * b) - prediction
+                relative = log_peak - np.median(log_peak, axis=1, keepdims=True)
+                reliability = np.exp(np.minimum(relative + 0.7, 0))
+                reliability **= max(0, 1 - iteration / 6)
+            for _ in range(3):
+''').replace('                    weight = self.valid * np.minimum(', '                    weight = (self.valid * reliability) * np.minimum(')
+p.write_text(s)
+PY
+OPENBLAS_NUM_THREADS=2 python3 -u /tmp/check_cuff_fit.py

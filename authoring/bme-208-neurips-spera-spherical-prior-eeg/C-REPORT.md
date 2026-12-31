@@ -1,87 +1,103 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — Round 1
+# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-208-neurips-spera-spherical-prior-eeg` (Round 2 — Post-Repair)
 
-- **Task ID**: `bme-208-neurips-spera-spherical-prior-eeg`
-- **Theme / Stack**: `T01_BSP` / `neuro-signal`
-- **Platform**: DGX Spark (`linux/arm64`, Docker + Harbor 0.28.0, CPU-only, 2 threads)
-- **Verdict**: **`ready_for_luna`**
-- **Audit Score**: **96 / 100**
-- **Defects**: **0**
+- **Verdict**: `ready_for_luna`
+- **Audit Score**: **97 / 100**
+- **Defects**: `0`
+- **Harbor 0.28.0 Receipts Verified**: `oracle = 1.0` (`54/54` checks, `68.044s`, `602.57 MiB` RSS, `0` exceptions), `nop = 0.0` (`0` exceptions)
+- **Real-Systems Verified**: `true`
+- **Anonymity Clean**: `true`
 
 ---
 
-## 1. Full-Text 2025–2026 Paper & Official Upstream Repo Grounding
+## 0. Verification of Prior `needs_b_repair` Resolution (PASS)
 
-| Requirement | Verified Evidence | Status |
+The false-negative verifier defect documented in `C-FINAL-REPORT.md` (PyTorch `register_forward_hook` rejecting legitimate direct `self.forward(...)` calls) has been cleanly resolved in `tests/run_verify.py`:
+
+- Replaced `kernel.register_forward_hook(...)` in both `_run_lead_field_calibration` (L298) and `_execute_recording` (L408) with `_ForwardCallTracker(PairwiseLegendreBias_cls, kernel)` (L219–247), a context manager wrapping `cls.forward` with guaranteed restoration in `__exit__`.
+- Verified dispatch-agnostic tracking: intercepts `inst is target` identically across `self(...)`, `self.forward(...)`, and `PairwiseLegendreBias.forward(self, ...)`.
+- Added a mathematically sound negated-output response-usage probe in `_run_lead_field_calibration` (L311–348): since negating `forward()`'s output flips `(bias - mean) / std` to `-G_ref`, checking `||G_neg + G_ref||_inf <= 2e-5` rejects dummy no-op `self.forward(...)` calls (`ctrl2b_dummy_forward_ignore_response`: err `4.117e+00 > 2e-5`, `reward = 0.0`) while passing all three legitimate dispatch forms (`ctrl3` and `ctrl6` use direct `self.forward(...)` and pass all 24 non-score checks including `8/8` calibration and `antibypass_forward_hook`).
+- Verified `b-controls-r2/test_dispatch.py` covers all 6 dispatch/anti-bypass unit cases (`legit_module_call`, `legit_direct_self_forward`, `legit_class_forward`, `bypass_standalone_numpy`, `bypass_dummy_forward_ignored`, `bypass_wrong_instance_forward`).
+
+---
+
+## 1. Strict 2025–2026 Paper + Official Repo Grounding (PASS)
+
+| Check | Evidence | Status |
 |---|---|---|
-| Publication year in `(2025, 2026)` | `seed_spec.json`: `pub_year = 2026` (NeurIPS 2026, arXiv:2610.10571v2, 3 Nov 2026) | PASS |
-| Full-text `paper.txt` (`>= 14,000` chars) & valid `paper.pdf` | `paper.txt` = **169,322 bytes**; `paper.pdf` = **14 MiB**, `PDF document, version 1.7` (valid symlink targets) | PASS |
-| `PROVENANCE.md` Section/Eq → Upstream Repo mapping | Maps §3.1/Fig 1/Eq 1, §3.2/Tables 3–4, §3.3/Eqs 2–4 & App. F.2–4, §3.4/Eqs 5–6, §4.1–4.3/App. D & H to `spera/{encoder,layers,spatial,config,rsreg,masking,predictor}.py` and `spera/pretrain/{utils,trainer}.py` | PASS |
-| `upstream-repo/` exact `head_sha` | `git rev-parse HEAD` = `8fcefeda3d5021148376ac82599f6219a6f5f732` (exact match to `seed_spec.json` and `PROVENANCE.md`) | PASS |
-| Substantive upstream source-code integration on critical path | `environment/eeg/{spatial,encoder,layers,config}.py` share **94.8%–100.0%** verbatim non-empty lines with `upstream-repo/spera/`; `views.py` adapts `compute_logspec_view` and `encode_teacher_targets`; `tests/verify.py` verifies `PairwiseLegendreBias.forward` invocation and negative-scale sensitivity (`ctrl2_standalone_bypass` fails `0.0`) | PASS |
+| Publication Year | `seed_spec.json` `pub_year = 2026` (NeurIPS 2026, arXiv:2610.10571v2, 3 Nov 2026) | PASS |
+| `paper.pdf` on disk | Valid `PDF document, version 1.7` (14 MiB, 48 pages) at `authoring/.../paper.pdf` | PASS |
+| `paper.txt` on disk | `169,322` chars (`>= 14,000` required) at `authoring/.../paper.txt` | PASS |
+| `PROVENANCE.md` mapping | Maps Paper §3, §3.1 Fig 1 Eq 1, §3.2, §3.3 Eqs 2–4, §3.4 Eqs 5–6, §4.1–4.5, Appendices C.1/D/F.2–5/H.1–2, Table 25 to concrete upstream files (`spera/encoder.py`, `spera/layers.py`, `spera/spatial.py`, `spera/config.py`, `spera/rsreg.py`, `spera/masking.py`, `spera/pretrain/utils.py`, `spera/pretrain/trainer.py`, `quickstart.py`) | PASS |
+| `upstream-repo/` & `head_sha` | Exact git HEAD `8fcefeda3d5021148376ac82599f6219a6f5f732` verified via `git rev-parse HEAD`, matching `seed_spec.json` and `PROVENANCE.md` | PASS |
+| Substantive Upstream Integration | `environment/eeg/` vendors 898 LOC directly from `upstream-repo/spera/` (`config.py`, `layers.py`, `spatial.py`, `encoder.py`, `views.py`). Critical execution path strictly enforces `PairwiseLegendreBias.forward` invocation and output consumption (`ctrl2_standalone_bypass` and `ctrl2b_dummy_forward_ignore_response` both score `0.0`), and scores ensembles via frozen `EEGEncoder`, `encode_teacher_targets`, and `compute_logspec_view` | PASS |
 
 ---
 
-## 2. Day-1 Anonymity & Environment Hygiene Check
+## 2. Day-1 Anonymity & Zero Provenance Leak Audit (PASS)
 
-- **Zero provenance or local-environment leaks in `tasks/bme-208-neurips-spera-spherical-prior-eeg/`**:
-  - Case-insensitive recursive regex scan across all files under `tasks/bme-208-neurips-spera-spherical-prior-eeg/` returned **0 matches** for paper title (`SPERA`), authors, venue (`NeurIPS`), arXiv/bioRxiv/DOI/GitHub/GitLab URLs, `http(s)://`, `PolyForm`, local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), group (`labdata`), `/data/shared`, and domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-  - No stray hidden files or unrequested `README.md` files exist in `tasks/`.
+- **Full-tree case-insensitive scan** over `tasks/bme-208-neurips-spera-spherical-prior-eeg/` (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`):
+  - **0 matches** for paper title, authors, venue, DOI, arXiv/bioRxiv ID, GitHub/GitLab URL, `http://`/`https://`, or license/copyright notices.
+  - **0 matches** for local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal group (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`, `modelscope`).
 - **`task.toml` compliance**:
-  - `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T01_BSP"`, `timeout_sec = 600.0`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, and **no `[verifier.environment]`** section.
-- **`environment/Dockerfile` compliance**:
-  - Uses authorized `bmebench-base-neuro-signal:arm64` base image, retains default `root` user, sets 2-thread caps (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), runs 100% offline deterministically, and stays well under the 3 GiB RAM budget (`571.74 MiB` peak RSS).
-- **Exact clean reference mirror**:
-  - `diff -ru environment/eeg tests/ref_eeg` returned 0 differences; `tests/test.sh` and `solution/solve.sh` are executable.
+  - `author_name = "BME-Bench"` verified.
+  - No `[verifier.environment]` block present.
+  - Resource limits cleanly specified (`cpus = 2`, `memory_mb = 4096`, `storage_mb = 8192`, `gpus = 0`, `verifier.timeout_sec = 600.0`).
+- **Fixed-module digest integrity**: All 4 fixed module SHA-256 digests in `tests/run_verify.py` match `environment/eeg/` byte-for-byte, and `diff -ru environment/eeg tests/ref_eeg` confirms exact equality.
 
 ---
 
-## 3. Real-BME-Systems Authenticity, Anti-Shortcut & Fairness Audit
+## 3. Real-BME-Systems Authenticity Audit (PASS)
 
-- **Real BME Systems Authenticity**:
-  - Genuine causal streaming EEG inverse recovery and switching linear-Gaussian state-space filtering under moving spherical cap geometry (`F(cap)` vs fixed nominal grid `G = F(xyz)`), persistent 2D cable traction drive (`w`, `drive`), persistent per-electrode RC front-end charge memory (`H`), time-varying spanning-tree differential montages (`D`), split-bank burst onset uncertainty (`d`), and coupled Markov contact fault dynamics (`e`, `h`, `k`, AR(1) `a`).
-  - Evaluated end-to-end on reconstructed 2-second scalp ensembles via the frozen upstream hybrid Transformer (`encode_teacher_targets`), pairwise 1–45 Hz log-spectral relations (`compute_logspec_view`), and log-power CRPS. Not a toy JSONL puzzle or black-box `.fit()` wrapper.
-- **No Solution Cheating**:
-  - Inspected `solution/solve.sh`, `solution/field.inc`, `solution/recover.inc`, and `solution/inference.py`. Solution strictly extends `eeg/spatial.py` and `eeg/encoder.py` below `# BEGIN EXTENSION`, never reads `/tests/`, and implements a principled causal GPB1 moment-matched Gaussian mixture filter with 32 centered posterior draws.
-- **Anti-Shortcut & Discrimination Matrix (Round 1)**:
-  - Verified directly from `authoring/.../b-controls-r1/logs/*/results.json`:
-    - `blind_bayes` (independent blind reference): **61/61** (`reward = 1.0`, `113.1s`).
-    - `ctrl1_nop` (untouched starter): **11/61** (`reward = 0.0`).
-    - `ctrl2_standalone_bypass` (NumPy Legendre bypass ignoring `PairwiseLegendreBias.forward`): **60/61** (`reward = 0.0`, fails `F1_integrity_and_isolation::lead_field_uses_upstream_forward`).
-    - `ctrl3_decoupled_nomem` (full filter omitting electrode memory `H`): **45/61** (`reward = 0.0`, fails `F4`–`F8`).
-    - `ctrl4_strong_competent_map_mean` (strong causal Kalman + `F(cap)` + exact Woodbury likelihoods, MAP `(e,d)` + `S=1` posterior mean): **56/61** (`reward = 0.0`, fails `F4`, `F5`, `F7`, `F8`).
-    - `ctrl5_strong_competent_static_cap` (full filter + `H` + `S=32` + Markov `(h,k)` using static `G` instead of moving `F(cap)`): **42/61** (`reward = 0.0`, fails `F4`–`F8`).
-    - `ctrl6_round0_strategy` (archived Round 0 winning strategy): **38/61** (`reward = 0.0`, fails all 5 performance families `F4`–`F8`).
-- **Contract Clarity & Oracle Headroom**:
-  - `CONTRACT.md` specifies the complete conditional acquisition law, API signatures, hard invariants, metric equations, and all 30 ceilings without leaking closed-form solver recipes.
-  - Across all 30 continuous cells (5 populations × 6 axes), oracle headroom ranges from **`+16.86%`** (`pooled.voltage`) to `+75.87%` (`mobile.clock`), meeting the `>= 15%` fair headroom requirement on every metric while keeping binding continuous axes (`voltage`, `latent`, `frontal.relation`) tightly calibrated (`16.86%–23.65%`).
+- **Authentic Biomedical Engineering Computation**:
+  - Genuine causal, packet-by-packet mobile EEG neural signal recovery grounded in the upstream spherical-prior Legendre geometry and hybrid spatiotemporal EEG transformer.
+  - Tightly couples spherical Legendre lead-field projection (`F(cap)` vs target grid `G = F(xyz)`), unreported 3-route bipolar montage switching with unreliable `hint` and route-dependent baseline retention (`beta(q) = alpha, alpha^1.18, alpha^0.84`), persistent per-electrode high-pass charge memory `H` across absent electrodes and tree rewiring, narrowband 50/60 Hz mains oscillator pickup, ocular (`uE`) and persistent motion (`drive w`) contamination, amplifier rail censoring (`rails`), contact-fault + burst-clock renewal/retention dynamics (including route-change forced renewal), and calibrated ensemble generation scored on waveform, frozen `EEGEncoder` latent features, spectral relational Hellinger distance, log-power CRPS, and diagnostic Brier scores.
+- **Container & Runtime Hygiene**:
+  - `environment/Dockerfile` uses authorized `FROM bmebench-base-neuro-signal:arm64`, keeps default `root` user, pins 2-thread BLAS/PyTorch hygiene, and runs 100% offline deterministically.
+  - Peak RSS during full verification is `602.57 MiB` (`<= 3072 MiB` limit); elapsed time is `68.044s` (`<= 580s` internal deadline, `8.82x` margin against `600s` outer timeout).
 
 ---
 
-## 4. Native Harbor 0.28.0 Receipts Verification
+## 4. Anti-Shortcut, Fairness & Wrong-Control Discrimination Audit (PASS)
 
-Verified directly in `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-208-neurips-spera-spherical-prior-eeg-{oracle,nop}` (no redundant `harbor run` needed):
-
-| Check | Oracle (`__iLAJ9kh`) | Nop (`__uNhi2Gk`) |
-|---|---|---|
-| `task_checksum` match & post-edit freshness | `a60d18acf60d2d7cd941c43f68669bc0466d183bc2d10276430a327210e3fc75` (ran `10:48:12Z`, after final task edit `10:32:01Z`) | Identical checksum (ran `10:50:56Z`) |
-| `verifier/reward.txt` | `1.0` | `0.0` |
-| `result.json` `exception_info` | `null` (`reward_valid: true`) | `null` (`reward_valid: true`) |
-| `verifier/results.json` counts | **61 / 61** passed across `F1`–`F8` (all 320 recordings / 12,800 gates) | **11 / 61** passed (`50` failed) |
-| Verifier elapsed & peak RSS | `140.424s` (`4.27x` margin under `600s`), `571.74 MiB` (`<< 3072 MiB`) | `0.390s`, `513.76 MiB` |
-
----
-
-## 5. Ground-Truth Spot-Check (`tests/` vs `environment/CONTRACT.md`)
-
-1. **Anti-bypass probe (`verify.py:318-351`) vs `CONTRACT.md`**:
-   - `CONTRACT.md` defines `F(U)` as the site-to-pole block of `PairwiseLegendreBias.forward` on `[U; poles]`, mean-centered and population-std normalized in float64. Flipping `spatial_bias_scale = -1.0` negates the forward output and thus negates `G`. Both Role A's oracle and Role B's blind reference match `ref_eeg` to `4.44e-16`, while standalone Legendre re-implementations fail cleanly. Fair and exact.
-2. **Log-Power CRPS (`verify.py:187-199`) vs `CONTRACT.md`**:
-   - `verify.py` removes patch mean, applies periodic length-200 Hann window, computes unnormalized `torch.fft.rfft`, clamps squared magnitude at `1e-6`, takes natural log on integer bins `1:46` (1..45 Hz inclusive), and computes `mean_i |u_i - v| - 0.5 * mean_{i,j} |u_i - u_j|` using the exact sorted-order identity `2 * sum((2k - S + 1) * u_(k)) / S^2`. Exact match to `CONTRACT.md`.
-3. **Acquisition Law, Subspace Invariant & Ceilings (`workloads.py:14-315`, `verify.py:88-186`) vs `CONTRACT.md`**:
-   - Verified 1-to-1 correspondence for oscillator rotation/innovation, motion `w` AR(1) evolution, spanning-tree incidence `D`, coupled `(h, k)` Markov retention/renewal, fresh gate-wise AR(1) contact artifact `a`, persistent electrode memory `H`, split-bank burst storage with zero padding, float64 `G G+` subspace residual (`<= 2e-4`), simplex tolerances (`[0, 1 + 1e-6]`, sum within `1e-6`), replay determinism (`dw <= 1e-5`, `dc/de <= 1e-6`), and all 30 ceiling values. Zero discrepancies.
+- **Anti-Shortcut**: Not a self-fuzzable exact-output puzzle or self-certifiable convex KKT problem. `CONTRACT.md` specifies the physical generative law, interface, and grading formulas without leaking closed-form solver recipes.
+- **Oracle Cleanliness**: `solution/solve.sh`, `solution/field.inc`, `solution/recover.inc`, and `solution/inference.py` contain zero references to `/tests/`, `ref_eeg`, or evaluation internals; deterministic per-recording RNG initialized on `index == 0` guarantees exact replay (`0.00e+00` diff across all replay/causality checks).
+- **Fairness & Oracle Headroom**:
+  - Every tested requirement, unit/coordinate convention, hard invariant, metric formula, and passing ceiling is explicitly specified in `instruction.md` + `environment/CONTRACT.md`.
+  - All 30 continuous population/axis metrics achieve **`+18.78%` to `+50.04%`** oracle headroom (`>= 15%` required; minimum is `traction_relation` at `+18.78%`).
+- **Role B Wrong-Control Verification** (independently verified against post-repair `authoring/.../b-controls-r2/logs/*/results.json` & `reward.txt`, all executed after `run_verify.py` repair):
+  1. `nop` (Harbor): `reward = 0.0` (aborted cleanly on `NotImplementedError`).
+  2. `ctrl2_standalone_bypass`: `reward = 0.0` (`14/54` passed; `0/8` calibration, `antibypass_forward_hook` FAIL, all 5 scored regimes FAIL).
+  3. `ctrl2b_dummy_forward_ignore_response`: `reward = 0.0` (`23/54` passed; `antibypass_forward_hook` FAIL with negated-output err `4.117e+00 > 2e-5`, all 5 scored regimes FAIL).
+  4. `ctrl3_decoupled_nomem`: `reward = 0.0` (`25/54` passed; passes all 24 non-score checks via direct `self.forward(...)`, fails 29/30 SLAs across all 5 populations).
+  5. `ctrl4_strong_competent_hint`: `reward = 0.0` (`35/54` passed; competent Gaussian Kalman/RTS filter trusting noisy `hint`, nominal `alpha`, no rail censoring; fails 19/30 SLAs across all 5 populations).
+  6. `ctrl5_round1_winning_strategy`: `reward = 0.0` (`31/54` passed; archived Round 1 winning strategy from `HARBOR-SOL62M-R1.json`; fails 23/30 SLAs across all 5 populations).
+  7. `ctrl6_ultra_norail_nobeta_static`: `reward = 0.0` (`53/54` passed; passes all 24 non-score checks via direct `self.forward(...)`, fails `traction_contact`).
 
 ---
 
-## 6. Final Decision
+## 5. Native Harbor 0.28.0 Receipts Verification (PASS)
 
-All mandatory audit gates pass with zero defects. Approved as **`ready_for_luna`** with score **96 / 100**.
+Inspected directly under `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/` (timestamps strictly newer than `tests/run_verify.py` edit at `2026-12-31 15:39:21 +0800`):
+
+- **Oracle** (`bme-208-neurips-spera-spherical-prior-eeg-oracle/bme-208-neurips-spera-spherical__baTPLcK`, finished `2026-12-31 15:44:14 +0800`):
+  - `verifier/reward.txt` = `1.0`
+  - Job & trial `result.json`: `exception_info: null`, `n_errors: 0`, `reward_valid: true`
+  - `verifier/results.json`: `54/54` checks passed across all 9 families (`integrity_and_antibypass` 7/7, `lead_field_calibration` 8/8, `boundary_and_invariants` 6/6, `causality_and_replay` 3/3, `regime_mobile` 6/6, `regime_frontal` 6/6, `regime_sparse` 6/6, `regime_traction` 6/6, `pooled_all_regimes` 6/6), `elapsed_sec = 68.044s`, `peak_rss_mib = 602.57 MiB`.
+- **Nop** (`bme-208-neurips-spera-spherical-prior-eeg-nop/bme-208-neurips-spera-spherical__6K4Vop4`, finished `2026-12-31 15:44:41 +0800`):
+  - `verifier/reward.txt` = `0.0`
+  - Job & trial `result.json`: `exception_info: null`, `n_errors: 0`, `reward_valid: true`
+  - `verifier/results.json`: clean early abort on `lead_field` `NotImplementedError`.
+
+---
+
+## 6. Ground-Truth Spot-Check (`tests/` vs `CONTRACT.md`) (PASS)
+
+1. **Dispatch-agnostic `forward()` tracking & response-usage probe (`tests/run_verify.py` L219–247, L298, L311–348, L408 vs `CONTRACT.md` L13)**: Accurately enforces `"Call the installed instance's forward method and use its response on each invocation"` for `self(...)`, `self.forward(...)`, and `PairwiseLegendreBias.forward(self, ...)` while catching both standalone and dummy-call bypasses.
+2. **Route switching, `beta(q)`, and contact/burst renewal (`tests/physics.py` L286–329 vs `CONTRACT.md` L59–66)**: Exact match on `p_sw = 0.52 / 0.18`, `hint` 60/20/20 accuracy, `beta = alpha / alpha^1.18 / alpha^0.84`, forced renewal at gate 0 or route switch or unwired `prev_e`, retention probabilities `h`/`k`, and fresh per-gate stationary AR(1) fault process `s^2 r^|i-j|`.
+3. **Electrode memory, rail clipping & 6-axis scoring (`tests/physics.py` L335–364, L579–659 & `tests/run_verify.py` L40–46 vs `CONTRACT.md` L68–96)**: Exact match on `V`/`Z`/`H_next` update order, clipping `Z` to `[-rails, rails]` without affecting `H`, float32/float64 precision boundaries, channel-major token selection, periodic Hann unnormalized rfft bins `1..45 Hz`, off-diagonal softmax Hellinger relation error, log-power CRPS, RMS Brier diagnostics, and all 30 numeric ceilings.
+
+---
+
+## Conclusion
+
+Zero defects identified. The prior `needs_b_repair` verifier hook bug is completely resolved and verified across all legitimate dispatch forms and bypass controls, with fresh native Harbor 0.28.0 receipts (`oracle = 1.0`, `nop = 0.0`). Approved as **`ready_for_luna`** (score **97/100**).

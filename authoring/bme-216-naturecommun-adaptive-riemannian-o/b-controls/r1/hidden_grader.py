@@ -487,60 +487,60 @@ def generate_diffeomorphism(
     d, h, w = cfg.shape
     block = cfg.block
 
-    # Regime-specific deformation amplitudes (in native voxels)
+    # Scale smoothly with smallest dimension so D=21 volumes don't get unphysically steep curvature
+    size_damp = 0.76 * min(1.0, (min(d, h, w) / 31.0) ** 0.75)
+
     if block == 1:
         # Local expansion emphasis
-        fourier_scale = np.array([1.15, 1.15, 0.70])
-        dc_scale = np.array([0.85, 0.85, 0.45])
-        n_blobs = 6
-        blob_amp = 2.6
-        blob_w_range = (0.14, 0.24)
+        fourier_scale = np.array([0.85, 0.85, 0.44]) * size_damp
+        dc_scale = np.array([0.75, 0.75, 0.34]) * size_damp
+        n_blobs = 4
+        blob_amp = 1.25 * size_damp
+        blob_w_range = (0.25, 0.35)
     elif block == 2:
         # Chromatic drift & uneven staining
-        fourier_scale = np.array([1.05, 1.05, 0.65])
-        dc_scale = np.array([0.75, 0.75, 0.40])
-        n_blobs = 4
-        blob_amp = 1.6
-        blob_w_range = (0.16, 0.26)
+        fourier_scale = np.array([0.82, 0.82, 0.42]) * size_damp
+        dc_scale = np.array([0.72, 0.72, 0.32]) * size_damp
+        n_blobs = 3
+        blob_amp = 0.90 * size_damp
+        blob_w_range = (0.26, 0.36)
     elif block == 3:
-        # Axial anisotropy & slip (stronger axial motion in um & voxels)
-        fourier_scale = np.array([1.05, 1.05, 0.95])
-        dc_scale = np.array([0.75, 0.75, 0.70])
-        n_blobs = 4
-        blob_amp = 1.7
-        blob_w_range = (0.16, 0.25)
+        # Axial anisotropy & slip (stronger axial motion)
+        fourier_scale = np.array([0.78, 0.78, 0.56]) * size_damp
+        dc_scale = np.array([0.68, 0.68, 0.46]) * size_damp
+        n_blobs = 3
+        blob_amp = 0.92 * size_damp
+        blob_w_range = (0.26, 0.36)
     elif block == 4:
         # Mismatched optical blur
-        fourier_scale = np.array([1.05, 1.05, 0.65])
-        dc_scale = np.array([0.75, 0.75, 0.40])
-        n_blobs = 4
-        blob_amp = 1.65
-        blob_w_range = (0.16, 0.26)
+        fourier_scale = np.array([0.78, 0.78, 0.42]) * size_damp
+        dc_scale = np.array([0.68, 0.68, 0.32]) * size_damp
+        n_blobs = 3
+        blob_amp = 0.88 * size_damp
+        blob_w_range = (0.26, 0.36)
     else:
         # Block 5: combined stress
-        fourier_scale = np.array([1.20, 1.20, 0.90])
-        dc_scale = np.array([0.85, 0.85, 0.65])
-        n_blobs = 6
-        blob_amp = 2.2
-        blob_w_range = (0.14, 0.24)
+        fourier_scale = np.array([0.86, 0.86, 0.54]) * size_damp
+        dc_scale = np.array([0.74, 0.74, 0.44]) * size_damp
+        n_blobs = 4
+        blob_amp = 1.12 * size_damp
+        blob_w_range = (0.25, 0.35)
 
-    n_modes = 10
-    freqs_np = rng.uniform(0.45, 1.75, size=(n_modes, 3))
+    n_modes = 8
+    freqs_np = rng.uniform(0.28, 0.80, size=(n_modes, 3))
     phases_np = rng.uniform(0.0, 2.0 * math.pi, size=(n_modes,))
-    # Weight lower frequencies more strongly so deformation is genuinely smooth
     freq_norm = np.linalg.norm(freqs_np, axis=1, keepdims=True)
-    amps_np = rng.normal(0.0, 1.0, size=(n_modes, 3)) / (freq_norm ** 1.35)
+    amps_np = rng.normal(0.0, 1.0, size=(n_modes, 3)) / (freq_norm ** 1.6)
     amps_np = amps_np / (np.linalg.norm(amps_np, axis=0, keepdims=True) + 1e-8) * fourier_scale
 
-    # Guaranteed non-zero smooth DC bulge (non-zero slice mean in x,y!)
+    # Guaranteed non-zero smooth DC bulge (non-zero slice mean in x,y so t_xy and b_xy mix!)
     dc_signs = rng.choice([-1.0, 1.0], size=(3,))
-    dc_amp_np = dc_signs * rng.uniform(0.55, 1.15, size=(3,)) * dc_scale
+    dc_amp_np = dc_signs * rng.uniform(0.55, 1.05, size=(3,)) * dc_scale
 
-    blob_centers_np = rng.uniform(0.22, 0.78, size=(n_blobs, 3))
+    blob_centers_np = rng.uniform(0.25, 0.75, size=(n_blobs, 3))
     blob_widths_np = rng.uniform(blob_w_range[0], blob_w_range[1], size=(n_blobs,))
     blob_strengths_np = rng.choice([-1.0, 1.0], size=(n_blobs,)) * rng.uniform(0.55, 1.0, size=(n_blobs,)) * blob_amp
     if block == 1:
-        # Bias toward local swelling/expansion pockets
         blob_strengths_np[: n_blobs // 2 + 1] = np.abs(blob_strengths_np[: n_blobs // 2 + 1])
 
     zz = torch.arange(d, device=device, dtype=torch.float64)[:, None, None].expand(d, h, w)
@@ -559,7 +559,6 @@ def generate_diffeomorphism(
             "blob_widths": torch.tensor(blob_widths_np, device=device, dtype=torch.float64),
             "blob_strengths": torch.tensor(blob_strengths_np * scale_factor, device=device, dtype=torch.float64),
         }
-        # RK4 integration of dp/ds = v(p) from s=0 to s=1
         pts = p0.clone()
         n_steps = 12
         dt = 1.0 / n_steps
@@ -570,16 +569,12 @@ def generate_diffeomorphism(
             k4 = _eval_velocity_field(pts + dt * k3, cfg.shape, modes)
             pts = pts + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
         t = pts - p0
-        # Enforce exact zero on outer faces
-        t[0] = 0.0
-        t[-1] = 0.0
-        t[:, 0] = 0.0
-        t[:, -1] = 0.0
-        t[:, :, 0] = 0.0
-        t[:, :, -1] = 0.0
+        t[0] = 0.0; t[-1] = 0.0
+        t[:, 0] = 0.0; t[:, -1] = 0.0
+        t[:, :, 0] = 0.0; t[:, :, -1] = 0.0
 
         ok, mn, mx = check_discrete_volume_ratios(t.to(torch.float32))
-        if ok and mn >= 0.30 and mx <= 3.20:
+        if ok and mn >= 0.52 and mx <= 2.10:
             return t
         scale_factor *= 0.80
 
@@ -664,42 +659,38 @@ def _eval_fluorescence_scene(
     spacing: Tuple[float, float, float],
     scene: Dict[str, torch.Tensor],
 ) -> torch.Tensor:
-    """Evaluate continuous 2-channel 3D fluorescence tissue density at coordinates q [..., 3] (x,y,z).
-    Returns [2, ...] float32 in roughly [0.1, 1.0].
+    """Evaluate continuous 2-channel 3D fluorescence tissue density at voxel coordinates q [..., 3] (x,y,z).
+    Returns [2, ...] float32 with rich multi-scale cellular/filamentous/vesicular contrast (std ~ 0.65).
     """
-    sx, sy, sz = spacing
-    svec = torch.tensor([sx, sy, sz], device=q.device, dtype=torch.float32)
-    X = q.to(torch.float32) * svec  # physical coordinates in um, [..., 3]
-    flat_X = X.reshape(-1, 3)  # [N, 3]
-    n_pts = flat_X.shape[0]
+    flat_q = q.to(torch.float32).reshape(-1, 3)  # [N, 3] in native voxels
+    n_pts = flat_q.shape[0]
 
-    # Wave texture: [N, K]
-    proj = flat_X @ scene["wave_k"].T + scene["wave_phi"]  # [N, K]
+    proj = flat_q @ scene["wave_k"].T + scene["wave_phi"]  # [N, K]
     cos_p = torch.cos(proj)
     sin_p = torch.sin(proj)
 
     out_channels = []
     for c in (0, 1):
-        # Multi-scale cellular / organelle wave background
+        # Multi-scale cellular / organelle wave texture
         tex = cos_p @ scene["wave_w"][c]  # [N]
-        # Filamentous ridge networks from two smooth phase fields
+        # Sharp 3D filamentous / membrane ridge network
         f1 = cos_p @ scene["ridge1_w"][c]
         f2 = sin_p @ scene["ridge2_w"][c]
-        filaments = torch.exp(-((f1 ** 2 + f2 ** 2) / 0.28))
+        filaments = torch.exp(-((f1 ** 2 + f2 ** 2) / 0.16))
 
-        # Sparse 3D puncta / vesicles / nuclei (chunked for low memory)
+        # Dense 3D fluorescent puncta / nuclei / vesicles (chunked)
         centers = scene["puncta_c"][c]  # [P, 3]
-        inv_r2 = scene["puncta_inv_r2"][c]  # [P]
+        inv_r2 = scene["puncta_inv_r2"][c]  # [P, 3]
         amps = scene["puncta_a"][c]  # [P]
         puncta = torch.zeros(n_pts, device=q.device, dtype=torch.float32)
         chunk = 16384
         for s0 in range(0, n_pts, chunk):
-            xc = flat_X[s0 : s0 + chunk]  # [B, 3]
-            d2 = ((xc[:, None, :] - centers[None, :, :]) ** 2).sum(dim=-1)  # [B, P]
-            puncta[s0 : s0 + chunk] = (torch.exp(-0.5 * d2 * inv_r2[None, :]) * amps[None, :]).sum(dim=-1)
+            xc = flat_q[s0 : s0 + chunk]  # [B, 3]
+            d2 = (((xc[:, None, :] - centers[None, :, :]) ** 2) * inv_r2[None, :, :]).sum(dim=-1)
+            puncta[s0 : s0 + chunk] = (torch.exp(-0.5 * d2) * amps[None, :]).sum(dim=-1)
 
-        val = 0.42 + 0.24 * tex + 0.48 * filaments + 0.38 * puncta
-        val = F.softplus(val * 2.2) / 2.2
+        raw = 0.25 + 0.85 * tex + 1.45 * filaments + 1.25 * puncta
+        val = F.softplus(raw * 2.5) / 2.5
         out_channels.append(val.reshape(q.shape[:-1]))
     return torch.stack(out_channels, dim=0)
 
@@ -734,55 +725,53 @@ def generate_pair_data(
     t_true = generate_diffeomorphism(cfg, rng, device)
     b_true = generate_detector_offsets(cfg, rng, device)
 
-    # Build continuous multi-scale procedural 3D fluorescence scene in physical space
-    phys_ext = np.array([(w - 1) * sx, (h - 1) * sy, (d - 1) * sz], dtype=np.float32)
-    # Three physical wavelength bands: coarse (s=4), medium (s=2), fine (s=1)
+    # Multi-scale 3D fluorescence tissue scene in native voxel coordinates
+    # Three octave bands aligned with multi-res scales s=4, s=2, s=1
     k_list = []
     w_band_list = []
     for n_w, lam_lo, lam_hi, amp in [
-        (18, 2.2, 4.2, 0.45),
-        (24, 1.0, 2.1, 0.38),
-        (24, 0.48, 0.98, 0.28),
+        (16, 10.0, 18.0, 0.55),
+        (24, 4.8, 9.6, 0.65),
+        (28, 2.5, 4.8, 0.55),
     ]:
         dirs = rng.normal(0.0, 1.0, size=(n_w, 3))
         dirs /= np.linalg.norm(dirs, axis=1, keepdims=True) + 1e-8
         lams = rng.uniform(lam_lo, lam_hi, size=(n_w, 1))
         k_list.append((2.0 * math.pi / lams) * dirs)
         w_band_list.append(np.full((n_w,), amp / math.sqrt(n_w), dtype=np.float32))
-    wave_k = np.concatenate(k_list, axis=0).astype(np.float32)  # [66, 3]
+    wave_k = np.concatenate(k_list, axis=0).astype(np.float32)  # [68, 3]
     band_amp = np.concatenate(w_band_list, axis=0).astype(np.float32)
     n_waves = wave_k.shape[0]
     wave_phi = rng.uniform(0.0, 2.0 * math.pi, size=(n_waves,)).astype(np.float32)
 
-    # Shared + channel-specific wave weights
     w_shared = rng.normal(0.0, 1.0, size=(n_waves,)).astype(np.float32) * band_amp
-    w_ch0 = 0.72 * w_shared + 0.69 * rng.normal(0.0, 1.0, size=(n_waves,)).astype(np.float32) * band_amp
-    w_ch1 = 0.72 * w_shared + 0.69 * rng.normal(0.0, 1.0, size=(n_waves,)).astype(np.float32) * band_amp
+    w_ch0 = 0.68 * w_shared + 0.73 * rng.normal(0.0, 1.0, size=(n_waves,)).astype(np.float32) * band_amp
+    w_ch1 = 0.68 * w_shared + 0.73 * rng.normal(0.0, 1.0, size=(n_waves,)).astype(np.float32) * band_amp
 
-    # Filament ridge phase field weights (low-to-mid frequencies)
     ridge_mask = np.zeros((n_waves,), dtype=np.float32)
-    ridge_mask[:42] = 1.0 / math.sqrt(42.0)
-    r1_shared = rng.normal(0.0, 1.1, size=(n_waves,)).astype(np.float32) * ridge_mask
-    r2_shared = rng.normal(0.0, 1.1, size=(n_waves,)).astype(np.float32) * ridge_mask
+    ridge_mask[:40] = 1.0 / math.sqrt(40.0)
+    r1_shared = rng.normal(0.0, 1.25, size=(n_waves,)).astype(np.float32) * ridge_mask
+    r2_shared = rng.normal(0.0, 1.25, size=(n_waves,)).astype(np.float32) * ridge_mask
     r1_w = np.stack([
-        0.65 * r1_shared + 0.75 * rng.normal(0.0, 1.1, size=(n_waves,)).astype(np.float32) * ridge_mask,
-        0.65 * r1_shared + 0.75 * rng.normal(0.0, 1.1, size=(n_waves,)).astype(np.float32) * ridge_mask,
+        0.60 * r1_shared + 0.80 * rng.normal(0.0, 1.25, size=(n_waves,)).astype(np.float32) * ridge_mask,
+        0.60 * r1_shared + 0.80 * rng.normal(0.0, 1.25, size=(n_waves,)).astype(np.float32) * ridge_mask,
     ], axis=0)
     r2_w = np.stack([
-        0.65 * r2_shared + 0.75 * rng.normal(0.0, 1.1, size=(n_waves,)).astype(np.float32) * ridge_mask,
-        0.65 * r2_shared + 0.75 * rng.normal(0.0, 1.1, size=(n_waves,)).astype(np.float32) * ridge_mask,
+        0.60 * r2_shared + 0.80 * rng.normal(0.0, 1.25, size=(n_waves,)).astype(np.float32) * ridge_mask,
+        0.60 * r2_shared + 0.80 * rng.normal(0.0, 1.25, size=(n_waves,)).astype(np.float32) * ridge_mask,
     ], axis=0)
 
-    # 3D fluorescent puncta / organelles
-    n_puncta = 48
-    n_coloc = 20
-    c_coloc = rng.uniform(0.08, 0.92, size=(n_coloc, 3)).astype(np.float32) * phys_ext[None, :]
-    c_p0 = np.concatenate([c_coloc, rng.uniform(0.05, 0.95, size=(n_puncta - n_coloc, 3)).astype(np.float32) * phys_ext[None, :]], axis=0)
-    c_p1 = np.concatenate([c_coloc, rng.uniform(0.05, 0.95, size=(n_puncta - n_coloc, 3)).astype(np.float32) * phys_ext[None, :]], axis=0)
-    r_p0 = rng.uniform(0.32, 0.85, size=(n_puncta,)).astype(np.float32)
-    r_p1 = rng.uniform(0.32, 0.85, size=(n_puncta,)).astype(np.float32)
-    a_p0 = rng.uniform(0.45, 1.05, size=(n_puncta,)).astype(np.float32)
-    a_p1 = rng.uniform(0.45, 1.05, size=(n_puncta,)).astype(np.float32)
+    # Dense 3D fluorescent puncta / organelles in voxel coords
+    vox_ext = np.array([w - 1.0, h - 1.0, d - 1.0], dtype=np.float32)
+    n_puncta = 96
+    n_coloc = 36
+    c_coloc = rng.uniform(0.05, 0.95, size=(n_coloc, 3)).astype(np.float32) * vox_ext[None, :]
+    c_p0 = np.concatenate([c_coloc, rng.uniform(0.03, 0.97, size=(n_puncta - n_coloc, 3)).astype(np.float32) * vox_ext[None, :]], axis=0)
+    c_p1 = np.concatenate([c_coloc, rng.uniform(0.03, 0.97, size=(n_puncta - n_coloc, 3)).astype(np.float32) * vox_ext[None, :]], axis=0)
+    r_p0 = rng.uniform(1.15, 2.85, size=(n_puncta, 3)).astype(np.float32)
+    r_p1 = rng.uniform(1.15, 2.85, size=(n_puncta, 3)).astype(np.float32)
+    a_p0 = rng.uniform(0.65, 1.55, size=(n_puncta,)).astype(np.float32)
+    a_p1 = rng.uniform(0.65, 1.55, size=(n_puncta,)).astype(np.float32)
 
     scene = {
         "wave_k": torch.tensor(wave_k, device=device),
@@ -795,33 +784,30 @@ def generate_pair_data(
         "puncta_a": torch.tensor(np.stack([a_p0, a_p1], axis=0), device=device),
     }
 
-    # Fixed grid coordinates
     zz = torch.arange(d, device=device, dtype=torch.float64)[:, None, None].expand(d, h, w)
     yy = torch.arange(h, device=device, dtype=torch.float64)[None, :, None].expand(d, h, w)
     xx = torch.arange(w, device=device, dtype=torch.float64)[None, None, :].expand(d, h, w)
     p_grid = torch.stack((xx, yy, zz), dim=-1)
 
-    # Fixed stack: evaluate continuous scene at p + t(p)
     fixed_clean = _eval_fluorescence_scene(p_grid + t_true, cfg.spacing, scene)  # [2, D, H, W]
 
-    # Moving undistorted stack on padded x,y grid (margin 5) so detector shift up to +-3 has exact context
     pad_xy = 5
     hp, wp = h + 2 * pad_xy, w + 2 * pad_xy
     zzp = torch.arange(d, device=device, dtype=torch.float64)[:, None, None].expand(d, hp, wp)
     yyp = (torch.arange(hp, device=device, dtype=torch.float64) - pad_xy)[None, :, None].expand(d, hp, wp)
     xxp = (torch.arange(wp, device=device, dtype=torch.float64) - pad_xy)[None, None, :].expand(d, hp, wp)
     q_pad_grid = torch.stack((xxp, yyp, zzp), dim=-1)
-    mov_clean_pad = _eval_fluorescence_scene(q_pad_grid, cfg.spacing, scene)  # [2, D, Hp, Wp]
+    mov_clean_pad = _eval_fluorescence_scene(q_pad_grid, cfg.spacing, scene)
 
     # Optical PSF blur (mismatched across frames & channels, emphasized in Block 4 & 5)
-    psf_f0 = (float(rng.uniform(0.30, 0.48)), float(rng.uniform(0.40, 0.58)), float(rng.uniform(0.40, 0.58)))
-    psf_f1 = (float(rng.uniform(0.32, 0.50)), float(rng.uniform(0.42, 0.62)), float(rng.uniform(0.42, 0.62)))
+    psf_f0 = (float(rng.uniform(0.18, 0.30)), float(rng.uniform(0.22, 0.36)), float(rng.uniform(0.22, 0.36)))
+    psf_f1 = (float(rng.uniform(0.20, 0.32)), float(rng.uniform(0.24, 0.38)), float(rng.uniform(0.24, 0.38)))
     if block in (4, 5):
-        psf_m0 = (float(rng.uniform(0.65, 1.05)), float(rng.uniform(0.95, 1.35)), float(rng.uniform(0.95, 1.35)))
-        psf_m1 = (float(rng.uniform(0.75, 1.15)), float(rng.uniform(1.05, 1.48)), float(rng.uniform(1.05, 1.48)))
+        psf_m0 = (float(rng.uniform(0.30, 0.44)), float(rng.uniform(0.38, 0.54)), float(rng.uniform(0.38, 0.54)))
+        psf_m1 = (float(rng.uniform(0.32, 0.46)), float(rng.uniform(0.40, 0.56)), float(rng.uniform(0.40, 0.56)))
     else:
-        psf_m0 = (float(rng.uniform(0.38, 0.62)), float(rng.uniform(0.50, 0.78)), float(rng.uniform(0.50, 0.78)))
-        psf_m1 = (float(rng.uniform(0.42, 0.66)), float(rng.uniform(0.54, 0.84)), float(rng.uniform(0.54, 0.84)))
+        psf_m0 = (float(rng.uniform(0.22, 0.36)), float(rng.uniform(0.28, 0.44)), float(rng.uniform(0.28, 0.44)))
+        psf_m1 = (float(rng.uniform(0.24, 0.38)), float(rng.uniform(0.30, 0.46)), float(rng.uniform(0.30, 0.46)))
 
     fixed_img = torch.stack([
         _separable_gauss3d(fixed_clean[0:1], psf_f0)[0],
@@ -832,7 +818,6 @@ def generate_pair_data(
         _separable_gauss3d(mov_clean_pad[1:2], psf_m1)[0],
     ], dim=0)
 
-    # Spatial uneven staining / depth attenuation field A(c, q) on undistorted coordinates
     def _make_attenuation(
         grid_norm_zyx: Tuple[torch.Tensor, torch.Tensor, torch.Tensor], strong: bool
     ) -> Tuple[torch.Tensor, List[Tuple[float, float, float, float]]]:
@@ -840,22 +825,21 @@ def generate_pair_data(
         att = []
         dim_pockets = []
         for c in (0, 1):
-            decay = float(rng.uniform(0.75, 1.35) if strong else rng.uniform(0.15, 0.38))
-            grad_x = float(rng.uniform(-0.35, 0.35) if strong else rng.uniform(-0.15, 0.15))
-            grad_y = float(rng.uniform(-0.35, 0.35) if strong else rng.uniform(-0.15, 0.15))
+            decay = float(rng.uniform(0.65, 1.20) if strong else rng.uniform(0.12, 0.30))
+            grad_x = float(rng.uniform(-0.28, 0.28) if strong else rng.uniform(-0.12, 0.12))
+            grad_y = float(rng.uniform(-0.28, 0.28) if strong else rng.uniform(-0.12, 0.12))
             a = torch.exp(-decay * zn_t) * (1.0 + grad_x * (xn_t - 0.5) + grad_y * (yn_t - 0.5))
             if strong:
-                # Add 2 localized dim staining pockets per channel
                 for _ in range(2):
                     pz = float(rng.uniform(0.18, 0.82))
                     py = float(rng.uniform(0.18, 0.82))
                     px = float(rng.uniform(0.18, 0.82))
-                    pr = float(rng.uniform(0.16, 0.28))
-                    depth_drop = float(rng.uniform(0.55, 0.78))
+                    pr = float(rng.uniform(0.18, 0.28))
+                    depth_drop = float(rng.uniform(0.50, 0.72))
                     r2 = ((zn_t - pz) ** 2 + (yn_t - py) ** 2 + (xn_t - px) ** 2) / (pr ** 2)
                     a = a * (1.0 - depth_drop * torch.exp(-0.5 * r2))
                     dim_pockets.append((c, px, py, pz, pr))
-            att.append(a.clamp(0.10, 1.40))
+            att.append(a.clamp(0.14, 1.35))
         return torch.stack(att, dim=0), dim_pockets
 
     strong_att = block in (2, 5)
@@ -864,53 +848,49 @@ def generate_pair_data(
     xn_p = ((torch.arange(wp, device=device, dtype=torch.float32) - pad_xy) / float(w - 1))[None, None, :].clamp(0.0, 1.0)
     att_mov_pad, dim_pockets = _make_attenuation((zn_p, yn_p, xn_p), strong=strong_att)
 
-    # Mild fixed-frame staining & intensity response differences
     zn_f = torch.linspace(0.0, 1.0, d, device=device)[:, None, None]
     yn_f = torch.linspace(0.0, 1.0, h, device=device)[None, :, None]
     xn_f = torch.linspace(0.0, 1.0, w, device=device)[None, None, :]
     att_fix, _ = _make_attenuation((zn_f, yn_f, xn_f), strong=False)
 
-    # Apply gain, gamma nonlinearity, background offset
     for c in (0, 1):
         gf = float(rng.uniform(0.85, 1.25))
-        gam_f = float(rng.uniform(0.90, 1.12))
-        bg_f = float(rng.uniform(0.02, 0.09))
+        gam_f = float(rng.uniform(0.92, 1.08))
+        bg_f = float(rng.uniform(0.04, 0.14))
         fixed_img[c] = gf * (fixed_img[c].clamp_min(1e-4) ** gam_f) * att_fix[c] + bg_f
 
         gm = float(rng.uniform(0.80, 1.30))
-        gam_m = float(rng.uniform(0.82, 1.20))
-        bg_m = float(rng.uniform(0.03, 0.12))
+        gam_m = float(rng.uniform(0.86, 1.16))
+        bg_m = float(rng.uniform(0.05, 0.18))
         mov_blur_pad[c] = gm * (mov_blur_pad[c].clamp_min(1e-4) ** gam_m) * att_mov_pad[c] + bg_m
 
-    # Sample raw moving slices at r - (b_x(c, r_z), b_y(c, r_z), 0) using 2D bicubic on padded slices
     raw_mov = torch.empty((2, d, h, w), device=device, dtype=torch.float32)
     ys_base = torch.arange(h, device=device, dtype=torch.float32) + pad_xy
     xs_base = torch.arange(w, device=device, dtype=torch.float32) + pad_xy
-    yy_2d, xx_2d = torch.meshgrid(ys_base, xs_base, indexing="ij")  # [H, W]
+    yy_2d, xx_2d = torch.meshgrid(ys_base, xs_base, indexing="ij")
     for c in (0, 1):
-        bx = b_true[c, :, 0].to(torch.float32)[:, None, None]  # [D, 1, 1]
+        bx = b_true[c, :, 0].to(torch.float32)[:, None, None]
         by = b_true[c, :, 1].to(torch.float32)[:, None, None]
         gx = 2.0 * (xx_2d[None] - bx) / float(wp - 1) - 1.0
         gy = 2.0 * (yy_2d[None] - by) / float(hp - 1) - 1.0
-        grid2d = torch.stack((gx, gy), dim=-1)  # [D, H, W, 2]
+        grid2d = torch.stack((gx, gy), dim=-1)
         sampled = F.grid_sample(
             mov_blur_pad[c, :, None], grid2d, mode="bicubic", padding_mode="border", align_corners=True
         )[:, 0]
         raw_mov[c] = sampled
 
-    # Add signal-dependent Poisson-like + readout Gaussian noise
     g_torch = torch.Generator(device=device)
     g_torch.manual_seed(int(cfg.seed) * 13 + 7)
-    shot_f = 0.014 if strong_att else 0.011
-    read_f = 0.010
-    shot_m = 0.022 if strong_att else (0.016 if block in (4, 5) else 0.013)
-    read_m = 0.018 if strong_att else 0.011
+    shot_f = 0.012 if strong_att else 0.008
+    read_f = 0.009 if strong_att else 0.006
+    shot_m = 0.022 if strong_att else (0.012 if block in (4, 5) else 0.009)
+    read_m = 0.028 if strong_att else 0.008
 
     n_f = torch.randn(fixed_img.shape, generator=g_torch, device=device, dtype=torch.float32)
     n_m = torch.randn(raw_mov.shape, generator=g_torch, device=device, dtype=torch.float32)
     fixed_noisy = fixed_img + n_f * torch.sqrt((shot_f * fixed_img.clamp_min(0.0)) ** 2 + read_f ** 2)
     mov_noisy = raw_mov + n_m * torch.sqrt((shot_m * raw_mov.clamp_min(0.0)) ** 2 + read_m ** 2)
-    raw_pair = torch.stack((fixed_noisy, mov_noisy), dim=0).contiguous()  # [2, 2, D, H, W]
+    raw_pair = torch.stack((fixed_noisy, mov_noisy), dim=0).contiguous()
 
     # ------------------------------------------------------------------
     # Sparse bead tracks [2, N, 6] with N = 16 * D per channel
@@ -946,11 +926,11 @@ def generate_pair_data(
         # Depth-, channel-, and brightness-dependent subvoxel localization noise
         ch_mult = 1.0 if c == 0 else 1.15
         if high_prec:
+            base_xy = rng.uniform(0.034, 0.048) * ch_mult
+            base_z = rng.uniform(0.030, 0.044) * ch_mult
+        else:
             base_xy = rng.uniform(0.048, 0.068) * ch_mult
             base_z = rng.uniform(0.042, 0.060) * ch_mult
-        else:
-            base_xy = rng.uniform(0.078, 0.112) * ch_mult
-            base_z = rng.uniform(0.065, 0.095) * ch_mult
 
         dim_boost = 1.0 / np.sqrt(np.clip(local_att, 0.18, 1.2))
         sig_xy = base_xy * (1.0 + 0.35 * depth_frac) * dim_boost
@@ -1079,8 +1059,7 @@ def run_single_pair(
     w0 = 1 + (W - 1) // 4
     field = torch.zeros((d0, h0, w0, 3), device=device, dtype=torch.float32)
 
-    ev_start = torch.cuda.Event(enable_timing=True)
-    ev_end = torch.cuda.Event(enable_timing=True)
+    event_pairs: List[Tuple[torch.cuda.Event, torch.cuda.Event]] = []
 
     for lvl_idx, (scale, count, _k) in enumerate(SCHEDULE):
         engine.set_current_scale_and_iterations(scale, count)
@@ -1088,12 +1067,13 @@ def run_single_pair(
         d, h, w = field.shape[:3]
 
         if has_rectify:
-            ev_start.record()
+            e0 = torch.cuda.Event(enable_timing=True)
+            e1 = torch.cuda.Event(enable_timing=True)
+            e0.record()
             with torch.no_grad():
                 off = engine.rectify(field.clone(), tracks.clone(), cur_spacing, scale)
-            ev_end.record()
-            torch.cuda.synchronize(device)
-            cuda_ms += float(ev_start.elapsed_time(ev_end))
+            e1.record()
+            event_pairs.append((e0, e1))
             err = check_tensor_contract(off, (2, D, 2), device, f"rectify(s={scale})")
             if err:
                 errors.append(err)
@@ -1115,12 +1095,13 @@ def run_single_pair(
         for idx in range(count):
             grad = ref_observe(engine, pyr_pair, field, base)
             prev_field = field
-            ev_start.record()
+            e0 = torch.cuda.Event(enable_timing=True)
+            e1 = torch.cuda.Event(enable_timing=True)
+            e0.record()
             with torch.no_grad():
                 nxt = engine.advance(prev_field.clone(), grad.clone(), cur_spacing, scale, idx, count)
-            ev_end.record()
-            torch.cuda.synchronize(device)
-            cuda_ms += float(ev_start.elapsed_time(ev_end))
+            e1.record()
+            event_pairs.append((e0, e1))
 
             err = check_tensor_contract(nxt, (d, h, w, 3), device, f"advance(s={scale},i={idx})")
             if err:
@@ -1146,12 +1127,15 @@ def run_single_pair(
             field = upsample_field(field, next_shape)
 
     u_final = field
-    ev_start.record()
+    e0 = torch.cuda.Event(enable_timing=True)
+    e1 = torch.cuda.Event(enable_timing=True)
+    e0.record()
     with torch.no_grad():
         v_final = engine.inverse(u_final.clone(), spacing)
-    ev_end.record()
+    e1.record()
+    event_pairs.append((e0, e1))
     torch.cuda.synchronize(device)
-    cuda_ms += float(ev_start.elapsed_time(ev_end))
+    cuda_ms = sum(float(a.elapsed_time(b)) for a, b in event_pairs)
 
     err = check_tensor_contract(v_final, (D, H, W, 3), device, "inverse")
     if err:

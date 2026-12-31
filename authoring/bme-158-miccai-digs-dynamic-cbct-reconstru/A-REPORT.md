@@ -1,95 +1,118 @@
-# Role A repair and Docker verification, round 3
+# Round 4 engineering and calibration report
 
-## Decision
+## What changed
 
-Ready for independent Role B verification. Both round 2 findings arose from the same undisclosed spatial template. The round 2 measurements and status files from A, B and C refer to that superseded release. The current manifest and the frozen file hashes identify this revision.
+Round 3 resolved the earlier spatial-template leak, but its reference fit left enough error that the upgraded 96-epoch archived solver cleared every limit. This repair adds an independent localization measurement to the synthetic QA phantom. The public contract now defines the two detector frames, exact clock, dropout, truncation and outlier law. One arm gives a single noisy 2D feature observation at a time. There are no simultaneous pairs, 3D reference coordinates, phase labels, tumor labels or held-out observations. The feature readout is an instrument simulation, not a claim about clinical availability. All scans retain the original primary beam, panel physics, tissue motion, hidden numerical targets and six metrics.
 
-## Fairness and physics
+The strictly chronological panel estimator performs gauge consensus, lag inversion, defect interpolation, spatial unmixing, dose-history recovery, spectral inversion and overlapping cosine-patch denoising. The offline stage sees the same calibrated panels and signed flex. It obtains initial 3D feature positions by robust projection-plane intersection. Weighted missing-data SVD and a regularized temporal spline projection seed three factors. A first-stage bundle adjustment updates the unknown positions, spatial lattice and temporal coefficients, initially fitting the best observed mode. The remaining modes then resolve shear and faster components. The weak-factor penalties depend only on factor magnitudes, curvature and the scan. No patient direction, anatomical control values or simulation function enters the fit.
 
-The solver receives raw measurements, instrument telemetry and public geometry. Its initial cloud consists of the 3,700 strongest sites of a ramp-filtered backprojection, with initial peaks normalized by measured integral and pixel area. Both spatial control lattices start at zero. The two temporal factors use a regularized fit to the flex-corrected detector centroid and its slope. Their signs follow the scan. The detector vertical coordinate comes from the public projection matrix. The optimizer uses equal bending weights along all axes, a spatial norm penalty, temporal smoothness, a penalty on departure from the measured time trace and local determinant penalties. No organ center, direction of breathing, simulator mode, fixed spatial displacement, patient label, seed-specific branch or coordinate-dependent spatial anchor enters the optimization.
+The reference ranks a ramp-filtered cone backprojection to initialize 6,200 Gaussian centers. Each scan has 175 joint updates with three measured views per update. Gradients from the supplied CUDA renderer update centers, anisotropic scales, rotations, peak attenuation and both motion grids. The objective includes measured feature estimates, image residuals and a compression barrier. The installer reuses the spatial interpolation scratch stream without retaining subject tensors. Graph capture covers the differentiable material transform and feature optimization. Actual image fitting and independent grading call the native extension. The volume evaluator uses the same FFD with transported covariance and reciprocal determinant density. Independent truth comes from inverse material warping and trilinear cone ray integration.
 
-Each exposure gets a robust optical fit and a flux consensus. The two lag stores, dose including column load, saturation, spatial sharing, scatter and spectrum are inverted causally. Defect recovery precedes lag updates. The solver shrinks noisy cosine coefficients in overlapping patches of square-root transmission. The verifier records each estimate before providing the next measurement. A fresh replay creates calibrated cameras and the solver fits unbinned projections.
+## Verification
 
-The anonymous upstream Scene, camera transforms, temporal spline, GaussianModel interfaces and native CUDA extension remain in use. The live fit runs 32 static and 173 dynamic Adam steps with four views each. CUDA graph capture covers differentiable spline deformation and mass transport. The native rasterizer runs on each view with the local Jacobian and the deformed opacity. The exported query combines the spatial spline evaluations and their analytical derivatives after centering the time factors on all training timestamps. The verifier checks the opacity and its gradients through both rendering paths and voxelization. Independent dynamic volumes and withheld rays use the submitted geometry. The phantom's inverse material map and reference ray integration remain independent of that renderer.
+All paths below are relative to `a-controls/r4`. The Docker wrapper records image ID, inputs, times, raw console and verifier JSON. Every manual run limits CPU count and the four numerical thread settings to two. The runtime uses one GPU, disabled networking and a 4096 MiB container. All rewards are binary. The anonymous smoke passed. No Harbor run is implied by these Docker measurements.
 
-A private quarter-turn and superior/inferior reversal test transforms measurements, angles, detector geometry, gauge readings and query points. It compares fitted fields in a common frame. Relative RMS differences were 2.29% for displacement and 2.95% for the displacement gradient. See `final-symmetry.log`. This is a numerical robustness test. Training and finite sampling do not guarantee bitwise equivariance. `cross.log` verifies exact equality of every one of 32 returned arrays per development scan when replaying the reference kernels with CUDA graphs. Only graph launch scheduling changed in the simulator. Unit, safety, anti-bypass, causal and independent scoring logic were retained.
+Independent subject offset **632934622** was drawn after the release freeze. All twelve subject seeds changed. The physical protocol families, programmed breathing waveforms, geometry and scoring stay fixed. The seeds change anatomy, tag sampling and errors, start angles, timing jitter where enabled, flux, readout noise and defects. This measures generalization within these protocols.
 
-## Calibration and release
+| Run | Pass | Reward | Verifier s | 1200 s / elapsed | Worker RSS GiB | CUDA worker / evaluator GiB | Combined GiB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| dev1 | 19/19 | 1.0 | 73.91 | 16.24× | 1.912 | 0.230 / 0.220 | 2.142 |
+| dev2 | 19/19 | 1.0 | 60.51 | 19.83× | 1.911 | 0.230 / 0.220 | 2.141 |
+| unseen1 | 19/19 | 1.0 | 70.99 | 16.90× | 1.911 | 0.230 / 0.220 | 2.142 |
+| unseen2 | 19/19 | 1.0 | 87.85 | 13.66× | 1.912 | 0.230 / 0.220 | 2.142 |
 
-The tables use the frozen release. Preliminary draws are included here to document the calibration history. Development and calibration use the same 12 prescribed acquisition protocols. The separate calibration offset was 1225758176. An initial holdout (offset 1467136055) passed twice. Its worst volume and live margins were only 11.52% and 8.71%. Both receipts remain under `initial/`. It became calibration data. The spatial solver stayed unchanged. Volume limits now allow for half-fan truncation while protecting full-fan fidelity. Preview limits account for the measured lag burden as well as geometry. The high-lag rule uses the public mixture sum, since a smaller current-exposure fraction amplifies inversion noise. `release.log` retains the re-evaluation of those measurements under the revised limits. A second draw (351239789) also passed twice. All pooled margins were in range, but the largest volume, structural and tracking margins were 25.84%, 24.95% and 24.99%. That cohort was retained as calibration data in `second/`. Three offline caps were tightened. A third holdout (1042647597) passed, but its maximum tracking error under standard geometry was 1.490 mm. The 1.63 mm ceiling left only 8.60%. That draw became calibration data in `third/`. The standard tracking ceiling rose to 1.78 mm. The half-fan and short-arc ceilings tightened to 2.03 and 1.30 mm to reflect the corresponding measured ranges. The pooled tracking ceiling did not change. The original development suite and all four calibration cohorts have pooled and worst margins between 15% and 24% on the revised limits. The solver hash is unchanged throughout. The solver and limits were frozen before the new independent draw with offset 1190519356. Only 12 subject seed literals change. This varies anatomy, sampling, panel faults and noise under the existing motion protocols. It does not validate unseen protocol families or clinical patients. The old privileged scores were excluded from ceiling selection. Half-fan scans cover more air and less peripheral anatomy. The live and reconstruction limits reflect these different measurement conditions.
+## Six binding axes
 
-Each cell gives pooled / worst-scan margin in percent. Both use 100 times one minus the error-to-ceiling ratio. The worst scan maximizes this ratio with the applicable protocol limits. All thresholds are inclusive on unrounded errors.
+Each cell shows pooled / worst normalized scan headroom. Both use 100 × (1 − error / applicable limit). The verifier divides each scan by its own protocol limit before taking the largest ratio. The audit recomputes all 48 margins before rounding.
 
-| Metric | Pooled ceiling | Dev 1 | Dev 2 | Unseen 1 | Unseen 2 |
-|---|---:|---:|---:|---:|---:|
-| `vol_rmse_e3` | 0.89 | 19.03 / 21.12 | 19.03 / 21.12 | 19.38 / 17.97 | 19.39 / 17.97 |
-| `moving_dssim` | 0.088 | 19.66 / 18.97 | 19.66 / 18.97 | 19.29 / 21.28 | 19.30 / 21.28 |
-| `heldout_proj_nrmse_pct` | 1.63 | 19.81 / 21.15 | 19.81 / 21.14 | 19.63 / 22.97 | 19.63 / 22.97 |
-| `tracking_mm` | 1.21 | 19.95 / 19.81 | 19.95 / 19.81 | 18.63 / 18.03 | 18.63 / 18.04 |
-| `preview_peak5` | 0.00957 | 19.80 / 22.29 | 19.80 / 22.29 | 17.97 / 21.08 | 17.97 / 21.08 |
-| `jac_det_mae` | 0.0224 | 19.84 / 21.46 | 19.84 / 21.46 | 20.94 / 21.30 | 20.95 / 21.30 |
+| Metric | Mean limit | dev1 | dev2 | unseen1 | unseen2 |
+| --- | --- | --- | --- | --- | --- |
+| vol_rmse_e3 | 0.6 | 19.53% / 20.07% | 19.53% / 20.07% | 20.61% / 20.31% | 20.61% / 20.31% |
+| moving_dssim | 0.0425 | 19.53% / 20.48% | 19.53% / 20.47% | 19.44% / 20.49% | 19.44% / 20.49% |
+| heldout_proj_nrmse_pct | 0.6 | 20.27% / 18.84% | 20.27% / 18.85% | 19.98% / 17.96% | 19.98% / 17.96% |
+| tracking_mm | 0.233 | 20.69% / 22.55% | 20.69% / 22.55% | 21.68% / 18.87% | 21.68% / 18.87% |
+| preview_peak5 | 0.00957 | 19.80% / 16.94% | 19.80% / 16.94% | 20.82% / 22.24% | 20.82% / 22.24% |
+| jac_det_mae | 0.00645 | 18.48% / 16.87% | 18.48% / 16.87% | 18.19% / 20.35% | 18.19% / 20.35% |
 
-### Resource and integration checks
+### Absolute errors and controls
 
-| Run | Passed | Reward | Verifier seconds | Timeout ratio | Combined GiB | Worker / evaluator CUDA GiB |
-|---|---:|---:|---:|---:|---:|---:|
-| dev1 | 19/19 | 1.0 | 115.94 | 10.35× | 2.097 | 0.130 / 0.220 |
-| dev2 | 19/19 | 1.0 | 124.55 | 9.63× | 2.097 | 0.130 / 0.220 |
-| unseen1 | 19/19 | 1.0 | 121.22 | 9.90× | 2.097 | 0.130 / 0.220 |
-| unseen2 | 19/19 | 1.0 | 126.44 | 9.49× | 2.097 | 0.130 / 0.220 |
-| unseen3 | 19/19 | 1.0 | 66.08 | 18.16× | 2.097 | 0.130 / 0.220 |
-| Harbor oracle | 19/19 | 1.0 | 101.01 | 11.88× | 2.098 | 0.130 / 0.220 |
-| Harbor nop | 1/19 | 0.0 | 29.92 | 40.10× | 0.189 | 0.000 / 0.189 |
+| Metric | Dev mean | Unseen mean | Feature IRLS mean | B counterexample mean | B scans over limit |
+| --- | --- | --- | --- | --- | --- |
+| vol_rmse_e3 | 0.4828131 | 0.4763325 | 0.624666 | 0.6292705 | 6 |
+| moving_dssim | 0.03419887 | 0.03423841 | 0.05783074 | 0.06047589 | 11 |
+| heldout_proj_nrmse_pct | 0.4783647 | 0.480104 | 1.043366 | 1.277656 | 11 |
+| tracking_mm | 0.1847853 | 0.1824951 | 1.057362 | 0.9951551 | 12 |
+| preview_peak5 | 0.007675098 | 0.007577754 | 0.007675098 | 0.008542697 | 0 |
+| jac_det_mae | 0.005258168 | 0.005277057 | 0.02197402 | 0.01895327 | 12 |
 
-The verification timeout is 1,200 seconds. The per-scan cap remains 180 seconds. The timing column uses the verifier's own elapsed time and excludes container startup. The primary Docker runs overlapped with other verification jobs. The 120-second authoring target was exceeded in 3 of the first four runs. The `isolated.sh` follow-up ran after all of this task's other GPU jobs ended. On the same independent seeds, it took 66.08 seconds. It passed both sets of limits with margins of 17.97% to 22.97%. Other users can still share the host and device. Resource figures use the published worker RSS plus larger CUDA peak convention.
+## Integration, safety and repeatability
 
-| Hard check across the four Docker runs | Observed | Requirement |
-|---|---:|---:|
-| Clinical scans passing | 48/48 | 48/48 |
-| Native CUDA renders with a Jacobian per scan | 692 | ≥1 with finite nonzero dynamic backward |
-| Nonidentity renders per scan | 688 | ≥1 |
-| Splats per scan | 3700 | 100–8000 |
-| Folded fraction | 0 | 0 |
-| Determinant range | 0.759855 to 1.26425 | 0.30–2.50 |
-| Max gauge drift in mm | 2.1974e-07 | ≤0.25 |
-| Max FD relative error | 2.4889e-06 | ≤0.005 |
-| Max mixed query difference | 2.3842e-07 | ≤1e-5 |
-| Zero-lattice maximum residual | 0 | ≤1e-5 |
-| Offline versus live panel and displacement | 0 | ≤1e-5 |
-| Repeat panel and displacement | 0 | ≤1e-5 |
-| Repeat mean displacement change | 4.1787e-07 | ≤0.008 |
-| Repeat mean determinant change | 1.2035e-06 | ≤0.012 |
-| Repeat full-volume RMSE ×1000 | 0.00011708 | ≤0.65 |
-| Longest initial CLI call in seconds | 10.25 | ≤180 |
+The four runs passed the float64 FFD reference, directional autograd, two covariance paths, dynamic opacity and VJP tests, interleaved causal replay, all per-scan checks, pooled lock, repeatability and resource limits. The categorical gates are exact requirements. The margin band applies to the six continuous quality metrics.
 
-Discrete checks are all-or-nothing. Each oracle run passed the float64 reference, CUDA autograd, model integration, live isolation, independent reconstruction and repeat tests. See the first four cases in each result for the gradient norms, opacity errors and directional derivative residuals. CUDA reductions can change low-order digits. Determinism is measured by the public physical tolerances and repeated verdicts.
+| Check | Observed over four runs | Requirement |
+| --- | --- | --- |
+| Cloud size | 6200 | 100–8000 |
+| CUDA calls with nonidentity K per fit | 525 | ≥1 plus nonzero dynamic backward |
+| Live/CLI max image and shift difference | 0.0 | ≤1e-5 |
+| Max hook FD relative error | 3.227e-06 | ≤0.005 |
+| Max zero-lattice residual | 0.0 | ≤1e-5 |
+| Mixed query max error | 1.192e-07 | ≤1e-5 |
+| Max gauge offset (mm) | 2.361e-07 | ≤0.25 |
+| Determinant range | 0.65898–1.38015 | 0.30–2.50 with zero folds |
+| rep_mono_diff | 0 | ≤1e-05 |
+| rep_shift_diff | 0 | ≤1e-05 |
+| mean_disp_change_world | 3.22e-07 | ≤0.008 |
+| mean_det_change | 9.7854e-07 | ≤0.012 |
+| full_vol_rmse_e3_t037 | 0.0013609 | ≤0.65 |
+| Longest scan (seconds) | 6.06 | ≤180 |
+
+Repeatability is physical within the declared tolerances. Parallel floating point reductions can change low bits. The combined memory column follows the contract, worker high-water RSS plus the larger PyTorch allocation peak. It is not whole-machine or container residency.
 
 ## Discrimination
 
-| Control | Cases passed | Reward | Failed clinical scans | Failed families of six | Scans failing ≥2 scores |
-|---|---:|---:|---:|---:|---:|
-| Untouched starter (`nop`) | 1/19 | 0.0 | 12 | 6 | 0 |
-| Standalone FBP and axial translation (`bypass`) | 5/19 | 0.0 | 12 | 6 | 0 |
-| OLS panel and static fit (`static`) | 5/19 | 0.0 | 12 | 6 | 0 |
-| Verbatim archived winner (`archive`) | 4/19 | 0.0 | 12 | 6 | 0 |
-| Joint harmonic FFD baseline (`strong`) | 6/19 | 0.0 | 12 | 6 | 12 |
-| Archived reconstruction with independent detector and mass transport (`bstrong`) | 17/19 | 0.0 | 1 | 1 | 0 |
+| Control | Pass | Reward | Failed scans | Mechanism |
+| --- | --- | --- | --- | --- |
+| nop | 1/19 | 0.0 | 12 | Untouched starter |
+| bypass | 5/19 | 0.0 | 12 | No native dynamic fit or continuous FFD pipeline |
+| static | 5/19 | 0.0 | 12 | Basic calibration and static reconstruction, rejected live |
+| archive | 4/19 | 0.0 | 12 | Original winner fails live and dynamic density checks |
+| strong | 8/19 | 0.0 | 10 | Rank-three feature regression with robust per-tag IRLS, regularized spatial spline projection, then full differentiable dynamic image fit |
+| Exact B ctrl6, regraded | 6/19 | 0.0 | 12 | Archived 96-epoch solver with mass correction and bilateral panel |
 
-The bypass uses actual live calibration, independent ramp-filtered backprojection, and interpolated centroid translation. The missing native Jacobian and FFD calls are detected. The static control uses optical least squares and a single-stage detector correction. The archived winner fails the transport integration test and the live limit on all 12 scans. This happens before any withheld acquisition can reach the CLI. Its three original source hashes were checked against the archive.
+The feature-aware control uses all channels, the same denoiser and the same image refinement budget. Its initial 3D regressions are independent across features and use a fixed robust temporal subspace before spatial fitting. It must pass live acquisition and execute native backward on every scan.
 
-The joint harmonic control uses exactly the same new live interface, differentiable FFD and mass-conserving render and query integration as the oracle. It samples 2,200 splats from a 28³ ramp reconstruction, fits static structure for 150 updates, then fits both motion factors and all Gaussian parameters for 440 joint updates with Huber fidelity, temporal acceleration, spatial smoothness and determinant penalties. Its independently initialized sine and cosine coefficients are trainable. This control exercises the full numerical pipeline on every scan.
+| Scan | IRLS axes over ceiling | B ctrl6 axes over ceiling |
+| --- | --- | --- |
+| scan_01_resp_amp_mod | tracking_mm | vol_rmse_e3, moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae |
+| scan_02_resp_transient_drift | vol_rmse_e3, moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae | tracking_mm, jac_det_mae |
+| scan_03_hysteresis_cardiac | none | vol_rmse_e3, moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae |
+| scan_04_bilateral_3mode_shear | tracking_mm | moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae |
+| scan_05_halffan_resp_drift | tracking_mm, jac_det_mae | vol_rmse_e3, moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae |
+| scan_06_halffan_hysteresis_flex | vol_rmse_e3, moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae | vol_rmse_e3, moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae |
+| scan_07_shortscan_240deg_sparse | vol_rmse_e3, moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae | vol_rmse_e3, moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae |
+| scan_08_shortscan_232deg_cardiac | vol_rmse_e3, moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae | moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae |
+| scan_09_lowdose_heavy_lag_stripes | moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae | moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae |
+| scan_10_lowdose_spectral_jumps | vol_rmse_e3, moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae | moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae |
+| scan_11_shifted_origin_high_shear | tracking_mm, jac_det_mae | vol_rmse_e3, moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae |
+| scan_12_sparse40_large_excursion | none | moving_dssim, heldout_proj_nrmse_pct, tracking_mm, jac_det_mae |
 
-| Metric | Joint control mean | Ceiling | Failed scans |
-|---|---:|---:|---|
-| `vol_rmse_e3` | 1.554012 | 0.89 | 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12 |
-| `moving_dssim` | 0.237691 | 0.088 | 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12 |
-| `heldout_proj_nrmse_pct` | 4.087115 | 1.63 | 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12 |
-| `tracking_mm` | 2.828503 | 1.21 | 01, 03, 04, 05, 06, 07, 08, 10, 11, 12 |
-| `preview_peak5` | 0.007675098 | 0.00957 | None |
-| `jac_det_mae` | 0.04791279 | 0.0224 | 01, 03, 04, 05, 06, 07, 08, 11, 12 |
 
-The additional independent control pairs the original FDK, optical-flow SVD, rank-three fit and Bernstein bounds with Role B's detector and mass transport implementation. Its full live mean of 0.00979938 exceeds 0.00957. The displaced-panel live error of 0.00917409 exceeded 0.009. This local failure and the pooled preview failure are reproducible independently of the runtime of its reconstruction. This additional run began before the last two rounds of offline limit changes. `comparison.py` checks the original Docker receipt, unchanged online gate and evaluator source outside the constants. It reapplies all final limits to the available measurements and checks each verdict. All five primary controls used the final scoring rules. The first independent run and harmonic control used an image whose only changed file was the public contract. The anonymity edit reworded lines 4, 6, 8, 24 and 80 without changing any equation, score, threshold or code. The pre-edit manifest and image ID are in `wording/`. All other primary controls used the rebuilt image. The archived approach remains competitive on several image axes. The enhanced control fails the live gate, so its complete pooled imaging scores cannot be inferred from this run. Replacing its detector with a stronger implementation is a plausible avenue for future solvers. The discrimination evidence does not establish a zero solve probability for frontier agents.
+### Exact counterexample and independent controls
 
-## Evidence
+The private `ctrl6` sources match all four files in Role B’s reproducer byte for byte. They include the archived spline operator and 96-epoch reconstruction, the mass-conserving adapter and the independent bilateral detector. The old-limit Docker reproduction is in `results/ctrl6`. It took 1178.93 seconds and scored **1.0 under those old limits**. It completed all 19 checks, so rejection under the release limits does not rely on a timeout, schema error or skipped offline fit.
 
-`a-controls/r3` holds the release hashes, control installers, calibration and validation seeds, images' IDs, individual outputs, native Harbor jobs, and independent checks. `verify.py` compares every unrounded margin, all 48 metric/protocol combinations, frozen hashes and archive identity. The public handoff lists all 56 public files. The build context has one smoke scan, no solution, verifier, controls or private provenance. The Docker base, root user, GPU reservation and two-CPU constraints are unchanged. `PROVENANCE.md` records paper mappings and benchmark extensions privately.
+The measurement run started before the new ceilings were frozen. The control does not use either new tag array. `cross.log` confirms exact equality of every original input and truth array, 32 per scan, across the full 12-scan suite. No new live ceiling excludes this control. The release image then applied the final verifier’s actual `scan_limit` function and mean limits to both sets of raw measurements in `rescore.sh`. Both scored **0.0**, with at least two errors over the limit in **12/12 scans across all six families**. The fresh control means in contract order were 0.629343, 0.060474, 1.277859%, 0.995162 mm, 0.008543 and 0.018956. All except the preview exceeded their pooled limits. See `ctrl6-scored.json`, `b-regrade.json` and `evidence.py`. The other five controls ran end to end against the final verifier.
+
+### Orientation check and calibration history
+
+A separate test rotated a measured scan by 90 degrees and reversed the axial coordinate, transforming the cameras, masks, gauge readings and feature coordinates. Relative errors after transforming the predictions back were 0.75% for displacement and 1.08% for the displacement gradient on 1,000 independently drawn points at 17 times. These observations test the absence of a fixed anatomical anchor. They do not prove exact equivariance of discrete optimization. See `symmetry.py` and `symmetry.log`.
+
+The reference installer and final simulator were unchanged throughout threshold calibration. The first development cohort and separate calibration cohort provided initial limits. Earlier draws all scored 19/19 but did not satisfy the requested engineering margin band. They were retained and explicitly counted as calibration data before drawing new independent subjects.
+
+| Archive | Seed offset | Why the limits changed |
+|---|---:|---|
+| initial | 1790187347 | Worst preview and determinant margins of 26.16% and 27.48% were too wide. |
+| second | 445058711 | Worst half-fan tracking margin of 2.94% and determinant margin of 10.20% were too narrow. Preview reached 24.10%. |
+| third | 315306653 | Sparse short-arc tracking margin was 9.93%. Worst determinant margin was 26.87%. |
+
+The release accounts for truncated observations and coarser sampling. For short arcs the per-scan tracking allowance scales with mean normalized time between exposures, relative to 47 intervals. This is a continuous rule on the public timestamp count. The other limits use the public geometry and lag flags. No hidden case ID or subject seed selects a ceiling. The reference reads only public measurements. The final post-freeze draw was used for confirmation twice. The reported headroom applies to these tested cohorts, with no claim of identical margins for every possible future subject.

@@ -1,83 +1,90 @@
-# Role B Blind Independent Verifier Report — `bme-217-neurips-brainomni-a-brain-foundati`
+# Role B Blind Independent Verifier Report (`bme-217-neurips-brainomni-a-brain-foundati`, Round 1)
 
-## 1. Verdict: `ready_for_c`
+## 1. Pre-Check & Authenticity Audit
+- **Blind independence**: The complete hidden verifier (`tests/test.sh`, `tests/verifier.py`, `tests/generator.py`, `tests/worker_runner.py`) and all 7 independent blind controls were designed, implemented, and executed strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) without inspecting `solution/`.
+- **Day-1 anonymity & provenance**: Regex audit over `instruction.md`, `task.toml`, `environment/**`, and `tests/**` returned zero provenance, paper/venue/URL, username, hostname, or internal path leaks. All 11 public file SHA-256 digests match `PUBLIC-HANDOFF.md` identically.
+- **Dockerfile & base image**: Uses authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, pins `OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`, and preserves immutable module copies in `/opt/array/`.
+- **Real-BME-systems authenticity**: Genuine coupled multi-modal EEG/MEG spatial-temporal source reconstruction and rate-constrained RVQ telemetry built directly on upstream `ForwardSolution`, `BackWardSolution`, `EuclideanCodebook`, `RVQ`, and `losses.py`.
+- **Contract precision**: `CONTRACT.md` is unambiguous and internally consistent on measurement physics, switch/mismatch normalization, DCT-II prior, RVQ packet grammar, evaluation metrics, boundary tests, and repeatability tolerances (`1e-11`).
 
-Following Role A's one-pass repair of `solution/spatial.inc`, `solution/codec.inc`, and the tightened ceilings in `environment/CONTRACT.md`, all Day-1 anonymity, upstream-authenticity, blind-independence, wrong-control discrimination, and native Harbor 0.28.0 double-baseline gates pass cleanly:
+## 2. Independent Hidden Verifier Architecture (`tasks/bme-217-neurips-brainomni-a-brain-foundati/tests/`)
+- **Main-container Harbor 0.28.0 layout**: `test.sh` (`chmod +x`), `verifier.py`, `generator.py`, `worker_runner.py` (no `tests/Dockerfile`, offline execution, `trap cleanup EXIT`, always writes `/logs/verifier/results.json` and `/logs/verifier/reward.txt`).
+- **Integrity & anti-bypass staging (`integrity` family)**:
+  - Verifies `/workspace/device.py`, `/workspace/losses.py`, `/workspace/run.py` are byte-identical to `/opt/array/`.
+  - Verifies `/workspace/spatial.py` and `/workspace/codec.py` are valid UTF-8 with `\n` line endings and byte-identical to `/opt/array/` outside `# BEGIN EDIT` ... `# END EDIT`.
+  - AST-validates both edit regions (only comments/blanks before 4-space `def recover(self, p)` / `def pack(self, p, z)`, single `FunctionDef`, no decorators/defaults/varargs).
+  - Assembles a read-only staged worker directory from `/opt/array/` plus only the two validated edit regions so edits elsewhere in `/workspace` have zero effect.
+- **Non-root isolated worker & purity checks (`worker_runner.py`)**:
+  - Drops privileges to `nobody` (65534:65534), read-only empty `cwd`, `HOME=/nonexistent`, `TMPDIR=/nonexistent`, binary pipe IPC separate from stdout/stderr.
+  - Enforces 30 s per-call timeout (including startup on the first call), peak RSS `<= 3072 MiB` (`VmHWM`/`ru_maxrss`), zero stdout/stderr output (Python + OS fds 1/2), zero input array mutation (including `p['L']`), and Python audit-hook enforcement against subprocesses, networking, file writes, and reads of `/tests`, `/workspace`, `/logs`, `/root`, `/data` while leaving benign standard runtime reads (`/proc/self/maps`, `/usr`, `/lib`, `/opt`) intact.
+- **Hidden workload families (100 total scored/verified check cases across 13 families)**:
+  1. `integrity` (1 case): Byte-identity + AST edit-region validation.
+  2. `interface` (1 case): Public `C=12, T=32` smoke shape check in isolated worker.
+  3. **8 Distinct Adversarial Biomedical Regimes** (10 independent recordings each = 80 per-recording hard-limit/purity checks + 8 regime SLA checks covering 40 regime thresholds + 5 pooled SLA checks):
+     - `regime_0_baseline_multimodal`: Balanced EEG/axial-grad/mag 3D dipole array (`row_scale=1.13`), 2 switches, moderate mismatch/taps/faults/erasures, budget 1280–1472.
+     - `regime_1_severe_ref_coupling`: Extreme common-reference amplitude (`amp 11–15`, `bb 6–9`, `b_a 0.16–0.20`), 3 switches.
+     - `regime_2_heavy_gain_switches`: Extreme signal-path gain jumps (`b_g 0.27–0.31`), 3 switches with a switch forced inside `[start, start+128)`.
+     - `regime_3_burst_contact_faults`: High-density multi-block burst contact faults (28–36% of delivered blocks, std 1.0–2.0).
+     - `regime_4_long_memory_erasure`: High sensor memory (`tap 0.35–0.50`, `lag 2–4`) + heavy erasures (20–27%) including connected sensors dropped across entire intervals.
+     - `regime_5_narrowband_spectral_overlap`: Overlapping narrowband neuro rhythms with exact spectral zeros out-of-band + tight budget (1088–1248).
+     - `regime_6_tight_budget_diff_playback`: Tightest byte budget (1024–1120) + high background noise (`sigma 0.052–0.086`).
+     - `regime_7_compound_adversarial`: Simultaneous 3 switches (overlapping playback window), high `b_g`/`b_a`, high reference, strong memory (`tap 0.24–0.42`, `lag 2–4`), burst faults + erasures, mid-tight budget (1152–1312).
+  4. `boundary` (3 cases, hard limits & purity only):
+     - `boundary_0_extreme_min_budget`: `budget=1024`, `start=0`, max `b_g=0.31`, `b_a=0.20`, `tap=0.5`, `lag=4`, `sigma=0.098`, 44% burst faults (`std=2.0`), sparse PSD.
+     - `boundary_1_min_connectivity_max_start`: `budget=1536`, `start=384`, exact contract minimum of 2 delivered sensors per kind in block 0, full-interval drops, `sigma=0.025`.
+     - `boundary_2_zero_tap_sparse_psd`: `tap=0.0`, `lag=1`, `budget=1024`, zero-heavy sparse PSD, `sigma=0.098`.
+  5. `repeatability` (2 cases): Reference recording re-evaluated after the entire scored+boundary batch in the same worker (statelessness) and in a fresh worker process (determinism), checking exact `words` equality and `Z` within `rtol=1e-11, atol=1e-11`.
 
-- **Zero provenance/anonymity leaks** across `instruction.md`, `task.toml`, and `environment/**` (verified by grep audit; only the required institutional MIT notices in `environment/LICENSE` remain intact).
-- **Real-BME-Systems authenticity verified**: built directly on upstream mixed EEG/MEG spatial forward/backward attention (`ForwardSolution` / `BackWardSolution` in `spatial.py`), 4-stage binary-sign residual vector quantization (`EuclideanCodebook` / `RVQ` in `codec.py`), `device.field`, and `losses.py`.
-- **`environment/Dockerfile`** uses authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, sets 2-thread CPU caps (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), and snapshots frozen modules to `/opt/array/`.
-- **Verifier integrity confirmed**: re-running Role B's independent blind solver (`c0_blind_independent_opt`) against `tasks/.../tests/grade.py` reproduces the exact same 13-regime and pooled metrics to 12 decimal places (`rms_z=0.054514`, `rms_h=0.048370`, `mae_p=0.146491`, `mae_f=0.083118`, `mae_d=0.179273`), confirming all 13 hidden regimes, seeds, and generative physics remained completely untouched and strictly synced to the tightened ceilings in `environment/CONTRACT.md`.
-- **Native Harbor 0.28.0 double baseline**:
-  - `oracle`: **`reward = 1.0`** (`82/82` pass, `0` fail, `0` Harbor exceptions), verifier elapsed `117.789 s` (`5.09×` margin under `verifier.timeout_sec = 600.0 s`), worker peak RSS `569.1 MiB <= 3072 MiB`, with **all 5 pooled axes (`+18.96%` to `+20.20%`)** and **all 5 worst-regime axes (`+18.62%` to `+23.97%`)** squarely in the `15%–24%` fair oracle headroom sweet spot.
-  - `nop`: **`reward = 0.0`** (`12/82` pass, `70` fail, `0` Harbor exceptions), verifier elapsed `23.958 s`.
-- **Wrong-control discrimination**: **7 out of 7** independent wrong controls fail `0.0` decisively, including 4 distinct strong classical/partial baselines (`c4a_strong_huber_lsca`, `c4b_optrec_lsca_codec`, `c4c_optrec_lsca_delta_codec`, `c4d_group_huber_optcodec`), while the independent blind reference (`c0_blind_independent_opt`) passes `1.0` (`82/82`).
+## 3. Wrong-Control Discrimination Matrix (All 10 Controls Failed `0.0`)
 
----
+Private control scripts and results are archived under `authoring/bme-217-neurips-brainomni-a-brain-foundati/b-controls/`.
 
-## 2. Independent Hidden Verifier Architecture (`tests/`)
+| Control | Category | Reward | Cases Pass/Total | Regimes Failed | Pooled `rms_z` (<=0.068) | Pooled `rms_h` (<=0.0575) | Pooled `mae_p` (<=0.183) | Pooled `mae_f` (<=0.106) | Pooled `mae_d` (<=0.060) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `c1_nop` | Untouched starter workspace | **0.0** | 87/100 | 8/8 | 1.00526 | 1.10441 | 2.28524 | 0.47507 | 2.06398 |
+| `c2a_bypass_tamper_run` | Standalone bypass (`run.py` tampered) | **0.0** | 0/1 | N/A (blocked) | — | — | — | — | — |
+| `c2b_bypass_purity` | Purity bypass (stdout + input mutation) | **0.0** | 1/95 | 8/8 | — | — | — | — | — |
+| `c3_decoupled_static` | Naive CAR, static `g=1,a=1`, no memory/switches, scalar RVQ | **0.0** | 87/100 | 8/8 | 1.00526 | 1.10441 | 0.89891 | 0.34136 | 0.83242 |
+| `c4a_strong_rec_scalar_rvq` | Strong alternating switch/ref/IRLS/mem/g/DCT-MAP + budget scalar RVQ | **0.0** | 87/100 | 8/8 | 0.18164 | 0.17471 | 0.20686 | 0.10783 | 0.16728 |
+| `c4b_strong_no_g_joint_rvq` | Strong 2-step recovery (static `g=1`) + joint cross-source CD RVQ | **0.0** | 87/100 | 8/8 | 0.20067 | 0.19262 | 0.20518 | 0.10745 | 0.14638 |
+| `c4c_strong_full_joint_cd` | Strong alternating classical recovery + joint cross-source CD RVQ | **0.0** | 88/100 | 8/8 | 0.18164 | 0.17471 | 0.19751 | 0.10455 | 0.13182 |
+| `archived/r0_winner` | Archived Round-0 winning strategy | **0.0** | 57/63 | 5/5 (early-stopped) | failed (early-stop) | failed | failed | failed | failed |
+| `archived/strong_competent_baseline` | Strong competent classical/coupled baseline | **0.0** | 94/100 | 3/8 | **0.06981** | **0.06512** | 0.14963 | 0.08266 | **0.06421** |
+| `archived/event_agnostic` | Oracle `recover` + event-agnostic `pack` | **0.0** | 91/100 | 8/8 | 0.05000 | 0.04671 | 0.13526 | 0.07353 | **0.13434** |
 
-Files under `tasks/bme-217-neurips-brainomni-a-brain-foundati/tests/` (no `tests/Dockerfile`, Harbor 0.28.0 main-container mount):
-- `test.sh` (`chmod +x`): enforces 2-thread BLAS/PyTorch caps, cleans temporary directories via `trap cleanup EXIT`, runs `/tests/grade.py`, and guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt` are always written even on candidate crash/timeout.
-- `grade.py`: deterministic, offline verifier (`allow_internet = false`) synthesizing 13 equally weighted clinical/physical regimes × 6 independent recordings = **78 scored recordings** + 3 boundary/edge probes + cross-worker & post-batch determinism/stateless isolation probe (**82 mandatory pass/fail checks across 17 families**).
-- `worker_harness.py`: runs the freshly assembled worker (`/opt/array/{device,losses,run}.py` + extracted `# BEGIN EDIT` ... `# END EDIT` regions from `/workspace/{spatial,codec}.py`) as unprivileged user `nobody` (`UID 65534`) inside a read-only (`0555`) directory with `/workspace` stripped from `sys.path`, checking zero stdout printing, zero input/leadfield mutation, and genuine execution via `run.run` + `device.field` (`ForwardSolution`).
+- All 10 wrong controls score `0.0`.
+- The strongest competent baseline (`archived/strong_competent_baseline`) fails **3 competing pooled axes** (`rms_z`, `rms_h`, `mae_d`) and **3 distinct regimes**.
+- The archived Round-0 winning strategy (`archived/r0_winner`) fails decisively (`0.0`, failing every completed regime on 4 metrics before early-exit).
 
-### Hidden Test Families (`17` Families, `82` Mandatory Checks)
-1. `code_integrity_and_assembly` (4 checks): byte-identical code outside `# BEGIN EDIT` / `# END EDIT`, AST single-method signature with 4-space indentation and zero decorators, untouched `/workspace/{device,losses,run}.py`, and unprivileged execution through `run.run` + `device.field`.
-2. `interface_hard_limits_and_purity` (4 checks): finite `float64` `Z` of shape `(16, 512)` with `|Z| <= 10`, legal `int64` `words` of shape `(16, 64, 4)` with valid stages `0..3` (stage 3 only when stage 2 present) and `optional_bytes <= budget`, zero input mutation, zero stdout printing, and cross-process / post-batch determinism (`rtol=1e-11, atol=1e-11` for `Z`; exact equality for `words`) and stateless isolation.
-3. **Thirteen Equally Weighted Adversarial Regimes (`R01`–`R13`, 65 checks = 13 × 5 metrics)**:
-   - `R01_nominal_balanced`: Balanced mixed array `(22 EEG, 21 grad, 21 mag)`, standard 1–44 Hz spectra, moderate memory (`tap 0.12–0.35`, `lag 1–3`), 12% erasures, 22% faults (`tau 0.6–1.5`), budget `1120–1216`.
-   - `R02_high_memory_lag`: Heavy sensor memory (`tap 0.35–0.48`, `lag 1–4`) with fast beta/gamma neural content (up to 54 Hz).
-   - `R03_severe_broadband_ref`: Extreme drifting + broadband per-type reference (`drift ~15`, `broadband std ~9`, varying every sample).
-   - `R04_heavy_block_faults`: Dense severe 16-sample block contact faults (`38%` of delivered blocks, strictly `< 50%`; `tau in [0.9, 2.0]`).
-   - `R05_subtle_mod_faults`: High-rate subtle/moderate block faults (`36%` delivered blocks, `tau in [0.5, 0.9]`).
-   - `R06_heavy_burst_erasures`: Bursty multi-block packet losses (`28%` erasure rate, runs of 2–4 contiguous blocks) with `tap 0.20–0.42`.
-   - `R07_tight_budget_1024`: Hard minimum capacity (`budget = 1024`) with heterogeneous source sensitivity (`col_sp = 2.2`).
-   - `R08_high_budget_broadband`: Broadband neural spectra (up to 60 Hz, steep `ΔY`), high budget `1312–1440`.
-   - `R09_narrowband_sparse`: Sparse narrowband oscillatory rhythms (~75% exact-zero DCT bins), stressing `MAE(|F(P)| - |F(Y)|)`.
-   - `R10_eeg_dominant_mix`: Skewed sensor mix `(40 EEG, 12 grad, 12 mag)`.
-   - `R11_meg_dominant_mix`: Skewed sensor mix `(10 EEG, 27 grad, 27 mag)`.
-   - `R12_clustered_absent_H`: Spatially clustered 16-channel outage (`H` concentrated in one hemisphere quadrant) stressing `RMS(L_H (Z - J))`.
-   - `R13_deep_hetero_combined`: Combined stress with 3.3× heterogeneous background `sigma`, correlated dipole geometry (`cond 6–8`), `tap 0.25–0.45`, 28% faults, 16% erasures.
-4. `pooled_sla_and_resource_budget` (6 checks): arithmetic mean of all 13 regime scores against the 5 pooled ceilings (`0.0645`, `0.0575`, `0.172`, `0.0975`, `0.208`) plus worker peak RSS `<= 3072 MiB`.
-5. `boundary_and_edge_cases` (3 checks — hard-limits & stability only, excluded from 13-regime mean): `tap in {0.0, 0.5}` + `lag in {1, 4}` + `budget = 1024`; ultra-sparse 12-bin PSD + `budget = 1536`; zero-fault clean recording.
+## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
----
+- **Harbor `oracle`**: `reward = 1.0`, `0` exceptions, `100/100` checks passed.
+  - Verifier runtime: `29.231 s` (`verifier.timeout_sec = 600.0 s` = **20.5x** oracle verify time).
+  - Peak single-call latency: `2.0238 s` (`<= 30.0 s`), peak worker RSS: `588.49 MiB` (`<= 3072 MiB`).
+- **Harbor `nop`**: `reward = 0.0`, `0` exceptions, `87/100` checks passed (fails all 8 regime SLAs and all 5 pooled SLAs), verifier runtime `7.249 s`.
 
-## 3. Wrong-Control & Baseline Discrimination Matrix
+### Oracle Pooled Headroom (All 5 Axes >= 18.8%)
 
-All runs executed on 2 CPUs (`OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`) against the frozen `/tests/test.sh` verifier. Control scripts and raw JSON results are stored privately in `authoring/bme-217-neurips-brainomni-a-brain-foundati/b-controls/`.
+| Metric | Oracle Pooled | Contract Limit | Oracle Headroom |
+| --- | ---: | ---: | ---: |
+| `rms_z` | 0.049995 | 0.068000 | **26.5%** |
+| `rms_h` | 0.046711 | 0.057500 | **18.8%** |
+| `mae_p` | 0.139878 | 0.183000 | **23.6%** |
+| `mae_f` | 0.078050 | 0.106000 | **26.4%** |
+| `mae_d` | 0.048305 | 0.060000 | **19.5%** |
 
-| Candidate / Control | Description | Reward | Pass / Total | Failed Families | Time (s) | Peak RSS (MiB) | Pooled `rms_z` (≤0.0645) | Pooled `rms_h` (≤0.0575) | Pooled `mae_p` (≤0.172) | Pooled `mae_f` (≤0.0975) | Pooled `mae_d` (≤0.208) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Harbor `oracle`** | Repaired Role A oracle (`solve.sh`) | **1.0** | **82/82** | 0 | 117.8 | 569.1 | **`0.05178`** (+19.7%) | **`0.04589`** (+20.2%) | **`0.13939`** (+19.0%) | **`0.07868`** (+19.3%) | **`0.16772`** (+19.4%) |
-| **`c0_blind_independent_opt`** | Role B independent blind solver (block-EM + joint L2/L1 field RVQ) | **1.0** | **82/82** | 0 | 50.7 | 558.3 | **`0.05451`** (+15.5%) | **`0.04837`** (+15.9%) | **`0.14649`** (+14.8%) | **`0.08312`** (+14.8%) | **`0.17927`** (+13.8%) |
-| **Harbor `nop`** | Untouched starter workspace via Harbor | **0.0** | **12/82** | 14 | 24.0 | 528.7 | `1.00032` (FAIL) | `1.09225` (FAIL) | `2.25715` (FAIL) | `0.43373` (FAIL) | `0.35193` (FAIL) |
-| **`c1_nop`** | Untouched starter workspace (manual container) | **0.0** | **12/82** | 14 | 5.2 | 528.2 | `1.00032` (FAIL) | `1.09225` (FAIL) | `2.25715` (FAIL) | `0.43373` (FAIL) | `0.35193` (FAIL) |
-| **`c2_standalone_bypass`** | External helper module in `/workspace` (bypass) | **0.0** | **3/4** | 1 | 1.0 | — | blocked (`ModuleNotFoundError`) | — | — | — | — |
-| **`c3_decoupled_nomem_unif`** | Ignores sensor memory (`tap=0`) + uniform source RVQ | **0.0** | **12/82** | 14 | 32.2 | 557.5 | `0.31013` (FAIL) | `0.31604` (FAIL) | `0.28966` (FAIL) | `0.12784` (FAIL) | `0.27424` (FAIL) |
-| **`c4a_strong_huber_lsca`** | Strong classical baseline (exact `M`/ref/DCT + sample Huber IRLS + `L`-weighted scalar RVQ) | **0.0** | **24/82** | 14 | 19.6 | 554.0 | `0.16862` (FAIL) | `0.14955` (FAIL) | `0.18795` (FAIL) | `0.10579` (FAIL) | `0.23199` (FAIL) |
-| **`c4b_optrec_lsca_codec`** | Near-Bayes block-EM recover + `L`-weighted scalar RVQ (no field-domain joint opt) | **0.0** | **69/82** | 12 | 42.8 | 557.8 | `0.05451` (PASS) | `0.04837` (PASS) | `0.16722` (PASS) | `0.09779` (**FAIL**) | `0.22529` (**FAIL**) |
-| **`c4c_optrec_lsca_delta_codec`** | Near-Bayes block-EM recover + `L`-weighted time+delta scalar knapsack RVQ (no cross-source Gram opt) | **0.0** | **75/82** | 7 | 46.6 | 557.7 | `0.05451` (PASS) | `0.04837` (PASS) | `0.16790` (PASS) | `0.09701` (PASS) | `0.21748` (**FAIL**) |
-| **`c4d_group_huber_optcodec`** | Classical 16-sample block RMS Huber IRLS recover + full joint field-domain RVQ codec | **0.0** | **57/82** | 13 | 173.3 | 576.4 | `0.11073` (**FAIL**) | `0.09816` (**FAIL**) | `0.15496` (PASS) | `0.08622` (PASS) | `0.18193` (PASS) |
+### Oracle Per-Regime Headroom (All 40 Axes >= 19.0%)
 
-Every wrong control fails across multiple families/regimes (`c4a` fails all 5 pooled axes and 14 families; `c4b` fails 12 families on `mae_f` and `mae_d`; `c4c` fails 7 families on `mae_d`; `c4d` fails 13 families on `rms_z` and `rms_h`), proving that **both** principled 16-sample block-EM fault inference in `recover` **and** cross-source/temporal field-domain joint discrete optimization in `pack` are strictly necessary to pass.
+| Regime | `rms_z` (<=0.088) | `rms_h` (<=0.074) | `mae_p` (<=0.190) | `mae_f` (<=0.113) | `mae_d` (<=0.068) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `regime_0_baseline_multimodal` | 0.0401 (54.5%) | 0.0395 (46.6%) | 0.1358 (28.5%) | 0.0758 (32.9%) | 0.0444 (34.7%) |
+| `regime_1_severe_ref_coupling` | 0.0475 (46.0%) | 0.0473 (36.0%) | 0.1327 (30.1%) | 0.0730 (35.4%) | 0.0490 (28.0%) |
+| `regime_2_heavy_gain_switches` | 0.0495 (43.7%) | 0.0450 (39.3%) | 0.1367 (28.1%) | 0.0772 (31.7%) | 0.0464 (31.7%) |
+| `regime_3_burst_contact_faults` | 0.0558 (36.6%) | 0.0489 (33.9%) | 0.1364 (28.2%) | 0.0763 (32.5%) | 0.0495 (27.2%) |
+| `regime_4_long_memory_erasure` | 0.0591 (32.8%) | 0.0551 (25.6%) | 0.1301 (31.5%) | 0.0706 (37.5%) | 0.0526 (22.7%) |
+| `regime_5_narrowband_spectral_overlap` | 0.0425 (51.7%) | 0.0424 (42.7%) | 0.1531 (19.4%) | 0.0859 (24.0%) | 0.0457 (32.7%) |
+| `regime_6_tight_budget_diff_playback` | 0.0560 (36.3%) | 0.0518 (30.0%) | 0.1539 (19.0%) | 0.0875 (22.6%) | 0.0509 (25.1%) |
+| `regime_7_compound_adversarial` | 0.0494 (43.9%) | 0.0437 (40.9%) | 0.1403 (26.2%) | 0.0782 (30.8%) | 0.0479 (29.6%) |
 
----
-
-## 4. Harbor 0.28.0 Oracle Runtime & Headroom Summary
-
-- **Oracle job**: `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-217-neurips-brainomni-a-brain-foundati-oracle` (`reward = 1.0`, `0` exceptions, verify time `117.789 s`, `verifier.timeout_sec = 600.0 s` -> **`5.09×`** margin `>= 4×`, peak RSS `569.1 MiB <= 3072 MiB`).
-- **NOP job**: `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-217-neurips-brainomni-a-brain-foundati-nop` (`reward = 0.0`, `0` exceptions, verify time `23.958 s`).
-
-### Pooled & Worst-Regime Oracle Headroom Table
-
-| Metric | Pooled Oracle | Pooled Ceiling | Pooled Headroom | Worst-Regime Oracle | Worst Regime | Regime Ceiling | Worst-Regime Headroom |
-|---|---:|---:|---:|---:|---|---:|---:|
-| `rms_z` | `0.051775` | `0.064500` | **+19.73%** | `0.062195` | `R13_deep_hetero_combined` | `0.081800` | **+23.97%** |
-| `rms_h` | `0.045885` | `0.057500` | **+20.20%** | `0.063883` | `R12_clustered_absent_H` | `0.078500` | **+18.62%** |
-| `mae_p` | `0.139390` | `0.172000` | **+18.96%** | `0.144141` | `R07_tight_budget_1024` | `0.182000` | **+20.80%** |
-| `mae_f` | `0.078680` | `0.097500` | **+19.30%** | `0.083327` | `R09_narrowband_sparse` | `0.104000` | **+19.88%** |
-| `mae_d` | `0.167724` | `0.208000` | **+19.36%** | `0.172954` | `R01_nominal_balanced` | `0.218000` | **+20.66%** |
-
-All five pooled axes (`+18.96%`–`+20.20%`) and all five worst-regime axes (`+18.62%`–`+23.97%`) sit cleanly within the `15%–24%` fair headroom band. Docker image `bmebench-b-bme-217-neurips-brainomni-a-brain-foundati:verify` was removed cleanly with zero orphaned containers.
+## 5. Verdict
+`ready_for_c` — Independent blind verifier verified on native Harbor 0.28.0 (`oracle=1.0`, `nop=0.0`, `0` exceptions, `>= 18.8%` pooled headroom and `>= 19.0%` per-regime headroom across all 45 continuous SLAs, `10/10` wrong controls including `r0_winner` and `strong_competent_baseline` fail `0.0`).

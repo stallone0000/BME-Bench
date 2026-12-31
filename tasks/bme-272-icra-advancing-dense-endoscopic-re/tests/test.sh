@@ -11,6 +11,7 @@ export NVIDIA_VISIBLE_DEVICES=void
 export PYTHONDONTWRITEBYTECODE=1
 
 TMP_SCRATCH="$(mktemp -d /tmp/bme272_verifier_XXXXXX)"
+chmod 755 "${TMP_SCRATCH}"
 cleanup() {
     rm -rf "${TMP_SCRATCH}" /tmp/bme272_eval_* 2>/dev/null || true
 }

@@ -1,0 +1,3 @@
+cp inverse.py /tmp/inverse_prev.py
+sed -i -e '/            if self.field_size and iteration == 5:/,+1d' -e 's/relative + 0.7/relative + 0.15/' -e 's/max(0, 1 - iteration \\/ 6)/max(0, 2 - iteration \\/ 5)/' inverse.py
+OPENBLAS_NUM_THREADS=2 python3 -u /tmp/check_cuff_fit.py

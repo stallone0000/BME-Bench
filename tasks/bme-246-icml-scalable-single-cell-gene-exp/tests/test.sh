@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
-set -uo pipefail
-
-mkdir -p /logs/verifier
-
-TMP_DIR="$(mktemp -d /tmp/bme246-verify.XXXXXX)"
-cleanup() {
-    rm -rf "$TMP_DIR"
-}
-trap cleanup EXIT
+set -u
 
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
-export CUDA_VISIBLE_DEVICES=""
 
-python3 /tests/run_verifier.py
-RC=$?
+mkdir -p /logs/verifier
+TMP_WORK="$(mktemp -d /tmp/bme246_verify.XXXXXX)"
+cleanup() {
+    rm -rf "${TMP_WORK}"
+}
+trap cleanup EXIT
 
-if [ "$RC" -ne 0 ] || [ ! -f /logs/verifier/reward.txt ] || [ ! -f /logs/verifier/results.json ]; then
+export TMPDIR="${TMP_WORK}"
+
+python3 /tests/verify.py
+rc=$?
+
+if [[ ! -f /logs/verifier/reward.txt ]] || [[ ! -f /logs/verifier/results.json ]]; then
     cat > /logs/verifier/results.json <<EOF
 {
   "counts": {"total": 1, "pass": 0, "fail": 1},
-  "families": {"F0_harness": {"total": 1, "pass": 0, "fail": 1}},
-  "cases": [{"family": "F0_harness", "name": "runner_exit", "passed": false, "detail": "run_verifier.py exited with code ${RC}"}],
-  "reward": 0.0
+  "reward": 0.0,
+  "families": {"verifier_runtime": {"total": 1, "pass": 0, "fail": 1, "passed": false}},
+  "cases": [{"family": "verifier_runtime", "name": "verifier_exit", "passed": false, "detail": "verify.py exited with code ${rc} without writing output"}]
 }
 EOF
-    printf '0.0\n' > /logs/verifier/reward.txt
+    printf "0.0\n" > /logs/verifier/reward.txt
 fi
 
 exit 0

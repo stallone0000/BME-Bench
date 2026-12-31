@@ -1,0 +1,88 @@
+python3 - <<'PY'
+from pathlib import Path
+p=Path('codec.py')
+s=p.read_text().replace('diff_weight = 24.','diff_weight = 32.').replace('spectral_weight = 1.2','spectral_weight = 1.35')
+s=s.replace('            def choices(source):','''            def choices(source):''')
+mark='            for sweep in range(22):'
+s=s.replace(mark,'''            # Joint moves can reduce the differential residual when either
+            # individual source move would increase it.
+            sorted_codes = np.full((3, 16), -1, dtype=np.int64)
+            for d, alphabet in enumerate(alphabets):
+                sorted_codes[d, :len(alphabet)] = offsets[d] + np.argsort(alphabet)
+            ranks = np.empty(levels.size, dtype=np.int64)
+            for d in range(3):
+                count = 1 << (d + 2)
+                ranks[sorted_codes[d, :count]] = np.arange(count)
+            displacements = np.array([0, -1, 1])
+            interval_samples = np.arange(samples)[section]
+            interval_index = np.arange(len(interval_samples))
+
+            def local_codes(source):
+                d = depth[source, interval_samples // 8]
+                rank = ranks[codes[source, section]]
+                candidate = np.clip(rank + displacements[:, None], 0, (4 << d) - 1)
+                return sorted_codes[d, candidate]
+
+            best_codes = codes.copy()
+            best_depth = depth.copy()
+            best_score = np.inf
+
+            def record_candidate():
+                nonlocal best_score, best_codes, best_depth, spectral_weight
+                spectral_error = np.mean(np.abs(np.abs(rfft(
+                    (target_field + field_error) * window, norm="ortho")) - target_magnitude))
+                spatial_error = np.mean(np.abs(field_error))
+                differential_error = np.mean(np.abs(diff_error))
+                scores = np.array([spatial_error / .178, spectral_error / .102,
+                                   differential_error / .049])
+                score = scores.sum() + 4 * np.maximum(scores - .91, 0).dot(np.maximum(scores - .91, 0))
+                if score < best_score:
+                    best_score, best_codes, best_depth = score, codes.copy(), depth.copy()
+                spectral_weight = np.clip(1.35 + 14 * (spectral_error - .085)
+                                          - 5 * max(spatial_error - .158, 0), 1.0, 3.8)
+
+            for sweep in range(20):''')
+mark='        words = np.empty'
+new='''                if sweep >= 3:
+                    record_candidate()
+
+            for sweep in range(12):
+                if sweep % 2 == 0:
+                    update_spectrum(spectral_weight)
+                order = generator.permutation(sources)
+                for first, second in order.reshape(-1, 2):
+                    left = local_codes(first)
+                    right = local_codes(second)
+                    left_delta = levels[left] - q[first, section]
+                    right_delta = levels[right] - q[second, section]
+                    error = (field_error[None, None, :, section]
+                             + field[None, None, :, first, None] * left_delta[:, None, None, :]
+                             + field[None, None, :, second, None] * right_delta[None, :, None, :])
+                    loss = np.abs(error).sum(axis=2)
+                    error = (diff_error[None, None, :, :]
+                             + difference[None, None, :, first, None] * left_delta[:, None, None, :]
+                             + difference[None, None, :, second, None] * right_delta[None, :, None, :])
+                    loss += diff_weight * np.abs(error).sum(axis=2)
+                    slopes = spectral_gradient[:, section] + spectral_curvature[:, section] * (
+                        q[:, section] - spectral_anchor[:, section])
+                    loss += (left_delta * (slopes[first] +
+                                           .5 * spectral_curvature[first, section] * left_delta))[:, None, :]
+                    loss += (right_delta * (slopes[second] +
+                                            .5 * spectral_curvature[second, section] * right_delta))[None, :, :]
+                    choice = loss.reshape(9, -1).argmin(axis=0)
+                    for source, candidates, index in ((first, left, choice // 3), (second, right, choice % 3)):
+                        new_codes = candidates[index, interval_index]
+                        new = levels[new_codes]
+                        delta = new - q[source, section]
+                        field_error[:, section] += field[:, source, None] * delta
+                        diff_error[:] += difference[:, source, None] * delta
+                        q[source, section] = new
+                        codes[source, section] = new_codes
+                record_candidate()
+            codes, depth = best_codes, best_depth
+
+'''
+s=s.replace(mark,new+mark)
+p.write_text(s)
+PY
+OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/trial.py 0 pack

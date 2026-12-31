@@ -1,0 +1,23 @@
+        from scipy.signal import firwin
+        # Estimate the unobserved register state by interval likelihood in
+        # the stop band. A change of state must also explain the return edge.
+        h = firwin(55, 56, pass_zero=False, fs=128)
+        gram = np.convolve(h, h[::-1])
+        energy = np.array([np.linalg.norm(np.convolve(h, np.ones(j)))**2
+                           for j in range(1, 25)])
+        starts = np.arange(28, 464-28)
+        ends = starts[None, :] + np.arange(1, 25)[:, None]
+        fit = x.cpu().numpy().astype(float)
+        for row in fit:
+            for _ in range(10):
+                response = np.convolve(row, gram, 'same')
+                c = np.r_[0., response.cumsum()]
+                score = c[ends] - c[starts]
+                gain = np.rint(score/(16*energy[:,None])).clip(-3,3)*16
+                improvement = gain*(2*score - gain*energy[:,None])
+                improvement[ends > 436] = -np.inf
+                d, i = np.unravel_index(improvement.argmax(), improvement.shape)
+                if improvement[d,i] < .8:
+                    break
+                row[starts[i]:ends[d,i]] -= gain[d,i]
+        x = torch.as_tensor(fit, dtype=x.dtype, device=x.device)

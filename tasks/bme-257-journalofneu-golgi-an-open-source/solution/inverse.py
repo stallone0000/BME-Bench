@@ -52,6 +52,7 @@ def _joint_fit(bank, offsets, study):
         # Graduated robustification allows the dominant site to move.
         normal = np.eye(n) * 0.0001
         rhs = np.zeros(n)
+        residuals = []
         for e, (f, j) in enumerate(observations):
             a = e * block
             cols = slice(a, a + 24)
@@ -71,6 +72,7 @@ def _joint_fit(bank, offsets, study):
                 - bias[e, j]
             )
             # Robust scatter from available readings in this epoch.
+            residuals.append(err)
             sigma = _scatter(err)
             if step < 12:
                 scale = max(2 * sigma, 0.56 * 0.73**step)
@@ -145,6 +147,7 @@ def _joint_fit(bank, offsets, study):
                 gain[e] = np.clip(gain[e] + shift, 0.2, 3.5)
             bias[e] += v[24:]
             bias[e] -= bias[e].mean()
+    _align_widths(normal, fi, block, bias, r, t, residuals, solve)
     return mix, gain, (r, t, bias)
 
 
@@ -173,3 +176,50 @@ def _choose_pose(bank, offsets, patterns, gain, current, observed_log):
         return np.median(np.abs((residual - center)[valid]))
 
     return min([current, *np.eye(len(current))], key=cost)
+
+
+def _align_widths(normal, fi, block, bias, r, t, residuals, solve):
+    """Combine the fit with a noisy, study-local sweep/width covariance.
+
+    Offsets measured across distinct sweeps can correlate with width by
+    chance. Use the sample uncertainty of that correlation, not an exact
+    orthogonality constraint. Move only along the least informative
+    direction for a common log chronaxie change.
+    """
+    direction = np.zeros(len(normal))
+    direction[fi + len(fi)] = 1 / len(fi)
+    response = solve(normal, direction, assume_a="pos", check_finite=False)
+    variance = direction @ response
+    mode = response / variance
+    sweep = mode[: fi[0]].reshape(len(bias), block)[:, 24:]
+    sweep -= sweep.mean(axis=1, keepdims=True)
+    # Bound the influence of extreme offsets in the covariance estimate.
+    scatter = _scatter(np.concatenate(residuals))
+    scale = _scatter(bias)
+    bound = 1.345 * scale
+    psi = np.clip(bias, -bound, bound)
+    slope = np.sum((np.abs(bias) < bound) * sweep**2)
+    if slope <= 0 or np.mean(psi**2) == 0:
+        return
+    sampling = np.mean(psi**2) * np.sum(sweep**2) / slope**2
+    fitted = scatter**2 * variance
+    # The auxiliary estimate assumes sweeps are uncorrelated with width.
+    # Rely on it only if its standard error is within a factor of two
+    # of the within-sweep estimate. Otherwise avoid that assumption.
+    if sampling > 4 * fitted:
+        return
+    delta = -np.sum(psi * sweep) / slope * fitted / (sampling + fitted)
+    change = mode * delta
+    next_r = r + change[fi]
+    next_t = t + change[fi + len(fi)]
+    if (
+        next_r.min() < np.log(0.5)
+        or next_r.max() > np.log(180)
+        or next_t.min() < np.log(15)
+        or next_t.max() > np.log(1200)
+    ):
+        return
+    r[:] = next_r
+    t[:] = next_t
+    bias += sweep * delta
+    bias -= bias.mean(axis=1, keepdims=True)

@@ -1,0 +1,5 @@
+cp inverse.py /tmp/inverse_retry.py
+sed -i 's/np.minimum(absolute, 0.18)/np.minimum(absolute, 0.075)/;s/1.14 \\*/1.05 */' inverse.py
+sed -i '/e = int(np.argmax(scores))/a\\        print(scores, sigma, flush=True)' inverse.py
+sed -i '/score = trial.epoch_scores/a\\            print(bank_index, score, trial.mix[0], flush=True)' inverse.py
+OPENBLAS_NUM_THREADS=2 python3 -u /tmp/check_cuff_debug.py

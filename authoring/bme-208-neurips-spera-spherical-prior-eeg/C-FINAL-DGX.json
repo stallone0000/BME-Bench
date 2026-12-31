@@ -1,0 +1,23 @@
+{
+  "task_id": "bme-208-neurips-spera-spherical-prior-eeg",
+  "subdomain": "T01_BSP",
+  "stack": "neuro-signal",
+  "status": "needs_b_repair",
+  "gate_mode": "sol62_medium_x1",
+  "difficulty_label": null,
+  "score": null,
+  "round": 2,
+  "harbor_oracle_reward": 1.0,
+  "harbor_nop_reward": 0.0,
+  "harbor_solver_reward": 0.0,
+  "real_systems_verified": true,
+  "anonymity_clean": true,
+  "gpu_required": false,
+  "difficulty_gate_valid": false,
+  "blockers": [
+    "FALSE-NEGATIVE VERIFIER BUG in tests/run_verify.py (lines 264-272 in _run_lead_field_calibration and lines 344-357 in _execute_recording): uses PyTorch `kernel.register_forward_hook(_hook)` to check that `lead_field()` calls `PairwiseLegendreBias.forward()`. In PyTorch `torch.nn.Module`, `register_forward_hook` only fires when invoking `self(x)` (`Module.__call__`) and does NOT fire on direct `self.forward(x)` calls. However, environment/CONTRACT.md line 13 explicitly instructs the solver to 'Call the installed instance's forward method and use its response on each invocation' without requiring `__call__` dispatch. In trial bme-208-neurips-spera-spherical__EVw9oMy, gpt-6.2-sol medium followed CONTRACT.md verbatim in eeg/spatial.py (`block = self.forward(coords.unsqueeze(0))[0, :len(xyz), len(xyz):]`), genuinely executing the installed module's `forward()` with zero bypass and passing every numerical calibration check (including pure degrees 1/4/7/8, mixed min/max dims, non-unit vectors, and `scale = -1.0` sign reversal within 2e-5).",
+    "This verifier bug caused ALL 10/54 failures (`lead_field_calibration` 0/8, `integrity_and_antibypass::antibypass_forward_hook`, and `boundary_and_invariants::extreme_min_dims_two_token`). Meanwhile, gpt-6.2-sol medium PASSED 44/54 checks including ALL 30/30 quantitative metrics across mobile, frontal, sparse, traction, and pooled populations with +21.17% to +61.60% headroom (outperforming Role A's oracle on all 30/30 metrics), all 3 causality/replay checks (0.00e+00 diff), all 192 scored-pool hard invariants, frozen instrument immutability, peak RSS (703.2 MiB <= 3072 MiB), and runtime (98.78s <= 580s).",
+    "Role B must fix tests/run_verify.py lines 264-272 and 344-357 to intercept BOTH `self(...)` and direct `self.forward(...)` calls (e.g., wrapping `kernel.forward` or `PairwiseLegendreBias.forward` while keeping anti-bypass detection intact against ctrl2_standalone_bypass), re-verify controls and native Harbor oracle/nop receipts, and re-run the sol62_medium_x1 difficulty gate. Note: once this verifier bug is fixed, gpt-6.2-sol medium is expected to solve 1/1 on Round 2 difficulty (beating oracle on all 30/30 metrics), so subsequent Role A difficulty hardening will likely be required after the re-gate."
+  ],
+  "verified_utc": "2026-12-31T07:37:00Z"
+}

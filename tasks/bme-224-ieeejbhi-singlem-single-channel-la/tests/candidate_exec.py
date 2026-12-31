@@ -191,13 +191,14 @@ def main() -> int:
 
         perm_idx = data["perm_idx"]
         telemetry["small_1"] = run_pack_case(data["small_1"], "q_small_1")
-        telemetry["small_3"] = run_pack_case(data["small_3"], "q_small_3")
         telemetry["perm_a"] = run_pack_case(data["perm_4"], "q_perm_a")
         telemetry["perm_b"] = run_pack_case(np.ascontiguousarray(data["perm_4"][perm_idx]), "q_perm_b")
-        telemetry["edge_4"] = run_pack_case(data["edge_4"], "q_edge_4")
 
-        # Stage 3: Main shuffled 192-row quality batch
-        telemetry["quality_192"] = run_pack_case(data["x_shuffled"], "q_192")
+        # Separate acquisition batches with independent hard budgets.
+        for i, batch in enumerate(np.split(data["x_shuffled"], 2)):
+            telemetry[f"quality_{i}"] = run_pack_case(batch, f"q_{i}")
+        if all(f"q_{i}" in out_arrays for i in range(2)):
+            out_arrays["q_all"] = np.concatenate([out_arrays.pop(f"q_{i}") for i in range(2)])
 
         # Post-run invariants & resource accounting
         torch.cuda.synchronize()

@@ -1,20 +1,20 @@
 # Role B Independent Blind Verification Report — `bme-224-ieeejbhi-singlem-single-channel-la`
 
-**Verdict**: `needs_a_repair` (1 surgical oracle defect caught by blind boundary check: `solution/codec` omits decoded `[-100, 100]` µV wire-bound enforcement on a valid `99.4` µV input; all 12 hidden clinical EEG regimes, pooled quality SLA, VJP probe, anti-bypass hooks, and memory/runtime budgets pass cleanly with 21%–48% headroom).
+**Verdict**: `ready_for_c` — Following Role A's surgical repair of the decoded `[-100, 100]` µV wire-bound enforcement in `solution/codec`, the native Harbor 0.28.0 double baseline passes cleanly (`oracle = 1.0`, `33/33` checks, `0` exceptions; `nop = 0.0`, `6/23` checks, `0` exceptions) against the unchanged, blindly frozen hidden verifier, with `20.97%–27.33%` pooled headroom, `24.96%–49.78%` per-regime headroom, `5.86x` timeout headroom (`102.42s` vs `600s`), and `7/7` independent wrong controls failing (`0.0`).
 
 ---
 
 ## 1. Blind Pre-Check (Anonymity, Environment & BME Authenticity)
-- **Day-1 Anonymity & Zero Provenance Leaks**: Passed. Scanned `instruction.md`, `task.toml`, and all files in `environment/**` (including `weights.bin`). Zero paper titles, authors, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs. Only the standard MIT organizational copyright notice in `LICENSE` remains.
-- **Docker & Harbor Compatibility**: Passed. `environment/Dockerfile` uses `bmebench-base-neuro-signal:arm64`, preserves default root user, sets 2-thread BLAS/Torch env vars and `CUBLAS_WORKSPACE_CONFIG=:4096:8`; `docker-compose.yaml` cleanly reserves 1 GPU; `task.toml` specifies `cpus=2, memory_mb=4096, gpus=1, verifier.timeout_sec=600.0`.
-- **Real-BME-Systems Authenticity**: Passed. Genuine upstream CUDA single-channel EEG foundation encoder (`BandFeat` CNN + `SlidingWindow` + 4-layer local `Embedding` Transformer + 12-layer global `TransformerEncoder` + `DimRedLayer`, 13.09 MB pretrained weights) coupled with an underdetermined sparse DCT-II telemetry compression problem (`<= 164` nonzero `int16` slots) under dual shifted client grids (`o=0`, `o=48`) and competing physical (`W`, `H`) and neural-feature (`R0`, `R48`) constraints.
+- **Day-1 Anonymity & Zero Provenance Leaks**: Passed (`0` hits across all 13 text files in `instruction.md`, `task.toml`, `environment/**`, and `tests/**`). Zero paper titles, authors, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs. All public files match `PUBLIC-HANDOFF.md` SHA-256 digests byte-for-byte. Only the required MIT organizational copyright notice in `LICENSE` remains.
+- **Docker & Harbor Compatibility**: Passed. `environment/Dockerfile` uses `bmebench-base-neuro-signal:arm64`, preserves default root user, configures 2-thread BLAS/Torch env vars and `CUBLAS_WORKSPACE_CONFIG=:4096:8`; `docker-compose.yaml` cleanly reserves 1 GPU; `task.toml` specifies `cpus=2, memory_mb=4096, gpus=1, verifier.timeout_sec=600.0`.
+- **Real-BME-Systems Authenticity**: Passed. Genuine upstream CUDA single-channel EEG foundation encoder (`BandFeat` CNN + `SlidingWindow` + 4-layer local `Embedding` Transformer + 12-layer global `TransformerEncoder` + `DimRedLayer`, 13.09 MB pretrained float32 weights) coupled with an underdetermined sparse DCT-II telemetry compression problem (`<= 164` nonzero `int16` slots) under dual shifted client grids (`o=0`, `o=48`) and competing physical (`W`, `H`) and neural-feature (`R0`, `R48`) constraints.
 - **`CONTRACT.md` Clarity**: Clear, unambiguous, self-contained.
 
 ---
 
 ## 2. Independent Hidden Verifier Architecture (`tasks/bme-224-ieeejbhi-singlem-single-channel-la/tests/`)
-Designed and frozen **strictly blind** from `CONTRACT.md` before inspecting `solution/`:
-- `tests/test.sh`: Harbor 0.28.0 main-container entrypoint (`trap cleanup EXIT`, 2-thread env, crash-safe fallback JSON/reward).
+Designed and frozen **strictly blind** from `CONTRACT.md` before inspecting `solution/` (unchanged across repair verification):
+- `tests/test.sh`: Harbor 0.28.0 main-container entrypoint (`chmod +x`, `trap cleanup EXIT`, 2-thread env, crash-safe fallback JSON/reward, offline execution).
 - `tests/workloads.py`: Deterministic hidden workload generator + completely isolated frozen reference `EEGEncoder` instantiated from verified immutable prefix bytes and `weights.bin`.
 - `tests/candidate_exec.py`: Isolated child-process runner executing candidate `EEGEncoder.receive` and `Adapter.pack` with PyTorch forward hooks (`a.model`, `a.model.cnn`, `a.model.TransformerEncoder`), transparent `receive` call spy, input-mutation guards, parameter-immutability checks, and peak GPU/RSS telemetry.
 - `tests/grade.py`: Uncontaminated parent grader scoring **9 verification families / 33 total checks**:
@@ -30,8 +30,8 @@ Designed and frozen **strictly blind** from `CONTRACT.md` before inspecting `sol
 
 ---
 
-## 3. Discrimination Matrix — 7 Independent Wrong Controls vs Oracle
-All 7 wrong controls were kept privately in `authoring/.../b-controls/` and executed inside Docker (`--cpus=2 --gpus=all`) against the frozen `/tests/test.sh`. **All 7 failed (`reward = 0.0`)**:
+## 3. Discrimination Matrix — 7 Independent Wrong Controls vs Repaired Oracle
+All 7 wrong controls are stored privately in `authoring/.../b-controls/` and were executed inside Docker (`--cpus=2 --gpus=all`) against the byte-identical `environment/` and frozen `/tests/test.sh`. **All 7 failed (`reward = 0.0`)**:
 
 | Candidate | Reward | Pass / Total | Pooled `W` (<=0.77) | Pooled `H` (<=1.42) | Pooled `R0` (<=0.154) | Pooled `R48` (<=0.154) | Failing Checks |
 |---|---:|---:|---:|---:|---:|---:|---|
@@ -41,45 +41,40 @@ All 7 wrong controls were kept privately in `authoring/.../b-controls/` and exec
 | `04_strong_competent_low95_adam` (100-step joint cosine Adam) | **0.0** | 20 / 33 | 0.6307 | 1.1736 | **0.9428** | **0.9465** | Pooled + all 12 regimes |
 | `05_strong_competent_top164_adam` (100-step joint cosine Adam) | **0.0** | 20 / 33 | 0.7126 | 1.1252 | **14.7937** | **14.9625** | Pooled + all 12 regimes |
 | `06_fixed_low95_lbfgs` (PyTorch `LBFGS` strong-Wolfe, fixed support) | **0.0** | 20 / 33 | 0.6412 | 1.1713 | **0.4967** | **0.4942** | Pooled + all 12 regimes |
-| `07_fixed_low90_bfgs_clean` (250-step batched BFGS, fixed `low90+top74`) | **0.0** | 27 / 33 | 0.7157 | 1.1990 | **0.1762** | **0.1762** | Pooled + 5 regimes (`R05, R06, R10, R11, R12`) |
-| **Oracle (`solution/codec` + `views`)** | **0.0*** | **32 / 33** | **0.5596** (+27.3%) | **1.1223** (+21.0%) | **0.1133** (+26.4%) | **0.1134** (+26.4%) | **ONLY `batch_edge_4_wire_and_hooks` (`max|y|=100.4985 > 100.0 µV`)** |
+| `07_fixed_low90_bfgs_clean` (250-step batched BFGS, fixed `low90+top74`) | **0.0** | 27 / 33 | 0.7157 | 1.1990 | **0.1762** | **0.1762** | Pooled + 5 regimes (`R05, R06, R10, R11, R12`) across 3 families |
+| **Repaired Oracle (`solution/codec` + `views`)** | **1.0** | **33 / 33** | **0.5596** (+27.33%) | **1.1223** (+20.97%) | **0.1133** (+26.42%) | **0.1134** (+26.36%) | **None (0 failures)** |
 
 ---
 
-## 4. Native Harbor 0.28.0 Double Baseline Results
-- **Harbor `nop`**: `reward.txt = 0.0`, 0 exceptions, `6/23` checks passed, verifier runtime `2.99s` (total job `20s`).
-- **Harbor `oracle`**: `reward.txt = 0.0` (32/33 passed, 1 failed), 0 exceptions, verifier runtime `95.45s` (`pack_192_sec = 21.82s`; `verifier.timeout_sec = 600s` gives `6.3x` margin), GPU peak reserved `840.0 MiB <= 2048 MiB`, total process RSS `2257.76 MiB <= 3072 MiB`.
+## 4. Native Harbor 0.28.0 Double Baseline Results (Post-Repair)
+- **Harbor `oracle`**: `reward.txt = 1.0`, `33/33` checks passed, `0` exceptions, total job runtime `2m 07s`, verifier runtime `102.417s` (`pack_192_sec = 47.62s`; `verifier.timeout_sec = 600.0s` provides `5.86x >= 4x` margin).
+  - `batch_edge_4_wire_and_hooks`: **PASS** (`max_nnz = 164`, `max_abs_uv = 99.9497 <= 100.0 µV`).
+  - `permutation_invariance_consistency`: **PASS** (`max_rel_diff = 0.0`).
+  - `pack_192_cuda_receive_and_hooks`: **PASS** (`receive_calls = 307`, `receive_cuda_rows = 58944`, `model_fwd_views = 117888`, `model_fwd_nonpos_or_bad = 0`).
+  - `memory_budget_gpu_2gib_total_3gib`: **PASS** (GPU peak reserved `840.0 MiB <= 2048.0 MiB`, total RSS `2244.66 MiB <= 3072.0 MiB`).
+- **Harbor `nop`**: `reward.txt = 0.0`, `6/23` checks passed, `0` exceptions, total job runtime `33s`, verifier runtime `7.019s`.
 
 ### Oracle Per-Regime Quality & Headroom Table (All 12 Hidden Regimes Passed)
 
 | Scope / Regime | `W` (limit) | `W` Headroom | `H` (limit) | `H` Headroom | `R0` (limit) | `R0` Headroom | `R48` (limit) | `R48` Headroom |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Pooled (192)** | 0.5596 (0.77) | +27.33% | 1.1223 (1.42) | +20.97% | 0.1133 (0.154) | +26.42% | 0.1134 (0.154) | +26.36% |
-| `R01_posterior_alpha` | 0.5245 (1.00) | +47.55% | 1.1095 (1.56) | +28.88% | 0.1057 (0.184) | +42.55% | 0.1051 (0.180) | +41.61% |
-| `R02_mu_beta_motor` | 0.5421 (1.00) | +45.79% | 1.1172 (1.56) | +28.38% | 0.1131 (0.184) | +38.55% | 0.1112 (0.180) | +38.21% |
-| `R03_nrem_spindle_kc` | 0.5349 (1.00) | +46.51% | 1.1136 (1.56) | +28.61% | 0.1108 (0.184) | +39.76% | 0.1112 (0.180) | +38.21% |
-| `R04_slow_wave_delta` | 0.5022 (1.00) | +49.78% | 1.0973 (1.56) | +29.66% | 0.1031 (0.184) | +43.95% | 0.1013 (0.180) | +43.74% |
-| `R05_theta_gamma_pac` | 0.5891 (1.00) | +41.09% | 1.1309 (1.56) | +27.51% | 0.1119 (0.184) | +39.19% | 0.1124 (0.180) | +37.56% |
-| `R06_broadband_awake` | 0.6595 (1.00) | +34.05% | 1.1707 (1.56) | +24.96% | 0.1312 (0.184) | +28.70% | 0.1323 (0.180) | +26.49% |
-| `R07_erp_erd_ers` | 0.5194 (1.00) | +48.06% | 1.1026 (1.56) | +29.32% | 0.1114 (0.184) | +39.44% | 0.1121 (0.180) | +37.71% |
-| `R08_epileptiform_sw` | 0.5246 (1.00) | +47.54% | 1.1110 (1.56) | +28.78% | 0.1024 (0.184) | +44.37% | 0.1053 (0.180) | +41.48% |
-| `R09_ssvep_switch` | 0.5555 (1.00) | +44.45% | 1.1158 (1.56) | +28.48% | 0.1180 (0.184) | +35.86% | 0.1187 (0.180) | +34.05% |
-| `R10_residual_blink` | 0.5477 (1.00) | +45.23% | 1.1137 (1.56) | +28.61% | 0.1124 (0.184) | +38.93% | 0.1142 (0.180) | +36.56% |
-| `R11_residual_emg` | 0.6182 (1.00) | +38.18% | 1.1548 (1.56) | +25.97% | 0.1197 (0.184) | +34.94% | 0.1199 (0.180) | +33.40% |
-| `R12_electrode_pop` | 0.5764 (1.00) | +42.36% | 1.1279 (1.56) | +27.70% | 0.1169 (0.184) | +36.45% | 0.1139 (0.180) | +36.72% |
+| **Pooled (192)** | 0.559551 (0.77) | +27.33% | 1.122258 (1.42) | +20.97% | 0.113311 (0.154) | +26.42% | 0.113406 (0.154) | +26.36% |
+| `R01_posterior_alpha` | 0.524456 (1.00) | +47.55% | 1.109463 (1.56) | +28.88% | 0.105706 (0.184) | +42.55% | 0.105105 (0.180) | +41.61% |
+| `R02_mu_beta_motor` | 0.542116 (1.00) | +45.79% | 1.117234 (1.56) | +28.38% | 0.113071 (0.184) | +38.55% | 0.111213 (0.180) | +38.21% |
+| `R03_nrem_spindle_kc` | 0.534919 (1.00) | +46.51% | 1.113643 (1.56) | +28.61% | 0.110849 (0.184) | +39.76% | 0.111226 (0.180) | +38.21% |
+| `R04_slow_wave_delta` | 0.502167 (1.00) | +49.78% | 1.097289 (1.56) | +29.66% | 0.103136 (0.184) | +43.95% | 0.101259 (0.180) | +43.74% |
+| `R05_theta_gamma_pac` | 0.589138 (1.00) | +41.09% | 1.130868 (1.56) | +27.51% | 0.111895 (0.184) | +39.19% | 0.112396 (0.180) | +37.56% |
+| `R06_broadband_awake` | 0.659476 (1.00) | +34.05% | 1.170653 (1.56) | +24.96% | 0.131199 (0.184) | +28.70% | 0.132316 (0.180) | +26.49% |
+| `R07_erp_erd_ers` | 0.519396 (1.00) | +48.06% | 1.102555 (1.56) | +29.32% | 0.111436 (0.184) | +39.44% | 0.112131 (0.180) | +37.71% |
+| `R08_epileptiform_sw` | 0.524561 (1.00) | +47.54% | 1.110987 (1.56) | +28.78% | 0.102357 (0.184) | +44.37% | 0.105336 (0.180) | +41.48% |
+| `R09_ssvep_switch` | 0.555512 (1.00) | +44.45% | 1.115756 (1.56) | +28.48% | 0.118009 (0.184) | +35.86% | 0.118715 (0.180) | +34.05% |
+| `R10_residual_blink` | 0.547657 (1.00) | +45.23% | 1.113710 (1.56) | +28.61% | 0.112378 (0.184) | +38.93% | 0.114200 (0.180) | +36.56% |
+| `R11_residual_emg` | 0.618233 (1.00) | +38.18% | 1.154800 (1.56) | +25.97% | 0.119716 (0.184) | +34.94% | 0.119879 (0.180) | +33.40% |
+| `R12_electrode_pop` | 0.576410 (1.00) | +42.36% | 1.127905 (1.56) | +27.70% | 0.116940 (0.184) | +36.45% | 0.113909 (0.180) | +36.72% |
 
 ---
 
-## 5. Defect Requiring Role A Repair (`needs_a_repair`)
-
-### Defect: `ORACLE_VIOLATES_DECODED_100UV_BOUND`
-- **Contract Clause (`environment/CONTRACT.md`)**:
-  - Input domain: *"Each row is one uninterrupted offline scalp EEG segment after nominal 0.5–50 Hz conditioning, with finite samples of magnitude at most 100 and positive distortion denominator as defined below."*
-  - Hard wire invariant: *"For a code row q, the reconstructed microvolt trace y is `scipy.fft.idct(q.astype(float64)/128, type=2, norm='ortho')` along time, using all 464 entries... Every decoded sample must be within [−100,100] µV inclusive."*
-  - Binary reward: *"Reward is binary, with zero for any missing, malformed, nonfinite or out-of-bounds result or failed requirement."*
-- **Reproducible Counterexample**:
-  - Trace `edge_4[0]` from `tests/workloads.py` (`make_small_and_edge_probes(seed=20260713)`): 4th-order zero-phase Butterworth `[0.5, 50.0]` Hz conditioned scalp EEG segment with `max|x| = 99.4000 µV <= 100.0`, `rms = 24.951 µV`, `max|DCT(x)| = 227.84`, `D = 4515.268 > 0`, `97.93%` energy inside `0.5–50 Hz`.
-  - `solution/codec` line 95 returns `torch.zeros_like(coeff).scatter_(1,where,out).mul_(128).round_().clamp_(-32768,32767).short()` without checking or enforcing `|y| <= 100.0`.
-  - Exact float64 `scipy.fft.idct(q/128, type=2, norm="ortho")` of `solution/codec`'s packet on `edge_4[0]` produces **`max|y| = 100.498492 µV > 100.0 µV`**, failing `batch_edge_4_wire_and_hooks`.
-- **Surgical One-Pass Fix for Role A (`solution/codec`)**:
-  - Add a decoded-amplitude safeguard after BFGS / quantization (and optionally a tiny soft barrier `torch.relu(y.abs() - 99.8).square().sum(1)` inside `evaluate(z)`): for any row whose decoded `scipy.fft.idct(q.astype(float64)/128, type=2, norm="ortho")` has `peak > 100.0`, scale `out[i]` (or `q[i]`) slightly downward (e.g., iterative `scale *= 99.95 / peak`, re-rounding to `int16`) until `max|idct(q[i]/128)| <= 100.0` (while preserving `nnz <= 164`). This affects zero traces whose peak is already `<= 100.0` (leaving all 192 quality metrics untouched!) and guarantees 100% contract compliance on legal high-amplitude EEG segments up to `±100 µV`.
+## 5. Post-Freeze Oracle Repair Review
+After freezing `tests/` and obtaining `oracle = 1.0`, `solution/codec` was inspected:
+- Role A added a mathematically sound, single-pass post-quantization decoded-peak safeguard using the orthonormal $\ell_2$ bound ($\|\text{IDCT}(\delta)\|_\infty \le \sqrt{K}/256$): whenever any decoded row exceeds `100.0 µV`, its quantized codes are scaled toward zero by `(100.0 - sqrt(164)/256 - 1e-9) / peak` and re-rounded to `int16`, provably guaranteeing `|y| <= 100.0 µV` without adding nonzero slots or perturbing traces already within bounds.
+- No hardcoded test knowledge, no bypasses, no leftover verification Docker images.

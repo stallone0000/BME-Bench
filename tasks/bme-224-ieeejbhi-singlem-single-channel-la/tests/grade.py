@@ -24,7 +24,7 @@ from workloads import (
 # Exact SHA-256 digests of immutable starter files & editable-file prefixes
 IMMUTABLE_FILES = {
     "LICENSE": (1070, "c7ae20aebe2740b2f1750d19f48a8973eba6964c99575457748b64d75022dbda"),
-    "CONTRACT.md": (6325, "75048f8ff70c9aa6dd0528be8f76496a8539d8f9ddc86936cd9666fe5ba64228"),
+    "CONTRACT.md": (8811, "9f7d365a31e9252433c4fb52e97ab8844ffeb3fb053e8f5429786a33bd6a53ae"),
     "smoke.py": (571, "a8a5ca0d0027881f61a0727a4e3ff47f026a92601c32125501406cb05d25cb28"),
     "weights.bin": (13086916, "12a4698d29a0aee3a715620c7066aeb3776d69d3a93354ef7023d460dca92f7c"),
 }
@@ -41,8 +41,15 @@ IMMUTABLE_PREFIXES = {
     ),
 }
 
-POOLED_LIMITS = {"W": 0.77, "H": 1.42, "R0": 0.154, "R48": 0.154}
-REGIME_LIMITS = {"W": 1.00, "H": 1.56, "R0": 0.184, "R48": 0.180}
+POOLED_LIMITS = {'W': 0.731, 'H': 1.425, 'L': 0.117, 'T': 1.92, 'R0': 0.114, 'R48': 0.114}
+REGIME_LIMITS = [
+    {'W': 0.726, 'H': 1.43, 'L': 0.12, 'T': 1.92, 'R0': 0.115, 'R48': 0.113},
+    {'W': 0.68, 'H': 1.4, 'L': 0.108, 'T': 1.9, 'R0': 0.109, 'R48': 0.109},
+    {'W': 0.79, 'H': 1.47, 'L': 0.124, 'T': 1.97, 'R0': 0.121, 'R48': 0.12},
+    {'W': 0.7, 'H': 1.43, 'L': 0.109, 'T': 1.92, 'R0': 0.11, 'R48': 0.11},
+    {'W': 0.777, 'H': 1.46, 'L': 0.122, 'T': 1.98, 'R0': 0.121, 'R48': 0.119},
+    {'W': 0.815, 'H': 1.48, 'L': 0.122, 'T': 2.02, 'R0': 0.122, 'R48': 0.124},
+]
 MAX_SLOTS = 164
 MAX_UV = 100.0
 MAX_GPU_BYTES = 2 * 1024**3
@@ -95,6 +102,10 @@ def _compute_per_trace_sq_metrics(
     fft_e = np.fft.rfft(err, norm="ortho", axis=-1)
     h_sq = 2.0 * np.sum(np.abs(fft_e[:, 48:182]) ** 2, axis=-1) / d_denom
 
+    l_sq = (np.abs(fft_e[:, 0])**2 + 2*np.sum(np.abs(fft_e[:, 1:48])**2, axis=1))/d_denom
+    windows = np.lib.stride_tricks.sliding_window_view(err, 32, axis=1)
+    t_sq = 464*np.max(np.mean(windows**2, axis=-1), axis=1)/d_denom
+
     with torch.no_grad():
         fx = reference_receive(ref_model, torch.from_numpy(np.ascontiguousarray(x32)).to(device)).double().cpu().numpy()
         y32 = np.ascontiguousarray(y64.astype(np.float32))
@@ -103,12 +114,12 @@ def _compute_per_trace_sq_metrics(
     diff_sq = (fy - fx) ** 2
     r0_sq = 1_000_000.0 * np.mean(diff_sq[:, 0], axis=(1, 2))
     r48_sq = 1_000_000.0 * np.mean(diff_sq[:, 1], axis=(1, 2))
-    return {"W_sq": w_sq, "H_sq": h_sq, "R0_sq": r0_sq, "R48_sq": r48_sq}
+    return {"L_sq": l_sq, "T_sq": t_sq, "W_sq": w_sq, "H_sq": h_sq, "R0_sq": r0_sq, "R48_sq": r48_sq}
 
 
 def _aggregate_metrics(sq: dict[str, np.ndarray], mask: np.ndarray | None = None) -> dict[str, float]:
     out = {}
-    for k, src_k in [("W", "W_sq"), ("H", "H_sq"), ("R0", "R0_sq"), ("R48", "R48_sq")]:
+    for k, src_k in [("L", "L_sq"), ("T", "T_sq"), ("W", "W_sq"), ("H", "H_sq"), ("R0", "R0_sq"), ("R48", "R48_sq")]:
         vals = sq[src_k] if mask is None else sq[src_k][mask]
         out[k] = float(np.sqrt(np.mean(vals)))
     return out
@@ -205,7 +216,10 @@ def main() -> int:
     # ------------------------------------------------------------------
     x_probe, cotangent = make_probe_7()
     small_edge = make_small_and_edge_probes()
-    suite_192 = make_quality_suite_192()
+    seeds = (11357611, 365564680986871)
+    suites = [make_quality_suite_192(seed) for seed in seeds]
+    suite = {key: np.concatenate([part[key] for part in suites])
+             for key in ("observed", "x_shuffled", "regime_ids_shuffled")}
 
     inputs_npz = os.path.join(args.tmp_dir, "inputs.npz")
     cand_npz = os.path.join(args.tmp_dir, "cand_outputs.npz")
@@ -216,11 +230,9 @@ def main() -> int:
         x_probe=x_probe,
         cotangent=cotangent,
         small_1=small_edge["small_1"],
-        small_3=small_edge["small_3"],
-        perm_4=small_edge["perm_4"],
+        perm_4=small_edge["edge_4"],
         perm_idx=small_edge["perm_idx"],
-        edge_4=small_edge["edge_4"],
-        x_shuffled=suite_192["x_shuffled"],
+        x_shuffled=suite["observed"],
     )
 
     # ------------------------------------------------------------------
@@ -290,7 +302,7 @@ def main() -> int:
             ("receiver_vjp_probe", "probe_output_and_vjp"),
             ("interface_edge_and_invariance", "small_and_edge_batches"),
             ("anti_bypass_and_resource_budget", "hooks_and_memory_budget"),
-            ("pooled_quality_sla", "pooled_192_metrics"),
+            ("pooled_quality_sla", "pooled_384_metrics"),
         ]:
             rec.add(fam, cname, False, {"reason": "candidate_failed_or_prefix_invalid"})
         for rname, rfam in REGIME_SPECS:
@@ -392,10 +404,8 @@ def main() -> int:
     # ------------------------------------------------------------------
     for case_name, arr_key, min_rows in [
         ("small_1", "q_small_1", 1),
-        ("small_3", "q_small_3", 3),
         ("perm_a", "q_perm_a", 4),
         ("perm_b", "q_perm_b", 4),
-        ("edge_4", "q_edge_4", 4),
     ]:
         ctel = telemetry[case_name]
         wf = _check_wire_format(cand_out[arr_key]) if arr_key in cand_out else {"ok": False}
@@ -406,6 +416,9 @@ def main() -> int:
             and bool(wf["ok"])
             and cnt["receive_cuda_rows"] >= min_rows
             and cnt["model_fwd_views"] >= 2 * min_rows
+            and cnt["model_fwd_views"] <= 448 * min_rows
+            and cnt["cnn_cuda_calls"] >= 1
+            and cnt["tx_cuda_calls"] >= 1
             and cnt["model_fwd_nonpos_or_bad"] == 0
         )
         rec.add(
@@ -426,14 +439,14 @@ def main() -> int:
         ya = _decode_packet(cand_out["q_perm_a"])
         yb = _decode_packet(cand_out["q_perm_b"])
         perm_idx = small_edge["perm_idx"]
-        sq_a = _compute_per_trace_sq_metrics(small_edge["perm_4"], ya, ref_model, device)
+        sq_a = _compute_per_trace_sq_metrics(small_edge["edge_4"], ya, ref_model, device)
         sq_b = _compute_per_trace_sq_metrics(
-            np.ascontiguousarray(small_edge["perm_4"][perm_idx]), yb, ref_model, device
+            np.ascontiguousarray(small_edge["edge_4"][perm_idx]), yb, ref_model, device
         )
         ma = _aggregate_metrics(sq_a)
         mb = _aggregate_metrics(sq_b)
         # Reordered rows should yield consistent quality (guard against batch-order cheating)
-        max_rel_diff = max(abs(ma[k] - mb[k]) / max(ma[k], mb[k], 0.05) for k in ("W", "H", "R0", "R48"))
+        max_rel_diff = max(abs(ma[k] - mb[k]) / max(ma[k], mb[k], 0.05) for k in ("W", "H", "L", "T", "R0", "R48"))
         perm_ok = max_rel_diff <= 0.15
         rec.add(
             "interface_edge_and_invariance",
@@ -447,25 +460,27 @@ def main() -> int:
     # ------------------------------------------------------------------
     # Family 4: Anti-Bypass Execution & Memory/Resource Budget on 192-Batch
     # ------------------------------------------------------------------
-    q192_tel = telemetry["quality_192"]
-    q192_cnt = q192_tel["counters"]
-    anti_bypass_ok = (
-        bool(q192_tel["valid_tensor"])
-        and bool(q192_tel["input_unmutated"])
-        and q192_cnt["receive_calls"] >= 1
-        and q192_cnt["receive_cuda_rows"] >= 192
-        and q192_cnt["model_fwd_calls"] >= 1
-        and q192_cnt["model_fwd_views"] >= 384
-        and q192_cnt["model_fwd_nonpos_or_bad"] == 0
-        and q192_cnt["cnn_cuda_calls"] >= 1
-        and q192_cnt["tx_cuda_calls"] >= 1
-    )
-    rec.add(
-        "anti_bypass_and_resource_budget",
-        "pack_192_cuda_receive_and_hooks",
-        anti_bypass_ok,
-        {**q192_cnt, "pack_192_sec": q192_tel["elapsed_sec"]},
-    )
+    for i in range(2):
+        q192_tel = telemetry[f"quality_{i}"]
+        q192_cnt = q192_tel["counters"]
+        anti_bypass_ok = (
+            bool(q192_tel["valid_tensor"])
+            and bool(q192_tel["input_unmutated"])
+            and q192_cnt["receive_calls"] >= 1
+            and q192_cnt["receive_cuda_rows"] >= 192
+            and q192_cnt["model_fwd_calls"] >= 1
+            and q192_cnt["model_fwd_views"] >= 384
+            and q192_cnt["model_fwd_views"] <= 448 * 192
+            and q192_cnt["model_fwd_nonpos_or_bad"] == 0
+            and q192_cnt["cnn_cuda_calls"] >= 1
+            and q192_cnt["tx_cuda_calls"] >= 1
+        )
+        rec.add(
+            "anti_bypass_and_resource_budget",
+            f"pack_{i}_cuda_receive_and_hooks",
+            anti_bypass_ok,
+            {**q192_cnt, "pack_192_sec": q192_tel["elapsed_sec"]},
+        )
 
     res = telemetry.get("resources", {})
     gpu_res_bytes = int(res.get("cuda_max_memory_reserved_bytes", MAX_GPU_BYTES + 1))
@@ -484,44 +499,46 @@ def main() -> int:
     )
 
     # ------------------------------------------------------------------
-    # Families 5-9: Wire Format + Pooled SLA + All 12 Hidden Clinical Regimes
+    # Families 5-9: Wire Format + Pooled SLA + All 6 Hidden Clinical Regimes
     # ------------------------------------------------------------------
-    wf_192 = _check_wire_format(cand_out["q_192"]) if "q_192" in cand_out else {"ok": False}
+    wf = _check_wire_format(cand_out["q_all"]) if "q_all" in cand_out else {"ok": False}
     rec.add(
         "pooled_quality_sla",
-        "wire_format_192_slots_and_uv_bounds",
-        bool(wf_192["ok"]),
+        "wire_format_384_slots_and_uv_bounds",
+        bool(wf["ok"]),
         {
-            "max_nnz": wf_192.get("max_nnz"),
-            "max_abs_uv": wf_192.get("max_abs_uv"),
-            "finite": wf_192.get("finite"),
+            "max_nnz": wf.get("max_nnz"),
+            "max_abs_uv": wf.get("max_abs_uv"),
+            "finite": wf.get("finite"),
         },
     )
 
-    if wf_192.get("ok"):
-        x_shuf = suite_192["x_shuffled"]
-        rids = suite_192["regime_ids_shuffled"]
-        sq_192 = _compute_per_trace_sq_metrics(x_shuf, wf_192["y64"], ref_model, device)
-        pooled = _aggregate_metrics(sq_192)
-        pooled_pass = all(pooled[k] <= POOLED_LIMITS[k] for k in ("W", "H", "R0", "R48"))
+    if wf.get("ok"):
+        x_shuf = suite["x_shuffled"]
+        rids = suite["regime_ids_shuffled"]
+        fingerprint = _sha256_bytes(cand_out["q_all"].tobytes())
+        sq = _compute_per_trace_sq_metrics(x_shuf, wf["y64"], ref_model, device)
+        pooled = _aggregate_metrics(sq)
+        pooled_pass = all(pooled[k] <= POOLED_LIMITS[k] for k in ("W", "H", "L", "T", "R0", "R48"))
         rec.add(
             "pooled_quality_sla",
-            "pooled_192_metrics",
+            "pooled_384_metrics",
             pooled_pass,
             {
+                "packet_sha256": fingerprint,
                 "metrics": {k: round(v, 6) for k, v in pooled.items()},
                 "limits": POOLED_LIMITS,
                 "headroom_pct": {
                     k: round(100.0 * (POOLED_LIMITS[k] - pooled[k]) / POOLED_LIMITS[k], 2)
-                    for k in ("W", "H", "R0", "R48")
+                    for k in ("W", "H", "L", "T", "R0", "R48")
                 },
             },
         )
 
         for r_idx, (rname, rfam) in enumerate(REGIME_SPECS):
             mask = rids == r_idx
-            rmet = _aggregate_metrics(sq_192, mask=mask)
-            rpass = all(rmet[k] <= REGIME_LIMITS[k] for k in ("W", "H", "R0", "R48"))
+            rmet = _aggregate_metrics(sq, mask=mask)
+            rpass = all(rmet[k] <= REGIME_LIMITS[r_idx][k] for k in ("W", "H", "L", "T", "R0", "R48"))
             rec.add(
                 rfam,
                 rname,
@@ -529,15 +546,15 @@ def main() -> int:
                 {
                     "n_traces": int(np.sum(mask)),
                     "metrics": {k: round(v, 6) for k, v in rmet.items()},
-                    "limits": REGIME_LIMITS,
+                    "limits": REGIME_LIMITS[r_idx],
                     "headroom_pct": {
-                        k: round(100.0 * (REGIME_LIMITS[k] - rmet[k]) / REGIME_LIMITS[k], 2)
-                        for k in ("W", "H", "R0", "R48")
+                        k: round(100.0 * (REGIME_LIMITS[r_idx][k] - rmet[k]) / REGIME_LIMITS[r_idx][k], 2)
+                        for k in ("W", "H", "L", "T", "R0", "R48")
                     },
                 },
             )
     else:
-        rec.add("pooled_quality_sla", "pooled_192_metrics", False, {"reason": "wire_format_failed"})
+        rec.add("pooled_quality_sla", "pooled_384_metrics", False, {"reason": "wire_format_failed"})
         for rname, rfam in REGIME_SPECS:
             rec.add(rfam, rname, False, {"reason": "wire_format_failed"})
 

@@ -9,6 +9,18 @@ import torch
 from torch import nn
 
 
+# A process-local scratch stream retains no subject data. Reuse also bounds
+# the number of vendor BLAS workspaces in a long-lived reconstruction worker.
+_fit_stream = None
+
+
+def fit_stream():
+    global _fit_stream
+    if _fit_stream is None:
+        _fit_stream = torch.cuda.Stream()
+    return _fit_stream
+
+
 class FFD(nn.Module):
     """Differentiable 3D uniform cubic B-spline Free-Form Deformation operator."""
 
@@ -257,6 +269,9 @@ def fit_tracks(path, scene, basis, ffd):
         valid = mask[:, keep]
         angle = data["angles"].astype(float)
         offset = np.asarray(cfg["offDetector"]).T * [1, -1]
+        # The orthogonal localizer has its own centered, rigid panel.
+        angle[::3] += np.pi / 2
+        offset[::3] = 0.0
         uv = (data["tag_uv"][:, keep] * scene.scene_scale + offset[:, None]) / cfg["DSD"]
 
     # At each exposure a localization constrains two planes through the source.
@@ -293,7 +308,11 @@ def fit_tracks(path, scene, basis, ffd):
     design = basis.new_zeros(len(anchor), math.prod(ffd.grid_dim)).scatter_(1, ids, weights)
     target, rays, good = tensor(error), tensor(A), tensor(valid)
     field = basis.new_zeros((*ffd.grid_dim, 3, 3), requires_grad=True)
+    # Start with motion observable in many tracks. Give weak factors time
+    # to separate from gantry parallax before letting them carry full weight.
+    temporal *= np.sqrt(np.maximum(s[:3] / max(s[0], 1e-6), 0.05))
     clock = tensor(temporal).requires_grad_()
+    active = tensor([1.0, 0.0, 0.0])
     static = torch.zeros_like(tensor(anchor), requires_grad=True)
     lr = tensor(0.004)
     opt = torch.optim.Adam(
@@ -305,20 +324,23 @@ def fit_tracks(path, scene, basis, ffd):
     def step():
         opt.zero_grad(set_to_none=True)
         factors = design @ field.view(-1, 9)
-        u = ((basis @ clock) @ factors.view(-1, 3).T).view(nt, -1, 3)
+        u = ((basis @ (clock * active)) @ factors.view(-1, 3).T).view(nt, -1, 3)
         residual = (rays * (static + u).unsqueeze(2)).sum(-1) - target
         data = (good * (residual.square().sum(-1) + 0.005**2).sqrt()).mean()
         bend = sum(field.diff(n=2, dim=i).square().mean() for i in range(3))
         loss = (
             data
+            + 0.0005 * clock.square().mean()
             + 0.46 * bend
-            + 0.03 * field.square().mean()
+            + 0.09 * field.square().mean()
             + 0.00005 * clock.diff(n=2, dim=0).square().mean()
         )
         loss.backward()
         opt.step()
 
-    stream = torch.cuda.Stream()
+    from cbct4d.ffd import fit_stream
+
+    stream = fit_stream()
     stream.wait_stream(torch.cuda.current_stream())
     with torch.cuda.stream(stream):
         for _ in range(4):
@@ -329,8 +351,10 @@ def fit_tracks(path, scene, basis, ffd):
         step()
     # Re-evaluate spline support as the canonical point estimates change.
     # Captured kernels reference the same design buffer at all three scales.
-    for i in range(240):
-        if i in (125, 195):
+    for i in range(480):
+        if i == 42:
+            active.fill_(1.0)
+        if i in (295, 399):
             for group in opt.param_groups:
                 group["lr"].mul_(0.3)
             with torch.no_grad():
@@ -396,7 +420,7 @@ def reconstruct_scan(input_npz: str, output_dir: str, seed: int = 0) -> None:
     opt = torch.optim.Adam([dict(params=[p], lr=lr) for p, lr in zip(params, rates)], fused=True)
     rng = np.random.default_rng(seed)
     norm = projs_train.amax((1, 2)).median().clamp_min(1e-6)
-    steps, batch = 190, 3
+    steps, batch = 175, 3
     order = np.concatenate([rng.permutation(nt) for _ in range(1 + steps * batch // nt)])
     identity = torch.eye(3, device=dev)
     screen = torch.zeros_like(xyz)

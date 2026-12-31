@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+id=${PWD##*/}
+t=$(realpath "../../tasks/$id")
+./run build
+(cd "$t"; sha256sum environment/* instruction.md task.toml solution/* tests/*) >r2/frozen.sha256
+{
+    cat <<'MD'
+# Anonymous receiver handoff, round 2
+
+The seven public files below define the task. Use the complete acquisition and scoring contract, including the two reference paths, contact-dependent pickup, fragment losses and onset intervals. The supplied driver and instrument are frozen as specified. The smoke fixture only checks the interface. All six losses apply separately to each acquisition population and to the pooled result. Compare full precision values with the published limits. The same Linux peak RSS limit applies to each of the two receiver processes.
+
+SHA-256 digests are relative to the task root.
+
+```
+MD
+    head -7 r2/frozen.sha256
+    echo '```'
+} >PUBLIC-HANDOFF.md
+python3 - <<'PY'
+import secrets
+from pathlib import Path
+p=Path('r2/validation_seed')
+with p.open('x') as f:
+    f.write(str(100000000+secrets.randbelow(900000000))+'\n')
+PY

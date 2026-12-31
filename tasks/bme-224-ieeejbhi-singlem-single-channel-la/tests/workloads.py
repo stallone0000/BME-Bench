@@ -11,19 +11,27 @@ N_SAMPLES = 464
 FS_HZ = 128.0
 
 REGIME_SPECS = [
-    ("R01_posterior_alpha", "rhythmic_oscillatory_eeg"),
-    ("R02_mu_beta_motor", "rhythmic_oscillatory_eeg"),
-    ("R03_nrem_spindle_kc", "rhythmic_oscillatory_eeg"),
-    ("R04_slow_wave_delta", "slow_wave_and_pac_eeg"),
-    ("R05_theta_gamma_pac", "slow_wave_and_pac_eeg"),
-    ("R06_broadband_awake", "slow_wave_and_pac_eeg"),
-    ("R07_erp_erd_ers", "event_related_and_transient_eeg"),
-    ("R08_epileptiform_sw", "event_related_and_transient_eeg"),
-    ("R09_ssvep_switch", "event_related_and_transient_eeg"),
-    ("R10_residual_blink", "residual_artifacts_and_shifts"),
-    ("R11_residual_emg", "residual_artifacts_and_shifts"),
-    ("R12_electrode_pop", "residual_artifacts_and_shifts"),
+    ("R1_rhythms", "oscillations"),
+    ("R2_sleep", "sleep"),
+    ("R3_fast_activity", "fast_activity"),
+    ("R4_evoked_and_spikes", "transients"),
+    ("R5_switch_and_blink", "shifts"),
+    ("R6_muscle_and_contact", "artifacts"),
 ]
+
+
+def acquire(clean, groups, rng):
+    """Simulated intermittent register offset after conditioning."""
+    x = clean.astype(float)
+    for row, g in zip(x, groups):
+        count = rng.choice([[0,1,2], [1,2,4], [1,3,5], [0,2,4], [2,4,5], [3,5,6]][g])
+        for b in rng.choice(6, count, replace=False):
+            width = int(rng.choice([[3,7,12], [2,10,24], [1,5,9], [4,6,19],
+                                    [1,13,21], [2,3,8,16]][g]))
+            start = int(34 + 70*b + rng.integers(0, 35-width))
+            offset = rng.choice([-1,1])*rng.choice([16,32,48])
+            row[start:start+width] += offset
+    return np.ascontiguousarray(x.astype(np.float32))
 
 
 def _bandpass_sos():
@@ -117,18 +125,6 @@ def make_small_and_edge_probes(seed: int = 20260713) -> dict[str, np.ndarray]:
         sos,
         target_rms=16.0,
     )
-    small_3 = _condition_eeg(
-        10.0 * _colored_noise(rng, 3, 1.35, sos)
-        + 10.0 * np.sin(2 * np.pi * rng.uniform(7.0, 14.0, (3, 1)) * t + rng.uniform(0, 2 * np.pi, (3, 1))),
-        sos,
-        target_rms=rng.uniform(12.0, 20.0, (3, 1)),
-    )
-    perm_4 = _condition_eeg(
-        11.0 * _colored_noise(rng, 4, 1.4, sos)
-        + 11.0 * np.sin(2 * np.pi * rng.uniform(6.0, 18.0, (4, 1)) * t + rng.uniform(0, 2 * np.pi, (4, 1))),
-        sos,
-        target_rms=rng.uniform(11.0, 22.0, (4, 1)),
-    )
     perm_idx = np.array([2, 0, 3, 1], dtype=np.int64)
 
     # Edge-4 stress traces:
@@ -163,15 +159,13 @@ def make_small_and_edge_probes(seed: int = 20260713) -> dict[str, np.ndarray]:
     edge_4 = np.ascontiguousarray(np.concatenate([e0, e1, e2, e3], axis=0).astype(np.float32))
     return {
         "small_1": small_1,
-        "small_3": small_3,
-        "perm_4": perm_4,
         "perm_idx": perm_idx,
         "edge_4": edge_4,
     }
 
 
-def make_quality_suite_192(seed: int = 20260719) -> dict[str, np.ndarray | list[str]]:
-    """Build 12 hidden clinical/physical EEG regimes (16 traces each = 192 shuffled)."""
+def make_quality_suite_192(seed: int = 11357611) -> dict[str, np.ndarray | list[str]]:
+    """Build 12 EEG sources paired into 6 acquisition regimes."""
     rng = np.random.default_rng(seed)
     n = 16
     t = np.arange(N_SAMPLES, dtype=np.float64) / FS_HZ
@@ -337,7 +331,9 @@ def make_quality_suite_192(seed: int = 20260719) -> dict[str, np.ndarray | list[
     blocks.append(r12)
 
     x_ordered = np.ascontiguousarray(np.concatenate(blocks, axis=0).astype(np.float32))
-    regime_ids_ordered = np.repeat(np.arange(len(REGIME_SPECS), dtype=np.int64), n)
+    regime_ids_ordered = np.repeat(np.arange(len(REGIME_SPECS), dtype=np.int64), 2*n)
+    x_ordered += rng.normal(0, 0.035, x_ordered.shape).astype(np.float32)
+    observed = acquire(x_ordered, regime_ids_ordered, rng)
 
     # Verify positive D denominator on every trace
     c64 = scipy.fft.dct(x_ordered.astype(np.float64), type=2, norm="ortho", axis=-1)
@@ -350,6 +346,7 @@ def make_quality_suite_192(seed: int = 20260719) -> dict[str, np.ndarray | list[
 
     return {
         "x_shuffled": x_shuffled,
+        "observed": np.ascontiguousarray(observed[perm]),
         "regime_ids_shuffled": regime_ids_shuffled,
         "perm": perm,
     }

@@ -1,0 +1,20 @@
+python3 - <<'PY'
+from pathlib import Path
+p=Path('spatial.py')
+s=p.read_text()
+s=s.replace('        rows = np.arange(channels)[:, None]\\n','        rows = np.arange(channels)[:, None]\\n        delay_groups = [(delay, np.flatnonzero(lag == delay)) for delay in np.unique(lag)]\\n')
+s=s.replace('            for delay in np.unique(lag):\\n                take = np.flatnonzero(lag == delay)','            for delay, take in delay_groups:')
+s=s.replace('def solve(g, a, weight, reference, design=None, normal=None):','def solve(g, a, weight, design=None, normal=None):')
+s=s.replace('solve(g, a, weight, x)','solve(g, a, weight)').replace('solve(g, a, weight, reference, design, normal)','solve(g, a, weight, design, normal)').replace('solve(g, a, weight, reference)','solve(g, a, weight)')
+p.write_text(s)
+PY
+python3 smoke.py
+python3 - <<'PY'
+from pathlib import Path
+for name in ('spatial','codec'):
+    initial=Path('/tmp/'+name+'.orig').read_bytes()
+    current=Path(name+'.py').read_bytes()
+    for split, segment in ((b'    # BEGIN EDIT\\n',0),(b'    # END EDIT\\n',1)):
+        assert initial.split(split)[segment] == current.split(split)[segment]
+    print(name, 'edit boundaries verified')
+PY

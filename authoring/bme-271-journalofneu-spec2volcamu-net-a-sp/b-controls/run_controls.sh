@@ -7,8 +7,8 @@ IMG="bmebench-b-bme-271-journalofneu-spec2volcamu-net-a-sp:verify"
 
 mkdir -p "$CTRL_DIR/out"
 
-for name in nop standalone_bypass decoupled_naive strong_competent_baseline strong_shift_no_coh blind_ref; do
-    echo "=== Running control: $name ==="
+for name in nop standalone_bypass decoupled_naive strong_competent_baseline strong_shift_no_coh good_restore_naive_calibrate; do
+    echo "=== Running wrong control: $name ==="
     OUT="$CTRL_DIR/out/$name"
     rm -rf "$OUT"
     mkdir -p "$OUT"
@@ -30,6 +30,8 @@ if 'pooled' in d.get('summary', {}):
     mh = d['summary']['max_regime_headroom_pct']
     for k in ['source','volume','structure','active','quiet']:
         print(f'    {k:10s}: pooled={p[k]:.4f} ({h[k]:+5.1f}%) | max_reg={mr[k]:.4f} ({mh[k]:+5.1f}%)')
+    n_fail_reg = sum(1 for c in d['cases'] if c['id'].startswith('R') and not c['passed'])
+    print(f'    failed_regimes={n_fail_reg}/12')
 else:
     for c in d['cases']:
         if not c['passed']:

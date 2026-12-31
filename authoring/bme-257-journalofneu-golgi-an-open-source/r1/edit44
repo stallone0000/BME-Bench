@@ -1,0 +1,13 @@
+cp /tmp/inverse_reliability.py inverse.py
+python3 - <<'PY'
+from pathlib import Path
+p=Path('inverse.py')
+s=p.read_text()
+s=s.replace('from itertools import combinations_with_replacement\\n\\n','')
+s=s[:s.index('    def search_mix(')]+s[s.index('    def normal_equations('):]
+s=s.replace('        # An entirely unobserved sweep can absorb the zero-sum constraint.\\n        offset = np.where(np.all(mass > 0, axis=1, keepdims=True), offset, mean)\\n','')
+s=s.replace('            if np.all(mass > 0):','            if inverse.sum() > 0:')
+p.write_text(s)
+PY
+sed -e '/mm,gg,state=calibrate/c\\    from inverse import ThresholdFit\\n    fit = ThresholdFit(study, bank=bank, offsets=offsets)\\n    fit.mix = np.tile([.07,.07,.79,.07],(e,1))\\n    state=fit.fit()\\n    mm,gg=fit.mix,fit.gain' /tmp/check_cuff_debug.py > /tmp/check_cuff_start.py
+OPENBLAS_NUM_THREADS=2 python3 -u /tmp/check_cuff_start.py

@@ -1,26 +1,29 @@
 #!/usr/bin/env bash
 set -u
 
-mkdir -p /logs/verifier
-
-cleanup() {
-    rm -rf /tmp/bme239_verify_* 2>/dev/null || true
-}
-trap cleanup EXIT
-
-export PYTHONDONTWRITEBYTECODE=1
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
+export PYTHONDONTWRITEBYTECODE=1
 
-if ! python3 -B /tests/verify.py; then
-    if [ ! -f /logs/verifier/reward.txt ]; then
-        echo "0.0" > /logs/verifier/reward.txt
-    fi
-    if [ ! -f /logs/verifier/results.json ]; then
-        printf '{"counts":{"total":1,"pass":0,"fail":1},"families":{"runtime":{"total":1,"pass":0,"fail":1}},"cases":[{"family":"runtime","name":"verifier_crash","passed":false,"detail":"verify.py exited non-zero"}]}\n' > /logs/verifier/results.json
-    fi
+LOG_DIR="${BME_VERIFIER_LOG_DIR:-/logs/verifier}"
+mkdir -p "$LOG_DIR"
+
+cleanup() {
+    # Ensure no orphaned worker processes linger
+    pkill -P $$ 2>/dev/null || true
+}
+trap cleanup EXIT
+
+python3 /tests/verify.py
+rc=$?
+
+if [ ! -f "$LOG_DIR/reward.txt" ] || [ ! -f "$LOG_DIR/results.json" ]; then
+    echo "0.0" > "$LOG_DIR/reward.txt"
+    cat > "$LOG_DIR/results.json" <<EOF
+{"counts": {"total": 1, "pass": 0, "fail": 1}, "families": {"execution": {"total": 1, "pass": 0, "fail": 1}}, "cases": [{"family": "execution", "name": "grader_fallback", "passed": false, "detail": {"exit_code": $rc}}], "reward": 0.0}
+EOF
 fi
 
 exit 0

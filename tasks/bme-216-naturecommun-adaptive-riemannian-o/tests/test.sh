@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-set -u -o pipefail
+set -u
 
-mkdir -p /logs/verifier
+LOG_DIR="/logs/verifier"
+mkdir -p "$LOG_DIR"
 
-TMP_WORK="$(mktemp -d /tmp/verify_bme216.XXXXXX)"
+TMP_DIR="$(mktemp -d /tmp/bme_verify.XXXXXX)"
 cleanup() {
-    rm -rf "$TMP_WORK"
+  rm -rf "$TMP_DIR"
 }
 trap cleanup EXIT
 
@@ -14,25 +15,34 @@ export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
-export VERIFY_WORKSPACE="/workspace"
-export VERIFY_RESULTS_PATH="/logs/verifier/results.json"
-export VERIFY_REWARD_PATH="/logs/verifier/reward.txt"
+export BM_WORKSPACE="/workspace"
+export BM_LOG_DIR="$LOG_DIR"
 
-# Run isolated verifier subprocess with hard 540s wall timeout inside 600s Harbor budget
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 set +e
-timeout --signal=TERM --kill-after=15 540 python3 -u /tests/verify_bme216.py
+timeout --signal=TERM --kill-after=15 540 python3 "${SCRIPT_DIR}/hidden_grader.py"
 RC=$?
 set -e
 
-if [[ $RC -ne 0 || ! -f "$VERIFY_RESULTS_PATH" || ! -f "$VERIFY_REWARD_PATH" ]]; then
-    cat > "$VERIFY_RESULTS_PATH" <<EOF
+if [ ! -f "${LOG_DIR}/reward.txt" ] || [ ! -f "${LOG_DIR}/results.json" ]; then
+  REASON="grader_exited_without_output_rc_${RC}"
+  if [ "$RC" -eq 124 ] || [ "$RC" -eq 137 ]; then
+    REASON="verifier_timeout_540s_rc_${RC}"
+  fi
+  cat > "${LOG_DIR}/results.json" <<EOF
 {
   "counts": {"total": 1, "pass": 0, "fail": 1},
-  "families": {"F00_runner": {"total": 1, "pass": 0, "fail": 1, "passed": false}},
-  "cases": [{"family": "F00_runner", "name": "verifier_exit", "passed": false, "detail": {"exit_code": $RC}}]
+  "reward": 0.0,
+  "families": {
+    "runtime_safety": {"total": 1, "pass": 0, "fail": 1}
+  },
+  "cases": [
+    {"name": "verifier_execution", "family": "runtime_safety", "pass": false, "detail": "${REASON}"}
+  ]
 }
 EOF
-    echo "0.0" > "$VERIFY_REWARD_PATH"
+  printf '0.0\n' > "${LOG_DIR}/reward.txt"
 fi
 
 exit 0

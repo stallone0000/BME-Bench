@@ -113,6 +113,6 @@ class PairwiseLegendreBias(nn.Module):
         joint = np.concatenate([xyz, poles], axis=0)
         c = len(xyz)
         with torch.no_grad():
-            out = self(torch.as_tensor(joint, dtype=torch.float32)[None])[0, :c, c:].detach().cpu().numpy().astype(np.float64)
+            out = self.forward(torch.as_tensor(joint, dtype=torch.float32).unsqueeze(0))[0, :c, c:].detach().cpu().numpy().astype(np.float64)
         out = out - out.mean(axis=0, keepdims=True)
         return out / out.std(axis=0, ddof=0, keepdims=True)

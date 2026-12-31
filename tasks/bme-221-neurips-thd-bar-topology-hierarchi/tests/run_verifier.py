@@ -1,4 +1,4 @@
-"""Blind independent verifier for streaming multiscale scalp EEG recovery."""
+"""Packet verifier for streaming multiscale scalp EEG recovery."""
 
 import copy
 import hashlib
@@ -42,7 +42,7 @@ from workloads import (
 WORKSPACE = "/workspace"
 LOG_DIR = "/logs/verifier"
 MEM_LIMIT_KIB = 3_145_728  # 3 GiB
-SCORED_SEED_BASE = 2026072100
+SCORED_SEED_BASE = 33481701
 
 
 def _read_exact(fd, n):
@@ -206,10 +206,6 @@ def score_recording(frames, truth, preds, decoder):
     I_cnt = 0
     F_sum = 0.0
     F_cnt = 0
-    O_sum = 0.0
-    O_cnt = 0
-
-    run_start = [None, None, None]
 
     for t in range(T):
         fr = frames[t]
@@ -230,13 +226,13 @@ def score_recording(frames, truth, preds, decoder):
             chans = S2_CHANS[g_idx]
             R[chans] = E[chans] - E[chans].mean(axis=0, keepdims=True)
         for c in tr["pres_idx"]:
+            if not tr["changed"][c]:
+                continue
             L_sum += float(np.sum(R[c] ** 2)) / 2.0
             L_cnt += 1
 
         B = np.sqrt(C[:, 0::2] ** 2 + C[:, 1::2] ** 2)
         root_t = int(nodes[0])
-        C_paths = C_sub + contribs[0, root_t][None, :]
-        B_paths = np.sqrt(C_paths[:, 0::2] ** 2 + C_paths[:, 1::2] ** 2)
 
         lp = fr["local_p"]
         zp = fr["zone_p"]
@@ -247,22 +243,23 @@ def score_recording(frames, truth, preds, decoder):
                     W_sum += float(np.sum((D[c] - C[c]) ** 2)) / 2.0
                     A_sum += float(np.sum((A[c] - B[c]) ** 2)) / 2.0
             else:
-                z_prev = tr["prev_zones"][k]
-                Q = zp[k, root_t, z_prev, :]
-                for c in ZONE_CHANS[k]:
-                    _, _v1, v2, v3, v4 = ELEC_ANC[c]
-                    w = (
-                        Q[:, None, None, None]
-                        * lp[v2 - 4][:, :, None, None]
-                        * lp[v3 - 4][None, :, :, None]
-                        * lp[v4 - 4][None, None, :, :]
-                    ).reshape(625)
-                    w_err = np.sum((D[c][None, :] - C_paths) ** 2, axis=1) / 2.0
-                    a_err = np.sum((A[c][None, :] - B_paths) ** 2, axis=1) / 2.0
-                    W_sum += float(np.dot(w, w_err))
-                    A_sum += float(np.dot(w, a_err))
+                roots = [(root_t, 1.)] if M else enumerate(fr["global_p"][tr["prev_root"]])
+                channels = ZONE_CHANS[k]
+                _, _, a, b, c = ELEC_ANC[channels].T
+                cond = (lp[a-4,:,:,None,None] * lp[b-4,None,:,:,None]
+                        * lp[c-4,None,None,:,:])
+                for root, wr in roots:
+                    Q = zp[k, root, tr["prev_zones"][k]]
+                    w = (Q[None,:,None,None,None]*cond).reshape(len(c),625)
+                    paths = C_sub + contribs[0,root]
+                    bands = np.linalg.norm(paths.reshape(625,3,2),axis=2)
+                    def risk(y, x):
+                        return (np.sum(y*y) + np.sum(w @ np.sum(x*x,axis=1))
+                                - 2*np.sum(y*(w @ x))) * .5
+                    W_sum += wr*risk(D[channels],paths)
+                    A_sum += wr*risk(A[channels],bands)
 
-        for v in range(4, 142):
+        for v in np.unique(ELEC_ANC[tr["pres_idx"], 2:]):
             par_val = int(nodes[PARENTS[v]])
             usual = int(np.argmax(lp[v - 4, par_val, :]))
             tv = int(nodes[v])
@@ -275,36 +272,13 @@ def score_recording(frames, truth, preds, decoder):
                 F_sum += brier
                 F_cnt += 1
 
-        for k in range(3):
-            if z_miss[k]:
-                if run_start[k] is None:
-                    run_start[k] = t
-                t0 = run_start[k]
-                z_start = 0 if t0 == 0 else int(truth[t0 - 1]["nodes"][1 + k])
-                q = np.zeros(5, dtype=np.float64)
-                q[z_start] = 1.0
-                for tau in range(t0, t + 1):
-                    if tau == t and M == 0:
-                        pr = 0 if t == 0 else int(truth[t - 1]["nodes"][0])
-                        wr = frames[t]["global_p"][pr, :]
-                        mat = np.tensordot(wr, frames[t]["zone_p"][k], axes=([0], [0]))
-                    else:
-                        rt = int(truth[tau]["nodes"][0])
-                        mat = frames[tau]["zone_p"][k, rt, :, :]
-                    q = q @ mat
-                pk = P[1 + k]
-                O_sum += float(1.0 + np.dot(pk, pk) - 2.0 * np.dot(q, pk))
-                O_cnt += 1
-            else:
-                run_start[k] = None
-
+    assert L_cnt and I_cnt and F_cnt
     return {
-        "W": W_sum / (T * 90),
-        "L": L_sum / max(L_cnt, 1),
-        "A": A_sum / (T * 90),
+        "W": np.sqrt(W_sum / (T * 90)),
+        "L": L_sum / L_cnt,
+        "A": np.sqrt(A_sum / (T * 90)),
         "I": I_sum / max(I_cnt, 1),
         "F": F_sum / max(F_cnt, 1),
-        "O": O_sum / max(O_cnt, 1),
     }
 
 
@@ -563,7 +537,7 @@ def run_all():
             record(f3, pname, False, "Skipped due to earlier worker failure")
 
     # ------------------------------------------------------------------
-    # Families 4..7: 96-Recording Scored Suite (4 Regimes x 24 Recordings)
+    # Families 4..7: Scored suite
     # ------------------------------------------------------------------
     regime_families = {
         "Drift": "F4_regime_drift",
@@ -605,13 +579,13 @@ def run_all():
                     record(fam, f"{regime.lower()}_physical_checks", phys_ok, phys_err)
                     if not phys_ok:
                         scored_ok = False
-                        for ax in ("W", "L", "A", "I", "F", "O"):
+                        for ax in ("W", "L", "A", "I", "F"):
                             record(fam, f"{regime.lower()}_{ax}", False, "Skipped due to physical violation")
                         continue
 
                     mean_loss = {
                         ax: float(np.mean([rl[ax] for rl in rec_losses]))
-                        for ax in ("W", "L", "A", "I", "F", "O")
+                        for ax in ("W", "L", "A", "I", "F")
                     }
                     regime_scores[regime] = mean_loss
                     families[fam]["details"] = {
@@ -619,10 +593,10 @@ def run_all():
                         "ceiling": CEILINGS[regime],
                         "headroom_pct": {
                             ax: round((CEILINGS[regime][ax] - mean_loss[ax]) / CEILINGS[regime][ax] * 100.0, 2)
-                            for ax in ("W", "L", "A", "I", "F", "O")
+                            for ax in ("W", "L", "A", "I", "F")
                         },
                     }
-                    for ax in ("W", "L", "A", "I", "F", "O"):
+                    for ax in ("W", "L", "A", "I", "F"):
                         val = mean_loss[ax]
                         ceil = CEILINGS[regime][ax]
                         hr = (ceil - val) / ceil * 100.0
@@ -639,7 +613,7 @@ def run_all():
                     stdout_all_silent = False
                     stdout_msgs.append(f"scored_worker stdout ({len(out_b)}B): {out_b[:120]!r}")
                 if rc != 0:
-                    scored_ok = False
+                    raise RuntimeError(f"receiver exited {rc}")
         except Exception as exc:
             scored_ok = False
             record("F7_regime_combined_and_pooled", "scored_suite_execution", False, f"{type(exc).__name__}: {exc}")
@@ -654,17 +628,17 @@ def run_all():
     if scored_ok and len(regime_scores) == 4:
         pooled = {
             ax: float(np.mean([regime_scores[r][ax] for r in REGIMES]))
-            for ax in ("W", "L", "A", "I", "F", "O")
+            for ax in ("W", "L", "A", "I", "F")
         }
         families[f7].setdefault("details", {})["pooled"] = {
             "mean": pooled,
             "ceiling": CEILINGS["Pooled"],
             "headroom_pct": {
                 ax: round((CEILINGS["Pooled"][ax] - pooled[ax]) / CEILINGS["Pooled"][ax] * 100.0, 2)
-                for ax in ("W", "L", "A", "I", "F", "O")
+                for ax in ("W", "L", "A", "I", "F")
             },
         }
-        for ax in ("W", "L", "A", "I", "F", "O"):
+        for ax in ("W", "L", "A", "I", "F"):
             val = pooled[ax]
             ceil = CEILINGS["Pooled"][ax]
             hr = (ceil - val) / ceil * 100.0
@@ -676,7 +650,7 @@ def run_all():
                 metrics={"value": val, "ceiling": ceil, "headroom_pct": hr},
             )
     else:
-        for ax in ("W", "L", "A", "I", "F", "O"):
+        for ax in ("W", "L", "A", "I", "F"):
             record(f7, f"pooled_{ax}", False, "Incomplete regime results")
 
     # ------------------------------------------------------------------

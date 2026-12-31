@@ -1,6 +1,6 @@
 #!/bin/bash
+# Two switched profiles, joint HMM, gain/timing refit and AR posterior.
+# Use the population mean contact sensitivity for all electrodes.
 set -eu
-# Estimate the pickup once from available-pair PCA. Keep joint clock and
-# range inference, contact smoothing, source estimation and propagation.
-sed -i '/# Editable receiver starts here/q' circuit.py
-sed '/^        # Fit electrode-specific/,/^        G,b,cross,obs,energy = project(fields,w)/c\        G,b,cross,obs,energy = project(fields,w)' /solution/receiver.inc >> circuit.py
+/solution/solve.sh
+sed -i 's/beta = np.clip(beta+step,.6,1.2)/beta = np.full((4,16),.9)/; s/(rhs-cor\*step)\/norms/rhs\/norms/' circuit.py

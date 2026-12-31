@@ -1,0 +1,540 @@
+{
+  "counts": {
+    "total": 26,
+    "pass": 26,
+    "fail": 0
+  },
+  "families": {
+    "integrity_and_immutability": {
+      "total": 8,
+      "pass": 8,
+      "fail": 0
+    },
+    "receiver_vjp_probe": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "interface_edge_and_invariance": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "anti_bypass_and_resource_budget": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "pooled_quality_sla": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "oscillations": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "sleep": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "fast_activity": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "transients": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "shifts": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "artifacts": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_immutability",
+      "name": "file_LICENSE",
+      "passed": true,
+      "details": {
+        "size": 1070,
+        "expected_size": 1070,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "file_CONTRACT.md",
+      "passed": true,
+      "details": {
+        "size": 8811,
+        "expected_size": 8811,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "file_smoke.py",
+      "passed": true,
+      "details": {
+        "size": 571,
+        "expected_size": 571,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "file_weights.bin",
+      "passed": true,
+      "details": {
+        "size": 13086916,
+        "expected_size": 13086916,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "prefix_model.py",
+      "passed": true,
+      "details": {
+        "total_size": 12640,
+        "prefix_len": 12357,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "prefix_adapter.py",
+      "passed": true,
+      "details": {
+        "total_size": 9355,
+        "prefix_len": 2737,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "candidate_subprocess_clean",
+      "passed": true,
+      "details": {
+        "returncode": 0,
+        "timeout": false,
+        "error": null,
+        "stderr_tail": ""
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "runtime_state_and_settings_preserved",
+      "passed": true,
+      "details": {
+        "init_model": {
+          "is_eval": true,
+          "mask_prob_zero": true,
+          "all_params_cuda": true,
+          "all_params_fp32": true,
+          "all_params_frozen": true,
+          "weights_exact_match": true
+        },
+        "post_model": {
+          "is_eval": true,
+          "mask_prob_zero": true,
+          "all_params_frozen": true,
+          "weights_exact_match": true
+        },
+        "init_settings": {
+          "deterministic": true,
+          "default_dtype": "torch.float32",
+          "num_threads": 2,
+          "allow_tf32_matmul": false,
+          "allow_tf32_cudnn": true
+        },
+        "post_settings": {
+          "deterministic": true,
+          "default_dtype": "torch.float32",
+          "num_threads": 2,
+          "allow_tf32_matmul": false,
+          "allow_tf32_cudnn": true
+        }
+      }
+    },
+    {
+      "family": "receiver_vjp_probe",
+      "name": "probe_7_forward_match",
+      "passed": true,
+      "details": {
+        "max_abs_err": 0.0,
+        "max_err_over_tol": 0.0
+      }
+    },
+    {
+      "family": "receiver_vjp_probe",
+      "name": "probe_7_vjp_match",
+      "passed": true,
+      "details": {
+        "max_abs_err": 1.862645149230957e-09,
+        "max_err_over_tol": 8.867319752333205e-05
+      }
+    },
+    {
+      "family": "receiver_vjp_probe",
+      "name": "probe_7_cuda_forward_hooks",
+      "passed": true,
+      "details": {
+        "receive_calls": 1,
+        "receive_cuda_rows": 7,
+        "model_fwd_calls": 1,
+        "model_fwd_views": 14,
+        "model_fwd_nonpos_or_bad": 0,
+        "cnn_cuda_calls": 1,
+        "tx_cuda_calls": 1
+      }
+    },
+    {
+      "family": "interface_edge_and_invariance",
+      "name": "batch_small_1_wire_and_hooks",
+      "passed": true,
+      "details": {
+        "max_nnz": 164,
+        "max_abs_uv": 49.63615364587681,
+        "input_unmutated": true,
+        "receive_cuda_rows": 207,
+        "model_fwd_views": 414
+      }
+    },
+    {
+      "family": "interface_edge_and_invariance",
+      "name": "batch_perm_a_wire_and_hooks",
+      "passed": true,
+      "details": {
+        "max_nnz": 164,
+        "max_abs_uv": 99.94918989182736,
+        "input_unmutated": true,
+        "receive_cuda_rows": 828,
+        "model_fwd_views": 1656
+      }
+    },
+    {
+      "family": "interface_edge_and_invariance",
+      "name": "batch_perm_b_wire_and_hooks",
+      "passed": true,
+      "details": {
+        "max_nnz": 164,
+        "max_abs_uv": 99.94918989182736,
+        "input_unmutated": true,
+        "receive_cuda_rows": 828,
+        "model_fwd_views": 1656
+      }
+    },
+    {
+      "family": "interface_edge_and_invariance",
+      "name": "permutation_invariance_consistency",
+      "passed": true,
+      "details": {
+        "metrics_orig": {
+          "L": 0.0967211583351343,
+          "T": 1.6237115137619602,
+          "W": 0.5742100450074887,
+          "H": 1.1461589966918848,
+          "R0": 2.759332459476304,
+          "R48": 2.4754402905347423
+        },
+        "metrics_perm": {
+          "L": 0.09672115833513431,
+          "T": 1.6237115137619602,
+          "W": 0.5742100450074887,
+          "H": 1.1461589966918848,
+          "R0": 2.759332459476304,
+          "R48": 2.4754402905347423
+        },
+        "max_rel_diff": 1.4348244010610965e-16
+      }
+    },
+    {
+      "family": "anti_bypass_and_resource_budget",
+      "name": "pack_0_cuda_receive_and_hooks",
+      "passed": true,
+      "details": {
+        "receive_calls": 207,
+        "receive_cuda_rows": 39744,
+        "model_fwd_calls": 207,
+        "model_fwd_views": 79488,
+        "model_fwd_nonpos_or_bad": 0,
+        "cnn_cuda_calls": 207,
+        "tx_cuda_calls": 207,
+        "pack_192_sec": 20.552020128816366
+      }
+    },
+    {
+      "family": "anti_bypass_and_resource_budget",
+      "name": "pack_1_cuda_receive_and_hooks",
+      "passed": true,
+      "details": {
+        "receive_calls": 207,
+        "receive_cuda_rows": 39744,
+        "model_fwd_calls": 207,
+        "model_fwd_views": 79488,
+        "model_fwd_nonpos_or_bad": 0,
+        "cnn_cuda_calls": 207,
+        "tx_cuda_calls": 207,
+        "pack_192_sec": 20.090534257236868
+      }
+    },
+    {
+      "family": "anti_bypass_and_resource_budget",
+      "name": "memory_budget_gpu_2gib_total_3gib",
+      "passed": true,
+      "details": {
+        "gpu_reserved_mib": 840.0,
+        "gpu_limit_mib": 2048.0,
+        "total_rss_mib": 2333.41,
+        "total_limit_mib": 3072.0
+      }
+    },
+    {
+      "family": "pooled_quality_sla",
+      "name": "wire_format_384_slots_and_uv_bounds",
+      "passed": true,
+      "details": {
+        "max_nnz": 164,
+        "max_abs_uv": 93.82709039336314,
+        "finite": true
+      }
+    },
+    {
+      "family": "pooled_quality_sla",
+      "name": "pooled_384_metrics",
+      "passed": true,
+      "details": {
+        "packet_sha256": "1b897efb24e02b78a2ea21ea845c06d5ccc5fa33e228833074fc5c823353ee7d",
+        "metrics": {
+          "L": 0.094097,
+          "T": 1.571274,
+          "W": 0.597416,
+          "H": 1.157969,
+          "R0": 0.091545,
+          "R48": 0.091383
+        },
+        "limits": {
+          "W": 0.731,
+          "H": 1.425,
+          "L": 0.117,
+          "T": 1.92,
+          "R0": 0.114,
+          "R48": 0.114
+        },
+        "headroom_pct": {
+          "W": 18.27,
+          "H": 18.74,
+          "L": 19.57,
+          "T": 18.16,
+          "R0": 19.7,
+          "R48": 19.84
+        }
+      }
+    },
+    {
+      "family": "oscillations",
+      "name": "R1_rhythms",
+      "passed": true,
+      "details": {
+        "n_traces": 64,
+        "metrics": {
+          "L": 0.091923,
+          "T": 1.54734,
+          "W": 0.571569,
+          "H": 1.145066,
+          "R0": 0.086888,
+          "R48": 0.08696
+        },
+        "limits": {
+          "W": 0.726,
+          "H": 1.43,
+          "L": 0.12,
+          "T": 1.92,
+          "R0": 0.115,
+          "R48": 0.113
+        },
+        "headroom_pct": {
+          "W": 21.27,
+          "H": 19.93,
+          "L": 23.4,
+          "T": 19.41,
+          "R0": 24.45,
+          "R48": 23.04
+        }
+      }
+    },
+    {
+      "family": "sleep",
+      "name": "R2_sleep",
+      "passed": true,
+      "details": {
+        "n_traces": 64,
+        "metrics": {
+          "L": 0.085381,
+          "T": 1.537318,
+          "W": 0.539066,
+          "H": 1.130565,
+          "R0": 0.087562,
+          "R48": 0.086311
+        },
+        "limits": {
+          "W": 0.68,
+          "H": 1.4,
+          "L": 0.108,
+          "T": 1.9,
+          "R0": 0.109,
+          "R48": 0.109
+        },
+        "headroom_pct": {
+          "W": 20.73,
+          "H": 19.25,
+          "L": 20.94,
+          "T": 19.09,
+          "R0": 19.67,
+          "R48": 20.82
+        }
+      }
+    },
+    {
+      "family": "fast_activity",
+      "name": "R3_fast_activity",
+      "passed": true,
+      "details": {
+        "n_traces": 64,
+        "metrics": {
+          "L": 0.096792,
+          "T": 1.599576,
+          "W": 0.658502,
+          "H": 1.189112,
+          "R0": 0.094344,
+          "R48": 0.095957
+        },
+        "limits": {
+          "W": 0.79,
+          "H": 1.47,
+          "L": 0.124,
+          "T": 1.97,
+          "R0": 0.121,
+          "R48": 0.12
+        },
+        "headroom_pct": {
+          "W": 16.65,
+          "H": 19.11,
+          "L": 21.94,
+          "T": 18.8,
+          "R0": 22.03,
+          "R48": 20.04
+        }
+      }
+    },
+    {
+      "family": "transients",
+      "name": "R4_evoked_and_spikes",
+      "passed": true,
+      "details": {
+        "n_traces": 64,
+        "metrics": {
+          "L": 0.08618,
+          "T": 1.516376,
+          "W": 0.554307,
+          "H": 1.137455,
+          "R0": 0.088231,
+          "R48": 0.087822
+        },
+        "limits": {
+          "W": 0.7,
+          "H": 1.43,
+          "L": 0.109,
+          "T": 1.92,
+          "R0": 0.11,
+          "R48": 0.11
+        },
+        "headroom_pct": {
+          "W": 20.81,
+          "H": 20.46,
+          "L": 20.94,
+          "T": 21.02,
+          "R0": 19.79,
+          "R48": 20.16
+        }
+      }
+    },
+    {
+      "family": "shifts",
+      "name": "R5_switch_and_blink",
+      "passed": true,
+      "details": {
+        "n_traces": 64,
+        "metrics": {
+          "L": 0.098346,
+          "T": 1.572661,
+          "W": 0.607688,
+          "H": 1.162715,
+          "R0": 0.094476,
+          "R48": 0.093215
+        },
+        "limits": {
+          "W": 0.777,
+          "H": 1.46,
+          "L": 0.122,
+          "T": 1.98,
+          "R0": 0.121,
+          "R48": 0.119
+        },
+        "headroom_pct": {
+          "W": 21.79,
+          "H": 20.36,
+          "L": 19.39,
+          "T": 20.57,
+          "R0": 21.92,
+          "R48": 21.67
+        }
+      }
+    },
+    {
+      "family": "artifacts",
+      "name": "R6_muscle_and_contact",
+      "passed": true,
+      "details": {
+        "n_traces": 64,
+        "metrics": {
+          "L": 0.104491,
+          "T": 1.650608,
+          "W": 0.643418,
+          "H": 1.181652,
+          "R0": 0.097238,
+          "R48": 0.097387
+        },
+        "limits": {
+          "W": 0.815,
+          "H": 1.48,
+          "L": 0.122,
+          "T": 2.02,
+          "R0": 0.122,
+          "R48": 0.124
+        },
+        "headroom_pct": {
+          "W": 21.05,
+          "H": 20.16,
+          "L": 14.35,
+          "T": 18.29,
+          "R0": 20.3,
+          "R48": 21.46
+        }
+      }
+    }
+  ],
+  "elapsed_sec": 89.154
+}

@@ -11,6 +11,7 @@ docker build -t "${IMG}" "${TASK_DIR}/environment"
 
 for ctrl in \
   ctrl2_standalone_bypass \
+  ctrl2b_dummy_forward_ignore_response \
   ctrl3_decoupled_nomem \
   ctrl4_strong_competent_hint \
   ctrl5_round1_winning_strategy \

@@ -1,0 +1,48 @@
+{
+  "task_id": "bme-208-neurips-spera-spherical-prior-eeg",
+  "gate_mode": "sol62_medium_x1",
+  "round": 2,
+  "updated_utc": "2026-12-31T07:57:57+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-208-neurips-spera-sp-r2-a1-1798702007/bme-208-neurips-spera-spherical__EVw9oMy",
+      "reward": 0.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": false,
+      "turns": 41,
+      "verifier_summary": "      \"relation\": {\n          \"score\": 0.184457,\n          \"ceiling\": 0.243,\n          \"headroom_pct\": 24.09,\n          \"passed\": true\n        },\n        \"power\": {\n          \"score\": 0.610614,\n          \"ceiling\": 0.833,\n          \"headroom_pct\": 26.7,\n          \"passed\": true\n        },\n        \"clock\": {\n          \"score\": 0.28979,\n          \"ceiling\": 0.544,\n          \"headroom_pct\": 46.73,\n          \"passed\": true\n        },\n        \"contact\": {\n          \"score\": 0.501086,\n          \"ceiling\": 0.733,\n          \"headroom_pct\": 31.64,\n          \"passed\": true\n        }\n      }\n    }\n  }\n}\n",
+      "command_executions": 30,
+      "reasoning_output_tokens": 4883,
+      "elapsed_sec": 514.07,
+      "job_name": "bme-sol-bme-208-neurips-spera-sp-r2-a1-1798702007",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 2,
+      "invalidated_by_c_final": true
+    },
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-208-neurips-spera-sp-r2-a1-1798703423/bme-208-neurips-spera-spherical__n2ujycv",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 34,
+      "verifier_summary": "    \"relation\": {\n          \"score\": 0.184809,\n          \"ceiling\": 0.243,\n          \"headroom_pct\": 23.95,\n          \"passed\": true\n        },\n        \"power\": {\n          \"score\": 0.617572,\n          \"ceiling\": 0.833,\n          \"headroom_pct\": 25.86,\n          \"passed\": true\n        },\n        \"clock\": {\n          \"score\": 0.289753,\n          \"ceiling\": 0.544,\n          \"headroom_pct\": 46.74,\n          \"passed\": true\n        },\n        \"contact\": {\n          \"score\": 0.501075,\n          \"ceiling\": 0.733,\n          \"headroom_pct\": 31.64,\n          \"passed\": true\n        }\n      }\n    }\n  }\n}\n",
+      "command_executions": 26,
+      "reasoning_output_tokens": 5024,
+      "solve_postmortem": "Total completed items: 4 agent messages, 13 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and inspect the EEG modules, then implement the packet outputs and run the requested CPU smoke check.\n[msg 2] The acquisition model calls for tracking baseline memory by electrode, alongside the three possible routes. I’ll score each route, offset, and contact combination using the observed samples and the tail probabilities implied by clipping.\n[msg 3] The acquisition model calls for tracking baseline memory by electrode, alongside the three possible routes. I’ll score each route, offset, and contact combination using the observed samples and the tail probabilities implied by clipping.\n[msg 4] The smoke check passed. In a separate synthetic stream, I found and corrected a double-counted prediction in the rail-tail update. I’m checking replay, field-space bounds, and packet runtime across dimension and gap extremes.\n[msg 5] Implemented causal EEG recovery in [eeg/spatial.py](/workspace/eeg/spatial.py), [eeg/encoder.py](/workspace/eeg/encoder.py), and [eeg/recovery.py](/workspace/eeg/recovery.py). Each 50 ms packet returns a 32-member clean scalp ensemble on the original grid, a burst-offset distribution, and a physical-contact distribution.\n\nThe filter tracks electrode memory across route changes and uses Gaussian moment approximations for clipped measurements. Ense\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la /workspace && rg --files /workspace && cat /workspace/CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md; ls -la eeg; git status --short; cat smoke.py'\n  [exit=0] /bin/bash -lc \"cat eeg/spatial.py; tail -65 eeg/encoder.py; cat eeg/config.py; cat eeg/views.py; python3 -c 'import scipy,threadpoolctl; print(scipy.__version__)'\"\n  [exit=0] /bin/bash -lc \"python3 -c 'import numpy as n,scipy,torch; from threadpoolctl import threadpool_info; print(threadpool_info())'; find /workspace -name AGENTS.md\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('eeg/spatial.py') s=p.read_bytes() s=s.rsplit(b'        raise NotImplementedError',1)[0]+b'''        import numpy as\n  [exit=0] /bin/bash -lc \"cat >> eeg/recovery.py <<'PY'      def posterior(self, models, ids, designs, means, groups, contacts, weights, chol,                   innovations, tail_mean, tail_c\n  [exit=0] /bin/bash -lc \"cat > /tmp/eeg_bench.py <<'PY' import numpy as np, torch, time from eeg.views import instrument, encode_teacher_targets, compute_logspec_view from eeg.spatial import\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('eeg/recovery.py') s=p.read_text().replace('used, order, rows, slots, sign, prior','used, rows, slots, sign, prior')\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('eeg/encoder.py') s=p.read_bytes().replace(b'GateFilter(record)\\\\n        return self._gate_filter.commit(record, fi\n  [exit=127] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path s=Path('/tmp/eeg_bench.py').read_text() s=s.replace(' X=[]; W=[];', ' X=[]; W=[]; packets=[]; committed=[];') s=s.replace('\n  [exit=0] /bin/bash -lc 'PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/workspace python3 /tmp/eeg_checks.py'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('eeg/recovery.py') s=p.read_text().replace('            eligible = np.r_[sites, self.sites]\\\\n            kept = inc\n  [exit=0] /bin/bash -lc \"PY",
+      "elapsed_sec": 454.14,
+      "job_name": "bme-sol-bme-208-neurips-spera-sp-r2-a1-1798703423",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 2
+    }
+  ]
+}

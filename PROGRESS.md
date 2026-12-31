@@ -1381,3 +1381,57 @@
 - 2026-12-31T07:10:03+00:00 | bme-v1 | bme-260-iclr-physllm-harnessing-large-lang [neuro-signal/T08_BSWS] B-repair DONE (504.1s) -> ready_for_c
 - 2026-12-31T07:10:08+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] A-repair DONE (1299.2s) -> ready_for_b
 - 2026-12-31T07:12:41+00:00 | bme-v1 | bme-260-iclr-physllm-harnessing-large-lang [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight
+- 2026-12-31T07:14:53+00:00 | bme-v1 | bme-224-ieeejbhi-singlem-single-channel-la [neuro-signal/T01_BSP] A-repair DONE (627.1s) -> ready_for_b
+- 2026-12-31T07:15:12+00:00 | bme-v1 | bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] A-harden-r2 DONE (2460.3s) -> ready_for_b
+- 2026-12-31T07:15:19+00:00 | bme-v1 | bme-221-neurips-thd-bar-topology-hierarchi [neuro-signal/T01_BSP] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T07:16:32+00:00 | bme-v1 | bme-241-iclr-unified-biomolecular-trajecto [compbio-gpu/T05_CSB] B DONE (2670.3s) -> ready_for_c
+- 2026-12-31T07:18:49+00:00 | bme-v1 | bme-262-iros-smat-staged-multi-agent-train [physics-robotics/T09_BRB] B DONE (1635.2s) -> ready_for_c
+- 2026-12-31T07:19:51+00:00 | bme-v1 | bme-241-iclr-unified-biomolecular-trajecto [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-31T07:20:24+00:00 | bme-v1 | bme-224-ieeejbhi-singlem-single-channel-la [neuro-signal/T01_BSP] B DONE (330.0s) -> ready_for_c
+- 2026-12-31T07:20:56+00:00 | bme-v1 | bme-269-npjdigitalme-handling-missing-moda [neuro-signal/T11_BHI] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T07:21:43+00:00 | bme-v1 | bme-262-iros-smat-staged-multi-agent-train [physics-robotics/T09_BRB] C-review DONE (score=97) -> preflight
+- 2026-12-31T07:22:00+00:00 | bme-v1 | bme-251-miccai-mind-the-detail-uncovering [imaging-gpu/T02_BIIP_TECH] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T07:22:52+00:00 | bme-v1 | bme-224-ieeejbhi-singlem-single-channel-la [neuro-signal/T01_BSP] C-review DONE (score=97) -> preflight
+- 2026-12-31T07:22:55+00:00 | bme-v1 | bme-254-ieeejbhi-togs-gaussian-splatting-w [imaging-gpu/T02_BIIP_TECH] A-harden-r1 DONE (1572.2s) -> ready_for_b
+- 2026-12-31T07:23:00+00:00 | bme-v1 | bme-211-neurips-s-2-m-former-spiking-symme [neuro-signal/T07_NRE] B DONE (4017.5s) -> ready_for_c
+- 2026-12-31T07:23:13+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] B DONE (4104.5s) -> ready_for_c
+- 2026-12-31T07:25:15+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-31T07:25:32+00:00 | bme-v1 | bme-271-journalofneu-spec2volcamu-net-a-sp [neuro-signal/T07_NRE] B DONE (1995.3s) -> ready_for_c
+- 2026-12-31T07:25:40+00:00 | bme-v1 | bme-257-journalofneu-golgi-an-open-source [neuro-signal/T07_NRE] A-repair DONE (1320.1s) -> ready_for_b
+- 2026-12-31T07:25:46+00:00 | bme-v1 | bme-211-neurips-s-2-m-former-spiking-symme [neuro-signal/T07_NRE] C-review DONE (score=94) -> preflight
+- 2026-12-31T07:27:24+00:00 | bme-v1 | bme-271-journalofneu-spec2volcamu-net-a-sp [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-31T07:29:07+00:00 | bme-v1 | bme-260-iclr-physllm-harnessing-large-lang [neuro-signal/T08_BSWS] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T07:29:42+00:00 | bme-v1 | bme-221-neurips-thd-bar-topology-hierarchi [neuro-signal/T01_BSP] A-harden-r2 DONE (861.1s) -> ready_for_b
+- 2026-12-31T07:31:08+00:00 | bme-v1 | FINALIZED bme-260-iclr-physllm-harnessing-large-lang [neuro-signal/T08_BSWS] r=0 score=96 (53/100)
+- 2026-12-31T07:32:41+00:00 | bme-v1 | bme-251-miccai-mind-the-detail-uncovering [imaging-gpu/T02_BIIP_TECH] A-harden-r1 DONE (639.1s) -> ready_for_b
+- 2026-12-31T07:35:21+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T07:36:00+00:00 | bme-v1 | bme-241-iclr-unified-biomolecular-trajecto [compbio-gpu/T05_CSB] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T07:36:06+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] A-repair DONE (1761.2s) -> ready_for_b
+- 2026-12-31T07:37:26+00:00 | bme-v1 | bme-224-ieeejbhi-singlem-single-channel-la [neuro-signal/T01_BSP] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T07:37:59+00:00 | bme-v1 | bme-217-neurips-brainomni-a-brain-foundati [neuro-signal/T01_BSP] B DONE (2478.3s) -> ready_for_c
+- 2026-12-31T07:38:35+00:00 | bme-v1 | FINALIZED bme-241-iclr-unified-biomolecular-trajecto [compbio-gpu/T05_CSB] r=2 score=96 (54/100)
+- 2026-12-31T07:38:47+00:00 | bme-v1 | bme-257-journalofneu-golgi-an-open-source [neuro-signal/T07_NRE] B DONE (786.2s) -> ready_for_c
+- 2026-12-31T07:39:04+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] B DONE (1734.2s) -> ready_for_c
+- 2026-12-31T07:40:49+00:00 | bme-v1 | bme-246-icml-scalable-single-cell-gene-exp [compbio-gpu/T05_CSB] B DONE (2781.4s) -> ready_for_c
+- 2026-12-31T07:40:59+00:00 | bme-v1 | bme-217-neurips-brainomni-a-brain-foundati [neuro-signal/T01_BSP] C-review DONE (score=97) -> preflight
+- 2026-12-31T07:41:31+00:00 | bme-v1 | bme-271-journalofneu-spec2volcamu-net-a-sp [neuro-signal/T07_NRE] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T07:41:51+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] C-review DONE (score=98) -> preflight
+- 2026-12-31T07:41:56+00:00 | bme-v1 | bme-216-naturecommun-adaptive-riemannian-o [imaging-gpu/T03_MIC] B DONE (2256.2s) -> ready_for_c
+- 2026-12-31T07:42:06+00:00 | bme-v1 | bme-257-journalofneu-golgi-an-open-source [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-31T07:43:18+00:00 | bme-v1 | bme-262-iros-smat-staged-multi-agent-train [physics-robotics/T09_BRB] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T07:44:05+00:00 | bme-v1 | bme-246-icml-scalable-single-cell-gene-exp [compbio-gpu/T05_CSB] C-review DONE (score=98) -> preflight
+- 2026-12-31T07:44:14+00:00 | bme-v1 | bme-216-naturecommun-adaptive-riemannian-o [imaging-gpu/T03_MIC] C-review DONE (score=97) -> preflight
+- 2026-12-31T07:45:14+00:00 | bme-v1 | bme-255-neurips-from-articulated-kinematic [physics-robotics/T09_BRB] B DONE (2604.4s) -> ready_for_c
+- 2026-12-31T07:45:17+00:00 | bme-v1 | FINALIZED bme-262-iros-smat-staged-multi-agent-train [physics-robotics/T09_BRB] r=1 score=97 (55/100)
+- 2026-12-31T07:45:43+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] B-repair DONE (489.0s) -> ready_for_c
+- 2026-12-31T07:47:34+00:00 | bme-v1 | bme-255-neurips-from-articulated-kinematic [physics-robotics/T09_BRB] C-review DONE (score=96) -> preflight
+- 2026-12-31T07:47:50+00:00 | bme-v1 | bme-208-neurips-spera-spherical-prior-eeg [neuro-signal/T01_BSP] C-review DONE (score=97) -> preflight
+- 2026-12-31T07:48:08+00:00 | bme-v1 | bme-211-neurips-s-2-m-former-spiking-symme [neuro-signal/T07_NRE] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T07:55:09+00:00 | bme-v1 | bme-246-icml-scalable-single-cell-gene-exp [compbio-gpu/T05_CSB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T07:56:18+00:00 | bme-v1 | bme-274-miccai-global-and-local-contrastiv [neuro-signal/T11_BHI] B DONE (3504.4s) -> ready_for_c
+- 2026-12-31T07:56:36+00:00 | bme-v1 | bme-248-neurips-muss-a-multi-scale-and-seq [compbio-gpu/T05_CSB] B DONE (2970.4s) -> ready_for_c
+- 2026-12-31T07:56:41+00:00 | bme-v1 | bme-271-journalofneu-spec2volcamu-net-a-sp [neuro-signal/T07_NRE] A-harden-r1 DONE (909.1s) -> ready_for_b
+- 2026-12-31T07:56:43+00:00 | bme-v1 | bme-217-neurips-brainomni-a-brain-foundati [neuro-signal/T01_BSP] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T07:56:56+00:00 | bme-v1 | bme-257-journalofneu-golgi-an-open-source [neuro-signal/T07_NRE] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T07:57:10+00:00 | bme-v1 | bme-216-naturecommun-adaptive-riemannian-o [imaging-gpu/T03_MIC] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T07:57:53+00:00 | bme-v1 | bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] B DONE (2559.3s) -> ready_for_c

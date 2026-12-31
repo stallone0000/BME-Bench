@@ -1,88 +1,90 @@
-# Role B Blind Independent Verification Report — `bme-216-naturecommun-adaptive-riemannian-o`
+# Role B Independent Blind Verification Report (Round 1)
 
-## 1. Blind Pre-Check & Authenticity Audit
-- **Strict Blind Independence**: Designed, calibrated, and froze the entire hidden verifier (`tests/test.sh` + `tests/verify_bme216.py`) strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) without reading `solution/` or any private authoring files.
-- **Day-1 Anonymity & Zero Provenance Leaks**: Verified all public SHA-256 digests match `PUBLIC-HANDOFF.md` byte-for-byte. Scanned `instruction.md`, `task.toml`, `environment/**`, and `tests/**` for paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal mount paths, or mirror addresses — **0 leaks**.
-- **Container & Base Image Hygiene**: `environment/Dockerfile` builds from authorized `bmebench-base-imaging-gpu:arm64` with default `root` user and `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`; `environment/docker-compose.yaml` matches the standard single-GPU reservation template.
-- **Real-BME-Systems Authenticity**: Authentic GPU 3D multi-scale diffeomorphic expansion-microscopy registration executing directly on `cuda:0` through the upstream `LiteLNCCLoss` PyTorch module and `sensor.py` (`fused_lncc_loss`, `pyramid`, `lattice`, `observe`). Contract specifications (`CONTRACT.md`) are mathematically complete, unambiguous, and self-consistent.
-
----
-
-## 2. Independent Hidden Verifier Architecture (`tests/`)
-- **Files**: `tests/test.sh` (`chmod +x`, Harbor 0.28.0 main-container entrypoint, `trap cleanup EXIT`, 540s `timeout` inside 600s budget, always emits `/logs/verifier/results.json` and `/logs/verifier/reward.txt`) and `tests/verify_bme216.py`.
-- **Total Structured Cases**: **33** checks across **17** families (`48` hidden 3D two-channel microscopy pairs across `12` adversarial regimes + edge/determinism/integrity/resource checks).
-- **Non-Regime Verification Families**:
-  - `F01_integrity_and_contract` (3 checks): Exact SHA-256 of `/workspace/sensor.py`, exact SHA-256 of the fixed prefix of `/workspace/registration.py` through `    # Editable extension` inclusive (`3521` bytes), and runtime verification that `LiteLNCCLoss` fixed hooks and `forward()` loss + autograd gradients are untampered (compared numerically against an independent clean reference).
-  - `F02_edge_stability_and_readonly` (1 check): Zero-gradient identical-volume `21×21×21` pair testing `0/0` stability, face clamping, step limits, diffeomorphism bounds, and read-only preservation of caller-supplied `field` and `gradient` tensors.
-  - `F03_gpu_and_determinism` (2 checks): CUDA event timing confirming real GPU execution on `cuda:0` during `advance`/`inverse`, plus reversed-order fresh-engine replay of 2 pairs from distinct regimes proving determinism and zero cross-pair state / order inference.
-  - `F04_resource_budgets` (2 checks): Wall-clock runtime `<= 480 s`, peak CUDA allocated memory `<= 2 GiB`, and process peak RSS `<= 3 GiB`.
-  - `F05_pooled_sla` (1 check): Equal-weighted mean across all 12 regimes checked against unrounded inclusive upper bounds (`A <= 0.0298 µm`, `B <= 0.0625 µm`, `C <= 0.043`, `D <= 0.081`, `E <= 0.00336 µm`).
-- **12 Adversarial Physical/Clinical Regimes (`R01`–`R12`, 4 pairs each = 48 pairs; 2 checks per regime: hard checks + regime SLA)**:
-  All ground-truth diffeomorphisms are generated via RK4 ODE integration of smooth boundary-vanishing continuous velocity fields (guaranteed `C^inf`, zero outer faces, `det J in [0.34, 2.9]`, controlled trilinear curvature floor `E_true <= 0.0022 µm`). Every `advance` call (88/pair × 48 = 4,224 calls) enforces plain `torch.Tensor`, `cuda:0`, `float32`, finiteness, outer-face `<= 1e-5`, and step Euclidean norm `<= 0.65001`. Every final `(u, v)` pair enforces the exact 8-corner elementary voxel cell determinant test in `[0.05, 6.0]` and exact float64 metrics `A, B, C, D, E`.
-  1. `R01_baseline_swelling`: Moderate-to-large smooth hydrogel swelling and contraction.
-  2. `R02_strong_local_expansion`: Large localized hydrogel expansion pockets + compensatory compression ridges.
-  3. `R03_high_shear_vortex`: Strong rotational swirl and shear strain (off-diagonal Jacobian stress).
-  4. `R04_extreme_axial_anisotropy`: Extreme axial-to-lateral pitch ratio (`~3.3×`, `sx,sy ~ 0.14–0.15 µm`, `sz ~ 0.45–0.48 µm`) + strong z-bowing.
-  5. `R05_uneven_staining_gradient`: Severe spatially varying illumination/staining contrast interacting with `smooth_dr = 0.0006`.
-  6. `R06_channel_asymmetry_dropout`: Complementary regional channel bleaching and mismatched inter-channel gains.
-  7. `R07_low_snr_shot_noise`: Elevated Poisson-Gaussian fluorescence noise in both frames.
-  8. `R08_interframe_psf_mismatch`: Asymmetric optical PSF blur and axial spherical aberration between fixed and moving scans.
-  9. `R09_multiscale_compound_warp`: Macro-scale gel distortion superposed with mid-frequency undulations.
-  10. `R10_compact_high_curvature`: Compact cuboids (`21–29` voxels) with steep gradients near clamped faces.
-  11. `R11_large_rectangular_block`: Large non-cubic cuboids (up to `57` voxels) testing rectangular scaling and memory.
-  12. `R12_combined_adversarial_stress`: Simultaneous strong swelling, shear, axial anisotropy, uneven staining, shot noise, blur, and nonlinear gamma shift.
+**Task ID**: `bme-216-naturecommun-adaptive-riemannian-o`  
+**Theme / Stack**: `T03_MIC` / `imaging-gpu`  
+**Verifier Architecture**: Harbor 0.28.0 main-container verifier (`tests/test.sh` + `tests/hidden_grader.py`)  
+**Blind Independence**: Designed, calibrated, and frozen strictly from public files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) without inspecting `solution/` or Role A's internal reports prior to freezing `tasks/.../tests/`.
 
 ---
 
-## 3. Wrong-Control Discrimination Matrix (7 Independent Controls — All `0.0`)
+## 1. Pre-Check Summary (Anonymity, Authenticity, Contract)
 
-All wrong-control scripts are stored privately in `authoring/bme-216-naturecommun-adaptive-riemannian-o/b-controls/`.
+- **Public Manifest Integrity**: All 9 files in `PUBLIC-HANDOFF.md` match their declared SHA-256 digests identically.
+- **Day-1 Anonymity & Zero Provenance Leaks**: Verified zero paper titles, authors, venues, DOIs, arXiv IDs, GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs across `instruction.md`, `task.toml`, `environment/**`, and `tests/**`.
+- **Docker & Runtime Hygiene**: `environment/Dockerfile` uses `FROM bmebench-base-imaging-gpu:arm64`, pins `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`, and leaves default `root` user intact; `docker-compose.yaml` reserves 1 NVIDIA GPU.
+- **Real-BME-Systems Authenticity**: Verified authentic GPU 3D multi-resolution deformable fluorescence microscopy registration built directly on upstream `LiteLNCCLoss` (`registration.py`) and `sensor.py`, coupling:
+  1. Multi-level slice-wise detector offset rectification (`rectify`, `[2, D, 2]` native voxels across `s = 4, 2, 1`) from corrupted sparse bead tracks (`N = 16D` per channel with depth/channel-varying localization noise, random outliers, coherent false-association clusters, and dim-region outlier bursts), separating smooth boundary-clamped 3D tissue motion from common stage wander, chromatic runout, jitter, and abrupt channel-specific depth slips;
+  2. Multi-resolution LNCC-driven 3D diffeomorphic tissue deformation (`advance` across `[(4,14,3), (2,16,5), (1,22,5)]`, `smooth_dr = 0.0006`) under step norm (`<= 0.65001`), outer-face clamping (`<= 1e-5`), anisotropic physical pitches, uneven staining/attenuation, and mismatched optical PSF blur;
+  3. High-accuracy two-way diffeomorphic inversion (`inverse`) satisfying discrete 8-corner Jacobian volume ratios in `[0.05, 6.0]` on both maps and sub-nanometer-scale two-way round-trip consistency (`E <= 0.001594 µm`).
 
-| Control | Description | Reward | Cases Passed | Failed Families | Pooled `A` (µm) | Pooled `B` (µm) | Pooled `C` | Pooled `D` | Pooled `E` (µm) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **CONTRACT Limit** | Pooled inclusive upper bound | **1.0** | **33/33** | **0** | **0.02980** | **0.06250** | **0.04300** | **0.08100** | **0.00336** |
-| **Harbor Oracle** | Reference solution (native Harbor 0.28.0) | **1.0** | **33/33** | **0** | **0.01746** | **0.03674** | **0.02165** | **0.03699** | **0.00132** |
-| `ctrl1_nop` | Untouched starter workspace | `0.0` | 20/33 | 13 (`R01..R12`, `F05`) | 0.27860 | 0.68798 | 0.14282 | 0.23600 | 0.00000 |
-| `ctrl2_standalone_bypass` | Overrides fixed `LiteLNCCLoss.forward()` objective | `0.0` | 19/33 | 14 (`F01`, `R01..R12`, `F05`) | 0.27860 | 0.68798 | 0.14282 | 0.23600 | 0.00000 |
-| `ctrl3_decoupled_naive` | Fixed-step Euclidean GD + naive `-field` inverse | `0.0` | 20/33 | 13 (`R01..R12`, `F05`) | 0.27113 | 0.67237 | 0.14006 | 0.23159 | 0.00003 |
-| `ctrl4_strong_euclidean_adam` | Multi-scale smoothed Euclidean Adam + Newton-symmetric inverse | `0.0` | 20/33 | 13 (`R01..R12`, `F05`) | 0.06479 | 0.22427 | 0.05056 | 0.08531 | 0.00101 |
-| `ctrl5_strong_compositional_gd` | Spacing-aware compositional Demons/GD + Newton-symmetric inverse (no adaptive per-voxel conditioning) | `0.0` | 28/33 | 5 (`R04`, `R05`, `R06`, `R12`, `F05`) | 0.02503 | 0.05337 | 0.04386 | 0.06951 | 0.00331 |
-| `ctrl7_strong_comp_momentum_gd` | Spacing-aware compositional heavy-ball momentum GD + Newton-symmetric inverse (no adaptive per-voxel conditioning) | `0.0` | 24/33 | 9 (`R04..R09`, `R11`, `R12`, `F05`) | 0.02835 | 0.06121 | 0.05425 | 0.08649 | 0.00440 |
-| `ctrl6_strong_voxel_comp_adam_no_spacing` | Isotropic voxel-space compositional Adam + Newton-symmetric inverse (ignores `spacing` & Riemannian pullback) | `0.0` | 32/33 | 1 (`R03`) | 0.02661 | 0.06176 | 0.03584 | 0.06427 | 0.00162 |
+---
 
-Every strong classical baseline fails `0.0`, with non-Riemannian / non-adaptive strong baselines (`ctrl4`, `ctrl5`, `ctrl7`) failing 5–13 distinct hidden families (including `F05_pooled_sla`), and even isotropic voxel-space compositional Adam (`ctrl6`) failing `R03` while trailing Oracle by ~35%–42% across `A, B, C, D`.
+## 2. Independent Hidden Verifier Design (`tasks/.../tests/`)
+
+The frozen verifier (`test.sh` + `hidden_grader.py`) executes freshly inside the Harbor `main` container with `timeout 540`, `trap cleanup EXIT`, independent in-verifier implementations of `fused_lncc_loss`, `observe`, `pyramid`, and `rectify_scan`, and evaluates **107 hidden checks across 9 structured families**:
+
+1. **`integrity_and_anti_bypass` (5 cases)**:
+   - Exact SHA-256 verification of `/workspace/registration.py` prefix up through `    # Editable extension` inclusive (`3521` bytes, `c71bce64...`).
+   - Exact SHA-256 verification of `/workspace/sensor.py` (`d0e8a810...`).
+   - Import and fixed-method integrity check confirming `__init__`, `set_scales`, `set_iterations`, `set_current_scale_and_iterations`, `get_image_padding`, and `forward` are unmodified on `LiteLNCCLoss`.
+   - Dynamic sensor equivalence check verifying candidate `forward` loss (`abs < 1e-6`) and prediction gradient (`max abs < 1e-5`) against the independent sensor reference formula across `kernel_size = 3, 5`.
+   - Positive aggregate CUDA event duration around submitted methods (`> 0 ms`).
+2. **`block1` (12 pairs — Local Expansion)**: Low slip, mild attenuation, high bead precision; emphasizes localized smooth gel swelling/expansion pockets (`det J` variation).
+3. **`block2` (12 pairs — Chromatic Drift & Uneven Staining)**: Low slip, strong attenuation, high bead precision; emphasizes divergent channel 0/1 chromatic runout, depth/regional staining dim pockets, higher dim-zone readout noise, and concentrated outlier bursts.
+4. **`block3` (12 pairs — Axial Anisotropy & Slip)**: High slip, mild attenuation, high bead precision; emphasizes high axial pitch anisotropy (`sz in [0.41, 0.48] µm`, `sx, sy in [0.14, 0.165] µm`), stronger axial tissue motion `t_z`, and 1–2 abrupt depth slips (`0.85–1.65` vox) at distinct depths per channel.
+5. **`block4` (12 pairs — Mismatched Optical Blur)**: Low slip, mild attenuation, lower bead precision; emphasizes mismatched anisotropic optical PSF blur across frames and channels plus elevated bead localization noise.
+6. **`block5` (12 pairs — Combined Stress)**: High slip, strong attenuation, lower bead precision; combines local expansion, chromatic runout, multi-channel abrupt slips, strong attenuation/dim pockets, mismatched PSF blur, and coherent false-association bead bursts.
+   - Grid shapes across the 60 pairs span native lengths `21–57` (`1 mod 4`), including explicit boundary sizes `21` and `57`, and native pitches `sx, sy in [0.14, 0.20]`, `sz in [0.28, 0.48]`.
+7. **`hard_invariants_and_diffeomorphism` (1 aggregate case over all 60 pairs)**:
+   - Plain finite `float32` `torch.Tensor` on `cuda:0` with exact shape on every call;
+   - `|offset| <= 4.0`, outer-face `|w| <= 1e-5` on every `advance` and `inverse`, `||u_{k+1} - u_k||_2 <= 0.65001` on every `advance`;
+   - Discrete 8-corner elementary-cell volume ratios in `[0.05, 6.0]` on BOTH final forward (`u`) and reverse (`v`) maps.
+8. **`regime_and_pooled_slas` (36 cases)**: All 6 metrics (`A, B, C, D, E, F`, computed in `float64` per `CONTRACT.md`) across `Pooled` (`1..5`), `Low slip` (`1,2,4`), `High slip` (`3,5`), `Strong attenuation` (`2,5`), `Mild attenuation` (`1,3,4`), and `High precision` (`1,2,3`).
+9. **`boundary_stability_determinism_and_resources` (5 cases)**:
+   - Identical-frame zero-drift pair with `N = 0` tracks: passes all hard checks with `max|u| <= 0.15` and `max|v| <= 0.15` voxels.
+   - Fresh-instance reverse-order replay of two scored pairs (`pair_55` Block 5, `pair_30` Block 3): reproduces `u`, `v`, and all three offset tables within `<= 1e-5` voxels.
+   - Resource budgets: wall time `<= 480s`, peak RSS `<= 3.0 GiB`, peak PyTorch CUDA allocation `<= 2.0 GiB`.
+
+---
+
+## 3. Discrimination Controls Matrix (Against Frozen `/tests/test.sh`)
+
+All 5 private wrong controls (stored under `authoring/.../b-controls/r1/` and `a-controls/r0_winner/`, never inside `tasks/.../`) were executed against the frozen `/tests/test.sh` in a throttled `--cpus=2 --gpus all` container. All 5 failed decisively with `reward = 0.0`:
+
+| Candidate | Reward | Pass / Total | Wall (s) | Pooled A (µm) | Pooled B (µm) | Pooled C | Pooled D | Pooled E (µm) | Pooled F (µm) | Failure Summary |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **Contract Limit (Pooled)** | — | — | `<=480` | `<=0.02621` | `<=0.05335` | `<=0.02107` | `<=0.03758` | `<=0.001594` | `<=0.01584` | All 107 mandatory checks |
+| **Harbor `oracle`** | **1.0** | **107 / 107** | **19.77** | **0.02035** | **0.04178** | **0.01597** | **0.02630** | **0.000432** | **0.00931** | **PASS (0 failures)** |
+| Control 1: `nop` (starter) | **0.0** | 77 / 107 | 25.48 | 0.09868 | 0.29934 | 0.05216 | 0.08400 | 0.000000 | 0.12188 | Fails 30/36 SLAs (A,B,C,D,F across all 6 scopes) |
+| Control 2: `ctrl2_bypass` (overrides `forward`) | **0.0** | 5 / 8 | 0.30 | N/A | N/A | N/A | N/A | N/A | N/A | Caught by fixed-method override, loss/grad equiv, CUDA check |
+| Control 3: `ctrl3_naive_decoupled` (naive GD + raw slice median + `-field`) | **0.0** | 77 / 107 | 72.36 | 0.08446 | 0.17525 | 0.04582 | 0.07461 | 0.000623 | 0.02563 | Fails 30/36 SLAs (A,B,C,D,F across all 6 scopes) |
+| Control 4: `ctrl4_strong_competent_baseline` (multi-res Adam + isotropic Gaussian smooth + Huber-Tikhonov per-slice rectify + 10-step FP inverse) | **0.0** | 71 / 107 | 34.28 | 0.04366 | 0.06648 | 0.05065 | 0.09749 | 0.002527 | 0.02769 | Passes all 71 non-SLA checks; **fails 36/36 SLAs** (all 6 metrics & all 6 scopes by `-15.8%` to `-168.7%`) |
+| Control 5: `r0_winner` (archived Round-0 `gpt-6.2-sol medium` winner) | **0.0** | 71 / 107 | 32.54 | 0.10227 | 0.17451 | 0.05900 | 0.10957 | 0.002363 | 0.12188 | Passes all 71 non-SLA checks; **fails 36/36 SLAs** (all 6 metrics & all 6 scopes by `-13.5%` to `-766.6%`) |
 
 ---
 
 ## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
-- **Harbor `oracle`**: `reward = 1.0`, **33/33** checks passed, **0** Harbor exceptions.
-  - Verifier elapsed time: **38.86 s** (total Harbor job: `65 s`; `verifier.timeout_sec = 600.0 s` = **15.4×** verify time).
-  - Candidate GPU kernel time: `3,483.35 ms`; Peak CUDA allocated: `269.62 MiB` (`<= 2048 MiB`); Peak RSS: `1,842.29 MiB` (`<= 3072 MiB`).
-  - Reversed-order determinism: `max_du = 0.0`, `max_dv = 0.0` (bitwise exact).
-- **Harbor `nop`**: `reward = 0.0`, **20/33** checks passed (`13` failed: `R01..R12`, `F05`), **0** Harbor exceptions, verifier elapsed time `22.21 s` (total Harbor job: `53 s`).
+Executed via native `harbor run -e docker`:
 
-### Oracle Pooled & Per-Regime Headroom Table
+- **`oracle`**: `reward.txt = 1.0`, `107 / 107` pass, `0` Harbor exceptions, verifier wall time **`19.77s`** (`30.3x` below `600s` verifier timeout, well above the `>= 4x` budget rule), total candidate CUDA time **`5211.6 ms`**, peak RSS **`1.857 GiB`** (`<= 3.0 GiB`), peak CUDA allocation **`0.168 GiB`** (`<= 2.0 GiB`), exact replay diff `0.00e+00`, identical-frame `max|u|=0.01252`, `max|v|=0.01250` (`<= 0.15`), sensor equivalence `loss_diff=0.00e+00, grad_diff=0.00e+00`.
+- **`nop`**: `reward.txt = 0.0`, `77 / 107` pass (30/36 SLA failures), `0` Harbor exceptions, verifier wall time **`51.94s`**.
 
-| Scope | `A` (µm) | Headroom | `B` (µm) | Headroom | `C` | Headroom | `D` | Headroom | `E` (µm) | Headroom |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Pooled (Limit)** | **0.01746** (0.0298) | **+41.4%** | **0.03674** (0.0625) | **+41.2%** | **0.02165** (0.043) | **+49.7%** | **0.03699** (0.081) | **+54.3%** | **0.00132** (0.00336) | **+60.8%** |
-| `R01_baseline_swelling` | 0.0131 | +65.5% | 0.0264 | +67.8% | 0.0188 | +64.6% | 0.0305 | +72.3% | 0.00133 | +68.6% |
-| `R02_strong_local_expansion` | 0.0144 | +62.0% | 0.0297 | +63.8% | 0.0182 | +65.6% | 0.0300 | +72.8% | 0.00096 | +77.4% |
-| `R03_high_shear_vortex` | 0.0111 | +70.7% | 0.0228 | +72.2% | 0.0158 | +70.3% | 0.0263 | +76.1% | 0.00148 | +65.3% |
-| `R04_extreme_axial_anisotropy` | 0.0169 | +55.7% | 0.0372 | +54.6% | 0.0176 | +66.8% | 0.0363 | +67.0% | 0.00154 | +63.7% |
-| `R05_uneven_staining_gradient` | 0.0242 | +36.3% | 0.0514 | +37.4% | 0.0298 | +43.8% | 0.0479 | +56.4% | 0.00135 | +68.2% |
-| `R06_channel_asymmetry_dropout` | 0.0247 | +34.9% | 0.0528 | +35.6% | 0.0293 | +44.7% | 0.0468 | +57.4% | 0.00134 | +68.5% |
-| `R07_low_snr_shot_noise` | 0.0153 | +59.8% | 0.0305 | +62.8% | 0.0212 | +60.1% | 0.0362 | +67.1% | 0.00118 | +72.1% |
-| `R08_interframe_psf_mismatch` | 0.0201 | +47.0% | 0.0402 | +50.9% | 0.0245 | +53.7% | 0.0430 | +60.9% | 0.00130 | +69.3% |
-| `R09_multiscale_compound_warp` | 0.0135 | +64.4% | 0.0285 | +65.3% | 0.0162 | +69.5% | 0.0277 | +74.8% | 0.00119 | +71.9% |
-| `R10_compact_high_curvature` | 0.0156 | +58.9% | 0.0324 | +60.5% | 0.0222 | +58.2% | 0.0369 | +66.5% | 0.00182 | +57.1% |
-| `R11_large_rectangular_block` | 0.0131 | +65.4% | 0.0278 | +66.1% | 0.0174 | +67.2% | 0.0293 | +73.3% | 0.00108 | +74.5% |
-| `R12_combined_adversarial_stress` | 0.0273 | +28.1% | 0.0611 | +25.4% | 0.0290 | +45.3% | 0.0529 | +51.9% | 0.00123 | +71.1% |
+### Oracle Headroom Across All 36 Mandatory SLA Cells
+
+Every continuous SLA cell satisfies the fair `>= 15%` oracle headroom requirement (minimum headroom **`+17.99%`**, binding Pooled axes `A = +22.4%`, `B = +21.7%`, `C = +24.2%`):
+
+| Scope | A (µm) / Limit (Headroom) | B (µm) / Limit (Headroom) | C / Limit (Headroom) | D / Limit (Headroom) | E (µm) / Limit (Headroom) | F (µm) / Limit (Headroom) |
+|---|---:|---:|---:|---:|---:|---:|
+| **Pooled** | `0.02035 / 0.02621` (**+22.4%**) | `0.04178 / 0.05335` (**+21.7%**) | `0.01597 / 0.02107` (**+24.2%**) | `0.02630 / 0.03758` (**+30.0%**) | `0.00043 / 0.00159` (**+72.9%**) | `0.00931 / 0.01584` (**+41.2%**) |
+| **Low slip** | `0.01955 / 0.02557` (**+23.5%**) | `0.03343 / 0.04622` (**+27.7%**) | `0.01550 / 0.02133` (**+27.4%**) | `0.02454 / 0.03624` (**+32.3%**) | `0.00041 / 0.00142` (**+71.5%**) | `0.00667 / 0.01416` (**+52.9%**) |
+| **High slip** | `0.02155 / 0.02823` (**+23.7%**) | `0.05429 / 0.06620` (**+18.0%**) | `0.01667 / 0.02153` (**+22.6%**) | `0.02894 / 0.04110` (**+29.6%**) | `0.00047 / 0.00191` (**+75.3%**) | `0.01327 / 0.01899` (**+30.1%**) |
+| **Strong attenuation** | `0.02323 / 0.03129` (**+25.8%**) | `0.04874 / 0.06498` (**+25.0%**) | `0.01766 / 0.02439` (**+27.6%**) | `0.02966 / 0.04323` (**+31.4%**) | `0.00043 / 0.00164` (**+73.5%**) | `0.01102 / 0.01715` (**+35.8%**) |
+| **Mild attenuation** | `0.01843 / 0.02354` (**+21.7%**) | `0.03713 / 0.04703` (**+21.0%**) | `0.01484 / 0.01942` (**+23.6%**) | `0.02406 / 0.03482` (**+30.9%**) | `0.00043 / 0.00161` (**+73.2%**) | `0.00817 / 0.01543` (**+47.1%**) |
+| **High precision** | `0.01855 / 0.02447` (**+24.2%**) | `0.03759 / 0.05003` (**+24.9%**) | `0.01504 / 0.01986` (**+24.3%**) | `0.02479 / 0.03550` (**+30.2%**) | `0.00043 / 0.00164` (**+73.7%**) | `0.00825 / 0.01527` (**+46.0%**) |
 
 ---
 
-## 5. Hygiene & Readiness Verdict
-- Temporary Docker verification image `bmebench-b-bme-216-naturecommun-adaptive-riemannian-o:verify` removed; no running or orphaned containers remain.
-- Leftover Role A files in `tests/` removed; `tests/` contains only `test.sh` and `verify_bme216.py`.
-- **Verdict**: `ready_for_c`.
+## 5. Verdict
+
+All blind verification, anti-bypass, physical/diffeomorphic invariant, discrimination (5/5 wrong controls including `strong_competent_baseline` and Round-0 `r0_winner` failing `0.0`), and native Harbor 0.28.0 double-baseline (`oracle = 1.0`, `nop = 0.0`) gates pass with zero defects. Status: **`ready_for_c`**.

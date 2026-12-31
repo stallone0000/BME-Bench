@@ -1,0 +1,57 @@
+cp inverse.py /tmp/inverse_reliability.py
+python3 - <<'PY'
+from pathlib import Path
+p=Path('inverse.py')
+s=p.read_text()
+start=s.index('    def search_mix(')
+end=s.index('    def normal_equations(',start)
+s=s[:start]+s[end:]
+s=s.replace('from itertools import combinations_with_replacement\\n\\n','')
+start=s.index('                magnitude = np.abs(local)')
+end=s.index('        width = self.width_term',start)
+s=s[:start]+'''                if smooth:
+                    components = (np.maximum(local, 0), np.maximum(-local, 0))
+                else:
+                    components = (np.abs(local),)
+                maxima = [np.maximum.reduceat(magnitude, self.offsets[:-1], axis=0)
+                          for magnitude in components]
+                maximum = np.maximum(np.maximum.reduce(maxima), 1e-6)
+                if smooth:
+                    mass = [(peak / maximum)**smooth for peak in maxima]
+                    total = np.maximum(sum(mass), 1e-100)
+                    log_peak[e] = (np.log(maximum) + np.log(total) / smooth).T
+                    weights = [part / total for part in mass]
+                else:
+                    log_peak[e] = np.log(maximum.T)
+                    weights = (None,)
+                if jacobian:
+                    sweep, fiber = np.nonzero(self.valid[e])
+                    jac = np.zeros((self.sweeps, self.fibers, self.field_size))
+                    for magnitude, peak, weight in zip(components, maxima, weights):
+                        vertex = np.minimum.reduceat(
+                            np.where(magnitude == peak[self.vertex_fiber],
+                                     self.vertices, len(local)),
+                            self.offsets[:-1], axis=0,
+                        )
+                        selected = vertex[fiber, sweep]
+                        drive = local[selected, sweep]
+                        scale = np.divide(-1.0, drive, out=np.zeros_like(drive),
+                                          where=peak[fiber, sweep] > 1e-6)
+                        if weight is not None:
+                            scale *= weight[fiber, sweep]
+                        mix_diff = np.einsum("ibc,ic->ib", self.bank[selected], current[sweep])
+                        gain_diff = effective[selected] * pattern[sweep]
+                        jac[sweep, fiber] += scale[:, None] * np.column_stack(
+                            (mix_diff @ self.mix_basis, gain_diff @ self.gain_basis)
+                        )
+                    field_jac.append(jac)
+'''+s[end:]
+s=s.replace('jacobian=False):','jacobian=False, smooth=0):')
+s=s.replace('            prediction, jac = self.response(self.mix, self.gain, a, b, jacobian=True)', '''            smoothing = (5, 5, 7, 10, 15, 25, 0)
+            smooth = smoothing[iteration] if self.field_size and iteration < len(smoothing) else 0
+            prediction, jac = self.response(self.mix, self.gain, a, b, jacobian=True, smooth=smooth)''')
+s=s.replace('self.response(*candidate)','self.response(*candidate, smooth=smooth)')
+s=s.replace('np.log(maximum) + np.log(total) / smooth','np.maximum(np.log(maximum) + np.log(total) / smooth, np.log(1e-6))')
+p.write_text(s)
+PY
+OPENBLAS_NUM_THREADS=2 python3 -u /tmp/check_cuff_fit.py

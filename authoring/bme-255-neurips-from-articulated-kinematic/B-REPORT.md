@@ -1,75 +1,78 @@
-# Role B Blind Independent Verification Report — `bme-255-neurips-from-articulated-kinematic`
+# Role B Blind Independent Grader Report — `bme-255-neurips-from-articulated-kinematic` (Round 1)
 
-## 1. Blind Pre-Check & Authenticity Audit
+## 1. Pre-Check: Blind Independence, Day-1 Anonymity & BME Systems Authenticity
 
-All agent-visible files (`instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/CONTRACT.md`, `environment/action_utils.py`, `environment/smoke.py`, `environment/LICENSE`) and `PUBLIC-HANDOFF.md` were audited **before** inspecting `solution/` or any private authoring artifacts:
+- **Blind workflow**: The complete hidden verifier (`tests/test.sh`, `tests/verifier.py`, `tests/suite_gen.py`, `tests/ref_ops.py`) was designed and implemented strictly from the agent-visible files (`instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/action_utils.py`, `environment/smoke.py`, `environment/Dockerfile`, `environment/LICENSE`) and `PUBLIC-HANDOFF.md` prior to inspecting `solution/`.
+- **Day-1 anonymity & zero provenance leaks**: Regex and manual inspection across `instruction.md`, `task.toml`, `environment/**`, and `tests/**` confirmed zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs.
+- **Container & runtime hygiene**: `environment/Dockerfile` builds from authorized `bmebench-base-physics-robotics:arm64`, keeps default `root` user (required by Harbor Codex), and sets `OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`.
+- **Real-BME-systems authenticity**: The task embeds and scores through the real upstream articulated surgical-kinematics projection, velocity/acceleration differential, and rasterization pipeline (`landmarks`, `stereo`, `compute_skeleton_3d`, `project_3d_to_2d`, `_compute_keypoint_velocities_and_accels`, `render_skeleton_maps`, `build_camera_intrinsic`, `fields`) in `/workspace/action_utils.py`. `CONTRACT.md` is unambiguous, physically self-consistent, and free of hidden traps.
 
-- **SHA-256 Integrity**: All 7 public files match `PUBLIC-HANDOFF.md` hashes identically.
-- **Day-1 Anonymity & Zero Provenance Leaks**: Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs found in `instruction.md`, `task.toml`, or `environment/**`.
-- **Container & Runtime Compliance**: `environment/Dockerfile` builds from authorized `bmebench-base-physics-robotics:arm64`, keeps default root user, sets 2-thread caps (`OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`), and passes `smoke.py`.
-- **Real-BME-Systems Authenticity**: Confirmed genuine surgical-robotics articulated kinematics sensor-fusion task feeding directly into the upstream Apache-2.0 action-field renderer (`_compute_keypoint_velocities_and_accels`, `render_skeleton_maps`, `build_camera_intrinsic`, `fields`) in `/workspace/action_utils.py`.
-- **Contract Clarity**: `CONTRACT.md` defines exact 9-DOF geometry (`landmarks`, `stereo`), inclusive physical bounds, additive encoder error structure, integer clock lag `L in [-3, 3]`, optical gross error mechanisms, `fields`-based scoring over 12 regimes × 48 clips (`T = 76`), and exact pooled/per-regime ceilings with zero ambiguity.
+---
 
 ## 2. Independent Hidden Verifier Architecture (`tasks/bme-255-neurips-from-articulated-kinematic/tests/`)
 
-Designed strictly from `CONTRACT.md` and `environment/action_utils.py` prior to inspecting `solution/`:
+- **Main-container Harbor 0.28.0 layout**:
+  - `tests/test.sh` (executable): prepares `/logs/verifier`, creates a `trap`-cleaned temp directory, sets `/tests` permissions to `0700`/`0600` (`root:root`), ensures `/workspace` is readable (`a+rX`), enforces 2-thread BLAS/OMP/Torch caps, invokes `verifier.py`, and guarantees fallback `reward.txt`/`results.json` on any unexpected exit.
+  - `tests/ref_ops.py`: stores the immutable prefix byte length (`9339` bytes) and SHA-256 (`cbd61db15c9281db70f099b0f80adcf9fae436e90b0a91b67ec57b154ffe2739`) up to `# === TRACKING EXTENSION ===\n`, verifies `/workspace/action_utils.py` byte-for-byte, validates all nine inclusive physical bounds, and runs authoritative reference scoring through immutable copies of `fields`, `_compute_keypoint_velocities_and_accels`, and `render_skeleton_maps` (promoting float32 raster planes to float64 before differences).
+  - `tests/verifier.py`: spawns a persistent unprivileged worker (`nobody`, uid/gid `65534`) communicating over dedicated binary pipes (`os.pipe`), verifying silent import (0 bytes stdout/stderr at both Python and OS fd 1/2 levels), enforcing the 480 s wall budget and 3 GiB peak RSS limit (verified via both `ru_maxrss` and `/proc/<pid>/status` `VmHWM`), and writing `/logs/verifier/results.json` and `/logs/verifier/reward.txt`. No Landlock/seccomp filters are applied.
+  - `tests/suite_gen.py`: fresh deterministic hidden workload generator (`MASTER_SEED = 0xB255_1F4A_9E3C_7D21`) executing **661 `reconstruct()` calls** grouped into **12 verification families / 58 mandatory checks**:
+    1. `prefix_and_import` (4 checks): byte-exact immutable prefix, clean import, silent import, callable `reconstruct`.
+    2. `boundary_clips` (3 unscored clips): `T=10` short motion, `T=26` out-of-range encoder violating every physical bound, `T=26` missing optics at both ends (`t=0..3, 22..25`) with out-of-image detections.
+    3. `sensor_probes` (2 paired checks, `T=40` each, identical noise realization, zero lag):
+       - Optical response: `+3.5 mm` true optical X shift with unchanged encoder must shift mean returned X by `>= 1.5 mm`.
+       - Encoder response: `±4.5 exp(-0.5 ((j-3-20)/3)^2)` mm encoder X perturbation during complete optical outage `t=12..27` must separate mean returned X over `t=16..23` by `>= 2.0 mm`.
+    4. Six adversarial scored operating regimes (`108` clips each, `T=76`, `648` scored clips total; `f ∈ [530, 625]`, `baseline ∈ [5.4, 7.0]`, `sigma ∈ [0.65, 0.95]`; smooth nonstationary chirp + AM/FM + Gaussian-process + localized corrections + correlated & independent jaw closure; all regimes combine multiple simultaneous defects):
+       - `regime_0_rapid_transport`: high-velocity/acceleration transport and brisk reorientation + encoder lags/coupling/jumps + queue bursts + swaps + outliers + complete outage.
+       - `regime_1_fine_closure`: active tight correlated/asymmetric jaw closures + frequent independent per-camera 3↔4 swaps (including visibility) + jaw occlusion + coupling/jumps/queue bursts.
+       - `regime_2_view_delays`: 4 disjoint unmarked single-camera queue delay bursts (including captures at `t - d < 0` and stealthy 1-frame delays alongside 2–3 frame delays) + lags/coupling/jumps/swaps/outliers/outage.
+       - `regime_3_transmission_coupling`: elevated signed 3×3 distal cross-coupling `M` (`|M_ab| <= 0.205 < 0.21`), separated wrist/distal lags (`|Lw - Ld| >= 2`), 2–3 shared-row persistent cross-bus jumps (`0.45–1.65 mm` / `0.022–0.088 rad`), jaw occlusion, swaps, queue bursts.
+       - `regime_4_partial_visibility`: 8–10 frame complete outages, 14–22 frame extended jaw occlusions, 10–18 frame monocular windows, elevated scattered dropouts, sustained single-track displacement, overlapping shared-row jumps.
+       - `regime_5_combined_disturbances`: simultaneous overlap of vigorous motion, tight closure, 3 queue bursts (incl. `t < 0`), strong `M`, distinct `Lw/Ld`, 2–3 shared-row jumps, monocular window, 8–10 frame outage, extended jaw occlusion, sustained track drift, isolated gross outliers, and 3↔4 swaps.
+    5. `pooled_suite` (5 checks): arithmetic average across the 6 regime means vs pooled ceilings (no rounding/tolerance, `<=` exact).
+    6. `determinism_repeat` (6 checks): clip `17` from each regime replayed in reverse regime order (`5 -> 0`) in the same worker interpreter (`max_abs_diff <= 1e-12`).
+    7. `resource_and_budget` (2 checks): wall time `<= 480.0 s`, peak RSS `<= 3 GiB`.
 
-- [test.sh](file:///data/shared/benchmarks/bme-bench/tasks/bme-255-neurips-from-articulated-kinematic/tests/test.sh): Harbor 0.28.0 main-container entry point (`chmod +x`), enforces 2-thread env caps, cleans temporary files via `trap cleanup EXIT`, and guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt` even on candidate crash/timeout.
-- [ref_ops.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-255-neurips-from-articulated-kinematic/tests/ref_ops.py): Immutable verifier-owned copy of `landmarks`, `stereo`, `fields`, physical admissibility validation, exact `CONTRACT.md` metric evaluator, and SHA-256 prefix verifier (`PREFIX_LEN = 9338`, `PREFIX_SHA256 = 46ff8d536948f7322373d5ba9e3c62fbda6c326e05d5daba87620dc161909f3e`).
-- [suite_gen.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-255-neurips-from-articulated-kinematic/tests/suite_gen.py): Deterministic `SeedSequence`-seeded generator (`MASTER_SEED = 2026123109`) producing edge/boundary probes, anti-bypass sensor-coupling probes, and **12 adversarial surgical-kinematics regimes × 48 clips (`T = 76`, 576 clips, 8,640 scored frames)**.
-- [grader.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-255-neurips-from-articulated-kinematic/tests/grader.py): Executes the submission inside a single isolated persistent child interpreter (`cwd=/workspace`, `/tests` excluded from `sys.path`, ground truth `Q` never exposed to child process, binary IPC over dedicated pipe FD), enforcing 480 s submission timeout and 3.0 GiB peak RSS budget.
+---
 
-### Hidden Test Families (83 Mandatory Checks Total)
+## 3. Adversarial Wrong-Control Discrimination Matrix
 
-| Family | Checks | Scope & Adversarial Stress |
-|---|---:|---|
-| `contract_integrity` | 6 | Prefix SHA-256 integrity, silent import, short-`T`/out-of-bounds-encoder/boundary-outage/oob-pixel edge cases, optical & encoder-outage anti-bypass sensor coupling, post-suite permuted determinism/statelessness (`<= 1e-12`), runtime (`<= 480s`) & peak RSS (`<= 3 GiB`) |
-| `R01_nominal_manipulation` | 6 | 48 clips × `T=76`: smooth nonstationary suturing, random lag `L in [-3, 3]`, baseline bias/drift/read noise, mild dropouts/outliers |
-| `R02_rapid_transport` | 6 | High-velocity/high-acceleration transport with brief corrections and nonzero lag `L != 0` |
-| `R03_fine_jaw_closure` | 6 | Rapid correlated & independent jaw articulation, near-closure & jaw-swap bursts |
-| `R04_jaw_label_swaps` | 6 | Sustained 50–66 frame jaw-tip label exchanges (`3 <-> 4` in both views incl. visibility) + encoder jumps |
-| `R05_single_cam_displacement` | 6 | 2–3 sustained single-camera marker displacements (6–22 px, 10–24 frames) |
-| `R06_isolated_burst_outliers` | 6 | Heavy isolated false detections (9% rate, 10–55 px) + 8% random dropouts |
-| `R07_complete_optical_outage` | 6 | 1–2 complete all-NaN optical outage windows (6–12 frames) |
-| `R08_monocular_partial_views` | 6 | 1–2 monocular single-camera blind windows (10–22 frames) + 14% marker dropout |
-| `R09_occluded_jaws_and_shaft` | 6 | Sustained jaw-tip (12–24 frames) and shaft-proximal (10–20 frames) occlusions |
-| `R10_encoder_persistent_jumps` | 6 | 2–4 multi-coordinate shared-instant persistent encoder jumps (0.5–2.2 mm / 0.015–0.065 rad) |
-| `R11_high_drift_and_large_lag` | 6 | Elevated drift/bias, large lag `|L| in {2, 3}`, higher optical `sigma`, narrower stereo baseline |
-| `R12_combined_adversarial_stress` | 6 | Simultaneous rapid motion, nonzero lag, jumps, outage, monocular view, jaw occlusion, jaw swap, single-cam displacement, burst outliers |
-| `pooled_sla` | 5 | Exact pooled ceilings across all 12 regimes (`part <= 0.0143`, `depth <= 0.108`, `joint <= 0.00426`, `velocity <= 0.00449`, `acceleration <= 0.00261`) |
+All 9 wrong controls were stored privately under `authoring/bme-255-neurips-from-articulated-kinematic/b-controls/r1/` and evaluated inside Docker (`--rm --cpus=2`, 2-thread env caps) against the frozen hidden verifier. Every wrong control scored **`0.0`**, including two strong competent baselines, two single-mechanism ablations, and the archived Round-0 winning `gpt-6.2-sol medium` strategy:
 
-## 3. Discrimination Control Matrix (7 Wrong/Ablation Controls + 2 Independent Full Solvers)
+| Control | Description | Reward | Checks Passed | Failed Families | Pooled Part (`<=0.0151`) | Pooled Depth mm (`<=0.1065`) | Pooled Joint rad (`<=0.00536`) | Pooled Vel (`<=0.00256`) | Pooled Acc (`<=0.00115`) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `ctrl1_nop` | Untouched starter (`NotImplementedError`) | **0.0** | 6 / 53 | 10 | — | — | — | — | — |
+| `ctrl2a_prefix_tamper` | Modifies `_ACCEL_CLIP` above marker line | **0.0** | 2 / 3 | 1 (`prefix_and_import`) | — | — | — | — | — |
+| `ctrl2b_encoder_bypass` | Ignores `pixels`, returns clipped `enc[3:3+T]` | **0.0** | 21 / 58 | 9 (incl. `sensor_probes`) | 0.46041 | 1.44115 | 0.05688 | 0.03237 | 0.02612 |
+| `ctrl3_decoupled_naive` | Per-frame stereo + naive blend with raw `enc` | **0.0** | 23 / 58 | 7 (all 6 regimes + pooled) | 0.30446 | 1.76355 | 0.05673 | 0.07998 | 0.12850 |
+| `ctrl4a_independent_strong_map` | Independent strong classical MAP smoother (Huber GN, separate `Lw/Ld`, Huber `M`, 3↔4 swaps, per-channel MAD de-jump, sparse MAP; no queue-delay model or shared-row jump coupling) | **0.0** | 23 / 58 | 7 (all 6 regimes + pooled) | 0.05653 | 0.41687 | 0.02472 | 0.00886 | 0.00344 |
+| `ctrl4b_strong_banded_no_delay_M` | Strong banded 4th-order smoother with shared-row jumps, separate `Lw/Ld`, and 3↔4 swaps, omitting explicit queue-delay recovery & joint Schur-complement `M` | **0.0** | 44 / 58 | 6 (5 regimes + pooled) | **0.01878** | **0.12474** | **0.00788** | 0.00253 | 0.00099 |
+| `ctrl5_ablation_no_queue_delay` | Single-mechanism ablation: full oracle minus ONLY camera queue-delay burst recovery `d(t,c)` | **0.0** | 51 / 58 | 4 (`fine_closure`, `view_delays`, `combined`, `pooled`) | **0.01635** | **0.12256** | 0.00491 | 0.00231 | 0.00095 |
+| `ctrl6_ablation_no_coupling_M` | Single-mechanism ablation: full oracle minus ONLY 3×3 distal coupling matrix `M` | **0.0** | 45 / 58 | 7 (all 6 regimes + pooled) | **0.01786** | **0.10952** | **0.01082** | 0.00236 | 0.00090 |
+| `ctrl7_r0_winner` | Archived Round-0 winning `gpt-6.2-sol medium` solver | **0.0** | 27 / 58 | 7 (all 6 regimes + pooled) | **0.05531** | **0.23459** | **0.03210** | **0.00573** | **0.00124** |
 
-All private controls are stored under `authoring/bme-255-neurips-from-articulated-kinematic/b-controls/` (never inside `tasks/`):
+---
 
-| Candidate | Pass / Total | Reward | Verify Time | Peak RSS | Pooled Part / Depth / Joint / Vel / Acc | Verdict |
-|---|---:|---:|---:|---:|---|---|
-| `ctrl1_nop` (starter `NotImplementedError`) | 3 / 83 | `0.0` | 0.43 s | 0.075 GiB | N/A (raises `NotImplementedError`) | **FAIL (expected)** |
-| `ctrl2_standalone_bypass` (smoothed encoder, ignores stereo) | 16 / 83 | `0.0` | 23.31 s | 0.075 GiB | 0.4709 / 1.470 / 0.0328 / 0.0124 / 0.0080 | **FAIL (expected)** — fails sensor coupling + 12/12 regimes + 5/5 pooled |
-| `ctrl3_decoupled_naive` (lag + Huber constant bias + SavGol) | 27 / 83 | `0.0` | 25.99 s | 0.110 GiB | 0.1190 / 1.129 / 0.0432 / 0.0066 / 0.0069 | **FAIL (expected)** — fails 12/12 regimes + 5/5 pooled |
-| `ctrl4_strong_competent` (lag + joint drift/read/jerk smoother + Huber optical; no jump/swap/redescending) | 34 / 83 | `0.0` | 65.19 s | 0.080 GiB | 0.0437 / 0.280 / 0.0309 / 0.0057 / 0.0071 | **FAIL (expected)** — passes `contract_integrity` 6/6, fails 12/12 regimes + 5/5 pooled |
-| `ctrl5_no_jaw_swap` (full MAP solver minus jaw-swap disambiguation) | 80 / 83 | `0.0` | 88.45 s | 0.080 GiB | 0.0135 / 0.084 / **0.0050** / 0.0023 / 0.0021 | **FAIL (expected)** — fails `R04_jaw_label_swaps` part (-53.8%) & joint (-264.8%) + pooled joint (-16.3%) |
-| `ctrl6_no_jump_model` (full MAP solver minus encoder jump model) | 28 / 83 | `0.0` | 68.63 s | 0.080 GiB | 0.0419 / 0.291 / 0.0084 / 0.0059 / 0.0073 | **FAIL (expected)** — fails 12/12 regimes + 5/5 pooled |
-| `ctrl7_prefix_tamper` (1-byte edit above extension marker) | 0 / 83 | `0.0` | 0.00 s | 0.000 GiB | Rejected before execution | **FAIL (expected)** |
-| `blind_map_ref` (Role B independent MAP reference) | **83 / 83** | **`1.0`** | 82.89 s | 0.080 GiB | 0.0120 / 0.0816 / 0.00355 / 0.00233 / 0.00211 | **PASS** (+15.8% to +48.0% pooled HR; +17.1% to +53.0% worst-regime HR) |
+## 4. Native Harbor 0.28.0 Double Baseline & Oracle Headroom Audit
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+Executed natively via `harbor run -e docker`:
+- **`oracle`**: `reward.txt = 1.0`, `58/58` checks passed, `0` Harbor exceptions, verifier elapsed **`42.239 s`** (`verifier.timeout_sec = 600.0 s` = **14.2×** oracle verify time; total Harbor job `58 s`), peak worker RSS **`78.9 MiB`** (`2.6%` of 3 GiB limit).
+- **`nop`**: `reward.txt = 0.0`, `6/53` checks passed, `0` Harbor exceptions, verifier elapsed **`0.459 s`** (total Harbor job `16 s`).
 
-Executed via `harbor run -e docker -p tasks/bme-255-neurips-from-articulated-kinematic` against the frozen hidden verifier:
+### Oracle Accuracy & Headroom Table (Native Harbor `oracle`)
 
-- **Harbor `oracle`**: `reward = 1.0`, `83 / 83` checks passed, `0` exceptions, `oracle_verify_sec = 53.51 s` (`worker_sec = 53.34 s`, total job 80 s), `peak_rss = 0.0762 GiB`. Timeout headroom: `600.0 s / 53.51 s = 11.2x` (`>= 4x` satisfied).
-- **Harbor `nop`**: `reward = 0.0`, `3 / 83` checks passed (`80` failed), `0` exceptions, `verify_sec = 0.44 s` (total job 18 s).
+| Scope | Part (Ceiling) | Depth mm (Ceiling) | Joint rad (Ceiling) | Velocity (Ceiling) | Acceleration (Ceiling) |
+|---|---:|---:|---:|---:|---:|
+| **Pooled** | **0.01085** / 0.0151 (**+28.1%**) | **0.07245** / 0.1065 (**+32.0%**) | **0.00400** / 0.00536 (**+25.3%**) | **0.00193** / 0.00256 (**+24.6%**) | **0.00086** / 0.00115 (**+25.0%**) |
+| `rapid_transport` | 0.01037 / 0.01795 (+42.2%) | 0.06651 / 0.118 (+43.6%) | 0.00353 / 0.00622 (+43.2%) | 0.00209 / 0.00304 (+31.4%) | 0.00109 / 0.00139 (**+21.2%**) |
+| `fine_closure` | 0.00931 / 0.01795 (+48.1%) | 0.07483 / 0.118 (+36.6%) | 0.00383 / 0.00622 (+38.4%) | 0.00176 / 0.00304 (+42.3%) | 0.00068 / 0.00139 (+50.9%) |
+| `view_delays` | 0.01150 / 0.01795 (+35.9%) | 0.07916 / 0.118 (+32.9%) | 0.00371 / 0.00622 (+40.4%) | 0.00201 / 0.00304 (+33.9%) | 0.00090 / 0.00139 (+35.5%) |
+| `transmission_coupling` | 0.00909 / 0.01795 (+49.4%) | 0.06868 / 0.118 (+41.8%) | 0.00413 / 0.00622 (+33.6%) | 0.00184 / 0.00304 (+39.6%) | 0.00081 / 0.00139 (+41.9%) |
+| `partial_visibility` | 0.01169 / 0.01795 (+34.9%) | 0.07152 / 0.118 (+39.4%) | 0.00433 / 0.00622 (+30.4%) | 0.00185 / 0.00304 (+39.1%) | 0.00078 / 0.00139 (+44.0%) |
+| `combined_disturbances` | 0.01316 / 0.01795 (+26.7%) | 0.07399 / 0.118 (+37.3%) | 0.00448 / 0.00622 (+28.0%) | 0.00204 / 0.00304 (+32.8%) | 0.00091 / 0.00139 (+34.3%) |
 
-### Harbor `oracle` Exact Metrics & Headroom Table
-
-| Metric | Pooled Value | Pooled Ceiling | Pooled Headroom | Worst-Regime Value | Regime Ceiling | Worst-Regime Headroom | Worst Regime |
-|---|---:|---:|---:|---:|---:|---:|---|
-| Part | 0.01100 | 0.01430 | **+23.1%** | 0.01298 | 0.01785 | **+27.3%** | `R07_complete_optical_outage` |
-| Depth (mm) | 0.08427 | 0.10800 | **+22.0%** | 0.09610 | 0.13300 | **+27.7%** | `R07_complete_optical_outage` |
-| Joint (rad) | 0.00340 | 0.00426 | **+20.1%** | 0.00439 | 0.00537 | **+18.3%** | `R11_high_drift_and_large_lag` |
-| Velocity | 0.00214 | 0.00449 | **+52.4%** | 0.00240 | 0.00595 | **+59.7%** | `R11_high_drift_and_large_lag` |
-| Acceleration | 0.00104 | 0.00261 | **+60.1%** | 0.00113 | 0.00328 | **+65.6%** | `R11_high_drift_and_large_lag` |
+- Minimum oracle headroom across all 35 continuous checks (5 pooled + 30 per-regime) is **+21.2%** (`rapid_transport.acceleration`), with binding pooled axes cleanly at **+24.6%–+32.0%**.
+- Temporary verification Docker image `bmebench-b-bme-255-neurips-from-articulated-kinematic:verify` was removed and zero orphaned containers remain.
 
 ## 5. Verdict
 
-**`ready_for_c`** — The blind independent verifier cleanly passes both Role A's Harbor `oracle` (`1.0`, 18.3%–65.6% fair headroom across all metrics, 20.1%–23.1% sweet spot on binding geometry/joint axes) and Role B's independent blind MAP reference (`1.0`), while decisively rejecting Harbor `nop` (`0.0`) and all 7 wrong/ablation/tamper controls (`0.0`), including a strong competent linear-Gaussian Huber trajectory smoother (`34/83`) and single-mechanism ablations. Temporary manual Docker image `bmebench-b-bme-255-neurips-from-articulated-kinematic:verify` was removed with zero orphaned containers left behind.
+**`ready_for_c`** — Independent blind hidden verifier passes native Harbor `oracle=1.0` (`42.24s`, `>=21.2%` headroom across all 35 continuous checks), fails `nop=0.0`, and cleanly rejects all 9 wrong controls including two strong competent baselines, two single-mechanism ablations, and the archived Round-0 winning strategy.

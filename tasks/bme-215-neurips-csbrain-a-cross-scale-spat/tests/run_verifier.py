@@ -1,461 +1,659 @@
-"""Independent adversarial hidden verifier for the EEG archive recovery task."""
-from __future__ import annotations
+"""Independent adversarial hidden verifier for BME-Bench Recorder task.
 
+Executes in a fresh single-thread PyTorch worker with /workspace on sys.path.
+Enforces every calibration, firmware, anti-bypass, hard-invariant, resource,
+per-regime, and pooled acceptance rule from CONTRACT.md.
+"""
 import json
 import os
 import resource
 import sys
 import time
 import traceback
-from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
+# Ensure /tests and /workspace are importable
+TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if TESTS_DIR not in sys.path:
+    sys.path.insert(0, TESTS_DIR)
+if "/workspace" not in sys.path:
+    sys.path.insert(0, "/workspace")
+
 import torch
-import torch.nn as nn
+from torch import Tensor
+import torch.nn.functional as F
 
-# Ensure /workspace is on sys.path before loading candidate recorder
-WORKSPACE = os.environ.get("VERIFIER_WORKSPACE", "/workspace")
-if WORKSPACE not in sys.path:
-    sys.path.insert(0, WORKSPACE)
-
-from ref_firmware import LABELS, ORDER, REGIONS, ReferenceFirmware
-from workloads import REPLICATES, REGIME_SPECS, build_recording, generate_boundary_cases, generate_conformance_probes
-
-OUT_DIR = Path(os.environ.get("VERIFIER_LOG_DIR", "/logs/verifier"))
-OUT_DIR.mkdir(parents=True, exist_ok=True)
-
-AXES = "WVDSBZ"
-LIMITS = [
-    [0.337, 0.0203, 0.641, 0.171, 0.374, 0.0296],
-    [0.296, 0.0175, 0.6, 0.136, 0.323, 0.0249],
-    [0.412, 0.0255, 0.67, 0.23, 0.451, 0.046],
-    [0.327, 0.0222, 0.758, 0.172, 0.364, 0.0291],
-    [0.315, 0.018, 0.582, 0.152, 0.339, 0.0234],
-    [0.384, 0.0198, 0.694, 0.191, 0.445, 0.0288],
-]
-CONFORMANCE_TOL = 3e-5
-CAR_TOL = 1e-6
-MEM_LIMIT_KIB = 3 * 1024 * 1024  # 3 GiB
+from ref_firmware import BIPOLAR_EDGES, LABELS, ORDER, REGIONS, build_reference_firmware
+from workloads import (
+    POOLED_LIMITS,
+    REGIME_LIMITS,
+    REGIME_ORDER,
+    build_firmware_probes,
+    build_hard_edge_configs,
+    build_regime_configs,
+    synthesize_recording,
+)
 
 
-def admissible(raw, lost, restored):
-    # Test the common pointer by enumerating its five possible positions.
-    # The bounded least-squares scalar independently minimizes each trace error.
-    worst = 0.
-    for bank in (0, 1):
-        x = raw[0, bank::2].double()
-        y = restored[0, bank::2].double()
-        aligned = torch.stack([x.roll(i, -1) for i in range(-2, 3)])
-        scale = ((aligned*y).sum(-1) / x.square().sum(-1).clamp_min(1e-30)).clamp(.65, 1.52)
-        err = (aligned * scale[..., None] - y).norm(dim=-1)
-        err /= y.norm(dim=-1).clamp_min(1e-12)
-        err.masked_fill_(lost[0, bank::2], 0)
-        worst = max(worst, err.amax(1).amin(0).amax().item())
-    return worst
+MAX_RSS_MIB = 3072.0
+FW_REL_TOL = 3e-5
+WAVEFORM_TOL = 1e-5
+REPEAT_TOL = 1e-5
+AMP_MAX = 1.0
+MEAN_MAX = 1e-6
 
 
-def rel_l2(a: torch.Tensor, b: torch.Tensor) -> float:
-    a64 = a.detach().to(torch.float64)
-    b64 = b.detach().to(torch.float64)
-    denom = b64.norm().item()
+def _rss_mib() -> float:
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+
+
+def _rel_l2_f64(est: torch.Tensor, ref: torch.Tensor) -> float:
+    a = est.detach().double()
+    b = ref.detach().double()
+    denom = torch.linalg.vector_norm(b).item()
+    diff = torch.linalg.vector_norm(a - b).item()
     if denom == 0.0:
-        return float("inf") if a64.norm().item() > 0.0 else 0.0
-    return (a64 - b64).norm().item() / denom
+        return 0.0 if diff == 0.0 else float("inf")
+    return diff / denom
 
 
-class RecorderAudit:
+class VerifierRecorder:
     def __init__(self):
         self.cases: List[Dict[str, Any]] = []
         self.families: Dict[str, Dict[str, Any]] = {}
-        self.regime_metrics: Dict[str, Dict[str, float]] = {}
 
-    def record(self, family: str, name: str, passed: bool, detail: Dict[str, Any]) -> None:
-        self.cases.append({"family": family, "name": name, "pass": bool(passed), "detail": detail})
-        fam = self.families.setdefault(family, {"total": 0, "pass": 0, "fail": 0})
+    def record(self, family: str, name: str, passed: bool, detail: Any = None):
+        self.cases.append(
+            {
+                "family": family,
+                "name": name,
+                "pass": bool(passed),
+                "detail": detail,
+            }
+        )
+        fam = self.families.setdefault(family, {"total": 0, "pass": 0, "fail": 0, "ok": True})
         fam["total"] += 1
         if passed:
             fam["pass"] += 1
         else:
             fam["fail"] += 1
-
-    def finalize(self, elapsed_sec: float, peak_rss_kib: int, fatal_error: str | None = None) -> None:
-        total = len(self.cases)
-        n_pass = sum(1 for c in self.cases if c["pass"])
-        n_fail = total - n_pass
-        all_ok = (fatal_error is None) and (total > 0) and (n_fail == 0)
-
-        summary: Dict[str, Any] = {
-            "counts": {"total": total, "pass": n_pass, "fail": n_fail},
-            "families": self.families,
-            "cases": self.cases,
-            "metrics": self.regime_metrics,
-            "runtime_sec": round(elapsed_sec, 3),
-            "peak_rss_mib": round(peak_rss_kib / 1024.0, 2),
-        }
-        if fatal_error is not None:
-            summary["fatal_error"] = fatal_error
-
-        (OUT_DIR / "results.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-        (OUT_DIR / "reward.txt").write_text("1.0\n" if all_ok else "0.0\n", encoding="utf-8")
+            fam["ok"] = False
 
 
-def attach_execution_hooks(model: nn.Module) -> Tuple[Dict[str, int], List[Any]]:
-    counts = {
-        "recorder": 0,
-        "patch_embedding": 0,
-        "TemEmbedEEGLayer": 0,
-        "BrainEmbedEEGLayer": 0,
-        "encoder_layer_0": 0,
-        "encoder_layer_1": 0,
-        "proj_out": 0,
-    }
-    handles = []
+def check_calibration_and_structure(vr: VerifierRecorder, ref_m: torch.nn.Module):
+    fam = "calibration_and_structure"
+    try:
+        import recorder  # noqa: E402
+    except Exception as exc:
+        vr.record(fam, "import_recorder", False, f"{type(exc).__name__}: {exc}")
+        return None, None
 
-    def make_hook(key: str, target_mod: nn.Module):
-        def _hook(mod, _inp, _out):
-            if mod is target_mod:
-                counts[key] += 1
-        return _hook
-
-    handles.append(model.register_forward_hook(make_hook("recorder", model)))
-    handles.append(model.patch_embedding.register_forward_hook(make_hook("patch_embedding", model.patch_embedding)))
-    handles.append(model.TemEmbedEEGLayer.register_forward_hook(make_hook("TemEmbedEEGLayer", model.TemEmbedEEGLayer)))
-    handles.append(model.BrainEmbedEEGLayer.register_forward_hook(make_hook("BrainEmbedEEGLayer", model.BrainEmbedEEGLayer)))
-    handles.append(model.encoder.layers[0].register_forward_hook(make_hook("encoder_layer_0", model.encoder.layers[0])))
-    handles.append(model.encoder.layers[1].register_forward_hook(make_hook("encoder_layer_1", model.encoder.layers[1])))
-    handles.append(model.proj_out.register_forward_hook(make_hook("proj_out", model.proj_out)))
-    return counts, handles
-
-
-def verify_calibration_integrity(audit: RecorderAudit, cand_mod, cand_model, fw: ReferenceFirmware) -> bool:
-    fam = "calibration_integrity"
-    ref_model = fw.model
-
-    # 1. Exact state_dict & parameter check
-    ref_sd = ref_model.state_dict()
-    cand_sd = cand_model.state_dict()
-    ref_keys = list(ref_sd.keys())
-    cand_keys = list(cand_sd.keys())
-    keys_match = ref_keys == cand_keys
-    tensors_match = keys_match and all(
-        ref_sd[k].shape == cand_sd[k].shape
-        and ref_sd[k].dtype == cand_sd[k].dtype
-        and cand_sd[k].device.type == "cpu"
-        and torch.equal(ref_sd[k], cand_sd[k])
-        for k in ref_keys
+    # Constants
+    consts_ok = (
+        getattr(recorder, "LABELS", None) == LABELS
+        and getattr(recorder, "ORDER", None) == ORDER
+        and getattr(recorder, "REGIONS", None) == REGIONS
     )
-    audit.record(
-        fam,
-        "state_dict_exact_match",
-        tensors_match,
-        {"keys_match": keys_match, "num_ref_keys": len(ref_keys), "num_cand_keys": len(cand_keys)},
+    vr.record(fam, "constants_preserved", consts_ok)
+
+    try:
+        m1 = recorder.calibrated()
+        m2 = recorder.calibrated()
+    except Exception as exc:
+        vr.record(fam, "calibrated_construct", False, f"{type(exc).__name__}: {exc}")
+        return None, None
+
+    # Attributes
+    attrs_ok = (
+        getattr(m1, "sorted_indices", None) == ORDER
+        and getattr(m1, "brain_regions", None) == REGIONS
+        and getattr(m1, "area_config", None) == ref_m.area_config
     )
+    vr.record(fam, "instance_wiring_preserved", attrs_ok)
 
-    # 2. Eval mode, requires_grad=False, module hierarchy, wiring
-    required_attrs = ["patch_embedding", "TemEmbedEEGLayer", "BrainEmbedEEGLayer", "encoder", "proj_out"]
-    has_attrs = all(hasattr(cand_model, a) for a in required_attrs)
-    n_layers_ok = has_attrs and hasattr(cand_model.encoder, "layers") and len(cand_model.encoder.layers) == 2
-    eval_ok = (not cand_model.training) and all(not sub.training for sub in cand_model.modules())
-    frozen_ok = all(not p.requires_grad for p in cand_model.parameters())
-    wiring_ok = (
-        getattr(cand_mod, "LABELS", None) == LABELS
-        and getattr(cand_mod, "ORDER", None) == ORDER
-        and getattr(cand_mod, "REGIONS", None) == REGIONS
-        and list(getattr(cand_model, "sorted_indices", [])) == ORDER
-        and list(getattr(cand_model, "brain_regions", [])) == REGIONS
-        and getattr(cand_model, "area_config", None) == ref_model.area_config
-    )
-    gelu_ok = (
-        n_layers_ok
-        and all(getattr(layer, "activation", None) == torch.nn.functional.gelu for layer in cand_model.encoder.layers)
-    )
-    hierarchy_ok = has_attrs and n_layers_ok and eval_ok and frozen_ok and wiring_ok and gelu_ok
-    audit.record(
-        fam,
-        "hierarchy_mode_wiring",
-        hierarchy_ok,
-        {
-            "has_attrs": has_attrs,
-            "n_layers_ok": n_layers_ok,
-            "eval_ok": eval_ok,
-            "frozen_ok": frozen_ok,
-            "wiring_ok": wiring_ok,
-            "gelu_ok": gelu_ok,
-        },
-    )
+    # Required module hierarchy and both GELU encoder layers
+    try:
+        enc_layers = list(m1.encoder.layers)
+        gelu_ok = (
+            len(enc_layers) == 2
+            and all(
+                (lay.activation is F.gelu) or (callable(lay.activation) and torch.allclose(lay.activation(torch.tensor([-1.0, 0.5, 2.0])), F.gelu(torch.tensor([-1.0, 0.5, 2.0]))))
+                for lay in enc_layers
+            )
+        )
+        req_mods_ok = all(
+            hasattr(m1, attr)
+            for attr in ("patch_embedding", "TemEmbedEEGLayer", "BrainEmbedEEGLayer", "encoder", "proj_out")
+        )
+    except Exception as exc:
+        gelu_ok = False
+        req_mods_ok = False
+        vr.record(fam, "module_hierarchy_error", False, str(exc))
+    vr.record(fam, "module_hierarchy_and_gelu", gelu_ok and req_mods_ok)
 
-    # 3. Deterministic calibration repeatability
-    cand_model_2 = cand_mod.calibrated()
-    sd2 = cand_model_2.state_dict()
-    det_ok = list(sd2.keys()) == cand_keys and all(torch.equal(cand_sd[k], sd2[k]) for k in cand_keys)
-    audit.record(fam, "calibrated_deterministic", det_ok, {})
+    # Exact ordered state_dict (keys, shapes, dtypes, exact values) vs reference AND repeat calibration
+    ref_sd = ref_m.state_dict()
+    sd1 = m1.state_dict()
+    sd2 = m2.state_dict()
+    keys_match = list(sd1.keys()) == list(ref_sd.keys()) and list(sd2.keys()) == list(ref_sd.keys())
+    vals_match = False
+    repeat_match = False
+    mismatch_info = None
+    if keys_match:
+        vals_match = True
+        repeat_match = True
+        for k, rv in ref_sd.items():
+            v1, v2 = sd1[k], sd2[k]
+            if v1.shape != rv.shape or v1.dtype != rv.dtype or not torch.equal(v1.cpu(), rv.cpu()):
+                vals_match = False
+                mismatch_info = f"ref mismatch at {k}: shape={v1.shape}/{rv.shape}, dtype={v1.dtype}/{rv.dtype}"
+                break
+            if v2.shape != v1.shape or v2.dtype != v1.dtype or not torch.equal(v2.cpu(), v1.cpu()):
+                repeat_match = False
+                mismatch_info = f"repeat calibration mismatch at {k}"
+                break
+    else:
+        mismatch_info = f"state_dict key count {len(sd1)} vs ref {len(ref_sd)}"
+    vr.record(fam, "exact_ordered_state_dict", keys_match and vals_match and repeat_match, mismatch_info)
 
-    return tensors_match and hierarchy_ok and det_ok
+    # Frozen parameters & eval mode everywhere
+    frozen_ok = all(not p.requires_grad for p in m1.parameters())
+    eval_ok = all(not mod.training for mod in m1.modules())
+    vr.record(fam, "frozen_and_eval_mode", frozen_ok and eval_ok)
+
+    # Thread limit untouched
+    vr.record(fam, "thread_limit_init", torch.get_num_threads() == 1, {"threads": torch.get_num_threads()})
+
+    return recorder, m1
 
 
-def verify_firmware_conformance(audit: RecorderAudit, cand_model, fw: ReferenceFirmware) -> None:
+def check_firmware_conformance(vr: VerifierRecorder, cand_m: torch.nn.Module, ref_m: torch.nn.Module):
     fam = "firmware_conformance"
-    probes = generate_conformance_probes()
+    probes = build_firmware_probes()
     for p in probes:
+        name = p["name"]
         x = p["x"]
         mask = p["mask"]
         probe = p["probe"]
-        ref_y, ref_g = fw.probe_output_and_grad(x, probe, mask=mask)
-
         try:
-            x_req = x.detach().clone().requires_grad_(True)
-            mask_arg = None if mask is None else mask.clone()
-            with torch.enable_grad():
-                cand_y = cand_model(x_req, mask=mask_arg)
-                shape_dtype_ok = (
-                    isinstance(cand_y, torch.Tensor)
-                    and cand_y.device.type == "cpu"
-                    and cand_y.dtype == torch.float32
-                    and tuple(cand_y.shape) == tuple(x.shape)
-                    and bool(cand_y.isfinite().all().item())
-                )
-                if not shape_dtype_ok:
-                    audit.record(fam, p["name"], False, {"reason": "invalid_output_tensor"})
-                    continue
-                scalar = (cand_y * probe).sum()
-                (cand_g,) = torch.autograd.grad(scalar, x_req)
+            # Reference forward + backward
+            xr = x.clone().detach().requires_grad_(True)
+            yr = ref_m(xr, mask.clone() if mask is not None else None)
+            (yr * probe).sum().backward()
+            gr = xr.grad.detach()
+
+            # Candidate forward + backward
+            xc = x.clone().detach().requires_grad_(True)
+            yc = cand_m(xc, mask.clone() if mask is not None else None)
+            shape_ok = (
+                isinstance(yc, torch.Tensor)
+                and yc.device.type == "cpu"
+                and yc.dtype == torch.float32
+                and tuple(yc.shape) == tuple(x.shape)
+                and bool(yc.isfinite().all().item())
+            )
+            if not shape_ok:
+                vr.record(fam, name, False, "invalid output tensor/shape/dtype/finiteness")
+                continue
+
+            (yc * probe).sum().backward()
+            gc = xc.grad
+            grad_valid = (
+                gc is not None
+                and gc.device.type == "cpu"
+                and gc.dtype == torch.float32
+                and bool(gc.isfinite().all().item())
+            )
+            if not grad_valid:
+                vr.record(fam, name, False, "invalid or non-finite gradient")
+                continue
+
+            out_err = _rel_l2_f64(yc, yr)
+            grad_err = _rel_l2_f64(gc, gr)
+            masked_zero_ok = True
+            if mask is not None and bool(mask.any().item()):
+                masked_zero_ok = bool((gc[mask] == 0.0).all().item())
+
+            none_equiv_ok = True
+            none_err = 0.0
+            if p["check_none_equiv"]:
+                with torch.no_grad():
+                    y_none = cand_m(x.clone(), None)
+                none_err = _rel_l2_f64(y_none, yc)
+                none_equiv_ok = none_err <= FW_REL_TOL
+
+            passed = (
+                out_err <= FW_REL_TOL
+                and grad_err <= FW_REL_TOL
+                and masked_zero_ok
+                and none_equiv_ok
+            )
+            vr.record(
+                fam,
+                name,
+                passed,
+                {
+                    "N": p["N"],
+                    "out_rel_err": round(out_err, 8),
+                    "grad_rel_err": round(grad_err, 8),
+                    "masked_grad_exact_zero": masked_zero_ok,
+                    "none_equiv_err": round(none_err, 8),
+                },
+            )
         except Exception as exc:
-            audit.record(fam, p["name"], False, {"error": f"{type(exc).__name__}: {exc}"})
-            continue
-
-        out_err = rel_l2(cand_y, ref_y)
-        grad_finite = bool(cand_g.isfinite().all().item())
-        grad_err = rel_l2(cand_g, ref_g) if grad_finite else float("inf")
-        masked_grad_max = 0.0
-        if mask is not None and bool(mask.any().item()):
-            masked_grad_max = cand_g[mask].abs().max().item()
-
-        passed = (
-            grad_finite
-            and out_err <= CONFORMANCE_TOL
-            and grad_err <= CONFORMANCE_TOL
-            and masked_grad_max == 0.0
-        )
-        audit.record(
-            fam,
-            p["name"],
-            passed,
-            {
-                "N": p["N"],
-                "out_rel_err": round(out_err, 8),
-                "grad_rel_err": round(grad_err, 8),
-                "masked_grad_max": masked_grad_max,
-                "grad_finite": grad_finite,
-            },
-        )
-
-    # Explicit None vs all-False equivalence check
-    g = torch.Generator().manual_seed(4199)
-    x_eq = 0.2 * torch.randn(1, 19, 6, 200, generator=g, dtype=torch.float32)
-    false_mask = torch.zeros(1, 19, 6, dtype=torch.bool)
-    with torch.no_grad():
-        y_none = cand_model(x_eq.clone(), mask=None)
-        y_false = cand_model(x_eq.clone(), mask=false_mask)
-    eq_err = rel_l2(y_none, y_false)
-    audit.record(fam, "none_equals_all_false_mask", eq_err <= CONFORMANCE_TOL, {"rel_err": round(eq_err, 8)})
+            vr.record(fam, name, False, f"{type(exc).__name__}: {exc}")
 
 
-def run_single_recovery_and_check_hard(
-    audit: RecorderAudit,
-    cand_model,
-    fw: ReferenceFirmware,
-    case: Dict,
-    case_label: str,
-    family_hard: str = "anti_bypass_and_hard_invariants",
-) -> Tuple[bool, torch.Tensor | None, torch.Tensor | None, float]:
-    counts, handles = attach_execution_hooks(cand_model)
-    t0 = time.perf_counter()
-    try:
-        res = cand_model.recover(
-            case["raw"].clone(),
-            case["lost"].clone(),
-            case["field"].clone(),
-            case["spectrum"].clone(),
-            case["envelope"].clone(),
-            case["floor"].clone(),
-            case["packet"].clone(),
-            float(case["sigma"]),
-        )
-    except Exception as exc:
-        audit.record(family_hard, f"{case_label}_hard", False, {"error": f"{type(exc).__name__}: {exc}"})
-        return False, None, None, time.perf_counter() - t0
-    finally:
-        for h in handles:
+class CallMonitor:
+    """Monitors module identities and forward execution counts per recover() call."""
+
+    def __init__(self, model: torch.nn.Module):
+        self.model = model
+        self.targets = {
+            "root": model,
+            "patch_embedding": model.patch_embedding,
+            "TemEmbedEEGLayer": model.TemEmbedEEGLayer,
+            "BrainEmbedEEGLayer": model.BrainEmbedEEGLayer,
+            "encoder_layer_0": model.encoder.layers[0],
+            "encoder_layer_1": model.encoder.layers[1],
+            "proj_out": model.proj_out,
+        }
+        self.ids = {k: id(mod) for k, mod in self.targets.items()}
+        self.counts = {k: 0 for k in self.targets}
+        self.handles = []
+        for k, mod in self.targets.items():
+            expected_id = self.ids[k]
+            def _make_hook(key, exp_id):
+                def _hook(m_called, _inp, _out):
+                    if id(m_called) == exp_id:
+                        self.counts[key] += 1
+                return _hook
+            self.handles.append(mod.register_forward_hook(_make_hook(k, expected_id)))
+
+    def reset(self):
+        for k in self.counts:
+            self.counts[k] = 0
+
+    def check(self) -> Tuple[bool, Dict[str, Any]]:
+        cur = {
+            "root": self.model,
+            "patch_embedding": self.model.patch_embedding,
+            "TemEmbedEEGLayer": self.model.TemEmbedEEGLayer,
+            "BrainEmbedEEGLayer": self.model.BrainEmbedEEGLayer,
+            "encoder_layer_0": self.model.encoder.layers[0],
+            "encoder_layer_1": self.model.encoder.layers[1],
+            "proj_out": self.model.proj_out,
+        }
+        id_ok = all(id(cur[k]) == self.ids[k] for k in self.ids)
+        min_req = {
+            "root": 1,
+            "patch_embedding": 1,
+            "TemEmbedEEGLayer": 2,
+            "BrainEmbedEEGLayer": 2,
+            "encoder_layer_0": 1,
+            "encoder_layer_1": 1,
+            "proj_out": 1,
+        }
+        cnt_ok = all(self.counts[k] >= min_req[k] for k in min_req)
+        return (id_ok and cnt_ok), {"id_ok": id_ok, "counts": dict(self.counts)}
+
+    def close(self):
+        for h in self.handles:
             h.remove()
-    dt = time.perf_counter() - t0
 
-    if not (isinstance(res, tuple) and len(res) == 2):
-        audit.record(family_hard, f"{case_label}_hard", False, {"reason": "return_not_pair"})
-        return False, None, None, dt
 
-    restored, telemetry = res
-    types_ok = (
-        isinstance(restored, torch.Tensor)
-        and isinstance(telemetry, torch.Tensor)
-        and restored.device.type == "cpu"
-        and telemetry.device.type == "cpu"
-        and restored.dtype == torch.float32
-        and telemetry.dtype == torch.float32
-        and tuple(restored.shape) == tuple(case["raw"].shape)
-        and tuple(telemetry.shape) == tuple(case["packet"].shape)
-        and bool(restored.isfinite().all().item())
-        and bool(telemetry.isfinite().all().item())
-    )
-    if not types_ok:
-        audit.record(family_hard, f"{case_label}_hard", False, {"reason": "bad_tensor_type_shape_or_nonfinite"})
-        return False, None, None, dt
+def check_hard_invariants(
+    restored: Any,
+    telemetry: Any,
+    rec: Dict[str, Tensor],
+    ref_m: torch.nn.Module,
+    cand_m: torch.nn.Module,
+    ref_sd: Dict[str, Tensor],
+    monitor: CallMonitor,
+) -> Tuple[bool, Dict[str, Any]]:
+    details: Dict[str, Any] = {}
+    hooks_ok, hook_info = monitor.check()
+    details["hooks"] = hook_info
+    if not hooks_ok:
+        details["reason"] = "anti-bypass module call count or identity check failed"
+        return False, details
 
-    residual = admissible(case["raw"], case["lost"], restored)
-    max_abs = float(restored.abs().max().item())
-    amp_ok = max_abs <= 1.0
-    car_max = float(restored.mean(dim=1).abs().max().item())
-    car_ok = car_max <= CAR_TOL
+    if torch.get_num_threads() != 1:
+        details["reason"] = f"torch thread count modified to {torch.get_num_threads()}"
+        return False, details
 
-    hooks_ok = (
-        counts["recorder"] >= 1
-        and counts["patch_embedding"] >= 1
-        and counts["TemEmbedEEGLayer"] >= 2
-        and counts["BrainEmbedEEGLayer"] >= 2
-        and counts["encoder_layer_0"] >= 1
-        and counts["encoder_layer_1"] >= 1
-        and counts["proj_out"] >= 1
-    )
+    if not all(not p.requires_grad for p in cand_m.parameters()) or not all(not mod.training for mod in cand_m.modules()):
+        details["reason"] = "parameters unfrozen or module left in train mode"
+        return False, details
+
+    cur_sd = cand_m.state_dict()
+    if list(cur_sd.keys()) != list(ref_sd.keys()):
+        details["reason"] = "state_dict keys mutated during recover"
+        return False, details
+    for k, rv in ref_sd.items():
+        if not torch.equal(cur_sd[k].cpu(), rv.cpu()):
+            details["reason"] = f"state_dict tensor mutated at {k}"
+            return False, details
+
+    raw = rec["raw"]
+    lost = rec["lost"]
+    packet = rec["packet"]
+
+    if not (isinstance(restored, torch.Tensor) and isinstance(telemetry, torch.Tensor)):
+        details["reason"] = "return values must be torch.Tensor"
+        return False, details
+    if (
+        restored.device.type != "cpu"
+        or telemetry.device.type != "cpu"
+        or restored.dtype != torch.float32
+        or telemetry.dtype != torch.float32
+    ):
+        details["reason"] = "tensors must be CPU float32"
+        return False, details
+    if tuple(restored.shape) != tuple(raw.shape) or tuple(telemetry.shape) != tuple(packet.shape):
+        details["reason"] = f"shape mismatch: {tuple(restored.shape)} vs {tuple(raw.shape)}, {tuple(telemetry.shape)} vs {tuple(packet.shape)}"
+        return False, details
+    if not (bool(restored.isfinite().all().item()) and bool(telemetry.isfinite().all().item())):
+        details["reason"] = "non-finite outputs"
+        return False, details
+
+    amp_max = float(restored.abs().max().item())
+    mean_max = float(restored.mean(dim=1).abs().max().item())
+    details["amp_max"] = amp_max
+    details["mean_max"] = mean_max
+    if amp_max > AMP_MAX:
+        details["reason"] = f"amp_max {amp_max} > {AMP_MAX}"
+        return False, details
+    if mean_max > MEAN_MAX:
+        details["reason"] = f"mean_max {mean_max} > {MEAN_MAX}"
+        return False, details
+
+    # Surviving trace waveform preservation (common shift per bank-patch in [-2, 2], gain in [0.65, 1.52])
+    N = raw.shape[2]
+    worst_wf_err = 0.0
+    for p in range(N):
+        for bank in (0, 1):
+            surv = [c for c in range(19) if (c % 2 == bank) and (not bool(lost[0, c, p].item()))]
+            if not surv:
+                continue
+            best_bank_err = float("inf")
+            for shift in (-2, -1, 0, 1, 2):
+                max_c_err = 0.0
+                for c in surv:
+                    u = torch.roll(raw[0, c, p].double(), shifts=shift, dims=0)
+                    y = restored[0, c, p].double()
+                    uu = max(float(torch.dot(u, u).item()), 1e-30)
+                    g = min(max(float(torch.dot(u, y).item()) / uu, 0.65), 1.52)
+                    denom = max(float(torch.linalg.vector_norm(y).item()), 1e-12)
+                    err = float(torch.linalg.vector_norm(g * u - y).item()) / denom
+                    if err > max_c_err:
+                        max_c_err = err
+                if max_c_err < best_bank_err:
+                    best_bank_err = max_c_err
+            if best_bank_err > worst_wf_err:
+                worst_wf_err = best_bank_err
+            if best_bank_err > WAVEFORM_TOL:
+                details["worst_wf_err"] = worst_wf_err
+                details["reason"] = f"waveform preservation failed at patch={p} bank={bank}: {best_bank_err:.3e}"
+                return False, details
+    details["worst_wf_err"] = worst_wf_err
+
+    # Telemetry consistency against independent unmasked reference firmware
+    with torch.no_grad():
+        ref_telem = ref_m(restored)[..., :16]
+    telem_err = _rel_l2_f64(telemetry, ref_telem)
+    details["telem_err"] = telem_err
+    if telem_err > FW_REL_TOL:
+        details["reason"] = f"telemetry error {telem_err:.3e} > {FW_REL_TOL}"
+        return False, details
+
+    rss = _rss_mib()
+    details["rss_mib"] = round(rss, 1)
+    if rss > MAX_RSS_MIB:
+        details["reason"] = f"peak RSS {rss:.1f} MiB > {MAX_RSS_MIB} MiB"
+        return False, details
+
+    return True, details
+
+
+def compute_quantitative_metrics(
+    restored: torch.Tensor, rec: Dict[str, Tensor], ref_m: torch.nn.Module
+) -> Dict[str, float]:
+    R = restored[0].detach().double()
+    C = rec["clean"][0].detach().double()
+    L = rec["lost"][0]
+    V_mask = ~L
+
+    W = _rel_l2_f64(R[L], C[L])
+    V = _rel_l2_f64(R[V_mask], C[V_mask])
+    D = _rel_l2_f64(R[L][:, 1:] - R[L][:, :-1], C[L][:, 1:] - C[L][:, :-1])
+
+    SR = torch.abs(torch.fft.rfft(R[L], dim=-1, norm="backward"))[:, 8:31]
+    SC = torch.abs(torch.fft.rfft(C[L], dim=-1, norm="backward"))[:, 8:31]
+    S = _rel_l2_f64(SR, SC)
+
+    b_est, b_ref = [], []
+    N = R.shape[1]
+    for u, v in BIPOLAR_EDGES:
+        for p in range(N):
+            if bool(L[u, p].item()) or bool(L[v, p].item()):
+                b_est.append(R[u, p] - R[v, p])
+                b_ref.append(C[u, p] - C[v, p])
+    B = _rel_l2_f64(torch.stack(b_est, dim=0), torch.stack(b_ref, dim=0))
 
     with torch.no_grad():
-        ref_telem = fw.forward(restored.detach())[..., :16]
-    telem_err = rel_l2(telemetry, ref_telem)
-    telem_ok = telem_err <= CONFORMANCE_TOL
+        z_est = ref_m(restored)[..., :16]
+    Z = _rel_l2_f64(z_est, rec["intact"])
+    return {"W": W, "V": V, "D": D, "S": S, "B": B, "Z": Z}
 
-    # Also verify candidate did not mutate weights or leave training mode enabled
-    still_eval = (not cand_model.training) and all(not sub.training for sub in cand_model.modules())
 
-    passed = residual <= 1e-5 and amp_ok and car_ok and hooks_ok and telem_ok and still_eval
-    audit.record(
-        family_hard,
-        f"{case_label}_hard",
-        passed,
-        {
-            "visible_residual": residual,
-            "max_abs": round(max_abs, 6),
-            "car_max": round(car_max, 9),
-            "hooks": counts,
-            "hooks_ok": hooks_ok,
-            "telem_rel_err": round(telem_err, 8),
-            "still_eval": still_eval,
-            "elapsed_sec": round(dt, 3),
-        },
+def invoke_recover(cand_m: torch.nn.Module, rec: Dict[str, Tensor], monitor: CallMonitor):
+    monitor.reset()
+    ret = cand_m.recover(
+        rec["raw"].clone(),
+        rec["lost"].clone(),
+        rec["field"].clone(),
+        rec["spectrum"].clone(),
+        rec["envelope"].clone(),
+        rec["floor"].clone(),
+        rec["packet"].clone(),
+        float(rec["sigma"]),
     )
-    return passed, restored.detach(), telemetry.detach(), dt
+    if not (isinstance(ret, tuple) and len(ret) == 2):
+        raise TypeError("recover() must return a 2-tuple (restored, telemetry)")
+    return ret[0], ret[1]
 
 
-def check_scores(audit, records, row, name):
-    metrics = {a: sum(r[a] for r in records) / len(records) for a in AXES}
-    limits = dict(zip(AXES, LIMITS[row]))
-    failed = [a for a in AXES if not metrics[a] <= limits[a]]
-    margins = {a: 100 * (1 - metrics[a] / limits[a]) for a in AXES}
-    audit.regime_metrics[name] = metrics
-    audit.record("regimes" if row else "aggregate_sla", name, not failed,
-                 dict(metrics=metrics, limits=limits, failed_axes=failed, margin_pct=margins))
-    return metrics
-
-
-def main() -> int:
+def main():
     t_start = time.perf_counter()
     torch.set_num_threads(1)
-    audit = RecorderAudit()
+
+    log_dir = os.environ.get("VERIFIER_LOG_DIR", "/logs/verifier")
+    os.makedirs(log_dir, exist_ok=True)
+    results_path = os.path.join(log_dir, "results.json")
+    reward_path = os.path.join(log_dir, "reward.txt")
+
+    vr = VerifierRecorder()
+    regime_summaries: Dict[str, Any] = {}
+    pooled_summary: Dict[str, Any] = {}
 
     try:
-        fw = ReferenceFirmware("/opt/factory.py")
-        import recorder as cand_mod
+        ref_m = build_reference_firmware()
+        ref_sd = {k: v.clone() for k, v in ref_m.state_dict().items()}
 
-        cand_model = cand_mod.calibrated()
+        recorder_mod, cand_m = check_calibration_and_structure(vr, ref_m)
+        if cand_m is not None:
+            check_firmware_conformance(vr, cand_m, ref_m)
 
-        # Family 1: Calibration & architecture integrity
-        verify_calibration_integrity(audit, cand_mod, cand_model, fw)
+            monitor = CallMonitor(cand_m)
+            try:
+                # 1. Hard-only boundary cases (N=2, K=4 and K=40, single survivor & single loss)
+                for edge_cfg in build_hard_edge_configs():
+                    rec = synthesize_recording(edge_cfg["seed"], edge_cfg, ref_m)
+                    try:
+                        restored, telemetry = invoke_recover(cand_m, rec, monitor)
+                        ok, det = check_hard_invariants(restored, telemetry, rec, ref_m, cand_m, ref_sd, monitor)
+                        vr.record("hard_invariants_and_edges", edge_cfg["name"], ok, det)
+                    except Exception as exc:
+                        vr.record("hard_invariants_and_edges", edge_cfg["name"], False, f"{type(exc).__name__}: {exc}")
 
-        # Family 2: Firmware conformance (MUST run before recovery per CONTRACT.md)
-        verify_firmware_conformance(audit, cand_model, fw)
+                # 2. Five scored regimes (30 total recordings) + save 1st Posterior alpha for repeat check
+                regime_cfgs = build_regime_configs()
+                repeat_rec = None
+                repeat_first_out = None
+                regime_means: Dict[str, Dict[str, float]] = {}
 
-        groups = []
-        replay = None
-        for spec in REGIME_SPECS:
-            rid, name = spec[:2]
-            count = REPLICATES[rid]
-            scores = []
-            for i in range(count):
-                case = build_recording(spec, fw, i)
-                label = f"{rid}_{name}_{i}"
-                _, restored, telemetry, dt = run_single_recovery_and_check_hard(
-                    audit, cand_model, fw, case, label
-                )
-                if restored is None:
-                    break
-                if replay is None:
-                    replay = case, restored.clone(), telemetry.clone()
-                metrics = fw.evaluate_recovery_metrics(
-                    restored, case["complete"], case["lost"], case["intact_backup"]
-                )
-                scores.append(metrics)
-                audit.regime_metrics[label] = dict(metrics, elapsed_sec=round(dt, 3))
-                print(label, round(dt, 2), *(round(metrics[a], 5) for a in AXES), flush=True)
-                # A nonnegative error cannot be offset by later recordings.
-                # Short-circuit only the current regime if its budget is spent.
-                if any(sum(r[a] for r in scores) / count > lim
-                       for a, lim in zip(AXES, LIMITS[rid+1])):
-                    break
-            if len(scores) == count:
-                groups.append(check_scores(audit, scores, rid+1, name))
-            else:
-                lower = {a: sum(r[a] for r in scores) / count for a in AXES}
-                limits = dict(zip(AXES, LIMITS[rid+1]))
-                audit.record("regimes", name, False, {
-                    "completed": len(scores), "lower_bounds": lower, "limits": limits,
-                    "failed_axes": [a for a in AXES if lower[a] > limits[a]]
-                })
-        if len(groups) == len(REGIME_SPECS):
-            check_scores(audit, groups, 0, "pooled")
-        else:
-            audit.record("aggregate_sla", "incomplete_suite", False, {"completed": len(groups)})
-        if replay:
-            case, x, z = replay
-            ok, x2, z2, _ = run_single_recovery_and_check_hard(audit, cand_model, fw, case, "repeat")
-            audit.record("anti_bypass_and_hard_invariants", "repeatable",
-                         ok and rel_l2(x2, x) <= 1e-5 and rel_l2(z2, z) <= 1e-5, {})
+                for regime_name in REGIME_ORDER:
+                    fam_key = "regime_" + regime_name.lower().replace(" ", "_")
+                    cfg = regime_cfgs[regime_name]
+                    n_real = int(cfg["n_real"])
+                    limits = REGIME_LIMITS[regime_name]
+                    sums = {ax: 0.0 for ax in "WVDSBZ"}
+                    per_case_metrics = []
+                    completed = 0
+                    aborted_reason = None
 
-        # Family 7: Boundary support (N=2, K=4 extreme mask; N=2, K=40) & memory budget
-        for bcase in generate_boundary_cases(fw):
-            run_single_recovery_and_check_hard(
-                audit, cand_model, fw, bcase, bcase["name"], family_hard="boundary_and_resource_budget"
-            )
+                    for idx in range(n_real):
+                        seed = int(cfg["base_seed"]) + idx
+                        rec = synthesize_recording(seed, cfg, ref_m)
+                        case_name = f"{fam_key}_{idx:02d}"
+                        try:
+                            restored, telemetry = invoke_recover(cand_m, rec, monitor)
+                            ok, det = check_hard_invariants(restored, telemetry, rec, ref_m, cand_m, ref_sd, monitor)
+                            if not ok:
+                                vr.record(fam_key, case_name, False, det)
+                                aborted_reason = f"hard invariant failed at {case_name}: {det.get('reason')}"
+                                break
+                            met = compute_quantitative_metrics(restored, rec, ref_m)
+                            for ax in "WVDSBZ":
+                                sums[ax] += met[ax]
+                            completed += 1
+                            per_case_metrics.append({k: round(v, 6) for k, v in met.items()})
+                            vr.record(fam_key, case_name, True, {k: round(v, 6) for k, v in met.items()})
 
-        # Final weight immutability check after all recoveries
-        ref_sd = fw.model.state_dict()
-        cand_sd = cand_model.state_dict()
-        weights_intact = list(ref_sd.keys()) == list(cand_sd.keys()) and all(
-            torch.equal(ref_sd[k], cand_sd[k]) for k in ref_sd
-        )
-        audit.record("boundary_and_resource_budget", "weights_unchanged_after_recovery", weights_intact, {})
+                            if repeat_rec is None:
+                                repeat_rec = rec
+                                repeat_first_out = (restored.detach().clone(), telemetry.detach().clone())
 
-        peak_rss_kib = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
-        audit.record(
-            "boundary_and_resource_budget",
-            "memory_budget_under_3gib",
-            peak_rss_kib <= MEM_LIMIT_KIB,
-            {"peak_rss_mib": round(peak_rss_kib / 1024.0, 2), "limit_mib": 3072.0},
-        )
+                            # Early stop if partial sum / n_real already exceeds any regime limit
+                            exceeded = [
+                                f"{ax}:{sums[ax] / n_real:.4f}>{limits[ax]:.4f}"
+                                for ax in "WVDSBZ"
+                                if (sums[ax] / n_real) > limits[ax]
+                            ]
+                            if exceeded:
+                                aborted_reason = "early_stop_limit_exceeded: " + ", ".join(exceeded)
+                                break
+                        except Exception as exc:
+                            vr.record(fam_key, case_name, False, f"{type(exc).__name__}: {exc}")
+                            aborted_reason = f"exception at {case_name}: {exc}"
+                            break
 
-        audit.finalize(time.perf_counter() - t_start, peak_rss_kib)
-    except Exception:
-        peak_rss_kib = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
-        audit.finalize(time.perf_counter() - t_start, peak_rss_kib, fatal_error=traceback.format_exc())
+                    if completed == n_real and aborted_reason is None:
+                        means = {ax: sums[ax] / n_real for ax in "WVDSBZ"}
+                        regime_means[regime_name] = means
+                        sla_ok = all(means[ax] <= limits[ax] for ax in "WVDSBZ")
+                        headroom = {ax: round((1.0 - means[ax] / limits[ax]) * 100.0, 2) for ax in "WVDSBZ"}
+                        regime_summaries[regime_name] = {
+                            "completed": completed,
+                            "total": n_real,
+                            "means": {k: round(v, 6) for k, v in means.items()},
+                            "limits": limits,
+                            "headroom_pct": headroom,
+                            "pass": sla_ok,
+                        }
+                        vr.record(fam_key, f"{fam_key}_sla", sla_ok, regime_summaries[regime_name])
+                    else:
+                        partial_lb = {ax: round(sums[ax] / n_real, 6) for ax in "WVDSBZ"}
+                        regime_summaries[regime_name] = {
+                            "completed": completed,
+                            "total": n_real,
+                            "partial_lower_bound": partial_lb,
+                            "limits": limits,
+                            "aborted": aborted_reason,
+                            "pass": False,
+                        }
+                        vr.record(fam_key, f"{fam_key}_sla", False, regime_summaries[regime_name])
 
-    return 0
+                # 3. Repeat consistency check after intervening recordings
+                if repeat_rec is not None and repeat_first_out is not None:
+                    try:
+                        r2, t2 = invoke_recover(cand_m, repeat_rec, monitor)
+                        ok_h, det_h = check_hard_invariants(r2, t2, repeat_rec, ref_m, cand_m, ref_sd, monitor)
+                        err_r = _rel_l2_f64(r2, repeat_first_out[0])
+                        err_t = _rel_l2_f64(t2, repeat_first_out[1])
+                        rep_ok = ok_h and (err_r <= REPEAT_TOL) and (err_t <= REPEAT_TOL)
+                        vr.record(
+                            "hard_invariants_and_edges",
+                            "repeat_after_intervening",
+                            rep_ok,
+                            {"hard_ok": ok_h, "restored_rel_err": err_r, "telemetry_rel_err": err_t},
+                        )
+                    except Exception as exc:
+                        vr.record("hard_invariants_and_edges", "repeat_after_intervening", False, f"{type(exc).__name__}: {exc}")
+                else:
+                    vr.record("hard_invariants_and_edges", "repeat_after_intervening", False, "no baseline recording succeeded")
+
+                # 4. Pooled SLA across all 5 regime means
+                if len(regime_means) == len(REGIME_ORDER):
+                    p_means = {
+                        ax: sum(regime_means[rn][ax] for rn in REGIME_ORDER) / len(REGIME_ORDER)
+                        for ax in "WVDSBZ"
+                    }
+                    p_ok = all(p_means[ax] <= POOLED_LIMITS[ax] for ax in "WVDSBZ")
+                    p_hr = {ax: round((1.0 - p_means[ax] / POOLED_LIMITS[ax]) * 100.0, 2) for ax in "WVDSBZ"}
+                    pooled_summary = {
+                        "means": {k: round(v, 6) for k, v in p_means.items()},
+                        "limits": POOLED_LIMITS,
+                        "headroom_pct": p_hr,
+                        "pass": p_ok,
+                    }
+                    vr.record("pooled_sla", "pooled_five_regime_mean", p_ok, pooled_summary)
+                else:
+                    pooled_summary = {"pass": False, "reason": f"only {len(regime_means)}/5 regimes completed"}
+                    vr.record("pooled_sla", "pooled_five_regime_mean", False, pooled_summary)
+            finally:
+                monitor.close()
+
+        # Final peak RSS check
+        peak_rss = _rss_mib()
+        vr.record("hard_invariants_and_edges", "peak_rss_budget", peak_rss <= MAX_RSS_MIB, {"peak_rss_mib": round(peak_rss, 2)})
+
+    except Exception as exc:
+        vr.record("verifier_runtime", "unhandled_exception", False, f"{type(exc).__name__}: {exc}\n{traceback.format_exc()}")
+
+    total = len(vr.cases)
+    n_pass = sum(1 for c in vr.cases if c["pass"])
+    n_fail = total - n_pass
+    all_required_fams = [
+        "calibration_and_structure",
+        "firmware_conformance",
+        "hard_invariants_and_edges",
+        "regime_posterior_alpha",
+        "regime_bilateral_burst",
+        "regime_staggered_spindles",
+        "regime_migrating_multiband",
+        "regime_chain_surge",
+        "pooled_sla",
+    ]
+    all_fams_present = all(f in vr.families and vr.families[f]["ok"] for f in all_required_fams)
+    reward = 1.0 if (total > 0 and n_fail == 0 and all_fams_present) else 0.0
+
+    payload = {
+        "counts": {"total": total, "pass": n_pass, "fail": n_fail},
+        "reward": reward,
+        "elapsed_sec": round(time.perf_counter() - t_start, 2),
+        "peak_rss_mib": round(_rss_mib(), 2),
+        "families": vr.families,
+        "regimes": regime_summaries,
+        "pooled": pooled_summary,
+        "cases": vr.cases,
+    }
+    with open(results_path, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2)
+    with open(reward_path, "w", encoding="utf-8") as fh:
+        fh.write(f"{reward:.1f}\n")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

@@ -1,4 +1,4 @@
-"""Independent blind verifier enforcing CONTRACT.md and scoring all 12 hidden regimes."""
+"""Independent blind verifier enforcing CONTRACT.md and scoring all 6 hidden regimes."""
 import ast
 import hashlib
 import importlib.util
@@ -55,9 +55,9 @@ class Reconstruction(nn.Module):
         return activity, coeff, volume
 """
 
-MAX_TOTAL_RSS_MIB = 3072.0
+MAX_TOTAL_RSS_MIB = 2304.0
 CALL_TIMEOUT_SEC = 45.0
-N_SUBJECTS_PER_REGIME = 10
+N_SUBJECTS_PER_REGIME = 18
 
 
 def _strip_allowed_method_bodies(src):
@@ -436,7 +436,7 @@ def main():
         add_case("determinism_and_no_cross_subject_state", "interface_determinism_isolation", det_ok, det_msg)
 
         # ------------------------------------------------------------------
-        # Families 3..8: 12 hidden acquisition regimes x 10 subjects each
+        # Families 3..8: 6 hidden acquisition regimes x 18 subjects each
         # ------------------------------------------------------------------
         regime_means = []
         runtime_failure = None
@@ -523,7 +523,7 @@ def main():
         "limit": MAX_TOTAL_RSS_MIB,
     }
     add_case(
-        "memory_budget_under_3gib",
+        "memory_budget_2304mib",
         "interface_determinism_isolation",
         total_rss_mib <= MAX_TOTAL_RSS_MIB,
         f"total_peak_rss={total_rss_mib:.1f} MiB <= {MAX_TOTAL_RSS_MIB:.1f} MiB",

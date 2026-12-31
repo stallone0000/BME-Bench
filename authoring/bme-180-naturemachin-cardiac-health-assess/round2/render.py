@@ -22,7 +22,7 @@ status=json.loads(Path('previous/A-STATUS.json').read_text())
 for k in ['r0_winner_reward','r0_archived_replay_reward','dev_seed']:
     status.pop(k)
 ext=[v[0] for n in oracles for v in extrema(n)]
-status.update(round=2,real_system_mechanisms=[
+status.update(round=2,oracle_checks_passed=runs['development-1']['counts']['pass'],real_system_mechanisms=[
     'frozen masked ECG and PPG patch encoder with trained channel readout',
     'causal twelve-lead reconstruction with persistent repolarization episodes and optical drift',
     'contact offsets, placement switches, recovery hysteresis and electrical outages',
@@ -35,7 +35,7 @@ status.update(round=2,real_system_mechanisms=[
     binding_headroom_pct=[min(binding),max(binding)],validation_headroom_pct=[min(validation),max(validation)],subgroup_margins_above_24_pct=len([x for x in exceptions if x[3]>24]),margin_exceptions=exceptions,all_measured_headroom_pct=[min(ext),max(ext)],
     control_rewards={n:reward(n) for n in controls},recordings=1152,beats=36864,
     evidence='round2/',status='ready_for_b')
-table='\n'.join(line for line in Path('acceptance.log').read_text().splitlines() if line.startswith('|')).replace('— | 0.0 |','— | — |')
+table='\n'.join(line for line in Path('acceptance.log').read_text().splitlines() if line.startswith('|')).replace(' | 0.0 |' + chr(10), ' | — |' + chr(10)).removesuffix(' | 0.0 |') + ' | — |'
 report=f"""# Round 2 engineering report
 
 **Ready for independent grading.** The unchanged archived solver reproduced every original metric, then failed {sla('r1_winner')} of 66 numerical checks on Round 2 while retaining all 14 other checks. All six controls earned 0.0. The reference earned 1.0 in each of four isolated Docker runs on linux/arm64.

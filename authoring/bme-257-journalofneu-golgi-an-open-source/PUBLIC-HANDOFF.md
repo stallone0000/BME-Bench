@@ -7,7 +7,7 @@ All 15 task files decoded as text. The scan and manual review found zero paper, 
 Paths are relative to the task root.
 
 ~~~
-31b080115ec37b2cba0ed7494214c7286953b24f87cb6d220446f7569f8b3ef0  environment/CONTRACT.md
+3d6cb063877c3ca3bf249406cb8c5a2a2cfac2ca08a34381349b55b4c04daeda  environment/CONTRACT.md
 3c899397555d9d2b9203613c618e1d2f87a28372e5e8b623cf74166d020b793c  environment/Dockerfile
 58932c2f7b376f8dffa030120ae8cf9ca65a71706fe22b9bdd9acb8d8089c29d  environment/LICENSE
 9777b6152f8f8d623c36acc21294952b15dfd4e87fd8e93e01b9a4028f0aa4cc  environment/pipeline.py

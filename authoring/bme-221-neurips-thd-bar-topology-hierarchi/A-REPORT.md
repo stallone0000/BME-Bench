@@ -1,109 +1,67 @@
-# Round 1 engineering and verification report
+# Role A · Round 2 · bme-221-neurips-thd-bar-topology-hierarchi
 
-**Ready for independent Role B review.** This is a single CPU streaming task in T01_BSP, neuro-signal. The earlier B and C reviews cover the archived predecessor only.
+**Ready for independent verification.** This is a CPU inverse problem on a synthetic acquisition system. It uses the upstream scalp partition, grouping, expansion, residual refinement and unshifted causal context described in PROVENANCE.md. I verified the prefetched commit a7d86eb307b7f8f1df1884a31910b27e68effdfb. The ten upstream definitions in r2/source.log match the public abstract syntax trees exactly. Both public model files and the smoke input are identical to the Round 1 archive. The acquisition faults and the performance limits are benchmark constructs. No patient data or clinical validation is claimed.
 
-## Scope and source audit
+## Why the old method fails
 
-The original five-level 1/3/12/36/90 scalp partition, 200 Hz temporal patches, shared book, center-tap Phi, expansion, summation and regional contrast remain on the evaluation path. I rechecked upstream revision `a7d86eb307b7f8f1df1884a31910b27e68effdfb`, the two file digests in PROVENANCE.md and the byte comparison against the first 119 lines of the cap source. The implementation extends these operators with a synthetic artifact and contact model. There are no patient outcomes, clinical validation claims or pretrained weights.
+The Round 1 winner conditions on one shared pickup and a five-token path per electrode. It treats the reported sample order and scale as reliable and tracks independent contact gains. For the new recorder, 30 pairs of leads separated by 45 canonical positions share a hidden circular read offset and range setting. Their pairing crosses anatomical subtrees. Settings survive missing packets. A hidden episode raises both the reconfiguration rate and the reset probability for leakage from the three monitors. Broadband monitor evidence nearly disappears in blocks. A change of phase and range can then resemble a new local token, pickup state or contact. The same sample can support competing explanations. The 30 synchronous electrodes can also be lost.
 
-The archived solver retained the exact 1,875-state pickup/root/zone law and integrated the three lower scales. Both original trajectory patches replayed without conflicts on the identical starter. The complete recovered file and source hashes are in `a-controls/r0_winner/`. The signatures, output shapes, fixed model and cap still match. Its quantitative failure is reproducible without an adapter.
+An initial nine-lane pilot left enough redundancy for Gaussian spatial prediction to match the categorical predictor. Trials with smaller lanes, different monitor support and signal scales are retained separately. The final task uses small local signals against a stronger common background. Accuracy on retuned leads is explicitly scored. The oracle makes a first posterior from synchronized channels, evaluates joint offset and range evidence including reset uncertainty, revisits ambiguous pairs using confident leads, and updates token probabilities, gain moments and joint amplitude expectations on the aligned packet. It approximates the hidden rates, truncates pickup/root hypotheses and commits to a lane correction with uncertainty inflation. It receives exactly the public API. It neither trains on hidden data nor reads seeds.
 
-## What changed
+The two Brier losses expose the tradeoff between forcing the common parent pattern and overcalling exceptions. W includes outages on the full cap. L measures contrast error power during actual reconfiguration, where smoothing away all local activity costs fidelity. A is subject to both physical bounds and penalizes simply taking the magnitude of mean coefficients. All five pooled ceilings are stricter than the corresponding averages of regime ceilings. No slack is transferred between axes. The scoring check in r2/check.py independently enumerates missing paths including the full-loss root distribution and uses the public decoder and regional operator. See r2/check.log.
 
-Three simultaneous reference traces overlap the desired rhythms. Every contact has three hidden persistent gains with drift and unmarked discontinuities even across gaps. Broadband excitation can disappear almost completely. Contamination also includes sporadic sample impulses, stochastic pickup, time-varying carrier banks, changing transitions, unequal noise and lost zones. The old per-leaf Gaussian likelihood omits a time-correlated nuisance process. A single packet cannot reliably disambiguate a local token change from a contact change.
+## Final Docker runs
 
-The private solution uses robust fitting in the joint signal and monitor space. It carries a Gaussian approximation to each contact's gain posterior, mixes continued and reset hypotheses, and integrates gain uncertainty into a dense observation covariance. A spatial pass screens pickup and root hypotheses before the full tree update. Posterior path and pickup moments feed back into the next gain distribution. The screening step is approximate. On the development workload the screened and unscreened versions agreed within 2e-14 on the preliminary aggregate losses. Tiny BLAS calls use a scoped single-thread limit, restoring caller settings on return. All containers received the requested four two-thread environment settings.
+The immutable task manifest is in r2/frozen.sha256. Development uses seed base 33481701. I sampled the held-out base 483707619 after freezing, changing only the seed base in the private test copy. Each suite contains 80 recordings of 24 one-second packets and separate probes. The parent keeps truth and sends only one packet at a time over IPC. All runs used the prescribed temporary ARM64 image, no network, two CPUs, four explicit thread caps of two, a 3 GiB memory limit and automatic removal. Time below is wall time for test.sh including startup and shutdown. The slowest oracle has 7.14× time margin against 600 s. Maximum oracle RSS sum is 1057.75 MiB. Both oracle reruns match all floating-point metrics exactly.
 
-The scoring process holds hidden labels. Its separate worker receives one observation per reply, with no future batch. Physical gates use an independent receiver and check simplex mass, pair magnitudes and triangle bounds. Extra probes cover sensitivity, permutations, extremes, cold blackout, prefix invariance, mutation of returned arrays, deterministic repetition and reset against a new process. Memory accounting adds the largest child RSS to parent peak RSS. Independent checks of one-hot synthesis, 625-path conditional power and enumeration of unmeasured zone histories are recorded in `r1/crosscheck.log`.
-
-W and A score the full montage, including the variance of silent zones. L isolates local detail at received electrodes against the full regional mean. I and F split the same probability reports by unexpected and usual parent-child patterns, exposing the cost of smoothing private activity or overcalling it. O tests propagation through zone outages. Each pooled ceiling is strictly below the mean of its four regime ceilings. Failing even one of the 30 limits gives zero reward.
-
-## Calibration and holdout
-
-The exploratory evaluator initially let the packetwise gain model pass. Scoring received contrast separately and conditioning full-outage losses on the known generating history reduced dilution and sampling noise. Development used 440978 and calibration used 541721. All six pilot suites passed, and all were treated as calibration once used to revise a bound or sampling design. Their logs are kept in the corresponding freeze directories under `r1/`.
-
-| Pilot | Seed | Margins outside the design interval | Subsequent change |
-|---|---:|---|---|
-| First | 29202922 | 13.37%, 24.49% | Rebalanced the limits |
-| Second | 75620992 | 24.64%, 25.28% | Tightened the reseating I and combined O limits and recentered drift L |
-| Third | 84532199 | Combined W, A and O at 11.70%, 13.92%, 14.28% | Doubled the combined cohort to 24 to stabilize blackout sampling |
-| Fourth | 27082945 | Combined O at 12.86%, reseating A at 24.18% | Integrated missing zone histories and the unseen current root for O and revised limits |
-| Fifth | 44149917 | Reseating F at 24.001624% | Tightened that ceiling from 0.220 to 0.217 |
-| Sixth | 29296997 | Drift L and A at 26.38%, 25.93% | Extended the cohort increase to every regime and rebalanced limits |
-
-I froze the 96-recording task and drew 40828769 independently. Only SUITE_SEED changes in a temporary evaluator copy, regenerating all scored recordings. Short functional probes remain identical. No holdout values are used during inference.
-
-## Docker verification
-
-Image `bmebench-a-bme-221-neurips-thd-bar-topology-hierarchi:r1`, linux/arm64, offline with two CPUs and a 3 GiB cgroup cap. The exact launch options and cleanup trap are in `run.sh`. The verifier ran on 96 × 24 packets plus short probes in each complete trial. All oracle runs passed 23/23. Their repeated per-regime and pooled float64 losses matched exactly within each seed. The longest whole test.sh wall time was 87.271 s, giving 6.88× against 600 s. Maximum combined RSS was 1064.0 MiB. Headroom is 100 × (1 − loss / ceiling). Across both seeds the complete range was 16.60% to 23.27%.
-
-| Trial | Reward | Checks passed | Failed regimes | Wall seconds |
+| Run | Reward | Passed | Wall s | Regimes missed |
 |---|---:|---:|---:|---:|
-| oracle-dev | 1.0 | 23/23 | 0 | 87.271 |
-| oracle-40828769 | 1.0 | 23/23 | 0 | 86.399 |
-| oracle_repeat-dev | 1.0 | 23/23 | 0 | 75.665 |
-| oracle_repeat-40828769 | 1.0 | 23/23 | 0 | 78.917 |
-| r0_winner-dev | 0.0 | 13/23 | 4 | 98.167 |
-| strong_competent_baseline-dev | 0.0 | 17/23 | 4 | 90.780 |
-| decoupled_or_static-dev | 0.0 | 17/23 | 4 | 96.785 |
-| standalone_bypass-dev | 0.0 | 13/23 | 4 | 38.569 |
-| nop-dev | 0.0 | 4/6 | not reached | 3.663 |
+| oracle-dev | 1.0 | 47/47 | 68.745 | 0 |
+| oracle-483707619 | 1.0 | 47/47 | 69.121 | 0 |
+| oracle_repeat-dev | 1.0 | 47/47 | 81.062 | 0 |
+| oracle_repeat-483707619 | 1.0 | 47/47 | 84.055 | 0 |
+| r1_winner-dev | 0.0 | 22/47 | 141.935 | 4 |
+| strong_competent_baseline-dev | 0.0 | 39/47 | 77.695 | 4 |
+| decoupled_or_static-dev | 0.0 | 22/47 | 81.837 | 4 |
+| standalone_bypass-dev | 0.0 | 22/47 | 37.436 | 4 |
+| nop-dev | 0.0 | 6/23 | 3.930 | skipped |
 
-The R0 winner, robust packetwise baseline, adaptive decoupled filter and standalone adapter all passed the first 12 functional gates. The strong baseline marginalizes three unknown gains under a fresh Gaussian prior, uses robust time-domain fitting, full covariance, exact temporal pickup/root/zone inference and full path amplitudes. The decoupled version tracks gain moments using monitor information outside the bank only. The standalone method uses a robust subspace projection followed by residual quantization and returns valid outputs through the required class. Nop leaves the starter unmodified.
+The archived winner and both simpler implemented controls pass the 22 functional, physical and resource checks and fail all 25 continuous gates. The strong baseline passes 39 of 47. It exceeds L in each regime, F in reseating and combined disruption, and L and F pooled. Its closest local miss is impulses at 0.94713 against 0.9451. These are development-suite controls. The oracle validation results support this particular held-out suite, with no claim that all possible random suites have the same margins.
 
-| Pooled trial | W | L | A | I | F | O |
-|---|---:|---:|---:|---:|---:|---:|
-| oracle-dev | 14.939853 | 1.692375 | 6.682880 | 0.455445 | 0.179590 | 0.345662 |
-| oracle-40828769 | 14.786908 | 1.666645 | 6.646536 | 0.450233 | 0.176945 | 0.343390 |
-| r0_winner-dev | 66.321745 | 29.636795 | 32.219670 | 1.174858 | 1.113029 | 0.686896 |
-| strong_competent_baseline-dev | 16.700683 | 3.387881 | 7.777209 | 0.583967 | 0.216739 | 0.345662 |
-| decoupled_or_static-dev | 16.558110 | 3.269291 | 7.688447 | 0.577167 | 0.214404 | 0.345662 |
-| standalone_bypass-dev | 54.009325 | 8.458435 | 34.555064 | 0.789681 | 0.515591 | 0.800000 |
+The archived winner is recovered from the successful execution log with r2/recover.py, including the final removal of compilation. See a-controls/r1_winner/README.md. The strong control uses a multiscale Gaussian covariance predictor from synchronous observations, a two-component contact model, matched broadband or in-band lane evidence with temporal carry, and the categorical tree with joint gain updates. The decoupled control separately tracks gains using out-of-band observations and scores the full tree. The standalone control runs a complete robust projection and greedy multiscale adapter through the class. The untouched nop raises the starter exception. Raw checks, scores, reward files and logs are in each r2 run directory. The machine summary is r2/verified.json. The r2/development folders use provisional checks and do not count as final gate results. Run logs include in-container hashes. The audit in r2/proof.py matches these against the task and control bytes, allowing only the seed substitution for validation.
 
-### Local contrast by regime
+## Continuous losses
 
-| Regime | Oracle | Packetwise gain model | Decoupled gain tracker | R0 winner | Ceiling |
-|---|---:|---:|---:|---:|---:|
-| Drift | 1.700747 | 3.373170 | 3.231368 | 28.060109 | 2.100000 |
-| Reseating | 1.719331 | 3.287903 | 3.179694 | 28.162942 | 2.145000 |
-| Impulses | 1.558084 | 3.424277 | 3.285698 | 30.797850 | 1.960000 |
-| Combined | 1.791336 | 3.466175 | 3.380405 | 31.526279 | 2.210000 |
+Headroom is 100 × (ceiling − loss) / ceiling. Range over both suites is 16.067% to 21.810%. Controls use the development suite.
 
-## Dual limits and actual headroom
+| Regime | Axis | Limit | Dev | Fresh | Dev margin | Fresh margin | R1 winner | Strong |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Pooled | W | 4.5325 | 3.716679 | 3.722855 | 18.00% | 17.86% | 15.79655 | 3.73878 |
+| Pooled | L | 1.1097 | 0.909988 | 0.901465 | 18.00% | 18.76% | 14.06467 | 1.21156 |
+| Pooled | A | 2.6905 | 2.206215 | 2.247557 | 18.00% | 16.46% | 9.65282 | 2.22582 |
+| Pooled | I | 0.2839 | 0.232771 | 0.231722 | 18.01% | 18.38% | 1.36956 | 0.25183 |
+| Pooled | F | 0.0773 | 0.063426 | 0.064256 | 17.95% | 16.88% | 1.26792 | 0.07818 |
+| Drift | W | 4.2969 | 3.459009 | 3.495411 | 19.50% | 18.65% | 15.59434 | 3.47535 |
+| Drift | L | 1.1317 | 0.911000 | 0.923686 | 19.50% | 18.38% | 14.05629 | 1.16339 |
+| Drift | A | 2.6356 | 2.121650 | 2.149235 | 19.50% | 18.45% | 9.50173 | 2.13537 |
+| Drift | I | 0.2862 | 0.230392 | 0.238170 | 19.50% | 16.78% | 1.36518 | 0.24306 |
+| Drift | F | 0.0821 | 0.066055 | 0.068909 | 19.54% | 16.07% | 1.27726 | 0.07642 |
+| Reseating | W | 4.3293 | 3.485120 | 3.485555 | 19.50% | 19.49% | 15.70014 | 3.51539 |
+| Reseating | L | 1.1133 | 0.896208 | 0.878407 | 19.50% | 21.10% | 14.23721 | 1.27201 |
+| Reseating | A | 2.6362 | 2.122123 | 2.175110 | 19.50% | 17.49% | 9.64904 | 2.14899 |
+| Reseating | I | 0.2894 | 0.232935 | 0.226512 | 19.51% | 21.73% | 1.37602 | 0.25717 |
+| Reseating | F | 0.0741 | 0.059641 | 0.059363 | 19.51% | 19.89% | 1.27036 | 0.07920 |
+| Impulses | W | 4.4405 | 3.574639 | 3.600637 | 19.50% | 18.91% | 15.49166 | 3.58959 |
+| Impulses | L | 0.9451 | 0.760779 | 0.762587 | 19.50% | 19.31% | 13.93902 | 0.94713 |
+| Impulses | A | 2.5461 | 2.049634 | 2.110800 | 19.50% | 17.10% | 9.48706 | 2.06395 |
+| Impulses | I | 0.26 | 0.209310 | 0.204500 | 19.50% | 21.35% | 1.35318 | 0.22302 |
+| Impulses | F | 0.0671 | 0.054021 | 0.054383 | 19.49% | 18.95% | 1.24478 | 0.06309 |
+| Combined | W | 5.4012 | 4.347947 | 4.309819 | 19.50% | 20.21% | 16.40007 | 4.37479 |
+| Combined | L | 1.3316 | 1.071965 | 1.041181 | 19.50% | 21.81% | 14.02615 | 1.46371 |
+| Combined | A | 3.1447 | 2.531454 | 2.555081 | 19.50% | 18.75% | 9.97345 | 2.55497 |
+| Combined | I | 0.321 | 0.258445 | 0.257705 | 19.49% | 19.72% | 1.38387 | 0.28406 |
+| Combined | F | 0.0919 | 0.073986 | 0.074367 | 19.49% | 19.08% | 1.27926 | 0.09404 |
 
-| Group | Axis | Limit | Development | Headroom | Fresh | Headroom |
-|---|---|---:|---:|---:|---:|---:|
-| Pooled | W | 18.46 | 14.939853 | 19.07% | 14.786908 | 19.90% |
-| Pooled | L | 2.07 | 1.692375 | 18.24% | 1.666645 | 19.49% |
-| Pooled | A | 8.22 | 6.682880 | 18.70% | 6.646536 | 19.14% |
-| Pooled | I | 0.55 | 0.455445 | 17.19% | 0.450233 | 18.14% |
-| Pooled | F | 0.218 | 0.179590 | 17.62% | 0.176945 | 18.83% |
-| Pooled | O | 0.425 | 0.345662 | 18.67% | 0.343390 | 19.20% |
-| Drift | W | 17.55 | 14.153841 | 19.35% | 14.122046 | 19.53% |
-| Drift | L | 2.1 | 1.700747 | 19.01% | 1.677434 | 20.12% |
-| Drift | A | 8.3 | 6.820645 | 17.82% | 6.745451 | 18.73% |
-| Drift | I | 0.56 | 0.456395 | 18.50% | 0.449142 | 19.80% |
-| Drift | F | 0.227 | 0.183347 | 19.23% | 0.176780 | 22.12% |
-| Drift | O | 0.38 | 0.304034 | 19.99% | 0.303495 | 20.13% |
-| Reseating | W | 17.65 | 14.237640 | 19.33% | 14.174550 | 19.69% |
-| Reseating | L | 2.145 | 1.719331 | 19.84% | 1.694957 | 20.98% |
-| Reseating | A | 8.35 | 6.857257 | 17.88% | 6.721426 | 19.50% |
-| Reseating | I | 0.566 | 0.457796 | 19.12% | 0.455211 | 19.57% |
-| Reseating | F | 0.217 | 0.172348 | 20.58% | 0.174108 | 19.77% |
-| Reseating | O | 0.38 | 0.304491 | 19.87% | 0.303377 | 20.16% |
-| Impulses | W | 16.6 | 13.162316 | 20.71% | 13.296288 | 19.90% |
-| Impulses | L | 1.96 | 1.558084 | 20.51% | 1.547314 | 21.06% |
-| Impulses | A | 7.57 | 5.908141 | 21.95% | 6.304670 | 16.72% |
-| Impulses | I | 0.524 | 0.426644 | 18.58% | 0.424193 | 19.05% |
-| Impulses | F | 0.198 | 0.158329 | 20.04% | 0.155923 | 21.25% |
-| Impulses | O | 0.498 | 0.398831 | 19.91% | 0.398033 | 20.07% |
-| Combined | W | 22.88 | 18.205614 | 20.43% | 17.554750 | 23.27% |
-| Combined | L | 2.21 | 1.791336 | 18.94% | 1.746876 | 20.96% |
-| Combined | A | 8.86 | 7.145476 | 19.35% | 6.814596 | 23.09% |
-| Combined | I | 0.598 | 0.480946 | 19.57% | 0.472385 | 21.01% |
-| Combined | F | 0.253 | 0.204338 | 19.23% | 0.200970 | 20.57% |
-| Combined | O | 0.45 | 0.375294 | 16.60% | 0.368654 | 18.08% |
+## Reproduction
 
-## Evidence
-
-Use the task environment as the Docker build context and the tag above. In the authoring directory run `./run.sh oracle dev`, then substitute the seed in `r1/validation.seed` for dev. The repeat labels begin with oracle_repeat. Each control uses its directory name and dev. Per-trial evidence lives under `r1/<label>-<seed>/` as run.log, reward.txt and results.json. Run `python3 -B r1/audit.py` with t exported as the absolute task directory to verify the reported checks. The task file hashes are in `r1/frozen.sha256`. The public handoff lists all eight visible files. Only one shape and finiteness smoke sample is visible. The public scan also covered the private solution and evaluator for identifying strings. The holdout is finite and these measurements do not guarantee performance on arbitrary new draws.
+From this authoring directory build the image with bash r2/final-build.sh. Use ./run.sh oracle dev and ./run.sh oracle 483707619 and the corresponding oracle_repeat labels. Each control takes its directory name and dev as arguments. Run bash r2/check.sh for independent risk checks. Run python3 r2/report.py after all nine runs. Remove the temporary tag after use. The public digest list is PUBLIC-HANDOFF.md. The previous B and C documents refer to Round 1 only.

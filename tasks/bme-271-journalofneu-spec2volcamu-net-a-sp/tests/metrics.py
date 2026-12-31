@@ -42,11 +42,11 @@ def score_subject(A_hat, B_hat, V_hat, subj):
     ssim = ((2.0 * mx * my + 0.01) / (mx * mx + my * my + 0.01)) * (
         (2.0 * cxy + 0.03) / (vx + vy + 0.03)
     )
-    structure = float(np.mean(1.0 - ssim[:, mask]))
+    structure = float(np.sqrt(max(0., np.mean(1.0 - ssim[:, mask]))))
 
     B_t = np.asarray(subj["B_true"][M:], dtype=np.float64)
     B_p = np.asarray(B_hat, dtype=np.float64)
-    act_mask = np.abs(B_t) >= 0.5
+    act_mask = np.abs(B_t) >= np.quantile(np.abs(B_t), .9, method="linear")
     qui_mask = np.abs(B_t) <= 0.04
     if not np.any(act_mask) or not np.any(qui_mask):
         raise RuntimeError("Invalid test subject: empty Active or Quiet scoring set")

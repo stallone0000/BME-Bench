@@ -1,861 +1,793 @@
-"""Independent hidden workload generator and exact contract scorer."""
-import random
-from collections import defaultdict
+"""Independent hidden workload generator for spatial long-read tag/UMI reconstruction.
 
-PRIMER = "TACACGACGCTCTTCCGATCT"       # 21 bp
-LINKER = "TCTTCAGCGTTCCCGAGA"          # 18 bp
-TAIL = "T" * 30                        # 30 bp
+Strictly derived from CONTRACT.md. Pure deterministic generation using
+SHA-256-seeded per-panel PRNGs.
+"""
+from __future__ import annotations
+
+import hashlib
+import math
+import random
+from typing import Dict, List, Optional, Set, Tuple
+
+PRIMER = "TACACGACGCTCTTCCGATCT"
+LINKER = "TCTTCAGCGTTCCCGAGA"
+POLYT = "T" * 30
 BASES = "ACGT"
 NON_T = "ACG"
 COMP = str.maketrans("ACGT", "TGCA")
-
-REGIME_ORDER = ("wash", "burst", "crowd", "reload")
-METRIC_ORDER = ("spatial", "family", "phantom", "lost_rep", "escape")
-PANELS_PER_REGIME = 19
-
-LIMITS = {
-    "wash":   {"spatial": 0.041292, "family": 0.050731, "phantom": 0.15389,  "lost_rep": 0.111781, "escape": 0.242333},
-    "burst":  {"spatial": 0.049437, "family": 0.080865, "phantom": 0.186274, "lost_rep": 0.129025, "escape": 0.270502},
-    "crowd":  {"spatial": 0.056416, "family": 0.098453, "phantom": 0.246057, "lost_rep": 0.175956, "escape": 0.364335},
-    "reload": {"spatial": 0.054879, "family": 0.071918, "phantom": 0.197225, "lost_rep": 0.137014, "escape": 0.293798},
-    "pooled": {"spatial": 0.049825, "family": 0.074474, "phantom": 0.193221, "lost_rep": 0.136578, "escape": 0.288795},
-}
-
-REGIME_SEEDS = {
-    "wash":   710100,
-    "burst":  720200,
-    "crowd":  730300,
-    "reload": 740400,
-}
-
-REGIME_CFG = {
-    "wash": {
-        "n_tags": (44, 68),
-        "n_genes": (6, 9),
-        "mols_per_gene": (15, 25),
-        "p_neighbor_umi": 0.12,
-        "p_sr_dropout": 0.11,
-        "p_sr_umi_err": 0.06,
-        "sr_unmatched_ratio": 0.35,
-        "recomb_frac_batch": (0.08, 0.10, 0.12, 0.09),
-        "p_pcr_umi": 0.010,
-        "p_shorten": 0.32,
-        "isoform_conc": 1.3,
-        "end_step": (42, 80),
-        "fstart_sigma": 14.0,
-        "fstart_outlier": 0.13,
-        "batch_clip": [
-            (0.90, 0, 8, 12, 22),
-            (0.62, 5, 17, 19, 28),
-            (0.46, 10, 23, 23, 29),
-            (0.30, 15, 26, 25, 29),
-        ],
-        "batch_err": [0.0048, 0.0060, 0.0072, 0.0080],
-        "indel_share": 0.19,
-        "end_err_mult": 1.8,
-        "tail_err_mult": 2.3,
-        "p_same_end_recomb": 0.76,
-    },
-    "burst": {
-        "n_tags": (44, 68),
-        "n_genes": (6, 9),
-        "mols_per_gene": (15, 25),
-        "p_neighbor_umi": 0.13,
-        "p_sr_dropout": 0.13,
-        "p_sr_umi_err": 0.07,
-        "sr_unmatched_ratio": 0.40,
-        "recomb_frac_batch": (0.09, 0.12, 0.11, 0.09),
-        "p_pcr_umi": 0.015,
-        "p_shorten": 0.34,
-        "isoform_conc": 1.2,
-        "end_step": (42, 80),
-        "fstart_sigma": 14.5,
-        "fstart_outlier": 0.14,
-        "batch_clip": [
-            (0.80, 0, 12, 14, 26),
-            (0.66, 0, 15, 16, 28),
-            (0.70, 0, 14, 15, 27),
-            (0.78, 0, 12, 14, 26),
-        ],
-        "batch_err": [0.011, 0.017, 0.0145, 0.012],
-        "indel_share": 0.22,
-        "end_err_mult": 2.2,
-        "tail_err_mult": 2.6,
-        "p_same_end_recomb": 0.75,
-    },
-    "crowd": {
-        "n_tags": (34, 52),
-        "n_genes": (6, 8),
-        "mols_per_gene": (20, 32),
-        "p_neighbor_umi": 0.23,
-        "p_sr_dropout": 0.25,
-        "p_sr_umi_err": 0.08,
-        "sr_unmatched_ratio": 0.45,
-        "recomb_frac_batch": (0.10, 0.13, 0.14, 0.11),
-        "p_pcr_umi": 0.016,
-        "p_shorten": 0.36,
-        "isoform_conc": 0.52,
-        "end_step": (38, 72),
-        "fstart_sigma": 16.5,
-        "fstart_outlier": 0.16,
-        "batch_clip": [
-            (0.80, 0, 13, 15, 27),
-            (0.72, 2, 15, 17, 28),
-            (0.68, 4, 17, 19, 29),
-            (0.78, 2, 14, 17, 28),
-        ],
-        "batch_err": [0.0075, 0.0095, 0.0110, 0.0090],
-        "indel_share": 0.20,
-        "end_err_mult": 1.9,
-        "tail_err_mult": 2.3,
-        "p_same_end_recomb": 0.70,
-    },
-    "reload": {
-        "n_tags": (44, 68),
-        "n_genes": (6, 9),
-        "mols_per_gene": (15, 25),
-        "p_neighbor_umi": 0.14,
-        "p_sr_dropout": 0.15,
-        "p_sr_umi_err": 0.08,
-        "sr_unmatched_ratio": 2.20,
-        "recomb_frac_batch": (0.07, 0.16, 0.12, 0.07),
-        "p_pcr_umi": 0.012,
-        "p_shorten": 0.34,
-        "isoform_conc": 1.15,
-        "end_step": (42, 78),
-        "fstart_sigma": 15.0,
-        "fstart_outlier": 0.15,
-        "batch_clip": [
-            (0.90, 0, 8, 10, 20),
-            (0.32, 14, 25, 24, 29),
-            (0.60, 7, 20, 20, 29),
-            (0.90, 0, 8, 10, 18),
-        ],
-        "batch_err": [0.0052, 0.0145, 0.0098, 0.0052],
-        "indel_share": 0.20,
-        "end_err_mult": 2.1,
-        "tail_err_mult": 2.5,
-        "p_same_end_recomb": 0.74,
-    },
-}
+REGIMES = ("wash", "burst", "crowd", "reload")
 
 
-def rc(s: str) -> str:
-    return s.translate(COMP)[::-1]
+def revcomp(seq: str) -> str:
+    return seq.translate(COMP)[::-1]
 
 
-def rand_dna(rng: random.Random, n: int) -> str:
+def _seed_rng(*parts) -> random.Random:
+    key = "|".join(str(p) for p in parts).encode("utf-8")
+    digest = hashlib.sha256(b"bme239-roleb-v1|" + key).digest()
+    return random.Random(int.from_bytes(digest[:8], "big"))
+
+
+def _rand_dna(rng: random.Random, n: int) -> str:
     return "".join(rng.choices(BASES, k=n))
 
 
-def rand_umi(rng: random.Random) -> str:
+def _rand_umi(rng: random.Random) -> str:
     return "".join(rng.choices(BASES, k=7)) + "".join(rng.choices(NON_T, k=2))
 
 
-def mutate_umi(rng: random.Random, umi: str) -> str:
+def _mutate_umi_1bp(rng: random.Random, umi: str) -> str:
     pos = rng.randrange(9)
-    alpha = NON_T if pos >= 7 else BASES
-    choices = [b for b in alpha if b != umi[pos]]
-    return umi[:pos] + rng.choice(choices) + umi[pos + 1:]
+    alphabet = NON_T if pos >= 7 else BASES
+    alts = [b for b in alphabet if b != umi[pos]]
+    return umi[:pos] + rng.choice(alts) + umi[pos + 1:]
 
 
-def mutate_tag_left(rng: random.Random, tag: str, n_mut: int = 1) -> str:
-    chars = list(tag)
-    positions = rng.sample(range(8), n_mut)
-    for p in positions:
-        chars[p] = rng.choice([b for b in BASES if b != chars[p]])
-    return "".join(chars)
+def _mutate_str_1bp(rng: random.Random, s: str, start: int = 0, end: Optional[int] = None) -> str:
+    hi = len(s) if end is None else end
+    pos = rng.randrange(start, hi)
+    alts = [b for b in BASES if b != s[pos]]
+    return s[:pos] + rng.choice(alts) + s[pos + 1:]
 
 
-def make_whitelist(rng: random.Random, n_tags: int) -> list:
-    tags = []
-    seen = set()
+def _build_whitelist(rng: random.Random, n_tags: int, shared_right_frac: float = 0.45,
+                     one_bp_left_frac: float = 0.25) -> List[str]:
+    """Generate distinct 14-bp tags with shared-right-6mer groups and 1-bp left neighbors."""
+    tags: List[str] = []
+    seen: Set[str] = set()
 
-    def add_tag(t):
-        if t not in seen:
+    def add_tag(t: str) -> bool:
+        if len(t) == 14 and t not in seen:
             seen.add(t)
             tags.append(t)
             return True
         return False
 
-    n_groups = max(3, n_tags // 8)
-    for _ in range(n_groups):
-        if len(tags) >= n_tags - 4:
-            break
-        right = rand_dna(rng, 6)
-        base_left = rand_dna(rng, 8)
-        base_tag = base_left + right
-        if not add_tag(base_tag):
-            continue
-        grp_sz = rng.choice([2, 2, 3, 3])
-        for j in range(1, grp_sz):
-            if len(tags) >= n_tags:
-                break
-            if j == 1:
-                cand = mutate_tag_left(rng, base_tag, 1)
-            else:
-                cand = mutate_tag_left(rng, base_tag, rng.choice([1, 2, 4]))
-            add_tag(cand)
+    # Seed initial distinct random tags
+    base_count = max(2, int(round(n_tags * (1.0 - shared_right_frac))))
+    while len(tags) < min(base_count, n_tags):
+        add_tag(_rand_dna(rng, 14))
 
-    for _ in range(max(2, n_tags // 12)):
-        if len(tags) >= n_tags - 1:
-            break
-        t = rand_dna(rng, 14)
-        if add_tag(t):
-            add_tag(mutate_tag_left(rng, t, 1))
+    # Add shared-right-segment tags (some differing by only 1 left base, some by multiple left bases)
+    attempts = 0
+    while len(tags) < n_tags and attempts < n_tags * 30:
+        attempts += 1
+        anchor = rng.choice(tags)
+        right = anchor[8:]
+        if rng.random() < one_bp_left_frac / max(0.05, shared_right_frac):
+            left = _mutate_str_1bp(rng, anchor[:8])
+        else:
+            left = _rand_dna(rng, 8)
+        add_tag(left + right)
 
     while len(tags) < n_tags:
-        add_tag(rand_dna(rng, 14))
+        add_tag(_rand_dna(rng, 14))
 
     rng.shuffle(tags)
     return tags
 
 
-def make_gene_ref(rng: random.Random) -> str:
-    arr = list(rand_dna(rng, 4096))
-    for i in range(4, 4096):
-        if arr[i] == "T" and arr[i - 1] == "T" and arr[i - 2] == "T" and arr[i - 3] == "T":
-            arr[i] = rng.choice("ACG")
-    return "".join(arr)
+def _build_gene_isoforms(rng: random.Random, n_isoforms: int, crowd_mode: bool) -> List[Tuple[Tuple[int, int], ...]]:
+    """Build 2-3 exon isoforms within [0, 4096] with shared terminal exons and alternative 3' ends.
 
+    Guarantees:
+    - Terminal exon length >= 260 bp (so fragment start in [25, 210] upstream stays inside terminal exon).
+    - Every isoform (and every 3-exon isoform after dropping exon 1) has spliced length >= 260 bp
+      so total read length after up to 29-bp clipping is always >= 240 bp (windows never overlap).
+    """
+    isoforms: List[Tuple[Tuple[int, int], ...]] = []
 
-def make_gene_isoforms(rng: random.Random, end_step=(42, 80)):
-    e1_s = rng.randint(80, 260)
-    e1_e = e1_s + rng.randint(240, 380)
-    e1b_s = e1_e + rng.randint(80, 160)
-    e1b_e = e1b_s + rng.randint(200, 320)
+    # Define 2 shared terminal exon starts (one primary, one secondary)
+    # Primary terminal exon starts around 1800..2400; allow alternative 3' ends up to ~3950
+    t1_start = rng.randint(1750, 2250)
+    t2_start = rng.randint(2350, 2750)
 
-    e2_s = e1b_e + rng.randint(140, 280)
-    e2_e = e2_s + rng.randint(200, 320)
+    # Upstream exon templates (exon1, exon2)
+    e1_variants = [
+        (rng.randint(40, 140), rng.randint(260, 420)),
+        (rng.randint(150, 260), rng.randint(440, 620)),
+    ]
+    e2_variants = [
+        (rng.randint(760, 920), rng.randint(1080, 1260)),
+        (rng.randint(980, 1140), rng.randint(1320, 1520)),
+    ]
 
-    term_s = e2_e + rng.randint(200, 360)
-    end0 = term_s + rng.randint(250, 340)
-    ends = [end0]
-    for _ in range(rng.choice([2, 3])):
-        nxt = ends[-1] + rng.randint(end_step[0], end_step[1])
-        if nxt <= 3980:
-            ends.append(nxt)
-
-    isoforms = []
-    for end in ends:
-        isoforms.append(((e1_s, e1_e), (e2_s, e2_e), (term_s, end)))
-    isoforms.append(((e1_s, e1_e), (term_s, ends[0])))
-    if len(ends) >= 2:
-        isoforms.append(((e1_s, e1_e), (term_s, ends[-1])))
-    isoforms.append(((e1b_s, e1b_e), (e2_s, e2_e), (term_s, ends[min(1, len(ends) - 1)])))
-    return isoforms
-
-
-def sample_dirichlet_like(rng: random.Random, k: int, alpha: float) -> list:
-    vals = [rng.gammavariate(alpha, 1.0) for _ in range(k)]
-    s = sum(vals)
-    return [v / s for v in vals]
-
-
-def weighted_choice(rng: random.Random, items, weights):
-    return rng.choices(items, weights=weights, k=1)[0]
-
-
-def sample_clip(rng: random.Random, spec) -> int:
-    p_lo, a1, b1, a2, b2 = spec
-    if rng.random() < p_lo:
-        return rng.randint(a1, b1)
-    return rng.randint(a2, b2)
-
-
-def corrupt_cassette(rng: random.Random, tag: str, umi: str, clip: int,
-                     base_err: float, indel_share: float, end_mult: float, tail_mult: float,
-                     p_pcr_umi: float):
-    if rng.random() < p_pcr_umi:
-        umi_tpl = mutate_umi(rng, umi)
+    # Alternative 3' ends in primary terminal exon (enriched for nearby alternative 3' ends)
+    base_e3 = t1_start + rng.randint(320, 460)
+    if crowd_mode:
+        offsets = [0, rng.randint(42, 72), rng.randint(100, 145), rng.randint(175, 250)]
     else:
-        umi_tpl = umi
-    template = PRIMER + tag[:8] + LINKER + tag[8:] + umi_tpl + TAIL
+        offsets = [0, rng.randint(75, 120), rng.randint(165, 235), rng.randint(275, 390)]
 
-    seq_out = []
-    q_out = []
-    for pos in range(clip, len(template)):
-        base = template[pos]
-        rel = pos - clip
-        err = base_err
-        if rel < 10:
-            err *= end_mult
-        if pos >= 62:
-            err *= tail_mult
-        err = min(err, 0.35)
-        if pos >= 62:
-            p_sub = err * 0.30
-            p_del = err * 0.36
-            p_ins = err * 0.34
+    # Build primary terminal-exon family (shared terminal exon, alternative 3' ends)
+    for k, off in enumerate(offsets):
+        e3 = min(4040, base_e3 + off)
+        e1 = e1_variants[k % len(e1_variants)]
+        e2 = e2_variants[(k // 2) % len(e2_variants)]
+        if k % 3 == 0:
+            blocks = (e1, (t1_start, e3))
         else:
-            p_sub = err * (1.0 - indel_share)
-            p_del = err * (indel_share * 0.52)
-            p_ins = err * (indel_share * 0.48)
+            blocks = (e1, e2, (t1_start, e3))
+        isoforms.append(blocks)
 
-        u = rng.random()
-        if u < p_del:
+    # Additional isoforms (secondary terminal exon or alternative upstream junctions)
+    while len(isoforms) < n_isoforms:
+        if rng.random() < 0.55:
+            ts = t2_start
+            e3 = min(4040, ts + rng.randint(310, 720))
+        else:
+            ts = t1_start
+            e3 = min(4040, base_e3 + rng.randint(50, 450))
+        e1 = e1_variants[rng.randrange(len(e1_variants))]
+        e2 = e2_variants[rng.randrange(len(e2_variants))]
+        if rng.random() < 0.45:
+            blocks = (e1, (ts, e3))
+        else:
+            blocks = (e1, e2, (ts, e3))
+        if blocks not in isoforms:
+            isoforms.append(blocks)
+
+    return isoforms[:n_isoforms]
+
+
+def _realize_blocks(rng: random.Random, isoform: Tuple[Tuple[int, int], ...],
+                    p_short5: float) -> List[Tuple[int, int]]:
+    """Apply optional 5' shortening (including exon-1 loss on 3-exon transcripts) and +/-4 outer jitter."""
+    blks = list(isoform)
+    if rng.random() < p_short5:
+        if len(blks) == 3 and rng.random() < 0.35:
+            # Drop first exon completely; surviving splice junction (e2_end -> e3_start) unchanged
+            blks = blks[1:]
+        else:
+            s0, e0 = blks[0]
+            max_trim = max(0, (e0 - s0) - 50)
+            if max_trim > 8:
+                trim = rng.randint(8, max_trim)
+                blks[0] = (s0 + trim, e0)
+
+    # Independent outer coordinate jitter in [-4, 4]
+    s0, e0 = blks[0]
+    j5 = rng.randint(-4, 4)
+    ns0 = max(0, min(e0 - 25, s0 + j5))
+    blks[0] = (ns0, e0)
+
+    sl, el = blks[-1]
+    j3 = rng.randint(-4, 4)
+    nel = min(4096, max(sl + 240, el + j3))
+    blks[-1] = (sl, nel)
+
+    return blks
+
+
+def _corrupt_cassette(
+    rng: random.Random,
+    tag: str,
+    umi: str,
+    clip: int,
+    p_sub: float,
+    p_ins: float,
+    p_del: float,
+    p_pcr_umi: float,
+    exposed_mult: float = 1.6,
+    polyt_mult: float = 1.8,
+) -> Tuple[str, List[int]]:
+    """Simulate pre-sequencing PCR UMI error, prefix clipping, and cassette sequencing noise.
+
+    Exact quality rules from CONTRACT.md:
+      - Correct cassette base: UniformInt(9, 23)
+      - Inserted cassette base: UniformInt(5, 15)
+      - Substituted cassette base: UniformInt(5, 16)
+    """
+    copy_umi = _mutate_umi_1bp(rng, umi) if rng.random() < p_pcr_umi else umi
+    clean = PRIMER + tag[:8] + LINKER + tag[8:] + copy_umi + POLYT  # length 92
+    clip = max(0, min(29, clip))
+    surviving = clean[clip:]
+    polyt_start_idx = max(0, 62 - clip)
+
+    out_seq: List[str] = []
+    out_q: List[int] = []
+    n_surv = len(surviving)
+    for idx, ch in enumerate(surviving):
+        mult = 1.0
+        if idx < 10:
+            mult *= exposed_mult
+        if idx >= polyt_start_idx:
+            mult *= polyt_mult
+
+        ps = min(0.35, p_sub * mult)
+        pi = min(0.20, p_ins * mult)
+        pd = min(0.20, p_del * mult)
+
+        # Optional insertion before base
+        if rng.random() < pi:
+            out_seq.append(rng.choice(BASES))
+            out_q.append(rng.randint(5, 15))
+
+        r = rng.random()
+        if r < pd:
+            # Deletion
             continue
-        elif u < p_del + p_ins:
-            seq_out.append(rng.choice(BASES))
-            q_out.append(rng.randint(5, 15))
-            if rng.random() < p_sub:
-                seq_out.append(rng.choice([b for b in BASES if b != base]))
-                q_out.append(rng.randint(5, 16))
-            else:
-                seq_out.append(base)
-                q_out.append(rng.randint(9, 23))
-        elif u < p_del + p_ins + p_sub:
-            seq_out.append(rng.choice([b for b in BASES if b != base]))
-            q_out.append(rng.randint(5, 16))
+        elif r < pd + ps:
+            # Substitution
+            alts = [b for b in BASES if b != ch]
+            out_seq.append(rng.choice(alts))
+            out_q.append(rng.randint(5, 16))
         else:
-            seq_out.append(base)
-            q_out.append(rng.randint(9, 23))
+            # Match
+            out_seq.append(ch)
+            out_q.append(rng.randint(9, 23))
 
-    return "".join(seq_out), q_out
-
-
-def observe_blocks(rng: random.Random, latent_blocks: tuple, p_shorten: float):
-    blocks = [list(b) for b in latent_blocks]
-    if rng.random() < p_shorten:
-        if len(blocks) == 3 and rng.random() < 0.42:
-            blocks = blocks[1:]
-            max_trim = max(0, (blocks[0][1] - blocks[0][0]) - 60)
-            if max_trim > 10 and rng.random() < 0.5:
-                blocks[0][0] += rng.randint(5, min(90, max_trim))
-        else:
-            max_trim = max(0, (blocks[0][1] - blocks[0][0]) - 60)
-            if max_trim > 15:
-                blocks[0][0] += rng.randint(12, min(140, max_trim))
-    d5 = rng.randint(-4, 4)
-    d3 = rng.randint(-4, 4)
-    blocks[0][0] = max(0, min(blocks[0][1] - 30, blocks[0][0] + d5))
-    blocks[-1][1] = max(blocks[-1][0] + 200, min(4096, blocks[-1][1] + d3))
-    return tuple((b[0], b[1]) for b in blocks)
+    return "".join(out_seq), out_q
 
 
-def make_read(rng: random.Random, gene_id: int, gene_ref: str,
-              cass_tag: str, cass_umi: str, insert_latent_blocks: tuple,
-              clip: int, base_err: float, indel_share: float, end_mult: float, tail_mult: float,
-              p_pcr_umi: float, p_shorten: float, force_rc=None):
-    obs_blocks = observe_blocks(rng, insert_latent_blocks, p_shorten)
-    spliced = "".join(gene_ref[s:e] for s, e in obs_blocks)
-    insert_seq = rc(spliced)
+def _make_read(
+    rng: random.Random,
+    gene_id: int,
+    gene_ref: str,
+    cassette_tag: str,
+    cassette_umi: str,
+    insert_isoform: Tuple[Tuple[int, int], ...],
+    clip: int,
+    p_sub: float,
+    p_ins: float,
+    p_del: float,
+    p_pcr_umi: float,
+    p_short5: float,
+) -> Tuple[int, List[Tuple[int, int]], str, List[int]]:
+    blocks = _realize_blocks(rng, insert_isoform, p_short5)
+    spliced_ref = "".join(gene_ref[s:e] for s, e in blocks)
+    insert_seq = revcomp(spliced_ref)
     insert_q = [15] * len(insert_seq)
-    c_seq, c_q = corrupt_cassette(
-        rng, cass_tag, cass_umi, clip, base_err, indel_share, end_mult, tail_mult, p_pcr_umi
+
+    c_seq, c_q = _corrupt_cassette(
+        rng, cassette_tag, cassette_umi, clip, p_sub, p_ins, p_del, p_pcr_umi
     )
     full_seq = c_seq + insert_seq
     full_q = c_q + insert_q
-    assert len(full_seq) >= 240, f"short read {len(full_seq)}"
-    use_rc = (rng.random() < 0.5) if force_rc is None else force_rc
-    if use_rc:
-        full_seq = rc(full_seq)
+    assert len(full_seq) >= 240 and len(full_seq) == len(full_q)
+
+    if rng.random() < 0.5:
+        full_seq = revcomp(full_seq)
         full_q = full_q[::-1]
-    seq_240 = full_seq[:120] + full_seq[-120:]
-    q_240 = full_q[:120] + full_q[-120:]
-    return (gene_id, [list(b) for b in obs_blocks], seq_240, q_240)
+
+    seq_win = full_seq[:120] + full_seq[-120:]
+    q_win = full_q[:120] + full_q[-120:]
+    return (gene_id, blocks, seq_win, q_win)
 
 
-def sample_frag_start(rng: random.Random, term_start: int, latent_3p: int,
-                      d_pref: int, sigma: float, p_outlier: float) -> int:
-    max_d = min(210, latent_3p - term_start)
-    if rng.random() >= p_outlier:
-        d = int(round(rng.gauss(d_pref, sigma)))
+def _sample_frag_start(
+    rng: random.Random,
+    isoform: Tuple[Tuple[int, int], ...],
+    mu_g: float,
+    sigma_frag: float,
+    p_outlier: float,
+) -> int:
+    term_start, latent_e3 = isoform[-1]
+    max_dist = min(210, latent_e3 - term_start)
+    min_dist = 25
+    if rng.random() < p_outlier:
+        dist = rng.randint(min_dist, max_dist)
     else:
-        d = rng.randint(25, max_d)
-    d = max(25, min(max_d, d))
-    return latent_3p - d
+        dist = int(round(rng.gauss(mu_g, sigma_frag)))
+        dist = max(min_dist, min(max_dist, dist))
+    start = latent_e3 - dist
+    assert 0 <= start < 4096 and term_start <= start < latent_e3
+    return start
 
 
-def generate_panel(regime: str, seed: int, *, preparation=None):
-    rng = random.Random(seed)
-    cfg = REGIME_CFG[regime]
-    if preparation is not None:
-        cfg = cfg.copy()
-        for key, factors in PREPARATIONS.items():
-            cfg[key] *= factors[preparation]
+def _regime_config(regime: str, is_additional: bool, panel_idx: int) -> dict:
+    """Return physical parameters for a given regime and optional library preparation condition."""
+    cond = (panel_idx % 3) if is_additional else -1
 
-    n_tags = rng.randint(*cfg["n_tags"])
-    whitelist = make_whitelist(rng, n_tags)
-    n_genes = rng.randint(*cfg["n_genes"])
-    gene_ids = list(range(n_genes))
+    if regime == "wash":
+        cfg = {
+            "n_tags": 32,
+            "shared_right_frac": 0.62,
+            "one_bp_left_frac": 0.36,
+            "n_genes": 5,
+            "mols_per_gene": (20, 28),
+            "crowd_mode": False,
+            "skew_alpha": 0.85,
+            "neighbor_umi_rate": 0.14,
+            "p_capture": 0.90,
+            "p_sr_umi_err": 0.06,
+            "unmatched_mult": 0.45,
+            "sigma_frag": 11.5,
+            "p_frag_outlier": 0.03,
+            "p_pcr_umi": 0.009,
+            "p_short5": 0.25,
+            "coincident_recomb_prob": 0.022,
+            "nearby_recomb_prob": 0.68,
+            # Progressive prefix clipping across 4 batches (up to full 29-bp left-BC loss)
+            "batch_clip": [(0, 6), (5, 16), (11, 25), (18, 29)],
+            "batch_sub": [0.0050, 0.0060, 0.0068, 0.0075],
+            "batch_ins": [0.0016, 0.0020, 0.0023, 0.0025],
+            "batch_del": [0.0016, 0.0020, 0.0023, 0.0025],
+            "batch_recomb": [0.13, 0.16, 0.18, 0.15],
+        }
+    elif regime == "burst":
+        cfg = {
+            "n_tags": 32,
+            "shared_right_frac": 0.48,
+            "one_bp_left_frac": 0.28,
+            "n_genes": 5,
+            "mols_per_gene": (20, 27),
+            "crowd_mode": False,
+            "skew_alpha": 0.80,
+            "neighbor_umi_rate": 0.15,
+            "p_capture": 0.89,
+            "p_sr_umi_err": 0.07,
+            "unmatched_mult": 0.55,
+            "sigma_frag": 12.0,
+            "p_frag_outlier": 0.035,
+            "p_pcr_umi": 0.012,
+            "p_short5": 0.25,
+            "coincident_recomb_prob": 0.025,
+            "nearby_recomb_prob": 0.66,
+            # High base error (bursty)
+            "batch_clip": [(0, 8), (0, 11), (2, 13), (0, 9)],
+            "batch_sub": [0.013, 0.019, 0.017, 0.012],
+            "batch_ins": [0.0038, 0.0052, 0.0048, 0.0035],
+            "batch_del": [0.0038, 0.0052, 0.0048, 0.0035],
+            "batch_recomb": [0.14, 0.18, 0.17, 0.14],
+        }
+    elif regime == "crowd":
+        cfg = {
+            "n_tags": 28,
+            "shared_right_frac": 0.52,
+            "one_bp_left_frac": 0.30,
+            "n_genes": 4,
+            "mols_per_gene": (26, 36),
+            "crowd_mode": True,
+            "skew_alpha": 0.45,  # Strong concentration into few spots
+            "neighbor_umi_rate": 0.24,
+            "p_capture": 0.82,  # Reduced fragment coverage
+            "p_sr_umi_err": 0.08,
+            "unmatched_mult": 0.60,
+            "sigma_frag": 13.5,
+            "p_frag_outlier": 0.045,
+            "p_pcr_umi": 0.013,
+            "p_short5": 0.28,
+            "coincident_recomb_prob": 0.055,
+            "nearby_recomb_prob": 0.70,
+            "batch_clip": [(0, 8), (2, 13), (2, 14), (0, 10)],
+            "batch_sub": [0.007, 0.0095, 0.0095, 0.008],
+            "batch_ins": [0.0024, 0.0030, 0.0032, 0.0026],
+            "batch_del": [0.0024, 0.0030, 0.0032, 0.0026],
+            "batch_recomb": [0.18, 0.23, 0.22, 0.18],
+        }
+    elif regime == "reload":
+        cfg = {
+            "n_tags": 36,
+            "shared_right_frac": 0.52,
+            "one_bp_left_frac": 0.28,
+            "n_genes": 5,
+            "mols_per_gene": (20, 27),
+            "crowd_mode": False,
+            "skew_alpha": 0.75,
+            "neighbor_umi_rate": 0.15,
+            "p_capture": 0.89,
+            "p_sr_umi_err": 0.07,
+            "unmatched_mult": 2.6,  # Large unmatched fragment pool
+            "sigma_frag": 12.0,
+            "p_frag_outlier": 0.035,
+            "p_pcr_umi": 0.011,
+            "p_short5": 0.25,
+            "coincident_recomb_prob": 0.028,
+            "nearby_recomb_prob": 0.65,
+            # Abrupt degradation in batch 1 & 2, abrupt clean recovery in batch 3
+            "batch_clip": [(0, 5), (12, 29), (6, 20), (0, 4)],
+            "batch_sub": [0.0055, 0.019, 0.011, 0.0045],
+            "batch_ins": [0.0020, 0.0058, 0.0036, 0.0016],
+            "batch_del": [0.0020, 0.0058, 0.0036, 0.0016],
+            "batch_recomb": [0.12, 0.27, 0.18, 0.09],
+        }
+    else:
+        raise ValueError(f"Unknown regime: {regime}")
 
-    short_reads = {}
-    fragment_starts = {}
-    batches = [[], [], [], []]
-    batch_truth = [[], [], [], []]
+    # Additional 19 panels cycle 3 library preparation conditions:
+    # cond 0: broader fragment start dispersion + outliers
+    # cond 1: lower short-read capture + more short-read UMI errors
+    # cond 2: sharper expression skew + denser 1-bp UMI crowding
+    if cond == 0:
+        cfg["sigma_frag"] = cfg["sigma_frag"] * 1.45
+        cfg["p_frag_outlier"] = min(0.11, cfg["p_frag_outlier"] + 0.035)
+    elif cond == 1:
+        cfg["p_capture"] = max(0.70, cfg["p_capture"] - 0.07)
+        cfg["p_sr_umi_err"] = min(0.16, cfg["p_sr_umi_err"] + 0.05)
+    elif cond == 2:
+        cfg["skew_alpha"] = max(0.32, cfg["skew_alpha"] * 0.68)
+        cfg["neighbor_umi_rate"] = min(0.38, cfg["neighbor_umi_rate"] + 0.09)
+        cfg["p_pcr_umi"] = min(0.025, cfg["p_pcr_umi"] + 0.003)
 
-    for g in gene_ids:
-        gene_ref = make_gene_ref(rng)
-        isoforms = make_gene_isoforms(rng, cfg["end_step"])
-        iso_weights = sample_dirichlet_like(rng, len(isoforms), cfg["isoform_conc"])
-        d_pref = rng.randint(68, 145)
+    return cfg
 
-        n_active = max(6, min(n_tags, int(n_tags * rng.uniform(0.35, 0.70))))
-        active_tags = rng.sample(whitelist, n_active)
-        tag_alpha = 0.45 if regime == "crowd" else 0.75
-        tag_weights = sample_dirichlet_like(rng, n_active, tag_alpha)
 
-        n_mols = rng.randint(*cfg["mols_per_gene"])
-        mols = []
-        used_keys = set()
-        by_tag = defaultdict(list)
+def generate_panel(regime: str, panel_idx: int, is_additional: bool = False) -> dict:
+    """Generate one complete 4-batch scored panel and its exact ground truth."""
+    rng = _seed_rng("panel", regime, "add" if is_additional else "pri", panel_idx)
+    cfg = _regime_config(regime, is_additional, panel_idx)
+
+    whitelist = _build_whitelist(
+        rng, cfg["n_tags"], cfg["shared_right_frac"], cfg["one_bp_left_frac"]
+    )
+    n_genes = cfg["n_genes"]
+    # Use deterministic non-trivial gene IDs (mix of sequential and occasional offset/noncontiguous)
+    gene_base = rng.choice([0, 10, 100])
+    gene_ids = [gene_base + g * rng.choice([1, 2]) for g in range(n_genes)]
+    # Ensure distinct gene IDs
+    gene_ids = list(dict.fromkeys(gene_ids))
+    while len(gene_ids) < n_genes:
+        gene_ids.append(max(gene_ids) + 3)
+
+    short_reads: Dict[int, Tuple[Tuple[str, str, int], ...]] = {}
+    fragment_starts: Dict[int, Dict[Tuple[str, str], int]] = {}
+    batch_events: List[List[Tuple[tuple, bool, Optional[Tuple[int, str, str]]]]] = [
+        [] for _ in range(4)
+    ]
+
+    for g_id in gene_ids:
+        gene_ref = _rand_dna(rng, 4096)
+        n_iso = rng.randint(5, 7)
+        isoforms = _build_gene_isoforms(rng, n_iso, cfg["crowd_mode"])
+        mu_g = float(rng.randint(65, 160))
+
+        # Skewed spatial tag weights for this gene (Gamma / power-law)
+        raw_w = [rng.gammavariate(cfg["skew_alpha"], 1.0) for _ in whitelist]
+        # Boost 2-4 hotspots so gene spatial abundance is realistically skewed
+        n_hot = rng.randint(2, min(5, len(whitelist)))
+        for h_idx in rng.sample(range(len(whitelist)), n_hot):
+            raw_w[h_idx] *= rng.uniform(3.0, 7.0)
+        tot_w = sum(raw_w)
+        tag_weights = [w / tot_w for w in raw_w]
+
+        # Isoform expression weights
+        iso_w = [rng.gammavariate(1.2, 1.0) for _ in isoforms]
+
+        n_mols = rng.randint(cfg["mols_per_gene"][0], cfg["mols_per_gene"][1])
+        mols = []  # list of dicts: tag, umi, isoform, batches_copies
+        used_keys: Set[Tuple[str, str]] = set()
+        umis_by_tag: Dict[str, List[str]] = {}
 
         for _ in range(n_mols):
-            tag = weighted_choice(rng, active_tags, tag_weights)
+            tag = rng.choices(whitelist, weights=tag_weights, k=1)[0]
+            existing_umis = umis_by_tag.get(tag, [])
             umi = None
-            if by_tag[tag] and rng.random() < cfg["p_neighbor_umi"]:
-                parent_umi = rng.choice(by_tag[tag])
+            if existing_umis and rng.random() < cfg["neighbor_umi_rate"]:
                 for _try in range(10):
-                    cand = mutate_umi(rng, parent_umi)
+                    cand = _mutate_umi_1bp(rng, rng.choice(existing_umis))
                     if (tag, cand) not in used_keys:
                         umi = cand
                         break
             if umi is None:
-                while True:
-                    cand = rand_umi(rng)
+                for _try in range(30):
+                    cand = _rand_umi(rng)
                     if (tag, cand) not in used_keys:
                         umi = cand
                         break
-            used_keys.add((tag, umi))
-            by_tag[tag].append(umi)
-            iso = weighted_choice(rng, isoforms, iso_weights)
-            u = rng.random()
-            if u < 0.22:
-                depth = 1
-            elif u < 0.48:
-                depth = 2
-            elif u < 0.78:
-                depth = rng.randint(3, 5)
-            else:
-                depth = rng.randint(6, 10)
-            mols.append({"tag": tag, "umi": umi, "iso": iso, "depth": depth})
-
-        sr_map = {}
-        fs_map = {}
-        for m in mols:
-            if rng.random() >= cfg["p_sr_dropout"]:
-                key = (m["tag"], m["umi"])
-                cnt = max(1, int(round(rng.expovariate(1.0 / 10.0))) + 1)
-                term_s, latent_3p = m["iso"][-1]
-                fstart = sample_frag_start(rng, term_s, latent_3p, d_pref, cfg["fstart_sigma"], cfg["fstart_outlier"])
-                sr_map[key] = cnt
-                fs_map[key] = fstart
-                if rng.random() < cfg["p_sr_umi_err"]:
-                    err_umi = mutate_umi(rng, m["umi"])
-                    ekey = (m["tag"], err_umi)
-                    if ekey not in sr_map and ekey not in used_keys:
-                        sr_map[ekey] = rng.randint(1, 2)
-                        fs_map[ekey] = fstart
-
-        n_unmatched = max(2, int(round(n_mols * cfg["sr_unmatched_ratio"])))
-        for _ in range(n_unmatched):
-            tag = weighted_choice(rng, active_tags, tag_weights) if rng.random() < 0.75 else rng.choice(whitelist)
-            if by_tag[tag] and rng.random() < 0.25:
-                umi = mutate_umi(rng, rng.choice(by_tag[tag]))
-            else:
-                umi = rand_umi(rng)
-            key = (tag, umi)
-            if key in sr_map or key in used_keys:
+            if umi is None:
                 continue
-            iso = weighted_choice(rng, isoforms, iso_weights)
-            term_s, latent_3p = iso[-1]
-            sr_map[key] = max(1, int(round(rng.expovariate(1.0 / 7.0))) + 1)
-            fs_map[key] = sample_frag_start(rng, term_s, latent_3p, d_pref, cfg["fstart_sigma"], cfg["fstart_outlier"])
+            used_keys.add((tag, umi))
+            umis_by_tag.setdefault(tag, []).append(umi)
+            iso = rng.choices(isoforms, weights=iso_w, k=1)[0]
 
-        sr_list = [(t, u, c) for (t, u), c in sr_map.items()]
-        rng.shuffle(sr_list)
-        short_reads[g] = tuple(sr_list)
-        fragment_starts[g] = fs_map
+            # Choose long-read copy counts across the 4 batches (at least 1 copy total!)
+            # Distribution: mix of singletons, 2-4 copies, and deeper families (up to ~8 copies),
+            # spread across 1 to 4 batches with possible intervening gaps.
+            r_depth = rng.random()
+            if r_depth < 0.14:
+                total_copies = 1
+            elif r_depth < 0.48:
+                total_copies = rng.randint(2, 3)
+            elif r_depth < 0.82:
+                total_copies = rng.randint(4, 5)
+            else:
+                total_copies = rng.randint(6, 8)
 
-        mol_weights = [m["depth"] for m in mols]
-        gene_batch_auth_counts = [0, 0, 0, 0]
+            # Pick which batches receive copies (allow gaps like [0, 3])
+            n_active_b = min(total_copies, rng.choices([1, 2, 3, 4], weights=[0.25, 0.35, 0.25, 0.15])[0])
+            active_batches = sorted(rng.sample(range(4), n_active_b))
+            counts = [0, 0, 0, 0]
+            for b in active_batches:
+                counts[b] = 1
+            for _extra in range(total_copies - n_active_b):
+                counts[rng.choice(active_batches)] += 1
+
+            mols.append({
+                "tag": tag,
+                "umi": umi,
+                "iso": iso,
+                "counts": counts,
+            })
+
+        # Short-read aliquot for this gene
+        sr_map: Dict[Tuple[str, str], int] = {}
+        fs_map: Dict[Tuple[str, str], int] = {}
+
         for m in mols:
-            for _copy in range(m["depth"]):
-                ep = rng.randrange(4)
-                gene_batch_auth_counts[ep] += 1
-                clip = sample_clip(rng, cfg["batch_clip"][ep])
-                rd = make_read(
-                    rng, g, gene_ref, m["tag"], m["umi"], m["iso"],
-                    clip, cfg["batch_err"][ep], cfg["indel_share"], cfg["end_err_mult"],
-                    cfg["tail_err_mult"], cfg["p_pcr_umi"], cfg["p_shorten"]
-                )
-                batches[ep].append(rd)
-                batch_truth[ep].append((g, m["tag"], m["umi"]))
+            if rng.random() < cfg["p_capture"]:
+                k = (m["tag"], m["umi"])
+                # Fragment count has no fixed relation to long-read depth
+                sr_cnt = max(1, int(round(math.exp(rng.gauss(1.9, 0.85)))))
+                sr_map[k] = sr_cnt
+                f_start = _sample_frag_start(rng, m["iso"], mu_g, cfg["sigma_frag"], cfg["p_frag_outlier"])
+                fs_map[k] = f_start
 
-        if len(mols) >= 2:
-            for ep in range(4):
-                n_rec = max(0, int(round(gene_batch_auth_counts[ep] * cfg["recomb_frac_batch"][ep])))
-                for _ in range(n_rec):
-                    donor_a = weighted_choice(rng, mols, mol_weights)
-                    a_term_s, a_end = donor_a["iso"][-1]
-                    if rng.random() < cfg["p_same_end_recomb"]:
-                        cands = [
-                            m for m in mols
-                            if m is not donor_a and m["iso"][-1][0] == a_term_s and m["iso"][-1][1] != a_end
-                        ]
-                    else:
-                        cands = [m for m in mols if m is not donor_a]
-                    if not cands:
-                        cands = [m for m in mols if m is not donor_a]
-                    c_weights = [m["depth"] for m in cands]
-                    donor_b = weighted_choice(rng, cands, c_weights)
+                # Optional low-count 1-bp UMI error in short reads inheriting source's start
+                if rng.random() < cfg["p_sr_umi_err"]:
+                    err_u = _mutate_umi_1bp(rng, m["umi"])
+                    ek = (m["tag"], err_u)
+                    if ek not in sr_map and ek not in used_keys:
+                        sr_map[ek] = rng.randint(1, 3)
+                        fs_map[ek] = f_start
 
-                    clip = sample_clip(rng, cfg["batch_clip"][ep])
-                    rd = make_read(
-                        rng, g, gene_ref, donor_a["tag"], donor_a["umi"], donor_b["iso"],
-                        clip, cfg["batch_err"][ep], cfg["indel_share"], cfg["end_err_mult"],
-                        cfg["tail_err_mult"], cfg["p_pcr_umi"], cfg["p_shorten"]
+        # Unmatched short-read molecules (absent from long reads)
+        n_unmatched = int(round(len(mols) * cfg["unmatched_mult"]))
+        for _ in range(n_unmatched):
+            tag = rng.choices(whitelist, weights=tag_weights, k=1)[0]
+            umi = _rand_umi(rng)
+            k = (tag, umi)
+            if k in sr_map or k in used_keys:
+                continue
+            iso = rng.choices(isoforms, weights=iso_w, k=1)[0]
+            sr_map[k] = max(1, int(round(math.exp(rng.gauss(1.5, 0.8)))))
+            fs_map[k] = _sample_frag_start(rng, iso, mu_g, cfg["sigma_frag"], cfg["p_frag_outlier"])
+
+        sr_records = [(tag, umi, cnt) for (tag, umi), cnt in sr_map.items()]
+        rng.shuffle(sr_records)
+        short_reads[g_id] = tuple(sr_records)
+        fragment_starts[g_id] = fs_map
+
+        # Realize authentic long reads per batch
+        for b in range(4):
+            c_lo, c_hi = cfg["batch_clip"][b]
+            p_sub = cfg["batch_sub"][b]
+            p_ins = cfg["batch_ins"][b]
+            p_del = cfg["batch_del"][b]
+
+            batch_auth_count = 0
+            for m in mols:
+                for _copy in range(m["counts"][b]):
+                    clip = rng.randint(c_lo, c_hi)
+                    # Mild per-read noise variability (especially bursty in burst regime)
+                    read_mult = rng.uniform(0.7, 1.45) if regime == "burst" else rng.uniform(0.8, 1.25)
+                    rd = _make_read(
+                        rng, g_id, gene_ref, m["tag"], m["umi"], m["iso"],
+                        clip, p_sub * read_mult, p_ins * read_mult, p_del * read_mult,
+                        cfg["p_pcr_umi"], cfg["p_short5"],
                     )
-                    batches[ep].append(rd)
-                    batch_truth[ep].append(None)
+                    batch_events[b].append((rd, True, (g_id, m["tag"], m["umi"])))
+                    batch_auth_count += 1
 
-    all_truth = []
-    all_meta = []
-    for ep in range(4):
-        idx = list(range(len(batches[ep])))
-        rng.shuffle(idx)
-        batches[ep] = [batches[ep][i] for i in idx]
-        batch_truth[ep] = [batch_truth[ep][i] for i in idx]
-        for rd, tr in zip(batches[ep], batch_truth[ep]):
-            g, blocks, _, _ = rd
-            all_meta.append((g, len(blocks), blocks[-1][1] - blocks[0][0]))
-            all_truth.append(tr)
+            # Realize recombinants for this gene in this batch
+            if len(mols) >= 2 and batch_auth_count > 0:
+                p_rec = cfg["batch_recomb"][b]
+                expected_rec = batch_auth_count * p_rec / max(0.1, 1.0 - p_rec)
+                n_rec = int(expected_rec) + (1 if rng.random() < (expected_rec - int(expected_rec)) else 0)
+                if b == 0 and n_rec == 0:
+                    n_rec = 1  # Ensure C > 0 even in sparse panels
+
+                # Pre-group molecules by terminal exon start for nearby-3'-end enrichment
+                by_term: Dict[int, List[int]] = {}
+                for idx_m, m in enumerate(mols):
+                    by_term.setdefault(m["iso"][-1][0], []).append(idx_m)
+
+                for _r in range(n_rec):
+                    idx_a = rng.randrange(len(mols))
+                    mol_a = mols[idx_a]
+                    term_a = mol_a["iso"][-1][0]
+                    e3_a = mol_a["iso"][-1][1]
+
+                    same_term_diff_e3 = [
+                        j for j in by_term.get(term_a, [])
+                        if j != idx_a and abs(mols[j]["iso"][-1][1] - e3_a) >= 25
+                    ]
+                    diff_extent = [
+                        j for j in range(len(mols))
+                        if j != idx_a and mols[j]["iso"] != mol_a["iso"]
+                    ]
+                    same_extent = [
+                        j for j in range(len(mols))
+                        if j != idx_a and mols[j]["iso"] == mol_a["iso"]
+                    ]
+
+                    r_pair = rng.random()
+                    if r_pair < cfg["coincident_recomb_prob"] and same_extent:
+                        idx_b = rng.choice(same_extent)
+                    elif r_pair < cfg["coincident_recomb_prob"] + cfg["nearby_recomb_prob"] and same_term_diff_e3:
+                        idx_b = rng.choice(same_term_diff_e3)
+                    elif diff_extent:
+                        idx_b = rng.choice(diff_extent)
+                    else:
+                        others = [j for j in range(len(mols)) if j != idx_a]
+                        idx_b = rng.choice(others)
+
+                    mol_b = mols[idx_b]
+                    clip = rng.randint(c_lo, c_hi)
+                    read_mult = rng.uniform(0.7, 1.45) if regime == "burst" else rng.uniform(0.8, 1.25)
+                    rd = _make_read(
+                        rng, g_id, gene_ref, mol_a["tag"], mol_a["umi"], mol_b["iso"],
+                        clip, p_sub * read_mult, p_ins * read_mult, p_del * read_mult,
+                        cfg["p_pcr_umi"], cfg["p_short5"],
+                    )
+                    batch_events[b].append((rd, False, None))
+
+    # Shuffle within each batch and assign continuous global read_ids
+    batches: List[List[Tuple[int, List[Tuple[int, int]], str, List[int]]]] = []
+    authentic_reads: Dict[int, Tuple[int, str, str]] = {}
+    recombinant_reads: Set[int] = set()
+    read_meta: List[Tuple[int, int, int]] = []  # (gene, num_exons, span)
+    true_families: Dict[Tuple[int, str, str], List[int]] = {}
+
+    read_id = 0
+    for b in range(4):
+        events = batch_events[b]
+        rng.shuffle(events)
+        b_reads = []
+        for rd, is_auth, key in events:
+            gene_id, blocks, seq, q = rd
+            span = blocks[-1][1] - blocks[0][0]
+            read_meta.append((gene_id, len(blocks), span))
+            if is_auth:
+                assert key is not None
+                authentic_reads[read_id] = key
+                true_families.setdefault(key, []).append(read_id)
+            else:
+                recombinant_reads.add(read_id)
+            b_reads.append(rd)
+            read_id += 1
+        batches.append(b_reads)
+
+    # Exact representative ranking: greatest num_exons, then greatest span, then smallest read_id
+    true_reps: Dict[Tuple[int, str, str], int] = {}
+    for key, rids in true_families.items():
+        best_rid = max(rids, key=lambda r: (read_meta[r][1], read_meta[r][2], -r))
+        true_reps[key] = best_rid
+
+    assert len(authentic_reads) > 0 and len(recombinant_reads) > 0 and len(true_families) > 0
+    assert 1 <= len(whitelist) <= 128
+    assert 1 <= len(gene_ids) <= 16
+    assert 1 <= read_id <= 12000
+    assert sum(len(v) for v in short_reads.values()) <= 12000
 
     return {
+        "regime": regime,
+        "panel_idx": panel_idx,
+        "is_additional": is_additional,
         "whitelist": whitelist,
         "short_reads": short_reads,
         "fragment_starts": fragment_starts,
         "batches": batches,
-        "truth": all_truth,
-        "meta": all_meta,
+        "truth": {
+            "authentic_reads": authentic_reads,
+            "recombinant_reads": recombinant_reads,
+            "read_meta": read_meta,
+            "true_families": true_families,
+            "true_reps": true_reps,
+        },
     }
 
 
-def generate_structural_probes():
-    """Build deterministic structural & boundary edge probes per CONTRACT.md."""
+def build_structural_probes() -> List[dict]:
+    """Build structural, boundary, malformed-input, max-scale, and determinism probes."""
     probes = []
 
-    # 1. Single-read, single-batch, empty short_reads, fragment_starts=None
-    rng = random.Random(90001)
-    wl1 = ["ATCCTAGTGGTACA"]
-    ref1 = make_gene_ref(rng)
-    iso1 = ((100, 380), (900, 1250))
-    rd1 = make_read(rng, 0, ref1, wl1[0], "ACATTAGGC", iso1, 0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, force_rc=False)
+    # 1. Single read, single tag, empty fragment table, fragment_starts=None
+    rng = _seed_rng("probe", "single_read")
+    tag = "ATCCTAGTGGTACA"
+    umi = "ACATTAGGC"
+    ins = _rand_dna(rng, 240)
+    seq = PRIMER + tag[:8] + LINKER + tag[8:] + umi + POLYT + ins
     probes.append({
-        "name": "probe_single_read_minimal",
-        "whitelist": wl1,
+        "name": "single_read_minimal",
+        "whitelist": [tag],
         "short_reads": {},
         "fragment_starts": None,
-        "batches": [[rd1]],
+        "batches": [[(0, [(10, 130), (350, 560)], seq[:120] + seq[-120:], [18] * 240)]],
     })
 
-    # 2. Close tags (1-bp left diff + shared right seg), mixed orientations, negative/noncontiguous gene IDs, empty batch
-    rng = random.Random(90002)
-    base_t = "ACGTACGT" + "GGTACA"
-    wl2 = [base_t, "TCGTACGT" + "GGTACA", "CCGTACGT" + "GGTACA", "TTAGCGTA" + "CGAATC"]
-    ref2 = make_gene_ref(rng)
-    iso2a = ((80, 340), (700, 1020), (1400, 1740))
-    iso2b = ((80, 340), (1400, 1820))
-    b0 = [
-        make_read(rng, -23, ref2, wl2[0], "CGTACGTAG", iso2a, 0, 0.01, 0.2, 1.5, 2.0, 0.0, 0.2, force_rc=False),
-        make_read(rng, -23, ref2, wl2[1], "CGTACGTCG", iso2b, 26, 0.01, 0.2, 1.5, 2.0, 0.0, 0.2, force_rc=True),
-        make_read(rng, 4099, ref2, wl2[2], "TTAGCGAGA", iso2a, 8, 0.02, 0.2, 1.5, 2.0, 0.0, 0.3, force_rc=True),
-    ]
-    b1 = []  # Empty intermediate batch!
-    b2 = [
-        make_read(rng, -23, ref2, wl2[0], "CGTACGTAG", iso2a, 29, 0.01, 0.2, 1.5, 2.0, 0.0, 0.0, force_rc=True),
-        make_read(rng, 0, ref2, wl2[3], "AACCGGTTC", iso2b, 4, 0.01, 0.2, 1.5, 2.0, 0.0, 0.0, force_rc=False),
-    ]
+    # 2. Close tags (1-bp left difference & shared right), mixed orientation, empty middle batch
+    rng = _seed_rng("probe", "close_tags_mixed")
+    t1 = "GCTAGCTA" + "ACGTTC"
+    t2 = "TCTAGCTA" + "ACGTTC"  # 1-bp left diff, identical right
+    t3 = "AACCGGTT" + "ACGTTC"  # shared right
+    u1, u2 = "CGTACGACG", "CGTACGACC"
+    ref = _rand_dna(rng, 4096)
+    iso1 = ((100, 320), (1400, 1850))
+    iso2 = ((100, 320), (700, 950), (1400, 1950))
+    r0 = _make_read(rng, 7, ref, t1, u1, iso1, 0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    r1 = _make_read(rng, 7, ref, t2, u2, iso2, 6, 0.01, 0.0, 0.0, 0.0, 0.2)
+    r2 = _make_read(rng, 7, ref, t3, u1, iso1, 12, 0.02, 0.01, 0.01, 0.0, 0.0)
     probes.append({
-        "name": "probe_close_tags_neg_genes_empty_batch",
-        "whitelist": wl2,
+        "name": "close_tags_mixed_orientation_empty_batch",
+        "whitelist": [t1, t2, t3],
+        "short_reads": {7: ((t1, u1, 5), (t2, u2, 3))},
+        "fragment_starts": {7: {(t1, u1): 1740, (t2, u2): 1830}},
+        "batches": [[r0], [], [r1, r2], []],
+    })
+
+    # 3. Negative and noncontiguous gene IDs, missing genes in short reads and batches
+    rng = _seed_rng("probe", "arbitrary_genes")
+    wl = _build_whitelist(rng, 8)
+    ref = _rand_dna(rng, 4096)
+    iso = ((50, 280), (1200, 1650))
+    b0 = [_make_read(rng, -42, ref, wl[0], _rand_umi(rng), iso, 0, 0.01, 0.0, 0.0, 0.0, 0.0)]
+    b1 = [_make_read(rng, 1000003, ref, wl[1], _rand_umi(rng), iso, 5, 0.01, 0.0, 0.0, 0.0, 0.0)]
+    b2 = [_make_read(rng, -7, ref, wl[2], _rand_umi(rng), iso, 2, 0.01, 0.0, 0.0, 0.0, 0.0)]
+    probes.append({
+        "name": "arbitrary_negative_and_missing_genes",
+        "whitelist": wl,
         "short_reads": {
-            -23: ((wl2[0], "CGTACGTAG", 5), (wl2[1], "CGTACGTCG", 3)),
-            999: ((wl2[3], "GGGGGGAAA", 7),),  # gene only in short_reads
+            -42: ((wl[0], "AACCTTGCG", 4),),
+            999999: ((wl[3], "GGTTAACCA", 7),),  # gene absent from long reads
         },
-        "fragment_starts": None,
+        "fragment_starts": None,  # structural check omitting fragment_starts
         "batches": [b0, b1, b2],
     })
 
-    # 3. Fully corrupted window pair (arbitrary random bases & qualities 5..23)
-    rng = random.Random(90003)
-    wl3 = make_whitelist(rng, 16)
-    corrupt_reads = []
-    for k in range(8):
-        s240 = rand_dna(rng, 240)
-        q240 = [rng.randint(5, 23) for _ in range(240)]
-        corrupt_reads.append((7, [[100, 400], [900, 1250]], s240, q240))
+    # 4. Maximum whitelist size (128 distinct tags), 4 batches
+    rng = _seed_rng("probe", "max_128_tags")
+    wl128 = _build_whitelist(rng, 128, shared_right_frac=0.5, one_bp_left_frac=0.25)
+    ref = _rand_dna(rng, 4096)
+    iso_a = ((80, 300), (1500, 1960))
+    iso_b = ((80, 300), (750, 1020), (1500, 2080))
+    batches128 = [[] for _ in range(4)]
+    sr128 = []
+    fs128 = {}
+    for k in range(24):
+        tg = wl128[k * 5 % 128]
+        um = _rand_umi(rng)
+        iso = iso_a if k % 2 == 0 else iso_b
+        sr128.append((tg, um, rng.randint(1, 20)))
+        fs128[(tg, um)] = iso[-1][1] - rng.randint(60, 140)
+        for b in range(4):
+            if (k + b) % 2 == 0:
+                batches128[b].append(
+                    _make_read(rng, 101, ref, tg, um, iso, b * 6, 0.015, 0.005, 0.005, 0.0, 0.2)
+                )
     probes.append({
-        "name": "probe_fully_corrupted_window",
-        "whitelist": wl3,
-        "short_reads": {7: ((wl3[0], "ACGTACGAA", 4),)},
-        "fragment_starts": {7: {(wl3[0], "ACGTACGAA"): 1140}},
-        "batches": [corrupt_reads[:4], corrupt_reads[4:]],
+        "name": "max_whitelist_128_tags",
+        "whitelist": wl128,
+        "short_reads": {101: tuple(sr128)},
+        "fragment_starts": {101: fs128},
+        "batches": batches128,
     })
 
-    # 4. Maximum whitelist size (128 tags) across 4 batches with missing genes
-    rng = random.Random(90004)
-    wl4 = make_whitelist(rng, 128)
-    assert len(wl4) == 128 and len(set(wl4)) == 128
-    ref4 = make_gene_ref(rng)
-    iso4 = make_gene_isoforms(rng)
-    sr4 = {
-        -5: tuple((wl4[i], rand_umi(rng), i + 1) for i in range(12)),
-        12: tuple((wl4[i + 20], rand_umi(rng), 3) for i in range(8)),
-        777: ((wl4[127], "ACTAGCTGA", 9),),  # absent from long reads
-    }
-    fs4 = {
-        -5: {(t, u): iso4[0][-1][1] - 95 for t, u, _ in sr4[-5]},
-        12: {(t, u): iso4[1][-1][1] - 110 for t, u, _ in sr4[12]},
-        777: {(wl4[127], "ACTAGCTGA"): 1500},
-    }
-    b4 = [[], [], [], []]
-    for ep in range(4):
-        for j in range(6):
-            t, u, _ = sr4[-5][j % len(sr4[-5])]
-            b4[ep].append(make_read(rng, -5, ref4, t, u, iso4[0], ep * 7, 0.015, 0.2, 1.8, 2.2, 0.0, 0.3))
-        if ep in (1, 3):
-            # Gene 88 absent from short_reads and absent from batches 0, 2
-            b4[ep].append(make_read(rng, 88, ref4, wl4[100 + ep], rand_umi(rng), iso4[2], 10, 0.01, 0.2, 1.5, 2.0, 0.0, 0.0))
+    # 5. Fully corrupted 240-bp window pairs (arbitrary bases & qualities in [5, 23])
+    rng = _seed_rng("probe", "corrupted_windows")
+    wl_c = _build_whitelist(rng, 6)
+    bad_reads = []
+    for i in range(12):
+        seq_bad = _rand_dna(rng, 240)
+        q_bad = [rng.randint(5, 23) for _ in range(240)]
+        bad_reads.append((3, [(20, 220), (900, 1250)], seq_bad, q_bad))
     probes.append({
-        "name": "probe_max_whitelist_128_missing_genes",
-        "whitelist": wl4,
-        "short_reads": sr4,
-        "fragment_starts": fs4,
-        "batches": b4,
+        "name": "fully_corrupted_windows",
+        "whitelist": wl_c,
+        "short_reads": {},
+        "fragment_starts": {},
+        "batches": [bad_reads[:6], bad_reads[6:]],
     })
 
     return probes
-
-
-def generate_causal_probe_pair():
-    """Two panels sharing identical (whitelist, short_reads, fragment_starts, batch_0) but diverging in batches 1..3."""
-    p_a = generate_panel("wash", 910001)
-    p_b = generate_panel("reload", 910002)
-    # Graft p_a's whitelist/short_reads/fragment_starts/batch_0 onto a panel with different future batches
-    rng = random.Random(910003)
-    wl = list(p_a["whitelist"])
-    ref = make_gene_ref(rng)
-    iso = make_gene_isoforms(rng)
-    alt_future = [[], [], []]
-    for idx in range(3):
-        for _ in range(25):
-            g = rng.choice(list(p_a["short_reads"].keys()))
-            t = rng.choice(wl)
-            u = rand_umi(rng)
-            alt_future[idx].append(make_read(rng, g, ref, t, u, rng.choice(iso), rng.randint(0, 29), 0.02, 0.2, 2.0, 2.0, 0.0, 0.3))
-    p_diverged = {
-        "whitelist": p_a["whitelist"],
-        "short_reads": p_a["short_reads"],
-        "fragment_starts": p_a["fragment_starts"],
-        "batches": [p_a["batches"][0]] + alt_future,
-    }
-    return p_a, p_diverged
-
-
-def rep_rank(meta_tuple, read_id):
-    _, n_ex, span = meta_tuple
-    return (n_ex, span, -read_id)
-
-
-def is_valid_umi(u) -> bool:
-    return (
-        type(u) is str
-        and len(u) == 9
-        and all(c in BASES for c in u[:7])
-        and u[7] in NON_T
-        and u[8] in NON_T
-    )
-
-
-def validate_batch_output(out, batch_reads, batch_offset, whitelist_set):
-    """Enforce every CONTRACT.md output invariant on one committed batch."""
-    if not isinstance(out, list):
-        return f"push() returned {type(out).__name__}, expected list"
-
-    n_batch = len(batch_reads)
-    lo_id = batch_offset
-    hi_id = batch_offset + n_batch
-    seen_reads = set()
-    seen_keys_per_gene = defaultdict(set)
-
-    for entry in out:
-        if not isinstance(entry, tuple) or len(entry) != 3:
-            return f"invalid output tuple structure: {type(entry).__name__}"
-        rep_id, key, member_ids = entry
-        if type(rep_id) is not int:
-            return f"rep_id must be built-in int, got {type(rep_id).__name__}"
-        if not isinstance(key, tuple) or len(key) != 2:
-            return f"family key must be 2-tuple, got {type(key).__name__}"
-        tag, umi = key
-        if type(tag) is not str or type(umi) is not str:
-            return f"family key elements must be built-in str, got ({type(tag).__name__}, {type(umi).__name__})"
-        if tag not in whitelist_set:
-            return f"reported tag not in whitelist: {tag!r}"
-        if not is_valid_umi(umi):
-            return f"reported UMI violates format: {umi!r}"
-        if not isinstance(member_ids, list) or not member_ids:
-            return "family member list must be non-empty list"
-
-        prev_rid = -1
-        fam_gene = None
-        best_rid = None
-        best_key = None
-        for rid in member_ids:
-            if type(rid) is not int:
-                return f"member read_id must be int, got {type(rid).__name__}"
-            if rid < lo_id or rid >= hi_id:
-                return f"read_id {rid} outside current batch [{lo_id}, {hi_id})"
-            if rid <= prev_rid:
-                return f"member read_ids not strictly increasing: {member_ids}"
-            prev_rid = rid
-            if rid in seen_reads:
-                return f"duplicate read_id {rid} across families in batch"
-            seen_reads.add(rid)
-
-            g, blocks, _, _ = batch_reads[rid - lo_id]
-            if fam_gene is None:
-                fam_gene = g
-            elif g != fam_gene:
-                return f"family mixes genes {fam_gene} and {g}"
-
-            rk = (len(blocks), blocks[-1][1] - blocks[0][0], -rid)
-            if best_key is None or rk > best_key:
-                best_key = rk
-                best_rid = rid
-
-        if key in seen_keys_per_gene[fam_gene]:
-            return f"duplicate key {key} within gene {fam_gene} in same batch"
-        seen_keys_per_gene[fam_gene].add(key)
-
-        if rep_id != best_rid:
-            return f"representative mismatch: got {rep_id}, expected {best_rid}"
-
-    return None
-
-
-def score_panel(panel, batch_outputs):
-    """Exact CONTRACT.md panel scoring (binary64, successive J(i) sum from 0.0)."""
-    truth = panel["truth"]
-    meta = panel["meta"]
-
-    true_fams = defaultdict(set)
-    auth_ids = []
-    recomb_ids = set()
-    for rid, tr in enumerate(truth):
-        if tr is None:
-            recomb_ids.add(rid)
-        else:
-            auth_ids.append(rid)
-            true_fams[tr].add(rid)
-
-    N = len(auth_ids)
-    C = len(recomb_ids)
-    T = set(true_fams.keys())
-    M = len(T)
-    assert N > 0 and C > 0 and M > 0
-
-    R = set()
-    for tup, rids in true_fams.items():
-        best_rid = max(rids, key=lambda r: rep_rank(meta[r], r))
-        R.add((tup, best_rid))
-
-    pred_fams = defaultdict(set)
-    pred_best_rep = {}
-    read_to_pred = {}
-
-    for out in batch_outputs:
-        for rep_id, (tag, umi), member_ids in out:
-            g = meta[member_ids[0]][0]
-            tup = (g, tag, umi)
-            for rid in member_ids:
-                pred_fams[tup].add(rid)
-                read_to_pred[rid] = tup
-            if tup not in pred_best_rep or rep_rank(meta[rep_id], rep_id) > rep_rank(meta[pred_best_rep[tup]], pred_best_rep[tup]):
-                pred_best_rep[tup] = rep_id
-
-    H = set(pred_fams.keys())
-    S = {(tup, rep) for tup, rep in pred_best_rep.items()}
-
-    wrong_or_omitted = 0
-    for rid in auth_ids:
-        pred_tup = read_to_pred.get(rid)
-        if pred_tup is None or pred_tup[1] != truth[rid][1]:
-            wrong_or_omitted += 1
-    spatial = wrong_or_omitted / N
-
-    j_sum = 0.0
-    for rid in auth_ids:
-        a_set = true_fams[truth[rid]]
-        pred_tup = read_to_pred.get(rid)
-        if pred_tup is None:
-            j_val = 0.0
-        else:
-            b_set = pred_fams[pred_tup]
-            j_val = len(a_set & b_set) / len(a_set | b_set)
-        j_sum += j_val
-    family = 1.0 - (j_sum / N)
-
-    phantom = len(H - T) / M
-    lost_rep = len(R - S) / M
-    escaped = sum(1 for rid in recomb_ids if rid in read_to_pred)
-    escape = escaped / C
-
-    return {
-        "spatial": spatial,
-        "family": family,
-        "phantom": phantom,
-        "lost_rep": lost_rep,
-        "escape": escape,
-        "N": N,
-        "C": C,
-        "M": M,
-    }
-
-# Independent library preparations. Cross each with all acquisition schedules.
-PREPARATIONS = {
-    "fstart_sigma": (1.25, .85, .90),
-    "fstart_outlier": (1.15, 1., .85),
-    "p_sr_dropout": (.85, 1.25, .90),
-    "isoform_conc": (1.10, 1.10, .80),
-    "p_neighbor_umi": (.90, .90, 1.20),
-}
-PREP_SEEDS = {'wash': 225978228633114, 'burst': 144007451418071, 'crowd': 228940820776676, 'reload': 132665907893210}
-COMBINED_LIMITS = {
-    "wash": [
-        0.022211,
-        0.049863,
-        0.030554,
-        0.069998,
-        0.154519
-    ],
-    "burst": [
-        0.025051,
-        0.064112,
-        0.053481,
-        0.08591,
-        0.182569
-    ],
-    "crowd": [
-        0.030309,
-        0.098437,
-        0.067676,
-        0.131243,
-        0.288435
-    ],
-    "reload": [
-        0.027607,
-        0.066193,
-        0.063099,
-        0.093804,
-        0.194836
-    ],
-    "pooled": [
-        0.025273,
-        0.065064,
-        0.049892,
-        0.089308,
-        0.190587
-    ]
-}

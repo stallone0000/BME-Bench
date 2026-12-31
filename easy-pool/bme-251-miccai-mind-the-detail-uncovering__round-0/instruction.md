@@ -1,0 +1,5 @@
+A follow-up knee MRI is heavily undersampled. A registered prior and several reader-marked regions are available, but some of those regions have no new finding. A single smooth reconstruction can suppress a thin focal change. Unconstrained alternatives can suggest changes even in stable tissue.
+
+Complete the search policy in `/workspace/method.py` so the existing multicoil engine produces two credible alternatives around its initial reconstruction. Both must respect the acquired lines and the perturbation budget. Together they should preserve fine structure, bracket the contrast of actual changes and avoid creating new findings elsewhere. Account for receiver variation, complex signal drift, noise and aliasing. This is a synthetic imaging benchmark for research use.
+
+Read `/workspace/CONTRACT.md` for the interface and all acceptance criteria. Only the policy module is submitted. Leave the engine and physics files unchanged. Use deterministic CPU computation with the installed libraries. Run `python3 smoke.py` for a tiny interface check. The smoke check does not measure reconstruction quality.

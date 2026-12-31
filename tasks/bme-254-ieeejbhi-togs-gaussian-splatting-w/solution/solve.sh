@@ -13,13 +13,18 @@ extern "C" double evaluate(int F,int H,int N,int B,int G,const double *geometry,
     const double *shift,const double *bias,const double *response,double delta,
     double *da,double *dr,double *ds,double *db,double *dc) {
     double value=0;
-    // Truncate only the two coarse optimization passes.
-    double support = delta > .052 ? 13. : 25.;
+    // Coarse-to-fine conic support, full tails in the final polish.
+    double support = delta > .0505 ? 12. : (delta==.032 ? 16. : 25.);
     int M=H*H;
     // Retain conic Jacobians across detector history for the reverse sweep.
     static thread_local std::vector<std::vector<Tap>> jac;
     jac.resize(F);
-    std::vector<double> T(F*M,1.), pred((F+1)*M), err(F*M), blur(F*M);
+    static thread_local std::vector<double> T, pred, err, blur;
+    T.assign(F*M,1.);
+    pred.resize((F+1)*M);
+    std::fill_n(pred.begin(), M, 0.);
+    err.resize(F*M);
+    blur.resize(F*M);
     for(int f=0;f<F;++f) {
         double *trans = T.data()+f*M;
         auto &cache = jac[f];
@@ -38,7 +43,8 @@ extern "C" double evaluate(int F,int H,int N,int B,int G,const double *geometry,
                 int j=v*H+u;
                 trans[j]*=1-s;
                 double dw=r*(gx*gx*geometry[5]+2*gx*gy*geometry[6]+gy*gy*geometry[7]);
-                cache.push_back({i,j,w/(1-s),s*dw/(1-s),s*gx/(1-s),s*gy/(1-s)});
+                double inv=1/(1-s), ratio=s*inv;
+                cache.push_back({i,j,w*inv,ratio*dw,ratio*gx,ratio*gy});
             }
         }
         const double lag=response[2*f], trail=response[2*f+1];
@@ -102,7 +108,7 @@ cat >> gaussian_renderer/__init__.py <<'SOURCE'
     if not hasattr(prepare,"kernel"):
         with tempfile.TemporaryDirectory() as tmp:
             lib = tmp + '/kernel.so'
-            subprocess.run(['g++','-shared','-fPIC','-O3','-fno-math-errno',str(src),'-o',lib],check=True)
+            subprocess.run(['g++','-shared','-fPIC','-O3','-ffast-math',str(src),'-o',lib],check=True)
             prepare.kernel = ct.CDLL(lib).evaluate
     prepare.kernel.restype = ct.c_double
     def pack(c):
@@ -234,7 +240,7 @@ cat >> scene/gaussian_model.py <<'SOURCE'
                 val += regularize(p-target,dp,4.)
             return val, np.concatenate([z.ravel() for z in (dp,dr,ds,db,dc)])*scale
 
-        for delta,it in ((.15,20),(.051,40),(.032,27),(.024,24)):
+        for delta,it in ((.15,18),(.051,36),(.032,24),(.024,21)):
             if delta<.05:
                 target = passage(unpack(init)[0])
             init,_,_ = fmin_l_bfgs_b(loss,init,args=(delta,),bounds=list(zip(lo,hi)),

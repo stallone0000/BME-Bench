@@ -1,112 +1,70 @@
-# Role A report
+# Role A · Round 1
 
-## Scope and integration
+## Task and scope
 
-A 96×128 complex knee slice, its registered prior, coil sensitivities, sampled columns and six uncertain reader boxes enter a longitudinal reconstruction problem. Four focal signal changes compete with complex receive drift, curved partial-volume profiles, noise and aliasing. The 12 strata cross coil count and sensitivity variation, line layout and density, detail orientation and width, signal strength, field and noise. Each stratum has 12 acquisitions. Each uses one warped anatomical template with fresh follow-up parameters. The independent seed also regenerates anatomy. Nothing is trained. This evaluates synthetic image recovery and controlled uncertainty, not diagnostic accuracy.
+This is one deterministic CPU search policy in a multicoil MRI reconstruction loop. Upstream commit `fa01135ae6032375771bbb30f70a81cbc4599ddf` supplies the acquisition, projection and diversity-search design. See `PROVENANCE.md` for the mapping and `UPSTREAM-LICENSE` for redistribution. The archived and current engine and physics hashes agree. They retain centered Cartesian encoding, coil adjoints, finite CG, measured-line replacement, radius projection and sequential differentiated box-feature updates. The reference consumes corrected images in both feedback rounds. The synthetic follow-up model, explicit patch features and quantitative targets are benchmark adaptations. No clinical accuracy or detector-training claims are made.
 
-The official synthetic anatomy and receive ring are in tests/knee.py. The parent process generates noisy multicoil observations and retains the unobserved tissue truth. A separate worker receives acquisition arrays and imports the policy inside the fixed engine. Only method.py and the two hash-checked engine files are copied from the solver tree. The engine owns the reference, feature distances between magnitude patches, sequential differentiated updates, bounded perturbations, regularized normal equations, measured-line replacement, coil combination and the two final complex images. The grader independently recomputes forward residuals in NumPy. See PROVENANCE.md for the paper and exact source mapping.
+## Structural change
 
-The reference projects out a smooth complex nuisance field in hybrid space. A phase-constrained joint ridge estimate separates overlapping readouts before localizing changes. Damped analytic Gauss–Newton updates fit oriented profiles while removing the estimated field and other foci. Weak unresolved regions get a residual search. The policy adjusts local contrast from the corrected images and the engine's feature gradients. In an earlier calibration, a backprojection initializer placed two overlapping foci on the wrong sides of their boxes on seed 8837904. The ridge initialization resolved this failure in a targeted recheck. The final independent test uses a different seed.
+The previous winner fit a smooth complex field and four in-phase foci under a row-wise SENSE model. The new acquisitions put multiple boxes on common readouts. All six sites have signed local quadrature signal, with separate shapes and centers. Only three to five also carry an in-phase contrast change. A first-order registration residual along anatomical gradients, smooth scanner drift and random high-noise acquired lines compete with those local components. Magnitude-only detection can mistake phase for contrast. Suppressing phase also destroys true tissue in inactive boxes.
 
-The upstream model accepts alternate region encoders. We use manual proposals and explicit patch features with quantitative hidden contrast targets. This avoids the checkpoint and clinical training stack. The original detector and clinical endpoints are outside this task. CPU-only execution uses the authorized ARM64 imaging image, zero requested GPUs and no compose file. The blind task contains no author names. Keep the identifying copyright and permission notice in UPSTREAM-LICENSE with the private distribution.
+Four strata span 4/25, 3/22, 4/20 and 3/17 coils/sampled columns with different views, masks, displacement, phase and noise distributions. Each contains 48 freshly generated slices. The verifier checks five equally aggregated losses both per stratum and pooled. It also tests unnormalized displacement and measurement consistency on every final image and on four boundary probes. Bracket includes endpoint error and spatial half-difference fidelity, so projection-equivalent distortions cost extra. The pooled limits are below the averages of the individual ceilings. The 3 GiB verification budget, two CPUs, per-worker timeouts and 600 second full timeout are resource constraints. The public smoke uses only a small artificial input.
 
-## Container evidence
+The oracle uses a shared displacement and drift subspace, complex unmixing, coupled real Gauss–Newton updates for both channels and a residual shape correction. It compensates noise in weakly measured modes and calibrates contrast through the two engine feedback rounds. The strong baseline uses the same joint motion and phase fit with elliptical profiles and gradient-supported contrast feedback. It achieves a lower pooled acquisition residual than the reference, but loses spatial fidelity. The static control applies a fixed region gain to a regularized SENSE estimate. The standalone control submits two independently regularized reconstructions through valid hooks. The no-op submits the untouched starter.
 
-Harbor 0.28.0 parsed the config. Built the environment with the designated dev tag. The private run script uses disposable network-disabled containers, two CPUs, 3 GiB, and the required thread settings. The worker further restricts Torch and OpenBLAS to one thread. The development runs execute the installed solution and tests/test.sh. Independent runs invoke the same grade.py with the alternate seed. Time is the grader's elapsed wall time, including generation, worker and scoring. Peak memory comes from the container cgroup. The locked directory contains the final JSON logs. For development, test.sh also wrote the scalar reward to the Harbor log path.
+## Recovery and replay
 
-| Run | Seed | Slices | Reward | Seconds | 600 s / elapsed | Peak GiB |
-|---|---:|---:|---:|---:|---:|---:|
-| final-dev1 | 527039 | 144 | 1 | 79.97 | 7.50× | 0.955 |
-| final-dev2 | 527039 | 144 | 1 | 74.72 | 8.03× | 0.949 |
-| final-fresh1 | 921438088 | 144 | 1 | 88.42 | 6.79× | 0.954 |
-| final-fresh2 | 921438088 | 144 | 1 | 66.58 | 9.01× | 0.956 |
+`r1/recover.py` replays the eight recorded writes and edits from the winning trial into `a-controls/r0_winner/method.py`. It checks the 22,559 bytes and 454 lines recorded just before the final edit. The final source has 22,442 bytes, 452 lines and SHA-256 `59d9f8fba6dd75589ac5e2fd498511b7c49c1195876f52c88b6a1fdfa47eedc3`. Docker replay using the archived verifier scored 1.0 and matched all 60 original stratum measurements, five pooled values and both maxima at logged precision. See `r1/replay-proof.json` and `r1/replay/`. The Round 1 run log records the identical method hash. It passed the 13 integrity, determinism, boundary, resource and hard-limit checks and failed every stratum plus all five pooled losses. The drop to 0.0 therefore comes from reconstruction errors.
 
-The two runs on each seed agree exactly on the complete regime matrix, pooled losses and both safety maxima. Reward requires valid shapes, dtypes, finite values, locked engine integrity, all pooled and individual regime gates, and both individual-image safety checks. There is no partial credit. The one tiny public check exercises only the interface.
+## Docker evidence
 
-## Calibration
+`r1/docker.sh` uses the requested native ARM64 image tag, automatic removal, 2 CPUs, four thread variables set to 2, a 4096 MiB container limit and disabled network. The test entry point pins each of two workers to one thread. `r1/run.sh` executes the official solve script or copies one unchanged control, then runs the full verifier. Wall time is measured around the entire test entry point. Each run has separate logs. All policies passed integrity and replay checks.
 
-Headroom is 100 × (1 − measured / ceiling). Worst regime reports the largest fraction used across all 12 corresponding ceilings. Safety uses the largest raw value across 288 output images. All values used for grading are unrounded.
+| Run | Reward | Passed | Failed strata | Wall s | Peak MiB | Detail | Edge | Spill | Bracket | Residual |
+|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| dev | 1.0 | 22/22 | none | 54.447 | 1715.8 | 0.054106 | 0.122339 | 0.198172 | 0.030436 | 0.151485 |
+| fresh1 | 1.0 | 22/22 | none | 50.894 | 1716.3 | 0.054468 | 0.122083 | 0.200283 | 0.030468 | 0.150238 |
+| fresh2 | 1.0 | 22/22 | none | 40.233 | 1705.7 | 0.055276 | 0.123648 | 0.199473 | 0.030717 | 0.151379 |
+| repeat | 1.0 | 22/22 | none | 30.776 | 1709.4 | 0.054106 | 0.122339 | 0.198172 | 0.030436 | 0.151485 |
+| r0_winner | 0.0 | 13/22 | [1, 2, 3, 4] | 183.194 | 1783.2 | 0.644683 | 0.707083 | 0.697424 | 0.215292 | 0.217524 |
+| strong_competent_baseline | 0.0 | 15/22 | [1, 2, 3, 4] | 32.420 | 1714.6 | 0.082522 | 0.187186 | 0.250952 | 0.036936 | 0.139890 |
+| decoupled_or_static | 0.0 | 14/22 | [1, 2, 3, 4] | 19.715 | 1526.1 | 0.711752 | 0.851175 | 0.753829 | 0.662757 | 0.135265 |
+| standalone_bypass | 0.0 | 14/22 | [1, 2, 3, 4] | 26.612 | 1510.9 | 0.700288 | 0.863366 | 0.854389 | 0.742961 | 0.133057 |
+| nop | 0.0 | 14/22 | [1, 2, 3, 4] | 27.139 | 1507.9 | 0.754041 | 0.877307 | 0.670787 | 0.829279 | 0.153460 |
 
-| Gate | Ceiling | Dev | Margin | Fresh | Margin |
-|---|---:|---:|---:|---:|---:|
-| mean Detail | 0.0975 | 0.0790143 | 18.96% | 0.0785373 | 19.45% |
-| mean Edge | 0.1925 | 0.1560558 | 18.93% | 0.1562037 | 18.86% |
-| mean Spill | 0.326 | 0.2652789 | 18.63% | 0.2620089 | 19.63% |
-| mean Bracket | 0.022 | 0.0182048 | 17.25% | 0.0176938 | 19.57% |
-| mean Residual | 0.178 | 0.1443760 | 18.89% | 0.1424572 | 19.97% |
-| worst Detail | 1 | 0.8210767 | 17.89% | 0.7952298 | 20.48% |
-| worst Edge | 1 | 0.8269998 | 17.30% | 0.8219601 | 17.80% |
-| worst Spill | 1 | 0.8198932 | 18.01% | 0.7976221 | 20.24% |
-| worst Bracket | 1 | 0.8068387 | 19.32% | 0.8209948 | 17.90% |
-| worst Residual | 1 | 0.8158429 | 18.42% | 0.7919747 | 20.80% |
-| peak Radius | 2.55 | 1.9989130 | 21.61% | 2.0684478 | 18.88% |
-| peak Raw residual | 0.24 | 0.1943401 | 19.02% | 0.1934366 | 19.40% |
+## Oracle headroom
 
-## Controls
+Each entry is 100 × (1 − value / ceiling). These are percentages from the full-precision reports. The physical columns below use the larger of the main and boundary maxima. Compute and memory are reported separately.
 
-Untouched code and the standalone two-penalty reconstruction receive identical grades. The independent entry point cannot feed the required engine and only the stock policy executes. The static control uses a regularized multicoil solve and fixed box gains. The strong control uses polynomial field elimination, phase-constrained local normal matrices, five alternating rounds of 44 accelerated Huber-TV and adaptive sparse updates, support screening and the same corrected-image contrast feedback as the oracle. Each ran against the full development suite in a clean container via test.sh.
+| Run | Scope | Detail | Edge | Spill | Bracket | Residual |
+|---|---|---:|---:|---:|---:|---:|
+| dev | 1 | 21.326 | 20.895 | 20.516 | 19.743 | 19.899 |
+| dev | 2 | 19.632 | 18.691 | 19.837 | 21.000 | 19.800 |
+| dev | 3 | 20.610 | 19.670 | 20.259 | 21.059 | 20.556 |
+| dev | 4 | 20.413 | 19.973 | 20.070 | 20.005 | 19.439 |
+| dev | pool | 18.638 | 17.893 | 18.448 | 18.402 | 18.116 |
+| fresh1 | 1 | 21.236 | 22.538 | 20.245 | 21.413 | 20.904 |
+| fresh1 | 2 | 19.833 | 19.237 | 18.940 | 18.335 | 20.043 |
+| fresh1 | 3 | 19.773 | 19.152 | 18.837 | 19.468 | 20.200 |
+| fresh1 | 4 | 19.340 | 19.484 | 19.271 | 21.867 | 21.277 |
+| fresh1 | pool | 18.093 | 18.065 | 17.579 | 18.315 | 18.790 |
+| fresh2 | 1 | 18.130 | 17.679 | 20.209 | 20.022 | 19.440 |
+| fresh2 | 2 | 18.773 | 18.921 | 19.183 | 18.782 | 18.864 |
+| fresh2 | 3 | 21.625 | 22.184 | 20.085 | 19.412 | 21.167 |
+| fresh2 | 4 | 16.592 | 16.816 | 19.128 | 20.431 | 20.078 |
+| fresh2 | pool | 16.879 | 17.015 | 17.913 | 17.649 | 18.173 |
 
-| Control | Detail | Edge | Spill | Bracket | Residual | Failed regimes | ≥2 failed axes | Reward |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| nop | 0.7262558 | 0.8064395 | 0.6234395 | 0.9291365 | 0.1576063 | 12 | 12 | 0 |
-| standalone_bypass | 0.7262558 | 0.8064395 | 0.6234395 | 0.9291365 | 0.1576063 | 12 | 12 | 0 |
-| decoupled_or_static | 0.6974175 | 0.7973777 | 0.7194525 | 0.7826599 | 0.1357434 | 12 | 12 | 0 |
-| strong_competent_baseline | 0.1208537 | 0.2279452 | 0.2644395 | 0.0849388 | 0.1445850 | 12 | 10 | 0 |
-
-| Regime | Strong control failed ceilings |
-|---|---|
-| 1 | Bracket |
-| 2 | Detail, Edge, Bracket |
-| 3 | Bracket |
-| 4 | Detail, Edge, Bracket |
-| 5 | Detail, Edge, Bracket |
-| 6 | Detail, Edge, Bracket |
-| 7 | Detail, Bracket |
-| 8 | Edge, Bracket |
-| 9 | Detail, Edge, Bracket |
-| 10 | Detail, Bracket |
-| 11 | Detail, Bracket |
-| 12 | Detail, Edge, Bracket |
-
-These are mechanical controls. No blind frontier agent trial was run. The control logs contain all raw regime losses and safety peaks. The task is intended for independent Role B review.
-
-## Extended load check
-
-Before the final runs we used 24 acquisitions per stratum with the development seed and an independent calibration seed (97315816). The longer sweeps passed the quality gates but exceeded the 120 s target on the shared host. We reduced acquisitions per stratum uniformly before seeing those scores, retaining all twelve regimes. These logs used the original nominal bracket metric. The first 12 acquisitions in each stratum also served to check the impact of shortening the suite. The nominal bracket was sensitive to this change. We added a 10% normalized linear readout uncertainty budget so distorted regional structure counts against the bracket. The final independent runs have fresh anatomy and noise and use a new seed selected after freezing this rule.
-
-| Log | Slices | Seconds | Reward |
+| Run | Displacement margin % | Measurement margin % | Runtime factor |
 |---|---:|---:|---:|
-| extended-dev.log | 288 | 121.20 | 1 |
-| extended-fresh.log | 288 | 140.44 | 1 |
-| extended-strong.log | 288 | 200.81 | 0 |
+| dev | 19.708 | 18.760 | 11.02× |
+| fresh1 | 19.640 | 18.166 | 11.79× |
+| fresh2 | 19.928 | 19.426 | 14.91× |
+| repeat | 19.708 | 18.760 | 19.50× |
 
-## Final bounds audit
+## Reproducibility and fairness
 
-Both 144-slice suites passed with the initial limits. Their pooled results, including the independent seed, use unchanged ceilings. On the unseen set, the middle band's edge and robust bracket maxima used 88.57% and 87.13% of the original limits. To preserve a fair margin on the individual regime gates, those two ceilings moved from 0.245 and 0.0245 to 0.264 and 0.026. The inputs, scores, policy, all other thresholds and axes were frozen. The independent seed was unseen by the policy during development. These two per-regime limits use its measured headroom.
+Development used main seeds 804332 and 283901. The packaged verifier uses 804332 and boundary seed 558101. The independent main and boundary seed pairs were drawn after freezing `r1/frozen.sha256`. They are recorded in `r1/fresh-seeds.txt`. The two private verifier copies differ only in their seed defaults. The full repeat matched development across all reported reconstruction values. Results apply to these tested seeds.
 
-The raw full-precision regime matrices from both consecutive runs on each seed and all four controls were evaluated with the final acceptance function inside the final build (see regrade.txt). No reward changed. An additional end-to-end test.sh check with the final image is in locked/harbor-final.
-That run took 71.30 s and peaked at 0.958 GiB.
+Run `python3 r1/check.py` from this directory to rebuild the numerical evidence. Each candidate directory also contains the raw report and reward. Both starter and oracle passed the smoke check. `r1/invariants.py` independently checked all 196 cases for tensor and geometric consistency, coil normalization, support, Torch forward-model agreement and analytical responses to exact, collapsed, biased, swapped and quadrature-distorted alternatives. The blind text and symlink audit regenerated `PUBLIC-HANDOFF.md`. Worker input contains only acquisition tensors. The parent retains the truth and computes losses separately. The worker and integrity checks assume compliance with the documented restrictions on process and filesystem access.
 
-## Independent holdout after the final bounds audit
-
-Seed 680233113 was reserved until after all policy, case generation, metric and threshold changes. Two clean network-disabled containers ran solve.sh followed by grade.py on this seed. The complete 12×5 loss matrices and both safety maxima match exactly. No decisions about the benchmark were made using these results.
-
-| Run | Reward | Seconds | Timeout multiple | Peak GiB |
-|---|---:|---:|---:|---:|
-| blind/holdout1 | 1 | 49.75 | 12.06× | 0.950 |
-| blind/holdout2 | 1 | 54.01 | 11.11× | 0.956 |
-
-| Gate | Value | Ceiling | Margin |
-|---|---:|---:|---:|
-| mean Detail | 0.0794944 | 0.0975 | 18.47% |
-| mean Edge | 0.1574270 | 0.1925 | 18.22% |
-| mean Spill | 0.2640233 | 0.326 | 19.01% |
-| mean Bracket | 0.0174955 | 0.022 | 20.48% |
-| mean Residual | 0.1440435 | 0.178 | 19.08% |
-| worst Detail | 0.8255099 | 1 | 17.45% |
-| worst Edge | 0.8325382 | 1 | 16.75% |
-| worst Spill | 0.8177454 | 1 | 18.23% |
-| worst Bracket | 0.7975558 | 1 | 20.24% |
-| worst Residual | 0.8153376 | 1 | 18.47% |
-| peak Radius | 2.0581967 | 2.55 | 19.29% |
-| peak Raw residual | 0.2003518 | 0.24 | 16.52% |
+The earlier B and C reports refer to Round 0. The Round 1 package is ready for independent verification.

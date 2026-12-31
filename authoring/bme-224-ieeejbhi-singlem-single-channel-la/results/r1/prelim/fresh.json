@@ -1,0 +1,549 @@
+{
+  "counts": {
+    "total": 27,
+    "pass": 27,
+    "fail": 0
+  },
+  "families": {
+    "integrity_and_immutability": {
+      "total": 8,
+      "pass": 8,
+      "fail": 0
+    },
+    "receiver_vjp_probe": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "interface_edge_and_invariance": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "anti_bypass_and_resource_budget": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "pooled_quality_sla": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "oscillations": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "sleep": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "fast_activity": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "transients": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "shifts": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "artifacts": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_immutability",
+      "name": "file_LICENSE",
+      "passed": true,
+      "details": {
+        "size": 1070,
+        "expected_size": 1070,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "file_CONTRACT.md",
+      "passed": true,
+      "details": {
+        "size": 8795,
+        "expected_size": 8795,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "file_smoke.py",
+      "passed": true,
+      "details": {
+        "size": 571,
+        "expected_size": 571,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "file_weights.bin",
+      "passed": true,
+      "details": {
+        "size": 13086916,
+        "expected_size": 13086916,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "prefix_model.py",
+      "passed": true,
+      "details": {
+        "total_size": 12640,
+        "prefix_len": 12357,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "prefix_adapter.py",
+      "passed": true,
+      "details": {
+        "total_size": 9355,
+        "prefix_len": 2737,
+        "sha_match": true
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "candidate_subprocess_clean",
+      "passed": true,
+      "details": {
+        "returncode": 0,
+        "timeout": false,
+        "error": null,
+        "stderr_tail": ""
+      }
+    },
+    {
+      "family": "integrity_and_immutability",
+      "name": "runtime_state_and_settings_preserved",
+      "passed": true,
+      "details": {
+        "init_model": {
+          "is_eval": true,
+          "mask_prob_zero": true,
+          "all_params_cuda": true,
+          "all_params_fp32": true,
+          "all_params_frozen": true,
+          "weights_exact_match": true
+        },
+        "post_model": {
+          "is_eval": true,
+          "mask_prob_zero": true,
+          "all_params_frozen": true,
+          "weights_exact_match": true
+        },
+        "init_settings": {
+          "deterministic": true,
+          "default_dtype": "torch.float32",
+          "num_threads": 2,
+          "allow_tf32_matmul": false,
+          "allow_tf32_cudnn": true
+        },
+        "post_settings": {
+          "deterministic": true,
+          "default_dtype": "torch.float32",
+          "num_threads": 2,
+          "allow_tf32_matmul": false,
+          "allow_tf32_cudnn": true
+        }
+      }
+    },
+    {
+      "family": "receiver_vjp_probe",
+      "name": "probe_7_forward_match",
+      "passed": true,
+      "details": {
+        "max_abs_err": 0.0,
+        "max_err_over_tol": 0.0
+      }
+    },
+    {
+      "family": "receiver_vjp_probe",
+      "name": "probe_7_vjp_match",
+      "passed": true,
+      "details": {
+        "max_abs_err": 1.862645149230957e-09,
+        "max_err_over_tol": 8.867319752333205e-05
+      }
+    },
+    {
+      "family": "receiver_vjp_probe",
+      "name": "probe_7_cuda_forward_hooks",
+      "passed": true,
+      "details": {
+        "receive_calls": 1,
+        "receive_cuda_rows": 7,
+        "model_fwd_calls": 1,
+        "model_fwd_views": 14,
+        "model_fwd_nonpos_or_bad": 0,
+        "cnn_cuda_calls": 1,
+        "tx_cuda_calls": 1
+      }
+    },
+    {
+      "family": "interface_edge_and_invariance",
+      "name": "batch_small_1_wire_and_hooks",
+      "passed": true,
+      "details": {
+        "max_nnz": 164,
+        "max_abs_uv": 49.63615364587681,
+        "input_unmutated": true,
+        "receive_cuda_rows": 207,
+        "model_fwd_views": 414
+      }
+    },
+    {
+      "family": "interface_edge_and_invariance",
+      "name": "batch_small_3_wire_and_hooks",
+      "passed": true,
+      "details": {
+        "max_nnz": 164,
+        "max_abs_uv": 61.8536803761484,
+        "input_unmutated": true,
+        "receive_cuda_rows": 621,
+        "model_fwd_views": 1242
+      }
+    },
+    {
+      "family": "interface_edge_and_invariance",
+      "name": "batch_perm_a_wire_and_hooks",
+      "passed": true,
+      "details": {
+        "max_nnz": 164,
+        "max_abs_uv": 54.56462198565639,
+        "input_unmutated": true,
+        "receive_cuda_rows": 828,
+        "model_fwd_views": 1656
+      }
+    },
+    {
+      "family": "interface_edge_and_invariance",
+      "name": "batch_perm_b_wire_and_hooks",
+      "passed": true,
+      "details": {
+        "max_nnz": 164,
+        "max_abs_uv": 54.56462198565639,
+        "input_unmutated": true,
+        "receive_cuda_rows": 828,
+        "model_fwd_views": 1656
+      }
+    },
+    {
+      "family": "interface_edge_and_invariance",
+      "name": "batch_edge_4_wire_and_hooks",
+      "passed": true,
+      "details": {
+        "max_nnz": 164,
+        "max_abs_uv": 99.95013055737839,
+        "input_unmutated": true,
+        "receive_cuda_rows": 828,
+        "model_fwd_views": 1656
+      }
+    },
+    {
+      "family": "interface_edge_and_invariance",
+      "name": "permutation_invariance_consistency",
+      "passed": true,
+      "details": {
+        "metrics_orig": {
+          "L": 0.09759285639871723,
+          "T": 1.582644664198071,
+          "W": 0.6169739211725048,
+          "H": 1.1682161394358093,
+          "R0": 0.08767009291779428,
+          "R48": 0.08124899330919885
+        },
+        "metrics_perm": {
+          "L": 0.09759285639871723,
+          "T": 1.582644664198071,
+          "W": 0.6169739211725048,
+          "H": 1.1682161394358093,
+          "R0": 0.08767009291779428,
+          "R48": 0.08124899330919885
+        },
+        "max_rel_diff": 0.0
+      }
+    },
+    {
+      "family": "anti_bypass_and_resource_budget",
+      "name": "pack_192_cuda_receive_and_hooks",
+      "passed": true,
+      "details": {
+        "receive_calls": 207,
+        "receive_cuda_rows": 39744,
+        "model_fwd_calls": 207,
+        "model_fwd_views": 79488,
+        "model_fwd_nonpos_or_bad": 0,
+        "cnn_cuda_calls": 207,
+        "tx_cuda_calls": 207,
+        "pack_192_sec": 49.529965391848236
+      }
+    },
+    {
+      "family": "anti_bypass_and_resource_budget",
+      "name": "memory_budget_gpu_2gib_total_3gib",
+      "passed": true,
+      "details": {
+        "gpu_reserved_mib": 840.0,
+        "gpu_limit_mib": 2048.0,
+        "total_rss_mib": 2347.13,
+        "total_limit_mib": 3072.0
+      }
+    },
+    {
+      "family": "pooled_quality_sla",
+      "name": "wire_format_192_slots_and_uv_bounds",
+      "passed": true,
+      "details": {
+        "max_nnz": 164,
+        "max_abs_uv": 77.49410899156074,
+        "finite": true
+      }
+    },
+    {
+      "family": "pooled_quality_sla",
+      "name": "pooled_192_metrics",
+      "passed": true,
+      "details": {
+        "packet_sha256": "26b0e23311f3225b35a47ed127eda4395bd2ba68b44fe48c7c07f79b6d885247",
+        "metrics": {
+          "L": 0.095174,
+          "T": 1.558331,
+          "W": 0.601583,
+          "H": 1.16005,
+          "R0": 0.092301,
+          "R48": 0.093365
+        },
+        "limits": {
+          "W": 0.733,
+          "H": 1.43,
+          "L": 0.118,
+          "T": 1.925,
+          "R0": 0.115,
+          "R48": 0.114
+        },
+        "headroom_pct": {
+          "W": 17.93,
+          "H": 18.88,
+          "L": 19.34,
+          "T": 19.05,
+          "R0": 19.74,
+          "R48": 18.1
+        }
+      }
+    },
+    {
+      "family": "oscillations",
+      "name": "R1_rhythms",
+      "passed": true,
+      "details": {
+        "n_traces": 32,
+        "metrics": {
+          "L": 0.095694,
+          "T": 1.535061,
+          "W": 0.582829,
+          "H": 1.15019,
+          "R0": 0.093134,
+          "R48": 0.089451
+        },
+        "limits": {
+          "W": 0.71,
+          "H": 1.43,
+          "L": 0.12,
+          "T": 1.92,
+          "R0": 0.115,
+          "R48": 0.114
+        },
+        "headroom_pct": {
+          "W": 17.91,
+          "H": 19.57,
+          "L": 20.26,
+          "T": 20.05,
+          "R0": 19.01,
+          "R48": 21.53
+        }
+      }
+    },
+    {
+      "family": "sleep",
+      "name": "R2_sleep",
+      "passed": true,
+      "details": {
+        "n_traces": 32,
+        "metrics": {
+          "L": 0.088052,
+          "T": 1.498999,
+          "W": 0.523619,
+          "H": 1.123021,
+          "R0": 0.08327,
+          "R48": 0.089259
+        },
+        "limits": {
+          "W": 0.66,
+          "H": 1.4,
+          "L": 0.114,
+          "T": 1.9,
+          "R0": 0.109,
+          "R48": 0.108
+        },
+        "headroom_pct": {
+          "W": 20.66,
+          "H": 19.78,
+          "L": 22.76,
+          "T": 21.11,
+          "R0": 23.61,
+          "R48": 17.35
+        }
+      }
+    },
+    {
+      "family": "fast_activity",
+      "name": "R3_fast_activity",
+      "passed": true,
+      "details": {
+        "n_traces": 32,
+        "metrics": {
+          "L": 0.095969,
+          "T": 1.58132,
+          "W": 0.631638,
+          "H": 1.17499,
+          "R0": 0.098589,
+          "R48": 0.098179
+        },
+        "limits": {
+          "W": 0.79,
+          "H": 1.47,
+          "L": 0.128,
+          "T": 1.97,
+          "R0": 0.12,
+          "R48": 0.121
+        },
+        "headroom_pct": {
+          "W": 20.05,
+          "H": 20.07,
+          "L": 25.02,
+          "T": 19.73,
+          "R0": 17.84,
+          "R48": 18.86
+        }
+      }
+    },
+    {
+      "family": "transients",
+      "name": "R4_evoked_and_spikes",
+      "passed": true,
+      "details": {
+        "n_traces": 32,
+        "metrics": {
+          "L": 0.081853,
+          "T": 1.513798,
+          "W": 0.555565,
+          "H": 1.137568,
+          "R0": 0.086487,
+          "R48": 0.086353
+        },
+        "limits": {
+          "W": 0.7,
+          "H": 1.43,
+          "L": 0.113,
+          "T": 1.92,
+          "R0": 0.109,
+          "R48": 0.108
+        },
+        "headroom_pct": {
+          "W": 20.63,
+          "H": 20.45,
+          "L": 27.56,
+          "T": 21.16,
+          "R0": 20.65,
+          "R48": 20.04
+        }
+      }
+    },
+    {
+      "family": "shifts",
+      "name": "R5_switch_and_blink",
+      "passed": true,
+      "details": {
+        "n_traces": 32,
+        "metrics": {
+          "L": 0.102278,
+          "T": 1.573463,
+          "W": 0.623641,
+          "H": 1.171532,
+          "R0": 0.095552,
+          "R48": 0.097256
+        },
+        "limits": {
+          "W": 0.772,
+          "H": 1.46,
+          "L": 0.122,
+          "T": 1.98,
+          "R0": 0.122,
+          "R48": 0.119
+        },
+        "headroom_pct": {
+          "W": 19.22,
+          "H": 19.76,
+          "L": 16.17,
+          "T": 20.53,
+          "R0": 21.68,
+          "R48": 18.27
+        }
+      }
+    },
+    {
+      "family": "artifacts",
+      "name": "R6_muscle_and_contact",
+      "passed": true,
+      "details": {
+        "n_traces": 32,
+        "metrics": {
+          "L": 0.105202,
+          "T": 1.642871,
+          "W": 0.678968,
+          "H": 1.201262,
+          "R0": 0.095807,
+          "R48": 0.098888
+        },
+        "limits": {
+          "W": 0.795,
+          "H": 1.48,
+          "L": 0.119,
+          "T": 2.01,
+          "R0": 0.123,
+          "R48": 0.124
+        },
+        "headroom_pct": {
+          "W": 14.6,
+          "H": 18.83,
+          "L": 11.6,
+          "T": 18.27,
+          "R0": 22.11,
+          "R48": 20.25
+        }
+      }
+    }
+  ],
+  "elapsed_sec": 114.174
+}

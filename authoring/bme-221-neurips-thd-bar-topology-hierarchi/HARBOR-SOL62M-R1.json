@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-221-neurips-thd-bar-topology-hierarchi",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-31T07:15:19+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-221-neurips-thd-bar--r1-a1-1798700805/bme-221-neurips-thd-bar-topology__CHWEKPw",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 25,
+      "verifier_summary": "\"family\": \"F1_integrity_and_antibypass\",\n      \"name\": \"silent_stdout\",\n      \"passed\": true,\n      \"detail\": \"\"\n    },\n    {\n      \"family\": \"F1_integrity_and_antibypass\",\n      \"name\": \"workspace_no_side_writes\",\n      \"passed\": true,\n      \"detail\": \"\"\n    },\n    {\n      \"family\": \"F7_regime_combined_and_pooled\",\n      \"name\": \"memory_rss_gate\",\n      \"passed\": true,\n      \"detail\": \"rss_self=532152 KiB + rss_child=561672 KiB = 1093824 KiB <= 3145728 KiB\",\n      \"metrics\": {\n        \"rss_self_kib\": 532152,\n        \"rss_child_kib\": 561672,\n        \"rss_total_kib\": 1093824\n      }\n    }\n  ]\n}",
+      "command_executions": 18,
+      "reasoning_output_tokens": 2451,
+      "solve_postmortem": "Total completed items: 4 agent messages, 9 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and existing model, then implement the streaming encoder and run the CPU interface check.\n[msg 2] The cap hierarchy makes it possible to sum over all five-token paths for each lead. I’ll use that structure to infer tokens and rhythm amplitudes, and carry the pickup, source and contact estimates through missing packets.\n[msg 3] The cap hierarchy makes it possible to sum over all five-token paths for each lead. I’ll use that structure to infer tokens and rhythm amplitudes, and carry the pickup, source and contact estimates through missing packets.\n[msg 4] The smoke check passed, along with full-cap checks for row order, input response and outages. I’ll remove the per-process compilation step so startup time stays predictable across the scored recordings.\n[msg 5] Implemented the CPU streaming encoder. It returns source-token probabilities for all 142 nodes and rhythm amplitudes for all 90 channels, including during complete telemetry loss. The fixed decoder and cap geometry are unchanged. [Encoder entry point](/workspace/model/norm_ms_quantizer.py:107)\n\nThe contact filter uses a 6.5% reset probability and 0.05 drift standard deviation per packet as fixed approximations for the unknown recording parameters\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'cat CONTRACT.md; ls -la; rg --files'\n  [exit=0] /bin/bash -lc 'cat model/norm_ms_quantizer.py; git status --short; find .. -name AGENTS.md'\n  [exit=0] /bin/bash -lc \"cat smoke.py; ls -la model; python3 -c 'import numpy,scipy,threadpoolctl; print(numpy.__version__,scipy.__version__); import importlib.util; print(importlib.util.fin\n  [exit=0] /bin/bash -lc 'cat model/standard_1020_chorder.py; lscpu | head -25; ls /workspace -a'\n  [exit=0] /bin/bash -lc \"cat >> /dev/null <<'EOF' EOF python3 - <<'PY' from pathlib import Path p = Path('model/norm_ms_quantizer.py') s = p.read_text() p.write_text(s[:s.index('    # Editab\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import time import numpy as np from smoke import sample from model.norm_ms_quantizer import NormMSVectorQuantizer from model.standard_1020_chorder i\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p = Path('model/streaming_encoder.py') s = p.read_text().replace('import math\\\\n\\\\n','').replace('from numba import njit\\\\n\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import time import numpy as np from smoke import sample from model.norm_ms_quantizer import NormMSVectorQuantizer from model.standard_1020_chorder i\n  [exit=0] /bin/bash -lc 'find . -maxdepth 3 -type f; nl -ba model/norm_ms_quantizer.py | tail -12; wc -l model/streaming_encoder.py'",
+      "elapsed_sec": 513.18,
+      "job_name": "bme-sol-bme-221-neurips-thd-bar--r1-a1-1798700805",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

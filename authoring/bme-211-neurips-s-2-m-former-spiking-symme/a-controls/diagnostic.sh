@@ -1,21 +1,20 @@
 #!/bin/bash
 set -eu
 /solution/solve.sh
-sed -i '/^    return x\[:,:8\]/i\    global result\n    result = shifts,gain,u,absolute,slope,power' circuit.py
-sed 's/"offsets": offsets/"offsets": offsets,"gain":ranges,"u":coupling/' /tests/workloads.py > workloads.py
-python3 -u - <<'PY'
+sed -i '/^    return x\[:,:8\]/i\    global result\n    result = shifts,gain,u,beta,routes,table' circuit.py
+PYTHONPATH=/tests python3 -u - <<'PY'
 import circuit, workloads as w
 from time import monotonic
 import numpy as np
-for i in [3,2]:
-  c=w.SCORED_REGIMES[i]
-  for rep in ([1,4,5] if i==3 else [3,4]):
-    r,t=w.generate_recording(c,380000+i*97+rep*13)
+d=circuit.DualBlock()
+for rep in range(10):
+ for i in [4,0,1]:
+    c = w.REGIMES[i]
+    r,t=w.generate_recording(8561000+i*100+rep,c)
     start=monotonic()
-    m,h,f=circuit.infer(**r)
-    shifts,gain,u,absolute,slope,power=circuit.result
-    for k in np.where(abs(gain[::32]/t["gain"]-1).max(1)>.1)[0][:5]: print(k, np.round([t["gain"][k],gain[32*k],slope[k],np.exp(absolute[k]),power[k]],2))
-    d=((m-t["X"][:,:8])**2).reshape(-1,256).mean(1)
-    print(c["name"],rep,round(monotonic()-start,2),np.count_nonzero(shifts!=t["offsets"].T),np.count_nonzero(abs(gain[::32]/t["gain"]-1)>.1),np.std(u-t["u"]),d.mean(),d.max(),flush=True)
+    m,h,f=d.restore(r)
+    shifts,gain,u,beta,routes,table=circuit.result
+    mis=(routes!=t["route"]).sum(0)
+    mae=np.mean(abs(m-t['X'][:,:8]))
+    print(c,rep,round(monotonic()-start,2),'clock',np.count_nonzero(shifts!=t["delta"]),'gain',np.count_nonzero(abs(gain[::32]/t["g"]-1)>.1),'route',np.minimum(mis,48-mis).sum(),'beta std',round(np.std(beta.ravel()-t['beta']),3),'mae',round(mae,4),'brier',round(np.mean(((t['S']==0)-h)**2),4),flush=True)
 PY
-exit

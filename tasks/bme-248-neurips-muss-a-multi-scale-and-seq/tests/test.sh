@@ -1,36 +1,38 @@
 #!/usr/bin/env bash
-set -uo pipefail
-
-mkdir -p /logs/verifier
-TMP_WORK="$(mktemp -d /tmp/verifier.XXXXXX)"
-cleanup() {
-    rm -rf "$TMP_WORK"
-}
-trap cleanup EXIT
+set -u
 
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
-export VERIFIER_WORKSPACE="/workspace"
 
-RESULTS_PATH="/logs/verifier/results.json"
-REWARD_PATH="/logs/verifier/reward.txt"
+LOG_DIR="/logs/verifier"
+mkdir -p "${LOG_DIR}"
 
-python3 /tests/grader.py "$RESULTS_PATH" "$REWARD_PATH"
+TMP_DIR="$(mktemp -d /tmp/bme248-verify.XXXXXX)"
+cleanup() {
+    rm -rf "${TMP_DIR}"
+}
+trap cleanup EXIT
+
+export TMPDIR="${TMP_DIR}"
+
+python3 /tests/verify_multiome.py < /dev/null
 RC=$?
 
-if [ "$RC" -ne 0 ] || [ ! -f "$REWARD_PATH" ] || [ ! -f "$RESULTS_PATH" ]; then
-    cat > "$RESULTS_PATH" <<EOF
+if [[ ! -s "${LOG_DIR}/reward.txt" ]]; then
+    echo "0.0" > "${LOG_DIR}/reward.txt"
+fi
+
+if [[ ! -s "${LOG_DIR}/results.json" ]]; then
+    cat > "${LOG_DIR}/results.json" <<EOF
 {
   "counts": {"total": 1, "pass": 0, "fail": 1},
-  "families": {"verifier_runtime": {"pass": false, "exit_code": $RC}},
-  "cases": [{"id": "verifier_runtime", "family": "verifier_runtime", "pass": false, "detail": "grader exited with code $RC"}],
-  "reward": 0.0
+  "families": {"grader_runtime": {"total": 1, "pass": 0, "fail": 1}},
+  "cases": [{"id": "grader_crash", "family": "grader_runtime", "passed": false, "detail": "Verifier exited with code ${RC} without writing results.json"}]
 }
 EOF
-    printf "0.0\n" > "$REWARD_PATH"
 fi
 
 exit 0

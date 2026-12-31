@@ -230,6 +230,40 @@ def _validate_gate_outputs(
     return True, S, "ok"
 
 
+class _ForwardCallTracker:
+    """Intercept PairwiseLegendreBias.forward calls on a specific instance,
+    covering self(...), self.forward(...), and PairwiseLegendreBias.forward(self, ...)."""
+
+    def __init__(self, cls, target_instance, negate_output: bool = False):
+        self.cls = cls
+        self.target = target_instance
+        self.negate_output = negate_output
+        self.calls = 0
+        self._orig = None
+
+    def __enter__(self):
+        self._orig = self.cls.forward
+        target = self.target
+        orig = self._orig
+        negate = self.negate_output
+        tracker = self
+
+        def _tracked_forward(inst, *args, **kwargs):
+            out = orig(inst, *args, **kwargs)
+            if inst is target:
+                tracker.calls += 1
+                if negate and out is not None:
+                    out = -out
+            return out
+
+        self.cls.forward = _tracked_forward
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.cls.forward = self._orig
+        return False
+
+
 def _run_lead_field_calibration(vr: VerifierRecorder, EEGModelConfig_cls, PairwiseLegendreBias_cls):
     rng = np.random.default_rng(314159)
     probes = [
@@ -261,14 +295,9 @@ def _run_lead_field_calibration(vr: VerifierRecorder, EEGModelConfig_cls, Pairwi
         with torch.no_grad():
             kernel.coeff.copy_(torch.tensor(coeff, dtype=kernel.coeff.dtype))
 
-        calls = [0]
-        def _hook(_mod, _inp, _out):
-            calls[0] += 1
-        handle = kernel.register_forward_hook(_hook)
-        try:
+        with _ForwardCallTracker(PairwiseLegendreBias_cls, kernel) as tracker:
             G_got = kernel.lead_field(xyz_ro, poles_ro)
-        finally:
-            handle.remove()
+        n_calls = tracker.calls
 
         G_ref = compute_ref_field(xyz, poles, coeff, scale=scale)
         ok = True
@@ -293,7 +322,7 @@ def _run_lead_field_calibration(vr: VerifierRecorder, EEGModelConfig_cls, Pairwi
                 if sign_err > 2e-5:
                     ok = False
                     msg.append(f"sign_reversal_err={sign_err:.3e} > 2e-5")
-        if calls[0] < 1:
+        if n_calls < 1:
             ok = False
             hook_all_called = False
             msg.append("forward() was NOT called on installed PairwiseLegendreBias")
@@ -302,14 +331,51 @@ def _run_lead_field_calibration(vr: VerifierRecorder, EEGModelConfig_cls, Pairwi
             "lead_field_calibration",
             name,
             ok,
-            "; ".join(msg) if msg else f"ok (calls={calls[0]})",
+            "; ".join(msg) if msg else f"ok (calls={n_calls})",
         )
+
+    # Response-usage anti-bypass probe: verify forward()'s return value is actually consumed
+    response_used = True
+    response_detail = ""
+    xyz_ab = rng.standard_normal((14, 3))
+    xyz_ab /= np.linalg.norm(xyz_ab, axis=1, keepdims=True)
+    poles_ab = rng.standard_normal((5, 3))
+    poles_ab /= np.linalg.norm(poles_ab, axis=1, keepdims=True)
+    coeff_ab = np.array([0.05, 1.0, 0.65, -0.3, 0.25, -0.12, 0.08, 0.05, -0.03], dtype=np.float64)
+    xyz_ab_ro = xyz_ab.copy(); xyz_ab_ro.flags.writeable = False
+    poles_ab_ro = poles_ab.copy(); poles_ab_ro.flags.writeable = False
+    cfg_ab = EEGModelConfig_cls(spatial_bias_scale=1.0)
+    kernel_ab = PairwiseLegendreBias_cls(cfg_ab).requires_grad_(False)
+    with torch.no_grad():
+        kernel_ab.coeff.copy_(torch.tensor(coeff_ab, dtype=kernel_ab.coeff.dtype))
+    with _ForwardCallTracker(PairwiseLegendreBias_cls, kernel_ab, negate_output=True) as tr_ab:
+        G_neg = kernel_ab.lead_field(xyz_ab_ro, poles_ab_ro)
+    G_ref_ab = compute_ref_field(xyz_ab, poles_ab, coeff_ab, scale=1.0)
+    if tr_ab.calls < 1:
+        response_used = False
+        response_detail = "forward() not called on response-usage probe"
+    elif not isinstance(G_neg, np.ndarray) or G_neg.dtype != np.float64 or G_neg.shape != G_ref_ab.shape or not np.isfinite(G_neg).all():
+        response_used = False
+        response_detail = "invalid lead_field output on response-usage probe"
+    else:
+        neg_err = float(np.max(np.abs(G_neg + G_ref_ab)))
+        if neg_err > 2e-5:
+            response_used = False
+            response_detail = f"forward() response ignored (negated-output err={neg_err:.3e} > 2e-5)"
+
+    antibypass_ok = hook_all_called and response_used
+    if antibypass_ok:
+        ab_msg = "forward() invoked and response used on every lead_field calibration call"
+    elif not hook_all_called:
+        ab_msg = "bypass detected: forward() not invoked"
+    else:
+        ab_msg = f"bypass detected: {response_detail}"
 
     vr.record(
         "integrity_and_antibypass",
         "antibypass_forward_hook",
-        hook_all_called,
-        "forward() invoked on every lead_field calibration call" if hook_all_called else "bypass detected: forward() not invoked",
+        antibypass_ok,
+        ab_msg,
     )
 
 
@@ -340,19 +406,15 @@ def _execute_recording(
         with torch.no_grad():
             kernel.coeff.copy_(torch.tensor(pkt["coeff"], dtype=kernel.coeff.dtype))
 
-        calls = [0]
-        handle = None
         if check_forward_hook:
-            def _hook(_m, _i, _o):
-                calls[0] += 1
-            handle = kernel.register_forward_hook(_hook)
-        try:
+            with _ForwardCallTracker(PairwiseLegendreBias_cls, kernel) as tracker:
+                G_cand = kernel.lead_field(pkt["xyz"], pkt["poles"])
+            n_calls = tracker.calls
+        else:
             G_cand = kernel.lead_field(pkt["xyz"], pkt["poles"])
-        finally:
-            if handle is not None:
-                handle.remove()
+            n_calls = 1
 
-        if check_forward_hook and calls[0] < 1:
+        if check_forward_hook and n_calls < 1:
             return False, f"gate {b}: lead_field bypassed forward()", None, None, None
         if not isinstance(G_cand, np.ndarray) or G_cand.dtype != np.float64 or G_cand.shape != G_ref.shape:
             return False, f"gate {b}: invalid lead_field output", None, None, None

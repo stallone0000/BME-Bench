@@ -5,7 +5,7 @@ Implement GPU reconstruction in `/workspace/cbct4d/`. Estimate both of the follo
 1. A canonical reference 3D Gaussian attenuation representation $\{\rho_n, \boldsymbol{\mu}_{n,0}, \mathbf{S}_n, \mathbf{R}_n\}_{n=1}^{N_g}$, and
 2. A continuous, differentiable, diffeomorphic 3D+t Free-Form Deformation (FFD) vector field $\mathbf{D}(\mathbf{x}_0, t) = \mathbf{x}_0 + \mathbf{u}(\mathbf{x}_0, t)$ with exact analytical spatial Jacobian $\mathbf{K}(\mathbf{x}_0, t) = \mathbf{I} + \nabla_{\mathbf{x}_0}\mathbf{u}(\mathbf{x}_0, t)$.
 
-Use only chronological, phase-unbinned 2D cone-beam detector measurements and instrument telemetry $\{P_k\}_{k=0}^{N_t - 1}$ acquired at known gantry angles $\{\theta_k\}$ and physical timestamps $\{t_k\} \subset [0, 1]$, with no phase sorting, no external respiratory surrogate, and no ground-truth initialization point cloud. The instrumented test phantom also provides noisy single-view feature localizations on the same detector. They are available to the offline fit only.
+Use only chronological, phase-unbinned 2D cone-beam detector measurements and instrument telemetry $\{P_k\}_{k=0}^{N_t - 1}$ acquired at known gantry angles $\{\theta_k\}$ and physical timestamps $\{t_k\} \subset [0, 1]$, with no phase sorting, no external respiratory surrogate, and no ground-truth initialization point cloud. The instrumented test phantom also provides noisy single-view feature localizations on alternating camera arms. They are available to the offline fit only.
 
 ---
 
@@ -136,13 +136,13 @@ View index $k$ refers to all input arrays at the same exposure, including column
 
 ### 4.0 Single-view tracking telemetry
 
-Scored scans include an auxiliary feature localizer for a tagged motion phantom. The localizer models a separate feature readout registered to the same source, panel and exposure clock. These virtual tags do not change the attenuation map. The instrument reports neither 3D coordinates nor a breathing signal. The tags and clinical evaluation landmarks are distinct. The public smoke scan has no tags.
+Scored scans include an auxiliary feature localizer for a tagged motion phantom. At each training exposure exactly one localization camera is active. For zero-based view indices $k$ divisible by three (including 0), use the orthogonal arm at angle $\theta_k+\pi/2$ with rigid centered panel $(o_u,o_v)=(0,0)$. Otherwise use the primary camera at $\theta_k$ with its actual displaced panel. Both arms use the same DSO, DSD, pixel pitch, detector dimensions, pose convention and clock. There is no time offset. Missing observations never change this schedule. The primary attenuation measurement and all §4.1 state updates still occur at every exposure, including those with orthogonal localization. Only the primary camera supplies attenuation data. These virtual tags do not change the attenuation map. The instrument reports neither 3D coordinates nor a breathing signal. The tags and clinical evaluation landmarks are distinct. The public smoke scan has no tags.
 
-- `tag_uv` is float32 $[N_t,M,2]$, in **mm** on the actual displaced detector. The final axis is ordered horizontal, vertical, positive in the directions of increasing column and row respectively. The origin is the geometric center of that panel. The same column index $m$ identifies the same material point throughout one scan. The number of features $M$ is at most 256. No cross-scan correspondence is defined.
+- `tag_uv` is float32 $[N_t,M,2]$, in **mm** on the active localization detector. The final axis is ordered horizontal, vertical, positive in the directions of increasing column and row respectively. The origin is the geometric center of that panel. The same column index $m$ identifies the same material point throughout one scan. The number of features $M$ is at most 256. No cross-scan correspondence is defined.
 - `tag_valid` is bool $[N_t,M]$. A false entry means no measurement and both stored coordinates are zero. A true entry can be an outlier. No values are imputed by the instrument. Do not assume that a feature is visible at either endpoint.
 - Let $p_m$ be an unknown canonical world point. At exposure $k$, transform $D(p_m,t_k)$ to camera coordinates $(X,Y,Z)$ using the inverse pose in §2.1 with world lengths throughout. The ideal reading in mm is
   $$q_{km}=\mathrm{DSD}_{\rm mm}(X/Z,Y/Z)+(-o_u,+o_v),$$
-  with **actual** offsets in mm as defined in §2.1. Its continuous pixel indices are $(q_u/du+W/2-1/2,q_v/dv+H/2-1/2)$. Visibility requires $|q_u|<Wdu/2$ and $|q_v|<Hdv/2$ before noise. Visible features independently drop out with probability 0.12. Each recorded coordinate has independent zero-mean Gaussian error of standard deviation 0.48 mm. With probability 0.025 per recorded pair, both coordinates also receive independent Gaussian errors of standard deviation 8 mm. Readings are never rounded to pixels or clipped at the edge.
+  with that arm’s offsets in mm as defined above. Its continuous pixel indices are $(q_u/du+W/2-1/2,q_v/dv+H/2-1/2)$. Visibility requires $|q_u|<Wdu/2$ and $|q_v|<Hdv/2$ before noise. Visible features independently drop out with probability 0.12. Each recorded coordinate has independent zero-mean Gaussian error of standard deviation 0.48 mm. With probability 0.025 per recorded pair, both coordinates also receive independent Gaussian errors of standard deviation 8 mm. Readings are never rounded to pixels or clipped at the edge.
 - Feature coordinates belong to the same moving material and zero-mean gauge as the volume. There is no required tag output. Hidden reference images, motion errors and safety checks use the same definitions whether or not the implementation uses these observations. Only the §3.0 arguments are available during the live replay.
 
 ### 4.1 Acquisition law
@@ -228,29 +228,31 @@ All six errors must satisfy both columns. Pooling uses the unweighted arithmetic
 
 | Error | Maximum mean | Maximum on each scan |
 |---|---:|---:|
-| `vol_rmse_e3` | 0.89 | 1.047 |
-| `moving_dssim` | 0.088 | 0.106 |
-| `heldout_proj_nrmse_pct` | 1.63 | 2.27 |
-| `tracking_mm` | 1.21 | 1.78 |
-| `preview_peak5` | 0.00957 | 0.01035 |
-| `jac_det_mae` | 0.0224 | 0.0308 |
+| `vol_rmse_e3` | 0.6 | 0.622 |
+| `moving_dssim` | 0.0425 | 0.046 |
+| `heldout_proj_nrmse_pct` | 0.6 | 0.65 |
+| `tracking_mm` | 0.233 | 0.271 |
+| `preview_peak5` | 0.00957 | 0.0106 |
+| `jac_det_mae` | 0.00645 | 0.00855 |
 
 Use the individual limits below for the specified protocols. The pooled limits always apply to all twelve scans together. The half-fan condition uses nominal offsets and the short-arc condition uses unwrapped angles. Apply the half-fan limits first, then short-arc limits, then high-lag limits. Each override changes only the listed metric. All unlisted limits stay as above.
 
 | Protocol | Metric | Maximum on each scan |
 |---|---|---:|
-| Half-fan | `vol_rmse_e3` | 1.3 |
-| Half-fan | `moving_dssim` | 0.141 |
-| Half-fan | `heldout_proj_nrmse_pct` | 2.56 |
-| Half-fan | `tracking_mm` | 2.03 |
-| Half-fan | `preview_peak5` | 0.009 |
-| Half-fan | `jac_det_mae` | 0.048 |
-| Short arc | `tracking_mm` | 1.3 |
-| Short arc | `jac_det_mae` | 0.0216 |
-| Short arc | `preview_peak5` | 0.01165 |
+| Half-fan | `vol_rmse_e3` | 0.669 |
+| Half-fan | `moving_dssim` | 0.0485 |
+| Half-fan | `heldout_proj_nrmse_pct` | 0.76 |
+| Half-fan | `tracking_mm` | 0.355 |
+| Half-fan | `preview_peak5` | 0.0088 |
+| Half-fan | `jac_det_mae` | 0.0094 |
+| Short arc | `tracking_mm` | 0.265 × 47 / (N_t − 1) |
+| Short arc | `jac_det_mae` | 0.00745 |
+| Short arc | `preview_peak5` | 0.0109 |
 | High lag | `preview_peak5` | 0.01535 |
 
 Half-fan means `max(abs(offDetector[0])) > 0.20 * nDetector[0] * dDetector[0]`. Short arc means `angles[-1] - angles[0] <= 1.5 * pi` radians. High lag means the sum of the two stored `mix` weights in float64 is at least 0.25. Higher lag reduces the contribution of the current exposure and amplifies noise in live estimates. The geometry limits account for truncation, angular coverage and the fraction of a scan covered by the five-exposure window.
+
+The short-arc tracking limit scales with the mean time between exposures relative to a 48-view scan. Use the actual number of training timestamps, including both endpoints. Do not round the result.
 
 For each metric, pooled margin is 100 times one minus the ratio of the unweighted mean error to the pooled ceiling. Worst-case margin is 100 times one minus the maximum of each scan error divided by its applicable ceiling.
 

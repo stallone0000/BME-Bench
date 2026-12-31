@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-224-ieeejbhi-singlem-single-channel-la",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T07:37:26+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-224-ieeejbhi-singlem-r0-a1-1798701925/bme-224-ieeejbhi-singlem-single__LziNZmR",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 98,
+      "verifier_summary": "        }\n      }\n    },\n    {\n      \"family\": \"residual_artifacts_and_shifts\",\n      \"name\": \"R12_electrode_pop\",\n      \"passed\": true,\n      \"details\": {\n        \"n_traces\": 16,\n        \"metrics\": {\n          \"W\": 0.652243,\n          \"H\": 1.173546,\n          \"R0\": 0.053322,\n          \"R48\": 0.05275\n        },\n        \"limits\": {\n          \"W\": 1.0,\n          \"H\": 1.56,\n          \"R0\": 0.184,\n          \"R48\": 0.18\n        },\n        \"headroom_pct\": {\n          \"W\": 34.78,\n          \"H\": 24.77,\n          \"R0\": 71.02,\n          \"R48\": 70.69\n        }\n      }\n    }\n  ],\n  \"elapsed_sec\": 89.189\n}",
+      "command_executions": 60,
+      "reasoning_output_tokens": 6843,
+      "solve_postmortem": "Total completed items: 5 agent messages, 30 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and CUDA pipeline, then implement the receiver and packet encoder and verify them with the smoke test.\n[msg 2] The smoke test passed. On synthetic traces, the first encoder fit left large feature errors in both views, so I’ll test a solver that uses the receiver’s local response to coefficient changes.\n[msg 3] Allowing coefficients to enter and leave the packet brought all four pooled synthetic metrics within the contract limits. One synthetic regime still misses the waveform and feature limits, so I’ll test a second support fit on harder traces.\n[msg 4] The smoke test passed again. An independent seven-row check matched the receiver outputs exactly and the gradients within \\(9.4\\times10^{-10}\\). SciPy decoding also confirmed the slot and amplitude limits on three stress traces. The 192-row synthetic run is still in progress.\n[msg 5] Implemented the differentiable two-grid receiver in [model.py](/workspace/model.py) and the shared 164-slot CUDA packet encoder in [adapter.py](/workspace/adapter.py). The supplied weights, frozen forward path, and decoder were preserved.\n\n`python3 smoke.py` passed. The independent seven-row check matched receiver outputs exactly and gradients within `9.4e-10`.\n\nAll pooled and per-regime limits passed on a 192-trace synthetic benchmark. One regim\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; rg --files; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat adapter.py; cat model.py; cat smoke.py; nvidia-smi; ls -a /workspace'\n  [exit=127] /bin/bash -lc \"python - <<'PY' from pathlib import Path p=Path(\\\"model.py\\\") with p.open(\\\"a\\\") as f: pass s=p.read_bytes().split(b'    def receive(self, x):\\\\n')[0] p.write_bytes(\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path(\\\"model.py\\\") s=p.read_bytes().split(b'    def receive(self, x):\\\\n')[0] p.write_bytes(s+b'''    def receive(self, x\n  [exit=0] /bin/bash -lc \"cat > /tmp/eeg_probe.py <<'PY' import sys,time sys.path.insert(0,'/workspace') import torch from adapter import Adapter torch.manual_seed(0) torch.use_deterministic_\n  [exit=0] /bin/bash -lc \"sed -i '/        \\\"\\\"\\\"Return the signed quantizer codes/,\"'$d'\"' adapter.py cat >> adapter.py <<'PY'         \\\"\\\"\\\"Fit one shared sparse cosine packet to each offli\n  [exit=0] /bin/bash -lc 'python3 /tmp/eeg_probe.py '\n  [exit=0] /bin/bash -lc \"cat > /tmp/eeg_jac.py <<'PY' from eeg_probe import * x=synth()[:1].requires_grad_() ys=a.model.receive(x).flatten() eye=torch.eye(128,device='cuda') for chunk in (8,\n  [exit=0] /bin/bash -lc 'ps -eo pid,etime,pcpu,comm,args | grep eeg; nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv'\n  [exit=0] /bin/bash -lc \"cp adapter.py /tmp/eeg_lbfgs.py python3 - <<'PY' from pathlib import Path p=Path('adapter.py') s=p.read_text().replace('x.split(8)','x.split(4)') a=s.index('    scal\n  [exit=1] /bin/bash -lc \"cp adapter.py /tmp/eeg_gn.py sed -i '/        damping = torch.where(accepted/a\\\\        print(_, loss.flatten().tolist(), (error.square().mean(1).sqrt()*1000).tolist\n  [exit=0] /bin/bash -lc \"cp /tmp/eeg_gn.py adapter.py sed -i '/clamp(1e-3, 1e8)/a\\\\        print(_, loss.flatten().tolist(), (error.square().mean(1).sqrt()*1000).tolist(), excess.flatten().t\n  [exit=0] /bin/bash -lc \"cat >/tmp/eeg_check.py <<'PY' from eeg_probe import * x=synth()[:1] z=torch.arange(n,dtype=torch.flo",
+      "elapsed_sec": 721.28,
+      "job_name": "bme-sol-bme-224-ieeejbhi-singlem-r0-a1-1798701925",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

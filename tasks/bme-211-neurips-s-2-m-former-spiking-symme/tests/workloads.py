@@ -1,4 +1,4 @@
-"""Independent blind hidden workload generator strictly conforming to CONTRACT.md."""
+"""Synthetic multi-bank EEG acquisition."""
 from __future__ import annotations
 
 import numpy as np
@@ -22,13 +22,13 @@ REGIME_LABELS = {
 }
 
 CEILINGS = {
-    "pooled":                dict(F=0.0384, M=0.0426, C=0.124, E=0.0275, S=0.0418, U=0.0760),
-    "slow_reference_motion": dict(F=0.0408, M=0.0450, C=0.126, E=0.0284, S=0.0429, U=0.0778),
-    "low_gain":              dict(F=0.0395, M=0.0446, C=0.126, E=0.0284, S=0.0429, U=0.0778),
-    "asymmetric_bridges":    dict(F=0.0405, M=0.0438, C=0.126, E=0.0284, S=0.0429, U=0.0778),
-    "blink_and_mains_surge": dict(F=0.0375, M=0.0410, C=0.124, E=0.0275, S=0.0420, U=0.0765),
-    "intermittent_link":     dict(F=0.0376, M=0.0420, C=0.125, E=0.0285, S=0.0420, U=0.0765),
-    "broadband_pickup":      dict(F=0.0390, M=0.0436, C=0.126, E=0.0284, S=0.0429, U=0.0778),
+    "pooled": dict(F=0.0339, M=0.0775, C=0.1231, E=0.0292, S=0.0441, U=0.0775),
+    "slow_reference_motion": dict(F=0.041, M=0.0836, C=0.1306, E=0.0321, S=0.0459, U=0.084),
+    "low_gain": dict(F=0.0302, M=0.0703, C=0.1202, E=0.0279, S=0.0438, U=0.0749),
+    "asymmetric_bridges": dict(F=0.0317, M=0.0769, C=0.12, E=0.0276, S=0.0435, U=0.0727),
+    "blink_and_mains_surge": dict(F=0.033, M=0.0736, C=0.1211, E=0.0284, S=0.044, U=0.0742),
+    "intermittent_link": dict(F=0.0401, M=0.0983, C=0.1381, E=0.0329, S=0.0479, U=0.0891),
+    "broadband_pickup": dict(F=0.0297, M=0.0701, C=0.1195, E=0.0275, S=0.0432, U=0.0726),
 }
 
 
@@ -49,7 +49,7 @@ def _make_montage(rng: np.random.Generator) -> np.ndarray:
     return (q * 0.56).astype(np.float64)
 
 
-def _make_leadfield(rng: np.random.Generator, asym_bridges: bool = False) -> np.ndarray:
+def _make_leadfield(rng: np.random.Generator) -> np.ndarray:
     # Four 4x4 electrode banks over left/right anterior/posterior auditory-temporal regions
     coords = np.zeros((64, 3), dtype=np.float64)
     bank_centers = np.array([
@@ -93,10 +93,7 @@ def _make_leadfield(rng: np.random.Generator, asym_bridges: bool = False) -> np.
 
     # States 2..7: 6 bridging states of distinct directions and strengths
     offsets = [(0, -1), (0, 1), (-1, 0), (1, 0), (-1, -1), (1, 1)]
-    if asym_bridges:
-        strengths = [0.33, 0.41, 0.50, 0.37, 0.45, 0.56]
-    else:
-        strengths = [0.33, 0.41, 0.50, 0.37, 0.45, 0.56]
+    strengths = [0.33, 0.41, 0.50, 0.37, 0.45, 0.56]
     for s_idx, ((dr, dc), w) in enumerate(zip(offsets, strengths), start=2):
         for b in range(4):
             for k in range(16):
@@ -171,17 +168,17 @@ def generate_recording(
         X[t] = ar[:, 0] * x1 + ar[:, 1] * x2 + sd[t] * eps[t]
 
     montage = _make_montage(rng)
-    lead = _make_leadfield(rng, asym_bridges=(regime == "asymmetric_bridges"))
+    lead = _make_leadfield(rng)
 
     # Contact Markov chain parameters
     if regime == "asymmetric_bridges":
-        h = float(rng.uniform(0.034, 0.044))
+        h = float(rng.uniform(0.038, 0.040))
         pi = np.array([0.45, 0.08, 0.20, 0.03, 0.13, 0.02, 0.07, 0.02], dtype=np.float64)
     elif regime == "intermittent_link":
-        h = float(rng.uniform(0.030, 0.040))
+        h = float(rng.uniform(0.034, 0.036))
         pi = np.array([0.46, 0.09, 0.08, 0.08, 0.08, 0.07, 0.07, 0.07], dtype=np.float64)
     else:
-        h = float(rng.uniform(0.036, 0.046))
+        h = float(rng.uniform(0.040, 0.042))
         pi = np.array([0.46, 0.09, 0.08, 0.08, 0.08, 0.07, 0.07, 0.07], dtype=np.float64)
     pi /= pi.sum()
     contact = np.concatenate([[h], pi]).astype(np.float64)
@@ -207,18 +204,23 @@ def generate_recording(
         g_probs = np.array([0.55, 0.30, 0.15], dtype=np.float64)
     else:
         p_low = float(rng.uniform(0.20, 0.35))
-        p_high = float(rng.uniform(0.20, 0.35))
+        p_high = float(rng.uniform(max(0.20, 0.45 - p_low), 0.35))
         g_probs = np.array([p_low, 1.0 - p_low - p_high, p_high], dtype=np.float64)
     g_vals = np.array([0.62, 1.0, 1.46], dtype=np.float64)
     g = rng.choice(g_vals, size=(n_pkt, 4), p=g_probs) * rng.uniform(0.98, 1.02, size=(n_pkt, 4))
 
-    # Coupling u[c]: U[-a, a], a in [0.50, 0.55], bank-mean-subtracted + 1
-    a = float(rng.uniform(0.50, 0.55))
-    dev = rng.uniform(-a, a, size=64)
-    u = np.zeros(64, dtype=np.float64)
-    for b in range(4):
-        d_b = dev[16 * b : 16 * (b + 1)]
-        u[16 * b : 16 * (b + 1)] = 1.0 + d_b - d_b.mean()
+    # Independent reference routes, shared contact response to common mode.
+    dev = rng.uniform(-0.55, 0.55, size=(2, 4, 16))
+    u = (1.0 + dev - dev.mean(axis=2, keepdims=True)).reshape(2, 64)
+    beta = rng.uniform(0.6, 1.2, size=64)
+    contrast = np.array([0., .48, -.22, -.26, -.31, -.24, -.29, -.35])
+    switch_prob = dict(slow_reference_motion=.18, low_gain=.35,
+                       asymmetric_bridges=.48, blink_and_mains_surge=.30,
+                       intermittent_link=.56, broadband_pickup=.70)[regime]
+    route = np.empty((n_pkt, 4), dtype=int)
+    route[0] = rng.integers(2, size=4)
+    for j in range(1, n_pkt):
+        route[j] = route[j-1] ^ (rng.random(4) < switch_prob)
 
     # Reference pickup R[t, b]: AR(1) rho in [0.1, 0.95], 128-row scale U[3,5] (*1.65 with prob in [0.35, 0.75])
     if regime == "slow_reference_motion":
@@ -264,11 +266,19 @@ def generate_recording(
             L_ch = lead[s_ch, np.arange(16 * b, 16 * (b + 1)), :]
             V = L_ch @ X[src_t]
             e = rng.normal(size=16) * sigma[s_ch]
-            y[t, ch] = g[j, b] * (V + e) + u[ch] * R[t, b]
+            y[t, ch] = g[j, b] * (V + e) + (u[route[j,b], ch] + beta[ch]*contrast[s_ch]) * R[t, b]
 
     if p_loss > 0.0:
         drop = rng.random((N - 4, 64)) < p_loss
         y[2 : N - 2][drop] = np.nan
+
+    # A lost telemetry fragment erases a quartet of adjacent electrode streams.
+    if override_p_loss is None:
+        drop_rate = .80 if regime == 'intermittent_link' else .60
+        groups = rng.integers(0, 4, size=(N//16, 4))
+        groups[rng.random(groups.shape) >= drop_rate] = -1
+        mask = groups[...,None] == np.arange(4)
+        y[mask.repeat(16,axis=0).reshape(N,16).repeat(4,axis=1)] = np.nan
 
     # Contract self-checks on generated data
     assert np.all(np.isnan(y[:2])) and np.all(np.isnan(y[-2:]))
@@ -284,7 +294,7 @@ def generate_recording(
         sigma=sigma.astype(np.float64),
         montage=montage.astype(np.float64),
     )
-    truth = dict(X=X, S=S, delta=delta, g=g, u=u, R=R)
+    truth = dict(X=X, S=S, delta=delta, g=g, u=u, R=R, route=route, beta=beta)
     return record, truth
 
 
@@ -306,7 +316,7 @@ def build_probe_suite() -> list[tuple[str, dict[str, np.ndarray], dict[str, np.n
 def build_scored_suite() -> list[tuple[str, str, dict[str, np.ndarray], dict[str, np.ndarray]]]:
     """60 scored recordings: 6 regimes x 10 independent recordings, N=1536."""
     items = []
-    base_seed = 731000
+    base_seed = 2538000
     for r_idx, reg in enumerate(REGIMES):
         for k in range(10):
             seed = base_seed + r_idx * 100 + k

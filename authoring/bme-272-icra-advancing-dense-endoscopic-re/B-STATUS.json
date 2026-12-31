@@ -1,0 +1,30 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-272-icra-advancing-dense-endoscopic-re",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 33.562,
+  "total_hidden_cases": 34,
+  "wrong_controls_failed": 4,
+  "independent_oracle_verified": false,
+  "oracle_pooled_metrics": {
+    "position_mm": 0.234227,
+    "rotation_deg": 0.319088,
+    "depth_mm": 0.050725,
+    "normal_deg": 0.976163,
+    "color": 0.005044
+  },
+  "strong_baseline_pooled_metrics": {
+    "position_mm": 0.391445,
+    "rotation_deg": 0.554605,
+    "depth_mm": 0.083474,
+    "normal_deg": 1.588003,
+    "color": 0.006443
+  },
+  "defects": [
+    "ORACLE_OVERFIT_HARDCODED_COLOR_RANGE: solution/tracking.py lines 46-56 and 143 hardcode undocumented private-phantom tissue color thresholds (chrome >= 0.22*gain, shade < 0.54, shade.clip(0.19, 0.52), ref < 0.508), discarding valid diffuse RGB pixels on [0,1] allowed by CONTRACT.md.",
+    "ORACLE_OVERFIT_TIGHT_PRIOR_REG: solution/tracking.py line 120 imposes an overly tight MAP pose prior reg=[0.48mm, 0.013rad (~0.74 deg)] against noisy coarse odometry described by CONTRACT.md as 'on the order of a millimeter and a degree', dragging poses off under realistic odometry drift (R02: 0.337mm / 0.454deg) and lacks step-clamping/LM damping for larger initial offsets.",
+    "ORACLE_INCOMPLETE_DISPARITY_BASIS: solution/tracking.py line 12 uses a 5-term disparity basis [1, u, v, u^2+v^2-0.15, u*v] omitting the degree-2 anisotropic/astigmatic field-curvature term (u^2-v^2), causing degraded pose (0.252mm / 0.329deg) and depth (0.103mm) under general quadratic field curvature.",
+    "ORACLE_FROZEN_CHROMATIC_GAIN: solution/tracking.py lines 42-46 and 152 freeze frame['gain'] to median(R-B)/median(R0-B0) and fold registration scale updates into frame['offset'] instead of updating gain+offset jointly."
+  ]
+}

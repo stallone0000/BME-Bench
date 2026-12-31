@@ -1,0 +1,19 @@
+import numpy as np
+from workloads import make_quality_suite_192
+import torch
+from pathlib import Path
+code=Path('/solution/codec').read_text().split('        from scipy.fft')[0]
+for seed in [954326949124798,555529962535326,11357611,365564680986871,*range(100)]:
+    data=make_quality_suite_192(seed)
+    target=data['x_shuffled']
+    obs=data['observed']
+    for cutoff in [56,54,53]:
+        src=code.replace('55, 56','55, '+str(cutoff))
+        if cutoff==56 and seed!=954326949124798: continue
+        exec("def recover(x):\n"+src+"        return x")
+        fit=recover(torch.from_numpy(obs)).numpy()
+        bad=np.flatnonzero(abs(fit-target).max(1)>.001)
+        if len(bad) or seed%10==0: print(seed,cutoff,len(bad),flush=True)
+        for b in bad[:1]:
+            e=np.where(abs(fit[b]-target[b])>1)[0]
+            print(b,'errors',e,'orig',np.round(obs[b,e]-target[b,e]),'est',np.round(obs[b,e]-fit[b,e]),flush=True)

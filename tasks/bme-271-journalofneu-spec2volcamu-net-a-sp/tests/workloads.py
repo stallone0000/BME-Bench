@@ -4,185 +4,48 @@ from scipy.ndimage import gaussian_filter
 
 
 POOLED_LIMITS = {
-    "source": 0.250,
-    "volume": 0.192,
-    "structure": 0.0205,
-    "active": 0.126,
-    "quiet": 0.081,
+    "source": 0.264,
+    "volume": 0.306,
+    "structure": 0.175,
+    "active": 0.132,
+    "quiet": 0.0465,
 }
 
 REGIME_LIMITS = {
-    "source": 0.294,
-    "volume": 0.230,
-    "structure": 0.0283,
-    "active": 0.155,
-    "quiet": 0.095,
+    "source": 0.306,
+    "volume": 0.347,
+    "structure": 0.198,
+    "active": 0.149,
+    "quiet": 0.0523,
 }
 
 
+# Each run has new contact geometry, neural tuning and interference.
+def regime(name, family, **changes):
+    spec = dict(name=name, family=family, shift_range=(.25,1.1),
+        n_coh=3, coh_amp=1.25, coh_var_ratio=6., coh_overlap=(.33,.62),
+        broadband_epoch=1.1, broadband_drift=.25,
+        noise_base=.123, noise_hetero=2.9, p_trans=.014, trans_amp=(4.5,9.),
+        p_drop=.09, cal_vox_noise=.125, cal_common=.36, cal_p_out=.075,
+        cal_out_amp=(1.25,2.65), hrf_spread=1., atlas_overlap=1.,
+        quiet_prob=.22, coh_split_shift=False, rotation=(.35,.95),
+        transfer=(.21,.39), adaptation=(.27,.52))
+    spec.update(changes)
+    return spec
+
+
 REGIME_SPECS = [
-    # Family: baseline_and_spectral_shift
-    dict(
-        name="R01_nominal_multimodal",
-        family="baseline_and_spectral_shift",
-        shift_range=(0.15, 0.45),
-        n_coh=2, coh_amp=1.05, coh_var_ratio=5.0, coh_overlap=(0.30, 0.58),
-        broadband_epoch=0.95, broadband_drift=0.18,
-        noise_base=0.128, noise_hetero=2.6,
-        p_trans=0.012, trans_amp=(4.5, 8.5),
-        p_drop=0.07,
-        cal_vox_noise=0.13, cal_common=0.30, cal_p_out=0.06, cal_out_amp=(1.3, 2.3),
-        hrf_spread=1.0, atlas_overlap=1.0, quiet_prob=0.22,
-        coh_split_shift=False,
-    ),
-    dict(
-        name="R02_strong_spectral_shift",
-        family="baseline_and_spectral_shift",
-        shift_range=(0.65, 1.00),
-        n_coh=2, coh_amp=1.15, coh_var_ratio=6.0, coh_overlap=(0.30, 0.58),
-        broadband_epoch=1.05, broadband_drift=0.18,
-        noise_base=0.128, noise_hetero=2.6,
-        p_trans=0.013, trans_amp=(4.5, 8.5),
-        p_drop=0.08,
-        cal_vox_noise=0.13, cal_common=0.30, cal_p_out=0.06, cal_out_amp=(1.3, 2.4),
-        hrf_spread=1.0, atlas_overlap=1.0, quiet_prob=0.22,
-        coh_split_shift=False,
-    ),
-    # Family: coherent_emissions
-    dict(
-        name="R03_overlapping_coherent_emissions",
-        family="coherent_emissions",
-        shift_range=(0.20, 0.55),
-        n_coh=4, coh_amp=1.75, coh_var_ratio=9.0, coh_overlap=(0.42, 0.68),
-        broadband_epoch=1.1, broadband_drift=0.20,
-        noise_base=0.126, noise_hetero=2.8,
-        p_trans=0.013, trans_amp=(4.5, 9.0),
-        p_drop=0.08,
-        cal_vox_noise=0.13, cal_common=0.32, cal_p_out=0.06, cal_out_amp=(1.3, 2.5),
-        hrf_spread=1.0, atlas_overlap=1.0, quiet_prob=0.24,
-        coh_split_shift=False,
-    ),
-    dict(
-        name="R04_high_rank_nonstationary_drift",
-        family="coherent_emissions",
-        shift_range=(0.25, 0.65),
-        n_coh=5, coh_amp=1.60, coh_var_ratio=10.0, coh_overlap=(0.38, 0.64),
-        broadband_epoch=1.2, broadband_drift=0.22,
-        noise_base=0.122, noise_hetero=2.8,
-        p_trans=0.013, trans_amp=(4.5, 9.0),
-        p_drop=0.08,
-        cal_vox_noise=0.13, cal_common=0.32, cal_p_out=0.06, cal_out_amp=(1.3, 2.5),
-        hrf_spread=1.0, atlas_overlap=1.0, quiet_prob=0.22,
-        coh_split_shift=False,
-    ),
-    # Family: sensor_faults_and_transients
-    dict(
-        name="R05_heavy_electrode_loss",
-        family="sensor_faults_and_transients",
-        shift_range=(0.20, 0.55),
-        n_coh=3, coh_amp=1.35, coh_var_ratio=6.5, coh_overlap=(0.35, 0.60),
-        broadband_epoch=1.05, broadband_drift=0.20,
-        noise_base=0.122, noise_hetero=3.4,
-        p_trans=0.015, trans_amp=(4.5, 9.0),
-        p_drop=0.21,
-        cal_vox_noise=0.13, cal_common=0.32, cal_p_out=0.06, cal_out_amp=(1.3, 2.5),
-        hrf_spread=1.0, atlas_overlap=1.0, quiet_prob=0.22,
-        coh_split_shift=False,
-    ),
-    dict(
-        name="R06_severe_transients_and_broadband",
-        family="sensor_faults_and_transients",
-        shift_range=(0.20, 0.55),
-        n_coh=3, coh_amp=1.35, coh_var_ratio=6.5, coh_overlap=(0.35, 0.60),
-        broadband_epoch=2.5, broadband_drift=0.65,
-        noise_base=0.128, noise_hetero=4.5,
-        p_trans=0.036, trans_amp=(6.0, 14.0),
-        p_drop=0.09,
-        cal_vox_noise=0.13, cal_common=0.32, cal_p_out=0.06, cal_out_amp=(1.3, 2.5),
-        hrf_spread=1.0, atlas_overlap=1.0, quiet_prob=0.22,
-        coh_split_shift=False,
-    ),
-    # Family: calibration_corruptions
-    dict(
-        name="R07_calibration_regional_outliers",
-        family="calibration_corruptions",
-        shift_range=(0.20, 0.55),
-        n_coh=3, coh_amp=1.28, coh_var_ratio=6.0, coh_overlap=(0.35, 0.60),
-        broadband_epoch=1.05, broadband_drift=0.20,
-        noise_base=0.126, noise_hetero=2.8,
-        p_trans=0.014, trans_amp=(4.5, 9.0),
-        p_drop=0.08,
-        cal_vox_noise=0.14, cal_common=0.38, cal_p_out=0.16, cal_out_amp=(1.7, 3.5),
-        hrf_spread=1.0, atlas_overlap=1.0, quiet_prob=0.22,
-        coh_split_shift=False,
-    ),
-    dict(
-        name="R08_calibration_common_offsets_and_noise",
-        family="calibration_corruptions",
-        shift_range=(0.20, 0.55),
-        n_coh=3, coh_amp=1.28, coh_var_ratio=6.0, coh_overlap=(0.35, 0.60),
-        broadband_epoch=1.05, broadband_drift=0.20,
-        noise_base=0.126, noise_hetero=2.8,
-        p_trans=0.014, trans_amp=(4.5, 9.0),
-        p_drop=0.08,
-        cal_vox_noise=0.26, cal_common=0.90, cal_p_out=0.08, cal_out_amp=(1.4, 2.8),
-        hrf_spread=1.0, atlas_overlap=1.0, quiet_prob=0.22,
-        coh_split_shift=False,
-    ),
-    # Family: hemodynamic_and_anatomical_diversity
-    dict(
-        name="R09_diverse_hrf_dynamics",
-        family="hemodynamic_and_anatomical_diversity",
-        shift_range=(0.25, 0.65),
-        n_coh=3, coh_amp=1.32, coh_var_ratio=6.5, coh_overlap=(0.35, 0.60),
-        broadband_epoch=1.05, broadband_drift=0.20,
-        noise_base=0.126, noise_hetero=3.0,
-        p_trans=0.014, trans_amp=(4.5, 9.0),
-        p_drop=0.08,
-        cal_vox_noise=0.14, cal_common=0.35, cal_p_out=0.07, cal_out_amp=(1.4, 2.8),
-        hrf_spread=1.45, atlas_overlap=1.0, quiet_prob=0.22,
-        coh_split_shift=False,
-    ),
-    dict(
-        name="R10_high_overlap_anatomy_and_quiet_contrast",
-        family="hemodynamic_and_anatomical_diversity",
-        shift_range=(0.25, 0.65),
-        n_coh=3, coh_amp=1.35, coh_var_ratio=7.0, coh_overlap=(0.36, 0.62),
-        broadband_epoch=1.1, broadband_drift=0.20,
-        noise_base=0.125, noise_hetero=3.0,
-        p_trans=0.014, trans_amp=(4.5, 9.0),
-        p_drop=0.09,
-        cal_vox_noise=0.15, cal_common=0.40, cal_p_out=0.08, cal_out_amp=(1.4, 2.8),
-        hrf_spread=1.1, atlas_overlap=1.28, quiet_prob=0.28,
-        coh_split_shift=False,
-    ),
-    # Family: combined_stress
-    dict(
-        name="R11_combined_eeg_and_bold_stress",
-        family="combined_stress",
-        shift_range=(0.45, 0.95),
-        n_coh=4, coh_amp=1.50, coh_var_ratio=8.0, coh_overlap=(0.38, 0.64),
-        broadband_epoch=1.6, broadband_drift=0.35,
-        noise_base=0.122, noise_hetero=3.5,
-        p_trans=0.022, trans_amp=(5.0, 11.0),
-        p_drop=0.13,
-        cal_vox_noise=0.17, cal_common=0.50, cal_p_out=0.11, cal_out_amp=(1.5, 3.0),
-        hrf_spread=1.2, atlas_overlap=1.12, quiet_prob=0.24,
-        coh_split_shift=False,
-    ),
-    dict(
-        name="R12_adversarial_nonstationary_shift",
-        family="combined_stress",
-        shift_range=(0.45, 0.95),
-        n_coh=4, coh_amp=1.55, coh_var_ratio=10.0, coh_overlap=(0.40, 0.66),
-        broadband_epoch=1.5, broadband_drift=0.35,
-        noise_base=0.124, noise_hetero=3.5,
-        p_trans=0.020, trans_amp=(5.0, 11.0),
-        p_drop=0.12,
-        cal_vox_noise=0.17, cal_common=0.50, cal_p_out=0.10, cal_out_amp=(1.5, 3.0),
-        hrf_spread=1.2, atlas_overlap=1.12, quiet_prob=0.24,
-        coh_split_shift=True,
-    ),
+    regime("R01_retuning","montage",shift_range=(.85,1.25),rotation=(.65,1.)),
+    regime("R02_burst_overlap","montage",n_coh=4,coh_var_ratio=9.,
+           coh_amp=1.5,coh_overlap=(.4,.67),coh_split_shift=True),
+    regime("R03_contact","montage",p_drop=.18,noise_hetero=3.8,p_trans=.026),
+    regime("R04_drainage","vascular",transfer=(.32,.41),atlas_overlap=1.19,
+           hrf_spread=1.35,quiet_prob=.29),
+    regime("R05_adaptation","vascular",adaptation=(.25,.38),cal_p_out=.14,
+           cal_common=.86,cal_vox_noise=.16),
+    regime("R06_compound","combined",n_coh=4,coh_split_shift=True,p_drop=.14,
+           p_trans=.021,hrf_spread=1.25,cal_p_out=.105,atlas_overlap=1.1,
+           rotation=(.7,1.),transfer=(.28,.4),adaptation=(.29,.49)),
 ]
 
 
@@ -219,7 +82,7 @@ def _make_geometry(rng, overlap_factor):
     return atlas, mask, region_angles
 
 
-def _make_lead_and_spectra(rng, region_angles, shift_range, overlap_factor):
+def _make_lead_and_spectra(rng, region_angles, overlap_factor):
     elec_angles = np.linspace(0.0, 2.0 * np.pi, 16, endpoint=False) + rng.uniform(-0.05, 0.05, size=16)
     lead = np.zeros((16, 6), dtype=np.float64)
     for r in range(6):
@@ -236,12 +99,7 @@ def _make_lead_and_spectra(rng, region_angles, shift_range, overlap_factor):
     sigma = rng.uniform(1.20, 1.55, size=6)
     spectra = np.exp(-0.5 * ((f[None, :] - mu[:, None]) / sigma[:, None]) ** 2)
 
-    lo, hi = shift_range
-    signs = rng.choice([-1.0, 1.0], size=6)
-    deltas = np.clip(signs * rng.uniform(lo, hi, size=6), -1.0, 1.0)
-    spectra_actual = np.exp(-0.5 * ((f[None, :] - (mu + deltas)[:, None]) / sigma[:, None]) ** 2)
-
-    return lead.astype(np.float32), spectra.astype(np.float32), spectra_actual, deltas
+    return lead.astype(np.float32), spectra.astype(np.float32), mu, sigma
 
 
 def _make_modulations(rng, N, quiet_prob):
@@ -259,24 +117,24 @@ def _make_modulations(rng, N, quiet_prob):
                 bg = K_sm @ rng.normal(0.0, 0.012, size=T)
                 A[n, r] = bg
             elif u < quiet_prob + 0.54:
-                bg = K_sm @ rng.normal(0.0, 0.16, size=T) + 0.4 * shared
+                bg = K_sm @ rng.normal(0.0, 0.14, size=T) + 0.35 * shared
                 sig = bg.copy()
                 c1 = rng.uniform(4.5, 9.2) if rng.random() < 0.80 else rng.uniform(0.8, 4.5)
                 w1 = rng.uniform(1.0, 1.8)
-                a1 = rng.choice([-1.0, 1.0]) * rng.uniform(0.95, 1.65)
+                a1 = rng.choice([-1.0, 1.0]) * rng.uniform(0.75, 1.35)
                 sig += a1 * np.exp(-0.5 * ((t_grid - c1) / w1) ** 2)
                 if rng.random() < 0.45:
                     c2 = rng.uniform(0.5, 9.0)
                     w2 = rng.uniform(0.9, 1.6)
-                    a2 = rng.choice([-1.0, 1.0]) * rng.uniform(0.45, 0.95)
+                    a2 = rng.choice([-1.0, 1.0]) * rng.uniform(0.38, 0.80)
                     sig += a2 * np.exp(-0.5 * ((t_grid - c2) / w2) ** 2)
                 A[n, r] = sig
             else:
-                bg = K_sm @ rng.normal(0.0, 0.34, size=T) + 0.5 * shared
+                bg = K_sm @ rng.normal(0.0, 0.28, size=T) + 0.4 * shared
                 if rng.random() < 0.65:
                     c1 = rng.uniform(1.0, 9.0)
                     w1 = rng.uniform(1.0, 1.8)
-                    a1 = rng.choice([-1.0, 1.0]) * rng.uniform(0.35, 0.78)
+                    a1 = rng.choice([-1.0, 1.0]) * rng.uniform(0.30, 0.68)
                     bg += a1 * np.exp(-0.5 * ((t_grid - c1) / w1) ** 2)
                 A[n, r] = bg
     return np.clip(A, -1.95, 1.95)
@@ -286,14 +144,18 @@ def _make_hrf(rng, hrf_spread):
     tau = 25.0 - 2.0 * np.arange(10, dtype=np.float64)
     W = np.zeros((6, 10), dtype=np.float64)
     for r in range(6):
-        p = np.clip(rng.normal(9.5, 1.6 * hrf_spread), 6.5, 13.5)
-        s1 = np.clip(rng.normal(2.5, 0.45 * hrf_spread), 1.6, 3.6)
-        u = np.clip(p + rng.uniform(6.0, 9.5), 14.5, 24.5)
-        s2 = np.clip(rng.normal(3.4, 0.55 * hrf_spread), 2.3, 4.8)
-        c = np.clip(rng.uniform(0.16, 0.36 * hrf_spread), 0.12, 0.48)
-        h = np.exp(-0.5 * ((tau - p) / s1) ** 2) - c * np.exp(-0.5 * ((tau - u) / s2) ** 2)
-        gain = rng.uniform(0.72, 0.96)
-        W[r] = gain * h / np.sum(np.abs(h))
+        p = np.clip(rng.normal(9.5, 1.5 * hrf_spread), 6.5, 13.5)
+        s1 = np.clip(rng.normal(2.4, 0.42 * hrf_spread), 1.5, 3.5)
+        u = np.clip(p + rng.uniform(6.5, 9.5), 14.5, 24.5)
+        s2 = np.clip(rng.normal(3.5, 0.45 * hrf_spread), 2.5, 4.5)
+        # Positive peak normalized to unit sum, plus a smaller negative undershoot lobe (10%-24% of peak)
+        h_pos = np.exp(-0.5 * ((tau - p) / s1) ** 2)
+        h_pos /= np.sum(h_pos)
+        peak_h = float(np.max(h_pos))
+        reb = np.clip(rng.uniform(0.08, 0.20 * min(hrf_spread, 1.25)), 0.06, 0.24)
+        h_neg = (reb * peak_h) * np.exp(-0.5 * ((tau - u) / s2) ** 2)
+        gain = rng.uniform(0.78, 1.22)
+        W[r] = gain * (h_pos - h_neg)
     return W
 
 
@@ -390,34 +252,50 @@ def _make_coherent_emissions(rng, lead, spectra_actual, N, spec):
     return atoms, C
 
 
-def generate_subject(regime_idx, subj_idx, features_fn, maps_fn, volumes_fn, N=144, M=48, seed_tag=2026071):
+def generate_subject(regime_idx, subj_idx, features_fn, maps_fn, volumes_fn, N=144, M=48, seed_tag=169451823):
     spec = REGIME_SPECS[regime_idx]
     ss = np.random.SeedSequence([seed_tag, regime_idx + 1, subj_idx + 1])
     rng = np.random.default_rng(ss)
 
     atlas, mask, region_angles = _make_geometry(rng, spec["atlas_overlap"])
     basis = maps_fn(atlas, mask)
-    lead, spectra, spectra_actual, deltas = _make_lead_and_spectra(
-        rng, region_angles, spec["shift_range"], spec["atlas_overlap"]
+    lead, spectra, mu, sigma = _make_lead_and_spectra(
+        rng, region_angles, spec["atlas_overlap"]
     )
     A = _make_modulations(rng, N, spec["quiet_prob"])
     R_clean = features_fn(A.astype(np.float32), spectra).astype(np.float64)
 
     W = _make_hrf(rng, spec["hrf_spread"])
-    B = np.einsum("nrt,rt->nr", R_clean, W)
-    for r in range(6):
-        mx = np.max(np.abs(B[:, r]))
-        if mx > 3.7:
-            scale = 3.5 / mx
-            W[r] *= scale
-            B[:, r] *= scale
-
+    # Network refractory response followed by conservative drainage between territories.
+    # Randomized blocks balance history and sensitivity, avoiding accidental
+    # changes in the case mix on independent panels.
+    blocks = np.random.default_rng(np.random.SeedSequence([seed_tag,regime_idx+1,0]))
+    band, length = divmod(blocks.permutation(18)[subj_idx % 18],6)
+    history = 3 + length
+    low, high = spec["adaptation"]
+    fatigue = low + (band+rng.random())*(high-low)/3
+    drive = np.einsum("nrt,rt->nr", R_clean, W)
+    load = np.sqrt(np.mean(R_clean[:, :, :history]**2, axis=(1,2)))
+    drive *= (.28 + .72 / (1 + np.exp((load-fatigue)/.035)))[:,None]
+    fraction = rng.uniform(*spec["transfer"], 6)
+    dest = (np.arange(6) + rng.choice([-1, 1], 6)) % 6
+    transfer = np.diag(1 - fraction)
+    transfer[dest, np.arange(6)] = fraction
+    B = drive @ transfer.T
+    scale = min(1., 3.8 / np.max(abs(B)))
+    B *= scale
+    assert np.allclose(B.sum(1), scale * drive.sum(1))
     V_clean = volumes_fn(B, basis.astype(np.float64))
 
-    power = np.einsum("nrt,er,rf->neft", A, lead.astype(np.float64), spectra_actual)
-
-    atoms, C = _make_coherent_emissions(rng, lead.astype(np.float64), spectra_actual, N, spec)
-    power += np.einsum("nkt,kef->neft", C, atoms)
+    power = np.empty((N,16,12,10))
+    for run in np.array_split(np.arange(N), 3):
+        shift = rng.uniform(*spec["rotation"]) * rng.choice([-1, 1])
+        field = (1-abs(shift))*lead.astype(float) + abs(shift)*np.roll(lead.astype(float),int(np.sign(shift)),axis=0)
+        delta = rng.uniform(*spec["shift_range"], 6) * rng.choice([-1,1],6)
+        actual = np.exp(-.5*((np.arange(12)-mu[:,None]-delta[:,None])/sigma[:,None])**2)
+        atoms, C = _make_coherent_emissions(rng, field, actual, len(run), spec)
+        power[run] = (np.einsum("nrt,er,rf->neft", A[run], field, actual)
+                      + np.einsum("nkt,kef->neft", C, atoms))
 
     b_static = rng.normal(0.0, 0.7 * spec["broadband_epoch"], size=(1, 16, 1, 1))
     b_epoch = rng.normal(0.0, spec["broadband_epoch"], size=(N, 16, 1, 1))

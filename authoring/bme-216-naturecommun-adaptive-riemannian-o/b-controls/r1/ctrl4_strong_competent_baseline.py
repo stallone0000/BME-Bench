@@ -95,8 +95,7 @@ class LiteLNCCLoss(nn.Module):
         k = torch.arange(-r, r + 1, device=x.device, dtype=x.dtype)
         w = torch.exp(-0.5 * (k / sigma) ** 2)
         w = w / w.sum()
-        y = x.permute(3, 0, 1, 2).unsqueeze(0)  # [1, 3, d, h, w]
-        w3 = w.view(1, 1, -1)
+        y = x.permute(3, 0, 1, 2).unsqueeze(0)
         for axis in range(3):
             sh = [1, 1, 1, 1, 1]
             sh[2 + axis] = 2 * r + 1
@@ -111,30 +110,24 @@ class LiteLNCCLoss(nn.Module):
         out = tracks.new_zeros((2, D, 2))
         if tracks.shape[1] == 0:
             return out
-        # Evaluate current field at native bead p (scaled to current grid)
         for c in (0, 1):
             p = tracks[c, :, :3]
             r = tracks[c, :, 3:]
             p_cur = p / float(scale)
             u_nat = self._trilin(field, p_cur) * float(scale)
-            # Residual xy and z
             res_xy = r[:, :2] - (p[:, :2] + u_nat[:, :2])
             res_z = r[:, 2] - (p[:, 2] + u_nat[:, 2])
-            # Reject obvious z outliers
-            z_ok = res_z.abs() < (2.5 if scale == 4 else 1.2)
+            z_ok = res_z.abs() < (2.5 if scale == 4 else 1.0)
             q_z = r[:, 2].clamp(0.0, float(D - 1))
-            # Linear interpolation weights onto z=0..D-1
             z0 = torch.floor(q_z).long().clamp(0, D - 1)
             z1 = (z0 + 1).clamp_max(D - 1)
-            fz = (q_z - z0.float()).unsqueeze(-1)
-            # Initialize with per-slice median
+            fz = q_z - z0.float()
             est = tracks.new_zeros((D, 2))
             for z in range(D):
                 m = z_ok & ((q_z - z).abs() <= 1.25)
                 if m.any():
                     est[z] = torch.median(res_xy[m], dim=0).values
-            # 6 iterations of Huber IRLS + Tikhonov z-smoothing
-            lam_z = 2.0
+            lam_z = 2.5
             A_reg = torch.zeros((D, D), device=tracks.device, dtype=tracks.dtype)
             idx = torch.arange(D - 1, device=tracks.device)
             A_reg[idx, idx] += lam_z
@@ -142,14 +135,13 @@ class LiteLNCCLoss(nn.Module):
             A_reg[idx, idx + 1] -= lam_z
             A_reg[idx + 1, idx] -= lam_z
             A_reg += 1e-4 * torch.eye(D, device=tracks.device, dtype=tracks.dtype)
-            # Build sparse-like dense W [N, D]
             N = tracks.shape[1]
             W = tracks.new_zeros((N, D))
             arange_n = torch.arange(N, device=tracks.device)
-            W[arange_n, z0] += (1.0 - fz[:, 0])
-            W[arange_n, z1] += fz[:, 0]
+            W[arange_n, z0] += (1.0 - fz)
+            W[arange_n, z1] += fz
             delta = 0.45 if scale == 4 else 0.25
-            for _ in range(8):
+            for _ in range(10):
                 pred = W @ est
                 err = torch.linalg.vector_norm(res_xy - pred, dim=-1)
                 wt = torch.where(err <= delta, torch.ones_like(err), delta / err.clamp_min(1e-6))
@@ -164,32 +156,29 @@ class LiteLNCCLoss(nn.Module):
         if index == 0:
             self._m = torch.zeros_like(field)
             self._v = torch.zeros_like(field)
-        # Smooth gradient isotropically
-        sigma_g = {4: 0.9, 2: 1.1, 1: 1.2}[scale]
+        sigma_g = {4: 1.0, 2: 1.4, 1: 1.8}[scale]
         g = self._gauss3d(gradient, sigma_g)
-        beta1, beta2 = 0.75, 0.95
+        beta1, beta2 = 0.70, 0.90
         self._m = beta1 * self._m + (1.0 - beta1) * g
         self._v = beta2 * self._v + (1.0 - beta2) * (g * g)
         t = index + 1
         m_hat = self._m / (1.0 - beta1 ** t)
         v_hat = self._v / (1.0 - beta2 ** t)
-        lr0 = {4: 0.16, 2: 0.14, 1: 0.10}[scale]
-        lr = lr0 * (0.25 + 0.75 * 0.5 * (1.0 + float(torch.cos(torch.tensor(3.14159265 * index / max(1, count - 1))))))
+        lr0 = {4: 0.08, 2: 0.07, 1: 0.05}[scale]
+        lr = lr0 * (0.20 + 0.80 * 0.5 * (1.0 + float(torch.cos(torch.tensor(3.14159265 * index / max(1, count - 1))))))
         step = -lr * m_hat / (v_hat.sqrt() + 1e-4)
-        # Clip step norm <= 0.60
+        # Smooth update + enforce zero boundary
+        step = self._gauss3d(step, 0.8)
         nrm = torch.linalg.vector_norm(step, dim=-1, keepdim=True).clamp_min(1e-8)
-        step = step * (0.60 / nrm).clamp_max(1.0)
+        step = step * (0.50 / nrm).clamp_max(1.0)
         nxt = field + step
-        # Light isotropic field smoothing
-        nxt = 0.92 * nxt + 0.08 * self._gauss3d(nxt, 0.8)
-        # Clamp outer faces to zero
+        nxt = 0.95 * nxt + 0.05 * self._gauss3d(nxt, 1.0)
         nxt[0] = 0; nxt[-1] = 0
         nxt[:, 0] = 0; nxt[:, -1] = 0
         nxt[:, :, 0] = 0; nxt[:, :, -1] = 0
-        # Re-enforce step norm <= 0.64
         diff = nxt - field
         dn = torch.linalg.vector_norm(diff, dim=-1, keepdim=True).clamp_min(1e-8)
-        nxt = field + diff * (0.64 / dn).clamp_max(1.0)
+        nxt = field + diff * (0.60 / dn).clamp_max(1.0)
         nxt[0] = 0; nxt[-1] = 0
         nxt[:, 0] = 0; nxt[:, -1] = 0
         nxt[:, :, 0] = 0; nxt[:, :, -1] = 0
@@ -204,7 +193,7 @@ class LiteLNCCLoss(nn.Module):
         base = torch.stack((xx, yy, zz), dim=-1) * scale_v - 1.0
         f = field.permute(3, 0, 1, 2).unsqueeze(0)
         inv = -field.clone()
-        for _ in range(12):
+        for _ in range(10):
             grid = (base + inv * scale_v).unsqueeze(0)
             u_at = torch.nn.functional.grid_sample(f, grid, mode="bilinear", padding_mode="border", align_corners=True)[0].permute(1, 2, 3, 0)
             inv = 0.5 * inv - 0.5 * u_at

@@ -36,6 +36,7 @@ for suite,seed in [('dev','17685'),('fresh',(a/'repair-seed').read_text().strip(
 strong=controls['strong_competent_baseline']
 failed=sum(bool(row) for row in misses(strong))
 assert sum(len(row.split())>=2 for row in misses(strong))>=4
+assert [i for i,m in enumerate(misses(strong)) if 'R0 R48' in m]==[1,7,10,11]
 evidence=a/'results'/'repair'
 b=json.loads((evidence/'blind1.json').read_text())
 assert b['counts']=={'total':33,'pass':33,'fail':0}
@@ -74,7 +75,7 @@ The published contract and Role B tests remain byte-for-byte as supplied. The fu
 
 ## Execution
 
-The environment uses the authorized ARM64 base and includes the unmodified GPU compose template. Manual Docker runs requested GPUs with --gpus all. The actual checks used network-disabled, automatically removed GPU containers with two CPUs, two math threads and a 3 GiB memory cap. See repair-run.sh and results/repair/. The public smoke passed with the installed solution. The two Role A suites share the physical generator and differ in seed only. The fresh seed was drawn after calibration and is recorded for replay. No hidden trial was used to train the frozen encoder.
+The environment uses the authorized ARM64 base and includes the unmodified GPU compose template. Manual Docker runs requested GPUs with --gpus all. The actual checks used network-disabled, automatically removed GPU containers with two CPUs, two math threads and a 3 GiB memory cap. See repair-run.sh and results/repair/. The public smoke passed with the installed solution. The Docker image used the required bmebench-a task tag. The two Role A suites share the physical generator and differ in seed only. The fresh seed was drawn after calibration and is recorded for replay. No hidden trial was used to train the frozen encoder.
 """]
 out.append(f"Development seed 17685. Independent seed {(a/'repair-seed').read_text().strip()}.\n")
 out.append("| Run | Reward | Verify s | 600 s / verify | Cgroup peak MiB | CUDA reserved MiB | Max slots | Peak µV |\n|---|---:|---:|---:|---:|---:|---:|---:|")
@@ -120,7 +121,7 @@ for name,d in controls.items():
         out.append(f"| {name} | 0.0 | {fmt(d['pooled'])} | {' / '.join(map(str,d['fails']))} | {sum(bool(row) for row in misses(d))} |")
     else:out.append(f"| {name} | 0.0 | Missing integrated receiver | — | — |")
 out.append("""
-The untouched starter and separate DCT transmitter fail on the receiver call. The integrated static control weights spectral energy and evaluates the receiver without using its features for allocation. The strong control differentiates both client views, computes the exact diagonal of the Gauss–Newton metric including the DFT band term, and performs five progressive pruning stages with warm-started strong-Wolfe L-BFGS and per-row best retention. It uses a physical penalty of 0.36. The supplemental run (feature_priority.log, feature_priority.sh) uses 0.18. All three integrated controls saturate the wire codes and enforce the decoded peak before scoring. The final reference carries compensated values into refinement and targets smaller feature errors. No model trial is implied by these numerical controls.
+The untouched starter and separate DCT transmitter fail on the receiver call. The integrated static control weights spectral energy and evaluates the receiver without using its features for allocation. The strong control differentiates both client views, computes the exact diagonal of the Gauss–Newton metric including the DFT band term, and performs five progressive pruning stages with warm-started strong-Wolfe L-BFGS and per-row best retention. It uses a physical penalty of 0.36. The supplemental run (feature_priority.log, feature_priority.sh) uses 0.18. All three integrated controls saturate the wire codes and enforce the decoded peak before scoring. The strong control missed both feature ceilings for beta rebound, muscle burst, harmonic drive and mixed activity. All four quality ceilings failed for muscle burst. The score reflects numerical quality after a valid decode. These tests do not measure frontier-agent performance.
 
 | Phantom | Dev oracle | Independent oracle | Strong control | Failed caps |
 |---|---|---|---|---|""")

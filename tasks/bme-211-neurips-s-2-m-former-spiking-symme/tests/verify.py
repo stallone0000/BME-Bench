@@ -1,4 +1,4 @@
-"""Independent blind adversarial verifier for bme-211."""
+"""Evaluate contact monitoring and cortical reconstruction."""
 from __future__ import annotations
 
 import hashlib
@@ -28,7 +28,7 @@ EXPECTED_RECEIVE_SHA256 = "d2ea4040bd99458d4901b5110fbfae20da4c3e0ffd4cdf0b7a9a5
 
 PROBE_TIMEOUT_SEC = 90.0
 SCORED_TIMEOUT_SEC = 480.0
-MAX_RSS_MIB = 3072.0
+MAX_RSS_MIB = 1536.0
 MAX_SERIAL_OVERHEAD = 4096
 MEAN_TOL = 1e-8
 REPEAT_TOL = 1e-10
@@ -63,11 +63,12 @@ def _run_receiver_subprocess(work_dir: Path, timeout_sec: float) -> dict:
     env["PYTHONDONTWRITEBYTECODE"] = "1"
 
     t0 = time.monotonic()
+    errors = tempfile.TemporaryFile()
     proc = subprocess.Popen(
         [sys.executable, str(WORKSPACE / "receive.py"), str(work_dir)],
         cwd=str(WORKSPACE),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        stderr=errors,
         env=env,
         start_new_session=True,
     )
@@ -75,8 +76,6 @@ def _run_receiver_subprocess(work_dir: Path, timeout_sec: float) -> dict:
     timed_out = False
     rss_kib = 0
     returncode = -1
-    stdout_bytes = b""
-    stderr_bytes = b""
 
     # Poll with wait4(WNOHANG) so we capture child ru_maxrss AND enforce timeout cleanly
     deadline = t0 + timeout_sec
@@ -103,15 +102,10 @@ def _run_receiver_subprocess(work_dir: Path, timeout_sec: float) -> dict:
             break
         time.sleep(0.05)
 
-    try:
-        stdout_bytes = proc.stdout.read() if proc.stdout else b""
-        stderr_bytes = proc.stderr.read() if proc.stderr else b""
-    finally:
-        if proc.stdout:
-            proc.stdout.close()
-        if proc.stderr:
-            proc.stderr.close()
-
+    proc.returncode = returncode
+    with errors:
+        errors.seek(max(0,errors.tell()-6000))
+        stderr_bytes = errors.read()
     elapsed = time.monotonic() - t0
     rss_mib = rss_kib / 1024.0  # Linux ru_maxrss is in KiB
     return dict(
@@ -120,7 +114,6 @@ def _run_receiver_subprocess(work_dir: Path, timeout_sec: float) -> dict:
         returncode=returncode,
         elapsed_sec=elapsed,
         rss_mib=rss_mib,
-        stdout=stdout_bytes.decode("utf-8", errors="replace")[-1000:],
         stderr=stderr_bytes.decode("utf-8", errors="replace")[-1500:],
     )
 
@@ -176,9 +169,9 @@ def _check_repeat_determinism(
 ) -> tuple[bool, dict]:
     d_mean = float(np.max(np.abs(m1 - m2)))
     d_health = float(np.max(np.abs(h1 - h2)))
-    # Optimal permutation match across the 8 paths using L_inf cost matrix
+    # Existence of a permutation meeting the elementwise tolerance.
     cost = np.max(np.abs(p1[:, None, :, :] - p2[None, :, :, :]), axis=(2, 3))
-    row_ind, col_ind = linear_sum_assignment(cost)
+    row_ind, col_ind = linear_sum_assignment(cost > REPEAT_TOL)
     d_paths = float(np.max(cost[row_ind, col_ind]))
     ok = (d_mean <= REPEAT_TOL) and (d_health <= REPEAT_TOL) and (d_paths <= REPEAT_TOL)
     return ok, dict(max_diff_mean=d_mean, max_diff_healthy=d_health, max_diff_paths=d_paths)
@@ -198,8 +191,16 @@ def _score_recording(
     faulty = ~intact
     W = float(np.mean((1.0 - healthy[intact]) ** 2))
     D = float(np.mean((healthy[faulty]) ** 2))
-    F_loss = 0.75 * W + 0.25 * D
-    M_loss = 0.25 * W + 0.75 * D
+    # Fault onset on observation clock. Consecutive nonzero states form one episode.
+    onset = np.zeros_like(faulty)
+    onset[1:] = intact[:-1] & faulty[1:]
+    t = np.arange(len(S))[:, None]
+    last = np.maximum.accumulate(np.where(onset, t, -6), axis=0)
+    recent = faulty & (t - last < 6)
+    assert recent.any()
+    early = float(np.mean(healthy[recent] ** 2))
+    F_loss = 0.85 * W + 0.15 * D
+    M_loss = 0.5 * D + 0.5 * early
 
     N = len(X)
     crop = slice(64, N - 64)
@@ -258,8 +259,8 @@ def main() -> int:
     circ_ok = False
     circ_detail = ""
     if circuit_path.is_file():
-        ref_prefix = _extract_frozen_prefix(frozen_ref_path.read_text(encoding="utf-8"))
-        cand_text = circuit_path.read_text(encoding="utf-8")
+        ref_prefix = _extract_frozen_prefix(frozen_ref_path.read_bytes().decode("utf-8"))
+        cand_text = circuit_path.read_bytes().decode("utf-8")
         cand_prefix = _extract_frozen_prefix(cand_text)
         if ref_prefix is not None and cand_prefix == ref_prefix:
             suffix = cand_text[len(cand_prefix):]
@@ -337,8 +338,8 @@ def main() -> int:
         scored_dir.mkdir()
         scored_items = build_scored_suite()
         scored_paths = {}
-        for rec_id, reg, rec, tr in scored_items:
-            p = scored_dir / f"{rec_id}.npz"
+        for seq, (rec_id, reg, rec, tr) in enumerate(scored_items):
+            p = scored_dir / f"record_{seq:03d}.npz"
             np.savez(p, **rec)
             scored_paths[rec_id] = (p, reg, rec["montage"], tr)
 
@@ -405,7 +406,7 @@ def main() -> int:
                         fam_name,
                         f"{reg}_{m}",
                         ok,
-                        f"{val:.6f} <= {ceil:.6f} (headroom {headroom * 100:.2f}%)",
+                        f"{val:.6f} {'<=' if ok else '>'} {ceil:.6f} (headroom {headroom * 100:.2f}%)",
                         dict(value=val, ceiling=ceil, headroom_pct=round(headroom * 100.0, 3)),
                     )
             else:
@@ -430,7 +431,7 @@ def main() -> int:
                     "pooled_sla",
                     f"pooled_{m}",
                     ok,
-                    f"{val:.6f} <= {ceil:.6f} (headroom {headroom * 100:.2f}%)",
+                    f"{val:.6f} {'<=' if ok else '>'} {ceil:.6f} (headroom {headroom * 100:.2f}%)",
                     dict(value=val, ceiling=ceil, headroom_pct=round(headroom * 100.0, 3)),
                 )
         else:

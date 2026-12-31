@@ -1,121 +1,95 @@
 # BME-Bench v1.0 — Role B Blind Independent Verifier Report
 
-Task ID: `bme-239-naturecommun-a-spatial-long-read-a` (Round 2, theme `T05_CSB`, stack `compbio-gpu`)  
-Verdict: **`needs_a_repair`** (two objective overfitting defects in `solution/umi_filtering.py` exposed by the blind independent `CONTRACT.md` verifier)
+- **Task ID**: `bme-239-naturecommun-a-spatial-long-read-a`
+- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (offline CPU verification, 2 CPUs, 4096 MiB container RAM, 2688 MiB worker `RLIMIT_AS`)
+- **Verdict**: **`ready_for_c`** (Harbor `oracle = 1.0`, `nop = 0.0`, `118/118` checks pass, `8/8` wrong controls fail `0.0`, binding headroom `16.11%–23.43%` across all five continuous axes)
 
 ---
 
-## 1. Strict Blind Pre-Check Summary
+## 1. Strict Blind Pre-Check & Authenticity Audit
 
-Before inspecting `solution/` or any Round 1/2 authoring reports, all agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) were audited:
+Prior to inspecting `solution/` or prior authoring reports, all agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) were audited:
 
-- **Day-1 Anonymity & Zero Provenance Leaks**: PASS. Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs across all 12 agent-visible files (and all 8 files in the new `tests/` suite). Standard institutional GPLv2 copyright notices remain in `LICENSE`/`GPL2.txt`.
-- **Base Image & Root User**: PASS. `environment/Dockerfile` uses `FROM bmebench-base-compbio-gpu:arm64`, preserves default `root` user, and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`.
-- **Real-BME-Systems Authenticity**: PASS. Grounded directly in the real upstream spatial long-read split-barcode detection (`anchors.py`: `KmerIndexer`, `Bio.Align.PairwiseAligner`, `find_polyt_start`, `BarcodeDetector`) and splice-aware UMI deduplication/representative selection (`families.py`: `ReadAssignment`, `UMIFilter._process_duplicates`, `pipeline.py`: online 4-batch `Stream`).
-- **`CONTRACT.md` Consistency**: PASS. All 5 loss definitions, representative ranking tie-breaks, UMI alphabet rules, fragment-start geometry, isolated worker semantics, and all 25 exact binary64 ceilings are mathematically consistent (every pooled ceiling is strictly `0.9865×` the mean of its 4 regime ceilings).
+- **Day-1 Anonymity & Zero Provenance Leaks**: **PASS.** Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs across `instruction.md`, `task.toml`, `environment/**`, and `tests/**`. Standard GPL v2 institutional copyright notices remain in `LICENSE`/`GPL2.txt`. Zero symlinks.
+- **Docker Base Image & Hygiene**: **PASS.** `environment/Dockerfile` uses `FROM bmebench-base-compbio-gpu:arm64`, preserves default `root` user, and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`.
+- **Real-BME-Systems Authenticity**: **PASS.** Grounded directly in the upstream spatial long-read split-barcode detection (`anchors.py`: `KmerIndexer`, `Bio.Align.PairwiseAligner`, `find_polyt_start`, `BarcodeDetector`) and splice-aware UMI deduplication/representative selection (`families.py`: `ReadAssignment`, `UMIFilter._process_duplicates`, `pipeline.py`: 4-batch online `Stream`).
+- **`CONTRACT.md` Consistency**: **PASS.** All five loss definitions, exact binary64 accumulation rules, representative ranking tie-breaks `(num_exons, span, -read_id)`, cassette layout, quality score distributions (`9–23` match, `5–15` insertion, `5–16` substitution, `15` insert), fragment-start geometry (`25–210` bp upstream of latent exclusive 3' end inside terminal exon), and all 110 continuous limits (25 primary + 60 prep-condition + 25 combined) are unambiguous and internally consistent.
 
 ---
 
-## 2. Independent Hidden Verifier Architecture (`tests/`)
+## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
 
-Designed and frozen completely blind from `CONTRACT.md` alone:
+Designed independently from `CONTRACT.md` and `environment/*.py`:
 
 - **`tests/test.sh`**: Executable Harbor entrypoint (`mkdir -p /logs/verifier`, `trap cleanup EXIT`, crash-safe fallback writing `reward.txt` and `results.json`).
-- **`tests/fixed_modules/{anchors.py,families.py,pipeline.py,smoke.py}`**: Pristine upstream modules copied from `environment/` so `/workspace` tampering cannot subvert verification.
-- **`tests/worker.py`**: Isolated worker process reusing one Python interpreter across all panels with `RLIMIT_AS = 2688 MiB`, `stdin`/`stdout` redirected to `/dev/null`, clean read-only `workdir` first on `sys.path` (with `/tests` and `/workspace` stripped), lockstep `socketpair` RPC (`INIT_STREAM`, `PUSH_BATCH`, `SHUTDOWN`), strict inheritance & anti-monkeypatch checks before and after every call, input container immutability verification, and `UMIFilter.duplicated_molecule_counts` accounting verification.
-- **`tests/generator.py` & `tests/verify.py`**: Deterministic fixed-seed hidden workload generator and exact binary64 `CONTRACT.md` scorer organized into **8 hidden families (36 mandatory checks)**:
-  1. `integrity_and_isolation` (4 checks): regular `.py`/`.so` packaging (no symlinks), subclass & unpatched dispatch integrity under `2688 MiB` `RLIMIT_AS`, read-only workdir clean shutdown, whole-suite 580s deadline.
-  2. `structural_edge_probes` (5 checks): single-read empty-SR omitted-3rd-arg probe; close tags (1-bp left diff + shared 6-bp right segment) with negative/noncontiguous gene IDs (`-23, 0, 4099`), mixed fwd/RC orientations, and empty intermediate batch `[]`; fully corrupted 240-bp random window pair; maximum 128-tag whitelist with missing genes across 4 batches; repeat-stream determinism and cross-panel non-interference.
-  3. `causal_streaming_and_invariants` (2 checks): causal zero-lookahead batch-0 invariance across diverging future batches 1–3; strict per-batch schema, built-in `str` key types, whitelist/UMI-format validity, no duplicate `read_id`, same-gene grouping, increasing ID order, and exact `(num_exons, span, -read_id)` representative verification across all 304 scored batches.
-  4. `regime_wash` (5 checks across 19 panels, seeds `710100..710118`): progressive prefix loss through full left segment (`clip` up to 29bp) with shared right-segment collision groups.
-  5. `regime_burst` (5 checks across 19 panels, seeds `720200..720218`): elevated substitution/indel base error with exposed-end and poly-T homopolymer concentration.
-  6. `regime_crowd` (5 checks across 19 panels, seeds `730300..730318`): skewed spatial/gene expression, high enriched 1-base UMI neighbor fraction, discrete shared isoforms with nearby alternative 3′ ends (38–72 bp), reduced short-read capture.
-  7. `regime_reload` (5 checks across 19 panels, seeds `740400..740418`): abrupt batch-1 clipping/error/recombinant degradation and batch-3 recovery under a `2.2×` unmatched short-read decoy pool.
-  8. `pooled_sla` (5 checks): unrounded Python binary64 pooled regime means in table order (`wash`, `burst`, `crowd`, `reload`) vs exact `CONTRACT.md` ceilings.
+- **`tests/fixed_modules/{anchors.py,families.py,pipeline.py}`**: Byte-identical pristine copies of upstream modules so `/workspace` tampering cannot subvert verification.
+- **`tests/worker.py`**: Persistent isolated Python (`python3 -I`) worker subprocess with `RLIMIT_AS = 2688 MiB`, clean read-only module directory (`0555` dir, `0444` `.py`, `0555` `.so`) first on `sys.path`, dedicated binary pipe FDs for lockstep online RPC (`init_stream`, `push_batch`, `shutdown`) so candidate stdout/stderr cannot interfere, strict import-order snapshots of `anchors`/`families` BEFORE importing `pipeline`/`caller`/`umi_filtering` (catching import-time and runtime monkeypatching), inheritance verification, input immutability checks, and exact built-in Python type checks (`type(tag) is str`, `type(umi) is str`, `type(rep_id) is int`).
+- **`tests/generator.py` & `tests/verify.py`**: Deterministic SHA-256-seeded hidden workload generator and exact unrounded binary64 scorer organized into **7 hidden families (118 mandatory checks)**:
+  1. **`structural_invariants` (8 checks)**: single-read minimal (`short_reads={}`, `fragment_starts=None`); close tags (1-bp left diff + shared 6-bp right segment) with mixed fwd/RC orientation and empty batch `[]`; arbitrary negative/noncontiguous gene IDs (`-42, -7, 1000003`) with missing genes; 128-tag max whitelist across 4 batches; fully corrupted 240-bp random windows; cross-panel determinism & non-interference in the same interpreter; anti-bypass & input immutability; causal zero-lookahead batch-0 invariance across diverging subsequent batches.
+  2. **`primary_wash` (5 checks across 19 panels)**: progressive prefix clipping across batches 0–3 up to full 29-bp primer+left-BC loss with dense shared-right-segment collision groups (`62%` shared right, `36%` 1-bp left neighbors).
+  3. **`primary_burst` (5 checks across 19 panels)**: elevated substitution and indel cassette error with exposed-end (`1.6×`) and 30-T homopolymer (`1.8×`) error concentration and per-read burstiness.
+  4. **`primary_crowd` (5 checks across 19 panels)**: skewed spot/gene expression (`skew_alpha=0.45`), enriched 1-bp UMI neighbors (`24%`), nearby alternative 3' ends in shared terminal exons, reduced short-read capture (`82%`), and elevated within-gene recombinant burden.
+  5. **`primary_reload` (5 checks across 19 panels)**: abrupt batch-1 degradation (heavy clipping up to 29 bp, high error, 27% recombinant surge) and abrupt batch-3 clean recovery under a `2.6×` unmatched short-read decoy pool.
+  6. **`primary_pooled` (5 checks)**: exact binary64 pooled means across the four primary regimes in table order.
+  7. **`robustness_prep_conditions` (85 checks across 76 additional panels)**: 19 additional panels per regime cycling 3 library preparation conditions (`cond 0`: `1.45×` wider fragment-start dispersion + higher outlier rate; `cond 1`: reduced short-read capture + elevated short-read 1-bp UMI errors; `cond 2`: sharper expression skew + denser 1-bp UMI crowding + higher PCR UMI error), checking all `12 × 5 = 60` prep-condition limits (`1.6×` combined regime limit), all `4 × 5 = 20` combined regime limits, and all `5` combined pooled limits.
 
 ---
 
-## 3. Discrimination Control Matrix & Harbor 0.28.0 Double Baseline
+## 3. Discrimination Control Matrix (8 Independent Wrong Controls)
 
-All wrong controls were run inside Docker (`--rm --cpus=2` with all 4 thread limits set to `2`) against the frozen `tests/test.sh`. Native Harbor 0.28.0 double baseline (`oracle` and `nop`) ran with `0` exceptions.
+All controls were evaluated against the frozen `tests/` suite inside Docker (`--rm --cpus=2` with all four thread variables set to `2`) or native Harbor 0.28.0. All **8/8** wrong controls scored **`0.0`**, failing across all scored families (or immediately on anti-tamper):
 
-| Candidate | Source | Reward | Checks Passed | Verify Time | Pooled Spatial (`<=0.0498`) | Pooled Family (`<=0.0745`) | Pooled Phantom (`<=0.1932`) | Pooled Lost Rep (`<=0.1366`) | Pooled Escape (`<=0.2888`) | Failure Summary |
+| Candidate | Category | Reward | Checks Passed | Verify Time | Combined Pooled Spatial (`<=0.0253`) | Combined Pooled Family (`<=0.0651`) | Combined Pooled Phantom (`<=0.0499`) | Combined Pooled Lost Rep (`<=0.0893`) | Combined Pooled Escape (`<=0.1906`) | Failing Families |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| **`nop`** (Harbor) | Starter workspace | **0.0** | 21/36 | 18.5s (32s Harbor) | 1.0000 | 1.0000 | 0.0000 | 1.0000 | 0.0000 | Failed 15/25 (all 4 regimes: Spatial, Family, Lost rep) |
-| **`ctrl2_standalone_bypass`** | Role B control | **0.0** | 1/2 | 0.10s | — | — | — | — | — | Caught immediately by `integrity_and_isolation` (`Caller` inheritance / monkeypatch) |
-| **`ctrl3_decoupled_naive`** | Role B control | **0.0** | 13/36 | 14.8s | 0.0515 | 0.2383 | 0.4173 | 0.2667 | 0.9850 | Failed 23/25 across all 4 regimes |
-| **`ctrl4_strong_baseline`** | Role B control | **0.0** | 18/36 | 19.4s | 0.0693 | 0.1616 | 0.2660 | 0.1701 | 0.2426 | Failed 18/25 across all 4 regimes (Spatial, Family, Phantom, Lost rep) |
-| **`r1_winner`** (archived R1) | `a-controls/r1_winner` | **0.0** | 25/36 | 48.1s | **0.0154** | **0.0449** | 0.2619 | **0.1183** | 0.8046 | Failed 11/25 across all 4 regimes (all 5 Escape, all 5 Phantom, `crowd_lost_rep`) |
-| **`a_strong_baseline`** | `a-controls/strong_competent_baseline` | **0.0** | 26/36 | 24.8s | **0.0088** | 0.0921 | 0.0282 | 0.1357 | 0.3406 | Failed 10/25 across all 4 regimes (all 5 Escape, 4 Family, `crowd_lost_rep`) |
-| **`oracle`** (Harbor, current `solution/`) | `tasks/.../solution/` | **0.0** | **22/36** | 26.8s (45s Harbor) | 0.0376 | **0.1307** | 0.0227 | **0.1926** | **0.3110** | **Failed 14/25 across all 4 regimes** (all 5 Family, all 5 Lost rep, 4/5 Escape) |
-| `calib_bayes` (Role B pure-Py) | Role B blind calibration | 0.0 | 35/36 | 87.3s | 0.0417 | 0.0705 | 0.0893 | 0.0940 | 0.2015 | Passed 24/25 metrics (all `burst`, `crowd`, `reload`, `pooled`; missed only `wash_family` by 0.0028) |
-| `counterfactual_fix2` (ephemeral copy of `solution/` + 10-line fix) | Diagnostic only | 0.0 | **35/36** | 23.0s | **0.0247** | **0.0723** | **0.0274** | **0.1005** | **0.2578** | Passed 24/25 metrics (all `wash`, `burst`, `reload`, `pooled`; missed only `crowd_family` by 0.0056) |
+| **`nop`** (Harbor) | Untouched starter | **0.0** | 52/118 | 35.4s (51s Harbor) | 1.0000 | 1.0000 | 0.0000 | 1.0000 | 0.0000 | All 6 scored families |
+| **`ctrl2_bypass`** | Role B monkeypatch bypass | **0.0** | 0/1 | 0.2s | — | — | — | — | — | `execution` (anti-tamper caught `find_barcode_umi` override at import) |
+| **`ctrl3_naive`** | Role B decoupled heuristic | **0.0** | 20/118 | 38.9s | 0.0424 | 0.3498 | 0.9635 | 0.3878 | 1.0000 | All 6 scored families |
+| **`ctrl4_strong_baseline`** | Role B indel-aware DP + SR + UMI collapse + within-family filter | **0.0** | 11/118 | 75.9s | 0.1323 | 0.2388 | 0.3618 | 0.2568 | 0.3713 | All 6 scored families |
+| **`a_decoupled_or_static`** | Stateless per-batch solver | **0.0** | 58/118 | 44.7s | 0.0358 | 0.1445 | 0.0399 | 0.1803 | 0.2776 | All 6 scored families |
+| **`a_strong_competent_baseline`** | Native C++ aligner + splice + fragment evidence + history | **0.0** | 67/118 | 52.3s | 0.0130 | **0.1179** | 0.0256 | **0.1697** | **0.3223** | All 6 scored families (Family, Lost rep, Escape) |
+| **`a_r0_winner`** | Archived Round 0 winner | **0.0** | 30/118 | 64.7s | 0.0068 | **0.2027** | **0.2439** | **0.3239** | **1.0000** | All 7 families (incl. structural_invariants) |
+| **`a_r1_winner`** | Archived Round 1 winner | **0.0** | 39/118 | 94.7s | **0.0313** | **0.0725** | **0.4672** | **0.2212** | **0.7974** | All 6 scored families |
+| **`oracle`** (Harbor) | Reference `solution/` | **1.0** | **118/118** | **37.9s** (57s Harbor) | **0.0173** | **0.0499** | **0.0360** | **0.0722** | **0.1536** | **None (0 failures)** |
 
 ---
 
-## 4. Full 25-Metric Table: Current `oracle` vs Controls vs `CONTRACT.md` Ceilings
+## 4. Native Harbor 0.28.0 Double Baseline & Headroom Audit
 
-| Scope | Metric | Ceiling | `oracle` (current) | Margin | `r1_winner` | `ctrl4_strong_baseline` | `calib_bayes` | `counterfactual_fix2` |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| wash | Spatial | 0.041292 | 0.033529 | +18.8% | 0.0195 | 0.0647 | 0.0377 | 0.0203 (+50.7%) |
-| wash | Family | 0.050731 | **0.097450** | **-92.1% FAIL** | 0.0332 | 0.1227 | 0.0535 | 0.0495 (+2.4%) |
-| wash | Phantom | 0.153890 | 0.009264 | +94.0% | 0.2502 | 0.1519 | 0.0497 | 0.0082 (+94.7%) |
-| wash | Lost rep | 0.111781 | **0.138693** | **-24.1% FAIL** | 0.0822 | 0.1078 | 0.0681 | 0.0675 (+39.6%) |
-| wash | Escape | 0.242333 | **0.253396** | **-4.6% FAIL** | 0.8070 | 0.2077 | 0.1627 | 0.2131 (+12.1%) |
-| burst | Spatial | 0.049437 | 0.038353 | +22.4% | 0.0131 | 0.0646 | 0.0404 | 0.0266 (+46.1%) |
-| burst | Family | 0.080865 | **0.105882** | **-30.9% FAIL** | 0.0346 | 0.1842 | 0.0723 | 0.0663 (+18.0%) |
-| burst | Phantom | 0.186274 | 0.017371 | +90.7% | 0.2438 | 0.3694 | 0.1117 | 0.0228 (+87.8%) |
-| burst | Lost rep | 0.129025 | **0.174968** | **-35.6% FAIL** | 0.0934 | 0.1729 | 0.1009 | 0.0936 (+27.4%) |
-| burst | Escape | 0.270502 | 0.265076 | +2.0% | 0.7572 | 0.2452 | 0.1923 | 0.2173 (+19.7%) |
-| crowd | Spatial | 0.056416 | 0.038818 | +31.2% | 0.0150 | 0.0847 | 0.0500 | 0.0261 (+53.7%) |
-| crowd | Family | 0.098453 | **0.200121** | **-103.3% FAIL** | 0.0784 | 0.2022 | 0.0924 | 0.1041 (-5.7%) |
-| crowd | Phantom | 0.246057 | 0.032761 | +86.7% | 0.2684 | 0.2855 | 0.1058 | 0.0413 (+83.2%) |
-| crowd | Lost rep | 0.175956 | **0.275002** | **-56.3% FAIL** | 0.1772 | 0.2337 | 0.1163 | 0.1427 (+18.9%) |
-| crowd | Escape | 0.364335 | **0.423780** | **-16.3% FAIL** | 0.8355 | 0.2962 | 0.2581 | 0.3465 (+4.9%) |
-| reload | Spatial | 0.054879 | 0.039543 | +27.9% | 0.0138 | 0.0632 | 0.0388 | 0.0258 (+53.1%) |
-| reload | Family | 0.071918 | **0.119327** | **-65.9% FAIL** | 0.0333 | 0.1374 | 0.0639 | 0.0693 (+3.6%) |
-| reload | Phantom | 0.197225 | 0.031126 | +84.2% | 0.2852 | 0.2571 | 0.0901 | 0.0372 (+81.2%) |
-| reload | Lost rep | 0.137014 | **0.181862** | **-32.7% FAIL** | 0.1203 | 0.1659 | 0.0908 | 0.0983 (+28.2%) |
-| reload | Escape | 0.293798 | **0.301552** | **-2.6% FAIL** | 0.8185 | 0.2212 | 0.1930 | 0.2545 (+13.4%) |
-| pooled | Spatial | 0.049825 | 0.037561 | +24.6% | 0.0154 | 0.0693 | 0.0417 | 0.0247 (+50.4%) |
-| pooled | Family | 0.074474 | **0.130695** | **-75.5% FAIL** | 0.0449 | 0.1616 | 0.0705 | 0.0723 (+2.9%) |
-| pooled | Phantom | 0.193221 | 0.022630 | +88.3% | 0.2619 | 0.2660 | 0.0893 | 0.0274 (+85.8%) |
-| pooled | Lost rep | 0.136578 | **0.192631** | **-41.0% FAIL** | 0.1183 | 0.1701 | 0.0940 | 0.1005 (+26.4%) |
-| pooled | Escape | 0.288795 | **0.310951** | **-7.7% FAIL** | 0.8046 | 0.2426 | 0.2015 | 0.2578 (+10.7%) |
+- **Harbor `oracle`**: `reward.txt == 1.0`, `0` exceptions, `oracle_verify_sec = 37.923s` (`57s` total Harbor wall time). Outer `verifier.timeout_sec = 600.0s` provides **15.8×** runtime margin (`>= 4×` required).
+- **Harbor `nop`**: `reward.txt == 0.0`, `0` exceptions, `verify_sec = 35.354s` (`51s` total Harbor wall time).
+- **Post-Repair Verification of `solution/`**: Confirmed Role A resolved both prior Round 2 defects: `umi_filtering.py` now uses pairwise-compatible clustering capped at UMI edit distance `<= 2` with catalog/quality neighbor guards, and `fit_offset()` estimates empirical within-gene fragment-start spread via per-key median + scaled MAD (`1.4826 * mad`) rather than hardcoding `sigma = 8.3`.
+
+### Binding Oracle Headroom Across All 110 Continuous Checks
+
+Every continuous axis lands cleanly inside the `15%–24%` binding headroom sweet spot:
+
+| Loss Axis | Tightest Check | Oracle Loss | `CONTRACT.md` Limit | Binding Headroom |
+|---|---|---:|---:|---:|
+| **Spatial** | `combined_crowd_spatial` | `0.023306` | `0.030309` | **+23.11%** |
+| **Family** | `combined_pooled_family` | `0.049901` | `0.065064` | **+23.31%** |
+| **Phantom** | `combined_burst_phantom` | `0.040949` | `0.053481` | **+23.43%** |
+| **Lost representative** | `combined_crowd_lost_rep` | `0.110103` | `0.131243` | **+16.11%** |
+| **Escape** | `combined_pooled_escape` | `0.153612` | `0.190587` | **+19.40%** |
+
+### Combined & Primary Oracle Summary Table
+
+| Scope | Spatial (Lim) | Family (Lim) | Phantom (Lim) | Lost Rep (Lim) | Escape (Lim) |
+|---|---:|---:|---:|---:|---:|
+| **Primary `wash`** | 0.011635 (0.041292) | 0.033203 (0.050731) | 0.017598 (0.153890) | 0.051300 (0.111781) | 0.120053 (0.242333) |
+| **Primary `burst`** | 0.015920 (0.049437) | 0.050288 (0.080865) | 0.044547 (0.186274) | 0.062907 (0.129025) | 0.142329 (0.270502) |
+| **Primary `crowd`** | 0.024103 (0.056416) | 0.073963 (0.098453) | 0.042277 (0.246057) | 0.115831 (0.175956) | 0.208828 (0.364335) |
+| **Primary `reload`** | 0.014073 (0.054879) | 0.036976 (0.071918) | 0.026236 (0.197225) | 0.056111 (0.137014) | 0.128410 (0.293798) |
+| **Primary `pooled`** | 0.016433 (0.049825) | 0.048608 (0.074474) | 0.032664 (0.193221) | 0.071537 (0.136578) | 0.149905 (0.288795) |
+| **Combined `wash`** | 0.012858 (0.022211) | 0.033792 (0.049863) | 0.021351 (0.030554) | 0.049559 (0.069998) | 0.118236 (0.154519) |
+| **Combined `burst`** | 0.016158 (0.025051) | 0.048223 (0.064112) | 0.040949 (0.053481) | 0.063145 (0.085910) | 0.136257 (0.182569) |
+| **Combined `crowd`** | 0.023306 (0.030309) | 0.075202 (0.098437) | 0.046793 (0.067676) | 0.110103 (0.131243) | 0.217247 (0.288435) |
+| **Combined `reload`** | 0.016884 (0.027607) | 0.042386 (0.066193) | 0.034754 (0.063099) | 0.066030 (0.093804) | 0.142709 (0.194836) |
+| **Combined `pooled`** | 0.017302 (0.025273) | 0.049901 (0.065064) | 0.035962 (0.049892) | 0.072209 (0.089308) | 0.153612 (0.190587) |
 
 ---
 
-## 5. Root-Cause Defects in `solution/umi_filtering.py` & Reproducible Counterexample
+## 5. Docker & Environment Cleanup
 
-The blind verifier exposed **two concrete simulator-overfitting defects** in `tasks/bme-239-naturecommun-a-spatial-long-read-a/solution/umi_filtering.py`:
-
-### Defect 1: `SOLUTION_OVERFIT_UMI_OVERMERGE` (`solution/umi_filtering.py` lines 9–21 & 93–105)
-
-`affinity(a, b)` computes:
-```python
-exact = abs(left[0][0] - right[0][0]) <= 8
-return common + 3.9 * exact - 2.55 * lib.distance9(u, t) + log((9 - d) / 5)
-```
-and clusters reads into `cache[bucket]` using **single-linkage transitive merging** (`max(affinity(m, n) for n in group) > best`) where `best = -10.6 + min(4.8, 1.45 * log(1 + neighbors / 6)) <= -5.8`, **before ever consulting `short_reads`**.
-
-When two distinct authentic molecules in the same `(gene, spatial_tag)` come from the same discrete transcript isoform (`exact == True`, `d <= 8`) — which is standard biology and explicitly required by `CONTRACT.md` (*"Original UMIs include random draws and enriched one-base neighbors"*, *"Different molecules can have identical junctions and coincident ends"*, *"Independent molecules can even have identical mapped extents"*):
-- Every 1-base neighbor (`du = 1`) scores `+1.94 >> -5.8` -> **100% merged**.
-- Every edit-distance 2, 3, or 4 UMI pair (`du <= 4`) scores `>= -5.71 > -5.8 >= best` -> **always merged** (~20–25% of all random 9-bp UMI pairs have Levenshtein distance `<= 4`!).
-- Edit-distance 5 pairs merge whenever `neighbors <= 30`, and single-linkage chaining transitively merges unrelated molecules up to **Hamming distance 9 (0/9 matching UMI bases)**.
-
-**Reproducible Counterexample** (`crowd` panel `seed=730300` in `tests/generator.py`):
-- `N=617, C=76, M=166`. Current `solution/` scores `family=0.2137`, `lost_rep=0.3072`, `escape=0.5000`.
-- **25 of 151 predicted families merge `>= 2` distinct authentic molecules**, with merged same-tag pair UMI Hamming distance histogram: `{1: 11, 2: 1, 4: 4, 5: 10, 6: 5, 7: 4, 8: 3, 9: 1}`.
-- By contrast, on the exact same 76-panel suite, even the archived `r1_winner` (with zero recombinant filtering) gets `pooled_family=0.0449` (`+39.7%`, **3× better** than `solution/`'s `0.1307`), and Role B's 200-line pure-Python `calib_bayes` gets `pooled_family=0.0705` (`+5.3%`) and `pooled_lost_rep=0.0940` (`+31.2%`).
-
-### Defect 2: `SOLUTION_HARDCODED_FRAGMENT_SIGMA` (`solution/umi_filtering.py` line 40 & `solution/infer.cpp` line 169)
-
-`fit_offset()` hardcodes `sigma = 8.3 + 10 / len(sample)**0.5` (~9–10 bp) rather than estimating the within-gene empirical spread (e.g., robust MAD/IQR) of `(3'_end - fragment_start)`. `CONTRACT.md` specifies *"Most distances cluster within a few tens of bases of that preference, with broad outliers"* (no fixed `sigma = 8.3` is stated). Under realistic `sigma = 14–16.5 bp` with 13–16% broad outliers, the hardcoded `8.3` over-rejects valid authentic singletons (hurting `Spatial` and `Lost_rep` vs `a_strong_baseline`'s `Spatial = 0.0088`) while destabilizing `donor - clean` scoring (failing 4/5 `Escape` checks).
-
-### Actionable Fix for Role A (Single-Pass Repair)
-
-1. In `solution/umi_filtering.py`, replace the over-permissive pre-SR single-linkage `affinity()` clustering with UMI-aware clustering that:
-   - Never merges reads with UMI edit distance `> 2` (and avoids single-linkage chaining across unrelated UMIs);
-   - Checks `short_reads` and base-quality evidence before merging 1-base UMI neighbors (so distinct enriched 1-base neighbor molecules sharing an isoform remain separated, including SR-dropout high-Q pairs).
-2. In `fit_offset()`, estimate gene-specific fragment-distance dispersion empirically via robust MAD/IQR of `sample` (with a reasonable floor/ceiling) instead of hardcoding `8.3`.
-3. Re-verify via native Harbor `oracle` (`1.0`) and `nop` (`0.0`) against the frozen independent `tests/` suite (which already runs in ~23–27s, giving `> 20×` runtime margin against the 600s timeout, and fails all 6 wrong controls with `0.0`).
+- Removed temporary manual verification image `bmebench-b-bme-239-naturecommun-a-spatial-long-read-a:verify` (`docker rmi -f`).
+- Verified zero orphaned containers running or exited from the verification image.
+- Private Role B controls remain isolated under `authoring/bme-239-naturecommun-a-spatial-long-read-a/b-controls/roleb_v1/` and are not present under `tasks/`.

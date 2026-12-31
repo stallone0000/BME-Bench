@@ -482,14 +482,15 @@ def _generate_trial(
             for s in sides:
                 enc_missing[k0 : k0 + dur, s] = True
 
-        for k0, dur, sides in _place_events(rng, n_ticks, cfg["n_imu_burst"], (2, 6), bilateral_prob=0.25):
+        for k0, dur, sides in _place_events(rng, n_ticks, cfg["n_imu_burst"], (2, 6), bilateral_prob=0.35):
             for s in sides:
-                dq = float(rng.choice([-1.0, 1.0]) * rng.uniform(0.035, 0.074))
-                dw = float(rng.choice([-1.0, 1.0]) * rng.uniform(0.35, 0.77))
+                sgn = float(rng.choice([-1.0, 1.0]))
+                dq = sgn * float(rng.uniform(0.042, 0.074))
+                dw = sgn * float(rng.uniform(0.45, 0.77))
                 imu_burst_q[k0 : k0 + dur, s] += dq
                 imu_burst_w[k0 : k0 + dur, s] += dw
 
-        for k0, dur, sides in _place_events(rng, n_ticks, cfg["n_imu_drop"], (5, 13), bilateral_prob=0.15):
+        for k0, dur, sides in _place_events(rng, n_ticks, cfg["n_imu_drop"], (5, 13), bilateral_prob=0.25):
             for s in sides:
                 imu_missing[k0 : k0 + dur, s] = True
 
@@ -591,12 +592,12 @@ REGIME_CONFIGS: List[Tuple[str, Dict]] = [
             "h_mode": "mixed",
             "L_range": (0.24, 0.38),
             "leak_range": (0.04, 0.12),
-            "n_enc_glitch": 3,
-            "n_enc_drop": 2,
-            "n_imu_burst": 2,
-            "n_imu_drop": 1,
-            "n_emg_art": 2,
-            "n_emg_drop": 1,
+            "n_enc_glitch": 6,
+            "n_enc_drop": 3,
+            "n_imu_burst": 12,
+            "n_imu_drop": 7,
+            "n_emg_art": 6,
+            "n_emg_drop": 4,
         },
     ),
     (
@@ -629,12 +630,12 @@ REGIME_CONFIGS: List[Tuple[str, Dict]] = [
             "h_mode": "bilateral",
             "L_range": (0.25, 0.42),
             "leak_range": (0.05, 0.14),
-            "n_enc_glitch": 4,
-            "n_enc_drop": 2,
-            "n_imu_burst": 4,
-            "n_imu_drop": 2,
-            "n_emg_art": 2,
-            "n_emg_drop": 1,
+            "n_enc_glitch": 7,
+            "n_enc_drop": 4,
+            "n_imu_burst": 14,
+            "n_imu_drop": 9,
+            "n_emg_art": 6,
+            "n_emg_drop": 4,
         },
     ),
     (
@@ -667,12 +668,12 @@ REGIME_CONFIGS: List[Tuple[str, Dict]] = [
             "h_mode": "alternating",
             "L_range": (0.36, 0.495),
             "leak_range": (0.11, 0.188),
-            "n_enc_glitch": 3,
-            "n_enc_drop": 2,
-            "n_imu_burst": 3,
-            "n_imu_drop": 2,
-            "n_emg_art": 6,
-            "n_emg_drop": 3,
+            "n_enc_glitch": 6,
+            "n_enc_drop": 3,
+            "n_imu_burst": 13,
+            "n_imu_drop": 8,
+            "n_emg_art": 12,
+            "n_emg_drop": 7,
         },
     ),
     (
@@ -705,12 +706,12 @@ REGIME_CONFIGS: List[Tuple[str, Dict]] = [
             "h_mode": "mixed",
             "L_range": (0.26, 0.44),
             "leak_range": (0.06, 0.15),
-            "n_enc_glitch": 4,
-            "n_enc_drop": 2,
-            "n_imu_burst": 3,
-            "n_imu_drop": 2,
-            "n_emg_art": 3,
-            "n_emg_drop": 2,
+            "n_enc_glitch": 7,
+            "n_enc_drop": 3,
+            "n_imu_burst": 13,
+            "n_imu_drop": 8,
+            "n_emg_art": 7,
+            "n_emg_drop": 4,
         },
     ),
     (
@@ -743,12 +744,12 @@ REGIME_CONFIGS: List[Tuple[str, Dict]] = [
             "h_mode": "mixed",
             "L_range": (0.28, 0.46),
             "leak_range": (0.07, 0.17),
-            "n_enc_glitch": 8,
-            "n_enc_drop": 4,
-            "n_imu_burst": 6,
-            "n_imu_drop": 3,
-            "n_emg_art": 6,
-            "n_emg_drop": 3,
+            "n_enc_glitch": 12,
+            "n_enc_drop": 6,
+            "n_imu_burst": 18,
+            "n_imu_drop": 10,
+            "n_emg_art": 12,
+            "n_emg_drop": 7,
         },
     ),
     (
@@ -781,12 +782,12 @@ REGIME_CONFIGS: List[Tuple[str, Dict]] = [
             "h_mode": "alternating",
             "L_range": (0.34, 0.495),
             "leak_range": (0.10, 0.188),
-            "n_enc_glitch": 6,
-            "n_enc_drop": 3,
-            "n_imu_burst": 5,
-            "n_imu_drop": 3,
-            "n_emg_art": 5,
-            "n_emg_drop": 3,
+            "n_enc_glitch": 10,
+            "n_enc_drop": 5,
+            "n_imu_burst": 16,
+            "n_imu_drop": 9,
+            "n_emg_art": 10,
+            "n_emg_drop": 6,
         },
     ),
 ]

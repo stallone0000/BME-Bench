@@ -10,23 +10,23 @@ from ref_model import (
 )
 
 CEILINGS = {
-    "Pooled":    {"W": 18.46, "L": 2.07,  "A": 8.22, "I": 0.55,  "F": 0.218, "O": 0.425},
-    "Drift":     {"W": 17.55, "L": 2.10,  "A": 8.30, "I": 0.56,  "F": 0.227, "O": 0.38},
-    "Reseating": {"W": 17.65, "L": 2.145, "A": 8.35, "I": 0.566, "F": 0.217, "O": 0.38},
-    "Impulses":  {"W": 16.60, "L": 1.96,  "A": 7.57, "I": 0.524, "F": 0.198, "O": 0.498},
-    "Combined":  {"W": 22.88, "L": 2.21,  "A": 8.86, "I": 0.598, "F": 0.253, "O": 0.45},
+    "Pooled": {"W": 4.5325, "L": 1.1097, "A": 2.6905, "I": 0.2839, "F": 0.0773},
+    "Drift": {"W": 4.2969, "L": 1.1317, "A": 2.6356, "I": 0.2862, "F": 0.0821},
+    "Reseating": {"W": 4.3293, "L": 1.1133, "A": 2.6362, "I": 0.2894, "F": 0.0741},
+    "Impulses": {"W": 4.4405, "L": 0.9451, "A": 2.5461, "I": 0.26, "F": 0.0671},
+    "Combined": {"W": 5.4012, "L": 1.3316, "A": 3.1447, "I": 0.321, "F": 0.0919},
 }
 
 REGIMES = ("Drift", "Reseating", "Impulses", "Combined")
-RECORDINGS_PER_REGIME = 24
+RECORDINGS_PER_REGIME = 20
 PACKETS_PER_RECORDING = 24
 
 SCORED_PARAMS = {
     "book_norm": (10.5, 13.0),
     "book_mean": 7.2,
-    "scale_gains": [1.35, 1.24, 0.96, 0.37, 0.30],
+    "scale_gains": [1.35, 1.24, 0.96, 0.28, 0.23],
     "field_scale": 4.5,
-    "sigma_range": (1.26, 2.08),
+    "sigma_range": (0.84, 1.47),
     "global_stay": {
         "Drift": (0.66, 0.76),
         "Reseating": (0.66, 0.76),
@@ -54,9 +54,9 @@ SCORED_PARAMS = {
     "local_main_coarse": (0.52, 0.62),
     "local_main_fine": (0.50, 0.60),
     "h_range": {
-        "Drift": (0.02, 0.035),
+        "Drift": (0.045, 0.067),
         "Reseating": (0.095, 0.12),
-        "Impulses": (0.02, 0.035),
+        "Impulses": (0.049, 0.075),
         "Combined": (0.09, 0.12),
     },
     "s_range": {
@@ -72,10 +72,10 @@ SCORED_PARAMS = {
         "Combined": (0.095, 0.12),
     },
     "low_oob_count": {
-        "Drift": 14,
-        "Reseating": 12,
-        "Impulses": 10,
-        "Combined": 14,
+        "Drift": 17,
+        "Reseating": 17,
+        "Impulses": 16,
+        "Combined": 18,
     },
     "iso_drop_rate": {
         "Drift": 0.10,
@@ -121,26 +121,16 @@ def _make_zone_p(rng, stay_range, root_range, bg):
 
 
 def _make_local_p(rng, main_coarse, main_fine):
-    lp = np.zeros((138, 5, 5), dtype=np.float64)
-    for idx in range(138):
-        v = idx + 4
-        mr = main_coarse if v < 16 else main_fine
-        for par in range(5):
-            mp = float(rng.uniform(*mr))
-            row = np.full(5, (1.0 - mp) / 4.0, dtype=np.float64)
-            usual = (par + (idx % 5)) % 5 if rng.random() < 0.4 else par
-            row[usual] = mp
-            alt = (usual + 1 + int(rng.integers(0, 4))) % 5
-            shift = min(0.05, row[alt] * 0.55)
-            row[alt] += shift
-            for j in range(5):
-                if j != usual and j != alt:
-                    row[j] = max(0.01, row[j] - shift / 3.0)
-            row /= row.sum()
-            if int(np.argmax(row)) != usual:
-                row[usual] = float(np.max(row)) + 0.05
-                row /= row.sum()
-            lp[idx, par] = row
+    v,par = np.indices((138,5))
+    mp = np.vstack((rng.uniform(*main_coarse,size=(12,5)),
+                    rng.uniform(*main_fine,size=(126,5))))
+    usual = np.where(rng.random(v.shape)<.4, (par+v)%5,par)
+    alt = (usual+rng.integers(1,5,size=v.shape))%5
+    delta = np.minimum(.05,.55*(1-mp)/4.)
+    lp = np.repeat(((1-mp)/4.-delta/3.)[...,None],5,axis=-1)
+    lp[v,par,usual] = mp
+    lp[v,par,alt] += 4*delta/3.
+    lp /= lp.sum(axis=2,keepdims=True)
     return lp
 
 
@@ -173,6 +163,12 @@ def generate_scored_recording(seed, regime):
     T = PACKETS_PER_RECORDING
 
     book, kernels = _make_book_kernels(rng, p["book_norm"], p["book_mean"], p["scale_gains"])
+    Q = np.linalg.qr(rng.normal(size=(6,6)))[0]
+    book = 13.2*(Q[:5] - Q[:5].mean(0)) + 7.2*Q[5]
+    # Vary orientation while maintaining a calibrated scale response.
+    for k,scale in enumerate(p["scale_gains"]):
+        u,_,vh = np.linalg.svd((kernels[k]+np.eye(6))/2)
+        kernels[k] = 2*scale*(u@vh)-np.eye(6)
     contribs = compute_contribs(book, kernels)
 
     h = float(rng.uniform(*p["h_range"][regime]))
@@ -223,16 +219,32 @@ def generate_scored_recording(seed, regime):
     if n_low > 0:
         b1 = n_low // 2
         b2 = n_low - b1
-        s1 = int(rng.integers(2, 8))
+        s1 = int(rng.integers(1, 4))
         s2 = int(rng.integers(12, T - b2))
         low_oob[s1:s1 + b1] = True
         low_oob[s2:s2 + b2] = True
 
+    # Interleaved ADCs losing range and circular-buffer header sync.
+    idx = np.arange(90)
+    lane = np.where(idx % 3 == 0, 30, (2*(idx // 3) + idx % 3 - 1) % 30)
+    slip = np.zeros(31, dtype=int)
+    scale = np.ones(31)
+    # A stressed interval changes both header and electrode hazards.
+    start = int(rng.integers(3, 9))
+    stop = int(rng.integers(15, 22))
+    hazard = rng.uniform(.12, .27) if regime in ("Drift","Impulses") else rng.uniform(.25,.38)
     frames = []
     truth = []
     for t in range(T):
+        stress = start <= t < stop
+        renew = rng.random(30) < (1 if not t else hazard + .29*stress)
+        old_s, old_a = slip.copy(), scale.copy()
+        targets = np.flatnonzero(renew)
+        slip[targets] = rng.integers(-3,4,len(targets))
+        scale[targets] = rng.choice([.78,1.,1.28],len(targets))
+        changed = ((slip != old_s) | (scale != old_a))[lane]
         if t > 0:
-            resets = rng.random(90) < h
+            resets = rng.random(90) < h*(1 + .6*stress)
             g_new = g + rng.normal(0.0, s_drift, size=(90, 3))
             g_new[resets] = rng.normal(0.0, 1.0, size=(int(resets.sum()), 3))
             g = g_new
@@ -245,7 +257,7 @@ def generate_scored_recording(seed, regime):
         raw_oob = raw_oob - ((raw_oob @ bank.T) / 100.0) @ bank
         raw_oob /= np.sqrt(np.mean(raw_oob ** 2, axis=1, keepdims=True))
         if low_oob[t]:
-            oob_std = rng.uniform(0.01, 0.08, size=(3, 1))
+            oob_std = rng.uniform(0.002, 0.035, size=(3, 1))
         else:
             oob_std = rng.uniform(3.0, 8.5, size=(3, 1))
         aux = aux_in @ bank + oob_std * raw_oob
@@ -271,8 +283,9 @@ def generate_scored_recording(seed, regime):
         nodes[0] = int(rng.choice(5, p=global_p[prev_root]))
         for k in range(3):
             nodes[1 + k] = int(rng.choice(5, p=zone_p[k, nodes[0], prev_zones[k]]))
-        for v in range(4, 142):
-            nodes[v] = int(rng.choice(5, p=local_p[v - 4, nodes[PARENTS[v]]]))
+        for lo,hi in ((4,16),(16,52),(52,142)):
+            prob = local_p[np.arange(lo-4,hi-4),nodes[PARENTS[lo:hi]]]
+            nodes[lo:hi] = (rng.random((hi-lo,1))>prob.cumsum(1)).sum(1)
         u = int(rng.choice(3, p=switch[prev_u]))
 
         C = np.zeros((90, 6), dtype=np.float64)
@@ -305,7 +318,10 @@ def generate_scored_recording(seed, regime):
             w = rng.normal(0.0, 1.5, size=(M, 200))
             imp_mask = rng.random((M, 200)) < p_imp
             d = np.where(imp_mask, rng.normal(0.0, 95.0, size=(M, 200)), 0.0)
-            eeg = coeff_obs @ bank + g[pres_idx] @ aux + w + d
+            signal = coeff_obs @ bank + g[pres_idx] @ aux
+            bus = lane[pres_idx]
+            read_at = (np.arange(200) - slip[bus,None]) % 200
+            eeg = scale[bus,None]*np.take_along_axis(signal,read_at,axis=1) + w + d
         else:
             eeg = np.zeros((0, 200), dtype=np.float64)
 
@@ -324,6 +340,7 @@ def generate_scored_recording(seed, regime):
             "local_p": local_p,
         })
         truth.append({
+            "changed": changed,
             "nodes": nodes,
             "u": u,
             "C": C,

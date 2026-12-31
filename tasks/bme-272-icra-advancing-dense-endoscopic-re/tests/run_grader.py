@@ -122,7 +122,7 @@ class IsolatedWorker:
         self.stderr_text = ""
 
     def start(self, deadline):
-        self.tmpdir = tempfile.mkdtemp(prefix="bme272_eval_")
+        self.tmpdir = tempfile.mkdtemp(prefix="bme272_eval_", dir="/tmp")
         os.chmod(self.tmpdir, 0o755)
         for name in ("engine.py", "geometry.py", "renderer.py"):
             dst = os.path.join(self.tmpdir, name)
@@ -180,7 +180,14 @@ class IsolatedWorker:
 
         hello = _recv_obj(self.resp_r, deadline)
         if hello is None or not hello.get("ok"):
-            err = hello.get("traceback", "Worker failed to start") if hello else "Worker crashed on startup"
+            stderr_msg = ""
+            if self.proc is not None:
+                try:
+                    _, err = self.proc.communicate(timeout=2.0)
+                    stderr_msg = (err or b"").decode("utf-8", errors="replace").strip()
+                except Exception:
+                    pass
+            err = hello.get("traceback", "Worker failed to start") if hello else f"Worker crashed on startup: {stderr_msg[:400]}"
             raise RuntimeError(err)
         return hello
 

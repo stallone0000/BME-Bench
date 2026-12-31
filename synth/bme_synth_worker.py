@@ -1325,6 +1325,8 @@ def main():
         while not STOP_EVENT.is_set():
             in_flight_futs = {f for f in in_flight_futs if not f.done()}
             ctrl = read_control(args.workers)
+            if ctrl.get("quota_stop_percent") is not None:
+                self_max_used_pct = float(ctrl["quota_stop_percent"])
             max_w = int(ctrl.get("codex_per_shard" if args.kind == "codex" else "harbor_per_shard", args.workers))
             if args.workers > 0:
                 max_w = min(max_w, args.workers)

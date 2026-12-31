@@ -90,6 +90,9 @@ def main():
                 expected_shape = (arrays[0].shape[0] - arrays[2].shape[0], 6)
                 bound = 4.0
 
+            if any(a.flags.writeable or not np.array_equal(a, original, equal_nan=True)
+                   for a, original in zip(arrays, req["args"])):
+                raise ValueError("Inputs must remain read-only and unchanged")
             if not isinstance(out, np.ndarray):
                 raise ValueError(f"Expected numpy.ndarray, got {type(out).__name__}")
             if out.dtype not in (np.float32, np.float64):

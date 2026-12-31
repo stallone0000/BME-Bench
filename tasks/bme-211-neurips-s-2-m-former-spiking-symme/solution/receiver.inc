@@ -79,7 +79,7 @@ def histories(mean, factor):
 def align(y, design, valid, u):
     # Remove a bank-local nuisance direction before clock synchronization.
     a = design.reshape(4,16,10)
-    a = a - u[...,None] * ((u[...,None]*a).sum(1)/(u*u).sum(1)[:,None])[:,None,:]
+    a = a - a.mean(1)[:,None,:]
     q = y - valid*u*((u*y).sum(-1)/np.maximum((valid*u*u).sum(-1),.1))[...,None]
     p = np.linalg.solve(a.transpose(0,2,1)@a+2*np.eye(10),a.transpose(0,2,1))
     r = (q.transpose(1,0,2) @ p.transpose(0,2,1)).reshape(4,-1,32,10)
@@ -95,6 +95,94 @@ def align(y, design, valid, u):
     return grid[score.argmax(1)]
 
 
+def initialize(y, valid):
+    # Estimate two return patterns from packet-wise common mode regressions.
+    r = y.sum(-1) / np.maximum(1,valid.sum(-1))
+    def accum(x):
+        return x.reshape(-1,32,4,16).sum(1)
+    power = accum(valid*r[...,None]**2)
+    slope = (accum(y*r[...,None])+25)/(power+25)
+    slope = np.clip(slope,.1,2.)
+    routes = np.zeros(slope.shape[:2],int)
+    table = np.empty((2,4,16))
+    for j in range(4):
+        m = slope[:,j]
+        center = m.mean(0)
+        _,_,vh = np.linalg.svd(m-center,full_matrices=False)
+        label = (m-center)@vh[0] > 0
+        for _ in range(6):
+            for k in range(2):
+                sel = label==k
+                table[k,j] = (m[sel].sum(0)+center)/(sel.sum()+1)
+            d = ((m[:,None]-table[:,j])**2).sum(-1)
+            label = d[:,1]<d[:,0]
+        routes[:,j] = label
+    return routes, table
+
+
+@njit
+def emissions(err, valid, sigma, temp, cap):
+    inv = .5/sigma**2
+    logs = np.log(sigma)
+    out = np.empty(err.shape)
+    for t in range(len(err)):
+        for j in range(4):
+            for c in range(16):
+                if not valid[t,j,c]:
+                    for k in range(8):
+                        out[t,j,c,k] = 1.
+                    continue
+                floor = np.inf
+                for k in range(8):
+                    z = err[t,j,c,k]**2*inv[k] + logs[k]
+                    out[t,j,c,k] = z
+                    floor = min(floor,z)
+                for k in range(8):
+                    out[t,j,c,k] = np.exp(-min(cap,(out[t,j,c,k]-floor)/temp))
+    return out
+
+
+@njit
+def statistics(prob, err, valid, sigma, v, contrast, routes):
+    # Noise-scale evidence, precision for the next source fit, and
+    # sufficient statistics of the two-path loading regression.
+    w = np.zeros(err.shape)
+    sig2 = sigma**2
+    power = np.zeros(routes.shape)
+    norms = np.zeros((2,4,16))
+    cross = np.zeros((2,4,16))
+    rhs = np.zeros((2,4,16))
+    den = np.zeros((4,16))
+    num = np.zeros((4,16))
+    for t in range(len(err)):
+        for j in range(4):
+            r = routes[t//32,j]
+            z = v[t,j,0,0]
+            for c in range(16):
+                if not valid[t,j,c]:
+                    continue
+                avg = square = whitened = 0.
+                for k in range(8):
+                    e = err[t,j,c,k]
+                    p = prob[t,j,c,k]
+                    avg += p*e
+                    square += p*e*e
+                    whitened += p*e*e/sig2[k]
+                variance = max(0.,square-avg*avg)
+                power[t//32,j] += min(whitened,4.)
+                for k in range(8):
+                    val = prob[t,j,c,k]/(sig2[k]+variance)
+                    w[t,j,c,k] = val
+                    a = val*z*z
+                    b = -val*z*err[t,j,c,k]
+                    norms[r,j,c] += a
+                    cross[r,j,c] += a*contrast[k]
+                    rhs[r,j,c] += b
+                    den[j,c] += a*contrast[k]**2
+                    num[j,c] += b*contrast[k]
+    return w,power,norms,cross,rhs,den,num
+
+
 def infer(y,lead,sd,ar,sigma,contact,montage):
     h,pi = contact[0],contact[1:]
     n = len(y)
@@ -105,16 +193,15 @@ def infer(y,lead,sd,ar,sigma,contact,montage):
     base = prior(ar,sd)
     bank = np.arange(4)
     time = np.arange(n)[:,None]
-    u = np.ones((4,16))
-    # Estimate the pickup topography from off-diagonal spatial covariance.
-    cov = y.transpose(1,2,0)@y.transpose(1,0,2)
-    mask = valid.astype(float).transpose(1,0,2)
-    cov /= np.maximum(mask.transpose(0,2,1)@mask,1)
-    for _ in range(4):
-        u = (cov@u[...,None])[...,0]
-        u /= np.maximum(u.mean(1,keepdims=True),1.)
-    u = np.clip(u,.25,1.9)
-    shifts = align(y,avg,valid,u)
+    routes, table = initialize(y,valid)
+    beta = np.full((4,16),.9)
+    contrast = np.array([0.,.48,-.22,-.26,-.31,-.24,-.29,-.35])
+
+    def loading():
+        return table[routes,bank].repeat(32,0)[...,None] + beta[...,None]*contrast
+
+    u = loading()
+    shifts = align(y,avg,valid,u@pi)
     gain = np.ones((n,4))
     grid = np.array([.62,1.,1.46])[np.indices((3,)*4).reshape(4,-1).T]
     log_grid = np.log(grid)
@@ -124,18 +211,18 @@ def infer(y,lead,sd,ar,sigma,contact,montage):
     def indices():
         return (time + shifts.repeat(32,0)).clip(0,n-1)
 
-    def project(design,w):
+    def project(design,w,load):
         # Per observed bank and row, profile out a free pickup amplitude.
         mat = design.reshape(4,-1,10)
         outer = (mat[...,None,:]*mat[...,None]).reshape(4,-1,100)
         def mul(a,b):
             return (a.reshape(n,4,-1).transpose(1,0,2)@b).transpose(1,0,2)
         gram = mul(w,outer).reshape(n,4,10,10)
-        cross = mul(w*u[...,None],mat)
+        cross = mul(w*load,mat)
         rhs = mul(w*y[...,None],mat)
-        wu = w.sum(-1)*u
-        norm = (wu*u).sum(-1)+.015
-        obs = (wu*y).sum(-1)/norm
+        wu = w*load
+        norm = (wu*load).sum((-1,-2))+.015
+        obs = (wu.sum(-1)*y).sum(-1)/norm
         gram -= cross[...,None,:]*(cross/norm[...,None])[...,None]
         rhs -= cross*obs[...,None]
         energy = (w.sum(-1)*y*y).sum(-1)-obs**2*norm
@@ -155,17 +242,36 @@ def infer(y,lead,sd,ar,sigma,contact,montage):
     def packet(z):
         return z.reshape(-1,32,4).sum(1)
 
-    G,b,cross,obs,energy = project(avg[:,None],valid[...,None]/1.8)
+    G,b,cross,obs,energy = project(avg[:,None],valid[...,None]/1.8,(u@pi)[...,None])
     x,factor = fit()
-    for it in range(9):
+    for it in range(12):
         if it in (2,6):
-            # Compare residual energies after elimination of the pickup.
-            scores = []
-            for lag in range(-2,3):
-                a1,b1 = profile(x,(time+lag).clip(0,n-1))
-                scores.append(packet(a1-2*b1/gain))
-            proposed = np.argmin(scores,axis=0)-2
-            shifts = np.clip(proposed-proposed[:,:1],-2,2)
+            # Refit a shared source for each timing hypothesis. Changing the
+            # master relative to the other banks shifts all three slaves.
+            best = np.full(len(shifts),np.inf)
+            chosen = shifts.copy()
+            for channel in range(4):
+                for lag in range(-2,3):
+                    candidate = shifts.copy()
+                    candidate[:,channel] = lag
+                    candidate -= candidate[:,:1].copy()
+                    use = np.all(np.abs(candidate)<=2,axis=1)
+                    if channel:
+                        use &= shifts[:,channel]!=lag
+                    active = np.flatnonzero(use)
+                    if not len(active):
+                        continue
+                    rows = 32*active[:,None,None]+np.arange(3,29)[None,:,None]-candidate[use,None,:]
+                    mat = G[rows,bank].sum(2)+.08*np.eye(10)
+                    vec = b[rows,bank]
+                    gram = -(vec@np.linalg.solve(mat,vec.swapaxes(-1,-2))).sum(1)
+                    gram[:,bank,bank] += energy[rows,bank].sum(1)
+                    dist = (gram.reshape(-1,16)@products.T)*np.exp(2*log_grid.mean(1))
+                    cost = dist.min(1)
+                    take = cost < best[use]
+                    chosen[active[take]] = candidate[active[take]]
+                    best[active[take]] = cost[take]
+            shifts = chosen
         idx = indices()
         aa,bb = profile(x,idx)
         slope = np.clip(packet(bb)/np.maximum(packet(aa),1),.25,2.5)
@@ -188,7 +294,7 @@ def infer(y,lead,sd,ar,sigma,contact,montage):
             est = logs.mean(1)+np.log(scale)
             cost += 3.8*(log_grid.mean(1)-(.62*est+.38*absolute.mean(1))[:,None])**2
         nominal = grid[cost.argmin(1)]
-        if it >= 7:
+        if it >= 10:
             nominal = nominal * np.clip(1+.68*(slope/nominal-1),.983,1.017)
         gain = nominal.repeat(32,0)
         x,factor = fit()
@@ -196,25 +302,34 @@ def infer(y,lead,sd,ar,sigma,contact,montage):
         ref = obs-gain*(cross*z).sum(-1)
         pred = (z.transpose(1,0,2) @ fields.reshape(4,-1,10).transpose(0,2,1))
         pred = pred.transpose(1,0,2).reshape(n,4,16,8)
-        clean = (y-ref[...,None]*u)/gain[...,None]
-        err = pred-clean[...,None]
-        temp = max(1.08,3.-.43*it)
-        cost = (.5*(err/sigma)**2+np.log(sigma))*valid[...,None]
-        cost -= cost.min(axis=-1,keepdims=True)
-        lik = np.exp(-np.minimum(cost/temp, min(55,1.25*1.6**it)))
+        v = (ref/gain)[...,None,None]
+        err = pred + v*u - (y/gain[...,None])[...,None]
+        temp = max(1.15,4.-.48*it)
+        lik = emissions(err,valid,sigma,temp,min(55.,1.25*1.6**it))
         prob = posterior(lik.reshape(n,64,8),h,pi).reshape(n,4,16,8)
-        whitened = (prob*(err/sigma)**2).sum(-1)
-        power = packet(np.minimum(whitened,4.).sum(-1))/np.maximum(1,packet(valid.sum(-1)))
+        if it in (1,3,6,9):
+            # Compare reference paths using the closest contact response.
+            scores = []
+            for alt in (0,1):
+                change = table[alt]-table[routes,bank].repeat(32,0)
+                alt_err = err+v*change[...,None]
+                scores.append(packet((np.minimum((alt_err**2).min(-1),5.)*valid).sum(-1)))
+            routes = (scores[1]<scores[0]).astype(int)
+            u = loading()
+            err = pred + v*u - (y/gain[...,None])[...,None]
+        w,power,norms,cor,rhs,den,num = statistics(prob,err,valid,sigma,v,contrast,routes)
+        power /= np.maximum(1,packet(valid.sum(-1)))
         absolute = np.log(gain[::32])+.5*np.log(np.maximum(.1,power)/(.83 if it>3 else .97))
-        residual = (prob*err).sum(-1)
-        variance = (prob*(err-residual[...,None])**2).sum(-1)
-        w = valid[...,None]*prob/(sigma**2+variance[...,None])
-        # Fit electrode-specific reference coupling conditional on contacts.
-        if it < 8:
-            v = ref/gain
-            delta = -(w*err).sum(-1)
-            u += 1.18*(delta*v[...,None]).sum(0)/((w.sum(-1)*v[...,None]**2).sum(0)+100)
-            u = np.clip(u/u.mean(1,keepdims=True),.12,2.)
-        G,b,cross,obs,energy = project(fields,w)
+        if it < 11:
+            # Joint regression for two intercepts and a shared loading slope.
+            norms += 50.
+            den += 60. - (cor**2/norms).sum(0)
+            num += 60.*(.9-beta) - (rhs*cor/norms).sum(0)
+            step = np.clip(num/den,-.12,.12) if it >= 2 else 0.
+            beta = np.clip(beta+step,.6,1.2)
+            table += 1.18*(rhs-cor*step)/norms
+            table = np.clip(table/table.mean(-1,keepdims=True),.05,2.)
+            u = loading()
+        G,b,cross,obs,energy = project(fields,w,u)
         x,factor = fit()
     return x[:,:8],prob[...,0].reshape(n,64).copy(),factor

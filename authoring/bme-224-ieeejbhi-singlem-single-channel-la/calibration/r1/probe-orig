@@ -1,0 +1,15 @@
+import numpy as np
+from workloads import make_quality_suite_192
+import torch
+from pathlib import Path
+code=Path('/solution/codec').read_text().split('        from scipy.fft')[0]
+exec("def recover(x):\n"+code+"        return x")
+for seed in range(10):
+    data=make_quality_suite_192(seed)
+    target=data['x_shuffled']
+    obs=data['observed']
+    fit=recover(torch.from_numpy(obs)).numpy()
+    bad=np.flatnonzero(abs(fit-target).max(1)>.001)
+    print(seed,len(bad))
+    for b in bad[:2]:
+        print('errors',np.where(abs(fit[b]-target[b])>1)[0], 'true',np.where(abs(obs[b]-target[b])>1)[0])

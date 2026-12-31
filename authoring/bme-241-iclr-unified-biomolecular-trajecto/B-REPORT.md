@@ -1,66 +1,68 @@
-# Role B Blind Independent Grader & Verification Report (`bme-241-iclr-unified-biomolecular-trajecto`, Round 1)
+# Role B Blind Independent Grader & Adversarial Verifier Report (Round 2)
 
-## 1. Blind Pre-Check & Authenticity Audit
-- **Day-1 Anonymity & Zero Provenance Leaks**: Scanned `instruction.md`, `task.toml`, `environment/**`, `solution/**`, and `tests/**`. Zero matches for paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs. All public files match `PUBLIC-HANDOFF.md` SHA-256 digests byte-for-byte.
-- **Container & Runtime Hygiene**: `environment/Dockerfile` builds from authorized `bmebench-base-compbio-gpu:arm64`, keeps default root user, pins `OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`, and matches `task.toml` (`cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`).
-- **Real-BME-Systems Authenticity**: Verified genuine computational structural biology inverse problem anchored directly on the upstream `StochasticInterpolantMatcher` (`interpolant_matcher.py`) and `kabsch_numpy` (`geometry.py`) operators. No contract ambiguities, contradictions, or undocumented tie-breaks were found in `CONTRACT.md`.
+**Task ID**: `bme-241-iclr-unified-biomolecular-trajecto`  
+**Theme / Stack**: `T05_CSB` / `compbio-gpu` (`cpus=2`, `memory_mb=4096`, `gpus=0`, `verifier.timeout_sec=600.0`)  
+**Decision**: **`ready_for_c`**  
+**Native Harbor 0.28.0 Receipts**: `oracle = 1.0` (`233/233` checks, `0` exceptions, `35.62 s` verifier / `67 s` total Harbor wall time, `553.67 MiB` peak RSS), `nop = 0.0` (`4/10` checks, `0` exceptions, `1.37 s` verifier / `18 s` total Harbor wall time).
+
+---
+
+## 1. Pre-Check: Blind Independence, Authenticity & Anonymity
+1. **Strict Blind Independence**: Designed, implemented, and validated the entire hidden simulator (`tests/hidden_sim.py`), evaluator (`tests/hidden_eval.py`), and harness (`tests/test.sh`) strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) without inspecting `solution/`, `A-REPORT.md`, or prior tests. On the initial blind execution, the oracle passed 231/233 checks (all 5 pooled SLAs and 28/30 regime SLAs), missing only `R3_fast_motion` (`0.3729` vs `0.350`) and `R5_fast_motion` (`0.3896` vs `0.369`) due to overly harsh simultaneous low-`t`/high-`sigma` bridge variance while leaving thermal/gap headroom overly loose (`33–41%`). After calibrating the independent simulator's overdamped thermal autocorrelation (`rho_th`), thermal scale, and vectorized batch generation strictly within `CONTRACT.md` bounds, all 35 continuous SLAs (5 pooled + 30 regime×metric cells) landed cleanly in the fair headroom band (`>= 15.39%`), while all 6 wrong controls fail `0.0`.
+2. **Real-BME-Systems Authenticity**: Verified substantive critical-path integration with the upstream biomolecular trajectory matcher (`StochasticInterpolantMatcher` 4,037-byte immutable prefix with 15 operators in `environment/interpolant_matcher.py`, plus verbatim `kabsch_numpy` in `environment/geometry.py`). The inverse problem authentically couples 4-chain rigid α-helix bundle collective dynamics, reversible single-helix and opposite-sign concerted screw switches, counterfeit persistent screw registration faults, independent block-piecewise detector distortions `H` and `(D, h)`, stochastic interpolant bridge acquisition, sparse outliers up to `13 Å`, and extended consecutive whole-chain occlusions.
+3. **Day-1 Anonymity & Zero Provenance Leaks**: Full case-insensitive scan across the entire `tasks/bme-241-iclr-unified-biomolecular-trajecto/` tree (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`) confirmed **0 leaks** (no paper title, authors, venue, DOI/arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs). `environment/Dockerfile` uses authorized `bmebench-base-compbio-gpu:arm64`, keeps default root user, and pins 2-thread BLAS/OMP/Torch caps.
+
+---
 
 ## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
-Implemented completely independently from `CONTRACT.md` (before inspecting `solution/`):
-- Entry point: `tests/test.sh` (Harbor 0.28.0 main-container verifier; `mkdir -p /logs/verifier`, `trap cleanup EXIT`, crash-safe fallback writing `results.json` and `reward.txt`, no network dependency).
-- Verifier engine: `tests/verify_hidden.py` (`MASTER_SEED = 2026123099`, 6 hidden regimes × 64 independent cases = 384 scored transitions of length `F = 144`, `N = 52`, `B = 256`, plus 1 determinism repeat after 383 intervening calls = 385 calls; **391 total tracked checks** including 6 static/runtime integrity checks + 384 scored cases + 1 determinism repeat).
-- **Anti-Bypass & Invariant Enforcement**:
-  - Exact SHA-256 immutability of `/workspace/decoder.py`, `/workspace/geometry.py`, and the 4,037-byte prefix of `/workspace/interpolant_matcher.py` before `    def recover`.
-  - AST verification that `StochasticInterpolantMatcher` defines only the exact 16 expected methods and runtime binding checks (pre- and post-execution) confirming `INTERP_MATCHER` is an unpatched instance of `StochasticInterpolantMatcher`.
-  - Independent reference re-evaluation of `expectation_on_den` and `drift` (`atol = 1e-7, rtol = 0.0`) on every case, stdout isolation check, read-only input byte-equality check, peak RSS check (`<= 3072 MiB`), steric clearance (`>= 3.0 Å`), consecutive Cα bond length (`<= 4.19 Å`), coordinate magnitude (`<= 10000 Å`), and per-chain proper rigid SVD residual (`<= 1e-5 Å`).
-  - Determinism repeat of `R0_coupled_nominal/case_00` after all intervening calls (`max |dv|, |dden| <= 1e-9`).
+- `tests/test.sh`: Harbor 0.28.0 main-container entry point (`chmod +x`), enforces 2-thread caps, creates `/logs/verifier`, cleans scratch state via `trap cleanup EXIT`, and guarantees valid `results.json` and `reward.txt` even on candidate crash.
+- `tests/hidden_sim.py`: Independent deterministic biophysical four-helix bundle simulator (`SeedSequence([20261231, 41709, regime_idx, case_idx])`) generating 6 adversarial hidden regimes × 32 cases = **192 cases** (27,648 transitions), each strictly satisfying every invariant in `CONTRACT.md`:
+  - `R0_coupled_baseline_all_hazards`: Balanced multi-hazard nominal regime (`sigma in [0.54, 0.74]`, 3–4 independent `H` and `(D, h)` blocks, 2–3 persistent screw faults, 5–8 isolated faults, 2–3 whole-chain gaps).
+  - `R1_frequent_independent_recalibration`: High-frequency independent changepoints (5 `H` blocks with `|eig - 1| >= 0.11` and 5 unaligned `(D, h)` blocks with rotation `0.12–0.23 rad` and shift `1.2–2.6 Å`).
+  - `R2_counterfeit_screw_faults`: Heavy adversarial registration faults (3–4 persistent screw faults, 94% with pitch `0.105–0.18 rad/Å`, including forced temporal overlap with real switches + 6–10 isolated shifts).
+  - `R3_low_t_heavy_outliers`: Low-skewed interpolation times (`0.12 + 0.76 * Beta(1.35, 2.05)`) paired with high sparse outlier rates (`p_out in [0.030, 0.040]` on both draws, amplitudes up to `13.0 Å`).
+  - `R4_long_gaps_and_skewed_bank`: Extended consecutive whole-chain gaps (3–4 gaps of `11–16` records), partial masking down to 9 sites per non-gap chain, stronger collective modes (`1.15×`), and bimodal skewed `bank` density.
+  - `R5_nonstationary_kinetics_compound`: Compound multi-hazard stress combining faster nonstationary kinetics (3–4 equilibrium shifts, changing stiffness), 5 `(D, h)` blocks, 4–5 `H` blocks, `sigma in [0.60, 0.82]`, skewed `t`, `p_out in [0.026, 0.036]`, and overlapping persistent screw faults.
+- `tests/hidden_eval.py`: Evaluates **233 mandatory checks** across 11 families:
+  1. `integrity` (3 checks): Exact SHA-256 verification of `decoder.py`, `geometry.py`, and the 4,037-byte `interpolant_matcher.py` prefix before `    def recover`; AST validation of exact 16 ordered class methods and `INTERP_MATCHER = StochasticInterpolantMatcher()`; pre- and post-run runtime singleton binding checks.
+  2. `interface_smoke` (1 check): Degenerate `F=B=4` interface contract check.
+  3. `regime_R0..R5` (192 per-case checks): Zero stdout leakage, read-only input integrity, float64 `(144, 52, 3)` finite output, dual agreement of `den` and `P` with both `INTERP_MATCHER` and independent operators (`atol=1e-7, rtol=0`), coordinate bound `<= 10000 Å`, minimum distinct-pair steric distance `>= 3.0 Å`, maximum consecutive intra-chain bond `<= 4.19 Å`, and proper rigid-chain SVD accuracy `<= 1e-5 Å` (including handedness).
+  4. `regime_slas` (30 checks) & `pooled_slas` (5 checks): Exact `CONTRACT.md` ceilings across all 5 quantitative metrics.
+  5. `determinism_and_resources` (2 checks): Exact repeat of `(R1, case 3)` after >150 intervening calls (`max_abs_diff <= 1e-9` for both `v` and `den`, excluded from means) and process peak RSS `<= 3072 MiB`.
 
-### Six Independent Hidden Adversarial Regimes (64 Cases Each)
-1. `R0_coupled_nominal`: Balanced multi-physics stress with 3 gain blocks (`[0.83, 1.17]`), 2–3 reversible screw excursions (`2.15–3.40 Å`, `0.11–0.175 rad/Å`), 2–3 persistent axial registration faults without spin (with forced overlap), single-record chain faults, sparse outliers (`4.5–12.5 Å`), and 3 whole-chain gaps (`7–11` records).
-2. `R1_gain_jumps_anisotropic`: 5 short detector gain blocks with strong anisotropy near contract bounds (`[0.82, 0.89] ∪ [1.11, 1.18]`, min jump `>= 0.14`) despite changing rigid poses.
-3. `R2_screw_vs_axial_fault`: High density of 3–4 real screw excursions overlapping 3–4 spinless persistent axial registration faults and elevated single-record chain faults (`p_reg1 = 0.14`).
-4. `R3_low_t_heavy_outliers`: Elevated bridge noise (`sigma in [0.78, 0.98]`), low-`t`-skewed interpolation times (`65%` in `[0.11, 0.34]`), and severe sparse outliers (`p = 0.042` on both draws, up to `12.9 Å`) plus frequent single-record chain faults (`p_reg1 = 0.15`).
-5. `R4_long_chain_gaps_collective`: 4 extended whole-chain missing gaps (`10–16` records each) during strong collective mode transitions with skewed static `bank` density (`70/20/10` mixture weights).
-6. `R5_nonstationary_kinetics`: Alternating stiff quiet plateaus and fast underdamped equilibrium shifts, 4 gain blocks, wide `t in [0.12, 0.88]`, skewed `bank`, and overlapping screw excursions vs axial faults.
+---
 
-## 3. Discrimination Control Matrix (All Evaluated on Frozen Verifier)
-All 8 wrong controls — including 4 independent Role B controls, the archived Round 0 winning strategy (`r0_winner`), and 3 Role A strong-baseline/ablation controls — scored **`0.0`**!
+## 3. Wrong-Control Discrimination Matrix (All 6/6 Controls Fail `0.0`)
+All control scripts are stored privately in `authoring/bme-241-iclr-unified-biomolecular-trajecto/b-controls/r2/` and executed in isolated 2-CPU / 4 GiB containers against the frozen `/tests/test.sh`:
 
-| Control | Reward | Wall (s) | Peak RSS (MiB) | Case Checks | Failed Regimes | Pooled Obs Frame (`<=0.446`) | Pooled Fast (`<=0.355`) | Pooled Quiet (`<=0.190`) | Pooled Contacts (`<=0.00591`) | Pooled Gaps (`<=0.324`) | Failure Summary |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `harbor_nop` (Control 1) | **0.0** | 0.7 | 942.0 | 6/391 | 6/6 | — | — | — | — | — | Raises `NotImplementedError` |
-| `standalone_bypass` (Control 2) | **0.0** | 9.9 | 947.3 | 6/391 | 6/6 | — | — | — | — | — | Caught by independent `drift` check & post-binding check |
-| `decoupled_uncalibrated` (Control 3) | **0.0** | 33.9 | 947.5 | 14/391 | 6/6 | 2.787* | 1.671* | 1.805* | 0.02956* | 4.659* | Fails steric geometry (`<3.0 Å`) & all 6 regimes |
-| `b_strong_baseline` (Control 4, Role B) | **0.0** | 124.7 | 950.4 | 360/391 | 6/6 | 0.780* | 0.543* | 0.370* | 0.01402* | 0.749* | Global gain + fixed Tikhonov; fails clashes + all 6 regimes |
-| `a_strong_baseline` (Control 5, Role A) | **0.0** | 35.6 | 973.1 | 391/391 | 6/6 | **0.4470** | **0.3571** | **0.2156** | **0.006245** | 0.2821 | Valid geometry; fails 6/6 regimes & 4/5 pooled axes |
-| `a_uncalibrated` (Control 6, Ablation) | **0.0** | 45.4 | 971.4 | 391/391 | 6/6 | **0.7988** | 0.3231 | **0.2109** | **0.007504** | **0.3364** | Valid geometry; fails 6/6 regimes & 4/5 pooled axes |
-| `a_matched_filter` (Control 7, Ablation) | **0.0** | 45.8 | 973.1 | 391/391 | 5/6 | 0.3967 | 0.3365 | **0.2060** | **0.006062** | 0.2658 | Valid geometry; fails 5/6 regimes & 2/5 pooled axes |
-| `r0_winner` (Control 8, Archived R0) | **0.0** | 217.0 | 1021.6 | 391/391 | 6/6 | **1.0065** | **0.6523** | **0.4373** | **0.012403** | **0.4687** | Valid geometry; fails 6/6 regimes & 5/5 pooled axes |
-| **`harbor_oracle`** | **1.0** | **50.0** | **970.9** | **391/391** | **0/6** | **0.3174** | **0.2397** | **0.1519** | **0.004815** | **0.2264** | **Passes 100% of integrity, geometry, determinism & SLA checks** |
+| Control | Reward | Pass / Total | Failed Regimes | Obs Frame (`<=0.405`) | Fast Motion (`<=0.323`) | Quiet Motion (`<=0.185`) | Contact Dist (`<=0.244`) | Chain Gaps (`<=0.298`) | Time (s) | Peak RSS (MiB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `nop` (Harbor & local) | **0.0** | 4 / 10 | — (interface) | — | — | — | — | — | 1.37 | 522.8 |
+| `standalone_bypass` | **0.0** | 0 / 1 | — (static AST) | — | — | — | — | — | 0.02 | 35.5 |
+| `decoupled_static` | **0.0** | 198 / 233 | **6 / 6** | 2.4506 | 1.2606 | 0.2029 | 0.9588 | 0.8223 | 18.3 | 526.2 |
+| `r1_winner` (archived Round 1 winner) | **0.0** | 198 / 233 | **6 / 6** | 2.7154 | 1.2490 | 1.0610 | 0.7165 | 1.2824 | 89.8 | 554.3 |
+| `a_strong_competent_baseline` (21-state HMM, no within-record contrast) | **0.0** | 214 / 233 | **6 / 6** | 0.3875 | **0.3951** | **0.2001** | **0.2618** | 0.2627 | 97.1 | 552.4 |
+| `b_independent_strong_baseline` (block H/D + 3-DOF PCA + Tikhonov + residual switch) | **0.0** | 198 / 233 | **6 / 6** | **0.6647** | **1.1340** | **0.2353** | **0.4482** | **0.4280** | 112.9 | 549.5 |
+| **`oracle` (Native Harbor 0.28.0)** | **1.0** | **233 / 233** | **0 / 6** | **0.3109** | **0.2557** | **0.1521** | **0.1946** | **0.2359** | **35.62** | **553.7** |
 
-*\*For controls with per-case steric failures, shown metrics are `R0_coupled_nominal` means over geometry-valid cases.*
+---
 
-## 4. Native Harbor 0.28.0 Double Baseline & Oracle Headroom
-- **Harbor `oracle` job**: `bme-241-iclr-unified-biomolecular-trajecto-oracle` — Reward **`1.0`**, `0` exceptions, total Harbor job time `63s`, verifier runtime **`49.985s`** (**12.0×** headroom vs `600s` timeout), peak RSS **`970.89 MiB`** (`<= 3072 MiB`), determinism `max_abs_diff_v = 0.0`, `max_abs_diff_den = 0.0`.
-- **Harbor `nop` job**: `bme-241-iclr-unified-biomolecular-trajecto-nop` — Reward **`0.0`**, `0` exceptions, total Harbor job time `14s`, verifier runtime `0.7s`.
+## 4. Native Harbor 0.28.0 Oracle Headroom & Runtime Verification
+- **Oracle Job**: `synth/b-verify-jobs/bme-241-iclr-unified-biomolecular-trajecto-oracle` — `reward = 1.0`, `exceptions = 0`, verifier wall time **`35.62 s`** (`16.84×` margin under `600 s` timeout, well above `4×`), peak RSS **`553.67 MiB`** (`5.55×` under `3072 MiB`), determinism repeat `max_dv = 0.0`, `max_dden = 0.0`.
+- **Nop Job**: `synth/b-verify-jobs/bme-241-iclr-unified-biomolecular-trajecto-nop` — `reward = 0.0`, `exceptions = 0`, verifier wall time `1.37 s`.
 
-| Metric | Pooled Oracle | Pooled Ceiling | Pooled Headroom | Worst-Regime Oracle | Regime Ceiling | Worst-Regime Headroom | Worst Regime |
-|---|---:|---:|---:|---:|---:|---:|---|
-| Observation frame (Å) | 0.317425 | 0.44600 | **28.83%** | 0.334817 | 0.47000 | **28.76%** | `R3_low_t_heavy_outliers` |
-| Fast motion (Å) | 0.239674 | 0.35500 | **32.49%** | 0.266891 | 0.36900 | **27.67%** | `R5_nonstationary_kinetics` |
-| Quiet motion (Å) | 0.151911 | 0.19000 | **20.05%** | 0.157021 | 0.19500 | **19.48%** | `R4_long_chain_gaps_collective` |
-| Contact disagreement | 0.004815 | 0.00591 | **18.53%** | 0.005354 | 0.00613 | **12.66%** | `R5_nonstationary_kinetics` |
-| Chain gaps (Å) | 0.226352 | 0.32400 | **30.14%** | 0.231513 | 0.32900 | **29.63%** | `R2_screw_vs_axial_fault` |
+### Oracle Metrics & Fair Headroom Table (`100 × (ceiling - value) / ceiling`)
 
-### Per-Regime Oracle Headroom (%)
-| Regime | Obs Frame | Fast Motion | Quiet Motion | Contacts | Chain Gaps | Pass |
-|---|---:|---:|---:|---:|---:|:---:|
-| `R0_coupled_nominal` | 34.0% | 35.9% | 24.0% | 22.3% | 35.4% | PASS |
-| `R1_gain_jumps_anisotropic` | 36.0% | 38.0% | 23.2% | 24.3% | 32.0% | PASS |
-| `R2_screw_vs_axial_fault` | 29.4% | 34.9% | 20.8% | 22.4% | 29.6% | PASS |
-| `R3_low_t_heavy_outliers` | 28.8% | 32.0% | 21.4% | 21.6% | 30.6% | PASS |
-| `R4_long_chain_gaps_collective` | 33.3% | 41.8% | 19.5% | 25.4% | 29.9% | PASS |
-| `R5_nonstationary_kinetics` | 33.3% | 27.7% | 23.8% | 12.7% | 29.7% | PASS |
+| Group | Obs Frame (Å) | Fast Motion (Å) | Quiet Motion (Å) | Contact Dist (Å) | Chain Gaps (Å) |
+|---|---:|---:|---:|---:|---:|
+| **Pooled** | **0.3109** / 0.405 (**+23.22%**) | **0.2557** / 0.323 (**+20.83%**) | **0.1521** / 0.185 (**+17.80%**) | **0.1946** / 0.244 (**+20.24%**) | **0.2359** / 0.298 (**+20.84%**) |
+| `R0` | 0.2851 / 0.422 (+32.43%) | 0.2287 / 0.322 (+28.99%) | 0.1444 / 0.191 (+24.38%) | 0.1826 / 0.253 (+27.84%) | 0.2325 / 0.310 (+24.99%) |
+| `R1` | 0.2979 / 0.422 (+29.42%) | 0.2416 / 0.326 (+25.88%) | 0.1510 / 0.191 (+20.95%) | 0.1911 / 0.253 (+24.46%) | 0.2287 / 0.310 (+26.24%) |
+| `R2` | 0.3075 / 0.422 (+27.12%) | 0.2305 / 0.333 (+30.78%) | 0.1513 / 0.191 (+20.77%) | 0.1864 / 0.253 (+26.31%) | 0.2199 / 0.310 (+29.08%) |
+| `R3` | 0.3281 / 0.422 (+22.25%) | 0.2961 / 0.350 (**+15.39%**) | 0.1501 / 0.191 (+21.40%) | 0.2039 / 0.253 (+19.40%) | 0.2345 / 0.310 (+24.36%) |
+| `R4` | 0.3101 / 0.422 (+26.53%) | 0.2618 / 0.318 (+17.68%) | 0.1552 / 0.191 (+18.74%) | 0.1982 / 0.253 (+21.66%) | 0.2429 / 0.310 (+21.65%) |
+| `R5` | 0.3369 / 0.422 (+20.15%) | 0.2757 / 0.369 (+25.30%) | 0.1603 / 0.191 (+16.08%) | 0.2055 / 0.253 (+18.78%) | 0.2569 / 0.310 (+17.13%) |
 
-## 5. Verdict
-All blind authenticity, anonymity, anti-bypass, discrimination (8/8 wrong controls including strong competent baselines, single-mechanism ablations, and archived `r0_winner` score `0.0`), and native Harbor 0.28.0 double-baseline (`oracle = 1.0`, `nop = 0.0`) criteria pass cleanly. Status: **`ready_for_c`**.
+- **All 5 pooled headrooms**: **`+17.80%` to `+23.22%`** (squarely in the `15%–24%` sweet spot).
+- **All 30 individual regime × metric cells**: **`+15.39%` to `+32.43%`** (`100%` of cells strictly `>= 15%`).
+- **Docker hygiene**: Temporary verification image `bmebench-b-bme-241-iclr-unified-biomolecular-trajecto:verify` removed cleanly; no orphaned containers remain.

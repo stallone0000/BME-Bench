@@ -33,7 +33,9 @@ for p in sorted(task.rglob('*')):
 assert (task/'environment/docker-compose.yaml').read_bytes()==(here.parents[1]/'base-images/compose-templates/docker-compose.gpu.yaml').read_bytes()
 assert (task/'environment/LICENSE').read_bytes()==(here/'upstream-repo/LICENSE').read_bytes()
 assert len(manifest)==10
-(here/'PUBLIC-HANDOFF.md').write_text("""# Public handoff
+(here/'PUBLIC-HANDOFF.md').write_text("""# Round 1 public handoff
+
+Build the ARM64 environment with the existing GPU template. The two public methods, decoder, weights and smoke input retain their original interfaces. Use the contract as the acceptance specification. The transmitter sees unlabeled digital offsets. Score decoded packets against the pre-fault EEG with the frozen receiver. Check six pooled limits, all six limits in every recording regime and the per-call forward-view budget. The one-tone smoke check covers interfaces only. All numerical quality requirements are in CONTRACT.md.
 
 SHA-256 paths are relative to the task root. The complete task tree, including private solution and verifier files and the raw float32 weight file, passed the identity, URL, author, publication, host, username, path, group and mirror scan. No paper title, citation, author name or repository link is present. The required MIT organizational copyright notice remains intact. No embedded archive, pickle metadata or source symlink is shipped. The GPU reservation template is byte-identical to the authorized version. Only one public interface smoke input is included.
 

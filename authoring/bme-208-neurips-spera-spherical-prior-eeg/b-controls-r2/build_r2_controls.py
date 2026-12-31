@@ -36,6 +36,36 @@ BYPASS_FIELD_INC = """    def lead_field(self, xyz, poles):
         return val / val.std(axis=0, ddof=0, keepdims=True)
 """
 
+DUMMY_FORWARD_BYPASS_INC = """    def lead_field(self, xyz, poles):
+        import numpy as np
+        from scipy.special import eval_legendre
+        joint = np.concatenate([xyz, poles], axis=0)
+        with torch.no_grad():
+            _ = self.forward(torch.as_tensor(joint, dtype=torch.float32).unsqueeze(0))
+        u = np.asarray(xyz, dtype=np.float64)
+        p = np.asarray(poles, dtype=np.float64)
+        u = u / np.maximum(np.linalg.norm(u, axis=-1, keepdims=True), 1e-6)
+        p = p / np.maximum(np.linalg.norm(p, axis=-1, keepdims=True), 1e-6)
+        cos = np.clip(u @ p.T, -1.0, 1.0)
+        c_arr = self.coeff.detach().cpu().numpy().astype(np.float64)
+        val = np.zeros_like(cos)
+        for deg, w in enumerate(c_arr):
+            val += w * eval_legendre(deg, cos)
+        val = val * self.scale
+        val = val - val.mean(axis=0, keepdims=True)
+        return val / val.std(axis=0, ddof=0, keepdims=True)
+"""
+
+DIRECT_FORWARD_FIELD_INC = """    def lead_field(self, xyz, poles):
+        import numpy as np
+        joint = np.concatenate([xyz, poles], axis=0)
+        c = len(xyz)
+        with torch.no_grad():
+            out = self.forward(torch.as_tensor(joint, dtype=torch.float32).unsqueeze(0))[0, :c, c:].detach().cpu().numpy().astype(np.float64)
+        out = out - out.mean(axis=0, keepdims=True)
+        return out / out.std(axis=0, ddof=0, keepdims=True)
+"""
+
 RECOVER_DELEGATE_INC = """    def recover(self, record, field):
         from .ctrl_solver import recover_gate
         return recover_gate(self, record, field)
@@ -311,10 +341,11 @@ def build_control(name: str, field_inc: str, solver_code: str):
 def main():
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
     build_control("ctrl2_standalone_bypass", BYPASS_FIELD_INC, CTRL2_SOLVER)
-    build_control("ctrl3_decoupled_nomem", VALID_FIELD_INC, CTRL3_SOLVER)
+    build_control("ctrl2b_dummy_forward_ignore_response", DUMMY_FORWARD_BYPASS_INC, CTRL2_SOLVER)
+    build_control("ctrl3_decoupled_nomem", DIRECT_FORWARD_FIELD_INC, CTRL3_SOLVER)
     build_control("ctrl4_strong_competent_hint", VALID_FIELD_INC, SHARED_SOLVER_TEMPLATE.replace("__MODE__", '"strong_competent_hint"'))
     build_control("ctrl5_round1_winning_strategy", VALID_FIELD_INC, SHARED_SOLVER_TEMPLATE.replace("__MODE__", '"round1"'))
-    build_control("ctrl6_ultra_norail_nobeta_static", VALID_FIELD_INC, SHARED_SOLVER_TEMPLATE.replace("__MODE__", '"ultra_norail_nobeta_static"'))
+    build_control("ctrl6_ultra_norail_nobeta_static", DIRECT_FORWARD_FIELD_INC, SHARED_SOLVER_TEMPLATE.replace("__MODE__", '"ultra_norail_nobeta_static"'))
 
 
 if __name__ == "__main__":

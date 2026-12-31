@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=${PWD##*/}
+img=bmebench-a-$id:r2
+t="$(realpath "../../tasks/$id")"
+old="$(realpath "../../easy-pool/${id}__round-1")"
+if [ "$1" = build ]; then
+    exec docker build --network=none -t "$img" "$t/environment"
+fi
+name=sql-246-a-r2-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT HUP TERM
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network=none --memory=4g --memory-swap=4g -v "$PWD/a-controls:/lab/a-controls:ro" -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$old/environment:/previous:ro" -v "$old/tests:/previous-tests:ro" -v "$PWD/r2:/evidence" "$img" "$@"

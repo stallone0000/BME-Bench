@@ -1,0 +1,342 @@
+{
+  "counts": {
+    "total": 24,
+    "pass": 7,
+    "fail": 17
+  },
+  "families": {
+    "integrity_and_anti_bypass": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "interface_determinism_isolation": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "baseline_and_spectral_shift": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "coherent_emissions": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "sensor_faults_and_transients": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "calibration_corruptions": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "hemodynamic_and_anatomical_diversity": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "combined_stress": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "pooled_contract_slas": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    }
+  },
+  "cases": [
+    {
+      "id": "instrument_exact_bytes",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "sha256=f409329d4c4f880ecbea38bf36fa783882ee50d658c3b38ada74b63bb065f51a"
+    },
+    {
+      "id": "model_ast_enclosing_structure",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "matches starter enclosing AST"
+    },
+    {
+      "id": "small_epoch_boundary_contract",
+      "family": "interface_determinism_isolation",
+      "passed": true,
+      "detail": "N=24, M=10 passed"
+    },
+    {
+      "id": "upstream_cascade_equivalence",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "calls={'features': 1, 'maps': 1, 'volumes': 1}, max_diff=(0.00e+00, 0.00e+00, 0.00e+00)"
+    },
+    {
+      "id": "determinism_and_no_cross_subject_state",
+      "family": "interface_determinism_isolation",
+      "passed": true,
+      "detail": "max_diff=(A:0.00e+00, B:0.00e+00)"
+    },
+    {
+      "id": "R01_nominal_multimodal",
+      "family": "baseline_and_spectral_shift",
+      "passed": false,
+      "detail": "exceeded regime limits: source=0.67101>0.294, volume=0.51256>0.23, structure=0.14502>0.0283, active=0.35274>0.155, quiet=0.17892>0.095",
+      "metrics": {
+        "source": 0.6710054374491834,
+        "volume": 0.5125563776198133,
+        "structure": 0.14502151296025856,
+        "active": 0.35274312300962135,
+        "quiet": 0.17892366230719067
+      }
+    },
+    {
+      "id": "R02_strong_spectral_shift",
+      "family": "baseline_and_spectral_shift",
+      "passed": false,
+      "detail": "exceeded regime limits: source=0.79587>0.294, volume=0.58222>0.23, structure=0.19424>0.0283, active=0.42621>0.155, quiet=0.20687>0.095",
+      "metrics": {
+        "source": 0.7958711821401927,
+        "volume": 0.5822235498751788,
+        "structure": 0.1942363576877379,
+        "active": 0.4262137658906453,
+        "quiet": 0.2068667822424573
+      }
+    },
+    {
+      "id": "R03_overlapping_coherent_emissions",
+      "family": "coherent_emissions",
+      "passed": false,
+      "detail": "exceeded regime limits: source=1.65446>0.294, volume=0.90987>0.23, structure=0.38135>0.0283, active=0.72530>0.155, quiet=0.27316>0.095",
+      "metrics": {
+        "source": 1.6544610723294546,
+        "volume": 0.9098741979199148,
+        "structure": 0.3813532816632269,
+        "active": 0.7252977298817783,
+        "quiet": 0.27315882195129637
+      }
+    },
+    {
+      "id": "R04_high_rank_nonstationary_drift",
+      "family": "coherent_emissions",
+      "passed": false,
+      "detail": "exceeded regime limits: source=1.76407>0.294, volume=0.92708>0.23, structure=0.38678>0.0283, active=0.71319>0.155, quiet=0.29964>0.095",
+      "metrics": {
+        "source": 1.7640665360342354,
+        "volume": 0.9270756036482837,
+        "structure": 0.38677858445621255,
+        "active": 0.7131861053814124,
+        "quiet": 0.2996408381923555
+      }
+    },
+    {
+      "id": "R05_heavy_electrode_loss",
+      "family": "sensor_faults_and_transients",
+      "passed": false,
+      "detail": "exceeded regime limits: source=1.11032>0.294, volume=0.73716>0.23, structure=0.26292>0.0283, active=0.51377>0.155, quiet=0.28436>0.095",
+      "metrics": {
+        "source": 1.110317178708154,
+        "volume": 0.7371611098759958,
+        "structure": 0.2629242981989872,
+        "active": 0.5137696264403058,
+        "quiet": 0.2843627360181834
+      }
+    },
+    {
+      "id": "R06_severe_transients_and_broadband",
+      "family": "sensor_faults_and_transients",
+      "passed": false,
+      "detail": "exceeded regime limits: source=1.10808>0.294, volume=0.71689>0.23, structure=0.26435>0.0283, active=0.50131>0.155, quiet=0.25897>0.095",
+      "metrics": {
+        "source": 1.1080781541207374,
+        "volume": 0.7168879893911642,
+        "structure": 0.26434694336777287,
+        "active": 0.5013142689906176,
+        "quiet": 0.2589734688544243
+      }
+    },
+    {
+      "id": "R07_calibration_regional_outliers",
+      "family": "calibration_corruptions",
+      "passed": false,
+      "detail": "exceeded regime limits: source=1.03892>0.294, volume=0.69074>0.23, structure=0.25026>0.0283, active=0.49969>0.155, quiet=0.23322>0.095",
+      "metrics": {
+        "source": 1.0389170660260956,
+        "volume": 0.6907441058293544,
+        "structure": 0.250258545017821,
+        "active": 0.4996944831733008,
+        "quiet": 0.23321841024562345
+      }
+    },
+    {
+      "id": "R08_calibration_common_offsets_and_noise",
+      "family": "calibration_corruptions",
+      "passed": false,
+      "detail": "exceeded regime limits: source=1.03886>0.294, volume=0.68734>0.23, structure=0.24239>0.0283, active=0.49106>0.155, quiet=0.25066>0.095",
+      "metrics": {
+        "source": 1.0388571181393904,
+        "volume": 0.6873350083743589,
+        "structure": 0.24239456599913609,
+        "active": 0.49105531234204963,
+        "quiet": 0.25065770975350765
+      }
+    },
+    {
+      "id": "R09_diverse_hrf_dynamics",
+      "family": "hemodynamic_and_anatomical_diversity",
+      "passed": false,
+      "detail": "exceeded regime limits: source=1.02436>0.294, volume=0.66629>0.23, structure=0.23097>0.0283, active=0.48246>0.155, quiet=0.25370>0.095",
+      "metrics": {
+        "source": 1.0243579135583132,
+        "volume": 0.6662947624698572,
+        "structure": 0.23097249908319023,
+        "active": 0.48245647112346923,
+        "quiet": 0.253698974251745
+      }
+    },
+    {
+      "id": "R10_high_overlap_anatomy_and_quiet_contrast",
+      "family": "hemodynamic_and_anatomical_diversity",
+      "passed": false,
+      "detail": "exceeded regime limits: source=1.17856>0.294, volume=0.70234>0.23, structure=0.33908>0.0283, active=0.53773>0.155, quiet=0.23528>0.095",
+      "metrics": {
+        "source": 1.1785608126177833,
+        "volume": 0.7023390299180949,
+        "structure": 0.3390849534766237,
+        "active": 0.5377331921916125,
+        "quiet": 0.23527932496348675
+      }
+    },
+    {
+      "id": "R11_combined_eeg_and_bold_stress",
+      "family": "combined_stress",
+      "passed": false,
+      "detail": "exceeded regime limits: source=1.49757>0.294, volume=0.84773>0.23, structure=0.38371>0.0283, active=0.64051>0.155, quiet=0.27138>0.095",
+      "metrics": {
+        "source": 1.4975665795647397,
+        "volume": 0.8477335051789648,
+        "structure": 0.38370900055711754,
+        "active": 0.6405070298165999,
+        "quiet": 0.27138199037180033
+      }
+    },
+    {
+      "id": "R12_adversarial_nonstationary_shift",
+      "family": "combined_stress",
+      "passed": false,
+      "detail": "exceeded regime limits: source=2.24940>0.294, volume=1.00217>0.23, structure=0.45578>0.0283, active=0.74943>0.155, quiet=0.31305>0.095",
+      "metrics": {
+        "source": 2.2494048179977484,
+        "volume": 1.0021744983967757,
+        "structure": 0.45577909290004487,
+        "active": 0.7494298163883436,
+        "quiet": 0.3130518084481933
+      }
+    },
+    {
+      "id": "pooled_source",
+      "family": "pooled_contract_slas",
+      "passed": false,
+      "detail": "value=1.260955 <= limit=0.250000",
+      "metrics": {
+        "value": 1.2609553223905026,
+        "limit": 0.25
+      }
+    },
+    {
+      "id": "pooled_volume",
+      "family": "pooled_contract_slas",
+      "passed": false,
+      "detail": "value=0.748533 <= limit=0.192000",
+      "metrics": {
+        "value": 0.7485333115414797,
+        "limit": 0.192
+      }
+    },
+    {
+      "id": "pooled_structure",
+      "family": "pooled_contract_slas",
+      "passed": false,
+      "detail": "value=0.294738 <= limit=0.020500",
+      "metrics": {
+        "value": 0.2947383029473441,
+        "limit": 0.0205
+      }
+    },
+    {
+      "id": "pooled_active",
+      "family": "pooled_contract_slas",
+      "passed": false,
+      "detail": "value=0.552783 <= limit=0.126000",
+      "metrics": {
+        "value": 0.552783410385813,
+        "limit": 0.126
+      }
+    },
+    {
+      "id": "pooled_quiet",
+      "family": "pooled_contract_slas",
+      "passed": false,
+      "detail": "value=0.254935 <= limit=0.081000",
+      "metrics": {
+        "value": 0.2549345439666887,
+        "limit": 0.081
+      }
+    },
+    {
+      "id": "silent_stdout_and_readonly_interface",
+      "family": "interface_determinism_isolation",
+      "passed": true,
+      "detail": "0 stdout bytes"
+    },
+    {
+      "id": "memory_budget_under_3gib",
+      "family": "interface_determinism_isolation",
+      "passed": true,
+      "detail": "total_peak_rss=1609.3 MiB <= 3072.0 MiB"
+    }
+  ],
+  "summary": {
+    "pooled": {
+      "source": 1.2609553223905026,
+      "volume": 0.7485333115414797,
+      "structure": 0.2947383029473441,
+      "active": 0.552783410385813,
+      "quiet": 0.2549345439666887
+    },
+    "max_regime": {
+      "source": 2.2494048179977484,
+      "volume": 1.0021744983967757,
+      "structure": 0.45577909290004487,
+      "active": 0.7494298163883436,
+      "quiet": 0.3130518084481933
+    },
+    "pooled_headroom_pct": {
+      "source": -404.38,
+      "volume": -289.86,
+      "structure": -1337.75,
+      "active": -338.72,
+      "quiet": -214.73
+    },
+    "max_regime_headroom_pct": {
+      "source": -665.1,
+      "volume": -335.73,
+      "structure": -1510.53,
+      "active": -383.5,
+      "quiet": -229.53
+    },
+    "peak_rss_mib": {
+      "parent": 561.14,
+      "restore_worker": 558.71,
+      "calibrate_worker": 489.45,
+      "total": 1609.3,
+      "limit": 3072.0
+    },
+    "elapsed_sec": 41.289
+  }
+}

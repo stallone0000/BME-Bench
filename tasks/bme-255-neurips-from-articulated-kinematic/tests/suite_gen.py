@@ -47,17 +47,17 @@ def _generate_trajectory(rng: np.random.Generator, T: int, regime: int) -> np.nd
 
     # Regime motion profiles: smooth, nonstationary, multi-scale, zero guaranteed rest
     if regime == 0:  # rapid_transport
-        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 1.38, 1.30, 0.95, 1.18, 7.5
+        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 1.48, 1.38, 1.05, 1.36, 5.8
     elif regime == 1:  # fine_closure
-        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 0.68, 0.85, 1.32, 0.96, 8.8
+        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 0.78, 0.96, 1.42, 1.15, 6.8
     elif regime == 2:  # view_delays
-        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 1.12, 1.08, 1.02, 1.05, 8.2
+        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 1.24, 1.18, 1.12, 1.22, 6.4
     elif regime == 3:  # transmission_coupling
-        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 0.92, 0.98, 1.32, 0.98, 8.5
+        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 1.05, 1.08, 1.42, 1.18, 6.5
     elif regime == 4:  # partial_visibility
-        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 0.96, 0.96, 1.05, 0.94, 8.8
+        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 1.08, 1.06, 1.15, 1.14, 6.8
     else:  # combined_disturbances
-        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 1.10, 1.10, 1.18, 1.04, 8.3
+        pos_amp, rot_amp, jaw_amp, freq_mul, gp_sig = 1.22, 1.20, 1.30, 1.24, 6.3
 
     for _ in range(30):
         q = np.zeros((N, 9), dtype=np.float64)
@@ -73,67 +73,67 @@ def _generate_trajectory(rng: np.random.Generator, T: int, regime: int) -> np.nd
         q[:, 8] = base_jaw + rng.uniform(-0.05, 0.05)
 
         # Translations: chirp + AM/FM + smooth GP + localized rapid correction
-        base_pos_amp = np.array([7.0, 5.2, 6.8]) * pos_amp
+        base_pos_amp = np.array([7.2, 5.4, 7.0]) * pos_amp
         for c in range(3):
-            f1 = rng.uniform(0.20, 0.48) * freq_mul
-            chirp = rng.uniform(-0.10, 0.10) * freq_mul
+            f1 = rng.uniform(0.24, 0.56) * freq_mul
+            chirp = rng.uniform(-0.14, 0.14) * freq_mul
             p1 = rng.uniform(0.0, 2.0 * np.pi)
-            f2 = rng.uniform(0.42, 0.72) * freq_mul
+            f2 = rng.uniform(0.52, 0.88) * freq_mul
             p2 = rng.uniform(0.0, 2.0 * np.pi)
-            fm = rng.uniform(0.12, 0.32)
-            env = 1.0 + 0.22 * np.sin(2.0 * np.pi * fm * tau + rng.uniform(0.0, 2.0 * np.pi))
+            fm = rng.uniform(0.14, 0.36)
+            env = 1.0 + 0.25 * np.sin(2.0 * np.pi * fm * tau + rng.uniform(0.0, 2.0 * np.pi))
             sig = (
-                0.55 * np.sin(2.0 * np.pi * (f1 * tau + 0.5 * chirp * tau * tau) + p1) * env
-                + 0.20 * np.sin(2.0 * np.pi * f2 * tau + p2)
-                + 0.28 * _smooth_gp(rng, N, rng.uniform(gp_sig, gp_sig + 2.5))
+                0.52 * np.sin(2.0 * np.pi * (f1 * tau + 0.5 * chirp * tau * tau) + p1) * env
+                + 0.24 * np.sin(2.0 * np.pi * f2 * tau + p2)
+                + 0.30 * _smooth_gp(rng, N, rng.uniform(gp_sig, gp_sig + 2.0))
             )
-            tc = rng.uniform(0.18 * dur, 0.82 * dur)
-            w = rng.uniform(0.26, 0.46) / np.sqrt(freq_mul)
-            sig += rng.uniform(-0.48, 0.48) * np.tanh((tau - tc) / w)
+            tc = rng.uniform(0.16 * dur, 0.84 * dur)
+            w = rng.uniform(0.19, 0.34) / np.sqrt(freq_mul)
+            sig += rng.uniform(-0.55, 0.55) * np.tanh((tau - tc) / w)
             q[:, c] += base_pos_amp[c] * sig
 
         # Reorientation (rotvec)
         for c in range(3, 6):
-            f1 = rng.uniform(0.18, 0.45) * freq_mul
-            chirp = rng.uniform(-0.08, 0.08) * freq_mul
+            f1 = rng.uniform(0.22, 0.52) * freq_mul
+            chirp = rng.uniform(-0.10, 0.10) * freq_mul
             p1 = rng.uniform(0.0, 2.0 * np.pi)
             sig = (
-                0.55 * np.sin(2.0 * np.pi * (f1 * tau + 0.5 * chirp * tau * tau) + p1)
-                + 0.30 * _smooth_gp(rng, N, rng.uniform(gp_sig + 0.5, gp_sig + 3.0))
+                0.54 * np.sin(2.0 * np.pi * (f1 * tau + 0.5 * chirp * tau * tau) + p1)
+                + 0.32 * _smooth_gp(rng, N, rng.uniform(gp_sig + 0.4, gp_sig + 2.4))
             )
-            tc = rng.uniform(0.18 * dur, 0.82 * dur)
-            w = rng.uniform(0.28, 0.48)
-            sig += rng.uniform(-0.42, 0.42) * np.tanh((tau - tc) / w)
-            q[:, c] += (0.26 * rot_amp) * sig
+            tc = rng.uniform(0.16 * dur, 0.84 * dur)
+            w = rng.uniform(0.20, 0.36)
+            sig += rng.uniform(-0.48, 0.48) * np.tanh((tau - tc) / w)
+            q[:, c] += (0.28 * rot_amp) * sig
 
         # Shaft angle a
-        f_a = rng.uniform(0.22, 0.52) * freq_mul
+        f_a = rng.uniform(0.26, 0.60) * freq_mul
         p_a = rng.uniform(0.0, 2.0 * np.pi)
-        tc_a = rng.uniform(0.18 * dur, 0.82 * dur)
-        w_a = rng.uniform(0.26, 0.46)
-        q[:, 6] += (0.26 * jaw_amp) * (
+        tc_a = rng.uniform(0.16 * dur, 0.84 * dur)
+        w_a = rng.uniform(0.19, 0.35)
+        q[:, 6] += (0.29 * jaw_amp) * (
             0.52 * np.sin(2.0 * np.pi * f_a * tau + p_a)
-            + 0.30 * _smooth_gp(rng, N, rng.uniform(gp_sig, gp_sig + 2.5))
-            + rng.uniform(-0.45, 0.45) * np.tanh((tau - tc_a) / w_a)
+            + 0.32 * _smooth_gp(rng, N, rng.uniform(gp_sig, gp_sig + 2.0))
+            + rng.uniform(-0.50, 0.50) * np.tanh((tau - tc_a) / w_a)
         )
 
         # Correlated jaw closures + independent l, r articulation
         n_closures = 2 if regime in (1, 3, 5) else 1
         shared = np.zeros(N, dtype=np.float64)
         for _cl in range(n_closures):
-            tc = rng.uniform(0.18 * dur, 0.82 * dur)
-            w = rng.uniform(0.24, 0.42)
-            depth = rng.uniform(0.11, 0.22) * jaw_amp
+            tc = rng.uniform(0.16 * dur, 0.84 * dur)
+            w = rng.uniform(0.18, 0.32)
+            depth = rng.uniform(0.12, 0.24) * jaw_amp
             shared -= depth * np.exp(-0.5 * ((tau - tc) / w) ** 2)
 
         for col in (7, 8):
-            f_j = rng.uniform(0.24, 0.55) * freq_mul
+            f_j = rng.uniform(0.28, 0.64) * freq_mul
             p_j = rng.uniform(0.0, 2.0 * np.pi)
             skew = rng.uniform(-0.04, 0.04)
             sh = np.interp(tau + skew, tau, shared)
-            q[:, col] += sh * rng.uniform(0.86, 1.14) + (0.11 * jaw_amp) * (
+            q[:, col] += sh * rng.uniform(0.86, 1.14) + (0.12 * jaw_amp) * (
                 0.50 * np.sin(2.0 * np.pi * f_j * tau + p_j)
-                + 0.35 * _smooth_gp(rng, N, rng.uniform(gp_sig, gp_sig + 2.5))
+                + 0.36 * _smooth_gp(rng, N, rng.uniform(gp_sig, gp_sig + 2.0))
             )
 
         rn = np.linalg.norm(q[:, 3:6], axis=1)
@@ -163,11 +163,11 @@ def _generate_trajectory(rng: np.random.Generator, T: int, regime: int) -> np.nd
 def _sample_coupling_matrix(rng: np.random.Generator, regime: int) -> np.ndarray:
     """Sample 3x3 signed distal transmission coupling matrix M with |M_ab| <= 0.21."""
     if regime == 3:
-        lo, hi = 0.08, 0.175
+        lo, hi = 0.085, 0.165
     elif regime == 5:
-        lo, hi = 0.07, 0.155
+        lo, hi = 0.075, 0.150
     else:
-        lo, hi = 0.055, 0.105
+        lo, hi = 0.06, 0.11
     mag = rng.uniform(lo, hi, size=(3, 3))
     sign = rng.choice([-1.0, 1.0], size=(3, 3))
     M = mag * sign
@@ -226,17 +226,17 @@ def _generate_encoder(
     enc[:, 3:9] += off_a
 
     # Cumulative random drift (order 0.02 mm or 0.001 rad per step)
-    drift_mul = 1.15 if regime in (3, 5) else 1.0
-    drift_p_std = rng.uniform(0.015, 0.022) * drift_mul
-    drift_a_std = rng.uniform(0.00075, 0.0011) * drift_mul
+    drift_mul = 1.08 if regime in (3, 5) else 1.0
+    drift_p_std = rng.uniform(0.019, 0.025) * drift_mul
+    drift_a_std = rng.uniform(0.00080, 0.00112) * drift_mul
     steps = np.zeros((T + 6, 9), dtype=np.float64)
     steps[1:, :3] = rng.normal(0.0, drift_p_std, size=(T + 5, 3))
     steps[1:, 3:9] = rng.normal(0.0, drift_a_std, size=(T + 5, 6))
     enc += np.cumsum(steps, axis=0)
 
     # Smaller independent read noise
-    read_p_std = rng.uniform(0.003, 0.0055)
-    read_a_std = rng.uniform(0.00018, 0.00032)
+    read_p_std = rng.uniform(0.005, 0.0085)
+    read_a_std = rng.uniform(0.00024, 0.00040)
     enc[:, :3] += rng.normal(0.0, read_p_std, size=(T + 6, 3))
     enc[:, 3:9] += rng.normal(0.0, read_a_std, size=(T + 6, 6))
 
@@ -293,17 +293,19 @@ def _generate_optical(
     # 1. Queue bursts d(t, c) in {0, 1, 2, 3}, duration 6-12, at most one camera delayed at any t
     d = np.zeros((T, 2), dtype=np.int64)
     if regime == 2:
-        n_bursts = int(rng.choice([2, 3]))
+        n_bursts = 4
     elif regime == 5:
+        n_bursts = 3
+    elif regime == 0:
         n_bursts = 2
     else:
-        n_bursts = 1
+        n_bursts = int(rng.choice([1, 2]))
 
     occupied = np.zeros(T, dtype=bool)
     burst_info = []
     for b_i in range(n_bursts):
-        for _ in range(30):
-            length = int(rng.integers(6, 13))
+        for _ in range(40):
+            length = int(rng.integers(9, 13)) if regime in (2, 5) else int(rng.integers(7, 13))
             if b_i == 0 and regime in (2, 5) and rng.random() < 0.35:
                 # Explicitly exercise captures before t=0
                 t0 = int(rng.integers(0, 3))
@@ -311,7 +313,11 @@ def _generate_optical(
                 t0 = int(rng.integers(0, T - length + 1))
             if not np.any(occupied[t0 : t0 + length]):
                 cam = int(rng.integers(0, 2))
-                delay = int(rng.integers(1, 4))
+                if regime in (2, 5):
+                    # Include stealthy 1-frame lags alongside 2-3 frame lags
+                    delay = int(rng.choice([1, 1, 2, 3]))
+                else:
+                    delay = int(rng.choice([1, 1, 2, 3]))
                 d[t0 : t0 + length, cam] = delay
                 occupied[t0 : t0 + length] = True
                 burst_info.append((cam, t0, length, delay))

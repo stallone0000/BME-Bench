@@ -7,16 +7,16 @@ from scipy.ndimage import gaussian_filter1d
 AMPLITUDES = np.geomspace(0.025, 6.4, 17)
 
 LIMITS = {
-    "drive_pooled": 0.00364,
-    "drive_worst": 0.004335,
-    "threshold_pooled": 0.01118,
-    "threshold_worst": 0.01345,
-    "miss_pooled": 0.00194,
-    "miss_worst": 0.00216,
+    "drive_pooled": 0.00360,
+    "drive_worst": 0.00430,
+    "threshold_pooled": 0.01110,
+    "threshold_worst": 0.01350,
+    "miss_pooled": 0.00193,
+    "miss_worst": 0.00219,
     "false_pooled": 0.00120,
-    "false_worst": 0.00182,
+    "false_worst": 0.00179,
     "curve_pooled": 0.01125,
-    "curve_worst": 0.01310,
+    "curve_worst": 0.01315,
 }
 
 REGIMES = [

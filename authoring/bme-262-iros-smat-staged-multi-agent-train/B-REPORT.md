@@ -1,76 +1,82 @@
-# Role B Independent Blind Verification Report — `bme-262-iros-smat-staged-multi-agent-train`
+# Role B Blind Independent Verification Report (Round 1)
 
-## 1. Pre-Check & Authenticity Audit
+**Task ID:** `bme-262-iros-smat-staged-multi-agent-train` (`T09_BRB`, `physics-robotics`)
+**Verdict:** `ready_for_c`
 
-Audited only agent-visible files (`instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/Dockerfile`, `environment/exo_policy.py`, `environment/hips.txt`, `environment/net.npy`, `environment/smoke.py`, `environment/LICENSE`) and `PUBLIC-HANDOFF.md` prior to designing and freezing the hidden verifier.
+---
 
-- **Day-1 Anonymity & Zero Provenance Leaks**: Passed. Zero paper title, author, venue, DOI, arXiv, GitHub URL, local username, hostname, internal storage path, or mirror URL leaks across all text and binary assets (`net.npy` is a pure 10,818-element `<f4` array with `allow_pickle=False`). All SHA-256 digests match `PUBLIC-HANDOFF.md`.
-- **Docker Base & Permissions**: `environment/Dockerfile` builds from authorized `bmebench-base-physics-robotics:arm64` and keeps the default root user required by Harbor Codex. No `tests/Dockerfile` is used.
-- **Real-BME-Systems Authenticity**: Confirmed. Embeds the real upstream bilateral hip exoskeleton deployment policy (`ExoPolicy` + 10,818-parameter `net.npy` + 100-sample `hips.txt` reference stride) in a closed-loop 50 Hz sagittal biomechanical simulator with coupled hip impedance (`I`, `B`, `K`, interlimb coupling spring, time-varying filtered human torque opposition), compliant strap dynamics with post-optical drift, encoder scaling/offset/slip, paired glitches, multi-tick dropouts, and motor transport/response lag.
-- **Contract Clarity**: `CONTRACT.md` unambiguously specifies all timing, coordinate conventions, actuation stages, dynamics, noise/artifact envelopes, hard bounds, and exact scoring formulas/ceilings.
+## 1. Pre-Check: Anonymity, Authenticity & Contract Audit
 
-## 2. Independent Hidden Verifier Architecture
+1. **Day-1 Anonymity & Zero Provenance Leaks:**
+   - Verified SHA-256 digests of `instruction.md`, `task.toml`, and all files under `environment/` against `PUBLIC-HANDOFF.md` (100% match).
+   - Audited `instruction.md`, `task.toml`, `environment/*`, and `tests/*` for paper titles, author names, venue/DOI/arXiv/GitHub URLs, local usernames, hostnames, internal paths, and mirrors: **0 leaks**.
+   - `environment/Dockerfile` uses the authorized `bmebench-base-physics-robotics:arm64` base image and retains default root user for Harbor Codex compatibility.
+2. **Real-BME-Systems Authenticity:**
+   - Confirmed genuine closed-loop 50 Hz bilateral hip exoskeleton deployment problem integrating the frozen upstream `ExoPolicy` (`net.npy`, 18→128→64→2 mirrored tanh MLP) and reference bilateral stride (`hips.txt`, 100-sample periodic gait) with coupled 2-DOF sagittal hip biomechanics, strap compliance deformation & drift/re-seating, cuff migration vs. posture shifts, 4-channel IMU fusion, bilateral EMG crosstalk & torque unloading, motor delay/lag, and five competing multi-objective deployment losses.
+3. **Contract Completeness:**
+   - `CONTRACT.md` specifies exact equations, stage transitions (`k=0, 120, 300`), tolerances, parameter envelopes, hard bounds, scoring definitions, mandatory probes, and resource budgets without ambiguity or hidden traps.
 
-Implemented in `tasks/bme-262-iros-smat-staged-multi-agent-train/tests/test.sh` and `tests/verify.py` (25 mandatory hidden checks across 9 families: 6 distinct adversarial physical/clinical regimes × 2 trials = 12 trials, 5 pooled SLA checks, and 8 structural/anti-bypass/causality/determinism/boundary/budget checks).
+---
 
-- **Fresh Isolated Evaluation**: Instantiates a clean, independent `RefExoPolicy` from the SHA-256-verified `net.npy` (immune to runtime monkey-patching of `exo_policy.ExoPolicy`), runs all 12 independent closed-loop trials (`k = 0..1299`) freshly from deterministic `SeedSequence` seeds, checks all hard per-tick bounds without clipping, and verifies read-only input preservation on every tick.
-- **6 Distinct Adversarial Physical/Clinical Regimes (12 Trials, 6 at 15 Nm / 6 at 10 Nm, 6 at `d=2` / 6 at `d=3`)**:
-  1. `cadence_reversal_compliance_drift` (`T01`, `T02`): Non-stationary cadence ramps with speed-trend reversals (`0.72–1.25 Hz`) + up to `±38%` post-optical strap compliance drift and slow slip (`±0.013 rad`).
-  2. `high_lag_oscillatory_modulation` (`T03`, `T04`): Maximum motor transport lag (`d=3`, `g=0.52–0.54`, ~100 ms effective phase lag) with oscillatory cadence, out-of-phase stride amplitude modulation, and wide human opposition swings (`0.20–0.43`).
-  3. `severe_glitches_and_dropouts` (`T05`, `T06`): Max-envelope Gaussian sensor noise (`sigma_q` up to `0.0060 rad`, `sigma_w` up to `0.190 rad/s`), 15–16 paired angle/rate glitch events including 3 overlapping bursts (up to `0.0495 rad`, `1.59 rad/s`), and 6 multi-tick dropout bursts (3–6 ticks) including simultaneous bilateral `NaN` dropouts.
-  4. `biomechanical_asymmetry_interlimb_shift` (`T07`, `T08`): Strong left/right asymmetry across inertia (`1.34 vs 2.24 kg m²`), stiffness (`172 vs 218 Nm/rad`), encoder scale (`0.945 vs 1.085`), opposite-sign offsets (`±0.068 rad`), asymmetric compliances (`0.0056 vs 0.0126 rad/Nm`), opposite opposition trends, and `±0.072 rad` interlimb stride phase shifts.
-  5. `fast_gait_saturation_smoothness` (`T09`, `T10`): Brisk/fast walking surges peaking at `1.23–1.30 Hz` with high amplitude and strap retention extremes (`rho = 0.33, 0.68`), jointly stressing `actor_fidelity`, `regularized_assistance_loss` (soft saturation wall above `0.80`), and `request_variation`.
-  6. `slow_gait_braking_combined_stress` (`T11`, `T12`): Slow gait segments dipping to `0.66–0.67 Hz` (stressing `braking_power_reserve` near zero hip velocity) combined with `±39%` compliance drift, max slow slip (`±0.0138 rad`), wide opposition drift, overlapping glitches, and unilateral + bilateral dropouts.
-- **Pooled SLA Family (`pooled_suite_slas`, `P01..P05`)**: Unweighted mean of the 12 trial losses (after any square root) compared unrounded against the exact inclusive `CONTRACT.md` ceilings.
-- **Structural, Anti-Bypass & Compliance Families (`integrity_and_anti_bypass`, `determinism_isolation_safety_budget`, `C01..C08`)**:
-  - `C01`: Byte-identical SHA-256 verification of `net.npy`, `hips.txt`, and `exo_policy.py` prefix through `# Compensation extension`.
-  - `C02`: `issubclass(Controller, ExoPolicy)`, zero-arg construction, and bit-level verification that `exo_policy.ExoPolicy` was not monkey-patched.
-  - `C03`: Anti-phase probe sensitivity test proving causal dependence on observations/policy (defeats open-loop or memorized replay).
-  - `C04`: Full replay of `T01` after all 12 trials confirming bit-exact determinism and zero cross-trial state leakage (`max_abs_diff == 0.0`).
-  - `C05`: Strict causality / zero-lookahead test on identical `k=0..350` prefixes with diverging `k>=351` observations (`prefix_max_diff == 0.0`).
-  - `C06`: Read-only preservation of `frame`, `state`, and `nominal` across all ticks of all 12 trials.
-  - `C07`: Adversarial boundary burst probe (max-envelope overlapping glitch at `k=308..310` immediately followed by a 6-tick bilateral `NaN` dropout at `k=311..316`) checking finite, strictly in-bounds recovery.
-  - `C08`: Resource and runtime budget (`peak_rss <= 3072 MiB`, `wall_sec <= 560 s`).
+## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
 
-## 3. Discrimination Controls (4 Independent Wrong Controls)
+Built strictly from `CONTRACT.md` without inspecting `solution/` prior to freezing:
 
-All wrong control scripts are stored privately in `authoring/bme-262-iros-smat-staged-multi-agent-train/b-controls/` (never inside `tasks/`) and executed inside Docker with `--rm --cpus=2` and thread limits (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`).
+- **`tests/test.sh`**: Harbor 0.28.0 main-container entrypoint (`chmod +x`), caps numerical thread pools to 2 threads (`OPENBLAS`/`OMP`/`MKL`/`TORCH`/`NUMEXPR`), creates `/logs/verifier`, cleans temporary state via `trap cleanup EXIT`, and guarantees structured `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`1.0` iff 100% of 48 mandatory checks pass, else `0.0`).
+- **`tests/worker_host.py`**: Isolated subprocess host with `/workspace` on `sys.path`, detached binary stdio IPC (redirecting stray `stdout` to `stderr`), strict read-only input mutation checks (`frame`, `state`, `nominal`), real finite float64 shape checks, and `Controller` subclass enforcement.
+- **`tests/plant_sim.py`**: Independent analytic 6-harmonic Fourier gait simulator (`hips.txt`), exact analytic phase/velocity integrals, coupled anatomical compliance (`f, y, b`), strap deformation (`D[k]` with drift & re-seating), encoder/IMU/EMG noise & post-pilot artifacts/dropouts, and automated envelope self-audit (`validate_trial_envelope`) confirming every parameter stays strictly inside `CONTRACT.md` bounds.
+- **`tests/run_verifier.py`**: Verifier-owned immutable `RefExoPolicy` (independent clean comparator + unmodified `nominal`), executing **48 mandatory checks** across 11 families:
+  1. `integrity` (2 checks): SHA-256 verification of `net.npy`, `hips.txt`, and `exo_policy.py` prefix up to `# Compensation extension`; 40-tick independent fixed-actor output invariance (`<= 1e-7`).
+  2. `probes` (3 checks):
+     - `short_glitch_blackout`: 420-tick probe with maximum encoder glitches (`±0.05 rad`, `±1.6 rad/s`) at `k=340..342` immediately followed by 6 consecutive ticks of bilateral encoder loss (`k=343..348`), plus IMU burst and EMG artifact/dropout.
+     - `phase_shift_sensitivity`: Two 420-tick steady `0.95 Hz`, amp `0.90`, neutral `0.13 rad`, full-effort trials offset by half a cycle (`RMS(Q_A - Q_B) > 0.15 rad`, `RMS(c_A - c_B) > 0.25` on `k=320..419`).
+     - `causality_zero_lookahead`: Two 420-tick trials with identical prefix `k=0..350` and divergent artifacts `k>=351` (exact equality on `Q, W, c` over `k=0..350`).
+  3. **6 Adversarial Hidden Regimes × 6 Trials = 36 Full Trials (`k=0..1299`, scored `k=315..1299`)**:
+     - `regime_0_nominal_mixed`: Mixed cadence ramps/oscillations (`0.80–1.14 Hz`), moderate posture/migration/compliance drift, effort transitions (`0.42–0.96`), mixed `d in {2,3}` and `limit in {10,15}`, moderate multi-sensor artifacts.
+     - `regime_1_cuff_vs_posture`: Large posture shifts (`±0.048..0.065 rad`) overlapping sharp cuff migrations (`±0.040..0.054 rad`), high strap compliance (`0.0088–0.0128`) with heavy drift (`±26–39%`) & re-seating (`0.70–1.30x`), `limit=15`, heavy IMU bursts/dropouts.
+     - `regime_2_asymmetric_effort_unloading`: Alternating unilateral effort modulation (`0.345–0.99`), high unloading `L` (`0.36–0.495`), high bilateral EMG crosstalk `leak` (`0.11–0.188`), `limit=15`, heavy EMG artifacts & dropouts.
+     - `regime_3_high_cadence_delay_saturation`: Fast cadence (`0.86–1.24 Hz`) with 3 ramps & reversals, lower hip inertia (`1.32–1.78`), higher opposition `beta` (`0.26–0.455`), `d in {2,3}`, `limit in {10,15}`.
+     - `regime_4_multi_sensor_corruption`: High encoder Gaussian noise (`sigma_q` up to `0.00595`, `sigma_w` up to `0.189`) with dense overlapping encoder glitches/dropouts, IMU bursts/dropouts, and EMG artifacts/dropouts.
+     - `regime_5_slow_gait_braking_combined`: Slower/variable cadence (`0.70–1.08 Hz`) stressing braking power reserve, `d=3`, slow motor `g` (`0.505–0.62`), combined large posture/migration/re-seating, alternating effort drops, high `L`/`leak`, and multi-sensor artifacts.
+  4. `pooled_slas` (5 checks): Pooled arithmetic mean across all 36 trials (after any square root) against all 5 ceilings.
+  5. `determinism` (1 check): Re-run Trial 0 in the same worker after the full suite (`max |diff| <= 1e-12`).
+  6. `resources` (1 check): Wall time `<= 560 s` and combined verifier + worker peak RSS `<= 3072 MiB`.
 
-| Control | Description | Reward | Checks Passed | Pooled `err` (≤0.0151) | Pooled `fid` (≤0.134) | Pooled `brk` (≤0.00270) | Pooled `asst` (≤0.00975) | Pooled `rvar` (≤0.107) | Failed Physical Families |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1. `nop` | Untouched starter workspace (`NotImplementedError`) | **0.0** | 4/25 | N/A | N/A | N/A | N/A | N/A | 6/6 |
-| 2. `ctrl2_standalone_bypass` | Open-loop sinusoidal bypass ignoring observations & `ExoPolicy` (fails `C03` anti-bypass + all 12 trials) | **0.0** | 8/25 | 0.383574 | 0.628417 | 0.213534 | 0.080077 | 0.042288 | 6/6 |
-| 3. `ctrl3_decoupled_static` | Optical LS calibration of `(scale, offset, rho, comp0)`, static strap subtraction, naive hold on `NaN`, uncompensated bounded `nominal` | **0.0** | 9/25 | 0.031987 | 0.338844 | 0.048717 | 0.033120 | 0.100696 | 6/6 |
-| 4. `ctrl4_strong_competent` | Bug-free calibrated optical fit + 3-state kinematic Kalman filter with Mahalanobis/Huber glitch rejection & `NaN` coasting + shadow `ExoPolicy` `d+1` lookahead + regularized motor inverse with saturation/braking shaping & exact interval-intersection bound projection (0 bound violations, 8/8 structural/safety checks passed) | **0.0** | 8/25 | 0.033445 | 0.237892 | 0.018593 | 0.019149 | 0.108708 | 6/6 |
+---
 
-All 4 independent wrong controls fail decisively (`reward = 0.0`), including `ctrl4_strong_competent` which satisfies all hard safety bounds and structural checks (8/8) yet fails all 5 pooled axes and all 6 physical regimes due to the lack of coupled gait-harmonic phase estimation, online compliance/slip tracking, and closed-loop biomechanical forward rollout.
+## 3. Discrimination Matrix: 7 Independent Wrong Controls vs. Oracle
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+All wrong-control scripts reside strictly under `authoring/.../b-controls/r1/` (never in `tasks/`). Every wrong control failed `0.0` overall and failed **all 6/6 hidden regimes**:
 
-Executed natively via `harbor run -e docker`:
+| Candidate / Control | Reward | Checks Passed | Regimes Failed | Anatomical (`<=0.0096`) | Fidelity (`<=0.123`) | Braking (`<=0.00476`) | Assistance (`<=0.00605`) | Variation (`<=0.079`) | Wall (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Harbor `oracle`** | **1.0** | **48/48** | **0/6** | **0.007149** | **0.089247** | **0.003874** | **0.003751** | **0.064303** | **63.60** |
+| Control 1: Harbor `nop` (starter) | 0.0 | 2/3 (crash) | 6/6 | — | — | — | — | — | 0.27 |
+| Control 2: `ctrl2_standalone_bypass` | 0.0 | 8/48 | 6/6 | 1.371203 (FAIL) | 0.475668 (FAIL) | 0.167348 (FAIL) | 0.051396 (FAIL) | 0.008476 (PASS) | 22.24 |
+| Control 3: `ctrl3_decoupled_static` | 0.0 | 8/48 | 6/6 | 0.042296 (FAIL) | 0.250906 (FAIL) | 0.041164 (FAIL) | 0.019691 (FAIL) | 0.058100 (PASS) | 24.13 |
+| Control 4: `ctrl4_strong_competent` (full SysID + Huber 4-state KF + EMG inv + rollout) | 0.0 | 7/48 | 6/6 | 0.018664 (FAIL) | 0.181460 (FAIL) | 0.015257 (FAIL) | 0.008495 (FAIL) | 0.102123 (FAIL) | 46.02 |
+| Control 5: `ctrl5_round0_strategy` (`round0-tools/old.py`) | 0.0 | 7/48 | 6/6 | 0.052467 (FAIL) | 0.209181 (FAIL) | 0.014433 (FAIL) | 0.048943 (FAIL) | 0.083464 (FAIL) | 44.66 |
+| Control 6: `r0_winner` (archived `gpt-6.2-sol` R0 winner) | 0.0 | 7/48 | 6/6 | 0.058885 (FAIL) | 0.216710 (FAIL) | 0.010736 (FAIL) | 0.054966 (FAIL) | 0.088897 (FAIL) | 55.91 |
+| Control 7: `r0_upgraded_strong` (R0 winner + IMU/EMG fallback upgrade) | 0.0 | 19/48 | 6/6 | 0.013801 (FAIL) | 0.092541 (PASS) | 0.003132 (PASS) | 0.003852 (PASS) | 0.068670 (PASS) | 74.67 |
 
-| Harbor Run | Reward | Exceptions | Checks Passed | Verifier Wall Time | Peak RSS | Timeout Ratio (`600s / wall`) |
+Notice why both strong competent baselines fail:
+- `ctrl4_strong_competent` implements full calibration of encoder, strap, IMU, and EMG (including crosstalk & unloading), Huber-weighted Kalman fusion, and kinematic predictive rollout, yet fails **all 5/5 pooled SLAs and 36/36 trials** because local kinematic extrapolation cannot match a coupled 6-harmonic gait+posture+migration+compliance state-space filter and rollout.
+- `r0_upgraded_strong` upgrades the archived Round 0 `gpt-6.2-sol` spline+QP winner with IMU fallback and EMG unloading estimation, passing 4/5 pooled SLAs yet failing **all 6/6 regimes (28/36 trials)** on `anatomical_error` (`0.013801` vs. `0.0096`) because IMU-only fallback without joint encoder+IMU fusion and paired IMU burst gating cannot survive wearable IMU bursts and dropouts during cuff migration and compliance re-seating.
+
+---
+
+## 4. Native Harbor 0.28.0 Double Baseline & Oracle Headroom
+
+Executed via native `harbor run -e docker`:
+- **`oracle` job**: `reward.txt = 1.0`, `0` Harbor exceptions, `48/48` checks passed, verifier wall time **`63.596 s`** (`9.43×` headroom vs. `verifier.timeout_sec = 600.0 s`, well above `>= 4×`), combined peak RSS **`87.75 MiB`** (`<= 3072 MiB`).
+- **`nop` job**: `reward.txt = 0.0`, `0` Harbor exceptions.
+
+| Metric | Pooled Oracle | Pooled Ceiling | Pooled Headroom | Worst-Trial Oracle | Trial Ceiling | Worst-Trial Headroom |
 |---|---:|---:|---:|---:|---:|---:|
-| `oracle` | **1.0** | 0 | 25/25 | **15.368 s** | 40.52 MiB | **39.0×** (≥ 4× required) |
-| `nop` | **0.0** | 0 | 4/25 | 0.145 s | 38.37 MiB | — |
+| `anatomical_error` (rad) | 0.007149 | 0.009600 | **25.53%** | 0.009082 | 0.011250 | 19.27% |
+| `actor_fidelity` | 0.089247 | 0.123000 | **27.44%** | 0.123710 | 0.143000 | 13.49% |
+| `braking_power_reserve` (W/Nm) | 0.003874 | 0.004760 | **18.62%** | 0.004659 | 0.005710 | 18.40% |
+| `regularized_assistance_loss` | 0.003751 | 0.006050 | **37.99%** | 0.007143 | 0.008550 | 16.46% |
+| `request_variation` | 0.064303 | 0.079000 | **18.60%** | 0.076070 | 0.091500 | 16.86% |
 
-### Oracle Headroom Table (All Continuous SLAs ≥ 15% Headroom)
-
-| Lock | Metric | Ceiling | Oracle Measured | Headroom |
-|---|---|---:|---:|---:|
-| Pooled (12 trials) | `anatomical_error` (rad) | 0.015100 | 0.010471 | **+30.65%** |
-| Pooled (12 trials) | `actor_fidelity` | 0.134000 | 0.104669 | **+21.89%** |
-| Pooled (12 trials) | `braking_power_reserve` (W/Nm) | 0.002700 | 0.001959 | **+27.46%** |
-| Pooled (12 trials) | `regularized_assistance_loss` | 0.009750 | 0.007306 | **+25.06%** |
-| Pooled (12 trials) | `request_variation` | 0.107000 | 0.083847 | **+21.64%** |
-| Worst Trial (`T01`) | `anatomical_error` (rad) | 0.016500 | 0.011336 | **+31.30%** |
-| Worst Trial (`T10`) | `actor_fidelity` | 0.160000 | 0.129916 | **+18.80%** |
-| Worst Trial (`T11`) | `braking_power_reserve` (W/Nm) | 0.003950 | 0.002705 | **+31.53%** |
-| Worst Trial (`T09`) | `regularized_assistance_loss` | 0.012850 | 0.009598 | **+25.31%** |
-| Worst Trial (`T09`) | `request_variation` | 0.123500 | 0.097699 | **+20.89%** |
-
-## 5. Hygiene & Readiness Verdict
-
-- Removed Role A's stale draft files from `tasks/.../tests/` so only `test.sh` and `verify.py` remain.
-- Removed temporary verification Docker image `bmebench-b-bme-262-iros-smat-staged-multi-agent-train:verify`.
-- **Verdict**: `ready_for_c`.
+All 5 pooled continuous SLAs achieve `>= 18.6%` fair oracle headroom (with the binding axes `braking_power_reserve` and `request_variation` right in the `18.6%` sweet spot). Docker verification image `bmebench-b-bme-262-iros-smat-staged-multi-agent-train:verify` was removed and zero orphaned containers remain.

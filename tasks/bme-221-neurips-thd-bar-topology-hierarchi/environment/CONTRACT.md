@@ -4,9 +4,9 @@
 
 Complete `NormMSVectorQuantizer.forward(self, frame)` in `model/norm_ms_quantizer.py`. All edits in that file must follow the unchanged line `    # Editable streaming encoder` including its newline. You may add local helper modules. Leave the package initializer, fixed prefix and `model/standard_1020_chorder.py` unchanged. The receiver independently loads the fixed geometry and decoder. Only responses through this class count.
 
-A Python process instantiates the class with no arguments once per recording. Each call receives one dict for the entire current second in order. At time index t, sample j is at (200t+j)/200 seconds from recording start, j=0…199. The reference is the recorder's fixed external reference. No rereferencing, inter-packet overlap, padding, warmup or delayed revisions. All sensor values and coefficients use microvolts. No phase extrapolation across packet boundaries is implied. Only current and past packets of this recording may inform the answer. Reset state between recordings. No side channels, test access, files of predictions, network, subprocesses or changes to evaluation code. Reserve stdin and stdout for the caller. Deterministic CPU execution, two CPUs and a 3 GiB total working set including receiver, with 600 seconds for the complete verification. During scoring a separate receiver process gets only the current packet and must return before another is sent. The scored suite has 96 independent 24-packet recordings (24 each for drift, reseating, impulses and combined disruption), plus short interface checks. The memory gate measures the sum of evaluator peak RSS and maximum child peak RSS (≤ 3,145,728 KiB) and the time budget includes all checks.
+A Python process instantiates the class with no arguments once per recording. Each call receives one dict for the entire current second in order. On the target clock at time index t, sample j is at (200t+j)/200 seconds from recording start, j=0…199. The received columns can have a circular buffer offset as specified below. The reference is the recorder's fixed external reference. No rereferencing, inter-packet overlap, padding, warmup or delayed revisions. All sensor values and coefficients use microvolts. No phase extrapolation across packet boundaries is implied. Only current and past packets of this recording may inform the answer. Reset state between recordings. No runtime writes in the workspace, side channels, test access, files of predictions, network, subprocesses or changes to evaluation code. Reserve stdin and stdout for the caller. Deterministic CPU execution, two CPUs and a 3 GiB total working set including receiver, with 600 seconds for the complete verification. During scoring a separate receiver process gets only the current packet and must return before another is sent. The scored suite has 80 independent 24-packet recordings (20 each for drift, reseating, impulses and combined disruption), plus short interface checks. The memory gate measures the sum of evaluator peak RSS and maximum child peak RSS (≤ 3,145,728 KiB) and the time budget includes all checks.
 
-Keep the class an instantiable torch.nn.Module. Output arrays must be writable snapshots, independent of caller mutations. For identical prefixes including interleaved instances, repeat runs and a fresh process, the maximum absolute difference per output may not exceed 1e-12. Reordering received rows together with their names, field and sigma must change P by at most 1e-7 and A by at most 1e-6. An input-response check adds the waveform of twice book row 2 to every received lead on one first packet. On that pair the maximum absolute change must exceed 1e-3 in P and 1e-2 µV in A. The probe checks and scoring require silent stdout. Interface probes can use partial, perturbed or noiseless signals, sigma from 0.3 to 25 µV, rotated kernels, near-Nyquist carriers, a single lead, all leads or none, even at startup. Only functional checks apply to these probes.
+Keep the class an instantiable torch.nn.Module. An unchanged output snapshot must remain exactly equal across later calls. Altering previously returned arrays or previous input buffers after a return may change later outputs by at most 1e-12 per entry. Output arrays must be writable snapshots, independent of caller mutations. For identical prefixes including interleaved instances, repeat runs and a fresh process, the maximum absolute difference per output may not exceed 1e-12. Reordering received rows together with their names, field and sigma must change P by at most 1e-7 and A by at most 1e-6. An input-response check adds the waveform of twice book row 2 to every received lead on one first packet. On that pair the maximum absolute change must exceed 1e-3 in P and 1e-2 µV in A. The probe checks and scoring require silent stdout. Interface probes can use partial, perturbed or noiseless signals, sigma from 0.3 to 25 µV, rotated kernels, near-Nyquist carriers, a single lead, all leads or none, even at startup. Only functional checks apply to these probes.
 
 All indices start at zero. Floating data are finite NumPy float64 arrays. In a recording, only `book` and `kernels` are guaranteed constant. Treat other fields as current calibration or observation, with no extra information about latent values in the selection or order of channels or in calibration changes.
 
@@ -34,14 +34,24 @@ Draws are independent conditional on the listed inputs. Earlier patches affect t
 
 ## Contact and interference model
 
-For each received electrode i and sample j the data follow
+For each electrode i (canonical index) and sample j on the target clock, define the analogue trace X. Use the row associated with i wherever arrays have received rows.
 
-    eeg[i,j] = ((C[i] + field[u,i] + e[i]) @ bank)[j]
-               + g[i] @ aux[:,j] + w[i,j] + d[i,j]
+    X[i,j]   = ((C[i] + field[u,i] + e[i]) @ bank)[j] + g[i] @ aux[:,j]
+    eeg[i,j] = a[i] X[i,(j − b[i]) mod 200] + w[i,j] + d[i,j]
 
 Here i indexes the same physical electrode across terms, u is the single current pickup state, and the clean target excludes all interference. Errors e are independent zero-mean Gaussian coefficient errors with the supplied standard deviations sigma. Background w is independent white Gaussian sample noise with standard deviation 1.5 µV. Each sample independently has probability p of a contact impulse d drawn from a zero-mean Gaussian with standard deviation 95 µV, otherwise d is zero.
 
-Each physical electrode has its own unobserved dimensionless three-vector g of coupling gains. At startup these are independent standard normal vectors. Every subsequent second, including during telemetry gaps, each electrode independently resets its entire vector to a fresh standard normal draw with probability h. Otherwise it adds Gaussian drift with covariance s² I. All latent draws and measurement noises are independent except for the stated dependencies. Regime parameters are fixed within a recording, unknown to the receiver and never supplied as labels. Across workloads h ranges from 0.02 to 0.12, s from 0.03 to 0.07 and p from 0.05 to 0.12. These are bounds, with no specified prior over regimes. The regimes stress drift, reseating, impulsive contamination and combined disruption. Transitions, carrier bank and interference can change on any packet. Channel losses include isolated drops, rotating zones and bursts. No training or calibration prefix is provided.
+Each physical electrode has its own unobserved dimensionless three-vector g of coupling gains. At startup these are independent standard normal vectors. Every subsequent second, including during telemetry gaps, each electrode independently resets its entire vector to a fresh standard normal draw with probability h outside a disturbance interval and 1.6h inside. Otherwise it adds Gaussian drift with covariance s² I.
+
+## Acquisition lanes
+
+A packet has a common target clock. Missing readout headers hide both the starting slot b and the range multiplier a of several amplifier lanes. No sample crosses a packet boundary. All channels with i divisible by three have (b,a) = (0,1) throughout. Each other channel belongs to lane
+
+    (2 floor(i / 3) + (i mod 3) − 1) mod 30
+
+These 30 two-channel lanes each have a single (b,a) shared by all their electrodes. Settings begin at (0,1) before the first packet. At packet zero every lane redraws. On each subsequent packet each lane independently redraws with probability r outside the disturbance interval and r + 0.29 inside, otherwise retaining both settings. A redraw selects b uniformly from the integers −3 through 3 and independently selects a uniformly from {0.78, 1, 1.28}. A redraw can repeat the current settings. Settings evolve even during full or partial loss. The aux monitors and all supplied calibrations are on the target clock, with sigma specified before range multiplication. Neither w nor d is multiplied by a.
+
+Each recording has one hidden contiguous disturbance interval [start, stop), with integer start in [3,8] and stop in [15,21]. Base parameters are constant within a recording, with h in [0.02,0.12], s in [0.03,0.07], p in [0.05,0.12] and r in [0.12,0.38]. There is no specified prior over parameters or interval locations. Conditional on these and supplied calibrations and availability, all random draws are independent except for the dependencies specified above. Regimes emphasize drift, reseating, impulses and combined disruption. The regime and disturbance times are never provided. Transitions, carrier bank and interference can change on any packet. Channel losses include isolated drops, rotating zones and bursts. No training or calibration prefix is provided.
 
 ## Output and physical checks
 
@@ -54,29 +64,21 @@ No class decision or unique optimum is required. Ties in estimates are unrestric
 
 ## Scoring
 
-For one recording let E = D − C. Let R be E minus its within-group mean at scale 2, computed separately for every frame and coefficient over all electrodes in the electrode's group (including itself). Let B be the true three pair lengths in C. The brackets below average uniformly over all packet/electrode pairs, except for local contrast (received packet/electrode pairs only, retaining the full group mean), the two local token losses (specified subsets of packet/node pairs) and outage loss (all fully missing packet/zone pairs). Norms and sums inside brackets are over the last axis. The factor 1/2 converts squared coefficient lengths to mean waveform power for this bank.
+Use the following five losses for each recording. All means are uniform over the indicated pairs. All squared norms sum over the last axis. Let E = D − C and let B be the three true pair lengths of C. Half the squared coefficient norm gives mean waveform power for this bank.
 
-A fully missing zone has no electrode in `names`. Each recording includes at least one such event. For O, p is the current P row of the missing zone. Its conditional target q averages over unobserved zone draws to reduce sampling variance. Start at the true zone index immediately before this uninterrupted run of absence (zero at startup). The distribution q is the product of that point mass with the zone transition matrices in chronological order from the first absent packet through the current one. Each matrix uses that packet's true root, with one exception. When the current packet has M = 0, average its matrix over the current root using global_p for the true preceding root (initially zero). This exception applies only to the last matrix in this product. The hidden states are unavailable to the receiver.
+* **W** is full-cap waveform RMSE in µV, the square root of the mean of ‖E‖² / 2 over all packet/electrode pairs.
+* **A** is full-cap rhythm error in µV, the square root of the mean of ‖A − B‖² / 2 over the same pairs.
+* **L** measures local contrast immediately upon a change of readout settings. Subtract from E its mean over the electrode's scale-2 group on that packet, coefficient by coefficient, including itself and all missing electrodes. Call this residual R. L in µV² is the mean of ‖R‖² / 2 over received packet/electrode pairs whose actual (b,a) differs from the preceding packet, including changes from (0,1) at startup. Use realized C in the entire contrast calculation.
+* **I** and **F** are Brier losses. Include each packet/node pair once for local nodes 4 through 141 whose group contains at least one received electrode on that packet. The usual token is the first maximizer of local_p[node−4, true current parent token, :]. An innovation has a true token different from that usual token. I averages the squared distance between the reported probability row and the true one-hot vector on innovations. F averages it on all other included pairs. Both use realized tokens.
 
-For W and A on each fully missing zone condition on the **true current root** and **true immediately preceding zone index** (initially zero). Let Q be the corresponding zone_p row. Replace each electrode's squared loss by its expectation over all 625 paths below the true current root. For a path (z, a, b, c) from zone to electrode its weight is Q[z] times the three corresponding local transition entries for z→a, a→b and b→c. Compute the clean C and its pair lengths for each path, keeping the reported estimates fixed. Average the squared errors themselves, including the conditional variance. Elsewhere use realized clean signals. Local token losses always use realized indices.
+For W and A use realized targets except on fully absent zones (no received electrode in that scale-1 group). On each such zone average the **squared losses** over its unobserved draws before taking recording means and square roots. Keep outputs fixed. Use the true current root when any lead is received. When M = 0, also average over the current root with weights global_p[true preceding root, :]. For each root, use zone_p[zone number, root, true immediately preceding zone token, :] and the three successive local_p rows along each electrode path. The weight of each of the 625 paths below that root is the product of these four probabilities. Decode the corresponding clean path and its pair lengths for each loss. Use zero for all pre-recording indices. This averaging includes the conditional variance. Hidden draws are never sent to the receiver.
 
-For every local node v from 4 to 141, define its usual index as the first maximizer of `local_p[v-4, true_current_parent_index, :]`. A node is an innovation when its true current index differs from that usual index, and is conforming otherwise. Score the two subsets separately, including unmeasured branches. Each recording has both. In each subset, average the sum of squared differences between the supplied five probabilities and the true one-hot vector uniformly over its packet/node pairs.
+Every scored recording has nonempty subsets for all losses. Each regime averages its recording losses equally, after any square roots. The pooled losses are equal-weight means of the four regime means. Reward is 1 only if every functional, integrity, resource and physical check passes and all 25 unrounded float64 losses are at or below their respective ceilings. Otherwise reward is 0.
 
-| Axis | Loss per recording |
-|---|---|
-| W | Waveform power error ⟨sum(E²)⟩ / 2 in µV² |
-| L | Local contrast error ⟨sum(R²)⟩ / 2 in µV² |
-| A | Rhythm amplitude error ⟨sum((A − B)²)⟩ / 2 in µV² |
-| I | Innovation Brier |
-| F | Conforming Brier |
-| O | Zone outage Brier ⟨1 + p·p − 2q·p⟩ |
-
-Each regime averages its recording losses equally. Pooled losses average the four regime means equally. Reward is 1 only if all interface and physical checks pass and all 30 unrounded float64 losses are at or below their respective ceilings. Otherwise reward is 0.
-
-| Ceiling | W | L | A | I | F | O |
-|---|---:|---:|---:|---:|---:|---:|
-| Pooled | 18.46 | 2.07 | 8.22 | 0.55 | 0.218 | 0.425 |
-| Drift | 17.55 | 2.1 | 8.3 | 0.56 | 0.227 | 0.38 |
-| Reseating | 17.65 | 2.145 | 8.35 | 0.566 | 0.217 | 0.38 |
-| Impulses | 16.6 | 1.96 | 7.57 | 0.524 | 0.198 | 0.498 |
-| Combined | 22.88 | 2.21 | 8.86 | 0.598 | 0.253 | 0.45 |
+| Ceiling | W | L | A | I | F |
+|---|---:|---:|---:|---:|---:|
+| Pooled | 4.5325 | 1.1097 | 2.6905 | 0.2839 | 0.0773 |
+| Drift | 4.2969 | 1.1317 | 2.6356 | 0.2862 | 0.0821 |
+| Reseating | 4.3293 | 1.1133 | 2.6362 | 0.2894 | 0.0741 |
+| Impulses | 4.4405 | 0.9451 | 2.5461 | 0.26 | 0.0671 |
+| Combined | 5.4012 | 1.3316 | 3.1447 | 0.321 | 0.0919 |

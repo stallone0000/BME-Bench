@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+t=$(realpath "../../tasks/${PWD##*/}")
+(cd "$t"; sha256sum -c - --quiet) <r2/frozen.sha256
+case "$1" in
+    repeat) args=(oracle);;
+    fresh) args=(oracle "$(cat r2/validation_seed)");;
+    starter) args=(starter);;
+    smoke) args=(oracle smoke);;
+    *) args=("$1");;
+esac
+if [[ $1 == starter || $1 == smoke ]]; then
+    ./run "${args[@]}" >"r2/final/$1.log" 2>&1
+    exit
+fi
+./run "${args[@]}" >"r2/final/$1.json" 2>"r2/final/$1.log"
+python3 r2/summary.py "r2/final/$1.json"

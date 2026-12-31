@@ -27,12 +27,15 @@ def boundary():
             else:
                 label='Half-fan' if name.startswith('HALF') else ('High lag' if name.startswith('HIGH') else 'Short arc')
                 row=f'| {label} | `{key}` | {val} |'
+            if name=='SHORT_ARC_LIMITS' and key=='tracking_mm':
+                row=row[:-2]+' × 47 / (N_t − 1) |'
             assert doc.count(row)==1,row
     for half_fan in (False, True):
         for short_arc in (False, True):
             for high in (False,True):
               for k in keys:
-                assert limit(cap,k,dict(half_fan=half_fan,short_arc=short_arc,high_lag=high))==ns['scan_limit'](k,half_fan,short_arc,high)
+                for nt in (40,44,46,48,64):
+                    assert limit(cap,k,dict(half_fan=half_fan,short_arc=short_arc,high_lag=high,nt=nt))==ns['scan_limit'](k,half_fan,short_arc,high,nt)
     assert (t/'environment/docker-compose.yaml').read_bytes()==Path('../../../../base-images/compose-templates/docker-compose.gpu.yaml').read_bytes()
     cfg=tomllib.loads((t/'task.toml').read_text())
     assert cfg['verifier']=={'timeout_sec':1200.0}
@@ -46,7 +49,7 @@ def boundary():
             s,n=re.subn(r'            seed=(\d+),',lambda m:f'            seed={int(m[1])+delta},',s)
             assert n==12
         assert s==Path('unseen',p.name).read_text()
-    print(len(manifest),'public files, 48 protocol combinations, all 12 seed changes, archive checked')
+    print(len(manifest),'public files, 240 protocol combinations, all 12 seed changes, archive checked')
 def receipt(tag):
     p=Path('results')/tag
     assert (p/'end.txt').exists()

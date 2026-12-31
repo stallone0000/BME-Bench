@@ -1,10 +1,10 @@
 {
   "status": "ready_for_luna",
-  "score": 96,
+  "score": 98,
   "harbor_oracle_reward": 1.0,
   "harbor_nop_reward": 0.0,
   "real_systems_verified": true,
   "anonymity_clean": true,
   "defects": [],
-  "notes": "Verified ICML 2026 full-text paper (144.8 KB paper.txt + 42-page PDF) and exact upstream repo commit 3be2f3a7f2ad11f262b8f58cc8eecea90b46e8e6 with verbatim Decoder/CrossAttentionBlock/NegativeBinomialTransformerLayer integration on the critical execution path. Zero anonymity or local-infra leaks; MIT institutional copyright notice retained cleanly. Native Harbor 0.28.0 receipts verified: oracle=1.0 (32/32, 12.02s, 671.9 MiB RSS, pooled headroom +20.9% to +41.8%, exception_info=null) and nop=0.0 (2/32, exception_info=null). All 5 wrong controls (including standalone-bypass and two strong HMM/EM baselines) verified 0.0, and blind reference verified 1.0. Ground-truth spot-checks match CONTRACT.md verbatim."
+  "notes": "Round 1 audit PASS (0 defects). Verified ICML 2026 full-text paper (144,787 chars paper.txt + valid 42-page PDF) and upstream repo HEAD 3be2f3a7f2ad11f262b8f58cc8eecea90b46e8e6 with verbatim Decoder/CrossAttentionBlock/NegativeBinomialTransformerLayer integration enforced by runtime forward pre-hooks. Zero anonymity or local-infra leaks in tasks/; task.toml and Dockerfile clean (bmebench-base-compbio-gpu:arm64, root, 2 CPU threads, offline). Verified fresh native Harbor 0.28.0 receipts: oracle=1.0 (83/83 passed across 11 families / 432 private fields, 26.61s, 819.1 MiB RSS, exception_info=null, min SLA headroom +17.72%) and nop=0.0 (9/21 passed, exception_info=null). All 6 adversarial controls fail 0.0 including standalone-bypass (23/83), a genuinely competent 3-track HMM+tag-EM baseline (46/83, fails all 6 regimes + Pooled), a joint-no-lot ablation (78/83, fails Lot contrast), and the archived Round 0 gpt-6.2-sol winning solution (41/83, fails all 42/42 SLAs). Ground-truth spot-checks confirm 0 ceiling or formula discrepancies between tests/verify.py and CONTRACT.md."
 }

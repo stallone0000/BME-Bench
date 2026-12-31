@@ -1,0 +1,15 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-270-ieeetbme-pulse-a-dl-assisted-physi",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 33.42,
+  "total_hidden_cases": 139,
+  "wrong_controls_failed": 5,
+  "independent_oracle_verified": false,
+  "defects": [
+    "ORACLE_ZERO_SPAN_CRASH: solution/restore.inc divides by span without guarding span == 0.0, violating CONTRACT.md ('If span is zero, u is zero and every finite return maps to low') and raising ValueError (NaN/Inf) on zero_span_edge_t125 and zero_span_edge_t159.",
+    "ORACLE_COMMON_MODE_AND_QUIET_END_BUG: solution/condition.py never removes or absorbs per-sample spatial mean / common-mode interference in y before clipping (v - H@w) despite CONTRACT.md explicitly stating 'Measured y need not have zero mean', causing condition() relative error to blow up from 0.0166 to 0.0730-0.1548 and driving Harbor oracle pooled forward error to 0.0766 (ceiling 0.0263) and pooled temporal error to 0.2703 (ceiling 0.197). It also uses non-robust .mean(1) on quiet intervals [:6] and [-6:] and lacks bad-lead downweighting.",
+    "ORACLE_UNDERGENERALIZING_REGISTRATION: Even with spatial mean pre-removed, solution/restore.inc fails CONTRACT.md activation/slope/spatial ceilings on independent repeat-beat regimes (no coarse global shift/stretch/amplitude search before L-BFGS, no morphology residual dP update, un-weighted high-mode timing basis overfitting morphology/conductor mismatch, and ignoring DFBlock(2e-6) filter inversion). Meanwhile an independent blind physics-coupled solver built strictly from CONTRACT.md passes 139/139 (reward=1.0, 39.4s, 625 MiB RSS) while all 5 wrong controls (including strong_competent_baseline) fail 0.0."
+  ]
+}

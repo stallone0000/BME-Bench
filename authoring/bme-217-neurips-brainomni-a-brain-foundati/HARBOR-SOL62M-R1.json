@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-217-neurips-brainomni-a-brain-foundati",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-31T07:56:43+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-217-neurips-brainomn-r1-a1-1798702936/bme-217-neurips-brainomni-a-brai__qPWmam6",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 43,
+      "verifier_summary": "etails\": {\n        \"hard_errors\": [],\n        \"elapsed_sec\": 5.4716\n      }\n    },\n    {\n      \"family\": \"boundary\",\n      \"name\": \"boundary_2_zero_tap_sparse_psd\",\n      \"passed\": true,\n      \"details\": {\n        \"hard_errors\": [],\n        \"elapsed_sec\": 7.1233\n      }\n    },\n    {\n      \"family\": \"repeatability\",\n      \"name\": \"repeat_after_batch_same_worker\",\n      \"passed\": true,\n      \"details\": {\n        \"errors\": []\n      }\n    },\n    {\n      \"family\": \"repeatability\",\n      \"name\": \"repeat_fresh_worker\",\n      \"passed\": true,\n      \"details\": {\n        \"errors\": []\n      }\n    }\n  ]\n}\n",
+      "command_executions": 26,
+      "reasoning_output_tokens": 5474,
+      "solve_postmortem": "Total completed items: 4 agent messages, 13 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and the two method stubs, then implement and verify both changes.\n[msg 2] The reconstruction now fits the range switches and downweights contact faults. It passed the shape check, and I’m testing recovery and packet allocation on synthetic recordings that follow the contract.\n[msg 3] The reconstruction now fits the range switches and downweights contact faults. It passed the shape check, and I’m testing recovery and packet allocation on synthetic recordings that follow the contract.\n[msg 4] Both methods are implemented. I’ll rerun the smoke test and check that a full-size recording produces legal packets and identical results in fresh processes.\n[msg 5] Implemented `BackWardSolution.recover` in [spatial.py](/workspace/spatial.py) and `RVQ.pack` in [codec.py](/workspace/codec.py). Only the two marked methods changed.\n\n`python3 smoke.py` passed. A full-size synthetic check confirmed legal packet words, budget compliance, and byte-identical outputs across fresh processes. Some synthetic stress cases exceeded the contract’s error targets. The private evaluation scores remain unverified.\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat spatial.py codec.py'\n  [exit=127] /bin/bash -lc \"cat smoke.py run.py device.py; ls -la /workspace; python -c 'import scipy,threadpoolctl; print(scipy.__version__)'\"\n  [exit=0] /bin/bash -lc \"cat Dockerfile; python3 - <<'PY' for m in ['scipy','numpy','numba','threadpoolctl','torch']:  try:   x=__import__(m); print(m,x.__version__)  except Exception as e: \n  [exit=0] /bin/bash -lc \"cp spatial.py /tmp/spatial.orig; cp codec.py /tmp/codec.orig cat > /tmp/recover_method <<'PY'     def recover(self, p):         \\\"\\\"\\\"Fit the switched acquisition mo\n  [exit=0] /bin/bash -lc \"cat > /tmp/trial.py <<'PY' import numpy as np from scipy.fft import idct, rfft import torch from spatial import BackWardSolution from codec import RVQ from time impo\n  [exit=0] /bin/bash -lc \"cat > /tmp/pack_method <<'PY'     def pack(self, p, z):         \\\"\\\"\\\"Allocate optional stages and optimize the receiver's decoded fields.\\\"\\\"\\\"         import numpy\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 PYTHONPATH=/workspace bash -c 'for seed in 1 2 3 4 5 6 7 8 9; do python3 /tmp/trial.py \\\"\"'$seed\" pack; done'\"'\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('codec.py') s=p.read_text().replace('diff_weight = 24.','diff_weight = 32.').replace('spectral_weight = 1.2','spectr\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('spatial.py') s=p.read_text() s=s.replace('        rows = np.arange(channels)[:, None]\\\\n','        rows = np.arange\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path s=Path('/tmp/trial.py').read_text().replace('L*=rng.uniform(.65,1.4,(C,1))','L*=rng.uniform(.65,1.4,(C,1)) * float(sys.argv\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('codec.py') s=p.read_text().replace('                loss = np.abs(error).sum(axis=1)','                np.abs(error\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path trial=Path('/tmp/stress.py').read_text() method=Path('spatial.py').read_text().split('    # BEGIN EDIT\\\\n')[1].split('    #\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path s=Path('/tmp/stre",
+      "elapsed_sec": 867.24,
+      "job_name": "bme-sol-bme-217-neurips-brainomn-r1-a1-1798702936",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

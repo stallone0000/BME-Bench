@@ -332,9 +332,9 @@ def main() -> int:
         else:
             _record(cases, families, "contract_and_anti_bypass", "probe_execution", False, "Skipped due to code contract failure")
 
-        # 3. Full 12-regime x 6-preparation hidden evaluation via fixed pipeline.py CLI
+        # 3. Full 12-regime x 12-preparation hidden evaluation via fixed pipeline.py CLI
         n_regimes = len(hp.REGIMES)
-        n_preps = 6
+        n_preps = 12
         eval_dir = tmp_root / "hidden_eval"
         eval_dir.mkdir(parents=True, exist_ok=True)
 

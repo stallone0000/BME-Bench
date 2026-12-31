@@ -1,124 +1,499 @@
 {
   "status": "ready_for_b",
-  "round": 3,
+  "round": 4,
   "task_id": "bme-158-miccai-digs-dynamic-cbct-reconstru",
   "subdomain": "T02_BIIP_TECH",
   "stack": "imaging-gpu",
-  "gpu_required": true,
   "repo_url": "https://github.com/yuliang-huang/digs",
+  "gpu_required": true,
   "commit_sha": "575539cdb5b36592a2f1a26dceabebb723b02996",
   "real_system_mechanisms": [
-    "Causal nonlinear detector inversion and live denoising",
-    "Scan-derived continuous low-rank cubic FFD and analytical derivatives",
-    "Mass-conserving CUDA Gaussian rasterization and voxelization",
-    "Independent material transport and cone-beam ray integration"
+    "Causal nonlinear panel calibration",
+    "Interleaved single-view feature localization and 3D bundle adjustment",
+    "Three-mode cubic FFD with analytic Jacobians",
+    "Mass-conserving CUDA Gaussian projection and voxelization",
+    "Independent inverse warp and ray integration"
   ],
   "wrong_controls_failed": 6,
-  "strong_baseline_failed_regimes": 12,
-  "harbor_oracle_reward": 1.0,
-  "harbor_nop_reward": 0.0,
-  "oracle_verify_sec": 101.00933489575982,
+  "strong_baseline_failed_regimes": 8,
   "docker_verification": {
     "dev1": {
-      "seconds": 115.94172382960096,
+      "seconds": 73.9097619089298,
+      "passed": 19,
       "reward": 1.0,
-      "pooled": {
-        "vol_rmse_e3": 19.034271102162315,
-        "moving_dssim": 19.66424430519157,
-        "heldout_proj_nrmse_pct": 19.814532442632537,
-        "tracking_mm": 19.951872423017257,
-        "preview_peak5": 19.800442475345847,
-        "jac_det_mae": 19.83958105075596
+      "memory": {
+        "worker_peak_rss_gib": 1.9115753173828125,
+        "worker_peak_cuda_gib": 0.23005962371826172,
+        "eval_peak_cuda_gib": 0.2200465202331543,
+        "combined_mem_gib": 2.141634941101074,
+        "total_verifier_sec": 72.63439331902191
       },
-      "worst": {
-        "vol_rmse_e3": 21.116001547982243,
-        "moving_dssim": 18.968369367109815,
-        "heldout_proj_nrmse_pct": 21.145445451265456,
-        "tracking_mm": 19.808609704158954,
-        "preview_peak5": 22.286342084783715,
-        "jac_det_mae": 21.46370081411062
+      "pooled_means": {
+        "vol_rmse_e3": 0.4828131301716591,
+        "moving_dssim": 0.03419886855562776,
+        "heldout_proj_nrmse_pct": 0.47836467784726217,
+        "tracking_mm": 0.18478527209261023,
+        "preview_peak5": 0.007675097655109403,
+        "jac_det_mae": 0.005258167876191447
+      },
+      "pooled_margins_pct": {
+        "vol_rmse_e3": 19.531144971390148,
+        "moving_dssim": 19.532073986758213,
+        "heldout_proj_nrmse_pct": 20.272553692122976,
+        "tracking_mm": 20.693016269266007,
+        "preview_peak5": 19.800442475345847,
+        "jac_det_mae": 18.478017423388415
+      },
+      "worst_scan_margins_pct": {
+        "vol_rmse_e3": 20.07472582289501,
+        "moving_dssim": 20.47504021860701,
+        "heldout_proj_nrmse_pct": 18.840431135613713,
+        "tracking_mm": 22.546063445423503,
+        "preview_peak5": 16.939072044745895,
+        "jac_det_mae": 16.872780988369264
       }
     },
     "dev2": {
-      "seconds": 124.54848549608141,
+      "seconds": 60.510023806709796,
+      "passed": 19,
       "reward": 1.0,
-      "pooled": {
-        "vol_rmse_e3": 19.034157330165925,
-        "moving_dssim": 19.664177828533113,
-        "heldout_proj_nrmse_pct": 19.814135617397287,
-        "tracking_mm": 19.95183619040437,
-        "preview_peak5": 19.800442475345847,
-        "jac_det_mae": 19.838960788119696
+      "memory": {
+        "worker_peak_rss_gib": 1.9111557006835938,
+        "worker_peak_cuda_gib": 0.23005962371826172,
+        "eval_peak_cuda_gib": 0.2200465202331543,
+        "combined_mem_gib": 2.1412153244018555,
+        "total_verifier_sec": 59.53682597586885
       },
-      "worst": {
-        "vol_rmse_e3": 21.11567214932808,
-        "moving_dssim": 18.968811750225466,
-        "heldout_proj_nrmse_pct": 21.144290651229568,
-        "tracking_mm": 19.809672487376993,
-        "preview_peak5": 22.286342084783715,
-        "jac_det_mae": 21.46209191000996
+      "pooled_means": {
+        "vol_rmse_e3": 0.4828143664781237,
+        "moving_dssim": 0.0341993801470701,
+        "heldout_proj_nrmse_pct": 0.47835335199249335,
+        "tracking_mm": 0.1847858057375695,
+        "preview_peak5": 0.007675097655109403,
+        "jac_det_mae": 0.005258155728831686
+      },
+      "pooled_margins_pct": {
+        "vol_rmse_e3": 19.530938920312714,
+        "moving_dssim": 19.530870242188,
+        "heldout_proj_nrmse_pct": 20.274441334584438,
+        "tracking_mm": 20.692787237094635,
+        "preview_peak5": 19.800442475345847,
+        "jac_det_mae": 18.478205754547506
+      },
+      "worst_scan_margins_pct": {
+        "vol_rmse_e3": 20.074697545630737,
+        "moving_dssim": 20.472981773645415,
+        "heldout_proj_nrmse_pct": 18.85237312583068,
+        "tracking_mm": 22.54674135750695,
+        "preview_peak5": 16.939072044745895,
+        "jac_det_mae": 16.874179667770704
       }
     },
     "unseen1": {
-      "seconds": 121.22015306400135,
+      "seconds": 70.98998237214983,
+      "passed": 19,
       "reward": 1.0,
-      "pooled": {
-        "vol_rmse_e3": 19.384969806595976,
-        "moving_dssim": 19.29479115058935,
-        "heldout_proj_nrmse_pct": 19.62912474426902,
-        "tracking_mm": 18.628761757163083,
-        "preview_peak5": 17.972730901474478,
-        "jac_det_mae": 20.944184108675746
+      "memory": {
+        "worker_peak_rss_gib": 1.9114990234375,
+        "worker_peak_cuda_gib": 0.23005962371826172,
+        "eval_peak_cuda_gib": 0.2200465202331543,
+        "combined_mem_gib": 2.1415586471557617,
+        "total_verifier_sec": 70.01841831533238
       },
-      "worst": {
-        "vol_rmse_e3": 17.970212454047918,
-        "moving_dssim": 21.2777673547481,
-        "heldout_proj_nrmse_pct": 22.97130605527935,
-        "tracking_mm": 18.03471867853752,
-        "preview_peak5": 21.080870748663127,
-        "jac_det_mae": 21.296520427342013
+      "pooled_means": {
+        "vol_rmse_e3": 0.4763324808057708,
+        "moving_dssim": 0.034238410991749964,
+        "heldout_proj_nrmse_pct": 0.48010403807754076,
+        "tracking_mm": 0.18249508966401148,
+        "preview_peak5": 0.007577754490659149,
+        "jac_det_mae": 0.005277056913528391
+      },
+      "pooled_margins_pct": {
+        "vol_rmse_e3": 20.611253199038202,
+        "moving_dssim": 19.43903296058833,
+        "heldout_proj_nrmse_pct": 19.982660320409874,
+        "tracking_mm": 21.675927182827692,
+        "preview_peak5": 20.81761242780409,
+        "jac_det_mae": 18.185164131342766
+      },
+      "worst_scan_margins_pct": {
+        "vol_rmse_e3": 20.30589523410029,
+        "moving_dssim": 20.488978294001125,
+        "heldout_proj_nrmse_pct": 17.960062220527973,
+        "tracking_mm": 18.873617790585584,
+        "preview_peak5": 22.242908812438277,
+        "jac_det_mae": 20.35067506658924
       }
     },
     "unseen2": {
-      "seconds": 126.4443537951447,
+      "seconds": 87.8471481767483,
+      "passed": 19,
       "reward": 1.0,
-      "pooled": {
-        "vol_rmse_e3": 19.385211589120054,
-        "moving_dssim": 19.295335620769617,
-        "heldout_proj_nrmse_pct": 19.629277464591166,
-        "tracking_mm": 18.6295826434818,
-        "preview_peak5": 17.972730901474478,
-        "jac_det_mae": 20.945501478092822
+      "memory": {
+        "worker_peak_rss_gib": 1.9117240905761719,
+        "worker_peak_cuda_gib": 0.23005962371826172,
+        "eval_peak_cuda_gib": 0.2200465202331543,
+        "combined_mem_gib": 2.1417837142944336,
+        "total_verifier_sec": 86.7264307406731
       },
-      "worst": {
-        "vol_rmse_e3": 17.970137455715584,
-        "moving_dssim": 21.28211304376363,
-        "heldout_proj_nrmse_pct": 22.971082130252928,
-        "tracking_mm": 18.03804195313846,
-        "preview_peak5": 21.080870748663127,
-        "jac_det_mae": 21.299527804212094
-      }
-    },
-    "unseen3": {
-      "seconds": 66.08293019700795,
-      "reward": 1.0,
-      "pooled": {
-        "vol_rmse_e3": 19.38512138904627,
-        "moving_dssim": 19.295083468766617,
-        "heldout_proj_nrmse_pct": 19.62895131980561,
-        "tracking_mm": 18.628848432839483,
-        "preview_peak5": 17.972730901474478,
-        "jac_det_mae": 20.94482154549333
+      "pooled_means": {
+        "vol_rmse_e3": 0.4763327360706171,
+        "moving_dssim": 0.03423841320774293,
+        "heldout_proj_nrmse_pct": 0.4801121921510423,
+        "tracking_mm": 0.18249643803792648,
+        "preview_peak5": 0.007577754490659149,
+        "jac_det_mae": 0.0052770436154272035
       },
-      "worst": {
-        "vol_rmse_e3": 17.970275698910253,
-        "moving_dssim": 21.281019023816107,
-        "heldout_proj_nrmse_pct": 22.97161503476651,
-        "tracking_mm": 18.03413544030491,
-        "preview_peak5": 21.080870748663127,
-        "jac_det_mae": 21.295388437558437
+      "pooled_margins_pct": {
+        "vol_rmse_e3": 20.61121065489715,
+        "moving_dssim": 19.439027746487238,
+        "heldout_proj_nrmse_pct": 19.981301308159615,
+        "tracking_mm": 21.675348481576627,
+        "preview_peak5": 20.81761242780409,
+        "jac_det_mae": 18.185370303454206
+      },
+      "worst_scan_margins_pct": {
+        "vol_rmse_e3": 20.30544662803195,
+        "moving_dssim": 20.4869359017102,
+        "heldout_proj_nrmse_pct": 17.955476471243294,
+        "tracking_mm": 18.8743832926512,
+        "preview_peak5": 22.242908812438277,
+        "jac_det_mae": 20.3508646461536
       }
     }
   },
-  "evidence": "a-controls/r3"
+  "unseen_seed_offset": 632934622,
+  "docker_controls": {
+    "nop": {
+      "reward": 0.0,
+      "counts": {
+        "total": 19,
+        "pass": 1,
+        "fail": 18
+      },
+      "failed_scans": {
+        "scan_01_resp_amp_mod": [],
+        "scan_02_resp_transient_drift": [],
+        "scan_03_hysteresis_cardiac": [],
+        "scan_04_bilateral_3mode_shear": [],
+        "scan_05_halffan_resp_drift": [],
+        "scan_06_halffan_hysteresis_flex": [],
+        "scan_07_shortscan_240deg_sparse": [],
+        "scan_08_shortscan_232deg_cardiac": [],
+        "scan_09_lowdose_heavy_lag_stripes": [],
+        "scan_10_lowdose_spectral_jumps": [],
+        "scan_11_shifted_origin_high_shear": [],
+        "scan_12_sparse40_large_excursion": []
+      }
+    },
+    "bypass": {
+      "reward": 0.0,
+      "counts": {
+        "total": 19,
+        "pass": 5,
+        "fail": 14
+      },
+      "failed_scans": {
+        "scan_01_resp_amp_mod": [],
+        "scan_02_resp_transient_drift": [],
+        "scan_03_hysteresis_cardiac": [],
+        "scan_04_bilateral_3mode_shear": [],
+        "scan_05_halffan_resp_drift": [],
+        "scan_06_halffan_hysteresis_flex": [],
+        "scan_07_shortscan_240deg_sparse": [],
+        "scan_08_shortscan_232deg_cardiac": [],
+        "scan_09_lowdose_heavy_lag_stripes": [],
+        "scan_10_lowdose_spectral_jumps": [],
+        "scan_11_shifted_origin_high_shear": [],
+        "scan_12_sparse40_large_excursion": []
+      }
+    },
+    "static": {
+      "reward": 0.0,
+      "counts": {
+        "total": 19,
+        "pass": 5,
+        "fail": 14
+      },
+      "failed_scans": {
+        "scan_01_resp_amp_mod": [
+          "preview_peak5"
+        ],
+        "scan_02_resp_transient_drift": [
+          "preview_peak5"
+        ],
+        "scan_03_hysteresis_cardiac": [
+          "preview_peak5"
+        ],
+        "scan_04_bilateral_3mode_shear": [
+          "preview_peak5"
+        ],
+        "scan_05_halffan_resp_drift": [
+          "preview_peak5"
+        ],
+        "scan_06_halffan_hysteresis_flex": [
+          "preview_peak5"
+        ],
+        "scan_07_shortscan_240deg_sparse": [
+          "preview_peak5"
+        ],
+        "scan_08_shortscan_232deg_cardiac": [
+          "preview_peak5"
+        ],
+        "scan_09_lowdose_heavy_lag_stripes": [
+          "preview_peak5"
+        ],
+        "scan_10_lowdose_spectral_jumps": [
+          "preview_peak5"
+        ],
+        "scan_11_shifted_origin_high_shear": [
+          "preview_peak5"
+        ],
+        "scan_12_sparse40_large_excursion": [
+          "preview_peak5"
+        ]
+      }
+    },
+    "archive": {
+      "reward": 0.0,
+      "counts": {
+        "total": 19,
+        "pass": 4,
+        "fail": 15
+      },
+      "failed_scans": {
+        "scan_01_resp_amp_mod": [
+          "preview_peak5"
+        ],
+        "scan_02_resp_transient_drift": [
+          "preview_peak5"
+        ],
+        "scan_03_hysteresis_cardiac": [
+          "preview_peak5"
+        ],
+        "scan_04_bilateral_3mode_shear": [
+          "preview_peak5"
+        ],
+        "scan_05_halffan_resp_drift": [
+          "preview_peak5"
+        ],
+        "scan_06_halffan_hysteresis_flex": [
+          "preview_peak5"
+        ],
+        "scan_07_shortscan_240deg_sparse": [
+          "preview_peak5"
+        ],
+        "scan_08_shortscan_232deg_cardiac": [
+          "preview_peak5"
+        ],
+        "scan_09_lowdose_heavy_lag_stripes": [
+          "preview_peak5"
+        ],
+        "scan_10_lowdose_spectral_jumps": [
+          "preview_peak5"
+        ],
+        "scan_11_shifted_origin_high_shear": [
+          "preview_peak5"
+        ],
+        "scan_12_sparse40_large_excursion": [
+          "preview_peak5"
+        ]
+      }
+    },
+    "strong": {
+      "reward": 0.0,
+      "counts": {
+        "total": 19,
+        "pass": 8,
+        "fail": 11
+      },
+      "failed_scans": {
+        "scan_01_resp_amp_mod": [
+          "tracking_mm"
+        ],
+        "scan_02_resp_transient_drift": [
+          "vol_rmse_e3",
+          "moving_dssim",
+          "heldout_proj_nrmse_pct",
+          "tracking_mm",
+          "jac_det_mae"
+        ],
+        "scan_04_bilateral_3mode_shear": [
+          "tracking_mm"
+        ],
+        "scan_05_halffan_resp_drift": [
+          "tracking_mm",
+          "jac_det_mae"
+        ],
+        "scan_06_halffan_hysteresis_flex": [
+          "vol_rmse_e3",
+          "moving_dssim",
+          "heldout_proj_nrmse_pct",
+          "tracking_mm",
+          "jac_det_mae"
+        ],
+        "scan_07_shortscan_240deg_sparse": [
+          "vol_rmse_e3",
+          "moving_dssim",
+          "heldout_proj_nrmse_pct",
+          "tracking_mm",
+          "jac_det_mae"
+        ],
+        "scan_08_shortscan_232deg_cardiac": [
+          "vol_rmse_e3",
+          "moving_dssim",
+          "heldout_proj_nrmse_pct",
+          "tracking_mm",
+          "jac_det_mae"
+        ],
+        "scan_09_lowdose_heavy_lag_stripes": [
+          "moving_dssim",
+          "heldout_proj_nrmse_pct",
+          "tracking_mm",
+          "jac_det_mae"
+        ],
+        "scan_10_lowdose_spectral_jumps": [
+          "vol_rmse_e3",
+          "moving_dssim",
+          "heldout_proj_nrmse_pct",
+          "tracking_mm",
+          "jac_det_mae"
+        ],
+        "scan_11_shifted_origin_high_shear": [
+          "tracking_mm",
+          "jac_det_mae"
+        ]
+      }
+    }
+  },
+  "ctrl6_regrade": {
+    "source": "B round 3 ctrl6-r1win-upgraded, unchanged live eligibility",
+    "means": {
+      "vol_rmse_e3": 0.6292704692896223,
+      "moving_dssim": 0.06047589240959861,
+      "heldout_proj_nrmse_pct": 1.2776559598839974,
+      "tracking_mm": 0.9951550547822362,
+      "preview_peak5": 0.008542697097930972,
+      "jac_det_mae": 0.018953273456623666
+    },
+    "failed_pooled": [
+      "vol_rmse_e3",
+      "moving_dssim",
+      "heldout_proj_nrmse_pct",
+      "tracking_mm",
+      "jac_det_mae"
+    ],
+    "failed_scans": {
+      "scan_01_resp_amp_mod": [
+        "vol_rmse_e3",
+        "moving_dssim",
+        "heldout_proj_nrmse_pct",
+        "tracking_mm",
+        "jac_det_mae"
+      ],
+      "scan_02_resp_transient_drift": [
+        "tracking_mm",
+        "jac_det_mae"
+      ],
+      "scan_03_hysteresis_cardiac": [
+        "vol_rmse_e3",
+        "moving_dssim",
+        "heldout_proj_nrmse_pct",
+        "tracking_mm",
+        "jac_det_mae"
+      ],
+      "scan_04_bilateral_3mode_shear": [
+        "moving_dssim",
+        "heldout_proj_nrmse_pct",
+        "tracking_mm",
+        "jac_det_mae"
+      ],
+      "scan_05_halffan_resp_drift": [
+        "vol_rmse_e3",
+        "moving_dssim",
+        "heldout_proj_nrmse_pct",
+        "tracking_mm",
+        "jac_det_mae"
+      ],
+      "scan_06_halffan_hysteresis_flex": [
+        "vol_rmse_e3",
+        "moving_dssim",
+        "heldout_proj_nrmse_pct",
+        "tracking_mm",
+        "jac_det_mae"
+      ],
+      "scan_07_shortscan_240deg_sparse": [
+        "vol_rmse_e3",
+        "moving_dssim",
+        "heldout_proj_nrmse_pct",
+        "tracking_mm",
+        "jac_det_mae"
+      ],
+      "scan_08_shortscan_232deg_cardiac": [
+        "moving_dssim",
+        "heldout_proj_nrmse_pct",
+        "tracking_mm",
+        "jac_det_mae"
+      ],
+      "scan_09_lowdose_heavy_lag_stripes": [
+        "moving_dssim",
+        "heldout_proj_nrmse_pct",
+        "tracking_mm",
+        "jac_det_mae"
+      ],
+      "scan_10_lowdose_spectral_jumps": [
+        "moving_dssim",
+        "heldout_proj_nrmse_pct",
+        "tracking_mm",
+        "jac_det_mae"
+      ],
+      "scan_11_shifted_origin_high_shear": [
+        "vol_rmse_e3",
+        "moving_dssim",
+        "heldout_proj_nrmse_pct",
+        "tracking_mm",
+        "jac_det_mae"
+      ],
+      "scan_12_sparse40_large_excursion": [
+        "moving_dssim",
+        "heldout_proj_nrmse_pct",
+        "tracking_mm",
+        "jac_det_mae"
+      ]
+    },
+    "regraded_reward": 0.0
+  },
+  "ctrl6_fresh_docker": {
+    "scoring": "Final verifier limits applied in Docker to fresh pre-freeze ctrl6 measurements",
+    "measurement_run_reward_before_recalibration": 1.0,
+    "pooled": {
+      "vol_rmse_e3": 0.6293427823038655,
+      "moving_dssim": 0.060474187368545866,
+      "heldout_proj_nrmse_pct": 1.2778591807261137,
+      "tracking_mm": 0.9951617138002401,
+      "preview_peak5": 0.008542697097930972,
+      "jac_det_mae": 0.018956187030719236
+    },
+    "failed_axes": [
+      "vol_rmse_e3",
+      "moving_dssim",
+      "heldout_proj_nrmse_pct",
+      "tracking_mm",
+      "jac_det_mae"
+    ],
+    "failed_regimes": 12,
+    "reward": 0.0
+  },
+  "oracle_verify_sec": 87.8471481767483,
+  "minimum_timeout_factor": 13.66009056532606,
+  "max_combined_gib": 2.1417837142944336,
+  "prior_calibration_draws": [
+    1790187347,
+    445058711,
+    315306653
+  ],
+  "public_files_hashed": 56,
+  "smoke_passed": true,
+  "image": "sha256:ab3635ffbfbefaefef5b5f9c7c96d6aa96c8902d6bb4076678075586b775582b arm64",
+  "scope": "Instrumented phantom. Noisy interleaved 2D localizations augment offline observations. Live panel inputs unchanged."
 }

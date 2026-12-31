@@ -3,15 +3,15 @@ set -euo pipefail
 cd "$(dirname "$0")"
 id=${PWD##*/}
 t=$(realpath "../../tasks/$id")
-tag=bmebench-a-$id:r1
+tag=bmebench-a-$id:r2
 if [ "$1" = build ]; then
-    docker build -t "$tag" "$t/environment" >r1/build.log 2>&1
+    docker build -t "$tag" "$t/environment" >r2/build.log 2>&1
     exit
 fi
 tests="$t/tests"
 extra=()
 if [ "${2-dev}" = old ]; then
-    archive=$(realpath "../../easy-pool/${id}__round-0")
+    archive=$(realpath "../../easy-pool/${id}__round-1")
     tests="$archive/tests"
     extra=(-v "$archive/environment/receive.py:/workspace/receive.py:ro")
 fi
@@ -20,6 +20,7 @@ trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
 trap 'exit 130' INT TERM HUP
 docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=4g "${extra[@]}" -v "$tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$PWD/a-controls:/controls:ro" "$tag" bash -c '
 set -eu
+if [ "$1" = starter ]; then python3 smoke.py; exit; fi
 if [ "$1" = oracle ]; then
     /solution/solve.sh
 else
@@ -29,7 +30,10 @@ if [ "$1" = diagnostic ]; then exit; fi
 if [ "$2" = smoke ]; then python3 smoke.py; exit; fi
 if [ "$2" != dev ] && [ "$2" != old ]; then
     cp -r /tests /tmp/suite
-    sed -i "s/SEED_BASE = [0-9]*/SEED_BASE = $2/" /tmp/suite/workloads.py
+    sed -i "s/base_seed = [0-9]*/base_seed = $2/" /tmp/suite/workloads.py
+    for p in 1 2 3; do
+        sed -i "s/91000$p/$(( $2 + 9000 + p ))/" /tmp/suite/workloads.py
+    done
     sed "s@/tests/@/tmp/suite/@g" /tests/test.sh > /tmp/suite/test.sh
     entry=/tmp/suite/test.sh
 else

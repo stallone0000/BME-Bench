@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-211-neurips-s-2-m-former-spiking-symme",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-31T07:48:08+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-211-neurips-s-2-m-fo-r1-a1-1798702038/bme-211-neurips-s-2-m-former-spi__Rpck9cj",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 105,
+      "verifier_summary": "(headroom 16.32%)\",\n      \"value\": 0.023013245220199315,\n      \"ceiling\": 0.0275,\n      \"headroom_pct\": 16.315\n    },\n    {\n      \"family\": \"pooled_sla\",\n      \"name\": \"pooled_S\",\n      \"passed\": true,\n      \"detail\": \"0.032358 <= 0.041800 (headroom 22.59%)\",\n      \"value\": 0.03235835423545232,\n      \"ceiling\": 0.0418,\n      \"headroom_pct\": 22.588\n    },\n    {\n      \"family\": \"pooled_sla\",\n      \"name\": \"pooled_U\",\n      \"passed\": true,\n      \"detail\": \"0.054733 <= 0.076000 (headroom 27.98%)\",\n      \"value\": 0.05473340609912506,\n      \"ceiling\": 0.076,\n      \"headroom_pct\": 27.982\n    }\n  ]\n}\n",
+      "command_executions": 68,
+      "reasoning_output_tokens": 11208,
+      "solve_postmortem": "Total completed items: 5 agent messages, 34 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and circuit, then implement and check both receiver methods on CPU.\n[msg 2] I’ll estimate packet timing and gain alongside the bank pickup and contact states, then use an AR smoother to reconstruct the source histories and their uncertainty.\n[msg 3] The smoke check passed. A synthetic check showed that several banks could settle on the wrong gain ranges together, so I’m adding a packet-level comparison that refits the sources under each plausible gain combination.\n[msg 4] The short probes passed the shape, bounds, input-preservation, and repeatability checks. I’ll now verify the final implementation through the unchanged `receive.py` driver.\n[msg 5] Implemented `DualBlock.restore` and `propagate` in [circuit.py](/workspace/circuit.py), with inference helpers in [receiver.py](/workspace/receiver.py). The receiver estimates packet timing, gain, and reference pickup, then returns contact probabilities, eight reconstructed cortical traces, and eight uncertainty histories centered on the reconstruction. The frozen instrument and `receive.py` were preserved.\n\n`python3 smoke.py`, three interface pr\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat circuit.py'\n  [exit=0] /bin/bash -lc \"cat smoke.py receive.py Dockerfile; ls /workspace; python3 -c 'import scipy,numpy; print(scipy.__version__); import numba; print(numba.__version__)'\"\n  [exit=0] /bin/bash -lc \"lscpu | head -22; python3 - <<'PY' import numpy as np np.show_config() PY\"\n  [exit=0] /bin/bash -lc \"cat /sys/fs/cgroup/cpu.max; python3 - <<'PY' import scipy.linalg.lapack as l print(l.dtbtrs.__doc__) PY\"\n  [exit=0] /bin/bash -lc \"cat > receiver.py <<'PY' \\\"\\\"\\\"Inference on the observation and source clocks of the EEG receiver.\\\"\\\"\\\" import itertools import numpy as np from numba import njit f\n  [exit=0] /bin/bash -lc \"sed -i 's/np.zeros((29,14\\\\*n))/np.zeros((42,14*n))/' receiver.py cat >> receiver.py <<'PY'   @njit def gain_moments(y, lead, sigma, posterior, fit, index, gain, u):\n  [exit=0] /bin/bash -lc \"cat > /tmp/test_receiver.py <<'PY' import os import sys sys.path.insert(0,'/workspace') import time import numpy as np from circuit import DualBlock import torch tor\n  [exit=0] /bin/bash -lc \"cat >/tmp/debug_receiver.py <<'PY' import test_receiver as tt import receiver import numpy as np rec,true_x,true_s,true_offset,true_g,true_u,true_r,true_ranges=tt.ge\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='receiver.py' s=open(p).read().replace('    u = np.ones(16)\\\\n    base', '''    # The bank average is a high-SNR proxy for common pickup. Refit it\n  [exit=0] /bin/bash -lc \"sed -i \\\"/text=text.replace('    mean =/c\\\\text=text.replace('    mean = np.clip','    show(\\\\\\\"end\\\\\\\",fit,offset,gain,u,posterior)\\\\\\\\\\\\\\\\n    print(np.c_[true_ran\n  [exit=0] /bin/bash -lc \"cp /tmp/debug_receiver.py /tmp/oracle_receiver.py sed -i '/\"'^ns=/i text=text.replace(\"        current = emissions\", \"        offset = true_offset.copy()'\"\\\\\\\\n     \n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='receiver.py' s=open(p).read() pos=s.index('\\\\ndef gain_update') s=s[:pos]+''' @njit def relative_gain_step(stats, fit, index, factor):     \\\"\\\"\\\"\n  [exit=0] /bin/bash -lc 'OPENBLAS_NUM_THREADS=2 python3 /tmp/debug_receiver.py'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='receiver.py' s=open(p).read() s=s.replace('def smooth_",
+      "elapsed_sec": 1249.55,
+      "job_name": "bme-sol-bme-211-neurips-s-2-m-fo-r1-a1-1798702038",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}
