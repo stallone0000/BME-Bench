@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+if [[ $1 = oracle ]]; then bash /solution/solve.sh; else bash /controls/$1; fi
+if [[ ${2:-} ]]; then
+   cd /tests
+   python3 -B -c "__file__='/tests/grade.py'; exec(open('grade.py').read().replace('SEED = 276303','SEED = $2'))" && echo 'reward 1.0' || echo 'reward 0.0'
+else
+   bash /tests/test.sh
+   echo reward "$(cat /logs/verifier/reward.txt)"
+fi
+cat /sys/fs/cgroup/memory.peak

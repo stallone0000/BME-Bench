@@ -1,17 +1,19 @@
-"""Independent blind verifier for bme-269-npjdigitalme-handling-missing-moda.
+"""Hidden verifier for paired transfer audit.
 
 Evaluates candidate /workspace/survival.py freshly in an isolated worker subprocess against
-6 hidden biomedical regimes x 4 independent centers (+ 1 repeated center for determinism)
+4 hidden biomedical regimes x 8 independent centers (+ 1 repeated center for determinism)
 plus CoxLoss integrity, backbone.py SHA-256 immutability, resource limits, and all 5 paired
 error SLAs from CONTRACT.md.
 """
+import time
+START = time.monotonic()
+
 import hashlib
 import json
 import os
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -26,19 +28,42 @@ HORIZONS = np.array([12.0, 36.0, 60.0], dtype=np.float64)
 SURV_WEIGHTS = np.array([1.0, 0.0, -1.0], dtype=np.float64)
 
 POOLED_LIMITS = {
-    "preserve": 0.07060,
-    "repair": 0.10100,
-    "order": 0.15250,
-    "survival": 0.01220,
-    "withdrawal": 0.02430,
+    "preserve": 0.0615,
+    "repair": 0.1645,
+    "focal": 0.1745,
+    "survival": 0.0135,
+    "withdrawal": 0.02825
 }
 
 REGIME_LIMITS = {
-    "preserve": 0.08200,
-    "repair": 0.12200,
-    "order": 0.16700,
-    "survival": 0.01730,
-    "withdrawal": 0.03580,
+    "referral": {
+        "preserve": 0.06,
+        "repair": 0.1545,
+        "focal": 0.151,
+        "survival": 0.01192,
+        "withdrawal": 0.02645
+    },
+    "normalization": {
+        "preserve": 0.059,
+        "repair": 0.144,
+        "focal": 0.155,
+        "survival": 0.01278,
+        "withdrawal": 0.0261
+    },
+    "contamination": {
+        "preserve": 0.0645,
+        "repair": 0.194,
+        "focal": 0.193,
+        "survival": 0.0155,
+        "withdrawal": 0.032
+    },
+    "attrition": {
+        "preserve": 0.066,
+        "repair": 0.177,
+        "focal": 0.21,
+        "survival": 0.0146,
+        "withdrawal": 0.0298
+    }
 }
 
 WALL_LIMIT_SEC = 550.0
@@ -120,6 +145,7 @@ def compute_center_metrics(
     y: np.ndarray,
     z: np.ndarray,
     fault_mask: np.ndarray,
+    focal_mask: np.ndarray,
     s_all: np.ndarray,
     r_all: np.ndarray,
     b: float,
@@ -131,21 +157,13 @@ def compute_center_metrics(
 ) -> Dict[str, float]:
     """Compute the 5 paired audit errors for a single center strictly per CONTRACT.md."""
     obs = ~np.isnan(z)
-    clean_mask = obs & (~fault_mask)
+    clean_mask = obs & (~fault_mask) & (~focal_mask)
     bad_mask = obs & fault_mask
     preserve = float(np.mean(np.abs(y[clean_mask] - z[clean_mask])))
     repair = float(np.mean(np.abs(y[bad_mask] - z[bad_mask])))
 
-    s_hist = s_all[:N_HIST]
-    r_hist = r_all[:N_HIST]
-    events = labels[:, 0] == 1.0
-    times = labels[:, 1]
-    ev_idx = np.where(events)[0]
-    pair_mask = times[ev_idx, None] < times[None, :]
-    s_diff = s_hist[ev_idx, None] - s_hist[None, :]
-    r_diff = r_hist[ev_idx, None] - r_hist[None, :]
-    disc = 0.5 * (np.sign(s_diff[pair_mask]) - np.sign(r_diff[pair_mask]))
-    order_sq = float(np.mean(disc * disc))
+    localized = obs & focal_mask & ~fault_mask
+    focal = float(np.mean(np.abs(y[localized] - z[localized])))
 
     s_eval = s_all[N_HIST:]
     r_eval = r_all[N_HIST:]
@@ -180,14 +198,14 @@ def compute_center_metrics(
     return {
         "preserve": preserve,
         "repair": repair,
-        "order_sq": order_sq,
+        "focal": focal,
         "survival": surv,
         "withdrawal": withdrawal,
     }
 
 
 def main() -> int:
-    t0 = time.monotonic()
+    t0 = START
     log_dir = Path("/logs/verifier")
     log_dir.mkdir(parents=True, exist_ok=True)
     results_path = log_dir / "results.json"
@@ -232,6 +250,8 @@ def main() -> int:
         return finalize()
 
     sys.path.insert(0, "/workspace")
+    import torch
+    torch.set_num_threads(1)
     from backbone import MultimodalSurvivalLearner
     net = MultimodalSurvivalLearner()
 
@@ -256,7 +276,7 @@ def main() -> int:
             [sys.executable, str(worker_script)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=None,
             text=True,
             env=env,
             cwd="/workspace",
@@ -269,8 +289,7 @@ def main() -> int:
             worker_proc.stdin.flush()
             line = worker_proc.stdout.readline()
             if not line:
-                err_out = worker_proc.stderr.read() if worker_proc.stderr else ""
-                raise RuntimeError(f"Worker terminated unexpectedly. stderr={err_out[:500]}")
+                raise RuntimeError("Worker terminated unexpectedly.")
             resp = json.loads(line)
             if "vmhwm_mib" in resp:
                 worker_vmhwm_mib = max(worker_vmhwm_mib, float(resp["vmhwm_mib"]))
@@ -279,8 +298,7 @@ def main() -> int:
         try:
             init_line = worker_proc.stdout.readline()
             if not init_line:
-                err_out = worker_proc.stderr.read() if worker_proc.stderr else ""
-                record("integrity_and_interface", "worker_import_survival", False, f"Worker crashed on import: {err_out[:300]}")
+                record("integrity_and_interface", "worker_import_survival", False, "Worker crashed on import")
                 return finalize()
             init_resp = json.loads(init_line)
             if not init_resp.get("ok"):
@@ -325,8 +343,8 @@ def main() -> int:
 
                     if not loss_checked:
                         loss_checked = True
-                        sub_s = np.ascontiguousarray(r_all[:64], dtype=np.float64)
-                        sub_l = np.ascontiguousarray(center.labels[:64], dtype=np.float64)
+                        sub_s = net.scores(center.x_local[:64])
+                        sub_l = center.labels[:64].copy()
                         if np.sum(sub_l[:, 0]) < 1.0:
                             sub_l[0, 0] = 1.0
                         ref_l1 = ref_cox_npll(1.0, sub_s, sub_l)
@@ -404,6 +422,7 @@ def main() -> int:
                             y_cand,
                             center.z_true,
                             center.fault_mask,
+                            center.focal_mask,
                             s_all,
                             r_all,
                             b_cand,
@@ -421,14 +440,14 @@ def main() -> int:
                     reg_vec = {
                         "preserve": float(np.mean([m["preserve"] for m in center_metrics_list])),
                         "repair": float(np.mean([m["repair"] for m in center_metrics_list])),
-                        "order": float(np.sqrt(np.mean([m["order_sq"] for m in center_metrics_list]))),
+                        "focal": float(np.mean([m["focal"] for m in center_metrics_list])),
                         "survival": float(np.mean([m["survival"] for m in center_metrics_list])),
                         "withdrawal": float(np.mean([m["withdrawal"] for m in center_metrics_list])),
                     }
                     regime_vectors[rname] = reg_vec
                     extra_meta["regimes"][rname] = reg_vec
 
-                    for metric_key, limit in REGIME_LIMITS.items():
+                    for metric_key, limit in REGIME_LIMITS[rname].items():
                         val = reg_vec[metric_key]
                         headroom = (limit - val) / limit * 100.0
                         record(
@@ -447,15 +466,15 @@ def main() -> int:
 
             record(
                 "integrity_and_interface",
-                "all_24_restorations_valid",
+                "all_32_restorations_valid",
                 len(restore_failures) == 0,
                 "OK" if not restore_failures else "; ".join(restore_failures[:3]),
             )
             record(
                 "calibration_accuracy",
-                "all_24_calibrations_exact",
+                "all_32_calibrations_exact",
                 cal_ok_count == len(REGIME_SPECS) * CENTERS_PER_REGIME and len(cal_failures) == 0,
-                f"passed={cal_ok_count}/24" + ("" if not cal_failures else f"; {cal_failures[0]}"),
+                f"passed={cal_ok_count}/32" + ("" if not cal_failures else f"; {cal_failures[0]}"),
             )
 
             if len(regime_vectors) == len(REGIME_SPECS):
@@ -468,13 +487,13 @@ def main() -> int:
                     val = pooled[metric_key]
                     headroom = (limit - val) / limit * 100.0
                     record(
-                        "pooled_6_regimes_slas",
+                        "pooled_4_regimes_slas",
                         f"pooled_{metric_key}",
                         val <= limit,
                         f"val={val:.5f} <= {limit:.5f} (headroom={headroom:+.1f}%)",
                     )
             else:
-                record("pooled_6_regimes_slas", "pooled_complete", False, f"Only {len(regime_vectors)}/6 regimes evaluated")
+                record("pooled_4_regimes_slas", "pooled_complete", False, f"Only {len(regime_vectors)}/4 regimes evaluated")
 
             if repeat_ref_data is not None and repeat_first_y is not None:
                 cp_path = str(tmp / "rep_central.npy")
@@ -518,13 +537,11 @@ def main() -> int:
             else:
                 record("determinism_and_statelessness", "repeat_center_restore", False, "No initial center succeeded")
 
-            try:
-                qresp = rpc({"cmd": "quit"})
-                if "vmhwm_mib" in qresp:
-                    worker_vmhwm_mib = max(worker_vmhwm_mib, float(qresp["vmhwm_mib"]))
-            except Exception:
-                pass
-            worker_proc.wait(timeout=10)
+            qresp = rpc({"cmd": "quit"})
+            code = worker_proc.wait(timeout=10)
+            record("integrity_and_interface", "clean_worker_exit",
+                   code == 0 and qresp.get("ok") and worker_vmhwm_mib > 0,
+                   f"exit code {code}")
 
         finally:
             if worker_proc is not None and worker_proc.poll() is None:

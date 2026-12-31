@@ -160,12 +160,26 @@ def register(case):
     elif s0 > s1 + 0.08:
         y_eq[:, 1, :] = _blur_1d_nearest(y_eq[:, 1, :], math.sqrt(s0 * s0 - s1 * s1))
 
+    # Detrend log-radius linearly per row so multiplicative calibration AND linear taper are invariant,
+    # isolating correlated anatomical lumen fluctuations!
     lr0 = np.log(np.maximum(radius[:, 0, :], 1e-3))
     lr1 = np.log(np.maximum(radius[:, 1, :], 1e-3))
-    d2_r0 = np.diff(lr0, n=2, axis=1)
-    d2_r1 = np.diff(lr1, n=2, axis=1)
-    r_noise_est = float(np.median(np.abs(d2_r1))) / (float(np.median(np.abs(d2_r0))) + 1e-6)
-    w_rad = 1.6 / (1.0 + 0.45 * max(0.0, r_noise_est - 1.2) ** 2)
+    t40 = np.linspace(-1.0, 1.0, 40)
+    # Remove linear trend across 40 stations (approximates local fluctuations cleanly)
+    def _detrend(arr):
+        m = arr.mean(axis=1, keepdims=True)
+        slope = ((arr - m) @ t40) / (t40 @ t40)
+        return arr - m - slope[:, None] * t40[None, :]
+
+    fr0 = _detrend(lr0)
+    fr1 = _detrend(lr1)
+    # Estimate delayed radius noise variance relative to fluctuation variance from 1st-diff mismatch
+    d1_r0 = np.diff(lr0, axis=1)
+    d1_r1 = np.diff(lr1, axis=1)
+    sig_r0 = np.std(fr0, axis=1) + 1e-4
+    # Relative SNR weight for radius vs HU
+    excess_r = max(0.0, float(np.median(np.std(d1_r1, axis=1))) / (float(np.median(np.std(d1_r0, axis=1))) + 1e-6) - 1.0)
+    w_rad = 2.6 / (1.0 + 0.6 * excess_r * excess_r)
 
     s_hu_edge = np.hypot(noise[0] / np.maximum(blood[:, 0], 20.0),
                          noise[1] / np.maximum(blood[:, 1], 20.0))
@@ -177,22 +191,33 @@ def register(case):
         for d in range(-3, 4):
             total_cost = 0.0
             for i in rows:
+                # Robust HU matching (bounded Cauchy loss -> immune to single-pass mixing & streaks!)
                 a = y_eq[i, 0, 4:36]
                 c = y_eq[i, 1, 4 + d:36 + d]
                 m = valid_mask[i, 0, 4:36] & valid_mask[i, 1, 4 + d:36 + d]
-                if m.sum() >= 4:
-                    diff = (a[m] - c[m]) / max(float(s_hu_edge[i]), 0.03)
-                    hu_c = float(np.mean(np.log1p(0.5 * diff * diff)))
-                    dip_overlap = float(np.mean(np.minimum(np.maximum(a[m], 0.0), np.maximum(c[m], 0.0))))
-                    total_cost += 2.2 * hu_c - 6.0 * dip_overlap
-                r0_w = lr0[i, 4:36]
-                r1_w = lr1[i, 4 + d:36 + d]
+                if m.sum() >= 6:
+                    # Remove small regional baseline offset mismatch via median difference on upper patent half
+                    diff_raw = a[m] - c[m]
+                    med_off = float(np.median(diff_raw))
+                    diff = (diff_raw - med_off) / max(float(s_hu_edge[i]), 0.025)
+                    # Strong Cauchy loss on HU differences
+                    total_cost += 3.0 * float(np.mean(np.log1p(0.5 * diff * diff)))
+
+                # Detrended log-radius fluctuation correlation + first-difference correlation
+                r0_w = fr0[i, 4:36]
+                r1_w = fr1[i, 4 + d:36 + d]
                 r0_c = r0_w - r0_w.mean()
                 r1_c = r1_w - r1_w.mean()
-                r_scale = max(float(np.std(r0_c)), 0.015)
-                rdiff = (r0_c - r1_c) / r_scale
-                rad_c = float(np.mean(np.log1p(0.5 * rdiff * rdiff)))
-                total_cost += w_rad * rad_c
+                rdiff = (r0_c - r1_c) / float(sig_r0[i])
+                rad_c = float(np.mean(np.log1p(0.8 * rdiff * rdiff)))
+                # First-difference alignment (exact calibration + smooth-drift invariance!)
+                dr0_w = d1_r0[i, 4:35]
+                dr1_w = d1_r1[i, 4 + d:35 + d]
+                dr_scale = max(float(np.std(dr0_w)), 0.008)
+                drdiff = (dr0_w - dr1_w) / dr_scale
+                drad_c = float(np.mean(np.log1p(0.5 * drdiff * drdiff)))
+                total_cost += w_rad * (0.7 * rad_c + 0.5 * drad_c)
+
             if total_cost < best_score:
                 best_score = total_cost
                 best_d = d
@@ -309,8 +334,16 @@ def recover(case, shifts):
             continue
 
         s_diff = math.hypot(sig0, sig1)
-        mix0 = both & ((obs0 - obs1) > 2.6 * s_diff) & (obs0 > 0.12)
-        mix1 = both & ((obs1 - obs0) > 2.6 * s_diff) & (obs1 > 0.12)
+        # Equalize PSF before comparing pass0 vs pass1 for mixing detection!
+        s0_p, s1_p = float(psf[0]), float(psf[1])
+        obs0_cmp = obs0.copy()
+        obs1_cmp = obs1.copy()
+        if s1_p > s0_p + 0.08:
+            obs0_cmp = _blur_1d_nearest(obs0_cmp[None, :], math.sqrt(s1_p * s1_p - s0_p * s0_p))[0]
+        elif s0_p > s1_p + 0.08:
+            obs1_cmp = _blur_1d_nearest(obs1_cmp[None, :], math.sqrt(s0_p * s0_p - s1_p * s1_p))[0]
+        mix0 = both & ((obs0_cmp - obs1_cmp) > 2.6 * s_diff) & (obs0_cmp > 0.12)
+        mix1 = both & ((obs1_cmp - obs0_cmp) > 2.6 * s_diff) & (obs1_cmp > 0.12)
         if mix0.any():
             m0_d = mix0.copy()
             m0_d[:-1] |= mix0[1:]

@@ -1,7 +1,7 @@
-"""Blind independent verifier for multicoil MRI motion+B0 local kernel calibration.
+"""End-to-end verifier for multicoil MRI motion+B0 local kernel calibration.
 
 Enforces every interface, integrity, anti-bypass, determinism, memory, physical bound,
-regime ceiling (60 inequalities), and pooled ceiling (5 inequalities) in CONTRACT.md.
+regime ceiling (30 inequalities), and pooled ceiling (5 inequalities) in CONTRACT.md.
 """
 import hashlib
 import json
@@ -33,20 +33,14 @@ FIXED_SHA256 = {
     "/workspace/worker.py": "f9b2270c80c06bc1970c0213ac8898289615e6e32310f760d51f824b19134c5a",
 }
 
-POOLED_CEILINGS = {
-    "field": 0.503,
-    "multicoil": 0.108,
-    "image": 0.096,
-    "detail": 0.237,
-    "noise_gain": 1.130,
-}
-
+POOLED_CEILINGS = {'field': 0.586, 'multicoil': 0.0895, 'image': 0.0725, 'detail': 0.103, 'noise_gain': 0.742}
 REGIME_CEILINGS = {
-    "field": 0.630,
-    "multicoil": 0.131,
-    "image": 0.128,
-    "detail": 0.328,
-    "noise_gain": 1.530,
+    "Respiratory": {'field': 0.59, 'multicoil': 0.087, 'image': 0.071, 'detail': 0.1, 'noise_gain': 0.78},
+    "Reposition": {'field': 0.609, 'multicoil': 0.0865, 'image': 0.0705, 'detail': 0.102, 'noise_gain': 0.733},
+    "Susceptibility": {'field': 0.589, 'multicoil': 0.085, 'image': 0.069, 'detail': 0.102, 'noise_gain': 0.845},
+    "LateEcho": {'field': 0.55, 'multicoil': 0.104, 'image': 0.084, 'detail': 0.116, 'noise_gain': 0.8},
+    "Coupling": {'field': 0.57, 'multicoil': 0.083, 'image': 0.065, 'detail': 0.094, 'noise_gain': 0.58},
+    "Intermittent": {'field': 0.7, 'multicoil': 0.105, 'image': 0.085, 'detail': 0.118, 'noise_gain': 0.78},
 }
 
 MAX_FIELD_ABS = 100.0
@@ -118,7 +112,7 @@ def run_antibypass_probe(probe_scan, tmp_dir):
         "    and calls[-1].shape == field.shape\n"
         "    and calls[-1].dtype.kind == 'f'\n"
         "    and bool(np.isfinite(calls[-1]).all())\n"
-        "    and float(np.max(np.abs(calls[-1]))) > 1e-3\n"
+        "    and bool(np.max(np.abs(calls[-1]-field)) <= 1e-10)\n"
         ")\n"
         "print(json.dumps({'calls': len(calls), 'est_ok': est_ok}))\n"
     )
@@ -161,7 +155,8 @@ def grad_2d(img):
     )
 
 
-def compute_noise_gain(bank):
+def compute_noise_gain(bank, cov):
+    chol = np.linalg.cholesky(cov)
     """Compute per-sample local noise gain v[i, l] accounting for duplicate boundary taps."""
     n, l_cnt, c_cnt, j_cnt, _ = bank.shape
     v = np.zeros((n, l_cnt), dtype=np.float64)
@@ -170,7 +165,7 @@ def compute_noise_gain(bank):
         for u in np.unique(h):
             mask = h == u
             b_u = bank[i][:, :, mask, :].sum(axis=2)  # (L, C, C)
-            v[i] += np.sum(np.abs(b_u) ** 2, axis=(1, 2)) / float(c_cnt)
+            v[i] += np.sum(np.abs(b_u @ chol) ** 2, axis=(1, 2)) / float(c_cnt)
     return v
 
 
@@ -182,7 +177,7 @@ def evaluate_scan(engine_mod, scan, truth, field, bank):
 
     max_field = float(np.max(np.abs(field)))
     max_bank = float(np.max(np.abs(bank)))
-    v = compute_noise_gain(bank)
+    v = compute_noise_gain(bank, scan["cov"])
     max_local_ng = float(np.sqrt(np.max(v)))
     noise_gain = float(np.sqrt(np.mean(v)))
 
@@ -289,6 +284,9 @@ def write_outputs(log_dir, results, reward):
 
 def main():
     t0 = time.monotonic()
+    from threadpoolctl import threadpool_limits
+    torch.set_num_threads(1)
+    threadpool_limits(limits=1, user_api="blas")
     log_dir = os.environ.get("VERIFIER_LOG_DIR", "/logs/verifier")
     tmp_dir = tempfile.mkdtemp(prefix="bme288_verify_")
 
@@ -352,7 +350,7 @@ def main():
             env=env,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=sys.stderr,
             text=True,
             bufsize=1,
         )
@@ -429,8 +427,6 @@ def main():
         if worker_proc is not None:
             worker_peak_mib = max(worker_peak_mib, read_vmhwm_mib(worker_proc.pid))
             try:
-                if worker_proc.stdin and not worker_proc.stdin.closed:
-                    worker_proc.stdin.close()
                 _, err_txt = worker_proc.communicate(timeout=10)
                 worker_stderr = (err_txt or "")[-1200:]
             except Exception:
@@ -442,9 +438,9 @@ def main():
 
         self_peak_mib = read_vmhwm_mib(os.getpid())
         total_peak_mib = worker_peak_mib + self_peak_mib
-        mem_ok = total_peak_mib <= MAX_MEM_MIB
+        mem_ok = total_peak_mib <= MAX_MEM_MIB and time.monotonic()-t0 <= SUITE_TIME_BUDGET_SEC and worker_proc.returncode == 0
         add_case(
-            "memory_budget_3gib",
+            "resource_and_worker_exit",
             "resource",
             mem_ok,
             {
@@ -452,10 +448,12 @@ def main():
                 "verifier_peak_mib": round(self_peak_mib, 2),
                 "total_peak_mib": round(total_peak_mib, 2),
                 "limit_mib": MAX_MEM_MIB,
+                "exit_status": worker_proc.returncode,
+                "suite_budget_sec": SUITE_TIME_BUDGET_SEC,
             },
         )
 
-        # 5. Aggregate 12 regimes (60 regime inequalities) and pooled scores (5 inequalities)
+        # 5. Aggregate 6 regimes (30 regime inequalities) and pooled scores (5 inequalities)
         axes = ("field", "multicoil", "image", "detail", "noise_gain")
         regime_summary = {}
         all_regimes_complete = True
@@ -480,7 +478,7 @@ def main():
             }
             for ax in axes:
                 val = means[ax]
-                ceil = REGIME_CEILINGS[ax]
+                ceil = REGIME_CEILINGS[regime_name][ax]
                 passed = val <= ceil
                 add_case(
                     f"regime_sla_{regime_name}_{ax}",

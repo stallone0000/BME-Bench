@@ -3,30 +3,31 @@ set -euo pipefail
 cd "$(dirname "$0")"
 id=$(basename "$(realpath ..)")
 t=$(realpath "../../../tasks/$id")
-tag="bmebench-a-$id:r1"
-name="sql-269-r1-$1-$$"
+tag="bmebench-a-$id:r2"
+name="sql-269-r2-$1-$$"
 log=logs/${2:-$1}
 mount=()
 case "$1" in
   oracle) mount=(-v "$t/solution:/solution:ro");;
-  nop) ;;
+  nop) cmp nop/survival.py "$t/environment/survival.py" ;;
   *) mount=(-v "$PWD/$1/survival.py:/workspace/survival.py:ro");;
 esac
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
 trap 'exit 130' INT TERM HUP
 docker run --name "$name" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=4g --memory-swap=4g --network none -v "${3:-$t/tests}:/tests:ro" "${mount[@]}" "$tag" bash -ec '
-    if [ -f /solution/solve.sh ]; then bash /solution/solve.sh; fi
-    if grep -q "A standalone regularized survival predictor" survival.py; then python3 survival.py; fi
     exec 2>&1
+    if [ -f /solution/solve.sh ]; then bash /solution/solve.sh; python3 smoke.py; fi
+    sha256sum survival.py
     time bash /tests/test.sh
     cat /sys/fs/cgroup/memory.peak
+    cat /logs/verifier/reward.txt
     echo BEGIN_RESULT
     cat /logs/verifier/results.json
-    echo
 ' >"$log.log" 2>&1
 sed -n '/^BEGIN_RESULT$/,$p' "$log.log" | tail -n+2 >"$log.json"
 python3 - "$log.json" <<'PY'
 import json,sys
 d=json.load(open(sys.argv[1]))
-print(sys.argv[1],d['reward'],d.get('elapsed_sec'),d.get('metrics',{}).get('pooled'),d.get('metrics',{}).get('maximum'))
+print(sys.argv[1],d['counts'],d.get('resources'),d.get('pooled'))
+for k,v in d.get('regimes',{}).items():print(k,*(round(x,6) for x in v.values()))
 PY

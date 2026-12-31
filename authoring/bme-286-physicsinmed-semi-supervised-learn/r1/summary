@@ -1,0 +1,9 @@
+#!/usr/bin/python3
+import json,sys
+for tag in sys.argv[1:]:
+ d=json.load(open('r1/'+tag+'/results.json'))
+ print(tag,d['reward'],d.get('timing'),d.get('peak_rss_mib'),d.get('abort_reason'))
+ for name,m in {**d.get('sites',{}),'pooled':d.get('pooled',{})}.items():
+  print('%12s'%name,*(f'{x:7.3f}' for x in m.values()))
+ for c in d['cases']:
+  if not c['passed'] and 'value' not in c and not c['name'].startswith('pooled_'):print(c['name'],c['detail'][:180])

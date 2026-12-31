@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+for name in strong_competent_baseline decoupled_or_static standalone_bypass nop white_noise; do r1/check "$name"; done
+r1/check oracle_dev2
+r1/check oracle_fresh2 89273005
+./run 'bash /solution/solve.sh; PYTHONPATH=/workspace:/tests python3 /controls/audit.py' >r1/audit.log

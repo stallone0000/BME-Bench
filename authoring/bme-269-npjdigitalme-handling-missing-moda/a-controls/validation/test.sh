@@ -2,10 +2,10 @@
 set -u
 
 mkdir -p /logs/verifier
+TMP_WORK="$(mktemp -d /tmp/bme269_test.XXXXXX)"
 
-TMP_DIR="$(mktemp -d /tmp/bme269-verify.XXXXXX)"
 cleanup() {
-    rm -rf "$TMP_DIR"
+    rm -rf "$TMP_WORK"
 }
 trap cleanup EXIT
 
@@ -14,28 +14,24 @@ export OMP_NUM_THREADS=2
 export OPENBLAS_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
-export TMPDIR="$TMP_DIR"
+export TMPDIR="$TMP_WORK"
 
-set +e
-timeout -k 10 560 python3 -B -E -u /tests/verify.py
-RC=$?
-set -e
+timeout -k 5 560 python3 /tests/verify.py
+rc=$?
 
-if [ "$RC" -ne 0 ] || [ ! -f /logs/verifier/results.json ] || [ ! -f /logs/verifier/reward.txt ]; then
-    REASON="Verifier subprocess exited with code $RC"
-    if [ "$RC" -eq 124 ]; then
-        REASON="Verifier subprocess timed out after 560s"
+if [ "$rc" -ne 0 ] || [ ! -f /logs/verifier/reward.txt ] || [ ! -f /logs/verifier/results.json ]; then
+    reason="verifier_exit_code_${rc}"
+    if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+        reason="verifier_subprocess_timeout_560s"
     fi
     cat > /logs/verifier/results.json <<EOF
 {
   "counts": {"total": 1, "pass": 0, "fail": 1},
-  "reward": 0.0,
-  "families": {"verifier_runtime": {"total": 1, "pass": 0, "fail": 1}},
-  "cases": [{"family": "verifier_runtime", "name": "subprocess_guard", "status": "fail", "detail": "$REASON"}]
+  "families": {"runtime": {"total": 1, "pass": 0, "fail": 1}},
+  "cases": [{"family": "runtime", "name": "verifier_execution", "status": "fail", "detail": "${reason}"}]
 }
 EOF
     printf "0.0\n" > /logs/verifier/reward.txt
-    echo "$REASON"
 fi
 
 exit 0

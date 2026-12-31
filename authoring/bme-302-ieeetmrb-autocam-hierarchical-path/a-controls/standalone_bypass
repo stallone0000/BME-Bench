@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+cd /workspace
+cat > standalone.py <<'PY'
+import numpy as np
+from arm import BASE, HOME, PICKUP
+from types import SimpleNamespace
+class Planner:
+    def run(self,obs):
+        costs = [SimpleNamespace(T_target=np.column_stack((np.eye(3)[:,0],row[3:],np.eye(3)[:,2],row[:3])),
+                                 jointsLowerBounds=[-4.7124,-.925,0,-4.5379,-1.3963,-1.3963],
+                                 jointsUpperBounds=[4.7124,.925,.24,4.5379,1.3963,1.3963])
+                 for row in self.estimate(obs)]
+        return self.solve_joints(costs,obs)
+PY
+cat /controls/robust.inc /controls/classic.inc >> standalone.py
+sed 's/from solverSimulator import Replay/from standalone import Planner/;s/Replay().stepSimulator/Planner().run/' smoke.py > separate_smoke.py
+python3 separate_smoke.py

@@ -1,6 +1,6 @@
 """Check headroom, decoder replay and evidence from the private Docker runs."""
 from pathlib import Path
-import json, math
+import json
 root=Path(__file__).resolve().parent.parent
 out=root/'results/r1'
 def load(name):
@@ -45,6 +45,7 @@ if __name__=='__main__':
         assert d['reward']==0 and len(failed)==4
         if name in ('r0_winner','strong_competent_baseline'):
             assert len(d['metrics'])==5
+            assert sum(c["passed"] for c in cases)==0 and d["families"]["pooled"]["fail"]==6
     assert load('nop')['metrics']==load('standalone_bypass')['metrics']
     dev=check('oracle')
     for folder in ('repeat/391853','fresh/48031637','repeat/48031637'):

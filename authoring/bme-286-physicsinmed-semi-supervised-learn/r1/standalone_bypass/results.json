@@ -1,0 +1,85 @@
+{
+  "reward": 0.0,
+  "counts": {
+    "total": 8,
+    "pass": 5,
+    "fail": 3
+  },
+  "families": {
+    "integrity_interface": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3
+    },
+    "resources": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    }
+  },
+  "pooled": {},
+  "sites": {},
+  "suite": 286101,
+  "timing": {
+    "total_sec": 0.066,
+    "extract_sec": 0.0,
+    "train_sec": 0.0
+  },
+  "peak_rss_mib": 120.38,
+  "feature_dim": null,
+  "abort_reason": "integrity checks failed",
+  "cases": [
+    {
+      "name": "immutable_extract.py",
+      "family": "integrity_interface",
+      "passed": true,
+      "detail": "byte-identical"
+    },
+    {
+      "name": "immutable_training.py",
+      "family": "integrity_interface",
+      "passed": true,
+      "detail": "byte-identical"
+    },
+    {
+      "name": "immutable_smoke.py",
+      "family": "integrity_interface",
+      "passed": true,
+      "detail": "byte-identical"
+    },
+    {
+      "name": "modified_data_load.py",
+      "family": "integrity_interface",
+      "passed": false,
+      "detail": "data_load.py missing or unchanged"
+    },
+    {
+      "name": "modified_model_load.py",
+      "family": "integrity_interface",
+      "passed": false,
+      "detail": "model_load.py missing or unchanged"
+    },
+    {
+      "name": "smoke_interface",
+      "family": "integrity_interface",
+      "passed": false,
+      "detail": "Traceback (most recent call last):\n  File \"/workspace/smoke.py\", line 9, in <module>\n    x = extract(batch)\n        ^^^^^^^^^^^^^^\n  File \"/workspace/extract.py\", line 11, in extract\n    x = images.recover()\n        ^^^^^^^^^^^^^^^^\n  File \"/workspace/data_load.py\", line 24, in recover\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "name": "runtime_budget",
+      "family": "resources",
+      "passed": true,
+      "value": 0.06642597122117877,
+      "ceiling": 540.0,
+      "detail": "0.07s <= 540.0s"
+    },
+    {
+      "name": "memory_budget",
+      "family": "resources",
+      "passed": true,
+      "value": 120.37890625,
+      "ceiling": 1856.0,
+      "detail": "120.4 MiB <= 1856.0 MiB"
+    }
+  ]
+}

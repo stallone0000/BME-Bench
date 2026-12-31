@@ -1,10 +1,4 @@
-"""Independent hidden multi-regime MRI calibration workload generator.
-
-Strictly follows CONTRACT.md:
-- 12 distinct adversarial clinical/physical regimes: 10 x 3 scans + 2 x 6 scans = 42 scans.
-- Square grid N=32, L=20 shots, C=8 prewhitened coils, J=5 taps, E=5 navigator echoes.
-- Exact forward physics in float64 before float32 trajectory export via engine.geometry.
-"""
+"""Multichannel GRE with separate receiver pilot and bipolar navigator."""
 import numpy as np
 import torch
 from scipy.ndimage import maximum_filter
@@ -133,7 +127,7 @@ def eval_coils(x, y, centers, widths, phase_slopes):
         dx = x - centers[c, 0]
         dy = y - centers[c, 1]
         amp = np.exp(-(dx ** 2 + dy ** 2) / (2.0 * widths[c] ** 2))
-        ph = phase_slopes[c, 0] * dx + phase_slopes[c, 1] * dy + 0.5 * np.arctan2(dy, dx)
+        ph = phase_slopes[c, 0] * dx + phase_slopes[c, 1] * dy + np.arctan2(dy, dx)
         maps[c] = amp * np.exp(1j * ph)
     norm = np.sqrt(np.sum(np.abs(maps) ** 2, axis=0, keepdims=True))
     return maps / np.maximum(norm, 1e-12)
@@ -250,8 +244,16 @@ def simulate_scan(
     sharp_coils=False,
     traj_mode="vd",
     patch_dropout=False,
+    burst=.04, pilot_noise=.027, gain_sd=.24, rho=.56, polarity=1.,
+    stratum=0,
 ):
     rng = np.random.default_rng(seed)
+    # Balanced sequence prescription within each acquisition family.
+    rot_deg *= .90 + .20 * (stratum % 5)/4
+    te *= .94 + .12 * ((stratum * 3) % 5)/4
+    if stratum % 2:
+        phantom_kind = "fine"
+        traj_mode = "asym"
     x, y = make_grid(N_SIDE)
     xy = np.stack([x, y], axis=-1)
     x_img = make_phantom(rng, N_SIDE, kind=phantom_kind)
@@ -298,13 +300,22 @@ def simulate_scan(
     offsets = offsets_t.numpy().astype(np.float32)
     targets = targets_t.numpy().astype(np.float32)
 
-    # Alias-free non-uniform echo times: every 4-of-5 subset has gap <= 0.006s
-    base_times = np.array([0.0020, 0.0070, 0.0148, 0.0202, 0.0395], dtype=np.float64)
+    # Jittered bipolar echo schedule.
+    base_times = np.array([0.0020, 0.0060, 0.0125, 0.0252, 0.0380], dtype=np.float64)
     times = np.sort(np.clip(base_times + rng.uniform(-0.00035, 0.00035, size=N_ECHOES), 0.001, 0.049))
     f_sub = f_true[:, ::2, ::2]
     x_sub = np.abs(x_img[::2, ::2])
     x_dil = maximum_filter(np.abs(x_img), size=3)[::2, ::2]
 
+    # An eddy-current phase offset plus a ramp in object coordinates.
+    def driver():
+        level = rng.uniform(-1, 1)
+        drift = np.sin(np.linspace(0, 7, N_SHOTS) + rng.uniform(0, 6))
+        jumps = rng.uniform(-1, 1, N_SHOTS)
+        return .25*level + .75*(jumps if abrupt else drift)
+    ramp = polarity * (2.5*driver()[:,None,None] +
+                       4*driver()[:,None,None]*x[::2,::2] +
+                       4*driver()[:,None,None]*y[::2,::2])
     nav = np.empty((N_SHOTS, N_ECHOES, N_SIDE // 2, N_SIDE // 2), dtype=np.complex128)
     for l_idx in range(N_SHOTS):
         amp = np.where(x_dil > 0.04, 0.35 + 0.55 * x_sub, 0.0) * rng.uniform(
@@ -320,7 +331,9 @@ def simulate_scan(
                     if corrupt[p, q]:
                         err[e_idx[p, q], p, q] = rng.uniform(-np.pi, np.pi)
         phase = b_phase[None] + 2.0 * np.pi * times[:, None, None] * f_sub[l_idx][None] + err
-        sig_n = amp[None] * np.exp(1j * phase)
+        phase[1::2] += ramp[l_idx]
+        decay = rng.uniform(4, 15, amp.shape)
+        sig_n = amp[None] * np.exp(1j * phase - times[:,None,None]*decay)
         n_noise = (
             rng.standard_normal(sig_n.shape) + 1j * rng.standard_normal(sig_n.shape)
         ) * (nav_sigma / np.sqrt(2.0))
@@ -332,8 +345,37 @@ def simulate_scan(
                 pc = int(rng.integers(4, N_SIDE // 2 - 5))
                 drop[pr:pr + 2, pc:pc + 2] = True
             nav_l[:, drop] = 0.0
+        # Interleaved accelerated navigator. A subset of sites retains the
+        # complete train, others contribute one opposite-polarity pair.
+        sparse = rng.random(amp.shape) < rng.uniform(.64,.77)
+        first = rng.random(amp.shape) < .5
+        nav_l[[0,3]] *= (~sparse | first)
+        nav_l[[1,4]] *= (~sparse | ~first)
+        nav_l[2] *= ~sparse
         nav[l_idx] = nav_l
 
+    # Receive chain drifts after sensitivity mapping. Common mode is tracked.
+    def fluctuations(scale):
+        slow = np.stack([driver() for _ in range(N_COILS)], axis=1)
+        flicker = rng.normal(size=slow.shape)
+        raw = scale*(1.6*slow + .45*flicker)
+        raw -= raw.mean(axis=1, keepdims=True)
+        return raw / np.maximum(1, abs(raw).max(axis=1,keepdims=True)/(2.7*scale))
+    gain = np.exp(fluctuations(.46*gain_sd) + 1j*fluctuations(gain_sd))
+    assert abs(np.log(gain).mean(1)).max() < 1e-12
+    def circular(shape):
+        return (rng.normal(size=shape)+1j*rng.normal(size=shape))/np.sqrt(2)
+    # Independent rapid low-flip pilot with impulsive channel contamination.
+    contrast = (.28*x_dil + .75*x_sub)[None]*rng.uniform(.8,1.25,(N_SHOTS,1,1))
+    magnetization = contrast * np.exp(1j*rng.uniform(-np.pi,np.pi,contrast.shape))
+    pilot = moving[:,:,::2,::2]*gain[:,:,None,None]*magnetization[:,None]
+    pilot += pilot_noise*circular(pilot.shape)
+    pilot += (rng.random(pilot.shape)<burst)*.32*circular(pilot.shape)
+    missing = (rng.random(contrast.shape)<dropout_rate) | (np.max(abs(nav),axis=1)==0)
+    pilot *= ~missing[:,None]
+    # Two common receiver noise modes. Covariance is in digitizer units.
+    modes = np.exp(2j*np.pi*rng.random((N_COILS,2)))
+    cov = (1-rho)*np.eye(N_COILS) + rho*(modes @ modes.conj().T)/2
     # Exact forward simulation in float64
     r_flat = xy.reshape(-1, 2)
     x_flat = x_img.ravel()
@@ -342,7 +384,7 @@ def simulate_scan(
     t_clean = np.empty((N_COILS, N_SIDE, N_SHOTS), dtype=np.complex128)
     for l_idx in range(N_SHOTS):
         e_k = np.exp(-2j * np.pi * (k_true[:, l_idx, :] @ r_flat.T)) / float(N_SIDE)
-        mov_l = moving[l_idx].reshape(N_COILS, -1)
+        mov_l = moving[l_idx].reshape(N_COILS, -1)*gain[l_idx,:,None]
         ph_f = np.exp(2j * np.pi * te * f_true[l_idx].ravel())
         y_clean[:, :, l_idx] = (mov_l * (x_flat * ph_f)[None, :]) @ e_k.T
 
@@ -355,7 +397,7 @@ def simulate_scan(
     y_noise = (
         rng.standard_normal(y_clean.shape) + 1j * rng.standard_normal(y_clean.shape)
     ) * (sigma / np.sqrt(2.0))
-    y_noisy = y_clean + y_noise
+    y_noisy = y_clean + np.einsum("ab,bil->ail",np.linalg.cholesky(cov),y_noise)
 
     # Contract precondition assertions
     assert np.all(np.isfinite(f_true)) and np.max(np.abs(f_true)) <= 65.0
@@ -372,6 +414,8 @@ def simulate_scan(
         "scout": scout,
         "times": times,
         "nav": nav,
+        "pilot": pilot,
+        "cov": cov,
         "te": np.array(te, dtype=np.float64),
         "targets": targets,
         "offsets": offsets,
@@ -380,6 +424,7 @@ def simulate_scan(
     truth = {
         "X": x_img,
         "F": f_true,
+        "gain": gain,
         "Y": y_noisy,
         "T": t_clean,
         "src_inds": src_inds,
@@ -388,75 +433,26 @@ def simulate_scan(
     return scan, truth
 
 
-# 12 distinct adversarial regimes: 10 x 3 scans + 2 x 6 scans = 42 scans
 REGIME_SPECS = [
-    (
-        "R01_nominal_motion_b0",
-        3,
-        dict(rot_deg=3.0, trans=0.032, te=0.016, sigma=0.0025, mean_hz=28.0, grad_hz=6.2, quad_hz=3.2, local_amp=4.6, nav_sigma=0.110, outlier_rate=0.08, dropout_rate=0.04),
-    ),
-    (
-        "R02_long_echo_offres",
-        3,
-        dict(rot_deg=2.8, trans=0.032, te=0.037, sigma=0.0025, mean_hz=44.0, grad_hz=4.6, quad_hz=2.5, local_amp=3.6, nav_sigma=0.110, outlier_rate=0.10, dropout_rate=0.05),
-    ),
-    (
-        "R03_large_abrupt_motion",
-        3,
-        dict(rot_deg=5.2, trans=0.062, te=0.017, sigma=0.0025, mean_hz=38.0, grad_hz=6.2, quad_hz=3.2, local_amp=4.6, nav_sigma=0.115, outlier_rate=0.10, dropout_rate=0.05, abrupt=True),
-    ),
-    (
-        "R04_continuous_breathing",
-        3,
-        dict(rot_deg=3.6, trans=0.046, te=0.022, sigma=0.0025, mean_hz=48.0, grad_hz=6.2, quad_hz=3.2, local_amp=4.6, nav_sigma=0.115, outlier_rate=0.10, dropout_rate=0.05),
-    ),
-    (
-        "R05_local_susceptibility",
-        3,
-        dict(rot_deg=3.2, trans=0.032, te=0.020, sigma=0.0025, mean_hz=30.0, grad_hz=6.2, quad_hz=4.0, local_amp=10.2, local_w=0.135, nav_sigma=0.110, outlier_rate=0.10, dropout_rate=0.05),
-    ),
-    (
-        "R06_nav_phase_outliers",
-        3,
-        dict(rot_deg=3.3, trans=0.038, te=0.019, sigma=0.0025, mean_hz=35.0, grad_hz=6.2, quad_hz=3.2, local_amp=5.0, nav_sigma=0.120, outlier_rate=0.22, dropout_rate=0.05),
-    ),
-    (
-        "R07_nav_dropout_patches",
-        3,
-        dict(rot_deg=3.3, trans=0.038, te=0.019, sigma=0.0025, mean_hz=35.0, grad_hz=6.2, quad_hz=3.2, local_amp=5.0, nav_sigma=0.120, outlier_rate=0.10, dropout_rate=0.16, patch_dropout=True),
-    ),
-    (
-        "R08_low_snr_noise_stress",
-        3,
-        dict(rot_deg=3.4, trans=0.038, te=0.017, sigma=0.0054, mean_hz=32.0, grad_hz=6.2, quad_hz=3.2, local_amp=4.6, nav_sigma=0.135, outlier_rate=0.10, dropout_rate=0.05),
-    ),
-    (
-        "R09_fine_anatomy_detail",
-        3,
-        dict(rot_deg=3.3, trans=0.038, te=0.019, sigma=0.0025, mean_hz=32.0, grad_hz=6.2, quad_hz=3.2, local_amp=5.0, nav_sigma=0.110, outlier_rate=0.10, dropout_rate=0.05, phantom_kind="fine"),
-    ),
-    (
-        "R10_coil_and_traj_shift",
-        3,
-        dict(rot_deg=3.9, trans=0.046, te=0.019, sigma=0.0025, mean_hz=32.0, grad_hz=6.2, quad_hz=3.2, local_amp=5.0, nav_sigma=0.110, outlier_rate=0.10, dropout_rate=0.05, sharp_coils=True, traj_mode="asym", phantom_kind="ring"),
-    ),
-    (
-        "R11_compound_abrupt_long_te",
-        6,
-        dict(rot_deg=4.2, trans=0.052, te=0.026, sigma=0.0030, mean_hz=40.0, grad_hz=5.8, quad_hz=3.2, local_amp=6.2, nav_sigma=0.120, outlier_rate=0.16, dropout_rate=0.10, abrupt=True, phantom_kind="fine"),
-    ),
-    (
-        "R12_compound_drift_snr_detail",
-        6,
-        dict(rot_deg=3.8, trans=0.046, te=0.024, sigma=0.0038, mean_hz=44.0, grad_hz=5.8, quad_hz=3.2, local_amp=6.2, nav_sigma=0.120, outlier_rate=0.15, dropout_rate=0.10, sharp_coils=True, traj_mode="asym", phantom_kind="ring"),
-    ),
+    ("Respiratory", 14, dict(mean_hz=44, rot_deg=3.7, trans=.043, te=.023,
+        polarity=1.25, nav_sigma=.092, outlier_rate=.14, sigma=.0034)),
+    ("Reposition", 14, dict(abrupt=True, rot_deg=5.2, trans=.058, gain_sd=.32,
+        nav_sigma=.093, dropout_rate=.12, sigma=.0036, rho=.62)),
+    ("Susceptibility", 14, dict(local_amp=9, local_w=.115, rot_deg=3.3, te=.021,
+        patch_dropout=True, nav_sigma=.088, sigma=.0033, burst=.06)),
+    ("LateEcho", 14, dict(te=.030, rot_deg=3.6, grad_hz=6, local_amp=5, mean_hz=48,
+        nav_sigma=.082, polarity=1.35, outlier_rate=.19, sigma=.0032)),
+    ("Coupling", 14, dict(sharp_coils=True, rot_deg=4, rho=.78, gain_sd=.3,
+        sigma=.0047, nav_sigma=.092, burst=.07, pilot_noise=.032)),
+    ("Intermittent", 14, dict(abrupt=True, rot_deg=5, te=.023, patch_dropout=True,
+        dropout_rate=.18, outlier_rate=.21, nav_sigma=.09, sigma=.0037, burst=.065))
 ]
 
 
+BASE = 765381
+
+
 def iter_suite_specs():
-    """Yield (regime_name, scan_idx, seed, kwargs) for all 42 scans."""
-    seed = 41800
-    for regime_name, count, kwargs in REGIME_SPECS:
-        for scan_idx in range(count):
-            seed += 37
-            yield regime_name, scan_idx, seed, kwargs
+    for i, (name, count, kwargs) in enumerate(REGIME_SPECS):
+        for j in range(count):
+            yield name, j, BASE + 100*i + j, dict(kwargs, stratum=j)

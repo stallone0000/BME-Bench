@@ -12,10 +12,10 @@ docker build -t "$img" "$task/environment"
 trap 'docker rmi -f "$img" || true' EXIT
 bash check_scalar
 for suffix in '' _repeat; do
-    ./run oracle "release_dev$suffix"
-    ./run oracle "release_validation$suffix" "$here/validation"
-    ./run oracle "release_v2$suffix" "$here/holdout2"
-    ./run oracle "release_v3$suffix" "$here/holdout3"
+    ./run oracle "oracle_dev$suffix"
+    ./run oracle "oracle_blind$suffix" "$here/blind"
+    ./run oracle "oracle_blind2$suffix" "$here/blind2"
+    ./run oracle "oracle_blind3$suffix" "$here/blind3"
 done
 ./run r0_winner release_winner
 bash release_controls

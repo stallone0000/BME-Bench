@@ -1,5 +1,7 @@
 import torch
 from torch import nn
+import numpy as np
+from guidance_extrapolation import drift, SIZE
 from direction_map import DIRECTION_VECTORS
 
 
@@ -7,8 +9,15 @@ class Navigator(nn.Module):
     def encode_observation(self, images, coords, obs_mask):
         if hasattr(self, "last"):
             del self.last
-        # A compact context for the action decoder
-        return torch.stack([obs_mask.sum(1), (coords[:,0,0]*0+1)],1)
+        # Encode the observed tissue reference frame in pixels per frame.
+        motion = []
+        for i,n in enumerate(obs_mask.sum(1).tolist()):
+            xy = np.rint(coords[i,:n].numpy()*SIZE)
+            motion.append(drift(images[i,:n].numpy(),xy))
+        return torch.from_numpy(np.stack(motion))
+
+    def condition_on_probe(self, z_ctx, probe, displacement):
+        return z_ctx, probe, displacement
 
     def predict_step(self, z_ctx, current_pos, guidance_pos, step_ratio):
         delta = guidance_pos-current_pos

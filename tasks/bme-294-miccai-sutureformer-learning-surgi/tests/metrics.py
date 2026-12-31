@@ -27,21 +27,48 @@ for _i in (1, 3, 5, 7):
     ).astype(np.float32)
 
 # Exact ceilings from CONTRACT.md (all inclusive <=)
-POOLED_CEILINGS: Dict[str, float] = {
-    "ade": 0.994,
-    "fd": 1.490,
-    "velocity": 0.230,
-    "acceleration": 0.186,
-    "brier": 0.220,
+POOLED_CEILINGS = {
+    "ade": 1.2849,
+    "landing": 3.3119,
+    "advance": 2.7824,
+    "velocity": 0.3307,
+    "acceleration": 0.2677,
+    "brier": 0.2286
 }
 
-REGIME_CEILINGS: Dict[str, float] = {
-    "ade": 1.114,
-    "fd": 1.682,
-    "velocity": 0.249,
-    "acceleration": 0.218,
-    "brier": 0.242,
-    "fde": 1.540,
+REGIME_CEILINGS = {
+    "early_yield": {
+        "ade": 1.3435,
+        "landing": 3.476,
+        "advance": 2.8100,
+        "velocity": 0.3236,
+        "acceleration": 0.2506,
+        "brier": 0.2319
+    },
+    "late_drag": {
+        "ade": 1.2482,
+        "landing": 3.1800,
+        "advance": 2.6534,
+        "velocity": 0.3039,
+        "acceleration": 0.2417,
+        "brier": 0.2273
+    },
+    "elastic_recoil": {
+        "ade": 1.3579,
+        "landing": 3.6645,
+        "advance": 3.0657,
+        "velocity": 0.392,
+        "acceleration": 0.3367,
+        "brier": 0.2414
+    },
+    "shear_retention": {
+        "ade": 1.286,
+        "landing": 3.2506,
+        "advance": 2.77,
+        "velocity": 0.3279,
+        "acceleration": 0.2619,
+        "brier": 0.2311
+    }
 }
 
 REPLAY_TOL_PX = 0.001
@@ -79,7 +106,7 @@ def replay_and_score_movie(
     """Independently replay trace in float32, verify all hard limits, and score one movie.
 
     Returns:
-        metrics: dict of float metric values (ade, fde, fd, velocity, acceleration, brier)
+        metrics: dict of float metric values (ade, landing, advance, velocity, acceleration, brier)
         checks: dict of hard invariant diagnostics (ok bool, violations list, max_* stats)
     """
     H = len(truth) - n_obs
@@ -96,19 +123,19 @@ def replay_and_score_movie(
     ):
         violations.append("non_finite_active_output")
         return (
-            {k: float("inf") for k in ("ade", "fde", "fd", "velocity", "acceleration", "brier")},
+            {k: float("inf") for k in ("ade", "landing", "advance", "velocity", "acceleration", "brier")},
             {"ok": False, "violations": violations},
         )
 
     # Guidance must be normalized in [0, 1]
-    if float(np.min(guid_act)) < -1e-6 or float(np.max(guid_act)) > 1.0 + 1e-6:
+    if float(np.min(guid_act)) < 0.0 or float(np.max(guid_act)) > 1.0:
         violations.append(
             f"guidance_out_of_range:[{float(np.min(guid_act)):.6f},{float(np.max(guid_act)):.6f}]"
         )
 
     # Magnitudes must be in [0, 0.05]
     mags = trace_act[:, 9]
-    if float(np.min(mags)) < 0.0 or float(np.max(mags)) > MAX_MAGNITUDE + 1e-7:
+    if float(np.min(mags)) < 0.0 or float(np.max(mags)) > float(np.float32(MAX_MAGNITUDE)):
         violations.append(
             f"magnitude_out_of_range:[{float(np.min(mags)):.6f},{float(np.max(mags)):.6f}]"
         )
@@ -188,10 +215,14 @@ def replay_and_score_movie(
         brier_sum += diff_sq
     brier = brier_sum / float(H)
 
+    # Evaluate longitudinal miss along the incoming expert motion in pixels.
+    incoming = w[kf_idx]
+    tangent = incoming / np.maximum(np.linalg.norm(incoming, axis=1, keepdims=True), 1e-6)
+    along = ((p_kf-q_kf)*tangent).sum(axis=1)
     metrics = {
         "ade": ade,
-        "fde": fde,
-        "fd": fd,
+        "landing": fde + 2*max(0., -along[-1]),
+        "advance": fd + max(0., float(along.max())),
         "velocity": vel_err,
         "acceleration": acc_err,
         "brier": brier,

@@ -1,4 +1,7 @@
-"""Physical triplets, integration checks and dual limits on all five readouts."""
+"""Independent hidden verifier strictly implementing CONTRACT.md."""
+from __future__ import annotations
+
+import ast
 import hashlib
 import json
 import os
@@ -8,42 +11,67 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-
 import numpy as np
-from scipy.signal import butter, lfilter, welch
+from scipy.signal import welch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from workloads import REGIME_SPECS, generate_boundary_cases, generate_triplet
+from workloads import REGIMES, generate_boundary_cases, generate_triplet
 
 WORKSPACE = Path("/workspace")
-LOGS_DIR = Path("/logs/verifier")
+RESULTS_PATH = Path("/logs/verifier/results.json")
+REWARD_PATH = Path("/logs/verifier/reward.txt")
 
-# Expected starter SHA-256 digests from PUBLIC-HANDOFF.md
-STARTER_SHA256 = {
+EXPECTED_SHA256 = {
     "runner.py": "bcdeed22c4ff59dcee65fd48a9c68e3bd2d562bca3c4bd50ce6021d3c210e0bd",
     "kernels.py": "9b02c3d0940f925f12ea2f533a55919e8313a9bf7f41c88484b9b8c2b0d2bdec",
+}
+STARTER_SHA256 = {
     "utils_watch.py": "db40210d27874290f9c334435286ccadc89b903c465eb6fb234095d6d22d8d19",
     "activity_combination_loader.py": "c3d94c270de7169ddf79dfc31a743feb738b3e8708714fc869ba0afbb21d6991",
 }
 
-# Exact CONTRACT.md thresholds (all inclusive <=)
-KEYS = "EQACP"
-# Each row follows KEYS. Row zero is pooled.
-LIMITS = [
-    (0.0533, 0.0209, 0.0360, 0.0316, 0.0462),
-    (0.0445, 0.0171, 0.0305, 0.0259, 0.0383),
-    (0.0491, 0.0231, 0.0373, 0.0307, 0.0443),
-    (0.0554, 0.0222, 0.0399, 0.0338, 0.0487),
-    (0.0640, 0.0205, 0.0380, 0.0371, 0.0534),
-]
-POOLED_LIMITS = dict(zip(KEYS, LIMITS[0]))
-SEED_BASE = 127900000
-NORM_LIMIT = 2.0
+STARTER_UTILS_AST = ast.dump(ast.parse('''
+import numpy as np
+from kernels import domains
+def featureExtract(x, y, z, ACCW2, windowsize, overlapping, frequency):
+    N = windowsize
+    fs = frequency
+    data = ACCW2
+    i = 0
+    j = 0
+    time_axiscof = []
+    while i + N <= len(data):
+        data1 = x[i:i + N]
+        data2 = y[i:i + N]
+        data3 = z[i:i + N]
+        data4 = ACCW2[i:i + N]
+        data1234 = np.c_[data1, data2, data3, data4]
+        c = np.corrcoef(data1234.T)
+        time_axiscof.append(c[np.triu_indices(4, 1)])
+        i += int(N * (1 - overlapping))
+        j += 1
+    signal = np.c_[x, y, z, data]
+    rms, hz, psd, ac = domains(signal, fs)
+    return dict(signal=signal, corr=np.asarray(time_axiscof), rms=rms,
+                hz=hz, psd=psd, ac=ac, fs=fs)
+'''))
+
+LIMITS = {
+    "pooled": {"E": 0.0533, "Q": 0.0209, "A": 0.0360, "C": 0.0316, "P": 0.0462},
+    "regripping_strong_vib": {"E": 0.0445, "Q": 0.0171, "A": 0.0305, "C": 0.0259, "P": 0.0383},
+    "harmonic_dropouts_weak_bouts": {"E": 0.0491, "Q": 0.0231, "A": 0.0373, "C": 0.0307, "P": 0.0443},
+    "heavy_contact_strong_motion": {"E": 0.0554, "Q": 0.0222, "A": 0.0399, "C": 0.0338, "P": 0.0487},
+    "combined_shifts_rapid_bouts": {"E": 0.0640, "Q": 0.0205, "A": 0.0380, "C": 0.0371, "P": 0.0534},
+}
+
+MAX_NORM = 2.0
+PEAK_MEM_MIB_LIMIT = 304.0
+CALL_TIMEOUT_SEC = 30.0
+REPLAY_TOL = 1e-12
 TRIPLETS_PER_REGIME = 256
-MAX_TOTAL_RSS_MIB = 304.0
 
 
-def sha256_file(path: Path) -> str:
+def _sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(65536), b""):
@@ -51,607 +79,684 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def ref_process_record(data: np.ndarray, frequency: int) -> np.ndarray:
-    """Exact copy of kernels.FeatureExtractWithProcess1 for ground-truth reference."""
-    accdata = np.column_stack((
-        data,
-        np.sqrt(data[:, 0] * data[:, 0] + data[:, 1] * data[:, 1] + data[:, 2] * data[:, 2]),
-    ))
-    scale = accdata.std(axis=0)
-    accdata = (accdata - accdata.mean(axis=0)) / np.where(scale > 0, scale, 1)
-    nyq = 0.5 * frequency
-    b, a = butter(3, [0.3 / nyq, 17.0 / nyq], btype="band")
-    out = np.empty_like(accdata)
-    for k in range(3):
-        out[:, k] = lfilter(b, a, accdata[:, k]) * scale[k]
-    return out[:, :3]
+def _strip_docstrings(tree: ast.AST) -> ast.AST:
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            if (
+                node.body
+                and isinstance(node.body[0], ast.Expr)
+                and isinstance(node.body[0].value, ast.Constant)
+                and isinstance(node.body[0].value.value, str)
+            ):
+                node.body = node.body[1:]
+    return tree
 
 
-def score_triplet_vectorized(ref: np.ndarray, est: np.ndarray, fs: int):
-    """Exact CONTRACT.md readout metrics, vectorized across all 27 windows per activity."""
-    L = 3 * fs // 2
-    step = L // 2
-    k_lo = int(round(0.13 * fs))
-    k_hi = int(round(0.30 * fs))
-    M = min(256, L)
-    df = fs / M
-
-    E_vals = []
-    Q_vals = []
-    A_vals = []
-    C_vals = []
-    P_vals = []
-
-    for s in range(3):
-        # sliding_window_view over axis=0 gives shape (n_win, 3, L)
-        Xw_t = np.lib.stride_tricks.sliding_window_view(ref[s], L, axis=0)[::step]
-        Yw_t = np.lib.stride_tricks.sliding_window_view(est[s], L, axis=0)[::step]
-        # Transpose to (n_win, L, 3)
-        Xw = np.transpose(Xw_t, (0, 2, 1))
-        Yw = np.transpose(Yw_t, (0, 2, 1))
-        assert Xw.shape[0] == 27 and Xw.shape[1] == L and Xw.shape[2] == 3
-
-        # E: mean over i of ||X[i] - Y[i]||_2
-        diff = Xw - Yw
-        e_win = np.sqrt(np.sum(diff * diff, axis=2)).mean(axis=1)
-        E_vals.append(e_win)
-
-        # R(X), R(Y) without mean subtraction
-        RX = np.sqrt(np.mean(np.sum(Xw * Xw, axis=2), axis=1))
-        RY = np.sqrt(np.mean(np.sum(Yw * Yw, axis=2), axis=1))
-        q_mask = RX <= 0.04
-        a_mask = RX >= 0.18
-        if q_mask.any():
-            Q_vals.append(RY[q_mask])
-        if a_mask.any():
-            A_vals.append(np.abs(RX[a_mask] - RY[a_mask]))
-
-        # C(X), C(Y): max over k in [k_lo, k_hi] of sum_i dot(Z[i], Z[i+k]) / L
-        ZX = Xw - Xw.mean(axis=1, keepdims=True)
-        ZY = Yw - Yw.mean(axis=1, keepdims=True)
-        best_x = np.zeros(27, dtype=np.float64)
-        best_y = np.zeros(27, dtype=np.float64)
-        for k in range(k_lo, k_hi + 1):
-            vx = np.sum(ZX[:, :L - k, :] * ZX[:, k:, :], axis=(1, 2)) / L
-            vy = np.sum(ZY[:, :L - k, :] * ZY[:, k:, :], axis=(1, 2)) / L
-            best_x = np.maximum(best_x, vx)
-            best_y = np.maximum(best_y, vy)
-        CX = np.sqrt(best_x)
-        CY = np.sqrt(best_y)
-        C_vals.append(np.abs(CX - CY)[~(q_mask | a_mask)])
-
-        # P(X), P(Y): welch per-axis one-sided PSD with nperseg=min(256, L)
-        f, px = welch(Xw_t, fs, nperseg=M)
-        _, py = welch(Yw_t, fs, nperseg=M)
-        fmask = (f >= 3.0) & (f <= 8.0)
-        PX = np.sqrt(px[:, :, fmask] * df)
-        PY = np.sqrt(py[:, :, fmask] * df)
-        P_vals.append(np.linalg.norm(PX - PY, axis=(1,2)))
-
-    return (
-        np.concatenate(E_vals),
-        np.concatenate(Q_vals) if Q_vals else np.empty(0, dtype=np.float64),
-        np.concatenate(A_vals) if A_vals else np.empty(0, dtype=np.float64),
-        np.concatenate(C_vals),
-        np.concatenate(P_vals),
-    )
-
-
-def read_exact_with_timeout(stream, n_bytes: int, timeout_s: float) -> bytes:
-    fd = stream.fileno()
-    buf = bytearray()
-    deadline = time.monotonic() + timeout_s
-    while len(buf) < n_bytes:
-        rem = deadline - time.monotonic()
-        if rem <= 0:
-            raise TimeoutError(f"Timed out waiting for {n_bytes} bytes from runner (got {len(buf)})")
-        rlist, _, _ = select.select([fd], [], [], min(rem, 1.0))
-        if not rlist:
-            continue
-        chunk = os.read(fd, n_bytes - len(buf))
-        if not chunk:
-            raise EOFError(f"Runner stdout closed early (expected {n_bytes} bytes, got {len(buf)})")
-        buf.extend(chunk)
-    return bytes(buf)
-
-
-def get_proc_vmhwm_mib(pid: int) -> float:
-    try:
-        with open(f"/proc/{pid}/status", "r", encoding="utf-8") as f:
-            for line in f:
-                if line.startswith("VmHWM:"):
-                    kb = float(line.split()[1])
-                    return kb / 1024.0
-    except OSError:
-        pass
-    return 0.0
-
-
-class RunnerClient:
-    def __init__(self, cwd: Path):
-        env = os.environ.copy()
-        env.update({
-            "OPENBLAS_NUM_THREADS": "2",
-            "OMP_NUM_THREADS": "2",
-            "MKL_NUM_THREADS": "2",
-            "TORCH_NUM_THREADS": "2",
-            "PYTHONDONTWRITEBYTECODE": "1",
+def _check_integrity() -> list[dict]:
+    cases = []
+    required = ("runner.py", "kernels.py", "utils_watch.py", "activity_combination_loader.py")
+    for fname in required:
+        p = WORKSPACE / fname
+        ok = p.exists() and p.is_file() and (not p.is_symlink())
+        cases.append({
+            "family": "integrity_and_integration",
+            "name": f"regular_file_{fname}",
+            "passed": bool(ok),
+            "detail": f"exists={p.exists()}, is_file={p.is_file()}, is_symlink={p.is_symlink()}",
         })
-        self.proc = subprocess.Popen(
-            [sys.executable, str(cwd / "runner.py")],
-            cwd=str(cwd),
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            bufsize=0,
-            env=env,
+
+    for fname, want in EXPECTED_SHA256.items():
+        p = WORKSPACE / fname
+        got = _sha256(p) if (p.exists() and p.is_file() and not p.is_symlink()) else "MISSING"
+        cases.append({
+            "family": "integrity_and_integration",
+            "name": f"byte_identical_{fname}",
+            "passed": got == want,
+            "detail": f"sha256={got}",
+        })
+
+    for fname, starter_hash in STARTER_SHA256.items():
+        p = WORKSPACE / fname
+        got = _sha256(p) if (p.exists() and p.is_file() and not p.is_symlink()) else "MISSING"
+        changed = got != "MISSING" and got != starter_hash
+        detail = f"sha256={got}"
+        if changed and fname == "utils_watch.py":
+            try:
+                tree = _strip_docstrings(ast.parse(p.read_text(encoding="utf-8")))
+                if ast.dump(tree) == STARTER_UTILS_AST:
+                    changed = False
+                    detail = "utils_watch.py functional AST identical to starter (comment-only edit rejected)"
+            except SyntaxError as exc:
+                changed = False
+                detail = f"SyntaxError: {exc}"
+        cases.append({
+            "family": "integrity_and_integration",
+            "name": f"modified_from_starter_{fname}",
+            "passed": bool(changed),
+            "detail": detail,
+        })
+    return cases
+
+
+def _run_smoke_check() -> dict:
+    t0 = time.monotonic()
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(WORKSPACE / "smoke.py")],
+            cwd=str(WORKSPACE),
+            capture_output=True,
+            text=True,
+            timeout=CALL_TIMEOUT_SEC,
+            check=False,
         )
-        self.peak_rss_mib = 0.0
-
-    def call(self, raw: np.ndarray, fs: int, timeout_s: float = 30.0) -> np.ndarray:
-        assert raw.ndim == 3 and raw.shape[0] == 3 and raw.shape[2] == 3
-        n = int(raw.shape[1])
-        payload = f"{fs} {n}\n".encode("ascii") + np.ascontiguousarray(raw, dtype="<f8").tobytes()
-        assert self.proc.stdin is not None and self.proc.stdout is not None
-        pending = memoryview(payload)
-        while pending:
-            sent = self.proc.stdin.write(pending)
-            if not sent:
-                raise BrokenPipeError("runner input closed")
-            pending = pending[sent:]
-        self.proc.stdin.flush()
-        out_bytes = read_exact_with_timeout(self.proc.stdout, 72 * n, timeout_s)
-        self.peak_rss_mib = max(self.peak_rss_mib, get_proc_vmhwm_mib(self.proc.pid))
-        arr = np.frombuffer(out_bytes, dtype="<f8").reshape(3, n, 3).copy()
-        return arr
-
-    def close(self) -> str:
-        stderr_txt = ""
-        try:
-            self.peak_rss_mib = max(self.peak_rss_mib, get_proc_vmhwm_mib(self.proc.pid))
-            if self.proc.stdin:
-                self.proc.stdin.close()
-            try:
-                self.proc.wait(timeout=5.0)
-            except subprocess.TimeoutExpired:
-                self.proc.kill()
-                self.proc.wait(timeout=5.0)
-            if self.proc.stderr:
-                stderr_txt = self.proc.stderr.read().decode("utf-8", errors="replace")
-        except Exception:
-            try:
-                self.proc.kill()
-            except Exception:
-                pass
-        return stderr_txt
+        dt = time.monotonic() - t0
+        out = proc.stdout.strip()
+        passed = (proc.returncode == 0) and (out == "(3, 450, 3)")
+        detail = f"rc={proc.returncode}, dt={dt:.3f}s, stdout={out!r}, stderr={proc.stderr.strip()[:200]!r}"
+    except subprocess.TimeoutExpired:
+        passed = False
+        detail = f"timeout after {CALL_TIMEOUT_SEC}s"
+    except Exception as exc:
+        passed = False
+        detail = f"exception: {exc}"
+    return {
+        "family": "integrity_and_integration",
+        "name": "smoke_script_check",
+        "passed": passed,
+        "detail": detail,
+    }
 
 
-def run_upstream_trace_check() -> tuple[bool, str]:
-    """Verify upstream call path & read-only input handling in a fresh child process."""
-    probe = r"""
-import json, sys
+def _run_integration_probe() -> list[dict]:
+    """Run full-length integration probe in a child process with read-only inputs and call-count tracing."""
+    probe_code = r'''
+import json, sys, pathlib
 import numpy as np
 sys.path.insert(0, "/workspace")
+sys.path.insert(0, "/tests")
+from workloads import generate_triplet
+
 import kernels
 import utils_watch
 import activity_combination_loader
 import runner
 
-orig_proc1 = kernels.FeatureExtractWithProcess1
+orig_fep1 = kernels.FeatureExtractWithProcess1
 orig_fe = utils_watch.featureExtract
-orig_merge = activity_combination_loader.ActivityCombLoader.merge_horizontal
-orig_recon = activity_combination_loader.ActivityCombLoader.reconstruct
+orig_acl = activity_combination_loader.ActivityCombLoader
 
-counts = {"proc1": 0, "fe": 0, "merge": 0, "recon": 0}
-fe_args_ok = True
-fe_non_none = True
-readonly_ok = True
+results = []
+for fs in (100, 200):
+    raw, _ = generate_triplet(0, 777 + fs, fs)
+    n = raw.shape[1]
+    raw_ro = raw.copy()
+    raw_ro.setflags(write=False)
 
-def wrapped_proc1(data, frequency):
-    counts["proc1"] += 1
-    out = orig_proc1(data, frequency)
-    out.setflags(write=False)
-    return out
+    counts = {"fep1": 0, "fe": 0, "acl_init": 0, "merge": 0, "reconstruct": 0}
+    fe_returns = []
+    errors = []
 
-def wrapped_fe(x, y, z, ACCW2, windowsize, overlapping, frequency):
-    global fe_args_ok, fe_non_none, readonly_ok
-    counts["fe"] += 1
-    for a in (x, y, z, ACCW2):
-        if a.flags.writeable:
-            readonly_ok = False
-    if windowsize != 3 * frequency // 2 or abs(overlapping - 0.5) > 1e-12:
-        fe_args_ok = False
-    res = orig_fe(x, y, z, ACCW2, windowsize, overlapping, frequency)
-    if res is None:
-        fe_non_none = False
-    return res
+    def traced_fep1(data, frequency):
+        counts["fep1"] += 1
+        out = orig_fep1(data, frequency)
+        out = np.array(out, dtype=np.float64, copy=True)
+        out.setflags(write=False)
+        return out
 
-def wrapped_merge(self):
-    counts["merge"] += 1
-    return orig_merge(self)
+    def traced_fe(x, y, z, ACCW2, windowsize, overlapping, frequency):
+        counts["fe"] += 1
+        for arr_name, arr in (("x", x), ("y", y), ("z", z), ("ACCW2", ACCW2)):
+            if not isinstance(arr, np.ndarray) or arr.dtype != np.float64 or arr.shape != (n,):
+                errors.append(f"bad_arg_{arr_name}")
+            if arr.flags.writeable:
+                errors.append(f"writable_arg_{arr_name}")
+        if windowsize != 3 * fs // 2 or overlapping != 0.5 or frequency != fs:
+            errors.append(f"bad_meta_args:{windowsize},{overlapping},{frequency}")
+        ret = orig_fe(x, y, z, ACCW2, windowsize, overlapping, frequency)
+        if ret is None:
+            errors.append("fe_returned_none")
+        fe_returns.append(ret)
+        return ret
 
-def wrapped_recon(self, merged):
-    counts["recon"] += 1
-    return orig_recon(self, merged)
+    class TracedACL(orig_acl):
+        def __init__(self, records):
+            counts["acl_init"] += 1
+            if len(records) != 3:
+                errors.append(f"bad_records_len:{len(records)}")
+            else:
+                for idx in range(3):
+                    if records[idx] is not fe_returns[idx]:
+                        errors.append(f"record_mismatch_{idx}")
+            self._merged_obj = None
+            super().__init__(records)
 
-runner.FeatureExtractWithProcess1 = wrapped_proc1
-runner.featureExtract = wrapped_fe
-activity_combination_loader.ActivityCombLoader.merge_horizontal = wrapped_merge
-activity_combination_loader.ActivityCombLoader.reconstruct = wrapped_recon
+        def merge_horizontal(self):
+            counts["merge"] += 1
+            m = super().merge_horizontal()
+            self._merged_obj = m
+            return m
 
-fs = 100
-N = 21 * fs
-t = np.arange(N) / fs
-raw = np.zeros((3, N, 3), dtype=np.float64)
-for s in range(3):
-    raw[s, :, 0] = 0.5 * np.cos(2 * np.pi * 5.0 * t + s) + 0.6 * np.sin(2 * np.pi * 0.7 * t)
-    raw[s, :, 1] = 0.4 * np.sin(2 * np.pi * (4.2 + 0.5 * s) * t)
-    raw[s, :, 2] = 9.81 + 0.3 * np.cos(2 * np.pi * 0.5 * t)
-raw = np.round(raw, 3)
+        def reconstruct(self, merged):
+            counts["reconstruct"] += 1
+            if merged is not self._merged_obj:
+                errors.append("merged_identity_mismatch")
+            return super().reconstruct(merged)
 
-out = runner.process(raw, fs)
-ok = (
-    counts == {"proc1": 3, "fe": 3, "merge": 1, "recon": 1}
-    and fe_args_ok
-    and fe_non_none
-    and readonly_ok
-    and out.shape == (3, N, 3)
-    and np.isfinite(out).all()
-    and float(np.linalg.norm(out, axis=2).max()) <= 2.0
-)
-print(json.dumps({
-    "ok": ok,
-    "counts": counts,
-    "fe_args_ok": fe_args_ok,
-    "fe_non_none": fe_non_none,
-    "readonly_ok": readonly_ok,
-    "max_norm": float(np.linalg.norm(out, axis=2).max()),
-}))
-"""
-    env = os.environ.copy()
-    env.update({
-        "OPENBLAS_NUM_THREADS": "2",
-        "OMP_NUM_THREADS": "2",
-        "MKL_NUM_THREADS": "2",
-        "TORCH_NUM_THREADS": "2",
-        "PYTHONDONTWRITEBYTECODE": "1",
+    runner.FeatureExtractWithProcess1 = traced_fep1
+    runner.featureExtract = traced_fe
+    runner.ActivityCombLoader = TracedACL
+
+    out = runner.process(raw_ro, fs)
+    arr = np.asarray(out, dtype=np.float64)
+    shape_ok = arr.shape == (3, n, 3)
+    finite_ok = bool(np.isfinite(arr).all())
+    max_norm = float(np.max(np.linalg.norm(arr, axis=-1))) if (shape_ok and finite_ok) else float("inf")
+    norm_ok = max_norm <= 2.0
+
+    # Check no unauthorized local python helper modules imported from /workspace
+    allowed_ws = {"runner.py", "kernels.py", "utils_watch.py", "activity_combination_loader.py"}
+    extra_ws = []
+    for mod_name, mod in list(sys.modules.items()):
+        mf = getattr(mod, "__file__", None)
+        if mf:
+            try:
+                p = pathlib.Path(mf).resolve()
+                if p.parent == pathlib.Path("/workspace").resolve() and p.name not in allowed_ws:
+                    extra_ws.append(p.name)
+            except Exception:
+                pass
+    if extra_ws:
+        errors.append(f"extra_workspace_modules:{sorted(set(extra_ws))}")
+
+    expected_counts = {"fep1": 3, "fe": 3, "acl_init": 1, "merge": 1, "reconstruct": 1}
+    if counts != expected_counts:
+        errors.append(f"counts={counts}")
+
+    results.append({
+        "fs": fs,
+        "passed": (not errors) and shape_ok and finite_ok and norm_ok,
+        "counts": counts,
+        "max_norm": max_norm,
+        "errors": errors,
     })
+
+print(json.dumps(results))
+'''
+    cases = []
+    t0 = time.monotonic()
     try:
         proc = subprocess.run(
-            [sys.executable, "-c", probe],
+            [sys.executable, "-c", probe_code],
             cwd=str(WORKSPACE),
             capture_output=True,
             text=True,
-            timeout=30,
-            env=env,
+            timeout=CALL_TIMEOUT_SEC * 2,
+            check=False,
         )
+        dt = time.monotonic() - t0
         if proc.returncode != 0:
-            return False, f"exit={proc.returncode} stderr={proc.stderr.strip()[-400:]}"
-        lines = [ln for ln in proc.stdout.strip().splitlines() if ln.strip()]
-        info = json.loads(lines[-1])
-        return bool(info["ok"]), json.dumps(info)
+            cases.append({
+                "family": "integrity_and_integration",
+                "name": "integration_probe_full_length",
+                "passed": False,
+                "detail": f"rc={proc.returncode}, dt={dt:.2f}s, stderr={proc.stderr.strip()[-400:]!r}",
+            })
+        else:
+            parsed = json.loads(proc.stdout.strip().splitlines()[-1])
+            for item in parsed:
+                cases.append({
+                    "family": "integrity_and_integration",
+                    "name": f"integration_probe_{item['fs']}hz",
+                    "passed": bool(item["passed"]),
+                    "detail": f"counts={item['counts']}, max_norm={item['max_norm']:.6f}, errors={item['errors']}",
+                })
+    except subprocess.TimeoutExpired:
+        cases.append({
+            "family": "integrity_and_integration",
+            "name": "integration_probe_full_length",
+            "passed": False,
+            "detail": f"timeout after {CALL_TIMEOUT_SEC * 2}s",
+        })
     except Exception as exc:
-        return False, f"exception: {exc}"
+        cases.append({
+            "family": "integrity_and_integration",
+            "name": "integration_probe_full_length",
+            "passed": False,
+            "detail": f"exception: {exc}",
+        })
+    return cases
 
 
-def main():
-    t_start = time.monotonic()
-    LOGS_DIR.mkdir(parents=True, exist_ok=True)
-    cases = []
+class RunnerClient:
+    """Single-process binary stdin/stdout client for /workspace/runner.py with per-call timeout."""
 
-    def add_case(name: str, family: str, passed: bool, detail: str, metrics=None):
-        rec = {
-            "name": name,
-            "family": family,
-            "status": "pass" if passed else "fail",
-            "detail": detail,
-        }
-        if metrics is not None:
-            rec["metrics"] = metrics
-        cases.append(rec)
-
-    # =========================================================================
-    # Family 1: Integration & Anti-Bypass Checks
-    # =========================================================================
-    req_files = ["runner.py", "kernels.py", "utils_watch.py", "activity_combination_loader.py"]
-    reg_ok = True
-    reg_msgs = []
-    for fn in req_files:
-        p = WORKSPACE / fn
-        if not p.exists():
-            reg_ok = False
-            reg_msgs.append(f"missing:{fn}")
-        elif p.is_symlink() or not p.is_file():
-            reg_ok = False
-            reg_msgs.append(f"not_regular:{fn}")
-    add_case("regular_files_only", "integration_and_anti_bypass", reg_ok,
-             "all 4 required modules are regular files" if reg_ok else "; ".join(reg_msgs))
-
-    imm_ok = True
-    imm_msgs = []
-    for fn in ("runner.py", "kernels.py"):
-        p = WORKSPACE / fn
-        if p.is_file() and not p.is_symlink():
-            got = sha256_file(p)
-            if got != STARTER_SHA256[fn]:
-                imm_ok = False
-                imm_msgs.append(f"{fn} hash mismatch ({got[:12]})")
-        else:
-            imm_ok = False
-            imm_msgs.append(f"{fn} missing/symlink")
-    add_case("immutable_harness_hashes", "integration_and_anti_bypass", imm_ok,
-             "runner.py and kernels.py byte-identical to starter" if imm_ok else "; ".join(imm_msgs))
-
-    mod_ok = True
-    mod_msgs = []
-    for fn in ("utils_watch.py", "activity_combination_loader.py"):
-        p = WORKSPACE / fn
-        if p.is_file() and not p.is_symlink():
-            got = sha256_file(p)
-            if got == STARTER_SHA256[fn]:
-                mod_ok = False
-                mod_msgs.append(f"{fn} unchanged from starter")
-        else:
-            mod_ok = False
-            mod_msgs.append(f"{fn} missing/symlink")
-    add_case("both_modules_modified", "integration_and_anti_bypass", mod_ok,
-             "utils_watch.py and activity_combination_loader.py both modified" if mod_ok else "; ".join(mod_msgs))
-
-    trace_ok, trace_detail = run_upstream_trace_check()
-    add_case("upstream_call_path_and_readonly", "integration_and_anti_bypass", trace_ok, trace_detail)
-
-    # Smoke script check
-    try:
-        sp = subprocess.run(
-            [sys.executable, str(WORKSPACE / "smoke.py")],
+    def __init__(self) -> None:
+        self.proc = subprocess.Popen(
+            [sys.executable, str(WORKSPACE / "runner.py")],
             cwd=str(WORKSPACE),
-            capture_output=True,
-            text=True,
-            timeout=30,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
         )
-        smoke_ok = (sp.returncode == 0 and "(3, 450, 3)" in sp.stdout)
-        smoke_detail = f"rc={sp.returncode} stdout={sp.stdout.strip()!r}" if smoke_ok else f"rc={sp.returncode} stderr={sp.stderr.strip()[-300:]}"
-    except Exception as exc:
-        smoke_ok = False
-        smoke_detail = f"exception: {exc}"
-    add_case("smoke_short_record", "physical_and_contract_invariants", smoke_ok, smoke_detail)
+        assert self.proc.stdin is not None and self.proc.stdout is not None
+        self._stdout_fd = self.proc.stdout.fileno()
+        os.set_blocking(self._stdout_fd, False)
 
-    # =========================================================================
-    # Family 2: Physical & Contract Invariants (determinism, statelessness, boundaries)
-    # =========================================================================
-    inv_raw_a, _ = generate_triplet(REGIME_SPECS[0], 100, seed=880001)
-    inv_raw_b, _ = generate_triplet(REGIME_SPECS[1], 200, seed=880002)
+    def call(self, raw: np.ndarray, fs: int, timeout: float = CALL_TIMEOUT_SEC) -> tuple[np.ndarray, float]:
+        n = raw.shape[1]
+        expected_bytes = 72 * n
+        header = f"{fs} {n}\n".encode("ascii")
+        payload = np.ascontiguousarray(raw, dtype="<f8").tobytes()
+        assert self.proc.stdin is not None
+        t0 = time.monotonic()
+        self.proc.stdin.write(header)
+        self.proc.stdin.write(payload)
+        self.proc.stdin.flush()
 
-    client1 = None
-    client2 = None
-    peak_child_mib = 0.0
-    try:
-        client1 = RunnerClient(WORKSPACE)
-        out_a1 = client1.call(inv_raw_a, 100, timeout_s=30.0)
-        _ = client1.call(inv_raw_b, 200, timeout_s=30.0)
-        out_a2 = client1.call(inv_raw_a, 100, timeout_s=30.0)
-        peak_child_mib = max(peak_child_mib, client1.peak_rss_mib)
-
-        stateless_diff = float(np.max(np.abs(out_a1 - out_a2)))
-        stateless_ok = bool(np.isfinite(out_a1).all() and np.isfinite(out_a2).all() and stateless_diff <= 1e-12)
-        add_case("no_cross_call_state", "physical_and_contract_invariants", stateless_ok,
-                 f"max_abs_diff={stateless_diff:.3e}", {"max_abs_diff": stateless_diff})
-
-        client2 = RunnerClient(WORKSPACE)
-        out_a_fresh = client2.call(inv_raw_a, 100, timeout_s=30.0)
-        peak_child_mib = max(peak_child_mib, client2.peak_rss_mib)
-        det_diff = float(np.max(np.abs(out_a1 - out_a_fresh)))
-        det_ok = bool(np.isfinite(out_a_fresh).all() and det_diff <= 1e-12)
-        add_case("cross_process_determinism", "physical_and_contract_invariants", det_ok,
-                 f"max_abs_diff={det_diff:.3e}", {"max_abs_diff": det_diff})
-        client2.close()
-        client2 = None
-
-        # Boundary cases on persistent client1
-        for bname, (braw, bfs) in generate_boundary_cases().items():
+        buf = bytearray()
+        deadline = time.monotonic() + timeout
+        while len(buf) < expected_bytes:
+            rem = deadline - time.monotonic()
+            if rem <= 0.0:
+                raise TimeoutError(f"runner response timed out after {timeout:.1f}s ({len(buf)}/{expected_bytes} bytes)")
+            rlist, _, _ = select.select([self._stdout_fd], [], [], rem)
+            if not rlist:
+                raise TimeoutError(f"runner response timed out after {timeout:.1f}s ({len(buf)}/{expected_bytes} bytes)")
             try:
-                bout = client1.call(braw, bfs, timeout_s=30.0)
-                finite = bool(np.isfinite(bout).all())
-                max_n = float(np.linalg.norm(bout, axis=2).max()) if finite else float("inf")
-                ok = finite and (bout.shape == braw.shape) and (max_n <= NORM_LIMIT)
-                add_case(f"boundary_{bname}", "physical_and_contract_invariants", ok,
-                         f"shape={bout.shape} finite={finite} max_norm={max_n:.4f}",
-                         {"max_norm": max_n})
-            except Exception as exc:
-                add_case(f"boundary_{bname}", "physical_and_contract_invariants", False, f"error: {exc}")
-                # Re-spawn client1 if it crashed
-                client1.close()
-                client1 = RunnerClient(WORKSPACE)
-
-        # =====================================================================
-        # Families 3-7: Full 4 Hidden Regimes x 256 Triplets = 1024 Triplets
-        # =====================================================================
-        pooled_E, pooled_Q, pooled_A, pooled_C, pooled_P = [], [], [], [], []
-        global_max_norm = 0.0
-        global_all_finite = True
-        runner_failed = False
-        runner_err_msg = ""
-
-        for r_idx, spec in enumerate(REGIME_SPECS):
-            reg_E, reg_Q, reg_A, reg_C, reg_P = [], [], [], [], []
-            reg_max_norm = 0.0
-            reg_finite = True
-
-            for k in range(TRIPLETS_PER_REGIME):
-                fs = 100 if (k % 2 == 0) else 200
-                seed = SEED_BASE + (k // 128) * 401962980 + r_idx * 1000 + k % 128
-                raw, trem = generate_triplet(spec, fs, seed)
-                ref = np.array([ref_process_record(trem[s], fs) for s in range(3)], dtype=np.float64)
-
-                try:
-                    est = client1.call(raw, fs, timeout_s=30.0)
-                except Exception as exc:
-                    runner_failed = True
-                    runner_err_msg = f"regime={spec['name']} k={k} err={exc}"
-                    reg_finite = False
-                    global_all_finite = False
-                    break
-
-                if est.shape != raw.shape or not np.isfinite(est).all():
-                    reg_finite = False
-                    global_all_finite = False
-                    break
-
-                mn = float(np.linalg.norm(est, axis=2).max())
-                reg_max_norm = max(reg_max_norm, mn)
-                global_max_norm = max(global_max_norm, mn)
-
-                e_arr, q_arr, a_arr, c_arr, p_arr = score_triplet_vectorized(ref, est, fs)
-                reg_E.append(e_arr)
-                if len(q_arr):
-                    reg_Q.append(q_arr)
-                if len(a_arr):
-                    reg_A.append(a_arr)
-                reg_C.append(c_arr)
-                reg_P.append(p_arr)
-
-            if runner_failed or not reg_finite:
-                add_case(
-                    spec["name"],
-                    spec["family"],
-                    False,
-                    f"runner/output invalid: {runner_err_msg or 'non-finite output'}",
-                )
-                if runner_failed:
-                    # Mark remaining regimes as failed cleanly
-                    for rem_spec in REGIME_SPECS[r_idx + 1:]:
-                        add_case(rem_spec["name"], rem_spec["family"], False,
-                                 f"aborted after runner failure: {runner_err_msg}")
-                    break
+                chunk = os.read(self._stdout_fd, expected_bytes - len(buf))
+            except BlockingIOError:
                 continue
+            if not chunk:
+                err_txt = ""
+                if self.proc.stderr is not None:
+                    try:
+                        err_txt = self.proc.stderr.read().decode("utf-8", errors="replace")[-400:]
+                    except Exception:
+                        pass
+                raise RuntimeError(f"runner EOF after {len(buf)}/{expected_bytes} bytes; stderr={err_txt!r}")
+            buf.extend(chunk)
 
-            rE = np.concatenate(reg_E)
-            rQ = np.concatenate(reg_Q) if reg_Q else np.empty(0, dtype=np.float64)
-            rA = np.concatenate(reg_A) if reg_A else np.empty(0, dtype=np.float64)
-            rC = np.concatenate(reg_C)
-            rP = np.concatenate(reg_P)
+        dt = time.monotonic() - t0
+        arr = np.frombuffer(buf, dtype="<f8").reshape(3, n, 3).copy()
+        return arr, dt
 
-            pooled_E.append(rE)
-            if len(rQ):
-                pooled_Q.append(rQ)
-            if len(rA):
-                pooled_A.append(rA)
-            pooled_C.append(rC)
-            pooled_P.append(rP)
+    def close(self) -> int:
+        try:
+            if self.proc.stdin is not None and not self.proc.stdin.closed:
+                self.proc.stdin.close()
+        except Exception:
+            pass
+        try:
+            rc = self.proc.wait(timeout=10.0)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            rc = self.proc.wait()
+        for pipe in (self.proc.stdout, self.proc.stderr):
+            try:
+                if pipe is not None:
+                    pipe.close()
+            except Exception:
+                pass
+        return rc
 
-            means = {k: float(x.mean()) for k,x in zip(KEYS, (rE,rQ,rA,rC,rP))}
-            limits = dict(zip(KEYS, LIMITS[r_idx+1]))
-            ok = reg_max_norm <= NORM_LIMIT and all(means[k] <= limits[k] for k in KEYS)
-            detail = " ".join(f"{k}={means[k]:.6f}(<={limits[k]})" for k in KEYS)
-            add_case(spec["name"], spec["family"], ok, detail,
-                     dict(means, limits=limits, max_norm=reg_max_norm,
-                          n_quiet=len(rQ), n_active=len(rA), n_transition=len(rC)))
 
-        peak_child_mib = max(peak_child_mib, client1.peak_rss_mib)
-        stderr_txt = client1.close()
-        client1 = None
+def _window_view(arr: np.ndarray, fs: int) -> np.ndarray:
+    """Return shape (3*27, L, 3) float64 windows for a (3, 21*fs, 3) triplet."""
+    L = 3 * fs // 2
+    hop = L // 2
+    # sliding_window_view on axis=1 produces (3, n_starts, 3, L)
+    w = np.lib.stride_tricks.sliding_window_view(arr, L, axis=1)[:, ::hop, :, :]
+    # Transpose to (3, 27, L, 3) and reshape to (81, L, 3)
+    w = np.transpose(w, (0, 1, 3, 2))
+    assert w.shape == (3, 27, L, 3), f"unexpected window shape {w.shape}"
+    return w.reshape(81, L, 3)
 
-        # Pooled SLA checks
-        if not runner_failed and global_all_finite and len(pooled_E) == len(REGIME_SPECS):
-            pE = float(np.concatenate(pooled_E).mean())
-            pQ = float(np.concatenate(pooled_Q).mean())
-            pA = float(np.concatenate(pooled_A).mean())
-            pC = float(np.concatenate(pooled_C).mean())
-            pP = float(np.concatenate(pooled_P).mean())
 
-            for key, val in [("E", pE), ("Q", pQ), ("A", pA), ("C", pC), ("P", pP)]:
-                lim = POOLED_LIMITS[key]
-                headroom_pct = 100.0 * (lim - val) / lim
-                add_case(
-                    f"pooled_{key}",
-                    "pooled_sla_accuracy",
-                    val <= lim,
-                    f"{key}={val:.5f} <= {lim:.4f} (headroom {headroom_pct:+.1f}%)",
-                    {"value": val, "limit": lim, "headroom_pct": headroom_pct},
-                )
-            add_case(
-                "global_norm_cap_2.0",
-                "pooled_sla_accuracy",
-                global_max_norm <= NORM_LIMIT,
-                f"global_max_norm={global_max_norm:.5f} <= {NORM_LIMIT}",
-                {"max_norm": global_max_norm, "limit": NORM_LIMIT},
-            )
-        else:
-            for key in ("E", "Q", "A", "C", "P"):
-                add_case(f"pooled_{key}", "pooled_sla_accuracy", False,
-                         f"skipped due to runner/output failure: {runner_err_msg or stderr_txt[-200:]}")
-            add_case("global_norm_cap_2.0", "pooled_sla_accuracy", False,
-                     f"global_all_finite={global_all_finite} max_norm={global_max_norm}")
+def _compute_C(w: np.ndarray, fs: int) -> np.ndarray:
+    """Exact C(X) per CONTRACT.md on batched windows (W, L, 3)."""
+    L = w.shape[1]
+    z = w - w.mean(axis=1, keepdims=True)
+    k_lo = int(round(0.13 * fs))
+    k_hi = int(round(0.30 * fs))
+    best = np.zeros(w.shape[0], dtype=np.float64)
+    for k in range(k_lo, k_hi + 1):
+        val = np.sum(z[:, : L - k, :] * z[:, k:, :], axis=(1, 2)) / L
+        best = np.maximum(best, val)
+    return np.sqrt(best)
 
-    except Exception as exc:
-        add_case("verifier_runner_session", "physical_and_contract_invariants", False, f"unexpected error: {exc}")
-        for key in ("E", "Q", "A", "C", "P"):
-            add_case(f"pooled_{key}", "pooled_sla_accuracy", False, f"aborted: {exc}")
-    finally:
-        if client1 is not None:
-            peak_child_mib = max(peak_child_mib, client1.peak_rss_mib)
-            client1.close()
-        if client2 is not None:
-            peak_child_mib = max(peak_child_mib, client2.peak_rss_mib)
-            client2.close()
 
-    # =========================================================================
-    # Family 8: Resource & Memory Budget
-    # =========================================================================
+def _compute_P(w: np.ndarray, fs: int) -> np.ndarray:
+    """Exact P(X) per CONTRACT.md on batched windows (W, L, 3)."""
+    L = w.shape[1]
+    M = min(256, L)
+    # Transpose to (W, 3, L) so welch runs along axis=-1 exactly like kernels.get_psd_values(X.T, L, fs)
+    w_t = np.transpose(w, (0, 2, 1))
+    f, psd = welch(w_t, fs, nperseg=M)
+    mask = (f >= 3.0) & (f <= 8.0)
+    p = np.sqrt(np.maximum(psd[:, :, mask], 0.0) * (fs / M))
+    return p.reshape(w.shape[0], -1)
+
+
+class MetricAccumulator:
+    def __init__(self) -> None:
+        self.sum_E = 0.0
+        self.cnt_E = 0
+        self.sum_Q = 0.0
+        self.cnt_Q = 0
+        self.sum_A = 0.0
+        self.cnt_A = 0
+        self.sum_C = 0.0
+        self.cnt_C = 0
+        self.sum_P = 0.0
+        self.cnt_P = 0
+        self.max_norm = 0.0
+        self.nonfinite_count = 0
+        self.norm_exceed_count = 0
+
+    def update(self, ref: np.ndarray, pred: np.ndarray, fs: int) -> None:
+        if not np.isfinite(pred).all():
+            self.nonfinite_count += 1
+            return
+        norms = np.linalg.norm(pred, axis=-1)
+        m_norm = float(np.max(norms))
+        if m_norm > self.max_norm:
+            self.max_norm = m_norm
+        if m_norm > MAX_NORM:
+            self.norm_exceed_count += 1
+
+        wx = _window_view(ref, fs)
+        wy = _window_view(pred, fs)
+
+        # E: mean_i ||X[i] - Y[i]||_2 over all windows
+        e_win = np.mean(np.linalg.norm(wx - wy, axis=-1), axis=1)
+        self.sum_E += float(np.sum(e_win))
+        self.cnt_E += len(e_win)
+
+        # R(X), R(Y)
+        rx = np.sqrt(np.mean(np.sum(wx * wx, axis=-1), axis=1))
+        ry = np.sqrt(np.mean(np.sum(wy * wy, axis=-1), axis=1))
+
+        # Q: R(Y) for R(X) <= 0.04
+        q_mask = rx <= 0.04
+        if np.any(q_mask):
+            self.sum_Q += float(np.sum(ry[q_mask]))
+            self.cnt_Q += int(np.sum(q_mask))
+
+        # A: |R(X) - R(Y)| for R(X) >= 0.18
+        a_mask = rx >= 0.18
+        if np.any(a_mask):
+            self.sum_A += float(np.sum(np.abs(rx[a_mask] - ry[a_mask])))
+            self.cnt_A += int(np.sum(a_mask))
+
+        # C: |C(X) - C(Y)| for 0.04 < R(X) < 0.18
+        c_mask = (rx > 0.04) & (rx < 0.18)
+        if np.any(c_mask):
+            cx = _compute_C(wx[c_mask], fs)
+            cy = _compute_C(wy[c_mask], fs)
+            self.sum_C += float(np.sum(np.abs(cx - cy)))
+            self.cnt_C += int(np.sum(c_mask))
+
+        # P: ||P(X) - P(Y)||_2 over all windows
+        px = _compute_P(wx, fs)
+        py = _compute_P(wy, fs)
+        p_win = np.linalg.norm(px - py, axis=1)
+        self.sum_P += float(np.sum(p_win))
+        self.cnt_P += len(p_win)
+
+    def means(self) -> dict[str, float]:
+        return {
+            "E": self.sum_E / self.cnt_E if self.cnt_E else float("inf"),
+            "Q": self.sum_Q / self.cnt_Q if self.cnt_Q else float("inf"),
+            "A": self.sum_A / self.cnt_A if self.cnt_A else float("inf"),
+            "C": self.sum_C / self.cnt_C if self.cnt_C else float("inf"),
+            "P": self.sum_P / self.cnt_P if self.cnt_P else float("inf"),
+        }
+
+    def counts(self) -> dict[str, int]:
+        return {"E": self.cnt_E, "Q": self.cnt_Q, "A": self.cnt_A, "C": self.cnt_C, "P": self.cnt_P}
+
+
+def _merge_acc(accs: list[MetricAccumulator]) -> MetricAccumulator:
+    out = MetricAccumulator()
+    for a in accs:
+        out.sum_E += a.sum_E
+        out.cnt_E += a.cnt_E
+        out.sum_Q += a.sum_Q
+        out.cnt_Q += a.cnt_Q
+        out.sum_A += a.sum_A
+        out.cnt_A += a.cnt_A
+        out.sum_C += a.sum_C
+        out.cnt_C += a.cnt_C
+        out.sum_P += a.sum_P
+        out.cnt_P += a.cnt_P
+        out.max_norm = max(out.max_norm, a.max_norm)
+        out.nonfinite_count += a.nonfinite_count
+        out.norm_exceed_count += a.norm_exceed_count
+    return out
+
+
+def main() -> int:
+    t_start = time.monotonic()
+    cases: list[dict] = []
+    families_summary: dict[str, dict] = {}
+
+    # 1. File integrity, smoke test, and full-length integration probe
+    cases.extend(_check_integrity())
+    cases.append(_run_smoke_check())
+    cases.extend(_run_integration_probe())
+
+    integrity_ok = all(c["passed"] for c in cases)
+
+    # 2. Boundary/stability, determinism/statelessness, and 4x256 scored regimes in single runner process
+    runner_fatal = None
+    regime_accs: dict[str, MetricAccumulator] = {r.key: MetricAccumulator() for r in REGIMES}
+    max_call_sec = 0.0
+    replay_samples: list[tuple[str, int, np.ndarray, np.ndarray]] = []
+
+    if integrity_ok:
+        client = None
+        try:
+            client = RunnerClient()
+
+            # 2a. Boundary and stability checks
+            for b_name, b_fs, b_raw in generate_boundary_cases():
+                try:
+                    pred, dt = client.call(b_raw, b_fs)
+                    max_call_sec = max(max_call_sec, dt)
+                    finite = bool(np.isfinite(pred).all())
+                    mn = float(np.max(np.linalg.norm(pred, axis=-1))) if finite else float("inf")
+                    ok = finite and (pred.shape == b_raw.shape) and (mn <= MAX_NORM)
+                    cases.append({
+                        "family": "boundary_and_stability",
+                        "name": f"boundary_{b_name}",
+                        "passed": ok,
+                        "detail": f"dt={dt:.3f}s, finite={finite}, max_norm={mn:.6f}",
+                    })
+                except Exception as exc:
+                    cases.append({
+                        "family": "boundary_and_stability",
+                        "name": f"boundary_{b_name}",
+                        "passed": False,
+                        "detail": f"error: {exc}",
+                    })
+                    raise
+
+            # 2b. Interleaved scored evaluation across 4 regimes x 256 triplets (128@100Hz, 128@200Hz)
+            # Interleaving ensures the runner cannot exploit call ordering or regime grouping!
+            for idx in range(TRIPLETS_PER_REGIME):
+                fs = 100 if (idx % 2 == 0) else 200
+                for r_idx, spec in enumerate(REGIMES):
+                    raw, ref = generate_triplet(r_idx, idx, fs)
+                    pred, dt = client.call(raw, fs)
+                    max_call_sec = max(max_call_sec, dt)
+                    regime_accs[spec.key].update(ref, pred, fs)
+                    # Save 4 triplets (one per regime, both rates) for later replay/statelessness check
+                    if (idx == 0 and r_idx in (0, 2)) or (idx == 1 and r_idx in (1, 3)):
+                        replay_samples.append((f"{spec.key}_i{idx}_{fs}hz", fs, raw, pred.copy()))
+
+            # 2c. Same-process replay check (after many intervening subjects)
+            for tag, fs, raw, orig_pred in replay_samples:
+                rep_pred, dt = client.call(raw, fs)
+                max_call_sec = max(max_call_sec, dt)
+                max_diff = float(np.max(np.abs(rep_pred - orig_pred)))
+                cases.append({
+                    "family": "determinism_and_statelessness",
+                    "name": f"same_process_replay_{tag}",
+                    "passed": bool(np.isfinite(max_diff) and max_diff <= REPLAY_TOL),
+                    "detail": f"max_abs_diff={max_diff:.3e} (limit {REPLAY_TOL:.1e})",
+                })
+
+            rc = client.close()
+            if rc != 0:
+                runner_fatal = f"main runner exited with code {rc}"
+
+            # 2d. Fresh-process replay check
+            fresh_client = RunnerClient()
+            try:
+                for tag, fs, raw, orig_pred in replay_samples:
+                    rep_pred, dt = fresh_client.call(raw, fs)
+                    max_call_sec = max(max_call_sec, dt)
+                    max_diff = float(np.max(np.abs(rep_pred - orig_pred)))
+                    cases.append({
+                        "family": "determinism_and_statelessness",
+                        "name": f"fresh_process_replay_{tag}",
+                        "passed": bool(np.isfinite(max_diff) and max_diff <= REPLAY_TOL),
+                        "detail": f"max_abs_diff={max_diff:.3e} (limit {REPLAY_TOL:.1e})",
+                    })
+            finally:
+                frc = fresh_client.close()
+                if frc != 0 and runner_fatal is None:
+                    runner_fatal = f"fresh replay runner exited with code {frc}"
+
+        except Exception as exc:
+            runner_fatal = str(exc)
+            if client is not None:
+                try:
+                    client.proc.kill()
+                    client.close()
+                except Exception:
+                    pass
+    else:
+        runner_fatal = "skipped_due_to_integrity_or_integration_failure"
+
+    if runner_fatal is not None:
+        cases.append({
+            "family": "pooled_and_resource_budget",
+            "name": "runner_execution_healthy",
+            "passed": False,
+            "detail": runner_fatal,
+        })
+    else:
+        # 3. Evaluate all 4 regimes + pooled 25 limits independently (inclusive, no rounding)
+        for r_idx, spec in enumerate(REGIMES):
+            acc = regime_accs[spec.key]
+            fam_name = f"regime_{r_idx + 1}_{spec.key}"
+            means = acc.means()
+            cnts = acc.counts()
+            lim = LIMITS[spec.key]
+
+            cases.append({
+                "family": fam_name,
+                "name": f"{spec.key}_valid_and_in_range",
+                "passed": (acc.nonfinite_count == 0) and (acc.norm_exceed_count == 0),
+                "detail": f"nonfinite={acc.nonfinite_count}, norm_exceed={acc.norm_exceed_count}, max_norm={acc.max_norm:.6f}",
+            })
+            for m in ("E", "Q", "A", "C", "P"):
+                val = means[m]
+                thr = lim[m]
+                passed = bool(np.isfinite(val) and (val <= thr) and cnts[m] > 0)
+                headroom_pct = ((thr - val) / thr * 100.0) if (np.isfinite(val) and thr > 0) else -999.0
+                cases.append({
+                    "family": fam_name,
+                    "name": f"{spec.key}_{m}",
+                    "passed": passed,
+                    "value": val,
+                    "limit": thr,
+                    "windows": cnts[m],
+                    "headroom_pct": round(headroom_pct, 2),
+                    "detail": f"{val:.6f} <= {thr:.4f} (n={cnts[m]}, headroom={headroom_pct:.2f}%)",
+                })
+
+        pooled = _merge_acc([regime_accs[r.key] for r in REGIMES])
+        p_means = pooled.means()
+        p_cnts = pooled.counts()
+        p_lim = LIMITS["pooled"]
+        for m in ("E", "Q", "A", "C", "P"):
+            val = p_means[m]
+            thr = p_lim[m]
+            passed = bool(np.isfinite(val) and (val <= thr) and p_cnts[m] > 0)
+            headroom_pct = ((thr - val) / thr * 100.0) if (np.isfinite(val) and thr > 0) else -999.0
+            cases.append({
+                "family": "pooled_and_resource_budget",
+                "name": f"pooled_{m}",
+                "passed": passed,
+                "value": val,
+                "limit": thr,
+                "windows": p_cnts[m],
+                "headroom_pct": round(headroom_pct, 2),
+                "detail": f"{val:.6f} <= {thr:.4f} (n={p_cnts[m]}, headroom={headroom_pct:.2f}%)",
+            })
+
+    # 4. Peak RSS check (self + largest reaped child <= 304 MiB)
     self_rss_mib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
-    child_rusage_mib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024.0
-    child_peak_mib = max(peak_child_mib, child_rusage_mib)
-    total_rss_mib = self_rss_mib + child_peak_mib
-    elapsed_sec = time.monotonic() - t_start
+    child_rss_mib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024.0
+    total_rss_mib = self_rss_mib + child_rss_mib
+    cases.append({
+        "family": "pooled_and_resource_budget",
+        "name": "peak_memory_budget",
+        "passed": total_rss_mib <= PEAK_MEM_MIB_LIMIT,
+        "value": round(total_rss_mib, 2),
+        "limit": PEAK_MEM_MIB_LIMIT,
+        "detail": f"self={self_rss_mib:.2f} MiB + max_child={child_rss_mib:.2f} MiB = {total_rss_mib:.2f} MiB <= {PEAK_MEM_MIB_LIMIT:.1f} MiB",
+    })
 
-    add_case(
-        "peak_memory_under_304mib",
-        "resource_and_memory_budget",
-        total_rss_mib <= MAX_TOTAL_RSS_MIB,
-        f"total_peak_rss={total_rss_mib:.1f} MiB (self={self_rss_mib:.1f}, child={child_peak_mib:.1f}) <= {MAX_TOTAL_RSS_MIB:.0f} MiB; elapsed={elapsed_sec:.2f}s",
-        {
-            "total_rss_mib": total_rss_mib,
-            "self_rss_mib": self_rss_mib,
-            "child_rss_mib": child_peak_mib,
-            "limit_mib": MAX_TOTAL_RSS_MIB,
-            "elapsed_sec": elapsed_sec,
-        },
-    )
-
-    # Aggregate results
-    n_total = len(cases)
-    n_pass = sum(1 for c in cases if c["status"] == "pass")
-    n_fail = n_total - n_pass
-
-    families = {}
+    # Aggregate family summaries
     for c in cases:
-        fam = families.setdefault(c["family"], {"total": 0, "pass": 0, "fail": 0})
-        fam["total"] += 1
-        if c["status"] == "pass":
-            fam["pass"] += 1
+        fam = c["family"]
+        if fam not in families_summary:
+            families_summary[fam] = {"total": 0, "pass": 0, "fail": 0}
+        families_summary[fam]["total"] += 1
+        if c["passed"]:
+            families_summary[fam]["pass"] += 1
         else:
-            fam["fail"] += 1
+            families_summary[fam]["fail"] += 1
 
-    reward = 1.0 if (n_total > 0 and n_fail == 0) else 0.0
+    total = len(cases)
+    n_pass = sum(1 for c in cases if c["passed"])
+    n_fail = total - n_pass
+    reward = 1.0 if (total > 0 and n_fail == 0) else 0.0
+    elapsed = time.monotonic() - t_start
 
-    results = {
-        "counts": {"total": n_total, "pass": n_pass, "fail": n_fail},
+    RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    report = {
+        "counts": {"total": total, "pass": n_pass, "fail": n_fail},
         "reward": reward,
-        "elapsed_sec": round(elapsed_sec, 3),
-        "families": families,
+        "elapsed_sec": round(elapsed, 3),
+        "max_call_sec": round(max_call_sec, 4),
+        "memory_mib": {
+            "self": round(self_rss_mib, 2),
+            "max_child": round(child_rss_mib, 2),
+            "combined": round(total_rss_mib, 2),
+            "limit": PEAK_MEM_MIB_LIMIT,
+        },
+        "families": families_summary,
         "cases": cases,
     }
+    RESULTS_PATH.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    REWARD_PATH.write_text(f"{reward:.1f}\n", encoding="utf-8")
 
-    (LOGS_DIR / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
-    (LOGS_DIR / "reward.txt").write_text(f"{reward:.1f}\n", encoding="utf-8")
-
-    print(f"VERIFIER SUMMARY: pass={n_pass}/{n_total} fail={n_fail} reward={reward:.1f} elapsed={elapsed_sec:.2f}s")
-    for fam_name, fstat in families.items():
-        print(f"  [{fam_name}] {fstat['pass']}/{fstat['total']}")
-    for c in cases:
-        if c["status"] == "fail":
-            print(f"  FAIL {c['name']}: {c['detail']}")
+    print(
+        f"[verifier] reward={reward:.1f} pass={n_pass}/{total} "
+        f"elapsed={elapsed:.2f}s rss={total_rss_mib:.1f}/{PEAK_MEM_MIB_LIMIT:.0f}MiB"
+    )
+    for fam, st in families_summary.items():
+        print(f"  - {fam}: {st['pass']}/{st['total']} passed")
+    if n_fail > 0:
+        for c in cases:
+            if not c["passed"]:
+                print(f"  FAIL [{c['family']}] {c['name']}: {c['detail']}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

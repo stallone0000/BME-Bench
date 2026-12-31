@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(dirname "$(realpath "$0")")")
+cd "$a"
+rerun() {
+  local gate=$1 action=$2
+  while ! test -e "r1/$gate/peak"; do sleep 3; done
+  if [[ $action == dev* ]]; then
+    "$a/run" oracle "final-$action"
+  elif [[ $action == validation* ]]; then
+    TESTS_DIR=$a/r1/validation-tests "$a/run" oracle "$action"
+  else
+    "$a/run" "$action" "final-$action"
+  fi
+}
+rerun nop r0_winner &
+rerun standalone_bypass standalone_bypass &
+rerun decoupled_or_static dev1 &
+rerun dev2 strong_competent_baseline &
+rerun fresh2 validation2 &
+rerun r0_winner decoupled_or_static &
+rerun validation1 dev2 &
+rerun final-dev1 nop &
+wait

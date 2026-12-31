@@ -1,0 +1,21 @@
+            # Supporting halfspaces at all collocation nodes, including start segment.
+            pieces = [guard]
+            rhs = [slack]
+            for fraction in (.25,.5,.75):
+                mix = eye-(1-fraction)*D
+                mid = HOME+(mix@v).reshape(n,6)*STEP
+                xyz = camera(mid)[:,:3,3]*1000
+                gaps_m = np.column_stack([lo-xyz,xyz-hi])
+                face_m = gaps_m.argmax(1)
+                if iteration < 2:
+                    face_m[:] = 5
+                axis_m = face_m%3
+                sign_m = np.where(face_m<3,-1.,1.)
+                sel = np.arange(n)
+                base = xyz[sel,axis_m]
+                jac = np.column_stack([(camera(mid+eps)[sel,axis_m,3]*1000-base)*sign_m/1e-5
+                                       for eps in np.diag(STEP)*1e-5])
+                pieces.append(sp.csr_matrix((jac.ravel(),np.arange(n*6),np.arange(n+1)*6),shape=(n,n*6))@mix)
+                rhs.append(gaps_m[sel,face_m]-.18)
+            guard = sp.vstack(pieces)
+            slack = np.concatenate(rhs)

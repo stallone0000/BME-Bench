@@ -1,0 +1,5 @@
+A dosimetry group has dose labels for a small set of reference PET acquisitions. It also has paired reference and deployment scans without labels. Deployment images have different spatial resolution and count statistics. Overlapping tissue, residual motion and variable tracer clearance complicate the link between apparent uptake and absorbed dose.
+
+Complete the quantitative image loader in `/workspace/data_load.py` and the organ encoder in `/workspace/model_load.py`. Your representations will drive the existing training pipeline for six organs at risk. Predictions must preserve differences between organs, stay stable on repeat acquisition and avoid systematic errors at both ends of the dose range.
+
+Read `/workspace/CONTRACT.md` for the acquisition model, allowed edits, evaluation and limits. Run `python3 smoke.py` from `/workspace` to check the interface. The smoke test does not measure prediction quality. Leave the two completed modules there for offline verification. This is a synthetic imaging study only.

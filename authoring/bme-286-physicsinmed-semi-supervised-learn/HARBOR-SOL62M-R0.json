@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-286-physicsinmed-semi-supervised-learn",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T10:15:31+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-286-physicsinmed-sem-r0-a1-1798711619/bme-286-physicsinmed-semi-superv__XnfLGB6",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 19,
+      "verifier_summary": "me\": \"pooled_balance\",\n      \"family\": \"pooled_sla\",\n      \"passed\": true,\n      \"value\": 6.5801640267326595,\n      \"ceiling\": 10.5,\n      \"headroom_pct\": 37.33177117397467,\n      \"detail\": \"6.5802 <= 10.5\"\n    },\n    {\n      \"name\": \"runtime_budget\",\n      \"family\": \"resources\",\n      \"passed\": true,\n      \"value\": 286.73510532686487,\n      \"ceiling\": 600.0,\n      \"detail\": \"286.74s <= 600.0s\"\n    },\n    {\n      \"name\": \"memory_budget\",\n      \"family\": \"resources\",\n      \"passed\": true,\n      \"value\": 742.8671875,\n      \"ceiling\": 3072.0,\n      \"detail\": \"742.9 MiB <= 3072.0 MiB\"\n    }\n  ]\n}\n",
+      "command_executions": 14,
+      "reasoning_output_tokens": 2797,
+      "solve_postmortem": "Total completed items: 4 agent messages, 7 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and training code, then implement the loader and encoder and run the interface smoke test.\n[msg 2] The contract specifies how motion, blur, exposure, and background affect the counts. I’ll fit the overlapping organ projections jointly in count space, then give the dose heads uptake, volume, and circulation features from each scan.\n[msg 3] The contract specifies how motion, blur, exposure, and background affect the counts. I’ll fit the overlapping organ projections jointly in count space, then give the dose heads uptake, volume, and circulation features from each scan.\n[msg 4] The smoke test passes, and a 24-scan subset encoded identically after reordering. In a separate synthetic check, pancreas uptake was the hardest to recover under overlap and noise. I’ll now check the known-input recovery case and verify that the features run through the fixed learner.\n[msg 5] Completed [data_load.py](/workspace/data_load.py) and [model_load.py](/workspace/model_load.py). The loader jointly estimates organ and circulating tracer concentrations while accounting for blur, motion, count noise, and focal contamination. The encoder supplies five features per organ using uptake, volume, and clearance proxies.\n\n`python3 smoke.py` passed with output shape `(2, 6, 5)`. A reordered 24-scan subset produced identical encodings, an\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat data_load.py model_load.py'\n  [exit=0] /bin/bash -lc 'cat training.py extract.py smoke.py Dockerfile; ls -la /workspace/AGENTS.md /AGENTS.md; python3 -m pip list'\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=2 python3 - <<'PY' import time,numpy as np rng=np.random.default_rng(0); b=rng.normal(size=(5,51,2240)); m=rng.normal(size=(15625,7,7)); m=m@m.t\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 python3 - <<'PY' import time,numpy as np from scipy.linalg.blas import dsyrk rng=np.random.default_rng(0); b=rng.normal(size=(5,51,2240)); m=r\n  [exit=0] /bin/bash -lc \"cat >> data_load.py <<'PY'   # The first four organs can move independently in the abdominal row direction. _ROW_SHIFTS = (np.arange(-4, 5),) * 4 + (np.arange(-2, 3)\n  [exit=0] /bin/bash -lc \"PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY' import numpy as np from scipy.ndimage import gaussian_filter from time import perf_counter from extract import extract fro\n  [exit=0] /bin/bash -lc \"PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY' import numpy as np import torch from scipy.ndimage import gaussian_filter from data_load import Dose_Data from extract imp",
+      "elapsed_sec": 511.65,
+      "job_name": "bme-sol-bme-286-physicsinmed-sem-r0-a1-1798711619",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

@@ -3,39 +3,52 @@ from scipy.optimize import linear_sum_assignment
 
 
 def _summarize(y, n, q):
-    # Flag whole-library cell bursts by their transcriptome-wide energy.
-    # Retain at least one cell per library even at the minimum depth.
-    starts = np.r_[0,n.cumsum()[:-1]]
-    energy = np.mean(y.astype(float)**2,axis=0)
-    good = energy < np.median(energy)+15
-    good |= energy == np.repeat(np.minimum.reduceat(energy,starts),n)
-    n = np.add.reduceat(good.astype(int),starts)
-    q,y = q[good],y[:,good]
-    starts = np.r_[0,n.cumsum()[:-1]]
+    # Compute one transcriptome-wide burst mask before fitting any blocks.
+    # Accumulate in float64 without expanding the full cell matrix.
+    block = 256
+    energy = np.einsum('ij,ij->j', y, y, dtype=float) / len(y)
+    starts = np.r_[0, n.cumsum()[:-1]]
+    good = energy < np.median(energy) + 15
+    good |= energy == np.repeat(np.minimum.reduceat(energy, starts), n)
+    n = np.add.reduceat(good.astype(int), starts)
+    q = q[good]
+    starts = np.r_[0, n.cumsum()[:-1]]
     cells = np.repeat(np.arange(len(n)), n)
-    def means(a):
-        return np.add.reduceat(a,starts,axis=1)/n
 
-    # Fit within libraries, alternating bounded location and slope updates.
-    basis = np.stack([q,q*q,np.tanh(q),np.sin(q)])
-    within = basis-means(basis)[:,cells]
-    proj = np.linalg.pinv(within)
-    data = y.astype(float)
-    coef = data@proj
-    adjusted = data-coef@basis
-    loc = np.stack([np.median(adjusted[:,s:s+k],axis=1)
-                    for s,k in zip(starts,n)],axis=1)
-    for i in range(4):
-        resid = data-coef@basis-loc[:,cells]
-        if i == 0:
-            scale = np.sqrt(np.mean(np.minimum(resid**2,2),axis=1))[:,None]
-        clip = (2.2 if i else 1.6)*np.maximum(scale,1e-6)
-        step = np.clip(resid,-clip,clip)
-        coef += step@proj
-        loc += means(step)-(step@proj)@means(basis)
-    # Estimate library precision from within-library scatter, pooling genes.
-    scatter = means(np.minimum(resid**2, 6*scale**2)).mean(0)*n/np.maximum(n-1,1)
-    return loc, np.where(n==1,.8,scatter)
+    def means(a):
+        return np.add.reduceat(a, starts, axis=1) / n
+
+    basis = np.stack([q, q*q, np.tanh(q), np.sin(q)])
+    group_basis = means(basis)
+    proj = np.linalg.pinv(basis - group_basis[:, cells])
+
+    def fit(data):
+        coef = data @ proj
+        resid = data - coef @ basis
+        loc = np.stack([np.median(resid[:, s:s+k], axis=1)
+                        for s, k in zip(starts, n)], axis=1)
+        # Alternate bounded location and slope updates within each library.
+        for i in range(4):
+            if i:
+                resid = data - coef @ basis
+            resid -= loc[:, cells]
+            if i == 0:
+                scale = np.sqrt(np.mean(np.minimum(resid**2, 2), axis=1))[:, None]
+            clip = (2.2 if i else 1.6) * np.maximum(scale, 1e-6)
+            step = np.clip(resid, -clip, clip)
+            delta = step @ proj
+            coef += delta
+            loc += means(step) - delta @ group_basis
+        return loc, means(np.minimum(resid**2, 6*scale**2))
+
+    locations = np.empty((len(y), len(n)))
+    scatter = np.empty_like(locations)
+    for start in range(0, len(y), block):
+        rows = slice(start, start + block)
+        locations[rows], scatter[rows] = fit(y[rows, good].astype(float))
+    # Pool per-gene scatter only after fitting, including any short last block.
+    variance = scatter.mean(0) * n / np.maximum(n - 1, 1)
+    return locations, np.where(n == 1, .8, variance)
 
 
 def _residual(z):

@@ -66,7 +66,7 @@ def geometry(points,tips,radius,phase):
     basis = unit(np.array([alpha,alpha+sign*np.pi/2]))@axes
     return center,basis
 
-def refine(frames,tips,radius,phase,center,basis):
+def refine(frames,tips,radius,phase,center,basis,offset):
     """Fit the moving conic by matching transverse intensity profiles.
     Unknowns are the common centre, two projected radius vectors,
     two slow translation modes, and two timing corrections.
@@ -89,7 +89,7 @@ def refine(frames,tips,radius,phase,center,basis):
         theta = phase+rate@x[-2:]
         # Measurement model on each arc, omitting the two caps.
         arc = theta[:n,None]-np.linspace(.17,np.pi-.17,44)
-        vec = unit(arc)
+        vec = unit(arc)+offset[:n,None,:]
         normal = unit(arc+np.pi/2)@axes
         normal = np.stack([normal[:,:,1],-normal[:,:,0]],2)
         normal /= np.maximum(np.linalg.norm(normal,axis=-1,keepdims=True),.01)
@@ -109,7 +109,7 @@ def refine(frames,tips,radius,phase,center,basis):
         J[:,:10] = jac
         # Jointly fit the annotated tip and its angular timing.
         u = unit(theta[:n])
-        A = np.column_stack([np.ones(n),u,modes[:n]])
+        A = np.column_stack([np.ones(n),u+offset[:n],modes[:n]])
         T = np.zeros((n,2,12))
         T[:,:,:10] = np.kron(A,np.eye(2)).reshape(n,2,10)
         T[:,:,10:] = (unit(theta[:n]+np.pi/2)@axes)[:,:,None]*rate[:n,None,:]
@@ -128,7 +128,7 @@ def refine(frames,tips,radius,phase,center,basis):
             tangent = T[:,:,10] / np.maximum(.001,phase[:n,None])
             tangent[0] = unit(theta[0]+np.pi/2)@axes
             tangent = tangent/np.maximum(.1,np.linalg.norm(tangent,axis=1,keepdims=True))
-            cap = c+modes[:n]@flex+side*u@axes-tips+64
+            cap = c+modes[:n]@flex+(side*u+offset[:n])@axes-tips+64
             grid = np.linspace(-2,5,29)
             loc = cap[:,None]+tangent[:,None]*grid[None,:,None]
             loc[:,:,1] += np.arange(n)[:,None]*128
@@ -139,7 +139,7 @@ def refine(frames,tips,radius,phase,center,basis):
             trust = (d>.31)&(line[:,0]>.46)&(line[:,-1]<.44)
             weight = trust*3.5/(1+(obs/.92)**2)
             jac = np.einsum('ni,nij->nj',tangent,T)
-            jac[:,2:6] *= side
+            jac[:,2:6] = ((side*u+offset[:n])[:,:,None]*tangent[:,None,:]).reshape(n,4)
             jac[:,10:] *= side
             H += jac.T@(jac*weight[:,None])
             rhs += jac.T@(weight*obs)
@@ -148,28 +148,62 @@ def refine(frames,tips,radius,phase,center,basis):
         H += T.T@(T*W[:,None])
         rhs += T.T@(target.ravel()*W)
         x += np.linalg.solve(H+.008*eye,rhs)
-    return x[:2]+unit(phase+rate@x[-2:])@x[2:6].reshape(2,2)+modes@x[6:10].reshape(2,2)
+    return x[:2]+(unit(phase+rate@x[-2:])+offset)@x[2:6].reshape(2,2)+modes@x[6:10].reshape(2,2)
 
-def forecast(frames,xy,bank,v):
+def conditional_program(readings, displacements, bank):
+    # The bridge drifts within a pulse. Symmetric unloaded samples on either
+    # side cancel the local trend. Bound influence of saturation transients.
+    def level(y):
+        m = np.median(y, axis=1, keepdims=True)
+        return (m+np.clip(y-m,-.08,.08)).mean(1)
+    load = level(readings[:,7:14])-.5*(level(readings[:,:7])+level(readings[:,14:]))
+    load = (load-load[:-1].mean(0))/np.maximum(.25,load[:-1].std(0))
+    # Estimate the response in bridge coordinates. Include interactions to
+    # represent coupled torque and bending, with a shrinkage penalty.
+    i,j = np.triu_indices(3)
+    X = np.column_stack([np.ones(len(load)),load,load[:,i]*load[:,j]])
+    R = np.diag([0.]+[.055]*3+[.22]*6)
+    weights = X[-1] @ np.linalg.solve(X[:-1].T@X[:-1]+R,X[:-1].T)
+    angle = np.unwrap(np.arctan2(bank[:,:,1],bank[:,:,0]))
+    length = angle.shape[1]
+    time = np.linspace(0,1,length)
+    # Partial pooling during free travel. Regularize second differences
+    # to suppress the artificial velocity noise of the marker readings.
+    D = np.diff(np.eye(length),2,axis=0)
+    smooth = np.linalg.inv(np.eye(length)+.55*D.T@D)
+    gate = np.clip((time-.21)/.14,0,1)
+    phase = angle.mean(0)
+    phase += gate*(smooth@(weights@angle-phase))
+    center = (smooth@np.einsum('i,ijk->jk',weights,displacements))*gate[:,None]
+    return phase,center
+
+
+def forecast(frames,xy,bank,v,readings,displacements):
     n = len(xy)
     t = np.arange(bank.shape[1],dtype=float)
     tips = xy-xy[0]-t[:n,None]*v
     radius = np.linalg.norm(bank,axis=2).mean()
-    phase = np.unwrap(np.arctan2(bank[:,:,1],bank[:,:,0])).mean(0)
+    phase,shift = conditional_program(readings,displacements,bank)
+    offset = shift/radius
     points = shaft(frames,tips)
-    center,basis = geometry(points,tips,radius,phase[:n])
-    curve = refine(frames,tips,radius,phase,center,basis)
+    m = min(n, 1+3*(len(t)//8))
+    center,basis = geometry(points[:m],tips[:m],radius,phase[:m])
+    residual = offset[:n]@basis
+    center,basis = geometry([p-r for p,r in zip(points,residual)],tips-residual,radius,phase[:n])
+    curve = refine(frames,tips,radius,phase,center,basis,offset)
     # Transition smoothly from the last annotation.
     curve[n:] += (tips[-1]-curve[n-1])*np.exp(-np.arange(1,len(t)-n+1)[:,None]/3)
     return curve[n:]+xy[0]+t[n:,None]*v
 
 def generate_test_guidance(obs_coords,obs_mask,n_pred,images,demos,context):
+    drift_est,probe,centers = context
     out = torch.zeros(len(n_pred),int(n_pred.max()),2)
     for i,h in enumerate(n_pred.tolist()):
         n = int(obs_mask[i].sum())
         xy = np.rint(obs_coords[i,:n].numpy()*SIZE)
         frames = images[i,:n].numpy()
-        path = forecast(frames,xy,demos[i,:,:n+h].numpy(),context[i].numpy())
+        path = forecast(frames,xy,demos[i,:,:n+h].numpy(),drift_est[i].numpy(),
+                        probe[i].numpy(),centers[i,:,:n+h].numpy())
         out[i,:h] = torch.tensor(path/SIZE)
         out[i,h:] = out[i,h-1]
     return out.clamp(0,1)

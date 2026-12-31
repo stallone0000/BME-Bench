@@ -1,0 +1,20 @@
+# Public inventory
+
+SHA-256 over every regular file in the environment plus instruction.md and task.toml, relative to the task root. Reviewed the public text and scanned the complete task tree. Zero paper, publication, researcher, repository URL, personal account, host, shared-path or mirror disclosures detected. The standard license and its generic foundation URLs are retained. No archives, symlinks, private fixtures or solution files are in the image context.
+
+```text
+11917735586e6f7fc01da497ffa7b5cd2938b9ab0658a30a3a0e49336b139f4a  environment/CONTRACT.md
+347b3c9f30e58b8467ccee9e297c5836a7bea12a9f73a9b85b795daa2b8f3642  environment/Dockerfile
+c7bb50c3f45b1196ee096f090bcc0d240a4cc7a4915eeb30118f10f111fda79d  environment/LICENSE
+d464c34982e86cdddec8e77efbb37693938c8a6cca3cfefdbfab907472957b19  environment/NOTICE
+d57fab40856701576fc58ff281c5c359e8189512e1b15d5aad942413f325db3b  environment/acquisition.py
+9cbdbf57e6e9573f880f327734f7e9c65b242d66f596279c6e0c7baa4edc38f5  environment/conditioning.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/outputs/__init__.py
+21171ceb6b2d738f57de7080c7200cc973865ea4b90b82630b60309b2f2c1e58  environment/outputs/filters.py
+7c9893bc04436d08bf8e7bf4c07e48ffd5b6418f20197e303e6f04533ef58ec8  environment/pipeline.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/recipes/__init__.py
+7e11d5038ffec7c8679b62f662989de777ef7a6a2fec26a4517899e44a807d12  environment/recipes/features.py
+ba1f20dcc5cc2e7d5677935216834938a5b13c20a3c876701b9bdfca59193de5  environment/smoke.py
+d0f455d4adb57de9764ddb725a1a12af292a388022f9fadc1b2a24dae74f77f6  instruction.md
+84a12c0e4ac032a49566d8d3e2b333f1b3657003bc77611a56151c26d64cd0ad  task.toml
+```

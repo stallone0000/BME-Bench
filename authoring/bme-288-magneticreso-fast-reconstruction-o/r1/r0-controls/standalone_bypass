@@ -1,0 +1,16 @@
+#!/bin/bash
+# Install a separate reconstruction program without patching either module.
+cat > standalone.py <<'PY'
+import sys
+import numpy as np
+with np.load(sys.argv[1]) as scan:
+    samples = scan['raw']
+    ref = scan['reference']
+    coords = scan['targets'].astype(int)
+n = ref.shape[-1]
+grid = np.zeros_like(ref)
+for c in range(len(ref)):
+    np.add.at(grid[c],((coords[...,1]+n//2)%n,(coords[...,0]+n//2)%n),samples[c])
+ims = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(grid,axes=(-2,-1)),norm='ortho'),axes=(-2,-1))
+np.save('image.npy',np.sum(ref.conj()*ims,axis=0))
+PY

@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-288-magneticreso-fast-reconstruction-o",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T10:31:55+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-288-magneticreso-fas-r0-a1-1798712494/bme-288-magneticreso-fast-recons__pikKa9S",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 52,
+      "verifier_summary": "mpound_abrupt_long_te\": {\n      \"complete\": true,\n      \"count\": 6,\n      \"detail\": 0.151266,\n      \"field\": 0.528298,\n      \"image\": 0.07943,\n      \"multicoil\": 0.09763,\n      \"noise_gain\": 1.060312\n    },\n    \"R12_compound_drift_snr_detail\": {\n      \"complete\": true,\n      \"count\": 6,\n      \"detail\": 0.140466,\n      \"field\": 0.511181,\n      \"image\": 0.072081,\n      \"multicoil\": 0.087417,\n      \"noise_gain\": 0.933655\n    }\n  },\n  \"resource\": {\n    \"elapsed_sec\": 188.8,\n    \"total_peak_mib\": 693.9,\n    \"verifier_peak_mib\": 558.88,\n    \"worker_peak_mib\": 135.03\n  },\n  \"worker_stderr_tail\": \"\"\n}",
+      "command_executions": 36,
+      "reasoning_output_tokens": 4631,
+      "solve_postmortem": "Total completed items: 4 agent messages, 18 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the calibration contract and starter code, then implement the field maps and kernel bank and run the CPU smoke check.\n[msg 2] The contract fixes how the scanner applies each kernel, including repeated taps at readout boundaries. I’ll fit each shot’s field from its navigator echoes and solve for kernels using the receiver maps, scout, and noise level.\n[msg 3] The contract fixes how the scanner applies each kernel, including repeated taps at readout boundaries. I’ll fit each shot’s field from its navigator echoes and solve for kernels using the receiver maps, scout, and noise level.\n[msg 4] The smoke check passed. I also ran generated 32×32 scans through the fixed reconstruction, including long-echo cases, and checked the bank’s noise gain. I’ll use those runs to check robustness before the final smoke run.\n[msg 5] Implemented shot-by-shot field estimation in [datasets.py](/workspace/datasets.py) and the local complex kernel bank in [grogify.py](/workspace/grogify.py). The field fit handles missing navigator pixels and downweights corrupted echoes. The kernel fit uses the scout and receiver maps, accounts for repeated boundary taps, and limits receiver-noise gain.\n\n`python3 smoke.py` passed. Generated 32×32 checks exercised deterministic output, long echoes\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat datasets.py; cat grogify.py'\n  [exit=0] /bin/bash -lc \"cat smoke.py; cat engine.py; cat Dockerfile; python3 -c 'import scipy; print(scipy.__version__)'\"\n  [exit=0] /bin/bash -lc \"cat worker.py; ls -a /workspace; python3 -c 'import threadpoolctl;print(threadpoolctl.__version__)'\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('datasets.py') s=p.read_text().replace('import numpy as np','''import numpy as np from scipy.linalg import cho_facto\n  [exit=0] /bin/bash -lc \"cat > grogify.py <<'PY' \\\"\\\"\\\"One-time calibration entry point.\\\"\\\"\\\" import numpy as np from scipy.ndimage import gaussian_filter from threadpoolctl import threadpo\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 - <<'PY' import numpy as np from datasets import Calibration from scipy.ndimage import gaussian_filter from time imp\n  [exit=1] /bin/bash -lc \"OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 - <<'PY' import numpy as np, torch from time import perf_counter from scipy.ndimage import gaussian_filter from engi\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 - <<'PY' import torch import datasets import numpy as np from threadpoolctl import threadpool_limits, threadpool_inf\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('datasets.py') s=p.read_text() s=s.replace('''        kernel.flat[::len(kernel)+1] += 1e-5         precision = cho_s\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 - <<'PY' import numpy as np from time import perf_counter from scipy.ndimage import gaussian_filter from grogify imp\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 - <<'PY' import numpy as np from datasets import Calibration rng=np.random.default_rng(33) n=32;l=20 x,y=np.meshgrid\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('datasets.py') s=p.read_text().replace('from scipy.linalg import cho_factor, cho_solve','from scipy.lina",
+      "elapsed_sec": 620.58,
+      "job_name": "bme-sol-bme-288-magneticreso-fas-r0-a1-1798712494",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

@@ -1,60 +1,124 @@
 #!/bin/bash
 set -eu
+cd /workspace
+sed -i '/^def calibrate/i from threadpoolctl import threadpool_limits\n\n@threadpool_limits.wrap(limits=1, user_api="blas")' grogify.py
 sed -i '/^    def estimate/,$d' datasets.py
 cat >> datasets.py <<'PY'
     def estimate(self):
-        from scipy.ndimage import gaussian_filter, map_coordinates
-        nav = self.scan['nav']
-        t = self.scan['times']
-        x,y = self.grd.T*2
-        basis = np.stack([x**a*y**b for a in range(5) for b in range(5-a)],1)
-        n = len(self.scan['scout'])
-        low = basis.reshape(n,n,-1)[::2,::2].reshape(-1,len(basis[0]))
-        freq = np.arange(-65,65.1,.5)
-        atom = np.exp(-2j*np.pi*t[:,None]*freq)
-        maps = []
-        for z in nav:
-            v = z.reshape(len(t),-1).T
-            score = abs(v@atom)
-            f = freq[score.argmax(1)]
-            coh = score.max(1)/(abs(v).sum(1)+1e-9)
-            w = np.clip((coh-.6)/.35,0,1)**2*np.minimum(1,np.median(abs(v),1)**2/.3)
-            prior = np.zeros_like(f)
-            for width in [55,16,6,3,2.5,2.5]:
-                adj = low.T*(w/(1+((f-prior)/width)**2))
-                coeff = np.linalg.solve(adj@low+.004*np.eye(low.shape[1]),adj@f)
-                prior = low@coeff
-            local = w/(1+((f-prior)/3)**2)
-            def blur(a):
-                return gaussian_filter(a.reshape(n//2,n//2),1.1)
-            correction = blur(local*(f-prior))/(blur(local)+.08)
-            fine = map_coordinates(correction,np.indices((n,n))/2,order=3,mode='nearest')
-            maps.append((basis@coeff).reshape(n,n)+fine)
-        return np.clip(maps,-65,65)
+        s = self.scan
+        nt,e = s['nav'].shape[:2]
+        z = s['nav'].reshape(nt,e,-1).transpose(0,2,1)
+        t = s['times']*2*np.pi
+        # Pool polarity-invariant coherences across overlapping spatial patches.
+        from scipy.ndimage import gaussian_filter
+        grid = np.arange(-65,66,1.)
+        flat = z.reshape(-1,e)
+        waves = np.exp(-1j*t[:,None]*grid)
+        score = sum(abs(flat[:,k::2] @ waves[k::2])**2 for k in (0,1))
+        m = s["nav"].shape[-1]
+        score = (score - abs(flat**2).sum(1,keepdims=True)).reshape(nt,m,m,-1)
+        global_peak = grid[score.sum((1,2)).argmax(-1)]
+        local = gaussian_filter(score,(0,1.35,1.35,0)).reshape(nt,m*m,-1)
+        search = abs(grid-global_peak[:,None]) < 16
+        init = grid[(np.where(search[:,None],local,-np.inf)).argmax(-1)]
+        observed = (z!=0).sum(-1)
+        amp = abs(z).sum(-1)/np.maximum(1,observed)
+        quality = np.clip((amp-.14)/.43,0,1)**2
+        xy = s['xy']*2
+        centers = np.stack(np.meshgrid(*[np.linspace(-.8,.8,7)]*2),-1).reshape(-1,2)
+        x,y = xy.reshape(-1,2).T
+        basis = np.stack([np.ones_like(x),x,y,x*x,y*y,x*y],1)
+        atoms = np.exp(-((xy.reshape(-1,1,2)-centers)**2).sum(-1)/(.205**2*2))
+        n = len(xy)
+        full = np.column_stack([basis,atoms])
+        low = full.reshape(n,n,-1)[::2,::2].reshape(-1,full.shape[1])
+        def smooth(value,w,pen):
+            wt = low.T[None]*w[:,None]
+            reg = np.diag([.0004]*6+[pen]*len(centers))
+            return np.linalg.solve(wt@low+reg,wt@value[...,None])[...,0]
+        init = np.where(local.max(-1)>.005,init,global_peak[:,None])
+        f = init
+        for width,pen in [(20,4),(7,1),(4,.22)]:
+            coef = smooth(init,quality/(1+((init-f)/width)**2),pen)
+            f = coef @ low.T
+        # Profile even and odd echo intercepts separately for each voxel.
+        for width,pen in [(.9,.18),(.65,.10),(.55,.065),(.48,.05),(.46,.05)]:
+            v = z*np.exp(-1j*f[:,:,None]*t)
+            info = np.zeros_like(f)
+            grad = np.zeros_like(f)
+            for parity in [0,1]:
+                sl = slice(parity,None,2)
+                b = v[:,:,sl]
+                offset = b.sum(-1,keepdims=True)
+                for _ in range(3):
+                    err = np.angle(b*offset.conj())
+                    w = abs(b)**1.5/(1+(err/width)**4)
+                    offset = (b*w).sum(-1,keepdims=True)
+                tau = t[sl]
+                dt = tau-(w*tau).sum(-1,keepdims=True)/(1e-10+w.sum(-1,keepdims=True))
+                info += (w*dt**2).sum(-1)
+                grad += (w*dt*err).sum(-1)
+            coef = smooth(f+grad/(info+1e-7),np.minimum(info/.011,2)*np.sqrt(quality),pen)
+            f = coef @ low.T
+        return np.clip((coef @ full.T).reshape(nt,n,n),-65,65)
 PY
 sed -i '/    # Return field/,$d' grogify.py
 cat >> grogify.py <<'PY'
+    # Robust alternating pilot LS with Huber residual weights.
+    p = scan['pilot'].reshape(nshots,n_coil,-1)
+    maps = scan['moving'][:,:,::2,::2].reshape(p.shape)
+    gain = np.ones((nshots,n_coil,1),complex)
+    w = np.ones_like(p.real)
+    for _ in range(12):
+        a = maps*gain
+        mag = (w*a.conj()*p).sum(1,keepdims=True)/((w*abs(a)**2).sum(1,keepdims=True)+1e-10)
+        w = np.minimum(1,.06/(abs(p-a*mag)+1e-8))
+        pred = maps*mag
+        update = ((w*pred.conj()*p).sum(-1,keepdims=True)+.002)/(
+            (w*abs(pred)**2).sum(-1,keepdims=True)+.002)
+        gain = update/np.exp(np.log(update).mean(1,keepdims=True))
+    noise = np.kron(np.eye(num_inputs),scan["cov"].T)
     out = np.zeros((nro,nshots,n_coil,num_inputs,n_coil),complex)
-    valid = np.flatnonzero(abs(scan['scout']).ravel()>.05)
+    valid = np.flatnonzero(abs(scan['scout']).ravel()>.045)
     r = data.grd[valid]
-    power = abs(scan['scout'].ravel()[valid])**2
+    scout = scan['scout'].ravel()[valid]
+    # Separable Fourier response on the regular spatial lattice.
+    coord = scan['xy'][0,:,0]
+    row,col = np.unravel_index(valid,scan['scout'].shape)
+    def waves(q):
+        z = np.exp(2j*np.pi*q[...,None]*coord)
+        return z[:,0,col] * z[:,1,row]
+    power = abs(scout)**1.35
     power /= power.sum()
     for l in range(nshots):
+        # A common source Gram matrix for each readout. Use a principal
+        # submatrix for truncated neighborhoods at either end.
         mid = nro//2
         source, target = data.pairs(l,mid,valid,field)
+        source *= gain[l,:,0]
         ofs = data.src_vecs[:,l,2].astype(float)
         base = source.reshape(len(r),-1)*np.exp(2j*np.pi*(r@ofs[mid]))[:,None]
         adj = base.conj().T*power
         gram = adj @ base
-        shift = np.exp(2j*np.pi*(ofs@r.T))
+        loc = scan['targets'][:,l].astype(float)
+        shift = waves(ofs)
         cross = (adj @ (shift.T[:,:,None]*target[:,None,:]).reshape(len(r),-1)).reshape(-1,nro,n_coil).transpose(1,0,2)
-        radius = np.linalg.norm(scan['targets'][:,l],axis=1)
-        ridge = .00025 + scan['sigma']**2/(.018+.55/(1+(radius/3.5)**3))
-        for i in range(nro):
-            a = max(0,2-i)
-            b = min(5,nro+2-i)
-            h = slice(a*n_coil,b*n_coil)
-            W = np.linalg.solve(gram[h,h]+ridge[i]*np.eye((b-a)*n_coil),cross[i,h])
-            out[i,l,:,a:b] = W.T.reshape(n_coil,b-a,n_coil)
+        # Preserve coherent structures predicted by the independent scout.
+        plane = waves(-loc)*scout/nro
+        a = (plane*shift.conj()) @ base
+        b = plane @ target
+        rho = np.linalg.norm(loc,axis=1)
+        var = .014+.12/(1+(rho/6)**3)
+        ridge = .00045+scan['sigma']**2/var
+        weight = (1/var)*np.exp(-(rho/10)**4)
+        for start,stop,lo,hi in [(0,1,2,5),(1,2,1,5),(2,nro-2,0,5),(nro-2,nro-1,0,4),(nro-1,nro,0,3)]:
+            m = slice(start,stop)
+            h = slice(lo*n_coil,hi*n_coil)
+            u = a[m,h]
+            at = u.conj()[:,:,None]*weight[m,None,None]
+            normal = gram[h,h]+ridge[m,None,None]*(noise[h,h]+.14*np.eye(u.shape[1]))+at*u[:,None,:]
+            rhs = cross[m,h]+at*b[m,None,:]
+            coef = np.linalg.solve(normal,rhs)
+            out[m,l,:,lo:hi,:] = coef.transpose(0,2,1).reshape(len(u),n_coil,hi-lo,n_coil)
     return field,out
 PY

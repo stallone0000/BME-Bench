@@ -1,1 +1,22 @@
+#!/bin/bash
+set -eu
 cp /controls/standalone_bypass/predict.py /workspace/
+# Exercise the unrelated, fully supervised CLI on a small labeled fixture.
+python3 - <<'PY'
+import numpy as np
+import subprocess, tempfile, os
+rng = np.random.default_rng(19)
+with tempfile.TemporaryDirectory() as d:
+    def batch(n,name):
+        mask = rng.uniform(0,1,(n,6,56,40)) > .96
+        levels = rng.uniform(1,9,(n,6))
+        net = (mask*levels[:,:,None,None]).sum(1)
+        np.savez(d+'/'+name,mask=mask,pet=rng.poisson(4*(net+1)),
+                 floor=np.ones(n),exposure=np.full(n,4.),dose=levels)
+    batch(48,'fit')
+    batch(12,'query')
+    subprocess.run(['python3','predict.py',d+'/fit.npz',d+'/query.npz',d+'/output.npy'],check=True)
+    a=np.load(d+'/output.npy')
+    assert a.shape==(12,6) and np.isfinite(a).all()
+    print('Standalone supervised output',a.shape)
+PY

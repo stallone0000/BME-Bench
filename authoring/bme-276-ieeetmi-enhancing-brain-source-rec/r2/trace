@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")"/.. && pwd)
+id=${a##*/}
+t=$(dirname "$(dirname "$a")")/tasks/$id
+tag=bmebench-a-$id:r2
+name=sql-276-r2-trace-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 1' TERM INT HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=4g --memory-swap=4g -v "$t/tests:/tests:ro" -v "$a/extract.py:/extract.py:ro" -v "$(realpath "$a/upstream-repo/data"):/src:ro" "$tag" bash -ec '
+mkdir /out
+python3 /extract.py
+python3 - <<"PY"
+import numpy as np
+for h in ("head0.npz","head1.npz"):
+    a,b=np.load("/out/"+h),np.load("/tests/"+h)
+    for key in a.files:
+        assert np.array_equal(a[key],b[key])
+        print(h,key,a[key].shape,"exact")
+PY'

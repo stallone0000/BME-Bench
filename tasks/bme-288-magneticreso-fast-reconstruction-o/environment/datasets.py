@@ -10,7 +10,7 @@ class Calibration:
         self.src_vecs = scan['offsets']
 
     def pairs(self, shot, readout, voxel_inds, field):
-        """Voxel responses relative to one Cartesian target."""
+        """Nominal voxel responses relative to one target, excluding electronic drift."""
         grd_batch = self.grd[voxel_inds]
         src_vecs_batch = self.src_vecs[readout, shot]
         target_batch = self.img_cal[:, voxel_inds].T

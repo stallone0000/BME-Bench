@@ -10,11 +10,11 @@ report="""# Role A hardening report for Round 1
 
 ## Decision
 
-The installed reference adapter and all five controls were run on ARM64 in offline Docker containers using two CPUs, two threads per requested library, 4 GiB container memory and a 3072 MiB combined peak RSS ceiling. The shipped verifier uses the frozen decoder in a separate process. Role B and C reports already in this folder describe Round 0. They are historical evidence.
+Round 1 is ready for independent Role B review. The installed reference adapter and all five controls were run on ARM64 in offline Docker containers using two CPUs, two threads per requested library, 4 GiB container memory and a 3072 MiB combined peak RSS ceiling. The shipped verifier uses the frozen decoder in a separate process. Role B and C reports already in this folder describe Round 0. They are historical evidence.
 
 ## Round 0 reproduction
 
-I read the prior blind report before editing. The task matched the archived tree apart from the archive's administrative files. The winner was reconstructed by replaying the six writes from Harbor trial RXGofUz. The step 43 listing matched the intermediate file byte for byte. After the final step 45 patch the recovered adapter passed the archived Docker verifier 24/24. Its five pooled means rounded to six places were 0.065321, 0.017051, 0.039887, 0.059803 and 0.033123, matching the original run. See a-controls/r0_winner, r1/reconstruct, results/r1/winner-checksums.txt and results/r1/archive.
+I read the prior blind report before editing. The task matched the archived tree apart from the archive's administrative files. The winner was reconstructed by replaying the six writes from Harbor trial RXGofUz. The step 43 listing matched the intermediate file byte for byte. After the final step 45 patch the recovered adapter passed the archived Docker verifier 24/24. Its five across-cohort means rounded to six places were 0.065321, 0.017051, 0.039887, 0.059803 and 0.033123, matching the original run. See a-controls/r0_winner, r1/reconstruct, results/r1/winner-checksums.txt and results/r1/archive.
 
 ## What changed
 
@@ -22,9 +22,9 @@ The integrated method, inputs, output ranges, prefix, frozen deployment path, ch
 
 The 12 independent sessions contain 80 calibration and 320 query subjects each. The four conditions stress conductive bridging, contact motion, spatial overlap and fast low-signal responses respectively. There are 4,800 trials per run. No patient recordings or external model downloads are used. CPU time and memory are bounded. The full trial is available offline.
 
-The new quiet-window test measures false excursions in weak active coordinates. Increasing shrinkage can help this metric and hurt suppression. Temporal smoothing and spatial pooling trade change fidelity and hemispheric contrast against noise. Style error affects both baseline and the amplitude of the recovered content. The six pooled RMS values combine scalar errors across sessions before the square root. The other 24 values take the worst individual session in each regime separately for each error. The scalar masks are strict and ceiling comparisons use full precision. Margins below are 100 times one minus error divided by ceiling.
+The new quiet-window test measures false excursions in weak active coordinates. Increasing shrinkage can help this metric and hurt suppression. Temporal smoothing and spatial pooling trade change fidelity and hemispheric contrast against noise. Style error affects both baseline and the amplitude of the recovered content. The six pooled RMS values combine scalar errors across sessions before the square root. The other 24 values take the worst individual session in each regime separately for each error. The scalar masks are strict and ceiling comparisons use full precision. Margin (%) = 100 × (1 − error / ceiling).
 
-The installation was also exercised with forward hooks. All four layers executed once and each dynamic layer selected transitions 16 times. Changing only the removal gate logits from 6 to −20 raised suppression RMS from 0.08767 to 0.40218 and reconstruction RMS from 0.04718 to 0.34507. Independent numerical checks covered the contact graph, pilot orthogonality, source RMS and all six residual calculations. See results/r1/physics.log.
+The installation was also exercised with forward hooks. All four layers executed once and each dynamic layer selected transitions 16 times. Changing only the removal gate logits from 6 to −20 raised suppression RMS from 0.08767 to 0.40218 and reconstruction RMS from 0.04718 to 0.34507. Independent numerical checks covered the contact graph, pilot orthogonality, source RMS and all six residual calculations. See results/r1/final-physics.log. On the first wet session, shrinking active deviations toward the prior by 20% improved quiet RMS from 0.03970 to 0.03203 but worsened suppression from 0.08767 to 0.14970. In the first rapid session, moving 20% of the grid weight to each neighboring window raised change error from 0.06027 to 0.08737. Both interventions held the prior, log precision and decoder fixed.
 
 ## Docker controls
 
@@ -39,7 +39,7 @@ for name in methods:
  fails=[k for k in c if not k['passed']]
  report+=f"| {name} | {d['reward']} | {d['counts']['pass']}/{d['counts']['total']} | {len(fails)}/12 | {len(set(k['family'] for k in fails))}/4 | {d['runtime']['total_prepare_sec']} | {(out/name/'wall.txt').read_text().strip()} |\n"
 report+="""
-A physical bound failure skips continuous scoring of that session. Incomplete scores fail the pooling check. The controls all completed the 12 calls, passed integrity and resource checks and failed on the decoded outputs.
+A physical bound failure skips continuous scoring of that session. Incomplete scores fail the pooling check. The controls all completed the 12 calls, passed integrity and resource checks and failed on the decoded outputs. The previous Role A estimator also crossed the physical resting-profile bound in two sessions.
 
 | Pooled RMS | Ceiling | Oracle | Prior winner | Upgraded baseline |
 |---|---:|---:|---:|---:|

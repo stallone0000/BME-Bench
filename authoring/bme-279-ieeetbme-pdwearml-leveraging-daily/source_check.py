@@ -13,8 +13,9 @@ for n in ('butter_bandpass','butter_bandpass_filter','autocorr'):
     print(n,'AST match')
 assert defs(m/'severity_aeeseement/activity_combination_loader.py')['merge_horizontal'] == defs(t/'environment/activity_combination_loader.py')['merge_horizontal']
 print('merge_horizontal AST match')
-for directory,source in [('validation','fresh_seed'),('holdout2','holdout_seed2'),('holdout3','holdout_seed3')]:
-    seed=(a/'r1'/source).read_text().strip()
+for suffix in ('','2','3'):
+    seed=(a/'r1'/('blind_seed'+suffix)).read_text().strip()
     for p in (t/'tests').iterdir():
-        assert (a/'r1'/directory/p.name).read_text()==p.read_text().replace('127900000',seed)
-    print('validation seed-only difference',seed)
+        expected=p.read_text().replace('127900000',seed).replace('TRIPLETS_PER_REGIME = 256','TRIPLETS_PER_REGIME = 512').replace('256 Triplets = 1024','512 Triplets = 2048')
+        assert (a/'r1'/('blind'+suffix)/p.name).read_text()==expected
+    print('validation changes limited to base seed, sample count and count comment',seed)

@@ -38,12 +38,14 @@ def _load_readonly(path: str) -> tuple[np.ndarray, str]:
 
 
 def main() -> int:
+    channel = sys.stdout
+    sys.stdout = sys.stderr
     sys.path.insert(0, "/workspace")
     try:
         import survival
     except Exception as exc:
-        sys.stdout.write(json.dumps({"ok": False, "error": f"import survival failed: {exc}", "tb": traceback.format_exc()}) + "\n")
-        sys.stdout.flush()
+        channel.write(json.dumps({"ok": False, "error": f"import survival failed: {exc}", "tb": traceback.format_exc()}) + "\n")
+        channel.flush()
         return 0
 
     has_joint = hasattr(survival, "restore_joint")
@@ -51,7 +53,7 @@ def main() -> int:
     has_coxloss = hasattr(survival, "CoxLoss")
     is_nn_module = bool(has_coxloss and isinstance(survival.CoxLoss, type) and issubclass(survival.CoxLoss, torch.nn.Module))
 
-    sys.stdout.write(
+    channel.write(
         json.dumps(
             {
                 "ok": True,
@@ -63,7 +65,7 @@ def main() -> int:
         )
         + "\n"
     )
-    sys.stdout.flush()
+    channel.flush()
 
     for raw_line in sys.stdin:
         raw_line = raw_line.strip()
@@ -74,8 +76,8 @@ def main() -> int:
 
         try:
             if cmd == "quit":
-                sys.stdout.write(json.dumps({"ok": True, "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
-                sys.stdout.flush()
+                channel.write(json.dumps({"ok": True, "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
+                channel.flush()
                 return 0
 
             elif cmd == "check_loss":
@@ -98,8 +100,8 @@ def main() -> int:
                     raise ValueError("Non-finite CoxLoss output")
                 if _arr_digest(pred_np) != pred_dig or _arr_digest(lab_np) != lab_dig:
                     raise ValueError("Input arrays mutated during check_loss")
-                sys.stdout.write(json.dumps({"ok": True, "forward": f_fwd, "npll": f_npll, "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
-                sys.stdout.flush()
+                channel.write(json.dumps({"ok": True, "forward": f_fwd, "npll": f_npll, "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
+                channel.flush()
 
             elif cmd == "restore":
                 c_arr, c_dig = _load_readonly(req["central_path"])
@@ -154,8 +156,8 @@ def main() -> int:
                     raise ValueError(f"Restored values out of [-12, 12]: min={vals.min():.4f}, max={vals.max():.4f}")
 
                 np.save(req["out_path"], np.ascontiguousarray(y, dtype=np.float64))
-                sys.stdout.write(json.dumps({"ok": True, "mode": "joint" if has_joint else "single", "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
-                sys.stdout.flush()
+                channel.write(json.dumps({"ok": True, "mode": "joint" if has_joint else "single", "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
+                channel.flush()
 
             elif cmd == "calibrate":
                 s_arr, s_dig = _load_readonly(req["score_path"])
@@ -174,15 +176,15 @@ def main() -> int:
                     raise ValueError("calibrate returned non-finite b or h")
                 if _arr_digest(s_arr) != s_dig or _arr_digest(lab_arr) != lab_dig:
                     raise ValueError("calibrate mutated read-only input array")
-                sys.stdout.write(json.dumps({"ok": True, "b": b_val, "h": h_arr.tolist(), "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
-                sys.stdout.flush()
+                channel.write(json.dumps({"ok": True, "b": b_val, "h": h_arr.tolist(), "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
+                channel.flush()
 
             else:
                 raise ValueError(f"Unknown worker command: {cmd}")
 
         except Exception as exc:
-            sys.stdout.write(json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "tb": traceback.format_exc(), "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
-            sys.stdout.flush()
+            channel.write(json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "tb": traceback.format_exc(), "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
+            channel.flush()
 
     return 0
 

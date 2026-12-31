@@ -1,0 +1,23 @@
+        # Infer stream alignment from local consistency of registration residuals.
+        t = np.arange(len(T))
+        valid = np.flatnonzero(np.isfinite(fix[:,0]))
+        if not len(valid):
+            return raw
+        d = np.arange(5)
+        Y = fix[valid]/scale
+        X = raw[np.maximum(valid[:,None]-d,0)]/scale
+        Z = Y[:,None]-X
+        reg = np.minimum(np.linalg.norm(Z,axis=2),14)
+        lag = np.abs(valid[:,None]-valid)
+        W = np.exp(-.5*(lag/4.)**2)
+        delta0 = np.linalg.norm(Z[:,None]-Z[None,:],axis=3)
+        score = (np.minimum(delta0,9)*W[:,:,None]).sum(1)/W.sum(1)[:,None] + .08*reg
+        # Two plateaus, one possible transition.
+        a = np.cumsum(score,axis=0)
+        b = a[-1]-a
+        idx = np.argmin(a.min(1)+b.min(1))
+        chosen = np.where(np.arange(len(a))<=idx,a[idx].argmin(),b[idx].argmin())
+        aligned = np.full_like(fix,np.nan)
+        src = valid-chosen
+        aligned[src[src>=0]] = fix[valid[src>=0]]
+        fix = aligned

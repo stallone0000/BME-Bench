@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd /workspace
+for pair in costComputation:robust solverSimulator:classic; do
+    file=${pair%:*}.py
+    sed -i '/^    # Begin editable section/,$ { /^    # Begin editable section/!d; }' "$file"
+    cat "$(dirname "$0")/${pair#*:}.inc" >> "$file"
+done

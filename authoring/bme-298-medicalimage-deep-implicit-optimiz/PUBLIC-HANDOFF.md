@@ -1,11 +1,9 @@
 # Public handoff
 
-Digest scope covers every regular file in environment plus instruction.md and task.toml. Paths are relative to the task root. The complete task tree passed the provenance, identity, shared path and mirror string scan and source review. No hidden cases, oracle, private source identifiers, archives, or symlinks ship in the public workspace. This CPU task uses no Compose override.
-
-## SHA-256
+SHA-256 covers every file in environment plus instruction.md and task.toml relative to the task root. The complete task tree passed the source, identity, path and mirror scan. No provenance or anonymity leaks were found. The CPU image has one interface smoke fixture and contains no hidden tests, oracle, archives, symlinks or Compose override. The contract and verifier agree on both sets of limits.
 
 ```text
-57abd1119de34134e61f414802365528203a0db9d03fa56447bb2391f0beba88  environment/CONTRACT.md
+db2df3500e54f8323d674c9b2a492168836530535db6e6c74fabd92aff49b418  environment/CONTRACT.md
 d7c7911a5a913011bdf6687deb03aa210ec0fde6798bac4c11fdd966dfd585b5  environment/Dockerfile
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/models/__init__.py
 216c115b2b2c2cdce81177d4d909c757025a03cbb7fb8f56553b95e9a52e14c2  environment/models/lku2d.py

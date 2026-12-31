@@ -496,9 +496,9 @@ def _generate_bolus_table(
             peak_prox[b] = peak_dist[par] + rng.uniform(0.01, 0.045)
         transit = rng.uniform(0.085, 0.135) if not rapid_mixed else rng.uniform(0.075, 0.125)
         peak_dist[b] = peak_prox[b] + transit
-        # Strong peak enhancement across all segments (including thin branches)
-        base_amp = rng.uniform(0.65, 0.77) if gen_depth[b] == 3 else rng.uniform(0.60, 0.74)
-        peak_seg[b] = float(np.clip(base_amp, 0.58, 0.77))
+        # Unsaturated radiative-transfer peak enhancement across all segments (well inside [0, 0.8])
+        base_amp = rng.uniform(0.54, 0.65) if gen_depth[b] == 3 else rng.uniform(0.51, 0.63)
+        peak_seg[b] = float(np.clip(base_amp, 0.50, 0.66))
 
     # Pick branches with distal collateral supply
     n_col = int(rng.integers(5, 8)) if rapid_mixed else int(rng.integers(2, 4))

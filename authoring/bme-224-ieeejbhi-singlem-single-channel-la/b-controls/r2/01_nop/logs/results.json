@@ -1,0 +1,78 @@
+{
+  "counts": {
+    "total": 6,
+    "pass": 1,
+    "fail": 5
+  },
+  "families": {
+    "workspace_integrity": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "execution_hooks_and_resources": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "family": "workspace_integrity",
+      "name": "immutable_files_and_prefixes",
+      "passed": true,
+      "details": {
+        "errors": []
+      }
+    },
+    {
+      "family": "execution_hooks_and_resources",
+      "name": "candidate_subprocess_completed",
+      "passed": false,
+      "details": {
+        "timed_out": false,
+        "returncode": 1,
+        "elapsed_sec": 1.075,
+        "error": "NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/candidate_driver.py\", line 257, in main\n    p_out = ad.model.receive(px)\n            ^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/candidate_driver.py\", line 185, in wrapped_receive\n    out = orig_receive(self, x, *args, **kwargs)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model.py\", line 325, in receive\n    raise NotImplementedError\nNotImplementedError\n"
+      }
+    },
+    {
+      "family": "execution_hooks_and_resources",
+      "name": "peak_rss_within_3gib",
+      "passed": false,
+      "details": {
+        "peak_rss_gib": 0.7565,
+        "limit_gib": 3.0
+      }
+    },
+    {
+      "family": "execution_hooks_and_resources",
+      "name": "peak_cuda_reserved_within_2gib",
+      "passed": false,
+      "details": {
+        "peak_cuda_gib": 0.0137,
+        "limit_gib": 2.0
+      }
+    },
+    {
+      "family": "execution_hooks_and_resources",
+      "name": "subprocess_time_within_480s",
+      "passed": false,
+      "details": {
+        "elapsed_sec": 1.075,
+        "limit_sec": 480.0
+      }
+    },
+    {
+      "family": "execution_hooks_and_resources",
+      "name": "zero_global_tamper_violations",
+      "passed": false,
+      "details": {
+        "violations": []
+      }
+    }
+  ],
+  "elapsed_sec": 3.167
+}

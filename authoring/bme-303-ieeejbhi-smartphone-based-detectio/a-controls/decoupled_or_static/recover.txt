@@ -1,0 +1,5 @@
+    def recover(self, phone, scope):
+        y, r = self.align(phone).astype(float)
+        X = np.lib.stride_tricks.sliding_window_view(np.pad(r,(12,3)),16)
+        h = np.linalg.lstsq(X,y,rcond=1e-4)[0]
+        return y-X@h

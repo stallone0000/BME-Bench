@@ -1,15 +1,10 @@
 {
-  "status": "needs_b_repair",
-  "score": 42,
-  "harbor_oracle_reward": 0.0,
+  "status": "ready_for_luna",
+  "score": 96,
+  "harbor_oracle_reward": 1.0,
   "harbor_nop_reward": 0.0,
   "real_systems_verified": true,
-  "anonymity_clean": false,
-  "defects": [
-    "Harbor 0.28.0 oracle receipt FAILED with reward=0.0 (24/46 passed, 22/25 continuous SLAs failed in synth/b-verify-jobs/bme-221-neurips-thd-bar-topology-hierarchi-oracle/bme-221-neurips-thd-bar-topology__wzJqA6E/verifier/results.json).",
-    "Role B Round 2 tests/generator.py is uncalibrated and mathematically infeasible for CONTRACT.md ceilings: no Round 2 independent blind reference solver (ref_blind_bayes) was calibrated in b-controls/r2_results/, genie leaf-only Bayes lower bound already yields I=0.2966-0.3595 exceeding 0.2600-0.3210 ceilings, and low-OOB monitor RMS (0.12-0.50 uV, Frobenius norm 4.05-11.28 uV) is not genuinely near-zero out-of-band energy.",
-    "B-REPORT.md and B-STATUS.json are stale from Round 1 (mtime 2026-12-31 15:01:19, predating Round 2 Role A at 15:29:23 and Round 2 tests/ at 16:33:51), falsely reporting oracle=1.0, 52 checks, 96 recordings, 30 SLAs including O, and deleted Round 1 verifier files.",
-    "Anonymity/internal-path leak in tasks/bme-221-neurips-thd-bar-topology-hierarchi/environment/model/__pycache__/*.pyc (created 2026-12-31 15:30:39 after Role A finished): embeds /data/shared/benchmarks/bme-bench/tasks/bme-221-neurips-thd-bar-topology-hierarchi/... (leaking /data/shared, neurips, and thd-bar) and is copied into the Docker image by COPY model/ model/."
-  ],
-  "notes": "Role A Round 2 paper/repo grounding (NeurIPS 2025, valid PDF-1.5 + 85,804B paper.txt, exact commit a7d86eb307b7f8f1df1884a31910b27e68effdfb, verbatim upstream 10-20 hierarchy and Phi decoder), real-BME-systems authenticity, CONTRACT.md formulas, and text-file anonymity all pass. Rejecting to Role B (needs_b_repair) to remove environment/model/__pycache__, calibrate Round 2 tests/generator.py with an independent blind reference solver so both blind ref and Harbor oracle achieve >=15% headroom on all 25 ceilings while all wrong controls (including r1_winner and strong_competent across >=3 regimes) fail 0.0, re-run Harbor oracle (1.0) and nop (0.0), and write fresh Round 2 B-REPORT.md and B-STATUS.json."
+  "anonymity_clean": true,
+  "defects": [],
+  "notes": "All 4 prior Role C Round 2 defects resolved and verified: environment/model/__pycache__ removed (0 bytecode files, 0 anonymity/provenance/path leaks across all 15 task files, 8/8 public files match PUBLIC-HANDOFF.md SHA-256); tests/generator.py calibrated against independent blind Bayesian reference ref_blind_bayes (46/46, reward=1.0, +19.34%..+37.50% headroom) with genuine near-zero oob_low energy (0.34-0.50 uV Frobenius norm); 6/6 wrong controls fail 0.0 (including ctrl4_strong_competent failing 18/25 SLAs across all 4 regimes + Pooled, plus archived R1 and R0 winners); fresh native Harbor 0.28.0 receipts verified with oracle=1.0 (46/46, 0 exceptions, 80.32s, 593,240 KiB RSS, +20.96%..+37.46% headroom) and nop=0.0 (8/46, 0 exceptions, 4.00s); NeurIPS 2025 paper/repo grounding (PDF-1.5, 85,804B paper.txt, exact SHA a7d86eb307b7f8f1df1884a31910b27e68effdfb, verbatim 10-20 hierarchy and Phi decoder) and container/math spot-checks all pass."
 }

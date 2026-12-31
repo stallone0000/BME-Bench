@@ -1,164 +1,391 @@
-"""Private, synthetic paired processing audit at the cached feature boundary."""
-
+"""Paired batch audit with private biology, shared drift and extraction faults."""
+from dataclasses import dataclass
+from typing import Dict, List, Tuple
 import numpy as np
-from scipy.optimize import brentq
-
-# panel version share, history & validation route logits, severity loading,
-# dropout, coordinate loss, QC/patient faults, burst, noise, distortion, hazard slope
-REGIMES = {
-    "migration": (
-        0.48,
-        -1.3,
-        1.6,
-        0.5,
-        0.20,
-        0.09,
-        0.045,
-        0.045,
-        0.04,
-        0.10,
-        0.50,
-        0.94,
-    ),
-    "referral": (0.35, 1.1, -1.4, 1.5, 0.32, 0.11, 0.04, 0.04, 0.02, 0.095, 0.56, 0.96),
-    "archive": (0.59, -0.6, 0.8, 0.9, 0.16, 0.08, 0.10, 0.025, 0.02, 0.10, 0.52, 0.83),
-    "bursts": (0.47, 0.7, -0.9, 0.6, 0.19, 0.07, 0.02, 0.077, 0.21, 0.092, 0.49, 0.97),
-    "coverage": (0.55, -1.0, 0.5, 1.1, 0.38, 0.19, 0.05, 0.05, 0.04, 0.10, 0.48, 0.88),
-    "rebuild": (0.41, 1.3, -0.8, 0.8, 0.22, 0.12, 0.06, 0.05, 0.05, 0.135, 0.68, 1.18),
-}
-AXES = ("preserve", "repair", "order", "survival", "withdrawal")
-POOLED = np.array([0.0706, 0.101, 0.1525, 0.0122, 0.0243])
-LIMIT = np.array([0.0820, 0.122, 0.167, 0.01730, 0.0358])
 
 
-def draw(name, seed, net):
-    q, old, new, conf, absent, loss, qc, gross, burst, noise, mix, slope = REGIMES[name]
-    rng = np.random.default_rng(seed)
-    n = 3072
-    normal = rng.standard_normal
+# Frozen stress families. All loadings and batch histories are center specific.
+BASE = dict(
+    panel_v1_prob=.47, patient_v_intercept=.2, patient_v_sev_slope=.6,
+    panel_mix=[.65,.25,.10], patient_mix=[.40,.37,.23],
+    patient_mean_shift=.24, patient_scale_shift=1.08,
+    idio_std=.056, noise_std=(.058,.064), tech_strength=(.18,.32),
+    offdiag_scale=.39, version_offset_scale=.74, version_mix_diff=.33,
+    panel_sparse_rate=.025, panel_burst_prob=.025, patient_sparse_rate=.028,
+    patient_burst_prob=.045, burst_size_range=(3,5),
+    ct_miss_base=-1.75, slide_miss_base=-1.30, stream_miss_sev=.4, stream_miss_v1=.3,
+    coord_miss_base=-2.75, coord_miss_sev=.25, coord_miss_v1=.2,
+    cox_slope_range=(1.01,1.12), zero=.32, gain=.18, focal=.48, drift=.52
+)
+REGIME_SPECS = [
+    dict(BASE, name="referral", seed_base=1358568864577957,
+         patient_mix=[.22,.44,.34], patient_mean_shift=.52, patient_scale_shift=1.18,
+         patient_v_sev_slope=1.27, drift=.90, focal=.59),
+    dict(BASE, name="normalization", seed_base=594530090451330,
+         zero=.53, gain=.26, tech_strength=(.24,.42), panel_v1_prob=.39),
+    dict(BASE, name="contamination", seed_base=3315862010314271,
+         panel_sparse_rate=.044, panel_burst_prob=.055, patient_sparse_rate=.044,
+         patient_burst_prob=.075, burst_size_range=(4,6), focal=.40),
+    dict(BASE, name="attrition", seed_base=2218457346581896,
+         ct_miss_base=-1.05, slide_miss_base=-.65, stream_miss_sev=.66,
+         stream_miss_v1=.56, coord_miss_base=-2.26, coord_miss_sev=.38,
+         patient_v_intercept=.58, patient_v_sev_slope=1.1),
+]
+CENTERS_PER_REGIME = 8
+BATCHES = 20
+N_PANEL = 800
+N_HIST = 1024
+N_EVAL = 1536
+N_PATIENTS = N_HIST + N_EVAL
+N_STREAMS = 3
+N_FEATS = 16
 
-    def binary(logit):
-        return rng.random(logit.shape) < 1 / (1 + np.exp(-logit))
 
-    f = normal((n, 9))
-    for group, shift in [(slice(512, 1536), 0.35), (slice(1536, None), -0.32)]:
-        rotation = np.eye(9) + normal((9, 9)) * 0.075
-        f[group] = f[group] @ rotation
-        f[group, 0] += shift
-    version = binary(np.repeat([0.0, old, new], [512, 1024, 1536]) + conf * f[:, 0])
-    version[:512] = rng.random(512) < q
-    # Shared technical variation and stream-specific responses to export version.
-    technical = normal((n, 2))
-    technical[512:] *= np.where(version[512:, None], 1.32, 0.85)
-    central, local = np.empty((2, n, 3, 16))
-    fault = np.zeros_like(central, bool)
-    for m in range(3):
-        L = normal((5, 16))
-        L[0] = 0.35 + 0.75 * np.abs(L[0])
-        L /= np.linalg.norm(L, axis=0)
-        z = f[:, [0, 1, 2, 3 + 2 * m, 4 + 2 * m]] @ L + 0.055 * normal((n, 16))
-        central[:, m] = z
-        base = 0.65 * normal(16)
-        diff = 0.46 * normal(16)
-        u = normal((2, 16)) * 0.24
-        y = local[:, m]
-        for k in range(2):
-            group = version == k
-            transform = np.eye(16) + mix * normal((16, 16)) / 4.0
-            y[group] = z[group] @ transform + base + (2 * k - 1) * diff
-        y += technical @ u + noise * (0.83 + 0.17 * m) * normal((n, 16))
-        p = np.repeat([qc, gross * 0.83, gross * 1.17], [512, 1024, 1536])
-        bad = rng.random((n, 16)) < p[:, None] * (0.8 + 0.2 * m)
-        for row in np.flatnonzero(rng.random(n - 512) < burst) + 512:
-            bad[row, rng.choice(16, 3, replace=False)] = True
-        y[bad] += rng.choice([-1.0, 1.0], bad.sum()) * rng.uniform(1.2, 4.9, bad.sum())
-        fault[:, m] = bad
-        # Referral and severity affect support even within a processing version.
-        miss = binary(
-            np.log(loss / (1 - loss)) + 0.25 * f[:, 0, None] + 0.25 * normal((n, 16))
-        )
-        for row in np.flatnonzero(miss.sum(1) > 9):
-            miss[row, rng.choice(16, 7, replace=False)] = False
-        if m:
-            miss[
-                binary(
-                    np.log(absent / (1 - absent))
-                    + 0.75 * f[:, 0]
-                    + 0.6 * (version - 0.5)
-                    + 0.35 * (m - 1)
-                )
-            ] = True
-        miss[:512] = False
-        central[:, m][miss] = local[:, m][miss] = np.nan
-    score = net.scores(central[512:1536])
-    death = (rng.exponential(size=1024) / (0.012 * np.exp(slope * score))) ** (1 / 1.12)
-    censor = np.minimum(72.0, rng.exponential(65.0, 1024))
-    labels = np.column_stack((death <= censor, np.ceil(np.minimum(death, censor))))
-    assert np.any((labels[:, 0] == 1) & (labels[:, 1] <= 12))
-    return (
-        central[:512],
-        local[:512],
-        local[512:],
-        central[512:],
-        fault[512:],
-        labels,
-        score,
+@dataclass
+class CenterData:
+    regime_name: str
+    center_idx: int
+    central_panel: np.ndarray   # (800, 3, 16) float64
+    local_panel: np.ndarray     # (800, 3, 16) float64
+    x_local: np.ndarray         # (2560, 3, 16) float64 with NaNs
+    z_true: np.ndarray          # (2560, 3, 16) float64 with same NaNs as x_local
+    fault_mask: np.ndarray      # (2560, 3, 16) bool (only meaningful on observed cells)
+    focal_mask: np.ndarray
+    labels: np.ndarray          # (1024, 2) float64: col0 in {0,1}, col1 in {1..72}
+
+
+def _sigmoid(x: np.ndarray) -> np.ndarray:
+    return 1.0 / (1.0 + np.exp(-np.clip(x, -30.0, 30.0)))
+
+
+def _random_mixing_matrix(rng: np.random.Generator, offdiag_scale: float) -> np.ndarray:
+    """Create well-conditioned 16x16 invertible matrix with genuine off-diagonal mixing."""
+    diag_scale = rng.uniform(0.82, 1.24, size=N_FEATS)
+    skew = rng.normal(scale=offdiag_scale / np.sqrt(N_FEATS), size=(N_FEATS, N_FEATS))
+    skew = 0.5 * (skew - skew.T)
+    rot = np.linalg.solve(np.eye(N_FEATS) + skew, np.eye(N_FEATS) - skew)
+    shear = rng.normal(scale=offdiag_scale * 0.18, size=(N_FEATS, N_FEATS))
+    np.fill_diagonal(shear, 0.0)
+    a = np.diag(diag_scale) @ rot + shear
+    u, s, vt = np.linalg.svd(a)
+    s = np.clip(s, 0.62, 1.70)
+    return (u * s) @ vt
+
+
+def _sample_biology(
+    rng: np.random.Generator,
+    n: int,
+    mix_weights: List[float],
+    mean_shift: float,
+    scale_shift: float,
+    common_loadings: np.ndarray,
+    spec_loadings: np.ndarray,
+    idio_std: float,
+    drift: float,
+    focal: float,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Sample central biological descriptors (n, 3, 16) and latent severity (n,)."""
+    comp = rng.choice(3, size=n, p=mix_weights)
+    comp_means = np.array(
+        [
+            [-0.45, -0.15, -0.20],
+            [0.35, 0.15, 0.25],
+            [1.65, 0.65, 0.85],
+        ],
+        dtype=np.float64,
+    )
+    comp_scales = np.array(
+        [
+            [0.65, 0.75, 0.70],
+            [0.80, 0.85, 0.80],
+            [1.05, 0.95, 1.00],
+        ],
+        dtype=np.float64,
+    )
+    corr_chol = np.array(
+        [
+            [1.0, 0.0, 0.0],
+            [0.30, np.sqrt(1.0 - 0.09), 0.0],
+            [0.35, 0.15, np.sqrt(1.0 - 0.35**2 - 0.15**2)],
+        ],
+        dtype=np.float64,
+    )
+    eps_c = rng.normal(size=(n, 3)) @ corr_chol.T
+    f_common = comp_means[comp] + eps_c * (comp_scales[comp] * scale_shift)
+    f_common[:, 0] += mean_shift
+    f_common[:, 1] += 0.35 * mean_shift
+    f_common[:, 2] += 0.25 * mean_shift
+
+    f_common[:,0] += np.repeat(rng.normal(0, drift, BATCHES), n//BATCHES)
+    z = np.empty((n, N_STREAMS, N_FEATS), dtype=np.float64)
+    for m in range(N_STREAMS):
+        f_spec = rng.normal(scale=0.85 * scale_shift, size=(n, 2))
+        f_spec[:, 0] += 0.25 * (comp - 0.6) + 0.15 * mean_shift
+        signal = f_common @ common_loadings[m].T + f_spec @ spec_loadings[m].T
+        idio = rng.normal(scale=idio_std, size=(n, N_FEATS))
+        z[:, m, :] = signal + idio
+
+    # A genuine localized change in one descriptor (before any local mixing).
+    focal_mask = np.zeros_like(z, dtype=bool)
+    i, m = np.where(rng.random((n,3)) < focal)
+    j = rng.integers(16, size=len(i))
+    focal_mask[i,m,j] = True
+    z[i,m,j] += rng.uniform(1.35, 2.85, len(i)) * rng.choice([-1.,1.],len(i))
+    z = np.clip(z, -9.5, 9.5)
+    severity = f_common[:, 0].copy()
+    return z, severity, focal_mask
+
+
+def _apply_local_pipeline(
+    rng: np.random.Generator,
+    z: np.ndarray,
+    versions: np.ndarray,
+    offsets: np.ndarray,
+    transforms: np.ndarray,
+    tech_loadings: np.ndarray,
+    noise_stds: np.ndarray,
+    sparse_rate: float,
+    burst_prob: float,
+    burst_size_range: Tuple[int, int],
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Apply version-specific local pipeline, shared cross-stream technical noise, and faults."""
+    n = z.shape[0]
+    x = np.empty_like(z)
+    u_tech = rng.normal(size=(n, 2))
+
+    for v in (0, 1):
+        idx = np.where(versions == v)[0]
+        if idx.size == 0:
+            continue
+        uv = u_tech[idx]
+        for m in range(N_STREAMS):
+            clean = (
+                offsets[v, m][None, :]
+                + z[idx, m, :] @ transforms[v, m].T
+                + uv @ tech_loadings[v, m].T
+                + rng.normal(size=(idx.size, N_FEATS)) * noise_stds[v, m][None, :]
+            )
+            x[idx, m, :] = clean
+
+    fault_mask = rng.random(size=(n, N_STREAMS, N_FEATS)) < sparse_rate
+    fault_delta = np.zeros_like(x)
+    n_sparse = int(fault_mask.sum())
+    if n_sparse > 0:
+        signs = rng.choice([-1.0, 1.0], size=n_sparse)
+        mags = rng.uniform(1.70, 3.90, size=n_sparse)
+        fault_delta[fault_mask] = signs * mags
+
+    lo, hi = burst_size_range
+    burst_events = rng.random(size=(n, N_STREAMS)) < burst_prob
+    rows, streams = np.where(burst_events)
+    for i, m in zip(rows, streams):
+        k = int(rng.integers(lo, hi + 1))
+        cols = rng.choice(N_FEATS, size=k, replace=False)
+        burst_sign = float(rng.choice([-1.0, 1.0]))
+        burst_mags = rng.uniform(1.80, 4.10, size=k)
+        flips = np.where(rng.random(size=k) < 0.85, burst_sign, -burst_sign)
+        fault_delta[i, m, cols] += flips * burst_mags
+        fault_mask[i, m, cols] = True
+
+    x = x + fault_delta
+    return np.ascontiguousarray(x, dtype=np.float64), fault_mask
+
+
+def generate_center(spec: Dict, center_idx: int, net) -> CenterData:
+    """Deterministically generate one independent center under a hidden regime."""
+    rng = np.random.default_rng(spec["seed_base"] + 997 * center_idx)
+
+    common_loadings = np.empty((N_STREAMS, N_FEATS, 3), dtype=np.float64)
+    spec_loadings = np.empty((N_STREAMS, N_FEATS, 2), dtype=np.float64)
+    for m in range(N_STREAMS):
+        l0 = rng.uniform(0.28, 0.78, size=N_FEATS) * rng.choice([1.0, 1.0, 1.0, 1.0, -0.35], size=N_FEATS)
+        l1 = rng.normal(scale=0.45, size=N_FEATS)
+        l2 = rng.normal(scale=0.38, size=N_FEATS)
+        lc = np.column_stack([l0, l1, l2])
+        ls = rng.normal(scale=0.42, size=(N_FEATS, 2))
+        row_norm = np.sqrt(np.sum(lc**2, axis=1) + 0.72 * np.sum(ls**2, axis=1))
+        scale = rng.uniform(0.70, 0.96, size=N_FEATS) / np.maximum(row_norm, 0.25)
+        common_loadings[m] = lc * scale[:, None]
+        spec_loadings[m] = ls * scale[:, None]
+
+    z_panel, _, _ = _sample_biology(
+        rng,
+        N_PANEL,
+        spec["panel_mix"],
+        mean_shift=0.0, drift=0., focal=.68,
+        scale_shift=1.0,
+        common_loadings=common_loadings,
+        spec_loadings=spec_loadings,
+        idio_std=spec["idio_std"],
     )
 
-
-def reference(score, labels):
-    event, month = labels.T
-    t = month.astype(int)
-    deaths = np.bincount(t, event, minlength=73)
-
-    def risk(w):
-        return np.bincount(t, w, minlength=73)[::-1].cumsum()[::-1]
-
-    def derivative(b):
-        w = np.exp(b * score)
-        return deaths @ (risk(score * w) / np.maximum(risk(w), 1e-100)) - event @ score
-
-    b = (
-        0.25
-        if derivative(0.25) >= 0
-        else 2.0
-        if derivative(2.0) <= 0
-        else brentq(derivative, 0.25, 2.0)
+    z_patients, sev_patients, focal_mask = _sample_biology(
+        rng,
+        N_PATIENTS,
+        spec["patient_mix"],
+        drift=spec["drift"], focal=spec["focal"],
+        mean_shift=spec["patient_mean_shift"],
+        scale_shift=spec["patient_scale_shift"],
+        common_loadings=common_loadings,
+        spec_loadings=spec_loadings,
+        idio_std=spec["idio_std"],
     )
-    H = np.cumsum(deaths / np.maximum(risk(np.exp(b * score)), 1e-100))
-    return b, H[[12, 36, 60]]
 
+    v_panel = (rng.random(size=N_PANEL) < spec["panel_v1_prob"]).astype(np.int64)
+    for v_req in (0, 1):
+        if np.sum(v_panel == v_req) < 110:
+            flip_idx = rng.choice(np.where(v_panel != v_req)[0], size=110 - int(np.sum(v_panel == v_req)), replace=False)
+            v_panel[flip_idx] = v_req
 
-def metrics(net, z, y, fault, labels, r, s, b, h):
-    B, H = reference(r, labels)
-    error = abs(z - y)
-    ordinary = np.nanmean(error[~fault])
-    repair = np.nanmean(error[fault])
-    event, t = labels.T
-    pair = (event[:, None] > 0) & (t[:, None] < t)
+    sev_std = (sev_patients - np.mean(sev_patients)) / (np.std(sev_patients) + 1e-8)
+    p_v1_pat = _sigmoid(spec["patient_v_intercept"] + spec["patient_v_sev_slope"] * sev_std
+                        + np.repeat(rng.normal(0,.85,BATCHES), N_PATIENTS//BATCHES))
+    v_patients = (rng.random(size=N_PATIENTS) < p_v1_pat).astype(np.int64)
+    for start, end in ((0, N_HIST), (N_HIST, N_PATIENTS)):
+        sub = v_patients[start:end]
+        for v_req in (0, 1):
+            cnt = int(np.sum(sub == v_req))
+            if cnt < 60:
+                cand = np.where(sub != v_req)[0]
+                pick = rng.choice(cand, size=60 - cnt, replace=False)
+                sub[pick] = v_req
+        v_patients[start:end] = sub
 
-    def sign(a):
-        return np.sign(a[:, None] - a)[pair]
+    offsets = np.empty((2, N_STREAMS, N_FEATS), dtype=np.float64)
+    transforms = np.empty((2, N_STREAMS, N_FEATS, N_FEATS), dtype=np.float64)
+    tech_loadings = np.empty((2, N_STREAMS, N_FEATS, 2), dtype=np.float64)
+    noise_stds = np.empty((2, N_STREAMS, N_FEATS), dtype=np.float64)
 
-    order = np.mean(((sign(s) - sign(r)) / 2) ** 2)
-    z, y = z[1024:], y[1024:]
-    have = np.isfinite(z).any(2)
+    for m in range(N_STREAMS):
+        base_off = rng.normal(scale=0.35, size=N_FEATS)
+        diff_scale = spec["version_offset_scale"]
+        delta_off = rng.normal(scale=diff_scale, size=N_FEATS)
+        offsets[0, m] = base_off - 0.5 * delta_off
+        offsets[1, m] = base_off + 0.5 * delta_off
 
-    def replay(x):
-        inputs = [x]
-        for m in range(3):
-            dropped = x.copy()
-            dropped[:, m] = np.nan
-            inputs.append(dropped)
-        return net.scores(np.concatenate(inputs)).reshape(4, -1)
+        a0 = _random_mixing_matrix(rng, spec["offdiag_scale"])
+        pert = _random_mixing_matrix(rng, spec["version_mix_diff"])
+        a1 = pert @ a0
+        u, s, vt = np.linalg.svd(a1)
+        s = np.clip(s, 0.62, 1.72)
+        a1 = (u * s) @ vt
+        transforms[0, m] = a0
+        transforms[1, m] = a1
 
-    R, S = replay(z), replay(y)
-    delta = np.exp(-h * np.exp(b * S[0, :, None])) - np.exp(
-        -H * np.exp(B * R[0, :, None])
+        for v in (0, 1):
+            t_str = spec["tech_strength"][v]
+            g = rng.normal(size=(N_FEATS, 2))
+            rms = np.sqrt(np.mean(np.sum(g**2, axis=1)))
+            tech_loadings[v, m] = g * (t_str / max(rms, 1e-6))
+            noise_stds[v, m] = spec["noise_std"][v] * rng.uniform(0.85, 1.15, size=N_FEATS)
+
+    local_panel, _ = _apply_local_pipeline(
+        rng,
+        z_panel,
+        v_panel,
+        offsets,
+        transforms,
+        tech_loadings,
+        noise_stds,
+        sparse_rate=spec["panel_sparse_rate"],
+        burst_prob=spec["panel_burst_prob"],
+        burst_size_range=spec["burst_size_range"],
     )
-    survival = np.mean(abs(delta) + np.maximum(delta * [1, 0, -1], 0))
-    change = abs(b * (S[0] - S[1:]) - B * (R[0] - R[1:]))
-    withdrawal = np.mean(
-        [v[have[:, m] & (have.sum(1) > 1)].mean() for m, v in enumerate(change)]
+
+    x_local_full, fault_mask = _apply_local_pipeline(
+        rng,
+        z_patients,
+        v_patients,
+        offsets,
+        transforms,
+        tech_loadings,
+        noise_stds,
+        sparse_rate=spec["patient_sparse_rate"],
+        burst_prob=spec["patient_burst_prob"],
+        burst_size_range=spec["burst_size_range"],
     )
-    return np.array([ordinary, repair, order, survival, withdrawal])
+
+    # Changing normalization applied to the entire export including QC.
+    bias = rng.normal(0, spec["zero"], (BATCHES,3,16))
+    gain = np.exp(np.clip(rng.normal(0, spec["gain"], bias.shape), -.56, .56))
+    for arr in (local_panel, x_local_full):
+        runs = arr.reshape(BATCHES,-1,3,16)
+        runs *= gain[:,None]
+        runs += bias[:,None]
+
+    miss_mask = np.zeros((N_PATIENTS, N_STREAMS, N_FEATS), dtype=bool)
+    p_ct_miss = _sigmoid(spec["ct_miss_base"] + spec["stream_miss_sev"] * sev_std + spec["stream_miss_v1"] * v_patients)
+    p_sl_miss = _sigmoid(spec["slide_miss_base"] + spec["stream_miss_sev"] * sev_std + spec["stream_miss_v1"] * v_patients)
+    ct_absent = rng.random(size=N_PATIENTS) < np.clip(p_ct_miss, 0.02, 0.55)
+    sl_absent = rng.random(size=N_PATIENTS) < np.clip(p_sl_miss, 0.02, 0.65)
+    miss_mask[ct_absent, 1, :] = True
+    miss_mask[sl_absent, 2, :] = True
+
+    p_coord = _sigmoid(spec["coord_miss_base"] + spec["coord_miss_sev"] * sev_std + spec["coord_miss_v1"] * v_patients)
+    p_coord = np.clip(p_coord, 0.01, 0.25)
+    coord_miss = rng.random(size=(N_PATIENTS, N_STREAMS, N_FEATS)) < p_coord[:, None, None]
+    miss_mask |= coord_miss
+
+    clin_obs = (~miss_mask[:, 0, :]).sum(axis=1)
+    for i in np.where(clin_obs < 8)[0]:
+        missing_cols = np.where(miss_mask[i, 0, :])[0]
+        restore_cols = rng.choice(missing_cols, size=8 - int(clin_obs[i]), replace=False)
+        miss_mask[i, 0, restore_cols] = False
+
+    for m in (1, 2):
+        absent = ct_absent if m == 1 else sl_absent
+        obs_cnt = (~miss_mask[:, m, :]).sum(axis=1)
+        for i in np.where((~absent) & (obs_cnt < 4))[0]:
+            missing_cols = np.where(miss_mask[i, m, :])[0]
+            restore_cols = rng.choice(missing_cols, size=4 - int(obs_cnt[i]), replace=False)
+            miss_mask[i, m, restore_cols] = False
+
+    for m in (1, 2):
+        eval_has_m = (~miss_mask[N_HIST:, m, :]).any(axis=1)
+        if eval_has_m.sum() < 400:
+            absent_eval = np.where(~eval_has_m)[0] + N_HIST
+            pick = rng.choice(absent_eval, size=400 - int(eval_has_m.sum()), replace=False)
+            miss_mask[pick, m, :] = False
+
+    x_local = x_local_full.copy()
+    z_true = z_patients.copy()
+    x_local[miss_mask] = np.nan
+    z_true[miss_mask] = np.nan
+    fault_mask = fault_mask & (~miss_mask)
+
+    assert int((~miss_mask & ~fault_mask).sum()) > 1000
+    assert int(fault_mask.sum()) > 100
+
+    r_hist = net.scores(z_true[:N_HIST])
+    b_true = float(rng.uniform(*spec["cox_slope_range"]))
+    kappa = float(rng.uniform(0.90, 1.18))
+    med_hr = float(np.exp(b_true * np.median(r_hist)))
+    lam0 = float(np.log(2.0) / (med_hr * (42.0 ** kappa)))
+    u_surv = np.clip(rng.random(size=N_HIST), 1e-12, 1.0 - 1e-12)
+    hr = np.exp(np.clip(b_true * r_hist, -8.0, 8.0))
+    t_event = (-np.log(u_surv) / (lam0 * hr)) ** (1.0 / kappa)
+
+    c_rand = rng.uniform(14.0, 110.0, size=N_HIST)
+    c_time = np.minimum(72.0, c_rand)
+    event = (t_event <= c_time).astype(np.float64)
+    follow_cont = np.minimum(t_event, c_time)
+    months = np.clip(np.ceil(follow_cont), 1.0, 72.0).astype(np.float64)
+
+    if not np.any((event == 1.0) & (months <= 12.0)):
+        top_risk = int(np.argmax(r_hist))
+        event[top_risk] = 1.0
+        months[top_risk] = float(rng.integers(2, 11))
+
+    labels = np.ascontiguousarray(np.column_stack([event, months]), dtype=np.float64)
+
+    return CenterData(
+        regime_name=spec["name"],
+        center_idx=center_idx,
+        central_panel=np.ascontiguousarray(z_panel, dtype=np.float64),
+        local_panel=np.ascontiguousarray(local_panel, dtype=np.float64),
+        x_local=np.ascontiguousarray(x_local, dtype=np.float64),
+        z_true=np.ascontiguousarray(z_true, dtype=np.float64),
+        focal_mask=focal_mask,
+        fault_mask=np.ascontiguousarray(fault_mask, dtype=bool),
+        labels=labels,
+    )

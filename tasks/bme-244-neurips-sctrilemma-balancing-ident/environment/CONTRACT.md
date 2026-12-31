@@ -24,9 +24,9 @@ OpenMP, MKL and Torch are 2. Leave them unchanged.
 The verifier checks the fixed files and method prefix by hash, parses the
 module (PanelVAE and intervene must remain last at their respective scopes),
 and checks input data, parameter and buffer values, evaluation mode and
-parameter gradient flags across calls. One extra unscored boundary call at
+parameter gradient flags across calls. One unscored boundary call at
 the tiny shape includes zeros in both controls and both tracer endpoints.
-The first scored call is repeated at the end (34 calls in total). Absolute elementwise
+The first scored call is repeated at the end (26 calls in total). Absolute elementwise
 differences in both outputs must be at most 1e-5. All output constraints
 apply to boundary and repeat calls too.
 
@@ -41,13 +41,15 @@ be very unequal and can change between sublibraries. Donor and condition
 effects in the clean profile are part of the target. There are no labeled
 target cells or paired repeated measurements of the same cell.
 
-All inputs are NumPy arrays. Each scoring call has B=32 sublibraries (blocks)
-with 36 cells each, N=1152. The tiny shape check uses B=4 with two cells each. Row i always denotes
-the same cell across cell-indexed arrays. Rows are shuffled. Every identifier
+All inputs are NumPy arrays. Each scoring call has B=24 sublibraries (blocks)
+with 36 cells each, N=864. The tiny shape check uses B=4 with two cells each. Row i always denotes
+the same cell across cell-indexed arrays. Scored rows are shuffled. Every identifier
 and axis starts at zero. A block number b identifies donor b//4, condition
 (b%4)//2 (0 baseline, 1 challenged), and sublibrary b%2. No time, spatial
 ordering, padding, missing genes, causal cutoff, or boundary extension applies.
-The entire cohort is available together. Genes are in model vocabulary order
+The entire cohort is available together. Each regime rotates the six
+lineages through six ranks of nominal abundance across its cohorts. Actual
+frequencies fluctuate by donor, condition and sublibrary. Genes are in model vocabulary order
 0 through 71, including zero counts. Never reorder returned rows or genes.
 
 | Argument | Shape and dtype | Meaning |
@@ -76,11 +78,10 @@ molecules mix in linearly with cell molecules and can make up about half a
 library. The mixture is subject to multiplicative block-by-gene biases and
 cell-specific exposure along the supplied log-efficiency axis, plus the
 unrecorded processing effects below. Exposure can correlate with biology
-and has shared and individual components. The
-track and fraction readings have independent measurement noise of roughly
+and has shared and individual components. The track and fraction readings have independent measurement noise of roughly
 0.32 exposure units and 0.045 fraction units respectively before clipping.
 The library budget applies to the normalized distorted mixture. Counts have
-overdispersion, variable depths (hundreds to a few thousand expected molecules),
+negative-binomial overdispersion, variable depths (hundreds to a few thousand expected molecules),
 partial probe failures and excess zeros. Zero observations are genuine assay
 outcomes. There are no exact efficiency, depth, dropout, activity or mixing
 labels. The public shape fixture has no statistical interpretation.
@@ -129,11 +130,13 @@ exception, invalid shape, or nonfinite score fails the task.
 The verifier uses a separate frozen model. `panel.encode_panel` on the
 row concatenation of P then Y produces posterior means. It converts to
 float32, divides each row by its sum, scales by 10000 and takes natural log1p
-before encoding all genes. Add H in float32 to the first N token arrays only.
+before encoding all genes. Read out the first N unadjusted token arrays to obtain the
+baseline decoder fractions Q0. Then add H in float32 to the first N token
+arrays only.
 `panel.readout` gives mean-pooled vectors and decoder mean fractions from
 the same adjusted tokens. All model operations run in float32. Readouts are
 converted to float64 for statistics. Vectors must be finite and every decoded
-fraction strictly positive. Q denotes the first N decoded rows.
+fraction in Q and Q0 finite and strictly positive. Q denotes the first N decoded rows.
 
 Normalize each pooled vector by dividing by the larger of its Euclidean norm
 and 1e-12. Let E be the N × 24 matrix of normalized submitted vectors minus
@@ -151,10 +154,14 @@ of squares over all entries of its argument. All logarithms are natural.
    mean E vector. Average those values weighted by group cell count.
    Equivalently, sum the Euclidean norms of the group sums of E and
    divide by N times sqrt(24).
-4. **Expression** measures both decoded accuracy and agreement with the
-   submitted composition. Define L(X) = sum over all cells and genes of
-   (sqrt(Q_ig) − sqrt(X_ig))². The score is sqrt((L(Y) + 3 L(P)) / (8N)).
-   Use the original returned P converted to float64 for L(P).
+4. **Expression** measures decoded accuracy and the fraction of reconstruction
+   error remaining after intervention. Let L(U,V) be the sum over cells and
+   genes of (sqrt(U_ig) − sqrt(V_ig))². The score is
+   sqrt(L(Q,Y)/(2N)) + 0.25 × L(Q,P)/max(L(Q0,P),1e-12).
+   Both terms use float64, including the original returned P converted to
+   float64 without rescaling. The first term is the RMS Hellinger distance
+   to clean cells. The second compares the adjusted and original decoder
+   against the same proposed cellular fractions.
 5. **Contrast** uses D = log1p(10000 Q) − log1p(10000 Y). For each donor and hidden
    lineage pair with at least four cells in each condition, compute the
    challenged mean D row minus the baseline mean D row within that pair.
@@ -163,20 +170,22 @@ of squares over all entries of its argument. All logarithms are natural.
    has equal weight. At least eight pairs qualify in every scored cohort.
 
 There is no classification cutoff, neighbor ordering or tie resolution.
-Each of the four regime scores is the arithmetic mean of eight independently
-sampled cohort score vectors. The pooled vector is the arithmetic mean of the four
+Each of the four regime scores is the arithmetic mean of six separately
+simulated cohort score vectors. The pooled vector is the arithmetic mean of the four
 regime vectors. Reward is 1.0 exactly when all hard constraints hold, the
 pooled vector meets every pooled ceiling and **each** regime meets every
 regime ceiling. Otherwise reward is 0.0. All comparisons are inclusive, using
 unrounded float64 scores with no extra tolerance.
 
-The drift column applies to the regime emphasizing condition-dependent
-capture drift. The last column applies separately to each other regime.
+Each column below gives the five ceilings for the indicated average.
+Drift means condition-dependent capture drift, Ambient means high ambient
+contamination, Prevalence means uneven processing group prevalence, and
+Dropout means dropout with overdispersion.
 
-| Error | Pooled ceiling | Drift ceiling | Each other regime ceiling |
-|---|---:|---:|---:|
-| Identity | 0.174 | 0.168 | 0.181 |
-| State | 0.0825 | 0.081 | 0.084 |
-| Context | 0.032 | 0.0334 | 0.0334 |
-| Expression | 0.0605 | 0.0625 | 0.0625 |
-| Contrast | 0.188 | 0.2 | 0.2 |
+| Error | Pooled | Drift | Ambient | Prevalence | Dropout |
+|---|---:|---:|---:|---:|---:|
+| Identity | 0.183 | 0.176 | 0.19 | 0.19 | 0.199 |
+| State | 0.087 | 0.084 | 0.09 | 0.09 | 0.093 |
+| Context | 0.0335 | 0.0328 | 0.035 | 0.035 | 0.0356 |
+| Expression | 0.325 | 0.325 | 0.335 | 0.332 | 0.334 |
+| Contrast | 0.193 | 0.19 | 0.205 | 0.203 | 0.198 |

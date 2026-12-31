@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Blind independent grader for bme-276 switched-acquisition EEG current imaging."""
+"""Evoked EEG imaging with intermittent background generators."""
 import argparse
 import ast
 import hashlib
@@ -41,39 +41,33 @@ PREFIX_SPECS = {
 }
 
 CEILINGS = {
-    "Reference": {"Current": 0.3146, "Direction": 0.0489,  "Transport": 2.668, "Peak": 0.3318, "Field": 0.07089},
-    "Pickup":    {"Current": 0.3202, "Direction": 0.05726, "Transport": 2.923, "Peak": 0.3162, "Field": 0.08467},
-    "Contact":   {"Current": 0.3380, "Direction": 0.05616, "Transport": 2.770, "Peak": 0.3416, "Field": 0.08177},
-    "Sparse":    {"Current": 0.4437, "Direction": 0.07726, "Transport": 4.375, "Peak": 0.3753, "Field": 0.1155},
-    "Pooled":    {"Current": 0.3440, "Direction": 0.05860, "Transport": 3.095, "Peak": 0.3315, "Field": 0.0857},
+    "Reference": {"Current": 0.45188, "Quiet": 0.11521, "Transport": 4.3573, "Peak": 0.37369, "Burst": 0.19878},
+    "Pickup": {"Current": 0.46404, "Quiet": 0.11496, "Transport": 4.4501, "Peak": 0.37313, "Burst": 0.20595},
+    "Contact": {"Current": 0.47362, "Quiet": 0.11543, "Transport": 4.604, "Peak": 0.38389, "Burst": 0.20785},
+    "Noise": {"Current": 0.5331, "Quiet": 0.14847, "Transport": 5.4089, "Peak": 0.3801, "Burst": 0.23198},
+    "Pooled": {"Current": 0.47711, "Quiet": 0.1226, "Transport": 4.6703, "Peak": 0.37491, "Burst": 0.20958},
 }
 
-# Independent hidden session suite strictly within CONTRACT.md bounds:
-# 4 acquisition regimes x 2 anatomical geometries (head0.npz, head1.npz).
+# Eight acquisition settings crossed with all four within-train stresses.
+# Columns are reference scale, cable scale, contact probability, noise interval.
+STRESS = {
+    "Reference": (1.30, 0.65, 0.35, 0.12, 0.28),
+    "Pickup":    (0.70, 1.30, 0.45, 0.15, 0.30),
+    "Contact":   (0.75, 0.80, 0.80, 0.15, 0.29),
+    "Noise":     (0.60, 0.70, 0.40, 0.24, 0.39),
+}
 HIDDEN_SESSIONS = [
-    # Reference regime: high reference noise R=1.30, full montage M=61
-    dict(id="ref_head0", regime="Reference", head="head0.npz", M=61, G=0.42, R=1.30, C=0.65,
-         p_fault=0.35, nf_lo=0.12, nf_hi=0.28, w_lo=10.5, w_hi=26.0, t_split=256, lam=0.18),
-    dict(id="ref_head1", regime="Reference", head="head1.npz", M=61, G=0.42, R=1.30, C=0.65,
-         p_fault=0.35, nf_lo=0.12, nf_hi=0.28, w_lo=10.5, w_hi=26.0, t_split=384, lam=0.82),
-    # Pickup regime: high cable pickup C=1.30
-    dict(id="pick_head0", regime="Pickup", head="head0.npz", M=60, G=0.45, R=0.70, C=1.30,
-         p_fault=0.45, nf_lo=0.15, nf_hi=0.30, w_lo=12.0, w_hi=28.0, t_split=288, lam=0.34),
-    dict(id="pick_head1", regime="Pickup", head="head1.npz", M=60, G=0.45, R=0.70, C=1.30,
-         p_fault=0.45, nf_lo=0.15, nf_hi=0.30, w_lo=12.0, w_hi=28.0, t_split=352, lam=0.76),
-    # Contact regime: high fault probability p_fault=0.80, high gain spread G=0.50
-    dict(id="cont_head0", regime="Contact", head="head0.npz", M=59, G=0.50, R=0.75, C=0.80,
-         p_fault=0.80, nf_lo=0.15, nf_hi=0.29, w_lo=10.0, w_hi=27.0, t_split=320, lam=0.12),
-    dict(id="cont_head1", regime="Contact", head="head1.npz", M=59, G=0.50, R=0.75, C=0.80,
-         p_fault=0.80, nf_lo=0.15, nf_hi=0.29, w_lo=10.0, w_hi=27.0, t_split=256, lam=0.88),
-    # Sparse regime: reduced montage M=50/53 + higher independent noise [0.18, 0.39]
-    dict(id="spar_head0", regime="Sparse", head="head0.npz", M=50, G=0.35, R=0.60, C=0.70,
-         p_fault=0.40, nf_lo=0.18, nf_hi=0.39, w_lo=12.0, w_hi=30.0, t_split=352, lam=0.42),
-    dict(id="spar_head1", regime="Sparse", head="head1.npz", M=53, G=0.35, R=0.60, C=0.70,
-         p_fault=0.40, nf_lo=0.18, nf_hi=0.39, w_lo=12.0, w_hi=30.0, t_split=288, lam=0.68),
+    dict(id="s0", head="head0.npz", M=61, G=0.42, w_lo=10.5, w_hi=26., t_split=256, lam=0.18),
+    dict(id="s1", head="head1.npz", M=61, G=0.42, w_lo=10.5, w_hi=26., t_split=384, lam=0.82),
+    dict(id="s2", head="head0.npz", M=60, G=0.45, w_lo=12., w_hi=28., t_split=288, lam=0.34),
+    dict(id="s3", head="head1.npz", M=60, G=0.45, w_lo=12., w_hi=28., t_split=352, lam=0.76),
+    dict(id="s4", head="head0.npz", M=59, G=0.50, w_lo=10., w_hi=27., t_split=320, lam=0.12),
+    dict(id="s5", head="head1.npz", M=59, G=0.50, w_lo=10., w_hi=27., t_split=256, lam=0.88),
+    dict(id="s6", head="head0.npz", M=50, G=0.35, w_lo=12., w_hi=30., t_split=352, lam=0.42),
+    dict(id="s7", head="head1.npz", M=53, G=0.35, w_lo=12., w_hi=30., t_split=288, lam=0.68),
 ]
 
-MASTER_SEED = 2026041701
+MASTER_SEED = 39164072
 
 SEVEN_DIRS = np.array([
     [1, 0, 0], [0, 1, 0], [0, 0, 1],
@@ -237,6 +231,25 @@ def generate_hidden_session(rng, tests_dir, cfg):
     V = np.einsum("mic,bic->bm", L, X)
     s = np.std(V, axis=1, ddof=0)
 
+    # A synchronous background patch persists within each stimulation train.
+    # Its polarity and burst timing are hidden. Noise is referred to the
+    # evoked response alone, as in a controlled signal injection study.
+    trains = B // 32
+    bg_center = rng.choice(N, trains, replace=False)
+    bg_width = _stratified_uniform(rng, 12., 26., trains)
+    bg_dir = rng.normal(size=(trains, 3))
+    bg_dir /= np.linalg.norm(bg_dir, axis=1, keepdims=True)
+    h = np.exp(-D2[bg_center] / (2 * bg_width[:, None]**2))
+    h /= np.linalg.norm(h, axis=1, keepdims=True)
+    background = np.einsum("mic,ti,tc->tm", L, h, bg_dir)
+    background /= background.std(1, keepdims=True)
+    envelope = np.zeros((trains, 32))
+    for row in envelope:
+        on = rng.choice(32, 20, replace=False)
+        row[on] = _stratified_uniform(rng, 1.1, 1.9, 20) * rng.choice([-1.,1.], 20)
+    active = envelope.ravel() != 0
+    V = V + (s * envelope.ravel())[:, None] * background.repeat(32, axis=0)
+
     t_split = int(cfg["t_split"])
     g = np.empty((2, M), dtype=np.float64)
     k = np.empty((2, M), dtype=np.float64)
@@ -251,25 +264,35 @@ def generate_hidden_session(rng, tests_dir, cfg):
     raw_p = rng.uniform(-0.44, 0.44, size=M)
     prof = np.exp(raw_p)
     prof /= prof.mean()
-    nfrac = _stratified_uniform(rng, cfg["nf_lo"], cfg["nf_hi"], B)
+    # Block on both train identity and actual burst status.
+    regime = np.empty(B, dtype=np.int64)
+    for start in range(0, B, 32):
+        for state, count in [(False, 3), (True, 5)]:
+            idx = start + np.flatnonzero(active[start:start+32] == state)
+            regime[idx] = rng.permutation(np.repeat(np.arange(4), count))
+    nfrac = np.empty(B)
+    params = list(STRESS.values())
+    for group, (_, _, _, lo, hi) in enumerate(params):
+        nfrac[regime == group] = _stratified_uniform(rng, lo, hi, B//4)
     noise = s[:, None] * nfrac[:, None] * prof[None, :]
 
     measured = np.empty((B, M), dtype=np.float64)
     for t in range(B):
         seg = 0 if t < t_split else 1
+        R, C, prob, _, _ = params[regime[t]]
         u = rng.normal()
         v = rng.normal()
         e = rng.normal(size=M)
         fault = np.zeros(M, dtype=np.float64)
-        if rng.random() < cfg["p_fault"]:
+        if rng.random() < prob:
             cnt = int(rng.integers(1, 5))
             ch = rng.choice(M, size=cnt, replace=False)
             signs = rng.choice([-1.0, 1.0], size=cnt)
             mags = rng.uniform(1.5, 6.0, size=cnt)
             fault[ch] = signs * s[t] * mags
         measured[t] = (
-            g[seg] * (V[t] + s[t] * cfg["R"] * u)
-            + s[t] * cfg["C"] * v * k[seg]
+            g[seg] * (V[t] + s[t] * R * u)
+            + s[t] * C * v * k[seg]
             + noise[t] * e
             + fault
         )
@@ -280,12 +303,14 @@ def generate_hidden_session(rng, tests_dir, cfg):
         "ijk": ijk,
         "measured": measured,
         "noise": noise,
+        "regime": regime,
+        "active": active,
         "L": L,
         "X": X,
     }
 
 
-def evaluate_session(X, Y, L, xyz):
+def evaluate_session(X, Y, L, xyz, active, regime):
     B, N, _ = X.shape
     if Y.shape != (B, N, 3):
         return False, f"shape mismatch {Y.shape} != {(B, N, 3)}", None
@@ -305,10 +330,6 @@ def evaluate_session(X, Y, L, xyz):
 
     p = a / a.sum(axis=1, keepdims=True)
     q = b / b.sum(axis=1, keepdims=True)
-    dot = np.sum(X * Y, axis=2)
-    cos = dot / (a * np.maximum(b, 1e-12))
-    dire = np.sum(p * np.sqrt(np.maximum(0.0, 2.0 - 2.0 * cos)), axis=1)
-
     peak = np.abs(b.max(axis=1) / a.max(axis=1) - 1.0)
 
     L_flat = L.reshape(L.shape[0], -1)
@@ -328,19 +349,24 @@ def evaluate_session(X, Y, L, xyz):
         tr += np.sum(np.abs(cdf_diff) * dz[None, :], axis=1)
     tr /= float(len(SEVEN_DIRS))
 
-    metrics = {
-        "Current": float(cur.mean()),
-        "Direction": float(dire.mean()),
-        "Transport": float(tr.mean()),
-        "Peak": float(peak.mean()),
-        "Field": float(fld.mean()),
-        "min_frob": min_f,
-        "max_frob": max_f,
-    }
+    def scores(mask):
+        return {
+            "Current": float(cur[mask].mean()),
+            "Quiet": float(fld[mask & ~active].mean()),
+            "Transport": float(tr[mask].mean()),
+            "Peak": float(peak[mask].mean()),
+            "Burst": float(fld[mask & active].mean()),
+        }
+
+    metrics = scores(np.ones(B, dtype=bool))
+    metrics["min_frob"] = min_f
+    metrics["max_frob"] = max_f
+    metrics["by_stress"] = {name: scores(regime == i) for i, name in enumerate(STRESS)}
     return True, "ok", metrics
 
 
 def main():
+    started = time.monotonic()
     parser = argparse.ArgumentParser()
     parser.add_argument("--workspace", default="/workspace")
     parser.add_argument("--tests-dir", default="/tests")
@@ -390,7 +416,8 @@ def main():
                 rng = np.random.default_rng(cseed)
                 sess = generate_hidden_session(rng, args.tests_dir, cfg)
                 sessions_truth[cfg["id"]] = {
-                    "regime": cfg["regime"],
+                    "regime": sess["regime"],
+                    "active": sess["active"],
                     "L": sess["L"],
                     "X": sess["X"],
                     "xyz": sess["xyz"],
@@ -505,7 +532,7 @@ def main():
                 if idx == 0:
                     y0_first = Y.copy()
                 truth = sessions_truth[sid]
-                ok, msg, met = evaluate_session(truth["X"], Y, truth["L"], truth["xyz"])
+                ok, msg, met = evaluate_session(truth["X"], Y, truth["L"], truth["xyz"], truth["active"], truth["regime"])
                 if not ok:
                     bounds_ok_all = False
                     bounds_msgs.append(f"{sid}: {msg}")
@@ -524,15 +551,15 @@ def main():
             "Reference": "F2_regime_reference",
             "Pickup": "F3_regime_pickup",
             "Contact": "F4_regime_contact",
-            "Sparse": "F5_regime_sparse",
+            "Noise": "F5_regime_noise",
         }
         regime_means = {}
         for regime, fam in regime_to_family.items():
-            sids = [c["id"] for c in HIDDEN_SESSIONS if c["regime"] == regime]
+            sids = [c["id"] for c in HIDDEN_SESSIONS]
             if all(sid in session_metrics for sid in sids):
                 rm = {
-                    k: float(np.mean([session_metrics[sid][k] for sid in sids]))
-                    for k in ("Current", "Direction", "Transport", "Peak", "Field")
+                    k: float(np.mean([session_metrics[sid]["by_stress"][regime][k] for sid in sids]))
+                    for k in ("Current", "Quiet", "Transport", "Peak", "Burst")
                 }
                 regime_means[regime] = rm
                 for k, ceil in CEILINGS[regime].items():
@@ -648,6 +675,7 @@ def main():
             "families": families,
             "cases": cases,
             "summary": {
+                "grader_wall_sec": round(time.monotonic() - started, 3),
                 "regimes": regime_means,
                 "pooled": pooled_means,
                 "sessions": session_metrics,

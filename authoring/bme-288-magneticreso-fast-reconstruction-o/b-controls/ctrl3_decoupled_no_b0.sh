@@ -50,7 +50,12 @@ def calibrate(scan):
     w_diag = (np.abs(scout) ** 2 + 0.015 * (s_max ** 2) * (np.abs(scout) > 0.1 * s_max)) / (nro * nro)
     sigma2 = float(scan["sigma"]) ** 2
     targets = scan["targets"].astype(np.float64)
-    vox = np.arange(nro * nro)
+    vox = np.where(np.abs(scout) > 0.05 * s_max)[0]
+    if len(vox) < 64:
+        vox = np.arange(nro * nro)
+    w_sub = w_diag[vox]
+    xy_sub = xy[vox]
+    scout_sub = scout[vox]
     bank = np.zeros((nro, nshots, n_coil, num_inputs, n_coil), dtype=np.complex128)
     for l_idx in range(nshots):
         for i_idx in range(nro):
@@ -60,15 +65,15 @@ def calibrate(scan):
             s_mat, t_mat = data.pairs(l_idx, i_idx, vox, field)
             first_idx = [int(np.where(inv == u)[0][0]) for u in range(u_cnt)]
             s_u = s_mat[:, first_idx, :].reshape(len(vox), u_cnt * n_coil)
-            u_vec = scout * np.exp(-2j * np.pi * (xy @ targets[i_idx, l_idx])) / float(nro)
+            u_vec = scout_sub * np.exp(-2j * np.pi * (xy_sub @ targets[i_idx, l_idx])) / float(nro)
             s_c = u_vec @ s_u
             t_c = u_vec @ t_mat
             g_mat = (
-                0.25 * (s_u.conj().T @ (s_u * w_diag[:, None]))
+                0.25 * (s_u.conj().T @ (s_u * w_sub[:, None]))
                 + np.outer(s_c.conj(), s_c)
                 + 1.6 * sigma2 * np.eye(u_cnt * n_coil)
             )
-            rhs = 0.25 * ((s_u * w_diag[:, None]).conj().T @ t_mat) + np.outer(s_c.conj(), t_c)
+            rhs = 0.25 * ((s_u * w_sub[:, None]).conj().T @ t_mat) + np.outer(s_c.conj(), t_c)
             b_u = np.linalg.solve(g_mat, rhs).T.reshape(n_coil, u_cnt, n_coil)
             counts = np.bincount(inv)
             for j_idx in range(num_inputs):

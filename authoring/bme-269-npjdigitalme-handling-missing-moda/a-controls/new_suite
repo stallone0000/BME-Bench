@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+t=$(realpath "../../../tasks/$(basename "$(realpath ..)")")
+mkdir "$1"
+cp "$t"/tests/* "$1"/
+python3 - "$1" <<'PY'
+import re,secrets,sys
+from pathlib import Path
+p=Path(sys.argv[1])/'regimes.py'
+s=re.sub(r'seed_base=\d+',lambda m:'seed_base='+str(secrets.randbits(52)),p.read_text())
+p.write_text(s)
+print(re.findall(r'seed_base=(\d+)',s))
+PY

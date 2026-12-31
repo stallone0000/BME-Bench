@@ -1,23 +1,25 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")"
 id=bme-286-physicsinmed-semi-supervised-learn
 t=$(realpath ../../tasks/$id)
 mode=$1
-shift
+tag=${2:-$mode}
+seed=${3:-dev}
 script=/controls/$mode/run
 if [ "$mode" = oracle ]; then script=/solution/solve.sh; fi
-docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --memory-swap=3g --name "sql-286-$mode-$$" -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$PWD/a-controls:/controls:ro" bmebench-a-$id:dev bash -ec '
+name="sql-286-r1-$mode-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM
+mkdir -p "r1/$tag"
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=4g --memory-swap=4g --name "$name" -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$PWD/a-controls:/controls:ro" -v "$PWD/r1/$tag:/logs/verifier" bmebench-a-$id:r1 bash -ec '
 bash "$1"
-shift
-for suite in "$@"; do
-  if [ "$suite" = ablate ]; then
-    python3 -IB /controls/teacher_only.py
-  elif [ "$suite" = dev ]; then
-    bash /tests/test.sh
-    echo reward "$(cat /logs/verifier/reward.txt)"
-  else
-    python3 -IB -c "import sys;sys.path.insert(0,\"/tests\");import grade;print(\"reward\",int(grade.run($suite)))"
-  fi
-  cat /sys/fs/cgroup/memory.peak
-done' bash "$script" "$@"
+case "$1" in /controls/physics/run|/controls/ablation/run|/controls/compound/run) exit 0 ;; esac
+sha256sum data_load.py model_load.py
+if [ "$2" = dev ]; then
+  bash /tests/test.sh
+else
+  python3 -IB -c "import sys;sys.path.insert(0,\"/tests\");import verifier_core as v;v.SUITE=int(sys.argv[1]);v.main()" "$2"
+fi
+echo seed "$2" reward "$(cat /logs/verifier/reward.txt)"
+cat /sys/fs/cgroup/memory.peak' bash "$script" "$seed" | tee "r1/$tag/run.log"

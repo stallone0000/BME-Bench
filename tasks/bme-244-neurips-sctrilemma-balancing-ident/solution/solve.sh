@@ -28,6 +28,13 @@ cat >> panel/vae.py <<'PY'
             return y
 
         initial_gain = gain
+        def power32(x):
+            x = x*x
+            x = x*x
+            x = x*x
+            x = x*x
+            return x*x
+
         def recover(prior_width):
             gain = initial_gain.copy()
             mult = 2. if prior_width else 1.
@@ -42,9 +49,9 @@ cat >> panel/vae.py <<'PY'
             r = residual - residual.mean(0)
             pc = r@np.linalg.eigh(r.T@r)[1][:,-2:]
             best = np.inf
-            for _ in range(10):
+            for _ in range(5):
                 centers = pc[rng.choice(n,4,replace=False)]
-                for _ in range(15):
+                for _ in range(10):
                     dist = ((pc[:,None]-centers)**2).sum(2)
                     z = dist.argmin(1)
                     hot = np.eye(4)[z]
@@ -105,7 +112,7 @@ cat >> panel/vae.py <<'PY'
                     phi = 32.
                     for _ in range(2):
                         erased = np.where(x==0, 1/(1+(1-frac)/frac *
-                                               (1+mu/phi)**(-phi)),0)
+                                               1/power32(1+mu/phi)),0)
                         if update:
                             frac = np.clip(erased.mean(),.02,.25)
                         mu = prob*depth/(1-(erased*prob).sum(1,keepdims=True))
@@ -117,7 +124,7 @@ cat >> panel/vae.py <<'PY'
                     score -= info*(score.sum(1,keepdims=True)/mass)
                     if it==iterations-1:
                         cost = (np.log1p(mu/phi)*(phi+x)-x*np.log(mu)).sum(1)
-                        cost -= np.where(x==0, np.log1p(frac/(1-frac)*(1+mu/phi)**phi),0).sum(1)
+                        cost -= np.where(x==0, np.log1p(frac/(1-frac)*power32(1+mu/phi)),0).sum(1)
                         cost += .5*((param-prior)**2*prec).sum(1)
                         return param,p,cost
                     jac = np.empty((n,4,ng))
@@ -154,10 +161,10 @@ cat >> panel/vae.py <<'PY'
                     prob = softmax(logits + effects[4*cond+k]+local[unit+k],1)
                     mu = depth*prob
                     for _ in range(2):
-                        zi = (x==0)/(1+(1-frac)/frac*(1+mu/32)**(-32))
+                        zi = (x==0)/(1+(1-frac)/frac/power32(1+mu/32))
                         mu = depth*prob/(1-(zi*prob).sum(1,keepdims=True))
                     ll = x*np.log(mu)-(32+x)*np.log1p(mu/32)
-                    ll += (x==0)*np.log1p(frac/(1-frac)*(1+mu/32)**32)
+                    ll += (x==0)*np.log1p(frac/(1-frac)*power32(1+mu/32))
                     costs.append(-ll.sum(1))
                 group = 4*cond + np.argmin(costs,axis=0)
                 offset = effects[group]+local[unit+group%4]
@@ -168,11 +175,11 @@ cat >> panel/vae.py <<'PY'
             prior[:,3] = .56*track+.44*(aggregate(track[:,None])[:,0]/(n/B))[block]
             dominant = np.bincount(rank[:,0],minlength=6).argmax()
             initial = np.where((rank[:,:prior_width+1]==dominant).any(1),dominant,rank[:,0])
-            a,p,_ = fit(initial,prior.copy(),prior,9,True)
+            a,p,_ = fit(initial,prior.copy(),prior,6,True)
             reassign(p,a)
             rank = starts()
             initial = np.where((rank[:,:prior_width+1]==dominant).any(1),dominant,rank[:,0])
-            a,p,_ = fit(initial,prior.copy(),prior,7,True)
+            a,p,_ = fit(initial,prior.copy(),prior,6,True)
             reassign(p,a)
             groups = block//2
             freq = aggregate(np.ones((n,1)),groups,B//2)
@@ -185,8 +192,8 @@ cat >> panel/vae.py <<'PY'
             candidates = starts()
             best = np.full(n,np.inf)
             label = candidates[:,0].copy()
-            for j in range(4):
-                t,pred,err = fit(candidates[:,j],prior.copy(),prior,7,False)
+            for j in range(3):
+                t,pred,err = fit(candidates[:,j],prior.copy(),prior,5,False)
                 err -= 1.3*log_prior[rows,candidates[:,j]] + (2 if prior_width else 0)*(candidates[:,j]==dominant)
                 costs.append(err)
                 take = err < best
@@ -194,7 +201,7 @@ cat >> panel/vae.py <<'PY'
             prior[:,:3] = (aggregate(a[:,:3],groups,B//2)/(freq+4))[groups]
             for _ in range(2):
                 mult = 1.
-                a,p,_ = fit(label,a,prior,8,True)
+                a,p,_ = fit(label,a,prior,6,True)
                 reassign(p,a)
                 prior[:,:3] = (aggregate(a[:,:3],groups,B//2)/(freq+4))[groups]
                 prior[:,3] = .80*track+.20*(aggregate(a[:,3:4])[:,0]/(n/B))[block]
@@ -203,7 +210,7 @@ cat >> panel/vae.py <<'PY'
             hypotheses, costs = [], []
             for j in np.argsort(np.stack(previous,1),axis=1)[:,:2].T:
                 ids = candidates[rows,j]
-                _,pred,err = fit(ids,prior.copy(),prior,6,False)
+                _,pred,err = fit(ids,prior.copy(),prior,5,False)
                 hypotheses.append(pred)
                 costs.append(err-1.2*log_prior[rows,ids])
             # Account for uncertain lineage calls near the decision surface.
@@ -214,10 +221,10 @@ cat >> panel/vae.py <<'PY'
             prob = softmax(np.log((1-f)*p+f*soup)+gain[block]+offset+a[:,3:4]*axis,1)
             mu = depth*prob
             for _ in range(2):
-                zi = (x==0)/(1+11*(1+mu/32)**(-32))
+                zi = (x==0)/(1+11/power32(1+mu/32))
                 mu = depth*prob/(1-(zi*prob).sum(1,keepdims=True))
             ll = x*np.log(mu)-(32+x)*np.log1p(mu/32)
-            ll += (x==0)*np.log1p((1+mu/32)**32/11)
+            ll += (x==0)*np.log1p(power32(1+mu/32)/11)
             saturated = x*np.log(x.clip(1))-(32+x)*np.log1p(x/32)
             value = float((saturated-ll).mean())
             return value,p,np.bincount(label,minlength=6).max()/n
@@ -244,7 +251,7 @@ cat >> panel/vae.py <<'PY'
         best_loss = torch.full((n,),torch.inf)
         best_h = torch.zeros_like(h)
         with torch.enable_grad():
-            for i,rate in enumerate([.038,.034,.026,.018,.011,0.]):
+            for i,rate in enumerate([.039,.032,.022,.012,0.]):
                 h.requires_grad_()
                 q = readout(self, z0+h)[1]
                 loss = (q.sqrt()-target.sqrt()).square().sum(1)

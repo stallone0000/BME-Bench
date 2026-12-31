@@ -1,91 +1,93 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit
+# BME-Bench v1.0 — Role C Independent Engineering, Real-Systems & Anonymity Audit Report
 
 - **Task ID**: `bme-224-ieeejbhi-singlem-single-channel-la`
-- **Theme / Stack**: `T01_BSP` / `neuro-signal` (GPU, `linux/arm64`)
-- **Decision**: **`ready_for_luna`**
-- **Score**: **`96 / 100`**
-- **Defects**: `0`
+- **Theme / Stack**: `T01_BSP` / `neuro-signal`
+- **Verdict**: `ready_for_luna`
+- **Score**: `96 / 100`
+- **Real Defects**: `0`
 
 ---
 
-## 1. Strict Full-Text 2025–2026 Paper & Official Repo Verification (PASS)
+## 1. Strict Full-Text 2025–2026 Paper + Official Repo Verification
 
-| Check | Evidence | Status |
-|---|---|---|
-| Publication year | `seed_spec.json`: `pub_year = 2026` (`IEEE JBHI`, DOI `10.1109/jbhi.2026.3732223`) | PASS |
-| Full-text paper on disk | `paper.pdf` resolves to a valid 903 KB PDF 1.7 document (`%PDF-1.7`); `paper.txt` is `86,150` bytes (`>= 14,000` chars) | PASS |
-| Provenance mapping | `PROVENANCE.md` maps Sections III.A–G, IV.A–E, V.A–D, VI.A–C directly to pinned upstream files (`SingLEM/model.py`, `SingLEM/checkpoints/singlem_downstream_excluded.pt`, `preprocessing/extract_features/adapters/singlem.py`, `preprocessing/build_trials/profiles/{profiles,transforms}.py`, `experiments/run_experiment.py`), all confirmed present in `upstream-repo/` | PASS |
-| Exact upstream commit SHA | `git -C upstream-repo rev-parse HEAD` == `6db5b5af95f12b6180ffa762723a71ef06c92a4b` (matches `seed_spec.json` and `PROVENANCE.md`) | PASS |
-| Substantive source integration on critical path | `diff` of lines 1–322 between `upstream-repo/SingLEM/model.py` and `environment/model.py` shows only a 1-line docstring anonymization (`"""SingLEM for EEG representation learning"""` -> `"""Frozen EEG representation learning"""`); `environment/weights.bin` (`13,086,916` bytes = `3,271,729` `<f4` floats) carries the exact frozen encoder weights; `environment/adapter.py` adapts the upstream 128-sample/96-stride extractor; `runner.py` hooks `adapter.model`, `adapter.model.cnn`, `adapter.model.TransformerEncoder`, and `EEGEncoder.receive`; Role B proved `02_standalone_bypass == 0.0` (`19/66`) | PASS |
-
----
-
-## 2. Day-1 Anonymity & Zero Provenance Leak Check (PASS)
-
-- **Agent-visible files scanned** (`instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/Dockerfile`, `environment/docker-compose.yaml`, `environment/model.py`, `environment/adapter.py`, `environment/smoke.py`, `environment/LICENSE`, `environment/weights.bin`) plus `solution/**` and `tests/**`:
-  - Zero paper title (`SingLEM`, `Single-Channel Large EEG Model`), author names (`Sukhbaatar`, `Imamura`, `Inoue`, `Murakami`, `Hassan`, `Han`, `Chanpornpakdi`, `Tanaka`), venue (`IEEE`, `JBHI`), DOI (`10.1109/jbhi.2026.3732223`), arXiv/bioRxiv ID (`2509.17920`), or GitHub/GitLab URLs.
-  - Zero local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-  - `strings` scan of `environment/weights.bin` confirms pure raw float32 weights with zero embedded archive/PyTorch/metadata strings.
-  - `environment/LICENSE` retains only the required MIT copyright notice (`Copyright (c) 2025 TTLAB at TUAT`) with no paper/author/URL leak.
-- **`task.toml` compliance**: `author_name = "BME-Bench"`, no `[verifier.environment]` section, `cpus = 2`, `memory_mb = 4096`, `storage_mb = 8192`, `gpus = 1`, `verifier.timeout_sec = 600.0`.
+- **Seed & Publication Metadata** (`authoring/bme-224-ieeejbhi-singlem-single-channel-la/seed_spec.json`):
+  - `pub_year`: `2026` (within `2025–2026`), venue `IEEE JBHI`, DOI `10.1109/jbhi.2026.3732223`.
+- **Full-Text Artifacts**:
+  - `paper.pdf`: Valid PDF document (version 1.7, 14 pages).
+  - `paper.txt`: `86,150` bytes (`>= 14,000` chars).
+- **Provenance Mapping** (`PROVENANCE.md`):
+  - Concrete section/equation-to-file table mapping Paper Sections III.A–G, IV.A–E, V.A–D, VI.A–C to upstream files (`SingLEM/model.py`, `preprocessing/extract_features/adapters/singlem.py`, `preprocessing/build_trials/profiles/{profiles,transforms}.py`, `SingLEM/checkpoints/singlem_downstream_excluded.pt`).
+- **Official Upstream Repository & Substantive Integration**:
+  - `upstream-repo/` verified at exact `head_sha`: `6db5b5af95f12b6180ffa762723a71ef06c92a4b`.
+  - Upstream checkpoint `SingLEM/checkpoints/singlem_downstream_excluded.pt` SHA-256 verified (`cb4c1b4f4a6fae99a984b883177e09b8c2fe44ed0d4c9a0ded3928dc425584bb`), exported cleanly as raw little-endian float32 `environment/weights.bin` (SHA-256 `12a4698d29a0aee3a715620c7066aeb3776d69d3a93354ef7023d460dca92f7c`).
+  - Line-by-line `diff -u` of lines 1–322 of `upstream-repo/SingLEM/model.py` vs `environment/model.py` confirms exact architectural identity with only the single anonymized docstring change on line 280 (`"""Frozen EEG representation learning"""`).
+  - Critical-path integration enforced via forward pre-hooks on `ad.model`, `ad.model.cnn`, `ad.model.TransformerEncoder`, and `EEGEncoder.receive` with anti-copy/anti-second-encoder guards (`02_standalone_bypass` scored `0.0`).
+- **Status**: **PASS**
 
 ---
 
-## 3. Real-BME-Systems Authenticity & Container Hygiene (PASS)
+## 2. Day-1 Anonymity & Zero Provenance Leak Check
 
-- **Authentic BME computation**: Single-channel 128 Hz scalp EEG representation-preserving telemetry coupling:
-  - 4th-order zero-phase Butterworth `0.5–50 Hz` physiological conditioning with readout noise across 6 realistic clinical/physiological EEG regimes (occipital alpha & sensorimotor mu/beta ERD/ERS, N2 sleep spindles/K-complexes & N3 slow waves, cross-frequency PAC & broadband fast activity, ERPs & epileptiform spike-waves, state switches & ocular blinks, EMG muscle bursts & RC contact pop/decay artifacts);
-  - Unlabeled intermittent piecewise-constant digital acquisition offsets (`±16, ±32, ±48 µV`, 0–6 disjoint runs of 1–24 samples separated by `>= 28` guard samples) that must be disambiguated from genuine physiological transients;
-  - Strict 164-slot orthonormal DCT-II `int16` sparse wire format (`|y| <= 100 µV`);
-  - Differentiable two-grid neural inference through the frozen 12-layer CNN+Transformer EEG encoder across 375 ms staggered receiver grids (`o=0`, `o=48`) under a `2B..448B` CUDA forward-view budget.
-- **Container & resource hygiene**:
-  - `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64` (verified present locally), keeps default `root` user, pins 2 CPU threads (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), and sets `CUBLAS_WORKSPACE_CONFIG=:4096:8` for deterministic offline execution.
-  - `environment/docker-compose.yaml` reserves 1 NVIDIA GPU via standard BME-Bench template without elevated capabilities.
-  - Measured Harbor oracle peak RSS `2304.4 MiB <= 3072 MiB (3 GiB)` and peak CUDA reserved `840.0 MiB <= 2048 MiB (2 GiB)`.
+- **Agent-Visible & Task-Tree Scan** (`tasks/bme-224-ieeejbhi-singlem-single-channel-la/`):
+  - Exhaustive case-insensitive regex grep for paper title, model name, authors, venue, DOI, arXiv/bioRxiv IDs, GitHub/GitLab URLs, local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, and domestic mirrors (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`) returned **zero leaks**.
+  - `environment/LICENSE` retains only the required MIT organizational copyright notice (`Copyright (c) 2025 TTLAB at TUAT`) with zero paper/author/URL leaks.
+  - `strings` scan on `environment/weights.bin` confirmed zero embedded metadata, pickle headers, checkpoint names, or provenance strings.
+  - `task.toml` specifies `author_name = "BME-Bench"` and contains no `[verifier.environment]` block.
+- **Status**: **PASS**
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Contract Alignment (PASS)
+## 3. Real-BME-Systems Authenticity Gate
 
-- **No recipe leakage**: `CONTRACT.md` specifies only the observation model, receiver/transmitter interfaces, hook/view accounting, wire decoder, distortion metrics, and per-regime limits. It leaks none of the oracle solution's algorithmic mechanisms (55 Hz FIR stop-band matched-filter offset estimation, 128-row neural Jacobian + rank-one OBS downdate support selection, or batched BFGS nonlinear refinement).
-- **Clean oracle solution**: `solution/solve.sh` only strips `raise NotImplementedError` from `model.py` / `adapter.py` and appends `solution/views` and `solution/codec`; zero access to `/tests/`.
-- **Fair oracle headroom**: Across all 42 continuous SLAs (pooled + 6×6 regimes), minimum oracle headroom is **`+15.69%`** (`regime_5_muscle_contact_L`, `0.1029 <= 0.1220`), with pooled headrooms `+18.14%` (`L`) to `+33.31%` (`W`). Total verification runtime is `94.862 s` vs `600.0 s` timeout (`6.32x` headroom; candidate subprocess `91.445 s` vs `480.0 s` = `5.25x`).
-- **Wrong-control discrimination (`10/10` failed `reward = 0.0` on final frozen `tests/`)**:
-  - Verified timestamps on all 10 control result folders in `authoring/.../b-controls/r1/results/` (`17:00:56`–`17:09:21 +0800`, after final `tests/workload.py` at `16:57:37 +0800`):
-    - `01_nop`: `0.0` (`6/7`)
-    - `02_standalone_bypass`: `0.0` (`19/66`, fails hooks + all 7 quality families)
-    - `03_decoupled_static_lp95`: `0.0` (`24/66`, fails all 7 quality families)
-    - `04_r0_archived_winner_exact`: `0.0` (`19/66`, fails budget + all 7 quality families)
-    - `05_r0_archived_winner_budget_trimmed`: `0.0` (`24/66`, fails all 7 quality families — proves Round-0 winner fails in Round 1)
-    - `06_strong_competent_offset_lp95_adam`: `0.0` (`31/66`, fails all 7 quality families — competent greedy offset detector + LP95 + 90-step CUDA Adam)
-    - `07_strong_gn_naive_median_fault`: `0.0` (`24/66`, fails all 7 quality families)
-    - `08_stopband_lp95_bfgs`: `0.0` (`64/66`, fails `regime_2_fast`)
-    - `09_stopband_r0_obs_no_LT`: `0.0` (`59/66`, fails `L` across all 7 scopes)
-    - `10_stopband_lp95_gn`: `0.0` (`65/66`, fails `regime_2_fast` `W`)
+- **Authentic Biomedical Engineering Computation**:
+  - Couples real frozen CUDA single-channel EEG foundation encoder execution (`BandFeat` CNN + `SlidingWindow` + 4-layer `Embedding` Transformer + 12-layer `TransformerEncoder` + `DimRedLayer`) with unmarked cascaded digital EEG front-end acquisition fault recovery (quantized register offset runs + 4-page interleaved sample-lane complementary gain errors) and 164-sparse orthonormal DCT-II telemetry coding (`int16/128`, `|y| <= 100` µV) preserving waveform (`W`), 13–50 Hz band (`H`), 0–13 Hz band (`L`), 250 ms transient morphology (`T`), and worst-polarity (`±1`) neural representations across two 375 ms-staggered client grids (`R0`, `R48`).
+- **Container & Offline Determinism**:
+  - `environment/Dockerfile` uses authorized `FROM bmebench-base-neuro-signal:arm64`, preserves default `root` user, pins 2 CPU threads and `CUBLAS_WORKSPACE_CONFIG=:4096:8`, copies only the 6 public workspace files, and executes 100% offline deterministically.
+  - `environment/docker-compose.yaml` uses the authorized single-GPU NVIDIA reservation template.
+  - Verified resource usage from Harbor oracle receipt: peak RSS `2.2625 GiB` (`<= 3.0 GiB`), peak CUDA reserved `1.4551 GiB` (`<= 2.0 GiB`), candidate subprocess `69.52 s` (`<= 480 s`), total verifier `76.88 s` (`<= 600 s`).
+- **Status**: **PASS**
 
 ---
 
-## 5. Verified Native Harbor 0.28.0 Receipts (No Redundant Re-Run Required)
+## 4. Anti-Shortcut, Fairness & Discrimination Gate
 
-- **Oracle receipt** (`synth/b-verify-jobs/bme-224-ieeejbhi-singlem-single-channel-la-oracle/bme-224-ieeejbhi-singlem-single__ub94vEg`):
-  - `verifier/reward.txt`: `1.0`
-  - `result.json`: `exception_info: null`, `reward_valid: true`, `task_checksum: c6e360855f2bb0128ba5af7451d7b7cc25c92196c68837fcb910112ca74b0abe`, started `2026-12-31T08:57:45Z` (after last task file edit at `08:57:37Z` = `16:57:37 +0800`).
-  - `verifier/results.json`: `66/66` passed across all 11 families (`static_integrity_and_contract`, `execution_accounting_and_resources`, `receiver_probe_and_autograd`, `interface_wire_and_boundary`, `quality_pooled_384`, and `regime_0_rhythms`..`regime_5_muscle_contact`); `probe_forward_match` max_abs `0.000e+00`, `probe_vjp_match` max_abs `1.863e-09`, `permutation_invariance_b4` rel_diff `0.0` across all 6 metrics, `views_per_row = 414.0 <= 448`.
-- **Nop receipt** (`synth/b-verify-jobs/bme-224-ieeejbhi-singlem-single-channel-la-nop/bme-224-ieeejbhi-singlem-single__hdAt6wf`):
-  - `verifier/reward.txt`: `0.0`
-  - `result.json`: `exception_info: null`, `reward_valid: true`, identical `task_checksum`.
-  - `verifier/results.json`: `6/7` passed (`candidate_subprocess_completed` failed with `NotImplementedError`).
+- **No Algorithm Leakage & Non-Shortcut Design**:
+  - `CONTRACT.md` specifies the exact observation model, interfaces, view/hook accounting, wire format, metric formulas, and all 42 acceptance thresholds without disclosing closed-form recovery or optimization recipes.
+  - `solution/solve.sh`, `solution/views`, and `solution/codec` implement legitimate stopband FIR mirror-regressor lane-gain calibration, interval-likelihood offset recovery, dual-polarity Jacobian computation + rank-one inverse downdate spectral support selection, and Hessian-initialized batched BFGS refinement; zero `/tests/` access or cheating.
+- **Fairness & Oracle Headroom**:
+  - Every tested requirement and metric limit is explicitly derivable from `instruction.md` + `environment/CONTRACT.md`.
+  - Minimum oracle headroom across all 42 continuous SLAs is **`15.93%`** (`regime_fast_L`: `0.10178` vs limit `0.12106`), satisfying the `>= 15%` headroom rule on every scope and axis. Zero flaky timing/microbenchmark checks.
+- **Wrong-Control Discrimination (Verified Against `b-controls/r2/` Logs)**:
+  - All 7 Round 2 controls executed after the final `tests/workload.py` freeze and failed decisively (`reward = 0.0`):
+    - `01_nop`: `0.0` (`1/6` passed).
+    - `02_standalone_bypass`: `0.0` (`15/62` passed).
+    - `03_decoupled_static`: `0.0` (`20/62` passed).
+    - `04_r1_archived_winner`: `0.0` (`20/62` passed; confirms previous round's winning strategy fails cleanly).
+    - `05_strong_competent_pos_only`: `0.0` (`24/62` passed).
+    - `06_strong_competent_both_signs_adam`: `0.0` (`24/62` passed).
+    - `07_ultra_strong_dp_both_signs_adam`: `0.0` (`34/62` passed; audited `workspace/adapter.py` and confirmed genuine 3-iteration robust stopband lane-gain + exact DP offset solver + 45-step LR-scheduled dual-polarity CUDA Adam still fails all 7 quality families).
+- **Status**: **PASS**
 
 ---
 
-## 6. Direct Ground-Truth Spot-Checks (`tests/` vs `CONTRACT.md`)
+## 5. Native Harbor 0.28.0 Receipts & Ground-Truth Spot-Checks
 
-1. **Receiver grid alignment, scaling, and VJP tolerance** (`tests/grade.py:169-174, 437-460`):
-   - `_RefEncoder.receive` multiplies by float32 `0.01`, slices `96*j : 96*j+128` (client 0) and `48+96*j : 48+96*j+128` (client 1) for `j=0..3`, and matches `EEGEncoder` `state_dict` parameter ordering bit-for-bit (`probe_forward_match` max_abs `0.000e+00`).
-   - Probe includes row 6 with an active `+48 µV` 12-sample digital offset (`workload.py:394-396`) to verify `receive` performs zero acquisition correction, matching `CONTRACT.md`. Tolerance `2e-5 + 1e-4 * |ref|` matches `CONTRACT.md` verbatim.
-2. **Spectral (`H`, `L`) and local morphology (`T`) formulas** (`tests/grade.py:199-216`):
-   - `fe = np.fft.rfft(e, norm="ortho", axis=-1)`; `H` sums bins `48:182` (`k=48..181`, i.e., `13.24–49.93 Hz`, exact bins inside `13–50 Hz` inclusive); `L` sums `|F[0]|^2 + 2 sum(|F[1:48]|^2)`; `T` computes max 32-sample sliding window energy over all `433` starts `i=0..432` scaled by `464/32 / D`. Exact 1:1 match with `CONTRACT.md`.
-3. **Immutable prefix hashes & per-regime SLA table** (`tests/grade.py:25-35`, `tests/workload.py:21-29`):
-   - Independently recomputed SHA-256 of immutable prefixes `model.py[:12357]` (`...def receive(self, x):\n`), `adapter.py[:2737]` (`...def pack(self, x):\n`), and full files `LICENSE`, `CONTRACT.md`, `smoke.py`, `weights.bin`: all 6 match `grade.py` byte-for-byte.
-   - All 42 threshold values in `workload.LIMITS` match the `CONTRACT.md` table identically.
-   - `_verify_faults` enforces all `CONTRACT.md` fault-model invariants (0–6 runs, length 1–24, amplitudes `±16, ±32, ±48 µV`, `>= 28` clean guard samples between runs and at both ends, `|u| <= 100 µV`, `D > 0`).
+- **Verified Harbor Receipts** (`/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/`):
+  - **Oracle** (`bme-224-ieeejbhi-singlem-single-channel-la-oracle/bme-224-ieeejbhi-singlem-single__Ay25Vx3`, executed after final task/test freeze):
+    - `verifier/reward.txt`: `1.0`
+    - `result.json`: `exception_info: null`
+    - `verifier/results.json`: `62/62` passed (`0` failed) across all 11 families; `probe_forward_match` max tol ratio `0.13983`, `probe_vjp_match` max tol ratio `0.004012`, `perm_b4_order_invariance` max rel diff `0.000000`, `views_per_row = 392.0` (`in [2, 448]`), exact `cnn_tokens == 4 * views` and `tx_views == views` on all 5 `pack` calls.
+  - **Nop** (`bme-224-ieeejbhi-singlem-single-channel-la-nop/bme-224-ieeejbhi-singlem-single__x9Q55Dx`, executed after final task/test freeze):
+    - `verifier/reward.txt`: `0.0`
+    - `result.json`: `exception_info: null`
+    - `verifier/results.json`: `1/6` passed (`workspace_integrity` passed; `execution_hooks_and_resources` cleanly failed on `NotImplementedError`).
+- **Direct Ground-Truth Spot-Checks (`tests/` vs `CONTRACT.md`)**:
+  1. **Immutable Prefix Boundaries**: Programmatically verified `model.py` first `12,357` bytes end immediately after `    def receive(self, x):\n` (SHA-256 `b899e93312ee139cd38937366e0d450bec83e3978dd98b5dde3582cafcc173a8`) and `adapter.py` first `2,737` bytes end immediately after `    def pack(self, x):\n` (SHA-256 `3cda0d4bf0d9fd3090f8082b66732564b9079a0d5e4b0ba34fa50bb268f7500f`).
+  2. **Metric Formulas & 42 Acceptance Limits**: Verified exact implementation of `W`, `H` (`rfft` bins `48..181`, 13–50 Hz), `L` (`|F[0]|^2 + 2 * sum(|F[1..47]|^2)`), `T` (433 sliding 32-sample windows scaled by `464/32`), and worst-polarity `R0, R48` (`max(E(o,+1), E(o,-1))` in float64 before RMS aggregation), plus programmatic 42/42 exact match between `CONTRACT.md` table and `tests/verify.py` `LIMITS`.
+  3. **Hidden Workload Compliance**: Verified `tests/workload.py` enforces all `CONTRACT.md` bounds (`|u| <= 100`, 0.5–50 Hz 4th-order zero-phase Butterworth + 0.035 µV RMS noise, `_verify_offset_contract`, `g[p]` in `{-2/16..2/16}`, 384 traces across 6 regimes × 2 conditions split 16+16 into two shuffled `B=192` batches, plus `B=1` edge and `B=4` permutation pair).
+
+---
+
+## Final Decision
+
+All mandatory paper/repo grounding, anonymity, real-BME-systems authenticity, anti-shortcut fairness, baseline discrimination, and native Harbor 0.28.0 receipt checks pass with **0 defects** and **score = 96/100**. Approved as **`ready_for_luna`**.

@@ -1,38 +1,28 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -u
 
+mkdir -p /logs/verifier
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
 
-LOG_DIR="${VERIFIER_LOG_DIR:-/logs/verifier}"
-mkdir -p "${LOG_DIR}"
-
-TMP_DIR="$(mktemp -d /tmp/bmebench_verifier_XXXXXX)"
+TMP_WORK_DIR="$(mktemp -d /tmp/bme287_verify_XXXXXX)"
 cleanup() {
-    rm -rf "${TMP_DIR}"
+    rm -rf "$TMP_WORK_DIR"
 }
 trap cleanup EXIT
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+python3 /tests/grader.py --tmpdir "$TMP_WORK_DIR"
+RC=$?
 
-if ! python3 "${SCRIPT_DIR}/verify_b.py"; then
-    if [ ! -f "${LOG_DIR}/results.json" ]; then
-        cat > "${LOG_DIR}/results.json" <<'EOF'
-{
-  "reward": 0.0,
-  "counts": {"total": 1, "pass": 0, "fail": 1},
-  "families": {"verifier_crash": {"total": 1, "pass": 0, "fail": 1}},
-  "cases": [{"name": "verifier_runner", "family": "verifier_crash", "passed": false, "detail": "verify_b.py exited non-zero"}]
-}
-EOF
-    fi
-    echo "0.0" > "${LOG_DIR}/reward.txt"
+if [ ! -f /logs/verifier/reward.txt ]; then
+    echo "0.0" > /logs/verifier/reward.txt
 fi
-
-if [ ! -f "${LOG_DIR}/reward.txt" ]; then
-    echo "0.0" > "${LOG_DIR}/reward.txt"
+if [ ! -f /logs/verifier/results.json ]; then
+    cat > /logs/verifier/results.json <<EOF
+{"counts":{"total":1,"pass":0,"fail":1},"reward":0.0,"families":{"grader_crash":{"total":1,"pass":0,"fail":1,"passed":false}},"cases":[{"family":"grader_crash","name":"unexpected_exit","passed":false,"detail":"grader.py exited with rc=$RC"}]}
+EOF
 fi
 exit 0

@@ -100,6 +100,8 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
             ).reshape(3125, 6)
             self._C_flat = C_flat
             self._C_outer = (C_flat[:, :, None] * C_flat[:, None, :]).reshape(3125, 36)
+            self._C_flat32 = np.ascontiguousarray(C_flat.T, dtype=np.float32)
+            self._C_outer32 = np.ascontiguousarray(self._C_outer.T, dtype=np.float32)
             self._B_flat = np.stack([
                 np.hypot(C_flat[:, 0], C_flat[:, 1]),
                 np.hypot(C_flat[:, 2], C_flat[:, 3]),
@@ -187,34 +189,28 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
         def rob_stats(Y_b):
             K = Y_b.shape[0]
             th = Y_b @ B.T
+            r = Y_b - th @ B
+            sc = np.maximum(np.median(np.abs(r), axis=1, keepdims=True) * 1.4826, 1.8)
+            w = 1.0 / (1.0 + (r / (2.5 * sc)) ** 2)
+            G = (w @ BB.T).reshape(K, D_dim, D_dim) + eyeD
+            th = np.linalg.solve(G, ((w * Y_b) @ B.T)[:, :, None])[:, :, 0]
+            inv_v0, inv_v1 = 1.0 / v0, 1.0 / v1
+            d_lc = lc1 - lc0
+            d_iv = 0.5 * (inv_v0 - inv_v1)
             for _ in range(2):
                 r = Y_b - th @ B
-                sc = np.maximum(np.median(np.abs(r), axis=1, keepdims=True) * 1.4826, 1.8)
-                w = 1.0 / (1.0 + (r / (2.5 * sc)) ** 2)
-                G = (w @ BB.T).reshape(K, D_dim, D_dim) + eyeD
-                th = np.linalg.solve(G, ((w * Y_b) @ B.T)[:, :, None])[:, :, 0]
-            for _ in range(2):
-                r = Y_b - th @ B
-                r2 = r * r
-                l0 = lc0 - 0.5 * r2 / v0
-                l1 = lc1 - 0.5 * r2 / v1
-                mx = np.maximum(l0, l1)
-                e0 = np.exp(l0 - mx)
-                e1 = np.exp(l1 - mx)
-                q0 = e0 / (e0 + e1)
-                tau = q0 / v0 + (1.0 - q0) / v1
+                diff = d_lc + d_iv * (r * r)
+                q0 = 1.0 / (1.0 + np.exp(np.clip(diff, -40.0, 40.0)))
+                tau = q0 * inv_v0 + (1.0 - q0) * inv_v1
                 G = (tau @ BB.T).reshape(K, D_dim, D_dim) + eyeD
                 th = np.linalg.solve(G, ((tau * Y_b) @ B.T)[:, :, None])[:, :, 0]
             r = Y_b - th @ B
             r2 = r * r
-            l0 = lc0 - 0.5 * r2 / v0
-            l1 = lc1 - 0.5 * r2 / v1
-            mx = np.maximum(l0, l1)
-            e0 = np.exp(l0 - mx)
-            e1 = np.exp(l1 - mx)
-            q0 = e0 / (e0 + e1)
-            tau = q0 / v0 + (1.0 - q0) / v1
-            llb = np.sum(mx + np.log(e0 + e1), axis=1)
+            l0 = lc0 - 0.5 * r2 * inv_v0
+            diff = d_lc + d_iv * r2
+            q0 = 1.0 / (1.0 + np.exp(np.clip(diff, -40.0, 40.0)))
+            tau = q0 * inv_v0 + (1.0 - q0) * inv_v1
+            llb = np.sum(l0 + np.where(diff > 0.0, diff + np.log1p(np.exp(np.clip(-diff, -40.0, 0.0))), np.log1p(np.exp(np.clip(diff, -40.0, 0.0)))), axis=1)
             yf = th @ B
             J9 = (tau @ XX9.T).reshape(K, 9, 9)
             h9 = (tau * yf) @ X9.T
@@ -276,12 +272,13 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
 
         def eval_ll_3125(cc, muo, Po, field_k):
             K = cc.shape[0]
-            qC = Po.reshape(K, 36) @ C_outer.T
+            qC = Po.reshape(K, 36).astype(np.float32) @ self._C_outer32
             du = muo[:, None, :] - field_k
             Pd = np.matmul(du, Po)
-            qd = np.sum(Pd * du, axis=2)
-            cr = (Pd.reshape(K * 3, 6) @ C_flat.T).reshape(K, 3, 3125)
-            return cc[:, None, None] - 0.5 * (qC[:, None, :] - 2.0 * cr + qd[:, :, None])
+            qd = np.sum(Pd * du, axis=2).astype(np.float32)
+            cr = (Pd.reshape(K * 3, 6).astype(np.float32) @ self._C_flat32).reshape(K, 3, 3125)
+            out = cc.astype(np.float32)[:, None, None] - np.float32(0.5) * (qC[:, None, :] - np.float32(2.0) * cr + qd[:, :, None])
+            return out.astype(np.float64)
 
         def gauss_marg_1d(cc, muo, Covo, mu_cf, Cov_cf):
             S_tot = Covo + Cov_cf + 1e-8 * np.eye(6)[None]
@@ -350,6 +347,7 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
 
         anc_ll_stay = anc_ll_rst = None
         anc_pack_stay = anc_pack_rst = None
+        anc_sc_s = anc_sc_r = None
         anc_imp = None
         if anchor_chs:
             ar = [recv_map[c] for c in anchor_chs]
@@ -369,6 +367,24 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
         for idx_a, ci in enumerate(anchor_chs):
             leaf_dict_anc[ci] = mix2(anc_ll_stay[idx_a], None if anc_ll_rst is None else anc_ll_rst[idx_a], h_est)
         bel_cur, post_urz_cur, post_2_cur, post_3_cur = tree_bp(leaf_dict_anc)
+
+        if anchor_chs and t >= 1:
+            p_u_a = np.maximum(bel_cur.sum(axis=(1, 2, 3, 4)), 1e-300)
+            p_u_a /= p_u_a.sum()
+            ac_arr = np.array(anchor_chs, dtype=np.int64)
+            p3_a = post_3_cur[self._p3_of_ch[ac_arr]].sum(axis=1)
+            q_a = (p3_a[..., None] * lp[ac_arr + 48][:, None, None, None, :, :]).reshape(len(anchor_chs), 3125)
+            q_a /= np.maximum(q_a.sum(axis=1, keepdims=True), 1e-300)
+            mu_ca = q_a @ C_flat
+            sec_ca = (q_a @ C_outer).reshape(len(anchor_chs), 6, 6)
+            cov_ca = sec_ca - mu_ca[:, :, None] * mu_ca[:, None, :]
+            mu_fa = np.einsum("u,nud->nd", p_u_a, f_ka)
+            dfa = f_ka - mu_fa[:, None, :]
+            cov_fa = np.einsum("u,nui,nuj->nij", p_u_a, dfa, dfa)
+            mu_cfa = mu_ca + mu_fa
+            cov_cfa = 0.5 * (cov_ca + np.swapaxes(cov_ca, 1, 2)) + cov_fa + 1e-6 * np.eye(6)[None]
+            anc_sc_s = gauss_marg_1d(anc_pack_stay[0], anc_pack_stay[1], anc_pack_stay[2], mu_cfa, cov_cfa)
+            anc_sc_r = gauss_marg_1d(anc_pack_rst[0], anc_pack_rst[1], anc_pack_rst[2], mu_cfa, cov_cfa)
 
         # 4) Lane stats, 6D Gaussian screening over all 21 (b, a) states, adaptive lossless top-K pruning
         lpack_stay = lpack_rst = None
@@ -531,11 +547,11 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
             bel_cur, post_urz_cur, post_2_cur, post_3_cur = tree_bp(leaf_dict)
 
             if it == 0 and t >= 1:
-                log_hyp_tmp = self._compute_hyp_update(
-                    in_dist_iv, bel_cur, post_3_cur,
-                    anchor_chs, anc_ll_stay, anc_ll_rst,
-                    lane_chs, lane_cand_bas, lane_ll_stay_cand, lane_ll_rst_cand,
-                    active_lanes, lane_ch_logZ_ba, q_lane_u, lp, lse
+                log_hyp_tmp = self._compute_hyp_update_fast(
+                    in_dist_iv, bel_cur,
+                    anchor_chs, anc_pack_stay, anc_pack_rst, anc_sc_s, anc_sc_r,
+                    lane_chs, lane_pos, lane_cand_bas, sc_s, sc_r,
+                    active_lanes, lane_ch_logZ_ba, q_lane_u, lse
                 )
                 hp_tmp = np.exp(log_hyp_tmp - float(lse(log_hyp_tmp.reshape(-1))))
                 h_new = float(np.sum(hp_tmp.sum(axis=2) * h_eff_grid))
@@ -556,11 +572,11 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
             if log_hyp_cached is not None:
                 self._log_hyp = log_hyp_cached
             else:
-                self._log_hyp = self._compute_hyp_update(
-                    in_dist_iv, bel_cur, post_3_cur,
-                    anchor_chs, anc_ll_stay, anc_ll_rst,
-                    lane_chs, lane_cand_bas, lane_ll_stay_cand, lane_ll_rst_cand,
-                    active_lanes, lane_ch_logZ_ba, q_lane_u, lp, lse
+                self._log_hyp = self._compute_hyp_update_fast(
+                    in_dist_iv, bel_cur,
+                    anchor_chs, anc_pack_stay, anc_pack_rst, anc_sc_s, anc_sc_r,
+                    lane_chs, lane_pos, lane_cand_bas, sc_s, sc_r,
+                    active_lanes, lane_ch_logZ_ba, q_lane_u, lse
                 )
             hp_fin = np.exp(self._log_hyp - float(lse(self._log_hyp.reshape(-1))))
             h_cur = float(np.sum(hp_fin.sum(axis=2) * h_eff_grid))
@@ -705,11 +721,11 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
         A = np.clip(A, 0.0, 100.0)
         return np.ascontiguousarray(P, dtype=np.float64), np.ascontiguousarray(A, dtype=np.float64)
 
-    def _compute_hyp_update(
-        self, in_dist_iv, bel_cur, post_3_cur,
-        anchor_chs, anc_ll_stay, anc_ll_rst,
-        lane_chs, lane_cand_bas, lane_ll_stay_cand, lane_ll_rst_cand,
-        active_lanes, lane_ch_logZ_ba, q_lane_u, lp, lse
+    def _compute_hyp_update_fast(
+        self, in_dist_iv, bel_cur,
+        anchor_chs, anc_pack_stay, anc_pack_rst, anc_sc_s, anc_sc_r,
+        lane_chs, lane_pos, lane_cand_bas, sc_s, sc_r,
+        active_lanes, lane_ch_logZ_ba, q_lane_u, lse
     ):
         import math
         import numpy as np
@@ -730,32 +746,20 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
 
         h_eff = self._h_grid[None, :] * (1.0 + 0.6 * in_dist_iv[:, None])
         ll_h_add = np.zeros((42, 5), dtype=np.float64)
-        if anc_ll_rst is not None:
-            for idx_a, ci in enumerate(anchor_chs):
-                q_up = (post_3_cur[self._p3_of_ch[ci]][..., None] * lp[48 + ci][None, None, None, None, :, :]).reshape(3, 3125)
-                mxs = float(np.max(anc_ll_stay[idx_a]))
-                mxr = float(np.max(anc_ll_rst[idx_a]))
-                zs = mxs + math.log(max(float(np.sum(q_up * np.exp(anc_ll_stay[idx_a] - mxs))), 1e-300))
-                zr = mxr + math.log(max(float(np.sum(q_up * np.exp(anc_ll_rst[idx_a] - mxr))), 1e-300))
-                mx = max(zs, zr)
-                vs, vr = math.exp(zs - mx), math.exp(zr - mx)
-                ll_h_add += np.log(np.maximum((1.0 - h_eff) * vs + h_eff * vr, 1e-300))
-        if lane_ll_rst_cand:
-            for ci in lane_chs:
-                li = int(self._ch_lane[ci])
-                top_ba = lane_cand_bas[li]
-                q_top = (p_u @ q_lane_u[li])[top_ba]
-                best_k = int(np.argmax(q_top))
-                q_up = (post_3_cur[self._p3_of_ch[ci]][..., None] * lp[48 + ci][None, None, None, None, :, :]).reshape(3, 3125)
-                ls = lane_ll_stay_cand[ci][best_k]
-                lr_c = lane_ll_rst_cand[ci][best_k]
-                mxs = float(np.max(ls))
-                mxr = float(np.max(lr_c))
-                zs = mxs + math.log(max(float(np.sum(q_up * np.exp(ls - mxs))), 1e-300))
-                zr = mxr + math.log(max(float(np.sum(q_up * np.exp(lr_c - mxr))), 1e-300))
-                mx = max(zs, zr)
-                vs, vr = math.exp(zs - mx), math.exp(zr - mx)
-                ll_h_add += np.log(np.maximum((1.0 - h_eff) * vs + h_eff * vr, 1e-300))
+        if anc_sc_s is not None and anc_sc_r is not None:
+            mx = np.maximum(anc_sc_s, anc_sc_r)
+            vs = np.exp(anc_sc_s - mx)
+            vr = np.exp(anc_sc_r - mx)
+            ll_h_add += np.sum(np.log(np.maximum((1.0 - h_eff)[:, :, None] * vs[None, None, :] + h_eff[:, :, None] * vr[None, None, :], 1e-300)), axis=2)
+        if sc_s is not None and sc_r is not None and lane_chs:
+            ba_bests = np.array([int(np.argmax(p_u @ q_lane_u[int(self._ch_lane[ci])])) for ci in lane_chs], dtype=np.int64)
+            idx_l = np.arange(len(lane_chs))
+            zs = sc_s[idx_l, ba_bests]
+            zr = sc_r[idx_l, ba_bests]
+            mx = np.maximum(zs, zr)
+            vs = np.exp(zs - mx)
+            vr = np.exp(zr - mx)
+            ll_h_add += np.sum(np.log(np.maximum((1.0 - h_eff)[:, :, None] * vs[None, None, :] + h_eff[:, :, None] * vr[None, None, :], 1e-300)), axis=2)
 
         new_log = self._log_hyp + ll_h_add[:, :, None] + ll_r_add[:, None, :]
         new_log -= float(lse(new_log.reshape(-1)))

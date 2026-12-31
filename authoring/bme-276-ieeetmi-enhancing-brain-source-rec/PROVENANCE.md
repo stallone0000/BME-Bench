@@ -25,3 +25,9 @@ Private extract.py reads the four prefetched arrays once with /src mounted read-
 ## Round 1 extension
 
 The recording interruption, the pre-gain reference disturbance, the post-gain cable loading and the two-segment calibration change are synthetic benchmark extensions. They do not represent a measured property of either head model. The same anatomy, volumetric operators, source family, spatial attention and error definitions remain in use. Consecutive events now carry information about the measurement chain. Each individual event remains one instantaneous snapshot. See the Round 1 contract for all acquisition assumptions and A-REPORT.md for the current inference procedure.
+
+## Round 2 extension
+
+The research endpoint is still one signed volumetric evoked map per trial. Two simultaneously conducting patches now enter the same BEM. The target varies by event. A coherent non-target patch has one location, scale and orientation per 32-event train, with intermittent signed amplitude. Its electrophysiological plausibility comes from the same free-orientation distributed source model and linear superposition. The blocked interference design, event-relative amplitudes, burst schedule and reconnection are controlled simulation choices. They make no claim about clinical prevalence, treatment limits or any measured subject. Quiet and Burst isolate the forward residual for target preservation and rejection of competing activity. The experiment retains direct relative current and peak error and the seven physical transport projections. No labels or measurements from a human trial are distributed.
+
+The upstream revision and extraction described above still apply. Round 2 re-extracted all six arrays in the tagged ARM64 image and compared every element. The immutable inverse, storage layout and QKV attention operator are unchanged. The final solution uses QKV attention for posterior averaging after fitting the two neural fields and the acquisition chain.

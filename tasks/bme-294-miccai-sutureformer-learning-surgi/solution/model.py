@@ -16,6 +16,9 @@ class Navigator(nn.Module):
             motion.append(drift(images[i,:n].numpy(),xy))
         return torch.from_numpy(np.stack(motion))
 
+    def condition_on_probe(self, z_ctx, probe, displacement):
+        return z_ctx, probe, displacement
+
     def predict_step(self, z_ctx, current_pos, guidance_pos, step_ratio):
         delta = guidance_pos-current_pos
         scale = torch.tensor([1263.,901.])

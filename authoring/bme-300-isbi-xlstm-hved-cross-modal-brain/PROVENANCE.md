@@ -14,3 +14,10 @@ Official source https://github.com/quanato607/xlstm-hved at c1e1542b31842ef6a893
 | §5 | Retrospective open data study. No intervention constraints or explicit numerical safety limits. Here only synthetic data, with anatomical and numerical consistency checks. |
 
 The text has no numbered equations or numbered algorithms. Reported training (V100, batch 2, 72 hours, 80/20 split) is outside scope. The benchmark adapts core inference operators to a reduced physical latent space, replacing learned weights and full-volume CNNs. It does not reproduce reported clinical performance.
+
+## Sanitized extraction crosswalk
+
+* buildingblocks.py ProductOfExperts.forward → environment/fusion.py GaussianBank.forward. The task adds the calibrate extension within the class. Posterior compatibility and uncertainty are transformed in engine.infer.
+* UxLSTM/nnunetv2/nets/vision_lstm.py parallel_stabilized_simple → environment/memory.py retrieve. Full spatial flattening is replaced by separate bidirectional pooled lines in engine.spatial. The gate preactivations and query, key and value projections are fixed for this small-volume setting.
+* modules/DuSFE.py DuSEAttention → environment/branches.py PairedGate. The two unused conv_fuse parameters are omitted. The task adds the decode extension within the class. We set fixed weights in engine.gate and apply a paired readout at native resolution.
+* The phantom, signal model, metric implementation, inference hooks, private control code and solver are benchmark adaptations. These were not supplied by the paper authors.

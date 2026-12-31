@@ -1,0 +1,9 @@
+#!/usr/bin/python3
+from pathlib import Path
+import sys,json
+limits=json.loads(Path('caps.json').read_text())
+for path in sys.argv[1:]:
+    r=json.loads(Path('logs/'+path+'.json').read_text())
+    print(path,r['counts'],r['resources'])
+    for k,v in dict(pooled=r['pooled'],**r['regimes']).items():
+        print(k,*(round(100*(1-x/limits[k][m]),2) for m,x in v.items()))

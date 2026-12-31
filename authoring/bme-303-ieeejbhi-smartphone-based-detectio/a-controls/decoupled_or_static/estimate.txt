@@ -1,0 +1,4 @@
+    def estimate(self, source, observed, recovered, phone, wave):
+        # Double precision moments for the recovered target
+        data = recovered.astype(float)
+        return data.mean(0), np.sqrt(data.var(0, ddof=1) + self.eps)

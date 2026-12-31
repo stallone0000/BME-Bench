@@ -1,0 +1,13 @@
+        # Compare local differences on both sides, excluding cross-boundary pairs.
+        # For each possible split, accumulate only within-segment residuals.
+        m = len(valid)
+        diff = np.minimum(delta0,8)
+        ww = np.triu(W,1)
+        edge = (diff-3.5)*ww[:,:,None]
+        penalty = .06*reg
+        left = np.cumsum(edge.sum(0)+penalty,axis=0)
+        right = np.cumsum((edge.sum(1)+penalty)[::-1],axis=0)[::-1]
+        right = np.vstack((right[1:],np.zeros(5)))
+        cost = left[:,:,None]+right[:,None,:] + 3*(d[:,None]!=d)
+        idx,d1,d2 = np.unravel_index(np.argmin(cost),cost.shape)
+        chosen = np.where(np.arange(m)<=idx,d1,d2)

@@ -1,0 +1,18 @@
+# Public handoff
+
+SHA-256 computed from the task root. The inventory covers all files under environment plus the instruction and Harbor configuration. The agent workspace contains a single interface-only smoke record. No paper identifiers, names of authors, venues, source hosting links, host or user identifiers, private paths, mirror addresses, archives, hidden cases or reference outputs were found in the public files. No extra files are needed to build from the specified local ARM64 base.
+
+```text
+644a80d87f937cfe9bac2ba98987e9ec060c3ac76b05a97f2993939f11fc2d86  environment/CONTRACT.md
+47c2e2384cee1ccda7eebb77411ff798c8cbfa0445481b43d2d406f7016699ad  environment/Dockerfile
+1839607a1b642992f617fc355968c4c1a70d802ef20f6f6e9288749bfabfb67a  environment/collate.py
+d67e8e9cbb5c1acf783962ded67a74bbae4cae30a35229bc58df03c744286b01  environment/direction_map.py
+784197a89478f241b0fbd6d0e15fa1108f270db1f2bec0dc5656a1bb22c4d773  environment/evaluator.py
+85f4fcc4eae1bd1159236aa430e5c7aadeaec781d18121ece728abf090a64f54  environment/guidance.py
+14ea8e023bbd89b6116440896bf23c03f473a10973b8b49f895b5f7cf41c460b  environment/guidance_extrapolation.py
+017bb8cf2b174bc811b7074e8cb836961e53ada00b82fca0bb13327be45a416f  environment/model.py
+81fa46588dd019012f72c5a9e6f6419f228dea7ea040d922b1ce297b5422a6eb  environment/smoke.py
+ad0b0e05d32ad3c56aed21914da3b9bbd2394f602aaccdd1343a8b810ef3ba0c  environment/stream.py
+a75877a2099918f68e4a02282f62707a71683f231acb8be65e8b49c647fba3d6  instruction.md
+2e4f0814480b0732bac87821327d98d45c169dba4d5af44488b2df48efc25964  task.toml
+```

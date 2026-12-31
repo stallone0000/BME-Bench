@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+bash /solution/solve.sh
+sed -i '/    evidence = np.sqrt/a\        print(np.mean([r["confidence"] for r in self.records]), np.mean(floor),np.mean(np.quantile(evidence, .2,axis=-1)), np.mean(np.quantile(evidence,.45, axis=-1)),np.mean(np.quantile(evidence,.9,axis=-1)),np.median(amp[:,region]))' activity_combination_loader.py
+PYTHONPATH=/tests:/workspace python3 - <<'PY'
+from runner import process
+from workloads import *
+for spec in REGIME_SPECS:
+    for i in range(40):
+        fs=100+100*(i%2)
+        process(generate_triplet(spec,fs,998022+i)[0],fs)
+PY

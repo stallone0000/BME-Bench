@@ -1,0 +1,27 @@
+#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/^    # Begin editable section/,$ { /^    # Begin editable section/!d; }' costComputation.py solverSimulator.py
+cat >> costComputation.py <<'PY'
+    def estimate(self,obs):
+        T = obs['tool']
+        return np.c_[T[:,:3,3]+.033*T[:,:3,2],T[:,:3,1]]
+PY
+cat >> solverSimulator.py <<'PY'
+    def solve_joints(self,costs,obs):
+        from scipy.spatial.transform import Rotation
+        from arm import STEP
+        G = np.stack([c.T_des for c in costs])
+        W = (G[:,:3,3]-BASE[:3,3])@BASE[:3,:3]
+        d = np.linalg.norm(W,axis=1)
+        ab = np.c_[np.arctan2(W[:,0],W[:,2]),-np.arcsin(W[:,1]/d)]
+        shaft = BASE[:3,:3]@Rotation.from_euler('YX',ab).as_matrix()
+        hand = Rotation.from_matrix(shaft.transpose(0,2,1)@G[:,:3,:3]).as_euler('ZYX')
+        ref = np.c_[ab,d,hand]
+        q = HOME.copy()
+        out = []
+        for row in ref:
+            q = np.clip(q+np.clip(row-q,-STEP,STEP),costs[0].jointsLowerBounds,costs[0].jointsUpperBounds)
+            out.append(q)
+        return np.array(out)
+PY

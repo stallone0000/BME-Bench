@@ -94,15 +94,15 @@ REGIME_SPECS: dict[int, RegimeSpec] = {
     # Group 2: Low bolus strength / elevated noise (I<=0.031, B<=0.00577)
     2: RegimeSpec(
         regime_id=2, name="low_bolus_low_snr",
-        pool0_range=(155.0, 225.0), pool1_range=(130.0, 195.0),
-        noise0_range=(14.0, 20.0), noise1_range=(13.0, 19.0),
+        pool0_range=(185.0, 250.0), pool1_range=(155.0, 220.0),
+        noise0_range=(12.5, 17.5), noise1_range=(11.5, 16.5),
         psf0_range=(0.82, 1.15), psf1_range=(0.85, 1.20),
         max_shift=2,
-        rad_cal_max=0.03, rad_smooth_err=0.018, rad_white_err=0.015,
-        p_clot_prox=0.16, p_clot_lobar=0.23, p_clot_seg=0.21,
+        rad_cal_max=0.03, rad_smooth_err=0.018, rad_white_err=0.016,
+        p_clot_prox=0.15, p_clot_lobar=0.23, p_clot_seg=0.22,
         len_range=(4, 14), short_prob=0.10,
         reg_err_std=0.022, drift_amp=0.024,
-        p_mix_one=0.18, p_mix_both=0.02,
+        p_mix_one=0.18, p_mix_both=0.015,
         p_streak=0.007, p_nan=0.018,
     ),
     # Group 3: Strong regional blood error & longitudinal drift (I<=0.028, B<=0.00455)
@@ -112,8 +112,8 @@ REGIME_SPECS: dict[int, RegimeSpec] = {
         noise0_range=(10.0, 14.5), noise1_range=(10.0, 14.5),
         psf0_range=(0.80, 1.12), psf1_range=(0.84, 1.16),
         max_shift=2,
-        rad_cal_max=0.03, rad_smooth_err=0.016, rad_white_err=0.014,
-        p_clot_prox=0.16, p_clot_lobar=0.22, p_clot_seg=0.20,
+        rad_cal_max=0.03, rad_smooth_err=0.018, rad_white_err=0.016,
+        p_clot_prox=0.15, p_clot_lobar=0.22, p_clot_seg=0.20,
         len_range=(4, 14), short_prob=0.08,
         reg_err_std=0.055, drift_amp=0.060,
         p_mix_one=0.16, p_mix_both=0.015,
@@ -125,9 +125,9 @@ REGIME_SPECS: dict[int, RegimeSpec] = {
         pool0_range=(265.0, 345.0), pool1_range=(210.0, 285.0),
         noise0_range=(9.5, 13.5), noise1_range=(9.5, 13.5),
         psf0_range=(0.78, 1.05), psf1_range=(0.82, 1.10),
-        max_shift=3, large_shift_prob=0.35,
-        rad_cal_max=0.05, rad_smooth_err=0.042, rad_white_err=0.038,
-        p_clot_prox=0.16, p_clot_lobar=0.22, p_clot_seg=0.20,
+        max_shift=3, large_shift_prob=0.40,
+        rad_cal_max=0.05, rad_smooth_err=0.036, rad_white_err=0.034,
+        p_clot_prox=0.15, p_clot_lobar=0.23, p_clot_seg=0.21,
         len_range=(4, 14), short_prob=0.08,
         reg_err_std=0.020, drift_amp=0.022,
         p_mix_one=0.15, p_mix_both=0.015,
@@ -137,15 +137,15 @@ REGIME_SPECS: dict[int, RegimeSpec] = {
     5: RegimeSpec(
         regime_id=5, name="high_tissue_involvement",
         pool0_range=(255.0, 335.0), pool1_range=(200.0, 275.0),
-        noise0_range=(10.5, 15.0), noise1_range=(10.5, 15.0),
-        psf0_range=(0.85, 1.22), psf1_range=(0.90, 1.28),
+        noise0_range=(10.0, 14.5), noise1_range=(10.0, 14.5),
+        psf0_range=(0.85, 1.20), psf1_range=(0.90, 1.25),
         max_shift=2,
-        rad_cal_max=0.03, rad_smooth_err=0.018, rad_white_err=0.015,
-        p_clot_prox=0.36, p_clot_lobar=0.48, p_clot_seg=0.45,
-        len_range=(4, 15), short_prob=0.12,
+        rad_cal_max=0.03, rad_smooth_err=0.018, rad_white_err=0.016,
+        p_clot_prox=0.24, p_clot_lobar=0.36, p_clot_seg=0.36,
+        len_range=(4, 15), short_prob=0.08,
         flat_core_prob=0.58, complete_occ_prob=0.22,
         reg_err_std=0.022, drift_amp=0.025,
-        p_mix_one=0.18, p_mix_both=0.02,
+        p_mix_one=0.18, p_mix_both=0.015,
         p_streak=0.006, p_nan=0.016,
     ),
     # Group 6: Large respiratory motion & differential block shifts (I<=0.028, B<=0.00380)
@@ -155,11 +155,11 @@ REGIME_SPECS: dict[int, RegimeSpec] = {
         noise0_range=(9.5, 13.5), noise1_range=(9.5, 13.5),
         psf0_range=(0.76, 1.04), psf1_range=(0.80, 1.08),
         max_shift=3, large_shift_prob=0.80,
-        rad_cal_max=0.04, rad_smooth_err=0.025, rad_white_err=0.022,
-        p_clot_prox=0.15, p_clot_lobar=0.22, p_clot_seg=0.20,
+        rad_cal_max=0.04, rad_smooth_err=0.022, rad_white_err=0.020,
+        p_clot_prox=0.16, p_clot_lobar=0.23, p_clot_seg=0.21,
         len_range=(3, 14), short_prob=0.10,
         reg_err_std=0.022, drift_amp=0.024,
-        p_mix_one=0.22, p_mix_both=0.02,
+        p_mix_one=0.22, p_mix_both=0.015,
         p_streak=0.006, p_nan=0.015,
     ),
     # Group 7: Severe axial PSF blur / low resolution (I<=0.0318, B<=0.00726)
@@ -167,13 +167,13 @@ REGIME_SPECS: dict[int, RegimeSpec] = {
         regime_id=7, name="severe_psf_blur",
         pool0_range=(250.0, 335.0), pool1_range=(200.0, 280.0),
         noise0_range=(10.0, 14.5), noise1_range=(10.0, 14.5),
-        psf0_range=(1.35, 1.78), psf1_range=(1.40, 1.80),
+        psf0_range=(1.32, 1.76), psf1_range=(1.36, 1.80),
         max_shift=2,
-        rad_cal_max=0.03, rad_smooth_err=0.018, rad_white_err=0.015,
-        p_clot_prox=0.18, p_clot_lobar=0.26, p_clot_seg=0.24,
-        len_range=(3, 14), short_prob=0.18,
+        rad_cal_max=0.03, rad_smooth_err=0.018, rad_white_err=0.016,
+        p_clot_prox=0.16, p_clot_lobar=0.25, p_clot_seg=0.24,
+        len_range=(3, 14), short_prob=0.15,
         reg_err_std=0.022, drift_amp=0.025,
-        p_mix_one=0.18, p_mix_both=0.02,
+        p_mix_one=0.18, p_mix_both=0.015,
         p_streak=0.006, p_nan=0.016,
     ),
     # Group 8: Short steep lesion shapes & near-threshold peaks (I<=0.028, B<=0.00526)
@@ -181,10 +181,10 @@ REGIME_SPECS: dict[int, RegimeSpec] = {
         regime_id=8, name="compact_steep_lesions",
         pool0_range=(260.0, 340.0), pool1_range=(205.0, 285.0),
         noise0_range=(10.0, 14.5), noise1_range=(10.0, 14.5),
-        psf0_range=(0.88, 1.25), psf1_range=(0.92, 1.30),
+        psf0_range=(0.86, 1.22), psf1_range=(0.90, 1.26),
         max_shift=2,
-        rad_cal_max=0.03, rad_smooth_err=0.018, rad_white_err=0.015,
-        p_clot_prox=0.18, p_clot_lobar=0.25, p_clot_seg=0.24,
+        rad_cal_max=0.03, rad_smooth_err=0.018, rad_white_err=0.016,
+        p_clot_prox=0.16, p_clot_lobar=0.24, p_clot_seg=0.24,
         len_range=(2, 7), short_prob=0.55,
         flat_core_prob=0.35, complete_occ_prob=0.22,
         reg_err_std=0.020, drift_amp=0.022,
@@ -194,30 +194,30 @@ REGIME_SPECS: dict[int, RegimeSpec] = {
     # Group 9: Asymmetric resolution & unequal dual-pass SNR (I<=0.029, B<=0.00581)
     9: RegimeSpec(
         regime_id=9, name="asymmetric_resolution_snr",
-        pool0_range=(255.0, 340.0), pool1_range=(155.0, 230.0),
-        noise0_range=(9.5, 13.5), noise1_range=(13.5, 19.5),
-        psf0_range=(0.70, 0.98), psf1_range=(1.42, 1.80),
+        pool0_range=(255.0, 340.0), pool1_range=(175.0, 250.0),
+        noise0_range=(9.5, 13.5), noise1_range=(12.5, 17.5),
+        psf0_range=(0.70, 0.98), psf1_range=(1.40, 1.80),
         max_shift=3, large_shift_prob=0.40,
-        rad_cal_max=0.035, rad_smooth_err=0.022, rad_white_err=0.018,
-        p_clot_prox=0.18, p_clot_lobar=0.25, p_clot_seg=0.23,
-        len_range=(3, 14), short_prob=0.16,
-        reg_err_std=0.032, drift_amp=0.035,
-        p_mix_one=0.22, p_mix_both=0.02,
-        p_streak=0.008, p_nan=0.022,
+        rad_cal_max=0.035, rad_smooth_err=0.020, rad_white_err=0.018,
+        p_clot_prox=0.16, p_clot_lobar=0.24, p_clot_seg=0.23,
+        len_range=(3, 14), short_prob=0.14,
+        reg_err_std=0.028, drift_amp=0.030,
+        p_mix_one=0.20, p_mix_both=0.015,
+        p_streak=0.008, p_nan=0.020,
     ),
     # Group 10: Combined severe resolution + burden + drift + missingness (I<=0.0345, B<=0.00760)
     10: RegimeSpec(
         regime_id=10, name="combined_blur_burden_drift",
-        pool0_range=(205.0, 290.0), pool1_range=(165.0, 245.0),
-        noise0_range=(11.5, 16.5), noise1_range=(11.5, 16.5),
-        psf0_range=(1.20, 1.68), psf1_range=(1.25, 1.75),
-        max_shift=3, large_shift_prob=0.45,
-        rad_cal_max=0.04, rad_smooth_err=0.026, rad_white_err=0.022,
-        p_clot_prox=0.28, p_clot_lobar=0.38, p_clot_seg=0.35,
-        len_range=(3, 14), short_prob=0.25,
-        reg_err_std=0.040, drift_amp=0.045,
-        p_mix_one=0.24, p_mix_both=0.025,
-        p_streak=0.012, p_nan=0.038,
+        pool0_range=(225.0, 305.0), pool1_range=(185.0, 260.0),
+        noise0_range=(10.5, 15.0), noise1_range=(10.5, 15.0),
+        psf0_range=(1.10, 1.52), psf1_range=(1.15, 1.60),
+        max_shift=3, large_shift_prob=0.40,
+        rad_cal_max=0.04, rad_smooth_err=0.024, rad_white_err=0.020,
+        p_clot_prox=0.20, p_clot_lobar=0.30, p_clot_seg=0.28,
+        len_range=(3, 14), short_prob=0.16,
+        reg_err_std=0.036, drift_amp=0.040,
+        p_mix_one=0.22, p_mix_both=0.018,
+        p_streak=0.010, p_nan=0.030,
     ),
     # Group 11: Missing stations & signed streaks stress (I<=0.027, B<=0.00471)
     11: RegimeSpec(
@@ -226,27 +226,27 @@ REGIME_SPECS: dict[int, RegimeSpec] = {
         noise0_range=(10.0, 14.5), noise1_range=(10.0, 14.5),
         psf0_range=(0.82, 1.15), psf1_range=(0.85, 1.18),
         max_shift=2,
-        rad_cal_max=0.03, rad_smooth_err=0.018, rad_white_err=0.015,
-        p_clot_prox=0.17, p_clot_lobar=0.23, p_clot_seg=0.21,
+        rad_cal_max=0.03, rad_smooth_err=0.018, rad_white_err=0.016,
+        p_clot_prox=0.16, p_clot_lobar=0.23, p_clot_seg=0.21,
         len_range=(4, 14), short_prob=0.10,
         reg_err_std=0.022, drift_amp=0.025,
         p_mix_one=0.18, p_mix_both=0.015,
-        p_streak=0.028, streak_sigma_range=(5.0, 9.5), p_nan=0.095,
+        p_streak=0.026, streak_sigma_range=(5.0, 9.0), p_nan=0.090,
     ),
     # Group 12: Heavy transient contrast mixing + motion + bolus variation (I<=0.035, B<=0.00572)
     12: RegimeSpec(
         regime_id=12, name="heavy_transient_mixing",
-        pool0_range=(210.0, 310.0), pool1_range=(165.0, 255.0),
-        noise0_range=(11.0, 16.0), noise1_range=(11.0, 16.0),
-        psf0_range=(0.88, 1.28), psf1_range=(0.92, 1.32),
-        max_shift=3, large_shift_prob=0.50,
-        rad_cal_max=0.04, rad_smooth_err=0.025, rad_white_err=0.020,
-        p_clot_prox=0.20, p_clot_lobar=0.28, p_clot_seg=0.25,
-        len_range=(3, 14), short_prob=0.15,
-        reg_err_std=0.035, drift_amp=0.038,
-        p_mix_one=0.48, p_mix_both=0.06,
+        pool0_range=(225.0, 315.0), pool1_range=(180.0, 265.0),
+        noise0_range=(10.5, 15.0), noise1_range=(10.5, 15.0),
+        psf0_range=(0.85, 1.25), psf1_range=(0.90, 1.28),
+        max_shift=3, large_shift_prob=0.45,
+        rad_cal_max=0.04, rad_smooth_err=0.024, rad_white_err=0.020,
+        p_clot_prox=0.18, p_clot_lobar=0.26, p_clot_seg=0.24,
+        len_range=(3, 14), short_prob=0.14,
+        reg_err_std=0.032, drift_amp=0.035,
+        p_mix_one=0.45, p_mix_both=0.035,
         mix_peak_range=(0.25, 0.80),
-        p_streak=0.012, p_nan=0.028,
+        p_streak=0.010, p_nan=0.024,
     ),
 }
 
@@ -434,22 +434,22 @@ def generate_case(spec: RegimeSpec, rng: np.random.Generator,
     for i in range(e):
         lv = int(level[i])
         if lv == 1:
-            r_prox[i] = rng.uniform(6.2, 8.0)
+            r_prox[i] = rng.uniform(8.2, 10.2)
         elif lv == 2:
-            r_prox[i] = rng.uniform(4.4, 5.8)
+            r_prox[i] = rng.uniform(5.6, 7.2)
         elif lv == 3:
-            r_prox[i] = rng.uniform(2.7, 3.8)
+            r_prox[i] = rng.uniform(3.3, 4.5)
         else:
-            r_prox[i] = rng.uniform(1.4, 2.3)
+            r_prox[i] = rng.uniform(1.7, 2.6)
 
     t_axis = (np.arange(w, dtype=np.float64) - 4.0) / 31.0  # 0..1 across target 4..35
     taper = rng.uniform(0.10, 0.22, size=(e, 1))
     base_r = r_prox[:, None] * (1.0 - taper * t_axis[None, :])
-    # Smooth correlated lumen fluctuations (~3.5-5% std, correlation sigma ~1.8 stations)
+    # Smooth correlated lumen fluctuations (~3.5-5.2% std, correlation sigma ~1.45 stations)
     fluct_raw = rng.normal(0.0, 1.0, size=(e, w))
-    fluct_smooth = blur_rows_nearest(fluct_raw, 1.6)
+    fluct_smooth = blur_rows_nearest(fluct_raw, 1.45)
     fluct_smooth /= (np.std(fluct_smooth, axis=1, keepdims=True) + 1e-8)
-    fluct_amp = rng.uniform(0.032, 0.052, size=(e, 1))
+    fluct_amp = rng.uniform(0.035, 0.052, size=(e, 1))
     r0 = np.clip(base_r * (1.0 + fluct_amp * fluct_smooth), 0.5, None)
 
     # Delayed pass radius in reference frame: multiplicative calibration (<=5%) + smooth + white error

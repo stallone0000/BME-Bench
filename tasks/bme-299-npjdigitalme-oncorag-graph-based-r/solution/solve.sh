@@ -25,7 +25,9 @@ cat >> reranker.py <<'PY'
         delta = delta - .60*offset[:,None,None]
         date = -.5*np.minimum(10,np.nan_to_num((delta/29)**2))
         date -= date.mean(1, keepdims=True)
-        context = 1.48*tag + date
+        if np.nanstd(day[1:]) > 58:
+            date *= .24
+        context = 1.32*tag + date
 
         # Two competing tissue states per locus. Allow for background
         # and use a small broad error component for damaged DNA.
@@ -52,7 +54,7 @@ cat >> reranker.py <<'PY'
             score = np.log1p(rate[:,:,None,:]*evidence[:,None,:,:]).sum(-1)
             proposed = marginal(context + .88*score)
             post = .35*post + .65*proposed
-        post = marginal(.86*(context+.88*score))
+        post = marginal(.91*(context+.88*score))
         return post.clip(0,1), publish(case,post)
 
 def publish(case,p):

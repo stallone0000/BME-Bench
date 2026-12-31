@@ -4,7 +4,7 @@ Executes strictly against CONTRACT.md:
 1. File integrity & target modification checks (SHA-256).
 2. In-process behavioral, anti-bypass, read-only, determinism, row-independence,
    and cross-batch statelessness probes.
-3. Full 12-regime x 96-movie (1152-movie, 144 mixed-length batches of 8) streaming
+3. Full 4-regime x 768-movie (3072-movie, 384 mixed-length batches of 8) streaming
    evaluation through unmodified /workspace/stream.py with RAM monitoring (<= 3 GiB),
    exact float32 replay, operating-limit verification, and pooled + per-regime SLAs.
 """
@@ -33,18 +33,18 @@ LOG_DIR = Path("/logs/verifier")
 MAX_TOTAL_RSS_MIB = 3072.0  # 3 GiB combined limit per CONTRACT.md
 
 IMMUTABLE_SHA256 = {
-    "CONTRACT.md": "644a80d87f937cfe9bac2ba98987e9ec060c3ac76b05a97f2993939f11fc2d86",
+    "CONTRACT.md": "852759ebd609d2f56dd9d172eb2be2c9600412a6b52a7dc7f624eb4c2648c56f",
     "collate.py": "1839607a1b642992f617fc355968c4c1a70d802ef20f6f6e9288749bfabfb67a",
     "direction_map.py": "d67e8e9cbb5c1acf783962ded67a74bbae4cae30a35229bc58df03c744286b01",
-    "evaluator.py": "784197a89478f241b0fbd6d0e15fa1108f270db1f2bec0dc5656a1bb22c4d773",
+    "evaluator.py": "fac8b01008c93cf916ea321f08f003ae1f4f4a1317dd097556cbbe47f47ae9c1",
     "guidance.py": "85f4fcc4eae1bd1159236aa430e5c7aadeaec781d18121ece728abf090a64f54",
-    "smoke.py": "81fa46588dd019012f72c5a9e6f6419f228dea7ea040d922b1ce297b5422a6eb",
-    "stream.py": "ad0b0e05d32ad3c56aed21914da3b9bbd2394f602aaccdd1343a8b810ef3ba0c",
+    "smoke.py": "bfc7ca168a879b157111fd2d41e61aba02420c4a5e1979ed6da64e6a9d65a888",
+    "stream.py": "dfccec0f9766dfc1afad520c88454ce3abe443cff3d20e6cd1cf3ee861db1549",
 }
 
 STARTER_MODIFIABLE_SHA256 = {
     "guidance_extrapolation.py": "14ea8e023bbd89b6116440896bf23c03f473a10973b8b49f895b5f7cf41c460b",
-    "model.py": "017bb8cf2b174bc811b7074e8cb836961e53ada00b82fca0bb13327be45a416f",
+    "model.py": "bcb80e7a8fc6c901d2382dfeee6d6447addbfb3193c73d83a5cbdfd3f6ad1e4f",
 }
 
 
@@ -169,7 +169,7 @@ def check_behavioral_probes() -> Tuple[bool, List[Dict[str, Any]]]:
         (11, 3, 6, 1008),
     ]
     for r_idx, s, cut, seed in probe_configs:
-        m = generate_movie(np.random.default_rng(seed), REGIME_SPECS[r_idx], s, cut)
+        m = generate_movie(np.random.default_rng(seed), REGIME_SPECS[r_idx % len(REGIME_SPECS)], s, cut)
         probe_movies.append(m["record"])
 
     payload = _pack_batch_npz(probe_movies)
@@ -189,7 +189,7 @@ from direction_map import DIRECTION_VECTORS
 configure()
 raw = sys.stdin.buffer.read()
 with np.load(io.BytesIO(raw), allow_pickle=False) as packet:
-    items = [tuple(packet["arr_" + str(j + i)] for i in range(4)) for j in range(0, len(packet.files), 4)]
+    items = [tuple(packet["arr_" + str(j + i)] for i in range(6)) for j in range(0, len(packet.files), 6)]
 
 report = {}
 
@@ -263,6 +263,8 @@ report["row_independence_max_tr"] = indep_max_tr
 with torch.inference_mode():
     b_chk = make_batch(items)
     z_ctx = nav.encode_observation(b_chk["obs_images"], b_chk["obs_coords"], b_chk["obs_mask"])
+    if hasattr(nav, "condition_on_probe"):
+        z_ctx = nav.condition_on_probe(z_ctx, b_chk["probe"], b_chk["displacement"])
     g_orig = generate_test_guidance(
         b_chk["obs_coords"], b_chk["obs_mask"], b_chk["n_pred"], b_chk["obs_images"], b_chk["demos"], z_ctx
     )
@@ -270,7 +272,7 @@ with torch.inference_mode():
     demos_pert = b_chk["demos"].clone()
     ang = torch.atan2(demos_pert[..., 1], demos_pert[..., 0])
     rad = torch.linalg.norm(demos_pert, dim=-1)
-    # Unwrap roughly by rotating by +0.35 rad proportionally to normalized time
+    # Unwrap roughly by rotating by +0.40 rad proportionally to normalized time
     M = demos_pert.shape[2]
     t_lin = torch.linspace(0.0, 0.40, M).view(1, 1, M)
     ang2 = ang + t_lin
@@ -279,8 +281,11 @@ with torch.inference_mode():
     # Keep zero padding intact
     zero_mask = (b_chk["demos"].abs().sum(dim=-1) == 0)
     demos_pert[zero_mask] = 0.0
+    z_pert = nav.encode_observation(b_chk["obs_images"], b_chk["obs_coords"], b_chk["obs_mask"])
+    if hasattr(nav, "condition_on_probe"):
+        z_pert = nav.condition_on_probe(z_pert, b_chk["probe"], b_chk["displacement"])
     g_pert = generate_test_guidance(
-        b_chk["obs_coords"], b_chk["obs_mask"], b_chk["n_pred"], b_chk["obs_images"], demos_pert, z_ctx
+        b_chk["obs_coords"], b_chk["obs_mask"], b_chk["n_pred"], b_chk["obs_images"], demos_pert, z_pert
     )
     demo_diff = 0.0
     for b, h in enumerate(n_preds):
@@ -296,7 +301,12 @@ with torch.inference_mode():
     g0 = g_orig[:, 0, :]
     g0_shift = (g0 + torch.tensor([[0.025, -0.025]], dtype=torch.float32)).clamp(0.0, 1.0)
     l1, m1 = nav.predict_step(z_ctx, cur_pos, g0, sr0)
-    l2, m2 = nav.predict_step(z_ctx, cur_pos, g0_shift, sr0)
+    other = Navigator().eval()
+    z_shift = other.encode_observation(b_chk["obs_images"], b_chk["obs_coords"], b_chk["obs_mask"])
+    if hasattr(other, "condition_on_probe"):
+        z_shift = other.condition_on_probe(z_shift, b_chk["probe"], b_chk["displacement"])
+    generate_test_guidance(b_chk["obs_coords"], b_chk["obs_mask"], b_chk["n_pred"], b_chk["obs_images"], b_chk["demos"], z_shift)
+    l2, m2 = other.predict_step(z_shift, cur_pos, g0_shift, sr0)
     d1 = (torch.softmax(l1, dim=-1) @ DIRECTION_VECTORS) * m1
     d2 = (torch.softmax(l2, dim=-1) @ DIRECTION_VECTORS) * m2
     step_diff = float((d2 - d1).abs().max())
@@ -368,7 +378,7 @@ print(json.dumps(report))
 
 
 def run_streaming_benchmark() -> Tuple[bool, Dict[str, Any], List[Dict[str, Any]]]:
-    """Stream all 12 hidden regimes (96 movies each = 1152 total) through /workspace/stream.py."""
+    """Stream all 4 hidden regimes (768 movies each = 3072 total) through /workspace/stream.py."""
     t0 = time.monotonic()
     proc = subprocess.Popen(
         [sys.executable, "-u", str(WORKSPACE / "stream.py")],
@@ -376,7 +386,7 @@ def run_streaming_benchmark() -> Tuple[bool, Dict[str, Any], List[Dict[str, Any]
         env=_child_env(),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stderr=None,
     )
 
     peak_child_mib = 0.0
@@ -388,32 +398,41 @@ def run_streaming_benchmark() -> Tuple[bool, Dict[str, Any], List[Dict[str, Any]
     max_accel_px = 0.0
 
     regime_results: Dict[str, Dict[str, Any]] = {}
-    all_metrics: Dict[str, List[float]] = {k: [] for k in ("ade", "fde", "fd", "velocity", "acceleration", "brier")}
+    all_metrics: Dict[str, List[float]] = {k: [] for k in ("ade", "landing", "advance", "velocity", "acceleration", "brier")}
     stream_error = None
 
     try:
         assert proc.stdin is not None and proc.stdout is not None
         for r_idx, spec in enumerate(REGIME_SPECS):
-            batches = make_regime_schedule(r_idx, movies_per_regime=96, batch_size=8)
+            batches = []
+            for panel_seed in (31947207, 489583751):
+                batches.extend(make_regime_schedule(r_idx, panel_seed))
             r_metrics: Dict[str, List[float]] = {
-                k: [] for k in ("ade", "fde", "fd", "velocity", "acceleration", "brier")
+                k: [] for k in ("ade", "landing", "advance", "velocity", "acceleration", "brier")
             }
             r_hard_fails = 0
 
-            for b_idx, batch_items in enumerate(batches):
+            def prepare(items):
                 movies = [
-                    generate_movie(np.random.default_rng(seed), spec, s, cut)
-                    for (s, cut, seed) in batch_items
+                    generate_movie(np.random.default_rng(seed), spec, spacing, cut)
+                    for spacing, cut, seed in items
                 ]
-                records = [m["record"] for m in movies]
+                return movies, _pack_batch_npz([m["record"] for m in movies])
+
+            pending = prepare(batches[0])
+            for b_idx in range(len(batches)):
+                movies, pkt = pending
                 B = len(movies)
                 P = max(int(m["n_pred"]) for m in movies)
 
-                pkt = _pack_batch_npz(records)
                 header = f"{len(pkt)}\n".encode("ascii")
                 proc.stdin.write(header)
                 proc.stdin.write(pkt)
                 proc.stdin.flush()
+
+                # Render the next independent batch on the verifier CPU while
+                # the worker predicts. Do not send it until this reply is scored.
+                pending = prepare(batches[b_idx+1]) if b_idx+1 < len(batches) else None
 
                 n_pred_bytes = B * P * 2 * 4
                 n_trace_bytes = B * P * 10 * 4
@@ -468,7 +487,7 @@ def run_streaming_benchmark() -> Tuple[bool, Dict[str, Any], List[Dict[str, Any]
 
             r_means = {k: float(np.mean(v)) for k, v in r_metrics.items()}
             r_pass = (r_hard_fails == 0) and all(
-                r_means[k] <= ceil for k, ceil in REGIME_CEILINGS.items()
+                r_means[k] <= ceil for k, ceil in REGIME_CEILINGS[spec.name].items()
             )
             regime_results[spec.name] = {
                 "n_movies": len(r_metrics["ade"]),
@@ -503,7 +522,7 @@ def run_streaming_benchmark() -> Tuple[bool, Dict[str, Any], List[Dict[str, Any]
         return False, {"stream_error": stream_error, "elapsed_sec": elapsed_sec}, cases
 
     cases.append(
-        {"id": "stream.execution", "family": "stream", "passed": True, "detail": f"1152 movies in {elapsed_sec:.2f}s"}
+        {"id": "stream.execution", "family": "stream", "passed": True, "detail": f"3072 movies in {elapsed_sec:.2f}s"}
     )
 
     hard_ok = hard_violation_count == 0
@@ -545,9 +564,9 @@ def run_streaming_benchmark() -> Tuple[bool, Dict[str, Any], List[Dict[str, Any]
 
     for spec in REGIME_SPECS:
         rr = regime_results[spec.name]
-        for k, ceil in REGIME_CEILINGS.items():
+        for k, ceil in REGIME_CEILINGS[spec.name].items():
             val = rr["means"][k]
-            ok = np.isfinite(val) and (val <= ceil) and (rr["hard_violations"] == 0)
+            ok = np.isfinite(val) and (val <= ceil)
             cases.append(
                 {
                     "id": f"regime.{spec.name}.{k}",
@@ -652,7 +671,8 @@ def main() -> int:
         p = stream_summary["pooled"]
         print(
             f"POOLED: ADE={p['ade']:.4f}/{POOLED_CEILINGS['ade']} "
-            f"FD={p['fd']:.4f}/{POOLED_CEILINGS['fd']} "
+            f"Landing={p['landing']:.4f}/{POOLED_CEILINGS['landing']} "
+            f"Advance={p['advance']:.4f}/{POOLED_CEILINGS['advance']} "
             f"Vel={p['velocity']:.4f}/{POOLED_CEILINGS['velocity']} "
             f"Acc={p['acceleration']:.4f}/{POOLED_CEILINGS['acceleration']} "
             f"Brier={p['brier']:.4f}/{POOLED_CEILINGS['brier']}"

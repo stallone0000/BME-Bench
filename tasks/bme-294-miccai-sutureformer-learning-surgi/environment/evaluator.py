@@ -40,6 +40,9 @@ class Evaluator:
         # Encode observations
         z_ctx = self.model.encode_observation(obs_images, obs_coords, obs_mask)
 
+        if hasattr(self.model, "condition_on_probe"):
+            z_ctx = self.model.condition_on_probe(z_ctx, batch["probe"], batch["displacement"])
+
         # Generate pseudo-guidance for testing
         guidance = generate_test_guidance(obs_coords, obs_mask, n_pred, obs_images, batch["demos"], z_ctx)
 

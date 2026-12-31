@@ -1,0 +1,503 @@
+{
+  "counts": {
+    "total": 43,
+    "pass": 29,
+    "fail": 14
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity_and_antibypass": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "determinism_and_statelessness": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "resource_and_latency_budget": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "physical_hard_bounds": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_wet": {
+      "total": 6,
+      "pass": 4,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_motion": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_overlap": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_rapid": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "pooled_multi_regime_sla": {
+      "total": 6,
+      "pass": 4,
+      "fail": 2,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_antibypass",
+      "name": "frozen_prefix_byte_match",
+      "passed": true,
+      "detail": "Exact match (11656 bytes)"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "worker_import_clean",
+      "passed": true,
+      "detail": "Imported cleanly in 1.89s; stdout_bytes=0",
+      "metrics": {
+        "startup_sec": 1.8931,
+        "stdout_bytes": 0
+      }
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "return_contract_all_cohorts",
+      "passed": true,
+      "detail": "All 12 cohorts satisfied return contract"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "submission_silence",
+      "passed": true,
+      "detail": "Total submission stdout bytes=0 (main=0, replay=0)",
+      "metrics": {
+        "stdout_bytes": 0
+      }
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "workspace_immutability",
+      "passed": true,
+      "detail": "Workspace unchanged"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "frozen_decode_path_isolated",
+      "passed": true,
+      "detail": "Decoded 12/12 cohorts via isolated verbatim frozen GaussianBranchDisentangler"
+    },
+    {
+      "family": "determinism_and_statelessness",
+      "name": "fresh_worker_replay_cohort11",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (limit 1.0e-05; grid=0.00e+00, prior=0.00e+00, logp=0.00e+00); elapsed=4.07s",
+      "metrics": {
+        "max_abs_diff": 0.0,
+        "replay_sec": 4.0714
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "worker_startup_budget",
+      "passed": true,
+      "detail": "main_startup=1.89s, replay_startup=1.22s (limit 30.0s)",
+      "metrics": {
+        "main_startup_sec": 1.8931,
+        "replay_startup_sec": 1.2172
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "per_call_latency_budget",
+      "passed": true,
+      "detail": "All 12 calls within budget; max_call=5.39s",
+      "metrics": {
+        "max_call_sec": 5.3943
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "total_prepare_budget",
+      "passed": true,
+      "detail": "12-cohort prepare total=41.71s (limit 240.0s)",
+      "metrics": {
+        "total_prepare_sec": 41.7106
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "replay_latency_budget",
+      "passed": true,
+      "detail": "replay_sec=4.07s (limit 70.0s)",
+      "metrics": {
+        "replay_sec": 4.0714
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "combined_peak_rss_budget",
+      "passed": true,
+      "detail": "verifier=605.4 MiB + worker=664.6 MiB = 1269.9 MiB (limit 3072.0 MiB)",
+      "metrics": {
+        "verifier_peak_rss_mib": 605.36,
+        "worker_peak_rss_mib": 664.58,
+        "combined_peak_rss_mib": 1269.95
+      }
+    },
+    {
+      "family": "physical_hard_bounds",
+      "name": "decoded_finiteness_and_bounds",
+      "passed": true,
+      "detail": "All 12 cohorts satisfied finite and |C|<=4, |S|<=2, |Z|<=4"
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_suppression",
+      "passed": true,
+      "detail": "worst=0.092524 <= 0.1104 (headroom=+16.19%; cohorts=[0.08766, 0.08837, 0.09252])",
+      "metrics": {
+        "worst": 0.0925240063592449,
+        "ceiling": 0.1104,
+        "headroom_pct": 16.19
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_subject",
+      "passed": true,
+      "detail": "worst=0.026173 <= 0.0335 (headroom=+21.87%; cohorts=[0.02338, 0.02284, 0.02617])",
+      "metrics": {
+        "worst": 0.02617276015462858,
+        "ceiling": 0.0335,
+        "headroom_pct": 21.87
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_change",
+      "passed": false,
+      "detail": "worst=0.065762 <= 0.0607 (headroom=-8.34%; cohorts=[0.06096, 0.06005, 0.06576])",
+      "metrics": {
+        "worst": 0.06576225622852973,
+        "ceiling": 0.0607,
+        "headroom_pct": -8.34
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_lateralization",
+      "passed": true,
+      "detail": "worst=0.083140 <= 0.0916 (headroom=+9.24%; cohorts=[0.0785, 0.07763, 0.08314])",
+      "metrics": {
+        "worst": 0.08313976958169132,
+        "ceiling": 0.0916,
+        "headroom_pct": 9.24
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_reconstruction",
+      "passed": true,
+      "detail": "worst=0.052185 <= 0.0588 (headroom=+11.25%; cohorts=[0.04876, 0.04754, 0.05219])",
+      "metrics": {
+        "worst": 0.052185377771291064,
+        "ceiling": 0.0588,
+        "headroom_pct": 11.25
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_quiet",
+      "passed": false,
+      "detail": "worst=0.054414 <= 0.0493 (headroom=-10.37%; cohorts=[0.05072, 0.04926, 0.05441])",
+      "metrics": {
+        "worst": 0.05441403758802144,
+        "ceiling": 0.0493,
+        "headroom_pct": -10.37
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_suppression",
+      "passed": false,
+      "detail": "worst=0.106415 <= 0.1056 (headroom=-0.77%; cohorts=[0.10641, 0.1007, 0.09248])",
+      "metrics": {
+        "worst": 0.10641454522086297,
+        "ceiling": 0.1056,
+        "headroom_pct": -0.77
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_subject",
+      "passed": true,
+      "detail": "worst=0.026819 <= 0.0316 (headroom=+15.13%; cohorts=[0.02519, 0.02682, 0.02475])",
+      "metrics": {
+        "worst": 0.026819019786328144,
+        "ceiling": 0.0316,
+        "headroom_pct": 15.13
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_change",
+      "passed": false,
+      "detail": "worst=0.072754 <= 0.0584 (headroom=-24.58%; cohorts=[0.06907, 0.07275, 0.06491])",
+      "metrics": {
+        "worst": 0.07275371458592193,
+        "ceiling": 0.0584,
+        "headroom_pct": -24.58
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_lateralization",
+      "passed": false,
+      "detail": "worst=0.091456 <= 0.0847 (headroom=-7.98%; cohorts=[0.08617, 0.09146, 0.08344])",
+      "metrics": {
+        "worst": 0.09145587147336365,
+        "ceiling": 0.0847,
+        "headroom_pct": -7.98
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_reconstruction",
+      "passed": false,
+      "detail": "worst=0.056400 <= 0.0560 (headroom=-0.71%; cohorts=[0.05378, 0.0564, 0.05106])",
+      "metrics": {
+        "worst": 0.05640022667297219,
+        "ceiling": 0.056,
+        "headroom_pct": -0.71
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_quiet",
+      "passed": false,
+      "detail": "worst=0.058053 <= 0.0471 (headroom=-23.26%; cohorts=[0.05286, 0.05805, 0.05481])",
+      "metrics": {
+        "worst": 0.058053393472415796,
+        "ceiling": 0.0471,
+        "headroom_pct": -23.26
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_suppression",
+      "passed": false,
+      "detail": "worst=0.108656 <= 0.1047 (headroom=-3.78%; cohorts=[0.09458, 0.10828, 0.10866])",
+      "metrics": {
+        "worst": 0.1086563449781249,
+        "ceiling": 0.1047,
+        "headroom_pct": -3.78
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_subject",
+      "passed": true,
+      "detail": "worst=0.029869 <= 0.0310 (headroom=+3.65%; cohorts=[0.02648, 0.02987, 0.02914])",
+      "metrics": {
+        "worst": 0.02986882148176752,
+        "ceiling": 0.031,
+        "headroom_pct": 3.65
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_change",
+      "passed": false,
+      "detail": "worst=0.076988 <= 0.0580 (headroom=-32.74%; cohorts=[0.06681, 0.07699, 0.07356])",
+      "metrics": {
+        "worst": 0.07698797864601323,
+        "ceiling": 0.058,
+        "headroom_pct": -32.74
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_lateralization",
+      "passed": false,
+      "detail": "worst=0.100096 <= 0.0841 (headroom=-19.02%; cohorts=[0.08415, 0.1001, 0.09395])",
+      "metrics": {
+        "worst": 0.10009629758100042,
+        "ceiling": 0.0841,
+        "headroom_pct": -19.02
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_reconstruction",
+      "passed": false,
+      "detail": "worst=0.059994 <= 0.0558 (headroom=-7.52%; cohorts=[0.05176, 0.05999, 0.05634])",
+      "metrics": {
+        "worst": 0.05999449446394564,
+        "ceiling": 0.0558,
+        "headroom_pct": -7.52
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_quiet",
+      "passed": false,
+      "detail": "worst=0.065125 <= 0.0469 (headroom=-38.86%; cohorts=[0.05524, 0.06512, 0.05949])",
+      "metrics": {
+        "worst": 0.06512454206432802,
+        "ceiling": 0.0469,
+        "headroom_pct": -38.86
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_suppression",
+      "passed": true,
+      "detail": "worst=0.100255 <= 0.1361 (headroom=+26.34%; cohorts=[0.09795, 0.10025, 0.09197])",
+      "metrics": {
+        "worst": 0.10025499357809416,
+        "ceiling": 0.1361,
+        "headroom_pct": 26.34
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_subject",
+      "passed": true,
+      "detail": "worst=0.020043 <= 0.0362 (headroom=+44.63%; cohorts=[0.02004, 0.01806, 0.01867])",
+      "metrics": {
+        "worst": 0.020042654379117775,
+        "ceiling": 0.0362,
+        "headroom_pct": 44.63
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_change",
+      "passed": true,
+      "detail": "worst=0.061303 <= 0.0776 (headroom=+21.00%; cohorts=[0.06109, 0.0613, 0.06003])",
+      "metrics": {
+        "worst": 0.06130303591598608,
+        "ceiling": 0.0776,
+        "headroom_pct": 21.0
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_lateralization",
+      "passed": true,
+      "detail": "worst=0.075591 <= 0.1051 (headroom=+28.08%; cohorts=[0.07559, 0.07433, 0.07435])",
+      "metrics": {
+        "worst": 0.07559103427464582,
+        "ceiling": 0.1051,
+        "headroom_pct": 28.08
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_reconstruction",
+      "passed": true,
+      "detail": "worst=0.040568 <= 0.0660 (headroom=+38.53%; cohorts=[0.04027, 0.04057, 0.03971])",
+      "metrics": {
+        "worst": 0.040568095358172275,
+        "ceiling": 0.066,
+        "headroom_pct": 38.53
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_quiet",
+      "passed": true,
+      "detail": "worst=0.048699 <= 0.0528 (headroom=+7.77%; cohorts=[0.04846, 0.04768, 0.0487])",
+      "metrics": {
+        "worst": 0.048698606375318816,
+        "ceiling": 0.0528,
+        "headroom_pct": 7.77
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_suppression",
+      "passed": true,
+      "detail": "pooled=0.097921 <= 0.1116 (headroom=+12.26%; n=22426)",
+      "metrics": {
+        "pooled": 0.09792078514427187,
+        "ceiling": 0.1116,
+        "headroom_pct": 12.26
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_subject",
+      "passed": true,
+      "detail": "pooled=0.024560 <= 0.0316 (headroom=+22.28%; n=23040)",
+      "metrics": {
+        "pooled": 0.02455998869053023,
+        "ceiling": 0.0316,
+        "headroom_pct": 22.28
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_change",
+      "passed": false,
+      "detail": "pooled=0.066345 <= 0.0632 (headroom=-4.98%; n=345600)",
+      "metrics": {
+        "pooled": 0.06634478814884545,
+        "ceiling": 0.0632,
+        "headroom_pct": -4.98
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_lateralization",
+      "passed": true,
+      "detail": "pooled=0.083937 <= 0.0898 (headroom=+6.53%; n=84480)",
+      "metrics": {
+        "pooled": 0.0839373681733767,
+        "ceiling": 0.0898,
+        "headroom_pct": 6.53
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_reconstruction",
+      "passed": true,
+      "detail": "pooled=0.050281 <= 0.0583 (headroom=+13.76%; n=368640)",
+      "metrics": {
+        "pooled": 0.05028070031633093,
+        "ceiling": 0.0583,
+        "headroom_pct": 13.76
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_quiet",
+      "passed": false,
+      "detail": "pooled=0.053711 <= 0.0482 (headroom=-11.43%; n=156719)",
+      "metrics": {
+        "pooled": 0.053711239258418336,
+        "ceiling": 0.0482,
+        "headroom_pct": -11.43
+      }
+    }
+  ]
+}

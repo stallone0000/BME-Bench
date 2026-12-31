@@ -41,7 +41,13 @@ def reconstruct(self, merged):
     # Brief spurious peaks carry less energy over the bout's time scale.
     support = gaussian_filter1d(np.minimum(peak, .21), 5., axis=-1)
     evidence = np.sqrt(support*peak)
-    gate = 1/(1+((floor+.006)/(evidence+1e-8))**7)
+    # Estimate residual background and bout contrast separately. In particular
+    # a weak overtone makes a small projected peak much less trustworthy.
+    noise, upper = np.quantile(evidence, [.2, .9], axis=-1, keepdims=True)
+    reliability = np.array([r['confidence'].mean() for r in self.records])[:,None,None]
+    correction = .24*(noise-.022) + .024*(.25-upper) + .006*(.88-reliability)
+    threshold = floor + .0045 + np.clip(correction, -.006, .006)
+    gate = 1/(1+(threshold/(evidence+1e-8))**7)
     gate = maximum_filter1d(gate, 3, axis=-1)
     # Track local detuning within the broad shared-frequency prior.
     vote = (amp*prior)**4

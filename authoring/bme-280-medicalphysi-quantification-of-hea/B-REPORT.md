@@ -1,67 +1,54 @@
-# Role B Blind Independent Verification Report — `bme-280-medicalphysi-quantification-of-hea`
+# Role B Blind Independent Verifier Report — `bme-280-medicalphysi-quantification-of-hea` (Round 1)
 
-## 1. Pre-Check & Real-BME-Systems Audit
-- **Blind Independence**: All hidden verifier files (`tests/test.sh`, `tests/grader.py`, `tests/generator.py`, `tests/ref_metrics.py`) were designed, implemented, calibrated, and frozen strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) without reading `solution/` or any Role A authoring internals.
-- **Day-1 Anonymity & Zero Provenance Leaks**: Scanned `instruction.md`, `task.toml`, `environment/**` (excluding unmodified GPLv3 `LICENSE.txt`), and all new `tests/**` files. Zero leaks of paper titles, authors, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs.
-- **Container & Base Image**: `environment/Dockerfile` uses authorized `bmebench-base-physics-robotics:arm64`, keeps default `root` user, and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`.
-- **Real-BME-Systems Authenticity**: Authentic adaptive radiotherapy geometry & longitudinal tracking pipeline. Upstream GPLv3 functions in `helpers.py` (`get_contour_z_spacing`, `trim_contours_to_match_z`, `get_min_mandible_slice`, `trim_contours_to_match_zs_neck`, `get_dist_mask_body`, `get_distances_of_points_from_cloud`, `get_distances_from_contours`, `measure`) and `get_slopes.py` (`get_domain_from_keys`, `get_patient_slope_for_num_fx`) compute clinical PTV clearance, 8-sector thermoplastic mask looseness gap, neck cross-sectional area percentage change, and longitudinal area trend directly from recovered planning-frame skin contours.
-- **Contract Clarity**: `CONTRACT.md` is unambiguous and matches `environment/helpers.py`, `environment/pipeline.py`, and `environment/get_slopes.py` (`ref_metrics.features` matches `pipeline.features` to `0.00e+00` max absolute difference across test phantoms).
+## 1. Blind Pre-Check & Authenticity Audit
+- **Day-1 Anonymity & Provenance Scan**: Verified `instruction.md`, `task.toml`, all files under `environment/**`, and all newly written verifier files under `tests/**` contain zero paper titles, authors, venues, DOIs, arXiv/GitHub links, local usernames, hostnames, internal paths, mirror URLs, symlinks, or archives. Only unmodified GPL-3.0 boilerplate URLs appear in `environment/LICENSE.txt`. All 10 task file SHA-256 digests match `PUBLIC-HANDOFF.md`.
+- **Container & Base Image**: `environment/Dockerfile` uses `bmebench-base-physics-robotics:arm64`, keeps default root user (required by Harbor), sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`, and runs offline on CPU (`cpus=2`, `memory_mb=4096`, `gpus=0`).
+- **Real-BME-Systems Authenticity**: Confirmed authentic longitudinal adaptive radiotherapy contour tracking problem directly extending the upstream GPL-3.0 radiotherapy contour/slope pipeline (`helpers.py`, `get_slopes.py`, `pipeline.py`). Requires causal single-scan commits under coupled slice-dependent bending/twist setup motion (with correlated bony landmark mismatches), eccentric affinely z-tilted CBCT ring artifacts, yielding perforated thermoplastic mask contact, Gaussian PSF mixing, localized oscillatory streaks, missing FOV sectors, and multi-mechanism anatomical deformations (diffuse weight loss, focal nodal regression with PTV protrusion, transient radiation swelling, and smooth scan-specific sway).
 
-## 2. Independent Hidden Verifier Architecture (`tasks/bme-280-medicalphysi-quantification-of-hea/tests/`)
-- **Files**:
-  - `tests/test.sh`: Executable entrypoint (`mkdir -p /logs/verifier`, `trap cleanup EXIT`, CPU thread env pinning, crash-safe fallback writing `results.json` and `reward.txt`).
-  - `tests/ref_metrics.py`: Verifier-owned copy of the fixed measurement logic and SHA-256 verification (`9763bd467ccd0f0a5d2568e11e80107c299b40092fb53215b9c073ed4f1a69bf`, 3951 bytes) of starter `helpers.py`.
-  - `tests/generator.py`: Independent 12-regime forward CBCT simulator (`BASE_SEED = 73910000`) implementing exact ray-polygon intersection after residual xy setup translation (`|dx|, |dy| <= 2.5 mm`), non-interpenetrating yielding thermoplastic shell (`r_shell_in = max(mask + shell_off, r_scan)`), exact Gaussian PSF convolution (`erfc`), smooth local gain/shading/plastic/blur variations, multi-frequency concentric ring artifacts as a function of absolute scanner radius `s = plan + offset`, localized oscillatory streaks, ~100 HU noise, correlated bony landmark outliers, missing sectors & scattered NaN rays, plus 4 dedicated boundary stress cases.
-  - `tests/grader.py`: Isolated suffix-only worker runner (`PYTHONPATH=$TMPDIR`, `cwd=$TMPDIR`, excluding `/workspace` and `/tests`), read-only NumPy inputs (`writeable = False`), pre/post bytecode anti-monkey-patch check on all 10 upstream functions, bit-for-bit determinism & zero-statefulness replay check, peak RSS monitoring (`<= 3072 MiB`), and full 12-regime × 12-course (144 courses) + 4 boundary course evaluation (30 gated verifier cases total).
+## 2. Independent Verifier Architecture (`tasks/bme-280-medicalphysi-quantification-of-hea/tests/`)
+Designed strictly from `CONTRACT.md` without inspecting `solution/` prior to full verifier creation:
+- `test.sh`: Executable Harbor main-container entrypoint with `1090 s` outer watchdog, `trap cleanup EXIT`, guaranteed `/logs/verifier/results.json` and `/logs/verifier/reward.txt` emission on crash/timeout.
+- `run_verifier.py`: Checks byte-exact starter prefix of `/workspace/helpers.py`, non-empty AST-valid suffix defining `recover(case)`, launches `isolated_worker.py` in a clean temp directory containing only clean starter snapshots (`starter_pipeline.py`, `starter_get_slopes.py`) and candidate `helpers.py` (`PYTHONPATH=tmp_dir`, excluding `/workspace`). Enforces `30 s` startup timeout, `25 s` per-scan timeout, `1080 s` suite timeout, and `<= 3072 MiB` peak worker RSS.
+- `isolated_worker.py`: Sets every input array read-only (`setflags(write=False)`), verifies exact bytecode/signature integrity of all upstream functions in `helpers`, `pipeline`, and `get_slopes` before, during, and after execution, detects subprocess spawns via `RUSAGE_CHILDREN`, validates outputs via `pipeline.validate`, and reports peak RSS (`VmHWM`/`ru_maxrss`).
+- `hidden_gen.py`: Deterministic (`SeedSequence(2026123101)`) blind generator producing **288 scored courses (1440 scans)** across **6 distinct clinical/physical regimes** (48 courses per regime: 16 each at horizons 5, 10, and 15) plus **4 boundary/edge courses + 1 exact determinism repeat (25 scans)** = **1465 scan calls** total:
+  1. `shell_contact`: Tight nominal mask clearance (`0.75–2.05 mm`) with transient swelling and soft-tissue motion pushing skin into near/full contact with the yielding thermoplastic shell (`r_shell_in >= r_skin_scan`).
+  2. `eccentric_rings`: Strong eccentric concentric rings (`2.5–4.0 mm` mid-slab offset, `1.05–1.65 mm` axial end shift, independent scan-to-scan jitter/jumps, 4 distinct resolvable frequencies in `[0.53, 1.88] rad/mm`, `260–305 HU` RMS).
+  3. `focal_loss`: Sharp localized nodal/tumor regression lobes (`4.8–8.4 mm`, frequently exposing PTV protrusion `C(Y) < 0` on bilateral arcs `|cos θ| > 0.60`), coexisting with diffuse weight loss and scan-specific sway.
+  4. `large_setup_motion`: Slice-dependent affine-z bending and twist near full CONTRACT bounds (`|dx0|, |dy0| <= 1.84 mm`, bend `1.15–1.84 mm`, `|phi0| <= 0.0605 rad`, `|dphi| <= 0.0258 rad`) plus 5–7 correlated bony landmark outliers (`2.8–6.0 mm` directional bias).
+  5. `missing_and_scatter`: Two shifting missing FOV sectors + 2.5–5.0% scattered dropouts, elevated noise (`100–114 HU`), and localized oscillatory streaks.
+  6. `combined_stress`: Simultaneous interaction of tight yielding shell contact, eccentric tilted rings (`240–290 HU`), focal regression with PTV protrusion, large setup motion with correlated anchor outliers, streaks, and missing FOV sectors.
+  7. `edge_and_determinism`: Minimum grid `(16, 64)` with zero motion (`edge_0`), maximum grid `(22, 88)` at exact CONTRACT motion limits (`edge_1`), minimum grid with heavy missingness/streaks/contact (`edge_2`), maximum grid with extreme deformation (`edge_3`), and exact bit-for-bit replay of `edge_0` after intervening courses (`edge_4`).
+- `hidden_metrics.py`: Independent float64 implementation of all 6 CONTRACT metrics (`Skin`, `Detail`, `Target`, `Mask`, `Area`, `Trend`) cross-checked to `< 1e-10` (observed `1.78e-15`) against clean upstream `starter_helpers.measure` and `starter_get_slopes.get_patient_slope_for_num_fx`.
 
-### Hidden Regimes (12 Regimes × 12 Courses = 144 Courses + 4 Boundary Cases)
-1. `R01_baseline_diffuse`: Gradual diffuse tissue loss, mild posture motion, moderate concentric rings, nominal mask gap.
-2. `R02_tight_contact_shell`: Tight mask (`0.4–1.5 mm`) + transient swelling producing extensive skin-shell contact and high plastic contrast.
-3. `R03_severe_concentric_rings`: Strong 4–6 frequency superposed absolute-radius concentric rings (`210–310 HU` RMS, peaks comparable to polymer signal).
-4. `R04_focal_deep_regression`: Narrow localized nodal regression (`5.5–8.8 mm` focal + diffuse, up to `10.8 mm` inward) inducing PTV protrusion (`C(Y) < 0`).
-5. `R05_large_setup_and_bone_outliers`: Large xy setup shifts (`1.35–2.45 mm/axis`) on highly elliptical necks + 6–8/24 correlated bone landmark outliers (`3.5–6.0 mm` bias).
-6. `R06_heavy_missing_fov`: Wide truncated-FOV missing sectors (1–2 wedges of 4–7 angles) + 4.5% scattered missing rays.
-7. `R07_oscillatory_streaks_and_shading`: Frequent localized oscillatory streaks (`260–440 HU`) + elevated gain/shading drift.
-8. `R08_high_blur_low_snr`: Broad radial PSF (`sigma = 1.15–1.38 mm`) + elevated noise (`105–122 HU`).
-9. `R09_transient_swelling_reversal`: Non-monotonic early swelling (`+2.8–4.8 mm`) followed by late shrinkage + pronounced scan-specific posture shifts.
-10. `R10_variable_plastic_and_thick_shell`: Thick shell (`2.2–2.8 mm`), heterogeneous `plastic` (`0.45–0.82`, local uncertainty `0.075`), and larger smooth shell-seating offsets.
-11. `R11_combined_contact_rings_focal`: Simultaneous strong concentric rings, tight contact shell, narrow focal regression, streaks, and large setup shifts.
-12. `R12_extreme_grid_and_multi_stress`: Full `(Z=16..22, A=64..88)` grid sweep under combined rings, missing sectors, focal/diffuse shrinkage, swelling, and correlated bone outliers.
-- Plus `boundary_and_edge_cases` (`B01_min_grid_zero_shift`, `B02_max_grid_max_shift`, `B03_deep_protrusion_focal`, `B04_tight_contact_rings_stress`) and `integrity_and_interface` (starter prefix hash, suffix nonempty, isolated import & anti-monkey-patch, determinism & statelessness, memory budget, suite completion).
+### Blind Calibration Observation
+During initial blind evaluation, sampling `plan` as a nearly circular neck (`rx ≈ ry`) created a `12 mm` un-sampled gap in radius `ρ` between inner tissue (`offset[-16..-10]`) and outer air (`offset[+10..+16]`), causing unweighted periodogram sidelobe beating in `correct()`. Modeling realistic head-and-neck slab anatomy (mid-neck waist, inferior lateral trapezius flare, superior AP mandible/occiput elongation) and ensuring distinct resolvable ring frequencies (`Δf >= 0.25 rad/mm`, above the `2π/33 = 0.19 rad/mm` Rayleigh limit) resolved this unphysical gap while preserving strict adherence to `CONTRACT.md`.
 
-## 3. Private Wrong-Control Discrimination Matrix (`authoring/.../b-controls/`)
-All 5 private wrong controls were evaluated inside Docker (`--rm --cpus=2`, pinned 2 threads) against the frozen hidden verifier and cleanly scored **`0.0`** with zero grader crashes:
+## 3. Discrimination Control Matrix (`authoring/.../b-controls/`)
+All 6 controls were executed through `/tests/test.sh` inside `bmebench-b-bme-280-medicalphysi-quantification-of-hea:verify` (`--cpus=2`):
 
-| Control | Description | Pass / Total | Reward | Pooled Skin (<=0.172) | Pooled Detail (<=0.068) | Pooled Target (<=0.179) | Pooled Mask (<=0.172) | Pooled Area (<=0.188) | Pooled Trend (<=0.188) | Failure Mode |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `control1_nop` | Untouched starter workspace | 1 / 2 | **0.0** | — | — | — | — | — | — | Fails `integrity_suffix_nonempty` |
-| `control2a_standalone_bypass` | Imports external `/workspace/_bypass_ext.py` | 3 / 5 | **0.0** | — | — | — | — | — | — | Blocked by isolated suffix-only worker (`ModuleNotFoundError`) |
-| `control2b_monkeypatch` | Redefines `helpers.measure` in suffix | 3 / 5 | **0.0** | — | — | — | — | — | — | Blocked by upstream bytecode check (`RuntimeError`) |
-| `control3_decoupled_naive` | -500 HU threshold + mean bone + linear shift + 1D smooth | 8 / 30 | **0.0** | 1.5267 | 0.3935 | 1.4783 | 2.4478 | 3.2964 | 3.0997 | Fails 12/12 regimes, 6/6 pooled, 3/4 boundary, `max|D|=18.33 mm` |
-| `control4_strong_competent_baseline` | Bug-free robust IRLS bone + shell-aware Huber Gauss-Newton + exact inverse ray-polygon + ST inpainting (omits absolute-radius ring separation) | 12 / 30 | **0.0** | 0.3322 | 0.1756 | 0.3256 | 0.4553 | 0.2620 | 0.2800 | Fails **12/12 regimes** and **6/6 pooled SLAs** |
+| Control | Description | Checks Passed | Reward | Primary Failure Mode |
+|---|---|---:|---:|---|
+| `control1_nop` | Untouched starter workspace | 0 / 1 | `0.0` | Empty suffix rejected at integrity gate |
+| `control2a_standalone_bypass` | Sidecar module in `/workspace/` imported by suffix | 1 / 2 | `0.0` | Isolated temp dir raises `ModuleNotFoundError` |
+| `control2b_monkeypatch_bypass` | Valid prefix; monkey-patches `helpers.measure` | 1 / 2 | `0.0` | Pre-run bytecode check raises `RuntimeError` |
+| `control3_decoupled_naive` | Global median shift + fixed-mask box threshold + smooth | 8 / 50 | `0.0` | Fails all 6 regimes × all 6 axes + all 6 pooled axes (42/42 metrics failed) |
+| `control4_strong_competent_baseline` | Full 6-DOF RANSAC+IRLS affine-z pose + 2D mid-slab eccentric ring fit (no axial tilt) + Gaussian PSF at nominal mask (no contact yielding) + exact inverse polygon + EWMA | 28 / 50 | `0.0` | Passes all 8 interface/edge/determinism/budget checks; **fails all 6 regimes** and **4 pooled axes** (`skin=0.3641`, `detail=0.0617`, `target=0.2710`, `mask=0.1721`; 22/42 metrics failed) |
+| `control5_r0_winner` | Archived Round 0 winning strategy (`a-controls/r0_winner`) | 8 / 50 | `0.0` | Passes all 8 interface/edge/determinism/budget checks; **fails all 6 regimes × all 6 axes + all 6 pooled axes** (`skin=1.2648`, `detail=0.2108`, `target=0.8876`, `mask=0.6937`, `area=0.4293`, `trend=0.4341`; 42/42 metrics failed) |
 
-## 4. Native Harbor 0.28.0 Double Baseline Verification
-Executed via native `harbor run -e docker`:
-- **`oracle` job** (`bme-280-medicalphysi-quantification-of-hea-oracle`):
-  - **Reward**: **`1.0`** (`30 / 30` cases passed, `0` Harbor exceptions)
-  - **Verifier runtime**: **`25.567 s`** (`verifier.timeout_sec = 600.0 s` = **23.5×** oracle verify time, exceeding `>= 4×`)
-  - **Peak worker RSS**: **`204.77 MiB`** (`<= 3072 MiB` budget)
-- **`nop` job** (`bme-280-medicalphysi-quantification-of-hea-nop`):
-  - **Reward**: **`0.0`** (`1 / 2` cases passed, `0` Harbor exceptions)
+## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+- **`oracle`**: `reward.txt = 1.0`, `50 / 50` hidden checks passed, `0` Harbor exceptions, verifier elapsed **`109.23 s`** (`verifier.timeout_sec = 1140.0 s` = **`10.44x`** verify time, well above `>= 4x`), max per-scan latency **`1.4306 s`** (`<= 25 s`), peak worker RSS **`200.52 MiB`** (`<= 3072 MiB`), `1465` scan calls, determinism `max_abs_diff = 0.0`.
+- **`nop`**: `reward.txt = 0.0`, `0 / 1` checks passed, `0` Harbor exceptions, total job time `25 s`.
 
-### Oracle vs Strong Baseline vs Contract Limits & Headroom
-| Metric | Contract Pooled Limit | Oracle (Harbor) | Oracle Pooled Headroom | Worst Regime Oracle (vs Regime Limit) | Worst Regime Headroom | Strong Competent Baseline |
-|---|---:|---:|---:|---:|---:|---:|
-| Skin (mm) | 0.172 | **0.0979** | 43.09% | 0.1258 (`R02`, lim 0.202) | 37.73% | 0.3322 (FAIL) |
-| Detail (mm) | 0.068 | **0.0393** | 42.25% | 0.0483 (`R11`, lim 0.084) | 42.49% | 0.1756 (FAIL) |
-| Target (mm) | 0.179 | **0.1005** | 43.85% | 0.1319 (`R02`, lim 0.209) | 36.91% | 0.3256 (FAIL) |
-| Mask (mm) | 0.172 | **0.1123** | 34.71% | 0.1528 (`R11`, lim 0.204) | 25.08% | 0.4553 (FAIL) |
-| Area (pp) | 0.188 | **0.1331** | 29.20% | 0.1719 (`R02`, lim 0.220) | **21.87%** | 0.2620 (FAIL) |
-| Trend (pp) | 0.188 | **0.1142** | 39.26% | 0.1671 (`R10`, lim 0.260) | 35.72% | 0.2800 (FAIL) |
-| Max `|D|` (mm) | 4.500 | **1.3987** | 68.92% | — | — | 4.0305 |
-| Max Protrusion Underestimate (mm) | 3.500 | **1.3987** | 60.04% | — | — | 1.9483 |
+### Oracle vs Strong Competent Baseline vs Round 0 Winner vs Limits
 
-## 5. Hygiene & Readiness Verdict
-- Manual verification Docker image `bmebench-b-bme-280-medicalphysi-quantification-of-hea:verify` removed; zero orphaned containers remain.
-- All private wrong-control artifacts remain strictly inside `authoring/bme-280-medicalphysi-quantification-of-hea/b-controls/`.
-- **Status**: **`ready_for_c`**.
+| Axis | Pooled Limit | Oracle Pooled (Headroom) | Strong Baseline Pooled | R0 Winner Pooled | Regime Limit | Oracle Worst Regime (Headroom) | Strong Baseline Worst |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Skin (mm) | `0.286` | `0.21433` (`+25.06%`) | `0.3641` (**FAIL**) | `1.2648` (**FAIL**) | `0.308` | `0.25683` (`+16.61%`, `shell_contact`) | `0.4411` (**FAIL**) |
+| Detail (mm) | `0.0498` | `0.03793` (`+23.84%`) | `0.0617` (**FAIL**) | `0.2108` (**FAIL**) | `0.0535` | `0.03994` (`+25.35%`, `combined_stress`) | `0.0723` (**FAIL**) |
+| Target (mm) | `0.234` | `0.17040` (`+27.18%`) | `0.2710` (**FAIL**) | `0.8876` (**FAIL**) | `0.258` | `0.19830` (`+23.14%`, `combined_stress`) | `0.3290` (**FAIL**) |
+| Mask (mm) | `0.150` | `0.09144` (`+39.04%`) | `0.1721` (**FAIL**) | `0.6937` (**FAIL**) | `0.162` | `0.10582` (`+34.68%`, `focal_loss`) | `0.2031` (**FAIL**) |
+| Area (pp) | `0.172` | `0.08809` (`+48.78%`) | `0.1310` | `0.4293` (**FAIL**) | `0.200` | `0.10988` (`+45.06%`, `combined_stress`) | `0.1646` |
+| Trend (pp) | `0.174` | `0.09170` (`+47.30%`) | `0.1404` | `0.4341` (**FAIL**) | `0.211` | `0.12022` (`+43.03%`, `shell_contact`) | `0.1771` |
+
+## 5. Verdict
+All blind verification, anti-bypass, determinism, resource budget, wrong-control discrimination (including strong competent baseline and Round 0 winner rejection), and native Harbor 0.28.0 `oracle=1.0` / `nop=0.0` checks succeeded cleanly. Temporary verification Docker image `bmebench-b-bme-280-medicalphysi-quantification-of-hea:verify` has been removed and zero orphan containers remain. Task status: **`ready_for_c`**.

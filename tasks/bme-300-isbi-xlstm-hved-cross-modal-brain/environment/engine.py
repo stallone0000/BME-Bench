@@ -32,7 +32,7 @@ def spatial(local):
         lines = low.transpose(axis, 3).movedim(0, -1)
         v = lines.reshape(-1, 1, lines.size(-2), 5)
         q = .65 + v
-        g = torch.ones_like(v[..., :1])
+        g = torch.ones_like(v[..., :1]).expand(-1,2,-1,-1)
         both = torch.cat((v, v.flip(2)), 1)
         q = torch.cat((q, q.flip(2)), 1)
         out = retrieve(q, q, both, g*0, g*.8)
@@ -63,7 +63,7 @@ def infer(scan, atlas, present, signature, noise, psf):
     means = -(delta[:, None] - signature.T[:, :, None, None, None]).square() / 2
     prior = torch.zeros_like(means[0])
     variances = sd[:, None].square() + .025**2
-    mu, lv = bank([prior, *means], [prior, *variances.log()],
+    mu, lv = bank([prior, *means], [prior, *variances.log().expand_as(means)],
                   present.nonzero().flatten().tolist())
     local = torch.softmax(mu * (-.88 * lv).exp(), dim=0)
     context = spatial(local)

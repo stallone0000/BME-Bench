@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Isolated worker subprocess for blind independent verification."""
+"""Isolated reconstruction worker."""
 import argparse
 import functools
 import gc
@@ -358,6 +358,9 @@ def main():
                 sess_rep["errors"].append("SpatialBlock.forward did not receive exact condition output object")
             sess_rep["errors"].extend(trace["violations"])
 
+            if not np.array_equal(noise, trace["noise_ref"]):
+                sess_rep["errors"].append("Noise calibration mutated during inference")
+
             # Verify static model arrays not mutated
             if not (np.array_equal(model.fields, fields_ref) and np.array_equal(model.xyz, xyz_ref) and np.array_equal(model.ijk, ijk_ref)):
                 sess_rep["errors"].append("Model geometry or fields mutated during inference")
@@ -369,7 +372,7 @@ def main():
                     sess_rep["errors"].append(f"model output must be CPU floating tensor, got {out.device} {out.dtype}")
                 if tuple(out.shape) != (B, N, 3):
                     sess_rep["errors"].append(f"model output shape {tuple(out.shape)} != {(B, N, 3)}")
-                Y = out.detach().cpu().numpy().astype(np.float64, copy=False)
+                Y = out.detach().cpu().to(torch.float64).numpy()
                 np.save(out_path, Y)
 
             if sess_rep["errors"]:

@@ -1,14 +1,10 @@
 {
-  "status": "needs_a_repair",
+  "status": "ready_for_c",
   "task_id": "bme-290-iclr-benchmarking-ecg-fms-a-realit",
-  "harbor_oracle_reward": 0.0,
+  "harbor_oracle_reward": 1.0,
   "harbor_nop_reward": 0.0,
-  "oracle_verify_sec": 37.371,
+  "oracle_verify_sec": 31.703,
   "total_hidden_cases": 101,
-  "wrong_controls_failed": 4,
-  "independent_oracle_verified": true,
-  "defects": [
-    "ORACLE_SIMULTANEOUS_GAP_BUG: solution/vector.inc lines 29-30 (vec = raw[r] - raw[r-9]; out = norm(vec - median) > 0.54) and lines 61-64 (var caps at ~0.16 even when valid.sum(1) < 3) fail when simultaneous 10-12 lead NaN gaps overlap a beat trigger r, explicitly allowed by CONTRACT.md ('NaN means unavailable, including simultaneous gaps', 'Individual observed subsets may be ill-conditioned or rank deficient', 'Missingness can overlap transients or complexes'). Normal beats covered by a simultaneous gap are misclassified as ectopic (out=True) and pulled toward raw=0, causing Harbor oracle to fail R11_simultaneous_multi_lead_gaps (gap=0.050914 > 0.0180) and R12_combined_multifault_stress (gap=0.030940 > 0.0180) for reward=0.0 (98/101).",
-    "ORACLE_EDGE_WRAP_BUG: solution/vector.inc line 29 computes raw[r-9] without clamping r >= 9, violating CONTRACT.md ('There is no wrapping... Events near the ends may have only part of their waveform present'). Triggers with 0 <= r < 9 wrap via negative Python indexing to samples 991..999 at the opposite end of the 10-second record."
-  ]
+  "wrong_controls_failed": 5,
+  "independent_oracle_verified": true
 }

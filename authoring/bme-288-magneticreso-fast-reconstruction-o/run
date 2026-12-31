@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 id=${PWD##*/}
 task=$(realpath ../../tasks/$id)
-tag=bmebench-a-$id:dev
+tag=bmebench-a-$id:r1
 if [[ $1 == build ]]; then exec docker build -t "$tag" "$task/environment"; fi
 name=sql-288-$$
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT

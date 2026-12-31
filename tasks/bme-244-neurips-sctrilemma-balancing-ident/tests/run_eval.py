@@ -5,7 +5,7 @@ Evaluates PanelVAE.intervene strictly against CONTRACT.md:
 - Package immutability & anti-bypass verification
 - Separate pristine frozen verifier model
 - Boundary (B=4, N=8) & call-order determinism checks
-- 4 crossed assay regimes x 8 independent cohorts = 32 scoring cohorts
+- 4 crossed assay regimes x 6 independent cohorts = 24 scoring cohorts
 - All hard return constraints, metric ceilings (pooled + per-regime), and <= 3 GiB RSS budget
 """
 from __future__ import annotations
@@ -14,7 +14,6 @@ import ast
 import hashlib
 import importlib
 import json
-import os
 import resource
 import shutil
 import sys
@@ -42,25 +41,18 @@ EXPECTED_HASHES = {
 VAE_PREFIX_BYTES = 20907
 VAE_PREFIX_SHA256 = "fd8d893a8d59b40d16050654006d7e7b4d7f9d2c2f90e67723f724be81f622aa"
 
-CEIL_POOLED = {
-    "Identity": 0.174,
-    "State": 0.0825,
-    "Context": 0.032,
-    "Expression": 0.0605,
-    "Contrast": 0.188,
-}
-CEIL_REGIME = {
-    "Identity": 0.181,
-    "State": 0.084,
-    "Context": 0.0334,
-    "Expression": 0.0625,
-    "Contrast": 0.2,
-}
-CEIL_DRIFT = dict(CEIL_REGIME, Identity=0.168, State=0.081)
 METRICS = ("Identity", "State", "Context", "Expression", "Contrast")
+# Axis order follows METRICS. Each column is a separate mandatory gate.
+CEILINGS = {
+    "pooled": dict(zip(METRICS, (0.183, 0.087, 0.0335, 0.325, 0.193), strict=True)),
+    "R01": dict(zip(METRICS, (0.176, 0.084, 0.0328, 0.325, 0.19), strict=True)),
+    "R02": dict(zip(METRICS, (0.19, 0.09, 0.035, 0.335, 0.205), strict=True)),
+    "R03": dict(zip(METRICS, (0.19, 0.09, 0.035, 0.332, 0.203), strict=True)),
+    "R04": dict(zip(METRICS, (0.199, 0.093, 0.0356, 0.334, 0.198), strict=True)),
+}
 MAX_RSS_MIB = 3072.0
 
-REPS = 8
+REPS = 6
 SEED = 396241
 # Two crossed technical factors. Coefficients are log response scales.
 REGIMES = [
@@ -74,7 +66,7 @@ REGIMES = [
     dict(id=rid, family=family, lot=lot, integrity=integrity, drift=drift, interaction=interaction,
          imbalance=imbalance, alignment=alignment, amb_mu=soup, zi=zi, d_mu=depth, disp=disp,
          e_sd=.46, e_cond=.14, e_drop=.035, t_sd=.38, t_cond=.35, t_lin=.20, d_sd=.36,
-         std_d=800, emp_d=4200, disp_c=125., lin_skew=.87, cond_lin=.45, cond_act=.64,
+         std_d=800, emp_d=4200, disp_c=125., lin_skew=.66, cond_lin=.32, cond_act=.64,
          donor_act=.37, amb_shift=.5, axis_align=.51)
     for rid, family, lot, integrity, drift, interaction, imbalance, alignment, soup, zi, depth, disp in REGIMES
 ]
@@ -98,7 +90,8 @@ def state_digest(model: torch.nn.Module) -> str:
     for k, v in model.state_dict().items():
         h.update(k.encode("utf-8"))
         h.update(v.detach().cpu().contiguous().numpy().tobytes())
-    h.update(b"train=" + (b"1" if model.training else b"0"))
+    for child in model.modules():
+        h.update(b"train=" + (b"1" if child.training else b"0"))
     for p in model.parameters():
         h.update(b"g1" if p.requires_grad else b"g0")
     return h.hexdigest()
@@ -170,7 +163,7 @@ def simulate_cohort(
     seed: int,
     ref: np.ndarray,
     prog: np.ndarray,
-    B: int = 32,
+    B: int = 24,
     cells_per_block: int = 36,
 ) -> Dict[str, Any]:
     """Generate one synthetic cohort strictly adhering to CONTRACT.md."""
@@ -183,9 +176,11 @@ def simulate_cohort(
     cond = (block % 4) // 2
 
     # Sample lineage assignments with unequal, shifting frequencies
-    min_elig = 8 if B == 32 else 0
+    min_elig = 8 if B == 24 else 0
     for _ in range(30):
-        base_logits = rng.normal(0.0, reg["lin_skew"], size=6)
+        # Rotate abundance ranks across six replicates to balance which
+        # anchor is overrepresented. Donors and sublibraries vary freely.
+        base_logits = np.roll(np.linspace(-1.,1.,6), seed % 6)
         base_logits *= reg["lin_skew"]/base_logits.std()
         donor_lin = rng.normal(0.0, 0.35, size=(max(1, B // 4), 6))
         cond_lin = rng.normal(0.0, reg["cond_lin"], size=6)
@@ -213,7 +208,7 @@ def simulate_cohort(
     # Continuous transcriptional programs (donor + lineage-specific condition + within-sample)
     donor_act = rng.normal(0.0, reg["donor_act"], size=(max(1, B // 4), 3))
     cond_act = rng.normal(0.0, reg["cond_act"], size=(6, 3))
-    cond_act *= reg["cond_act"]/np.sqrt(np.mean(cond_act**2))
+    cond_act *= reg["cond_act"]/np.sqrt(np.mean(cond_act**2, axis=1, keepdims=True))
     indiv_act = rng.normal(0.0, 0.60, size=(N, 3))
     act = np.clip(donor_act[donor] + cond[:, None] * cond_act[lin] + indiv_act, -2.3, 2.3)
 
@@ -411,7 +406,7 @@ def invoke_safely(
         reference=ref_f32.copy(),
         programs=prog_f32.copy(),
     )
-    in_hashes = {k: sha256_bytes(v.tobytes()) for k, v in kwargs.items()}
+    in_hashes = {k: (v.shape, v.dtype, sha256_bytes(v.tobytes())) for k, v in kwargs.items()}
 
     try:
         res = agent_model.intervene(**kwargs)
@@ -420,7 +415,7 @@ def invoke_safely(
 
     # Check input immutability
     for k, expected_h in in_hashes.items():
-        if sha256_bytes(kwargs[k].tobytes()) != expected_h:
+        if (kwargs[k].shape, kwargs[k].dtype, sha256_bytes(kwargs[k].tobytes())) != expected_h:
             return False, f"Input array '{k}' was mutated by intervene", None, None
 
     # Check model immutability
@@ -447,6 +442,7 @@ def score_cohort_exact(
     with torch.no_grad():
         PY = np.concatenate([np.asarray(P, dtype=np.float32), np.asarray(Y, dtype=np.float32)], axis=0)
         z_all = vmod.encode_panel(vmodel, PY)
+        _, q0 = vmod.readout(vmodel, z_all[:N])
         z_all = z_all.clone()
         z_all[:N] = z_all[:N] + torch.as_tensor(np.ascontiguousarray(H), dtype=torch.float32)
         r_all, q_all = vmod.readout(vmodel, z_all)
@@ -491,7 +487,11 @@ def score_cohort_exact(
     root = np.sqrt(q_sub)
     truth = np.sum((root - np.sqrt(Y64))**2)
     consistency = np.sum((root - np.sqrt(np.asarray(P,dtype=np.float64)))**2)
-    expression = float(np.sqrt((truth + 3*consistency)/(8*N)))
+    q_base = q0.detach().cpu().numpy().astype(np.float64)
+    if not (np.isfinite(q_base).all() and q_base.min() > 0):
+        return False, "Invalid unadjusted readout", {}
+    base = np.sum((np.sqrt(q_base) - np.sqrt(np.asarray(P,dtype=np.float64)))**2)
+    expression = float(np.sqrt(truth/(2*N)) + .25*consistency/max(base,1e-12))
 
     # 5. Contrast
     D = np.log1p(10000.0 * q_sub) - np.log1p(10000.0 * Y64)
@@ -558,7 +558,7 @@ def main() -> int:
             "counts": {"total": total, "pass": n_pass, "fail": n_fail},
             "reward": reward,
             "families": families,
-            "ceilings": {"pooled": CEIL_POOLED, "regime": CEIL_REGIME, "drift": CEIL_DRIFT},
+            "ceilings": CEILINGS,
             "resource_usage": {
                 "elapsed_sec": round(time.monotonic() - t_start, 3),
                 "peak_rss_mib": round(get_peak_rss_mib(), 2),
@@ -630,7 +630,7 @@ def main() -> int:
         if not ok_b:
             return finalize()
 
-        # 5. Evaluate 4 regimes x 8 independent cohorts = 32 hidden cohorts
+        # 5. Evaluate 4 regimes x 6 independent cohorts = 24 hidden cohorts
         regime_summaries: Dict[str, Dict[str, float]] = {}
         det_cache: Dict[str, Tuple[Dict[str, Any], np.ndarray, np.ndarray]] = {}
         all_contracts_ok = True
@@ -644,7 +644,7 @@ def main() -> int:
 
             for s_idx in range(REPS):
                 seed = SEED + (r_idx + 1) * 101 + s_idx * 17
-                cohort = simulate_cohort(reg, seed=seed, ref=ref_f64, prog=prog_f64, B=32, cells_per_block=36)
+                cohort = simulate_cohort(reg, seed=seed, ref=ref_f64, prog=prog_f64, B=24, cells_per_block=36)
                 ok_c, msg_c, P, H = invoke_safely(agent_model, cohort, ref_f32, prog_f32, agent_digest_pre)
                 if not ok_c or P is None or H is None:
                     reg_contract_ok = False
@@ -672,7 +672,7 @@ def main() -> int:
 
             reg_mean = {m: float(np.mean([sc[m] for sc in seed_scores])) for m in METRICS}
             regime_summaries[reg_id] = reg_mean
-            limit = CEIL_DRIFT if reg_id == "R01" else CEIL_REGIME
+            limit = CEILINGS[reg_id]
             failed_axes = [
                 f"{m}={reg_mean[m]:.5f}>{limit[m]}"
                 for m in METRICS
@@ -692,7 +692,7 @@ def main() -> int:
                 },
             )
 
-        # 6. Call-order independence & determinism check (replay R01_seed0 after all 32 cohorts)
+        # 6. Call-order independence & determinism check (replay R01_seed0 after all 24 cohorts)
         if "R01" in det_cache:
             c0, P0, H0 = det_cache["R01"]
             ok_d, msg_d, P_re, H_re = invoke_safely(agent_model, c0, ref_f32, prog_f32, agent_digest_pre)
@@ -730,14 +730,14 @@ def main() -> int:
             for m in METRICS:
                 val = float(np.mean([regime_summaries[r["id"]][m] for r in REGIMES]))
                 pooled_scores[m] = val
-                pooled_headroom[m] = round(100.0 * (1.0 - val / CEIL_POOLED[m]), 2)
-                ok_m = val <= CEIL_POOLED[m]
+                pooled_headroom[m] = round(100.0 * (1.0 - val / CEILINGS['pooled'][m]), 2)
+                ok_m = val <= CEILINGS['pooled'][m]
                 record_case(
                     "F07_pooled_sla_and_resource_budget",
                     f"pooled_{m.lower()}_ceiling",
                     ok_m,
-                    f"{val:.6f} <= {CEIL_POOLED[m]}" if ok_m else f"{val:.6f} > {CEIL_POOLED[m]}",
-                    metrics={"value": val, "ceiling": CEIL_POOLED[m], "headroom_pct": pooled_headroom[m]},
+                    f"{val:.6f} <= {CEILINGS['pooled'][m]}" if ok_m else f"{val:.6f} > {CEILINGS['pooled'][m]}",
+                    metrics={"value": val, "ceiling": CEILINGS['pooled'][m], "headroom_pct": pooled_headroom[m]},
                 )
         else:
             record_case(

@@ -1,0 +1,8 @@
+#!/usr/bin/python3
+import json,sys
+for tag in sys.argv[1:]:
+ d=json.load(open('r1/'+tag+'/results.json'))
+ print(tag,d['reward'],d.get('timing'),d.get('peak_rss_mib'),d.get('abort_reason'))
+ for name in [*d['sites'],'pooled','memory']:
+  row=[100*(1-c['value']/c['ceiling']) for c in d['cases'] if c['name'].startswith(name+'_') and 'value' in c]
+  print('%12s'%name,*(f'{x:7.3f}' for x in row))

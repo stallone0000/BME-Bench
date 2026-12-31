@@ -1,71 +1,76 @@
-# Role B Blind Verification Report — `bme-279-ieeetbme-pdwearml-leveraging-daily`
+# Role B Independent Blind Verification Report — `bme-279-ieeetbme-pdwearml-leveraging-daily` (Round 1)
 
-## 1. Pre-Check Audit (Strict Blind Independence)
-- **Day-1 Anonymity & Provenance Leak Audit**: Audited `instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md` prior to inspecting `solution/`. Zero leaks of paper titles, authors, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal storage paths, or mirror URLs. Upstream MIT license copyright notice is intact.
-- **Dockerfile & Container Compliance**: `environment/Dockerfile` builds from authorized `bmebench-base-neuro-signal:arm64`, keeps default root user (Harbor Codex compatible), and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`.
-- **Real-BME-Systems Authenticity**: Verified genuine biomedical wearable multi-activity wrist accelerometer signal separation integrated directly into upstream `utils_watch.py` (`featureExtract`) and `activity_combination_loader.py` (`ActivityCombLoader.merge_horizontal` + `reconstruct`), executed through immutable `kernels.py` (`FeatureExtractWithProcess1`) and `runner.py`.
-- **Contract Clarity**: `CONTRACT.md` unambiguously defines the 3-activity triplet protocol (walking=9, chair rises=10, drinking=11), `N = 21 * fs` at `fs in {100, 200}` Hz, additive mixture physics, exact reference operator, exact windowed readout definitions (`E`, `Q`, `A`, `C`, `P`), and all pooled and per-regime acceptance limits.
+## 1. Blind Pre-Check & Authenticity Audit
+- **Strict Blind Independence**: Designed and implemented the complete hidden verifier (`tests/test.sh`, `tests/workloads.py`, `tests/verify.py`) strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) without inspecting `solution/` or `A-REPORT.md`.
+- **SHA-256 & Day-1 Anonymity**: All 10 public files matched their `PUBLIC-HANDOFF.md` SHA-256 hashes identically. Case-insensitive leak scan found zero paper titles, authors, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs. The corporate MIT copyright notice in `environment/LICENSE` is intact.
+- **Dockerfile & Runtime Hygiene**: Uses authorized base image `bmebench-base-neuro-signal:arm64`, keeps default root user for Harbor Codex compatibility, and pins `OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`, `PYTHONDONTWRITEBYTECODE=1`.
+- **Real-BME-Systems Authenticity**: Verified authentic wearable wrist-accelerometer multi-activity sensor-fusion architecture anchored in upstream `kernels.py` (`FeatureExtractWithProcess1`, `butter_bandpass_filter`, `get_psd_values`, `get_autocorr_values`), `utils_watch.py` (`featureExtract`), and `activity_combination_loader.py` (`ActivityCombLoader`, `merge_horizontal`, `reconstruct`) across the three supervised activities (walking `9`, repeated chair rises `10`, repeated drinking motions `11`).
+- **Contract Consistency**: `CONTRACT.md` is unambiguous across sampling rates (`100` / `200` Hz, `N = 21 fs`), reference operator definition, readout formulas (`R`, `C`, `P`, `E`, `Q`, `A`), all 25 inclusive upper limits, integration path, boundary checks, determinism (`<= 1e-12`), and combined peak RSS (`<= 304 MiB`).
 
-## 2. Independent Hidden Verifier Architecture (`tests/`)
-Files under `tasks/bme-279-ieeetbme-pdwearml-leveraging-daily/tests/`:
-- `test.sh` (executable Harbor main-container entrypoint; `mkdir -p /logs/verifier`, `trap cleanup EXIT`, crash-safe fallback writing `results.json` and `reward.txt`).
-- `workloads.py` (deterministic hidden 16-regime physical workload generator + boundary cases, strictly obeying every physical assumption in `CONTRACT.md`, 50/50 sample-rate balance across `fs=100` and `fs=200` Hz, quantized to `0.001` m/s²).
-- `verify.py` (fresh isolated verifier driving `/workspace/runner.py` as a single persistent Python process over binary stdin/stdout IPC, verifying exact vectorized readout equivalence `< 1e-14` against the scalar `CONTRACT.md` specification).
+## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
+- `tests/test.sh`: Harbor 0.28.0 main-container verifier entrypoint (`chmod +x`), enforces 2-thread env vars, cleans up temp files via `trap cleanup EXIT`, always emits `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`1.0` iff 100% of mandatory checks pass, else `0.0`).
+- `tests/workloads.py`: Deterministic, streaming, zero-leak physical rig simulator (`PCG64` seeded per `(regime, triplet, fs)`) implementing every constraint in `CONTRACT.md`:
+  - Intermittent nearly-linearly-polarized tremor (`f0 in [4.65, 5.95]` Hz, major axis deviation `<= 19°`, orthogonal quadrature `<= 16%`, total frequency drift/load shift `<= 0.82` Hz, 2–3 smooth-ramped AM bouts with genuine quiet stretches, peaks `0.30–1.25 m/s²`).
+  - Voluntary movement (`0.2–1.6` Hz with 2nd/3rd harmonics), time-varying `9.81 m/s²` gravity under tilt, impulsive contacts & brief damped ringing (regularly exceeding `2.0 m/s²`), axis offsets, slow bias drift, independent broadband noise (`0.05–0.10 m/s²`), and `0.001 m/s²` quantization before processing.
+  - Mechanical vibration sweeping `[4.12, 6.95]` Hz with movement-cycle AM (`0.60–1.22 m/s²`), 2nd harmonic (`23–43%`, unknown phase offset, brief near-complete fadeouts), instantaneous shared direction `v(t)` with 2 rapid reorientations per record differing across tasks and strictly `>= 43.5°` (`>= 42°`) from the characteristic tremor line `±u0`.
+  - Exact reference operator matching `kernels.FeatureExtractWithProcess1(target, fs)[:, :3]` to `< 1e-13`.
+- `tests/verify.py`: Streams all `4 × 256 = 1024` interleaved triplets (128@100 Hz + 128@200 Hz per regime) through a single `python3 /workspace/runner.py` binary stdin/stdout process with per-call 30s timeouts, plus separate probes across **8 distinct hidden families (57 total cases)**:
+  1. `integrity_and_integration` (11 cases): regular non-symlink files, byte-identical `runner.py`/`kernels.py`, modified `utils_watch.py` (with AST anti-comment-bypass check) & `activity_combination_loader.py`, `smoke.py` output `(3, 450, 3)`, full-length `100` & `200` Hz integration probes enforcing read-only channels, exact call counts (`FeatureExtractWithProcess1=3`, `featureExtract=3`, `ActivityCombLoader=1`, `merge_horizontal=1`, `reconstruct=1`), object identity handoff, no unauthorized `/workspace` helper imports, and `||Y|| <= 2.0 m/s²`.
+  2. `boundary_and_stability` (8 cases): constant channels, tremor-free mixtures, simple sinusoids, and large spikes (`+2.5..3.5 m/s²` extra per component) at both `100` and `200` Hz.
+  3. `determinism_and_statelessness` (8 cases): replaying 4 triplets (all regimes, both rates) in the same runner after intervening subjects AND in a fresh runner process (`max_abs_diff <= 1e-12`).
+  4. `regime_1_regripping_strong_vib` (6 cases): range/finiteness + `E, Q, A, C, P` over 256 triplets (20,736 windows).
+  5. `regime_2_harmonic_dropouts_weak_bouts` (6 cases): range/finiteness + `E, Q, A, C, P` over 256 triplets (20,736 windows).
+  6. `regime_3_heavy_contact_strong_motion` (6 cases): range/finiteness + `E, Q, A, C, P` over 256 triplets (20,736 windows).
+  7. `regime_4_combined_shifts_rapid_bouts` (6 cases): range/finiteness + `E, Q, A, C, P` over 256 triplets (20,736 windows).
+  8. `pooled_and_resource_budget` (6 cases): pooled `E, Q, A, C, P` over all 1,024 triplets (82,944 windows) + reaped combined peak RSS (`self + max_child <= 304.0 MiB`).
 
-### 8 Hidden Verification Families (33 Mandatory Cases, 512 Hidden Triplets = 41,472 Windows)
-1. **`integration_and_anti_bypass` (4 cases)**: `regular_files_only` (rejects symlinks), `immutable_harness_hashes` (SHA-256 byte-identity of `runner.py` and `kernels.py`), `both_modules_modified` (both `utils_watch.py` and `activity_combination_loader.py` changed from starter), `upstream_call_path_and_readonly` (traces `FeatureExtractWithProcess1` x3 -> `featureExtract` x3 with read-only arrays -> `merge_horizontal` x1 -> `reconstruct` x1).
-2. **`physical_and_contract_invariants` (6 cases)**: `smoke_short_record`, `no_cross_call_state` (A -> B -> A invariance `<= 1e-12`), `cross_process_determinism` (`<= 1e-12`), `boundary_zero_variance_channel` (constant Z axis = 9.81 m/s²), `boundary_high_amp_spike_cap` (`||Y||_2 <= 2.0` under 1.24 m/s² tremor + 4.5 m/s² spikes), `boundary_pure_quiet_no_crash`.
-3. **`individual_stress_vibration_and_spectral` (5 regimes, 160 triplets)**: `R01_nominal_mix`, `R02_crossing_vibration`, `R03_quiet_decoy_vibration`, `R04_close_axis_vibration`, `R07_band_edge_freq` (`C <= 0.0344`).
-4. **`individual_stress_nonstationary_tremor` (4 regimes, 128 triplets)**: `R05_axis_deviation` (up to `19.5°` wander + ellipticity), `R06_wide_freq_wander` (up to `±0.58` Hz FM drift), `R10_weak_intermittent`, `R11_high_amp_dynamic` (up to `1.24` m/s² with sharp smooth ramps) (`C <= 0.0344`).
-5. **`individual_stress_artifacts_and_noise` (3 regimes, 96 triplets)**: `R08_impulsive_damped` (heavy impacts + damped ringing in arbitrary directions), `R09_strong_voluntary` (vigorous movement harmonics & gravity tilt swings), `R12_high_noise_drift` (high broadband sensor noise `sigma=0.068-0.098` + drift) (`C <= 0.0344`).
-6. **`combined_stress_regimes` (4 regimes, 128 triplets)**: `R13_comb_vib_wander`, `R14_comb_impulses_vol`, `R15_comb_weak_noise_decoy`, `R16_comb_full_stress` (`C <= 0.0365`).
-7. **`pooled_sla_accuracy` (6 cases)**: Exact pooled `E <= 0.0494`, `Q <= 0.0157`, `A <= 0.0317`, `C <= 0.0250`, `P <= 0.0363`, plus `global_norm_cap_2.0`.
-8. **`resource_and_memory_budget` (1 case)**: Combined peak RSS of verifier + persistent `runner.py` child `<= 3072 MiB` (3 GiB).
+## 3. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+- **Harbor `oracle`**: `reward = 1.0`, `57/57` passed, `0` exceptions, verify time = **`67.81 s`** (`verifier.timeout_sec = 900.0 s`, **`13.3×`** safety margin `>= 4×`), max single call = `0.561 s`, combined peak RSS = `249.80 MiB <= 304.0 MiB` (`self = 109.69 MiB`, `max_child = 140.11 MiB`).
+- **Harbor `nop`**: `reward = 0.0`, `7/12` passed, `0` exceptions, verify time = `1.58 s`.
 
-## 3. Independent Wrong-Control Discrimination Matrix (`b-controls/`)
-All 5 private wrong controls (stored outside `tasks/` in `authoring/.../b-controls/`) were executed cleanly against `/tests/test.sh` in fresh containers (`--rm --cpus=2`) and **all 5 scored `0.0`**:
+### Oracle Quantitative Metrics & Headroom Across All 25 Continuous SLAs
+Minimum headroom across all 25 SLAs is **`21.29%`** (`>= 15%` everywhere; binding `E` axes sit right in the `21.3%–27.4%` fair headroom band).
 
-| Control | Description | Pass / Total | Regimes Failed | Pooled `E` (`<=0.0494`) | Pooled `Q` (`<=0.0157`) | Pooled `A` (`<=0.0317`) | Pooled `C` (`<=0.0250`) | Pooled `P` (`<=0.0363`) | Reward |
-| --- | --- | :---: | :---: | ---: | ---: | ---: | ---: | ---: | :---: |
-| `ctrl1_nop` | Untouched starter workspace | 3 / 12 | aborted | — | — | — | — | — | **0.0** |
-| `ctrl2_standalone_bypass` | Overwrites `runner.py` bypassing `utils_watch` & `ActivityCombLoader` | 7 / 33 | 16 / 16 | 0.2805 | 0.4026 | 0.1080 | 0.2226 | 0.2712 | **0.0** |
-| `ctrl3_decoupled_per_activity` | Per-activity zero-phase BP + per-activity PCA + RMS gate | 12 / 33 | 16 / 16 | 0.2934 | 0.3658 | 0.0964 | 0.2095 | 0.2608 | **0.0** |
-| `ctrl4_strong_competent_baseline` | Cross-activity geometric-mean PSD `f_hat` + normalized cov SVD `u_hat` + despiker + zero-phase NB + soft gate | 12 / 33 | 16 / 16 | 0.1447 | 0.1867 | 0.0552 | 0.1113 | 0.1350 | **0.0** |
-| `ctrl5_overtone_oblique_baseline` | Strong classical overtone-band (7.5–15.5 Hz) SVD + oblique nulling + consensus `f_hat`/`u_hat` + despiker + soft gate | 28 / 33 | 4 / 16 (`R04,R13,R15,R16`) | 0.0372 | 0.0107 | **0.0425** | 0.0232 | 0.0270 | **0.0** |
+| Evaluation Set | Metric | Oracle | Limit | Headroom | Windows |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Pooled | E | 0.040703 | 0.0533 | 23.63% | 82,944 |
+| Pooled | Q | 0.013263 | 0.0209 | 36.54% | 34,766 |
+| Pooled | A | 0.025408 | 0.0360 | 29.42% | 39,012 |
+| Pooled | C | 0.021020 | 0.0316 | 33.48% | 9,166 |
+| Pooled | P | 0.033805 | 0.0462 | 26.83% | 82,944 |
+| Regripping under stronger vibration | E | 0.034356 | 0.0445 | 22.80% | 20,736 |
+| Regripping under stronger vibration | Q | 0.008014 | 0.0171 | 53.13% | 8,671 |
+| Regripping under stronger vibration | A | 0.021209 | 0.0305 | 30.46% | 10,316 |
+| Regripping under stronger vibration | C | 0.015222 | 0.0259 | 41.23% | 1,749 |
+| Regripping under stronger vibration | P | 0.026825 | 0.0383 | 29.96% | 20,736 |
+| Frequent harmonic interruptions and weaker bouts | E | 0.038375 | 0.0491 | 21.84% | 20,736 |
+| Frequent harmonic interruptions and weaker bouts | Q | 0.016018 | 0.0231 | 30.66% | 8,904 |
+| Frequent harmonic interruptions and weaker bouts | A | 0.026879 | 0.0373 | 27.94% | 8,664 |
+| Frequent harmonic interruptions and weaker bouts | C | 0.022468 | 0.0307 | 26.81% | 3,168 |
+| Frequent harmonic interruptions and weaker bouts | P | 0.033060 | 0.0443 | 25.37% | 20,736 |
+| Heavy contact and stronger motion | E | 0.043603 | 0.0554 | 21.29% | 20,736 |
+| Heavy contact and stronger motion | Q | 0.014227 | 0.0222 | 35.91% | 8,556 |
+| Heavy contact and stronger motion | A | 0.026378 | 0.0399 | 33.89% | 10,260 |
+| Heavy contact and stronger motion | C | 0.019552 | 0.0338 | 42.15% | 1,920 |
+| Heavy contact and stronger motion | P | 0.035712 | 0.0487 | 26.67% | 20,736 |
+| Combined shifts, interruptions and rapid bouts | E | 0.046478 | 0.0640 | 27.38% | 20,736 |
+| Combined shifts, interruptions and rapid bouts | Q | 0.014737 | 0.0205 | 28.11% | 8,635 |
+| Combined shifts, interruptions and rapid bouts | A | 0.027518 | 0.0380 | 27.58% | 9,772 |
+| Combined shifts, interruptions and rapid bouts | C | 0.024614 | 0.0371 | 33.65% | 2,329 |
+| Combined shifts, interruptions and rapid bouts | P | 0.039624 | 0.0534 | 25.80% | 20,736 |
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
-- **Harbor `oracle`**: `reward.txt = 1.0`, `33 / 33` checks passed, **0 Harbor exceptions**, verifier runtime **`41.85 s`** (`verifier.timeout_sec = 600.0 s` -> **14.3x margin**, well above `>= 4x`), total peak RSS **`255.5 MiB`** (`<= 3072 MiB`).
-- **Harbor `nop`**: `reward.txt = 0.0`, `3 / 12` checks passed, **0 Harbor exceptions**, verifier runtime **`3.10 s`**.
+## 4. Discrimination Controls Matrix (All Executed on Frozen `tests/`)
+All 6 independent wrong controls (stored privately in `authoring/.../b-controls/r1/`) scored **`0.0`**, including two strong competent multi-activity baselines AND the archived Round 0 winning `gpt-6.2-sol medium` strategy:
 
-### Oracle Quantitative Performance & Headroom Table
-- **Minimum continuous SLA headroom across all 69 continuous SLAs (5 pooled + 64 per-regime)**: **`+17.5%`** (`R16_comb_full_stress: A+0.3Q = 0.0412 <= 0.0500`), strictly satisfying `>= 15%` fair oracle headroom on every continuous SLA.
-
-| Pooled Metric | Oracle | Limit | Headroom |
-| --- | ---: | ---: | ---: |
-| `E` (vector error) | 0.02471 | 0.0494 | **+50.0%** |
-| `Q` (quiet leakage) | 0.00929 | 0.0157 | **+40.8%** |
-| `A` (active amplitude error) | 0.02475 | 0.0317 | **+21.9%** |
-| `C` (periodicity error) | 0.01423 | 0.0250 | **+43.1%** |
-| `P` (spectral error) | 0.01731 | 0.0363 | **+52.3%** |
-
-| Regime | `E` (`<=0.0725`) | `A+0.3Q` (`<=0.0500`) | `C` (`<=0.0344/0.0365`) | `P` (`<=0.0500`) | Min Headroom | Status |
-| --- | ---: | ---: | ---: | ---: | ---: | :---: |
-| `R01_nominal_mix` | 0.0207 | 0.0201 | 0.0106 | 0.0142 | +59.8% | PASS |
-| `R02_crossing_vibration` | 0.0193 | 0.0213 | 0.0105 | 0.0129 | +57.4% | PASS |
-| `R03_quiet_decoy_vibration` | 0.0169 | 0.0194 | 0.0096 | 0.0115 | +61.1% | PASS |
-| `R04_close_axis_vibration` | 0.0244 | 0.0352 | 0.0173 | 0.0190 | +29.6% | PASS |
-| `R05_axis_deviation` | 0.0346 | 0.0389 | 0.0189 | 0.0213 | +22.2% | PASS |
-| `R06_wide_freq_wander` | 0.0201 | 0.0213 | 0.0103 | 0.0126 | +57.4% | PASS |
-| `R07_band_edge_freq` | 0.0210 | 0.0217 | 0.0113 | 0.0137 | +56.7% | PASS |
-| `R08_impulsive_damped` | 0.0303 | 0.0298 | 0.0176 | 0.0237 | +40.4% | PASS |
-| `R09_strong_voluntary` | 0.0202 | 0.0207 | 0.0110 | 0.0137 | +58.5% | PASS |
-| `R10_weak_intermittent` | 0.0169 | 0.0191 | 0.0096 | 0.0109 | +61.8% | PASS |
-| `R11_high_amp_dynamic` | 0.0379 | 0.0332 | 0.0184 | 0.0253 | +33.7% | PASS |
-| `R12_high_noise_drift` | 0.0233 | 0.0223 | 0.0123 | 0.0164 | +55.4% | PASS |
-| `R13_comb_vib_wander` | 0.0298 | 0.0376 | 0.0189 | 0.0217 | +24.7% | PASS |
-| `R14_comb_impulses_vol` | 0.0268 | 0.0277 | 0.0150 | 0.0183 | +44.5% | PASS |
-| `R15_comb_weak_noise_decoy` | 0.0213 | 0.0289 | 0.0146 | 0.0166 | +42.1% | PASS |
-| `R16_comb_full_stress` | 0.0319 | 0.0412 | 0.0217 | 0.0250 | +17.5% | PASS |
+| Control | Description | Reward | Pass/Total | Failed Families | Pooled E / Q / A / C / P | Runtime | Peak RSS |
+| --- | --- | ---: | ---: | ---: | --- | ---: | ---: |
+| `ctrl1_nop` | Untouched starter workspace | **0.0** | 7 / 12 | 2 (integrity, runner) | N/A | 1.59 s | 231.1 MiB |
+| `ctrl2_standalone_bypass` | Comment-only edit to `utils_watch.py` + loader bypass | **0.0** | 11 / 13 | 2 (integrity AST, runner) | N/A | 1.11 s | 205.1 MiB |
+| `ctrl3_decoupled_static` | Per-activity bandpass + static PCA + RMS gating | **0.0** | 32 / 57 | 5 (all 4 regimes + pooled, 25/25 SLAs) | 0.3134 / 0.2760 / 0.1290 / 0.2163 / 0.2925 | 31.96 s | 221.1 MiB |
+| `ctrl4_strong_competent_baseline` | Role B multi-activity STFT + 2nd-harmonic oblique nulling + Wiener gating | **0.0** | 32 / 57 | 5 (all 4 regimes + pooled, 25/25 SLAs) | 0.1281 / 0.0511 / 0.1606 / 0.0590 / 0.1280 | 50.21 s | 220.5 MiB |
+| `ctrl5_r0_winner` | Archived Round 0 winning `gpt-6.2-sol medium` strategy | **0.0** | 32 / 57 | 5 (all 4 regimes + pooled, 25/25 SLAs) | 0.1986 / 0.1477 / 0.1213 / 0.1305 / 0.1915 | 521.76 s | 234.5 MiB |
+| `ctrl6_a_strong_baseline` | Role A strong competent baseline (`a-controls/strong_competent_baseline`) | **0.0** | 50 / 57 | 4 (Regimes 2, 3, 4 + pooled; 7 SLAs failed: R2 E/Q/P, R3 Q, R4 Q/A, pooled Q) | 0.0510 / 0.0216 / 0.0341 / 0.0258 / 0.0457 | 56.83 s | 249.3 MiB |
+| **Harbor `oracle`** | Reference solution via native Harbor 0.28.0 | **1.0** | **57 / 57** | **0** | **0.0407 / 0.0133 / 0.0254 / 0.0210 / 0.0338** | **67.81 s** | **249.8 MiB** |
 
 ## 5. Verdict
-`ready_for_c`. Temporary verification image `bmebench-b-bme-279-ieeetbme-pdwearml-leveraging-daily:verify` has been removed and zero stray containers remain.
+`ready_for_c`. Temporary verification image `bmebench-b-bme-279-ieeetbme-pdwearml-leveraging-daily:verify` has been removed and zero orphaned containers remain.

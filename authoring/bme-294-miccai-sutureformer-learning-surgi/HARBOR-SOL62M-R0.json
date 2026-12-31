@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-294-miccai-sutureformer-learning-surgi",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T10:38:32+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-294-miccai-suturefor-r0-a1-1798712943/bme-294-miccai-sutureformer-lear__tDzq9wL",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 47,
+      "verifier_summary": "etail\": \"0.178556 <= 0.249000\"\n    },\n    {\n      \"id\": \"regime.border_crop_combined_stress.acceleration\",\n      \"family\": \"regime_border_crop_combined_stress\",\n      \"passed\": true,\n      \"detail\": \"0.104229 <= 0.218000\"\n    },\n    {\n      \"id\": \"regime.border_crop_combined_stress.brier\",\n      \"family\": \"regime_border_crop_combined_stress\",\n      \"passed\": true,\n      \"detail\": \"0.112172 <= 0.242000\"\n    },\n    {\n      \"id\": \"regime.border_crop_combined_stress.fde\",\n      \"family\": \"regime_border_crop_combined_stress\",\n      \"passed\": true,\n      \"detail\": \"1.467012 <= 1.540000\"\n    }\n  ]\n}\n",
+      "command_executions": 34,
+      "reasoning_output_tokens": 4833,
+      "solve_postmortem": "Total completed items: 4 agent messages, 17 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and evaluator, then implement both forecasting modules and check them with the smoke test.\n[msg 2] The half-circle shank gives me a way to estimate the projected needle pose from each crop. I’ll fit that geometry across the observed frames, register the tissue texture to estimate drift, and use the calibration strokes to constrain progress after the cut.\n[msg 3] The half-circle shank gives me a way to estimate the projected needle pose from each crop. I’ll fit that geometry across the observed frames, register the tissue texture to estimate drift, and use the calibration strokes to constrain progress after the cut.\n[msg 4] The supplied smoke test passed. A separate synthetic run with moving texture and intermittent occlusion also completed through the evaluator. I’m checking the forecast’s sensitivity to image noise and verifying the motion limits in the rollout.\n[msg 5] Implemented deterministic CPU forecasting in `guidance_extrapolation.py` and `model.py`. The forecast fits the projected needle shank across observed crops, estimates tissue drift from texture, and uses the calibration strokes to constrain angular progress. The navigation policy uses the fitted velocity uncertainty to produce direction probabilities and magnitudes for the supplied evaluator.\n\n`python3 smoke.py` passed. A separate 24-movie synthet\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; rg --files | head -80; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc \"cat guidance_extrapolation.py model.py evaluator.py smoke.py; ls -a /workspace; python3 -c 'import numpy, scipy, cv2; print(scipy.__version__, cv2.__version__)'\"\n  [exit=0] /bin/bash -lc \"cat stream.py collate.py direction_map.py; python3 -c 'import threadpoolctl; print(threadpoolctl.__version__)'\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import cv2 print(hasattr(cv2,'ximgproc')) import skimage print(skimage.__version__) PY\"\n  [exit=0] /bin/bash -lc \"cat > needle_fit.py <<'PY' \\\"\\\"\\\"Image measurements and a projected half-circle model for one stroke.\\\"\\\"\\\"  from dataclasses import dataclass  import cv2 import num\n  [exit=0] /bin/bash -lc \"sed -i '/if sign == -1:\"'$/ {N; /crossing &=/d; P; D;}'\"' needle_fit.py sed -n '34,64p' needle_fit.py cat >> needle_fit.py <<'PY'   def circle(angle):     return np.\n  [exit=127] /bin/bash -lc \"cat > guidance_extrapolation.py <<'PY' \\\"\\\"\\\"Observation-conditioned continuation of the calibrated needle drive.\\\"\\\"\\\"  import numpy as np import torch from scipy.s\n  [exit=0] /bin/bash -lc 'python3 smoke.py'\n  [exit=1] /bin/bash -lc \"cat > /workspace/.bench_local.py <<'PY' import cv2,numpy as np,time,torch from scipy.interpolate import CubicSpline from scipy.ndimage import gaussian_filter from st\n  [exit=0] /bin/bash -lc \"sed -i \\\"s/xx.astype('f')+x,yy.astype('f')+y/(xx+x).astype('f'),(yy+y).astype('f')/\\\" .bench_local.py python3 .bench_local.py\"\n  [exit=0] /bin/bash -lc \"cp .bench_local.py .bench_diag.py sed -i '/def make(i):/i truths=[]' .bench_diag.py sed -i '/return (np.stack/i\\\\ truths.append(drift)' .bench_diag.py sed -i '/start\n  [exit=0] /bin/bash -lc \"cp .bench_local.py .bench_stress.py sed -i \\\"s/rng.random()<.11/rng.random()<.32/; s/y0-4/y0-7/; s/y0+6/y0+9/; s/x0-4/x0-7/; s/x0+6/x0+9/; s/\\\\[123,154,155\\\\]/[180,2\n  [exit=0] /bin/bash -lc \"cp needle_fit.py .fit_backup python3 - <<'PY' p='needle_fit.py' s=open",
+      "elapsed_sec": 568.76,
+      "job_name": "bme-sol-bme-294-miccai-suturefor-r0-a1-1798712943",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

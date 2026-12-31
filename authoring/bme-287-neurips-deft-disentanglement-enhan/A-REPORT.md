@@ -1,135 +1,101 @@
-# Role A repair verification
+# Role A hardening report for Round 1
 
-## EEG system and repair
+## Decision
 
-The task isolates post-encoder inference for motor EEG. Each experiment processes 12 cohorts of 48 calibration and 288 independent query subjects. Each trial contains 16 one-second windows of 16-channel EEG at 200 Hz. Mu and beta activity at three cortical sites competes with frontal ocular and temporal muscle activity in the same frequency bins. The subject baseline changes both the offset and scale of the event response. Electrode drift, interference, amplifier noise and contact loss make the separation underdetermined from one sensor or one time point. Synthetic trials carry no patient identifiers and support no clinical claims.
+Round 1 is ready for independent Role B review. The installed reference adapter and all five controls were run on ARM64 in offline Docker containers using two CPUs, two threads per requested library, 4 GiB container memory and a 3072 MiB combined peak RSS ceiling. The shipped verifier uses the frozen decoder in a separate process. Role B and C reports already in this folder describe Round 0. They are historical evidence.
 
-The old reciprocal-gain fit forced a single periodic cycle. Any mismatch near the beginning or end contaminated the five windows used to infer resting amplitudes. The repaired estimator fits an intercept, independent linear and quadratic terms, and both harmonic quadratures on an endpoint-inclusive time grid. This allows monotone settling, curvature and cyclic motion. At each of four robust iterations it removes the noise bias from a weighted sensor-space Gram matrix and divides the resulting system by its mean diagonal, floored at one for low-energy inputs. In original units the diagonal regularizer and the squared sum constraints both scale with that trial's trace divided by the coefficient count. The intercept sum targets the electrode count and each drift sum targets zero, stabilizing the common time-varying scale. Positive reciprocals are then normalized to geometric mean one in every window.
+## Round 0 reproduction
 
-The spatial inverse propagates noise through spectral power estimates. A response covariance learned from calibration and a robust rest estimate couple uncertainty across windows, bands and sites. A quartic residual term limits the leverage of unreliable resting observations. Its extra positive-tail penalty accounts for high-power artifacts that can make the log variance look artificially small. The resulting subject prior, observation grid and log precision enter the fixed decoder. Excess smoothing reduces response changes and lateralization. Misestimated gains contaminate the recovered resting profile and reconstructed amplitudes together. No regime index, random seed, query label or verifier code enters the solution.
+I read the prior blind report before editing. The task matched the archived tree apart from the archive's administrative files. The winner was reconstructed by replaying the six writes from Harbor trial RXGofUz. The step 43 listing matched the intermediate file byte for byte. After the final step 45 patch the recovered adapter passed the archived Docker verifier 24/24. Its five across-cohort means rounded to six places were 0.065321, 0.017051, 0.039887, 0.059803 and 0.033123, matching the original run. See a-controls/r0_winner, r1/reconstruct, results/r1/winner-checksums.txt and results/r1/archive.
 
-## Execution evidence
+## What changed
 
-The pinned code mapping is in PROVENANCE.md. The private audit checks both vendored classes against the checkout and verifies the license, syntax, public hashes, Harbor configuration and anonymity. The entire public tree and the independent verifier retain their pre-repair bytes. The only change under the task is solution/estimator.py. All scoring runs execute solve.sh or a control in an ephemeral ARM64 container. CPU inference requires no GPU reservation, model weights or network. Manual runs use two CPUs, two threads per library, a 3 GiB cgroup limit and no swap allowance beyond that limit.
+The integrated method, inputs, output ranges, prefix, frozen deployment path, chronological recurrence and minimal smoke batch remain compatible. See architecture.md for the inference problem and PROVENANCE.md for the pinned upstream source. The previous assumptions of unit geometric mean and a fixed spatial mixing direction fail with conductive bridges and independent gain steps. Probe measurements carry noise and can be missing. The shared reference and sparse post-gain motion occupy the same bands as the target. The cohort filter program acts on the sources only. Calibration subjects and query subjects are disjoint.
 
-The worker imports the installed method. A separate process computes all scored posteriors from the frozen upstream classes. The hook test on blind cohort zero counted one call to each of the four layers and 16 mixture selections per dynamic layer. Holding the observations fixed and changing the removal logits from 6 to −20 increased suppression RMS from 0.059898 to 0.427545 and reconstruction RMS from 0.031935 to 0.357009. Both starter and installed smoke checks passed. A separate regression multiplies EEG by four and checks that estimated log amplitudes shift by ln(4) away from power floors. See results/repair/trace.log and scale.log.
+The 12 independent sessions contain 80 calibration and 320 query subjects each. The four conditions stress conductive bridging, contact motion, spatial overlap and fast low-signal responses respectively. There are 4,800 trials per run. No patient recordings or external model downloads are used. CPU time and memory are bounded. The full trial is available offline.
 
-The unchanged contract fixes zero-based electrode, sample, window, feature and source order, microvolt units, the sample clock, no padding, both quadratures, the RMS divisor, offline access, trial reset and chronological decoding. Rest windows include both ends. All reconstructed coordinates use the specified exponential modulation. Scoring promotes to float64, uses a strict suppression mask and inclusive bounds, weights cohorts equally, and has no matching, alignment search, tie breaking or tolerance on the error ceilings.
+The new quiet-window test measures false excursions in weak active coordinates. Increasing shrinkage can help this metric and hurt suppression. Temporal smoothing and spatial pooling trade change fidelity and hemispheric contrast against noise. Style error affects both baseline and the amplitude of the recovered content. The six pooled RMS values combine scalar errors across sessions before the square root. The other 24 values take the worst individual session in each regime separately for each error. The scalar masks are strict and ceiling comparisons use full precision. Margin (%) = 100 × (1 − error / ceiling).
 
-## Independent checks
+The installation was also exercised with forward hooks. All four layers executed once and each dynamic layer selected transitions 16 times. Changing only the removal gate logits from 6 to −20 raised suppression RMS from 0.08767 to 0.40218 and reconstruction RMS from 0.04718 to 0.34507. Independent numerical checks covered the contact graph, pilot orthogonality, source RMS and all six residual calculations. See results/r1/final-physics.log. On the first wet session, shrinking active deviations toward the prior by 20% improved quiet RMS from 0.03970 to 0.03203 but worsened suppression from 0.08767 to 0.14970. In the first rapid session, moving 20% of the grid weight to each neighboring window raised change error from 0.06027 to 0.08737. Both interventions held the prior, log precision and decoder fixed.
 
-The original Role A generator was replaced during blind verification. The replacement private dev/stress.py builds waveforms, subject and event factors, signed field maps, gains and faults independently of the blind phantom. It reuses the unchanged scoring code and worker. Its twelve physical regimes cover gain dispersion, amplifier noise, field overlap, muscle interference, contact loss, settling, faint responses with contact loss, deep suppression with broad fields, faint noisy responses, interference bursts, deep suppression with noise and cap motion. Drift includes periodic motion, ramps, fractional cycles and decaying exponentials. The stress design also couples contact loss at trial boundaries with resting-profile inference. Development and pilot seeds were 8192, 347185 and 732073. The initial held-out sweep on 98432027 through 98432029 exposed excessive confidence in a few noisy rest windows. All three seeds then became regression cases. In particular, the faint response with contact loss on 98432029 passed with only 12.58% subject margin. The final correction brought that cohort to 19.16%. The initial evidence is in results/repair/initial. The phantom did not change. The final independent sweep uses four new consecutive seeds, 98432030 through 98432033. Each seed runs the full 12-cohort test twice. The frozen Role B suite separately covers twelve acquisition settings in six families. All suites use the same public thresholds.
+## Docker controls
 
-## Continuous error limits
+The upgraded baseline uses the same changing bridge inference, matched telemetry, common-reference regression, high-leverage burst trimming, calibration correction, population covariance, robust rest fit and decoder compensation as the reference. It treats the measured gains as fixed in the source inversion. Its variance model allows greater uncertainty. The reference also updates gains using cortical and nuisance residuals jointly. The decoupled control is the prior Role A oracle with smooth reciprocal gains. The standalone control places the entire working estimator outside the adapter, leaving the installed entry point untouched. The nop leaves the whole starter untouched.
 
-Margin is 100 × (1 − error / ceiling). Each cell reports the RMS error followed by its margin. The maximum is the largest of the twelve cohort scores for that metric. Full precision is used for decisions. The verifier exports six decimals for errors and two for margins.
+| Adapter | Reward | Checks | Failed sessions | Failed regimes | Prepare s | Verifier wall s |
+|---|---:|---:|---:|---:|---:|---:|
+| oracle | 1.0 | 26/26 | 0/12 | 0/4 | 7.95 | 29 |
+| r0_winner | 0.0 | 8/26 | 12/12 | 4/4 | 139.171 | 165 |
+| strong_competent_baseline | 0.0 | 8/26 | 12/12 | 4/4 | 7.224 | 34 |
+| decoupled_or_static | 0.0 | 8/21 | 12/12 | 4/4 | 8.825 | 32 |
+| standalone_bypass | 0.0 | 9/26 | 12/12 | 4/4 | 0.001 | 22 |
+| nop | 0.0 | 9/26 | 12/12 | 4/4 | 0.001 | 19 |
 
-### Development and regression
+A physical bound failure skips continuous scoring of that session. Incomplete scores fail the pooling check. The controls all completed the 12 calls, passed integrity and resource checks and failed on the decoded outputs. The previous Role A estimator also crossed the physical resting-profile bound in two sessions.
 
-| Metric | Lock | Ceiling | 8192 | 98432027 | 98432028 | 98432029 |
-|---|---|---:|---:|---:|---:|---:|
-| suppression | mean | 0.102 | 0.083105 (18.52%) | 0.081599 (20.00%) | 0.082136 (19.47%) | 0.080517 (21.06%) |
-| suppression | max | 0.1215 | 0.093840 (22.77%) | 0.092011 (24.27%) | 0.095566 (21.35%) | 0.097721 (19.57%) |
-| subject | mean | 0.0406 | 0.031766 (21.76%) | 0.031061 (23.50%) | 0.031067 (23.48%) | 0.031340 (22.81%) |
-| subject | max | 0.05 | 0.037695 (24.61%) | 0.037484 (25.03%) | 0.037263 (25.47%) | 0.040420 (19.16%) |
-| change | mean | 0.058 | 0.046882 (19.17%) | 0.046915 (19.11%) | 0.047095 (18.80%) | 0.046720 (19.45%) |
-| change | max | 0.0668 | 0.051266 (23.26%) | 0.051379 (23.09%) | 0.052711 (21.09%) | 0.051287 (23.22%) |
-| lateralization | mean | 0.1045 | 0.081869 (21.66%) | 0.081308 (22.19%) | 0.081685 (21.83%) | 0.080064 (23.38%) |
-| lateralization | max | 0.121 | 0.094926 (21.55%) | 0.091514 (24.37%) | 0.095969 (20.69%) | 0.089122 (26.35%) |
-| reconstruction | mean | 0.0585 | 0.047364 (19.04%) | 0.046651 (20.25%) | 0.047029 (19.61%) | 0.046874 (19.87%) |
-| reconstruction | max | 0.0695 | 0.054837 (21.10%) | 0.052640 (24.26%) | 0.055835 (19.66%) | 0.054056 (22.22%) |
-
-### Independent stress and frozen blind
-
-| Metric | Lock | Ceiling | 98432030 | 98432031 | 98432032 | 98432033 | Frozen blind |
-|---|---|---:|---:|---:|---:|---:|---:|
-| suppression | mean | 0.102 | 0.080491 (21.09%) | 0.081728 (19.87%) | 0.079632 (21.93%) | 0.081166 (20.43%) | 0.069501 (31.86%) |
-| suppression | max | 0.1215 | 0.092517 (23.85%) | 0.093977 (22.65%) | 0.089058 (26.70%) | 0.092593 (23.79%) | 0.088776 (26.93%) |
-| subject | mean | 0.0406 | 0.031068 (23.48%) | 0.031505 (22.40%) | 0.031223 (23.10%) | 0.030921 (23.84%) | 0.018791 (53.72%) |
-| subject | max | 0.05 | 0.038086 (23.83%) | 0.037641 (24.72%) | 0.039930 (20.14%) | 0.037954 (24.09%) | 0.024361 (51.28%) |
-| change | mean | 0.058 | 0.046711 (19.46%) | 0.046829 (19.26%) | 0.046755 (19.39%) | 0.047009 (18.95%) | 0.040119 (30.83%) |
-| change | max | 0.0668 | 0.051482 (22.93%) | 0.051697 (22.61%) | 0.049979 (25.18%) | 0.051849 (22.38%) | 0.048560 (27.31%) |
-| lateralization | mean | 0.1045 | 0.080220 (23.23%) | 0.080810 (22.67%) | 0.080608 (22.86%) | 0.081033 (22.46%) | 0.059956 (42.63%) |
-| lateralization | max | 0.121 | 0.094480 (21.92%) | 0.093762 (22.51%) | 0.090052 (25.58%) | 0.093531 (22.70%) | 0.074270 (38.62%) |
-| reconstruction | mean | 0.0585 | 0.046666 (20.23%) | 0.047073 (19.53%) | 0.046906 (19.82%) | 0.046748 (20.09%) | 0.035155 (39.91%) |
-| reconstruction | max | 0.0695 | 0.054840 (21.09%) | 0.055423 (20.25%) | 0.052864 (23.94%) | 0.053944 (22.38%) | 0.042552 (38.77%) |
-
-Every run must independently pass all 10 ceilings. For each lock the binding margin is the smallest over the four seeds in that group. This is equivalent to using the largest error for that lock. No averaging across seeds determines acceptance. Individual margins above 24% are shown in the tables.
-
-| Metric | Regression mean | Regression maximum | Unseen mean | Unseen maximum |
+| Pooled RMS | Ceiling | Oracle | Prior winner | Upgraded baseline |
 |---|---:|---:|---:|---:|
-| suppression | 18.52% | 19.57% | 19.87% | 22.65% |
-| subject | 21.76% | 19.16% | 22.40% | 20.14% |
-| change | 18.80% | 21.09% | 18.95% | 22.38% |
-| lateralization | 21.66% | 20.69% | 22.46% | 21.92% |
-| reconstruction | 19.04% | 19.66% | 19.53% | 20.25% |
+| suppression | 0.1116 | 0.089493 | 0.490014 | 0.138658 |
+| subject | 0.0316 | 0.026029 | 1.277481 | 0.047372 |
+| change | 0.0632 | 0.051183 | 0.267643 | 0.068407 |
+| lateralization | 0.0898 | 0.072349 | 0.481751 | 0.101971 |
+| reconstruction | 0.0583 | 0.047243 | 1.217935 | 0.074521 |
+| quiet | 0.0482 | 0.039512 | 0.336246 | 0.049026 |
 
-The binding stress results come from the private physical sweep. The frozen blind suite alone leaves wider margins than the requested interval. Its verifier and public acceptance rules have been preserved per the repair request. The blind regression improved from 12/24 to 24/24, including both subject and reconstruction locks.
+## Calibration and validation
 
-## Determinism, hard checks and resources
+I used the development suite starting at seed 391853 and two additional development sweeps starting at 653712 and 874183. During development I found that a missed motion burst could move all six log amplitudes at once. The reference now bounds the influence of large positive innovations before conditioning the joint posterior. Opposed instrument tilt levels keep the average acquisition difficulty more uniform.
 
-| Suite | Run | Checks | Replay difference | Wall s | Timeout factor | Cgroup MiB | Reward |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| 8192 | 1 | 24/24 | 0 | 18 | 33.3× | 1136.3 | 1.0 |
-| 8192 | 2 | 24/24 | 0 | 23 | 26.1× | 1136.7 | 1.0 |
-| 98432027 | 1 | 24/24 | 0 | 27 | 22.2× | 1137.8 | 1.0 |
-| 98432027 | 2 | 24/24 | 0 | 32 | 18.8× | 1139.8 | 1.0 |
-| 98432028 | 1 | 24/24 | 0 | 33 | 18.2× | 1138.8 | 1.0 |
-| 98432028 | 2 | 24/24 | 0 | 32 | 18.8× | 1139.1 | 1.0 |
-| 98432029 | 1 | 24/24 | 0 | 20 | 30.0× | 1139.7 | 1.0 |
-| 98432029 | 2 | 24/24 | 0 | 21 | 28.6× | 1137.5 | 1.0 |
-| 98432030 | 1 | 24/24 | 0 | 25 | 24.0× | 1140.0 | 1.0 |
-| 98432030 | 2 | 24/24 | 0 | 33 | 18.2× | 1140.0 | 1.0 |
-| 98432031 | 1 | 24/24 | 0 | 32 | 18.8× | 1139.6 | 1.0 |
-| 98432031 | 2 | 24/24 | 0 | 30 | 20.0× | 1139.9 | 1.0 |
-| 98432032 | 1 | 24/24 | 0 | 22 | 27.3× | 1139.1 | 1.0 |
-| 98432032 | 2 | 24/24 | 0 | 24 | 25.0× | 1177.2 | 1.0 |
-| 98432033 | 1 | 24/24 | 0 | 31 | 19.4× | 1137.5 | 1.0 |
-| 98432033 | 2 | 24/24 | 0 | 34 | 17.6× | 1140.1 | 1.0 |
-| b | 1 | 24/24 | 0 | 25 | 24.0× | 1212.0 | 1.0 |
-| b | 2 | 24/24 | 0 | 39 | 15.4× | 1211.7 | 1.0 |
+The initial stress run at 62048371 scored 1.0 but margins ranged from 13.5% to 26.1%. I included it in development when recomputing ceilings. At 92731058 the adapter again scored 1.0 and rapid subject headroom was 12.2%. I increased that ceiling from 0.0349 to 0.0362. Both runs are regression data. All oracle weights and code were fixed before these two runs.
 
-All 12 cohort decisions include the finite posterior and absolute bounds checks (4, 2, 4). Five integrity checks, five global means and two resource checks complete the 24. Every repeated cohort metric matched. All adapter output bytes matched across repeats on development and held-out suites. The blind worker replay also gave zero difference. The Harbor 0.28.0 oracle job in synth/a-repair-jobs/bme-287-neurips-deft-disentanglement-enhan-oracle-robust returned 1.0 in 47 seconds with zero exceptions, 24/24 passes and 1849.8 MiB combined peak RSS. This sum of process maxima is distinct from cgroup peak usage.
+The final development suite uses 391853 and the unseen suite uses 48031637. Each suite regenerates all data including filter programs and calibration subjects. The validation driver changes only the cohort specifications by seed and log destination. It calls the same verifier main function. Every cohort result matched exactly on independent repeats. The last session also passed fresh-process replay inside every run. Headroom refers to the six pooled and 24 worst-session tests. The numbers are measured on these suites and do not guarantee the same margins for every possible random draw.
 
-## Controls
+| Scope | Error | Limit | Development RMS | Margin | Validation RMS | Margin |
+|---|---|---:|---:|---:|---:|---:|
+| pooled | suppression | 0.1116 | 0.089493 | 19.81% | 0.091621 | 17.90% |
+| pooled | subject | 0.0316 | 0.026029 | 17.63% | 0.025684 | 18.72% |
+| pooled | change | 0.0632 | 0.051183 | 19.01% | 0.051448 | 18.59% |
+| pooled | lateralization | 0.0898 | 0.072349 | 19.43% | 0.073248 | 18.43% |
+| pooled | reconstruction | 0.0583 | 0.047243 | 18.97% | 0.047390 | 18.71% |
+| pooled | quiet | 0.0482 | 0.039512 | 18.03% | 0.038982 | 19.12% |
+| wet | suppression | 0.1104 | 0.088428 | 19.90% | 0.090118 | 18.37% |
+| wet | subject | 0.0335 | 0.027201 | 18.80% | 0.026648 | 20.45% |
+| wet | change | 0.0607 | 0.049787 | 17.98% | 0.049875 | 17.83% |
+| wet | lateralization | 0.0916 | 0.073452 | 19.81% | 0.074446 | 18.73% |
+| wet | reconstruction | 0.0588 | 0.048151 | 18.11% | 0.048397 | 17.69% |
+| wet | quiet | 0.0493 | 0.041012 | 16.81% | 0.041229 | 16.37% |
+| motion | suppression | 0.1056 | 0.086330 | 18.25% | 0.088006 | 16.66% |
+| motion | subject | 0.0316 | 0.025601 | 18.98% | 0.024826 | 21.44% |
+| motion | change | 0.0584 | 0.048424 | 17.08% | 0.047197 | 19.18% |
+| motion | lateralization | 0.0847 | 0.068108 | 19.59% | 0.071833 | 15.19% |
+| motion | reconstruction | 0.0560 | 0.046269 | 17.38% | 0.044977 | 19.68% |
+| motion | quiet | 0.0471 | 0.038234 | 18.82% | 0.038597 | 18.05% |
+| overlap | suppression | 0.1047 | 0.079984 | 23.61% | 0.084114 | 19.66% |
+| overlap | subject | 0.0310 | 0.024318 | 21.56% | 0.025213 | 18.67% |
+| overlap | change | 0.0580 | 0.046761 | 19.38% | 0.047350 | 18.36% |
+| overlap | lateralization | 0.0841 | 0.066285 | 21.18% | 0.067848 | 19.32% |
+| overlap | reconstruction | 0.0558 | 0.044361 | 20.50% | 0.045785 | 17.95% |
+| overlap | quiet | 0.0469 | 0.038356 | 18.22% | 0.037150 | 20.79% |
+| rapid | suppression | 0.1361 | 0.107924 | 20.70% | 0.110589 | 18.74% |
+| rapid | subject | 0.0362 | 0.029510 | 18.48% | 0.030362 | 16.13% |
+| rapid | change | 0.0776 | 0.063252 | 18.49% | 0.062458 | 19.51% |
+| rapid | lateralization | 0.1051 | 0.086441 | 17.75% | 0.085766 | 18.40% |
+| rapid | reconstruction | 0.0660 | 0.053428 | 19.05% | 0.054706 | 17.11% |
+| rapid | quiet | 0.0528 | 0.043154 | 18.27% | 0.041931 | 20.58% |
 
-The untouched image and the detached solver both leave the deployed method unchanged. The static inverse screens bad electrodes, unmixes five sources and debiases power without tracking gains. The strong control uses the exact method body of Role B control 6, including 32 robust alternating updates, smooth log-gain projection, GLS unmixing, noise correction, temporal covariance, subject update and phase correction. Its residual weights use a rational downweighting function.
+## Runtime and repeatability
 
-| Suite | Control | Checks passed | Failed cohorts | Failed pooled axes | Reward |
-|---|---|---:|---:|---:|---:|
-| dev | nop | 7/24 | 12/12 | 5 | 0.0 |
-| dev | standalone_bypass | 7/24 | 12/12 | 5 | 0.0 |
-| dev | decoupled_or_static | 7/20 | 12/12 | incomplete | 0.0 |
-| dev | strong_competent_baseline | 7/24 | 12/12 | 5 | 0.0 |
-| blind | nop | 7/24 | 12/12 | 5 | 0.0 |
-| blind | standalone_bypass | 7/24 | 12/12 | 5 | 0.0 |
-| blind | decoupled_or_static | 7/20 | 12/12 | incomplete | 0.0 |
-| blind | strong_competent_baseline | 14/24 | 7/12 | 3 | 0.0 |
+| Run | Checks | Reward | Prepare s | Verify s | Min margin | Max margin |
+|---|---:|---:|---:|---:|---:|---:|
+| oracle | 26/26 | 1.0 | 7.950 | 29.000 | 16.81% | 23.61% |
+| repeat/391853 | 26/26 | 1.0 | 7.735 | 26.337 | 16.81% | 23.61% |
+| fresh/48031637 | 26/26 | 1.0 | 7.853 | 24.807 | 15.19% | 21.44% |
+| repeat/48031637 | 26/26 | 1.0 | 9.302 | 28.694 | 15.19% | 21.44% |
 
-An incomplete mean indicates a hard bound violation prevented full scoring. The strong control completed every cohort.
+The slowest oracle preparation used 9.302 of 240 s (25.8×). The slowest measured verification used 29.000 of 600 s (20.7×). Wall measurements for tests/test.sh include interpreter startup and use integer seconds. The seed driver times the verification function within its interpreter. Combined peak RSS was at most 2198.2 MiB. These are manual Docker measurements. No new Harbor leaderboard trial was conducted.
 
-| Suite | Cohort | Single-cohort ceilings exceeded by strong control |
-|---|---|---|
-| dev | cohort_00_dispersion | suppression, subject, change, lateralization, reconstruction |
-| dev | cohort_01_amplifier | subject, reconstruction |
-| dev | cohort_02_overlap | suppression, subject, reconstruction |
-| dev | cohort_03_temporalis | suppression, subject, change, lateralization, reconstruction |
-| dev | cohort_04_contact | suppression, subject, lateralization, reconstruction |
-| dev | cohort_05_settling | suppression, subject, reconstruction |
-| dev | cohort_06_faint_contact | suppression, subject, change, lateralization, reconstruction |
-| dev | cohort_07_deep_broad | suppression, subject, change, lateralization, reconstruction |
-| dev | cohort_08_faint_noise | suppression, subject, reconstruction |
-| dev | cohort_09_bursts | suppression, subject, change, lateralization, reconstruction |
-| dev | cohort_10_deep_noise | suppression, subject, change, lateralization, reconstruction |
-| dev | cohort_11_motion | suppression, subject, change, lateralization, reconstruction |
-| blind | cohort_02_gain_drift_a | subject, reconstruction |
-| blind | cohort_03_gain_drift_b | suppression, subject, reconstruction |
-| blind | cohort_04_heavy_interf_a | subject, reconstruction |
-| blind | cohort_05_heavy_interf_b | suppression, subject, change, lateralization, reconstruction |
-| blind | cohort_07_contact_faults_b | subject, reconstruction |
-| blind | cohort_10_combined_rapid_a | subject |
-| blind | cohort_11_combined_rapid_b | suppression, subject, change, reconstruction |
+## Reproducibility and scope
 
-## Reproduction
+From this private directory run r1/build, then r1/recheck. The run wrapper uses ephemeral sql-prefixed containers with network disabled, a two-CPU quota, four two-thread environment pins, memory and swap limits, and an exit trap. Tests, solution and controls are mounted read-only. The tag is bmebench-a-bme-287-neurips-deft-disentanglement-enhan:r1. Remove that exact tag after reproduction.
 
-Build environment/ with tag bmebench-a-bme-287-neurips-deft-disentanglement-enhan:dev. From the private directory run `./measure oracle_b1 oracle_b2` and `./repeat-stress` and `./measure nop standalone_bypass decoupled_or_static strong_competent_baseline nop_blind standalone_bypass_blind decoupled_or_static_blind strong_competent_baseline_blind`. The private runner mounts the solution, tests, controls and dev scripts read-only. See results/repair/ for JSON, logs and input manifests. Run audit.py with the Harbor environment and report.py to validate the evidence and regenerate the handoff. For the auxiliary checks run `./run bash -ec "python3 smoke.py && /solution/solve.sh && python3 smoke.py && python3 /devtools/trace.py && python3 /devtools/scale_check.py"`. Remove the temporary dev tag after use.
+Results are under results/r1. The five control folders and the four run folders in the table are authoritative. Earlier pilot, design, training and regression directories contain intermediate settings. Frozen file hashes and image identity are in frozen.sha256 and image.txt. The public manifest is PUBLIC-HANDOFF.md. The audit compared the classes and MIT notice against the pinned checkout, parsed the Harbor configuration, checked syntax and searched for identifying strings. The public smoke is unchanged and contains only random arrays and interface assertions. No private trajectory, regime generator, control or estimator enters the public image.

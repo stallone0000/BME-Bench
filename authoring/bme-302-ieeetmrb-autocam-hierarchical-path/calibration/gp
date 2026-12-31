@@ -1,0 +1,5 @@
+        # Prior on smooth registration drift with a shorter correlation
+        # length for smaller local changes in arm loading.
+        distance = np.subtract.outer(t,t)
+        K = 42*np.exp(-.5*(distance/17)**2)+.85*np.exp(-.5*(distance/4)**2)
+        penalty = solve(K+1e-5*I,I,assume_a='pos')

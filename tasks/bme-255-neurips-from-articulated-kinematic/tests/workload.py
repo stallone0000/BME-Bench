@@ -140,40 +140,44 @@ def _generate_true_trajectory(rng: np.random.Generator, regime: str, T: int) -> 
     N = T + 12
 
     if regime == "Transport":
-        pos_amp = (rng.uniform(7.5, 13.5), rng.uniform(5.5, 10.5), rng.uniform(5.5, 10.5))
-        pos_bumps = 2
-        pos_bump_amp = rng.uniform(2.5, 5.5)
-        rot_scale = rng.uniform(0.95, 1.45)
-        rot_bumps = 2
-        a_amp = rng.uniform(0.25, 0.45)
-        jaw_amp = rng.uniform(0.14, 0.24)
-        asym_closure = False
-    elif regime == "Closure":
-        pos_amp = (rng.uniform(2.5, 6.0), rng.uniform(2.0, 5.0), rng.uniform(2.0, 5.0))
-        pos_bumps = 1
-        pos_bump_amp = rng.uniform(0.8, 2.2)
-        rot_scale = rng.uniform(0.70, 1.20)
-        rot_bumps = 1
-        a_amp = rng.uniform(0.25, 0.50)
-        jaw_amp = rng.uniform(0.18, 0.30)
-        asym_closure = True
-    elif regime == "Queue":
-        pos_amp = (rng.uniform(5.0, 10.5), rng.uniform(4.0, 8.5), rng.uniform(4.0, 8.5))
-        pos_bumps = 2
-        pos_bump_amp = rng.uniform(1.8, 4.2)
-        rot_scale = rng.uniform(0.75, 1.25)
-        rot_bumps = 1
-        a_amp = rng.uniform(0.25, 0.45)
-        jaw_amp = rng.uniform(0.15, 0.26)
-        asym_closure = rng.random() < 0.45
-    else:  # Combined
-        pos_amp = (rng.uniform(5.5, 11.5), rng.uniform(4.5, 9.0), rng.uniform(4.5, 9.5))
+        pos_amp = (rng.uniform(7.0, 12.5), rng.uniform(5.0, 9.5), rng.uniform(5.0, 9.5))
         pos_bumps = 2
         pos_bump_amp = rng.uniform(2.0, 4.5)
-        rot_scale = rng.uniform(0.85, 1.35)
+        pos_bw = (5.5, 9.0)
+        rot_scale = rng.uniform(0.90, 1.35)
         rot_bumps = 2
-        a_amp = rng.uniform(0.28, 0.48)
-        jaw_amp = rng.uniform(0.17, 0.28)
+        a_amp = rng.uniform(0.24, 0.42)
+        jaw_amp = rng.uniform(0.14, 0.23)
+        asym_closure = False
+    elif regime == "Closure":
+        pos_amp = (rng.uniform(2.2, 5.2), rng.uniform(1.8, 4.2), rng.uniform(1.8, 4.2))
+        pos_bumps = 1
+        pos_bump_amp = rng.uniform(0.6, 1.6)
+        pos_bw = (6.0, 9.5)
+        rot_scale = rng.uniform(0.65, 1.10)
+        rot_bumps = 1
+        a_amp = rng.uniform(0.24, 0.45)
+        jaw_amp = rng.uniform(0.17, 0.27)
+        asym_closure = True
+    elif regime == "Queue":
+        pos_amp = (rng.uniform(4.2, 8.5), rng.uniform(3.2, 6.8), rng.uniform(3.2, 6.8))
+        pos_bumps = 1
+        pos_bump_amp = rng.uniform(1.2, 2.8)
+        pos_bw = (6.0, 9.5)
+        rot_scale = rng.uniform(0.68, 1.12)
+        rot_bumps = 1
+        a_amp = rng.uniform(0.22, 0.40)
+        jaw_amp = rng.uniform(0.14, 0.24)
+        asym_closure = rng.random() < 0.40
+    else:  # Combined
+        pos_amp = (rng.uniform(4.5, 9.2), rng.uniform(3.5, 7.2), rng.uniform(3.5, 7.5))
+        pos_bumps = 1
+        pos_bump_amp = rng.uniform(1.5, 3.2)
+        pos_bw = (6.0, 9.5)
+        rot_scale = rng.uniform(0.75, 1.20)
+        rot_bumps = 1
+        a_amp = rng.uniform(0.24, 0.42)
+        jaw_amp = rng.uniform(0.15, 0.25)
         asym_closure = True
 
     Q_ext = np.zeros((N, 9), dtype=np.float64)
@@ -184,13 +188,13 @@ def _generate_true_trajectory(rng: np.random.Generator, regime: str, T: int) -> 
     z0 = rng.uniform(73.0, 102.0)
 
     Q_ext[:, 0] = x0 + _smooth_nonstationary_1d(
-        rng, N, pos_amp[0], rng.integers(5, 8), 0.28, pos_bumps, pos_bump_amp, (5.0, 8.5)
+        rng, N, pos_amp[0], rng.integers(5, 8), 0.26, pos_bumps, pos_bump_amp, pos_bw
     )
     Q_ext[:, 1] = y0 + _smooth_nonstationary_1d(
-        rng, N, pos_amp[1], rng.integers(5, 8), 0.28, pos_bumps, pos_bump_amp * 0.85, (5.0, 8.5)
+        rng, N, pos_amp[1], rng.integers(5, 8), 0.26, pos_bumps, pos_bump_amp * 0.85, pos_bw
     )
     Q_ext[:, 2] = z0 + _smooth_nonstationary_1d(
-        rng, N, pos_amp[2], rng.integers(5, 8), 0.25, pos_bumps, pos_bump_amp * 0.85, (5.5, 9.0)
+        rng, N, pos_amp[2], rng.integers(5, 8), 0.24, pos_bumps, pos_bump_amp * 0.85, pos_bw
     )
 
     # Softly keep comfortably inside workspace bounds without clipping kinks
@@ -239,11 +243,11 @@ def _generate_true_trajectory(rng: np.random.Generator, regime: str, T: int) -> 
         # Add 1-2 fine correlated/asymmetric closure pinches
         for _ in range(rng.integers(1, 3)):
             c_idx = rng.uniform(16.0, N - 16.0)
-            w_l = rng.uniform(4.0, 7.5)
-            w_r = rng.uniform(4.0, 7.5)
+            w_l = rng.uniform(5.2, 8.5)
+            w_r = rng.uniform(5.2, 8.5)
             lag_r = rng.uniform(-2.5, 2.5)
-            depth_l = rng.uniform(0.14, 0.32)
-            depth_r = rng.uniform(0.14, 0.32)
+            depth_l = rng.uniform(0.13, 0.28)
+            depth_r = rng.uniform(0.13, 0.28)
             l_sig = l_sig - depth_l * np.exp(-0.5 * ((idx - c_idx) / w_l) ** 2)
             r_sig = r_sig - depth_r * np.exp(-0.5 * ((idx - (c_idx + lag_r)) / w_r) ** 2)
 
@@ -314,15 +318,15 @@ def _build_encoder(
 
     # Cumulative random drift (order 0.02 mm or 0.001 rad per step)
     drift_step = np.zeros((M_rows, 9), dtype=np.float64)
-    s_dp = rng.uniform(0.015, 0.024)
-    s_da = rng.uniform(0.00075, 0.00120)
+    s_dp = rng.uniform(0.014, 0.021)
+    s_da = rng.uniform(0.00070, 0.00105)
     drift_step[1:, 0:3] = rng.normal(0.0, s_dp, size=(M_rows - 1, 3))
     drift_step[1:, 3:9] = rng.normal(0.0, s_da, size=(M_rows - 1, 6))
     enc += np.cumsum(drift_step, axis=0)
 
     # Smaller independent read noise
-    s_rp = rng.uniform(0.005, 0.009)
-    s_ra = rng.uniform(0.00025, 0.00045)
+    s_rp = rng.uniform(0.003, 0.006)
+    s_ra = rng.uniform(0.00015, 0.00030)
     enc[:, 0:3] += rng.normal(0.0, s_rp, size=(M_rows, 3))
     enc[:, 3:9] += rng.normal(0.0, s_ra, size=(M_rows, 6))
 
@@ -467,11 +471,11 @@ def _build_optics(
         missing[m_t0 : m_t0 + m_len, cam, :] = True
 
     # Extended jaw occlusion (markers 3 and/or 4)
-    jaw_occ_prob = 0.90 if regime in ("Closure", "Combined") else 0.50
+    jaw_occ_prob = 0.85 if regime in ("Closure", "Combined") else 0.45
     if rng.random() < jaw_occ_prob:
-        j_len = int(rng.integers(10, 21) if regime in ("Closure", "Combined") else rng.integers(8, 15))
+        j_len = int(rng.integers(9, 17) if regime in ("Closure", "Combined") else rng.integers(8, 14))
         j_t0 = int(rng.integers(4, T - j_len - 4))
-        both_cams = rng.random() < (0.55 if regime == "Combined" else 0.35)
+        both_cams = rng.random() < (0.45 if regime == "Combined" else 0.25)
         cams = [0, 1] if both_cams else [int(rng.integers(0, 2))]
         jaw_choice = int(rng.integers(0, 3))  # 0->marker3, 1->marker4, 2->both
         markers = [3] if jaw_choice == 0 else [4] if jaw_choice == 1 else [3, 4]

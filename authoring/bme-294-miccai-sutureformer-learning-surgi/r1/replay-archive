@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(dirname "$(realpath "$0")")")
+id=$(basename "$a")
+archive=$(dirname "$(dirname "$a")")/easy-pool/${id}__round-0
+name=sql-294-archive-$$
+out=$a/r1/archive
+mkdir -p "$out"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=3g -v "$a/a-controls/r0_winner:/solution:ro" -v "$archive/environment:/archive:ro" -v "$archive/tests:/tests:ro" -v "$out:/logs/verifier" "bmebench-a-$id:r1" bash -ec '
+cp /archive/*.py /archive/CONTRACT.md /workspace/
+/solution/solve.sh
+timeout -k 5 600 /tests/test.sh
+cat /logs/verifier/reward.txt' 2>&1 | tee "$out/run.log"

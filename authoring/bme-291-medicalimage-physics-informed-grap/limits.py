@@ -4,16 +4,18 @@ import json
 T=Path('../../tasks')/Path.cwd().name
 def results(label):
     return json.loads(Path('runs-r1',label,'results.json').read_text())['regime_means']
-runs=[results(x) for x in ['cal96a','cal96b','calibration3']]
+runs=[results(x) for x in ['cal144a','cal96b','calibration3','cal144c']]
 rows={}
 table=''
 for key in runs[0]:
     row=[]
-    for dev,b,c in zip(*(r[key] for r in runs)):
-        center = (3*dev+3*b+2*c)/8
-        # Keep the published development margin close to the center of the band.
-        center = min(max(center,dev*.962),dev*1.04)
-        row.append(round(center/.805,6))
+    for dev,b,c,stress in zip(*(r[key] for r in runs)):
+        mean = (9*dev+6*b+4*c+9*stress)/28
+        # Center on the full calibration population. Guard the extremes of
+        # the development and stress tests while retaining a 0.5-point buffer.
+        lo,hi=max(dev,stress)/.845,min(dev,stress)/.765
+        assert lo<hi
+        row.append(round(min(max(mean/.805,lo),hi),6))
     rows[key]=tuple(row)
     table+='| '+key+' | '+' | '.join(f'{x:.6f}' for x in row)+' |\n'
     print(key, ' '.join(f'{100-100*x/y:.2f}' for x,y in zip(runs[0][key],row)))

@@ -29,6 +29,10 @@ class Navigator(nn.Module):
         """
         return coords[:, 0]
 
+    def condition_on_probe(self, z_ctx, probe, displacement):
+        """Add pre-drive bridge readings and jig center tracks to context."""
+        return z_ctx
+
     def predict_step(
         self,
         z_ctx: torch.Tensor,

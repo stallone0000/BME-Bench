@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+file="../../../tasks/$(basename "$(realpath ..)")/solution/solve.sh"
+{ echo '#!/bin/bash'
+  echo 'set -eu'
+  echo 'cd /workspace'
+  echo "cat > survival.py <<'PY'"
+  cat model.py
+  echo PY
+} > "$file"

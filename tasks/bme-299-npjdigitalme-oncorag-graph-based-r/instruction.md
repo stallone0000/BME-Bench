@@ -1,0 +1,5 @@
+An oncology research archive has lost the reliable specimen links between a signed tissue register and batches of molecular pathology reports. Several blocks come from the same patient. Agreement on a mutation or a collection date alone can send evidence to the wrong block. A reviewer needs calibrated links and the exact sentence supporting each released biomarker result. Withhold evidence when the risk of a false attribution is too high.
+
+Extend `GraphReranker.reconcile` in `/workspace/reranker.py`. The existing system retrieves candidate sentences from a clinical graph and scores contextual links. You also have low-depth molecular identity measurements from every block and report. Resolve each chart jointly, respecting the one-to-one batch layout and the distinction between an explicit negative and an unreported test.
+
+Read `/workspace/CONTRACT.md` for the complete interface, evidence restrictions and quantitative gates. Run `python3 smoke.py` from `/workspace` for a small interface check. Work offline on CPU. All records are synthetic and the output is for benchmarking only.

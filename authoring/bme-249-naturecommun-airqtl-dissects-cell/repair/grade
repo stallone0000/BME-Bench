@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+case "$1" in
+oracle) setup='bash /sol/solve.sh' ;;
+r0_winner) setup='cp /ctrl/r0_winner/*.py .' ;;
+*) setup="bash /ctrl/$1 >&2" ;;
+esac
+if [[ -n ${3:-} ]]; then
+    setup="$setup; sed -i 's/^BASE_SEED = .*/BASE_SEED = $3/' /tests/verify_suite.py"
+fi
+if [[ "${4:-}" == compound ]]; then setup="$setup; cat /audit/compound.py >> /tests/hidden_cohorts.py"; fi
+./run "$setup; bash /tests/test.sh >&2; cat /logs/verifier/reward.txt >&2; cat /logs/verifier/results.json" > "$2.json" 2>"$2.log"
+python3 - "$2" <<'PY'
+import json,sys
+r=json.load(open(sys.argv[1]+'.json'))
+print(sys.argv[1],r['counts'])
+for c in r['cases']:
+    if c['family'] in ('accuracy_aggregate_gates','resource_budget'): print(c['name'],c['detail'])
+PY

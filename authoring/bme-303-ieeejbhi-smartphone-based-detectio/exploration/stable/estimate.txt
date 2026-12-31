@@ -1,0 +1,49 @@
+    def estimate(self, source, observed, recovered, phone, wave):
+        from scipy.ndimage import gaussian_filter1d, uniform_filter, maximum_filter
+        # Characterize bin-to-bin changes in bandwidth and effective degrees
+        # of freedom. Normalize to the geometry of stationary acoustic noise.
+        offset, scatter = calibration()
+        z = recovered.astype(float)
+        mu, sd = z.mean(0), z.std(0,ddof=1)
+        # Estimate log respiratory drive in the high-SNR lower bands.
+        drive = np.median((z-mu)[:,3:15],axis=1)
+        drive = gaussian_filter1d(drive,3)
+        drive -= drive.mean()
+        # Residual lines and impulsive transients are both positive outliers
+        # relative to the local continuum but differ in time support.
+        y = z[:,:46]-offset-drive[:,None]
+        level = np.median(y,axis=0)-.19
+        for _ in range(3):
+            r = y-level
+            tone = uniform_filter(r,(7,2)) > 1.85
+            click = uniform_filter(r,(2,10)) > 1.75
+            bad = maximum_filter(tone,(5,3)) | maximum_filter(click,(3,7))
+            good = ~bad
+            # In quiet breaths the upper bands see a raised floor.
+            # Favor frames with measurable respiratory energy there.
+            boost = np.clip((np.arange(46)-23)/20,0,1)
+            weight = good*(1+.65*boost*np.tanh(drive[:,None]))
+            loc = (weight*y).sum(0)/np.maximum(weight.sum(0),1)
+            level = np.where(good.mean(0)>.35,loc,level)
+        correction = np.clip((np.arange(46)-24)/20,0,1)**2
+        est = level+offset-.27*correction
+        # Share envelope variance across bands. Account for the variance
+        # of the log bank itself, which varies sharply at this FFT size.
+        env_var = np.median((sd[:14]**2-scatter[:14]**2)[2:])
+        spread = np.sqrt(scatter**2+max(.1,env_var))
+        blend = np.clip((np.arange(46)-10)/6,0,1)
+        mu[:46] += blend*(est-mu[:46])
+        sd[:46] += .88*blend*(spread-sd[:46])
+        return mu, np.maximum(.001,sd)
+
+
+from functools import lru_cache
+
+
+@lru_cache(None)
+def calibration():
+    from util.utils import features
+    rng = np.random.default_rng(789)
+    y = np.concatenate([features(.02*rng.standard_normal(12000))[:298,:46]
+                        for _ in range(24)]).astype(float)
+    return y.mean(0),y.std(0)

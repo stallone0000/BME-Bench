@@ -1,92 +1,105 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-289-ieeejbhi-improving-medical-visual`
+# Role C · Round 1 · Independent Engineering, Real-Systems & Anonymity Audit
 
-**Verdict**: `ready_for_luna`  
-**Audit Score**: **96 / 100**  
-**Real Defects**: `0`
+- **Task ID**: `bme-289-ieeejbhi-improving-medical-visual` (`T03_MIC`, stack `imaging-gpu`, CPU-only execution on `bmebench-base-imaging-gpu:arm64`)
+- **Verdict**: `ready_for_luna`
+- **Audit Score**: **96 / 100** (0 defects)
+- **Harbor 0.28.0 Verified Receipts**: `oracle = 1.0` (`51/51` pass, `0` exceptions), `nop = 0.0` (`4/11` pass, `0` exceptions)
+- **Real-Systems Authentic**: `true`
+- **Anonymity Clean**: `true`
 
 ---
 
-## 1. Strict 2025–2026 Full-Text Paper & Official Repo Grounding Verification
+## 1. Strict 2025–2026 Full-Text Paper & Official Repo Verification
 
 | Check | Evidence | Status |
-| --- | --- | --- |
-| Publication year in `(2025, 2026)` | `seed_spec.json`: `pub_year = 2025`, IEEE JBHI (`10.1109/jbhi.2025.3624382`, `arXiv:2506.10573v2` dated 7 Dec 2025) | PASS |
-| Full-text `paper.txt` (`>= 14,000` chars) | `authoring/.../paper.txt` exists (`73,894` bytes, complete Sections I–VI + references) | PASS |
-| Valid `paper.pdf` on disk | `file -L authoring/.../paper.pdf` -> `PDF document, version 1.7` | PASS |
-| `PROVENANCE.md` Paper -> Code mapping | Maps Sections III.A–F, IV.A–E, V, VI, Eq. (1)–(12), Figs. 2–5 to exact upstream files & line ranges (`models/triplet_align/img_disease_encoder.py`, `models/place/place_module.py`, `datasets/utils.py`, `datasets/pretrain_dataset.py`) | PASS |
-| `upstream-repo/` exact `head_sha` | `git rev-parse HEAD` = `11c165128f81e630eeab834a2d856f283eb9d374` (matches `seed_spec.json` & `PROVENANCE.md`) | PASS |
-| Substantive upstream code on critical path | Verbatim `clones` + `MultiHeadedAttention` (`img_disease_encoder.py`), verbatim non-HOG `cal_cov_tool` (`datasets/utils.py`), and adapted `attend` (`place_module.py:cal_disease_loss`, `local_temperature=0.1`) in `environment/encoder.py` & `environment/alignment.py`, enforced via SHA-256 prefix check (`1467` / `2631` bytes) + isolated golden reader execution (`c2_standalone_bypass = 0.0`) | PASS |
+|---|---|---|
+| Publication year (`2025–2026`) | `seed_spec.json`: `pub_year = 2025`, IEEE JBHI, DOI `10.1109/jbhi.2025.3624382` | PASS |
+| Full-text `paper.txt` (`>= 14,000` chars) | `authoring/.../paper.txt` exists on disk, **73,894 bytes** | PASS |
+| Valid `paper.pdf` | `authoring/.../paper.pdf` exists on disk, valid PDF v1.7, **12 pages** (`pdfinfo` verified) | PASS |
+| Concrete `PROVENANCE.md` mapping | Maps Paper Sections III.A–F, IV.A–E, V (Figs. 3–5), VI and Eqs. (1)–(12) directly to upstream repo files (`models/backbones/encoder.py`, `models/place/place_module.py`, `models/triplet_align/img_disease_encoder.py`, `datasets/utils.py`, `datasets/pretrain_dataset.py`, `train_place.sh`) | PASS |
+| `upstream-repo/` exact `head_sha` | `git rev-parse HEAD` = `11c165128f81e630eeab834a2d856f283eb9d374`, matching `seed_spec.json` verbatim | PASS |
+| Substantive source integration on critical path | `environment/encoder.py` retains verbatim `clones` & `MultiHeadedAttention` from `upstream-repo/place/models/triplet_align/img_disease_encoder.py`; `environment/alignment.py` retains verbatim non-HOG `cal_cov_tool` from `upstream-repo/place/datasets/utils.py` and `attend` (temperature `0.1`) from `cal_disease_loss` in `upstream-repo/place/models/place/place_module.py`. Both prefixes are SHA-256 locked (`2631` bytes & `1467` bytes) and `c2_standalone_bypass` fails immediately (`0/1`, `reward = 0.0`). | PASS |
 
 ---
 
 ## 2. Day-1 Anonymity & Zero Provenance Leak Check
 
-- Ran comprehensive case-insensitive regex audit across the entire `tasks/bme-289-ieeejbhi-improving-medical-visual/` tree (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`) for:
-  - Paper title, authors (`Jun Wang`, `Lixing Zhu`, `Xiaohan Yu`, `Abhir Bhalerao`, `Yulan He`), venue (`JBHI`), DOI (`10.1109`), arXiv/bioRxiv IDs, GitHub/GitLab URLs (`markin-wang`, `place_module`) -> **0 matches**.
-  - Local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), groups (`labdata`), `/data/shared`, domestic mirrors (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`) -> **0 matches**.
-- `task.toml`: `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T03_MIC"`, `gpus = 0`, `cpus = 2`, `memory_mb = 4096`, `timeout_sec = 600.0`, and **no** `[verifier.environment]` section.
+- **Full-task grep audit** across `tasks/bme-289-ieeejbhi-improving-medical-visual/**` (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`):
+  - **Zero** paper titles, author names, venues, DOIs, arXiv/bioRxiv IDs, dataset names (`MIMIC-CXR`, `CheXpert`, `SIIM`, `RSNA`, `COVIDx`), or GitHub/GitLab URLs.
+  - **Zero** local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared` paths, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
+  - Public surface SHA-256 digests for all 7 files (`environment/CONTRACT.md`, `Dockerfile`, `alignment.py`, `encoder.py`, `smoke.py`, `instruction.md`, `task.toml`) match `PUBLIC-HANDOFF.md` verbatim.
+- **`task.toml` compliance**:
+  - `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T03_MIC"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, `agent.timeout_sec = 3600.0`.
+  - No `[verifier.environment]` block present.
 
 ---
 
-## 3. Real-BME-Systems Authenticity & Runtime Hygiene Gate
+## 3. Real-BME-Systems Authenticity & Container Hygiene
 
-- **Authentic Biomedical Imaging Physics & Computation**:
-  - Models frontal chest digital projection log-attenuation subtraction studies (`64×64` detector at `4 mm` pitch) under smooth bilateral lung-differential spatial warps, analytical Jacobian + isotropic magnification (`Sigma_det = M^2 R J Sigma_nom J^T R^T`), position-dependent attenuation calibration, nonuniform subtraction bias, opposing-tilt rib cage residuals, anatomical silhouettes, radiopaque devices (ECG leads, wires, clips), unreported distractor opacities, and correlated quantum mottle noise.
-  - Requires paired-archive geometric/photometric calibration, report-only patch-covariance forecasting through `cal_cov_tool`, nuisance-robust elliptical opacity inference with calibrated absence estimation, and exact spatial/sentence cross-modal readout through `MultiHeadedAttention` and `attend`.
+- **Authentic Biomedical Engineering Computation**:
+  - Executes genuine upstream PyTorch visual-language grounding readers (`MultiHeadedAttention` spatial cross-attention, `attend` sentence-to-visual alignment with no-support slot, and `cal_cov_tool` 8×8 inter-patch covariance readout) coupled to a physics-based chest subtraction projection phantom.
+  - Models log-attenuation elliptical Gaussian lung opacities (`64×64` detector, 4 mm pitch), smooth lung-distinct geometric warp, oblique-stage depth-correlated parallax, local Jacobian shear/magnification, position-dependent attenuation response, packet-level mixed temporal subtraction (`I = g sum_j T_j + b sum_j R_j + N` with `g in [0.7, 1.3]`, `|b| in [0.35, 0.9]`, `4–8 px` stage translation + boundary saturation), curved residual ribs, mediastinal/diaphragmatic soft tissue, medical devices, unreported opacity distractors, correlated noise, and unit slot-capacity conservation.
+  - Not a synthetic stdin/stdout JSONL puzzle and not a generic black-box `model.fit()` wrapper.
 - **Container & Resource Hygiene**:
-  - `environment/Dockerfile` builds from authorized `bmebench-base-imaging-gpu:arm64`, preserves default `root` user, enforces `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 CUDA_VISIBLE_DEVICES="" PYTHONDONTWRITEBYTECODE=1`.
-  - Runs 100% offline on CPU (`gpus = 0`; no GPU compose required), deterministically (`site0_replay_after_24_sites` `max_abs_diff = 0.000e+00`), and well within resource limits (`2053.68 MiB <= 3072 MiB` combined RSS; `51.71s <= 575s` inner limit).
+  - `environment/Dockerfile` uses authorized `FROM bmebench-base-imaging-gpu:arm64`, keeps default root user, sets deterministic 2-thread CPU caps (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`, `CUDA_VISIBLE_DEVICES=""`), requires no GPU (`gpus = 0`), and runs 100% offline.
+  - Peak combined memory (`verifier VmHWM + worker VmHWM`) = `1050.66 + 793.10 = 1843.77 MiB <= 3072 MiB` (well within `<= 3 GiB`).
+  - Replay determinism: exact `0.0` max-abs-diff on `cov`, `M`, `F`, `p` when replaying site 0 after all 18 sites in the same interpreter (`<= 1e-5` contract limit).
 
 ---
 
 ## 4. Anti-Shortcut, Fairness & Discrimination Gate
 
-- **Anti-Shortcut & No Recipe Leakage**:
-  - Problem cannot be solved by self-fuzzing or a trivial closed-form shortcut; `CONTRACT.md` specifies exact geometry, physics assumptions, fixed readers, bounds, and float64 metrics without revealing any solver algorithm.
-  - Information boundary is enforced at the process/IPC level: `candidate_worker.py` runs in an isolated child process with `/tests` removed from `sys.path`, and paired test images are never transmitted until `forecast()` returns and passes validation.
-- **Oracle Integrity (`solution/solve.sh`)**:
-  - Does not read `/tests/` or cheat. Preserves immutable prefixes via `sed '/^# === extension ===/q'`.
-  - Implements genuine calibration (Hungarian matching + IRLS quadratic per-lung warp & attenuation fit), FFT rib-harmonic removal + DCT smooth background projection + regularized robust Gauss-Newton elliptical fitting, log-evidence support posterior, and exact quadratic factorization into `(queries, keys, mass, words, visual)`.
-- **Discrimination Controls (verified in `authoring/.../b-controls/results/`)**:
-  - `c1_nop`: `reward = 0.0` (`5/18` checks)
-  - `c2_standalone_bypass`: `reward = 0.0` (`0/2` checks, blocked by SHA-256 prefix verification)
-  - `c3_decoupled_static`: `reward = 0.0` (`20/30` checks, fails 10/12 metric checks)
-  - `c4_strong_competent_baseline` (global affine cal + linear plane bg + matched-filter SNR): `reward = 0.0` (`23/30` checks, fails 5 distinct metric families: `Cov P/M`, `False P/M`, `Field M`, `Spatial M`, `Contrast M`)
-  - `c5_bilateral_independent_baseline` (per-lung affine cal + linear gain + 2D quadratic bg + matched-filter): `reward = 0.0` (`24/30` checks, fails 5 distinct metric families: `Cov P/M`, `False M`, `Field M`, `Spatial M`, `Contrast M`)
-- **Fair Oracle Headroom**:
-  - All 12 continuous metric SLAs provide `>= +20.6%` headroom (above the `>= 15%` requirement):
-    - `Covariance`: pooled `0.2472 <= 0.315` (`+21.5%`), max `0.2680 <= 0.345` (`+22.3%`)
-    - `Miss`: pooled `0.1918 <= 0.265` (`+27.6%`), max `0.2660 <= 0.335` (`+20.6%`)
-    - `False`: pooled `0.2262 <= 0.388` (`+41.7%`), max `0.3229 <= 0.490` (`+34.1%`)
-    - `Field`: pooled `0.3014 <= 0.460` (`+34.5%`), max `0.3690 <= 0.540` (`+31.7%`)
-    - `Spatial`: pooled `0.1128 <= 0.195` (`+42.2%`), max `0.1531 <= 0.236` (`+35.1%`)
-    - `Contrast`: pooled `0.2403 <= 0.395` (`+39.2%`), max `0.3273 <= 0.480` (`+31.8%`)
+- **Anti-Shortcut & Clean Oracle (`solution/solve.sh`)**:
+  - `CONTRACT.md` defines the physics, coordinate conventions, fixed readouts, invariants, and metrics without leaking closed-form solver recipes.
+  - `solution/solve.sh` implements clean IRLS site calibration (Hungarian peak assignment + residual Gauss-Newton refinement), FFT translation profiling + linear `(g, b)` estimation, local DCT nuisance projection + joint 12-parameter damped Gauss-Newton `T/R` separation, and exact quadratic log-Gaussian query/key encoding. It never reads `/tests/` or alters immutable prefixes (`sed -i '/^# === extension ===/q'`).
+- **Wrong-Control Discrimination (verified directly from `b-controls/results/*/results.json`)**:
+  - `c1_nop`: `reward = 0.0` (`4/11` pass)
+  - `c2_standalone_bypass`: `reward = 0.0` (`0/1` pass — immutable prefix violation caught before worker spawn)
+  - `c3_decoupled_static`: `reward = 0.0` (`11/51` pass, fails all 6 regimes + pooled)
+  - `c4_strong_competent_baseline`: `reward = 0.0` (`33/51` pass — passes Covariance `0.2118` and False `0.0834`, fails Miss/Field/Spatial/Contrast across all 6 regimes + pooled)
+  - `c5_r0_winner_replay` (Round 0 `gpt-6.2-sol medium` trial `HwTcLR4`): `reward = 0.0` (`9/51` pass, fails all 6 metrics across all 6 regimes + pooled)
+  - `c6_role_a_strong_baseline`: `reward = 0.0` (`39/51` pass — passes Covariance/Field/Spatial/Contrast, fails Miss `0.1694` and False `0.3027` across all 6 regimes + pooled)
 
 ---
 
-## 5. Verified Native Harbor 0.28.0 Receipts (No Redundant Re-Run)
+## 5. Role B Native Harbor 0.28.0 Receipts Verification
 
-- **Oracle (`bme-289-ieeejbhi-improving-medic__YhMwsgb`)**:
-  - `verifier/reward.txt` = `1.0`
-  - `result.json`: `exception_info: null`, `reward_valid: true`, `task_checksum: 1c8f93ab6da80c6f81d74a621b3077621d16b287e3539b07c4dc5921482d98b4`
-  - `verifier/results.json`: `30/30` passed across all 8 families and 12 regimes (24 sites + replay), `elapsed_sec = 51.713`, `combined_peak_mib = 2053.68` (`worker_peak_mib = 809.59`).
-  - Timestamp check confirms all task files predate the oracle receipt (`reward.txt` mtime `1798709023` > max task file mtime `1798708806`).
-- **Nop (`bme-289-ieeejbhi-improving-medic__YSnyDzg`)**:
-  - `verifier/reward.txt` = `0.0`
-  - `result.json`: `exception_info: null`, `reward_valid: true`, identical `task_checksum`
-  - `verifier/results.json`: `5/18` passed (`NotImplementedError` in `forecast()`), `elapsed_sec = 1.522`.
+Verified directly against on-disk Harbor 0.28.0 artifacts (both completed at `18:44:45` and `18:45:06 +0800`, strictly after the latest task file modification at `18:43:14 +0800`):
+
+- **Oracle (`bme-289-ieeejbhi-improving-medic__ktJqmap`)**:
+  - `verifier/reward.txt`: `1.0`
+  - `result.json`: `exception_info: null`, `reward_valid: true`, `verifier_result.rewards.reward: 1.0`
+  - `verifier/results.json`: `51/51` pass across all 9 families (`integrity_and_isolation` 3/3, 6 regimes × 6 = 36/36, `replay_and_resources` 6/6, `pooled_sla_limits` 6/6), `runtime_sec = 46.512 s` (`12.4×` margin vs `575 s` inner / `12.9×` vs `600 s` outer), `memory_mib.total = 1843.77 MiB`, `max_slot_load = 0.999990`, `replay_max_abs_diff = 0.0`.
+- **Nop (`bme-289-ieeejbhi-improving-medic__fFfbsE8`)**:
+  - `verifier/reward.txt`: `0.0`
+  - `result.json`: `exception_info: null`, `reward_valid: true`, `verifier_result.rewards.reward: 0.0`
+  - `verifier/results.json`: `4/11` pass (`7` fail cleanly on `NotImplementedError: complete the report branch`), `runtime_sec = 1.357 s`.
+
+| Metric | Pooled Oracle | Pooled Limit | Pooled Headroom | Max-Regime Oracle | Max-Regime Limit | Max-Regime Headroom |
+|---|---:|---:|---:|---:|---:|---:|
+| Covariance | 0.215121 | 0.274 | +21.5% | 0.221619 | 0.284 | +22.0% |
+| Miss | 0.090187 | 0.126 | +28.4% | 0.116306 | 0.160 | +27.3% |
+| False | 0.101011 | 0.193 | +47.7% | 0.169015 | 0.267 | +36.7% |
+| Field | 0.258533 | 0.355 | +27.2% | 0.326475 | 0.424 | +23.0% |
+| Spatial | 0.100539 | 0.137 | +26.6% | 0.125151 | 0.170 | +26.4% |
+| Contrast | 0.218016 | 0.295 | +26.1% | 0.270947 | 0.368 | +26.4% |
+
+All 12 continuous metrics comfortably exceed the `>= 15%` fair oracle headroom bar (`+21.5%` to `+47.7%`).
 
 ---
 
-## 6. Ground-Truth Spot-Check (`tests/` vs `CONTRACT.md`)
+## 6. Ground-Truth Spot-Check (`tests/` vs `environment/CONTRACT.md`)
 
-1. **Prefix Integrity & Fixed Readouts (`golden_readers.py` vs `environment/encoder.py`, `alignment.py`, `CONTRACT.md`)**:
-   - Independently recomputed SHA-256 of bytes preceding `# === extension ===`:
-     - `encoder.py` (`1467` bytes): `86257b5e8c00ec369af722223f9aacc2a873e4c41c32e2b22b2f1e71f81da78f` -> exact match.
-     - `alignment.py` (`2631` bytes): `e898e92d80963112a1b790cb9dc94094e1beede320b1520d3a45a80f1f842746` -> exact match.
-   - `fixed_read` uses `MultiHeadedAttention(1, 8, dropout=0)` with identity linears, `planes[..., 5] == 1` yielding `p = mom[..., 5]`, zero-padded 5th slot in `attend(words, visual, F.pad(values, (0, 0, 0, 1)))`, and `fixed_covariance` uses 8×8 nonoverlapping patches + `torch.cov` (`/ 63`) + strict upper triangle (`offset=1`). Exact match to `CONTRACT.md`.
-2. **Hard Invariant Bounds & Metric Formulas (`run_verifier.py` vs `CONTRACT.md`)**:
-   - Checked `proxy in [0, 0.8]`, `mass in [0, 30]`, `F in [0, 0.35]`, `p in [0, 1.00001]`, `max|p - sum(M)| <= 1e-5` -> all match `CONTRACT.md` inclusive bounds verbatim.
-   - Checked float64 formulas for `Covariance`, `Miss`, `False`, `Field`, `Spatial` (`d = max(sum(M), 1e-12)`, `1 - sum(min(M/d, T/sum(T)))`), and `Contrast` (`mean_S ||F/d - T|| / ||T||`), plus 2-site regime averaging, 12-regime unweighted pooling, and all 12 threshold constants -> 100% exact match.
-3. **Hidden Phantom Coordinate & Parameter Conventions (`hidden_phantom.py` vs `CONTRACT.md`)**:
-   - Verified `Y_GRID, X_GRID = np.mgrid[0:64, 0:64]`, `u = dx*cos(theta) + dy*sin(theta)`, `v = -dx*sin(theta) + dy*cos(theta)`, two findings per lung, interior centres, `s1 in [1.8, 5.0]`, `s2 in [0.88, 3.45]`, `peak in [0.058, 0.12]`, `±π` angle equivalence, 2–4 active rows in paired test with nonempty `S` and `U`, and noise-free report-only target. 100% fair and faithful to `CONTRACT.md`.
+1. **Float32 Slot Capacity & Unlimited No-Support Slot (`verifier.py:130-137` vs `CONTRACT.md:57,65`)**:
+   - `verifier.py` evaluates `W = F.softmax(torch.bmm(words_t, visual_t.permute(0, 2, 1)) / 0.1, dim=-1)` in `float32` and enforces `W[:, :, :4].sum(dim=1).max() <= 1.0001`, exempting slot 4 (no-support) exactly as specified.
+2. **Readout Bounds, `|p - sum(M)|` Invariant, and Float64 Metric Definitions (`verifier.py:146-163, 240-275` vs `CONTRACT.md:61-81`)**:
+   - `mass in [0, 30]`, `proxy in [0, 0.8]`, `F in [0, 0.35]`, `p = pooled[..., 5] in [0, 1.00001]` (constant-one plane at index 5 of `alignment.py:49`), and `|p - sum(M)| <= 1e-5` match `CONTRACT.md` verbatim.
+   - All 6 metric formulas (`Covariance`, `Miss`, `False`, `Field`, `Spatial`, `Contrast` with `d = max(sum(M), 1e-12)` and float64 reductions) and all 12 inclusive thresholds (`<=`) match `CONTRACT.md` to exact precision.
+3. **Packet Causality, Isolation & Phantom Physics Ranges (`verifier.py:322-436`, `phantom.py` vs `CONTRACT.md:10-45`)**:
+   - `forecast` executes and is validated before paired packets are sent; packets `0..3` execute strictly sequentially; `worker.py` passes fresh C-contiguous `float32` copies of `cal_images`/`cal_reports`; `phantom.py` respects all stated physical ranges (`g in [0.7, 1.3]`, `|b| in [0.35, 0.9]`, `shift in [4, 8] px`, `2–4` current rows, `ro_clean <= 0.78 <= 0.8`, `T` mass `<= 27.5 <= 30`, `T` max `<= 0.32 <= 0.35`, both `S` and `U` nonempty).
+
+---
+
+## 7. Final Decision
+
+Zero real defects found across grounding, anonymity, real-systems authenticity, fairness, discrimination, and Harbor 0.28.0 receipts. **Approved: `ready_for_luna` (score `96`).**

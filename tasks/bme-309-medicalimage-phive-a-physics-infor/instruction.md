@@ -1,0 +1,5 @@
+Build the inverse side of the 7 T brain spectroscopy pipeline in `/workspace`. A patch contains real spectra, registered tissue fractions and scanner calibration maps. The same acquisition mixes overlapping metabolite resonances with a broad macromolecular signal and an unknown smooth background. Field distortions, noise and contamination vary across the patch.
+
+Extend `Model.py` and `engine.py` to estimate the physical parameters and amplitude uncertainty. Retain the fixed decoder and ensemble conventions. The verifier uses these estimates for concentration maps, creatine ratios, line parameters, background separation, clean-spectrum prediction and uncertainty scoring. All six limits apply both across the suite and within every regime.
+
+Read `CONTRACT.md` for the exact API, acquisition model and scoring rules. Run `python3 smoke.py` from the workspace to check shapes and bounds. Its four empty spectra exercise the interface only. Work offline on CPU. This task uses research phantoms only.

@@ -2,6 +2,9 @@
 
 import numpy as np
 import torch
+from numba import njit
+from scipy.linalg import block_diag
+from threadpoolctl import threadpool_limits
 
 
 class CoxLoss(torch.nn.Module):
@@ -76,79 +79,224 @@ class CoxLoss(torch.nn.Module):
         return b, np.array([increments[: k + 1].sum() for k in (12, 36, 60)])
 
 
-def modes(x, cutoff):
-    eig, vec = np.linalg.eigh(x.T @ x / len(x))
-    keep = eig > max(cutoff, 6 * np.median(eig))
-    return vec[:, keep] * np.sqrt(eig[keep])
 
 
-def panel(c, l):
-    # Infer the two transfer functions in central factor coordinates.
-    mu = c.mean(0)
-    bio = modes(c - mu, 0.05)
-    covariates = np.column_stack((np.ones(len(c)), (c - mu) @ np.linalg.pinv(bio.T)))
-    delta = l - c
-    trim = np.clip(delta - np.median(delta, axis=0), -1.65, 1.65)
-    v = np.linalg.eigh(np.cov(trim.T))[1][:, -1]
-    route = (trim - trim.mean(0)) @ v > 0
-    for scale in (1.0, 0.6, 0.45, 0.38):
-        if min(route.sum(), (~route).sum()) < 15:
-            route = np.arange(len(c)) % 2 == 0
-        estimates = []
-        for group in (route, ~route):
-            a, b = covariates[group], delta[group]
-            d = b.copy()
-            for _ in range(6):
-                coef = np.linalg.lstsq(a, d, rcond=None)[0]
-                fit = a @ coef
-                d = fit + np.clip(b - fit, -scale, scale)
-            estimates.append(coef)
-        err = np.array([delta - covariates @ coef for coef in estimates])
-        route = np.minimum(err**2, 1.2).sum(2).argmin(0) == 0
-
-    # Estimate shared technical directions and refit both versions after
-    # removing sparse extraction errors in the paired residuals.
-    design = np.hstack((covariates * route[:, None], covariates * ~route[:, None]))
-    z = delta.copy()
-    for scale in (1.0, 0.65, 0.42, 0.32, 0.28, 0.28, 0.28, 0.28):
-        coef = np.linalg.lstsq(design, z, rcond=None)[0]
-        residual = z - design @ coef
-        robust = np.clip(residual, -max(1.0, scale), max(1.0, scale))
-        basis = modes(robust, 0.22)
-        fitted = design @ coef + residual @ basis @ np.linalg.pinv(basis)
-        z = fitted + np.clip(delta - fitted, -scale, scale)
-    tech = modes(z - design @ coef, 0.22)
-    return mu, bio, tech, np.split(coef, 2)
+def tissue(c):
+    # Estimate the continuous biological subspace without absorbing focal spikes.
+    x = c.copy()
+    for scale in (1.4, .85, .52, .31, .20, .17, .17, .17, .17, .17, .17):
+        eig, vec = np.linalg.eigh(x.T @ x / len(x))
+        keep = eig > max(.07, 2.1 * np.median(eig))
+        basis = vec[:, keep]
+        smooth = (x @ basis) @ basis.T
+        x = smooth + np.clip(c - smooth, -scale, scale)
+    return basis * np.sqrt(eig[keep])
 
 
-def decode(x, mu, bio, tech, coef):
-    # Competing robust explanations with missing coordinates marginalized.
-    basis = np.column_stack((bio + coef[1:].T, tech))
-    mask = np.isfinite(x)
-    y = np.nan_to_num(x - mu - coef[0])
-    weights = mask.astype(float)
-    penalty = 0.014 * np.eye(basis.shape[1])
-    for scale in (1.0, 0.55, 0.34, 0.26, 0.28, 0.4, 0.5, 0.5):
-        normal = basis.T @ (weights[:, :, None] * basis) + penalty
-        rhs = (weights * y) @ basis
-        factors = np.linalg.solve(normal, rhs[..., None])[..., 0]
-        residual = y - factors @ basis.T
-        weights = mask / (
-            1 + (residual / scale) ** (2 if scale < 0.4 or scale >= 0.55 else 6)
-        )
-    deviance = np.sum(mask * np.minimum(residual**2, 0.42), 1) + 0.014 * np.sum(
-        factors**2, 1
-    )
-    out = mu + factors[:, : bio.shape[1]] @ bio.T + 0.20 * weights * residual
-    return deviance, out
+def characterize(c, local, batch):
+    # Initial partition by persistent residual contrast within runs.
+    delta = local - c
+    groups = len(np.unique(batch))
+    def average(a):
+        return a.reshape(groups, -1, 48).mean(1)
+    dif = (delta - average(delta)[batch]).clip(-1.5, 1.5)
+    route = dif @ np.linalg.eigh(dif.T @ dif)[1][:, -1] > 0
+    route = route.astype(int)
+    zero = average(delta)
+    gain = np.ones_like(zero)
+    clean = (delta - zero[batch]).clip(-1.3,1.3) + c
+    tech = np.zeros_like(c)
+    designs = [np.column_stack((np.ones(len(c)), stream)) for stream in np.split(c,3,1)]
+    for it in range(21):
+        models, cost = [], []
+        target = (local - zero[batch]) / gain[batch]
+        pred = np.empty_like(c)
+        for v in range(2):
+            g = route == v
+            coefs = [np.linalg.lstsq(a[g], b[g], rcond=None)[0]
+                     for a,b in zip(designs, np.split(clean-tech,3,1))]
+            offset = np.concatenate([w[0] for w in coefs])
+            mat = block_diag(*[w[1:].T for w in coefs])
+            expected = c @ mat.T + offset
+            resid = clean[g] - expected[g]
+            eig, vec = np.linalg.eigh(resid.T @ resid / len(resid))
+            u = vec[:, eig > max(.15, 5*np.median(eig))]
+            latent = u * np.sqrt(eig[-u.shape[1]:]) if u.size else u
+            err = target - expected
+            shared = ((clean - expected) @ u) @ u.T
+            for radius in (.8, .36, .20):
+                shared += (np.clip(err-shared, -radius,radius) @ u) @ u.T
+            cost.append(np.minimum((err-shared)**2,.5).sum(1))
+            tech[g] = shared[g]
+            pred[g] = expected[g] + shared[g]
+            models.append((offset,mat,latent))
+        # Fit channel gain and zero point after accounting for version and
+        # nuisance factors. Bound the influence of contaminated QC readings.
+        scale = max(.14, 1.05 * .66**it)
+        w = 1 / (1 + ((target-pred)/(scale*2))**4)
+        mass = average(w)
+        means = average(w*pred)/mass
+        center = average(w*local)/mass
+        xx = pred-means[batch]
+        gain = ((average(w*local*xx)+.004)/(average(w*xx**2)+.004)).clip(.48,2.1)
+        zero = center - gain*means
+        clean = (local-zero[batch])/gain[batch]
+        clean = pred + np.clip(clean-pred,-scale,scale)
+        if it < 8:
+            route = np.argmin(cost,axis=0)
+    return zero, gain, models
+
+
+@njit
+def pursuit(values, proj, dictionary, norm, features, tissue_map, mat, initial):
+    # Rank-one changes to the precision after integrating out a putative
+    # extraction fault or a genuine focal perturbation of the tissue.
+    n, width = values.shape
+    out = np.empty_like(values)
+    costs = np.empty(n)
+    max_atoms = 12
+    ridge = .002
+    for i in range(n):
+        p = proj[i]
+        r = p @ values[i]
+        selected = np.full(max_atoms,-1)
+        occupied = np.zeros(3,np.int64)
+        count = 0
+        # Sparse initialization followed by conditional replacement sweeps.
+        for sweep in range(4):
+            if sweep > 1 and count < 2:
+                break
+            changed = False
+            for slot in range(max_atoms):
+                old = selected[slot]
+                if old >= 0:
+                    count -= 1
+                    if old >= width:
+                        occupied[(old-width)//16] = 0
+                    a = dictionary[old]
+                    u = p @ a
+                    d = ridge - np.dot(u,a)
+                    r += u * (np.dot(a,r)/d)
+                    norm[i] += (dictionary @ u)**2 / d
+                    for j in range(width):
+                        for k in range(width):
+                            p[j,k] += (u[j]/d)*u[k]
+                    selected[slot] = -1
+                corr = dictionary @ r
+                best = 0.
+                j = -1
+                for k in range(len(corr)):
+                    d = norm[i,k]
+                    if d < .055:
+                        continue
+                    if k >= width and occupied[(k-width)//16]:
+                        continue
+                    amp = abs(corr[k]/d)
+                    if k < width:
+                        penalty = .176 + .15*max(1.45-amp,0.)**2
+                    else:
+                        penalty = .38 + .26*max(1.15-amp,0.)**2 + .32*max(amp-2.9,0.)**2
+                    improvement = corr[k]**2 / d - penalty
+                    if improvement > best:
+                        best = improvement
+                        j = k
+                if sweep == 0:
+                    j = initial[i, slot]
+                    if j < 0 or norm[i,j] < .055:
+                        break
+                    if j >= width and occupied[(j-width)//16]:
+                        continue
+                if old != j:
+                    changed = True
+                if j == -1:
+                    if not np.any(selected[slot+1:] >= 0):
+                        break
+                    continue
+                selected[slot] = j
+                count += 1
+                if j >= width:
+                    occupied[(j-width)//16] = 1
+                u = p @ dictionary[j]
+                d = norm[i,j]
+                r -= u * (corr[j]/d)
+                norm[i] -= (dictionary @ u)**2 / d
+                for k in range(width):
+                    for l in range(width):
+                        p[k,l] -= (u[k]/d)*u[l]
+            if sweep and not changed:
+                break
+        costs[i] = .21*count + np.dot(r,values[i])
+        sparse = np.zeros(width)
+        for j in selected:
+            if j >= width:
+                sparse[j-width] = np.dot(dictionary[j],r)/ridge
+        factors = (features.T @ r)/.011
+        out[i] = tissue_map @ factors[:tissue_map.shape[1]] + sparse + .29*(mat.T @ r)
+    return costs, out
+
+
+def initialization(x,bio,model):
+    # Accelerated proximal iterations yield candidate locations for both
+    # kinds of sparse event. Normalize columns to avoid favoring high gains.
+    offset,mat,tech = model
+    basis = np.column_stack((mat@bio,tech))
+    w = np.isfinite(x).astype(float)
+    y = np.nan_to_num(x-offset)
+    masked = w[:,:,None]*basis
+    gram = basis.T @ masked + .011*np.eye(basis.shape[1])
+    solver = np.linalg.solve(gram,masked.transpose(0,2,1))
+    dictionary = np.vstack((np.eye(48),mat.T))
+    norms = np.linalg.norm(dictionary,axis=1)
+    dictionary /= norms[:,None]
+    step = 1/np.linalg.norm(dictionary,2)**2
+    coef = extrap = np.zeros((len(y),96))
+    for phase in range(2):
+        penalty = .15 if not phase else .18/(1+(coef/.57)**4)
+        for k in range(24):
+            a = y-extrap@dictionary
+            f = (solver @ a[...,None])[...,0]
+            err = w*(a-f@basis.T)
+            nxt = extrap + step*err@dictionary.T
+            nxt = np.sign(nxt)*np.maximum(0,np.abs(nxt)-step*penalty)
+            extrap = nxt + k/(k+3)*(nxt-coef)
+            coef = nxt
+    order = np.argsort(-np.abs(coef),axis=1)[:,:12]
+    return np.where(np.take_along_axis(np.abs(coef),order,axis=1)>.53,order,-1)
+
+
+def decode(x, bio, model):
+    init = initialization(x,bio,model)
+
+    offset, mat, tech = model
+    basis = np.ascontiguousarray(np.column_stack((mat @ bio, tech)))
+    dictionary = np.ascontiguousarray(np.vstack((np.eye(48),mat.T)))
+    values = np.nan_to_num(x-offset)
+    w = np.isfinite(x).astype(float)
+    costs, estimates = [], []
+    for lo in range(0,len(x),256):
+        sl = slice(lo,lo+256)
+        masked = w[sl,:,None]*basis
+        gram = basis.T @ masked + .011*np.eye(basis.shape[1])
+        # Residual precision after marginalizing the masked factor model.
+        p = -(masked @ np.linalg.inv(gram)) @ masked.transpose(0,2,1)
+        diag = np.arange(48)
+        p[:,diag,diag] += w[sl]
+        norm = np.column_stack((p[:,diag,diag], ((p @ mat)*mat).sum(1))) + .002
+        cost, est = pursuit(values[sl],p,dictionary,norm,basis,bio,mat,init[sl])
+        costs.append(cost)
+        estimates.append(est)
+    return np.concatenate(costs),np.vstack(estimates)
 
 
 def restore_joint(central, local, x):
-    from threadpoolctl import threadpool_limits
-
-    with threadpool_limits(limits=1, user_api="blas"):
-        c, l, values = (v.reshape(len(v), -1) for v in (central, local, x))
-        mu, bio, tech, estimates = panel(c, l)
-        (d0, y0), (d1, y1) = [decode(values, mu, bio, tech, a) for a in estimates]
-        y = np.where((d0 < d1)[:, None], y0, y1).reshape(x.shape)
-        return np.where(np.isnan(x), np.nan, np.clip(y, -12.0, 12.0))
+    if np.array_equal(central, local):
+        return x.clip(-12,12)
+    with threadpool_limits(1, user_api="blas"):
+        c, l, v = [a.reshape(len(a),48) for a in (central, local, x)]
+        bio = np.ascontiguousarray(tissue(c))
+        zero, gain, models = characterize(c, l, np.arange(len(c))//40)
+        batch = np.arange(len(x))//128
+        corrected = (v-zero[batch])/gain[batch]
+        (e0,y0),(e1,y1) = [decode(corrected,bio,m) for m in models]
+        y = np.where((e0<e1)[:,None],y0,y1)
+        return np.where(np.isnan(x), np.nan, y.reshape(x.shape).clip(-12,12))

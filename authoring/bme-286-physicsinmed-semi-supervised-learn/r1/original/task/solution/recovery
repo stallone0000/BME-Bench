@@ -1,0 +1,68 @@
+        from scipy.ndimage import gaussian_filter
+        result = np.empty((len(self), 7))
+        for blur in np.unique(self.sigma, axis=0):
+            rows = np.flatnonzero((self.sigma == blur).all(1))
+            for start in range(0, len(rows), 48):
+                j = rows[start:start+48]
+                m = self.mask[j]
+                other = np.maximum(self.ct[j] - m.sum(1), 0)
+                fields = np.concatenate([m, other[:,None]], axis=1)
+                fields = gaussian_filter(fields, (0,0,*blur), mode="constant")
+                signal = self.pet[j]/self.exposure[j,None,None] - self.floor[j,None,None]
+                result[j] = separate(fields, signal, self.floor[j])
+        return np.maximum(result, .03)
+
+
+def move(m, y, x):
+    n,k,h,w = m.shape
+    row = np.arange(h)[None,:,None]-y[:,None,None]
+    col = np.arange(w)[None,None,:]-x[:,None,None]
+    good = (row>=0)&(row<h)&(col>=0)&(col<w)
+    index = (row.clip(0,h-1)*w+col.clip(0,w-1)).reshape(n,1,-1)
+    return np.take_along_axis(m.reshape(n,k,-1),index,2)*good.reshape(n,1,-1)
+
+
+def separate(fields, signal, floor):
+    # Profile out seven intensities for each candidate alignment.
+    n,k,h,w = fields.shape
+    y = signal.reshape(n,-1)
+    base = fields.reshape(n,k,-1)
+    padded = np.pad(signal, ((0,0),(4,4),(2,2)))
+    windows = np.lib.stride_tricks.sliding_window_view(padded,(h,w),axis=(1,2))
+    dots = base @ windows.reshape(n,45,-1).transpose(0,2,1)
+    gy,gx = np.mgrid[-2:3,-2:3].reshape(2,-1)
+    # The two abdominal groups can move differently. Cache cross-products
+    # of translated templates. A single small Gram matrix then supports
+    # every combination of axial offsets.
+    dy = np.arange(-2,3)
+    bank = np.concatenate([np.roll(fields[:,:4],d,axis=2) for d in dy]+[fields[:,4:]],1)
+    bank = bank.reshape(n,23,-1)
+    cross = bank @ bank.transpose(0,2,1)
+    j,l = np.mgrid[:5,:5].reshape(2,-1)
+    indices = np.stack([4*j,4*l+1,4*j+2,4*j+3,0*j+20,0*j+21,0*j+22],-1)
+    gram = cross[:,indices[:,:,None],indices[:,None,:]].astype(float)
+    rhs = np.empty((n,25,25,7),dtype=float)
+    for part in range(7):
+        offset = dy[l] if part==1 else dy[j] if part<4 else np.zeros_like(j)
+        rhs[:,:,:,part] = dots[:,part,(gy+offset[:,None]+4)*5+gx+2]
+    gram += np.eye(k)*.001
+    fit = np.linalg.solve(gram,rhs.transpose(0,1,3,2)).transpose(0,1,3,2)
+    energy = np.sum(fit*rhs,axis=-1)
+    energy -= (np.minimum(fit,0)**2 * gram.diagonal(axis1=2,axis2=3)[:,:,None]).sum(-1)
+    choice = energy.reshape(n,-1).argmax(1)
+    breath = dy[j[choice//25]]
+    kidney = dy[l[choice//25]]
+    r,c = gy[choice%25],gx[choice%25]
+    A = np.concatenate([move(fields[:,:4],r+breath,c),move(fields[:,4:],r,c)],1).astype(float)
+    A[:,1:2] = move(fields[:,1:2],r+kidney,c)
+    coef = fit[np.arange(n),choice//25,choice%25].clip(.03,None)
+    # Estimate conditional count variance and downweight focal contamination.
+    for _ in range(3):
+        fitted = np.einsum('nk,nkp->np',coef,A)
+        variance = fitted+floor[:,None]
+        residual = (y-fitted)/np.sqrt(variance)
+        weights = 1/(variance*(1+(residual/1.7)**2))
+        W = A*weights[:,None]
+        lhs = W @ A.transpose(0,2,1)+np.eye(k)*1e-5
+        coef = np.linalg.solve(lhs, W @ y[...,None])[...,0].clip(.03,None)
+    return coef

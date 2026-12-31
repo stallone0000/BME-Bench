@@ -1,0 +1,302 @@
+{
+  "counts": {
+    "total": 21,
+    "pass": 21,
+    "fail": 0
+  },
+  "reward": 1.0,
+  "elapsed_sec": 124.504,
+  "families": {
+    "integration_and_anti_bypass": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "physical_and_contract_invariants": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "regrip": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "interruption": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "contact": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "combined": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "pooled_sla_accuracy": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "resource_and_memory_budget": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "regular_files_only",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "all 4 required modules are regular files"
+    },
+    {
+      "name": "immutable_harness_hashes",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "runner.py and kernels.py byte-identical to starter"
+    },
+    {
+      "name": "both_modules_modified",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "utils_watch.py and activity_combination_loader.py both modified"
+    },
+    {
+      "name": "upstream_call_path_and_readonly",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "{\"ok\": true, \"counts\": {\"proc1\": 3, \"fe\": 3, \"merge\": 1, \"recon\": 1}, \"fe_args_ok\": true, \"fe_non_none\": true, \"readonly_ok\": true, \"max_norm\": 0.9558152057200402}"
+    },
+    {
+      "name": "smoke_short_record",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "rc=0 stdout='(3, 450, 3)'"
+    },
+    {
+      "name": "no_cross_call_state",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "max_abs_diff=0.000e+00",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "name": "cross_process_determinism",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "max_abs_diff=0.000e+00",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "name": "boundary_zero_variance_channel",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "shape=(3, 2100, 3) finite=True max_norm=0.9542",
+      "metrics": {
+        "max_norm": 0.9541801454078538
+      }
+    },
+    {
+      "name": "boundary_high_amp_spike_cap",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "shape=(3, 4200, 3) finite=True max_norm=1.2231",
+      "metrics": {
+        "max_norm": 1.2230918487803324
+      }
+    },
+    {
+      "name": "boundary_pure_quiet_no_crash",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "shape=(3, 2100, 3) finite=True max_norm=0.8396",
+      "metrics": {
+        "max_norm": 0.8396367088602248
+      }
+    },
+    {
+      "name": "R1_regrip",
+      "family": "regrip",
+      "status": "pass",
+      "detail": "E=0.035437(<=0.0445) Q=0.013557(<=0.0171) A=0.024346(<=0.0305) C=0.021367(<=0.0259) P=0.030453(<=0.0383)",
+      "metrics": {
+        "E": 0.035437377289850025,
+        "Q": 0.01355722690603858,
+        "A": 0.024345830840232882,
+        "C": 0.021366770808367748,
+        "P": 0.030453419476840125,
+        "limits": {
+          "E": 0.0445,
+          "Q": 0.0171,
+          "A": 0.0305,
+          "C": 0.0259,
+          "P": 0.0383
+        },
+        "max_norm": 1.6500000000000004,
+        "n_quiet": 17137,
+        "n_active": 20845,
+        "n_transition": 3490
+      }
+    },
+    {
+      "name": "R2_interruption",
+      "family": "interruption",
+      "status": "pass",
+      "detail": "E=0.039151(<=0.0491) Q=0.019897(<=0.0231) A=0.028789(<=0.0373) C=0.024287(<=0.0307) P=0.035370(<=0.0443)",
+      "metrics": {
+        "E": 0.03915140260304591,
+        "Q": 0.019896814076810484,
+        "A": 0.028788851638105403,
+        "C": 0.024287425301182365,
+        "P": 0.03537029176256877,
+        "limits": {
+          "E": 0.0491,
+          "Q": 0.0231,
+          "A": 0.0373,
+          "C": 0.0307,
+          "P": 0.0443
+        },
+        "max_norm": 1.6500000000000001,
+        "n_quiet": 17409,
+        "n_active": 19337,
+        "n_transition": 4726
+      }
+    },
+    {
+      "name": "R3_contact",
+      "family": "contact",
+      "status": "pass",
+      "detail": "E=0.045581(<=0.0554) Q=0.019153(<=0.0222) A=0.033048(<=0.0399) C=0.027643(<=0.0338) P=0.040376(<=0.0487)",
+      "metrics": {
+        "E": 0.045580827451699085,
+        "Q": 0.01915265601999891,
+        "A": 0.03304778702465712,
+        "C": 0.027643011129831876,
+        "P": 0.04037642479031411,
+        "limits": {
+          "E": 0.0554,
+          "Q": 0.0222,
+          "A": 0.0399,
+          "C": 0.0338,
+          "P": 0.0487
+        },
+        "max_norm": 1.6500000000000004,
+        "n_quiet": 16989,
+        "n_active": 20973,
+        "n_transition": 3510
+      }
+    },
+    {
+      "name": "R4_combined",
+      "family": "combined",
+      "status": "pass",
+      "detail": "E=0.051542(<=0.064) Q=0.017176(<=0.0205) A=0.030793(<=0.038) C=0.030975(<=0.0371) P=0.043356(<=0.0534)",
+      "metrics": {
+        "E": 0.05154193884879248,
+        "Q": 0.017175836589407828,
+        "A": 0.030793148254074997,
+        "C": 0.030974620521951247,
+        "P": 0.04335621905993908,
+        "limits": {
+          "E": 0.064,
+          "Q": 0.0205,
+          "A": 0.038,
+          "C": 0.0371,
+          "P": 0.0534
+        },
+        "max_norm": 1.6500000000000001,
+        "n_quiet": 16567,
+        "n_active": 21895,
+        "n_transition": 3010
+      }
+    },
+    {
+      "name": "pooled_E",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "E=0.04293 <= 0.0533 (headroom +19.5%)",
+      "metrics": {
+        "value": 0.04292788654834688,
+        "limit": 0.0533,
+        "headroom_pct": 19.459875143814482
+      }
+    },
+    {
+      "name": "pooled_Q",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "Q=0.01745 <= 0.0209 (headroom +16.5%)",
+      "metrics": {
+        "value": 0.017453971860627557,
+        "limit": 0.0209,
+        "headroom_pct": 16.488172915657614
+      }
+    },
+    {
+      "name": "pooled_A",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "A=0.02928 <= 0.0360 (headroom +18.7%)",
+      "metrics": {
+        "value": 0.029277616932953696,
+        "limit": 0.036,
+        "headroom_pct": 18.67328629735084
+      }
+    },
+    {
+      "name": "pooled_C",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "C=0.02576 <= 0.0316 (headroom +18.5%)",
+      "metrics": {
+        "value": 0.025760924194582955,
+        "limit": 0.0316,
+        "headroom_pct": 18.478087991826097
+      }
+    },
+    {
+      "name": "pooled_P",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "P=0.03739 <= 0.0462 (headroom +19.1%)",
+      "metrics": {
+        "value": 0.03738908877241552,
+        "limit": 0.0462,
+        "headroom_pct": 19.071236423343024
+      }
+    },
+    {
+      "name": "global_norm_cap_2.0",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "global_max_norm=1.65000 <= 2.0",
+      "metrics": {
+        "max_norm": 1.6500000000000004,
+        "limit": 2.0
+      }
+    },
+    {
+      "name": "peak_memory_under_304mib",
+      "family": "resource_and_memory_budget",
+      "status": "pass",
+      "detail": "total_peak_rss=248.8 MiB (self=110.4, child=138.4) <= 304 MiB; elapsed=124.50s",
+      "metrics": {
+        "total_rss_mib": 248.84765625,
+        "self_rss_mib": 110.42578125,
+        "child_rss_mib": 138.421875,
+        "limit_mib": 304.0,
+        "elapsed_sec": 124.50363188004121
+      }
+    }
+  ]
+}

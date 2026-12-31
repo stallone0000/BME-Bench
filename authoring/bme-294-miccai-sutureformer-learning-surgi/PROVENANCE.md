@@ -13,3 +13,9 @@ Huanrong Liu, Chunlin Tian, Tongyu Jia, Tailai Zhou, Qin Liu, Yu Gao, Yutong Ban
 | §§3–4, Table 1 | metrics/{ade,fde,frechet}.py, trainers/evaluator.py evaluate_keyframe | Key-only ADE, FDE and discrete Fréchet on native pixel grid, plus dense dynamics and action uncertainty checks. Table columns govern FDE/FD order, which the prose interchanges. |
 
 The release has no patient recordings or trained checkpoint. This is a projected rigid-needle bench extension, not clinical validation, a reproduction of the 50-patient study, or an autonomous intervention. The paper imposes normalized bounds but gives no collision, force or tissue safety guarantees. Motion limits in this task pertain solely to the simulator.
+
+## Round 1 extension
+
+The local source license is reproduced in `r1/UPSTREAM-LICENSE` in the private authoring bundle. The earlier reference to a notice in the verifier describes an earlier package. The current anonymous task has no such file. Keep the attribution with any subsequent redistribution.
+
+The upstream evaluator in `sutureformer/trainers/evaluator.py` still owns the masked current state, guidance loop, nine-way soft direction and magnitude integration. The new optional context hook adds per-stroke indentation recordings and simultaneous marker tracks from independent repetitions. The compliant fixture and sensing model are synthetic additions. Neither these modalities nor the longitudinal lead/shortfall penalties are claims about the original dataset or paper.

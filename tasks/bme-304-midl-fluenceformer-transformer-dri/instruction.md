@@ -1,0 +1,5 @@
+Recover a nine-field prostate IMRT phantom plan from an incomplete dose prior and a damaged set of beam maps. The maps lost their field identifiers and lateral orientation. Even after ordering, detector gain, missing channels and local contamination can produce a plausible picture with the wrong integrated intensity or target dose distribution.
+
+Work in `/workspace`. Extend the existing inference system in `predict_save.py` at `recover`. The old alignment routine expects a reference that is unavailable at inference. The harness supplies frozen anatomy and angle conditioned predictions, an ordered soft aperture and the dose influence matrix. Return a calibrated nonnegative stack in machine order. Scoring checks both field fidelity and the recalculated three-dimensional dose, including individual target and organ limits.
+
+Read `CONTRACT.md` for the complete interface and acceptance criteria. Run `python3 smoke.py` for a shape and integration check. Use deterministic offline CPU computation. All data are synthetic research phantoms.

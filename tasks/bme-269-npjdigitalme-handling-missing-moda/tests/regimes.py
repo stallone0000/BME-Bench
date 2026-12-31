@@ -1,215 +1,39 @@
-"""Independent 6-regime hidden biomedical data generator for paired transfer audit.
-
-Strictly implements the generative mechanisms described in CONTRACT.md:
-- Stage II-III lung cancer patients with 3 streams (clinical, planning CT, biopsy slide),
-  16 continuous descriptors each, common + stream-specific biological factors + idiosyncratic noise.
-- Referral mix shifts (mixture weights, means, covariances) between QC panel and patient cohorts,
-  including genuine large adverse disease readings.
-- Two unobserved local pipeline versions per center (one version applies across all 3 streams of
-  a profile), with version prevalence shifts and severity-dependent version assignment.
-- Within-version offsets, invertible linear transforms with off-diagonal mixing, version-dependent
-  additive technical variation shared across streams, Gaussian measurement noise, and sparse +
-  multi-coordinate signed burst extraction errors (with distinct panel vs patient failure rates).
-- Severity/version-dependent coordinate and whole-stream imaging missingness (clinical always
-  represented).
-- Proportional hazards survival times rounded up to integer months 1..72 after determining status.
-"""
+"""Paired batch audit with private biology, shared drift and extraction faults."""
 from dataclasses import dataclass
 from typing import Dict, List, Tuple
 import numpy as np
 
 
-REGIME_SPECS: List[Dict] = [
-    {
-        "name": "balanced_mixed_shift",
-        "description": "Dual-version off-diagonal mixing with moderate shared technical drift and bursts",
-        "seed_base": 41001,
-        "panel_v1_prob": 0.48,
-        "patient_v_intercept": 0.35,
-        "patient_v_sev_slope": 0.35,
-        "panel_mix": [0.65, 0.25, 0.10],
-        "patient_mix": [0.45, 0.35, 0.20],
-        "patient_mean_shift": 0.22,
-        "patient_scale_shift": 1.08,
-        "idio_std": 0.072,
-        "noise_std": (0.065, 0.071),
-        "tech_strength": (0.22, 0.48),
-        "offdiag_scale": 0.26,
-        "version_offset_scale": 0.48,
-        "version_mix_diff": 0.34,
-        "panel_sparse_rate": 0.025,
-        "panel_burst_prob": 0.025,
-        "patient_sparse_rate": 0.030,
-        "patient_burst_prob": 0.045,
-        "burst_size_range": (3, 5),
-        "ct_miss_base": -1.75,
-        "slide_miss_base": -1.45,
-        "stream_miss_sev": 0.35,
-        "stream_miss_v1": 0.35,
-        "coord_miss_base": -2.75,
-        "coord_miss_sev": 0.25,
-        "coord_miss_v1": 0.25,
-        "cox_slope_range": (0.85, 1.30),
-    },
-    {
-        "name": "severe_referral_shift",
-        "description": "Sharp referral shift toward high-burden stage III disease with genuine extreme readings",
-        "seed_base": 42001,
-        "panel_v1_prob": 0.45,
-        "patient_v_intercept": -0.25,
-        "patient_v_sev_slope": 0.55,
-        "panel_mix": [0.78, 0.17, 0.05],
-        "patient_mix": [0.22, 0.40, 0.38],
-        "patient_mean_shift": 0.65,
-        "patient_scale_shift": 1.25,
-        "idio_std": 0.074,
-        "noise_std": (0.066, 0.073),
-        "tech_strength": (0.20, 0.45),
-        "offdiag_scale": 0.28,
-        "version_offset_scale": 0.52,
-        "version_mix_diff": 0.36,
-        "panel_sparse_rate": 0.025,
-        "panel_burst_prob": 0.025,
-        "patient_sparse_rate": 0.030,
-        "patient_burst_prob": 0.050,
-        "burst_size_range": (3, 5),
-        "ct_miss_base": -1.65,
-        "slide_miss_base": -1.35,
-        "stream_miss_sev": 0.45,
-        "stream_miss_v1": 0.30,
-        "coord_miss_base": -2.65,
-        "coord_miss_sev": 0.30,
-        "coord_miss_v1": 0.20,
-        "cox_slope_range": (0.75, 1.25),
-    },
-    {
-        "name": "severity_coupled_versions",
-        "description": "Sharp version prevalence flip strongly coupled with disease severity and subtle per-stream overlap",
-        "seed_base": 43001,
-        "panel_v1_prob": 0.32,
-        "patient_v_intercept": 0.85,
-        "patient_v_sev_slope": 1.25,
-        "panel_mix": [0.60, 0.28, 0.12],
-        "patient_mix": [0.38, 0.38, 0.24],
-        "patient_mean_shift": 0.35,
-        "patient_scale_shift": 1.12,
-        "idio_std": 0.073,
-        "noise_std": (0.066, 0.073),
-        "tech_strength": (0.24, 0.52),
-        "offdiag_scale": 0.28,
-        "version_offset_scale": 0.36,
-        "version_mix_diff": 0.30,
-        "panel_sparse_rate": 0.025,
-        "panel_burst_prob": 0.030,
-        "patient_sparse_rate": 0.030,
-        "patient_burst_prob": 0.045,
-        "burst_size_range": (3, 5),
-        "ct_miss_base": -1.55,
-        "slide_miss_base": -1.25,
-        "stream_miss_sev": 0.40,
-        "stream_miss_v1": 0.50,
-        "coord_miss_base": -2.60,
-        "coord_miss_sev": 0.30,
-        "coord_miss_v1": 0.35,
-        "cox_slope_range": (0.85, 1.35),
-    },
-    {
-        "name": "strong_shared_tech_drift",
-        "description": "Strong version-dependent additive technical variation shared across all three streams",
-        "seed_base": 44001,
-        "panel_v1_prob": 0.46,
-        "patient_v_intercept": 0.55,
-        "patient_v_sev_slope": 0.50,
-        "panel_mix": [0.62, 0.26, 0.12],
-        "patient_mix": [0.40, 0.36, 0.24],
-        "patient_mean_shift": 0.30,
-        "patient_scale_shift": 1.10,
-        "idio_std": 0.073,
-        "noise_std": (0.065, 0.072),
-        "tech_strength": (0.26, 0.88),
-        "offdiag_scale": 0.26,
-        "version_offset_scale": 0.46,
-        "version_mix_diff": 0.34,
-        "panel_sparse_rate": 0.025,
-        "panel_burst_prob": 0.025,
-        "patient_sparse_rate": 0.030,
-        "patient_burst_prob": 0.045,
-        "burst_size_range": (3, 5),
-        "ct_miss_base": -1.70,
-        "slide_miss_base": -1.40,
-        "stream_miss_sev": 0.35,
-        "stream_miss_v1": 0.40,
-        "coord_miss_base": -2.70,
-        "coord_miss_sev": 0.25,
-        "coord_miss_v1": 0.25,
-        "cox_slope_range": (0.85, 1.35),
-    },
-    {
-        "name": "heavy_burst_and_panel_faults",
-        "description": "Elevated panel extraction contamination and frequent multi-coordinate signed patient bursts",
-        "seed_base": 45001,
-        "panel_v1_prob": 0.50,
-        "patient_v_intercept": -0.30,
-        "patient_v_sev_slope": 0.45,
-        "panel_mix": [0.60, 0.28, 0.12],
-        "patient_mix": [0.42, 0.36, 0.22],
-        "patient_mean_shift": 0.28,
-        "patient_scale_shift": 1.12,
-        "idio_std": 0.074,
-        "noise_std": (0.066, 0.073),
-        "tech_strength": (0.22, 0.50),
-        "offdiag_scale": 0.28,
-        "version_offset_scale": 0.50,
-        "version_mix_diff": 0.36,
-        "panel_sparse_rate": 0.055,
-        "panel_burst_prob": 0.060,
-        "patient_sparse_rate": 0.045,
-        "patient_burst_prob": 0.085,
-        "burst_size_range": (4, 6),
-        "ct_miss_base": -1.65,
-        "slide_miss_base": -1.35,
-        "stream_miss_sev": 0.35,
-        "stream_miss_v1": 0.30,
-        "coord_miss_base": -2.65,
-        "coord_miss_sev": 0.25,
-        "coord_miss_v1": 0.25,
-        "cox_slope_range": (0.80, 1.30),
-    },
-    {
-        "name": "mnar_modality_loss",
-        "description": "Severe version- and severity-dependent whole-stream imaging and coordinate loss",
-        "seed_base": 46001,
-        "panel_v1_prob": 0.44,
-        "patient_v_intercept": 0.45,
-        "patient_v_sev_slope": 0.65,
-        "panel_mix": [0.64, 0.24, 0.12],
-        "patient_mix": [0.36, 0.38, 0.26],
-        "patient_mean_shift": 0.32,
-        "patient_scale_shift": 1.14,
-        "idio_std": 0.072,
-        "noise_std": (0.066, 0.072),
-        "tech_strength": (0.24, 0.56),
-        "offdiag_scale": 0.26,
-        "version_offset_scale": 0.48,
-        "version_mix_diff": 0.34,
-        "panel_sparse_rate": 0.030,
-        "panel_burst_prob": 0.030,
-        "patient_sparse_rate": 0.035,
-        "patient_burst_prob": 0.055,
-        "burst_size_range": (3, 5),
-        "ct_miss_base": -0.95,
-        "slide_miss_base": -0.55,
-        "stream_miss_sev": 0.70,
-        "stream_miss_v1": 0.75,
-        "coord_miss_base": -2.05,
-        "coord_miss_sev": 0.45,
-        "coord_miss_v1": 0.45,
-        "cox_slope_range": (0.85, 1.35),
-    },
+# Frozen stress families. All loadings and batch histories are center specific.
+BASE = dict(
+    panel_v1_prob=.47, patient_v_intercept=.2, patient_v_sev_slope=.6,
+    panel_mix=[.65,.25,.10], patient_mix=[.40,.37,.23],
+    patient_mean_shift=.24, patient_scale_shift=1.08,
+    idio_std=.056, noise_std=(.058,.064), tech_strength=(.18,.32),
+    offdiag_scale=.39, version_offset_scale=.74, version_mix_diff=.33,
+    panel_sparse_rate=.025, panel_burst_prob=.025, patient_sparse_rate=.028,
+    patient_burst_prob=.045, burst_size_range=(3,5),
+    ct_miss_base=-1.75, slide_miss_base=-1.30, stream_miss_sev=.4, stream_miss_v1=.3,
+    coord_miss_base=-2.75, coord_miss_sev=.25, coord_miss_v1=.2,
+    cox_slope_range=(1.01,1.12), zero=.32, gain=.18, focal=.48, drift=.52
+)
+REGIME_SPECS = [
+    dict(BASE, name="referral", seed_base=861322,
+         patient_mix=[.22,.44,.34], patient_mean_shift=.52, patient_scale_shift=1.18,
+         patient_v_sev_slope=1.27, drift=.90, focal=.59),
+    dict(BASE, name="normalization", seed_base=372085,
+         zero=.53, gain=.26, tech_strength=(.24,.42), panel_v1_prob=.39),
+    dict(BASE, name="contamination", seed_base=292774,
+         panel_sparse_rate=.044, panel_burst_prob=.055, patient_sparse_rate=.044,
+         patient_burst_prob=.075, burst_size_range=(4,6), focal=.40),
+    dict(BASE, name="attrition", seed_base=691114,
+         ct_miss_base=-1.05, slide_miss_base=-.65, stream_miss_sev=.66,
+         stream_miss_v1=.56, coord_miss_base=-2.26, coord_miss_sev=.38,
+         patient_v_intercept=.58, patient_v_sev_slope=1.1),
 ]
-
-CENTERS_PER_REGIME = 4
-N_PANEL = 512
+CENTERS_PER_REGIME = 8
+BATCHES = 20
+N_PANEL = 800
 N_HIST = 1024
 N_EVAL = 1536
 N_PATIENTS = N_HIST + N_EVAL
@@ -221,11 +45,12 @@ N_FEATS = 16
 class CenterData:
     regime_name: str
     center_idx: int
-    central_panel: np.ndarray   # (512, 3, 16) float64
-    local_panel: np.ndarray     # (512, 3, 16) float64
+    central_panel: np.ndarray   # (800, 3, 16) float64
+    local_panel: np.ndarray     # (800, 3, 16) float64
     x_local: np.ndarray         # (2560, 3, 16) float64 with NaNs
     z_true: np.ndarray          # (2560, 3, 16) float64 with same NaNs as x_local
     fault_mask: np.ndarray      # (2560, 3, 16) bool (only meaningful on observed cells)
+    focal_mask: np.ndarray
     labels: np.ndarray          # (1024, 2) float64: col0 in {0,1}, col1 in {1..72}
 
 
@@ -256,7 +81,9 @@ def _sample_biology(
     common_loadings: np.ndarray,
     spec_loadings: np.ndarray,
     idio_std: float,
-) -> Tuple[np.ndarray, np.ndarray]:
+    drift: float,
+    focal: float,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Sample central biological descriptors (n, 3, 16) and latent severity (n,)."""
     comp = rng.choice(3, size=n, p=mix_weights)
     comp_means = np.array(
@@ -289,6 +116,7 @@ def _sample_biology(
     f_common[:, 1] += 0.35 * mean_shift
     f_common[:, 2] += 0.25 * mean_shift
 
+    f_common[:,0] += np.repeat(rng.normal(0, drift, BATCHES), n//BATCHES)
     z = np.empty((n, N_STREAMS, N_FEATS), dtype=np.float64)
     for m in range(N_STREAMS):
         f_spec = rng.normal(scale=0.85 * scale_shift, size=(n, 2))
@@ -297,9 +125,15 @@ def _sample_biology(
         idio = rng.normal(scale=idio_std, size=(n, N_FEATS))
         z[:, m, :] = signal + idio
 
+    # A genuine localized change in one descriptor (before any local mixing).
+    focal_mask = np.zeros_like(z, dtype=bool)
+    i, m = np.where(rng.random((n,3)) < focal)
+    j = rng.integers(16, size=len(i))
+    focal_mask[i,m,j] = True
+    z[i,m,j] += rng.uniform(1.35, 2.85, len(i)) * rng.choice([-1.,1.],len(i))
     z = np.clip(z, -9.5, 9.5)
     severity = f_common[:, 0].copy()
-    return z, severity
+    return z, severity, focal_mask
 
 
 def _apply_local_pipeline(
@@ -338,7 +172,7 @@ def _apply_local_pipeline(
     n_sparse = int(fault_mask.sum())
     if n_sparse > 0:
         signs = rng.choice([-1.0, 1.0], size=n_sparse)
-        mags = rng.uniform(1.35, 3.60, size=n_sparse)
+        mags = rng.uniform(1.70, 3.90, size=n_sparse)
         fault_delta[fault_mask] = signs * mags
 
     lo, hi = burst_size_range
@@ -348,7 +182,7 @@ def _apply_local_pipeline(
         k = int(rng.integers(lo, hi + 1))
         cols = rng.choice(N_FEATS, size=k, replace=False)
         burst_sign = float(rng.choice([-1.0, 1.0]))
-        burst_mags = rng.uniform(1.50, 3.80, size=k)
+        burst_mags = rng.uniform(1.80, 4.10, size=k)
         flips = np.where(rng.random(size=k) < 0.85, burst_sign, -burst_sign)
         fault_delta[i, m, cols] += flips * burst_mags
         fault_mask[i, m, cols] = True
@@ -370,25 +204,26 @@ def generate_center(spec: Dict, center_idx: int, net) -> CenterData:
         lc = np.column_stack([l0, l1, l2])
         ls = rng.normal(scale=0.42, size=(N_FEATS, 2))
         row_norm = np.sqrt(np.sum(lc**2, axis=1) + 0.72 * np.sum(ls**2, axis=1))
-        scale = rng.uniform(0.76, 1.04, size=N_FEATS) / np.maximum(row_norm, 0.25)
+        scale = rng.uniform(0.70, 0.96, size=N_FEATS) / np.maximum(row_norm, 0.25)
         common_loadings[m] = lc * scale[:, None]
         spec_loadings[m] = ls * scale[:, None]
 
-    z_panel, _ = _sample_biology(
+    z_panel, _, _ = _sample_biology(
         rng,
         N_PANEL,
         spec["panel_mix"],
-        mean_shift=0.0,
+        mean_shift=0.0, drift=0., focal=.68,
         scale_shift=1.0,
         common_loadings=common_loadings,
         spec_loadings=spec_loadings,
         idio_std=spec["idio_std"],
     )
 
-    z_patients, sev_patients = _sample_biology(
+    z_patients, sev_patients, focal_mask = _sample_biology(
         rng,
         N_PATIENTS,
         spec["patient_mix"],
+        drift=spec["drift"], focal=spec["focal"],
         mean_shift=spec["patient_mean_shift"],
         scale_shift=spec["patient_scale_shift"],
         common_loadings=common_loadings,
@@ -403,7 +238,8 @@ def generate_center(spec: Dict, center_idx: int, net) -> CenterData:
             v_panel[flip_idx] = v_req
 
     sev_std = (sev_patients - np.mean(sev_patients)) / (np.std(sev_patients) + 1e-8)
-    p_v1_pat = _sigmoid(spec["patient_v_intercept"] + spec["patient_v_sev_slope"] * sev_std)
+    p_v1_pat = _sigmoid(spec["patient_v_intercept"] + spec["patient_v_sev_slope"] * sev_std
+                        + np.repeat(rng.normal(0,.85,BATCHES), N_PATIENTS//BATCHES))
     v_patients = (rng.random(size=N_PATIENTS) < p_v1_pat).astype(np.int64)
     for start, end in ((0, N_HIST), (N_HIST, N_PATIENTS)):
         sub = v_patients[start:end]
@@ -423,8 +259,6 @@ def generate_center(spec: Dict, center_idx: int, net) -> CenterData:
     for m in range(N_STREAMS):
         base_off = rng.normal(scale=0.35, size=N_FEATS)
         diff_scale = spec["version_offset_scale"]
-        if spec["name"] == "severity_coupled_versions" and m == 0:
-            diff_scale *= 0.55
         delta_off = rng.normal(scale=diff_scale, size=N_FEATS)
         offsets[0, m] = base_off - 0.5 * delta_off
         offsets[1, m] = base_off + 0.5 * delta_off
@@ -470,6 +304,14 @@ def generate_center(spec: Dict, center_idx: int, net) -> CenterData:
         burst_prob=spec["patient_burst_prob"],
         burst_size_range=spec["burst_size_range"],
     )
+
+    # Changing normalization applied to the entire export including QC.
+    bias = rng.normal(0, spec["zero"], (BATCHES,3,16))
+    gain = np.exp(np.clip(rng.normal(0, spec["gain"], bias.shape), -.56, .56))
+    for arr in (local_panel, x_local_full):
+        runs = arr.reshape(BATCHES,-1,3,16)
+        runs *= gain[:,None]
+        runs += bias[:,None]
 
     miss_mask = np.zeros((N_PATIENTS, N_STREAMS, N_FEATS), dtype=bool)
     p_ct_miss = _sigmoid(spec["ct_miss_base"] + spec["stream_miss_sev"] * sev_std + spec["stream_miss_v1"] * v_patients)
@@ -543,6 +385,7 @@ def generate_center(spec: Dict, center_idx: int, net) -> CenterData:
         local_panel=np.ascontiguousarray(local_panel, dtype=np.float64),
         x_local=np.ascontiguousarray(x_local, dtype=np.float64),
         z_true=np.ascontiguousarray(z_true, dtype=np.float64),
+        focal_mask=focal_mask,
         fault_mask=np.ascontiguousarray(fault_mask, dtype=bool),
         labels=labels,
     )

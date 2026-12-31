@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+import json,sys
+from pathlib import Path
+for p in sys.argv[1:]:
+ f=Path(__file__).parent/p/'results.json'
+ if not f.exists(): print(p,'pending');continue
+ x=json.load(open(f))
+ s=x.get('summary',{})
+ print(p,x['counts'],s.get('worker_wall_sec'),s.get('total_rss_mib'))
+ for k,d in dict(s.get('regimes',{}),Pooled=s.get('pooled',{})).items():
+  print(k,*(round(y,6) for y in d.values()))
+ if not s.get('pooled'):print([c['detail'] for c in x['cases'] if not c['pass']][:4])

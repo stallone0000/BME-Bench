@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PYTHONDONTWRITEBYTECODE=1
+a=$PWD
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+(cd "$t" && sha256sum -c "$a/results/r1/frozen.sha256")
+python3 r1/check_origin.py
+r1/reconstruct
+python3 r1/audit_limits.py
+python3 audit.py
+python3 r1/verify_runs.py | tee results/r1/verification.log
+python3 r1/report.py
+python3 r1/status.py

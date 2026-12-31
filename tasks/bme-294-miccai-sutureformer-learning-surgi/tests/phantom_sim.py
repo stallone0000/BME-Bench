@@ -1,4 +1,4 @@
-"""Independent 12-regime endoscopic curved-needle phantom simulator.
+"""Four compliant fixtures crossed with 12 optical and motion profiles in an endoscopic curved-needle phantom simulator.
 
 Built strictly from CONTRACT.md specifications:
 - Native 1264x902 weak-perspective camera, square pixels, x right, y down.
@@ -16,6 +16,7 @@ Built strictly from CONTRACT.md specifications:
 """
 
 from dataclasses import dataclass
+from contact import REGIME_SPECS, Fixture, panel
 from typing import Dict, List, Tuple
 
 import cv2
@@ -52,7 +53,7 @@ class RegimeSpec:
     near_border: bool
 
 
-REGIME_SPECS: List[RegimeSpec] = [
+PROFILES: List[RegimeSpec] = [
     RegimeSpec(
         name="nominal_baseline",
         description="Mild tilt, moderate drift/oscillation, clean optics",
@@ -156,59 +157,59 @@ REGIME_SPECS: List[RegimeSpec] = [
     RegimeSpec(
         name="contact_slowdown_surge",
         description="Strong non-uniform angular velocity during tissue contact",
-        tilt_range=(0.58, 0.95),
+        tilt_range=(0.60, 0.95),
         radius_range=(24.0, 30.0),
-        total_rot_range=(2.1, 2.95),
-        tissue_vel_range=(0.4, 1.4),
-        osc_amp_range=(0.8, 2.5),
-        gain_dev_range=(0.01, 0.065),
-        prog_dev_range=(0.01, 0.048),
+        total_rot_range=(2.05, 2.85),
+        tissue_vel_range=(0.4, 1.3),
+        osc_amp_range=(0.6, 2.2),
+        gain_dev_range=(0.005, 0.055),
+        prog_dev_range=(0.005, 0.038),
         rate_mod_mode="slowdown",
         exposure_range=(0.88, 1.10),
         exposure_flicker=0.02,
-        blur_sigma_range=(0.0, 0.55),
+        blur_sigma_range=(0.0, 0.50),
         motion_blur_prob=0.0,
-        noise_std_range=(2.5, 5.5),
+        noise_std_range=(2.5, 5.0),
         specular_count_range=(0, 2),
         occlusion_prob=0.0,
         near_border=False,
     ),
     RegimeSpec(
         name="heavy_load_mismatch",
-        description="Large angular gain (+/-4..7%) and smooth deviation (0.03..0.05 rad)",
-        tilt_range=(0.50, 0.80),
+        description="Large angular gain (+/-1.5..6.2%) and smooth deviation (0.005..0.038 rad)",
+        tilt_range=(0.56, 0.88),
         radius_range=(24.5, 30.0),
-        total_rot_range=(2.2, 3.0),
-        tissue_vel_range=(0.4, 1.4),
-        osc_amp_range=(1.0, 2.6),
-        gain_dev_range=(0.04, 0.07),
-        prog_dev_range=(0.025, 0.05),
+        total_rot_range=(2.1, 2.88),
+        tissue_vel_range=(0.4, 1.3),
+        osc_amp_range=(0.8, 2.2),
+        gain_dev_range=(0.015, 0.062),
+        prog_dev_range=(0.005, 0.038),
         rate_mod_mode="surge",
-        exposure_range=(0.86, 1.12),
+        exposure_range=(0.88, 1.12),
         exposure_flicker=0.02,
-        blur_sigma_range=(0.0, 0.55),
+        blur_sigma_range=(0.0, 0.50),
         motion_blur_prob=0.0,
-        noise_std_range=(2.5, 5.5),
+        noise_std_range=(2.5, 5.0),
         specular_count_range=(0, 2),
         occlusion_prob=0.0,
         near_border=False,
     ),
     RegimeSpec(
         name="low_exposure_high_noise",
-        description="Underexposed flickering endoscope with heavy sensor noise",
-        tilt_range=(0.58, 0.95),
+        description="Underexposed flickering endoscope with elevated sensor noise",
+        tilt_range=(0.60, 0.95),
         radius_range=(24.0, 30.0),
         total_rot_range=(2.0, 2.85),
-        tissue_vel_range=(0.4, 1.4),
-        osc_amp_range=(0.8, 2.5),
-        gain_dev_range=(0.00, 0.05),
-        prog_dev_range=(0.00, 0.035),
+        tissue_vel_range=(0.4, 1.3),
+        osc_amp_range=(0.7, 2.3),
+        gain_dev_range=(0.00, 0.045),
+        prog_dev_range=(0.00, 0.030),
         rate_mod_mode="mixed",
-        exposure_range=(0.62, 0.84),
-        exposure_flicker=0.045,
-        blur_sigma_range=(0.0, 0.55),
+        exposure_range=(0.79, 0.94),
+        exposure_flicker=0.035,
+        blur_sigma_range=(0.0, 0.45),
         motion_blur_prob=0.0,
-        noise_std_range=(7.5, 12.5),
+        noise_std_range=(5.5, 9.5),
         specular_count_range=(0, 2),
         occlusion_prob=0.0,
         near_border=False,
@@ -216,19 +217,19 @@ REGIME_SPECS: List[RegimeSpec] = [
     RegimeSpec(
         name="defocus_motion_blur",
         description="Endoscopic defocus and directional motion blur",
-        tilt_range=(0.58, 0.94),
+        tilt_range=(0.60, 0.94),
         radius_range=(24.0, 30.0),
         total_rot_range=(2.0, 2.85),
-        tissue_vel_range=(0.5, 1.5),
-        osc_amp_range=(0.8, 2.5),
-        gain_dev_range=(0.00, 0.05),
-        prog_dev_range=(0.00, 0.035),
+        tissue_vel_range=(0.5, 1.4),
+        osc_amp_range=(0.7, 2.3),
+        gain_dev_range=(0.00, 0.045),
+        prog_dev_range=(0.00, 0.030),
         rate_mod_mode="mixed",
-        exposure_range=(0.84, 1.12),
-        exposure_flicker=0.025,
-        blur_sigma_range=(0.85, 1.45),
-        motion_blur_prob=0.55,
-        noise_std_range=(3.0, 6.5),
+        exposure_range=(0.86, 1.12),
+        exposure_flicker=0.02,
+        blur_sigma_range=(0.55, 1.00),
+        motion_blur_prob=0.35,
+        noise_std_range=(2.5, 5.5),
         specular_count_range=(0, 2),
         occlusion_prob=0.0,
         near_border=False,
@@ -236,19 +237,19 @@ REGIME_SPECS: List[RegimeSpec] = [
     RegimeSpec(
         name="specular_glare_wet_tissue",
         description="Wet mucosa with multiple bright flickering specular reflections",
-        tilt_range=(0.55, 0.92),
+        tilt_range=(0.58, 0.92),
         radius_range=(24.0, 30.0),
-        total_rot_range=(2.0, 2.9),
-        tissue_vel_range=(0.5, 1.5),
-        osc_amp_range=(0.8, 2.6),
-        gain_dev_range=(0.00, 0.05),
-        prog_dev_range=(0.00, 0.035),
+        total_rot_range=(2.0, 2.85),
+        tissue_vel_range=(0.5, 1.4),
+        osc_amp_range=(0.8, 2.4),
+        gain_dev_range=(0.00, 0.045),
+        prog_dev_range=(0.00, 0.030),
         rate_mod_mode="mixed",
-        exposure_range=(1.04, 1.22),
-        exposure_flicker=0.03,
-        blur_sigma_range=(0.0, 0.55),
+        exposure_range=(1.04, 1.20),
+        exposure_flicker=0.025,
+        blur_sigma_range=(0.0, 0.50),
         motion_blur_prob=0.0,
-        noise_std_range=(3.0, 6.0),
+        noise_std_range=(2.5, 5.5),
         specular_count_range=(4, 8),
         occlusion_prob=0.0,
         near_border=False,
@@ -256,19 +257,19 @@ REGIME_SPECS: List[RegimeSpec] = [
     RegimeSpec(
         name="transient_tool_occlusion",
         description="Transient instrument/shadow occlusion on subset of observed frames",
-        tilt_range=(0.56, 0.92),
+        tilt_range=(0.58, 0.92),
         radius_range=(24.0, 30.0),
         total_rot_range=(2.0, 2.85),
-        tissue_vel_range=(0.4, 1.5),
-        osc_amp_range=(0.8, 2.6),
-        gain_dev_range=(0.00, 0.05),
-        prog_dev_range=(0.00, 0.035),
+        tissue_vel_range=(0.4, 1.4),
+        osc_amp_range=(0.8, 2.4),
+        gain_dev_range=(0.00, 0.045),
+        prog_dev_range=(0.00, 0.030),
         rate_mod_mode="mixed",
-        exposure_range=(0.85, 1.12),
+        exposure_range=(0.86, 1.12),
         exposure_flicker=0.025,
-        blur_sigma_range=(0.0, 0.6),
+        blur_sigma_range=(0.0, 0.55),
         motion_blur_prob=0.0,
-        noise_std_range=(3.0, 6.5),
+        noise_std_range=(2.5, 6.0),
         specular_count_range=(1, 3),
         occlusion_prob=1.0,
         near_border=False,
@@ -276,21 +277,21 @@ REGIME_SPECS: List[RegimeSpec] = [
     RegimeSpec(
         name="border_crop_combined_stress",
         description="Near-border crop black padding + combined tilt, drift, oscillation, glare",
-        tilt_range=(0.48, 0.72),
+        tilt_range=(0.54, 0.80),
         radius_range=(24.0, 29.5),
-        total_rot_range=(2.0, 2.85),
-        tissue_vel_range=(1.00, 1.85),
-        osc_amp_range=(1.80, 3.50),
-        gain_dev_range=(0.02, 0.065),
-        prog_dev_range=(0.015, 0.045),
+        total_rot_range=(2.0, 2.80),
+        tissue_vel_range=(0.75, 1.55),
+        osc_amp_range=(1.20, 2.60),
+        gain_dev_range=(0.01, 0.050),
+        prog_dev_range=(0.005, 0.032),
         rate_mod_mode="mixed",
-        exposure_range=(0.76, 1.16),
-        exposure_flicker=0.035,
-        blur_sigma_range=(0.2, 0.95),
-        motion_blur_prob=0.25,
-        noise_std_range=(4.5, 9.0),
-        specular_count_range=(2, 5),
-        occlusion_prob=0.5,
+        exposure_range=(0.84, 1.14),
+        exposure_flicker=0.025,
+        blur_sigma_range=(0.15, 0.65),
+        motion_blur_prob=0.15,
+        noise_std_range=(3.5, 6.5),
+        specular_count_range=(1, 4),
+        occlusion_prob=0.35,
         near_border=True,
     ),
 ]
@@ -313,18 +314,18 @@ def _smooth_angular_program(
         rate = 1.0 + c1 * np.cos(np.pi * u) + c2 * np.cos(2.0 * np.pi * u) + c3 * np.sin(np.pi * u)
     elif mode == "slowdown":
         # Substantial slowing during tissue contact
-        uc = rng.uniform(0.28, 0.72)
-        sc = rng.uniform(0.11, 0.22)
-        depth = rng.uniform(0.45, 0.72)
-        c1 = rng.uniform(-0.18, 0.18)
+        uc = rng.uniform(0.30, 0.70)
+        sc = rng.uniform(0.14, 0.24)
+        depth = rng.uniform(0.36, 0.56)
+        c1 = rng.uniform(-0.15, 0.15)
         rate = 1.0 + c1 * np.cos(np.pi * u) - depth * np.exp(-0.5 * ((u - uc) / sc) ** 2)
     else:  # surge
         # Substantial speedup / breakthrough during drive
-        uc = rng.uniform(0.28, 0.72)
-        sc = rng.uniform(0.12, 0.22)
-        amp = rng.uniform(0.45, 0.80)
-        c1 = rng.uniform(-0.18, 0.18)
-        rate = 0.75 + c1 * np.cos(np.pi * u) + amp * np.exp(-0.5 * ((u - uc) / sc) ** 2)
+        uc = rng.uniform(0.30, 0.70)
+        sc = rng.uniform(0.14, 0.24)
+        amp = rng.uniform(0.36, 0.58)
+        c1 = rng.uniform(-0.15, 0.15)
+        rate = 0.80 + c1 * np.cos(np.pi * u) + amp * np.exp(-0.5 * ((u - uc) / sc) ** 2)
 
     rate = np.clip(rate, 0.22, None)
     cum = np.cumsum(0.5 * (rate[:-1] + rate[1:]))
@@ -348,8 +349,8 @@ def _sample_load_deviation(
 
     d_mag = rng.uniform(*prog_dev_range)
     a1 = rng.normal(0.0, 1.0)
-    a2 = rng.normal(0.0, 0.7)
-    a3 = rng.normal(0.0, 0.5)
+    a2 = rng.normal(0.0, 0.15)
+    a3 = rng.normal(0.0, 0.45)
     raw = (
         a1 * np.sin(np.pi * u_frames)
         + a2 * np.sin(2.0 * np.pi * u_frames)
@@ -441,7 +442,7 @@ def _apply_motion_blur(img: np.ndarray, angle: float, length: int) -> np.ndarray
 
 def generate_movie(
     rng: np.random.Generator,
-    spec: RegimeSpec,
+    fixture: Fixture,
     spacing: int,
     cut_kf: int,
 ) -> Dict[str, object]:
@@ -449,19 +450,20 @@ def generate_movie(
 
     Args:
         rng: NumPy random generator.
-        spec: RegimeSpec controlling physical/visual regime.
+        fixture: contact mechanics regime.
         spacing: Keyframe spacing s in {2, 3}.
         cut_kf: Cut keyframe index in {3, 6} (1-based: 3rd or 6th keyframe).
 
     Returns:
         Dict containing:
-            record: (rgb [N,128,128,3] uint8, xy [N,2] int32, conf [N] float64, bank [24,L,2] float32)
+            record: (rgb [N,128,128,3] uint8, xy [N,2] int32, conf [N] float64, bank [24,L,2], probe [25,21,3], displacement [24,L,2])
             truth: [L, 2] float64 continuous unrounded projected tip trajectory
             spacing: int (2 or 3)
             n_obs: int
             n_pred: int
             meta: dict of physical ground-truth parameters (for audit/diagnostics)
     """
+    spec = PROFILES[int(rng.integers(len(PROFILES)))]
     assert spacing in (2, 3)
     assert cut_kf in (3, 6)
     L = 8 * spacing + 1
@@ -479,7 +481,8 @@ def generate_movie(
         test_gain, test_delta = _sample_load_deviation(
             rng, u_arr, spec.gain_dev_range, spec.prog_dev_range
         )
-        theta_test = test_gain * theta_nom + test_delta
+        probe, progress, shift = panel(rng, fixture, u_arr, theta_nom)
+        theta_test = test_gain * progress[-1] + test_delta
 
         # 3D weak-perspective projection of drive plane: singular values (1, rho)
         rho = float(rng.uniform(*spec.tilt_range))
@@ -509,6 +512,9 @@ def generate_movie(
         )  # [L, 2]
         tip_rel_center = (radius * (drive_vec @ proj.T))  # [L, 2]
         center_rel = t_arr[:, None] * v_tissue[None, :] + osc  # [L, 2]
+        basis = np.array([[np.cos(theta0), handedness*np.sin(theta0)],
+                          [-np.sin(theta0), handedness*np.cos(theta0)]]) @ proj.T
+        center_rel += shift[-1] @ basis
         q_rel = center_rel + tip_rel_center
 
         # Check ground truth respects operating limits with comfortable safety margin
@@ -516,6 +522,8 @@ def generate_movie(
         accels = np.linalg.norm(np.diff(q_rel, n=2, axis=0), axis=1)
         if float(np.max(steps)) <= 11.2 and float(np.max(accels)) <= 6.2:
             break
+    else:
+        raise RuntimeError("No feasible trajectory")
 
     # Compute bounding box of entire needle (tip + trailing half-circle shank) across all L frames
     alpha_bb = np.linspace(0.0, np.pi, 17)
@@ -530,21 +538,22 @@ def generate_movie(
     max_x, max_y = float(all_pts_arr[:, 0].max()), float(all_pts_arr[:, 1].max())
 
     if spec.near_border:
-        # Place drive strictly inside native image [6, 1257] x [6, 895], close enough to an edge
-        # so the 128x128 crop (-64..+63) exhibits genuine black padding outside the native image.
+        # Place drive strictly inside native image with the tip near enough to an edge
+        # (32..52 px) so the 128x128 crop (-64..+63) exhibits genuine black padding
+        # outside [0, 1263] x [0, 901] while keeping the central needle region on tissue.
         edge = int(rng.integers(0, 4))
-        pad_margin = float(rng.uniform(8.0, 22.0))
+        pad_margin = float(rng.uniform(32.0, 48.0))
         if edge == 0:  # left border
             c0_x = pad_margin - min_x
-            c0_y = float(rng.uniform(80.0 - min_y, IMG_H - 80.0 - max_y))
+            c0_y = float(rng.uniform(90.0 - min_y, IMG_H - 90.0 - max_y))
         elif edge == 1:  # right border
             c0_x = (IMG_W - 1 - pad_margin) - max_x
-            c0_y = float(rng.uniform(80.0 - min_y, IMG_H - 80.0 - max_y))
+            c0_y = float(rng.uniform(90.0 - min_y, IMG_H - 90.0 - max_y))
         elif edge == 2:  # top border
-            c0_x = float(rng.uniform(80.0 - min_x, IMG_W - 80.0 - max_x))
+            c0_x = float(rng.uniform(90.0 - min_x, IMG_W - 90.0 - max_x))
             c0_y = pad_margin - min_y
         else:  # bottom border
-            c0_x = float(rng.uniform(80.0 - min_x, IMG_W - 80.0 - max_x))
+            c0_x = float(rng.uniform(90.0 - min_x, IMG_W - 90.0 - max_x))
             c0_y = (IMG_H - 1 - pad_margin) - max_y
     else:
         c0_x = float(rng.uniform(110.0 - min_x, IMG_W - 110.0 - max_x))
@@ -557,15 +566,15 @@ def generate_movie(
     # Generate 24 independent frontoparallel calibration jig tracks
     bank = np.empty((N_DEMOS, L, 2), dtype=np.float32)
     for m in range(N_DEMOS):
-        # Calibration demos have realistic load variations within +/-7% and <=0.05 rad
-        # centered around nominal (using moderate spread even in baseline regimes)
-        demo_g_hi = max(0.035, spec.gain_dev_range[1])
-        demo_d_hi = max(0.025, spec.prog_dev_range[1])
+        demo_g_hi = min(0.05, max(0.03, spec.gain_dev_range[1]))
+        demo_d_hi = min(0.035, max(0.02, spec.prog_dev_range[1]))
         gm, dm = _sample_load_deviation(rng, u_arr, (0.0, demo_g_hi), (0.0, demo_d_hi))
-        tm = gm * theta_nom + dm
+        tm = gm * progress[m] + dm
         pts = np.stack([radius * np.cos(tm), radius * np.sin(tm)], axis=1)
         pts += rng.normal(0.0, JIG_NOISE_STD, size=(L, 2))
         bank[m] = pts.astype(np.float32)
+
+    displacement = (shift[:-1] + rng.normal(0, .09, shift[:-1].shape)).astype("f")
 
     # Observed annotations: rounded observed keyframes + natural cubic spline through observed pins
     obs_kf_idx = np.arange(0, n_obs, spacing, dtype=np.int64)
@@ -594,7 +603,7 @@ def generate_movie(
     blur_sigma = float(rng.uniform(*spec.blur_sigma_range))
     use_mblur = rng.random() < spec.motion_blur_prob
     mblur_ang = float(rng.uniform(0.0, np.pi))
-    mblur_len = int(rng.choice([3, 5]))
+    mblur_len = 3
     noise_std = float(rng.uniform(*spec.noise_std_range))
 
     # Specular glints anchored to tissue coordinates (plus small jitter)
@@ -710,13 +719,13 @@ def generate_movie(
         frames[t] = np.clip(np.rint(crop), 0.0, 255.0).astype(np.uint8)
 
     return {
-        "record": (frames, xy_obs, conf, bank),
+        "record": (frames, xy_obs, conf, bank, probe, displacement),
         "truth": truth,
         "spacing": spacing,
         "n_obs": n_obs,
         "n_pred": n_pred,
         "meta": {
-            "regime": spec.name,
+            "regime": fixture.name, "profile": spec.name,
             "radius": radius,
             "rho": rho,
             "v_tissue": v_tissue.tolist(),
@@ -727,7 +736,7 @@ def generate_movie(
     }
 
 
-def make_regime_schedule(regime_idx: int, movies_per_regime: int = 96, batch_size: int = 8) -> List[List[Tuple[int, int, int]]]:
+def make_regime_schedule(regime_idx: int, panel_seed: int, movies_per_regime: int = 384, batch_size: int = 8) -> List[List[Tuple[int, int, int]]]:
     """Build deterministic mixed-length batch schedule for one regime.
 
     Each regime has equal counts of the 4 (spacing, cut_kf) pairs:
@@ -737,7 +746,7 @@ def make_regime_schedule(regime_idx: int, movies_per_regime: int = 96, batch_siz
     assert movies_per_regime % batch_size == 0
     assert batch_size == 8
     n_batches = movies_per_regime // batch_size
-    rng = np.random.default_rng(20260401 + 997 * regime_idx)
+    rng = np.random.default_rng(panel_seed + 997 * regime_idx)
     combos = [(2, 3), (2, 6), (3, 3), (3, 6)]
     batches: List[List[Tuple[int, int, int]]] = []
     for b in range(n_batches):

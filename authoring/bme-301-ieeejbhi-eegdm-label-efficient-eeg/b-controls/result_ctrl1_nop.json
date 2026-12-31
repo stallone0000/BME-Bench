@@ -1,0 +1,63 @@
+{
+  "counts": {
+    "total": 6,
+    "pass": 4,
+    "fail": 2
+  },
+  "reward": 0.0,
+  "elapsed_sec": 0.356,
+  "families": {
+    "integrity_and_anti_bypass": {
+      "pass": 4,
+      "fail": 1,
+      "total": 5
+    },
+    "interface_and_invariants": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "integrity_frozen_files",
+      "family": "integrity_and_anti_bypass",
+      "status": "pass",
+      "details": {
+        "errors": []
+      }
+    },
+    {
+      "id": "integrity_classifier_prefix",
+      "family": "integrity_and_anti_bypass",
+      "status": "pass",
+      "details": "ok"
+    },
+    {
+      "id": "integrity_no_unauthorized_files",
+      "family": "integrity_and_anti_bypass",
+      "status": "pass",
+      "details": {
+        "extra_files": []
+      }
+    },
+    {
+      "id": "import_and_init",
+      "family": "integrity_and_anti_bypass",
+      "status": "pass",
+      "details": "ok"
+    },
+    {
+      "id": "interface_b1_probe",
+      "family": "interface_and_invariants",
+      "status": "fail",
+      "details": "NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/run_verifier.py\", line 236, in main\n    _, pred1, mut1 = run_subject_call(enc, reconstruct_fn, tok1, s1[\"maps\"], s1[\"prototype\"])\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tests/run_verifier.py\", line 122, in run_subject_call\n    features = enc.pool.fuse(tok_copy, maps_c1, proto_c1)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/classifier.py\", line 158, in fuse\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "anti_bypass_token_sensitivity",
+      "family": "integrity_and_anti_bypass",
+      "status": "fail",
+      "details": "probe failed"
+    }
+  ]
+}

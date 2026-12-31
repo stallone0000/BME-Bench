@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+bash /solution/solve.sh
+sed -i '/mix = np.clip/a\            print(step, "mix",mix,"gain.std",gain.std(),np.max(abs(inc)),np.std(inc),flush=True)' unet.py
+sed -i '/if step == 4:/i\            print("step",step, "tilt", np.mean(amp[:,0]), "energy", np.mean(nll.min(axis=1)))' unet.py
+sed 's/for case in range(int(sys.argv\[1\])):/for case in [10]:/;s/d,key=phantom(276303,case)/d,key=phantom(1887457144,case)/' /controls/dev.py > /workspace/pilot.py
+sed -i "s/range(5)/range($1)/;s/step<4/step<$(( $1 - 1 ))/;s/step == 4/step == $(( $1 - 1 ))/;s/\.035,\.012/\.035,.028,.020,.015,.012,.012,.012/" unet.py
+PYTHONPATH=/workspace:/tests python3 pilot.py

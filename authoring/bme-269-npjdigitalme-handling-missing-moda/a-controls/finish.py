@@ -1,104 +1,60 @@
-"""Render the handoff after audit.py and image cleanup have succeeded."""
-
-import json
+"""Write private report and status only from checked Docker evidence."""
+import hashlib, json, re, subprocess
 from pathlib import Path
-
 here = Path(__file__).resolve().parent
 base = here.parent
-summary = json.loads((here / "logs/audit.json").read_text())
-status = json.loads((base / "r0/A-STATUS.json").read_text())
-data = [(name, summary[name]) for name in ("dev", "fresh")]
-margins = [v for _, s in data for k in ("pooled", "maximum") for v in s[k]["margins"]]
-worst = max(v for _, s in data for v in s["wall"])
-controls = {k: v for k, v in summary.items() if "reward" in v}
-assert len(controls) == 6 and not any(s["reward"] for s in controls.values())
-lines = [
-    "",
-    "## Final Docker evidence",
-    "",
-    "| Suite | Run | Wall seconds | Combined peak MiB | 550 s / wall | Reward |",
-    "|---|---:|---:|---:|---:|---:|",
-]
-for name, results in data:
-    for i, (wall, rss) in enumerate(zip(results["wall"], results["peak"]), 1):
-        lines.append(
-            f"| {name} | {i} | {wall:.3f} | {rss:.1f} | {550 / wall:.2f}× | 1.0 |"
-        )
-lines.extend(
-    [
-        "",
-        "All four oracle runs passed 41/41. Complete regime vectors were identical between runs of each suite. Times include the full test shell. Runtime ratios use the stricter internal limit.",
-        "",
-        "| Control | Failed regimes | Wall seconds | Pooled preserve | Repair | Order | Survival | Withdrawal | Reward |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
-    ]
-)
-for name, s in controls.items():
-    values = (
-        " | ".join(f"{f:.7f}" for f in s["pooled"])
-        if "pooled" in s
-        else " | ".join(["—"] * 5)
-    )
-    failed = str(s["failed_regimes"]) + "/6" if "failed_regimes" in s else "—"
-    lines.append(f"| {name} | {failed} | {s['wall']:.3f} | {values} | 0.0 |")
-lines.extend(
-    [
-        "",
-        "The standalone Cox predictor has no integration hooks. Nop raises the starter exception. Neither reaches numerical scoring.",
-    ]
-)
-r0 = controls["r0_winner"]
-if "pooled" not in r0:
-    lines.extend(
-        [
-            "",
-            f"The archived winner reached the verifier time guard after {len(r0['recorded_regime_failures'])} recorded accuracy failures. The guard emits a fallback zero. Raw per-regime failures are preserved in the Docker log. No pooled result is inferred from this partial run.",
-        ]
-    )
-else:
-    lines.extend(
-        [
-            "",
-            "The archived winner completed the numerical audit and all 24 site calibrations. The failed regime scores and pooled scores establish the discrimination independently of execution time.",
-        ]
-    )
-lines.extend(
-    [
-        "",
-        "## Reproduction and handoff",
-        "",
-        'Build the task environment with the exact Round 1 tag. From a-controls use `./run oracle dev1` and `./run oracle fresh1 "$PWD/validation"`, then repeat with run labels dev2 and fresh2. Use `./run NAME` for each control. The runner supplies CPU, thread, network, memory and removal flags. The related smoke and independent mathematical checks use `./spot`.',
-        "",
-        "The final logs and full-precision JSON are under a-controls/logs. The private audit script checks the public hashes, the one-line seed change, deterministic metrics, pooled and worst-regime margins, runtime and all control failures. Development-only logs are separate under pilots. The private solution and tests are hashed in logs/package.sha256. The public eight-file manifest is in PUBLIC-HANDOFF.md. The prior independent B and C reports describe Round 0 only. Round 1 awaits independent Role B evaluation.",
-        "",
-    ]
-)
-report = base / "A-REPORT.md"
-report.write_text(
-    report.read_text().split("\n## Final Docker evidence")[0].rstrip()
-    + "\n"
-    + "\n".join(lines)
-)
-status.update(
-    round=1,
-    status="ready_for_b",
-    wrong_controls_failed=len(controls),
-    strong_baseline_failed_regimes=controls["strong_competent_baseline"][
-        "failed_regimes"
-    ],
-    real_system_mechanisms=[
-        "unobserved multi-stream processing versions and case-mix drift",
-        "joint technical effects, burst errors and informative missingness",
-        "masked attention, branch withdrawal and tied Cox calibration",
-    ],
-    oracle_rewards=[1.0] * 4,
-    dev_seed=30639875,
-    fresh_seed=446898091,
-    binding_headroom_percent=[round(min(margins), 4), round(max(margins), 4)],
-    minimum_runtime_ratio=round(550 / worst, 3),
-    control_rewards={k: v["reward"] for k, v in controls.items()},
-    evidence="a-controls/logs/audit.json",
-    r0_winner_accuracy_failures=len(r0["recorded_regime_failures"]),
-    r0_winner_full_metrics="pooled" in r0,
-)
-(base / "A-STATUS.json").write_text(json.dumps(status, indent=2) + "\n")
+task=base.parents[1]/'tasks'/base.name
+a=json.loads((here/'logs/audit.json').read_text())
+lines=(here/'report.md').read_text().splitlines()
+def add(*items):
+    lines.extend(items)
+def seeds(p):
+    return [int(x) for x in re.findall(r'seed_base=(\d+)',p.read_text())]
+seedlists={'dev':seeds(task/'tests/regimes.py'), 'fresh':seeds(here/'validation/regimes.py')}
+add('## Final Docker verification','',
+    'The development bases are '+', '.join(map(str,seedlists['dev']))+'. The separately drawn validation bases are '+', '.join(map(str,seedlists['fresh']))+'. Each base advances by 997 per center. The audit checks all 64 seeds for disjointness and compares verifier files after removing only the four seed values. All runs use the same public image and reference source.','',
+    '| Suite | Run | Checks | Shell seconds | Summed VmHWM MiB | Runtime factor | Reward |',
+    '|---|---:|---:|---:|---:|---:|---:|')
+times=[]
+all_margins=[]
+binding=[]
+for k in ('dev','fresh'):
+    for i,row in enumerate(a[k],1):
+        tm=row['wall']
+        times.append(tm)
+        add(f"| {k} | {i} | {row['counts']['pass']}/{row['counts']['total']} | {tm:.3f} | {row['resources']['summed_peak_rss_mib']:.2f} | {550/tm:.2f}× | {row['reward']} |")
+add('','The complete vectors matched exactly between the two runs of each suite. The shell time covers the entire verifier, including imports and compilation. The runtime factor uses the 550 s internal limit. The 38 checks include 25 numerical gates, integrity, exact Cox loss, complete restoration and calibration, determinism, normal exit and resources.','',
+    'Each cell below gives the unrounded-score calculation displayed to six decimals and its percentage headroom, 100 × (1 − error / limit). The tightest regime for each metric and each pooled gate are binding. Every pooled limit is strictly below the mean of the four corresponding ceilings.','',
+    '| Suite | Population | Preserve | Repair | Focal | Survival | Withdrawal |','|---|---|---:|---:|---:|---:|---:|')
+for k in ('dev','fresh'):
+    data=a[k][0]
+    margin=data['headroom']
+    for name,v in data['scores'].items():
+        add(f'| {k} | {name} | '+' | '.join(f"{x:.6f} ({margin[name][f]:.2f}%)" for f,x in v.items())+' |')
+        all_margins.extend(margin[name].values())
+    binding.extend(margin['pooled'].values())
+    binding.extend(min(margin[name][f] for name in margin if name!='pooled') for f in margin['pooled'])
+add('',f'Binding margins cover {min(binding):.2f}% to {max(binding):.2f}%. All 50 margins cover {min(all_margins):.2f}% to {max(all_margins):.2f}%.','',
+    '| Control | Passed | Failed regimes | Shell seconds | Pooled Preserve | Repair | Focal | Survival | Withdrawal | Reward |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|')
+controls={k:v for k,v in a.items() if k not in ('dev','fresh','limits')}
+for k,v in controls.items():
+    cells=' | '.join(f'{x:.6f}' for x in v['scores']['pooled'].values()) if 'scores' in v else ' | '.join(['—']*5)
+    count=len(v['failed_regimes']) if 'scores' in v else '—'
+    add(f"| {k} | {v['counts']['pass']}/{v['counts']['total']} | {count} | {v['wall']:.3f} | {cells} | {v['reward']} |")
+add('','All four working controls passed the non-metric checks. The untouched starter raised its supplied NotImplementedError. The old winner completed the full workload and failed all 25 accuracy gates.','',
+    '| Regime | Winner Repair | Strong Repair | Limit |','|---|---:|---:|---:|')
+for name,limits in a['limits'].items():
+    add(f"| {name} | {a['r1_winner']['scores'][name]['repair']:.6f} | {a['strong_competent_baseline']['scores'][name]['repair']:.6f} | {limits['repair']:.5f} |")
+add('','## Evidence and reproduction','',
+    'Run from the benchmark root on ARM64 with the local base image. The private runner sets both CPU and thread limits, isolates networking, sets 4 GiB memory, names each disposable container and removes it on exit. The final cleanup log records image removal. The public image copies only the workspace files. The minimal interface smoke and Dockerfile are unchanged. The public handoff includes hashes and no source identifiers. Round 1 authoring files are archived under `r1/`.','',
+    '```bash','set -eu',f'id={base.name}','docker build -t "bmebench-a-$id:r2" "tasks/$id/environment"','cd "authoring/$id/a-controls"',
+    './r1_winner/replay','for n in 1 2; do','  ./run oracle "dev$n"','  ./run oracle "fresh$n" "$PWD/validation"','done',
+    'for c in r1_winner strong_competent_baseline decoupled_or_static standalone_bypass nop; do','  ./run "$c"','done','python3 audit.py','docker rmi -f "bmebench-a-$id:r2" || true','```','',
+    'The retained transcripts and result JSON are in `a-controls/logs/`. The audit compares source hashes, rewards, exact metric vectors, unrounded limits, all pass flags and the slowest full verification time. Earlier experiments are excluded from the final matrix. Results are empirical for the tested suites. Independent Role B verification remains open.')
+assert a['r1_winner']['counts']['fail']==25
+status=json.loads((base/'r1/A-STATUS.json').read_text())
+status={k:status[k] for k in ['task_id','subdomain','stack','gpu_required','repo_url','commit_sha']}
+status.update(status='ready_for_b',round=2,real_system_mechanisms=['export-specific channel gains and offsets with hidden pipeline assignment','pre-mixing focal biology versus post-mixing sparse and burst faults','masked intermediate fusion with informative imaging loss, tied Cox calibration and branch withdrawal'],wrong_controls_failed=len(controls),strong_baseline_failed_regimes=len(a['strong_competent_baseline']['failed_regimes']),oracle_rewards=[v['reward'] for suite in ('dev','fresh') for v in a[suite]],seed_bases=seedlists,binding_headroom_percent=[min(binding),max(binding)],all_headroom_percent=[min(all_margins),max(all_margins)],minimum_runtime_ratio=550/max(times),control_rewards={k:v['reward'] for k,v in controls.items()},evidence='a-controls/logs/audit.json',r1_winner_full_metrics=True,r1_winner_accuracy_failures=25,checks=38)
+(base/'A-REPORT.md').write_text('\n'.join(lines)+'\n')
+(base/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')

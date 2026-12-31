@@ -1,16 +1,20 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 a=$(dirname "$(realpath "$0")")
 id=$(basename "$a")
 t=$(dirname "$(dirname "$a")")/tasks/$id
 dir=$t/solution
 if [[ $1 != oracle ]]; then dir=$a/a-controls/$1; fi
-docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g -v "$dir:/solution:ro" -v "$t/tests:/tests:ro" "bmebench-a-$id:dev" bash -ec '
+tag=bmebench-a-$id:r1
+out=$a/r1/${2:-$1}
+mkdir -p "$out"
+name=sql-294-r1-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 ${CORE_PAIR:+--cpuset-cpus="$CORE_PAIR"} --name "$name" --network none --memory=3g -v "$dir:/solution:ro" -v "${TESTS_DIR:-$t/tests}:/tests:ro" -v "$out:/logs/verifier" "$tag" bash -ec '
 /solution/solve.sh
-if [[ $1 == dev ]]; then
- /tests/test.sh
- cat /logs/verifier/reward.txt
-else
- python3 -Bu /tests/verify.py "$1" || echo 0.0
-fi
-cat /sys/fs/cgroup/memory.peak' -- "${2:-dev}"
+start=$(date +%s%N)
+timeout -k 5 600 /tests/test.sh
+echo $((($(date +%s%N)-start)/1000000)) > /logs/verifier/ms
+cat /logs/verifier/reward.txt
+cat /sys/fs/cgroup/memory.peak > /logs/verifier/peak' 2>&1 | tee "$out/run.log"

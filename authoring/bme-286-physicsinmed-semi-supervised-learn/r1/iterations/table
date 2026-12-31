@@ -1,0 +1,19 @@
+| Loss | Definition |
+|---|---|
+| Bulk | Mean absolute e for liver, kidneys, spleen and bladder |
+| Small | Mean absolute e for pancreas and salivary glands |
+| Tails | (2H + C)/3 where H is mean max(−e,0) on the highest quartile and C is mean max(e,0) on the lowest quartile |
+| Repeat | Mean absolute difference of the two predictions divided per subject and organ by y, averaged over subjects and organs |
+| Balance | Mean absolute difference between predicted and true natural log kidney-to-liver dose ratios, over subjects and repeats |
+
+Average each cohort loss equally within its site. The pooled value is the arithmetic mean of the four site values. Each of the 25 ceilings below must hold independently. Compare unrounded float64 scores inclusively.
+
+| Scope | Bulk | Small | Tails | Repeat | Balance |
+|---|---:|---:|---:|---:|---:|
+| Pooled | 7.45 | 13.15 | 7.30 | 8.10 | 8.15 |
+| Motion | 6.90 | 10.40 | 6.00 | 6.90 | 7.25 |
+| Response | 6.95 | 14.90 | 7.75 | 8.15 | 8.30 |
+| Clearance | 7.75 | 12.20 | 6.90 | 7.95 | 7.75 |
+| Compound | 8.85 | 16.55 | 9.20 | 10.20 | 10.00 |
+
+Reward is one exactly when all interface, physical, quality and resource checks pass. Otherwise it is zero.

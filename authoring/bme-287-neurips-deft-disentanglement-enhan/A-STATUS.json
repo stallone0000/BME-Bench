@@ -7,10 +7,111 @@
   "repo_url": "https://github.com/wythedee/deft",
   "commit_sha": "875b95fe729c07b8b20b69c1104651863f984682",
   "real_system_mechanisms": [
-    "200 Hz multichannel EEG unmixing with smooth gain drift and contact faults",
-    "Gated precision fusion with static and dynamic transitions",
-    "Subject-conditioned motor rhythm reconstruction and lateralization"
+    "Nonstationary bridge coupling, noisy contact pilots and absolute electrode gain changes",
+    "Overlapping cortical and artifact fields with shared reference pickup, motion bursts and band tilt",
+    "Calibrated inference of resting profiles and motor responses through the frozen four-layer Gaussian adapter"
   ],
-  "wrong_controls_failed": 4,
-  "strong_baseline_failed_regimes": 12
+  "wrong_controls_failed": 5,
+  "strong_baseline_failed_regimes": 4,
+  "round": 1,
+  "controls": {
+    "r0_winner": {
+      "reward": 0.0,
+      "checks": {
+        "total": 26,
+        "pass": 8,
+        "fail": 18
+      },
+      "failed_sessions": 12,
+      "failed_regimes": [
+        "motion",
+        "overlap",
+        "rapid",
+        "wet"
+      ]
+    },
+    "strong_competent_baseline": {
+      "reward": 0.0,
+      "checks": {
+        "total": 26,
+        "pass": 8,
+        "fail": 18
+      },
+      "failed_sessions": 12,
+      "failed_regimes": [
+        "motion",
+        "overlap",
+        "rapid",
+        "wet"
+      ]
+    },
+    "decoupled_or_static": {
+      "reward": 0.0,
+      "checks": {
+        "total": 21,
+        "pass": 8,
+        "fail": 13
+      },
+      "failed_sessions": 12,
+      "failed_regimes": [
+        "motion",
+        "overlap",
+        "rapid",
+        "wet"
+      ]
+    },
+    "standalone_bypass": {
+      "reward": 0.0,
+      "checks": {
+        "total": 26,
+        "pass": 9,
+        "fail": 17
+      },
+      "failed_sessions": 12,
+      "failed_regimes": [
+        "motion",
+        "overlap",
+        "rapid",
+        "wet"
+      ]
+    },
+    "nop": {
+      "reward": 0.0,
+      "checks": {
+        "total": 26,
+        "pass": 9,
+        "fail": 17
+      },
+      "failed_sessions": 12,
+      "failed_regimes": [
+        "motion",
+        "overlap",
+        "rapid",
+        "wet"
+      ]
+    }
+  },
+  "archive_winner_reward": 1.0,
+  "oracle": {
+    "reward": 1.0,
+    "dev_seed": 391853,
+    "validation_seed": 48031637,
+    "validation_reward": 1.0,
+    "full_runs": 4,
+    "deterministic": true,
+    "dev_margin_pct": [
+      16.81037355674008,
+      23.606157914804903
+    ],
+    "validation_margin_pct": [
+      15.191553931695212,
+      21.435594115660916
+    ],
+    "worst_prepare_sec": 9.302,
+    "worst_wall_sec": 29.0
+  },
+  "contract_sha256": "bdead9f35d16c02b8764a0de72ca5dcffd0371ca58e43cf4316a0fc34155fd49",
+  "evidence": "results/r1",
+  "image_tag": "bmebench-a-bme-287-neurips-deft-disentanglement-enhan:r1",
+  "platform": "linux/arm64"
 }

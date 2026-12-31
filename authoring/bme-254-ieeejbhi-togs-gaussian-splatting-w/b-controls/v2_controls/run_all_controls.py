@@ -87,17 +87,12 @@ python3 - <<'PY'
 from pathlib import Path
 gm_p = Path("/workspace/scene/gaussian_model.py")
 s = gm_p.read_text()
-# Replace c (F, 4) with frame-averaged response broadcast across all frames in forward & adjoint
-old = """            resp = c
-            dc = np.zeros_like(resp)"""
-new = """            c_mean = np.mean(c, axis=0, keepdims=True)
-            resp = np.ascontiguousarray(np.broadcast_to(c_mean, c.shape).copy())
-            dc = np.zeros_like(resp)"""
+old = "            resp = c\n            dc = np.zeros_like(resp)"
+new = "            c_mean = np.mean(c, axis=0, keepdims=True)\n            resp = np.ascontiguousarray(np.broadcast_to(c_mean, c.shape).copy())\n            dc = np.zeros_like(resp)"
 assert old in s
 s = s.replace(old, new, 1)
-old2 = """            val += regularize(c-.225,dc,.055)"""
-new2 = """            dc[:] = np.mean(dc, axis=0, keepdims=True)
-            val += regularize(c-.225,dc,.055)"""
+old2 = "            val += regularize(c-.225,dc,.055)"
+new2 = "            dc[:] = np.mean(dc, axis=0, keepdims=True)\n            val += regularize(c-.225,dc,.055)"
 assert old2 in s
 s = s.replace(old2, new2, 1)
 gm_p.write_text(s)

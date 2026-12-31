@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "<string>", line 10, in <module>
+  File "/tmp/tmpgnei7lg2/solverSimulator.py", line 9, in stepSimulator
+    estimate = np.asarray(TrackingCost().estimate(obs), dtype=float)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpgnei7lg2/costComputation.py", line 70, in estimate
+    raise NotImplementedError
+NotImplementedError
+Traceback (most recent call last):
+  File "/tests/verify.py", line 81, in <module>
+    passed = check(Path(folder))
+             ^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 54, in check
+    subprocess.run([sys.executable,'-I','-B','-c',CHILD],cwd=root,check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/python3', '-I', '-B', '-c', "\nimport sys, numpy as np\nsys.path.insert(0,'.')\nfrom solverSimulator import Replay\nwith np.load('inputs.npz',allow_pickle=False) as data:\n    arrays = dict(data)\nwith open('q.bin','wb') as f:\n    for i in range(len(arrays['tool'])):\n        obs = {key:a[i].copy() for key,a in arrays.items()}\n        q = np.asarray(Replay().stepSimulator(obs))\n        if q.shape != (len(obs['tool']),6) or q.dtype.kind not in 'fiu':\n            raise ValueError('expected a real N by 6 matrix')\n        np.asarray(q,dtype='<f8').tofile(f)\n"]' returned non-zero exit status 1.
+93380608
+0.0

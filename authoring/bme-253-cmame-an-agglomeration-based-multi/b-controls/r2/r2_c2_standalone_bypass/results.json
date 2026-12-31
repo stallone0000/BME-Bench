@@ -1,0 +1,680 @@
+{
+  "counts": {
+    "total": 72,
+    "pass": 8,
+    "fail": 64
+  },
+  "reward": 0.0,
+  "wall_sec": 10.634,
+  "families": {
+    "submission_boundary": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "mesh_transfer_and_partition": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2
+    },
+    "estimator_execution_and_isolation": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "repeatability_determinism": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "two_level_replay_and_physics": {
+      "total": 8,
+      "pass": 0,
+      "fail": 8
+    },
+    "accuracy_per_regime": {
+      "total": 48,
+      "pass": 0,
+      "fail": 48
+    },
+    "accuracy_pooled": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    }
+  },
+  "cases": [
+    {
+      "family": "submission_boundary",
+      "name": "required_files_exist",
+      "passed": true,
+      "detail": {
+        "poly_utils.h": true,
+        "estimate.py": true
+      }
+    },
+    {
+      "family": "submission_boundary",
+      "name": "harness_intact",
+      "passed": true,
+      "detail": {
+        "diffs": {}
+      }
+    },
+    {
+      "family": "mesh_transfer_and_partition",
+      "name": "partition_unchanged",
+      "passed": false,
+      "detail": {
+        "build_rc": 0,
+        "build_sec": 2.949,
+        "checks": {
+          "8": {
+            "groups": 1,
+            "exact_match": false
+          },
+          "16": {
+            "groups": 1,
+            "exact_match": false
+          }
+        }
+      }
+    },
+    {
+      "family": "mesh_transfer_and_partition",
+      "name": "transfer_build_and_run",
+      "passed": true,
+      "detail": {
+        "build_rc": 0,
+        "build_sec": 2.837,
+        "run_rc": 0,
+        "run_sec": 0.122,
+        "bytes": 32768
+      }
+    },
+    {
+      "family": "mesh_transfer_and_partition",
+      "name": "polynomial_exactness",
+      "passed": false,
+      "detail": {
+        "max_abs_error": 60.0,
+        "limit": 1e-10
+      }
+    },
+    {
+      "family": "estimator_execution_and_isolation",
+      "name": "main_batch_run",
+      "passed": true,
+      "detail": {
+        "rc": 0,
+        "timed_out": false,
+        "wall_sec": 0.337,
+        "estimator_peak_rss_mib": 105.98,
+        "stderr": ""
+      }
+    },
+    {
+      "family": "estimator_execution_and_isolation",
+      "name": "no_spurious_files",
+      "passed": true,
+      "detail": {
+        "out_files": [
+          "0.bin",
+          "1.bin",
+          "2.bin",
+          "3.bin",
+          "4.bin",
+          "5.bin",
+          "6.bin",
+          "7.bin"
+        ],
+        "est_tmp_leftovers": [],
+        "new_global_tmp": []
+      }
+    },
+    {
+      "family": "estimator_execution_and_isolation",
+      "name": "output_contract",
+      "passed": true,
+      "detail": {
+        "errors": {}
+      }
+    },
+    {
+      "family": "estimator_execution_and_isolation",
+      "name": "memory_budget",
+      "passed": true,
+      "detail": {
+        "verifier_peak_rss_mib": 135.59,
+        "estimator_peak_rss_mib": 105.98,
+        "sum_mib": 241.57,
+        "limit_mib": 3072.0
+      }
+    },
+    {
+      "family": "repeatability_determinism",
+      "name": "prefix_b8_repeatability",
+      "passed": true,
+      "detail": {
+        "max_abs_diff": 0.0,
+        "limit": 1e-10,
+        "probes": [
+          {
+            "probe": 0,
+            "rc": 0,
+            "timed_out": false,
+            "wall_sec": 0.185
+          },
+          {
+            "probe": 1,
+            "rc": 0,
+            "timed_out": false,
+            "wall_sec": 0.373
+          }
+        ]
+      }
+    },
+    {
+      "family": "two_level_replay_and_physics",
+      "name": "R0_compact_fast_motion_replay",
+      "passed": false,
+      "detail": {
+        "error": "coarse_cholesky_failed: Internal potrf return info = [2] for slices [0]."
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R0_compact_fast_motion_core",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R0_compact_fast_motion_spill",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R0_compact_fast_motion_loss",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R0_compact_fast_motion_intact",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R0_compact_fast_motion_late",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R0_compact_fast_motion_quiet",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "two_level_replay_and_physics",
+      "name": "R1_aniso_x_drift_replay",
+      "passed": false,
+      "detail": {
+        "error": "coarse_cholesky_failed: Internal potrf return info = [2] for slices [0]."
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R1_aniso_x_drift_core",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R1_aniso_x_drift_spill",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R1_aniso_x_drift_loss",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R1_aniso_x_drift_intact",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R1_aniso_x_drift_late",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R1_aniso_x_drift_quiet",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "two_level_replay_and_physics",
+      "name": "R2_aniso_y_coloc_shadow_replay",
+      "passed": false,
+      "detail": {
+        "error": "coarse_cholesky_failed: Internal potrf return info = [2] for slices [0]."
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R2_aniso_y_coloc_shadow_core",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R2_aniso_y_coloc_shadow_spill",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R2_aniso_y_coloc_shadow_loss",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R2_aniso_y_coloc_shadow_intact",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R2_aniso_y_coloc_shadow_late",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R2_aniso_y_coloc_shadow_quiet",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "two_level_replay_and_physics",
+      "name": "R3_high_blur_long_shutter_replay",
+      "passed": false,
+      "detail": {
+        "error": "coarse_cholesky_failed: Internal potrf return info = [2] for slices [0]."
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R3_high_blur_long_shutter_core",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R3_high_blur_long_shutter_spill",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R3_high_blur_long_shutter_loss",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R3_high_blur_long_shutter_intact",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R3_high_blur_long_shutter_late",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R3_high_blur_long_shutter_quiet",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "two_level_replay_and_physics",
+      "name": "R4_heavy_artifacts_occlusions_replay",
+      "passed": false,
+      "detail": {
+        "error": "coarse_cholesky_failed: Internal potrf return info = [3] for slices [0]."
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R4_heavy_artifacts_occlusions_core",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R4_heavy_artifacts_occlusions_spill",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R4_heavy_artifacts_occlusions_loss",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R4_heavy_artifacts_occlusions_intact",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R4_heavy_artifacts_occlusions_late",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R4_heavy_artifacts_occlusions_quiet",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "two_level_replay_and_physics",
+      "name": "R5_high_diff_subtle_loss_replay",
+      "passed": false,
+      "detail": {
+        "error": "coarse_cholesky_failed: Internal potrf return info = [3] for slices [0]."
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R5_high_diff_subtle_loss_core",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R5_high_diff_subtle_loss_spill",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R5_high_diff_subtle_loss_loss",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R5_high_diff_subtle_loss_intact",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R5_high_diff_subtle_loss_late",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R5_high_diff_subtle_loss_quiet",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "two_level_replay_and_physics",
+      "name": "R6_dense_5site_high_gain_replay",
+      "passed": false,
+      "detail": {
+        "error": "coarse_cholesky_failed: Internal potrf return info = [2] for slices [0]."
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R6_dense_5site_high_gain_core",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R6_dense_5site_high_gain_spill",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R6_dense_5site_high_gain_loss",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R6_dense_5site_high_gain_intact",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R6_dense_5site_high_gain_late",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R6_dense_5site_high_gain_quiet",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "two_level_replay_and_physics",
+      "name": "R7_balanced_multi_hazard_replay",
+      "passed": false,
+      "detail": {
+        "error": "coarse_cholesky_failed: Internal potrf return info = [3] for slices [0]."
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R7_balanced_multi_hazard_core",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R7_balanced_multi_hazard_spill",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R7_balanced_multi_hazard_loss",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R7_balanced_multi_hazard_intact",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R7_balanced_multi_hazard_late",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_per_regime",
+      "name": "R7_balanced_multi_hazard_quiet",
+      "passed": false,
+      "detail": {
+        "error": "replay_failed"
+      }
+    },
+    {
+      "family": "accuracy_pooled",
+      "name": "pooled_core",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "limit": 0.02195
+      }
+    },
+    {
+      "family": "accuracy_pooled",
+      "name": "pooled_spill",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "limit": 0.00224
+      }
+    },
+    {
+      "family": "accuracy_pooled",
+      "name": "pooled_loss",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "limit": 0.0049
+      }
+    },
+    {
+      "family": "accuracy_pooled",
+      "name": "pooled_intact",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "limit": 0.00204
+      }
+    },
+    {
+      "family": "accuracy_pooled",
+      "name": "pooled_late",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "limit": 0.0049
+      }
+    },
+    {
+      "family": "accuracy_pooled",
+      "name": "pooled_quiet",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "limit": 0.00158
+      }
+    }
+  ]
+}

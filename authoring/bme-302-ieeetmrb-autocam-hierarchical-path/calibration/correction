@@ -1,0 +1,8 @@
+            if _ == 1:
+                # Correct the dynamic projection with another trajectory IK pass.
+                E = errors(q)
+                jac = np.stack([(errors(q+eps)-E)*1e5 for eps in U],axis=2)
+                J = sp.block_diag(list(jac),format='csc')
+                H = J.T@J+.001*I
+                g = J.T@E.ravel()-H@v
+                H = sp.triu(H+1.45**2*(B.T@B),format='csc')

@@ -1,14 +1,27 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")"
-mkdir -p evidence
+mkdir -p repair
 case "$1" in
 oracle) script=/solution/solve.sh ;;
+quadratic|linear) script="cp /controls/$1.py models/lku2d.py"
+    if [[ $1 == linear ]]; then script="/solution/solve.sh; cp /controls/linear.py models/material.py"; fi ;;
 *) script=/controls/$1 ;;
 esac
-suite=""; path=/tests
-if [[ "$2" == fresh ]]; then
-    path=/tmp/check
-    suite="cp -r /tests /tmp/check; sed -i 's/SEED = 1729/SEED = 7305218/' /tmp/check/verify.py; sed -i 's,/tests/verify,/tmp/check/verify,' /tmp/check/test.sh; "
-fi
-./run "$script; ${suite} time bash $path/test.sh; cat /logs/verifier/reward.txt; cat /sys/fs/cgroup/memory.peak" >"evidence/$1-$2-$3.log" 2>&1
+case "$2" in
+dev) suite='bash /tests/test.sh' ;;
+*) [[ $2 =~ ^[0-9]+$ ]]
+   suite="cp -r /tests /tmp/check; sed -i 's/master_seed=20261231/master_seed=$2/' /tmp/check/generate_cases.py; sed -i 's,/tests/verify_main,/tmp/check/verify_main,' /tmp/check/test.sh; bash /tmp/check/test.sh" ;;
+esac
+out=repair/$1-$2-$3
+./run "$script; $suite; cat /sys/fs/cgroup/memory.peak; cat /logs/verifier/reward.txt; cat /logs/verifier/results.json" >"$out.log" 2>&1
+sed -n '/^{/,$p' "$out.log" >"$out.json"
+python3 - "$out.json" <<'PY'
+import json,sys
+data=json.load(open(sys.argv[1]))
+print(sys.argv[1],data['counts'])
+s=data['summary']
+print(s['pooled'],s['total_elapsed_sec'])
+for r,m in s['regimes'].items():
+    print(r[:3], *m.values())
+PY

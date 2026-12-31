@@ -1,20 +1,28 @@
-import sys,time,torch,numpy as np
-from phantom import case,metrics
+"""Per-pair diagnostics using only the public encoder API and graded engine."""
+import sys
+import numpy as np
+import torch
+from generate_cases import generate_all_cases
+from verify_main import compute_pair_metrics, METRIC_KEYS
 from solver.diffeo import register
 from models.lku2d import FeatureBank
+
 torch.set_num_threads(1)
 torch.manual_seed(0)
-bank=FeatureBank().eval()
-start=time.time()
-for seed in map(int,sys.argv[2:]):
-    logs=[]
-    for i in range(12):
-        rows=[]
-        for j in range(int(sys.argv[1])):
-            scan, truth=case(seed,i,j)
-            with torch.no_grad(): feats=bank(scan)
-            out=register(feats,scan['marks'])
-            rows.append(metrics(scan,truth,out.astype(float)))
-        logs.extend(rows)
-        print(i, np.round(np.mean(rows,0),5),np.round(np.min(rows,0)[5],4),np.round(np.max(rows,0)[:2],3),flush=True)
-    print('summary',seed,np.mean(logs,0),np.max(np.array(logs).reshape(12,-1,7).mean(1),0),time.time()-start,flush=True)
+for seed in map(int, sys.argv[1:]):
+    rows = []
+    for i, (scan, truth) in enumerate(generate_all_cases(seed)):
+        with torch.no_grad():
+            features = FeatureBank().eval()(scan)
+        u = register(features, scan['marks'])
+        metrics, error = compute_pair_metrics(u, scan, truth)
+        assert not error
+        delta = 1.4*np.linalg.norm(u - truth['u_true'], axis=-1)
+        rows.append([metrics[k] for k in METRIC_KEYS] +
+                    [delta[truth['W_mask']].mean(), metrics['min_detJ'], metrics['max_norm']])
+        if metrics['wall_mm'] > .28:
+            print('outlier', seed, i, rows[-1])
+        if i % 6 == 5:
+            print(seed, i//6+1, np.round(np.mean(rows[-6:],0)[:6],6), flush=True)
+    print('pooled', seed, np.round(np.mean(rows,0),6))
+    print('worst', seed, np.round(np.array(rows).reshape(12,6,-1).mean(1).max(0),6))

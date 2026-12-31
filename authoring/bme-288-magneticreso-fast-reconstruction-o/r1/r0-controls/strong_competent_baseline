@@ -1,0 +1,60 @@
+#!/bin/bash
+set -eu
+sed -i '/^    def estimate/,$d' datasets.py
+cat >> datasets.py <<'PY'
+    def estimate(self):
+        from scipy.ndimage import gaussian_filter, map_coordinates
+        nav = self.scan['nav']
+        t = self.scan['times']
+        x,y = self.grd.T*2
+        basis = np.stack([x**a*y**b for a in range(5) for b in range(5-a)],1)
+        n = len(self.scan['scout'])
+        low = basis.reshape(n,n,-1)[::2,::2].reshape(-1,len(basis[0]))
+        freq = np.arange(-65,65.1,.5)
+        atom = np.exp(-2j*np.pi*t[:,None]*freq)
+        maps = []
+        for z in nav:
+            v = z.reshape(len(t),-1).T
+            score = abs(v@atom)
+            f = freq[score.argmax(1)]
+            coh = score.max(1)/(abs(v).sum(1)+1e-9)
+            w = np.clip((coh-.6)/.35,0,1)**2*np.minimum(1,np.median(abs(v),1)**2/.3)
+            prior = np.zeros_like(f)
+            for width in [55,16,6,3,2.5,2.5]:
+                adj = low.T*(w/(1+((f-prior)/width)**2))
+                coeff = np.linalg.solve(adj@low+.004*np.eye(low.shape[1]),adj@f)
+                prior = low@coeff
+            local = w/(1+((f-prior)/3)**2)
+            def blur(a):
+                return gaussian_filter(a.reshape(n//2,n//2),1.1)
+            correction = blur(local*(f-prior))/(blur(local)+.08)
+            fine = map_coordinates(correction,np.indices((n,n))/2,order=3,mode='nearest')
+            maps.append((basis@coeff).reshape(n,n)+fine)
+        return np.clip(maps,-65,65)
+PY
+sed -i '/    # Return field/,$d' grogify.py
+cat >> grogify.py <<'PY'
+    out = np.zeros((nro,nshots,n_coil,num_inputs,n_coil),complex)
+    valid = np.flatnonzero(abs(scan['scout']).ravel()>.05)
+    r = data.grd[valid]
+    power = abs(scan['scout'].ravel()[valid])**2
+    power /= power.sum()
+    for l in range(nshots):
+        mid = nro//2
+        source, target = data.pairs(l,mid,valid,field)
+        ofs = data.src_vecs[:,l,2].astype(float)
+        base = source.reshape(len(r),-1)*np.exp(2j*np.pi*(r@ofs[mid]))[:,None]
+        adj = base.conj().T*power
+        gram = adj @ base
+        shift = np.exp(2j*np.pi*(ofs@r.T))
+        cross = (adj @ (shift.T[:,:,None]*target[:,None,:]).reshape(len(r),-1)).reshape(-1,nro,n_coil).transpose(1,0,2)
+        radius = np.linalg.norm(scan['targets'][:,l],axis=1)
+        ridge = .00025 + scan['sigma']**2/(.018+.55/(1+(radius/3.5)**3))
+        for i in range(nro):
+            a = max(0,2-i)
+            b = min(5,nro+2-i)
+            h = slice(a*n_coil,b*n_coil)
+            W = np.linalg.solve(gram[h,h]+ridge[i]*np.eye((b-a)*n_coil),cross[i,h])
+            out[i,l,:,a:b] = W.T.reshape(n_coil,b-a,n_coil)
+    return field,out
+PY

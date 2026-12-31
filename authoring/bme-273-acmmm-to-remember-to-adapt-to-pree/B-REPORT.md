@@ -1,115 +1,79 @@
-# Role B Blind Independent Grader Report — `bme-273-acmmm-to-remember-to-adapt-to-pree`
+# Role B Independent Verification Report · Round 1 (`bme-273-acmmm-to-remember-to-adapt-to-pree`)
 
-## Verdict: `ready_for_c`
+## 1. Blind Pre-Check & Authenticity Audit
+- **Strict Blind Independence**: Designed and implemented the complete hidden verifier (`tests/phantom.py`, `tests/worker.py`, `tests/evaluator.py`, `tests/test.sh`) strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) before reading `solution/` or any Round 0 archives.
+- **Day-1 Anonymity & Zero Provenance Leaks**: Verified exact SHA-256 parity with `PUBLIC-HANDOFF.md` across all 8 distributed files and scanned `instruction.md`, `task.toml`, `environment/**`, and `tests/**` — zero paper title, author, venue, DOI, arXiv, GitHub, username, hostname, internal path, or mirror leaks found.
+- **Container & Base Image Hygiene**: `environment/Dockerfile` builds from authorized `bmebench-base-neuro-signal:arm64` and retains default `root` user for Harbor Codex compatibility.
+- **Real-BME-Systems Authenticity**: Verified that `/workspace/trainer.py` (`RppgEstimatorTrainer.continue_tta` with Fisher-matrix selective freezing, spatial leave-two-adjacent-patches-out crop pseudo-labeling, gradient-cosine weighting, and student/teacher EMA) and `/workspace/utils/util.py` (`cal_psd_hr` / `single_psd_hr`) authentically embed the upstream rPPG continual test-time adaptation engine into an unlabeled optical pulse-calibration systems task with non-stationary scene-wide illumination/tracking drift, multi-setup returns, persistent vs transient local patch tracking errors, preview tile errors, correlated heterogeneous detector noise, and residual-update preemption.
+- **Contract Consistency**: Cross-checked every formula in `CONTRACT.md` (`single_psd_hr` 40–179 bpm Hanning DFT, `continue_tta` exact update order, 12 regimes × 24 streams × 12 pairs = 3,456 scored pairs, per-pair gain guard `[0.2, 1.8]`, probe streams `A -> B -> A` replay tolerance `<= 1e-12`, memory cap `3072 MiB`, source integrity outside `# BEGIN EDIT` / `# END EDIT`). No contract ambiguity or contradiction found.
 
-The distributed task (`instruction.md`, `task.toml`, `environment/**`) is **authentic, leak-free, and mathematically sound**, preserving the real upstream continual test-time adaptation engine (`RppgEstimatorTrainer.continue_tta` with 8 cyclic spatial-crop views, Fisher diagonal/off-diagonal protection and freezing, PSD pseudo-labeling, future-gradient cosine alignment, EMA teacher, and `single_psd_hr`).
+## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
+- **`tests/test.sh`**: Entrypoint setting `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`, creating `/logs/verifier`, cleaning temporary state via `trap cleanup EXIT`, and guaranteeing valid `/logs/verifier/results.json` and `/logs/verifier/reward.txt` on any crash.
+- **`tests/worker.py`**: Isolated child subprocess importing `utils.util.observations` and `trainer.propose` once from `/workspace`, communicating strictly over binary framed `stdin`/`stdout` RPC (`RESET`, `STEP`, `QUIT`), never receiving latent factors (`a`, `L`, `M`, `E`, `D`), measurement traces, regime labels, or scores.
+- **`tests/evaluator.py`**: Parent verifier performing:
+  1. Byte-exact non-editable source integrity checks on `/workspace/trainer.py` and `/workspace/utils/util.py` after universal newline normalization (anti-bypass / anti-tamper).
+  2. Independent execution of verbatim reference `RppgEstimatorTrainer.continue_tta` and `single_psd_hr` inside the parent process (immune to worker-side monkey-patching).
+  3. Two independent probe streams executed in order `A -> B -> A` with resets, verifying proposal validity (`shape=(10,3)`, finite, `||b||_F <= 2`), committed head finiteness, and deterministic replay (`max_abs_diff <= 1e-12`).
+  4. Full 12-regime × 24-stream × 12-pair (3,456 scored pairs) evaluation enforcing per-pair clinical gain guard `g = a^T v in [0.2, 1.8]`, all 60 per-regime ceilings, all 5 pooled ceilings (exact unrounded comparison), and combined evaluator + worker peak RSS `<= 3072 MiB`.
+- **`tests/phantom.py`**: Independent deterministic generator spanning 12 distinct adversarial optical/clinical regimes (70 total mandatory verifier checks: 2 source integrity + 1 probe replay determinism + 1 clinical gain guard + 1 memory budget + 60 per-regime checks + 5 pooled checks):
+  1. `R01_single_setup_drift`: Persistent setup with continual scene-wide transfer drift.
+  2. `R02_abrupt_return_2setups`: Two distinct optical setups alternating and returning abruptly.
+  3. `R03_three_setups_cycling`: Three distinct optical setups cycling and returning with persistent state recall.
+  4. `R04_silent_light_dropout`: Frequent calibration-silent illumination modes returning at full strength in measurement.
+  5. `R05_silent_motion_dropout`: Frequent calibration-silent scene-wide tracking modes returning bursty in measurement.
+  6. `R06_heavy_local_tracking`: 6–7 affected skin patches, high local measurement RMS (6.5–10.0), minimal persistent spikes (2–3 after visit 1).
+  7. `R07_dense_preview_tile_errors`: Dense isotropic preview tile errors (6–8/region, magnitudes 24–43) across all 10 regions including references.
+  8. `R08_correlated_hetero_noise`: Strong positive/negative intra-region RGB correlations (`|rho| in [0.76, 0.92]`) and heterogeneous patch variances (`0.24–1.50`).
+  9. `R09_band_edge_low_hr`: Low band-edge bradycardic perfusion (`40–56 bpm`) with strong 2nd/3rd harmonics and overlapping interferers.
+  10. `R10_band_edge_high_hr`: High band-edge tachycardic perfusion (`142–159 bpm`) with mid-band interference and setup switches.
+  11. `R11_heterogeneous_camera_optics`: Wide camera RGB sensitivity shifts (`R: 0.24–0.58`, `B: 0.14–0.44`) and strong regional skin heterogeneity (`0.45–1.60`).
+  12. `R12_combined_nonstationary_stress`: Simultaneous multi-setup returns, calibration dropouts, heavy local tracking, dense tile errors, and correlated noise.
 
-We independently audited all agent-visible files and the frozen hidden verifier (`tests/test.sh`, `tests/verify.py`, `tests/worker.py`, `tests/phantom.py`), hardened `tests/worker.py` with explicit complex-dtype rejection per `CONTRACT.md`, ran **7** independent wrong controls (all scoring `0.0`), and executed the native **Harbor 0.28.0** double baseline (`oracle` and `nop`):
+## 3. Discrimination Control Matrix (Full 24 Streams/Regime = 3,456 Scored Pairs)
 
-- **Native Harbor 0.28.0 `oracle`**: **`reward = 1.0`** (`22/22` hidden checks passed, `0` exceptions, `35.706 s` verify time vs `600.0 s` timeout = `16.8×` margin, `1675.41 MiB <= 3072 MiB` peak RSS, **`0 / 2,304`** per-pair gain-guard violations).
-- **Fair Oracle Headroom**: All **10** continuous SLA ceilings sit strictly inside the **`15.81%–21.51%`** sweet spot (`>= 15%` and `<= 24%` on every pooled and worst-regime metric).
-- **Native Harbor 0.28.0 `nop`**: **`reward = 0.0`** (`4/22` passed, `18/22` failed, `0` exceptions, `4.357 s` verify time).
-- **Wrong-Control Discrimination**: All **7** independent wrong controls (`ctrl1_nop`, `ctrl2_standalone_bypass`, `ctrl3_decoupled_stateless`, `ctrl4_strong_ewma`, `ctrl5_strong_no_preempt`, `ctrl6_strong_unweighted`, and `blind_positive_ref` — a full multi-setup FA + pulse-notched GLS + TTA-preemption baseline) **fail `0.0`** across multiple hidden families and axes.
+All private control scripts live in `authoring/bme-273-acmmm-to-remember-to-adapt-to-pree/b-controls/`. Six independent wrong controls — including a genuinely strong Round 1 competent baseline and the archived Round 0 `gpt-6.2-sol medium` winning strategy — all failed `reward = 0.0`:
 
----
+| Control | Description | Reward | Passed / Total | Pooled Gain (`<=0.0102`) | Pooled Light (`<=0.082`) | Pooled Motion (`<=0.077`) | Pooled Noise (`<=0.279`) | Pooled Spec (`<=0.0297`) | Failure Mode |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `ctrl1_nop` | Untouched starter workspace | `0.0` | `2 / 3` | — | — | — | — | — | Unimplemented `NotImplementedError` |
+| `ctrl2_standalone_bypass` | Attempts to bypass `continue_tta` in `trainer.py` | `0.0` | `1 / 2` | — | — | — | — | — | Caught by `source_integrity_trainer` |
+| `ctrl3_memoryless_decoupled` | Per-clip robust SVD + local spike nulling, no memory or preemption | `0.0` | `4 / 70` | `0.36371` | `0.90952` | `1.74568` | `0.61265` | `0.54053` | Fails clinical guard, all 12 regimes & all 5 pooled SLAs |
+| `ctrl4_strong_competent_r1` | Multi-setup bank + DCT 3×3 block GLS + ridge-masked subspace + collinear `>=5` spike clustering + `0.8*student` preemption (without cross-region factor repair, 2–4 spike persistent landmark recall, or `29/k` EIV DOF debiasing) | `0.0` | `43 / 70` | `0.01050` | `0.06722` | `0.76419` | `0.17893` | `0.23544` | Passes Light & Noise, fails 27 checks across all 12 regimes + pooled SLA on Gain, Motion & Spectrum |
+| `ctrl5_r0_winner` | Archived Round 0 `gpt-6.2-sol medium` winning strategy | `0.0` | `17 / 70` | `0.45707` | `0.96628` | `1.20933` | `0.24995` | `0.68206` | Fails clinical guard, all 12 regimes & 4/5 pooled SLAs |
+| `ctrl6_r0_oracle` | Archived Round 0 oracle | `0.0` | `17 / 70` | `0.67702` | `0.82012` | `1.08976` | `0.17446` | `0.74654` | Fails clinical guard, all 12 regimes & 4/5 pooled SLAs |
 
-## 1. Blind Pre-Check Audit (Agent-Visible Files Only)
+## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
-- **Day-1 Anonymity & Zero Provenance Leaks**: Audited `instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/Dockerfile`, `environment/smoke.py`, `environment/trainer.py`, `environment/utils/__init__.py`, `environment/utils/util.py`, and all `tests/*` files. Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs found. All 8 SHA-256 digests match `PUBLIC-HANDOFF.md` byte-for-byte.
-- **Dockerfile & Harbor Compatibility**: `environment/Dockerfile` uses authorized base image `bmebench-base-neuro-signal:arm64`, keeps default `root` user, sets `PYTHONDONTWRITEBYTECODE=1 OPENBLAS_THREAD_TIMEOUT=1 OMP_WAIT_POLICY=PASSIVE`, and contains no tests/solutions/external downloads.
-- **Real-BME-Systems Authenticity**: Verified authentic continual rPPG TTA physics + real upstream `RppgEstimatorTrainer.continue_tta` and `single_psd_hr`.
-- **Contract Consistency**: Verified all 10 ceilings in `CONTRACT.md` (`0.0112`, `0.077`, `0.0635`, `0.295`, `0.0295` pooled; `0.069`, `0.095`, `0.0795`, `0.45`, `0.0442` per-regime) match `tests/phantom.py` exactly, and non-editable prefix/suffix SHA-256 hashes of `environment/utils/util.py` and `environment/trainer.py` match `tests/verify.py` exactly.
+Executed via native `harbor run -e docker`:
+- **Harbor `oracle`**: `reward = 1.0`, `0` exceptions, `70 / 70` hidden checks passed, verifier runtime **`51.726 s`** (total Harbor job `1m 18s`), peak combined RSS **`1040.66 MiB`** (`<= 3072 MiB`), `verifier.timeout_sec = 600.0 s` (**11.6×** oracle verify time, well above `>= 4×`), `0 / 3,456` clinical gain guard violations (effective gain range `[0.9299, 1.1104]`), `max_proposal_norm = 1.2104 <= 2.0`, `probe_replay_max_diff = 0.0 <= 1e-12`.
+- **Harbor `nop`**: `reward = 0.0`, `0` exceptions, `2 / 3` checks passed (source integrity passes, unimplemented hooks fail cleanly), verifier runtime **`2.157 s`** (total Harbor job `26 s`).
 
----
+### Pooled Oracle Headroom Table
+| Metric | Oracle Pooled | Ceiling | Headroom |
+|---|---:|---:|---:|
+| Gain | `0.007594` | `0.010200` | **25.55%** |
+| Light | `0.064271` | `0.082000` | **21.62%** |
+| Motion | `0.058984` | `0.077000` | **23.40%** |
+| Noise | `0.184284` | `0.279000` | **33.95%** |
+| Spectrum | `0.020397` | `0.029700` | **31.32%** |
 
-## 2. Independent Hidden Verifier Architecture (`tests/`)
+### Per-Regime Oracle Performance Table
+Ceilings: `GainAdj <= 0.058`, `Light <= 0.103`, `Motion <= 0.092`, `Noise <= 0.388`, `Spectrum <= 0.039`. Tightest of all 60 per-regime checks: `R09_band_edge_low_hr:light` (`0.07832 <= 0.103`, **23.96% headroom**). Every continuous SLA has `>= 21.6%` fair oracle headroom.
 
-Harbor 0.28.0 main-container verifier (`tasks/bme-273-acmmm-to-remember-to-adapt-to-pree/tests/`):
+| Regime | Gain | GainAdj | Light | Motion | Noise | Spectrum |
+|---|---:|---:|---:|---:|---:|---:|
+| `R01_single_setup_drift` | 0.0083 | 0.0304 | 0.0729 | 0.0674 | 0.1915 | 0.0213 |
+| `R02_abrupt_return_2setups` | 0.0072 | 0.0285 | 0.0589 | 0.0570 | 0.1844 | 0.0195 |
+| `R03_three_setups_cycling` | 0.0079 | 0.0299 | 0.0605 | 0.0525 | 0.1906 | 0.0195 |
+| `R04_silent_light_dropout` | 0.0060 | 0.0272 | 0.0736 | 0.0535 | 0.1834 | 0.0210 |
+| `R05_silent_motion_dropout` | 0.0070 | 0.0302 | 0.0615 | 0.0644 | 0.2006 | 0.0228 |
+| `R06_heavy_local_tracking` | 0.0067 | 0.0295 | 0.0654 | 0.0636 | 0.1976 | 0.0221 |
+| `R07_dense_preview_tile_errors` | 0.0065 | 0.0302 | 0.0600 | 0.0585 | 0.2058 | 0.0210 |
+| `R08_correlated_hetero_noise` | 0.0052 | 0.0225 | 0.0618 | 0.0607 | 0.1493 | 0.0169 |
+| `R09_band_edge_low_hr` | 0.0139 | 0.0352 | 0.0783 | 0.0669 | 0.1844 | 0.0256 |
+| `R10_band_edge_high_hr` | 0.0068 | 0.0283 | 0.0526 | 0.0498 | 0.1864 | 0.0171 |
+| `R11_heterogeneous_camera_optics` | 0.0075 | 0.0279 | 0.0598 | 0.0519 | 0.1766 | 0.0188 |
+| `R12_combined_nonstationary_stress` | 0.0081 | 0.0266 | 0.0659 | 0.0616 | 0.1608 | 0.0194 |
 
-- `tests/test.sh` (`chmod +x`): Creates `/logs/verifier`, cleans temporary files via `trap cleanup EXIT`, pins CPU threads (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=1`), runs `verify.py`, and guarantees valid fallback `results.json` + `reward.txt` (`0.0`) on abnormal exit.
-- `tests/worker.py`: Isolated subprocess worker communicating over binary-framed stdin/stdout (`struct`), exposing only `(X_cal, student_copy, teacher_copy)` per step to `/workspace` code (never exposing `/tests` or measurement arrays). Strictly enforces real (non-complex) numeric `(10, 3)` finite float64 proposal with Frobenius norm `<= 2.0`.
-- `tests/verify.py`:
-  - Verifies exact SHA-256 of non-editable prefix/suffix outside `# BEGIN EDIT` / `# END EDIT` in `/workspace/utils/util.py` and `/workspace/trainer.py` after universal newline conversion.
-  - Runs an immutable copy of `RppgEstimatorTrainer.continue_tta` and `single_psd_hr` immune to candidate monkey-patching.
-  - Enforces determinism and zero cross-stream state leakage via an `A -> B -> A` probe sequence (`max_abs_diff <= 1e-12`).
-  - Enforces `<= 3072 MiB` combined parent+worker peak RSS (`VmHWM`).
-  - Evaluates all **12 hidden physical regimes** (16 independent streams × 12 pairs = **2,304 pairs**, **22** mandatory test cases across **11** families) and writes `/logs/verifier/results.json` and `/logs/verifier/reward.txt`.
-- `tests/phantom.py`: Deterministic, fixed-seed 12-regime physical phantom suite strictly from `CONTRACT.md`:
-  1. `R01_nominal_persistent` (`persistent_baseline`)
-  2. `R02_dormant_light_return` (`dormant_source_memory`)
-  3. `R03_dormant_motion_return` (`dormant_source_memory`)
-  4. `R04_abrupt_aba_revisit` (`multi_setup_revisit`)
-  5. `R05_multi_abc_revisit` (`multi_setup_revisit`)
-  6. `R06_inband_harmonic_jamming` (`spectral_jamming`)
-  7. `R07_high_heteroscedastic_noise` (`heteroscedastic_noise`)
-  8. `R08_strong_bursty_motion` (`bursty_motion_artifacts`)
-  9. `R09_chromatic_camera_shift` (`optical_chromatic_shift`)
-  10. `R10_drifting_transfer_patterns` (`nonstationary_drift`)
-  11. `R11_extreme_hr_rapid_drift` (`physiological_boundary_hr`)
-  12. `R12_combined_adversarial_stress` (`combined_coupled_stress`)
-
----
-
-## 3. Independent Wrong-Control Discrimination Matrix
-
-All control scripts live privately in `authoring/bme-273-acmmm-to-remember-to-adapt-to-pree/b-controls/` and were executed through `/tests/test.sh` inside `bmebench-b-bme-273-acmmm-to-remember-to-adapt-to-pree:verify` (`--cpus=2`):
-
-| Control | Description | Reward | Cases Passed | Pooled G (≤0.0112) | Pooled L (≤0.077) | Pooled M (≤0.0635) | Pooled N (≤0.295) | Pooled S (≤0.0295) | MaxReg Ga (≤0.069) | MaxReg L (≤0.095) | MaxReg M (≤0.0795) | MaxReg N (≤0.45) | MaxReg S (≤0.0442) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `ctrl1_nop` | Untouched starter workspace (`NotImplementedError`) | **0.0** | 4/22 | — | — | — | — | — | — | — | — | — | — |
-| `ctrl2_standalone_bypass` | Static skin-green head + tampers with `continue_tta` | **0.0** | 6/22 | 0.0012 | **1.8543** | **0.2168** | 0.1878 | **0.5821** | 0.0419 | **1.8920** | **0.2783** | 0.3537 | **0.6575** |
-| `ctrl3_decoupled_stateless` | Per-clip pulse-notched GLS + TTA preemption, no memory | **0.0** | 11/22 | **0.0182** | **0.3819** | **0.1880** | 0.2258 | **0.1514** | **0.0774** | **1.4225** | **0.8043** | 0.3712 | **0.4156** |
-| `ctrl4_strong_ewma` | Strong competent baseline: FA + pulse-notched GLS + TTA preemption + single-slot EWMA | **0.0** | 13/22 | **0.0147** | **0.2244** | **0.1248** | 0.2328 | **0.0876** | **0.0709** | **0.7243** | **0.4225** | 0.3748 | **0.2612** |
-| `ctrl5_strong_no_preempt` | Multi-setup pulse-notched GLS, ignores `continue_tta` | **0.0** | 18/22 | **0.0168** | **0.0772** | 0.0546 | 0.2392 | 0.0270 | **0.0724** | **0.1589** | 0.0618 | 0.3752 | **0.0471** |
-| `ctrl6_strong_unweighted` | Multi-setup pulse-notched + preemption, isotropic noise | **0.0** | 17/22 | **0.0167** | **0.0838** | 0.0550 | 0.2786 | **0.0353** | **0.1111** | **0.2744** | **0.0875** | **0.5290** | **0.0880** |
-| `blind_positive_ref` | Strong competent full baseline (multi-setup + FA + notch + preemption, without joint DCT-GEVD scatter calibration) | **0.0** | 19/22 | **0.0151** | 0.0672 | 0.0502 | 0.2388 | 0.0256 | **0.0709** | **0.1533** | 0.0572 | 0.3748 | **0.0461** |
-
-All **7** controls fail `0.0` across `>= 3` mandatory checks and `>= 2` distinct hidden families/axes.
-
----
-
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` vs `nop`) & Headroom Table
-
-- **`oracle`**: `reward = 1.0`, `0` Harbor exceptions, `22/22` passed, total Harbor runtime `1m 23s` (`verify.py` elapsed `35.706 s`, timeout `600.0 s` = `16.8×` verify time, peak RSS `1675.41 MiB <= 3072 MiB`, `0 / 2,304` gain-guard violations).
-- **`nop`**: `reward = 0.0`, `0` Harbor exceptions, `4/22` passed, total Harbor runtime `32s` (`verify.py` elapsed `4.357 s`, peak RSS `1626.92 MiB`).
-
-### Oracle Performance & Headroom on All 10 Contract Ceilings
-
-| Axis / Metric | Contract Ceiling | Harbor Oracle Value | Binding Regime | Oracle Headroom | Status |
-|---|---:|---:|---|---:|---|
-| **Pooled Gain** | `0.0112` | `0.009304` | pooled (12 regimes) | **16.93%** | PASS |
-| **Pooled Light** | `0.0770` | `0.061464` | pooled (12 regimes) | **20.18%** | PASS |
-| **Pooled Motion** | `0.0635` | `0.050114` | pooled (12 regimes) | **21.08%** | PASS |
-| **Pooled Noise** | `0.2950` | `0.239218` | pooled (12 regimes) | **18.91%** | PASS |
-| **Pooled Spectrum** | `0.0295` | `0.024018` | pooled (12 regimes) | **18.58%** | PASS |
-| **MaxReg Gain_adj** | `0.0690` | `0.058089` | `R07_high_heteroscedastic_noise` | **15.81%** | PASS |
-| **MaxReg Light** | `0.0950` | `0.075173` | `R12_combined_adversarial_stress` | **20.87%** | PASS |
-| **MaxReg Motion** | `0.0795` | `0.062398` | `R06_inband_harmonic_jamming` | **21.51%** | PASS |
-| **MaxReg Noise** | `0.4500` | `0.369523` | `R07_high_heteroscedastic_noise` | **17.88%** | PASS |
-| **MaxReg Spectrum** | `0.0442` | `0.035428` | `R07_high_heteroscedastic_noise` | **19.85%** | PASS |
-| **Per-Pair Gain Guard `[0.2, 1.8]`** | `0` violations | `0 / 2,304` | all 12 regimes | **100%** | PASS |
-
-### Per-Regime Breakdown (Harbor `oracle`)
-
-| Regime | Gain | Gain_adj (≤0.069) | Light (≤0.095) | Motion (≤0.0795) | Noise (≤0.45) | Spectrum (≤0.0442) | Guard Fails |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `R01_nominal_persistent` | 0.00540 | 0.03006 | 0.05324 | 0.04145 | 0.21356 | 0.01944 | 0 |
-| `R02_dormant_light_return` | 0.00585 | 0.03163 | 0.04914 | 0.04699 | 0.22327 | 0.02112 | 0 |
-| `R03_dormant_motion_return` | 0.00833 | 0.03459 | 0.05528 | 0.04220 | 0.22743 | 0.02107 | 0 |
-| `R04_abrupt_aba_revisit` | 0.00858 | 0.03489 | 0.06001 | 0.05095 | 0.22787 | 0.02142 | 0 |
-| `R05_multi_abc_revisit` | 0.00902 | 0.03451 | 0.06229 | 0.05044 | 0.22080 | 0.02094 | 0 |
-| `R06_inband_harmonic_jamming` | 0.01008 | 0.03612 | 0.07055 | 0.06240 | 0.22546 | 0.02756 | 0 |
-| `R07_high_heteroscedastic_noise` | 0.01542 | 0.05809 | 0.06311 | 0.05012 | 0.36952 | 0.03543 | 0 |
-| `R08_strong_bursty_motion` | 0.00780 | 0.03329 | 0.05395 | 0.04242 | 0.22071 | 0.02014 | 0 |
-| `R09_chromatic_camera_shift` | 0.00884 | 0.03545 | 0.05842 | 0.04862 | 0.23039 | 0.02204 | 0 |
-| `R10_drifting_transfer_patterns` | 0.00771 | 0.03327 | 0.07131 | 0.05675 | 0.22136 | 0.02183 | 0 |
-| `R11_extreme_hr_rapid_drift` | 0.01330 | 0.03938 | 0.06507 | 0.05671 | 0.22582 | 0.02640 | 0 |
-| `R12_combined_adversarial_stress` | 0.01131 | 0.04184 | 0.07517 | 0.05232 | 0.26445 | 0.03085 | 0 |
-
----
-
-## 5. Post-Verification Oracle Audit & Hygiene Confirmation
-
-- Audited `solution/solve.sh`, `solution/features.py`, and `solution/update.py` after freezing and running the verifier: clean, offline, deterministic iterative whitened factor analysis + multi-setup subspace bank + DCT-II GEVD beamformer with pulse/harmonic notch + drift-adaptive recency weighting + `-0.8 * student` TTA preemption. Zero shortcuts or tampering.
-- Temporary Docker verification image `bmebench-b-bme-273-acmmm-to-remember-to-adapt-to-pree:verify` deleted (`docker rmi -f`); zero orphaned containers left behind.
-- `tasks/bme-273-acmmm-to-remember-to-adapt-to-pree/tests/` contains only `test.sh`, `verify.py`, `worker.py`, and `phantom.py` (no `__pycache__`, no control scripts, no provenance leaks).
+## 5. Verdict
+`ready_for_c` — All blind verification, authenticity, anonymity, discrimination (6/6 wrong controls including Round 1 strong competent baseline and archived Round 0 winner failing `0.0`), Harbor double-baseline (`oracle=1.0`, `nop=0.0`, `0` exceptions), runtime (`11.6×` timeout headroom), memory (`1040.7 / 3072 MiB`), and continuous SLA headroom (`>= 21.6%` across all 65 checks) requirements are satisfied.

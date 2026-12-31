@@ -1,0 +1,13 @@
+    def estimate(self, source, observed, recovered, phone, wave):
+        from scipy.ndimage import median_filter, gaussian_filter1d
+        z = recovered.astype(float)
+        # exclude narrow persistent peaks and brief broad spectral bursts
+        shape = median_filter(np.median(z,axis=0),7)
+        level = np.median((z-shape)[:,3:23],axis=1)
+        delta = z-shape-level[:,None]
+        clean = np.where(delta>3.2,shape+level[:,None],z)
+        mu = clean.mean(0)
+        sd = clean.std(0,ddof=1)
+        mu = .65*mu + .35*gaussian_filter1d(mu,1)
+        sd = gaussian_filter1d(sd,1.2)
+        return mu,np.maximum(.001,sd)

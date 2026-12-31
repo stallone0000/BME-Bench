@@ -1,0 +1,128 @@
+    def recover(self, phone, scope):
+        # Retain the broadband air channel for channel identification.
+        raw = signal.resample_poly(phone.astype(float), 1, 12, axis=-1)
+        contact, air = raw / np.std(raw[0])
+        taps = arrivals(air, contact)
+        path = identify(air, contact, taps)
+        residual = contact - apply_path(air, path)
+        leak = coupling(air, residual, path)
+        initial = leak
+        for pass_id in range(2):
+            clean = inverse(residual, path, leak)
+            ref = air - leak*clean
+            if pass_id == 0:
+                taps = arrivals(ref,contact)
+            path = identify(ref, contact, taps, clean)
+            residual = contact - apply_path(air, path)
+            leak = coupling(air, residual, path)
+            leak = np.clip(leak, initial-.012, initial+.012)
+        clean = inverse(residual, path, leak)
+        # Carry the predicted contamination through the native acquisition chain
+        predicted = signal.resample_poly((contact-clean)*np.std(raw[0]), 12, 1)
+        return self.align((phone[0]-predicted)[None])[0]
+
+
+def delayed(x, count):
+    return np.lib.stride_tricks.sliding_window_view(np.pad(x,(count-1,0)), count)[:,::-1].copy()
+
+
+def apply_path(x, h):
+    return np.einsum('ij,ij->i',delayed(x,h.shape[1]), h)
+
+
+def inverse(residual, path, leak):
+    # implicit direct arrival, fixed point for reflected terms
+    den = np.maximum(.48, 1-leak*path[:,0])
+    x = residual / den
+    for _ in range(5):
+        x = (residual + leak*(apply_path(x,path)-x*path[:,0])) / den
+    return x
+
+
+def coupling(air, residual, path):
+    # Dry intervals give the best view of the contact signal in the air mic
+    def power(x):
+        return (x.reshape(-1,200)**2).mean(1)
+    quiet = power(np.diff(air,prepend=0)) + .00001
+    ratio = quiet / (power(residual)+.005)
+    weights = np.repeat(1/(ratio+np.quantile(ratio,.18))**2,200)
+    x = residual
+    for _ in range(4):
+        leak = np.clip(np.sum(weights*x*air)/np.sum(weights*x*x), .01,.33)
+        x = inverse(residual,path,leak)
+    return leak
+
+
+def arrivals(air, contact):
+    y,r = signal.lfilter([1,-1.65,.86],[1],np.stack([contact,air]))
+    A = delayed(r,10)
+    V = delayed(air,10)
+    # fit common mean channel, iteratively reweight the largest deviations
+    H = np.zeros(10)
+    for _ in range(4):
+        loss = ((y-A@H)**2).reshape(-1,40).mean(1)
+        drive = (r.reshape(-1,40)**2).mean(1)
+        weight = np.repeat(drive/(drive+np.median(drive))/(loss+.5*np.median(loss)),40)
+        G = A.T*weight
+        J = V.T*weight*.04
+        H = np.linalg.solve(G@A+J@V,G@y+J@contact)
+    best = np.argsort(-np.abs(H[1:]))[:3]+1
+    return np.r_[0,best]
+
+
+def identify(ref, x, taps, clean=None):
+    from scipy.linalg import solveh_banded
+    # Regularized piecewise linear impulse responses
+    n, k, step = len(ref), len(taps), 60
+    blocks = n//step
+    # whiten breath background while retaining low frequency constraints
+    y = np.stack([x,ref])
+    v = signal.lfilter([1,-1.65,.86], [1], y)
+    U = delayed(v[1],10)[:,taps]
+    V = delayed(ref,10)[:,taps]
+    r = np.arange(step)/step
+    L = np.column_stack([1-r,r])
+    def design(A):
+        return (A.reshape(blocks,step,1,k)*L[None,:,:,None]).reshape(blocks,step,2*k)
+    A,B = design(U), design(V)
+    def weights(z):
+        power = (z.reshape(-1,20)**2).mean(1)
+        return np.repeat(1/(power+.55*np.median(power)+1e-6),20).reshape(blocks,step,1)
+    if clean is None:
+        w = np.ones((blocks,step,1))
+        q = w*.015
+    else:
+        w = weights(signal.lfilter([1,-1.65,.86],[1],clean))
+        q = weights(clean)
+    # local normal equations
+    AT = (A*w).transpose(0,2,1)
+    BT = (B*q).transpose(0,2,1) * .018
+    M = AT@A + BT@B
+    rhs = AT@v[0].reshape(blocks,step,1) + BT@x.reshape(blocks,step,1)
+    size = (blocks+1)*k
+    band = np.zeros((3*k,size))
+    b = np.zeros(size)
+    rows = np.arange(blocks)[:,None]*k+np.arange(2*k)
+    np.add.at(b,rows,rhs[:,:,0])
+    ii,jj = np.tril_indices(2*k)
+    np.add.at(band,(ii-jj,rows[:,jj]),M[:,ii,jj])
+    # smooth tap trajectories and suppress spurious long tails
+    penalty = np.r_[35.,np.full(k-1,310.)]
+    if clean is not None:
+        penalty *= 4
+    for offsets,scale in (([1,-1],.18),([1,-2,1],1.)):
+        for i,a in enumerate(offsets):
+            for j,d in enumerate(offsets[:i+1]):
+                band[(i-j)*k].reshape(-1,k)[j:j+blocks+2-len(offsets)] += a*d*penalty*scale
+    band[0] += 1.5
+    b[::k] += 1.5
+    knots = solveh_banded(band,b,lower=True).reshape(blocks+1,k)
+    out = np.zeros((n,10))
+    out[:,taps] = ((1-r[:,None])*knots[:-1,None,:]+r[:,None]*knots[1:,None,:]).reshape(n,k)
+    # Project tap excursions back to the range consistent with a
+    # smoothly modulated sparse acoustic path.
+    center = np.median(knots,axis=0)
+    center[0] = 1.
+    span = .52*np.abs(center)+.035
+    out[:,taps] = np.clip(out[:,taps],center-span,center+span)
+    return out

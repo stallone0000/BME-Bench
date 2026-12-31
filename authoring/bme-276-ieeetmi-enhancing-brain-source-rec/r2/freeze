@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+r=$(cd "$(dirname "$0")" && pwd)
+cd "$r/../.."/..
+a=authoring/$(basename "$(dirname "$r")")
+t=tasks/${a##*/}
+f=$r/$1
+mkdir "$f"
+sha256sum "$t"/{environment/*,solution/*,tests/*,instruction.md,task.toml} "$a"/a-controls/{r1_winner/*.py,strong_competent_baseline,decoupled_or_static,standalone_bypass,nop} > "$f/freeze.sha256"
+cp -a "$t/tests" "$f/validation-tests"
+seed=$(python3 -c 'import secrets; print(100000000+secrets.randbelow(900000000))')
+echo "$seed" > "$f/seed"
+sed -i "s/^MASTER_SEED = .*/MASTER_SEED = $seed/" "$f/validation-tests/b_grader.py"
+"$r/run" oracle "$1/validation1" "$f/validation-tests"

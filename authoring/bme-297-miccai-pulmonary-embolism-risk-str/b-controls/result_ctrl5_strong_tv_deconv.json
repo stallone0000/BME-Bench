@@ -1,0 +1,935 @@
+{
+  "task_id": "bme-297-miccai-pulmonary-embolism-risk-str",
+  "reward": 0.0,
+  "elapsed_sec": 295.764,
+  "cases_per_regime": 448,
+  "total_trees_evaluated": 5376,
+  "counts": {
+    "total": 97,
+    "pass": 56,
+    "fail": 41
+  },
+  "families": {
+    "integrity": {
+      "total": 7,
+      "pass": 7,
+      "fail": 0,
+      "passed": true
+    },
+    "runtime": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "contract_invariants": {
+      "total": 10,
+      "pass": 10,
+      "fail": 0,
+      "passed": true
+    },
+    "resource_budget": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_01_nominal_baseline": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3,
+      "passed": false
+    },
+    "regime_02_low_bolus_low_snr": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3,
+      "passed": false
+    },
+    "regime_03_blood_error_and_drift": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3,
+      "passed": false
+    },
+    "regime_04_poor_boundary_quality": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3,
+      "passed": false
+    },
+    "regime_05_high_tissue_involvement": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4,
+      "passed": false
+    },
+    "regime_06_large_differential_motion": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3,
+      "passed": false
+    },
+    "regime_07_severe_psf_blur": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3,
+      "passed": false
+    },
+    "regime_08_compact_steep_lesions": {
+      "total": 6,
+      "pass": 4,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_09_asymmetric_resolution_snr": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3,
+      "passed": false
+    },
+    "regime_10_combined_blur_burden_drift": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4,
+      "passed": false
+    },
+    "regime_11_missingness_and_streaks": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3,
+      "passed": false
+    },
+    "regime_12_heavy_transient_mixing": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3,
+      "passed": false
+    },
+    "pooled": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity",
+      "name": "pipeline_byte_integrity",
+      "passed": true,
+      "detail": "sha256=fd1498c0011c expected=fd1498c0011c"
+    },
+    {
+      "family": "integrity",
+      "name": "vng_prefix_integrity",
+      "passed": true,
+      "detail": "len=3886/3886 sha256=2f4ffdfee41e"
+    },
+    {
+      "family": "integrity",
+      "name": "vng_non_stub",
+      "passed": true,
+      "detail": "extension modified"
+    },
+    {
+      "family": "integrity",
+      "name": "scores_prefix_integrity",
+      "passed": true,
+      "detail": "len=10385/10385 sha256=f63b1fed8027"
+    },
+    {
+      "family": "integrity",
+      "name": "scores_non_stub",
+      "passed": true,
+      "detail": "extension modified"
+    },
+    {
+      "family": "runtime",
+      "name": "worker_execution",
+      "passed": true,
+      "detail": "completed in 295.243s"
+    },
+    {
+      "family": "integrity",
+      "name": "anti_monkey_patch_pre",
+      "passed": true,
+      "detail": "all fixed functions intact"
+    },
+    {
+      "family": "integrity",
+      "name": "anti_monkey_patch_post",
+      "passed": true,
+      "detail": "all fixed functions intact"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "input_immutability",
+      "passed": true,
+      "detail": "inputs unmodified"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "determinism_and_order_independence",
+      "passed": true,
+      "detail": "identical outputs under reversed order"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "row_permutation_equivariance",
+      "passed": true,
+      "detail": "4/4 trees equivariant under random row permutations"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "boundary_min_E23_psf068",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "boundary_max_E33_psf180",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "boundary_all_patent",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "boundary_complete_occlusion",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "boundary_heavy_single_vessel_nan",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "index_reference_cross_check",
+      "passed": true,
+      "detail": "pipeline.indices matches independent Q/C/P/G"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "nontrivial_register_and_recover",
+      "passed": true,
+      "detail": "nonzero_shift_trees=5376 nonzero_field_trees=5340"
+    },
+    {
+      "family": "resource_budget",
+      "name": "peak_rss_under_3gib",
+      "passed": true,
+      "detail": "peak_rss=510.84 MiB (limit 3072 MiB)",
+      "peak_rss_mib": 510.84
+    },
+    {
+      "family": "regime_01_nominal_baseline",
+      "name": "G01_D",
+      "passed": true,
+      "detail": "0 <= 0.284 (headroom +100.0%)",
+      "value": 0.0,
+      "limit": 0.284,
+      "headroom_pct": 100.0
+    },
+    {
+      "family": "regime_01_nominal_baseline",
+      "name": "G01_U",
+      "passed": false,
+      "detail": "0.00619068 <= 0.00553 (headroom -11.9%)",
+      "value": 0.006190677619545432,
+      "limit": 0.00553,
+      "headroom_pct": -11.95
+    },
+    {
+      "family": "regime_01_nominal_baseline",
+      "name": "G01_S",
+      "passed": true,
+      "detail": "5.54902e-05 <= 0.000706 (headroom +92.1%)",
+      "value": 5.549019839685261e-05,
+      "limit": 0.000706,
+      "headroom_pct": 92.14
+    },
+    {
+      "family": "regime_01_nominal_baseline",
+      "name": "G01_V",
+      "passed": true,
+      "detail": "0.0996016 <= 0.18 (headroom +44.7%)",
+      "value": 0.09960155633247246,
+      "limit": 0.18,
+      "headroom_pct": 44.67
+    },
+    {
+      "family": "regime_01_nominal_baseline",
+      "name": "G01_I",
+      "passed": false,
+      "detail": "0.0506075 <= 0.023 (headroom -120.0%)",
+      "value": 0.050607464644447195,
+      "limit": 0.023,
+      "headroom_pct": -120.03
+    },
+    {
+      "family": "regime_01_nominal_baseline",
+      "name": "G01_B",
+      "passed": false,
+      "detail": "0.00988712 <= 0.00334 (headroom -196.0%)",
+      "value": 0.00988711680932273,
+      "limit": 0.00334,
+      "headroom_pct": -196.02
+    },
+    {
+      "family": "regime_02_low_bolus_low_snr",
+      "name": "G02_D",
+      "passed": true,
+      "detail": "0.0011206 <= 0.284 (headroom +99.6%)",
+      "value": 0.001120604026349994,
+      "limit": 0.284,
+      "headroom_pct": 99.61
+    },
+    {
+      "family": "regime_02_low_bolus_low_snr",
+      "name": "G02_U",
+      "passed": false,
+      "detail": "0.0101887 <= 0.00553 (headroom -84.2%)",
+      "value": 0.010188675901140044,
+      "limit": 0.00553,
+      "headroom_pct": -84.24
+    },
+    {
+      "family": "regime_02_low_bolus_low_snr",
+      "name": "G02_S",
+      "passed": true,
+      "detail": "0.000137047 <= 0.000706 (headroom +80.6%)",
+      "value": 0.00013704709889305014,
+      "limit": 0.000706,
+      "headroom_pct": 80.59
+    },
+    {
+      "family": "regime_02_low_bolus_low_snr",
+      "name": "G02_V",
+      "passed": true,
+      "detail": "0.174444 <= 0.18 (headroom +3.1%)",
+      "value": 0.17444363372818963,
+      "limit": 0.18,
+      "headroom_pct": 3.09
+    },
+    {
+      "family": "regime_02_low_bolus_low_snr",
+      "name": "G02_I",
+      "passed": false,
+      "detail": "0.0543502 <= 0.031 (headroom -75.3%)",
+      "value": 0.05435024993337084,
+      "limit": 0.031,
+      "headroom_pct": -75.32
+    },
+    {
+      "family": "regime_02_low_bolus_low_snr",
+      "name": "G02_B",
+      "passed": false,
+      "detail": "0.0120903 <= 0.00577 (headroom -109.5%)",
+      "value": 0.012090333144165724,
+      "limit": 0.00577,
+      "headroom_pct": -109.54
+    },
+    {
+      "family": "regime_03_blood_error_and_drift",
+      "name": "G03_D",
+      "passed": true,
+      "detail": "0.00293807 <= 0.284 (headroom +99.0%)",
+      "value": 0.0029380703346380626,
+      "limit": 0.284,
+      "headroom_pct": 98.97
+    },
+    {
+      "family": "regime_03_blood_error_and_drift",
+      "name": "G03_U",
+      "passed": false,
+      "detail": "0.0082047 <= 0.00553 (headroom -48.4%)",
+      "value": 0.008204699728786126,
+      "limit": 0.00553,
+      "headroom_pct": -48.37
+    },
+    {
+      "family": "regime_03_blood_error_and_drift",
+      "name": "G03_S",
+      "passed": true,
+      "detail": "9.03184e-05 <= 0.000706 (headroom +87.2%)",
+      "value": 9.031838276489569e-05,
+      "limit": 0.000706,
+      "headroom_pct": 87.21
+    },
+    {
+      "family": "regime_03_blood_error_and_drift",
+      "name": "G03_V",
+      "passed": true,
+      "detail": "0.138792 <= 0.18 (headroom +22.9%)",
+      "value": 0.138791595522373,
+      "limit": 0.18,
+      "headroom_pct": 22.89
+    },
+    {
+      "family": "regime_03_blood_error_and_drift",
+      "name": "G03_I",
+      "passed": false,
+      "detail": "0.0528685 <= 0.028 (headroom -88.8%)",
+      "value": 0.052868466104305935,
+      "limit": 0.028,
+      "headroom_pct": -88.82
+    },
+    {
+      "family": "regime_03_blood_error_and_drift",
+      "name": "G03_B",
+      "passed": false,
+      "detail": "0.0112394 <= 0.00455 (headroom -147.0%)",
+      "value": 0.011239438734582326,
+      "limit": 0.00455,
+      "headroom_pct": -147.02
+    },
+    {
+      "family": "regime_04_poor_boundary_quality",
+      "name": "G04_D",
+      "passed": true,
+      "detail": "0.104911 <= 0.284 (headroom +63.1%)",
+      "value": 0.10491090965753154,
+      "limit": 0.284,
+      "headroom_pct": 63.06
+    },
+    {
+      "family": "regime_04_poor_boundary_quality",
+      "name": "G04_U",
+      "passed": false,
+      "detail": "0.00800317 <= 0.00553 (headroom -44.7%)",
+      "value": 0.008003170397606934,
+      "limit": 0.00553,
+      "headroom_pct": -44.72
+    },
+    {
+      "family": "regime_04_poor_boundary_quality",
+      "name": "G04_S",
+      "passed": true,
+      "detail": "0.000113756 <= 0.000706 (headroom +83.9%)",
+      "value": 0.00011375646312832441,
+      "limit": 0.000706,
+      "headroom_pct": 83.89
+    },
+    {
+      "family": "regime_04_poor_boundary_quality",
+      "name": "G04_V",
+      "passed": true,
+      "detail": "0.128313 <= 0.18 (headroom +28.7%)",
+      "value": 0.12831261960808632,
+      "limit": 0.18,
+      "headroom_pct": 28.72
+    },
+    {
+      "family": "regime_04_poor_boundary_quality",
+      "name": "G04_I",
+      "passed": false,
+      "detail": "0.0509711 <= 0.025 (headroom -103.9%)",
+      "value": 0.050971135593898084,
+      "limit": 0.025,
+      "headroom_pct": -103.88
+    },
+    {
+      "family": "regime_04_poor_boundary_quality",
+      "name": "G04_B",
+      "passed": false,
+      "detail": "0.0119113 <= 0.00412 (headroom -189.1%)",
+      "value": 0.011911347432649528,
+      "limit": 0.00412,
+      "headroom_pct": -189.11
+    },
+    {
+      "family": "regime_05_high_tissue_involvement",
+      "name": "G05_D",
+      "passed": true,
+      "detail": "0.00191421 <= 0.284 (headroom +99.3%)",
+      "value": 0.0019142103555546946,
+      "limit": 0.284,
+      "headroom_pct": 99.33
+    },
+    {
+      "family": "regime_05_high_tissue_involvement",
+      "name": "G05_U",
+      "passed": false,
+      "detail": "0.0151127 <= 0.00553 (headroom -173.3%)",
+      "value": 0.015112653414541006,
+      "limit": 0.00553,
+      "headroom_pct": -173.28
+    },
+    {
+      "family": "regime_05_high_tissue_involvement",
+      "name": "G05_S",
+      "passed": true,
+      "detail": "0.000100764 <= 0.000706 (headroom +85.7%)",
+      "value": 0.0001007640094168847,
+      "limit": 0.000706,
+      "headroom_pct": 85.73
+    },
+    {
+      "family": "regime_05_high_tissue_involvement",
+      "name": "G05_V",
+      "passed": false,
+      "detail": "0.209115 <= 0.18 (headroom -16.2%)",
+      "value": 0.20911469233867425,
+      "limit": 0.18,
+      "headroom_pct": -16.17
+    },
+    {
+      "family": "regime_05_high_tissue_involvement",
+      "name": "G05_I",
+      "passed": false,
+      "detail": "0.0675807 <= 0.031 (headroom -118.0%)",
+      "value": 0.06758072348311533,
+      "limit": 0.031,
+      "headroom_pct": -118.0
+    },
+    {
+      "family": "regime_05_high_tissue_involvement",
+      "name": "G05_B",
+      "passed": false,
+      "detail": "0.0202824 <= 0.00742 (headroom -173.3%)",
+      "value": 0.020282384456560876,
+      "limit": 0.00742,
+      "headroom_pct": -173.35
+    },
+    {
+      "family": "regime_06_large_differential_motion",
+      "name": "G06_D",
+      "passed": true,
+      "detail": "0.00565549 <= 0.284 (headroom +98.0%)",
+      "value": 0.005655487904692723,
+      "limit": 0.284,
+      "headroom_pct": 98.01
+    },
+    {
+      "family": "regime_06_large_differential_motion",
+      "name": "G06_U",
+      "passed": false,
+      "detail": "0.00702888 <= 0.00553 (headroom -27.1%)",
+      "value": 0.007028883967039089,
+      "limit": 0.00553,
+      "headroom_pct": -27.1
+    },
+    {
+      "family": "regime_06_large_differential_motion",
+      "name": "G06_S",
+      "passed": true,
+      "detail": "0.000143569 <= 0.000706 (headroom +79.7%)",
+      "value": 0.0001435685667104179,
+      "limit": 0.000706,
+      "headroom_pct": 79.66
+    },
+    {
+      "family": "regime_06_large_differential_motion",
+      "name": "G06_V",
+      "passed": true,
+      "detail": "0.117692 <= 0.18 (headroom +34.6%)",
+      "value": 0.11769232041153,
+      "limit": 0.18,
+      "headroom_pct": 34.62
+    },
+    {
+      "family": "regime_06_large_differential_motion",
+      "name": "G06_I",
+      "passed": false,
+      "detail": "0.0561198 <= 0.028 (headroom -100.4%)",
+      "value": 0.05611979145082282,
+      "limit": 0.028,
+      "headroom_pct": -100.43
+    },
+    {
+      "family": "regime_06_large_differential_motion",
+      "name": "G06_B",
+      "passed": false,
+      "detail": "0.0112113 <= 0.0038 (headroom -195.0%)",
+      "value": 0.011211274815449715,
+      "limit": 0.0038,
+      "headroom_pct": -195.03
+    },
+    {
+      "family": "regime_07_severe_psf_blur",
+      "name": "G07_D",
+      "passed": true,
+      "detail": "0.000546875 <= 0.284 (headroom +99.8%)",
+      "value": 0.0005468749999999999,
+      "limit": 0.284,
+      "headroom_pct": 99.81
+    },
+    {
+      "family": "regime_07_severe_psf_blur",
+      "name": "G07_U",
+      "passed": false,
+      "detail": "0.0101811 <= 0.00553 (headroom -84.1%)",
+      "value": 0.010181084058912424,
+      "limit": 0.00553,
+      "headroom_pct": -84.11
+    },
+    {
+      "family": "regime_07_severe_psf_blur",
+      "name": "G07_S",
+      "passed": true,
+      "detail": "0.000107112 <= 0.000706 (headroom +84.8%)",
+      "value": 0.00010711222771276752,
+      "limit": 0.000706,
+      "headroom_pct": 84.83
+    },
+    {
+      "family": "regime_07_severe_psf_blur",
+      "name": "G07_V",
+      "passed": true,
+      "detail": "0.168288 <= 0.18 (headroom +6.5%)",
+      "value": 0.16828832592181656,
+      "limit": 0.18,
+      "headroom_pct": 6.51
+    },
+    {
+      "family": "regime_07_severe_psf_blur",
+      "name": "G07_I",
+      "passed": false,
+      "detail": "0.0543976 <= 0.0318 (headroom -71.1%)",
+      "value": 0.054397641371063496,
+      "limit": 0.0318,
+      "headroom_pct": -71.06
+    },
+    {
+      "family": "regime_07_severe_psf_blur",
+      "name": "G07_B",
+      "passed": false,
+      "detail": "0.0114282 <= 0.00726 (headroom -57.4%)",
+      "value": 0.011428158753012072,
+      "limit": 0.00726,
+      "headroom_pct": -57.41
+    },
+    {
+      "family": "regime_08_compact_steep_lesions",
+      "name": "G08_D",
+      "passed": true,
+      "detail": "0.000546329 <= 0.284 (headroom +99.8%)",
+      "value": 0.0005463286713286714,
+      "limit": 0.284,
+      "headroom_pct": 99.81
+    },
+    {
+      "family": "regime_08_compact_steep_lesions",
+      "name": "G08_U",
+      "passed": true,
+      "detail": "0.0050804 <= 0.00553 (headroom +8.1%)",
+      "value": 0.005080395721389278,
+      "limit": 0.00553,
+      "headroom_pct": 8.13
+    },
+    {
+      "family": "regime_08_compact_steep_lesions",
+      "name": "G08_S",
+      "passed": true,
+      "detail": "0.000112216 <= 0.000706 (headroom +84.1%)",
+      "value": 0.00011221552512148888,
+      "limit": 0.000706,
+      "headroom_pct": 84.11
+    },
+    {
+      "family": "regime_08_compact_steep_lesions",
+      "name": "G08_V",
+      "passed": true,
+      "detail": "0.0785075 <= 0.18 (headroom +56.4%)",
+      "value": 0.07850754851045053,
+      "limit": 0.18,
+      "headroom_pct": 56.38
+    },
+    {
+      "family": "regime_08_compact_steep_lesions",
+      "name": "G08_I",
+      "passed": false,
+      "detail": "0.049676 <= 0.028 (headroom -77.4%)",
+      "value": 0.04967596856086388,
+      "limit": 0.028,
+      "headroom_pct": -77.41
+    },
+    {
+      "family": "regime_08_compact_steep_lesions",
+      "name": "G08_B",
+      "passed": false,
+      "detail": "0.00813032 <= 0.00526 (headroom -54.6%)",
+      "value": 0.008130321420491032,
+      "limit": 0.00526,
+      "headroom_pct": -54.57
+    },
+    {
+      "family": "regime_09_asymmetric_resolution_snr",
+      "name": "G09_D",
+      "passed": true,
+      "detail": "0.00103087 <= 0.284 (headroom +99.6%)",
+      "value": 0.0010308724283783755,
+      "limit": 0.284,
+      "headroom_pct": 99.64
+    },
+    {
+      "family": "regime_09_asymmetric_resolution_snr",
+      "name": "G09_U",
+      "passed": false,
+      "detail": "0.0082381 <= 0.00553 (headroom -49.0%)",
+      "value": 0.008238096447531233,
+      "limit": 0.00553,
+      "headroom_pct": -48.97
+    },
+    {
+      "family": "regime_09_asymmetric_resolution_snr",
+      "name": "G09_S",
+      "passed": true,
+      "detail": "0.000330647 <= 0.000706 (headroom +53.2%)",
+      "value": 0.0003306471561752444,
+      "limit": 0.000706,
+      "headroom_pct": 53.17
+    },
+    {
+      "family": "regime_09_asymmetric_resolution_snr",
+      "name": "G09_V",
+      "passed": true,
+      "detail": "0.137532 <= 0.18 (headroom +23.6%)",
+      "value": 0.13753164257340053,
+      "limit": 0.18,
+      "headroom_pct": 23.59
+    },
+    {
+      "family": "regime_09_asymmetric_resolution_snr",
+      "name": "G09_I",
+      "passed": false,
+      "detail": "0.0636692 <= 0.029 (headroom -119.5%)",
+      "value": 0.06366924068249706,
+      "limit": 0.029,
+      "headroom_pct": -119.55
+    },
+    {
+      "family": "regime_09_asymmetric_resolution_snr",
+      "name": "G09_B",
+      "passed": false,
+      "detail": "0.0120978 <= 0.00581 (headroom -108.2%)",
+      "value": 0.012097826574118137,
+      "limit": 0.00581,
+      "headroom_pct": -108.22
+    },
+    {
+      "family": "regime_10_combined_blur_burden_drift",
+      "name": "G10_D",
+      "passed": true,
+      "detail": "0.00361287 <= 0.284 (headroom +98.7%)",
+      "value": 0.0036128657035825224,
+      "limit": 0.284,
+      "headroom_pct": 98.73
+    },
+    {
+      "family": "regime_10_combined_blur_burden_drift",
+      "name": "G10_U",
+      "passed": false,
+      "detail": "0.0120328 <= 0.00553 (headroom -117.6%)",
+      "value": 0.01203276309070418,
+      "limit": 0.00553,
+      "headroom_pct": -117.59
+    },
+    {
+      "family": "regime_10_combined_blur_burden_drift",
+      "name": "G10_S",
+      "passed": true,
+      "detail": "0.000157021 <= 0.000706 (headroom +77.8%)",
+      "value": 0.00015702137456370143,
+      "limit": 0.000706,
+      "headroom_pct": 77.76
+    },
+    {
+      "family": "regime_10_combined_blur_burden_drift",
+      "name": "G10_V",
+      "passed": false,
+      "detail": "0.224937 <= 0.18 (headroom -25.0%)",
+      "value": 0.22493738806313934,
+      "limit": 0.18,
+      "headroom_pct": -24.97
+    },
+    {
+      "family": "regime_10_combined_blur_burden_drift",
+      "name": "G10_I",
+      "passed": false,
+      "detail": "0.0687022 <= 0.0345 (headroom -99.1%)",
+      "value": 0.06870219319829526,
+      "limit": 0.0345,
+      "headroom_pct": -99.14
+    },
+    {
+      "family": "regime_10_combined_blur_burden_drift",
+      "name": "G10_B",
+      "passed": false,
+      "detail": "0.013682 <= 0.0076 (headroom -80.0%)",
+      "value": 0.013681975444298281,
+      "limit": 0.0076,
+      "headroom_pct": -80.03
+    },
+    {
+      "family": "regime_11_missingness_and_streaks",
+      "name": "G11_D",
+      "passed": true,
+      "detail": "0.00590625 <= 0.284 (headroom +97.9%)",
+      "value": 0.005906245565658505,
+      "limit": 0.284,
+      "headroom_pct": 97.92
+    },
+    {
+      "family": "regime_11_missingness_and_streaks",
+      "name": "G11_U",
+      "passed": false,
+      "detail": "0.00917243 <= 0.00553 (headroom -65.9%)",
+      "value": 0.009172428187196864,
+      "limit": 0.00553,
+      "headroom_pct": -65.87
+    },
+    {
+      "family": "regime_11_missingness_and_streaks",
+      "name": "G11_S",
+      "passed": true,
+      "detail": "0.000346339 <= 0.000706 (headroom +50.9%)",
+      "value": 0.00034633912367253655,
+      "limit": 0.000706,
+      "headroom_pct": 50.94
+    },
+    {
+      "family": "regime_11_missingness_and_streaks",
+      "name": "G11_V",
+      "passed": true,
+      "detail": "0.149384 <= 0.18 (headroom +17.0%)",
+      "value": 0.14938399020092882,
+      "limit": 0.18,
+      "headroom_pct": 17.01
+    },
+    {
+      "family": "regime_11_missingness_and_streaks",
+      "name": "G11_I",
+      "passed": false,
+      "detail": "0.0636491 <= 0.027 (headroom -135.7%)",
+      "value": 0.06364909295321544,
+      "limit": 0.027,
+      "headroom_pct": -135.74
+    },
+    {
+      "family": "regime_11_missingness_and_streaks",
+      "name": "G11_B",
+      "passed": false,
+      "detail": "0.0124274 <= 0.00471 (headroom -163.8%)",
+      "value": 0.012427376815754189,
+      "limit": 0.00471,
+      "headroom_pct": -163.85
+    },
+    {
+      "family": "regime_12_heavy_transient_mixing",
+      "name": "G12_D",
+      "passed": true,
+      "detail": "0.00696532 <= 0.284 (headroom +97.5%)",
+      "value": 0.006965320038847809,
+      "limit": 0.284,
+      "headroom_pct": 97.55
+    },
+    {
+      "family": "regime_12_heavy_transient_mixing",
+      "name": "G12_U",
+      "passed": false,
+      "detail": "0.010027 <= 0.00553 (headroom -81.3%)",
+      "value": 0.010027043670299983,
+      "limit": 0.00553,
+      "headroom_pct": -81.32
+    },
+    {
+      "family": "regime_12_heavy_transient_mixing",
+      "name": "G12_S",
+      "passed": true,
+      "detail": "0.000379381 <= 0.000706 (headroom +46.3%)",
+      "value": 0.00037938089902374484,
+      "limit": 0.000706,
+      "headroom_pct": 46.26
+    },
+    {
+      "family": "regime_12_heavy_transient_mixing",
+      "name": "G12_V",
+      "passed": true,
+      "detail": "0.16853 <= 0.18 (headroom +6.4%)",
+      "value": 0.16852999299624805,
+      "limit": 0.18,
+      "headroom_pct": 6.37
+    },
+    {
+      "family": "regime_12_heavy_transient_mixing",
+      "name": "G12_I",
+      "passed": false,
+      "detail": "0.0752851 <= 0.035 (headroom -115.1%)",
+      "value": 0.07528510879156443,
+      "limit": 0.035,
+      "headroom_pct": -115.1
+    },
+    {
+      "family": "regime_12_heavy_transient_mixing",
+      "name": "G12_B",
+      "passed": false,
+      "detail": "0.0132722 <= 0.00572 (headroom -132.0%)",
+      "value": 0.013272237375878184,
+      "limit": 0.00572,
+      "headroom_pct": -132.03
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_D",
+      "passed": true,
+      "detail": "0.0112623 <= 0.112 (headroom +89.9%)",
+      "value": 0.011262315807213576,
+      "limit": 0.112,
+      "headroom_pct": 89.94
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_U",
+      "passed": false,
+      "detail": "0.00912171 <= 0.00354 (headroom -157.7%)",
+      "value": 0.00912171435039105,
+      "limit": 0.00354,
+      "headroom_pct": -157.68
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_S",
+      "passed": true,
+      "detail": "0.000172805 <= 0.000462 (headroom +62.6%)",
+      "value": 0.00017280508546499245,
+      "limit": 0.000462,
+      "headroom_pct": 62.6
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_V",
+      "passed": false,
+      "detail": "0.149595 <= 0.0945 (headroom -58.3%)",
+      "value": 0.14959460885060913,
+      "limit": 0.0945,
+      "headroom_pct": -58.3
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_I",
+      "passed": false,
+      "detail": "0.0589898 <= 0.0254 (headroom -132.2%)",
+      "value": 0.05898975639728832,
+      "limit": 0.0254,
+      "headroom_pct": -132.24
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_B",
+      "passed": false,
+      "detail": "0.012305 <= 0.00539 (headroom -128.3%)",
+      "value": 0.012304982648023564,
+      "limit": 0.00539,
+      "headroom_pct": -128.29
+    }
+  ]
+}

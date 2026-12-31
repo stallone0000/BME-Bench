@@ -1,0 +1,3 @@
+## Interpretation
+
+The fresh sample has 19.82% headroom on pooled null effects, 21.84% on worst reversals and 22.95% on pooled reversals. The independent compound sample additionally puts pooled location in range (20.84%), with 18.80% and 20.43% on reversal and 15.02% on pooled null effects. These are measured margins. Other gates are looser, especially spurious differences. The historical author calibration in repair/A-REPORT.before.md used a different generator. Its 16.63–21.42% range across every accuracy gate does not describe the frozen Role B verifier. The repair preserves the published task and independent grader without retuning thresholds or selecting seeds for favorable margins.

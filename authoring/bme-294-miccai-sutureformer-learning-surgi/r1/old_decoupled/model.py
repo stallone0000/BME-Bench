@@ -1,0 +1,24 @@
+import torch
+from torch import nn
+from direction_map import DIRECTION_VECTORS
+
+
+class Navigator(nn.Module):
+    def encode_observation(self, images, coords, obs_mask):
+        # A compact context for the action decoder
+        return torch.stack([obs_mask.sum(1), (coords[:,0,0]*0+1)],1)
+
+    def predict_step(self, z_ctx, current_pos, guidance_pos, step_ratio):
+        delta = guidance_pos-current_pos
+        norm = delta.norm(dim=1, keepdim=True)
+        # Adjacent compass bins. Relate directional uncertainty to travel
+        # and horizon. Allow modest steering error in exchange for calibration.
+        phi = torch.atan2(delta[:,0:1],-delta[:,1:2]) * (4/torch.pi)
+        d = ((phi-torch.arange(8)+4)%8-4).abs()
+        width = ((.00032+.00023*step_ratio)/(norm+.00001)).clamp(.13,.85)
+        p = torch.special.ndtr((.5-d)/width)-torch.special.ndtr((-.5-d)/width)
+        p = .52*p+.48*(1-d).relu()
+        logits = torch.cat([p, torch.zeros_like(norm)],1).clamp_min(1e-8).log()
+        v = logits.softmax(1) @ DIRECTION_VECTORS
+        mag = (delta*v).sum(1,keepdim=True)/v.square().sum(1,keepdim=True).clamp_min(.2)
+        return logits,mag.clamp(0,.010)

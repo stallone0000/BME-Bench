@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")"/.. && pwd)
+id=${a##*/}
+t=$(dirname "$(dirname "$a")")/tasks/$id
+tag=bmebench-a-$id:r2
+name=sql-276-r2-unit-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 1' TERM INT HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=4g --memory-swap=4g -v "$t/tests:/tests:ro" -v "$a/r2/selftest.py:/unit.py:ro" "$tag" python3 /unit.py

@@ -1,4 +1,9 @@
         from scipy.ndimage import gaussian_filter
+        from threadpoolctl import threadpool_limits
+        with threadpool_limits(limits=1, user_api="blas"):
+            return self._recover(gaussian_filter)
+
+    def _recover(self, gaussian_filter):
         result = np.empty((len(self), 7))
         for blur in np.unique(self.sigma, axis=0):
             rows = np.flatnonzero((self.sigma == blur).all(1))
@@ -8,9 +13,9 @@
                 other = np.maximum(self.ct[j] - m.sum(1), 0)
                 fields = np.concatenate([m, other[:,None]], axis=1)
                 fields = gaussian_filter(fields, (0,0,*blur), mode="constant")
-                signal = self.pet[j]/self.exposure[j,None,None] - self.floor[j,None,None]
-                result[j] = separate(fields, signal, self.floor[j])
-        return np.maximum(result, .03)
+                signal = self.pet[j]/self.exposure[j,None,None]
+                result[j] = separate(fields, signal, self.floor[j], self.exposure[j])
+        return np.maximum(result, [.32, 1., .5, .65, 1.2, 1., .1])
 
 
 def move(m, y, x):
@@ -22,14 +27,9 @@ def move(m, y, x):
     return np.take_along_axis(m.reshape(n,k,-1),index,2)*good.reshape(n,1,-1)
 
 
-def separate(fields, signal, floor):
+def templates(fields):
     # Profile out seven intensities for each candidate alignment.
     n,k,h,w = fields.shape
-    y = signal.reshape(n,-1)
-    base = fields.reshape(n,k,-1)
-    padded = np.pad(signal, ((0,0),(4,4),(2,2)))
-    windows = np.lib.stride_tricks.sliding_window_view(padded,(h,w),axis=(1,2))
-    dots = base @ windows.reshape(n,45,-1).transpose(0,2,1)
     gy,gx = np.mgrid[-2:3,-2:3].reshape(2,-1)
     # The two abdominal groups can move differently. Cache cross-products
     # of translated templates. A single small Gram matrix then supports
@@ -41,11 +41,21 @@ def separate(fields, signal, floor):
     j,l = np.mgrid[:5,:5].reshape(2,-1)
     indices = np.stack([4*j,4*l+1,4*j+2,4*j+3,0*j+20,0*j+21,0*j+22],-1)
     gram = cross[:,indices[:,:,None],indices[:,None,:]].astype(float)
+    gram += np.eye(k)*.001
+    return gram, gy, gx, dy, j, l
+
+
+def register(fields, signal, cache):
+    n,k,h,w = fields.shape
+    gram, gy, gx, dy, j, l = cache
+    base = fields.reshape(n,k,-1)
+    padded = np.pad(signal, ((0,0),(4,4),(2,2)))
+    windows = np.lib.stride_tricks.sliding_window_view(padded,(h,w),axis=(1,2))
+    dots = base @ windows.reshape(n,45,-1).transpose(0,2,1)
     rhs = np.empty((n,25,25,7),dtype=float)
     for part in range(7):
         offset = dy[l] if part==1 else dy[j] if part<4 else np.zeros_like(j)
         rhs[:,:,:,part] = dots[:,part,(gy+offset[:,None]+4)*5+gx+2]
-    gram += np.eye(k)*.001
     fit = np.linalg.solve(gram,rhs.transpose(0,1,3,2)).transpose(0,1,3,2)
     energy = np.sum(fit*rhs,axis=-1)
     energy -= (np.minimum(fit,0)**2 * gram.diagonal(axis1=2,axis2=3)[:,:,None]).sum(-1)
@@ -56,13 +66,85 @@ def separate(fields, signal, floor):
     A = np.concatenate([move(fields[:,:4],r+breath,c),move(fields[:,4:],r,c)],1).astype(float)
     A[:,1:2] = move(fields[:,1:2],r+kidney,c)
     coef = fit[np.arange(n),choice//25,choice%25].clip(.03,None)
-    # Estimate conditional count variance and downweight focal contamination.
+    return A, coef
+
+
+def blocks(a):
+    return a.reshape(*a.shape[:-1],14,4,10,4).sum((-3,-1))
+
+
+def pixels(a):
+    return a.repeat(4,-2).repeat(4,-1).reshape(len(a),-1)
+
+
+def marginal(observed, expected):
+    # Median polish the block log residuals. Each axis has its own gauge.
+    z = np.log((blocks(observed)+.1)/(blocks(expected)+.1))
+    col = 0
     for _ in range(3):
-        fitted = np.einsum('nk,nkp->np',coef,A)
-        variance = fitted+floor[:,None]
-        residual = (y-fitted)/np.sqrt(variance)
-        weights = 1/(variance*(1+(residual/1.7)**2))
-        W = A*weights[:,None]
-        lhs = W @ A.transpose(0,2,1)+np.eye(k)*1e-5
-        coef = np.linalg.solve(lhs, W @ y[...,None])[...,0].clip(.03,None)
+        row = np.median(z-col, axis=2, keepdims=True)
+        col = np.median(z-row, axis=1, keepdims=True)
+    return (row-row.mean(1,keepdims=True)).clip(-1,1), (col-col.mean(2,keepdims=True)).clip(-1,1)
+
+
+def separate(fields, signal, floor, exposure):
+    n = len(fields)
+    f = floor[:,None]
+    y = signal.reshape(n,-1)
+    cache = templates(fields)
+    A, coef = register(fields, signal-floor[:,None,None],cache)
+    for _ in range(2):
+        model = np.einsum('nk,nkp->np',coef,A)+f
+        row,col = marginal(y,model)
+        gain = pixels(np.exp(row+col))
+        net = y/gain-f
+        suspect = blocks(y) < .62*blocks(model*gain)
+        net = np.where(pixels(suspect), model-f, net)
+        A, coef = register(fields, net.reshape(signal.shape).astype(np.float32),cache)
+    # Joint Fisher scoring in activity and log sensitivity. Accumulate the
+    # sparse detector part in block space instead of expanding the Jacobian.
+    count = exposure[:,None,None]
+    ix = np.arange(24)
+    constraints = np.zeros((2,24))
+    constraints[0,:14] = 1
+    constraints[1,14:] = 1
+    observed = blocks(y)
+    for step in range(4):
+        model = np.einsum('nk,nkp->np',coef,A)+f
+        gain = pixels(np.exp(row+col))
+        mean = gain*model
+        total = blocks(mean)
+        err = observed-total
+        z = err*np.sqrt(count/(total+1))
+        # Initially allow for errors in organ intensities and strip gains.
+        cold = (err < -.30*total) & (z < -4)
+        scale = (9,6,4,3)[step]
+        robust = np.where(cold,.001,1/(1+(z/scale)**2))
+        w = pixels(robust)
+        residual = w*(y-mean)
+        wa = A*(w*gain)[:,None]
+        cross = blocks(wa)
+        cross = np.concatenate([cross.sum(3),cross.sum(2)],2)
+        g = total*robust
+        info = np.zeros((n,24,24))
+        info[:,ix,ix] = np.concatenate([g.sum(2),g.sum(1)],1)+.1
+        info[:,:14,14:] = g
+        info[:,14:,:14] = g.transpose(0,2,1)
+        info += 1e5*(constraints.T@constraints)
+        lhs = np.empty((n,31,31))
+        lhs[:,:7,:7] = (wa/model[:,None]) @ A.transpose(0,2,1)+np.eye(7)*1e-5
+        lhs[:,:7,7:] = cross
+        lhs[:,7:,:7] = cross.transpose(0,2,1)
+        lhs[:,7:,7:] = info
+        grad = err*robust
+        rhs = np.concatenate([np.einsum('nkp,np->nk',A,residual/model),
+                              grad.sum(2),grad.sum(1)],1)
+        delta = np.linalg.solve(lhs,rhs[...,None])[...,0]
+        coef = (coef+delta[:,:7]).clip(.03,None)
+        row += delta[:,7:21,None].clip(-.4,.4)
+        col += delta[:,None,21:].clip(-.4,.4)
+        if step == 1:
+            corrected = y/pixels(np.exp(row+col))-f
+            corrected = np.where(pixels(cold),model-f,corrected)
+            A, coef = register(fields,corrected.reshape(signal.shape).astype(np.float32),cache)
     return coef

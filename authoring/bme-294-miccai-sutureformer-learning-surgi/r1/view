@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+import sys,json,pathlib
+for p in sorted(pathlib.Path(__file__).parent.glob('*/results.json')):
+ if len(sys.argv)>1 and p.parent.name not in sys.argv: continue
+ r=json.load(open(p))
+ s=r['summary']
+ print(p.parent.name,r['reward'],r['counts'],s.get("peak_total_mib"),s.get('max_step_px'),s.get('max_accel_px'))
+ for c in r['cases']:
+  if not c['passed'] and not c['id'].startswith(('pooled','regime.')):print(c)
+ if 'pooled' in s:
+  for name,d in [('pooled',s['pooled'])]+[(k,v['means']) for k,v in s['regimes'].items()]: print(name.ljust(17),' '.join(f'{k[:3]} {v:.5f}' for k,v in d.items()))

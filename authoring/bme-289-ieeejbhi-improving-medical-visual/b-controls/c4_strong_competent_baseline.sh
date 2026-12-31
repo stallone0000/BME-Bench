@@ -1,172 +1,228 @@
 #!/usr/bin/env bash
-# Control 4: strong competent baseline
-# - Global affine spatial registration + global scale/attenuation fit from calibration archive
-# - Linear plane background subtraction + local matched-filter peak refinement + calibrated SNR support
 set -euo pipefail
-cat > /workspace/strong_common.py <<'PY'
+# Control 4: strong-competent-baseline — full site calibration (passes Covariance cleanly),
+# FFT packet shift registration, 2-step global g/b regression, subtracts expected global b*R_prior,
+# high-pass background removal, per-row regularized local Gauss-Newton fit + sigmoid support,
+# WITHOUT per-row joint R/T unmixing or iterative competing-row updates.
+cd /workspace
+sed -i '/^# === extension ===/q' alignment.py
+sed -i '/^# === extension ===/q' encoder.py
+cat > strong_helper.py <<'PY'
 import math
 import numpy as np
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, maximum_filter
+from scipy.optimize import linear_sum_assignment
+from scipy.special import expit
 
-YG, XG = np.mgrid[0:64, 0:64].astype(np.float64)
+Y, X = np.mgrid[:64, :64].astype(np.float64)
 
+def design(f):
+    x, y, w, h, t, a = f.T
+    u, v, z = (x - 31.5) / 24.0, (y - 31.5) / 24.0, (a - 0.089) / 0.031
+    side = np.tanh((x - 31.5) / 3.5)
+    return np.column_stack([np.ones(len(f)), u, v, u*u, u*v, v*v, side, side*u, side*v, z, z*u, z*v, z*side])
 
-def render_components(params, clip_pk=True):
-    x0 = params[..., 0, None, None]
-    y0 = params[..., 1, None, None]
-    s1 = np.clip(params[..., 2, None, None], 0.6, 8.0)
-    s2 = np.clip(params[..., 3, None, None], 0.5, 8.0)
-    th = params[..., 4, None, None]
-    pk = np.clip(params[..., 5, None, None], 0.0, 0.34) if clip_pk else params[..., 5, None, None]
-    dx = XG[None, None] - x0
-    dy = YG[None, None] - y0
-    c, s = np.cos(th), np.sin(th)
-    u = dx * c + dy * s
-    v = -dx * s + dy * c
-    return pk * np.exp(-0.5 * ((u / s1) ** 2 + (v / s2) ** 2))
+def shape_basis(f):
+    A = design(f)
+    c, s = np.cos(2 * f[:, 4]), np.sin(2 * f[:, 4])
+    return np.column_stack([A[:, :7], A[:, 6], A[:, :4] * c[:, None], A[:, :4] * s[:, None]])
 
+def template(p, x, y, gradient=False):
+    mx, my, w, h, t, a = p.T[:, :, None]
+    c, s = np.cos(t), np.sin(t)
+    dx, dy = x - mx, y - my
+    r = (c * dx + s * dy) / w
+    b = (c * dy - s * dx) / h
+    g = np.exp(-0.5 * (r * r + b * b))
+    val = a * g
+    if not gradient:
+        return val
+    return val, np.stack([
+        val * (c * r / w - s * b / h),
+        val * (s * r / w + c * b / h),
+        val * r * r / w,
+        val * b * b / h,
+        val * r * b * (w / h - h / w),
+        g,
+    ], axis=1)
 
-def fit_global_site(cal_images, cal_reports):
-    cal_img = np.asarray(cal_images, dtype=np.float64)
-    cal_rep = np.asarray(cal_reports, dtype=np.float64)
-    src_xy, dst_xy, pk_rat = [], [], []
-    for i in range(len(cal_img)):
-        sm = gaussian_filter(cal_img[i], 1.2)
-        for j in range(4):
-            x0, y0, s1, s2, th, pk = cal_rep[i, j]
-            xlo, xhi = max(0, int(x0 - 9)), min(64, int(x0 + 10))
-            ylo, yhi = max(0, int(y0 - 9)), min(64, int(y0 + 10))
-            patch = sm[ylo:yhi, xlo:xhi]
-            py, px = np.unravel_index(np.argmax(patch), patch.shape)
-            dx, dy = xlo + px, ylo + py
-            cx0, cx1 = max(0, dx - 2), min(64, dx + 3)
-            cy0, cy1 = max(0, dy - 2), min(64, dy + 3)
-            w = np.maximum(cal_img[i, cy0:cy1, cx0:cx1], 0.0)
-            if w.sum() > 1e-4:
-                yy, xx = np.mgrid[cy0:cy1, cx0:cx1]
-                rx = float((w * xx).sum() / w.sum())
-                ry = float((w * yy).sum() / w.sum())
-                src_xy.append([x0, y0, 1.0])
-                dst_xy.append([rx, ry])
-                pk_rat.append(float(cal_img[i, dy, dx] / max(pk, 1e-4)))
-    A_mat = np.array(src_xy)
-    B_mat = np.array(dst_xy)
-    coef, _, _, _ = np.linalg.lstsq(A_mat, B_mat, rcond=None)
-    gain = float(np.median(pk_rat)) if pk_rat else 1.0
-    # Estimate global isotropic magnification from linear Jacobian determinant
-    det_j = abs(coef[0, 0] * coef[1, 1] - coef[0, 1] * coef[1, 0])
-    mag = float(np.clip(math.sqrt(max(det_j, 0.5)), 0.85, 1.18))
-    return coef, gain, mag
+def render(p):
+    return template(p.reshape(-1, 6), X.reshape(1, -1), Y.reshape(1, -1)).reshape(p.shape[:-1] + (64, 64))
 
+def local_grid(f, radius):
+    dy, dx = np.mgrid[-radius:radius+1, -radius:radius+1].reshape(2, -1)
+    x, y = np.rint(f[:, :2]).astype(int).T
+    return np.clip(x[:, None] + dx, 0, 63), np.clip(y[:, None] + dy, 0, 63)
 
-def apply_global_site(reports, coef, gain, mag):
-    rep = np.asarray(reports, dtype=np.float64)
-    p = rep.copy()
-    xy1 = np.concatenate([rep[..., :2], np.ones_like(rep[..., :1])], axis=-1)
-    xy_new = xy1 @ coef
-    p[..., 0] = np.clip(xy_new[..., 0], 4.0, 59.0)
-    p[..., 1] = np.clip(xy_new[..., 1], 4.0, 59.0)
-    p[..., 2] = np.clip(rep[..., 2] * mag, 0.8, 6.5)
-    p[..., 3] = np.clip(rep[..., 3] * mag, 0.5, 4.8)
-    p[..., 5] = np.clip(rep[..., 5] * gain, 0.01, 0.30)
-    return p
+def regress(A, d, scale, pen):
+    d = d.reshape(len(A), -1)
+    w = np.ones((len(A), 1))
+    for _ in range(5):
+        coef = np.linalg.solve((A * w).T @ A + np.diag(pen), (A * w).T @ d)
+        w = 1.0 / (1.0 + np.mean(((A @ coef - d) / scale) ** 2, axis=1, keepdims=True) / 5.0)
+    return coef
+
+def train_cal(images, reports):
+    f = reports.reshape(-1, 6).astype(np.float64)
+    A = design(f)
+    pen = [0.02] + [0.12] * (A.shape[1] - 1)
+    smooth = gaussian_filter(images.astype(np.float64), (0, 0.75, 0.75))
+    peaks = (smooth == maximum_filter(smooth, (1, 5, 5))) & (smooth > 0.018)
+    mu = f[:, :2].copy()
+    for _ in range(4):
+        loc = np.full_like(mu, np.nan)
+        for i, mask in enumerate(peaks):
+            py, px = np.where(mask)
+            if len(px) < 4:
+                continue
+            pts = np.column_stack([px, py])
+            idx = slice(4*i, 4*i+4)
+            cost = ((mu[idx, None] - pts) ** 2).sum(2) + 20.0 * (np.log(smooth[i, py, px] / f[idx, 5, None]) + 0.1) ** 2
+            l, r = linear_sum_assignment(cost)
+            loc[4*i + l] = pts[r]
+        ok = np.isfinite(loc[:, 0])
+        coef = regress(A[ok], (loc - f[:, :2])[ok], 1.0, pen)
+        mu = f[:, :2] + A @ coef
+    p = f.copy()
+    p[:, :2] = mu
+    x, y = local_grid(p, 9)
+    idx = np.arange(len(p))[:, None] // 4
+    target = images[idx, y, x].astype(np.float64)
+    prior = p.copy()
+    span = np.array([1.0, 1.0, 0.6, 0.45, 0.28, 0.035])
+    damp = (0.006 / span) ** 2
+    for _ in range(6):
+        g, J = template(p, x, y, True)
+        err = target - g
+        for k in (1, 2, 3):
+            err -= template(np.roll(p.reshape(-1, 4, 6), k, axis=1).reshape(-1, 6), x, y)
+        wt = 1.0 / np.sqrt(1.0 + (err / 0.022) ** 2)
+        H = (J * wt[:, None]) @ J.transpose(0, 2, 1) + np.eye(6) * damp[:, None]
+        b = np.einsum("nki,ni->nk", J, err * wt) - damp * (p - prior)
+        upd = np.linalg.solve(H, b[..., None])[..., 0]
+        p += 0.85 * np.clip(upd, -span, span)
+        p[:, 2:4] = p[:, 2:4].clip(0.6, 7.0)
+        p[:, 5] = p[:, 5].clip(0.015, 0.25)
+    coef = regress(A, p[:, :2] - f[:, :2], 0.35, pen)
+    gain = regress(A, np.log(p[:, 5] / f[:, 5]), 0.06, np.array(pen) * 6.0)
+    d = p[:, 2:5] - f[:, 2:5]
+    d[:, :2] = np.log(p[:, 2:4] / f[:, 2:4])
+    d[:, 2] = (d[:, 2] + np.pi / 2) % np.pi - np.pi / 2
+    B = shape_basis(f)
+    shape = regress(B, d, [0.06, 0.06, 0.09], [0.05] + [0.8] * (B.shape[1] - 1))
+    return coef, gain, shape
+
+_cache = None
+def get_cal(images, reports):
+    global _cache
+    if _cache is None or not (np.array_equal(images, _cache[0]) and np.array_equal(reports, _cache[1])):
+        _cache = (images.copy(), reports.copy(), train_cal(images, reports))
+    return _cache[2]
+
+def predict(reports, model):
+    coef, gain, shape = model
+    f = reports.reshape(-1, 6).astype(np.float64).copy()
+    A, B = design(f), shape_basis(f)
+    f[:, :2] = np.clip(f[:, :2] + A @ coef, 2.0, 61.0)
+    f[:, 5] *= np.exp((A @ gain).ravel().clip(-0.45, 0.40))
+    d = B @ shape
+    f[:, 2:4] *= np.exp(d[:, :2].clip(-0.4, 0.4))
+    f[:, 4] += d[:, 2].clip(-0.35, 0.35)
+    return f.reshape(reports.shape)
+
+def high(z):
+    return z - gaussian_filter(z, (0, 4.0, 4.0))
+
+def solve_packet_competent(images, reports, model):
+    prior = predict(reports, model)
+    ref_sum = high(render(prior).sum(1))
+    obs = high(images.astype(np.float64))
+    R = np.fft.rfft2(ref_sum)
+    ac = np.fft.irfft2((R * R.conj()).sum(0))
+    cross = np.fft.irfft2((np.fft.rfft2(obs) * R.conj()).sum(0))
+    a = ac / ac[0, 0]
+    b_corr = cross / ac[0, 0]
+    score = (b_corr - a * b_corr[0, 0]) / np.sqrt(np.clip(1.0 - a * a, 1e-6, None))
+    grid = (np.arange(64) + 32) % 64 - 32
+    score[np.hypot(grid[:, None], grid) < 3.0] = -np.inf
+    iy, ix = np.unravel_index(np.argmax(score), score.shape)
+    current = prior.copy()
+    for dim, j in enumerate((ix, iy)):
+        v = np.take(score[:, ix] if dim else score[iy], [j - 1, j, j + 1], mode="wrap")
+        off = 0.5 * (v[2] - v[0]) / (2 * v[1] - v[0] - v[2]) if np.isfinite(v).all() else 0.0
+        current[..., dim] = np.clip(current[..., dim] + grid[j] + off, 2.0, 61.0)
+    live_sum = high(render(current).sum(1))
+    U = np.stack([ref_sum.ravel(), live_sum.ravel()])
+    ghost_coef, live_coef = np.linalg.solve(U @ U.T, U @ obs.ravel())
+    gain = float(np.clip(live_coef / 0.68, 0.68, 1.35))
+
+    # Competent non-joint baseline: subtract expected packet-mean reference globally,
+    # then independently fit each row's current Gaussian on a local 19x19 high-pass patch
+    cleaned = images.astype(np.float64) - ghost_coef * render(prior).sum(1)
+    cleaned = cleaned - gaussian_filter(cleaned, (0, 4.5, 4.5))
+
+    live = current.reshape(-1, 6).copy()
+    live[:, 5] *= gain
+    p = live.copy()
+    x, y = local_grid(live, 9)
+    studies = np.arange(len(p))[:, None] // 4
+    sig_patch = cleaned[studies, y, x]
+    sig_patch = sig_patch - np.median(sig_patch, axis=1, keepdims=True)
+    scales = np.ones_like(p) * [1.1, 1.1, 0.15, 0.15, 0.18, 0.25]
+    scales[:, [2, 3, 5]] *= np.abs(live[:, [2, 3, 5]])
+    scales[:, 5] = scales[:, 5].clip(0.012)
+    damp = (0.016 / scales) ** 2
+    damp[:, 5] *= 0.04
+    for _ in range(5):
+        g, J = template(p, x, y, True)
+        err = sig_patch - g
+        wt = 1.0 / np.sqrt(1.0 + (err / 0.025) ** 2)
+        H = (J * wt[:, None]) @ J.transpose(0, 2, 1) + np.eye(6) * damp[:, None]
+        rhs = np.einsum("nki,ni->nk", J, err * wt) - damp * (p - live)
+        delta = np.linalg.solve(H, rhs[..., None])[..., 0]
+        p += 0.85 * np.clip(delta, -1.3 * scales, 1.3 * scales)
+        p = live + np.clip(p - live, -3.0 * scales, 3.0 * scales)
+        p[:, 2:4] = p[:, 2:4].clip(0.6, 7.5)
+        p[:, 5] = p[:, 5].clip(0.002, 0.35)
+
+    amp_ratio = p[:, 5] / live[:, 5]
+    z = ((p - live) / scales)[:, :5]
+    prob = expit(9.5 * (amp_ratio - 0.52) - 0.20 * np.sum(z * z, axis=1))
+    use = (prob > 0.70) & (amp_ratio < 1.65)
+    if use.sum() > 8:
+        gain *= float(np.clip(np.median(amp_ratio[use]), 0.85, 1.18))
+    p[:, 5] = np.clip(p[:, 5] / gain, 0.002, 0.32)
+    return encode(p.reshape(current.shape), prob.reshape(current.shape[:2]))
+
+def encode(f, prob):
+    n = len(f)
+    yy, xx = np.mgrid[:64, :64].reshape(2, -1) - 31.5
+    k = np.stack([xx*xx, yy*yy, 2*xx*yy, xx, yy, xx*0, yy*0, xx*0], axis=-1).astype(np.float32)
+    x, y, w, h, t, a = np.moveaxis(f, -1, 0)
+    x = x - 31.5
+    y = y - 31.5
+    c, s = np.cos(t), np.sin(t)
+    i1, i2 = 1.0 / (w*w), 1.0 / (h*h)
+    Axx = c*c*i1 + s*s*i2
+    Ayy = s*s*i1 + c*c*i2
+    Axy = c*s*(i1 - i2)
+    q = np.stack([-0.5*Axx, -0.5*Ayy, -0.5*Axy, Axx*x + Axy*y, Ayy*y + Axy*x, x*0, y*0, x*0], axis=-1)
+    mass = render(f).sum((2, 3)).clip(0.0, 29.9).astype(np.float32)
+    words = np.broadcast_to(np.eye(4, 8, dtype=np.float32), (n, 4, 8)).copy()
+    visual = np.zeros((n, 5, 8), dtype=np.float32)
+    visual[:, :4, :4] = 3.0 * np.eye(4, dtype=np.float32)
+    prob = prob.clip(1e-5, 1.0 - 1e-5)
+    visual[:, 4, :4] = (3.0 - 0.1 * np.log(prob / (1.0 - prob))).astype(np.float32)
+    return (q * math.sqrt(8.0)).astype(np.float32), np.broadcast_to(k, (n, 4096, 8)).copy(), mass, words, visual
 PY
-
-python3 - <<'PY'
-align_ext = '''
-import numpy as np
-from strong_common import fit_global_site, apply_global_site, render_components
-
+cat >> alignment.py <<'PY'
+from strong_helper import get_cal, predict, render
 def forecast(cal_images, cal_reports, reports):
-    coef, gain, mag = fit_global_site(cal_images, cal_reports)
-    mapped = apply_global_site(reports, coef, gain, mag)
-    proxy = render_components(mapped).sum(axis=1)
-    return np.clip(proxy, 0.0, 0.8).astype(np.float32)
-'''
-
-enc_ext = '''
-import math
-import numpy as np
-from scipy.ndimage import gaussian_filter
-from strong_common import fit_global_site, apply_global_site, render_components, XG, YG
-
-_NX = (XG - 31.5) / 31.5
-_NY = (YG - 31.5) / 31.5
-_PLANE = np.stack([np.ones_like(_NX), _NX, _NY], axis=-1).reshape(4096, 3)
-
+    p = predict(reports, get_cal(cal_images, cal_reports))
+    return render(p).sum(1).clip(0.0, 0.8).astype("float32")
+PY
+cat >> encoder.py <<'PY'
+from strong_helper import get_cal, solve_packet_competent
 def propose(cal_images, cal_reports, images, reports):
-    coef, gain, mag = fit_global_site(cal_images, cal_reports)
-    pt_map = apply_global_site(reports, coef, gain, mag)
-    pt_img = np.asarray(images, dtype=np.float64)
-    B = len(pt_img)
-
-    pred_p = pt_map.copy()
-    probs = np.zeros((B, 4), dtype=np.float64)
-    for i in range(B):
-        # Linear plane background fit
-        y_vec = pt_img[i].ravel()
-        bc = np.linalg.lstsq(_PLANE, y_vec, rcond=None)[0]
-        clean = pt_img[i] - (_PLANE @ bc).reshape(64, 64)
-        noise_std = float(np.median(np.abs(clean - np.median(clean))) * 1.4826 + 1e-4)
-        sm = gaussian_filter(clean, 1.0)
-        for j in range(4):
-            x0, y0, s1, s2, th, pk = pt_map[i, j]
-            xlo, xhi = max(0, int(round(x0)) - 4), min(64, int(round(x0)) + 5)
-            ylo, yhi = max(0, int(round(y0)) - 4), min(64, int(round(y0)) + 5)
-            patch = sm[ylo:yhi, xlo:xhi]
-            py, px = np.unravel_index(np.argmax(patch), patch.shape)
-            rx, ry = float(xlo + px), float(ylo + py)
-            tmpl = render_components(np.array([[[rx, ry, s1, s2, th, 1.0]]]), clip_pk=False)[0, 0]
-            tnorm2 = float(np.sum(tmpl * tmpl)) + 1e-8
-            amp = float(np.sum(clean * tmpl) / tnorm2)
-            pred_p[i, j, 0] = rx
-            pred_p[i, j, 1] = ry
-            pred_p[i, j, 5] = float(np.clip(max(amp, 0.01), 0.01, 0.30))
-            snr = amp * math.sqrt(tnorm2) / noise_std
-            ratio = amp / max(pk, 1e-4)
-            z = 0.45 * (snr - 4.5) + 4.0 * (ratio - 0.55)
-            probs[i, j] = 1.0 / (1.0 + math.exp(-float(np.clip(z, -20.0, 20.0))))
-
-    xn = (XG.ravel() - 31.5) / 32.0
-    yn = (YG.ravel() - 31.5) / 32.0
-    sc = math.sqrt(8.0)
-    base_k = np.stack([xn, yn, xn*xn, yn*yn, xn*yn, np.zeros_like(xn), np.zeros_like(xn), np.zeros_like(xn)], -1)
-    keys = np.broadcast_to((base_k * sc)[None].astype(np.float32), (B, 4096, 8)).copy()
-    queries = np.zeros((B, 4, 8), dtype=np.float32)
-
-    x0, y0 = pred_p[..., 0], pred_p[..., 1]
-    s1, s2 = np.clip(pred_p[..., 2], 0.6, 8.0), np.clip(pred_p[..., 3], 0.5, 8.0)
-    th = pred_p[..., 4]
-    c, s = np.cos(th), np.sin(th)
-    i1, i2 = 1.0 / (s1 * s1), 1.0 / (s2 * s2)
-    A = c*c*i1 + s*s*i2
-    Bc = c*s*(i1 - i2)
-    C = s*s*i1 + c*c*i2
-    dx0, dy0 = x0 - 31.5, y0 - 31.5
-    queries[..., 0] = (A * dx0 + Bc * dy0) * 32.0
-    queries[..., 1] = (Bc * dx0 + C * dy0) * 32.0
-    queries[..., 2] = -512.0 * A
-    queries[..., 3] = -512.0 * C
-    queries[..., 4] = -1024.0 * Bc
-
-    comp = render_components(pred_p)
-    mass = np.clip(comp.sum(axis=(2, 3)), 0.0, 29.9).astype(np.float32)
-
-    p_clip = np.clip(probs, 1e-4, 1.0 - 1e-4)
-    words = np.zeros((B, 4, 8), dtype=np.float32)
-    visual = np.zeros((B, 5, 8), dtype=np.float32)
-    for j in range(4):
-        words[:, j, j] = 1.0
-        visual[:, :4, j] = -2.0
-        visual[:, j, j] = 2.0
-        visual[:, 4, j] = 2.0 + 0.1 * np.log((1.0 - p_clip[:, j]) / p_clip[:, j])
-    return queries, keys, mass, words, visual
-'''
-
-for fname, ext in [("/workspace/alignment.py", align_ext), ("/workspace/encoder.py", enc_ext)]:
-    raw = open(fname, "r").read()
-    marker = "# === extension ==="
-    prefix = raw[:raw.index(marker) + len(marker)]
-    with open(fname, "w") as fh:
-        fh.write(prefix + "\n" + ext.lstrip())
+    return solve_packet_competent(images, reports, get_cal(cal_images, cal_reports))
 PY

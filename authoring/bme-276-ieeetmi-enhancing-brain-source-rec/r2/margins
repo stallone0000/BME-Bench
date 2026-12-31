@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+import json,sys
+from pathlib import Path
+for arg in sys.argv[1:]:
+ p=Path(__file__).parent/arg/'results.json'
+ if not p.exists(): print(arg,'pending');continue
+ x=json.loads(p.read_text())
+ print(arg, x['counts'],x['summary'].get('worker_wall_sec'))
+ cs=[c for c in x['cases'] if 'headroom_pct' in c.get('metrics',{})]
+ for i in range(0,len(cs),5):
+  print(cs[i]['family'], *(c['metrics']['headroom_pct'] for c in cs[i:i+5]))

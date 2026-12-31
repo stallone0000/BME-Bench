@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-255-neurips-from-articulated-kinematic",
+  "gate_mode": "sol62_medium_x1",
+  "round": 2,
+  "updated_utc": "2026-12-31T10:40:59+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-255-neurips-from-art-r2-a1-1798712966/bme-255-neurips-from-articulated__bXEW8ZE",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 52,
+      "verifier_summary": "    \"value\": 0.0,\n      \"threshold\": 1e-12\n    },\n    {\n      \"family\": \"F1_integrity_and_isolation\",\n      \"name\": \"peak_rss_limit\",\n      \"passed\": true,\n      \"detail\": \"peak_rss=115.2 MiB <= 3072.0 MiB\",\n      \"peak_rss_mib\": 115.18\n    },\n    {\n      \"family\": \"F1_integrity_and_isolation\",\n      \"name\": \"wall_budget_limit\",\n      \"passed\": true,\n      \"detail\": \"elapsed=215.69s <= 480.0s\",\n      \"elapsed_sec\": 215.69\n    },\n    {\n      \"family\": \"F1_integrity_and_isolation\",\n      \"name\": \"no_child_processes\",\n      \"passed\": true,\n      \"detail\": \"no child processes detected\"\n    }\n  ]\n}",
+      "command_executions": 36,
+      "reasoning_output_tokens": 5741,
+      "solve_postmortem": "Total completed items: 4 agent messages, 18 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the tracking contract and available code, then implement the offline estimator and check it with the smoke fixture.\n[msg 2] I’ll fit the trajectory and encoder calibration together. The fit will account for view-wide image shifts and use the encoder to constrain motion through optical gaps.\n[msg 3] I’ll fit the trajectory and encoder calibration together. The fit will account for view-wide image shifts and use the encoder to constrain motion through optical gaps.\n[msg 4] The smoke fixture passes. I’m now checking synthetic clips with known trajectories to see how clock alignment, jaw swaps, and optical gaps affect the recovered motion.\n[msg 5] Implemented `reconstruct` in [action_utils.py](/workspace/action_utils.py). It estimates a bounded nine-coordinate pose at every optical frame, jointly fitting encoder calibration and handling camera delays, image shifts, jaw-label swaps, and optical gaps. The supplied operators are byte-for-byte unchanged.\n\n`python3 smoke.py` passed. Local synthetic checks also passed for physical bounds, repeatability, and response to both sensors. Accuracy on \n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la; cat CONTRACT.md; rg --files'\n  [exit=0] /bin/bash -lc \"cat action_utils.py; cat smoke.py; python3 - <<'PY' import importlib.util for m in ('scipy','numba','threadpoolctl'):print(m,importlib.util.find_spec(m)) PY\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('action_utils.py') s=p.read_bytes() i=s.index(b'def reconstruct',s.index(b'# === TRACKING EXTENSION ===')) p.write_b\n  [exit=0] /bin/bash -lc \"cat > /tmp/test_tracking.py <<'PY' import time, numpy as np from action_utils import * from action_utils import _encoder_steps def make(seed, clean=False):  rng=np.r\n  [exit=0] /bin/bash -lc \"cp action_utils.py /tmp/action_v1.py python3 - <<'PY' p='action_utils.py' s=open(p).read().replace('window = min(9,','window = min(11,').replace('[.012]*3 + [.00062]\n  [exit=0] /bin/bash -lc \"cp action_utils.py /tmp/action_v2.py sed -i 's/window = min(11,/window = min(13,/; s/\\\\[.0038\\\\]\\\\*3 + \\\\[.00022\\\\]\\\\*3 + \\\\[.00026\\\\]\\\\*3/[.0012]*3 + [.000075]*3 + \n  [exit=0] /bin/bash -lc \"cp action_utils.py /tmp/action_v3.py python3 - <<'PY' p='action_utils.py' s=open(p).read().replace('def _smoothness(readout):','_SMOOTH_DIFFERENCE = np.array([1., -6\n  [exit=0] /bin/bash -lc \"cp /tmp/action_v3.py action_utils.py python3 - <<'PY' p='action_utils.py' s=open(p).read().replace('maximum_filter1d, median_filter, uniform_filter1d','maximum_filte\n  [exit=0] /bin/bash -lc \"cp action_utils.py /tmp/action_v4.py sed -i '/pose, _, _, _, _ = distal_fit/i\\\\    print(\\\"selected\\\", wrist_start-3, start-3, [(round(c), k-3) for c,k,_ in candidat\n  [exit=0] /bin/bash -lc \"cp /tmp/action_v4.py action_utils.py python3 - <<'PY' p='action_utils.py' s=open(p).read().replace('def _smoothness(readout):','def _smoothness(readout, refine):') s\n  [exit=0] /bin/bash -lc \"cp action_utils.py /tmp/action_v5.py python3 - <<'PY' p='action_utils.py' s=open(p).read().replace('        change = np.sqrt(uniform_filter1d(change**2, 7, axis=0, m\n  [exit=128] /bin/bash -lc \"cat > /tmp/check_tracking.py <<'PY' import numpy as np from action_utils import reconstruct, stereo from scipy.spatial.transform import Rotation  def valid(x, t):  a\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='action",
+      "elapsed_sec": 693.87,
+      "job_name": "bme-sol-bme-255-neurips-from-art-r2-a1-1798712966",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 2
+    }
+  ]
+}

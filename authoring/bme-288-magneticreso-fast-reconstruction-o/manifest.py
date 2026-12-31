@@ -14,9 +14,9 @@ assert all((t/p).stat().st_mode&0o111 for p in ['tests/test.sh','solution/solve.
 public=[p for p in files if p.parent==t or t/'environment' in p.parents]
 def hashes(paths):
     return ''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+str(p.relative_to(t))+'\n' for p in paths)
-(a/'PUBLIC-HANDOFF.md').write_text('''# Public handoff
+(a/'PUBLIC-HANDOFF.md').write_text('''# Round 1 public handoff
 
-The following SHA-256 manifest covers every file in the public build context and both root documents. Paths are relative to the task directory. One format-only smoke case ships with the calibration modules.
+The following SHA-256 manifest covers every file in the public build context and both root documents. Paths are relative to the task directory. One noiseless interface check ships with the calibration modules. The contract specifies a single scan-to-calibration interface, six acquisition regimes, 84 scans and 35 score ceilings. Use the contract and scanner modules for independent verification. The supplied engine and worker remain fixed.
 
 The full task tree passed a text and filename scan and manual review for paper identity, author and venue strings, publication identifiers, upstream links, personal or host identifiers, internal paths, groups and mirrors. No provenance or anonymity leaks were found. All files are plain text. There are no archives or symlinks in the task.
 

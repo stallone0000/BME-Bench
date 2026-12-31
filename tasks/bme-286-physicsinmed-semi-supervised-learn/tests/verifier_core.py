@@ -1,8 +1,8 @@
 """Independent hidden simulator and verifier for quantitative coronal PET dosimetry.
 
 Strictly derived from CONTRACT.md. Evaluates candidate data_load.py and model_load.py
-via the unmodified extract.py and training.py across 12 diverse clinical/physical sites
-(2 cohorts per site) plus interface, immutability, batch-independence, and boundary checks.
+via the unmodified extract.py and training.py across four clinical/physical sites
+(ten cohorts per site) plus interface, immutability, batch-independence, and boundary checks.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ LOG_DIR = Path("/logs/verifier")
 
 # Shipped immutable SHA-256 digests (from PUBLIC-HANDOFF.md)
 EXPECTED_IMMUTABLE_SHA256 = {
-    "extract.py": "b1764d30008a3fb0712583bbeb6c858160cc8c5deffb4d215e93d3a1cd551e53",
+    "extract.py": "8f3320f9293639b60f8b1a7d990c4a31f77f1340e89b87d69ee8313a4b0cdaf9",
     "training.py": "74cdeff2420d2f39a6afeaa52bc34ac7f06e058931fe5accc45943411771c2db",
     "smoke.py": "4c46fe594ca160f94e7d0b652cd75ecf7371a647dd4be1cd3b44edd7c198f3d5",
 }
@@ -43,22 +43,14 @@ SMALL_IDX = np.array([3, 4], dtype=int)
 ABDOMINAL_IDX = (0, 1, 2, 3)
 
 # CONTRACT.md ceilings (inclusive, float64)
-POOLED_CEILING = {
-    "bulk": 7.4,
-    "small": 20.7,
-    "tails": 9.0,
-    "repeat": 13.6,
-    "balance": 10.5,
-}
-SITE_CEILING = {
-    "bulk": 10.138,
-    "small": 28.359,
-    "tails": 14.4,
-    "repeat": 18.632,
-    "balance": 14.385,
-}
-JOINT_SITE_LIMIT = 1.28
 METRIC_KEYS = ("bulk", "small", "tails", "repeat", "balance")
+POOLED_CEILING = dict(zip(METRIC_KEYS, (7.5, 13.25, 8.48, 8.22, 8.2)))
+SITE_CEILING = {
+    "motion": dict(zip(METRIC_KEYS, (6.95, 10.4, 7.22, 6.95, 7.15))),
+    "response": dict(zip(METRIC_KEYS, (6.95, 14.55, 8.55, 8.25, 8.3))),
+    "clearance": dict(zip(METRIC_KEYS, (7.8, 12.35, 8.3, 7.78, 7.8))),
+    "compound": dict(zip(METRIC_KEYS, (8.8, 16.5, 10.35, 10.15, 9.95))),
+}
 
 # Physical constants for 7.4 GBq Lu-177 local energy deposition, 0..480 h
 LAMBDA_PHYS = float(np.log(2.0) / 159.5)  # h^-1 (T_1/2 = 6.647 days)
@@ -163,128 +155,19 @@ class SiteConfig:
     renal_scale: float
     bg_scale: float
     organ_uptake_mult: tuple[float, float, float, float, float, float]
-    # Deployment smooth tissue-dependent recovery: a * c_ref * (c/c_ref)^gamma / (1 + beta*(c/c_ref - 1))
+    # Smooth nonlinear tissue response on the deployment scanner
     dep_rec_a: tuple[float, float, float, float, float, float]
     dep_rec_gamma: tuple[float, float, float, float, float, float]
     dep_rec_beta: tuple[float, float, float, float, float, float]
     dep_bg_mult: float
 
 
+COHORTS = 10
+SUITE = 286101
+
 SITES: tuple[SiteConfig, ...] = (
     SiteConfig(
-        name="site_01_nominal",
-        family="nominal_reference",
-        seed=10101,
-        ref_exposure=(5.0, 7.5),
-        ref_sigma_r=(0.85, 1.15),
-        ref_sigma_c=(0.85, 1.15),
-        ref_floor=(0.5, 1.1),
-        ref_global_shift_p=0.45,
-        ref_resp_max=1,
-        dep_exposure=(1.4, 2.4),
-        dep_sigma_r=(1.40, 1.70),
-        dep_sigma_c=(1.35, 1.65),
-        dep_floor=(0.9, 1.7),
-        dep_global_shift_max=2,
-        dep_resp_max=1,
-        dep_resp_diff_p=0.65,
-        overlap_strength=0.35,
-        focal_rate=0.6,
-        focal_amp_range=(10.0, 22.0),
-        renal_scale=1.00,
-        bg_scale=1.00,
-        organ_uptake_mult=(1.00, 1.00, 1.00, 1.00, 1.00, 1.00),
-        dep_rec_a=(0.92, 1.08, 0.95, 0.88, 0.85, 1.05),
-        dep_rec_gamma=(0.96, 1.04, 0.97, 0.94, 0.95, 1.03),
-        dep_rec_beta=(0.01, 0.02, 0.01, 0.01, 0.02, 0.01),
-        dep_bg_mult=1.06,
-    ),
-    SiteConfig(
-        name="site_02_low_counts",
-        family="count_statistics",
-        seed=20202,
-        ref_exposure=(3.8, 5.8),
-        ref_sigma_r=(0.95, 1.20),
-        ref_sigma_c=(0.95, 1.20),
-        ref_floor=(0.7, 1.4),
-        ref_global_shift_p=0.50,
-        ref_resp_max=1,
-        dep_exposure=(0.70, 1.15),
-        dep_sigma_r=(1.35, 1.60),
-        dep_sigma_c=(1.30, 1.55),
-        dep_floor=(1.3, 2.3),
-        dep_global_shift_max=2,
-        dep_resp_max=1,
-        dep_resp_diff_p=0.65,
-        overlap_strength=0.35,
-        focal_rate=0.6,
-        focal_amp_range=(10.0, 22.0),
-        renal_scale=1.05,
-        bg_scale=1.10,
-        organ_uptake_mult=(1.05, 0.95, 1.00, 1.05, 1.08, 0.96),
-        dep_rec_a=(1.06, 0.91, 1.08, 0.92, 0.87, 0.94),
-        dep_rec_gamma=(1.03, 0.95, 1.04, 0.96, 0.94, 0.98),
-        dep_rec_beta=(0.01, 0.02, 0.01, 0.01, 0.02, 0.01),
-        dep_bg_mult=0.93,
-    ),
-    SiteConfig(
-        name="site_03_broad_anisotropic_psf",
-        family="spatial_resolution",
-        seed=30303,
-        ref_exposure=(4.8, 7.0),
-        ref_sigma_r=(0.85, 1.05),
-        ref_sigma_c=(0.85, 1.05),
-        ref_floor=(0.5, 1.1),
-        ref_global_shift_p=0.45,
-        ref_resp_max=1,
-        dep_exposure=(1.4, 2.4),
-        dep_sigma_r=(1.95, 2.35),
-        dep_sigma_c=(1.45, 1.85),
-        dep_floor=(0.8, 1.6),
-        dep_global_shift_max=2,
-        dep_resp_max=1,
-        dep_resp_diff_p=0.65,
-        overlap_strength=0.40,
-        focal_rate=0.6,
-        focal_amp_range=(10.0, 20.0),
-        renal_scale=0.95,
-        bg_scale=0.95,
-        organ_uptake_mult=(0.98, 1.04, 1.02, 1.08, 1.12, 1.00),
-        dep_rec_a=(0.94, 0.89, 1.05, 0.82, 0.78, 1.06),
-        dep_rec_gamma=(0.97, 0.96, 1.02, 0.93, 0.92, 1.03),
-        dep_rec_beta=(0.01, 0.02, 0.01, 0.02, 0.02, 0.01),
-        dep_bg_mult=1.08,
-    ),
-    SiteConfig(
-        name="site_04_heavy_overlap",
-        family="anatomical_overlap",
-        seed=40404,
-        ref_exposure=(4.8, 7.2),
-        ref_sigma_r=(0.90, 1.15),
-        ref_sigma_c=(0.90, 1.15),
-        ref_floor=(0.6, 1.2),
-        ref_global_shift_p=0.50,
-        ref_resp_max=1,
-        dep_exposure=(1.4, 2.3),
-        dep_sigma_r=(1.45, 1.80),
-        dep_sigma_c=(1.35, 1.70),
-        dep_floor=(0.9, 1.8),
-        dep_global_shift_max=2,
-        dep_resp_max=1,
-        dep_resp_diff_p=0.75,
-        overlap_strength=1.00,
-        focal_rate=0.7,
-        focal_amp_range=(10.0, 22.0),
-        renal_scale=1.00,
-        bg_scale=1.05,
-        organ_uptake_mult=(1.12, 0.94, 1.05, 0.96, 1.00, 1.02),
-        dep_rec_a=(1.12, 0.86, 0.94, 0.90, 0.95, 1.04),
-        dep_rec_gamma=(1.04, 0.94, 0.98, 0.95, 0.97, 1.02),
-        dep_rec_beta=(0.02, 0.02, 0.01, 0.01, 0.02, 0.01),
-        dep_bg_mult=0.95,
-    ),
-    SiteConfig(
-        name="site_05_strong_respiration",
+        name="motion",
         family="respiratory_motion",
         seed=50505,
         ref_exposure=(4.5, 6.8),
@@ -312,35 +195,7 @@ SITES: tuple[SiteConfig, ...] = (
         dep_bg_mult=1.05,
     ),
     SiteConfig(
-        name="site_06_heavy_focal",
-        family="focal_contamination",
-        seed=60606,
-        ref_exposure=(4.8, 7.2),
-        ref_sigma_r=(0.90, 1.10),
-        ref_sigma_c=(0.90, 1.10),
-        ref_floor=(0.5, 1.1),
-        ref_global_shift_p=0.50,
-        ref_resp_max=1,
-        dep_exposure=(1.4, 2.4),
-        dep_sigma_r=(1.40, 1.75),
-        dep_sigma_c=(1.30, 1.65),
-        dep_floor=(0.9, 1.7),
-        dep_global_shift_max=2,
-        dep_resp_max=2,
-        dep_resp_diff_p=0.75,
-        overlap_strength=0.50,
-        focal_rate=1.8,
-        focal_amp_range=(18.0, 42.0),
-        renal_scale=1.02,
-        bg_scale=1.00,
-        organ_uptake_mult=(0.95, 1.02, 1.04, 0.96, 1.00, 1.05),
-        dep_rec_a=(1.05, 0.92, 1.06, 0.88, 0.93, 1.08),
-        dep_rec_gamma=(1.03, 0.96, 1.02, 0.94, 0.96, 1.04),
-        dep_rec_beta=(0.01, 0.02, 0.01, 0.02, 0.02, 0.01),
-        dep_bg_mult=0.94,
-    ),
-    SiteConfig(
-        name="site_07_nonlinear_calibration",
+        name="response",
         family="calibration_recovery",
         seed=70707,
         ref_exposure=(4.8, 7.2),
@@ -368,7 +223,7 @@ SITES: tuple[SiteConfig, ...] = (
         dep_bg_mult=1.20,
     ),
     SiteConfig(
-        name="site_08_renal_physiology",
+        name="clearance",
         family="physiology_kinetics",
         seed=80808,
         ref_exposure=(4.6, 7.0),
@@ -396,91 +251,7 @@ SITES: tuple[SiteConfig, ...] = (
         dep_bg_mult=0.86,
     ),
     SiteConfig(
-        name="site_09_high_floor_bg",
-        family="background_floor",
-        seed=90909,
-        ref_exposure=(4.2, 6.4),
-        ref_sigma_r=(0.95, 1.15),
-        ref_sigma_c=(0.95, 1.15),
-        ref_floor=(1.2, 2.4),
-        ref_global_shift_p=0.50,
-        ref_resp_max=1,
-        dep_exposure=(1.1, 1.9),
-        dep_sigma_r=(1.45, 1.80),
-        dep_sigma_c=(1.40, 1.75),
-        dep_floor=(3.0, 5.5),
-        dep_global_shift_max=2,
-        dep_resp_max=1,
-        dep_resp_diff_p=0.70,
-        overlap_strength=0.45,
-        focal_rate=0.7,
-        focal_amp_range=(11.0, 24.0),
-        renal_scale=1.15,
-        bg_scale=1.55,
-        organ_uptake_mult=(0.92, 0.95, 0.96, 1.04, 1.06, 1.08),
-        dep_rec_a=(1.08, 0.90, 1.05, 0.91, 0.86, 0.93),
-        dep_rec_gamma=(1.04, 0.95, 1.03, 0.94, 0.93, 0.97),
-        dep_rec_beta=(0.01, 0.02, 0.01, 0.02, 0.02, 0.01),
-        dep_bg_mult=1.18,
-    ),
-    SiteConfig(
-        name="site_10_motion_and_overlap",
-        family="coupled_motion_overlap",
-        seed=101010,
-        ref_exposure=(4.6, 7.0),
-        ref_sigma_r=(0.90, 1.10),
-        ref_sigma_c=(0.90, 1.10),
-        ref_floor=(0.6, 1.2),
-        ref_global_shift_p=0.60,
-        ref_resp_max=2,
-        dep_exposure=(1.3, 2.2),
-        dep_sigma_r=(1.50, 1.85),
-        dep_sigma_c=(1.35, 1.70),
-        dep_floor=(1.0, 1.9),
-        dep_global_shift_max=2,
-        dep_resp_max=2,
-        dep_resp_diff_p=0.90,
-        overlap_strength=0.95,
-        focal_rate=0.9,
-        focal_amp_range=(12.0, 26.0),
-        renal_scale=0.92,
-        bg_scale=1.08,
-        organ_uptake_mult=(1.08, 0.98, 1.00, 1.02, 1.02, 0.98),
-        dep_rec_a=(0.87, 1.14, 1.06, 0.89, 0.91, 1.07),
-        dep_rec_gamma=(0.94, 1.05, 1.03, 0.95, 0.95, 1.04),
-        dep_rec_beta=(0.02, 0.02, 0.01, 0.02, 0.02, 0.01),
-        dep_bg_mult=0.92,
-    ),
-    SiteConfig(
-        name="site_11_blur_and_focal",
-        family="coupled_blur_focal",
-        seed=111111,
-        ref_exposure=(4.6, 6.8),
-        ref_sigma_r=(0.90, 1.10),
-        ref_sigma_c=(0.90, 1.10),
-        ref_floor=(0.6, 1.2),
-        ref_global_shift_p=0.55,
-        ref_resp_max=1,
-        dep_exposure=(1.3, 2.2),
-        dep_sigma_r=(1.85, 2.25),
-        dep_sigma_c=(1.55, 1.90),
-        dep_floor=(1.0, 2.0),
-        dep_global_shift_max=2,
-        dep_resp_max=2,
-        dep_resp_diff_p=0.75,
-        overlap_strength=0.55,
-        focal_rate=1.6,
-        focal_amp_range=(16.0, 36.0),
-        renal_scale=1.04,
-        bg_scale=1.02,
-        organ_uptake_mult=(1.00, 1.02, 0.98, 1.06, 1.10, 1.02),
-        dep_rec_a=(1.10, 0.88, 0.92, 0.84, 0.82, 1.10),
-        dep_rec_gamma=(1.05, 0.94, 0.96, 0.93, 0.92, 1.05),
-        dep_rec_beta=(0.02, 0.02, 0.01, 0.02, 0.03, 0.01),
-        dep_bg_mult=1.10,
-    ),
-    SiteConfig(
-        name="site_12_multistress",
+        name="compound",
         family="coupled_multistress",
         seed=121212,
         ref_exposure=(4.2, 6.4),
@@ -508,6 +279,32 @@ SITES: tuple[SiteConfig, ...] = (
         dep_bg_mult=1.14,
     ),
 )
+
+# Log-sensitivity noise by module row and column, probability of a
+# transient partial loss in any one electronics block.
+ELECTRONICS = {
+    'motion': (.23, .12, .022),
+    'response': (.11, .23, .030),
+    'clearance': (.17, .17, .045),
+    'compound': (.19, .19, .032),
+}
+
+
+def sensitivity(rng, cfg, protocol):
+    sr, sc, dropout = ELECTRONICS[cfg.name]
+    # Different operating point even on a repeat of the same patient.
+    scale = rng.uniform(.7, 1.25) * (1 if protocol == "dep" else .62)
+
+    def strip(size, sd):
+        z = rng.normal(0, scale * sd, size)
+        z[rng.integers(size)] -= rng.uniform(0, .45) * scale
+        z = z.clip(-.65, .48)
+        return np.exp(z - z.mean())
+
+    gain = np.outer(strip(14, sr), strip(10, sc))
+    cold = rng.random(gain.shape) < dropout * scale
+    gain[cold] *= rng.uniform(.22, .58, cold.sum())
+    return gain.repeat(4, axis=0).repeat(4, axis=1)
 
 
 def _generate_subject_anatomy(
@@ -842,7 +639,10 @@ def _acquire_view(
 
     # Exact separable discrete Gaussian blur (zero-padded, no edge renorm)
     blurred = blur_separable(signal, sigma_r, sigma_c)
-    lam = np.maximum(0.0, exposure * (blurred + floor))
+    # High true/random coincidence rates with spatially unstable sensitivity.
+    exposure *= 2.1 if protocol == "ref" else 2.5
+    floor *= 4 if protocol == "ref" else 3
+    lam = exposure * sensitivity(rng, cfg, protocol) * (blurred + floor)
     pet = rng.poisson(lam).astype(np.float32)
 
     return pet, exposure, np.array([sigma_r, sigma_c], dtype=np.float32), floor
@@ -854,7 +654,7 @@ def generate_cohort(cfg: SiteConfig, cohort_idx: int) -> dict[str, Any]:
     Partitioned into 4 chunks of 100 views where each chunk contains at most one view
     per subject, shuffled within each chunk.
     """
-    rng = np.random.default_rng(cfg.seed * 100 + cohort_idx * 17 + 7)
+    rng = np.random.default_rng([SUITE, cfg.seed, cohort_idx])
 
     n_lab = 48
     n_unlab = 48
@@ -992,8 +792,8 @@ def compute_cohort_metrics(pred: np.ndarray, y_true: np.ndarray) -> dict[str, fl
         order = np.argsort(y_true[:, k], kind="mergesort")
         low_q = order[:20]
         high_q = order[-20:]
-        h_vals.append(np.maximum(-e[high_q, :, k], 0.0))
-        c_vals.append(np.maximum(e[low_q, :, k], 0.0))
+        h_vals.append(np.maximum(-e[high_q, :, k], 0.5 * e[high_q, :, k]))
+        c_vals.append(np.maximum(e[low_q, :, k], -0.5 * e[low_q, :, k]))
     h_mean = float(100.0 * np.mean(np.stack(h_vals, axis=0)))
     c_mean = float(100.0 * np.mean(np.stack(c_vals, axis=0)))
     tails = float((2.0 * h_mean + c_mean) / 3.0)
@@ -1121,7 +921,7 @@ def check_interface_probes(tmp_dir: Path) -> tuple[list[dict[str, Any]], int | N
     cases = []
     # Generate two different sites' batches for cross-batch independence & boundary tests
     c0 = generate_cohort(SITES[0], cohort_idx=99)
-    c6 = generate_cohort(SITES[6], cohort_idx=99)
+    c6 = generate_cohort(SITES[3], cohort_idx=99)
 
     probe_script = r"""
 import json, sys
@@ -1288,7 +1088,6 @@ def evaluate_all() -> dict[str, Any]:
     integrity_ok = all(c["passed"] for c in integrity_cases)
 
     site_metrics: dict[str, dict[str, float]] = {}
-    site_joint: dict[str, float] = {}
     pooled_metrics: dict[str, float] = {}
     extract_total_sec = 0.0
     train_total_sec = 0.0
@@ -1307,10 +1106,12 @@ def evaluate_all() -> dict[str, Any]:
             abort_reason = "integrity checks failed"
 
         if integrity_ok and probes_ok:
-            # Import unmodified /workspace/training.py once
-            sys.path.insert(0, str(WORKSPACE))
+            # Keep the workspace off the trusted interpreter's module search path.
+            import importlib.util
             import torch
-            import training as fixed_training
+            spec = importlib.util.spec_from_file_location("fixed_training", WORKSPACE / "training.py")
+            fixed_training = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(fixed_training)
 
             probe_idx = np.arange(400)[::17][::-1]  # exact 24 indices in extract.py
 
@@ -1319,11 +1120,11 @@ def evaluate_all() -> dict[str, Any]:
                 site_failed_hard = False
                 hard_fail_msg = ""
 
-                for coh in range(2):
+                for coh in range(COHORTS):
                     cohort = generate_cohort(cfg, cohort_idx=coh)
                     tag = f"s{site_idx:02d}_c{coh}"
                     elapsed = time.monotonic() - t_start
-                    rem = max(10.0, 560.0 - elapsed)
+                    rem = max(0.01, 540.0 - elapsed)
                     out, err, dt_ext = run_extract_subprocess(
                         cohort["batch"], tmp_dir, tag, timeout_sec=min(120.0, rem)
                     )
@@ -1417,40 +1218,24 @@ def evaluate_all() -> dict[str, Any]:
                         break
                     continue
 
-                # Aggregate site metrics = mean of its 2 cohort values
+                # Aggregate site metrics = mean of all cohort values
                 s_met = {
-                    m: float(0.5 * (cohort_results[0][m] + cohort_results[1][m]))
+                    m: float(np.mean([c[m] for c in cohort_results]))
                     for m in METRIC_KEYS
                 }
                 site_metrics[cfg.name] = s_met
-                joint = float(
-                    np.sqrt(np.mean([(s_met[m] / POOLED_CEILING[m]) ** 2 for m in METRIC_KEYS]))
-                )
-                site_joint[cfg.name] = joint
-
                 for m in METRIC_KEYS:
-                    ok = s_met[m] <= SITE_CEILING[m]
+                    ok = s_met[m] <= SITE_CEILING[cfg.name][m]
                     cases.append(
                         {
                             "name": f"{cfg.name}_{m}",
                             "family": cfg.family,
                             "passed": bool(ok),
                             "value": s_met[m],
-                            "ceiling": SITE_CEILING[m],
-                            "detail": f"{s_met[m]:.4f} <= {SITE_CEILING[m]}",
+                            "ceiling": SITE_CEILING[cfg.name][m],
+                            "detail": f"{s_met[m]:.4f} <= {SITE_CEILING[cfg.name][m]}",
                         }
                     )
-                cases.append(
-                    {
-                        "name": f"{cfg.name}_joint",
-                        "family": cfg.family,
-                        "passed": bool(joint <= JOINT_SITE_LIMIT),
-                        "value": joint,
-                        "ceiling": JOINT_SITE_LIMIT,
-                        "detail": f"{joint:.4f} <= {JOINT_SITE_LIMIT}",
-                    }
-                )
-
             if len(site_metrics) == len(SITES):
                 for m in METRIC_KEYS:
                     val = float(np.mean([site_metrics[cfg.name][m] for cfg in SITES]))
@@ -1479,29 +1264,29 @@ def evaluate_all() -> dict[str, Any]:
                         }
                     )
 
-    # Resource checks: total wall time <= 600s and peak RSS <= 3 GiB
+    # Charge the sum of grader and largest child high-water marks.
     total_sec = time.monotonic() - t_start
     rss_self_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     rss_child_kb = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-    peak_mib = float(max(rss_self_kb, rss_child_kb) / 1024.0)
+    peak_mib = float((rss_self_kb + rss_child_kb) / 1024.0)
     cases.append(
         {
             "name": "runtime_budget",
             "family": "resources",
-            "passed": bool(total_sec <= 600.0),
+            "passed": bool(total_sec <= 540.0),
             "value": total_sec,
-            "ceiling": 600.0,
-            "detail": f"{total_sec:.2f}s <= 600.0s",
+            "ceiling": 540.0,
+            "detail": f"{total_sec:.2f}s <= 540.0s",
         }
     )
     cases.append(
         {
             "name": "memory_budget",
             "family": "resources",
-            "passed": bool(peak_mib <= 3072.0),
+            "passed": bool(peak_mib <= 1856.0),
             "value": peak_mib,
-            "ceiling": 3072.0,
-            "detail": f"{peak_mib:.1f} MiB <= 3072.0 MiB",
+            "ceiling": 1856.0,
+            "detail": f"{peak_mib:.1f} MiB <= 1856.0 MiB",
         }
     )
 
@@ -1527,7 +1312,7 @@ def evaluate_all() -> dict[str, Any]:
         "families": families,
         "pooled": pooled_metrics,
         "sites": site_metrics,
-        "site_joint": site_joint,
+        "suite": SUITE,
         "timing": {
             "total_sec": round(total_sec, 3),
             "extract_sec": round(extract_total_sec, 3),

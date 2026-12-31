@@ -4,7 +4,7 @@
 
 Edit `models/lku2d.py` in place. Supply the no-argument PyTorch module `FeatureBank` with `forward(self, scan)`. You may change its architecture and add helpers in `models/`. The verifier checks that this file changed and the supplied Python files under `solver/` are byte-identical. It imports your module from the workspace in a separate process. Only the returned feature values reach the registration engine. There is no displacement-file entry point.
 
-The worker creates a fresh `FeatureBank().eval()` for each pair and calls it once under `torch.no_grad()`. Python, NumPy and PyTorch start with seed zero in the worker. Use deterministic CPU computations independent of call order, no cross-pair state, external data, network access, test inspection or changes to the runtime or evaluator. Work within two CPU cores, 3 GiB combined memory and 480 seconds for all feature extraction including imports and transfer to disk. Total verifier timeout is 600 seconds. No speed bonus.
+The worker creates a fresh `FeatureBank().eval()` for each pair and calls it once under `torch.no_grad()`. The worker resets Python, NumPy and PyTorch seeds to zero before each pair. On a repeat in a different order each feature tensor must keep its shape and agree within an absolute tolerance of 1e-5 per element. Use deterministic CPU computations independent of call order, no cross-pair state, external data, network access, test inspection or changes to the runtime or evaluator. Work within two CPU cores, 3 GiB combined memory and 480 seconds for all feature extraction including imports and transfer to disk. Total verifier timeout is 600 seconds. No speed bonus.
 
 ## Acquisition
 
@@ -37,11 +37,11 @@ There are 12 hidden acquisition regimes of six pairs each. For each pair evaluat
 
 | Loss | Per-pair definition | Pooled limit | Each regime limit |
 |---|---|---:|---:|
-| Wall error, mm | 1.4 times mean norm of U − u over M | 0.229 | 0.279 |
-| Area change error | Mean absolute difference between det J(U) and det J(u) over I | 0.0265 | 0.0307 |
-| Strain error | Mean Frobenius norm of E(U) − E(u) over I | 0.044 | 0.049 |
-| Tag mismatch | Mean of 2 abs(sin((θⱼ(p+U) − θⱼ(q(p)))/2)) over both directions and all pixels in M excluding W | 0.083 | 0.090 |
-| Roughness, pixels | Mean over I of the norm of the sum of U at the four axial neighbors minus 4U at the center | 0.0375 | 0.0435 |
+| Wall error, mm | 1.4 times mean norm of U − u over M | 0.0947 | 0.178 |
+| Area change error | Mean absolute difference between det J(U) and det J(u) over I | 0.01486 | 0.02055 |
+| Strain error | Mean Frobenius norm of E(U) − E(u) over I | 0.0185 | 0.0262 |
+| Tag mismatch | Mean of 2 abs(sin((θⱼ(p+U) − θⱼ(q(p)))/2)) over both directions and all pixels in M excluding W | 0.0425 | 0.081 |
+| Roughness, pixels | Mean over I of the norm of the sum of U at the four axial neighbors minus 4U at the center | 0.0188 | 0.0256 |
 
 Tag mismatch uses the continuous noise-free phase fields, extended without coordinate clipping. Each regime score is the arithmetic mean of its six per-pair losses. Pooled scores are arithmetic means of the 12 regime scores. All limits are inclusive and applied before any display rounding. There is no ranking or tie-breaking.
 

@@ -9,7 +9,7 @@ In both `main.py` and `transforms/fem.py`, edit only the region below the line `
 1. `main.background(data)` returns an (N,3) float64 array of additive scanner offsets at all nodes.
 2. `transforms.fem.reconstruct(data, corrected)` returns an (N,3) float64 array of physical velocities in scanner coordinates, m/s, including the wall, in input order. The supplied `corrected` is exactly `data.measure - background(data)[:,None,:]`. NaNs persist and nothing is wrapped again. Both functions see the same unmodified data.
 
-All returned arrays must be finite NumPy arrays. The fixed pipeline returns the tuple (velocity, C, M, T) with the three diagnostics defined below. Their values must agree with independent evaluation on the returned velocity to absolute tolerance 1e-8 plus 1e-9 times the absolute independent value per component. Treat inputs as read-only. Do not patch the pipeline, access tests, use external files or processes, write to stdout, or depend on case order. Return the same velocity from the two stages called directly and from estimate, including on repeated calls in different orders. Maximum absolute component difference must be ≤ 1e-12. The corrected array may be read-only. The runner imports the modules in one fresh, unprivileged Python 3 process with /workspace on the import path, bytecode disabled and one BLAS thread. Use the installed packages offline on CPU. Make results deterministic. Budget for 576 scored cases, three additional direct stage checks, four repeat calls and scoring together is 580 seconds inside a 600 second verifier. Peak process RSS must be ≤ 3 GiB. A crash, timeout or interface failure earns zero. Run `python3 -B smoke.py` from /workspace for a small interface check.
+All returned arrays must be finite NumPy arrays. The fixed pipeline returns the tuple (velocity, C, M, T) with the three diagnostics defined below. Their values must agree with independent evaluation on the returned velocity to absolute tolerance 1e-8 plus 1e-9 times the absolute independent value per component. Treat inputs as read-only. Do not patch the pipeline, access tests, use external files or processes, write to stdout, or depend on case order. Return the same velocity from the two stages called directly and from estimate, including on repeated calls in different orders. Maximum absolute component difference must be ≤ 1e-12. The corrected array may be read-only. The runner imports the modules in one fresh, unprivileged Python 3 process with /workspace on the import path, bytecode disabled and one BLAS thread. Use the installed packages offline on CPU. Make results deterministic. Budget for 864 scored cases, three additional direct stage checks, four repeat calls and scoring together is 580 seconds inside a 600 second verifier. Peak process RSS must be ≤ 3 GiB. A crash, timeout or interface failure earns zero. Run `python3 -B smoke.py` from /workspace for a small interface check.
 
 ## Coordinates and inputs
 
@@ -55,7 +55,7 @@ The normalized voxel signal is a coherent sum of stationary and moving contribut
 
 Arg uses the principal branch [−π,π). Component noises ε_real and ε_imag are independent centered Gaussians with standard deviation sigma[i]. Inliers have φ = 0. Up to 15% of interior vectors per channel before masking can have arbitrary component phase errors. A corrupted vector can retain plausible magnitude. Each observed vector has all three components in both arrays. A missing vector has all three entries NaN in both arrays. Neither channel observes wall nodes. There are random missing vectors and contiguous gaps, including points with neither observation. Each scored case has at least one such interior point.
 
-For scored cases venc lies in [0.30,0.46], high in [0.85,1.10], gain in [0.30,0.95] and sigma in [0.10,0.21]. The higher-range channel is sparser on average. Measurements wrap in scanner axes. The provided corrected array subtracts your estimate of B in velocity units without changing the stored magnitudes. It need not lie in the principal interval. The target and background are unwrapped. The smoke fixture exercises only shapes and finite outputs and need not follow the scored ranges.
+For scored cases venc lies in [0.30,0.47], high in [0.85,1.10], gain in [0.30,0.95] and sigma in [0.10,0.21]. The higher-range channel is sparser on average. Measurements wrap in scanner axes. The provided corrected array subtracts your estimate of B in velocity units without changing the stored magnitudes. It need not lie in the principal interval. The target and background are unwrapped. The smoke fixture exercises only shapes and finite outputs and need not follow the scored ranges.
 
 ## Physical checks and errors
 
@@ -84,14 +84,14 @@ Let v denote hidden clean velocity, e = u − v, w = e @ axes, R_i = radius[sect
     Momentum    = mean_i (norm(ΔM_i) R_i / (1060 U_i²))
     Blind       = sqrt(mean_{i in G} norm(e_i)² / U_i²)
 
-G contains exactly the non-wall nodes missing both channels. For Secondary and Blind the division by U_i² is inside the mean. Each hidden regime uses its own arithmetic mean over 96 independent instances. The pooled value is the arithmetic mean over all 576 cases. Regime IDs label evaluation groups only. Every error must be at or below its column limit in **every** row, along with all physical and interface checks, for reward 1.0. Otherwise reward is 0.0.
+G contains exactly the non-wall nodes missing both channels. For Secondary and Blind the division by U_i² is inside the mean. Each hidden regime uses its own arithmetic mean over 144 independent instances. The pooled value is the arithmetic mean over all 864 cases. Regime IDs label evaluation groups only. Every error must be at or below its column limit in **every** row, along with all physical and interface checks, for reward 1.0. Otherwise reward is 0.0.
 
 | Group | Field | Secondary | Wall | Continuity | Momentum | Blind |
 |---|---:|---:|---:|---:|---:|---:|
-| R01 | 0.016041 | 0.011221 | 0.017703 | 0.004408 | 0.005937 | 0.022106 |
-| R02 | 0.017339 | 0.011831 | 0.020265 | 0.004561 | 0.006126 | 0.022988 |
-| R03 | 0.014228 | 0.010447 | 0.015355 | 0.004998 | 0.006010 | 0.020738 |
-| R04 | 0.017778 | 0.012845 | 0.019796 | 0.004715 | 0.007010 | 0.024699 |
-| R05 | 0.017454 | 0.011863 | 0.019919 | 0.004563 | 0.006169 | 0.023535 |
-| R06 | 0.019491 | 0.013775 | 0.022863 | 0.005176 | 0.007398 | 0.025911 |
-| Pooled | 0.017055 | 0.011997 | 0.019317 | 0.004737 | 0.006442 | 0.023330 |
+| R01 | 0.015926 | 0.011133 | 0.017691 | 0.004366 | 0.005856 | 0.021794 |
+| R02 | 0.017340 | 0.011840 | 0.020200 | 0.004583 | 0.006116 | 0.022964 |
+| R03 | 0.013998 | 0.010245 | 0.015242 | 0.004789 | 0.005888 | 0.020093 |
+| R04 | 0.017764 | 0.012814 | 0.019829 | 0.004716 | 0.006971 | 0.024572 |
+| R05 | 0.017298 | 0.011784 | 0.019744 | 0.004566 | 0.006145 | 0.023162 |
+| R06 | 0.019589 | 0.013759 | 0.022858 | 0.005117 | 0.007331 | 0.026280 |
+| Pooled | 0.016986 | 0.011929 | 0.019261 | 0.004701 | 0.006385 | 0.023144 |

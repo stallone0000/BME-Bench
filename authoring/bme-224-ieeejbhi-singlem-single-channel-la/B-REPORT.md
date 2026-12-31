@@ -1,79 +1,100 @@
-# Role B Blind Independent Verifier & Discrimination Report (Round 1)
+# BME-Bench v1.0 — Role B Independent Verification Report (Round 2)
 
-- **Task ID**: `bme-224-ieeejbhi-singlem-single-channel-la` (`T01_BSP`, stack: `neuro-signal`)
+- **Task ID**: `bme-224-ieeejbhi-singlem-single-channel-la`
+- **Theme / Stack**: `T01_BSP` / `neuro-signal`
+- **Base Image**: `bmebench-base-neuro-signal:arm64` (default `root` user preserved, NVIDIA GB10 GPU template intact)
 - **Status**: `ready_for_c`
-- **Harbor 0.28.0 Native Baselines**: `oracle = 1.0` (`66/66` cases, `0` exceptions, `94.86 s` verify time vs `600.0 s` timeout = `6.32x`), `nop = 0.0` (`6/7` cases, `0` exceptions)
-- **Wrong Controls Failed**: `10 / 10` (`reward = 0.0`, including Round-0 archived winning strategy exact & budget-trimmed, standalone bypass, decoupled static LP95, strong competent discrete-offset + LP95 + Adam, naive-median + Gauss-Newton, and 3 stopband-fault-aware partial ablations)
 
 ---
 
-## 1. Pre-Check & Authenticity Audit (Blind)
+## 1. Pre-Check: Blind Independence, Anonymity & Authenticity Audit
 
-Before reading `solution/` or any Round-0 verifier code, all agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) were audited:
-1. **SHA-256 Integrity**: All 10 agent-visible files matched `PUBLIC-HANDOFF.md` byte-for-byte.
-2. **Day-1 Anonymity & Zero Provenance Leaks**: Full regex scan across `instruction.md`, `task.toml`, `environment/**`, and the newly authored `tests/**` returned zero paper titles, authors, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs. The required MIT organizational notice in `LICENSE` remains intact.
-3. **Container & GPU Hygiene**: `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64`, pins 2 CPU threads (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), preserves default `root` user for Harbor 0.28.0 Codex auth injection, and `docker-compose.yaml` reserves 1 NVIDIA GB10 GPU.
-4. **Real-BME-Systems Authenticity**: Authentic single-channel scalp EEG telemetry systems problem coupling a real pretrained 12-layer CNN+Transformer EEG foundation encoder (`weights.bin`, 13.09 MB raw float32) across two staggered receiver analysis grids (375 ms / 48 samples apart), unlabeled intermittent piecewise-constant digital acquisition offsets (`±16, ±32, ±48 µV`, 0–6 disjoint runs of 1–24 samples separated by `>= 28` clean guard samples), a strict 164-slot DCT-II int16 wire format (`|y| <= 100 µV`), and six coupled distortion criteria (`W, H, L, T, R0, R48`) across 6 clinical/physical EEG regimes under a `2B..448B` forward-view budget.
-5. **Contract Clarity**: `CONTRACT.md` is unambiguous and internally consistent across observation model, receiver semantics, forward-view accounting, wire format, distortion definitions, and per-regime limits.
+1. **Strict Blindness**: All hidden verifier components (`tests/workload.py`, `tests/candidate_driver.py`, `tests/verify.py`, `tests/test.sh`) were designed, implemented, and frozen strictly from `instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md` without reading `solution/` or prior Round 1 tests.
+2. **SHA-256 & Day-1 Anonymity Audit**:
+   - All 10 public files matched `PUBLIC-HANDOFF.md` SHA-256 digests byte-for-byte.
+   - Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs found in `instruction.md`, `task.toml`, `environment/**`, or `tests/**`.
+   - `environment/weights.bin` (13,086,916 bytes) is a clean raw float32 weight dump with no embedded pickle/archive metadata.
+   - `environment/LICENSE` retains only the required MIT organizational copyright notice.
+3. **Real-BME-Systems Authenticity & Contract Audit**:
+   - Authentic coupled biomedical systems problem running on a real frozen upstream CUDA single-channel EEG foundation encoder (`EEGEncoder`: `BandFeat` CNN + `SlidingWindow` + 4-layer `Embedding` Transformer + 12-layer `TransformerEncoder` + `DimRedLayer`).
+   - Couples unmarked cascaded digital front-end acquisition faults (0–6 disjoint quantized register offset runs of 1–24 samples in `{±16, ±32, ±48}` µV with ≥28-sample zero guards + 4-page interleaved sample lane complementary gain errors `g[p] ∈ {−2/16, −1/16, 0, +1/16, +2/16}` including cross-page offset runs and lane swaps) with 164-sparse orthonormal DCT-II telemetry coding (`int16/128`, `|y| ≤ 100` µV) simultaneously preserving physical waveform (`W`), 13–50 Hz band (`H`), 0–13 Hz band (`L`), local 32-sample transient morphology (`T`), and worst-polarity (`±1`) neural representations across two 375 ms-shifted client grids (`R0`, `R48`) within a `[2B, 448B]` forward-view budget.
+   - `CONTRACT.md` has zero contradictions, ambiguities, or undocumented tie-breaks.
 
 ---
 
 ## 2. Independent Hidden Verifier Architecture (`tests/`)
 
-The blind independent verifier in `tasks/bme-224-ieeejbhi-singlem-single-channel-la/tests/` consists of four clean files (`test.sh`, `grade.py`, `runner.py`, `workload.py`):
-- **Process Isolation**: `grade.py` validates immutable file prefixes and unchanged shipped files in `/workspace`, copies ONLY candidate `model.py`, candidate `adapter.py`, and pristine `weights.bin` into an ephemeral `mktemp` workdir, and executes the candidate in a dedicated subprocess (`runner.py`, timeout `480 s`, `trap cleanup EXIT`). Scoring runs exclusively in the untainted parent process using a self-contained pristine CUDA reference encoder loaded directly from `weights.bin`.
-- **Anti-Bypass & State Accounting**: `runner.py` attaches forward hooks to `adapter.model`, `adapter.model.cnn`, and `adapter.model.TransformerEncoder`, wraps `EEGEncoder.receive` to count CUDA float32 rows routed through the supplied model, guards `EEGEncoder.__init__` / `BandFeat.forward` / `TransformerEncoder.forward` against shadow-model instantiation, checks input non-mutation on every call, verifies bit-exact parameter invariance, eval mode, frozen weights, `mask_prob == 0.0`, deterministic PyTorch settings, and enforces `ru_maxrss <= 3 GiB` and `torch.cuda.max_memory_reserved() <= 2 GiB`.
-- **11 Distinct Hidden Verification Families (66 Total Mandatory Cases)**:
-  1. `static_integrity_and_contract` (6 cases): Byte-exact immutable prefixes for `model.py` (12,357 B) and `adapter.py` (2,737 B), plus SHA-256 checks for `LICENSE`, `CONTRACT.md`, `smoke.py`, and `weights.bin`.
-  2. `receiver_probe_and_autograd` (4 cases): 7-row CUDA float32 probe before packing (alpha, low-amplitude 1.4 µV, near-bound 97.5 µV, broadband fast, spike-wave, slow-wave + blink, and a row carrying an active `+48 µV` 12-sample digital offset to verify `receive` performs zero acquisition correction); validates output and VJP against supplied cotangent in `[-1, 1]` within `2e-5 + 1e-4 * |ref|`, non-mutation, and `>= 14` hooked views.
-  3. `interface_wire_and_boundary` (4 cases): Pre-quality `B=1` (low-amplitude trace with `-32 µV` fault) and two permuted `B=4` fault-free calls (low-amplitude 1.8 µV, near-bound 97.8 µV, sharp spike-wave, rhythmic alpha/beta; permutation `[2, 0, 3, 1]`); verifies int16 wire format, `<= 164` nonzero slots, decoded `|y| <= 100 µV`, and permutation invariance `|a - b| / max(a, b, 0.05) <= 0.15` on all 6 metrics.
-  4. `execution_accounting_and_resources` (10 cases): Subprocess completion, wire/bounds on both 192-row quality batches, per-call `receive >= B` and `2B <= views <= 448B` with exact `cnn_tokens == 4 * views` and `tx_views == views` across all 5 `pack` calls, frozen model & precision integrity, and RSS/CUDA/runtime ceilings.
-  5. `quality_pooled_384` (6 cases): Pooled `W, H, L, T, R0, R48` over all 384 quality traces across two independently shuffled stratified 192-row batches.
-  6. `regime_0_rhythms` (6 cases, 64 traces): Occipital alpha + sensorimotor mu/beta ERD/ERS with shifting fault prevalence (`0–5` runs, lengths `1–22`).
-  7. `regime_1_sleep` (6 cases, 64 traces): N2 sleep spindles/K-complexes + N3 slow-wave sleep (`0–6` runs, lengths `1–24`).
-  8. `regime_2_fast` (6 cases, 64 traces): Cross-frequency phase-amplitude coupling + broadband beta/gamma (`0–6` runs, lengths `1–20`, elevated `±16 µV` prevalence).
-  9. `regime_3_evoked` (6 cases, 64 traces): Multiphasic ERPs + epileptiform spike-and-slow-wave complexes (`0–6` runs, lengths `1–20`).
-  10. `regime_4_switches_blinks` (6 cases, 64 traces): Abrupt stimulus/state switches + broad residual ocular blink excursions (`0–6` runs, lengths `1–24`).
-  11. `regime_5_muscle_contact` (6 cases, 64 traces): Nonstationary EMG muscle bursts + pre-conditioning RC electrode-contact pop/decay artifacts (`0–6` runs, lengths `1–24`).
+| File | Responsibility |
+|---|---|
+| `tests/test.sh` | Entrypoint (`chmod +x`): sets 2-thread BLAS/OMP/Torch limits and `CUBLAS_WORKSPACE_CONFIG=:4096:8`, `trap cleanup EXIT`, invokes `verify.py`, guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt`. |
+| `tests/workload.py` | Deterministic (`WORKLOAD_SEED = 2026123102`) hidden workload generator: 7-row receiver+VJP probe, `B=1` near-bound faulted edge trace, `B=4` fault-free permutation pair (low-amplitude, near-bound, sharp spike-wave, rhythmic), and 384 quality traces across 6 acquisition regimes × 2 recording conditions (32 traces/condition, split 16+16 into two independently shuffled `B=192` batches) with nominal 0.5–50 Hz 4th-order zero-phase Butterworth conditioning (with edge transients), 0.035 µV readout noise, and regime-specific cascaded digital faults (`a[i]`, `g[p]`, cross-page runs, lane swaps, and 10–15% fault-free rows). |
+| `tests/candidate_driver.py` | Isolated candidate subprocess (480 s timeout) executing with `seed=0`, deterministic algorithms, default PyTorch float32 precision, 2 CPU threads, forward pre-hooks on `ad.model`, `ad.model.cnn`, `ad.model.TransformerEncoder`, `EEGEncoder.receive` row accounting, anti-copy/anti-second-encoder guards, bit-exact weight/mode/precision invariance checks, input non-mutation checks, peak RSS (`ru_maxrss ≤ 3 GiB`) and peak CUDA reserved memory (`≤ 2 GiB`). |
+| `tests/verify.py` | Workspace SHA-256 & immutable prefix verification (`model.py` first 12,357 bytes, `adapter.py` first 2,737 bytes, no extra code/weight files), tamper-proof reference `EEGEncoder` built strictly from the verified immutable prefix + `weights.bin`, exact float64 physical metrics (`W, H, L, T`) and worst-polarity dual-grid reference CUDA features (`R0, R48`), binary reward (`1.0` iff 62/62 checks pass). |
+
+### Hidden Verification Families (11 Families, 62 Mandatory Checks)
+
+1. `workspace_integrity` (1 check): read-only file SHA-256, immutable prefix byte-for-byte match, no extra modules/weights.
+2. `receiver_probe_and_vjp` (3 checks): 7-row CUDA forward match & VJP match (`≤ 2e-5 + 1e-4·|ref|`), `≥ 14` views with exact CNN/Transformer hook counts.
+3. `execution_hooks_and_resources` (10 checks): subprocess completion, RSS ≤ 3 GiB, CUDA reserved ≤ 2 GiB, time ≤ 480 s, zero tamper/copy/precision/weight violations, and per-call hook + view-budget compliance (`receive_rows ≥ B`, `2B ≤ views ≤ 448B`, `cnn_tokens == 4·views`, `tx_views == views`) across all 5 `pack` calls (`B = 1, 4, 4, 192, 192`).
+4. `interface_wire_and_permutation` (4 checks): wire format (`int16`, `nnz ≤ 164`, finite, `|y| ≤ 100` µV) on `B=1`, `B=4` order A, `B=4` order B, plus order invariance `|a−b|/max(a,b,0.05) ≤ 0.15` on all 6 metrics.
+5. `quality_pooled` (8 checks): wire format on both 192-row quality batches + 6 pooled limits over all 384 traces.
+6. `regime_rhythms` (6 checks): Alpha waxing & sensorimotor mu/beta (64 traces).
+7. `regime_sleep` (6 checks): Sleep spindles & slow waves (64 traces).
+8. `regime_fast` (6 checks): Phase-amplitude coupling & broadband fast activity (64 traces).
+9. `regime_evoked` (6 checks): Evoked ERP responses & sharp spike-wave complexes (64 traces).
+10. `regime_switch_blink` (6 checks): Stimulus switches & ocular blinks (64 traces).
+11. `regime_muscle_contact` (6 checks): Residual EMG muscle bursts & electrode contact pops (64 traces).
 
 ---
 
-## 3. Discrimination Wrong-Control Matrix (All Executed on Final Frozen `tests/`)
+## 3. Wrong-Control Discrimination Matrix (7 Independent Controls)
 
-All control harnesses are stored privately in `authoring/bme-224-ieeejbhi-singlem-single-channel-la/b-controls/r1/`.
+All controls were stored privately in `authoring/bme-224-ieeejbhi-singlem-single-channel-la/b-controls/r2/` and executed against the final frozen `tests/` suite. Every wrong control failed decisively (`reward = 0.0`):
 
-| # | Control | Strategy Description | Reward | Pass / Total | Failed Families | Pooled `W` (≤0.731) | Pooled `H` (≤1.425) | Pooled `L` (≤0.117) | Pooled `T` (≤1.920) | Pooled `R0` (≤0.114) | Pooled `R48` (≤0.114) |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | `01_nop` | Untouched starter workspace | **0.0** | 6 / 7 | 1 (crash) | — | — | — | — | — | — |
-| 2 | `02_standalone_bypass` | Exact `receive`, top-164 DCT `pack` bypassing frozen CUDA hooks | **0.0** | 19 / 66 | 8 | 29.3018 | 6.9899 | 28.4175 | 83.0422 | 242.0645 | 233.7216 |
-| 3 | `03_decoupled_static_lp95` | Exact `receive` + hooked call, static LP95+Top69 DCT (no fault removal / no feature opt) | **0.0** | 24 / 66 | 7 | 29.2543 | 6.7860 | 28.4349 | 82.9859 | 242.1635 | 233.7601 |
-| 4 | `04_r0_archived_winner_exact` | Archived Round-0 winning strategy (`r0/codec`: OBS + 305-step BFGS) | **0.0** | 19 / 66 | 8 (budget + quality) | 29.2913 | 7.0071 | 28.4477 | 83.1775 | 242.2236 | 233.8013 |
-| 5 | `05_r0_archived_winner_budget_trimmed` | Archived Round-0 winner trimmed to 180 BFGS steps (within `448B` budget) | **0.0** | 24 / 66 | 7 | 29.2914 | 7.0072 | 28.4477 | 83.1780 | 242.2240 | 233.8017 |
-| 6 | `06_strong_competent_offset_lp95_adam` | Strong competent end-to-end baseline: greedy discrete step-run offset detector + LP95+Top69 + 90-step Adam on CUDA | **0.0** | 31 / 66 | 7 | 1.0101 | 1.1979 | 0.7554 | 3.3495 | 15.5488 | 13.4998 |
-| 7 | `07_strong_gn_naive_median_fault` | Exact 128-row Jacobian Gauss-Newton + naive median-filter outlier suppression | **0.0** | 24 / 66 | 7 | 28.8956 | 7.3951 | 27.9027 | 81.5418 | 243.7281 | 233.6001 |
-| 8 | `08_stopband_lp95_bfgs` | Stop-band matched-filter offset removal + coupled 180-step BFGS WITHOUT OBS support selection | **0.0** | 64 / 66 | 1 (`regime_2_fast` R0/R48) | 0.6061 | 1.1588 | 0.0973 | 1.5617 | 0.1131 | 0.1127 |
-| 9 | `09_stopband_r0_obs_no_LT` | Stop-band offset removal + Round-0 OBS + 180-step BFGS WITHOUT `L`/`T` coupling | **0.0** | 59 / 66 | 7 (`L` across all scopes) | 0.4371 | 1.0493 | 0.2742 | 1.4998 | 0.1082 | 0.1082 |
-| 10 | `10_stopband_lp95_gn` | Stop-band offset removal + LP95+Top69 + 3-iter exact 128-row Jacobian Gauss-Newton | **0.0** | 65 / 66 | 1 (`regime_2_fast` W) | 0.6992 | 1.2115 | 0.0825 | 1.6939 | 0.0686 | 0.0681 |
+| # | Control | Description | Reward | Pass / Total | Failed Families | Pooled Metrics (`W / H / L / T / R0 / R48`) |
+|---|---|---|---:|---:|---|---|
+| 1 | `01_nop` | Untouched starter workspace (`NotImplementedError`) | **0.0** | 1 / 6 | `execution_hooks_and_resources` | N/A (subprocess error) |
+| 2 | `02_standalone_bypass` | Valid `receive`, bypasses `self.model.receive` / hooks (`0` views in `pack`), static DCT | **0.0** | 15 / 62 | `execution_hooks_and_resources` + all 7 quality families (8) | `15.38 / 4.10 / 14.69 / 46.29 / 197.27 / 200.46` |
+| 3 | `03_decoupled_static` | Valid `receive`, 1 dummy `receive` call in `pack` (`≥ 2B` views), naive median despiking (no lane-gain recovery), static Low-96+Top-68 DCT | **0.0** | 20 / 62 | All 7 quality families (42/42 quality checks failed) | `14.48 / 4.23 / 13.74 / 44.00 / 184.18 / 187.91` |
+| 4 | `04_r1_archived_winner` | Exact archived Round 1 winning strategy (`r1/a-controls/r1_winner`) | **0.0** | 20 / 62 | All 7 quality families (42/42 quality checks failed) | `18.81 / 6.32 / 17.69 / 54.28 / 249.22 / 253.16` |
+| 5 | `05_strong_competent_pos_only` | Full 2-stage stopband lane-gain + greedy quantized offset recovery + 35-step CUDA Adam on `+1` polarity (`W+L+T+R0+R48`) | **0.0** | 24 / 62 | All 7 quality families (38/42 quality checks failed) | `3.87 / 1.45 / 3.72 / 13.97 / 62.04 / 56.59` |
+| 6 | `06_strong_competent_both_signs_adam` | Same full 2-stage front-end + 45-step CUDA Adam on **both** polarities (`+y, -y`) optimizing worst-sign `max(E+, E-)` | **0.0** | 24 / 62 | All 7 quality families (38/42 quality checks failed) | `3.87 / 1.46 / 3.72 / 13.97 / 62.04 / 56.60` |
+| 7 | `07_ultra_strong_dp_both_signs_adam` | 3-iteration robust stopband lane-gain + exact DP (`k≤6`, `L≤24`, gap ≥28) quantized offset solver + 45-step LR-scheduled CUDA Adam on **both** polarities (`W+L+T+R0±+R48±`) | **0.0** | 34 / 62 | All 7 quality families (28/42 quality checks failed) | `0.864 / 1.218 / 0.494 / 2.504 / 10.438 / 9.802` |
 
-Every single wrong control — including the archived Round-0 winning strategy (exact and budget-trimmed), a full end-to-end competent greedy-offset + LP95 + Adam implementation, and three high-caliber stopband-fault-aware ablations omitting OBS support selection or `L`/`T` coupling — scores `0.0`.
+Even `07_ultra_strong_dp_both_signs_adam` — a strong, bug-free full pipeline using exact DP + stopband lane-gain estimation and 45-step dual-polarity CUDA Adam — failed all 7 quality families (`28/62` failed checks, including failing `L, R0, R48` on clean `regime_rhythms` and `R0, R48` on `regime_sleep`).
 
 ---
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`) & Headroom Table
+## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
-- **`harbor run ... -a oracle`**: `reward = 1.0`, `66/66` cases passed, `0` exceptions, total verifier runtime `94.862 s` (candidate subprocess `91.445 s` vs `480 s` limit; `verifier.timeout_sec = 600.0 s` = `6.32x` verify time), peak RSS `2304.4 MiB <= 3072 MiB`, peak CUDA reserved `840.0 MiB <= 2048 MiB`, views/row `414 <= 448`, receiver probe forward max error `0.000e+00`, VJP max error `1.863e-09`, `B=4` permutation invariance relative diff `0.0` on all 6 metrics.
-- **`harbor run ... -a nop`**: `reward = 0.0`, `6/7` cases passed (`1` failed on `candidate_subprocess_completed`), `0` exceptions.
+Executed via native `harbor run -e docker`:
+- **`nop`**: `reward = 0.0`, **0 exceptions**, total Harbor runtime `25 s` (`pass=1/6, fail=5/6`).
+- **`oracle`**: `reward = 1.0`, **0 exceptions**, total Harbor runtime `104 s` (`pass=62/62, fail=0/62`).
+  - Verifier elapsed time: **`76.875 s`** (candidate subprocess `69.519 s`, `7.8×` margin under `verifier.timeout_sec = 600.0 s`).
+  - Peak RSS: **`2.2625 GiB`** (`≤ 3.0 GiB`).
+  - Peak CUDA reserved memory: **`1.4551 GiB`** (`≤ 2.0 GiB`).
+  - Views per row: `392.0` (`∈ [2, 448]`), exact CNN (`4×`) and Transformer (`1×`) hook match on all calls.
+  - Receiver probe max tolerance ratio: forward `0.1465`, VJP `0.0034` (`≤ 1.0`).
+  - Permutation stability (`B=4` order A vs B): `0.000000` relative difference across all 6 metrics (`≤ 0.15`).
 
-### Oracle Quantitative Performance & Headroom (All 42 Continuous SLAs >= +15.69%)
+### Oracle Metrics & Headroom Across All 7 Scopes × 6 Axes (42 Continuous SLAs)
 
-| Scope | `W` (val / lim / hr) | `H` (val / lim / hr) | `L` (val / lim / hr) | `T` (val / lim / hr) | `R0` (val / lim / hr) | `R48` (val / lim / hr) |
-|---|---|---|---|---|---|---|
-| **All traces (384)** | 0.4875 / 0.731 (**+33.3%**) | 1.1017 / 1.425 (**+22.7%**) | 0.0958 / 0.117 (**+18.1%**) | 1.4844 / 1.920 (**+22.7%**) | 0.0849 / 0.114 (**+25.6%**) | 0.0847 / 0.114 (**+25.7%**) |
-| **Regime 0: Rhythms (64)** | 0.4826 / 0.726 (**+33.5%**) | 1.0994 / 1.430 (**+23.1%**) | 0.0976 / 0.120 (**+18.7%**) | 1.4656 / 1.920 (**+23.7%**) | 0.0872 / 0.115 (**+24.2%**) | 0.0870 / 0.113 (**+23.0%**) |
-| **Regime 1: Sleep (64)** | 0.4521 / 0.680 (**+33.5%**) | 1.0810 / 1.400 (**+22.8%**) | 0.0892 / 0.108 (**+17.4%**) | 1.5118 / 1.900 (**+20.4%**) | 0.0795 / 0.109 (**+27.1%**) | 0.0804 / 0.109 (**+26.2%**) |
-| **Regime 2: Fast activity (64)** | 0.5469 / 0.790 (**+30.8%**) | 1.1291 / 1.470 (**+23.2%**) | 0.1005 / 0.124 (**+19.0%**) | 1.4940 / 1.970 (**+24.2%**) | 0.0879 / 0.121 (**+27.3%**) | 0.0877 / 0.120 (**+26.9%**) |
-| **Regime 3: Evoked & spike-wave (64)** | 0.4392 / 0.700 (**+37.3%**) | 1.0836 / 1.430 (**+24.2%**) | 0.0900 / 0.109 (**+17.5%**) | 1.4561 / 1.920 (**+24.2%**) | 0.0799 / 0.110 (**+27.4%**) | 0.0793 / 0.110 (**+27.9%**) |
-| **Regime 4: Switches & blinks (64)** | 0.4810 / 0.777 (**+38.1%**) | 1.1003 / 1.460 (**+24.6%**) | 0.0938 / 0.122 (**+23.1%**) | 1.4804 / 1.980 (**+25.2%**) | 0.0870 / 0.121 (**+28.1%**) | 0.0889 / 0.119 (**+25.3%**) |
-| **Regime 5: Muscle & contact (64)** | 0.5153 / 0.815 (**+36.8%**) | 1.1159 / 1.480 (**+24.6%**) | 0.1029 / 0.122 (**+15.7%**) | 1.4978 / 2.020 (**+25.9%**) | 0.0874 / 0.122 (**+28.4%**) | 0.0843 / 0.124 (**+32.0%**) |
+Minimum oracle headroom across all 42 continuous metrics is **`15.93%`** (`regime_fast_L`), with pooled binding axes squarely in **`18.94%–25.07%`**:
 
-Minimum oracle headroom across all 42 continuous SLAs is **+15.69%** (`regime_5_muscle_contact_L`), with binding pooled axes cleanly in the `18%–26%` range (`L: +18.1%`, `H/T: +22.7%`, `R0/R48: +25.6%/+25.7%`). Temporary Docker verify image `bmebench-b-bme-224-ieeejbhi-singlem-single-channel-la:verify` was removed after control runs and zero orphaned containers remain.
+| Scope | W (lim / hr%) | H (lim / hr%) | L (lim / hr%) | T (lim / hr%) | R0 (lim / hr%) | R48 (lim / hr%) |
+|---|---:|---:|---:|---:|---:|---:|
+| **All traces (384)** | 0.48215 (0.61396 / **21.47%**) | 1.09862 (1.35948 / **19.19%**) | 0.08392 (0.11200 / **25.07%**) | 1.47832 (1.82374 / **18.94%**) | 0.08004 (0.10288 / **22.20%**) | 0.07970 (0.10191 / **21.80%**) |
+| **Rhythms (64)** | 0.42936 (0.60955 / 29.56%) | 1.07596 (1.37807 / 21.92%) | 0.07855 (0.11032 / 28.80%) | 1.43203 (1.83902 / 22.13%) | 0.07679 (0.10356 / 25.85%) | 0.07741 (0.10396 / 25.54%) |
+| **Sleep (64)** | 0.44405 (0.58617 / 24.25%) | 1.08143 (1.36006 / 20.49%) | 0.07604 (0.11088 / 31.42%) | 1.43710 (1.87330 / 23.29%) | 0.07271 (0.09877 / 26.38%) | 0.07103 (0.09828 / 27.72%) |
+| **Fast activity (64)** | 0.59773 (0.72369 / 17.41%) | 1.15328 (1.43239 / 19.49%) | 0.10178 (0.12106 / **15.93%**) | 1.55833 (1.91339 / 18.56%) | 0.09694 (0.11864 / 18.29%) | 0.09769 (0.11718 / 16.63%) |
+| **Evoked & spike-wave (64)** | 0.42488 (0.56002 / 24.13%) | 1.07570 (1.36029 / 20.92%) | 0.07637 (0.10500 / 27.27%) | 1.44475 (1.80766 / 20.08%) | 0.07140 (0.09671 / 26.17%) | 0.07226 (0.09562 / 24.43%) |
+| **Switches & blinks (64)** | 0.45669 (0.60635 / 24.68%) | 1.08771 (1.37734 / 21.03%) | 0.08311 (0.11880 / 30.04%) | 1.46001 (1.85026 / 21.09%) | 0.07928 (0.10678 / 25.76%) | 0.07857 (0.10463 / 24.91%) |
+| **Muscle & contact (64)** | 0.51663 (0.65297 / 20.88%) | 1.11547 (1.40026 / 20.34%) | 0.08487 (0.11666 / 27.25%) | 1.53271 (1.86209 / 17.69%) | 0.08046 (0.10275 / 21.70%) | 0.07831 (0.10177 / 23.05%) |
+
+---
+
+## 5. Hygiene Confirmation
+
+- Temporary verify image `bmebench-b-bme-224-ieeejbhi-singlem-single-channel-la:verify` removed; zero orphaned containers running.
+- All wrong-control artifacts reside strictly under `authoring/bme-224-ieeejbhi-singlem-single-channel-la/b-controls/r2/` and never inside `tasks/`.
+- Ready for Role C audit (`ready_for_c`).

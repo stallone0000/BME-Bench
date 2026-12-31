@@ -3,20 +3,31 @@ import torch, numpy as np
 from solver import diffeo as engine
 from solver.sampling import bilinear_grid_sampling
 from models.lku2d import FeatureBank
-from phantom import case, metrics, PROTOCOLS
+from generate_cases import generate_all_cases
+from verify_main import compute_pair_metrics, METRIC_KEYS
+from models.material import wall_modes
+
 torch.manual_seed(0)
 torch.set_num_threads(1)
-for seed in [1729,7305218]:
-    truth_rows=[]
-    for i in range(len(PROTOCOLS)):
-        for j in range(6):
-            s,truth=case(seed,i,j)
-            row = metrics(s,truth,truth[0])
-            assert np.all(row[:4]==0)
-            assert row[5]>=.39 and row[6]<17
-            assert s['pitch'].min()>=4 and s['pitch'].max()<=9
-            truth_rows.append(row)
-    print('true motion',seed, np.min(truth_rows,axis=0)[5], np.max(truth_rows,axis=0)[6])
+y, x = np.indices((96, 96))
+xy = np.stack([x, y], -1).astype(float)
+projections = []
+for s, truth in generate_all_cases():
+    u = truth['u_true']
+    metrics, error = compute_pair_metrics(u, s, truth)
+    assert error is None and all(metrics[k] == 0 for k in METRIC_KEYS[:4])
+    assert metrics['min_detJ'] >= .39 and metrics['max_norm'] < 17
+    m = s['mask']
+    basis, _ = wall_modes(xy, m)
+    row = []
+    for matrix in [basis[..., :28], basis]:
+        pred = matrix @ np.linalg.lstsq(matrix[m], u[m], rcond=None)[0]
+        metrics, error = compute_pair_metrics(pred, s, truth)
+        row.append(metrics['area_err'])
+    projections.append(row)
+values = np.array(projections).reshape(12, 6, 2)
+print('noiseless projection area linear / curved pooled', values.mean((0,1)), 'R09', values[8].mean(0))
+assert values[:, :, 1].mean() < .5 * values[:, :, 0].mean()
 x=torch.randn(1,3,32,32)
 g=torch.randn(1,8,9,2, requires_grad=True)
 z=bilinear_grid_sampling(x,g)

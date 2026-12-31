@@ -10,7 +10,12 @@ docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_N
  -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" \
  "bmebench-a-$id:dev" bash -ec '
  case "$1" in
- oracle) bash /solution/solve.sh ;;
+ oracle|regression|blind) bash /solution/solve.sh ;;
+ flair) bash /solution/solve.sh; python3 /controls/flair.py; exit ;;
+ variation) bash /solution/solve.sh; python3 /controls/variance.py; exit ;;
+ diag*) bash /solution/solve.sh; python3 /controls/diagnostic.py; exit ;;
+ score) python3 /controls/audit_score.py; exit ;;
+ probe) bash /solution/solve.sh; python3 smoke.py; python3 /controls/probe.py; exit ;;
  smoke) python3 smoke.py; exit ;;
  *) bash /controls/"$1"/solve.sh ;;
  esac

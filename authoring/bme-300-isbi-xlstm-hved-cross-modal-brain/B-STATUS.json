@@ -1,0 +1,16 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-300-isbi-xlstm-hved-cross-modal-brain",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 117.971,
+  "total_hidden_cases": 120,
+  "wrong_controls_failed": 4,
+  "independent_oracle_verified": false,
+  "defects": [
+    "ORACLE_HARDCODES_CONCENTRIC_GEOMETRY_CONTRADICTING_CONTRACT: solution/tissue.py hardcodes rigid concentric radial shell priors (cavity depth<0.255 with -10*(depth-0.81) penalty, core depth<0.46, ET 0.435<depth<0.665, edema depth>0.66, extent clamped to [7.7, 9.2] mm), directly contradicting CONTRACT.md ('Typical whole-lesion diameters are 14-22 mm... compartments need not be concentric or connected... A fluid cavity can interrupt the rim'). On CONTRACT.md-compliant non-concentric lesions with rim-interrupting cavities, oracle fails Harbor with reward=0.0 (82/120 checks; pooled WT=0.0495 vs 0.0336, TC=0.1550 vs 0.0835, ET=0.1841 vs 0.1220, Comp=0.0416 vs 0.0310; worst TC=0.2908 vs 0.1265, worst ET=0.3919 vs 0.2510). Switching to concentric central-cavity geometry drops oracle pooled TC error by 74.8% (0.0934->0.0235) and ET by 69.4% (0.1126->0.0344).",
+    "ORACLE_MISSING_Y_GHOST_SUPPRESSION: CONTRACT.md specifies 'phase-encode ghosts corrupt the observed examination only. Ghosts can wrap along y. The target has no wrap.' Yet solution/calibration.py implements zero wrapped y-axis ghost detection or removal, causing R01_T1ce_only normal-tissue FP to reach 0.0620 (failing <=0.02 in 14/80 exams) and WT loss 0.1076 (failing <=0.089).",
+    "UNDOCUMENTED_HARMONIC_BIAS_ASSUMPTION: CONTRACT.md specifies general 'Sequence-dependent smooth multiplicative receive fields', but solution/calibration.py fits only 9 harmonic polynomials omitting r^2 = x^2+y^2+z^2. Removing r^2 from blind receive fields cuts oracle pooled WT/TC/ET/Comp errors by 21%-35% (WT 0.0356->0.0257, TC 0.1337->0.0934, ET 0.1738->0.1126, Comp 0.0374->0.0295).",
+    "CONTRACT_CEILINGS_OVERFITTED_AND_LOW_HEADROOM: Even on Role A's own blind holdout seed 4729061 in A-REPORT.md, worst TC headroom is only 9.58% (0.11439 vs 0.1265, below the mandatory >=15% floor), and current ceilings cannot be fairly satisfied on genuine non-concentric, rim-interrupting-cavity, wrapped-ghost, full-degree-2-bias exams without hardcoding secret concentric shell radii."
+  ]
+}

@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+sed -i '/raise NotImplementedError/c\        return np.zeros_like(self.scan["moving"][:,0].real)' datasets.py
+sed -i '/raise NotImplementedError/d' grogify.py
+cat >>grogify.py <<'PY'
+    k = np.zeros((nro,nshots,n_coil,5,n_coil),complex)
+    k[:,:,:,2,:] = np.eye(n_coil)
+    return field,k
+PY

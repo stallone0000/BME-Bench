@@ -2,61 +2,54 @@
 set -euo pipefail
 
 TASK_DIR="/data/shared/benchmarks/bme-bench/tasks/bme-280-medicalphysi-quantification-of-hea"
-CTRL_DIR="/data/shared/benchmarks/bme-bench/authoring/bme-280-medicalphysi-quantification-of-hea/b-controls"
-OUT_DIR="$CTRL_DIR/results"
-mkdir -p "$OUT_DIR"
+AUTH_DIR="/data/shared/benchmarks/bme-bench/authoring/bme-280-medicalphysi-quantification-of-hea"
+BC_DIR="$AUTH_DIR/b-controls"
+RES_DIR="$BC_DIR/results"
+IMG="bmebench-b-bme-280-medicalphysi-quantification-of-hea:verify"
 
-IMAGE="bmebench-b-bme-280-medicalphysi-quantification-of-hea:verify"
-docker build -t "$IMAGE" "$TASK_DIR/environment"
+mkdir -p "$RES_DIR"
 
-run_control() {
-  local name="$1"
-  local mode="$2"
-  local suffix_file="${3:-}"
-  local work_tmp
-  work_tmp="$(mktemp -d /tmp/bme280_ctrl_XXXXXX)"
-  local log_tmp="$OUT_DIR/$name"
-  rm -rf "$log_tmp"
-  mkdir -p "$log_tmp"
-
-  cp -a "$TASK_DIR/environment/." "$work_tmp/"
-  if [ "$mode" = "bypass" ]; then
-    cat > "$work_tmp/_bypass_ext.py" <<'EOF'
-import numpy as np
-def solve(case):
-    return np.broadcast_to(case['plan'], case['hu'].shape[:-1]).copy()
-EOF
-    cat "$suffix_file" >> "$work_tmp/helpers.py"
-  elif [ "$mode" = "append" ]; then
-    printf '\n' >> "$work_tmp/helpers.py"
-    cat "$suffix_file" >> "$work_tmp/helpers.py"
-  fi
-
-  echo "=== Running control: $name ==="
-  docker run --rm --cpus=2 \
-    -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
-    -v "$work_tmp:/workspace:ro" \
-    -v "$TASK_DIR/tests:/tests:ro" \
-    -v "$log_tmp:/logs/verifier" \
-    "$IMAGE" bash /tests/test.sh
-
-  echo "Control $name reward: $(cat "$log_tmp/reward.txt")"
-  python3 -c "
-import json
-d = json.load(open('$log_tmp/results.json'))
-print('  counts:', d['counts'], 'runtime_sec:', d.get('runtime_sec'), 'peak_rss_mib:', d.get('peak_rss_mib'))
-if 'pooled_summary' in d:
-    print('  pooled:', d['pooled_summary'])
-    fails = [c['id'] for c in d['cases'] if c['status'] == 'fail']
-    print('  failed cases (%d):' % len(fails), fails[:10])
-else:
-    print('  failed cases:', [c for c in d['cases'] if c['status'] == 'fail'])
-"
-  rm -rf "$work_tmp"
+run_one() {
+    local name="$1"
+    local setup_cmd="$2"
+    local out_dir="$RES_DIR/$name"
+    rm -rf "$out_dir"
+    mkdir -p "$out_dir"
+    echo "=== Running control: $name ==="
+    docker run --rm --cpus=2 \
+        -e OPENBLAS_NUM_THREADS=2 \
+        -e OMP_NUM_THREADS=2 \
+        -e MKL_NUM_THREADS=2 \
+        -e TORCH_NUM_THREADS=2 \
+        -v "$TASK_DIR/tests:/tests:ro" \
+        -v "$BC_DIR:/bc:ro" \
+        -v "$AUTH_DIR/a-controls/r0_winner:/r0:ro" \
+        -v "$out_dir:/logs/verifier" \
+        "$IMG" bash -c "$setup_cmd && /tests/test.sh"
+    echo "--- $name reward: $(cat "$out_dir/reward.txt") ---"
 }
 
-run_control "control1_nop" "nop"
-run_control "control2a_standalone_bypass" "bypass" "$CTRL_DIR/control2a_bypass_suffix.py"
-run_control "control2b_monkeypatch" "append" "$CTRL_DIR/control2b_monkeypatch_suffix.py"
-run_control "control3_decoupled_naive" "append" "$CTRL_DIR/control3_naive_suffix.py"
-run_control "control4_strong_competent_baseline" "append" "$CTRL_DIR/control4_strong_baseline_suffix.py"
+# Control 1: nop (untouched starter workspace)
+run_one "control1_nop" "true"
+
+# Control 2a: standalone bypass (creates sidecar file in /workspace and appends import)
+run_one "control2a_standalone_bypass" \
+    "printf 'def predict(c):\n    return c[\"plan\"][None].copy()\n' > /workspace/bypass_sidecar.py && cat /bc/r1_control2a_bypass_suffix.py >> /workspace/helpers.py"
+
+# Control 2b: monkeypatch bypass (valid starter prefix, attempts runtime monkey-patching of helpers.measure)
+run_one "control2b_monkeypatch_bypass" \
+    "cat /bc/r1_control2b_monkeypatch_suffix.py >> /workspace/helpers.py"
+
+# Control 3: decoupled / static / naive partial implementation
+run_one "control3_decoupled_naive" \
+    "cat /bc/r1_control3_decoupled_naive_suffix.py >> /workspace/helpers.py"
+
+# Control 4: strong competent baseline (full classical 6-DOF pose + 2D mid-slab ring + PSF + inverse polygon + EWMA)
+run_one "control4_strong_competent_baseline" \
+    "cat /bc/r1_control4_strong_competent_baseline_suffix.py >> /workspace/helpers.py"
+
+# Control 5: archived Round 0 winning strategy (mandatory Round >= 1 check)
+run_one "control5_r0_winner" \
+    "cat /r0/suffix.py >> /workspace/helpers.py"
+
+echo "=== ALL 6 CONTROLS COMPLETE ==="

@@ -1,0 +1,41 @@
+import torch
+from torch import nn
+import numpy as np
+from guidance_extrapolation import drift, SIZE
+from direction_map import DIRECTION_VECTORS
+
+
+class Navigator(nn.Module):
+    def encode_observation(self, images, coords, obs_mask):
+        if hasattr(self, "last"):
+            del self.last
+        # Encode the observed tissue reference frame in pixels per frame.
+        motion = []
+        for i,n in enumerate(obs_mask.sum(1).tolist()):
+            xy = np.rint(coords[i,:n].numpy()*SIZE)
+            motion.append(drift(images[i,:n].numpy(),xy))
+        return torch.from_numpy(np.stack(motion))
+
+    def predict_step(self, z_ctx, current_pos, guidance_pos, step_ratio):
+        delta = guidance_pos-current_pos
+        scale = torch.tensor([1263.,901.])
+        target = delta*scale
+        target *= (10/target.norm(dim=1,keepdim=True).clamp_min(10))
+        if hasattr(self, 'last'):
+            change = target-self.last
+            target = self.last+change*(6/change.norm(dim=1,keepdim=True).clamp_min(6))
+        delta = target/scale
+        norm = delta.norm(dim=1, keepdim=True)
+        # Adjacent compass bins. Relate directional uncertainty to travel
+        # and horizon. Allow modest steering error in exchange for calibration.
+        phi = torch.atan2(delta[:,0:1],-delta[:,1:2]) * (4/torch.pi)
+        d = ((phi-torch.arange(8)+4)%8-4).abs()
+        width = ((.00032+.00023*step_ratio)/(norm+.00001)).clamp(.13,.85)
+        p = torch.special.ndtr((.5-d)/width)-torch.special.ndtr((-.5-d)/width)
+        p = .19*p+.81*(1-d).relu()
+        logits = torch.cat([p, torch.zeros_like(norm)],1).clamp_min(1e-8).log()
+        v = logits.softmax(1) @ DIRECTION_VECTORS
+        mag = (delta*v).sum(1,keepdim=True)/v.square().sum(1,keepdim=True).clamp_min(.2)
+        mag = mag.clamp(0,.05)
+        self.last = v*mag*scale
+        return logits,mag

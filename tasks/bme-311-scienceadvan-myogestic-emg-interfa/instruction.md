@@ -1,0 +1,5 @@
+Repair the proportional hand controller in `/workspace`. A forearm bracelet streams high-density surface EMG. Each wearer can demonstrate isolated flexions during a short guided recording. The live hand must also handle simultaneous intentions, changing muscle recruitment and unstable contact. A finger that moves unintentionally can spoil a pinch, while a slow release or a trembling hold makes the hand difficult to use.
+
+Implement the two extension points in `recipes/features.py` and `outputs/filters.py`. Integrate your processing with the existing acquisition, calibration, prediction and actuator path. Use only the supplied calibration and the signal history available at the current tick. Return four bounded drives every tick. A separate executable will never receive live input.
+
+Read `CONTRACT.md` for the signal layout, safety limits, grading rules and permitted changes. Run `python3 smoke.py` for an interface check. The evaluation runs offline on CPU. Leave your implementation in place in the workspace. This is a simulation exercise with no hardware connected.

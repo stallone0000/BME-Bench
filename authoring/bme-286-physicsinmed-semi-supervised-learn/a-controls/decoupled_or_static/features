@@ -1,1 +1,7 @@
-        return np.stack([np.log(np.maximum(x,.01)),np.log(volume)],axis=-1)
+        logc = np.log(x)
+        blood = logc[:,6]
+        out = []
+        for i in range(6):
+            u = logc[:,i]
+            out.append(np.column_stack((u,blood, blood**2)))
+        return np.stack(out, axis=1)

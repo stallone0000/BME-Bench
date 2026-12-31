@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+src=$(dirname "$(realpath "$0")")
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
+for step in 10 11 21 37 42 48 52 54 56 61; do
+  bash -e "$src/step$step.sh"
+done
+cmp survival.py "$src/survival.py"
+sha256sum survival.py

@@ -17,18 +17,18 @@ RHO = 1060.0
 MU = 0.004
 MAX_MEM_KIB = 3 * 1024 * 1024  # 3 GiB
 MAX_WALL_SEC = 580.0
-SEED = 256038204
-CASES_PER_REGIME = 96
+SEED = 901315784
+CASES_PER_REGIME = 144
 
 METRIC_NAMES = ("Field", "Secondary", "Wall", "Continuity", "Momentum", "Blind")
 CONTRACT_LIMITS = {
-    "R01": (0.016041, 0.011221, 0.017703, 0.004408, 0.005937, 0.022106),
-    "R02": (0.017339, 0.011831, 0.020265, 0.004561, 0.006126, 0.022988),
-    "R03": (0.014228, 0.010447, 0.015355, 0.004998, 0.00601, 0.020738),
-    "R04": (0.017778, 0.012845, 0.019796, 0.004715, 0.00701, 0.024699),
-    "R05": (0.017454, 0.011863, 0.019919, 0.004563, 0.006169, 0.023535),
-    "R06": (0.019491, 0.013775, 0.022863, 0.005176, 0.007398, 0.025911),
-    "Pooled": (0.017055, 0.011997, 0.019317, 0.004737, 0.006442, 0.02333),
+    "R01": (0.015926, 0.011133, 0.017691, 0.004366, 0.005856, 0.021794),
+    "R02": (0.01734, 0.01184, 0.0202, 0.004583, 0.006116, 0.022964),
+    "R03": (0.013998, 0.010245, 0.015242, 0.004789, 0.005888, 0.020093),
+    "R04": (0.017764, 0.012814, 0.019829, 0.004716, 0.006971, 0.024572),
+    "R05": (0.017298, 0.011784, 0.019744, 0.004566, 0.006145, 0.023162),
+    "R06": (0.019589, 0.013759, 0.022858, 0.005117, 0.007331, 0.02628),
+    "Pooled": (0.016986, 0.011929, 0.019261, 0.004701, 0.006385, 0.023144),
 }
 
 
@@ -556,7 +556,7 @@ def run_all(out_path):
     except Exception:
         initial_sigs = {k: "" for k in fixed_fns}
 
-    # 2. Evaluate all 6 regimes x 96 cases = 576 hidden cases
+    # 2. Evaluate all 6 regimes x 144 cases = 864 hidden cases
     regime_names = list(REGIME_CFGS.keys())
     all_metrics = []
     regime_means = {}
@@ -581,7 +581,7 @@ def run_all(out_path):
         r_diag_ok = True
 
         for c_idx in range(CASES_PER_REGIME):
-            seed = SEED + 100 * r_idx + c_idx
+            seed = SEED + 100 * r_idx + c_idx + (1000 if c_idx >= 96 else 0)
             data, v_clean = generate_case(seed, cfg)
             if not check_physical(data,v_clean)[0]:
                 raise RuntimeError("invalid phantom")
@@ -716,7 +716,7 @@ def run_all(out_path):
             })
             break
 
-    # 3. Pooled metrics (if all 576 cases finished)
+    # 3. Pooled metrics (if all 864 cases finished)
     if len(all_metrics) == len(regime_names) * CASES_PER_REGIME:
         pmean = np.mean(all_metrics, axis=0)
         regime_means["Pooled"] = [float(x) for x in pmean]
@@ -776,7 +776,7 @@ def run_all(out_path):
     record_check("all_cases_interface_ok", "interface", any_interface_fail == 0, f"fails={any_interface_fail} {first_error or ''}".strip())
     record_check("all_cases_diagnostics_agree", "diagnostics", any_diag_fail == 0, f"fails={any_diag_fail}")
     record_check(
-        "physical_invariants_all_cases", "physical", any_phys_fail == 0 and len(all_metrics) == 576,
+        "physical_invariants_all_cases", "physical", any_phys_fail == 0 and len(all_metrics) == 864,
         f"fails={any_phys_fail} max_spd={worst_speed:.4f} max_wall={worst_wall:.3e} max_flux_err={worst_flux:.3e}",
     )
 
