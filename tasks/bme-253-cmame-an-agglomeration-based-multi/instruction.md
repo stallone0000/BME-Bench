@@ -1,7 +1,7 @@
-# Recover focal pacing in an insulated cardiac sheet
+# Diagnose intermittent loss of focal pacing
 
-The mapping camera has lost pixels and its baseline drifts during each pulse. Reconstruct the spatial dose delivered by multiple contacts using three early optical exposures and the tissue state immediately before stimulation. Small residuals in the camera frames alone can conceal substantial errors in local dose or later propagation.
+A cardiac sheet phantom is stimulated four times with the same contact array. One contact partially fails on one shot. Between shots, the tissue starts from different refractory states and the camera can shift and change sensitivity. Overcorrecting optical changes can hide the failed contact. Treating them as pacing changes can implicate intact contacts.
 
-Work in `/workspace`. Complete the grouped transfer in `poly_utils.h` and implement the inverse estimator in `estimate.py`. The transfer goes into the cardiac replay solver. Your estimated stimulus drives that solver beyond the observed interval. The grader evaluates the high-dose cores, surrounding tissue, spatial changes, regional dose and delayed voltage. Both aggregate performance and every individual regime must pass.
+In `/workspace`, complete the grouped transfer in `poly_utils.h` and implement the spatial dose estimator in `estimate.py`. Return a dose map for every shot from three early optical exposures per shot. The verifier uses your transfer and dose maps to replay the tissue beyond the last image. It checks absolute reconstruction, within-array changes, regional charge and delayed voltage in every regime and overall.
 
-Read `CONTRACT.md` for units, registration, interfaces and acceptance criteria. The supplied serial C++ and Python operators are available offline. Run `python3 smoke.py` for a small interface check. Submit only the two edited source files in place. No training data, downloads or GPU are needed.
+Read `CONTRACT.md` for the experiment, interfaces and acceptance rules. Run `python3 smoke.py` for a small interface check. Submit only the two edited files in place. The supplied C++ and Python operators run offline on CPU.

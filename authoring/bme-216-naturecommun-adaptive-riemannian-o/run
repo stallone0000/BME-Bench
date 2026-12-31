@@ -1,8 +1,12 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 a=$(dirname "$(realpath "$0")")
 id=${a##*/}
 t=$a/../../tasks/$id
-name=sql-216-r1-$$
+name=sql-216-r2-$$
+out="$a/r2/$1"
+mkdir -p "$out"
+testdir=${3:-$t/tests}
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --memory=4g --memory-swap=4g --network=none --gpus all -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" bmebench-a-$id:r1 bash -ec "$1"
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --memory=4g --memory-swap=4g --network=none --gpus all -v "$testdir:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" -v "$out:/logs/verifier" bmebench-a-$id:r2 bash -ec "$2" 2>&1 | tee "$out/run.log"

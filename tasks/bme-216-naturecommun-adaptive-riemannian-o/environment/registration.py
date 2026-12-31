@@ -79,10 +79,13 @@ class LiteLNCCLoss(nn.Module):
 
     # Editable extension
     def rectify(self, field, tracks, spacing, scale):
-        return tracks.new_zeros((2, 1 + (field.shape[0]-1)*scale, 2))
+        return tracks.new_zeros((2, 1 + (field.shape[0]-1)*scale, 3, 2))
 
     def advance(self, field, gradient, spacing, scale, index, count):
         return field.clone()
 
     def inverse(self, field, spacing):
         return -field
+
+    def confidence(self, field, tracks, spacing):
+        return tracks.new_full(tracks.shape[:2], 0.5)

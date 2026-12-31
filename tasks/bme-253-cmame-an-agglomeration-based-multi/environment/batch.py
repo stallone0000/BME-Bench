@@ -11,4 +11,5 @@ else:
         q=recover(**case)
         if not isinstance(q,np.ndarray) or q.dtype!=np.float64 or q.shape!=case['frames'].shape[1:]:
             raise ValueError('shape or dtype')
+        if not (np.isfinite(q).all() and q.min()>=0 and q.max()<=.8): raise ValueError("dose range")
         q.tofile(f'out/{i}.bin')

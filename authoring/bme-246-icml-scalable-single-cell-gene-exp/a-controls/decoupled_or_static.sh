@@ -1,5 +1,6 @@
 #!/bin/bash
-# Full paired spatial inference with field-wide spike-shrunk gene calibration.
+# Retain buffer inference for tags and the entire spatial and temporal model.
+# Fit one static capture profile per lot.
 set -eu
 bash /solution/solve.sh
-sed -i 's/group = np.repeat(cartridge_groups(total), pairs.shape\[1\]\*2)/group = np.zeros(n, dtype=int)/' inverse.py
+sed -i '/^    buffer, group = chemistry/a\    group = group // 2' inverse.py

@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+case "$1" in
+oracle) src=$t/solution;;
+*) src=$a/a-controls/$1;;
+esac
+docker run --name "sql-277-$1-$$" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory 3g -v "$t/tests:/tests:ro" -v "$src:/solution:ro" bmebench-a-$id:dev bash -ec '
+bash /solution/solve.sh
+if [[ $1 == dev ]]; then bash /tests/test.sh
+else
+mkdir -p /logs/verifier
+echo 0.0 >/logs/verifier/reward.txt
+python3 -IB -c "import sys;sys.path.insert(0,\"/tests\");import check;ok=check.evaluate(int(sys.argv[1]));print(float(ok),file=open(\"/logs/verifier/reward.txt\",\"w\"))" "$1"
+fi
+cat /logs/verifier/reward.txt
+cat /sys/fs/cgroup/memory.peak
+' _ "${2:-dev}"

@@ -1,88 +1,118 @@
-# Role A • Round 1 • Wearable auditory EEG receiver
+# Round 2 Role A verification
 
-## Transition and source record
+## Task and scientific scope
 
-The active task is a single integrated inverse problem. I read the prior B report in full before editing. The B and C reports in this directory describe Round 0. The current verifier is a development verifier adapted from the archived harness. Role B still needs to perform independent blind validation on the new public contract.
+The task is one offline within-record inverse problem on synthetic wearable auditory EEG. I read the complete Round 1 B report before editing. The B and C reports still describe that round. Round 2 uses an adaptation of the prior independent verifier for development. Role B should verify independently from the anonymous handoff and public files.
 
-I verified the local upstream checkout at `cd851f1a0bcc44b797777e57798c00a2cb3f3400`. See PROVENANCE.md for the paper, file and equation crosswalk and the original redistribution caveat. The frozen circuit remains byte-identical to the archived environment. In particular, the channel-normalized charging rule, spike reset, SGCM gate, MPTM local and shared pooling, and two passes of Branch_Block.forward retain their roles in the evaluated outputs. The verifier uses its own copy of the instrument. EEG acquisition, range changes, reference pickup and source uncertainty are synthetic benchmark extensions. This task makes no patient performance or clinical safety claim.
+The upstream checkout resolves to `cd851f1a0bcc44b797777e57798c00a2cb3f3400`. The original channel-wise charging rule, reset, local and shared pooling, gate and two passes of the dual temporal and frequency block are on the scoring path. See `PROVENANCE.md` for the mapping to the paper, the forward bodies in `model_zoo/S2MFormer.py`, the reduced-width instrument and the redistribution caveat. The frozen circuit, driver, smoke fixture and base image specification are byte-identical to the Round 1 archive. Each scored record passes the true and eight submitted histories through an evaluator-owned circuit. The acquisition physics, monitoring objective and uncertainty experiment are benchmark extensions. They establish no clinical efficacy or safety.
 
-## Why the old solution fails
+## What changed
 
-The winning trial used a synchronized anchor reconstruction, iterative offset alignment, contact inference with withheld observations, banded smoothing, scale correction and ranked ensemble draws. I reconstructed the two edited files in a-controls/r0_winner from its actual recorded commands. Before changing the driver I replayed them against the archived suite. The replay scored 50/50 and matched every pooled and individual loss exactly, including unrounded values. See r1/replay.json, r1/reconstruction.log and r1/replay_check.py. The same files are copied unchanged into the Round 1 image.
+* Two unlogged reference paths per bank have different electrode imbalance vectors. Each path switches at packet boundaries with population-dependent persistence. Motion has memory across switches and the bank clock can skip or repeat source samples.
+* The very same contact state changes the lead, the noise floor and the conversion of reference motion into a differential voltage. Each electrode has an unknown sensitivity shared across the two reference paths. A reference switch can mimic simultaneous contact failures, while a true bridge changes both the neural response and the local loading. The two clocks, hidden range jitter and variable motion power remain active.
+* Each bank can lose a 16-row fragment of four neighboring channels, in addition to independent sample loss. Contacts continue evolving through these gaps. F charges false alarms and M charges both all misses and the first six rows of each observed fault onset. Raising the intact probability exchanges warning cost for miss cost. C tests sample fidelity, E tests band power through a logarithm, S scores event probabilities across discontinuous resets, and U tests pooled nonlinear fusion. A single centered ensemble drives all three taps. Dispersion that improves spike probabilities can bias spectral power.
+* The systems constraint is bounded computation. The two-CPU receiver has 1536 MiB peak RSS, 90 s for the probe batch and 480 s for the scored batch. Linux wait4 measures the receiver process. Total verification has 600 s. Full-record access is intentional, so onset localization is retrospective. No streaming claim is made. The harness relies on the in-process and isolation rules of the contract.
+* The harness compares the driver and frozen prefix, checks the fresh-block repeat for an admissible whole-path permutation and scores all 42 unrounded comparisons. Each pooled ceiling is strictly lower than the average of the six corresponding regime caps. Failing any single gate gives zero. No latent estimate, training method or algorithm is separately required.
 
-The master bank remains on time but no bank is calibrated in amplitude packet by packet. Three gain ranges with jitter act on both signal and electrode noise. A downstream reference process with drifting power and unknown nonuniform spatial coupling adds correlated error on the observation clock. Treating these errors as electrode faults changes contact probabilities and the estimated source geometry. A packet-wide scale mistake also changes entropy, threshold crossings and the fused response. The solver receives no telemetry, clean warmup, regime identifier or calibration labels.
+## Winner recovery and reference method
 
-## Reference design and checks
+The original Harbor artifacts did not export workspace source. `r2/replay.py` reconstructs file writes from the successful commands in the trial's `agent/codex.txt`. The two resulting Python files are preserved in `a-controls/r1_winner/`. The archived test suite awarded 52/52 and reward 1.0. `r2/replay_check.py` verifies bit-for-bit equality of all 42 reported float values against the original Harbor result. `r2/reconstruction.log` records hashes. The same two files run unchanged on Round 2. The winner fits packet gain alternatives, electrode pickup, clock offsets and contacts, then draws from a banded source model. Its single fixed pickup vector cannot account for either the switching return or the state-dependent loading.
 
-The oracle synchronizes from pairwise bank projections and profiles out one reference amplitude per bank and row. A joint discrete search over four range choices uses the shared packet interior, source innovations and input-referred noise. Iteration alternates contact smoothing, reference topography regression, clock correction and a banded source solve. Four paired perturbations of the information factor give eight centered histories. All operations use only the public recording. The fixed seed controls integration draws only.
+The reference uses only the public arrays. It initializes two candidate return patterns per bank from packet common-mode regressions. It profiles the reference amplitude when accumulating spatial information and compares joint range choices and relative clock hypotheses on shared packet interiors. Iterations combine Markov contact smoothing, packet reassignment, a shared-slope two-intercept loading regression, and banded source smoothing. Missing samples provide no measurement evidence, including when estimating the noise scale. Four fixed-seed pairs of opposite perturbations from the information factor give the eight histories. These are approximate conditional draws. Their score measures predictive fidelity through the circuit.
 
-The six regimes cover slow high-amplitude pickup, low-range operation, asymmetric bridging, ocular and line bursts, intermittent transmission and fast broadband activity. F and M apply opposite 3-to-1 warning and miss costs to the same conditional squared probability errors. Raising contact confidence helps one class and harms the other. C and E use absolute errors so a rare packet slip cannot dominate an entire batch as easily as with squaring. S and U use mean squared error after ensemble averaging in the frozen circuit. The same eight histories must satisfy all taps and retain the reported mean. All six pooled ceilings and 36 individual ceilings are inclusive. No hidden threshold is applied to a latent gain, coupling, clock estimate or internal circuit state.
+## Calibration and reproducibility
 
-This is offline processing within each recording. The resource constraint is a two-CPU budget, a 3072 MiB receiver RSS limit, 480 seconds for the batch, 90 seconds for interface probes and 600 seconds for all verification. The public driver now checks input and estimate preservation and individual output dtypes before concatenation for every scored recording. The independent verifier checks the frozen bytes, the files, centering, bounds, and deterministic reproduction under whole-history permutation. Private probes and workloads remain outside the public environment. The harness measures functional correctness and assumes the documented isolation rules for submitted code.
+Each panel has ten independent 1536-row recordings in each of six populations. The development base is 2538000. The second calibration base is 8561000. I used both to estimate the loss scale and allowed for variation between panels. An initial post-freeze run at base 703400924 passed 52/52 but returned 14.55% on broadband M and 28.60% on slow-motion E. It became additional calibration data. I revised the regime limits and froze the task again. The earlier panel is excluded from fresh validation. Its completed verifier outputs are in `r2/pilot/`. A private runner edit during that pilot caused a shell error after output capture. All final controls use a stable runner. Raw calibration logs are excluded from the release evidence.
 
-## Calibration record
+`r2/frozen.sha256` pins the complete task at validation time. The fresh seed is generated after hashing using an independent system random draw. The runner changes the recording base and probe seeds in a temporary test copy. It retains all acquisition settings, scores and limits. `r2/physical_check.log` checks standardized acquisition residuals in each population, the onset mask against an episode scan, and zero tap losses for replicated truth. The public smoke checks only shapes and finite histories. No hidden data, regime labels or scripts are built into the public workspace.
 
-An early six-recording-per-regime holdout at base 578319298 passed 56/56 but had 10.5% headroom on missed faults in low gain. It became calibration data. I increased replication to reduce the variation in state-run counts. A ten-recording pilot with base 360774980 also passed 80/80 but showed 11.3% raw warning headroom in asymmetric bridging. Both pilot bases are excluded from the fresh validation claim. I retained the two conditional errors and applied opposing class costs in the final contract. This makes each operating profile sensitive to both warning fatigue and overlooked faults. The two profiles are invertible as a pair. Raw warning and miss errors can be recovered as (3F − M)/2 and (3M − F)/2. The 15–24% target applies to the scored losses and their binding individual limits.
+The margin is 100 × (1 − loss / ceiling). Binding values are the pooled and smallest per-regime margins for each axis. Reported margins are empirical for the specified batches. Unseen finite batches can vary. This includes the slow-motion calibration panel at 8561000 whose E and U margins under the revised limits are 13.75% and 14.31%. The limits are fixed across submissions.
 
-The final suite contains 60 recordings of 1,536 rows and three short probes with one repeat. Each population has ten independent recordings. The base seed and the base plus 9,000 for probes change together on validation. An untouched validation batch was drawn after freezing the task. Margins below are 100 × (1 − loss / ceiling), with unrounded comparisons. For each axis the binding regime is the smallest individual margin. All individual margins are included for audit.
+### Development with base 2538000
 
-### Development, base 810000
+Headroom in percent
 
-| Headroom | F | M | C | E | S | U |
+| Population | F | M | C | E | S | U |
 |---|---:|---:|---:|---:|---:|---:|
-| pooled | 20.97% | 21.40% | 18.36% | 18.31% | 18.49% | 18.58% |
-| slow_motion | 19.60% | 20.49% | 17.89% | 20.81% | 18.99% | 18.70% |
-| low_range | 21.86% | 23.71% | 21.25% | 23.26% | 20.40% | 22.44% |
-| asymmetric_shunts | 25.44% | 20.64% | 18.61% | 19.61% | 20.26% | 18.69% |
-| blink_and_mains | 23.42% | 25.50% | 19.65% | 20.03% | 19.69% | 19.96% |
-| intermittent_link | 22.11% | 23.84% | 19.07% | 19.92% | 20.57% | 19.03% |
-| broadband_pickup | 22.52% | 22.44% | 19.56% | 19.47% | 20.22% | 21.27% |
-| Tightest individual | 19.60% | 20.49% | 17.89% | 19.47% | 18.99% | 18.69% |
+| pooled | 17.665 | 19.582 | 18.629 | 18.690 | 18.827 | 18.994 |
+| slow reference motion | 21.367 | 21.553 | 20.667 | 19.661 | 20.344 | 19.769 |
+| low gain | 18.355 | 22.517 | 19.896 | 19.460 | 19.419 | 20.077 |
+| asymmetric bridges | 18.667 | 22.114 | 18.953 | 18.888 | 19.958 | 18.729 |
+| blink and mains surge | 15.407 | 19.611 | 19.712 | 18.865 | 19.550 | 19.598 |
+| intermittent link | 18.119 | 18.110 | 21.024 | 20.554 | 21.223 | 20.428 |
+| broadband pickup | 19.054 | 22.492 | 18.358 | 17.712 | 19.033 | 17.655 |
 
-### Fresh validation, base 779383851
+### Fresh validation with base 806191488
 
-| Headroom | F | M | C | E | S | U |
+Headroom in percent
+
+| Population | F | M | C | E | S | U |
 |---|---:|---:|---:|---:|---:|---:|
-| pooled | 20.32% | 20.68% | 18.39% | 17.86% | 18.91% | 18.78% |
-| slow_motion | 23.89% | 24.68% | 21.08% | 18.85% | 22.61% | 22.03% |
-| low_range | 19.38% | 20.48% | 19.96% | 20.32% | 21.17% | 19.61% |
-| asymmetric_shunts | 22.59% | 23.12% | 19.02% | 21.59% | 19.45% | 20.03% |
-| blink_and_mains | 23.27% | 22.82% | 17.44% | 16.62% | 18.32% | 18.93% |
-| intermittent_link | 18.56% | 18.59% | 19.17% | 20.80% | 20.07% | 20.07% |
-| broadband_pickup | 23.21% | 22.28% | 19.48% | 22.25% | 20.90% | 20.59% |
-| Tightest individual | 18.56% | 18.59% | 17.44% | 16.62% | 18.32% | 18.93% |
+| pooled | 17.975 | 17.586 | 19.538 | 20.143 | 19.084 | 20.645 |
+| slow reference motion | 17.840 | 18.427 | 21.111 | 21.445 | 19.540 | 21.872 |
+| low gain | 17.727 | 17.689 | 22.507 | 22.844 | 21.954 | 24.634 |
+| asymmetric bridges | 17.202 | 15.990 | 20.368 | 20.021 | 20.763 | 21.039 |
+| blink and mains surge | 17.086 | 18.925 | 18.719 | 15.999 | 19.324 | 15.466 |
+| intermittent link | 21.623 | 18.980 | 22.166 | 24.153 | 20.596 | 23.237 |
+| broadband pickup | 21.650 | 24.037 | 19.133 | 18.971 | 19.008 | 19.562 |
 
-## Docker verification
+Each repeat reproduced all 42 unrounded losses exactly. Across development and fresh validation the binding range is 15.407% to 20.645%. All margins lie between 15.407% and 24.634%.
 
-| Receiver | Reward | Checks | Regimes missed | Batch seconds | Total seconds | Peak RSS MiB |
+## Docker results
+
+The image was built from the public environment for ARM64. Each disposable container used two CPUs, four 2-thread environment caps, no network and a 4 GiB memory limit. Every candidate went through the same grader. The runner timed the complete verification including workload generation and instrument evaluation.
+
+| Candidate | Reward | Passed of 52 | Failed regimes | Wall s | Probes s | Batch s | Peak MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `oracle` | 1.0 | 52 | 0 | 73.50 | 4.37 | 51.17 | 726.34 |
+| `repeat` | 1.0 | 52 | 0 | 89.08 | 3.73 | 54.95 | 723.68 |
+| `fresh` | 1.0 | 52 | 0 | 72.03 | 4.22 | 50.40 | 727.16 |
+| `fresh_repeat` | 1.0 | 52 | 0 | 107.28 | 3.63 | 63.59 | 724.94 |
+| `r1_winner` | 0.0 | 17 | 6 | 394.65 | 16.16 | 338.01 | 953.56 |
+| `strong_competent_baseline` | 0.0 | 19 | 6 | 107.96 | 6.99 | 61.47 | 725.45 |
+| `decoupled_or_static` | 0.0 | 10 | 6 | 26.72 | 1.51 | 2.11 | 638.83 |
+| `standalone_bypass` | 0.0 | 51 | 0 | 107.28 | 3.85 | 67.68 | 639.45 |
+| `nop` | 0.0 | 2 | 6 | 9.26 | 1.66 | 2.01 | 638.57 |
+| `point` | 0.0 | 38 | 6 | 103.19 | 5.04 | 65.17 | 726.39 |
+| `fixed_route` | 0.0 | 10 | 6 | 83.88 | 5.63 | 44.12 | 718.43 |
+| `common_sensitivity` | 0.0 | 50 | 1 | 93.89 | 3.07 | 62.92 | 723.01 |
+
+Worst reference runtime factors were 5.59× overall, 7.55× for the scored process and 20.61× for probes.
+
+### Pooled losses
+
+| Population | F | M | C | E | S | U |
 |---|---:|---:|---:|---:|---:|---:|
-| oracle | 1.0 | 80/80 | 0 | 53.23 | 74.49 | 703.2 |
-| repeat | 1.0 | 80/80 | 0 | 44.77 | 66.81 | 701.0 |
-| val-779383851 | 1.0 | 80/80 | 0 | 43.60 | 64.65 | 702.3 |
-| r0_winner | 0.0 | 68/80 | 6 | 172.81 | 201.77 | 796.3 |
-| strong_competent_baseline | 0.0 | 68/80 | 6 | 43.69 | 64.11 | 700.0 |
-| decoupled_or_static | 0.0 | 68/80 | 6 | 3.50 | 22.92 | 613.7 |
-| standalone_bypass | 0.0 | 75/80 | 0 | 48.25 | 68.69 | 613.7 |
-| nop | 0.0 | 3/80 | no output | 1.77 | 9.53 | 613.9 |
-| point | 0.0 | 72/80 | 6 | 41.52 | 64.64 | 701.6 |
+| oracle | 0.027912 | 0.062324 | 0.100168 | 0.023743 | 0.035797 | 0.062780 |
+| fresh | 0.027807 | 0.063871 | 0.099048 | 0.023318 | 0.035684 | 0.061500 |
+| r1 winner | 0.616381 | 0.065733 | 0.591665 | 0.250644 | 0.152550 | 1.341662 |
+| strong competent baseline | 0.055904 | 0.067108 | 0.133406 | 0.034819 | 0.044747 | 0.098799 |
+| decoupled or static | 0.280917 | 0.210083 | 1.572254 | 0.643026 | 0.363146 | 6.757054 |
+| standalone bypass | 0.027912 | 0.062324 | 0.100168 | 0.023743 | 0.035797 | 0.062780 |
+| point | 0.027912 | 0.062324 | 0.100168 | 0.026035 | 0.051224 | 0.080601 |
+| fixed route | 0.363824 | 0.136610 | 0.256206 | 0.102489 | 0.078524 | 0.300780 |
+| common sensitivity | 0.032027 | 0.066996 | 0.111427 | 0.027807 | 0.038704 | 0.074647 |
+ 
+### Rejection evidence
 
-| Pooled losses | F | M | C | E | S | U |
-|---|---:|---:|---:|---:|---:|---:|
-| oracle | 0.030347 | 0.033485 | 0.101231 | 0.022466 | 0.034072 | 0.061880 |
-| repeat | 0.030347 | 0.033485 | 0.101231 | 0.022466 | 0.034072 | 0.061880 |
-| val-779383851 | 0.030598 | 0.033791 | 0.101197 | 0.022588 | 0.033898 | 0.061728 |
-| r0_winner | 0.669517 | 0.264448 | 1.884370 | 0.809273 | 0.258417 | 11.740121 |
-| strong_competent_baseline | 0.149609 | 0.082221 | 0.165407 | 0.046294 | 0.049518 | 0.153356 |
-| decoupled_or_static | 0.310000 | 0.210000 | 0.938281 | 0.261289 | 0.271948 | 2.532234 |
-| standalone_bypass | 0.030347 | 0.033485 | 0.101231 | 0.022466 | 0.034072 | 0.061880 |
-| point | 0.030347 | 0.033485 | 0.101231 | 0.024723 | 0.048790 | 0.078876 |
+* `r1_winner` completed the driver and passed every structural and resource check. All six populations rejected its estimates.
+* `strong_competent_baseline` is a two-stage receiver. It fits two reference templates from packet regressions and clustering over the entire recording followed by one contact-weighted calibration pass. It holds those templates fixed during reconstruction while continuing to update packet assignments, channel sensitivities, offsets, gains, contact smoothing and cortical paths.
+* `common_sensitivity` retains the two-path classifier and regression, joint gain and timing search, Markov inference, AR smoother and uncertainty propagation. It uses the prior mean sensitivity 0.9 for every electrode. It passed all pooled limits and failed only on slow motion. This extra near-pass control shows why both sets of ceilings matter. It does not meet the four-regime rejection criterion for the two-stage baseline.
+* `fixed_route` learns per-channel sensitivity with one reference profile. `decoupled_or_static` solves a masked ridge inverse with an average lead, stationary contact probabilities and repeated estimates.
+* `point` keeps the full reconstruction and repeats it eight times. This isolates nonlinear prediction under uncertainty.
+* `standalone_bypass` uses the full reference estimator in a standalone batch converter. It produces identical metrics and loses only on the frozen driver requirement. `nop` leaves the supplied stubs unchanged and produces no valid recordings.
 
-The two development runs matched exactly across pooled losses and all individual scores. The slowest oracle took 74.49 s end to end (8.05× time margin). The slowest receiver took 53.23 s (9.02×). Both smoke runs returned the expected instrument shapes. Raw JSON and timings are in r1/final. The development and fresh results are finite-sample evidence. They do not guarantee the same margins for every possible hidden population.
+| Control | Failed limits by population in contract order | Failed pooled limits |
+|---|---|---|
+| `r1_winner` | FCESU, FCESU, FCESU, FCESU, FCESU, FCESU | FCESU |
+| `strong_competent_baseline` | FCESU, FCESU, FCEU, FCESU, FCESU, FCEU | FCESU |
+| `decoupled_or_static` | FMCESU, FMCESU, FMCESU, FMCESU, FMCESU, FMCESU | FMCESU |
+| `standalone_bypass` | none, none, none, none, none, none | none |
+| `nop` | FMCESU, FMCESU, FMCESU, FMCESU, FMCESU, FMCESU | FMCESU |
+| `point` | SU, SU, SU, SU, SU, SU | SU |
+| `fixed_route` | FMCESU, FMCESU, FMCESU, FMCESU, FMCESU, FMCESU | FMCESU |
+| `common_sensitivity` | EU, none, none, none, none, none | none |
 
-* The archived winner and strong baseline completed normally with valid output. Both failed all six regimes. The strong baseline keeps the complete clock and range search, contact inference, temporal smoothing and uncertainty propagation. It uses a single available-pair PCA estimate of reference coupling instead of updating it conditionally. This is a practical one-pass calibration strategy.
-* The static estimate uses a masked, prior-averaged lead and ridge inversion. It reports the contact prior. The standalone converter runs the same mathematical estimator as the oracle outside the class. It matches the oracle's pooled losses but fails the frozen driver and class interface checks. The untouched starter raises NotImplementedError. The extra point control repeats the recovered mean eight times and isolates the need for propagation.
-* To reproduce from this authoring directory, run `./run build`, `r1/validate.sh oracle repeat val-779383851 r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop point` and `python3 r1/check.py`. The wrapper pins two CPUs and all four thread limits, disables networking, uses --rm and cleans up on interruption. Remove only `bmebench-a-bme-211-neurips-s-2-m-former-spiking-symme:r1` when finished. The private full-task hashes in r1/frozen.sha256 include tests and oracle. The public handoff lists only the seven agent-visible files.
-
-## Disposition
-
-Ready for independent Role B review. The active task, anonymous public handoff and final evidence refer to Round 1.
+The no-op's unavailable limits count as failed. Full precision results are in `r2/final/*.json`. Run `python3 r2/check.py` from the private authoring folder to recompute the assertions and `r2/evidence.json`. The private runner supports `./run build`, `./run r1_winner old`, `./run oracle`, `./run oracle "$(cat r2/validation_seed)"` and `./run CONTROL_NAME`. Run `r2/audit` for the independent acquisition checks. Preserve the freeze and validation seed when replaying.
+ 
+The Round 2 image was removed after verification. The filtered container list was empty. See `r2/cleanup.log`.

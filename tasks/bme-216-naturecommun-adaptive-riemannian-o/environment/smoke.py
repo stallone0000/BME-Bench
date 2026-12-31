@@ -13,7 +13,7 @@ s = (0.2, 0.2, 0.4)
 if hasattr(e, "rectify"):
     with torch.no_grad():
         shift = e.rectify(u, u.new_empty((2, 0, 6)), s, 1)
-        assert shift.shape == (2, 9, 2) and shift.isfinite().all()
+        assert shift.shape in ((2, 9, 2), (2, 9, 3, 2)) and shift.isfinite().all()
 g = observe(e, p, u, lattice(u))
 with torch.no_grad():
     v = e.advance(u, g, s, 1, 0, 1)

@@ -11,13 +11,41 @@ def normal(a,b):
     return solve(a,b,assume_a='pos',check_finite=False)
 
 
-def modes(r, angle, order, freq):
-    radial = np.polynomial.legendre.legvander(2*r-1, order)
-    angular = angle[:,None]*np.arange(1,freq+1)
-    circle = np.column_stack((np.ones(len(r)),np.sin(angular),np.cos(angular)))
-    scale = np.hypot(np.arange(order+1)[:,None]/4.3,
-                     np.r_[0,1:freq+1,1:freq+1][None,:]/2.25)
-    return (radial[:,:,None]*circle[:,None,:]/(1+scale**7)).reshape(len(r),-1)
+def modes(n, m, mobility=False):
+    # Discrete orthogonal polynomials avoid endpoint amplification on a
+    # finite row grid. Normalize to unit RMS, including the circular modes.
+    x = np.linspace(-1., 1., n)
+    radial = np.linalg.qr(np.polynomial.legendre.legvander(x, n-1))[0] * np.sqrt(n)
+    phi = np.arange(m) * (2*np.pi/m)
+    columns = []
+    for freq in range((m-1)//2 + 1):
+        angular = [np.ones(m)] if freq == 0 else [
+            np.sqrt(2)*np.cos(freq*phi), np.sqrt(2)*np.sin(freq*phi)]
+        for degree in range(n):
+            if mobility:
+                radius = np.hypot(degree/4, freq/3)
+                if radius > 1:
+                    continue
+                scale = 1/(1 + (1.7*radius)**6)
+            elif not freq:
+                # Keep every radial degree. A soft high-order penalty
+                # allows sharp common barriers without fitting row noise.
+                if degree == 0:
+                    continue  # additive energy gauge
+                scale = .5 / np.hypot(1, (degree/5)**4)
+                if degree == 1:
+                    scale *= .6
+            else:
+                radius = np.hypot(degree/8, freq/5)
+                if radius > 1:
+                    continue
+                # Penalize mixed variation more than common phase shifts.
+                # In particular, linear phase shear is confounded with U.
+                amplitude = .5 if degree == 0 else .10
+                scale = amplitude / (1 + (1.9*radius)**6)
+            for wave in angular:
+                columns.append(scale * np.outer(radial[:,degree], wave).ravel())
+    return np.column_stack(columns)
 
 
 @lru_cache(None)
@@ -31,18 +59,19 @@ def geometry(n,m):
                    shape=(len(i),n*m))
     r = (k.ravel()//m)/(n-1)
     phi = (k.ravel()%m)*(2*np.pi/m)
-    H = modes(r,phi,8,5)[:,1:]
-    V = modes(r,phi,5,3)
+    H = modes(n,m)
+    V = modes(n,m,mobility=True)
     x = 2*r-1
     archive = np.column_stack((np.ones(len(r)),x,np.cos(phi),np.sin(phi)))
     return i,j,d,B,H,V,x[:,None]*archive,archive[m:-m]
 
 
 def field_features(cv,H):
-    # Local and regional contacts have quite different correlation lengths.
-    sc = cv.reshape(len(H),77)[:,37:74]
-    sharp = sc/(sc+(1-sc)*1.7**12)
-    return np.column_stack((H,sc[:,4:26]*.35,sharp[:,5:21].sum(1)*.2))
+    # Exchangeable residue effects and collective contacts. Use the
+    # supplied switch directly, with no second distance threshold.
+    backbone, side = np.split(cv.reshape(len(H),77)[:,:74], 2, axis=1)
+    collective = np.column_stack((backbone.mean(1), side.mean(1)))
+    return np.column_stack((H, .15*(side-side.mean(1,keepdims=True)), collective))
 
 
 def joint_fit(F, V, t, i, j, a, b, d):
@@ -58,23 +87,20 @@ def joint_fit(F, V, t, i, j, a, b, d):
         take = d==axis
         A[take,start:start+h] = V[i[take]]
         ridge[start] = .25
-    design = np.vstack([A,A])
-    design[len(i):,:k] *= -1
     y = np.r_[a,b]
     times = np.r_[t[i],t[j]]
-    # The last four free energy columns are short-run restraint terms.
-    # Put weak shrinkage on physical pressure, phase shear and curvature.
-    ridge[[10,11,16,21]] = [4.,12.,12.,2.]
-    target = np.zeros(len(ridge))
-    target[21] = -.85
+    # All coefficients have zero prior mean. The four nuisance columns
+    # share the same exchangeable ridge as the scaled energy basis.
     coef = np.zeros(len(ridge))
     prior = np.diag(ridge)
+    design = np.vstack([A,A])
+    design[len(i):,:k] *= -1
     # Quasi-Poisson. Absorb the mean loss in the mobility intercepts,
     # allow overdispersion for missing records in the count precision.
     for step in range(8):
         mean = times*np.exp(np.clip(design@coef,-10,10))
         precision = design.T@(mean[:,None]*design)/3 + prior
-        delta = normal(precision,design.T@(y-mean)/3-(coef-target)*ridge)
+        delta = normal(precision,design.T@(y-mean)/3-coef*ridge)
         coef += delta/max(1.,np.max(abs(design@delta))/1.5)
         if np.max(abs(delta))<1.e-4:
             break
@@ -137,7 +163,7 @@ class Surface(RCModel):
             step /= max(1.,norm/1.25)
             beta += step[:len(beta)]
             eta += step[len(beta):]
-            if norm < 1.e-4:
+            if norm < 1.e-3:
                 break
         q = harmonic(B,np.exp(tangent@beta),m)
         self.logits = np.pad(logit(np.clip(q,1.e-10,1-1.e-10)),m)

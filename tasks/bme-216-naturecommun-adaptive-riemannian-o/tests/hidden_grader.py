@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent blind hidden verifier for 3D multi-resolution fluorescence registration."""
+"""GPU service verifier for 3D multi-resolution fluorescence registration."""
 from __future__ import annotations
 
 import hashlib
@@ -10,6 +10,7 @@ import os
 import resource
 import sys
 import time
+START = time.monotonic()
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -22,28 +23,70 @@ import torch.nn.functional as F
 REG_MARKER = b"    # Editable extension"
 REG_PREFIX_LEN = 3521
 REG_PREFIX_SHA256 = "c71bce64043c1314b42767a417da7d883d500dedc253e0c7b29b99ad68017737"
-SENSOR_SHA256 = "d0e8a8103a7934a1cb3cd9e29e17dbacde4eea8e3aa474d52bbbd51d311ac139"
+SENSOR_SHA256 = "56199d6aed764bd62394f967ba158af7baeade2e544e32fd3874fad1d62167e2"
 
 SCHEDULE = [(4, 14, 3), (2, 16, 5), (1, 22, 5)]
 SMOOTH_DR = 0.0006
 
 # Acceptance thresholds verbatim from CONTRACT.md
-LIMITS: Dict[str, Dict[str, float]] = {
-    "pooled": {"A": 0.02621, "B": 0.05335, "C": 0.02107, "D": 0.03758, "E": 0.001594, "F": 0.01584},
-    "low_slip": {"A": 0.02557, "B": 0.04622, "C": 0.02133, "D": 0.03624, "E": 0.00142, "F": 0.01416},
-    "high_slip": {"A": 0.02823, "B": 0.0662, "C": 0.02153, "D": 0.0411, "E": 0.001905, "F": 0.01899},
-    "strong_attenuation": {"A": 0.03129, "B": 0.06498, "C": 0.02439, "D": 0.04323, "E": 0.001639, "F": 0.01715},
-    "mild_attenuation": {"A": 0.02354, "B": 0.04703, "C": 0.01942, "D": 0.03482, "E": 0.001607, "F": 0.01543},
-    "high_precision": {"A": 0.02447, "B": 0.05003, "C": 0.01986, "D": 0.0355, "E": 0.001641, "F": 0.01527},
+LIMITS = {
+    "pooled": {
+        "A": 0.021462,
+        "B": 0.04616,
+        "C": 0.112987,
+        "D": 0.020034,
+        "E": 0.119912,
+        "F": 0.024502
+    },
+    "expansion": {
+        "A": 0.018408,
+        "B": 0.035046,
+        "C": 0.087598,
+        "D": 0.018402,
+        "E": 0.132836,
+        "F": 0.019477
+    },
+    "chromatic": {
+        "A": 0.022045,
+        "B": 0.046178,
+        "C": 0.109973,
+        "D": 0.020444,
+        "E": 0.116906,
+        "F": 0.023659
+    },
+    "axial": {
+        "A": 0.019689,
+        "B": 0.044486,
+        "C": 0.106802,
+        "D": 0.019367,
+        "E": 0.129523,
+        "F": 0.023912
+    },
+    "blur": {
+        "A": 0.023041,
+        "B": 0.049987,
+        "C": 0.122985,
+        "D": 0.0202,
+        "E": 0.115538,
+        "F": 0.027004
+    },
+    "combined": {
+        "A": 0.026662,
+        "B": 0.060559,
+        "C": 0.150927,
+        "D": 0.024126,
+        "E": 0.118926,
+        "F": 0.031351
+    }
 }
 
 REGIME_BLOCKS: Dict[str, List[int]] = {
     "pooled": [1, 2, 3, 4, 5],
-    "low_slip": [1, 2, 4],
-    "high_slip": [3, 5],
-    "strong_attenuation": [2, 5],
-    "mild_attenuation": [1, 3, 4],
-    "high_precision": [1, 2, 3],
+    "expansion": [1],
+    "chromatic": [2],
+    "axial": [3],
+    "blur": [4],
+    "combined": [5],
 }
 
 WALL_LIMIT_SEC = 480.0
@@ -102,7 +145,7 @@ def ref_observe(engine: Any, pair: torch.Tensor, field: torch.Tensor, base: torc
         scale_vec = u.new_tensor([2.0 / (n - 1) for n in u.shape[:3][::-1]])
         grid = base + u * scale_vec
         warped = F.grid_sample(pair[1:2], grid[None], padding_mode="border", align_corners=True)
-        loss = engine(warped, pair[:1])
+        loss = engine.forward(warped, pair[:1])
         return torch.autograd.grad(loss, u)[0]
 
 
@@ -125,8 +168,9 @@ def ref_pyramid(pair: torch.Tensor, scale: int) -> torch.Tensor:
 def ref_rectify_scan(pair: torch.Tensor, offsets: torch.Tensor) -> torch.Tensor:
     _, _, d, h, w = pair.shape
     base = ref_lattice(d, h, w, pair.device, pair.dtype)
-    shift = F.pad(offsets * offsets.new_tensor([2.0 / (w - 1), 2.0 / (h - 1)]), (0, 1))
-    grid = base[None] + shift[:, :, None, None]
+    intercept, x, y = offsets[:, :, :, None, None, :].unbind(2)
+    delta = intercept + x * base[..., :1] + y * base[..., 1:2]
+    grid = base[None] + F.pad(delta * delta.new_tensor([2/(w-1),2/(h-1)]), (0,1))
     aligned = F.grid_sample(pair[1, :, None], grid, padding_mode="border", align_corners=True)[:, 0]
     return torch.stack((pair[0], aligned))
 
@@ -237,9 +281,9 @@ def physical_jacobian_f64(w: torch.Tensor, spacing: Tuple[float, float, float]) 
     return torch.stack((col0, col1, col2), dim=-1)  # [D, H, W, 3, 3]
 
 
-def eval_table_R_f64(q: torch.Tensor, table: torch.Tensor) -> torch.Tensor:
+def eval_table_R_f64(q: torch.Tensor, table: torch.Tensor, h: int, w: int) -> torch.Tensor:
     """Evaluate R(c, q, table) for both channels c=0,1.
-    q: [..., 3] (x, y, z) float64; table: [2, D, 2] float64.
+    q: [..., 3] (x, y, z) float64; table: [2, D, 3, 2] float64.
     Returns [2, ..., 3] float64.
     """
     d = table.shape[1]
@@ -249,9 +293,9 @@ def eval_table_R_f64(q: torch.Tensor, table: torch.Tensor) -> torch.Tensor:
     frac = (qz - z0.to(torch.float64)).unsqueeze(-1)  # [..., 1]
     out_list = []
     for c in (0, 1):
-        b0 = table[c][z0]  # [..., 2]
-        b1 = table[c][z1]  # [..., 2]
-        bxy = b0 + frac * (b1 - b0)
+        row = torch.lerp(table[c][z0], table[c][z1], frac[..., None])
+        bxy = (row[..., 0, :] + row[..., 1, :]*(2*q[..., :1]/(w-1)-1)
+               + row[..., 2, :]*(2*q[..., 1:2]/(h-1)-1))
         shifted = q.clone()
         shifted[..., 0] = shifted[..., 0] + bxy[..., 0]
         shifted[..., 1] = shifted[..., 1] + bxy[..., 1]
@@ -302,6 +346,7 @@ def compute_pair_metrics(
     offsets_list_f32: List[torch.Tensor],
     t_true_f64: torch.Tensor,
     b_true_f64: torch.Tensor,
+    genuine: torch.Tensor,
     spacing: Tuple[float, float, float],
 ) -> Dict[str, float]:
     device = u_f32.device
@@ -309,7 +354,8 @@ def compute_pair_metrics(
     v = v_f32.detach().to(torch.float64)
     t = t_true_f64.to(device=device, dtype=torch.float64)
     b = b_true_f64.to(device=device, dtype=torch.float64)
-    a_list = [a.detach().to(torch.float64) for a in offsets_list_f32]
+    *a_list, confidence = [a.detach().double() for a in offsets_list_f32]
+    metric_C = float((confidence - genuine.double()).square().mean())
 
     d, h, w = u.shape[:3]
     sx, sy, sz = [float(s) for s in spacing]
@@ -335,8 +381,8 @@ def compute_pair_metrics(
     p_crop = p_grid[slz, sly, slx]
     q_est = p_crop + u[slz, sly, slx]
     q_tru = p_crop + t[slz, sly, slx]
-    r_est = eval_table_R_f64(q_est, a_list[-1])  # [2, Dc, Hc, Wc, 3]
-    r_tru = eval_table_R_f64(q_tru, b)
+    r_est = eval_table_R_f64(q_est, a_list[2], h, w)  # [2, Dc, Hc, Wc, 3]
+    r_tru = eval_table_R_f64(q_tru, b, h, w)
     loc_err = torch.linalg.vector_norm((r_est - r_tru) * svec, dim=-1).reshape(-1)
     loc_sorted, _ = torch.sort(loc_err)
     m = loc_sorted.numel()
@@ -346,13 +392,9 @@ def compute_pair_metrics(
     frac = rank - lo
     metric_B = float((loc_sorted[lo] * (1.0 - frac) + loc_sorted[hi] * frac).item())
 
-    # C & D: physical Jacobian J(u), J(t) computed BEFORE cropping
+    # D: physical Jacobian J(u), J(t) computed BEFORE cropping
     Ju = physical_jacobian_f64(u, spacing)[slz, sly, slx]
     Jt = physical_jacobian_f64(t, spacing)[slz, sly, slx]
-    det_u = torch.linalg.det(Ju).clamp_min(1e-10)
-    det_t = torch.linalg.det(Jt)
-    metric_C = float((torch.log(det_u) - torch.log(det_t)).abs().mean().item())
-
     eye3 = torch.eye(3, device=device, dtype=torch.float64)
     Eu = 0.5 * (Ju.transpose(-1, -2) @ Ju - eye3)
     Et = 0.5 * (Jt.transpose(-1, -2) @ Jt - eye3)
@@ -365,12 +407,16 @@ def compute_pair_metrics(
     sq_vu = ((uv * svec) ** 2).sum(dim=-1)
     metric_E = float(torch.sqrt(0.5 * (sq_uv.mean() + sq_vu.mean())).item())
 
-    # F: scan calibration averaged over all 3 levels, both channels, all D slices
-    f_errs = []
-    for a_s in a_list:
-        e_s = torch.linalg.vector_norm((a_s - b) * sxy, dim=-1)  # [2, D]
-        f_errs.append(e_s.mean())
-    metric_F = float(torch.stack(f_errs).mean().item())
+    # Normalize by physical bending at the sampling scale.
+    curvature = sum((torch.diff(t, n=2, dim=i)*svec).square().sum(-1).mean()
+                    for i in range(3))
+    metric_E /= max(1e-8, float(curvature.sqrt()))
+
+    # F: RMS over the detector footprint, at each slice and acquisition.
+    # Uniform normalized detector coordinates have zero mean and E[x^2]=(W+1)/(3(W-1)).
+    variance = sxy.new_tensor([1., (w+1)/(3*(w-1)), (h+1)/(3*(h-1))])
+    pixel_mse = ((torch.stack(a_list) - b)*sxy).square().sum(-1) @ variance
+    metric_F = float(pixel_mse.sqrt().mean())
 
     return {
         "A": metric_A,
@@ -396,8 +442,8 @@ class PairConfig:
 
 
 def build_pair_configs() -> List[PairConfig]:
-    """Deterministic 60-pair schedule: 5 blocks x 12 pairs covering full contract range."""
-    rng = np.random.default_rng(20261231)
+    """Deterministic 120-pair schedule: 5 blocks x 24 pairs covering full contract range."""
+    rng = np.random.default_rng(418297)
     # Shapes covering 21..57 (1 mod 4), balanced for fast thorough GPU verification
     size_pool = [
         (25, 33, 33),
@@ -416,9 +462,10 @@ def build_pair_configs() -> List[PairConfig]:
     configs: List[PairConfig] = []
     pid = 0
     for block in range(1, 6):
-        perm = rng.permutation(len(size_pool))
-        for idx in range(12):
-            shape = size_pool[int(perm[idx])]
+        for idx in range(24):
+            if idx % len(size_pool) == 0:
+                perm = rng.permutation(len(size_pool))
+            shape = size_pool[int(perm[idx % len(size_pool)])]
             # Ensure block 3 tests high axial anisotropy (small sx,sy, large sz)
             if block == 3:
                 sx = float(rng.uniform(0.14, 0.165))
@@ -432,7 +479,7 @@ def build_pair_configs() -> List[PairConfig]:
                 sx = float(rng.uniform(0.14, 0.20))
                 sy = float(rng.uniform(0.14, 0.20))
                 sz = float(rng.uniform(0.28, 0.42))
-            seed = 710000 + block * 1000 + idx * 37
+            seed = 1820310 + block * 1000 + idx * 37
             configs.append(PairConfig(pair_id=pid, block=block, seed=seed, shape=shape, spacing=(sx, sy, sz)))
             pid += 1
     return configs
@@ -584,7 +631,7 @@ def generate_diffeomorphism(
 def generate_detector_offsets(
     cfg: PairConfig, rng: np.random.Generator, device: torch.device
 ) -> torch.Tensor:
-    """Generate detector offset table b [2, D, 2] float64 in native voxels, |b| <= 3.0."""
+    """Generate detector offset table b [2, D, 3, 2] float64 in native voxels, |b| <= 3.0."""
     d = cfg.shape[0]
     block = cfg.block
     zn = np.linspace(0.0, 1.0, d)
@@ -629,7 +676,7 @@ def generate_detector_offsets(
     if block in (3, 5):
         # High slip regime: 1-2 sharp slips per channel at distinct depths
         for c in (0, 1):
-            n_slips = int(rng.integers(1, 3))
+            n_slips = 1 + (cfg.pair_id+c)%2
             # Avoid very first/last 3 slices
             z_cuts = sorted(rng.choice(np.arange(4, d - 4), size=n_slips, replace=False).tolist())
             for zc in z_cuts:
@@ -640,7 +687,7 @@ def generate_detector_offsets(
     else:
         # Low slip regime: 0 or 1 small slip per channel
         for c in (0, 1):
-            if rng.random() < 0.55:
+            if (cfg.pair_id+c)%2:
                 zc = int(rng.integers(4, d - 4))
                 angle = rng.uniform(0.0, 2.0 * math.pi)
                 mag = rng.uniform(0.25, 0.55)
@@ -651,7 +698,25 @@ def generate_detector_offsets(
     max_abs = float(np.max(np.abs(b)))
     if max_abs > 2.85:
         b = b * (2.85 / max_abs)
-    return torch.tensor(b, device=device, dtype=torch.float64)
+    # The two scanner axes have coupled focus-dependent scale and shear.
+    # Galvo gain resets can occur independently of stage slips.
+    base = np.zeros((2,d,3,2))
+    base[:,:,0] = b
+    def runout():
+        phase = rng.uniform(-math.pi, math.pi, (1,2,2))
+        omega = rng.uniform(.55,1.65,(1,2,2))*2*math.pi
+        z = zn[:,None,None]
+        return (.4*rng.normal(size=(1,2,2)) + (z-.5)*rng.normal(size=(1,2,2))
+                + .6*np.sin(z*omega + phase))
+    common_gain = runout()
+    for c in range(2):
+        slope = .65*common_gain + (.85 if block in (2,5) else .52)*runout()
+        if block in (3,4,5):
+            cut = int(rng.integers(d//4,3*d//4))
+            slope[cut:] += rng.uniform(-.88,.88,(2,2))
+        slope += rng.normal(0, .012, slope.shape)
+        base[c,:,1:] = np.clip(slope,-1.85,1.85)
+    return torch.tensor(base, device=device, dtype=torch.float64)
 
 
 def _eval_fluorescence_scene(
@@ -715,8 +780,8 @@ def _separable_gauss3d(vol: torch.Tensor, sigmas_zyx: Tuple[float, float, float]
 
 def generate_pair_data(
     cfg: PairConfig, device: torch.device
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Generate (raw_pair [2, 2, D, H, W], tracks [2, 16*D, 6], t_true [D, H, W, 3] f64, b_true [2, D, 2] f64)."""
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Generate (raw_pair [2, 2, D, H, W], tracks [2, 16*D, 6], t_true [D, H, W, 3] f64, b_true [2, D, 3, 2] f64, genuine mask)."""
     rng = np.random.default_rng(cfg.seed)
     d, h, w = cfg.shape
     sx, sy, sz = cfg.spacing
@@ -791,7 +856,7 @@ def generate_pair_data(
 
     fixed_clean = _eval_fluorescence_scene(p_grid + t_true, cfg.spacing, scene)  # [2, D, H, W]
 
-    pad_xy = 5
+    pad_xy = 11
     hp, wp = h + 2 * pad_xy, w + 2 * pad_xy
     zzp = torch.arange(d, device=device, dtype=torch.float64)[:, None, None].expand(d, hp, wp)
     yyp = (torch.arange(hp, device=device, dtype=torch.float64) - pad_xy)[None, :, None].expand(d, hp, wp)
@@ -869,10 +934,13 @@ def generate_pair_data(
     xs_base = torch.arange(w, device=device, dtype=torch.float32) + pad_xy
     yy_2d, xx_2d = torch.meshgrid(ys_base, xs_base, indexing="ij")
     for c in (0, 1):
-        bx = b_true[c, :, 0].to(torch.float32)[:, None, None]
-        by = b_true[c, :, 1].to(torch.float32)[:, None, None]
-        gx = 2.0 * (xx_2d[None] - bx) / float(wp - 1) - 1.0
-        gy = 2.0 * (yy_2d[None] - by) / float(hp - 1) - 1.0
+        # Render raw pixels by inverting the affine map at each native plane.
+        half = b_true.new_tensor([(w-1)/2,(h-1)/2])
+        M = torch.eye(2,device=device,dtype=torch.float64) + b_true[c,:,1:]/half[:,None]
+        raw = torch.stack((xx_2d,yy_2d),-1).double() - pad_xy
+        centered = raw - half - b_true[c,:,None,None,0,:]
+        ideal = torch.einsum("dhwi,dij->dhwj",centered,torch.linalg.inv(M)) + half + pad_xy
+        gx,gy = (2*ideal.float()/ideal.new_tensor([wp-1,hp-1]).float()-1).unbind(-1)
         grid2d = torch.stack((gx, gy), dim=-1)
         sampled = F.grid_sample(
             mov_blur_pad[c, :, None], grid2d, mode="bicubic", padding_mode="border", align_corners=True
@@ -899,6 +967,17 @@ def generate_pair_data(
     att_mov_core = att_mov_pad[:, :, pad_xy : pad_xy + h, pad_xy : pad_xy + w].detach().cpu().numpy()
     tracks_np = np.zeros((2, n_beads, 6), dtype=np.float32)
 
+    # Smooth relative motion of the fiducial-bearing matrix before transport.
+    matrix_rng = np.random.default_rng(cfg.seed+80593)
+    axes = np.array([1.,1.,.55])
+    shear = matrix_rng.normal(size=(3,3))
+    shear /= np.linalg.norm(shear,axis=0)
+    drift = matrix_rng.normal(size=3)
+    drift /= np.linalg.norm(drift)
+    strength = .8 + .4*((cfg.pair_id*7)%12)/11
+    translation = t_true.new_tensor(.66*strength*axes*drift)
+    shear = t_true.new_tensor(1.48*strength*axes*shear)
+    labels = np.empty((2,n_beads),dtype=bool)
     high_prec = block in (1, 2, 3)
     for c in (0, 1):
         # Stratified-random z coverage so every slice neighborhood is sampled
@@ -907,12 +986,22 @@ def generate_pair_data(
         px = rng.uniform(0.4, w - 1.4, size=n_beads)
         py = rng.uniform(0.4, h - 1.4, size=n_beads)
         pz = np.clip(z_strata, 0.0, d - 1.0)
+        # Partially occluded bands have asymmetric lateral sampling.
+        shadow = np.abs(pz/(d-1)-rng.uniform(.2,.8)) < .16
+        if rng.random() < .5:
+            px[shadow] = .6*px[shadow]+rng.choice([0.,.4])*(w-1)
+        else:
+            py[shadow] = .6*py[shadow]+rng.choice([0.,.4])*(h-1)
         p_pts = np.stack([px, py, pz], axis=-1)  # [N, 3]
 
         p_t = torch.tensor(p_pts, device=device, dtype=torch.float64)
-        tp = trilinear_sample_field_f64(t_true, p_t)  # [N, 3]
-        q_pts = p_t + tp
-        r_true_both = eval_table_R_f64(q_pts, b_true)  # [2, N, 3]
+        # Bulk matrix shear in the tissue frame is shared by both colors.
+        # Evaluate the same field at both lists of fractional bead positions.
+        u = p_t / p_t.new_tensor([w-1,h-1,d-1])
+        window = torch.sin(torch.pi*u).prod(dim=-1,keepdim=True)
+        embedded = p_t + window * (translation + (u-.5) @ shear)
+        q_pts = embedded + trilinear_sample_field_f64(t_true, embedded)
+        r_true_both = eval_table_R_f64(q_pts, b_true, h, w)  # [2, N, 3]
         r_true = r_true_both[c].detach().cpu().numpy()  # [N, 3]
         q_np = q_pts.detach().cpu().numpy()
 
@@ -925,13 +1014,10 @@ def generate_pair_data(
 
         # Depth-, channel-, and brightness-dependent subvoxel localization noise
         ch_mult = 1.0 if c == 0 else 1.15
-        if high_prec:
-            base_xy = rng.uniform(0.034, 0.048) * ch_mult
-            base_z = rng.uniform(0.030, 0.044) * ch_mult
-        else:
-            base_xy = rng.uniform(0.048, 0.068) * ch_mult
-            base_z = rng.uniform(0.042, 0.060) * ch_mult
-
+        # Counterbalance localization precision across the depth/shape strata.
+        level = ((5*cfg.pair_id + 3*c)%12 + rng.random())/12
+        base_xy = ((.034+.014*level) if high_prec else (.048+.020*level))*ch_mult
+        base_z = ((.030+.014*level) if high_prec else (.042+.018*level))*ch_mult
         dim_boost = 1.0 / np.sqrt(np.clip(local_att, 0.18, 1.2))
         sig_xy = base_xy * (1.0 + 0.35 * depth_frac) * dim_boost
         sig_z = base_z * (1.0 + 0.25 * depth_frac) * dim_boost
@@ -998,11 +1084,24 @@ def generate_pair_data(
             r_obs[chosen, 1] += rng.choice([-1.0, 1.0], size=n_rand) * rng.uniform(3.0, 11.0, size=n_rand)
             r_obs[chosen, 2] += rng.uniform(-4.0, 4.0, size=n_rand)
 
+        # Merged spots and nearby false links. A weak unresolved neighbour
+        # biases centroids coherently over a subvolume. Some bands switch
+        # to a mostly false population even though most links globally hold.
+        center = rng.uniform(.15,.85)
+        band = np.abs(depth_frac-center)<.10
+        propensity = .10 + .56*band + .09*(local_att<.55)
+        confused = (~is_outlier) & (rng.random(n_beads)<propensity)
+        directions = rng.normal(size=(n_beads,3))
+        directions[band] += 2.1*rng.normal(size=3)
+        directions /= np.linalg.norm(directions,axis=-1,keepdims=True)
+        mag = rng.uniform(.14,.52,(n_beads,1))
+        r_obs[confused] += (directions*mag*np.array([1.,1.,.68]))[confused]
+        labels[c] = ~(is_outlier | confused)
         tracks_np[c, :, :3] = p_pts.astype(np.float32)
         tracks_np[c, :, 3:] = r_obs.astype(np.float32)
 
     tracks = torch.tensor(tracks_np, device=device, dtype=torch.float32)
-    return raw_pair, tracks, t_true, b_true
+    return raw_pair, tracks, t_true, b_true, torch.as_tensor(labels, device=device)
 
 
 def generate_identical_pair(device: torch.device) -> Tuple[torch.Tensor, torch.Tensor, Tuple[float, float, float]]:
@@ -1050,6 +1149,11 @@ def run_single_pair(
     engine = cls(kernel_size=[3, 5, 5], smooth_dr=SMOOTH_DR)
     engine.set_scales([4, 2, 1])
     engine.set_iterations([14, 16, 22])
+    # The measurement instance is private. A callback on the solver's module
+    # must never acquire the service's image tensors through a forward hook.
+    meter = cls(kernel_size=[3,5,5], smooth_dr=SMOOTH_DR)
+    meter.set_scales([4,2,1])
+    meter.set_iterations([14,16,22])
 
     has_rectify = hasattr(engine, "rectify")
     offsets_list: List[torch.Tensor] = []
@@ -1063,6 +1167,7 @@ def run_single_pair(
 
     for lvl_idx, (scale, count, _k) in enumerate(SCHEDULE):
         engine.set_current_scale_and_iterations(scale, count)
+        meter.set_current_scale_and_iterations(scale, count)
         cur_spacing = (sx * scale, sy * scale, sz * scale)
         d, h, w = field.shape[:3]
 
@@ -1071,10 +1176,14 @@ def run_single_pair(
             e1 = torch.cuda.Event(enable_timing=True)
             e0.record()
             with torch.no_grad():
-                off = engine.rectify(field.clone(), tracks.clone(), cur_spacing, scale)
+                n = {4:8,2:12,1:16}[scale]*D
+                packet = tracks[:,:n].clone(memory_format=torch.contiguous_format)
+                off = engine.rectify(field.clone(), packet, cur_spacing, scale)
             e1.record()
             event_pairs.append((e0, e1))
-            err = check_tensor_contract(off, (2, D, 2), device, f"rectify(s={scale})")
+            if type(off) is torch.Tensor and off.shape == (2,D,2):
+                off = F.pad(off.unsqueeze(2), (0,0,0,2))
+            err = check_tensor_contract(off, (2, D, 3, 2), device, f"rectify(s={scale})")
             if err:
                 errors.append(err)
                 return None, None, offsets_list, errors, cuda_ms
@@ -1084,8 +1193,10 @@ def run_single_pair(
                 errors.append(f"rectify(s={scale}): |offset| max {max_off:.6f} > 4.0")
                 return None, None, offsets_list, errors, cuda_ms
         else:
-            off = torch.zeros((2, D, 2), device=device, dtype=torch.float32)
+            off = torch.zeros((2, D, 3, 2), device=device, dtype=torch.float32)
 
+        if off[:,:,1:].abs().max().item() > 2.5:
+            return None, None, offsets_list, ["excessive scanner gain or skew"], cuda_ms
         offsets_list.append(off.clone())
 
         rect_pair = ref_rectify_scan(raw_pair, off)
@@ -1093,7 +1204,7 @@ def run_single_pair(
         base = ref_lattice(d, h, w, device, torch.float32)
 
         for idx in range(count):
-            grad = ref_observe(engine, pyr_pair, field, base)
+            grad = ref_observe(meter, pyr_pair, field, base)
             prev_field = field
             e0 = torch.cuda.Event(enable_timing=True)
             e1 = torch.cuda.Event(enable_timing=True)
@@ -1119,7 +1230,7 @@ def run_single_pair(
                 errors.append(f"advance(s={scale},i={idx}): max step norm {step_norm:.6f} > 0.65001")
                 return None, None, offsets_list, errors, cuda_ms
 
-            field = nxt
+            field = nxt.clone()
 
         if lvl_idx < len(SCHEDULE) - 1:
             next_scale = SCHEDULE[lvl_idx + 1][0]
@@ -1134,6 +1245,21 @@ def run_single_pair(
         v_final = engine.inverse(u_final.clone(), spacing)
     e1.record()
     event_pairs.append((e0, e1))
+    if type(v_final) is torch.Tensor:
+        v_final = v_final.detach().clone()
+    if tracks.shape[1]:
+        prob = tracks.new_full(tracks.shape[:2], .5)
+        if hasattr(engine, "confidence"):
+            start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+            start.record()
+            with torch.no_grad():
+                prob = engine.confidence(u_final.clone(), tracks.clone(), spacing)
+            end.record()
+            event_pairs.append((start,end))
+        err = check_tensor_contract(prob, tuple(tracks.shape[:2]), device, "confidence")
+        if err or prob.min() < 0 or prob.max() > 1:
+            return None,None,offsets_list,[err or "confidence outside [0,1]"],cuda_ms
+        offsets_list.append(prob.detach().clone())
     torch.cuda.synchronize(device)
     cuda_ms = sum(float(a.elapsed_time(b)) for a, b in event_pairs)
 
@@ -1141,7 +1267,6 @@ def run_single_pair(
     if err:
         errors.append(err)
         return None, None, offsets_list, errors, cuda_ms
-    v_final = v_final.detach()
 
     face_max_v = max_outer_face_abs(v_final)
     if face_max_v > 1e-5:
@@ -1286,7 +1411,7 @@ def verify_integrity(workspace: Path, device: torch.device) -> Tuple[Any, List[D
 
 
 def main() -> int:
-    t_wall_start = time.monotonic()
+    t_wall_start = START
     workspace = Path(os.environ.get("BM_WORKSPACE", "/workspace"))
     out_dir = Path(os.environ.get("BM_LOG_DIR", "/logs/verifier"))
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1307,12 +1432,12 @@ def main() -> int:
     can_run = (cls is not None) and all(c["pass"] for c in integrity_cases)
 
     configs = build_pair_configs()
-    # Choose two diverse scored pairs for reverse-order replay (pair 30 in Block 3, pair 55 in Block 5)
-    replay_ids = [30, 55]
+    # Choose two diverse scored pairs for reverse-order replay (one each in blocks 3 and 5)
+    replay_ids = [61, 105]
 
     if can_run:
         for cfg in configs:
-            raw_pair, tracks, t_true, b_true = generate_pair_data(cfg, device)
+            raw_pair, tracks, t_true, b_true, genuine = generate_pair_data(cfg, device)
             try:
                 u, v, offs, errs, c_ms = run_single_pair(cls, raw_pair, tracks, cfg.spacing, device)
             except Exception as exc:
@@ -1329,7 +1454,7 @@ def main() -> int:
                 })
                 continue
 
-            m = compute_pair_metrics(u, v, offs, t_true, b_true, cfg.spacing)
+            m = compute_pair_metrics(u, v, offs, t_true, b_true, genuine, cfg.spacing)
             block_metrics[cfg.block].append(m)
             all_cases.append({
                 "name": f"pair_{cfg.pair_id:02d}_block{cfg.block}",
@@ -1363,14 +1488,14 @@ def main() -> int:
         all_cases.append({
             "name": "all_scored_pairs_hard_invariants_and_diffeomorphism",
             "family": "hard_invariants_and_diffeomorphism",
-            "pass": (hard_check_failures == 0 and sum(len(v) for v in block_metrics.values()) == 60),
-            "detail": f"completed={sum(len(v) for v in block_metrics.values())}/60, failures={hard_check_failures}",
+            "pass": (hard_check_failures == 0 and sum(len(v) for v in block_metrics.values()) == 120),
+            "detail": f"completed={sum(len(v) for v in block_metrics.values())}/120, failures={hard_check_failures}",
         })
 
         # Compute block means & evaluate all 36 regime + pooled SLA inequalities
         block_means: Dict[int, Dict[str, float]] = {}
         for b in range(1, 6):
-            if len(block_metrics[b]) == 12:
+            if len(block_metrics[b]) == 24:
                 block_means[b] = {
                     k: float(np.mean([row[k] for row in block_metrics[b]]))
                     for k in ("A", "B", "C", "D", "E", "F")

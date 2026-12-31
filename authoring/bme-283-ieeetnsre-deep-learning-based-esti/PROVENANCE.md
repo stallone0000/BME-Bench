@@ -1,0 +1,19 @@
+# Private source record
+
+Run Lin, Yingtian Tang, Jiawen Xu, Dongfei Huo, Lefan Wang, Helen Dawes, Dominic J. Farris, Dong Wang and Xijin Hua. “Deep Learning-Based Estimation of Ground Reaction Forces in Parkinsonian Gait Using an Optimized Set of IMU Data.” IEEE Transactions on Neural Systems and Rehabilitation Engineering 34 (2026), 2729–2740. DOI 10.1109/TNSRE.2026.3697513. Bibliographic details from CITATION.cff and the full paper linked here as paper.txt and paper.pdf (arXiv 2608.02408v1, https://arxiv.org/pdf/2608.02408.pdf).
+
+Upstream https://github.com/ryan-996/imutovgrf at f509b8dd289d847be1a7e51220c03209ff4c0c3c, verified against the read-only checkout. The original MIT notice is bundled intact in solution/THIRD_PARTY_NOTICE. Keep that with the benchmark for distribution. The blind image omits the identifying attribution.
+
+## Traceability
+
+The article describes its algorithms in prose, figures and tables. It has no numbered equations or algorithm listings.
+
+| Paper | Official implementation | Use here |
+|---|---|---|
+| II.A–B, Table II, III.C–E, Figs 2–5 | scripts/common/sensors.py SENSORS and channel_indices, scripts/ablation/run_sensor_ablation.py | Three of the screened sites, LB, LD and RD. Explicit left-before-right order here. The ablation motivation is retained. III.E and V name LD/RA/RS/FH, IV.B says LD/RS/RT/FH. No claim of reproducing the optimum. |
+| II.B, external validation in III.B | scripts/external_validation/06_export_virtual_imu.py lines 215–249, resolve_freeacc_local_and_mode and rotate_sensor_vec_to_ground | frames.py copies the quaternion operators. The benchmark specifies the direction and uses a forward/left/up basis. Direct virtual kinematics replace the offline OpenSim and force plate acquisition. |
+| II.B–C and II.E, 100 Hz six-channel sites, 64 frames, 25% overlap, train-only normalization | scripts/primary/02_window_trials.py window_frame, scripts/common/experiment.py scale_fold, scripts/external_validation/15_infer_gait_cycles.py lines 287–329 and 546–570 | gait.py and pipeline.py use the external inference starts including the last complete window, standardization and overlap reconstruction. Stride 48 follows the paper. The repo config says 16. Independent source subjects, calibration walks and field records are never joined across windows. |
+| II.D–E, Fig. 1, Table III | models/cnn_bilstm.py entire CNN_BiLSTM class, scripts/primary/05_train_cnn_bilstm.py, scripts/external_validation/12_train_transfer.py | encoder.py is the upstream file. Full two convolutions, bidirectional memory, normalization and regression layers on every walk. Compact widths 32/24, recurrent 24×1, FC 24/16, 18 inputs and two outputs. Private train.py fits the source once via AdamW with mixed squared and absolute error on 280 independent synthetic walks. Freeze for all grading. Per-walk adaptation is the engineering challenge. |
+| II.F, Tables IV–VI and Fig. 5 | scripts/primary/06_test_cnn_bilstm.py lines 122–138, scripts/external_validation/14_extract_gait_cycles.py and 15_infer_gait_cycles.py | Absolute error ×100 in BW, bilateral support and transfer evaluation on continuous reconstructed trials. Trial averaging avoids counting overlap twice. New time, total, share and rate metrics replace range-normalized RMSE and R². |
+
+The primary cohorts were 61 PD and 65 HC, with five walking tasks and separate 80/20 trial and subject splits. The external cohort used 26 PD participants with 12 shared virtual sensors. The primary recordings had no bilateral flight. Gaps up to five frames were interpolated. Sections IV.C and V motivate cross-session shift and physical constraints. No clinical decision limits are prescribed. All clock effects, simulated dynamics, force limits and numerical targets here are engineering extensions for a phantom benchmark. No original subjects, clinical performance claims, original model weights or data downloads are involved.

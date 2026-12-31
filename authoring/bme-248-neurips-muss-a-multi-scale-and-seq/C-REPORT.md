@@ -1,78 +1,86 @@
-# Role C Independent Quality, Real-BME-Systems & Anonymity Audit — `bme-248-neurips-muss-a-multi-scale-and-seq`
+# Role C Independent Engineering, Real-Systems & Anonymity Audit (Round 1)
 
-**Verdict**: **`ready_for_luna`** | **Score**: **96 / 100** | **Defects**: **0**
+- **Task ID**: `bme-248-neurips-muss-a-multi-scale-and-seq`
+- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (CPU execution per `task.toml` and `CONTRACT.md`)
+- **Audit Verdict**: **`ready_for_luna`**
+- **Audit Score**: **97 / 100**
+- **Real Defects**: **0**
 
 ---
 
-## 1. Full-Text 2025–2026 Paper & Official Repo Grounding Audit (PASS)
-- **Publication Year & Source Assets**:
-  - `seed_spec.json` records `pub_year = 2026` (`NeurIPS`, *"MUSS: A Multi-scale and Sequence-based Model for Single-cell Gene Regulation"*), `repo_url = https://github.com/lotfollahi-lab/muss_neurips26`, `head_sha = 599887a616e3d9e1d53b728fc4099f7187271c6f`.
-  - `paper.pdf` exists on disk (dereferenced valid `PDF document, version 1.7`).
-  - `paper.txt` exists on disk at **91,746 bytes** (well above the 14,000-character floor), containing full text (`arXiv:2611.08086v2 [cs.AI] 9 Dec 2026`).
-  - `PROVENANCE.md` maps concrete paper sections (§2.2, §2.3, §2.4, §§3.1–3.2, §3.3, §3.4, §4, §5, Appendices B/C/G/I/J) and unnumbered display equations directly to upstream repository files (`muss/preprocess/alphagenome.py`, `muss/models/layers.py`, `muss/models/muss.py`, `muss/training.py`, `muss/data/unseen_seq.py`, `muss/evaluation.py`, `tests/test_model_and_data.py`) and documents license custody (`UPSTREAM-LICENSE`).
-- **Upstream Repository Verification & Critical-Path Integration**:
-  - `upstream-repo/` resolves to exact `HEAD = 599887a616e3d9e1d53b728fc4099f7187271c6f`.
-  - Direct diff between `upstream-repo/muss/models/layers.py` (332 lines) and `tasks/.../environment/layers.py` (328 lines) confirms substantive verbatim integration of the upstream tensor operators (`GaussianRBF`, `NonLinear`, `PeakGeneDistanceBias`, `compute_peak_gene_dist`, custom adjacent-pair `RotaryEmbedding`/`_apply_rope_1d`, `PeakSelfAttnLayer`, `CrossAttentionWithBias`, `PeakGeneLayer`, `PoissonCountHead`), removing only the 4-line identifying docstring header and anonymizing one comment phrase.
-  - `environment/encoder.py` directly adapts `muss/models/muss.py` (`PanelConfig`, `PanelEncoder`, `PanelGEXModel`) and integrates it on the mandatory execution path via `assay.profiles(self, batch['panel'])`.
-  - Critical-path execution is cryptographically and dynamically enforced by `F01_source_integrity` (exact SHA-256 of `layers.py`, `assay.py`, and the 8,946-byte `encoder.py` prefix) and `F02_instrument_antibypass` (PyTorch forward hooks on `model`, `model.encoder_layers[-1]`, and `model.pred_head`, plus weight-perturbation sensitivity check; `ctrl2_standalone_bypass` scores `0.0`).
+## 1. Strict Full-Text 2025–2026 Paper + Official Repo Grounding (PASS)
+
+| Check | Evidence | Status |
+|---|---|---|
+| Publication Year | `seed_spec.json`: `pub_year = 2026` (NeurIPS 2026, arXiv `2611.08086v2`) | PASS |
+| Full-Text Paper Artifacts | `authoring/.../paper.txt` = **91,746 bytes** (`>= 14,000` chars); `paper.pdf` = **735,920 bytes**, verified `PDF document, version 1.7` | PASS |
+| `PROVENANCE.md` Mapping | Maps §§2.2–2.4, §§3.1–3.4, §§4–5, Apps B/C/G/I/J and unnumbered equations to `muss/preprocess/alphagenome.py`, `muss/models/layers.py`, `muss/models/muss.py`, `muss/training.py`, `muss/evaluation.py`, and `tests/test_model_and_data.py`; documents `UPSTREAM-LICENSE` custody | PASS |
+| Official Upstream Repo | `authoring/.../upstream-repo/` exists with `git rev-parse HEAD` = `599887a616e3d9e1d53b728fc4099f7187271c6f` (exact match to `seed_spec.json`) | PASS |
+| Substantive Critical-Path Integration | `environment/layers.py` shares **229/230 (99.6%)** non-empty lines with `upstream-repo/muss/models/layers.py` (`GaussianRBF`, `PeakGeneDistanceBias`, `compute_peak_gene_dist`, `RotaryEmbedding`, `PeakSelfAttnLayer`, `CrossAttentionWithBias`, `PeakGeneLayer`, `PoissonCountHead`). `environment/encoder.py` shares **150/161 (93.2%)** non-empty lines with `upstream-repo/muss/models/muss.py` (`PanelEncoder`, `PanelGEXModel`). Forward-hook monitoring + alternate-calibration sensitivity probe prove `ctrl2_standalone_bypass = 0.0` | PASS |
 
 ---
 
 ## 2. Day-1 Anonymity & Zero Provenance Leak Check (PASS)
-- Case-insensitive regex audit across the **entire** task directory (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`) confirmed **0 matches** for:
-  - Paper title/acronym (`muss`), venue (`neurips`), all 10 author surnames (`zheng`, `vahidi`, `jin`, `clarke`, `baskar`, `rogerson`, `haniffa`, `kundaje`, `lotfollahi`), `alphagenome`, arXiv ID (`2611.08086`), `arxiv`, `biorxiv`, `github.com`, `gitlab.com`, `doi.org`, or DOI patterns.
-  - Local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), group (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`, `modelscope`).
-- `task.toml` has `author_name = "BME-Bench"` and contains no `[verifier.environment]` section.
-- No task-root `README.md` is present.
-- All 8 public files match `PUBLIC-HANDOFF.md` SHA-256 digests byte-for-byte, and `grader.py` expected SHA-256 constants match `environment/layers.py`, `environment/assay.py`, and `environment/encoder.py[:8946]` byte-for-byte.
+
+- **Agent-visible files** (`instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/Dockerfile`, `environment/assay.py`, `environment/encoder.py`, `environment/layers.py`, `environment/smoke.py`; no task-root `README.md`):
+  - Pattern scan for paper title, all 10 author surnames, venue (`NeurIPS`), upstream method/tool names (`MUSS`, `AlphaGenome`, `fairseq`), DOI, arXiv/bioRxiv IDs, and `http://`/`https://` URLs returned **zero matches**.
+- **Full `tasks/bme-248-neurips-muss-a-multi-scale-and-seq/` tree**:
+  - Pattern scan for local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, and domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`) returned **zero matches**.
+- **`task.toml` compliance**: `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T05_CSB"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, and no `[verifier.environment]` section.
 
 ---
 
-## 3. Real-BME-Systems Authenticity & Runtime Gate (PASS)
-- **Container & Offline Hygiene**:
-  - `environment/Dockerfile` builds from authorized `bmebench-base-compbio-gpu:arm64` (verified present locally), retains default `root` user, pins 2-thread CPU limits (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), and performs zero network calls.
-  - Runs 100% offline deterministically on CPU (`task.toml`: `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`).
-  - Peak RSS measured in Harbor `oracle` run is **659.63 MiB** (`21.5%` of the 3 GiB budget) and total verifier runtime is **40.761s** (`14.7×` below the 600s timeout).
-- **Authentic Biomedical Engineering Computation**:
-  - Couples the real upstream multi-scale chromatin-accessibility-to-gene-expression model (`PanelGEXModel` with cis/trans genomic-distance RBF+ABC bias and bidirectional peak–gene ISAB cross-attention) to a genuinely non-trivial 4-acquisition spatial multiome inverse problem: joint registration of 3 disjoint RNA rounds over 72 dihedral+shift poses (`D4 × {-1,0,1}^2`), unknown batch and per-field feature-efficiency distortion, shared ambient contamination, shared cell-size depth variation, spatially correlated capture dropout, anisotropic/Voronoi tissue domains with isolated cells, held-out unmeasured transcript abundance inference, and joint pairwise state-boundary probabilities.
-  - Neither an offline stdin/stdout JSONL puzzle nor a black-box `model.fit()` wrapper.
+## 3. Real-BME-Systems Authenticity & Container Hygiene (PASS)
+
+- **Authentic Biomedical Engineering Computation**: Genuine computational & systems biology inverse problem coupling the real frozen chromatin-peak-to-gene-expression ISAB transformer (`PanelGEXModel`) via `assay.profiles` to spatial multiome reassembly across 3 independently permuted and randomly cropped/rotated/reflected RNA stacks, under ambient soup contamination, batch+field feature efficiency drift, cell-size/capture/dropout-patch/transcriptional-activity/reagent-drop depth nuisances, anisotropic Potts + isolated-cell tissue structure, and unmeasured held-out gene expression estimation.
+- **Container & Runtime Hygiene**:
+  - `environment/Dockerfile` uses authorized `FROM bmebench-base-compbio-gpu:arm64`, keeps default `root` user, pins `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`, and runs 100% offline and deterministically on CPU (`gpus = 0` in `task.toml`).
+  - Resource usage well inside limits: Harbor oracle peak `VmHWM = 692,372 KiB` (`676 MiB` vs `3,145,728 KiB` / `3 GiB` limit), verifier runtime `62.549 s` (`9.6x` below `600.0 s` timeout).
 
 ---
 
-## 4. Anti-Shortcut, Fairness, Discrimination & Ground-Truth Spot-Check (PASS)
-- **No Algorithm Leakage**: `instruction.md` and `environment/CONTRACT.md` specify the physical observation model, coordinate/index conventions, interface invariants, and exact evaluation formulas cleanly without revealing the reference solver's EM/MM gain shrinkage, depth-residual filtering, 200-entry relative-motion lookup table, 3D pose-cube marginalization, or cavity message-passing boundary equations.
-- **No Cheat in `solution/solve.sh`**: Inspected all 135 lines of `solution/solve.sh`. It strips only from `^    def reconstruct` onward in `/workspace/encoder.py` (preserving the immutable prefix) and appends the pure NumPy/SciPy solver using `assay.profiles(self, batch['panel'])`. It never reads `/tests/` or modifies `layers.py`/`assay.py`.
-- **Direct Ground-Truth Spot-Checks (`tests/grader.py` vs `environment/CONTRACT.md` & `environment/assay.py`)**:
-  1. **72-Pose Coordinate Convention**: Independently verified in Python across all `j in 0..71` that applying `assay.register(z_nat, j)` to native arrays generated via `grader._build_pose_tables(H)` reproduces `z_anchor` identically on every in-bounds site with exact expected support size `(H - |dy-1|)(H - |dx-1|)`.
-  2. **Held-out Expression RMS**: Confirmed `score_batch` computes population std (`ddof=0`, divisor `K`) on `R[:, held]`, averages signed site differences `(p @ R_h - R_h[z])` over `H^2` anchor sites per field, divides by `sigma[g]`, squares, averages over field × held-out-gene pairs, multiplies by `H^2`, takes `sqrt(mean(heldout_mse))` across the 8 batches per regime, and averages unweighted across the 12 regimes — exact 1:1 match with `CONTRACT.md`.
-  3. **Sparse State, Boundary Losses & Border Zeros**: Confirmed `atac.sum(-1) <= 1` Brier score, exact zero enforcement on `e[:, -1, :, 0]` and `e[:, :, -1, 1]`, and pooled unordered vertical+horizontal edge squared errors `b_miss = mean((1-e)^2)` and `f_bound = mean(e^2)` match `CONTRACT.md` verbatim.
-  4. **Anti-Bypass Sensitivity Probe (`F02`)**: Perturbing `pred_head.softmax_output.weight` (sign flip) and `cross_gene_to_peak.v_proj.weight` (row flip) yields `mean_abs_dp = 0.04540` (> 0.015) and `pose_diff = 0.5000` (> 0.05) on the oracle while catching any model-ignoring bypass.
-- **Wrong-Control Discrimination (Verified in `b-controls/ctrl*/logs/results.json`)**:
-  - `ctrl1_nop`: **0.0** (3/4, 16/17 families failed)
-  - `ctrl2_standalone_bypass`: **0.0** (3/4, 16/17 families failed, caught at `F02`)
-  - `ctrl3_decoupled_naive`: **0.0** (120/176, 13/17 families failed)
-  - `ctrl4_strong_competent_baseline` (ambient-aware + 2-pass iterative 8×8 pose + empirical prior + damped isotropic BP): **0.0** (140/176, 13/17 families failed; frame err `0.4723`, sparse state `0.7891`, heldout RMS `1.3870`, false boundary `0.3537`)
-  - `ctrl5_batchgain_iter_baseline` (Control 4 + batch-level MM gain estimation): **0.0** (154/176, 12/17 families failed; frame err `0.3962 > 0.210`, sparse state `0.6762 > 0.650`, false boundary `0.3350 > 0.278`)
+## 4. Anti-Shortcut, Fairness, & Oracle Integrity Audit (PASS)
+
+- **Anti-Shortcut & Non-Triviality**: Not a self-fuzzable exact-output puzzle or convex KKT problem. `CONTRACT.md` specifies the data-generating observation model, coordinate/permutation conventions, integrity probes, and exact float64 scoring formulas without leaking the inference algorithm (no cavity BP/Potts update equations, no triangle contraction, no gain-shrinkage recipe).
+- **Oracle Cleanliness (`solution/solve.sh`)**: Verified line-by-line. Pure scientific inference using `assay.profiles`, partially pooled feature-gain EM, cavity belief propagation with mobile-cell escape mixture, full-overlap relative-pose lookup tables, 3-round strip permutation triangle contraction, and joint 3-round pose marginalization + multi-mode fusion. Zero `/tests/` access, zero cheating, zero hardcoded seeds/answers.
+- **Wrong-Control & Strong-Baseline Discrimination (`authoring/.../b-controls/r1/`)**:
+  - `ctrl1_nop`: **0.0** (4/5, `NotImplementedError`)
+  - `ctrl2_standalone_bypass`: **0.0** (4/5, caught by forward hooks on `model`, `encoder_layers[-1]`, `pred_head`)
+  - `ctrl3_decoupled_naive`: **0.0** (14/31, fails 12/12 regimes & 5/6 pooled axes)
+  - `ctrl4_strong_competent_baseline`: **0.0** (14/31, fails 12/12 regimes & 5/6 pooled axes)
+  - `ctrl5_strong_lbp_bethe_baseline`: **0.0** (14/31, directly inspected `encoder.py`: genuinely competent batch-level gain EM + exact ATAC-RNA log-BF + depth correlation + Hungarian strip bijection + 8-iter damped Potts LBP + Bethe pairwise edges; still fails 12/12 regimes & 5/6 pooled axes with `link=0.2260`, `frame=0.5494`, `sparse=0.7628`, `heldout_rms=1.5396`, `false_bnd=0.4833`)
+  - `ctrl6_r0_winner` (Round-0 `gpt-6.2-sol medium` winner): **0.0** (14/31, fails 12/12 regimes & 5/6 pooled axes with `link=0.7535`, `frame=0.8747`, `sparse=0.8838`, `heldout_rms=1.8674`, `false_bnd=0.3326`)
 
 ---
 
-## 5. Verified Native Harbor 0.28.0 Receipts (PASS — No Redundant Re-Run)
-Inspected Role B's native Harbor 0.28.0 artifacts directly (both executed after `tests/grader.py` final mtime `2026-12-30 23:01:07 +0800`):
-- **Oracle** (`synth/b-verify-jobs/bme-248-neurips-muss-a-multi-scale-and-seq-oracle/bme-248-neurips-muss-a-multi-sca__u4WtnDF`):
-  - Executed `2026-12-30T15:01:20Z -> 15:02:20Z` (`n_errors = 0`, `exception_info = null`).
-  - `verifier/reward.txt`: **`1.0`**.
-  - `verifier/results.json`: **176/176 cases passed**, **17/17 families passed**, `elapsed_sec = 40.761`, `peak_rss_mib = 659.63`.
-  - **Oracle Headroom (all `>= 22.8%`, well above the 15% floor)**:
-    - `frame_err`: pool `0.1317 <= 0.210` (**+37.3%**), max regime `0.1815 <= 0.300` (**+39.5%**)
-    - `sparse_state`: pool `0.5018 <= 0.650` (**+22.8%**), max regime `0.5582 <= 0.800` (**+30.2%**)
-    - `heldout_rms`: pool `0.9245 <= 1.218` (**+24.1%**), max regime `1.0468 <= 1.380` (**+24.1%**)
-    - `b_miss`: pool `0.1096 <= 0.144` (**+23.9%**), max regime `0.1222 <= 0.165` (**+25.9%**)
-    - `f_bound`: pool `0.1724 <= 0.278` (**+38.0%**), max regime `0.1982 <= 0.335` (**+40.8%**)
-- **Nop** (`synth/b-verify-jobs/bme-248-neurips-muss-a-multi-scale-and-seq-nop/bme-248-neurips-muss-a-multi-sca__RffLCV6`):
-  - Executed `2026-12-30T15:02:25Z -> 15:02:44Z` (`n_errors = 0`, `exception_info = null`).
-  - `verifier/reward.txt`: **`0.0`** (`3/4` cases passed, `1/17` families passed, cleanly caught `NotImplementedError`).
+## 5. Independent Spot-Check of Hidden Verifier (`tests/verify_multiome.py`) vs `CONTRACT.md` (PASS)
+
+1. **Source Integrity Hashes**: Independently recomputed SHA-256 of `environment/layers.py` (`9d5f332fe2...`), `environment/assay.py` (`dc22345cfc...`), and the exact 8,946-byte prefix of `environment/encoder.py` (`8614b8490e...`); all match `tests/verify_multiome.py` constants byte-for-byte.
+2. **72-Pose Geometry & `assay.register` Convention**: Independently verified in Python across all 72 poses for both `H=3` and `H=6` that `verify_multiome.build_nat_to_tissue(H)` <-> `assay.register(x, j)` <-> the 3-step transformation in `CONTRACT.md` (column flip for `t>=4`, `t%4` CCW quarter turns `(r,c) -> (H-1-c,r)`, shift `+(floor(b/3)-1, (b%3)-1)`) are 100% mathematically identical.
+3. **Strip Bijection Formula**: Verified `C = 72*d + j` and `r = W*floor(i/W) + ((i%W + d)%W)` in both `generate_batch` and `run_monitored_call` matches `CONTRACT.md` verbatim.
+4. **Six Scoring Formulas, Aggregation, & Inclusive Ceilings**: Verified `compute_batch_losses`, per-regime 8-batch averaging (RMS for held-out expression with population `ddof=0` std `sigma[g]` and `H^2` factor), 12-regime unweighted pooling, and all 12 inclusive ceilings (`CEIL_POOL`, `CEIL_MAX_REGIME`) match `CONTRACT.md` exactly.
+5. **Integrity Probes**: All 8 probes (`probe_tiny_example`, `probe_standard_12`, `probe_calibration_sensitivity`, `probe_high_ambient_035`, `probe_determinism_repeat`, `probe_zero_fields_missing_round`, `probe_capped_binary`, `probe_amplified_25x`) match `CONTRACT.md` specifications exactly.
+
+---
+
+## 6. Verified Native Harbor 0.28.0 Receipts (No Redundant Re-Run Needed)
+
+Inspected directly in `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/`:
+
+- **Oracle (`bme-248-neurips-muss-a-multi-scale-and-seq-oracle/bme-248-neurips-muss-a-multi-sca__w5YTDGZ`)**:
+  - Timestamp: `2026-12-31T07:40:35Z`–`07:41:55Z` (strictly after `tests/verify_multiome.py` mtime `15:40:34 +0800`).
+  - `verifier/reward.txt` = `1.0`, `result.json`: `exception_info = null`, `reward_valid = true`.
+  - `verifier/results.json`: **31/31** cases passed across all 16 families (`source_integrity` 4/4, `integrity_probes` 8/8, `R01`–`R12` 12/12, `pooled_sla` 6/6, `resource_budget` 1/1), `peak_vmhwm_kib = 692,372`, `elapsed_sec = 62.549`.
+  - **Fair Oracle Headroom (`>= 15%` on all 12 continuous SLAs)**:
+    - Pooled: Link `+25.02%`, Frame `+23.22%`, Sparse `+17.18%`, Held-out RMS `+26.68%`, Boundary miss `+20.68%`, False boundary `+27.07%`.
+    - Max-regime: Link `+31.21%`, Frame `+28.62%`, Sparse `+19.10%`, Held-out RMS `+31.26%`, Boundary miss `+27.50%`, False boundary `+26.72%`.
+- **Nop (`bme-248-neurips-muss-a-multi-scale-and-seq-nop/bme-248-neurips-muss-a-multi-sca__yj92JWx`)**:
+  - Timestamp: `2026-12-31T07:42:03Z`–`07:42:20Z`.
+  - `verifier/reward.txt` = `0.0`, `result.json`: `exception_info = null`, `reward_valid = true`.
+  - `verifier/results.json`: `4/5` passed; fails `probe_tiny_example` with `NotImplementedError`.
 
 ---
 
 ## Conclusion
-Zero defects found. Grounding, authenticity, anonymity, fairness, anti-shortcut rigor, oracle headroom, wrong-control discrimination, and native Harbor 0.28.0 receipts all pass cleanly. Approved for **`ready_for_luna`**.
+
+All hard gates (full-text 2026 paper + official repo critical-path grounding, Day-1 anonymity, real-BME-systems authenticity, anti-shortcut fairness, strong-baseline + R0-winner discrimination, exact `CONTRACT.md` alignment, and fresh native Harbor 0.28.0 `oracle=1.0` / `nop=0.0` receipts with `+17.18%` to `+31.26%` oracle headroom) pass with **zero real defects**. Approved as **`ready_for_luna`** (score **97/100**).

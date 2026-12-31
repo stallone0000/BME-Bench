@@ -60,8 +60,11 @@ def rectify_scan(pair, offsets):
     """Read out the moving stack at estimated detector coordinates."""
     _, _, d, h, w = pair.shape
     base = lattice(pair.new_empty(d, h, w, 3))
-    shift = F.pad(offsets * offsets.new_tensor([2/(w-1), 2/(h-1)]), (0, 1))
-    grid = base[None] + shift[:, :, None, None]
+    if offsets.ndim == 3:
+        offsets = F.pad(offsets[:, :, None], (0,0,0,2))
+    basis = torch.cat([torch.ones_like(base[..., :1]), base[..., :2]], -1)
+    xy = torch.einsum("dhwk,cdkj->cdhwj", basis, offsets)
+    grid = base[None] + F.pad(xy * xy.new_tensor([2/(w-1), 2/(h-1)]), (0,1))
     aligned = F.grid_sample(pair[1, :, None], grid, padding_mode='border',
                             align_corners=True)[:, 0]
     return torch.stack((pair[0], aligned))

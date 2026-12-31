@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+id=$(basename "$PWD")
+t=$(realpath "../../easy-pool/${id}__round-0")
+tag="bmebench-a-$id:r1"
+mkdir -p r1/replay_old
+name=sql-219-a-replay-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --name "$name" \
+ -v "$t/environment:/original:ro" -v "$t/tests:/tests:ro" -v "$PWD/a-controls:/controls:ro" -v "$PWD/r1/replay_old:/out" "$tag" bash -ec '
+cp /original/* /workspace/
+bash /controls/r0_winner.sh
+bash /tests/test.sh
+cp /logs/verifier/{reward.txt,results.json} /out
+cat /sys/fs/cgroup/memory.peak >/out/peak
+chmod a+r /out/*
+'
+python3 r1/summary.py r1/replay_old

@@ -31,11 +31,11 @@ For each measurement, compute the following five losses. Lower is better. All 30
 
 | Loss | Pair definition | Pooled ceiling | Each regime ceiling |
 |---|---|---:|---:|
-| Gain | abs(g − 1) (see regime adjustment below) | 0.015 | 0.073 |
-| Light | sd(Lv) | 0.093 | 0.1195 |
-| Motion | sd(Mv) | 0.066 | 0.0775 |
-| Noise | sd(Ev) | 0.305 | 0.478 |
-| Spectrum | 0.5 times the sum over b of abs(S(y)[b] − S(p)[b]) | 0.0355 | 0.0515 |
+| Gain | abs(g − 1) (see regime adjustment below) | 0.0116 | 0.0695 |
+| Light | sd(Lv) | 0.077 | 0.096 |
+| Motion | sd(Mv) | 0.0635 | 0.0775 |
+| Noise | sd(Ev) | 0.295 | 0.45 |
+| Spectrum | 0.5 times the sum over b of abs(S(y)[b] − S(p)[b]) | 0.0295 | 0.043 |
 
 Gain and spectral distance are dimensionless. The three interference values are in pulse RMS units. For S(z), use integer b from 40 through 179 beats/min inclusive. At each b, take the squared magnitude of the sum over n of z[n] h[n] exp(−2πi b n / 1800), where h[n] = (1 − cos(2πn/299))/2. Floor each power at 1e−12 and divide by the sum of the floored powers. This is a direct projection with no extension or padding. The scoring implementation is `utils.util.single_psd_hr` on float32 samples with Fs=30 and return_type='psd'. No peak selection is scored. All other scoring after the float32 head is committed uses float64.
 

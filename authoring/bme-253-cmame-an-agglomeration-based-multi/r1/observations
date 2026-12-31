@@ -1,0 +1,21 @@
+## Repeated pacing experiment
+
+`recover(n, dt, rx, ry, blur, noise, sites, u, w, frames)` receives keyword arguments. Each of eight hidden regimes supplies one batch with n=16 and B=192 shots. Consecutive columns 4g through 4g+3 form one quartet, starting at column zero. All columns are available together. Quartets are independent and have no shared calibration or time history. The public smoke is a blank n=8, B=4, sites=1 shape check only.
+
+* `dt` is the step duration in seconds (0.00014 to 0.00026). The positive axial diffusion numbers `rx,ry` each lie between 0.06 and 0.8 and include time step, membrane factors and inverse squared cell width.
+* `u,w` are exact normalized voltage and recovery immediately before each shot. Both are float64 arrays of shape (4*n*n,B), row 4*i+a. Each shot starts afresh with spatially varying residual activation and refractoriness. Voltage varies from zero to a peak between 0.16 and 0.23. Recovery is positively correlated with voltage. The initial state is registered to the tissue grid.
+* `sites` is the contact count, four or five. Each quartet uses one fixed array. Centers, widths, orientations, asymmetry and nominal strengths change between arrays. Centers are continuous inside the sheet and separated by at least 3.5 cell widths. Each profile is a nonnegative elliptical Gaussian with a weaker, shifted Gaussian shoulder. Main principal standard deviations span 0.58 to 1.90 cells. The shoulder has 8–15% of the mixture weight, a displacement of about 1–1.6 principal standard deviations and similar widths. Both components have unit peak before weighting. Each contact has a nominal multiplier in [0.34,0.67]. Its shot-specific multiplier includes small independent fluctuations of about 2–3% standard deviation, bounded by ±6% of nominal.
+* Exactly one contact on one unknown shot of each quartet suffers a partial loss. Its fluctuating multiplier is further multiplied by an unknown factor in [0.22,0.67]. All other contacts remain intact. Positions and profiles do not move within the quartet. Sum the scaled profiles sampled at cell centers, with no compensation for boundary truncation, then cap at 0.8. This defines the true cell impulse. No fault label is supplied or requested.
+
+## Optical acquisition
+
+`frames` has shape (3,n*n,B), float64. Frame f=0,1,2 is an instantaneous exposure at (f+1) dt. Let v be the unblurred mean of the four local voltages in each cell at that step. Pixel i has nominal center r_i=(x+0.5,y+0.5) in tissue units and plane coordinates p_i=(1,2*r_ix/n-1,2*r_iy/n-1).
+
+The camera can be repositioned between shots, even within one quartet. Each shot has a hidden translation s with each coordinate in [-0.65,0.65] cells and hidden log sensitivity coefficients c with absolute bounds (0.23,0.17,0.17). Both are fixed for its three frames. These changes are independent of the failed contact. The noiseless pixel value is
+
+    K_ij = exp(-||r_j - r_i - s||² / (2 blur²))
+    frame_fi = exp(p_i · c) sum_j(K_ij v_j) / sum_j K_ij + p_i · d_f
+
+Here j runs over all sheet cells, without exterior extension. The known Gaussian spread `blur` is 0.5 to 1 cell. At zero displacement the normalized kernel is `sheet.camera(n,blur)`. The additive coefficients d_f vary independently per exposure and shot, with zero mean and standard deviations of 0.01 to 0.03 in voltage units.
+
+`noise` is the known standard deviation of independent Gaussian read noise (0.005 to 0.012). About 2–7% of samples have additional signed transient corruption of order 0.1. Roughly 10–30% of pixels are missing independently, plus a localized occlusion up to 3 by 3 persistent over the shot. NaN means missing. Valid noisy values may lie outside the physical voltage range. Regimes vary tissue parameters, preactivation, footprint geometry, optical quality and artifact rates. Their settings, exact sampling laws, realizations and order are private.

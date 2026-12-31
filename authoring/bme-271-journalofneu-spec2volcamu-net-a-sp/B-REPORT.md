@@ -1,65 +1,100 @@
-# Role B Blind Independent Verification Report — `bme-271-journalofneu-spec2volcamu-net-a-sp`
+# Role B Blind Independent Verifier Report (`bme-271-journalofneu-spec2volcamu-net-a-sp`)
 
-## 1. Pre-Check & Authenticity Audit
-All agent-visible files (`instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/CONTRACT.md`, `environment/instrument.py`, `environment/model.py`, `environment/smoke.py`, `PUBLIC-HANDOFF.md`) were audited prior to inspecting `solution/`:
+## 1. Blind Pre-Check & Real-BME-Systems Audit
 
-- **Day-1 Anonymity & Zero Provenance Leaks**: Verified clean across `instruction.md`, `task.toml`, `environment/**`, and the new `tests/**`. Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs.
-- **Container & Base Image**: `environment/Dockerfile` builds from authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, sets single-host thread caps, and copies only public workspace files. `task.toml` specifies `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`.
-- **Real-BME-Systems Authenticity**: Confirmed authentic. `environment/instrument.py` embeds the real upstream PyTorch modules (`MultiScaleConv`, `TimeSelfAttention`, `Spatial.forward_corev0` / `selective_scan_fn` 4-way 2D selective-scan Mamba spatial operator) wrapped into fixed neural encoder (`features`) and spatial basis/volume decoder (`maps`, `volumes`). The agent must solve an unsupervised multi-channel spatial-spectral EEG inverse problem (`SpectrogramEncoder.restore`) coupled through `features()` and `maps()` to a noisy hemodynamic EEG-to-BOLD calibration problem (`VolumeDecoder.calibrate`).
-- **Contract Clarity**: `CONTRACT.md` is mathematically unambiguous, self-consistent, and specifies exact array shapes, coordinate conventions, physical bounds, float64 scoring formulas (including exact zero-padded `3x3x3` box raw-moment SSIM), and pooled/per-regime limits.
+Before designing or writing the hidden verifier, only agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `authoring/.../PUBLIC-HANDOFF.md`) were inspected; `solution/` was not read until after the complete hidden verifier had been independently designed, implemented, and tested.
 
-## 2. Independent Verifier Architecture (`tasks/bme-271-journalofneu-spec2volcamu-net-a-sp/tests/`)
-Designed and written blindly from `CONTRACT.md` before reading `solution/`:
+- **Public SHA-256 Hashes**: All 7 files in `PUBLIC-HANDOFF.md` matched their recorded SHA-256 digests exactly.
+- **Day-1 Anonymity & Provenance**: Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs found in `instruction.md`, `task.toml`, `environment/**`, or `tests/**`.
+- **Container Configuration**: `environment/Dockerfile` uses `FROM bmebench-base-neuro-signal:arm64` with default root user (required by Harbor Codex), 2 CPUs, 4096 MiB RAM, `gpus = 0`, and `verifier.timeout_sec = 600.0`.
+- **Real-BME-Systems Authenticity**: Verified authentic. `environment/instrument.py` embeds the real upstream PyTorch modules (`MultiScaleConv`, `TimeSelfAttention`, `Spatial.forward_corev0` 4-way selective scan + `selective_scan_fn`) as fixed acquisition/imaging operators (`features`, `maps`, `volumes`), coupled to a genuinely challenging multi-run simultaneous EEG–fMRI inverse + nonlinear load-dependent hemodynamic + directed ring vascular-drainage reconstruction task.
+- **Contract Clarity**: `CONTRACT.md` unambiguously defines the AST execution boundary, split persistent processes, read-only NumPy inputs, operator semantics, ring cap-displacement interpolation, Gaussian spectral peak shifts, nonstationary coherent interference, double-Gaussian HRF parameterization, load-dependent vascular gain (`H in {3..8}`, `k in [0.25, 0.52]`), directed ring drainage (`p_r in [0.21, 0.41]`, `j_r in {(r-1)%6, (r+1)%6}`), paired calibration corruptions, exact float64 scoring formulas, and binary pass/fail bounds.
 
-- **`test.sh`**: Creates `/logs/verifier`, configures single-threaded numerical libraries (`OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, `TORCH_NUM_THREADS=1`, `NUMEXPR_NUM_THREADS=1`), cleans temporary directories via `trap cleanup EXIT`, invokes `/tests/run_verifier.py`, and guarantees clean fallback `results.json` + `reward.txt` on any unexpected crash.
-- **`worker_stage.py`**: Runs `SpectrogramEncoder.restore` and `VolumeDecoder.calibrate` in **two separate persistent Python child processes** communicating over dedicated binary pipe FDs while capturing child `stdout` separately to enforce strict stdout silence. Marks every input NumPy array read-only (`flags.writeable = False`), enforces return dtype (`float32`/`float64`), exact shape, finiteness, and physical bounds (`[-2, 2]` and `[-4, 4]`), converts outputs to `float64` before the next stage, and reports process `VmHWM`.
-- **`workloads.py`**: Deterministic synthetic biomedical phantom generator producing **12 hidden acquisition regimes × 10 independent subjects each** (`N=144`, `M=48`, 96 query epochs; 120 graded subjects total) plus boundary/determinism subjects (`N=24, M=10` and `N=48, M=16`). Every subject models subject-specific brain masks and 6 cortical regions passed through `maps(atlas, mask)`, nonnegative scalp lead fields, unit-peak Gaussian nominal spectra with fixed per-subject spectral peak shifts `delta_r in [-1, 1]`, smooth background + localized positive/negative neural modulations passed through `features(A, spectra)`, physiological double-Gaussian regional HRFs (positive peak 6.5–13.5 s, smaller negative rebound at longer lags, no intercept), overlapping rank-1 coherent emissions with nonstationary intermittent variance, sensor-specific broadband offsets, heteroscedastic noise, unmarked high-energy transients, full-epoch electrode losses (`NaN`), and BOLD calibration volumes corrupted by spatial noise, per-epoch common tissue offsets, and occasional large regional outliers.
-- **`metrics.py`**: Exact `float64` implementations of `Source`, `Volume`, `Structure` (exact zero-padded 3×3×3 box raw-moment `1 - SSIM`), `Active` (`|B| >= 0.5`), and `Quiet` (`|B| <= 0.04`) over query epochs only.
-- **`run_verifier.py`**: Runs the trusted outer cascade (`features`, `maps`, `volumes`) in the parent verifier process and organizes **24 mandatory hidden checks across 9 families**:
-  1. `integrity_and_anti_bypass` (3 cases): `instrument_exact_bytes` (SHA-256), `model_ast_enclosing_structure` (AST equality outside `restore`/`calibrate`), `upstream_cascade_equivalence` (verifies `model.Reconstruction()` calls genuine `instrument.{features,maps,volumes}` once each and matches split workers).
-  2. `interface_determinism_isolation` (4 cases): `small_epoch_boundary_contract` (`N=24, M=10`), `determinism_and_no_cross_subject_state` (`A -> B -> A` across same persistent workers), `silent_stdout_and_readonly_interface`, `memory_budget_under_3gib` (sum of `VmHWM <= 3072 MiB`).
-  3. `baseline_and_spectral_shift` (2 regimes): `R01_nominal_multimodal`, `R02_strong_spectral_shift` (`|delta_r| in [0.65, 1.00]`).
-  4. `coherent_emissions` (2 regimes): `R03_overlapping_coherent_emissions` (4 overlapping nonstationary emissions), `R04_high_rank_nonstationary_drift` (5 emissions, 10x variance modulation).
-  5. `sensor_faults_and_transients` (2 regimes): `R05_heavy_electrode_loss` (21% full-epoch NaN drops), `R06_severe_transients_and_broadband` (strong broadband offsets, 4.5x heteroscedasticity, 3.6% high-energy spikes).
-  6. `calibration_corruptions` (2 regimes): `R07_calibration_regional_outliers` (16% large regional BOLD corruptions), `R08_calibration_common_offsets_and_noise` (large global tissue offsets + correlated spatial BOLD noise).
-  7. `hemodynamic_and_anatomical_diversity` (2 regimes): `R09_diverse_hrf_dynamics`, `R10_high_overlap_anatomy_and_quiet_contrast`.
-  8. `combined_stress` (2 regimes): `R11_combined_eeg_and_bold_stress`, `R12_adversarial_nonstationary_shift` (nonstationary artifact variance shift between calibration and query epochs).
-  9. `pooled_contract_slas` (5 cases): pooled arithmetic means across all 12 regimes checked against exact `CONTRACT.md` pooled bounds.
+---
 
-## 3. Wrong-Control Discrimination Matrix
-Six independent wrong controls (stored privately in `authoring/bme-271-journalofneu-spec2volcamu-net-a-sp/b-controls/`) were executed through the exact frozen `/tests/test.sh` inside Docker (`--cpus=2`):
+## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
 
-| Control | Description | Reward | Passed / Total | Failed Regimes | Source (<=0.250) | Volume (<=0.192) | Structure (<=0.0205) | Active (<=0.126) | Quiet (<=0.081) | Runtime |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `nop` | Untouched starter `model.py` (`NotImplementedError`) | **0.0** | 4 / 24 | 12 / 12 | — | — | — | — | — | 6.8 s |
-| `standalone_bypass` | Modifies `forward` methods to bypass `instrument.py` | **0.0** | 1 / 2 (aborted at AST check) | — | — | — | — | — | — | 1.0 s |
-| `decoupled_naive` | Zero-filled NaNs, unweighted OLS on nominal spectra, naive OLS BOLD calibration | **0.0** | 7 / 24 | 12 / 12 | 2.0678 | 1.3637 | 0.4996 | 0.8450 | 0.5626 | 25.6 s |
-| `strong_competent_baseline` | Bug-free classical solver: strict NaN masking, exact Schur broadband removal, heteroscedastic Huber IRLS WLS, tissue-offset unmixing + smooth Huber HRF (no shift/coherent subspace) | **0.0** | 7 / 24 | 12 / 12 | 1.1424 | 0.7604 | 0.2981 | 0.5352 | 0.2754 | 36.1 s |
-| `strong_shift_no_coh` | Strong classical solver + per-region spectral shift `delta_r` optimization + Tukey smooth HRF (no coherent emission subspace removal) | **0.0** | 7 / 24 | 12 / 12 | 1.2610 | 0.7485 | 0.2947 | 0.5528 | 0.2549 | 41.3 s |
-| `good_restore_naive_calibrate` | Full shift-guarded coherent-subspace `restore` (passes `Source=0.188`) paired with naive OLS/Ridge `calibrate` (no tissue offset / outlier robustness) | **0.0** | 8 / 24 | 12 / 12 | **0.1880** (pass) | 0.6118 | 0.1999 | 0.3743 | 0.1715 | 92.4 s |
+Implemented cleanly from scratch with no separate `tests/Dockerfile` (Harbor 0.28.0 main-container verifier architecture):
 
-Every single wrong control failed `0.0`, including strong classical baselines and stage-specific ablations failing all 12/12 hidden regimes and 4–5 pooled metrics.
+| File | Responsibility |
+|---|---|
+| `tests/test.sh` | Executable Harbor entrypoint (`chmod +x`), enforces 1-thread numerical library env (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=1`), cleans temporary files via `trap cleanup EXIT`, and guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`1.0` or `0.0`). |
+| `tests/grade.py` | End-to-end orchestrator enforcing SHA-256 of `instrument.py`, exact enclosing AST check of `model.py`, two persistent split worker processes (`restore` and `calibrate`), interface probes, 6 hidden regimes × 18 subjects (108 subjects), VmHWM memory sum (`<= 2304 MiB`), zero worker stdout, and workspace immutability. |
+| `tests/stage_worker.py` | Persistent isolated process per stage communicating over dedicated inherited FDs (`--in-fd`, `--out-fd`) so candidate `stdout` (FD 1) is cleanly monitored; enforces read-only input flags (`write=False`), 30s readiness deadline, 45s read deadline, dtype/shape validation, and `/proc/self/status` `VmHWM` reporting. |
+| `tests/cascade_probe.py` | Separate subprocess for Interface Probe 1 `(N, M) = (24, 10)` wrapping `instrument.{features,maps,volumes}` to verify each fixed operator is invoked exactly once within 45s, zero stdout, valid bounds/off-mask zeros, and agreement with split execution within `1e-5` on all 3 arrays. |
+| `tests/generator.py` | Deterministic seeded workload generator (`base_seed = 20260711`) producing Interface Probe 1 `(24, 10)`, Interface Probe 2 `(48, 16)` + unrelated distractor `(48, 16)` (verifying determinism `<= 1e-7`), and 6 hidden acquisition regimes × 18 subjects (`N = 144`, `M = 48`), each balanced across the exact 6×3 factorial grid of `H in {3,4,5,6,7,8}` and `k` bands `[0.25,0.34), [0.34,0.43), [0.43,0.52]`. |
+| `tests/scoring.py` | Exact float64 implementations of `Source`, `Volume`, `Structure` (3×3×3 zero-padded box SSIM with `1/27` mean, raw-moment variance/covariance, `C1=0.01`, `C2=0.03`), `Active` (linear 90th-percentile cutoff with ties included), and `Quiet` (`|B| <= 0.04`), using strict `<=` bounds with no tolerance. |
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
-Executed via `harbor run -e docker`:
+### Hidden Verification Families (49 Total Mandatory Cases)
 
-- **`oracle`**: `reward.txt = 1.0`, `24 / 24` cases passed, `0` Harbor exceptions, verifier runtime **`38.1 s`** (`15.7x` headroom under `verifier.timeout_sec = 600.0`), total peak RSS **`1574.7 MiB`** (`<= 3072 MiB`), `0` stdout bytes, `0.00e+00` determinism and cascade diffs.
-- **`nop`**: `reward.txt = 0.0`, `4 / 24` cases passed, `0` Harbor exceptions, verifier runtime **`5.2 s`**.
+1. **`integrity_and_boundary` (5 cases)**: `instrument_sha256`, `model_ast_boundary`, `persistent_workers_ready`, `cascade_probe_24_10`, `determinism_probe_48_16`.
+2. **`R1_large_reseat_and_spectral_drift` (6 cases: validity + 5 metrics)**: Extreme per-run cap shifts `|d| in [0.55, 0.98]` and spectral shifts `|delta| in [0.65, 1.22]`.
+3. **`R2_nonstationary_coherent_interference` (6 cases)**: 2–3 overlapping spatio-spectral coherent interference components per run with abrupt within-run variance jumps (`4.5x` burst multiplier).
+4. **`R3_dropouts_transients_heteroscedastic` (6 cases)**: Severe full-epoch electrode losses (3–6 electrodes on 78% of epochs), high-energy unmarked transients (`4.5–9.5`), strong heteroscedastic noise (`4.6x` ratio), and large broadband offsets.
+5. **`R4_vascular_gain_saturation_shift` (6 cases)**: High-contrast early network load dynamics spanning full `gain in [0.28, 1.00]` with paired-to-query high-load distributional shift.
+6. **`R5_convergent_drainage_and_corrupted_calib` (6 cases)**: Strong convergent vascular drainage (`p_r in [0.30, 0.41]`, dual-input hub regions), wide HRF rebounds (`0.14–0.24`), large paired tissue offsets (`std = 0.55`), and frequent regional map corruptions (`11.5%`).
+7. **`R6_coupled_multi_stress_adversarial` (6 cases)**: Simultaneous cap/spectral drift, nonstationary interference, heavy dropouts/transients, gain saturation, convergent drainage, and corrupted calibration volumes.
+8. **`pooled_sla` (5 cases)**: Pooled arithmetic means across all 6 regimes for `source`, `volume`, `structure`, `active`, `quiet`.
+9. **`resource_and_cleanliness` (3 cases)**: `peak_memory_sum` (`VmHWM(parent + restore + calibrate) <= 2304 MiB`), `worker_stdout_clean`, and `workspace_unmodified`.
 
-### Oracle Quantitative Headroom Table (120 Hidden Subjects)
+---
 
-| Metric | Pooled Oracle | Pooled Limit | Pooled Headroom | Max-Regime Oracle (Regime) | Regime Limit | Max-Regime Headroom |
-|---|---:|---:|---:|---:|---:|---:|
-| **Source** | 0.1525 | 0.2500 | **+39.0%** | 0.1914 (`R12`) | 0.2940 | **+34.9%** |
-| **Volume** | 0.1181 | 0.1920 | **+38.5%** | 0.1469 (`R12`) | 0.2300 | **+36.1%** |
-| **Structure** | 0.01516 | 0.02050 | **+26.0%** | 0.02326 (`R12`) | 0.02830 | **+17.8%** |
-| **Active** | 0.0788 | 0.1260 | **+37.5%** | 0.0990 (`R12`) | 0.1550 | **+36.1%** |
-| **Quiet** | 0.0446 | 0.0810 | **+44.9%** | 0.0554 (`R12`) | 0.0950 | **+41.7%** |
+## 3. Native Harbor 0.28.0 Double Baseline & Oracle Headroom
 
-All five metrics clear both pooled and per-regime bounds with `17.8%–44.9%` fair headroom (binding axis `Structure` on `R12` at `+17.8%`, squarely inside the `15%–24%` sweet spot).
+Executed via native `harbor run -e docker -p tasks/bme-271-journalofneu-spec2volcamu-net-a-sp` with `-a oracle` and `-a nop`:
 
-### Calibration Note
-On the first blind pass against `oracle`, `oracle` cleared all integrity/interface checks and achieved `+45.8%` pooled headroom on `Source`, but failed `R09`–`R12` on `Structure`/`Volume`. Post-hoc inspection showed our initial `_make_hrf()` normalized by `sum(abs(h))` with an overly large negative rebound (`c` up to `0.48` over width `4.2`), making the negative undershoot area nearly equal to the positive lobe area and depressing the positive lobe integral to `0.39–0.51`. Correcting `_make_hrf()` to a physiological HRF with unit-integral positive lobe, a genuinely smaller negative rebound lobe (`10%–24%` of peak), and gain in `[0.78, 1.22]` resolved the discrepancy cleanly while preserving 100% rejection across all 6 wrong controls.
+- **Harbor `oracle`**: `reward = 1.0`, `49/49` passed, `0` exceptions, `oracle_verify_sec = 28.12s` (total Harbor job time `43s`; `verifier.timeout_sec = 600.0s` is **21.3×** oracle verify time), peak `VmHWM` sum = `1556.22 MiB` (`<= 2304.0 MiB`: parent `547.71` + restore `518.82` + calibrate `489.70` MiB).
+- **Harbor `nop`**: `reward = 0.0`, `6/15` passed (`9` failed, failing probes and aborting cleanly in `4.93s`), `0` exceptions.
 
-## 5. Verdict
-`ready_for_c` — Task `bme-271-journalofneu-spec2volcamu-net-a-sp` passes all Role B blind verification, anti-bypass, discrimination, anonymity, resource-hygiene, and native Harbor double-baseline requirements.
+### Oracle Pooled & Worst-Regime SLA Headroom Table
+
+| Metric | Oracle Pooled | Pooled Limit | Pooled Headroom | Oracle Worst Regime | Regime Limit | Worst-Regime Headroom | Worst Regime |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `source` | `0.162273` | `0.2640` | `+38.5%` | `0.178212` | `0.3060` | `+41.8%` | `R3_dropouts_transients_heteroscedastic` |
+| `volume` | `0.144044` | `0.3060` | `+52.9%` | `0.164515` | `0.3470` | `+52.6%` | `R3_dropouts_transients_heteroscedastic` |
+| `structure` | `0.137534` | `0.1750` | **`+21.4%`** | `0.152975` | `0.1980` | **`+22.7%`** | `R3_dropouts_transients_heteroscedastic` |
+| `active` | `0.094604` | `0.1320` | `+28.3%` | `0.110604` | `0.1490` | `+25.8%` | `R3_dropouts_transients_heteroscedastic` |
+| `quiet` | `0.028207` | `0.0465` | `+39.3%` | `0.031252` | `0.0523` | `+40.2%` | `R3_dropouts_transients_heteroscedastic` |
+
+All continuous SLAs achieve `>= 15%` oracle headroom, with the binding continuous axis (`structure`) sitting cleanly inside the `15%–24%` sweet spot (`+21.4%` pooled, `+22.7%` worst regime).
+
+### Oracle Per-Regime Breakdown
+
+| Regime | `source` | `volume` | `structure` | `active` | `quiet` |
+|---|---:|---:|---:|---:|---:|
+| `R1_large_reseat_and_spectral_drift` | `0.1547` | `0.1315` | `0.1288` | `0.0875` | `0.0276` |
+| `R2_nonstationary_coherent_interference` | `0.1744` | `0.1525` | `0.1423` | `0.1053` | `0.0294` |
+| `R3_dropouts_transients_heteroscedastic` | `0.1782` | `0.1645` | `0.1530` | `0.1106` | `0.0313` |
+| `R4_vascular_gain_saturation_shift` | `0.1503` | `0.1274` | `0.1256` | `0.0781` | `0.0258` |
+| `R5_convergent_drainage_and_corrupted_calib` | `0.1460` | `0.1334` | `0.1324` | `0.0790` | `0.0257` |
+| `R6_coupled_multi_stress_adversarial` | `0.1701` | `0.1549` | `0.1431` | `0.1072` | `0.0295` |
+
+---
+
+## 4. Discrimination Controls Matrix (All 8 Controls Failed `0.0`)
+
+Private Role B controls are stored under `authoring/bme-271-journalofneu-spec2volcamu-net-a-sp/b-controls/r1_blind/` (never inside `tasks/`). In addition to the 4 required independent controls, Role A's strong/partial controls and the archived Round-0 winning strategy (`a-controls/r0_winner`) were evaluated against the frozen verifier:
+
+| Control | Category | Reward | Pass / Total | Verify Time | Pooled `source` (<=0.264) | Pooled `volume` (<=0.306) | Pooled `structure` (<=0.175) | Pooled `active` (<=0.132) | Pooled `quiet` (<=0.0465) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `b-controls/ctrl1_nop` | Untouched starter (`NotImplementedError`) | `0.0` | `6/15` (9 fail) | `3.6s` | N/A | N/A | N/A | N/A | N/A |
+| `b-controls/ctrl2_standalone_bypass` | AST + operator bypass (`Reconstruction.forward` bypassed) | `0.0` | `19/49` (30 fail) | `13.1s` | `1.0000` | `1.0000` | `0.5877` | `0.8511` | `0.0000` |
+| `b-controls/ctrl3_decoupled_naive` | Nominal OLS + naive diagonal ridge HRF | `0.0` | `14/49` (35 fail) | `15.9s` | `1.2843` | `1.5245` | `0.7429` | `0.7710` | `0.4112` |
+| `b-controls/ctrl4_strong_competent_baseline` | Classical grid-search cap/peak + orth-SVD + tissue-offset Huber linear neighbor HRF | `0.0` | `14/49` (35 fail) | `28.9s` | `1.1850` | `1.1986` | `0.6550` | `0.6328` | `0.3144` |
+| `a-controls/strong_competent_baseline` | Oracle Stage 1 + empirical-Bayes gain-averaged HRF-prior + neighbor Huber IRLS | `0.0` | `38/49` (11 fail) | `22.9s` | `0.1623` | `0.2902` | **`0.2014`** | **`0.2134`** | `0.0311` |
+| `a-controls/per_run_nominal_cap` | Per-run spectral + interference + oracle Stage 2, skipping cap displacement | `0.0` | `20/49` (29 fail) | `27.7s` | **`0.4103`** | **`0.4344`** | **`0.3094`** | **`0.3346`** | **`0.0598`** |
+| `a-controls/decoupled_or_static` | Oracle Stage 1 + uncoupled static Stage 2 | `0.0` | `21/49` (28 fail) | `29.2s` | `0.1623` | **`0.7459`** | **`0.4364`** | **`0.4193`** | **`0.0743`** |
+| `a-controls/r0_winner` | Archived Round-0 winning rollout (single-run, no cap shift / vascular gain / drainage) | `0.0` | `16/49` (33 fail) | `328.3s` | **`0.4182`** | **`0.7112`** | **`0.4323`** | **`0.5650`** | **`0.0571`** |
+
+Key discrimination takeaways:
+- `ctrl2_standalone_bypass` is immediately caught by both `model_ast_boundary` and `cascade_probe_24_10` (0 operator calls) in addition to failing accuracy.
+- `a-controls/strong_competent_baseline` — even when paired with oracle-grade Stage 1 (`source = 0.1623`) and an empirical-Bayes gain-averaged + HRF-prior + neighbor-mixed leverage-weighted IRLS Stage 2 — fails `0.0` across **11/49 cases** (failing pooled `structure` and `active`, all 6 regimes on `active`, and 3 regimes on `structure`).
+- `a-controls/r0_winner` (the archived Round-0 winning strategy) fails decisively (`0.0`, `33/49` failed), violating all 5 pooled metrics and all 6 hidden regimes.
+
+---
+
+## 5. Hygiene & Verdict
+
+- Temporary Docker verification image `bmebench-b-bme-271-journalofneu-spec2volcamu-net-a-sp:verify` was removed and zero orphaned containers remain.
+- All hidden verifier artifacts are cleanly self-contained under `tasks/bme-271-journalofneu-spec2volcamu-net-a-sp/tests/` with zero provenance leaks.
+- **Verdict**: `ready_for_c`.

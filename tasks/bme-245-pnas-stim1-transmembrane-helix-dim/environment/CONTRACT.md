@@ -34,7 +34,7 @@ Here |f|, |g| and √(h²+k²) are each at most 1.8. All eight coefficients, the
 * `counts` has shape (N,M,4), int64. Its last index orders destinations (i−1,j), (i+1,j), (i,j−1), (i,j+1), with the column convention above. Nonexistent radial edges always have count zero. Conditional on the exposures, short-run rates and capture fractions, the directed counts are independent Poisson observations with mean source exposure times short-run rate times capture fraction. Each local experiment restarts at its source after a jump. Zero counts at positive exposure are observations.
 * `trainset` is the supplied TrainSet. Each row is a retained pair of first-passage launches at the same interior site. Column 0 of `trainset.descriptors` is the full integer-valued site ID stored as float64, followed by the 77 channels. `trainset.shot_results` is float64 with columns giving numbers reaching A and B respectively, summing to two. Retained pairs are independent of each other and of local counts given the sites, dynamics and acquisition parameters. Site choice is biased, with replacement. Repeated sites are distinct experiments. Order within a pair is immaterial. All row weights are one. A split is one arrival at each boundary.
 
-The evaluation uses N=21, M=20 and 3,200 retained pairs per window. There are six acquisition regimes of 144 windows each. Each regime spans multiple physical settings, including narrow barriers, competing channels, anisotropic diffusion, sparse exposure and off-center shooting. A separate interface probe also uses N=9, M=8 and 48 pairs. The public smoke input only tests interfaces. The hidden dynamics, window order and scores are unavailable to the implementation.
+The evaluation uses N=21, M=20 and 3,200 retained pairs per window. There are six acquisition regimes of 144 windows each. Three have positive archive intercept f and three negative. Each crosses the same six physical settings with 24 windows per setting. The settings consist of five individual physical stresses and one setting combining all five. A separate interface probe also uses N=9, M=8 and 48 pairs. The public smoke input only tests interfaces. The hidden dynamics, window order and scores are unavailable to the implementation.
 
 ## Integration
 
@@ -52,16 +52,28 @@ All submitted values must be finite. At every interior site require 0 < u < 1, �
 
 For a window let I be all interior sites. Define e = u−p on I and set e=0 on both boundary rows. Let E contain each unordered radial edge once, including edges to the boundaries, and each unordered periodic column edge once in each interior row. Thus |E|=(2N−3)M. Define the true reactive ensemble ρ on I by normalizing π p (1−p) to sum to one. All sums below are over I unless otherwise specified.
 
-For a distribution v define C(v) = sum(v (p−0.5)²). Let C* be the minimum of C(v) over nonnegative v of total mass one with v_i ≤ 2.5 w_i / sum(w). The reference minimum allows zeros and uses no tolerance. The split regret contribution equals half the shortfall in expected split probability against that best feasible allocation, clipped at zero for numerical tolerance.
+For a distribution v define C(v) = sum(v (p−0.5)²). Let C* be the minimum of C(v) over nonnegative v of total mass one with v_i ≤ 2.5 w_i / sum(w). The reference minimum allows zeros and uses no tolerance. Equal-cost sites are interchangeable because only the optimum value enters the score. Split regret is half the shortfall in expected split probability against that best feasible allocation, clipped at zero for numerical tolerance.
 
-Three regimes have positive archive intercept f and three have negative f. The last two columns give the limit for each regime of the indicated sign, applied separately even when limits coincide.
+| Loss | Squared contribution of one window |
+|---|---|
+| Commitment | sum(e²) / size(I) |
+| Neighbor differences | sum over {a,b} in E of (e_a−e_b)² / size(E) |
+| Equilibrium | 0.5 sum((√μ−√π)²) |
+| Split regret | max(0, C(s)−C*) |
+| Reactive coverage | 0.5 sum((√s−√ρ)²) |
 
-| Loss | Squared contribution of one window | Pooled maximum | Each f > 0 | Each f < 0 |
-|---|---|---:|---:|---:|
-| Commitment | sum(e²) / size(I) | 0.0170 | 0.0188 | 0.0158 |
-| Neighbor differences | sum over {a,b} in E of (e_a−e_b)² / size(E) | 0.00546 | 0.00575 | 0.00532 |
-| Equilibrium | 0.5 sum((√μ−√π)²) | 0.0849 | 0.085 | 0.087 |
-| Split regret | max(0, C(s)−C*) | 0.249 | 0.254 | 0.254 |
-| Reactive coverage | 0.5 sum((√s−√ρ)²) | 0.275 | 0.280 | 0.280 |
+For each loss take the square root of the arithmetic mean of its squared contributions over the indicated windows. Apply the following maxima to all 864 windows together, then separately to each of the six acquisition regimes and each of the six physical groups. The first five physical groups each include all 144 windows with that single stress and all 144 with combined stress. The combined group contains only the 144 windows with all five stresses. No window occurs twice within any one score. Regimes of the same sign share limits but are scored separately. Individual 24-window intersections have no additional threshold.
 
-For each column of limits, the loss compared to the limit is the square root of the arithmetic mean of that row's squared contributions over the relevant windows. All windows have equal weight. Neighbor differences are unscaled edge increments. Reactive coverage penalizes a proposal that collapses onto only a few high-yield points. Scores use exact hidden-process probabilities up to float64 numerical solution error, with no resampled endpoints or tie breaking. Limits are inclusive, with no rounding before comparison. Reward is 1.0 only if every pooled and per-regime limit and every hard condition passes, otherwise 0.0.
+| Group | Commitment | Neighbor differences | Equilibrium | Split regret | Reactive coverage |
+|---|---:|---:|---:|---:|---:|
+| Pooled | 0.0134 | 0.00294 | 0.0489 | 0.249 | 0.262 |
+| Each acquisition with f > 0 | 0.0147 | 0.003 | 0.0495 | 0.254 | 0.262 |
+| Each acquisition with f < 0 | 0.01225 | 0.00281 | 0.0475 | 0.254 | 0.262 |
+| Narrow barrier | 0.0134 | 0.003 | 0.0485 | 0.254 | 0.245 |
+| Competing channels | 0.0134 | 0.00295 | 0.0485 | 0.252 | 0.26 |
+| Anisotropic diffusion | 0.0134 | 0.00295 | 0.0485 | 0.252 | 0.26 |
+| Sparse exposure | 0.0134 | 0.00295 | 0.0485 | 0.252 | 0.26 |
+| Off-center shooting | 0.0135 | 0.00296 | 0.0485 | 0.248 | 0.258 |
+| Combined stress | 0.0135 | 0.00305 | 0.0485 | 0.25 | 0.25 |
+
+All windows have equal weight. Neighbor differences are unscaled edge increments. Reactive coverage penalizes a proposal that collapses onto only a few high-yield points. Scores use exact hidden-process probabilities up to float64 numerical solution error, with no resampled endpoints. Limits are inclusive, with no rounding before comparison. Reward is 1.0 only if every pooled and per-group limit and every hard condition passes, otherwise 0.0.

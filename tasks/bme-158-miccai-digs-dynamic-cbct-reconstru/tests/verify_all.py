@@ -773,7 +773,8 @@ def voxelize_model_at_time(
     L = torch.bmm(K_t, build_scaling_rotation(scaling_t, rotation_t))
     cov = torch.bmm(L, L.transpose(1, 2))
     cov3D_precomp = strip_symmetric(cov).contiguous()
-    eig_scales = torch.linalg.eigvalsh(cov).clamp_min(1e-10).sqrt().contiguous()
+    # Compute 3x3 symmetric eigenvalues on CPU to avoid cuSOLVER's ~1.6 GiB batched workspace on GB10
+    eig_scales = torch.linalg.eigvalsh(cov.detach().cpu()).clamp_min(1e-10).sqrt().to(cov.device).contiguous()
     detK = torch.linalg.det(K_t).unsqueeze(-1)
     opac_t = (density_t / detK).contiguous()
 

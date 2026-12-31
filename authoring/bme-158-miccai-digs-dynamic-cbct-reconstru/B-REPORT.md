@@ -1,105 +1,81 @@
-# Role B Blind Independent Verifier Report (Round 3) — `bme-158-miccai-digs-dynamic-cbct-reconstru`
+# Role B Blind Independent Grader & Real-BME-Systems Verification Report (Round 4)
 
-**Verdict**: **`needs_a_repair`**  
-**Blocking Defect**: `STRONG_COMPETENT_BASELINE_PASSES` — An upgraded Round 1 `gpt-6.2-sol medium` baseline (`ctrl6-r1win-upgraded`: verbatim archived Round 1 `ffd.py` + `reconstruct.py`, standard 3-line mass-conservation `render_query.py`, and a 150-line blind MAD-bilateral `PanelStream`) **passes 19 / 19 (`reward = 1.0`)** with **`+10.7%` to `+31.3%` pooled margin** and **`+13.8%` to `+30.9%` worst-scan margin**, and **beats the Round 3 oracle on 3 of 6 quantitative metrics**.
-
----
-
-## 1. Pre-Check Audit (Anonymity, Authenticity, Contract & Verifier Parity) — **PASS**
-
-- **Day-1 Anonymity & Zero Provenance Leaks**: Audited `instruction.md`, `task.toml`, `PUBLIC-HANDOFF.md`, all 56 public files under `environment/` (including `smoke_data/smoke_scan.npz` member names), and all 4 verifier files under `tests/`. Zero occurrences of paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, private paths, or mirror URLs.
-- **Container & Base Image Hygiene**: `environment/Dockerfile` uses authorized `bmebench-base-imaging-gpu:arm64`, compiles the native `sm_121` CUDA extension `xray_gaussian_rasterization_voxelization`, and preserves default `root` user for Harbor 0.28.0. `environment/docker-compose.yaml` reserves 1 NVIDIA GPU.
-- **Real-BME-Systems Authenticity**: Verified authentic GPU-accelerated 4D dynamic cone-beam CT reconstruction pipeline coupling causal nonlinear flat-panel physics (`cbct4d.panel.PanelStream`), differentiable 3D cubic B-spline FFD (`cbct4d.ffd.FFD`), mass-conserving material transport (`cbct4d.gaussian.render_query`, $\rho_{n,t} = \rho_n / \det \mathbf{K}$), and native CUDA `GaussianRasterizer` / `GaussianVoxelizer`.
-- **Verifier Parity (`tests/` vs `environment/CONTRACT.md`)**: Audited `tests/test.sh`, `tests/worker_runner.py`, `tests/phantom_sim.py`, and `tests/run_verifier.py` line-by-line against `CONTRACT.md` §2–§5 before reading `solution/solve.sh`:
-  - All 19 mandatory cases across 10 families (including 6 adversarial clinical dynamic CBCT families covering 12 non-stationary scans) match `CONTRACT.md` 1:1.
-  - All 6 dual-lock pooled ceilings, standard per-scan ceilings, and protocol override precedence (`half_fan` -> `short_arc` -> `high_lag`) match `CONTRACT.md` §5.2 exactly.
-  - Post-freeze audit of `solution/solve.sh` confirmed Role A **cleanly removed** the Round 2 `breath_prior` hidden-simulator spatial leak; the Round 3 oracle is 100% blind and orientation-agnostic.
+- **Task ID**: `bme-158-miccai-digs-dynamic-cbct-reconstru`
+- **Theme / Stack**: `T02_BIIP_TECH` / `imaging-gpu`
+- **Verifier Verdict**: **`ready_for_c`**
+- **Harbor 0.28.0 Double Baseline**: `oracle = 1.0` (`32/32` passed, `0` exceptions, `114.23 s` verify time vs `1200 s` timeout = `10.5x` headroom) | `nop = 0.0` (`1/32` passed, `0` exceptions, `36.37 s`)
+- **Wrong-Control Discrimination**: **`6/6` wrong controls failed (`0.0`)**, including the archived Round 1 winning strategy (`ctrl4_r1_winner`) and two bug-free strong competent baselines (`ctrl5_strong_rank1` and `ctrl6_strong_upgraded_r1`).
 
 ---
 
-## 2. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
-
-Executed via native `harbor run -e docker` (0 Harbor exceptions):
-
-| Baseline | Cases Passed | Reward | Total Harbor Runtime | Verifier Runtime | Timeout Margin (`1200s`) | Combined Memory |
-|---|---:|---:|---:|---:|---:|---:|
-| **`oracle`** | **19 / 19** | **1.0** | `2m 05s` | **`101.40s`** | **`11.83×`** | **`2.097 GiB <= 3.0 GiB`** |
-| **`nop`** | **1 / 19** | **0.0** | `45s` | **`22.01s`** | — | — |
-
-- **Oracle Resource Breakdown**: `worker_peak_rss = 1.877 GiB`, `worker_peak_cuda = 0.130 GiB`, `eval_peak_cuda = 0.220 GiB`, combined = `2.097 GiB <= 3.0 GiB` (each CUDA peak `<= 2.0 GiB`).
-- **Oracle Repeatability (`seed=0`, `scan_01`)**: `rep_mono_diff = 0.0 <= 1e-5`, `rep_shift_diff = 0.0 <= 1e-5`, `mean_disp_change = 3.57e-7 <= 0.008`, `mean_det_change = 5.07e-7 <= 0.012`, `full_vol_rmse_e3(t=0.37) = 0.000140 <= 0.65`.
+## 1. Blind Pre-Check & Real-BME-Systems Authenticity Audit
+Before reading `solution/` or any private authoring files, all 56 agent-visible files (`instruction.md`, `task.toml`, `environment/**`, including `smoke_data/smoke_scan.npz` members and CUDA sources, plus `PUBLIC-HANDOFF.md`) were audited:
+- **Day-1 Anonymity & Zero Provenance Leaks**: Zero paper title, author, venue, DOI, arXiv, GitHub URL, local username, hostname, mirror URL, or private path leaks in `instruction.md`, `task.toml`, `environment/**`, or `tests/**`. All `smoke_scan.npz` member timestamps are normalized to `1980-01-01`.
+- **Docker & Runtime Hygiene**: `environment/Dockerfile` uses `bmebench-base-imaging-gpu:arm64`, compiles the native CUDA extension `xray_gaussian_rasterization_voxelization` for `sm_121`, and retains the default root user required by Harbor 0.28.0.
+- **Real-BME-Systems Authenticity**: Verified authentic GPU 4D cone-beam CT reconstruction coupled to the real upstream CUDA X-ray Gaussian rasterizer/voxelizer, exact cubic B-spline FFD with analytical spatial Jacobian, mass-conserving attenuation transport ($\rho_{n,t} = \rho_n / \det \mathbf{K}$), stateful causal flat-panel detector physics (lag, retention resets/holds, charge sharing, dose-dependent collection loss, saturation, scatter, dual-energy beam hardening, optical gauges, flux monitors, persistent defects and intermittent stripes), and alternating-arm single-view noisy feature tracking.
+- **Contract Consistency**: Verified mathematical sign consistency across `angle2pose`, `getProjectionMatrix`, `Camera`, ray marching, alternating-arm tag projection, and `preview_peak5` nominal-grid resampling. Zero contradictions or undocumented tie-breaks found.
 
 ---
 
-## 3. Discrimination Control Matrix (`b-controls-r3/`, Private)
+## 2. Independent Hidden Verifier Architecture (`tasks/bme-158-miccai-digs-dynamic-cbct-reconstru/tests/`)
+Designed strictly from `/workspace/CONTRACT.md` without reading `solution/`:
+- `tests/clinical_phantoms.py` — Independent deterministic GPU generator for **12 distinct non-stationary clinical thoracic/upper-abdominal dynamic CBCT regimes** (continuous smooth anatomy with torso, lungs, parenchyma, ribs, spine + spinal canal, heart, curved diaphragm dome, liver, trachea/bronchi, pulmonary vascular trees, and 1–2 moving pulmonary nodules; 2- and 3-mode non-stationary diffeomorphic motion fields with exact closed-form spatial Jacobians and exact zero-temporal-mean gauge; Newton inverse warping for continuum mass-conserving reference volumes; 160-sample trilinear cone-beam ray marching; exact §4.1 flat-panel recurrence; exact §4.0 alternating-arm virtual feature tags distinct from tumor evaluation landmarks).
+- `tests/cli_worker.py` — Isolated reusable Python CLI worker (`runpy.run_module("cbct4d.reconstruct", run_name="__main__")`) that instruments `GaussianRasterizer.forward` to prove real CUDA `deformJacobians` with $\max|K - I| > 10^{-6}$ receive finite nonzero backward gradients on every scan, while measuring Linux `VmHWM` peak RSS and `torch.cuda.max_memory_allocated()`.
+- `tests/verify_all.py` — Executes all 8 adversarial families (`32` mandatory hidden checks), enforces the live-before-disk `PanelStream` gate before writing any `.npz` files, runs independent CUDA voxelization (`GaussianVoxelizer` with transported covariances and CPU-computed 3x3 principal scales) and independent held-out cone-beam rendering (`GaussianRasterizer` with `deformJacobians=K`), checks repeatability and RAM+VRAM limits, and writes `/logs/verifier/results.json` and `/logs/verifier/reward.txt`.
+- `tests/test.sh` — Entrypoint wrapper with `mkdir -p /logs/verifier`, deterministic 2-thread caps (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), and `trap cleanup EXIT`.
 
-Six independent controls were run against the frozen `tests/` suite in Docker (`--rm --gpus all --cpus=2`, OpenBLAS/OMP/MKL/Torch threads capped at `2`):
+### Eight Adversarial Hidden Families (`32` Total Mandatory Checks)
+| Family | Cases | Scope |
+|---|---:|---|
+| `F1_ffd_operator` | 3 | Isotropic & anisotropic shifted-origin FFD vs float64 cubic reference, exact knots ($u=0$), exact clamp bounds vs strictly OOB identity Jacobian columns, affine exactness, 10-channel displacement-only mode, spatial FD, and CUDA autograd directional derivatives w.r.t. both `points` and `ctrl_grid`. |
+| `F2_gaussian_transport` | 1 | 128-Gaussian nonrigid interior spline integration: single CUDA backend call per fine render path (`compute_cov3D_python=False/True`) and dynamic `query`, transported opacity $\hat{a}=\rho/\det K$ ($\le 10^{-4}$), weighted opacity gradients w.r.t. `_v_grid` & `_t_grid` ($\le 10^{-3}$), covariance-path agreement ($<10^{-4}$), canonical `query(None)` opacity check, and joint projection+volume nonzero finite gradients for all 6 parameter tensors. |
+| `F3_live_panel_causality` | 13 | Pre-disk live sequential replay on all 12 clinical regimes (schema, finiteness, nonnegativity, $|\text{shift}|\le 16$ mm, caller-buffer mutation isolation, per-scan `preview_peak5` gate withholding failing scans from offline CLI) + interleaved 2-scan isolation check ($\le 10^{-6}$ vs sequential). |
+| `F4_clinical_standard_full360` | 4 | Full $360^\circ$ centered-detector regimes: `R01_mod_resp_lowdose` ($N_t=56$), `R02_hysteresis_drift` ($N_t=52$, shifted origin, resets, gain jump), `R03_deep_transient_nonunif` ($N_t=60$, non-uniform timestamps, 2 stripes), `R04_trimode_cardiac_bilateral` ($N_t=64$, 3 independent modes). |
+| `F5_clinical_half_fan_truncation` | 3 | Displaced half-fan regimes (`max|offDetector[0]| > 20%` width): `R05_halffan_drift_full360` (+25%), `R06_halffan_trimode_shear` (-26%, 3-mode shear), `R07_halffan_transient_lowdose` (+24%, deep transient, resets). |
+| `F6_clinical_short_arc_sparse` | 3 | Limited-arc sparse-view regimes ($\le 1.5\pi$): `R08_shortarc_235_sparse42` ($235^\circ, N_t=42$), `R09_shortarc_245_hysteresis48` ($245^\circ, N_t=48$, shifted origin), `R10_shortarc_240_trimode50` ($240^\circ, N_t=50$, 3-mode cardiac). |
+| `F7_clinical_high_lag_retention` | 2 | High electronic lag ($\sum b_j \ge 0.25$) with retention resets ($r=0$) and holds ($r=1$): `R11_highlag_resets_full360` ($\sum b_j = 0.38$, $I_0=8000$), `R12_highlag_halffan_trimode` ($\sum b_j = 0.36$, half-fan -24%, $I_0=7800$). |
+| `F8_pooled_dual_lock_repeatability_resources` | 3 | Pooled unweighted arithmetic mean across all 12 regimes vs dual-lock ceilings, seed-0 repeatability check (`panel.npz`, 6 probe points $\times$ 4 times, full-volume RMSE at $t=0.37$), and RAM+VRAM accounting ($\le 3$ GiB total, $\le 2$ GiB per CUDA peak). |
 
-| Control | Description | Cases Passed | Reward | Verdict / Key Failure Modes |
+---
+
+## 3. Native Harbor 0.28.0 Double Baseline (`oracle` vs `nop`) & Fair Headroom Table
+
+| Run | Reward | Passed / Total | Harbor Exceptions | Verify Time | Timeout Ratio | Peak Accounted Memory |
+|---|---:|---:|---:|---:|---:|---|
+| `harbor run -a oracle` | **1.0** | **32 / 32** | 0 | **114.23 s** | **10.5x** (`1200 s`) | **2308.4 MiB / 3072 MiB** (RSS `1972.5`, Worker CUDA `236.2`, Eval CUDA `335.9`) |
+| `harbor run -a nop` | **0.0** | **1 / 32** | 0 | **36.37 s** | — | — |
+
+### Oracle Continuous SLA Headroom (Pooled & Per-Scan Worst Case across 12 Regimes)
+| Metric | Oracle Pooled Mean | Pooled Ceiling | Pooled Margin | Worst-Case Per-Scan Margin | Status |
+|---|---:|---:|---:|---:|---|
+| `vol_rmse_e3` ($10^{-3}\,\text{mm}^{-1}$, ↓) | `0.3174` | `0.600` | **+47.1%** | **+47.3%** (`R06`: `0.352/0.669`) | PASS |
+| `moving_dssim` (↓) | `0.01833` | `0.0425` | **+56.9%** | **+55.2%** (`R12`: `0.0217/0.0485`) | PASS |
+| `heldout_proj_nrmse_pct` (%, ↓) | `0.4631` | `0.600` | **+22.8%** | **+13.3%** (`R06`: `0.659/0.760`) | PASS |
+| `tracking_mm` (mm, ↓) | `0.1892` | `0.233` | **+18.8%** | **+21.9%** (`R08`: `0.237/0.304`) | PASS |
+| `preview_peak5` (↓) | `0.00681` | `0.00957` | **+28.8%** | **+25.4%** (`R03`: `0.00791/0.0106`) | PASS |
+| `jac_det_mae` (↓) | `0.00519` | `0.00645` | **+19.5%** | **+10.0%** (`R08`: `0.00671/0.00745`) | PASS |
+
+All 6 pooled margins are `>= 18.8%`, with the three binding axes (`tracking_mm` +18.8%, `jac_det_mae` +19.5%, `heldout_proj_nrmse_pct` +22.8%) sitting squarely in the `15%–24%` sweet spot. Repeatability on `R01_mod_resp_lowdose` (seed 0) achieved `panel_mono_diff=0.0`, `mean_disp_change=4.16e-7`, `mean_det_change=1.85e-6`, `vol_rmse_e3_t037=0.00083` ($\ll 0.65$).
+
+---
+
+## 4. Discrimination Matrix (6 Independent Wrong Controls)
+
+All wrong controls were stored privately under `authoring/bme-158-miccai-digs-dynamic-cbct-reconstru/b-controls-r4/` (zero control files in `tasks/`) and evaluated inside fresh containers against the frozen `/tests/test.sh`:
+
+| Control | Description | Passed / Total | Reward | Primary Failing Families & Exact Metrics |
 |---|---|---:|---:|---|
-| Control 1: `ctrl1-nop` | Untouched starter workspace | 1 / 19 | **0.0** | PASS (fails FFD, `render_query`, `PanelStream`, 12 scans, pooled lock, repeatability). |
-| Control 2: `ctrl2-bypass` | Valid FFD + R2 `render_query` + R2 `PanelStream`, skips `GaussianRasterizer` & bypasses `FFD.forward` | 5 / 19 | **0.0** | PASS (caught on 12/12 scans by CUDA `deformJacobians`, `dynamic_backward`, and `FFD.forward` anti-bypass). |
-| Control 3: `ctrl3-naive` | Valid FFD + R2 `render_query` + naive OLS `PanelStream` (no dose/sat/share/lag/scatter) + static fit | 5 / 19 | **0.0** | PASS (rejected at irreversible live gate on 12/12 scans, `preview_peak5` `0.35–0.47`). |
-| Control 4: `ctrl4-r1win` | Verbatim archived Round 1 winning strategy (`HARBOR-SOL62M-R1`) | 4 / 19 | **0.0** | PASS (fails mass-conservation `render_query` check and live gate on 12/12 scans, `preview_peak5` `0.28–0.43`). |
-| Control 5: `ctrl5-rank1` | Blind denoised `r3_denoised_panel.py` + R2 `render_query` + competent rank-1 2400-Gaussian 4DGS | 5 / 19 | **0.0** | PASS (passes live gate `0.00854`, fails 5/6 pooled axes: `vol_rmse_e3=1.474`, `moving_dssim=0.221`, `heldout_proj=4.039%`, `tracking_mm=1.361`, `jac_det_mae=0.0259`). |
-| **Control 6: `ctrl6-r1win-upgraded`** | **Verbatim archived Round 1 `gpt-6.2-sol medium` `ffd.py` + `reconstruct.py` + 3-line mass-conserving `render_query.py` + blind 150-line MAD-bilateral `r3_denoised_panel.py`** | **19 / 19** | **1.0** | **HARD FAIL (DISCRIMINATION BREACH) — Passes ALL 19/19 checks with `+10.7%` to `+31.3%` pooled margin and beats the Round 3 oracle on 3 of 6 quantitative metrics!** |
+| **Control 1: `nop`** | Untouched starter workspace (Harbor `nop`) | `1 / 32` | **0.0** | Fails `F1`, `F2`, `F3`, `F4`, `F5`, `F6`, `F7`, `F8` (`NotImplementedError`). |
+| **Control 2: `standalone-bypass`** | Valid `FFD`, `render_query`, `PanelStream`; bypasses `GaussianRasterizer` dynamic grad & `FFD.forward` in hook | `18 / 32` | **0.0** | Passes `F1–F3`; fails **all 12 scans** in `F4–F7` and `F8` on `GaussianRasterizer.forward` CUDA dynamic-grad anti-bypass (`calls=0, dyn_calls=0`). |
+| **Control 3: `decoupled-static-naive`** | Valid `FFD` & `render_query`; naive `PanelStream` ignoring lag, charge sharing, dose loss, scatter & gauge outliers | `6 / 32` | **0.0** | Fails **12/12 live gates** in `F3` (`preview_peak5`), withholding all scans from offline CLI and failing `F4–F8`. |
+| **Control 4: `r1-winner-archived`** | Exact archived Round 1 `gpt-6.2-sol medium` winning solution (`b-controls/r1-winner/cbct4d`) | `4 / 32` | **0.0** | Fails `F1` (`points` autograd dir-deriv `6.94e-3 >= 5e-3`), `F2` (missing mass conservation `rel_a=9.38e-2 > 1e-4`), `F3` (12/12 live gates under §4.1 dose/charge-sharing law), and `F4–F8`. |
+| **Control 5: `strong-rank1-with-tags`** | Bug-free full GPU 4D CBCT solver with exact `FFD`, mass-conserving `render_query`, DCT-denoised `PanelStream`, alternating-arm tag bundle adjustment, and CUDA dynamic fit — restricted to classical **single-mode Rank-1** respiratory motion | `19 / 32` | **0.0** | Passes `F1–F3`, repeatability & resources; fails **12/12 clinical scans** across `F4–F7` and `F8` on **3 pooled / 5 worst-case axes**: `heldout_proj_nrmse_pct=1.296%` (`-116%`), `tracking_mm=1.342 mm` (`-476%`), `jac_det_mae=0.01098` (`-70.2%`), plus worst-case `vol_rmse_e3` (`-7.5%`) and `moving_dssim` (`-27.2%`). |
+| **Control 6: `strong-upgraded-r1`** | Bug-free **upgraded Round 1 winning strategy** given exact Round 4 `FFD`, mass-conserving `render_query`, and DCT-denoised `PanelStream` (full multi-rank 4D CUDA Gaussian + FFD optimization from projections only, without alternating-arm tag bundle adjustment) | `19 / 32` | **0.0** | Passes `F1–F3`, repeatability & resources; fails **12/12 clinical scans** across `F4–F7` and `F8` on **4 pooled / 5 worst-case axes**: `moving_dssim=0.05386` (`-26.7%`), `heldout_proj_nrmse_pct=1.540%` (`-156.7%`), `tracking_mm=1.394 mm` (`-498.2%`), `jac_det_mae=0.01584` (`-145.6%`), and worst-case `vol_rmse_e3` (`-41.5%`). |
 
 ---
 
-## 4. Exact Numeric Oracle vs Strong Baseline (`ctrl6`) vs Ceilings Table
-
-### 4.1 12-Scan Pooled & Worst-Scan Dual-Lock Summary
-
-| Metric | Contract Mean Ceiling | Contract Per-Scan Ceiling (Std / HF / SA / HL) | Oracle Mean | Oracle Pooled Margin | Oracle Worst-Scan Margin | Strong Baseline (`ctrl6`) Mean | `ctrl6` Pooled Margin | `ctrl6` Worst-Scan Margin | `ctrl6` Status |
-|---|---:|---|---:|---:|---:|---:|---:|---:|---|
-| `vol_rmse_e3` | 0.89 | 1.047 / 1.30 / 1.047 / 1.047 | 0.72059 | +19.03% | +21.12% | **0.62927** | **+29.30%** | **+28.48%** | **PASS (beats oracle by 12.7%)** |
-| `moving_dssim` | 0.088 | 0.106 / 0.141 / 0.106 / 0.106 | 0.07070 | +19.66% | +18.97% | **0.06048** | **+31.28%** | **+30.94%** | **PASS (beats oracle by 14.5%)** |
-| `heldout_proj_nrmse_pct` | 1.63% | 2.27% / 2.56% / 2.27% / 2.27% | 1.30702% | +19.81% | +21.15% | **1.27766%** | **+21.62%** | **+23.74%** | **PASS (beats oracle by 2.2%)** |
-| `tracking_mm` | 1.21 | 1.78 / 2.03 / 1.30 / 1.78 | 0.96858 | +19.95% | +19.81% | 0.99516 | **+17.76%** | **+14.09%** | **PASS** |
-| `preview_peak5` | 0.00957 | 0.01035 / 0.009 / 0.01165 / 0.01535 | 0.00768 | +19.80% | +22.29% | 0.00854 | **+10.73%** | **+15.81%** | **PASS** |
-| `jac_det_mae` | 0.0224 | 0.0308 / 0.048 / 0.0216 / 0.0308 | 0.01796 | +19.84% | +21.46% | 0.01895 | **+15.39%** | **+13.81%** | **PASS** |
-
-- `ctrl6` Repeatability (`seed=0`): `rep_mono_diff = 0.0`, `rep_shift_diff = 0.0`, `mean_disp_change = 2.20e-5`, `mean_det_change = 5.57e-5`, `full_vol_rmse_e3 = 0.0135` (all PASS).
-- `ctrl6` Resource Budget: `worker_peak_rss = 2.046 GiB`, `worker_peak_cuda = 0.103 GiB`, `eval_peak_cuda = 0.220 GiB`, combined = `2.266 GiB <= 3.0 GiB` (PASS). (Under quiet host load in Round 2, this exact 96-epoch solver ran in `847.3s < 1200s`; `scan_11`/`scan_12` ran in `56.8s–65.7s` per scan once host contention dropped.)
-
-### 4.2 Per-Scan Oracle vs `ctrl6` Breakdown
-
-| Scan | Protocol | `vol_rmse_e3` (Ora vs `ctrl6`) | `moving_dssim` (Ora vs `ctrl6`) | `heldout_proj%` (Ora vs `ctrl6`) | `tracking_mm` (Ora vs `ctrl6`) | `preview_peak5` (Ora vs `ctrl6`) | `jac_det_mae` (Ora vs `ctrl6`) |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `scan_01_resp_amp_mod` | Std | 0.677 vs 0.749 | 0.0594 vs 0.0665 | 0.965 vs 1.430 | 0.679 vs 1.087 | 0.00662 vs 0.00795 | 0.0164 vs 0.0265 |
-| `scan_02_resp_transient_drift` | Std | 0.566 vs **0.441** | 0.0519 vs **0.0433** | 0.721 vs **0.571** | 0.472 vs 0.481 | 0.00764 vs 0.00837 | 0.0071 vs 0.0087 |
-| `scan_03_hysteresis_cardiac` | Std | 0.696 vs **0.631** | 0.0737 vs **0.0624** | 1.579 vs 1.629 | 1.180 vs **1.137** | 0.00603 vs 0.00709 | 0.0208 vs 0.0224 |
-| `scan_04_bilateral_3mode_shear` | Std | 0.805 vs **0.612** | 0.0859 vs **0.0571** | 1.748 vs **1.298** | 1.323 vs **0.908** | 0.00772 vs 0.00826 | 0.0242 vs **0.0185** |
-| `scan_05_halffan_resp_drift` | Half-Fan | 0.815 vs **0.810** | 0.0844 vs **0.0733** | 1.446 vs 1.582 | 1.137 vs 1.237 | 0.00587 vs 0.00694 | 0.0244 vs 0.0292 |
-| `scan_06_halffan_hysteresis_flex` | Half-Fan | 0.979 vs **0.771** | 0.1065 vs **0.0758** | 2.019 vs **1.582** | 1.552 vs **1.326** | 0.00653 vs 0.00741 | 0.0365 vs **0.0259** |
-| `scan_07_shortscan_240deg_sparse` | Short-Arc | 0.744 vs **0.648** | 0.0737 vs **0.0628** | 1.572 vs 1.663 | 1.042 vs 1.117 | 0.00687 vs 0.00805 | 0.0163 vs 0.0176 |
-| `scan_08_shortscan_232deg_cardiac` | Short-Arc | 0.672 vs **0.578** | 0.0605 vs **0.0541** | 1.102 vs 1.104 | 1.016 vs 1.114 | 0.00905 vs 0.00981 | 0.0140 vs 0.0164 |
-| `scan_09_lowdose_heavy_lag_stripes` | High-Lag | 0.561 vs **0.493** | 0.0507 vs 0.0524 | 0.706 vs 0.775 | 0.501 vs 0.726 | 0.00890 vs 0.00979 | 0.0066 vs 0.0117 |
-| `scan_10_lowdose_spectral_jumps` | High-Lag | 0.645 vs **0.523** | 0.0566 vs **0.0497** | 1.089 vs **0.859** | 0.674 vs **0.640** | 0.01192 vs 0.01207 | 0.0130 vs 0.0130 |
-| `scan_11_shifted_origin_high_shear` | Std | 0.826 vs **0.731** | 0.0831 vs **0.0732** | 1.636 vs 1.731 | 1.278 vs **1.239** | 0.00752 vs 0.00830 | 0.0242 vs **0.0234** |
-| `scan_12_sparse40_large_excursion` | Short-Arc | 0.662 vs **0.562** | 0.0618 vs **0.0550** | 1.102 vs 1.108 | 0.769 vs 0.931 | 0.00741 vs 0.00847 | 0.0120 vs 0.0143 |
-
----
-
-## 5. Reproducible Counterexample & Single-Pass Repair Blueprint for Role A
-
-### Reproducible Counterexample
-The full counterexample is saved privately under `authoring/bme-158-miccai-digs-dynamic-cbct-reconstru/b-controls-r3/`:
-- `b-controls/r1-winner/cbct4d/ffd.py` (verbatim archived Round 1 `gpt-6.2-sol medium` FFD)
-- `b-controls/r1-winner/cbct4d/reconstruct.py` (verbatim archived Round 1 `gpt-6.2-sol medium` reconstruction)
-- `b-controls/r2_render_query.py` (3-line §2.2 mass-conservation update to `render_query.py`)
-- `b-controls-r3/r3_denoised_panel.py` (150-line blind causal §4.1 inversion + MAD-estimated 3×3 bilateral denoiser)
-- Full verifier receipt: `b-controls-r3/ctrl6-r1win-upgraded/results.json` (`19/19 passed`, `reward = 1.0`).
-
-### Root Cause & Recommended Single-Pass Fix
-After removing the Round 2 `breath_prior` leak from `solution/solve.sh`, the Round 3 oracle (`3700` Gaussians, `rank=2`, `205` steps / ~15 epochs, 1D centroid trace + time derivative only) became weaker than the already-archived Round 1 blind solver (`7500` Gaussians, `rank=3`, 6-DOF optical-flow SVD mode seeding, 96 epochs), especially on 3-mode bilateral/cardiac & half-fan hysteresis scans (`scan_04`, `scan_06`, `scan_10`). Loosening the dual-lock ceilings to preserve ~20% headroom above that weaker rank-2 oracle opened a massive gap where `ctrl6` sweeps 19/19 with `+10.7%` to `+31.3%` margin.
-
-To resolve ALL defects in ONE pass (keeping `solution/solve.sh` 100% blind and orientation-agnostic — NO anatomical priors!):
-1. **Upgrade the blind `solution/solve.sh` oracle substantially beyond `ctrl6`**, e.g.:
-   - Move from `rank=2` to **`rank=3` (or `rank=4`)** so 3-mode bilateral/cardiac + hysteresis regimes are fully represented;
-   - Increase Gaussian budget (`6000–7500` splats initialized from cone-weighted FBP + edge importance sampling or adaptive split/clone/prune) and run a multi-stage CUDA-graphed optimization (coarse static fit -> data-driven multi-mode residual optical-flow / 3D-warped SVD mode seeding -> fine joint optimization with multi-scale coarse+fine loss, temporal/spatial bending regularization, and exact Jacobian barrier);
-   - Strengthen `PanelStream` further if desired (note the Round 3 oracle's DCT-shrinkage `PanelStream` already beats `r3_denoised_panel.py` at `0.00768` vs `0.00854`, a `10%` lead; adding variance-stabilized Poisson-weighted or multi-scale Wiener/DCT shrinkage can push `preview_peak5` even lower while staying strictly causal).
-2. **Re-calibrate fair dual-lock ceilings (and/or tighten physical coupling in `CONTRACT.md` if needed)** so that:
-   - The strengthened **100% blind** oracle maintains `15%–24%` headroom on BOTH pooled means AND per-scan worst cases across all 6 continuous metrics;
-   - **`ctrl6-r1win-upgraded` (AND any other clean classical/upgraded-R1 baseline) FAILS `0.0` decisively on `>= 2` competing axes and `>= 2` distinct clinical families**!
-   - Keep `oracle` verify runtime well under `verifier.timeout_sec / 4` (currently `101s` vs `1200s`, leaving ample budget — up to ~`280s` — for a much stronger blind oracle).
+## 5. Hygiene Verification
+- Temporary verification Docker image `bmebench-b-bme-158-miccai-digs-dynamic-cbct-reconstru:verify` removed (`docker rmi -f`).
+- Zero orphaned `bme-158` containers running or stopped.
+- Zero control or temporary files inside `tasks/bme-158-miccai-digs-dynamic-cbct-reconstru/`.
+- Zero Day-1 provenance leaks across `tasks/bme-158-miccai-digs-dynamic-cbct-reconstru/tests/**`.

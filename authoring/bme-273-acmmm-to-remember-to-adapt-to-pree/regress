@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+a=$PWD
+id=${a##*/}
+t=$(realpath "../../tasks/$id")
+job="sql-pulse-check-$$"
+trap 'docker rm -f "$job" >/dev/null 2>&1 || true' EXIT
+if [[ $# == 0 ]]; then set -- dev fresh; fi
+for suite in "$@"; do
+  src=$t/tests
+  if [[ $suite == fresh ]]; then src=$a/repair/fresh; fi
+  docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$job" --memory=3g --memory-swap=3g --network=none -v "$src:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/repair/regression.py:/regression.py:ro" -e PYTHONPATH=/workspace:/tests "bmebench-a-$id:dev" bash -ec 'bash /solution/solve.sh; python3 /regression.py' > "repair/$suite-check.json"
+done

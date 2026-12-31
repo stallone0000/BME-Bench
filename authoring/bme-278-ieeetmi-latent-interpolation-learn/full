@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t="$a/../../tasks/$id"
+mkdir -p "$a/results"
+docker build -t "bmebench-a-$id:dev" "$t/environment" > "$a/build.log" 2>&1
+for control in "$@"; do
+    case "$control" in
+        dev*) input=oracle; seed=71131;;
+        fresh*) input=oracle; seed=4980173;;
+        *) input=$control; seed=71131;;
+    esac
+    "$a/check" "$input" "$seed" > "$a/results/$control.log" 2>&1
+    tail -1 "$a/results/$control.log"
+done

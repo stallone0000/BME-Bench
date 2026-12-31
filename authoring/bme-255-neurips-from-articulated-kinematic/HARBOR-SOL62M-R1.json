@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-255-neurips-from-articulated-kinematic",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-31T08:03:20+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-255-neurips-from-art-r1-a1-1798703358/bme-255-neurips-from-articulated__Bd9Uh4a",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 66,
+      "verifier_summary": "eterminism_repeat\",\n      \"name\": \"repeat_regime_0\",\n      \"passed\": true,\n      \"detail\": \"max_abs_diff=0.000e+00 <= 1.0e-12\",\n      \"value\": 0.0,\n      \"threshold\": 1e-12\n    },\n    {\n      \"family\": \"resource_and_budget\",\n      \"name\": \"wall_budget_480s\",\n      \"passed\": true,\n      \"detail\": \"elapsed=240.93s <= 480.0s\",\n      \"value\": 240.935,\n      \"threshold\": 480.0\n    },\n    {\n      \"family\": \"resource_and_budget\",\n      \"name\": \"peak_rss_3gib\",\n      \"passed\": true,\n      \"detail\": \"peak_rss=0.118 GiB <= 3.000 GiB\",\n      \"value_kib\": 123852,\n      \"threshold_kib\": 3145728\n    }\n  ]\n}",
+      "command_executions": 50,
+      "reasoning_output_tokens": 7400,
+      "solve_postmortem": "Total completed items: 5 agent messages, 25 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and existing code, then implement the tracker and run the CPU smoke check.\n[msg 2] The contract calls for separate wrist and distal clock alignment, followed by a trajectory fit that can use encoder data through optical gaps. I’ll fit the full clip so individual detection errors have less influence on the velocity and acceleration fields.\n[msg 3] The smoke fixture passes. Synthetic clips with delays, swaps, and outages also recover the clock lags in the cases I checked, but the fastest motions still show more acceleration error. I’ll refine the smoother and rerun those checks.\n[msg 4] The supplied projection and rendering code is byte-for-byte unchanged. The smoke check passes, and local probes confirm that the tracker responds to optical shifts and to encoder changes during an optical gap. The sharpest synthetic transients still leave acceleration error.\n[msg 5] Implemented `reconstruct` in [action_utils.py](/workspace/action_utils.py). It aligns the two encoder clocks and delayed camera views, resolves jaw-label swaps, and fits a physically admissible pose at every optical frame, including gaps. The supplied operators are unchanged.\n\n`python3 smoke.py` passed. Local synthetic checks also passed for sensor response, physical bounds, and deterministic repeats. The scored suite remains unverified, and acce\n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la && cat CONTRACT.md && rg --files'\n  [exit=0] /bin/bash -lc \"cat action_utils.py && cat smoke.py && python3 -c 'import scipy; print(scipy.__version__); import numba'\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import numpy as np import threadpoolctl import scipy.linalg print(threadpoolctl.threadpool_info()) PY ls -a /workspace\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('action_utils.py') s=p.read_bytes() mark=b'# === TRACKING EXTENSION ===\\\\n' p.write_bytes(s[:s.index(mark)+len(mark)\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from scipy.signal import savgol_coeffs import numpy as np for n,p,k in [(11,5,4),(13,5,4),(15,5,4),(17,6,4),(11,5,3),(15,5,3),(19,5,5)]:  h=savgol_c\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('action_utils.py') s=p.read_text().replace('-(rotation @ right_jac)[:, None] @ _skew(\\\\n        p @ right_jac.transp\n  [exit=0] /bin/bash -lc \"cat > /tmp/tracker_check.py <<'PY' import numpy as np, time, sys import action_utils as a from functools import partial N=76 def fixture(seed, defects=True, rapid=Fa\n  [exit=0] /bin/bash -lc \"PYTHONPATH=/workspace:/tmp OPENBLAS_NUM_THREADS=1 python3 - <<'PY' import tracker_check as b, action_utils as a, numpy as np for seed in range(12):  p,e,f,b_,s,q,l=b\n  [exit=0] /bin/bash -lc \"cp action_utils.py /tmp/tracker_v1.py python3 - <<'PY' from pathlib import Path p=Path('action_utils.py') s=p.read_text() start=s.index('    for width in (5, 4):') e\n  [exit=0] /bin/bash -lc \"PYTHONPATH=/workspace:/tmp OPENBLAS_NUM_THREADS=1 python3 - <<'PY' import tracker_check as b,action_utils as a,numpy as np for seed in (0,1,2,3,6,9,10,11):  p,e,f,ba\n  [exit=0] /bin/bash -lc \"cp action_utils.py /tmp/tracker_v2.py python3 - <<'PY' from pathlib import Path p=Path('action_utils.py') s=p.read_text().replace('from scipy.signal import savgol_co\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path s=Path('/tmp/track",
+      "elapsed_sec": 842.22,
+      "job_name": "bme-sol-bme-255-neurips-from-art-r1-a1-1798703358",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

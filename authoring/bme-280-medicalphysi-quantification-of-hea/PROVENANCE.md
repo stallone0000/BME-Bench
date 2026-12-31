@@ -1,0 +1,16 @@
+# Private provenance
+
+Odette Rios-Ibacache, James Manalad, Kayla O’Sullivan-Steben, Emily Poon, Luc Galarneau, Julia Khriguian, George Shenouda and John Kildea. “Quantification of head and neck cancer patients' anatomical changes during radiotherapy: Toward the prediction of replanning need.” Journal of Applied Clinical Medical Physics (2026), 27(1), e70465. [Record](https://pubmed.ncbi.nlm.nih.gov/41546661/) · [DOI](https://doi.org/10.1002/acm2.70465). The seed's “Medical Physics” venue is inaccurate. The linked full text is the 2025 preprint “Quantification of head and neck cancer patients’ anatomical changes during radiotherapy: prediction of replanning need”, [arXiv 2507.13630v1](https://arxiv.org/pdf/2507.13630v1.pdf), typeset 11 September. Section numbers refer to this version.
+
+[Official source](https://github.com/kildealab/hngeonatomyx), HEAD verified locally as 0a713611d45b26b6a870a9d952e42c3a951edaa7. GPLv3. The script credits are Odette Rios-Ibacache and James Manalad (helpers), James Manalad (slopes). Public extracts omit personal headers and carry the license. All three local inputs are symlinks.
+
+| Paper | Repository under scripts/ | Scope |
+|---|---|---|
+| II.C and Fig 2A | treatment_mask_contouring.py get_contour_mask, add_coords | Polar ray profiles replace the image export and manual slice selection. A planning mask is supplied. Recovering registered skin under mask interference is the new inverse problem. |
+| II.C.1, Fig 2B, IV | helpers.py get_CT_CBCT_equal_body, get_equal_body_fov, trim_contours_to_match_zs_edge | Common axial support supplied for this prefix only. Missing sectors inside it must be inferred. The retrospective all-fractions cropping limitation in IV motivates the evaluation clock. |
+| II.D.1–2, Table 1 | pipeline_body_3D_distances.py, pipeline_treatment_mask_distances.py lines 139–166, helpers.py 687–691 | Physical surface tracking plus mask-to-body nearest neighbours on trimmed clouds, with additional angular sector reporting. |
+| II.D.3, Table 1 | pipeline_PTV_distances.py lines 146–156, helpers.py 97–103, 801–804, 883–920 | Trim both surfaces then compute signed PTV clearance. Replace implicit VTK membership by exact membership at corresponding rays. Retain individual distances in query order. |
+| II.D.4–6 | helpers.py 360–366, 477–486, pipeline_neck_volume_area.py 186–204 | Mandible reference and three-slice inferior exclusion. Use continuous polygon areas instead of voxel masks. |
+| II.E.1–2, II.F, III, IV, Fig 4, Tables D–F | get_slopes.py get_domain_from_keys and get_patient_slope_for_num_fx | Prefix least squares slope and unnumbered relative difference (p_fx − p_0)/p_0. Here areas are strictly positive. Use actual acquired fractions with CT at zero. |
+
+II.A–B describes 150 balanced cases and serial acquisitions. II.F tests fractions 5, 10, 15 with repeated stratified five-fold CV and a held-out set. The benchmark tests the geometric measurements that feed that analysis, without fitting classifiers or using patient data. I and IV explain potential setup and coverage errors, lack of consensus on replanning cutoffs, label uncertainty and external validation needs. Phantom error budgets are engineering criteria only. No dose or replanning indication is inferred.

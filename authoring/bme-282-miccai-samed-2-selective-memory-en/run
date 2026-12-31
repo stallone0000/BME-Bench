@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")" && pwd)
+id=${a##*/}
+t=$(dirname "$(dirname "$a")")/tasks/$id
+s=$t/solution
+if [ "$1" != oracle ]; then s=$a/a-controls/$1; fi
+docker run --name sql-cine282-$$ --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --memory-swap=3g -v "$t/tests":/tests:ro -v "$s":/solution:ro "bmebench-a-$id:dev" bash -c '
+set -e
+/solution/solve.sh
+if [[ -f /solution/adapter.inc ]]; then python3 smoke.py; fi
+if [[ "$1" == formal ]]; then
+ /tests/test.sh
+ cat /logs/verifier/reward.txt
+else
+ if python3 -B /tests/grade.py "$1"; then echo 1.0; else echo 0.0; fi
+fi
+cat /sys/fs/cgroup/memory.peak
+' bash "${2:-}"

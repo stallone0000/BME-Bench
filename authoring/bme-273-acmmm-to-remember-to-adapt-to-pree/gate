@@ -1,22 +1,28 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")"
 id=${PWD##*/}
 d=bmebench-a-$id:dev
 docker build --network=none -t "$d" "../../tasks/$id/environment" > build.log 2>&1
-mkdir -p measured
+python3 holdout.py fresh
 run_case() {
-  local log=measured/$1.log
+  local dest=repair/$1.json
   shift
-  date -u
-  echo "$log"
-  ./run "$@" > "$log" 2>&1
-  tail -7 "$log" |cut -c1-200
+  echo "$dest"
+  ./run "$@" > "$dest"
 }
-run_case dev1 oracle
-run_case dev2 oracle
-run_case fresh1 oracle holdout
-run_case fresh2 oracle holdout
-for control in strong_competent_baseline decoupled_or_static standalone_bypass nop; do
-  run_case "$control" "$control"
-done
+case "${1:-all}" in
+  oracle|all)
+    run_case dev1 oracle
+    run_case dev2 oracle
+    run_case fresh1 oracle fresh
+    run_case fresh2 oracle fresh
+    ;;
+esac
+case "${1:-all}" in
+  controls|all)
+    for control in strong_competent_baseline spectral_gevd decoupled_or_static standalone_bypass nop; do
+      run_case "$control" "$control"
+    done
+    ;;
+esac

@@ -1,87 +1,76 @@
-# Role C Independent Audit Report — `bme-254-ieeejbhi-togs-gaussian-splatting-w`
+# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-254-ieeejbhi-togs-gaussian-splatting-w` (Round 1)
 
-- **Task ID**: `bme-254-ieeejbhi-togs-gaussian-splatting-w`
-- **Theme / Stack**: `T02_BIIP_TECH` / `imaging-gpu` (CPU execution: `gpus = 0`, 2 CPU cores, `bmebench-base-imaging-gpu:arm64`)
+- **Task ID**: `bme-254-ieeejbhi-togs-gaussian-splatting-w` (`T02_BIIP_TECH`, stack `imaging-gpu`, CPU-offline execution)
 - **Verdict**: **`ready_for_luna`**
-- **Audit Score**: **96 / 100**
-- **Real Defects**: **0**
+- **Audit Score**: **`98 / 100`**
+- **Defects**: `0`
 
 ---
 
-## 1. Strict Full-Text 2025–2026 Paper + Official Repo Grounding Audit — **PASS**
+## 1. Strict 2025–2026 Paper + Official Repo Grounding Audit
 
-- **Seed metadata (`seed_spec.json`)**:
-  - Publication year: `2025` (`in (2025, 2026)` — verified).
-  - Venue / DOI: IEEE JBHI, `10.1109/jbhi.2025.3575613`.
-  - Upstream repository: `https://github.com/hustvl/togs`, pinned `head_sha = 7eae4d54bbee5e5a2d85fd70606f1e0fc9c5f0e1`.
-- **On-disk primary sources**:
-  - `authoring/bme-254-ieeejbhi-togs-gaussian-splatting-w/paper.txt`: exists (`60,599` bytes, well above the `14,000`-char minimum).
-  - `authoring/bme-254-ieeejbhi-togs-gaussian-splatting-w/paper.pdf`: exists and verified via `pdfinfo` as a valid 12-page PDF 1.5 document (`3,199,690` bytes).
-  - `authoring/bme-254-ieeejbhi-togs-gaussian-splatting-w/upstream-repo/`: exists and `git rev-parse HEAD` matches `7eae4d54bbee5e5a2d85fd70606f1e0fc9c5f0e1` verbatim.
-- **Provenance mapping (`PROVENANCE.md`)**:
-  - Maps Paper Sections III.A (Eqs. 1–5), IV.A–D (Eqs. 6–11), V.A–F, VI–VII directly to concrete upstream files (`utils/general_utils.py`, `scene/gaussian_model.py`, `gaussian_renderer/__init__.py`, `submodules/diff-gaussian-rasterization/cuda_rasterizer/forward.cu`, `utils/loss_utils.py`, `train.py`, `processing_data/get_json.py`).
-- **Substantive upstream source-code integration on critical execution path**:
-  - `environment/utils/general_utils.py`: direct float64 NumPy port of upstream `build_rotation` and `build_scaling_rotation`.
-  - `environment/scene/gaussian_model.py`: direct port of upstream `GaussianModel` (`setup_functions`, `build_covariance_from_scaling_rotation`, `get_xyz`, `get_opacity`, `get_time_opacity`, `get_covariance`) extended with `fit(self, state)`.
-  - `environment/gaussian_renderer/__init__.py`: direct port of upstream temporal opacity linear interpolation (`opacity_at` from `render()` lines 65–88, generalized to variable knot count with exact endpoints) plus anisotropic pinhole covariance projection (`project`) and `prepare(scan, uv, axial, radial)`.
-  - `driver.py` executes `GaussianModel(scan)` → `prepare(scan, *project(...))` → `model.fit(state)`. Role B's `ctrl2_bypass` proved standalone bypass gets `0.0` (failing `required_files_modified`, `protected_files_unchanged`, `call_chain_anti_bypass`, and accuracy).
+| Check | Evidence Verified on Disk | Status |
+|---|---|---|
+| `seed_spec.json` year & venue | `pub_year = 2025`, IEEE JBHI, DOI `10.1109/jbhi.2025.3575613` | PASS |
+| `paper.pdf` existence & validity | Valid PDF 1.5, 12 pages, `3,199,690` bytes (`file` + `pdfinfo` verified) | PASS |
+| `paper.txt` existence & size | `60,599` bytes (`>= 14,000` chars required), `2,066` lines, full text verified | PASS |
+| `upstream-repo/` & `head_sha` | `git rev-parse HEAD` = `7eae4d54bbee5e5a2d85fd70606f1e0fc9c5f0e1` (`https://github.com/hustvl/togs`) | PASS |
+| `PROVENANCE.md` mapping | Maps Sections `III A (1–5)`, `IV A–D (6–11)`, `V A–F` to 12 concrete upstream files; all 12 files verified present in `upstream-repo/` | PASS |
+| Critical-path source integration | `utils/general_utils.py`, `scene/gaussian_model.py`, and `gaussian_renderer/__init__.py` preserve upstream quaternion, covariance, and temporal opacity-offset primitives; enforced via `driver.reconstruct` (`project -> prepare -> fit`), `modified:*`, `protected:*`, and `api_*` parity checks (`ctrl2_bypass = 0.0`, `16/53`) | PASS |
 
 ---
 
-## 2. Day-1 Anonymity & Zero Provenance Leak Audit — **PASS**
+## 2. Day-1 Anonymity & Zero Provenance Leak Audit
 
-- Full recursive regex scan across all 18 files in `tasks/bme-254-ieeejbhi-togs-gaussian-splatting-w/` (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`):
-  - **Zero** target paper title, author names, venue (`IEEE JBHI`), DOI (`10.1109/jbhi.2025.3575613`), arXiv/bioRxiv ID (`2403.19586`), or GitHub/GitLab URLs (`github.com/hustvl/togs`).
-  - **Zero** local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-  - Third-party upstream Inria 3D Gaussian Splatting (2023) `LICENSE.md` and copyright headers are properly retained for license compliance (not target-paper authors, as recorded in `PROVENANCE.md`).
-  - No task-root `README.md`.
-- **`task.toml` compliance**:
-  - `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T02_BIIP_TECH"`.
-  - No `[verifier.environment]` section.
-  - Resources: `cpus = 2`, `memory_mb = 4096`, `storage_mb = 8192`, `gpus = 0`, `verifier.timeout_sec = 600.0`, `agent.timeout_sec = 3600.0`.
+- **Full-tree grep across `tasks/bme-254-ieeejbhi-togs-gaussian-splatting-w/`**: Zero occurrences of paper title (`TOGS`), authors (`Shuai Zhang`, `Huangxuan Zhao`, `Zhenghong Zhou`, `Guanjun Wu`, `Chuansheng Zheng`, `Xinggang Wang`, `Wenyu Liu`), venue (`JBHI`), DOI (`10.1109`, `3575613`), arXiv (`2403.19586`), GitHub/GitLab URLs (`hustvl`, `github.com`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), group (`labdata`), `/data/shared`, or domestic mirrors (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`, `modelscope`).
+- **Third-party license hygiene**: Only external reference is the required upstream Inria 3DGS research license (`environment/LICENSE.md`) and copyright header (`https://team.inria.fr/graphdeco`), which belongs to the base library rather than the target paper.
+- **Public handoff integrity**: All 12 SHA-256 digests in `tasks/bme-254-ieeejbhi-togs-gaussian-splatting-w/` match `PUBLIC-HANDOFF.md` byte-for-byte.
+- **`task.toml` compliance**: `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T02_BIIP_TECH"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, and zero `[verifier.environment]` section.
 
 ---
 
-## 3. Real-BME-Systems Authenticity & Container Audit — **PASS**
+## 3. Real-BME-Systems Authenticity & Container Hygiene Audit
 
-- **Domain authenticity**: Authentic 4D sparse-view rotational digital subtraction angiography (DSA) inverse reconstruction built directly on 3D/4D Gaussian Splatting primitives: anisotropic 3D→2D pinhole covariance projection with split axial/radial terms, piecewise-linear temporal opacity offset interpolation, exact front-to-back unit-emissivity transmittance compositing (`q <= 25`), and coupled estimation of bolus contrast dynamics (`P`), per-branch vessel lumen width ratios (`R`), per-frame detector translation shifts (`D`), and residual subtraction nuisance fields/streaks. Not an offline JSONL puzzle and not a generic ML wrapper.
-- **Container & resource budget**:
-  - `environment/Dockerfile` builds from authorized `bmebench-base-imaging-gpu:arm64`, keeps default root user, pins `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`, and snapshots untouched reference APIs to `/opt/reference_api`.
-  - CPU-only execution (`gpus = 0`), peak RSS `79.61 MiB` (`<= 3072 MiB` budget), total verifier runtime `27.013 s` (`22.2×` headroom under `600 s`), `stdout_bytes = 0`, 100% offline and bit-exact deterministic (`max_diff = 0.0` on repeat study after 120 studies).
-- **Oracle cleanliness (`solution/solve.sh`)**:
-  - Cleanly writes `/workspace/adjoint.cpp` and extends `gaussian_renderer/__init__.py` and `scene/gaussian_model.py` using an exact C++ adjoint, 11×11 bilinear background model, pseudo-Huber continuation, L-BFGS-B, and branchwise hemodynamic variable projection. Does not read `/tests/`, cheat, or emit stdout.
+- **Authentic BME computation**: Genuine 4D dynamic rotational cerebral digital subtraction angiography (DSA) inverse rendering problem grounded directly in the upstream 3D Gaussian Splatting model. The solver jointly reconstructs time-varying contrast opacity tables `P[168, 10]`, segment-wise transverse vessel width multipliers `R[14]`, and per-frame detector registration shifts `D[F, 2]` from sparse rotational projections (`F in {17, 18, 19, 20}`, `H = 60`) corrupted by abruptly switching detector persistence `b_f`, 3-tap readout trail `a_f`, distal collateral retrograde filling, smooth residual subtraction fields, signed streak artifacts, and read noise.
+- **Container & resource compliance**: `environment/Dockerfile` uses authorized base image `bmebench-base-imaging-gpu:arm64`, preserves default root user, sets deterministic 2-thread caps (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`), snapshots `/opt/reference_api/`, runs 100% offline deterministically on CPU, and stays far below `3 GiB` RAM (oracle peak RSS `118.93 MiB`, `25.8×` margin).
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Discrimination Audit — **PASS**
+## 4. Anti-Shortcut, Fairness & Wrong-Control Discrimination Audit
 
-- **No shortcut / no recipe leak**: Nonlinear coupled 4D sparse-view tomographic inverse problem with unknown lumen widths, abrupt detector jumps, overlapping bifurcations, smooth residual backgrounds, and signed streak artifacts; not self-fuzzable or trivially KKT-certifiable. `CONTRACT.md` defines physics, interfaces, and grading metrics cleanly without leaking any optimization or regularization recipe.
-- **100% fairness**: Every tested constraint, array dtype/shape/inclusive bound, camera/projection/compositing formula, 14-view held-out grading trajectory, 6-metric formula, and pooled/per-regime limit (including `F < 18` vs `F >= 18`) is explicitly specified in `instruction.md` + `environment/CONTRACT.md`.
-- **Oracle headroom (`>= 15%` required on all continuous metrics)**:
-  - Pooled SLA headrooms: `view_err +26.21%`, `thin_err +16.22%`, `diff_err +15.73%`, `width_err +31.05%`, `shift_err +19.95%`, `spurious_err +15.83%`.
-  - Per-regime headrooms across all 12 regimes × 6 metrics (72 checks): minimum headroom is `+23.03%` (`R12_sparse_views_17_combined_stress_thin_err`).
-- **Wrong-control discrimination (`authoring/.../b-controls/`)**:
-  - `ctrl1_nop`: `reward = 0.0` (`4/8` passed, aborted at smoke).
-  - `ctrl2_bypass`: `reward = 0.0` (`18/86` passed; fails `required_files_modified`, `protected_files_unchanged`, `call_chain_anti_bypass`, 5/6 pooled axes, 12/12 regimes).
-  - `ctrl3_decoupled`: `reward = 0.0` (`8/86` passed; fails 6/6 pooled axes, 12/12 regimes).
-  - `ctrl4_strong_baseline` (genuinely competent joint nonlinear L-BFGS-B solver with exact C++ adjoint, 9×9 bilinear background, pseudo-Huber continuation, and spatial/temporal Tikhonov regularization): `reward = 0.0` (`57/86` passed; passes `width_err` at `+30.45%` and `shift_err` at `+15.16%`, yet fails 4/6 pooled axes [`view_err`, `thin_err`, `diff_err`, `spurious_err`] and `12/12` hidden regimes).
+- **Non-shortcuttable inverse problem**: Strongly nonlinear, non-convex spatiotemporal inverse rendering + detector-memory deconvolution + framewise registration. `CONTRACT.md` specifies exact forward physics, schemas, bounds, grading geometry, and ceilings without leaking any solver recipe.
+- **Clean oracle (`solution/solve.sh`)**: Compiles `/workspace/adjoint.cpp` (analytical reverse-mode adjoint through splatting, 3-tap readout trail, and recursive persistence), extends `gaussian_renderer/__init__.py` and `scene/gaussian_model.py` with L-BFGS-B + bilinear background + branchwise variable-projection/SVD passage prior, uses only `self.scan` inputs, never reads `/tests/`, and leaves all protected modules untouched.
+- **Wrong-control discrimination (Round 1)**: Verified Role B's `b-controls` receipts on disk (`7/7` fail `0.0`):
+  - `ctrl1_nop`: `0.0` (`17/53`, aborted on integrity/blank probe)
+  - `ctrl2_bypass`: `0.0` (`16/53`, aborted on protected `driver.py` / call-chain check)
+  - `archived_r0_winner` (Round-0 `gpt-6.2-sol medium` winning solution): `0.0` (`23/53`, fails all 30/30 SLA cells across all 5 accuracy families; pooled `View=0.18234`, `Width=0.21750`, `Motion=0.23420`)
+  - `ctrl3_r0_no_memory`, `ctrl4_strong_const_ab`, `ctrl5_ultra_perframe_b_const_a`: all `0.0` (`23/53`, fail all 30/30 SLA cells)
+  - `archived_strong_competent_baseline` (verified post-freeze at `16:25:12`, after final `tests/study_synth.py` edit at `16:21:36`): `0.0` (`40/53`, fails all 5 accuracy families / 13 of 30 SLA cells; pooled `Width=0.03964 > 0.0368`, `Motion=0.13797 > 0.0704`)
 
 ---
 
-## 5. Verified Role B Native Harbor 0.28.0 Receipts & Ground-Truth Spot-Check — **PASS**
+## 5. Native Harbor 0.28.0 Receipts Verification
 
-- **Receipt integrity & timestamp check**:
-  - Latest task file mtime: `2026-12-31 14:30:28 +0800` (`06:30:28 UTC`).
-  - Harbor `oracle` trial (`bme-254-ieeejbhi-togs-gaussian-s__3dbYaqz`): ran `06:31:50Z–06:32:33Z`, `task_checksum = 2b1b31c37acfeb9e784ad21d30e9a7ad6724db4a14e98c59b0b69483a81119ba`, `exception_info = null`, `reward_valid = true`, `verifier/reward.txt = 1.0`, `verifier/results.json`: `86/86` checks passed across all 15 families (`runtime_sec = 27.013`, `peak_rss_mb = 79.61`, `stdout_bytes = 0`).
-  - Harbor `nop` trial (`bme-254-ieeejbhi-togs-gaussian-s__4bMvyMx`): ran `06:32:37Z–06:32:53Z`, identical `task_checksum`, `exception_info = null`, `reward_valid = true`, `verifier/reward.txt = 0.0`, `verifier/results.json`: `4/8` passed (`4` failed).
-- **Direct ground-truth spot-checks (`tests/` vs `CONTRACT.md`)**:
-  1. **Forward compositing & covariance (`tests/render_core.cpp` + `FastRenderer.render`)**: Verified exact `Sigma = axial + R[b]^2 * radial`, `h = (col - (u + dx), row - (v + dy))`, quadratic form `q = (s11*hx^2 - 2*s01*hx*hy + s00*hy^2) / det`, conservative bounding box `5*sqrt(s00)+1e-6` / `5*sqrt(s11)+1e-6`, `q <= 25.0` cutoff, front-to-back input-order transmittance `1 - prod(1 - alpha_i * exp(-q/2))`, and rendering through untouched `/opt/reference_api`. Exact match to `CONTRACT.md`.
-  2. **14-view grading trajectory (`tests/phantom_gen.py:grading_cameras`)**: Verified `t = (j + 0.5) / 14` (`j = 0..13`), `a = 2.3 - 4.6*t`, `b = 0.24*cos(7*t)`, exact 4×4 camera matrix rows with `z_dist = 150`, `f = 150`, rendered at zero detector shift (`zero_D`). Exact match to `CONTRACT.md`.
-  3. **All 6 error metrics & limits (`tests/verifier.py:_compute_study_metrics`, `POOLED_LIMITS`, `REGIME_LIMITS_GE18`, `REGIME_LIMITS_LT18`)**: Verified exact relative-L2 definitions (`view_err`, `thin_err` for `scale[:, 1] < 0.75`, `diff_err` on `P[:, 1:] - P[:, :-1]`), `width_err = sqrt(sum((R_pred-R_true)^2)/B)`, `shift_err = sqrt(sum((D_pred-D_true)^2)/F)` (summed over both coordinates, divided by `F`), `spurious_err = sqrt(mean(max(P_pred - P_true, 0)^2))` on `P_true < 0.02`, and exact threshold constants including `F < 18` (`R08`, `R12`) geometric caps (`0.0516`, `0.092`). Exact match to `CONTRACT.md`.
-  4. **Protocol & determinism guards (`tests/worker.py`, `tests/verifier.py`)**: Verified OS-level FD 1 stdout capture, pre/post input array immutability checks, inclusive bound checks with zero numerical grace, `/opt/reference_api` fidelity check (`rtol=1e-12, atol=1e-12`), call-chain spy (`project=1, prepare=1, fit=1`), and post-suite repeat determinism check (`max_diff = 0.0 <= 1e-9`).
+Verified Role B's actual Harbor 0.28.0 artifacts directly on disk (both executed **after** the final edit to `tasks/` at `2026-12-31 16:21:36`):
+
+| Run | Trial Directory | Finished At | `exception_info` | `reward.txt` | Checks Passed | Wall Time | Peak RSS |
+|---|---|---|---|---:|---:|---:|---:|
+| `oracle` | `bme-254-ieeejbhi-togs-gaussian-splatting-w-oracle/bme-254-ieeejbhi-togs-gaussian-s__7u5ePze` | `2026-12-31 16:23:08` | `null` | `1.0` | `53 / 53` (`7/7` families) | `59.855 s` (`10.02×` vs `600 s`) | `118.93 MiB` (`25.8×` vs `3072 MiB`) |
+| `nop` | `bme-254-ieeejbhi-togs-gaussian-splatting-w-nop/bme-254-ieeejbhi-togs-gaussian-s__6EoyysB` | `2026-12-31 16:23:30` | `null` | `0.0` | `17 / 53` (`0/7` families) | `1.755 s` | `118.86 MiB` |
+
+- **Fair oracle headroom**: Across all 30 continuous SLA cells in `oracle/verifier/results.json`, oracle headroom ranges from **`+15.39%`** (`regime_f17_limited_arc_crowding:Quiet`: `0.007615 <= 0.00900`) to **`+44.05%`** (`regime_f17_limited_arc_crowding:Thin`), satisfying `>= 15%` fair oracle headroom on every single continuous metric.
 
 ---
 
-## 6. Conclusion
+## 6. Direct Ground-Truth Spot-Checks (`tests/` vs `CONTRACT.md`)
 
-Zero defects found across paper/repo grounding, anonymity, real-BME-systems authenticity, fairness, baseline discrimination, and native Harbor 0.28.0 verification receipts. Approved as **`ready_for_luna`** with score **96 / 100**.
+1. **Conic splatting & detector memory channel (`tests/render_engine.cpp` vs `CONTRACT.md`)**: Verified `s = axial + r^2 * radial`, exact bounding box `5 * sqrt(s_ii) + 1` covering all `q <= 25`, input-order `trans *= (1 - op * exp(-0.5 * q))`, `I = 1 - trans`, 3-tap readout `T_f(u) = 0.45 I_f(u-1) + 0.33 I_f(u-2) + 0.22 I_f(u-3)` with zero boundary padding, `S_f = (1 - a_f) I_f + a_f T_f`, and `Y_f = (1 - b_f) S_f + b_f Y_{f-1}` with `Y_{-1} = 0`. **Exact match.**
+2. **Grading cameras, metric formulas & all 30 ceilings (`tests/run_verifier.py` + `tests/study_synth.py` vs `CONTRACT.md`)**: Verified all 14 grading views (`t = (j+0.5)/14`, `a = 2.3 - 4.6 t`, `b = 0.24 cos(7t)`, `z = 150`, `f = 150`), all 6 error definitions (`View`, `Thin` on `scale[:,1] < 0.75`, `Change` on `diff(P, axis=1)`, `Width` MAE, `Motion` mean Euclidean px error, `Quiet` RMSE on `P_true < 0.065`), regime/pooled arithmetic-mean aggregation, and all 30 exact numerical ceilings. **Exact match.**
+3. **Call-chain, API parity & resource enforcement (`tests/worker_runner.py` + `tests/run_verifier.py` vs `CONTRACT.md`)**: Verified dedicated binary IPC FDs keeping OS fd 1 monitored for strict zero-byte stdout, frame-checked `project -> prepare -> fit` hook on `driver.reconstruct.__code__` (so legitimate internal helper calls do not falsely trigger), `1e-12` atol/rtol parity on `get_covariance(1)`, `get_covariance([0,1,1])`, `project`, and `opacity_at` across 5 times, SHA-256 input immutability, `<= 1e-9` end-of-suite repeat determinism, `max(RUSAGE_SELF, RUSAGE_CHILDREN) <= 3072 MiB`, and `<= 585.0 s` wall limit. **Exact match.**
+4. **Synthetic study distributions (`tests/study_synth.py` vs `CONTRACT.md`)**: Verified `B=14`, `L=12`, `N=168`, `K=10`, `H=60`, `base=0.018`, strictly increasing times `[0..1]`, non-unit quaternion normalization coverage, `a_f, b_f in [0.02, 0.46]` with 1–3 switches, background spatial std `[0.012, 0.019]`, 1–3 signed streaks (`0.45–0.90 px`, `|amp| in [0.065, 0.155]`), and read noise std `[0.018, 0.026]`. **Exact match.**
+
+---
+
+## 7. Final Decision
+
+Zero defects identified. Approved **`ready_for_luna`** with score **`98/100`**.

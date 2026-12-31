@@ -19,9 +19,9 @@ All inputs are finite NumPy float64 arrays. T is the common record length, 125 t
 | reference | (490,T) | Historical epicardial electrograms in mV |
 | points | (490,3) | Sock node centers in mm, columns x,y,z in a fixed right-handed heart frame |
 
-Indices start at zero. One column is one simultaneous sample at its integer index in ms, from 0 to T−1. Data are offline. The whole record is available at once, with no wrap, gaps, hidden delays in the sampling clocks, overlap or samples outside the interval. The first and last 25 columns of the reference are zero padding. The first and last six columns of X and Y are quiet (zero). The corresponding measured columns can contain drift and noise. Return exactly T columns. All columns count except where a metric specifies a subset. There is no external padding rule for your internal computations.
+Indices start at zero. One column is one simultaneous sample at its integer index in ms, from 0 to T−1. Data are offline. The whole record is available at once, with no wrap, gaps, hidden delays in the sampling clocks, overlap or samples outside the interval. The first and last 25 columns of the reference are zero padding. The first and last six columns of X and Y are quiet (zero). The corresponding measured columns can contain drift, noise, common-mode interference and electrode artifacts. Return exactly T columns. All columns count except where a metric specifies a subset. There is no external padding rule for your internal computations.
 
-The origin is the supplied mesh origin. The heart frame moves with the sock. Do not rotate or reorder the returned data. Row i of the reference, X and points and column i of A refer to the same node. Lead j corresponds to row j in A and y. X and reference are spatially mean-referenced at every sample, as is Y in its own lead space. A already incorporates both reference projections. Measured y need not have zero mean. Every node and lead is included.
+The origin is the supplied mesh origin. The heart frame moves with the sock. Do not rotate or reorder the returned data. Row i of the reference, X and points and column i of A refer to the same node. Lead j corresponds to row j in A and y. X and reference are spatially mean-referenced at every sample, as is Y in its own lead space. A already incorporates both reference projections. Measured y need not have zero mean. Every node and lead is included. The same conventions apply at both endpoints. The simulator bounds |X| by 80 mV.
 
 ## Extension interface
 
@@ -50,8 +50,8 @@ There are 12 regimes with ten records each. Average each metric arithmetically o
 
 | Loss | Pooled maximum | Worst regime maximum |
 |---|---:|---:|
-| Temporal relative error | 0.197 | 0.2395 |
-| Spatial map distance | 0.188 | 0.231 |
-| Slope error | 0.479 | 0.554 |
-| Activation error (ms) | 0.978 | 1.253 |
-| Forward error | 0.0263 | 0.0359 |
+| Temporal relative error | 0.105 | 0.145 |
+| Spatial map distance | 0.087 | 0.116 |
+| Slope error | 0.234 | 0.294 |
+| Activation error (ms) | 0.414 | 0.548 |
+| Forward error | 0.0151 | 0.0189 |

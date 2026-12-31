@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/# EDIT BELOW/q' EEG_forward_model.py
+sed -i '/# EDIT BELOW/q' unet.py
+cat >> EEG_forward_model.py <<'PY'
+    def condition(self, volume, noise):
+        # Pass the depth-compensated inverse with a fixed smoothness scale.
+        return volume, 1.1
+PY
+cat >> unet.py <<'PY'
+    def forward(self, model, features):
+        from scipy.ndimage import gaussian_filter
+        x, scale = features
+        smoothed = th.from_numpy(gaussian_filter(x.numpy(), (0,0,scale,scale,scale)))
+        a = model.volume_to_vector(smoothed)
+        power = a.flatten(1).norm(dim=1).clamp_min(1e-8)
+        return model.vector_to_volume(a/power[:,None,None])
+PY

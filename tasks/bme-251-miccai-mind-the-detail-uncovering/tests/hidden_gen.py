@@ -292,9 +292,9 @@ def _make_local_focus(
         sv = rng.uniform(*sigma_range)
 
     if curved:
-        kappa = rng.uniform(-0.08, 0.08)
+        kappa = rng.uniform(-0.055, 0.055)
         v_eff = v - kappa * (u ** 2)
-        asym = rng.uniform(-0.18, 0.18)
+        asym = rng.uniform(-0.14, 0.14)
         su_eff = su * (1.0 + asym * np.tanh(u / max(su, 0.4)))
     else:
         v_eff = v
@@ -401,69 +401,69 @@ def generate_slice(stratum, slice_idx, seed_offset=20260501):
     P, tissue = _make_knee_prior(rng, H, W, wrapped_phase=False)
 
     if stratum == 1:
-        # Stratum 1: 4 coils, 22-25 uneven lines, moderate overlap, mild-moderate noise
+        # Stratum 1: 4 coils, 21-24 uneven lines, moderate overlap, mild-moderate noise
         C = 4
-        n_lines = int(rng.integers(22, 26))
-        acs = int(rng.integers(9, 11))
+        n_lines = int(rng.integers(21, 25))
+        acs = int(rng.integers(6, 9))
         mode = "uneven"
         n_active = int(rng.choice([3, 4]))
         overlap = "moderate"
-        drift_rms = rng.uniform(0.004, 0.008)
-        disp_rms = rng.uniform(0.015, 0.032)
-        d_norm = (0.44, 0.58)
-        q_norm = (0.22, 0.38)
-        sig_range = (1.20, 2.05)
-        rms = rng.uniform(0.00140, 0.00180)
-        n_out = int(rng.choice([0, 1]))
-        out_mult = (1.5, 2.1)
-    elif stratum == 2:
-        # Stratum 2: asymmetric partial-Fourier, 4-5 active boxes, stronger Q, lower noise
-        C = 4 if rng.random() < 0.70 else 3
-        n_lines = int(rng.integers(20, 24))
-        acs = int(rng.integers(8, 10))
-        mode = "asymmetric"
-        n_active = int(rng.choice([4, 5]))
-        overlap = "high"
-        drift_rms = rng.uniform(0.005, 0.010)
-        disp_rms = rng.uniform(0.020, 0.042)
-        d_norm = (0.46, 0.59)
-        q_norm = (0.26, 0.45)
-        sig_range = (1.15, 2.00)
+        drift_rms = rng.uniform(0.0030, 0.0060)
+        disp_rms = rng.uniform(0.010, 0.022)
+        d_norm = (0.47, 0.59)
+        q_norm = (0.20, 0.33)
+        sig_range = (1.10, 1.85)
         rms = rng.uniform(0.00130, 0.00158)
-        n_out = int(rng.choice([1, 2]))
+        n_out = int(rng.choice([0, 1]))
         out_mult = (1.5, 2.0)
+    elif stratum == 2:
+        # Stratum 2: 3 coils, asymmetric partial-Fourier, 3-5 active boxes, stronger Q
+        C = 3
+        n_lines = int(rng.integers(17, 20))
+        acs = int(rng.integers(5, 7))
+        mode = "asymmetric"
+        n_active = int(rng.choice([3, 4, 5]))
+        overlap = "moderate"
+        drift_rms = rng.uniform(0.0045, 0.0090)
+        disp_rms = rng.uniform(0.018, 0.038)
+        d_norm = (0.46, 0.59)
+        q_norm = (0.25, 0.44)
+        sig_range = (1.05, 1.80)
+        rms = rng.uniform(0.00148, 0.00185)
+        n_out = int(rng.choice([1, 2]))
+        out_mult = (1.6, 2.2)
     elif stratum == 3:
         # Stratum 3: severe heteroscedastic line-corrupted low-SNR acquisition
-        C = 4 if rng.random() < 0.80 else 3
+        C = 4 if rng.random() < 0.50 else 3
         n_lines = int(rng.integers(19, 23))
-        acs = int(rng.integers(7, 9))
+        acs = int(rng.integers(6, 9))
         mode = "uneven" if rng.random() < 0.55 else "asymmetric"
-        n_active = int(rng.choice([3, 4]))
+        n_active = int(rng.choice([3, 4, 5]))
         overlap = "high"
-        drift_rms = rng.uniform(0.006, 0.012)
-        disp_rms = rng.uniform(0.024, 0.050)
-        d_norm = (0.42, 0.56)
-        q_norm = (0.26, 0.45)
-        sig_range = (1.05, 1.90)
+        drift_rms = rng.uniform(0.0034, 0.0070)
+        disp_rms = rng.uniform(0.013, 0.028)
+        d_norm = (0.47, 0.59)
+        q_norm = (0.21, 0.36)
+        sig_range = (1.12, 1.92)
         rms = rng.uniform(0.00180, 0.00225)
         n_out = int(rng.choice([2, 3]))
         out_mult = (2.0, 2.8)
     elif stratum == 4:
-        # Stratum 4: 3 coils, 17-20 nearly-periodic lines, heavy multi-box row folding
+        # Stratum 4: 3 coils, 17-19 nearly-periodic lines, heavy multi-box row folding + curved foci
         C = 3
-        n_lines = int(rng.integers(17, 21))
-        acs = int(rng.integers(6, 8))
+        n_lines = int(rng.integers(17, 20))
+        acs = int(rng.integers(5, 7))
         mode = "nearly_periodic"
         n_active = int(rng.choice([3, 4, 5]))
         overlap = "heavy"
-        drift_rms = rng.uniform(0.007, 0.013)
-        disp_rms = rng.uniform(0.028, 0.058)
+        drift_rms = rng.uniform(0.0062, 0.0122)
+        disp_rms = rng.uniform(0.025, 0.052)
         d_norm = (0.42, 0.56)
-        q_norm = (0.28, 0.48)
-        sig_range = (0.95, 1.80)
-        rms = rng.uniform(0.00185, 0.00235)
+        q_norm = (0.28, 0.47)
+        sig_range = (0.95, 1.78)
+        rms = rng.uniform(0.00205, 0.00255)
         n_out = int(rng.choice([1, 2]))
-        out_mult = (1.8, 2.7)
+        out_mult = (1.9, 2.8)
     else:
         raise ValueError(f"Invalid stratum {stratum}")
 

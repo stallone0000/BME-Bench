@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -u
 
 mkdir -p /logs/verifier
 
@@ -10,17 +10,23 @@ export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 
 cleanup() {
-    rm -rf /tmp/bme217_verify_* 2>/dev/null || true
+    rm -rf /tmp/bme217_grade_* 2>/dev/null || true
 }
 trap cleanup EXIT
 
-if ! python3 /tests/verifier.py --workspace /workspace --ref /opt/array --out-dir /logs/verifier; then
-    if [ ! -f /logs/verifier/results.json ]; then
-        printf '{"reward": 0.0, "counts": {"total": 1, "pass": 0, "fail": 1}, "families": {"verifier": {"total": 1, "pass": 0, "fail": 1}}, "cases": [{"family": "verifier", "name": "crash", "passed": false, "details": {"error": "verifier exited non-zero"}}]}\n' > /logs/verifier/results.json
-    fi
-    if [ ! -f /logs/verifier/reward.txt ]; then
-        printf '0.0\n' > /logs/verifier/reward.txt
-    fi
+python3 -B /tests/grade.py
+rc=$?
+
+if [ "$rc" -ne 0 ] || [ ! -f /logs/verifier/reward.txt ] || [ ! -f /logs/verifier/results.json ]; then
+    cat > /logs/verifier/results.json <<EOF
+{
+  "counts": {"total": 1, "pass": 0, "fail": 1},
+  "reward": 0.0,
+  "families": {"grader_runtime": {"passed": false, "pass": 0, "total": 1}},
+  "cases": [{"family": "grader_runtime", "name": "grader_exit", "passed": false, "detail": "Grader exited with code $rc"}]
+}
+EOF
+    echo "0.0" > /logs/verifier/reward.txt
 fi
 
 exit 0

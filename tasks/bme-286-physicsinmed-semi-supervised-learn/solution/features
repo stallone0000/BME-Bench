@@ -1,0 +1,8 @@
+        logc = np.log(x)
+        blood = logc[:,6]
+        renal = logc[:,1]
+        out = []
+        for i in range(6):
+            u = logc[:,i]
+            out.append(np.column_stack((u,blood, blood**2, u**2, u*blood, renal)))
+        return np.stack(out, axis=1)

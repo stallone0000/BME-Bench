@@ -12,7 +12,7 @@ def fixture():
     pattern = rng.normal(size=(E,M,20))
     pattern -= pattern.mean(-1,keepdims=True)
     pattern /= np.maximum(pattern,0).sum(-1,keepdims=True)
-    return dict(xyz=xyz, lengths=np.full(F,L), branch=np.arange(F)%2,
+    return dict(monitor=np.zeros((E,M//2)), pool=np.zeros(F,dtype=np.int64), xyz=xyz, lengths=np.full(F,L), branch=np.arange(F)%2,
                 ve=rng.uniform(1,80,(F*L,80)), diameter=np.arange(F)+5.,
                 width=rng.uniform(100,300,(E,M)), pattern=pattern,
                 measured=rng.uniform(.5,1,(E,F,M)))

@@ -1,99 +1,85 @@
-# Role A verification report
+# Round 1 verification · Role A
 
-## What is evaluated
+**Ready for independent verification.** The reference passed all 26 checks twice per seed pair. Across both 384-record cohorts, the 84 continuous comparisons have 15.94–23.16% headroom. The slowest complete verifier run left 6.52× runtime margin. All five controls scored 0.0.
 
-The offline transmitter stores at most 164 signed coefficient/index pairs per 464-sample scalp segment. The same 4,100-bit payload must preserve the waveform, 13–50 Hz content and two contextual views offset by 375 ms. Sparse support decisions change overlapping frames and attention across every token. The physical metrics use the trace's ideal real-amplitude sparse projection error as the normalization. W measures excess error and H measures the band residual. R0 and R48 measure the two frozen client outputs in thousandths of a feature unit.
+## What changed
 
-Both editable interfaces are inside the adapted upstream modules. The original frozen CNN, replicated windows, local transformer, bottleneck, global transformer and token projection execute on CUDA. The reference forms both receiver Jacobians, uses a regularized inverse Gram matrix and rank-one elimination with amplitude compensation, then applies batched BFGS on the nonlinear features and physical penalty before integer quantization. This is a benchmark extension of the paper’s channel representation and fast-band preservation problem. It makes no clinical performance claim.
+An unmarked digital offset can affect multiple runs of samples after the analog signal has been conditioned and digitized. Run prevalence and duration change across six acquisition regimes. Each pairs two underlying EEG sources. All twelve original source classes remain. The parent retains pre-fault signals and passes only the observed quality traces to the candidate. A blink or an epileptiform spike can be genuine. Incorrect repair decisions affect the same decoded waveform used for both clients, all physical residuals and the contextual features.
 
-The first 322 lines of the shipped model differ from the pinned encoder only in a docstring. A strict checkpoint load and re-export in Docker reproduced the 3,271,729 float values in the anonymous state file exactly. See check-export.py and results/repair/export.log.
+The hard 164-slot packet and decoded ±100 µV bound remain. A new per-call allowance of 448 model views per input row limits receiver probing, with backward passes uncharged. The two new axes penalize slow-band error and the highest residual energy over every sliding 250 ms window. The verifier checks W, H, L, T, R0 and R48 independently at the pooled and recording-regime levels. Each pooled ceiling is stricter than the RMS of the corresponding six ceilings. Passing a pooled check cannot cover a failing stratum.
 
-The private A grader checks immutable source prefixes and weights, CUDA forward hooks during both calls, a differentiable two-view probe and packet constraints. Student code runs in a separate process. A fresh independent receiver built from the frozen portions checks the probe and re-encodes both decoded and original traces with the upstream channel extractor. The packet digest covers all int16 rows restored to generation order. Using a separate file without extending the upstream methods fails before scoring.
+The model and adapter prefixes, numeric weights, two-offset receiver, decoder and one-tone smoke input are unchanged. The repository at 6db5b5af95f12b6180ffa762723a71ef06c92a4b differs from the shipped model through line 322 only in a docstring. A strict re-export reproduced all 219 entries (3,271,729 floats). See PROVENANCE.md and results/r1/smoke.log. The fault model and telemetry constraints are synthetic engineering extensions. The task makes no clinical or causal inference claim.
 
-## Repair and contract audit
+## Mechanical replay and controls
 
-The previous packetizer saturated each coefficient to int16 but could still reconstruct 100.498492 µV on a valid input. The final packetizer measures each quantized row with the stipulated float64 inverse DCT. It preserves legal rows byte for byte. For an excess peak p, it multiplies the codes by (100 − √164/256 − 10⁻⁹)/p and rounds once to nearest. Each active coefficient incurs at most 1/256 µV of rounding error. Orthonormal synthesis preserves the error vector's Euclidean norm, at most √164/256 µV. This bounds its largest absolute sample. Scaling cannot activate a zero slot or exceed the int16 range. The small additional allowance covers float64 numerical error.
+The original trial retained a rollout without a workspace snapshot. recover.py reconstructs both files in a-controls/r0_winner from logged listings and final edits. It checks both file sizes and the independent adapter excerpt. No original source digest was available. replay-check.py confirms all 52 archived quality numbers exactly at reported precision, with 33/33 checks and reward 1.0 on the archived task. The very same files run unmodified on the new interface and fail all six regimes even disregarding the budget. See results/r1/replay-check.log, replay.json and r0_winner.json.
 
-The published contract and Role B tests remain byte-for-byte as supplied. The full offline input starts at n=0 on a 128 Hz clock. The clients have four 128-sample tokens each, beginning at 0/96/192/288 and 48/144/240/336. Their local five-token contexts replicate boundaries. Each view restarts positions and uses float32 0.01 scaling. No wrap, extra padding or causal prediction enters the calculation. The wire peak applies before feature scaling, including both endpoints. Quantization ties are free, denominator ties count with multiplicity, and equality passes all limits. The rectangular real FFT selects bins 48 through 181 inclusive.
+| Run | Reward | Checks | Missed regimes | W | H | L | T | R0 | R48 | Views |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dev | 1.0 | 26/26 | 0 | 0.59463 | 1.15648 | 0.09519 | 1.56673 | 0.09252 | 0.09180 | 158976 |
+| r0_winner | 0.0 | 13/26 | 6 | 4.35830 | 1.81907 | 4.07091 | 12.70037 | 225.00033 | 221.56049 | 2137800 |
+| strong_competent_baseline | 0.0 | 19/26 | 6 | 0.71469 | 1.21862 | 0.13673 | 1.65215 | 0.14994 | 0.14736 | 158208 |
+| decoupled_or_static | 0.0 | 19/26 | 6 | 0.44759 | 1.08619 | 0.11672 | 1.45237 | 0.03845 | 6.61524 | 158976 |
+| standalone_bypass | 0.0 | 14/26 | 6 | 0.00071 | 0.93050 | 0.35833 | 1.33223 | 19.87074 | 19.89222 | 0 |
+| nop | 0.0 | 6/17 | — | — | — | — | — | — | — | — |
 
-## Execution
+* The strong baseline receives the initial fault estimator, protects 95 low modes, selects the strongest 69 remaining amplitudes per trace and fits a nonlinear joint objective with both physical bands, local energy, waveform and both feature losses by 205 batched BFGS steps. It meets interface, wire, hooks and resource checks. Its fixed support limits its ability to trade low-band fidelity against both clients.
+* The decoupled control uses the reference support search and physical losses while optimizing neural fidelity for client zero alone.
+* The bypass gets the same fault estimator and minimizes real-valued waveform error by magnitude truncation before quantizing. It implements the probe but omits the receiver during transmission.
+* The unedited starter stops at its unimplemented receiver. Missing metrics are shown as dashes. No other control needs an exception to fail.
 
-The environment uses the authorized ARM64 base and includes the unmodified GPU compose template. Manual Docker runs requested GPUs with --gpus all. The actual checks used network-disabled, automatically removed GPU containers with two CPUs, two math threads and a 3 GiB memory cap. See repair-run.sh and results/repair/. The public smoke passed with the installed solution. The Docker image used the required bmebench-a task tag. The two Role A suites share the physical generator and differ in seed only. The fresh seed was drawn after calibration and is recorded for replay. No hidden trial was used to train the frozen encoder.
+## Reference and validation
 
-Development seed 17685. Independent seed 18473301603125.
+The reference scores possible offset intervals by their effect on stop-band residual energy, then searches spectral supports using the joint contextual Jacobian and compensated elimination. A nonlinear refinement balances both feature grids, slow and fast content, total error and a smooth local concentration penalty. The actual judge takes a hard maximum over all valid windows. The final quantized packet is decoded in float64. If necessary the amplitudes are scaled with a rounding allowance of √164/256 µV, which follows from orthonormal synthesis. The edge probe peak was 99.948085 µV.
 
-| Run | Reward | Verify s | 600 s / verify | Cgroup peak MiB | CUDA reserved MiB | Max slots | Peak µV |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| dev1 | 1.0 | 34.02 | 17.6× | 1772.55 | 840.00 | 164 | 59.4312 |
-| dev2 | 1.0 | 37.36 | 16.1× | 1768.67 | 840.00 | 164 | 59.4312 |
-| fresh1 | 1.0 | 52.69 | 11.4× | 1757.82 | 840.00 | 164 | 57.1184 |
-| fresh2 | 1.0 | 50.09 | 12.0× | 1781.73 | 840.00 | 164 | 57.1184 |
+### Calibration history
 
-The packet capacity is a hard discrete limit with zero extra slots. All runs passed shape, gradient, finiteness, integration and ±100 µV guards. Cgroup and CUDA allocator peaks are separate observations on unified memory. Even their sum stays under 3 GiB. Paired runs match on every score and packet bit.
+The initial 192-row developer run used 11357611. The initial independent run on 857909727595699 passed but four margins were outside the target range. On 1081528029614127 two margins fell outside the requested band despite a pass. A third trial with 365564680986871 passed but reached 29.27% sleep low-band margin. All three are calibration runs. To reduce sampling variation each verification now includes two independent 192-row batches. The development pair uses 11357611 and 365564680986871.
 
-* dev SHA-256 `127fc21a95f9d2993b039163a3465252b29c9cb06ff09aaa13687d1a675ec801`
-* fresh SHA-256 `e82d0cae8273db0785866455ec866082ec0baee1a557c9bece747f200d33a1e1`
+A first enlarged validation pair (555529962535326, 954326949124798) exposed one misidentified offset and failed. The 56 Hz estimator confused two samples of +32 µV with four samples of −16 µV. Moving the stop-band filter cutoff to 55 Hz used more transition-band information. All other solution logic, the verifier and thresholds remained fixed. The repaired estimator recovered every offset on the failed pair to within 0.000004 µV of the original signal. See results/r1/repaircheck.log. The 56 Hz estimator used by the controls and the 55 Hz estimator produced identical estimates on the entire development set. An estimator-only sweep over seeds 0 to 149 found one unresolved row in 28,800 at 55 Hz, on seed 71 (repeated as a diagnostic in sweep2.log). Thus successful verification on these cohorts does not imply error-free decoding for arbitrary seeds.
 
-## Oracle margins
+Following the repair, the pair 39386092536262 and 687884106398158 passed but had a 14.35% minimum margin. The reference now applies additional curvature to its slow-band penalty so that large residuals carry greater marginal cost. The ceilings and verifier were unchanged. The new independent pair (493770199189634,774042346164489) was drawn after this change.
 
-Headroom is 100 × (cap − measured) / cap. Worst means the maximum of the 12 independently scored groups for each metric.
+### Frozen runs
 
-| Scope | Metric | Cap | Dev | Margin | Unseen | Margin |
-|---|---|---:|---:|---:|---:|---:|
-| pooled | W | 0.77 | 0.6277600 | 18.47% | 0.6279391 | 18.45% |
-| pooled | H | 1.42 | 1.1539001 | 18.74% | 1.1537391 | 18.75% |
-| pooled | R0 | 0.154 | 0.1252412 | 18.67% | 0.1227224 | 20.31% |
-| pooled | R48 | 0.154 | 0.1231901 | 20.01% | 0.1229816 | 20.14% |
-| worst | W | 1.0 | 0.8179417 | 18.21% | 0.8130303 | 18.70% |
-| worst | H | 1.56 | 1.2663888 | 18.82% | 1.2631844 | 19.03% |
-| worst | R0 | 0.184 | 0.1486102 | 19.23% | 0.1428247 | 22.38% |
-| worst | R48 | 0.18 | 0.1447107 | 19.61% | 0.1483402 | 17.59% |
+Each stratum has 64 rows. The edge batch also serves as the permutation probe, keeping the small-call overhead down. The maximum 86,016 views applies separately to each quality batch. The table sums the views over both. The private copies change only the pair of quality seeds. The seven-row VJP and wire probes remain fixed between development and validation. The input order is shuffled. No cohort identifiers or fault labels enter the solution.
 
-## Independent verifier replay
+| Run | Reward | Wall s | 600 s / wall | RSS MiB | GPU MiB | Margins |
+|---|---:|---:|---:|---:|---:|---:|
+| dev | 1.0 | 92 | 6.52× | 2321.27 | 840.0 | 17.09–22.78% |
+| dev-repeat | 1.0 | 74 | 8.11× | 2320.98 | 840.0 | 17.09–22.78% |
+| fresh | 1.0 | 73 | 8.22× | 2320.77 | 840.0 | 15.94–23.16% |
+| fresh-repeat | 1.0 | 68 | 8.82× | 2306.9 | 840.0 | 15.94–23.16% |
 
-The existing Role B entry point ran directly in Docker with the repaired solution. All 33 checks passed, including all 12 groups and the pooled SLA. Reward was 1.0. The verifier took 84.387 s (7.11× timeout margin). The edge batch peaked at 99.949711741 µV with at most 164 slots. The quality batch peaked at 90.976938 µV with at most 164 slots.
+Complete shell wall time includes grader startup and the candidate process. The first run of each final cohort uses the suffix -repeat in the logs. Both runs of each cohort produced identical SHA-256 values for all 384 shuffled int16 packets and identical reported quality. Continuous margins are 100 × (1 − metric / ceiling) computed before display rounding. Resource and exact interface checks are separate.
 
-The 192-row call took 24.970 s. Hooks counted 58944 receiver input rows, 117888 CUDA views, 307 CNN and 307 global Transformer calls. Maximum absolute forward error was 0 and VJP error was 1.86e-09. Peak RSS was 2258.04 MiB out of 3072 and peak reserved GPU memory was 840.00 MiB out of 2048.
+* Dev packet digest `916b978353d0aa875410b00d416cbf60f6634acc9ec98ff712dfbad329143cd6`
+* Fresh packet digest `9857b9c447cb0d9314776b03c761c026fd39ce8dc9810f0e05ce5f8cb6e7e42d`
 
-| Role B axis | Pooled | Margin | Maximum group | Margin |
-|---|---:|---:|---:|---:|
-| W | 0.559551 | 27.33% | 0.659476 | 34.05% |
-| H | 1.122258 | 20.97% | 1.170653 | 24.96% |
-| R0 | 0.113311 | 26.42% | 0.131199 | 28.70% |
-| R48 | 0.113406 | 26.36% | 0.132316 | 26.49% |
+### Developer cohort
 
-Role B uses an independently designed clinical generator. Its W and both feature margins exceed the 24% calibration target on the pooled batch. The quality scores agree with the pre-repair report to its displayed precision. The 15–24% calibration check above uses the Role A development and newly drawn suites. The public thresholds, independent fixtures and quality optimizer are unchanged.
+| Scope | W | H | L | T | R0 | R48 |
+|---|---:|---:|---:|---:|---:|---:|
+| pooled_384_metrics | 0.594629 (18.66%) | 1.156477 (18.84%) | 0.095187 (18.64%) | 1.566733 (18.40%) | 0.092518 (18.84%) | 0.091802 (19.47%) |
+| R1_rhythms | 0.586013 (19.28%) | 1.152219 (19.43%) | 0.097178 (19.02%) | 1.561312 (18.68%) | 0.092735 (19.36%) | 0.091974 (18.61%) |
+| R2_sleep | 0.525072 (22.78%) | 1.123345 (19.76%) | 0.085678 (20.67%) | 1.514677 (20.28%) | 0.085824 (21.26%) | 0.084325 (22.64%) |
+| R3_fast_activity | 0.629427 (20.33%) | 1.173089 (20.20%) | 0.102810 (17.09%) | 1.585085 (19.54%) | 0.095125 (21.38%) | 0.093972 (21.69%) |
+| R4_evoked_and_spikes | 0.564440 (19.37%) | 1.141419 (20.18%) | 0.089898 (17.52%) | 1.531418 (20.24%) | 0.087830 (20.15%) | 0.087636 (20.33%) |
+| R5_switch_and_blink | 0.611570 (21.29%) | 1.165158 (20.19%) | 0.099005 (18.85%) | 1.578701 (20.27%) | 0.095887 (20.75%) | 0.094381 (20.69%) |
+| R6_muscle_and_contact | 0.643120 (21.09%) | 1.182602 (20.09%) | 0.095530 (21.70%) | 1.626632 (19.47%) | 0.097132 (20.38%) | 0.097862 (21.08%) |
 
-## Additional peak regression
+### Fresh cohort
 
-The private stress/boundary.py run paired 192 traces with and without the final safeguard, including 144 traces reaching exactly 100 µV in magnitude and 48 polarity inversions among those 144. It corrected 29 rows. The other 163 packets were bit-identical. The largest absolute decoded sample fell from 114.104401575 to 99.951931986 µV. No correction introduced a new slot. The maximum count was 164. This is a wire regression separate from the scored quality suites.
+| Scope | W | H | L | T | R0 | R48 |
+|---|---:|---:|---:|---:|---:|---:|
+| pooled_384_metrics | 0.601015 (17.78%) | 1.159943 (18.60%) | 0.094875 (18.91%) | 1.573264 (18.06%) | 0.093431 (18.04%) | 0.092869 (18.54%) |
+| R1_rhythms | 0.586590 (19.20%) | 1.152901 (19.38%) | 0.094741 (21.05%) | 1.551117 (19.21%) | 0.092412 (19.64%) | 0.092984 (17.71%) |
+| R2_sleep | 0.540516 (20.51%) | 1.130812 (19.23%) | 0.085759 (20.59%) | 1.509183 (20.57%) | 0.086429 (20.71%) | 0.084848 (22.16%) |
+| R3_fast_activity | 0.644508 (18.42%) | 1.181599 (19.62%) | 0.102235 (17.55%) | 1.598013 (18.88%) | 0.095466 (21.10%) | 0.093772 (21.86%) |
+| R4_evoked_and_spikes | 0.564240 (19.39%) | 1.142000 (20.14%) | 0.091539 (16.02%) | 1.545210 (19.52%) | 0.091927 (16.43%) | 0.092468 (15.94%) |
+| R5_switch_and_blink | 0.610798 (21.39%) | 1.164788 (20.22%) | 0.094632 (22.43%) | 1.580507 (20.18%) | 0.093840 (22.45%) | 0.091436 (23.16%) |
+| R6_muscle_and_contact | 0.651333 (20.08%) | 1.186513 (19.83%) | 0.099448 (18.48%) | 1.651679 (18.23%) | 0.099979 (18.05%) | 0.100989 (18.56%) |
 
+## Reproduction and handoff
 
-## Mechanical controls
-
-All four required controls and the supplemental variant failed on the development suite. Scores below use W / H / R0 / R48. The supplemental feature-priority variant is shown separately. Full-precision rows are in results/repair/.
-
-| Control | Reward | Pooled | Per-axis group failures | Groups failing any |
-|---|---:|---|---|---:|
-| nop | 0.0 | Missing integrated receiver | — | — |
-| standalone_bypass | 0.0 | Missing integrated receiver | — | — |
-| decoupled_or_static | 0.0 | 0.1155132 / 0.8785503 / 22.6758717 / 22.4055157 | 0 / 0 / 12 / 12 | 12 |
-| strong_competent_baseline | 0.0 | 0.8969026 / 1.3345249 / 0.1861484 / 0.1823321 | 3 / 1 / 4 / 4 | 4 |
-| feature_priority | 0.0 | 0.9366402 / 1.3610514 / 0.1558414 / 0.1520405 | 3 / 1 / 3 / 2 | 4 |
-
-The untouched starter and separate DCT transmitter fail on the receiver call. The integrated static control weights spectral energy and evaluates the receiver without using its features for allocation. The strong control differentiates both client views, computes the exact diagonal of the Gauss–Newton metric including the DFT band term, and performs five progressive pruning stages with warm-started strong-Wolfe L-BFGS and per-row best retention. It uses a physical penalty of 0.36. The supplemental run (feature_priority.log, feature_priority.sh) uses 0.18. All three integrated controls saturate the wire codes and enforce the decoded peak before scoring. The strong control missed both feature ceilings for beta rebound, muscle burst, harmonic drive and mixed activity. All four quality ceilings failed for muscle burst. The score reflects numerical quality after a valid decode. These tests do not measure frontier-agent performance.
-
-| Phantom | Dev oracle | Independent oracle | Strong control | Failed caps |
-|---|---|---|---|---|
-| Mu desynchronization | 0.5183470 / 1.1032840 / 0.1096673 / 0.1123618 | 0.5077534 / 1.0912224 / 0.1118093 / 0.1096723 | 0.7737266 / 1.2559005 / 0.1299985 / 0.1261004 | — |
-| Beta rebound | 0.7221863 / 1.2002440 / 0.1411578 / 0.1421913 | 0.6825140 / 1.1794666 / 0.1321246 / 0.1313182 | 0.9648526 / 1.3806315 / 0.2209893 / 0.2018558 | R0 R48 |
-| Task theta | 0.5331392 / 1.1033720 / 0.1128487 / 0.1142255 | 0.5092263 / 1.0980768 / 0.1135512 / 0.1147680 | 0.7663869 / 1.2515937 / 0.1515864 / 0.1530989 | — |
-| Alpha blocking | 0.4952760 / 1.0934961 / 0.1015030 / 0.0988467 | 0.5087037 / 1.0951378 / 0.1029107 / 0.1059287 | 0.7408358 / 1.2375882 / 0.1310127 / 0.1302350 | — |
-| Slow wave | 0.4964797 / 1.0844292 / 0.1197688 / 0.1164045 | 0.4630473 / 1.0712810 / 0.1138616 / 0.1109888 | 0.6755718 / 1.1978019 / 0.1194527 / 0.1187614 | — |
-| Spindle burst | 0.6916790 / 1.1899171 / 0.1186392 / 0.1249668 | 0.6974934 / 1.1972343 / 0.1252969 / 0.1252667 | 0.9244901 / 1.3528131 / 0.1817059 / 0.1784915 | — |
-| Blink | 0.5197752 / 1.1008355 / 0.1154648 / 0.1113579 | 0.5159889 / 1.0935331 / 0.1160542 / 0.1169150 | 0.7744850 / 1.2557774 / 0.1293157 / 0.1233861 | — |
-| Muscle burst | 0.8179417 / 1.2663888 / 0.1486102 / 0.1447107 | 0.8130303 / 1.2631844 / 0.1428247 / 0.1483402 | 1.2165150 / 1.5659564 / 0.2411812 / 0.2381012 | W H R0 R48 |
-| Contact transient | 0.5415815 / 1.1090048 / 0.1072903 / 0.1059044 | 0.5820052 / 1.1312416 / 0.1118753 / 0.1186216 | 0.8053774 / 1.2765333 / 0.1427402 / 0.1457470 | — |
-| Evoked complex | 0.6001546 / 1.1376869 / 0.1248375 / 0.1200052 | 0.6103044 / 1.1463941 / 0.1184498 / 0.1104580 | 0.8495736 / 1.3024497 / 0.1514653 / 0.1647947 | — |
-| Harmonic drive | 0.7698583 / 1.2360852 / 0.1427625 / 0.1404232 | 0.8042228 / 1.2529621 / 0.1413963 / 0.1417718 | 1.0773636 / 1.4583913 / 0.3182922 / 0.3103866 | W R0 R48 |
-| Mixed activity | 0.7063524 / 1.2030134 / 0.1480558 / 0.1363962 | 0.7097970 / 1.2041825 / 0.1349666 / 0.1333164 | 1.0322285 / 1.4293682 / 0.2076844 / 0.1981750 | W R0 R48 |
+Build environment/ using the exact tag in run-r1.sh. From the private directory run `./run-r1.sh oracle dev` and `./run-r1.sh oracle fresh $(cat fresh-r1.seed)`, repeating with labels dev-repeat and fresh-repeat. For each control use its name as both arguments. Run `./run-r1.sh smoke smoke` for the export and interface test. The harness uses isolated disposable network-disabled ARM64 GPU containers, a four-GiB cgroup, two CPUs, all four two-thread environment limits, a timeout and an exit trap. Each graded run under results/r1 includes the grader JSON, reward and timing log. The final file manifest is results/r1/frozen.sha256. Earlier calibration evidence is in prelim, prelim2, prelim3, estimator56 and linear under results/r1. Use `python3 -B report-r1.py` to check these final results and regenerate the handoff. The archive replay used the original image contents before updating the public contract. Earlier B and C reports concern Round 0. The new grader extends those earlier checks and awaits independent Role B review. The public manifest and anonymity audit are in PUBLIC-HANDOFF.md.

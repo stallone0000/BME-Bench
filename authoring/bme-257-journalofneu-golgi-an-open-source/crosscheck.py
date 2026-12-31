@@ -97,3 +97,16 @@ sparse["measured"][0] = np.nan
 sparse["measured"][:, 3] = np.nan
 assert valid(pipeline.run(sparse))
 print("missing epoch, missing fiber and drive floor checks passed")
+
+# Directional log-ramp losses are one-sided for a uniform shift.
+for k in [0.93, 1.06]:
+    sc = hp.score_preparation(study, truth, dict(ans, rho=r*k))
+    assert (sc["miss"] > 0) == (k > 1) and (sc["false"] > 0) == (k < 1)
+    assert sc["drive"] == 0 and sc["threshold"] > 0
+    lower, upper = np.log(.025), np.log(6.4)
+    a = np.log(th).clip(lower, upper)
+    b = np.log(th*k).clip(lower, upper)
+    diff = abs(a-b).sum()
+    np.testing.assert_allclose(sc["miss"]+sc["false"],
+                               diff/((upper-a) if k>1 else (a-lower)).sum())
+print("directional ramp loss checks passed")

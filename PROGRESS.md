@@ -1435,3 +1435,61 @@
 - 2026-12-31T07:56:56+00:00 | bme-v1 | bme-257-journalofneu-golgi-an-open-source [neuro-signal/T07_NRE] r0 SOLVED -> HARDEN r1/2
 - 2026-12-31T07:57:10+00:00 | bme-v1 | bme-216-naturecommun-adaptive-riemannian-o [imaging-gpu/T03_MIC] r1 SOLVED -> HARDEN r2/2
 - 2026-12-31T07:57:53+00:00 | bme-v1 | bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] B DONE (2559.3s) -> ready_for_c
+- 2026-12-31T07:58:01+00:00 | bme-v1 | unshelve bme-245-pnas-stim1-transmembrane-helix-dim [compbio-gpu/T05_CSB] -> PENDING_A_REPAIR
+- 2026-12-31T07:58:01+00:00 | bme-v1 | claim bme-275-aaai-rhythmmamba-fast-lightweight [neuro-signal/T01_BSP] (AAAI 2025) repo=https://github.com/zizheng-guo/rhythmmamba
+- 2026-12-31T07:58:03+00:00 | bme-v1 | claim bme-276-ieeetmi-enhancing-brain-source-rec [neuro-signal/T07_NRE] (IEEE TMI 2026) repo=https://github.com/marcomorik/3d-piunet
+- 2026-12-31T07:58:03+00:00 | bme-v1 | claim bme-277-neurips-physiowave-t-token-efficie [neuro-signal/T01_BSP] (NeurIPS 2026) repo=https://github.com/foreverblue816/physiowave
+- 2026-12-31T07:58:06+00:00 | bme-v1 | claim bme-278-ieeetmi-latent-interpolation-learn [imaging-gpu/T02_BIIP_TECH] (IEEE TMI 2026) repo=https://github.com/niklasbubeck/calid
+- 2026-12-31T07:58:12+00:00 | bme-v1 | bme-215-neurips-csbrain-a-cross-scale-spat [neuro-signal/T07_NRE] B DONE (5229.5s) -> ready_for_c
+- 2026-12-31T07:58:21+00:00 | bme-v1 | bme-274-miccai-global-and-local-contrastiv [neuro-signal/T11_BHI] C-review DONE (score=96) -> preflight
+- 2026-12-31T07:59:33+00:00 | bme-v1 | bme-248-neurips-muss-a-multi-scale-and-seq [compbio-gpu/T05_CSB] C-review DONE (score=97) -> preflight
+- 2026-12-31T08:00:06+00:00 | bme-v1 | bme-180-naturemachin-cardiac-health-assess [neuro-signal/T08_BSWS] C-review DONE (score=98) -> preflight
+- 2026-12-31T08:01:18+00:00 | bme-v1 | bme-215-neurips-csbrain-a-cross-scale-spat [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-31T08:03:20+00:00 | bme-v1 | bme-255-neurips-from-articulated-kinematic [physics-robotics/T09_BRB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T08:04:08+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T08:04:56+00:00 | bme-v1 | bme-211-neurips-s-2-m-former-spiking-symme [neuro-signal/T07_NRE] A-harden-r2 DONE (1008.1s) -> ready_for_b
+- 2026-12-31T08:05:19+00:00 | bme-v1 | bme-224-ieeejbhi-singlem-single-channel-la [neuro-signal/T01_BSP] A-harden-r1 DONE (1671.2s) -> ready_for_b
+- 2026-12-31T08:07:58+00:00 | bme-v1 | FINALIZED bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] r=2 score=98 (56/100)
+- 2026-12-31T08:08:39+00:00 | bme-v1 | bme-275-aaai-rhythmmamba-fast-lightweight [neuro-signal/T01_BSP] A-new DONE (636.1s) -> ready_for_b
+- 2026-12-31T08:10:23+00:00 | bme-v1 | bme-274-miccai-global-and-local-contrastiv [neuro-signal/T11_BHI] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T08:11:19+00:00 | bme-v1 | bme-245-pnas-stim1-transmembrane-helix-dim [compbio-gpu/T05_CSB] A-repair DONE (798.1s) -> ready_for_b
+- 2026-12-31T08:12:24+00:00 | bme-v1 | bme-278-ieeetmi-latent-interpolation-learn [imaging-gpu/T02_BIIP_TECH] A-new DONE (858.1s) -> ready_for_b
+- 2026-12-31T08:12:36+00:00 | bme-v1 | bme-217-neurips-brainomni-a-brain-foundati [neuro-signal/T01_BSP] A-harden-r2 DONE (951.1s) -> ready_for_b
+- 2026-12-31T08:12:44+00:00 | bme-v1 | FINALIZED bme-274-miccai-global-and-local-contrastiv [neuro-signal/T11_BHI] r=0 score=96 (57/100)
+- 2026-12-31T08:13:40+00:00 | bme-v1 | bme-248-neurips-muss-a-multi-scale-and-seq [compbio-gpu/T05_CSB] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T08:14:44+00:00 | bme-v1 | bme-277-neurips-physiowave-t-token-efficie [neuro-signal/T01_BSP] A-new DONE (999.2s) -> ready_for_b
+- 2026-12-31T08:15:03+00:00 | bme-v1 | bme-257-journalofneu-golgi-an-open-source [neuro-signal/T07_NRE] A-harden-r1 DONE (1086.2s) -> ready_for_b
+- 2026-12-31T08:15:07+00:00 | bme-v1 | bme-276-ieeetmi-enhancing-brain-source-rec [neuro-signal/T07_NRE] A-new DONE (1023.2s) -> ready_for_b
+- 2026-12-31T08:15:44+00:00 | bme-v1 | FINALIZED bme-248-neurips-muss-a-multi-scale-and-seq [compbio-gpu/T05_CSB] r=1 score=97 (58/100)
+- 2026-12-31T08:17:00+00:00 | bme-v1 | bme-246-icml-scalable-single-cell-gene-exp [compbio-gpu/T05_CSB] A-harden-r2 DONE (1308.1s) -> ready_for_b
+- 2026-12-31T08:19:26+00:00 | bme-v1 | bme-215-neurips-csbrain-a-cross-scale-spat [neuro-signal/T07_NRE] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T08:20:44+00:00 | bme-v1 | bme-275-aaai-rhythmmamba-fast-lightweight [neuro-signal/T01_BSP] B DONE (723.1s) -> ready_for_c
+- 2026-12-31T08:21:28+00:00 | bme-v1 | bme-251-miccai-mind-the-detail-uncovering [imaging-gpu/T02_BIIP_TECH] B DONE (2925.4s) -> ready_for_c
+- 2026-12-31T08:21:30+00:00 | bme-v1 | FINALIZED bme-215-neurips-csbrain-a-cross-scale-spat [neuro-signal/T07_NRE] r=1 score=96 (59/100)
+- 2026-12-31T08:23:14+00:00 | bme-v1 | bme-275-aaai-rhythmmamba-fast-lightweight [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-31T08:23:35+00:00 | bme-v1 | bme-251-miccai-mind-the-detail-uncovering [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=96) -> preflight
+- 2026-12-31T08:26:40+00:00 | bme-v1 | bme-254-ieeejbhi-togs-gaussian-splatting-w [imaging-gpu/T02_BIIP_TECH] B DONE (3825.5s) -> ready_for_c
+- 2026-12-31T08:29:50+00:00 | bme-v1 | bme-254-ieeejbhi-togs-gaussian-splatting-w [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=98) -> preflight
+- 2026-12-31T08:31:17+00:00 | bme-v1 | bme-271-journalofneu-spec2volcamu-net-a-sp [neuro-signal/T07_NRE] B DONE (2073.3s) -> ready_for_c
+- 2026-12-31T08:32:30+00:00 | bme-v1 | bme-275-aaai-rhythmmamba-fast-lightweight [neuro-signal/T01_BSP] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T08:33:56+00:00 | bme-v1 | bme-271-journalofneu-spec2volcamu-net-a-sp [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-31T08:34:07+00:00 | bme-v1 | FINALIZED bme-275-aaai-rhythmmamba-fast-lightweight [neuro-signal/T01_BSP] r=0 score=96 (60/100)
+- 2026-12-31T08:34:13+00:00 | bme-v1 | claim bme-279-ieeetbme-pdwearml-leveraging-daily [neuro-signal/T08_BSWS] (IEEE TBME 2026) repo=https://github.com/wang-xulong/pdwearml
+- 2026-12-31T08:34:14+00:00 | bme-v1 | claim bme-280-medicalphysi-quantification-of-hea [physics-robotics/T10_TDST] (Medical Physics 2026) repo=https://github.com/kildealab/hngeonatomyx
+- 2026-12-31T08:34:15+00:00 | bme-v1 | claim bme-281-medicalimage-spinflowsim-a-blood-f [physics-robotics/T06_CPS] (Medical Image Analysis 2025) repo=https://github.com/radiomicsgroup/spinflowsim
+- 2026-12-31T08:34:16+00:00 | bme-v1 | claim bme-282-miccai-samed-2-selective-memory-en [imaging-gpu/T03_MIC] (MICCAI 2025) repo=https://github.com/zhilingyan/medical-sam-bench
+- 2026-12-31T08:34:18+00:00 | bme-v1 | claim bme-283-ieeetnsre-deep-learning-based-esti [neuro-signal/T08_BSWS] (IEEE TNSRE 2026) repo=https://github.com/ryan-996/imutovgrf
+- 2026-12-31T08:35:12+00:00 | bme-v1 | bme-251-miccai-mind-the-detail-uncovering [imaging-gpu/T02_BIIP_TECH] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T08:37:49+00:00 | bme-v1 | FINALIZED bme-251-miccai-mind-the-detail-uncovering [imaging-gpu/T02_BIIP_TECH] r=1 score=96 (61/100)
+- 2026-12-31T08:37:58+00:00 | bme-v1 | bme-276-ieeetmi-enhancing-brain-source-rec [neuro-signal/T07_NRE] B DONE (1371.2s) -> ready_for_c
+- 2026-12-31T08:38:03+00:00 | bme-v1 | claim bme-284-physicsinmed-functional-based-mult [physics-robotics/T10_TDST] (Physics in Medicine & Biology 2026) repo=https://github.com/mamayang/functional-based-radiation-pneumonitis-prediction
+- 2026-12-31T08:38:08+00:00 | bme-v1 | bme-217-neurips-brainomni-a-brain-foundati [neuro-signal/T01_BSP] B DONE (1530.2s) -> ready_for_c
+- 2026-12-31T08:38:12+00:00 | bme-v1 | claim bme-285-journalofneu-realm-retrospective-e [neuro-signal/T07_NRE] (Journal of Neural Engineering 2026) repo=https://github.com/percyance/realm
+- 2026-12-31T08:38:55+00:00 | bme-v1 | bme-277-neurips-physiowave-t-token-efficie [neuro-signal/T01_BSP] B DONE (1449.2s) -> ready_for_c
+- 2026-12-31T08:39:18+00:00 | bme-v1 | bme-284-physicsinmed-functional-based-mult [physics-robotics/T10_TDST] A-new -> SKIPPED: SKIP_NON_FIT: Missing core source for paper §§2.4–2.5. Preprocessing s8–s10 resamples or thresholds existing Q/V maps, a
+- 2026-12-31T08:39:24+00:00 | bme-v1 | claim bme-286-physicsinmed-semi-supervised-learn [physics-robotics/T10_TDST] (Physics in Medicine & Biology 2026) repo=https://github.com/jizhang02/semidose
+- 2026-12-31T08:40:11+00:00 | bme-v1 | bme-276-ieeetmi-enhancing-brain-source-rec [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-31T08:40:45+00:00 | bme-v1 | bme-277-neurips-physiowave-t-token-efficie [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-31T08:41:02+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] B DONE (3894.5s) -> ready_for_c
+- 2026-12-31T08:41:05+00:00 | bme-v1 | claim bme-287-neurips-deft-disentanglement-enhan [neuro-signal/T01_BSP] (NeurIPS 2026) repo=https://github.com/wythedee/deft
+- 2026-12-31T08:41:42+00:00 | bme-v1 | bme-217-neurips-brainomni-a-brain-foundati [neuro-signal/T01_BSP] C-review DONE (score=97) -> preflight

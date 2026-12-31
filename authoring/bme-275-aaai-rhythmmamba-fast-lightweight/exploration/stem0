@@ -1,0 +1,61 @@
+import numpy as np
+from scipy.ndimage import gaussian_filter1d as smooth
+
+
+def calibrate(tokens):
+    depth = -1000*tokens.reshape(len(tokens), 24, 3)
+    depth -= np.median(depth, axis=0)
+    r,g,b = depth.transpose(2,0,1)
+    tint = .5*(r-b)
+    green = g-.5*(r+b)
+    chart = [0,1,2,3,20,21,22,23]
+    lamp = green[:,chart].mean(1,keepdims=True)
+    motion = tint[:,4:20]-tint[:,chart].mean(1,keepdims=True)
+    m = motion - np.median(motion,axis=0)
+    n = len(m)
+    y = green[:,4:20]
+    # Joint illuminant and specular transfer with regularized time dependence.
+    grid = np.arange(n)
+    base = np.cos(np.pi*(grid[:,None]+.5)*np.arange(7)/n)
+    l = lamp[:,0]
+    v = m.mean(1)
+    X = np.column_stack([base*l[:,None],base*v[:,None],(m*m).mean(1),base])
+    X[:,14] -= X[:,14].mean()
+    # Per-patch slope differences are identifiable across space, even on
+    # portions where the light's frequency follows the pulse.
+    slope = np.zeros(16)
+    gain = np.ones(16)
+    target = y-lamp
+    wt = np.ones_like(y)
+    for step in range(4):
+        M = np.stack([m,np.broadcast_to(lamp,m.shape),np.ones_like(m)],axis=2)
+        rhs = target if step == 0 else target-center[:,None]
+        cov = np.einsum('tij,tik->ijk',M,wt[:,:,None]*M)
+        pars = np.linalg.solve(cov+np.diag([800,6000,20]),
+                               np.einsum('tij,ti->ij',M,wt*rhs)[...,None])[:,:,0]
+        if step:
+            pars -= np.mean(pars,axis=0)
+        errors = target - np.sum(M*pars[None,:,:],2)
+        center = np.median(errors,axis=1)
+        wt = 1/(1+((errors-center[:,None])/7)**4)
+        center = (wt*errors).sum(1)/wt.sum(1)
+        target = errors
+        if step==0:
+            m0 = pars[:,0]
+    # Estimate shared coefficients outside the dominant pulse band.
+    def stop(z):
+        from scipy.signal import butter,sosfiltfilt
+        sos = butter(4,[.66,2.65],btype='bandstop',fs=30,output='sos')
+        return sosfiltfilt(sos,z,axis=0)
+    A = stop(X)
+    penalty = np.r_[600,np.full(6,1800),600,np.full(6,2100),8e4,np.full(7,35)]
+    param = np.linalg.solve(A.T@A+np.diag(penalty),A.T@stop(center))
+    residual = errors - (X@param)[:,None]
+    # Occlusions inflate the local chromatic innovations.
+    dev = residual - np.median(residual,axis=1,keepdims=True)
+    spread = np.sqrt(smooth(np.minimum(dev**2,400),6,axis=0)+1)
+    confidence = np.clip(3.6/spread,.05,1)/(1+(dev/7)**4)
+    confidence = np.clip(confidence,.001,1)
+    mid = np.sum(residual*confidence,axis=1,keepdims=True)/confidence.sum(1,keepdims=True)
+    clean = mid + np.clip(residual-mid,-6,6)
+    return np.stack([clean,confidence],2).reshape(n,4,4,2)

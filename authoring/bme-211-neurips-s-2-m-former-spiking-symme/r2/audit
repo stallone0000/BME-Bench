@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+id=${PWD##*/}
+t=$(realpath "../../tasks/$id")
+name=sql-211-a-audit-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=4g -v "$t/tests:/tests:ro" -v "$PWD/a-controls:/controls:ro" -e PYTHONPATH=/tests "bmebench-a-$id:r2" python3 /controls/physical_check.py

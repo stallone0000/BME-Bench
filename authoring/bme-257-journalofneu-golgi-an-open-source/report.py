@@ -1,211 +1,80 @@
-"""Render the private handoff only after validation succeeds."""
-
-from audit import (
-    a,
-    t,
-    seed,
-    audit,
-    lim,
-    limits,
-    old,
-    read,
-    peak,
-    controls,
-    runs,
-    violations,
-    axes,
-    costs,
-)
-import json
-import hashlib
-
+"""Produce the private Round 1 report from frozen Docker results."""
+from audit import *
 audit()
-spec = json.loads((a / "seed_spec.json").read_text())
-dev, _, blind, _ = [read(run)["metrics"] for run in runs]
-strong = read(controls[-1])["metrics"]
-failures = [violations(r) for r in strong["regimes"]]
-text = [
-    """# Role A repair and validation
+seed=int((evidence/'validation.seed').read_text())
+results={name:read(name) for name in runs+controls+['r0_serial']}
+winner='r0_winner' if results['r0_winner']['metrics'] else 'r0_serial'
+timing=('The original two-thread winner also completed all 96 studies.' if winner=='r0_winner' else
+        'The original two-thread winner passed preflight and hit the 480 s batch timeout. The accuracy table uses the completed single-BLAS-worker replay. Both runs scored 0.0.')
+oracle=[results[x] for x in runs]
+maximum=max(r['elapsed_sec'] for r in oracle)
+pipeline=max(r['metrics']['pipeline_elapsed_sec'] for r in oracle)
+ram=max(map(peak,runs))
+dev,valid=[results[n]['metrics'] for n in ['dev1','holdout1']]
+def failures(name):
+    return [len(violations(r)) for r in results[name]['metrics'].get("regimes",[])]
+n='strong_competent_baseline'
+status=dict(status='ready_for_b',round=1,task_id=a.name,subdomain='T07_NRE',stack='neuro-signal',
+    gpu_required=False,commit_sha=json.loads((a/'seed_spec.json').read_text())['head_sha'],
+    real_system_mechanisms=['curved fiber activating function and balanced steering',
+        'strength-duration and contact calibration','intermittent spike-template reassignment',
+        'differential recording artifact and paired monitor faults','branch recruitment and normalized selectivity'],
+    wrong_controls_failed=len(controls),strong_baseline_failed_regimes=sum(x>0 for x in failures(n)),
+    strong_baseline_multi_axis_failed_regimes=sum(x>=2 for x in failures(n)),
+    controls={k:dict(reward=results[k]['reward'],failed_axes_by_regime=failures(winner if k=='r0_winner' else k)) for k in controls},
+    docker_oracle_reward=1.,docker_nop_reward=0.,r0_winner_reward=results['r0_winner']['reward'],r0_accuracy_run=winner,r0_serial_reward=results['r0_serial']['reward'],
+    oracle_runs={k:results[k]['counts']['pass'] for k in runs},regimes=6,
+    replicated_preparations_per_regime=16,dev_seed=718031,fresh_seed=seed,
+    dev_headroom_pct=dev['headroom_pct'],independent_headroom_pct=valid['headroom_pct'],
+    headroom_exceptions=[],all_margins_in_target=True,max_oracle_verify_sec=maximum,
+    max_oracle_cgroup_mib=round(ram,2),min_verifier_runtime_margin=round(600/maximum,2),
+    min_pipeline_runtime_margin=round(480/pipeline,2), evidence='r1/',verifier='Docker')
+out=[f"""# Role A · Round 1
 
-The release runs the two required calibration stages on the supplied CPU image. The original independent verifier scores the repaired oracle 105/105 with reward 1.0 under the original limits. Its original review result was 87/105. The results below use the stricter release limits.
+**Ready for independent review.** Both full dev runs and both fresh-seed runs scored 1.0. Each run passed 124 checks. All five controls scored zero. The archived winner and staged baseline both produced valid models that failed the quantitative gates. {timing}
 
-## What changed
+## Changes to the inverse study
 
-The old diameter law imposed an absolute population scale on a weakly identified combination of fiber strength, time constant and width-dependent sweep offset. Both stages now have zero population penalties. Each preparation starts at its own median width and the median observed log dose per fiber after the width correction. No diameter law enters either stage. A fiber with no observations gets the geometric midpoint of the public rheobase bounds as a finite fallback.
+The two functions, fixed runner and physical output interface remain compatible with the archived release. The pinned source, license, exact locations and scope are in `PROVENANCE.md`. The simulator retains the 4×5 cuff, pose banks, curved paths, cosine taper, smoothed arc-length gradients, superposition before the segmented absolute peak, biphasic current balance, strength-duration model, branch recruitment and normalized selectivity. These are synthetic offline phantoms. The new measurement laws and acceptance levels have no clinical validation.
 
-The fit tracks the largest absolute drive site and assembles a joint Gauss–Newton system over field mixtures, log gains, log fiber parameters and sweep offsets. The sweep penalty falls to zero at iteration index 10. Each epoch still has exactly centered offsets up to rounding. Damping on increments stabilizes singular directions. The final residual weights use the median absolute deviation of finite residuals and decay rapidly for severe attribution errors. A centered two-parameter regression refits each fiber at the exact segmented peak and retains its time constant if pulse width gives no slope information.
+In each epoch the first 24 sweeps use verified unit identities. Each later 24-sweep block can give a different bijection inside each six-member template pool. A coherent differential artifact has a new waveform and fiber sensitivity in each epoch. Its width dependence can mimic a change in chronaxie. The paired monitor reads only differences of delivery errors and has its own dropout and outliers. Missing tracks, directional single-spike errors, burst errors and variable cuff coupling are retained. Neither anatomical ordering nor the correct attribution can be inferred from recording slot alone.
 
-A separate calibration batch (base 39172810) exposed a local minimum in the coupled drift regime. One session locked onto the wrong combination of banks. The fit now compares the current mixture with each pure bank partway through estimation. The comparison removes the median common offset per sweep and uses only observed calibration readings. This same pose check and the bounded gain projection are in the Huber control.
+The scorer evaluates six regimes × sixteen preparations. Each has three epochs, 72 fibers and 96 measured sweeps per epoch. Clean responses on 48 hidden test patterns per epoch determine all scores. Miss and False now integrate exact disagreement lengths over a log-uniform current ramp. Shifting thresholds in one direction trades missed activation against false activation. The discrete branch curves retain the true selectivity mask. Pooled rates are separate. Every regime also has to meet both 2:1 priority limits and the three other limits. Two CPU cores, an RSS gate, a 120 s probe cap, a 480 s batch cap and a 600 s total cap bound computation. All calibration data are available offline.
 
-A separate stress batch exposed elevated common chronaxie uncertainty at high reading scatter. The initial repair passed all 105 checks but had 10.23% worst threshold and 10.63% worst false-priority headroom. The final fit estimates the profile direction for a common change in mean log chronaxie by solving the last normal system against the gradient of that mean. A second estimate uses a clipped covariance of centered sweep offsets with their sensitivity along that direction. This assumes no systematic dependence between sweep error and pulse width, which is a modeling choice. It does not prescribe a population mean, slope, scatter or offset variance. To limit the impact of that assumption, the correction is used only if its estimated standard error is at most twice the joint fit's. Inverse variance weights combine the two estimates before the conditional fiber refit. The ungated experiment increased miss-priority risk under combined drift. The additional gate avoids relying on imprecise covariance estimates. The earlier pose diagnostic and its correction are preserved as `repair/calibration.json` and `repair/pose.json`.
+## Reference and adversaries
 
-## Real execution and contract audit
+The private reference uses the verified block for initial fiber levels. It alternates whole-track linear assignment, weighted rank-one interference estimation, and joint robust field, fiber and offset updates. Paired differences contribute residual-weighted terms to the offset block. The exact segmented peaks feed the second-stage fiber refit. The reference receives no generator state or regime labels.
 
-For every preparation, the unchanged runner calls the upstream-derived taper and spatial derivatives along each curved path, calls the fitted field stage, recomputes segmented peaks, and passes those peaks to the fiber stage. Four displaced banks of 20 contacts are superposed before the peak across both pulse phases. The reduced dose model connects the field to recruitment on independent bipolar, guarded and distributed test stimuli. This is a sampled-field steering model. It makes no clinical efficacy claim and requires no full FEM or propagating axon simulation.
+The winning implementation is in `a-controls/r0_winner/`. The trial retained a command log. No final workspace snapshot was available. `r1/recover.py` extracts the effective edits from the original completed command records. `r1/edits.sh` applied to the archived starter reconstructs the three files. Temporary diagnostics reverted in the trajectory are excluded. The first three original preparations reproduced all 15 logged values at seven decimal places. See `r1/replay_check.log` for hashes. The old fit assumes persistent row identity and a single offset per sweep. Its robust point weights and alternate pose retries cannot explain the new persistent track errors.
 
-The published contract fixes the coordinate origin and orientation, bank and contact ordering, within-path arc length, smoothing and gradient boundaries, eligible nodes, drive floor, gain and mixture gauges, pulse polarity and reversal, ties, width and current units, and masking before scoring. Epochs have no interpolation or causal lag. The activation predicate precedes threshold clipping. Curve error uses the true branch mask and the specified zero-denominator rule. Each preparation has equal weight. Miss and false use separate priorities for the worst-regime checks.
+The strong baseline uses the new track assignment, robust joint field and fiber fit, pose checks, monitor terms and conditional refit. It estimates the differential interference in one separate robust stage with 36 weighted updates and freezes it during recalibration. This is a practical staged alternative to repeatedly separating the modes. The static control uses nominal fields and a robust strength-duration grid. The independent nominal-bank script replaces the runner and fails the immutable-code gate. The untouched starter fails the implementation probe.
 
-The independent grader computes branch statistics separately. The private Docker cross-check compares those outputs with both the shipped branch module and the pinned upstream implementation. It also forms each waveform potential before taking derivatives as an independent ordering check. Its log follows.
+For the supplemental `r0_serial` check, `serial-check.sh` compares the installed solver files byte for byte and runs the full frozen verifier. The Docker CPU limit and four thread variables stay at two. A private Python startup module limits BLAS to one worker via threadpoolctl, matching the reference field fit and avoiding contention on this shared host. This only applies to the supplemental run. No changes were made to the solver, verifier, inputs, timeout or limits for that replay.
 
-~~~""",
-    (a / "repair/crosscheck.log").read_text().strip(),
-    "~~~",
-    """
-## Verification design
+| Candidate | Reward | Checks passed | Failed axes per regime in generator order | Seconds |
+|---|---:|---:|---|---:|"""]
+for k,r in results.items():
+    counts=r['counts']
+    out.append(f"| {k} | {r['reward']} | {counts['pass']}/{counts['total']} | {', '.join(map(str,failures(k))) or 'no scored batch'} | {r['elapsed_sec']:.3f} |")
+out.append("""
+## Unrounded gates and measured outcomes
 
-All reviewer fixtures and probes are retained. The verifier changes only the number of preparations per regime and its corresponding comment. The generator file changes only the ceilings. The independent reference physics, metric formulas, and shell entry point remain unchanged. Nine ceilings were tightened and pooled curve was retained. The audit compares the hidden generator outside that table byte for byte with the archived reviewer version, reverses the two replication-count edits before checking the verifier digest, checks the shell digest and checks the public table. The original limits and replay are in `repair/b-original/` and `repair/original.json`.
-""",
-]
-holdout = int((a / "repair/independent-seed.txt").read_text())
-text += [
-    f"""The original batch used base 20260700. Additional exploratory bases came from the first, last and middle eight hexadecimal digits of the pinned commit. With six preparations, two high errors under combined drift caused the middle-digit batch to exceed its provisional miss-priority limit (0.002199 against 0.002140). The earlier result remains in `repair/six/blind1.json`. These small samples also produced large variation in the maximum across 12 regimes. The release doubles replication in every regime, with the same generator and seed sequence. The audit checks every previously scored development preparation against the independent replay. The increase keeps all 72 original preparations and adds 72 new ones without changing any observation or score. The oracle was frozen before this change.
+Values shown below are rounded for display. Each headroom percentage is 100 × (1 − value / limit). The worst activation rows use the two stated priorities.
 
-The final independent batch uses base {holdout}, the first eight hexadecimal digits of the SHA-256 of the seed specification. The first run followed the release digest record. The harness changes only the default generator seed in an ephemeral copy for this run, keeping the two original interface probes. Neither solver stage sees seed or regime identifiers.
+| Gate | Limit | Dev | Margin | Fresh | Margin | Winner | Staged |
+|---|---:|---:|---:|---:|---:|---:|---:|""")
+for k,l in lim.items():
+    out.append(f"| {k} | {l:.6f} | {dev['aggregate'][k]:.8f} | {dev['headroom_pct'][k]:.2f}% | {valid['aggregate'][k]:.8f} | {valid['headroom_pct'][k]:.2f}% | {results[winner]['metrics']['aggregate'][k]:.8f} | {results[n]['metrics']['aggregate'][k]:.8f} |")
+out.append(f"""
+## Reproduction and validation
 
-## Continuous results
+The largest oracle verifier time was {maximum:.3f} s ({600/maximum:.2f}× margin). The largest oracle pipeline time was {pipeline:.3f} s ({480/pipeline:.2f}×). Maximum oracle cgroup peak was {ram:.2f} MiB. The per-preparation records and unrounded regime means matched on repeats. Logs are in `r1/<name>.log` with complete JSON companions.
 
-Each cell gives error and percentage headroom computed as 100 × (1 − error / limit). Comparisons use the full values. Worst miss and false refer to priority risks.
+The initial monitor-free pilot showed confounding of width and delivery errors. A pilot with independent paired measurements substantially reduced the error. Under direct single-rate regime gates, pilot seed 78567660 passed but the worst false margin was 10.99%. Reinstating the two pre-existing priority gates retained both operating constraints while reducing sampling sensitivity. Pilot seed 25935040 passed with 24.41% worst drive headroom. The final worst drive ceiling was reduced from 0.00389 to 0.00380. Both pilot seeds are calibration evidence only. The directories first-freeze and second-freeze preserve the earlier reports and limits. The two obsolete winner runs were stopped when the scoring rules changed and contribute no results. The earlier control runs were superseded when their gates changed.
 
-| Metric | Reviewer cap | Release cap | Development | Independent |
-|---|---:|---:|---:|---:|"""
-]
-for k, v in lim.items():
-    cells = [
-        f"{m['aggregate'][k]:.8f} ({100 * (1 - m['aggregate'][k] / v):.3f}%)"
-        for m in (dev, blind)
-    ]
-    text.append(f"| {k} | {limits(old)[k]:.5f} | {v:.6f} | " + " | ".join(cells) + " |")
+The final development base is 718031. The fresh base {seed} was randomly drawn after freezing the task files. The alternate run changes only the default generation seed in a temporary copy. Each batch has 96 distinct seeds, using base + 1000 × regime index + 37 × preparation index. `r1/frozen.sha256` covers the full task. `audit.py` checks hashes, the contract limits, per-preparation and regime aggregation, controls, repeatability, runtime and full-precision margins. `check.sh` runs the smoke checks and independent source, generator and loss cross-checks. See `r1/crosscheck.log`. The public smoke remains one tiny arbitrary interface fixture. `handoff.py` checks anonymity and the installed task schema.
 
-exceptions = [
-    f"{label} {k} ({100 * (1 - m['aggregate'][k] / v):.3f}%)"
-    for label, m in zip(["Development", "Independent"], (dev, blind))
-    for k, v in lim.items()
-    if not 15 <= 100 * (1 - m["aggregate"][k] / v) <= 24
-]
-if exceptions:
-    text += [
-        "",
-        "The following margins fall outside the 15%–24% authoring target. "
-        + ", ".join(exceptions)
-        + ".",
-    ]
-else:
-    text += ["", "All twenty measured margins lie within 15%–24%."]
-if exceptions:
-    text += [
-        "",
-        "The combined drift regime set both narrowest independent margins. All five pooled axes met the target on both suites. A single fixed limit cannot place both measured worst scores in the target interval for either exception. For a measured error x, the required interval is [x/0.85, x/0.76]. The two intervals below are disjoint in each row. The limits remain as locked before evaluating the independent batch.",
-        "",
-        "| Worst score | Development cap interval | Independent cap interval |",
-        "|---|---:|---:|",
-    ]
-    for key in ["threshold_worst", "false_worst"]:
-        cells = [
-            f"[{m['aggregate'][key] / 0.85:.7f}, {m['aggregate'][key] / 0.76:.7f}]"
-            for m in (dev, blind)
-        ]
-        text.append("| " + key + " | " + " | ".join(cells) + " |")
-text += [
-    "",
-    "## Additional sensitivity checks",
-    "",
-    "These exploratory batches informed calibration. Each result combines two independent six-preparation runs of the final oracle, with the second base advanced by 6 × 37. Scores are recomputed from the full-precision regime means under release limits. They illustrate seed variation and are separate from the held-out result.",
-    "",
-    "| Base | Reward | Pooled margin range | Worst margin range |",
-    "|---|---:|---:|---:|",
-]
-from paired import combine
-
-for group in ["stress", "fresh", "blind"]:
-    values = combine(group)
-    margins = {k: 100 * (1 - v / lim[k]) for k, v in values.items()}
-
-    def span(suffix):
-        numbers = [v for k, v in margins.items() if k.endswith(suffix)]
-        return f"{min(numbers):.2f}% to {max(numbers):.2f}%"
-
-    base = int((a / f"repair/{group}-seed.txt").read_text())
-    text.append(
-        f"| {base} | {float(min(margins.values()) >= 0)} | {span('pooled')} | {span('worst')} |"
-    )
-text += [
-    """
-## Discrete checks and resources
-
-Each final oracle run passed 9 interface and execution-path checks, 2 execution and resource checks, 144 preparation checks, 12 regime checks and 10 numerical limits. Repeated runs give identical unrounded aggregate and per-regime values. Docker ran offline on ARM64 under a 3 GiB memory and swap cap, two CPUs and two-thread library settings. The joint solve scopes BLAS to one thread. The verifier timeout is 600 seconds.
-
-| Docker run | Pass / total | Reward | Seconds | Timeout factor | Peak cgroup MiB |
-|---|---:|---:|---:|---:|---:|"""
-]
-for run in runs + controls:
-    d = read(run)
-    text.append(
-        f"| {run} | {d['counts']['pass']} / {d['counts']['total']} | {d['reward']} | {d['elapsed_sec']:.3f} | {600 / d['elapsed_sec']:.1f}× | {peak(run):.1f} |"
-    )
-text += [
-    f"""
-## Control discrimination
-
-The untouched starter raises at the first missing function. The standalone estimator bypasses the runner and fails the runner digest. The static control assumes equal bank weights and unit gains, then fits a width grid by absolute residuals. The strong control uses the same study initialization, joint field and fiber Jacobian, pose comparison, zero-sum projection and final conditional fit with 26 joint iterations and MAD-scaled Huber weights at 1.345. It has no diameter anchor or permanent offset shrinkage. Both numerical controls pass all 144 output checks. The Huber control violates at least one regime limit in {sum(bool(f) for f in failures)} regimes and at least two in {sum(len(f) >= 2 for f in failures)} regimes.
-
-| Metric | Static | Huber | Limit |
-|---|---:|---:|---:|"""
-]
-for k, v in lim.items():
-    text.append(
-        f"| {k} | {read(controls[2])['metrics']['aggregate'][k]:.8f} | {strong['aggregate'][k]:.8f} | {v:.6f} |"
-    )
-text += [
-    """
-The next table gives unrounded-comparison outcomes for the strong control. Values shown are rounded for display.
-
-| Regime | Drive | Threshold | Miss risk | False risk | Curve | Exceeded |
-|---|---:|---:|---:|---:|---:|---|"""
-]
-for row, failed in zip(strong["regimes"], failures):
-    text.append(
-        "| "
-        + row["name"]
-        + " | "
-        + " | ".join(f"{row[k]:.7f}" for k in costs)
-        + " | "
-        + (", ".join(failed) or "none")
-        + " |"
-    )
-text += [
-    """
-## Reproduction
-
-Build the environment using the required dev tag, then run `check.sh` in this directory. Use `./run.sh oracle dev1` and repeat with dev2. Supply the numeric base as a third argument for holdout1 and holdout2 using the value in `repair/independent-seed.txt`. For each private control use its directory name as both arguments. The harness stores complete verifier JSON and cgroup readings in `repair/`. Run `python3 -B audit.py` to check consistency and `python3 -B handoff.py` to validate the public manifest in the Harbor environment. The historical Role B report records the original Harbor result. These repair measurements use the Docker test entry point directly."""
-]
-(a / "A-REPORT.md").write_text("\n".join(text) + "\n")
-status = dict(
-    status="ready_for_b",
-    task_id=spec["task_id"],
-    subdomain=spec["subdomain"],
-    stack=spec["stack"],
-    gpu_required=False,
-    repo_url=spec["repo_url"],
-    commit_sha=spec["head_sha"],
-    real_system_mechanisms=[
-        "multicontact extracellular field superposition",
-        "tapered curved-fiber activation drive",
-        "joint electrode and strength-duration inference",
-        "branch recruitment and selectivity",
-    ],
-    wrong_controls_failed=len(controls),
-    strong_baseline_failed_regimes=sum(bool(f) for f in failures),
-    strong_baseline_multi_axis_failed_regimes=sum(len(f) >= 2 for f in failures),
-    docker_oracle_reward=1.0,
-    docker_nop_reward=0.0,
-    oracle_runs={run: read(run)["counts"]["pass"] for run in runs},
-    max_oracle_verify_sec=max(read(n)["elapsed_sec"] for n in runs),
-    max_oracle_cgroup_mib=round(max(map(peak, runs)), 2),
-    independent_headroom_pct=blind["headroom_pct"],
-    headroom_exceptions=exceptions,
-    all_margins_in_target=not exceptions,
-    original_reviewer_replay=read("original")["counts"],
-    original_reviewer_reward=read("original")["reward"],
-    replicated_preparations_per_regime=12,
-)
-(a / "A-STATUS.json").write_text(json.dumps(status, indent=2) + "\n")
+Build the environment as `bmebench-a-{a.name}:r1`. From this private directory use `./run.sh oracle dev1`, `./run.sh oracle holdout1 {seed}`, then repeat with the suffix 2. For controls use `./run.sh NAME NAME`. The Docker wrapper confines runs to two CPUs, sets all four thread counts to two, disables networking and removes the named container on exit. Run `python3 -B audit.py` from this directory. Earlier Role B and C records refer to Round 0. No new blind review or Harbor solver trial is claimed.
+""")
+(a/'A-REPORT.md').write_text('\n'.join(out))
+(a/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')

@@ -1,80 +1,79 @@
-# Role B Blind Independent Verification Report — `bme-254-ieeejbhi-togs-gaussian-splatting-w`
+# Role B Blind Independent Grader & Verification Report — `bme-254-ieeejbhi-togs-gaussian-splatting-w`
 
-## 1. Pre-Check & Real-BME-Systems Audit
-- **Day-1 Anonymity & Provenance Audit**: Inspected `instruction.md`, `task.toml`, `PUBLIC-HANDOFF.md`, and all files under `environment/` (`CONTRACT.md`, `Dockerfile`, `driver.py`, `smoke.py`, `gaussian_renderer/__init__.py`, `scene/gaussian_model.py`, `utils/general_utils.py`, `LICENSE.md`). Zero leaks of target paper title, authors, venue, DOI, arXiv, GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs. Standard Inria 3D Gaussian Splatting base license/attribution retained as required.
-- **Container & Harbor Compliance**: `environment/Dockerfile` builds from authorized `bmebench-base-imaging-gpu:arm64`, keeps default root user, pins `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`, and snapshots untouched reference APIs into `/opt/reference_api`. `task.toml` allocates `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`.
-- **Real-BME-Systems Authenticity**: Verified authentic biomedical systems task directly extending upstream 3D Gaussian Splatting (`GaussianModel`, `gaussian_renderer.project`, `gaussian_renderer.opacity_at`, `utils.general_utils`) for 4D sparse-view rotational digital subtraction angiography (DSA) reconstruction with coupled temporal opacity dynamics, branch width calibration, detector motion registration, and nuisance rejection.
-- **Contract Clarity**: `CONTRACT.md` specifies exact array schemas, inclusive bounds, camera projection/compositing physics, 14-view held-out grading trajectory, exact 6-metric formulas, and all pooled and per-regime limits (including `F >= 18` vs `F < 18` geometric caps) without ambiguity.
+## 1. Blind Pre-Check & Real-BME-Systems Authenticity Audit
 
-## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
-Designed and implemented strictly from `CONTRACT.md` without reading `solution/`:
-- `render_core.cpp`: Independent float64 C++ forward rasterizer implementing exact input-order alpha compositing (`1 - prod(1 - alpha_i * exp(-q/2))` for `q <= 25`), verified to `< 1.12e-16` max absolute difference against a dense pure-Python reference loop. Compiled into an ephemeral temp directory in `test.sh` with `trap cleanup EXIT`.
-- `phantom_gen.py`: Independent 3D cerebral vascular tree generator (`B=14` segments, `L=12` primitives per segment, `N=168`, `K=10`, `H=60`, `F in [15, 20]`) using 3-feeder cubic Bezier arterial trees with coincident bifurcation/trifurcation junction primitives, randomized 3D anatomical tilt, non-unit quaternions in 4 regimes, thin distal/perforator branches (`scale[:,1] < 0.75 mm`), mixed smooth hemodynamic pulse shapes across branches (~21% log-normal + ~79% varied skewed bells) with proximal-to-distal transit delay, dispersion, late venous return, and focal segmental attenuation, plus rotational C-arm trajectories, smooth polynomial+Gaussian residual subtraction backgrounds, horizontal/vertical/oblique signed line artifacts, frame-dependent heteroscedastic noise, and smooth drift + abrupt multi-frame detector jumps.
-- `worker.py` & `verifier.py`: Single isolated Python 3 worker importing `/workspace` once, redirecting OS-level FD 1 stdout to detect any candidate stdout violation (0 bytes allowed), verifying input array immutability, exact `(P, R, D)` shapes/dtypes/finiteness/inclusive bounds, reference API fidelity against `/opt/reference_api`, call-chain anti-bypass spy (`project`, `prepare`, `fit` all invoked), blank-frame smoke probe, end-of-suite determinism & zero cross-study leakage repeat probe (`max_diff <= 1e-9`), and peak RSS `<= 3072 MiB`.
-- `test.sh`: Compiles `render_core.cpp`, runs `verifier.py`, guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`1.0` iff all `86/86` mandatory checks pass, else `0.0`), and cleans up temporary files.
+- **Day-1 Anonymity & Provenance**: Audited `instruction.md`, `task.toml`, `environment/**`, and our hidden `tests/**` for paper title, authors, venue, DOI, arXiv, GitHub URLs, local usernames, hostnames, internal paths, and mirror URLs. All 12 public SHA-256 digests match `PUBLIC-HANDOFF.md` exactly; grep audit returned zero leaks (`CLEAN_ZERO_LEAKS`). Standard Inria 3DGS third-party license (`LICENSE.md`) and copyright notices are preserved as required.
+- **Container & Runtime Hygiene**: `environment/Dockerfile` builds from authorized base image `bmebench-base-imaging-gpu:arm64`, preserves default root user, sets 2-thread BLAS/OMP/Torch caps (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`), and snapshots untouched originals to `/opt/reference_api/`. `task.toml` specifies `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, consistent with `CONTRACT.md`.
+- **Real-BME-Systems Authenticity**: Confirmed genuine 4D dynamic rotational cerebral digital subtraction angiography (DSA) inverse-problem system grounded directly in the upstream 3D Gaussian Splatting architecture (`scene/gaussian_model.py`, `gaussian_renderer/__init__.py`, `utils/general_utils.py`). Reconstructing time-varying contrast opacities (`P`), segment-wise transverse width calibration (`R`), and absolute per-frame detector translation (`D`) under abruptly switching detector persistence (`b_f`), 3-tap readout trail (`a_f`), distal collateral retrograde filling, smooth residual subtraction fields, signed streak artifacts, and read noise is physically rich and non-trivial.
+- **Contract Consistency**: `CONTRACT.md` specifies exact array schemas, inclusive bounds, projection geometry, exact input-order alpha compositing, exact acquisition channel recurrence, 14 grading views, 6 per-study error metrics, and 30 regime/pooled ceilings with zero ambiguity or contradiction.
 
-### Hidden Families (15 Families, 86 Mandatory Checks across 120 Independent Studies + Probes)
-1. `integrity_and_api` (5 checks): `required_files_modified`, `protected_files_unchanged`, `worker_import_clean`, `reference_api_operational`, `call_chain_anti_bypass`.
-2. `protocol_smoke_determinism` (3 checks): `blank_smoke_probe`, `determinism_and_no_cross_study_leak`, `memory_and_stdout_budget`.
-3. 12 Adversarial Clinical/Physical DSA Regimes (10 studies each = 120 studies, 6 checks per regime = 72 checks):
-   - `R01_nominal_dsa` (`F=20`)
-   - `R02_limited_arc` (`F=18`)
-   - `R03_high_noise` (`F=20`)
-   - `R04_heavy_residual_background` (`F=19`)
-   - `R05_abrupt_detector_motion` (`F=18`)
-   - `R06_narrow_rapid_bolus` (`F=19`)
-   - `R07_wide_vessel_heterogeneity` (`F=18`)
-   - `R08_sparse_views_15` (`F=15`, short-scan geometric limits)
-   - `R09_dense_overlapping_junctions` (`F=19`)
-   - `R10_strong_line_artifacts` (`F=19`)
-   - `R11_heterogeneous_transit_attenuation` (`F=20`)
-   - `R12_sparse_views_17_combined_stress` (`F=17`, short-scan geometric limits)
-4. `pooled_sla` (6 checks): Arithmetic mean of all 12 regime scores on all 6 metrics.
+---
 
-## 3. Wrong-Control Discrimination Matrix (`b-controls/`)
+## 2. Independent Hidden Verifier Architecture (`tests/`)
 
-| Control | Description | Reward | Checks Passed | Pooled Failures | Regimes Failed | Runtime | Peak RSS |
-|---|---|---:|---:|---|---|---:|---:|
-| `ctrl1_nop` | Untouched starter workspace (`NotImplementedError`) | `0.0` | `4 / 8` | Aborted at smoke | `12 / 12` (incomplete) | 0.22 s | 26.5 MiB |
-| `ctrl2_bypass` | Standalone `driver.py` bypass returning zero/nominal arrays without editing required modules | `0.0` | `18 / 86` | 5/6 (`view`, `thin`, `diff`, `width`, `shift`) + 3 integrity gates | `12 / 12` | 4.09 s | 29.8 MiB |
-| `ctrl3_decoupled` | Valid API, fixed `R=1`, `D=0`, naive L2 center-pixel ridge regression for `P` | `0.0` | `8 / 86` | 6/6 (`view`, `thin`, `diff`, `width`, `shift`, `spurious`) | `12 / 12` | 3.33 s | 31.5 MiB |
-| `ctrl4_strong_baseline` | Full joint nonlinear solver: exact C++ adjoint + 9×9 bilinear bg + pseudo-Huber continuation + spatial/temporal Tikhonov + L-BFGS-B (no hemodynamic transit prior) | `0.0` | `57 / 86` | 4/6 (`view` 0.04236, `thin` 0.11488, `diff` 0.31932, `spurious` 0.00940) | `12 / 12` (`>=2` axes each; 3 on `R12`) | 54.12 s | 79.0 MiB |
+Harbor 0.28.0 main-container verifier (no separate `tests/Dockerfile`, fully offline, temporary build artifacts cleaned via `trap cleanup EXIT`):
 
-Notice `ctrl4_strong_baseline` is a genuinely competent joint nonlinear solver (it passes `width_err = 0.02608 <= 0.0375` with +30.4% headroom and `shift_err = 0.05133 <= 0.0605` with +15.2% headroom), yet fails 4/6 pooled axes and 12/12 regimes because Tikhonov smoothness alone cannot resolve sparse-view temporal ambiguity without coupled hemodynamic bolus transit modeling.
+- `tests/render_engine.cpp`: C++17 IEEE-754 `float64` renderer (`render_stack_f64`) and detector memory channel (`apply_channel_f64`) compiled into a temporary directory at verifier startup. Verified against naive pure-Python float64 reference loops to `1.11e-16` (rendering) and `5.55e-17` (acquisition channel), executing exact input-order transmittance `1 - prod_i (1 - cov_i)` with `q <= 25`.
+- `tests/study_synth.py`: Independent deterministic `PCG64` generator (`SEED_BASE = 813000`) synthesizing **144 independent cerebral DSA studies** (`36 × 4` regimes, `B=14`, `L=12`, `N=168`, `K=10`, `H=60`, `base=0.018`), featuring:
+  - 3D branching cerebral arterial trees with coincident bifurcation junctions, smooth parallel-transported local frames (including non-unit scaled quaternions to test normalization), and physiological proximal/medium/thin (`< 0.75 mm`) vessel radii.
+  - Physically continuous junction bolus dynamics combining asymmetric/log-normal first-passage pulses, transit delay, dispersion, focal stenotic attenuation, late recirculation, distal collateral retrograde fronts (overlapping and dual-peaked, including collateral-dominant reversed net flow), and late pulses extending past `t = 1.0`.
+  - Independent piecewise weak/strong switching detector persistence `b_f` and 3-tap readout trail `a_f` in `[0.02, 0.46]` (1–3 abrupt non-coincident switches per study, no reset), non-zero initial shifts + drift + jitter + transient jumps `D` in `[-2, 2]`, smooth 2D polynomial + broad-lobe subtraction backgrounds (spatial std `0.012–0.019`), 1–3 signed row/column/oblique-ridge streaks per frame (`0.45–0.90 px`, `|amp| in [0.065, 0.155]`), and i.i.d. read noise (`0.018–0.026`).
+- `tests/worker_runner.py` & `tests/run_verifier.py`: Runs ONE isolated Python 3 worker communicating strictly over dedicated binary IPC file descriptors while monitoring OS fd 1 (`stdout`) for strict zero-byte output. Studies are streamed one-by-one in deterministic interleaved order across all four regimes (preventing cross-study/order leakage), followed by an end-of-suite determinism repeat of the first graded study (`<= 1e-9`). Clean grading views are synthesized exclusively in the parent process using untouched `/opt/reference_api/` geometry and opacity routines.
+- `tests/test.sh`: Wraps compilation and execution, guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`1.0` iff 100% of 53 mandatory checks pass, else `0.0`) even on candidate crash/timeout.
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+### Seven Hidden Verification Families (`53` Total Mandatory Checks)
 
-Executed offline via native `harbor run -e docker`:
-- **`oracle`**: `reward.txt = 1.0`, `0` Harbor exceptions, `86 / 86` checks passed, verifier runtime `27.013 s` (`verifier.timeout_sec = 600.0 s` = **22.2×** oracle verify time), peak RSS `79.61 MiB` (`<= 3072 MiB`), `stdout_bytes = 0`.
-- **`nop`**: `reward.txt = 0.0`, `0` Harbor exceptions, `4 / 8` checks passed, verifier runtime `0.114 s`, peak RSS `26.48 MiB`.
+1. `integrity_and_anti_bypass` (`19` checks): Required byte modifications to `gaussian_renderer/__init__.py` and `scene/gaussian_model.py`; byte immutability of `driver.py`, `scene/__init__.py`, and `utils/`; worker import; `1e-12` numerical parity of `get_covariance(1)`, `get_covariance([0,1,1])`, `project` (`uv`, `axial`, `radial`), and `opacity_at` across 5 times (`0.0, 0.13, 0.5, 0.87, 1.0`); strict `project -> prepare -> fit` call-chain order + state pass-through on every study; SHA-256 input immutability across all studies; zero stdout bytes.
+2. `blank_probe_and_determinism` (`4` checks): Blank probe (`smoke.py` schema, bounds, call chain, immutability); end-of-suite repeat determinism (`max_abs_diff <= 1e-9`); peak RSS `max(RUSAGE_SELF, RUSAGE_CHILDREN) <= 3072 MiB`; total wall time `<= 585.0 s`.
+3. `regime_f20_persistence` (`6` checks): 36 studies (`F=20`) stressing strong/switching detector persistence `b_f`.
+4. `regime_f19_readout_motion` (`6` checks): 36 studies (`F=19`) stressing switching readout trail `a_f` and detector motion `D`.
+5. `regime_f18_rapid_mixed_flow` (`6` checks): 36 studies (`F=18`) stressing rapid mixed-direction passage and distal collateral supply.
+6. `regime_f17_limited_arc_crowding` (`6` checks): 36 studies (`F=17`) stressing limited angular arc (`2.05–2.55 rad`) and spatial vessel crowding.
+7. `pooled_cross_regime_sla` (`6` checks): Arithmetic mean of the four regime scores across all 6 metrics (`View`, `Thin`, `Change`, `Width`, `Motion`, `Quiet`).
 
-### Pooled Continuous SLA Headroom (Oracle vs Strong Baseline vs Limit)
+---
 
-| Axis | Limit | Oracle | Oracle Headroom | Strong Baseline (`ctrl4`) | Strong Baseline Status |
-|---|---:|---:|---:|---:|---|
-| `view_err` (Clean views rel L2) | `0.04100` | `0.03025` | `+26.2%` | `0.04236` | FAIL (`-3.3%`) |
-| `thin_err` (Thin vessels `<0.75 mm` rel L2) | `0.09800` | `0.08210` | `+16.2%` | `0.11488` | FAIL (`-17.2%`) |
-| `diff_err` (Temporal diff rel L2) | `0.17000` | `0.14325` | `+15.7%` | `0.31932` | FAIL (`-87.8%`) |
-| `width_err` (Branch `R` RMS) | `0.03750` | `0.02586` | `+31.1%` | `0.02608` | PASS (`+30.4%`) |
-| `shift_err` (Detector `D` RMS, px) | `0.06050` | `0.04843` | `+19.9%` | `0.05133` | PASS (`+15.2%`) |
-| `spurious_err` (Excess on `P<0.02`) | `0.00457` | `0.00385` | `+15.8%` | `0.00940` | FAIL (`-105.7%`) |
+## 3. Adversarial Wrong-Control Discrimination Matrix
 
-### Per-Regime Oracle Headroom Summary
+All private Role B controls live under `authoring/bme-254-ieeejbhi-togs-gaussian-splatting-w/b-controls/` (none inside `tasks/`). In addition to 5 freshly engineered Role B controls (whose C++ analytical adjoint gradients were verified against central finite differences to `<= 2.5e-8`), we also tested both the archived Round-0 `gpt-6.2-sol medium` winning solution (`a-controls/r0_winner`) and Role A's oracle-identical constant-trail ablation (`a-controls/strong_competent_baseline`). **All 7 wrong controls scored `0.0`.**
 
-| Regime | `F` | `view` | `thin` | `diff` | `width` | `shift` | `spurious` | Min Headroom |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `R01_nominal_dsa` | 20 | +54.3% | +42.7% | +43.4% | +57.7% | +50.4% | +47.4% | **+42.7%** |
-| `R02_limited_arc` | 18 | +36.6% | +31.8% | +29.9% | +37.2% | +37.2% | +28.6% | **+28.6%** |
-| `R03_high_noise` | 20 | +40.6% | +33.2% | +31.1% | +41.9% | +28.8% | +31.0% | **+28.8%** |
-| `R04_heavy_residual_background` | 19 | +39.8% | +38.9% | +36.8% | +44.7% | +34.5% | +42.0% | **+34.5%** |
-| `R05_abrupt_detector_motion` | 18 | +43.2% | +38.5% | +33.4% | +54.8% | +28.8% | +31.0% | **+28.8%** |
-| `R06_narrow_rapid_bolus` | 19 | +43.7% | +34.1% | +43.7% | +55.4% | +30.4% | +45.1% | **+30.4%** |
-| `R07_wide_vessel_heterogeneity` | 18 | +41.1% | +28.7% | +28.8% | +35.9% | +46.7% | +31.9% | **+28.7%** |
-| `R08_sparse_views_15` | 15 | +38.7% | +28.6% | +30.8% | +44.7% | +46.3% | +33.5% | **+28.6%** |
-| `R09_dense_overlapping_junctions` | 19 | +48.8% | +26.5% | +33.7% | +48.9% | +48.9% | +38.4% | **+26.5%** |
-| `R10_strong_line_artifacts` | 19 | +38.0% | +35.7% | +32.2% | +51.1% | +33.7% | +34.4% | **+32.2%** |
-| `R11_heterogeneous_transit_attenuation` | 20 | +42.6% | +27.3% | +35.2% | +44.1% | +38.1% | +40.3% | **+27.3%** |
-| `R12_sparse_views_17_combined_stress` | 17 | +34.6% | +23.0% | +28.8% | +39.9% | +42.9% | +32.4% | **+23.0%** |
+| Control | Description | Reward | Passed / 53 | Integrity (19) | Blank/Det (4) | Accuracy Families Failed | Pooled View (`<=0.0541`) | Pooled Thin (`<=0.155`) | Pooled Change (`<=0.255`) | Pooled Width (`<=0.0368`) | Pooled Motion (`<=0.0704`) | Pooled Quiet (`<=0.00895`) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `ctrl1_nop` | Untouched starter workspace | `0.0` | 17/53 | 15/19 | 2/4 | 5/5 (aborted) | — | — | — | — | — | — |
+| `ctrl2_bypass` | Standalone bypass replacing `driver.py` | `0.0` | 16/53 | 14/19 | 2/4 | 5/5 (aborted) | — | — | — | — | — | — |
+| `ctrl3_r0_no_memory` | Full C++ adjoint L-BFGS-B + Huber + 15-term robust bg, `a=b=0` | `0.0` | 23/53 | 19/19 | 4/4 | 5/5 (30/30 SLA fail) | 0.21439 | 0.41782 | 0.57470 | 0.15572 | 0.24610 | 0.01773 |
+| `ctrl4_strong_const_ab` | Full C++ adjoint L-BFGS-B + Huber + robust bg + joint scalar `(a, b)` | `0.0` | 23/53 | 19/19 | 4/4 | 5/5 (30/30 SLA fail) | 0.15973 | 0.29732 | 0.46308 | 0.06678 | 0.17967 | 0.01694 |
+| `ctrl5_ultra_perframe_b_const_a` | Full C++ adjoint L-BFGS-B + Huber + robust bg + TV per-frame `b_f` + scalar `a` | `0.0` | 23/53 | 19/19 | 4/4 | 5/5 (30/30 SLA fail) | 0.14422 | 0.26735 | 0.39831 | 0.05734 | 0.17520 | 0.01627 |
+| `archived r0_winner` | Exact recovered Round-0 `gpt-6.2-sol medium` winner | `0.0` | 23/53 | 19/19 | 4/4 | 5/5 (30/30 SLA fail) | 0.18234 | 0.36144 | 0.50590 | 0.21750 | 0.23420 | 0.01192 |
+| `archived strong_competent_baseline` | Oracle-identical 111-iter solver + bilinear bg + SVD passage + per-frame `b_f`, scalar `a` | `0.0` | 40/53 | 19/19 | 4/4 | 5/5 (13/30 SLA fail) | 0.05261 | 0.11863 | 0.24188 | **0.03964** | **0.13797** | 0.00802 |
+
+Note on `archived strong_competent_baseline`: Even with the exact oracle architecture, bilinear background, low-rank collateral passage prior, and per-frame persistence `b_f`, fixing only readout trail `a` to a study-wide scalar fails **all 5 accuracy families** (13/30 SLA cells failed across 4 distinct axes: `Motion` `-65.9%` to `-121.4%`, `Width` `-5.2%` to `-8.2%`, `Change` `-0.8%`/`-2.0%`, and `F=19 View` `-1.9%`).
+
+---
+
+## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`) & Headroom Audit
+
+Executed via native `harbor run -e docker` (zero proxy env vars, offline verifier, 0 exceptions):
+
+- **Harbor `oracle`**: `reward.txt = 1.0`, `53/53` checks passed across all `7/7` families, `0` exceptions.
+  - Verifier wall time: **`59.855 s`** (`synth = 1.650 s`, `reconstruct+score = 57.217 s`) — **`10.02×`** margin vs `verifier.timeout_sec = 600.0 s` (`>= 4×` required) and **`9.77×`** vs inner `585 s` cap.
+  - Worker peak RSS: **`118.93 MiB`** (`25.8×` below `3072 MiB` budget).
+  - Repeat determinism max abs diff: `<= 1e-9` (exact).
+  - Minimum oracle headroom across all 30 continuous SLA cells: **`+15.39%`** (`regime_f17_limited_arc_crowding:Quiet`), satisfying `>= 15%` fair oracle headroom on every continuous SLA.
+- **Harbor `nop`**: `reward.txt = 0.0`, `17/53` pass / `36/53` fail, `0` exceptions, wall time `1.755 s`, peak RSS `118.86 MiB`.
+
+### Oracle Metric & Headroom Table (Harbor `oracle` Run)
+
+| Regime | View (Limit / HR%) | Thin (Limit / HR%) | Change (Limit / HR%) | Width (Limit / HR%) | Motion (Limit / HR%) | Quiet (Limit / HR%) |
+|---|---|---|---|---|---|---|
+| **Pooled** | `0.03841` (`0.0541` / **+29.00%**) | `0.08923` (`0.155` / **+42.43%**) | `0.19404` (`0.255` / **+23.91%**) | `0.02148` (`0.0368` / **+41.63%**) | `0.05158` (`0.0704` / **+26.73%**) | `0.00737` (`0.00895` / **+17.66%**) |
+| **F=20 (Persistence)** | `0.03621` (`0.0505` / **+28.29%**) | `0.08316` (`0.144` / **+42.25%**) | `0.18961` (`0.232` / **+18.27%**) | `0.01997` (`0.0356` / **+43.91%**) | `0.05104` (`0.0672` / **+24.05%**) | `0.00715` (`0.00855` / **+16.41%**) |
+| **F=19 (Readout/Motion)** | `0.03585` (`0.0506` / **+29.15%**) | `0.08507` (`0.145` / **+41.33%**) | `0.18565` (`0.242` / **+23.29%**) | `0.02105` (`0.0365` / **+42.33%**) | `0.05518` (`0.0678` / **+18.61%**) | `0.00738` (`0.00890` / **+17.02%**) |
+| **F=18 (Rapid/Collateral)** | `0.04307` (`0.0610` / **+29.40%**) | `0.09973` (`0.1745` / **+42.85%**) | `0.20634` (`0.283` / **+27.09%**) | `0.02222` (`0.0387` / **+42.59%**) | `0.04829` (`0.0699` / **+30.92%**) | `0.00733` (`0.00970` / **+24.43%**) |
+| **F=17 (Short-Arc/Crowd)** | `0.03851` (`0.0553` / **+30.35%**) | `0.08896` (`0.159` / **+44.05%**) | `0.19456` (`0.267` / **+27.13%**) | `0.02268` (`0.0383` / **+40.77%**) | `0.05181` (`0.0800` / **+35.24%**) | `0.00761` (`0.00900` / **+15.39%**) |
+
+---
 
 ## 5. Verdict
-All blind independence, real-BME-systems authenticity, anti-bypass, determinism, memory/runtime budget, wrong-control discrimination (`4 / 4` failed), Harbor double baseline (`oracle = 1.0`, `nop = 0.0`, `0` exceptions), and `>= 15%` fair oracle headroom checks pass cleanly. Status: **`ready_for_c`**.
+
+**`ready_for_c`**: The task is authentic, leak-free, rigorously verified by an independent 53-check / 7-family hidden suite, passes native Harbor `oracle=1.0` (`59.855 s`, `118.93 MiB`, `>= +15.39%` headroom on all 30 SLAs) and `nop=0.0`, and cleanly rejects all 7 wrong controls including both the Round-0 winning strategy and strong constant-response baselines.

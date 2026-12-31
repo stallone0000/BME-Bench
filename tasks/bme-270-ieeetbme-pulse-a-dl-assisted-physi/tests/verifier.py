@@ -23,11 +23,11 @@ MODELS_PREFIX_SHA256 = "e56bccbb7eb24910c9caf70ddb9056b49fdb3546056b63f426a64587
 MODELS_PREFIX_LEN = 1178
 
 CONTRACT_LIMITS = {
-    "temporal": (0.197, 0.2395),
-    "spatial": (0.188, 0.231),
-    "slope": (0.479, 0.554),
-    "activation": (0.978, 1.253),
-    "forward": (0.0263, 0.0359),
+    "temporal": (0.105, 0.145),
+    "spatial": (0.087, 0.116),
+    "slope": (0.234, 0.294),
+    "activation": (0.414, 0.548),
+    "forward": (0.0151, 0.0189),
 }
 
 MAX_MEMORY_MIB = 3072.0

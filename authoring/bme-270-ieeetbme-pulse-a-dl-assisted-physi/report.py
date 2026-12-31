@@ -1,95 +1,126 @@
 from summary import *
-seed=1136320579
-labels=['Temporal RE','Spatial map distance','Slope RE','Activation MAE (ms)','Forward RE']
-regnames=['Mixed timing','Low SNR','Burst clusters','Drift','Conductor mismatch','Regional delays','Gain dispersion','Time compression','Focal slowing','Phase curvature','Shape variation','Combined stress']
-oracle=['final1','final2','hold1','hold2']
-controls=['nop','standalone_bypass','decoupled_or_static','strong_competent_baseline']
-bench=read(controls[-1])
-def exceeds(rec):
-    return [[j for j,(v,c) in enumerate(zip(row,limits[1])) if v>c] for row in rec['regimes']]
-def pack(v):
-    return ' / '.join(f'{x:.6f}' for x in v)
-hits=exceeds(bench)
-count=sum(len(row)>=2 for row in hits)
-seed_spec=json.loads((d/'seed_spec.json').read_text())
-assert count>=4
-for name in oracle:
-    assert all(15 <= x <= 24 for row in margins(read(name)) for x in row)
-assert read('final1')==read('final2') and read('hold1')==read('hold2')
-assert all(read(name)['reward']==1. for name in oracle)
-def runtime(name):
-    start,end=map(float,(d/(name+'.log.time')).read_text().split())
-    peak=int((d/(name+'.log')).read_text().splitlines()[-1])
-    return end-start,peak/2**20
-for name in controls:
-    assert (d/(name+'.log')).read_text().splitlines()[-2]=='0.0'
-for name in oracle:
-    seconds,mem=runtime(name)
-    assert seconds <=120 and mem<3072
-with (d/'A-REPORT.md').open('w') as f:
-    def emit(*args):print(*args,file=f)
-    emit('''# Role A verification record
+from independent import seed
+from io import StringIO
+from contextlib import redirect_stdout
+import math
 
-## Study design
+runs=['dev1','dev2','fresh1','fresh2']
+controls=['nop','standalone_bypass','decoupled_or_static','global_laplacian','strong_competent_baseline']
+out=StringIO()
 
-The task is repeat-beat inverse electrocardiography at 1 kHz. Each regime has ten whole beats with 192 body leads and 490 epicardial nodes. The verifier uses 17 experimental canine pacing traces, the aligned sock geometry and eight boundary-element operators from the pinned repository. The image contains no hidden input files. On each call the solver receives the historical beat, nominal matrix, coordinates and current measurement only.
+def scores(r,lock):
+    return [r['sla'][key][lock] for key in limits]
 
-The target is a new phantom, generated from the measured beat with heterogeneous conduction delay, localized slowing, time-varying distortion and amplitude and shape changes. The simulated torso contribution of lung conductivity varies during the beat. The measured channels then receive independent noise, drift and intermittent bursts. The reference and target share the same site. Generalization here tests independent follow-up draws from the same preparation library, not unseen patients.
+def timing(name):
+    lines=(d/'repair'/name/'run.log').read_text().strip().splitlines()
+    start,stop=map(float,lines[-2].split())
+    return stop-start, int(lines[-1])/2**20
 
-## Execution path
+def margins(r):
+    return [v[lock+'_headroom_pct'] for v in r['sla'].values() for lock in ('pooled','worst')]
 
-The private proof.py verifies AST equality of DFBlock, normalize_by_axis and denormalize after dropping docstrings. The inference loop is adapted from test_model. Three real analytical solves per beat mean 360 solves per verification. The first two produce the only contemporaneous input to the prior. The third reconciles it with conditioned measurements. The driver and fixed module prefixes are checked against independent SHA-256 digests. A separate process holds ground truth, forces the fixed driver and evaluates its numeric arrays. This is an integration check, not a security sandbox.
+def vector(values):
+    return ' / '.join(f'{v:.6f}' if math.isfinite(v) else '∞' for v in values)
 
-The network weights are absent upstream. The open prior extension replaces the original neural core with a deterministic empirical waveform model. The oracle fits slow offsets from quiet ends, suppresses outliers using the lead subspace, then estimates global dilation and spatially smooth delay, gain and curvature in observable modes. It uses coarse and fine nonlinear optimization with analytic gradients. The prior is learned from the supplied recording and current measurements, without access to the hidden deformation fields. Linear interpolation and a smooth central timing basis differ from the phantom's cubic resampling and compact parabolic distortion. The final forward loss is evaluated against the clean time-varying simulation.
+def misses(r):
+    return {name:[key for key,(_,w) in limits.items() if f['mean_metrics'][key]>w]
+            for name,f in r['families'].items() if name.startswith('R')}
 
-Under-regularization amplifies measurement artifacts and steepens derivatives. Over-smoothing blurs activation, and copying the historical beat misses the new front. The voltage, spatial map, temporal slope, activation and torso tests respond differently to these errors. The bounds on voltage and reference are simulator invariants only.
+def equality(first,second):
+    a,b=read(first),read(second)
+    assert a['sla']==b['sla'] and a['families']==b['families']
+    assert [c['metrics'] for c in a['cases'] if 'metrics' in c]==[c['metrics'] for c in b['cases'] if 'metrics' in c]
 
-## Calibration and independent verification
+for name in runs+controls:
+    r=read(name)
+    assert r['reward']==float(name in runs)
+    assert r['counts']['total']==139
+    for key,(p,w) in limits.items():
+        assert r['sla'][key]['pooled_limit']==p and r['sla'][key]['worst_limit']==w
+    if name in runs:
+        assert r['counts']['pass']==139
+        assert timing(name)[0]<=120 and timing(name)[1]<3072
+        assert 15<=min(margins(r)) and max(margins(r))<=24
+equality('dev1','dev2')
+equality('fresh1','fresh2')
+primary=read(controls[-1])
+failed=sum(len(keys)>=2 for keys in misses(primary).values())
+assert failed>=4
+assert all(c['passed'] for c in primary['cases'][:129])
 
-An initial six-record pilot per regime passed on seed 7310983 but its smallest margin was 7.8%. Ten records per regime were adopted to stabilize the estimates. This seed became calibration data. A subsequent check on 3946372 exposed a large sensor residual in the mixed regime. Spatial CC loss was 0.03036 against 0.027. That draw also moved to calibration. The final pipeline adjusts clipping for leverage and increases robust iterations. On that calibration draw the mixed regime’s mean temporal error fell from 0.22511 to 0.20296, and forward error fell from 0.03493 to 0.02842. Both comparisons use unchanged error definitions. The final spatial score uses the upstream normalized map distance to measure errors in Euclidean units, avoiding quadratic sensitivity to a small number of distorted frames. The 120-record development seed is 1452801. The final independent seed is''',seed,'''(first 32 bits of SHA-256 of followup-unseen-v3). Each draw uses a separate generator per regime and record. In both suites the two runs were identical at full reported precision, including all 60 regime values. Headroom is 100 times (limit − measured) divided by limit. Worst denotes the largest regime mean, separately by loss. Rounding is for display only.
+with redirect_stdout(out):
+    print('''# Role A repair verification
 
-| Loss | Lock | Ceiling | Dev | Margin | Independent | Margin |
+## System and source checks
+
+Each record pairs a historical 490-node epicardial sock recording with noisy, simultaneous 192-lead torso voltages. The verifier uses 17 experimental canine beats and eight precomputed boundary-element operators across four geometries. The repeat beat and clean torso signal are hidden. Signal and conductor changes, colored noise, drift, common mode, spikes, bursts and unflagged electrode failures overlap. Generalization here concerns phantom draws from this preparation library. No clinical validity is inferred.
+
+A separate extraction from a read-only mount of the pinned source repository reproduced all 26 numeric inputs within 1e−12 relative and absolute tolerances. The private proof.py compares the ASTs of DFBlock, normalize_by_axis and denormalize with the pinned upstream files after removal of docstrings. The starter engine and both immutable prefixes pass their original hash checks. Runtime instrumentation observes one conditioning call, three analytical updates, one normalization, one denormalization, one forward and one restoration per reconstruction. That gives 360 upstream fidelity updates on the 120 scored beats, excluding probes. The first two determine the only measurement available to the prior. The third reconciles the estimated waveform with conditioned sensor data. Neural weights are absent from the source distribution. The replacement prior uses the supplied recording and deterministic estimation on the current beat.
+
+## Repair
+
+* A zero affine span returns a finite zero array before inversion. Both endpoint lengths produce exact zero fields in the zero-record probes.
+* Spatial median subtraction precedes quiet-end medians at their actual clock centers. A fitted common component absorbs residual reference offsets. Curvature-based lead precision, leverage-adjusted clipping and persistent residual weights limit channel failures. A cosine-domain second-difference penalty smooths weak modes more strongly. The corrected signal is centered with exact quiet ends.
+* In observable modes the prior inverts the response of both analytical steps. A coarse shift and dilation grid fits the optimal gain at each candidate. Two stages of gradient-based refinement estimate regional delays and gains under an inverse covariance penalty and a smooth nonlinear clock. The residual slope term reduces bias from slowly varying morphology. Cubic resampling and a temporally smoothed graph-regularized residual update recover waveform detail. The only cache holds fixed geometry factors keyed by the full coordinate bytes.
+
+The per-sample common-mode regression, nonzero-low zero-span probe and spectral round trip are in regression.py. The largest conditioning change from an added common waveform was below 3e−14 mV over five probes. Both starter and repaired smoke checks passed.
+
+## Calibration and independent checks
+
+The initial repair passed all 139 original checks while leaving 42–56% headroom. Inspection of high-leverage loose leads motivated the additional curvature precision estimate. This lowered the original development worst forward loss from 0.02076 to 0.01591. The first independent pilot (1852270983) passed all checks but left 31.1% worst-slope headroom. It became calibration data. Emphasizing residual derivatives and broad spatial modes reduced development slope loss from 0.240 to 0.189 and activation error from 0.436 to 0.334 ms. The limits were tightened to reflect the stronger solver. Runs before final calibration are recorded separately.
+
+''')
+    print(f'The production generator starts at 731000 and the independent draw starts at {seed}. Each adds 100 times the zero-based regime index plus the record index. Only the seed changes in the temporary container copy. All 12 regimes retain ten beats each. The published ceilings and the verifier constants agree. Fixture code, historical arrays, loss formulas, aggregation and all hard checks are unchanged. Each ceiling is stricter than the one reviewed by Role B.')
+    print('''
+Headroom is 100 × (1 − observed / ceiling). Worst means the largest of the twelve regime means for each loss. Acceptance uses unrounded scores. Every per-record metric, regime mean and aggregate agreed exactly across two consecutive runs of each suite.
+
+| Loss | Comparison | Ceiling | Development | Margin | Independent | Margin |
 |---|---|---:|---:|---:|---:|---:|''')
-    x,y=read('final1'),read('hold1')
-    for i,label in enumerate(labels):
-        for j,k in enumerate(('pooled','worst')):
-            emit(f'| {label} | {k} | {limits[j][i]} | {x[k][i]:.7f} | {margins(x)[j][i]:.2f}% | {y[k][i]:.7f} | {margins(y)[j][i]:.2f}% |')
-    emit('''
-All 120 of 120 records in each run passed schema, finite-value, 100 mV absolute ceiling and 1e−8 mV reference checks. The two suites passed 60 of 60 regime inequalities and five of five pooled inequalities each. Structural and discrete checks have no percentage cushion.
+    for key in limits:
+        for lock in ('pooled','worst'):
+            x,y=[read(n)['sla'][key] for n in ('dev1','fresh1')]
+            print(f"| {key} | {lock} | {x[lock+'_limit']} | {x[lock]:.7f} | {x[lock+'_headroom_pct']:.2f}% | {y[lock]:.7f} | {y[lock+'_headroom_pct']:.2f}% |")
+    print('''
+Each run passed all four integration checks, five invariant checks, 120 voltage and shape checks and ten numerical comparisons. Discrete checks have no percentage margin. Voltage limits are 100 mV absolute and 1e−8 mV absolute column mean. Both process-order and interface-isolation probes reported zero difference. Wall time covers the complete test.sh invocation. Cgroup peak includes verifier data and the worker.
 
-| Run | Reward | Docker wall seconds | Cgroup peak MiB | 600 s multiple |
-|---|---:|---:|---:|---:|''')
-    for name in oracle:
-        seconds,mem=runtime(name)
-        emit(f'| {name} | 1.0 | {seconds:.2f} | {mem:.1f} | {600/seconds:.2f}× |')
-    emit('''
-## Controls
+| Run | Passed | Reward | Wall s | Worker peak MiB | Cgroup peak MiB | 600 s multiple |
+|---|---:|---:|---:|---:|---:|---:|''')
+    for name in runs+controls:
+        r=read(name)
+        sec,mem=timing(name)
+        print(f"| {name} | {r['counts']['pass']}/139 | {r['reward']} | {sec:.2f} | {r['peak_rss_mib']:.1f} | {mem:.1f} | {600/sec:.2f}× |")
+    print('''
+## Control discrimination
 
-All controls ran in clean copies of the development image with the production verifier. Values are ordered as temporal, spatial, slope, activation and forward. Regime counts use the separate worst-regime ceilings.
+Vectors are temporal relative error, spatial distance, slope error, activation MAE in ms and forward error. A failed validity check makes metrics infinite under the supplied verifier. The last column counts regime means beyond two or more separate worst limits, restricted to valid reconstructions.
 
-| Control | Reward | Pooled losses or first failure | Regimes over any ceiling | Over at least two |
-|---|---:|---|---:|---:|''')
+| Candidate | Pooled | Worst | Regimes |
+|---|---|---|---:|''')
     for name in controls:
         r=read(name)
-        if r:
-            bad=exceeds(r)
-            detail=pack(r['pooled'])
-            n1=sum(bool(v) for v in bad)
-            n2=sum(len(v)>=2 for v in bad)
-        else:
-            detail=next(line for line in (d/(name+'.log')).read_text().splitlines() if line.startswith('ValueError'))
-            n1=n2='—'
-        emit(f'| {name} | 0.0 | {detail} | {n1} | {n2} |')
-    emit('''
-The starter passes its intermediate estimate unchanged. The standalone program applies independent regularized inversion about the historical beat. It runs the smoke test successfully, then fails the fixed-driver check. The static prior and strong control use the same robust signal conditioning as the oracle. The strongest control adds three-start robust global registration followed by five scales of joint Gauss-Newton delay and amplitude fitting with spatial covariance, regularization and step selection. Its code exploits the known operator and reference. It has no access to labels.
+        count=sum(len(keys)>=2 for keys in misses(r).values()) if all(map(math.isfinite,scores(r,'pooled'))) else 'invalid'
+        print(f"| {name} | {vector(scores(r,'pooled'))} | {vector(scores(r,'worst'))} | {count} |")
+    print('''
+The untouched workspace serves as nop. The standalone implementation uses a reference-centered ridge inverse with temporal smoothing and triggers the fixed engine and pipeline checks. The static prior uses the repaired conditioning and all fixed analytical steps with an unregistered historical beat. The extra global alignment control replays Role B’s cubic shift, dilation and gain search with robust projection and a graph Laplacian correction. Its geometry and operator cache keys use complete array bytes.
 
-| Regime | Strong control means | Failed worst ceilings |
+The primary strong control uses the same repaired conditioning, multistart robust nonlinear global registration, and spatially correlated delay and gain estimation by multiscale Gauss–Newton with line search. It passes all structural, edge, budget and validity checks. Below are its mean losses and the separate worst limits it misses.
+
+| Regime | Strong baseline | Missed limits |
 |---|---|---|''')
-    for k,row in enumerate(bench['regimes']):
-        emit(f"| {k+1}. {regnames[k]} | {pack(row)} | {', '.join(labels[i] for i in hits[k]) or 'none'} |")
-    emit('''
+    for name,keys in misses(primary).items():
+        v=primary['families'][name]['mean_metrics']
+        print(f"| {name} | {vector(v.values())} | {', '.join(keys) or 'none'} |")
+    print('''
 ## Reproduction
 
-Build environment with the tag `bmebench-a-bme-270-ieeetbme-pulse-a-dl-assisted-physi:dev`. Run the private run.sh with mode oracle and a log stem for the production verifier or additionally supply the independent seed to invoke the same evaluator on new draws. Use a control name as mode for negative tests. Log files record the complete score vectors and cgroup memory peak. Timing includes container setup, installation and teardown. The independent runs call evaluate(seed) in grade.py using independent.py, with the same scoring and fixed-code checks as the production shell. The harness uses two allocated CPUs, no network, no GPU and a hard 3 GiB memory cap. BLAS libraries use one numerical thread internally to avoid small-matrix contention. Harbor parsed the task and the project anonymity scan passed. See PUBLIC-HANDOFF.md for the public file manifest. No frontier agent trial was performed in this role.''')
-status=dict(status='ready_for_b',task_id=d.name,subdomain='T06_CPS',stack='physics-robotics',gpu_required=False,repo_url=seed_spec['repo_url'],commit_sha=seed_spec['head_sha'],real_system_mechanisms=['Boundary-element torso transport with time-varying lung contribution','Robust multilead conditioning','Split analytical ECG inversion and empirical spatiotemporal prior','Epicardial activation and clean forward validation'],wrong_controls_failed=4,strong_baseline_failed_regimes=count)
+Run rerun.sh in the authoring directory on the shared ARM64 host. It builds the authorized tag, runs isolated CPU containers with networking disabled, two CPUs, four thread settings of two, a 3 GiB memory cap and automatic removal, then checks the manifest and removes the dev image. Each result and full score table is retained under repair/<run>/results.json with reward.txt and run.log. The verifier runs in the main container. No frontier-agent solve trial was run.''')
+(d/'A-REPORT.md').write_text(out.getvalue())
+s=json.loads((d/'seed_spec.json').read_text())
+status=dict(status='ready_for_b',task_id=d.name,subdomain=s['subdomain'],stack=s['stack'],gpu_required=False,
+            repo_url=s['repo_url'],commit_sha=s['head_sha'],
+            real_system_mechanisms=['Boundary-element torso transport with time-varying conductor mismatch',
+                'Robust common-mode and multilead correction','Split analytical ECG inversion and regional repeat-beat registration',
+                'Graph-regularized morphology correction','Activation and clean forward evaluation'],
+            wrong_controls_failed=len(controls),strong_baseline_failed_regimes=failed)
 (d/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')
+print(status)

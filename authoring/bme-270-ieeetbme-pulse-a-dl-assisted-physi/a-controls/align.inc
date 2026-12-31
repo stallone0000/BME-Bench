@@ -1,4 +1,6 @@
     def restore(self, u, span, low, A, reference, points):
+        if span == 0.0:
+            return np.zeros_like(u)
         # Fit a global time scale, lag and voltage gain in torso space.
         from scipy.spatial.distance import cdist
         from scipy.optimize import least_squares

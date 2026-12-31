@@ -1,0 +1,21 @@
+import ast
+routes=ast.literal_eval(open("alt/phantom.py").read().split('ROUTES = ')[1].split('def rms')[0])
+def data(name):return [[float(j) for j in l.split()[2:]] for l in open(name) if l.startswith('route')]
+for i,(r,o,b) in enumerate(zip(routes,data('smooth0'),data('lagbase'))):
+ c,fs,k,l,d,n,v,*_=r
+ norm=n*n*80/fs+v*v
+ print(i,*[round(x[2]**2/norm,3) for x in (o,b)],*[round(x[2]**2/(n*n*80/fs),3) for x in (o,b)])
+print('normalized')
+for i,(r,o,b,a) in enumerate(zip(routes,data('smooth0'),data('lagbase'),data('smooth1'))):
+ c,fs,k,l,d,n,v,*_=r
+ norm=n*n*80/fs*c/(c-l-d)
+ print(i,*[round(x[2]**2/norm,3) for x in (o,a,b)])
+for name in ('alt0','altbase'):
+ ratios=[x[2]*(r[0]-r[3]-r[4])/r[0]/(r[5]**2*80/r[1]) for x,r in zip(data(name),routes)]
+ if ratios:print(name,sum(ratios)/len(ratios),max(ratios),ratios)
+for name in ('alt0','altbase'):
+ for r,x in zip(routes,data(name)):
+  c,fs,k,l,d,n,v,*_=r
+  norm=(n*n*80/fs)**.5*(n*n*80/fs+v*v)**.5
+  print(round(x[2]/norm,3),round(x[2]*(c-l-d)/c/norm,3), round(x[5]*(c-l)/d,4))
+ print()

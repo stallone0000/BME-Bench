@@ -96,30 +96,43 @@ def merge_anchored_rank4(U_mem, U_cur, sig2, adapt_rate=0.72):
     return s_hat[:, None] * Q_comb
 
 
-def estimate_a_passband(X, v, sig2, f_pk):
+def estimate_a_passband(X, v, a_hat, U_use, sig2, f_pk):
     """
-    Estimate a from narrowband pulse bins around f_pk (and 2*f_pk) using clean waveform y = X v!
-    In those bins, E[Re(X_f^H y_f)] = |p_f|^2 a + n_pb * win_norm * (sig2 * v), with minimal L/M bias!
+    Exact interference-subtracted & noise-debiased passband estimator of a!
+    Uses GLS separation M = (B^T Sigma^{-1} B)^{-1} B^T Sigma^{-1} for B = [a_hat, U_use]
+    to strip 100% of L and M from X before projecting onto y_f = (X v)_f in the pulse passband!
     """
     T = X.shape[0]
     win = np.hanning(T)
     win_norm = float(np.sum(win * win))
-    Xf = np.fft.rfft(X * win[:, None], axis=0)
-    yf = np.fft.rfft((X @ v) * win)
     freqs = np.fft.rfftfreq(T, d=1.0 / FS)
-
-    pb = (np.abs(freqs - f_pk) <= 0.22) | (np.abs(freqs - 2.0 * f_pk) <= 0.22)
+    pb = (np.abs(freqs - f_pk) <= 0.25) | (np.abs(freqs - 2.0 * f_pk) <= 0.25)
     n_pb = int(np.sum(pb))
     if n_pb == 0:
         return None
+
+    # Strip L and M from X using GLS left-inverse W_U of U_use orthogonal to a_hat!
+    if U_use.shape[1] > 0:
+        B = np.column_stack([a_hat, U_use])  # (30, 1 + k)
+        inv_s2 = 1.0 / np.maximum(sig2, 1e-8)
+        BtSinv = B.T * inv_s2[None, :]
+        G = BtSinv @ B + 1e-8 * np.eye(B.shape[1])
+        M_gls = np.linalg.solve(G, BtSinv)  # (1+k, 30)
+        W_U = M_gls[1:].T  # (30, k), satisfies W_U^T a_hat = 0, W_U^T U_use = I
+        # P_strip = I - U_use W_U^T strips U_use completely while leaving a_hat untouched!
+        S_U_est = X @ W_U
+        X_clean = X - S_U_est @ U_use.T
+        # Exact noise cross-covariance Cov(E_clean, E v) = (I - U_use W_U^T) (sig2 * v)
+        sv = sig2 * v
+        noise_cov = sv - U_use @ (W_U.T @ sv)
+    else:
+        X_clean = X
+        noise_cov = sig2 * v
+
+    Xf = np.fft.rfft(X_clean * win[:, None], axis=0)
+    yf = np.fft.rfft((X @ v) * win)
     cross = np.real(Xf[pb].conj().T @ yf[pb])
-    # Exact noise bias in passband: each bin k has E[E_f[k]^H (E_f[k] v)] = win_norm * (sig2 * v)
-    # Wait: for rfft with real signals, variance per non-DC/Nyquist bin is 0.5*win_norm for real + 0.5*win_norm for imag = win_norm!
-    # Wait: let's double-check: sum(|rfft(e*w)|^2) * 2 / T = sum((e*w)^2) => E[|rfft(e*w)[k]|^2] = 0.5 * T * (sum(w^2)/T) = 0.5 * win_norm?
-    # Let's compute exact E[|rfft(e*w)[k]|^2]: rfft(x)[k] = sum_n x[n] exp(-2pi i k n/T).
-    # Variance of sum_n w[n] e[n] cos(...) is sum_n w[n]^2 cos^2(...) = 0.5 * win_norm; plus sin^2 = 0.5 * win_norm => total = win_norm!
-    # Exact!
-    a_raw = (cross - n_pb * win_norm * (sig2 * v)).reshape(10, 3)
+    a_raw = (cross - n_pb * win_norm * noise_cov).reshape(10, 3)
     if np.mean(a_raw[:8, 1]) < 0:
         a_raw = -a_raw
     a_raw[8:] = 0.0
@@ -153,7 +166,7 @@ def refine_clip_notch(X, sig2, a_init, U_mem=None):
             iv = a_hat / sig2
             v = iv / float(np.dot(a_hat, iv))
 
-        a_cand = estimate_a_passband(X, v, sig2, f_pk)
+        a_cand = estimate_a_passband(X, v, a_hat, U_use, sig2, f_pk)
         if a_cand is not None:
             if U_mem is None or np.linalg.norm(a_cand - a_init) / (np.linalg.norm(a_init) + 1e-8) < 0.40:
                 a_hat = a_cand

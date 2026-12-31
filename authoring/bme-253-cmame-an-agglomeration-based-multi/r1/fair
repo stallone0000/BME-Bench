@@ -1,0 +1,21 @@
+For clarity, let b denote the right side of the balance equation, D the diagonal of A, and L the maximum absolute row sum of A divided rowwise by its diagonal. The preconditioner starts from zero. For j=1,3,5 in order, apply
+
+    x ← x + D⁻¹ (b − A x) / [L (0.55 + 0.45 cos(j π/6))]
+
+using the incoming residual as b. Add P (Pᵀ A P)⁻¹ Pᵀ (b − A x) and apply the same three sweeps in reverse. PCG uses one Frobenius inner product over the whole batch per scalar product. The coarse matrix must admit Cholesky factorization. Insulation also requires absolute summed imbalance |sum_i (M u_next − b)_i| ≤ 1e-5 over all nodal degrees of freedom per shot at each step, with b here the physical right side. These are numerical checks on the verifier's replay.
+
+## Binary acceptance
+
+Let e be the predicted impulse minus the true impulse, in cell order. RMS is the square root of the arithmetic mean of squares on the specified cells, or zero on an empty set. Full-sheet RMS includes all n² cells.
+
+* **Core** is RMS(e) on cells with true impulse at least 0.22.
+* **Spill** is RMS(e) on cells with true impulse strictly below 0.035.
+* **Loss** measures the missed change on a partially failed shot. For each quartet let m be the cellwise arithmetic mean of e over its three intact shots. Compute full-sheet RMS(e_failed − m) once per quartet.
+* **Intact** penalizes spurious changes while allowing genuine small fluctuations. Compute full-sheet RMS(e − m) separately for each of those three intact shots.
+* **Late** is full-sheet RMS of the difference between predicted and true unblurred cell means at time 7 dt.
+* **Charge** measures regional dose imbalance. Partition the sheet into 16 nonoverlapping 4 by 4 cell squares aligned at the origin. Sum e within each square, add the absolute values of the 16 sums and divide by the positive sum of all true cell impulses for the shot.
+
+Within a regime, average Core, Spill, Late and Charge over all B shots, Loss over B/4 quartets and Intact over 3B/4 intact shots. The verifier uses the actual failure assignment for both contrast metrics. The pooled value is the unweighted arithmetic mean of the eight regime values. Both the pooled value and every individual regime value must be at most the corresponding limits below, compared without rounding.
+
+| Metric | Pooled | Each regime |
+|---|---:|---:|

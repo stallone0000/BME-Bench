@@ -1,0 +1,582 @@
+{
+  "counts": {
+    "total": 20,
+    "pass": 17,
+    "fail": 3
+  },
+  "families": {
+    "contract_and_integrity": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "baseline_calibration_regimes": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "conductivity_and_gain_shift": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2
+    },
+    "contact_transient_adversarial": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "width_distribution_shift": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "rotated_lattice_and_montage_dropout": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "high_noise_heteroscedastic_stress": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "invariants_and_resources": {
+      "total": 4,
+      "pass": 3,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "static_EEG_forward_model.py",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": {
+        "message": "ok"
+      }
+    },
+    {
+      "name": "static_unet.py",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": {
+        "message": "ok"
+      }
+    },
+    {
+      "name": "isolated_import_and_worker",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": {
+        "returncode": 0,
+        "import_ok": true,
+        "import_error": ""
+      }
+    },
+    {
+      "name": "two_stage_pipeline_and_anti_bypass",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": {
+        "failures": []
+      }
+    },
+    {
+      "name": "A1_h0_balanced",
+      "family": "baseline_calibration_regimes",
+      "passed": true,
+      "detail": {
+        "band": "A",
+        "head": 0,
+        "M": 61,
+        "lam": 0.35,
+        "metrics": {
+          "current": 0.22997907537230636,
+          "direction": 0.03152485881246905,
+          "transport": 1.978412744570282,
+          "peak": 0.2756920533522086,
+          "field": 0.05007309808514273
+        },
+        "limits": {
+          "current": 0.25,
+          "direction": 0.043,
+          "transport": 2.06,
+          "peak": 0.306,
+          "field": 0.063
+        },
+        "headroom_pct": {
+          "current": 8.01,
+          "direction": 26.69,
+          "transport": 3.96,
+          "peak": 9.9,
+          "field": 20.52
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [],
+        "wall_sec": 14.0178
+      }
+    },
+    {
+      "name": "A2_h1_balanced",
+      "family": "baseline_calibration_regimes",
+      "passed": true,
+      "detail": {
+        "band": "A",
+        "head": 1,
+        "M": 59,
+        "lam": 0.68,
+        "metrics": {
+          "current": 0.1855447208461524,
+          "direction": 0.02846843209698083,
+          "transport": 1.3804015468253528,
+          "peak": 0.2519828362369589,
+          "field": 0.043283428239194184
+        },
+        "limits": {
+          "current": 0.25,
+          "direction": 0.043,
+          "transport": 2.06,
+          "peak": 0.306,
+          "field": 0.063
+        },
+        "headroom_pct": {
+          "current": 25.78,
+          "direction": 33.79,
+          "transport": 32.99,
+          "peak": 17.65,
+          "field": 31.3
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [],
+        "wall_sec": 12.0222
+      }
+    },
+    {
+      "name": "A3_h0_high_cond_gain",
+      "family": "conductivity_and_gain_shift",
+      "passed": false,
+      "detail": {
+        "band": "A",
+        "head": 0,
+        "M": 58,
+        "lam": 0.92,
+        "metrics": {
+          "current": 0.25849500335973463,
+          "direction": 0.0276457641502514,
+          "transport": 1.8823149648243425,
+          "peak": 0.3600867770022065,
+          "field": 0.0509448764061375
+        },
+        "limits": {
+          "current": 0.25,
+          "direction": 0.043,
+          "transport": 2.06,
+          "peak": 0.306,
+          "field": 0.063
+        },
+        "headroom_pct": {
+          "current": -3.4,
+          "direction": 35.71,
+          "transport": 8.63,
+          "peak": -17.68,
+          "field": 19.14
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [
+          "current=0.258495 > 0.25",
+          "peak=0.360087 > 0.306"
+        ],
+        "wall_sec": 15.1832
+      }
+    },
+    {
+      "name": "A4_h1_extreme_cond_gain",
+      "family": "conductivity_and_gain_shift",
+      "passed": false,
+      "detail": {
+        "band": "A",
+        "head": 1,
+        "M": 56,
+        "lam": 0.96,
+        "metrics": {
+          "current": 0.23011445480432083,
+          "direction": 0.030783975930253456,
+          "transport": 1.61210874417799,
+          "peak": 0.3306786851607238,
+          "field": 0.05308345431711118
+        },
+        "limits": {
+          "current": 0.25,
+          "direction": 0.043,
+          "transport": 2.06,
+          "peak": 0.306,
+          "field": 0.063
+        },
+        "headroom_pct": {
+          "current": 7.95,
+          "direction": 28.41,
+          "transport": 21.74,
+          "peak": -8.06,
+          "field": 15.74
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [
+          "peak=0.330679 > 0.306"
+        ],
+        "wall_sec": 16.2844
+      }
+    },
+    {
+      "name": "B1_h0_severe_cond_gain",
+      "family": "conductivity_and_gain_shift",
+      "passed": true,
+      "detail": {
+        "band": "B",
+        "head": 0,
+        "M": 54,
+        "lam": 0.98,
+        "metrics": {
+          "current": 0.2788261690861741,
+          "direction": 0.038407814972711084,
+          "transport": 2.2099118938608413,
+          "peak": 0.3334935278051016,
+          "field": 0.06666883100346271
+        },
+        "limits": {
+          "current": 0.34,
+          "direction": 0.054,
+          "transport": 3.36,
+          "peak": 0.35,
+          "field": 0.082
+        },
+        "headroom_pct": {
+          "current": 17.99,
+          "direction": 28.87,
+          "transport": 34.23,
+          "peak": 4.72,
+          "field": 18.7
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [],
+        "wall_sec": 15.0608
+      }
+    },
+    {
+      "name": "A5_h0_heavy_transients",
+      "family": "contact_transient_adversarial",
+      "passed": true,
+      "detail": {
+        "band": "A",
+        "head": 0,
+        "M": 57,
+        "lam": 0.45,
+        "metrics": {
+          "current": 0.1731197085172008,
+          "direction": 0.02326303515111005,
+          "transport": 1.3805522518572404,
+          "peak": 0.21996696521063766,
+          "field": 0.03485086707744444
+        },
+        "limits": {
+          "current": 0.25,
+          "direction": 0.043,
+          "transport": 2.06,
+          "peak": 0.306,
+          "field": 0.063
+        },
+        "headroom_pct": {
+          "current": 30.75,
+          "direction": 45.9,
+          "transport": 32.98,
+          "peak": 28.12,
+          "field": 44.68
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [],
+        "wall_sec": 13.4874
+      }
+    },
+    {
+      "name": "B2_h1_extreme_transients",
+      "family": "contact_transient_adversarial",
+      "passed": true,
+      "detail": {
+        "band": "B",
+        "head": 1,
+        "M": 53,
+        "lam": 0.75,
+        "metrics": {
+          "current": 0.24071594228423374,
+          "direction": 0.038970972762376585,
+          "transport": 1.8827741507726328,
+          "peak": 0.29110328296115673,
+          "field": 0.06065316900029002
+        },
+        "limits": {
+          "current": 0.34,
+          "direction": 0.054,
+          "transport": 3.36,
+          "peak": 0.35,
+          "field": 0.082
+        },
+        "headroom_pct": {
+          "current": 29.2,
+          "direction": 27.83,
+          "transport": 43.97,
+          "peak": 16.83,
+          "field": 26.03
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [],
+        "wall_sec": 11.2909
+      }
+    },
+    {
+      "name": "A6_h1_broad_shift",
+      "family": "width_distribution_shift",
+      "passed": true,
+      "detail": {
+        "band": "A",
+        "head": 1,
+        "M": 58,
+        "lam": 0.22,
+        "metrics": {
+          "current": 0.18531963740781018,
+          "direction": 0.031405047128239244,
+          "transport": 1.6570896679353333,
+          "peak": 0.2004617106465094,
+          "field": 0.04952390453903458
+        },
+        "limits": {
+          "current": 0.25,
+          "direction": 0.043,
+          "transport": 2.06,
+          "peak": 0.306,
+          "field": 0.063
+        },
+        "headroom_pct": {
+          "current": 25.87,
+          "direction": 26.97,
+          "transport": 19.56,
+          "peak": 34.49,
+          "field": 21.39
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [],
+        "wall_sec": 11.9697
+      }
+    },
+    {
+      "name": "B3_h0_narrow_shift",
+      "family": "width_distribution_shift",
+      "passed": true,
+      "detail": {
+        "band": "B",
+        "head": 0,
+        "M": 55,
+        "lam": 0.62,
+        "metrics": {
+          "current": 0.28474236275990167,
+          "direction": 0.031790574865958196,
+          "transport": 2.2114234047692385,
+          "peak": 0.32171509817404254,
+          "field": 0.05112436634728571
+        },
+        "limits": {
+          "current": 0.34,
+          "direction": 0.054,
+          "transport": 3.36,
+          "peak": 0.35,
+          "field": 0.082
+        },
+        "headroom_pct": {
+          "current": 16.25,
+          "direction": 41.13,
+          "transport": 34.18,
+          "peak": 8.08,
+          "field": 37.65
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [],
+        "wall_sec": 13.5439
+      }
+    },
+    {
+      "name": "A7_h1_rotated_ijk",
+      "family": "rotated_lattice_and_montage_dropout",
+      "passed": true,
+      "detail": {
+        "band": "A",
+        "head": 1,
+        "M": 55,
+        "lam": 0.55,
+        "metrics": {
+          "current": 0.1680243836742709,
+          "direction": 0.027560865003466724,
+          "transport": 1.2207375076869962,
+          "peak": 0.23556595419377843,
+          "field": 0.038743356965048874
+        },
+        "limits": {
+          "current": 0.25,
+          "direction": 0.043,
+          "transport": 2.06,
+          "peak": 0.306,
+          "field": 0.063
+        },
+        "headroom_pct": {
+          "current": 32.79,
+          "direction": 35.9,
+          "transport": 40.74,
+          "peak": 23.02,
+          "field": 38.5
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [],
+        "wall_sec": 11.816
+      }
+    },
+    {
+      "name": "B4_h0_min_montage_rot",
+      "family": "rotated_lattice_and_montage_dropout",
+      "passed": true,
+      "detail": {
+        "band": "B",
+        "head": 0,
+        "M": 50,
+        "lam": 0.8,
+        "metrics": {
+          "current": 0.2911396379894705,
+          "direction": 0.03828643118978443,
+          "transport": 2.5179011820053177,
+          "peak": 0.3007372477289962,
+          "field": 0.06672540749680042
+        },
+        "limits": {
+          "current": 0.34,
+          "direction": 0.054,
+          "transport": 3.36,
+          "peak": 0.35,
+          "field": 0.082
+        },
+        "headroom_pct": {
+          "current": 14.37,
+          "direction": 29.1,
+          "transport": 25.06,
+          "peak": 14.08,
+          "field": 18.63
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [],
+        "wall_sec": 12.44
+      }
+    },
+    {
+      "name": "B5_h1_high_noise_hetero",
+      "family": "high_noise_heteroscedastic_stress",
+      "passed": true,
+      "detail": {
+        "band": "B",
+        "head": 1,
+        "M": 51,
+        "lam": 0.85,
+        "metrics": {
+          "current": 0.2961300776839682,
+          "direction": 0.04906543715931646,
+          "transport": 2.4453979137310924,
+          "peak": 0.3282678595769178,
+          "field": 0.07709251257705027
+        },
+        "limits": {
+          "current": 0.34,
+          "direction": 0.054,
+          "transport": 3.36,
+          "peak": 0.35,
+          "field": 0.082
+        },
+        "headroom_pct": {
+          "current": 12.9,
+          "direction": 9.14,
+          "transport": 27.22,
+          "peak": 6.21,
+          "field": 5.98
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [],
+        "wall_sec": 10.9307
+      }
+    },
+    {
+      "name": "hard_bounds_all_5376_events",
+      "family": "invariants_and_resources",
+      "passed": true,
+      "detail": {
+        "failures": []
+      }
+    },
+    {
+      "name": "pooled_12_session_sla",
+      "family": "invariants_and_resources",
+      "passed": false,
+      "detail": {
+        "metrics": {
+          "current": 0.2351792644821287,
+          "direction": 0.033097767435243126,
+          "transport": 1.8649188310847216,
+          "peak": 0.28747933317076985,
+          "field": 0.053563939337833565
+        },
+        "limits": {
+          "current": 0.247,
+          "direction": 0.0398,
+          "transport": 2.09,
+          "peak": 0.277,
+          "field": 0.0595
+        },
+        "headroom_pct": {
+          "current": 4.79,
+          "direction": 16.84,
+          "transport": 10.77,
+          "peak": -3.78,
+          "field": 9.98
+        },
+        "sla_failures": [
+          "peak=0.287479 > 0.277"
+        ]
+      }
+    },
+    {
+      "name": "determinism_and_session_independence",
+      "family": "invariants_and_resources",
+      "passed": true,
+      "detail": {
+        "max_abs_diff": 0.0,
+        "threshold": 1e-07
+      }
+    },
+    {
+      "name": "memory_budget_3gib",
+      "family": "invariants_and_resources",
+      "passed": true,
+      "detail": {
+        "worker_peak_rss_mib": 757.82,
+        "grader_peak_rss_mib": 156.17,
+        "combined_rss_mib": 913.99,
+        "limit_mib": 3072.0
+      }
+    }
+  ],
+  "summary": {
+    "total_wall_sec": 176.07,
+    "worker_wall_sec": 174.1875,
+    "worker_peak_rss_mib": 757.82,
+    "combined_rss_mib": 913.99,
+    "pooled": {
+      "current": 0.2351792644821287,
+      "direction": 0.033097767435243126,
+      "transport": 1.8649188310847216,
+      "peak": 0.28747933317076985,
+      "field": 0.053563939337833565
+    }
+  }
+}

@@ -15,7 +15,8 @@ public=[p for p in files if p.parent==t or t/'environment' in p.parents]
 cfg=Task(t).config
 assert cfg.environment.cpus==2 and not cfg.environment.gpus and not cfg.verifier.environment
 assert cfg.metadata['category']=='T07_NRE'
-lines=['# Blind handoff','',f'All {len(files)} task files decoded as text. The scan and manual review found zero paper, repository, author, internal host, account, path or mirror identifiers. No archives or symlinks occur in the task tree. The environment includes the license and a collective notice. One synthetic interface fixture is public. The CPU task parses under the installed Harbor schema.','', '## Public SHA-256 manifest','', 'Paths are relative to the task root.', '', '~~~']
+lines=['# Blind handoff for Round 1','',
+'Use the current public manifest below. Earlier review artifacts describe a different release. This is a single offline simulation task with two required Python entry points. The first stage returns electrode parameters and in-memory state. The second returns anatomical fiber parameters at the resulting drives. The contract defines the slot and anatomical axes, differential monitor polarity, block boundaries, masking, continuous activation losses and discrete branch curves. Verify all five metrics separately at both aggregation levels.','',f'All {len(files)} task files decoded as text. The scan and manual review found zero paper, repository, author, internal host, account, path or mirror identifiers. No archives or symlinks occur in the task tree. The environment includes the license and a collective notice. One synthetic interface fixture is public. The CPU task parses under the installed Harbor schema.','', '## Public SHA-256 manifest','', 'Paths are relative to the task root.', '', '~~~']
 for p in public:
     lines.append(sha256(p.read_bytes()).hexdigest()+'  '+str(p.relative_to(t)))
 lines.extend(['~~~',''])

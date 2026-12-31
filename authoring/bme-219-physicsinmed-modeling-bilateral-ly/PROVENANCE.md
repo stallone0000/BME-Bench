@@ -13,3 +13,7 @@ Section 3 footnote 1 points to https://github.com/lycosystem/lymph at which the 
 | §§4.1–4.4, Apps C–P, §§5.3–4 | tests/binary_bilateral_test.py and models/bilateral.py provide paired diagnosis and risk primitives only | The paper compares N0, ipsi II, ipsi II+III and bilateral II under thresholds of 2–20%. The verifier draws synthetic states and paired scans for untreated primaries, varying side asymmetry, missingness, discordance and level-specific sensitivity. It sets case-specific risk limits. |
 
 The nonnegative inverse planning problem, setup perturbations, synthetic sector response matrices, organ endpoints and numerical limits are benchmark inventions. Neither the article nor the package supplies a dose engine or validates these endpoints clinically. No patient data, clinical recommendations, post-treatment extrapolation or claims of prospective safety.
+
+## Round 1 additions
+
+The graph, modalities and immutable model prefixes are unchanged. Single omissions in the joint risk table give the marginal probabilities used in the new burden loss. The two-compartment projection model, motion-registered setup envelopes, common spared volume, functional weighting and dose-deficit loss are synthetic extensions. No inference of patient-specific clinical thresholds or validation of a tracer protocol is intended.

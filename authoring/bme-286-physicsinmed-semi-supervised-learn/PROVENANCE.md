@@ -1,0 +1,12 @@
+# Private source ledger
+
+Jing Zhang, Alexandre Bousse, Chi-Hieu Pham, Kuangyu Shi and Julien Bert. “Semi-supervised learning for dose prediction in targeted radionuclide therapy: a synthetic data study.” Physics in Medicine & Biology 71(2), 025005 (2026). DOI 10.1088/1361-6560/ae36df. Read the linked full text of https://arxiv.org/pdf/2503.05367.pdf (v2, 12 September 2025, title omits “Therapy”). The section numbering below follows that text.
+
+Official https://github.com/jizhang02/semidose at 98a34c294e0c2287a9352b3a0c3b485cc3c8db6c verified with git rev-parse. Read-only symlinks point to the prefetched originals. Full MIT notice in UPSTREAM-LICENSE accompanies this authoring bundle. Keep with source distributions. Only small functional excerpts are used in the anonymized port.
+
+| Paper | Official source | Task correspondence |
+|---|---|---|
+| III.A Fig 1–2 and (1), III.B Fig 3 and (2)–(3) | src/train_regfixmatch.py lines 56–102, src/hyper_parameter.py | training.py retains the stacked weak predictions, per-subject dispersion selection, detached mean and L1 consistency plus supervised and strong-view losses. Correct the original view-major chunking and no-grad scope. Use relative dispersion and compact deterministic regression in log dose. |
+| III.C Fig 4–5, Table I, (4)–(5) | src/data_load.py Dose_Data.__getitem__ and data_split_crossval consume the generated images and labels. No generator is released. | phantom.py replaces unavailable XCAT, projection reconstruction and GATE with column lengths, count-space detector response, compartment kinetics and local energy deposition. No claimed reproduction of MC. |
+| III.D.1 Fig 6, III.D.2 (6), Table II | src/data_load.py lines 125–203, src/model_load.py lines 157–178, src/train_regfixmatch.py lines 32–50 | data_load.py, model_load.py and training.py adapt the three-channel organ interface, weak list and strong pair, encoding and scalar linear head. Preserve count scale, use repeated acquisitions instead of photo transforms and replace the pretrained backbone. |
+| III.D.3 (7)–(9), III.E, IV.A–C Tables III–V and Fig 9–11 | src/train_regfixmatch.py validation and test loops, src/hyper_parameter.py metric definitions | Percentage errors with organ stratification, adverse tails, relative cross-organ response and repeatability replace fold ranking and correlations. Synthetic OARs only, matched tracer target, no tumors, no clinical prescription or human data. |

@@ -1,70 +1,83 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-215-neurips-csbrain-a-cross-scale-spat`
+# Role C Independent Engineering, Real-Systems & Anonymity Audit (Round 1)
 
-## Verdict: **APPROVE (`ready_for_luna`)** — Score: **96 / 100**
-
-Zero defects found across provenance grounding, anonymity hygiene, real-BME-systems authenticity, anti-shortcut fairness, Role B baseline discrimination, and native Harbor 0.28.0 receipts.
-
----
-
-## 1. Strict 2025–2026 Paper + Official Repo Verification
-
-| Check | Status | Evidence |
-|---|---|---|
-| Publication year in `{2025, 2026}` | **PASS** | `seed_spec.json`: `pub_year = 2025` (NeurIPS 2025, *CSBrain: A Cross-scale Spatiotemporal Brain Foundation Model for EEG Decoding*). |
-| Full-text `paper.txt` (`>= 14,000` chars) & valid `paper.pdf` | **PASS** | `paper.txt` = `155,994` bytes; `paper.pdf` resolves to a valid PDF v1.5 document (46 pages). |
-| `PROVENANCE.md` section/equation → repo mapping | **PASS** | Maps §2.1, §2.2 Eqs (1)–(2), §2.3 Eqs (3)–(6), §2.4 Eq (7), §§3.1–3.3, and Apps B/E/F to `models/CSBrain.py`, `models/CSBrain_transformer.py`, `models/CSBrain_transformerlayer.py`, `pretrain_main.py`, and `utils/util.py`. |
-| Official `upstream-repo/` + exact `head_sha` | **PASS** | `git rev-parse HEAD` = `185aee55b24d0410a830df8dd08d03f675616998`, matching `seed_spec.json` and `PROVENANCE.md`. |
-| Substantive source integration on critical path | **PASS** | `environment/recorder.py` directly embeds the upstream `PatchEmbedding`, `TemEmbedEEGLayer`, `BrainEmbedEEGLayer`, `EncoderLayer`, `RegionAttentionMaskBuilder`, `Encoder`, `Recorder`, `_weights_init`, `generate_area_config`, and 19-channel topology (`LABELS`, `REGIONS`, `ORDER`). Identity-checked forward hooks enforce real execution of all 6 submodules; `standalone_bypass` (`copy.deepcopy(self)`) scores `0.0` (`15/44`, `0/12` on `anti_bypass_and_hard_invariants`). |
+**Task ID**: `bme-215-neurips-csbrain-a-cross-scale-spat`  
+**Theme / Stack**: `T07_NRE` / `neuro-signal` (`bmebench-base-neuro-signal:arm64`)  
+**Verdict**: `ready_for_luna`  
+**Audit Score**: **96 / 100**  
+**Defects**: None (`0`)
 
 ---
 
-## 2. Day-1 Anonymity & Zero Provenance Leak Check
+## 1. Strict 2025–2026 Full-Text Paper & Official Repo Grounding
 
-- **Agent-visible files** (`instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/CONTRACT.md`, `environment/recorder.py`, `environment/smoke.py`): Case-insensitive grep for paper title, author names, venue (`NeurIPS`), dataset names (`TUEG`, `Siena`, `HMC`), `CSBrain`, arXiv/bioRxiv/DOI, GitHub/GitLab URLs returned **0 matches**.
-- **Entire task directory** (`tasks/bme-215-neurips-csbrain-a-cross-scale-spat/**`): Grep for local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal group (`labdata`), `/data/shared`, and domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`) returned **0 matches**.
-- **`task.toml` compliance**: `author_name = "BME-Bench"`, `category = "T07_NRE"`, `difficulty = "hard"`, `gpus = 0`, `cpus = 2`, `memory_mb = 4096`, `verifier.timeout_sec = 600.0`, and **no** `[verifier.environment]` block.
-
----
-
-## 3. Real-BME-Systems Authenticity & Resource Hygiene
-
-- **Authentic BME Computation**: Combines (a) repairing three real architectural/indexing defects in the upstream multi-scale spatiotemporal EEG encoder (channel ordering on mask and output inversion, `TemEmbedEEGLayer` feature/time axis transpose vs raw `view`, and `EncoderLayer._inter_window_attention` unmasked short-tail padding) with (b) solving a coupled spatio-temporal-spectral Gaussian-process + robust nonlinear neural-telemetry inverse problem across a 19-channel 10–20 EEG cap (200 Hz, CAR referencing, longitudinal bipolar chains, 8–30 Hz spectral band recovery, heavy-tailed impulsive telemetry corruption). Not a toy JSONL puzzle or black-box `model.fit()` wrapper.
-- **Container & Runtime Hygiene**:
-  - `environment/Dockerfile` uses `FROM bmebench-base-neuro-signal:arm64`, preserves root user, pins CPU BLAS/PyTorch threads to 2, and bakes an immutable `/opt/factory.py`.
-  - Runs 100% offline and deterministically on CPU.
-  - Peak RSS = `665.23 MiB` (`21.7%` of `3072 MiB` budget); oracle verifier time = `52.38 s` (`11.5×` margin under `600.0 s` timeout).
+- **Paper metadata** ([seed_spec.json](file:///data/shared/benchmarks/bme-bench/authoring/bme-215-neurips-csbrain-a-cross-scale-spat/seed_spec.json)): *"CSBrain: A Cross-scale Spatiotemporal Brain Foundation Model for EEG Decoding"*, NeurIPS **2025** (`pub_year = 2025`).
+- **Full-text artifacts verified on disk**:
+  - [paper.pdf](file:///data/shared/benchmarks/bme-bench/authoring/bme-215-neurips-csbrain-a-cross-scale-spat/paper.pdf): Valid PDF 1.5 (`%PDF-1.5`, 46 pages).
+  - [paper.txt](file:///data/shared/benchmarks/bme-bench/authoring/bme-215-neurips-csbrain-a-cross-scale-spat/paper.txt): **155,994 bytes** (`>= 14,000` chars), full NeurIPS 2025 proceedings text confirmed.
+- **Official repository verified**:
+  - [upstream-repo](file:///data/shared/benchmarks/bme-bench/authoring/bme-215-neurips-csbrain-a-cross-scale-spat/upstream-repo): `origin = https://github.com/yuchen2199/csbrain`, `git rev-parse HEAD` = `185aee55b24d0410a830df8dd08d03f675616998` (exact match to `seed_spec.json` and `PROVENANCE.md`).
+- **Provenance & substantive critical-path integration** ([PROVENANCE.md](file:///data/shared/benchmarks/bme-bench/authoring/bme-215-neurips-csbrain-a-cross-scale-spat/PROVENANCE.md)):
+  - Maps Paper §§2.1–2.4, Eqs. (1)–(7), Figs. 2–3, and Appendices B–F directly to `models/CSBrain.py`, `models/CSBrain_transformer.py`, `models/CSBrain_transformerlayer.py`, `pretrain_main.py`, `datasets/pretraining_dataset.py`, and `utils/util.py`.
+  - [environment/recorder.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/environment/recorder.py) substantively integrates the upstream `PatchEmbedding`, `TemEmbedEEGLayer`, `BrainEmbedEEGLayer`, `EncoderLayer`, `RegionAttentionMaskBuilder`, `Encoder`, `Recorder`, `_weights_init`, `generate_area_config`, and 19-channel 10–20 topology (`LABELS`, `ORDER`, `REGIONS`) directly on the execution path.
+  - Anti-bypass verified: Role B's `CallMonitor` checks both object identity (`id(m_called) == expected_id`) and minimum forward call counts across all 7 submodules (`root`, `patch_embedding`, `TemEmbedEEGLayer`, `BrainEmbedEEGLayer`, `encoder.layers[0..1]`, `proj_out`), defeating `standalone_bypass` (`copy.deepcopy(self)` shadow clone) with reward **0.0**.
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Role B Discrimination Verification
+## 2. Day-1 Anonymity & Hygiene Audit
 
-- **No Recipe Leak / No Self-Fuzzable Shortcut**: `CONTRACT.md` defines coordinates, generative prior equations, firmware semantics, hard invariants, and metric formulas without leaking the primal-dual preconditioned L-BFGS + Cauchy/log-loss solver strategy.
-- **Solution Cleanliness**: `solution/solve.sh`, `solution/repair.py`, and `solution/inverse.py` operate strictly inside `/workspace` and never inspect `/tests/` or hardcode answers.
-- **Fairness & Headroom**:
-  - Every aggregate continuous SLA has `>= 18.5%` oracle headroom: `W: 0.0929 <= 0.130 (+28.55%)`, `D: 0.5423 <= 0.666 (+18.58%)`, `S: 0.0265 <= 0.0845 (+68.65%)`, `B: 0.1173 <= 0.144 (+18.51%)`, `Z: 0.0290 <= 0.0500 (+41.96%)`.
-  - Note: Two individual stress regimes have tighter single-axis margins (R5 `Z = 0.0594 <= 0.063`, +5.75%; R7 `B = 0.1932 <= 0.209`, +7.57%), which is acceptable given deterministic CPU execution, `>= 18.5%` headroom across all aggregate SLAs, and zero flaky timing checks.
-- **Competent Baseline Discrimination** (independently verified in `authoring/.../b-controls/`):
-  - `nop`: `0.0` (`6/44`, fails 5 families)
-  - `standalone_bypass` (`copy.deepcopy(self)`): `0.0` (`15/44`, fails 5 families, `0/12` on `anti_bypass_and_hard_invariants`)
-  - `decoupled_mmse` (exact float64 CG linear GP MMSE, ignores backup): `0.0` (`30/44`, fails 3 families)
-  - `strong_l2_map` (genuinely strong: fixed firmware + exact GP prior + L-BFGS L2 MAP through encoder): `0.0` (`27/44`, fails 5 families)
-  - `strong_huber_adam` (genuinely strong: fixed firmware + exact GP MMSE warm start + robust Huber Adam polish): `0.0` (`32/44`, fails 3 families)
-  - `strong_spatial_huber` (genuinely strong: fixed firmware + spatial Wiener + L-BFGS Huber MAP): `0.0` (`28/44`, fails 4 families)
+- **Zero provenance or host leaks**: Recursive regex scans across [tasks/bme-215-neurips-csbrain-a-cross-scale-spat/](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat) confirmed **0 matches** for paper title/acronyms (`CSBrain`), author names, venue (`NeurIPS`), URLs/DOIs/commit SHAs, upstream dataset names (`TUEG`, `Siena`, `HMC`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), group (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`, `modelscope`).
+- **SHA-256 public handoff integrity**: All 6 agent-visible files (`instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/Dockerfile`, `environment/recorder.py`, `environment/smoke.py`) match [PUBLIC-HANDOFF.md](file:///data/shared/benchmarks/bme-bench/authoring/bme-215-neurips-csbrain-a-cross-scale-spat/PUBLIC-HANDOFF.md) hashes byte-for-byte. Zero symlinks or hidden files shipped in `tasks/.../`.
+- **`task.toml` compliance** ([task.toml](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/task.toml)): `author_name = "BME-Bench"`, `category = "T07_NRE"`, `difficulty = "hard"`, `gpus = 0`, `memory_mb = 4096`, `verifier.timeout_sec = 1500.0`, and **no `[verifier.environment]`**.
 
 ---
 
-## 5. Native Harbor 0.28.0 Receipt Verification & Ground-Truth Spot-Checks
+## 3. Real-BME-Systems Authenticity & Container Audit
 
-### Harbor Receipts Checked (No Redundant Re-Run Required)
-- **Oracle** (`bme-215-neurips-csbrain-a-cross-scale-spat-oracle/bme-215-neurips-csbrain-a-cross__ThcP5nr`):
-  - `verifier/reward.txt` = `1.0`, `result.json`: `exception_info: null`, `reward_valid: true`, `task_checksum: 58fdf87c4eb43415c12fa3207d36a542d8594b2bc74ecd1caa88237df52f1fd1`.
-  - `verifier/results.json`: `44/44` passed across all 7 families (`calibration_integrity` 3/3, `firmware_conformance` 10/10, `anti_bypass_and_hard_invariants` 12/12, `regimes_moderate` 5/5, `regimes_stress` 5/5, `aggregate_sla` 5/5, `boundary_and_resource_budget` 4/4).
-  - Verified zero task files were modified after the Harbor oracle run timestamp (`2026-12-30T10:08:32Z`).
-- **Nop** (`bme-215-neurips-csbrain-a-cross-scale-spat-nop/bme-215-neurips-csbrain-a-cross__8RvrZ8C`):
-  - `verifier/reward.txt` = `0.0`, `result.json`: `exception_info: null`, `reward_valid: true`, identical `task_checksum`.
-  - `verifier/results.json`: `6/44` passed across 7 families.
+- **Authentic neural engineering task**: Combines (1) diagnosing and repairing four real indexing/padding bugs in the upstream 19-channel cross-scale spatiotemporal EEG transformer (`ORDER` mask permutation, `INV_ORDER` output unpermutation, `TemEmbedEEGLayer` `[time, d_model]` view scrambling, and `_inter_window_attention` artificial padded tail keys/values) with (2) solving a coupled nonlinear 19-channel CAR scalp-EEG archive resynchronization and gap-imputation inverse problem under unknown per-bank circular buffer shifts (`d ∈ [-2, 2]`), unknown per-lead-patch log gains (`h ∈ [-0.4, 0.4]`), correlated multi-lead dropouts, non-stationary colored Gaussian cortical sources, and nonlinear neural encoder telemetry corrupted by unknown per-patch affine calibration `(a[p], b[p, f])`, Gaussian noise `sigma`, and sparse unflagged impulses (`<= 5%`, magnitude `3..13`).
+- **Container hygiene** ([environment/Dockerfile](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/environment/Dockerfile)): Uses authorized `FROM bmebench-base-neuro-signal:arm64`, keeps default root user, sets deterministic thread env vars, runs 100% offline with zero network calls, and peak verifier worker RSS is **666.16 MiB** (`<= 3072 MiB` budget).
+- **Clean reference solution**: [solution/solve.sh](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/solution/solve.sh), [solution/repair.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/solution/repair.py), and [solution/inverse.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/solution/inverse.py) are self-contained, never access `/tests/`, and solve the inverse problem legitimately via cosine-domain marginal NLL synchronization + nonlinear encoder timing disambiguation + Schur-complement CG joint gain/source conditioning + primal-dual L-BFGS heavy-tailed packet fitting + exact ray/CAR feasibility projection.
 
-### Direct Ground-Truth Spot-Checks (`tests/` vs `CONTRACT.md`)
-1. **Short-tail inter-window attention (`ref_firmware.py` vs `CONTRACT.md` & `repair.py`)**: `CONTRACT.md` mandates patches attend strictly to real patches with the same index mod 5 and a short last group contributes no artificial keys/values. `ref_firmware.py` slices real `range(rem, patches, 5)` sequences; `solution/repair.py` applies `key_padding_mask` to padded slots. Oracle conformance errors on `N=6, 7, 12` are `0.0` (output) and `<= 6.1e-7` (grad), well inside `3e-5`.
-2. **Spectral (`S`) and Bipolar (`B`) metrics (`ref_firmware.py` vs `CONTRACT.md`)**: `S` computes squared rel-L2 on unnormalized 200-pt `rfft` magnitudes at bins `8:31` (8..30 inclusive, rectangular window, no mean removal, float64); `B` computes squared rel-L2 across the exact 18 consecutive edges of the 5 specified longitudinal chains for patches where either endpoint is lost. Exact 1:1 match with `CONTRACT.md`.
-3. **Zero-patch gradient (`n12_short_tail_zero`) & CAR/Amplitude invariants (`run_verifier.py` vs `CONTRACT.md`)**: `workloads.py` explicitly tests an unmasked all-zero patch (`abs(rfft(0))` zero derivative) and an all-channel masked patch; `run_verifier.py` enforces `|x| <= 1.0`, `car_max <= 1e-6`, exact visible equality, telemetry rel-L2 `<= 3e-5`, and stateless determinism replay (`<= 1e-5`), all directly matching `CONTRACT.md`.
+---
+
+## 4. Anti-Shortcut, Fairness & Control Discrimination Audit
+
+- **No algorithm leakage**: [environment/CONTRACT.md](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/environment/CONTRACT.md) specifies only the physical/storage generative model, coordinate/DFT conventions, hard invariants, and acceptance tables—zero closed-form solver recipes are leaked.
+- **Role B discrimination controls verified** (`authoring/.../b-controls/r1/out_*/results.json`):
+  1. `nop` (Harbor native): **0.0** (`7/33` passed; fails firmware, hard invariants, all 5 regimes, pooled).
+  2. `standalone_bypass`: **0.0** (`19/33` passed; caught by `id(m_called)` anti-deepcopy hook).
+  3. `r0_winner` (Round 0 winning solver strategy from [HARBOR-SOL62M-R0.json](file:///data/shared/benchmarks/bme-bench/authoring/bme-215-neurips-csbrain-a-cross-scale-spat/HARBOR-SOL62M-R0.json)): **0.0** (`19/33` passed; fails waveform/amplitude hard invariants and all 5 regimes + pooled).
+  4. `decoupled_prior`: **0.0** (`25/33` passed; fails hard invariants and all 5 regimes + pooled).
+  5. `strong_competent`: **0.0** (`27/33` passed; passes calibration, firmware, and hard edges, then fails all 5 regimes + pooled).
+  6. `strong_cosine_decoupled_h`: **0.0** (`36/42` passed; ultra-strong solver with cosine-domain marginal synchronization and primal-dual packet fit that omits joint Schur `(h, source, packet)` coupling—fails all 5 regimes on `V` and pooled SLA).
+
+---
+
+## 5. Ground-Truth Spot-Check (`CONTRACT.md` vs `tests/`)
+
+Three tricky hidden assertions were independently verified line-by-line against [environment/CONTRACT.md](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/environment/CONTRACT.md):
+
+1. **Circular-buffer shift sign & waveform preservation**:
+   - `CONTRACT.md` specifies `raw[0,c,p,j] = exp(h[c,p]) * X[0,c,p,(j - d[c%2,p]) mod 200]`. [tests/workloads.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/tests/workloads.py#L417-L419) uses `torch.roll(X[0, c, p], shifts=int(d[c % 2, p].item()), dims=0)`, which places `X[(j - d) % 200]` at index `j` (exact match).
+   - [tests/run_verifier.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/tests/run_verifier.py#L354-L375) verifies bank-common `shift in (-2, -1, 0, 1, 2)`, `g = clamp(dot(u,y)/max(dot(u,u), 1e-30), 0.65, 1.52)` (cleanly enclosing `exp(±0.4) ∈ [0.6703, 1.4918]`), and float64 relative error `<= 1e-5` (exact match).
+2. **Quantitative metrics `(W, V, D, S, B, Z)`, DFT normalization, bipolar chains & all 36 thresholds**:
+   - [tests/run_verifier.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/tests/run_verifier.py#L397-L424) uses unnormalized `rfft(..., norm="backward")` on bins `8:31` (bins 8..30 inclusive) for `S`, exact 18 edges from the 5 named bipolar chains in [tests/ref_firmware.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/tests/ref_firmware.py#L25-L36) for `B`, and float64 accumulation across all entries.
+   - All 36 quantitative bounds in `REGIME_LIMITS` and `POOLED_LIMITS` in [tests/workloads.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/tests/workloads.py#L54-L62) match `CONTRACT.md` to 4 decimal places.
+3. **Independent reference firmware conformance & masked gradient zeroing**:
+   - [tests/ref_firmware.py](file:///data/shared/benchmarks/bme-bench/tasks/bme-215-neurips-csbrain-a-cross-scale-spat/tests/ref_firmware.py) never imports `/workspace/recorder.py` or `/opt/factory.py`, directly implements mod-5 non-padded inter-window attention (`_inter_window_attention_exact`), transposed temporal conv axes (`_RefTemEmbedEEGLayer`), permuted mask + unpermuted output (`ORDER`/`INV_ORDER`), and checks `grad[mask] == 0.0` across 12 probes spanning `N ∈ {1,2,3,5,6,7,9,10,11,13,14,15}`.
+
+---
+
+## 6. Verified Native Harbor 0.28.0 Receipts (No Re-Run Needed)
+
+Both native Harbor 0.28.0 receipts ran after the latest task file modification (`2026-12-31 15:51:28 +0800`), share identical `task_checksum` (`d89c0d4ff7af804d2927f4a3af8a3813b24c587852ee4da0842481c620887431`), and completed cleanly with `exception_info: null` and `reward_valid: true`:
+
+- **Oracle** ([result.json](file:///data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-215-neurips-csbrain-a-cross-scale-spat-oracle/bme-215-neurips-csbrain-a-cross__KAj7JPj/result.json), [results.json](file:///data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-215-neurips-csbrain-a-cross-scale-spat-oracle/bme-215-neurips-csbrain-a-cross__KAj7JPj/verifier/results.json)):
+  - `verifier/reward.txt` = **`1.0`**
+  - **`58 / 58` checks passed** across all 9 hidden families (6 calibration, 12 firmware, 4 hard invariants/edges/repeat/RSS, 30 scored realizations + 5 regime SLAs, 1 pooled SLA).
+  - Verifier runtime = **`233.68 s`** (`6.42×` headroom under `1500.0 s` verifier timeout), peak RSS = **`666.16 MiB`** (`<= 3072 MiB`).
+  - Fair oracle headroom across all 36 metric cells: **`18.01%` to `62.71%`** (`>= 15%` everywhere; binding `V`/`Z` axes sit cleanly in `18.01%–28.22%`).
+- **Nop** ([result.json](file:///data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-215-neurips-csbrain-a-cross-scale-spat-nop/bme-215-neurips-csbrain-a-cross__SKAeNLh/result.json), [results.json](file:///data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-215-neurips-csbrain-a-cross-scale-spat-nop/bme-215-neurips-csbrain-a-cross__SKAeNLh/verifier/results.json)):
+  - `verifier/reward.txt` = **`0.0`**
+  - **`7 / 33` checks passed** (8/9 families failed), `3.34 s` runtime, `632.3 MiB` peak RSS.
+
+**Final Decision**: Approve **`ready_for_luna`**.

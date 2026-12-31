@@ -25,17 +25,11 @@ src=(t/'tests/bench.py').read_text()
 limits=[ast.literal_eval(re.search('^'+key+'=(.*)',src,re.M)[1]) for key in ('POOL','WORST')]
 contract=(t/'environment/CONTRACT.md').read_text()
 assert list(zip(*limits))==[tuple(map(float,row)) for row in re.findall(r'^\| \w+ \| ([\d.]+) \| ([\d.]+) \|$',contract,re.M)]
-def parse(name):
-    raw=(a/(name+'.log')).read_text()
-    rows=[[float(x) for x in line.split()[1:6]] for line in raw.splitlines() if 'iters' in line]
-    avg=[statistics.mean(v) for v in zip(*rows)]
-    worst=[max(v) for v in zip(*rows)]
-    return rows,[avg,worst],raw
-def gap(x,y): return 100*(1-x/y)
-if __name__=='__main__':
-    for name in ['dev1','dev2','freshA','freshB','dev_pilot','strong_competent_baseline','robust_sparse','decoupled_or_static']:
-        if (a/(name+'.log')).exists():
-            rows,m,raw=parse(name)
-            print(name,len(rows),raw[-70:].strip())
-            if len(rows)==12:
-                print([[round(gap(v,w),2) for v,w in zip(row,cap)] for row,cap in zip(m,limits)])
+assert len(pub)==12 and len(files)==15
+assert 'B=192' in contract and 'B=192' in src
+assert (t/'environment/smoke.py').read_text().count('recover(')==1
+assert not any(p.is_symlink() for p in t.rglob('*'))
+for p in (t/'solution/solve.sh',t/'tests/test.sh'):
+    import subprocess
+    subprocess.run(['bash','-n',p],check=True)
+print('UTF-8, public manifest, shell and Python syntax, anonymity and all twelve limits checked')

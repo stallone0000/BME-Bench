@@ -1,0 +1,208 @@
+    def rectify(self, field, tracks, spacing, scale):
+        d,h,w = [(n-1)*scale+1 for n in field.shape[:3]]
+        if not tracks.shape[1]:
+            self.anchor = None
+            return field.new_zeros(2,d,3,2)
+        if scale < 4:
+            self.anchor = self.bead_field(field)/scale
+            return self.scan
+
+        p, raw = tracks.flatten(0,1).chunk(2,-1)
+        extent = p.new_tensor([w-1,h-1,d-1])
+        k = torch.arange(1,6,device=p.device,dtype=p.dtype)
+        phase = torch.pi*k/extent[:,None]
+        left = p.floor()
+        x,y,z = torch.lerp((left[:,:,None]*phase).sin(), ((left+1)[:,:,None]*phase).sin(),
+                           (p-left)[:,:,None]).unbind(1)
+        basis = (z[:,:,None,None]*y[:,None,:,None]*x[:,None,None,:]).flatten(1)
+        freq = (k[:,None,None]**2+k[None,:,None]**2+k[None,None,:]**2).flatten()
+        reg = .025 + 2.4*(freq/12)**4.3
+        c = torch.arange(2,device=p.device).repeat_interleave(tracks.shape[1])
+        layers = torch.arange(d,device=p.device)
+        diff = torch.eye(d,device=p.device).diff(n=2,dim=0)
+        weight = torch.ones_like(p[:,0])
+        target = raw - p
+        q = p.clone()
+        q[:,2] = raw[:,2]
+        smooth = p.new_tensor([4.,10.,10.]).repeat(2,1)[:,:,None]
+        chan = torch.stack((c==0,c==1),1)
+        def solve(A,B):
+            return torch.cholesky_solve(B,torch.linalg.cholesky_ex(A)[0])
+        # First stabilize axial motion, which is independent of lateral distortion.
+        for it in range(5):
+            trans = basis.T*weight
+            normal = trans@basis
+            normal.diagonal().add_(reg)
+            zfit = basis@solve(normal,trans@target[:,2:])
+            err = (zfit-target[:,2:]).flatten()
+            weight = (1+(err/max(.19,1.*.5**it)).square()).reciprocal()
+        q[:,2:] = p[:,2:]+zfit
+        ridge_scale = 1.
+        # Jointly update the unknown moving positions, slice geometry and
+        # probability of a gross mismatch, with separate gain and drift priors.
+        for it in range(14):
+            interp = (1-(q[:,2,None].clamp(0,d-1)-layers).abs()).clamp_min(0)
+            phi = torch.cat((torch.ones_like(p[:,:1]),2*q[:,:2]/extent[:2]-1),1)
+            scanner = (chan[:,:,None,None]*phi[:,None,:,None]*interp[:,None,None,:]).flatten(1)
+            design = torch.cat((basis,scanner),1)
+            trans = design.T*weight
+            normal = trans@design
+            rhs = trans@target
+            stiffness = diff.T@(smooth[:,:,:,None]*diff)
+            normal.diagonal()[:len(reg)] += reg*ridge_scale
+            normal.diagonal()[len(reg):] += .004
+            normal[len(reg):,len(reg):] += torch.block_diag(*stiffness.flatten(0,1))
+            xy = solve(normal,rhs[:,:2])
+            axial = solve(normal[:len(reg),:len(reg)],rhs[:len(reg),2:])
+            residual = torch.cat((design@xy,basis@axial),1)-target
+            coeff = torch.cat((xy[:len(reg)],axial),1)
+            q = p+basis@coeff
+            scan = xy[len(reg):].view(2,3,d,2)
+            curvature = scan.diff(n=2,dim=2).norm(dim=-1)
+            stiffness = p.new_tensor([1.55,12.,12.])[None,:,None]
+            smooth = stiffness/(1+(curvature/.21)**3)
+            error = residual.view(2,-1,3).norm(dim=-1)
+            sigma = (error.median(1,keepdim=True).values/1.94).clamp(.04,.18)
+            radius = (sigma*3).clamp_min(max(.16,1.3*.62**it))
+            weight = (1+(error/radius)**4).reciprocal().flatten()
+            ridge_scale = (sigma.mean()/.075).square().clamp(.55,3.)
+        self.scan = scan.transpose(1,2).clamp(-2.5,2.5).contiguous()
+        self.scan[:,:,0] = scan[:,0].clamp(-4,4)
+        self.bead_coeff = coeff.reshape(5,5,5,3)
+        self.anchor = self.bead_field(field)/scale
+        return self.scan
+
+    def confidence(self, field, tracks, spacing):
+        import torch.nn.functional as F
+        p,r = tracks.chunk(2,dim=2)
+        extent = field.new_tensor(field.shape[:3][::-1])-1
+        u = F.grid_sample(self.bead_field(field).movedim(3,0)[None], (2*p/extent-1)[None,None],
+                          align_corners=True)[0,:,0].movedim(0,2)
+        q = p+u
+        d = field.shape[0]
+        depth = q[...,2].clamp(0,d-1)
+        c = torch.arange(2,device=p.device)[:,None]
+        i = depth.long()
+        row = torch.lerp(self.scan[c,i],self.scan[c,(i+1).clamp_max(d-1)],(depth-i)[...,None,None])
+        xy = 2*q[...,:2]/extent[:2]-1
+        offset = row[:,:,0]+(row[:,:,1:]*xy[...,None]).sum(2)
+        # Robust scale and local confusion rate from the observed residuals.
+        delta = r-q-F.pad(offset,(0,1))
+        err = (delta*delta.new_tensor([1.,1.,1.18])).norm(dim=-1)
+        scale = (err.median(1,keepdim=True).values/1.96).clamp(.045,.18)
+        layers = torch.arange(d,device=p.device)
+        kernel = (1-(depth[:,:,None]-layers).abs()/3.7).clamp_min(0)
+        def local(values):
+            v = (values[:,:,None]*kernel).sum(1)/kernel.sum(1).clamp_min(1)
+            return (v[:,None]*kernel).sum(2)/kernel.sum(2)
+        tail = local(((err>2.65*scale)&(err<.65)).float())
+        odds = ((tail+.06)/.22).log()
+        width = scale*(.83+.34*depth/(d-1))
+        return torch.sigmoid(5.35-1.86*err/width-1.7*odds)
+
+    def bead_field(self, field):
+        coeff = self.bead_coeff
+        k = torch.arange(1,6,device=field.device,dtype=field.dtype)
+        for axis,n in enumerate(field.shape[:3]):
+            mat = (torch.linspace(0,torch.pi,n,device=field.device)[:,None]*k).sin()
+            mat[-1] = 0
+            coeff = (coeff.movedim(axis,-1)@mat.T).movedim(-1,axis)
+        return coeff
+
+    @staticmethod
+    def blur_matrix(n, radius, x):
+        # Dirichlet heat operator in the sine basis
+        k = torch.arange(1,n-1,device=x.device,dtype=x.dtype)
+        p = k * (torch.pi/(n-1))
+        vec = torch.sin(k[:,None]*p[None,:])
+        weight = torch.exp(-.5*(radius*p).square())
+        return torch.nn.functional.pad((vec*weight)@vec.T*(2/(n-1)),(1,1,1,1))
+
+    def filter_field(self, x):
+        for i,a in enumerate(self.kernels):
+            x = (x.transpose(i,3) @ a).transpose(i,3)
+        return x
+
+    def sample(self, x, shift):
+        import torch.nn.functional as F
+        grid = self.base+shift*self.units
+        val = F.grid_sample(x.movedim(3,0)[None],grid[None],
+                            padding_mode='border',align_corners=True)
+        return val[0].movedim(0,3)
+
+    def advance(self, field, gradient, spacing, scale, index, count):
+        import torch.nn.functional as F
+        if self.anchor is None:
+            return field.clone()
+        if index == 0:
+            self.base = F.affine_grid(torch.eye(3,4,device=field.device)[None],
+                                      (1,1,*field.shape[:3]),align_corners=True)[0]
+            self.units = field.new_tensor([2/(n-1) for n in field.shape[:3][::-1]])
+            self.inside = (self.base.abs().amax(-1,keepdim=True)<.9999)
+            radius = {4:1.13,2:1.68,1:3.24}[scale]
+            self.kernels = [self.blur_matrix(n,radius*(.70 if i==0 else 1),field)
+                            for i,n in enumerate(field.shape[:3])]
+            self.cut = [self.blur_matrix(n,.8,field) for n in field.shape[:3]]
+            # Release coherent relative motion over a large footprint while
+            # retaining the finer structure supported by tracer displacements.
+            self.bulk = []
+            for n in field.shape[:3]:
+                k = torch.arange(1, min(n-1,5), device=field.device)
+                a = torch.sin(torch.linspace(0,torch.pi,n,device=field.device)[:,None]*k)
+                a[-1] = 0
+                taper = (1+((k-1)/1.6)**6).reciprocal()
+                self.bulk.append((a*taper)@a.T*(2/(n-1)))
+            self.m = torch.zeros_like(field)
+            self.v = torch.zeros_like(field)
+        if scale==4 and index < 5:
+            delta = self.anchor-field
+            return field + delta*(.62/delta.norm(dim=-1).amax().clamp_min(.62))
+        g = self.filter_field(gradient)
+        self.m.lerp_(g,.35)
+        self.v.lerp_(g.square().mean(-1,keepdim=True).expand_as(g),.10)
+        m = self.m/(1-.65**(index+1))
+        v = self.v/(1-.90**(index+1))
+        d = self.filter_field(m/(v+.05*v.mean()+1e-16).sqrt())
+        d[...,2] *= .63
+        rate = {4:.26,2:.15,1:.105}[scale]*(1-.93*index/max(1,count-1))
+        velocity = -rate*d
+        trial = (velocity+self.sample(field,velocity))*self.inside
+        if index==0 and scale<4 or index==count-1:
+            self.kernels, self.cut = self.cut, self.kernels
+            a = self.filter_field(trial)
+            trial = 2*a-self.filter_field(a)
+            self.kernels, self.cut = self.cut, self.kernels
+        residual = trial-self.anchor
+        self.kernels,self.bulk = self.bulk,self.kernels
+        low = self.filter_field(residual)
+        self.kernels,self.bulk = self.bulk,self.kernels
+        strength = {4:.42,2:.30,1:.22}[scale]
+        trial = trial-strength*(residual-low)
+        delta = trial-field
+        return field+delta*(.62/delta.norm(dim=-1).amax().clamp_min(.62))
+
+    def inverse(self,field,spacing):
+        v = -field
+        for _ in range(28):
+            v = torch.lerp(v,-self.sample(field,v),.64)*self.inside
+        err = field+self.sample(v,field)
+        # Pull both residuals back to the reverse grid. Account for the
+        # changing density of forward samples and the physical pitch metric.
+        v = (v-.45*self.sample(err,v))*self.inside
+        pitch = v.new_tensor(spacing)
+        def residuals(w):
+            return (field+self.sample(w,field))*pitch, (w+self.sample(field,w))*pitch
+        f, r = residuals(v)
+        def cost(a,b):
+            return (a.square()+b.square()).sum()
+        dz,dy,dx = torch.gradient(field*pitch,dim=(0,1,2))
+        cols = [self.sample(col,v)/pitch[i] for i,col in enumerate((dx,dy,dz))]
+        for i,col in enumerate(cols):
+            col[...,i] += 1
+        det = (cols[0]*torch.linalg.cross(cols[1],cols[2])).sum(-1,keepdim=True)
+        density = det.clamp(.25,4.).reciprocal()
+        adjoint = torch.stack([(col*r).sum(-1) for col in cols],-1)
+        diagonal = torch.stack([col.square().sum(-1) for col in cols],-1)
+        step = (density*self.sample(f,v)+adjoint)/(density+diagonal)
+        trial = (v-.16*step/pitch)*self.inside
+        return torch.where(cost(*residuals(trial)) < cost(f,r),trial,v)

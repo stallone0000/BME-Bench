@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
 bash /solution/solve.sh
-cd /workspace
-sed -i '/^def optimize/,$d' planning.py
-cat /controls/strong_competent_baseline.py >> planning.py
+cp /controls/strong_competent_baseline.py /workspace/
+echo 'from strong_competent_baseline import reconstruct' >> /workspace/planning.py
+python3 smoke.py

@@ -5,7 +5,7 @@ import numpy as np
 import sheet
 from estimate import recover
 
-n,b=8,2
+n,b=8,4
 with tempfile.TemporaryDirectory() as d:
     subprocess.run(['g++','-std=c++17','-O2','transfer.cc','-o',d+'/probe'],check=True)
     raw=subprocess.check_output([d+'/probe',str(n)])

@@ -1,52 +1,109 @@
 {
   "status": "ready_for_b",
+  "round": 1,
   "task_id": "bme-257-journalofneu-golgi-an-open-source",
   "subdomain": "T07_NRE",
   "stack": "neuro-signal",
   "gpu_required": false,
-  "repo_url": "https://github.com/cellularsyntax/golgi",
   "commit_sha": "e973289d3091e0d2f699d9cec7ceb450912abba0",
   "real_system_mechanisms": [
-    "multicontact extracellular field superposition",
-    "tapered curved-fiber activation drive",
-    "joint electrode and strength-duration inference",
-    "branch recruitment and selectivity"
+    "curved fiber activating function and balanced steering",
+    "strength-duration and contact calibration",
+    "intermittent spike-template reassignment",
+    "differential recording artifact and paired monitor faults",
+    "branch recruitment and normalized selectivity"
   ],
-  "wrong_controls_failed": 4,
+  "wrong_controls_failed": 5,
   "strong_baseline_failed_regimes": 4,
   "strong_baseline_multi_axis_failed_regimes": 4,
+  "controls": {
+    "r0_winner": {
+      "reward": 0.0,
+      "failed_axes_by_regime": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    "strong_competent_baseline": {
+      "reward": 0.0,
+      "failed_axes_by_regime": [
+        0,
+        0,
+        3,
+        2,
+        4,
+        4
+      ]
+    },
+    "decoupled_or_static": {
+      "reward": 0.0,
+      "failed_axes_by_regime": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    "standalone_bypass": {
+      "reward": 0.0,
+      "failed_axes_by_regime": []
+    },
+    "nop": {
+      "reward": 0.0,
+      "failed_axes_by_regime": []
+    }
+  },
   "docker_oracle_reward": 1.0,
   "docker_nop_reward": 0.0,
+  "r0_winner_reward": 0.0,
+  "r0_accuracy_run": "r0_winner",
+  "r0_serial_reward": 0.0,
   "oracle_runs": {
-    "dev1": 177,
-    "dev2": 177,
-    "holdout1": 177,
-    "holdout2": 177
+    "dev1": 124,
+    "dev2": 124,
+    "holdout1": 124,
+    "holdout2": 124
   },
-  "max_oracle_verify_sec": 84.927,
-  "max_oracle_cgroup_mib": 1302.48,
+  "regimes": 6,
+  "replicated_preparations_per_regime": 16,
+  "dev_seed": 718031,
+  "fresh_seed": 16212837,
+  "dev_headroom_pct": {
+    "drive_pooled": 19.88,
+    "drive_worst": 17.95,
+    "threshold_pooled": 20.02,
+    "threshold_worst": 20.85,
+    "miss_pooled": 19.55,
+    "miss_worst": 19.49,
+    "false_pooled": 20.57,
+    "false_worst": 21.89,
+    "curve_pooled": 19.96,
+    "curve_worst": 20.47
+  },
   "independent_headroom_pct": {
-    "drive_pooled": 19.83,
-    "drive_worst": 16.81,
-    "threshold_pooled": 21.19,
-    "threshold_worst": 4.19,
-    "miss_pooled": 22.31,
-    "miss_worst": 20.0,
-    "false_pooled": 18.55,
-    "false_worst": 5.08,
-    "curve_pooled": 19.0,
-    "curve_worst": 18.05
+    "drive_pooled": 20.01,
+    "drive_worst": 20.13,
+    "threshold_pooled": 19.11,
+    "threshold_worst": 18.1,
+    "miss_pooled": 17.64,
+    "miss_worst": 20.3,
+    "false_pooled": 20.89,
+    "false_worst": 20.85,
+    "curve_pooled": 19.31,
+    "curve_worst": 17.09
   },
-  "headroom_exceptions": [
-    "Independent threshold_worst (4.187%)",
-    "Independent false_worst (5.084%)"
-  ],
-  "all_margins_in_target": false,
-  "original_reviewer_replay": {
-    "total": 105,
-    "pass": 105,
-    "fail": 0
-  },
-  "original_reviewer_reward": 1.0,
-  "replicated_preparations_per_regime": 12
+  "headroom_exceptions": [],
+  "all_margins_in_target": true,
+  "max_oracle_verify_sec": 95.731,
+  "max_oracle_cgroup_mib": 921.62,
+  "min_verifier_runtime_margin": 6.27,
+  "min_pipeline_runtime_margin": 5.89,
+  "evidence": "r1/",
+  "verifier": "Docker"
 }

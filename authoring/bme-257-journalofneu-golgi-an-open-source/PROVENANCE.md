@@ -13,3 +13,7 @@ Official repository https://github.com/cellularsyntax/golgi at e973289d3091e0d2f
 | §4.1 | paper_figs/new_human_sweep.py, paper_figs/rabbit_sweep_fem.py | motivation for pose uncertainty. Synthetic inverse study, no claim that its noise, gain or mixing laws are published clinical findings. |
 
 The paper checks monopole, commercial FEM, canine, intrafascicular and five-fascicle data, reports limited small-fiber accuracy and divergent rabbit versus human selectivity, and warns of terminal artifacts and sensitivity to anatomy. No clinical safety cutoff is inferred. This benchmark uses curved synthetic paths with known destination, current-balanced probes and positive bounded latent parameters. Neither published samples nor private datasets, device programming, proprietary solvers, segmentation weights or GPU backends enter verification.
+
+## Round 1 extension
+
+The same pinned taper, spatial derivatives, peak operator, branch curves and normalized selectivity remain in the execution path or scoring definition. The blockwise sorter refresh, conduction-speed template pools, differential interference model, current-monitor ratios and log-current ramp losses are new synthetic benchmark mechanisms. They are not measurements from the paper. The two-stage physical interface and forward initiation surrogate are unchanged. The current monitor reads delivery mismatch during calibration. The test responses model ideal delivery.

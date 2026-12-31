@@ -37,6 +37,7 @@ def check_oracle(label):
  assert 15<=min(pct(label))<=max(pct(label))<=24
  assert get(label)['counts']=={'total':26,'pass':26,'fail':0} and reward(label)==1
  assert wall(label)<=150
+ assert get(label)["elapsed_sec"]<=120
 if __name__=='__main__':
  import sys
  for label in sys.argv[1:]:check(label)

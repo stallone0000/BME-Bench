@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+for n in "$@"; do
+    cond=$n
+    seed=
+    if [[ $n == validation* ]]; then seed=$(cat final-seed); cond=oracle; fi
+    if [[ $n == dev* ]]; then cond=oracle; fi
+    ./run bash /controls/measure "$cond" $seed > "$n.log" 2>&1
+    tail -4 "$n.log"
+done

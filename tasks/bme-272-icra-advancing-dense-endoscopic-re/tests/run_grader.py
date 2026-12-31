@@ -31,7 +31,7 @@ from synth_endoscope import generate_suite, H_EVAL, W_EVAL, N_FRAMES  # noqa: E4
 
 # Frozen public file SHA-256 hashes from PUBLIC-HANDOFF.md
 FROZEN_PIPELINE_SHA256 = {
-    "CONTRACT.md": "57954cbabb4f6357a74a977b4b31e8bfdd427d91fcb74ce864226012b8ab654e",
+    "CONTRACT.md": "faf44d6a2121a8baffd9c5abe17f3d66599e8ac6850f5592f6fb4a4e544e335f",
     "engine.py": "d7adf0ce9a685a09b5c0750dd8f56318d7b018521575855e3c4a686befc17a25",
     "geometry.py": "afbcb0ad72720a39baab87d936ecf1b856d18fae53d5d46f4544247e16abb954",
     "renderer.py": "4397e6a160ed3e9b7943966e85c8f5b03840db88887d0a337f9ffc4325475029",
@@ -44,18 +44,18 @@ STARTER_SUBMISSION_SHA256 = {
 
 # Exact CONTRACT.md thresholds (no rounding precedes comparisons)
 POOLED_LIMITS = {
-    "position_mm": 0.218,
-    "rotation_deg": 0.268,
-    "depth_mm": 0.109,
-    "normal_deg": 3.00,
-    "color": 0.0089,
+    "position_mm": 0.165,
+    "rotation_deg": 0.21,
+    "depth_mm": 0.0478,
+    "normal_deg": 1.06,
+    "color": 0.00514,
 }
 REGIME_LIMITS = {
-    "position_mm": 0.270,
-    "rotation_deg": 0.310,
-    "depth_mm": 0.134,
-    "normal_deg": 3.90,
-    "color": 0.0113,
+    "position_mm": 0.235,
+    "rotation_deg": 0.295,
+    "depth_mm": 0.076,
+    "normal_deg": 1.36,
+    "color": 0.00662,
 }
 
 

@@ -1,68 +1,78 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-271-journalofneu-spec2volcamu-net-a-sp`
+# Role C Independent Engineering, Real-BME-Systems & Anonymity Audit (`bme-271-journalofneu-spec2volcamu-net-a-sp`, Round 1)
 
-- **Task ID**: `bme-271-journalofneu-spec2volcamu-net-a-sp`
-- **Theme / Stack**: `T07_NRE` / `neuro-signal` (`bmebench-base-neuro-signal:arm64`)
-- **Audit Verdict**: `ready_for_luna`
-- **Audit Score**: **96 / 100**
-- **Real Defects**: **0**
-
----
-
-## 1. Strict 2025–2026 Full-Text Paper & Official Repo Verification (PASS)
-- **Publication Metadata (`seed_spec.json`)**: `pub_year = 2025` (Journal of Neural Engineering, DOI `10.1088/1741-2552/ae15bf`, arXiv `2505.09521v2`, official repo `https://github.com/hdy6438/spec2volcamu-net`, `head_sha = ce9222c374a5a78f0818eb7c09e8c3799d4f11b7`).
-- **On-Disk Evidence**:
-  - `authoring/.../paper.pdf`: valid PDF v1.7 document (`2.4 MiB`, symlinked to prefetched manuscript).
-  - `authoring/.../paper.txt`: `56,769` bytes (`>= 14,000` char requirement), full 16-page arXiv v2 manuscript text verified end-to-end.
-  - `authoring/.../upstream-repo/`: verified on disk with exact `git rev-parse HEAD = ce9222c374a5a78f0818eb7c09e8c3799d4f11b7`, containing all 16 Python source files (`Spectrogram2fMRI.py`, `vmunet/vmamba.py`, `vmunet/vmunet.py`, `losses.py`, `process_data.py`, etc.).
-  - `authoring/.../PROVENANCE.md`: explicitly maps Paper §§2.1, 2.2.1–2.2.3, 2.3 Eq (1), 3.1–3.2 Table 1, 3.4 Eqs (2)–(3), and §§3.3–5 to concrete upstream repo files and classes, documenting exact scope adaptations and discrepancies between text and code.
-- **Substantive Source-Code Integration on Critical Execution Path**:
-  - `environment/instrument.py` (SHA-256 `f409329d4c4f880ecbea38bf36fa783882ee50d658c3b38ada74b63bb065f51a`) integrates verbatim upstream PyTorch modules `MultiScaleConv` and `TimeSelfAttention` from `Spectrogram2fMRI.py` (inside `Temporal` / `features()`) and `forward_corev0` 4-way 2D selective-scan routing from `vmunet/vmamba.py` (inside `Spatial` / `maps()`), paired with a deterministic CPU diagonal recurrence `selective_scan_fn` and linear spatial volume synthesis `volumes()`.
-  - `tests/run_verifier.py` enforces exact `instrument.py` SHA-256, exact `model.py` enclosing AST equality outside `SpectrogramEncoder.restore` and `VolumeDecoder.calibrate`, and `upstream_cascade_equivalence` verifying `model.Reconstruction()` calls `instrument.{features,maps,volumes}` once each with `0.00e+00` mismatch against split-process grading. `standalone_bypass` is proven to fail `0.0`.
-
-## 2. Day-1 Anonymity & Zero Provenance Leak Audit (PASS)
-- Audited all agent-visible and task-root files (`instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/CONTRACT.md`, `environment/instrument.py`, `environment/model.py`, `environment/smoke.py`, plus `solution/` and `tests/`):
-  - **Zero** paper titles, author names, venues, DOIs, arXiv/bioRxiv IDs, GitHub/GitLab URLs, upstream dataset names (`NODDI`, `Oddball`, `CN-EPFL`), or architecture brand names (`Spec2Vol`, `CAMU`, `VMUNet`, `VMamba`).
-  - **Zero** local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared` paths, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-  - `task.toml` has `author_name = "BME-Bench"`, `category = "T07_NRE"`, and **no** `[verifier.environment]` section.
-
-## 3. Real-BME-Systems Authenticity & Container Hygiene (PASS)
-- **Authentic Biomedical Engineering Computation**: Couples two non-trivial neuro-signal/neuroimaging inverse problems through the fixed upstream PyTorch encoder and 4-way selective-scan spatial decoder:
-  1. Unsupervised multi-channel scalp EEG spectrogram restoration (`restore`) under subject-specific ±1-bin spectral peak shifts, overlapping rank-1 nonstationary coherent interference, sensor-specific broadband offsets, heteroscedastic noise, unmarked high-energy transients, and full-epoch electrode dropouts (`NaN`).
-  2. Subject-specific hemodynamic response calibration (`calibrate`) from noisy single-volume BOLD contrasts corrupted by spatially correlated voxel noise, per-epoch common tissue offsets, and large regional outliers, evaluated on active (`|B| >= 0.5`) and quiet (`|B| <= 0.04`) contrast fidelity and 3D structural similarity.
-- **Container & Resource Hygiene**:
-  - `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64` (verified locally), keeps default `root` user, pins thread counts (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), and copies only `*.py` and `CONTRACT.md`.
-  - Runs 100% offline, CPU-only (`gpus = 0`), deterministic (`max_diff = 0.00e+00`), and well within the `<= 3 GiB` RAM cap (oracle peak RSS across parent + 2 persistent workers = **`1574.7 MiB <= 3072.0 MiB`**).
-
-## 4. Anti-Shortcut, Fairness & Baseline Discrimination (PASS)
-- **Non-Trivial / Non-Leaky Contract**: `CONTRACT.md` specifies the physical acquisition model, coordinate/unit conventions, exact interfaces, and exact float64 scoring rules without leaking solver algorithms (no mention of eigenspace projection, orthogonal interference estimation, leverage outlier screening, or GP temporal smoothing). Not a tiny self-fuzzable puzzle or self-certifiable KKT problem.
-- **Oracle Integrity**: Inspected `solution/solve.sh`, `solution/restore.inc`, and `solution/calibrate.inc`. Pure NumPy/SciPy statistical signal-processing and hemodynamic calibration; patches only the two permitted method bodies; zero `/tests/` access, zero cheating, zero hardcoded seeds.
-- **Oracle Headroom**: Across 120 hidden graded subjects (12 regimes × 10 subjects), oracle clears every pooled limit by **`+26.0%` to `+44.9%`** and every per-regime limit by **`+17.8%` to `+41.7%`** (binding axis: `Structure` on `R12` at `+17.8%`, well above the `>= 15%` fairness requirement).
-- **Wrong-Control Discrimination (Verified on Disk in `authoring/.../b-controls/out/`)**:
-  - `nop`: `reward = 0.0` (`4/24`)
-  - `standalone_bypass`: `reward = 0.0` (`1/2`, aborted at AST check)
-  - `decoupled_naive`: `reward = 0.0` (`7/24`, failed 12/12 regimes; `Source=2.068`, `Volume=1.364`)
-  - `strong_competent_baseline`: `reward = 0.0` (`7/24`, failed 12/12 regimes; `Source=1.142`, `Volume=0.760`)
-  - `strong_shift_no_coh`: `reward = 0.0` (`7/24`, failed 12/12 regimes; `Source=1.261`, `Volume=0.749`)
-  - `good_restore_naive_calibrate`: `reward = 0.0` (`8/24`, passes `Source=0.188` but fails 12/12 regimes on BOLD metrics `Volume=0.612`)
-  - Additionally, Role B's independent blind reference solver (`blind_ref`) reached `23/24` (`Source=0.170`, `Volume=0.134`, `Structure=0.0157`), confirming solvability purely from `CONTRACT.md`.
-
-## 5. Verification of Role B Native Harbor 0.28.0 Receipts (PASS)
-- **Timestamps Consistency**: All files in `tasks/bme-271-journalofneu-spec2volcamu-net-a-sp/` were last modified at or before `2026-12-31 15:18:10 +0800` (`07:18:10Z`), strictly before both Harbor trials began (`07:18:17Z` and `07:19:29Z`). Both trials share identical `task_checksum = c6d9f99598b3473ec51d9c6b66e0096b71672e145b0ec376524d1c3f363c6616`.
-- **Oracle Receipt** (`synth/b-verify-jobs/bme-271-journalofneu-spec2volcamu-net-a-sp-oracle/bme-271-journalofneu-spec2volcam__rnCg6MQ/`):
-  - `verifier/reward.txt`: `1.0`
-  - `result.json`: `exception_info: null`, `reward_valid: true`, `verifier_result.rewards.reward = 1.0`
-  - `verifier/results.json`: `24/24` passed across all 9 families (`elapsed_sec = 38.095`, `total_peak_rss = 1574.67 MiB`).
-- **Nop Receipt** (`synth/b-verify-jobs/bme-271-journalofneu-spec2volcamu-net-a-sp-nop/bme-271-journalofneu-spec2volcam__JjXQeV6/`):
-  - `verifier/reward.txt`: `0.0`
-  - `result.json`: `exception_info: null`, `reward_valid: true`, `verifier_result.rewards.reward = 0.0`
-  - `verifier/results.json`: `4/24` passed, `20/24` failed cleanly on `NotImplementedError`.
-
-## 6. Ground-Truth Spot-Checks (`tests/` vs `CONTRACT.md`)
-1. **3×3×3 Zero-Padded Raw-Moment SSIM (`tests/metrics.py` vs `CONTRACT.md`)**: Verified `box_mean_3d()` casts to `float64`, zero-pads `((0,0),(1,1),(1,1),(1,1))`, sums the centered `3×3×3` neighborhood, divides by `27.0`, computes raw-moment population variance/covariance (`mean(x²) - mean(x)²`), uses exact constants `0.01` and `0.03`, and averages `1 - SSIM` over tissue mask centers on query epochs only. **Exact match.**
-2. **Spectral Peak Shift & Nominal Encoder Evaluation (`tests/workloads.py` & `tests/run_verifier.py` vs `CONTRACT.md`)**: Verified `spectra` is a unit-peak Gaussian in bin coordinates `0..11`, `spectra_actual` shifts the mean by `delta_r in [-1, 1]` without altering width, peak height, wrapping, or renormalizing, `power` is generated with `spectra_actual`, and both clean targets and candidate evaluation call `features(A, spectra)` using the nominal `spectra`. **Exact match.**
-3. **Split-Process Isolation, Read-Only Arrays, Inclusive Bounds & Cascade Equivalence (`tests/worker_stage.py` & `tests/run_verifier.py` vs `CONTRACT.md`)**: Verified separate persistent child processes for `restore` and `calibrate`, `flags.writeable = False` on every input array, float32/float64 return validation with float64 promotion, inclusive bound checks (`<= 2.0`, `<= 4.0`, `<= REGIME_LIMITS`, `<= POOLED_LIMITS`), strict off-mask zero check, `0`-byte stdout enforcement, `A -> B -> A` determinism check, and `1e-5` cascade-equivalence tolerance safely accommodating both float32 and float64 candidate returns. **Exact match.**
+**Verdict**: `ready_for_luna`  
+**Audit Score**: `96 / 100`  
+**Defects**: `0`  
+**Theme / Stack**: `T07_NRE` / `neuro-signal` (`bmebench-base-neuro-signal:arm64`, CPU-only, 2 vCPUs, 4096 MiB)
 
 ---
 
-## Final Decision
-Approve **`ready_for_luna`** with score **96 / 100** and **0 defects**.
+## 1. Strict 2025–2026 Paper + Official Upstream Repo Grounding Audit
+
+| Check | Status | Verified Evidence |
+|---|---|---|
+| `pub_year in (2025, 2026)` | PASS | `seed_spec.json`: `pub_year = 2025` (*Journal of Neural Engineering*, DOI `10.1088/1741-2552/ae15bf`, arXiv:2505.09521v2). |
+| Full-text `paper.txt` (`>= 14,000` chars) | PASS | `authoring/.../paper.txt` exists on disk (symlink to prefetched manuscript), `56,769` bytes, full 16-page manuscript text. |
+| Valid `paper.pdf` | PASS | `authoring/.../paper.pdf` exists on disk, valid `%PDF-` (PDF v1.7). |
+| `PROVENANCE.md` mapping | PASS | Explicitly maps §§2.1, 2.2.1–2.2.3, 2.3 Eq (1), 3.1–3.6, 4–5 and Fig 1 / Tables 1 & 3 to pinned upstream files (`Spectrogram2fMRI.py`, `vmunet/vmunet.py`, `vmunet/vmamba.py`, `losses.py`, `process_data.py`, `data_cfg.py`, `utils.py`, `train_Spectrogram2fMRI.py`). |
+| `upstream-repo/` pinned `head_sha` | PASS | `git -C authoring/.../upstream-repo rev-parse HEAD` == `ce9222c374a5a78f0818eb7c09e8c3799d4f11b7`, matching `seed_spec.json` and `PROVENANCE.md`. |
+| Critical-path upstream source integration | PASS | `environment/instrument.py` embeds upstream `MultiScaleConv` and `TimeSelfAttention` (`Spectrogram2fMRI.py`) in `Temporal`/`features()` and `Spatial.forward_corev0` (`vmunet/vmamba.py`) with a deterministic CPU `selective_scan_fn` in `maps()`/`volumes()`. Verifier enforces exact `instrument.py` SHA-256 (`f409329d4c4f880ecbea38bf36fa783882ee50d658c3b38ada74b63bb065f51a`), exact enclosing AST of `model.py`, and exact `1x` invocation of `{features, maps, volumes}` in `cascade_probe.py`. `standalone-bypass` fails `0.0` (`19/49`). |
+
+---
+
+## 2. Day-1 Anonymity & Zero Provenance Leak Audit
+
+- **Regex sweep across entire `tasks/bme-271-journalofneu-spec2volcamu-net-a-sp/`** covering paper title/abbreviations (`spec2vol`, `camu-net`, `vmamba`, `vmunet`), authors (`dongyi`, `shiyang`, `bin jiang`, `he yan`), venue (`journal of neural`), DOI/arXiv (`1741-2552`, `ae15bf`, `2505.09521`), repos/URLs (`hdy6438`, `github.com`, `gitlab.com`, `arxiv`, `biorxiv`, `doi:`), datasets (`noddi`, `cn-epfl`, `oddball`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), groups (`labdata`), paths (`/data/shared`), domestic mirrors (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`), and task ID (`bme-271`): **0 matches (`CLEAN`)**.
+- **Public handoff integrity**: All 7 public files in `tasks/.../` match their SHA-256 digests in `authoring/.../PUBLIC-HANDOFF.md` exactly.
+- **Filesystem hygiene**: Zero symlinks, zero dotfiles, and zero `__pycache__` directories inside `tasks/bme-271-journalofneu-spec2volcamu-net-a-sp/`.
+- **`task.toml` compliance**: `author_name = "BME-Bench"`, `category = "T07_NRE"`, no `[verifier.environment]` block, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`.
+
+---
+
+## 3. Real-BME-Systems Authenticity Audit
+
+- **Container & resource discipline**: `environment/Dockerfile` uses `FROM bmebench-base-neuro-signal:arm64`, preserves default root user, sets deterministic thread counts, runs 100% offline on CPU, and peaks at `1556.22 MiB` combined `VmHWM` (`parent 547.71 + restore 518.82 + calibrate 489.70 MiB <= 2304.0 MiB`, well within the `<= 3 GiB` limit).
+- **Authentic biomedical computation**: Combines multi-run simultaneous EEG–fMRI inverse source recovery (per-run ring cap displacement `d in [-1, 1]`, per-region Gaussian spectral peak shifts `delta in [-1.25, 1.25]`, nonstationary overlapping coherent interference, sensor broadband offsets, heteroscedastic noise, unmarked transients, and up to 6 electrode dropouts/epoch) with fixed upstream neural time-frequency/attention (`features`) and 4-way Vision-Mamba spatial scan (`maps`) operators, plus nonlinear history-dependent network-load vascular gain (`H in {3..8}`, `k in [0.25, 0.52]`), double-Gaussian HRFs with rebound, directed ring vascular drainage (`p_r in [0.21, 0.41]`, `j_r in {(r-1)%6, (r+1)%6}`), and outlier-corrupted paired calibration volumes. Not a JSONL puzzle or generic black-box `model.fit()` wrapper.
+- **Oracle hygiene**: `solution/solve.sh` + `restore.inc` + `calibrate.inc` implement principled signal-processing and statistical inference purely from supplied inputs with zero `/tests/` references or shortcuts.
+
+---
+
+## 4. Anti-Shortcut, Fairness & Ground-Truth Spot-Check
+
+Spot-checked four critical hidden assertions in `tests/` directly against `environment/CONTRACT.md`:
+
+1. **Cap reseating & spectral peak shift (`tests/generator.py` vs `CONTRACT.md`)**:
+   - `_ring_shifted_lead` implements `(1 - |d|) * lead[e, r] + |d| * lead[(e - sign(d)) mod 16, r]` with `d in [-1, 1]`.
+   - `S_run` evaluates `exp(-0.5 * ((f - mu - delta) / sigma)^2)` for `f = 0..11`, `delta in [-1.25, 1.25]`, with no wrapping or renormalization. Exact match.
+2. **Vascular gain, HRF kernel & directed ring drainage (`tests/generator.py` vs `CONTRACT.md`)**:
+   - Evaluates `R = features(A_f32, spectra_f32)` then switches to `float64`; computes `load = sqrt(mean(R[:, :, :H]^2))` over `(6, H)`, `gain = 0.28 + 0.72 / (1 + exp((load - k) / 0.035))`, lags `25 - 2t` s with positive Gaussian normalized to unit discrete sum (`c in [6.5, 13.5]`, `w in [1.5, 3.5]`) minus rebound Gaussian (`c in [14.5, 24.5]`, `w in [2.5, 4.5]`, height `0.06–0.24 * max(p_pos)`), regional gain `[0.78, 1.22]`, simultaneous ring drainage `p_r in [0.21, 0.41]` to `(r ± 1) mod 6`, and global scaling `min(1, 3.8 / max(|C|))`. All 6×3 `(H, k-band)` cells are balanced across 18 subjects per regime. Exact match.
+3. **Float64 scoring formulas & limits (`tests/scoring.py` & `tests/grade.py` vs `CONTRACT.md`)**:
+   - `POOLED_LIMITS` (`0.264, 0.306, 0.175, 0.132, 0.0465`) and `REGIME_LIMITS` (`0.306, 0.347, 0.198, 0.149, 0.0523`) match `CONTRACT.md` identically, evaluated with strict `<=` (equality passes, no rounding/tolerance).
+   - 3×3×3 zero-padded box SSIM divides by 27 using raw-moment population variance/covariance and `C1 = 0.01`, `C2 = 0.03`, aggregated over query tissue centers via `sqrt(max(0, mean(1 - SSIM)))`.
+   - `Active` uses linear interpolation at `0.9 * (count - 1)` on sorted `|B|` with ties included (`>= q90`); `Quiet` evaluates `RMS(B_hat)` on `|B| <= 0.04`. Exact match.
+4. **Execution boundary & interface probes (`tests/grade.py`, `tests/stage_worker.py`, `tests/cascade_probe.py` vs `CONTRACT.md`)**:
+   - Separate persistent processes over dedicated inherited FDs (`--in-fd`, `--out-fd`) cleanly monitor FD 1 (`stdout`), mark input arrays read-only (`write=False`), enforce 30s ready / 45s read / 45s cascade deadlines, check `(24, 10)` cascade vs split agreement `<= 1e-5` and operator counts `== 1`, check `(48, 16)` determinism around a distractor `<= 1e-7`, and enforce `VmHWM` sum `<= 2304 MiB`. Exact match.
+5. **No recipe leakage**: `CONTRACT.md` specifies the physical forward model and evaluation boundary cleanly without revealing the solver algorithm.
+6. **Fair oracle headroom**: All 5 continuous metrics exceed `15%` headroom (`source +38.5%`, `volume +52.9%`, `structure +21.4%` pooled / `+22.7%` worst-regime, `active +28.3%` pooled / `+25.8%` worst-regime, `quiet +39.3%`), with zero host-load microbenchmarks.
+7. **Round-1 discrimination**: Verified `authoring/.../b-controls/r1_blind/control_matrix_results.jsonl` confirming all 8 controls fail `0.0`: `nop` (`6/15`), `standalone_bypass` (`19/49`), `ctrl3_decoupled_naive` (`14/49`), `ctrl4_strong_competent_baseline` (`14/49`), `a-controls/strong_competent_baseline` (`38/49`, failing all 6 regimes on `active` and 3 regimes on `structure`), `a-controls/per_run_nominal_cap` (`20/49`, failing all 6 regimes), `a-controls/decoupled_or_static` (`21/49`, failing all 6 regimes), and the archived Round-0 winning rollout `a-controls/r0_winner` (`16/49`, failing all 6 regimes across all 5 metrics).
+
+---
+
+## 5. Verification of Role B Native Harbor 0.28.0 Receipts
+
+Inspected actual Harbor 0.28.0 job artifacts under `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/` (timestamps `2026-12-31T08:22:05Z–08:23:15Z`, strictly after the latest file modification in `tasks/` at `16:21:48 +08:00`, identical `task_checksum = 7031785b991f0e12fcece4f969fcf67c7249eb7725922e9415f440956550b6b7`):
+
+- **Oracle (`bme-271-journalofneu-spec2volcam__sndNWfT`)**:
+  - `verifier/reward.txt` == `1.0`
+  - `result.json`: `exception_info: null`, `reward_valid: true`, `n_errored_trials: 0`
+  - `verifier/results.json`: `49/49` cases passed across all 9 families (integrity/boundary, 6 hidden regimes × 18 subjects, pooled SLAs, resource/cleanliness), `elapsed_sec = 28.12s` (`21.3x` under 600s timeout), `VmHWM = 1556.22 MiB <= 2304.0 MiB`.
+- **Nop (`bme-271-journalofneu-spec2volcam__er3zyHm`)**:
+  - `verifier/reward.txt` == `0.0`
+  - `result.json`: `exception_info: null`, `reward_valid: true`, `n_errored_trials: 0`
+  - `verifier/results.json`: `6/15` passed (`9` failed cleanly on `NotImplementedError`), `elapsed_sec = 4.929s`.
+
+---
+
+## 6. Final Verdict
+
+All hard gates pass with zero real defects and strong Round-1 engineering quality. Approved as **`ready_for_luna`** (`score = 96`).

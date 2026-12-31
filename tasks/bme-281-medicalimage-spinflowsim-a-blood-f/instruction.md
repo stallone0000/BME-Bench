@@ -1,0 +1,5 @@
+Extend the capillary simulator in `/workspace/syn.py` for repeated diffusion MRI of heterogeneous liver microvasculature. Each voxel has a fixed vascular anatomy and tissue compartment. Inflow varies over a gated cycle. Receiver drift, regional motion and lost measurements can all mimic perfusion changes.
+
+Implement both extension methods in the existing `pipenet` class. The first must encode simulated blood-spin walks under a bank of sampled gradients. The second must recover a physically admissible mixture over network states, the vascular fraction, tissue diffusivity and the acquisition gain field. The reconstruction must predict vascular contrast at unmeasured settings and preserve phase-to-phase changes in the number of capillary segments visited.
+
+Read `/workspace/CONTRACT.md` for the interface, acquisition model and all grading rules. Keep the simulator above the extension marker intact. Work offline on CPU. Run `python3 smoke.py` from the workspace for a tiny interface check. This is a research phantom exercise with no clinical use.

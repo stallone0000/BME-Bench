@@ -1,6 +1,6 @@
 from pathlib import Path
 from hashlib import sha256
-import re, ast, subprocess, sys, tomllib
+import re, ast, subprocess
 root = Path(__file__).resolve().parent
 task = root.parents[1]/'tasks'/root.name
 public = [task/'instruction.md',task/'task.toml']+sorted(p for p in (task/'environment').rglob('*') if p.is_file())
@@ -15,10 +15,25 @@ for p in task.rglob('*'):
 from harbor.models.task.config import TaskConfig
 cfg=TaskConfig.model_validate_toml((task/'task.toml').read_text())
 assert cfg.environment.gpus==0
-source=(task/'tests/verify.py').read_text()
-limits=[ast.literal_eval(re.search(k+r' = np.array\((.*)\)',source)[1]) for k in ['POOL','CAP']]
-rows=[l.split('|')[3:5] for l in (task/'environment/CONTRACT.md').read_text().splitlines() if l.startswith('| ')][1:]
-assert list(zip(*limits))==[tuple(map(float,row)) for row in rows]
+source = (task/'tests/phantom.py').read_text()
+values = {stmt.targets[0].id: ast.literal_eval(stmt.value)
+          for stmt in ast.parse(source).body if isinstance(stmt, ast.Assign)
+          and stmt.targets[0].id in ('POOLED_CEILINGS', 'REGIME_CEILINGS')}
+rows = [line.split('|') for line in (task/'environment/CONTRACT.md').read_text().splitlines()
+        if line.startswith('| ')][1:]
+assert len(rows) == 5
+for _, name, _, pool, cap, _ in rows:
+    key = name.strip().lower()
+    assert values['POOLED_CEILINGS'][key] == float(pool)
+    assert values['REGIME_CEILINGS']['gain_adj' if key == 'gain' else key] == float(cap)
+for row in (root/'repair/original.sha256').read_text().splitlines():
+    digest, name = row.split()
+    if name == 'tests/phantom.py':
+        old = (root/'repair/original_phantom.py').read_bytes()
+        assert sha256(old).hexdigest() == digest
+        assert old.split(b'REGIME_SPECS =',1)[1] == source.encode().split(b'REGIME_SPECS =',1)[1]
+    else:
+        assert sha256((task/name).read_bytes()).hexdigest() == digest
 body="""# Public handoff
 
 The SHA-256 manifest below covers all distributed workspace files, the task configuration and the instructions. Paths are relative to the task directory. The Docker build context contains only the environment. No solutions, tests, archives, external links or hidden cases are in that context. The public fixture is one synthetic interface check.

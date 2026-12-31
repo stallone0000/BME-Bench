@@ -168,10 +168,10 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             n_detector=(72, 72),
             d_detector=4.4,
             motion_kind="mod_resp",
-            amp_scale=0.95,
+            amp_scale=0.90,
             n_tumors=1,
             n_tags=248,
-            i0=10000.0,
+            i0=9000.0,
             sigma_e=14.0,
             mix=(0.11, 0.07),
             retain_profile="normal",
@@ -192,11 +192,11 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             d_detector=4.5,
             off_origin=(2.0, -1.5, 1.0),
             motion_kind="hysteresis_drift",
-            amp_scale=0.98,
+            amp_scale=0.92,
             n_tumors=2,
             n_tags=252,
-            i0=11500.0,
-            sigma_e=13.0,
+            i0=10000.0,
+            sigma_e=13.5,
             mix=(0.12, 0.07),
             retain_profile="resets",
             gain_profile="jump",
@@ -214,13 +214,13 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             d_voxel=3.75,
             n_detector=(76, 76),
             d_detector=4.4,
-            nonuniform_ts=0.30,
+            nonuniform_ts=0.28,
             motion_kind="deep_transient",
-            amp_scale=1.02,
+            amp_scale=0.96,
             n_tumors=2,
             n_tags=256,
-            i0=12500.0,
-            sigma_e=12.5,
+            i0=10500.0,
+            sigma_e=13.0,
             mix=(0.11, 0.06),
             retain_profile="normal",
             gain_profile="jump",
@@ -240,11 +240,11 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             d_detector=4.4,
             nonuniform_ts=0.18,
             motion_kind="trimode_cardiac",
-            amp_scale=0.96,
+            amp_scale=0.94,
             n_tumors=2,
             n_tags=256,
-            i0=13500.0,
-            sigma_e=12.0,
+            i0=11500.0,
+            sigma_e=12.5,
             mix=(0.10, 0.06),
             retain_profile="holds",
             gain_profile="drift",
@@ -261,15 +261,15 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             n_views=56,
             arc_deg=360.0,
             d_voxel=3.5,
-            n_detector=(72, 72),
-            d_detector=4.4,
-            half_fan_frac=0.31,
+            n_detector=(76, 76),
+            d_detector=4.5,
+            half_fan_frac=0.25,
             motion_kind="hysteresis_drift",
-            amp_scale=0.94,
+            amp_scale=0.84,
             n_tumors=2,
             n_tags=256,
-            i0=13500.0,
-            sigma_e=12.0,
+            i0=11500.0,
+            sigma_e=12.5,
             mix=(0.10, 0.06),
             retain_profile="normal",
             gain_profile="jump",
@@ -285,16 +285,16 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             n_views=60,
             arc_deg=360.0,
             d_voxel=3.6,
-            n_detector=(72, 72),
-            d_detector=4.5,
-            half_fan_frac=-0.34,
-            nonuniform_ts=0.20,
+            n_detector=(76, 76),
+            d_detector=4.6,
+            half_fan_frac=-0.26,
+            nonuniform_ts=0.18,
             motion_kind="trimode_shear",
-            amp_scale=0.92,
+            amp_scale=0.82,
             n_tumors=2,
             n_tags=256,
-            i0=14500.0,
-            sigma_e=11.5,
+            i0=12500.0,
+            sigma_e=12.0,
             mix=(0.11, 0.05),
             retain_profile="holds",
             gain_profile="drift",
@@ -310,16 +310,16 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             n_views=54,
             arc_deg=360.0,
             d_voxel=3.5,
-            n_detector=(72, 72),
-            d_detector=4.4,
-            half_fan_frac=0.28,
-            nonuniform_ts=0.22,
+            n_detector=(76, 76),
+            d_detector=4.5,
+            half_fan_frac=0.24,
+            nonuniform_ts=0.18,
             motion_kind="deep_transient",
-            amp_scale=0.96,
+            amp_scale=0.88,
             n_tumors=1,
             n_tags=252,
-            i0=12000.0,
-            sigma_e=12.5,
+            i0=10500.0,
+            sigma_e=13.0,
             mix=(0.10, 0.05),
             retain_profile="resets",
             gain_profile="jump",
@@ -338,13 +338,13 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             d_voxel=3.5,
             n_detector=(72, 72),
             d_detector=4.4,
-            nonuniform_ts=0.22,
+            nonuniform_ts=0.16,
             motion_kind="mod_resp",
-            amp_scale=0.92,
+            amp_scale=0.80,
             n_tumors=1,
             n_tags=252,
-            i0=12500.0,
-            sigma_e=12.5,
+            i0=11000.0,
+            sigma_e=13.0,
             mix=(0.11, 0.06),
             retain_profile="normal",
             gain_profile="drift",
@@ -359,20 +359,20 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             seed=4109,
             n_views=48,
             arc_deg=245.0,
-            d_voxel=3.65,
+            d_voxel=3.6,
             n_detector=(72, 72),
             d_detector=4.5,
-            off_origin=(-1.8, 1.2, -1.0),
+            off_origin=(-1.5, 1.0, -0.8),
             motion_kind="hysteresis_drift",
-            amp_scale=0.94,
+            amp_scale=0.78,
             n_tumors=2,
             n_tags=256,
-            i0=12000.0,
+            i0=11000.0,
             sigma_e=13.0,
             mix=(0.12, 0.06),
             retain_profile="resets",
             gain_profile="jump",
-            shift_amp_mm=6.4,
+            shift_amp_mm=6.2,
             defect_frac=0.014,
             n_stripes=1,
             anatomy_variant=8,
@@ -386,13 +386,13 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             d_voxel=3.5,
             n_detector=(72, 72),
             d_detector=4.4,
-            nonuniform_ts=0.16,
+            nonuniform_ts=0.14,
             motion_kind="trimode_cardiac",
-            amp_scale=0.92,
+            amp_scale=0.80,
             n_tumors=2,
             n_tags=256,
-            i0=13000.0,
-            sigma_e=12.0,
+            i0=11500.0,
+            sigma_e=12.5,
             mix=(0.10, 0.06),
             retain_profile="holds",
             gain_profile="drift",
@@ -412,10 +412,10 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             n_detector=(72, 72),
             d_detector=4.4,
             motion_kind="hysteresis_drift",
-            amp_scale=0.96,
+            amp_scale=0.88,
             n_tumors=2,
             n_tags=256,
-            i0=9000.0,
+            i0=8000.0,
             sigma_e=14.5,
             mix=(0.24, 0.14),  # sum = 0.38 >= 0.25
             retain_profile="resets_and_holds",
@@ -434,15 +434,15 @@ def build_12_regime_specs() -> List[RegimeSpec]:
             n_views=58,
             arc_deg=360.0,
             d_voxel=3.6,
-            n_detector=(72, 72),
-            d_detector=4.5,
-            half_fan_frac=-0.27,
-            nonuniform_ts=0.20,
+            n_detector=(76, 76),
+            d_detector=4.6,
+            half_fan_frac=-0.24,
+            nonuniform_ts=0.16,
             motion_kind="trimode_shear",
-            amp_scale=0.92,
+            amp_scale=0.82,
             n_tumors=2,
             n_tags=256,
-            i0=8500.0,
+            i0=7800.0,
             sigma_e=14.5,
             mix=(0.22, 0.14),  # sum = 0.36 >= 0.25
             retain_profile="resets_and_holds",
@@ -463,16 +463,16 @@ class SmoothThoraxPhantom:
     def __init__(self, variant: int, seed: int, n_tumors: int):
         rng = np.random.RandomState(seed + 17 * variant)
         self.variant = variant
-        # Patient-specific geometric perturbations (realistic sharp thoracic CBCT anatomy)
-        self.torso_rx = float(0.66 + rng.uniform(-0.025, 0.025))
-        self.torso_ry = float(0.50 + rng.uniform(-0.020, 0.020))
-        self.torso_rz = float(0.82 + rng.uniform(-0.020, 0.020))
-        self.mu_soft = float(0.0148 + rng.uniform(-0.0007, 0.0007))
-        self.mu_lung = float(0.0040 + rng.uniform(-0.0003, 0.0003))
-        self.mu_bone = float(0.0275 + rng.uniform(-0.0014, 0.0014))
-        self.mu_heart = float(0.0182 + rng.uniform(-0.0007, 0.0007))
-        self.mu_liver = float(0.0178 + rng.uniform(-0.0007, 0.0007))
-        self.mu_vessel = float(0.0155 + rng.uniform(-0.0007, 0.0007))
+        # Patient-specific geometric perturbations (realistic ~1.05-voxel PSF thoracic CBCT)
+        self.torso_rx = float(0.65 + rng.uniform(-0.025, 0.025))
+        self.torso_ry = float(0.49 + rng.uniform(-0.020, 0.020))
+        self.torso_rz = float(0.81 + rng.uniform(-0.020, 0.020))
+        self.mu_soft = float(0.0138 + rng.uniform(-0.0006, 0.0006))
+        self.mu_lung = float(0.0038 + rng.uniform(-0.0003, 0.0003))
+        self.mu_bone = float(0.0255 + rng.uniform(-0.0012, 0.0012))
+        self.mu_heart = float(0.0170 + rng.uniform(-0.0006, 0.0006))
+        self.mu_liver = float(0.0168 + rng.uniform(-0.0006, 0.0006))
+        self.mu_vessel = float(0.0144 + rng.uniform(-0.0006, 0.0006))
 
         self.diaph_z0 = float(-0.22 + rng.uniform(-0.04, 0.04))
         self.diaph_curv = float(0.42 + rng.uniform(-0.05, 0.05))
@@ -509,15 +509,15 @@ class SmoothThoraxPhantom:
             [-0.31 + rng.uniform(-0.04, 0.04), 0.05 + rng.uniform(-0.05, 0.05), -0.04 + rng.uniform(-0.06, 0.06)],
             dtype=np.float32,
         )
-        t1_r = np.array([0.090, 0.082, 0.086], dtype=np.float32) * float(1.0 + rng.uniform(-0.08, 0.08))
-        tumors = [(t1_c, t1_r, float(0.0195 + rng.uniform(-0.0009, 0.0009)))]
+        t1_r = np.array([0.092, 0.084, 0.088], dtype=np.float32) * float(1.0 + rng.uniform(-0.08, 0.08))
+        tumors = [(t1_c, t1_r, float(0.0182 + rng.uniform(-0.0008, 0.0008)))]
         if n_tumors >= 2:
             t2_c = np.array(
                 [0.33 + rng.uniform(-0.04, 0.04), -0.06 + rng.uniform(-0.05, 0.05), 0.14 + rng.uniform(-0.06, 0.06)],
                 dtype=np.float32,
             )
-            t2_r = np.array([0.082, 0.076, 0.080], dtype=np.float32) * float(1.0 + rng.uniform(-0.08, 0.08))
-            tumors.append((t2_c, t2_r, float(0.0190 + rng.uniform(-0.0009, 0.0009))))
+            t2_r = np.array([0.084, 0.078, 0.082], dtype=np.float32) * float(1.0 + rng.uniform(-0.08, 0.08))
+            tumors.append((t2_c, t2_r, float(0.0178 + rng.uniform(-0.0008, 0.0008))))
         self.tumors = tumors
         self.tumor_centers = np.stack([t[0] for t in tumors], axis=0).astype(np.float32)
 
@@ -554,80 +554,80 @@ class SmoothThoraxPhantom:
         y = pts[..., 1]
         z = pts[..., 2]
 
-        # 1. Outer torso soft tissue (realistic ~0.8-1.0 voxel CT edge transition)
-        torso = self._ellip_mask(x, y, z, (0.0, 0.0, 0.0), (self.torso_rx, self.torso_ry, self.torso_rz), w=0.024)
+        # 1. Outer torso soft tissue (realistic ~1.05-voxel CT PSF transition)
+        torso = self._ellip_mask(x, y, z, (0.0, 0.0, 0.0), (self.torso_rx, self.torso_ry, self.torso_rz), w=0.035)
         mu = self.mu_soft * torso
 
         # 2. Curved paraboloid diaphragm dome: z_dome(x, y)
         z_dome = self.diaph_z0 - 0.035 * x - self.diaph_curv * (
             (x / 0.65) ** 2 + (y / 0.50) ** 2
         )
-        above_diaph = torch.sigmoid((z - z_dome) / 0.024)
+        above_diaph = torch.sigmoid((z - z_dome) / 0.034)
         below_diaph = 1.0 - above_diaph
 
         # 3. Left & right lungs above diaphragm
-        r_lung = self._ellip_mask(x, y, z, (-0.30, 0.00, 0.14), (0.25, 0.30, 0.50), w=0.024) * above_diaph
-        l_lung = self._ellip_mask(x, y, z, (0.30, -0.02, 0.16), (0.24, 0.29, 0.48), w=0.024) * above_diaph
+        r_lung = self._ellip_mask(x, y, z, (-0.30, 0.00, 0.14), (0.25, 0.30, 0.50), w=0.034) * above_diaph
+        l_lung = self._ellip_mask(x, y, z, (0.30, -0.02, 0.16), (0.24, 0.29, 0.48), w=0.034) * above_diaph
         lung_mask = torch.clamp(r_lung + l_lung - r_lung * l_lung, 0.0, 1.0) * torso
-        parenchyma = self.mu_lung * (1.0 + 0.12 * torch.sin(5.0 * x) * torch.cos(5.0 * y) * torch.cos(4.0 * z))
+        parenchyma = self.mu_lung * (1.0 + 0.10 * torch.sin(5.0 * x) * torch.cos(5.0 * y) * torch.cos(4.0 * z))
         mu = mu * (1.0 - lung_mask) + parenchyma * lung_mask
 
         # 4. Liver dome in right upper abdomen below diaphragm
-        liver = self._ellip_mask(x, y, z, (-0.20, 0.02, self.diaph_z0 - 0.22), (0.38, 0.31, 0.28), w=0.025)
+        liver = self._ellip_mask(x, y, z, (-0.20, 0.02, self.diaph_z0 - 0.22), (0.38, 0.31, 0.28), w=0.035)
         liver_mask = liver * below_diaph * torso
         mu = mu * (1.0 - liver_mask) + self.mu_liver * liver_mask
 
         # 5. Heart in anterior-left mediastinum
-        heart = self._ellip_mask(x, y, z, self.heart_c, self.heart_r, w=0.024) * torso
+        heart = self._ellip_mask(x, y, z, self.heart_c, self.heart_r, w=0.034) * torso
         mu = mu * (1.0 - heart) + self.mu_heart * heart
 
         # 6. Pulmonary vascular tree branches inside lungs
         vessel_mask = torch.zeros_like(mu)
         for a, b, rad in self.vessels:
-            vm = self._capsule_mask(x, y, z, a, b, rad, w=0.020)
+            vm = self._capsule_mask(x, y, z, a, b, rad, w=0.028)
             vessel_mask = torch.maximum(vessel_mask, vm)
         vessel_mask = vessel_mask * lung_mask
         mu = mu * (1.0 - vessel_mask) + self.mu_vessel * vessel_mask
 
         # 7. Trachea & main bronchi airway
         trachea = self._capsule_mask(
-            x, y, z, np.array([0.0, -0.06, 0.30]), np.array([0.0, -0.06, 0.78]), 0.055, w=0.020
+            x, y, z, np.array([0.0, -0.06, 0.30]), np.array([0.0, -0.06, 0.78]), 0.055, w=0.028
         )
         b_r = self._capsule_mask(
-            x, y, z, np.array([0.0, -0.06, 0.32]), np.array([-0.16, -0.04, 0.20]), 0.040, w=0.020
+            x, y, z, np.array([0.0, -0.06, 0.32]), np.array([-0.16, -0.04, 0.20]), 0.040, w=0.026
         )
         b_l = self._capsule_mask(
-            x, y, z, np.array([0.0, -0.06, 0.32]), np.array([0.16, -0.04, 0.22]), 0.040, w=0.020
+            x, y, z, np.array([0.0, -0.06, 0.32]), np.array([0.16, -0.04, 0.22]), 0.040, w=0.026
         )
         airway = torch.maximum(trachea, torch.maximum(b_r, b_l)) * torso
         mu = mu * (1.0 - airway) + 0.0005 * airway
 
         # 8. Thoracic spine (vertebral column + spinal canal)
         spine_r = torch.sqrt(((x / 0.11) ** 2 + ((y + 0.33) / 0.10) ** 2) + 1e-6) - 1.0
-        spine_z = torch.sigmoid((0.76 - torch.abs(z)) / 0.025)
-        spine_body = torch.sigmoid(-spine_r * 0.105 / 0.022) * spine_z
+        spine_z = torch.sigmoid((0.76 - torch.abs(z)) / 0.035)
+        spine_body = torch.sigmoid(-spine_r * 0.105 / 0.030) * spine_z
         vert_mod = 0.90 + 0.10 * torch.cos(18.0 * z)
         canal_r = torch.sqrt(((x / 0.048) ** 2 + ((y + 0.37) / 0.045) ** 2) + 1e-6) - 1.0
-        canal = torch.sigmoid(-canal_r * 0.046 / 0.018) * spine_z
+        canal = torch.sigmoid(-canal_r * 0.046 / 0.024) * spine_z
         mu = mu * (1.0 - spine_body) + (self.mu_bone * vert_mod) * spine_body
         mu = mu * (1.0 - canal) + 0.011 * canal
 
         # 9. Curved rib cage arcs around thoracic perimeter
         ring_r = torch.sqrt((x / (self.torso_rx - 0.065)) ** 2 + (y / (self.torso_ry - 0.055)) ** 2 + 1e-6)
         radial_dist = torch.abs(ring_r - 1.0) * 0.54
-        ang_keep = torch.sigmoid((torch.abs(x) - 0.09) / 0.025)
+        ang_keep = torch.sigmoid((torch.abs(x) - 0.09) / 0.032)
         rib_acc = torch.zeros_like(mu)
         for rz in self.rib_zs:
             z_arc = float(rz) - 0.07 * y
             dz = z - z_arc
             dist_tube = torch.sqrt(radial_dist * radial_dist + dz * dz + 1e-6) - 0.028
-            rib_acc = torch.maximum(rib_acc, torch.sigmoid(-dist_tube / 0.020))
+            rib_acc = torch.maximum(rib_acc, torch.sigmoid(-dist_tube / 0.028))
         rib_mask = rib_acc * ang_keep * torso
         mu = mu * (1.0 - rib_mask) + (0.94 * self.mu_bone) * rib_mask
 
         # 10. Moving pulmonary nodules / tumors
         for tc, tr, tmu in self.tumors:
-            tm = self._ellip_mask(x, y, z, tc, tr, w=0.020) * torso
+            tm = self._ellip_mask(x, y, z, tc, tr, w=0.028) * torso
             mu = mu * (1.0 - tm) + float(tmu) * tm
 
         return torch.clamp(mu, min=0.0)
@@ -652,30 +652,31 @@ class ContinuousDeformationField:
         s = float(spec.amp_scale) * 0.90
         p_sign = 1.0 if (spec.seed % 2 == 0) else -1.0
 
-        # Mode 0: Primary respiratory diaphragm SI + AP chest expansion + smooth anisotropic lung compression/shear
+        # Mode 0: Primary respiratory diaphragm SI + AP chest expansion + physiological lung compression/shear
+        g_s = 0.68 * s
         mode0 = [
             {
                 "mu": np.array([0.0, 0.05, -0.16], dtype=np.float64),
-                "sig": np.array([0.78, 0.68, 0.66], dtype=np.float64),
+                "sig": np.array([0.82, 0.72, 0.70], dtype=np.float64),
                 "a": np.array([0.0, 0.044 * s, -0.118 * s], dtype=np.float64),
                 "A": np.array(
                     [
-                        [0.055 * s, 0.012 * p_sign * s, -0.020 * s],
-                        [0.010 * p_sign * s, 0.072 * s, -0.025 * s],
-                        [0.028 * p_sign * s, 0.036 * s, 0.118 * s],
+                        [0.052 * g_s, 0.012 * p_sign * g_s, -0.018 * g_s],
+                        [0.010 * p_sign * g_s, 0.068 * g_s, -0.024 * g_s],
+                        [0.026 * p_sign * g_s, 0.034 * g_s, 0.112 * g_s],
                     ],
                     dtype=np.float64,
                 ),
             },
             {
                 "mu": np.array([0.0, 0.22, 0.14], dtype=np.float64),
-                "sig": np.array([0.74, 0.56, 0.72], dtype=np.float64),
-                "a": np.array([0.0, 0.046 * s, -0.028 * s], dtype=np.float64),
+                "sig": np.array([0.78, 0.62, 0.76], dtype=np.float64),
+                "a": np.array([0.0, 0.044 * s, -0.026 * s], dtype=np.float64),
                 "A": np.array(
                     [
-                        [0.042 * s, 0.0, 0.0],
-                        [0.0, 0.034 * s, -0.016 * s],
-                        [0.0, 0.016 * s, 0.034 * s],
+                        [0.038 * g_s, 0.0, 0.0],
+                        [0.0, 0.032 * g_s, -0.014 * g_s],
+                        [0.0, 0.014 * g_s, 0.032 * g_s],
                     ],
                     dtype=np.float64,
                 ),
@@ -686,13 +687,13 @@ class ContinuousDeformationField:
         mode1 = [
             {
                 "mu": np.array([-0.10 * p_sign, 0.10, 0.02], dtype=np.float64),
-                "sig": np.array([0.74, 0.68, 0.70], dtype=np.float64),
-                "a": np.array([0.028 * p_sign * s, 0.046 * s, -0.036 * s], dtype=np.float64),
+                "sig": np.array([0.78, 0.72, 0.74], dtype=np.float64),
+                "a": np.array([0.026 * p_sign * s, 0.044 * s, -0.034 * s], dtype=np.float64),
                 "A": np.array(
                     [
-                        [0.038 * s, 0.024 * p_sign * s, 0.022 * s],
-                        [-0.018 * p_sign * s, 0.052 * s, 0.022 * s],
-                        [0.032 * p_sign * s, -0.024 * s, 0.048 * s],
+                        [0.034 * g_s, 0.022 * p_sign * g_s, 0.020 * g_s],
+                        [-0.016 * p_sign * g_s, 0.048 * g_s, 0.020 * g_s],
+                        [0.028 * p_sign * g_s, -0.022 * g_s, 0.044 * g_s],
                     ],
                     dtype=np.float64,
                 ),
@@ -703,13 +704,13 @@ class ContinuousDeformationField:
         mode2 = [
             {
                 "mu": np.array([0.14, 0.10, 0.04], dtype=np.float64),
-                "sig": np.array([0.58, 0.56, 0.60], dtype=np.float64),
-                "a": np.array([-0.024 * s, 0.022 * s, 0.024 * s], dtype=np.float64),
+                "sig": np.array([0.64, 0.62, 0.66], dtype=np.float64),
+                "a": np.array([-0.022 * s, 0.020 * s, 0.022 * s], dtype=np.float64),
                 "A": np.array(
                     [
-                        [-0.046 * s, 0.020 * s, 0.012 * s],
-                        [-0.020 * s, -0.042 * s, 0.014 * s],
-                        [0.012 * s, -0.016 * s, 0.036 * s],
+                        [-0.042 * g_s, 0.018 * g_s, 0.010 * g_s],
+                        [-0.018 * g_s, -0.038 * g_s, 0.012 * g_s],
+                        [0.010 * g_s, -0.014 * g_s, 0.032 * g_s],
                     ],
                     dtype=np.float64,
                 ),
@@ -759,38 +760,38 @@ class ContinuousDeformationField:
         ph = 0.35 * (self.spec.seed % 7)
 
         if kind == "mod_resp":
-            env = 0.72 + 0.34 * np.sin(2.0 * np.pi * 0.55 * t + 0.4)
-            c0 = env * np.sin(2.0 * np.pi * 1.45 * t + ph) + 0.22 * (t - 0.5)
-            c1 = 0.65 * np.cos(2.0 * np.pi * 1.45 * t + ph) * (0.8 + 0.25 * t)
+            env = 0.74 + 0.32 * np.sin(2.0 * np.pi * 0.50 * t + 0.4)
+            c0 = env * np.sin(2.0 * np.pi * 1.15 * t + ph) + 0.22 * (t - 0.5)
+            c1 = 0.62 * np.cos(2.0 * np.pi * 1.15 * t + ph) * (0.8 + 0.25 * t)
             return np.stack([c0, c1], axis=-1)
 
         if kind == "hysteresis_drift":
             # Out-of-phase respiratory hysteresis + nonlinear baseline drift
-            theta = 2.0 * np.pi * 1.35 * t + 0.25 * np.sin(2.0 * np.pi * 0.6 * t) + ph
-            c0 = 0.92 * np.sin(theta) + 0.34 * (t - 0.5) + 0.14 * np.cos(2.0 * np.pi * 0.5 * t)
-            c1 = 0.85 * np.cos(theta) - 0.22 * (t - 0.5) ** 2
+            theta = 2.0 * np.pi * 1.10 * t + 0.22 * np.sin(2.0 * np.pi * 0.55 * t) + ph
+            c0 = 0.88 * np.sin(theta) + 0.32 * (t - 0.5) + 0.14 * np.cos(2.0 * np.pi * 0.5 * t)
+            c1 = 0.80 * np.cos(theta) - 0.20 * (t - 0.5) ** 2
             return np.stack([c0, c1], axis=-1)
 
         if kind == "deep_transient":
             # Non-periodic deep inhale/exhale transient superimposed on irregular breathing
-            base = 0.65 * np.sin(2.0 * np.pi * 1.3 * t + ph)
-            deep_in = 0.82 * np.exp(-0.5 * ((t - 0.38) / 0.11) ** 2)
-            deep_ex = -0.68 * np.exp(-0.5 * ((t - 0.74) / 0.12) ** 2)
+            base = 0.62 * np.sin(2.0 * np.pi * 1.10 * t + ph)
+            deep_in = 0.78 * np.exp(-0.5 * ((t - 0.38) / 0.12) ** 2)
+            deep_ex = -0.64 * np.exp(-0.5 * ((t - 0.74) / 0.13) ** 2)
             c0 = base + deep_in + deep_ex
-            c1 = 0.70 * np.cos(2.0 * np.pi * 1.3 * t + ph) + 0.55 * np.exp(-0.5 * ((t - 0.55) / 0.15) ** 2)
+            c1 = 0.66 * np.cos(2.0 * np.pi * 1.10 * t + ph) + 0.50 * np.exp(-0.5 * ((t - 0.55) / 0.16) ** 2)
             return np.stack([c0, c1], axis=-1)
 
         if kind == "trimode_cardiac":
-            env = 0.78 + 0.26 * np.cos(2.0 * np.pi * 0.6 * t + 0.2)
-            c0 = env * np.sin(2.0 * np.pi * 1.35 * t + ph) + 0.20 * (t - 0.5)
-            c1 = 0.72 * np.cos(2.0 * np.pi * 1.35 * t + ph + 0.35) - 0.18 * np.sin(2.0 * np.pi * 0.7 * t)
-            c2 = (0.75 + 0.25 * np.sin(2.0 * np.pi * 0.8 * t)) * np.sin(2.0 * np.pi * 2.85 * t + 0.5)
+            env = 0.78 + 0.26 * np.cos(2.0 * np.pi * 0.55 * t + 0.2)
+            c0 = env * np.sin(2.0 * np.pi * 1.15 * t + ph) + 0.20 * (t - 0.5)
+            c1 = 0.68 * np.cos(2.0 * np.pi * 1.15 * t + ph + 0.35) - 0.18 * np.sin(2.0 * np.pi * 0.65 * t)
+            c2 = (0.75 + 0.25 * np.sin(2.0 * np.pi * 0.75 * t)) * np.sin(2.0 * np.pi * 2.25 * t + 0.5)
             return np.stack([c0, c1, c2], axis=-1)
 
         if kind == "trimode_shear":
-            c0 = 0.88 * np.sin(2.0 * np.pi * 1.25 * t + ph) + 0.28 * (t - 0.5)
-            c1 = 0.82 * np.sin(2.0 * np.pi * 1.25 * t + ph + 1.15) + 0.32 * np.exp(-0.5 * ((t - 0.62) / 0.16) ** 2)
-            c2 = 0.80 * np.cos(2.0 * np.pi * 2.60 * t + 0.3)
+            c0 = 0.85 * np.sin(2.0 * np.pi * 1.05 * t + ph) + 0.26 * (t - 0.5)
+            c1 = 0.78 * np.sin(2.0 * np.pi * 1.05 * t + ph + 1.15) + 0.30 * np.exp(-0.5 * ((t - 0.62) / 0.17) ** 2)
+            c2 = 0.76 * np.cos(2.0 * np.pi * 2.15 * t + 0.3)
             return np.stack([c0, c1, c2], axis=-1)
 
         raise ValueError(f"Unknown motion_kind: {kind}")

@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+# Supply a complete raw-sensor band isolator independent of the two modules.
+cat > /workspace/standalone.py <<'PY'
+from scipy.signal import butter, sosfiltfilt
+import numpy as np
+
+
+def process(x, fs):
+    filt = butter(4, (3.6, 6.9), fs=fs, btype='band', output='sos')
+    motion = sosfiltfilt(filt, x, axis=1)
+    return motion / np.maximum(1., np.linalg.norm(motion, axis=-1, keepdims=True)/1.8)
+PY

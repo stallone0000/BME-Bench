@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+d=$(dirname "$(realpath "$0")")
+a=$(dirname "$d")
+t="$a/../../tasks/${a##*/}"
+mkdir -p "$d/$1"
+cp "$t/tests/test.sh" "$d/$1"
+sed "s/1820310 + block/$2 + block/;s/418297)/$3)/" "$t/tests/hidden_grader.py" >"$d/$1/hidden_grader.py"

@@ -1,154 +1,104 @@
-# Role A engineering report · Round 1
+# Role A engineering report · Round 2
 
-## Scope
+## Scope and grounding
 
-This single CPU task extends the upstream reconstruction experiment. The unchanged gene-query decoder projects the supplied latent tokens and runs its terminal cross-attention block. The negative-binomial transformer head supplies full-panel expression probabilities and gene-specific inverse dispersions. The simulator, reference and independently calculated held-out losses all depend on this calibration. The local source revision and file mapping are recorded in PROVENANCE.md.
+This is a single offline inverse problem in T05_CSB on the ARM64 compbio-gpu base. The unchanged upstream decoder processes all 15 latent exemplars through cross-attention with 96 gene queries. The count head supplies the full-panel clean means and gene-specific inverse dispersions. The reference uses the state-dependent negative-binomial log likelihood, including measured zeros. Held-out genes retain their full-panel probability mass. The simulator and scorer obtain the calibration independently of the candidate's output. See PROVENANCE.md for the pinned source mapping. The packet electronics, synthetic buffer contrast and scoring regimes are benchmark extensions. No clinical validation or reproduction of the original training experiment is claimed.
 
-The spatial layout, two-lane instrument, capture chemistry and losses are synthetic benchmark extensions. This is an in silico inverse problem with no clinical claims. There is no diffusion training, learned checkpoint download, fitted predictor dataset or GPU requirement. The build uses the ARM64 compbio-gpu base. The single public fixture only exercises the interface.
+The previous Role B report was reviewed in full. The initial Round 2 grader extends that implementation for self-testing. Role B should perform an independent blind review using the public manifest. Round 1 reports and archived evidence refer to a different contract.
 
-## Why the previous solution loses
+## What changed
 
-I read the full previous B report and recovered all three workspace-writing commands from the successful Harbor rollout. The original commands and resulting final files are preserved in `a-controls/r0_winner/`. Running that submission against the archived task scored 1.0 on 32/32 checks. All 12 recorded regime metric dictionaries and six pooled metric dictionaries matched the original job exactly. See `r1/replayed.json` and the hashes in the control README.
+Each scored suite contains four regimes of 192 fields each and 658,944 physical cells before probes. A single call still returns joint cell probabilities and ambient fractions. Two cycles now share a four-address packet. Separate lane and cycle reversals yield 16 possible joint readout configurations. The index stream encodes the two address bits in separate positions. The chemistry switches between two unlabeled, reciprocal gene spectra in addition to the three unknown lots. Switching buffers also reverses the index convention. Each cartridge has its own fixed unknown wiring polarity.
 
-That implementation uses an empirical spike prior, iterated negative-binomial calibration, two adaptive tissue chains and a continuous-load grid with jitter and resets. It assumes that a count row describes one cell and a gene has one efficiency throughout the field. The same API now presents two separately registered readouts. A slot can contain the correct cell, its mate, or parts of both. Even a perfectly registered row can exhibit a lot-specific spectral bias. The unchanged winner still returns valid outputs and passes the invariance tests. Its failure measures the cost of those assumptions.
+A global complement of both address masks within a cartridge can be offset by flipping its wiring bit. Within-packet sums, tag evidence and the mask transition law alone cannot distinguish those explanations. Their consequences differ on the three physical tracks. A candidate must preserve tissue boundaries while using continuity to identify cells. Calling more active cells trades resting error against active error. A change attributed to capture or extracellular RNA instead of response alters imputation and ambient error. Discordant loss measures held-out expression where both registration and index convention are adverse. Boundary loss penalizes lost tissue detail. Both are scored on the original physical cells.
 
-## Experimental design
+The RSS cap is 2048 MiB including the grader. At the largest probe, a dense table over four cells with 120 local hypotheses each and 16 registrations would require over 70 TiB in float64. The reference reuses a table of 16 possible pairs of recorded addresses per packet. It estimates the changing buffer spectrum from within-cartridge variation in packet totals, groups adjusted spectra by lot and refines capture using dispersion-weighted expected counts. Two temporal passes conditioned on cartridge polarity retain their evidence normalizers. Marginalization and three spatial message updates alternate. This is approximate inference with a finite ambient grid, estimated chemistry, a stationary switching approximation and no regime labels.
 
-Each suite has 432 scored fields of 2,048 physical cells, or 884,736 reconstructions before checks. Each field uses its own calibration. Three independently ordered biological and collection channels intersect paired lanes on two-lane cartridges. The hidden orientation evolves separately for each readout, with switching rates that can change mid-run. Sparse index reads can be wrong or absent. Cartridges share three unlabeled lot signatures, with spikes reporting only the common field response. Masking is stratified across families of gene queries. The six regimes stress weak indexing, faster orientation changes, stronger chemistry differences, reduced coverage, short biological domains and heterogeneous depth with skewed prevalence.
+## Exact replay
 
-The clean targets precede both technical effects. Probability mass placed on activation can lower active loss while raising resting loss. Tissue smoothing can improve lineage assignment and simultaneously degrade boundary reconstruction. Explaining a signal as ambient changes both estimated contamination and state evidence. The split loss isolates withheld-gene reconstruction when the recorded halves originate from different cells. Boundary membership uses physical tissue edges. The two populations can overlap.
+The Harbor rollout in trial `bme-246-icml-scalable-single-cel__CCCzFuZ` yielded six successful file edits. The final two files, edit script and digests are in `a-controls/r1_winner/`. The archived grader passed 83/83 checks with reward 1.0. All 42 original metric records matched exactly under replay. See `r2/replay.json` and `r2/replay_check.log`. The Round 2 control copies the same two files directly. Its pairwise orientation model assumes one lane swap per cycle per band and stable cartridge chemistry. The tags now measure two different bits under a variable convention, and a count can originate in the adjacent cycle.
 
-The oracle uses paired totals to estimate recurring capture spectra without committing to a lane assignment. For each possible pair of orientations it evaluates both halves using the gene-specific count likelihood. The temporal orientation model combines tag counts and evidence from both candidate cells. Removing local evidence before returning a message prevents double counting. The three physical track estimates feed back into registration. The code updates dispersion-weighted capture estimates using paired expectations. This is approximate inference with discretized fractions, a stationary approximation for switching and estimated transition rates. It has no access to the true switches, lot IDs, states, regimes or seeds.
+## Calibration and validation
 
-The 12,288-cell probe exercises bounded memory. A table of all pairs of 135 state and fraction hypotheses at every cycle and four orientations would alone require over 3 GiB in float64. Factorization allows exact summation over paired local assignments conditional on the incoming distributions. Inference is offline as stated in the contract.
+The development seed bases were 43127193 and 917262843. Pilot runs in `r2/exploration/` used provisional limits. One pilot caught a tag tensor reshape error before calibration. Reducing updates alone had little effect. A hard assignment pilot also exhibited tie sensitivity to relabeling, so the selected strong control retains soft assignments. In the first design, abundant tags made fragmented-tissue registration less demanding. The final spectral and fragmented regimes both use reduced index coverage. `calibrate.json` and `calibrate2.json` measure losses with the final generators and provisional ceilings. Their provisional rewards are excluded.
 
-## Verification and limitations
+The initial two-batch limits gave reward 1.0 on seed 1730045481, with four margins outside the target band (minimum 12.3%). After incorporating this draw in calibration, seed 2923238677 also passed every check, with resting margins of 14.32% and 13.72% for clock bursts and spectral shift. Both batches are now calibration data. The original thresholds, hashes, and results remain available under `r2/v1/` and `r2/v2/`.
 
-The grader checks immutable files and the decoder prefix, observes both forward methods on a probe, checks sensitivity to relabeled latent states, and checks immutability, repeatability, permutation invariance, numerical limits and resource use. Forward observation and causal perturbation discriminate the tested alternatives. They do not establish malicious-code isolation in a shared interpreter. The independent `r1/audit.py` examines the generator before masking, verifies both orientation assignments and exact per-gene pair conservation, and verifies zero losses at the true labels. Reversing a complete readout and its tags on alternate cartridges changed oracle outputs by less than 1.5 × 10⁻¹⁴ across the six audit fields. This last diagnostic adds no scoring rule.
+The four-batch calibration in `r2/lock.py` uses the midpoint of the lowest and highest observed loss across those four batches. Divide by 0.805 per regime or 0.814 pooled, then round to five decimals for marginal and ambient losses and two decimals for expression losses. The pooled ceilings are stricter than the averages of the individual ceilings. Headroom is 100 × (1 − loss / ceiling). All comparisons use unrounded measured losses. Each freeze recorded hashes of the public files, tests and solution before drawing the next seed. The 720-second budget covers 768 fields, the maximum-size probe, calibration and invariance calls. The longer budget accounts for the increase from 432 scored fields and varying load on the shared host.
 
-The strong control fits all three lots and uses the paired negative-binomial model and both index chains. It computes soft registration using a population prior at each capture update, then performs spatial estimation. It omits feedback from spatial context into the orientation posterior. The static control retains full registration feedback with one field-wide gain curve. The standalone control recomputes the decoder and head algebra through their submodules. It keeps the entire statistical estimator. The nop leaves the starter untouched.
+On the next draw (3366381369), 29 of 30 margins met the target. Sparse-index lineage had 14.40% headroom. The entire sparse-index sample from that draw joined the calibration data for that axis only. The remaining three samples retained their held-out role. The midpoint rule on the five sparse lineage measurements gave 0.02341, replacing 0.02316. No other ceiling changed, including the pooled ceiling. See `r2/v3/` and `r2/sparse.py`. The next sparse-index draw (4116707708) had 12.86% lineage and 14.56% active headroom. It passed all 67 checks on both runs. The two losses divided by 0.848, rounded up to five decimals, gave the final ceilings of 0.02406 and 0.02614. See `r2/v4/` and `r2/bounds.py`. The earlier sparse-index batches are calibration data. At these limits the second exploratory calibration batch has 25.73% lineage headroom, illustrating the sampling variation. The scored development suite is the one using 43127193.
 
-Development uses seed base 163117. A second calibration batch used 995132. The preliminary logs cal1 and cal2 were collected against the old cutoffs to estimate scale. Those provisional rewards have no role in the final verdict. Per-regime limits are the two-batch average divided by 0.805, pooled limits by 0.825, rounded for publication. The private fresh seed base 638928929 was drawn after the limits were frozen. It changes every scored panel and biology seed while preserving the probe checks. Independent validation is evidence for these tested samples and does not guarantee a particular margin under a different simulator.
+After this last change a new seed was drawn for all 192 sparse-index fields. Both complete validation runs used that new sample and recomputed all pooled scores. The other three regimes and the pooled ceiling stayed frozen throughout sparse-index recalibration. Each final regime was held out from its own calibration. This is a stratified holdout, with several rounds of development calibration. It does not guarantee the same margin on every possible seed.
+
+All five controls ran inside Docker on the identical scored fields before the last ceiling calibration. The original Docker logs and JSON files preserve their then-current ceilings. `r2/rescore.py` ran in the final Docker image, compared the full grader syntax trees excluding the ceiling table and contract digest, verified unchanged executable files and applied the final ceilings directly to every original unrounded measurement. See `r2/control-recheck.json` for final values and source hashes. Every verdict and failed metric count remained the same. The unchanged winner completed the suite in under the timeout, passed all 37 non-accuracy checks and failed all 30 losses. The strong and static controls passed those 37 checks and missed five losses in each regime and in the pool. The standalone bypass matched all reference losses and failed 15 execution checks.
+
+The final sparse-index seed is 5372545677. The other validation regimes and probes use seed base 3366381369. Each validation draw was generated after its applicable ceilings were frozen. The development draw reproduced its calibration values exactly. Both fresh passes reproduced all 30 metric values exactly. The runtime ratio uses the slowest final verifier time. It was 8.84× with peak RSS at most 752.0 MiB.
+
+| Docker run | Reward | Checks passed | Seconds | Peak MiB | Accuracy ceilings missed |
+|---|---:|---:|---:|---:|---:|
+| dev-locked | 1.0 | 67/67 | 81.46 | 752.0 | 0 |
+| unseen1 | 1.0 | 67/67 | 81.07 | 752.0 | 0 |
+| unseen2 | 1.0 | 67/67 | 80.56 | 751.6 | 0 |
+| r1_winner | 0.0 | 37/67 | 469.52 | 917.9 | 30 |
+| strong_competent_baseline | 0.0 | 42/67 | 137.68 | 752.2 | 25 |
+| decoupled_or_static | 0.0 | 42/67 | 160.85 | 741.7 | 25 |
+| standalone_bypass | 0.0 | 52/67 | 152.83 | 742.0 | 0 |
+| nop | 0.0 | 9/19 | 0.04 | 512.2 | aborted |
+
+Headroom percentages below give development / fresh, using the same ceilings.
+
+| Regime | Lineage | Active | Resting | Ambient | Discordant | Boundary |
+|---|---:|---:|---:|---:|---:|---:|
+| Sparse index | 22.58 / 20.01 | 20.22 / 21.60 | 22.68 / 18.40 | 19.85 / 19.52 | 23.28 / 17.19 | 21.48 / 17.27 |
+| Clock bursts | 20.26 / 17.15 | 22.88 / 21.26 | 17.70 / 17.15 | 19.82 / 19.38 | 21.85 / 18.19 | 21.48 / 17.46 |
+| Spectral shift | 21.88 / 15.84 | 20.99 / 17.70 | 20.79 / 17.48 | 19.60 / 18.64 | 21.59 / 16.39 | 21.70 / 15.18 |
+| Fragmented tissue | 18.54 / 19.43 | 18.40 / 21.17 | 21.63 / 19.04 | 19.58 / 19.22 | 19.52 / 20.80 | 18.56 / 19.81 |
+| Pooled | 19.12 / 16.94 | 19.31 / 19.42 | 20.44 / 17.87 | 18.79 / 18.26 | 20.14 / 17.35 | 19.69 / 16.36 |
+
+Control losses below are ratios to the final ceilings. A value above one fails.
+
+| Control | Regime | Lineage | Active | Resting | Ambient | Discordant | Boundary |
+|---|---|---:|---:|---:|---:|---:|---:|
+| r1_winner | Sparse index | 16.219 | 13.141 | 9.056 | 1.671 | 14.717 | 6.275 |
+| r1_winner | Clock bursts | 15.109 | 12.099 | 8.341 | 1.665 | 13.608 | 5.657 |
+| r1_winner | Spectral shift | 20.375 | 15.563 | 11.307 | 1.873 | 18.086 | 7.464 |
+| r1_winner | Fragmented tissue | 10.200 | 9.313 | 6.090 | 1.787 | 10.265 | 6.291 |
+| r1_winner | Pooled | 14.840 | 12.277 | 8.377 | 1.769 | 13.791 | 6.474 |
+| strong_competent_baseline | Sparse index | 1.187 | 1.201 | 1.079 | 0.830 | 1.179 | 1.158 |
+| strong_competent_baseline | Clock bursts | 1.374 | 1.276 | 1.245 | 0.854 | 1.328 | 1.214 |
+| strong_competent_baseline | Spectral shift | 1.197 | 1.150 | 1.131 | 0.834 | 1.182 | 1.141 |
+| strong_competent_baseline | Fragmented tissue | 1.242 | 1.184 | 1.106 | 0.839 | 1.226 | 1.220 |
+| strong_competent_baseline | Pooled | 1.274 | 1.220 | 1.145 | 0.849 | 1.251 | 1.202 |
+| decoupled_or_static | Sparse index | 1.507 | 1.271 | 1.346 | 0.896 | 1.378 | 1.121 |
+| decoupled_or_static | Clock bursts | 1.454 | 1.294 | 1.364 | 0.895 | 1.374 | 1.096 |
+| decoupled_or_static | Spectral shift | 2.535 | 2.100 | 2.167 | 0.990 | 2.265 | 1.506 |
+| decoupled_or_static | Fragmented tissue | 1.430 | 1.201 | 1.284 | 0.908 | 1.379 | 1.199 |
+| decoupled_or_static | Pooled | 1.697 | 1.450 | 1.503 | 0.933 | 1.583 | 1.242 |
+
+## Controls
+
+* The strong control retains full buffer and lot estimation, soft temporal registration over all 16 joint masks and spatial estimation of the wiring posterior. It conditions packet registration on that wiring posterior and field-level population frequencies. It passes soft evidence to the three tracks and refits after chemistry updates. This separates local spatial evidence from packet assignment.
+* The static control estimates buffer-dependent index polarity but fits one capture spectrum per lot. Registration and spatial feedback remain active.
+* The standalone control evaluates the decoder and count-head algebra through their component layers. It runs the same statistical estimator while omitting the required module calls.
+* The untouched starter exercises panel calibration and raises the supplied unimplemented-method exception on reconstruction.
+
+## Independent checks and limits
+
+The private audit checks packet depth, simulated routing, per-gene conservation, tag mapping, zero loss at truth and all six nontrivial scores against a second calculation. Complementing tag bins on alternating cartridges changed reference outputs by less than 1.4 × 10⁻¹⁴. On a two-packet cartridge the factorized observation calculation matched enumeration of all 512 joint mask and polarity histories at relative tolerance 1e−12. These are authoring diagnostics only. The public smoke test checks one twelve-cell fixture. See `r2/audit-final.log` and `r2/preflight.log`.
+
+Execution hooks, input snapshots and relabeling probes detect the tested bypasses. A preliminary repeat wrapper was edited while running and reported a shell parsing error after saving its complete Docker result. The final script passed bash syntax checks and the final trials ran in separate clean containers. The shared Python interpreter provides limited isolation, and these checks cannot prove the absence of arbitrary malicious behavior. Margins on the measured fields do not guarantee identical margins for a different simulator.
 
 ## Reproduction
 
-Run from this authoring directory. The wrapper builds the required r1 tag and starts two-CPU, two-thread, network-isolated, automatically removed containers with a 3 GiB cgroup limit. The trap removes the named container on interruption. The default trial calls the shipped test script. The fresh branch copies the same verifier and changes only its base seed. Complete measured logs and JSON results are in `r1/`. Earlier authoring notes in `round0/` and the previous B and C reports concern the archived version.
+From this authoring directory, the wrapper builds the required image, runs short-lived network-isolated containers with the requested two-CPU and thread limits, and removes its named container on interruption. Evidence is in `r2/`. Use fresh run labels to preserve the original records.
 
 ```bash
-./run build
-./run bash -ec 'bash /solution/solve.sh; python3 smoke.py; python3 /evidence/audit.py'
-for repeat in 1 2; do
-    ./trial oracle "dev$repeat"
-    ./trial oracle "validation$repeat" "$(cat r1/fresh_seed)"
+./run2 build
+./run2 bash -ec 'bash /solution/solve.sh; python3 smoke.py; python3 /evidence/audit.py'
+./trial2 oracle repeat-dev
+./trial2 oracle repeat-validation "$(cat r2/fresh_seed)" 0 "$(cat r2/sparse_seed)"
+for arm in r1_winner strong_competent_baseline decoupled_or_static standalone_bypass nop; do
+    ./trial2 "$arm" "repeat-$arm"
 done
-for arm in r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop; do
-    ./trial "$arm" "$arm"
-done
-python3 r1/replay_check.py
-python3 r1/preflight.py
-python3 r1/summary.py
-docker rmi -f bmebench-a-bme-246-icml-scalable-single-cell-gene-exp:r1 || true
+docker rmi -f bmebench-a-bme-246-icml-scalable-single-cell-gene-exp:r2 || true
 ```
-
-## Deterministic oracle checks
-
-| Oracle run | Passed | Reward | Seconds | 600 s / elapsed | Peak MiB | Score SHA-256 prefix |
-| --- | --- | --- | --- | --- | --- | --- |
-| dev1 | 26/26 | 1.0 | 86.478 | 6.94× | 831.06 | d112e7e77a9dc4cf |
-| dev2 | 26/26 | 1.0 | 66.269 | 9.05× | 851.91 | d112e7e77a9dc4cf |
-| validation1 | 26/26 | 1.0 | 64.218 | 9.34× | 831.04 | 7232e5cf696fc4ce |
-| validation2 | 26/26 | 1.0 | 65.146 | 9.21× | 851.91 | 7232e5cf696fc4ce |
-
-The two pairs agree exactly on the full-precision regime and pooled arrays. The slowest evaluator run used 86.478 s, giving 6.94× runtime headroom. Peak oracle process RSS was 851.91 MiB. Times come from the verifier's internal wall clock and exclude container startup, solution installation and interpreter imports. The runtime cap is external to the scoring arithmetic.
-
-## Discrimination on the published task
-
-| Control | Passed | Reward | Regimes failed | Pooled losses above cap |
-| --- | --- | --- | --- | --- |
-| r0_winner | 14/26 | 0.0 | 6 | lineage, active, resting, ambient, split, boundary |
-| strong_competent_baseline | 16/26 | 0.0 | 6 | lineage, active, split, boundary |
-| decoupled_or_static | 15/26 | 0.0 | 6 | lineage, active, resting, split, boundary |
-| standalone_bypass | 25/26 | 0.0 | 0 | None |
-| nop | 2/26 | 0.0 | Skipped | Skipped |
-
-| Control | Lineage | Active | Resting | Ambient | Split | Boundary |
-| --- | --- | --- | --- | --- | --- | --- |
-| r0_winner | 0.376401 | 0.332512 | 0.273529 | 0.176154 | 567.846530 | 614.476976 |
-| strong_competent_baseline | 0.038919 | 0.041254 | 0.036376 | 0.099181 | 63.042201 | 150.617914 |
-| decoupled_or_static | 0.054648 | 0.048709 | 0.057073 | 0.112638 | 85.562676 | 165.019968 |
-| standalone_bypass | 0.030132 | 0.030521 | 0.032347 | 0.096939 | 48.729697 | 120.604660 |
-| Pooled ceiling | 0.0366 | 0.0371 | 0.039 | 0.1174 | 59.7 | 147.4 |
-
-The unchanged winner exceeds all 36 regime ceilings and all six pooled ceilings. The first three controls pass every API, integrity, invariance, scale and resource probe. Their failures are numerical. The bypass has exactly the oracle score array and loses only the forward execution gate. The starter raises its original exception on the API probe. The verifier reports subsequent skips as failed checks.
-
-## All losses and margins
-
-Headroom is 100 × (1 − loss / ceiling). For each axis the binding regime is the one with the least relative headroom. Each pooled cap is stricter than the average of the corresponding six regime caps. Hence winning all regime checks alone does not imply a pooled pass.
-
-The twelve binding margins per suite span 15.55% through 19.09% across the two seed sets. Two nonbinding checks on the independent validation set exceed 24% slightly, active on the partial panel and split reconstruction on short islands. The largest margin is 24.31%. The thresholds were frozen before that run and were kept unchanged.
-
-### Development
-
-| Loss | Lineage | Active | Resting | Ambient | Split | Boundary |
-| --- | --- | --- | --- | --- | --- | --- |
-| Index dropout | 0.031108 | 0.028144 | 0.033438 | 0.098116 | 50.022059 | 127.896647 |
-| Rapid reversals | 0.027377 | 0.029512 | 0.034191 | 0.097668 | 48.683328 | 126.260854 |
-| Lot contrast | 0.030173 | 0.027150 | 0.030124 | 0.099900 | 45.066355 | 114.717981 |
-| Partial panel | 0.030909 | 0.026961 | 0.030078 | 0.099554 | 47.737604 | 131.375991 |
-| Short islands | 0.034446 | 0.031514 | 0.035508 | 0.087442 | 51.906114 | 103.601598 |
-| Depth and prevalence skew | 0.026777 | 0.039842 | 0.030740 | 0.098956 | 48.962725 | 119.774888 |
-| Pooled | 0.030132 | 0.030521 | 0.032347 | 0.096939 | 48.729697 | 120.604660 |
-
-| Headroom | Lineage | Active | Resting | Ambient | Split | Boundary |
-| --- | --- | --- | --- | --- | --- | --- |
-| Index dropout | 21.64% | 20.50% | 17.03% | 19.84% | 20.35% | 20.16% |
-| Rapid reversals | 17.79% | 22.34% | 20.49% | 19.55% | 18.73% | 18.17% |
-| Lot contrast | 17.11% | 18.71% | 20.93% | 19.24% | 22.83% | 22.80% |
-| Partial panel | 20.95% | 21.85% | 20.85% | 19.58% | 20.96% | 20.52% |
-| Short islands | 20.45% | 20.01% | 19.12% | 19.33% | 19.77% | 19.56% |
-| Depth and prevalence skew | 19.83% | 16.47% | 15.55% | 19.09% | 19.34% | 19.51% |
-| Pooled | 17.67% | 17.73% | 17.06% | 17.43% | 18.38% | 18.18% |
-
-### Fresh validation
-
-| Loss | Lineage | Active | Resting | Ambient | Split | Boundary |
-| --- | --- | --- | --- | --- | --- | --- |
-| Index dropout | 0.032213 | 0.028806 | 0.033931 | 0.099152 | 50.821494 | 128.783555 |
-| Rapid reversals | 0.026198 | 0.030466 | 0.035644 | 0.098357 | 46.976532 | 123.942525 |
-| Lot contrast | 0.030663 | 0.026521 | 0.028988 | 0.100503 | 47.323603 | 118.839286 |
-| Partial panel | 0.032658 | 0.026185 | 0.030099 | 0.100443 | 49.530965 | 137.330776 |
-| Short islands | 0.034840 | 0.031268 | 0.034804 | 0.086481 | 48.971715 | 99.109842 |
-| Depth and prevalence skew | 0.025920 | 0.039709 | 0.030485 | 0.097363 | 48.868632 | 120.062048 |
-| Pooled | 0.030415 | 0.030492 | 0.032325 | 0.097050 | 48.748824 | 121.344672 |
-
-| Headroom | Lineage | Active | Resting | Ambient | Split | Boundary |
-| --- | --- | --- | --- | --- | --- | --- |
-| Index dropout | 18.86% | 18.63% | 15.80% | 18.99% | 19.07% | 19.61% |
-| Rapid reversals | 21.33% | 19.83% | 17.11% | 18.98% | 21.58% | 19.67% |
-| Lot contrast | 15.76% | 20.60% | 23.92% | 18.75% | 18.97% | 20.03% |
-| Partial panel | 16.48% | 24.10% | 20.79% | 18.87% | 18.00% | 16.92% |
-| Short islands | 19.54% | 20.64% | 20.72% | 20.22% | 24.31% | 23.05% |
-| Depth and prevalence skew | 22.40% | 16.75% | 16.25% | 20.39% | 19.49% | 19.31% |
-| Pooled | 16.90% | 17.81% | 17.11% | 17.33% | 18.34% | 17.68% |
-
-### Regime losses of the two main challengers
-
-| r0_winner | Lineage | Active | Resting | Ambient | Split | Boundary |
-| --- | --- | --- | --- | --- | --- | --- |
-| Index dropout | 0.373941 | 0.313154 | 0.284273 | 0.173530 | 575.390814 | 627.176212 |
-| Rapid reversals | 0.364174 | 0.316008 | 0.275385 | 0.173929 | 572.574419 | 622.794011 |
-| Lot contrast | 0.410411 | 0.350161 | 0.317535 | 0.180797 | 595.983431 | 631.188648 |
-| Partial panel | 0.366511 | 0.317743 | 0.281851 | 0.173997 | 562.168243 | 616.250024 |
-| Short islands | 0.375448 | 0.335434 | 0.259865 | 0.176000 | 555.248791 | 601.344914 |
-| Depth and prevalence skew | 0.367920 | 0.362576 | 0.222268 | 0.178668 | 545.713485 | 588.108049 |
-| Pooled | 0.376401 | 0.332512 | 0.273529 | 0.176154 | 567.846530 | 614.476976 |
-
-| strong_competent_baseline | Lineage | Active | Resting | Ambient | Split | Boundary |
-| --- | --- | --- | --- | --- | --- | --- |
-| Index dropout | 0.041424 | 0.037632 | 0.039603 | 0.101012 | 66.221122 | 163.566946 |
-| Rapid reversals | 0.036790 | 0.041014 | 0.039905 | 0.100180 | 65.810009 | 162.339861 |
-| Lot contrast | 0.037528 | 0.034149 | 0.035545 | 0.102248 | 56.935858 | 139.307618 |
-| Partial panel | 0.039728 | 0.035265 | 0.035399 | 0.102225 | 61.228360 | 161.975732 |
-| Short islands | 0.042174 | 0.041029 | 0.037794 | 0.088880 | 64.215932 | 125.355076 |
-| Depth and prevalence skew | 0.035867 | 0.058435 | 0.030012 | 0.100539 | 63.841923 | 151.162251 |
-| Pooled | 0.038919 | 0.041254 | 0.036376 | 0.099181 | 63.042201 | 150.617914 |

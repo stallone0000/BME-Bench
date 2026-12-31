@@ -1,98 +1,78 @@
-# Round 1 · Mixed EEG and MEG telemetry
-
-## Scope
-
-The two regions remain BackWardSolution.recover and RVQ.pack. The 64-channel, 16-source phantom uses 512 samples at 256 Hz. The public API adds a playback start and four pairs of missing leads. The old methods can ignore these keys and emit legal packets. The archive under easy-pool remains intact. The public starter retains the exact upstream-derived spatial, device, codec, loss and runner modules from the archive. The worker is CPU only, runs as nobody and receives one recording at a time. Only the two edits are assembled into a clean directory. Development and holdout share the same frozen receiver.
-
-The task uses the local source and license mapped in PROVENANCE.md. ForwardSolution builds the signed nominal field through two attention heads. BackWardSolution hosts the inverse. Its random projection weights have no use as pretrained parameters. The encoder and independent receiver use EuclideanCodebook and RVQ. The grader invokes get_time_loss and the magnitude result from get_frequency_domain_loss on decoded fields. The engineering scenario is synthetic and makes no clinical performance claim.
+# Round 2 · Motion in mixed EEG and MEG telemetry
 
 ## What changed
 
-* A range change silently redraws both sensitivity to the delayed field and pickup of a broadband drifting reference. The changes occur two or three times at unlabelled block boundaries shared by all types. Both paths have independent channel deviations, centered over the connected leads of each type. Some sensors deliver few samples during an interval. A large measurement residual can come from either path, an intermittent fault or a source estimation error. The switch schedule, path parameters, reference waveforms and fault indicators never enter the worker inputs.
-* The field path uses the original lead geometry and memory, including across erasures and switches. Recovery in nominal coordinates must retain source fidelity and generalize to the absent rows. The packet receiver scores the entire field, its periodic Hamming spectrum and four normalized same-type differential traces during a 128-sample request. Those eight sensors are all absent. This last score replaces the previous first-difference error. Concentrating bytes there leaves fewer refinements for the remaining array and spectrum.
-* The recording-wide budget counts every transmitted optional stage. The hard prefix rule, 3072 MiB worker ceiling, 30-second response limit, two-core CPU configuration, global 600-second verification timeout and cross-worker repeat probe are retained. Both methods see the full recording. There is no streaming claim. The public smoke test contains a zero input and prints only shapes.
-* The independent grader checks the edit AST, untouched modules, reassembly, output dtypes and shapes, finiteness and peak current, prefix and rate, input mutation, stdout, repeatability, memory and three boundary cases. Probe outputs receive the same validation as scored calls. All five pooled and forty regime checks must pass. The eight groups cover mixed acquisition, severe delay, broadband reference, frequent faults, burst loss, low capacity, sparse rhythms and heterogeneous combined stress. Each has ten independently generated recordings.
+One offline repair still consists of two instance methods. Both method signatures, the 16-source basis, the 64-channel attention calibration, the 512-sample recording, the four-stage byte alphabet and the optional byte budget remain compatible with the archived winning implementation. The two-second recordings run on two CPU cores. A single public zero fixture tests the interface. No development fixtures or seeds are public.
 
-## Implementation and controls
+The magnetic lead field now depends on a hidden displacement every 62.5 ms. The generator differentiates the same softened dipole field used by the array, including the axial gradiometer subtraction and type referencing. The attached scalp sensors follow the head. Sensor memory crosses changes in displacement, range and reception. Two measured artifact traces overlap the source bands. Their unknown channel loadings change on the same unobserved boundaries as the field and reference gains. Abrupt changes in pickup, true neural activity, motion and high-variance faulty contacts all compete to explain the same observations. The contract supplies the local calibration and observation law. Only the private generator has access to latent realizations.
 
-The oracle uses robust high-frequency common signals to estimate relative pickup and infer shared change points. It then jointly updates whitened cosine currents and both sets of interval coefficients, eliminating the sample-wise reference for each type and re-estimating contact variance. The solve uses a masked delay operator and its adjoint with the initial sample clamped. The encoder alternates global packet-depth allocation with spatial lattice search, using separate field objectives inside and outside the request. A magnitude projection updates the waveform objective between sweeps. These are approximate inference and coding procedures. Neither procedure uses private seeds, regime identities or truth.
+Every mandatory prefix is now consumed by a second receiver. It needs all four missing-lead differential traces for two seconds, while the archive needs the marked half second at full quality along with broadband field and spectral fidelity. Moving a mandatory bit to correct a fallback difference also changes full decoding. Optional bits compete across time and source for one hard byte budget. The inverse output separately faces the RMS over stacked nominal currents and withheld fields. These five errors each have a pooled comparison and four regime ceilings. A projected or re-normalized estimate cannot replace the independent receiver. This is a finite-rate, bounded CPU and memory task with offline access to each complete recording. There is no online causality claim.
 
-The archived trace, edit reconstruction and hashes are documented in a-controls/r0_winner/README.md. The pilot in r1/first.json passed an archived recording. The release replay installed those same methods. The old solver's stationary reference projection and lack of event-specific allocation are tested through ordinary numerical scoring.
+## Grounding and scope
 
-The strong baseline detects the same switches and uses seven alternating inverse and regularized bivariate calibration fits. Its encoder uses the bipolar and whole-array Gram matrices, ten cyclic coordinate sweeps, phase updates and four global prefix reallocations. The additional prefix_optimization baseline runs twelve alternating calibration passes and solves the exact global byte allocation for order-preserving Euclidean prefixes under a separable field, differential and Hamming-windowed energy model. The static control uses the archived Round 0 reference solution. The event-agnostic control pairs the new inverse with the old reference encoder. The standalone control implements the new solution in a helper file and calls it from the edit regions. It works in the public smoke environment but the helper is absent from the assembled worker. The nop leaves the starter unchanged.
+I checked the local upstream commit and the spatial, quantizer and loss modules listed in PROVENANCE.md. The public attention blocks, frozen device, RVQ, loss functions, runner and two MIT notices remain byte-identical to the archived task. ForwardSolution supplies L. The new inference runs inside BackWardSolution. The trusted verifier independently calls RVQ.decode twice and uses get_time_loss and the magnitude output of get_frequency_domain_loss. The operating conditions, synthetic movement model, monitor paths and engineering limits are benchmark extensions. The phantom does not establish performance on real patients.
 
-## Reproduction and limitations
+The reference implementation estimates reference pickup and common change points from robust block spectra. It updates whitened source coefficients, head displacement, amplification and monitor pickup jointly with a masked delayed adjoint and sample-wise elimination of references. A mixture of noise scales changes contact weights between solves. The codec allocates prefix lengths globally and searches simultaneous spatial errors in two triangular systems, with phase updates and reranking for waveform and bipolar fidelity. Neither method has access to the generator, recording identity, truth or regime labels.
 
-Run r1/reproduce.sh to build and repeat the release checks sequentially, or r1/verify.sh with a control directory name or oracle, a result label and optionally a test directory. Build the task environment with the specified Round 1 tag first. The script uses automatic container removal, two CPUs, all four two-thread caps, a 4 GiB memory limit and no network. Logs and raw result JSON are under r1. Each final control also has a copy in its own directory. The independent r1/check.sh checks all five metrics, attention calibration, spectral support, byte order and invalid output rejection. The r1/integrity.py audit checks the public limits, frozen hashes, replay and seed-only validation diff. These are manual Docker results. The prior Harbor and Role B reports refer to Round 0.
+## Evidence and caveats
 
-The calibration runs used base seeds 940117 and 1060117. A 16-recording-per-regime pilot took 109.0 s on development and 178.3 s on a second draw under contention. Its two alternating controls each failed three regimes. I stopped its in-progress winner replay when moving to ten recordings per regime for runtime margin. The release retains all eight groups and the same continuous limits. The release uses base 940117, plus 100 per regime and the zero-based recording index. The probe uses the base seed and edge seeds start 2000 above it. The datasets are generated at run time.
+The archived source check links all five mutating commands in the trajectory to their executed shell strings. The two resulting installed file digests match the release Docker replay. The first archived recording also reproduced all five original metrics at logged precision. See a-controls/r1_winner/README.md and r2/witness.log. The old winner receives both new arrays and can ignore them. It passes the hard checks and fails numerically.
 
-The first 80-recording oracle passed on development and holdout 18990234. One repeat took 163.7 s under shared-host contention. To restore runtime margin I capped conjugate gradient work at 202 total iterations across seven calibration updates, retained 20 lattice paths and used three rate sweeps. No limits, observations or objective weights changed. The final solver and grader digests are in r1/freeze.sha256. Validation uses an independent draw with base 67050089 after these changes. Only the three seed expressions differ in r1/unseen.
+The strong control estimates switches, currents and nuisance contributions. It jointly solves for sources and both auxiliary signals, alternating with weighted calibration regressions, local movement updates and robust contact reweighting. It uses 14 inverse passes, ten coordinate sweeps over all admissible scalar levels with both receivers, spectral phase updates and global rate reallocations. The separate full evaluation in strong_all.json disables only conclusive early rejection. The static control is the earlier stationary inverse and packet optimizer. The standalone control delegates to a complete reference helper outside the submitted regions. Its local smoke test works, but the staged worker cannot import the extra file. The release traceback cuts off after 300 characters. A diagnostic repeat in detail_trace.json keeps the final 300 characters to verify the missing module directly. The nop uses both starters. The full-stream ablation uses the new inverse with the previous reference encoder.
 
-I stopped the first full winner replay under sustained host load after its projected runtime exceeded the verifier budget. No stopped run counts as evidence. The separate first-regime diagnostic r1/witness.json completed all ten recordings with legal outputs. Source RMS was 0.391230 and differential MAE was 0.268261. The release grader has a general numerical early exit after any complete regime. It substitutes zero for every unmeasured regime in the pooled arithmetic mean. If the resulting lower bound already exceeds a ceiling, even perfect remaining outputs would fail. This rule is in the public contract. It does not change successful runs. The release control scores below use this grader.
+An exploratory encoder diagnostic in r2/strongpilot.json gave the coordinate encoder the complete reference inverse. Its mean fallback error was 0.20949 and its full-field error was 0.19260 on the second calibration draw. It was competitive within the eventual telemetry ceilings. The task does not require a unique encoding method. That pilot used provisional limits and separate recovery metrics and is excluded from the release controls. The earlier alternating inverse pilot and initial winner replay are preserved as strong.json and winner.json.
 
-The complete runs before adding the early exit are under r1/prebound. With the same ten recordings per regime the seven-step strong control failed five groups, the additional twelve-step prefix control failed all eight and the static control failed all eight. The event-agnostic and standalone controls use the original, higher-compute inverse. Both versions of the inverse implement the same calibration model.
+Development uses master seed 7321702. The second calibration draw used 9321702. The initial validation draw 414504902 passed but had recovery slack of 14.51% for ocular and 24.19% for slip. I revised those two recovery ceilings and the corresponding two archive differential ceilings, then froze the task again. The preliminary draw belongs to calibration. The final validation suite changes only the two seed defaults after the new freeze. The two scripts in r2/check.sh and r2/witness.sh check the current and archived scoring paths. The former independently recomputes all five metrics, verifies all 25 public limits, calibration, packet bit order, coefficient support and rejection of nine invalid submissions. r2/reproduce.sh runs the release sequence. The results below are manual Docker runs on ARM64, with a 4 GiB container, no network, the exact two-CPU and four two-thread settings and automatic removal. The pre-existing B and C reports concern the earlier task.
 
-For the independent threshold check, r1/report.py recomputes each reported pooled lower bound from the completed regime values. It compares every completed strong and static regime value with the original full evaluation and verifies that the winner’s first regime matches the separate diagnostic run. It checks the development and validation pairs for exact agreement before writing the release report. The supplemental prefix control and full control runs are preserved under r1/prebound. Round 0 controls are preserved separately under a-controls-r0.
+The final winner replay passed the interface, all 16 hard checks in the first group, three boundary calls and both repeat probes. All five group ceilings failed. Its recovery error of 0.38739023 in that group gives an unavoidable pooled lower bound of 0.09684756 against 0.082. Early rejection therefore follows from the public scoring rule independently of runtime. The strong control failed recovery and marked playback in every group. Both its normal run and its run with early rejection disabled completed all 64 recordings with identical output hashes.
+
+With the new inverse and only the old full-stream encoder, the first three groups satisfied the other four ceilings. Monitor MAE ranged from 0.36389 to 0.37075 versus the group cap of 0.271. The corresponding pooled lower bound alone exceeds 0.264. In the slip group the new encoder reduced monitor error from 0.36683 to 0.21391 while increasing archive field error from 0.15194 to 0.16942. This measures a real trade-off on the same recovered input.
 
 ## Release results
 
-The controls used the development grader. Columns after time are pooled errors in contract order. A ≥ sign marks a pooled lower bound after early rejection. Failed regimes count only completed groups. Checks include only executed comparisons.
+The post-freeze validation seed is 699676457. Its boundary seed is 699676554. For each split both runs produced identical SHA-256 hashes over Z and words for all 64 scored recordings. Pooled and regime means agree exactly. Each run also repeats a recording after the batch and in a new process.
 
-| Candidate | Reward | Checks | Failed regimes | Seconds | Sources | Missing | Field | Spectrum | Differential |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| final_dev | 1.0 | 57/57 | 0 | 121.53 | 0.053947 | 0.045494 | 0.148113 | 0.086425 | 0.047959 |
-| final_dev_repeat | 1.0 | 57/57 | 0 | 115.03 | 0.053947 | 0.045494 | 0.148113 | 0.086425 | 0.047959 |
-| final_fresh | 1.0 | 57/57 | 0 | 127.00 | 0.053714 | 0.045592 | 0.147784 | 0.084801 | 0.048438 |
-| final_fresh_repeat | 1.0 | 57/57 | 0 | 103.75 | 0.053714 | 0.045592 | 0.147784 | 0.084801 | 0.048438 |
-| r0_winner | 0.0 | 6/17 | 2 | 315.64 | ≥0.098169 | ≥0.088601 | ≥0.066250 | ≥0.026343 | ≥0.067019 |
-| strong_competent_baseline | 0.0 | 31/41 | 4 | 111.52 | ≥0.071938 | ≥0.060227 | ≥0.139447 | ≥0.080455 | ≥0.058691 |
-| decoupled_or_static | 0.0 | 6/17 | 2 | 36.16 | ≥0.090575 | ≥0.080914 | ≥0.061956 | ≥0.027091 | ≥0.064901 |
-| standalone_bypass | 0.0 | 3/4 | 0 | 3.28 | — | — | — | — | — |
-| nop | 0.0 | 4/13 | 1 | 10.22 | ≥0.124673 | ≥0.137734 | ≥0.289163 | ≥0.052714 | ≥0.269471 |
-| event_agnostic | 0.0 | 20/25 | 4 | 100.09 | ≥0.027171 | ≥0.022993 | ≥0.070212 | ≥0.039524 | ≥0.069491 |
+| Oracle | Reward | Checks | Verifier s | Peak call s | Peak RSS MiB | Suite margin | Call margin |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| dev1 | 1.0 | 80/80 | 76.253 | 4.3973 | 590.99 | 7.87× | 6.82× |
+| dev2 | 1.0 | 80/80 | 89.445 | 3.7455 | 589.95 | 6.71× | 8.01× |
+| fresh1 | 1.0 | 80/80 | 57.44 | 4.5329 | 591.0 | 10.45× | 6.62× |
+| fresh2 | 1.0 | 80/80 | 80.936 | 5.106 | 591.37 | 7.41× | 5.88× |
 
-* r0_winner missed R01, R02.
-* strong_competent_baseline missed R01, R03, R04, R05.
-* decoupled_or_static missed R01, R02.
-* nop missed R01.
-* event_agnostic missed R01, R02, R03, R04.
+Each cell below gives the measured error and headroom as 100 × (1 − error / limit). Binding comparisons include every pooled limit and the smallest regime headroom on each axis for each split.
 
-## Headroom
+| Split and group | Stacked RMS | Field MAE | Spectrum MAE | Archive differential | Monitor differential |
+|---|---:|---:|---:|---:|---:|
+| dev1 pooled | 0.067095 (18.18%) | 0.170110 (19.00%) | 0.096065 (18.59%) | 0.062844 (17.31%) | 0.216348 (18.05%) |
+| dev1 slip | 0.061765 (21.32%) | 0.169420 (20.83%) | 0.095955 (20.70%) | 0.062238 (20.21%) | 0.213909 (21.07%) |
+| dev1 ocular | 0.069812 (18.35%) | 0.167440 (21.76%) | 0.094044 (22.28%) | 0.061417 (21.26%) | 0.213122 (21.36%) |
+| dev1 burst | 0.069520 (20.09%) | 0.171112 (20.04%) | 0.096679 (20.10%) | 0.063991 (20.01%) | 0.220276 (18.72%) |
+| dev1 memory | 0.067281 (20.85%) | 0.172467 (19.41%) | 0.097583 (19.35%) | 0.063731 (20.34%) | 0.218086 (19.53%) |
+| fresh1 pooled | 0.066511 (18.89%) | 0.170469 (18.82%) | 0.096313 (18.38%) | 0.061925 (18.52%) | 0.212931 (19.34%) |
+| fresh1 slip | 0.063707 (18.84%) | 0.167668 (21.65%) | 0.096186 (20.51%) | 0.058722 (24.72%) | 0.209979 (22.52%) |
+| fresh1 ocular | 0.064771 (24.24%) | 0.172289 (19.49%) | 0.096211 (20.49%) | 0.059500 (23.72%) | 0.215585 (20.45%) |
+| fresh1 burst | 0.069305 (20.34%) | 0.170895 (20.14%) | 0.097141 (19.72%) | 0.066396 (17.00%) | 0.217011 (19.92%) |
+| fresh1 memory | 0.068261 (19.69%) | 0.171024 (20.08%) | 0.095715 (20.90%) | 0.063084 (21.15%) | 0.209150 (22.82%) |
 
-Each percentage is 100 × (1 − error / ceiling) before rounding. The local column takes the largest regime mean separately for each error. The smaller margin is binding. Both individual percentages are shown. Both complete run pairs agree exactly on all 45 scores.
+Binding headroom spans 17.005% to 20.011%. The largest individual headroom is 24.716%.
 
-| Suite | Axis | Pooled | Ceiling | Margin | Worst | Error | Ceiling | Margin |
-|---|---|---:|---:|---:|---|---:|---:|---:|
-| final_dev | rms_z | 0.0539466 | 0.068 | 20.67% | R08 | 0.0714711 | 0.088 | 18.78% |
-| final_dev | rms_h | 0.0454936 | 0.0575 | 20.88% | R08 | 0.0600678 | 0.074 | 18.83% |
-| final_dev | mae_p | 0.1481132 | 0.183 | 19.06% | R06 | 0.1539300 | 0.19 | 18.98% |
-| final_dev | mae_f | 0.0864254 | 0.106 | 18.47% | R07 | 0.0923681 | 0.113 | 18.26% |
-| final_dev | mae_event | 0.0479587 | 0.06 | 20.07% | R03 | 0.0535523 | 0.068 | 21.25% |
-| final_fresh | rms_z | 0.0537137 | 0.068 | 21.01% | R02 | 0.0661939 | 0.088 | 24.78% |
-| final_fresh | rms_h | 0.0455925 | 0.0575 | 20.71% | R02 | 0.0580005 | 0.074 | 21.62% |
-| final_fresh | mae_p | 0.1477836 | 0.183 | 19.24% | R07 | 0.1530798 | 0.19 | 19.43% |
-| final_fresh | mae_f | 0.0848014 | 0.106 | 20.00% | R07 | 0.0890531 | 0.113 | 21.19% |
-| final_fresh | mae_event | 0.0484382 | 0.06 | 19.27% | R03 | 0.0528804 | 0.068 | 22.23% |
+| Control | Reward | Failed / completed groups | Stacked RMS | Field | Spectrum | Archive | Monitor | Seconds |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| r1_winner | 0.0 | 1/1 | ≥0.096848 | ≥0.075048 | ≥0.032240 | ≥0.071101 | ≥0.113750 | 158.396 |
+| strong_competent_baseline | 0.0 | 4/4 | 0.107143 | 0.200817 | 0.112655 | 0.089657 | 0.217618 | 95.555 |
+| decoupled_or_static | 0.0 | 1/1 | ≥0.120355 | ≥0.093464 | ≥0.034348 | ≥0.099333 | ≥0.126289 | 30.758 |
+| standalone_bypass | 0.0 | 0/0 | — | — | — | — | — | 9.997 |
+| nop | 0.0 | 1/1 | ≥0.263445 | ≥0.582315 | ≥0.119902 | ≥0.473362 | ≥0.472322 | 14.109 |
+| full_stream_only | 0.0 | 3/3 | ≥0.050274 | ≥0.113802 | ≥0.063514 | ≥0.045304 | ≥0.275366 | 55.428 |
+| strong_all | 0.0 | 4/4 | 0.107143 | 0.200817 | 0.112655 | 0.089657 | 0.217618 | 89.701 |
 
-The slowest oracle verification leaves 4.72× runtime headroom. Peak worker RSS was 575.70 MiB across all four oracle runs.
+The ≥ entries are lower bounds from complete groups with zero assumed for every unmeasured group. A dash indicates that the standalone helper failed staging. The strong_all row is an expanded evaluation of the same implementation.
 
-For the independent validation draw the source RMS regime cap has 24.78% headroom. Its tighter pooled cap has 21.01%. This is the only one of the twenty entries outside 15–24%. I retained the locked thresholds. No entry exceeds 28%.
+| Strong control | Stacked RMS | Field | Spectrum | Archive | Monitor |
+|---|---:|---:|---:|---:|---:|
+| slip | 0.094401 | 0.198593 | 0.110569 | 0.083010 | 0.208653 |
+| ocular | 0.096285 | 0.195387 | 0.110602 | 0.080624 | 0.215125 |
+| burst | 0.123831 | 0.204285 | 0.114942 | 0.101104 | 0.225700 |
+| memory | 0.114056 | 0.205002 | 0.114508 | 0.093888 | 0.220992 |
 
-The first-regime witness and the final winner run agree on the five first-regime errors. Even perfect results in the remaining regimes could not bring the replay under the pooled source, missing-field and differential limits. The event-agnostic control passed the other four local axes in all four completed regimes. Its differential errors alone exceeded the pooled budget.
-
-### Additional independent stress draw
-
-Base 60160039 was drawn after the main validation run with unchanged grader and solution. Its raw results are in r1/robustness.json.
-
-Reward 1.0 in 110.66 s.
-
-| Error | Pooled | Pooled margin | Worst | Worst margin |
-|---|---:|---:|---:|---:|
-| rms_z | 0.0540536 | 20.51% | R08 0.0651675 | 25.95% |
-| rms_h | 0.0460480 | 19.92% | R03 0.0551746 | 25.44% |
-| mae_p | 0.1479155 | 19.17% | R07 0.1514195 | 20.31% |
-| mae_f | 0.0862865 | 18.60% | R07 0.0908224 | 19.63% |
-| mae_event | 0.0481466 | 19.76% | R03 0.0515680 | 24.16% |
-
-Across all three seed sets the binding margins range from 18.26% to 21.01%. The largest nonbinding margin was 25.95% on the extra draw. The timing ratios are measurements on a shared machine and vary with contention.
+The public handoff contains digests of the 11 public files. The frozen manifest covers those plus the solution and verifier. No host identifier, private path, individual username, paper identifier, repository link or mirror URL matched the release audit. The original institutional rights notices remain in LICENSE.

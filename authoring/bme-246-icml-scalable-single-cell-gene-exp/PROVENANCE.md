@@ -18,3 +18,7 @@ The impact statement requires experimental validation before clinical use. This 
 ## Round 1 extension
 
 Rechecked the pinned revision, decoder and stochastic head. The Round 1 starter retains the prior decoder, cross-attention layers, count head, calibration and license byte for byte. The pairing, index-read noise, variable registration, repeated reagent lots and split-site risk are benchmark-specific simulation and evaluation choices. They are not claims about the paper's laboratory protocol. The reference evaluates the gene-specific NB state-dependent log mass algebraically using means and inverse dispersions from the upstream path. The independent score uses the frozen full-panel proportions on the withheld subset.
+
+## Round 2 extension
+
+Verified the same pinned revision locally. The check in `r2/preflight.py` compares the decoder, attention, count head, calibration, smoke fixture, Dockerfile and MIT license with the archived task byte for byte. The new two-cycle registration, reversible capture contrast, cartridge polarity and discordant-cell loss are simulated benchmark extensions. The synthetic buffer and tag conventions describe this phantom only. The inference target is still the upstream decoder's clean full-panel expression at physical cells.

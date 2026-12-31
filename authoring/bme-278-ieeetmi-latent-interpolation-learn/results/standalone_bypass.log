@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "<string>", line 47, in <module>
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 30, in process
+  File "/workspace/models.py", line 18, in recover
+    raise NotImplementedError("acquisition recovery")
+NotImplementedError: acquisition recovery
+Traceback (most recent call last):
+  File "/tests/verify.py", line 103, in <module>
+    main()
+  File "/tests/verify.py", line 93, in main
+    passed = evaluate(proc,models,general)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 69, in evaluate
+    out = models.reconstruct(k,shot,sigma).numpy()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp9bc47lr4/models.py", line 64, in reconstruct
+  File "/tests/verify.py", line 55, in recover
+    return receive(k.shape[1:])
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 50, in receive
+    return torch.from_numpy(np.frombuffer(buf,'f').copy().reshape(shape))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (5,8,64,64)
+seconds 9 peak 805462016 reward 0.0

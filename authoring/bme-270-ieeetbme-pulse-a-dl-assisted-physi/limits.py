@@ -1,15 +1,27 @@
-from pathlib import Path
+from summary import *
 import re
-t=Path('tasks')/Path(__file__).parent.name
-pool=[.197,.188,.479,.978,.0263]
-worst=[.2395,.231,.554,1.253,.0359]
-f=t/'tests/grade.py'
-s=f.read_text()
-for key,arr in [('POOL',pool),('WORST',worst)]:
-    s=re.sub('^'+key+' = .*',key+' = np.array('+repr(arr)+')',s,flags=re.M)
-f.write_text(s)
-f=t/'environment/CONTRACT.md'
-s=f.read_text().split('| Loss |')[0].rstrip()+'\n\n| Loss | Pooled maximum | Worst regime maximum |\n|---|---:|---:|\n'
-for label,p,w in zip(['Temporal relative error','Spatial map distance','Slope error','Activation error (ms)','Forward error'],pool,worst):
-    s+=f'| {label} | {p} | {w} |\n'
-f.write_text(s)
+
+ceilings = {
+    "temporal": (.105, .145),
+    "spatial": (.087, .116),
+    "slope": (.234, .294),
+    "activation": (.414, .548),
+    "forward": (.0151, .0189),
+}
+assert list(ceilings)==list(limits)
+v=t/'tests/verifier.py'
+c=t/'environment/CONTRACT.md'
+code=v.read_text()
+text=c.read_text()
+for key,(p,w) in ceilings.items():
+    prev=limits[key]
+    code,n=re.subn('^    "' + key + '": .*$', f'    "{key}": ({p}, {w}),', code,flags=re.M)
+    assert n==1
+    before=f'| {prev[0]} | {prev[1]} |'
+    assert text.count(before)==1
+    text=text.replace(before, f'| {p} | {w} |')
+if v.read_text()!=code:
+    tmp=v.with_suffix('.tmp')
+    tmp.write_text(code)
+    tmp.replace(v)
+c.write_text(text)

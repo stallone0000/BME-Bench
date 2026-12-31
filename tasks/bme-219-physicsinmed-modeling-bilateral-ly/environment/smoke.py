@@ -9,7 +9,9 @@ def example():
                 cal=np.full((3,2,8,2), .8), tau=.10,
                 target=np.tile(np.repeat(np.eye(8), 3, 0), (3,1,2)),
                 organ=np.full((3,3,12,16), .01),
-                cord=np.full((3,4,16), .01), bath=np.ones(16))
+                cord=np.full((3,4,16), .01), bath=np.ones(16), volume=.5,
+                view=np.tile(np.eye(36), (8,1,1)), wash=np.ones(8),
+                signal=np.full((8,36), 2.), live=np.ones((8,36)))
 
 
 if __name__ == "__main__":

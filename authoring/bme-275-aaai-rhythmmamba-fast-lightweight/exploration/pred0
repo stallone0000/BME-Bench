@@ -1,0 +1,39 @@
+import numpy as np
+from scipy.ndimage import gaussian_filter1d as sm
+from scipy.signal import butter,sosfiltfilt,hilbert
+
+
+def predict(channels):
+    x = channels.mean(1)
+    t = np.arange(len(x))
+    # Approximate the inverse of the calibrated state response.
+    x = x+.23*np.gradient(x)
+    def bp(x,a,b):
+        return sosfiltfilt(butter(3,[a,b],fs=30,btype='bandpass',output='sos'),x)
+    x = bp(x,.55,8)
+    z = hilbert(bp(x,.73,2.55))
+    f = np.fft.rfftfreq(len(x),1/30)
+    power = abs(np.fft.rfft(x))**2
+    peak = f[np.argmax(sm(power,3)*((f>.77)&(f<2.5)))]
+    # Follow the fundamental using a progressively narrower rotating frame.
+    phase = t*2*np.pi*peak/30
+    for width in [5,8,11]:
+        q = sm(z*np.exp(-1j*phase),width)
+        phase += np.unwrap(np.angle(q))
+    def proj(k,s):
+        return 2*sm(x*np.exp(-1j*k*phase),s)
+    for j in range(3):
+        a = proj(1,12)
+        phase += np.angle(a)
+        phase = phase + .45*sm(phase-sm(phase,7),4)
+    amp = abs(proj(1,12))
+    hr = 1800/(2*np.pi)*sm(np.gradient(phase),6)
+    hr = np.clip(hr,45,150)
+    for i in range(1,len(hr)):
+        hr[i] = min(max(hr[i],hr[i-1]-1.95),hr[i-1]+1.95)
+    wave = amp*np.cos(phase)
+    for k in (2,3):
+        h = proj(k,40)
+        coef = np.sum(h[40:-40]*amp[40:-40])/np.sum(amp[40:-40]**2)
+        wave += np.real(coef*np.exp(1j*k*phase))*amp
+    return np.column_stack([np.clip(wave/np.std(wave),-5.9,5.9),hr])

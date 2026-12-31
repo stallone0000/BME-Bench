@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+tag=bmebench-a-$id:dev
+cmd='bash /solution/solve.sh'
+mount=()
+if [[ $1 != oracle ]]; then
+  mount=(-v "$a/a-controls/$1:/control:ro")
+  cmd='bash /control/run.sh'
+fi
+tests=${2:-$t/tests}
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g -e PYTHONDONTWRITEBYTECODE=1 -v "$tests:/tests:ro" -v "$t/solution:/solution:ro" "${mount[@]}" "$tag" bash -ec "$cmd; bash /tests/test.sh; echo reward \$(cat /logs/verifier/reward.txt); echo peak \$(cat /sys/fs/cgroup/memory.peak)"

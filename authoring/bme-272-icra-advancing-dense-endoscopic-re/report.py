@@ -1,90 +1,64 @@
-from audit import *
-from statistics import mean
+from pathlib import Path
+import json
+import re
+import subprocess
+import statistics
+from audit import task, here, seed, bounds
 
-names = ['Position (mm)', 'Rotation (deg)', 'Depth (mm)', 'Normal (deg)', 'RGB']
-groups = ['nominal sweep','steep folds','weak tissue texture','fast excursion','depth dropout',
-          'moving glints','high stereo noise','offset drift','oblique calibration',
-          'exposure swings','flying pixels','mixed stress']
-dev = ['dev1','dev2']
-fresh = ['fresh1','fresh2']
-controls = ['nop','standalone_bypass','decoupled_or_static','strong_competent_baseline']
-limits = bounds['LIMIT']
-caps = bounds['WORST']
-scores = {}
+runs = here/'runs/repair'
+subprocess.run(['sha256sum', '--quiet', '-c', str(here/'frozen.sha256')], cwd=task, check=True)
+names = ['dev1','dev2','fresh1','fresh2','nop','standalone_bypass','decoupled_or_static','strong_competent_baseline','planar']
+data = {n:json.loads((runs/f'{n}.json').read_text()) for n in names}
+dev = data['dev1']
+keys = list(dev['pooled_limits'])
+labels = ['Position (mm)', 'Rotation (degrees)', 'Depth (mm)', 'Normal (degrees)', 'RGB']
+def summary(record):
+    rows = list(record['regime_metrics'].values())
+    assert len(rows)==12
+    for k in keys:
+        assert abs(statistics.mean(x[k] for x in rows) - record['pooled_metrics'][k]) < 1.e-12
+    return [record['pooled_metrics'], {k:max(x[k] for x in rows) for k in keys}]
+
+for name in ['dev','fresh']:
+    first, other = data[name+'1'], data[name+'2']
+    for field in ['regime_metrics','pooled_metrics','families']:
+        assert first[field] == other[field]
+    for result in [first,other]:
+        assert result['reward']==1 and result['counts']['pass']==34
+        assert result['elapsed_sec'] < 120
+        assert '0.00e+00' in next(c['detail'] for c in result['cases'] if c['family'].startswith('F03'))
+bench = [summary(data[n]) for n in ['dev1','fresh1','strong_competent_baseline','planar']]
+margins = []
 records = []
-slack = []
-slow = 0
-for run in dev+fresh+controls:
-    raw = Path('runs/final/'+run+'.log').read_text()
-    reward, seconds, peak = re.findall(r'reward=(\S+) elapsed=(\d+) peak=(\d+)',raw)[0]
-    assert float(reward)==float(run not in controls)
-    assert int(peak) < 3*1024**3
-    if run not in controls:
-        previous = Path('runs/'+run+'.log').read_text()
-        assert [x for x in raw.splitlines() if x.startswith('group ')] == [x for x in previous.splitlines() if x.startswith('group ')]
-        slow = max(slow,int(seconds)+1)
-    data = [list(map(float,line.split()[2:])) for line in raw.splitlines() if line.startswith('group ')]
-    if not data:
-        assert run in controls[:2] and 'starter module' in raw
-        msg = 'rejected at integration check | — | —'
+fails = {}
+for n, result in data.items():
+    log = (runs/f'{n}.log').read_text()
+    peak = int(re.search(r'peak=(\d+)',log)[1])/2**20
+    assert peak < 3072
+    assert list(result['pooled_limits'].values())==bounds['LIMIT']
+    assert list(result['regime_limits'].values())==bounds['WORST']
+    assert result['reward'] == float(n in names[:4])
+    assert result['counts']['total'] == (24 if n in ('nop','standalone_bypass') else 34)
+    if result['pooled_metrics']:
+        summary(result)
+        misses = [sum(r[k]>result['regime_limits'][k] for k in keys) for r in result['regime_metrics'].values()]
+        failed = sum(x>0 for x in misses)
+        fails[n] = sum(x>=2 for x in misses)
+        bad = ', '.join(label.split()[0] for label,k in zip(labels,keys) if result['pooled_metrics'][k]>result['pooled_limits'][k]) or 'none'
+        findings = f'{bad} | {failed}/12 | {fails[n]}/12'
+        assert all(c['passed'] for c in result['cases'] if c['family'][:3] in ('F01','F02','F03','F04')), n
     else:
-        assert len(data)==12 and all(len(row)==5 for row in data)
-        pool = [mean(col) for col in zip(*data)]
-        worst = [max(col) for col in zip(*data)]
-        for tag, ref in [('pooled',pool),('maximum',worst)]:
-            logged = [float(x) for x in re.search(tag+' (.*)',raw)[1].split()]
-            assert len(logged)==5 and max(abs(x-y) for x,y in zip(logged,ref)) < 1e-12
-        scores[run] = (data,pool,worst)
-        counts = [sum(x>b for x,b in zip(row,caps)) for row in data]
-        count2 = sum(c>=2 for c in counts)
-        misses = [names[i].split()[0] for i in range(5) if pool[i] > limits[i]]
-        msg = f"{', '.join(misses) or 'none'} | {sum(counts)}/60 | {count2}/12"
-        if run == controls[-1]:
-            killed = count2
-            assert killed>=4 and len(misses)>=2
-        assert (not misses and sum(counts)==0) == (run not in controls)
-    records.append(f'| {run} | {reward} | {seconds} | {int(peak)/1048576:.1f} | {msg} |')
-assert slow<=120 and scores['dev1']==scores['dev2'] and scores['fresh1']==scores['fresh2']
-assert Path('runs/final/solved_smoke.log').read_text().count('True')==3
-body = Path('design.md').read_text().rstrip() + '\n'+'\n'.join(records)+f'''
-
-Times are integer shell seconds including installation. Allowing another second for rounding, the 600 s verifier budget gives at least {600/slow:.2f}× headroom. The same full-precision regime scores recurred for both pairs. The development seed was 272450 and the frozen independent seed was {Path("fresh.seed").read_text().strip()}.
-
-## Quantitative checks
-
-Margins are 100 × (1 − error / ceiling). The worst row for an axis is the maximum of its 12 arithmetic regime means. It can come from a different regime for each metric. The same ceiling applies separately to each regime. Binary checks have no percentage margin. The independent audit recomputed all 65 decisions per scored run from the individual rows.
-
-| Scope | Axis | Ceiling | Dev | Margin | Independent | Margin | Static | Strong |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-'''
-for j,lim in enumerate([limits,caps],1):
-    for i,name in enumerate(names):
-        row = ['pooled' if j==1 else 'worst',name,str(lim[i])]
-        for r in ['dev1','fresh1']+controls[2:]:
-            x=scores[r][j][i]
-            row.append(f'{x:.7f}')
-            if r not in controls:
-                margin=100*(1-x/lim[i])
-                slack.append(margin)
-                row.append(f'{margin:.2f}%')
-        body+='| '+' | '.join(row)+' |\n'
-body+='''
-## Regime check of the strong control
-
-The last column counts distinct ceilings exceeded within that regime. All values are unaligned and in the units above. The raw scores in runs/final/ also retain every oracle and static row.
-
-| Acquisition | Position | Rotation | Depth | Normal | Color | Failed |
-|---|---:|---:|---:|---:|---:|---:|
-'''
-for i,row in enumerate(scores[controls[-1]][0]):
-    body+='| '+groups[i]+' | '+' | '.join(f'{x:.7f}' for x in row)+' | '+str(sum(x>b for x,b in zip(row,caps)))+' |\n'
-Path('A-REPORT.md').write_text(body)
-print('range', min(slack),max(slack), 'regimes',killed)
-assert min(slack)>=15 and max(slack)<=24
-status=dict(status='ready_for_b',task_id=seed['task_id'],subdomain=seed['subdomain'],stack=seed['stack'],
-            gpu_required=False,repo_url=seed['repo_url'],commit_sha=seed['head_sha'],
-            real_system_mechanisms=['metric RGB-D backprojection and finite-difference normals',
-            'rigid tracking with exposure and spatial disparity calibration',
-            'multi-view surface fusion and oriented Gaussian inspection rendering'],
-            wrong_controls_failed=4,strong_baseline_failed_regimes=killed)
-Path('A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')
+        findings = 'starter rejection | — | —'
+    records.append(f"| {n} | {result['reward']:.1f} | {result['counts']['pass']}/{result['counts']['total']} | {result['elapsed_sec']:.3f} | {peak:.1f} | {findings} |")
+assert fails['strong_competent_baseline'] >= 4
+for j,kind in enumerate(['pooled','worst']):
+    for i,k in enumerate(keys):
+        limit = bounds[['LIMIT','WORST'][j]][i]
+        a,b,c,d = [r[j][k] for r in bench]
+        ma,mb = [100*(1-x/limit) for x in (a,b)]
+        margins.append(f'| {kind} | {labels[i]} | {limit} | {a:.7f} | {ma:.2f}% | {b:.7f} | {mb:.2f}% | {c:.7f} | {d:.7f} |')
+report = (here/'report-template.md').read_text()
+for key,value in [('RUNS','\n'.join(records)),('MARGINS','\n'.join(margins)),('SEED',(runs/'fresh.seed').read_text().strip()),('RATIO',f"{600/max(data[n]['elapsed_sec'] for n in names[:4]):.2f}")]:
+    report = report.replace('{{'+key+'}}', value)
+(here/'A-REPORT.md').write_text(report)
+print(*margins, *records, sep='\n')

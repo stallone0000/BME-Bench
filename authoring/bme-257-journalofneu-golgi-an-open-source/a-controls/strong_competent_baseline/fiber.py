@@ -1,9 +1,9 @@
 def excitability(peak, study, state):
     from steering import _inliers, _scatter
 
-    r, t, bias = state
+    r, t, bias, corrected = state
     width = study["width"][:, None, :]
-    log_y = np.log(study["measured"]) + np.log(peak) - bias[:, None, :]
+    log_y = corrected + np.log(peak) - bias[:, None, :]
     valid = np.isfinite(log_y)
 
     def total(x):

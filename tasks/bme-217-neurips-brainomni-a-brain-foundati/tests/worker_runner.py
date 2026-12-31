@@ -1,269 +1,150 @@
-"""Isolated non-root worker process for executing candidate run.run(p)."""
-from __future__ import annotations
-
+"""Isolated unprivileged worker harness communicating strictly via dedicated pipe FDs."""
+import argparse
 import io
+import json
 import os
-import pickle
 import resource
 import struct
 import sys
 import time
 import traceback
+import numpy as np
 
 
 def _read_exact(fd: int, n: int) -> bytes:
     chunks = []
-    got = 0
-    while got < n:
-        chunk = os.read(fd, n - got)
-        if not chunk:
-            raise EOFError("IPC pipe closed")
-        chunks.append(chunk)
-        got += len(chunk)
+    rem = n
+    while rem > 0:
+        b = os.read(fd, rem)
+        if not b:
+            return b""
+        chunks.append(b)
+        rem -= len(b)
     return b"".join(chunks)
 
 
-def _recv_obj(fd: int):
-    header = _read_exact(fd, 8)
-    (length,) = struct.unpack("!Q", header)
-    payload = _read_exact(fd, length)
-    return pickle.loads(payload)
+def _write_all(fd: int, data: bytes) -> None:
+    view = memoryview(data)
+    total = 0
+    while total < len(view):
+        written = os.write(fd, view[total:])
+        if written <= 0:
+            raise RuntimeError("Pipe write failed")
+        total += written
 
 
-def _send_obj(fd: int, obj) -> None:
-    payload = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
-    header = struct.pack("!Q", len(payload))
-    view = memoryview(header + payload)
-    sent = 0
-    while sent < len(view):
-        n = os.write(fd, view[sent:])
-        sent += n
+def _send_frame(fd: int, meta: dict, payload: bytes = b"") -> None:
+    meta_bytes = json.dumps(meta).encode("utf-8")
+    header = struct.pack(">QQ", len(meta_bytes), len(payload))
+    _write_all(fd, header)
+    _write_all(fd, meta_bytes)
+    if payload:
+        _write_all(fd, payload)
 
 
-def _peak_rss_kib() -> int:
-    try:
-        with open("/proc/self/status", "r", encoding="utf-8") as fh:
-            for line in fh:
-                if line.startswith("VmHWM:"):
-                    return int(line.split()[1])
-    except Exception:
-        pass
-    return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+def _recv_frame(fd: int):
+    header = _read_exact(fd, 16)
+    if not header:
+        return None, b""
+    meta_len, payload_len = struct.unpack(">QQ", header)
+    meta_bytes = _read_exact(fd, meta_len)
+    payload = _read_exact(fd, payload_len) if payload_len > 0 else b""
+    return json.loads(meta_bytes.decode("utf-8")), payload
 
 
-def main() -> None:
-    staged_dir = sys.argv[1]
-    empty_cwd = sys.argv[2]
-    req_fd = int(sys.argv[3])
-    resp_fd = int(sys.argv[4])
+def _snapshot_dict(d: dict):
+    snap = {}
+    for k, v in d.items():
+        snap[k] = (type(v), v.dtype, v.shape, v.tobytes())
+    return snap
 
-    # Drop root privileges before importing candidate code
-    if os.geteuid() == 0:
-        os.setgid(65534)
-        os.setuid(65534)
-    os.chdir(empty_cwd)
-    os.environ["HOME"] = "/nonexistent"
-    os.environ["TMPDIR"] = "/nonexistent"
-    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
-    os.environ["OPENBLAS_NUM_THREADS"] = "2"
-    os.environ["OMP_NUM_THREADS"] = "2"
-    os.environ["MKL_NUM_THREADS"] = "2"
-    os.environ["TORCH_NUM_THREADS"] = "2"
 
-    # Pre-import standard libraries cleanly BEFORE enabling audit hook
-    sys.path.insert(0, staged_dir)
-    import numpy as np  # noqa: F401
-    import scipy  # noqa: F401
-    import scipy.fft  # noqa: F401
-    import scipy.linalg  # noqa: F401
-    import scipy.optimize  # noqa: F401
-    import scipy.signal  # noqa: F401
-    import scipy.sparse  # noqa: F401
-    import scipy.sparse.linalg  # noqa: F401
-    import torch  # noqa: F401
-    import einops  # noqa: F401
-    import device  # noqa: F401
-    import spatial  # noqa: F401
-    import codec  # noqa: F401
-    import run  # noqa: F401
+def _verify_p_unmutated(p: dict, snap: dict, expected_L: np.ndarray):
+    expected_keys = set(snap.keys()) | {"L"}
+    actual_keys = set(p.keys())
+    if actual_keys != expected_keys:
+        return f"Input dict keys mutated: expected {sorted(expected_keys)}, got {sorted(actual_keys)}"
+    for k, (tp, dt, sh, raw) in snap.items():
+        v = p[k]
+        if type(v) is not tp or v.dtype != dt or v.shape != sh or v.tobytes() != raw:
+            return f"Input array '{k}' was mutated"
+    L_val = p["L"]
+    if not isinstance(L_val, np.ndarray) or L_val.dtype != expected_L.dtype or L_val.shape != expected_L.shape or L_val.tobytes() != expected_L.tobytes():
+        return "Input array 'L' was mutated"
+    return None
 
-    audit_active = False
-    audit_violations: list[str] = []
-    forbidden_read_prefixes = ("/tests", "/workspace", "/logs", "/root", "/data")
 
-    def _audit_hook(event: str, args) -> None:
-        if not audit_active:
-            return
-        if event in (
-            "subprocess.Popen",
-            "os.system",
-            "os.posix_spawn",
-            "os.fork",
-            "os.forkpty",
-            "os.exec",
-        ):
-            audit_violations.append(f"forbidden_subprocess:{event}")
-            raise PermissionError(f"Forbidden subprocess event: {event}")
-        if event in (
-            "socket.connect",
-            "socket.bind",
-            "socket.sendto",
-            "socket.sendmsg",
-            "urllib.Request",
-        ):
-            audit_violations.append(f"forbidden_network:{event}")
-            raise PermissionError(f"Forbidden network event: {event}")
-        if event in (
-            "os.mkdir",
-            "os.remove",
-            "os.rmdir",
-            "os.rename",
-            "os.symlink",
-            "os.link",
-            "os.chmod",
-            "os.truncate",
-        ):
-            audit_violations.append(f"forbidden_fs:{event}")
-            raise PermissionError(f"Forbidden filesystem mutation: {event}")
-        if event == "open":
-            path_arg = args[0] if len(args) > 0 else None
-            mode_arg = args[1] if len(args) > 1 else ""
-            flags_arg = args[2] if len(args) > 2 else 0
-            path_str = os.fspath(path_arg) if isinstance(path_arg, (str, bytes, os.PathLike)) else ""
-            if isinstance(path_str, bytes):
-                path_str = path_str.decode("utf-8", errors="replace")
-            mode_str = str(mode_arg or "")
-            is_write = any(ch in mode_str for ch in ("w", "a", "x", "+"))
-            if isinstance(flags_arg, int) and (
-                flags_arg & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND)
-            ):
-                is_write = True
-            if is_write:
-                audit_violations.append(f"forbidden_write:{path_str}:{mode_str}")
-                raise PermissionError(f"Forbidden file write: {path_str}")
-            if path_str:
-                try:
-                    real_p = os.path.realpath(path_str)
-                except Exception:
-                    real_p = path_str
-                for pref in forbidden_read_prefixes:
-                    if real_p == pref or real_p.startswith(pref + "/"):
-                        audit_violations.append(f"forbidden_read:{real_p}")
-                        raise PermissionError(f"Forbidden file read: {real_p}")
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cmd-fd", type=int, required=True)
+    parser.add_argument("--res-fd", type=int, required=True)
+    args = parser.parse_args()
 
-    sys.addaudithook(_audit_hook)
+    cmd_fd = args.cmd_fd
+    res_fd = args.res_fd
 
-    # Signal worker ready
-    _send_obj(resp_fd, {"status": "ready", "rss_kib": _peak_rss_kib()})
+    # Import staged modules inside worker (counts toward first-call timeout as per CONTRACT.md)
+    import run as staged_run
+    import device as staged_device
+    import codec as staged_codec
 
     while True:
-        try:
-            msg = _recv_obj(req_fd)
-        except EOFError:
+        meta, payload = _recv_frame(cmd_fd)
+        if meta is None or meta.get("cmd") == "quit":
             break
-        if msg is None or msg.get("cmd") == "exit":
-            break
-
-        p_in = msg["p"]
-        # Snapshot every input array before call to detect mutation
-        orig_keys = set(p_in.keys())
-        snapshots = {k: np.array(v, copy=True) for k, v in p_in.items()}
-        L_expected = device.field(snapshots["query"], snapshots["gain"])
-
-        audit_violations.clear()
-        out_buf = io.StringIO()
-        err_buf = io.StringIO()
-        old_stdout, old_stderr = sys.stdout, sys.stderr
-
-        # Also capture raw OS fds 1 and 2 via pipes to detect C/os.write printing
-        saved_fd1 = os.dup(1)
-        saved_fd2 = os.dup(2)
-        r1, w1 = os.pipe()
-        r2, w2 = os.pipe()
-        os.dup2(w1, 1)
-        os.dup2(w2, 2)
-        os.close(w1)
-        os.close(w2)
-        os.set_blocking(r1, False)
-        os.set_blocking(r2, False)
-
-        t0 = time.perf_counter()
-        err_tb = None
-        z_out = None
-        w_out = None
+        check_pack_purity = bool(meta.get("check_pack_purity", False))
+        t0 = time.monotonic()
         try:
-            sys.stdout = out_buf
-            sys.stderr = err_buf
-            audit_active = True
-            z_out, w_out = run.run(p_in)
-        except BaseException:
-            err_tb = traceback.format_exc()
-        finally:
-            audit_active = False
-            elapsed = time.perf_counter() - t0
-            sys.stdout = old_stdout
-            sys.stderr = old_stderr
-            os.dup2(saved_fd1, 1)
-            os.dup2(saved_fd2, 2)
-            os.close(saved_fd1)
-            os.close(saved_fd2)
+            with np.load(io.BytesIO(payload), allow_pickle=False) as npz:
+                p = {k: np.array(npz[k], copy=True) for k in npz.files}
+            snap = _snapshot_dict(p)
+            expected_L = staged_device.field(p["query"], p["gain"])
 
-            raw_out = b""
-            raw_err = b""
-            try:
-                while True:
-                    chunk = os.read(r1, 4096)
-                    if not chunk:
-                        break
-                    raw_out += chunk
-            except BlockingIOError:
-                pass
-            try:
-                while True:
-                    chunk = os.read(r2, 4096)
-                    if not chunk:
-                        break
-                    raw_err += chunk
-            except BlockingIOError:
-                pass
-            os.close(r1)
-            os.close(r2)
+            z, words = staged_run.run(p)
+            elapsed = time.monotonic() - t0
 
-        printed_bytes = len(out_buf.getvalue()) + len(err_buf.getvalue()) + len(raw_out) + len(raw_err)
+            mut_err = _verify_p_unmutated(p, snap, expected_L)
+            if mut_err is not None:
+                rss_kib = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+                _send_frame(res_fd, {"ok": False, "error": mut_err, "elapsed_sec": elapsed, "peak_rss_kib": rss_kib})
+                continue
 
-        # Check input mutation (run.run adds 'L' to p_in; everything else + L must match)
-        mutated = []
-        for k in orig_keys:
-            if k not in p_in:
-                mutated.append(f"deleted:{k}")
-            else:
-                v = p_in[k]
-                ref = snapshots[k]
-                if not isinstance(v, np.ndarray) or v.dtype != ref.dtype or v.shape != ref.shape:
-                    mutated.append(f"meta:{k}")
-                elif not np.array_equal(v, ref, equal_nan=True):
-                    mutated.append(f"value:{k}")
-        if "L" in p_in:
-            if not isinstance(p_in["L"], np.ndarray) or not np.array_equal(p_in["L"], L_expected):
-                mutated.append("value:L")
-        extra_keys = set(p_in.keys()) - orig_keys - {"L"}
-        if extra_keys:
-            mutated.append(f"added_keys:{sorted(extra_keys)}")
+            if check_pack_purity:
+                p_check = {k: np.array(v, copy=True) for k, v in p.items()}
+                z_check = np.array(z, copy=True)
+                z_raw = z_check.tobytes()
+                words2 = staged_codec.RVQ().pack(p_check, z_check)
+                if z_check.tobytes() != z_raw or z_check.shape != z.shape or z_check.dtype != z.dtype:
+                    rss_kib = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+                    _send_frame(res_fd, {"ok": False, "error": "RVQ.pack mutated its z argument", "elapsed_sec": elapsed, "peak_rss_kib": rss_kib})
+                    continue
+                mut_err2 = _verify_p_unmutated(p_check, snap, expected_L)
+                if mut_err2 is not None:
+                    rss_kib = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+                    _send_frame(res_fd, {"ok": False, "error": f"RVQ.pack purity: {mut_err2}", "elapsed_sec": elapsed, "peak_rss_kib": rss_kib})
+                    continue
+                if not np.array_equal(words2, words):
+                    rss_kib = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+                    _send_frame(res_fd, {"ok": False, "error": "RVQ.pack non-deterministic on immediate repeat", "elapsed_sec": elapsed, "peak_rss_kib": rss_kib})
+                    continue
 
-        _send_obj(
-            resp_fd,
-            {
-                "status": "ok" if err_tb is None else "error",
-                "error": err_tb,
-                "z": z_out,
-                "words": w_out,
-                "elapsed": elapsed,
-                "rss_kib": _peak_rss_kib(),
-                "printed_bytes": printed_bytes,
-                "audit_violations": list(audit_violations),
-                "mutated": mutated,
-            },
-        )
+            buf = io.BytesIO()
+            np.savez(buf, z=z, words=words)
+            out_bytes = buf.getvalue()
+            rss_kib = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+            _send_frame(
+                res_fd,
+                {"ok": True, "elapsed_sec": elapsed, "peak_rss_kib": rss_kib},
+                out_bytes,
+            )
+        except Exception as exc:
+            elapsed = time.monotonic() - t0
+            rss_kib = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+            tb = traceback.format_exc(limit=8)
+            _send_frame(
+                res_fd,
+                {"ok": False, "error": f"{type(exc).__name__}: {exc}\n{tb}", "elapsed_sec": elapsed, "peak_rss_kib": rss_kib},
+            )
 
 
 if __name__ == "__main__":

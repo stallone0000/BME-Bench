@@ -1,0 +1,3 @@
+# Original solver control
+
+The archived trial is `bme-sol-bme-219-physicsinmed-mod-r0-a1-1798698889/bme-219-physicsinmed-modeling-bi__JmpV7GX`. From the authoring directory, `python3 r1/recover.py` rebuilds these Python files from the two starter modules and the recorded edits, in order. The recovery script applies the original replacements, initial planner creation and three successive patch calls. Check with `sha256sum -c r1/winner.sha256`. No compatibility wrapper changes a function or its outputs. The control shell copies these three files to the original import locations. `r1/replay` runs them on the archived workspace and verifier. `r1/run another_replay r0_winner` runs them on the new ones.

@@ -1,0 +1,346 @@
+{
+  "counts": {
+    "total": 46,
+    "pass": 8,
+    "fail": 38
+  },
+  "families": {
+    "F01_integrity_and_contract": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "F02_snapshot_mutation_and_determinism": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "F03_equivariance_and_response": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F04_boundary_and_adversarial_probes": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "F05_regime_drift": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "F06_regime_reseating": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "F07_regime_impulses": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "F08_regime_combined": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "F09_pooled_sla": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "F10_resource_and_runtime_budget": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "model_init_unchanged",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "chorder_unchanged",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "quantizer_fixed_prefix_unchanged",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "instantiable_nn_module",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F02_snapshot_mutation_and_determinism",
+      "name": "snapshot_unchanged_across_calls",
+      "passed": false,
+      "detail": "STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n snap_ok=False"
+    },
+    {
+      "family": "F02_snapshot_mutation_and_determinism",
+      "name": "caller_mutation_isolation",
+      "passed": false,
+      "detail": "STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F02_snapshot_mutation_and_determinism",
+      "name": "repeat_run_and_reset_determinism",
+      "passed": false,
+      "detail": "STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F02_snapshot_mutation_and_determinism",
+      "name": "interleaved_instances_isolation",
+      "passed": false,
+      "detail": "Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F02_snapshot_mutation_and_determinism",
+      "name": "cross_process_determinism",
+      "passed": false,
+      "detail": "STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F03_equivariance_and_response",
+      "name": "channel_order_permutation_equivariance",
+      "passed": false,
+      "detail": "STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F03_equivariance_and_response",
+      "name": "input_response_twice_book2",
+      "passed": false,
+      "detail": "STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n | STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F04_boundary_and_adversarial_probes",
+      "name": "startup_empty_single_full_extreme_sigma",
+      "passed": false,
+      "detail": "STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F04_boundary_and_adversarial_probes",
+      "name": "near_nyquist_rotated_kernels_zero_oob",
+      "passed": false,
+      "detail": "STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_20_recordings_valid",
+      "passed": false,
+      "detail": "rec 0: STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_W",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_L",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_A",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_I",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_F",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_20_recordings_valid",
+      "passed": false,
+      "detail": "rec 0: STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_W",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_L",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_A",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_I",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_F",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_20_recordings_valid",
+      "passed": false,
+      "detail": "rec 0: STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_W",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_L",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_A",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_I",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_F",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_20_recordings_valid",
+      "passed": false,
+      "detail": "rec 0: STEP t=0 failed: Traceback (most recent call last):\n  File \"/tests/worker.py\", line 121, in main\n    out = instances[inst_id](frame)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/model/norm_ms_quantizer.py\", line 108, in forward\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_W",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_L",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_A",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_I",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_F",
+      "passed": false,
+      "detail": "skipped due to recording failure"
+    },
+    {
+      "family": "F09_pooled_sla",
+      "name": "pooled_W",
+      "passed": false,
+      "detail": "incomplete regime results"
+    },
+    {
+      "family": "F09_pooled_sla",
+      "name": "pooled_L",
+      "passed": false,
+      "detail": "incomplete regime results"
+    },
+    {
+      "family": "F09_pooled_sla",
+      "name": "pooled_A",
+      "passed": false,
+      "detail": "incomplete regime results"
+    },
+    {
+      "family": "F09_pooled_sla",
+      "name": "pooled_I",
+      "passed": false,
+      "detail": "incomplete regime results"
+    },
+    {
+      "family": "F09_pooled_sla",
+      "name": "pooled_F",
+      "passed": false,
+      "detail": "incomplete regime results"
+    },
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "silent_stdout",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "workspace_no_runtime_writes",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F10_resource_and_runtime_budget",
+      "name": "peak_rss_under_3gib",
+      "passed": true,
+      "detail": "self=47952 + max_child=533588 = 581540 KiB <= 3145728 KiB",
+      "metrics": {
+        "self_rss_kib": 47952,
+        "child_rss_kib": 533588,
+        "total_rss_kib": 581540
+      }
+    },
+    {
+      "family": "F10_resource_and_runtime_budget",
+      "name": "wall_time_under_600s",
+      "passed": true,
+      "detail": "3.96s <= 600.0s",
+      "metrics": {
+        "elapsed_sec": 3.963243459817022
+      }
+    }
+  ],
+  "reward": 0.0
+}

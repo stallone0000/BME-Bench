@@ -163,8 +163,8 @@ def _sample_vessel_tree(rng: np.random.Generator, crowded: bool):
 
     # Target endpoints inside the cortical sphere with realistic 3D vessel crossings & overlap
     s_grid = np.linspace(0.0, 1.0, L_PRIMS)
-    shell = 17.2 if crowded else 19.2
-    y_comp = 0.64 if crowded else 0.85
+    shell = 17.6 if crowded else 19.2
+    y_comp = 0.68 if crowded else 0.85
 
     # Anchor waypoints (start for roots, target endpoints for each branch)
     root0 = np.array([rng.uniform(1.0, 2.8), rng.uniform(-1.8, 1.8) * y_comp, rng.uniform(-15.0, -12.0)])
@@ -479,7 +479,7 @@ def _sample_switching_rate(rng: np.random.Generator, F: int, stress_high: bool) 
     switches = np.sort(rng.choice(possible, size=min(n_switches, len(possible)), replace=False))
     bounds = [0] + switches.tolist() + [F]
 
-    state_strong = bool(rng.random() < (0.60 if stress_high else 0.45))
+    state_strong = bool(rng.random() < (0.35 if stress_high else 0.40))
     vals = np.empty(F, dtype=np.float64)
     for seg_idx in range(len(bounds) - 1):
         i0, i1 = bounds[seg_idx], bounds[seg_idx + 1]
@@ -509,7 +509,7 @@ def _sample_shifts(rng: np.random.Generator, F: int, stress_motion: bool) -> np.
         n_jumps = int(rng.integers(2, 4)) if stress_motion else int(rng.integers(1, 3))
         jump_idx = rng.choice(np.arange(1, F), size=min(n_jumps, F - 1), replace=False)
         for jf in jump_idx:
-            mag = rng.choice([-1.0, 1.0]) * (rng.uniform(0.50, 1.05) if stress_motion else rng.uniform(0.32, 0.72))
+            mag = rng.choice([-1.0, 1.0]) * (rng.uniform(0.36, 0.80) if stress_motion else rng.uniform(0.32, 0.72))
             if rng.random() < 0.55:
                 dur = int(rng.integers(1, 3))
                 seq[jf:min(F, jf + dur)] += mag

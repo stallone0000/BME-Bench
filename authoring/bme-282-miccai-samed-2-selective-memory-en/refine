@@ -1,0 +1,48 @@
+
+from scipy.special import ndtr
+
+def fit_profile(image, ref, initial, prior):
+    # Fit a partial-volume profile. Eliminate local receive gains and
+    # tissue levels with a ridge prior before solving for normal motion.
+    r0,r1 = ref.astype(float)
+    z = initial.copy()
+    mass = r1*r1-r0*r0
+    grid = np.arange(48)[None,:]
+    eye = np.eye(48)
+    penalty = np.diag([2.,1.,1.,4.])
+    template = np.array([.245,.43,.25,.14])
+    for it in range(4):
+        a,b = z
+        dx = (grid-a[:,None])/1.08
+        dy = (grid-b[:,None])/1.08
+        U = np.stack([np.ones_like(dx), ndtr(-dx),ndtr(dy),ndtr(dy-4.6)],2)
+        Ut = U.transpose(0,2,1)
+        # First pass for the appearance coefficients.
+        v = np.linalg.solve(Ut@U+penalty,Ut@image[:,:,None]+(penalty@template)[None,:,None])
+        err = image-(U@v)[:,:,0]
+        robust = 1/(1+(err/.17)**2)
+        rhs = Ut*robust[:,None,:]
+        gram = rhs@U+penalty
+        v = np.linalg.solve(gram,rhs@image[:,:,None]+(penalty@template)[None,:,None])
+        err = image-(U@v)[:,:,0]
+        J = np.stack([np.exp(-.5*dx**2)*v[:,1],
+                     -np.exp(-.5*dy**2)*v[:,2]],2)*.37
+        Jt = J.transpose(0,2,1)*robust[:,None,:]
+        H = Jt@J - (Jt@U)@np.linalg.solve(gram,rhs@J)
+        g = (Jt@err[:,:,None])[:,:,0].T
+        # Periodic deformation with a compliant, locally area-preserving wall.
+        expected = np.sqrt(a*a+mass)
+        slope = a/expected
+        wall = b-expected
+        K = .003*eye+.58*curve-.022*D
+        L = .22*curve-.007*D
+        W = .00045
+        A = np.block([[L+np.diag(H[:,0,0]+W)+slope[:,None]*K*slope[None,:],
+                      np.diag(H[:,0,1])-slope[:,None]*K],
+                      [np.diag(H[:,1,0])-K*slope[None,:],K+np.diag(H[:,1,1]+W)]])
+        g[0] += slope*(K@wall)-L@(a-r0)
+        g[1] -= K@wall
+        g += W*(prior-z)
+        step = np.linalg.solve(A,g.ravel()).reshape(2,48)
+        z += np.clip(step,-1.2,1.2)
+    return z

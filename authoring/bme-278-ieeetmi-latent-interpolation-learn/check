@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t="$a/../../tasks/$id"
+seed=${2:-278000}
+[[ "$seed" =~ ^[0-9]+$ ]]
+run=/controls/$1
+if [ "$1" = oracle ]; then run=/solution/solve.sh; fi
+"$a/run" -v "$t/tests:/suite:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" "bmebench-a-$id:dev" bash -ec '
+cp -r /suite /tests
+if [ "$2" != 278000 ]; then
+    sed -i "s/278000 + regime_idx/$2 + regime_idx/g" /tests/phantom_gen.py
+fi
+bash "$1"
+start=$SECONDS
+bash /tests/test.sh >&2
+echo seconds $((SECONDS-start)) peak $(cat /sys/fs/cgroup/memory.peak) reward $(cat /logs/verifier/reward.txt) >&2
+cat /logs/verifier/results.json
+' -- "$run" "$seed"

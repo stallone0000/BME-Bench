@@ -1,6 +1,6 @@
-# Public handoff for Round 1
+# Public handoff for the helix campaign
 
-The public surface consists of the eleven plain-text files listed below. The two extension markers, frozen integration path and single dummy interface check are preserved. The contract defines released targets, two acquisition protocols, per-site restart limits, scoring and runtime requirements. Every regime is scored independently. The public workspace contains no hidden fixtures or scoring code.
+The public surface consists of the eleven plain-text files listed below. The two extension markers, frozen integration path and single dummy interface check are preserved. The contract defines released targets, two acquisition protocols, per-site restart limits, scoring and runtime requirements. Six acquisition groups and six physical groups are each scored independently. The public workspace contains no hidden fixtures or scoring code.
 
 Checked for source identifiers, authors, publication metadata, personal and infrastructure paths, hostnames, repository and mirror references. Standard license text and legal notices remain. The externally assigned directory identifier is absent from the public content.
 
@@ -9,7 +9,7 @@ SHA-256 digests relative to task root
 ```text
 bb04db901ca477984f906c47b457ba55d825ced4b0209bff0171639ab4c95cc1  instruction.md
 eecd2a94bbec2be59664cb82b5c2a3d8fa20b23efea596026f13e7ec1dff138c  task.toml
-f7ad416d00afbbbd139460007d50c7b58f11cf5e447665cc9a73e47f84e85ce9  environment/CONTRACT.md
+d42168e8343bcd03e76559639fee06cdeb82b461951349a691ec0f542a71a470  environment/CONTRACT.md
 379cc162e19e3393406bbc95c326b97589fa1b2f8b83fdb986a5e91385091ef2  environment/Dockerfile
 db49b21d4f023f30f218a6bf0e08b3c790398035dacd653611bd96415362db29  environment/core/LICENSE
 626079f9c4998ec649057399f83b73448bf6d0f47a49de5ef00a1def22b13b0e  environment/core/__init__.py

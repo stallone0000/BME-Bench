@@ -3,7 +3,7 @@
 SHA-256 values relative to the task root. All public files were checked for source attribution, machine identifiers, internal paths, mirror addresses and personal identifiers. No provenance or anonymity leaks found. The full task also passed the shared scanner with the project-specific BME-Bench author schema. There are no archives, symlinks or public case data beyond the one generated interface smoke.
 
 ```text
-df1c7de00bcac497889639d695d316be809f601a2a3f49e501cb70d2cd59c683  environment/CONTRACT.md
+e4a4acdfae8c2afdf1eeccafd010a5a92cff5c59a036ea064822c417c04f2ffc  environment/CONTRACT.md
 8e40769b43987224d41e53ea55b2063e42fb3b8c34e09f9f0ec7b6eb13f64424  environment/Dockerfile
 c3ce80c8890732b9361d28435302b1bb50347ce51aa8b628da214df1a98c6ece  environment/engine.py
 f18124d18860be53ea53acdadeaf6a441778b5d49c32d9eb72b7aba745b3713d  environment/model_utils.py

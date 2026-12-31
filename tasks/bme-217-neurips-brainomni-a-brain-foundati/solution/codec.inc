@@ -18,6 +18,9 @@
         win = np.hamming(T+1)[:-1]
         target_mag = np.abs(rfft((L@z)*win))
         pinv = np.linalg.pinv(L)
+        def prefix(level):
+            return (np.floor(level/1.6)+.5)*1.6
+
         # Each optional byte halves the signed grid spacing.
         width = np.array([1.6, .8, .4])
         stages = np.arange(4)
@@ -73,10 +76,16 @@
             for flag, design in enumerate(fields):
                 t = np.where(event==flag)[0]
                 gram = design.T@design
-                order = np.argsort(gram.diagonal())
+                # A full-resolution sample and its two-byte fallback share
+                # their upper bit planes. Keep separate residuals in the
+                # triangularized receiver coordinates for both paths.
+                base_gram = 10*(bipolar.T@bipolar)+.15*np.eye(S)
+                order = np.argsort(gram.diagonal()+base_gram.diagonal())
+                base_R = np.linalg.cholesky(base_gram[order][:,order]).T
                 upper = np.linalg.cholesky(gram[order][:,order]+1e-12*np.eye(S)).T
                 center = goal[:,t]
                 paths = np.zeros((len(t), 1, S))
+                coarse = np.zeros_like(paths)
                 costs = np.zeros((len(t), 1))
                 batch = np.arange(len(t))[:, None]
                 # Each path stores errors in ascending column-energy order.
@@ -86,12 +95,18 @@
                     bias = np.einsum('btj,j->bt', paths, upper[j])
                     ideal = center[i, :, None] - bias / upper[j, j]
                     lo = np.clip((np.floor(ideal/h-.5)+.5)*h, -3.2+h/2, 3.2-1.5*h)
-                    delta = np.concatenate((lo, lo+h), axis=1) - center[i, :, None]
+                    values = np.concatenate((lo, lo+h),axis=1)
+                    delta = values - center[i, :, None]
+                    dc = prefix(values)-z[i,t,None]
+                    cb = np.einsum('btj,j->bt', coarse, base_R[j])
                     score = np.tile(costs, 2) + (np.tile(bias, 2)+upper[j, j]*delta)**2
+                    score += (np.tile(cb, 2)+base_R[j,j]*dc)**2
                     k = min(20, score.shape[1])
                     keep = np.argpartition(score, k-1, axis=1)[:, :k]
                     paths = paths[batch, keep % paths.shape[1]]
                     paths[:, :, j] = delta[batch, keep]
+                    coarse = coarse[batch, keep % coarse.shape[1]]
+                    coarse[:, :, j] = dc[batch, keep]
                     costs = score[batch, keep]
 
                 # Rescore the most promising paths on absolute field error.
@@ -107,6 +122,9 @@
                 elif sweep:
                     residual = errors - offset[order].T[:,None,:]
                     score += 4.0*np.sum((residual@L[:,order].T)**2,axis=-1)
+                source = z[order][:,t].T[:,None,:]
+                base_error = prefix(errors+source)-source
+                score += 9*np.abs(base_error@bipolar[:,order].T).sum(axis=-1)
                 best = score.argmin(axis=1)
                 q[order[:, None], t] = z[order[:, None], t]+errors[np.arange(len(t)),best].T
                 cross = gram / np.maximum(gram.diagonal()[:,None],1e-15) - np.eye(S)

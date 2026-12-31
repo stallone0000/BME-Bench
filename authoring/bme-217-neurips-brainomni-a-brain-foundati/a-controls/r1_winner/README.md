@@ -1,0 +1,7 @@
+# Archived winning edit replay
+
+The source trial is bme-sol-bme-217-neurips-brainomn-r1-a1-1798702936/bme-217-neurips-brainomni-a-brai__qPWmam6. Its verifier result is preserved as original.json. check_source.py checks both agent/trajectory.json and the command completions in agent/codex.txt, as well as byte identity of the archived starter modules. Files 3, 6, 12, 15 and 18 are the five zero-based tool calls containing edits. Their decoded shell strings match items 8, 14, 22, 27 and 31. Other commands were inspections, profiling or synthetic trials.
+
+Run python3 replay.py to recreate edits.sh and both .inc files. It runs the editing portions in order inside a temporary directory, including all final speed and pair-search changes. It omits smoke and synthetic tests and redirects scratch paths into that directory. Run python3 check_source.py to verify command provenance and print installed hashes. solve.sh installs the resulting method bodies with no adapters. Compare source.log against the two module hashes in result.log. The archived and current edit boundaries are unchanged.
+
+The private script r2/witness.sh also reruns the first original recording in Docker against the original scoring code. r2/witness.log has the five archived metrics and replay values. result.json contains the current release verdict. The missing pooled values on mathematically conclusive early rejection are not measured zeros.

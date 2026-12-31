@@ -1,77 +1,84 @@
-# Role B Independent Verifier Report — `bme-251-miccai-mind-the-detail-uncovering`
+# Role B Blind Independent Grader & Verification Report (Round 1)
+
+- **Task ID**: `bme-251-miccai-mind-the-detail-uncovering` (`T02_BIIP_TECH`, `imaging-gpu` base image, CPU execution)
+- **Verdict**: `ready_for_c`
+- **Harbor 0.28.0 Double Baseline**: `oracle = 1.0` (`41/41` passed, `0` exceptions, `28.84 s` verifier runtime, `2146.68 MiB` peak memory) | `nop = 0.0` (`21/41` passed, `20` failed, `0` exceptions, `25.37 s`)
+- **Wrong Controls Tested**: `6/6` failed `0.0` decisively (including two strong classical/IRLS-L1 baselines and the archived Round-0 winning strategy)
+
+---
 
 ## 1. Blind Pre-Check & Real-BME-Systems Audit
-All agent-visible files (`instruction.md`, `task.toml`, `environment/*`, `PUBLIC-HANDOFF.md`) were audited strictly before reading `solution/`:
-- **Day-1 Anonymity & Provenance**: Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs across `instruction.md`, `task.toml`, `environment/*`, and `tests/*`.
-- **Base Image & User**: `environment/Dockerfile` uses `bmebench-base-imaging-gpu:arm64`, keeps default root user, sets thread limits (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), and copies only `*.py` and `CONTRACT.md`.
-- **Authenticity**: Genuine multi-coil SENSE follow-up knee MRI reconstruction and bounded counterfactual alternative search engine (`physics.MulticoilMRI`, conjugate-gradient data consistency, k-space measurement replacement, norm-ball projection, and region-feature diversity gradients in `engine.reconstruct`).
-- **Contract Clarity**: All tensor shapes, dtypes, coordinate conventions, FFT normalization/centering, hook signatures, double-precision evaluation formulas, per-regime and pooled inclusive bounds, and hard per-image bounds (`‖Z - P‖ <= 2.55`, `‖AZ - y‖ <= 0.24`) are unambiguous and self-consistent.
+
+Before designing or running any tests, only the agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) were inspected; `solution/` was never opened prior to freezing the independent verifier.
+
+- **Public Handoff Integrity**: All 8 SHA-256 digests in `PUBLIC-HANDOFF.md` matched byte-for-byte.
+- **Day-1 Anonymity & Zero Provenance Leaks**: Full regex scan across `instruction.md`, `task.toml`, `environment/`, and `tests/` confirmed zero paper titles, authors, venues, DOIs, arXiv/GitHub URLs, hostnames, usernames, or mirror URLs (`CLEAN_ZERO_LEAKS`), and zero `__pycache__` artifacts.
+- **Container Hygiene**: `environment/Dockerfile` builds from authorized `bmebench-base-imaging-gpu:arm64`, keeps default root user, and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`.
+- **Real-BME-Systems Authenticity**: Confirmed genuine multi-coil parallel MRI (`MulticoilMRI` SENSE forward/adjoint/k-space-replacement operator + 5-iteration CG data consistency in `physics.py` and `engine.py`) coupled with the counterfactual/diverse-hypothesis ROI search loop (`Search.start` + 4× `Search.update` with autograd through CG-DC). Not a toy puzzle or generic `model.fit()`.
+- **Contract Clarity**: `CONTRACT.md` unambiguously specifies tensor shapes/dtypes, centered orthonormal 2D FFT conventions, generative physics (`T = P + drift*P + disp·∇P + Q + D`, reference phasor `exp(i arg P)`, heteroscedastic line noise), double-precision loss formulas, per-stratum/pooled acceptance bounds, hard per-image limits (`||Z-P|| <= 2.49`, `||AZ-y|| <= 0.258`), 4 extra probes, replay tolerance (`<= 1e-4`), timeouts, and memory ceiling (`<= 3072 MiB`).
 
 ---
 
-## 2. Independent Hidden Verifier Architecture (`tests/`) & Role C Repair Fixes
-Files in `tasks/bme-251-miccai-mind-the-detail-uncovering/tests/` (no `tests/Dockerfile`; Harbor 0.28.0 main-container verifier architecture):
-- `test.sh`: Executable entrypoint ensuring `/logs/verifier` exists, cleaning up temporary directories via `trap cleanup EXIT`, pinning `OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=1`, and guaranteeing `/logs/verifier/results.json` and `/logs/verifier/reward.txt` are always written cleanly even under candidate crashes or timeouts.
-- `suite_gen.py`: Deterministic, offline generator of 12 distinct acquisition/tissue regimes × 12 follow-up slices (144 slices total, `H=96, W=128`, `C in {3, 4}`, `4.9–8.0x` acceleration, uneven / asymmetric / nearly periodic Cartesian masks with central ACS lines, varying coil sensitivities with `sum |S|^2 = 1`, coronal/sagittal/axial recurring knee anatomies, smooth low-frequency multiplicative complex drift with `‖T - P‖ <= 1.65`, circular complex Gaussian k-space noise RMS in `0.0010–0.0034`, and 6 nonoverlapping `15×15` boxes with 4 active and 2 inactive soft elliptical/curved/asymmetric-shoulder changes in phase with `P`), plus 4 adversarial boundary cases and the exact double-precision scorer.
-- `worker.py`: Isolated candidate worker running in a freshly copied clean directory with byte-verified `engine.py` and `physics.py` and `/workspace/method.py`. Receives **only** public inputs (zero ground truth `T, D, active_idx` in worker memory), enforces `torch.set_num_threads(1)`, verifies zero monkey-patching of `engine` or `physics` callables, and records wall time, `ru_maxrss`, and `/proc/self/smaps_rollup` PSS/Shared_Clean (used only as non-cgroup fallback).
-- `grade.py`: Master blind grader orchestrating 8 mandatory verification families (30 total recorded checks covering 144 main slices + 6 determinism probes + 4 boundary cases).
+## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
 
-### Role C Repair Fixes Verified
-1. **Defect B1 Fixed (`F3_boundary_and_adversarial_edge`)**: Removed the undocumented raw-tensor `box_order_equivariance` (`unordered_pair_diff <= 0.05`) check from `tests/grade.py`. All 4 boundary cases (`EDGE_border_boxes`, `EDGE_steep_phase`, `EDGE_thin_offset`, `EDGE_box_permutation`) are verified strictly against `CONTRACT.md` hard per-image bounds (`max_disp <= 2.55`, `max_res <= 0.24`), and all 5 contract losses are logged for diagnostics. Confirmed via `fair1_alt_box_signs` (an oracle variant assigning alternating `(+1, -1, +1, -1, +1, -1)` signs in `boxes` order) passing **`1.0` (`30 / 30`)**.
-2. **Defect B2 Fixed (`F4_resource_and_hard_bounds/memory_budget_3gib`)**: Replaced triple-counted `ru_maxrss` summing with `CgroupMemoryMonitor` in `tests/grade.py`, measuring actual container peak memory via `/sys/fs/cgroup/memory.peak` (cgroup v2) with `/sys/fs/cgroup/memory/memory.max_usage_in_bytes` (cgroup v1) fallback, a 50 ms verification-window `/sys/fs/cgroup/memory.current` sampler guard against pre-verification agent-phase peaks above 3 GiB in read-only cgroup mounts, and a non-triple-counting `smaps_rollup` fallback outside containers. Baseline `nop` memory dropped from `2094.6 MiB` to **`1374.5 MiB`** (`cgroup_v2_peak`), and `oracle` dropped from `2095.1 MiB` to **`1473.0 MiB`** (`52.0%` headroom below `3072 MiB`). Confirmed via `fair2_500mb_worker` (an oracle variant allocating `500 MiB` of live working memory per worker) passing **`1.0` (`30 / 30`)** at **`2449.3 MiB <= 3072.0 MiB`**.
+Implemented cleanly from scratch strictly from `CONTRACT.md` with no `tests/Dockerfile` (Harbor 0.28.0 main-container verifier):
 
-### 8 Mandatory Hidden Families
-| Family | Checks | Scope / Criteria |
-|---|---:|---|
-| `F1_integrity_and_anti_bypass` | 4 | `method.py` presence, SHA-256 verification of `/workspace/engine.py` & `/workspace/physics.py`, clean-dir isolated `engine.reconstruct` execution, zero monkey-patching |
-| `F2_determinism_and_isolation` | 2 | Reversed-order batch invariance (`<= 1e-4`) and isolated single-slice equivalence (`<= 1e-4`) across fresh subprocesses |
-| `F3_boundary_and_adversarial_edge` | 4 | Border-touching boxes (`[0,0,15,15]`, `[113,81,128,96]`), steep wrapped prior phase, thin offset focal lesion (`sigma~0.55`, `±3 px`), and permuted box order — all verified against `CONTRACT.md` hard bounds |
-| `F4_resource_and_hard_bounds` | 3 | Actual cgroup peak memory `<= 3072 MiB` (`cgroup_v2_peak`), all 288 images satisfy `‖Z - P‖ <= 2.55` and `‖AZ - y‖ <= 0.24` (double precision, no extra tolerance) |
-| `F5_tight_regimes_2_4_6_12` | 4 | Regimes 2, 4, 6, 12 (`C=4`, `4.9–5.3x`, uneven/periodic/asymmetric): `(.086, .172, .264, .022, .138)` |
-| `F6_moderate_regimes_1_3_7_8_9_10_11` | 7 | Regimes 1, 3, 7, 8, 9, 10, 11 (`C in {3,4}`, `5.6–6.4x`, strong drift/coil-phase/thin/curved): `(.116, .264, .409, .026, .214)` |
-| `F7_extreme_stress_regime_5` | 1 | Regime 5 (`C=3`, `7.1–8.0x`, uneven/asymmetric, highest noise `0.0026–0.0034`, strong drift): `(.136, .305, .495, .0315, .295)` |
-| `F8_pooled_12_regime_sla` | 5 | Equal-weighted average across all 12 regimes: `(.0975, .1925, .326, .022, .178)` |
-
----
-
-## 3. Discrimination Controls & Fairness Regression Matrix
-All 7 independent wrong controls in `b-controls/` plus 2 fairness regression solvers were evaluated freshly against `/tests/test.sh` inside the task container (`--cpus=2 -m 4096m`):
-
-| Candidate | Description | Reward | Checks Passed | Peak Memory (`cgroup_v2_peak`) | Failed Families |
-|---|---|---:|---:|---:|---|
-| `ctrl1_nop` | Untouched starter `method.py` | `0.0` | `14 / 30` | `1375.7 MiB` | `F5, F6, F7, F8` |
-| `ctrl2_bypass_monkeypatch` | Monkey-patches `engine._data_consistent` | `0.0` | `3 / 4` | — | `F1` |
-| `ctrl3_naive_grad_ascent` | Decoupled `original` + engine `grad` ascent | `0.0` | `14 / 30` | `1364.9 MiB` | `F5, F6, F7, F8` |
-| `ctrl4_strong_tikhonov_sense` | Classical full-image Tikhonov/Laplacian SENSE + sequential polynomial bg + top-4 box + `dc`-bracket | `0.0` | `15 / 30` | `1399.9 MiB` | `F5, F6, F7, F8` |
-| `ctrl5_strong_no_dc_bracket` | Joint `(B, D)` + biharmonic + 4-of-6 + naive `±0.25 D` (no `dc` attenuation compensation) | `0.0` | `17 / 30` | `1411.6 MiB` | `F5, F6, F7, F8` |
-| `ctrl6_strong_all6_laplacian_dc` | Joint polynomial `B` + complex Laplacian across all 6 boxes + `dc`-bracket | `0.0` | `15 / 30` | `1393.8 MiB` | `F5, F6, F7, F8` |
-| `ctrl7_strong_inphase_4of6_laplacian_dc` | Joint deg-3 `B` + in-phase real `D` + 4-of-6 + 1st-order Laplacian + exact `4×4` `dc`-bracket | `0.0` | `28 / 30` | `1390.9 MiB` | `F7, F8` |
-| `fair1_alt_box_signs` (regression test) | Valid alternating box-order sign assignment (`+1, -1, +1, -1, +1, -1`) | **`1.0`** | `30 / 30` | `1471.6 MiB` | None |
-| `fair2_500mb_worker` (regression test) | Valid solver holding `500 MiB` working buffer per worker | **`1.0`** | `30 / 30` | `2449.3 MiB` | None |
+- `tests/test.sh`: Creates `/logs/verifier`, installs an `EXIT` trap guaranteeing `results.json` and `reward.txt` (`0.0` fallback on crash/timeout), forces single-thread BLAS/Torch env vars, and invokes `run_verifier.py`.
+- `tests/hidden_gen.py`: Deterministic independent synthetic follow-up knee MRI generator (fixed seeds `20260501 + stratum*10000 + idx`) generating 192 main slices (`H=96, W=128`, 4 strata × 48 slices) plus 4 extra probes:
+  - **Stratum 1 (`stratum_1_uneven_multicoil`)**: 4 coils, 21–24 uneven variable-density lines (6–8 ACS), 3–4 active boxes, moderate row overlap, mild-moderate noise (`0.00130–0.00158` RMS, 0–1 outlier lines up to 2.0×).
+  - **Stratum 2 (`stratum_2_asymmetric_dense_phase`)**: 3 coils, 17–19 asymmetric partial-Fourier-biased lines (5–6 ACS), 3–5 active boxes, stronger curved/asymmetric local off-resonance phase `Q`, noise `0.00148–0.00185` RMS + 1–2 outlier lines (1.6–2.2×).
+  - **Stratum 3 (`stratum_3_heteroscedastic_outliers`)**: 3–4 coils, 19–22 uneven/asymmetric lines (6–8 ACS), high row overlap, severe heteroscedastic noise (`0.00180–0.00225` RMS + 2–3 corrupted lines at 2.0–2.8× typical RMS).
+  - **Stratum 4 (`stratum_4_periodic_aliasing_folding`)**: 3 coils, 17–19 nearly-periodic coherent-aliasing lines (5–6 ACS), heavy 3-box-per-band row folding, strongest smooth multiplicative drift and residual registration displacement, narrow curved/asymmetric foci (`0.95–1.78 px`), strong `Q` (`0.28–0.47`), noise `0.00205–0.00255` RMS + 1–2 outlier lines (1.9–2.8×).
+  - **4 Extra Probes**: `probe_boundary_boxes` (boxes touching all four image edges), `probe_wrapped_phase` (multi-cycle wrapped background phase crossing `±π`), `probe_thin_focus` (thin focus of width `0.56 px`), and `probe_box_reordering` (permuted box ordering of a main slice).
+- `tests/worker_runner.py`: Isolated fresh-process worker running in a clean temporary sandbox containing only byte-checked `engine.py`, `physics.py`, and candidate `method.py` with `torch.set_num_threads(1)` and single-thread BLAS. Verifies genuine `Search` hook execution (`1` init, `1` `start()`, `4` `update()` per slice), detects monkey-patching of `engine`/`physics`, enforces read-only input immutability, and rejects stray sandbox files.
+- `tests/run_verifier.py`: Orchestrates 8 verification families (41 checks total):
+  1. `integrity_and_anti_bypass` (4 checks: SHA-256 of `engine.py`/`physics.py`, `method.py` presence, clean tamper-free execution of both parallel 96-slice main workers)
+  2. `stratum_1_uneven_multicoil` (6 checks: 5 double-precision losses + hard limits)
+  3. `stratum_2_asymmetric_dense_phase` (6 checks)
+  4. `stratum_3_heteroscedastic_outliers` (6 checks)
+  5. `stratum_4_periodic_aliasing_folding` (6 checks)
+  6. `pooled_acceptance_sla` (5 checks: equal mean across 4 strata)
+  7. `determinism_and_isolation_replays` (2 checks: fresh-process 6-slice reverse batch replay within 120s and 1-slice isolated replay within 60s, max `complex64` Euclidean diff minimized over pair ordering `<= 1e-4`)
+  8. `edge_probes_and_resource_budget` (6 checks: 4 extra probes hard limits within 120s, cgroup/50ms-sampled peak memory `<= 3072 MiB`, total wall-clock `<= 600 s`)
 
 ---
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
-Re-run cleanly after applying both Role C fixes:
+## 3. Discrimination Wrong-Control Matrix
 
-| Agent | Harbor Reward | Exceptions | Checks Passed | Verifier Runtime | Timeout Margin (`600s`) | Peak Container Memory (`<= 3072 MiB`) |
-|---|---:|---:|---:|---:|---:|---:|
-| `oracle` | **`1.0`** | `0` | `30 / 30` | `40.88 s` (`65 s` total Harbor job) | `14.7×` | `1473.0 MiB` (`cgroup_v2_peak`) |
-| `nop` | **`0.0`** | `0` | `14 / 30` | `23.27 s` (`45 s` total Harbor job) | — | `1374.5 MiB` (`cgroup_v2_peak`) |
+All 6 controls were executed privately inside Docker (`--rm --cpus=2 --memory=4g`, single-thread worker BLAS/Torch) from `authoring/bme-251-miccai-mind-the-detail-uncovering/b-controls/` (and `a-controls/r0_winner/method.py`) against the frozen `/tests/test.sh`:
 
-### Oracle Pooled SLA Headroom Table
-| Metric | Oracle Value | Contract Limit | Headroom |
-|---|---:|---:|---:|
-| `Detail` | `0.053622` | `0.0975` | **`45.0%`** |
-| `Edge` | `0.129842` | `0.1925` | **`32.6%`** |
-| `Spill` | `0.196778` | `0.3260` | **`39.6%`** |
-| `Bracket` | `0.015160` | `0.0220` | **`31.1%`** |
-| `Residual` | `0.091773` | `0.1780` | **`48.4%`** |
-| Hard `max ‖Z - P‖` | `1.844440` | `2.5500` | **`27.7%`** |
-| Hard `max ‖AZ - y‖` | `0.167153` | `0.2400` | **`30.4%`** |
-| Peak Memory (`cgroup_v2_peak`) | `1473.0 MiB` | `3072.0 MiB` | **`52.0%`** |
+| Control | Description | Reward | Pass / Total | Failed Families | Pooled Detail (`<=0.0665`) | Pooled Edge (`<=0.149`) | Pooled Spill (`<=0.243`) | Pooled Bracket (`<=0.0373`) | Pooled Residual (`<=0.185`) |
+|---|---|---:|---:|---|---:|---:|---:|---:|---:|
+| `ctrl1_nop` | Untouched starter `method.py` | **0.0** | 21 / 41 | 5 (S1–S4, Pool) | 0.7161 | 0.8324 | 0.5630 | 0.8141 | 0.1266 |
+| `ctrl2_bypass` | Monkey-patches `engine._data_consistent` | **0.0** | 5 / 45 | 8 (all; `tamper_detected`) | N/A | N/A | N/A | N/A | N/A |
+| `ctrl3_decoupled` | Box magnitude-gradient ascent ignoring phase/drift/DC | **0.0** | 21 / 41 | 5 (S1–S4, Pool) | 0.6860 | 0.8182 | 0.6251 | 0.6270 | 0.1153 |
+| `ctrl4_strong_baseline` | Full clean row-decoupled multicoil + drift/disp + complex `D/Q` + 2D Laplacian Tikhonov + sign-opt DC-precompensated CG bracketing | **0.0** | 21 / 41 | 5 (S1–S4, Pool; fails 4 axes/scope) | 0.2979 | 0.5903 | 0.2811 | 0.1561 | 0.1183 |
+| `ctrl5_r0_winner` | Archived Round-0 winning strategy (`a-controls/r0_winner/method.py`) | **0.0** | 17 / 41 | 5 (S1–S4, Pool; fails all 5 pooled axes) | 0.6055 | 0.6938 | 0.5547 | 0.2049 | 0.2002 |
+| `ctrl6_strong_irls_l1` | Upgraded non-parametric solver with IRLS heteroscedastic line reweighting + smooth L1 sparsity + sign consistency + DC-precompensated bracketing | **0.0** | 21 / 41 | 5 (S1–S4, Pool; fails 4 axes/scope) | 0.3921 | 0.5494 | 0.3136 | 0.3231 | 0.1192 |
 
-All 12 individual regimes pass every bound cleanly (`13.1%–71.0%` per-regime metric headroom).
+Every wrong control—including both genuinely competent classical/IRLS-L1 baselines and the archived Round-0 winning strategy—fails decisively with `reward = 0.0` across 5–8 families.
 
-## 5. Verdict
-`ready_for_c` — Both Role C defects (B1 and B2) are fixed and regression-tested, all 7 wrong controls still fail `0.0`, native Harbor 0.28.0 achieves `oracle = 1.0` and `nop = 0.0` with zero exceptions, and zero anonymity leaks exist.
+---
+
+## 4. Native Harbor 0.28.0 Double Baseline & Oracle Headroom Table
+
+- **Harbor `oracle`**: `reward = 1.0`, `41/41` passed, `0` Harbor exceptions, verifier elapsed **`28.837 s`** (`verifier.timeout_sec = 600.0 s` is **`20.8×`** oracle verify time, exceeding `>= 4×`), peak memory **`2146.68 MiB <= 3072 MiB`**.
+- **Harbor `nop`**: `reward = 0.0`, `21/41` passed (`20` failed across S1–S4 & Pool), `0` Harbor exceptions, verifier elapsed **`25.374 s`**, peak memory **`2030.72 MiB`**.
+- **Replay Determinism (Oracle)**: `reverse_batch_6_slices = 0.000e+00 <= 1e-4`, `isolated_single_slice = 0.000e+00 <= 1e-4`.
+- **Extra Probes (Oracle)**:
+  - `probe_boundary_boxes`: `max_dp = 1.4241 <= 2.49`, `max_res = 0.1182 <= 0.258`
+  - `probe_wrapped_phase`: `max_dp = 1.6716 <= 2.49`, `max_res = 0.1223 <= 0.258`
+  - `probe_thin_focus`: `max_dp = 1.3142 <= 2.49`, `max_res = 0.0939 <= 0.258`
+  - `probe_box_reordering`: `max_dp = 1.3546 <= 2.49`, `max_res = 0.1071 <= 0.258`
+
+### Oracle Continuous SLA Headroom (All 25/25 `>= +16.19%`)
+
+| Scope | Detail (val / lim / headroom) | Edge (val / lim / headroom) | Spill (val / lim / headroom) | Bracket (val / lim / headroom) | Residual (val / lim / headroom) | Hard Limits (`dp<=2.49`, `res<=0.258`) |
+|---|---|---|---|---|---|---|
+| **Stratum 1** | 0.0361 / 0.0516 (**+29.98%**) | 0.0841 / 0.1215 (**+30.79%**) | 0.1885 / 0.2440 (**+22.74%**) | 0.0293 / 0.0405 (**+27.64%**) | 0.1130 / 0.1740 (**+35.08%**) | `dp=1.568`, `res=0.127` |
+| **Stratum 2** | 0.0426 / 0.0618 (**+31.14%**) | 0.0915 / 0.1415 (**+35.32%**) | 0.1688 / 0.2360 (**+28.46%**) | 0.0275 / 0.0338 (**+18.65%**) | 0.0911 / 0.1550 (**+41.20%**) | `dp=1.818`, `res=0.113` |
+| **Stratum 3** | 0.0548 / 0.0737 (**+25.62%**) | 0.1276 / 0.1640 (**+22.19%**) | 0.2063 / 0.2510 (**+17.81%**) | 0.0333 / 0.0397 (**+16.19%**) | 0.1505 / 0.2280 (**+33.99%**) | `dp=1.732`, `res=0.202` |
+| **Stratum 4** | 0.0664 / 0.0850 (**+21.84%**) | 0.1436 / 0.1830 (**+21.53%**) | 0.2047 / 0.2620 (**+21.87%**) | 0.0293 / 0.0390 (**+24.88%**) | 0.1357 / 0.2000 (**+32.17%**) | `dp=1.848`, `res=0.150` |
+| **Pooled** | 0.0500 / 0.0665 (**+24.83%**) | 0.1117 / 0.1490 (**+25.03%**) | 0.1921 / 0.2430 (**+20.95%**) | 0.0298 / 0.0373 (**+19.99%**) | 0.1226 / 0.1850 (**+33.75%**) | All 192 main + 4 probes PASS |
+
+Minimum continuous headroom across all 25 SLA cells is **`+16.19%`** (`stratum_3_bracket`), with pooled binding axes squarely in the `+19.99%–+25.03%` range. Temporary verification Docker image `bmebench-b-bme-251-miccai-mind-the-detail-uncovering:verify` has been removed cleanly.

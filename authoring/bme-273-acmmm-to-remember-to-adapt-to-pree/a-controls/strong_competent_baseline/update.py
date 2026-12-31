@@ -1,25 +1,35 @@
 def propose(evidence, student, teacher, memory):
     from scipy.linalg import eigh
-    # Generalized eigenbeamformer with harmonic support, adaptive diagonal
-    # loading and out-of-band noise correction for amplitude calibration.
-    tail = np.vstack([f[125:] for f in evidence])
-    cov = tail.T @ tail/len(tail)
-    floor = np.median(np.linalg.eigvalsh(cov))
-    val, basis = np.linalg.eigh(cov)
-    common = (basis[:,-4:] * val[-4:]) @ basis[:,-4:].T
-    noise = cov + 6*common + .32*floor*np.eye(30)
-    band = np.vstack([f[14:110] for f in evidence])
-    _, v = eigh(band.T @ band, noise)
-    a = np.r_[np.tile([.4,1,.26],8), np.zeros(6)]
-    # Use a subspace instead of assuming the most energetic mode is cardiac.
-    candidates = v[:, -5:]
-    peak = np.sum((band @ candidates)**2, axis=0)
-    alignment = abs(candidates.T @ a) / np.linalg.norm(candidates, axis=0)
-    w = candidates[:,np.argmax(np.sqrt(peak)*alignment)]
-    w *= np.sign(w @ a)
-    if w @ a < .65 * np.linalg.norm(w):
-        w = np.linalg.solve(noise, a)
-        w /= np.sqrt(w @ noise @ w)
-    power = np.mean((band @ w)**2) - w @ cov @ w
-    gain = np.sqrt(max(np.clip(power * 96/296, .45*(a @ w)**2, 1.9*(a @ w)**2), .1))
-    return w.reshape(10,3)/gain - .8*student
+    spectra, factors, diag = evidence
+    prior = np.r_[np.tile([.4,1,.26],8),np.zeros(6)]
+    band = np.vstack([f[13:113] for f in spectra])
+    k = len(spectra)
+
+    def beam(metric):
+        _, vec = eigh(band.T @ band, metric)
+        w = vec[:, -1]
+        return w * np.sign(w @ prior)
+
+    pilot = beam(3 * factors @ factors.T + np.diag(diag + .04))
+    # Exclude the moving pulse ridge and its harmonics before estimating
+    # nuisance transfer. Keep slow shading and fast sensor excursions.
+    def scatter(f):
+        trace = f @ pilot
+        energy = np.convolve(trace**2, [1,2,3,4,3,2,1], mode='same')
+        # DCT-II spacing is 3 bpm. Bracket 40–160 bpm with bins 13–54.
+        peak = np.argmax(energy[13:55]) + 13
+        bins = np.arange(len(trace))
+        outside = np.all([abs(bins-h*peak) > (4+h*2) for h in (1,2,3)],axis=0)
+        z = f[outside]
+        return z.T @ z / len(z)
+
+    # Prefer current geometry but retain previously excited directions.
+    cov = np.average([scatter(f) for f in spectra], axis=0, weights=[1]*(k-1)+[k])
+    scale = np.sqrt(diag + .035)
+    val, vec = np.linalg.eigh(cov/np.outer(scale,scale))
+    nuisance = scale[:,None] * vec[:,-4:] * np.sqrt(np.maximum(val[-4:]-1,0))
+    w = beam(2.5*nuisance @ nuisance.T + np.diag(scale**2))
+    power = np.sum((band @ w)**2)/k
+    background = (w**2 @ diag) * (100 + 32/k)
+    strength = np.sqrt(max((power - background)/296, .35*(w @ prior)**2, .1))
+    return w.reshape(10,3) / strength - .8*student

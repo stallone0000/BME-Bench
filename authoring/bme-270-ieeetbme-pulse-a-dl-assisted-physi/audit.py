@@ -1,6 +1,6 @@
 from summary import *
 import hashlib,re
-sys.path.insert(0,'../netbench-public-release/scripts')
+sys.path.insert(0,str(d.parents[2]/'netbench-public-release/scripts'))
 import verify_anonymity_gate as v
 hits,stats=v.scan_path(t,max_hits=50)
 assert not [h for h in hits if not h.startswith('[TOML_AUTHOR]')], hits

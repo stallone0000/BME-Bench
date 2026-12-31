@@ -1,16 +1,21 @@
-import sys, re, os
+"""Synchronize only ceilings and the contract digest in the frozen grader."""
+import hashlib
+import json
+import re
 from pathlib import Path
-os.chdir(Path(__file__).resolve().parent)
-t=Path('../../tasks')/Path.cwd().name
-pooled, worst = sys.argv[1:6], sys.argv[6:]
-assert len(worst)==5
-p=t/'tests/verify.py'
-s=p.read_text()
-for key,values in [('LIMIT',pooled),('WORST',worst)]:
-    s=re.sub('^'+key+' = .*',key+' = np.array(['+', '.join(values)+'])',s,flags=re.M)
-p.write_text(s)
-p=t/'environment/CONTRACT.md'
-lines=p.read_text().rstrip().splitlines()
-for i in range(5):
-    lines[i-5]=lines[i-5].split('|')[0]+'|'+lines[i-5].split('|')[1]+f'| {pooled[i]} | {worst[i]} |'
-p.write_text('\n'.join(lines)+'\n')
+
+here = Path(__file__).resolve().parent
+task = here.parents[1]/'tasks'/here.name
+contract = task/'environment/CONTRACT.md'
+grader = task/'tests/run_grader.py'
+bounds = json.loads((here/'limits.json').read_text())
+source = grader.read_text()
+lines = contract.read_text().rstrip().splitlines()
+for i, (metric, (pooled, single)) in enumerate(bounds.items()):
+    lines[i-5] = '|'.join(lines[i-5].split('|')[:2])+f'| {pooled} | {single} |'
+    limits = iter([pooled, single])
+    source,count = re.subn(f'    "{metric}": [0-9.]+,', lambda _: f'    "{metric}": {next(limits)},',source)
+    assert count == 2
+contract.write_text('\n'.join(lines)+'\n')
+sha = hashlib.sha256(contract.read_bytes()).hexdigest()
+grader.write_text(re.sub(r'"CONTRACT.md": "[a-f0-9]{64}"',f'"CONTRACT.md": "{sha}"',source))

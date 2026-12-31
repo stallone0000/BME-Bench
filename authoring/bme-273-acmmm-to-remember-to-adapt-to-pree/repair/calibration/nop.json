@@ -1,0 +1,226 @@
+{
+  "counts": {
+    "total": 22,
+    "pass": 4,
+    "fail": 18
+  },
+  "reward": 0.0,
+  "elapsed_sec": 3.458,
+  "families": {
+    "source_integrity": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "anti_bypass_and_determinism": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    },
+    "persistent_baseline": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "dormant_source_memory": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "multi_setup_revisit": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "spectral_jamming": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "heteroscedastic_noise": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "bursty_motion_artifacts": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "optical_chromatic_shift": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "nonstationary_drift": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "physiological_boundary_hr": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "combined_coupled_stress": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "pooled_sla": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "resource_budget": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "metrics": {
+    "regimes": {},
+    "pooled": {},
+    "memory_mib": {
+      "worker_peak_mib": 483.96,
+      "parent_peak_mib": 1143.09,
+      "total_peak_mib": 1627.05,
+      "limit_mib": 3072.0
+    }
+  },
+  "cases": [
+    {
+      "id": "source_integrity_util_py",
+      "family": "source_integrity",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "source_integrity_trainer_py",
+      "family": "source_integrity",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "worker_startup_and_interface",
+      "family": "anti_bypass_and_determinism",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "determinism_and_stream_isolation",
+      "family": "anti_bypass_and_determinism",
+      "passed": false,
+      "detail": "Probe error: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R01_nominal_persistent",
+      "family": "persistent_baseline",
+      "passed": false,
+      "detail": "Execution error: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R02_dormant_light_return",
+      "family": "dormant_source_memory",
+      "passed": false,
+      "detail": "Aborted earlier: R01_nominal_persistent: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R03_dormant_motion_return",
+      "family": "dormant_source_memory",
+      "passed": false,
+      "detail": "Aborted earlier: R01_nominal_persistent: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R04_abrupt_aba_revisit",
+      "family": "multi_setup_revisit",
+      "passed": false,
+      "detail": "Aborted earlier: R01_nominal_persistent: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R05_multi_abc_revisit",
+      "family": "multi_setup_revisit",
+      "passed": false,
+      "detail": "Aborted earlier: R01_nominal_persistent: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R06_inband_harmonic_jamming",
+      "family": "spectral_jamming",
+      "passed": false,
+      "detail": "Aborted earlier: R01_nominal_persistent: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R07_high_heteroscedastic_noise",
+      "family": "heteroscedastic_noise",
+      "passed": false,
+      "detail": "Aborted earlier: R01_nominal_persistent: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R08_strong_bursty_motion",
+      "family": "bursty_motion_artifacts",
+      "passed": false,
+      "detail": "Aborted earlier: R01_nominal_persistent: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R09_chromatic_camera_shift",
+      "family": "optical_chromatic_shift",
+      "passed": false,
+      "detail": "Aborted earlier: R01_nominal_persistent: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R10_drifting_transfer_patterns",
+      "family": "nonstationary_drift",
+      "passed": false,
+      "detail": "Aborted earlier: R01_nominal_persistent: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R11_extreme_hr_rapid_drift",
+      "family": "physiological_boundary_hr",
+      "passed": false,
+      "detail": "Aborted earlier: R01_nominal_persistent: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "R12_combined_adversarial_stress",
+      "family": "combined_coupled_stress",
+      "passed": false,
+      "detail": "Aborted earlier: R01_nominal_persistent: STEP_ERROR: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 81, in main\n    ev = observations(video, memory)\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/utils/util.py\", line 10, in observations\n    raise NotImplementedError\nNotImplementedError\n"
+    },
+    {
+      "id": "pooled_gain",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "Incomplete suite (0/12 regimes evaluated)"
+    },
+    {
+      "id": "pooled_light",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "Incomplete suite (0/12 regimes evaluated)"
+    },
+    {
+      "id": "pooled_motion",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "Incomplete suite (0/12 regimes evaluated)"
+    },
+    {
+      "id": "pooled_noise",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "Incomplete suite (0/12 regimes evaluated)"
+    },
+    {
+      "id": "pooled_spectrum",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": "Incomplete suite (0/12 regimes evaluated)"
+    },
+    {
+      "id": "memory_budget",
+      "family": "resource_budget",
+      "passed": true,
+      "detail": "total=1627.1 MiB (worker=484.0, parent=1143.1) <= 3072 MiB"
+    }
+  ],
+  "container_peak_bytes": 1285029888
+}

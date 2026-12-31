@@ -1,0 +1,9 @@
+#!/bin/bash
+cat > /workspace/reconstruct.py <<'PY'
+import numpy as np
+from scipy.interpolate import CubicSpline
+
+def reconstruct(k, shot, sigma):
+    stack = np.abs(np.fft.ifft2(k,norm='ortho')).mean(0)
+    return CubicSpline(np.arange(5)*4,stack)(np.arange(17)).clip(0,1)
+PY

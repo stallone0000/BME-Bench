@@ -22,6 +22,10 @@ for label in controls:
 assert len(failures('strong_competent_baseline'))>=4
 assert len(failures('r0_winner'))==6
 assert get('strong_competent_baseline')['counts']['pass']>=19
+assert all(c['passed'] for c in get('strong_competent_baseline')['cases'] if 'metrics' not in c['details'])
+for axis in keys:
+ bounds=limits()
+ assert bounds[0][axis] < (sum(v[axis]**2 for v in bounds[1:])/6)**.5
 assert 'Interface OK' in (results/'smoke.log').read_text()
 assert '3271729 floats 219 state entries' in (results/'smoke.log').read_text()
 def details(label,case):return checks(label)[case]['details']
@@ -79,11 +83,21 @@ The original trial retained a rollout without a workspace snapshot. recover.py r
 
 The reference scores possible offset intervals by their effect on stop-band residual energy, then searches spectral supports using the joint contextual Jacobian and compensated elimination. A nonlinear refinement balances both feature grids, slow and fast content, total error and a smooth local concentration penalty. The actual judge takes a hard maximum over all valid windows. The final quantized packet is decoded in float64. If necessary the amplitudes are scaled with a rounding allowance of √164/256 µV, which follows from orthonormal synthesis. The edge probe peak was {peak('dev'):.6f} µV.
 
-The initial 192-row developer run used 11357611. The initial independent run on 857909727595699 passed but four margins were outside the target range. On 1081528029614127 two margins fell outside the requested band despite a pass. A third trial with 365564680986871 passed but reached 29.27% sleep low-band margin. All three are calibration runs. To reduce sampling variation each verification now includes two independent 192-row batches. The development pair uses 11357611 and 365564680986871. A first enlarged validation pair (555529962535326, 954326949124798) exposed one misidentified offset and failed. The 56 Hz estimator confused two samples of +32 µV with four samples of −16 µV. Moving the stop-band filter cutoff to 55 Hz used more transition-band information. All other solution logic, the verifier and thresholds remained fixed. The repaired estimator recovered every offset on the failed pair to within 0.000004 µV of the original signal. See results/r1/repaircheck.log. The 56 Hz estimator used by the controls and the 55 Hz estimator produced identical estimates on the entire development set. An estimator-only sweep over seeds 0 to 149 found one unresolved row in 28,800 at 55 Hz, on seed 71 (repeated as a diagnostic in sweep2.log). Thus successful verification on these cohorts does not imply error-free decoding for arbitrary seeds. Following the repair, the pair 39386092536262 and 687884106398158 passed but had a 14.35% minimum margin. The reference now applies additional curvature to its slow-band penalty so that large residuals carry greater marginal cost. The ceilings and verifier were unchanged. The new independent pair ({seed}) was drawn after this change. Each stratum has 64 rows. The edge batch also serves as the permutation probe, keeping the small-call overhead down. The maximum 86,016 views applies separately to each quality batch. The table sums the views over both. The private copies change only the pair of quality seeds. The seven-row VJP and wire probes remain fixed. The input order is shuffled. No cohort identifiers or fault labels enter the solution.
+### Calibration history
+
+The initial 192-row developer run used 11357611. The initial independent run on 857909727595699 passed but four margins were outside the target range. On 1081528029614127 two margins fell outside the requested band despite a pass. A third trial with 365564680986871 passed but reached 29.27% sleep low-band margin. All three are calibration runs. To reduce sampling variation each verification now includes two independent 192-row batches. The development pair uses 11357611 and 365564680986871.
+
+A first enlarged validation pair (555529962535326, 954326949124798) exposed one misidentified offset and failed. The 56 Hz estimator confused two samples of +32 µV with four samples of −16 µV. Moving the stop-band filter cutoff to 55 Hz used more transition-band information. All other solution logic, the verifier and thresholds remained fixed. The repaired estimator recovered every offset on the failed pair to within 0.000004 µV of the original signal. See results/r1/repaircheck.log. The 56 Hz estimator used by the controls and the 55 Hz estimator produced identical estimates on the entire development set. An estimator-only sweep over seeds 0 to 149 found one unresolved row in 28,800 at 55 Hz, on seed 71 (repeated as a diagnostic in sweep2.log). Thus successful verification on these cohorts does not imply error-free decoding for arbitrary seeds.
+
+Following the repair, the pair 39386092536262 and 687884106398158 passed but had a 14.35% minimum margin. The reference now applies additional curvature to its slow-band penalty so that large residuals carry greater marginal cost. The ceilings and verifier were unchanged. The new independent pair ({seed}) was drawn after this change.
+
+### Frozen runs
+
+Each stratum has 64 rows. The edge batch also serves as the permutation probe, keeping the small-call overhead down. The maximum 86,016 views applies separately to each quality batch. The table sums the views over both. The private copies change only the pair of quality seeds. The seven-row VJP and wire probes remain fixed between development and validation. The input order is shuffled. No cohort identifiers or fault labels enter the solution.
 
 {runs()}
 
-Complete shell wall time includes grader startup and the candidate process. Both runs of each cohort produced identical SHA-256 values for all 384 shuffled int16 packets and identical reported quality. Continuous margins are 100 × (1 − metric / ceiling) computed before display rounding. Resource and exact interface checks are separate.
+Complete shell wall time includes grader startup and the candidate process. The first run of each final cohort uses the suffix -repeat in the logs. Both runs of each cohort produced identical SHA-256 values for all 384 shuffled int16 packets and identical reported quality. Continuous margins are 100 × (1 − metric / ceiling) computed before display rounding. Resource and exact interface checks are separate.
 
 * Dev packet digest `{packet('dev')}`
 * Fresh packet digest `{packet('fresh')}`
@@ -98,7 +112,7 @@ Complete shell wall time includes grader startup and the candidate process. Both
 
 ## Reproduction and handoff
 
-Build environment/ using the exact tag in run-r1.sh. From the private directory run `./run-r1.sh oracle dev` and `./run-r1.sh oracle fresh $(cat fresh-r1.seed)`, repeating with labels dev-repeat and fresh-repeat. For each control use its name as both arguments. Run `./run-r1.sh smoke smoke` for the export and interface test. The harness uses isolated disposable network-disabled ARM64 GPU containers, a four-GiB cgroup, two CPUs, all four two-thread environment limits, a timeout and an exit trap. Each result under results/r1 includes the grader JSON, reward and timing log. The archive replay used the original image contents before updating the public contract. Earlier B and C reports concern Round 0. The new grader extends those earlier checks and awaits independent Role B review. The public manifest and anonymity audit are in PUBLIC-HANDOFF.md.
+Build environment/ using the exact tag in run-r1.sh. From the private directory run `./run-r1.sh oracle dev` and `./run-r1.sh oracle fresh $(cat fresh-r1.seed)`, repeating with labels dev-repeat and fresh-repeat. For each control use its name as both arguments. Run `./run-r1.sh smoke smoke` for the export and interface test. The harness uses isolated disposable network-disabled ARM64 GPU containers, a four-GiB cgroup, two CPUs, all four two-thread environment limits, a timeout and an exit trap. Each graded run under results/r1 includes the grader JSON, reward and timing log. The final file manifest is results/r1/frozen.sha256. Earlier calibration evidence is in prelim, prelim2, prelim3, estimator56 and linear under results/r1. Use `python3 -B report-r1.py` to check these final results and regenerate the handoff. The archive replay used the original image contents before updating the public contract. Earlier B and C reports concern Round 0. The new grader extends those earlier checks and awaits independent Role B review. The public manifest and anonymity audit are in PUBLIC-HANDOFF.md.
 """
 (a/'A-REPORT.md').write_text(body)
 status=json.loads((a/'r0/A-STATUS.json').read_text())

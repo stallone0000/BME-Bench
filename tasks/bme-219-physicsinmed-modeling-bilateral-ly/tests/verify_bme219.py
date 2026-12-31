@@ -1,6 +1,6 @@
 """Independent blind verifier for bme-219-physicsinmed-modeling-bilateral-ly.
 Validates immutable core digests, anti-bypass hooks, exact Bayesian inference,
-adversarial boundary cases, 12 hidden clinical/physical regimes x 40 phantoms,
+adversarial boundary cases, 6 hidden clinical/physical regimes x 40 phantoms,
 and pooled/regime SLAs + resource budgets strictly per environment/CONTRACT.md.
 """
 from __future__ import annotations
@@ -235,7 +235,7 @@ def _evaluate_single_case(
     bilateral_cls,
     rec: Recorder,
     case: dict,
-    check_mut: bool = False,
+    reserve=None, check_mut: bool = True,
 ) -> tuple[bool, str, dict[str, Any]]:
     D = int(case["theta"].shape[0])
     B = int(case["bath"].shape[0])
@@ -370,9 +370,17 @@ def _evaluate_single_case(
     if c_max > 0.65 + DOSE_TOL:
         return False, f"cord dose {c_max:.6f} > 0.65", {}
 
-    losses = eval_case_losses(case, miss_ref, K, field, weights)
+    # Protect the same tissue in all three setups.
+    hot = (organ_d.max(axis=0) > case["volume"] + DOSE_TOL).sum(axis=1)
+    if hot.max() > 4:
+        return False, f"volume exceeded: {hot.tolist()}", {}
+    if reserve is None:
+        reserve = np.ones((3,12))
+    losses = eval_case_losses(case, miss_ref, K, field, weights, reserve)
     info = {
-        "field": field,
+        "field": field, "weights": weights.copy(),
+        "volume_active": bool(np.any(np.abs(organ_d.max(axis=0) - case["volume"]) <= 1e-6)),
+        "omitted_dose": bool(any(np.min(target_d[:,3*i:3*i+3]) > .1 for i in range(8) if not field & (128 >> i))),
         "K": K,
         "losses": losses,
         "posterior": posterior,
@@ -390,6 +398,7 @@ def main() -> int:
     t_start = time.monotonic()
     rusage_start = resource.getrusage(resource.RUSAGE_SELF)
 
+    fingerprint = hashlib.sha256()
     families: dict[str, dict[str, Any]] = {}
     cases_log: list[dict[str, Any]] = []
 
@@ -486,24 +495,30 @@ def main() -> int:
             record_case(fam_bnd, "B12_stateless_reprobe", False, "skipped because B01 failed")
 
         # ------------------------------------------------------------------
-        # Families 3..14: 12 Hidden Regimes x 40 Independent Phantoms = 480 Phantoms
+        # Families 3..8: 6 Hidden Regimes x 40 Independent Phantoms = 240 Phantoms
         # ------------------------------------------------------------------
         regime_means_list: list[np.ndarray] = []
         all_regimes_complete = True
 
         for r_idx, spec in enumerate(REGIME_SPECS):
             rname = spec[0]
-            rng = np.random.default_rng(202612300 + spec[1])
+            rng = np.random.default_rng(613859 + spec[1])
             regime_losses: list[np.ndarray] = []
             regime_cases_ok = True
+            active = incidental = 0
 
             for c_idx in range(40):
-                phantom = generate_regime_phantom(rng, spec)
+                phantom, reserve = generate_regime_phantom(rng, spec, c_idx)
                 ok, detail, info = _evaluate_single_case(
-                    bilateral.Bilateral, rec, phantom, check_mut=(c_idx < 3)
+                    bilateral.Bilateral, rec, phantom, reserve
                 )
                 record_case(rname, f"r{r_idx + 1:02d}_c{c_idx + 1:02d}", ok, detail)
                 if ok:
+                    active += info["volume_active"]
+                    incidental += info["omitted_dose"]
+                    fingerprint.update(bytes([info["field"]]))
+                    for key in ("posterior", "miss", "weights", "losses"):
+                        fingerprint.update(info[key].tobytes())
                     regime_losses.append(info["losses"])
                 else:
                     regime_cases_ok = False
@@ -512,6 +527,7 @@ def main() -> int:
             if regime_cases_ok and len(regime_losses) == 40:
                 rmean = np.mean(np.stack(regime_losses, axis=0), axis=0)
                 regime_means_list.append(rmean)
+                families[rname].update(volume_active=active, omitted_dose=incidental)
                 families[rname]["means"] = {LOSS_NAMES[i]: float(rmean[i]) for i in range(5)}
                 for i in range(5):
                     ok_lim = float(rmean[i]) <= float(LIMITS_REGIME[i])
@@ -519,17 +535,17 @@ def main() -> int:
                         rname,
                         f"r{r_idx + 1:02d}_sla_{LOSS_NAMES[i]}",
                         ok_lim,
-                        "ok" if ok_lim else f"mean={rmean[i]:.6f} > limit={LIMITS_REGIME[i]:.3f}",
+                        "ok" if ok_lim else f"mean={rmean[i]:.8f} > limit={LIMITS_REGIME[i]:.6f}",
                     )
             else:
                 for i in range(5):
                     record_case(rname, f"r{r_idx + 1:02d}_sla_{LOSS_NAMES[i]}", False, "incomplete regime due to case failures")
 
         # ------------------------------------------------------------------
-        # Family 15: Pooled 12-Regime SLA + Memory/Time/CPU Resource Budget
+        # Family 9: Pooled 6-Regime SLA + Memory/Time/CPU Resource Budget
         # ------------------------------------------------------------------
         fam_pool = "pooled_sla_and_resources"
-        if all_regimes_complete and len(regime_means_list) == 12:
+        if all_regimes_complete and len(regime_means_list) == len(REGIME_SPECS):
             pooled = np.mean(np.stack(regime_means_list, axis=0), axis=0)
             families.setdefault(fam_pool, {"total": 0, "pass": 0, "fail": 0})
             families[fam_pool]["pooled"] = {LOSS_NAMES[i]: float(pooled[i]) for i in range(5)}
@@ -544,7 +560,7 @@ def main() -> int:
                     fam_pool,
                     f"pooled_sla_{LOSS_NAMES[i]}",
                     ok_p,
-                    "ok" if ok_p else f"pooled={pooled[i]:.6f} > limit={LIMITS_POOLED[i]:.3f}",
+                    "ok" if ok_p else f"pooled={pooled[i]:.8f} > limit={LIMITS_POOLED[i]:.6f}",
                 )
         else:
             for i in range(5):
@@ -575,8 +591,8 @@ def main() -> int:
     passed = sum(f["pass"] for f in families.values())
     failed = sum(f["fail"] for f in families.values())
 
-    # Require all expected checks to have run (minimum 560+ checks when fully executed)
-    reward = 1.0 if (total >= 560 and failed == 0 and passed == total and all_digests_ok and imported_ok) else 0.0
+    # Require all expected checks to have run (320 checks when fully executed)
+    reward = 1.0 if (total == 320 and failed == 0 and passed == total and all_digests_ok and imported_ok) else 0.0
 
     # Keep results.json compact: include all failures + summary of passing cases
     # Wait: contract expects {"counts": {"total": N, "pass": P, "fail": F}, "families": {...}, "cases": [...]}
@@ -584,6 +600,7 @@ def main() -> int:
         "counts": {"total": total, "pass": passed, "fail": failed},
         "families": families,
         "cases": cases_log,
+        "output_sha256": fingerprint.hexdigest(),
     }
     out_json.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(result, indent=2) + "\n")

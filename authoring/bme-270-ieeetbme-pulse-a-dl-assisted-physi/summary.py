@@ -1,15 +1,14 @@
-import sys,json,ast
+import ast,json,sys
 from pathlib import Path
-d=Path(__file__).parent
-t=Path('tasks')/d.name
-limits=[ast.literal_eval(line.split('np.array(')[1][:-1]) for line in (t/'tests/grade.py').read_text().splitlines() if '= np.array(' in line and line[0].isupper()]
+
+d=Path(__file__).resolve().parent
+t=d.parents[1]/'tasks'/d.name
 def read(name):
-    return next((json.loads(line) for line in (d/(name+'.log')).read_text().splitlines() if line.startswith('{')),None)
-def margins(rec):
-    return [[round(100*(1-v/c),3) for v,c in zip(rec[k],lim)] for k,lim in zip(('pooled','worst'),limits)]
-if __name__=='__main__':
-    for name in sys.argv[1:]:
-        rec=read(name)
-        if rec:
-            print(name,rec['reward'],margins(rec))
-            print(sum(sum(r>c for r,c in zip(row,limits[1]))>=2 for row in rec['regimes']))
+    return json.loads((d/'repair'/name/'results.json').read_text())
+
+def assignment(name):
+    tree=ast.parse((t/'tests/verifier.py').read_bytes())
+    return next(ast.literal_eval(node.value) for node in tree.body
+                if isinstance(node,ast.Assign) and node.targets[0].id==name)
+
+limits=assignment('CONTRACT_LIMITS')

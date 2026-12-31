@@ -29,7 +29,7 @@ Inputs are NumPy arrays. Treat them as read-only.
 
 Final results must be finite floating NumPy arrays. Poses have shape (7,4,4), depth (H,W) and RGB (H,W,3). All pixels are required. Depth must be in [18,65] and every color in [0,1]. Each pose must have last row (0,0,0,1), Rᵀ and R mutual inverses (tested as RRᵀ = I), det R = +1 and each translation component in [−10,10]. The first pose must be identity. Equality tests on poses allow maximum absolute element error 1e−5. Each rotation entry must have absolute value ≤1.001. No trajectory alignment, scale fitting or exposure adjustment is applied in grading.
 
-The evaluator runs Python 3 on two CPU cores, offline, in an unprivileged process in a temporary directory. Use only the inputs for the current burst and fixed installed packages. No external files, process inspection, evaluator access, changing pipeline functions, cross-burst inference, or writing to stdout (binary transport). Use stderr for diagnostics. Results must be deterministic. Allow for a total of 3 GiB including the evaluator and a 550 s inner timeout for the entire suite. Smoke uses a smaller flat field solely to check imports, shapes and finiteness.
+The evaluator runs Python 3 on two CPU cores, offline, in an unprivileged process in a temporary directory. Use only the inputs for the current burst and fixed installed packages. No external files, process inspection, evaluator access, changing pipeline functions, cross-burst inference, or writing to stdout (binary transport). Use stderr for diagnostics. Results must be deterministic. Repeating a burst in a new process or a different order must change no final array element by more than 1e−6. Allow for a total of 3 GiB including the evaluator and a 540 s worker deadline within a 550 s inner timeout for the entire suite. Smoke uses a smaller flat field solely to check imports, shapes and finiteness.
 
 ## Virtual inspection
 
@@ -49,12 +49,12 @@ Each burst yields five errors. Angles are in degrees, with arccos arguments clip
 * Normal is the arithmetic mean of arccos(n·n*) over pixels.
 * Color is the square root of mean squared intensity difference over all pixels and all three channels together.
 
-There are 12 acquisition regimes of seven independent bursts each. Each regime score is the arithmetic mean of its seven burst errors on that axis. The pooled score averages all 12 regime scores equally. No rounding precedes comparisons. Reward is 1.0 only for complete execution satisfying all interface and physical checks and every upper bound below, including each individual regime. Otherwise reward is 0.0.
+There are 12 acquisition regimes of seven independent bursts each. Three additional unscored bursts must pass the same interface, physical and coverage checks. Each regime score is the arithmetic mean of its seven burst errors on that axis. The pooled score averages all 12 regime scores equally. No rounding precedes comparisons. Reward is 1.0 only for complete execution satisfying all interface and physical checks and every upper bound below, including each individual regime. Otherwise reward is 0.0.
 
 | Error | Pooled maximum | Any regime maximum |
 |---|---:|---:|
-| Position (mm) | 0.218 | 0.270 |
-| Rotation (degrees) | 0.268 | 0.310 |
-| Depth (mm) | 0.109 | 0.134 |
-| Normal (degrees) | 3.00 | 3.90 |
-| Color | 0.0089 | 0.0113 |
+| Position (mm) | 0.165 | 0.235 |
+| Rotation (degrees) | 0.21 | 0.295 |
+| Depth (mm) | 0.0478 | 0.076 |
+| Normal (degrees) | 1.06 | 1.36 |
+| Color | 0.00514 | 0.00662 |

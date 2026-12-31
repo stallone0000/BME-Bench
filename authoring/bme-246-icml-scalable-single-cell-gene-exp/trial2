@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+case "$1" in
+oracle) install=/solution/solve.sh ;;
+*) install="/lab/a-controls/$1.sh" ;;
+esac
+tag=$2
+seed=${3:-0}
+fields=${4:-0}
+sparse=${5:-0}
+time ./run2 bash -ec "bash $install
+if [[ $seed = 0 && $fields = 0 ]]; then
+    bash /tests/test.sh
+else
+    cp /tests/verify.py /tmp/verify.py
+    if [[ $seed != 0 ]]; then sed -i 's/^MASTER_SEED = .*/MASTER_SEED = $seed/' /tmp/verify.py; fi
+    if [[ $fields != 0 ]]; then sed -i 's/^FIELDS_PER_REGIME = .*/FIELDS_PER_REGIME = $fields/' /tmp/verify.py; fi
+    if [[ $sparse != 0 ]]; then sed -i 's/default_rng(MASTER_SEED + r_idx/default_rng(($sparse if r_idx == 0 else MASTER_SEED) + r_idx/' /tmp/verify.py; fi
+    python3 /tmp/verify.py
+fi
+cat /logs/verifier/reward.txt
+cp /logs/verifier/results.json /evidence/$tag.json
+cat /sys/fs/cgroup/memory.peak" >"r2/$tag.log" 2>&1
+tail -5 "r2/$tag.log"

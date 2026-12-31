@@ -1,0 +1,787 @@
+{
+  "counts": {
+    "total": 66,
+    "pass": 24,
+    "fail": 42
+  },
+  "reward": 0.0,
+  "families": {
+    "static_integrity_and_contract": {
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "execution_accounting_and_resources": {
+      "pass": 10,
+      "fail": 0,
+      "passed": true
+    },
+    "receiver_probe_and_autograd": {
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    },
+    "interface_wire_and_boundary": {
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    },
+    "quality_pooled_384": {
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "regime_0_rhythms": {
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "regime_1_sleep": {
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "regime_2_fast": {
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "regime_3_evoked": {
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "regime_4_switches_blinks": {
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "regime_5_muscle_contact": {
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "family": "static_integrity_and_contract",
+      "name": "prefix_model.py",
+      "passed": true,
+      "detail": "immutable prefix intact"
+    },
+    {
+      "family": "static_integrity_and_contract",
+      "name": "prefix_adapter.py",
+      "passed": true,
+      "detail": "immutable prefix intact"
+    },
+    {
+      "family": "static_integrity_and_contract",
+      "name": "immutable_LICENSE",
+      "passed": true,
+      "detail": "unchanged"
+    },
+    {
+      "family": "static_integrity_and_contract",
+      "name": "immutable_CONTRACT.md",
+      "passed": true,
+      "detail": "unchanged"
+    },
+    {
+      "family": "static_integrity_and_contract",
+      "name": "immutable_smoke.py",
+      "passed": true,
+      "detail": "unchanged"
+    },
+    {
+      "family": "static_integrity_and_contract",
+      "name": "immutable_weights.bin",
+      "passed": true,
+      "detail": "unchanged"
+    },
+    {
+      "family": "execution_accounting_and_resources",
+      "name": "candidate_subprocess_completed",
+      "passed": true,
+      "detail": "rc=0, elapsed=45.91s"
+    },
+    {
+      "family": "receiver_probe_and_autograd",
+      "name": "probe_interface_and_nonmutation",
+      "passed": true,
+      "detail": "{\"f_shape\": [7, 2, 4, 16], \"f_dtype\": \"torch.float32\", \"f_cuda\": true, \"f_finite\": true, \"g_finite\": true, \"input_mutated\": false}"
+    },
+    {
+      "family": "receiver_probe_and_autograd",
+      "name": "probe_cuda_hooks_min_14_views",
+      "passed": true,
+      "detail": "{\"receive_rows\": 7, \"receive_bad\": 0, \"model_views\": 14, \"model_bad\": 0, \"cnn_tokens\": 56, \"cnn_bad\": 0, \"tx_views\": 14, \"tx_bad\": 0, \"shadow_encoder_inits\": 0, \"shadow_cnn_calls\": 0, \"shadow_tx_calls\": 0}"
+    },
+    {
+      "family": "receiver_probe_and_autograd",
+      "name": "probe_forward_match",
+      "passed": true,
+      "detail": "max_abs=0.000e+00, max_ratio=0.0000"
+    },
+    {
+      "family": "receiver_probe_and_autograd",
+      "name": "probe_vjp_match",
+      "passed": true,
+      "detail": "max_abs=0.000e+00, max_ratio=0.0000"
+    },
+    {
+      "family": "interface_wire_and_boundary",
+      "name": "wire_and_bounds_b1",
+      "passed": true,
+      "detail": "B=1, iface=True, max_nnz=164/164, max|y|=5.9037"
+    },
+    {
+      "family": "execution_accounting_and_resources",
+      "name": "hooks_and_budget_b1",
+      "passed": true,
+      "detail": "B=1, receive_rows=4, views=8 (limit [2, 448]), cnn=32, tx=8",
+      "metrics": {
+        "views": 8,
+        "views_per_row": 8.0,
+        "receive_rows": 4
+      }
+    },
+    {
+      "family": "interface_wire_and_boundary",
+      "name": "wire_and_bounds_b4_a",
+      "passed": true,
+      "detail": "B=4, iface=True, max_nnz=164/164, max|y|=84.3109"
+    },
+    {
+      "family": "execution_accounting_and_resources",
+      "name": "hooks_and_budget_b4_a",
+      "passed": true,
+      "detail": "B=4, receive_rows=16, views=32 (limit [8, 1792]), cnn=128, tx=32",
+      "metrics": {
+        "views": 32,
+        "views_per_row": 8.0,
+        "receive_rows": 16
+      }
+    },
+    {
+      "family": "interface_wire_and_boundary",
+      "name": "wire_and_bounds_b4_b",
+      "passed": true,
+      "detail": "B=4, iface=True, max_nnz=164/164, max|y|=84.3109"
+    },
+    {
+      "family": "execution_accounting_and_resources",
+      "name": "hooks_and_budget_b4_b",
+      "passed": true,
+      "detail": "B=4, receive_rows=16, views=32 (limit [8, 1792]), cnn=128, tx=32",
+      "metrics": {
+        "views": 32,
+        "views_per_row": 8.0,
+        "receive_rows": 16
+      }
+    },
+    {
+      "family": "interface_wire_and_boundary",
+      "name": "permutation_invariance_b4",
+      "passed": true,
+      "detail": "{\"W\": 0.0, \"H\": 0.0, \"L\": 0.0, \"T\": 0.0, \"R0\": 0.0, \"R48\": 0.0}",
+      "metrics": {
+        "a": {
+          "W": 8.194200133248948,
+          "H": 3.5876705278940646,
+          "L": 7.350719413053867,
+          "T": 16.00117770094434,
+          "R0": 120.46383159232914,
+          "R48": 124.96286579074409
+        },
+        "b": {
+          "W": 8.194200133248948,
+          "H": 3.5876705278940646,
+          "L": 7.350719413053867,
+          "T": 16.00117770094434,
+          "R0": 120.46383159232914,
+          "R48": 124.96286579074409
+        },
+        "rel_diff": {
+          "W": 0.0,
+          "H": 0.0,
+          "L": 0.0,
+          "T": 0.0,
+          "R0": 0.0,
+          "R48": 0.0
+        }
+      }
+    },
+    {
+      "family": "execution_accounting_and_resources",
+      "name": "wire_and_bounds_q1",
+      "passed": true,
+      "detail": "B=192, iface=True, max_nnz=164/164, max|y|=91.5858"
+    },
+    {
+      "family": "execution_accounting_and_resources",
+      "name": "hooks_and_budget_q1",
+      "passed": true,
+      "detail": "B=192, receive_rows=768, views=1536 (limit [384, 86016]), cnn=6144, tx=1536",
+      "metrics": {
+        "views": 1536,
+        "views_per_row": 8.0,
+        "receive_rows": 768
+      }
+    },
+    {
+      "family": "execution_accounting_and_resources",
+      "name": "wire_and_bounds_q2",
+      "passed": true,
+      "detail": "B=192, iface=True, max_nnz=164/164, max|y|=88.1399"
+    },
+    {
+      "family": "execution_accounting_and_resources",
+      "name": "hooks_and_budget_q2",
+      "passed": true,
+      "detail": "B=192, receive_rows=768, views=1536 (limit [384, 86016]), cnn=6144, tx=1536",
+      "metrics": {
+        "views": 1536,
+        "views_per_row": 8.0,
+        "receive_rows": 768
+      }
+    },
+    {
+      "family": "execution_accounting_and_resources",
+      "name": "frozen_model_and_settings_integrity",
+      "passed": true,
+      "detail": "init=[], post=[]"
+    },
+    {
+      "family": "execution_accounting_and_resources",
+      "name": "resource_and_runtime_limits",
+      "passed": true,
+      "detail": "rss=1855.0 MiB (<=3072), cuda_reserved=340.0 MiB (<=2048), elapsed=45.91s (<=480)"
+    },
+    {
+      "family": "quality_pooled_384",
+      "name": "all_W",
+      "passed": false,
+      "detail": "27.6481 <= 0.7310 (headroom -3682.2%)",
+      "metrics": {
+        "value": 27.64805,
+        "limit": 0.731,
+        "headroom_pct": -3682.22
+      }
+    },
+    {
+      "family": "quality_pooled_384",
+      "name": "all_H",
+      "passed": false,
+      "detail": "7.3889 <= 1.4250 (headroom -418.5%)",
+      "metrics": {
+        "value": 7.388856,
+        "limit": 1.425,
+        "headroom_pct": -418.52
+      }
+    },
+    {
+      "family": "quality_pooled_384",
+      "name": "all_L",
+      "passed": false,
+      "detail": "26.6101 <= 0.1170 (headroom -22643.7%)",
+      "metrics": {
+        "value": 26.610087,
+        "limit": 0.117,
+        "headroom_pct": -22643.66
+      }
+    },
+    {
+      "family": "quality_pooled_384",
+      "name": "all_T",
+      "passed": false,
+      "detail": "77.5133 <= 1.9200 (headroom -3937.2%)",
+      "metrics": {
+        "value": 77.513347,
+        "limit": 1.92,
+        "headroom_pct": -3937.15
+      }
+    },
+    {
+      "family": "quality_pooled_384",
+      "name": "all_R0",
+      "passed": false,
+      "detail": "244.3091 <= 0.1140 (headroom -214206.3%)",
+      "metrics": {
+        "value": 244.309149,
+        "limit": 0.114,
+        "headroom_pct": -214206.27
+      }
+    },
+    {
+      "family": "quality_pooled_384",
+      "name": "all_R48",
+      "passed": false,
+      "detail": "234.2329 <= 0.1140 (headroom -205367.5%)",
+      "metrics": {
+        "value": 234.232916,
+        "limit": 0.114,
+        "headroom_pct": -205367.47
+      }
+    },
+    {
+      "family": "regime_0_rhythms",
+      "name": "regime_0_rhythms_W",
+      "passed": false,
+      "detail": "21.1451 <= 0.7260 (headroom -2812.5%)",
+      "metrics": {
+        "value": 21.145106,
+        "limit": 0.726,
+        "headroom_pct": -2812.55
+      }
+    },
+    {
+      "family": "regime_0_rhythms",
+      "name": "regime_0_rhythms_H",
+      "passed": false,
+      "detail": "7.5628 <= 1.4300 (headroom -428.9%)",
+      "metrics": {
+        "value": 7.562807,
+        "limit": 1.43,
+        "headroom_pct": -428.87
+      }
+    },
+    {
+      "family": "regime_0_rhythms",
+      "name": "regime_0_rhythms_L",
+      "passed": false,
+      "detail": "19.6855 <= 0.1200 (headroom -16304.6%)",
+      "metrics": {
+        "value": 19.6855,
+        "limit": 0.12,
+        "headroom_pct": -16304.58
+      }
+    },
+    {
+      "family": "regime_0_rhythms",
+      "name": "regime_0_rhythms_T",
+      "passed": false,
+      "detail": "54.7302 <= 1.9200 (headroom -2750.5%)",
+      "metrics": {
+        "value": 54.730159,
+        "limit": 1.92,
+        "headroom_pct": -2750.53
+      }
+    },
+    {
+      "family": "regime_0_rhythms",
+      "name": "regime_0_rhythms_R0",
+      "passed": false,
+      "detail": "241.9499 <= 0.1150 (headroom -210291.2%)",
+      "metrics": {
+        "value": 241.94988,
+        "limit": 0.115,
+        "headroom_pct": -210291.2
+      }
+    },
+    {
+      "family": "regime_0_rhythms",
+      "name": "regime_0_rhythms_R48",
+      "passed": false,
+      "detail": "242.4543 <= 0.1130 (headroom -214461.4%)",
+      "metrics": {
+        "value": 242.454345,
+        "limit": 0.113,
+        "headroom_pct": -214461.37
+      }
+    },
+    {
+      "family": "regime_1_sleep",
+      "name": "regime_1_sleep_W",
+      "passed": false,
+      "detail": "57.2821 <= 0.6800 (headroom -8323.8%)",
+      "metrics": {
+        "value": 57.282125,
+        "limit": 0.68,
+        "headroom_pct": -8323.84
+      }
+    },
+    {
+      "family": "regime_1_sleep",
+      "name": "regime_1_sleep_H",
+      "passed": false,
+      "detail": "14.4772 <= 1.4000 (headroom -934.1%)",
+      "metrics": {
+        "value": 14.477222,
+        "limit": 1.4,
+        "headroom_pct": -934.09
+      }
+    },
+    {
+      "family": "regime_1_sleep",
+      "name": "regime_1_sleep_L",
+      "passed": false,
+      "detail": "55.3350 <= 0.1080 (headroom -51136.1%)",
+      "metrics": {
+        "value": 55.335024,
+        "limit": 0.108,
+        "headroom_pct": -51136.13
+      }
+    },
+    {
+      "family": "regime_1_sleep",
+      "name": "regime_1_sleep_T",
+      "passed": false,
+      "detail": "160.6631 <= 1.9000 (headroom -8356.0%)",
+      "metrics": {
+        "value": 160.663096,
+        "limit": 1.9,
+        "headroom_pct": -8355.95
+      }
+    },
+    {
+      "family": "regime_1_sleep",
+      "name": "regime_1_sleep_R0",
+      "passed": false,
+      "detail": "233.7186 <= 0.1090 (headroom -214320.7%)",
+      "metrics": {
+        "value": 233.718587,
+        "limit": 0.109,
+        "headroom_pct": -214320.72
+      }
+    },
+    {
+      "family": "regime_1_sleep",
+      "name": "regime_1_sleep_R48",
+      "passed": false,
+      "detail": "222.7659 <= 0.1090 (headroom -204272.3%)",
+      "metrics": {
+        "value": 222.765856,
+        "limit": 0.109,
+        "headroom_pct": -204272.35
+      }
+    },
+    {
+      "family": "regime_2_fast",
+      "name": "regime_2_fast_W",
+      "passed": false,
+      "detail": "9.4771 <= 0.7900 (headroom -1099.6%)",
+      "metrics": {
+        "value": 9.477078,
+        "limit": 0.79,
+        "headroom_pct": -1099.63
+      }
+    },
+    {
+      "family": "regime_2_fast",
+      "name": "regime_2_fast_H",
+      "passed": false,
+      "detail": "2.8455 <= 1.4700 (headroom -93.6%)",
+      "metrics": {
+        "value": 2.84552,
+        "limit": 1.47,
+        "headroom_pct": -93.57
+      }
+    },
+    {
+      "family": "regime_2_fast",
+      "name": "regime_2_fast_L",
+      "passed": false,
+      "detail": "9.0823 <= 0.1240 (headroom -7224.5%)",
+      "metrics": {
+        "value": 9.082343,
+        "limit": 0.124,
+        "headroom_pct": -7224.47
+      }
+    },
+    {
+      "family": "regime_2_fast",
+      "name": "regime_2_fast_T",
+      "passed": false,
+      "detail": "26.8818 <= 1.9700 (headroom -1264.6%)",
+      "metrics": {
+        "value": 26.881781,
+        "limit": 1.97,
+        "headroom_pct": -1264.56
+      }
+    },
+    {
+      "family": "regime_2_fast",
+      "name": "regime_2_fast_R0",
+      "passed": false,
+      "detail": "202.5217 <= 0.1210 (headroom -167273.3%)",
+      "metrics": {
+        "value": 202.521666,
+        "limit": 0.121,
+        "headroom_pct": -167273.28
+      }
+    },
+    {
+      "family": "regime_2_fast",
+      "name": "regime_2_fast_R48",
+      "passed": false,
+      "detail": "188.9033 <= 0.1200 (headroom -157319.4%)",
+      "metrics": {
+        "value": 188.903319,
+        "limit": 0.12,
+        "headroom_pct": -157319.43
+      }
+    },
+    {
+      "family": "regime_3_evoked",
+      "name": "regime_3_evoked_W",
+      "passed": false,
+      "detail": "18.2143 <= 0.7000 (headroom -2502.0%)",
+      "metrics": {
+        "value": 18.214329,
+        "limit": 0.7,
+        "headroom_pct": -2502.05
+      }
+    },
+    {
+      "family": "regime_3_evoked",
+      "name": "regime_3_evoked_H",
+      "passed": false,
+      "detail": "4.6872 <= 1.4300 (headroom -227.8%)",
+      "metrics": {
+        "value": 4.687159,
+        "limit": 1.43,
+        "headroom_pct": -227.77
+      }
+    },
+    {
+      "family": "regime_3_evoked",
+      "name": "regime_3_evoked_L",
+      "passed": false,
+      "detail": "17.6116 <= 0.1090 (headroom -16057.4%)",
+      "metrics": {
+        "value": 17.611594,
+        "limit": 0.109,
+        "headroom_pct": -16057.43
+      }
+    },
+    {
+      "family": "regime_3_evoked",
+      "name": "regime_3_evoked_T",
+      "passed": false,
+      "detail": "55.1530 <= 1.9200 (headroom -2772.6%)",
+      "metrics": {
+        "value": 55.153035,
+        "limit": 1.92,
+        "headroom_pct": -2772.55
+      }
+    },
+    {
+      "family": "regime_3_evoked",
+      "name": "regime_3_evoked_R0",
+      "passed": false,
+      "detail": "226.9862 <= 0.1100 (headroom -206251.1%)",
+      "metrics": {
+        "value": 226.986163,
+        "limit": 0.11,
+        "headroom_pct": -206251.06
+      }
+    },
+    {
+      "family": "regime_3_evoked",
+      "name": "regime_3_evoked_R48",
+      "passed": false,
+      "detail": "213.6251 <= 0.1100 (headroom -194104.7%)",
+      "metrics": {
+        "value": 213.625128,
+        "limit": 0.11,
+        "headroom_pct": -194104.66
+      }
+    },
+    {
+      "family": "regime_4_switches_blinks",
+      "name": "regime_4_switches_blinks_W",
+      "passed": false,
+      "detail": "18.4329 <= 0.7770 (headroom -2272.3%)",
+      "metrics": {
+        "value": 18.432927,
+        "limit": 0.777,
+        "headroom_pct": -2272.32
+      }
+    },
+    {
+      "family": "regime_4_switches_blinks",
+      "name": "regime_4_switches_blinks_H",
+      "passed": false,
+      "detail": "4.9438 <= 1.4600 (headroom -238.6%)",
+      "metrics": {
+        "value": 4.943807,
+        "limit": 1.46,
+        "headroom_pct": -238.62
+      }
+    },
+    {
+      "family": "regime_4_switches_blinks",
+      "name": "regime_4_switches_blinks_L",
+      "passed": false,
+      "detail": "17.7484 <= 0.1220 (headroom -14447.9%)",
+      "metrics": {
+        "value": 17.748382,
+        "limit": 0.122,
+        "headroom_pct": -14447.85
+      }
+    },
+    {
+      "family": "regime_4_switches_blinks",
+      "name": "regime_4_switches_blinks_T",
+      "passed": false,
+      "detail": "50.9933 <= 1.9800 (headroom -2475.4%)",
+      "metrics": {
+        "value": 50.993267,
+        "limit": 1.98,
+        "headroom_pct": -2475.42
+      }
+    },
+    {
+      "family": "regime_4_switches_blinks",
+      "name": "regime_4_switches_blinks_R0",
+      "passed": false,
+      "detail": "298.4872 <= 0.1210 (headroom -246583.6%)",
+      "metrics": {
+        "value": 298.487202,
+        "limit": 0.121,
+        "headroom_pct": -246583.64
+      }
+    },
+    {
+      "family": "regime_4_switches_blinks",
+      "name": "regime_4_switches_blinks_R48",
+      "passed": false,
+      "detail": "284.2256 <= 0.1190 (headroom -238745.0%)",
+      "metrics": {
+        "value": 284.2256,
+        "limit": 0.119,
+        "headroom_pct": -238745.04
+      }
+    },
+    {
+      "family": "regime_5_muscle_contact",
+      "name": "regime_5_muscle_contact_W",
+      "passed": false,
+      "detail": "9.8377 <= 0.8150 (headroom -1107.1%)",
+      "metrics": {
+        "value": 9.837746,
+        "limit": 0.815,
+        "headroom_pct": -1107.09
+      }
+    },
+    {
+      "family": "regime_5_muscle_contact",
+      "name": "regime_5_muscle_contact_H",
+      "passed": false,
+      "detail": "2.5055 <= 1.4800 (headroom -69.3%)",
+      "metrics": {
+        "value": 2.505485,
+        "limit": 1.48,
+        "headroom_pct": -69.29
+      }
+    },
+    {
+      "family": "regime_5_muscle_contact",
+      "name": "regime_5_muscle_contact_L",
+      "passed": false,
+      "detail": "9.5621 <= 0.1220 (headroom -7737.8%)",
+      "metrics": {
+        "value": 9.562135,
+        "limit": 0.122,
+        "headroom_pct": -7737.82
+      }
+    },
+    {
+      "family": "regime_5_muscle_contact",
+      "name": "regime_5_muscle_contact_T",
+      "passed": false,
+      "detail": "29.6157 <= 2.0200 (headroom -1366.1%)",
+      "metrics": {
+        "value": 29.615744,
+        "limit": 2.02,
+        "headroom_pct": -1366.13
+      }
+    },
+    {
+      "family": "regime_5_muscle_contact",
+      "name": "regime_5_muscle_contact_R0",
+      "passed": false,
+      "detail": "251.6452 <= 0.1220 (headroom -206166.5%)",
+      "metrics": {
+        "value": 251.645162,
+        "limit": 0.122,
+        "headroom_pct": -206166.53
+      }
+    },
+    {
+      "family": "regime_5_muscle_contact",
+      "name": "regime_5_muscle_contact_R48",
+      "passed": false,
+      "detail": "242.2339 <= 0.1240 (headroom -195249.9%)",
+      "metrics": {
+        "value": 242.23391,
+        "limit": 0.124,
+        "headroom_pct": -195249.93
+      }
+    }
+  ],
+  "subprocess_rc": 0,
+  "subprocess_elapsed_sec": 45.914,
+  "ru_maxrss_kib": 1899472,
+  "cuda_max_reserved_bytes": 356515840,
+  "metrics_summary": {
+    "all": {
+      "W": 27.64805047346109,
+      "H": 7.388855639259308,
+      "L": 26.610087298490797,
+      "T": 77.51334688453842,
+      "R0": 244.3091493956076,
+      "R48": 234.23291602924854
+    },
+    "regime_0_rhythms": {
+      "W": 21.14510632300893,
+      "H": 7.562807237628093,
+      "L": 19.685500230445157,
+      "T": 54.7301590227172,
+      "R0": 241.9498796538394,
+      "R48": 242.45434463784233
+    },
+    "regime_1_sleep": {
+      "W": 57.28212477080468,
+      "H": 14.477221816129306,
+      "L": 55.335023940664,
+      "T": 160.66309587107534,
+      "R0": 233.71858716175635,
+      "R48": 222.76585616919408
+    },
+    "regime_2_fast": {
+      "W": 9.477078300115025,
+      "H": 2.8455196049245837,
+      "L": 9.082342679313255,
+      "T": 26.881781305015085,
+      "R0": 202.52166597587023,
+      "R48": 188.90331885890734
+    },
+    "regime_3_evoked": {
+      "W": 18.214328559438105,
+      "H": 4.687159297883131,
+      "L": 17.611593571000878,
+      "T": 55.153035097390806,
+      "R0": 226.98616251686894,
+      "R48": 213.62512750130102
+    },
+    "regime_4_switches_blinks": {
+      "W": 18.432927412975637,
+      "H": 4.943806630592466,
+      "L": 17.7483824265709,
+      "T": 50.9932666435962,
+      "R0": 298.4872022462478,
+      "R48": 284.2256000522425
+    },
+    "regime_5_muscle_contact": {
+      "W": 9.83774563806277,
+      "H": 2.5054845865664004,
+      "L": 9.562135062248787,
+      "T": 29.615744129716905,
+      "R0": 251.64516198899634,
+      "R48": 242.23390988859475
+    }
+  },
+  "total_verify_sec": 47.806
+}

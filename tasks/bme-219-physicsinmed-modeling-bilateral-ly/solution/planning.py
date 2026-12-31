@@ -1,102 +1,107 @@
-"""Robust elective field selection and partial-volume inverse planning."""
+"""Functional reserve reconstruction and common-fluence elective planning."""
 import numpy as np
-from scipy.optimize import linprog
+import warnings
+from scipy.optimize import linprog, OptimizeWarning
+from scipy.sparse import csr_matrix
 
 bits = np.arange(256)[:, None] >> np.arange(7, -1, -1) & 1
-sizes = bits.sum(axis=1)
-limits = np.array([.159, .162, .151, 1.378, .580])
+sizes = bits.sum(1)
 
 
-def fields(c, m):
-    positive = (c["scans"] == 1).any(axis=0)
-    credible = np.quantile(m, .975, axis=0) < c["tau"]
-    return np.flatnonzero(credible & (bits >= positive).all(axis=1))
+def reconstruct(c):
+    # Fit both compartments and each frame's affine response concurrently.
+    t, j = np.nonzero(c['live'])
+    y = c['signal'][t, j]
+    a = c['view'][t, j]
+    h = np.c_[a, a * c['wash'][t,None]]
+    frames = np.eye(len(c['wash']))[t]
+    n = frames.shape[1]
+    x = np.ones(72)
+    gain, bias = np.ones(n), np.zeros(n)
+    # Resolve intercept and scale drift via the within-structure totals.
+    constraints = np.kron(np.eye(6), np.ones((1,12)))
+    ridge = np.diag(np.r_[np.full(72, .0002), np.full(2*n, .0001)])
+    ridge[:72,:72] += constraints.T @ constraints
+    prior = np.r_[x, gain, bias]
+    for scale in (1., .55, .3, .15, .08, .05, .03, .02, .016, .016):
+        projection = h @ x
+        error = y - gain[t]*projection - bias[t]
+        jac = np.c_[gain[t,None]*h, frames*projection[:,None], frames]
+        lhs = jac.T / (1 + (error/scale)**2)
+        step = np.linalg.solve(lhs @ jac + ridge, lhs @ error + ridge @ (prior-np.r_[x,gain,bias]))
+        x += step[:72]
+        gain += step[72:72+n]
+        bias += step[72+n:]
+    return x[:36].reshape(3,12).clip(.01,3.)
 
 
-class Delivery:
-    """One common fluence vector and one upper envelope per organ subregion."""
+def options(c, miss):
+    detected = (c['scans'] == 1).any(axis=0)
+    credible = np.quantile(miss, .975, axis=0) < c['tau']
+    valid = np.flatnonzero(credible & (bits >= detected).all(axis=1))
+    p = miss[:, 255 ^ (128 >> np.arange(8))].mean(axis=0)
+    burden = (1 - bits) @ p
+    valid = valid[np.lexsort((burden[valid], sizes[valid]))]
+    return valid, p, max(1.e-10, burden[valid[0]])
 
-    def __init__(self, c, k):
-        n = len(c["bath"])
-        self.n = n
-        self.organ = c["organ"]
-        self.bath = c["bath"]
-        self.k = k
-        target = c["target"].reshape(-1, n)
-        cord = c["cord"].reshape(-1, n)
-        self.fixed = np.block([
-            [target, np.zeros((len(target), 36))],
-            [cord, np.zeros((len(cord), 36))],
-            [self.organ.reshape(-1, n), -np.tile(np.eye(36), (3, 1))],
-        ])
-        self.upper = np.repeat([1.32, .65, 0.], [len(target), len(cord), 108])
-        self.bounds = [(0., 1.5)] * n + [(0., .95)] * 36
-        # Estimate each column separately to seed the active volumes.
-        # Even this first solve must obey every setup and tissue constraint.
-        low = np.sort(self.organ.max(axis=0), axis=1)[:, :8, :]
-        self.initial = np.r_[low.sum(axis=(0, 1)) + .02 * self.bath, np.zeros(36)]
 
-    def plans(self, f):
-        included = np.tile(bits[f].repeat(3), 3).astype(bool)
-        coverage = self.fixed[:len(included)][included]
-        matrix = np.vstack([self.fixed, -coverage])
-        rhs = np.r_[self.upper, -np.ones(len(coverage))]
-        cost = self.initial
-        seen = set()
-        for _ in range(6):
-            sol = linprog(cost, matrix, rhs, bounds=self.bounds, method="highs-ds")
-            if not sol.success:
-                return
-            w = sol.x[:self.n]
-            dose = (self.organ @ w).max(axis=0)
-            keep = np.argsort(dose, axis=1, kind="stable")[:, :8]
-            spared = np.take_along_axis(dose, keep, axis=1).mean(axis=1)
-            yield w, np.r_[100 * spared / self.k**2, self.bath @ w / self.k]
-
-            # Freeze the active volumes only for the next LP. Always evaluate
-            # the resulting mixture with its own worst setups and lowest eight.
-            active = np.zeros_like(dose)
-            np.put_along_axis(active, keep, 1., axis=1)
-            key = active.tobytes()
-            if key in seen:
+def delivery(c, valid, p, reference, reserve):
+    # Columns are fluences, envelope doses, guaranteed level minima, and
+    # epigraphs of the residual fraction at those minima.
+    k = max(1,sizes[valid[0]])
+    n = len(c['bath'])
+    t = c['target'].reshape(72,n)
+    organ = c['organ'].reshape(108,n)
+    levels = np.tile(np.repeat(np.eye(8),3,axis=0), (3,1))
+    # Upper piecewise-linear approximation of the squared deficit.
+    knots = np.linspace(0,1,15)
+    slopes = knots[1:]+knots[:-1]-2
+    intercept = 1-knots[1:]*knots[:-1]
+    lines = np.repeat(np.eye(8),len(slopes),axis=0)
+    rows = np.zeros((72+72+12+108+len(lines)+1, n+52))
+    rows[:72,:n] = t
+    rows[72:144,:n] = -t
+    rows[72:144,n+36:n+44] = levels
+    rows[144:156,:n] = c['cord'].reshape(12,n)
+    rows[156:264,:n] = organ
+    rows[156:264,n:n+36] = -np.tile(np.eye(36),(3,1))
+    rows[264:-1,n+36:n+44] = lines * np.tile(slopes,8)[:,None]
+    rows[264:-1,-8:] = -lines
+    rows[-1,-8:] = p/reference
+    rhs = np.r_[np.full(72,1.32),np.zeros(72),np.full(12,.65),np.zeros(108),
+                -np.tile(intercept,8), .43]
+    matrix = csr_matrix(rows)
+    cost = np.r_[c['bath']*.24, reserve.ravel(), np.zeros(16)]
+    # Order by functional cost. If an inferred volume blocks coverage,
+    # test high-dose footprints of the available apertures.
+    hot = np.argsort(reserve,axis=1)[:,:4]
+    patterns = np.argsort(c['organ'].max(0),axis=1)[:,-4:,:].transpose(2,0,1)
+    patterns = np.unique(np.sort(patterns,axis=2),axis=0)
+    estimate = reserve[np.arange(3)[:,None],patterns].sum((1,2))
+    for group in [*patterns[estimate.argsort()], hot]:
+        cap = np.full((3,12), c['volume'])
+        np.put_along_axis(cap, group, .95, axis=1)
+        upper = np.r_[np.full(n,1.5), cap.ravel(),np.ones(16)]
+        best = None
+        for field in valid[:3]:
+            if sizes[field] > k and best is not None:
                 break
-            seen.add(key)
-            # Organ scores scale as 1/K² and bath as 1/K.
-            cost = np.r_[.36 * self.k * self.bath, active.ravel()]
+            lower = np.zeros(n+52)
+            lower[n+36:n+44] = bits[field]
+            # SciPy forwards the native HiGHS worker limit.
+            with warnings.catch_warnings():
+                warnings.filterwarnings("ignore", "Unrecognized options.*threads", OptimizeWarning)
+                result = linprog(cost, matrix, rhs, bounds=np.c_[lower,upper], method='highs-ds',
+                             options={'primal_feasibility_tolerance':1.e-9, "threads": 1})
+            if result.success and (best is None or result.fun < best[0]):
+                best = result.fun, int(field), result.x[:n].copy()
+        if best is not None:
+            return best[1:]
+    raise ValueError('no deliverable aperture combination')
 
 
-def candidates(valid, risk):
-    size = sizes[valid]
-    for count in (size.min(), size.min() + 1):
-        group = valid[size == count]
-        yield from group[np.argsort(risk[group], kind="stable")[:3]]
-
-
-def optimize(c, m):
-    valid = fields(c, m)
-    # The floor on K affects scoring only. Zero exposure is feasible here.
+def optimize(c, miss):
+    valid, p, ref = options(c, miss)
     if valid[0] == 0:
-        return 0, np.zeros_like(c["bath"], dtype=np.float64)
-    k = sizes[valid].min()
-    risk = m.mean(axis=0) / c["tau"]
-    delivery = Delivery(c, k)
-    best = np.inf
-    result = None
-    shortlist = list(candidates(valid, risk))
-    for f in shortlist:
-        for w, exposure in delivery.plans(f):
-            loss = np.r_[exposure, risk[f]] / limits
-            # The initial LP already favors sparing. Give integral dose and
-            # the risk removed by an expansion more weight in field selection.
-            score = loss[:3].mean() + 14 * (loss[3] + .39 * loss[4])
-            if score < best:
-                best, result = score, (int(f), w)
-    if result is not None:
-        return result
-
-    # Diagnostic eligibility alone does not guarantee physical feasibility.
-    for f in valid:
-        if f not in shortlist:
-            for w, _ in delivery.plans(f):
-                return int(f), w
-    raise ValueError("No diagnostically eligible field has a feasible delivery")
+        return 0, np.zeros_like(c['bath'])
+    return delivery(c, valid, p, ref, reconstruct(c))

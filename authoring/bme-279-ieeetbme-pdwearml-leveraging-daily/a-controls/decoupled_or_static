@@ -1,0 +1,21 @@
+#!/bin/bash
+set -eu
+cd /workspace
+cat >> utils_watch.py <<'PY'
+
+_features = featureExtract
+
+
+def featureExtract(x, y, z, ACCW2, windowsize, overlapping, frequency):
+    from scipy.signal import butter, sosfiltfilt
+    r = _features(x, y, z, ACCW2, windowsize, overlapping, frequency)
+    band = butter(5, (3.5, 6.8), btype="band", fs=frequency, output="sos")
+    r["output"] = sosfiltfilt(band, r["signal"][:, :3], axis=0)
+    return r
+PY
+sed -i '/^    def reconstruct/,$d' activity_combination_loader.py
+cat >> activity_combination_loader.py <<'PY'
+    def reconstruct(self, merged):
+        x = np.array([r["output"] for r in self.records])
+        return x / np.maximum(1., np.linalg.norm(x, axis=-1, keepdims=True)/1.7)
+PY

@@ -1,11 +1,22 @@
+"""Replicate the current verifier, resampling both suite and isolation probes."""
 from pathlib import Path
 import secrets
-root=Path(__file__).resolve().parent
-task=root.parents[1]/'tasks'/root.name
-dest=root/'holdout'
+import sys
+
+root = Path(__file__).resolve().parent
+task = root.parents[1] / 'tasks' / root.name
+name = sys.argv[1]
+assert name in ('pilot', 'fresh')
+dest = root / 'repair' / name
 dest.mkdir(exist_ok=True)
-if not (dest/'seed').exists():
-    (dest/'seed').write_text(str((secrets.randbits(63), secrets.randbits(63))))
-for p in (task/'tests').iterdir():
-    if p.is_file():
-        (dest/p.name).write_text(p.read_text().replace('(734341, 3843537113028994732)', (dest/'seed').read_text().strip()))
+seed = dest / 'seed'
+if not seed.exists():
+    seed.write_text(f'{secrets.randbits(60)} {secrets.randbits(60)}\n')
+main, probe = seed.read_text().split()
+for p in (task / 'tests').iterdir():
+    source = p.read_text()
+    if p.name == 'phantom.py':
+        for old, new in [('741900', main), ('918273', probe)]:
+            assert source.count('base_seed=' + old) == 1
+            source = source.replace('base_seed=' + old, 'base_seed=' + new)
+    (dest / p.name).write_text(source)

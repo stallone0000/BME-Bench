@@ -1,0 +1,77 @@
+from scipy.ndimage import gaussian_filter, gaussian_filter1d
+
+# Deformation relative to the labelled slice, in radial and wall-thickness modes.
+I = np.eye(48)
+D = np.roll(I,1,0)+np.roll(I,-1,0)-2*I
+curve = D@D
+rows = np.arange(48)[:,None]
+rad = np.arange(48)
+shift = np.arange(-18,19)*.5
+
+
+def smooth(x, weight, alpha, beta):
+    return np.linalg.solve(alpha*curve-beta*D+np.diag(weight),weight*x)
+
+
+def sample(x, at):
+    j = np.clip(at,0,46.999)
+    k = j.astype(int)
+    return x[rows,k] + (j-k)*(x[rows,k+1]-x[rows,k])
+
+
+def peaks(edge, center, scale, sigma):
+    points = center[:,None]+shift
+    amplitude = sample(edge, points)
+    ll = np.clip(amplitude/scale,-5,8) - .5*(shift/sigma)**2
+    w = np.exp(ll-ll.max(1,keepdims=True))
+    w /= w.sum(1,keepdims=True)
+    delta = w@shift
+    spread = w@(shift**2)-delta**2
+    snr = np.sum(w*amplitude,axis=1)/scale
+    precision = np.clip((snr-1)/4,.025,1)/(1+spread)
+    return center+delta, precision
+
+
+def decode(t, phase, features, hint, history):
+    _,_,ref,_ = history[0]
+    _,_,last,_ = history[min(1,len(history)-1)]
+    prior = last.copy()
+    if len(history)>2:
+        i,p,other,q = history[2]
+        if i == t-2:
+            prior += .62*(last-other)
+        elif min(abs(p-phase),1-abs(p-phase)) < .09:
+            prior = .55*prior+.45*other
+    guess = .74*prior+.26*hint
+    # Signed edge evidence in both polarities.
+    image = features[0]
+    edge = gaussian_filter(image,(.71,1.12),order=(0,1),mode=('wrap','nearest'))
+    alt = gaussian_filter(features[1],(.52,.93),order=(0,1),mode=('wrap','nearest'))
+    edge = edge*.7+alt*.215
+    r0, r1 = ref.astype(float)
+    mass = (r1*r1-r0*r0)
+    a0,wa = peaks(-edge,guess[0],.019,2.35)
+    d = smooth(a0-r0,wa+.012,6,.14)
+    # Track large-scale wall expansion, then fit a smooth residual in
+    # the normal direction. Allow through-plane mass change.
+    corr = np.zeros(48)
+    for j in range(3):
+        inner = r0+d
+        outer = np.sqrt(inner**2+mass)
+        ai,wi = peaks(-edge,inner,.015,1.65 if j==0 else .85)
+        bi,vi = peaks(edge,outer+corr,.014,1.9 if j==0 else 1.1)
+        wi *= 1/(1+((ai-inner)/1.6)**2)
+        vi *= 1/(1+((bi-outer-corr)/1.55)**2)
+        slope = inner/outer
+        bound = .015 if j==0 else .006
+        w = wi+vi*slope**2+bound
+        y = (wi*(ai-inner)+vi*slope*(bi-outer-corr)+bound*(guess[0]-inner))/w
+        d = smooth(d+y,w,6,.065)
+        base = np.sqrt((r0+d)**2+mass)
+        c = bi-base
+        corr = smooth(c*vi/(vi+.42),vi+.42,24,.3)
+    a = r0+d
+    b = np.sqrt(a*a+mass)+corr
+    out = np.stack([a,b]).clip(4,43)
+    out[1] = np.maximum(out[1],out[0]+2.01)
+    return out, float(7*(wi.mean()+vi.mean())-2)
