@@ -1,0 +1,19 @@
+def initialize(raw, valid, m0, nav):
+    # Bilinear registration has different derivatives on either side of a
+    # pixel boundary. Score candidates on both sides before local refinement.
+    from scipy.ndimage import shift
+    pose = nav.copy()
+    for i, (image, v) in enumerate(zip(raw, valid)):
+        best = float('inf')
+        for dy in (-.23, 0, .23):
+            for dx in (-.23, 0, .23):
+                candidate = nav[i]+[dy,dx]
+                template = shift(m0, candidate, order=1, mode='nearest') * v
+                scale = (template*image).sum() / max(1e-8,(template**2).sum())
+                score = np.sum((template*scale-image)**2)
+                if score < best:
+                    best = score
+                    pose[i] = candidate
+    return pose
+
+

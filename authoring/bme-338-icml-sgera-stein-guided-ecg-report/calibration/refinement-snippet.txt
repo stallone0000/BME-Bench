@@ -1,0 +1,15 @@
+        # Adjust report projections using both alignment terms. Use the
+        # posterior as soft labels, and row barycentres for paired geometry.
+        with torch.enable_grad():
+            a, weight, b = [torch.as_tensor(v,dtype=torch.float32) for v in (x,prob,y)]
+            b = b.requires_grad_()
+            init = b.detach().clone()
+            for _ in range(4):
+                logits = self.kernel.rbf_kernel(a,b)/.045
+                pair = -(weight*(logits.log_softmax(1)+logits.log_softmax(0))).sum()/2
+                left,right = [F.normalize(F.pad(v,(0,1),value=2.),dim=1) for v in (a,weight@b)]
+                shape = self.distribution(left,-left,right,-right)
+                obj = pair + 70*shape + 2*((b-init)**2).sum()
+                grad, = torch.autograd.grad(obj,b)
+                b = (b-.075*grad).detach().requires_grad_()
+            y = b.detach().numpy()

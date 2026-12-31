@@ -1,0 +1,46 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 436B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/bmebench-base-neuro-signal:arm64
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/8] FROM docker.io/library/bmebench-base-neuro-signal:arm64
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 33.86kB done
+#5 DONE 0.0s
+
+#6 [4/8] COPY arraycore/*.pyx arraycore/__init__.py arraycore/
+#6 CACHED
+
+#7 [2/8] WORKDIR /workspace
+#7 CACHED
+
+#8 [3/8] COPY build.py ./
+#8 CACHED
+
+#9 [5/8] RUN python3 build.py build_ext --inplace && rm -rf build arraycore/*.c
+#9 CACHED
+
+#10 [6/8] COPY arraycore/*.py arraycore/
+#10 CACHED
+
+#11 [7/8] COPY CONTRACT.md smoke.py ./
+#11 DONE 0.0s
+
+#12 [8/8] RUN cp -r arraycore /opt/arraycore
+#12 DONE 0.2s
+
+#13 exporting to image
+#13 exporting layers 0.0s done
+#13 writing image sha256:0e0a3b94ec194dc53d380ad13faa8c08c33b3e193d15df0f23615afb857f26bd done
+#13 naming to docker.io/library/bmebench-a-bme-354-journalofneu-spikesift-a-computati:dev 0.0s done
+#13 DONE 0.1s

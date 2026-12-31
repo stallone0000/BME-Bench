@@ -1,0 +1,92 @@
+from audit import ranks, performance
+
+
+class Monitor:
+    """A bank of persistent, independently switching study mixtures."""
+    def __init__(self, atlas, labels, stats, wards):
+        self.rank = ranks(atlas, labels)
+        self.rng = np.random.default_rng(3302)
+        self.b = wards
+        self.size = 320
+        self.cloud = np.zeros((wards, self.size, 7))
+        self.cloud[:, :, 0] = 1.
+        self.age = np.zeros((wards, self.size))
+        self.history = np.ones((wards, 6))*.55
+        self.time = 0
+        self.recent = np.ones(wards)
+
+    def proposals(self, count):
+        g = self.rng
+        size = self.b, count
+        # Mix local route frequency with uninformative mass to allow novel combinations.
+        prior = self.history / self.history.sum(1, keepdims=True)
+        prior = prior*.10 + .82*prior.mean(0) + .08/6
+        def draw():
+            return 1+(g.random((*size, 1)) > prior.cumsum(1)[:, None]).sum(2)
+        a, b = draw(), draw()
+        total = g.uniform(.17, .92, size)*(g.random(size) > .20)
+        second = (g.random(size) < .61)*g.uniform(.15, .65, size)
+        eye = np.eye(7)
+        mixture = eye[a]*(1-second[...,None]) + eye[b]*second[...,None]
+        mixture *= total[..., None]
+        mixture[:, :, 0] = 1-total
+        return mixture
+
+    def step(self, evidence):
+        g, b, k = self.rng, self.b, self.size
+        fresh = k if self.time == 0 else k//3
+        cloud = self.cloud.copy()
+        age = self.age + 1
+        cloud[:, :fresh] = self.proposals(fresh)
+        age[:, :fresh] = 0
+        prior = np.zeros((b, k))
+        if fresh < k:
+            # Persistent, gradual, and reset hypotheses.
+            old = cloud[:, fresh:, 1:]
+            change = g.random(old.shape[:2]) < (.08 + .55*self.recent[:,None])
+            scale = np.where(change, .15, .019)
+            old += g.standard_normal(old.shape)*scale[..., None]*(.09+np.sqrt(old))
+            np.maximum(old, 0, out=old)
+            old /= np.maximum(old.sum(2, keepdims=True)/.98, 1.)
+            cloud[:, fresh:, 0] = 1-old.sum(2)
+            hazard = np.clip(.022 + age[:, fresh:].mean(1)/135, .02, .14)
+            prior[:, :fresh] = np.log(hazard[:, None]/fresh)
+            prior[:, fresh:] = np.log((1-hazard[:, None])/(k-fresh))
+
+        likelihood = cloud @ evidence.transpose(0, 2, 1)
+        prior += np.log(likelihood + 1e-30).sum(2)
+        if fresh < k and b % 12 == 0:
+            # Bayes factors of peers inform the probability of a common change point.
+            from scipy.special import logsumexp, expit
+            ratio = (logsumexp(prior[:,:fresh], axis=1) - np.log(hazard)
+                     - logsumexp(prior[:,fresh:], axis=1) + np.log1p(-hazard))
+            influence = np.logaddexp(np.log(.30), np.log(.70)+ratio) - np.logaddexp(
+                         np.log(.97), np.log(.03)+ratio)
+            pooled = np.repeat(influence.reshape(-1,12).sum(1),12)-influence
+            change = expit(pooled*.85 - 2.1)
+            rate = .018 + .65*change + .08*self.recent
+            self.recent = np.maximum(change, self.recent*.67)
+            prior[:,:fresh] += np.log(rate/hazard)[:,None]
+            prior[:,fresh:] += np.log((1-rate)/(1-hazard))[:,None]
+        weight = np.exp(prior - prior.max(1, keepdims=True))
+        weight /= weight.sum(1, keepdims=True)
+        estimate = np.einsum('ij,ijk->ik', weight, cloud)
+
+        # Stratified posterior resampling, shuffled before replacing a subset.
+        cumulative = weight.cumsum(1)
+        cumulative[:, -1] = 1.
+        grid = (g.permutation(k) + g.random((b, k)))/k
+        idx = np.array([np.searchsorted(c, t) for c,t in zip(cumulative,grid)])
+        row = np.arange(b)[:,None]
+        self.cloud = cloud[row, idx]
+        self.age = age[row, idx]
+        self.history += .23*estimate[:,1:]
+        self.time += 1
+
+        # Propagate the full set of hypotheses through the paired ranking functional.
+        draws = performance(self.cloud[:, :128], self.rank).mean(-1)
+        lo, hi = np.quantile(draws, [.10, .90], axis=1)
+        mid = performance(estimate, self.rank).mean(-1)
+        pad = .001 + .09*(hi-lo)
+        return np.column_stack((estimate, np.maximum(0, np.minimum(mid,lo)-pad),
+                                np.minimum(1, np.maximum(mid,hi)+pad)))

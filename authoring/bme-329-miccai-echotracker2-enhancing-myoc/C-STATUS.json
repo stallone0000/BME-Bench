@@ -1,0 +1,20 @@
+{
+  "status": "needs_b_repair",
+  "score": 72,
+  "defects": [
+    "Role B stage never executed: all four B sessions (122318Z partial, 124122Z, 124211Z, 124301Z) aborted on RESOURCE_EXHAUSTED 429 / empty run; no B-REPORT.md, no B-STATUS.json, no synth/b-verify-jobs/bme-329-miccai-echotracker2-enhancing-myoc-{oracle,nop} receipts, yet the ledger advanced the task to PENDING_C.",
+    "No independent Role B wrong-control matrix: nop / standalone-bypass / competent-heuristic-baseline failures across >=3 hidden regimes are evidenced only by Role A's own controls (A's strong_competent_baseline fails 11/12 regimes) and have not been independently reproduced or extended."
+  ],
+  "harbor_oracle_reward": 1.0,
+  "harbor_nop_reward": 0.0,
+  "harbor_receipts_source": "Role C fallback runs (B receipts missing): synth/c-verify-jobs/bme-329-miccai-echotracker2-enhancing-myoc-C-oracle (reward 1.0, exception_info null, verify 46.79s/600s) and -C-nop (reward 0.0, exception_info null)",
+  "real_systems_verified": true,
+  "anonymity_clean": true,
+  "a_side_defects": [],
+  "advisories": [
+    "Agent code in the worker can read /tests/judge.py (SEED) and phantom.py at verify time; consider running the worker unprivileged or chmod 700 /tests.",
+    "Hidden SEED 317456 equals Role A dev seeds (held-out batches show similar 16-29% headroom, low impact).",
+    "task.toml memory_mb=4096 vs contract 3 GiB (actual peak ~0.75 GiB); consider 3072."
+  ],
+  "notes": "Role A task is authentic, upstream-grounded at e6e6965, anonymous and contract-consistent (spot-checked regional strain, longitudinal function, tolerance, strain rate, physical checks, joint checks, coordinate mapping). Oracle headroom is at least 15.5% on all checks. Approval is blocked only by the missing Role B independent verification. Re-run Role B and C should then converge quickly."
+}

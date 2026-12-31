@@ -22,6 +22,7 @@ class RegimeSpec:
     # Somatic identity reads
     n_truncal_range: Tuple[int, int]
     n_branch_range: Tuple[int, int]
+    n_silent_range: Tuple[int, int]
     subclonal_prob: float
     mean_depth: float
     reg_depth_scale: float
@@ -37,8 +38,10 @@ class RegimeSpec:
     sigma_purity_obs: float
     # Dates
     p_tie_date: float
+    date_step_max: int
     offset_max: int
     day_jitter_sd: float
+    p_day_outlier: float
     p_day_nan: float
     # Accession tags
     p_tag_keep: float
@@ -73,220 +76,232 @@ class RegimeSpec:
 
 
 REGIMES: List[RegimeSpec] = [
+    # 1. Nominal balanced multi-region tumor cohort
     RegimeSpec(
         name="R01_nominal_balanced",
-        n_truncal_range=(3, 5), n_branch_range=(4, 6), subclonal_prob=0.25,
-        mean_depth=36.0, reg_depth_scale=0.85, p_locus_drop=0.08,
-        eps_base=0.008, eps_batch_sd=0.35, eps_locus_sd=0.35, kappa_bb=90.0,
-        f_mean=0.48, f_block_sd=0.55, f_sec_sd=0.18, sigma_purity_obs=0.040,
-        p_tie_date=0.25, offset_max=5, day_jitter_sd=1.8, p_day_nan=0.12,
-        p_tag_keep=0.52, p_tag_confuse=0.09, p_tag_swap=0.03,
-        alpha_mean=7.15, sigma_alpha_block=0.75, sigma_alpha_sec=0.45,
-        beta_mean=-0.65, sigma_beta_block=0.35, sigma_beta_sec=0.15,
-        sigma_dosage=0.36, sigma_dosage_sec=0.07,
-        sigma_cal_gain=0.65, sigma_cal_slope=0.30, sigma_cal_probe=0.30,
-        abrupt_cal_prob=0.10, abrupt_cal_mag=1.1,
-        sigma_ladder=0.22, sigma_ref=0.18,
-        sigma_rec_true=0.45, sigma_rec_obs=0.16, sigma_eta_target=0.18,
-        sigma_bulk=0.48, p_chart_no_bulk=0.10, p_bulk_nan=0.15,
-        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.6,
-    ),
-    RegimeSpec(
-        name="R02_tag_loss_and_confusion",
-        n_truncal_range=(3, 5), n_branch_range=(4, 6), subclonal_prob=0.25,
-        mean_depth=34.0, reg_depth_scale=0.85, p_locus_drop=0.10,
-        eps_base=0.009, eps_batch_sd=0.40, eps_locus_sd=0.35, kappa_bb=85.0,
-        f_mean=0.46, f_block_sd=0.55, f_sec_sd=0.18, sigma_purity_obs=0.042,
-        p_tie_date=0.30, offset_max=6, day_jitter_sd=2.0, p_day_nan=0.18,
-        p_tag_keep=0.22, p_tag_confuse=0.26, p_tag_swap=0.12,
-        alpha_mean=7.15, sigma_alpha_block=0.75, sigma_alpha_sec=0.45,
-        beta_mean=-0.65, sigma_beta_block=0.35, sigma_beta_sec=0.15,
-        sigma_dosage=0.42, sigma_dosage_sec=0.07,
-        sigma_cal_gain=0.65, sigma_cal_slope=0.30, sigma_cal_probe=0.30,
-        abrupt_cal_prob=0.10, abrupt_cal_mag=1.1,
-        sigma_ladder=0.22, sigma_ref=0.18,
-        sigma_rec_true=0.45, sigma_rec_obs=0.16, sigma_eta_target=0.18,
-        sigma_bulk=0.48, p_chart_no_bulk=0.10, p_bulk_nan=0.15,
-        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.7,
-    ),
-    RegimeSpec(
-        name="R03_date_offsets_and_ties",
-        n_truncal_range=(3, 5), n_branch_range=(4, 6), subclonal_prob=0.28,
-        mean_depth=30.0, reg_depth_scale=0.80, p_locus_drop=0.12,
-        eps_base=0.009, eps_batch_sd=0.35, eps_locus_sd=0.35, kappa_bb=85.0,
-        f_mean=0.46, f_block_sd=0.55, f_sec_sd=0.18, sigma_purity_obs=0.042,
-        p_tie_date=0.55, offset_max=25, day_jitter_sd=1.6, p_day_nan=0.32,
-        p_tag_keep=0.40, p_tag_confuse=0.14, p_tag_swap=0.05,
-        alpha_mean=7.15, sigma_alpha_block=0.75, sigma_alpha_sec=0.45,
-        beta_mean=-0.65, sigma_beta_block=0.35, sigma_beta_sec=0.15,
-        sigma_dosage=0.38, sigma_dosage_sec=0.07,
-        sigma_cal_gain=0.70, sigma_cal_slope=0.30, sigma_cal_probe=0.30,
-        abrupt_cal_prob=0.12, abrupt_cal_mag=1.1,
-        sigma_ladder=0.23, sigma_ref=0.18,
-        sigma_rec_true=0.45, sigma_rec_obs=0.16, sigma_eta_target=0.18,
-        sigma_bulk=0.48, p_chart_no_bulk=0.12, p_bulk_nan=0.18,
-        call_probs=(0.27, 0.15, 0.43, 0.15), distractor_rate=0.6,
-    ),
-    RegimeSpec(
-        name="R04_shared_clone_low_depth",
-        n_truncal_range=(6, 8), n_branch_range=(3, 5), subclonal_prob=0.35,
-        mean_depth=16.0, reg_depth_scale=0.65, p_locus_drop=0.22,
-        eps_base=0.010, eps_batch_sd=0.40, eps_locus_sd=0.40, kappa_bb=70.0,
-        f_mean=0.45, f_block_sd=0.60, f_sec_sd=0.18, sigma_purity_obs=0.045,
-        p_tie_date=0.30, offset_max=8, day_jitter_sd=2.2, p_day_nan=0.15,
-        p_tag_keep=0.42, p_tag_confuse=0.12, p_tag_swap=0.04,
-        alpha_mean=7.15, sigma_alpha_block=0.75, sigma_alpha_sec=0.42,
-        beta_mean=-0.70, sigma_beta_block=0.38, sigma_beta_sec=0.15,
-        sigma_dosage=0.45, sigma_dosage_sec=0.07,
-        sigma_cal_gain=0.65, sigma_cal_slope=0.30, sigma_cal_probe=0.30,
-        abrupt_cal_prob=0.10, abrupt_cal_mag=1.1,
-        sigma_ladder=0.22, sigma_ref=0.18,
-        sigma_rec_true=0.45, sigma_rec_obs=0.16, sigma_eta_target=0.18,
-        sigma_bulk=0.48, p_chart_no_bulk=0.10, p_bulk_nan=0.15,
-        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.6,
-    ),
-    RegimeSpec(
-        name="R05_batch_correlated_seq_errors",
-        n_truncal_range=(3, 5), n_branch_range=(4, 6), subclonal_prob=0.25,
-        mean_depth=34.0, reg_depth_scale=0.80, p_locus_drop=0.10,
-        eps_base=0.022, eps_batch_sd=0.75, eps_locus_sd=0.75, kappa_bb=50.0,
-        f_mean=0.44, f_block_sd=0.55, f_sec_sd=0.18, sigma_purity_obs=0.042,
-        p_tie_date=0.28, offset_max=7, day_jitter_sd=2.0, p_day_nan=0.15,
-        p_tag_keep=0.42, p_tag_confuse=0.14, p_tag_swap=0.05,
-        alpha_mean=7.15, sigma_alpha_block=0.75, sigma_alpha_sec=0.45,
-        beta_mean=-0.65, sigma_beta_block=0.35, sigma_beta_sec=0.15,
-        sigma_dosage=0.38, sigma_dosage_sec=0.07,
-        sigma_cal_gain=0.65, sigma_cal_slope=0.30, sigma_cal_probe=0.30,
-        abrupt_cal_prob=0.10, abrupt_cal_mag=1.1,
-        sigma_ladder=0.23, sigma_ref=0.18,
-        sigma_rec_true=0.45, sigma_rec_obs=0.16, sigma_eta_target=0.18,
-        sigma_bulk=0.48, p_chart_no_bulk=0.10, p_bulk_nan=0.15,
-        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.6,
-    ),
-    RegimeSpec(
-        name="R06_strong_ladder_cal_drift",
-        n_truncal_range=(3, 5), n_branch_range=(4, 6), subclonal_prob=0.25,
-        mean_depth=35.0, reg_depth_scale=0.85, p_locus_drop=0.08,
-        eps_base=0.008, eps_batch_sd=0.35, eps_locus_sd=0.35, kappa_bb=90.0,
-        f_mean=0.48, f_block_sd=0.55, f_sec_sd=0.18, sigma_purity_obs=0.040,
-        p_tie_date=0.25, offset_max=5, day_jitter_sd=1.8, p_day_nan=0.12,
-        p_tag_keep=0.50, p_tag_confuse=0.10, p_tag_swap=0.03,
-        alpha_mean=7.15, sigma_alpha_block=0.75, sigma_alpha_sec=0.45,
-        beta_mean=-0.70, sigma_beta_block=0.35, sigma_beta_sec=0.15,
-        sigma_dosage=0.36, sigma_dosage_sec=0.07,
-        sigma_cal_gain=1.35, sigma_cal_slope=0.75, sigma_cal_probe=0.70,
-        abrupt_cal_prob=0.35, abrupt_cal_mag=1.8,
-        sigma_ladder=0.24, sigma_ref=0.20,
-        sigma_rec_true=0.48, sigma_rec_obs=0.16, sigma_eta_target=0.18,
-        sigma_bulk=0.50, p_chart_no_bulk=0.20, p_bulk_nan=0.25,
-        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.6,
-    ),
-    RegimeSpec(
-        name="R07_noisy_ref_and_dosage_heavy",
-        n_truncal_range=(4, 6), n_branch_range=(4, 6), subclonal_prob=0.28,
-        mean_depth=30.0, reg_depth_scale=0.80, p_locus_drop=0.10,
-        eps_base=0.009, eps_batch_sd=0.35, eps_locus_sd=0.35, kappa_bb=85.0,
-        f_mean=0.47, f_block_sd=0.55, f_sec_sd=0.18, sigma_purity_obs=0.042,
-        p_tie_date=0.28, offset_max=6, day_jitter_sd=1.8, p_day_nan=0.15,
-        p_tag_keep=0.44, p_tag_confuse=0.12, p_tag_swap=0.04,
-        alpha_mean=7.15, sigma_alpha_block=0.75, sigma_alpha_sec=0.42,
-        beta_mean=-0.65, sigma_beta_block=0.35, sigma_beta_sec=0.15,
-        sigma_dosage=0.60, sigma_dosage_sec=0.08,
-        sigma_cal_gain=0.85, sigma_cal_slope=0.35, sigma_cal_probe=0.35,
-        abrupt_cal_prob=0.15, abrupt_cal_mag=1.2,
-        sigma_ladder=0.24, sigma_ref=0.34,
-        sigma_rec_true=0.45, sigma_rec_obs=0.18, sigma_eta_target=0.18,
-        sigma_bulk=0.48, p_chart_no_bulk=0.25, p_bulk_nan=0.25,
-        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.6,
-    ),
-    RegimeSpec(
-        name="R08_bulk_absent_all_nan",
-        n_truncal_range=(3, 5), n_branch_range=(4, 6), subclonal_prob=0.25,
-        mean_depth=35.0, reg_depth_scale=0.85, p_locus_drop=0.08,
-        eps_base=0.008, eps_batch_sd=0.35, eps_locus_sd=0.35, kappa_bb=90.0,
-        f_mean=0.48, f_block_sd=0.55, f_sec_sd=0.18, sigma_purity_obs=0.040,
-        p_tie_date=0.25, offset_max=5, day_jitter_sd=1.8, p_day_nan=0.12,
-        p_tag_keep=0.50, p_tag_confuse=0.10, p_tag_swap=0.03,
-        alpha_mean=7.15, sigma_alpha_block=0.75, sigma_alpha_sec=0.45,
-        beta_mean=-0.70, sigma_beta_block=0.35, sigma_beta_sec=0.15,
-        sigma_dosage=0.42, sigma_dosage_sec=0.07,
+        n_truncal_range=(5, 7), n_branch_range=(4, 5), n_silent_range=(1, 2), subclonal_prob=0.44,
+        mean_depth=14.2, reg_depth_scale=0.70, p_locus_drop=0.18,
+        eps_base=0.015, eps_batch_sd=0.45, eps_locus_sd=0.45, kappa_bb=50.0,
+        f_mean=0.40, f_block_sd=0.44, f_sec_sd=0.18, sigma_purity_obs=0.048,
+        p_tie_date=0.62, date_step_max=16, offset_max=10, day_jitter_sd=4.2, p_day_outlier=0.08, p_day_nan=0.38,
+        p_tag_keep=0.22, p_tag_confuse=0.11, p_tag_swap=0.05,
+        alpha_mean=7.30, sigma_alpha_block=0.60, sigma_alpha_sec=0.42,
+        beta_mean=-0.70, sigma_beta_block=0.30, sigma_beta_sec=0.18,
+        sigma_dosage=0.195, sigma_dosage_sec=0.16,
         sigma_cal_gain=0.80, sigma_cal_slope=0.35, sigma_cal_probe=0.35,
         abrupt_cal_prob=0.15, abrupt_cal_mag=1.3,
-        sigma_ladder=0.22, sigma_ref=0.20,
-        sigma_rec_true=0.50, sigma_rec_obs=0.18, sigma_eta_target=0.20,
-        sigma_bulk=0.50, p_chart_no_bulk=1.00, p_bulk_nan=1.00,
-        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.6,
+        sigma_ladder=0.26, sigma_ref=0.22,
+        sigma_rec_true=0.48, sigma_rec_obs=0.18, sigma_eta_target=0.20,
+        sigma_bulk=0.48, p_chart_no_bulk=0.12, p_bulk_nan=0.18,
+        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.7,
     ),
+    # 2. Severe accession alias loss & cross-block tag confusion
+    RegimeSpec(
+        name="R02_tag_loss_and_confusion",
+        n_truncal_range=(5, 7), n_branch_range=(4, 5), n_silent_range=(1, 2), subclonal_prob=0.44,
+        mean_depth=15.0, reg_depth_scale=0.72, p_locus_drop=0.17,
+        eps_base=0.015, eps_batch_sd=0.45, eps_locus_sd=0.45, kappa_bb=52.0,
+        f_mean=0.40, f_block_sd=0.46, f_sec_sd=0.18, sigma_purity_obs=0.048,
+        p_tie_date=0.60, date_step_max=18, offset_max=10, day_jitter_sd=4.0, p_day_outlier=0.08, p_day_nan=0.38,
+        p_tag_keep=0.14, p_tag_confuse=0.11, p_tag_swap=0.05,
+        alpha_mean=7.30, sigma_alpha_block=0.60, sigma_alpha_sec=0.42,
+        beta_mean=-0.70, sigma_beta_block=0.30, sigma_beta_sec=0.18,
+        sigma_dosage=0.205, sigma_dosage_sec=0.16,
+        sigma_cal_gain=0.80, sigma_cal_slope=0.35, sigma_cal_probe=0.35,
+        abrupt_cal_prob=0.15, abrupt_cal_mag=1.3,
+        sigma_ladder=0.26, sigma_ref=0.22,
+        sigma_rec_true=0.48, sigma_rec_obs=0.18, sigma_eta_target=0.20,
+        sigma_bulk=0.48, p_chart_no_bulk=0.12, p_bulk_nan=0.18,
+        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.7,
+    ),
+    # 3. Large shared administrative date offsets, tied dates, and missing dates
+    RegimeSpec(
+        name="R03_date_offsets_and_ties",
+        n_truncal_range=(5, 7), n_branch_range=(4, 5), n_silent_range=(1, 2), subclonal_prob=0.44,
+        mean_depth=14.5, reg_depth_scale=0.70, p_locus_drop=0.18,
+        eps_base=0.015, eps_batch_sd=0.45, eps_locus_sd=0.45, kappa_bb=50.0,
+        f_mean=0.40, f_block_sd=0.44, f_sec_sd=0.18, sigma_purity_obs=0.048,
+        p_tie_date=0.75, date_step_max=20, offset_max=30, day_jitter_sd=3.8, p_day_outlier=0.10, p_day_nan=0.48,
+        p_tag_keep=0.20, p_tag_confuse=0.11, p_tag_swap=0.05,
+        alpha_mean=7.30, sigma_alpha_block=0.60, sigma_alpha_sec=0.42,
+        beta_mean=-0.70, sigma_beta_block=0.30, sigma_beta_sec=0.18,
+        sigma_dosage=0.20, sigma_dosage_sec=0.16,
+        sigma_cal_gain=0.80, sigma_cal_slope=0.35, sigma_cal_probe=0.35,
+        abrupt_cal_prob=0.15, abrupt_cal_mag=1.3,
+        sigma_ladder=0.26, sigma_ref=0.22,
+        sigma_rec_true=0.48, sigma_rec_obs=0.18, sigma_eta_target=0.20,
+        sigma_bulk=0.48, p_chart_no_bulk=0.12, p_bulk_nan=0.20,
+        call_probs=(0.27, 0.15, 0.43, 0.15), distractor_rate=0.7,
+    ),
+    # 4. Shared truncal clone dominance + low sequencing depth + noisy register
+    RegimeSpec(
+        name="R04_shared_clone_low_depth",
+        n_truncal_range=(7, 8), n_branch_range=(3, 4), n_silent_range=(1, 2), subclonal_prob=0.48,
+        mean_depth=11.5, reg_depth_scale=0.58, p_locus_drop=0.24,
+        eps_base=0.015, eps_batch_sd=0.48, eps_locus_sd=0.48, kappa_bb=50.0,
+        f_mean=0.39, f_block_sd=0.48, f_sec_sd=0.18, sigma_purity_obs=0.048,
+        p_tie_date=0.58, date_step_max=18, offset_max=10, day_jitter_sd=4.0, p_day_outlier=0.08, p_day_nan=0.34,
+        p_tag_keep=0.23, p_tag_confuse=0.10, p_tag_swap=0.04,
+        alpha_mean=7.30, sigma_alpha_block=0.60, sigma_alpha_sec=0.40,
+        beta_mean=-0.72, sigma_beta_block=0.32, sigma_beta_sec=0.18,
+        sigma_dosage=0.225, sigma_dosage_sec=0.16,
+        sigma_cal_gain=0.80, sigma_cal_slope=0.35, sigma_cal_probe=0.35,
+        abrupt_cal_prob=0.15, abrupt_cal_mag=1.3,
+        sigma_ladder=0.26, sigma_ref=0.22,
+        sigma_rec_true=0.48, sigma_rec_obs=0.18, sigma_eta_target=0.20,
+        sigma_bulk=0.48, p_chart_no_bulk=0.12, p_bulk_nan=0.18,
+        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.7,
+    ),
+    # 5. Batch-correlated substitution errors (FFPE deamination artifacts)
+    RegimeSpec(
+        name="R05_batch_correlated_seq_errors",
+        n_truncal_range=(5, 7), n_branch_range=(4, 5), n_silent_range=(1, 2), subclonal_prob=0.44,
+        mean_depth=15.0, reg_depth_scale=0.70, p_locus_drop=0.18,
+        eps_base=0.028, eps_batch_sd=0.72, eps_locus_sd=0.72, kappa_bb=42.0,
+        f_mean=0.39, f_block_sd=0.44, f_sec_sd=0.18, sigma_purity_obs=0.048,
+        p_tie_date=0.60, date_step_max=17, offset_max=12, day_jitter_sd=4.0, p_day_outlier=0.08, p_day_nan=0.36,
+        p_tag_keep=0.21, p_tag_confuse=0.11, p_tag_swap=0.05,
+        alpha_mean=7.35, sigma_alpha_block=0.60, sigma_alpha_sec=0.42,
+        beta_mean=-0.70, sigma_beta_block=0.30, sigma_beta_sec=0.18,
+        sigma_dosage=0.205, sigma_dosage_sec=0.16,
+        sigma_cal_gain=0.80, sigma_cal_slope=0.35, sigma_cal_probe=0.35,
+        abrupt_cal_prob=0.15, abrupt_cal_mag=1.3,
+        sigma_ladder=0.26, sigma_ref=0.22,
+        sigma_rec_true=0.48, sigma_rec_obs=0.18, sigma_eta_target=0.20,
+        sigma_bulk=0.48, p_chart_no_bulk=0.12, p_bulk_nan=0.18,
+        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.7,
+    ),
+    # 6. Severe abrupt ladder calibration drift (gain + slope + probe effects)
+    RegimeSpec(
+        name="R06_strong_ladder_cal_drift",
+        n_truncal_range=(5, 7), n_branch_range=(4, 5), n_silent_range=(1, 2), subclonal_prob=0.44,
+        mean_depth=14.2, reg_depth_scale=0.70, p_locus_drop=0.18,
+        eps_base=0.015, eps_batch_sd=0.45, eps_locus_sd=0.45, kappa_bb=50.0,
+        f_mean=0.40, f_block_sd=0.44, f_sec_sd=0.18, sigma_purity_obs=0.048,
+        p_tie_date=0.62, date_step_max=16, offset_max=10, day_jitter_sd=4.2, p_day_outlier=0.08, p_day_nan=0.38,
+        p_tag_keep=0.22, p_tag_confuse=0.11, p_tag_swap=0.05,
+        alpha_mean=7.30, sigma_alpha_block=0.60, sigma_alpha_sec=0.42,
+        beta_mean=-0.75, sigma_beta_block=0.30, sigma_beta_sec=0.18,
+        sigma_dosage=0.195, sigma_dosage_sec=0.16,
+        sigma_cal_gain=1.55, sigma_cal_slope=0.80, sigma_cal_probe=0.75,
+        abrupt_cal_prob=0.40, abrupt_cal_mag=1.9,
+        sigma_ladder=0.26, sigma_ref=0.23,
+        sigma_rec_true=0.50, sigma_rec_obs=0.19, sigma_eta_target=0.20,
+        sigma_bulk=0.50, p_chart_no_bulk=0.22, p_bulk_nan=0.28,
+        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.7,
+    ),
+    # 7. Noisy external reference standards + heavy block control-locus dosage
+    RegimeSpec(
+        name="R07_noisy_ref_and_dosage_heavy",
+        n_truncal_range=(5, 7), n_branch_range=(4, 5), n_silent_range=(1, 2), subclonal_prob=0.44,
+        mean_depth=13.5, reg_depth_scale=0.68, p_locus_drop=0.20,
+        eps_base=0.015, eps_batch_sd=0.45, eps_locus_sd=0.45, kappa_bb=50.0,
+        f_mean=0.40, f_block_sd=0.44, f_sec_sd=0.18, sigma_purity_obs=0.048,
+        p_tie_date=0.64, date_step_max=16, offset_max=10, day_jitter_sd=4.2, p_day_outlier=0.08, p_day_nan=0.40,
+        p_tag_keep=0.19, p_tag_confuse=0.12, p_tag_swap=0.05,
+        alpha_mean=7.30, sigma_alpha_block=0.60, sigma_alpha_sec=0.40,
+        beta_mean=-0.70, sigma_beta_block=0.30, sigma_beta_sec=0.18,
+        sigma_dosage=0.26, sigma_dosage_sec=0.18,
+        sigma_cal_gain=0.95, sigma_cal_slope=0.40, sigma_cal_probe=0.40,
+        abrupt_cal_prob=0.20, abrupt_cal_mag=1.4,
+        sigma_ladder=0.27, sigma_ref=0.32,
+        sigma_rec_true=0.48, sigma_rec_obs=0.19, sigma_eta_target=0.20,
+        sigma_bulk=0.48, p_chart_no_bulk=0.20, p_bulk_nan=0.25,
+        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.7,
+    ),
+    # 8. Bulk completely absent (100% NaN across every chart)
+    RegimeSpec(
+        name="R08_bulk_absent_all_nan",
+        n_truncal_range=(5, 7), n_branch_range=(4, 5), n_silent_range=(1, 2), subclonal_prob=0.44,
+        mean_depth=14.2, reg_depth_scale=0.70, p_locus_drop=0.18,
+        eps_base=0.015, eps_batch_sd=0.45, eps_locus_sd=0.45, kappa_bb=50.0,
+        f_mean=0.40, f_block_sd=0.44, f_sec_sd=0.18, sigma_purity_obs=0.048,
+        p_tie_date=0.62, date_step_max=16, offset_max=10, day_jitter_sd=4.2, p_day_outlier=0.08, p_day_nan=0.38,
+        p_tag_keep=0.22, p_tag_confuse=0.11, p_tag_swap=0.05,
+        alpha_mean=7.30, sigma_alpha_block=0.60, sigma_alpha_sec=0.42,
+        beta_mean=-0.75, sigma_beta_block=0.30, sigma_beta_sec=0.18,
+        sigma_dosage=0.195, sigma_dosage_sec=0.16,
+        sigma_cal_gain=0.90, sigma_cal_slope=0.40, sigma_cal_probe=0.40,
+        abrupt_cal_prob=0.18, abrupt_cal_mag=1.4,
+        sigma_ladder=0.26, sigma_ref=0.22,
+        sigma_rec_true=0.52, sigma_rec_obs=0.19, sigma_eta_target=0.21,
+        sigma_bulk=0.50, p_chart_no_bulk=1.00, p_bulk_nan=1.00,
+        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.7,
+    ),
+    # 9. Steep FFPE fragmentation + large target recovery & sample variability
     RegimeSpec(
         name="R09_steep_ffpe_fragmentation",
-        n_truncal_range=(3, 5), n_branch_range=(4, 6), subclonal_prob=0.25,
-        mean_depth=34.0, reg_depth_scale=0.85, p_locus_drop=0.10,
-        eps_base=0.009, eps_batch_sd=0.35, eps_locus_sd=0.35, kappa_bb=85.0,
-        f_mean=0.48, f_block_sd=0.55, f_sec_sd=0.18, sigma_purity_obs=0.040,
-        p_tie_date=0.25, offset_max=6, day_jitter_sd=1.8, p_day_nan=0.12,
-        p_tag_keep=0.50, p_tag_confuse=0.10, p_tag_swap=0.03,
-        alpha_mean=7.25, sigma_alpha_block=0.75, sigma_alpha_sec=0.45,
-        beta_mean=-1.35, sigma_beta_block=0.45, sigma_beta_sec=0.20,
-        sigma_dosage=0.38, sigma_dosage_sec=0.07,
-        sigma_cal_gain=0.75, sigma_cal_slope=0.45, sigma_cal_probe=0.35,
-        abrupt_cal_prob=0.15, abrupt_cal_mag=1.3,
-        sigma_ladder=0.24, sigma_ref=0.20,
-        sigma_rec_true=0.75, sigma_rec_obs=0.22, sigma_eta_target=0.28,
-        sigma_bulk=0.45, p_chart_no_bulk=0.05, p_bulk_nan=0.10,
-        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.6,
+        n_truncal_range=(5, 7), n_branch_range=(4, 5), n_silent_range=(1, 2), subclonal_prob=0.44,
+        mean_depth=14.2, reg_depth_scale=0.70, p_locus_drop=0.18,
+        eps_base=0.015, eps_batch_sd=0.45, eps_locus_sd=0.45, kappa_bb=50.0,
+        f_mean=0.40, f_block_sd=0.44, f_sec_sd=0.18, sigma_purity_obs=0.048,
+        p_tie_date=0.62, date_step_max=16, offset_max=10, day_jitter_sd=4.2, p_day_outlier=0.08, p_day_nan=0.38,
+        p_tag_keep=0.22, p_tag_confuse=0.11, p_tag_swap=0.05,
+        alpha_mean=7.40, sigma_alpha_block=0.60, sigma_alpha_sec=0.42,
+        beta_mean=-1.40, sigma_beta_block=0.40, sigma_beta_sec=0.20,
+        sigma_dosage=0.195, sigma_dosage_sec=0.16,
+        sigma_cal_gain=0.85, sigma_cal_slope=0.50, sigma_cal_probe=0.40,
+        abrupt_cal_prob=0.18, abrupt_cal_mag=1.4,
+        sigma_ladder=0.27, sigma_ref=0.23,
+        sigma_rec_true=0.78, sigma_rec_obs=0.21, sigma_eta_target=0.25,
+        sigma_bulk=0.46, p_chart_no_bulk=0.05, p_bulk_nan=0.12,
+        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.7,
     ),
+    # 10. Low tumor purity + noisy cellularity estimates
     RegimeSpec(
         name="R10_low_purity_noisy_cellularity",
-        n_truncal_range=(4, 6), n_branch_range=(4, 6), subclonal_prob=0.22,
-        mean_depth=42.0, reg_depth_scale=0.85, p_locus_drop=0.08,
-        eps_base=0.008, eps_batch_sd=0.35, eps_locus_sd=0.35, kappa_bb=90.0,
-        f_mean=0.27, f_block_sd=0.50, f_sec_sd=0.14, sigma_purity_obs=0.060,
-        p_tie_date=0.25, offset_max=6, day_jitter_sd=1.8, p_day_nan=0.12,
-        p_tag_keep=0.48, p_tag_confuse=0.10, p_tag_swap=0.03,
-        alpha_mean=7.90, sigma_alpha_block=0.75, sigma_alpha_sec=0.42,
-        beta_mean=-0.65, sigma_beta_block=0.35, sigma_beta_sec=0.15,
-        sigma_dosage=0.40, sigma_dosage_sec=0.07,
-        sigma_cal_gain=0.70, sigma_cal_slope=0.30, sigma_cal_probe=0.30,
-        abrupt_cal_prob=0.12, abrupt_cal_mag=1.2,
-        sigma_ladder=0.22, sigma_ref=0.18,
-        sigma_rec_true=0.45, sigma_rec_obs=0.16, sigma_eta_target=0.18,
-        sigma_bulk=0.48, p_chart_no_bulk=0.10, p_bulk_nan=0.15,
-        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.6,
+        n_truncal_range=(5, 7), n_branch_range=(4, 5), n_silent_range=(1, 2), subclonal_prob=0.42,
+        mean_depth=21.0, reg_depth_scale=0.78, p_locus_drop=0.16,
+        eps_base=0.012, eps_batch_sd=0.42, eps_locus_sd=0.42, kappa_bb=55.0,
+        f_mean=0.27, f_block_sd=0.42, f_sec_sd=0.14, sigma_purity_obs=0.054,
+        p_tie_date=0.58, date_step_max=16, offset_max=10, day_jitter_sd=4.0, p_day_outlier=0.08, p_day_nan=0.36,
+        p_tag_keep=0.23, p_tag_confuse=0.10, p_tag_swap=0.04,
+        alpha_mean=7.85, sigma_alpha_block=0.60, sigma_alpha_sec=0.40,
+        beta_mean=-0.70, sigma_beta_block=0.30, sigma_beta_sec=0.18,
+        sigma_dosage=0.205, sigma_dosage_sec=0.16,
+        sigma_cal_gain=0.80, sigma_cal_slope=0.35, sigma_cal_probe=0.35,
+        abrupt_cal_prob=0.15, abrupt_cal_mag=1.3,
+        sigma_ladder=0.26, sigma_ref=0.22,
+        sigma_rec_true=0.48, sigma_rec_obs=0.18, sigma_eta_target=0.20,
+        sigma_bulk=0.48, p_chart_no_bulk=0.12, p_bulk_nan=0.18,
+        call_probs=(0.28, 0.14, 0.43, 0.15), distractor_rate=0.7,
     ),
+    # 11. Boundary-heavy clinical mix (high NEG & NA, heavy distractors)
     RegimeSpec(
         name="R11_boundary_heavy_neg_and_na",
-        n_truncal_range=(3, 5), n_branch_range=(4, 6), subclonal_prob=0.25,
-        mean_depth=35.0, reg_depth_scale=0.85, p_locus_drop=0.08,
-        eps_base=0.008, eps_batch_sd=0.35, eps_locus_sd=0.35, kappa_bb=90.0,
-        f_mean=0.46, f_block_sd=0.55, f_sec_sd=0.18, sigma_purity_obs=0.042,
-        p_tie_date=0.25, offset_max=6, day_jitter_sd=1.8, p_day_nan=0.12,
-        p_tag_keep=0.48, p_tag_confuse=0.10, p_tag_swap=0.03,
-        alpha_mean=6.95, sigma_alpha_block=0.65, sigma_alpha_sec=0.42,
-        beta_mean=-0.70, sigma_beta_block=0.35, sigma_beta_sec=0.15,
-        sigma_dosage=0.38, sigma_dosage_sec=0.07,
-        sigma_cal_gain=0.70, sigma_cal_slope=0.30, sigma_cal_probe=0.30,
-        abrupt_cal_prob=0.12, abrupt_cal_mag=1.2,
-        sigma_ladder=0.23, sigma_ref=0.18,
-        sigma_rec_true=0.45, sigma_rec_obs=0.16, sigma_eta_target=0.18,
-        sigma_bulk=0.48, p_chart_no_bulk=0.15, p_bulk_nan=0.18,
+        n_truncal_range=(5, 7), n_branch_range=(4, 5), n_silent_range=(1, 2), subclonal_prob=0.44,
+        mean_depth=14.2, reg_depth_scale=0.70, p_locus_drop=0.18,
+        eps_base=0.015, eps_batch_sd=0.45, eps_locus_sd=0.45, kappa_bb=50.0,
+        f_mean=0.40, f_block_sd=0.44, f_sec_sd=0.18, sigma_purity_obs=0.048,
+        p_tie_date=0.62, date_step_max=16, offset_max=10, day_jitter_sd=4.2, p_day_outlier=0.08, p_day_nan=0.38,
+        p_tag_keep=0.22, p_tag_confuse=0.11, p_tag_swap=0.05,
+        alpha_mean=7.20, sigma_alpha_block=0.58, sigma_alpha_sec=0.38,
+        beta_mean=-0.72, sigma_beta_block=0.30, sigma_beta_sec=0.18,
+        sigma_dosage=0.195, sigma_dosage_sec=0.16,
+        sigma_cal_gain=0.80, sigma_cal_slope=0.35, sigma_cal_probe=0.35,
+        abrupt_cal_prob=0.15, abrupt_cal_mag=1.3,
+        sigma_ladder=0.26, sigma_ref=0.22,
+        sigma_rec_true=0.48, sigma_rec_obs=0.18, sigma_eta_target=0.20,
+        sigma_bulk=0.48, p_chart_no_bulk=0.15, p_bulk_nan=0.20,
         call_probs=(0.18, 0.12, 0.46, 0.24), distractor_rate=1.2,
     ),
+    # 12. Compound multi-modal stress
     RegimeSpec(
         name="R12_compound_multi_stress",
-        n_truncal_range=(4, 6), n_branch_range=(4, 6), subclonal_prob=0.30,
-        mean_depth=24.0, reg_depth_scale=0.75, p_locus_drop=0.14,
-        eps_base=0.014, eps_batch_sd=0.55, eps_locus_sd=0.50, kappa_bb=65.0,
-        f_mean=0.36, f_block_sd=0.55, f_sec_sd=0.16, sigma_purity_obs=0.050,
-        p_tie_date=0.35, offset_max=14, day_jitter_sd=2.2, p_day_nan=0.22,
-        p_tag_keep=0.34, p_tag_confuse=0.18, p_tag_swap=0.06,
-        alpha_mean=7.50, sigma_alpha_block=0.75, sigma_alpha_sec=0.45,
-        beta_mean=-0.85, sigma_beta_block=0.38, sigma_beta_sec=0.16,
-        sigma_dosage=0.46, sigma_dosage_sec=0.08,
-        sigma_cal_gain=1.00, sigma_cal_slope=0.50, sigma_cal_probe=0.45,
-        abrupt_cal_prob=0.20, abrupt_cal_mag=1.5,
-        sigma_ladder=0.24, sigma_ref=0.24,
-        sigma_rec_true=0.55, sigma_rec_obs=0.18, sigma_eta_target=0.20,
-        sigma_bulk=0.50, p_chart_no_bulk=0.30, p_bulk_nan=0.30,
+        n_truncal_range=(5, 7), n_branch_range=(4, 5), n_silent_range=(1, 2), subclonal_prob=0.45,
+        mean_depth=15.0, reg_depth_scale=0.68, p_locus_drop=0.19,
+        eps_base=0.018, eps_batch_sd=0.55, eps_locus_sd=0.55, kappa_bb=48.0,
+        f_mean=0.36, f_block_sd=0.44, f_sec_sd=0.17, sigma_purity_obs=0.050,
+        p_tie_date=0.62, date_step_max=16, offset_max=18, day_jitter_sd=4.2, p_day_outlier=0.09, p_day_nan=0.38,
+        p_tag_keep=0.19, p_tag_confuse=0.12, p_tag_swap=0.05,
+        alpha_mean=7.52, sigma_alpha_block=0.58, sigma_alpha_sec=0.42,
+        beta_mean=-0.88, sigma_beta_block=0.34, sigma_beta_sec=0.18,
+        sigma_dosage=0.21, sigma_dosage_sec=0.16,
+        sigma_cal_gain=1.10, sigma_cal_slope=0.55, sigma_cal_probe=0.50,
+        abrupt_cal_prob=0.25, abrupt_cal_mag=1.6,
+        sigma_ladder=0.27, sigma_ref=0.24,
+        sigma_rec_true=0.55, sigma_rec_obs=0.20, sigma_eta_target=0.22,
+        sigma_bulk=0.50, p_chart_no_bulk=0.28, p_bulk_nan=0.28,
         call_probs=(0.25, 0.14, 0.44, 0.17), distractor_rate=0.8,
     ),
 ]
@@ -340,9 +355,11 @@ def generate_chart(
     Z = np.zeros((K, L), dtype=float)
     n_truncal = int(rng.integers(spec.n_truncal_range[0], spec.n_truncal_range[1] + 1))
     n_branch = int(rng.integers(spec.n_branch_range[0], spec.n_branch_range[1] + 1))
+    n_silent = int(rng.integers(spec.n_silent_range[0], spec.n_silent_range[1] + 1))
     n_truncal = min(n_truncal, L)
     n_branch = min(n_branch, L - n_truncal)
-    n_private = L - n_truncal - n_branch
+    n_silent = min(n_silent, L - n_truncal - n_branch)
+    n_private = L - n_truncal - n_branch - n_silent
 
     perm_blocks = rng.permutation(K)
     clades = [
@@ -351,29 +368,30 @@ def generate_chart(
         perm_blocks[:3],
         perm_blocks[2:],
         perm_blocks[1:4],
+        perm_blocks[:4],
     ]
     locus_idx = 0
     for _ in range(n_truncal):
-        base_ccf = rng.uniform(0.85, 1.0) if rng.random() > spec.subclonal_prob else rng.uniform(0.45, 0.85)
-        Z[:, locus_idx] = np.clip(base_ccf + rng.normal(0.0, 0.04, size=K), 0.1, 1.0)
+        base_ccf = rng.uniform(0.85, 1.0) if rng.random() > spec.subclonal_prob else rng.uniform(0.35, 0.85)
+        Z[:, locus_idx] = np.clip(base_ccf + rng.normal(0.0, 0.05, size=K), 0.1, 1.0)
         locus_idx += 1
     for _ in range(n_branch):
         clade = clades[int(rng.integers(0, len(clades)))]
-        ccf = rng.uniform(0.82, 1.0) if rng.random() > spec.subclonal_prob else rng.uniform(0.38, 0.82)
+        ccf = rng.uniform(0.75, 1.0) if rng.random() > spec.subclonal_prob else rng.uniform(0.30, 0.75)
         for s in clade:
-            Z[s, locus_idx] = float(np.clip(ccf + rng.normal(0.0, 0.05), 0.15, 1.0))
+            Z[s, locus_idx] = float(np.clip(ccf + rng.normal(0.0, 0.06), 0.15, 1.0))
         locus_idx += 1
     for idx in range(n_private):
         s = int(perm_blocks[idx % K])
-        ccf = rng.uniform(0.80, 1.0) if rng.random() > spec.subclonal_prob else rng.uniform(0.40, 0.80)
+        ccf = rng.uniform(0.70, 1.0) if rng.random() > spec.subclonal_prob else rng.uniform(0.30, 0.70)
         Z[s, locus_idx] = float(ccf)
         locus_idx += 1
     Z = Z[:, rng.permutation(L)]
 
-    locus_eff = np.exp(rng.normal(0.0, 0.25, size=L))
+    locus_eff = np.exp(rng.normal(0.0, 0.30, size=L))
     u_batch = rng.normal(0.0, spec.eps_batch_sd, size=T)
     v_batch_locus = rng.normal(0.0, spec.eps_locus_sd, size=(T, L))
-    eps_mat = np.clip(spec.eps_base * np.exp(u_batch[:, None] + v_batch_locus), 1e-4, 0.14)
+    eps_mat = np.clip(spec.eps_base * np.exp(u_batch[:, None] + v_batch_locus), 1e-4, 0.15)
 
     depth = np.zeros((T, K, L), dtype=int)
     alt = np.zeros((T, K, L), dtype=int)
@@ -381,7 +399,7 @@ def generate_chart(
         d_scale = spec.reg_depth_scale if t == 0 else 1.0
         for i in range(K):
             s = s_of(t, i)
-            aliq_eff = float(np.exp(rng.normal(0.0, 0.22)))
+            aliq_eff = float(np.exp(rng.normal(0.0, 0.25)))
             lam = np.maximum(1.0, spec.mean_depth * d_scale * aliq_eff * locus_eff)
             d_row = rng.poisson(lam)
             drop_mask = rng.random(L) < spec.p_locus_drop
@@ -400,7 +418,7 @@ def generate_chart(
         if s > 0 and rng.random() < spec.p_tie_date:
             d_block[s] = d_block[s - 1]
         else:
-            cur_d += int(rng.integers(6, 55))
+            cur_d += int(rng.integers(3, max(4, spec.date_step_max)))
             d_block[s] = cur_d
     d_block = d_block[rng.permutation(K)]
 
@@ -413,8 +431,8 @@ def generate_chart(
             else:
                 s = int(owner[b, i])
                 jitter = int(np.round(rng.normal(0.0, spec.day_jitter_sd)))
-                if rng.random() < 0.04:
-                    jitter += int(rng.integers(-15, 16))
+                if rng.random() < spec.p_day_outlier:
+                    jitter += int(rng.integers(-20, 21))
                 days_notes.append(int(d_block[s] + offset + jitter))
 
     tags_notes: List[List[str]] = [[f"acc_{s}_{f}" for f in range(3)] for s in range(K)]

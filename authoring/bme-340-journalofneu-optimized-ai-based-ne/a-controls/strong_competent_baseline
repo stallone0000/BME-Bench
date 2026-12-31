@@ -1,0 +1,81 @@
+#!/bin/bash
+set -eu
+cat >> prepare_nsddata.py <<'PY'
+
+def estimate(data, train_betas):
+    # Double gamma shape library with continuous regularized interpolation.
+    t = np.arange(30)
+    def g(p,a):
+        return (t/p)**a*np.exp(a*(1-t/p))
+    bank = [g(p,a)-b*g(q,12) for p in np.linspace(3,8,11)
+            for a in (4,6,8) for q in (12,16,20) for b in (.08,.32)]
+    _,sig,v = np.linalg.svd(bank,full_matrices=False)
+    basis = v[:10].T
+    precision = 1/(.35*sig[:10]/np.sqrt(len(bank)))**2
+    R,T,V = data['bold'].shape
+    P = data['parcel'].max()+1
+    S = data['event'].max()+1
+    h = np.zeros((R,P,30))
+    poly = np.vander(np.linspace(-1,1,T),3)
+    blocks = []
+    for r,ids in enumerate(data['event']):
+        lag = np.arange(T)[:,None]-data['onset'][r]
+        D = basis[lag.clip(0,29)]*((lag>=0)&(lag<30))[:,:,None]
+        D = D.transpose(2,0,1).copy()
+        known = ids<0
+        ref = D[:,:,known]@data['anchor'][-ids[known]-1]
+        X = D[:,:,np.argsort(ids)[-S:]]
+        blocks.append((X,ref))
+    return h,(blocks,poly,precision,basis)
+PY
+cat >> regression_nn.py <<'PY'
+
+def recover(data, train_betas, response, state):
+    blocks,poly,precision,basis = state
+    R,T,V = data['bold'].shape
+    S = data['event'].max()+1
+    beta = np.zeros((S,V))
+    eye = np.eye(S)
+    for p in range(response.shape[1]):
+        col = data['parcel']==p
+        Y = data['bold'][:,:,col]
+        w = np.ones((R,T))
+        Z = [poly]*R
+        # Joint repeats, robust frame weights and empirical spatial shrinkage.
+        d,v = np.linalg.eigh(np.cov(train_betas[:,col].T))
+        d = np.maximum(d-.003,.008)
+        for it in range(7):
+            gram = np.zeros((S,S))
+            rhs = np.zeros((S,col.sum()))
+            preds = []
+            for r,(X,F) in enumerate(blocks):
+                y = Y[r]
+                sw = np.sqrt(w[r])
+                Q = np.linalg.qr(Z[r]*sw[:,None])[0]
+                def proj(a):
+                    b = sw[:,None]*a
+                    return b-Q@(Q.T@b)
+                H = F[:,:,col]+X@beta[:,col]
+                G = proj(H.transpose(1,0,2).reshape(T,-1))
+                G = G.reshape(T,len(precision),-1).transpose(1,0,2).reshape(len(precision),-1)
+                coef = np.linalg.solve(G@G.T+np.diag(precision*(3 if it==0 else .45)),G@proj(y).ravel())
+                response[r,p] = basis@coef
+                A = np.einsum('i,ijk->jk',coef,X)
+                B = np.einsum('i,ijk->jk',coef,F[:,:,col])
+                gram += proj(A).T@proj(A)
+                rhs += proj(A).T@proj(y-B)
+                preds.append((A,B))
+            s,u = np.linalg.eigh(gram)
+            beta[:,col] = u@((u.T@rhs@v)/(s[:,None]+.48/d))@v.T
+            for r,(A,B) in enumerate(preds):
+                err = Y[r]-A@beta[:,col]-B
+                err -= poly@np.linalg.lstsq(poly,err,rcond=None)[0]
+                scale = np.linalg.norm(err,axis=1)
+                w[r] = np.minimum(1,1.65*np.median(scale)/np.maximum(scale,1e-9))**2
+                if it>=1:
+                    # Estimate latent physiological factors on current residuals.
+                    _,s,vt = np.linalg.svd(err*np.sqrt(w[r])[:,None],full_matrices=False)
+                    k = min(5,np.count_nonzero(s>2*np.median(s)))
+                    Z[r] = np.column_stack([poly,err@vt[:k].T])
+    return beta
+PY

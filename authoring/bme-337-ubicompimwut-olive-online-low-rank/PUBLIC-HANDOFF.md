@@ -1,0 +1,26 @@
+# Public handoff
+
+Verified 18 public files. All 24 task files are plain text. Manual review and case-insensitive scan found zero provenance or anonymity leaks in the file contents or internal names. No source attribution strings, venue identifiers, external repository links, host accounts, shared paths, mirrors, archives, symlinks or prefetched material are exposed. The prescribed task-directory slug is external to the workspace. No GPU or compose file. The public smoke contains one two-call format check.
+
+SHA-256 relative to the task root
+
+```text
+e3f870329143e2cad8a0117d51ad80d695ad7e778cd113b19e3d9825fcc93c17  environment/CONTRACT.md
+e63d43799b1f405d33e922c8e4a06c75c00b5ff9221dd7806fed81cbb2cbf206  environment/Dockerfile
+668823fcbbe0cd98061a763516ef0e843e37aeb80fa449c1b7885dc28a47c978  environment/Makefile
+170dda6ca4d60925b42b3783d9dfd29f263b81ddee04cb6e859aee6c8d4ab62b  environment/config.hpp
+d6bdc91880580a036c1c47045d93b32e561c1700bf612ad07c6dc272603cc7cb  environment/history.cpp
+09aa0e8224fedb865f82d7d8a8dd1623d0be17c862ce94d7efbe27590fab9ecc  environment/matrix.hpp
+dcfd9c5cb37e116b0907ce86e59bfecda219b219e7e09c8ea420a2fd46ddf13b  environment/model.cpp
+b8489441e90d01edf0f79ceeff3d0f8fab349c745e13b944fa102cb17b733010  environment/model.hpp
+0e492e83ced053e2cf5290c52356939251ee08e11bffbf737be36c06297aaacf  environment/reward.cpp
+812209680e52ead57975d8eb0c3e92bf20f96f37b17fb9f9235ae1ac13164a84  environment/reward.hpp
+d4ffba42e80b01d17508e5cfbf240e1d02d8fa5d9ec5fe1d166453f57465a337  environment/run.cpp
+a4475d79f01cd0aaec3cefc55db28be98232833b57215b444541ba94a12c1b18  environment/sensor.cpp
+b3ecb97345bd088c6b448764ef1ffdae825cb0e71f1df8ca7fdd8a1906ea8335  environment/sensor.hpp
+ec88d518d1540932a983154cf12d4ef902b680fe1b53549914e5925924565ef0  environment/smoke.py
+10265435a39592f624148f9453a7ef73f3b582fef693522d0b7997dbd8694c56  environment/trainer.cpp
+fe5f6ddf1bd29d31dd95f1b3a8e97b72b8a2cdad4e5036389d176e8e541436b4  environment/trainer.hpp
+d3b0aa29663bf727dac7edc37ec476c36ee01431279ea883ff42fd814a99e690  instruction.md
+84a12c0e4ac032a49566d8d3e2b333f1b3657003bc77611a56151c26d64cd0ad  task.toml
+```

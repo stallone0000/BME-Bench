@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+for c in nop standalone_bypass strong_competent_baseline decoupled_or_static; do
+  ./run "$c" dev > verified/$c.out 2>&1
+  tail -n 8 verified/$c.out
+done

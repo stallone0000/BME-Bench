@@ -1,0 +1,101 @@
+#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/^class Projector/,$d' utils_builder.py
+cat >> utils_builder.py <<'PY'
+import numpy as np
+from scipy.ndimage import gaussian_filter1d
+from scipy.special import softmax
+
+T = np.arange(-320,480,4,dtype=float)
+MID = np.array([164,82,276,38,.26,.015])
+UNIT = np.array([32,15,34,32,.13,.079])
+
+
+def synchronize(data):
+    valid = np.isfinite(data[...,0])
+    signal = np.nan_to_num(data).astype(float)
+    # Central chest leads give a stable trigger even for rotated frontal axes.
+    chest = signal[:,:,4:].sum(2)
+    band = gaussian_filter1d(chest[:,:,67:94],1.3)
+    peak = np.argmax(band[:,:,4:-4],-1)+4
+    left,mid,right = [np.take_along_axis(band,peak[...,None]+i,-1) for i in (-1,0,1)]
+    delta = (peak[...,None]-13 + .5*(right-left)/np.maximum(2*mid-left-right,.001)).clip(-9,9)
+    ix = np.arange(200) + delta
+    lo = np.floor(ix).astype(int)
+    fract = (ix-lo)[:,:,None,:]
+    def pick(k):
+        return np.take_along_axis(signal,(lo+k).clip(0,199)[:,:,None,:],-1)
+    aligned = pick(0)*(1-fract)+pick(1)*fract
+    base1 = aligned[...,2:11].mean(-1,keepdims=True)
+    base2 = aligned[...,-15:-4].mean(-1,keepdims=True)
+    aligned -= base1 + (base2-base1)*(T+296)/736
+    # Robust location with a redescending weight across beats and leads.
+    def combine(d,m):
+        m = m[...,None]
+        mean = (d*m).sum(1)/m.sum(1).clip(1)
+        for scale in (.19,.09,.07):
+            w = m/(1+((d-mean[:,None])/scale)**2)
+            mean = (d*w).sum(1)/w.sum(1).clip(1e-6)
+        return mean
+    v = combine(aligned[:,:,5:].reshape(len(data),-1,200),valid[:,:,5:].reshape(len(data),-1))
+    limb = [combine(aligned[:,:,j],valid[:,:,j]) for j in (0,1)]
+    return v, np.stack(limb,1)
+
+
+def bumps(p):
+    pr,qs,rt,pv,qv,rv,sv,tv,st,tw,pw,b0,b1,b2,trigger = p.T[:,:,None]
+    u = T-trigger
+    def g(dt,w):
+        return np.exp(-.5*(dt/w)**2)
+    return (pv*g(u+pr,pw) + qv*g(u+.48*qs,.11*qs) + rv*g(u,.14*qs)
+            +sv*g(u-.52*qs,.13*qs) + tv*g(u-rt,tw)
+            +st*.25*(1+np.tanh((u-.88*qs)/9))*(1-np.tanh((u-169)/20))
+            + b0+b1*(T/400)+b2*(T/400)**2)
+
+
+def fit(v, limb):
+    # Find an initial duration from the two deflections flanking R.
+    smooth = gaussian_filter1d(v,1.7,axis=1)
+    q = 51 + smooth[:,51:75].argmin(1)
+    s = 86 + smooth[:,86:101].argmin(1)
+    qs = ((s-q)*4).clip(54,119)
+    pr = -T[21 + gaussian_filter1d(v,3.6,axis=1)[:,21:58].argmax(1)]
+    ti = 131 + np.abs(smooth[:,131:170]).argmax(1)
+    tv = smooth[np.arange(len(ti)),ti]
+    rt = np.where(abs(tv)<.08,276,T[ti])
+    p = np.broadcast_to([164,82,276,.11,-.21,1.,-.26,.25,0.,52,26,0.,0.,0.,0.],(len(v),15)).copy()
+    p[:,0],p[:,1],p[:,2],p[:,7] = pr,qs,rt,tv
+    # Regularized robust simultaneous baseline and morphology fit.
+    prior = np.array([164,82,276,.11,-.21,1.,-.26,.26,.015,51,26,0.,0.,0.,0.])
+    scales = np.array([36,18,36,.03,.06,.17,.07,.15,.09,5,3,.08,.035,.08,2])
+    step = 1e-4*scales
+    reg = np.diag((.021/scales)**2)
+    for it in range(7):
+        pred = bumps(p)
+        resid = v-pred
+        jac = np.stack([(bumps(p+h)-pred)/dh for h,dh in zip(np.diag(step),step)],1)
+        w = 1/(1+(resid/(.12 if it<2 else .048))**2)
+        j = jac*w[:,None,:]
+        grad = (j @ resid[...,None])[...,0] - (p-prior)@reg
+        change = np.linalg.solve(j @ jac.transpose(0,2,1)+reg,grad[...,None])[...,0]
+        p = prior + (p+change.clip(-scales,scales)-prior).clip(-2.7*scales,2.7*scales)
+    # Regress the frontal R vector in the presence of Q/S overlap.
+    u = (T[62:100]-p[:,14,None])/p[:,1,None]
+    design = np.stack([np.exp(-.5*((u-c)/s)**2) for c,s in [(0,.14),(-.48,.11),(.52,.13)]]+[np.ones_like(u),u],2)
+    a,b = (np.linalg.pinv(design) @ limb[:,:,62:100].transpose(0,2,1))[:,0,:].T
+    angle = np.degrees(np.arctan2((2*b-a)/np.sqrt(3),a))
+    physical = np.column_stack((p[:,:3],angle,p[:,7:9]))
+    return ((physical-MID)/UNIT).clip(-3,3)
+
+
+from scipy.spatial.distance import cdist
+
+class Projector(Alignment):
+    def forward(self,beats,reports):
+        x = fit(*synchronize(beats))
+        y = reports-np.nanmean(reports,axis=0)+x.mean(0)
+        d = np.nanmean((x[:,None]-y[None])**2,axis=2)
+        y = np.where(np.isfinite(y),y,x[d.argmin(0)])
+        return x,y.clip(-4,4)
+PY

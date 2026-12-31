@@ -1,0 +1,14 @@
+#!/bin/bash
+cat > /workspace/reconstruct.py <<'PY'
+import numpy as np
+
+def reconstruct(maps,mask,condition,sigma,kspace):
+    out = []
+    for c in (0,1):
+        k = kspace[...,condition==c].sum(-1)
+        axes = (1,2,3)
+        b = np.fft.ifftn(np.fft.ifftshift(k,axes=axes),axes=axes,norm='ortho')
+        x = (maps.conj()*np.fft.fftshift(b,axes=axes)).sum(0)
+        out.append(abs(x))
+    return np.stack(out), np.zeros((len(condition),10))
+PY

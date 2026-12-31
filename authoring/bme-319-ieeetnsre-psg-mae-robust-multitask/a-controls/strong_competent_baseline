@@ -1,4 +1,6 @@
 #!/bin/bash
+# First fully functioning joint estimator. One return variance for all
+# patches. Includes both witnesses, tracking, latent separation, budget.
 set -eu
 sed -i '/^    def encode(/,$d' model/PSG_Encoder.py
-cat /controls/strong.inc >> model/PSG_Encoder.py
+cat /controls/stationary.inc >>model/PSG_Encoder.py

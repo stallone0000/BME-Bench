@@ -1,0 +1,11 @@
+def align(x,gap,atlas):
+    # Initial spatial mapping from the paired grand average.
+    d = np.zeros((2,x.shape[1],8))
+    d[0,:200] = d[1,gap:] = atlas.mean(0)
+    mean = x.mean(0)
+    scale = np.linalg.lstsq(d.reshape(2,-1).T,mean.ravel(),rcond=None)[0]
+    ref = (scale@d.reshape(2,-1)).reshape(-1,8)
+    g = ref.T@ref
+    delta = np.linalg.solve(g+.018*np.trace(g)*np.eye(8),ref.T@(mean-ref))
+    z = atlas + atlas@delta
+    return z-z.mean(2,keepdims=True)

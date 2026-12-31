@@ -89,11 +89,13 @@ def transient(obs,var):
     """Marginalize over transient spectral imbalance and preserve focal changes."""
     n = len(obs)
     delta = .5*(obs[:,:,:3]-obs[:,:,3:])
-    v = .25*(var[:,:,:3]+var[:,:,3:])+.0012
+    v = .25*(var[:,:,:3]+var[:,:,3:])+.00015
     mid = np.arange(.09,.291,.01)
     levels = np.r_[0.,mid,-mid]
     dist = (delta[...,None]-levels)**2/v[...,None]
-    score = (-1.6*np.log1p(dist/2.2)).sum(2)
+    # Heavy tails prevent a single lateralized event from masquerading
+    # as a trial-wide equalizer shift when the other channels agree.
+    score = (-1.15*np.log1p(dist/.7)).sum(2)
     step = np.arange(11)
     events = np.array([(step>=a)&(step<b) for a in range(11)
                        for b in range(a+2,min(11,a+6)+1)],float)
@@ -108,6 +110,17 @@ def transient(obs,var):
     return mean[...,None]*np.r_[1.,1.,1.,-1.,-1.,-1.], unc[...,None]
 
 
+def contact_mask(eeg, pilot, power, noise):
+    """Require amplifier noise and a positive matched response to this contact."""
+    # An abrupt step leaks into both noise and pilot bins. A constant with
+    # one jump has at most one transition, even after float32 conversion.
+    varying = np.count_nonzero(eeg[..., 1:] != eeg[..., :-1], axis=-1) > 1
+    # Neighbour codes are orthogonal. Even at maximum bridging the expected
+    # own response is at least exp(-1) * (1 - .36) of the injected RMS.
+    own = np.sum(pilot * code, axis=-1) / 2.25
+    return varying & (own > .12) & (power > .1*noise) & (power < 3*noise)
+
+
 def estimate(eeg,maps):
     n,w,m,_ = eeg.shape
     spec = np.fft.rfft(eeg, axis=-1) * (np.sqrt(2)/200)
@@ -118,7 +131,7 @@ def estimate(eeg,maps):
     pilot = quad([31,37,43,49])
     power = np.mean(abs(spec[...,54:98])**2,-1)/2
     noise = max(np.median(power),1.e-5)
-    good = (power>.1*noise)&(power<3*noise)
+    good = contact_mask(eeg, pilot, power, noise)
     mix = transfer(pilot,good,noise)
     model = mix @ maps[:,None]
     pattern = 2.25*(mix @ code)
@@ -229,19 +242,22 @@ def prepare(eeg,maps,calibration):
     nearby = np.pad(amplitude,((0,0),(1,1),(0,0)))
     support = np.maximum(amplitude,.65*np.maximum(nearby[:,2:],nearby[:,:-2]))
     support = np.maximum(support,.42*np.roll(support,3,axis=-1))
-    stretch = np.clip(.27+4.3*support.reshape(len(s),-1),.32,1.8)
+    stretch = np.clip(.21+4.1*support.reshape(len(s),-1),.32,1.8)
     local = stretch[:,:,None]*cov*stretch[:,None,:] + eye*.00055
     center = stretch*mu
     alpha = np.linalg.solve(local+offset+eye*v[...,None],(obs-center)[...,None])
     selected = center + (local@alpha)[...,0]
     content = .22*content + .78*selected
     style = s + vs/scale[:,0] * (col.T@alpha)[...,0]
-    content += .045*np.minimum(content+.13,0.)
+    # Compensate attenuation in large suppressions. Apply smooth shrinkage
+    # near rest without a hard cutoff for weak or short motor responses.
+    content += .07*np.minimum(content+.13,0.)
+    content *= 1 - .5*np.exp(-(content/.14)**2)
     style = style.clip(-1.45,1.45)
     content = content.clip(-1.55,1.0)
     clean = np.broadcast_to(style[:,None],z.shape).copy()
     clean[:,3:14] += content.reshape(len(s),11,6)*np.exp(.5*style[:,None])
     # Partial phase lead for the downstream recurrent filter.
-    clean[:,1:] += .085*np.diff(clean,axis=1)
+    clean[:,1:] += .12*np.diff(clean,axis=1)
     logp = np.log(np.clip(1/(.007+var*.09),65,150))
     return np.clip(clean[:,None],-5,5), np.clip(style,-2,2),logp

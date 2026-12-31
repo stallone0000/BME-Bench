@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=${PWD##*/}
+t=$(realpath ../../tasks/"$id")
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --network none \
+ -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$PWD/validate.py:/validate.py:ro" -v "$PWD/PUBLIC-HANDOFF.md:/manifest:ro" "bmebench-a-$id:dev" \
+ bash -ec 'sed -n "/Dockerfile/d;s|  environment/|  |p" /manifest | sha256sum -c -
+ python3 smoke.py
+ PYTHONPATH=/workspace:/tests python3 /validate.py
+ /solution/solve.sh
+ python3 smoke.py'

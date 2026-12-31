@@ -147,8 +147,14 @@ class Controller:
                 clean -= np.outer(vec, vec) / (e + self.floor)
                 k, power, proposal = self.register(clean)
                 mass = max(np.trace(clean), self.floor * 16)
+        # A single coherent transient can fit the combined subspace
+        # without matching any calibrated mixture. Do not learn a new
+        # placement or gain from that transient.
+        coherent = np.sum(clean * clean) > 0.87 * mass**2
+        supported = not coherent or self.fit_quality >= 1.0
         if (
-            np.trace(clean) > 24 * self.floor
+            supported
+            and np.trace(clean) > 24 * self.floor
             and np.sum(self.resid[proposal] * clean) < 0.095 * mass
         ):
             self.shift = self.positions[k]
@@ -156,7 +162,7 @@ class Controller:
             # Isolated bursts should not set the prior for the next movement.
             self.anchor += (self.shift - self.anchor) * (1 - 0.84 * self.support)
             self.support = min(1.0, self.support + 0.1)
-            self.history = 0.50 * self.history + 0.50 * self.evidence
+            self.history = 0.65 * self.history + 0.35 * self.evidence
             self.confidence = min(1.0, self.confidence + 0.2)
         else:
             self.confidence *= 0.975
@@ -172,7 +178,8 @@ class Controller:
             self.loss += 0.06 * (np.clip(lost, 0, 0.04) - self.loss)
         # A pending slip is not evidence of electrode gain drift.
         if (
-            k == proposal
+            supported
+            and k == proposal
             and mass > 120 * self.floor
             and 0 < np.sum(r * clean) < 0.035 * mass
         ):
@@ -213,15 +220,19 @@ class Controller:
         self.evidence = np.clip(fit - fit.max(), -0.16, 0)
         score = (
             fit
-            + 0.50 * self.history
+            + 1.5 * self.history
             - 0.018 * penalty / (0.02 + np.sum(self.level**2) + np.sum(power, axis=1))
         )
         # Acquisition can begin anywhere on the bracelet. Once locked,
         # only adjacent physical positions are reachable in one tick.
         distance = abs(self.positions - self.shift)
-        score -= (0.008 + 0.026 * self.confidence) * distance
-        score -= 0.018 * self.support * (self.positions - self.anchor) ** 2
+        # A lack of recent signal increases uncertainty in placement.
+        # Repeated evidence can outweigh the prior even across a long gap.
+        recent = self.confidence**4
+        score -= (0.008 + 0.017 * recent) * distance
+        score -= 0.004 * self.support * (self.positions - self.anchor) ** 2
         proposal = score.argmax()
+        self.fit_quality = fit[proposal]
         k = proposal
         if self.support > 0.35:
             # A slip can span a quiet interval. Test the full hypothesis,

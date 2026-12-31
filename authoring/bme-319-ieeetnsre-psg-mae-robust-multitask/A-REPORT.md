@@ -1,78 +1,112 @@
-# Role A verification
+# Role A verification, Round 1
 
-## Scope and critical path
+The reference passed all 17 cases twice on each seed set. Across both pooled and worst-regime limits the observed margins ranged from 15.08% to 20.89%. The smallest margin was validation airflow. The runs cover 6,341 development and 6,394 validation airflow comparisons, with no reversals. The exact winner, the rate-compliant winner and the joint baseline each exceeded one or more quality limits in every regime.
 
-Passed the fit gate. This is the signal reconstruction branch of the five-lead system. No clinical performance claim is made. The source map and version differences are in PROVENANCE.md. The reconstruction target is the clean signal underlying the observed regions of complementary masks. The two banks have different interference even on the same epoch. The inverse problem requires preserving clinically interesting transients amid pickup of similar spectral content.
+## Scope
 
-The generator runs the upstream channel mask routine conditioned on both views seeing every channel at least twice. One shared encoder unfolds each 30 s input into ten patches. Its editable bottleneck emits five compressed coefficient streams. The parent process keeps clean labels and masks in memory, the prediction process receives observations, and the parent applies the two-axis upstream decoder patch by patch before remasking and fusion. The parent scores channel reconstruction with loss_recon_val and sim_loss and measures distortion of the upstream loss_cont per-negative hinges. The encoder prefix, decoder, mask, loss functions and package initializer have integrity checks. The worker has no standalone prediction interface. Only the editable encode path is changed by the solution. The projection smoke and solved smoke both returned Interface OK. A separate parity check in a-controls/parity.py verified complementary support, the mean of the exposed hinges against the upstream scalar reduction, and decoder order against direct patch synthesis.
+This revision keeps the signal reconstruction task and the original encoder entry point. The paper and release crosswalk in PROVENANCE.md still applies. I checked the local release at babb9652db490cdc2d6416e9dd84cb752776398b. The syntax trees of both decoder forward methods, both encoder building blocks, the mask routine without its decorator, loss_recon_val and sim_loss agree with the checkout. See round1/ground.py and upstream.log. The installed mask generator is used by smoke. The private generator implements the complementary sampling law with minimum coverage and a skewed switching case. The verifier calls the shared encoder, decodes, masks and fuses on the original 100 Hz clock. It scores the installed channel loss, the bankwise cosine and MSE loss and all 90 within-epoch contrastive hinges. The private parity test ran with the starter in the nop container.
 
-The original neural blocks are present for experimentation but unnecessary for this inverse problem. The task replaces training with fixed decoder weights and a deterministic estimator. No proprietary corpus, checkpoint or GPU is needed. The reference uses channel-dependent spectral weighting and alternates a joint signed rank-one impulse-response fit in the individual noise metrics with a shared time-varying gain estimate. The latter uses whitened residuals, pooling across currently connected leads and a banded curvature-penalty solve across the epoch. The fitted pickup is removed before projection. Excessively flexible cancellation erases real muscle and cortical detail. Insufficient tracking leaves false flow energy during suppression and perturbs the time alignment loss.
+The original paper motivates these signals, masked views and losses. The front end, fixed decoder, transmission constraints and synthetic cohorts are benchmark extensions. No patient data, pretrained weights, diagnostic labels or clinical performance claims are involved. The verifier runs in process and checks frozen files, encoder dispatch and relevant function identities. As in the contract it assumes compliant local code, and is not a security sandbox.
 
-An initial version with independent transfer paths was too easy. The full adaptive channelwise solver passed, with pooled errors 0.01051576, 0.05913952, 0.00340365, 0.09580879 and 0.08285177. The old run is retained under round0/. The final task models common-mode pickup through one bank response with signed lead gains, making shared system identification consequential. The oracle takes advantage of the common response. The earlier baseline was preserved unchanged and a second joint baseline added. A pilot with 96 epochs per regime had unstable worst contrast margins, so I increased coverage to 144. Local source comparisons confirmed that generate_masks, sim_loss, loss_recon_val and both decoder forward methods retain their upstream syntax trees apart from the standalone mask function decorator.
+## Structural changes
 
-## Physical coverage
+The old solution could regress each bank against its own monitor, then combine the two recovered traces. Now each bank has two different monitor paths. A third electrical source reaches every active input but is absent from both monitors. The source has a drifting envelope, random short surges and colored power overlapping respiration, cortical rhythms or muscle. Switching changes its signed coupling. It competes with genuine shared EEG and ocular activity. The two noise mechanisms follow different gain laws. No disturbance labels or quiet intervals are supplied.
 
-Each suite has 12 regimes of 144 independent epochs with fresh masks, paths, modulation, spectral content, event timing and monitor waveforms. The zero-based profiles in tests/phantom.py span waking with mild interference, light sleep with partial attenuation, spindle-rich sleep with suppressed flow and arousal, slow-wave sleep with colored noise, rapid eye activity with deep attenuation, narrowband pickup with low chin tone, slow sleep with fast modulation and suppressed flow, strong arousal with contact shift, waking with fast gain changes, light sleep with attenuated flow, high sensor noise with intermittent flow, and eye activity with partial attenuation. Epoch generation is independent within each regime. I calibrated on development seed 63190531 and pilot seeds 858301041 and 303819441. Both pilot draws passed with the smaller suite but had only 14.29% and 11.25% worst contrast headroom respectively at the limits then in effect. I increased sample size and allowed for this variation in setting the final contrast ceiling. After increasing to 144, a verification draw with seed 760401359 passed but had marginal worst headroom on chin (14.80%) and contrast (25.55%). It was folded into calibration and those two limits alone were adjusted to 0.00915 and 0.0424. The final holdout seed 912503819 was evaluated only after freezing the new contract. No final holdout tuning.
+Each epoch has 12,000 visible decoder positions. The transmitter allows 5,000 nonzero words per epoch and 570 per simultaneous patch pair, shared across both banks. Any invisible coefficients consume capacity too. Masking does not hide rate violations. The scorer records all five losses even for an over-budget answer. The full epoch remains available offline. There is no causal claim.
 
-## Oracle results
+The three lead-group errors compete for the same capacity. Quiet bank segments can lose cosine agreement when words concentrate on high-power bursts. Cross-patch energy shifts can move triplet hinges even at small waveform error. The strict ordering check rejects a single reversal or tie for an attenuated versus recovered breath. Both score ceilings use raw floating-point values. The resource checks include the harness.
 
-Headroom is 100 × (limit − error) / limit. Worst means the largest of the 12 regime errors independently on each axis. Values shown to eight decimal places are for reporting only.
+## Private reference
 
-| Lock | Neural | Chin | Flow | Shape | Contrast |
-|---|---:|---:|---:|---:|---:|
-| pool limit | 0.00569000 | 0.00512000 | 0.00440000 | 0.02870000 | 0.03060000 |
-| dev pool | 0.00465444 | 0.00424302 | 0.00360821 | 0.02365470 | 0.02487908 |
-| dev pool headroom | 18.20% | 17.13% | 18.00% | 17.58% | 18.70% |
-| fresh pool | 0.00455102 | 0.00423998 | 0.00359741 | 0.02325786 | 0.02466131 |
-| fresh pool headroom | 20.02% | 17.19% | 18.24% | 18.96% | 19.41% |
-| worst limit | 0.01012000 | 0.00915000 | 0.00813000 | 0.05000000 | 0.04240000 |
-| dev worst | 0.00802619 | 0.00732317 | 0.00660466 | 0.03996060 | 0.03410462 |
-| dev worst headroom | 20.69% | 19.97% | 18.76% | 20.08% | 19.56% |
-| fresh worst | 0.00774422 | 0.00741260 | 0.00661359 | 0.03998352 | 0.03343185 |
-| fresh worst headroom | 23.48% | 18.99% | 18.65% | 20.03% | 21.15% |
+The reference jointly fits the monitored paths and gain using channel-dependent spectral weighting and banded curvature regularization. Cross-spectra of simultaneously acquired leads initialize the ten signed return couplings. Alternating fits separate patch-specific return power from changes in the visible lead set, then refine the common waveform using estimated physiological uncertainty. The next monitored fit sees the updated residual. Whole-epoch filtering and energy normalization precede patch projection. Weighted coefficient selection enforces both payload bounds, reserving additional priority for flow detail. No generator parameters, labels, files or seeds enter the reference.
 
-| Run | Reward | Flow inversions / pairs | Seconds in grader | Peak bytes | Timeout multiple |
-|---|---:|---:|---:|---:|---:|
-| dev1 | 1.0 | 0 / 9753 | 49.024 | 1994764288 | 12.24× |
-| dev2 | 1.0 | 0 / 9753 | 47.001 | 1996337152 | 12.77× |
-| fresh1 | 1.0 | 0 / 9491 | 50.981 | 1990959104 | 11.77× |
-| fresh2 | 1.0 | 0 / 9491 | 48.351 | 1995104256 | 12.41× |
+## Replay and discrimination
 
-All four runs passed the finite tensor, shape, type, immutable file and zero-inversion requirements. Those are exact gates without percentage slack. Repeated runs matched on all reported regime values, pooled values, maxima and inversion counts. Time is elapsed time in main including synthesis, worker startup, inference and scoring, excluding initial grader imports. Peak is cgroup memory.peak. No GPU was exposed.
+The original job retained commands and verifier outputs. The exact installed edits were reconstructed in a-controls/r0_winner from the transcript. The replay instructions are there. The archived tests gave 1.0 with all 17 cases passing, including 7,308 qualifying pairs and no reversals. The replay matched every regime's numerical scores, pooled scores, maxima and pair counts from the job exactly. round1/check.py verifies equality. The archived task is untouched.
 
-## Controls
+Each row below ran through the same final Docker verifier on the default seeds. Quality failures count regimes exceeding at least one continuous limit, independent of rate and airflow. Rate failures count regimes with at least one packet or epoch overrun. The five scores are pooled. All these controls passed the integrity, tensor, replay and memory checks.
 
-All five ran through the same test.sh on the development seed. Each log ends with the numeric reward read from the verifier file.
+| Control | Reward | Quality failures /12 | Rate failures /12 | neural | chin | flow | shape | contrast | Reversals | Wall s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| r0_winner | 0.0 | 12 | 12 | 0.2619304 | 0.2586306 | 0.0754631 | 1.1545141 | 0.5178605 | 6 | 147.19 |
+| winner_budget | 0.0 | 12 | 0 | 0.2597112 | 0.2572515 | 0.0753112 | 1.1560602 | 0.5184987 | 6 | 159.55 |
+| strong_competent_baseline | 0.0 | 12 | 0 | 0.0187240 | 0.0153216 | 0.0037487 | 0.0837715 | 0.1076693 | 0 | 54.04 |
+| sequential_pca | 0.0 | 3 | 0 | 0.0127664 | 0.0112484 | 0.0033266 | 0.0582693 | 0.0582895 | 0 | 34.31 |
+| decoupled_or_static | 0.0 | 12 | 0 | 0.1934082 | 0.2966009 | 0.0534647 | 0.9710564 | 0.4408850 | 4 | 19.34 |
+| standalone_bypass | 0.0 | 12 | 12 | 2.3554441 | 2.3350739 | 2.3264834 | 4.2460512 | 1.8835766 | 1186 | 12.55 |
+| nop | 0.0 | 12 | 12 | 2.3554441 | 2.3350739 | 2.3264834 | 4.2460512 | 1.8835766 | 1186 | 10.57 |
+| dense | 0.0 | 0 | 12 | 0.0069034 | 0.0055262 | 0.0020920 | 0.0307062 | 0.0486761 | 0 | 43.67 |
 
-| Control | Neural | Chin | Flow | Shape | Contrast | Pooled misses | Regimes failing ≥2 axes | Flow reversals | Reward |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| nop | 2.63225719 | 2.64709893 | 2.64754205 | 4.43832638 | 2.83814738 | 5 | 12 | 1894 | 0.0 |
-| standalone_bypass | 2.63225719 | 2.64709893 | 2.64754205 | 4.43832638 | 2.83814738 | 5 | 12 | 1894 | 0.0 |
-| decoupled_or_static | 0.26156279 | 0.26353500 | 0.25525827 | 1.07899027 | 0.49295518 | 5 | 12 | 20 | 0.0 |
-| joint_svd | 0.00572041 | 0.00518028 | 0.00449954 | 0.02928836 | 0.02912016 | 4 | 0 | 0 | 0.0 |
-| strong_competent_baseline | 0.01051442 | 0.05866414 | 0.00340498 | 0.09543985 | 0.08249611 | 4 | 12 | 0 | 0.0 |
 
-The untouched starter simply projects the contaminated patch. The bypass installs a separate lagged least-squares and Wiener filter without changing the shared model, so its scored output equals the starter. The static control estimates a full signed twelve-tap path from observed samples on each lead and bank using ridge regression. The joint_svd control uses those lags, the reference spectral weights, six iterations of gain estimation with the same banded smoother, and a common path estimated via confidence-weighted SVD of normalized channel ridge fits with re-estimated signed gains. The strong_competent_baseline control knows the correct tap support and uses the reference spectral priors. It alternates generalized ridge regression with a smooth nonstationary gain per channel for six iterations, solving regularized banded systems through gaps. It handles the actual codec, masks and all scoring requirements. Its channel-specific gains have less evidence when the observed lead has little usable bandwidth.
+* r0_winner installs the recovered submission unchanged. winner_budget retains its waveform estimator and transmits the largest feasible coefficients by magnitude. This isolates its signal errors from rate rejection.
+* strong_competent_baseline is the first working joint Round 1 pilot. It fits both monitor paths, signed bank scalars and varying contact, estimates ten return loadings from simultaneous cross-spectra, alternates cancellation, denoises and obeys both packet limits. It treats return variance as stationary when pooling across switches. The private source is stationary.inc.
+* sequential_pca fits the full two-monitor model, then estimates the common mode locally using the principal direction in each patch's upper band, with frequency-weighted projection and the reference packer.
+* decoupled_or_static uses separate spectrally weighted 24-tap fits on each lead with both monitors and the same packer. standalone_bypass runs a standalone least-squares and Wiener filter and writes a real waveform file. The verifier ignores that file. nop retains the starter projection. dense runs the reference before word selection to isolate the physical gate.
 
-The adaptive channelwise solver violated at least three local ceilings in each of the twelve regimes. The extra joint SVD solver cleared the individual regime ceilings but failed four pooled axes. Its neural error in particular is close to the pooled cap. The results establish discrimination against the tested methods, not a guarantee against all possible agents.
+## Calibration and unseen validation
 
-| Strong control regime | Neural | Chin | Flow | Shape | Contrast | Misses |
-|---|---:|---:|---:|---:|---:|---:|
-| 0 | 0.00687512 | 0.06818736 | 0.00274277 | 0.09118599 | 0.07149950 | 3 |
-| 1 | 0.01320965 | 0.06141727 | 0.00497204 | 0.10652982 | 0.08155940 | 4 |
-| 2 | 0.00971524 | 0.06434435 | 0.00275962 | 0.09849213 | 0.10094601 | 3 |
-| 3 | 0.00783398 | 0.05182175 | 0.00197831 | 0.07796854 | 0.07071148 | 3 |
-| 4 | 0.01155233 | 0.07775688 | 0.00384237 | 0.11770627 | 0.11281615 | 4 |
-| 5 | 0.00919584 | 0.03705289 | 0.00191112 | 0.07014797 | 0.05590636 | 3 |
-| 6 | 0.01138247 | 0.06461018 | 0.00492131 | 0.10678074 | 0.10905474 | 4 |
-| 7 | 0.01251057 | 0.03961830 | 0.00285860 | 0.08650281 | 0.07018313 | 4 |
-| 8 | 0.00972554 | 0.05814368 | 0.00381912 | 0.09132105 | 0.06131234 | 3 |
-| 9 | 0.01019550 | 0.04819841 | 0.00195809 | 0.08506404 | 0.07925429 | 4 |
-| 10 | 0.01326304 | 0.06432690 | 0.00630227 | 0.11164799 | 0.08558550 | 4 |
-| 11 | 0.01071383 | 0.06849174 | 0.00279419 | 0.10193087 | 0.09112438 | 4 |
+The private generator extends the twelve acquisition and clinical profiles of the previous independent verifier. The 96-epoch pilots compared a stationary variance fit, patch variance correction and in-band refinement. The 240-epoch calibration used the development seeds and offsets 4201973 and 9187301. Preliminary logs against provisional limits are not gate trials. The two ceilings were centered near 19.5% margin.
 
-## Reproduction and audit
+The 240-epoch stress study is preserved under round1/stress240. The original serial oracle earned 1.0 on both development and held-out offset 206022622. Concurrent runs on the shared host increased repeat times to 203.557 and 186.947 seconds. I switched to two CPU workers sharing the container limits. Numerical results matched exactly for both cohorts. Under contention, those large batches still took 200.681 and 183.028 seconds. The recovered winner and its packet-limited variant both missed quality limits in all 12 regimes on that larger study. The unchanged oracle and quality limits were retained for the final 120-epoch workload, 1,440 independently synthesized epochs per run. That change trades some statistical precision for verification speed under load. All controls were rerun at the final size. The private serial ablations use the original estimator saved in a-controls/single.inc. The final workers execute NumPy and SciPy only, in acquisition order on return. VmHWM is the main process peak. Docker limits the entire container to 4 GiB.
 
-The private run helper builds the authorized development tag and runs CPU containers with removal, no network, a 3 GiB limit, two CPUs and all four thread variables set to 2. From this directory use ./run build, ./verify dev verified1, ./verify dev verified2, ./verify fresh blind1, ./verify fresh blind2, then ./verify with each control name. The fresh helper substitutes only the generator seed in a temporary grader. The repeat check and these tables are generated by report.py. The verified and blind oracle logs and named control logs preserve all per-regime scores.
+The final source manifest is round1/freeze.sha256. After freezing the task, a new seed offset of 368799949 was drawn for all twelve validation regimes. The runner copies the tests and changes only the seed literals, including the probe data. Repeat runs use clean containers. The combined gate compares every regime's numerical scores and counts exactly, excluding timing and memory. Headroom is 100 times one minus score divided by limit, applied separately to pooled scores and the maximum over regimes. Easier individual regimes can have more room under the shared worst-case limit.
 
-The public contract specifies bank order, tensor rows, sample and patch indexing, lag signs, epoch edges, flow ties, masked reductions, distances, thresholds and offline access. It contains no solution procedure. Only a one-epoch schema smoke is included. The handoff manifest lists public hashes. The verification here is direct Docker execution, without an independent blind agent trial.
+| Run | Reward | Cases | Reversals / pairs | Max patch | Max epoch | Peak MiB | Wall s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| dev | 1.0 | 17 | 0 / 6341 | 570 | 5000 | 782.31 | 52.674 |
+| repeat | 1.0 | 17 | 0 / 6341 | 570 | 5000 | 786.88 | 43.338 |
+| validation | 1.0 | 17 | 0 / 6394 | 570 | 5000 | 786.48 | 71.361 |
+| validation_repeat | 1.0 | 17 | 0 / 6394 | 570 | 5000 | 784.33 | 29.124 |
+
+Longest reference verifier wall time was 71.361 s. The inner process deadline allowed 7.99× that duration and the task deadline allowed 8.41×.
+
+| Scope | Metric | Limit | Dev | Dev margin | Validation | Validation margin |
+| --- | --- | --- | --- | --- | --- | --- |
+| pooled | neural | 0.0115 | 0.00923458 | 19.70% | 0.00931582 | 18.99% |
+| pooled | chin | 0.0118 | 0.00938023 | 20.51% | 0.00948994 | 19.58% |
+| pooled | flow | 0.00271 | 0.00219360 | 19.06% | 0.00219142 | 19.14% |
+| pooled | shape | 0.0535 | 0.04311231 | 19.42% | 0.04387258 | 18.00% |
+| pooled | contrast | 0.0618 | 0.04943847 | 20.00% | 0.05143838 | 16.77% |
+| max_regime | neural | 0.0148 | 0.01170913 | 20.88% | 0.01191012 | 19.53% |
+| max_regime | chin | 0.0148 | 0.01170853 | 20.89% | 0.01202284 | 18.76% |
+| max_regime | flow | 0.00497 | 0.00396612 | 20.20% | 0.00422048 | 15.08% |
+| max_regime | shape | 0.0664 | 0.05301517 | 20.16% | 0.05496746 | 17.22% |
+| max_regime | contrast | 0.089 | 0.07466036 | 16.11% | 0.07283197 | 18.17% |
+
+### Development regime details
+
+| Regime | neural | chin | flow | shape | contrast | Pairs |
+| --- | --- | --- | --- | --- | --- | --- |
+| R01 multistate_smooth_drift | 0.0078356 | 0.0080188 | 0.0019785 | 0.0365479 | 0.0470941 | 353 |
+| R02 high_pickup_asymmetric_banks | 0.0091878 | 0.0088066 | 0.0021834 | 0.0416808 | 0.0482884 | 428 |
+| R03 rapid_contact_steps | 0.0085919 | 0.0085188 | 0.0019517 | 0.0397078 | 0.0479059 | 498 |
+| R04 fast_drift_08hz_surge | 0.0106585 | 0.0090837 | 0.0027717 | 0.0493568 | 0.0504993 | 402 |
+| R05 colored_inband_neural_overlap | 0.0087192 | 0.0079741 | 0.0022900 | 0.0386696 | 0.0473935 | 238 |
+| R06 inband_chin_and_tones | 0.0079974 | 0.0098235 | 0.0014816 | 0.0403753 | 0.0465258 | 479 |
+| R07 negative_lag_multilobe_fir | 0.0085778 | 0.0088929 | 0.0019041 | 0.0385283 | 0.0437203 | 376 |
+| R08 ringing_fir_pulsatile_transients | 0.0076869 | 0.0095192 | 0.0016178 | 0.0367926 | 0.0403899 | 437 |
+| R09 apnea_hypopnea_lowfreq_pickup | 0.0107426 | 0.0090445 | 0.0039661 | 0.0530152 | 0.0746604 | 1251 |
+| R10 arousal_bursts_boundary_crossing | 0.0102608 | 0.0106591 | 0.0023110 | 0.0473935 | 0.0509417 | 769 |
+| R11 high_sensor_noise_ceiling | 0.0117091 | 0.0117085 | 0.0023560 | 0.0525851 | 0.0517327 | 518 |
+| R12 skewed_switching_correlated_witness | 0.0088475 | 0.0105129 | 0.0015115 | 0.0426948 | 0.0441097 | 592 |
+
+### Validation regime details
+
+| Regime | neural | chin | flow | shape | contrast | Pairs |
+| --- | --- | --- | --- | --- | --- | --- |
+| R01 multistate_smooth_drift | 0.0077507 | 0.0075897 | 0.0018700 | 0.0358114 | 0.0483459 | 453 |
+| R02 high_pickup_asymmetric_banks | 0.0090474 | 0.0089354 | 0.0021107 | 0.0419789 | 0.0534516 | 386 |
+| R03 rapid_contact_steps | 0.0089806 | 0.0092249 | 0.0019011 | 0.0413217 | 0.0532167 | 540 |
+| R04 fast_drift_08hz_surge | 0.0105281 | 0.0084259 | 0.0026769 | 0.0495091 | 0.0540887 | 378 |
+| R05 colored_inband_neural_overlap | 0.0090077 | 0.0084804 | 0.0021868 | 0.0399277 | 0.0459881 | 304 |
+| R06 inband_chin_and_tones | 0.0083235 | 0.0101710 | 0.0013552 | 0.0416562 | 0.0417086 | 292 |
+| R07 negative_lag_multilobe_fir | 0.0088012 | 0.0091679 | 0.0021450 | 0.0403281 | 0.0470664 | 343 |
+| R08 ringing_fir_pulsatile_transients | 0.0077784 | 0.0096524 | 0.0016875 | 0.0384651 | 0.0406532 | 414 |
+| R09 apnea_hypopnea_lowfreq_pickup | 0.0104276 | 0.0087501 | 0.0042205 | 0.0512146 | 0.0728320 | 1218 |
+| R10 arousal_bursts_boundary_crossing | 0.0100209 | 0.0106881 | 0.0022145 | 0.0461243 | 0.0544116 | 784 |
+| R11 high_sensor_noise_ceiling | 0.0119101 | 0.0120228 | 0.0023104 | 0.0549675 | 0.0573783 | 518 |
+| R12 skewed_switching_correlated_witness | 0.0092136 | 0.0107707 | 0.0016184 | 0.0451664 | 0.0481195 | 764 |
+
+## Reproduction and handoff
+
+From the task root build the environment with `docker build -t bmebench-a-bme-319-ieeetnsre-psg-mae-robust-multitask:r1 environment`. From the private authoring directory run `round1/run dev oracle`, `round1/run repeat oracle`, `round1/run validation oracle $(cat round1/validation_offset)` and the same command with validation_repeat. For each control use `round1/run NAME NAME`. The archived test command is `round1/run original r0_winner`. The runner uses disposable, network-disabled ARM64 containers, two CPUs and four numerical thread caps of two. Each run has time.log and verifier/{results.json,reward.txt}. Run `python3 -B round1/check.py` for the combined gate. Remove the task tag after verification. The historical B and C reports concern Round 0. Role B should independently verify Round 1, including the common source, the dual word count and the two quality locks. Public files are covered by PUBLIC-HANDOFF.md. Only the single-epoch interface smoke is public.

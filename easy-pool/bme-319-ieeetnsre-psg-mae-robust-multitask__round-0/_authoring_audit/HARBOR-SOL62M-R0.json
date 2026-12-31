@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-319-ieeetnsre-psg-mae-robust-multitask",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T12:41:51+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-319-ieeetnsre-psg-ma-r0-a1-1798720135/bme-319-ieeetnsre-psg-mae-robust__zVKpygo",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 68,
+      "verifier_summary": "784463406\n  },\n  \"pooled_headroom_pct\": {\n    \"neural\": 58.26,\n    \"chin\": 48.87,\n    \"flow\": 81.32,\n    \"shape\": 59.65,\n    \"contrast\": 35.22\n  },\n  \"max_regime\": {\n    \"neural\": 0.004533224661524097,\n    \"chin\": 0.004444223362952471,\n    \"flow\": 0.0011144569143652916,\n    \"shape\": 0.02061161119490862,\n    \"contrast\": 0.028359411284327507\n  },\n  \"max_regime_headroom_pct\": {\n    \"neural\": 55.21,\n    \"chin\": 51.43,\n    \"flow\": 86.29,\n    \"shape\": 58.78,\n    \"contrast\": 33.11\n  },\n  \"total_airflow_reversals\": 0,\n  \"total_airflow_pairs\": 7308,\n  \"peak_rss_mib\": 785.44,\n  \"elapsed_sec\": 131.378\n}\n",
+      "command_executions": 44,
+      "reasoning_output_tokens": 6360,
+      "solve_postmortem": "Total completed items: 5 agent messages, 22 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and inspect the encoder and decoder, then implement the repair and run the CPU interface check.\n[msg 2] The contract specifies that contact sensitivity multiplies the pickup after the bank’s response. I’ll fit those two effects jointly across each bank’s observed leads, then reassemble the full epoch before denoising and projecting into the decoder basis.\n[msg 3] The encoder passes the interface check. On locally generated signals, I found that a contact step estimated a few samples late can leave a large residual, so I added sample-level refinement and am checking its effect on waveform error and patch relationships.\n[msg 4] The final code passes `smoke.py`, and I confirmed that the encoder prefix is unchanged. I’m now checking the installed decoder on full-size synthetic batches, including airflow ordering and the shipped Shape and Contrast metrics.\n[msg 5] Repaired [PSG_Encoder.py](/workspace/model/PSG_Encoder.py:73) to estimate and subtract each bank’s pickup from its witness, then reassemble the five leads on the original sample clock and project them into the installed decoder’s basis.\n\n`python3 smoke.py` passed. Three locally generated 144-epoch batches met all five scoring limits and preserved airflow ordering in every qualifying pair. I also confirmed deterministic replay and byte-for-byte pr\n--- Key commands executed by winning solver ---\n  [exit=128] /bin/bash -lc 'ls -la; rg --files; cat CONTRACT.md; git status --short'\n  [exit=0] /bin/bash -lc \"find /workspace -maxdepth 3 -type f; cat model/PSG_Encoder.py model/PSG_Decoder.py smoke.py; python3 -c 'import numpy, scipy, torch; print(numpy.__version__, scipy._\n  [exit=0] /bin/bash -lc \"cat Dockerfile; ls -a /workspace/model; python3 -c 'import threadpoolctl; print(threadpoolctl.__version__)'\"\n  [exit=0] /bin/bash -lc \"date -u; python3 - <<'PY' import scipy from scipy import fft, interpolate print(hasattr(interpolate.BSpline,'design_matrix')) PY\"\n  [exit=1] /bin/bash -lc \"cp model/PSG_Encoder.py /tmp/psg_encoder_original.py python3 - <<'PY' from pathlib import Path path = Path('model/PSG_Encoder.py') prefix = path.read_bytes().split(b\n  [exit=0] /bin/bash -lc \"sed -i 's/noise\\\\[None, :\\\\] if np.ndim(noise) else noise/np.asarray(noise).reshape(5, 1)/; s/, uniform_filter1d//; /floor = np.broadcast_to/d; s/local_noise = floor\n  [exit=0] /bin/bash -lc \"cp model/_reconstruction.py /tmp/psg_v1.py sed 's/scale=.07/scale=.10/; s/if case==2 else .85/if case==2 else .65/; s/\\\\[1\\\\]) if len/\\\\[1\\\\]) if len/' /tmp/check_ps\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='/tmp/check_psg.py' s=open(p).read().split('B=int')[0] s+=\\\"\\\"\\\" from model._reconstruction import _denoise from scipy.fft import dct,idct errors=\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('model/_reconstruction.py') s=p.read_text().replace('from scipy.sparse import diags, hstack, csr_matrix','from scipy\n  [exit=0] /bin/bash -lc \"cp model/_reconstruction.py /tmp/psg_v2.py python3 - <<'PY' s=open('/tmp/psg_v2.py').read().replace('    return (data - pickup * gains[None, :, None]) * active[..., \n  [exit=0] /bin/bash -lc \"sed -e 's/KNOT_SPACING = 15/KNOT_SPACING = 12/' -e 's/evidence > 5.8/evidence > 4.75/' -e 's/np.abs(b - a) > 0.075/np.abs(b - a) > 0.065/' -e 's/0.5 \\\\* strength \\\\*\n  [exit=0] /bin/bash -lc \"cp /tmp/psg_v3.py model/_reconstruction.py python3 -",
+      "elapsed_sec": 775.95,
+      "job_name": "bme-sol-bme-319-ieeetnsre-psg-ma-r0-a1-1798720135",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

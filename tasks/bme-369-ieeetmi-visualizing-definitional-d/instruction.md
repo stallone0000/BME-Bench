@@ -1,0 +1,5 @@
+Restore end-systolic motion on a registered right-ventricular surface from six partially observed ultrasound tracking views. Directional strain depends on how the local anatomical frame is chosen. The lab uses a population analysis to compare those definitions. A reconstruction that hides focal motion or transfers probe drift into the tissue can change the lab’s maps even when the projection residual looks good.
+
+Work in `/workspace`. Replace the single-view recovery subfunction in `core/jointSpace.m`. You may use the supplied Python bridge or add numerical helpers. Keep the rest of the measurement pipeline intact. Return one physically admissible three-dimensional displacement field per subject. Your fields drive all three strain views and the population discrepancy readout.
+
+Read `CONTRACT.md` for the acquisition model, data layout, geometric checks and scoring. Run `python3 smoke.py` for an interface check only. The hidden evaluation is offline, CPU-only and deterministic. It includes both pooled and individual cohort limits. Use only the supplied observations and calibration arrays. This is a phantom experiment.

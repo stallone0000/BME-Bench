@@ -1,0 +1,370 @@
+Traceback (most recent call last):
+  File "/workspace/worker.py", line 23, in <module>
+    result = compute(dict(f))
+             ^^^^^^^^^^^^^^^^
+  File "/workspace/worker.py", line 10, in compute
+    field, bank = calibrate(scan)
+                  ^^^^^^^^^^^^^^^
+  File "/workspace/grogify.py", line 8, in calibrate
+    field = data.estimate()
+            ^^^^^^^^^^^^^^^
+  File "/workspace/datasets.py", line 29, in estimate
+    raise NotImplementedError
+NotImplementedError
+VERIFIER SUMMARY: pass=6/46 fail=40 reward=0.0 elapsed=0.19s peak_mem=525.7MiB
+0.0
+{
+  "counts": {
+    "total": 46,
+    "pass": 6,
+    "fail": 40
+  },
+  "reward": 0.0,
+  "elapsed_sec": 0.186,
+  "peak_memory_mib": {
+    "scanner": 525.73,
+    "worker": 0.0,
+    "total": 525.73
+  },
+  "scores": {},
+  "families": {
+    "integrity_and_boundary": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "independent_probe": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "worker_execution_and_limits": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4
+    },
+    "regime_Respiratory": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "regime_Reposition": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "regime_Susceptibility": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "regime_LateEcho": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "regime_Coupling": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "regime_Intermittent": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "pooled_slas": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_boundary",
+      "name": "hash_engine.py",
+      "passed": true,
+      "detail": "got=485b26567aeb exp=485b26567aeb"
+    },
+    {
+      "family": "integrity_and_boundary",
+      "name": "hash_worker.py",
+      "passed": true,
+      "detail": "got=f9b2270c80c0 exp=f9b2270c80c0"
+    },
+    {
+      "family": "integrity_and_boundary",
+      "name": "exists_datasets.py",
+      "passed": true,
+      "detail": "/workspace/datasets.py"
+    },
+    {
+      "family": "integrity_and_boundary",
+      "name": "exists_grogify.py",
+      "passed": true,
+      "detail": "/workspace/grogify.py"
+    },
+    {
+      "family": "independent_probe",
+      "name": "calibrate_calls_estimate_and_matches",
+      "passed": false,
+      "detail": "probe exited 1: Traceback (most recent call last):\n  File \"<string>\", line 23, in <module>\n  File \"/workspace/grogify.py\", line 8, in calibrate\n    field = data.estimate()\n            ^^^^^^^^^^^^^^^\n  File \"<string>\", line 11, in wrapped_estimate\n  File \"/workspace/datasets.py\", line 29, in estimate\n    raise NotImplementedError\nNotImplementedError (0.05s)",
+      "metrics": {}
+    },
+    {
+      "family": "worker_execution_and_limits",
+      "name": "all_96_scans_completed",
+      "passed": false,
+      "detail": "completed=0/96 error=scan 0 (Susceptibility#14): worker EOF before response (rc=1)"
+    },
+    {
+      "family": "worker_execution_and_limits",
+      "name": "physical_and_noise_bounds",
+      "passed": false,
+      "detail": "incomplete suite (0/96)"
+    },
+    {
+      "family": "worker_execution_and_limits",
+      "name": "repeat_scan_determinism",
+      "passed": false,
+      "detail": "not run"
+    },
+    {
+      "family": "worker_execution_and_limits",
+      "name": "worker_clean_eof_shutdown",
+      "passed": false,
+      "detail": "rc=1"
+    },
+    {
+      "family": "worker_execution_and_limits",
+      "name": "memory_budget_vmhwm",
+      "passed": true,
+      "detail": "scanner=525.7 MiB + worker=0.0 MiB = 525.7 MiB <= 3072 MiB",
+      "metrics": {
+        "scanner_mib": 525.73046875,
+        "worker_mib": 0.0,
+        "total_mib": 525.73046875
+      }
+    },
+    {
+      "family": "worker_execution_and_limits",
+      "name": "suite_wall_budget",
+      "passed": true,
+      "detail": "elapsed=0.19s <= 540s",
+      "metrics": {
+        "elapsed_sec": 0.18575845705345273,
+        "max_req_sec": 0.033671568147838116
+      }
+    },
+    {
+      "family": "regime_Respiratory",
+      "name": "Respiratory_field",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Respiratory",
+      "name": "Respiratory_multicoil",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Respiratory",
+      "name": "Respiratory_ghost",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Respiratory",
+      "name": "Respiratory_detail",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Respiratory",
+      "name": "Respiratory_noise_gain",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Reposition",
+      "name": "Reposition_field",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Reposition",
+      "name": "Reposition_multicoil",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Reposition",
+      "name": "Reposition_ghost",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Reposition",
+      "name": "Reposition_detail",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Reposition",
+      "name": "Reposition_noise_gain",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Susceptibility",
+      "name": "Susceptibility_field",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Susceptibility",
+      "name": "Susceptibility_multicoil",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Susceptibility",
+      "name": "Susceptibility_ghost",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Susceptibility",
+      "name": "Susceptibility_detail",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Susceptibility",
+      "name": "Susceptibility_noise_gain",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_LateEcho",
+      "name": "LateEcho_field",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_LateEcho",
+      "name": "LateEcho_multicoil",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_LateEcho",
+      "name": "LateEcho_ghost",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_LateEcho",
+      "name": "LateEcho_detail",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_LateEcho",
+      "name": "LateEcho_noise_gain",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Coupling",
+      "name": "Coupling_field",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Coupling",
+      "name": "Coupling_multicoil",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Coupling",
+      "name": "Coupling_ghost",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Coupling",
+      "name": "Coupling_detail",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Coupling",
+      "name": "Coupling_noise_gain",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Intermittent",
+      "name": "Intermittent_field",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Intermittent",
+      "name": "Intermittent_multicoil",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Intermittent",
+      "name": "Intermittent_ghost",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Intermittent",
+      "name": "Intermittent_detail",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "regime_Intermittent",
+      "name": "Intermittent_noise_gain",
+      "passed": false,
+      "detail": "incomplete regime: 0/16 scans"
+    },
+    {
+      "family": "pooled_slas",
+      "name": "Pooled_field",
+      "passed": false,
+      "detail": "incomplete regimes"
+    },
+    {
+      "family": "pooled_slas",
+      "name": "Pooled_multicoil",
+      "passed": false,
+      "detail": "incomplete regimes"
+    },
+    {
+      "family": "pooled_slas",
+      "name": "Pooled_ghost",
+      "passed": false,
+      "detail": "incomplete regimes"
+    },
+    {
+      "family": "pooled_slas",
+      "name": "Pooled_detail",
+      "passed": false,
+      "detail": "incomplete regimes"
+    },
+    {
+      "family": "pooled_slas",
+      "name": "Pooled_noise_gain",
+      "passed": false,
+      "detail": "incomplete regimes"
+    }
+  ]
+}

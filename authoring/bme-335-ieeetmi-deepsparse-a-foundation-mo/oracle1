@@ -1,0 +1,10 @@
+    def calibrate(self, scan):
+        mask,A = system(scan)
+        view = np.zeros_like(scan.ref)
+        x = np.zeros(A.shape[1],np.float32)
+        for i in range(3):
+            S,y = register(scan,view,True)
+            state = [mask,A,S,y,x]
+            volume,view = optimize(scan,state,65,.0013 if i==0 else .00075,.48,blur=.60,cap=.023 if i==0 else .03,redescend=i>0)
+            x = state[-1]
+        return view,state

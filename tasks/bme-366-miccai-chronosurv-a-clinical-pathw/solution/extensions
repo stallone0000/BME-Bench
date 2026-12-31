@@ -1,0 +1,119 @@
+    @staticmethod
+    def _unmix(x, y, q):
+        """Separate coexisting encoders by paired multivariate residuals."""
+        import numpy as np
+
+        design = np.column_stack([x, np.ones(len(x))])
+        rng = np.random.default_rng(876)
+        best = np.inf
+        for attempt in range(8):
+            group = (np.digitize(q, np.quantile(q, [1/3, 2/3])) if attempt == 0
+                         else rng.integers(3, size=len(q)))
+            for iteration in range(40):
+                maps, loss = [], []
+                for c in range(3):
+                    pick = group == c
+                    fit = np.linalg.lstsq(design[pick], y[pick], rcond=None)[0]
+                    inv = np.linalg.pinv(fit[:4])
+                    residual = y - design @ fit
+                    if iteration >= 6 and np.linalg.cond(fit[:4]) < 4:
+                        residual = residual @ inv
+                    loss.append((residual**2).sum(1))
+                    maps.append((inv, fit[4]))
+                updated = np.argmin(loss, axis=0)
+                if np.bincount(updated, minlength=3).min() < 5 or (
+                        iteration >= 6 and np.array_equal(group, updated)):
+                    break
+                group = updated
+            score = np.mean(np.min(loss, axis=0))
+            if score < best:
+                best, result = score, (maps, group)
+            if best < .16:
+                break
+        return result
+
+    def harmonize(self, paired, reference, qc_ref, observed, qc, present):
+        import numpy as np
+        from scipy.special import softmax
+
+        n, m, d = observed.shape
+        candidates = np.empty((n, m, 3, d))
+        evidence = np.empty((n, m, 3))
+        residual = []
+        membership = np.empty_like(qc_ref, dtype=int)
+        for j in range(m):
+            maps, labels = self._unmix(reference[:, j], paired[:, j], qc_ref[:, j])
+            membership[:, j] = labels
+            for k, (inv, origin) in enumerate(maps):
+                use = labels == k
+                candidates[:, j, k] = (observed[:, j]-origin) @ inv
+                residual.append((paired[use, j]-origin) @ inv - reference[use, j])
+                mu = qc_ref[use, j].mean()
+                evidence[:, j, k] = (np.linalg.slogdet(inv)[1]
+                                      - .5*(qc[:, j]-mu)**2)
+
+        # Integrate over entire compatible protocol assignments. The covariance
+        # of the noisy, back-projected measurements is shared in canonical units.
+        var = np.clip(np.mean(np.vstack(residual)**2), .002, .25)
+        out = np.zeros_like(observed)
+        for pattern in np.unique(present, axis=0):
+            rows = np.flatnonzero((present == pattern).all(1))
+            p = int(pattern.sum())
+            y = candidates[rows][:, pattern]
+            e = evidence[rows][:, pattern]
+            x = reference[:, pattern].reshape(len(reference), -1)
+            mean = x.mean(0)
+            cov = np.cov(x.T)
+            precision = np.linalg.inv(cov + var*np.eye(p*d))
+            digits = np.arange(3**p)[:, None] // (3**np.arange(p)) % 3
+            bits = (digits[:, :, None] == [1, 2]).reshape(len(digits), -1).astype(float)
+            codes = membership[:, pattern] @ (3**np.arange(p))
+            prior = np.log(np.bincount(codes, minlength=len(bits)) + .8)
+
+            # Expand in indicators for the two alternatives to each first map.
+            base = y[:, :, 0].reshape(len(rows), -1) - mean
+            delta = y[:, :, 1:] - y[:, :, :1]
+            linear = (e[:, :, 1:] - e[:, :, :1]
+                      - ((base @ precision).reshape(-1,p,1,d)*delta).sum(3))
+            block = (delta[:,:,:,None,:]*np.eye(p)[None,:,None,:,None]).reshape(-1,2*p,p*d)
+            quad = (block @ precision) @ block.transpose(0,2,1)
+            cross = (bits[:, :, None]*bits[:, None, :]).reshape(len(bits), -1)
+            probs = np.empty((len(rows), p, 2))
+            for start in range(0, len(rows), 512):
+                sl = slice(start, start+512)
+                joint = (linear[sl].reshape(-1,2*p) @ bits.T
+                         - .5*quad[sl].reshape(-1,4*p*p) @ cross.T + prior)
+                probs[sl] = (softmax(joint, axis=1) @ bits).reshape(-1,p,2)
+            avg = base + (delta*probs[..., None]).sum(2).reshape(len(rows), -1)
+            est = mean + avg @ precision @ cov
+            out[np.ix_(rows, np.flatnonzero(pattern))] = est.reshape(-1,p,d)
+        return out.clip(-10, 10)
+
+    def calibrate(self, scores, stop, event):
+        """Ridge-stabilized discrete risk sets with curvature regularization."""
+        import numpy as np
+        from scipy.special import expit
+
+        m = scores.shape[1]
+        ab = np.tile([-2.9, 1.], (m, 1))
+        target = ab.copy()
+        diff = np.diff(np.eye(m), n=2, axis=0)
+        penalty = np.kron(diff.T @ diff, np.diag([650., 1100.])) + 6*np.eye(2*m)
+        time = np.arange(m)
+        active = time <= stop[:, None]
+        cases = (time == stop[:, None])*event[:, None]
+        x = np.stack([np.ones_like(scores), scores], axis=-1)
+        for _ in range(10):
+            prob = expit((x*ab).sum(2))
+            grad = (x*(active*prob-cases)[:, :, None]).sum(0).ravel()
+            weight = prob*(1-prob)*active
+            hess = penalty.copy()
+            for j in range(m):
+                block = slice(2*j, 2*j+2)
+                hess[block, block] += (x[:, j].T*weight[:, j]) @ x[:, j]
+            grad += penalty @ (ab-target).ravel()
+            step = np.linalg.solve(hess, grad).reshape(m, 2)
+            ab -= step
+            if np.max(np.abs(step)) < 1e-7:
+                break
+        return ab.clip([-7., .2], [-.25, 3.])

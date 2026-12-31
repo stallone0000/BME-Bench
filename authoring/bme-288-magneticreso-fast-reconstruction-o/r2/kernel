@@ -1,0 +1,46 @@
+    gain = data.gain
+    out = np.zeros((nro,nshots,n_coil,num_inputs,n_coil),complex)
+    valid = np.flatnonzero(abs(scan['scout']).ravel()>.045)
+    r = data.grd[valid]
+    scout = scan['scout'].ravel()[valid]
+    coord = scan['xy'][0,:,0]
+    row,col = np.unravel_index(valid,scan['scout'].shape)
+    def waves(q):
+        z = np.exp(2j*np.pi*q[...,None]*coord)
+        return z[:,0,col] * z[:,1,row]
+    power = abs(scout)**1.35
+    power /= power.sum()
+    for l in range(nshots):
+        mid = nro//2
+        source, target = data.pairs(l,mid,valid,field)
+        source *= gain[l]
+        ofs = data.src_vecs[:,l,2].astype(float)
+        base = source.reshape(len(r),-1)*np.exp(2j*np.pi*(r@ofs[mid]))[:,None]
+        adj = base.conj().T*power
+        gram = adj @ base
+        loc = scan['targets'][:,l].astype(float)
+        phase = np.exp(-2j*np.pi*scan['dwell'][l]*(np.arange(nro)-mid)[:,None]*field[l].ravel()[valid])
+        shift = waves(ofs)*phase
+        cross = (adj @ (shift.T[:,:,None]*target[:,None,:]).reshape(len(r),-1)).reshape(-1,nro,n_coil).transpose(1,0,2)
+        plane = waves(-loc)*scout/nro
+        a = (plane*shift.conj()) @ base
+        b = plane @ target
+        rho = np.linalg.norm(loc,axis=1)
+        var = .014+.12/(1+(rho/6)**3)
+        ridge = .00045+scan['sigma']**2/var
+        weight = (1/var)*np.exp(-(rho/10)**4)
+        d = np.arange(num_inputs)
+        ar = scan['beta'][l]**np.maximum(0,d[:,None]-d)
+        noise = np.kron(ar*ar.conj().T,scan['cov']).T
+        for start,stop,lo,hi in [(0,1,2,5),(1,2,1,5),(2,nro-2,0,5),(nro-2,nro-1,0,4),(nro-1,nro,0,3)]:
+            m = slice(start,stop)
+            h = slice(lo*n_coil,hi*n_coil)
+            u = a[m,h]
+            at = u.conj()[:,:,None]*weight[m,None,None]
+            normal = gram[h,h]+ridge[m,None,None]*(noise[h,h]+.14*np.eye(u.shape[1]))+at*u[:,None,:]
+            rhs = cross[m,h]+at*b[m,None,:]
+            coef = np.linalg.solve(normal,rhs)
+            v = np.sum((noise[h,h]@coef)*coef.conj(),axis=(1,2)).real/n_coil
+            scale = np.maximum(1,np.maximum(np.sqrt(v)/1.09999,abs(coef).max((1,2))/4.99))
+            out[m,l,:,lo:hi,:] = (coef/scale[:,None,None]).transpose(0,2,1).reshape(len(u),n_coil,hi-lo,n_coil)
+    return field,out

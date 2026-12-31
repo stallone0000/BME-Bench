@@ -1,0 +1,62 @@
+import hashlib
+import io
+from pathlib import Path
+import subprocess
+import sys
+sys.path.insert(0, '/tests')
+import numpy as np
+import torch
+from scipy.optimize import linear_sum_assignment
+from phantom import N, COUNT, SITES, generate
+COUNT = 1
+SITES = SITES[:2]
+
+SEED = 207431
+CAP = np.array([1.,1.,1.,1.,1.,1.])
+LOCAL = np.array([1.,1.,1.,1.,1.,1.])
+torch.set_num_threads(2)
+source = Path('/workspace/utils_builder.py').read_bytes().split(b'# Editable projection layer')[0]
+if hashlib.sha256(source).hexdigest() != '9c4882023424145521767dfda281f8b3ece5cc54f011c5cd883f00a63c5094cd':
+    raise RuntimeError('fixed evaluator changed')
+fixed = {}
+exec(source, fixed)
+model = fixed['Alignment']()
+
+def score(w, site, rep):
+    beats, reports, truth, idx = generate(SEED, site, rep)
+    w.stdin.write(beats.tobytes())
+    w.stdin.write(reports.tobytes())
+    w.stdin.flush()
+    x,y = np.frombuffer(w.stdout.read(N*6*8),'<f4').reshape(2,N,6).copy()
+    if not np.all(np.isfinite([x,y])) or np.max(np.abs([x,y]))>4:
+        raise ValueError('inadmissible projections')
+    logits, ce, geometry = model.evaluate(torch.from_numpy(x),torch.from_numpy(y[idx]))
+    cost = -logits.numpy()[:,np.argsort(idx)]
+    picked = linear_sum_assignment(cost)[1]
+    delta = abs(x-truth)
+    missing = np.isnan(reports[idx])
+    return np.array([delta[:,:3].mean(),delta[:,3:].mean(),abs(y[idx]-truth)[missing].mean(),
+                     ce.item(),geometry.item(),np.mean(picked!=idx)])
+
+def main():
+    results = []
+    with subprocess.Popen([sys.executable,'-I','-B','/tests/worker.py',str(len(SITES)*COUNT)],
+                          stdin=subprocess.PIPE,stdout=subprocess.PIPE) as w:
+        try:
+            for site in range(len(SITES)):
+                values = np.mean([score(w,site,k) for k in range(COUNT)],axis=0)
+                results.append(values)
+                print(site, *values, flush=True)
+            w.stdin.close()
+            if w.stdout.read(1) or w.wait()!=0:
+                raise ValueError('worker exit')
+        finally:
+            if w.poll() is None:
+                w.kill()
+    avg = np.mean(results,axis=0)
+    print('mean',*avg)
+    print('peak',*np.max(results,axis=0))
+    return np.all(avg<=CAP) and np.all(np.array(results)<=LOCAL)
+
+if __name__ == '__main__':
+    sys.exit(0 if main() else 1)

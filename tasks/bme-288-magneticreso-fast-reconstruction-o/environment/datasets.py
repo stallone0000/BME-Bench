@@ -15,10 +15,13 @@ class Calibration:
         src_vecs_batch = self.src_vecs[readout, shot]
         target_batch = self.img_cal[:, voxel_inds].T
         db0_vals = field[shot].ravel()[voxel_inds]
-        source_phase = np.exp(1j * 2 * np.pi * db0_vals * self.scan['te'])
-        source_batch_temp = self.scan['moving'][shot].reshape(len(self.img_cal),-1)[:,voxel_inds].T * source_phase[:,None]
+        n = len(self.scan["xy"])
+        h = np.clip(readout + np.arange(len(src_vecs_batch)) - 2, 0, n-1)
+        times = self.scan["te"] + self.scan["dwell"][shot]*(h-n//2)
+        source_phase = np.exp(2j*np.pi*db0_vals[:,None]*times)
+        source_batch_temp = self.scan['moving'][shot].reshape(len(self.img_cal),-1)[:,voxel_inds].T
         exps = np.exp(-2j * np.pi * np.einsum('bd,jd->bj',grd_batch,src_vecs_batch))
-        source_batch = np.einsum('bc,bj->bjc',source_batch_temp,exps)
+        source_batch = np.einsum('bc,bj->bjc',source_batch_temp,exps*source_phase)
         return source_batch, target_batch
 
     def estimate(self):

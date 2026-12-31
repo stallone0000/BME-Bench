@@ -23,7 +23,8 @@ or modification of the decoder or evaluation machinery. The grader runs
 the methods sequentially in one isolated Python 3 worker with /workspace on
 the import path, a temporary working directory and unprivileged read access
 to your sources. Make added files world-readable. No command-line I/O.
-Use at most two threads and stay below 3 GiB total memory. The complete
+Use at most two threads and stay below 3 GiB total memory. The worker has 420
+seconds for all records and probes. The complete
 verification including decoding has 600 seconds. `python3 smoke.py` checks
 one small interface example only.
 
@@ -31,7 +32,10 @@ one small interface example only.
 
 All indices start at zero. Axis order is channels first, time last except
 for the decoder's noise matrix. There are 12 independent recordings of
-N=3072 frames each. The clock is 32 Hz after acquisition filtering and
+N=3072 frames each for scoring. Interface-only probes can use N=32, 64 or
+128 with the same array rules. Repeated calls on the same inputs must agree
+to within 1e-12 absolute error in every entry, even across intervening
+recordings. The clock is 32 Hz after acquisition filtering and
 resampling. Frame t corresponds to t/32 seconds on the common recording
 clock, with no extra patch offset. Index b runs from 0 to 3 in order of
 increasing acoustic frequency. Each dictionary p contains the following
@@ -75,7 +79,8 @@ transients. Errors include sensor noise with weak temporal correlation and
 intermittent large electrode-specific disturbances. A valid sample can be
 contaminated. There is no additional reference subtraction, wraparound,
 unknown channel permutation or offset between recordings. All calibration
-arrays are record-specific. Subjects, mixing, response bandwidth, drift
+arrays are record-specific. There is no common gain normalization across
+impulse responses or lead fields. Subjects, mixing, response bandwidth, drift
 speed, interference, contact quality, articulation and pauses vary. The
 constraints apply also to pauses and edges.
 
@@ -108,11 +113,11 @@ true drift and d the submitted drift.
 
 | Error per recording | Mean ceiling | Individual ceiling |
 |---|---:|---:|
-| R(S(y) - S(g)) / R(S(g)) | 0.090 | 0.122 |
-| R(20 log10((S(y) + 0.01) / (S(g) + 0.01))) in dB | 0.668 | 0.750 |
-| R(Δ(y - g)) / R(Δg) | 0.155 | 0.229 |
-| R(y_hi - g_hi) / R(g_hi) | 0.098 | 0.137 |
-| R(d - d*) in frames | 0.080 | 0.130 |
+| R(S(y) - S(g)) / R(S(g)) | 0.0484 | 0.0585 |
+| R(20 log10((S(y) + 0.01) / (S(g) + 0.01))) in dB | 0.604 | 0.680 |
+| R(Δ(y - g)) / R(Δg) | 0.0915 | 0.126 |
+| R(y_hi - g_hi) / R(g_hi) | 0.050 | 0.0665 |
+| R(d - d*) in frames | 0.0118 | 0.0234 |
 
 All reference denominators are positive. Reward is 1 only if the interface,
 bounds and frozen assets pass, every row's unweighted arithmetic mean over

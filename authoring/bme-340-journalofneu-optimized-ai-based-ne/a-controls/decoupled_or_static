@@ -1,0 +1,26 @@
+#!/bin/bash
+set -eu
+cat >> prepare_nsddata.py <<'PY'
+
+def estimate(data, train_betas):
+    from scipy.stats import gamma
+    u=np.arange(30)
+    h=gamma.pdf(u,6)-gamma.pdf(u,16)/6
+    return np.tile(h/h.max(),(len(data['bold']),data['parcel'].max()+1,1)), None
+PY
+cat >> regression_nn.py <<'PY'
+
+def recover(data, train_betas, response, state):
+    S=data['event'].max()+1
+    t=np.arange(data['bold'].shape[1])
+    poly=np.vander(np.linspace(-1,1,len(t)),3)
+    q=np.eye(len(t))-poly@np.linalg.pinv(poly)
+    ys=[]; xs=[]
+    for y,h,on,ids in zip(data['bold'],response[:,0],data['onset'],data['event']):
+        lag=t[:,None]-on
+        x=h[lag.clip(0,29)]*((lag>=0)&(lag<30))
+        ys.append(q@(y-x[:,ids<0]@data['anchor'][-ids[ids<0]-1]))
+        xs.append(q@x[:,np.argsort(ids)[-S:]])
+    X=np.vstack(xs)
+    return np.linalg.solve(X.T@X+.65*np.eye(S),X.T@np.vstack(ys))
+PY

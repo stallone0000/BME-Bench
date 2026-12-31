@@ -606,11 +606,12 @@ def simulate_stream(
         shift_ticks[:] = base_shift
         if spec.dynamic_shift:
             s_dir = 1.0 if (wearer_idx % 2 == 0) else -1.0
+            init_shift = 0.0 if wearer_idx < 3 else (0.75 * s_dir)
             t_slip1 = int(n_ticks * rng.uniform(0.22, 0.34))
             dur1 = int(rng.integers(10, 20))
             target1 = s_dir * float(rng.uniform(1.3, 1.9))
             ramp1 = np.clip((np.arange(n_ticks) - t_slip1) / max(dur1, 1), 0.0, 1.0)
-            shift_ticks = target1 * ramp1
+            shift_ticks = init_shift + (target1 - init_shift) * ramp1
             if wearer_idx >= 2:
                 t_slip2 = int(n_ticks * rng.uniform(0.60, 0.72))
                 dur2 = int(rng.integers(12, 20))
@@ -629,6 +630,9 @@ def simulate_stream(
                 t_slip = int(n_ticks * rng.uniform(0.28, 0.44))
                 ramp = np.clip((np.arange(n_ticks) - t_slip) / 14.0, 0.0, 1.0)
                 shift_ticks = s_dir * float(rng.uniform(1.0, 1.5)) * ramp
+        assert float(np.max(np.abs(shift_ticks))) <= 2.0 + 1e-12
+        if n_ticks > 1:
+            assert float(np.max(np.abs(np.diff(shift_ticks)))) <= 0.5 + 1e-12
 
     fresh_src = _bandpass_unit_noise(rng, 4 * MAX_POOLS, n_samples, 30.0, 390.0).reshape(4, MAX_POOLS, n_samples)
     has_fatigue = spec is not None and (spec.fatigue or spec.compound)
@@ -817,7 +821,7 @@ def simulate_stream(
     return _pack_frames(emg, rng)
 
 
-def generate_wearer_episode(regime_idx: int, wearer_idx: int, master_seed: int = 20261231) -> dict[str, Any]:
+def generate_wearer_episode(regime_idx: int, wearer_idx: int, master_seed: int = 20270311) -> dict[str, Any]:
     """Deterministically generate calibration & live streams for one (regime, wearer)."""
     spec = REGIMES[regime_idx]
     ss = np.random.SeedSequence([master_seed, regime_idx, wearer_idx])

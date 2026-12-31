@@ -1,0 +1,22 @@
+# Private grounding for bme-339
+
+Donghee Choi, Yajie Gu, Kevin Zong, Antoine D. Lain, Dimitrios Zaikis, Thomas Rowlands, Marek Rei, The CoDiet consortium, Tim Beck, and Joram M. Posma. “Relation extraction for diet, non-communicable disease and biomarker associations (RECoDe): a CoDiet study”. Bioinformatics (2026), DOI 10.1093/bioinformatics/btag439 (seed publication metadata). The local 16-page full text is the March 5 2026 bioRxiv version, DOI 10.64898/2026.03.03.709244, https://www.biorxiv.org/content/biorxiv/early/2026/03/05/2026.03.03.709244.full.pdf. Page, algorithm and figure references below use that version.
+
+Official https://github.com/omicsnlp/recode at 4d359ff54bb1f25862684a30a07fe1dabfa7197a (verified against HEAD). paper.pdf, paper.txt and upstream-repo are symlinks to the prefetch, kept read-only.
+
+| Paper | Code at pinned HEAD | Relevance |
+|---|---|---|
+| Data and Methods, Fig. 1, Table 1, Fig. S1 | scripts/pipeline.py:32–169,176–282, src/recode/utils/re_candidates_generator.py, src/recode/logic/predict.py:9–20 | Gold entities, sentence pairs with section/identifier information, ten labels including explicit null and unrelated. 5,014 adjudicated examples across 30/30/49 train/validation/test documents. |
+| Prompt and Inference Strategy, Fig. 2, Figs. S2–S9 | src/recode/classifier_base.py, src/recode/logic/predict.py, c1first.py, c2asso.py, c3corr.py, c4middleasso.py, c5assocausal.py, c6containsubsti.py, c7pos_corr_reflection.py in the same logic directory, scripts/pipeline.py:302–358 | Negative gate, family routing, signed correlation, directional association, causal refinement, composition/substitution and positive correlation reconsideration. This upstream stage uses model services. The benchmark begins at its output boundary. |
+| Contextual Co-occurrence Summarisation, Algorithm 1, pp. 3–4 | scripts/pipeline.py:446–623,652–762,866–920 | Identifier bridge merging, relation postprocessing and per-document grouping, exclusion of unrelated observations, explicit null majority, family priority and twofold directional dominance. Use the implementation's causal tie rule (positive count and at least the remainder) and neutral-only fallback, which differ from literal pseudocode lines 25 and 28. |
+| Eq. 1 and Eq. 2, Results, Fig. 3, Table 4 | scripts/pipeline.py:87–90,745–795,813–863 | AS = associated / (associated + explicit null), EE = (direct − inverse) / associated. Neutral contributes to associated. The implementation defines zero EE for zero support and rounds to four decimals. The graph summarizes reported evidence, never patient-level causal effect. |
+| Tables 2–3, Notes 1–3, Table S1 | scripts/exp/{run,evaluate,get_metrics}.py, src/recode/metrics.py | Validation macro F1 selection, held-out multiclass and binary evaluations. Explicit null and unrelated are both negative for detection but must be separated for AS. |
+
+The independent upstream cocos subcommand accepts completed predictions offline. This task extends that real subsystem to noisy multi-extractor evidence with partial adjudication. Synthetic studies and extraction errors are engineering stress tests, not original data, trained models, reproduced performance claims, clinical recommendations or a live LLM benchmark. The paper uses extraction to assist human review. There is no dosing or clinical intervention operator.
+
+## Packaged source crosswalk
+
+* environment/evidence.py retains the label list from src/recode/logic/predict.py and constants, bridge mapping helpers and within-document reducer from scripts/pipeline.py:87–90,446–539,660–742. The namespace is already harmonized across the collection. normalize assigns canonical unordered endpoints and block indexes. Names in the reducer were anonymized.
+* environment/pipeline.py is the postprocess_relations extension point from scripts/pipeline.py:652–655 adapted to numeric predictions and missing values. The reference replaces the single-export passthrough here.
+* tests/graph.py retains scripts/pipeline.py:745–795 with local label import, integer article-ID serialization and return of both aggregation levels. Excluded all-unrelated blocks and missing edges are restored as empty evidence for scoring. The graph file exporter is unnecessary. Corrections must pass through the same reducer used to compute clean targets.
+* No pretrained checkpoints, annotated corpus, full text excerpts, author lists or network clients are shipped with the benchmark. The prefetch has no standalone license file or license header in the reused functions.

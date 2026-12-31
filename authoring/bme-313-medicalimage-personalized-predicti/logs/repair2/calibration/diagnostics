@@ -1,0 +1,4 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+./run '/solution/solve.sh; python3 smoke.py; export PYTHONPATH=/workspace:/tests; python3 /controls/audit.py 2026123101 313202705' | tee logs/repair2/diagnostics

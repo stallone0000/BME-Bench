@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$(realpath "$0")")"
+mkdir -p evidence
+for mode in "$@"; do
+    case "$mode" in
+        dev*) command='bash /solution/solve.sh; bash /tests/test.sh; cat /logs/verifier/reward.txt';;
+        new*) command='bash /solution/solve.sh; if python3 -I -B /devbench/unseen.py; then echo 1.0; else echo 0.0; fi';;
+        *) command="bash /controls/$mode/apply.sh; bash /tests/test.sh; cat /logs/verifier/reward.txt";;
+    esac
+    echo "$mode $(date -Iseconds)"
+    ./run "$command; cat /sys/fs/cgroup/memory.peak" > "evidence/$mode.log" 2>&1
+    tail -6 "evidence/$mode.log"
+done

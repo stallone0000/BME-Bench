@@ -1,0 +1,18 @@
+from audit import ranks, performance
+
+
+class Monitor:
+    def __init__(self, atlas, labels, stats, wards):
+        self.rank = ranks(atlas, labels)
+
+    def step(self, e):
+        b, n, k = e.shape
+        # Per-day ML with weak regularization, no state carried between batches.
+        prior = np.array([.60]+[.40/6]*6)
+        w = np.tile(prior, (b,1))
+        for _ in range(25):
+            r = w[:,None]*e
+            w = ((r/r.sum(2,keepdims=True)).sum(1)+prior)/(n+1)
+        v = performance(w, self.rank).mean(1)
+        width = .14/np.sqrt(n+1)
+        return np.column_stack((w, np.maximum(0, v-width), np.minimum(1, v+width)))

@@ -1,0 +1,5 @@
+Recover one beat of left ventricular wall motion from a damaged cine tracking study. You have corresponding endocardial and epicardial meshes, four subject attributes and a frozen conditional sequence decoder. The scanner moves, slices slip, and some tracks disappear or follow the wrong tissue. A regional contraction deficit may remain visible on only part of the wall. Preserve that signal while recovering the individual’s underlying anatomy.
+
+Complete the inverse path of the supplied model in `/workspace/model.py` below the marked boundary. Return a subject code and a material displacement field in the fixed heart frame. The evaluator decodes your code and measures the resulting surfaces, regional deviation, frame increments and enclosed volumes. Every beat must also pass orientation and wall checks.
+
+Read `/workspace/CONTRACT.md` for the complete interface and scoring rules. Run `python3 smoke.py` for a shape check. Work offline on CPU, using only the supplied data and installed libraries. The benchmark is a synthetic engineering study.

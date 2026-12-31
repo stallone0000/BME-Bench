@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-288-magneticreso-fast-reconstruction-o",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-31T12:52:18+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-288-magneticreso-fas-r1-a1-1798720302/bme-288-magneticreso-fast-recons__e48gVDx",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 97,
+      "verifier_summary": " }\n    },\n    {\n      \"family\": \"pooled_slas\",\n      \"name\": \"Pooled_detail\",\n      \"passed\": true,\n      \"detail\": \"val=0.084448 <= lim=0.103 (headroom=+18.0%)\",\n      \"metrics\": {\n        \"value\": 0.0844481077578335,\n        \"limit\": 0.103,\n        \"headroom_pct\": 18.011545866181063\n      }\n    },\n    {\n      \"family\": \"pooled_slas\",\n      \"name\": \"Pooled_noise_gain\",\n      \"passed\": true,\n      \"detail\": \"val=0.634687 <= lim=0.742 (headroom=+14.5%)\",\n      \"metrics\": {\n        \"value\": 0.6346868638069201,\n        \"limit\": 0.742,\n        \"headroom_pct\": 14.462686818474383\n      }\n    }\n  ]\n}",
+      "command_executions": 64,
+      "reasoning_output_tokens": 14510,
+      "solve_postmortem": "Total completed items: 5 agent messages, 32 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the scanner contract and inspect the calibration stubs, then implement the field and kernel calibration and run the smoke check.\n[msg 2] The navigator pairs mix field phase with the odd-echo phase offset. I’ll fit those terms jointly across space, using the five-echo sites to resolve phase wraps. The kernel fit will use the measured channel covariance and count clipped taps that repeat the same sample only once.\n[msg 3] The smoke check passes, and generated scans have exercised pilot impulses, missing navigator data, tap clipping, and correlated noise. A strong localized field change exposed a phase-wrap error, so I’ll add a recovery step and test it before the final check.\n[msg 4] The calibration now runs end to end. I’ll verify that an intervening scan leaves repeat results unchanged, and check the coefficient and noise bounds with clipped edge taps.\n[msg 5] Implemented calibration in [datasets.py](/workspace/datasets.py) and [grogify.py](/workspace/grogify.py). It estimates a field map for each shot from the bipolar navigators, fits channel drift from the noisy pilot, and builds local complex kernels using the measured receiver covariance.\n\n`python3 smoke.py` passed. Generated stress scans confirmed exact repeatability and compliance with the per-sample coefficient and noise-gain bounds. Strong fiel\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat datasets.py; cat grogify.py'\n  [exit=0] /bin/bash -lc \"cat smoke.py; cat worker.py; cat Dockerfile; ls -a /workspace; python3 -c 'import scipy,threadpoolctl; print(scipy.__version__)'\"\n  [exit=0] /bin/bash -lc 'cat engine.py'\n  [exit=0] /bin/bash -lc \"cat >> datasets.py <<'PY'   def _wrap(phase):     return (phase + np.pi) % (2 * np.pi) - np.pi   def _field_basis(nav_xy, xy):     \\\"\\\"\\\"Smooth background and multis\n  [exit=0] /bin/bash -lc \"cat >/tmp/calibration_sim.py <<'PY' import os os.environ['OPENBLAS_NUM_THREADS']='2' os.environ['OMP_NUM_THREADS']='2' os.environ['PYTHONDONTWRITEBYTECODE']='1' impo\n  [exit=1] /bin/bash -lc \"cat >/tmp/quick.py <<'PY' from calibration_sim import * from grogify import _fit_bank, Calibration from threadpoolctl import threadpool_limits import time s,d=make(2\n  [exit=0] /bin/bash -lc \"sed -i 's/_fit_bank, Calibration/_fit_bank, Calibration, _channel_gains/' /tmp/quick.py OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 /tmp/quick.py\"\n  [exit=0] /bin/bash -lc \"cat >/tmp/fieldbench.py <<'PY' from calibration_sim import make from datasets import Calibration import numpy as np,time,cProfile,pstats s,d=make(2,.8,.031) with cPr\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='grogify.py';s=open(p).read() s=s.replace('    magnitude = abs(scout)','''    n = len(scout)     frequencies_fft = np.fft.fftfreq(n)     radius2 =\n  [exit=0] /bin/bash -lc \"cp datasets.py /tmp/field_initial.py python3 - <<'PY' p='datasets.py';s=open(p).read() s=s.replace('threadpool_limits(limits=2)','threadpool_limits(limits=1)') s=s.r\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='datasets.py';s=open(p).read();s=s.replace('            field = [_estimate_shot','            lobes = _lobe_dictionary(nav_xy)\\\\n            field\n  [exit=0] /bin/bash -lc 'python3 /tmp/calibration_sim.py'\n  [exit=0] /bin/bash -lc \"cat >/tmp/bad.py <<'PY' from calibration_sim import make from datasets import Calibration import numpy as np s,d=m",
+      "elapsed_sec": 1235.8,
+      "job_name": "bme-sol-bme-288-magneticreso-fas-r1-a1-1798720302",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

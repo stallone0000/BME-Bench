@@ -759,7 +759,7 @@ def _sample_subject_from_spec(
     raise RuntimeError(f"Failed to sample valid subject for {spec['name']} #{sub_idx}")
 
 
-def generate_hidden_cohort(master_seed: int = 2026123101) -> List[HiddenSubject]:
+def generate_hidden_cohort(master_seed: int = 2027010917) -> List[HiddenSubject]:
     """Generate all 12 groups x 24 subjects = 288 independent hidden subjects."""
     subjects: List[HiddenSubject] = []
     for g_idx, spec in enumerate(GROUP_SPECS):

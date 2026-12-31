@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+A=$PWD
+ID=${A##*/}
+T=$(realpath "../../tasks/$ID")
+whichrun=$1
+seed=${2:-85127}
+tests=$A/expand
+if [[ "$seed" != 85127 ]]; then
+    tests=$(mktemp -d)
+    trap 'rm -rf "$tests"' EXIT
+    cp "$A"/expand/* "$tests/"
+    sed -i "s/^SEED = .*/SEED = $seed/" "$tests/verify.py"
+fi
+source=$A/a-controls/$whichrun
+if [[ $whichrun == oracle ]]; then source=$T/solution; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network=none --memory=3g -v "$source:/solution:ro" -v "$tests:/tests:ro" bmebench-a-$ID:dev bash -ec '
+python3 smoke.py
+bash /solution/solve.sh
+bash /tests/test.sh
+echo reward $(cat /logs/verifier/reward.txt)
+cat /sys/fs/cgroup/memory.peak
+'

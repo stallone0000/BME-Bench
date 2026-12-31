@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=${PWD##*/}
+t=../../tasks/$id
+name=sql-357-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+docker run --name "$name" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network none -v "$(realpath "$t/tests"):/tests:ro" -v "$(realpath "$t/solution"):/solution:ro" -v "$PWD/a-controls:/controls:ro" -v "$PWD/lab:/lab:ro" bmebench-a-$id:dev bash -ec "$1"

@@ -1,0 +1,5 @@
+Recover a connected three-dimensional coronary subtree from five calibrated projection views. Each junction has an unordered set of child predictions in each view. Small branches can be outnumbered by coherent false predictions. A plausible centerline can still hide important errors in lumen narrowing.
+
+Work in /workspace. Extend the existing decoder in inference.py and implement vessel.py. The fixed pipeline pools the slots you select, expands your tree recursively and constructs continuous junctions. Your code must infer parent identities and recover the centerline and radius along every segment. Read CONTRACT.md for the numerical interface, constraints and acceptance limits. Use python3 smoke.py for a tiny interface check.
+
+The grader imports the two modules and runs them on unseen, deterministic synthetic anatomy. A separate program will not be invoked. Use only the installed offline CPU stack and keep the solution deterministic. Leave core.py and pipeline.py unchanged. Include any local helpers as top-level Python source files. No training, downloaded data or external services are needed.

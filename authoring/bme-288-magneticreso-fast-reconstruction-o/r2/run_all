@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+trap 'docker rmi -f bmebench-a-bme-288-magneticreso-fast-reconstruction-o:r2 || true' EXIT
+./run build >r2/build.log 2>&1
+a-controls/r1_winner/verify_replay >r2/replay.log
+r2/audit
+for name in oracle_dev oracle_dev2; do r2/check "$name"; done
+for name in oracle_fresh oracle_fresh2; do r2/check "$name" "$(cat r2/heldout)"; done
+for name in strong_competent_baseline decoupled_or_static standalone_bypass nop uncorrelated_readout low_ridge high_ridge r1_winner; do r2/check "$name"; done
+python3 -B r2/validate.py

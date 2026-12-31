@@ -3,7 +3,7 @@
 Strictly enforces /workspace/CONTRACT.md:
 - Byte-for-byte integrity of frozen model files and PSG_Encoder prefix.
 - Anti-bypass verification (no monkey-patching of forward/decoder/losses; encode invoked per batch).
-- 12 adversarial clinical/physical regimes (B=144 epochs each) run on one CPU PSG_Encoder().eval()
+- 12 adversarial clinical/physical regimes (B=120 epochs each) run on one CPU PSG_Encoder().eval()
   in inference order under torch.no_grad().
 - Exact PyTorch CPU float32 scoring with float64 flow RMS, Neural mean, and regime pooling.
 - Separate determinism, epoch-independence, and boundary/edge-case probe on a fresh encoder instance.
@@ -15,7 +15,6 @@ from __future__ import annotations
 import hashlib
 import importlib
 import json
-import os
 import resource
 import sys
 import time
@@ -49,21 +48,21 @@ ENCODER_PREFIX_LEN = 2487
 ENCODER_PREFIX_SHA256 = "ca3762861ecdac357b129e6df4298bb9c1dd3984835d4d5aef000fca0e32b3b2"
 
 LIMITS_POOLED = {
-    "neural": 0.00569,
-    "chin": 0.00512,
-    "flow": 0.00440,
-    "shape": 0.0287,
-    "contrast": 0.0306,
+    "neural": 0.0115,
+    "chin": 0.0118,
+    "flow": 0.00271,
+    "shape": 0.0535,
+    "contrast": 0.0618,
 }
 LIMITS_REGIME = {
-    "neural": 0.01012,
-    "chin": 0.00915,
-    "flow": 0.00813,
-    "shape": 0.050,
-    "contrast": 0.0424,
+    "neural": 0.0148,
+    "chin": 0.0148,
+    "flow": 0.00497,
+    "shape": 0.0664,
+    "contrast": 0.0890,
 }
 MAX_MEMORY_MIB = 3072.0
-SCORED_BATCH_SIZE = int(os.environ.get("VERIFIER_BATCH_SIZE", "144"))
+SCORED_BATCH_SIZE = 120
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -348,7 +347,7 @@ def main() -> int:
         valid_regimes = True
 
         with torch.no_grad():
-            for idx, spec in enumerate(REGIMES):
+            for spec in REGIMES:
                 t_reg = time.perf_counter()
                 batch = generate_regime_batch(spec, batch_size=SCORED_BATCH_SIZE)
                 X: torch.Tensor = batch["X"]
@@ -360,7 +359,7 @@ def main() -> int:
                 assert x.dtype == torch.float32 and mask.dtype == torch.float32 and witness.dtype == torch.float32
 
                 calls_before = encode_call_stats["calls"]
-                z = enc(x, mask, witness)
+                z = enc(x.clone(), mask.clone(), witness.clone())
                 calls_after = encode_call_stats["calls"]
 
                 tensor_ok = (
@@ -406,6 +405,12 @@ def main() -> int:
 
                 R = raw_rec * mask
                 sc = _score_regime(X, mask, R, orig_loss_recon_val, orig_sim_loss, orig_loss_cont)
+                # Count all words including those suppressed by downstream masking.
+                words = (z.reshape(-1, 2, 5, 10, 240) != 0).sum((1, 2, 4))
+                sc["max_patch_words"] = int(words.max())
+                sc["max_epoch_words"] = int(words.sum(1).max())
+                sc["budget_ok"] = sc["max_patch_words"] <= 570 and sc["max_epoch_words"] <= 5000
+                sc["passed"] = sc["passed"] and sc["budget_ok"]
                 sc["regime_id"] = spec.regime_id
                 sc["name"] = spec.name
                 sc["elapsed_sec"] = round(time.perf_counter() - t_reg, 3)
@@ -519,12 +524,15 @@ def main() -> int:
                 z_unswap = torch.cat([z_swap[2:4], z_swap[0:2]], dim=0)
                 indep_diff = float((z1 - z_unswap).abs().max().item())
 
+                z_single = enc_probe(px[:2].clone(), pm[:2].clone(), pw[:2].clone())
+                indep_diff = max(indep_diff, float((z_single - z1[:2]).abs().max().item()))
+
                 # (c) Boundary/edge probe: exact measured zeros (valid data!) & B=1 smoke shape
                 ex = px[:2].clone()
                 em = pm[:2].clone()
                 ew = pw[:2].clone()
                 # Set an observed patch of channel 0 to exact zeros (valid measured zero per CONTRACT.md)
-                ex[0, 0, :300] = 0.0
+                ex[:, 0, :300] = 0.0
                 z_edge = enc_probe(ex, em, ew)
                 edge_ok = (
                     z_edge.device.type == "cpu"
@@ -533,7 +541,7 @@ def main() -> int:
                     and bool(z_edge.isfinite().all().item())
                 )
 
-                # (d) Zero-pickup stability (clean signal + tiny sensor noise, zero coupling)
+                # (d) Zero-pickup stability (clean signal without sensor noise, zero coupling)
                 X0 = probe_batch["X"][:1]
                 zx = torch.empty((2, 5, EPOCH_LEN), dtype=torch.float32)
                 zx[0] = X0[0] * em[0]

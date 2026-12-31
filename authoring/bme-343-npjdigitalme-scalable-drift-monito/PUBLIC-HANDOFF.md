@@ -1,0 +1,22 @@
+# Public surface
+
+The following SHA-256 manifest covers the complete public file set relative to the task root. The text and filename review found zero paper identifiers, author names, publication details, repository links, personal account or machine identifiers, private paths, mirror references or hidden fixtures. The corporate MIT notice remains intact. No archives or symlinks are in the deliverable. The verifier and solution are outside the image build context. Only the interface smoke is included.
+
+```text
+386629d5ce87e9d30338e07b7d8d71d637b015b87424baedad8558728a0f2e99  environment/CONTRACT.md
+3c899397555d9d2b9203613c618e1d2f87a28372e5e8b623cf74166d020b793c  environment/Dockerfile
+c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383  environment/LICENSE
+463dad9143e37812a6399d2cd3ad250d0c7ef254b1cde156ec87380350ed1ef9  environment/audit.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/drift/__init__.py
+b1550bfac65cabf5e504312a120fcffad6d847f9e6efb86968f1df38b2cb8dc2  environment/drift/base.py
+e6433a7f9e54abc6cbac11ba7c98ed25837e5b4e8724fb924685516b683be9b5  environment/drift/categorical.py
+1e5eb42043b40f6ec037fe5c4d15aa2c860708252afc201ea04e924f73cc9558  environment/drift/collection.py
+796d0bdc93891485ba64925bbd78345b2bdf5225e7c211401e8db2e94451ae60  environment/drift/numeric.py
+0e29b58e667b944f4fe50538bfc0a103452875a01851b1e600d0439e7090219b  environment/drift/stats.py
+03e3a69d82376e766a424c8787eced07e19e77a9bb87e341ffc7b8b66e8376f3  environment/drift/tabular.py
+20cad86d66a8ca0ae43fa24a7ba1ac5c633052c8217629aba0dea99487ad5da0  environment/drift/unify.py
+c16e5b8d4afd7150b75ee31a6347102b9ba6bcd489e7005fdadff2d7258d254a  environment/service.py
+7dc8fbe3cb9a2ef2c39efa5155ad4deedbefeca9cdd2df3e34c8c720e04924b2  environment/smoke.py
+7a3dcf9509161455e255b6319560c47dcf1b5ef0c8bef8f73ca1632610fb6dd8  instruction.md
+d48fb0100425b8f46df02d5d95497b340f6dbaccfc2a62ad681bfa37cbb5bd82  task.toml
+```

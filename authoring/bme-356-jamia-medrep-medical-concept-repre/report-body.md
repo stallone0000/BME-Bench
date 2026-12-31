@@ -1,0 +1,38 @@
+# Round 0 engineering report
+
+## Decision and scope
+
+The transfer stage fits on CPU in the authorized ARM64 neuro-signal image. I omitted GPU allocation and Compose. The installed container has Python 3.12, PyTorch 2.14.1 and SciPy 1.18.1. No additional packages, pretrained weights or hospital records were downloaded. Harbor 0.28.0 parsed task.toml. Execution evidence below comes from Docker using the exact test entry point for dev and the same grading function with a different seed range for stress. There was no live frontier-agent trial.
+
+The benchmark starts at the paper's frozen description interface. It exercises concept refinement and uncertain retrieval for an external vocabulary, the interoperability problem motivated by the paper. It does not reproduce the upstream text training, full hospital pretraining or clinical outcome claims. The paper and checkout are symlinks. See PROVENANCE.md for the equation map and attached MIT notice, which must accompany the private distribution outside the anonymous workspace.
+
+## Execution path
+
+The public source retains the original Encoder, Model, drop_feature and EhrEmbeddings definitions. The AST comparison in audit.py checks each retained definition against the checkout. The CPU implementation replaces the unavailable graph extension with a normalized dense convolution for the small graphs. Each hospital gets a two-layer encoder initialized near identity. Its three updates alternate symmetric contrastive steps on feature-masked, edge-dropped views with softmax KL steps against the description features. The result is the only concept feature table delivered to the inference callbacks. Age, visit, record and domain metadata enter the embedding layer on the same visit tensor. Summaries receive those composed tokens as an optional input. The oracle uses the graph features and exact visit identities to preserve variant counts.
+
+A profiled pair in a-controls/check_operators.py executed 20 Encoder forwards, 6 Model.loss calls, 6 Model.kl_loss calls, 2 EhrEmbeddings forwards, 2 summaries and a single crosswalk. The batched and unbatched contrastive implementations agreed within 1e-12. Full enumeration of free assignments on independent small matrices agreed with the oracle marginal calculation to under 2e-15. The frozen prefix and worker checks precede evaluation. A separate scoring process keeps the target permutations and raw reference features out of the worker input. This is an integration check, not a security sandbox against arbitrary root code.
+
+## Biomedical phantom and oracle
+
+Each pair has 12 specialty panels with 480 concept nodes at each site. A latent condition stage and care pathway couple the disorder subtype, drug strength, assay decile and procedure variant. Each visit includes a follow-up day with persistence, remeasurement and treatment changes. The sites have independent admissions, prevalence tilt, prescription shifts, documentation noise and missing or extraneous relations. The two description spaces differ by unknown rotation and domain effects. The benchmark has 12 distinct parameter profiles, covering case mix, treatment protocols, lab instability, ontology dropout, domain distortion, terse text, limited admissions, broad pathways, formulary changes, assay migration, acuity shift and concurrent coding changes. All targets are catalog correspondences, never patient outcomes.
+
+The oracle compensates for neighborhood mixing, retains conditional utilization by domain and estimates serial assay transitions separately. It fits an orthogonal site alignment with the current family's inferred links withheld. Neighbor support and transported co-occurrence distributions then update its match evidence. It marginalizes injective assignments by subset dynamic programming and estimates assay order probabilities over complete anchored paths. The feedback of uncertain links into the next alignment controls mistakes that a one-pass match would propagate. The scores penalize both overconfidence and excessive spreading. Reference-space error uses the actual eight-event admission after uncertain lookup.
+
+The initial two seed ranges start at 137 and 793581203. The latter was held out of algorithm development. Both use the same regime definitions with independently generated catalogs, relations and cohorts. Both ranges informed the final safety ceilings. Earlier calibration also used an auxiliary seed range starting at 938321. A separate blind suite starting at 38002571 was generated after the initial ceilings and the final implementation were locked. No hidden seed, label, generator or score function is used by the solution. The task specifies panel, day and ID boundaries, missing codes, exact anchor exclusions, no censoring or padding, retrospective access and equal weighting before the final root. The single public smoke example has no scoring oracle.
+
+## Control design
+
+* nop leaves both modules unimplemented.
+* standalone_bypass supplies a functional independent raw-array matcher and leaves both upstream extension sites untouched. As with nop, the integration check rejects it before any quality scoring.
+* decoupled_or_static fits an anchored orthogonal mapping from family means and centered variants, then independent probabilistic matches.
+* strong_competent_baseline combines iterative orthogonal alignment, graph neighborhood transport, variance-stabilized admission co-occurrence, enumeration of anchored serial lab orders, annealed doubly normalized soft assignment and damping. It handles the same exact pins and all sites. It uses neither the reference implementation nor hidden targets.
+
+## Runtime correction and final guard
+
+Preliminary concurrent validation under shared load took up to 123.90 seconds on the initial two suites, exceeding the engineering target. The final worker limits dense CPU operations to one thread within the assigned two-core quota. The final guard includes a large-error surcharge on assay displacement because a fixed overall ordinal norm can mask a long tail of clinically substantial displacements. This guard uses the same five component measures. The outputs are deterministic on the benchmark host. Runtime is diagnostic and subject to contention.
+
+## Independence and threshold calibration
+
+The algorithm and all observations were fixed before the third suite. The first test on that suite passed all gates with the original limits. Its largest joint ordinal norm was 0.318045 against 0.366, giving just 13.10% headroom. Across the three suites I recalibrated the public limits for that norm (0.3745), per-regime log loss (0.605), per-regime large-error mass (0.069) and pooled assay displacement (0.0635). The latter three tighten the limits. No score formula, solver, fixture or seed changed. The repeatability evidence uses full inference runs. The final inequalities were also checked from unrounded outputs for every run. The third suite is independent of model development and informed the final threshold calibration. Margins below describe the observed suites, with no guarantee for arbitrary new distributions.
+
+The final build reran the full dev suite (finaldev), independent suite (unseen2) and strong control with the revised limits. The initial and final solution outputs match byte for byte. To verify the final limits independently on all recorded results, run `bash rescore.sh` with the dev image available. It recomputes each per-regime safety value from the component errors, checks pooled aggregation and applies the shipping thresholds. See logs/rescore for full precision checks. The measured time in the table excludes Docker startup and installation of the solution.

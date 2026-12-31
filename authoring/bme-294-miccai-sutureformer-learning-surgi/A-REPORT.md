@@ -1,93 +1,82 @@
-# Round 1 engineering report
+# Role A engineering report, Round 2
 
-## Scope and upstream integration
+## Scope and provenance
 
-The task extends the endoscopic needle forecasting bench. Its use is limited to simulation. It makes no clinical efficacy claim. The earlier B and C reports in this directory cover Round 0. The source ledger and private license are retained. The pinned checkout's collator, direction map and confidence rasterizer match the supplied files byte for byte. The adapted evaluator still integrates masked soft compass actions and continuous magnitudes. Native keyframe ADE, discrete Fréchet and endpoint distances remain in the scores. The latter two carry asymmetric penalties for advancing too far and finishing short along the expert's local motion.
+The task stays in the single endoscopic needle drive stack. It uses the pinned upstream checkout at commit `21dece4dbcb2fe8ab90f097b21e75f38185bd25e`. I checked the checkout and compared the collator, confidence rasterizer and direction map byte for byte. The source mapping is in PROVENANCE.md and the license is in r2/UPSTREAM-LICENSE. The masked evaluator still integrates a soft nine-way compass policy with an independent scalar magnitude. Keyframe ADE, endpoint and discrete Fréchet distances remain in the objective. The wrist dynamics, load cell, encoder experiments and phantom are synthetic bench extensions. This work makes no claim of clinical performance. The existing B and C reports concern an earlier round. I read the full B report before editing.
 
-The previous winner recovered a moving half-ellipse, registered tissue and extrapolated mean jig timing with a latent phase posterior. A dry arc does not determine the loaded path. Two strokes may have nearly identical prefixes while preload changes angular progress and center displacement in a common tilted plane. The 24 independent jig repetitions now include measurements of both quantities. A 21-sample, three-axis pre-drive indentation record accompanies each repetition and the target. The fixture has unknown mixing, nonlinear coupling, jittered engagement and relaxation, offset drift, sensor spikes, saturation and independent variation. The four mechanical regimes cross the twelve existing visual and kinematic profiles sampled per movie. Neither the profile nor fixture label is transmitted.
+## What changed
 
-Each scored run includes 3,072 independent movies in 384 mixed batches. There are 768 per fixture, exactly 192 at each cut and spacing combination. The verifier alone holds target truth. The stream carries prefix crops, prefix-only spline pins, confidence, independent jig radius tracks, pre-drive pulses and independent jig displacement tracks. There is no target displacement track, target future frame or update after the cut. Input preservation, row independence, fresh-instance determinism, response to changed calibration and response to a changed goal are tested. The last probe now uses matched fresh states. This prevents recurrent state advancement from masquerading as sensitivity. Float32 replay, step and acceleration bounds and the RAM limit apply separately from the six scores. Only an idealized singleton shape and finiteness check is public.
+The previous winning program estimates tilt, timing, motion and compliance from images, jig repetitions and bridge pulses, then follows a complete plan with a calibrated action distribution. Even perfect knowledge of those inputs cannot identify the new drive-specific excitations. The brake opens after the sixth keyframe at a fixed physical time for both cuts. An instrumented support then introduces additional torsion and lateral displacement. The contact face persists through weak thrust and can change abruptly under load. Its moment arms, mixed force channels, second-order dynamics, nonlinear interactions and noise vary with setup or interval. Twenty-four separate dynamometer sweeps provide noisy evidence for this response. The drive encoder stays private. The resulting correction depends on the estimated projected plane and evolving angle. The four fixture families also differ in damping, forcing and elastic return.
 
-## Reference and calibration
+The stream sends prefix data and independent experiments, then reads a full plan. For each prediction interval the verifier sends only the current noisy reference and loaded plateaus. It waits for the resulting pixel position and complete action trace before sending any later packet. The verifier renders the next independent batch concurrently but withholds it. Both observation cuts precede any free motion. Placement of edge views no longer uses future path extrema. The initial plan and all actions are irrevocable. The original interface still works without either new hook. Controls can fail on their numerical performance alone.
 
-The reference estimates tissue motion, derives a robust pulse contrast and fits a regularized cross-axis response to the jig radius angles and center trajectories. It regularizes temporal curvature, reprojects the predicted center shift, and jointly refines the shank, caps, tip pins, projection, oscillation and timing. The navigator balances angular calibration against position tracking under the actuator limits. All fitted quantities are local to one input row.
+The oracle uses robust image registration, conic and cap fitting, local calibration of preload effects and a regularized adjustment of pose, angular timing and center motion. It identifies a hysteresis band and two contact-dependent force responses using robust regression on the separate sweeps, carries a discrete contact estimate and continuous flexure state forward, then composes flexure with the projected locked drive. A constrained controller balances directional probabilities, tracking and braking. Advancing to avoid terminal shortfall risks excess lead. Rapid corrections reduce path error but can worsen acceleration and velocity mismatch. Spreading probability near compass boundaries changes the displacement generated by the action. No fixture label, seed, hidden file or cross-movie fit enters the solution.
 
-The development panels use seeds 31947207 and 489583751. Their aggregate scores set initial pooled and local budgets near 18.2% and 19.7% headroom. A provisional check on 1490012278 and 881386044 passed, but late-drag landing headroom was 14.26% and early-yield advance headroom was 24.19%. This became calibration data. The two ceilings changed from 3.1039 to 3.1800 and from 2.8482 to 2.8100 respectively. The solver and physics were unchanged. All final runs use the revised grader.
+## Recovery and calibration
 
-The final validation panels were drawn after the freeze and use (1004131726, 897255596). The validation verifier differs only in these two seeds. The independent checks in `r1/final-audit.log` confirm 6,144 distinct movie seeds across development and validation, all 30 public limits and the analytic lead, shortfall and Brier examples. No pooled check is redundant given the local ceilings.
+The private recovery script r2/recover.sh reproduces the two submitted source files by replaying the recorded file writes and edits at steps 10–13, 31, 35, 37, 41, 49, 53 and 55 of the supplied trajectory. File sizes of 26,252 and 5,423 bytes match the solver's last listing. The unmodified recovered files in a-controls/r1_winner are used on both tasks. The archive replay in r2/original obtained 1.0 and reproduced all 30 saved scores exactly. The install wrapper only copies the two files into the workspace.
 
-## Docker results
+The calibration panels used master seeds 714592031, 96173854 and 85912347. During calibration the second exposed an OpenCV failure when dim metal left too few points. The estimator now adapts the mask and can initialize from pins. The rerun is cal2b. All calibration results predate final limits. Preliminary ceilings centered the margins around 19–20 percent with slightly tighter pooled targets and landing adjustments for panel variation. The first frozen replication used 1655007105. It passed, but shear retention landing had 25.63 percent margin. This panel became calibration data and the ceiling changed from 2.9448 to 2.8790. The simulator, oracle and other scores were unchanged.
 
-The offline ARM64 image used the specified tag, a two-CPU quota, all four thread caps at two and a 3 GiB cgroup limit. The times below include interpreter startup, smoke, behavioral probes and all streaming and scoring inside test.sh. The timeout multiple uses the complete 600 second verifier allowance. Peak memory comes from the cgroup including the verifier and its children.
+## Frozen Docker verification
 
-| Run | Reward | Checks | Seconds | Timeout multiple | Peak MiB |
-|---|---:|---:|---:|---:|---:|
-| bench-dev4 | 1.0 | 50/50 | 76.513 | 7.84× | 514.7 |
-| bench-val4 | 1.0 | 50/50 | 119.489 | 5.02× | 514.6 |
-| bench-r0_winner | 0.0 | 20/50 | 375.436 | 1.60× | 530.4 |
-| bench-strong_competent_baseline | 0.0 | 20/50 | 152.978 | 3.92× | 512.5 |
-| bench-decoupled_or_static | 0.0 | 20/50 | 139.471 | 4.30× | 512.7 |
-| bench-standalone_bypass | 0.0 | 49/50 | 171.934 | 3.49× | 512.5 |
-| final-nop | 0.0 | 16/50 | 156.506 | 3.83× | 512.3 |
+The final manifest and logs are under r2/v2. After freezing, the new master seed 1185192796 was drawn independently. Only the master seed differs in the validation tests. Seeds now select both movies and order. The audit verified 6,144 distinct scored seeds across the two panels, 192 movies per regime, cut and spacing combination per panel, all 30 contract limits, file identity and anonymous packaging. Each pooled ceiling is strictly below the mean of its four regime ceilings. Exact-track, longitudinal offset and uniform-probability tests also passed.
 
-The parallel stress runs used a sequential render/predict schedule, with up to seven competing two-CPU containers from this task on a busy shared host. The four reference times in that experiment were 183.036 s, 189.928 s, 180.716 s, 212.250 s. These passed but missed the runtime target. The final verifier renders the next independent batch while the worker processes the current one. It withholds the packet until scoring the current reply. No thresholds, solver, seeds or scoring logic changed. Under that schedule the unpinned oracle pair took 296.762 s and 294.842 s while competing with other jobs. A first paired-core development run on cores 5 and 6 took 187.727 s. Its verifier completed and saved the full result, although the outer shell subsequently exited with a logging error after an edit to the runner. Affinity trials with rendering and prediction separated on cores 15 and 16 took 208.498 and 157.201 seconds. All of these checks returned 1.0. Wall time depends on host contention. 
+All runs used the requested ARM64 image tag, two CPUs, the four thread caps at two, a 3 GiB cgroup and no network. Each oracle pair swapped CPU pairs 5,6 and 15,16 for its repeat. Seconds include the full test.sh wall time including startup and probing. Memory is the sum of peak resident sizes reported by the verifier. Timing is load dependent. Each run committed and replayed all 3,072 movies.
 
-The two reference timings in the table use cores 5 and 6 (3.9 GHz maximum on this host), one pinned run at a time with the same two-CPU quota. These cores remained shared. The runner waited for the one-minute host load to fall below 29 before starting each of these measurements. See r1/load.log. All five controls in the table ran with the final schedule. The winner used CPU pair 5,6. The linear and rigid controls used 15,16 and the standalone control used 8,9. Nop was unpinned. The control times include host contention. The original verifier is preserved under `r1/sequential-tests`. The four controls run under both schedules produced identical pooled and local scores.
+| Run | Reward | Passed | Failed regimes | Seconds | Peak MiB | ADE | Landing | Advance | Velocity | Acceleration | Brier |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| dev1 | 1.0 | 57/57 | 0 | 66.335 | 858.11 | 1.02615 | 2.32811 | 2.49808 | 0.31763 | 0.33704 | 0.19915 |
+| dev2 | 1.0 | 57/57 | 0 | 70.175 | 858.74 | 1.02615 | 2.32811 | 2.49808 | 0.31763 | 0.33704 | 0.19915 |
+| validation1 | 1.0 | 57/57 | 0 | 70.421 | 864.2 | 1.03140 | 2.38913 | 2.49764 | 0.32361 | 0.34463 | 0.19937 |
+| validation2 | 1.0 | 57/57 | 0 | 65.867 | 861.54 | 1.03140 | 2.38913 | 2.49764 | 0.32361 | 0.34463 | 0.19937 |
+| r1_winner | 0.0 | 27/57 | 4 | 111.298 | 870.36 | 3.49843 | 9.44605 | 8.38002 | 1.43981 | 1.38632 | 0.56835 |
+| strong_competent_baseline | 0.0 | 28/57 | 4 | 116.708 | 857.57 | 1.38705 | 3.46908 | 3.58510 | 0.49890 | 0.54904 | 0.25294 |
+| decoupled_or_static | 0.0 | 27/57 | 4 | 103.638 | 858.72 | 4.27595 | 10.18939 | 9.92342 | 1.58069 | 1.44134 | 0.58443 |
+| standalone_bypass | 0.0 | 56/57 | 0 | 71.180 | 858.63 | 1.02615 | 2.32811 | 2.49808 | 0.31763 | 0.33704 | 0.19915 |
+| nop | 0.0 | 23/57 | 4 | 56.984 | 858.2 | 20.04545 | 73.54390 | 34.23300 | 3.51350 | 1.57495 | 0.88889 |
 
-All recorded executions of each oracle panel with the final thresholds agree exactly in all pooled and local means and the three replay and motion maxima. Maximum component replay difference was 0.000183 px, maximum step 10.0409 px and maximum step change 4.3184 px/frame².
+The oracle scored 1.0 four times. Repeats reproduced every reported metric and replay and motion maximum exactly. Margin is 100 × (1 − value/ceiling). Score margins across the two panels span 15.05–23.35 percent. The slowest oracle has 8.52× runtime headroom against the unchanged 600 second limit. The narrowest margins are close to the requested floor. Additional independent draws can change these empirical margins.
 
-## Control evidence
+* r1_winner passed every non-score check and missed all 30 score limits.
+* strong_competent_baseline uses the reference pose estimator and policy, trimmed sensor contrasts, nonlinear force interactions and an autoregressive fit with iteratively reweighted least squares. It uses a soft estimate from filtered thrust in place of a fitted switching threshold. It passed all 27 non-score checks and missed 29 score limits across all four regimes.
+* decoupled_or_static forecasts angular progress under preload with a rigid center and no online wrist adaptation. It missed 30 score checks.
+* standalone_bypass uses the full online estimator and its own cached plan. It matched the oracle numerically but failed the matched-state goal change test alone.
+* nop left the starter unchanged. Both edit checks, both sensitivities and all 30 limits failed.
 
-The archived trial ended in `tDzq9wL`. The files in `a-controls/r0_winner` are the results of replaying the six file-writing commands, including all later corrections. A second extraction using the completed shell commands instead of the session events produced identical bytes. See `r1/winner-replay.log`. The only addition is the installation script. The new optional hook leaves this solver's original inputs and call signatures intact.
-All three Python files also match the final byte counts in the archived directory listing. The archived Harbor verifier reported reward 1.0 with pooled ADE 0.838741 px. The unchanged code completes all 3,072 movies here and passes the 20 non-score checks. Each of the 30 accuracy checks rejects it. The linear baseline has the same failure pattern.
+## All continuous scores
 
-The strong control uses the full visual estimator, robust probe contrast, a multiaxis linear transfer model for both jig tracks, temporal smoothing and the same feedback head. The static control retains nonlinear load-conditioned timing with rigid mounting. The standalone control runs a complete forecast and tracks the plan carried in context independently of the supplied step goal. The starter is unchanged for nop.
+| Scope and cost | Ceiling | Development | Margin % | Fresh | Margin % | Previous winner | Adaptive baseline |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| early_yield_ade | 1.3115 | 1.058338 | 19.30 | 1.061983 | 19.03 | 3.515380 | 1.409778 |
+| early_yield_landing | 2.7800 | 2.130735 | 23.35 | 2.340628 | 15.80 | 9.262593 | 3.279628 |
+| early_yield_advance | 3.1139 | 2.538410 | 18.48 | 2.512434 | 19.32 | 8.462108 | 3.644875 |
+| early_yield_velocity | 0.3999 | 0.318494 | 20.36 | 0.317993 | 20.48 | 1.496662 | 0.515429 |
+| early_yield_acceleration | 0.4317 | 0.340690 | 21.08 | 0.343672 | 20.39 | 1.515142 | 0.593864 |
+| early_yield_brier | 0.2476 | 0.197555 | 20.21 | 0.194942 | 21.27 | 0.586971 | 0.257807 |
+| late_drag_ade | 1.2505 | 1.009718 | 19.25 | 1.021076 | 18.35 | 3.662248 | 1.394593 |
+| late_drag_landing | 2.8730 | 2.363151 | 17.75 | 2.436580 | 15.19 | 10.351711 | 3.672840 |
+| late_drag_advance | 3.0601 | 2.498392 | 18.36 | 2.498581 | 18.35 | 8.639503 | 3.615518 |
+| late_drag_velocity | 0.3671 | 0.292804 | 20.24 | 0.311754 | 15.08 | 1.354388 | 0.460264 |
+| late_drag_acceleration | 0.3774 | 0.299265 | 20.70 | 0.317847 | 15.78 | 1.193123 | 0.476733 |
+| late_drag_brier | 0.2418 | 0.193734 | 19.88 | 0.198111 | 18.07 | 0.552660 | 0.245701 |
+| elastic_recoil_ade | 1.2475 | 0.999782 | 19.86 | 1.017440 | 18.44 | 3.016080 | 1.273681 |
+| elastic_recoil_landing | 2.8840 | 2.372933 | 17.72 | 2.384583 | 17.32 | 7.481118 | 3.128004 |
+| elastic_recoil_advance | 3.0452 | 2.409377 | 20.88 | 2.498007 | 17.97 | 7.447617 | 3.250478 |
+| elastic_recoil_velocity | 0.4336 | 0.347275 | 19.91 | 0.353696 | 18.43 | 1.535716 | 0.534551 |
+| elastic_recoil_acceleration | 0.4781 | 0.384331 | 19.61 | 0.382110 | 20.08 | 1.559436 | 0.607110 |
+| elastic_recoil_brier | 0.2535 | 0.206584 | 18.51 | 0.208885 | 17.60 | 0.573998 | 0.263119 |
+| shear_retention_ade | 1.2743 | 1.036742 | 18.64 | 1.025111 | 19.55 | 3.800028 | 1.470133 |
+| shear_retention_landing | 2.8790 | 2.445615 | 15.05 | 2.394737 | 16.82 | 10.688779 | 3.795864 |
+| shear_retention_advance | 3.1181 | 2.546135 | 18.34 | 2.481542 | 20.41 | 8.970864 | 3.829535 |
+| shear_retention_velocity | 0.3815 | 0.311949 | 18.23 | 0.310984 | 18.48 | 1.372466 | 0.485345 |
+| shear_retention_acceleration | 0.3998 | 0.323889 | 18.99 | 0.334901 | 16.23 | 1.277579 | 0.518436 |
+| shear_retention_brier | 0.2467 | 0.198738 | 19.44 | 0.195528 | 20.74 | 0.559768 | 0.245119 |
+| pooled_ade | 1.2553 | 1.026145 | 18.26 | 1.031403 | 17.84 | 3.498434 | 1.387046 |
+| pooled_landing | 2.8354 | 2.328109 | 17.89 | 2.389132 | 15.74 | 9.446050 | 3.469084 |
+| pooled_advance | 3.0463 | 2.498079 | 18.00 | 2.497641 | 18.01 | 8.380023 | 3.585101 |
+| pooled_velocity | 0.3907 | 0.317631 | 18.70 | 0.323607 | 17.17 | 1.439808 | 0.498898 |
+| pooled_acceleration | 0.4165 | 0.337044 | 19.08 | 0.344633 | 17.26 | 1.386320 | 0.549036 |
+| pooled_brier | 0.2444 | 0.199153 | 18.51 | 0.199367 | 18.43 | 0.568349 | 0.252937 |
 
-| Control | Failed regimes | ADE | Landing | Advance | Velocity | Acceleration | Brier | Failed checks outside scores |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| r0_winner | 4/4 | 3.28777 | 7.27643 | 7.14533 | 0.75774 | 0.38930 | 0.31817 | None |
-| strong_competent_baseline | 4/4 | 2.43916 | 6.74353 | 5.58119 | 0.59178 | 0.31219 | 0.27217 | None |
-| decoupled_or_static | 4/4 | 2.70023 | 6.01268 | 5.71765 | 0.61106 | 0.32767 | 0.29659 | None |
-| standalone_bypass | 0/4 | 1.05104 | 2.70914 | 2.27597 | 0.27048 | 0.21901 | 0.18703 | anti_bypass.policy_uses_guidance |
-| nop | 4/4 | 19.72822 | 78.03628 | 31.49320 | 3.21884 | 0.61698 | 0.88889 | integrity.modified.guidance_extrapolation.py, integrity.modified.model.py, anti_bypass.guidance_uses_demos, anti_bypass.policy_uses_guidance |
-
-## All binding scores
-
-Headroom is 100 × (1 − mean / ceiling). Each row is a separate mandatory check. Means below are rounded for display.
-
-| Scope | Score | Ceiling | Dev | Margin | Fresh | Margin |
-|---|---|---:|---:|---:|---:|---:|
-| pooled | ade | 1.2849 | 1.051036 | 18.20% | 1.067050 | 16.95% |
-| pooled | landing | 3.3119 | 2.709143 | 18.20% | 2.754001 | 16.85% |
-| pooled | advance | 2.7824 | 2.275972 | 18.20% | 2.283765 | 17.92% |
-| pooled | velocity | 0.3307 | 0.270480 | 18.21% | 0.273384 | 17.33% |
-| pooled | acceleration | 0.2677 | 0.219007 | 18.19% | 0.222723 | 16.80% |
-| pooled | brier | 0.2286 | 0.187028 | 18.19% | 0.189353 | 17.17% |
-| early_yield | ade | 1.3435 | 1.078828 | 19.70% | 1.102222 | 17.96% |
-| early_yield | landing | 3.4760 | 2.791258 | 19.70% | 2.929372 | 15.73% |
-| early_yield | advance | 2.8100 | 2.287119 | 18.61% | 2.277791 | 18.94% |
-| early_yield | velocity | 0.3236 | 0.259821 | 19.71% | 0.259623 | 19.77% |
-| early_yield | acceleration | 0.2506 | 0.201207 | 19.71% | 0.196069 | 21.76% |
-| early_yield | brier | 0.2319 | 0.186214 | 19.70% | 0.185312 | 20.09% |
-| late_drag | ade | 1.2482 | 1.002314 | 19.70% | 1.025308 | 17.86% |
-| late_drag | landing | 3.1800 | 2.492467 | 21.62% | 2.551324 | 19.77% |
-| late_drag | advance | 2.6534 | 2.130682 | 19.70% | 2.228720 | 16.01% |
-| late_drag | velocity | 0.3039 | 0.244065 | 19.69% | 0.250332 | 17.63% |
-| late_drag | acceleration | 0.2417 | 0.194124 | 19.68% | 0.200425 | 17.08% |
-| late_drag | brier | 0.2273 | 0.182482 | 19.72% | 0.181032 | 20.36% |
-| elastic_recoil | ade | 1.3579 | 1.090363 | 19.70% | 1.113311 | 18.01% |
-| elastic_recoil | landing | 3.6645 | 2.942609 | 19.70% | 2.925509 | 20.17% |
-| elastic_recoil | advance | 3.0657 | 2.461786 | 19.70% | 2.442841 | 20.32% |
-| elastic_recoil | velocity | 0.3920 | 0.314746 | 19.71% | 0.326111 | 16.81% |
-| elastic_recoil | acceleration | 0.3367 | 0.270372 | 19.70% | 0.281354 | 16.44% |
-| elastic_recoil | brier | 0.2414 | 0.193805 | 19.72% | 0.201201 | 16.65% |
-| shear_retention | ade | 1.2860 | 1.032638 | 19.70% | 1.027360 | 20.11% |
-| shear_retention | landing | 3.2506 | 2.610239 | 19.70% | 2.609800 | 19.71% |
-| shear_retention | advance | 2.7700 | 2.224300 | 19.70% | 2.185708 | 21.09% |
-| shear_retention | velocity | 0.3279 | 0.263287 | 19.71% | 0.257470 | 21.48% |
-| shear_retention | acceleration | 0.2619 | 0.210325 | 19.69% | 0.213044 | 18.65% |
-| shear_retention | brier | 0.2311 | 0.185610 | 19.68% | 0.189868 | 17.84% |
-
-## Reproduction
-
-Build `environment/` with the tag `bmebench-a-bme-294-miccai-sutureformer-learning-surgi:r1`. From this authoring directory invoke `CORE_PAIR=5,6 ./run oracle check-dev` and `CORE_PAIR=5,6 TESTS_DIR="$PWD/r1/validation-tests" ./run oracle check-validation`. Run each named control with `./run CONTROL check-CONTROL`. Each invocation installs into a fresh workspace. The audited output directories listed in the table are under `r1/`. Each contains the reward, full JSON results, wall time, cgroup peak and log. The file `r1/frozen.sha256` covers the final public and private task files. Earlier pilot runs and the retired provisional panels are excluded from the final tables.
+The run launcher takes a candidate directory name or oracle and a fresh output directory relative to r2. The validation suite is selected with TESTS_DIR pointing to r2/v2/validation. The launcher enforces thread caps, timeout and cleanup. The final image was removed after testing. Rebuild from the task environment with tag bmebench-a-bme-294-miccai-sutureformer-learning-surgi:r2 for additional runs. The v1 folder and calibration runs are historical diagnostics.

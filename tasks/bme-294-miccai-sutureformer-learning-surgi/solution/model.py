@@ -19,10 +19,27 @@ class Navigator(nn.Module):
     def condition_on_probe(self, z_ctx, probe, displacement):
         return z_ctx, probe, displacement
 
+    def condition_on_wrist(self,z_ctx,sweeps,encoder):
+        return {"static":z_ctx,"cal":(sweeps,encoder)}
+
+    def observe_load(self,z_ctx,sample,active):
+        k = z_ctx["clock"]
+        free = (k>=z_ctx["start"]) & active.numpy()
+        flex = z_ctx["wrist"].update(sample,free)
+        corrections = []
+        for (angles,A,r), (arc,u,v) in zip(z_ctx["pose"],flex):
+            theta = angles[min(k,len(angles)-1)]
+            end = theta + arc/r
+            corrections.append(np.array([u+r*(np.cos(end)-np.cos(theta)),
+                                         v+r*(np.sin(end)-np.sin(theta))]) @ A)
+        z_ctx["correction"] = torch.Tensor(np.array(corrections))
+        z_ctx["clock"] += 1
+        return z_ctx
+
     def predict_step(self, z_ctx, current_pos, guidance_pos, step_ratio):
         delta = guidance_pos-current_pos
         scale = torch.tensor([1263.,901.])
-        target = delta*scale
+        target = delta*scale + z_ctx["correction"]
         target *= (10/target.norm(dim=1,keepdim=True).clamp_min(10))
         if hasattr(self, 'last'):
             change = target-self.last

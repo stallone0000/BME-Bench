@@ -27,3 +27,7 @@ The recording is offline. No causality claim is made. Two CPUs, measured elapsed
 ## Trade-offs
 
 Aggressive removal of weak negative observations helps quiet windows but can erase true suppression. Excess temporal smoothing degrades onsets and rebound. Spatial pooling improves noisy central sites at the expense of lateralization. An inaccurate resting profile changes both the offset and scale of recovered content. Clean reconstruction penalizes shifting errors between the two factors. All six RMS errors have pooled limits and four separate worst-session limits. Resource and physical bounds are additional binary checks.
+
+## Round 2 repair
+
+Before transfer inference, omit rows with no more than one sample transition. Filter the remainder by both out-of-band power and positive projection onto the local pilot code. Pass this same eligibility mask to the iterative fit. The paired-band estimator uses a heavy-tailed likelihood with a smaller central scale so unaffected channels can still locate a common tilt in the presence of a focal response. Reduce covariance near rest, smoothly attenuate weak excursions and compensate strong suppression and downstream delay. The 30 ceilings were recalibrated on the independent development cohorts before drawing any new validation seeds. See A-REPORT.md for limits, per-seed results and uncertainty.

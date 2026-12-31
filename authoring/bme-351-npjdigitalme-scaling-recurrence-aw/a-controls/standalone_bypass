@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+cd /workspace
+cat > estimator.py <<'PY'
+import numpy as np
+
+def repair(panel):
+    coded = panel['claim'].astype(bool)
+    first = np.where(coded.any(1),coded.argmax(1)+1,coded.shape[1]+1)
+    return np.repeat(first[:,None,:],6,axis=1), np.full((len(first),6),1/6)
+
+if __name__ == "__main__":
+    import sys
+    with np.load(sys.argv[1]) as p:
+        print(repair(p))
+PY

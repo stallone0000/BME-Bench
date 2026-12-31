@@ -1,0 +1,45 @@
+from audit import ranks, performance
+
+
+class Monitor:
+    """Adaptive empirical Bayes unmixing with likelihood-ratio forgetting."""
+    def __init__(self, atlas, labels, stats, wards):
+        self.rank = ranks(atlas, labels)
+        self.rng = np.random.default_rng(8103)
+        self.global_mix = np.tile([.60]+[.40/6]*6, (wards,1))
+        self.p = self.global_mix.copy()
+        self.ess = np.zeros((wards, 1))
+        self.days = 0
+
+    def step(self, e):
+        b, n, k = e.shape
+        mass = self.global_mix*2.
+        prob = self.p
+        def fit(seed, alpha):
+            q = seed
+            for _ in range(18):
+                r = e*q[:, None]
+                r /= r.sum(2, keepdims=True)
+                q = (r.sum(1)+alpha)/(n+alpha.sum(1, keepdims=True))
+            return q
+        short = fit(.5*(self.global_mix+prob), mass)
+        gain = np.log(((e*short[:,None]).sum(2)+1e-12) /
+                      ((e*prob[:,None]).sum(2)+1e-12)).sum(1,keepdims=True)
+        # A sudden change invalidates pseudo-observations from older days.
+        prior = np.minimum(85., self.ess*.86) / (1+np.exp(np.clip(.96*(gain-6.), -40, 40)))
+        smooth = fit(.5*(short+prob), mass+prior*prob)
+        self.p = smooth
+        self.global_mix += (smooth-self.global_mix)/(self.days+9)
+        self.ess = n+prior
+        self.days += 1
+        # Adjust the Dirichlet concentration for partially observed route memberships.
+        r = e*smooth[:,None]
+        r /= r.sum(2,keepdims=True)
+        purity = (r*r).sum((1,2))[:,None]/max(n,1)
+        base = (smooth*smooth).sum(1,keepdims=True)
+        info = np.clip((purity-base)/np.maximum(1-base,.001),.24,.95)
+        concentration = np.maximum(3., self.ess*info)
+        draws = self.rng.gamma((concentration*smooth)[:,None,:], size=(b,128,k))
+        draws /= draws.sum(2,keepdims=True)
+        lo, hi = np.quantile(performance(draws, self.rank).mean(-1), [.10,.90], axis=1)
+        return np.column_stack((smooth, np.maximum(0,lo-.001), np.minimum(1,hi+.001)))

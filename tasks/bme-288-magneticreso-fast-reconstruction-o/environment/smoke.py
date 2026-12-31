@@ -16,6 +16,10 @@ def smoke():
                 scout=np.ones_like(x,dtype=complex),reference=ref,
                 moving=np.stack([ref]*l),xy=np.stack([x,y],-1),
                 offsets=offsets.astype('f'),targets=targets.astype('f'),sigma=np.array(.005))
+    scan.update(delay=np.full(l,.018),dwell=np.full(l,.0002),beta=np.zeros(l,complex))
+    a=scan["pilot"]
+    h=n//4
+    scan["pilot"]=np.concatenate((a[:,:,:h]+a[:,:,h:],a[:,:,:h]-a[:,:,h:]),axis=2)
     field,bank=compute(scan)
     print('Interface OK',field.shape,bank.shape)
 

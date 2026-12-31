@@ -20,19 +20,19 @@ EXPECTED_PREFIX = {
 }
 
 MEAN_CEILINGS = {
-    "spec_rel_rms": 0.090,
-    "log_spec_db_rms": 0.668,
-    "diff_rel_rms": 0.155,
-    "hi_band_rel_rms": 0.098,
-    "drift_rmse": 0.080,
+    "spec_rel_rms": 0.0484,
+    "log_spec_db_rms": 0.604,
+    "diff_rel_rms": 0.0915,
+    "hi_band_rel_rms": 0.050,
+    "drift_rmse": 0.0118,
 }
 
 INDIV_CEILINGS = {
-    "spec_rel_rms": 0.122,
-    "log_spec_db_rms": 0.750,
-    "diff_rel_rms": 0.229,
-    "hi_band_rel_rms": 0.137,
-    "drift_rmse": 0.130,
+    "spec_rel_rms": 0.0585,
+    "log_spec_db_rms": 0.680,
+    "diff_rel_rms": 0.126,
+    "hi_band_rel_rms": 0.0665,
+    "drift_rmse": 0.0234,
 }
 
 

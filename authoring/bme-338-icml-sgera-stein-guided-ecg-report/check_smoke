@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+A=$PWD
+id=bme-338-icml-sgera-stein-guided-ecg-report
+T=$PWD/../../tasks/$id
+tag=bmebench-a-$id:dev
+key=${1:-oracle}
+suite=${2:-dev}
+mkdir -p verified
+opts=()
+if [[ $suite != dev ]]; then opts+=(-v "$A/$suite.py:/tests/verify.py:ro"); fi
+script=/solution/solve.sh
+if [[ $key != oracle ]]; then script=/controls/$key.sh; fi
+name=sql-338-$key-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+time docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --memory-swap=3g --name "$name" -v "$T/tests:/tests:ro" -v "$T/solution:/solution:ro" -v "$A/a-controls:/controls:ro" "${opts[@]}" "$tag" bash -ec "bash $script; cat /sys/fs/cgroup/memory.peak" | tee "verified/$key-$suite${3:-}.txt"

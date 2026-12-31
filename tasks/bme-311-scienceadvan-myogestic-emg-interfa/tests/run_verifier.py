@@ -24,7 +24,7 @@ from phantom_sim import REGIMES, generate_wearer_episode
 
 # Exact immutable file digests from public release
 IMMUTABLE_FILES: dict[str, str] = {
-    "CONTRACT.md": "67b3cfcb750fa97a38e674678c530afb7b04c7363f041fe1f08e3966b4a543be",
+    "CONTRACT.md": "be8eddd271cc37811605020421c69b62862a3a3e0d128c6b7632418513d754a5",
     "LICENSE": "c7bb50c3f45b1196ee096f090bcc0d240a4cc7a4915eeb30118f10f111fda79d",
     "NOTICE": "d464c34982e86cdddec8e77efbb37693938c8a6cca3cfefdbfab907472957b19",
     "acquisition.py": "d57fab40856701576fc58ff281c5c359e8189512e1b15d5aad942413f325db3b",
@@ -50,21 +50,21 @@ PROTECTED_PREFIXES: dict[str, tuple[int, str]] = {
 # CONTRACT.md exact SLA ceilings (inclusive, float64 without rounding)
 POOLED_LIMITS: dict[str, float] = {
     "hold_error": 0.0404,
-    "open_fine": 0.0256,
-    "closing_error": 0.060,
-    "release_error": 0.072,
-    "hold_motion": 0.01745,
+    "open_fine": 0.0244,
+    "closing_error": 0.0575,
+    "release_error": 0.0675,
+    "hold_motion": 0.0172,
 }
 
 REGIME_LIMITS: dict[str, float] = {
-    "hold_error": 0.065,
-    "open_fine": 0.0395,
-    "closing_error": 0.068,
-    "release_error": 0.0845,
-    "hold_motion": 0.0245,
+    "hold_error": 0.067,
+    "open_fine": 0.0306,
+    "closing_error": 0.072,
+    "release_error": 0.079,
+    "hold_motion": 0.0225,
 }
 
-REGIME_HOLD_MOTION_TIGHT = 0.0212
+REGIME_HOLD_MOTION_TIGHT = 0.0205
 REGIME_HOLD_MOTION_MIN_COUNT = 11
 
 TOL_LIMIT = 1e-9
@@ -357,8 +357,8 @@ def main() -> None:
         )
 
     try:
-        ep_a = generate_wearer_episode(0, 0, master_seed=990301)
-        ep_b = generate_wearer_episode(2, 1, master_seed=990302)
+        ep_a = generate_wearer_episode(0, 0, master_seed=991301)
+        ep_b = generate_wearer_episode(2, 1, master_seed=991302)
 
         live_a1 = ep_a["live_frames"][:140]
         live_a2 = ep_a["live_frames"][:80] + ep_b["live_frames"][80:140]
@@ -444,7 +444,7 @@ def main() -> None:
             prev_s = df
 
         if bnd_ok:
-            ep_bnd = generate_wearer_episode(0, 2, master_seed=990401)
+            ep_bnd = generate_wearer_episode(0, 2, master_seed=991401)
             s_bnd = Session(ep_bnd["mains_hz"], ep_bnd["cal_frames"], ep_bnd["cal_targets"])
             rng_rail = np.random.default_rng(12345)
             rail_arr = rng_rail.choice(np.array([-30000, 30000], dtype=">i2"), size=(72, 38))

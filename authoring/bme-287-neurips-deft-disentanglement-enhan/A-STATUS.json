@@ -6,7 +6,6 @@
   "repo_url": "https://github.com/wythedee/deft",
   "commit_sha": "875b95fe729c07b8b20b69c1104651863f984682",
   "platform": "linux/arm64",
-  "status": "ready_for_b",
   "round": 2,
   "real_system_mechanisms": [
     "Posture-dependent drift of nuisance fields inside the cortical subspace",
@@ -14,102 +13,219 @@
     "Changing cap bridges, pilot dropouts, gain drift and in-band artifacts",
     "Frozen four-layer Gaussian static/dynamic separation with subject-disjoint calibration"
   ],
-  "wrong_controls_failed": 5,
+  "status": "ready_for_b",
+  "repair": "pilot erasure and stepped contact replacement",
+  "wrong_controls_failed": 4,
   "strong_baseline_failed_regimes": 4,
   "controls": {
-    "r1_winner": {
+    "nop": {
       "reward": 0.0,
       "checks": {
-        "total": 43,
-        "pass": 13,
-        "fail": 30
+        "total": 45,
+        "pass": 20,
+        "fail": 25
       },
-      "failed_regimes": [
-        "wet",
-        "motion",
-        "overlap",
-        "rapid"
-      ],
-      "failed_sessions": 12
-    },
-    "strong_competent_baseline": {
-      "reward": 0.0,
-      "checks": {
-        "total": 43,
-        "pass": 22,
-        "fail": 21
-      },
-      "failed_regimes": [
-        "wet",
-        "motion",
-        "overlap",
-        "rapid"
-      ],
-      "failed_sessions": 12
-    },
-    "decoupled_or_static": {
-      "reward": 0.0,
-      "checks": {
-        "total": 43,
-        "pass": 13,
-        "fail": 30
-      },
-      "failed_regimes": [
-        "wet",
-        "motion",
-        "overlap",
-        "rapid"
-      ],
-      "failed_sessions": 12
+      "failed_axes": {
+        "Pooled": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction"
+        ],
+        "Wet": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction"
+        ],
+        "Motion": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction"
+        ],
+        "Overlap": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction"
+        ],
+        "Rapid": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction"
+        ]
+      }
     },
     "standalone_bypass": {
       "reward": 0.0,
       "checks": {
-        "total": 43,
-        "pass": 42,
-        "fail": 1
+        "total": 45,
+        "pass": 1,
+        "fail": 44
       },
-      "failed_regimes": [],
-      "failed_sessions": 0
+      "failed_axes": "prefix mismatch"
     },
-    "nop": {
+    "decoupled_or_static": {
       "reward": 0.0,
       "checks": {
-        "total": 43,
-        "pass": 18,
-        "fail": 25
+        "total": 45,
+        "pass": 15,
+        "fail": 30
       },
-      "failed_regimes": [
-        "wet",
-        "motion",
-        "overlap",
-        "rapid"
-      ],
-      "failed_sessions": 12
+      "failed_axes": {
+        "Pooled": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction",
+          "quiet"
+        ],
+        "Wet": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction",
+          "quiet"
+        ],
+        "Motion": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction",
+          "quiet"
+        ],
+        "Overlap": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction",
+          "quiet"
+        ],
+        "Rapid": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction",
+          "quiet"
+        ]
+      }
+    },
+    "strong_competent_baseline": {
+      "reward": 0.0,
+      "checks": {
+        "total": 45,
+        "pass": 17,
+        "fail": 28
+      },
+      "failed_axes": {
+        "Pooled": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction",
+          "quiet"
+        ],
+        "Wet": [
+          "suppression",
+          "change",
+          "lateralization",
+          "reconstruction",
+          "quiet"
+        ],
+        "Motion": [
+          "suppression",
+          "change",
+          "lateralization",
+          "reconstruction",
+          "quiet"
+        ],
+        "Overlap": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction",
+          "quiet"
+        ],
+        "Rapid": [
+          "suppression",
+          "subject",
+          "change",
+          "lateralization",
+          "reconstruction",
+          "quiet"
+        ]
+      }
     }
   },
-  "archive_winner_reward": 1.0,
   "oracle": {
     "reward": 1.0,
-    "dev_seed": 7331951,
-    "validation_seed": 1194469113,
-    "validation_reward": 1.0,
-    "full_runs": 4,
+    "original_verifier_reward": 1.0,
+    "final_runs": 6,
+    "checks_per_run": 45,
     "deterministic": true,
-    "dev_margin_pct": [
-      16.654109298439835,
-      23.930370332531105
-    ],
-    "validation_margin_pct": [
-      15.663820756861014,
-      22.409637068941457
-    ],
-    "worst_prepare_sec": 19.9775,
-    "worst_wall_sec": 67,
-    "wall_headroom_x": 8.955223880597014,
-    "worst_combined_peak_rss_mib": 1793.86
+    "max_replay_diff": 0.0,
+    "validation_reward": 1.0,
+    "binding_margin_pct": {
+      "Dev": {
+        "suppression": 20.978638111507188,
+        "subject": 20.87375614385749,
+        "change": 20.932148201674128,
+        "lateralization": 20.95709472888274,
+        "reconstruction": 20.36713346035515,
+        "quiet": 20.913144365559855
+      },
+      "Fresh": {
+        "suppression": 19.367164379855495,
+        "subject": 16.21910143084585,
+        "change": 19.743518373169156,
+        "lateralization": 17.66194981856344,
+        "reconstruction": 20.66878826863271,
+        "quiet": 22.83468380751792
+      },
+      "Stress": {
+        "suppression": 18.85302642511314,
+        "subject": 15.505660247981545,
+        "change": 20.074713566932346,
+        "lateralization": 20.037702694177383,
+        "reconstruction": 20.103017749976036,
+        "quiet": 17.92459890766186
+      }
+    },
+    "all_30_margin_range_pct": {
+      "Dev": [
+        20.36713346035515,
+        21.079017065173367
+      ],
+      "Fresh": [
+        16.21910143084585,
+        27.241088013303216
+      ],
+      "Stress": [
+        15.505660247981545,
+        24.827924901259557
+      ]
+    },
+    "worst_prepare_sec": 11.051,
+    "worst_wall_sec": 85.34569883346558,
+    "wall_headroom_x": 7.030231261809403,
+    "worst_combined_peak_rss_mib": 1426.05,
+    "cgroup_peak_mib": 1065.85546875
   },
-  "contract_sha256": "80e8a47b348a2ff15677dcc4618cb0cf3ceda6b78c721f7d3e84b4b35f681019",
-  "evidence": "results/r2",
-  "image_tag": "bmebench-a-bme-287-neurips-deft-disentanglement-enhan:r2"
+  "contract_sha256": "0c2725aac1ddbd349a707a5204b182fb58b5b7ed4718fb6911281eb3de5aae80",
+  "evidence": "results/repair",
+  "image_tag": "bmebench-a-bme-287-neurips-deft-disentanglement-enhan:dev"
 }

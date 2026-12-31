@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+import json,sys
+for key in sys.argv[1:]:
+ r=json.load(open(key+'/verifier/results.json'))
+ print(key, r['reward'],r.get('elapsed_sec'),r.get('peak_rss_mib'))
+ if not 'pooled' in r: print(r['cases'][-1]); continue
+ for c in r['cases']:
+    if c['id'].startswith('R'):
+        s=c['details']
+        print(c['id'][:3],*(round(s[k]*1000,3) for k in r['pooled']),s['reversals'],s.get('max_epoch_words'),s.get('max_patch_words'))
+ for m in ['pooled','max_regime','pooled_headroom_pct','max_regime_headroom_pct']:print(m, *(round(x,7) for x in r[m].values()))

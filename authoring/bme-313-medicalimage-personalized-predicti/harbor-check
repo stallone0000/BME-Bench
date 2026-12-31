@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+t=$(realpath "../../tasks/${PWD##*/}")
+for agent in nop oracle; do
+    harbor run -p "$t" -a "$agent" -e docker -n 1 --force-build --job-name "sql-313-$agent" --jobs-dir "$PWD/logs/repair2/harbor" -q
+done

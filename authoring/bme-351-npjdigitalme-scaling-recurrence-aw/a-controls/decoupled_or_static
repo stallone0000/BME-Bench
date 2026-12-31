@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+cd /workspace
+bash /out/a-controls/standalone_bypass
+sed -i '/^        raise NotImplementedError/c\        from estimator import repair\n        return repair(panel)' dataset.py
+sed -i '/^        raise NotImplementedError/c\        return evidence' model.py

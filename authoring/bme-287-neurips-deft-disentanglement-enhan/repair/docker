@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+a=$PWD
+id=${a##*/}
+t=$(realpath "../../tasks/$id")
+name="sql-287-repair-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
+  --network none --memory=3g --memory-swap=3g --name "$name" \
+  -v "$a/a-controls:/controls:ro" -v "$a/repair:/tools:ro" -v "$t/solution:/solution:ro" \
+  -v "$t/tests:/frozen:ro" -v "$a/results/repair:/results" "bmebench-a-$id:dev" "$@"

@@ -1,0 +1,13 @@
+#!/bin/bash
+a=$(dirname "$(realpath "$0")")
+"$a/../run" oracle bash -c 'cd /tests; PYTHONPATH=/workspace python3 -' <<'PY'
+import grade, data, physics, torch, numpy as np
+for seed in [589320]:
+ for j in range(4):
+    s,ref=grade.sample(8,seed+800+j)
+    scan={k:torch.as_tensor(v) for k,v in s.items()}
+    m=scan['control']-scan['label']
+    w,(prior,spread)=data.prepare(scan,m)
+    o=physics.reconstruct(scan).numpy()
+    print(seed,j,s["mask"].sum()-w.sum().item(),grade.score(s,ref,o),np.corrcoef(prior.flatten(),abs(ref).max(0).flatten())[0,1])
+PY

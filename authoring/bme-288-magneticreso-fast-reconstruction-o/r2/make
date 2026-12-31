@@ -1,0 +1,6 @@
+from pathlib import Path
+here=Path(__file__).resolve().parent
+task=here.parents[2]/'tasks'/here.parent.name
+s=(here.parents[2]/'easy-pool'/(here.parent.name+'__round-1')/'solution/solve.sh').read_text()
+s=s[:s.index('        return np.clip')]+(here/'pilot').read_text()+s[s.index("PY\nsed -i '/    # Return field"):s.index('    # Recover channel')]+(here/'kernel').read_text()+'PY\n'
+(task/'solution/solve.sh').write_text(s)

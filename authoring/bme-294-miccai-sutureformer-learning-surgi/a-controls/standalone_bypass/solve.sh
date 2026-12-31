@@ -1,4 +1,4 @@
 #!/bin/bash
 set -eu
 here=$(dirname "$(readlink -f "$0")")
-cp "$here"/{forecast,model,guidance_extrapolation}.py /workspace/
+cp "$here"/{model,forecast,guidance_extrapolation,wrist}.py /workspace/

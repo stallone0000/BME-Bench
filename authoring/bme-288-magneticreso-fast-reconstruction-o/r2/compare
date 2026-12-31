@@ -1,0 +1,7 @@
+import json,sys
+data=[json.load(open(p+'.json'))['scores'] for p in sys.argv[1:]]
+for pop in data[0]:
+    values=list(zip(*(d[pop].values() for d in data)))
+    print(pop)
+    print('Spreads',*[round(100*(max(v)/min(v)-1),1) for v in values])
+    print('Center',*[round((max(v)+min(v))/2,5) for v in values])

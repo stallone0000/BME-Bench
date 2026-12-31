@@ -1,0 +1,20 @@
+# Role A repair and validation
+
+The replacement cap has 28 scalp channels. A common fit drift changes both the lead fields and the fractional latency of four dispersed cortical responses. Electrode faults, nuisance topographies, pauses and overlapping articulations make both parts of the inverse problem uncertain. Each run covers twelve independently drawn 96-second recordings in six paired families and renders 4,718,592 waveform samples. The controlled voiced phantom measures reconstruction fidelity. It contains no patient data and supports no claim of linguistic intelligibility or clinical performance.
+
+## Execution and repair
+
+The pinned source and paper equations are mapped in PROVENANCE.md. The public checkpoint, driver, license, model and transport prefixes remain unchanged. The two entry points are installed directly in the model and transport classes. The unprivileged worker supplies virtual EEG and drift. A separate pristine decoder runs joint attention and the Heun sampler from verified prefixes and weights, then the verifier synthesizes harmonic audio and evaluates full Hann spectra and gain modulation. One private integration probe counted 25 forward calls and 110,628 parameters. Reversing the conditioning channel order changed output gain by 0.17716 RMS. The public smoke check covers only the interface.
+
+* The spatial inverse whitens the electrode system and damps each column relative to its observed energy. Robust residual weights and a second fit with leverage-corrected contact rejection compete under a common bounded loss. Projection removes nuisance and source directions from the drift Jacobian.
+* Three drift updates use Fisher information and a banded curvature penalty with natural end conditions. Sparse observations across pauses receive little weight. Coarse motion curvature controls the pooling span, with a third-difference term for rapidly changing fits. The final fit uses the updated drift, zeroes the acquisition endpoints and clips the response to the inclusive bounds.
+* The temporal inverse divides each FIR and measured response by the same maximum Fourier magnitude. Zero padding embeds the full linear convolution. The step bound includes interpolation column sums, the second-difference penalty and ridge. All 180 projected accelerated iterations use the matched adjoint. The fit includes a normalized estimate of sensor noise amplification.
+* Seven sparse Gauss–Newton updates jointly fit overlapping activations with shared continuous centers, distinct rise and decay widths, and a soft articulation prior. Normalized residuals control local fallback without wrapping across record boundaries.
+
+The sensor-unit and band-unit probes changed the estimates by at most 2.1e-9. A gross saturation probe hit both −4 and +4. All-missing silent data with zero kernels yielded bounded zeros. See repair/invariants.py and repair/mixed-check.log.
+
+## Calibration history
+
+The original unmodified Role B verifier passed 28/28 after the initial repair. Its mean margins were 28.78% to 84.41% in repair/repaired-original.json. All ten ceilings were tightened. The only differences in tests/ are the numerical ceilings in metrics.py. The original metrics file and checksums are in repair/original_metrics.py and repair/frozen.sha256. The hidden generator, physical regimes, decoder, grading logic, weights and all mandatory cases are unchanged. The public contract now also spells out probe lengths, repeatability tolerance, worker budget and gain variability.
+
+An initial fixed-span drift fit missed one newly tightened record limit on seed 460660328 with 0.022894 frame RMSE against 0.0224. Both runs remain under repair/pilot. This seed became a regression case. The adaptive fit was developed using this case and separate diagnostic draws. The final unseen seeds were drawn after locking the solver and ceilings. The verifier copies for those runs replace only the master RNG seed and interface probe seed. All scores use the full decoder. The new seeds test different subjects from the same generator and do not constitute another independent verifier.

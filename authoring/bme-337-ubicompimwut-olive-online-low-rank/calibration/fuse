@@ -1,0 +1,54 @@
+    if(n) for(int l=0;l<2;l++) {
+        // Compare redundant pairs using common-mode excursions.
+        double clean[132]{};
+        for(int i=0;i<n;i++) {
+            auto e=previous[i].state+16+4*l;
+            double u=e[0]-e[1],v=e[2]-e[3];
+            clean[i]=abs(u-v)<16 ? .5*(u+v) :
+                (min(e[0],e[1])<min(e[2],e[3])?u:v);
+        }
+        if(lastN && lastTerrain==past.terrain) {
+            for(int i=0;i<n-12;i++) {
+                double t=i*double(lastN)/n;
+                int k=int(t);
+                double a=t-k;
+                double dy=previous[i].motor[l]-(1-a)*motor[l][k]-a*motor[l][k+1];
+                for(int d=2;d<=10;d++) {
+                    double dz=clean[i+d]-(1-a)*emg[l][k+d]-a*emg[l][k+1+d];
+                    dz=clamp(dz,-70.,70.);
+                    corr[l][d]-=dy*dz;
+                    power[l][d]+=dz*dz;
+                }
+                change[l]+=dy*dy;
+            }
+        }
+        int delay=6;
+        double best=0;
+        for(int d=2;d<=10;d++) {
+            double q=corr[l][d]/sqrt(1+power[l][d]);
+            if(q>best) { best=q; delay=d; }
+        }
+        double gain=clamp((corr[l][delay]+1500)/(150+change[l]),6.5,14.);
+        // Fit a periodic load to the overlap only, excluding delayed carry-over.
+        Eigen::Matrix<double,8,8> gram=Eigen::Matrix<double,8,8>::Identity()*.55;
+        Eigen::Matrix<double,8,1> rhs=Eigen::Matrix<double,8,1>::Zero(),b;
+        for(int i=0;i<n;i++) {
+            motor[l][i]=previous[i].motor[l];
+            emg[l][i]=clean[i];
+            if(i+delay>=n) continue;
+            for(int h=1;h<=4;h++) {
+                b[2*h-2]=sin(h*circle*i/n); b[2*h-1]=cos(h*circle*i/n);
+            }
+            double value=motor[l][i]+clean[i+delay]/gain;
+            gram.noalias()+=b*b.transpose();
+            rhs+=b*value;
+        }
+        Eigen::Matrix<double,8,1> coef=gram.ldlt().solve(rhs);
+        for(int k=0;k<8;k++) {
+            int j=4*(k/2)+2*l+k%2;
+            if(k<4) demand[j]=coef[k];
+            else demand[j]=.55*demand[j]+.45*coef[k];
+        }
+    }
+    lastN=n;
+    lastTerrain=past.terrain;

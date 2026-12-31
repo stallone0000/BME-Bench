@@ -1,6 +1,8 @@
 #!/bin/bash
 set -eu
+[[ $1 =~ ^[0-9]+$ ]]
 cp -r /tests /tmp/holdout
-sed -i "s/seed=20260313/seed=${1:-772825744}/" /tmp/holdout/verify_suite.py
-sed -i 's|/tests/verify_suite.py|/tmp/holdout/verify_suite.py|' /tmp/holdout/test.sh
+file=/tmp/holdout/hidden_gen.py
+grep -q 'master_seed: int = 2026123101' "$file"
+sed -i "s/master_seed: int = 2026123101/master_seed: int = $1/" "$file"
 bash /tmp/holdout/test.sh

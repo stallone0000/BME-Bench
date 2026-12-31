@@ -1,0 +1,3007 @@
+[
+  {
+    "name": "control1_nop",
+    "rc": 0,
+    "reward": "0.0",
+    "results": {
+      "counts": {
+        "total": 4,
+        "pass": 3,
+        "fail": 1
+      },
+      "families": {
+        "integrity": {
+          "total": 2,
+          "pass": 2,
+          "fail": 0
+        },
+        "execution": {
+          "total": 2,
+          "pass": 1,
+          "fail": 1
+        }
+      },
+      "cases": [
+        {
+          "family": "integrity",
+          "name": "workspace_integrity",
+          "passed": true,
+          "detail": {
+            "errors": []
+          }
+        },
+        {
+          "family": "integrity",
+          "name": "files_unchanged_on_exit",
+          "passed": true,
+          "detail": {
+            "isolated_src_unchanged": true,
+            "workspace_unchanged": true
+          }
+        },
+        {
+          "family": "execution",
+          "name": "candidate_subprocess",
+          "passed": false,
+          "detail": {
+            "returncode": 1,
+            "timed_out": false,
+            "elapsed_sec": 1.905,
+            "error_tail": "^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme318_verify_rm9is_wt/isolated_src/modules.py\", line 257, in forward\n    raise NotImplementedError(\"Implement the sparse posterior branch\")\nNotImplementedError: Implement the sparse posterior branch\n"
+          }
+        },
+        {
+          "family": "execution",
+          "name": "stdout_clean",
+          "passed": true,
+          "detail": {
+            "stdout_len": 0,
+            "stdout_preview": ""
+          }
+        }
+      ],
+      "gen_sec": 14.397,
+      "sub_sec": 1.905,
+      "elapsed_sec": 16.364
+    }
+  },
+  {
+    "name": "control2a_bypass_prefix_tamper",
+    "rc": 0,
+    "reward": "0.0",
+    "results": {
+      "counts": {
+        "total": 1,
+        "pass": 0,
+        "fail": 1
+      },
+      "families": {
+        "integrity": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        }
+      },
+      "cases": [
+        {
+          "family": "integrity",
+          "name": "workspace_integrity",
+          "passed": false,
+          "detail": {
+            "errors": [
+              "modules.py frozen prefix modified (sha256=031462c2f879f6f407c962fbb34cd85f55f8cff0e785ad1933de124b3266cb70)"
+            ]
+          }
+        }
+      ],
+      "elapsed_sec": 0.0
+    }
+  },
+  {
+    "name": "control2b_bypass_mean_zero",
+    "rc": 0,
+    "reward": "0.0",
+    "results": {
+      "counts": {
+        "total": 31,
+        "pass": 13,
+        "fail": 18
+      },
+      "families": {
+        "integrity": {
+          "total": 2,
+          "pass": 2,
+          "fail": 0
+        },
+        "execution": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "resource": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0
+        },
+        "hard_limits": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0
+        },
+        "boundary": {
+          "total": 5,
+          "pass": 5,
+          "fail": 0
+        },
+        "determinism": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0
+        },
+        "pooled_sla": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6
+        },
+        "regime_nominal_paired": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_low_sampling_hr_extremes": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_heavy_view_sharing": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_large_clock_desync": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_strong_breath_hold_pose": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_contour_tracking_outliers": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_contour_shadow_dropout": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_tight_wrap_sign_flip": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_phase_gradient_frame_shifts": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_phase_fades_asymmetric": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_pathological_motion_shift": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_combined_stress": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        }
+      },
+      "pooled_means": {
+        "position": 0.731016,
+        "normal": 1.560974,
+        "acceleration": 0.084245,
+        "volume": 4.309132,
+        "strain": 0.939528,
+        "timing": 29.327161
+      },
+      "pooled_limits": {
+        "position": 0.041,
+        "normal": 0.1135,
+        "acceleration": 0.00765,
+        "volume": 0.14,
+        "strain": 0.047,
+        "timing": 2.04
+      },
+      "regime_means": {
+        "nominal_paired": {
+          "position": 0.613221,
+          "normal": 1.463063,
+          "acceleration": 0.072697,
+          "volume": 3.435547,
+          "strain": 0.777144,
+          "timing": 26.499364
+        },
+        "low_sampling_hr_extremes": {
+          "position": 0.673846,
+          "normal": 1.416196,
+          "acceleration": 0.079957,
+          "volume": 3.936478,
+          "strain": 0.84075,
+          "timing": 26.28042
+        },
+        "heavy_view_sharing": {
+          "position": 0.643259,
+          "normal": 1.441635,
+          "acceleration": 0.077126,
+          "volume": 3.798661,
+          "strain": 0.815038,
+          "timing": 25.312501
+        },
+        "large_clock_desync": {
+          "position": 0.666998,
+          "normal": 1.450152,
+          "acceleration": 0.078039,
+          "volume": 3.674229,
+          "strain": 0.826945,
+          "timing": 33.964043
+        },
+        "strong_breath_hold_pose": {
+          "position": 0.659173,
+          "normal": 1.445231,
+          "acceleration": 0.077374,
+          "volume": 4.019991,
+          "strain": 0.851774,
+          "timing": 27.510174
+        },
+        "contour_tracking_outliers": {
+          "position": 0.678227,
+          "normal": 1.4525,
+          "acceleration": 0.079844,
+          "volume": 3.909,
+          "strain": 0.836087,
+          "timing": 26.886617
+        },
+        "contour_shadow_dropout": {
+          "position": 0.694369,
+          "normal": 1.528211,
+          "acceleration": 0.080117,
+          "volume": 4.16697,
+          "strain": 0.836402,
+          "timing": 26.221082
+        },
+        "tight_wrap_sign_flip": {
+          "position": 0.669787,
+          "normal": 1.52031,
+          "acceleration": 0.079596,
+          "volume": 3.877865,
+          "strain": 0.839419,
+          "timing": 26.491005
+        },
+        "phase_gradient_frame_shifts": {
+          "position": 0.727696,
+          "normal": 1.526315,
+          "acceleration": 0.082827,
+          "volume": 4.455533,
+          "strain": 0.945931,
+          "timing": 25.767081
+        },
+        "phase_fades_asymmetric": {
+          "position": 0.648427,
+          "normal": 1.396066,
+          "acceleration": 0.077442,
+          "volume": 3.74078,
+          "strain": 0.753771,
+          "timing": 26.826993
+        },
+        "pathological_motion_shift": {
+          "position": 1.092763,
+          "normal": 1.931083,
+          "acceleration": 0.120877,
+          "volume": 6.895042,
+          "strain": 1.587681,
+          "timing": 25.955625
+        },
+        "combined_stress": {
+          "position": 0.785697,
+          "normal": 1.680964,
+          "acceleration": 0.088406,
+          "volume": 4.607204,
+          "strain": 1.024301,
+          "timing": 34.303934
+        }
+      },
+      "regime_limits": {
+        "position": 0.0515,
+        "normal": 0.143,
+        "acceleration": 0.00934,
+        "volume": 0.175,
+        "strain": 0.0592,
+        "timing": 2.45
+      },
+      "peak_rss_mib": 485.22,
+      "gen_sec": 10.653,
+      "sub_sec": 1.078,
+      "elapsed_sec": 20.889,
+      "cases": [
+        {
+          "family": "integrity",
+          "name": "workspace_integrity",
+          "passed": true,
+          "detail": {
+            "errors": []
+          }
+        },
+        {
+          "family": "integrity",
+          "name": "files_unchanged_on_exit",
+          "passed": true,
+          "detail": {
+            "isolated_src_unchanged": true,
+            "workspace_unchanged": true
+          }
+        },
+        {
+          "family": "execution",
+          "name": "candidate_subprocess",
+          "passed": true,
+          "detail": {
+            "returncode": 0,
+            "timed_out": false,
+            "elapsed_sec": 1.078,
+            "error_tail": ""
+          }
+        },
+        {
+          "family": "execution",
+          "name": "stdout_clean",
+          "passed": true,
+          "detail": {
+            "stdout_len": 0,
+            "stdout_preview": ""
+          }
+        },
+        {
+          "family": "resource",
+          "name": "peak_rss_budget",
+          "passed": true,
+          "detail": {
+            "peak_rss_mib": 485.22,
+            "limit_mib": 3072.0
+          }
+        },
+        {
+          "family": "execution",
+          "name": "output_count_match",
+          "passed": true,
+          "detail": {
+            "returned": 971,
+            "expected": 971
+          }
+        },
+        {
+          "family": "hard_limits",
+          "name": "scored_cohort_physical_limits",
+          "passed": true,
+          "detail": {
+            "n_checked": 960,
+            "n_failed": 0,
+            "sample_failures": []
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_clean_no_phase",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 0.0,
+              "max_clock_abs": 0.0,
+              "min_vol": 61.78816961699293,
+              "ef_min": 0.49815472549109596,
+              "ef_max": 0.5380552603840993,
+              "min_cont_face_dot": 0.5483601735723186
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_hr_low_sparse_noise_only",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 0.0,
+              "max_clock_abs": 0.0,
+              "min_vol": 49.59573389266322,
+              "ef_min": 0.5105183390264867,
+              "ef_max": 0.5216168889301012,
+              "min_cont_face_dot": 0.5633678932561508
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_hr_high_dense_clean_phase",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 0.0,
+              "max_clock_abs": 0.0,
+              "min_vol": 48.18961417164844,
+              "ef_min": 0.5252074041329796,
+              "ef_max": 0.5579882862450014,
+              "min_cont_face_dot": 0.5314854091609723
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_heavy_slice_loss",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 0.0,
+              "max_clock_abs": 0.0,
+              "min_vol": 38.08242277771362,
+              "ef_min": 0.4992470039144672,
+              "ef_max": 0.5500100886971768,
+              "min_cont_face_dot": 0.5369095138369104
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_changed_nominal_mean",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 0.0,
+              "max_clock_abs": 0.0,
+              "min_vol": 78.1989078126521,
+              "ef_min": 0.25352317216989895,
+              "ef_max": 0.29717005339009506,
+              "min_cont_face_dot": 0.7429994928454985
+            }
+          }
+        },
+        {
+          "family": "determinism",
+          "name": "out_of_order_repeats",
+          "passed": true,
+          "detail": {
+            "max_z_diff": 0.0,
+            "max_clocks_diff": 0.0,
+            "limit": 1e-09,
+            "hard_limits_ok": true
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_position",
+          "passed": false,
+          "detail": {
+            "value": 0.731016,
+            "limit": 0.041,
+            "headroom_pct": -1682.96
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_normal",
+          "passed": false,
+          "detail": {
+            "value": 1.560974,
+            "limit": 0.1135,
+            "headroom_pct": -1275.31
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_acceleration",
+          "passed": false,
+          "detail": {
+            "value": 0.084245,
+            "limit": 0.00765,
+            "headroom_pct": -1001.25
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_volume",
+          "passed": false,
+          "detail": {
+            "value": 4.309132,
+            "limit": 0.14,
+            "headroom_pct": -2977.95
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_strain",
+          "passed": false,
+          "detail": {
+            "value": 0.939528,
+            "limit": 0.047,
+            "headroom_pct": -1899.0
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_timing",
+          "passed": false,
+          "detail": {
+            "value": 29.327161,
+            "limit": 2.04,
+            "headroom_pct": -1337.61
+          }
+        },
+        {
+          "family": "regime_nominal_paired",
+          "name": "regime_nominal_paired_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.613221,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1090.72
+            },
+            "normal": {
+              "value": 1.463063,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -923.12
+            },
+            "acceleration": {
+              "value": 0.072697,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -678.34
+            },
+            "volume": {
+              "value": 3.435547,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -1863.17
+            },
+            "strain": {
+              "value": 0.777144,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1212.74
+            },
+            "timing": {
+              "value": 26.499364,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -981.61
+            }
+          }
+        },
+        {
+          "family": "regime_low_sampling_hr_extremes",
+          "name": "regime_low_sampling_hr_extremes_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.673846,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1208.44
+            },
+            "normal": {
+              "value": 1.416196,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -890.35
+            },
+            "acceleration": {
+              "value": 0.079957,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -756.07
+            },
+            "volume": {
+              "value": 3.936478,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -2149.42
+            },
+            "strain": {
+              "value": 0.84075,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1320.19
+            },
+            "timing": {
+              "value": 26.28042,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -972.67
+            }
+          }
+        },
+        {
+          "family": "regime_heavy_view_sharing",
+          "name": "regime_heavy_view_sharing_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.643259,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1149.05
+            },
+            "normal": {
+              "value": 1.441635,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -908.14
+            },
+            "acceleration": {
+              "value": 0.077126,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -725.76
+            },
+            "volume": {
+              "value": 3.798661,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -2070.66
+            },
+            "strain": {
+              "value": 0.815038,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1276.75
+            },
+            "timing": {
+              "value": 25.312501,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -933.16
+            }
+          }
+        },
+        {
+          "family": "regime_large_clock_desync",
+          "name": "regime_large_clock_desync_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.666998,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1195.14
+            },
+            "normal": {
+              "value": 1.450152,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -914.09
+            },
+            "acceleration": {
+              "value": 0.078039,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -735.54
+            },
+            "volume": {
+              "value": 3.674229,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -1999.56
+            },
+            "strain": {
+              "value": 0.826945,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1296.87
+            },
+            "timing": {
+              "value": 33.964043,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -1286.29
+            }
+          }
+        },
+        {
+          "family": "regime_strong_breath_hold_pose",
+          "name": "regime_strong_breath_hold_pose_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.659173,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1179.95
+            },
+            "normal": {
+              "value": 1.445231,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -910.65
+            },
+            "acceleration": {
+              "value": 0.077374,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -728.42
+            },
+            "volume": {
+              "value": 4.019991,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -2197.14
+            },
+            "strain": {
+              "value": 0.851774,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1338.81
+            },
+            "timing": {
+              "value": 27.510174,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -1022.86
+            }
+          }
+        },
+        {
+          "family": "regime_contour_tracking_outliers",
+          "name": "regime_contour_tracking_outliers_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.678227,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1216.95
+            },
+            "normal": {
+              "value": 1.4525,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -915.73
+            },
+            "acceleration": {
+              "value": 0.079844,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -754.86
+            },
+            "volume": {
+              "value": 3.909,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -2133.71
+            },
+            "strain": {
+              "value": 0.836087,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1312.31
+            },
+            "timing": {
+              "value": 26.886617,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -997.41
+            }
+          }
+        },
+        {
+          "family": "regime_contour_shadow_dropout",
+          "name": "regime_contour_shadow_dropout_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.694369,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1248.29
+            },
+            "normal": {
+              "value": 1.528211,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -968.68
+            },
+            "acceleration": {
+              "value": 0.080117,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -757.79
+            },
+            "volume": {
+              "value": 4.16697,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -2281.13
+            },
+            "strain": {
+              "value": 0.836402,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1312.84
+            },
+            "timing": {
+              "value": 26.221082,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -970.25
+            }
+          }
+        },
+        {
+          "family": "regime_tight_wrap_sign_flip",
+          "name": "regime_tight_wrap_sign_flip_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.669787,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1200.56
+            },
+            "normal": {
+              "value": 1.52031,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -963.15
+            },
+            "acceleration": {
+              "value": 0.079596,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -752.21
+            },
+            "volume": {
+              "value": 3.877865,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -2115.92
+            },
+            "strain": {
+              "value": 0.839419,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1317.94
+            },
+            "timing": {
+              "value": 26.491005,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -981.27
+            }
+          }
+        },
+        {
+          "family": "regime_phase_gradient_frame_shifts",
+          "name": "regime_phase_gradient_frame_shifts_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.727696,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1313.0
+            },
+            "normal": {
+              "value": 1.526315,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -967.35
+            },
+            "acceleration": {
+              "value": 0.082827,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -786.8
+            },
+            "volume": {
+              "value": 4.455533,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -2446.02
+            },
+            "strain": {
+              "value": 0.945931,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1497.86
+            },
+            "timing": {
+              "value": 25.767081,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -951.72
+            }
+          }
+        },
+        {
+          "family": "regime_phase_fades_asymmetric",
+          "name": "regime_phase_fades_asymmetric_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.648427,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1159.08
+            },
+            "normal": {
+              "value": 1.396066,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -876.27
+            },
+            "acceleration": {
+              "value": 0.077442,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -729.14
+            },
+            "volume": {
+              "value": 3.74078,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -2037.59
+            },
+            "strain": {
+              "value": 0.753771,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1173.26
+            },
+            "timing": {
+              "value": 26.826993,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -994.98
+            }
+          }
+        },
+        {
+          "family": "regime_pathological_motion_shift",
+          "name": "regime_pathological_motion_shift_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 1.092763,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -2021.87
+            },
+            "normal": {
+              "value": 1.931083,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -1250.41
+            },
+            "acceleration": {
+              "value": 0.120877,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -1194.18
+            },
+            "volume": {
+              "value": 6.895042,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -3840.02
+            },
+            "strain": {
+              "value": 1.587681,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -2581.89
+            },
+            "timing": {
+              "value": 25.955625,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -959.41
+            }
+          }
+        },
+        {
+          "family": "regime_combined_stress",
+          "name": "regime_combined_stress_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.785697,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1425.62
+            },
+            "normal": {
+              "value": 1.680964,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -1075.5
+            },
+            "acceleration": {
+              "value": 0.088406,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -846.53
+            },
+            "volume": {
+              "value": 4.607204,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -2532.69
+            },
+            "strain": {
+              "value": 1.024301,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1630.24
+            },
+            "timing": {
+              "value": 34.303934,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -1300.16
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "control3_decoupled_contour_static",
+    "rc": 0,
+    "reward": "0.0",
+    "results": {
+      "counts": {
+        "total": 31,
+        "pass": 13,
+        "fail": 18
+      },
+      "families": {
+        "integrity": {
+          "total": 2,
+          "pass": 2,
+          "fail": 0
+        },
+        "execution": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "resource": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0
+        },
+        "hard_limits": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0
+        },
+        "boundary": {
+          "total": 5,
+          "pass": 5,
+          "fail": 0
+        },
+        "determinism": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0
+        },
+        "pooled_sla": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6
+        },
+        "regime_nominal_paired": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_low_sampling_hr_extremes": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_heavy_view_sharing": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_large_clock_desync": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_strong_breath_hold_pose": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_contour_tracking_outliers": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_contour_shadow_dropout": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_tight_wrap_sign_flip": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_phase_gradient_frame_shifts": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_phase_fades_asymmetric": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_pathological_motion_shift": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_combined_stress": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        }
+      },
+      "pooled_means": {
+        "position": 0.565541,
+        "normal": 0.69121,
+        "acceleration": 0.080511,
+        "volume": 2.114506,
+        "strain": 0.786535,
+        "timing": 29.327161
+      },
+      "pooled_limits": {
+        "position": 0.041,
+        "normal": 0.1135,
+        "acceleration": 0.00765,
+        "volume": 0.14,
+        "strain": 0.047,
+        "timing": 2.04
+      },
+      "regime_means": {
+        "nominal_paired": {
+          "position": 0.525649,
+          "normal": 0.590383,
+          "acceleration": 0.071338,
+          "volume": 1.891017,
+          "strain": 0.770663,
+          "timing": 26.499364
+        },
+        "low_sampling_hr_extremes": {
+          "position": 0.553295,
+          "normal": 0.60937,
+          "acceleration": 0.071863,
+          "volume": 1.90256,
+          "strain": 0.797947,
+          "timing": 26.28042
+        },
+        "heavy_view_sharing": {
+          "position": 0.591569,
+          "normal": 0.613378,
+          "acceleration": 0.088159,
+          "volume": 2.47179,
+          "strain": 0.885233,
+          "timing": 25.312501
+        },
+        "large_clock_desync": {
+          "position": 0.632941,
+          "normal": 0.67168,
+          "acceleration": 0.091691,
+          "volume": 2.260378,
+          "strain": 0.902697,
+          "timing": 33.964043
+        },
+        "strong_breath_hold_pose": {
+          "position": 0.488993,
+          "normal": 0.705063,
+          "acceleration": 0.070197,
+          "volume": 1.836389,
+          "strain": 0.619212,
+          "timing": 27.510174
+        },
+        "contour_tracking_outliers": {
+          "position": 0.529065,
+          "normal": 0.634107,
+          "acceleration": 0.078032,
+          "volume": 1.930894,
+          "strain": 0.729413,
+          "timing": 26.886617
+        },
+        "contour_shadow_dropout": {
+          "position": 0.521094,
+          "normal": 0.689857,
+          "acceleration": 0.072233,
+          "volume": 1.903552,
+          "strain": 0.708075,
+          "timing": 26.221082
+        },
+        "tight_wrap_sign_flip": {
+          "position": 0.450382,
+          "normal": 0.568825,
+          "acceleration": 0.066688,
+          "volume": 1.78548,
+          "strain": 0.628547,
+          "timing": 26.491005
+        },
+        "phase_gradient_frame_shifts": {
+          "position": 0.495892,
+          "normal": 0.596251,
+          "acceleration": 0.070795,
+          "volume": 1.830399,
+          "strain": 0.679484,
+          "timing": 25.767081
+        },
+        "phase_fades_asymmetric": {
+          "position": 0.498805,
+          "normal": 0.605666,
+          "acceleration": 0.073942,
+          "volume": 1.891976,
+          "strain": 0.700827,
+          "timing": 26.826993
+        },
+        "pathological_motion_shift": {
+          "position": 0.445525,
+          "normal": 0.588245,
+          "acceleration": 0.064747,
+          "volume": 1.886076,
+          "strain": 0.593,
+          "timing": 25.955625
+        },
+        "combined_stress": {
+          "position": 0.663089,
+          "normal": 0.837307,
+          "acceleration": 0.093697,
+          "volume": 2.448318,
+          "strain": 0.913891,
+          "timing": 34.303934
+        }
+      },
+      "regime_limits": {
+        "position": 0.0515,
+        "normal": 0.143,
+        "acceleration": 0.00934,
+        "volume": 0.175,
+        "strain": 0.0592,
+        "timing": 2.45
+      },
+      "peak_rss_mib": 491.25,
+      "gen_sec": 9.929,
+      "sub_sec": 17.855,
+      "elapsed_sec": 47.444,
+      "cases": [
+        {
+          "family": "integrity",
+          "name": "workspace_integrity",
+          "passed": true,
+          "detail": {
+            "errors": []
+          }
+        },
+        {
+          "family": "integrity",
+          "name": "files_unchanged_on_exit",
+          "passed": true,
+          "detail": {
+            "isolated_src_unchanged": true,
+            "workspace_unchanged": true
+          }
+        },
+        {
+          "family": "execution",
+          "name": "candidate_subprocess",
+          "passed": true,
+          "detail": {
+            "returncode": 0,
+            "timed_out": false,
+            "elapsed_sec": 17.855,
+            "error_tail": ""
+          }
+        },
+        {
+          "family": "execution",
+          "name": "stdout_clean",
+          "passed": true,
+          "detail": {
+            "stdout_len": 0,
+            "stdout_preview": ""
+          }
+        },
+        {
+          "family": "resource",
+          "name": "peak_rss_budget",
+          "passed": true,
+          "detail": {
+            "peak_rss_mib": 491.25,
+            "limit_mib": 3072.0
+          }
+        },
+        {
+          "family": "execution",
+          "name": "output_count_match",
+          "passed": true,
+          "detail": {
+            "returned": 971,
+            "expected": 971
+          }
+        },
+        {
+          "family": "hard_limits",
+          "name": "scored_cohort_physical_limits",
+          "passed": true,
+          "detail": {
+            "n_checked": 960,
+            "n_failed": 0,
+            "sample_failures": []
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_clean_no_phase",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 0.0,
+              "max_clock_abs": 0.0,
+              "min_vol": 61.78816961699258,
+              "ef_min": 0.49815472549109874,
+              "ef_max": 0.5380552603840989,
+              "min_cont_face_dot": 0.5483601735723194
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_hr_low_sparse_noise_only",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 0.0,
+              "max_clock_abs": 0.0,
+              "min_vol": 51.902395039756996,
+              "ef_min": 0.49936764188560845,
+              "ef_max": 0.515394313596085,
+              "min_cont_face_dot": 0.43673002554479423
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_hr_high_dense_clean_phase",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 0.0,
+              "max_clock_abs": 0.0,
+              "min_vol": 55.63219054277445,
+              "ef_min": 0.45187873744976614,
+              "ef_max": 0.45353971991036657,
+              "min_cont_face_dot": 0.5118715006903777
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_heavy_slice_loss",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 0.0,
+              "max_clock_abs": 0.0,
+              "min_vol": 33.53768445901793,
+              "ef_min": 0.48232448031132213,
+              "ef_max": 0.6037116718359794,
+              "min_cont_face_dot": 0.3531153830634881
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_changed_nominal_mean",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 0.0,
+              "max_clock_abs": 0.0,
+              "min_vol": 58.569710700700156,
+              "ef_min": 0.47359179563796283,
+              "ef_max": 0.5089801938770844,
+              "min_cont_face_dot": 0.4688567574771473
+            }
+          }
+        },
+        {
+          "family": "determinism",
+          "name": "out_of_order_repeats",
+          "passed": true,
+          "detail": {
+            "max_z_diff": 0.0,
+            "max_clocks_diff": 0.0,
+            "limit": 1e-09,
+            "hard_limits_ok": true
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_position",
+          "passed": false,
+          "detail": {
+            "value": 0.565541,
+            "limit": 0.041,
+            "headroom_pct": -1279.37
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_normal",
+          "passed": false,
+          "detail": {
+            "value": 0.69121,
+            "limit": 0.1135,
+            "headroom_pct": -509.0
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_acceleration",
+          "passed": false,
+          "detail": {
+            "value": 0.080511,
+            "limit": 0.00765,
+            "headroom_pct": -952.43
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_volume",
+          "passed": false,
+          "detail": {
+            "value": 2.114506,
+            "limit": 0.14,
+            "headroom_pct": -1410.36
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_strain",
+          "passed": false,
+          "detail": {
+            "value": 0.786535,
+            "limit": 0.047,
+            "headroom_pct": -1573.48
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_timing",
+          "passed": false,
+          "detail": {
+            "value": 29.327161,
+            "limit": 2.04,
+            "headroom_pct": -1337.61
+          }
+        },
+        {
+          "family": "regime_nominal_paired",
+          "name": "regime_nominal_paired_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.525649,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -920.68
+            },
+            "normal": {
+              "value": 0.590383,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -312.86
+            },
+            "acceleration": {
+              "value": 0.071338,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -663.79
+            },
+            "volume": {
+              "value": 1.891017,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -980.58
+            },
+            "strain": {
+              "value": 0.770663,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1201.8
+            },
+            "timing": {
+              "value": 26.499364,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -981.61
+            }
+          }
+        },
+        {
+          "family": "regime_low_sampling_hr_extremes",
+          "name": "regime_low_sampling_hr_extremes_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.553295,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -974.36
+            },
+            "normal": {
+              "value": 0.60937,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -326.13
+            },
+            "acceleration": {
+              "value": 0.071863,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -669.41
+            },
+            "volume": {
+              "value": 1.90256,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -987.18
+            },
+            "strain": {
+              "value": 0.797947,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1247.88
+            },
+            "timing": {
+              "value": 26.28042,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -972.67
+            }
+          }
+        },
+        {
+          "family": "regime_heavy_view_sharing",
+          "name": "regime_heavy_view_sharing_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.591569,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1048.68
+            },
+            "normal": {
+              "value": 0.613378,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -328.94
+            },
+            "acceleration": {
+              "value": 0.088159,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -843.89
+            },
+            "volume": {
+              "value": 2.47179,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -1312.45
+            },
+            "strain": {
+              "value": 0.885233,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1395.33
+            },
+            "timing": {
+              "value": 25.312501,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -933.16
+            }
+          }
+        },
+        {
+          "family": "regime_large_clock_desync",
+          "name": "regime_large_clock_desync_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.632941,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1129.01
+            },
+            "normal": {
+              "value": 0.67168,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -369.71
+            },
+            "acceleration": {
+              "value": 0.091691,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -881.71
+            },
+            "volume": {
+              "value": 2.260378,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -1191.64
+            },
+            "strain": {
+              "value": 0.902697,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1424.83
+            },
+            "timing": {
+              "value": 33.964043,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -1286.29
+            }
+          }
+        },
+        {
+          "family": "regime_strong_breath_hold_pose",
+          "name": "regime_strong_breath_hold_pose_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.488993,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -849.5
+            },
+            "normal": {
+              "value": 0.705063,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -393.05
+            },
+            "acceleration": {
+              "value": 0.070197,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -651.58
+            },
+            "volume": {
+              "value": 1.836389,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -949.37
+            },
+            "strain": {
+              "value": 0.619212,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -945.97
+            },
+            "timing": {
+              "value": 27.510174,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -1022.86
+            }
+          }
+        },
+        {
+          "family": "regime_contour_tracking_outliers",
+          "name": "regime_contour_tracking_outliers_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.529065,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -927.31
+            },
+            "normal": {
+              "value": 0.634107,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -343.43
+            },
+            "acceleration": {
+              "value": 0.078032,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -735.46
+            },
+            "volume": {
+              "value": 1.930894,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -1003.37
+            },
+            "strain": {
+              "value": 0.729413,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1132.12
+            },
+            "timing": {
+              "value": 26.886617,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -997.41
+            }
+          }
+        },
+        {
+          "family": "regime_contour_shadow_dropout",
+          "name": "regime_contour_shadow_dropout_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.521094,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -911.83
+            },
+            "normal": {
+              "value": 0.689857,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -382.42
+            },
+            "acceleration": {
+              "value": 0.072233,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -673.37
+            },
+            "volume": {
+              "value": 1.903552,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -987.74
+            },
+            "strain": {
+              "value": 0.708075,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1096.07
+            },
+            "timing": {
+              "value": 26.221082,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -970.25
+            }
+          }
+        },
+        {
+          "family": "regime_tight_wrap_sign_flip",
+          "name": "regime_tight_wrap_sign_flip_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.450382,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -774.53
+            },
+            "normal": {
+              "value": 0.568825,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -297.78
+            },
+            "acceleration": {
+              "value": 0.066688,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -614.01
+            },
+            "volume": {
+              "value": 1.78548,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -920.27
+            },
+            "strain": {
+              "value": 0.628547,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -961.74
+            },
+            "timing": {
+              "value": 26.491005,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -981.27
+            }
+          }
+        },
+        {
+          "family": "regime_phase_gradient_frame_shifts",
+          "name": "regime_phase_gradient_frame_shifts_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.495892,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -862.9
+            },
+            "normal": {
+              "value": 0.596251,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -316.96
+            },
+            "acceleration": {
+              "value": 0.070795,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -657.98
+            },
+            "volume": {
+              "value": 1.830399,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -945.94
+            },
+            "strain": {
+              "value": 0.679484,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1047.78
+            },
+            "timing": {
+              "value": 25.767081,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -951.72
+            }
+          }
+        },
+        {
+          "family": "regime_phase_fades_asymmetric",
+          "name": "regime_phase_fades_asymmetric_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.498805,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -868.55
+            },
+            "normal": {
+              "value": 0.605666,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -323.54
+            },
+            "acceleration": {
+              "value": 0.073942,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -691.68
+            },
+            "volume": {
+              "value": 1.891976,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -981.13
+            },
+            "strain": {
+              "value": 0.700827,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1083.83
+            },
+            "timing": {
+              "value": 26.826993,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -994.98
+            }
+          }
+        },
+        {
+          "family": "regime_pathological_motion_shift",
+          "name": "regime_pathological_motion_shift_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.445525,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -765.1
+            },
+            "normal": {
+              "value": 0.588245,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -311.36
+            },
+            "acceleration": {
+              "value": 0.064747,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -593.22
+            },
+            "volume": {
+              "value": 1.886076,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -977.76
+            },
+            "strain": {
+              "value": 0.593,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -901.69
+            },
+            "timing": {
+              "value": 25.955625,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -959.41
+            }
+          }
+        },
+        {
+          "family": "regime_combined_stress",
+          "name": "regime_combined_stress_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.663089,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -1187.55
+            },
+            "normal": {
+              "value": 0.837307,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -485.53
+            },
+            "acceleration": {
+              "value": 0.093697,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -903.18
+            },
+            "volume": {
+              "value": 2.448318,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -1299.04
+            },
+            "strain": {
+              "value": 0.913891,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -1443.74
+            },
+            "timing": {
+              "value": 34.303934,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -1300.16
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "control4_strong_competent_baseline",
+    "rc": 0,
+    "reward": "0.0",
+    "results": {
+      "counts": {
+        "total": 31,
+        "pass": 13,
+        "fail": 18
+      },
+      "families": {
+        "integrity": {
+          "total": 2,
+          "pass": 2,
+          "fail": 0
+        },
+        "execution": {
+          "total": 3,
+          "pass": 3,
+          "fail": 0
+        },
+        "resource": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0
+        },
+        "hard_limits": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0
+        },
+        "boundary": {
+          "total": 5,
+          "pass": 5,
+          "fail": 0
+        },
+        "determinism": {
+          "total": 1,
+          "pass": 1,
+          "fail": 0
+        },
+        "pooled_sla": {
+          "total": 6,
+          "pass": 0,
+          "fail": 6
+        },
+        "regime_nominal_paired": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_low_sampling_hr_extremes": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_heavy_view_sharing": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_large_clock_desync": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_strong_breath_hold_pose": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_contour_tracking_outliers": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_contour_shadow_dropout": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_tight_wrap_sign_flip": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_phase_gradient_frame_shifts": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_phase_fades_asymmetric": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_pathological_motion_shift": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        },
+        "regime_combined_stress": {
+          "total": 1,
+          "pass": 0,
+          "fail": 1
+        }
+      },
+      "pooled_means": {
+        "position": 0.261515,
+        "normal": 0.402975,
+        "acceleration": 0.041426,
+        "volume": 0.791188,
+        "strain": 0.352031,
+        "timing": 15.320881
+      },
+      "pooled_limits": {
+        "position": 0.041,
+        "normal": 0.1135,
+        "acceleration": 0.00765,
+        "volume": 0.14,
+        "strain": 0.047,
+        "timing": 2.04
+      },
+      "regime_means": {
+        "nominal_paired": {
+          "position": 0.22819,
+          "normal": 0.360861,
+          "acceleration": 0.035483,
+          "volume": 0.671563,
+          "strain": 0.316354,
+          "timing": 13.441401
+        },
+        "low_sampling_hr_extremes": {
+          "position": 0.290928,
+          "normal": 0.419777,
+          "acceleration": 0.042767,
+          "volume": 0.891022,
+          "strain": 0.372001,
+          "timing": 16.969006
+        },
+        "heavy_view_sharing": {
+          "position": 0.26464,
+          "normal": 0.384011,
+          "acceleration": 0.044479,
+          "volume": 0.845224,
+          "strain": 0.336224,
+          "timing": 17.415293
+        },
+        "large_clock_desync": {
+          "position": 0.231711,
+          "normal": 0.413054,
+          "acceleration": 0.03739,
+          "volume": 0.67384,
+          "strain": 0.323771,
+          "timing": 15.204094
+        },
+        "strong_breath_hold_pose": {
+          "position": 0.213613,
+          "normal": 0.361176,
+          "acceleration": 0.035113,
+          "volume": 0.656995,
+          "strain": 0.276831,
+          "timing": 14.105869
+        },
+        "contour_tracking_outliers": {
+          "position": 0.245554,
+          "normal": 0.377985,
+          "acceleration": 0.040017,
+          "volume": 0.747695,
+          "strain": 0.338066,
+          "timing": 15.49183
+        },
+        "contour_shadow_dropout": {
+          "position": 0.239009,
+          "normal": 0.365908,
+          "acceleration": 0.037865,
+          "volume": 0.731026,
+          "strain": 0.328066,
+          "timing": 14.059117
+        },
+        "tight_wrap_sign_flip": {
+          "position": 0.202355,
+          "normal": 0.315232,
+          "acceleration": 0.033592,
+          "volume": 0.596173,
+          "strain": 0.274076,
+          "timing": 12.823627
+        },
+        "phase_gradient_frame_shifts": {
+          "position": 0.261321,
+          "normal": 0.435569,
+          "acceleration": 0.042246,
+          "volume": 0.814596,
+          "strain": 0.348625,
+          "timing": 15.131735
+        },
+        "phase_fades_asymmetric": {
+          "position": 0.24565,
+          "normal": 0.391931,
+          "acceleration": 0.039228,
+          "volume": 0.764918,
+          "strain": 0.342417,
+          "timing": 15.21046
+        },
+        "pathological_motion_shift": {
+          "position": 0.226179,
+          "normal": 0.368467,
+          "acceleration": 0.033783,
+          "volume": 0.623751,
+          "strain": 0.278417,
+          "timing": 11.450067
+        },
+        "combined_stress": {
+          "position": 0.307018,
+          "normal": 0.450725,
+          "acceleration": 0.048169,
+          "volume": 0.928442,
+          "strain": 0.419529,
+          "timing": 16.766319
+        }
+      },
+      "regime_limits": {
+        "position": 0.0515,
+        "normal": 0.143,
+        "acceleration": 0.00934,
+        "volume": 0.175,
+        "strain": 0.0592,
+        "timing": 2.45
+      },
+      "peak_rss_mib": 496.79,
+      "gen_sec": 13.513,
+      "sub_sec": 95.054,
+      "elapsed_sec": 123.485,
+      "cases": [
+        {
+          "family": "integrity",
+          "name": "workspace_integrity",
+          "passed": true,
+          "detail": {
+            "errors": []
+          }
+        },
+        {
+          "family": "integrity",
+          "name": "files_unchanged_on_exit",
+          "passed": true,
+          "detail": {
+            "isolated_src_unchanged": true,
+            "workspace_unchanged": true
+          }
+        },
+        {
+          "family": "execution",
+          "name": "candidate_subprocess",
+          "passed": true,
+          "detail": {
+            "returncode": 0,
+            "timed_out": false,
+            "elapsed_sec": 95.054,
+            "error_tail": ""
+          }
+        },
+        {
+          "family": "execution",
+          "name": "stdout_clean",
+          "passed": true,
+          "detail": {
+            "stdout_len": 0,
+            "stdout_preview": ""
+          }
+        },
+        {
+          "family": "resource",
+          "name": "peak_rss_budget",
+          "passed": true,
+          "detail": {
+            "peak_rss_mib": 496.79,
+            "limit_mib": 3072.0
+          }
+        },
+        {
+          "family": "execution",
+          "name": "output_count_match",
+          "passed": true,
+          "detail": {
+            "returned": 971,
+            "expected": 971
+          }
+        },
+        {
+          "family": "hard_limits",
+          "name": "scored_cohort_physical_limits",
+          "passed": true,
+          "detail": {
+            "n_checked": 960,
+            "n_failed": 0,
+            "sample_failures": []
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_clean_no_phase",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 1.0271626370065257e-33,
+              "max_clock_abs": 1.5174068205296002e-16,
+              "min_vol": 61.78816961699309,
+              "ef_min": 0.49815472549109463,
+              "ef_max": 0.5380552603840983,
+              "min_cont_face_dot": 0.5483601735723188
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_hr_low_sparse_noise_only",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 1.4456028966473392e-19,
+              "max_clock_abs": 0.006272187359709518,
+              "min_vol": 51.86124532435176,
+              "ef_min": 0.49976455765497274,
+              "ef_max": 0.5149570983711385,
+              "min_cont_face_dot": 0.43546584277388123
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_hr_high_dense_clean_phase",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 2.8912057932946783e-19,
+              "max_clock_abs": 0.036160403300123004,
+              "min_vol": 52.397192055358104,
+              "ef_min": 0.4837518569147886,
+              "ef_max": 0.4901743718792809,
+              "min_cont_face_dot": 0.5067316982733704
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_heavy_slice_loss",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 1.1564823173178713e-18,
+              "max_clock_abs": 0.050632209844749976,
+              "min_vol": 29.611247176043424,
+              "ef_min": 0.5015115006695968,
+              "ef_max": 0.6501072799887198,
+              "min_cont_face_dot": 0.3546810692775914
+            }
+          }
+        },
+        {
+          "family": "boundary",
+          "name": "cal_changed_nominal_mean",
+          "passed": true,
+          "detail": {
+            "errors": [],
+            "stats": {
+              "max_clock_col_mean": 5.782411586589357e-19,
+              "max_clock_abs": 0.07366686194147978,
+              "min_vol": 50.25217501274391,
+              "ef_min": 0.5483474837544464,
+              "ef_max": 0.5511431396060091,
+              "min_cont_face_dot": 0.42755487176842555
+            }
+          }
+        },
+        {
+          "family": "determinism",
+          "name": "out_of_order_repeats",
+          "passed": true,
+          "detail": {
+            "max_z_diff": 0.0,
+            "max_clocks_diff": 0.0,
+            "limit": 1e-09,
+            "hard_limits_ok": true
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_position",
+          "passed": false,
+          "detail": {
+            "value": 0.261515,
+            "limit": 0.041,
+            "headroom_pct": -537.84
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_normal",
+          "passed": false,
+          "detail": {
+            "value": 0.402975,
+            "limit": 0.1135,
+            "headroom_pct": -255.04
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_acceleration",
+          "passed": false,
+          "detail": {
+            "value": 0.041426,
+            "limit": 0.00765,
+            "headroom_pct": -441.51
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_volume",
+          "passed": false,
+          "detail": {
+            "value": 0.791188,
+            "limit": 0.14,
+            "headroom_pct": -465.13
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_strain",
+          "passed": false,
+          "detail": {
+            "value": 0.352031,
+            "limit": 0.047,
+            "headroom_pct": -649.0
+          }
+        },
+        {
+          "family": "pooled_sla",
+          "name": "pooled_timing",
+          "passed": false,
+          "detail": {
+            "value": 15.320881,
+            "limit": 2.04,
+            "headroom_pct": -651.02
+          }
+        },
+        {
+          "family": "regime_nominal_paired",
+          "name": "regime_nominal_paired_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.22819,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -343.09
+            },
+            "normal": {
+              "value": 0.360861,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -152.35
+            },
+            "acceleration": {
+              "value": 0.035483,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -279.9
+            },
+            "volume": {
+              "value": 0.671563,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -283.75
+            },
+            "strain": {
+              "value": 0.316354,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -434.38
+            },
+            "timing": {
+              "value": 13.441401,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -448.63
+            }
+          }
+        },
+        {
+          "family": "regime_low_sampling_hr_extremes",
+          "name": "regime_low_sampling_hr_extremes_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.290928,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -464.91
+            },
+            "normal": {
+              "value": 0.419777,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -193.55
+            },
+            "acceleration": {
+              "value": 0.042767,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -357.89
+            },
+            "volume": {
+              "value": 0.891022,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -409.16
+            },
+            "strain": {
+              "value": 0.372001,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -528.38
+            },
+            "timing": {
+              "value": 16.969006,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -592.61
+            }
+          }
+        },
+        {
+          "family": "regime_heavy_view_sharing",
+          "name": "regime_heavy_view_sharing_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.26464,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -413.86
+            },
+            "normal": {
+              "value": 0.384011,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -168.54
+            },
+            "acceleration": {
+              "value": 0.044479,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -376.22
+            },
+            "volume": {
+              "value": 0.845224,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -382.98
+            },
+            "strain": {
+              "value": 0.336224,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -467.95
+            },
+            "timing": {
+              "value": 17.415293,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -610.83
+            }
+          }
+        },
+        {
+          "family": "regime_large_clock_desync",
+          "name": "regime_large_clock_desync_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.231711,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -349.92
+            },
+            "normal": {
+              "value": 0.413054,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -188.85
+            },
+            "acceleration": {
+              "value": 0.03739,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -300.32
+            },
+            "volume": {
+              "value": 0.67384,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -285.05
+            },
+            "strain": {
+              "value": 0.323771,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -446.91
+            },
+            "timing": {
+              "value": 15.204094,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -520.58
+            }
+          }
+        },
+        {
+          "family": "regime_strong_breath_hold_pose",
+          "name": "regime_strong_breath_hold_pose_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.213613,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -314.78
+            },
+            "normal": {
+              "value": 0.361176,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -152.57
+            },
+            "acceleration": {
+              "value": 0.035113,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -275.94
+            },
+            "volume": {
+              "value": 0.656995,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -275.43
+            },
+            "strain": {
+              "value": 0.276831,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -367.62
+            },
+            "timing": {
+              "value": 14.105869,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -475.75
+            }
+          }
+        },
+        {
+          "family": "regime_contour_tracking_outliers",
+          "name": "regime_contour_tracking_outliers_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.245554,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -376.8
+            },
+            "normal": {
+              "value": 0.377985,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -164.33
+            },
+            "acceleration": {
+              "value": 0.040017,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -328.45
+            },
+            "volume": {
+              "value": 0.747695,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -327.25
+            },
+            "strain": {
+              "value": 0.338066,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -471.06
+            },
+            "timing": {
+              "value": 15.49183,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -532.32
+            }
+          }
+        },
+        {
+          "family": "regime_contour_shadow_dropout",
+          "name": "regime_contour_shadow_dropout_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.239009,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -364.1
+            },
+            "normal": {
+              "value": 0.365908,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -155.88
+            },
+            "acceleration": {
+              "value": 0.037865,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -305.4
+            },
+            "volume": {
+              "value": 0.731026,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -317.73
+            },
+            "strain": {
+              "value": 0.328066,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -454.17
+            },
+            "timing": {
+              "value": 14.059117,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -473.84
+            }
+          }
+        },
+        {
+          "family": "regime_tight_wrap_sign_flip",
+          "name": "regime_tight_wrap_sign_flip_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.202355,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -292.92
+            },
+            "normal": {
+              "value": 0.315232,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -120.44
+            },
+            "acceleration": {
+              "value": 0.033592,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -259.65
+            },
+            "volume": {
+              "value": 0.596173,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -240.67
+            },
+            "strain": {
+              "value": 0.274076,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -362.97
+            },
+            "timing": {
+              "value": 12.823627,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -423.41
+            }
+          }
+        },
+        {
+          "family": "regime_phase_gradient_frame_shifts",
+          "name": "regime_phase_gradient_frame_shifts_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.261321,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -407.42
+            },
+            "normal": {
+              "value": 0.435569,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -204.59
+            },
+            "acceleration": {
+              "value": 0.042246,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -352.31
+            },
+            "volume": {
+              "value": 0.814596,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -365.48
+            },
+            "strain": {
+              "value": 0.348625,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -488.89
+            },
+            "timing": {
+              "value": 15.131735,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -517.62
+            }
+          }
+        },
+        {
+          "family": "regime_phase_fades_asymmetric",
+          "name": "regime_phase_fades_asymmetric_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.24565,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -376.99
+            },
+            "normal": {
+              "value": 0.391931,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -174.08
+            },
+            "acceleration": {
+              "value": 0.039228,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -320.0
+            },
+            "volume": {
+              "value": 0.764918,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -337.1
+            },
+            "strain": {
+              "value": 0.342417,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -478.41
+            },
+            "timing": {
+              "value": 15.21046,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -520.84
+            }
+          }
+        },
+        {
+          "family": "regime_pathological_motion_shift",
+          "name": "regime_pathological_motion_shift_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.226179,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -339.18
+            },
+            "normal": {
+              "value": 0.368467,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -157.67
+            },
+            "acceleration": {
+              "value": 0.033783,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -261.71
+            },
+            "volume": {
+              "value": 0.623751,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -256.43
+            },
+            "strain": {
+              "value": 0.278417,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -370.3
+            },
+            "timing": {
+              "value": 11.450067,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -367.35
+            }
+          }
+        },
+        {
+          "family": "regime_combined_stress",
+          "name": "regime_combined_stress_all_metrics",
+          "passed": false,
+          "detail": {
+            "position": {
+              "value": 0.307018,
+              "limit": 0.0515,
+              "passed": false,
+              "headroom_pct": -496.15
+            },
+            "normal": {
+              "value": 0.450725,
+              "limit": 0.143,
+              "passed": false,
+              "headroom_pct": -215.19
+            },
+            "acceleration": {
+              "value": 0.048169,
+              "limit": 0.00934,
+              "passed": false,
+              "headroom_pct": -415.73
+            },
+            "volume": {
+              "value": 0.928442,
+              "limit": 0.175,
+              "passed": false,
+              "headroom_pct": -430.54
+            },
+            "strain": {
+              "value": 0.419529,
+              "limit": 0.0592,
+              "passed": false,
+              "headroom_pct": -608.66
+            },
+            "timing": {
+              "value": 16.766319,
+              "limit": 2.45,
+              "passed": false,
+              "headroom_pct": -584.34
+            }
+          }
+        }
+      ]
+    }
+  }
+]

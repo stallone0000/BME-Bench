@@ -1,0 +1,5 @@
+A neural recording lab has a curated calibration for eight units on a linear electrode array. At follow-up, the probe has moved. Nearby neurons can fire together, a unit can go quiet, and closely spaced discharges can change amplitude. The existing sorter loses identities and confuses interference with neural activity.
+
+Extend the sorter in /workspace. Implement axial registration in arraycore/registration.py and within-epoch sorting in arraycore/_core.py. Report displacement and a unit-labelled spike train with an amplitude for each discharge. Both stages run inside the supplied acquisition pipeline. Your implementation must work from each epoch and its calibration alone.
+
+Read CONTRACT.md for the signal conventions, interfaces, hard constraints and scoring rules. Run python3 smoke.py for an interface check. The smoke result says nothing about sorting quality. The verifier uses hidden voltage recordings and requires all pooled and per-condition limits to hold together. Work offline with the installed CPU libraries.

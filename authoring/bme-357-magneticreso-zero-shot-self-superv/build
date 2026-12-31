@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+t=../../tasks/${PWD##*/}
+(cd "$t/environment"; find recon -type f -name '*.py' ! -path '*/models/resnet.py' ! -path '*/data/transforms.py' | sort | xargs sha256sum) > "$t/tests/core.sha256"
+docker build --network none -t bmebench-a-${PWD##*/}:dev "$t/environment"

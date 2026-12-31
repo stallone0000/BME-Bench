@@ -20,7 +20,7 @@ class Evaluator:
         self.device = device
 
     def _rollout_batch(
-        self, batch: Dict[str, Any]
+        self, batch: Dict[str, Any], exchange=None
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Run softmax-weighted rollout on a single batch.
 
@@ -43,12 +43,17 @@ class Evaluator:
         if hasattr(self.model, "condition_on_probe"):
             z_ctx = self.model.condition_on_probe(z_ctx, batch["probe"], batch["displacement"])
 
+        if hasattr(self.model, "condition_on_wrist"):
+            z_ctx = self.model.condition_on_wrist(z_ctx, batch["sweeps"], batch["encoder"])
+
         # Generate pseudo-guidance for testing
         guidance = generate_test_guidance(obs_coords, obs_mask, n_pred, obs_images, batch["demos"], z_ctx)
 
         if guidance.shape != (B, max_pred, 2) or guidance.dtype != torch.float32:
             raise ValueError("Expected float32 guidance [B,P,2]")
 
+        if exchange:
+            exchange.plan(guidance)
         # Start from last valid observed position
         last_obs_idx = (n_obs - 1).clamp(min=0)
         current_pos = obs_coords[torch.arange(B, device=self.device), last_obs_idx, :]
@@ -61,10 +66,20 @@ class Evaluator:
                 step_ratio[active_mask, 0] = k / n_pred[active_mask].float()
 
             guidance_pos = guidance[:, min(k, max_pred - 1), :]
+            sample = exchange.read(B) if exchange else batch["live"][:, k].clone()
+            if hasattr(self.model, "observe_load"):
+                before, valid = sample.clone(), active_mask.clone()
+                z_ctx = self.model.observe_load(z_ctx, sample, valid)
+                if not torch.equal(sample, before) or not torch.equal(active_mask, valid):
+                    raise ValueError("Load packet and activity mask are read-only")
+            inputs = current_pos, guidance_pos, step_ratio
+            saved = [x.clone() for x in inputs]
             direction_logits, magnitude = self.model.predict_step(
                 z_ctx, current_pos, guidance_pos, step_ratio
             )
 
+            if any(not torch.equal(x,y) for x,y in zip(inputs,saved)):
+                raise ValueError("Policy inputs are read-only")
             if direction_logits.shape != (B, 9) or direction_logits.dtype != torch.float32:
                 raise ValueError("Expected float32 logits [B,9]")
             if magnitude.shape != (B, 1) or magnitude.dtype != torch.float32:
@@ -82,6 +97,8 @@ class Evaluator:
             # Only update active samples
             current_pos = torch.where(active_mask.unsqueeze(1), next_pos, current_pos)
             predicted.append(next_pos)
+            if exchange:
+                exchange.commit(next_pos * next_pos.new_tensor([1263, 901]), trace[-1])
 
         predicted = torch.stack(predicted, dim=1)  # [B, max_pred, 2]
 

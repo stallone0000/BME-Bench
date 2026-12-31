@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+image=bmebench-a-$id:dev
+if [[ $1 == build ]]; then exec docker build --network none -t "$image" "$t/environment"; fi
+which=$1; shift
+dir=$a/a-controls/$which
+if [[ $which == oracle ]]; then dir=$t/solution; fi
+docker run --rm -i --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network none -v "$dir:/solution:ro" -v "$t/tests:/tests:ro" "$image" bash -ec 'if test -f /solution/solve.sh; then /solution/solve.sh; else cp /solution/*.py . 2>/dev/null || true; fi; if (( $# )); then "$@"; else bash /tests/test.sh; cat /logs/verifier/reward.txt; fi; cat /sys/fs/cgroup/memory.peak' bash "$@"

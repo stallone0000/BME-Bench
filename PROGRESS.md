@@ -1867,3 +1867,117 @@
 - 2026-12-31T12:26:29+00:00 | bme-v1 | bme-269-npjdigitalme-handling-missing-moda [neuro-signal/T11_BHI] A-repair DONE (1197.2s) -> ready_for_b
 - 2026-12-31T12:27:39+00:00 | bme-v1 | bme-288-magneticreso-fast-reconstruction-o [imaging-gpu/T02_BIIP_TECH] B DONE (5121.7s) -> ready_for_c
 - 2026-12-31T12:27:44+00:00 | bme-v1 | bme-319-ieeetnsre-psg-mae-robust-multitask [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-31T12:28:39+00:00 | bme-v1 | bme-291-medicalimage-physics-informed-grap [physics-robotics/T06_CPS] B DONE (2019.3s) -> ready_for_c
+- 2026-12-31T12:28:45+00:00 | bme-v1 | bme-297-miccai-pulmonary-embolism-risk-str [neuro-signal/T11_BHI] B DONE (3039.5s) -> ready_for_c
+- 2026-12-31T12:30:01+00:00 | bme-v1 | bme-288-magneticreso-fast-reconstruction-o [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=96) -> preflight
+- 2026-12-31T12:31:08+00:00 | bme-v1 | bme-297-miccai-pulmonary-embolism-risk-str [neuro-signal/T11_BHI] C-review DONE (score=97) -> preflight
+- 2026-12-31T12:31:34+00:00 | bme-v1 | bme-291-medicalimage-physics-informed-grap [physics-robotics/T06_CPS] C-review DONE (score=96) -> preflight
+- 2026-12-31T12:31:52+00:00 | bme-v1 | bme-325-miccai-revisiting-integration-of-i [neuro-signal/T11_BHI] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T12:32:13+00:00 | bme-v1 | bme-326-miccai-heterogeneity-adaptive-diff [imaging-gpu/T02_BIIP_TECH] B DONE (2250.5s) -> ready_for_c
+- 2026-12-31T12:32:15+00:00 | bme-v1 | bme-294-miccai-sutureformer-learning-surgi [physics-robotics/T09_BRB] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T12:33:24+00:00 | bme-v1 | FINALIZED bme-325-miccai-revisiting-integration-of-i [neuro-signal/T11_BHI] r=0 score=96 (92/100)
+- 2026-12-31T12:33:25+00:00 | bme-v1 | bme-312-ieeetmi-patient-adaptive-echocardi [imaging-gpu/T02_BIIP_TECH] B DONE (1497.2s) -> ready_for_c
+- 2026-12-31T12:36:02+00:00 | bme-v1 | bme-326-miccai-heterogeneity-adaptive-diff [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=97) -> preflight
+- 2026-12-31T12:36:55+00:00 | bme-v1 | bme-331-neurips-janusdna-a-powerful-bi-dir [compbio-gpu/T05_CSB] B DONE (1611.2s) -> ready_for_c
+- 2026-12-31T12:36:57+00:00 | bme-v1 | claim bme-333-midl-unebolt-a-unified-model-for-e [neuro-signal/T07_NRE] (MIDL 2026) repo=https://github.com/neurdylab/unebolt
+- 2026-12-31T12:37:02+00:00 | bme-v1 | bme-311-scienceadvan-myogestic-emg-interfa [physics-robotics/T09_BRB] A-repair DONE (996.1s) -> ready_for_b
+- 2026-12-31T12:37:56+00:00 | bme-v1 | bme-332-rss-sampling-based-follow-the-lead [physics-robotics/T09_BRB] A-new DONE (744.1s) -> ready_for_b
+- 2026-12-31T12:38:17+00:00 | bme-v1 | bme-312-ieeetmi-patient-adaptive-echocardi [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=96) -> preflight
+- 2026-12-31T12:38:55+00:00 | bme-v1 | bme-244-neurips-sctrilemma-balancing-ident [compbio-gpu/T05_CSB] A-harden-r2 DONE (1173.2s) -> ready_for_b
+- 2026-12-31T12:40:47+00:00 | bme-v1 | bme-321-miccai-neurosonic-conditional-flow [neuro-signal/T07_NRE] A-repair DONE (1101.2s) -> ready_for_b
+- 2026-12-31T12:41:51+00:00 | bme-v1 | bme-319-ieeetnsre-psg-mae-robust-multitask [neuro-signal/T01_BSP] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T12:43:10+00:00 | bme-v1 | bme-329-miccai-echotracker2-enhancing-myoc [physics-robotics/T06_CPS] B DONE (9.0s) -> ready_for_c
+- 2026-12-31T12:43:53+00:00 | bme-v1 | claim bme-334-miccai-track2map-online-deformable [physics-robotics/T09_BRB] (MICCAI 2026) repo=https://github.com/styufo/track2map
+- 2026-12-31T12:43:53+00:00 | bme-v1 | claim bme-335-ieeetmi-deepsparse-a-foundation-mo [imaging-gpu/T02_BIIP_TECH] (IEEE TMI 2026) repo=https://github.com/xmed-lab/deepsparse
+- 2026-12-31T12:43:55+00:00 | bme-v1 | claim bme-336-ieeetmi-interpretable-multimodal-l [physics-robotics/T06_CPS] (IEEE TMI 2026) repo=https://github.com/prasunc/hemodynamics
+- 2026-12-31T12:43:55+00:00 | bme-v1 | claim bme-337-ubicompimwut-olive-online-low-rank [physics-robotics/T09_BRB] (UbiComp/IMWUT 2026) repo=https://github.com/fastlm/olive
+- 2026-12-31T12:43:55+00:00 | bme-v1 | claim bme-338-icml-sgera-stein-guided-ecg-report [neuro-signal/T01_BSP] (ICML 2026) repo=https://github.com/cccccj-03/sgera
+- 2026-12-31T12:43:57+00:00 | bme-v1 | claim bme-339-bioinformati-relation-extraction-f [neuro-signal/T11_BHI] (Bioinformatics 2026) repo=https://github.com/omicsnlp/recode
+- 2026-12-31T12:44:54+00:00 | bme-v1 | claim bme-340-journalofneu-optimized-ai-based-ne [neuro-signal/T07_NRE] (Journal of Neural Engineering 2025) repo=https://github.com/lorenzoveronese/gru-decoding_jne
+- 2026-12-31T12:44:55+00:00 | bme-v1 | claim bme-341-annalsofbiom-a-geometric-feature-t [physics-robotics/T06_CPS] (Annals of Biomedical Engineering 2026) repo=https://github.com/ww382/feature-tracking-informed-valve-strain
+- 2026-12-31T12:44:56+00:00 | bme-v1 | claim bme-342-journalofneu-real-time-detection-o [neuro-signal/T07_NRE] (Journal of Neural Engineering 2025) repo=https://github.com/cronelab/corticom-neural-vad
+- 2026-12-31T12:45:33+00:00 | bme-v1 | bme-326-miccai-heterogeneity-adaptive-diff [imaging-gpu/T02_BIIP_TECH] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T12:45:34+00:00 | bme-v1 | bme-294-miccai-sutureformer-learning-surgi [physics-robotics/T09_BRB] A-harden-r2 DONE (798.1s) -> ready_for_b
+- 2026-12-31T12:45:35+00:00 | bme-v1 | claim bme-343-npjdigitalme-scalable-drift-monito [neuro-signal/T11_BHI] (npj Digital Medicine 2026) repo=https://github.com/fjdorfner/medimaging-modeldriftmonitoring
+- 2026-12-31T12:45:36+00:00 | bme-v1 | bme-287-neurips-deft-disentanglement-enhan [neuro-signal/T01_BSP] A-repair DONE (495.1s) -> ready_for_b
+- 2026-12-31T12:45:38+00:00 | bme-v1 | bme-313-medicalimage-personalized-predicti [physics-robotics/T06_CPS] A-repair DONE (1077.2s) -> ready_for_b
+- 2026-12-31T12:47:06+00:00 | bme-v1 | bme-333-midl-unebolt-a-unified-model-for-e [neuro-signal/T07_NRE] A-new DONE (609.1s) -> ready_for_b
+- 2026-12-31T12:48:20+00:00 | bme-v1 | bme-297-miccai-pulmonary-embolism-risk-str [neuro-signal/T11_BHI] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T12:48:39+00:00 | bme-v1 | claim bme-344-miccai-from-sparse-x-rays-to-3d-ct [imaging-gpu/T02_BIIP_TECH] (MICCAI 2026) repo=https://github.com/fredy-zhang/tf-prdit
+- 2026-12-31T12:48:40+00:00 | bme-v1 | claim bme-345-midl-vector-representations-of-ves [physics-robotics/T06_CPS] (MIDL 2025) repo=https://github.com/jamesbatten/vetta
+- 2026-12-31T12:48:41+00:00 | bme-v1 | claim bme-346-icra-give-me-scissors-collision-fr [physics-robotics/T09_BRB] (ICRA 2026) repo=https://github.com/xuejinluo/give-me-scissors-icra2026
+- 2026-12-31T12:48:41+00:00 | bme-v1 | claim bme-347-ieeejbhi-md-visco-a-unified-model [neuro-signal/T01_BSP] (IEEE JBHI 2026) repo=https://github.com/fr-meyer/md-visco
+- 2026-12-31T12:48:59+00:00 | bme-v1 | bme-291-medicalimage-physics-informed-grap [physics-robotics/T06_CPS] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T12:50:10+00:00 | bme-v1 | claim bme-348-journalofneu-dareplane-a-modular-o [neuro-signal/T07_NRE] (Journal of Neural Engineering 2025) repo=https://github.com/thijor/dp-cvep-speller
+- 2026-12-31T12:51:07+00:00 | bme-v1 | bme-312-ieeetmi-patient-adaptive-echocardi [imaging-gpu/T02_BIIP_TECH] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T12:52:18+00:00 | bme-v1 | bme-288-magneticreso-fast-reconstruction-o [imaging-gpu/T02_BIIP_TECH] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T12:52:23+00:00 | bme-v1 | claim bme-349-miccai-implicit-neural-representat [physics-robotics/T06_CPS] (MICCAI 2025) repo=https://github.com/andrewjackbell/displacement-inr
+- 2026-12-31T12:55:31+00:00 | bme-v1 | bme-337-ubicompimwut-olive-online-low-rank [physics-robotics/T09_BRB] A-new DONE (693.1s) -> ready_for_b
+- 2026-12-31T12:55:35+00:00 | bme-v1 | claim bme-350-magneticreso-inter-shot-motion-cor [imaging-gpu/T02_BIIP_TECH] (Magnetic Resonance in Medicine 2026) repo=https://github.com/loichmh/asl_intershot_motion_correction
+- 2026-12-31T12:56:54+00:00 | bme-v1 | bme-342-journalofneu-real-time-detection-o [neuro-signal/T07_NRE] A-new DONE (717.1s) -> ready_for_b
+- 2026-12-31T12:57:07+00:00 | bme-v1 | bme-334-miccai-track2map-online-deformable [physics-robotics/T09_BRB] A-new DONE (792.1s) -> ready_for_b
+- 2026-12-31T12:57:32+00:00 | bme-v1 | bme-338-icml-sgera-stein-guided-ecg-report [neuro-signal/T01_BSP] A-new DONE (813.1s) -> ready_for_b
+- 2026-12-31T12:57:53+00:00 | bme-v1 | claim bme-351-npjdigitalme-scaling-recurrence-aw [neuro-signal/T11_BHI] (npj Digital Medicine 2026) repo=https://github.com/xgao0o/raven
+- 2026-12-31T12:58:16+00:00 | bme-v1 | bme-339-bioinformati-relation-extraction-f [neuro-signal/T11_BHI] A-new DONE (855.2s) -> ready_for_b
+- 2026-12-31T12:59:35+00:00 | bme-v1 | bme-335-ieeetmi-deepsparse-a-foundation-mo [imaging-gpu/T02_BIIP_TECH] A-new DONE (939.1s) -> ready_for_b
+- 2026-12-31T12:59:38+00:00 | bme-v1 | bme-347-ieeejbhi-md-visco-a-unified-model [neuro-signal/T01_BSP] A-new DONE (654.1s) -> ready_for_b
+- 2026-12-31T13:00:04+00:00 | bme-v1 | claim bme-352-biomechanics-dynamic-image-informe [physics-robotics/T09_BRB] (Biomechanics and Modeling in Mechanobiology 2026) repo=https://github.com/pcelab/recursivegliomainference
+- 2026-12-31T13:00:06+00:00 | bme-v1 | claim bme-353-miccai-mrtrack-register-mamba-for [physics-robotics/T09_BRB] (MICCAI 2025) repo=https://github.com/piecezhang/mrtrack
+- 2026-12-31T13:00:30+00:00 | bme-v1 | bme-340-journalofneu-optimized-ai-based-ne [neuro-signal/T07_NRE] A-new DONE (936.1s) -> ready_for_b
+- 2026-12-31T13:00:44+00:00 | bme-v1 | bme-345-midl-vector-representations-of-ves [physics-robotics/T06_CPS] A-new DONE (723.1s) -> ready_for_b
+- 2026-12-31T13:00:47+00:00 | bme-v1 | bme-341-annalsofbiom-a-geometric-feature-t [physics-robotics/T06_CPS] A-new DONE (951.1s) -> ready_for_b
+- 2026-12-31T13:00:51+00:00 | bme-v1 | claim bme-354-journalofneu-spikesift-a-computati [neuro-signal/T07_NRE] (Journal of Neural Engineering 2025) repo=https://github.com/vasilisgeorgiadis/spikesift
+- 2026-12-31T13:00:52+00:00 | bme-v1 | claim bme-355-ieeetbme-benchmarking-erp-analysis [neuro-signal/T01_BSP] (IEEE TBME 2026) repo=https://github.com/dl4mhealth/erp-benchmark
+- 2026-12-31T13:00:58+00:00 | bme-v1 | bme-344-miccai-from-sparse-x-rays-to-3d-ct [imaging-gpu/T02_BIIP_TECH] A-new DONE (738.1s) -> ready_for_b
+- 2026-12-31T13:01:18+00:00 | bme-v1 | bme-346-icra-give-me-scissors-collision-fr [physics-robotics/T09_BRB] A-new DONE (756.1s) -> ready_for_b
+- 2026-12-31T13:01:38+00:00 | bme-v1 | claim bme-356-jamia-medrep-medical-concept-repre [neuro-signal/T11_BHI] (JAMIA 2026) repo=https://github.com/kicarussays/medrep
+- 2026-12-31T13:02:12+00:00 | bme-v1 | bme-343-npjdigitalme-scalable-drift-monito [neuro-signal/T11_BHI] A-new DONE (996.1s) -> ready_for_b
+- 2026-12-31T13:02:56+00:00 | bme-v1 | bme-348-journalofneu-dareplane-a-modular-o [neuro-signal/T07_NRE] A-new DONE (765.1s) -> ready_for_b
+- 2026-12-31T13:03:13+00:00 | bme-v1 | bme-319-ieeetnsre-psg-mae-robust-multitask [neuro-signal/T01_BSP] A-harden-r1 DONE (1254.2s) -> ready_for_b
+- 2026-12-31T13:03:16+00:00 | bme-v1 | claim bme-357-magneticreso-zero-shot-self-superv [imaging-gpu/T02_BIIP_TECH] (Magnetic Resonance in Medicine 2026) repo=https://github.com/jinhokim46/zs_bh-mrcp
+- 2026-12-31T13:03:18+00:00 | bme-v1 | bme-336-ieeetmi-interpretable-multimodal-l [physics-robotics/T06_CPS] A-new DONE (1161.1s) -> ready_for_b
+- 2026-12-31T13:03:26+00:00 | bme-v1 | bme-349-miccai-implicit-neural-representat [physics-robotics/T06_CPS] A-new DONE (663.1s) -> ready_for_b
+- 2026-12-31T13:04:02+00:00 | bme-v1 | claim bme-358-naturemachin-a-personalized-time-r [physics-robotics/T06_CPS] (Nature Machine Intelligence 2025) repo=https://github.com/mengyunq/meshheart
+- 2026-12-31T13:04:03+00:00 | bme-v1 | claim bme-359-miccai-iavs-a-multi-center-dataset [physics-robotics/T06_CPS] (MICCAI 2026) repo=https://github.com/absoluteresonance/iavs
+- 2026-12-31T13:04:04+00:00 | bme-v1 | claim bme-360-iccv-neurons-emulating-the-human-v [neuro-signal/T07_NRE] (ICCV 2025) repo=https://github.com/xmed-lab/neurons
+- 2026-12-31T13:04:05+00:00 | bme-v1 | claim bme-361-miccai-echo2ecg-enhancing-ecg-repr [neuro-signal/T01_BSP] (MICCAI 2026) repo=https://github.com/michelleespranita/echo2ecg
+- 2026-12-31T13:04:49+00:00 | bme-v1 | claim bme-362-miccai-self-supervised-implicit-ce [imaging-gpu/T02_BIIP_TECH] (MICCAI 2026) repo=https://github.com/ldxfairytail/lorentz-encoding
+- 2026-12-31T13:04:49+00:00 | bme-v1 | claim bme-363-naturebiomed-generating-personaliz [physics-robotics/T09_BRB] (Nature Biomedical Engineering 2026) repo=https://github.com/kyeongminlim8128/gait_diffusion
+- 2026-12-31T13:05:13+00:00 | bme-v1 | bme-359-miccai-iavs-a-multi-center-dataset [physics-robotics/T06_CPS] A-new -> SKIPPED: SKIP_NON_FIT: The published CFD applicability pipeline requires licensed Geomagic Wrap (wrap_scripts.py) and Ansys Space
+- 2026-12-31T13:05:20+00:00 | bme-v1 | bme-350-magneticreso-inter-shot-motion-cor [imaging-gpu/T02_BIIP_TECH] A-new DONE (585.1s) -> ready_for_b
+- 2026-12-31T13:05:32+00:00 | bme-v1 | bme-360-iccv-neurons-emulating-the-human-v [neuro-signal/T07_NRE] A-new -> SKIPPED: SKIP_NON_FIT: The official fMRI decoder requires a 4096 × (256 × 1664) dense backbone weight (gen_decoupled_outputs.py:7
+- 2026-12-31T13:05:33+00:00 | bme-v1 | claim bme-364-annalsofbiom-seqseg-learning-local [physics-robotics/T06_CPS] (Annals of Biomedical Engineering 2025) repo=https://github.com/numisveinsson/seqseg
+- 2026-12-31T13:05:35+00:00 | bme-v1 | claim bme-365-nature-a-mosaic-of-whole-body-repr [neuro-signal/T07_NRE] (Nature 2026) repo=https://github.com/d-r-deo/pcg-mosaic
+- 2026-12-31T13:05:38+00:00 | bme-v1 | claim bme-366-miccai-chronosurv-a-clinical-pathw [neuro-signal/T11_BHI] (MICCAI 2026) repo=https://github.com/mics-lab/chronosurv
+- 2026-12-31T13:06:13+00:00 | bme-v1 | bme-363-naturebiomed-generating-personaliz [physics-robotics/T09_BRB] A-new -> SKIPPED: SKIP_NON_FIT: The pinned repo lacks the official Dinesh et al. implementation. NOTICE lines 19–22 and 31–33 identify a t
+- 2026-12-31T13:06:24+00:00 | bme-v1 | claim bme-367-annalsofbiom-biomechanischer-hornh [physics-robotics/T09_BRB] (Annals of Biomedical Engineering 2026) repo=https://github.com/daboe01/hornhautzwillingfem
+- 2026-12-31T13:06:26+00:00 | bme-v1 | claim bme-368-naturebiomed-a-geometry-aware-fram [neuro-signal/T07_NRE] (Nature Biomedical Engineering 2026) repo=https://github.com/ncclab-sustech/gbfs
+- 2026-12-31T13:07:04+00:00 | bme-v1 | bme-288-magneticreso-fast-reconstruction-o [imaging-gpu/T02_BIIP_TECH] A-harden-r2 DONE (882.1s) -> ready_for_b
+- 2026-12-31T13:07:11+00:00 | bme-v1 | claim bme-369-ieeetmi-visualizing-definitional-d [physics-robotics/T06_CPS] (IEEE TMI 2026) repo=https://github.com/maxdifolco/definitional_divergence
+- 2026-12-31T13:08:36+00:00 | bme-v1 | claim bme-370-magneticreso-from-3d-time-of-fligh [imaging-gpu/T02_BIIP_TECH] (Magnetic Resonance in Medicine 2026) repo=https://github.com/hli2000/tof2asl
+- 2026-12-31T13:08:37+00:00 | bme-v1 | claim bme-371-ieeetmi-high-resolution-maps-of-le [physics-robotics/T06_CPS] (IEEE TMI 2025) repo=https://github.com/cgalaz01/aladdin_cmr_la
+- 2026-12-31T13:09:24+00:00 | bme-v1 | bme-351-npjdigitalme-scaling-recurrence-aw [neuro-signal/T11_BHI] A-new DONE (690.1s) -> ready_for_b
+- 2026-12-31T13:09:27+00:00 | bme-v1 | claim bme-372-npjdigitalme-trust-gated-synthetic [neuro-signal/T01_BSP] (npj Digital Medicine 2026) repo=https://github.com/danielchoi0315/tga-repo
+- 2026-12-31T13:11:16+00:00 | bme-v1 | bme-351-npjdigitalme-scaling-recurrence-aw [neuro-signal/T11_BHI] B DONE (24.0s) -> ready_for_c
+- 2026-12-31T13:14:21+00:00 | bme-v1 | bme-352-biomechanics-dynamic-image-informe [physics-robotics/T09_BRB] A-new DONE (855.1s) -> ready_for_b
+- 2026-12-31T13:16:01+00:00 | bme-v1 | FINALIZED bme-326-miccai-heterogeneity-adaptive-diff [imaging-gpu/T02_BIIP_TECH] r=0 score=95 (93/100)
+- 2026-12-31T13:16:10+00:00 | bme-v1 | bme-357-magneticreso-zero-shot-self-superv [imaging-gpu/T02_BIIP_TECH] A-new DONE (771.1s) -> ready_for_b
+- 2026-12-31T13:16:27+00:00 | bme-v1 | FINALIZED bme-291-medicalimage-physics-informed-grap [physics-robotics/T06_CPS] r=2 score=93 (94/100)
+- 2026-12-31T13:16:32+00:00 | bme-v1 | FINALIZED bme-312-ieeetmi-patient-adaptive-echocardi [imaging-gpu/T02_BIIP_TECH] r=1 score=95 (95/100)
+- 2026-12-31T13:16:41+00:00 | bme-v1 | FINALIZED bme-297-miccai-pulmonary-embolism-risk-str [neuro-signal/T11_BHI] r=1 score=95 (96/100)
+- 2026-12-31T13:17:56+00:00 | bme-v1 | bme-365-nature-a-mosaic-of-whole-body-repr [neuro-signal/T07_NRE] A-new DONE (738.2s) -> ready_for_b
+- 2026-12-31T13:18:09+00:00 | bme-v1 | bme-361-miccai-echo2ecg-enhancing-ecg-repr [neuro-signal/T01_BSP] A-new DONE (840.1s) -> ready_for_b
+- 2026-12-31T13:18:21+00:00 | bme-v1 | bme-362-miccai-self-supervised-implicit-ce [imaging-gpu/T02_BIIP_TECH] A-new DONE (810.1s) -> ready_for_b
+- 2026-12-31T13:18:50+00:00 | bme-v1 | bme-358-naturemachin-a-personalized-time-r [physics-robotics/T06_CPS] A-new DONE (885.1s) -> ready_for_b
+- 2026-12-31T13:18:51+00:00 | bme-v1 | bme-366-miccai-chronosurv-a-clinical-pathw [neuro-signal/T11_BHI] A-new DONE (792.0s) -> ready_for_b
+- 2026-12-31T13:18:55+00:00 | bme-v1 | bme-367-annalsofbiom-biomechanischer-hornh [physics-robotics/T09_BRB] A-new DONE (750.1s) -> ready_for_b
+- 2026-12-31T13:19:02+00:00 | bme-v1 | bme-356-jamia-medrep-medical-concept-repre [neuro-signal/T11_BHI] A-new DONE (1041.2s) -> ready_for_b
+- 2026-12-31T13:19:46+00:00 | bme-v1 | bme-355-ieeetbme-benchmarking-erp-analysis [neuro-signal/T01_BSP] A-new DONE (1131.2s) -> ready_for_b
+- 2026-12-31T13:20:05+00:00 | bme-v1 | bme-368-naturebiomed-a-geometry-aware-fram [neuro-signal/T07_NRE] A-new DONE (819.1s) -> ready_for_b
+- 2026-12-31T13:20:08+00:00 | bme-v1 | bme-369-ieeetmi-visualizing-definitional-d [physics-robotics/T06_CPS] A-new DONE (777.0s) -> ready_for_b
+- 2026-12-31T13:20:28+00:00 | bme-v1 | bme-364-annalsofbiom-seqseg-learning-local [physics-robotics/T06_CPS] A-new DONE (891.1s) -> ready_for_b
+- 2026-12-31T13:20:36+00:00 | bme-v1 | bme-372-npjdigitalme-trust-gated-synthetic [neuro-signal/T01_BSP] A-new DONE (669.1s) -> ready_for_b
+- 2026-12-31T13:21:24+00:00 | bme-v1 | bme-354-journalofneu-spikesift-a-computati [neuro-signal/T07_NRE] A-new DONE (1230.1s) -> ready_for_b
+- 2026-12-31T13:22:59+00:00 | bme-v1 | bme-371-ieeetmi-high-resolution-maps-of-le [physics-robotics/T06_CPS] A-new DONE (861.1s) -> ready_for_b
+- 2026-12-31T13:27:16+00:00 | bme-v1 | bme-353-miccai-mrtrack-register-mamba-for [physics-robotics/T09_BRB] A-new DONE (1629.2s) -> ready_for_b
+- 2026-12-31T13:27:40+00:00 | bme-v1 | bme-370-magneticreso-from-3d-time-of-fligh [imaging-gpu/T02_BIIP_TECH] A-new DONE (1143.1s) -> ready_for_b

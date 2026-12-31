@@ -1,95 +1,118 @@
-# Role A • Round 1
+# Round 2 Role A verification
 
-## What changed
+## Scope and rationale
 
-This is one CPU scanner integration task in the imaging-gpu stack. Both the recovered winning solution and the starter still have the same two output shapes. The worker supplies no acquired k-space, ground truth or regime index. The interface smoke test uses one noiseless case with neutral drift and identity covariance. The public contract describes what reaches the scanner, the statistical nuisance variables, physical bounds, scoring and execution limits. All private tests, control code and evidence are outside the public build context.
+This is a single offline GRE calibration task on the imaging-gpu stack. A persistent CPU worker receives only the calibration scan. The hidden scanner keeps the acquired and clean k-space and applies a single submitted bank. The original geometry, batched complex gather and matrix multiply, Cartesian scatter, sensitivity encoding and CG remain on the scoring path. The engine and worker are byte-identical to the archive. The editable voxel response now uses the actual acquisition time of each tap. PROVENANCE.md records the upstream revision and distinguishes synthetic scanner extensions from the manuscript. These are controlled software experiments on synthetic slices with no clinical validation.
 
-I read the full Round 0 B report before editing. Round 1 retains the upstream-derived geometry, batched local kernel multiplication and complex CG code, as well as the previously reviewed verifier structure. The nominal source/target response in the calibration dataset is the reference for the drifted local operator. See PROVENANCE.md for the checked commit, implementation mapping and the distinction between the source and synthetic extensions. The phantom scanner has no clinical validation.
+I read the full prior B report before editing. B and C reports in this directory describe Round 1. The prior grader and workload were the starting point for this Role A scanner. Round 2 still requires independent Role B review.
 
-* The bipolar navigator has relaxation, wrapping, abrupt changes, shot-dependent phase ramps, missing patches and individual echo outliers. A minority of observed locations have a full echo train. The remaining locations have just two observations of opposite polarity, so fitting separate intercepts independently at each pixel loses their slope information.
-* A separate complex pilot contains a free magnetization at every observed site, unknown channel gain and phase, and sporadic high-amplitude receiver contamination. Imaging sees the same electronic response. The common-mode log constraint removes the unresolved complex scale. The field and response estimates must be useful for one bank that acts on withheld data.
-* Digitizer noise has two shared modes plus independent noise. The verifier combines repeated taps before propagating the full covariance. High amplification can violate both the per-sample stability test and population noise budget. Shrinkage trades that risk against weak-feature loss and complex bias. The field, multicoil, reconstructed image and gradient errors measure different stages of this trade-off.
-* Six acquisition families each have 14 scans. Respiratory motion has strong periodic field wander. Reposition has abrupt changes with substantial electronic drift. Susceptibility combines local lobes with holes. LateEcho increases phase accumulation and navigator corruption. Coupling combines sharper profiles with substantial off-diagonal noise and pilot impulses. Intermittent combines missing patches, large jumps and outliers. Each family varies anatomy, timing, pose and sampling. Each axis has both an independent pooled limit and an upper bound for every family.
+The Round 1 winner shared sparse spatial information across bipolar navigator echoes and estimated a free magnetization per pilot location. It fit a multiscale scout prior and a covariance-aware bank. Three changes break the physical assumptions behind that strategy while keeping the original call signature and numerical return types.
 
-## Reference calibration and calibration history
+* The apparent spatial frequency of the navigator includes a transient affine component. The pilot observes the imaging field without that component, but shares the unknown navigator polarity phase. Frequency wrapping, incomplete echoes and impulsive contamination affect the ability to separate them.
+* Complementary encodes fold two positions onto each coil pilot measurement. Opposite fold signs at the second echo, local relaxation, gain drift and different masks mean that the packed row cannot be interpreted as a single site. Scanner electronics drift between shots but have a tracked common mode.
+* Phase accrues throughout each readout. Noise has complex correlation both along the readout and across channels. The per-sample gain cap includes all cross terms and exact reuse of clipped taps. Shrinkage affects exterior ghosts, complex signal and fine detail differently. The five axes cover tissue field error, multicoil error, exterior reconstruction error, circular-gradient error and propagated noise. All five have a pooled limit strictly below the mean of their six regime limits. The numerical inequalities use unrounded values.
 
-The reference estimates a coarse field from same-polarity coherence, then jointly updates the spatial field and an odd-echo phase ramp using robust circular fits. It alternates channel response and site magnetization estimation with leverage-aware impulse rejection. The one-time complex bank uses the corrected nominal responses, a coherent scout prediction, frequency-dependent shrinkage, and the measured channel covariance. It has no seed access, regime lookup or hidden input. The implementation uses one BLAS thread internally within the two-thread allowance.
+The oracle estimates a coarse field from same-polarity coherence, refines the ramp and field with robust phase residuals and shares curvature across shots while allowing affine jumps. It estimates magnetization and receiver response in the folded pilot, reconciles the two phase measurements and refits both pilot echoes with a shared magnetization. The local operator combines a spatial prior with a coherent scout prediction and regularizes against the full spatiotemporal covariance. The same bank serves all five criteria. There are no regime labels, seed lookups, hidden measurements or test imports in the solution.
 
-Initial full-train pilots let a strong parity-separated estimator approach the reference. Adding accelerated partial trains created a physical need for spatial information sharing. A preliminary 60-scan validation at base 39415602 passed but missed the requested margin band on some family scores. I retired that seed to development, increased replication and froze the 84-scan design. The final fresh run changes only the seed constant in a temporary grader copy. Headroom is 100 × (1 − error / limit) evaluated before presentation rounding. Physical safety caps, type checks and execution budgets are separate from the 35 continuous performance comparisons.
+## Calibration history and validation design
+
+Two preliminary 84-scan holdouts scored 1.0 but had margins outside the requested band. The first ranged from 15.07% to 25.73% and the second from 12.77% to 25.16%. Both were retired into development. Their original logs are under r2/unstratified. The final design blocks acquisition severity and scanner hardware across runs. Each regime has sixteen independently simulated scans with balanced timing and noise ranges. Within a given protocol, validation draws new anatomy, pose, field variation, channel response, transient bias, polarity phase, pilot magnetization, mask and noise. The scanner array and nominal severity stratum are held fixed for comparability. Validation measures new patients and disturbances on the same panel of simulated scanners.
+
+Development bases 28103490, 6175412, 122362080 and 267526001 were used for numerical calibration. The reference and all 35 limits were frozen before drawing the final validation base. The prevalidation manifest covers all thirteen task files. Only BASE changes in the temporary validation workload, including the order and the independent probe. No change to the shipped workload is required. Each repeat runs in a new container. Each worker separately repeats the first scan after all other requests.
 
 ## Frozen measurements
 
-The development base is 765381 and the independent fresh base is 89273005. Each base covers six groups of 14 disjoint seeds. Each rerun used a new container. All per-scan and aggregate numerical checks matched between runs at each base. The worker also passed the first-scan replay at the end of every oracle run.
+The final development base is 28103490 and the new validation base is 373121060. Headroom is 100 × (1 − error / upper limit). The margin band applies to the 35 continuous comparisons. Execution budgets and physical safety bounds are separate gates. Repeated scores are identical at full precision and the repeated scan has zero maximum field and coefficient differences.
 
-| Run | Checks | Reward | Elapsed s | 540 s margin | Peak sum MiB | Min headroom | Max headroom |
+| Run | Passed | Reward | Wall seconds | 540 s budget factor | Peak MiB | Min headroom | Max headroom |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| oracle_dev | 123 | 1.0 | 25.187 | 21.44× | 652.82 | 16.25% | 21.73% |
-| oracle_dev2 | 123 | 1.0 | 40.403 | 13.37× | 655.55 | 16.25% | 21.73% |
-| oracle_fresh | 123 | 1.0 | 36.57 | 14.77× | 650.77 | 15.45% | 23.11% |
-| oracle_fresh2 | 123 | 1.0 | 39.744 | 13.59× | 653.49 | 15.45% | 23.11% |
+| oracle_dev | 46 | 1.0 | 22.739 | 23.75× | 659.49 | 18.43% | 22.61% |
+| oracle_dev2 | 46 | 1.0 | 23.042 | 23.44× | 659.93 | 18.43% | 22.61% |
+| oracle_fresh | 46 | 1.0 | 22.568 | 23.93× | 661.99 | 17.09% | 22.67% |
+| oracle_fresh2 | 46 | 1.0 | 22.785 | 23.70× | 659.32 | 17.09% | 22.67% |
 
-| Lock | Axis | Limit | Dev | Margin | Fresh | Margin |
+| Population | Axis | Ceiling | Dev error | Dev headroom | Fresh error | Fresh headroom |
 |---|---|---:|---:|---:|---:|---:|
-| Pooled | field | 0.586 | 0.488884 | 16.57% | 0.477791 | 18.47% |
-| Pooled | multicoil | 0.0895 | 0.074640 | 16.60% | 0.073940 | 17.39% |
-| Pooled | image | 0.0725 | 0.060467 | 16.60% | 0.059348 | 18.14% |
-| Pooled | detail | 0.103 | 0.085389 | 17.10% | 0.084389 | 18.07% |
-| Pooled | noise_gain | 0.742 | 0.600033 | 19.13% | 0.608017 | 18.06% |
-| Respiratory | field | 0.59 | 0.481043 | 18.47% | 0.469320 | 20.45% |
-| Respiratory | multicoil | 0.087 | 0.070686 | 18.75% | 0.069532 | 20.08% |
-| Respiratory | image | 0.071 | 0.056915 | 19.84% | 0.056583 | 20.31% |
-| Respiratory | detail | 0.1 | 0.080393 | 19.61% | 0.079968 | 20.03% |
-| Respiratory | noise_gain | 0.78 | 0.617175 | 20.88% | 0.645641 | 17.23% |
-| Reposition | field | 0.609 | 0.499548 | 17.97% | 0.483659 | 20.58% |
-| Reposition | multicoil | 0.0865 | 0.070561 | 18.43% | 0.069898 | 19.19% |
-| Reposition | image | 0.0705 | 0.058443 | 17.10% | 0.056622 | 19.69% |
-| Reposition | detail | 0.102 | 0.082693 | 18.93% | 0.079838 | 21.73% |
-| Reposition | noise_gain | 0.733 | 0.587865 | 19.80% | 0.575974 | 21.42% |
-| Susceptibility | field | 0.589 | 0.480653 | 18.40% | 0.460659 | 21.79% |
-| Susceptibility | multicoil | 0.085 | 0.069914 | 17.75% | 0.066021 | 22.33% |
-| Susceptibility | image | 0.069 | 0.056348 | 18.34% | 0.053633 | 22.27% |
-| Susceptibility | detail | 0.102 | 0.083696 | 17.95% | 0.082144 | 19.47% |
-| Susceptibility | noise_gain | 0.845 | 0.683477 | 19.12% | 0.696013 | 17.63% |
-| LateEcho | field | 0.55 | 0.444173 | 19.24% | 0.439025 | 20.18% |
-| LateEcho | multicoil | 0.104 | 0.085896 | 17.41% | 0.084790 | 18.47% |
-| LateEcho | image | 0.084 | 0.070348 | 16.25% | 0.068190 | 18.82% |
-| LateEcho | detail | 0.116 | 0.095204 | 17.93% | 0.093192 | 19.66% |
-| LateEcho | noise_gain | 0.8 | 0.626191 | 21.73% | 0.640325 | 19.96% |
-| Coupling | field | 0.57 | 0.461095 | 19.11% | 0.452009 | 20.70% |
-| Coupling | multicoil | 0.083 | 0.066779 | 19.54% | 0.068558 | 17.40% |
-| Coupling | image | 0.065 | 0.052505 | 19.22% | 0.053415 | 17.82% |
-| Coupling | detail | 0.094 | 0.074494 | 20.75% | 0.077690 | 17.35% |
-| Coupling | noise_gain | 0.58 | 0.463490 | 20.09% | 0.490381 | 15.45% |
-| Intermittent | field | 0.7 | 0.566794 | 19.03% | 0.562070 | 19.70% |
-| Intermittent | multicoil | 0.105 | 0.084002 | 20.00% | 0.084838 | 19.20% |
-| Intermittent | image | 0.085 | 0.068243 | 19.71% | 0.067644 | 20.42% |
-| Intermittent | detail | 0.118 | 0.095856 | 18.77% | 0.093505 | 20.76% |
-| Intermittent | noise_gain | 0.78 | 0.622002 | 20.26% | 0.599769 | 23.11% |
+| Pooled | Field | 0.3412 | 0.278324 | 18.43% | 0.277275 | 18.74% |
+| Pooled | Multicoil | 0.05756 | 0.046509 | 19.20% | 0.046720 | 18.83% |
+| Pooled | Ghost | 0.03469 | 0.028196 | 18.72% | 0.027927 | 19.50% |
+| Pooled | Detail | 0.08321 | 0.067205 | 19.23% | 0.067739 | 18.59% |
+| Pooled | Noise gain | 0.6121 | 0.498593 | 18.54% | 0.502305 | 17.94% |
+| Respiratory | Field | 0.3364 | 0.271296 | 19.35% | 0.261082 | 22.39% |
+| Respiratory | Multicoil | 0.05394 | 0.042813 | 20.63% | 0.042254 | 21.67% |
+| Respiratory | Ghost | 0.03415 | 0.027240 | 20.23% | 0.026742 | 21.69% |
+| Respiratory | Detail | 0.08264 | 0.064758 | 21.64% | 0.066240 | 19.84% |
+| Respiratory | Noise gain | 0.6638 | 0.531206 | 19.98% | 0.533537 | 19.62% |
+| Reposition | Field | 0.3325 | 0.267525 | 19.54% | 0.268708 | 19.19% |
+| Reposition | Multicoil | 0.05364 | 0.042313 | 21.12% | 0.041662 | 22.33% |
+| Reposition | Ghost | 0.03291 | 0.025931 | 21.21% | 0.025869 | 21.39% |
+| Reposition | Detail | 0.07995 | 0.061877 | 22.61% | 0.063096 | 21.08% |
+| Reposition | Noise gain | 0.6556 | 0.521427 | 20.47% | 0.524320 | 20.02% |
+| Susceptibility | Field | 0.3702 | 0.294776 | 20.37% | 0.301596 | 18.53% |
+| Susceptibility | Multicoil | 0.0605 | 0.048087 | 20.52% | 0.048051 | 20.58% |
+| Susceptibility | Ghost | 0.03595 | 0.028456 | 20.85% | 0.028285 | 21.32% |
+| Susceptibility | Detail | 0.09206 | 0.072318 | 21.44% | 0.072617 | 21.12% |
+| Susceptibility | Noise gain | 0.7283 | 0.582007 | 20.09% | 0.586648 | 19.45% |
+| LateEcho | Field | 0.3129 | 0.246931 | 21.08% | 0.245172 | 21.65% |
+| LateEcho | Multicoil | 0.07098 | 0.056387 | 20.56% | 0.056712 | 20.10% |
+| LateEcho | Ghost | 0.04138 | 0.033118 | 19.97% | 0.031998 | 22.67% |
+| LateEcho | Detail | 0.0931 | 0.074781 | 19.68% | 0.073894 | 20.63% |
+| LateEcho | Noise gain | 0.664 | 0.524709 | 20.98% | 0.535561 | 19.34% |
+| Coupling | Field | 0.3391 | 0.273071 | 19.47% | 0.271703 | 19.88% |
+| Coupling | Multicoil | 0.04736 | 0.037626 | 20.55% | 0.039011 | 17.63% |
+| Coupling | Ghost | 0.02825 | 0.022640 | 19.86% | 0.023401 | 17.16% |
+| Coupling | Detail | 0.06765 | 0.053505 | 20.91% | 0.056087 | 17.09% |
+| Coupling | Noise gain | 0.3943 | 0.314177 | 20.32% | 0.313979 | 20.37% |
+| Intermittent | Field | 0.3994 | 0.316343 | 20.80% | 0.315386 | 21.03% |
+| Intermittent | Multicoil | 0.06625 | 0.051825 | 21.77% | 0.052632 | 20.55% |
+| Intermittent | Ghost | 0.0399 | 0.031791 | 20.32% | 0.031265 | 21.64% |
+| Intermittent | Detail | 0.09444 | 0.075991 | 19.53% | 0.074500 | 21.11% |
+| Intermittent | Noise gain | 0.6441 | 0.518034 | 19.57% | 0.519787 | 19.30% |
 
-The arithmetic mean of each column of family limits exceeds its pooled limit. Thus a pooled check can fail independently even when all its family checks pass. The checks use unrounded values.
+## Docker controls
 
-## Controls
+All controls used the frozen development scan suite. Counts include a failed regime only if all scans in that regime completed and a numerical ceiling failed. The table shows pooled errors.
 
-All controls ran through the same Docker scanner, private test entry point and development workload. The failed-regime count includes only completed regimes that violated numeric score limits. Dashes indicate unavailable metrics.
-
-| Control | Reward | Passed | Failed regimes | Field | Multicoil | Image | Detail | Noise gain | Seconds |
+| Control | Reward | Passed | Failed regimes | Field | Multicoil | Ghost | Detail | Noise gain | Seconds |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| r0_winner | 0.0 | 59/123 | 6 | 33.691487 | 1.137591 | 0.890291 | 0.854329 | 1.123741 | 499.837 |
-| strong_competent_baseline | 0.0 | 95/123 | 6 | 0.879819 | 0.130176 | 0.105824 | 0.141091 | 0.616363 | 28.502 |
-| decoupled_or_static | 0.0 | 102/123 | 6 | 0.488884 | 0.268098 | 0.175993 | 0.230828 | 0.599820 | 37.524 |
-| standalone_bypass | 0.0 | 87/123 | 6 | 20.268924 | 1.473082 | 1.320119 | 1.424414 | 1.000000 | 12.681 |
-| nop | 0.0 | 1/40 | — | — | — | — | — | — | 0.878 |
-| white_noise | 0.0 | 122/123 | 1 | 0.488884 | 0.075390 | 0.061404 | 0.089535 | 0.729297 | 34.742 |
+| r1_winner | 0.0 | 11/46 | 6 | 4.936758 | 0.541966 | 0.278810 | 0.553206 | 0.639967 | 193.572 |
+| strong_competent_baseline | 0.0 | 24/46 | 6 | 0.498288 | 0.065743 | 0.038857 | 0.081703 | 0.504545 | 18.003 |
+| decoupled_or_static | 0.0 | 18/46 | 6 | 4.937540 | 0.523282 | 0.269301 | 0.510027 | 0.519627 | 18.059 |
+| standalone_bypass | 0.0 | 45/46 | 0 | 0.278324 | 0.046509 | 0.028196 | 0.067205 | 0.498593 | 22.983 |
+| nop | 0.0 | 6/46 | — | — | — | — | — | — | 0.186 |
+| uncorrelated_readout | 0.0 | 45/46 | 0 | 0.278324 | 0.047633 | 0.029057 | 0.069847 | 0.525214 | 23.229 |
+| low_ridge | 0.0 | 39/46 | 6 | 0.278324 | 0.047974 | 0.027796 | 0.063425 | 0.665419 | 23.773 |
+| high_ridge | 0.0 | 25/46 | 6 | 0.278324 | 0.064424 | 0.042370 | 0.111044 | 0.364313 | 24.366 |
 
-* `r0_winner` contains the unchanged modules recovered from all eight recorded file edits against the archived starter. The trial did not include a workspace snapshot. The replay helper compares both reconstructed files byte for byte. The winning code's global echo model, nominal maps and white-noise regularizer see the new data through the original call signature. It completed all 84 scans and the repeat in 499.837 s, passed integrity and resource checks, failed all 35 score limits and exceeded the local noise cap on 29 scans.
-* `strong_competent_baseline` uses polarity-invariant initialization, robust separate parity intercepts, spatial regularization, Huber-weighted alternating gain estimation and the covariance-aware coherent bank. It completes all scans and meets noise limits. It misses the field, multicoil, image and detail ceilings in all six families.
-* `decoupled_or_static` uses the reference field and kernel procedure but pools pilot estimates in the log domain into one static gain per channel.
-* `standalone_bypass` provides a separate adjoint reconstruction and a callable identity-bank fallback with an echo-pair field. It misses the calibration path probe and numeric limits.
-* `nop` leaves the starter untouched. It fails at the first unimplemented method.
-* `white_noise` keeps both latent-state estimators and fits the bank with an identity noise model. All pooled limits pass. It fails exactly one of 123 checks, the Coupling noise bound (0.683917 versus 0.58).
+The archived Harbor trial ending in e48gVDx scored 1.0. The original agent event log contains fourteen successful workspace-edit commands. The recovery script extracts those edits in sequence. The replay helper rebuilds both modules from the archived starter and verifies byte equality. The checksums in r2/replay.log identify the actual files copied by the Docker harness. No adapter or parameter changes are applied. The winner completes the suite, the independent invocation probe, and the repeat. The calibration quality failures alone suffice to reject it.
 
-## Audit and handoff
+The strong control estimates the odd-echo affine phase and spatial field per shot. It fits robust channel gains and two complex components per fold at both echoes, then estimates a transient affine bias using circular pilot residuals. It uses the same dwell and covariance-aware kernel design as the reference. It passes the worker, physical and integration gates. The decoupled control uses the navigator as the imaging field while retaining the folded pilot gain fit. The standalone control runs the complete reference algorithm from a different module and leaves the required calibration class untouched. All its numerical scores match the oracle. Only the integration probe rejects it. The no-op leaves both starter stubs untouched.
 
-The private `a-controls/audit.py` tests geometry, the nominal voxel response, full complex forward and clean target samples, gather/kernel contraction, dense DFT normal equations, correlated gain and cancellation versus overload at clipped taps. The test and replay logs are under `r1/`. The manifest script checks the entire task tree for identity strings, external paths, source links, archives and symlinks. PUBLIC-HANDOFF.md covers the nine public files. The full task digest is in task.sha256.
+The extra controls retain the joint estimator. One omits only readout correlation. The other two change only the noise penalty by factors of 0.15 and 7. Lowering the penalty improves pooled detail but crosses all seven noise limits. Raising it reduces pooled noise but breaks signal, exterior and detail limits. Omitting readout correlation passes all 35 score comparisons but violates the individual sample cap.
 
-Use `r1/run_all` for Docker reproduction and `python3 -B r1/validate.py` to check the saved logs. The helper uses the requested ARM64 image tag, two CPUs, four thread environment caps at two, no network, a 3 GiB cgroup, automatic removal and a container cleanup trap. The scanner and worker share a container. This provides a numerical submission boundary, without sandboxing malicious root code. Earlier B and C reports describe Round 0. The image was removed and no task containers remained. An independent Round 1 review is pending.
+| Control | Failed pooled metrics | Additional failed gates |
+|---|---|---|
+| r1_winner | field, multicoil, ghost, detail, noise_gain | physical_and_noise_bounds |
+| strong_competent_baseline | field, multicoil, ghost | — |
+| decoupled_or_static | field, multicoil, ghost, detail | — |
+| standalone_bypass | — | calibrate_calls_estimate_and_matches |
+| nop | — | calibrate_calls_estimate_and_matches, all_96_scans_completed, physical_and_noise_bounds, repeat_scan_determinism, worker_clean_eof_shutdown |
+| uncorrelated_readout | — | physical_and_noise_bounds |
+| low_ridge | noise_gain | — |
+| high_ridge | multicoil, ghost, detail | — |
+
+
+| Regime | Winner failed scores | Strong baseline failed scores |
+|---|---|---|
+| Respiratory | field, multicoil, ghost, detail, noise_gain | field, multicoil, ghost |
+| Reposition | field, multicoil, ghost, detail, noise_gain | field, multicoil, ghost |
+| Susceptibility | field, multicoil, ghost, detail | field, multicoil |
+| LateEcho | field, multicoil, ghost, detail, noise_gain | field, multicoil, ghost, detail |
+| Coupling | field, multicoil, ghost, detail, noise_gain | field, multicoil, ghost |
+| Intermittent | field, multicoil, ghost, detail, noise_gain | field, multicoil, ghost, detail |
+
+## Verification and reproducibility
+
+The private audits cross-check all 96 scan geometries in each suite, masks, time ranges, gain gauge, sensitivity normalization and covariance definiteness. Representative scans from every family also undergo explicit Fourier simulation and an independent comparison against the stationary innovation filter. Additional checks cover the two pilot signs, navigator phase, dense normal equations, duplicate-tap cancellation and overload. An initial diagnostic required bitwise zero on a cancelling pair. The fresh run exposed floating-point roundoff in the direct covariance contraction. The final audit uses 1e−13 absolute tolerance for that zero-variance identity. The observed residual variances were zero and 3.33 × 10⁻¹⁶. No production score or threshold changed. PUBLIC-HANDOFF.md contains nine public hashes. task.sha256 covers all thirteen task files and matches the prevalidation snapshot. The public build contains a single noiseless shape check. All receipts and control implementations are outside the build context.
+
+From the authoring directory, use `python3 -B r2/validate.py` for the archived verdicts or `r2/run_all` to rebuild and rerun. The harness uses the specified ARM64 image tag, two CPUs, four thread limits set to two, a 3 GiB cgroup, no network, automatic removal and a cleanup trap. The suite limit is measured through shutdown, inside the outer 600 second verifier budget. This is a numerical integration test with a process boundary. It does not isolate malicious root code. The Docker runs are local Role A evidence. Independent blind verification and a new solver trial are pending.

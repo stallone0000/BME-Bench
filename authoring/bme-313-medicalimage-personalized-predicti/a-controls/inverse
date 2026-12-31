@@ -52,6 +52,7 @@
         return theta
 
 
+from threadpoolctl import ThreadpoolController
 from scipy.ndimage import gaussian_filter
 from scipy.optimize import minimize_scalar
 from scipy.special import log_ndtr
@@ -153,6 +154,7 @@ class Fit:
         J[-len(x):] = np.diag(1/self.scale)
         return r,J
 
+    @ThreadpoolController().wrap(limits=1, user_api="blas")
     def solve(self,x,lo,hi):
         # Damped and scaled Gauss-Newton with bounded trial steps.
         x = np.clip(x,lo,hi)

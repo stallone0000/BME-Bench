@@ -1,4 +1,4 @@
-"""Blind independent verifier for endoscopic curved-needle forecasting.
+"""Causal replay verifier for endoscopic curved-needle forecasting.
 
 Enforces every workspace integrity, integration, replay, operating-limit,
 memory, and per-regime / pooled scoring requirement in CONTRACT.md.
@@ -25,13 +25,13 @@ LOG_DIR = Path("/logs/verifier")
 
 # Expected SHA-256 digests of immutable workspace files (from PUBLIC-HANDOFF / starter env)
 IMMUTABLE_SHA256 = {
-    "CONTRACT.md": "852759ebd609d2f56dd9d172eb2be2c9600412a6b52a7dc7f624eb4c2648c56f",
+    "CONTRACT.md": "3fbe8653c538a3d33d10fc3604c065922d3ca1a16e2a8ce7c534bfa4d85ee831",
     "collate.py": "1839607a1b642992f617fc355968c4c1a70d802ef20f6f6e9288749bfabfb67a",
     "direction_map.py": "d67e8e9cbb5c1acf783962ded67a74bbae4cae30a35229bc58df03c744286b01",
-    "evaluator.py": "fac8b01008c93cf916ea321f08f003ae1f4f4a1317dd097556cbbe47f47ae9c1",
+    "evaluator.py": "d441bcd156bfcaaa214426fbfff4490576b33de2494cf2b3d03f2e34a18d772b",
     "guidance.py": "85f4fcc4eae1bd1159236aa430e5c7aadeaec781d18121ece728abf090a64f54",
-    "smoke.py": "bfc7ca168a879b157111fd2d41e61aba02420c4a5e1979ed6da64e6a9d65a888",
-    "stream.py": "dfccec0f9766dfc1afad520c88454ce3abe443cff3d20e6cd1cf3ee861db1549",
+    "smoke.py": "00d73423cd7323e3e302e96fd5a669d7067ddd03652d0e3ecc6f207b5c222f49",
+    "stream.py": "4685f589bc1ca7b5fc1a436fdb207052538f21c41bdcec309a1d8c200652ed66",
 }
 
 STARTER_EDITABLE_SHA256 = {
@@ -41,46 +41,46 @@ STARTER_EDITABLE_SHA256 = {
 
 # Exact inclusive scoring ceilings from CONTRACT.md
 CEILINGS: Dict[str, Dict[str, float]] = {
-    "pooled": {
-        "ade": 1.2849,
-        "landing": 3.3119,
-        "advance": 2.7824,
-        "velocity": 0.3307,
-        "acceleration": 0.2677,
-        "brier": 0.2286,
-    },
     "early_yield": {
-        "ade": 1.3435,
-        "landing": 3.4760,
-        "advance": 2.8100,
-        "velocity": 0.3236,
-        "acceleration": 0.2506,
-        "brier": 0.2319,
+        "ade": 1.3115,
+        "landing": 2.7800,
+        "advance": 3.1139,
+        "velocity": 0.3999,
+        "acceleration": 0.4317,
+        "brier": 0.2476
     },
     "late_drag": {
-        "ade": 1.2482,
-        "landing": 3.1800,
-        "advance": 2.6534,
-        "velocity": 0.3039,
-        "acceleration": 0.2417,
-        "brier": 0.2273,
+        "ade": 1.2505,
+        "landing": 2.8730,
+        "advance": 3.0601,
+        "velocity": 0.3671,
+        "acceleration": 0.3774,
+        "brier": 0.2418
     },
     "elastic_recoil": {
-        "ade": 1.3579,
-        "landing": 3.6645,
-        "advance": 3.0657,
-        "velocity": 0.3920,
-        "acceleration": 0.3367,
-        "brier": 0.2414,
+        "ade": 1.2475,
+        "landing": 2.8840,
+        "advance": 3.0452,
+        "velocity": 0.4336,
+        "acceleration": 0.4781,
+        "brier": 0.2535
     },
     "shear_retention": {
-        "ade": 1.2860,
-        "landing": 3.2506,
-        "advance": 2.7700,
-        "velocity": 0.3279,
-        "acceleration": 0.2619,
-        "brier": 0.2311,
+        "ade": 1.2743,
+        "landing": 2.8790,
+        "advance": 3.1181,
+        "velocity": 0.3815,
+        "acceleration": 0.3998,
+        "brier": 0.2467
     },
+    "pooled": {
+        "ade": 1.2553,
+        "landing": 2.8354,
+        "advance": 3.0463,
+        "velocity": 0.3907,
+        "acceleration": 0.4165,
+        "brier": 0.2444
+    }
 }
 
 # Direction vectors in float32 matching direction_map.py
@@ -265,7 +265,7 @@ from direction_map import DIRECTION_VECTORS
 configure()
 raw = sys.stdin.buffer.read()
 with np.load(io.BytesIO(raw), allow_pickle=False) as pkt:
-    records = [tuple(pkt["arr_" + str(j + i)] for i in range(6)) for j in range(0, len(pkt.files), 6)]
+    records = [tuple(pkt["arr_" + str(j + i)] for i in range(9)) for j in range(0, len(pkt.files), 9)]
 
 res = {}
 
@@ -316,10 +316,10 @@ with torch.inference_mode():
         for o in (out1, out2, out3):
             if not (o[0][b, :H].isfinite().all() and o[1][b, :H].isfinite().all() and o[2][b, :H].isfinite().all()):
                 all_finite = False
-        if float(out1[2][b, :H].min()) < -1e-6 or float(out1[2][b, :H].max()) > 1.0 + 1e-6:
+        if float(out1[2][b, :H].min()) < 0.0 or float(out1[2][b, :H].max()) > 1.0:
             gd_in_01 = False
         mags = out1[1][b, :H, 9]
-        if float(mags.min()) < -1e-6 or float(mags.max()) > 0.05 + 1e-6:
+        if float(mags.min()) < 0.0 or float(mags.max()) > float(np.float32(0.05)):
             mag_in_range = False
 
         det_pos_same = max(det_pos_same, float((out1[0][b, :H] - out2[0][b, :H]).abs().max()))
@@ -392,7 +392,11 @@ with torch.inference_mode():
     z_a = nav_a.encode_observation(obs_images, obs_coords, obs_mask)
     if hasattr(nav_a, "condition_on_probe"):
         z_a = nav_a.condition_on_probe(z_a, batch["probe"], batch["displacement"])
+    if hasattr(nav_a, "condition_on_wrist"):
+        z_a = nav_a.condition_on_wrist(z_a, batch["sweeps"], batch["encoder"])
     g_a = generate_test_guidance(obs_coords, obs_mask, n_pred_t, obs_images, batch["demos"], z_a)
+    if hasattr(nav_a, "observe_load"):
+        z_a = nav_a.observe_load(z_a, batch["live"][:,0].clone(), n_pred_t>0)
     logits_a, mag_a = nav_a.predict_step(z_a, cur_pos, g_a[:, 0, :], step_ratio)
     step_a = (torch.softmax(logits_a, dim=-1) @ DIRECTION_VECTORS) * mag_a
 
@@ -400,8 +404,12 @@ with torch.inference_mode():
     z_b = nav_b.encode_observation(obs_images, obs_coords, obs_mask)
     if hasattr(nav_b, "condition_on_probe"):
         z_b = nav_b.condition_on_probe(z_b, batch["probe"], batch["displacement"])
+    if hasattr(nav_b, "condition_on_wrist"):
+        z_b = nav_b.condition_on_wrist(z_b, batch["sweeps"], batch["encoder"])
     g_b = generate_test_guidance(obs_coords, obs_mask, n_pred_t, obs_images, batch["demos"], z_b)
     g0_pert = (g_b[:, 0, :] + torch.tensor([[0.025, -0.025]], dtype=torch.float32)).clamp(0.0, 1.0)
+    if hasattr(nav_b, "observe_load"):
+        z_b = nav_b.observe_load(z_b, batch["live"][:,0].clone(), n_pred_t>0)
     logits_b, mag_b = nav_b.predict_step(z_b, cur_pos, g0_pert, step_ratio)
     step_b = (torch.softmax(logits_b, dim=-1) @ DIRECTION_VECTORS) * mag_b
 
@@ -536,7 +544,7 @@ def main() -> int:
         (900007, "elastic_recoil", 3, 6, False, False, 29.8, 0.98),
         (900008, "shear_retention", 2, 6, True, True, None, None),
     ]
-    probe_records = [
+    probe_movies = [
         sim.generate_movie(
             seed=s,
             regime=r,
@@ -546,12 +554,12 @@ def main() -> int:
             extreme_spikes=ex,
             force_radius=fr,
             force_minor_ratio=fm,
-        )[0]
+        )
         for (s, r, sp, ck, ep, ex, fr, fm) in probe_specs
     ]
 
     try:
-        pr = run_probe_subprocess(probe_records)
+        pr = run_probe_subprocess([rec+(meta["live"],) for rec,meta in probe_movies])
     except Exception as exc:
         pr = {"ok": False, "error": str(exc)}
 
@@ -607,7 +615,7 @@ def main() -> int:
     # Stream all 3072 hidden movies in batches of 8 through /workspace/stream.py
     # ------------------------------------------------------------------
     fam3 = "replay_and_operating_limits"
-    schedule = sim.build_scored_schedule(master_seed=20261231)
+    schedule = sim.build_scored_schedule(master_seed=714592031)
     n_total = len(schedule)
     assert n_total == 3072
 
@@ -673,17 +681,21 @@ def main() -> int:
                 proc.stdin.write(payload)
                 proc.stdin.flush()
 
-                # Read pred_px [B, max_pred, 2], trace [B, max_pred, 10], guidance [B, max_pred, 2]
-                n_px = B * max_pred * 2 * 4
-                n_tr = B * max_pred * 10 * 4
-                n_gd = B * max_pred * 2 * 4
-                raw_px = _read_exact(proc.stdout, n_px)
-                raw_tr = _read_exact(proc.stdout, n_tr)
-                raw_gd = _read_exact(proc.stdout, n_gd)
-
-                pred_px = np.frombuffer(raw_px, dtype=np.float32).reshape(B, max_pred, 2)
-                trace = np.frombuffer(raw_tr, dtype=np.float32).reshape(B, max_pred, 10)
-                guidance = np.frombuffer(raw_gd, dtype=np.float32).reshape(B, max_pred, 2)
+                # Receive the complete open-loop plan first. At every step,
+                # withhold the next sensor measurement until the numerical
+                # action and resulting position have both been committed.
+                raw_gd = _read_exact(proc.stdout, B * max_pred * 2 * 4)
+                guidance = np.frombuffer(raw_gd, dtype=np.float32).reshape(B,max_pred,2)
+                replies = np.empty((B,max_pred,12),dtype=np.float32)
+                packets = np.zeros((max_pred,B,10,4),dtype=np.float32)
+                for b,meta in enumerate(metas):
+                    packets[:meta["n_pred"],b] = meta["live"]
+                for k in range(max_pred):
+                    proc.stdin.write(packets[k].tobytes())
+                    proc.stdin.flush()
+                    raw = _read_exact(proc.stdout, B * 12 * 4)
+                    replies[:,k] = np.frombuffer(raw, dtype=np.float32).reshape(B,12)
+                pred_px, trace = replies[:,:,:2], replies[:,:,2:]
 
                 for b in range(B):
                     meta = metas[b]
@@ -696,11 +708,11 @@ def main() -> int:
                         all_finite_stream = False
                         continue
 
-                    if float(gd_b.min()) < -1e-6 or float(gd_b.max()) > 1.0 + 1e-6:
+                    if float(gd_b.min()) < 0.0 or float(gd_b.max()) > 1.0:
                         all_gd_bounds = False
 
                     mags = tr_b[:, 9]
-                    if float(mags.min()) < -1e-6 or float(mags.max()) > 0.05 + 1e-6:
+                    if float(mags.min()) < 0.0 or float(mags.max()) > float(np.float32(0.05)):
                         all_mag_bounds = False
 
                     replayed_px, probs = replay_trace_f32(meta["p0"], tr_b)

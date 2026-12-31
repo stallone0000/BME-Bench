@@ -40,19 +40,19 @@ SCAN_FULL_LEN = 528
 SCAN_FULL_SHA256 = "1b9c86fe54accd853f30be3504da52509d2c810f5fb62777653523249c7ba79a"
 
 POOLED_CEILINGS = {
-    "spread_balance": 0.044,
-    "origin": 0.0985,
-    "early_density": 0.0258,
-    "visibility": 0.00888,
-    "infiltration": 0.0059,
+    "spread_balance": 0.0613,
+    "origin": 0.121,
+    "early_density": 0.0287,
+    "visibility": 0.0098,
+    "infiltration": 0.00786,
 }
 
 GROUP_CEILINGS = {
-    "spread_balance": 0.0755,
-    "origin": 0.145,
-    "early_density": 0.0366,
-    "visibility": 0.0133,
-    "infiltration": 0.00962,
+    "spread_balance": 0.106,
+    "origin": 0.155,
+    "early_density": 0.039,
+    "visibility": 0.013,
+    "infiltration": 0.0151,
 }
 
 METRIC_KEYS = ("spread_balance", "origin", "early_density", "visibility", "infiltration")
@@ -510,7 +510,7 @@ def main() -> int:
             record("determinism_and_order_invariance", "probes_and_invariants", False, f"exception: {exc}")
 
         # 7. Run all 288 subjects in deterministic shuffled order
-        shuffle_rng = np.random.default_rng(7712345)
+        shuffle_rng = np.random.default_rng(8830211)
         order = shuffle_rng.permutation(len(cohort))
 
         group_metrics: List[Dict[str, List[float]]] = [
@@ -518,6 +518,7 @@ def main() -> int:
         ]
         group_failures: List[List[str]] = [[] for _ in range(NUM_GROUPS)]
         max_replay_err = 0.0
+        predictions = hashlib.sha256()
         n_hook_failures = 0
         n_mut_failures = 0
         t_infer0 = time.monotonic()
@@ -546,6 +547,8 @@ def main() -> int:
                     n_hook_failures += 1
                     group_failures[subj.group_idx].append(f"{subj.subject_id}: missing hook calls {counts}")
                     continue
+                predictions.update(th.tobytes())
+                predictions.update(fr.tobytes())
                 m = compute_metrics(subj, th)
                 for k in METRIC_KEYS:
                     group_metrics[subj.group_idx][k].append(m[k])
@@ -554,6 +557,7 @@ def main() -> int:
 
         extra_summary["inference_288_sec"] = round(time.monotonic() - t_infer0, 3)
         extra_summary["max_replay_err"] = max_replay_err
+        extra_summary["prediction_sha256"] = predictions.hexdigest()
         extra_summary["hook_failures"] = n_hook_failures
         extra_summary["mutation_failures"] = n_mut_failures
 

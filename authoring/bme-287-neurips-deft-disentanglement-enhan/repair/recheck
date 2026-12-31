@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tag=bmebench-a-${PWD##*/}:dev
+task=$(realpath "../../tasks/${PWD##*/}")
+python3 -B audit.py
+(cd "$task" && sha256sum --check "$OLDPWD/results/repair/final.sha256")
+sha256sum --check results/repair/controls.sha256
+docker build --network none -t "$tag" "$task/environment"
+trap 'docker rmi -f "$tag" || true' EXIT
+repair/docker bash -ec 'bash /solution/solve.sh; python3 /tools/contact_test.py; python3 /tools/trace.py' | tee results/repair/trace.log
+repair/check oracle frozen frozen
+for suite in dev fresh stress; do
+    for pass in 1 2; do repair/check oracle "$suite$pass" "$suite"; done
+done
+repair/check nop final-nop
+repair/check standalone_bypass final-bypass
+repair/check decoupled_or_static final-static
+repair/check strong_competent_baseline strong_competent_baseline
+python3 -B repair/verify.py

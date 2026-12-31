@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+for i in 1 2; do
+  if [[ $1 == dev ]]; then
+    "$a/run" oracle >"$a/dev-$i.log" 2>&1
+  else
+    "$a/$1" >"$a/$1-$i.log" 2>&1
+  fi
+  tail -4 "$a/$1-$i.log"
+done

@@ -1,0 +1,18 @@
+def prior(x, f, atlas):
+    # Inverse bending energies on the mesh and cyclic time grid
+    n = len(x)
+    W = np.zeros((n,n))
+    a,b = f.ravel(),np.roll(f,1,axis=1).ravel()
+    W[a,b] = 1/np.linalg.norm(x[a]-x[b],axis=1)**2
+    L = np.diag(W.sum(1))-W
+    L /= np.mean(np.diag(L))
+    D = 2*np.eye(20)-np.roll(np.eye(20),1,0)-np.roll(np.eye(20),-1,0)
+    s,U = np.linalg.eigh(L)
+    t,V = np.linalg.eigh((D.T@D)[1:,1:])
+    import os
+    alpha,beta,gamma = [float(os.getenv(k,v)) for k,v in zip("ABG",(300,100,1000))]
+    var = 1/(.08+alpha*s**2+beta*t[:,None]+gamma*s**2*t[:,None])
+    var[:,0]=0
+    return U,V,var
+
+

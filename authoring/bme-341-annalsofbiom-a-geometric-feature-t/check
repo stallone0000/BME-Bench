@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+id=${a##*/}
+t=${a%/authoring/*}/tasks/$id
+dev=bmebench-a-$id:dev
+name=${1:-oracle}
+method="$a/a-controls/$name.sh"
+if [[ $name == oracle ]]; then method="$t/solution/solve.sh"; fi
+suite=${2:-dev}
+tests="$t/tests"
+if [[ $suite != dev ]]; then tests="$a/$suite"; fi
+log=$a/$name-$suite${3:-}
+mkdir -p "$log"
+docker run --rm --name "sql-341-$name-$$" --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --network none -v "$method:/solve.sh:ro" -v "$tests:/tests:ro" -v "$log:/logs/verifier" "$dev" bash -c 'bash /solve.sh && python3 smoke.py && bash /tests/test.sh' >"$log/run.log" 2>&1
+tail -c 350 "$log/run.log"
+cat "$log/reward.txt"

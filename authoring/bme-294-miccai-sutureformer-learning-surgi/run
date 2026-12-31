@@ -5,17 +5,17 @@ id=$(basename "$a")
 t=$(dirname "$(dirname "$a")")/tasks/$id
 dir=$t/solution
 if [[ $1 != oracle ]]; then dir=$a/a-controls/$1; fi
-tag=bmebench-a-$id:r1
-out=$a/r1/${2:-$1}
+tag=bmebench-a-$id:r2
+out=$a/r2/${2:-$1}
 mkdir -p "$out"
-name=sql-294-r1-$$
+name=sql-294-r2-$$
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
 trap 'exit 130' INT TERM HUP
-docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 ${CORE_PAIR:+--cpuset-cpus="$CORE_PAIR"} -v "$a/r1/bind.py:/bind.py:ro" -e SPLIT_CORES="${SPLIT_CORES:-0}" --name "$name" --network none --memory=3g -v "$dir:/solution:ro" -v "${TESTS_DIR:-$t/tests}:/tests:ro" -v "$out:/logs/verifier" "$tag" bash -ec '
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 ${CORE_PAIR:+--cpuset-cpus="$CORE_PAIR"} -v "$a/r2/bind.py:/bind.py:ro" -e SPLIT_CORES="${SPLIT_CORES:-0}" --name "$name" --network none --memory=3g -v "$dir:/solution:ro" -v "${TESTS_DIR:-$t/tests}:/tests:ro" -v "$out:/logs/verifier" "$tag" bash -ec '
 /solution/solve.sh
 start=$(date +%s%N)
 if [[ $SPLIT_CORES == 1 ]]; then python3 /bind.py & fi
 timeout -k 5 600 /tests/test.sh
-echo $((($(date +%s%N)-start)/1000000)) > /logs/verifier/ms
+echo $(( ($(date +%s%N) - start) / 1000000 )) > /logs/verifier/ms
 cat /logs/verifier/reward.txt
 cat /sys/fs/cgroup/memory.peak > /logs/verifier/peak' 2>&1 | tee "$out/run.log"

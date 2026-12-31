@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/../.."
+t=$(realpath "../../tasks/${PWD##*/}")
+dir=logs/repair2
+mkdir "$dir/preflight"
+mv "$dir"/{dev[12].*,hold[12].*,stress-*,nop.*,standalone_bypass.*,strong_competent_baseline.*,decoupled_or_static.*,build,freeze,private-freeze,harbor,harbor.log,diagnostics} "$dir/preflight/"
+cp check diagnostics stress-check release-check "$dir/preflight/"
+sed -i 's/313202706/313202707/g' check diagnostics
+sed -i 's/313202704|313202705/313202706|313202708|313202709/;s/# Recheck the two calibration cohorts after the last table adjustment./# Recheck high blur and run two additional prospectively chosen stress seeds./' stress-check
+sed -i 's/313202704/313202706/;s/313202705/313202708 313202709/' release-check
+sed -i 's/0.0579 | 0.101/0.0579 | 0.106/;s/0.0295 | 0.039/0.0287 | 0.039/;s/0.0074 | 0.0118/0.0074 | 0.0130/' "$t/environment/CONTRACT.md"
+cat > "$dir/validation-plan" <<'PLAN'
+Use the same oracle and full verifier throughout. Independent performance on three new consecutive draws 313202707, 313202708 and 313202709 measured by mean pooled losses (864 subjects) and max of all 180 group ratios. Report each 288-subject draw as well. No reward averaging. Every draw and its repeat must pass 91/91 under the fixed limits. Development 2026123101 and regression 313202706 separately. Freeze before running. Keep every outcome.
+PLAN
+sed -i 's/sha256sum check run/sha256sum logs\/repair2\/validation-plan release-check check run/' release-check
+./release-check

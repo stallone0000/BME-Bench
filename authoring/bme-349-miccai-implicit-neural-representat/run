@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$PWD
+id=${PWD##*/}
+t=$(realpath ../../tasks/"$id")
+which=$1
+seed=${2:-61409}
+n=${3:-8}
+img=bmebench-a-$id:dev
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --memory-swap=3g \
+ -v "$t/tests:/original:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" "$img" bash -ec '
+ cp -r /original /tests
+ sed -i "s/^SEED = .*/SEED = $2/;s/^N = .*/N = $3/" /tests/verify.py
+ if [ "$1" = reference ]; then /solution/solve.sh; else /controls/"$1".sh; fi
+ time /tests/test.sh
+ echo reward=$(cat /logs/verifier/reward.txt)
+ cat /sys/fs/cgroup/memory.peak
+ ' -- "$which" "$seed" "$n"

@@ -1,0 +1,103 @@
+import numpy as np
+from scipy.fft import fft2, ifft2
+from scipy.ndimage import gaussian_filter
+from operators import register
+
+Y,X=np.indices((48,48))-23.5
+freq=np.fft.fftfreq(48)*48
+r2=freq[:,None]**2+freq**2
+
+def fft(z):
+    return fft2(z,norm='ortho')
+
+def back(z):
+    return ifft2(z,norm='ortho').real
+
+class Pull:
+    """Bilinear sampling and its transpose."""
+    def __init__(self,pose):
+        a,b,u,v=pose.reshape(-1,4).T[:,:,None,None]
+        x,y=X-u,Y-v
+        xx=(a*x+b*y)/(a*a+b*b)+23.5
+        yy=(a*y-b*x)/(a*a+b*b)+23.5
+        i,j=np.floor(xx).astype(int),np.floor(yy).astype(int)
+        dx,dy=xx-i,yy-j
+        self.entries=[]
+        for l,m,w in [(0,0,(1-dx)*(1-dy)),(1,0,dx*(1-dy)),(0,1,dy*(1-dx)),(1,1,dx*dy)]:
+            ix,iy=i+l,j+m
+            valid=(ix>=0)&(ix<48)&(iy>=0)&(iy<48)
+            index=(ix+48*iy).clip(0,2303)+2304*(np.arange(len(xx))%10)[:,None,None]
+            self.entries.append((index,w*valid))
+
+    def __call__(self,z):
+        return sum(z.ravel()[i]*w for i,w in self.entries)
+
+    def transpose(self,q):
+        return sum(np.bincount(i.ravel(),(q*w).ravel(),minlength=23040)
+                   for i,w in self.entries).reshape(10,48,48)
+
+def initial(d,v):
+    x=d['anchors'][v]-23.5
+    mat=np.stack([np.c_[x[:,0],-x[:,1],np.ones(3),np.zeros(3)],
+                  np.c_[x[:,1],x[:,0],np.zeros(3),np.ones(3)]],axis=1)
+    out=[]
+    for obs,sigma in zip(d['observed'][v],d['sigma'][v]):
+        A=mat.reshape(6,4)
+        y=(obs-23.5).ravel()
+        prior=np.diag([750,85,0,0])
+        w=1/sigma
+        for _ in range(4):
+            at=A.T*np.repeat(w*w,2)
+            p=np.linalg.solve(at@A+prior,at@y+prior[:,0])
+            dist=np.linalg.norm((A@p-y).reshape(3,2),axis=1)
+            w=1/np.sqrt(sigma**2+.15+.18*dist**2)
+        out.extend([p]*10)
+    return np.array(out)
+
+def fit(k,mask,z,p,width,clip):
+    # Shared zoom and orientation with independent respiratory offsets.
+    F=Pull(p)
+    gy,gx=np.gradient(z,axis=(1,2))
+    fields=[z,gx,gy,(gx*X+gy*Y)/10,(gy*X-gx*Y)/10]
+    pred,*deriv=fft(np.array([F(f) for f in fields]))
+    residual=pred-k
+    energy=np.sum(abs(pred)**2,axis=-1)
+    cost=np.sum(abs(residual)**2,axis=-1)
+    w=mask/(1+(cost/(.23+clip*energy))**2)
+    w=w[...,None]*np.exp(-.5*r2/width**2)
+    jac=np.stack(deriv,axis=1).reshape(len(k),4,-1)
+    lhs=(jac.conj()*w.reshape(len(k),1,-1))
+    gram=(lhs@jac.transpose(0,2,1)).real+np.eye(4)*.007
+    rhs=(lhs@residual.reshape(len(k),-1,1)).real
+    inv=np.linalg.inv(gram[:,:2,:2])
+    cross=gram[:,2:,:2]@inv
+    def pool(z):
+        return z.reshape(2,10,2,-1).sum(axis=1)
+    rot=np.linalg.solve(pool(gram[:,2:,2:]-cross@gram[:,:2,2:]),
+                        pool(rhs[:,2:]-cross@rhs[:,:2])).repeat(10,axis=0)
+    shift=inv@(rhs[:,:2]-gram[:,:2,2:]@rot)
+    s,t=rot[:,:,0].T.clip(-.9,.9)/10
+    x,y=shift[:,:,0].T.clip(-2.,2.)
+    a,b,u,v=p.T
+    damp=.88
+    nxt=p+damp*np.stack([a*s-b*t,b*s+a*t,a*x-b*y,a*y+b*x],axis=1)
+    angle=np.arctan2(nxt[:,1],nxt[:,0]).clip(-.29,.29)
+    scale=np.linalg.norm(nxt[:,:2],axis=1).clip(.93,1.07)
+    nxt[:,:2]=scale[:,None]*np.stack([np.cos(angle),np.sin(angle)],axis=1)
+    nxt[:,2:]=nxt[:,2:].clip(-11,11)
+    return nxt
+
+def align(data):
+    poses=[]
+    for v,z in enumerate(data['prior']):
+        k=data['k'][v].reshape(-1,48,48)
+        mask=data['sampled'][v].reshape(-1,48)
+        p=initial(data,v)
+        for width,c in [(2.5,4),(3,3),(4,2),(5,1),(6,.65),(8,.4),(10,.24),(12,.17),(14,.13)]:
+            p=fit(k,mask,z,p,width,c)
+        poses.append(p)
+    return np.reshape(poses,(2,2,10,4))
+
+def process(data):
+    pose=align(data)
+    return pose,data['prior']-register(data,pose).mean(1)

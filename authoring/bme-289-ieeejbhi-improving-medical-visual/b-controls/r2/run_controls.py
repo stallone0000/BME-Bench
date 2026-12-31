@@ -49,7 +49,7 @@ def run_control(name, files_map):
             IMAGE,
             "bash", "/tests/test.sh",
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=960)
         reward = (logs / "verifier" / "reward.txt").read_text().strip()
         results = json.loads((logs / "verifier" / "results.json").read_text())
         (OUT_DIR / f"{name}.json").write_text(json.dumps(results, indent=2) + "\n")
@@ -64,7 +64,10 @@ def run_control(name, files_map):
 
 
 def main():
-    selected = set(sys.argv[1:]) if len(sys.argv) > 1 else {"ctrl1_nop", "ctrl2_bypass", "ctrl3_decoupled", "ctrl4_strong"}
+    selected = set(sys.argv[1:]) if len(sys.argv) > 1 else {
+        "ctrl1_nop", "ctrl2_bypass", "ctrl3_decoupled", "ctrl4_strong",
+        "ctrl4b_strong_cal", "ctrl5_r1_winner", "ctrl6_slotcap",
+    }
     if "ctrl1_nop" in selected:
         run_control("ctrl1_nop", {})
     if "ctrl2_bypass" in selected:
@@ -80,6 +83,23 @@ def main():
         run_control("ctrl4_strong", {
             "alignment.py": make_extended(ENV_DIR / "alignment.py", CTRL_DIR / "ctrl4_strong_alignment.py"),
             "encoder.py": make_extended(ENV_DIR / "encoder.py", CTRL_DIR / "ctrl4_strong_encoder.py"),
+        })
+    if "ctrl4b_strong_cal" in selected:
+        run_control("ctrl4b_strong_cal", {
+            "alignment.py": make_extended(ENV_DIR / "alignment.py", CTRL_DIR / "ctrl4b_strong_cal_alignment.py"),
+            "encoder.py": make_extended(ENV_DIR / "encoder.py", CTRL_DIR / "ctrl4_strong_encoder.py"),
+        })
+    if "ctrl5_r1_winner" in selected:
+        r1_dir = CTRL_DIR.parent.parent / "a-controls" / "r1_winner"
+        run_control("ctrl5_r1_winner", {
+            "alignment.py": (r1_dir / "alignment.py").read_text(encoding="utf-8"),
+            "encoder.py": (r1_dir / "encoder.py").read_text(encoding="utf-8"),
+            "phantom_fit.py": (r1_dir / "phantom_fit.py").read_text(encoding="utf-8"),
+        })
+    if "ctrl6_slotcap" in selected:
+        run_control("ctrl6_slotcap", {
+            "alignment.py": make_extended(ENV_DIR / "alignment.py", CTRL_DIR / "ctrl3_decoupled_alignment.py"),
+            "encoder.py": make_extended(ENV_DIR / "encoder.py", CTRL_DIR / "ctrl6_slotcap_encoder.py"),
         })
 
 

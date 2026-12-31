@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+/controls/repair
+sed -i '/^    def reconstruct/,$d' mrtk/recon/mr3d.py
+cat >>mrtk/recon/mr3d.py <<'PY'
+    def reconstruct(self, adjoint):
+        return np.stack([abs(adjoint[...,self.condition==i].sum(-1)) for i in range(2)]),np.zeros((8,10))
+PY

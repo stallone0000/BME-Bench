@@ -1,0 +1,19 @@
+#!/bin/bash
+# Two-monitor, gain-tracking cancellation followed by local common-mode
+# removal. Fit each patch's spatial signature directly from the tail PSD.
+set -eu
+sed -i '/^    def encode(/,$d' model/PSG_Encoder.py
+sed '/^def estimate_return/,$d' /controls/single.inc >>model/PSG_Encoder.py
+cat >> model/PSG_Encoder.py <<'PY'
+def estimate_return(residual, indices):
+    spec = dct(residual.reshape(5,10,300), norm='ortho')
+    tail = spec[:,:,253:].transpose(1,0,2)
+    cov = tail @ tail.transpose(0,2,1) / tail.shape[-1]
+    b = np.linalg.eigh(cov)[1][:,:,-1].T[:,:,None]
+    weights = WEIGHT[:,None,:]**2
+    field = (spec*b*weights).sum(0) / ((b*b*weights).sum(0)+.001)
+    return idct(b*field, norm='ortho').reshape(5,-1)
+
+
+PY
+sed -n '/^def white/,$p' /controls/single.inc | sed 's/if iteration >= 1:/if iteration == 7:/' >> model/PSG_Encoder.py

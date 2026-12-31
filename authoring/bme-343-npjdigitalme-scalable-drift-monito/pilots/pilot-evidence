@@ -1,0 +1,40 @@
+import numpy as np
+from scipy.special import logit
+
+
+def coordinates(x):
+    return np.column_stack((x[:, 2:9], logit(np.clip(x[:, 9:], 1e-8, 1-1e-8))))
+
+
+class Evidence(BaseDriftCalculator):
+    """Estimate joint emission likelihoods conditional on projection."""
+    def prepare(self, ref):
+        self.groups = []
+        for route in ref:
+            groups = []
+            for view in range(2):
+                part = route[route[:, 0] == view]
+                categories = np.bincount(part[:, 1].astype(int), minlength=3)
+                mass = (categories + .08)/(len(route)+.48)
+                y = coordinates(part)
+                center = y.mean(0)
+                cov = np.cov(y.T)
+                cov += np.diag(np.diag(cov)*.002)
+                root = np.linalg.cholesky(cov)
+                groups.append((center, np.linalg.inv(root).T,
+                               np.log(mass)-np.log(np.diag(root)).sum()))
+            self.groups.append(groups)
+
+    def _predict(self, sample):
+        rows = sample.reshape(-1, 12)
+        scores = np.empty((len(rows), 7))
+        for view in range(2):
+            mask = rows[:, 0] == view
+            x = coordinates(rows[mask])
+            unit = rows[mask, 1].astype(int)
+            for j, route in enumerate(self.groups):
+                center, root, offset = route[view]
+                delta = (x-center) @ root
+                scores[mask, j] = offset[unit] - .5*np.einsum('ij,ij->i', delta, delta)
+        scores -= scores.max(1, keepdims=True)
+        return np.exp(scores*.95).reshape(*sample.shape[:2], 7)

@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "/workspace/smoke.py", line 11, in <module>
+    z = PSG_Encoder().eval()(x, m, w)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/model/PSG_Encoder.py", line 65, in forward
+    x_trans = self.encode(patches, mask, witness)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/model/PSG_Encoder.py", line 82, in encode
+    z = separate(x, m, w)
+        ^^^^^^^^^^^^^^^^^
+  File "/workspace/model/PSG_Encoder.py", line 156, in separate
+    design = np.lib.stride_tricks.sliding_window_view(np.pad(w,((0,0),(8,3))),12)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/numpy/lib/_stride_tricks_impl.py", line 422, in sliding_window_view
+    raise ValueError(f'Since axis is `None`, must provide '
+ValueError: Since axis is `None`, must provide window_shape for all dimensions of `x`; got 1 window_shape elements and `x.ndim` is 2.

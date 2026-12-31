@@ -16,6 +16,7 @@ for frame,p,a in zip(frames,xy,theta):
     pixels = np.stack([np.cos(arc),np.sin(arc)],1)*27+[614,474]-p
     cv2.polylines(frame,[np.rint(pixels).astype('i')],False,(190,211,232),2)
 record = frames,xy,np.array([1,.9,1,.9,1]),np.tile(bank,(24,1,1)),np.zeros((25,21,3)),np.zeros((24,17,2))
+record += np.zeros((24,17,10,4)), np.zeros((24,17,3)), np.zeros((12,10,4))
 with torch.inference_mode():
     outputs = Evaluator(Navigator().eval())._rollout_batch(make_batch([record]))
     for value,width in zip(outputs,(2,10,2)):

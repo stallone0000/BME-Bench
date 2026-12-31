@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+id=bme-350-magneticreso-inter-shot-motion-cor
+a=$(cd "$(dirname "$0")"; pwd)
+t=$a/../../tasks/$id
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network=none --name sql-350-$$ -v "$t/solution:/solution:ro" -v "$t/tests:/tests:ro" -v "$a/a-controls:/controls:ro" -v "$a/dev.py:/devtest.py:ro" bmebench-a-$id:dev bash -ec "$1"

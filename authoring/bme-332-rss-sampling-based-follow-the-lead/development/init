@@ -1,0 +1,14 @@
+        # Explore a library of arc configurations in transported tip frames.
+        # Rank active portions only, with a small change penalty.
+        from scipy.stats import qmc
+        library = qmc.Halton(6,scramble=True,seed=37).random(1024)*2.2-1.1
+        library = np.vstack((np.zeros((1,6)),library))
+        local, _ = backwards(library, np.zeros((len(library),3)),
+                             np.tile(np.eye(3),(len(library),1,1)))
+        for waypoint_index in range(1,n):
+            end = 4*waypoint_index
+            track = target[end::-1]
+            active = local[:,:end+1]@r[waypoint_index].T+track[0]
+            mismatch = np.mean(np.sum((active-track)**2,axis=2),axis=1)
+            score = mismatch+16*np.sum((library-q[waypoint_index-1])**2,axis=1)
+            q[waypoint_index] = library[score.argmin()]

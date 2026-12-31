@@ -1,0 +1,24 @@
+def deghost(raw, valid, m0, poses):
+    from scipy.ndimage import shift
+    # Detect replicas using support violations, then undo the small mixing.
+    out = raw.copy()
+    h = raw.shape[1]
+    for i, v in enumerate(valid):
+        ref = shift(m0, poses[i], mode='nearest', order=1)
+        bg = (ref == 0) & v
+        image = raw[i]
+        den = np.sum(v*ref**2)
+        model = image if den == 0 else np.where(v, image, ref*np.sum(image*ref)/den)
+        candidates = np.arange(h//5, h-h//5+1)
+        templates = np.stack([np.roll(model,k,axis=0)[bg] for k in candidates])
+        dot = templates @ image[bg]
+        norm = (templates**2).sum(1) + 1e-10
+        best = np.argmax(dot**2/norm)
+        if dot[best]**2/norm[best] > .003:
+            amp = np.clip(dot[best]/norm[best],-.11,.11)
+            lag = candidates[best]
+            replica = np.roll(model,lag,axis=0)
+            out[i] = v*(image - amp*replica + amp**2*np.roll(replica,lag,axis=0))
+    return out
+
+

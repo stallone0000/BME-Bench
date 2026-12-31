@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+cd /workspace
+case "$1" in
+nop|standalone_bypass) exec /controls/"$1" ;;
+esac
+sed -i '/^function U = recover(path)/,$d' core/jointSpace.m
+printf 'function U = recover(path)\n U = bridge(path);\nend\n' >> core/jointSpace.m
+cp "/controls/$1.py" restore.py

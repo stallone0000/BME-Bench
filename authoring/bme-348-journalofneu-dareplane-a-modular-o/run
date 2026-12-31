@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")";pwd)
+i=$(basename "$a")
+t=$(realpath "$a/../../tasks/$i")
+kind=$1
+suite=${2:-dev}
+tests=$t/tests
+if [ "$suite" != dev ]; then tests=$a/$suite; fi
+if [ "$kind" = oracle ]; then sol="$t/solution"; else sol="$a/a-controls/$kind"; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --network none --name "sql-348-check-$kind-$suite" -v "$sol:/solution:ro" -v "$tests:/tests:ro" "bmebench-a-$i:dev" bash -ec '
+bash /solution/solve.sh
+time bash /tests/test.sh
+echo reward=$(cat /logs/verifier/reward.txt)
+cat /sys/fs/cgroup/memory.peak
+'

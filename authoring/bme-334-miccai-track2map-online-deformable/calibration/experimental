@@ -1,0 +1,89 @@
+    def prepare(self):
+        from scipy.linalg import solve
+        from scipy.spatial.distance import cdist
+        from scipy.sparse import csr_matrix
+        n = len(self.rest)
+        xy = self.rest[:,:2]
+        u,v = (2*(xy-xy.min(0))/np.ptp(xy,axis=0)-1).T
+        # Smooth clamped patch modes, with long and short spatial scales.
+        window = (1-u*u)*(1-v*v)
+        centers = np.mgrid[-1:1:9j,-1:1:9j].reshape(2,-1).T
+        dist = cdist(np.c_[u,v],centers,'sqeuclidean')
+        self.B = window[:,None]*np.c_[np.ones(n),u,v,
+            .55*np.exp(-dist/(2*.31**2)),.11*np.exp(-dist/(2*.20**2))]
+        self.P = np.c_[np.ones(n),u,v]
+        # Truncate very weak modes; fit controls to the final readout geometry.
+        U,s,_ = np.linalg.svd(self.B,full_matrices=False)
+        self.B = U[:,s>.075]*s[s>.075]
+        m = self.topology
+        W = csr_matrix(((m.neighbour_weights/m.neighbour_weights_sum[:,None]).numpy().ravel(),
+                         (np.repeat(np.arange(n),9),m.neighbours.numpy().ravel())),
+                       shape=(n,len(m.control_pts))).toarray()
+        # Compensate for the edge strains introduced by sparse interpolation.
+        lattice = np.arange(n).reshape(self.shape)
+        i = np.r_[lattice[:-1,:].ravel(),lattice[:,:-1].ravel()]
+        j = np.r_[lattice[1:,:].ravel(),lattice[:,1:].ravel()]
+        D = csr_matrix((np.tile([1.,-1.],len(i)),
+                        (np.repeat(np.arange(len(i)),2),np.stack([i,j],1).ravel())),
+                       shape=(len(i),n))
+        M = (W+1.25*(D.T@(D@W))).T
+        self.decoder = solve(M@W+.001*np.eye(W.shape[1]),M,assume_a='pos')
+        self.last = None
+
+    def update(self, tracks, pose, previous_surface):
+        from scipy.linalg import solve
+        if not hasattr(self,'B'):
+            self.prepare()
+        B = self.B
+        f,c = self.K[:2],self.K[2:4]
+        fb = f[0]*self.K[4]
+        base = (self.rest-pose[:3,3])@pose[:3,:3]
+        z = base[:,2]
+        q = tracks[:,3]
+        valid = q>0
+        sd = 1.42-.65*q
+        # Robust vector regression of angular offsets at reference depth.
+        def fit(A,y,w,lam):
+            lhs = A.T*w
+            return solve(lhs@A+lam*np.eye(A.shape[1]),lhs@y,assume_a='pos')
+        y = ((tracks[:,:2]-c)/f*z[:,None]-base[:,:2])
+        w = valid*q**2
+        for k in (.4,.18,.105,.085,.085,.085):
+            smooth = B@fit(B,y,w,.004)
+            r = np.linalg.norm(y-smooth,axis=1)
+            w = valid*sd**-2/(1+(r/(sd*k))**2)**2
+        # A drift plane in disparity is confounded with axial camera motion.
+        # Fit it jointly with the depth change, using exact inverse-depth residuals.
+        measured = tracks[:,2]
+        valid_z = valid & (measured>0) & (r<.18)
+        target = fb/np.maximum(measured,1)-fb/z
+        dz = np.zeros_like(z)
+        w = valid_z*q**2
+        for k in (1.6,1.,.85,.85,.85):
+            jac = -fb/(z+dz)**2
+            A = np.column_stack((jac[:,None]*B,.42*self.P))
+            rhs = target+fb/z-fb/(z+dz)+jac*dz
+            if self.last is None:
+                beta = fit(A,rhs,w,.104)
+            else:
+                # Regularize axial acceleration in material coordinates.
+                pred = self.last+.7*self.trend
+                temper = .12/(1+((dz-pred)/.36)**2)
+                if k>1:
+                    temper *= .4
+                depth_penalty = B.T*temper
+                lhs = A.T*w
+                mat = lhs@A+.104*np.eye(A.shape[1])
+                mat[:-3,:-3] += depth_penalty@B
+                vec = lhs@rhs
+                vec[:-3] += depth_penalty@pred
+                beta = solve(mat,vec,assume_a='pos')
+            dz = B@beta[:-3]
+            bias = .42*self.P@beta[-3:]
+            err = target+fb/z-fb/(z+dz)-bias
+            w = valid_z*sd**-2/(1+(err/(k*sd))**2)**2
+        self.trend = dz-self.last if self.last is not None else dz
+        self.last = dz
+        corrected = np.c_[(base[:,:2]+smooth)/z[:,None]*f+c,z+dz]
+        world = self.lift(corrected,pose)
+        return self.decoder@(world-self.rest)

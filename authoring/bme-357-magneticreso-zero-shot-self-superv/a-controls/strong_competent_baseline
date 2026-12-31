@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+cd /workspace/recon
+sed -i '/^def align(/,$d' data/transforms.py
+cat /controls/strong_align.py >> data/transforms.py
+sed -i '/^def regularize(/,$d' models/resnet.py
+cat /controls/tv.py >> models/resnet.py

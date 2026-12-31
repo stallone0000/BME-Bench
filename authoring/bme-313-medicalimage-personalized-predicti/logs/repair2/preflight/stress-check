@@ -1,0 +1,16 @@
+#!/bin/bash
+# Recheck the two calibration cohorts after the last table adjustment.
+# Two runs each. Report every draw, mean pooled margins and mean worst
+# group margin. Enforce the full 91 checks independently on every run.
+set -eu
+cd "$(dirname "$0")"
+dir=logs/repair2
+for n in "$@"; do
+    case "$n" in 313202704|313202705) ;; *) exit 2;; esac
+    for run in 1 2; do
+        ./check "pilot$n"
+        for ext in json log; do
+            mv "$dir/pilot$n.$ext" "$dir/stress-$n-$run.$ext"
+        done
+    done
+done

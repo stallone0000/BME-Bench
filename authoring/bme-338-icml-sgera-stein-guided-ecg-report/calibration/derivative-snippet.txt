@@ -1,0 +1,26 @@
+    def pulse(dt,w,amp):
+        z = dt/w
+        basis = np.exp(-.5*z*z)
+        # Unit amplitude template, derivatives w.r.t. centre and width
+        dc = amp*basis*z/w
+        return basis, dc, dc*z
+    P,dp,wp = pulse(u+pr,pw,pv)
+    Q,dq,_ = pulse(u+.48*qs,.11*qs,qv)
+    R,dr,_ = pulse(u,.14*qs,rv)
+    S,ds,_ = pulse(u-.52*qs,.13*qs,sv)
+    W,dt,wt = pulse(u-rt,tw,tv)
+    rise = np.tanh((u-.88*qs)/9)
+    fall = np.tanh((u-169)/20)
+    F = .25*(1+rise)*(1-fall)
+    up = st*F*(1-rise)/9
+    down = st*F*(1+fall)/20
+    # The ventricular widths and centres dilate together about R.
+    dilation = u/qs*(dq+dr+ds) - .88*up
+    delay = dp+dq+dr+ds+dt-up+down
+    one = np.ones_like(u)
+    clock = one*(T/400)
+    pred = pv*P+qv*Q+rv*R+sv*S+tv*W+st*F+b0+b1*clock+b2*clock**2
+    jac = np.stack([-dp,dilation,dt,P,Q,R,S,W,F,wt,wp,one,clock,clock**2,delay],1)
+    return pred,jac
+
+

@@ -1,89 +1,77 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit (`bme-312-ieeetmi-patient-adaptive-echocardi`)
+# Role C Independent Engineering, Real-Systems & Anonymity Audit · Round 1
 
-- **Task ID**: `bme-312-ieeetmi-patient-adaptive-echocardi`
-- **Theme / Stack**: `T02_BIIP_TECH` / `imaging-gpu` (CPU-only offline evaluation, `gpus = 0`)
+- **Task ID**: `bme-312-ieeetmi-patient-adaptive-echocardi` (`T02_BIIP_TECH`, stack: `imaging-gpu`, CPU-only execution)
 - **Verdict**: **`ready_for_luna`**
-- **Audit Score**: **96 / 100** (0 blocking defects)
+- **Audit Score**: **96 / 100**
+- **Defects**: **0**
+- **Harbor 0.28.0 Native Receipts Verified**: `oracle = 1.0` (`69/69`, `0` exceptions, `46.28 s`, `363.54 MiB` peak RSS), `nop = 0.0` (`7/24`, `0` exceptions, `0.44 s`)
 
 ---
 
-## 1. Full-Text 2025–2026 Paper & Official Repo Grounding (PASS)
+## 1. Strict 2025–2026 Paper + Official Repo Verification
 
-| Check | Verified Evidence | Status |
+| Requirement | Status | Verified Evidence |
 |---|---|---|
-| Publication year in `{2025, 2026}` | `seed_spec.json`: `pub_year = 2026` (*Patient-Adaptive Echocardiography using Cognitive Ultrasound*, IEEE TMI, DOI `10.1109/tmi.2026.3691009`, arXiv `2508.08782v2`, 4 May 2026) | PASS |
-| Full-text `paper.txt` (`>= 14,000` chars) | Exists (`authoring/.../paper.txt` -> prefetched file), **72,308 chars** | PASS |
-| Valid `paper.pdf` | Exists (`authoring/.../paper.pdf` -> prefetched file), **8,058,708 bytes**, valid `%PDF-1.7` header | PASS |
-| `PROVENANCE.md` mapping | Maps Paper Sections I, II-A (1–2), II-B (3–7), III-A (8–9), III-B (10–14), IV-A–V, Fig. 2, Table I, and Algorithm 1 directly to `ulsa/{transmit_time,active_sampling_temporal,agent,buffer,entropy,selection,metrics}.py` and `benchmarking_scripts/eval_echonet_dynamic.py` | PASS |
-| Official `upstream-repo/` & exact SHA | Exists at `authoring/.../upstream-repo` (`https://github.com/tue-bmd/ulsa`), `git rev-parse HEAD` == **`5f57aba668eb34054b8ced817c666b7d18a51ca2`** (exact match with `seed_spec.json`) | PASS |
-| Substantive critical-path integration | `environment/agent.py` (`AgentState`, `beliefs_to_recovered_frame`, `recover`, `hard_projection`, `Scanner`), `environment/buffer.py` (`FrameBuffer`, `fifo_shift`), `environment/entropy.py` (`pairwise_pixel_gaussian_error`, `pixelwise_entropy`), and `environment/selection.py` (`line_variance`) are directly adapted from `upstream-repo/ulsa/` and invoked on every step by `tests/run_verifier.py`. Fixed-file SHA-256 checks + pre/post-import anti-monkey-patch identity checks enforce execution through the upstream loop (`c2_standalone_bypass = 0.0`) | PASS |
+| `pub_year in (2025, 2026)` | PASS | `seed_spec.json`: `pub_year = 2026`, IEEE TMI (`10.1109/tmi.2026.3691009`), arXiv `2508.08782v2` (4 May 2026). |
+| Full-text `paper.txt` (`>= 14,000` chars) & valid `paper.pdf` | PASS | `paper.txt`: `73,313` bytes; `paper.pdf`: `8,058,708` bytes, valid PDF 1.7 (`%PDF-1.7`). |
+| `PROVENANCE.md` Paper -> Repo mapping | PASS | Maps Sections I, II-A (Eqs. 1–2), II-B (Eqs. 3–7), III-A (Eqs. 8–9), III-B (Eqs. 10–14), Algorithm 1 (lines 1–26), and IV–V directly to `ulsa/transmit_time.py`, `ulsa/active_sampling_temporal.py`, `ulsa/agent.py`, `ulsa/buffer.py`, `ulsa/entropy.py`, `ulsa/selection.py`, `ulsa/metrics.py`, and `benchmarking_scripts/eval_echonet_dynamic.py`, and clearly documents the Round 1 dual-receive extension. |
+| `upstream-repo/` pinned `head_sha` | PASS | `git rev-parse HEAD` == `5f57aba668eb34054b8ced817c666b7d18a51ca2`; remote `https://github.com/tue-bmd/ulsa`. |
+| Substantive upstream integration on critical path | PASS | Exact line overlap against `upstream-repo/ulsa/`: `environment/buffer.py` (`96.7%`, 29/30 lines), `environment/entropy.py` (`96.7%`, 59/61 lines), `environment/agent.py` (`68.3%`, 95/139 lines preserving `AgentState`, `recover`, `beliefs_to_recovered_frame`, `hard_projection`). `c2_standalone_bypass` fails `F01_integrity_and_antibypass` with reward `0.0`. |
 
 ---
 
-## 2. Day-1 Anonymity, Provenance Hygiene & `task.toml` Check (PASS)
+## 2. Day-1 Anonymity & Zero Provenance Leak Check
 
-- **Agent-visible provenance scan** (`instruction.md`, `task.toml`, `environment/**`):
-  - **0 matches** for target paper title, author names (`van Nierop`, `Nolan`, `Stevens`, `van Sloun`), venue (`IEEE`, `TMI`), DOI (`10.1109`, `3691009`), arXiv/bioRxiv ID (`2508.08782`), GitHub/GitLab URLs, repo/package names (`tue-bmd`, `ulsa`, `echonet`, `zea`).
-  - *Non-blocking cosmetic note*: `environment/agent.py` line 21 retains a verbatim upstream inline comment mentioning a cited prior method (`SeqDiff`), which is not the target paper's title/authors/venue/DOI/arXiv/repo and does not leak provenance.
-- **Local / infrastructure leak scan** (entire `tasks/bme-312-ieeetmi-patient-adaptive-echocardi/` tree):
-  - **0 matches** for local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-  - **0 symlinks** and **0 binary archives** inside `tasks/bme-312-ieeetmi-patient-adaptive-echocardi/`.
-- **`task.toml` audit**:
-  - `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T02_BIIP_TECH"`, `cpus = 2`, `memory_mb = 4096`, `storage_mb = 8192`, `gpus = 0`, `verifier.timeout_sec = 600.0`, `agent.timeout_sec = 3600.0`.
-  - Confirmed **no `[verifier.environment]`** block.
+- **Full-tree leak scan** across `tasks/bme-312-ieeetmi-patient-adaptive-echocardi/` (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`) for paper title, author surnames (`van Nierop`, `Nolan`, `Stevens`, `van Sloun`), venue (`IEEE`, `TMI`), DOI (`10.1109`), arXiv/bioRxiv IDs (`2508.08782`), GitHub/GitLab URLs, upstream identifiers (`tue-bmd`, `ulsa`, `echonet`, `zea`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), internal group (`labdata`), `/data/shared`, and domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`): **0 matches**.
+- **Symlinks & archives**: **0 symlinks**, **0 archive/wheel files** in `tasks/bme-312-ieeetmi-patient-adaptive-echocardi/`.
+- **`task.toml` compliance**: `author_name = "BME-Bench"`, `category = "T02_BIIP_TECH"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, and **no** `[verifier.environment]`.
+- **Immutable file checksums**: All 5 SHA-256 digests in `tests/verifier.py` (`IMMUTABLE_FILES_SHA256`) match `environment/{agent.py,buffer.py,entropy.py,CONTRACT.md,smoke.py}` and `PUBLIC-HANDOFF.md` bit-for-bit.
 
 ---
 
-## 3. Real-BME-Systems Authenticity Gate (PASS)
+## 3. Real-BME-Systems Authenticity Audit
 
-- **Container & runtime** (`environment/Dockerfile`):
-  - Authorized base image: `FROM bmebench-base-imaging-gpu:arm64`.
-  - Preserves default `root` user (no `USER` switch).
-  - Sets deterministic 2-thread caps (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`).
-  - CPU-only offline execution consistently specified across `instruction.md`, `CONTRACT.md`, and `task.toml` (`gpus = 0`; no `docker-compose.yaml` needed).
-  - Verified peak RSS is **`491.89 MiB`** (`<= 3072 MiB` / 3 GiB ceiling) and runtime is **`63.241 s`** (`9.5×` under `600 s` timeout), 100% offline and bitwise deterministic.
-- **Authentic biomedical engineering computation**:
-  - Closed-loop active focused-transmit polar B-mode echocardiography on a `96×96` sector (`150 mm` depth, `[-45°, +45°]` steering angle, 12 focused lines per 25 ms frame consistent with 1540 m/s acoustic time-of-flight allocation of 2.34 ms / 2.4 ms).
-  - Couples causal 3-frame temporal particle inference (`FrameBuffer`), Gaussian-mixture pixelwise entropy feedback (`pixelwise_entropy`), hard measurement projection including exact zeros (`hard_projection`), deformable cardiac wall mechanics, leaflet dynamics, probe drift, acoustic shadowing, gain/TGC drift, and material-coordinate speckle decorrelation with coverage-constrained adaptive transmit selection.
-  - Not a JSONL stdin/stdout puzzle and not a generic black-box ML wrapper.
+- **Container & runtime hygiene**: `environment/Dockerfile` builds from authorized `bmebench-base-imaging-gpu:arm64`, keeps default root user, sets deterministic thread pins (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`), runs 100% offline, and stays well inside `<= 3 GiB` memory (`363.54 MiB` peak RSS) and `600 s` timeout (`46.28 s` verifier runtime, `12.96×` headroom).
+- **Biomedical imaging physics authenticity**: Executes a genuine sequential Bayesian active-sensing 96×96 polar B-mode echocardiography pipeline (150 mm depth, 1540 m/s sound speed, 25 ms frame cadence over 450 ms, 12 focused transmits per frame partitioned into 4 calibrated reference lines `H` and 8 drifting/clutter-prone fast-path lines `F`). Models nonrigid apical myocardial contraction/torsion, probe drift/steps, independent mitral leaflet echoes, correlated log-envelope speckle decorrelation, distal acoustic shadowing, and dual-receiver gain/TGC jumps, clipping, and moving clutter bands.
+- **Reference solution integrity (`solution/`)**: `solve.sh` only copies `/solution/{perception,selection}.py` into `/workspace`. `perception.py` implements joint deformable 2D DCT displacement tracking + distal shadow/TGC modeling + robust IRLS fast-receiver calibration + antithetic uncertainty particle generation. `selection.py` implements dynamic-programming joint 4-reference / 8-fast transmit scheduling balancing interface coverage, rolling 3-frame sector refresh, and particle entropy/variance. Zero cheating, zero `/tests/` references, zero external data.
 
 ---
 
-## 4. Anti-Shortcut, Fairness, Headroom & Baseline Discrimination (PASS)
+## 4. Anti-Shortcut, Fairness & Control Discrimination Audit
 
-- **Anti-shortcut & no recipe leak**:
-  - `CONTRACT.md` defines geometry, timing, interfaces, invariants, exact loss formulas, and ceilings without leaking the oracle's DCT deformable basis, Gauss-Newton IRLS solver, or dynamic-programming selector recipe.
-  - `solution/solve.sh` only copies `/solution/{perception,selection}.py` into `/workspace/`. Both solution files are clean, general physics/optimization implementations (73 and 37 lines) with zero `/tests/` access, zero monkey-patching, and zero external data.
-- **Ground-truth spot-check (`tests/run_verifier.py` vs. `environment/CONTRACT.md`)**:
-  1. **Local bias (`run_verifier.py:249-250`)**: `scipy.ndimage.uniform_filter(E[ti], size=5, mode="nearest")` matches `CONTRACT.md`'s centered 5×5 arithmetic mean with edge clamping (with multiplicity) and division by 25 exactly.
-  2. **Missed detail (`run_verifier.py:254-264`)**: Evaluates `t=2..18` (`ti=1..17`, excluding prescribed `t=1` batch), computes `D = np.gradient(Xt, axis=1)` (exact 1st-order one-sided differences at `j=0, 95` and centered `(X[r,j+1]-X[r,j-1])/2` on interior columns), handles zero denominator as `0.0`, and averages frame losses. Exact match to `CONTRACT.md`.
-  3. **Motion loss & group pooling (`run_verifier.py:244-246, 273-280`)**: Sets `E` at `t=0` to zero via `E_prev = concat([zeros((1,96,96)), E[:-1]])` so `t=1` uses `E[1] - 0`; because every cine has identical pixel counts (`18×96×96`, `18×96×95`, `18×96×84`), averaging per-cine mean squares before a single outer `sqrt` (losses 1–4) and averaging per-cine unmeasured interval means (loss 6) is algebraically identical to exact pooled evaluation.
-  4. **Contract invariants & SHA-256 locks (`run_verifier.py:22-28, 70-217`)**: All 5 fixed workspace file SHA-256 digests in `EXPECTED_FIXED_SHA256` verified identical to files on disk. Read-only inputs, float64 `[0,1]` shape `(4,96,96,3)`, exact temporal history alignment, exact observed-value fidelity (including exact zeros), `max_dist <= 7` on all `t=1..18` (including `t=18`), cross-case determinism (`A -> B -> A`), and zero-lookahead prefix causality (`t=1..9`) all derive directly from `CONTRACT.md`.
-- **Oracle headroom (`>= 15%` required across all continuous metrics)**:
-  - Pooled headroom: Image **+33.13%**, Detail **+40.24%**, Motion **+35.22%**, Local bias **+22.70%**, Missed detail **+19.49%**, Interval **+30.87%**.
-  - Worst-regime headroom (across all 12 hidden regimes × 6 metrics): minimum is **+20.78%** (`missed_detail` in `R07_acoustic_shadow`, `0.381856 / 0.482`) and **+20.94%** (`local_bias` in `R09_speckle_decorrelation`, `0.014310 / 0.0181`). Zero flaky timing microbenchmarks.
-- **Discrimination controls verified in `authoring/.../b-controls/logs/`**:
-  - `c1_nop`: `9/140` pass -> **`reward = 0.0`**
-  - `c2_standalone_bypass`: `8/9` pass (anti-monkey-patch hook) -> **`reward = 0.0`**
-  - `c3_static_decoupled`: `76/141` pass -> **`reward = 0.0`**
-  - `c4_strong_competent_baseline` (2D translation + photometric + residual + calibrated particles + DP selector): `92/141` pass (fails 5/6 pooled SLAs) -> **`reward = 0.0`**
-  - `c4b_affine_baseline` (6-DOF global affine + photometric + residual + calibrated particles + DP selector): `115/141` pass (fails 5/6 pooled SLAs) -> **`reward = 0.0`**
-  - `c5_decoupled_selector_ablation` (non-rigid perception + static uniform transmit grid): `95/141` pass (fails 5/6 pooled SLAs) -> **`reward = 0.0`**
-  - Independent blind prototype (`blind_proto_sanity`): `141/141` pass -> **`reward = 1.0`** (confirms contract solvability without solution inspection).
+- **No recipe leakage & non-triviality**: `CONTRACT.md` defines geometry, physics, observation model, interface invariants, and scoring formulas completely and unambiguously without revealing algorithmic recipes. The problem is neither a tiny self-fuzzable exact-output puzzle nor a self-certifiable convex KKT problem.
+- **Oracle headroom (`>= 15%` on every continuous axis)**:
+  - Pooled margins (80 cines): Image **+19.68%**, Fast recovery **+23.66%**, Motion **+17.68%**, Reference regret **+21.03%**, Refresh **+21.10%**, Interval **+16.07%**.
+  - Worst-regime margins (across all 8 regimes): Image **+21.26%** (`R5`), Fast recovery **+24.57%** (`R2`), Motion **+18.26%** (`R5`), Reference regret **+18.54%** (`R4`), Refresh **+22.27%** (`R3`), Interval **+16.91%** (`R5`).
+- **Control matrix verification** (independently verified against `authoring/.../b-controls/logs/*/results.json`, all generated after final task edits):
+  - `c1_nop`: `7/24`, reward `0.0`
+  - `c2_standalone_bypass`: `21/69`, fails `F01_integrity_and_antibypass` + 9 families, reward `0.0`
+  - `c3_decoupled_static`: `15/69`, fails all 8 regimes + pooled, reward `0.0`
+  - `c4_strong_competent` (rigid shift + Huber-IRLS + DP `H` + greedy `F`): `15/69`, fails all 8 regimes + pooled, reward `0.0`
+  - `c5_r0_winner` (exact archived Round 0 winning strategy from `HARBOR-SOL62M-R0.json`): `15/69`, fails all 8 regimes + pooled (`image=0.0712`, `fast_recovery=0.0875`, `reference_regret=0.7677`, `refresh=2.6612`), reward `0.0`
+  - `c6_strong_nonrigid` (nonrigid flow + sequential Huber calibration): `44/69`, fails all 8 regimes + pooled (`reference_regret=0.2993 > 0.1870`, `refresh=1.0804 > 0.8900`, `interval=0.1013 > 0.0950`), reward `0.0`
 
 ---
 
-## 5. Verified Role B Native Harbor 0.28.0 Receipts (NO Redundant Re-Run)
+## 5. Native Harbor 0.28.0 Receipts & Hidden Verifier Ground-Truth Spot-Checks
 
-| Run | Trial Directory | `reward.txt` | `exception_info` | Checks Passed | Elapsed | Peak RSS |
-|---|---|---:|---|---:|---:|---:|
-| **Oracle** | `synth/b-verify-jobs/bme-312-ieeetmi-patient-adaptive-echocardi-oracle/bme-312-ieeetmi-patient-adaptive__i6SBGwr` | **`1.0`** | `null` | **141 / 141** (all 16 families, 48 hidden cines) | `63.241 s` | `491.89 MiB` |
-| **NOP** | `synth/b-verify-jobs/bme-312-ieeetmi-patient-adaptive-echocardi-nop/bme-312-ieeetmi-patient-adaptive__G2pVPTh` | **`0.0`** | `null` | **9 / 140** (131 failed) | `0.723 s` | `141.07 MiB` |
+### Verified Harbor 0.28.0 Artifacts
+- **Oracle** (`synth/b-verify-jobs/bme-312-ieeetmi-patient-adaptive-echocardi-oracle/bme-312-ieeetmi-patient-adaptive__jFy6Gd3`):
+  - Timestamps: `2026-12-31T12:30:35Z` – `12:31:42Z` (strictly after final task file modification at `12:28Z`).
+  - `verifier/reward.txt` == `1.0`, `result.json` has `exception_info: null` (`n_errors: 0`).
+  - `verifier/results.json`: `69/69` checks passing across all 13 families (`F01`, `F02`, `F03`, `R1`–`R8`, `F12`, `F13`), `elapsed_sec = 46.28`, `peak_rss_mib = 363.54`.
+- **NOP** (`synth/b-verify-jobs/bme-312-ieeetmi-patient-adaptive-echocardi-nop/bme-312-ieeetmi-patient-adaptive__5L98HiH`):
+  - Timestamps: `2026-12-31T12:31:52Z` – `12:32:14Z`.
+  - `verifier/reward.txt` == `0.0`, `result.json` has `exception_info: null` (`n_errors: 0`).
+  - `verifier/results.json`: `7/24` passed, `17` failed, `elapsed_sec = 0.44`, `peak_rss_mib = 81.34`.
 
-All receipts are complete, consistent, and verified directly on disk.
+### Direct Ground-Truth Spot-Checks (`tests/verifier.py` & `tests/synth_cines.py` vs `CONTRACT.md`)
+1. **Optimal 4-line coverage DP (`compute_optimal_4line_coverage`) & Reference Regret**: Directly imported `compute_optimal_4line_coverage`, `compute_set_coverage`, and `frame_regret_value` from `tests/verifier.py` and validated against exhaustive brute-force over 30 random and boundary weight arrays (`n=22`): **30/30 exact matches (`< 1e-11`)**, plus `M=0` constant-frame guard returns `0.0`. Centered angular difference `D`, one-sided endpoints, `0.35` temporal weight, `t=2..18` window, and single post-pooling `sqrt` all match `CONTRACT.md` verbatim.
+2. **Rolling Refresh, Winkler Interval & Motion metrics**: Verified `Refresh` averages squared minimum distance over `t=3..18` against the 3-frame union `B_t ∪ B_{t-1} ∪ B_{t-2}` with no square root; `Interval` averages `(U - L) + 10 * max(0, L - X, X - U)` over all 92 non-`H` columns (including `F`) for `t=1..18`; `Motion` resets `E_0 = 0` at calibration with no division by frame time.
+3. **Synthetic Regime Bounds (`tests/synth_cines.py`)**: Verified every regime stays strictly inside `CONTRACT.md` declared bounds: `a in [0.65, 1.35]`, `|b0| <= 0.128 <= 0.13`, `|c0| <= 0.098 <= 0.10`, `sigma_b <= 0.0195 <= 0.020`, `sigma_c <= 0.0148 <= 0.015`, `|A| <= 0.25`, `sigma_n <= 0.0078 <= 0.008`, `rx in [13, 17]`, and `X, Y in [0, 1]`.
 
 ---
 
-## 6. Final Decision
+## Final Decision
 
-Zero blocking defects found. All hard-reject gates (2026 full-text paper & official repo grounding, critical-path upstream integration, Day-1 anonymity, real-BME-systems authenticity, 100% contract fairness with `>= 19.49%` headroom, strong multi-baseline discrimination, and verified Harbor 0.28.0 `oracle=1.0` / `nop=0.0` receipts) are cleanly satisfied. **Approved: `ready_for_luna` (score: 96).**
+All iron-law, real-systems authenticity, anonymity, fairness, control discrimination, and Harbor 0.28.0 verification gates pass with zero defects. Approved **`ready_for_luna`** (`score = 96`).

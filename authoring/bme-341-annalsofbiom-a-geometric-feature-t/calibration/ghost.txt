@@ -1,0 +1,20 @@
+        # Use the measured direction of poorest resolution to estimate
+        # the sector-wide sign and scale of displaced echo replicas.
+        _, basis = np.linalg.eigh(covariance)
+        axis = basis[:,:,-1]
+        angle = np.unwrap(np.angle((axis[:,0]+1j*axis[:,1])**2)[np.argsort(uv[:,0])])/2
+        phi = np.empty_like(angle)
+        phi[np.argsort(uv[:,0])] = angle
+        sign = np.sign(axis[:,0]*np.cos(phi)+axis[:,1]*np.sin(phi))
+        axis = axis*sign[:,None]
+        centered = candidates-candidates.mean(axis=1,keepdims=True)
+        power = np.sum(centered*axis[:,None],axis=-1)
+        lateral = np.sum(centered**2,axis=-1)-power**2
+        # Compare paired axial peaks using the anchors to resolve polarity.
+        delta = candidates[ids]-anchors[:,None]
+        t = np.sum(delta*axis[ids,None],axis=2)
+        residual = np.sum(delta**2,axis=2)-t*t
+        bins = np.r_[np.linspace(-1.9,-.95,12),np.linspace(.95,1.9,12)]
+        score = np.exp(-.5*((t[:,:,None]-bins)**2/.12+residual[:,:,None]/.10)).sum((0,1))
+        self.shift = axis*bins[np.argmax(score)]
+        self.shift_var = .115

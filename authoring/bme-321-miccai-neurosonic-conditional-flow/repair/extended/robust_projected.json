@@ -1,0 +1,354 @@
+{
+  "reward": 0.0,
+  "counts": {
+    "total": 28,
+    "pass": 18,
+    "fail": 10
+  },
+  "families": {
+    "integrity_and_contract": {
+      "pass": 6,
+      "fail": 0
+    },
+    "interface_invariants": {
+      "pass": 5,
+      "fail": 0
+    },
+    "rapid_drift_spatial_coupling": {
+      "pass": 1,
+      "fail": 1
+    },
+    "contact_faults_and_electrode_transients": {
+      "pass": 0,
+      "fail": 2
+    },
+    "strong_physiological_interference": {
+      "pass": 2,
+      "fail": 0
+    },
+    "narrow_bandwidth_deconvolution": {
+      "pass": 0,
+      "fail": 2
+    },
+    "long_pauses_edges_and_articulation_shifts": {
+      "pass": 1,
+      "fail": 1
+    },
+    "compound_multi_disturbance": {
+      "pass": 0,
+      "fail": 2
+    },
+    "aggregate_mean_slas": {
+      "pass": 3,
+      "fail": 2
+    }
+  },
+  "means": {
+    "spec_rel_rms": 0.047981,
+    "log_spec_db_rms": 0.516191,
+    "diff_rel_rms": 0.128222,
+    "hi_band_rel_rms": 0.051858,
+    "drift_rmse": 0.00938
+  },
+  "maxs": {
+    "spec_rel_rms": 0.065163,
+    "log_spec_db_rms": 0.581244,
+    "diff_rel_rms": 0.144016,
+    "hi_band_rel_rms": 0.056977,
+    "drift_rmse": 0.014393
+  },
+  "ceilings": {
+    "mean": {
+      "spec_rel_rms": 0.0484,
+      "log_spec_db_rms": 0.604,
+      "diff_rel_rms": 0.0915,
+      "hi_band_rel_rms": 0.05,
+      "drift_rmse": 0.0123
+    },
+    "individual": {
+      "spec_rel_rms": 0.0585,
+      "log_spec_db_rms": 0.68,
+      "diff_rel_rms": 0.126,
+      "hi_band_rel_rms": 0.06,
+      "drift_rmse": 0.0234
+    }
+  },
+  "headroom_pct": {
+    "spec_rel_rms": {
+      "mean_headroom_pct": 0.87,
+      "indiv_headroom_pct": -11.39
+    },
+    "log_spec_db_rms": {
+      "mean_headroom_pct": 14.54,
+      "indiv_headroom_pct": 14.52
+    },
+    "diff_rel_rms": {
+      "mean_headroom_pct": -40.13,
+      "indiv_headroom_pct": -14.3
+    },
+    "hi_band_rel_rms": {
+      "mean_headroom_pct": -3.72,
+      "indiv_headroom_pct": 5.04
+    },
+    "drift_rmse": {
+      "mean_headroom_pct": 23.74,
+      "indiv_headroom_pct": 38.49
+    }
+  },
+  "peak_rss_mib": 577.19,
+  "elapsed_sec": 13.38,
+  "cases": [
+    {
+      "id": "frozen_bank.py",
+      "family": "integrity_and_contract",
+      "pass": true,
+      "detail": "sha256=match"
+    },
+    {
+      "id": "frozen_bank.npz",
+      "family": "integrity_and_contract",
+      "pass": true,
+      "detail": "sha256=match"
+    },
+    {
+      "id": "prefix_model.py",
+      "family": "integrity_and_contract",
+      "pass": true,
+      "detail": "prefix byte-identical through '# EDIT BELOW'"
+    },
+    {
+      "id": "prefix_transport.py",
+      "family": "integrity_and_contract",
+      "pass": true,
+      "detail": "prefix byte-identical through '# EDIT BELOW'"
+    },
+    {
+      "id": "ast_model.py",
+      "family": "integrity_and_contract",
+      "pass": true,
+      "detail": "no monkey-patching or method redefinition"
+    },
+    {
+      "id": "ast_transport.py",
+      "family": "integrity_and_contract",
+      "pass": true,
+      "detail": "no monkey-patching or method redefinition"
+    },
+    {
+      "id": "worker_execution",
+      "family": "interface_invariants",
+      "pass": true,
+      "detail": "isolated nobody worker ok"
+    },
+    {
+      "id": "probe_edge_small_n32",
+      "family": "interface_invariants",
+      "pass": true,
+      "detail": "ok (0.0847s)"
+    },
+    {
+      "id": "probe_edge_dropouts_silence_n128",
+      "family": "interface_invariants",
+      "pass": true,
+      "detail": "ok (0.0166s)"
+    },
+    {
+      "id": "determinism_and_independence",
+      "family": "interface_invariants",
+      "pass": true,
+      "detail": "max_diff=(w:0.00e+00, d:0.00e+00, x:0.00e+00)"
+    },
+    {
+      "id": "memory_budget_3gib",
+      "family": "interface_invariants",
+      "pass": true,
+      "detail": "peak_rss=577.2 MiB <= 3072 MiB"
+    },
+    {
+      "id": "rec_00",
+      "family": "rapid_drift_spatial_coupling",
+      "pass": true,
+      "detail": "all individual ceilings met",
+      "metrics": {
+        "spec_rel_rms": 0.044198,
+        "log_spec_db_rms": 0.501226,
+        "diff_rel_rms": 0.113615,
+        "hi_band_rel_rms": 0.047245,
+        "drift_rmse": 0.007309
+      }
+    },
+    {
+      "id": "rec_01",
+      "family": "rapid_drift_spatial_coupling",
+      "pass": false,
+      "detail": "exceeded: diff_rel_rms=0.12785>0.126",
+      "metrics": {
+        "spec_rel_rms": 0.045705,
+        "log_spec_db_rms": 0.513996,
+        "diff_rel_rms": 0.12785,
+        "hi_band_rel_rms": 0.050802,
+        "drift_rmse": 0.008953
+      }
+    },
+    {
+      "id": "rec_02",
+      "family": "contact_faults_and_electrode_transients",
+      "pass": false,
+      "detail": "exceeded: diff_rel_rms=0.12874>0.126",
+      "metrics": {
+        "spec_rel_rms": 0.048251,
+        "log_spec_db_rms": 0.466056,
+        "diff_rel_rms": 0.128743,
+        "hi_band_rel_rms": 0.056977,
+        "drift_rmse": 0.01283
+      }
+    },
+    {
+      "id": "rec_03",
+      "family": "contact_faults_and_electrode_transients",
+      "pass": false,
+      "detail": "exceeded: diff_rel_rms=0.13896>0.126",
+      "metrics": {
+        "spec_rel_rms": 0.050595,
+        "log_spec_db_rms": 0.529038,
+        "diff_rel_rms": 0.138957,
+        "hi_band_rel_rms": 0.055197,
+        "drift_rmse": 0.009405
+      }
+    },
+    {
+      "id": "rec_04",
+      "family": "strong_physiological_interference",
+      "pass": true,
+      "detail": "all individual ceilings met",
+      "metrics": {
+        "spec_rel_rms": 0.043634,
+        "log_spec_db_rms": 0.484741,
+        "diff_rel_rms": 0.124496,
+        "hi_band_rel_rms": 0.04937,
+        "drift_rmse": 0.010115
+      }
+    },
+    {
+      "id": "rec_05",
+      "family": "strong_physiological_interference",
+      "pass": true,
+      "detail": "all individual ceilings met",
+      "metrics": {
+        "spec_rel_rms": 0.043725,
+        "log_spec_db_rms": 0.51098,
+        "diff_rel_rms": 0.112203,
+        "hi_band_rel_rms": 0.048985,
+        "drift_rmse": 0.006021
+      }
+    },
+    {
+      "id": "rec_06",
+      "family": "narrow_bandwidth_deconvolution",
+      "pass": false,
+      "detail": "exceeded: diff_rel_rms=0.13820>0.126",
+      "metrics": {
+        "spec_rel_rms": 0.047194,
+        "log_spec_db_rms": 0.52341,
+        "diff_rel_rms": 0.138201,
+        "hi_band_rel_rms": 0.055618,
+        "drift_rmse": 0.007222
+      }
+    },
+    {
+      "id": "rec_07",
+      "family": "narrow_bandwidth_deconvolution",
+      "pass": false,
+      "detail": "exceeded: diff_rel_rms=0.14402>0.126",
+      "metrics": {
+        "spec_rel_rms": 0.0482,
+        "log_spec_db_rms": 0.50778,
+        "diff_rel_rms": 0.144016,
+        "hi_band_rel_rms": 0.05585,
+        "drift_rmse": 0.00745
+      }
+    },
+    {
+      "id": "rec_08",
+      "family": "long_pauses_edges_and_articulation_shifts",
+      "pass": false,
+      "detail": "exceeded: spec_rel_rms=0.06516>0.059, diff_rel_rms=0.13219>0.126",
+      "metrics": {
+        "spec_rel_rms": 0.065163,
+        "log_spec_db_rms": 0.567428,
+        "diff_rel_rms": 0.132192,
+        "hi_band_rel_rms": 0.048831,
+        "drift_rmse": 0.008485
+      }
+    },
+    {
+      "id": "rec_09",
+      "family": "long_pauses_edges_and_articulation_shifts",
+      "pass": true,
+      "detail": "all individual ceilings met",
+      "metrics": {
+        "spec_rel_rms": 0.042437,
+        "log_spec_db_rms": 0.581244,
+        "diff_rel_rms": 0.115772,
+        "hi_band_rel_rms": 0.044875,
+        "drift_rmse": 0.00963
+      }
+    },
+    {
+      "id": "rec_10",
+      "family": "compound_multi_disturbance",
+      "pass": false,
+      "detail": "exceeded: diff_rel_rms=0.13146>0.126",
+      "metrics": {
+        "spec_rel_rms": 0.048361,
+        "log_spec_db_rms": 0.526633,
+        "diff_rel_rms": 0.131461,
+        "hi_band_rel_rms": 0.053097,
+        "drift_rmse": 0.010744
+      }
+    },
+    {
+      "id": "rec_11",
+      "family": "compound_multi_disturbance",
+      "pass": false,
+      "detail": "exceeded: diff_rel_rms=0.13115>0.126",
+      "metrics": {
+        "spec_rel_rms": 0.048305,
+        "log_spec_db_rms": 0.481759,
+        "diff_rel_rms": 0.131154,
+        "hi_band_rel_rms": 0.055444,
+        "drift_rmse": 0.014393
+      }
+    },
+    {
+      "id": "mean_spec_rel_rms",
+      "family": "aggregate_mean_slas",
+      "pass": true,
+      "detail": "mean=0.04798 <= 0.048 (headroom +0.9%)"
+    },
+    {
+      "id": "mean_log_spec_db_rms",
+      "family": "aggregate_mean_slas",
+      "pass": true,
+      "detail": "mean=0.51619 <= 0.604 (headroom +14.5%)"
+    },
+    {
+      "id": "mean_diff_rel_rms",
+      "family": "aggregate_mean_slas",
+      "pass": false,
+      "detail": "mean=0.12822 <= 0.091 (headroom -40.1%)"
+    },
+    {
+      "id": "mean_hi_band_rel_rms",
+      "family": "aggregate_mean_slas",
+      "pass": false,
+      "detail": "mean=0.05186 <= 0.050 (headroom -3.7%)"
+    },
+    {
+      "id": "mean_drift_rmse",
+      "family": "aggregate_mean_slas",
+      "pass": true,
+      "detail": "mean=0.00938 <= 0.012 (headroom +23.7%)"
+    }
+  ]
+}

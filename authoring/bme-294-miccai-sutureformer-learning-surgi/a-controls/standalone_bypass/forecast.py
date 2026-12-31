@@ -40,6 +40,8 @@ def shaft(frames,aligned):
     for img,offset in zip(frames,aligned):
         r,g,b = img[:3]
         mask = ((b>.51)&(b-r>.036)&(g>.45)).astype('uint8')
+        if mask.sum() < 55:
+            mask = ((b>.36)&(b-r>.012)&(g>.31)).astype('uint8')
         n,label,stats,_ = cv2.connectedComponentsWithStats(mask)
         take = stats[:,4]>=14
         take[0] = False
@@ -50,6 +52,13 @@ def shaft(frames,aligned):
 def geometry(points,tips,radius,phase):
     cloud = np.concatenate(points).astype('f')
     for _ in range(3):
+        if len(cloud)<5:
+            # If metal is lost, initialize from pins and the jig clock.
+            design = np.column_stack([np.ones(len(tips)),unit(phase)])
+            initial = np.linalg.lstsq(design,tips,rcond=None)[0]
+            U,S,V = np.linalg.svd(initial[1:])
+            axes = (U*np.clip(S,.48*radius,radius))@V
+            return np.mean(tips-unit(phase)@axes,axis=0), axes
         (x,y),(d1,d2),a = cv2.fitEllipseDirect(cloud)
         a = np.deg2rad(a)
         axes = unit(np.array([a,a+np.pi/2]))
@@ -148,7 +157,9 @@ def refine(frames,tips,radius,phase,center,basis,offset):
         H += T.T@(T*W[:,None])
         rhs += T.T@(target.ravel()*W)
         x += np.linalg.solve(H+.008*eye,rhs)
-    return x[:2]+(unit(phase+rate@x[-2:])+offset)@x[2:6].reshape(2,2)+modes@x[6:10].reshape(2,2)
+    theta = phase+rate@x[-2:]
+    axes = x[2:6].reshape(2,2)
+    return x[:2]+(unit(theta)+offset)@axes+modes@x[6:10].reshape(2,2),theta,axes
 
 def conditional_program(readings, displacements, bank):
     # The bridge drifts within a pulse. Symmetric unloaded samples on either
@@ -190,20 +201,27 @@ def forecast(frames,xy,bank,v,readings,displacements):
     center,basis = geometry(points[:m],tips[:m],radius,phase[:m])
     residual = offset[:n]@basis
     center,basis = geometry([p-r for p,r in zip(points,residual)],tips-residual,radius,phase[:n])
-    curve = refine(frames,tips,radius,phase,center,basis,offset)
+    curve,theta,axes = refine(frames,tips,radius,phase,center,basis,offset)
     # Transition smoothly from the last annotation.
     curve[n:] += (tips[-1]-curve[n-1])*np.exp(-np.arange(1,len(t)-n+1)[:,None]/3)
-    return curve[n:]+xy[0]+t[n:,None]*v
+    return curve[n:]+xy[0]+t[n:,None]*v, theta[n:], axes/radius, radius
 
 def generate_test_guidance(obs_coords,obs_mask,n_pred,images,demos,context):
-    drift_est,probe,centers = context
+    from wrist import Wrist
+    drift_est,probe,centers = context["static"]
+    lengths = (obs_mask.sum(1)+n_pred).numpy()
+    context["wrist"] = Wrist(*context["cal"],lengths)
+    context["start"] = n_pred.numpy()-3*(lengths//8)
+    context["clock"] = 0
+    context["pose"] = []
     out = torch.zeros(len(n_pred),int(n_pred.max()),2)
     for i,h in enumerate(n_pred.tolist()):
         n = int(obs_mask[i].sum())
         xy = np.rint(obs_coords[i,:n].numpy()*SIZE)
         frames = images[i,:n].numpy()
-        path = forecast(frames,xy,demos[i,:,:n+h].numpy(),drift_est[i].numpy(),
+        path,theta,projection,radius = forecast(frames,xy,demos[i,:,:n+h].numpy(),drift_est[i].numpy(),
                         probe[i].numpy(),centers[i,:,:n+h].numpy())
+        context["pose"].append((theta,projection,radius))
         out[i,:h] = torch.tensor(path/SIZE)
         out[i,h:] = out[i,h-1]
     return out.clamp(0,1)

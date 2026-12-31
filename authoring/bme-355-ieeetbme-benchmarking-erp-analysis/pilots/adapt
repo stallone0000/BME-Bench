@@ -1,0 +1,9 @@
+import sys
+path=sys.argv[1]
+s=open(path).read().replace('    joint = np.vstack((left,right))','''    # Estimate paired response suppression after matching the null spectrum.
+    means = np.cumsum([0]+[len(b) for _,_,b in parts])[:-1]
+    prior = np.array([p for _,p,_ in parts])
+    design = np.stack([prior@d[means] for d in (left,right)])
+    scale = np.linalg.solve(design@design.T+.01*np.eye(2),design@data.mean(0)).clip(.45,1.75)
+    joint = np.vstack((left*scale[0],right*scale[1]))''').replace('    return signal,','    signal *= scale[None,:,None,None]\n    return signal,')
+open(path,"w").write(s)

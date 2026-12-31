@@ -1,0 +1,5 @@
+A lab is reviewing stimulus-locked EEG reconstructions on bilateral cortical phantoms. Fast responses recruit several regions. Deep foci can disappear, broad estimates spread activity into quiet cortex, and an intermittent electrode can look like a convincing onset. The current preparation stage passes the interface check but ignores the calibration recording and the individual anatomy.
+
+Extend `prepare_sim_data` in `/workspace/utils/simulation.py` for these recordings. Supply cleaned response traces, a sensor transform and a spatial covariance factor for the existing inverse engine. Recover signed, time-aligned cortical currents with physical amplitudes across the entire recording. Keep the fixed engine intact. Only the module specified in the contract is loaded.
+
+Read `/workspace/CONTRACT.md` for array layout, physical conventions, evaluation rules and limits. Run `python3 smoke.py` from `/workspace` for a small interface check. Work offline using the installed CPU stack. These simulated data are for engineering evaluation only.

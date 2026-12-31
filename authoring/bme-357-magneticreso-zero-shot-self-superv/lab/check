@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+start=$(date +%s)
+case "$1" in
+    oracle) /solution/solve.sh ;;
+    *) bash /controls/"$1";;
+esac
+if [[ "$2" == dev ]]; then
+    bash /tests/test.sh
+else
+    cp -r /tests /tmp/fresh
+    sed -i "s/grade(1357)/grade($2)/" /tmp/fresh/grade.py
+    sed -i 's|/tests/|/tmp/fresh/|g' /tmp/fresh/test.sh
+    bash /tmp/fresh/test.sh
+fi
+cat /logs/verifier/reward.txt
+echo elapsed $(($(date +%s)-start))
+echo peak $(cat /sys/fs/cgroup/memory.peak)

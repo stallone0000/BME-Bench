@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+for seed in dev 20261231 690824; do
+    for iter in 1 2; do
+        "$a/eval" oracle "$seed" > "$a/formal/$seed-$iter.log" 2>&1
+        tail -c 150 "$a/formal/$seed-$iter.log"
+    done
+done
+for mode in nop standalone_bypass decoupled_or_static; do
+    "$a/eval" "$mode" dev > "$a/formal/$mode.log" 2>&1
+done

@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+id=bme-367-annalsofbiom-biomechanischer-hornh
+a=$PWD/authoring/$id
+t=$PWD/tasks/$id
+name=sql-367-$1
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+docker run --rm --cpus=2 --memory=3g --memory-swap=3g --network none --name "$name" -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 -v "$t:/source:ro" -v "$a/a-controls:/controls:ro" bmebench-a-$id:dev bash -ec '
+ cp -r /source/tests /tests
+ chmod 700 /tests
+ if [ "$1" = oracle ]; then bash /source/solution/solve.sh; else bash /controls/$1.sh; fi
+ if [ "$2" != dev ]; then sed -i "s/^SEED = .*/SEED = $2/" /tests/verify.py; fi
+ time bash /tests/test.sh
+ cat /logs/verifier/reward.txt
+ cat /sys/fs/cgroup/memory.peak
+' -- "$1" "${2:-dev}"

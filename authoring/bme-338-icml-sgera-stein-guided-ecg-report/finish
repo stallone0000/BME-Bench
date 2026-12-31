@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+A=$PWD
+id=bme-338-icml-sgera-stein-guided-ecg-report
+T=$PWD/../../tasks/$id
+docker build -q -t bmebench-a-$id:dev "$T/environment"
+sed 's/SEED = 207431/SEED = 324719307/' "$T/tests/verify.py" > independent.py
+for i in 1 2; do
+  ./run oracle dev -$i > verified/dev-$i.out 2>&1 &
+  a=$!
+  ./run oracle independent -$i > verified/independent-$i.out 2>&1 &
+  b=$!
+  wait "$a"
+  wait "$b"
+  tail -n 7 verified/{dev,independent}-$i.out
+done

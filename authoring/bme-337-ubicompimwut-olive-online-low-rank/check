@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")" && pwd)
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+im=bmebench-a-$id:dev
+for job in "$@"; do
+    suite="$t/tests"
+    prep='bash /solution/solve.sh'
+    control="$a/a-controls/nop"
+    case "$job" in
+        dev*) ;;
+        fresh*) suite="$a/unseen" ;;
+        *) prep="bash /control/install.sh"; control="$a/a-controls/$job";;
+    esac
+    echo "$job"
+    docker run --rm --cpus=2 --memory=3g --memory-swap=3g --network=none -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "sql-337-$job" -v "$suite:/tests:ro" -v "$t/solution:/solution:ro" -v "$control:/control:ro" "$im" bash -ec "$prep; time bash /tests/test.sh; cat /logs/verifier/reward.txt; cat /sys/fs/cgroup/memory.peak" >"$a/runs/$job" 2>&1
+    tail -7 "$a/runs/$job"
+done

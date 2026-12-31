@@ -1,17 +1,9 @@
 #!/bin/bash
+# Use an independent results directory for manual repeats.
 set -euo pipefail
 cd "$(dirname "$0")"
-a=$PWD
-t=$(dirname "$(dirname "$a")")/tasks/${a##*/}
-case "$2" in
-  dev) tests="$t/tests";;
-  fresh) tests="$a/repair/holdout";;
-  original) tests="$a/repair/original";;
-  low-dev) tests="$a/repair/legacy-dev";;
-  low-fresh) tests="$a/fresh";;
-  endpoints) tests="$a/repair/edge";;
-  *) echo "Unknown suite $2" >&2; exit 2;;
-esac
-label=${3:-"$1-$2-$(date +%s%N)"}
-./repair/run.sh "$1" "$tests" "$label" >/dev/null
-cat "repair/outputs/$label/console.log"
+candidate=${1:?supply oracle or a control folder name}
+suite=${2:?supply dev, fresh or frozen}
+label=${3:-"repeat-$candidate-$suite-$(date +%s%N)"}
+if [[ -e r2/results/$label ]]; then echo "Existing evidence for $label" >&2; exit 1; fi
+exec ./r2/run.sh "$candidate" "$suite" "$label"

@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+./check oracle blind
+./check oracle blind -repeat
+cmp oracle-blind{,-repeat}/results.json
+./check oracle dev -final
+cmp oracle-dev-{repeat,final}/results.json

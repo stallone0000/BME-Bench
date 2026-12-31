@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+import struct, sys
+n = 0
+while header := sys.stdin.buffer.read(16):
+    terrain, steps, load, gate = struct.unpack('iiff', header)
+    if steps:
+        sys.stdin.buffer.read(n * 204)
+        a = (1.5 + terrain * .18 + load * .15) / gate
+        sys.stdout.buffer.write(struct.pack('i16f', 4, a, 0., -a, *([0.]*13)))
+        sys.stdout.buffer.flush()
+    n = steps

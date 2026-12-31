@@ -21,7 +21,7 @@ import torch
 
 # Expected SHA-256 hashes of immutable workspace files (from CONTRACT.md / public image)
 FIXED_FILE_SHA256 = {
-    "CONTRACT.md": "9038a252b683d975f27b8ecff957b84d322db296cfa2957c1fce841c76dcc738",
+    "CONTRACT.md": "2bab63d616d3b5fed0a0fd1a148aaa7d066031d367c87336d7af7b1f0938ae72",
     "smoke.py": "d77765c92544959f0d4e3e1939a00187e4821196eba3d15691c84b39613506dc",
     "panel/__init__.py": "b444dee17017b92ce5fd394c84d1f8dec1fb57649bf2bb45ddb7ac9e0a368c69",
     "panel/loss.py": "3cc8158f473328984f076b65898e3e0522f38dd4a562fc703fae8c7526767a95",
@@ -54,40 +54,40 @@ REGIMES = ("Drift", "Ambient", "Prevalence", "Dropout")
 # Exact inclusive ceilings from CONTRACT.md
 CEILINGS: Dict[str, Dict[str, float]] = {
     "Pooled": {
-        "Identity": 0.183,
-        "State": 0.087,
-        "Context": 0.0335,
-        "Expression": 0.325,
-        "Contrast": 0.193,
+        "Identity": 0.185,
+        "State": 0.0815,
+        "Context": 0.0313,
+        "Expression": 0.312,
+        "Contrast": 0.192
     },
     "Drift": {
-        "Identity": 0.18,
-        "State": 0.085,
-        "Context": 0.0328,
-        "Expression": 0.325,
-        "Contrast": 0.19,
+        "Identity": 0.166,
+        "State": 0.073,
+        "Context": 0.028,
+        "Expression": 0.305,
+        "Contrast": 0.183
     },
     "Ambient": {
-        "Identity": 0.199,
-        "State": 0.094,
-        "Context": 0.0368,
-        "Expression": 0.335,
-        "Contrast": 0.205,
+        "Identity": 0.212,
+        "State": 0.093,
+        "Context": 0.0356,
+        "Expression": 0.324,
+        "Contrast": 0.21
     },
     "Prevalence": {
-        "Identity": 0.187,
-        "State": 0.088,
-        "Context": 0.034,
-        "Expression": 0.332,
-        "Contrast": 0.199,
+        "Identity": 0.199,
+        "State": 0.0875,
+        "Context": 0.0335,
+        "Expression": 0.319,
+        "Contrast": 0.204
     },
     "Dropout": {
-        "Identity": 0.193,
-        "State": 0.09,
-        "Context": 0.0335,
-        "Expression": 0.334,
-        "Contrast": 0.192,
-    },
+        "Identity": 0.176,
+        "State": 0.078,
+        "Context": 0.03,
+        "Expression": 0.314,
+        "Contrast": 0.19
+    }
 }
 
 WALL_LIMIT_SEC = 560.0
@@ -422,7 +422,7 @@ def generate_scored_cohort(
     else:
         raise ValueError(f"Unknown regime {regime}")
 
-    # 1. Rotate nominal lineage abundances across the 12 cohorts of the regime
+    # 1. Rotate nominal lineage abundances across the 18 cohorts of the regime
     base_ranks = np.array([0.30, 0.22, 0.17, 0.13, 0.10, 0.08], dtype=np.float64)
     nominal_freq = np.roll(base_ranks, cohort_idx)
 
@@ -999,7 +999,7 @@ def main() -> None:
 
     param_snap, buf_snap = snapshot_model(cand_model)
     master_ss = np.random.SeedSequence(SEED_MASTER)
-    child_seeds = master_ss.spawn(1 + len(REGIMES) * 12)
+    child_seeds = master_ss.spawn(1 + len(REGIMES) * 18)
 
     # Family 2: Boundary call (Call 0, B=4, N=8)
     boundary_rng = np.random.default_rng(child_seeds[0])
@@ -1020,7 +1020,7 @@ def main() -> None:
         finalize(0.0, {"abort_reason": f"Boundary call failed: {msg_b}"})
         return
 
-    # Families 3-6: 4 Regimes x 12 Cohorts = 48 scored calls
+    # Families 3-6: 4 Regimes x 18 Cohorts = 72 scored calls
     regime_family_names = {
         "Drift": "F3_regime_drift",
         "Ambient": "F4_regime_ambient",
@@ -1039,7 +1039,7 @@ def main() -> None:
     for regime in REGIMES:
         fam = regime_family_names[regime]
         per_cohort_metrics: List[Dict[str, float]] = []
-        for c_idx in range(12):
+        for c_idx in range(18):
             call_idx += 1
             c_rng = np.random.default_rng(child_seeds[seed_ptr])
             seed_ptr += 1
@@ -1079,7 +1079,7 @@ def main() -> None:
             per_cohort_metrics.append(sc)
             cohort_records.append({"call": call_idx, "regime": regime, "cohort": c_idx, "scores": sc})
 
-        # Regime mean over 12 cohorts
+        # Regime mean over 18 cohorts
         reg_mean = {m: float(np.mean([r[m] for r in per_cohort_metrics])) for m in METRICS}
         regime_scores[regime] = reg_mean
         families[fam] = {"regime_scores": reg_mean, "ceilings": CEILINGS[regime]}
@@ -1096,7 +1096,7 @@ def main() -> None:
                 "ceiling": ceil,
             })
 
-    # Family 7: Pooled SLA + Repeat Determinism (Call 49 = repeat of Call 1) + Resource Budgets
+    # Family 7: Pooled SLA + Repeat Determinism (Call 73 = repeat of Call 1) + Resource Budgets
     pooled_scores = {m: float(np.mean([regime_scores[r][m] for r in REGIMES])) for m in METRICS}
     families["F7_pooled_sla_and_determinism_budget"] = {
         "pooled_scores": pooled_scores,
@@ -1115,7 +1115,7 @@ def main() -> None:
             "ceiling": ceil,
         })
 
-    # Call 49: Repeat first scored call and verify determinism <= 1e-5
+    # Call 73: Repeat first scored call and verify determinism <= 1e-5
     assert first_scored_inputs is not None and first_scored_P is not None and first_scored_H is not None
     ok_rep, msg_rep, P_rep, H_rep = run_candidate_call(cand_model, param_snap, buf_snap, first_scored_inputs)
     if ok_rep:
@@ -1131,7 +1131,7 @@ def main() -> None:
         det_ok = (dp <= 1e-5) and (dh <= 1e-5)
         det_detail = f"max|dP|={dp:.3e}, max|dH|={dh:.3e} (limit 1e-5)"
     cases.append({
-        "id": "call_49_repeat_determinism",
+        "id": "call_73_repeat_determinism",
         "family": "F7_pooled_sla_and_determinism_budget",
         "pass": det_ok,
         "detail": det_detail,

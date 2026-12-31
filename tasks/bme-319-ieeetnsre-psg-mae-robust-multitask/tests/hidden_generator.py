@@ -5,9 +5,9 @@ Strictly follows /workspace/CONTRACT.md:
 - Each clean channel centered by its 30 s median and divided by its population std over 3000 samples.
 - Two banks per epoch: bank 0 observes 3 channels per 300-sample patch, bank 1 observes the 2 complementary
   channels; each bank observes every channel in at least 2 patches in scored data.
-- Bank-common FIR h_a supported strictly on lags -3..+8 (zero-padded outside [0, 2999]) applied to continuous
-  unit-std witness w_a(t), scaled per channel by signed constant beta_{a,c}, then multiplied AFTER the FIR by
-  bank-common positive time-varying sensitivity g_a(t) near unity on average.
+- Both monitors feed separate 12-tap responses into each receiving bank.
+  Signed lead couplings and time-varying gain scale the combined response.
+  A latent floating return couples separately to each bank and lead.
 - Independent white sensor noise with std in [0.04, 0.10] on observed entries; masked entries strictly 0.
 """
 
@@ -56,7 +56,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R01",
         family="F1_multistate_baseline",
         name="multistate_smooth_drift",
-        seed=810101,
+        seed=20128368,
         stage_probs=(0.15, 0.15, 0.25, 0.15, 0.15, 0.15),
         apnea_prob=0.25,
         boundary_burst_prob=0.40,
@@ -71,7 +71,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R02",
         family="F1_multistate_baseline",
         name="high_pickup_asymmetric_banks",
-        seed=810202,
+        seed=20128469,
         stage_probs=(0.15, 0.15, 0.25, 0.15, 0.15, 0.15),
         apnea_prob=0.30,
         boundary_burst_prob=0.50,
@@ -88,7 +88,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R03",
         family="F2_nonstationary_contact",
         name="rapid_contact_steps",
-        seed=810303,
+        seed=20128570,
         stage_probs=(0.15, 0.10, 0.25, 0.15, 0.20, 0.15),
         apnea_prob=0.30,
         boundary_burst_prob=0.50,
@@ -103,7 +103,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R04",
         family="F2_nonstationary_contact",
         name="fast_drift_08hz_surge",
-        seed=810404,
+        seed=20128671,
         stage_probs=(0.15, 0.15, 0.20, 0.15, 0.20, 0.15),
         apnea_prob=0.25,
         boundary_burst_prob=0.50,
@@ -120,7 +120,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R05",
         family="F3_inband_spectral_overlap",
         name="colored_inband_neural_overlap",
-        seed=810505,
+        seed=20128772,
         stage_probs=(0.15, 0.10, 0.35, 0.25, 0.10, 0.05),
         apnea_prob=0.20,
         boundary_burst_prob=0.55,
@@ -135,7 +135,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R06",
         family="F3_inband_spectral_overlap",
         name="inband_chin_and_tones",
-        seed=810606,
+        seed=20128873,
         stage_probs=(0.25, 0.10, 0.15, 0.05, 0.25, 0.20),
         apnea_prob=0.25,
         boundary_burst_prob=0.65,
@@ -151,7 +151,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R07",
         family="F4_noncausal_multilobe_fir",
         name="negative_lag_multilobe_fir",
-        seed=810707,
+        seed=20128974,
         stage_probs=(0.15, 0.15, 0.25, 0.15, 0.15, 0.15),
         apnea_prob=0.25,
         boundary_burst_prob=0.45,
@@ -166,7 +166,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R08",
         family="F4_noncausal_multilobe_fir",
         name="ringing_fir_pulsatile_transients",
-        seed=810808,
+        seed=20129075,
         stage_probs=(0.15, 0.10, 0.25, 0.15, 0.20, 0.15),
         apnea_prob=0.30,
         boundary_burst_prob=0.55,
@@ -182,7 +182,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R09",
         family="F5_clinical_apnea_bursts",
         name="apnea_hypopnea_lowfreq_pickup",
-        seed=810909,
+        seed=20129176,
         stage_probs=(0.05, 0.10, 0.20, 0.10, 0.25, 0.30),
         apnea_prob=0.85,
         boundary_burst_prob=0.60,
@@ -197,7 +197,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R10",
         family="F5_clinical_apnea_bursts",
         name="arousal_bursts_boundary_crossing",
-        seed=811010,
+        seed=20129277,
         stage_probs=(0.20, 0.05, 0.15, 0.05, 0.20, 0.35),
         apnea_prob=0.55,
         boundary_burst_prob=0.90,
@@ -213,7 +213,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R11",
         family="F6_noise_switching_stress",
         name="high_sensor_noise_ceiling",
-        seed=811111,
+        seed=20129378,
         stage_probs=(0.15, 0.15, 0.25, 0.15, 0.15, 0.15),
         apnea_prob=0.35,
         boundary_burst_prob=0.45,
@@ -228,7 +228,7 @@ REGIMES: List[RegimeSpec] = [
         regime_id="R12",
         family="F6_noise_switching_stress",
         name="skewed_switching_correlated_witness",
-        seed=811212,
+        seed=20129479,
         stage_probs=(0.15, 0.10, 0.20, 0.15, 0.20, 0.20),
         apnea_prob=0.45,
         boundary_burst_prob=0.60,
@@ -687,9 +687,27 @@ def _generate_gain(rng: np.random.Generator, gain_mode: str) -> np.ndarray:
     return g
 
 
+def _floating_return(rng, spec, masks):
+    """Pre-switch common disturbance with input-dependent common-mode rejection."""
+    bands = [(0.2, 3.), (5., 16.), (16., 36.), (1., 30.)]
+    idx = int(spec.regime_id[1:]) - 1
+    band = bands[idx % 4] if rng.random() < .75 else bands[rng.integers(4)]
+    colored = _band_noise_fft(rng, EPOCH_LEN, *band)
+    t = np.arange(EPOCH_LEN) / FS
+    # Motion and return-contact changes include brief high-variance intervals.
+    env = np.exp(.32 * _band_noise_fft(rng, EPOCH_LEN, .04, .65))
+    for _ in range(rng.integers(2, 6)):
+        dt = t - rng.uniform(0, 30)
+        env += rng.uniform(.6, 2.6) * np.exp(-.5 * (dt / rng.uniform(.09, 1.2))**2)
+    v = env * (rng.standard_normal(EPOCH_LEN) + rng.uniform(.25, .85) * colored)
+    v *= rng.uniform(.17, .38) / np.sqrt(np.mean(v*v))
+    loads = rng.choice([-1., 1.], (2, 5)) * rng.uniform(.65, 1.4, (2, 5))
+    return (loads[:, :, None] * masks).sum(axis=0) * v
+
+
 def generate_regime_batch(
     spec: RegimeSpec,
-    batch_size: int = 144,
+    batch_size: int = 120,
     return_truth_params: bool = False,
 ) -> Dict[str, object]:
     """Generate a full hidden verification batch for one regime."""
@@ -719,6 +737,10 @@ def generate_regime_batch(
         h1 = _generate_fir(rng, spec.fir_mode)
         u0 = _apply_fir(w0, h0)
         u1 = _apply_fir(w1, h1)
+        # Feedthrough from the other monitor has a separate impulse response.
+        for u, other in [(u0, w1), (u1, w0)]:
+            cross = _apply_fir(other, _generate_fir(rng, spec.fir_mode))
+            u += rng.uniform(.18, .58) * np.std(u) / np.std(cross) * cross
         # Scale u_a to unit RMS so |beta_{a,c}| equals unmodulated pickup RMS
         u0 = u0 / max(np.sqrt(np.mean(u0 * u0)), 1e-8)
         u1 = u1 / max(np.sqrt(np.mean(u1 * u1)), 1e-8)
@@ -740,6 +762,9 @@ def generate_regime_batch(
         p0 = beta0[:, None] * (g0 * u0)[None, :]
         p1 = beta1[:, None] * (g1 * u1)[None, :]
 
+        common = _floating_return(rng, spec, np.stack((m0, m1)))
+        p0 += common
+        p1 += common
         obs0 = (X + p0 + eps0) * m0
         obs1 = (X + p1 + eps1) * m1
 

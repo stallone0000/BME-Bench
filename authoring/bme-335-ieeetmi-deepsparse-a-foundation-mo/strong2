@@ -1,0 +1,8 @@
+    def reconstruct(self, scan, views, response, state):
+        from encoder import register, optimize
+        import numpy as np
+        mask,A,S,y,x = state
+        S,y = register(scan,views,True)
+        weights = np.clip(1.3-5*response.ravel()[mask],.7,1.25)
+        volume, _ = optimize(scan,[mask,A,S,y,x],110,.0011,8.,weights,cap=.035,redescend=True)
+        return volume

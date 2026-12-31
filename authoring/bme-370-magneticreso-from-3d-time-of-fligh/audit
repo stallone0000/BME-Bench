@@ -1,0 +1,37 @@
+from pathlib import Path
+import tomllib, hashlib, ast, re, subprocess
+from harbor.models.task.config import TaskConfig
+a=Path(__file__).resolve().parent
+t=a.parents[1]/'tasks'/a.name
+public=[]
+cfg=TaskConfig.model_validate(tomllib.loads((t/'task.toml').read_text()))
+assert cfg.environment.gpus==0 and cfg.verifier.environment is None and cfg.environment.cpus==2
+for f in sorted(t.rglob('*')):
+    assert not f.is_symlink()
+    if f.is_dir():continue
+    name=str(f.relative_to(t))
+    assert f.suffix in ('.py','.md','.sh','.toml') or name=='environment/Dockerfile'
+    body=f.read_text()
+    assert not re.search(r'(?i)github|gitlab|doi\b|arxiv|biorxiv|mrm\.70730|10\.1002|/data/shared|shiqilong|hongyisen|stallone|zhousongtang|labdata|spark-7873|tuna|tsinghua|hf-mirror|aliyun|hli2000|tof2asl|Hao Li|Dragonu|Chiew|Okell|Jezzard|Magnetic Resonance in Medicine|From 3D Time|IEEE|EMBC|https?://',body),name
+    if f.suffix=='.py':ast.parse(body)
+    if f.suffix=='.sh':
+        assert f.stat().st_mode&0o111
+        subprocess.run(['bash','-n',f],check=True)
+    if name.startswith('environment/') or name in ('instruction.md','task.toml'):
+        public.append(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+name)
+contract=(t/'environment/CONTRACT.md').read_text()
+pairs=re.findall(r'\| ([\d.]+) \| ([\d.]+) \|$',contract,re.M)
+assert len(pairs)==6
+code=(t/'tests/grade.py').read_text()
+for k,col in zip(['LIMIT','MAX'],zip(*pairs)):
+    assert list(map(float,col))==ast.literal_eval(re.search(k+r' = np.array\((.*)\)',code)[1])
+assert hashlib.sha256((t/'environment/physics.py').read_bytes()).hexdigest() in code
+(a/'PUBLIC-HANDOFF.md').write_text('''# Public handoff
+
+All eight public files below are relative to the task root. The entire task tree was checked for paper identifiers, author and venue attribution, repository links, host and account names, internal groups, shared paths and mirror addresses. Zero provenance or anonymity leaks found. All payloads are plain text. Only the environment files are in the build context. The private reference, verifier, control runs and source mapping are excluded from the image. The starter contains one format-only smoke scan. The CPU configuration validated under Harbor 0.28.0.
+
+## SHA-256
+
+```text
+'''+ '\n'.join(public)+'\n```\n')
+print('Audit OK',len(public))

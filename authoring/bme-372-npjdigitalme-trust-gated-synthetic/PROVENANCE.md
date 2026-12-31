@@ -1,0 +1,13 @@
+# Private source record
+
+Seed journal citation: Daniel Choi, Cordelia Yip, Andrew Choi and Junho Park (2026), “Trust-gated synthetic EEG augmentation reduces performance drops when generalizing to new patients”, npj Digital Medicine. DOI 10.1038/s41746-026-02778-0. Journal metadata per seed. The prefetched full text is the earlier manuscript by the same authors, “Fail closed trust gated synthetic augmentation governs tail risk under subject shift in EEG”, bioRxiv 10.64898/2026.01.26.701638, January 28, 2026. Section and page references below refer to that text.
+https://www.biorxiv.org/content/biorxiv/early/2026/01/28/2026.01.26.701638.full.pdf
+
+Code availability p.12 matches https://github.com/danielchoi0315/tga-repo at verified HEAD 1ac3d641a1b63a1514a50dfa77fbe07bde1e250e. Keep UPSTREAM-LICENSE with the benchmark distribution outside the blind workspace. Links paper.pdf, paper.txt and upstream-repo resolve to the shared originals.
+
+|Paper|Code at HEAD|Benchmark treatment|
+|---|---|---|
+|Methods pp.8–9 motor imagery, subject splits and pool construction|scripts/tga_pack_bciiv2a_binary.py main, scripts/tga_train_motor_ddpm_unet_ema.py, scripts/tga_replay_pain_subject_level.py lines 178–232|Binary left/right, separate subjects, fixed generator-independent pool. Replace recordings and diffusion training by deterministic scalp projection phantoms with known source truth. Short paired epochs and source reconstruction are extensions.|
+|Fig. 1, Results pp.2–3 Eqs. (1),(2), Methods pp.9–10|tga/runner.py lines 184–279 covariance_features_logeuclid, train_teacher and teacher_filter_agree_quantile|Retain upper triangle, spectral logarithm and agreement-relative quantile code. Extend teacher to estimate pre-label probabilities from recovered rhythms and scarce real exemplars. Replace raw scalp features by bilateral band features.|
+|Covariance-manifold audit p.11, Fig. 2|scripts/tga_motor_manifold_diagnostic.py lines 12–27, tga/runner.py lines 196–207|Use diagnostic's fixed shrinkage and log map, with paired clean phantom reference instead of nearest neighbor.|
+|Methods p.10 ratio selection, harm and calibration, Figs. 3–4|scripts/tga_replay_pain_subject_level.py reads preselected synthetic_ratio, constructs subject splits and mixes candidates. scripts/tga_replay_pain_calibration.py and scripts/tga_random_gating_negative_control.py are replay and control entry points.|Implement validation sweep directly from text. No complete selector in compatibility wrapper scripts/run_TGA_pipeline.py. Keep validation margin and paired harm cutoff, downscale counts, balance exposures, replace neural decoder with deterministic linear discriminant. Unlike runner.py's top-up, abstain after insufficient quantile retention following paper.|

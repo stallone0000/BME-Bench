@@ -1,0 +1,13 @@
+            # Iterative robust regression downweights narrow-band electrode faults.
+            Y = spec[...,start:end]
+            work = noise.copy()
+            for step in range(3):
+                inv = np.linalg.inv(work)
+                B = a.T@inv
+                beam = np.linalg.solve(B@a,B)
+                residual = inv@(Y-a@(beam@Y))
+                denom = (inv-inv@a@beam).diagonal(axis1=1,axis2=2)
+                energy = np.mean(abs(residual)**2,axis=2)/128/denom
+                infl = np.maximum(0, energy-2.6)/denom
+                work += infl[:,:,None]*np.eye(10)
+            B = a.T@np.linalg.inv(work)

@@ -88,6 +88,8 @@ def reconcile_strong_baseline(case: dict):
     Y_corr = ladder - reference[:, None, :]
     alpha_ols = Y_corr.mean(axis=2)  # [T, K]
     beta_ols = np.sum(Y_corr * x_m[None, None, :], axis=2) / x2_sum  # [T, K]
+    lad_res = Y_corr - alpha_ols[:, :, None] - beta_ols[:, :, None] * x_m[None, None, :]
+    R_rel = lad_res - lad_res.mean(axis=1, keepdims=True)
 
     P = np.zeros((B, K, K), dtype=float)
     Y = np.full((B, K, 2), -1, dtype=int)
@@ -136,16 +138,18 @@ def reconcile_strong_baseline(case: dict):
                     err = (day[t, i] - delta - day[0, s]) / 3.0
                     ll_day[s, i] = -1.8 * math.log1p((err * err) / 3.0)
 
-        # 4. Weak purity & degradation similarity vs register
+        # 4. Register-anchored dosage, purity & degradation similarity (no cross-batch EM!)
+        diff_d = R_rel[t][None, :, :] - R_rel[0][:, None, :]
+        ll_dos = -0.5 * np.sum(diff_d ** 2, axis=2) / 0.25
         ll_pur = -0.5 * ((purity[t][None, :] - purity[0][:, None]) ** 2) / (0.12 ** 2)
         ll_beta = -0.5 * ((beta_ols[t][None, :] - beta_ols[0][:, None]) ** 2) / (0.40 ** 2)
 
-        P[b] = _perm_marginals(ll_som + ll_aff + ll_day + ll_pur + ll_beta)
+        P[b] = _perm_marginals(ll_som + ll_aff + ll_day + ll_dos + ll_pur + ll_beta)
 
-        # Release decision: Hungarian assignment, P >= 0.72, point estimate H_hat >= 5.5 / 6.0
+        # Release decision: Hungarian assignment, P >= 0.78, point estimate H_hat >= 5.5 / 6.0
         ri, ci = linear_sum_assignment(-np.log(np.clip(P[b], 1e-12, 1.0)))
         for s, i in zip(ri, ci):
-            if P[b, s, i] < 0.72:
+            if P[b, s, i] < 0.78:
                 continue
             for j in range(2):
                 c = prim_call[b, i, j]

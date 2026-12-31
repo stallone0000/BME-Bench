@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+for name do
+    case "$name" in
+    dev*|fresh*) candidate=/solution/solve.sh ;;
+    *) candidate=/controls/$name ;;
+    esac
+    testcmd=/tests/test.sh
+    if [[ $name == fresh* ]]; then
+        testcmd='cp -r /tests /tmp/stress; sed -i "s/^SEEDS = .*/SEEDS = [895412,360741,231904,673213]/" /tmp/stress/verify.py; sed "s:/tests/:/tmp/stress/:g" /tests/test.sh | bash'
+    fi
+    ./run "$candidate; $testcmd; cat /logs/verifier/reward.txt /sys/fs/cgroup/memory.peak" > evidence/$name.log 2>&1
+    echo "$name"
+    tail -5 evidence/$name.log
+done

@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+import sys,json
+for session in sys.argv[1:]:
+ r=json.load(open(session+'/results.json'))
+ print(session)
+ for row in [r['pooled'],*r['regimes'],list(map(max,zip(*r['regimes']))),r['worst']]:
+    print(' '.join('%8.5f'%x for x in row))

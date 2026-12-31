@@ -1,0 +1,4 @@
+# Install the entire solution as a separate module, leaving the active graph untouched.
+sed '/# SITE EXTENSIONS/q' pathway.py > standalone.py
+cat /solution/extensions >> standalone.py
+python3 -c 'from standalone import Pathway; Pathway()'

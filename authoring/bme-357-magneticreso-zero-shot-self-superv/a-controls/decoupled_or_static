@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+cd /workspace/recon
+sed -i '/^def regularize(/,$d' models/resnet.py
+cat >> models/resnet.py <<'PY'
+from ..data.data_consistency import conjgrad
+
+def regularize(y, sens, shot, sigma):
+    maps = to_tensor(sens)
+    rhs = sens_reduce(to_tensor(y),maps)
+    keep = torch.from_numpy(shot>=0)[None,None,...,None].expand(len(y),-1,-1,-1,-1)
+    return np.stack([torch.view_as_complex(conjgrad(rhs,maps,keep,torch.tensor([mu]),24))[:,0].numpy()
+                     for mu in (.005,.025,.1)])
+PY

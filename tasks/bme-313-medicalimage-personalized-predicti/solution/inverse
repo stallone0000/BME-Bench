@@ -1,6 +1,6 @@
     def infer(self, pde):
         d = self.dataset
-        # The two binary images have independent errors near the rim.
+        # Both structural masks constrain the center despite shared noise.
         centroids = [d.xyz[mask].mean(0) for mask in (d.flair,d.core) if mask.any()]
         center = np.mean(centroids,axis=0) if centroids else np.zeros(3)
         start = np.r_[12.,11.,center,.35,.65, 1.,.09,.50, np.zeros(6),5.]
@@ -114,11 +114,16 @@ class Fit:
         gain = x[7]+self.location@x[13:16]
         raw = base*gain-x[8]
         pet, derivative = tobit(raw,self.meas,self.censored,self.sign,self.noise,jac)
-        # Use the observed transition width in the joint fit. A logistic
+        # Model the transition width in the joint fit. A logistic
         # scale of 0.035 approximates a noisy threshold with sd about 0.06.
         width = 1/.035
-        seg = expit(width*(w[self.tissue]-x[5:7,None]))
-        r = np.r_[pet*self.weight, ((seg-self.obs)*1.8).ravel(),(x-self.prior)/self.scale]
+        # Marginal Bernoulli deviance for each observed label. A small
+        # contamination component limits the leverage of isolated flips.
+        sign = 2*self.obs-1
+        prob = expit(sign*width*(w[self.tissue]-x[5:7,None]))
+        likelihood = .003 + .994*prob
+        seg = np.sqrt(-2*np.log(likelihood))
+        r = np.r_[pet*self.weight, seg.ravel(), (x-self.prior)/self.scale]
         if not jac:
             return r
         # Block derivative. Only the first five columns need propagation.
@@ -126,7 +131,7 @@ class Fit:
         N = len(pet)
         Jp = J[:N]
         Js = J[N:-len(x)]
-        slope = width*seg*(1-seg)
+        slope = -sign*width*.994*prob*(1-prob)/(seg*likelihood)
         for k in range(5):
             dx = .0002*self.scale[k]
             z = x.copy()
@@ -144,7 +149,6 @@ class Fit:
             Jp[:,k] = gain*(self.sample(b,z)-base)*10000
         Jp[:,13:16] = base[:,None]*self.location
         Jp *= (self.weight*derivative)[:,None]
-        Js *= 1.8
         J[-len(x):] = np.diag(1/self.scale)
         return r,J
 
@@ -190,6 +194,15 @@ class Fit:
                         break
                     fixed |= hit
                     step[hit] = (x-np.clip(proposed,lo,hi))[hit]/self.scale[hit]
+                    rhs = grad-system[:,fixed]@step[fixed]
+                    step[~fixed] = np.linalg.solve(system[~fixed][:,~fixed],rhs[~fixed])
+                # If the gain hits its norm limit, condition the other
+                # increments on that projected gradient before scoring.
+                gain = x[13:16]-self.scale[13:16]*step[13:16]
+                norm = np.linalg.norm(gain)
+                if norm > .36:
+                    fixed[13:16] = True
+                    step[13:16] = (x[13:16]-.36*gain/norm)/self.scale[13:16]
                     rhs = grad-system[:,fixed]@step[fixed]
                     step[~fixed] = np.linalg.solve(system[~fixed][:,~fixed],rhs[~fixed])
                 trial = np.clip(x-self.scale*step,lo,hi)

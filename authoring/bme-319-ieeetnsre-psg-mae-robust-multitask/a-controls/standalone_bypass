@@ -1,3 +1,17 @@
 #!/bin/bash
-# Install a standalone waveform-domain denoiser. No encoder changes.
+# Generate a real cleaned recording through a file-based API, leaving
+# the starter's forward path intact.
+set -eu
 cp /controls/filter.py /workspace/filter.py
+python3 - <<'PY'
+import numpy as np
+from filter import clean
+rng = np.random.default_rng(192)
+m = np.repeat(rng.random((1,5,10))<.6,300,axis=2)
+m = np.concatenate([m,~m])
+w = rng.standard_normal((2,3000))
+x = m*(rng.standard_normal((1,5,3000))+2*w[:,None])
+y = clean(x,m,w)
+assert y.shape == x.shape and np.isfinite(y).all()
+np.save('reconstruction.npy',y)
+PY

@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p final
+for test in "$@"; do
+  init="/solution/solve.sh"
+  grade=/tests/test.sh
+  case "$test" in
+      dev*) ;;
+      unseen*) grade=/controls/unseen.sh ;;
+      *) init="/controls/$test/solve.sh" ;;
+  esac
+  ./run "$init; $grade; cat /sys/fs/cgroup/memory.peak" >final/"$test".log 2>&1
+  echo "$test"; tail -5 final/"$test".log
+done

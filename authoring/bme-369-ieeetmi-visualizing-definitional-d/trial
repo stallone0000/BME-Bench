@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+case "$1" in
+oracle) install='bash /solution/solve.sh';;
+*) install="/controls/install $1";;
+esac
+if [[ $# == 1 ]]; then
+    grade='bash /tests/test.sh; cat /logs/verifier/reward.txt'
+else
+    grade="python3 -B -c 'import sys;sys.path.insert(0,\"/tests\");import grade;print(float(grade.run($2)))'"
+fi
+"$a/run" bash -ec "$install; $grade"

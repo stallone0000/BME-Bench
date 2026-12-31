@@ -1,0 +1,14 @@
+# Private grounding
+
+Dong Liu, Yanxuan Yu, Ben Lengerich, Tong Geng, and Ying Nian Wu (2026). OLIVE: Online Low-Rank Incremental Learning for Efficient Adaptive Exoskeletons. In Companion of the 2026 ACM International Joint Conference on Pervasive and Ubiquitous Computing (UbiComp Companion ’26), Shanghai, October 11–15, 5 pages. DOI 10.1145/3798063.3837134 (printed on p.1 despite empty seed DOI). Seed family UbiComp/IMWUT. Read the full local text, arXiv:2606.05234v3, https://arxiv.org/pdf/2606.05234.pdf. Official https://github.com/fastlm/olive at bc2d8ecccbb1fd518ab19e0577e13b05c149aeeb verified by git rev-parse. Source symlinks here point into the prefetched store. No top-level upstream license file or copyright headers in the selected C++ files.
+
+| Paper | Official checkout | Benchmark boundary |
+|---|---|---|
+| §2, Fig 1, Table 1, §3.1 (1) | include/olive/{config,sensor}.hpp, src/sensor.cpp SensorProcessor::build_state, src/intent.cpp, src/main.cpp | retain 46-channel concatenation, history, 100 Hz bilateral control. Supply intent and phase from gait clock. |
+| §3.2 (2–4) | distillation/{student,teacher,losses,train,export_w0}.py, src/model.cpp load_base_weights | training is offline and out of scope. Use explicit frozen population weights in the same three-layer network. No teacher or checkpoint required. |
+| §§3.3–3.5 (5–11), Algorithm 1 lines 2–7 | include/olive/{matrix,model,config}.hpp, src/model.cpp GateRankNet::forward, select_rank, forward | keep gated prefix product in 128-wide middle layer. Use repo rank set 4/8/12/16. Replace untrained gate heads by stride-level decisions and use phase features with tied spectral factors. |
+| §3.6 (12–15), Algorithm 1 lines 8–11 | src/reward.cpp stability_phi, RewardShaper::{metabolic_effort,compute,compute_loss} | sensor reward calculated from executed feedback. Direct physical outcomes graded independently of this noisy proxy. |
+| §3.6 (16), Algorithm 1 lines 12–13 | src/trainer.cpp OnlineTrainer::step, compute_lowrank_grads, update_history, src/main.cpp | replace instantaneous approximate gradient with causal stride credit assignment in the trainer. Keep history EMA. Frozen base, online updates, no target trajectories supplied. |
+| §§4.1–4.2, Tables 2–3 | scripts/eval.cpp simulate_step, tests/test_olive.cpp, src/main.cpp | four terrain classes and joint assessment of effort, stability, smoothness and embedded cost. Replace open-loop time-decaying EMG with a synthetic closed loop. |
+
+Paper evaluates six healthy participants over three sessions of ~5000 steps, flat, stairs, 8° slope and cobblestone. Its <10 ms device target and reported 7.4 ms are context only. We count active columns for cost. The paper's factor norm argument is not a clinical safety certificate. Simulation limits and all numerical scores are benchmark choices. No human validation or claim of reproducing human results.

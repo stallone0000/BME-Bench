@@ -1,0 +1,27 @@
+# Public handoff
+
+The public set consists of the files listed below, relative to the task root. Checked every task file, including tests and the solution, for source attribution identifiers, named personal accounts, internal host, group, storage and mirror strings. No prohibited provenance or anonymity leaks found. No archives, external URLs, symlinks or binary payloads. The public workspace has one generated interface smoke. Source attribution records and complete copyright notices remain with the private distribution.
+
+## SHA-256
+
+```text
+db7a5554420ca76ecb6fbada0e799eff2c24ece5199f61b6b3d5cad49254b70c  environment/CONTRACT.md
+93ab90b4ff4a2233477e5fcf19c29aa74d51013a6b72e72b475f1a323a370221  environment/Dockerfile
+ad5f6279b1910a9000949dfb325833335da34a97d0e8c893b66e6c62e27b0f54  environment/LICENSE.md
+c3d2760d8c00f0c2ee6fc21690b421ae496d04a72e6b89eb80998e153607bf3a  environment/recon/__init__.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/recon/data/__init__.py
+9b42eb08a431405f9a436dc8b3f5b3595303cadfd874358ac83dfe8e44581161  environment/recon/data/data_consistency.py
+63aacd9caefe1038e60269422233015881d43fa09fc55e031b64091363ddecd3  environment/recon/data/ssdu_subsample.py
+a3d788db5722b8cb0cdc012f16e6293bdcb9dbaa0643b1a42cab86106fecccc9  environment/recon/data/transforms.py
+cfbd3f35b3cf7c5b84d820983a155a6f9046d2b4022f3e630bbaa3f71d850005  environment/recon/fftc.py
+86496c54f7dce8bbadc93b5a3507da4af7370c345bd447509c480a3bd166dbca  environment/recon/losses.py
+27dc7b658c85011259684e4a83b153010c84c867546ea45b1c1b2bcab578b9e8  environment/recon/math.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/recon/models/__init__.py
+803b8a4d51a2b716a963207f2439568ce5338ca8feb35d9e7719d317c78c55e0  environment/recon/models/resnet.py
+495ecb53dfbecc06cf177a4d78df6f3f5c96a4878edead3d69ad93c4d61cb3e4  environment/recon/models/utils.py
+75e308d8739cb794c57595b71268e7de172144f3c10b97432fb8d249dc94f8ad  environment/recon/models/zeroshot_net.py
+80bcbf412ee55c67860a7dbbe18514eb1c55be7fcb694e0e915c22e76c64eb2e  environment/recon/pipeline.py
+da4cb8f7251cac8657864a5c3eade22ba90a5001395de45cdf1c1959e002f79f  environment/smoke.py
+bb47153b4e07fcf82dd7150a514f6c18b13891b85d7d160d0a967b7f0eba361f  instruction.md
+4a9e0ece82e86521fadd2ab1e600d8aa91e9fa7107a3fe425eec3bd86903a598  task.toml
+```

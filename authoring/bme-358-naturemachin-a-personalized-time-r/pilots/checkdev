@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$PWD
+id=$(basename "$a")
+t=$(realpath "../../tasks/$id")
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network none -v "$t/solution:/solution:ro" -v "$a/checks:/checks:ro" bmebench-a-$id:dev bash -c "/solution/solve.sh && PYTHONPATH=/workspace python3 /checks/pilot.py $1"

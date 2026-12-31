@@ -1,0 +1,7 @@
+#!/bin/bash
+sed -i '/^# === INVERSE ===$/q' model.py
+cat >>model.py <<'PY'
+def infer(net,c,y):
+    z=np.zeros(7)
+    return z,np.zeros_like(y)
+PY

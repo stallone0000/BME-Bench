@@ -3,7 +3,7 @@
 SHA-256 over literal file bytes, with paths relative to the task root. The manifest covers all environment files, instructions and Harbor configuration.
 
 ```text
-80e8a47b348a2ff15677dcc4618cb0cf3ceda6b78c721f7d3e84b4b35f681019  environment/CONTRACT.md
+0c2725aac1ddbd349a707a5204b182fb58b5b7ed4718fb6911281eb3de5aae80  environment/CONTRACT.md
 a1e4ac88a2ce43b6142198a72c460eab037c069bef5ff82c99bee5227eb10e30  environment/Dockerfile
 eb839b706e4d7219842e96d7dc33285844abc794292602deb3498be7b699537c  environment/LICENSE
 c4b0c2f7fc041750c88dde14e8352be2bce32552dc7268f82a5dcb179e27eb6c  environment/model.py

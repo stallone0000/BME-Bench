@@ -48,20 +48,23 @@
                 weights = mask / (1 + (residual[..., 0] / cutoff)**4)
             return z, weights, residual, gram, at, fitted
 
-        def smooth(power, rhs):
+        def smooth(power, rhs, bandwidth=26.):
             # Natural end conditions from the actual second differences.
             # Normalizing both sides preserves the fit under gain changes.
             if np.count_nonzero(power) < 2:
                 return np.full(n, rhs.sum() / power.sum() if power.any() else 0.).clip(-1, 1)
             scale = power.mean()
-            lam = 26.**4
-            ab = np.zeros((3, n))
+            ab = np.zeros((4, n))
             ab[0] = power / scale
-            for lag, factor in enumerate((1, 4, 1)):
-                ab[0, lag:lag+n-2] += factor * lam
-            ab[1, :n-2] = -2 * lam
-            ab[1, 1:n-1] -= 2 * lam
-            ab[2, :n-2] = lam
+            # For fast drift, penalize changes in curvature too. This
+            # preserves turns near boundaries where support is one-sided.
+            mix = .95*np.clip((45-bandwidth)/20, 0., 1.)
+            for stencil, penalty in [([1,-2,1], (1-mix)*bandwidth**4),
+                                     ([-1,3,-3,1], mix*(1.38*bandwidth)**6)]:
+                count = n - len(stencil) + 1
+                for i, u in enumerate(stencil):
+                    for j, v in enumerate(stencil[i:]):
+                        ab[j, i:i+count] += penalty*u*v
             return solveh_banded(ab, rhs / scale, lower=True).clip(-1, 1)
 
         # The expanded regression gives initial estimates of w and d*w.
@@ -93,7 +96,7 @@
             if iteration == 3:
                 break
             # Project away the fitted subspace before measuring drift
-            # information. Low-information pauses carry little information.
+            # information. The spline bridges frames with weak responses.
             j = (h @ w).T[..., None]
             j -= design @ np.linalg.solve(gram, at @ j)
             j = j[..., 0]
@@ -102,7 +105,16 @@
             score = (information * residual[..., 0]).sum(1)
             reliable = (power < 25 * power.mean()) & (mask.sum(1) > 7)
             reliable[[0, -1]] = False
-            d = smooth(power * reliable, (power*d + score) * reliable)
+            rhs = (power*d + score) * reliable
+            power *= reliable
+            d = smooth(power, rhs)
+            # Estimate motion curvature at a coarser scale than the
+            # pilot spline. Allow longer pooling for slowly changing fits.
+            lag = min(120, n//4)
+            change = d[2*lag:] - 2*d[lag:-lag] + d[:-2*lag]
+            roughness = np.sqrt(np.mean(change**2))
+            span = np.clip(5.8 / (.022 + roughness), 25, 68)
+            d = smooth(power, rhs, span)
 
         w[:, [0, -1]] = 0
         return np.clip(w, -4., 4.).astype(np.float64), d.astype(np.float64)

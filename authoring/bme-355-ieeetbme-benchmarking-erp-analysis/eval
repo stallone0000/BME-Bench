@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+case "$1" in
+  oracle) script=/solution/solve.sh;;
+  *) script=/author/a-controls/$1/run.sh;;
+esac
+if [ "$2" = dev ]; then
+    cmd=/tests/test.sh
+else
+    cmd="mkdir -p /tmp/suite; cp /tests/* /tmp/suite; sed -i 's/run(355,Path/run($2,Path/' /tmp/suite/verify.py; sed -i 's|/tests/verify.py|/tmp/suite/verify.py|' /tmp/suite/test.sh; bash /tmp/suite/test.sh"
+fi
+"$a/run" "$script; $cmd; cat /logs/verifier/reward.txt; cat /sys/fs/cgroup/memory.peak"

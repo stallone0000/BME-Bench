@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+./check oracle "$1" -lock1
+./check oracle "$1" -lock2
+cmp oracle-"$1"-lock{1,2}/results.json

@@ -1,6 +1,6 @@
-"""Independent hidden physical simulator for endoscopic curved-needle forecasting.
+"""Hidden physical simulator for endoscopic curved-needle forecasting.
 
-Strictly derived from CONTRACT.md for blind independent verification.
+Includes force-driven wrist flexure, contact hysteresis and encoder sweeps.
 Generates weak-perspective endoscopic RGB crops, natural-spline annotations,
 24 frontoparallel calibration jig tracks (radius + contact displacement),
 3-bridge pre-drive indentation pulses with drift and impulsive errors, and
@@ -448,6 +448,64 @@ def _render_crops(
     return frames
 
 
+def wrist_panel(seed, regime, L):
+    """Separate excitation trials and a live torque-limited wrist.
+    Positions are relative to the locked carrier, in arc pixels and jig pixels.
+    """
+    rng = np.random.default_rng([seed, 871])
+    # Principal coupling of the two loaded faces of a backlash joint.
+    axes = np.linalg.qr(rng.normal(size=(3, 3)))[0]
+    mounts = np.linalg.qr(rng.normal(size=(3, 3)))[0]
+    cross = rng.uniform(-.65, .65, (2, 3))
+    face = np.stack([axes, axes * np.array([[-.8], [1.25], [-1.]])])
+    # Opposing torque and lateral moment arms. A lightly damped return.
+    inertia, spring, drive = {
+        "early_yield": (.52, .23, 2.45),
+        "late_drag": (.68, .17, 1.95),
+        "elastic_recoil": (.64, .37, 2.35),
+        "shear_retention": (.55, .13, 2.15),
+    }[regime]
+    drag = inertia + rng.uniform(-.055,.055,3)
+    stiffness = spring * rng.uniform(.82,1.18,3)
+    scale = drive * rng.uniform(.88,1.12,3)
+    # 24 dynamometer sweeps plus the free part of the drive.
+    n = 25
+    z = rng.uniform(-1,1,(L,n,4))
+    active = np.ones((L,n),bool)
+    active[:1+5*(L-1)//8,-1] = False
+    z[~active] = 0
+    for i in range(1,L):
+        z[i,:,:3] = .76*z[i,:,:3]+.40*z[i-1,:,:3]
+    # The first thrust after release takes up the clearance.
+    z[0,:24,3] = rng.choice([-1.,1.],24)*rng.uniform(.65,1,24)
+    z[1+5*(L-1)//8,-1,3] = rng.choice([-1.,1.])*rng.uniform(.65,1)
+    threshold = rng.uniform(.32,.53)
+    flank = np.zeros(n, dtype=int)
+    position = np.zeros((n,3))
+    velocity = position.copy()
+    truth = []
+    for raw, on in zip(z,active):
+        thrust = raw[:,3]
+        flank = np.where(abs(thrust)>threshold, thrust>0, flank).astype(int)
+        load = raw[:,:3] @ mounts
+        torque = load + cross[flank]*np.roll(load,1,1)*np.roll(load,2,1)
+        effort = np.einsum('ni,nij->nj', torque, face[flank])
+        velocity = drag*velocity - stiffness*position + scale*effort
+        velocity += rng.normal(0,.045,velocity.shape)
+        velocity[~on] = 0
+        position += velocity
+        truth.append(position.copy())
+    reference = rng.normal(0,.55,(L,n,1,4))
+    samples = np.concatenate([np.broadcast_to(reference,(L,n,5,4)),
+                              reference + np.broadcast_to(z[:,:,None],(L,n,5,4))],axis=2)
+    samples += rng.normal(0,.035,samples.shape)
+    samples += (rng.random(samples.shape)<.04)*rng.normal(0,1.8,samples.shape)
+    samples = samples.transpose(1,0,2,3).astype('f')
+    trace = np.array(truth).transpose(1,0,2)
+    encoder = trace[:-1] + rng.normal(0,.04,trace[:-1].shape)
+    return samples[:-1], encoder.astype('f'), samples[-1], trace[-1]
+
+
 def generate_movie(
     seed: int,
     regime: str,
@@ -457,7 +515,7 @@ def generate_movie(
     extreme_spikes: bool = False,
     force_radius: float | None = None,
     force_minor_ratio: float | None = None,
-) -> Tuple[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray], Dict[str, object]]:
+) -> Tuple[Tuple[np.ndarray, ...], Dict[str, object]]:
     """Generate one complete movie record plus hidden ground truth strictly per CONTRACT.md."""
     rng = np.random.default_rng(seed)
     prof = _OPTICAL_PROFILES[int(rng.integers(0, len(_OPTICAL_PROFILES)))]
@@ -495,7 +553,9 @@ def generate_movie(
 
     # Test drive mechanics
     theta_test = _apply_individual_timing(rng, tau, theta_panel[24], float(gain_hi), float(res_hi))
-    d_test = disp_panel[24]
+    sweeps, enc, live, flex = wrist_panel(seed, regime, L)
+    theta_test += flex[:,0]/R
+    d_test = disp_panel[24] + flex[:,1:]
 
     # Constant tissue translation (<= 2 px/frame) + single-cycle sinusoidal oscillation (<= 4 px)
     v_speed = float(rng.uniform(float(vel_lo), float(vel_hi)))
@@ -535,35 +595,21 @@ def generate_movie(
     tip_jig = d_test + R * np.stack([np.cos(theta_test), np.sin(theta_test)], axis=-1)
     true_xy = C + tip_jig @ A.T
 
-    # Guard operating limits on true trajectory (comfortably below 13 px step and 8 px/frame^2 accel)
-    v_true = np.diff(true_xy, axis=0)
-    a_true = np.diff(v_true, axis=0)
-    if np.linalg.norm(v_true, axis=-1).max() > 11.5 or np.linalg.norm(a_true, axis=-1).max() > 6.5:
-        v_tissue *= 0.5
-        C = C0[None, :] + t_frames[:, None] * v_tissue[None, :] + (osc_amp * np.sin(2.0 * math.pi * tau + osc_phase))[:, None] * osc_axis[None, :]
-        true_xy = C + tip_jig @ A.T
-
-    # Guarantee entire needle drive (tip + shank) stays within native image [0, IMG_W-1] x [0, IMG_H-1]
-    shift = np.zeros(2, dtype=np.float64)
-    min_xy = true_xy.min(axis=0)
-    max_xy = true_xy.max(axis=0)
-    if min_xy[0] < 36.0:
-        shift[0] = 36.0 - min_xy[0]
-    elif max_xy[0] > IMG_W - 37.0:
-        shift[0] = (IMG_W - 37.0) - max_xy[0]
-    if min_xy[1] < 36.0:
-        shift[1] = 36.0 - min_xy[1]
-    elif max_xy[1] > IMG_H - 37.0:
-        shift[1] = (IMG_H - 37.0) - max_xy[1]
-    if shift.any():
-        C = C + shift[None, :]
-        true_xy = true_xy + shift[None, :]
+    # Keep border views independent of the subsequent load.
+    # Inward drift and > 65 px clearance at the edge.
+    if use_edge:
+        axis = edge // 2
+        shift = 20. if edge % 2 == 0 else -20.
+        C[:,axis] += shift
+        true_xy[:,axis] += shift
+    assert ((true_xy >= 0) & (true_xy <= [1263,901])).all()
 
     xy, conf = _compute_annotations(true_xy, n_obs, spacing)
     rgb = _render_crops(xy, C[:n_obs], d_test[:n_obs], theta_test[:n_obs], A, R, v_tissue, prof, rng)
 
-    record = (rgb, xy, conf, bank, probe, displacements)
+    record = (rgb, xy, conf, bank, probe, displacements, sweeps, enc)
     meta = {
+        "live": live[n_obs:],
         "true_xy": true_xy.astype(np.float64),
         "p0": xy[-1].astype(np.float64),
         "n_obs": n_obs,
@@ -576,7 +622,7 @@ def generate_movie(
     return record, meta
 
 
-def build_scored_schedule(master_seed: int = 20261231) -> List[Dict[str, object]]:
+def build_scored_schedule(master_seed: int = 714592031) -> List[Dict[str, object]]:
     """Build deterministic schedule of 3072 movies (768 per regime, balanced cuts & spacings)."""
     rng = np.random.default_rng(master_seed)
     items: List[Dict[str, object]] = []
@@ -585,7 +631,7 @@ def build_scored_schedule(master_seed: int = 20261231) -> List[Dict[str, object]
         for spacing in (2, 3):
             for cut_kf in (3, 6):
                 for k in range(192):  # 192 * 4 = 768 per regime
-                    seed = int(314_000_000 + r_i * 10_000_000 + spacing * 1_000_000 + cut_kf * 100_000 + k * 7919 + 41)
+                    seed = int(master_seed * 4096 + idx)
                     items.append({
                         "idx": idx,
                         "seed": seed,

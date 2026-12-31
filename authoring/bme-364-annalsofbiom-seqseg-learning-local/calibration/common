@@ -1,0 +1,18 @@
+
+from scipy import ndimage as nd
+from runner import region
+
+
+def reconstruct(self, tree, patches, meta):
+    second = Segmentation(meta['shape'])
+    slices = []
+    for center,block in patches:
+        g,l,low = region(center,meta['shape'],meta['half'])
+        slices.append((g,l))
+        arr = block[1][l]
+        second.add_segmentation(arr,low,arr.shape[::-1])
+    a,b = [(v.assembly-.12)/.76 for v in (self,second)]
+    support = self.n_updates>0
+    a[~support] = b[~support] = 0
+    s,t = np.array(meta['blur'])[:,None]/meta['spacing'][::-1]
+    G = nd.gaussian_filter

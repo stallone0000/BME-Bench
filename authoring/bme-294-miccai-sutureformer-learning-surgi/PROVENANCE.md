@@ -19,3 +19,7 @@ The release has no patient recordings or trained checkpoint. This is a projected
 The local source license is reproduced in `r1/UPSTREAM-LICENSE` in the private authoring bundle. The earlier reference to a notice in the verifier describes an earlier package. The current anonymous task has no such file. Keep the attribution with any subsequent redistribution.
 
 The upstream evaluator in `sutureformer/trainers/evaluator.py` still owns the masked current state, guidance loop, nine-way soft direction and magnitude integration. The new optional context hook adds per-stroke indentation recordings and simultaneous marker tracks from independent repetitions. The compliant fixture and sensing model are synthetic additions. Neither these modalities nor the longitudinal lead/shortfall penalties are claims about the original dataset or paper.
+
+## Round 2 extension
+
+The pinned upstream commit, source ledger and Round 1 license copy still apply. Rechecked the three verbatim files against the local checkout. The evaluator retains the masked rollout and now interleaves observation of a single load packet with each soft action. The flexible wrist, backlash, independently excited dynamometer traces and action commitment protocol are benchmark extensions. The clinical motivation is loss of visual contact during a curved drive. This simulator uses no patient recordings and makes no claims about measured instrument dynamics.

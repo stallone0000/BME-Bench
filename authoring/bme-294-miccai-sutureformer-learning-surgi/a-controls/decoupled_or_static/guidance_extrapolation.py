@@ -40,6 +40,8 @@ def shaft(frames,aligned):
     for img,offset in zip(frames,aligned):
         r,g,b = img[:3]
         mask = ((b>.51)&(b-r>.036)&(g>.45)).astype('uint8')
+        if mask.sum() < 55:
+            mask = ((b>.36)&(b-r>.012)&(g>.31)).astype('uint8')
         n,label,stats,_ = cv2.connectedComponentsWithStats(mask)
         take = stats[:,4]>=14
         take[0] = False
@@ -50,6 +52,13 @@ def shaft(frames,aligned):
 def geometry(points,tips,radius,phase):
     cloud = np.concatenate(points).astype('f')
     for _ in range(3):
+        if len(cloud)<5:
+            # If metal is lost, initialize from pins and the jig clock.
+            design = np.column_stack([np.ones(len(tips)),unit(phase)])
+            initial = np.linalg.lstsq(design,tips,rcond=None)[0]
+            U,S,V = np.linalg.svd(initial[1:])
+            axes = (U*np.clip(S,.48*radius,radius))@V
+            return np.mean(tips-unit(phase)@axes,axis=0), axes
         (x,y),(d1,d2),a = cv2.fitEllipseDirect(cloud)
         a = np.deg2rad(a)
         axes = unit(np.array([a,a+np.pi/2]))

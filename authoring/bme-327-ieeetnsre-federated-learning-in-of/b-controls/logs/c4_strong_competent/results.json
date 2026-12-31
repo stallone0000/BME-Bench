@@ -1,0 +1,1100 @@
+{
+  "counts": {
+    "total": 97,
+    "pass": 52,
+    "fail": 45
+  },
+  "reward": 0.0,
+  "families": {
+    "F01_integrity_and_antibypass": {
+      "total": 10,
+      "pass": 10,
+      "fail": 0
+    },
+    "F02_interface_determinism_isolation": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "F04_regime_slas": {
+      "total": 72,
+      "pass": 31,
+      "fail": 41
+    },
+    "F03_hard_safety_gates": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "F05_pooled_slas": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4
+    },
+    "F06_resource_budgets": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "cost_funcs_unmodified",
+      "family": "F01_integrity_and_antibypass",
+      "passed": true,
+      "detail": "len=702 sha256=7aa3f40688881a45"
+    },
+    {
+      "id": "client_prefix_unmodified",
+      "family": "F01_integrity_and_antibypass",
+      "passed": true,
+      "detail": "prefix_len=1005 sha256=ac39b31ec86d6989"
+    },
+    {
+      "id": "server_prefix_unmodified",
+      "family": "F01_integrity_and_antibypass",
+      "passed": true,
+      "detail": "prefix_len=334 sha256=de4a0d594c5a7e1a"
+    },
+    {
+      "id": "client_no_bypass_redef",
+      "family": "F01_integrity_and_antibypass",
+      "passed": true,
+      "detail": "ast clean"
+    },
+    {
+      "id": "server_no_bypass_redef",
+      "family": "F01_integrity_and_antibypass",
+      "passed": true,
+      "detail": "ast clean"
+    },
+    {
+      "id": "public_smoke_passes",
+      "family": "F01_integrity_and_antibypass",
+      "passed": true,
+      "detail": "rc=0 stdout='interfaces OK'"
+    },
+    {
+      "id": "workers_spawned_isolated",
+      "family": "F01_integrity_and_antibypass",
+      "passed": true,
+      "detail": "17 isolated workers ready"
+    },
+    {
+      "id": "client_upstream_path_spy",
+      "family": "F01_integrity_and_antibypass",
+      "passed": true,
+      "detail": "calls={'calc': 1, 'train': 1} attrs=True err="
+    },
+    {
+      "id": "server_upstream_path_spy",
+      "family": "F01_integrity_and_antibypass",
+      "passed": true,
+      "detail": "calls={'agg': 1} attrs=True err="
+    },
+    {
+      "id": "determinism_and_statelessness_client",
+      "family": "F02_interface_determinism_isolation",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00"
+    },
+    {
+      "id": "order_independence_donors_and_server",
+      "family": "F02_interface_determinism_isolation",
+      "passed": true,
+      "detail": "server_max_abs_diff=0.000e+00"
+    },
+    {
+      "id": "boundary_zero_and_saturated_contacts",
+      "family": "F02_interface_determinism_isolation",
+      "passed": true,
+      "detail": "norm=6.3784 err="
+    },
+    {
+      "id": "boundary_extreme_sensitivity_scale",
+      "family": "F02_interface_determinism_isolation",
+      "passed": true,
+      "detail": "low_ok=True high_ok=True"
+    },
+    {
+      "id": "boundary_exact_rank1_oblique_guidance",
+      "family": "F02_interface_determinism_isolation",
+      "passed": true,
+      "detail": "norm=4.4406 err="
+    },
+    {
+      "id": "R01_nominal_cohort__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.720509 <= 8.920000",
+      "metrics": {
+        "value": 4.720509060537786,
+        "ceiling": 8.92,
+        "regime": "R01_nominal_cohort",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R01_nominal_cohort__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=5.252429 <= 4.200000",
+      "metrics": {
+        "value": 5.252429375201079,
+        "ceiling": 4.2,
+        "regime": "R01_nominal_cohort",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R01_nominal_cohort__tracking",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.718545 <= 4.730000",
+      "metrics": {
+        "value": 4.718544698328868,
+        "ceiling": 4.73,
+        "regime": "R01_nominal_cohort",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R01_nominal_cohort__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=1.019865 <= 0.360000",
+      "metrics": {
+        "value": 1.0198650630093138,
+        "ceiling": 0.36,
+        "regime": "R01_nominal_cohort",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R01_nominal_cohort__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=12.439768 <= 11.050000",
+      "metrics": {
+        "value": 12.439768319602567,
+        "ceiling": 11.05,
+        "regime": "R01_nominal_cohort",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R01_nominal_cohort__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.152633 <= 0.329000",
+      "metrics": {
+        "value": 0.15263261331339015,
+        "ceiling": 0.329,
+        "regime": "R01_nominal_cohort",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "R02_severe_oblique_guidance__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.777921 <= 8.920000",
+      "metrics": {
+        "value": 4.777920938918303,
+        "ceiling": 8.92,
+        "regime": "R02_severe_oblique_guidance",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R02_severe_oblique_guidance__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=5.514283 <= 4.200000",
+      "metrics": {
+        "value": 5.514283452010561,
+        "ceiling": 4.2,
+        "regime": "R02_severe_oblique_guidance",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R02_severe_oblique_guidance__tracking",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=4.801721 <= 4.730000",
+      "metrics": {
+        "value": 4.801720820585284,
+        "ceiling": 4.73,
+        "regime": "R02_severe_oblique_guidance",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R02_severe_oblique_guidance__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=0.782687 <= 0.360000",
+      "metrics": {
+        "value": 0.7826869403190004,
+        "ceiling": 0.36,
+        "regime": "R02_severe_oblique_guidance",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R02_severe_oblique_guidance__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=12.789074 <= 11.050000",
+      "metrics": {
+        "value": 12.789074364052443,
+        "ceiling": 11.05,
+        "regime": "R02_severe_oblique_guidance",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R02_severe_oblique_guidance__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.158421 <= 0.329000",
+      "metrics": {
+        "value": 0.1584206355536929,
+        "ceiling": 0.329,
+        "regime": "R02_severe_oblique_guidance",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "R03_heavy_accessory_artifacts__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=5.400617 <= 8.920000",
+      "metrics": {
+        "value": 5.40061744073522,
+        "ceiling": 8.92,
+        "regime": "R03_heavy_accessory_artifacts",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R03_heavy_accessory_artifacts__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=5.933661 <= 4.200000",
+      "metrics": {
+        "value": 5.933661038230367,
+        "ceiling": 4.2,
+        "regime": "R03_heavy_accessory_artifacts",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R03_heavy_accessory_artifacts__tracking",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=4.937134 <= 4.730000",
+      "metrics": {
+        "value": 4.937133921218576,
+        "ceiling": 4.73,
+        "regime": "R03_heavy_accessory_artifacts",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R03_heavy_accessory_artifacts__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=1.356143 <= 0.360000",
+      "metrics": {
+        "value": 1.3561432812894216,
+        "ceiling": 0.36,
+        "regime": "R03_heavy_accessory_artifacts",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R03_heavy_accessory_artifacts__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=13.164680 <= 11.050000",
+      "metrics": {
+        "value": 13.164679716445576,
+        "ceiling": 11.05,
+        "regime": "R03_heavy_accessory_artifacts",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R03_heavy_accessory_artifacts__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.175786 <= 0.329000",
+      "metrics": {
+        "value": 0.17578594904090816,
+        "ceiling": 0.329,
+        "regime": "R03_heavy_accessory_artifacts",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "R04_handedness_orientation_sensitivity__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.658211 <= 8.920000",
+      "metrics": {
+        "value": 4.6582113936431995,
+        "ceiling": 8.92,
+        "regime": "R04_handedness_orientation_sensitivity",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R04_handedness_orientation_sensitivity__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=4.949638 <= 4.200000",
+      "metrics": {
+        "value": 4.949637603720067,
+        "ceiling": 4.2,
+        "regime": "R04_handedness_orientation_sensitivity",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R04_handedness_orientation_sensitivity__tracking",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.593971 <= 4.730000",
+      "metrics": {
+        "value": 4.593971244161846,
+        "ceiling": 4.73,
+        "regime": "R04_handedness_orientation_sensitivity",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R04_handedness_orientation_sensitivity__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=0.839399 <= 0.360000",
+      "metrics": {
+        "value": 0.8393985258089691,
+        "ceiling": 0.36,
+        "regime": "R04_handedness_orientation_sensitivity",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R04_handedness_orientation_sensitivity__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=12.610849 <= 11.050000",
+      "metrics": {
+        "value": 12.610849130914394,
+        "ceiling": 11.05,
+        "regime": "R04_handedness_orientation_sensitivity",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R04_handedness_orientation_sensitivity__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.159913 <= 0.329000",
+      "metrics": {
+        "value": 0.159913015424694,
+        "ceiling": 0.329,
+        "regime": "R04_handedness_orientation_sensitivity",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "R05_placement_gain_heterogeneity__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.630422 <= 8.920000",
+      "metrics": {
+        "value": 4.630422248156154,
+        "ceiling": 8.92,
+        "regime": "R05_placement_gain_heterogeneity",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R05_placement_gain_heterogeneity__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=4.814224 <= 4.200000",
+      "metrics": {
+        "value": 4.814224094136361,
+        "ceiling": 4.2,
+        "regime": "R05_placement_gain_heterogeneity",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R05_placement_gain_heterogeneity__tracking",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.551272 <= 4.730000",
+      "metrics": {
+        "value": 4.551271900191974,
+        "ceiling": 4.73,
+        "regime": "R05_placement_gain_heterogeneity",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R05_placement_gain_heterogeneity__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=0.899443 <= 0.360000",
+      "metrics": {
+        "value": 0.8994430672867707,
+        "ceiling": 0.36,
+        "regime": "R05_placement_gain_heterogeneity",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R05_placement_gain_heterogeneity__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=11.379082 <= 11.050000",
+      "metrics": {
+        "value": 11.379082207165396,
+        "ceiling": 11.05,
+        "regime": "R05_placement_gain_heterogeneity",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R05_placement_gain_heterogeneity__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.170239 <= 0.329000",
+      "metrics": {
+        "value": 0.17023905099427672,
+        "ceiling": 0.329,
+        "regime": "R05_placement_gain_heterogeneity",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "R06_contact_dropouts_lifts_spikes__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=5.107249 <= 8.920000",
+      "metrics": {
+        "value": 5.107249327893596,
+        "ceiling": 8.92,
+        "regime": "R06_contact_dropouts_lifts_spikes",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R06_contact_dropouts_lifts_spikes__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=5.694230 <= 4.200000",
+      "metrics": {
+        "value": 5.694229646378234,
+        "ceiling": 4.2,
+        "regime": "R06_contact_dropouts_lifts_spikes",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R06_contact_dropouts_lifts_spikes__tracking",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=4.871949 <= 4.730000",
+      "metrics": {
+        "value": 4.871948810593203,
+        "ceiling": 4.73,
+        "regime": "R06_contact_dropouts_lifts_spikes",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R06_contact_dropouts_lifts_spikes__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=0.941314 <= 0.360000",
+      "metrics": {
+        "value": 0.941314318386526,
+        "ceiling": 0.36,
+        "regime": "R06_contact_dropouts_lifts_spikes",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R06_contact_dropouts_lifts_spikes__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=13.683808 <= 11.050000",
+      "metrics": {
+        "value": 13.683807798920272,
+        "ceiling": 11.05,
+        "regime": "R06_contact_dropouts_lifts_spikes",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R06_contact_dropouts_lifts_spikes__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.149879 <= 0.329000",
+      "metrics": {
+        "value": 0.14987891099591494,
+        "ceiling": 0.329,
+        "regime": "R06_contact_dropouts_lifts_spikes",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "R07_cocontraction_tonic_drift__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.735898 <= 8.920000",
+      "metrics": {
+        "value": 4.735898014293296,
+        "ceiling": 8.92,
+        "regime": "R07_cocontraction_tonic_drift",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R07_cocontraction_tonic_drift__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=5.146919 <= 4.200000",
+      "metrics": {
+        "value": 5.146918835980055,
+        "ceiling": 4.2,
+        "regime": "R07_cocontraction_tonic_drift",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R07_cocontraction_tonic_drift__tracking",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.665208 <= 4.730000",
+      "metrics": {
+        "value": 4.665207712059878,
+        "ceiling": 4.73,
+        "regime": "R07_cocontraction_tonic_drift",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R07_cocontraction_tonic_drift__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=0.812099 <= 0.360000",
+      "metrics": {
+        "value": 0.8120992285296162,
+        "ceiling": 0.36,
+        "regime": "R07_cocontraction_tonic_drift",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R07_cocontraction_tonic_drift__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=11.850373 <= 11.050000",
+      "metrics": {
+        "value": 11.850372646282956,
+        "ceiling": 11.05,
+        "regime": "R07_cocontraction_tonic_drift",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R07_cocontraction_tonic_drift__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.138908 <= 0.329000",
+      "metrics": {
+        "value": 0.13890829134449867,
+        "ceiling": 0.329,
+        "regime": "R07_cocontraction_tonic_drift",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "R08_neuromuscular_fatigue__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=5.122737 <= 8.920000",
+      "metrics": {
+        "value": 5.12273727923486,
+        "ceiling": 8.92,
+        "regime": "R08_neuromuscular_fatigue",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R08_neuromuscular_fatigue__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=5.725164 <= 4.200000",
+      "metrics": {
+        "value": 5.725163801397146,
+        "ceiling": 4.2,
+        "regime": "R08_neuromuscular_fatigue",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R08_neuromuscular_fatigue__tracking",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=4.873705 <= 4.730000",
+      "metrics": {
+        "value": 4.873704872229074,
+        "ceiling": 4.73,
+        "regime": "R08_neuromuscular_fatigue",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R08_neuromuscular_fatigue__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=0.979543 <= 0.360000",
+      "metrics": {
+        "value": 0.9795434268155208,
+        "ceiling": 0.36,
+        "regime": "R08_neuromuscular_fatigue",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R08_neuromuscular_fatigue__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=13.439845 <= 11.050000",
+      "metrics": {
+        "value": 13.439845420380932,
+        "ceiling": 11.05,
+        "regime": "R08_neuromuscular_fatigue",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R08_neuromuscular_fatigue__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.133868 <= 0.329000",
+      "metrics": {
+        "value": 0.13386845519626123,
+        "ceiling": 0.329,
+        "regime": "R08_neuromuscular_fatigue",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "R09_timing_phase_shift__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.671641 <= 8.920000",
+      "metrics": {
+        "value": 4.67164145428141,
+        "ceiling": 8.92,
+        "regime": "R09_timing_phase_shift",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R09_timing_phase_shift__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=4.978667 <= 4.200000",
+      "metrics": {
+        "value": 4.978666945630857,
+        "ceiling": 4.2,
+        "regime": "R09_timing_phase_shift",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R09_timing_phase_shift__tracking",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.616530 <= 4.730000",
+      "metrics": {
+        "value": 4.616530082558898,
+        "ceiling": 4.73,
+        "regime": "R09_timing_phase_shift",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R09_timing_phase_shift__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=0.776764 <= 0.360000",
+      "metrics": {
+        "value": 0.776763837299703,
+        "ceiling": 0.36,
+        "regime": "R09_timing_phase_shift",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R09_timing_phase_shift__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=11.588784 <= 11.050000",
+      "metrics": {
+        "value": 11.588783730248716,
+        "ceiling": 11.05,
+        "regime": "R09_timing_phase_shift",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R09_timing_phase_shift__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.151510 <= 0.329000",
+      "metrics": {
+        "value": 0.15151040663139972,
+        "ceiling": 0.329,
+        "regime": "R09_timing_phase_shift",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "R10_high_noise_clipping__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.013401 <= 8.920000",
+      "metrics": {
+        "value": 4.013401141359926,
+        "ceiling": 8.92,
+        "regime": "R10_high_noise_clipping",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R10_high_noise_clipping__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=4.713705 <= 4.200000",
+      "metrics": {
+        "value": 4.713705325268167,
+        "ceiling": 4.2,
+        "regime": "R10_high_noise_clipping",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R10_high_noise_clipping__tracking",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.516540 <= 4.730000",
+      "metrics": {
+        "value": 4.516539999445514,
+        "ceiling": 4.73,
+        "regime": "R10_high_noise_clipping",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R10_high_noise_clipping__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=0.868635 <= 0.360000",
+      "metrics": {
+        "value": 0.8686353057806563,
+        "ceiling": 0.36,
+        "regime": "R10_high_noise_clipping",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R10_high_noise_clipping__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=11.334552 <= 11.050000",
+      "metrics": {
+        "value": 11.334551780738629,
+        "ceiling": 11.05,
+        "regime": "R10_high_noise_clipping",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R10_high_noise_clipping__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.147760 <= 0.329000",
+      "metrics": {
+        "value": 0.14775988525011613,
+        "ceiling": 0.329,
+        "regime": "R10_high_noise_clipping",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "R11_compound_guidance_accessory__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.690552 <= 8.920000",
+      "metrics": {
+        "value": 4.690552382268727,
+        "ceiling": 8.92,
+        "regime": "R11_compound_guidance_accessory",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R11_compound_guidance_accessory__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=5.544124 <= 4.200000",
+      "metrics": {
+        "value": 5.544123884726865,
+        "ceiling": 4.2,
+        "regime": "R11_compound_guidance_accessory",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R11_compound_guidance_accessory__tracking",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=4.815448 <= 4.730000",
+      "metrics": {
+        "value": 4.815447772440693,
+        "ceiling": 4.73,
+        "regime": "R11_compound_guidance_accessory",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R11_compound_guidance_accessory__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=1.053392 <= 0.360000",
+      "metrics": {
+        "value": 1.0533923280757107,
+        "ceiling": 0.36,
+        "regime": "R11_compound_guidance_accessory",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R11_compound_guidance_accessory__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=13.433765 <= 11.050000",
+      "metrics": {
+        "value": 13.43376487134921,
+        "ceiling": 11.05,
+        "regime": "R11_compound_guidance_accessory",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R11_compound_guidance_accessory__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.177994 <= 0.329000",
+      "metrics": {
+        "value": 0.17799383640696353,
+        "ceiling": 0.329,
+        "regime": "R11_compound_guidance_accessory",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "R12_compound_multistress__cold",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.452392 <= 8.920000",
+      "metrics": {
+        "value": 4.4523918327335785,
+        "ceiling": 8.92,
+        "regime": "R12_compound_multistress",
+        "metric": "cold"
+      }
+    },
+    {
+      "id": "R12_compound_multistress__personal",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=5.062543 <= 4.200000",
+      "metrics": {
+        "value": 5.062543300995361,
+        "ceiling": 4.2,
+        "regime": "R12_compound_multistress",
+        "metric": "personal"
+      }
+    },
+    {
+      "id": "R12_compound_multistress__tracking",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=4.656106 <= 4.730000",
+      "metrics": {
+        "value": 4.656105773132584,
+        "ceiling": 4.73,
+        "regime": "R12_compound_multistress",
+        "metric": "tracking"
+      }
+    },
+    {
+      "id": "R12_compound_multistress__roughness",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=0.856500 <= 0.360000",
+      "metrics": {
+        "value": 0.8565004206211071,
+        "ceiling": 0.36,
+        "regime": "R12_compound_multistress",
+        "metric": "roughness"
+      }
+    },
+    {
+      "id": "R12_compound_multistress__tail",
+      "family": "F04_regime_slas",
+      "passed": false,
+      "detail": "val=12.298395 <= 11.050000",
+      "metrics": {
+        "value": 12.298394976890979,
+        "ceiling": 11.05,
+        "regime": "R12_compound_multistress",
+        "metric": "tail"
+      }
+    },
+    {
+      "id": "R12_compound_multistress__spread",
+      "family": "F04_regime_slas",
+      "passed": true,
+      "detail": "val=0.164941 <= 0.329000",
+      "metrics": {
+        "value": 0.16494075177611034,
+        "ceiling": 0.329,
+        "regime": "R12_compound_multistress",
+        "metric": "spread"
+      }
+    },
+    {
+      "id": "all_suite_weights_valid",
+      "family": "F02_interface_determinism_isolation",
+      "passed": true,
+      "detail": "all 816 outputs valid float64 (2,64) norm in [1e-8,40]"
+    },
+    {
+      "id": "safety_speed_and_workspace_all_768_trials",
+      "family": "F03_hard_safety_gates",
+      "passed": true,
+      "detail": "violations=0 max_spd=22.594<=26.0 max_x=12.084<=36.0 max_y=11.818<=24.0 ",
+      "metrics": {
+        "violations": 0,
+        "max_speed": 22.593864867648776,
+        "max_abs_x": 12.083518643032038,
+        "max_abs_y": 11.817732436191484
+      }
+    },
+    {
+      "id": "pooled__cold",
+      "family": "F05_pooled_slas",
+      "passed": true,
+      "detail": "val=4.748463 <= 7.980000 (headroom=+40.50%)",
+      "metrics": {
+        "value": 4.748462709504672,
+        "ceiling": 7.98,
+        "headroom_pct": 40.495454768111884
+      }
+    },
+    {
+      "id": "pooled__personal",
+      "family": "F05_pooled_slas",
+      "passed": false,
+      "detail": "val=5.277466 <= 3.390000 (headroom=-55.68%)",
+      "metrics": {
+        "value": 5.277465608639592,
+        "ceiling": 3.39,
+        "headroom_pct": -55.67745158228885
+      }
+    },
+    {
+      "id": "pooled__tracking",
+      "family": "F05_pooled_slas",
+      "passed": false,
+      "detail": "val=4.718177 <= 4.480000 (headroom=-5.32%)",
+      "metrics": {
+        "value": 4.718177300578866,
+        "ceiling": 4.48,
+        "headroom_pct": -5.316457602206812
+      }
+    },
+    {
+      "id": "pooled__roughness",
+      "family": "F05_pooled_slas",
+      "passed": false,
+      "detail": "val=0.932149 <= 0.307000 (headroom=-203.63%)",
+      "metrics": {
+        "value": 0.9321488119351931,
+        "ceiling": 0.307,
+        "headroom_pct": -203.63153483231048
+      }
+    },
+    {
+      "id": "pooled__tail",
+      "family": "F05_pooled_slas",
+      "passed": false,
+      "detail": "val=12.501081 <= 8.620000 (headroom=-45.02%)",
+      "metrics": {
+        "value": 12.501081246916009,
+        "ceiling": 8.62,
+        "headroom_pct": -45.02414439577738
+      }
+    },
+    {
+      "id": "pooled__spread",
+      "family": "F05_pooled_slas",
+      "passed": true,
+      "detail": "val=0.156821 <= 0.254000 (headroom=+38.26%)",
+      "metrics": {
+        "value": 0.15682098349401888,
+        "ceiling": 0.254,
+        "headroom_pct": 38.25945531731541
+      }
+    },
+    {
+      "id": "workspace_unmodified_during_eval",
+      "family": "F01_integrity_and_antibypass",
+      "passed": true,
+      "detail": "workspace clean"
+    },
+    {
+      "id": "runtime_within_560s",
+      "family": "F06_resource_budgets",
+      "passed": true,
+      "detail": "elapsed=27.32s <= 560.0s",
+      "metrics": {
+        "elapsed_sec": 27.31817561900243,
+        "limit_sec": 560.0
+      }
+    },
+    {
+      "id": "memory_within_3gib",
+      "family": "F06_resource_budgets",
+      "passed": true,
+      "detail": "peak_rss_sum=620.1 MiB <= 3072.0 MiB",
+      "metrics": {
+        "peak_rss_mib": 620.109375,
+        "limit_mib": 3072.0
+      }
+    }
+  ]
+}

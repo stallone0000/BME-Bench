@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+dst=results/repair/$2
+mkdir -p "$dst"
+repair/docker bash -ec '
+cp -r /frozen /tests
+if [[ "$1" == oracle ]]; then bash /solution/solve.sh; else bash "/controls/$1/solve.sh"; fi
+python3 smoke.py
+if [[ "$3" == stress ]]; then
+  cat /tools/stress.py >> /tests/generator.py
+elif [[ "$3" == frozen ]]; then
+  cp /tools/original_verifier.py /tests/run_verifier.py
+elif [[ "$3" == fresh ]]; then
+  cat /tools/reseed.py >> /tests/generator.py
+fi
+start=$(date +%s.%N)
+bash /tests/test.sh
+python3 -c "import time;print(time.time()-$start)" > /results/$2/wall.txt
+cat /sys/fs/cgroup/memory.peak > /results/$2/cgroup.txt 2>/dev/null || true
+cp /logs/verifier/* /results/$2/
+cat /logs/verifier/reward.txt' bash "$1" "$2" "${3:-dev}" > "$dst/stdout" 2>&1
+cat "$dst/wall.txt" "$dst/reward.txt"

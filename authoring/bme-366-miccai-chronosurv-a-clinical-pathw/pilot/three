@@ -1,0 +1,25 @@
+    @staticmethod
+    def _unmix(x, y, q):
+        """Separate coexisting encoders by paired multivariate residuals."""
+        import numpy as np
+
+        design = np.column_stack([x, np.ones(len(x))])
+        group = np.digitize(q, np.quantile(q, [1/3, 2/3]))
+        for _ in range(40):
+            maps, loss = [], []
+            for c in range(3):
+                pick = group == c
+                fit = np.linalg.lstsq(design[pick], y[pick], rcond=None)[0]
+                inv = np.linalg.pinv(fit[:4])
+                residual = y - design @ fit
+                if _ >= 6 and np.linalg.cond(fit[:4]) < 4:
+                    residual = residual @ inv
+                loss.append((residual**2).sum(1))
+                maps.append((inv, fit[4]))
+            updated = np.argmin(loss, axis=0)
+            if np.bincount(updated, minlength=3).min() < 5 or (
+                    _ >= 6 and np.array_equal(group, updated)):
+                break
+            group = updated
+        return maps, group
+

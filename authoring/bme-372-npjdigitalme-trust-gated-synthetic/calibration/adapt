@@ -1,0 +1,8 @@
+            # Test for a focal source even when ringing is confined to a motor band.
+            precision = np.linalg.inv(mix)
+            norm = precision.diagonal(axis1=1,axis2=2)
+            dev = (precision@Y)/np.sqrt(128*norm[...,None])
+            power = (abs(dev)**2).mean(-1)
+            peak = power.argmax(1)
+            flagged = power[a,peak] > 3.65
+            mix[a,peak,peak] += flagged*power[a,peak]/norm[a,peak]

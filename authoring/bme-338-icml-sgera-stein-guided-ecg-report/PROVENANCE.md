@@ -1,0 +1,20 @@
+# Private source record
+
+Jian Chen, Yipeng Du, Wenhao Yuan, Shuai Wang, Jinfeng Xu, Zewei Liu, Running Zhao and Edith C. H. Ngai. “SGERA: Stein-Guided ECG-Report Alignment for ECG Representation Learning.” Proceedings of the 43rd International Conference on Machine Learning (ICML), PMLR 306, Seoul, 2026. No DOI in seed. [Paper](https://raw.githubusercontent.com/mlresearch/v306/main/assets/chen26y/chen26y.pdf). [Official repository](https://github.com/cccccj-03/sgera), HEAD verified at 1ebefd2c1e9dbbd57a879ba8d9b30ee30868aa79. Local paper and repository are symlinks. No license file found at the pinned revision. Check redistribution rights before external publication.
+
+| Paper | Upstream | Benchmark interpretation |
+|---|---|---|
+| §3.1 (1–2), Fig 1, App A | utils/utils_builder.py ext_ecg_emb, get_text_emb, forward and utils/utils_loss.py clip_loss | Replace large neural encoders with task-specific joint projections into interpretable morphology coordinates. Recover corrupted pairings. |
+| §3.2 (3–4,6,12), App A.4 (19–26) | utils/utils_builder.py SteinKernel.update_bandwidth and rbf_kernel, utils/utils_loss.py clip_loss | Directly reuse adaptive clamped median bandwidth and chunked negative distances, symmetric cross entropy on true pairs. Temperature and embedding coordinates specialized to the task. |
+| §3.2 (5,7–8) | utils/utils_loss.py compute_kl_loss, utils/utils_builder.py reparameterize, stein_matrix | No KL training or random latent draws. Use deterministic normalized features and a fixed reference score in place of learned score networks. |
+| §3.2 (9–11) | utils/utils_builder.py SteinKernel.score_kernel, stein_alignment_loss, stein_loss | Execute repository arithmetic for all three matrices and diagonal-masked squared cosines. The implementation uses a single directional derivative term and a signed trace term, not a literal expansion of printed (9). |
+| §3.3 (13–16), App B, E.2 | utils/utils_builder.py etm_loss, utils/utils_trainer.py train_w_TextEmb | Morphologically similar negatives within each acquisition pool stress both directions. Evaluate all distractors instead of sampling or training attention. |
+| §4.1–4.4, App C–H | pretrain/config.yaml, utils/utils_dataset.py, utils/zeroshot_val.py, finetune/main_single.py | Based on retrieval and distribution shift, with explicit fine-detail evaluation as motivated by H. Not reproducing reported AUROCs, linear probes or clinical claims. |
+
+The study uses 760,618 paired recordings after preprocessing, 500 Hz for 10 s, 20 epochs on four GPUs and a pretrained Med-CPT encoder. Those are unnecessary for the standalone dual alignment objective (also transplanted in Appendix F). The offline test uses beat panels and extracted report fields under instrument and reporting shifts. There is no treatment controller or clinical safety threshold in the paper. The task's admissible ranges and mismatch limits are engineering checks on artificial data.
+
+## Extraction audit
+
+The public builder prefix derives from utils/utils_builder.py lines 23–105, 308–320 and 337–349. Imports, model construction and names were reduced, comments were removed and the public evaluation wrapper was added. Public PairKernel corresponds to SteinKernel, Alignment.compare to stein_alignment_loss, and Alignment.distribution to stein_loss. Neither the public builder nor the hidden generator loads an encoder. The reference explicitly backpropagates through both reused kernel paths. The normalized shape vectors have a homogeneous coordinate to retain magnitude information. The cross entropy uses raw standardized morphology rather than unit-normalized retrieval vectors. The three pairs of projected and clean modalities add a clean anchor to prevent collapse. These are task adaptations.
+
+The paper's impact statement discusses concealed patient information. This benchmark contains no patient records or published split rows. The phantom and its engineering budgets are local task definitions, not a clinical device specification.

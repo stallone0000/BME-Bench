@@ -1,0 +1,28 @@
+#!/bin/bash
+set -eu
+# Install a functional command-line GLM in isolation without extending either module.
+cat >/workspace/standalone.py <<'PY'
+import sys
+import numpy as np
+from scipy.stats import gamma
+d = np.load(sys.argv[1])
+r,t,v = d["bold"].shape
+s = d["event"].max()+1
+lags = np.arange(30)
+h = gamma.pdf(lags,6)-gamma.pdf(lags,16)/6
+h /= h.max()
+X,Y = [],[]
+for y,on,ids in zip(d["bold"],d["onset"],d["event"]):
+    lag=np.arange(t)[:,None]-on
+    design=h[lag.clip(0,29)]*((lag>=0)&(lag<30))
+    x=np.linspace(-1,1,t)
+    p=np.vander(x,3)
+    Q=np.eye(t)-p@np.linalg.pinv(p)
+    X.append(Q@design[:,np.argsort(ids)[-s:]])
+    Y.append(Q@(y-design[:,ids<0]@d["anchor"][-ids[ids<0]-1]))
+X=np.vstack(X)
+np.savez(sys.argv[2],response=np.tile(h,(r,d['parcel'].max()+1,1)),
+         beta=np.linalg.solve(X.T@X+.25*np.eye(s),X.T@np.vstack(Y)))
+PY
+python3 -c 'import smoke,numpy as np; np.savez("/tmp/s.npz",**smoke.sample())'
+python3 standalone.py /tmp/s.npz /tmp/out.npz

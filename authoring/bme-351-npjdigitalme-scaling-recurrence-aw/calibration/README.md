@@ -1,0 +1,1 @@
+Pre-freeze diagnostics only. The early probes used dummy nonbinding limits to collect raw numbers, so their reward fields are not benchmark scores. Calibration logs predate the final threshold freeze. Only the logs beside A-REPORT.md cover the final task.

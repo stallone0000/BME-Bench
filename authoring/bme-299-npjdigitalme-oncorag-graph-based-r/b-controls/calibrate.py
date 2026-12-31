@@ -129,6 +129,11 @@ def eval_solver(name: str, fn, cases_by_regime):
         p_ok = "OK" if pooled[k] <= LIMITS_POOLED[k] else "FAIL"
         w_ok = "OK" if worst[k] <= LIMITS_WORST[k] else "FAIL"
         print(f"{k:<15} {pooled[k]:9.5f} {LIMITS_POOLED[k]:9.5f} {hp:6.1f}% {p_ok:<4} | {worst[k]:9.5f} {LIMITS_WORST[k]:9.5f} {hw:6.1f}% {w_ok:<4} {worst_reg[k]}")
+    if "Probe" in name:
+        print("  Per-regime breakdown (Probe):")
+        print(f"  {'Regime':<34} {'Brier':>7} {'FMiss':>7} {'NMiss':>7} {'FAttr':>7} {'Insuf':>7}")
+        for r_name, m in reg_metrics.items():
+            print(f"  {r_name:<34} {m['link_brier']:7.4f} {m['finding_miss']:7.4f} {m['neg_miss']:7.4f} {m['false_attr']:7.4f} {m['insuff_rel']:7.4f}")
 
 
 if __name__ == "__main__":

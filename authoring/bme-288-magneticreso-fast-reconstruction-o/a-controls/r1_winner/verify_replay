@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+root=$PWD
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+cp ../../../../easy-pool/bme-288-magneticreso-fast-reconstruction-o__round-1/environment/{datasets,grogify}.py "$scratch"
+cd "$scratch"
+bash -e "$root/replay.sh"
+for f in datasets.py grogify.py; do cmp "$f" "$root/$f"; sha256sum "$f"; done

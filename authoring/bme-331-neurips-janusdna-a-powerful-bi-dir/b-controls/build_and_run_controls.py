@@ -97,16 +97,24 @@ ctrl3_code = PREFIX + """        cal_panel, cal_signal, cal_flags, cal_states = 
     encoding="utf-8",
 )
 
-# 5. Strong competent baseline #2: Full 120-state HMM + exact deconv + outlier mix + flags, diagonal cov + uniform off-diag successors -> FAIL 0.0
-(CTRL_DIR / "ctrl5_strong_diag_uniform_hmm.py").write_text(
+# 5. Strong competent baseline #2: Full 120-state HMM + exact deconv + outlier mix + flags + full cov, uniform off-diag successors -> FAIL 0.0
+(CTRL_DIR / "ctrl5_strong_uniform_succ_hmm.py").write_text(
     make_hmm_model(
-        "use_outlier_mix=True, use_full_cov=False, use_flags=True, use_joint_trans=False, use_preferred_succ=False, deconvolve=True"
+        "use_outlier_mix=True, use_full_cov=True, use_flags=True, use_joint_trans=False, use_preferred_succ=False, deconvolve=True"
     ),
     encoding="utf-8",
 )
 
-# 6. Strong competent baseline #3: Full blind HMM + read-wide z-score normalization leak -> FAIL 0.0 (causality caught!)
-(CTRL_DIR / "ctrl6_strong_norm_leak.py").write_text(
+# 6. Strong competent baseline #3: Full 120-state HMM + exact deconv + outlier mix + full cov + joint/preferred trans, ignoring flags -> FAIL 0.0
+(CTRL_DIR / "ctrl6_strong_no_flags_hmm.py").write_text(
+    make_hmm_model(
+        "use_outlier_mix=True, use_full_cov=True, use_flags=False, use_joint_trans=True, use_preferred_succ=True, deconvolve=True"
+    ),
+    encoding="utf-8",
+)
+
+# 7. Strong competent baseline #4: Full blind HMM + read-wide z-score normalization leak -> FAIL 0.0 (causality caught!)
+(CTRL_DIR / "ctrl7_strong_norm_leak.py").write_text(
     make_hmm_model(
         "use_outlier_mix=True, use_full_cov=True, use_flags=True, use_joint_trans=True, use_preferred_succ=True, deconvolve=True",
         extra_pre="signal = signal - 1e-3 * np.nan_to_num(np.nanmean(signal, axis=1, keepdims=True), nan=0.0)",
@@ -120,8 +128,9 @@ CONTROLS = [
     ("ctrl2_standalone_bypass", 0.0),
     ("ctrl3_decoupled_naive", 0.0),
     ("ctrl4_strong_gaussian_hmm", 0.0),
-    ("ctrl5_strong_diag_uniform_hmm", 0.0),
-    ("ctrl6_strong_norm_leak", 0.0),
+    ("ctrl5_strong_uniform_succ_hmm", 0.0),
+    ("ctrl6_strong_no_flags_hmm", 0.0),
+    ("ctrl7_strong_norm_leak", 0.0),
 ]
 
 out_dir = CTRL_DIR / "control_logs"

@@ -378,8 +378,8 @@ def reconcile_blind_probe(case: dict):
                     continue
                 q_ij = Q[b, i, j]
                 # Selective withholding thresholds balancing miss vs false attribution & insufficient release
-                p_min = 0.80 if c in ("POS", "VUS") else 0.83
-                q_min = 0.56 if c in ("POS", "VUS") else 0.62
+                p_min = 0.78 if c in ("POS", "VUS") else 0.80
+                q_min = 0.54 if c in ("POS", "VUS") else 0.58
                 if p_si >= p_min and q_ij >= q_min:
                     Y[b, s, j] = int(prim_id[b, i, j])
 

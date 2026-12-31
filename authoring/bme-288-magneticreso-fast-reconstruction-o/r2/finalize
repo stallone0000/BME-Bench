@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+python3 freeze.py oracle_pilot oracle_cal oracle_cal2 oracle_cal3 >freeze.log
+../run build >build.log 2>&1
+(cd ../../../tasks/bme-288-magneticreso-fast-reconstruction-o && sha256sum environment/* instruction.md solution/* task.toml tests/*) >prevalidation.sha256
+python3 -c 'import secrets;print(secrets.randbelow(10**8)+300000000)' >heldout
+cat heldout
+./check oracle_fresh "$(cat heldout)"
+python3 validate.py oracle_fresh

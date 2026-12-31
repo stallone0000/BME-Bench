@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$PWD
+id=$(basename "$PWD")
+t=$(realpath "../../tasks/$id")
+mode=${1:-oracle}
+case $mode in
+  oracle) sol=$t/solution ;;
+  *) sol=$a/a-controls/$mode ;;
+esac
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory 2850m --network none -v "$t/tests:/tests:ro" -v "$sol:/solution:ro" bmebench-a-$id:dev bash -c '
+  bash /solution/solve.sh || exit 2
+  python3 -IB /tests/grade.py "$1"
+  cat /sys/fs/cgroup/memory.peak
+' _ "${2:-218451}"

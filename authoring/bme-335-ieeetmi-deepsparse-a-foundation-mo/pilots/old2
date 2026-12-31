@@ -1,0 +1,12 @@
+    def reconstruct(self, scan, views, response, state):
+        from encoder import register, optimize
+        import numpy as np
+        from scipy.ndimage import gaussian_filter
+        mask,A,S,y,x = state
+        S,y = register(scan,views,True)
+        envelope = response.ravel()[mask]
+        support = .001 + np.minimum(envelope*.022,.0028)
+        weights = .22+1.7/(1+(x/support)**2)
+        state = [mask,A,S,y,x]
+        volume, _ = optimize(scan,state,90,.00115,0,weights,blur=.59,cap=.018)
+        return volume

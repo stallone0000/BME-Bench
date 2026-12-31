@@ -1,0 +1,5 @@
+A hip-assist device starts every fitting with a frozen population controller. Its current trainer never personalizes the assistance. Users move between level walking, stairs, slopes and irregular ground. A change in hip motion may be voluntary, and an apparent increase in muscle activity may be an electrode fault. Excess assistance, especially with delayed actuation, can make balance worse.
+
+Implement online personalization in `/workspace/trainer.cpp`. You may add private state in `trainer.hpp`. Each decision commits the adaptive part of the bilateral policy for an entire upcoming stride. Only the completed stride and the new gait preview are available. The simulator executes the policy and generates fresh sensor feedback from its physical effects.
+
+Read `/workspace/CONTRACT.md` for the interface, units, safety envelope and all acceptance limits. Run `make smoke` to check the build and update format. The smoke check does not estimate performance. Leave the solution as source in the workspace. This is an offline simulation exercise only.

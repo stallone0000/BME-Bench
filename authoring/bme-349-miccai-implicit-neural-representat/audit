@@ -1,0 +1,30 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=${PWD##*/}
+t=$(realpath ../../tasks/"$id")
+cd "$t"
+if rg -ini --hidden 'shiqilong|hongyisen|zhousongtang|stallone|spark-7873|labdata|/data/shared|tuna|tsinghua|hf-mirror|aliyun|arxiv|biorxiv|github|gitlab|10\.48550|doi\.org|2509\.09004|miccai|stacom|intramyocardial|andrew|\bchoi\b|petersen|nazir|\bking\b|\byoung\b|\bbell\b|displacement[-_]inr|biobank|implicit neural representations|https?://' .; then exit 1; fi
+test -z "$(find . -type l)"
+test -x tests/test.sh
+test -x solution/solve.sh
+python3 - <<'PY'
+import ast,tomllib
+from pathlib import Path
+for p in Path('.').rglob('*.py'):
+    ast.parse(p.read_text())
+assert tomllib.loads(Path('task.toml').read_text())['environment']['gpus']==0
+PY
+for f in tests/test.sh solution/solve.sh; do bash -n "$f"; done
+{
+echo '# Public handoff'
+echo
+echo 'All public bytes checked for provenance and internal identifiers. No author, paper, venue, repository, link, machine, account, shared path, mirror or group disclosures were found. The tree contains no symlinks or packed archives. The image exposes one interface smoke case. Tests and solution remain outside its build context.'
+echo
+echo 'SHA-256 relative to the task root'
+echo
+echo '\x60\x60\x60' | sed 's/\\x60/`/g'
+find environment -type f | LC_ALL=C sort | xargs sha256sum
+sha256sum instruction.md task.toml
+echo '\x60\x60\x60' | sed 's/\\x60/`/g'
+} > ../../authoring/"$id"/PUBLIC-HANDOFF.md

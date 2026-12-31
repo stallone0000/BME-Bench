@@ -1,7 +1,7 @@
 import numpy as np
-from scipy.spatial.transform import Rotation
 from scipy.spatial.distance import cdist
-from typing import Tuple, Optional, Dict
+
+
 def compute_shape_distance_fast(curve1: np.ndarray, curve2: np.ndarray,
                             metric: str = 'average') -> float:
     """
@@ -17,13 +17,6 @@ def compute_shape_distance_fast(curve1: np.ndarray, curve2: np.ndarray,
     Returns:
         distance: Average shape distance
     """
-    # FAST PATH: For same-sized curves, use direct point-to-point distance
-    # if len(curve1) == len(curve2):
-    #     # Direct point-to-point distance (much faster for equal-sized curves)
-    #     return float(np.mean(np.linalg.norm(curve1 - curve2, axis=1)))
-
-    # GENERAL CASE: Different sized curves
-    # Use squared distances for efficiency, only sqrt at the end
 
     if len(curve1) * len(curve2) > 150:  # Use cdist for larger problems
         # Compute pairwise distances using optimized cdist

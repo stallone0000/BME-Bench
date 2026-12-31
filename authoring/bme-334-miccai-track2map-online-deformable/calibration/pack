@@ -1,0 +1,25 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+T=../../tasks/${PWD##*/}
+write_solution() {
+    cat > "$1/solve.sh" <<'SH'
+#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/^    def estimate(/,$d' run.py
+cat >>run.py <<'CAMERA'
+SH
+    cat "$2" >> "$1/solve.sh"
+    cat >> "$1/solve.sh" <<'SH'
+CAMERA
+sed -i '/^    def update(/,$d' deformation.py
+cat >>deformation.py <<'FIELD'
+SH
+    cat "$3" >> "$1/solve.sh"
+    printf 'FIELD\n' >> "$1/solve.sh"
+    chmod +x "$1/solve.sh"
+}
+write_solution "$T/solution" camera field
+if test -f baseline; then write_solution a-controls/strong_competent_baseline camera baseline; fi
+if test -f static; then write_solution a-controls/decoupled_or_static camera static; fi

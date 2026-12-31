@@ -1,0 +1,26 @@
+        # Exclusive assignment of the primary and secondary match, plus
+        # a missing-primary state. Normalize against diffuse scatter.
+        diffuse = 2.4
+        norm = np.sqrt(np.linalg.det(cov))
+        primary = np.exp(-.5*mahal)*diffuse**1.5/norm[:,None]
+        offset = delta-self.shift[:,None,:]
+        v = self.shift_var+tau**2
+        replica = np.exp(-.5*np.sum(offset**2,2)/v)*(diffuse/v)**1.5
+        null = .42
+        joint = (primary[:,:,None]*replica[:,None,:])*(1-np.eye(4))
+        missed = 3*null*replica
+        denom = joint.sum((1,2))+missed.sum(1)+1.e-18
+        a = joint.sum(2)/denom[:,None]
+        b = (joint.sum(1)+missed)/denom[:,None]
+        # A biased replica has less influence than a direct observation.
+        wp = inv*a.sum(1)[:,None,None]
+        wg = .65/v
+        prec = wp+np.eye(3)*(wg*b.sum(1)+1.e-9)[:,None,None]
+        rhs = (inv@np.sum(a[:,:,None]*self.c,1)[:,:,None])[:,:,0]
+        rhs += wg*np.sum(b[:,:,None]*(self.c-self.shift[:,None]),1)
+        obs = np.linalg.solve(prec,rhs[:,:,None])[:,:,0]
+        if tau in (.19,.09,.06):
+            bias = np.sum(offset*self.shift[:,None],axis=-1)
+            gain = np.sum(b*bias)/np.sum(b*np.sum(self.shift**2,1)[:,None])
+            self.shift *= 1+np.clip(gain,-.08,.08)
+        return self.solve(prec,obs,plane)

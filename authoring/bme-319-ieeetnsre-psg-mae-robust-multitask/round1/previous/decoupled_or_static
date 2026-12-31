@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+sed -i '/^    def encode(/,$d' model/PSG_Encoder.py
+sed '/^def restore/,$d' /controls/strong.inc >> model/PSG_Encoder.py
+cat >>model/PSG_Encoder.py <<'PY'
+def restore(x, m, w):
+    design = np.lib.stride_tricks.sliding_window_view(np.pad(w,(8,3)),12)
+    for c in range(5):
+        k = m[c].astype(bool)
+        a = design[k]
+        h = np.linalg.solve(a.T@a+.01*np.eye(12),a.T@x[c,k])
+        x[c,k] -= a@h
+PY

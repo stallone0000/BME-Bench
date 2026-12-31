@@ -1,0 +1,36 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+"$a/run" nop bash -c 'cd /tests; PYTHONPATH=/workspace python3 -' <<'PY'
+from phantom import sample,encode
+from structural import _ssim_loss
+import numpy as np
+import torch
+from physics import fft,ifft,broadcast_mask
+from numpy.lib.stride_tricks import sliding_window_view
+torch.set_num_threads(1)
+torch.manual_seed(713)
+s,g=sample(5,23074)
+u=torch.tensor(g)
+m=torch.tensor(s['maps'])
+mask=broadcast_mask(torch.tensor(s['mask']))
+k=fft(u[:,None]*m)
+v=torch.randn_like(k)
+a=torch.vdot((k*mask).ravel(),v.ravel())
+b=torch.vdot(u.ravel(),(ifft(v*mask)*m.conj()).sum(1).ravel())
+d=float(abs(a-b)/abs(a))
+e=float(abs(k.numpy()-encode(g,s['maps'])).max())
+f=float(abs(ifft(k)-u[:,None]*m).max())
+print('operator errors',d,e,f)
+assert max(d,e,f)<1e-5
+ref=abs(g.astype(complex)).max(-1)
+out=ref*.84+.02
+raw=float(_ssim_loss(torch.tensor(out[:,None]),torch.tensor(ref[:,None]),torch.tensor(ref.max())))
+p,q=[sliding_window_view(x,(7,7),axis=(1,2)).reshape(4,18,26,49) for x in (ref,out)]
+r,w=p.mean(-1),q.mean(-1)
+cov=np.sum((p-r[...,None])*(q-w[...,None]),-1)/48
+c1,c2=(.01*ref.max())**2,(.03*ref.max())**2
+actual=1-(((2*r*w+c1)/(r*r+w*w+c1))*((2*cov+c2)/(p.var(-1,ddof=1)+q.var(-1,ddof=1)+c2))).mean()
+print('structural discrepancy',abs(raw-actual))
+assert abs(raw-actual)<1.e-12
+PY

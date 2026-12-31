@@ -1,0 +1,24 @@
+# Public handoff
+
+The public files below passed a case-insensitive text and path audit for paper identifiers, names, venue, code-host links, local account and host identifiers, group names, shared paths and mirror URLs. No provenance or anonymity leaks in this public set. No archives or symlinks. The full submission retains the upstream MIT notice under private tests/LICENSE. Do not deliver tests or solution to the solving agent.
+
+SHA-256 relative to task root
+
+```text
+258d704b2d0b53dcbc891ab1a99201e24c47a1c165800298e8896e504ca80aca  environment/CONTRACT.md
+ec96dcd0375dcd24beda2d8c5c5eb6660fece917acc2d41cfef2dd1b228b0937  environment/Dockerfile
+18c9ccf474f50c4ff469ca823bd9de27e75911a9da0f05ee6cbadc1ed79ba16d  environment/bridge.m
+9f33a7620ee32390bf0995ce0dc391bef4cb3d7ec2a69fbf43e648d421bad5db  environment/core/PCA.m
+d0f76c5858afabe398bb81c9ceefc51c3bb16a0b09c7feb26412c90a5334050c  environment/core/diffusionMaps.m
+8203d4d9e453bcd6b11410b38ecf0fa38fd7a928bd310c395aa3d6d7565356ef  environment/core/divergenceNdesc.m
+e13e4e1bb658c83d84650d66abc6d9afafcb71dd2e3fe71b32840697f90dbad5  environment/core/getGaussianDistrib.m
+85c239761a0cbea2bc5184903f2f9c927fd17cc66f74f1aea7cda3ec75d403ff  environment/core/interpolateMulti.m
+39c3197a0a356c2db0a1f57b6edbb71369e8b6eb8b7b69c18e7f2f593838d682  environment/core/jointSpace.m
+2e9e17555009f74191607bd451848c8647f8761ee23908c6d6fbcd2a84abda9c  environment/core/ridgeStep.m
+2da7f5107938a1a383a7a29dbdc3e249f9dad1899c19b20e9de50491a8f086dd  environment/core/strainViews.m
+9f507a9a782d79aa3bb9b49bc3ca6927cfc80351a45167fd6e91f51707726da3  environment/process.m
+87631722b7dc6f643923dfceaccbc22c8fb183110ba10b2163c1a2a3add99f70  environment/restore.py
+58f173aa024b0e8f7e8770f7b91f2606638f41c0b821b90231384be79064f2f0  environment/smoke.py
+afd6355073359a6bd4a2b2855f43af40ed1a97f4d5a2df7a84cd820416e33be5  instruction.md
+e83b568799ceb96f449d214bfbd759a19254425a3aa75b6e38b6cca83b26c100  task.toml
+```

@@ -1,0 +1,38 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=$(basename "$PWD")
+t=$(realpath ../../tasks/$id)
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --memory-swap=3g -i -v "$t/solution:/solution:ro" bmebench-a-$id:dev bash -ec 'bash /solution/solve.sh; python3 smoke.py; python3 -' <<'PY'
+import torch, numpy as np
+from pathway import Pathway
+m=Pathway()
+r=np.random.default_rng(234)
+x=r.normal(size=(48,6,4))
+p=np.ones((48,6),bool)
+p[:,[2,4,5]]=r.random((48,3))>.5
+d=r.normal(size=(48,2,4))
+s,z=m.evaluate(x,p,d)
+x[~p] = 3
+d[~p[:,4:]]=7
+s2,z2=m.evaluate(x,p,d)
+assert np.array_equal(s,s2) and np.array_equal(z,z2)
+print('unavailable leaves have zero influence')
+for i in range(48):
+    a,b=m.evaluate(x[i:i+1],p[i:i+1],d[i:i+1])
+    assert np.allclose(a[0],s[i],atol=2e-6) and np.allclose(b[0],z[i],atol=2e-6)
+print('single vs batch within tolerance')
+for i in range(6):
+    y=x.copy()
+    y[:,i]+=1.
+    a,b=m.evaluate(y,p,d)
+    delta=np.abs(a-s).sum((0,2))
+    print('leaf',i,'steps',delta,'max score change',np.max(np.abs(b-z)))
+    assert np.all(delta[:[0,1,1,2,2,2][i]]==0)
+    assert np.max(np.abs(b-z))>0
+from relations import Relation
+Relation.temperature=1e9
+z2=m.evaluate(x,p,d)[1]
+print('attention vs uniform',np.max(np.abs(z-z2)))
+assert np.max(np.abs(z-z2))>.001
+PY

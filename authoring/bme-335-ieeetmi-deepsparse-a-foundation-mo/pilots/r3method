@@ -1,0 +1,11 @@
+    def reconstruct(self, scan, views, response, state):
+        from encoder import register, optimize
+        import numpy as np
+        mask,A,S,y,x = state
+        S,y = register(scan,views,True)
+        envelope = response.ravel()[mask]
+        support = .001 + np.minimum(envelope*.012,.0018)
+        weights = .28+1.2/(1+(x/support)**2)
+        state = [mask,A,S,y,x]
+        volume, _ = optimize(scan,state,85,.00055,.38,weights,blur=.61,cap=.031)
+        return volume

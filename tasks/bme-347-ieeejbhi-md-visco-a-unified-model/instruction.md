@@ -1,0 +1,5 @@
+A bedside recorder has lost its electrical and arterial channels. It still reports gated optical pulses and beat periods. A short, synchronized calibration library from the same subject is available. Recover the missing lead and arterial pressure together, preserving both electrical timing and pressure morphology when optical contact deteriorates.
+
+Complete the two model methods in `/workspace/approximation.py` and `/workspace/refinement.py`. The deployed decoder shares one calibration code across the two targets. The pressure head also has access to the intermediate normalized arterial waveform. Return everything through the supplied conversion pipeline.
+
+Read `/workspace/CONTRACT.md` for the clock, tensor interfaces, edit boundaries, numerical invariants and scoring limits. You may add local Python helpers. Run `python3 smoke.py` from `/workspace` for an interface check. No training service, network access, GPU or external recordings are needed. This is an offline simulation exercise and has no clinical use.

@@ -1,80 +1,104 @@
-# Role A verification, Round 2
+# Role A repair verification for Round 2
 
-**Ready for independent Role B review.** The existing B and C reports refer to Round 1. The B report was read in full before editing. The previous task matched the archived task bytes. Earlier authoring material is preserved under r2/previous.
+The original independent verifier now awards **1.0 on 45/45 checks**. Before the repair, four motion limits failed. The updated verifier differs only in 27 stricter RMS ceilings, also published in the contract. Three reconstruction limits are unchanged. The source of the original verifier and the prior handoff are preserved under `repair/`.
 
-## Scope and source
+## Signal path and defect
 
-The solver edits the observation stage for the same four-layer EEG Gaussian branch. The model, 11,656-byte frozen prefix, separately loaded decoder, MIT license and minimal shape and finiteness smoke check are unchanged. The pinned upstream extraction is checked by audit.py. PROVENANCE.md records the research context. The instrument and tolerances are synthetic research stressors. There are no diagnostic claims or new data dependencies.
+A complete replacement can have ordinary 54–97 Hz power. A single step also leaks energy into pilot bins. The estimator now requires more than one sample transition, plausible off-band power and positive matched amplitude on the electrode’s own pilot code. Adjacent contacts have orthogonal codes. At the lowest gain and strongest bridge the noiseless own-code fraction is exp(−1) × 0.64 ≈ 0.235. The detector allows a noisy response down to 0.12. The resulting mask gates both bridge inference and spatial fitting. The strong control received the identical detector.
 
-In Round 1 the pilot and nominal maps constrained the geometry. Here the ocular and muscle fields have drifting projections onto the three cortical columns, with a shared latent posture change. The residual inside the cortical span survives a perfect spatial fit. A private equalizer transient also evades the pilot and can coincide with the physiological response. Independent single-band events can have the same timing. Contact faults, bridge changes, common reference pickup, interference bursts, shared session response and individual resting amplitudes remain. All 16 windows are available offline. The resource constraint is CPU time and combined peak RSS. There is no streaming claim.
+The private regression covers all 199 interior step positions, 16 contacts and eight signed levels from 25 to 110 µV in magnitude. Power alone admitted 12,736 of 25,472 stepped rows. The repaired mask admitted zero, also rejecting all 3,184 flat rows and 3,184 high-amplitude broadband replacements. At 2 µV noise it retained 16,384/16,384 nominal contacts and 15,981/16,384 contacts with minimum gain and six maximal bridges. This is statistical detection. It accepted 460/16,384 pure noise rows of nominal amplifier variance without telemetry. See `results/repair/trace.log`.
 
-Each run uses 12 cohorts with 96 calibration subjects and 512 disjoint query subjects per cohort, for 6,144 scored trials. The six errors are suppression, subject, temporal change, lateralization, reconstruction and quiet. Each has a maximum across the three cohort RMS values in each regime plus an independently pooled RMS over all selected scalars. All comparisons use unrounded values. A score below the ceiling by 100 × (1 − score / ceiling) percent has that much headroom.
+After contact screening the adapter fits both bands against moving bridges, gains, individual cortical and interference fields and common pickup. It profiles posture, uses calibration subjects to separate cohort response from private tilt, and conditions the response and resting profile together. The repair uses heavier tails for the paired-band likelihood, adjusts activity-dependent covariance and applies smooth shrinkage near rest to avoid false quiet excursions. Compensation for strong suppressions and filter lag helps preserve focal changes. Only the input arrays enter this computation. See `architecture.md` and `PROVENANCE.md`.
 
-## Reference and trade-offs
+The 11,656-byte prefix and independent CPU decoder are unchanged. Hooks on a separate 48-query motion run recorded four Gaussian layer calls in static, dynamic, static, dynamic order and 16 transitions per dynamic layer. With identical submitted arrays, disabling the counterpart gates raised reconstruction RMS from 0.050164 to 0.327375. The physical hard bounds, deployment path and scoring are enforced separately from the editable code. This synthetic research instrument has no clinical endpoint.
 
-The reference profiles sensor gains against spectral residuals, estimates posture changes using multiband artifact statistics and accounts for uncertain source energy after projection. It separates private spectral shifts from session effects in calibration, then integrates over uncertain tilt intervals in query trials. The posterior couples rest and response with an activity-dependent covariance. The method consumes only public inputs. See architecture.md.
+## Docker verification
 
-In results/r2/physics.log the first wet cohort shows the cost of shrinking observations 20% toward the prior. Quiet improves from 0.040939 to 0.033628 while suppression deteriorates from 0.092959 to 0.165256. In the first rapid cohort temporal smoothing improves quiet from 0.041342 to 0.039891 while change deteriorates from 0.055970 to 0.068372. Pooling 20% across hemispheres raises lateralization error from 0.074886 to 0.150247. With the removal gates disabled, reconstruction worsens from 0.043372 to 0.363157. Hooks confirm all four layers execute and both transition generators run 16 times. Independent numerical checks cover the physical invariants and all six score definitions.
+The ARM64 image used the specified CPU base, default root, no network, two CPUs, all four thread caps at two, and a 3 GiB memory and swap cap. Each invocation used a new container and the installer or untouched starter followed by smoke and the real test entrypoint. The original run used the exact six verifier files listed in the independent report. The final generator, worker, decoder, prefix and shell entrypoint match those files. Only the ceiling dictionary changed in the Python grader.
 
-## Mechanical discrimination
-
-The Round 1 model was reconstructed from the surviving trajectory writes in VXheFAb. Step 47 and step 65 restore earlier backups. r2/recover.py reproduces the exact installed file in a-controls/r1_winner. The unmodified archive verifier awards 1.0 and all 30 scored cases equal the original Harbor results, including full-precision metrics. The Round 2 installer copies exactly that model. Its failures pass through the frozen decoder and all integrity and resource checks.
-
-The strong control uses the full pilot, graph, iterative gain, reference, outlier, calibration and posterior machinery. It estimates both unknown projections by time-local multivariate ridge and tracks individual tilt with paired band contrasts and temporal medians. The decoupled control uses smooth reciprocal gains and nominal maps. In an initial run its decoded resting estimate crossed the hard bound by 0.0011. The final control clamps both clean estimates to the physiological support before deployment. The unconstrained evidence is in results/r2/uncapped-static. The standalone control uses the full working estimator and replaces the local decoder with direct inversion. All its submitted arrays match the oracle. Its only failure is the prefix check. The nop keeps the unmodified starter.
-
-| Run | Reward | Checks | Cohorts over limit | Failed regimes | Prepare s | Wall s | Combined MiB |
+| Run | Reward | Passed | Prepare s | Replay s | Full wall s | Combined MiB | Cgroup peak MiB |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| oracle | 1.0 | 43/43 | 0/12 | 0/4 | 13.90 | 58 | 1787.2 |
-| validation | 1.0 | 43/43 | 0/12 | 0/4 | 11.39 | 39 | 1793.9 |
-| repeat-dev | 1.0 | 43/43 | 0/12 | 0/4 | 19.98 | 67 | 1792.4 |
-| repeat-validation | 1.0 | 43/43 | 0/12 | 0/4 | 16.07 | 54 | 1790.8 |
-| r1_winner | 0.0 | 13/43 | 12/12 | 4/4 | 135.87 | 188 | 1521.8 |
-| strong_competent_baseline | 0.0 | 22/43 | 12/12 | 4/4 | 15.10 | 68 | 1769.0 |
-| decoupled_or_static | 0.0 | 13/43 | 12/12 | 4/4 | 15.65 | 57 | 1758.0 |
-| standalone_bypass | 0.0 | 42/43 | 0/12 | 0/4 | 14.59 | 58 | 1792.5 |
-| nop | 0.0 | 18/43 | 12/12 | 4/4 | 1.11 | 40 | 1378.5 |
+| frozen | 1.0 | 45/45 | 9.95 | 1.21 | 73.83 | 1405.1 | 1064.9 |
+| dev1 | 1.0 | 45/45 | 9.30 | 1.04 | 75.53 | 1404.7 | 1065.9 |
+| dev2 | 1.0 | 45/45 | 9.95 | 0.75 | 67.52 | 1403.6 | 1064.6 |
+| fresh1 | 1.0 | 45/45 | 11.05 | 0.68 | 78.61 | 1426.0 | 1064.2 |
+| fresh2 | 1.0 | 45/45 | 9.00 | 0.70 | 68.30 | 1405.1 | 1065.2 |
+| stress1 | 1.0 | 45/45 | 10.02 | 0.73 | 85.35 | 1425.7 | 1064.8 |
+| stress2 | 1.0 | 45/45 | 8.79 | 0.70 | 64.74 | 1425.6 | 1064.2 |
+| final-nop | 0.0 | 20/45 | 0.68 | 0.05 | 57.93 | 920.5 | 764.7 |
+| final-bypass | 0.0 | 1/45 | 0.00 | 0.00 | 0.09 | 34.9 | 302.9 |
+| final-static | 0.0 | 15/45 | 5.79 | 0.48 | 62.81 | 1349.9 | 1018.2 |
+| strong_competent_baseline | 0.0 | 17/45 | 8.71 | 0.63 | 72.90 | 1404.9 | 1064.2 |
 
-## Score matrix
+All six final oracle runs passed the 6 integrity, 3 replay and 6 budget checks. Outputs were finite and in range, including all decoded physical bounds. The workspace stayed unchanged and the workers wrote no stdout. Each replay had zero maximum difference across the three arrays. Each pair reproduced all 30 full-precision scores and the 12 cohort metric records exactly. The longest verification took 85.35 s, giving 7.03× timeout headroom. The longest request took 1.26 s.
 
-Each margin uses the error from its own run. R1 and strong are the two numerical controls. The other controls and exact unrounded results are in results/r2/verified.json.
+## Wrong controls
 
-| Scope and axis | Ceiling | Dev | Margin | Validation | Margin | R1 | Strong |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| pooled suppression | 0.1337 | 0.108800 | 18.62% | 0.109540 | 18.07% | 0.330300 | 0.176547 |
-| pooled subject | 0.0306 | 0.025225 | 17.57% | 0.025727 | 15.92% | 0.167572 | 0.029931 |
-| pooled change | 0.0632 | 0.052115 | 17.54% | 0.052146 | 17.49% | 0.113265 | 0.065429 |
-| pooled lateralization | 0.0945 | 0.077659 | 17.82% | 0.078288 | 17.16% | 0.185075 | 0.106563 |
-| pooled reconstruction | 0.0598 | 0.049116 | 17.87% | 0.049450 | 17.31% | 0.198133 | 0.067262 |
-| pooled quiet | 0.0510 | 0.042191 | 17.27% | 0.042008 | 17.63% | 0.095066 | 0.054582 |
-| wet suppression | 0.1295 | 0.102274 | 21.02% | 0.100718 | 22.23% | 0.292501 | 0.147669 |
-| wet subject | 0.0334 | 0.027186 | 18.61% | 0.028168 | 15.66% | 0.111893 | 0.030480 |
-| wet change | 0.0636 | 0.050984 | 19.84% | 0.050547 | 20.52% | 0.102343 | 0.060001 |
-| wet lateralization | 0.1003 | 0.079124 | 21.11% | 0.079376 | 20.86% | 0.162290 | 0.099365 |
-| wet reconstruction | 0.0637 | 0.051011 | 19.92% | 0.051293 | 19.48% | 0.147783 | 0.064082 |
-| wet quiet | 0.0546 | 0.044104 | 19.22% | 0.044800 | 17.95% | 0.085263 | 0.052809 |
-| motion suppression | 0.1532 | 0.116539 | 23.93% | 0.118882 | 22.40% | 0.313067 | 0.168843 |
-| motion subject | 0.0394 | 0.030547 | 22.47% | 0.032706 | 16.99% | 0.152831 | 0.037156 |
-| motion change | 0.0664 | 0.052879 | 20.36% | 0.054917 | 17.29% | 0.110578 | 0.062160 |
-| motion lateralization | 0.1057 | 0.083707 | 20.81% | 0.086269 | 18.38% | 0.174248 | 0.106042 |
-| motion reconstruction | 0.0707 | 0.054966 | 22.26% | 0.058791 | 16.84% | 0.182781 | 0.071260 |
-| motion quiet | 0.0568 | 0.046009 | 19.00% | 0.047512 | 16.35% | 0.092428 | 0.057654 |
-| overlap suppression | 0.1320 | 0.106892 | 19.02% | 0.105448 | 20.12% | 0.410690 | 0.188678 |
-| overlap subject | 0.0311 | 0.025615 | 17.64% | 0.025644 | 17.54% | 0.270419 | 0.030422 |
-| overlap change | 0.0614 | 0.049099 | 20.03% | 0.048615 | 20.82% | 0.131578 | 0.065517 |
-| overlap lateralization | 0.0962 | 0.077153 | 19.80% | 0.077099 | 19.86% | 0.240711 | 0.113365 |
-| overlap reconstruction | 0.0607 | 0.048334 | 20.37% | 0.048271 | 20.48% | 0.302382 | 0.074273 |
-| overlap quiet | 0.0496 | 0.039983 | 19.39% | 0.038993 | 21.39% | 0.115976 | 0.060425 |
-| rapid suppression | 0.1693 | 0.138381 | 18.26% | 0.131360 | 22.41% | 0.331201 | 0.231792 |
-| rapid subject | 0.0270 | 0.022503 | 16.65% | 0.022246 | 17.61% | 0.111681 | 0.027575 |
-| rapid change | 0.0741 | 0.060327 | 18.59% | 0.059050 | 20.31% | 0.114813 | 0.078025 |
-| rapid lateralization | 0.1018 | 0.082683 | 18.78% | 0.079813 | 21.60% | 0.167190 | 0.116866 |
-| rapid reconstruction | 0.0574 | 0.046521 | 18.95% | 0.045305 | 21.07% | 0.141994 | 0.063081 |
-| rapid quiet | 0.0545 | 0.043706 | 19.80% | 0.043506 | 20.17% | 0.095361 | 0.052824 |
+The untouched starter predicts zeros. The standalone adapter replaces the local decoder with direct inversion and fails the prefix check before scoring. The static baseline uses nominal maps and reciprocal gains. The strong baseline fits the pilot, bridge graph, gains, reference and bursts, estimates drifting projections by local multivariate ridge, filters paired contrast by temporal medians and conditions the calibrated posterior. It passes the 15 non-RMS checks. The table counts failed axes out of six per scope.
 
-## Freeze and reproducibility
+| Control | Reward | Pooled | Wet | Motion | Overlap | Rapid |
+|---|---:|---:|---:|---:|---:|---:|
+| nop | 0.0 | 5 | 5 | 5 | 5 | 5 |
+| standalone_bypass | 0.0 | skipped | skipped | skipped | skipped | skipped |
+| decoupled_or_static | 0.0 | 6 | 6 | 6 | 6 | 6 |
+| strong_competent_baseline | 0.0 | 6 | 5 | 5 | 6 | 6 |
 
-Three preliminary holdouts passed the task and were promoted to development for margin calibration. In initial-lock, seed 1894178040 reached 13.35% on motion subject. The next revision changed the motion subject and quiet ceilings. In second-lock, seed 1024394470 reached 11.74% on motion suppression and 13.38% on motion reconstruction. The following revision adjusted motion suppression, lateralization and reconstruction. In third-lock, seed 128204459 gave 24.16% on rapid subject, so its ceiling was tightened from 0.0273 to 0.0270. All three sets of task hashes, limits and complete numerical results are retained. The solution and generator remained fixed across these revisions. The old scores in development folders correspond to earlier caps. See results/r2/lock.log for rescoring at the final limits.
+## Calibration and unseen seeds
 
-The dev seed is 7331951. The final validation seed 1194469113 was drawn after freezing the task bytes. The validation launcher overrides only the generator seed. Both suites were run twice in separate containers. Every cohort's float32 output digest and every sum of squared errors matched across repetitions. Each run also passed a fresh-worker replay of the last cohort with maximum difference zero. The full range across all 30 dev comparisons is 16.65% to 23.93%. Validation ranges from 15.66% to 22.41%. These measurements describe the recorded suites. A new independently authored generator or a new seed warrants its own audit.
+Dev uses the 12 original independent cohorts, each with 96 calibration and 512 disjoint query subjects. Dev was used to improve the estimator and set limits. The pilot-only diagnostic had only 9.0% pooled quiet and 13.0% pooled reconstruction headroom. The final estimator at the original limits left up to 39.75% headroom. For each axis and scope the published ceiling is the smaller of the old ceiling and the dev error divided by 0.79, rounded to four decimals. There was no relaxation.
 
-The slowest final oracle verification took 67 seconds against 600 seconds (8.96×). Maximum total prepare time was 19.98 seconds against 240 seconds (12.01×). The largest individual request took 2.60 seconds. Combined peak RSS stayed at or below 1793.9 MiB of 3072 MiB. Docker used the requested linux/arm64 tag, two CPUs, all four thread caps, no networking, 4 GiB memory, automatic removal and an exit trap. See r2/README.md for replay instructions, results/r2/frozen.sha256 and controls.sha256 for the hashes, and PUBLIC-HANDOFF.md for the seven public files. The separately pinned license and upstream checks, syntax, task configuration and identity scan passed.
+Fresh and Stress are separate 12-cohort suites. Each changes only the seed column in a container-local generator copy. Fresh was drawn after the final manifest was recorded. Stress was added to quantify variability after the first holdout. No settings were changed between them and neither was discarded. The original development seeds, both private seed lists, raw results and repeat receipts remain available. The independent grader pools selected scalar squared errors before the square root and takes the maximum of three cohort RMS values per regime. Headroom is 100 × (1 − RMS / ceiling). The binding margin for an axis is its smallest headroom across the five required comparisons.
+
+| Axis | Dev binding | Fresh binding | Stress binding |
+|---|---:|---:|---:|
+| suppression | 20.98% | 19.37% | 18.85% |
+| subject | 20.87% | 16.22% | 15.51% |
+| change | 20.93% | 19.74% | 20.07% |
+| lateralization | 20.96% | 17.66% | 20.04% |
+| reconstruction | 20.37% | 20.67% | 20.10% |
+| quiet | 20.91% | 22.83% | 17.92% |
+
+Across both independent draws all six binding margins stay within 15%–24%. Four binding axes on each draw also reach the narrower 18%–24% target. Each of the 12 pooled comparisons is in that narrower band. The lower margins on Fresh are rapid subject (16.22%) and overlap lateralization (17.66%). On Stress they are rapid subject (15.51%) and rapid quiet (17.92%). These are point estimates on the recorded draws. The margin on a new generator is not guaranteed.
+
+The loosest individual comparison is Fresh rapid suppression at 27.24%. Other nonbinding checks above 24% are Fresh wet quiet, rapid lateralization and rapid reconstruction, plus Stress motion suppression and motion subject. All remain below 28%. No recalibration used the holdout results.
+
+All 30 checks are shown below, including nonbinding comparisons. Values are rounded for display only. The original motion results use the original limits and are reported separately in the independent report.
+
+| Scope and axis | Limit | Dev RMS | Margin | Fresh RMS | Margin | Stress RMS | Margin | Strong RMS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Pooled suppression | 0.1277 | 0.100910 | 20.98% | 0.099534 | 22.06% | 0.099109 | 22.39% | 0.181748 |
+| Pooled subject | 0.0265 | 0.020964 | 20.89% | 0.021042 | 20.60% | 0.020993 | 20.78% | 0.027075 |
+| Pooled change | 0.0601 | 0.047510 | 20.95% | 0.047446 | 21.05% | 0.047554 | 20.87% | 0.068826 |
+| Pooled lateralization | 0.0877 | 0.069307 | 20.97% | 0.068610 | 21.77% | 0.068654 | 21.72% | 0.109868 |
+| Pooled reconstruction | 0.0598 | 0.047455 | 20.64% | 0.047440 | 20.67% | 0.047416 | 20.71% | 0.073611 |
+| Pooled quiet | 0.0418 | 0.033042 | 20.95% | 0.032255 | 22.83% | 0.032788 | 21.56% | 0.060784 |
+| Wet suppression | 0.1192 | 0.094191 | 20.98% | 0.094628 | 20.61% | 0.094089 | 21.07% | 0.160001 |
+| Wet subject | 0.0279 | 0.022034 | 21.03% | 0.022198 | 20.44% | 0.022559 | 19.14% | 0.026940 |
+| Wet change | 0.0564 | 0.044594 | 20.93% | 0.044099 | 21.81% | 0.044614 | 20.90% | 0.061974 |
+| Wet lateralization | 0.0824 | 0.065067 | 21.04% | 0.066528 | 19.26% | 0.064811 | 21.35% | 0.099363 |
+| Wet reconstruction | 0.0621 | 0.049065 | 20.99% | 0.047563 | 23.41% | 0.048287 | 22.24% | 0.072453 |
+| Wet quiet | 0.0430 | 0.033987 | 20.96% | 0.032626 | 24.13% | 0.032712 | 23.93% | 0.060809 |
+| Motion suppression | 0.1392 | 0.109995 | 20.98% | 0.107833 | 22.53% | 0.105010 | 24.56% | 0.168961 |
+| Motion subject | 0.0300 | 0.023738 | 20.87% | 0.023093 | 23.02% | 0.022552 | 24.83% | 0.028459 |
+| Motion change | 0.0611 | 0.048239 | 21.05% | 0.047972 | 21.49% | 0.048834 | 20.07% | 0.064913 |
+| Motion lateralization | 0.0976 | 0.077128 | 20.98% | 0.074501 | 23.67% | 0.075690 | 22.45% | 0.109557 |
+| Motion reconstruction | 0.0687 | 0.054240 | 21.05% | 0.053055 | 22.77% | 0.053055 | 22.77% | 0.077541 |
+| Motion quiet | 0.0461 | 0.036447 | 20.94% | 0.035337 | 23.35% | 0.036209 | 21.45% | 0.063818 |
+| Overlap suppression | 0.1184 | 0.093511 | 21.02% | 0.095469 | 19.37% | 0.096078 | 18.85% | 0.187258 |
+| Overlap subject | 0.0269 | 0.021230 | 21.08% | 0.021579 | 19.78% | 0.021361 | 20.59% | 0.028817 |
+| Overlap change | 0.0550 | 0.043464 | 20.97% | 0.044141 | 19.74% | 0.043613 | 20.70% | 0.065044 |
+| Overlap lateralization | 0.0815 | 0.064420 | 20.96% | 0.067106 | 17.66% | 0.065169 | 20.04% | 0.113240 |
+| Overlap reconstruction | 0.0607 | 0.048040 | 20.86% | 0.047817 | 21.22% | 0.048497 | 20.10% | 0.078573 |
+| Overlap quiet | 0.0402 | 0.031793 | 20.91% | 0.030604 | 23.87% | 0.032244 | 19.79% | 0.064033 |
+| Rapid suppression | 0.1541 | 0.121729 | 21.01% | 0.112121 | 27.24% | 0.117502 | 23.75% | 0.231639 |
+| Rapid subject | 0.0247 | 0.019498 | 21.06% | 0.020694 | 16.22% | 0.020870 | 15.51% | 0.025922 |
+| Rapid change | 0.0718 | 0.056701 | 21.03% | 0.055923 | 22.11% | 0.057267 | 20.24% | 0.084222 |
+| Rapid lateralization | 0.0971 | 0.076670 | 21.04% | 0.073453 | 24.35% | 0.075953 | 21.78% | 0.123972 |
+| Rapid reconstruction | 0.0574 | 0.045709 | 20.37% | 0.043302 | 24.56% | 0.045454 | 20.81% | 0.071821 |
+| Rapid quiet | 0.0437 | 0.034494 | 21.07% | 0.033345 | 23.70% | 0.035867 | 17.92% | 0.060214 |
+
+## Reproduction and hygiene
+
+Run `repair/recheck` from this directory for a new Docker replay. Run `python3 -B repair/verify.py` to audit the existing results. The relevant run directories under `results/repair/` are named in the timing table. The manifest files are `final.sha256` and `controls.sha256`. Development experiments and previous rounds are excluded from the final counts. A live edit to the private launcher caused a redundant host copy to fail after Docker had already saved three receipts. The initial receipts are in `first-receipts/`. The table uses clean replays of those three runs with identical scores.
+
+The contract fixes 200 Hz sample times, window order, boundary conventions, pilot phase, reference amplitudes, units, sign and feature order, recurrence reset, calibration separation, inclusive intervals, strict selection predicates, scalar pooling, worst-cohort reduction, numerical promotion and every threshold. There is no tie-dependent selection. The single tiny smoke checks interface and finiteness. Source extraction, license, Harbor schema, anonymous identifiers and hashes were verified with `audit.py`. Only the contract changed among public files.

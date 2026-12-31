@@ -19,3 +19,7 @@ The cap telemetry, moving bridge graph, session tilt, reference pickup and motio
 ## Round 2 instrument extension
 
 The synthetic posture-dependent projections, individual equalizer excursions and focal single-band response events extend the acquisition stress test. They are benchmark choices. The EEG patch convention, frozen upstream Gaussian updates and content/style interpretation above still apply. The prefix, license, smoke check and isolated deployment are unchanged. No human data, outside checkpoints or training sets enter any stage.
+
+## Round 2 repair verification
+
+Rechecked the three prefetch links and the pinned Git revision above. The matched pilot, transition count, robust tilt likelihood and near-rest shrinkage in the reference estimator are benchmark signal-processing choices. The original sections and upstream line mapping are unchanged. The independent decoder still receives the same extracted layers. The 48-query intervention in repair/trace.py checks that both dynamic transition banks execute at all 16 windows and measures the effect of removing the counterpart gates.

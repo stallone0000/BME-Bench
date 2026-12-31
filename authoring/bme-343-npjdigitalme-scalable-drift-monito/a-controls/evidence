@@ -1,0 +1,63 @@
+import numpy as np
+from scipy.special import logit
+
+
+class Gaussian:
+    def __init__(self, x):
+        self.mean = x.mean(0)
+        cov = np.cov(x.T)
+        root = np.linalg.cholesky(cov + .0002*np.diag(np.diag(cov)))
+        self.scale = np.linalg.inv(root).T
+        self.logdet = np.log(np.diag(root)).sum()
+
+    def __call__(self, x):
+        z = (x-self.mean) @ self.scale
+        return -.5*np.einsum('ij,ij->i', z, z)-self.logdet
+
+
+def split(x):
+    return x[:,2:9], logit(np.clip(x[:,9:], 1e-8, 1-1e-8))
+
+
+class Evidence(BaseDriftCalculator):
+    """Pool the acquisition and prediction mechanisms separately."""
+    def prepare(self, ref):
+        self.input_models = {}
+        self.output_models = {}
+        self.mass = []
+        for route in ref:
+            code = (route[:, 0]*3+route[:, 1]).astype(int)
+            self.mass.append(np.log((np.bincount(code, minlength=6)+.01)/(len(code)+.06)))
+        self.mass = np.stack(self.mass, 1)
+        for view in range(2):
+            for group in [(0,1,5,6), (2,), (3,), (4,)]:
+                part = np.concatenate([ref[k] for k in group])
+                a, _ = split(part[part[:,0] == view])
+                self.input_models[view, group] = Gaussian(a)
+            for group in [(0,1,2,3), (4,), (6,)]:
+                part = np.concatenate([ref[k] for k in group])
+                a, y = split(part[part[:,0] == view])
+                center = a.mean(0)
+                coef = np.linalg.lstsq(a-center, y, rcond=None)[0]
+                self.output_models[view, group] = center, coef, Gaussian(y-(a-center)@coef)
+        self.unpaired = Gaussian(split(ref[5])[1])
+
+    def _predict(self, sample):
+        rows = sample.reshape(-1, 12)
+        scores = self.mass[(rows[:,0]*3+rows[:,1]).astype(int)]
+        for view in range(2):
+            mask = rows[:,0] == view
+            if not mask.any():
+                continue
+            a, y = split(rows[mask])
+            s = scores[mask]
+            for (v, group), model in self.input_models.items():
+                if v == view:
+                    s[:,group] += model(a)[:,None]
+            for (v, group), (center, coef, model) in self.output_models.items():
+                if v == view:
+                    s[:,group] += model(y-(a-center)@coef)[:,None]
+            s[:,5] += self.unpaired(y)
+            scores[mask] = s
+        scores -= scores.max(1, keepdims=True)
+        return np.exp(scores*.98).reshape(*sample.shape[:2], 7)

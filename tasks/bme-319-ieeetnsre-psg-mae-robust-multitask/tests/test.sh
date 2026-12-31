@@ -2,6 +2,7 @@
 set -uo pipefail
 
 mkdir -p /logs/verifier
+rm -f /logs/verifier/reward.txt /logs/verifier/results.json
 
 TMP_DIR="$(mktemp -d /tmp/psg-verify.XXXXXX)"
 cleanup() {

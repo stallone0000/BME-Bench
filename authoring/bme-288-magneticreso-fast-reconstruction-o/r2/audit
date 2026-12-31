@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+./run 'bash /solution/solve.sh; export PYTHONPATH=/workspace:/tests; python3 /controls/pilot_audit.py; python3 /controls/audit.py' >r2/audit.log 2>&1
+seed=$(cat r2/heldout)
+./run "cp -r /tests /tmp/check; sed -i 's/^BASE = .*/BASE = $seed/' /tmp/check/workloads.py; bash /solution/solve.sh; PYTHONPATH=/workspace:/tmp/check python3 /controls/audit.py" >r2/audit-fresh.log 2>&1

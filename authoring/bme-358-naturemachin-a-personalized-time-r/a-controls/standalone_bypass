@@ -1,0 +1,10 @@
+#!/bin/bash
+cat > /workspace/restore.py <<'PY'
+import numpy as np
+from scipy.ndimage import gaussian_filter
+
+def restore(y):
+    weight=np.isfinite(y).astype(float)
+    sigma=(1.,.65,0)
+    return gaussian_filter(np.nan_to_num(y),sigma)/gaussian_filter(weight,sigma).clip(.001)
+PY

@@ -1,0 +1,20 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$PWD
+id=${a##*/}
+t="$(dirname "$(dirname "$a")")/tasks/$id"
+mode=$1
+case "$mode" in
+    dev*|fresh*|blind*) install='bash /solution/solve.sh' ;;
+    *) install="bash /controls/$mode/run.sh";;
+esac
+mounts=()
+if [[ $mode = fresh* || $mode = blind* ]]; then
+    seed=621905371
+    if [[ $mode = blind* ]]; then seed=83014726; fi
+    sed "s/^SEED = 735$/SEED = $seed/" "$t/tests/verify.py" > "$a/stress.py"
+    mounts+=(-v "$a/stress.py:/tests/verify.py:ro")
+fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --network none -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" "${mounts[@]}" "bmebench-a-$id:dev" bash -ec "$install; bash /tests/test.sh; cat /logs/verifier/reward.txt /sys/fs/cgroup/memory.peak" >"logs/$mode.log" 2>&1
+tail -2 "logs/$mode.log"

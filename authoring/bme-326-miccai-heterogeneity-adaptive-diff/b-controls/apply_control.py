@@ -77,10 +77,9 @@ elif CONTROL == "decoupled_naive_pet":
     replace_method_body(WS / "runner.py", "    def predict(self, clean, x1, pet, body, scale, table, step, xt, sigma):", pred_body)
 
 elif CONTROL == "strong_competent_baseline":
-    # Genuinely strong, bug-free classical baseline (high-caliber 30-50 turn engineering):
-    # - Stage 1: boundary-calibrated Cauchy-weighted quadratic log receive field + Rician debiasing + bilateral filtering
-    # - Stage 2: PET prior with hot-tissue outlier cap + multiscale likelihoods + iterated Potts spatial smoothing + PSF blur + residual texture fusion
-    # (No DCT shrinkage and no MR-PSF residual backprojection / counterfactual second-order update.)
+    # Genuinely strong, bug-free independent classical baseline (30-50 turn engineering caliber):
+    # - Stage 1: boundary-calibrated Cauchy-weighted quadratic log receive field + Rician debiasing + 5x5 bilateral filter
+    # - Stage 2: variance-weighted T1/xt/PET-outlier Bayesian posterior + iterated Potts spatial smoothing + MR PSF blur + Wiener fusion
     src_body = '''        import numpy as np
         import torch
         from scipy.ndimage import gaussian_filter, distance_transform_edt
@@ -96,8 +95,8 @@ elif CONTROL == "strong_competent_baseline":
                 continue
             dist = distance_transform_edt(m)
             mass = gaussian_filter(m.astype("f"), 0.72, mode="constant")
-            obs = np.sqrt(np.maximum(v * v - sd * sd, 0.0))
-            shell = (dist > 0) & (dist <= 2.3) & (mass > 0.35)
+            obs = np.sqrt(np.maximum(v * v - 2.0 * sd * sd, 0.0))
+            shell = (dist > 0) & (dist <= 2.5) & (mass > 0.35)
             if shell.sum() < 8:
                 shell = m & (mass > 0.2)
             F = basis[shell]
@@ -110,7 +109,6 @@ elif CONTROL == "strong_competent_baseline":
             corr = np.exp(-np.clip(basis @ beta, -0.9, 0.9)).astype("f")
             a = obs * corr
             norm_a = a / np.maximum(mass, 0.25)
-            # 5x5 range-weighted bilateral filter on mass-normalized signal
             sig_r = np.maximum(1.85 * sd * corr, 0.015)
             num = np.zeros((h, w), dtype=np.float32)
             den = np.zeros((h, w), dtype=np.float32)
@@ -149,30 +147,26 @@ elif CONTROL == "strong_competent_baseline":
             mm = m.astype("f")
             mass = np.maximum(filt(mm), 0.25)
             core = np.clip(a / mass, 0.0, 1.0)
-            uptake = filt(p, 1.0)
-            hot = np.clip((uptake - 0.35) / 0.22, 0.0, 1.0)
-            prior = -np.minimum(2.0, 0.5 * ((uptake - P) / 0.14) ** 2)
-            prior[-1] = -5.0 + 4.4 * hot
-            prior[0] += 1.0 * (mass < 0.96)
-            ac = filt(a, 1.0) / np.maximum(filt(mm, 1.0), 0.2)
-            bc = filt(b * mm, 1.0) / np.maximum(filt(mm, 1.0), 0.2)
-            # Pixelwise + context likelihood with iterated Potts smoothing (no PSF backprojection)
-            data_ll = (
-                prior
-                - 0.5 * ((A - core) / (0.042 + 0.5 * sd)) ** 2
-                - 0.5 * ((B - bc) / (0.045 + 0.32 * se)) ** 2
-                - 0.5 * ((A - ac) / 0.10) ** 2
-            )
-            data_ll[-1] += np.clip(1.4 * (bc - 0.62) / (se ** 2 + 0.025), -2.5, 2.0)
-            def softmax_m(logits):
-                e = np.exp(np.clip(logits - logits.max(0), -35.0, 0.0))
+            uptake = gaussian_filter(p, 1.2, mode="reflect")
+            ll_pet = -np.minimum(2.5, 0.5 * ((uptake - P) / 0.18) ** 2)
+            ll_t1 = -0.5 * ((core - A) ** 2) / (sd ** 2 + 0.035 ** 2)
+            b_loc = filt(b * mm, 1.2) / np.maximum(filt(mm, 1.2), 0.2)
+            ll_t2 = -0.5 * ((b_loc - B) ** 2) / ((0.35 * se) ** 2 + 0.045 ** 2)
+            cls_prior = np.log(np.array([0.22, 0.25, 0.16, 0.14, 0.10, 0.10, 0.03], dtype=np.float32))[:, None, None]
+            logits = ll_t1 + ll_t2 + 0.6 * ll_pet + cls_prior
+
+            def sm(lg):
+                e = np.exp(np.clip(lg - lg.max(0), -35.0, 0.0))
                 return e * (mm / np.maximum(e.sum(0), 1e-8))
-            w = softmax_m(data_ll)
-            for _ in range(5):
-                near = filt(w, 1.0)
-                w = 0.5 * w + 0.5 * softmax_m(data_ll + 2.8 * near)
-            pred = filt((w * B).sum(0))
-            pred += 0.15 * filt((b - pred) * mm, 1.0) * np.minimum(1.0, (0.12 / se) ** 2)
+
+            w_post = sm(logits)
+            for _ in range(4):
+                nb = filt(w_post, 1.0)
+                w_post = 0.5 * w_post + 0.5 * sm(logits + 2.5 * nb)
+            t2_prior = filt((w_post * B).sum(0)) * mm
+            var_prior = (w_post * ((B - (w_post * B).sum(0, keepdims=True)) ** 2)).sum(0) + 0.022 ** 2
+            w_obs = var_prior / (var_prior + se ** 2)
+            pred = (1.0 - w_obs) * t2_prior + w_obs * b
             out.append(np.clip(pred * mm, 0.0, 1.0).astype(np.float32))
         target = torch.from_numpy(np.stack(out))[:, None]
         return torch.clamp((xt - target) / d.get_std_fwd(step, xt.shape[1:]), -50.0, 50.0)

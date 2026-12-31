@@ -1,0 +1,41 @@
+
+from scipy.fft import fft2, ifft2, fftshift, ifftshift
+from scipy.ndimage import gaussian_filter as blur
+
+
+def regularize(y, sens, shot, sigma):
+    axes = (-2,-1)
+    s = ifftshift(sens, axes=axes)
+    data = ifftshift(y, axes=axes)
+    mask = ifftshift(shot>=0)
+    def grad(x):
+        r = fft2(s*x[:,None],norm='ortho')*mask-data
+        return (s.conj()*ifft2(r,norm='ortho')).sum(1)
+
+    def smooth(x, scale):
+        return blur(x, scale, mode=('nearest','wrap','wrap'))
+    def unit(x):
+        return x/(abs(x)+1e-9)
+    x = -grad(np.zeros_like(y[:,0]))
+    phase = unit(smooth(x,(.85,1.7,1.7)))
+    z = x.copy()
+    out = []
+    for i in range(70):
+        a = z-grad(z)
+        if i%5==0:
+            phase = unit(smooth(a,(.95,1.5,1.5)))
+        b = (a*phase.conj()).real
+        base = smooth(b,(.9,1.25,1.25))
+        # Spatially varying shrinkage, penalize isolated background more.
+        contrast = np.maximum(smooth(b,(.44,.6,.6)),0)
+        weight = 1/(1+(contrast/.095)**3)
+        strength = max(.004, sigma*.8)+.025*np.exp(-i/8)
+        soft = np.maximum(0,b-weight*strength)
+        alpha = .37*weight+.038
+        mag = (1-alpha)*soft+alpha*np.maximum(base,0)
+        new = phase*mag + .14*(a-phase*b)
+        z = new + (i/(i+4))*(new-x)
+        x = new
+        if i in (19,39,69):
+            out.append(x)
+    return fftshift(np.stack(out),axes=axes)

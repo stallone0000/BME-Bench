@@ -1,0 +1,17 @@
+
+def simple_boundary(x, faces):
+    # For a consistently oriented triangulated disk, test non-neighboring
+    # edges of the single boundary. Interior edges occur in pairs.
+    edges = np.sort(np.vstack((faces[:,[0,1]],faces[:,[1,2]],faces[:,[2,0]])),axis=1)
+    unique,count = np.unique(edges,axis=0,return_counts=True)
+    u,v = unique[count==1].T
+    a,b = x[u,:2],x[v,:2]
+    delta = b-a
+    def side(target):
+        r = target[None]-a[:,None]
+        return delta[:,None,0]*r[:,:,1]-delta[:,None,1]*r[:,:,0]
+    low,high = np.minimum(a,b),np.maximum(a,b)
+    overlap = (high[None]>=low[:,None]).all(2)
+    straddle = (side(a)*side(b)<=0) & overlap
+    disjoint = (u[:,None]!=u)&(v[:,None]!=v)&(u[:,None]!=v)&(v[:,None]!=u)
+    return not (disjoint & straddle & straddle.T).any()

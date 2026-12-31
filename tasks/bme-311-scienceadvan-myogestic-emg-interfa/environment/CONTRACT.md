@@ -43,7 +43,9 @@ the spatial output is (0.5 times the central value plus the four orthogonal
 neighbors) divided by 4. Rows wrap modulo 16 and exterior columns are zero.
 The last 360 processed samples, oldest first, include the current tick.
 Unavailable history on the left is zero. Calibration history is discarded
-before live signal processing.
+before live signal processing. In particular, the notch cascade is
+initialized again on the first live sample. Packet boundaries introduce
+no extra padding. The first four packets in each stream form tick zero.
 
 ## Required interfaces
 
@@ -65,7 +67,8 @@ The four coordinates, in order, are thumb flexion, index flexion, middle
 flexion and ring flexion. Zero is fully open and one is full flexion.
 All other hand coordinates are fixed at zero. The reference y is the
 voluntary position for the current tick. It is synchronized with the
-activation envelope of its 72 samples. There is no unknown guide delay.
+activation envelope of its 72 samples. Row t of targets labels calibration
+record t. The first live decision uses only live tick zero and calibration. There is no unknown guide delay.
 
 Calibration includes neutral, isolated ramps, positive holds at full and
 partial flexion, and returns to neutral for all four digits. Live trials
@@ -103,6 +106,8 @@ at least 12 isolated full-hold ticks per digit.
 * Positive displacement moves a field toward larger row indices in both
   columns. Displacement relative to calibration lies in [-2,2] rows and
   can be fractional, static, or vary smoothly by up to 0.5 row per tick.
+  The initial live placement may be anywhere in this range. The rate
+  bound applies between consecutive live ticks, including rest.
   Electrode gains can drift individually within 0.55–1.55 times nominal,
   with array-wide geometric mean near unity. Fatigue can shift power toward
   lower frequencies and change recruitment amplitudes by about 25% or
@@ -131,6 +136,8 @@ violation or failure to complete give zero reward.
 The fixed servo produces pose p at tick t by averaging drives u at ticks
 t-k for k from 0 through min(2,t), weighted by exp(-k²/2) and normalized
 by the sum of those weights. There is no initial zero in this average.
+Thus p at tick zero equals the first live drive. Calibration commands
+never enter the servo.
 The verifier checks every pose component against this response to
 absolute tolerance 1e-9. All performance measures use p.
 
@@ -150,15 +157,15 @@ wearers and separately within each regime. All denominators are positive.
 
 | Score | Observations | Pooled maximum | Each regime maximum |
 |---|---|---:|---:|
-| Hold error | settled holds | 0.0404 | 0.065 |
-| Open and fine control | w = 1 at y = 0, w = 8 at 0 < y ≤ 0.25, otherwise w = 0 | 0.0256 | 0.0395 |
-| Closing error | Δy > 1e-9 | 0.060 | 0.068 |
-| Release error | Δy < -1e-9 | 0.072 | 0.0845 |
-| Hold motion | settled holds, z = Δp | 0.01745 | 0.0245 |
+| Hold error | settled holds | 0.0404 | 0.067 |
+| Open and fine control | w = 1 at y = 0, w = 8 at 0 < y ≤ 0.25, otherwise w = 0 | 0.0244 | 0.0306 |
+| Closing error | Δy > 1e-9 | 0.0575 | 0.072 |
+| Release error | Δy < -1e-9 | 0.0675 | 0.079 |
+| Hold motion | settled holds, z = Δp | 0.0172 | 0.0225 |
 
 Errors use normalized flexion units and motion uses normalized flexion
 per tick. All maxima are inclusive, compared in float64 without rounding.
 At least 11 of the 12 regime hold-motion scores must also be at most
-0.0212. Count every regime separately, including equal scores.
+0.0205. Count every regime separately, including equal scores.
 A valid submission satisfying every maximum receives 1.0. Otherwise it
 receives 0.0. No ranking, tie breaking or partial credit applies.

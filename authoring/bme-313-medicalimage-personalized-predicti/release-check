@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+t=$(realpath "../../tasks/${PWD##*/}")
+dir=logs/repair2
+python3 sync_limits.py
+python3 handoff.py
+docker build --network none -t "bmebench-a-${PWD##*/}:dev" "$t/environment" >"$dir/build" 2>&1
+(cd "$t"; sha256sum environment/* solution/* tests/* instruction.md task.toml) >"$dir/freeze"
+sha256sum logs/repair2/validation-plan release-check check run stress-check a-controls/{stress,evolution,inverse,nop,decoupled_or_static,standalone_bypass,strong_competent_baseline} >"$dir/private-freeze"
+./check hold1 hold2 & h=$!
+./check dev1 dev2 & d=$!
+./check nop standalone_bypass decoupled_or_static strong_competent_baseline & c=$!
+./diagnostics
+./harbor-check >"$dir/harbor.log" 2>&1 & b=$!
+wait "$h"
+./stress-check 313202709 & r=$!
+wait "$d"
+./stress-check 313202711 313202712
+wait "$r"
+wait "$c"
+wait "$b"

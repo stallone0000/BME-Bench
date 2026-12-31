@@ -1,8 +1,4 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")"
-dir=logs/repair/release
-./run '/solution/solve.sh; python3 smoke.py; export PYTHONPATH=/workspace:/tests; python3 /controls/audit.py 20260313 3033039455 3938598691 4294762560; python3 /controls/low_background.py' > "$dir/diagnostics"
-sed '$d' "$dir/diagnostics" > "$dir/audit"
-tail -1 "$dir/diagnostics" > "$dir/sensitivity"
-cat "$dir/diagnostics"
+./run '/solution/solve.sh; python3 smoke.py; export PYTHONPATH=/workspace:/tests; python3 /controls/audit.py 2026123101 313202710' | tee logs/repair2/diagnostics

@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=${PWD##*/}
+cd ../../tasks/"$id"/environment
+python3 - <<'PY'
+from pathlib import Path
+import hashlib
+p=Path('../tests/verify.py')
+s=p.read_text()
+p.write_text(s[:s.index('CHECKSUMS = ')]+ 'CHECKSUMS = '+repr({i:hashlib.sha256(Path(i).read_bytes()).hexdigest() for i in ['motion.py','layers.py','field.py','gradients.py','chords.py']})+'\n'+s[s.index('for src, digest'):])
+PY
+docker build -q -t "bmebench-a-$id:dev" .

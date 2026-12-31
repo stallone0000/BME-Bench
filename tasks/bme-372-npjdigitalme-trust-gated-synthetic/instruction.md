@@ -1,0 +1,5 @@
+A lab wants to supplement a small motor imagery EEG training set with simulated trials. The proposed labels can be wrong. Electrode transients and noncortical activity can also look like strong evidence for one hand. A single overconfident batch can change the decoder used on a new subject.
+
+Complete the two functions below the submission marker in `/workspace/runner.py`. Reconstruct the bilateral cortical rhythms for each candidate from the scalp recordings and estimate the probability of right-hand imagery from the reconstructed signals and labeled reference trials. Preserve amplitude, phase and cross-channel structure. Your outputs drive an existing selection and validation system.
+
+Read `/workspace/CONTRACT.md` for all interfaces, signal conventions and pass criteria. The evaluator checks both pooled results and the worst recording conditions. Every fold must support a balanced shortlist and meet the safety rules. Work offline on CPU. Run `cd /workspace && python3 smoke.py` to check your interface. Only the submitted part of the module is editable.

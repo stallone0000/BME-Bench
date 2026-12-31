@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+for name in strong_competent_baseline sector_aware decoupled_or_static nop standalone_bypass; do
+   ./check "$name" dev -locked
+   grep -qx '0.0' "$name-dev-locked/reward.txt"
+done

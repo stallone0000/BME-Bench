@@ -1,0 +1,27 @@
+Standalone produced (20, 4, 3)
+Traceback (most recent call last):
+  File "/tests/worker.py", line 21, in <module>
+    out = mechanics.compute_strains(case)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/mechanics.py", line 135, in compute_strains
+    dvf = np.asarray(solver.reconstruct(case), dtype=float)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/register_to_atlas.py", line 8, in reconstruct
+    raise NotImplementedError("Recover material motion")
+NotImplementedError: Recover material motion
+Traceback (most recent call last):
+  File "/tests/verify.py", line 77, in <module>
+    sys.exit(0 if run(371) else 1)
+                  ^^^^^^^^
+  File "/tests/verify.py", line 54, in run
+    cases.append(score(c, t, evaluate(proc, c)))
+                             ^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 31, in evaluate
+    out[key] = np.frombuffer(buf, dtype="<f8").reshape(shape)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (20,261,3)
+
+real	0m0.582s
+user	0m0.323s
+sys	0m0.058s
+reward=0.0 peak=61321216

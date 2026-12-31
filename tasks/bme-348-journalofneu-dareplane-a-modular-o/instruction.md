@@ -1,0 +1,5 @@
+Build a causal EEG decoder inside the matrix speller in `/workspace/speller.py`. A participant attends to one of 63 simultaneously flashing keys. You have ten cued recordings per session. During free selection, the display releases only the next 100 ms of measured flashes and scalp potentials. Your first selection ends stimulation and changes the text immediately.
+
+Extend the three methods below the editable boundary. Report a distribution over keys at every update. Decide when to commit, then recover the attended evoked waveform and estimate its strength from the available prefix. Fast mistakes, poorly calibrated probabilities and reconstructions that include background activity all carry costs. The system must also work under changes in display timing, physiology and electrode quality.
+
+Read `/workspace/CONTRACT.md` for clocks, outputs, scoring and constraints. Run `python3 smoke.py` for an interface check. Use the installed CPU libraries offline. This is a simulated research instrument.

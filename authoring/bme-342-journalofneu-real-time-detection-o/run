@@ -1,0 +1,21 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")" && pwd)
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network none --name sql-342-"$1"-"$$" \
+ -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" \
+ "bmebench-a-$id:dev" bash -ec '
+case "$1" in
+oracle) bash /solution/solve.sh;;
+*) bash /controls/"$1".sh;;
+esac
+if [ "$2" != dev ]; then
+  cp -r /tests /tmp/eval
+  sed -i "s/^DEV = .*/DEV = $2/" /tmp/eval/grade.py
+  sed -i s,/tests/,/tmp/eval/, /tmp/eval/test.sh
+  bash /tmp/eval/test.sh
+else
+  bash /tests/test.sh
+fi
+cat /logs/verifier/reward.txt' -- "$1" "${2:-dev}"

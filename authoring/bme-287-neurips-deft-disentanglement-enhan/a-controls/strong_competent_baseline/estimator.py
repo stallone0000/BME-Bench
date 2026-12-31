@@ -70,6 +70,17 @@ def transient(obs,var):
     return est[...,None]*np.repeat([1.,-1.],3), .0008
 
 
+def contact_mask(eeg, pilot, power, noise):
+    """Require amplifier noise and a positive matched response to this contact."""
+    # An abrupt step leaks into both noise and pilot bins. A constant with
+    # one jump has at most one transition, even after float32 conversion.
+    varying = np.count_nonzero(eeg[..., 1:] != eeg[..., :-1], axis=-1) > 1
+    # Neighbour codes are orthogonal. Even at maximum bridging the expected
+    # own response is at least exp(-1) * (1 - .36) of the injected RMS.
+    own = np.sum(pilot * code, axis=-1) / 2.25
+    return varying & (own > .12) & (power > .1*noise) & (power < 3*noise)
+
+
 def estimate(eeg,maps):
     n,w,m,_ = eeg.shape
     spec = np.fft.rfft(eeg, axis=-1) * (np.sqrt(2)/200)
@@ -80,7 +91,7 @@ def estimate(eeg,maps):
     pilot = quad([31,37,43,49])
     power = np.mean(abs(spec[...,54:98])**2,-1)/2
     noise = max(np.median(power),1.e-5)
-    good = (power>.1*noise)&(power<3*noise)
+    good = contact_mask(eeg, pilot, power, noise)
     mix = transfer(pilot,good,noise)
     model = mix @ maps[:,None]
     pattern = 2.25*(mix @ code)

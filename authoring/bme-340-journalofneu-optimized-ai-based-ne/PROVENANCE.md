@@ -1,0 +1,25 @@
+# Source record
+
+Lorenzo Veronese, Andrea Moglia, Nicolò Pecco, Pasquale Anthony Della Rosa, Paola Scifo, Luca Mainardi and Pietro Cerveri (2025). Optimized AI-based neural decoding from BOLD fMRI signal for analyzing visual and semantic ROIs in the human visual system. Journal of Neural Engineering 22(4), 046048. DOI 10.1088/1741-2552/adfbc2. Citation from the repository README and seed.
+
+The supplied full text is the earlier four-author preprint, Veronese, Moglia, Mainardi and Cerveri, Optimized two-stage AI-based Neural Decoding for Enhanced Visual Stimulus Reconstruction from fMRI Data, arXiv:2412.13237v1, 17 Dec 2024, https://arxiv.org/pdf/2412.13237.pdf. Section and equation numbers below refer to that actual file, not an assumed identity with journal pagination.
+
+Official https://github.com/lorenzoveronese/gru-decoding_jne at 43a4f6703b93053b60beb64b9a3afd0dbc9ede59 (verified HEAD). Read-only links alongside this file. See UPSTREAM-LICENSE for the full MIT notice. Retain this record with the benchmark. Only small functional fragments from the scripts are used in the anonymous workspace.
+
+| Full text | Source and scope |
+|---|---|
+| §3.1, unnumbered y=(kX)β+Pu+Gv+ε, Eq 7, Algorithm 1 | data/prepare_nsddata.py 124–138 consumes precomputed masked beta volumes. GLMsingle is external, not implemented in that file. The benchmark extends this boundary back to event-level BOLD with variable vascular response, drift and latent noise. Algorithm 1 compares 20 HRFs, uses negative cross-validated R² voxels for noise PCA and regularizes estimates. No claim to reproduce the library. |
+| §3.2, Fig 1 | data/prepare_nsddata.py 165–196, repeated-stimulus indexing and averaging. scripts/02_vdvae_regression_nn.py 76–83, train-only mean subtraction and sample standard deviation as in code, resolving inconsistent normalization prose. Healthy 7T NSD subjects 1,2,5,7, 4 s stimulus schedule example, low and higher visual ROIs. |
+| §3.3.1, Fig 2, Table 1, §§4.1–4.2 Tables 2–3 | scripts/02_vdvae_regression_nn.py 160–195, two bidirectional GRUs on singleton sequences, layer norms and dense head, contrasted with scripts/02_vdvae_regression.py. Retain the nonlinear latent estimation endpoint at reduced width, deterministic localizer calibration. Fig 3 and scripts/03_vdvae_reconstruct_images.py use hierarchical latents for synthesis, outside this task. |
+| §§2.1, 3.3.2 | scripts/06_cliptext_regression.py 89–101 and scripts/07_clipvision_regression.py 90–104, per-token ridge maps from standardized betas, raw predictions before optional distribution matching. Use paired phantom descriptors in lieu of the external embeddings. Eq 1 describes pretraining, not an inference operation. |
+| §§2.2, 3.4, 4.3–4.4, Fig 4, Table 6 | scripts/08_versatilediffusion_reconstruct_images.py 119–178 and 216–227, optional initial-image perturbation (8,16,32,64,pure noise) and dual conditioning, versatile_diffusion/lib/model_zoo/ddim_vd.py. Eqs 2–6 are background. No image synthesis or claims of generative fidelity here. Perturb acquisition instead, compare propagation to both pathways. |
+| §§3.5, 4.2, 5, Tables 3–5 | scripts/utils/metrics_vector_compute.py, scripts/11_evaluate_reconstruction.py pairwise_corr_all and reconstruction evaluation. Use vector error and centered feature comparison (Eq 9), not image SSIM (Eq 8). Low-level and semantic errors can diverge. No patient intervention, diagnosis or clinical safety thresholds specified in the study. |
+
+The full generator would require large external assets. The paper independently evaluates its beta-to-latent regression core. That core and the event model work on CPU with a synthetic localizer, without downloading weights or using private data.
+
+## Extraction and adaptation record
+
+* The loop over sorted repetitions in prepare_nsddata.average comes from the training branch, with label-array grouping in place of the original disk indices. The test branch is an independent equivalence check.
+* regression_nn.standardize wraps the original mean and sample-SD lines. readout.GRUModel is the source class with comments and blank lines cleaned, including the singleton sequence axis, two bidirectional layers and dense head. readout.features retains the per-token fit and raw prediction operation from the text branch for both tokens. No original environment, dataset or model files are copied.
+* The fixed feature extractor uses a seeded recurrent trunk with a calibrated final linear layer. This deliberately differs from full end-to-end training. Calibration is deterministic. Context uses the two aligned unitless descriptor tokens in place of high-dimensional pretrained embeddings. Both references are the clean decoder responses, so noise propagation is isolated from feature-model bias.
+* parity.py extracts only the original class and statistics statements at runtime from a read-only mount at /up. parity.log records exact equality on fixed CPU inputs. The input volume is represented by a masked voxel matrix. Subject-specific latent tuning, signed response amplitudes and physiological interference are simulation assumptions, not estimates from NSD.

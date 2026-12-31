@@ -1,77 +1,94 @@
-# Role B Blind Independent Verifier Report (`bme-312-ieeetmi-patient-adaptive-echocardi`)
+# Role B Blind Independent Grader & Verification Report · Round 1
 
-## 1. Pre-Check & Strict Blind Independence Audit
-- **Blind design**: The complete hidden verifier (`tests/test.sh`, `tests/run_verifier.py`, `tests/phantoms.py`) was designed, calibrated, and frozen strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) without inspecting `solution/` or any private Role A artifacts.
-- **Day-1 anonymity & provenance**: Verified exact SHA-256 parity of all 10 agent-visible files against `PUBLIC-HANDOFF.md`. Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, mirrors, symlinks, or archives in `instruction.md`, `task.toml`, `environment/`, or `tests/`.
-- **Real-BME-systems authenticity**: Confirmed authentic closed-loop active focused-transmit ultrasound architecture (`agent.Scanner`, `agent.recover`, `agent.hard_projection`, `buffer.FrameBuffer`, `entropy.pixelwise_entropy`), authorized base image `bmebench-base-imaging-gpu:arm64`, root user preserved, CPU-only deterministic evaluation declared consistently across `instruction.md`, `CONTRACT.md`, and `task.toml`.
-- **Contract clarity**: `CONTRACT.md` specifies unambiguous geometry (`96×96` polar grid, depth `150 mm`, angle `[-45°, +45°]`), timing (`t=0` calibration + `18` sparse frames at `25 ms`), interface signatures, exact data-consistency and history invariants, spacing constraint (`max_dist <= 7`), all 6 losses with exact pooling and edge rules, and inclusive float64 ceilings.
+- **Task ID**: `bme-312-ieeetmi-patient-adaptive-echocardi` (`T02_BIIP_TECH`, CPU-only on `bmebench-base-imaging-gpu:arm64`)
+- **Status**: `ready_for_c`
+- **Harbor 0.28.0 Native Double Baseline**: `oracle = 1.0` (`0` exceptions, `46.28 s` verifier runtime, `363.54 MiB` peak RSS), `nop = 0.0` (`0` exceptions, `0.44 s`)
+- **Wrong Controls Failed**: `6 / 6` scored `0.0` (including untouched `nop`, monkey-patching `standalone_bypass`, naive `decoupled_static`, independent classical `strong_competent`, archived Round 0 winning strategy `r0_winner`, and strong nonrigid optical-flow baseline `strong_nonrigid`)
+
+---
+
+## 1. Strict Blind Pre-Check & Authenticity Audit
+
+Verified strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) prior to inspecting `solution/`:
+
+1. **Day-1 Anonymity & Zero Provenance Leaks**:
+   - SHA-256 checksums of all 10 public files match `PUBLIC-HANDOFF.md` bit-for-bit.
+   - Zero paper titles, author names, venues, DOIs, arXiv IDs, GitHub/GitLab URLs, local usernames, hostnames, internal paths, mirror URLs, symlinks, or archives in `instruction.md`, `task.toml`, `environment/**`, or `tests/**`.
+2. **Container & Environment Compliance**:
+   - `environment/Dockerfile` uses authorized `bmebench-base-imaging-gpu:arm64`, keeps default root user, pins `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`.
+   - `task.toml` specifies `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`.
+3. **Real-BME-Systems Authenticity**:
+   - Executes directly through the upstream sequential Bayesian active-sensing echocardiography architecture (`Scanner`, `recover`, `FrameBuffer`, `fifo_shift`, `beliefs_to_recovered_frame`, `hard_projection`, `pairwise_pixel_gaussian_error`, `pixelwise_entropy`).
+   - `CONTRACT.md` specifies exact geometry, 450 ms cardiac timing, dual-path receiver observation model, immutable module rules, deterministic seeding, and all six quantitative loss definitions and ceilings with zero ambiguity or contradiction.
+
+---
 
 ## 2. Independent Hidden Verifier Architecture (`tasks/bme-312-ieeetmi-patient-adaptive-echocardi/tests/`)
-- **Entry point**: `tests/test.sh` (executable, `trap cleanup EXIT`, 2-thread BLAS/OMP/Torch caps, 540s inner safety timeout inside 600s Harbor verifier timeout, guaranteed `/logs/verifier/results.json` and `/logs/verifier/reward.txt`).
-- **Verification families (16 families, 141 total checks on valid executions)**:
-  1. `workspace_integrity` (8 checks): Exact SHA-256 verification of fixed files (`CONTRACT.md`, `agent.py`, `buffer.py`, `entropy.py`, `smoke.py`), existence of `perception.py` and `selection.py`, and pre/post-import anti-monkey-patching identity checks on `agent.recover`, `agent.pixelwise_entropy`, `agent.hard_projection`, and `agent.FrameBuffer`.
-  2. `contract_invariants` (6 checks): Dedicated adversarial edge cases (`edge_all_zeros`, `edge_all_ones`, `edge_static_phantom`, `edge_zero_and_saturated_bands`), cross-case state & determinism audit (`determinism_and_no_cross_case_state`: A -> B -> A bitwise equality), and strict zero-lookahead prefix test (`causality_zero_lookahead`: diverging after `t=9` yields bitwise-identical outputs on `t=1..9`). Every call on every step `t=1..18` (including `t=18`) additionally enforces read-only inputs, float64 `(4, 96, 96, 3)` finite `[0, 1]` posterior samples, exact temporal history alignment, exact measurement fidelity including exact zeros, and `max_dist <= 7` spacing over 12 unique columns.
-  3. **12 Hidden Clinical/Physical Regimes × 4 independent cines = 48 cines** (`12 × 10 = 120` checks: 4 per-cine invariant audits + 6 per-regime SLA checks per regime):
-     - `R01_baseline_sinus`: Normal apical 4-chamber contraction with bright myocardial shell, dark LV/LA/RV/RA cavities, moving mitral/tricuspid leaflets, and beamformed material-coordinate speckle.
-     - `R02_rapid_tachycardia`: High-frequency cardiac contraction (~1.30 cycles / 450 ms).
-     - `R03_large_excursion`: Large hyperdynamic radial & longitudinal wall excursion (`~5.4` samples radial, `~4.0` longitudinal).
-     - `R04_probe_lateral_drift`: Unsteady probe lateral sway (`±4.5` cols) + axial shift superposed on contraction.
-     - `R05_regional_dyskinesia`: Asymmetric localized wall-motion abnormality + elevated non-rigid spatial deformation.
-     - `R06_brisk_leaflets`: Prominent rapidly swinging mitral/tricuspid leaflets (local non-diffeomorphic structure changes).
-     - `R07_acoustic_shadow`: Drifting angular acoustic shadow wedge + depth attenuation.
-     - `R08_gain_tgc_drift`: Global + depth-dependent gain/TGC drift (`±16%`).
-     - `R09_speckle_decorrelation`: Elevated material-coordinate AR(1) speckle decorrelation + additive fluctuations.
-     - `R10_eccentric_window`: Eccentrically shifted off-center apical heart (`+14°` LV center) + lateral drift.
-     - `R11_arrhythmic_biphasic`: Non-sinusoidal biphasic/arrhythmic contraction with mid-cycle rebound.
-     - `R12_coupled_stress`: Compound stress combining eccentric mirror-side anatomy, probe drift, dyskinesia, acoustic shadow, gain drift, brisk leaflets, and elevated speckle decorrelation.
-  4. `pooled_48_cine_sla` (6 checks): Exact `CONTRACT.md` pooled evaluation across all 48 cines on all 6 losses.
-  5. `resource_budget` (1 check): Peak RSS `<= 3072 MiB` (3 GiB).
 
-## 3. Discrimination Controls Matrix (`authoring/.../b-controls/`)
-All 6 independent wrong controls were evaluated against the frozen verifier inside Docker (`--rm --cpus=2`, 2 BLAS/OMP/Torch threads) and **all 6 failed with `reward = 0.0`**:
+No `tests/Dockerfile` is used; Harbor 0.28.0 copies `tests/` into `/tests/` inside the `main` container after the agent exits and executes `/tests/test.sh`:
 
-| Control | Description | Pass / Total | Fail | Pooled Failing Axes | Reward | Time (s) |
-|---|---|---:|---:|---|---:|---:|
-| `c1_nop` | Untouched starter workspace (`NotImplementedError`) | 9 / 140 | 131 | Runtime failure on all cines | **0.0** | 2.81 |
-| `c2_standalone_bypass` | Monkey-patches `agent.pixelwise_entropy` + static shortcut | 8 / 9 | 1 | Caught immediately by anti-bypass hook | **0.0** | 0.00 |
-| `c3_static_decoupled` | Contract-valid 1D linear interp + static cal + uniform grid + collapsed particles | 76 / 141 | 65 | `image`, `detail`, `local_bias`, `missed_detail`, `interval` (5/6) | **0.0** | 5.21 |
-| `c4_strong_competent_baseline` | 2D coarse-to-fine translation + gain/bias + residual interp + calibrated particles + exact DP adaptive selector | 92 / 141 | 49 | `image` (`-31.3%`), `detail` (`-21.1%`), `motion` (`-41.6%`), `local_bias` (`-55.6%`), `interval` (`-29.2%`) (5/6) | **0.0** | 29.94 |
-| `c4b_affine_baseline` | 6-DOF global affine registration + gain/bias + smooth residual + calibrated particles + exact DP adaptive selector | 115 / 141 | 26 | `image` (`-16.7%`), `detail` (`-6.7%`), `motion` (`-21.8%`), `local_bias` (`-38.3%`), `interval` (`-16.1%`) (5/6) | **0.0** | 23.32 |
-| `c5_decoupled_selector_ablation` | Multi-scale non-rigid perception + static uniform transmit grid | 95 / 141 | 46 | `image` (`-32.5%`), `detail` (`-15.2%`), `local_bias` (`-64.8%`), `missed_detail` (`-32.5%`), `interval` (`-21.1%`) (5/6) | **0.0** | 63.00 |
+- `tests/test.sh`: Sets thread limits (`=2`), creates a temp dir cleaned via `trap cleanup EXIT`, runs `/tests/verifier.py` offline (`allow_internet = false`), and guarantees valid `/logs/verifier/results.json` and `/logs/verifier/reward.txt` even on hard candidate crashes.
+- `tests/synth_cines.py`: Independent causal frame-by-frame apical cardiac ultrasound cine generator (future frames do not exist in memory during `Scanner.step`) covering 8 distinct clinical/physical regimes (10 independent cines each = 80 scored cines) plus 6 adversarial boundary/interface cines.
+- `tests/verifier.py`: Enforces every physical, interface, anti-tamper, causality, determinism, memory, runtime, and quantitative SLA check across **13 verification families (69 checks total)**:
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
-- **Harbor `oracle`**: `reward.txt = 1.0`, `141 / 141` passed, `0` exceptions, verifier elapsed `63.241 s` (`9.5×` below `600 s` `verifier.timeout_sec`), peak RSS `491.89 MiB` (`<= 3072 MiB`).
-- **Harbor `nop`**: `reward.txt = 0.0`, `9 / 140` passed, `0` exceptions, verifier elapsed `0.723 s`, peak RSS `141.07 MiB`.
+| Family | Checks | Scope & Enforcement |
+|---|---:|---|
+| `F01_integrity_and_antibypass` | 5 | Exact SHA-256 verification of immutable `agent.py`, `buffer.py`, `entropy.py`, `CONTRACT.md`, `smoke.py`; presence/non-symlink check on `perception.py` & `selection.py`; pre- and post-run anti-monkeypatch reference identity checks on all core scanner/buffer/entropy symbols; exact 18-call-per-cine execution count verification. |
+| `F02_boundary_and_edge_cases` | 6 | Interface & invariant checks on all-zero (`M=0`), all-one, constant mid-gray with alternating saturated fast path (`Y=0/1`), static anatomy with exact `0.0/1.0` columns, abrupt `t=9` scene discontinuity, and binary checkerboard inputs. Checks shape `(4,96,96,3)`, `float64`, finiteness, `[0,1]`, exact slots `0 & 1` history, exact `H` projection on all 4 particles, read-only input preservation, 12 distinct integer lines in `0..95`, and max gap `<= 7` including ends on every call (`t=1..18`). |
+| `F03_determinism_causality_isolation` | 2 | Fresh-instance bit-for-bit determinism across an intervening unrelated cine (zero cross-case state) + strict shared-prefix (`t=0..9`) zero-lookahead invariance under divergent futures (`t=10..18`). |
+| `R1_standard_apical` | 6 | 10 cines: baseline apical 4-chamber contraction, drift, clutter, receiver jumps. |
+| `R2_rapid_contraction_torsion` | 6 | 10 cines: brisk systolic contraction, rotational torsion, active mitral leaflets. |
+| `R3_probe_drift_step` | 6 | 10 cines: sustained probe translation with abrupt mid-cine probe displacements (`~1` sample). |
+| `R4_moving_shadow_tgc` | 6 | 10 cines: moving real distal acoustic shadow (`0.13–0.19`) + sector depth brightness shift in `X` vs opposing fast-path TGC. |
+| `R5_receiver_jumps_clipping` | 6 | 10 cines: 3–4 joint `(a, b, c)` jumps near contract extremes (`a in [0.65, 1.35]`, `|b0|<=0.128`, `|c0|<=0.098`) causing clipping/saturation. |
+| `R6_clustered_clutter_suppression` | 6 | 10 cines: 2–3 moving angular bands of strong signed clutter/suppression (`|A| <= 0.25`) + elevated read noise (`sigma_n = 0.0078`). |
+| `R7_speckle_decorr_fluctuation` | 6 | 10 cines: elevated correlated speckle decorrelation and intrinsic log-amplitude fluctuations. |
+| `R8_combined_adversarial` | 6 | 10 cines: simultaneous brisk motion, probe step, moving distal shadow, receiver jumps, and clutter bands. |
+| `F12_pooled_80cine_sla` | 6 | Pooled 80-cine evaluation against all 6 contract pooled ceilings (exact DP for optimal 4-line coverage `M`, square root once after pooling). |
+| `F13_resource_and_memory_budget` | 2 | Peak RSS/VmHWM `<= 3072 MiB` and total runtime `<= 580 s`. |
 
-### Oracle vs. Strong Baseline vs. Contract Ceilings (Pooled & Worst Regime)
+---
 
-| Metric | Oracle (Pooled) | Strong Affine `c4b` (Pooled) | Pooled Ceiling | Oracle Pooled Headroom | Oracle Worst Regime | Worst Regime Name | Regime Ceiling | Oracle Regime Headroom |
-|---|---:|---:|---:|---:|---:|---|---:|---:|
-| Image | `0.016383` | `0.02859` (FAIL) | `0.0245` | **+33.13%** | `0.020960` | `R09_speckle_decorrelation` | `0.0292` | **+28.22%** |
-| Detail | `0.008904` | `0.01589` (FAIL) | `0.0149` | **+40.24%** | `0.011084` | `R09_speckle_decorrelation` | `0.0180` | **+38.42%** |
-| Motion | `0.013669` | `0.02571` (FAIL) | `0.0211` | **+35.22%** | `0.016504` | `R09_speckle_decorrelation` | `0.0250` | **+33.98%** |
-| Local bias | `0.010977` | `0.01964` (FAIL) | `0.0142` | **+22.70%** | `0.014310` | `R09_speckle_decorrelation` | `0.0181` | **+20.94%** |
-| Missed detail | `0.370353` | `0.37444` (PASS) | `0.460` | **+19.49%** | `0.381856` | `R07_acoustic_shadow` | `0.482` | **+20.78%** |
-| Interval | `0.058071` | `0.09755` (FAIL) | `0.084` | **+30.87%** | `0.078214` | `R09_speckle_decorrelation` | `0.108` | **+27.58%** |
+## 3. Discrimination Control Matrix (All 6 Wrong Controls Scored `0.0`)
 
-### Oracle Per-Regime Breakdown (12 Regimes × 4 Cines)
+Private control implementations live under `authoring/bme-312-ieeetmi-patient-adaptive-echocardi/b-controls/` (and archived Round 0 winner under `a-controls/r0_winner/`):
 
-| Regime | Image (`<=0.0292`) | Detail (`<=0.0180`) | Motion (`<=0.0250`) | Local bias (`<=0.0181`) | Missed detail (`<=0.482`) | Interval (`<=0.108`) |
-|---|---:|---:|---:|---:|---:|---:|
-| `R01_baseline_sinus` | 0.01507 | 0.00809 | 0.01273 | 0.01009 | 0.37377 | 0.05344 |
-| `R02_rapid_tachycardia` | 0.01557 | 0.00848 | 0.01300 | 0.01057 | 0.35697 | 0.05600 |
-| `R03_large_excursion` | 0.01513 | 0.00844 | 0.01303 | 0.00990 | 0.36585 | 0.05364 |
-| `R04_probe_lateral_drift` | 0.01555 | 0.00819 | 0.01332 | 0.01023 | 0.35746 | 0.05468 |
-| `R05_regional_dyskinesia` | 0.01516 | 0.00827 | 0.01218 | 0.01016 | 0.37520 | 0.05403 |
-| `R06_brisk_leaflets` | 0.01843 | 0.00996 | 0.01602 | 0.01241 | 0.37915 | 0.06149 |
-| `R07_acoustic_shadow` | 0.01543 | 0.00849 | 0.01254 | 0.01022 | 0.38186 | 0.05574 |
-| `R08_gain_tgc_drift` | 0.01613 | 0.00863 | 0.01312 | 0.01095 | 0.37295 | 0.05721 |
-| `R09_speckle_decorrelation` | 0.02096 | 0.01108 | 0.01650 | 0.01431 | 0.37542 | 0.07821 |
-| `R10_eccentric_window` | 0.01512 | 0.00841 | 0.01260 | 0.01003 | 0.36971 | 0.05411 |
-| `R11_arrhythmic_biphasic` | 0.01456 | 0.00803 | 0.01213 | 0.00958 | 0.35686 | 0.05308 |
-| `R12_coupled_stress` | 0.01824 | 0.01017 | 0.01585 | 0.01228 | 0.37905 | 0.06521 |
+| Control | Pass / Total | Failed Families | Reward | Image | Fast Rec. | Motion | Ref. Regret | Refresh | Interval | Elapsed |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Contract Pooled Ceiling** | — | — | — | **0.0284** | **0.0275** | **0.0249** | **0.1870** | **0.8900** | **0.0950** | **600 s** |
+| `c1_nop` (starter workspace) | `7 / 24` | 11 | **0.0** | — | — | — | — | — | — | 0.33 s |
+| `c2_standalone_bypass` (monkey-patch + static) | `21 / 69` | 10 (`F01` + 9) | **0.0** | 0.10153 | 0.11078 | 0.02425 | 0.79821 | 5.50000 | 0.67446 | 6.16 s |
+| `c3_decoupled_static` (raw fast interp + comb) | `15 / 69` | 9 | **0.0** | 0.09160 | 0.07362 | 0.03406 | 0.79821 | 5.50000 | 0.52483 | 6.11 s |
+| `c4_strong_competent` (rigid shift + Huber-IRLS + DP `H` + greedy `F`) | `15 / 69` | 9 | **0.0** | 0.07342 | 0.06460 | 0.04831 | 0.27064 | 1.43173 | 0.28883 | 28.33 s |
+| `c5_r0_winner` (archived Round 0 winning strategy) | `15 / 69` | 9 | **0.0** | 0.07123 | 0.08751 | 0.05704 | 0.76770 | 2.66117 | 0.32741 | 68.37 s |
+| `c6_strong_nonrigid` (nonrigid flow + sequential Huber calibration) | `44 / 69` | 9 | **0.0** | 0.02786 | 0.02670 | 0.02181 | **0.29931** | **1.08044** | **0.10126** | 25.58 s |
+| **Harbor `oracle` (reference solution)** | **`69 / 69`** | **0** | **1.0** | **0.02281** | **0.02099** | **0.02050** | **0.14768** | **0.70221** | **0.07973** | **46.28 s** |
 
-## 5. Hygiene & Readiness Verdict
-- Manual Docker tag `bmebench-b-bme-312-ieeetmi-patient-adaptive-echocardi:verify` removed; zero orphaned containers.
-- Zero temporary/control files placed inside `tasks/bme-312-ieeetmi-patient-adaptive-echocardi/`.
-- All acceptance gates satisfied: **READY FOR ROLE C**.
+Notes on strong baseline discrimination:
+- `c4_strong_competent` fails all 6 pooled metrics and all 8 regimes (`54 / 69` failed checks).
+- `c5_r0_winner` (the exact archived Round 0 winning strategy) fails all 6 pooled metrics and all 8 regimes (`54 / 69` failed checks).
+- `c6_strong_nonrigid` (an ultra-strong nonrigid optical-flow + robust sequential calibration baseline) fails `25 / 69` checks across all 8 regimes and the pooled SLA, exceeding pooled ceilings on `reference_regret` (`-60.1%`), `refresh` (`-21.4%`), and `interval` (`-6.6%`) as well as per-regime `image`, `fast_recovery`, `reference_regret`, `refresh`, and `interval`.
+
+---
+
+## 4. Native Harbor 0.28.0 Double Baseline & Oracle Headroom Audit
+
+- **Oracle job**: `synth/b-verify-jobs/bme-312-ieeetmi-patient-adaptive-echocardi-oracle` -> `reward = 1.0`, `0` exceptions, total Harbor job time `66 s`, verifier runtime **`46.28 s`** (`12.96×` headroom against `verifier.timeout_sec = 600.0 s`, exceeding the `>= 4×` requirement), peak RSS **`363.54 MiB`** (`<= 3072 MiB`).
+- **NOP job**: `synth/b-verify-jobs/bme-312-ieeetmi-patient-adaptive-echocardi-nop` -> `reward = 0.0`, `0` exceptions, total Harbor job time `21 s`, verifier runtime `0.44 s`.
+
+### Pooled & Worst-Regime Oracle Headroom Table
+
+All 6 pooled margins lie in **`16.07% – 23.66%`** and all 6 worst-regime margins lie in **`16.91% – 24.57%`** (every single continuous SLA axis exceeds the `>= 15%` fair headroom requirement):
+
+| Axis | Pooled Oracle | Pooled Ceiling | Pooled Headroom | Worst-Regime Oracle | Regime Ceiling | Worst-Regime Headroom | Binding Regime |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Image | 0.022811 | 0.0284 | **+19.68%** | 0.023465 | 0.0298 | **+21.26%** | `R5_receiver_jumps_clipping` |
+| Fast recovery | 0.020993 | 0.0275 | **+23.66%** | 0.021498 | 0.0285 | **+24.57%** | `R2_rapid_contraction_torsion` |
+| Motion | 0.020497 | 0.0249 | **+17.68%** | 0.021089 | 0.0258 | **+18.26%** | `R5_receiver_jumps_clipping` |
+| Reference regret | 0.147677 | 0.1870 | **+21.03%** | 0.157222 | 0.1930 | **+18.54%** | `R4_moving_shadow_tgc` |
+| Refresh | 0.702205 | 0.8900 | **+21.10%** | 0.708854 | 0.9120 | **+22.27%** | `R3_probe_drift_step` |
+| Interval | 0.079730 | 0.0950 | **+16.07%** | 0.082675 | 0.0995 | **+16.91%** | `R5_receiver_jumps_clipping` |
+
+### Docker Hygiene
+
+Temporary verification image `bmebench-b-bme-312-ieeetmi-patient-adaptive-echocardi:verify` was removed (`docker rmi -f`) and zero orphaned containers remain.

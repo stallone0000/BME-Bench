@@ -1,0 +1,29 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 22, in <module>
+    y,p = model((x,gap,rest,atlas,labels),None,None,None)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpm9ccdq4d/submission/models/ERPFeatures.py", line 36, in forward
+    signal, state = separate(x, gap, rest, atlas, labels)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpm9ccdq4d/submission/layers/ERP_Feature.py", line 266, in separate
+    raise NotImplementedError("Implement paired-epoch recovery")
+NotImplementedError: Implement paired-epoch recovery
+Traceback (most recent call last):
+  File "/tests/verify.py", line 76, in <module>
+    passed = run(355,Path(tmp))
+             ^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 53, in run
+    y = read((144,2,200,8))
+        ^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 52, in read
+    return np.frombuffer(proc.stdout.read(8*np.prod(shape)),dtype='<f8').reshape(shape)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (144,2,200,8)
+0.0
+656216064

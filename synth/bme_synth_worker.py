@@ -978,7 +978,7 @@ def run_codex_exec(task_id: str, role_tag: str, prompt_text: str, model: str, ef
     api_err_text = ("\n".join(err_msgs) + "\n" + err_tail).lower()
     clean_ok = (rc == 0) and turn_completed and (not timed_out)
     quota_hit = (not clean_ok) and any(tok in api_err_text for tok in (
-        "usage_limit_reached", "you've hit your usage limit", "weekly usage limit", "quota exceeded", "weekly limit", "out of quota", "model_quota_exhausted"
+        "usage_limit_reached", "you've hit your usage limit", "weekly usage limit", "quota exceeded", "weekly limit", "out of quota", "model_quota_exhausted", "individual quota reached", "third-party quota reached"
     ))
     transient_429 = (not clean_ok) and (not quota_hit) and any(tok in api_err_text for tok in (
         "status 429", "http 429", "429 too many requests", "too many requests", "rate_limit_exceeded", "overloaded", "resource_exhausted", "temporarily unavailable"

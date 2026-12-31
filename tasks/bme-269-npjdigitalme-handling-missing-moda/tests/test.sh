@@ -1,41 +1,20 @@
-#!/usr/bin/env bash
-set -u
-
-export PYTHONDONTWRITEBYTECODE=1
-export OMP_NUM_THREADS=2
-export OPENBLAS_NUM_THREADS=2
-export MKL_NUM_THREADS=2
-export TORCH_NUM_THREADS=2
-
-LOG_DIR="/logs/verifier"
-mkdir -p "${LOG_DIR}"
-
-TMP_DIR="$(mktemp -d /tmp/bme_verifier.XXXXXX)"
+#!/bin/bash
+# Role B hidden verifier entry point (Harbor main container).
+mkdir -p /logs/verifier
 cleanup() {
-    rm -rf "${TMP_DIR}"
+  pkill -u 65534 -f "/run/worker.py" >/dev/null 2>&1 || true
+  rm -rf /tmp/bmeg_* 2>/dev/null || true
 }
 trap cleanup EXIT
-export TMPDIR="$TMP_DIR"
-
-set +e
-timeout -k 10 560 python3 /tests/verify.py
-RC=$?
-set -e
-
-if [[ ! -f "${LOG_DIR}/reward.txt" || ! -f "${LOG_DIR}/results.json" ]]; then
-    if [[ "${RC}" -eq 124 || "${RC}" -eq 137 ]]; then
-        REASON="Verifier timed out after 560s subprocess guard (rc=${RC})"
-    else
-        REASON="Verifier exited unexpectedly without writing results (rc=${RC})"
-    fi
-    cat > "${LOG_DIR}/results.json" <<EOF
-{
-  "counts": {"total": 1, "pass": 0, "fail": 1},
-  "families": {"grader_execution": {"total": 1, "pass": 0, "fail": 1, "passed": false}},
-  "cases": [{"family": "grader_execution", "name": "verifier_completed", "passed": false, "detail": "${REASON}"}]
-}
-EOF
-    printf "0.0\n" > "${LOG_DIR}/reward.txt"
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1
+rm -f /logs/verifier/reward.txt /logs/verifier/results.json
+cd /tests || exit 0
+timeout -k 5 585 python3 -I /tests/grade.py > /logs/verifier/grader.log 2>&1
+rc=$?
+if [ ! -s /logs/verifier/reward.txt ]; then
+  echo "0.0" > /logs/verifier/reward.txt
+  printf '{"counts": {"total": 1, "pass": 0, "fail": 1}, "families": {"execution": {"total": 1, "pass": 0, "fail": 1}}, "cases": [{"family": "execution", "name": "grader_completed", "passed": false, "rc": %d}]}\n' "$rc" > /logs/verifier/results.json
 fi
-
+tail -n 12 /logs/verifier/grader.log
+cat /logs/verifier/reward.txt
 exit 0

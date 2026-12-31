@@ -1,0 +1,25 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p logs/repair2
+for name in "$@"; do
+    setup=/solution/solve.sh
+    test=/tests/test.sh
+    case "$name" in
+        dev*|pilot) ;;
+        hold*) test="/controls/stress 313202701";;
+        pilot*) test="/controls/stress ${name#pilot}";;
+        *) setup=/controls/$name;;
+    esac
+    path="logs/repair2/$name"
+    ./run "$setup; $test; echo reward=\$(cat /logs/verifier/reward.txt); echo bytes=\$(cat /sys/fs/cgroup/memory.peak); cat /logs/verifier/results.json" > "$path.log" 2>&1
+    sed -n '/^{$/,$p' "$path.log" > "$path.json"
+    python3 - "$path.json" <<'PY'
+import json,sys
+r=json.load(open(sys.argv[1]))
+s=r.get('summary',{})
+print(sys.argv[1],r['counts'],r['reward'],r.get('wall_sec'),s.get('pooled_means'))
+for k in s.get('pooled_means',{}):
+    print(k,max((v[k],g) for g,v in s['group_means'].items()))
+PY
+done

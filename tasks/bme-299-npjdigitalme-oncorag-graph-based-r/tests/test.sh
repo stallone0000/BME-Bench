@@ -1,38 +1,39 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -u
 
-mkdir -p /logs/verifier
+LOG_DIR="${VERIFIER_LOG_DIR:-/logs/verifier}"
+mkdir -p "$LOG_DIR"
 
-TMP_DIR="$(mktemp -d /tmp/bme_verify_XXXXXX)"
+TMP_RUN_DIR="$(mktemp -d /tmp/bme_test_XXXXXX)"
 cleanup() {
-    rm -rf "${TMP_DIR}"
+    rm -rf "$TMP_RUN_DIR"
 }
 trap cleanup EXIT
 
+export PYTHONDONTWRITEBYTECODE=1
 export OPENBLAS_NUM_THREADS=1
 export OMP_NUM_THREADS=1
 export MKL_NUM_THREADS=1
-export NUMEXPR_NUM_THREADS=1
 export TORCH_NUM_THREADS=1
-export PYTHONDONTWRITEBYTECODE=1
-export TMPDIR="${TMP_DIR}"
+export NUMEXPR_NUM_THREADS=1
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-if ! python3 "${SCRIPT_DIR}/verify.py"; then
-    if [[ ! -f /logs/verifier/reward.txt ]]; then
-        echo "0.0" > /logs/verifier/reward.txt
-    fi
-    if [[ ! -f /logs/verifier/results.json ]]; then
-        cat > /logs/verifier/results.json <<'EOF'
+set +e
+python3 "$SCRIPT_DIR/verify.py"
+RC=$?
+set -e
+
+if [ ! -f "$LOG_DIR/reward.txt" ] || [ ! -f "$LOG_DIR/results.json" ]; then
+    echo "0.0" > "$LOG_DIR/reward.txt"
+    cat > "$LOG_DIR/results.json" <<EOF
 {
-  "reward": 0.0,
   "counts": {"total": 1, "pass": 0, "fail": 1},
-  "families": {"runtime": {"total": 1, "pass": 0, "fail": 1}},
-  "cases": [{"family": "runtime", "name": "verifier_exit_nonzero", "passed": false, "detail": "verify.py exited non-zero"}]
+  "reward": 0.0,
+  "families": {"integration": {"total": 1, "pass": 0, "fail": 1}},
+  "cases": [{"name": "verifier_crash", "family": "integration", "pass": false, "detail": "verify.py exited with code ${RC} without writing results"}]
 }
 EOF
-    fi
 fi
 
 exit 0

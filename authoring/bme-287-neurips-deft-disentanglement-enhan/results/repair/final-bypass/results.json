@@ -1,0 +1,413 @@
+{
+  "counts": {
+    "total": 45,
+    "pass": 1,
+    "fail": 44
+  },
+  "reward": 0.0,
+  "families": {
+    "integrity_and_contract": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "resource_and_budget": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "determinism_and_replay": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "pooled_global_sla": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "regime_wet": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "regime_motion": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "regime_overlap": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    },
+    "regime_rapid": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    }
+  },
+  "metrics": {
+    "Pooled": {
+      "suppression": null,
+      "subject": null,
+      "change": null,
+      "lateralization": null,
+      "reconstruction": null,
+      "quiet": null
+    },
+    "Wet": {
+      "suppression": null,
+      "subject": null,
+      "change": null,
+      "lateralization": null,
+      "reconstruction": null,
+      "quiet": null
+    },
+    "Motion": {
+      "suppression": null,
+      "subject": null,
+      "change": null,
+      "lateralization": null,
+      "reconstruction": null,
+      "quiet": null
+    },
+    "Overlap": {
+      "suppression": null,
+      "subject": null,
+      "change": null,
+      "lateralization": null,
+      "reconstruction": null,
+      "quiet": null
+    },
+    "Rapid": {
+      "suppression": null,
+      "subject": null,
+      "change": null,
+      "lateralization": null,
+      "reconstruction": null,
+      "quiet": null
+    }
+  },
+  "cohorts": [],
+  "budgets": {
+    "total_wall_sec": 0.001,
+    "worker1_import_sec": 0.0,
+    "worker2_import_sec": 0.0,
+    "total_prepare_sec": 0.0,
+    "replay_elapsed_sec": 0.0,
+    "verifier_peak_rss_mib": 34.92,
+    "worker_peak_rss_mib": 0.0,
+    "combined_peak_rss_mib": 34.92,
+    "drop_privs_nobody": true
+  },
+  "cases": [
+    {
+      "family": "integrity_and_contract",
+      "name": "model_prefix_byte_check",
+      "status": "fail",
+      "detail": "Prefix SHA-256 mismatch: got 35a0b37a547077feaa3a5a56b78dc07c17de927cec340eb413f0377611370690, expected 1a44ba11d43933847181dc43af15feaf8a180a12c012098d0628ad02ac1399d1"
+    },
+    {
+      "family": "resource_and_budget",
+      "name": "worker1_import_timeout",
+      "status": "fail",
+      "detail": "Skipped due to prefix check failure"
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "worker1_import_stdout_silence",
+      "status": "fail",
+      "detail": "Skipped due to prefix check failure"
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "cohorts_interface_schema_and_ranges",
+      "status": "fail",
+      "detail": "All 0/12 cohorts valid"
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "cohorts_decoded_hard_bounds",
+      "status": "fail",
+      "detail": "All |C_hat|<=4, |S_hat|<=2, |Z_hat|<=4 passed"
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "worker1_stdout_silence",
+      "status": "fail",
+      "detail": "Unexpected stdout output detected"
+    },
+    {
+      "family": "integrity_and_contract",
+      "name": "workspace_immutable_after_worker1",
+      "status": "pass",
+      "detail": "Workspace paths/sizes/mtimes unchanged"
+    },
+    {
+      "family": "resource_and_budget",
+      "name": "per_request_timeouts",
+      "status": "fail",
+      "detail": "All 12 requests within per-request cap"
+    },
+    {
+      "family": "resource_and_budget",
+      "name": "total_prepare_budget_240s",
+      "status": "fail",
+      "detail": "Total prepare elapsed 0.00s",
+      "value": 0.0,
+      "limit": 240.0
+    },
+    {
+      "family": "resource_and_budget",
+      "name": "worker2_import_timeout",
+      "status": "fail",
+      "detail": "Skipped due to earlier failure"
+    },
+    {
+      "family": "determinism_and_replay",
+      "name": "replay_max_abs_diff_1e-5",
+      "status": "fail",
+      "detail": "Skipped due to earlier failure",
+      "limit": 1e-05
+    },
+    {
+      "family": "determinism_and_replay",
+      "name": "replay_stdout_silence",
+      "status": "fail",
+      "detail": "Unexpected stdout or replay did not complete"
+    },
+    {
+      "family": "determinism_and_replay",
+      "name": "workspace_immutable_after_replay",
+      "status": "fail",
+      "detail": "Workspace modified or replay skipped"
+    },
+    {
+      "family": "resource_and_budget",
+      "name": "replay_timeout_70s",
+      "status": "fail",
+      "detail": "Replay elapsed 0.00s",
+      "value": 0.0,
+      "limit": 70.0
+    },
+    {
+      "family": "resource_and_budget",
+      "name": "combined_peak_rss_3072_mib",
+      "status": "fail",
+      "detail": "verifier=34.9 MiB + worker=0.0 MiB = 34.9 MiB",
+      "value": 34.92,
+      "limit": 3072.0
+    },
+    {
+      "family": "pooled_global_sla",
+      "name": "pooled_suppression",
+      "status": "fail",
+      "detail": "Incomplete cohort evaluation",
+      "limit": 0.1277
+    },
+    {
+      "family": "pooled_global_sla",
+      "name": "pooled_subject",
+      "status": "fail",
+      "detail": "Incomplete cohort evaluation",
+      "limit": 0.0265
+    },
+    {
+      "family": "pooled_global_sla",
+      "name": "pooled_change",
+      "status": "fail",
+      "detail": "Incomplete cohort evaluation",
+      "limit": 0.0601
+    },
+    {
+      "family": "pooled_global_sla",
+      "name": "pooled_lateralization",
+      "status": "fail",
+      "detail": "Incomplete cohort evaluation",
+      "limit": 0.0877
+    },
+    {
+      "family": "pooled_global_sla",
+      "name": "pooled_reconstruction",
+      "status": "fail",
+      "detail": "Incomplete cohort evaluation",
+      "limit": 0.0598
+    },
+    {
+      "family": "pooled_global_sla",
+      "name": "pooled_quiet",
+      "status": "fail",
+      "detail": "Incomplete cohort evaluation",
+      "limit": 0.0418
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_suppression",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.1192
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_subject",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0279
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_change",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0564
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_lateralization",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0824
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_reconstruction",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0621
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_quiet",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.043
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_suppression",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.1392
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_subject",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.03
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_change",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0611
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_lateralization",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0976
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_reconstruction",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0687
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_quiet",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0461
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_suppression",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.1184
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_subject",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0269
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_change",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.055
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_lateralization",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0815
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_reconstruction",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0607
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_quiet",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0402
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_suppression",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.1541
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_subject",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0247
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_change",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0718
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_lateralization",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0971
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_reconstruction",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0574
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_quiet",
+      "status": "fail",
+      "detail": "Only 0/3 cohorts scored",
+      "limit": 0.0437
+    }
+  ]
+}

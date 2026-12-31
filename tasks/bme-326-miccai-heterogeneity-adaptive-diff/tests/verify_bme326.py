@@ -201,7 +201,7 @@ PROTOCOLS = [
         "pet_blur": 1.8,
         "pet_shift": (0.60, -0.50),
         "exposure": 35.0,
-        "step_range": (84, 105),
+        "step_range": (80, 102),
     },
     # Family 5: high_ambiguity_lesion_vs_physio_hotspots
     {

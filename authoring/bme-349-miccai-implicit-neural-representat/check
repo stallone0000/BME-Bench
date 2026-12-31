@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+pair() {
+    for i in 1 2; do
+        ./run reference "$2" > "evidence/$1$i.log" 2>&1
+        tail -9 "evidence/$1$i.log"
+    done
+}
+pair dev 61409 & dev=$!
+pair fresh 504316 & blind=$!
+wait "$dev"
+wait "$blind"

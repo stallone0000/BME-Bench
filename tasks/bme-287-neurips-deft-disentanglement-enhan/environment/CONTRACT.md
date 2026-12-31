@@ -86,10 +86,10 @@ For the pooled row combine all selected scalars across all 12 cohorts before tak
 
 | Scope | Suppression | Subject | Change | Lateralization | Reconstruction | Quiet |
 |---|---:|---:|---:|---:|---:|---:|
-| Pooled | 0.1337 | 0.0306 | 0.0632 | 0.0945 | 0.0598 | 0.0510 |
-| Wet | 0.1295 | 0.0334 | 0.0636 | 0.1003 | 0.0637 | 0.0546 |
-| Motion | 0.1532 | 0.0394 | 0.0664 | 0.1057 | 0.0707 | 0.0568 |
-| Overlap | 0.1320 | 0.0311 | 0.0614 | 0.0962 | 0.0607 | 0.0496 |
-| Rapid | 0.1693 | 0.0270 | 0.0741 | 0.1018 | 0.0574 | 0.0545 |
+| Pooled | 0.1277 | 0.0265 | 0.0601 | 0.0877 | 0.0598 | 0.0418 |
+| Wet | 0.1192 | 0.0279 | 0.0564 | 0.0824 | 0.0621 | 0.0430 |
+| Motion | 0.1392 | 0.0300 | 0.0611 | 0.0976 | 0.0687 | 0.0461 |
+| Overlap | 0.1184 | 0.0269 | 0.0550 | 0.0815 | 0.0607 | 0.0402 |
+| Rapid | 0.1541 | 0.0247 | 0.0718 | 0.0971 | 0.0574 | 0.0437 |
 
 There is no rounding, clipping, alignment search or metric tolerance. All interface, integrity, determinism, resource and hard bound checks and every pooled and regime ceiling must pass for reward 1.0. Otherwise reward is 0.0.

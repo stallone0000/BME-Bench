@@ -1,4 +1,6 @@
 import numpy as np
+
+
 def seg_clark_to_task(length, offset, cx, cy):
     """
     Compute transformation matrix for a constant curvature segment using Clark coordinates.

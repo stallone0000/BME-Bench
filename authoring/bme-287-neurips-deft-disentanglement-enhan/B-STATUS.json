@@ -1,10 +1,13 @@
 {
-  "status": "ready_for_c",
+  "status": "needs_a_repair",
   "task_id": "bme-287-neurips-deft-disentanglement-enhan",
-  "harbor_oracle_reward": 1.0,
+  "harbor_oracle_reward": 0.0,
   "harbor_nop_reward": 0.0,
-  "oracle_verify_sec": 76.94,
-  "total_hidden_cases": 43,
-  "wrong_controls_failed": 6,
-  "independent_oracle_verified": true
+  "oracle_verify_sec": 114.07,
+  "total_hidden_cases": 45,
+  "wrong_controls_failed": 7,
+  "independent_oracle_verified": false,
+  "defects": [
+    "ORACLE_FAULT_DETECTOR_MISSES_CONSTANT_STEP_REPLACEMENT: In solution/estimator.py:122-124, good = (power>.1*noise)&(power<3*noise) checks only 54..98 Hz power and never verifies pilot waveform P presence. Pure constant+step replacement artifacts (explicitly specified in CONTRACT.md: 'replaced completely by a constant or broadband artifact with optional step ... and erase the test waveform') fall inside (0.1*noise, 3.0*noise) 39.1% of the time (|step| in [25,110] uV), causing native Harbor oracle to fail 4/6 regime_motion ceilings (motion_suppression 0.1688>0.1532, motion_lateralization 0.1122>0.1057, motion_reconstruction 0.0787>0.0707, motion_quiet 0.0632>0.0568; 41/45 pass, reward=0.0). Adding a single pilot-presence guard flips the exact same frozen verifier to 45/45 pass (reward=1.0) while all 7 wrong controls (including both strong baselines and archived r1_winner) still fail 0.0."
+  ]
 }

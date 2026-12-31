@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+name=$1
+case $name in
+    oracle*) setup='bash /solution/solve.sh; python3 smoke.py';;
+    r1_winner*) setup='cp /controls/r1_winner/{datasets,grogify}.py /workspace';;
+    *) setup="bash /controls/${name%%.*}";;
+esac
+stage=""
+if [ -n "${2:-}" ]; then
+    script=/tmp/check/test.sh
+    stage="cp -r /tests /tmp/check; sed -i 's/^BASE = .*/BASE = $2/' /tmp/check/workloads.py; sed -i 's@/tests/@/tmp/check/@g' /tmp/check/test.sh;"
+fi
+log=r2/$name
+./run "$stage $setup; bash ${script:-/tests/test.sh}; cat /logs/verifier/reward.txt; cat /logs/verifier/results.json" >"$log.log" 2>&1
+sed -n '/^{$/,$p' "$log.log" >"$log.json"
+head -10 "$log.log"

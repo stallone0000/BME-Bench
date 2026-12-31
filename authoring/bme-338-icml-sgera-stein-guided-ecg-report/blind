@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+T="$PWD/../../tasks/bme-338-icml-sgera-stein-guided-ecg-report"
+sed 's/SEED = 207431/SEED = 758231942/' "$T/tests/verify.py" > blind.py
+for i in 1 2; do
+    ./run oracle blind -$i > verified/blind-$i.out 2>&1
+    tail -n 9 verified/blind-$i.out
+done

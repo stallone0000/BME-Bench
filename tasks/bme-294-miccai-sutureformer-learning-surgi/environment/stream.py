@@ -10,7 +10,7 @@ from evaluator import Evaluator, Navigator
 
 def make_batch(records):
     samples, demos, probes, displacements = [], [], [], []
-    for rgb, xy, conf, bank, probe, displacement in records:
+    for rgb, xy, conf, bank, probe, displacement, *_ in records:
         n = len(rgb)
         horizon = bank.shape[1] - n
         images = []
@@ -30,7 +30,28 @@ def make_batch(records):
     batch['probe'] = torch.stack(probes)
     batch['displacement'] = torch.nn.utils.rnn.pad_sequence(
         [x.transpose(0,1) for x in displacements], batch_first=True).transpose(1,2)
+    for field, index in (("sweeps",6), ("encoder",7)):
+        batch[field] = torch.nn.utils.rnn.pad_sequence(
+            [torch.Tensor(rec[index]).transpose(0,1) for rec in records], batch_first=True).transpose(1,2)
+    if len(records[0]) == 9:
+        batch["live"] = torch.nn.utils.rnn.pad_sequence(
+            [torch.Tensor(rec[8]) for rec in records], batch_first=True)
     return batch
+
+
+class Exchange:
+    """One complete plan, then one irreversible reply per load packet."""
+    def plan(self, guidance):
+        sys.stdout.buffer.write(guidance.contiguous().numpy().tobytes())
+        sys.stdout.buffer.flush()
+
+    def read(self, size):
+        data = sys.stdin.buffer.read(size * 10 * 4 * 4)
+        return torch.from_numpy(np.frombuffer(data, 'f').copy().reshape(size,10,4))
+
+    def commit(self, pixels, trace):
+        self.plan(torch.cat((pixels,trace),1))
+
 
 def configure():
     torch.manual_seed(0)
@@ -44,8 +65,5 @@ if __name__ == '__main__':
     with torch.inference_mode():
         for line in iter(sys.stdin.buffer.readline, b''):
             with np.load(io.BytesIO(sys.stdin.buffer.read(int(line))), allow_pickle=False) as packet:
-                items = [tuple(packet["arr_"+str(j+i)] for i in range(6)) for j in range(0,len(packet.files),6)]
-            result = policy._rollout_batch(make_batch(items))
-            for array in result:
-                sys.stdout.buffer.write(array.contiguous().numpy().tobytes())
-            sys.stdout.buffer.flush()
+                items = [tuple(packet["arr_"+str(j+i)] for i in range(8)) for j in range(0,len(packet.files),8)]
+            policy._rollout_batch(make_batch(items), Exchange())

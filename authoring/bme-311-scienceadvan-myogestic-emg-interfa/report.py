@@ -1,16 +1,8 @@
-"""Verify the frozen inputs and summarize completed Role A Docker runs."""
-
-from pathlib import Path
-import os
+"""Regenerate the current handoff from Docker and Harbor evidence."""
 import subprocess
 import sys
+from pathlib import Path
 
-os.chdir(Path(__file__).resolve().parent)
-os.environ["t"] = str(Path.cwd().parents[1] / "tasks" / Path.cwd().name)
-for program in (
-    "check.py",
-    "repair/verify.py",
-    "repair/supplement.py",
-    "repair/measure.py",
-):
-    subprocess.run([sys.executable, "-B", program], check=True)
+root = Path(__file__).resolve().parent
+for script in ("check.py", "r2/report.py"):
+    subprocess.run([sys.executable, "-B", script], cwd=root, check=True)

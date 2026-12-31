@@ -1,0 +1,16 @@
+#!/bin/bash
+# Recheck high blur and run two additional prospectively chosen stress seeds.
+# Two runs each. Report every draw, mean pooled margins and overall worst
+# group margin. Enforce the full 91 checks independently on every run.
+set -eu
+cd "$(dirname "$0")"
+dir=logs/repair2
+for n in "$@"; do
+    case "$n" in 313202709|313202711|313202712) ;; *) exit 2;; esac
+    for run in 1 2; do
+        ./check "pilot$n"
+        for ext in json log; do
+            mv "$dir/pilot$n.$ext" "$dir/stress-$n-$run.$ext"
+        done
+    done
+done

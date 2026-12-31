@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+bash /controls/r0_winner/install
+sed -i '/^        return reconstruct/,$d' model/PSG_Encoder.py
+cat >>model/PSG_Encoder.py <<'PY'
+        import torch
+        z = reconstruct(patches, mask, witness).reshape(-1,2,10,5,240)
+        rows = z.transpose(1,2).reshape(-1,10,2400)
+        def trim(a,k):
+            idx = a.abs().topk(k,dim=-1).indices
+            return torch.zeros_like(a).scatter_(-1,idx,a.gather(-1,idx))
+        sent = trim(trim(rows,570).flatten(1),5000)
+        return sent.view(-1,10,2,5,240).transpose(1,2).contiguous().view(-1,5,240)
+PY

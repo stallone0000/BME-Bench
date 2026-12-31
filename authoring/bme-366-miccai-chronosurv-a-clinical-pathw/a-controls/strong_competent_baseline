@@ -1,0 +1,46 @@
+set -e
+sed -i '/# SITE EXTENSIONS/q' pathway.py
+sed '/# Integrate over/,$d' /solution/extensions >> pathway.py
+cat >>pathway.py <<'PY'
+        # Local MAP initialization under fitted Gaussian marginals, then
+        # reconcile cross-modal predictions by conditional coordinate descent.
+        var = np.clip(np.mean(np.vstack(residual)**2), .002, .25)
+        out = np.zeros_like(observed)
+        for pattern in np.unique(present, axis=0):
+            rows = np.flatnonzero((present == pattern).all(1))
+            p = int(pattern.sum())
+            y = candidates[rows][:, pattern]
+            e = evidence[rows][:, pattern]
+            x = reference[:, pattern].reshape(len(reference), -1)
+            mean = x.mean(0)
+            cov = np.cov(x.T)
+            noisy = cov + var*np.eye(p*d)
+            precision = np.linalg.inv(noisy)
+            freq = (membership[:,pattern,None] == np.arange(3)).mean(0)
+            e += np.log(freq)
+            dev = y - mean.reshape(1,p,1,d)
+            marginal = []
+            for i in range(p):
+                ix = slice(i*d, i*d+d)
+                marginal.append(e[:,i] - .5*((dev[:,i] @
+                             np.linalg.inv(noisy[ix,ix]))*dev[:,i]).sum(2))
+            z = np.array(marginal).argmax(2).T.copy()
+            idx = np.arange(len(rows))
+            cur = dev[idx[:,None],np.arange(p),z].reshape(len(rows), -1)
+            for _ in range(10):
+                prev = z.copy()
+                for j in range(p):
+                    ix = slice(j*d,j*d+d)
+                    cur[:,ix] = 0
+                    cost = (dev[:,j]*(cur @ precision[:,ix])[:,None]).sum(2)
+                    cost += .5*((dev[:,j] @ precision[ix,ix])*dev[:,j]).sum(2)
+                    z[:,j] = np.argmax(e[:,j] - cost, axis=1)
+                    cur[:,ix] = dev[idx,j,z[:,j]]
+                if np.array_equal(prev,z):
+                    break
+            est = mean + cur @ precision @ cov
+            out[np.ix_(rows,np.flatnonzero(pattern))] = est.reshape(-1,p,d)
+        return out.clip(-10,10)
+
+PY
+sed -n '/^    def calibrate/,$p' /solution/extensions >>pathway.py

@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-294-miccai-sutureformer-learning-surgi",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-31T12:32:15+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-294-miccai-suturefor-r1-a1-1798719597/bme-294-miccai-sutureformer-lear__CDrWagv",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 57,
+      "verifier_summary": " {\n        \"value\": 0.24681,\n        \"ceiling\": 0.3307,\n        \"headroom_pct\": 25.37,\n        \"count\": 3072\n      }\n    },\n    {\n      \"family\": \"pooled_overall\",\n      \"name\": \"pooled_acceleration\",\n      \"passed\": true,\n      \"detail\": {\n        \"value\": 0.145525,\n        \"ceiling\": 0.2677,\n        \"headroom_pct\": 45.64,\n        \"count\": 3072\n      }\n    },\n    {\n      \"family\": \"pooled_overall\",\n      \"name\": \"pooled_brier\",\n      \"passed\": true,\n      \"detail\": {\n        \"value\": 0.132611,\n        \"ceiling\": 0.2286,\n        \"headroom_pct\": 41.99,\n        \"count\": 3072\n      }\n    }\n  ]\n}\n",
+      "command_executions": 40,
+      "reasoning_output_tokens": 7435,
+      "solve_postmortem": "Total completed items: 4 agent messages, 20 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and evaluator, then implement the forecast and policy and verify both through the supplied entry points.\n[msg 2] The clips show the needle shank, which gives a way to estimate the tilted drive plane from the observed frames. I’ll use tissue motion and preload-conditioned calibration tracks to constrain how that fitted pose continues after the cut.\n[msg 3] The clips show the needle shank, which gives a way to estimate the tilted drive plane from the observed frames. I’ll use tissue motion and preload-conditioned calibration tracks to constrain how that fitted pose continues after the cut.\n[msg 4] The smoke test passes. I’m checking mixed-length rollouts for determinism, motion limits, and sensitivity to calibration and guidance. I’m also using synthetic strokes to probe the fit under tilt, occlusion, and recoil.\n[msg 5] Implemented deterministic CPU forecasting in [guidance_extrapolation.py](/workspace/guidance_extrapolation.py) and steering in [model.py](/workspace/model.py).\n\nThe forecast fits the projected needle arc and tissue motion from the observed crops, then uses the strain pulse and calibration strokes to estimate the remaining rotation and fixture displacement. The policy follows the resulting goals with directional probabilities and enforces the simu\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; rg --files | head -100; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat guidance_extrapolation.py model.py evaluator.py smoke.py direction_map.py collate.py; ls -a /workspace'\n  [exit=127] /bin/bash -lc \"cat stream.py; python - <<'PY' import scipy, cv2, threadpoolctl print(scipy.__version__) PY\"\n  [exit=0] /bin/bash -lc \"cat > guidance_extrapolation.py <<'PY' \\\"\\\"\\\"Fit the projected needle and condition its continuation on the jig recordings.\\\"\\\"\\\"  import cv2 import numpy as np impo\n  [exit=0] /bin/bash -lc \"cat >> guidance_extrapolation.py <<'PY'   def _trajectory_fit(radius, mean, covariance, coords, clouds, spacing, drift, drift_sd):     count, length = len(coords), l\n  [exit=1] /bin/bash -lc \"cat > model.py <<'PY' \\\"\\\"\\\"Batch-local observation encoding and softmax steering for the simulator.\\\"\\\"\\\"  import numpy as np import torch from torch import nn  fro\n  [exit=0] /bin/bash -lc \"sed -i 's/samples, coords, angles, mean\\\\[:, 1:\\\\]/samples, coords, angles[:count], mean[:count, 1:]/' guidance_extrapolation.py python3 smoke.py\"\n  [exit=1] /bin/bash -lc \"cat > .diagnose.py <<'PY' import time import cv2 import numpy as np import torch from scipy.interpolate import CubicSpline from stream import configure, make_batch f\n  [exit=0] /bin/bash -lc \"sed -i 's/X+xy\\\\[0\\\\]-j\\\\*drift\\\\[0\\\\],Y+xy\\\\[1\\\\]-j\\\\*drift\\\\[1\\\\]/(X+xy[0]-j*drift[0]).astype(np.float32),(Y+xy[1]-j*drift[1]).astype(np.float32)/' .diagnose.py OP\n  [exit=0] /bin/bash -lc \"cp .diagnose.py .diagnose_clean.py sed -i 's/rng.random()<.12/rng.random()<0/; s/int(rng.integers(1,4)),-1/int(rng.integers(1,4)),-1/' .diagnose_clean.py OPENBLAS_NU\n  [exit=0] /bin/bash -lc \"cp .diagnose.py .details.py sed -i 's/return result,tip,drift,s/return result,tip,drift,s,(A,R,phi[-1],d[-1],center)/; /setup=/,\"'$d'\"' .details.py cat >> .details.p\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='guidance_extrapolation.py' s=open(p).read().replace('cutoff = max(baseline + .075, baseline + .49 * (peak - baseline), -.035)','cutoff = m",
+      "elapsed_sec": 738.35,
+      "job_name": "bme-sol-bme-294-miccai-suturefor-r1-a1-1798719597",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}
