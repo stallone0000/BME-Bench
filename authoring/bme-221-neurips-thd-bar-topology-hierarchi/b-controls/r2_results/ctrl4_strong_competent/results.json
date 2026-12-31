@@ -1,0 +1,471 @@
+{
+  "counts": {
+    "total": 46,
+    "pass": 27,
+    "fail": 19
+  },
+  "families": {
+    "F01_integrity_and_contract": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "F02_snapshot_mutation_and_determinism": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "F03_equivariance_and_response": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "F04_boundary_and_adversarial_probes": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "F05_regime_drift": {
+      "total": 6,
+      "pass": 3,
+      "fail": 3
+    },
+    "F06_regime_reseating": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4
+    },
+    "F07_regime_impulses": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4
+    },
+    "F08_regime_combined": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4
+    },
+    "F09_pooled_sla": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "F10_resource_and_runtime_budget": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "model_init_unchanged",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "chorder_unchanged",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "quantizer_fixed_prefix_unchanged",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "instantiable_nn_module",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F02_snapshot_mutation_and_determinism",
+      "name": "snapshot_unchanged_across_calls",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F02_snapshot_mutation_and_determinism",
+      "name": "caller_mutation_isolation",
+      "passed": true,
+      "detail": "max_dP=0.000e+00, max_dA=0.000e+00"
+    },
+    {
+      "family": "F02_snapshot_mutation_and_determinism",
+      "name": "repeat_run_and_reset_determinism",
+      "passed": true,
+      "detail": "max_dP=0.000e+00, max_dA=0.000e+00"
+    },
+    {
+      "family": "F02_snapshot_mutation_and_determinism",
+      "name": "interleaved_instances_isolation",
+      "passed": true,
+      "detail": "max_dP=0.000e+00, max_dA=0.000e+00"
+    },
+    {
+      "family": "F02_snapshot_mutation_and_determinism",
+      "name": "cross_process_determinism",
+      "passed": true,
+      "detail": "max_dP=0.000e+00, max_dA=0.000e+00"
+    },
+    {
+      "family": "F03_equivariance_and_response",
+      "name": "channel_order_permutation_equivariance",
+      "passed": true,
+      "detail": "max_dP=0.000e+00 (<=1e-7), max_dA=0.000e+00 (<=1e-6)"
+    },
+    {
+      "family": "F03_equivariance_and_response",
+      "name": "input_response_twice_book2",
+      "passed": true,
+      "detail": "max_dP=1.0000e+00 (>1e-3), max_dA=1.6031e+01 (>1e-2)"
+    },
+    {
+      "family": "F04_boundary_and_adversarial_probes",
+      "name": "startup_empty_single_full_extreme_sigma",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F04_boundary_and_adversarial_probes",
+      "name": "near_nyquist_rotated_kernels_zero_oob",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_20_recordings_valid",
+      "passed": true,
+      "detail": "ok (20x24=480 packets)"
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_W",
+      "passed": true,
+      "detail": "3.823946 <= 4.2969 (headroom +11.01%)",
+      "metrics": {
+        "value": 3.8239459039538124,
+        "ceiling": 4.2969,
+        "headroom_pct": 11.006867649844942
+      }
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_L",
+      "passed": false,
+      "detail": "3.093046 <= 1.1317 (headroom -173.31%)",
+      "metrics": {
+        "value": 3.0930463168430657,
+        "ceiling": 1.1317,
+        "headroom_pct": -173.30973905125617
+      }
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_A",
+      "passed": true,
+      "detail": "2.626637 <= 2.6356 (headroom +0.34%)",
+      "metrics": {
+        "value": 2.6266369854635423,
+        "ceiling": 2.6356,
+        "headroom_pct": 0.34007491791082645
+      }
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_I",
+      "passed": false,
+      "detail": "0.468946 <= 0.2862 (headroom -63.85%)",
+      "metrics": {
+        "value": 0.4689460976810243,
+        "ceiling": 0.2862,
+        "headroom_pct": -63.85258479420835
+      }
+    },
+    {
+      "family": "F05_regime_drift",
+      "name": "drift_F",
+      "passed": false,
+      "detail": "0.283800 <= 0.0821 (headroom -245.68%)",
+      "metrics": {
+        "value": 0.28379971459377884,
+        "ceiling": 0.0821,
+        "headroom_pct": -245.67565723968187
+      }
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_20_recordings_valid",
+      "passed": true,
+      "detail": "ok (20x24=480 packets)"
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_W",
+      "passed": true,
+      "detail": "4.046669 <= 4.3293 (headroom +6.53%)",
+      "metrics": {
+        "value": 4.046668758802987,
+        "ceiling": 4.3293,
+        "headroom_pct": 6.528335786316797
+      }
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_L",
+      "passed": false,
+      "detail": "4.060323 <= 1.1133 (headroom -264.71%)",
+      "metrics": {
+        "value": 4.060322845801808,
+        "ceiling": 1.1133,
+        "headroom_pct": -264.7105762868776
+      }
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_A",
+      "passed": false,
+      "detail": "2.811666 <= 2.6362 (headroom -6.66%)",
+      "metrics": {
+        "value": 2.811665881289187,
+        "ceiling": 2.6362,
+        "headroom_pct": -6.656015525725922
+      }
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_I",
+      "passed": false,
+      "detail": "0.546522 <= 0.2894 (headroom -88.85%)",
+      "metrics": {
+        "value": 0.5465224963757724,
+        "ceiling": 0.2894,
+        "headroom_pct": -88.8467506481591
+      }
+    },
+    {
+      "family": "F06_regime_reseating",
+      "name": "reseating_F",
+      "passed": false,
+      "detail": "0.390663 <= 0.0741 (headroom -427.21%)",
+      "metrics": {
+        "value": 0.39066282582225353,
+        "ceiling": 0.0741,
+        "headroom_pct": -427.2102912581019
+      }
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_20_recordings_valid",
+      "passed": true,
+      "detail": "ok (20x24=480 packets)"
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_W",
+      "passed": true,
+      "detail": "3.751869 <= 4.4405 (headroom +15.51%)",
+      "metrics": {
+        "value": 3.75186860520152,
+        "ceiling": 4.4405,
+        "headroom_pct": 15.50796970607995
+      }
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_L",
+      "passed": false,
+      "detail": "2.217061 <= 0.9451 (headroom -134.58%)",
+      "metrics": {
+        "value": 2.2170608675169547,
+        "ceiling": 0.9451,
+        "headroom_pct": -134.58479182276525
+      }
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_A",
+      "passed": false,
+      "detail": "2.609492 <= 2.5461 (headroom -2.49%)",
+      "metrics": {
+        "value": 2.6094917698796416,
+        "ceiling": 2.5461,
+        "headroom_pct": -2.4897596276517664
+      }
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_I",
+      "passed": false,
+      "detail": "0.378936 <= 0.2600 (headroom -45.74%)",
+      "metrics": {
+        "value": 0.37893555909701493,
+        "ceiling": 0.26,
+        "headroom_pct": -45.7444458065442
+      }
+    },
+    {
+      "family": "F07_regime_impulses",
+      "name": "impulses_F",
+      "passed": false,
+      "detail": "0.204832 <= 0.0671 (headroom -205.26%)",
+      "metrics": {
+        "value": 0.20483210814630604,
+        "ceiling": 0.0671,
+        "headroom_pct": -205.263946566775
+      }
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_20_recordings_valid",
+      "passed": true,
+      "detail": "ok (20x24=480 packets)"
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_W",
+      "passed": true,
+      "detail": "5.109988 <= 5.4012 (headroom +5.39%)",
+      "metrics": {
+        "value": 5.109987588917284,
+        "ceiling": 5.4012,
+        "headroom_pct": 5.391624288726882
+      }
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_L",
+      "passed": false,
+      "detail": "4.608394 <= 1.3316 (headroom -246.08%)",
+      "metrics": {
+        "value": 4.608393599050356,
+        "ceiling": 1.3316,
+        "headroom_pct": -246.0794231789093
+      }
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_A",
+      "passed": false,
+      "detail": "3.514119 <= 3.1447 (headroom -11.75%)",
+      "metrics": {
+        "value": 3.5141194140391434,
+        "ceiling": 3.1447,
+        "headroom_pct": -11.74736585490328
+      }
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_I",
+      "passed": false,
+      "detail": "0.592936 <= 0.3210 (headroom -84.72%)",
+      "metrics": {
+        "value": 0.5929364979063132,
+        "ceiling": 0.321,
+        "headroom_pct": -84.71541990850878
+      }
+    },
+    {
+      "family": "F08_regime_combined",
+      "name": "combined_F",
+      "passed": false,
+      "detail": "0.421184 <= 0.0919 (headroom -358.31%)",
+      "metrics": {
+        "value": 0.42118384340101744,
+        "ceiling": 0.0919,
+        "headroom_pct": -358.3066848759711
+      }
+    },
+    {
+      "family": "F09_pooled_sla",
+      "name": "pooled_W",
+      "passed": true,
+      "detail": "4.183118 <= 4.5325 (headroom +7.71%)",
+      "metrics": {
+        "value": 4.183117714218901,
+        "ceiling": 4.5325,
+        "headroom_pct": 7.70837916781244
+      }
+    },
+    {
+      "family": "F09_pooled_sla",
+      "name": "pooled_L",
+      "passed": false,
+      "detail": "3.494706 <= 1.1097 (headroom -214.92%)",
+      "metrics": {
+        "value": 3.4947059073030466,
+        "ceiling": 1.1097,
+        "headroom_pct": -214.92348448256706
+      }
+    },
+    {
+      "family": "F09_pooled_sla",
+      "name": "pooled_A",
+      "passed": false,
+      "detail": "2.890479 <= 2.6905 (headroom -7.43%)",
+      "metrics": {
+        "value": 2.8904785126678787,
+        "ceiling": 2.6905,
+        "headroom_pct": -7.43276389770966
+      }
+    },
+    {
+      "family": "F09_pooled_sla",
+      "name": "pooled_I",
+      "passed": false,
+      "detail": "0.496835 <= 0.2839 (headroom -75.00%)",
+      "metrics": {
+        "value": 0.4968351627650312,
+        "ceiling": 0.2839,
+        "headroom_pct": -75.00357969884861
+      }
+    },
+    {
+      "family": "F09_pooled_sla",
+      "name": "pooled_F",
+      "passed": false,
+      "detail": "0.325120 <= 0.0773 (headroom -320.59%)",
+      "metrics": {
+        "value": 0.32511962299083896,
+        "ceiling": 0.0773,
+        "headroom_pct": -320.5945963658978
+      }
+    },
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "silent_stdout",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_contract",
+      "name": "workspace_no_runtime_writes",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F10_resource_and_runtime_budget",
+      "name": "peak_rss_under_3gib",
+      "passed": true,
+      "detail": "self=50048 + max_child=564984 = 615032 KiB <= 3145728 KiB",
+      "metrics": {
+        "self_rss_kib": 50048,
+        "child_rss_kib": 564984,
+        "total_rss_kib": 615032
+      }
+    },
+    {
+      "family": "F10_resource_and_runtime_budget",
+      "name": "wall_time_under_600s",
+      "passed": true,
+      "detail": "549.41s <= 600.0s",
+      "metrics": {
+        "elapsed_sec": 549.4074490722269
+      }
+    }
+  ],
+  "reward": 0.0
+}

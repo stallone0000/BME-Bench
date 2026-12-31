@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+cp logs/build.log logs/expanded-build.log
+./build
+python3 audit.py > logs/audit.log
+(cd .. && find a-controls -type f |sort|xargs sha256sum) >controls.sha256
+./run r1_winner r1_winner

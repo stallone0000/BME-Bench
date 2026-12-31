@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
-set -u
+set -uo pipefail
 
-LOG_DIR="/logs/verifier"
-RESULTS_JSON="${LOG_DIR}/results.json"
-REWARD_TXT="${LOG_DIR}/reward.txt"
-mkdir -p "${LOG_DIR}"
+mkdir -p /logs/verifier
+TMP_WORK=$(mktemp -d /tmp/bme219-verify.XXXXXX)
 
-TMP_DIR="$(mktemp -d)"
 cleanup() {
-    rm -rf "${TMP_DIR}"
+    rm -rf "$TMP_WORK"
 }
 trap cleanup EXIT
 
@@ -16,37 +13,27 @@ export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
-export NUMEXPR_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
+export TMPDIR="$TMP_WORK"
 
-TMP_JSON="${TMP_DIR}/results.json"
-TMP_REWARD="${TMP_DIR}/reward.txt"
-
-timeout --signal=TERM --kill-after=10 570 \
-    python3 /tests/verify_bme219.py "${TMP_JSON}" "${TMP_REWARD}" \
-    > "${TMP_DIR}/verifier.stdout" 2> "${TMP_DIR}/verifier.stderr"
+timeout --signal=TERM --kill-after=15 570 python3 /tests/verify_bme219.py
 RC=$?
 
-if [ -s "${TMP_JSON}" ] && [ -s "${TMP_REWARD}" ]; then
-    cp "${TMP_JSON}" "${RESULTS_JSON}"
-    cp "${TMP_REWARD}" "${REWARD_TXT}"
-else
-    REASON="verifier exited with code ${RC}"
-    if [ "${RC}" -eq 124 ] || [ "${RC}" -eq 137 ]; then
-        REASON="verifier timed out after 570s (code ${RC})"
+if [[ ! -f /logs/verifier/reward.txt ]] || [[ ! -f /logs/verifier/results.json ]]; then
+    REASON="verifier_crashed_rc_${RC}"
+    if [[ "$RC" -eq 124 ]] || [[ "$RC" -eq 137 ]]; then
+        REASON="verifier_timeout_570s"
     fi
-    STDERR_SNIP=""
-    if [ -s "${TMP_DIR}/verifier.stderr" ]; then
-        STDERR_SNIP="$(tail -c 800 "${TMP_DIR}/verifier.stderr" | tr '\n' ' ' | sed 's/"/\\"/g')"
-    fi
-    cat > "${RESULTS_JSON}" <<EOF
+    cat > /logs/verifier/results.json <<EOF
 {
   "counts": {"total": 1, "pass": 0, "fail": 1},
-  "families": {"verifier_execution": {"total": 1, "pass": 0, "fail": 1}},
-  "cases": [{"family": "verifier_execution", "id": "runner", "status": "fail", "detail": "${REASON}: ${STDERR_SNIP}"}]
+  "reward": 0.0,
+  "families": {"runtime": {"total": 1, "pass": 0, "fail": 1}},
+  "summary": {"error": "${REASON}", "exit_code": ${RC}},
+  "cases": [{"family": "runtime", "name": "verifier_execution", "pass": false, "details": "${REASON}"}]
 }
 EOF
-    printf "0.0\n" > "${REWARD_TXT}"
+    printf "0.0\n" > /logs/verifier/reward.txt
 fi
 
 exit 0

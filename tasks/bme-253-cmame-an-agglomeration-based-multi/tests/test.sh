@@ -1,10 +1,26 @@
-#!/bin/bash
-set -eu
-cd /tests
+#!/usr/bin/env bash
+set -uo pipefail
+
 mkdir -p /logs/verifier
-echo 0.0 > /logs/verifier/reward.txt
-echo '{"reward":0.0,"detail":"incomplete execution"}' > /logs/verifier/results.json
-export OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2
-if PYTHONPATH=/opt/fixed timeout 600 python3 -B /tests/bench.py "${1:-4186932}"; then
-    echo 1.0 > /logs/verifier/reward.txt
+
+export OPENBLAS_NUM_THREADS=2
+export OMP_NUM_THREADS=2
+export MKL_NUM_THREADS=2
+export TORCH_NUM_THREADS=2
+export NUMEXPR_NUM_THREADS=2
+export PYTHONDONTWRITEBYTECODE=1
+
+TMP_GUARD="$(mktemp -d /tmp/bme253_testsh.XXXXXX)"
+cleanup() {
+    rm -rf "$TMP_GUARD"
+}
+trap cleanup EXIT
+
+if ! python3 /tests/verify.py; then
+    if [ ! -f /logs/verifier/reward.txt ]; then
+        printf '{"counts":{"total":1,"pass":0,"fail":1},"reward":0.0,"families":{"verifier_runtime":{"total":1,"pass":0,"fail":1}},"cases":[{"family":"verifier_runtime","name":"verify_py_exit","passed":false,"detail":"verify.py exited nonzero"}]}\n' > /logs/verifier/results.json
+        printf '0.0\n' > /logs/verifier/reward.txt
+    fi
 fi
+
+exit 0

@@ -10,9 +10,14 @@ def correct(c):
     def center(u):
         v = u.reshape(Z,A,2,7,-1)
         return (v-v.mean(axis=3,keepdims=True)).reshape(Z,A*14,-1)
-    def design(x, w):
-        t = x[...,None]*np.array(w)
-        return np.concatenate((np.cos(t),np.sin(t)),axis=-1)
+    # Factor each sampled wave into an angular origin term and a
+    # common radial term. Reuse all previously fitted basis columns.
+    def wave(f):
+        p = c['plan'][...,None]*f
+        q = c['offset']*f
+        cp, sp = np.cos(p), np.sin(p)
+        cq, sq = np.cos(q), np.sin(q)
+        return cp*cq-sp*sq, sp*cq+cp*sq
     # The residual has zero sum within each side of each profile.
     # A gridded spectrum gives its correlation with centred harmonics.
     index = np.rint(10*(x.ravel()-x.min())).astype(int)
@@ -24,21 +29,23 @@ def correct(c):
         weight = np.repeat(np.isfinite(h[...,0]),14,axis=1)[...,None]
         y = center(np.nan_to_num(h[...,sel]))
         residual = y
-        w = []
+        waves, columns = [], []
         for _ in range(5):
             grid = np.bincount(index,weights=residual.ravel())
             power = abs(np.fft.rfft(grid,length)/x.size)**2/norm
             if power.max()<80:
                 break
-            w.append(freq[power.argmax()])
-            b = center(design(x,w))
+            for field in wave(freq[power.argmax()]):
+                waves.append(field)
+                columns.append(center(field[...,sel]))
+            b = np.concatenate(columns,axis=-1)
             bt = (b*weight).transpose(0,2,1)
             gram = gaussian_filter1d(bt@b,1.25,axis=0)
             obs = gaussian_filter1d(bt@y,1.25,axis=0)
-            coef = np.linalg.solve(gram+1.1*np.eye(len(w)*2),obs)
+            coef = np.linalg.solve(gram+1.1*np.eye(len(waves)),obs)
             residual = y-weight*(b@coef)
         out[k] = h
-        if w:
-            out[k] -= (design(r.reshape(Z,-1),w)@coef).reshape(r.shape)
+        for j, field in enumerate(waves):
+            out[k] -= field*coef[:,j,0,None,None]
     return dict(c,hu=out)
 

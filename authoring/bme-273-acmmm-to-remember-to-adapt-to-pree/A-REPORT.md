@@ -1,98 +1,135 @@
-# Round 0 engineering report
+# Role A repair and verification
 
-## Scope and fit
+## Evidence and scope
 
-T08_BSWS, neuro-signal, ARM64 CPU. The seed suggested a GPU. The 30-channel optical head and its spectral gradients are small enough for two CPU cores. No GPU slot, CUDA allocation, external checkpoint, internet access or additional package installation is needed. The Docker build uses the requested base and development tag. The task is a physical simulation of optical readout calibration. It establishes no clinical performance on humans. PROVENANCE.md documents how the original adaptation loop was scaled and which parts of the publication were replaced.
+The older B-STATUS.json reports a failing solver and 14 gain violations. The later B-REPORT.md describes an already repaired reference. On inspection the installed solver already had a leverage correction, whitened setup comparison and the wider peak interval. The prior private A report still showed two margins above 24% on a camera-matched confirmation set. This pass checked the implementation, corrected a residual initialization problem and used independent draws without camera matching. The private B records are preserved for the reviewer.
 
-## Execution path
+The precise source and paper mapping is in PROVENANCE.md. The benchmark runs the CPU port of the upstream continual adaptation loop with optical-density signals from registered facial regions. Its teacher and student carry residual weights from one calibration to the next. Eight cyclic spatial crops feed the temporal and spectral uncertainty estimate, grouped Fisher protection, weighted pseudo-label, current and future gradient comparison, masked correction and moving teacher. The evaluator runs its fixed copy after each proposal and computes the Hann spectrum on the blind exposure. The private regression separately executes the installed trainer and counts student changes beyond decay. The original video network, supervised training and face detection are outside this calibration task. No patient data, model downloads or GPU are needed.
 
-Each of 12 regimes has 16 independent streams of 12 paired exposures. The generator superposes a phase-integrated rate trajectory with respiratory modulation and pulse harmonics, colored and common lighting variation, signed tracking perturbations, and heteroscedastic detector noise on 8 skin sites and 2 optical references. Every exposure spans 300 RGB frames at 30 Hz. A calibration and its subsequent blind measurement share a perfusion field, with perturbations to nuisance transfer. Disturbances can vanish from calibration and resume during readout. Recurrent camera changes challenge an estimator that stores only the last state. The profiles emphasize the following combinations in zero-based order.
+## Repair
 
-| Index | Dominant stresses |
-|---|---|
-| 0 | Bright illumination, weak tracking, revisits |
-| 1 | Strong burst motion and low illumination |
-| 2 | High detector noise, narrow perfusion spread, sustained domains |
-| 3 | Cadence overlap and heterogeneous perfusion |
-| 4 | Frequent camera changes and bright illumination |
-| 5 | Near-pulse motion bursts with geometry drift |
-| 6 | Noisy sustained camera blocks with intermittent motion |
-| 7 | Strong light and cadence overlap during transfer |
-| 8 | Rapid shifts with read noise, bursts and pulse overlap |
-| 9 | Large tracking and lighting changes, similar skin sensitivities |
-| 10 | High transfer drift and pulse-adjacent bursts |
-| 11 | Combined noise, lighting, motion, overlap and recurrence |
+For up to five shared optical factors, the sixth eigenvalue provides an initial noise reference. Projecting away a fixed five components had selected arbitrary directions inside a repeated noise eigenspace during dormancy. A controlled one-factor covariance showed an estimated channel variance of 0.02057 for known variance 0.25. The new initializer removes only resolved directions. Orthogonal residual power is divided by the projector diagonal with a small leverage floor. Five diagonal factor-analysis iterations re-estimate active rank and subtract common power above the whitened noise floor. This removes the squared-leverage error. A finite sample with unequal noise still yields an estimate.
 
-The worker executes the editable evidence and proposal code in utils/util.py and trainer.py. Only the current calibration and pre-update residual state cross into the worker. The verifier independently loads hash-checked fixed source after removing the two editable spans. The actual committed projection goes through RppgEstimatorTrainer.continue_tta. The CPU port of the original single-clip cal_psd_hr evaluates both the latent and predicted waveforms. Its batched counterpart propagates gradients during adaptation. The time/frequency confidence, reduced Fisher mask, augmented versus current gradient correction and teacher update all act before the blind score. No standalone prediction path is consumed. The worker boundary separates ordinary solution code from the scoring process. It is not an isolation guarantee against a malicious root process.
+Each camera stores running log noise variances, covariance, a five-dimensional whitened basis, out-of-band scatter and calibration spectra. Retrieval combines log-variance distance with residual energy in the stored coordinates. A returning camera can excite only a subset of the old directions. The code calculates each candidate distance once. The independent regression checks two orthogonal setups with identical detector noise followed by one- and two-factor returns. It also checks assignment on every physical pair using labels available only to that private diagnostic.
 
-The oracle matches cameras using the residual noise fingerprint, keeps unexcited nuisance directions from earlier exposures, estimates a low-rank plus diagonal background, and derives a provisional pulse beam. Moving harmonic exclusions and current-weighted history refine the optical projection. Amplitude calibration accounts for noise and compensates the decayed student offset. The fixed gradient update still changes the effective head. More aggressive cancellation can attenuate the pulse, increase read noise or distort the heart-band spectrum. A narrow spectral peak alone cannot pass the component tests.
+The generalized eigenbeam pilot discounts modes with weak sensitivity to the skin prior. A 10 s DCT-II has 3 bpm spacing. The peak helper searches bins 13 through 54 inclusive, bracketing both 40 and 160 bpm. The power estimate starts at the same low bin and counts the included bins directly. Harmonic exclusion, drift-weighted covariance, a second eigenbeam, power correction and compensation for carried student decay determine the submitted head. The private regression checks all 42 bins against out-of-band distractors and seven edge rates at eight phases.
 
-## Mechanical checks
+## Limits and independence
 
-The nop control retains both unimplemented entry points. The standalone control supplies an independent chrominance pulse extractor and peak-rate estimator without wiring either hook. The static control uses a loaded minimum-variance beam with a nominal pulse steering vector. The strong control uses camera fingerprint retrieval, accumulated spectral covariances, subspace loading, a generalized eigensolver, candidate ranking by energy and physiological alignment, a fallback distortionless beam, power debiasing and student offset compensation. These controls are private under a-controls/.
+The generator, development seeds, 12 regimes, schedules, hard gain guard, scoring formulae, worker and immutable trainer remain unchanged. The contract clarifies crop indexing, within-exposure stability, spectrum precision, replay tolerance and memory accounting. Day-1 files have been scanned and hashed in PUBLIC-HANDOFF.md. The CPU configuration passes the Harbor 0.28.0 schema. The numbers below come from Docker test.sh runs with two CPUs, networking disabled, thread limits and a 3 GiB cgroup. Each run installs the reference through solve.sh in a new container.
 
-All runs use the run wrapper with network disabled, automatic removal, the four requested thread environment settings, two cores and a 3 GiB cgroup limit. The installed Harbor configuration parser accepted task.toml. The public smoke test exercises a single input twice. The private audit verifies the ten literal thresholds against the contract. This gate measures oracle and control performance in Docker. No frontier agent was evaluated.
+Two calibration draws were retained in repair/. The first (independent) preceded the adaptive initialization and gave 25.61% pooled gain margin. We tightened pooled gain and the two disturbance maxima. The second (release) with the current estimator gave 25.13% worst spectral margin. We then tightened the spectrum maximum. The comparison table uses the limits in effect at the start of this pass and the final ones. All four changes reduce slack. Neither calibration draw counts as the final independent result. All draws used the full physical generator and fresh probe streams. The independent verification changes only the two default seeds and uses no camera matching, case filtering or score-based selection. The measured percentages apply to these runs and can vary on other draws.
 
-A preliminary stress run (seed 5514223596233433362) passed but returned 14.90% pooled gain and 13.69% worst motion margins. It became calibration data. A second pilot (6891560186591104141) cleared all pooled margins, with 26.11% worst gain and 14.63% worst illumination margins. Two worst-regime limits were recalibrated. A third eight-stream pilot (3843537113028994732) gave just 4.17% worst gain margin. To reduce the sampling variability of the small eight-stream test, we doubled the number of independent streams per regime, combining the original development draw and the third pilot. We recalibrated limits before drawing a completely independent 16-stream suite. All pilot runs passed the binary gate. Pilot measurements used for calibration do not count as final validation. The solver stayed fixed.
+## Suite seeds
 
-The first 16-stream holdout (7629141516453507069, 1284576210257870564) passed twice with 17.10–22.83% pooled margins. Worst-regime gain had a 32.59% margin. Worst noise and spectrum had margins of 14.92% and 14.50%. This led to a final revision of the regime ceilings. The per-regime gain budget now includes a read-noise term. For white noise with standard deviation σ and a unit-RMS pulse, the amplitude projection has nominal standard error σ/√300. The regime score budgets absolute gain bias plus twice this error, using measured detector noise. The pooled absolute gain and hard per-pair gain limits remain in force. This guard couples amplitude transfer and read noise on each camera family. The nominal allowance is an engineering convention, independent of any Gaussian confidence claim.
+| Role | Directory | Suite | Isolation probe |
+| --- | --- | --- | --- |
+| Development | tests | 741900 | 918273 |
+| Calibration 1 | independent | 123274376965964073 | 441645906194174049 |
+| Calibration 2 | release | 1100497501939263545 | 891037575936195574 |
+| Final unseen | prospective | 566510598013258133 | 887636764674118833 |
 
-Development seeds are 734341 and 3843537113028994732. The final holdout seeds are 6042170499387138514 and 3045321662194749505. Each seed provides eight streams per regime. The holdout was drawn after the final scoring revision. Only the seed pair differs between the two verifiers. The holdout resamples camera geometries, pulse trajectories, noise levels and artifacts. The input family and the metric definitions are identical across these final runs.
+Margin is 100 × (1 − loss / ceiling). Worst uses the largest of the 12 regime means on each axis. Values are rounded only for display.
 
-## Dual limits and margins
+## Continuous losses
 
-Headroom is 100 × (limit − loss) / limit. Each worst value is the largest regime score on that axis. The regime gain score includes two nominal standard errors of detector noise. All other scores are means. All comparisons use full precision.
+| Scope | Axis | Previous | Final | Regime | Dev | Margin | Regime | Unseen | Margin |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Pooled | gain | 0.0116 | 0.0112 | All | 0.00930351 | 16.93% | All | 0.00897863 | 19.83% |
+| Pooled | light | 0.077 | 0.077 | All | 0.06146376 | 20.18% | All | 0.06202004 | 19.45% |
+| Pooled | motion | 0.0635 | 0.0635 | All | 0.05011404 | 21.08% | All | 0.05106975 | 19.58% |
+| Pooled | noise | 0.295 | 0.295 | All | 0.23921831 | 18.91% | All | 0.23533514 | 20.23% |
+| Pooled | spectrum | 0.0295 | 0.0295 | All | 0.02401787 | 18.58% | All | 0.02361849 | 19.94% |
+| Worst | gain_adj | 0.069 | 0.069 | R07 | 0.05808860 | 15.81% | R07 | 0.05355550 | 22.38% |
+| Worst | light | 0.097 | 0.095 | R12 | 0.07517288 | 20.87% | R06 | 0.07835505 | 17.52% |
+| Worst | motion | 0.0805 | 0.0795 | R06 | 0.06239814 | 21.51% | R06 | 0.06090927 | 23.38% |
+| Worst | noise | 0.45 | 0.45 | R07 | 0.36952279 | 17.88% | R07 | 0.36319593 | 19.29% |
+| Worst | spectrum | 0.045 | 0.0442 | R07 | 0.03542765 | 19.85% | R07 | 0.03599986 | 18.55% |
 
-| Lock | Axis | Ceiling | Dev | Margin | Fresh | Margin |
-|---|---|---:|---:|---:|---:|---:|
-| Pooled | Gain | 0.015 | 0.0123054 | 17.96% | 0.0123594 | 17.60% |
-| Pooled | Light | 0.093 | 0.0751665 | 19.18% | 0.0758697 | 18.42% |
-| Pooled | Motion | 0.066 | 0.0532235 | 19.36% | 0.0533983 | 19.09% |
-| Pooled | Noise | 0.305 | 0.2466379 | 19.14% | 0.2512937 | 17.61% |
-| Pooled | Spectrum | 0.0355 | 0.0286378 | 19.33% | 0.0289988 | 18.31% |
-| Worst | Gain | 0.073 | 0.0576107 | 21.08% | 0.0583636 | 20.05% |
-| Worst | Light | 0.1195 | 0.0968888 | 18.92% | 0.0975678 | 18.35% |
-| Worst | Motion | 0.0775 | 0.0619102 | 20.12% | 0.0632875 | 18.34% |
-| Worst | Noise | 0.478 | 0.3702668 | 22.54% | 0.3835753 | 19.75% |
-| Worst | Spectrum | 0.0515 | 0.0394013 | 23.49% | 0.0395315 | 23.24% |
+## Docker verification
 
-## Oracle runs
+| Run | Reward | Passed | Guard failures / 2304 | Verifier s | Peak RSS MiB | Cgroup peak MiB |
+| --- | --- | --- | --- | --- | --- | --- |
+| final-dev1 | 1.0 | 22/22 | 0 | 27.694 | 1675.55 | 1246.7 |
+| final-dev2 | 1.0 | 22/22 | 0 | 29.34 | 1675.36 | 1246.6 |
+| prospective1 | 1.0 | 22/22 | 0 | 31.548 | 1675.19 | 1246.5 |
+| prospective2 | 1.0 | 22/22 | 0 | 26.921 | 1675.69 | 1246.4 |
 
-| Suite | Reward | Nonzero residual updates / 2304 | Peak proposal norm (≤2) | Gain range (0.2–1.8) | Scoring loop s | Cgroup peak MiB |
-|---|---|---:|---:|---|---:|---:|
-| dev1 | 1.0 | 1650 | 0.79569 | 0.71832–1.09937 | 28.91 | 594.6 |
-| dev2 | 1.0 | 1650 | 0.79569 | 0.71832–1.09937 | 25.18 | 594.7 |
-| fresh1 | 1.0 | 1596 | 0.75054 | 0.77275–1.05496 | 31.87 | 594.2 |
-| fresh2 | 1.0 | 1596 | 0.75054 | 0.77275–1.05496 | 26.31 | 594.6 |
+Both suites reproduced all pooled and per-regime metrics exactly in separate containers. Each run passed two source integrity checks, worker startup, stream replay, 12 regime checks, five pooled checks and the memory check. The 600 s timeout is 19.0 times the slowest verification. A hard guard permits zero violations. The memory cap is 3072 MiB.
 
-Identical full precision results within each pair of runs, across all 60 regime cells and five pooled values. The scoring timer includes worker startup and excludes interpreter/import startup in the parent. The cgroup peak covers the whole container including the smoke check. All 2304 proposals and all committed heads passed format, finiteness and per-pair checks in each run.
+## Installed trainer regression
 
-Conservative full run durations in table order are [35, 31, 39, 33] seconds using the creation and last-write times of the new logs with one second for rounding. These include Docker startup, solution installation and smoke. The 600 s timeout is at least 15.4 times the slowest run.
+| Suite | Correct assignments | Active corrections | Max norm ≤2 | Min gain ≥0.2 | Max gain ≤1.8 |
+| --- | --- | --- | --- | --- | --- |
+| dev | 2304 | 1760 | 0.766568 | 0.890153 | 1.0961 |
+| prospective | 2304 | 1791 | 0.682739 | 0.901032 | 1.096538 |
+
+## Regime means for final-dev1
+
+| Regime | Gain | gain_adj | light | motion | noise | spectrum | Guard failures |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R01_nominal_persistent | 0.0054044 | 0.0300639 | 0.0532443 | 0.0414495 | 0.2135574 | 0.0194359 | 0 |
+| R02_dormant_light_return | 0.0058500 | 0.0316305 | 0.0491449 | 0.0469924 | 0.2232654 | 0.0211221 | 0 |
+| R03_dormant_motion_return | 0.0083270 | 0.0345879 | 0.0552827 | 0.0421967 | 0.2274265 | 0.0210664 | 0 |
+| R04_abrupt_aba_revisit | 0.0085782 | 0.0348901 | 0.0600149 | 0.0509518 | 0.2278672 | 0.0214197 | 0 |
+| R05_multi_abc_revisit | 0.0090160 | 0.0345113 | 0.0622874 | 0.0504396 | 0.2207960 | 0.0209366 | 0 |
+| R06_inband_harmonic_jamming | 0.0100820 | 0.0361154 | 0.0705517 | 0.0623981 | 0.2254555 | 0.0275551 | 0 |
+| R07_high_heteroscedastic_noise | 0.0154198 | 0.0580886 | 0.0631139 | 0.0501236 | 0.3695228 | 0.0354276 | 0 |
+| R08_strong_bursty_motion | 0.0078000 | 0.0332850 | 0.0539513 | 0.0424151 | 0.2207068 | 0.0201356 | 0 |
+| R09_chromatic_camera_shift | 0.0088433 | 0.0354463 | 0.0584152 | 0.0486195 | 0.2303890 | 0.0220415 | 0 |
+| R10_drifting_transfer_patterns | 0.0077134 | 0.0332740 | 0.0713130 | 0.0567523 | 0.2213621 | 0.0218270 | 0 |
+| R11_extreme_hr_rapid_drift | 0.0133005 | 0.0393761 | 0.0650731 | 0.0567143 | 0.2258216 | 0.0263965 | 0 |
+| R12_combined_adversarial_stress | 0.0113076 | 0.0418436 | 0.0751729 | 0.0523157 | 0.2644495 | 0.0308505 | 0 |
+
+## Regime means for prospective1
+
+| Regime | Gain | gain_adj | light | motion | noise | spectrum | Guard failures |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R01_nominal_persistent | 0.0080513 | 0.0325059 | 0.0550185 | 0.0452117 | 0.2117835 | 0.0192737 | 0 |
+| R02_dormant_light_return | 0.0074650 | 0.0331255 | 0.0571268 | 0.0476736 | 0.2222259 | 0.0204495 | 0 |
+| R03_dormant_motion_return | 0.0071886 | 0.0337530 | 0.0547068 | 0.0511947 | 0.2300546 | 0.0206252 | 0 |
+| R04_abrupt_aba_revisit | 0.0066674 | 0.0322414 | 0.0544924 | 0.0481638 | 0.2214776 | 0.0216186 | 0 |
+| R05_multi_abc_revisit | 0.0094029 | 0.0352970 | 0.0575370 | 0.0490826 | 0.2242492 | 0.0208474 | 0 |
+| R06_inband_harmonic_jamming | 0.0081191 | 0.0332478 | 0.0783550 | 0.0609093 | 0.2176214 | 0.0286559 | 0 |
+| R07_high_heteroscedastic_noise | 0.0116172 | 0.0535555 | 0.0617665 | 0.0500334 | 0.3631959 | 0.0359999 | 0 |
+| R08_strong_bursty_motion | 0.0083594 | 0.0333082 | 0.0626800 | 0.0461889 | 0.2160626 | 0.0219471 | 0 |
+| R09_chromatic_camera_shift | 0.0093126 | 0.0354816 | 0.0585700 | 0.0470929 | 0.2266304 | 0.0214517 | 0 |
+| R10_drifting_transfer_patterns | 0.0074682 | 0.0330846 | 0.0721625 | 0.0590810 | 0.2218446 | 0.0219322 | 0 |
+| R11_extreme_hr_rapid_drift | 0.0130431 | 0.0384420 | 0.0574624 | 0.0511663 | 0.2199611 | 0.0229191 | 0 |
+| R12_combined_adversarial_stress | 0.0110488 | 0.0397910 | 0.0743626 | 0.0570388 | 0.2489148 | 0.0277017 | 0 |
 
 ## Controls
 
-| Control | Reward | Pooled gain | Light | Motion | Noise | Spectrum | Regimes over a cap | Regimes over ≥2 caps |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| nop | 0.0 | No proposal | — | — | — | — | — | — |
-| standalone_bypass | 0.0 | No proposal | — | — | — | — | — | — |
-| decoupled_or_static | 0.0 | 0.3247007 | 1.1569384 | 0.5512615 | 0.3623708 | 0.4491447 | 12 | 12 |
-| strong_competent_baseline | 0.0 | 0.0403887 | 0.1486819 | 0.1617597 | 0.2519638 | 0.0723963 | 11 | 6 |
+The untouched starter and the standalone chrominance rate extractor leave the required callbacks unimplemented. A static loaded minimum-variance head uses one clip. The spectral eigenbeam uses a high-frequency noise estimate and ranks candidate directions. The strong change-point estimator shares the full spatial and spectral inference, drift adjustment and student compensation of the reference. It tracks one active camera, resetting when the optical setup changes. The additional multi-setup generalized least-squares control is the full independent implementation from Role B. It includes factor analysis, pulse notching, rank-four transfer updates and three iterations of trainer compensation. No control alters the fixed engine.
 
-Strong baseline per-regime scores. Bold values exceed a regime ceiling.
+## Control results
 
-| Regime | Gain | Light | Motion | Noise | Spectrum |
-|---|---:|---:|---:|---:|---:|
-| 0 | 0.041115 | 0.117597 | **0.093760** | 0.221167 | 0.036011 |
-| 1 | 0.051734 | 0.112706 | **0.121581** | 0.236121 | **0.053171** |
-| 2 | **0.130711** | **0.271332** | **0.342881** | 0.366560 | **0.170408** |
-| 3 | 0.054231 | 0.083911 | **0.079122** | 0.190110 | 0.027138 |
-| 4 | **0.090823** | **0.159830** | **0.152964** | 0.257142 | **0.058080** |
-| 5 | 0.056071 | 0.114877 | **0.115662** | 0.234635 | 0.050852 |
-| 6 | 0.058901 | **0.138552** | **0.144053** | 0.275281 | **0.068360** |
-| 7 | 0.061850 | 0.115711 | **0.092450** | 0.207634 | 0.037188 |
-| 8 | **0.122272** | **0.267501** | **0.359506** | 0.330436 | **0.178348** |
-| 9 | 0.040529 | 0.104382 | **0.094713** | 0.224372 | 0.032577 |
-| 10 | 0.037473 | 0.106470 | 0.077227 | 0.192453 | 0.033679 |
-| 11 | **0.088085** | **0.191313** | **0.267198** | 0.287654 | **0.122943** |
+| Control | Reward | Passed | gain | light | motion | noise | spectrum | Regimes over ≥2 caps |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| nop | 0.0 | 4/22 | — | — | — | — | — | — |
+| standalone_bypass | 0.0 | 4/22 | — | — | — | — | — | — |
+| decoupled_or_static | 0.0 | 5/22 | 0.2465855 | 0.5000781 | 0.4937675 | 0.3322583 | 0.2507038 | 12 |
+| spectral_gevd | 0.0 | 6/22 | 0.2357056 | 1.7802573 | 1.2752782 | 0.2054481 | 0.6656328 | 12 |
+| strong_competent_baseline | 0.0 | 15/22 | 0.0098975 | 0.2034018 | 0.1347876 | 0.2379720 | 0.0813846 | 4 |
+| multisetup_gls | 0.0 | 19/22 | 0.0150725 | 0.0671823 | 0.0501639 | 0.2387869 | 0.0255534 | 1 |
 
-Run logs under measured/ contain unrounded scores, invariants and resource readings. Rebuild and repeat with ./gate from this private directory. Remove the named development image afterwards.
+Dashes indicate no proposal reached the grader. The count includes only numerical ceilings.
+
+## Strong control by regime
+
+| Regime | gain_adj | light | motion | noise | spectrum | Caps exceeded |
+| --- | --- | --- | --- | --- | --- | --- |
+| R01 | 0.0300639 | 0.0532443 | 0.0414495 | 0.2135574 | 0.0194359 | — |
+| R02 | 0.0316305 | 0.0491449 | 0.0469924 | 0.2232654 | 0.0211221 | — |
+| R03 | 0.0345879 | 0.0552827 | 0.0421967 | 0.2274265 | 0.0210664 | — |
+| R04 | 0.0362939 | 0.3679856 | 0.2977812 | 0.2289121 | 0.1474680 | light, motion, spectrum |
+| R05 | 0.0368481 | 0.6727120 | 0.4202611 | 0.2173151 | 0.2589757 | light, motion, spectrum |
+| R06 | 0.0361154 | 0.0705517 | 0.0623981 | 0.2254555 | 0.0275551 | — |
+| R07 | 0.0580886 | 0.0631139 | 0.0501236 | 0.3695228 | 0.0354276 | — |
+| R08 | 0.0332850 | 0.0539513 | 0.0424151 | 0.2207068 | 0.0201356 | — |
+| R09 | 0.0352621 | 0.4359641 | 0.0519536 | 0.2191845 | 0.1281601 | light, spectrum |
+| R10 | 0.0332740 | 0.0713130 | 0.0567523 | 0.2213621 | 0.0218270 | — |
+| R11 | 0.0393761 | 0.0650731 | 0.0567143 | 0.2258216 | 0.0263965 | — |
+| R12 | 0.0436883 | 0.4824844 | 0.4484138 | 0.2631348 | 0.2490453 | light, motion, spectrum |
+
+Run ./gate with the Harbor environment active to reproduce the checks. Raw JSON files are in repair/. The previous A report and configuration are in repair/previous/. No new native Harbor agent trial or frontier model trial was run in this pass.

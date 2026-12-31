@@ -31,31 +31,33 @@ from synth_endoscope import generate_suite, H_EVAL, W_EVAL, N_FRAMES  # noqa: E4
 
 # Frozen public file SHA-256 hashes from PUBLIC-HANDOFF.md
 FROZEN_PIPELINE_SHA256 = {
-    "CONTRACT.md": "faf44d6a2121a8baffd9c5abe17f3d66599e8ac6850f5592f6fb4a4e544e335f",
-    "engine.py": "d7adf0ce9a685a09b5c0750dd8f56318d7b018521575855e3c4a686befc17a25",
+    "CONTRACT.md": "3a7c7047bec6aad42d08a848ebcdc3b01e0b2c269df280e121d401d23d58b4cf",
+    "engine.py": "c216597362495158dc15148ba864a8bb20677b9e996f96a24c7659d8e9ecab3b",
     "geometry.py": "afbcb0ad72720a39baab87d936ecf1b856d18fae53d5d46f4544247e16abb954",
     "renderer.py": "4397e6a160ed3e9b7943966e85c8f5b03840db88887d0a337f9ffc4325475029",
     "smoke.py": "51e27b800ab3596b4e2a255dc3aaaa71f79b34d16d47a3d8fdd60611ba14bab9",
 }
 STARTER_SUBMISSION_SHA256 = {
     "tracking.py": "e46ac11a1e452f5dbaff814157e2ed676ecd17fc4d3878fcd2c4f310c5bdd7e7",
-    "mapping.py": "555134b96eaecd66264f5fa147737fe43bb3af2ea5fa5b07772e4d4cab835858",
+    "mapping.py": "a90ba98c911d8722385421fefe51ab9fd3c6016495e02ce2bdf3ca8107db9aa6",
 }
 
 # Exact CONTRACT.md thresholds (no rounding precedes comparisons)
 POOLED_LIMITS = {
-    "position_mm": 0.165,
-    "rotation_deg": 0.21,
-    "depth_mm": 0.0478,
-    "normal_deg": 1.06,
-    "color": 0.00514,
+    "scan_mm": 0.1,
+    "position_mm": 0.141,
+    "rotation_deg": 0.186,
+    "depth_mm": 0.0468,
+    "normal_deg": 1.055,
+    "color": 0.00515,
 }
 REGIME_LIMITS = {
-    "position_mm": 0.235,
-    "rotation_deg": 0.295,
-    "depth_mm": 0.076,
-    "normal_deg": 1.36,
-    "color": 0.00662,
+    "scan_mm": 0.1,
+    "position_mm": 0.208,
+    "rotation_deg": 0.27,
+    "depth_mm": 0.073,
+    "normal_deg": 1.35,
+    "color": 0.0066,
 }
 
 
@@ -239,10 +241,11 @@ class IsolatedWorker:
                 self.tmpdir = None
 
 
-def check_physical_invariants(poses, depth, rgb):
+def check_physical_invariants(poses, depth, rgb, scan):
     """Verify every numerical & physical constraint in CONTRACT.md."""
     errors = []
     for name, arr, shape in (("poses", poses, (N_FRAMES, 4, 4)),
+                             ("scan", scan, (N_FRAMES, 2, 3)),
                              ("depth", depth, (H_EVAL, W_EVAL)),
                              ("rgb", rgb, (H_EVAL, W_EVAL, 3))):
         if not isinstance(arr, np.ndarray) or arr.shape != shape or arr.dtype.kind != "f":
@@ -254,6 +257,14 @@ def check_physical_invariants(poses, depth, rgb):
 
     if np.max(np.abs(poses[0] - np.eye(4))) > 1e-5:
         errors.append(f"pose[0] != I (max err {np.max(np.abs(poses[0] - np.eye(4))):.2e})")
+
+    if np.max(np.abs(scan[0])) > 1e-5 or np.max(np.abs(scan)) > 2.0:
+        errors.append("scan reference or bounds")
+    # Increasing read time must not overtake the moving projection.
+    for phase in (-1., 1.):
+        velocity = scan[:, 0] + 2 * phase * scan[:, 1]
+        if np.max(np.linalg.norm(velocity, axis=1)) > 4.:
+            errors.append("scan speed bound")
 
     eye3 = np.eye(3)
     for t in range(N_FRAMES):
@@ -281,8 +292,8 @@ def check_physical_invariants(poses, depth, rgb):
     return errors
 
 
-def score_burst(poses_pred, depth_pred, rgb_pred, burst):
-    """Compute the exact 5 CONTRACT.md error metrics and check render mass >= 0.1."""
+def score_burst(poses_pred, depth_pred, rgb_pred, burst, scan):
+    """Compute the exact 6 CONTRACT.md error metrics and check render mass >= 0.1."""
     poses_gt = burst["poses_gt"]
     pos_errs = []
     rot_errs = []
@@ -309,7 +320,10 @@ def score_burst(poses_pred, depth_pred, rgb_pred, burst):
     normal_mae = float(np.mean(np.degrees(np.arccos(dots))))
     color_rmse = float(np.sqrt(np.mean((pv[..., 4:7] - gv[..., 4:7]) ** 2)))
 
+    phase = np.linspace(-1., 1., H_EVAL)
+    delta = np.column_stack([phase, phase**2]) @ (scan[1:] - burst['scan_gt'][1:])
     return {
+        "scan_mm": float(np.linalg.norm(delta, axis=2).mean()),
         "position_mm": float(np.mean(pos_errs)),
         "rotation_deg": float(np.mean(rot_errs)),
         "depth_mm": depth_rmse,
@@ -374,7 +388,7 @@ def main():
             integrity_ok = False
 
     # Generate independent hidden test suite (84 bursts + 3 boundary bursts)
-    suite, boundaries = generate_suite(master_seed=20260729)
+    suite, boundaries = generate_suite(master_seed=31012721)
 
     peak_rss_mb = 0.0
     regime_metrics = {}
@@ -412,12 +426,12 @@ def main():
                     depth_p = resp["depth"]
                     rgb_p = resp["rgb"]
 
-                    errs = check_physical_invariants(poses_p, depth_p, rgb_p)
+                    errs = check_physical_invariants(poses_p, depth_p, rgb_p, resp["scan"])
                     if errs:
                         inv_failures.append(f"{r_name}[{b_idx}]: {'; '.join(errs)}")
                         continue
 
-                    sc, mass_err = score_burst(poses_p, depth_p, rgb_p, burst)
+                    sc, mass_err = score_burst(poses_p, depth_p, rgb_p, burst, resp["scan"])
                     if mass_err is not None:
                         render_failures.append(f"{r_name}[{b_idx}]: {mass_err}")
                         continue
@@ -425,7 +439,7 @@ def main():
                     r_scores.append(sc)
                     # Keep 4 bursts across distinct regimes for determinism & order-isolation check
                     if (r_idx, b_idx) in ((0, 0), (3, 2), (7, 4), (11, 6)):
-                        saved_for_det[(r_idx, b_idx)] = (poses_p.copy(), depth_p.copy(), rgb_p.copy())
+                        saved_for_det[(r_idx, b_idx)] = (poses_p.copy(), depth_p.copy(), rgb_p.copy(), resp["scan"].copy())
 
                 if len(r_scores) == len(bursts):
                     regime_metrics[r_name] = {
@@ -453,11 +467,11 @@ def main():
                 if not resp.get("ok"):
                     add_case("F04_boundary_and_stability", bname, False, resp.get("error", "failed"))
                     continue
-                errs = check_physical_invariants(resp["final_poses"], resp["depth"], resp["rgb"])
+                errs = check_physical_invariants(resp["final_poses"], resp["depth"], resp["rgb"], resp["scan"])
                 if errs:
                     add_case("F04_boundary_and_stability", bname, False, "; ".join(errs))
                     continue
-                sc, mass_err = score_burst(resp["final_poses"], resp["depth"], resp["rgb"], b_burst)
+                sc, mass_err = score_burst(resp["final_poses"], resp["depth"], resp["rgb"], b_burst, resp["scan"])
                 if mass_err is not None:
                     add_case("F04_boundary_and_stability", bname, False, mass_err)
                 else:
@@ -479,7 +493,7 @@ def main():
                     peak_rss_mb = max(peak_rss_mb, float(hello2.get("peak_rss_mb", 0.0)))
                     max_pose_diff = 0.0
                     max_depth_diff = 0.0
-                    max_rgb_diff = 0.0
+                    max_rgb_diff = max_scan_diff = 0.0
                     det_err = None
                     for key in reversed(list(saved_for_det.keys())):
                         r_idx, b_idx = key
@@ -489,18 +503,19 @@ def main():
                         if not resp2.get("ok"):
                             det_err = resp2.get("error", "failed")
                             break
-                        p0, d0, c0 = saved_for_det[key]
+                        p0, d0, c0, s0 = saved_for_det[key]
                         max_pose_diff = max(max_pose_diff, float(np.max(np.abs(resp2["final_poses"] - p0))))
                         max_depth_diff = max(max_depth_diff, float(np.max(np.abs(resp2["depth"] - d0))))
+                        max_scan_diff = max(max_scan_diff, float(np.max(np.abs(resp2["scan"] - s0))))
                         max_rgb_diff = max(max_rgb_diff, float(np.max(np.abs(resp2["rgb"] - c0))))
                     worker2.close()
                     if det_err is not None:
                         add_case("F03_determinism_and_isolation", "reversed_order_reproducibility",
                                  False, det_err)
                     else:
-                        det_ok = (max_pose_diff <= 1e-6 and max_depth_diff <= 1e-6 and max_rgb_diff <= 1e-6)
+                        det_ok = (max_pose_diff <= 1e-6 and max_depth_diff <= 1e-6 and max_rgb_diff <= 1e-6 and max_scan_diff <= 1e-6 and not worker2.stdout_bytes)
                         add_case("F03_determinism_and_isolation", "reversed_order_reproducibility", det_ok,
-                                 f"max_diff pose={max_pose_diff:.2e} depth={max_depth_diff:.2e} rgb={max_rgb_diff:.2e}")
+                                 f"max_diff pose={max_pose_diff:.2e} depth={max_depth_diff:.2e} rgb={max_rgb_diff:.2e} scan={max_scan_diff:.2e}")
                 except Exception as exc:
                     worker2.close()
                     add_case("F03_determinism_and_isolation", "reversed_order_reproducibility",

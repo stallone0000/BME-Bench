@@ -8,7 +8,7 @@ import frames
 import gait
 from encoder import CNN_BiLSTM
 
-torch.set_num_threads(2)
+torch.set_num_threads(1)
 torch.manual_seed(0)
 net = CNN_BiLSTM(18, 32, 24, 24, 1, .05, 2, 3, 24, 16)
 weights = np.load(Path(__file__).with_name("source.npy"))

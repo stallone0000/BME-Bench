@@ -3,11 +3,14 @@ import numpy as np
 import warnings
 from scipy.optimize import linprog, OptimizeWarning
 from scipy.sparse import csr_matrix
+from threadpoolctl import ThreadpoolController
 
 bits = np.arange(256)[:, None] >> np.arange(7, -1, -1) & 1
 sizes = bits.sum(1)
 
 
+# These small systems do not benefit from a second BLAS worker.
+@ThreadpoolController().wrap(limits=1, user_api="blas")
 def reconstruct(c):
     # Fit both compartments and each frame's affine response concurrently.
     t, j = np.nonzero(c['live'])

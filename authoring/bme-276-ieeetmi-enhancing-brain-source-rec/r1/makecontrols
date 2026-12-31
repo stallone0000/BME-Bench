@@ -1,0 +1,33 @@
+from pathlib import Path
+r=Path(__file__).resolve().parent
+a=r.parent
+c=a/'a-controls'
+sol=a.parents[1]/'tasks'/a.name/'solution'
+def write(name,cond,spatial):
+    p=c/name
+    p.write_text("""#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/# EDIT BELOW/q' EEG_forward_model.py
+sed -i '/# EDIT BELOW/q' unet.py
+cat >> EEG_forward_model.py <<'PY1'
+"""+cond+"""PY1
+cat >> unet.py <<'PY2'
+"""+spatial+'PY2\n')
+    p.chmod(0o775)
+cond,spatial=[(sol/(s+'.inc')).read_text() for s in ('EEG_forward_model','unet')]
+# Standard two-step denoising: estimate a fixed spatial interference filter
+# independently for each detected recording epoch. Refit the other unknowns.
+strong=(r/"v1").read_text().replace('            cable += 1.25*shift\n            cable -= cable.mean()*gain\n            cable /= np.maximum(cable.std(),1.e-8)\n','').replace('            shift = (bx*aa-ax*ab)/det','            inc = ax/aa').replace('-pickup*shift','')
+strong=strong[:strong.index("            aa,ab,bb")] + """            inc = inner(base,obs-pred)/inner(base,base)
+""" + strong[strong.index("            gain *="):]
+strong=strong.replace("Simultaneous two-regressor correction", "Fixed pickup pattern, robust gain correction")
+write('strong_competent_baseline',cond,strong)
+write("joint_pca",cond,(r/"v1").read_text())
+static=(r/'unet.inc').read_text().replace('return model.vector_to_volume(th.cat(result))',"""out = th.cat(result)
+        norm = out.flatten(1).norm(dim=1).clamp_min(1.e-15)
+        return model.vector_to_volume(out*(norm.clamp(.06,3.95)/norm)[:,None,None])""")
+write('decoupled_or_static',(r/'EEG_forward_model.inc').read_text(),static)
+# Standalone complete reconstruction behind a pass-through wrapper.
+write('standalone_bypass','    def condition(self, volume, noise):\n        return volume, noise\n',
+    spatial.replace('        y, sigma, relative, patches, left, delta = features','        y, sigma, relative, patches, left, delta = prepare(model, *features)')+'\n\nimport numpy as np\n'+cond.replace('    def condition(', 'def prepare('))

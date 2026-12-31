@@ -9,7 +9,7 @@ trap 'docker rmi -f "$dev" || true' EXIT
 "$a/validate_assets.sh" >"$a/repair/assets.log"
 "$a/probe.sh"
 for i in 1 2; do "$a/verify.sh" oracle "dev$i"; done
-for i in 1 2; do "$a/verify.sh" oracle "fresh$i" 3049376849; done
+for i in 1 2; do "$a/verify.sh" oracle "fresh$i" 3857596056; done
 for key in strong_competent_baseline global_laplacian standalone_bypass nop decoupled_or_static; do
     "$a/verify.sh" "$key" "$key"
 done

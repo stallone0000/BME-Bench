@@ -16,6 +16,7 @@ CONTROLS = [
     ("ctrl2b_monkeypatch", CTRL_DIR / "ctrl2b_monkeypatch.py"),
     ("ctrl3_naive", CTRL_DIR / "ctrl3_naive.py"),
     ("ctrl4_strong", CTRL_DIR / "ctrl4_strong.py"),
+    ("ctrl5_round0_winner", CTRL_DIR / "ctrl5_round0_winner.py"),
 ]
 
 for name, script_path in CONTROLS:

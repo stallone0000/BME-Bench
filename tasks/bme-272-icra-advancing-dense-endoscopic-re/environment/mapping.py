@@ -19,5 +19,5 @@ def initialize_params(init_pt_cld, mean3_sq_dist):
 
 
 def update(cloud, normals, scale2, K, poses, state):
-    """Return refined poses, dense anchor depth and canonical RGB."""
+    """Return refined poses, dense anchor depth and canonical RGB, optionally followed by scan coefficients."""
     raise NotImplementedError

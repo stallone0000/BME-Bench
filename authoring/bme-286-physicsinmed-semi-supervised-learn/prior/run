@@ -1,0 +1,23 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=bme-286-physicsinmed-semi-supervised-learn
+t=$(realpath ../../tasks/$id)
+mode=$1
+shift
+script=/controls/$mode/run
+if [ "$mode" = oracle ]; then script=/solution/solve.sh; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --memory-swap=3g --name "sql-286-$mode-$$" -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$PWD/a-controls:/controls:ro" bmebench-a-$id:dev bash -ec '
+bash "$1"
+shift
+for suite in "$@"; do
+  if [ "$suite" = ablate ]; then
+    python3 -IB /controls/teacher_only.py
+  elif [ "$suite" = dev ]; then
+    bash /tests/test.sh
+    echo reward "$(cat /logs/verifier/reward.txt)"
+  else
+    python3 -IB -c "import sys;sys.path.insert(0,\"/tests\");import grade;print(\"reward\",int(grade.run($suite)))"
+  fi
+  cat /sys/fs/cgroup/memory.peak
+done' bash "$script" "$@"

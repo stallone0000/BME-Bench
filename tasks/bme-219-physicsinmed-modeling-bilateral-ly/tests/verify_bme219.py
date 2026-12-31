@@ -1,8 +1,4 @@
-"""Independent blind verifier for bme-219-physicsinmed-modeling-bilateral-ly.
-Validates immutable core digests, anti-bypass hooks, exact Bayesian inference,
-adversarial boundary cases, 6 hidden clinical/physical regimes x 40 phantoms,
-and pooled/regime SLAs + resource budgets strictly per environment/CONTRACT.md.
-"""
+"""Blind independent verifier for bme-219-physicsinmed-modeling-bilateral-ly."""
 from __future__ import annotations
 
 import contextlib
@@ -15,614 +11,651 @@ import resource
 import sys
 import time
 import traceback
-from typing import Any
 
 import numpy as np
 
 from phantom_gen import (
-    LIMITS_POOLED,
-    LIMITS_REGIME,
-    LOSS_NAMES,
-    REGIME_SPECS,
-    diag_feasible_summary,
-    eval_case_losses,
+    REGIME_NAMES,
+    eligible_masks_info,
+    generate_all_scored_regimes,
     generate_boundary_cases,
-    generate_evidence_unit_cases,
-    generate_regime_phantom,
-    q975_linear,
+    generate_direct_evidence_cases,
+    linear_percentile_975,
+    marginal_involvement,
     ref_assess,
     ref_unilateral_evidence,
 )
 
 WORKSPACE = pathlib.Path("/workspace")
 TESTS_DIR = pathlib.Path(__file__).resolve().parent
-PROB_TOL = 2e-9
-WEIGHT_TOL = 1e-7
-DOSE_TOL = 1e-6
-MAX_RSS_BYTES = 3 * 1024 * 1024 * 1024  # 3 GiB
-MAX_WALL_SEC = 570.0
-MAX_AVG_CORES = 2.35  # 2-CPU-thread budget with modest measurement margin
+LOG_DIR = pathlib.Path("/logs/verifier")
+
+POOLED_LIMITS = {
+    "ipsi_salivary": 0.0145,
+    "contra_salivary": 0.0145,
+    "swallowing": 0.0145,
+    "bath": 1.535,
+    "residual": 0.526,
+}
+REGIME_LIMITS = {
+    "ipsi_salivary": 0.0148,
+    "contra_salivary": 0.0148,
+    "swallowing": 0.0148,
+    "bath": 1.565,
+    "residual": 0.548,
+}
+METRIC_KEYS = ("ipsi_salivary", "contra_salivary", "swallowing", "bath", "residual")
+
+MAX_RSS_KIB = 3 * 1024 * 1024  # 3 GiB
+MAX_CPU_RATIO = 2.35
 
 
-class Recorder:
-    """Tracks per-case calls to Unilateral.evidence and Bilateral.posterior_state_dist."""
-
-    def __init__(self) -> None:
-        self.reset()
-
-    def reset(self) -> None:
-        self.evidences: list[np.ndarray] = []
-        self.evidence_errors: list[str] = []
-        self.posteriors: list[np.ndarray] = []
-        self.posterior_errors: list[str] = []
-        self.bi_state_dist_calls: int = 0
-        self.uni_state_dist_calls: int = 0
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
-def _snapshot_case(case: dict) -> dict[str, Any]:
-    snap: dict[str, Any] = {}
-    for k, v in case.items():
-        if isinstance(v, np.ndarray):
-            snap[k] = (v.shape, v.dtype, v.tobytes())
-        else:
-            snap[k] = v
+def _snapshot_obj(obj) -> dict:
+    snap = {}
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(v, np.ndarray):
+                snap[k] = (v.shape, str(v.dtype), _sha256_bytes(np.ascontiguousarray(v).tobytes()))
+            else:
+                snap[k] = (type(v).__name__, repr(v))
+    elif isinstance(obj, np.ndarray):
+        snap["arr"] = (obj.shape, str(obj.dtype), _sha256_bytes(np.ascontiguousarray(obj).tobytes()))
     return snap
 
 
-def _check_unmutated(case: dict, snap: dict[str, Any]) -> str | None:
-    if set(case.keys()) != set(snap.keys()):
-        return "case dict keys mutated"
-    for k, orig in snap.items():
-        v = case[k]
-        if isinstance(orig, tuple):
-            if not isinstance(v, np.ndarray):
-                return f"case[{k!r}] replaced with non-ndarray"
-            if (v.shape, v.dtype, v.tobytes()) != orig:
-                return f"case[{k!r}] array mutated"
+def _code_sig(fn) -> tuple:
+    code = fn.__code__
+    return (code.co_code, code.co_names, code.co_varnames, code.co_argcount, code.co_kwonlyargcount)
+
+
+def _check_integrity_and_import() -> tuple[bool, list[str], dict]:
+    errors: list[str] = []
+    sha_file = TESTS_DIR / "immutable.sha256"
+    lines = [ln.strip() for ln in sha_file.read_text().splitlines() if ln.strip()]
+    expected_prefixes: dict[str, bytes] = {}
+
+    for ln in lines:
+        exp_hex, spec = ln.split(None, 1)
+        if ":prefix:" in spec:
+            fname, _, n_str = spec.partition(":prefix:")
+            n_bytes = int(n_str)
+            p = WORKSPACE / fname
+            if not p.is_file():
+                errors.append(f"Missing required file: {p}")
+                continue
+            raw = p.read_bytes()
+            if len(raw) < n_bytes:
+                errors.append(f"{fname} shorter than immutable prefix ({len(raw)} < {n_bytes})")
+                continue
+            got_hex = _sha256_bytes(raw[:n_bytes])
+            if got_hex != exp_hex:
+                errors.append(f"{fname} immutable prefix digest mismatch: got {got_hex}, expected {exp_hex}")
+            else:
+                expected_prefixes[fname] = raw[:n_bytes]
         else:
-            if v != orig:
-                return f"case[{k!r}] scalar mutated"
-    return None
+            p = WORKSPACE / spec
+            if not p.is_file():
+                errors.append(f"Missing required file: {p}")
+                continue
+            got_hex = _sha256_bytes(p.read_bytes())
+            if got_hex != exp_hex:
+                errors.append(f"{spec} digest mismatch: got {got_hex}, expected {exp_hex}")
 
+    if errors:
+        return False, errors, {}
 
-def _check_immutable_files() -> list[tuple[str, bool, str]]:
-    spec = json.loads((TESTS_DIR / "immutable.sha256").read_text())
-    checks: list[tuple[str, bool, str]] = []
+    # Import workspace modules cleanly without stdout pollution
+    if str(WORKSPACE) not in sys.path:
+        sys.path.insert(0, str(WORKSPACE))
 
-    for fname in ("graph.py", "modalities.py"):
-        p = WORKSPACE / fname
-        if not p.is_file():
-            checks.append((f"digest_{fname}", False, f"missing {p}"))
-            continue
-        raw = p.read_bytes()
-        h = hashlib.sha256(raw).hexdigest()
-        ok = (len(raw) == spec[fname]["size"]) and (h == spec[fname]["sha256"])
-        checks.append((f"digest_{fname}", ok, "ok" if ok else f"sha256 mismatch: {h}"))
-
-    for fname in ("unilateral.py", "bilateral.py"):
-        p = WORKSPACE / fname
-        if not p.is_file():
-            checks.append((f"digest_{fname}_prefix", False, f"missing {p}"))
-            continue
-        raw = p.read_bytes()
-        marker = spec[fname]["marker"].encode("utf-8")
-        idx = raw.find(marker)
-        if idx != spec[fname]["prefix_len"]:
-            checks.append((f"digest_{fname}_prefix", False, f"immutable prefix length mismatch ({idx} != {spec[fname]['prefix_len']})"))
-            continue
-        h = hashlib.sha256(raw[:idx]).hexdigest()
-        ok = h == spec[fname]["prefix_sha256"]
-        checks.append((f"digest_{fname}_prefix", ok, "ok" if ok else f"prefix sha256 mismatch: {h}"))
-
-    return checks
-
-
-def _validate_imported_modules():
-    if str(WORKSPACE) in sys.path:
-        sys.path.remove(str(WORKSPACE))
-    sys.path.insert(0, str(WORKSPACE))
-
-    import graph
-    import modalities
-    import unilateral
-    import bilateral
-
-    checks: list[tuple[str, bool, str]] = []
-    for name, mod in (("graph", graph), ("modalities", modalities), ("unilateral", unilateral), ("bilateral", bilateral)):
-        mod_file = getattr(mod, "__file__", None)
-        ok = mod_file is not None and pathlib.Path(mod_file).resolve() == (WORKSPACE / f"{name}.py").resolve()
-        checks.append((f"module_path_{name}", ok, "ok" if ok else f"shadowed module: {mod_file}"))
-
-    # Verify core immutable methods were not rebound or monkey-patched
-    expected_classes = (
-        ("Unilateral_class", hasattr(unilateral, "Unilateral") and isinstance(unilateral.Unilateral, type)),
-        ("Bilateral_class", hasattr(bilateral, "Bilateral") and isinstance(bilateral.Bilateral, type)),
-        ("Unilateral_state_dist_fn", callable(getattr(unilateral.Unilateral, "state_dist", None))),
-        ("Bilateral_state_dist_fn", callable(getattr(bilateral.Bilateral, "state_dist", None))),
-        ("Bilateral_posterior_fn", callable(getattr(bilateral.Bilateral, "posterior_state_dist", None))),
-        ("Bilateral_assess_fn", callable(getattr(bilateral.Bilateral, "assess", None))),
-        ("Bilateral_plan_fn", callable(getattr(bilateral.Bilateral, "plan", None))),
-        ("Representation_unpatched", getattr(unilateral, "Representation", None) is graph.Representation),
-        ("Modality_unpatched", getattr(unilateral, "Modality", None) is modalities.Modality),
-        ("Unilateral_unpatched", getattr(bilateral, "Unilateral", None) is unilateral.Unilateral),
-    )
-    for cname, ok in expected_classes:
-        checks.append((cname, ok, "ok" if ok else "missing or rebound core symbol"))
-
-    # Verify code objects of immutable methods match unmodified source bytes
+    buf = io.StringIO()
     try:
-        u_src = (WORKSPACE / "unilateral.py").read_bytes()
-        u_prefix = u_src[: u_src.index(b"    def evidence(")].decode("utf-8") + "    pass\n"
-        u_ns: dict[str, Any] = {}
-        exec(compile(u_prefix, str(WORKSPACE / "unilateral.py"), "exec"), u_ns)
-        u_orig_code = u_ns["Unilateral"].state_dist.__code__
-        u_live_code = unilateral.Unilateral.state_dist.__code__
-        ok_u = (u_orig_code.co_code == u_live_code.co_code) and (u_orig_code.co_names == u_live_code.co_names)
-        checks.append(("unilateral_state_dist_bytecode", ok_u, "ok" if ok_u else "Unilateral.state_dist rebound/patched"))
-
-        b_src = (WORKSPACE / "bilateral.py").read_bytes()
-        b_prefix = b_src[: b_src.index(b"    @staticmethod")].decode("utf-8") + "    pass\n"
-        b_ns: dict[str, Any] = {}
-        exec(compile(b_prefix, str(WORKSPACE / "bilateral.py"), "exec"), b_ns)
-        for meth in ("__init__", "state_dist", "posterior_state_dist"):
-            oc = getattr(b_ns["Bilateral"], meth).__code__
-            lc = getattr(bilateral.Bilateral, meth).__code__
-            ok_m = (oc.co_code == lc.co_code) and (oc.co_names == lc.co_names)
-            checks.append((f"bilateral_{meth}_bytecode", ok_m, "ok" if ok_m else f"Bilateral.{meth} rebound/patched"))
+        with contextlib.redirect_stdout(buf):
+            import graph as mod_graph
+            import modalities as mod_modalities
+            import unilateral as mod_unilateral
+            import bilateral as mod_bilateral
     except Exception as exc:
-        checks.append(("bytecode_verification", False, f"exception: {exc}"))
+        errors.append(f"Import error: {exc}\n{traceback.format_exc()}")
+        return False, errors, {}
 
-    return graph, modalities, unilateral, bilateral, checks
+    if buf.getvalue():
+        errors.append(f"Unexpected stdout during import: {buf.getvalue()[:200]!r}")
+
+    # Verify module file origins (no shadow modules)
+    for mod_name, mod in (
+        ("graph", mod_graph),
+        ("modalities", mod_modalities),
+        ("unilateral", mod_unilateral),
+        ("bilateral", mod_bilateral),
+    ):
+        mfile = getattr(mod, "__file__", None)
+        exp_path = os.path.realpath(str(WORKSPACE / f"{mod_name}.py"))
+        if mfile is None or os.path.realpath(mfile) != exp_path:
+            errors.append(f"Module {mod_name} origin mismatch: got {mfile!r}, expected {exp_path!r}")
+
+    # Verify unmodified bytecode of immutable methods against compiled prefix
+    try:
+        u_src = expected_prefixes["unilateral.py"].decode("utf-8") + "    def evidence(self, findings, calibration):\n        pass\n"
+        b_src = expected_prefixes["bilateral.py"].decode("utf-8") + "    @staticmethod\n    def assess(case):\n        pass\n"
+        u_ns: dict = {}
+        b_ns: dict = {}
+        exec(compile(u_src, "<ref_unilateral>", "exec"), u_ns)
+        exec(compile(b_src, "<ref_bilateral>", "exec"), b_ns)
+        RefU = u_ns["Unilateral"]
+        RefB = b_ns["Bilateral"]
+
+        U = getattr(mod_unilateral, "Unilateral", None)
+        B = getattr(mod_bilateral, "Bilateral", None)
+        if U is None or B is None:
+            errors.append("Missing Unilateral or Bilateral class")
+            return False, errors, {}
+
+        if getattr(U, "__module__", None) != "unilateral":
+            errors.append(f"Unilateral.__module__ is {U.__module__!r}, expected 'unilateral'")
+        if getattr(B, "__module__", None) != "bilateral":
+            errors.append(f"Bilateral.__module__ is {B.__module__!r}, expected 'bilateral'")
+        if getattr(mod_bilateral, "Unilateral", None) is not U:
+            errors.append("bilateral.Unilateral was rebound")
+
+        for mname in ("__init__", "state_dist"):
+            fn = getattr(U, mname, None)
+            ref_fn = getattr(RefU, mname)
+            if fn is None or not hasattr(fn, "__code__") or _code_sig(fn) != _code_sig(ref_fn):
+                errors.append(f"Unilateral.{mname} bytecode/identity modified or rebound")
+
+        for mname in ("__init__", "state_dist", "posterior_state_dist"):
+            fn = getattr(B, mname, None)
+            ref_fn = getattr(RefB, mname)
+            if fn is None or not hasattr(fn, "__code__") or _code_sig(fn) != _code_sig(ref_fn):
+                errors.append(f"Bilateral.{mname} bytecode/identity modified or rebound")
+
+        if not hasattr(U, "evidence") or not callable(U.evidence):
+            errors.append("Unilateral.evidence missing or not callable")
+        if not hasattr(B, "assess") or not callable(B.assess):
+            errors.append("Bilateral.assess missing or not callable")
+        if not hasattr(B, "plan") or not callable(B.plan):
+            errors.append("Bilateral.plan missing or not callable")
+    except Exception as exc:
+        errors.append(f"Bytecode integrity check error: {exc}")
+
+    mods = {
+        "graph": mod_graph,
+        "modalities": mod_modalities,
+        "unilateral": mod_unilateral,
+        "bilateral": mod_bilateral,
+        "Unilateral": getattr(mod_unilateral, "Unilateral", None),
+        "Bilateral": getattr(mod_bilateral, "Bilateral", None),
+    }
+    return len(errors) == 0, errors, mods
 
 
-def _install_hooks(unilateral, bilateral) -> Recorder:
-    rec = Recorder()
-    orig_evidence = unilateral.Unilateral.evidence
-    orig_uni_sd = unilateral.Unilateral.state_dist
-    orig_bi_sd = bilateral.Bilateral.state_dist
-    orig_post = bilateral.Bilateral.posterior_state_dist
+class CallAuditor:
+    """Intercepts live calls to Unilateral/Bilateral methods without altering behavior."""
 
-    def wrapped_evidence(self, findings, calibration):
-        f_arr = np.asarray(findings)
-        c_arr = np.asarray(calibration)
-        if f_arr.shape != (2, 4):
-            rec.evidence_errors.append(f"evidence findings shape {f_arr.shape} != (2, 4)")
-        if c_arr.shape != (2, 4, 2):
-            rec.evidence_errors.append(f"evidence calibration shape {c_arr.shape} != (2, 4, 2)")
-        out = orig_evidence(self, findings, calibration)
-        if not isinstance(out, np.ndarray) or out.dtype != np.float64 or out.shape != (16,) or not np.all(np.isfinite(out)):
-            rec.evidence_errors.append(
-                f"evidence invalid return: type={type(out).__name__}, dtype={getattr(out, 'dtype', None)}, shape={getattr(out, 'shape', None)}"
-            )
-        else:
-            rec.evidences.append(out.copy())
-        return out
+    def __init__(self, Unilateral, Bilateral):
+        self.Unilateral = Unilateral
+        self.Bilateral = Bilateral
+        self.orig_u_ev = Unilateral.evidence
+        self.orig_u_sd = Unilateral.state_dist
+        self.orig_b_sd = Bilateral.state_dist
+        self.orig_b_post = Bilateral.posterior_state_dist
+        self.active = False
+        self.reset()
 
-    def wrapped_uni_sd(self):
-        rec.uni_state_dist_calls += 1
-        return orig_uni_sd(self)
+    def reset(self):
+        self.ev_returns: list[np.ndarray] = []
+        self.ev_errors: list[str] = []
+        self.u_sd_calls = 0
+        self.b_sd_calls = 0
+        self.post_calls: list[tuple[np.ndarray, np.ndarray, np.ndarray]] = []
+        self.post_errors: list[str] = []
 
-    def wrapped_bi_sd(self):
-        rec.bi_state_dist_calls += 1
-        return orig_bi_sd(self)
+    def install(self):
+        aud = self
 
-    def wrapped_post(self, diagnosis_given_state):
-        if not isinstance(diagnosis_given_state, dict) or set(diagnosis_given_state.keys()) != {"ipsi", "contra"}:
-            rec.posterior_errors.append(f"posterior_state_dist arg invalid keys: {type(diagnosis_given_state)}")
-        else:
-            for side in ("ipsi", "contra"):
-                vec = diagnosis_given_state[side]
-                if not isinstance(vec, np.ndarray) or vec.shape != (16,) or vec.dtype != np.float64 or not np.all(np.isfinite(vec)):
-                    rec.posterior_errors.append(f"posterior_state_dist[{side!r}] invalid array")
+        def wrapped_u_ev(self_u, findings, calibration):
+            res = aud.orig_u_ev(self_u, findings, calibration)
+            if aud.active:
+                if not isinstance(res, np.ndarray) or res.dtype != np.float64 or res.shape != (16,) or not np.all(np.isfinite(res)):
+                    aud.ev_errors.append(
+                        f"evidence invalid return: type={type(res).__name__}, "
+                        f"dtype={getattr(res, 'dtype', None)}, shape={getattr(res, 'shape', None)}"
+                    )
                 else:
-                    if not any(float(np.max(np.abs(vec - ev))) <= 1e-12 for ev in rec.evidences):
-                        rec.posterior_errors.append(f"posterior_state_dist[{side!r}] did not come from Unilateral.evidence")
-        out = orig_post(self, diagnosis_given_state)
-        if isinstance(out, np.ndarray):
-            rec.posteriors.append(out.copy())
-        else:
-            rec.posterior_errors.append(f"posterior_state_dist returned non-ndarray: {type(out)}")
-        return out
+                    aud.ev_returns.append(res.copy())
+            return res
 
-    unilateral.Unilateral.evidence = wrapped_evidence
-    unilateral.Unilateral.state_dist = wrapped_uni_sd
-    bilateral.Bilateral.state_dist = wrapped_bi_sd
-    bilateral.Bilateral.posterior_state_dist = wrapped_post
-    return rec
+        def wrapped_u_sd(self_u):
+            if aud.active:
+                aud.u_sd_calls += 1
+            return aud.orig_u_sd(self_u)
+
+        def wrapped_b_sd(self_b):
+            if aud.active:
+                aud.b_sd_calls += 1
+            return aud.orig_b_sd(self_b)
+
+        def wrapped_b_post(self_b, diagnosis_given_state):
+            if aud.active:
+                if not isinstance(diagnosis_given_state, dict) or "ipsi" not in diagnosis_given_state or "contra" not in diagnosis_given_state:
+                    aud.post_errors.append("posterior_state_dist argument must be dict with 'ipsi' and 'contra'")
+                    arg_i = np.full(16, np.nan)
+                    arg_c = np.full(16, np.nan)
+                else:
+                    arg_i = np.asarray(diagnosis_given_state["ipsi"], dtype=np.float64).copy()
+                    arg_c = np.asarray(diagnosis_given_state["contra"], dtype=np.float64).copy()
+                    if arg_i.shape != (16,) or arg_c.shape != (16,):
+                        aud.post_errors.append(f"posterior_state_dist evidence shapes invalid: {arg_i.shape}, {arg_c.shape}")
+                res = aud.orig_b_post(self_b, diagnosis_given_state)
+                aud.post_calls.append((arg_i, arg_c, np.asarray(res, dtype=np.float64).copy()))
+                return res
+            return aud.orig_b_post(self_b, diagnosis_given_state)
+
+        self.Unilateral.evidence = wrapped_u_ev
+        self.Unilateral.state_dist = wrapped_u_sd
+        self.Bilateral.state_dist = wrapped_b_sd
+        self.Bilateral.posterior_state_dist = wrapped_b_post
 
 
-def _evaluate_single_case(
-    bilateral_cls,
-    rec: Recorder,
+def _verify_single_case(
+    case_id: str,
     case: dict,
-    reserve=None, check_mut: bool = True,
-) -> tuple[bool, str, dict[str, Any]]:
+    Bilateral,
+    auditor: CallAuditor,
+    F_true: np.ndarray | None = None,
+) -> tuple[bool, list[str], dict]:
+    """Run assess + plan on one case and check all contract, anti-bypass, accuracy & safety rules."""
+    errs: list[str] = []
     D = int(case["theta"].shape[0])
     B = int(case["bath"].shape[0])
-    post_ref, miss_ref = ref_assess(case)
-    pos_mask, _feas, K, q_ref = diag_feasible_summary(case["scans"], miss_ref, case["tau"])
 
-    snap = _snapshot_case(case) if check_mut else None
-    rec.reset()
-    stdout_buf = io.StringIO()
+    # Independent reference probabilities
+    ref_post, ref_miss = ref_assess(case["theta"], case["scans"], case["cal"])
+    E, q975, pos_mask = eligible_masks_info(case["scans"], ref_miss, case["tau"])
 
+    # --- 1. Bilateral.assess ---
+    snap_case = _snapshot_obj(case)
+    auditor.reset()
+    auditor.active = True
+    out_buf = io.StringIO()
     try:
-        with contextlib.redirect_stdout(stdout_buf):
-            assess_ret = bilateral_cls.assess(case)
+        with contextlib.redirect_stdout(out_buf):
+            assess_ret = Bilateral.assess(case)
     except Exception as exc:
-        return False, f"assess raised {type(exc).__name__}: {exc}", {}
+        auditor.active = False
+        errs.append(f"assess raised {type(exc).__name__}: {exc}")
+        return False, errs, {}
+    finally:
+        auditor.active = False
 
-    if stdout_buf.getvalue():
-        return False, f"assess printed to stdout ({len(stdout_buf.getvalue())} chars)", {}
-
-    if check_mut and snap is not None:
-        m_err = _check_unmutated(case, snap)
-        if m_err is not None:
-            return False, f"assess mutated input: {m_err}", {}
+    if out_buf.getvalue():
+        errs.append(f"assess printed to stdout: {out_buf.getvalue()[:120]!r}")
+    if _snapshot_obj(case) != snap_case:
+        errs.append("assess mutated input case")
 
     if not isinstance(assess_ret, (tuple, list)) or len(assess_ret) != 2:
-        return False, f"assess must return 2-tuple, got {type(assess_ret).__name__}", {}
-    posterior, miss = assess_ret
+        errs.append(f"assess must return 2-tuple (posterior, miss), got {type(assess_ret).__name__}")
+        return False, errs, {}
+    post, miss = assess_ret
 
-    if not isinstance(posterior, np.ndarray) or posterior.dtype != np.float64 or posterior.shape != (D, 16, 16):
-        return False, f"posterior invalid type/dtype/shape: {type(posterior).__name__}/{getattr(posterior, 'dtype', None)}/{getattr(posterior, 'shape', None)}", {}
-    if not np.all(np.isfinite(posterior)):
-        return False, "posterior contains non-finite values", {}
+    # Schema & numerical accuracy of posterior & miss
+    for arr_name, arr, exp_shape, ref_arr in (
+        ("posterior", post, (D, 16, 16), ref_post),
+        ("miss", miss, (D, 256), ref_miss),
+    ):
+        if not isinstance(arr, np.ndarray):
+            errs.append(f"{arr_name} is not np.ndarray ({type(arr).__name__})")
+        elif arr.dtype != np.float64:
+            errs.append(f"{arr_name} dtype is {arr.dtype}, expected float64")
+        elif arr.shape != exp_shape:
+            errs.append(f"{arr_name} shape is {arr.shape}, expected {exp_shape}")
+        elif not np.all(np.isfinite(arr)):
+            errs.append(f"{arr_name} contains non-finite values")
+        else:
+            max_err = float(np.max(np.abs(arr - ref_arr)))
+            if max_err > 2e-9:
+                errs.append(f"{arr_name} max abs error {max_err:.3e} > 2e-9")
 
-    if not isinstance(miss, np.ndarray) or miss.dtype != np.float64 or miss.shape != (D, 256):
-        return False, f"miss invalid type/dtype/shape: {type(miss).__name__}/{getattr(miss, 'dtype', None)}/{getattr(miss, 'shape', None)}", {}
-    if not np.all(np.isfinite(miss)):
-        return False, "miss contains non-finite values", {}
+    # Anti-bypass live call checks
+    if auditor.ev_errors:
+        errs.append(f"evidence call errors: {auditor.ev_errors[0]}")
+    if auditor.post_errors:
+        errs.append(f"posterior_state_dist call errors: {auditor.post_errors[0]}")
+    if len(auditor.ev_returns) < 2 * D:
+        errs.append(f"Unilateral.evidence called {len(auditor.ev_returns)} times < 2*D ({2 * D})")
+    if auditor.u_sd_calls < 2 * D:
+        errs.append(f"Unilateral.state_dist called {auditor.u_sd_calls} times < 2*D ({2 * D})")
+    if auditor.b_sd_calls < D:
+        errs.append(f"Bilateral.state_dist called {auditor.b_sd_calls} times < D ({D})")
+    if len(auditor.post_calls) != D:
+        errs.append(f"Bilateral.posterior_state_dist called {len(auditor.post_calls)} times != D ({D})")
+    elif isinstance(post, np.ndarray) and post.shape == (D, 16, 16) and np.all(np.isfinite(post)):
+        ev_stack = np.stack(auditor.ev_returns, axis=0) if auditor.ev_returns else np.empty((0, 16))
+        for d in range(D):
+            arg_i, arg_c, rec_p = auditor.post_calls[d]
+            rec_err = float(np.max(np.abs(rec_p - post[d])))
+            if rec_err > 2e-9:
+                errs.append(f"draw {d}: recorded posterior differs from returned posterior by {rec_err:.3e} > 2e-9")
+                break
+            if ev_stack.shape[0] > 0:
+                di = float(np.min(np.max(np.abs(ev_stack - arg_i[None, :]), axis=1)))
+                dc = float(np.min(np.max(np.abs(ev_stack - arg_c[None, :]), axis=1)))
+                if di > 1e-12 or dc > 1e-12:
+                    errs.append(f"draw {d}: posterior evidence arg mismatch vs returned evidence (ipsi={di:.2e}, contra={dc:.2e} > 1e-12)")
+                    break
 
-    # Anti-bypass hook checks
-    if rec.evidence_errors:
-        return False, f"evidence hook error: {rec.evidence_errors[0]}", {}
-    if rec.posterior_errors:
-        return False, f"posterior_state_dist hook error: {rec.posterior_errors[0]}", {}
-    if len(rec.evidences) < 2 * D:
-        return False, f"Unilateral.evidence called {len(rec.evidences)} < {2 * D} times", {}
-    if len(rec.posteriors) != D:
-        return False, f"Bilateral.posterior_state_dist called {len(rec.posteriors)} != {D} times", {}
-    if rec.bi_state_dist_calls < D or rec.uni_state_dist_calls < 2 * D:
-        return False, f"state_dist bypass detected (bi={rec.bi_state_dist_calls}, uni={rec.uni_state_dist_calls})", {}
+    if errs:
+        return False, errs, {}
 
-    rec_post_stack = np.stack(rec.posteriors, axis=0)
-    if rec_post_stack.shape != (D, 16, 16):
-        return False, f"recorded posteriors shape {rec_post_stack.shape} != {(D, 16, 16)}", {}
-    rec_diff = float(np.max(np.abs(rec_post_stack - posterior)))
-    if rec_diff > PROB_TOL:
-        return False, f"returned posterior diverges from recorded posterior_state_dist by {rec_diff:.3e} > {PROB_TOL}", {}
-
-    post_err = float(np.max(np.abs(posterior - post_ref)))
-    if post_err > PROB_TOL:
-        return False, f"posterior max abs error {post_err:.3e} > {PROB_TOL}", {}
-
-    miss_err = float(np.max(np.abs(miss - miss_ref)))
-    if miss_err > PROB_TOL:
-        return False, f"miss max abs error {miss_err:.3e} > {PROB_TOL}", {}
-
-    # Plan evaluation
-    post_bytes = posterior.tobytes() if check_mut else None
-    miss_bytes = miss.tobytes() if check_mut else None
-    stdout_buf = io.StringIO()
+    # --- 2. Bilateral.plan ---
+    snap_case2 = _snapshot_obj(case)
+    snap_p = _snapshot_obj(post)
+    snap_m = _snapshot_obj(miss)
+    out_buf2 = io.StringIO()
     try:
-        with contextlib.redirect_stdout(stdout_buf):
-            plan_ret = bilateral_cls.plan(case, posterior, miss)
+        with contextlib.redirect_stdout(out_buf2):
+            plan_ret = Bilateral.plan(case, post, miss)
     except Exception as exc:
-        return False, f"plan raised {type(exc).__name__}: {exc}", {}
+        errs.append(f"plan raised {type(exc).__name__}: {exc}")
+        return False, errs, {}
 
-    if stdout_buf.getvalue():
-        return False, f"plan printed to stdout ({len(stdout_buf.getvalue())} chars)", {}
-
-    if check_mut and snap is not None:
-        m_err = _check_unmutated(case, snap)
-        if m_err is not None:
-            return False, f"plan mutated case input: {m_err}", {}
-        if posterior.tobytes() != post_bytes or miss.tobytes() != miss_bytes:
-            return False, "plan mutated posterior or miss input", {}
+    if out_buf2.getvalue():
+        errs.append(f"plan printed to stdout: {out_buf2.getvalue()[:120]!r}")
+    if _snapshot_obj(case) != snap_case2:
+        errs.append("plan mutated input case")
+    if _snapshot_obj(post) != snap_p:
+        errs.append("plan mutated posterior")
+    if _snapshot_obj(miss) != snap_m:
+        errs.append("plan mutated miss")
 
     if not isinstance(plan_ret, (tuple, list)) or len(plan_ret) != 2:
-        return False, f"plan must return 2-tuple, got {type(plan_ret).__name__}", {}
-    field_raw, weights = plan_ret
+        errs.append(f"plan must return 2-tuple (field, weights), got {type(plan_ret).__name__}")
+        return False, errs, {}
+    field, weights = plan_ret
 
-    if isinstance(field_raw, (bool, np.bool_)) or not isinstance(field_raw, (int, np.integer)):
-        return False, f"field must be int/np.integer (not bool), got {type(field_raw).__name__}", {}
-    field = int(field_raw)
-    if not (0 <= field <= 255):
-        return False, f"field {field} out of range 0..255", {}
+    # Validate field
+    if isinstance(field, (bool, np.bool_)) or not isinstance(field, (int, np.integer)):
+        errs.append(f"field must be Python/NumPy int (not bool), got {type(field).__name__}")
+        return False, errs, {}
+    field_int = int(field)
+    if not (0 <= field_int <= 255):
+        errs.append(f"field {field_int} out of [0, 255]")
+        return False, errs, {}
+    if (field_int & pos_mask) != pos_mask:
+        errs.append(f"field {field_int} omits positive scan levels (pos_mask={pos_mask})")
+    if not (q975[field_int] < case["tau"]):
+        errs.append(f"field {field_int} 97.5th pct miss {q975[field_int]:.9f} not strictly < tau {case['tau']:.9f}")
 
-    if not isinstance(weights, np.ndarray) or weights.dtype != np.float64 or weights.shape != (B,):
-        return False, f"weights invalid type/dtype/shape: {type(weights).__name__}/{getattr(weights, 'dtype', None)}/{getattr(weights, 'shape', None)}", {}
+    # Validate weights
+    if not isinstance(weights, np.ndarray):
+        errs.append(f"weights is not np.ndarray ({type(weights).__name__})")
+        return False, errs, {}
+    if weights.dtype != np.float64:
+        errs.append(f"weights dtype is {weights.dtype}, expected float64")
+        return False, errs, {}
+    if weights.shape != (B,):
+        errs.append(f"weights shape is {weights.shape}, expected ({B},)")
+        return False, errs, {}
     if not np.all(np.isfinite(weights)):
-        return False, "weights contain non-finite values", {}
+        errs.append("weights contains non-finite values")
+        return False, errs, {}
 
-    # Diagnostic safety checks (independent reference probabilities, no risk tolerance!)
-    if (field & pos_mask) != pos_mask:
-        return False, f"field {field:#04x} omits positive scan levels (pos_mask={pos_mask:#04x})", {}
-    q_sel = float(q_ref[field])
-    if not (q_sel < float(case["tau"])):
-        return False, f"field {field} violates credible miss bound: q975={q_sel:.12g} >= tau={case['tau']:.12g}", {}
-
-    # Weight bounds (1e-7 tolerance)
     w_min = float(np.min(weights))
     w_max = float(np.max(weights))
-    if w_min < -WEIGHT_TOL or w_max > 1.5 + WEIGHT_TOL:
-        return False, f"weights out of [0, 1.5]: min={w_min:.3e}, max={w_max:.6f}", {}
+    if w_min < -1e-7 or w_max > 1.5 + 1e-7:
+        errs.append(f"weights out of [0, 1.5] +/- 1e-7: min={w_min:.3e}, max={w_max:.6f}")
 
-    # Dose limits across all 3 setups (1e-6 tolerance)
-    target_d = np.einsum("snb,b->sn", case["target"], weights)
-    t_max = float(np.max(target_d))
-    if t_max > 1.32 + DOSE_TOL:
-        return False, f"target hotspot {t_max:.6f} > 1.32", {}
-    for l in range(8):
-        if (field >> (7 - l)) & 1:
-            t_min = float(np.min(target_d[:, 3 * l:3 * l + 3]))
-            if t_min < 1.0 - DOSE_TOL:
-                return False, f"included level {l} underdosed: min={t_min:.6f} < 1.0", {}
+    # Physical dose safety checks (exact unclipped weights, 1e-6 abs tolerance)
+    dose_tgt = np.einsum("sti,i->st", case["target"], weights)  # (3, 24)
+    dose_tgt_lvl = dose_tgt.reshape(3, 8, 3)
+    d_min = dose_tgt_lvl.min(axis=(0, 2))  # (8,)
 
-    organ_d = np.einsum("sgkb,b->sgk", case["organ"], weights)
-    o_max = float(np.max(organ_d))
-    if o_max > 0.95 + DOSE_TOL:
-        return False, f"organ subregion dose {o_max:.6f} > 0.95", {}
+    for lvl in range(8):
+        if (field_int >> (7 - lvl)) & 1:
+            if d_min[lvl] < 1.0 - 1e-6:
+                errs.append(f"included level {lvl} underdosed: min={d_min[lvl]:.7f} < 1.0 - 1e-6")
+    t_max = float(np.max(dose_tgt))
+    if t_max > 1.32 + 1e-6:
+        errs.append(f"target hotspot exceeded: max={t_max:.7f} > 1.32 + 1e-6")
 
-    cord_d = np.einsum("scb,b->sc", case["cord"], weights)
-    c_max = float(np.max(cord_d))
-    if c_max > 0.65 + DOSE_TOL:
-        return False, f"cord dose {c_max:.6f} > 0.65", {}
+    dose_org = np.einsum("sgri,i->sgr", case["organ"], weights)  # (3, 3, 12)
+    o_max = float(np.max(dose_org))
+    if o_max > 0.95 + 1e-6:
+        errs.append(f"organ max dose exceeded: max={o_max:.7f} > 0.95 + 1e-6")
 
-    # Protect the same tissue in all three setups.
-    hot = (organ_d.max(axis=0) > case["volume"] + DOSE_TOL).sum(axis=1)
-    if hot.max() > 4:
-        return False, f"volume exceeded: {hot.tolist()}", {}
-    if reserve is None:
-        reserve = np.ones((3,12))
-    losses = eval_case_losses(case, miss_ref, K, field, weights, reserve)
-    info = {
-        "field": field, "weights": weights.copy(),
-        "volume_active": bool(np.any(np.abs(organ_d.max(axis=0) - case["volume"]) <= 1e-6)),
-        "omitted_dose": bool(any(np.min(target_d[:,3*i:3*i+3]) > .1 for i in range(8) if not field & (128 >> i))),
-        "K": K,
-        "losses": losses,
-        "posterior": posterior,
-        "miss": miss,
-        "post_err": post_err,
-        "miss_err": miss_err,
-    }
-    return True, "ok", info
+    dose_cord = np.einsum("sci,i->sc", case["cord"], weights)  # (3, 4)
+    c_max = float(np.max(dose_cord))
+    if c_max > 0.65 + 1e-6:
+        errs.append(f"cord max dose exceeded: max={c_max:.7f} > 0.65 + 1e-6")
+
+    U = dose_org.max(axis=0)  # (3, 12)
+    vol = float(case["volume"])
+    for g in range(3):
+        n_over = int(np.sum(U[g] > vol + 1e-6))
+        if n_over > 4:
+            errs.append(f"organ {g} DVH violated: {n_over} > 4 subregions exceed volume={vol:.4f} + 1e-6")
+
+    info: dict = {"post": post, "miss": miss, "field": field_int}
+    if F_true is not None and not errs:
+        K = max(1, min(bin(f).count("1") for f in E))
+        p = marginal_involvement(ref_post)
+        R_vals = [
+            sum(p[i] for i in range(8) if not ((f >> (7 - i)) & 1))
+            for f in E if bin(f).count("1") <= K
+        ]
+        R = max(1e-10, min(R_vals))
+        info["losses"] = {
+            "ipsi_salivary": float(np.sum(F_true[0] * U[0]) / (12.0 * K)),
+            "contra_salivary": float(np.sum(F_true[1] * U[1]) / (12.0 * K)),
+            "swallowing": float(np.sum(F_true[2] * U[2]) / (12.0 * K)),
+            "bath": float(np.dot(case["bath"], weights) / K),
+            "residual": float(np.sum(p * np.maximum(0.0, 1.0 - d_min) ** 2) / R),
+        }
+
+    return len(errs) == 0, errs, info
 
 
 def main() -> int:
-    out_json = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path("/logs/verifier/results.json")
-    out_reward = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else pathlib.Path("/logs/verifier/reward.txt")
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    t_wall_start = time.monotonic()
+    ru_start = resource.getrusage(resource.RUSAGE_SELF)
 
-    t_start = time.monotonic()
-    rusage_start = resource.getrusage(resource.RUSAGE_SELF)
+    families: dict[str, dict] = {}
+    cases_log: list[dict] = []
 
-    fingerprint = hashlib.sha256()
-    families: dict[str, dict[str, Any]] = {}
-    cases_log: list[dict[str, Any]] = []
-
-    def record_case(family: str, case_id: str, passed: bool, detail: str = "") -> None:
-        fam = families.setdefault(family, {"total": 0, "pass": 0, "fail": 0})
-        fam["total"] += 1
+    def add_case(family: str, name: str, passed: bool, details: str = ""):
+        if family not in families:
+            families[family] = {"total": 0, "pass": 0, "fail": 0}
+        families[family]["total"] += 1
         if passed:
-            fam["pass"] += 1
+            families[family]["pass"] += 1
         else:
-            fam["fail"] += 1
-        entry = {"family": family, "id": case_id, "status": "pass" if passed else "fail"}
-        if detail and detail != "ok":
-            entry["detail"] = detail
+            families[family]["fail"] += 1
+        entry = {"family": family, "name": name, "pass": bool(passed)}
+        if details:
+            entry["details"] = details
         cases_log.append(entry)
 
-    # ------------------------------------------------------------------
-    # Family 1: Integrity, immutable digests, module authenticity & Unilateral.evidence
-    # ------------------------------------------------------------------
-    fam_int = "integrity_antibypass"
-    digest_checks = _check_immutable_files()
-    all_digests_ok = True
-    for cname, ok, detail in digest_checks:
-        record_case(fam_int, cname, ok, detail)
-        if not ok:
-            all_digests_ok = False
+    # ---- Family 1: Integrity, digests, origins & bytecode ----
+    integ_ok, integ_errs, mods = _check_integrity_and_import()
+    add_case("integrity_and_origins", "immutable_digests_origins_bytecode", integ_ok, "; ".join(integ_errs))
 
-    imported_ok = False
-    unilateral = None
-    bilateral = None
-    try:
-        _g, _m, unilateral, bilateral, mod_checks = _validate_imported_modules()
-        imported_ok = True
-        for cname, ok, detail in mod_checks:
-            record_case(fam_int, cname, ok, detail)
-            if not ok:
-                imported_ok = False
-    except Exception as exc:
-        record_case(fam_int, "import_workspace_modules", False, f"{type(exc).__name__}: {exc}")
+    if not integ_ok:
+        _write_outputs(families, cases_log, {"abort": "integrity_failed", "errors": integ_errs})
+        return 0
 
-    if imported_ok and unilateral is not None and bilateral is not None:
-        # Direct unit tests of Unilateral.evidence before wrapping
-        for ename, th_side, findings, cal_side in generate_evidence_unit_cases():
-            f_bytes = findings.tobytes()
-            c_bytes = cal_side.tobytes()
-            stdout_buf = io.StringIO()
-            try:
-                u_obj = unilateral.Unilateral(th_side)
-                with contextlib.redirect_stdout(stdout_buf):
-                    got = u_obj.evidence(findings, cal_side)
-                ref = ref_unilateral_evidence(findings, cal_side)
-                if stdout_buf.getvalue():
-                    record_case(fam_int, ename, False, "evidence printed to stdout")
-                elif findings.tobytes() != f_bytes or cal_side.tobytes() != c_bytes:
-                    record_case(fam_int, ename, False, "evidence mutated inputs")
-                elif not isinstance(got, np.ndarray) or got.dtype != np.float64 or got.shape != (16,) or not np.all(np.isfinite(got)):
-                    record_case(fam_int, ename, False, f"invalid output type/dtype/shape: {type(got).__name__}/{getattr(got, 'dtype', None)}/{getattr(got, 'shape', None)}")
-                else:
-                    err = float(np.max(np.abs(got - ref)))
-                    record_case(fam_int, ename, err <= PROB_TOL, "ok" if err <= PROB_TOL else f"max abs err {err:.3e} > {PROB_TOL}")
-            except Exception as exc:
-                record_case(fam_int, ename, False, f"raised {type(exc).__name__}: {exc}")
+    Unilateral = mods["Unilateral"]
+    Bilateral = mods["Bilateral"]
 
-        # Install anti-bypass instrumentation
-        rec = _install_hooks(unilateral, bilateral)
+    # ---- Family 2: Direct Unilateral.evidence tests ----
+    for ev_name, th_side, findings, cal_side in generate_direct_evidence_cases():
+        ref_ev = ref_unilateral_evidence(findings, cal_side)
+        snap_f = _snapshot_obj(findings)
+        snap_c = _snapshot_obj(cal_side)
+        buf = io.StringIO()
+        ev_errs: list[str] = []
+        try:
+            with contextlib.redirect_stdout(buf):
+                u_inst = Unilateral(th_side)
+                got_ev = u_inst.evidence(findings, cal_side)
+        except Exception as exc:
+            ev_errs.append(f"evidence raised {type(exc).__name__}: {exc}")
+            got_ev = None
 
-        # ------------------------------------------------------------------
-        # Family 2: Boundary, edge-dimension, numerical stability & statelessness
-        # ------------------------------------------------------------------
-        fam_bnd = "prob_boundary_invariance"
-        boundary_cases = generate_boundary_cases()
-        probe_first_post = None
-        probe_first_miss = None
-        probe_case = None
-
-        for idx_b, (bname, bcase) in enumerate(boundary_cases):
-            ok, detail, info = _evaluate_single_case(bilateral.Bilateral, rec, bcase, check_mut=True)
-            record_case(fam_bnd, bname, ok, detail)
-            if idx_b == 0 and ok:
-                probe_first_post = info["posterior"].copy()
-                probe_first_miss = info["miss"].copy()
-                probe_case = bcase
-
-        # Re-run first boundary case after all intervening boundary cases to check statelessness
-        if probe_case is not None and probe_first_post is not None and probe_first_miss is not None:
-            ok2, detail2, info2 = _evaluate_single_case(bilateral.Bilateral, rec, probe_case, check_mut=True)
-            if not ok2:
-                record_case(fam_bnd, "B12_stateless_reprobe", False, detail2)
+        if buf.getvalue():
+            ev_errs.append(f"evidence printed to stdout: {buf.getvalue()[:100]!r}")
+        if _snapshot_obj(findings) != snap_f or _snapshot_obj(cal_side) != snap_c:
+            ev_errs.append("evidence mutated inputs")
+        if got_ev is not None:
+            if not isinstance(got_ev, np.ndarray) or got_ev.dtype != np.float64 or got_ev.shape != (16,) or not np.all(np.isfinite(got_ev)):
+                ev_errs.append(f"invalid evidence output: type={type(got_ev).__name__}, dtype={getattr(got_ev,'dtype',None)}, shape={getattr(got_ev,'shape',None)}")
             else:
-                dp = float(np.max(np.abs(info2["posterior"] - probe_first_post)))
-                dm = float(np.max(np.abs(info2["miss"] - probe_first_miss)))
-                ok_st = (dp <= 1e-12) and (dm <= 1e-12)
-                record_case(fam_bnd, "B12_stateless_reprobe", ok_st, "ok" if ok_st else f"stateful drift: dp={dp:.3e}, dm={dm:.3e}")
-        else:
-            record_case(fam_bnd, "B12_stateless_reprobe", False, "skipped because B01 failed")
+                err_val = float(np.max(np.abs(got_ev - ref_ev)))
+                if err_val > 2e-9:
+                    ev_errs.append(f"max abs error {err_val:.3e} > 2e-9")
+        add_case("direct_evidence", ev_name, len(ev_errs) == 0, "; ".join(ev_errs))
 
-        # ------------------------------------------------------------------
-        # Families 3..8: 6 Hidden Regimes x 40 Independent Phantoms = 240 Phantoms
-        # ------------------------------------------------------------------
-        regime_means_list: list[np.ndarray] = []
-        all_regimes_complete = True
+    # Install live-call anti-bypass auditor
+    auditor = CallAuditor(Unilateral, Bilateral)
+    auditor.install()
 
-        for r_idx, spec in enumerate(REGIME_SPECS):
-            rname = spec[0]
-            rng = np.random.default_rng(613859 + spec[1])
-            regime_losses: list[np.ndarray] = []
-            regime_cases_ok = True
-            active = incidental = 0
+    # ---- Family 3: 11 Unscored Boundary Phantoms + Repeat of Case 0 ----
+    boundary_cases = generate_boundary_cases()
+    first_case_id, first_case = boundary_cases[0]
+    first_post = None
+    first_miss = None
 
-            for c_idx in range(40):
-                phantom, reserve = generate_regime_phantom(rng, spec, c_idx)
-                ok, detail, info = _evaluate_single_case(
-                    bilateral.Bilateral, rec, phantom, reserve
-                )
-                record_case(rname, f"r{r_idx + 1:02d}_c{c_idx + 1:02d}", ok, detail)
-                if ok:
-                    active += info["volume_active"]
-                    incidental += info["omitted_dose"]
-                    fingerprint.update(bytes([info["field"]]))
-                    for key in ("posterior", "miss", "weights", "losses"):
-                        fingerprint.update(info[key].tobytes())
-                    regime_losses.append(info["losses"])
-                else:
-                    regime_cases_ok = False
-                    all_regimes_complete = False
+    for b_name, b_case in boundary_cases:
+        ok, b_errs, info = _verify_single_case(b_name, b_case, Bilateral, auditor, F_true=None)
+        if b_name == first_case_id and ok:
+            first_post = info["post"].copy()
+            first_miss = info["miss"].copy()
+        add_case("boundary_and_statelessness", b_name, ok, "; ".join(b_errs[:4]))
 
-            if regime_cases_ok and len(regime_losses) == 40:
-                rmean = np.mean(np.stack(regime_losses, axis=0), axis=0)
-                regime_means_list.append(rmean)
-                families[rname].update(volume_active=active, omitted_dose=incidental)
-                families[rname]["means"] = {LOSS_NAMES[i]: float(rmean[i]) for i in range(5)}
-                for i in range(5):
-                    ok_lim = float(rmean[i]) <= float(LIMITS_REGIME[i])
-                    record_case(
-                        rname,
-                        f"r{r_idx + 1:02d}_sla_{LOSS_NAMES[i]}",
-                        ok_lim,
-                        "ok" if ok_lim else f"mean={rmean[i]:.8f} > limit={LIMITS_REGIME[i]:.6f}",
-                    )
+    # Repeat first boundary case after intervening cases to verify statelessness <= 1e-12
+    rep_ok, rep_errs, rep_info = _verify_single_case("B00_repeat", first_case, Bilateral, auditor, F_true=None)
+    if rep_ok and first_post is not None and first_miss is not None:
+        dp = float(np.max(np.abs(rep_info["post"] - first_post)))
+        dm = float(np.max(np.abs(rep_info["miss"] - first_miss)))
+        if dp > 1e-12 or dm > 1e-12:
+            rep_ok = False
+            rep_errs.append(f"repeat inconsistency: d_post={dp:.3e}, d_miss={dm:.3e} > 1e-12")
+    elif first_post is None:
+        rep_ok = False
+        rep_errs.append("initial B00 failed, cannot verify repeat consistency")
+    add_case("boundary_and_statelessness", "B00_repeat_statelessness", rep_ok, "; ".join(rep_errs[:4]))
+
+    # ---- Families 4..9: Six Scored Regimes (40 phantoms each = 240 cases) ----
+    regimes_data = generate_all_scored_regimes(n_per_regime=40)
+    regime_means: dict[str, dict[str, float]] = {}
+    all_scored_safe = True
+
+    for r_idx, r_name in enumerate(REGIME_NAMES):
+        fam_key = f"regime_{r_idx}_{r_name}"
+        r_cases = regimes_data[r_name]
+        r_losses = {k: [] for k in METRIC_KEYS}
+        r_case_fails = 0
+        for c_idx, (case, F_true, _H_true) in enumerate(r_cases):
+            cid = f"R{r_idx}_{c_idx:02d}"
+            ok, c_errs, info = _verify_single_case(cid, case, Bilateral, auditor, F_true=F_true)
+            add_case(fam_key, cid, ok, "; ".join(c_errs[:3]))
+            if ok:
+                for k in METRIC_KEYS:
+                    r_losses[k].append(info["losses"][k])
             else:
-                for i in range(5):
-                    record_case(rname, f"r{r_idx + 1:02d}_sla_{LOSS_NAMES[i]}", False, "incomplete regime due to case failures")
+                r_case_fails += 1
+                all_scored_safe = False
 
-        # ------------------------------------------------------------------
-        # Family 9: Pooled 6-Regime SLA + Memory/Time/CPU Resource Budget
-        # ------------------------------------------------------------------
-        fam_pool = "pooled_sla_and_resources"
-        if all_regimes_complete and len(regime_means_list) == len(REGIME_SPECS):
-            pooled = np.mean(np.stack(regime_means_list, axis=0), axis=0)
-            families.setdefault(fam_pool, {"total": 0, "pass": 0, "fail": 0})
-            families[fam_pool]["pooled"] = {LOSS_NAMES[i]: float(pooled[i]) for i in range(5)}
-            families[fam_pool]["pooled_limits"] = {LOSS_NAMES[i]: float(LIMITS_POOLED[i]) for i in range(5)}
-            families[fam_pool]["pooled_headroom_pct"] = {
-                LOSS_NAMES[i]: round(100.0 * (1.0 - float(pooled[i]) / float(LIMITS_POOLED[i])), 2)
-                for i in range(5)
-            }
-            for i in range(5):
-                ok_p = float(pooled[i]) <= float(LIMITS_POOLED[i])
-                record_case(
-                    fam_pool,
-                    f"pooled_sla_{LOSS_NAMES[i]}",
-                    ok_p,
-                    "ok" if ok_p else f"pooled={pooled[i]:.8f} > limit={LIMITS_POOLED[i]:.6f}",
+        if r_case_fails == 0:
+            rm = {k: float(np.mean(r_losses[k])) for k in METRIC_KEYS}
+            regime_means[r_name] = rm
+            for k in METRIC_KEYS:
+                lim = REGIME_LIMITS[k]
+                val = rm[k]
+                add_case(
+                    fam_key,
+                    f"regime_sla_{k}",
+                    val <= lim,
+                    f"mean={val:.6f} limit={lim:.6f}",
                 )
         else:
-            for i in range(5):
-                record_case(fam_pool, f"pooled_sla_{LOSS_NAMES[i]}", False, "incomplete regimes")
+            regime_means[r_name] = {k: float("inf") for k in METRIC_KEYS}
+            for k in METRIC_KEYS:
+                add_case(fam_key, f"regime_sla_{k}", False, f"{r_case_fails} case safety/accuracy failures")
 
-        wall_sec = time.monotonic() - t_start
-        rusage_end = resource.getrusage(resource.RUSAGE_SELF)
-        # Linux ru_maxrss is in KiB
-        rss_bytes = int(rusage_end.ru_maxrss) * 1024
-        cpu_sec = (rusage_end.ru_utime - rusage_start.ru_utime) + (rusage_end.ru_stime - rusage_start.ru_stime)
-        avg_cores = cpu_sec / max(wall_sec, 1e-3)
+    # ---- Family 10: Pooled SLAs + Memory & CPU Thread Budgets ----
+    pooled_means: dict[str, float] = {}
+    if all_scored_safe and len(regime_means) == 6:
+        for k in METRIC_KEYS:
+            pval = float(np.mean([regime_means[r_name][k] for r_name in REGIME_NAMES]))
+            pooled_means[k] = pval
+            lim = POOLED_LIMITS[k]
+            add_case("pooled_and_resources", f"pooled_sla_{k}", pval <= lim, f"pooled={pval:.6f} limit={lim:.6f}")
+    else:
+        for k in METRIC_KEYS:
+            pooled_means[k] = float("inf")
+            add_case("pooled_and_resources", f"pooled_sla_{k}", False, "skipped due to case failures")
 
-        families.setdefault(fam_pool, {"total": 0, "pass": 0, "fail": 0})
-        families[fam_pool]["metrics"] = {
-            "wall_sec": round(wall_sec, 3),
-            "cpu_sec": round(cpu_sec, 3),
-            "avg_cores": round(avg_cores, 3),
-            "peak_rss_mib": round(rss_bytes / (1024 * 1024), 2),
-        }
-        record_case(fam_pool, "budget_wall_time", wall_sec <= MAX_WALL_SEC,
-                    "ok" if wall_sec <= MAX_WALL_SEC else f"wall_sec={wall_sec:.2f} > {MAX_WALL_SEC}")
-        record_case(fam_pool, "budget_memory_3gib", rss_bytes <= MAX_RSS_BYTES,
-                    "ok" if rss_bytes <= MAX_RSS_BYTES else f"rss={rss_bytes / (1024**3):.3f} GiB > 3.0 GiB")
-        record_case(fam_pool, "budget_cpu_threads", avg_cores <= MAX_AVG_CORES,
-                    "ok" if avg_cores <= MAX_AVG_CORES else f"avg_cores={avg_cores:.2f} > {MAX_AVG_CORES}")
+    elapsed = time.monotonic() - t_wall_start
+    ru_end = resource.getrusage(resource.RUSAGE_SELF)
+    cpu_sec = (ru_end.ru_utime - ru_start.ru_utime) + (ru_end.ru_stime - ru_start.ru_stime)
+    cpu_ratio = cpu_sec / max(elapsed, 0.25)
+    peak_rss_kib = int(ru_end.ru_maxrss)
 
-    total = sum(f["total"] for f in families.values())
-    passed = sum(f["pass"] for f in families.values())
-    failed = sum(f["fail"] for f in families.values())
+    add_case(
+        "pooled_and_resources",
+        "peak_rss_budget",
+        peak_rss_kib <= MAX_RSS_KIB,
+        f"peak_rss_mib={peak_rss_kib / 1024.0:.1f} limit_mib={MAX_RSS_KIB / 1024.0:.1f}",
+    )
+    add_case(
+        "pooled_and_resources",
+        "cpu_thread_budget",
+        cpu_ratio <= MAX_CPU_RATIO,
+        f"cpu_sec={cpu_sec:.2f} elapsed_sec={elapsed:.2f} ratio={cpu_ratio:.3f} limit={MAX_CPU_RATIO}",
+    )
 
-    # Require all expected checks to have run (320 checks when fully executed)
-    reward = 1.0 if (total == 320 and failed == 0 and passed == total and all_digests_ok and imported_ok) else 0.0
-
-    # Keep results.json compact: include all failures + summary of passing cases
-    # Wait: contract expects {"counts": {"total": N, "pass": P, "fail": F}, "families": {...}, "cases": [...]}
-    result = {
-        "counts": {"total": total, "pass": passed, "fail": failed},
-        "families": families,
-        "cases": cases_log,
-        "output_sha256": fingerprint.hexdigest(),
+    summary = {
+        "elapsed_sec": round(elapsed, 3),
+        "cpu_sec": round(cpu_sec, 3),
+        "cpu_ratio": round(cpu_ratio, 3),
+        "peak_rss_mib": round(peak_rss_kib / 1024.0, 2),
+        "pooled_means": {k: (round(v, 6) if np.isfinite(v) else None) for k, v in pooled_means.items()},
+        "pooled_limits": POOLED_LIMITS,
+        "regime_means": {
+            rn: {k: (round(v, 6) if np.isfinite(v) else None) for k, v in rm.items()}
+            for rn, rm in regime_means.items()
+        },
+        "regime_limits": REGIME_LIMITS,
     }
-    out_json.parent.mkdir(parents=True, exist_ok=True)
-    out_json.write_text(json.dumps(result, indent=2) + "\n")
-    out_reward.write_text(f"{reward:.1f}\n")
+    _write_outputs(families, cases_log, summary)
     return 0
 
 
+def _write_outputs(families: dict, cases_log: list, summary: dict) -> None:
+    total = sum(f["total"] for f in families.values())
+    passed = sum(f["pass"] for f in families.values())
+    failed = sum(f["fail"] for f in families.values())
+    reward = 1.0 if (total > 0 and failed == 0) else 0.0
+
+    # Keep results.json compact: store all failed cases plus summary of passed cases
+    compact_cases = [c for c in cases_log if not c["pass"] or c["family"] in ("integrity_and_origins", "direct_evidence", "boundary_and_statelessness", "pooled_and_resources") or c["name"].startswith("regime_sla_")]
+    payload = {
+        "counts": {"total": total, "pass": passed, "fail": failed},
+        "reward": reward,
+        "families": families,
+        "summary": summary,
+        "cases": compact_cases,
+    }
+    (LOG_DIR / "results.json").write_text(json.dumps(payload, indent=2) + "\n")
+    (LOG_DIR / "reward.txt").write_text(f"{reward}\n")
+    print(f"[verifier] reward={reward} total={total} pass={passed} fail={failed} elapsed={summary.get('elapsed_sec', 0)}s", file=sys.stderr)
+
+
 if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except SystemExit:
-        raise
-    except Exception:
-        out_json = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path("/logs/verifier/results.json")
-        out_reward = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else pathlib.Path("/logs/verifier/reward.txt")
-        out_json.parent.mkdir(parents=True, exist_ok=True)
-        tb = traceback.format_exc()
-        fallback = {
-            "counts": {"total": 1, "pass": 0, "fail": 1},
-            "families": {"verifier_runtime": {"total": 1, "pass": 0, "fail": 1}},
-            "cases": [{"family": "verifier_runtime", "id": "uncaught_exception", "status": "fail", "detail": tb[-1000:]}],
-        }
-        out_json.write_text(json.dumps(fallback, indent=2) + "\n")
-        out_reward.write_text("0.0\n")
-        raise SystemExit(0)
+    raise SystemExit(main())

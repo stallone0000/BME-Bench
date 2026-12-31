@@ -1,19 +1,30 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 a=$(cd "$(dirname "$0")" && pwd)
 id=${a##*/}
 t=$(dirname "$(dirname "$a")")/tasks/$id
 s=$t/solution
 if [ "$1" != oracle ]; then s=$a/a-controls/$1; fi
-docker run --name sql-cine282-$$ --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --memory-swap=3g -v "$t/tests":/tests:ro -v "$s":/solution:ro "bmebench-a-$id:dev" bash -c '
-set -e
+out=$a/repair/${3:-$1}
+tests=$t/tests
+args=()
+if [[ ${2:-formal} != formal ]]; then
+    [[ $2 =~ ^[0-9]+$ ]]
+    sed -e "s/master_seed: int = 20260401/master_seed: int = $2/" \
+        -e "s/master_seed: int = 20260999/master_seed: int = $(( $2 + 598 ))/" \
+        "$tests/phantom.py" > "$out.phantom"
+    args=(-v "$out.phantom":/tests/phantom.py:ro)
+fi
+name=sql-cine282-$$
+trap 'docker stop -t 2 "$name" >/dev/null 2>&1 || true' INT TERM
+docker run --name "$name" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --memory-swap=3g -v "$tests":/tests:ro "${args[@]}" -v "$s":/solution:ro "bmebench-a-$id:dev" bash -ec '
 /solution/solve.sh
 if [[ -f /solution/adapter.inc ]]; then python3 smoke.py; fi
-if [[ "$1" == formal ]]; then
- /tests/test.sh
- cat /logs/verifier/reward.txt
-else
- if python3 -B /tests/grade.py "$1"; then echo 1.0; else echo 0.0; fi
-fi
+/tests/test.sh
+cat /logs/verifier/reward.txt
 cat /sys/fs/cgroup/memory.peak
-' bash "${2:-}"
+cat /logs/verifier/results.json
+' >"$out.log" 2>&1 || { head -50 "$out.log"; exit 1; }
+sed -n '/^{/,$p' "$out.log" > "$out.json"
+sed '/^{/,$d' "$out.log"
+if [[ -f "$out.phantom" ]]; then rm "$out.phantom"; fi

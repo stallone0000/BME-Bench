@@ -34,8 +34,8 @@ def peaks(edge, center, scale, sigma):
 
 
 def decode(t, phase, features, hint, history):
-    _,_,ref,_ = history[0]
-    _,_,last,_ = history[min(1,len(history)-1)]
+    ref = history[0][2].astype(float)
+    last = history[min(1,len(history)-1)][2].astype(float)
     prior = last.copy()
     if len(history)>2:
         i,p,other,q = history[2]
@@ -51,79 +51,117 @@ def decode(t, phase, features, hint, history):
     power = np.sum(focus*grad**2,axis=2)
     vel = -gaussian_filter1d(dot,1.6,mode='wrap')/(.028+gaussian_filter1d(power,1.6,mode='wrap'))
     prior = .36*prior+.64*(last+vel)
-    guess = .78*prior+.22*hint
-    # Signed edge evidence in both polarities.
-    image = features[0]
-    edge = gaussian_filter(image,(.71,1.12),order=(0,1),mode=('wrap','nearest'))
-    alt = gaussian_filter(features[1],(.52,.93),order=(0,1),mode=('wrap','nearest'))
-    edge = edge*.7+alt*.215
-    r0, r1 = ref.astype(float)
-    mass = (r1*r1-r0*r0)
-    a0,wa = peaks(-edge,guess[0],.019,2.35)
-    d = smooth(a0-r0,wa+.012,6,.14)
-    # Track large-scale wall expansion, then fit a smooth residual in
-    # the normal direction. Allow through-plane mass change.
-    inner = r0+d
-    outer = np.sqrt(inner**2+mass)
-    ai,wi = peaks(-edge,inner,.015,1.65)
-    bi,vi = peaks(edge,outer,.014,1.9)
-    wi /= 1+((ai-inner)/1.6)**2
-    vi /= 1+((bi-outer)/1.55)**2
-    slope = inner/outer
-    w = wi+vi*slope**2+.015
-    y = (wi*(ai-inner)+vi*slope*(bi-outer)+.015*(guess[0]-inner))/w
-    d = smooth(d+y,w,6,.065)
-    base = np.sqrt((r0+d)**2+mass)
-    corr = smooth((bi-base)*vi/(vi+.42),vi+.42,24,.3)
-    a = r0+d
-    b = np.sqrt(a*a+mass)+corr
-    out = fit_profile(image,ref,np.stack([a,b]),prior).clip(4,43)
-    out[1] = np.maximum(out[1],out[0]+2.01)
-    return out, float(7*(wi.mean()+vi.mean())-2)
+    guess = prior + .2*np.clip(hint-prior, -5, 5)
+    # Frame-wise exposure normalization preserves local brightness gradients.
+    raw = features[0].astype(float)
+    image = raw * (.85 / max(np.quantile(raw, .9), 1e-8))
+    edge = gaussian_filter(image, (.71,1.12), order=(0,1), mode=('wrap','nearest'))
+    alt = gaussian_filter(features[1], (.52,.93), order=(0,1), mode=('wrap','nearest'))
+    edge = edge*.7 + alt*.215
+    r0, r1 = ref
+    ai, wi = peaks(-edge, guess[0], .019, 2.35)
+    inner = r0 + smooth(ai-r0, wi+.012, 12, .14)
+    # Propagate the outer boundary with the predicted bulk motion, then
+    # look for a local interface of either polarity. No fixed wall area.
+    # Reference wall displacement has a free global mode. Use the
+    # observed motion of both contours to initialize that mode.
+    slope = (inner+r0)/(2*r1 + (inner-r0)*r0/r1)
+    anchor = r1 + slope*(inner-r0)
+    prop = prior[1] + slope*(inner-prior[0])
+    outer = anchor + .25*(prop-anchor) + .32*np.median(prop-anchor)
+    bi, vi = peaks(np.abs(edge), outer, .014, 1.45)
+    vi /= 1 + ((bi-outer)/1.55)**2
+    b = outer + smooth(bi-outer, vi+.012, 22, .35)
+    z = fit_profile(image, ref, np.stack([inner,b]), prior)
+    return project(z), float(7*(wi.mean()+vi.mean())-2)
+
+
+# Differences of displacement couple the two surfaces locally. Constant
+# expansion or contraction of either surface is in the spatial nullspace.
+inner_stiffness = .4*curve - .012*D
+wall_stiffness = .93*curve - .026*D + .004*(I-1/48)
+temporal = .0015
 
 
 def fit_profile(image, ref, initial, prior):
-    # Fit a partial-volume profile. Eliminate local receive gains and
-    # tissue levels with a ridge prior before solving for normal motion.
-    r0,r1 = ref.astype(float)
+    # Variable projection for two blurred steps. Per-ray amplitudes and a
+    # radial receive-field slope are nuisance parameters, refit at each step.
     z = initial.copy()
-    mass = r1*r1-r0*r0
-    grid = np.arange(48)[None,:]
-    eye = np.eye(48)
-    penalty = np.diag([2.,1.,1.,4.])
-    template = np.array([.245,.43,.25,.14])
-    for it in range(3):
-        a,b = z
-        dx = (grid-a[:,None])/1.08
-        dy = (grid-b[:,None])/1.08
-        U = np.stack([np.ones_like(dx), ndtr(-dx),ndtr(dy),ndtr(dy-4.6)],2)
-        Ut = U.transpose(0,2,1)
-        # First pass for the appearance coefficients.
-        v = np.linalg.solve(Ut@U+penalty,Ut@image[:,:,None]+(penalty@template)[None,:,None])
-        err = image-(U@v)[:,:,0]
-        robust = 1/(1+(err/.17)**2)
-        rhs = Ut*robust[:,None,:]
-        gram = rhs@U+penalty
-        v = np.linalg.solve(gram,rhs@image[:,:,None]+(penalty@template)[None,:,None])
-        err = image-(U@v)[:,:,0]
+    width = 1.
+    # Denoise along registered angular neighborhoods before profiling.
+    image = gaussian_filter1d(image, .62, axis=0, mode='wrap')
+    # Estimate local receive-adjusted tissue levels from this frame.
+    ridge = np.diag([.15,.12,.25,.4,.3])
+    center = np.mean(initial,axis=0)
+    myo = sample(image, center[:,None]+np.arange(-1,2)).mean(1)
+    blood = sample(image, initial[0,:,None]-np.arange(4,10)).mean(1)
+    ext = sample(image, initial[1,:,None]+np.arange(2,4)).mean(1)
+    levels = np.stack([myo, blood-myo, ext-myo, np.zeros_like(myo), np.zeros_like(myo)],axis=1)
+    target = gaussian_filter1d(levels, 2.5, axis=0, mode='wrap')
+    target[:,0] = .6*target[:,0]+.4*np.median(myo)
+    reg = (target@ridge)[:,:,None]
+    ratio = (initial[0]+ref[0])/(initial[1]+ref[1])
+    coupling = wall_stiffness*ratio
+    stiffness = np.block([[inner_stiffness+ratio[:,None]*coupling, -coupling.T],
+                          [-coupling, wall_stiffness]])
+    # Weak confidence in the external interface increases reliance on
+    # memory for bulk displacement relative to the inner contour.
+    w = .004/(1+(np.mean(abs(target[:,2]))/.24)**4)
+    direction = np.r_[-ratio, np.ones(48)]
+    bulk = w*np.outer(direction,direction)/48
+    system = stiffness + temporal*np.eye(96) + bulk
+    # Intracavitary signal loss near the border relative to deep blood
+    # reduces edge reliability. Use coherent angular evidence.
+    inward = sample(image, initial[0,:,None]-np.arange(2,5)).mean(1)
+    deep = sample(image, initial[0,:,None]-np.arange(6,11)).mean(1)
+    drop = gaussian_filter1d(deep-inward,1,mode='wrap')
+    pap = 1/(1+(np.maximum(drop,0)/.075)**3)
+    for _ in range(3):
+        dx = (rad-z[0,:,None])/width
+        dy = (rad-z[1,:,None])/width
+        # Reduce leverage from remote structures on either side of the wall.
+        window = ndtr((dx+8)/2) * ndtr((5.5-dy)/.8)
+        U = np.stack([np.ones_like(dx), ndtr(-dx), ndtr(dy), dx/10, np.maximum(rad-initial[1,:,None]-2,0)/3], 2)
+        weight = window
+        for sweep in range(2):
+            rhs = U.transpose(0,2,1)*weight[:,None,:]
+            gram = rhs@U + ridge
+            v = np.linalg.solve(gram, rhs@image[:,:,None]+reg)
+            err = image-(U@v)[:,:,0]
+            if sweep == 0:
+                scale = .13 - .067*ndtr(-dx)*(err<0)
+                weight = window/(1+(err/scale)**2)
+        # The slope's derivative is constant and absorbed by the intercept.
         J = np.stack([np.exp(-.5*dx**2)*v[:,1],
-                     -np.exp(-.5*dy**2)*v[:,2]],2)*.37
-        Jt = J.transpose(0,2,1)*robust[:,None,:]
+                      -np.exp(-.5*dy**2)*v[:,2]], 2)/(width*np.sqrt(2*np.pi))
+        Jt = J.transpose(0,2,1)*weight[:,None,:]
         H = Jt@J - (Jt@U)@np.linalg.solve(gram,rhs@J)
         g = (Jt@err[:,:,None])[:,:,0].T
-        # Periodic deformation with a compliant, locally area-preserving wall.
-        expected = np.sqrt(a*a+mass)
-        slope = a/expected
-        wall = b-expected
-        K = .0012*eye+.93*curve-.026*D
-        L = .4*curve-.012*D
-        W = .0015
-        A = np.block([[L+np.diag(H[:,0,0]+W)+slope[:,None]*K*slope[None,:],
-                      np.diag(H[:,0,1])-slope[:,None]*K],
-                      [np.diag(H[:,1,0])-K*slope[None,:],K+np.diag(H[:,1,1]+W)]])
-        g[0] += slope*(K@wall)-L@(a-r0)
-        g[1] -= K@wall
-        g += W*(prior-z)
+        # Downweight rays where intraluminal tissue obscures the boundary.
+        support = np.sum(weight,1)/np.sum(window,1)
+        confidence = np.clip((support-.45)/.4, .05, 1.)**2
+        H[:,0,0] *= pap
+        H[:,0,1] *= pap
+        H[:,1,0] *= pap
+        g[0] *= pap
+        H *= confidence[:,None,None]
+        g *= confidence
+        g += temporal*(prior-z) - (stiffness@(z-ref).ravel()).reshape(2,48)
+        g -= (bulk@(z-(.65*prior+.35*ref)).ravel()).reshape(2,48)
+        A = system.copy()
+        for i in range(2):
+            for j in range(2):
+                A[rad+48*i,rad+48*j] += H[:,i,j]
         step = np.linalg.solve(A,g.ravel()).reshape(2,48)
         z += np.clip(step,-1.2,1.2)
+    return z
+
+
+def project(z):
+    # The minimum of shifted Lipschitz cones preserves nesting and bounds.
+    z[0] = np.clip(z[0], 4, 40.99)
+    z[1] = np.clip(z[1], z[0]+2.005, 43)
+    if np.max(np.abs(z-np.roll(z,1,axis=1))) > 3.99:
+        distance = np.abs(rows-rad)
+        z = (z[:,None,:] + 3.99*np.minimum(distance,48-distance)).min(axis=2)
     return z

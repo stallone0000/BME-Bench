@@ -1,0 +1,41 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=${PWD##*/}
+d=bmebench-a-$id:dev
+docker build --network=none -t "$d" "../../tasks/$id/environment" > build.log 2>&1
+python3 holdout.py fresh
+python3 holdout.py stress
+python3 holdout.py validation
+python3 holdout.py unseen
+python3 holdout.py holdback
+python3 holdout.py blind
+python3 holdout.py confirmation
+run_case() {
+  local dest=repair/$1.json
+  shift
+  echo "$dest"
+  ./run "$@" > "$dest"
+}
+case "${1:-all}" in
+  oracle|all)
+    run_case frozen oracle frozen
+    run_case dev1 oracle
+    run_case dev2 oracle
+    run_case fresh1 oracle fresh
+    run_case fresh2 oracle fresh
+    run_case holdback1 oracle holdback
+    run_case holdback2 oracle holdback
+    run_case blind1 oracle blind
+    run_case blind2 oracle blind
+    run_case confirmation1 oracle confirmation
+    run_case confirmation2 oracle confirmation
+    ;;
+esac
+case "${1:-all}" in
+  controls|all)
+    for control in strong_competent_baseline spectral_gevd decoupled_or_static standalone_bypass nop; do
+      run_case "$control" "$control"
+    done
+    ;;
+esac

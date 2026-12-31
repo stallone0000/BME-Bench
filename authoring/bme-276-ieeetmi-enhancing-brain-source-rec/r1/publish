@@ -1,0 +1,10 @@
+from pathlib import Path
+import ast,sys
+t=Path(sys.argv[1])
+f=t/'environment/CONTRACT.md'
+s=f.read_text().split('| Reference |')[0]
+limits=ast.literal_eval(Path('limits').read_text().split('=',1)[1].strip())
+for scope,row in limits.items():
+    s+='| '+scope.title()+' | '+' | '.join(map(str,row.values()))+' |\n'
+s+='\nReference emphasizes reference noise. Pickup emphasizes cable interference. Contact emphasizes local faults. Sparse combines a reduced montage with higher independent noise. These names describe acquisition stresses and are unavailable to the worker.\n'
+f.write_text(s)

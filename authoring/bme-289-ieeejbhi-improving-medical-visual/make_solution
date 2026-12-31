@@ -1,0 +1,32 @@
+source paths
+{
+cat <<'HEADER'
+#!/bin/bash
+set -euo pipefail
+cd /workspace
+sed -i '/^# === extension ===/q' encoder.py
+sed -i '/^# === extension ===/q' alignment.py
+cat > calibration.py <<'PY'
+HEADER
+sed '/^def forecast/,$d' cal.py
+echo "PY"
+echo "cat >> alignment.py <<'PY'"
+echo "from calibration import calibrate, predict, synthesize"
+sed -n '/^def forecast/,$p' cal.py
+echo "PY"
+echo "cat >> encoder.py <<'PY'"
+echo "from calibration import calibrate, predict, synthesize"
+sed '/^from cal import/d' infer.py
+cat emit.py oracle.py
+echo "PY"
+} >$s/solve.sh
+chmod +x $s/solve.sh
+python3 - "$s/solve.sh" <<'PY'
+from pathlib import Path
+import sys,subprocess,re
+p=Path(sys.argv[1])
+def fmt(m):
+    code=subprocess.check_output([str(Path.home()/'.local/share/sql-7756-fmt/bin/ruff'),'format','--no-cache','-'],input=m[1],text=True)
+    return "<<'PY'\n"+code+"PY\n"
+p.write_text(re.sub(r"<<'PY'\n(.*?)^PY\n",fmt,p.read_text(),flags=re.S|re.M))
+PY

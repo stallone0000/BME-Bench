@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+a=$PWD
+t=$(realpath "../../tasks/$(basename "$PWD")")
+tag="bmebench-a-$(basename "$PWD"):r1"
+label=probe_out
+control=probe
+seed=${3:-613859}
+[[ "$seed" =~ ^[0-9]+$ ]]
+out="$a/r1/$label"
+mkdir -p "$out"
+name="sql-219-a-r1-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --name "$name" \
+-v "$t/solution:/solution:ro" -v "$t/tests:/source:ro" -v "$a/r1:/check:ro" -v "$out:/out" "$tag" bash -ec '
+python3 /check/crosscheck.py
+'

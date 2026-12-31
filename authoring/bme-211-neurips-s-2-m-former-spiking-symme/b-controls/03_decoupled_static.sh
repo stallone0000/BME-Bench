@@ -1,59 +1,42 @@
 #!/usr/bin/env bash
-# Control 3: Decoupled / static solver (ignores packet timing offsets, ignores HMM temporal dynamics,
-# ignores bridging leadfields, uses instantaneous ridge inversion + point propagation)
+# Control 3: Decoupled static baseline (legal edit below marker; static median common-mode removal,
+# static ridge leadfield inversion, static per-sample contact likelihood, point propagation)
 set -euo pipefail
-python3 - <<'PYEOF'
-from pathlib import Path
-
-p = Path("/workspace/circuit.py")
-src = p.read_text()
-marker = "    # Editable receiver starts here"
-prefix = src[: src.index(marker) + len(marker)]
-
-impl = '''
+sed -i '/    # Editable receiver starts here/q' /workspace/circuit.py
+cat <<'PY' >> /workspace/circuit.py
     def restore(self, record):
         import numpy as np
-        y = record["y"]
-        lead = record["lead"]
-        contact = record["contact"]
-        sigma = record["sigma"]
-        N = y.shape[0]
-        pi = contact[1:9]
-        L0 = lead[0]  # (64, 10)
-        valid = ~np.isnan(y)
-        y0 = np.where(valid, y, 0.0)
-        inv_s2 = 1.0 / (sigma ** 2)
-        log_norm = -0.5 * np.log(2.0 * np.pi * (sigma ** 2))
-
-        # Instantaneous ridge inversion assuming delta=0 and intact lead[0]
-        mean_full = np.zeros((N, 10), dtype=np.float64)
-        reg = 0.5 * np.eye(10, dtype=np.float64)
-        for t in range(2, N - 2):
-            v = valid[t]
-            if np.any(v):
-                Lv = L0[v]
-                A = (Lv.T @ Lv) * inv_s2[0] + reg
-                b = (Lv.T @ y0[t, v]) * inv_s2[0]
-                mean_full[t] = np.linalg.solve(A, b)
-
-        # Memoryless per-sample Bayes posterior for contact states (no HMM, no offset alignment)
-        healthy = np.full((N, 64), float(pi[0]), dtype=np.float64)
-        L_flat = lead.reshape(8 * 64, 10)
-        pred = (mean_full[2 : N - 2] @ L_flat.T).reshape(N - 4, 8, 64).transpose(0, 2, 1)
-        err2 = (y0[2 : N - 2, :, None] - pred) ** 2
-        ll = log_norm[None, None, :] - 0.5 * err2 * inv_s2[None, None, :] + np.log(np.maximum(pi, 1e-12))[None, None, :]
-        ll -= np.max(ll, axis=2, keepdims=True)
-        post = np.exp(ll)
-        post /= np.maximum(np.sum(post, axis=2, keepdims=True), 1e-300)
-        healthy[2 : N - 2] = np.where(valid[2 : N - 2], post[:, :, 0], float(pi[0]))
-
-        mean = np.clip(mean_full[:, :8], -32.0, 32.0).astype(np.float64)
-        healthy = np.clip(healthy, 0.0, 1.0).astype(np.float64)
+        y = record['y']
+        lead = record['lead']
+        contact = record['contact']
+        sigma = record['sigma']
+        n = len(y)
+        pi = contact[1:]
+        obs = np.isfinite(y)
+        y_clean = np.zeros_like(y)
+        for b in range(4):
+            c0, c1 = 16 * b, 16 * (b + 1)
+            for t in range(n):
+                m = obs[t, c0:c1]
+                if np.any(m):
+                    med = np.median(y[t, c0:c1][m])
+                    y_clean[t, c0:c1][m] = y[t, c0:c1][m] - med
+        L0 = lead[0]
+        reg = np.linalg.solve(L0.T @ L0 + 4.0 * np.eye(10), L0.T)
+        x_hat = (y_clean @ reg.T)
+        mean = np.clip(x_hat[:, :8], -32.0, 32.0).astype(np.float64)
+        V_all = np.einsum('scd,td->tcs', lead, x_hat)
+        var = (sigma ** 2)[None, None, :]
+        ll = -0.5 * (np.log(var) + ((y_clean[:, :, None] - V_all) ** 2) / var)
+        ll[~obs] = 0.0
+        lp = ll + np.log(np.maximum(pi, 1e-12))[None, None, :]
+        lp -= np.max(lp, axis=-1, keepdims=True)
+        p = np.exp(lp)
+        p /= np.sum(p, axis=-1, keepdims=True)
+        healthy = np.clip(p[:, :, 0], 0.0, 1.0).astype(np.float64)
         return mean, healthy, None
 
     def propagate(self, record, mean, state):
         import numpy as np
-        return np.broadcast_to(mean[None, :, :], (8, mean.shape[0], 8)).copy()
-'''
-p.write_text(prefix + impl)
-PYEOF
+        return np.repeat(mean[None, :, :], 8, axis=0).astype(np.float64)
+PY

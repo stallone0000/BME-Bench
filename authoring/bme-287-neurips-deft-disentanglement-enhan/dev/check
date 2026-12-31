@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+case "$1" in
+    oracle*) /solution/solve.sh ;;
+    *) bash /controls/"$1".sh ;;
+esac
+start=$SECONDS
+if [[ "$1" == oracle_b* || "${2:-}" == blind ]]; then
+    bash /tests/test.sh >&2
+else
+    python3 /devtools/fresh.py "$1" >&2
+fi
+cat /logs/verifier/results.json
+echo "elapsed $((SECONDS-start))" >&2
+echo "peak $(cat /sys/fs/cgroup/memory.peak)" >&2

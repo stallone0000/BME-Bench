@@ -1,89 +1,87 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit Report (Round 1)
+# Role C Independent Engineering, Real-Systems & Anonymity Audit (Round 2)
 
 - **Task ID**: `bme-246-icml-scalable-single-cell-gene-exp`
-- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (CPU offline inference; `cpus = 2`, `memory_mb = 4096`, `gpus = 0`)
-- **Round**: Round 1 (post-R0 hardening after `gpt-6.2-sol medium` solved R0)
-- **Verdict**: **`ready_for_luna`**
-- **Audit Score**: **`98 / 100`** (0 real defects)
+- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (offline CPU execution: `cpus = 2`, `memory_mb = 4096`, `gpus = 0`)
+- **Audit Round**: Round 2
+- **Final Verdict**: `ready_for_luna`
+- **Audit Score**: **96 / 100**
+- **Real Defects**: **0**
 
 ---
 
-## 1. Full-Text 2025–2026 Paper & Official Upstream Repo Verification (PASS)
+## 1. Strict 2025–2026 Paper + Official Repo Grounding (IRON LAW)
 
-| Check | Evidence | Status |
+| Check | Status | Verified Evidence |
 |---|---|---|
-| Publication Year | `seed_spec.json` (`pub_year: 2026`, ICML 2026, PMLR 306, arXiv:2511.02986v2) | PASS |
-| `paper.pdf` | Exists via symlink (`prefetched/.../paper.pdf`), valid PDF 1.7, 42 pages, 10,003,032 bytes | PASS |
-| `paper.txt` | Exists via symlink (`prefetched/.../paper.txt`), `144,787` chars (`>= 14,000` required) | PASS |
-| `PROVENANCE.md` | Maps concrete Paper Sections/Equations (§3.1 (1), §3.2 (2–5), §3.3, App. C, App. E.1 (13–16), §4/App. I.8/K.3) to upstream `src/scldm/*` files and documents Round 1 extensions | PASS |
-| `upstream-repo/` | Exists locally; `git rev-parse HEAD` == `3be2f3a7f2ad11f262b8f58cc8eecea90b46e8e6`, matching `seed_spec.json` `head_sha` | PASS |
-| Critical-Path Upstream Integration | Verbatim code reuse from `src/scldm/`: `environment/layers.py` (`MLP`, `CrossAttention`, `CrossAttentionBlock`: 116/129 lines match upstream), `environment/nnets.py` (`Decoder`: 52/65 lines match upstream), `environment/counts.py` (`NegativeBinomialTransformerLayer` + `log_nb_positive`: 48 & 46 lines match upstream `stochastic_layers.py` & `distributions.py`). Enforced at runtime by forward pre-hooks on `Decoder`, `Decoder.decoder_cross_attention`, and `NegativeBinomialTransformerLayer` across all 15 latent exemplars and all 96 gene IDs; `ctrl2_standalone_bypass` verified `0.0` (`23/83`). | PASS |
+| Publication year in `(2025, 2026)` | **PASS** | `seed_spec.json` (`pub_year: 2026`, ICML 2026, arXiv:2511.02986v2 dated 1 Jun 2026). |
+| `paper.pdf` & `paper.txt` exist and valid | **PASS** | `authoring/.../paper.pdf` is a valid 42-page PDF (`pdfinfo` verified: *Scalable Single-Cell Gene Expression Generation with Latent Diffusion Models*); `authoring/.../paper.txt` is **144,787 bytes** (`>= 14,000` chars required) matching the full paper text. |
+| `PROVENANCE.md` concrete mapping | **PASS** | Maps §3.1, §3.2, §3.3, Appendix C, Appendix E.1, and §4 to concrete upstream files (`vae.py`, `models.py`, `layers.py`, `nnets.py`, `stochastic_layers.py`, `distributions.py`, `datamodule.py`, `evaluations.py`) and explicitly documents Round 1 and Round 2 synthetic benchmark extensions. |
+| `upstream-repo/` exists with exact `head_sha` | **PASS** | Local `git rev-parse HEAD` returns `3be2f3a7f2ad11f262b8f58cc8eecea90b46e8e6`, matching `seed_spec.json` and `PROVENANCE.md` verbatim. |
+| Substantive upstream code on critical execution path | **PASS** | Direct line-level comparison confirms verbatim upstream PyTorch modules in `environment/`: `nnets.py` (`Decoder`, 48/58 non-empty lines shared with `src/scldm/nnets.py`), `layers.py` (`MLP`, `CrossAttention`, `CrossAttentionBlock`, 96/107 lines shared with `src/scldm/layers.py`), and `counts.py` (`NegativeBinomialTransformerLayer`, `log_nb_positive`, derived from `stochastic_layers.py` and `distributions.py`). Runtime execution is enforced via PyTorch forward pre-hooks on all three modules plus module-swap sensitivity (`standalone_bypass == 0.0`). |
 
 ---
 
-## 2. Day-1 Anonymity & Local Infrastructure Hygiene Audit (PASS)
+## 2. Day-1 Anonymity & Zero Provenance Leak Audit
 
-- **Regex scan across all files in `tasks/bme-246-icml-scalable-single-cell-gene-exp/`**:
-  - **0 matches** for paper title, author surnames, venue (`ICML`, `PMLR`), DOI, arXiv/bioRxiv IDs (`2511.02986`), GitHub/GitLab URLs, or upstream repo/package identifiers (`scldm`, `czi-ai`).
-  - **0 matches** for local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-- **`environment/LICENSE.md`**: Retains only the standard MIT copyright notice (`Copyright (c) 2025 Chan Zuckerberg Initiative`) required for redistributing upstream MIT code, with zero paper/author/venue/URL leakage.
-- **`task.toml`**: Verified `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T05_CSB"`, no `[verifier.environment]` section, `verifier.timeout_sec = 600.0`, `agent.timeout_sec = 3600.0`, `cpus = 2`, `memory_mb = 4096`, `storage_mb = 8192`, `gpus = 0`.
-- **Public SHA-256 manifest**: All 10 files in `tasks/bme-246-icml-scalable-single-cell-gene-exp/` match `PUBLIC-HANDOFF.md` byte-for-byte; `nnets.py` prefix length (`1825` bytes) and SHA-256 (`cb648ca2289a7f...`) match `tests/verify.py`.
-
----
-
-## 3. Real-BME-Systems Authenticity & Container Audit (PASS)
-
-- **Biomedical Engineering Mechanism**: Authentic computational single-cell transcriptomics inverse measurement problem directly extending the upstream PyTorch single-cell neural expression decoder (`Decoder` + `CrossAttentionBlock` + `NegativeBinomialTransformerLayer`):
-  - Two-lane split-panel readout (`band in {0, 1}`, 48 genes per band) with hidden time-varying binary band orientations `s[c,t,b]` and sparse Poisson index tags (`0.84*lambda` / `0.16*lambda`).
-  - Unknown 3-lot cartridge reagent multipliers (`m[z[c], j]`, double-centered in log space) coupled with spike-calibrated per-gene field capture efficiency `e[j]`.
-  - Pre-capture extracellular ambient RNA load (`f_i`) mimicking active cellular programs, three crossing 1D spatial/collection tracks (`paths[0..2]`), and unmeasured gene proportion reconstruction (`Q = weights @ P`).
-- **Container & Resource Contract**:
-  - `environment/Dockerfile` uses authorized `bmebench-base-compbio-gpu:arm64`, keeps default `root` user, pins 2 CPU threads (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`), and copies only `*.py *.md`.
-  - 100% offline deterministic CPU execution (`gpus = 0`, no CUDA initialization, `torch.get_num_threads() <= 2`).
-  - Oracle peak RSS: `819.1 MiB` (`<= 3072 MiB` budget, `3.75x` headroom).
-  - Oracle verifier runtime: `26.61s` (`<= 600s` timeout, `22.5x` headroom).
+| Check | Status | Verified Evidence |
+|---|---|---|
+| Zero paper title, authors, venue, DOI, arXiv/bioRxiv, GitHub/GitLab leaks | **PASS** | Full recursive case-insensitive grep across `tasks/bme-246-icml-scalable-single-cell-gene-exp/` (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`) returned **0 matches** for `scldm`, `czi-ai`, `2511.02986`, author names, `latent diffusion`, `scalable single-cell`, `icml`, `pmlr`, `arxiv`, `biorxiv`, `doi.org`, `github.com`, `gitlab.com`. |
+| Zero local host/user/path/mirror leaks | **PASS** | Full recursive grep returned **0 matches** for local usernames, hostnames, internal groups, shared data paths, or domestic mirror URLs. |
+| License notice compliance | **PASS** | Upstream MIT copyright notice retained cleanly only in `environment/LICENSE.md`. |
+| `task.toml` metadata hygiene | **PASS** | `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T05_CSB"`, no `[verifier.environment]` section, `verifier.timeout_sec = 720.0`, `agent.timeout_sec = 3600.0`. |
+| Workspace & task directory cleanliness | **PASS** | Only canonical task files present (`task.toml`, `instruction.md`, `environment/*`, `solution/*`, `tests/*`); `solution/solve.sh` and `tests/test.sh` both have executable permissions (`+x`); zero stray artifacts or private controls leaked into `tasks/`. |
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Adversarial Control Audit (PASS)
+## 3. Real-BME-Systems Authenticity Gate
 
-- **No Shortcut / No Recipe Leak**: `environment/CONTRACT.md` specifies the data format, probabilistic forward measurement model, invariance requirements, and scoring ceilings cleanly without leaking any closed-form solver recipe. The coupled inverse problem (lane registration + 3-lot clustering + capture efficiency + ambient separation + 3 crossing spatial tracks) is non-convex and not self-fuzzable.
-- **Oracle Integrity (`solution/solve.sh` + `solution/inverse.py`)**: Cleanly implements `Decoder.reconstruct` via `panel.profiles` + variational message passing across the 3 tracks, exact paired-lane registration factor, and cartridge log-spectrum clustering. Zero `/tests/` access, zero runtime patching, zero external state.
-- **Adversarial Controls Verified (`authoring/.../b-controls/logs/*`)**:
-  - `ctrl1_nop`: `0.0` (`9/21` passed)
-  - `ctrl2_standalone_bypass`: `0.0` (`23/83` passed; caught by hooks, lineage exchangeability, and 42/42 SLAs)
-  - `ctrl3_decoupled_naive`: `0.0` (`41/83` passed; fails 42/42 SLAs)
-  - `ctrl4_strong_competent_baseline`: Audited source (`b-controls/ctrl4_strong_competent_baseline/nnets.py`, 170 LOC): genuine bug-free baseline using `panel.profiles`, spike shrinkage, per-band tag-EM HMM, exact NB likelihood over 15-point `f` grid, and 3-track HMM BP with EM transitions; fails **`0.0`** (`46/83` passed, failing all 6 regimes + Pooled across 37/42 SLAs).
-  - `ctrl5_strong_joint_no_lot`: Ultra-strong ablation with full 4-state joint orientation coupling and 3-track BP omitting only 3-lot clustering; fails **`0.0`** (`78/83` passed, failing `Lot contrast` on 5/6 metrics).
-  - `ctrl6_r0_winner`: Archived Round 0 `gpt-6.2-sol medium` winning solution (`reward=1.0` in R0); fails **`0.0`** on Round 1 (`41/83` passed, failing all 6 regimes + Pooled across 42/42 SLAs by `-42.7%` to `-929.1%`).
+| Check | Status | Verified Evidence |
+|---|---|---|
+| Authentic BME computation grounded in upstream repo | **PASS** | Genuine single-cell transcriptomics inverse measurement problem driven by the upstream cross-attention NB latent decoder (`Decoder` + `CrossAttentionBlock` + `NegativeBinomialTransformerLayer`): jointly infers per-cell lineage/response posteriors and extracellular ambient RNA fractions under gene capture efficiencies, 3 shared reagent lots, reciprocal switching capture buffers, cartridge wiring polarity, 2-cycle/2-lane packet address permutations with bursty bit flips, Poisson index tags, and 3 intersecting physical tissue/collection tracks. |
+| Authorized base image & root user | **PASS** | `environment/Dockerfile` uses `FROM bmebench-base-compbio-gpu:arm64`, keeps default `root` user, sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`, and copies only `*.py *.md` into `/workspace/`. |
+| Offline deterministic execution & memory budget | **PASS** | 100% offline, deterministic (`dw=0.0, df=0.0` across repeats and intervening fields), CPU-only (`cuda_initialized=False`, `torch_threads=2`, `os_threads=4`), peak RSS **`736.98 MiB`** (`<= 2048 MiB` contract limit and well under `3 GiB`). |
 
 ---
 
-## 5. Verified Native Harbor 0.28.0 Receipts (PASS — No Redundant Re-Run)
+## 4. Anti-Shortcut, Fairness & Discrimination Audit
 
-Receipts in `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-246-icml-scalable-single-cell-gene-exp-{oracle,nop}` were verified directly and confirmed to postdate all task files (`verify.py` mtime `15:33:31`, oracle receipt `15:34:05`, nop receipt `15:34:36`):
-
-- **Oracle (`bme-246-icml-scalable-single-cel__g9G2GMn`)**:
-  - `verifier/reward.txt`: `1.0`
-  - `result.json`: `exception_info: null`, `reward_valid: true`, `verifier_result.rewards.reward: 1.0`
-  - `verifier/results.json`: **`83/83` passed** across all 11 families (432 private scored fields + 16 probes), `elapsed_sec: 26.61`, `peak_rss_mib: 819.1`
-  - **Fair Oracle Headroom**: Minimum headroom across all 42 continuous SLAs is **`+17.72%`** (`Depth and prevalence skew / resting`: `0.02995 <= 0.0364`), strictly satisfying `>= 15%` headroom on every metric.
-- **Nop (`bme-246-icml-scalable-single-cel__UkyJZtE`)**:
-  - `verifier/reward.txt`: `0.0`
-  - `result.json`: `exception_info: null`, `reward_valid: true`, `verifier_result.rewards.reward: 0.0`
-  - `verifier/results.json`: **`9/21` passed** (`10/11` families failed cleanly).
+| Check | Status | Verified Evidence |
+|---|---|---|
+| Not self-fuzzable / no closed-form recipe leak | **PASS** | `environment/CONTRACT.md` specifies only the forward physical generative model, invariants, and scoring metrics/ceilings — zero leakage of inverse inference recipes (no mention of cavity belief propagation, spectral SVD/k-means separation, or forward-backward packet smoothing). |
+| Solution integrity (`solution/solve.sh`, `solution/inverse.py`) | **PASS** | `solve.sh` cleanly patches `nnets.py` after `def reconstruct(` and copies `inverse.py`. `inverse.py` implements principled NumPy belief propagation + spectral lot/buffer estimation + packet registration HMM with zero `/tests/` access or cheating. |
+| 100% fairness & oracle headroom | **PASS** | All 30 continuous ceilings (4 regimes × 6 metrics + 6 pooled) in `tests/run_verifier.py` match `environment/CONTRACT.md` verbatim. Oracle passes 61/61 checks with **`+15.24%` to `+35.37%`** headroom on every continuous ceiling (binding pooled headroom `+17.45%` on Boundary; tightest regime headroom `+15.24%` on Sparse Index Boundary) and **`13.0×`** runtime timeout headroom (`55.18s` vs `720.0s`). |
+| Discrimination controls & Round 1 winner rejection | **PASS** | Verified directly in `authoring/.../b-controls/r2/summary.json` and `ctrl6_staged_strong_baseline/logs/results.json`: `nop` (`0.0`), `standalone_bypass` (`0.0`, 11/61), `decoupled_naive` (`0.0`, 31/61, fails 30/30 ceilings), `strong_competent_baseline` (`0.0`, 30/61, fails 30/30 ceilings), archived **`r1_winner`** (`0.0`, 31/61, fails all 30/30 ceilings across all 4 regimes, pooled lineage `0.3666` vs `0.02972`), and near-oracle **`staged_strong_baseline`** (`0.0`, 45/61, fails 16 ceilings across 4 hidden families: `sparse_index`, `clock_bursts`, `fragmented_tissue`, `pooled`). |
 
 ---
 
-## 6. Ground-Truth Spot-Check (`tests/verify.py` vs `environment/CONTRACT.md`)
+## 5. Role B Native Harbor 0.28.0 Receipts Verification
 
-1. **Scoring Metrics (`score_field`)**: Verified exact algebraic equivalence for lineage/response Brier losses (`A`, `R`), unmeasured-gene Hellinger-squared reconstruction error (`J = (500000 / |U|) * sum((sqrt(Q) - sqrt(P))^2)` using full-panel proportions without normalizing on `U`), per-field ambient RMSE, `Split` mask (`pairs[s[:,:,0] != s[:,:,1]]`), and `Boundary` union mask across non-wrapping channel-0 lineage edges and channel-1 response edges (each cell counted once).
-2. **Forward Measurement Model (`make_synthetic_field`)**: Verified Gamma-Poisson NB variance `mu + mu^2 / theta`, double-centered `log_m` over `(3, G)`, Poisson spikes (`exposure * e`), exact band-wise lane swap `X[i(a XOR s[c,t,b]), j]`, and independent Poisson tags (`0.84*lambda` / `0.16*lambda`).
-3. **Ceilings & Invariants**: Programmatic cross-check confirmed **0 mismatches** across all 42 ceiling values between `CONTRACT.md` and `tests/verify.py`. Lineage block-swap (`err_w=6.22e-15`, `err_f=1.67e-15`, `unswapped_max_diff=1.0000`) and full 5-lineage permutation (`err_w=5.22e-15`, `err_f=2.16e-15`, `unperm_max_diff=1.0000`) directly enforce the contract's lineage exchangeability invariant; all 10 boundary/stability probes (`L=2`, `|U|=1`, `|U|=64`, partial/all-zero spikes, zero ambient, all-zero cells, `N=12288, L=128`, RSS `<= 3072 MiB`) match `CONTRACT.md` verbatim.
+Verified directly on disk (timestamps confirm both runs executed at `2026-12-31 16:31–16:32 +0800`, **after** the latest task file modification at `16:31:11 +0800`):
+
+- **Oracle receipt** (`synth/b-verify-jobs/bme-246-icml-scalable-single-cell-gene-exp-oracle/bme-246-icml-scalable-single-cel__L3ugnF6/`):
+  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward: 1.0`, `n_errors: 0`.
+  - `verifier/reward.txt`: `1.0`.
+  - `verifier/results.json`: **61/61 passed, 0 failed**, 8 families executed (`F1` 10/10, `F2` 4/4, `F3` 10/10, `F4`–`F7` 7/7 each across 192 fields = 768 scored fields, `F8` 9/9), `elapsed_sec: 55.18`, `peak_rss_mib: 736.98`.
+- **Nop receipt** (`synth/b-verify-jobs/bme-246-icml-scalable-single-cell-gene-exp-nop/bme-246-icml-scalable-single-cel__rYKQ9p6/`):
+  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward: 0.0`, `n_errors: 0`.
+  - `verifier/reward.txt`: `0.0`.
+  - `verifier/results.json`: **7/15 passed, 8 failed** cleanly (`NotImplementedError`), `elapsed_sec: 0.02`, `peak_rss_mib: 512.78`.
 
 ---
 
-## Decision
+## 6. Ground-Truth Spot-Check (`tests/` vs `environment/CONTRACT.md`)
 
-Zero real defects found across provenance, anonymity, authenticity, fairness, adversarial controls, ground-truth alignment, and native Harbor 0.28.0 receipts. Approved as **`ready_for_luna`** with score **`98`**.
+1. **Forward Physics & Packet Addressing (`tests/generator.py`)**:
+   - Verified `ids = pairs_np[c, 2*h:2*h+2, :].reshape(4)` maps `a = 2*t + d` to `pairs[c, 2h+t, d]` in C-order, matching `CONTRACT.md`.
+   - Verified doubly-centered `log_m` (subtracting column means then row means preserves both axis-0 and axis-1 zero means algebraically), centered `g`, reciprocal buffer multiplier `exp((1 - 2*u[c,h]) * g)`, Gamma-Poisson NB variance `mu + mu^2 / theta`, XOR packet routing `counts[ids[a], j] = X[ids[a ^ s], j]`, and tag Poisson rates `λ × (0.84 if y == (bit XOR v) else 0.16)` with `v = u XOR w` and `k=0` (lane), `k=1` (cycle).
+2. **Scoring Metrics & Populations (`tests/run_verifier.py`)**:
+   - Verified `W.reshape(N, 5, 3)` marginals `pL` (`sum(axis=2)`) and `pR` (`sum(axis=1)`), half-Brier losses `A` and `R`, unnormalized full-panel unmeasured Hellinger-scaled loss `J = (500000 / |U|) * sum((sqrt(Q) - sqrt(P))^2)`, per-field ambient RMSE, boolean-deduplicated `discordant` (`v == 1 & s0 != s1`) and `boundary` (channel 0 lineage transitions ∪ channel 1 response transitions) populations, and equal field/regime averaging. All 30 ceilings match `CONTRACT.md` to the last digit.
+3. **Hook Coverage, Lineage Exchangeability & Resource Assertions (`tests/run_verifier.py`)**:
+   - Verified `IMMUTABLE_FILES` SHA-256 digests and `NNETS_PREFIX_LEN = 1825` / `NNETS_PREFIX_SHA256` match workspace files byte-for-byte.
+   - Verified forward pre-hooks accumulate matched latent rows and queried genes across batched or looped calls (no unfair batching constraint), lineage permutations `[1,0,2,3,4]` and `[2,4,0,3,1]` map `w_exp = w_base[:, row_order]` cleanly (`err_w <= 1e-13` on oracle), and CPU thread check (`torch_threads <= 2 and os_threads <= 8`) is non-flaky.
+
+---
+
+## 7. Final Decision
+
+All mandatory authenticity, grounding, anonymity, fairness, Harbor 0.28.0 receipt, and adversarial discrimination checks pass with **0 real defects** and score **96 / 100**. Approved as **`ready_for_luna`**.

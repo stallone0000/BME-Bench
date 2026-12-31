@@ -6,8 +6,9 @@ from pathlib import Path
 a = Path(__file__).resolve().parent
 task = a.parents[1] / 'tasks' / a.name
 logs = a / 'repair'
-controls = ['nop', 'standalone_bypass', 'decoupled_or_static', 'spectral_gevd', 'strong_competent_baseline']
-oracles = ['dev1', 'dev2', 'fresh1', 'fresh2']
+controls = ['nop', 'standalone_bypass', 'decoupled_or_static', 'spectral_gevd',
+            'strong_competent_baseline', 'multisetup_gls']
+oracles = ['final-dev1', 'final-dev2', 'prospective1', 'prospective2']
 
 
 def read(name):
@@ -21,7 +22,7 @@ def limits(path):
 
 
 pool, cap = limits(task / 'tests/phantom.py')
-old_pool, old_cap = limits(logs / 'original_phantom.py')
+old_pool, old_cap = limits(logs / 'previous/phantom.py')
 
 
 def scores(name):
@@ -46,51 +47,65 @@ def table(title, headers, rows):
 
 def main():
     text = (a / 'architecture.md').read_text().strip()
-    text += '\n\nDevelopment uses base 741900 and probe 918273. Pilot and fresh seeds (suite, probe) are '
-    text += ' and '.join('(' + ', '.join((logs / d / 'seed').read_text().split()) + ')' for d in ['pilot','fresh']) + '.'
-    text += '\n\nHeadroom is 100 × (ceiling − loss) / ceiling. Worst denotes the largest of 12 regime values on that axis. Comparisons precede rounding.'
+    text += table('Suite seeds', ['Role', 'Directory', 'Suite', 'Isolation probe'],
+                  [['Development', 'tests', 741900, 918273]] + [
+                      [role, name, *(logs / name / 'seed').read_text().split()]
+                      for role, name in [('Calibration 1', 'independent'), ('Calibration 2', 'release'),
+                                         ('Final unseen', 'prospective')]])
+    text += '\n\nMargin is 100 × (1 − loss / ceiling). Worst uses the largest of the 12 regime means on each axis. Values are rounded only for display.'
     rows = []
     for i, (axis, limit) in enumerate([*pool.items(), *cap.items()]):
-        rows.append(['Pooled' if i < 5 else 'Worst', axis, [*old_pool.values(), *old_cap.values()][i], limit,
-                     *[v for n in ['dev1','fresh1'] for v in (f'{scores(n)[i]:.7f}', f'{margins(n)[i]:.2f}%')]])
-    text += table('Continuous losses', ['Scope','Axis','Original cap','Final cap','Dev','Margin','Fresh','Margin'], rows)
+        row = ['Pooled' if i < 5 else 'Worst', axis, [*old_pool.values(), *old_cap.values()][i], limit]
+        for n in oracles[::2]:
+            regimes = read(n)['metrics']['regimes']
+            worst = max(regimes, key=lambda rid: regimes[rid][axis])[:3] if i >= 5 else 'All'
+            row.extend([worst, f'{scores(n)[i]:.8f}', f'{margins(n)[i]:.2f}%'])
+        rows.append(row)
+    text += table('Continuous losses', ['Scope','Axis','Previous','Final','Regime','Dev','Margin',
+                                         'Regime','Unseen','Margin'], rows)
     runs = []
-    for n in ['original','pilot', *oracles]:
+    for n in oracles:
         r = read(n)
         m = r['metrics']
         runs.append([n, r['reward'], f"{r['counts']['pass']}/22",
                      sum(v['guard_failures'] for v in m['regimes'].values()),
                      r['elapsed_sec'], m['memory_mib']['total_peak_mib'], round(r['container_peak_bytes']/2**20, 1)])
-    text += table('Execution checks', ['Run','Reward','Passed','Guard failures / 2304','Verifier s','RSS MiB','Cgroup peak MiB'], runs)
-    text += '\n\nOriginal and pilot use the pre-repair ceilings. Development and fresh each reproduced the full-precision loss vectors for every regime and the pool across two runs. Each passed both source hashes, worker startup, isolation, finite output, memory and gain checks. The 600 s timeout is %.1f times the longest final verification.' % (600/max(read(n)['elapsed_sec'] for n in oracles))
+    text += table('Docker verification', ['Run','Reward','Passed','Guard failures / 2304','Verifier s',
+                                         'Peak RSS MiB','Cgroup peak MiB'], runs)
+    text += f"""
+
+Both suites reproduced all pooled and per-regime metrics exactly in separate containers. Each run passed two source integrity checks, worker startup, stream replay, 12 regime checks, five pooled checks and the memory check. The 600 s timeout is {600/max(read(n)['elapsed_sec'] for n in oracles):.1f} times the slowest verification. A hard guard permits zero violations. The memory cap is 3072 MiB."""
     checks=[]
-    for n in ['dev', 'fresh']:
+    for n in ['dev', 'prospective']:
         data = read(n+'-check').values()
         checks.append([n, sum(d['pairs'] for d in data), sum(d['updates'] for d in data),
                        round(max(d['max_norm'] for d in data),6), round(min(d['gain_min'] for d in data),6),
                        round(max(d['gain_max'] for d in data),6)])
-    text += table('Installed trainer regression', ['Suite','Correct assignments','Active corrections','Max norm ≤2','Min gain ≥0.2','Max gain ≤1.8'],checks)
+    text += table('Installed trainer regression', ['Suite','Correct assignments','Active corrections',
+                                                   'Max norm ≤2','Min gain ≥0.2','Max gain ≤1.8'],checks)
+    for n in oracles[::2]:
+        text += table('Regime means for '+n, ['Regime','Gain', *cap, 'Guard failures'],
+                      [[rid, *[f'{v[k]:.7f}' for k in ('gain', *cap)], v['guard_failures']]
+                       for rid,v in read(n)['metrics']['regimes'].items()])
     text += """
 
-## Baseline design
+## Controls
 
-Private controls in a-controls/ include the untouched starter, an independent chrominance rate extractor with no hooks, a static loaded minimum-variance beam, and a generalized eigenbeam with a high-frequency noise estimate and candidate ranking. The last control, strong_competent_baseline, uses the full repaired factor analysis, spatial change detector, history-weighted harmonic exclusion, beamforming, power correction and student compensation. It retains only the current camera history and resets at a detected switch. This isolates the value of keeping inactive camera histories. No control modifies the scoring engine."""
+The untouched starter and the standalone chrominance rate extractor leave the required callbacks unimplemented. A static loaded minimum-variance head uses one clip. The spectral eigenbeam uses a high-frequency noise estimate and ranks candidate directions. The strong change-point estimator shares the full spatial and spectral inference, drift adjustment and student compensation of the reference. It tracks one active camera, resetting when the optical setup changes. The additional multi-setup generalized least-squares control is the full independent implementation from Role B. It includes factor analysis, pulse notching, rank-four transfer updates and three iterations of trainer compensation. No control alters the fixed engine."""
     rows = []
-    for n in controls:
+    for name in controls:
+        n = 'final-'+name
         r = read(n)
         fails = failures(n)
-        rows.append([n, r['reward'], f"{r['counts']['pass']}/22",
-                     *([f'{v:.7f}' for v in r['metrics']['pooled'].values()] or ['—']*5),
+        pm = r['metrics']['pooled']
+        rows.append([name, r['reward'], f"{r['counts']['pass']}/22",
+                     *([f'{pm[k]:.7f}' for k in pool] if pm else ['—']*5),
                      sum(len(v)>=2 for v in fails.values()) if fails else '—'])
-    text += table('Control results', ['Control','Reward','Passed','Gain','Light','Motion','Noise','Spectrum','Regimes over ≥2 caps'], rows)
-    text += '\n\nDashes indicate that no proposal reached the grader. The regime count includes only numerical ceilings, excluding guard violations.'
-    n = 'strong_competent_baseline'
+    text += table('Control results', ['Control','Reward','Passed',*pool,'Regimes over ≥2 caps'], rows)
+    text += '\n\nDashes indicate no proposal reached the grader. The count includes only numerical ceilings.'
+    n = 'final-strong_competent_baseline'
     text += table('Strong control by regime', ['Regime', *cap,'Caps exceeded'],
                   [[rid.split('_')[0], *[f'{d[k]:.7f}' for k in cap], ', '.join(failures(n)[rid]) or '—']
                    for rid, d in read(n)['metrics']['regimes'].items()])
-    text += '\n\nRun ./gate and ./regress here, followed by audit.py with the Harbor interpreter and finish.py. Logs are in repair/. Remove the named development image after verification. No frontier model trial was run.\n'
+    text += '\n\nRun ./gate with the Harbor environment active to reproduce the checks. Raw JSON files are in repair/. The previous A report and configuration are in repair/previous/. No new native Harbor agent trial or frontier model trial was run in this pass.\n'
     (a/'A-REPORT.md').write_text(text)
-
-
-if __name__ == '__main__':
-    main()

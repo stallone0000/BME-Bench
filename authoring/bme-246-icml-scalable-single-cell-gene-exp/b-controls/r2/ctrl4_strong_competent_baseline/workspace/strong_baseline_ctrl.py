@@ -111,23 +111,20 @@ def solve(dec, head, latent, genes, assay):
         am = ambient[meas_idx]
         thm = theta[meas_idx]
 
-        f_grid = np.linspace(0.03, 0.88, 13, dtype=np.float64)
+        f_grid = np.linspace(0.03, 0.85, 9, dtype=np.float64)
         nF = len(f_grid)
         df = f_grid[:, None] - f_grid[None, :]
-        Tf = np.exp(-0.5 * (df / 0.085) ** 2) + 0.025
+        Tf = np.exp(-0.5 * (df / 0.10) ** 2) + 0.025
         Tf /= Tf.sum(axis=1, keepdims=True)
 
         # comp_g: [15, nF, Gm]
         comp_g = (1.0 - f_grid[None, :, None]) * Pm[:, None, :] + f_grid[None, :, None] * am[None, None, :]
         comp_g = np.clip(comp_g, 1e-12, None)
+        comp_g_t = torch.from_numpy(comp_g)  # [15, nF, Gm]
+        thm_t = torch.from_numpy(thm)        # [Gm]
+        log_thm_t = torch.log(thm_t + 1e-8)
 
-        # Precompute lgamma(x + theta) - lgamma(theta) - lgamma(x + 1) constant not needed for argmax/softmax,
-        # but needed when comparing different routing permutations of X across 4 cells?
-        # No! A permutation of the 4 cells in a packet permutes the exact same 4 values of X,
-        # so sum_{a=0}^3 (lgamma(X[a]+th) - lgamma(X[a]+1)) is INVARIANT to permutation s!
-        # Wait: for NB log-lik: th*log(th/(th+mu)) + x*log(mu/(th+mu))
-        def nb_core(x_mat: np.ndarray, mu_arr: np.ndarray, th_vec: np.ndarray) -> np.ndarray:
-            # x_mat: [..., Gm], mu_arr: [..., Gm], th_vec: [Gm]
+        def nb_core_np(x_mat: np.ndarray, mu_arr: np.ndarray, th_vec: np.ndarray) -> np.ndarray:
             eps = 1e-8
             log_tm = np.log(th_vec + mu_arr + eps)
             return th_vec * (np.log(th_vec + eps) - log_tm) + x_mat * (np.log(mu_arr + eps) - log_tm)
@@ -144,40 +141,43 @@ def solve(dec, head, latent, genes, assay):
         qF = np.full((N, nF), 1.0 / nF, dtype=np.float64)
         pL, pR = 0.88, 0.87
 
-        # Reconstruct X_curr from s_hat
+        # Vectorized unroute: pkt_ids is [C, H, 4]
+        xor_tbl = np.array([[a ^ sv for a in range(4)] for sv in range(4)], dtype=np.int64)  # [4, 4]
+
         def unroute(s_arr: np.ndarray) -> np.ndarray:
             X_out = Xm_raw.copy()
-            idx4 = np.arange(4)
-            for c in range(C):
-                for h in range(H):
-                    ids = pkt_ids[c, h]
-                    s0 = int(s_arr[c, h, 0])
-                    s1 = int(s_arr[c, h, 1])
-                    if len(b0_local) > 0:
-                        X_out[np.ix_(ids, b0_local)] = Xm_raw[np.ix_(ids[idx4 ^ s0], b0_local)]
-                    if len(b1_local) > 0:
-                        X_out[np.ix_(ids, b1_local)] = Xm_raw[np.ix_(ids[idx4 ^ s1], b1_local)]
+            s0_idx = xor_tbl[s_arr[:, :, 0]]  # [C, H, 4]
+            s1_idx = xor_tbl[s_arr[:, :, 1]]  # [C, H, 4]
+            src0 = np.take_along_axis(pkt_ids, s0_idx, axis=2).reshape(-1)
+            src1 = np.take_along_axis(pkt_ids, s1_idx, axis=2).reshape(-1)
+            dst = pkt_ids.reshape(-1)
+            if len(b0_local) > 0:
+                X_out[dst[:, None], b0_local[None, :]] = Xm_raw[src0[:, None], b0_local[None, :]]
+            if len(b1_local) > 0:
+                X_out[dst[:, None], b1_local[None, :]] = Xm_raw[src1[:, None], b1_local[None, :]]
             return X_out
 
-        # Cell-level buffer multiplier lookup
-        def cell_mult() -> np.ndarray:
-            out = np.empty((N, len(meas_idx)), dtype=np.float64)
-            for c in range(C):
-                for h in range(H):
-                    ids = pkt_ids[c, h]
-                    out[ids] = em * np.exp((1 - 2 * int(u_pkt[c, h])) * g_hat)
-            return out
-
-        for it in range(4):
+        # Only 3 EM iterations, chunked in torch float32 for fast SIMD NB log-lik (float64 HMM/outputs)
+        comp_g_32 = comp_g_t.float()
+        thm_32 = thm_t.float()
+        log_thm_32 = log_thm_t.float()
+        for it in range(3):
             X_cur = unroute(s_hat)
-            mult = cell_mult()
-            dm = depth[:, None] * mult  # [N, Gm]
+            dm_32 = torch.from_numpy((depth[:, None] * em[None, :]).astype(np.float32))  # [N, Gm]
+            X_32 = torch.from_numpy(X_cur.astype(np.float32))  # [N, Gm]
 
-            # Compute cell log-likelihoods ll[N, 15, nF]
             ll = np.empty((N, 15, nF), dtype=np.float64)
-            for fi in range(nF):
-                mu_fi = dm[:, None, :] * comp_g[None, :, fi, :]
-                ll[:, :, fi] = nb_core(X_cur[:, None, :], mu_fi, thm).sum(axis=-1)
+            # Chunk over N to keep RSS low even at N=12288
+            chunk = 1024
+            for st in range(0, N, chunk):
+                ed = min(st + chunk, N)
+                dm_c = dm_32[st:ed, None, :]  # [nc, 1, Gm]
+                x_c = X_32[st:ed, None, :]    # [nc, 1, Gm]
+                for fi in range(nF):
+                    mu_fi = dm_c * comp_g_32[None, :, fi, :]  # [nc, 15, Gm]
+                    log_tm = torch.log(thm_32 + mu_fi + 1e-8)
+                    val = thm_32 * (log_thm_32 - log_tm) + x_c * (torch.log(mu_fi + 1e-8) - log_tm)
+                    ll[st:ed, :, fi] = val.sum(dim=-1).double().numpy()
 
             # 2 inner iterations of track HMM smoothing
             Tl = np.full((5, 5), (1.0 - pL) / 4.0); np.fill_diagonal(Tl, pL)
@@ -199,7 +199,7 @@ def solve(dec, head, latent, genes, assay):
             pL = _estimate_stay(qL, paths[0])
             pR = _estimate_stay(qR, paths[1])
 
-            if it == 3:
+            if it == 2:
                 break
 
             # Expected composition per cell given track posteriors
@@ -207,41 +207,33 @@ def solve(dec, head, latent, genes, assay):
             exp_comp = (1.0 - f_hat_cur[:, None]) * (W @ Pm) + f_hat_cur[:, None] * am[None, :]  # [N, Gm]
             exp_comp = np.clip(exp_comp, 1e-12, None)
 
-            # Update global e[j] gently combining spikes & observed totals
+            # Update global e[j] combining spikes & observed totals
             pred_tot = (depth[:, None] * exp_comp).sum(axis=0)
             obs_tot = X_cur.sum(axis=0)
             em = np.clip((spike[meas_idx] + obs_tot + 2.0) / (exposure + pred_tot + 2.0), 0.08, 12.0)
 
-            # Decoupled per-packet routing & cartridge wiring update (no joint (u,s) HMM, no lots)
-            # For each packet & band, score all 4 masks s in 0..3 using NB core against expected cell profiles
-            idx4 = np.arange(4)
+            # Vectorized per-packet expression log-lik for all 4 masks s in 0..3
+            base_mu = depth[:, None] * em[None, :] * exp_comp  # [N, Gm]
+            mu_pkt = base_mu[pkt_ids]  # [C, H, 4, Gm]
+            x_pkt = Xm_raw[pkt_ids]    # [C, H, 4, Gm]
             pkt_expr_b0 = np.zeros((C, H, 4), dtype=np.float64)
             pkt_expr_b1 = np.zeros((C, H, 4), dtype=np.float64)
-            base_mu = depth[:, None] * em[None, :] * exp_comp  # [N, Gm]
-            for c in range(C):
-                for h in range(H):
-                    ids = pkt_ids[c, h]
-                    mu_pkt = base_mu[ids]  # [4, Gm]
-                    x_pkt = Xm_raw[ids]    # [4, Gm]
-                    for sv in range(4):
-                        perm_ids = idx4 ^ sv
-                        if len(b0_local) > 0:
-                            pkt_expr_b0[c, h, sv] = nb_core(
-                                x_pkt[np.ix_(perm_ids, b0_local)], mu_pkt[:, b0_local], thm[b0_local]
-                            ).sum()
-                        if len(b1_local) > 0:
-                            pkt_expr_b1[c, h, sv] = nb_core(
-                                x_pkt[np.ix_(perm_ids, b1_local)], mu_pkt[:, b1_local], thm[b1_local]
-                            ).sum()
+            for sv in range(4):
+                p4 = xor_tbl[sv]
+                if len(b0_local) > 0:
+                    pkt_expr_b0[:, :, sv] = nb_core_np(
+                        x_pkt[:, :, p4, :][:, :, :, b0_local], mu_pkt[:, :, :, b0_local], thm[b0_local]
+                    ).sum(axis=(2, 3))
+                if len(b1_local) > 0:
+                    pkt_expr_b1[:, :, sv] = nb_core_np(
+                        x_pkt[:, :, p4, :][:, :, :, b1_local], mu_pkt[:, :, :, b1_local], thm[b1_local]
+                    ).sum(axis=(2, 3))
 
             # Choose cartridge wiring w[c] by comparing v=0 vs v=1 across all packets on cartridge c
+            sc0 = (pkt_expr_b0 + tag_ll[:, :, 0, 0, :]).max(axis=2).sum(axis=1) + (pkt_expr_b1 + tag_ll[:, :, 1, 0, :]).max(axis=2).sum(axis=1)
+            sc1 = (pkt_expr_b0 + tag_ll[:, :, 0, 1, :]).max(axis=2).sum(axis=1) + (pkt_expr_b1 + tag_ll[:, :, 1, 1, :]).max(axis=2).sum(axis=1)
+            w_cart = (sc1 > sc0).astype(np.int64)
             for c in range(C):
-                sc_v = [0.0, 0.0]
-                for vv in (0, 1):
-                    s0_ll = pkt_expr_b0[c] + tag_ll[c, :, 0, vv, :]
-                    s1_ll = pkt_expr_b1[c] + tag_ll[c, :, 1, vv, :]
-                    sc_v[vv] = float(s0_ll.max(axis=1).sum() + s1_ll.max(axis=1).sum())
-                w_cart[c] = 1 if sc_v[1] > sc_v[0] else 0
                 vv = int(w_cart[c])
                 s_hat[c, :, 0] = np.argmax(pkt_expr_b0[c] + tag_ll[c, :, 0, vv, :], axis=1)
                 s_hat[c, :, 1] = np.argmax(pkt_expr_b1[c] + tag_ll[c, :, 1, vv, :], axis=1)

@@ -1,0 +1,1 @@
+Exploratory development only. Pilot runs used smaller ensembles or provisional protocols. The two calibration logs used nonbinding limits to print raw scores before thresholds were set. See the parent directory for actual grading runs.

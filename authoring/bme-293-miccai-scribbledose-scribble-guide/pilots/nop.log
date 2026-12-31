@@ -1,0 +1,31 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 23, in <module>
+    out = globals()[fn](*inputs)
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/prototype.py", line 52, in encode
+    raise NotImplementedError("Supply volumetric features")
+NotImplementedError: Supply volumetric features
+Traceback (most recent call last):
+  File "/tests/verify.py", line 85, in <module>
+    ok=evaluate(proc)
+       ^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 64, in evaluate
+    p,d=predict(*inputs)
+        ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "engine.py", line 34, in predict
+    x = encode(ct.copy(), marks.copy(), spacing, prior.copy())
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 49, in call
+    return (receive(),receive()) if fn=='decode' else receive()
+                                                      ^^^^^^^^^
+  File "/tests/verify.py", line 43, in receive
+    raise ValueError('Worker stopped in '+fn)
+ValueError: Worker stopped in encode
+reward
+0.0
+peak
+787136512
+wall 8

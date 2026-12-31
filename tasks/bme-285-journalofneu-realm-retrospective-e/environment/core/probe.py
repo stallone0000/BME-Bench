@@ -31,5 +31,5 @@ class Readout:
     def __init__(self, calibration, velocity, batch):
         pass
 
-    def step(self, restored, embedding):
+    def step(self, restored):
         return np.zeros((len(restored), 2))

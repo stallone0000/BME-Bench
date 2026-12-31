@@ -1,0 +1,24 @@
+forecast (1, 2016)
+propose [(1, 4, 4096), (1, 4, 4096), (1, 4, 8)]
+Traceback (most recent call last):
+  File "/tests/worker.py", line 55, in <module>
+    main()
+  File "/tests/worker.py", line 42, in main
+    send(forecast(cal.copy(), r.copy(), q), (len(q), 64, 64))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/alignment.py", line 70, in forecast
+    raise NotImplementedError("complete the report branch")
+NotImplementedError: complete the report branch
+Traceback (most recent call last):
+  File "/tests/verify.py", line 157, in <module>
+    suite(SEED)
+  File "/tests/verify.py", line 116, in suite
+    p = recv(n, 64, 64)
+        ^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 106, in recv
+    return np.frombuffer(data, dtype="<f4").reshape(shape).copy()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (256,64,64)
+elapsed=3
+0.0
+685940736

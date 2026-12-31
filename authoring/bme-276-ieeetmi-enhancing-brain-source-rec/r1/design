@@ -1,0 +1,65 @@
+MASTER = 219113507
+BATCH_SIZE = 640
+MAX_RAM_MIB = 3072.0
+WORKER_TIMEOUT_SEC = 510
+
+# Each challenge includes both anatomical geometries.
+# montage, mix, max log gain, reference, pickup, contact rate, noise range, width range
+REGIMES = {
+    "reference": (60, .13, .38, 1.30, .69, .38, (.12, .29), (10., 28.)),
+    "pickup": (56, .88, .36, .60, 1.26, .43, (.14, .32), (13., 30.)),
+    "contact": (58, .72, .46, .86, .89, .76, (.12, .34), (10., 23.)),
+    "sparse": (50, .26, .49, .95, 1.04, .52, (.17, .39), (11., 30.)),
+}
+SESSION_SPECS = [
+    dict(name=f"s{2*i+h}", head=h, family=band, band=band, seed=[MASTER, i, h])
+    for i, band in enumerate(REGIMES) for h in (0, 1)
+]
+
+
+def _generate_session(spec, heads):
+    r = np.random.default_rng(spec["seed"])
+    m, lam, gmax, ref, pickup, rate, noise_range, width = REGIMES[spec["band"]]
+    h = heads[spec["head"]]
+    channels = r.permutation(61)[:m]
+    xyz = h["xyz"].astype(float)
+    ijk = _transform_ijk(h["ijk"], r.choice(["identity", "rot_a", "rot_b"]))
+    fields = h["fields"][:, channels].astype(float)
+    L = (1-lam)*fields[0] + lam*fields[1]
+    n = len(xyz)
+    b = BATCH_SIZE
+    def stratified(lo, hi):
+        return lo + (hi-lo)*(r.permutation(b)+r.random(b))/b
+
+    # Balanced coverage of the volume, shuffled within a recording.
+    centers = r.permutation(np.r_[np.arange(n), r.choice(n, b-n, replace=False)])
+    widths = stratified(*width)
+    amplitude = stratified(.6, 1.6)
+    directions = r.normal(size=(b, 3))
+    directions /= np.linalg.norm(directions, axis=1, keepdims=True)
+    d2 = ((xyz[centers,None]-xyz[None])**2).sum(-1)
+    profile = np.exp(-.5*d2 / widths[:,None]**2)
+    profile /= np.linalg.norm(profile, axis=1, keepdims=True)
+    X = profile[:,:,None] * (amplitude[:,None]*directions)[:,None,:]
+    clean = X.reshape(b,-1) @ L.reshape(m,-1).T
+    scale = clean.std(1, keepdims=True)
+    channel = np.exp(r.uniform(-.44,.44,m))
+    noise = scale*stratified(*noise_range)[:,None]*(channel/channel.mean())
+    observed = r.normal(size=(b,m))*noise
+    split = int(r.integers(8,13))*32
+    for lo, hi in [(0,split),(split,b)]:
+        gain = np.exp(r.uniform(-gmax,gmax,m))
+        gain /= gain.mean()
+        cable = r.normal(size=m)
+        cable = (cable-cable.mean())/cable.std()
+        # Common reference perturbation at the input, cable pickup after gain.
+        u,v = r.normal(size=(2,hi-lo,1))
+        observed[lo:hi] += (clean[lo:hi] + scale[lo:hi]*ref*u)*gain
+        observed[lo:hi] += scale[lo:hi]*pickup*v*cable
+    for i in np.flatnonzero(r.random(b)<rate):
+        bad = r.choice(m, size=r.integers(1,5), replace=False)
+        observed[i,bad] += scale[i]*r.choice([-1,1],len(bad))*r.uniform(1.5,6,len(bad))
+    return (dict(fields=fields, xyz=xyz, ijk=ijk, sensors=observed, noise=noise),
+            dict(X=X, L=L, xyz=xyz))
+
+

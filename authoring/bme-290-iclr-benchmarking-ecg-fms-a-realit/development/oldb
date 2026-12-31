@@ -1,0 +1,47 @@
+        from scipy.linalg import solveh_banded
+        x = apparent-baseline
+        r = triggers
+        rr = np.median(np.diff(r))
+        t = np.arange(len(x))
+        lag = t[:,None]-r
+        # Estimate the floor from off-complex first differences.
+        quiet = (np.abs(lag)>7).all(axis=1)
+        delta = np.diff(x,axis=0)
+        noise = np.clip(np.median(abs(delta[quiet[1:]]))/.96,.018,.065)
+        # Construct a robust population beat for this patient only.
+        phase = np.arange(-26,50)
+        idx = r[:,None]+phase
+        good = (idx>=0)&(idx<len(x))
+        beats = x[idx.clip(0,len(x)-1)]
+        beats[~good]=np.nan
+        med = np.nanmedian(beats,0)
+        irregular = np.linalg.norm(x[r]-med[26],axis=1)>.49
+        med = np.nan_to_num(np.nanmedian(beats[~irregular],0)) if (~irregular).sum()>=4 else med
+        def bell(c,w):
+            return np.exp(-.5*((phase-c)/w)**2)
+        p = bell(-17,3.3)
+        q = bell(0,2.7)
+        u = bell(23+.21*(rr-85),7.8)
+        j = bell(10,3.6)
+        strength = np.minimum(1,(.09*p+.35*q+.21*u+.055*j)/.036)
+        template = np.zeros_like(x)
+        accepted = good & ~irregular[:,None]
+        row,col = np.where(accepted)
+        np.add.at(template,idx[row,col],(med*strength[:,None])[col])
+        # Local Gaussian covariance for beat innovations. Different bandwidths
+        # keep rapid reversal intact while integrating weak atrial activity.
+        cov = np.zeros((21,len(x)))
+        for scale, amps in [(1.04,(.076*q+.008*j, .46*bell(0,4)+.03*j)),
+                            (3.75,(.028*p+.06*u+.022*j,.044*p+.23*u+.055*j))]:
+            env = np.zeros(len(x))
+            amp = np.where(irregular[:,None],amps[1],amps[0])
+            np.add.at(env,idx[good],amp[good])
+            for k in range(len(cov)):
+                length = len(x)-k
+                cov[k,:length] += np.exp(-.5*(k/scale)**2)*env[k:]*env[:length]
+        # Innovation weighting in the dual form of Gaussian conditioning.
+        var = noise**2 * (1+.12*np.isnan(leads).sum(1))
+        var += np.maximum(0, np.mean((x-template)**2,axis=1)-8*(var+cov[0]))*.45
+        cov[0]+=var
+        e = solveh_banded(cov,x-template,lower=True,check_finite=False)
+        return np.clip(x-var[:,None]*e,-4,4)

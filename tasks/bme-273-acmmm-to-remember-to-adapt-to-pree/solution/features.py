@@ -1,7 +1,12 @@
 def _noise_variance(total):
     # Start with residual energy per retained degree of freedom. For white
     # noise, the diagonal of P P.T is diag(P) for an orthogonal projector.
-    complement = np.linalg.eigh(total)[1][:, :-5]
+    # At most five sources are present. Use the next eigenvalue as a
+    # noise reference so dormant modes never force a cut through a tied
+    # noise eigenspace. Refine the rank after whitening below.
+    values, vectors = np.linalg.eigh(total)
+    rank = np.count_nonzero(values[-5:] > 1.8 * values[-6])
+    complement = vectors[:, :len(values) - rank]
     proj = complement @ complement.T
     variance = np.diag(proj @ total @ proj) / np.maximum(np.diag(proj), .1)
     variance = np.maximum(variance, .01)
@@ -12,7 +17,9 @@ def _noise_variance(total):
         scale = np.sqrt(variance)
         white = total / np.outer(scale, scale)
         values, vectors = np.linalg.eigh(white)
-        rank = np.clip(np.count_nonzero(values > 1.8), 1, 5)
+        rank = np.count_nonzero(values[-5:] > 1.8)
+        if not rank:
+            return np.maximum(np.diag(total), .01)
         # Subtract the fitted common variance, retaining one noise unit
         # along each active whitened direction (diagonal FA update).
         loadings = scale[:, None] * vectors[:, -rank:]
@@ -37,8 +44,12 @@ def observations(video, memory):
         mismatch = np.mean(np.abs(item['log_var'] - fingerprint))
         return mismatch + .55 * max(0., np.mean(residual**2) - .95)
 
-    best = min(bank, key=distance, default=None)
-    if best is None or distance(best) > .38:
+    # Resolve equal scores by insertion order and project each clip only once.
+    scores = [distance(item) for item in bank]
+    index = min(range(len(bank)), key=scores.__getitem__, default=None)
+    if index is not None and scores[index] <= .38:
+        best = bank[index]
+    else:
         best = dict(log_var=fingerprint.copy(), total=total.copy(), spectra=[])
         bank.append(best)
 

@@ -226,21 +226,22 @@ class TissueSurface:
         return np.clip(rgb, 0.07, 0.86)
 
 
-def _intersect_rays(surface, R, t, K, h=H_EVAL, w=W_EVAL):
+def _intersect_rays(surface, R, t, K, scan, h=H_EVAL, w=W_EVAL):
     """Vectorized exact ray-surface intersection for camera (R, t)."""
     xs, ys = np.meshgrid(np.arange(w, dtype=np.float64),
                          np.arange(h, dtype=np.float64), indexing="xy")
     rc = np.stack([(xs - K[0, 2]) / K[0, 0],
                    (ys - K[1, 2]) / K[1, 1],
                    np.ones_like(xs)], axis=-1)
-    C = -R.T @ t  # camera center in world
+    phase = 2 * ys / (h - 1) - 1
+    C = -(t + np.stack([phase, phase**2], -1) @ scan) @ R
     dw = rc @ R   # (R^T rc^T)^T = rc @ R
 
-    s = np.full((h, w), surface.z_mean - C[2], dtype=np.float64)
+    s = surface.z_mean - C[..., 2]
     for _ in range(14):
-        Xw = C[0] + s * dw[..., 0]
-        Yw = C[1] + s * dw[..., 1]
-        Zw = C[2] + s * dw[..., 2]
+        Xw = C[..., 0] + s * dw[..., 0]
+        Yw = C[..., 1] + s * dw[..., 1]
+        Zw = C[..., 2] + s * dw[..., 2]
         F, dFx, dFy = surface.height_and_grad(Xw, Yw)
         g = Zw - F
         gp = dw[..., 2] - dFx * dw[..., 0] - dFy * dw[..., 1]
@@ -249,9 +250,9 @@ def _intersect_rays(surface, R, t, K, h=H_EVAL, w=W_EVAL):
         if np.max(np.abs(g)) < 1e-10:
             break
 
-    Xw = C[0] + s * dw[..., 0]
-    Yw = C[1] + s * dw[..., 1]
-    Zw = C[2] + s * dw[..., 2]
+    Xw = C[..., 0] + s * dw[..., 0]
+    Yw = C[..., 1] + s * dw[..., 1]
+    Zw = C[..., 2] + s * dw[..., 2]
     F, dFx, dFy = surface.height_and_grad(Xw, Yw)
     res = np.max(np.abs(Zw - F))
     if res > 1e-6:
@@ -692,6 +693,18 @@ def generate_burst(regime, seed, boundary_mode=None):
         if not ok_pose:
             continue
 
+        # Encoder sample at mid-scan. A short arrest or reversal can occur
+        # within an exposure train. Use independently varying scan curvature.
+        scan = np.zeros((N_FRAMES, 2, 3))
+        phase = np.linspace(-1., 1., H_EVAL)
+        timeline = np.column_stack([phase, phase**2])
+        sweep = np.diff(centers, axis=0)
+        onset = rng.integers(2, 6)
+        for j in range(1, N_FRAMES):
+            scale = 1.25 if regime["steep"] or regime["outlier_cluster"] else 1.
+            vibration = rng.normal(size=3) * (.32 if j < onset else .51)
+            scan[j, 0] = np.clip(-.26 * poses_gt[j,:3,:3] @ sweep[j-1] + vibration, -1., 1.)
+            scan[j, 1] = np.clip(rng.normal(size=3) * scale * (.12 if j < onset else .26), -.53, .53)
         # Ray-surface intersection for all 7 views
         depths_true = np.empty((N_FRAMES, H_EVAL, W_EVAL), dtype=np.float64)
         rgbs_true = np.empty((N_FRAMES, H_EVAL, W_EVAL, 3), dtype=np.float64)
@@ -702,7 +715,7 @@ def generate_burst(regime, seed, boundary_mode=None):
             for t in range(N_FRAMES):
                 R = poses_gt[t, :3, :3]
                 tv = poses_gt[t, :3, 3]
-                s, Pw, Nw, cos_inc = _intersect_rays(surface, R, tv, K)
+                s, Pw, Nw, cos_inc = _intersect_rays(surface, R, tv, K, scan[t])
                 if np.min(s) < 19.5 or np.max(s) > 63.5 or np.max(cos_inc) > -0.22:
                     valid_geom = False
                     break
@@ -804,7 +817,13 @@ def generate_burst(regime, seed, boundary_mode=None):
         for t in range(N_FRAMES):
             R = poses_gt[t, :3, :3]
             tv = poses_gt[t, :3, 3]
-            pc = anchor_pts @ R.T + tv
+            mid = anchor_pts @ R.T + tv
+            pc = mid
+            # Solve for the acquisition row, including axial motion.
+            for _ in range(10):
+                row = K[1, 1] * pc[:, 1] / pc[:, 2] + K[1, 2]
+                phase_at_row = np.clip(2*row/(H_EVAL-1)-1, -1, 1)
+                pc = mid + np.column_stack([phase_at_row, phase_at_row**2]) @ scan[t]
             u = np.round(K[0, 0] * pc[:, 0] / pc[:, 2] + K[0, 2]).astype(np.int32)
             v = np.round(K[1, 1] * pc[:, 1] / pc[:, 2] + K[1, 2]).astype(np.int32)
             inb = (u >= 1) & (u < W_EVAL - 1) & (v >= 1) & (v < H_EVAL - 1) & (pc[:, 2] > 5.0)
@@ -833,13 +852,13 @@ def generate_burst(regime, seed, boundary_mode=None):
         spec_ints = np.zeros((N_FRAMES, H_EVAL, W_EVAL), dtype=np.float64)
         for t in range(N_FRAMES):
             R = poses_gt[t, :3, :3]
-            C = -R.T @ poses_gt[t, :3, 3]
+            C = -((poses_gt[t, :3, 3] + timeline @ scan[t]) @ R)[:, None, :]
             u_t = t_param[t] - 0.5
             L_pos = C + R.T @ (light_offset_cam + u_t * light_sweep_cam)
 
-            V = C[None, None, :] - pws[t]
+            V = C - pws[t]
             V /= np.linalg.norm(V, axis=-1, keepdims=True)
-            L = L_pos[None, None, :] - pws[t]
+            L = L_pos - pws[t]
             L /= np.linalg.norm(L, axis=-1, keepdims=True)
             H_vec = V + L
             H_vec /= np.linalg.norm(H_vec, axis=-1, keepdims=True)
@@ -887,10 +906,23 @@ def generate_burst(regime, seed, boundary_mode=None):
         outlier_masks = np.zeros((N_FRAMES, H_EVAL, W_EVAL), dtype=bool)
         drop_masks = np.zeros((N_FRAMES, H_EVAL, W_EVAL), dtype=bool)
 
+        # Off-axis lamp shading changes when the exposure controller
+        # switches operating point. Spatial gain is common to the channels.
+        shading = np.stack([un, vn, r2-.65, un*vn, un*un-vn*vn], axis=-1)
+        field = rng.normal(size=(2,5))
+        balance = rng.normal(size=(2,3))
+        switch = rng.integers(2, 6)
         for t in range(N_FRAMES):
+            k = int(t >= switch)
+            radiance = rgbs_true[t]
+            if t:
+                strength = 1.35 if regime['gain_span'] > .2 else 1.
+                coeff = (field[k] + rng.normal(size=5)*.5) * [.075,.075,.060,.04,.04] * strength
+                wb = np.clip(balance[k]*.055 + rng.normal(size=3)*.025, -.15, .15)
+                radiance = radiance * np.exp(np.clip(shading @ coeff, -.48, .48)[...,None] + wb)
             spec_rgb = spec_ints[t, ..., None] * np.array([1.0, 0.98, 0.95])
             c_noise = rng.normal(0.0, regime["color_noise"], size=(H_EVAL, W_EVAL, 3))
-            rgb_obs[t] = np.clip(gains[t] * rgbs_true[t] + blacks[t] + spec_rgb + c_noise,
+            rgb_obs[t] = np.clip(gains[t] * radiance + blacks[t] + spec_rgb + c_noise,
                                  0.0, 1.0)
 
             # Disparity calibration + white + spatially correlated stereo noise
@@ -962,6 +994,7 @@ def generate_burst(regime, seed, boundary_mode=None):
             "rgb_obs": rgb_obs.astype(np.float32),
             "K": K.astype(np.float64),
             "prior": prior.astype(np.float64),
+            "scan_gt": scan,
             "poses_gt": poses_gt.astype(np.float64),
             "depth_gt": depths_true[0].astype(np.float64),
             "rgb_gt": rgbs_true[0].astype(np.float64),
@@ -974,7 +1007,7 @@ def generate_burst(regime, seed, boundary_mode=None):
     raise RuntimeError(f"Failed to synthesize valid burst for regime {regime['name']} seed={seed}")
 
 
-def generate_suite(master_seed=20260729):
+def generate_suite(master_seed=31012721):
     """Return 12 regimes x 7 independent bursts (84 total) + 3 boundary bursts."""
     ss = np.random.SeedSequence(master_seed)
     regime_children = ss.spawn(len(REGIMES) + 1)

@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+suite=$1
+seed=$2
+until grep -q '^1\.0$' "$suite-final2.log"; do sleep 3; done
+for i in 1 2; do
+    ./run oracle "$seed" > "$suite-locked$i.log" 2>&1
+done

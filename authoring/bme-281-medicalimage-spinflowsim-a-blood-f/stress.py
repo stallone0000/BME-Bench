@@ -5,8 +5,8 @@ sys.path.insert(0, '/tests')
 from phantom import bank, sample, REGIMES, V,T,N,K
 
 HASH = '6e6b47c3f15258e1c701d1327901a69c01b66a0291f2c672a1276f25ad746ca5'
-POOL = np.array([.001075,.00605,.308,.531,.00717,.00224])
-WORST = np.array([.001487,.00896,.562,.850,.0108,.00325])
+POOL = np.array([.001075,.00605,.308,.531,.00717,.00229])
+WORST = np.array([.00147,.00896,.562,.850,.01045,.00316])
 
 def metrics(out,truth,ref,props):
     f,d,w,g = out

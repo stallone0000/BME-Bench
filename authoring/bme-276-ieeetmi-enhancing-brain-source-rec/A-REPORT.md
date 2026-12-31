@@ -1,81 +1,72 @@
-# Role A verification report
+# Role A verification report for Round 1
 
-## System and scope
+**Decision** — Ready for independent Role B review. This single T07_NRE neuro-signal task evaluates a CPU-only, offline EEG inverse on synthetic observations from two anatomical BEM geometries. The prior Role B and C reviews refer to Round 0. No new Harbor solver trial is claimed here.
 
-This CPU benchmark reconstructs signed single-event 3D EEG currents from actual free-orientation BEM lead fields. Each suite includes 5,376 instantaneous source maps. The two heads have 599 and 531 in-mask locations. With at most 61 observations per event and three moment components per location, matching observed scalp voltage alone leaves an underdetermined source problem. Session-wide amplifier and conductivity errors interact with unknown event widths and directions. Spatially concentrated estimates risk peak bias, large spreads cost transport, and matching contact transients incurs clean field error.
+## What changed
 
-The upstream 0.05-loaded inverse, pseudo-source lift, padded mask, spatial processing and vector gather run on the scored path. The oracle uses the inverse volume as its only observation of the noisy field. It takes the full-column-rank transform back to observation coordinates for likelihood evaluation. It builds masked multiscale spatial responses, estimates sparse channel innovations and alternates robust conditional dipole estimates with shared gain, field-mixture and extent-prior updates. If the spread of relative gain updates exceeds 0.008 after four updates, the fit continues for up to four additional iterations. The original attention kernel combines candidate 3D maps. This replaces the cost of training a convolutional encoder/decoder with a deterministic session-learned prior. No pretrained, external or clinical data is fetched. See PROVENANCE.md for the departures from training and full transport.
+The earlier winner inverted the nominal image, fitted a robust multiscale patch model and estimated one gain vector and one conductivity mix over independent events. A single calibration now conflates two instrumentation states. Reference voltage enters before amplification and shares the uncertain gain vector. Cable pickup enters after amplification with a separate signed spatial pattern. Both coherent disturbances have fresh random coefficients on every response. The change affects both the pattern and the gain vector at one unmarked boundary. The background noise profile stays fixed. The solver sees neither the boundary nor the shared parameters. Sensor dropout, contact transients, shifted source extent and conductivity uncertainty remain.
 
-The private check-path.py comparison against the pinned checkout produced identical lift, gather and forward tensors on both geometries. Relative filter differences were 4.33e−14 and 4.24e−14 on 40-site slices using the same global convergence rule. The attention class matches the original source. The verifier checks both fixed source prefixes, rejects untouched suffixes and copies only the two editable modules into the worker directory. A separate worker receives observations and returns fixed-size binary arrays. The parent scores against undisclosed truth. These checks enforce normal benchmark integration, without claiming isolation against a privileged hostile container user.
+The input path, method signatures and immutable starter regions are unchanged. The private numerical assets retain 599 and 531 active sites on 14 mm lattices and two conductivity solutions per head. The upstream checkout at 4545f5f50ab4e74ed6a87ea297cb952b88c0aead supplied the lead fields, block eLORETA inverse, volume masking and attention primitive. A fresh Docker extraction from the checkout matched all six arrays exactly. See r1/final/provenance.log, PROVENANCE.md and extract.py. The acquisition stressors and acceptance levels are benchmark choices. There are no patient data or clinical performance claims.
 
-## Reproduction
+## Reference implementation
 
-The run helper builds the specified ARM64 dev tag. It uses automatic container removal, offline networking, two CPUs, two threads for each requested library, and a 3 GiB cgroup cap including swap. The base contains the CPU scientific stack. The Harbor task parser accepted the configuration. Docker runs used the task's actual solution and grader. No Harbor agent trial was run.
+The conditioning stage recovers the sensor coordinates from the image and projects normalized masked three-dimensional patches through both endpoint fields. The spatial stage uses neural field covariance to find pickup in contrasts with low expected neural power. It compares endpoint modes to locate the discontinuity. Within each segment, it estimates an interference subspace and uses robust conditional sensor residuals to screen local faults. A multiscale search fits three moment components plus two nuisance amplitudes. It profiles out these local parameters before updating channel gain, cable loading and conductivity with gauge constraints. Each segment obtains its own estimate of the fixed conductivity. A learned width prior and QKVAttention pool candidate signed maps before the fixed volume gather.
 
-Development seed 276303. The preliminary stress seeds 2049665592, 202074993 and 1029768689 informed the two-band calibration. A separate stress test on seed 1887457144 exposed slow convergence. The revised oracle retained the same limits. See CALIBRATION.md and regression.log. The final holdout seed 2421778231 was drawn independently after this repair. The holdout wrapper changes just the seed in grade.py in memory and reads its exit code. The same solution runs from a clean image each time. Every regime metric matched across consecutive runs to all 12 logged decimal places.
+Suppressing coherent interference risks removing neural signal. Narrowing the spatial estimate can improve peak strength while increasing transport and current error. Strong residual fitting can absorb contact artifacts and rotate the inferred moments. Direction preserves sign and the clean-field score excludes gain and interference. Each endpoint has an independent pooled limit stricter than the mean of its four regime limits. Both locks use the same physical units and unrounded errors. The recording is available offline. The resource constraint is enforced by the worker and grader timeouts, peak RSS check and container limits.
 
-```sh
-./run build
-./run python3 smoke.py
-./run bash /controls/measure oracle
-./run bash /controls/measure oracle "$(cat final-seed)"
-for c in nop standalone_bypass decoupled_or_static strong_competent_baseline
-do
-    ./run bash /controls/measure "$c"
-done
-```
+## Docker evidence
 
-| Run | Reward | Seconds | Timeout factor | Peak MiB |
-|---|---:|---:|---:|---:|
-| dev1 | 1.0 | 52.99 | 11.32× | 1294.78 |
-| dev2 | 1.0 | 30.75 | 19.51× | 1293.39 |
-| validation1 | 1.0 | 50.44 | 11.90× | 1285.34 |
-| validation2 | 1.0 | 35.46 | 16.92× | 1291.20 |
-| decoupled_or_static | 0.0 | 8.98 | 66.82× | 575.64 |
-| strong_competent_baseline | 0.0 | 32.31 | 18.57× | 968.49 |
+The image is `bmebench-a-bme-276-ieeetmi-enhancing-brain-source-rec:r1` on linux/arm64. The private runner uses automatic removal, two CPUs, four 2-thread settings, no network, a 4 GiB container and an exit cleanup trap. The verifier checks both submitted suffixes and fixed prefixes, the isolated two-file import, pipeline calls and pass-throughs, CPU finite tensors, gathered map norms, the first recording repeated after the other seven, and peak memory. Each suite scores 5,120 events and repeats 640 for determinism. All four solution runs returned 1.0 with 20/20 checks and zero repeat difference. Both runs of each seed matched exactly at the session metric level.
 
-## Continuous and hard gates
+| Suite | Grader s | Worker s | Combined peak MiB | Smallest time factor | Margin range % |
+|---|---:|---:|---:|---:|---:|
+| dev1 | 53.196 | 50.5559 | 1619.43 | 10.09× | 16.76–20.88 |
+| dev2 | 76.401 | 72.8461 | 1647.8 | 7.00× | 16.76–20.88 |
+| validation1 | 79.979 | 75.2551 | 1646.91 | 6.78× | 15.33–23.44 |
+| validation2 | 61.059 | 58.2422 | 1631.82 | 8.76× | 15.33–23.44 |
 
-Headroom is 100 × (1 − error / ceiling). The second lock uses the maximum ratio over all sessions to each session’s applicable ceiling. Every individual comparison is required. The worst column reports the most demanding session on each axis. The binding margin per metric is the smaller of its pooled and worst-session margins. Transport is in mm. Other errors are dimensionless.
+Time factor is the smaller of 510 s divided by worker time and 560 s divided by grader time. The outer verifier has 600 s. Peak RSS has a 3072 MiB ceiling. Scores and margins below follow current, direction, transport in mm, peak and field order. Margins are 100 × (1 − score / limit).
 
-| Axis | Pooled limit | Dev mean | Dev margin | Holdout mean | Holdout margin | Dev worst margin | Holdout worst margin |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Current | 0.247 | 0.2016156 | 18.37% | 0.2031769 | 17.74% | 19.52% | 19.51% |
-| Direction | 0.0398 | 0.0323725 | 18.66% | 0.0307922 | 22.63% | 20.25% | 24.88% |
-| Transport | 2.09 | 1.6992229 | 18.70% | 1.6996217 | 18.68% | 21.43% | 19.16% |
-| Peak | 0.277 | 0.2204246 | 20.42% | 0.2270223 | 18.04% | 22.94% | 22.73% |
-| Field | 0.0595 | 0.0483839 | 18.68% | 0.0477053 | 19.82% | 21.28% | 20.20% |
+| Suite | Scope | Errors | Margins % |
+|---|---|---|---|
+| dev1 | reference | 0.251484 / 0.040519 / 2.121351 / 0.267954 / 0.056741 | 20.06 / 17.14 / 20.49 / 19.24 / 19.96 |
+| dev1 | pickup | 0.256615 / 0.046053 / 2.332365 / 0.254267 / 0.068239 | 19.86 / 19.57 / 20.21 / 19.59 / 19.41 |
+| dev1 | contact | 0.273302 / 0.045291 / 2.255041 / 0.274189 / 0.066248 | 19.14 / 19.35 / 18.59 / 19.73 / 18.98 |
+| dev1 | sparse | 0.357040 / 0.061129 / 3.530660 / 0.297079 / 0.094120 | 19.53 / 20.88 / 19.30 / 20.84 / 18.51 |
+| dev1 | pooled | 0.284610 / 0.048248 / 2.559854 / 0.273372 / 0.071337 | 17.26 / 17.67 / 17.29 / 17.53 / 16.76 |
+| validation1 | reference | 0.259234 / 0.040101 / 2.258977 / 0.255303 / 0.059616 | 17.60 / 17.99 / 15.33 / 23.06 / 15.90 |
+| validation1 | pickup | 0.250732 / 0.045802 / 2.266649 / 0.242071 / 0.065617 | 21.70 / 20.01 / 22.45 / 23.44 / 22.50 |
+| validation1 | contact | 0.276259 / 0.047128 / 2.271632 / 0.274884 / 0.067691 | 18.27 / 16.08 / 17.99 / 19.53 / 17.22 |
+| validation1 | sparse | 0.358378 / 0.061311 / 3.530044 / 0.299104 / 0.093875 | 19.23 / 20.64 / 19.31 / 20.30 / 18.72 |
+| validation1 | pooled | 0.286151 / 0.048585 / 2.581826 / 0.267841 / 0.071700 | 16.82 / 17.09 / 16.58 / 19.20 / 16.34 |
 
-The five binding margins span 17.74% to 22.63% across both suites. All pooled margins and four of five worst-session margins fall within 15–24% on both suites. The holdout direction ceiling has 24.88% worst-session headroom. Its pooled check binds at 22.63%. Neither the oracle nor the ceilings were changed after this draw. The separate slow-convergence regression passed in 49.32 s, with current error in session 10 dropping from 0.326636 to 0.190895.
+Development master 219113507 and final validation master 795457512 use identical tests except for the random draw. The first validation draw became calibration data after exposing a 26.33% margin. The revised threshold was frozen before drawing the final validation seed. See CALIBRATION.md for the complete sequence.
 
-Hard gates have no percentage margin. Each repeat passed both file checks, 12/12 session interfaces, 5,376/5,376 finite maps with Frobenius norm in [0.05,4], 60/60 local comparisons and 5/5 pooled comparisons. All verification runs used zero GPU slots.
+## Discrimination
 
-## Wrong controls
+| Control | Reward | Failed regimes | Failed pooled axes | Pooled errors | Grader s |
+|---|---:|---:|---:|---|---:|
+| r0_winner | 0.0 | 4 | 5 | 1.268547 / 0.645067 / 18.960202 / 0.439163 / 0.825257 | 151.08 |
+| strong_competent_baseline | 0.0 | 4 | 5 | 0.589533 / 0.281457 / 7.063103 / 0.357945 / 0.450876 | 58.683 |
+| joint_pca | 0.0 | 4 | 4 | 0.472704 / 0.192415 / 5.359663 / 0.329282 / 0.290746 | 82.161 |
+| decoupled_or_static | 0.0 | 4 | 5 | 1.435533 / 0.605726 / 17.956697 / 0.814963 / 0.748491 | 77.685 |
+| standalone_bypass | 0.0 | 0 | 0 | 0.284610 / 0.048248 / 2.559854 / 0.273372 / 0.071337 | 64.886 |
+| nop | 0.0 | — | — | — | 0.0 |
 
-The unchanged starter and the separate minimum-norm script failed the integration check. The static control applies a fixed 3D smoothness scale to the inverse and normalizes its strength. The competent comparator performs a global 11-scale, free-orientation subspace search, keeps 48 candidates, performs six robust Cauchy reweightings per candidate, uses the known amplitude support, repairs contact outliers, and updates session gains and material interpolation over five global iterations. Both numerical controls produced valid maps in all sessions.
+* `r0_winner` replays all recorded module edits against the archived starters. The original job stored a trajectory, so the final files were reconstructed from its commands. The listing at index 57 matches. With the same two SHA-256 digests as the Round 1 replay, both passes over the first archived session reproduced all five recorded metrics at full precision. The archived job scored 1.0 across its full suite. In Round 1 the replay passed integrity, repeat, bounds and resource checks but failed every metric in each regime and pooled. See r1/checkwinner, r1/replay.log, r1/positive and r1/harbor-r0.json.
+* `strong_competent_baseline` estimates the switch from the contrasting endpoint modes and a PCA loading per segment. It fits reference and cable amplitudes jointly with three signed moments, robustly rejects contacts, refines gain and conductivity, learns a width prior and pools spatial hypotheses. Fixing the independently estimated interference pattern retains neural leakage. It fails multiple axes in every regime.
+* `joint_pca` goes further and updates the pickup loading and gains together using robust posterior-weighted two-regressor corrections. It retains the ordinary PCA initialization and estimates the electrode corrections without profiling five local coefficients. This early oracle candidate provides a second coupled baseline.
+* `decoupled_or_static` uses the prior author solution with a norm guard. It retains robust gain and conductivity calibration and multiscale attention, treating all events as one instrumental state.
+* `standalone_bypass` runs the full reference reconstruction behind a raw volume and noise pass-through. Its numerical scores match the reference. Only the two-stage check rejects it.
+* `nop` retains both starters and fails the two static checks.
 
-| Control | Reward | Pooled errors in axis order | Failed pooled axes | Failed sessions | Sessions failing at least two axes |
-|---|---:|---|---|---:|---:|
-| nop | 0.0 | integration rejection | n/a | n/a | n/a |
-| standalone_bypass | 0.0 | integration rejection | n/a | n/a | n/a |
-| decoupled_or_static | 0.0 | 1.052417 / 0.444226 / 20.348007 / 0.652314 / 0.716873 | Current, Direction, Transport, Peak, Field | 12 | 12 |
-| strong_competent_baseline | 0.0 | 0.275906 / 0.035825 / 2.211423 / 0.340248 / 0.057054 | Current, Transport, Peak | 9 | 5 |
+| Regime | Replayed winner errors | Strong baseline errors |
+|---|---|---|
+| reference | 1.364084 / 0.750133 / 20.684220 / 0.448221 / 0.928004 | 0.945054 / 0.605703 / 13.716115 / 0.445115 / 1.099492 |
+| pickup | 1.159715 / 0.517931 / 16.752964 / 0.453083 / 0.720845 | 0.355293 / 0.113807 / 3.404506 / 0.289477 / 0.154921 |
+| contact | 1.263473 / 0.632595 / 18.993055 / 0.415756 / 0.822005 | 0.523777 / 0.212455 / 5.485667 / 0.353969 / 0.284248 |
+| sparse | 1.286917 / 0.679610 / 19.410570 / 0.439592 / 0.830174 | 0.534008 / 0.193865 / 5.646124 / 0.343216 / 0.264844 |
 
-## Session evidence
+## Handoff and limitations
 
-Tuples in the second column give head, channels, field fraction, gain log spread, minimum and maximum width in mm, SNR bounds in dB, minimum and maximum number of contact faults and relative noise spread. The five scores are current, direction, transport, peak and field. All indices start at zero.
-
-| Session | Parameters | Band | Dev oracle | Holdout oracle | Competent baseline | Competent failures |
-|---:|---|---|---|---|---|---|
-| 0 | (0, 61, 0.12, 0.18, 10, 22, 11, 19, 1, 4, 0.4) | B | 0.234071 / 0.034321 / 1.799961 / 0.252703 / 0.049080 | 0.241763 / 0.030138 / 1.842775 / 0.269941 / 0.047402 | 0.322531 / 0.037662 / 2.654150 / 0.359724 / 0.058078 | Peak |
-| 1 | (1, 56, 0.86, 0.24, 14, 29, 12, 20, 2, 6, 0.5) | A | 0.163391 / 0.030289 / 1.398910 / 0.181880 / 0.045651 | 0.175157 / 0.030534 / 1.497366 / 0.201233 / 0.047892 | 0.258807 / 0.034066 / 1.973214 / 0.347776 / 0.059704 | Current, Peak |
-| 2 | (1, 60, 0.36, 0.14, 10, 30, 12, 20, 1, 3, 0.2) | A | 0.175987 / 0.028706 / 1.351006 / 0.220095 / 0.041081 | 0.194953 / 0.028513 / 1.563077 / 0.224915 / 0.044303 | 0.183304 / 0.030707 / 1.448384 / 0.231092 / 0.044085 | none |
-| 3 | (0, 52, 0.72, 0.26, 10, 26, 14, 22, 3, 6, 0.3) | A | 0.201197 / 0.028760 / 1.618494 / 0.233690 / 0.043817 | 0.192302 / 0.026908 / 1.512468 / 0.224392 / 0.040176 | 0.263652 / 0.031129 / 1.957133 / 0.358633 / 0.047415 | Current, Peak |
-| 4 | (0, 58, 0.45, 0.24, 17, 30, 9, 17, 2, 4, 0.6) | B | 0.226234 / 0.042357 / 2.301400 / 0.185737 / 0.063672 | 0.238927 / 0.038932 / 2.412219 / 0.215521 / 0.062590 | 0.321233 / 0.047350 / 3.002953 / 0.351399 / 0.075137 | Peak |
-| 5 | (1, 50, 0.18, 0.21, 10, 20, 10, 18, 0, 3, 0.5) | B | 0.250950 / 0.040232 / 1.904738 / 0.269705 / 0.059934 | 0.242518 / 0.037692 / 1.905083 / 0.250158 / 0.058393 | 0.334762 / 0.043429 / 2.562342 / 0.390379 / 0.064263 | Peak |
-| 6 | (1, 54, 0.96, 0.27, 11, 27, 13, 21, 3, 5, 0.25) | A | 0.156548 / 0.028850 / 1.159765 / 0.193019 / 0.041408 | 0.156371 / 0.028023 / 1.188624 / 0.199688 / 0.040794 | 0.262338 / 0.033265 / 1.819510 / 0.358879 / 0.057238 | Current, Peak |
-| 7 | (0, 55, 0.07, 0.15, 13, 28, 10, 18, 3, 6, 0.55) | B | 0.263986 / 0.041139 / 2.582835 / 0.262113 / 0.064548 | 0.245114 / 0.037541 / 2.304002 / 0.244715 / 0.059145 | 0.332106 / 0.045256 / 3.061977 / 0.370639 / 0.070464 | Peak |
-| 8 | (1, 58, 0.61, 0.2, 16, 30, 11, 19, 1, 5, 0.4) | A | 0.168224 / 0.034293 / 1.520338 / 0.171811 / 0.049204 | 0.176705 / 0.032302 / 1.567170 / 0.192814 / 0.050277 | 0.255586 / 0.038241 / 2.105240 / 0.328864 / 0.060870 | Current, Transport, Peak |
-| 9 | (0, 50, 0.93, 0.22, 10, 24, 15, 23, 2, 5, 0.35) | A | 0.167550 / 0.023417 / 1.269469 / 0.208754 / 0.034404 | 0.177416 / 0.025201 / 1.328830 / 0.222188 / 0.036888 | 0.319448 / 0.028183 / 2.165048 / 0.431110 / 0.055277 | Current, Transport, Peak |
-| 10 | (0, 59, 0.29, 0.27, 10, 30, 12, 20, 0, 2, 0.55) | B | 0.221544 / 0.027787 / 1.948124 / 0.246588 / 0.044533 | 0.195659 / 0.025571 / 1.608494 / 0.242259 / 0.038490 | 0.258167 / 0.031261 / 2.255922 / 0.299058 / 0.049478 | none |
-| 11 | (1, 52, 0.51, 0.18, 10, 28, 13, 21, 2, 5, 0.6) | A | 0.189705 / 0.028321 / 1.535634 / 0.219000 / 0.043273 | 0.201237 / 0.028152 / 1.665355 / 0.236445 / 0.046115 | 0.198934 / 0.029354 / 1.531202 / 0.255421 / 0.042638 | none |
+See r1/README.md for reproduction, r1/final/ for Docker receipts and r1/evidence.py for the mechanical checks. PUBLIC-HANDOFF.md lists only public hashes and the blind handoff scope. The starter smoke checks tensor shape and finiteness only. The anonymous build context contains no assets or solution. Private tests preserve the required notices. The Round 1 verifier adapts the earlier grader and is provided for independent review. Results demonstrate finite-seed discrimination and reproducibility on the supplied anatomy. The interface checks cover plain pass-throughs and call wiring and do not establish arbitrary semantic use of intermediate features.

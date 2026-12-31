@@ -1,0 +1,7 @@
+import hashlib, pathlib
+d={}
+for n in ('prototype','guidance','boundary','engine'):
+    d[n]=hashlib.sha256(pathlib.Path('../environment',n+'.py').read_bytes().split(b'# Editable extension\n')[0]).hexdigest()
+v=pathlib.Path('verify.py')
+s=v.read_text()
+v.write_text(s[:s.index('digests =')]+'digests = '+repr(d)+'\n'+s[s.index('pooled ='):])

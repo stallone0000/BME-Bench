@@ -1,0 +1,65 @@
+#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/# EDIT BELOW/q' EEG_forward_model.py
+sed -i '/# EDIT BELOW/q' unet.py
+cat >> EEG_forward_model.py <<'PY'
+    def condition(self, volume, noise):
+        from scipy.spatial.distance import cdist
+        x = self.volume_to_vector(volume).flatten(1).numpy()
+        P = self.forward_matrices[0]['P'].flatten(1).numpy()
+        y = np.linalg.lstsq(P.T,x.T,rcond=None)[0].T
+        r = cdist(self.xyz,self.xyz)
+        basis = np.vstack([np.exp(-.5*(r/s)**2) for s in np.geomspace(10,30,11)])
+        basis /= np.linalg.norm(basis,axis=1,keepdims=True)
+        def dictionary(L):
+            return (basis @ L.transpose(1,0,2).reshape(len(r),-1)).reshape(len(basis),-1,3)
+        return y,noise,basis,*map(dictionary,self.fields)
+PY
+cat >> unet.py <<'PY'
+    def forward(self, model, features):
+        import numpy as np
+        y,sd,basis,left,right=features
+        n,m = y.shape
+        g = np.ones(m)
+        frac = .5
+        z = y.copy()
+        sig = sd.mean(1,keepdims=True)
+        shape = (sd/sig).mean(0)
+        # Global multiscale free-orientation scan, reranked after robust local
+        # optimization. Alternate with a shared channel and conductivity fit.
+        for step in range(5):
+            F = (left+frac*(right-left))*g[None,:,None]
+            Z = F/shape[None,:,None]
+            Q = np.linalg.qr(Z)[0].transpose(0,2,1).reshape(-1,m)
+            proj = ((z/shape)@Q.T).reshape(n,-1,3)
+            power = np.einsum('bki,bki->bk',proj,proj)
+            k = 48
+            ids = np.argpartition(-power,k-1,axis=1)[:,:k]
+            A = F[ids]
+            obs = y[:,None,:]
+            scale = np.hypot(sd, (.15/(1+step))*np.median(abs(y),axis=1,keepdims=True))[:,None,:]
+            weights = 1/(1+((obs-z[:,None,:])/(scale*2.5))**2)
+            for it in range(6):
+                B = (A*(weights/scale**2)[...,None]).swapaxes(2,3)
+                vector = np.linalg.solve(B@A+np.eye(3)*1.5,B@obs[...,None])
+                res = (obs-(A@vector)[...,0])/scale
+                weights = 1/(1+(res/2.385)**2)
+            loss = np.log1p((res/2.385)**2).sum(2)
+            amp = np.linalg.norm(vector[...,0],axis=-1)
+            loss += ((amp-np.clip(amp,.6,1.6))/.35)**2
+            best = (np.arange(n),np.argmin(loss,axis=1))
+            loc,v = ids[best],vector[best]
+            yhat = (F[loc]@v)[...,0]
+            w = weights[best]/sd**2
+            update = (yhat*y*w).sum(0)/(yhat**2*w).sum(0)
+            g *= np.clip(update,.68,1.45)
+            g /= g.mean()
+            # Fit alternate field proportion by weighted residual projection.
+            d = ((right[loc]-left[loc])@v)[...,0]*g
+            frac = np.clip(frac+((y-yhat*update)*d*w).sum()/(w*d*d).sum(),0,1)
+            mu = yhat*update
+            z = np.where(abs(y-mu)>3*scale[:,0],mu,y)
+        out = basis[loc,:,None]*v.transpose(0,2,1)
+        return model.vector_to_volume(th.from_numpy(out))
+PY

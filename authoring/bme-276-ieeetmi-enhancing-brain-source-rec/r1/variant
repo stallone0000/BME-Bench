@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")"/.. && pwd)
+id=${a##*/}
+src=$(dirname "$(dirname "$a")")/tasks/$id/tests
+dest=$a/r1/$1
+mkdir "$dest"
+cp "$src"/*.py "$src"/test.sh "$dest"
+ln "$src"/head*.npz "$dest" || cp "$src"/head*.npz "$dest"
+sed -i "s/^MASTER = .*/MASTER = $2/" "$dest/run_verifier.py"

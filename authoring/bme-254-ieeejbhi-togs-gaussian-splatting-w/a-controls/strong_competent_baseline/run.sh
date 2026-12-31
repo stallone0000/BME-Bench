@@ -7,27 +7,45 @@ cat > adjoint.cpp <<'SOURCE'
 #include <vector>
 
 // Unit-emissivity transmittance; store only supported conic samples.
-struct Tap {int i,j; double opacity, radius, dx,dy;};
+struct Tap {int i,j; float opacity, radius, dx,dy, scale,roll;};
 extern "C" double evaluate(int F,int H,int N,int B,int G,const double *geometry,
     const double *image,const int *branch,const double *alpha,const double *radius,
     const double *shift,const double *bias,const double *response,double delta,
     double *da,double *dr,double *ds,double *db,double *dc) {
     double value=0;
-    // Truncate only the two coarse optimization passes.
-    double support = delta > .052 ? 13. : 25.;
+    // Coarse-to-fine conic support, full tails in the final polish.
+    double support = delta > .0505 ? 10. : (delta==.032 ? 14. : 25.);
     int M=H*H;
     // Retain conic Jacobians across detector history for the reverse sweep.
     static thread_local std::vector<std::vector<Tap>> jac;
     jac.resize(F);
-    std::vector<double> T(F*M,1.), pred((F+1)*M), err(F*M), blur(F*M);
+    static thread_local std::vector<double> T, pred, err, blur;
+    T.assign(F*M,1.);
+    pred.resize((F+1)*M);
+    std::fill_n(pred.begin(), M, 0.);
+    err.resize(F*M);
+    blur.resize(F*M);
     for(int f=0;f<F;++f) {
         double *trans = T.data()+f*M;
         auto &cache = jac[f];
         cache.clear();
+        double center=(H-1)*.5;
+        double m=1+shift[4*f+2]/12, n=shift[4*f+3]/12;
+        double invm=1/(12*(m*m+n*n));
+        double cx=center+shift[4*f],cy=center+shift[4*f+1];
         for(int i=0;i<N;++i,geometry+=8) {
-            double r=radius[branch[i]], x=geometry[0]+shift[2*f], y=geometry[1]+shift[2*f+1];
-            double a=geometry[2]+r*r*geometry[5], b=geometry[3]+r*r*geometry[6],
-                   c=geometry[4]+r*r*geometry[7], id=1/(a*c-b*b);
+            double r=radius[branch[i]], u0=geometry[0]-center,v0=geometry[1]-center;
+            double x=cx+m*u0-n*v0, y=cy+n*u0+m*v0;
+            auto push=[&](double A,double B,double C,double &a,double &b,double &c) {
+                a=m*m*A-2*m*n*B+n*n*C;
+                b=m*n*(A-C)+(m*m-n*n)*B;
+                c=n*n*A+2*m*n*B+m*m*C;
+            };
+            double a,b,c,ar,br,cr;
+            push(geometry[2]-.3,geometry[3],geometry[4]-.3,a,b,c);
+            push(geometry[5],geometry[6],geometry[7],ar,br,cr);
+            a+=.3+r*r*ar; b+=r*r*br; c+=.3+r*r*cr;
+            double id=1/(a*c-b*b);
             double sx=sqrt(support*a), sy=sqrt(support*c);
             for(int v=std::max(0,int(ceil(y-sy)));v<=std::min(H-1,int(floor(y+sy)));++v)
             for(int u=std::max(0,int(ceil(x-sx)));u<=std::min(H-1,int(floor(x+sx)));++u) {
@@ -37,21 +55,30 @@ extern "C" double evaluate(int F,int H,int N,int B,int G,const double *geometry,
                 double w=exp(-.5*q),s=w*alpha[i];
                 int j=v*H+u;
                 trans[j]*=1-s;
-                double dw=r*(gx*gx*geometry[5]+2*gx*gy*geometry[6]+gy*gy*geometry[7]);
-                cache.push_back({i,j,w/(1-s),s*dw/(1-s),s*gx/(1-s),s*gy/(1-s)});
+                double dw=r*(gx*gx*ar+2*gx*gy*br+gy*gy*cr);
+                double inv=1/(1-s), ratio=s*inv;
+                // dM M^-1 acts on center and covariance, except for the
+                // fixed detector variance. Project onto dilation and spin.
+                double dil=gx*(u-cx)+gy*(v-cy)-.3*(gx*gx+gy*gy);
+                double spin=gy*(u-cx)-gx*(v-cy);
+                cache.push_back({i,j,float(w*inv),float(ratio*dw),float(ratio*gx),float(ratio*gy),
+                    float(ratio*invm*(m*dil-n*spin)),float(ratio*invm*(n*dil+m*spin))});
             }
         }
-        const double lag=response[2*f], trail=response[2*f+1];
-        for(int j=0;j<M;++j) {
+        for(int v=0;v<H;++v) for(int u=0;u<H;++u) {
+            int j=v*H+u;
+            int bank=v%2, idx=4*f+2*bank, dir=bank ? -1 : 1;
+            int room=bank ? H-1-u : u;
+            const double lag=response[idx],trail=response[idx+1];
             int z=f*M+j;
             double spill=0.;
-            if(j%H>=1) spill+=.45*(1-trans[j-1]);
-            if(j%H>=2) spill+=.33*(1-trans[j-2]);
-            if(j%H>=3) spill+=.22*(1-trans[j-3]);
+            if(room>=1) spill+=.45*(1-trans[j-1*dir]);
+            if(room>=2) spill+=.33*(1-trans[j-2*dir]);
+            if(room>=3) spill+=.22*(1-trans[j-3*dir]);
             blur[z]=spill-(1-trans[j]);
             double mixed=1-trans[j]+trail*blur[z];
             pred[z+M]=mixed+lag*(pred[z]-mixed);
-            double x=(j%H)*(G-1.)/(H-1),y=(j/H)*(G-1.)/(H-1);
+            double x=u*(G-1.)/(H-1),y=v*(G-1.)/(H-1);
             int a=std::min(G-2,int(x)),b=std::min(G-2,int(y)),k=b*G+a;
             x-=a;y-=b;
             double bg=(1-y)*((1-x)*bias[k]+x*bias[k+1])+y*((1-x)*bias[k+G]+x*bias[k+G+1]);
@@ -64,28 +91,33 @@ extern "C" double evaluate(int F,int H,int N,int B,int G,const double *geometry,
         }
         alpha+=N; bias+=G*G; db+=G*G; image+=M;
     }
-    std::vector<double> dI(M);
+    static thread_local std::vector<double> dI;
+    dI.resize(M);
     for(int f=F-1;f>=0;--f) {
-        const double lag=response[2*f], trail=response[2*f+1];
         double *trans=T.data()+f*M;
         std::fill(dI.begin(),dI.end(),0.);
-        for(int j=0;j<M;++j) {
+        for(int v=0;v<H;++v) for(int u=0;u<H;++u) {
+            int j=v*H+u;
+            int bank=v%2, idx=4*f+2*bank, dir=bank ? -1 : 1;
+            int room=bank ? H-1-u : u;
+            const double lag=response[idx],trail=response[idx+1];
             int z=f*M+j;
             double mixed=1-trans[j]+trail*blur[z];
-            dc[2*f]+=err[z]*(pred[z]-mixed);
+            dc[idx]+=err[z]*(pred[z]-mixed);
             if(f>0) err[z-M]+=lag*err[z];
             double l=err[z]*(1-lag);
-            dc[2*f+1]+=l*blur[z];
+            dc[idx+1]+=l*blur[z];
             dI[j]+=l*(1-trail);
-            if(j%H>=1) dI[j-1]+=.45*l*trail;
-            if(j%H>=2) dI[j-2]+=.33*l*trail;
-            if(j%H>=3) dI[j-3]+=.22*l*trail;
+            if(room>=1) dI[j-1*dir]+=.45*l*trail;
+            if(room>=2) dI[j-2*dir]+=.33*l*trail;
+            if(room>=3) dI[j-3*dir]+=.22*l*trail;
         }
         for(auto &p:jac[f]) {
             double l=trans[p.j]*dI[p.j];
             da[f*N+p.i]+=l*p.opacity;
             dr[branch[p.i]]+=l*p.radius;
-            ds[2*f]+=l*p.dx; ds[2*f+1]+=l*p.dy;
+            ds[4*f]+=l*p.dx; ds[4*f+1]+=l*p.dy;
+            ds[4*f+2]+=l*p.scale; ds[4*f+3]+=l*p.roll;
         }
 
     }
@@ -102,7 +134,7 @@ cat >> gaussian_renderer/__init__.py <<'SOURCE'
     if not hasattr(prepare,"kernel"):
         with tempfile.TemporaryDirectory() as tmp:
             lib = tmp + '/kernel.so'
-            subprocess.run(['g++','-shared','-fPIC','-O3','-fno-math-errno',str(src),'-o',lib],check=True)
+            subprocess.run(['g++','-shared','-fPIC','-O3','-ffast-math',str(src),'-o',lib],check=True)
             prepare.kernel = ct.CDLL(lib).evaluate
     prepare.kernel.restype = ct.c_double
     def pack(c):
@@ -127,18 +159,21 @@ cat >> scene/gaussian_model.py <<'SOURCE'
         F,H,_ = image.shape
         G = 11
         # Column scaling compensates for the very different support of each variable.
-        C = F
-        size = [N*K,B,2*F,F*G*G,2*C]
-        scale = np.repeat([1.,.93,.72,.45,.42/np.sqrt(F/C)],size)
-        # Low-contrast exposures give much less translation curvature.
+        size = [N*K,B,4*F,F*G*G,2*F]
+        scale = np.repeat([1.,.93,.72,.45,.42],size)
         peak = np.quantile(image,.985,axis=(1,2))
-        scale[N*K+B:N*K+B+2*F] = np.repeat(np.clip(.30/np.maximum(peak,.06),.58,3.7),2)
+        scale[N*K+B:N*K+B+4*F] = np.repeat(np.clip(.30/np.maximum(peak,.06),.58,3.7),4)
         init = np.repeat([.09,1.,0.,0.,.22],size) / scale
-        lo = np.repeat([0.,.6,-2.,-.24,.02],size)/scale
-        hi = np.repeat([.8,1.4,2.,.24,.46],size)/scale
+        upper = np.repeat([.8,1.4,2.,.24,.46],size)
+        upper[N*K+B:N*K+B+4*F] = np.tile([2.,2.,.90,1.44],F)
+        lower = -upper.copy()
+        lower[:N*K]=0.
+        lower[N*K:N*K+B]=.6
+        lower[-2*F:]=.02
+        lo,hi=lower/scale,upper/scale
         def unpack(x):
             p,r,s,b,c = np.split(x*scale,np.cumsum(size)[:-1])
-            return p.reshape(N,K),r,s.reshape(F,2),b.reshape(F,G,G),c.reshape(C,2)
+            return p.reshape(N,K),r,s.reshape(F,4),b.reshape(F,G,G),c.reshape(F,2)
 
         def ptr(x):
             assert x.flags.c_contiguous
@@ -188,9 +223,7 @@ cat >> scene/gaussian_model.py <<'SOURCE'
         target = None
         def loss(x,delta):
             p,r,s,b,c = unpack(x)
-            resp = np.repeat(c,F//C,axis=0)
-            # Drift in persistence, one shared line spread function per panel.
-            resp[:,1] = np.mean(c[:,1])
+            resp = np.tile(c,(1,2))
             dc = np.zeros_like(resp)
             alpha = np.ascontiguousarray(weights @ p.T + self.get_opacity.T)
             da,dr,ds,db = [np.zeros_like(z) for z in (alpha,r,s,b)]
@@ -201,8 +234,7 @@ cat >> scene/gaussian_model.py <<'SOURCE'
             def regularize(h,grad,lam):
                 grad += lam*h
                 return .5*lam*np.sum(h*h)
-            dc = dc.reshape(C,-1,2).sum(axis=1)
-            dc[:,1] = dc[:,1].mean()
+            dc = dc[:,:2]+dc[:,2:]
             val += regularize(c-.225,dc,.055)
             # Robust variation prior admits changes in either readout channel.
             h = np.diff(c,axis=0)
@@ -221,6 +253,12 @@ cat >> scene/gaussian_model.py <<'SOURCE'
                 return .5*lam*np.sum(d*d)
             val += diff(b.transpose(1,0,2),db.transpose(1,0,2),.65)
             val += diff(b.transpose(2,0,1),db.transpose(2,0,1),.65)
+            # Flex is usually smooth, while a slip can change both terms.
+            h = np.diff(s[:,2:],axis=0)
+            root = np.hypot(h,.12)
+            val += .028*root.sum()
+            ds[1:,2:] += .028*h/root
+            ds[:-1,2:] -= .028*h/root
             val += diff(p.T,dp.T,.013)
             # Stabilize the spatial inverse without forcing the bolus to
             # arrive simultaneously along the segment.
@@ -237,11 +275,11 @@ cat >> scene/gaussian_model.py <<'SOURCE'
                 val += regularize(p-target,dp,4.)
             return val, np.concatenate([z.ravel() for z in (dp,dr,ds,db,dc)])*scale
 
-        for delta,it in ((.15,20),(.051,40),(.032,27),(.024,24)):
+        for delta,it in ((.15,16),(.051,32),(.032,22),(.024,16)):
             if delta<.05:
                 target = passage(unpack(init)[0])
             init,_,_ = fmin_l_bfgs_b(loss,init,args=(delta,),bounds=list(zip(lo,hi)),
                                       maxiter=it,factr=1e5,m=8)
         p,r,s,_,_ = unpack(init)
-        return p,r,np.clip(s,-2.,2.)
+        return p,r,np.clip(s[:,:2],-2.,2.)
 SOURCE

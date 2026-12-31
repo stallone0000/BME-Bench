@@ -1,0 +1,8 @@
+source paths
+python3 - "$e" "$v" <<'PY'
+import sys,hashlib,pathlib,re
+e,v=map(pathlib.Path,sys.argv[1:])
+prefix={p:hashlib.sha256((e/(p+'.py')).read_bytes().split(b'# === extension ===')[0]).hexdigest() for p in ['encoder','alignment']}
+f=v/'verify.py'
+f.write_text(re.sub('FROZEN = .*','FROZEN = '+repr(prefix),f.read_text()))
+PY

@@ -13,7 +13,9 @@ for p in files:
     if rel=='task.toml': assert tomllib.loads(s)['environment']['gpus']==0
     if rel.startswith('environment/') or rel in ['instruction.md','task.toml']:
         public.append(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+rel)
-(a/'PUBLIC-HANDOFF.md').write_text('''# Public manifest
+(a/'PUBLIC-HANDOFF.md').write_text('''# Public handoff for Round 2
+
+The contract describes a 192-study CPU reconstruction suite with six errors, four local ceilings and a separate pooled ceiling for each error. The projection API returns nominal geometry. Acquisition includes residual roll and magnification, then a two-bank detector with opposite readout directions and independent response changes. The required result remains (P, R, D). Every successful submission must complete the full suite. The contract gives the nonnegative error bound for early rejection.
 
 SHA-256 from the task root. The complete task tree passed a text, filename and symlink audit for paper identity, venue, authors, repository links, commit identifiers, local infrastructure, accounts and mirrors. The public surface contains no target provenance or host identity. The original third-party research license and required Inria attribution remain. No archives or binary payloads. The development image uses CPU only. Only the blank smoke fixture is public.
 

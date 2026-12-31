@@ -7,7 +7,7 @@ class Readout:
         self.W = np.linalg.solve(X.T@X+100*np.eye(X.shape[1]), X.T@Y)
         self.history = None
 
-    def step(self, restored, embedding):
+    def step(self, restored):
         z = restored @ self.proj
         if self.history is None:
             self.history = np.repeat(z[:,None], 11, 1)

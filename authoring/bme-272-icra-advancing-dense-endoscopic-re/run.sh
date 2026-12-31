@@ -15,6 +15,7 @@ docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_N
 case "$1" in
   oracle) bash /solution/solve.sh ;;
   smoke) python3 smoke.py; exit ;;
+  geometry) PYTHONPATH=/workspace:/grader python3 /controls/check_geometry.py "$2"; exit ;;
   diagnostic) bash /solution/solve.sh; PYTHONPATH=/workspace:/grader python3 /controls/diagnostic.py; exit ;;
   regression) bash /solution/solve.sh; python3 smoke.py; PYTHONPATH=/workspace python3 /controls/regression.py; exit ;;
   *) bash "/controls/$1.sh" ;;

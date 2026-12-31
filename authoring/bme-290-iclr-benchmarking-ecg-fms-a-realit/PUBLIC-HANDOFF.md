@@ -1,0 +1,21 @@
+# Day-one public handoff
+
+The release anonymity scan and a separate check of file contents across the full task found no provenance or identity leaks. The task contains no archives, symlinks, user paths, mirror references or remote resources. The model parameters are plain numeric JSON keyed by tensor names. Only one smoke record is present. Source attribution and evaluation evidence stay in authoring.
+
+## SHA-256 relative to task root
+
+```text
+e4bed6a58f5814fcf16c10d4ff87b64abfe5382e54f69249c665618c34fbf2cb  environment/CONTRACT.md
+70bea99ec0ea60720ed8013f07b0eede842c13f89c1df497c3dbcfb87005f866  environment/Dockerfile
+238420efc68b181a822f36aa7e4966a183d09638db096f3f36cd8ec72c899e07  environment/clinical_ts/data/time_series_dataset.py
+5ec138bae81dcae41434fa3991d2e67a18d28e40b482c643958d0df78fe665e3  environment/clinical_ts/data/time_series_dataset_transforms.py
+98b3b98e3c17c94a73530be46d1a391ff78ccd22b7377e2eb71f32ff5ff9b4a0  environment/clinical_ts/models/s42.py
+5f5b42bc0131e8ac276bf5f6935d3ab48eb367f98a064922957decd250cf3e72  environment/clinical_ts/models/s4_model.py
+bcb243dc1e082cd453f02e769321901b495947eaae92beb465b58d5bfac71520  environment/clinical_ts/utils/heads.py
+5fdd3f9d401d7076bd6342a29505c2d592d5b94b28b22b0ca0c999fd04050d05  environment/parameters.json
+7ac95d5596502211cfd79354b84ae07b01bf0acb55607687ff8fbfb6f3dfa777  environment/pipeline.py
+30bc7b4cee0faeb32787ab219b6dface649473dec423df6760b49ff6658fee7d  environment/probe.py
+cd10b187a1ab5d22e1e4a69d7f0cc6c5780a631d45a22abb47c3bfbfa6e1d66c  environment/smoke.py
+d6eed579045dacb40aef36dd48a28bf2669116a42f0a41d349e6d57768648aa2  instruction.md
+7ba07569c9e88bc839a4af2f1e4ec5ddbd65d8b68b8de87f6b223d91dea13e8e  task.toml
+```

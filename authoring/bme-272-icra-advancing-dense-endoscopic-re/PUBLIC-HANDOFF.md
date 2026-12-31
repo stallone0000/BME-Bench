@@ -1,11 +1,11 @@
 # Public freeze
 
-SHA-256 paths are relative to the task directory. All public files were inspected as UTF-8. The automated full-tree scan and manual review found no source title, author, venue, source links, identifiers, personal or host identifiers, private paths, mirrors or embedded archives. The build context contains only the CPU workspace and one interface smoke. Fixed operators match the verifier copies. Private attribution, controls and run logs stay outside this handoff.
+SHA-256 paths are relative to the task directory. All public files were inspected as UTF-8. The public files contain no source title, author, venue, source links, identifiers, personal or host identifiers, private paths, mirrors or embedded archives. The build context contains only the CPU workspace and one interface smoke. Fixed operators match the verifier copies. The private verifier retains the assigned task ID in its results schema. Private attribution, controls and run logs stay outside this handoff.
 
 ```text
 4bc9c14511c310680eafa621322f9037aaf239c1e208db650ff9ffbfeb67e6d4  instruction.md
 dce9a65f796a3136de66a5f5b167bd2312d34f6d031fc09986bd08e11d2dbfc6  task.toml
-faf44d6a2121a8baffd9c5abe17f3d66599e8ac6850f5592f6fb4a4e544e335f  environment/CONTRACT.md
+3a7c7047bec6aad42d08a848ebcdc3b01e0b2c269df280e121d401d23d58b4cf  environment/CONTRACT.md
 6a33d247d1d41585931f992f1c41dc69d53bfbc8ad74ecbb63f2c6706d878c36  environment/Dockerfile
 d7adf0ce9a685a09b5c0750dd8f56318d7b018521575855e3c4a686befc17a25  environment/engine.py
 afbcb0ad72720a39baab87d936ecf1b856d18fae53d5d46f4544247e16abb954  environment/geometry.py

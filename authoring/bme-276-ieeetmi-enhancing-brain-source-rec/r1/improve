@@ -1,0 +1,60 @@
+from pathlib import Path
+p=Path('v1').read_text()
+start=p.index('        def mode')
+end=p.index('        z = contrast',start)
+p=p[:start]+'''        # Find the exterior pickup mode in contrasts where neural fields are
+        # weak, then estimate the full loading by cross-covariance.
+        m = y.shape[1]
+        center = np.eye(m)-1/m
+        topo = center@(left+.5*delta)
+        topo /= np.linalg.norm(topo,axis=1,keepdims=True).clip(1.e-9)
+        basis = topo.transpose(1,0,2).reshape(m,-1)
+        cov = basis@basis.T
+        high = np.linalg.inv(cov/cov.diagonal().mean()+np.eye(m)*.18)
+        def mode(z):
+            score = z@high
+            weight = np.linalg.eigh(score.T@score)[1][:,-1]
+            c = z.T@(score@weight)
+            return c/np.maximum(c.std(),1.e-10)
+
+'''+p[end:]
+p=p.replace('((z@a)**2 - (z@b)**2)','((z@high@a)**2 - (z@high@b)**2)')
+p=p.replace('range(9)','range(8)').replace('step == 8','step == 7').replace('80 if final else 28','72 if final else 24')
+start=p.index('            # Simultaneous')
+end=p.index('        # Each surviving')
+p=p[:start]+'''            # Profile out the local moments and both interference amplitudes.
+            # Project the gain, pickup and conductivity Jacobians onto the
+            # weighted residual space before pooling across trials.
+            rows = np.arange(batch)
+            best = (rows, logits.argmax(1))
+            J = A[best]
+            wt = w[best]/noise**2
+            pred = pred[best]
+            pickup = v[best][:,4,:]*unit/relative
+            base = pred-pickup*cable
+            field = (delta[ids[best]]@v[best][:,:3,:])[...,0]*scale
+            jac = np.concatenate((base[:,:,None]*np.eye(m),pickup[:,:,None]*np.eye(m),
+                                  field[:,:,None]),axis=2)
+            WJ = J*wt[:,:,None]
+            JJ = J.transpose(0,2,1)@WJ
+            JJ += np.eye(5)*1.e-6
+            projected = np.linalg.solve(JJ,WJ.transpose(0,2,1)@jac)
+            residual_jac = (jac-J@projected)*wt[:,:,None]
+            G = residual_jac.reshape(batch*m,-1).T
+            hess = G@jac.reshape(batch*m,-1)
+            grad = G@(sensor-pred).ravel()
+            # Fix the mean gain and both unidentifiable cable coordinates.
+            constraints = np.zeros((3,2*m+1))
+            constraints[0,:m] = gain
+            constraints[1,m:2*m] = 1
+            constraints[2,m:2*m] = cable
+            hess += 1.e4*constraints.T@constraints + np.eye(2*m+1)*.5
+            stepvec = np.linalg.solve(hess,grad)
+            gain *= 1+np.clip(stepvec[:m],-.32,.42)
+            gain /= gain.mean()
+            cable += stepvec[m:2*m]
+            cable -= cable.mean()*gain
+            cable /= np.maximum(cable.std(),1.e-8)
+            mix = np.clip(mix+stepvec[-1],0,1)
+'''+p[end:]
+print(p)

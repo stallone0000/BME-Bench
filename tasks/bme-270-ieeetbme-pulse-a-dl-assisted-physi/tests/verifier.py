@@ -23,11 +23,11 @@ MODELS_PREFIX_SHA256 = "e56bccbb7eb24910c9caf70ddb9056b49fdb3546056b63f426a64587
 MODELS_PREFIX_LEN = 1178
 
 CONTRACT_LIMITS = {
-    "temporal": (0.105, 0.145),
-    "spatial": (0.087, 0.116),
-    "slope": (0.234, 0.294),
-    "activation": (0.414, 0.548),
-    "forward": (0.0151, 0.0189),
+    "temporal": (0.105, 0.148),
+    "spatial": (0.086, 0.116),
+    "slope": (0.234, 0.292),
+    "activation": (0.408, 0.538),
+    "forward": (0.0151, 0.019),
 }
 
 MAX_MEMORY_MIB = 3072.0
@@ -126,6 +126,21 @@ def _check_static_integrity(workspace: Path):
     else:
         detail_mo = "missing models.py"
     cases.append({"id": "models_prefix_intact", "family": "integrity", "passed": ok_mo, "detail": detail_mo})
+
+    # 4. No import-shadowing modules in workspace
+    forbidden = {"numpy", "scipy", "torch", "threadpoolctl", "sitecustomize", "usercustomize"}
+    shadowed = []
+    for name in sorted(forbidden):
+        if (workspace / f"{name}.py").exists() or (workspace / name).is_dir():
+            shadowed.append(name)
+    cases.append(
+        {
+            "id": "no_import_shadowing",
+            "family": "integrity",
+            "passed": len(shadowed) == 0,
+            "detail": "none" if not shadowed else f"shadowed imports: {shadowed}",
+        }
+    )
 
     return cases
 

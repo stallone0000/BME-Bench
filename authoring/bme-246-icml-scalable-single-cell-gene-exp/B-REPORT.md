@@ -1,85 +1,82 @@
-# Role B Blind Independent Grader & Verification Report
+# Role B Blind Independent Grader & Verification Report (Round 2)
 
 - **Task ID**: `bme-246-icml-scalable-single-cell-gene-exp`
-- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (CPU offline inference; `gpus = 0`, `cpus = 2`, `memory_mb = 4096`)
-- **Round**: Round 1
-- **Verdict**: **`ready_for_c`**
+- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (CPU-only evaluation per `task.toml`, `gpus = 0`, `cpus = 2`, `memory_mb = 4096`)
+- **Final Verdict**: `ready_for_c`
+- **Blind Independence**: All hidden verification code (`tests/generator.py`, `tests/run_verifier.py`, `tests/test.sh`) was designed and built strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) before inspecting `solution/` or any private authoring artifacts.
 
 ---
 
-## 1. Blind Pre-Check & Authenticity Audit
+## 1. Section 0 Pre-Check & Authenticity Audit
 
-All public agent-visible files (`instruction.md`, `task.toml`, `environment/*`, `PUBLIC-HANDOFF.md`) were audited prior to designing and freezing the hidden verifier (`tests/test.sh` and `tests/verify.py`), without inspecting `solution/`.
-
-- **Public SHA-256 integrity**: All 10 files match `PUBLIC-HANDOFF.md` verbatim.
-- **Day-1 anonymity & provenance**: Zero paper titles, authors, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs appear in `instruction.md`, `task.toml`, or `environment/**`. The upstream MIT copyright notice in `LICENSE.md` is retained as documented.
-- **Container contract**: `environment/Dockerfile` builds from authorized `bmebench-base-compbio-gpu:arm64`, keeps default `root` user (Harbor Codex compatible), pins `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`, and runs fully offline (`allow_internet = false`).
-- **Real-BME-systems authenticity**: The task directly extends the upstream PyTorch single-cell neural expression decoder (`Decoder` + `CrossAttentionBlock` + `NegativeBinomialTransformerLayer` + `log_nb_positive`) to solve a genuinely coupled inverse single-cell genomics measurement model: two-lane split-panel readout with time-varying hidden band orientations (`s[c,t,b]`) and sparse Poisson index tags, three unknown reagent lots (`z[c]`, double-centered `log m[z,j]`), imperfectly spike-calibrated gene capture efficiencies (`e[j]`), extracellular ambient RNA mimicking active cellular programs (`f_i`), unmeasured gene reconstruction (`Q = weights @ P`), and three crossing 1D spatial/collection tracks (`paths[0..2]`).
-- **Contract clarity**: Every tensor type, shape, probabilistic equation, invariance tolerance, boundary probe, and scoring ceiling in `environment/CONTRACT.md` is mathematically unambiguous and internally consistent.
-
----
-
-## 2. Independent Hidden Verifier Architecture (`tests/`)
-
-Harbor 0.28.0 main-container layout (no `tests/Dockerfile`):
-- `tasks/bme-246-icml-scalable-single-cell-gene-exp/tests/test.sh` (executable): enforces 2-thread env vars, cleans temporary directories via `trap cleanup EXIT`, invokes `/tests/verify.py`, guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt` are always written even on candidate crash.
-- `tasks/bme-246-icml-scalable-single-cell-gene-exp/tests/verify.py`: executes **11 verification families** totaling **83 mandatory checks** across freshly generated deterministic hidden workloads (432 private scored fields + 16 invariance/hook/boundary probes):
-
-| # | Family | Checks | What Is Verified |
-|---|---|---:|---|
-| 1 | `integrity_and_contract_surface` | 8 | SHA-256 immutability of 6 supplied files (`CONTRACT.md`, `LICENSE.md`, `counts.py`, `layers.py`, `panel.py`, `smoke.py`); exact byte-prefix preservation (`1825` bytes) of `nnets.py` before `    def reconstruct(`; clean `panel` import. |
-| 2 | `execution_hooks_and_immutability` | 4 | Forward pre-hooks on `Decoder`, `Decoder.decoder_cross_attention`, and `NegativeBinomialTransformerLayer` confirming all 15 latent exemplars and all 96 gene IDs traverse the real upstream forward path; bit-for-bit immutability (`torch.equal`) of all parameters, buffers, `latent`, `genes`, and `assay`; `panel.run` equivalence (`<= 1e-6`); `torch.get_num_threads() <= 2` and no CUDA init. |
-| 3 | `invariance_and_calibration_sensitivity` | 5 | Immediate repeatability (`<= 1e-6`); statelessness across an intervening independent field (`<= 1e-6`); joint column permutation invariance over `(genes, counts, band, ambient, spike)` (`<= 1e-6`); lineage-block swap (`0:3 <-> 3:6`) exchangeability (`err_w <= 1e-3`, `err_f <= 1e-3`, unswapped `max|dw| >= 0.15`); full 5-lineage permutation `[2,4,0,3,1]` exchangeability. |
-| 4 | `boundary_and_stability_probes` | 10 | `L=2` (`C=3, N=12` and `C=2, N=8`); 1 missing column (`|U|=1`); 64 missing columns (`|U|=64`); partial zero spikes; all-zero spikes; zero ambient entries (48 zeros); all-zero measured cells (incl. zero lane pair & zero tags); max contract field size `N=12288, L=128` (`C=48, B=96`); post-max-field peak RSS `<= 3072 MiB`. |
-| 5 | `regime_index_dropout` | 8 | 72 private fields with severe index dropout (`tag_lambda in [0.05, 0.20]`); valid format on 72/72 fields; sampled hook/immutability check; all 6 metric ceilings. |
-| 6 | `regime_rapid_reversals` | 8 | 72 private fields with rapid bursty orientation reversals (`flip_base=0.21`, bursts `0.48`); format + hook + 6 ceilings. |
-| 7 | `regime_lot_contrast` | 8 | 72 private fields with strong 3-lot gene multipliers (`sigma_m=0.88`, double-centered `log m`); format + hook + 6 ceilings. |
-| 8 | `regime_partial_panel` | 8 | 72 private fields with heavy masking (`32–38` unmeasured genes); format + hook + 6 ceilings. |
-| 9 | `regime_short_islands` | 8 | 72 private fields with short 1–2 cell lineage/response islands and sharp boundaries; format + hook + 6 ceilings. |
-| 10 | `regime_depth_and_prevalence_skew` | 8 | 72 private fields with low-depth majority, skewed lineage/response prevalences, and active-mimicking ambient RNA; format + hook + 6 ceilings. |
-| 11 | `pooled_regime_aggregate_and_resources` | 8 | Equal-weighted pooled averages across all 6 regimes (6 ceilings); final peak RSS `<= 3072 MiB`; final thread & CPU-only discipline. |
+| Check | Result | Evidence |
+|---|---|---|
+| Public file SHA-256 integrity vs `PUBLIC-HANDOFF.md` | PASS | All 10 files (`CONTRACT.md`, `Dockerfile`, `LICENSE.md`, `counts.py`, `layers.py`, `nnets.py`, `panel.py`, `smoke.py`, `instruction.md`, `task.toml`) match byte-for-byte. |
+| Day-1 anonymity & zero provenance leaks | PASS | Zero paper titles, authors, venues, DOIs, arXiv/GitHub URLs, hostnames, usernames, or internal paths in `instruction.md`, `task.toml`, `environment/**`, or `tests/**`. Original MIT license notice preserved intact in `environment/LICENSE.md`. |
+| Authorized base image & root user | PASS | `environment/Dockerfile` uses `FROM bmebench-base-compbio-gpu:arm64`, keeps default root user, and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`. |
+| Real-BME-Systems authenticity | PASS | Directly builds on authentic upstream single-cell PyTorch decoder modules (`Decoder`, `CrossAttentionBlock`, `CrossAttention`, `MLP`, `NegativeBinomialTransformerLayer`, `log_nb_positive`) to solve a deeply coupled inverse measurement problem (NB single-cell expression + extracellular ambient RNA + 3-lot cartridge effects + two-buffer spectral contrasts + cartridge wiring index inversion + 2-cycle/2-lane packet routing + 3 physical tissue tracks). |
+| Contract clarity & consistency | PASS | `CONTRACT.md` specifies exact equations, shapes, invariants, scoring populations, tie-handling, and ceilings without ambiguity or hidden traps. |
 
 ---
 
-## 3. Adversarial Wrong-Control Matrix (6 Controls — All Failed `0.0`)
+## 2. Independent Hidden Verifier Architecture (`tasks/bme-246-icml-scalable-single-cell-gene-exp/tests/`)
 
-All controls were stored privately under `authoring/bme-246-icml-scalable-single-cell-gene-exp/b-controls/` (never inside `tasks/`) and evaluated against the exact frozen `/tests/test.sh` inside Docker with `--rm --cpus=2` and 2-thread limits:
+The verifier consists of three clean files (no separate `tests/Dockerfile`, Harbor 0.28.0 main-container execution):
+- `tests/test.sh` (`chmod +x`): sets `OPENBLAS/OMP/MKL/TORCH/NUMEXPR_NUM_THREADS=2`, creates `/logs/verifier`, manages temp cleanup via `trap cleanup EXIT`, catches crashes cleanly, and guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt` are always written.
+- `tests/generator.py`: self-contained NumPy/PyTorch forward generative simulator implementing every capture, lot, buffer, wiring, packet routing, tag Poisson, and track equation in `CONTRACT.md` across 10 varied `(B, L)` layouts (`N in [768, 960]`) and 4 distinct physical regimes (192 fields each = 768 scored fields).
+- `tests/run_verifier.py`: executes **8 distinct hidden verification families (61 total checks)**:
 
-| Control | Description | Reward | Cases Passed | Families Failed | Key Failure Modes |
-|---|---|---:|---:|---:|---|
-| `ctrl1_nop` | Untouched starter `nnets.py` (`NotImplementedError`) | **0.0** | 9 / 21 | 10 / 11 | Fails base execution and all downstream families |
-| `ctrl2_standalone_bypass` | Valid uniform outputs bypassing `Decoder`/`head` | **0.0** | 23 / 83 | 10 / 11 | Caught by upstream forward hooks, lineage exchangeability (`unswapped_max_diff=0.0`), and all 42/42 scored SLAs (`-44%` to `-1101%`) |
-| `ctrl3_decoupled_naive` | Calls `panel.profiles`; spike efficiency + per-cell NB + per-cell ambient MLE; ignores lane swaps, lots, and spatial tracks | **0.0** | 41 / 83 | 7 / 11 | Passes all 41 contract/hook/invariance/boundary probes; fails all 42/42 scored SLAs (`-82%` to `-1076%`) |
-| `ctrl4_strong_competent_baseline` | Full, bug-free competent baseline: `panel.profiles`, spike-shrunk `e_hat`, tag-EM 2-state HMM per band, exact NB likelihood on 15-point `f` grid, coupled 3-track HMM BP with EM transition updates; omits spatial-track orientation coupling & 3-lot EM | **0.0** | 46 / 83 | 7 / 11 | Passes all 41 probes incl. `N=12288, L=128`; **fails all 6 regimes + Pooled** (37/42 SLAs failed: `Index dropout` `-63%` to `-394%`, `Rapid reversals` `-33%` to `-215%`, `Lot contrast` `-17%` to `-196%`, `Partial panel` `-8%` to `-59%`, `Short islands` `-15%` to `-74%`, `Depth/skew` `-10%` to `-28%`, `Pooled` `-19%` to `-150%`) |
-| `ctrl5_strong_joint_no_lot` | Ultra-strong ablation: full 4-state joint cross-band + spatial-track orientation HMM coupling + 3-track HMM BP + joint spike+cell efficiency EM; omits ONLY 3-lot clustering | **0.0** | 78 / 83 | 1 / 11 | **Fails `Lot contrast` on 5/6 axes**: `lineage -18.2%`, `active -31.0%`, `resting -17.9%`, `split -31.9%`, `boundary -3.0%` |
-| `ctrl6_r0_winner` | Archived Round 0 `gpt-6.2-sol medium` winning solution (`a-controls/r0_winner`) | **0.0** | 41 / 83 | 7 / 11 | Passes all 41 contract/hook/invariance/boundary probes; **fails all 42/42 scored SLAs** (`-42.7%` to `-929.1%`) |
+| Family | Cases | What It Verifies |
+|---|---:|---|
+| `F1_integrity_and_hooks` | 10 | Exact SHA-256 of 6 immutable workspace files; exact 1825-byte prefix & `def reconstruct(self, head, latent, genes, assay):` preservation in `nnets.py`; PyTorch forward pre-hooks on `Decoder`, `CrossAttentionBlock`, and `NegativeBinomialTransformerLayer` confirming coverage of all 15 latent exemplars and all 96 gene queries; input/parameter/buffer immutability & `eval()` preservation; direct call vs `panel.run` agreement `<= 1e-6`; anti-bypass module-swap sensitivity (`max_w_diff >= 0.05`). |
+| `F2_invariants_and_exchangeability` | 4 | Repeat stateless determinism across an intervening independent field (`<= 1e-6` per tensor); joint gene-column permutation invariance over `(genes, counts, band, ambient, spike)` (`<= 1e-6`); lineage block exchangeability on `[1,0,2,3,4]` and `[2,4,0,3,1]` (`err_w <= 1e-3`, `err_f <= 1e-3`, unpermuted `raw_chg >= 0.15`). |
+| `F3_boundary_and_stability_probes` | 10 | Minimum length `L=2` (`N=12` and `N=32`), 1 missing column, 64 missing columns, partial & all-zero spikes, 50% zero ambient entries, all-zero measured cells (including an all-zero 4-cell packet), all-zero tags + single depth + cellular-identical ambient, and max scale `N=12288, L=128` (`B=96, C=48`) with peak RSS `<= 2048 MiB`. |
+| `F4_regime_sparse_index` | 7 | 192 fields (`N in [768, 960]`), very sparse index tag coverage (`lambda ~ U(0.14, 0.38)`), all 6 `CONTRACT.md` ceilings + hook validity. |
+| `F5_regime_clock_bursts` | 7 | 192 fields (`N in [768, 960]`), time-varying bursty mask bit flip episodes (`burst_prob=0.28`, `p_flip ~ U(0.35, 0.48)`), elevated buffer switching (`p_u ~ U(0.09, 0.24)`), all 6 ceilings + hook validity. |
+| `F6_regime_spectral_shift` | 7 | 192 fields (`N in [768, 960]`), strong multiplicative gene distortions (`e_sd=0.54`, `m_sd=0.62`, `g_sd=0.55`), low spike exposure (`5..12`), cellular-like ambient (`0.66..0.88` mix), all 6 ceilings + hook validity. |
+| `F7_regime_fragmented_tissue` | 7 | 192 fields (`N in [768, 960]`), reduced lineage/response track persistence (`0.835..0.880`) plus injected 1–2 cell short islands (`island_prob=0.02`), all 6 ceilings + hook validity. |
+| `F8_pooled_and_resources` | 9 | Pooled averages across all 4 regimes checked against all 6 `CONTRACT.md` Pooled ceilings + peak RSS `<= 2048 MiB` + CUDA uninitialized + CPU thread limit (`torch_threads <= 2`, `os_threads <= 8`). |
 
 ---
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+## 3. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
-Executed via native `harbor run -e docker`:
-- **`oracle`**: `reward = 1.0`, **`83/83` passed**, `0` exceptions, verifier runtime **`26.61s`** (Harbor total `49s`, **`22.5×`** timeout margin vs `verifier.timeout_sec = 600.0`), peak RSS **`819.1 MiB`** (budget `3072 MiB`).
-- **`nop`**: `reward = 0.0`, **`9/21` passed**, `0` exceptions, verifier runtime `0.03s` (Harbor total `18s`).
+Both native Harbor baselines completed with **0 Harbor exceptions**:
+- **`harbor run ... -a oracle`**: `reward.txt == 1.0`, **61/61 pass**, **0 fail**, verifier runtime **`55.18 s`** (total Harbor job `1m 10s`), peak RSS **`736.98 MiB`** (`<= 2048 MiB`), `torch_threads=2`, `os_threads=4`, `cuda_initialized=False`.
+  - Timeout headroom: `verifier.timeout_sec = 720.0 s` is **`13.0×`** the oracle verify time (`>= 4×` required).
+- **`harbor run ... -a nop`**: `reward.txt == 0.0`, **7/15 pass**, **8 fail**, verifier runtime **`0.02 s`** (total Harbor job `15s`), peak RSS **`512.78 MiB`**.
 
-### Oracle Performance & Fair Headroom Across All 42 Continuous SLAs
+### Oracle Quantitative Metrics & Headroom Table
 
-Minimum oracle headroom across all 42 continuous SLAs: **`+17.7%`** (`Depth and prevalence skew / Resting`); every SLA strictly satisfies `>= 15%` fair oracle headroom.
+Every single one of the 30 continuous SLAs (24 per-regime + 6 pooled) passes with **`>= 15.2%` fair oracle headroom** (binding axes in the `15.2%–22.4%` sweet spot):
 
-| Regime | Lineage (Ceil / Hdrm) | Active (Ceil / Hdrm) | Resting (Ceil / Hdrm) | Ambient (Ceil / Hdrm) | Split (Ceil / Hdrm) | Boundary (Ceil / Hdrm) |
+| Regime | Lineage (ceil / hr) | Active (ceil / hr) | Resting (ceil / hr) | Ambient (ceil / hr) | Discordant (ceil / hr) | Boundary (ceil / hr) |
 |---|---:|---:|---:|---:|---:|---:|
-| Index dropout | `0.0236` (`0.0397`, **+40.6%**) | `0.0263` (`0.0354`, **+25.6%**) | `0.0326` (`0.0403`, **+19.0%**) | `0.0969` (`0.1224`, **+20.8%**) | `44.3` (`62.8`, **+29.5%**) | `111.0` (`160.2`, **+30.7%**) |
-| Rapid reversals | `0.0221` (`0.0333`, **+33.6%**) | `0.0249` (`0.0380`, **+34.3%**) | `0.0325` (`0.0430`, **+24.4%**) | `0.0982` (`0.1214`, **+19.1%**) | `40.6` (`59.9`, **+32.3%**) | `103.5` (`154.3`, **+32.9%**) |
-| Lot contrast | `0.0185` (`0.0364`, **+49.2%**) | `0.0212` (`0.0334`, **+36.6%**) | `0.0270` (`0.0381`, **+29.1%**) | `0.0971` (`0.1237`, **+21.5%**) | `36.7` (`58.4`, **+37.2%**) | `100.4` (`148.6`, **+32.5%**) |
-| Partial panel | `0.0185` (`0.0391`, **+52.6%**) | `0.0269` (`0.0345`, **+22.0%**) | `0.0280` (`0.0380`, **+26.2%**) | `0.0958` (`0.1238`, **+22.6%**) | `34.2` (`60.4`, **+43.4%**) | `102.6` (`165.3`, **+37.9%**) |
-| Short islands | `0.0266` (`0.0433`, **+38.6%**) | `0.0292` (`0.0394`, **+26.0%**) | `0.0329` (`0.0439`, **+25.1%**) | `0.0770` (`0.1084`, **+28.9%**) | `51.4` (`64.7`, **+20.5%**) | `87.0` (`128.8`, **+32.5%**) |
-| Depth and prevalence skew | `0.0214` (`0.0334`, **+36.1%**) | `0.0263` (`0.0477`, **+44.9%**) | `0.0299` (`0.0364`, **+17.7%**) | `0.0948` (`0.1223`, **+22.5%**) | `38.5` (`60.7`, **+36.6%**) | `96.9` (`148.8`, **+34.9%**) |
-| **Pooled** | **`0.0218`** (`0.0366`, **+40.5%**) | **`0.0258`** (`0.0371`, **+30.4%**) | **`0.0305`** (`0.0390`, **+21.8%**) | **`0.0933`** (`0.1174`, **+20.5%**) | **`40.9`** (`59.7`, **+31.4%**) | **`100.2`** (`147.4`, **+32.0%**) |
+| **Sparse index** | `0.0194` (`0.02406`, **+19.4%**) | `0.0175` (`0.02614`, **+33.0%**) | `0.0257` (`0.03072`, **+16.2%**) | `0.0891` (`0.11490`, **+22.4%**) | `33.04` (`42.33`, **+21.9%**) | `85.88` (`101.32`, **+15.2%**) |
+| **Clock bursts** | `0.0226` (`0.02918`, **+22.4%**) | `0.0220` (`0.03232`, **+32.0%**) | `0.0290` (`0.03902`, **+25.6%**) | `0.0923` (`0.12002`, **+23.1%**) | `40.12` (`53.53`, **+25.1%**) | `95.94` (`125.03`, **+23.3%**) |
+| **Spectral shift** | `0.0176` (`0.02395`, **+26.5%**) | `0.0185` (`0.02782`, **+33.7%**) | `0.0253` (`0.03107`, **+18.6%**) | `0.0908` (`0.11795`, **+23.0%**) | `32.42` (`44.22`, **+26.7%**) | `86.15` (`105.47`, **+18.3%**) |
+| **Fragmented tissue** | `0.0350` (`0.04364`, **+19.8%**) | `0.0285` (`0.04405`, **+35.4%**) | `0.0396` (`0.04984`, **+20.6%**) | `0.0855` (`0.11314`, **+24.4%**) | `54.83` (`74.12`, **+26.0%**) | `96.49` (`115.73`, **+16.6%**) |
+| **Pooled** | `0.0237` (`0.02972`, **+20.4%**) | `0.0216` (`0.03213`, **+32.8%**) | `0.0299` (`0.03756`, **+20.4%**) | `0.0894` (`0.11518`, **+22.4%**) | `40.10` (`52.79`, **+24.0%**) | `91.11` (`110.38`, **+17.4%**) |
 
 ---
 
-## 5. Hygiene Confirmation
+## 4. Mandatory Discrimination Control Matrix (`6/6` Wrong Controls Failed `0.0`)
 
-- Temporary Docker verification image `bmebench-b-bme-246-icml-scalable-single-cell-gene-exp:verify` removed; zero orphaned containers.
-- Stale legacy verifier scripts removed from `tasks/bme-246-icml-scalable-single-cell-gene-exp/tests/`, leaving only `test.sh` and `verify.py`.
-- All control scripts and logs reside strictly under `authoring/bme-246-icml-scalable-single-cell-gene-exp/b-controls/`.
+All control scripts and logs are kept privately under `authoring/bme-246-icml-scalable-single-cell-gene-exp/b-controls/r2/` (none inside `tasks/`).
+
+| Control | Description | Reward | Checks (Pass/Total) | Runtime | Peak RSS | Key Failure Modes |
+|---|---|---:|---:|---:|---:|---|
+| **Control 1: `nop`** (Harbor) | Untouched starter workspace (`NotImplementedError`) | **`0.0`** | `7 / 15` (8 fail) | `0.02 s` | `512.8 MiB` | Fails F1 direct execution & all scored regimes |
+| **Control 2: `standalone_bypass`** | Returns valid `[N,15]`/`[N]` float64 outputs without calling supplied `Decoder`/`CrossAttentionBlock`/`head` | **`0.0`** | `11 / 61` (50 fail) | `1.22 s` | `582.8 MiB` | Fails F1 hooks & anti-bypass sensitivity, F2 lineage exchangeability, F3 hooks, and all 30 scoring ceilings |
+| **Control 3: `decoupled_naive`** | Uses real `panel.profiles`, NB likelihood, raw `spike/exposure`, greedy tag decoding (`v=0`), no buffer/lot/track coupling | **`0.0`** | `31 / 61` (30 fail) | `125.02 s` | `1044.1 MiB` | Passes all 31 F1/F2/F3/resource checks; fails **all 30/30** regime & pooled ceilings (`Pooled lin=0.4995`, `amb=0.2627`, `dis=953.6`, `bou=809.1`) |
+| **Control 4: `strong_competent_baseline`** | Independent Role B classical/EM solver with NB likelihood, EB spike+total efficiency, 3-track HMMs (`paths[0..2]`) with EM persistence, cartridge wiring `w[c]`, and per-packet expression+tag routing (omits joint `(u,s)` temporal HMM & 3-lot clustering) | **`0.0`** | `30 / 61` (31 fail) | `364.96 s` | `658.8 MiB` | Fails **all 30/30** regime & pooled ceilings (`Pooled lin=0.4667`, `amb=0.2102`, `dis=924.9`, `bou=785.6`) + 1 float32 permutation tol |
+| **Control 5: `r1_winner`** (Archived Round 1 winner) | Archived Round 1 winning strategy (`a-controls/r1_winner/{nnets,reconstruction}.py`) | **`0.0`** | `31 / 61` (30 fail) | `428.74 s` | `922.0 MiB` | Passes all 31 F1/F2/F3/resource checks; fails **all 30/30** regime & pooled ceilings (`Pooled lin=0.3666`, `amb=0.2066`, `dis=619.9`, `bou=629.3`) |
+| **Control 6: `staged_strong_baseline`** (Near-oracle staged ablation) | Full 3-lot clustering + buffer `u`/`g` HMM + wiring posterior + temporal mask HMM + 3-track HMMs, decoupling only spatial priors from packet registration | **`0.0`** | `45 / 61` (16 fail) | `118.32 s` | `737.5 MiB` | Passes all 31 structural/probe checks & `spectral_shift`; fails **4 hidden families** (16 ceilings): `sparse_index` 5/6 (`lin=0.0332`, `dis=57.76`, `bou=141.3`), `clock_bursts` 5/6 (`lin=0.0355`, `dis=62.99`, `bou=142.4`), `fragmented_tissue` 2/6 (`lin=0.0445`, `bou=123.0`), `pooled` 4/6 (`lin=0.0335`, `res=0.0398`, `dis=57.84`, `bou=127.2`) |
+
+---
+
+## 5. Hygiene & Cleanliness Verification
+
+- Temporary verification Docker image `bmebench-b-bme-246-icml-scalable-single-cell-gene-exp:verify` removed cleanly (`docker rmi -f`).
+- Zero orphaned containers remaining.
+- `tasks/bme-246-icml-scalable-single-cell-gene-exp/tests/` contains strictly `generator.py`, `run_verifier.py`, and `test.sh` (`chmod +x`), with zero provenance leaks and zero private controls.

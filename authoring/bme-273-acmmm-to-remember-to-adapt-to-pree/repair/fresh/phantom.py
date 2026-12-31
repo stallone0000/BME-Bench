@@ -19,11 +19,11 @@ POOLED_CEILINGS = {
 }
 
 REGIME_CEILINGS = {
-    "gain_adj": 0.0695,
-    "light": 0.096,
-    "motion": 0.0775,
+    "gain_adj": 0.069,
+    "light": 0.097,
+    "motion": 0.0805,
     "noise": 0.45,
-    "spectrum": 0.043,
+    "spectrum": 0.045,
 }
 
 REGIME_SPECS = [

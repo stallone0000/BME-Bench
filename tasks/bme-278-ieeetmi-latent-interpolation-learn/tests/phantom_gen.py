@@ -1,4 +1,4 @@
-"""Independent 12-regime cardiac short-axis cine phantom and k-space simulator."""
+"""Independent 16-regime cardiac short-axis cine phantom and k-space simulator."""
 import numpy as np
 from scipy.ndimage import gaussian_filter
 
@@ -369,15 +369,15 @@ REGIMES = [
 ]
 
 
-# Additional curved long-axis profiles. Vary the direction of the bow
-# independently of the in-plane cardiac motion and the linear tilt.
-for base, name, bow in [
-    (0, "R13_bowed_normal", 5.8),
-    (4, "R14_bowed_cyclic", 6.2),
-    (6, "R15_bowed_hypertrophy", 5.5),
-    (8, "R16_bowed_hyperdynamic", 6.0),
+# Additional curved long-axis profiles (bowed ventricular centerline).
+# Vary bow magnitude, direction, and cardiac dynamics independently.
+for base, name, bow, cxs in [
+    (0, "R13_bowed_normal", 5.6, 2.6),
+    (4, "R14_bowed_cyclic", 6.0, 3.0),
+    (6, "R15_bowed_hypertrophy", 5.4, 2.8),
+    (8, "R16_bowed_hyperdynamic", 5.9, 2.5),
 ]:
-    REGIMES.append(dict(REGIMES[base], name=name, bow=bow, cx_shift=3.0))
+    REGIMES.append(dict(REGIMES[base], name=name, bow=bow, cx_shift=cxs))
 
 
 def generate_phantom(cfg, seed):
@@ -447,6 +447,7 @@ def generate_phantom(cfg, seed):
         + cfg["bg_amp"] * 0.85 * np.exp(-((x - bg_cx2) ** 2 + (y - bg_cy2) ** 2) / (2.0 * 15.0 ** 2))
     )
 
+    bg = np.clip(I_bg + bg_blob, 0.01, 0.15)
     pv_sigma = cfg["pv_sigma"]
     vol = np.zeros((17, 8, 64, 64), dtype=np.float64)
 
@@ -471,14 +472,21 @@ def generate_phantom(cfg, seed):
             thick_fac = 1.0 + 0.38 * (ef_rad / 0.30) * contr
             w_local_base = wall_z * thick_fac
 
-            dx = x - cx
-            dy = y - cy
+            # Crop the expensive angular calculation to a box enclosing the
+            # largest possible rotated epicardial ellipse in this frame.
+            radius = (r_endo + w_local_base * (1.06 + abs(wall_asym))) * max(ellip, 1 / ellip)
+            rows = np.searchsorted(y[:, 0], [cy - radius, cy + radius])
+            cols = np.searchsorted(x[0], [cx - radius, cx + radius])
+            roi = np.s_[rows[0]:rows[1], cols[0]:cols[1]]
+            dx = x[0:1, roi[1]] - cx
+            dy = y[roi[0], 0:1] - cy
             th = rot0 + twist_z * zn + twist_t * contr
             ct, st = np.cos(th), np.sin(th)
             rx = ct * dx + st * dy
             ry = -st * dx + ct * dy
             r = np.hypot(rx / ellip, ry * ellip)
-            ang = np.arctan2(ry, rx)
+            inside = r <= r_endo + w_local_base * (1.06 + abs(wall_asym))
+            ang = np.arctan2(ry[inside], rx[inside])
 
             wall_theta = w_local_base * (
                 1.0
@@ -487,8 +495,8 @@ def generate_phantom(cfg, seed):
             )
             r_epi = r_endo + wall_theta
 
-            da1 = np.angle(np.exp(1j * (ang - pap_a1 - pap_drift * zn)))
-            da2 = np.angle(np.exp(1j * (ang - pap_a2 + pap_drift * zn)))
+            da1 = (ang - pap_a1 - pap_drift * zn + np.pi) % (2*np.pi) - np.pi
+            da2 = (ang - pap_a2 + pap_drift * zn + np.pi) % (2*np.pi) - np.pi
             pap = pap_amp * pap_env * (
                 np.exp(-(da1 ** 2) / 0.14) + 0.88 * np.exp(-(da2 ** 2) / 0.16)
             )
@@ -500,18 +508,18 @@ def generate_phantom(cfg, seed):
             rv_cy = cy + rv_dist * np.sin(rv_ang) + 0.75 * zn + 0.35 * contr
             rv_rx = (r_endo_z + wall_z) * rv_size * (0.86 + 0.16 * zn) * (1.0 - 0.20 * (ef_rad / 0.30) * contr)
             rv_ry = (r_endo_z + wall_z) * rv_size * (0.95 + 0.14 * zn) * (1.0 - 0.16 * (ef_rad / 0.30) * contr)
-            rv_r = np.hypot((x - rv_cx) / max(3.0, rv_rx), (y - rv_cy) / max(3.0, rv_ry))
-            rv_w = np.hypot((x - rv_cx) / max(4.5, rv_rx + 2.0), (y - rv_cy) / max(4.5, rv_ry + 2.0))
-
-            m_lv_b = (r < r_endo_eff).astype(np.float64)
-            m_lv_e = (r < r_epi).astype(np.float64)
-            m_lv_m = np.clip(m_lv_e - m_lv_b, 0.0, 1.0)
-            m_rv_b = ((rv_r < 1.0) & (r >= r_epi)).astype(np.float64)
-            m_rv_m = ((rv_w < 1.0) & (rv_r >= 1.0) & (r >= r_epi)).astype(np.float64)
-
-            bg = np.clip(I_bg + bg_blob, 0.01, 0.15)
-            occ = np.clip(m_lv_e + m_rv_b + m_rv_m, 0.0, 1.0)
-            img = bg * (1.0 - occ) + I_myo * (m_lv_m + 0.85 * m_rv_m) + I_lv * m_lv_b + I_rv * m_rv_b
+            # Two axis-aligned RV masks, then LV priority at intersections.
+            dx2 = (x[0:1] - rv_cx) ** 2
+            dy2 = (y[:, 0:1] - rv_cy) ** 2
+            rv_b = dx2 / max(3., rv_rx)**2 + dy2 / max(3., rv_ry)**2 < 1.
+            rv_e = dx2 / max(4.5, rv_rx+2)**2 + dy2 / max(4.5, rv_ry+2)**2 < 1.
+            img = bg.copy()
+            img[rv_e] = I_myo * 0.85
+            img[rv_b] = I_rv
+            img[roi][inside] = np.where(
+                r[inside] < r_endo_eff, I_lv,
+                np.where(r[inside] < r_epi, I_myo, img[roi][inside]),
+            )
             img = np.clip(img * shade_xy * shade_z, 0.0, 1.0)
 
             s64 = img.reshape(64, 4, 64, 4).mean(axis=(1, 3))
@@ -589,8 +597,9 @@ def simulate_acquisition(Q, cfg, seed):
 def generate_exam(regime_idx, exam_idx):
     """Return (regime_name, Q, k, shot, sigma) deterministically."""
     cfg = REGIMES[regime_idx]
-    seed_anat = 278000 + regime_idx * 100 + exam_idx * 10 + 1
-    seed_acq = 278000 + regime_idx * 100 + exam_idx * 10 + 2
+    # Fresh blind Role-B seeds independent of any authoring seeds
+    seed_anat = 519400 + regime_idx * 137 + exam_idx * 29 + 1
+    seed_acq = 519400 + regime_idx * 137 + exam_idx * 29 + 2
     Q = generate_phantom(cfg, seed_anat)
     k, shot, sigma = simulate_acquisition(Q, cfg, seed_acq)
     return cfg["name"], Q, k, shot, sigma

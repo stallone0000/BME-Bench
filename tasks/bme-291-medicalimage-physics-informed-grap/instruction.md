@@ -1,0 +1,5 @@
+Recover a peak-systolic 3D blood velocity field from two incomplete phase-contrast acquisitions of the same carotid segment. One acquisition wraps in scanner coordinates. The other has less coverage and more noise. Phase offsets, corrupted vectors and near-wall signal loss can obscure secondary flow even when the net throughput looks right.
+
+Work inside the supplied CPU reconstruction code in `/workspace`. Complete the implementation sections in `main.py` and `transforms/fem.py`. The existing pipeline applies your background correction and computes flow diagnostics on the submitted field. Keep the fixed code intact. The grader imports this pipeline directly.
+
+Read `/workspace/CONTRACT.md` for geometry, acquisition conventions, physical constraints and numerical limits. Run `python3 -B smoke.py` to check the interface. The smoke case has no accuracy test. Your code must work offline and deterministically across unseen vessels, without patient data, external weights or additional services.

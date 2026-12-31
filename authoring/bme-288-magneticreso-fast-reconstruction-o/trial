@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+./run "$1; mkdir /tmp/g; cp /tests/*.py /tmp/g; sed -i 's/^REPS = .*/REPS = $2/;s/^BASE = .*/BASE = $3/' /tmp/g/grade.py; python3 -IB /tmp/g/grade.py || true; cat /sys/fs/cgroup/memory.peak"

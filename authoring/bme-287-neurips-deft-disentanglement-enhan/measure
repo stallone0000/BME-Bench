@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p results/repair
+for label in "$@"; do
+    out=results/repair/$label
+    ./run bash /devtools/check "${label%_blind}" "${label##*_}" >"$out.json" 2>"$out.log"
+    tail -3 "$out.log"
+done

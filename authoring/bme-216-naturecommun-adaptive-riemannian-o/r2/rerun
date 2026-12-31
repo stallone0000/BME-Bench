@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+a=$(dirname "$here")
+id=${a##*/}
+t="$a/../../tasks/$id"
+tag="bmebench-a-$id:r2"
+trap 'docker rmi -f "$tag" || true' EXIT
+docker build -t "$tag" "$t/environment"
+python3 "$here/audit.py"
+python3 "$here/proof.py"
+"$here/variant" unseen4 14378169 418297
+"$here/variant" unseen5 23851041 418297
+"$here/variant" unseen6 34170321 418297
+"$a/run" smoke 'python3 smoke.py; bash /solution/solve.sh; python3 smoke.py; python3 /controls/check_metrics.py; python3 /controls/check_truth.py'
+"$a/run" oracle4 'bash /solution/solve.sh; bash /tests/test.sh'
+"$a/run" fresh4 'bash /solution/solve.sh; bash /tests/test.sh' "$here/unseen4"
+"$a/run" fresh5 'bash /solution/solve.sh; bash /tests/test.sh' "$here/unseen5"
+"$a/run" fresh6 'bash /solution/solve.sh; bash /tests/test.sh' "$here/unseen6"
+"$here/control" r1_winner strong_competent_baseline decoupled_or_static standalone_bypass nop
+python3 "$here/verify.py" oracle4 fresh4 fresh5 fresh6 r1_winner strong_competent_baseline decoupled_or_static standalone_bypass nop

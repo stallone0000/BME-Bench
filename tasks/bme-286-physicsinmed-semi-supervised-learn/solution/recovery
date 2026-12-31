@@ -31,26 +31,33 @@ def separate(fields, signal, floor):
     windows = np.lib.stride_tricks.sliding_window_view(padded,(h,w),axis=(1,2))
     dots = base @ windows.reshape(n,45,-1).transpose(0,2,1)
     gy,gx = np.mgrid[-2:3,-2:3].reshape(2,-1)
+    # The two abdominal groups can move differently. Cache cross-products
+    # of translated templates. A single small Gram matrix then supports
+    # every combination of axial offsets.
     dy = np.arange(-2,3)
-    rhs = np.empty((n,len(dy),25,7), dtype=float)
-    gram = np.empty((n,len(dy),7,7), dtype=float)
-    for i,delta in enumerate(dy):
-        rhs[:,i,:,:4] = dots[:,:4,(gy+delta+4)*5+gx+2].transpose(0,2,1)
-        rhs[:,i,:,4:] = dots[:,4:,(gy+4)*5+gx+2].transpose(0,2,1)
-        shifted = base.copy()
-        shifted[:,:4] = np.roll(fields[:,:4],delta,axis=2).reshape(n,4,-1)
-        gram[:,i] = shifted @ shifted.transpose(0,2,1)
+    bank = np.concatenate([np.roll(fields[:,:4],d,axis=2) for d in dy]+[fields[:,4:]],1)
+    bank = bank.reshape(n,23,-1)
+    cross = bank @ bank.transpose(0,2,1)
+    j,l = np.mgrid[:5,:5].reshape(2,-1)
+    indices = np.stack([4*j,4*l+1,4*j+2,4*j+3,0*j+20,0*j+21,0*j+22],-1)
+    gram = cross[:,indices[:,:,None],indices[:,None,:]].astype(float)
+    rhs = np.empty((n,25,25,7),dtype=float)
+    for part in range(7):
+        offset = dy[l] if part==1 else dy[j] if part<4 else np.zeros_like(j)
+        rhs[:,:,:,part] = dots[:,part,(gy+offset[:,None]+4)*5+gx+2]
     gram += np.eye(k)*.001
     fit = np.linalg.solve(gram,rhs.transpose(0,1,3,2)).transpose(0,1,3,2)
     energy = np.sum(fit*rhs,axis=-1)
     energy -= (np.minimum(fit,0)**2 * gram.diagonal(axis1=2,axis2=3)[:,:,None]).sum(-1)
     choice = energy.reshape(n,-1).argmax(1)
-    breath = dy[choice//25]
+    breath = dy[j[choice//25]]
+    kidney = dy[l[choice//25]]
     r,c = gy[choice%25],gx[choice%25]
     A = np.concatenate([move(fields[:,:4],r+breath,c),move(fields[:,4:],r,c)],1).astype(float)
+    A[:,1:2] = move(fields[:,1:2],r+kidney,c)
     coef = fit[np.arange(n),choice//25,choice%25].clip(.03,None)
     # Estimate conditional count variance and downweight focal contamination.
-    for _ in range(5):
+    for _ in range(3):
         fitted = np.einsum('nk,nkp->np',coef,A)
         variance = fitted+floor[:,None]
         residual = (y-fitted)/np.sqrt(variance)

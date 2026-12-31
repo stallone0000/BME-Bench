@@ -1,0 +1,15 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-282-miccai-samed-2-selective-memory-en",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 46.077,
+  "total_hidden_cases": 89,
+  "wrong_controls_failed": 4,
+  "independent_oracle_verified": false,
+  "defects": [
+    "ORACLE_OVERFIT_TO_PRIVATE_PHANTOM_RADIAL_GAIN: solution/adapter.inc fit_profile() assumes radially constant cavity intensity (U = [1, ndtr(-dx), ndtr(dy), ndtr(dy-4.6)]) with zero radial gain slope, violating CONTRACT.md ('spatial gain changes'). Under smooth radial coil-sensitivity gradients (e.g. R00 S4, R07), this produces +0.26 to +0.54 mm outward endocardial bias and fails cavity_area (pooled 0.0245 > 0.0153, R00 0.0301 > 0.023, R07 0.0329 > 0.023).",
+    "ORACLE_OVERFIT_TO_PRIVATE_PHANTOM_EXTERIOR_POLARITY_AND_TEMPLATE: solution/adapter.inc hardcodes positive-only epicardial gradients (peaks(edge, outer, ...)), fixed tissue/offset template=[0.245, 0.43, 0.25, 0.14], and a secondary bright interface at exactly 4.6*1.08=4.97 mm outside b, violating CONTRACT.md ('The exterior can be heterogeneous and another bright interface may be visible'). Under realistic dark-lung + bright-RV + outer-RV-wall exteriors (e.g. R00 S2/S7/S9, R02, R11), this biases epicardium inward by -0.44 to -0.76 mm and fails wall_area (pooled 0.0675 > 0.061, R02 0.0877 > 0.077) and tail_mm (pooled 1.400 > 1.36, R02 1.574 > 1.55, R11 1.766 > 1.74).",
+    "ORACLE_OVERFIT_TO_CONSERVED_WALL_AREA: solution/adapter.inc couples a and b around fixed frame-0 mass=r1^2-r0^2 without centering mean wall-area drift, contradicting CONTRACT.md ('No particular error distribution or conserved area is guaranteed'). Under realistic ~10% ED-to-ES 2D wall area variation, this biases a outward and b inward. Removing these three hardcoded assumptions in a diagnostic run immediately improves oracle pooled losses to wall_dice=0.0237, tail_mm=0.561, cavity_area=0.0110, wall_area=0.0252, motion_mm=0.1183."
+  ]
+}

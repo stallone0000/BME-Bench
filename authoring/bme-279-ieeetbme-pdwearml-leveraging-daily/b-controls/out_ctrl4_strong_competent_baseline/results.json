@@ -1,0 +1,494 @@
+{
+  "counts": {
+    "total": 33,
+    "pass": 12,
+    "fail": 21
+  },
+  "reward": 0.0,
+  "elapsed_sec": 32.851,
+  "families": {
+    "integration_and_anti_bypass": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "physical_and_contract_invariants": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "individual_stress_vibration_and_spectral": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "individual_stress_nonstationary_tremor": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4
+    },
+    "individual_stress_artifacts_and_noise": {
+      "total": 3,
+      "pass": 0,
+      "fail": 3
+    },
+    "combined_stress_regimes": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4
+    },
+    "pooled_sla_accuracy": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5
+    },
+    "resource_and_memory_budget": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "regular_files_only",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "all 4 required modules are regular files"
+    },
+    {
+      "name": "immutable_harness_hashes",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "runner.py and kernels.py byte-identical to starter"
+    },
+    {
+      "name": "both_modules_modified",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "utils_watch.py and activity_combination_loader.py both modified"
+    },
+    {
+      "name": "upstream_call_path_and_readonly",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "{\"ok\": true, \"counts\": {\"proc1\": 3, \"fe\": 3, \"merge\": 1, \"recon\": 1}, \"fe_args_ok\": true, \"fe_non_none\": true, \"readonly_ok\": true, \"max_norm\": 0.5710488175747661}"
+    },
+    {
+      "name": "smoke_short_record",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "rc=0 stdout='(3, 450, 3)'"
+    },
+    {
+      "name": "no_cross_call_state",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "max_abs_diff=0.000e+00",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "name": "cross_process_determinism",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "max_abs_diff=0.000e+00",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "name": "boundary_zero_variance_channel",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "shape=(3, 2100, 3) finite=True max_norm=0.5741",
+      "metrics": {
+        "max_norm": 0.5741484513745071
+      }
+    },
+    {
+      "name": "boundary_high_amp_spike_cap",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "shape=(3, 4200, 3) finite=True max_norm=1.4054",
+      "metrics": {
+        "max_norm": 1.4054220518892453
+      }
+    },
+    {
+      "name": "boundary_pure_quiet_no_crash",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "shape=(3, 2100, 3) finite=True max_norm=0.4947",
+      "metrics": {
+        "max_norm": 0.4947085979304108
+      }
+    },
+    {
+      "name": "R01_nominal_mix",
+      "family": "individual_stress_vibration_and_spectral",
+      "status": "fail",
+      "detail": "E=0.0595(<=0.0725) A+0.3Q=0.0407(<=0.05) C=0.0357(<=0.0344) P=0.0511(<=0.05) Q=0.0548 A=0.0242 max_norm=1.2778 nQ=1201 nA=1267",
+      "metrics": {
+        "E": 0.059479791933219284,
+        "Q": 0.05483668070633283,
+        "A": 0.02422314445098093,
+        "A_plus_03Q": 0.040674148662880785,
+        "C": 0.03571927608697572,
+        "P": 0.05110577420793908,
+        "C_limit": 0.0344,
+        "max_norm": 1.2778270967279153,
+        "n_quiet": 1201,
+        "n_active": 1267
+      }
+    },
+    {
+      "name": "R02_crossing_vibration",
+      "family": "individual_stress_vibration_and_spectral",
+      "status": "fail",
+      "detail": "E=0.1698(<=0.0725) A+0.3Q=0.1333(<=0.05) C=0.1353(<=0.0344) P=0.1618(<=0.05) Q=0.2289 A=0.0647 max_norm=1.4451 nQ=1236 nA=1244",
+      "metrics": {
+        "E": 0.16983596278153706,
+        "Q": 0.22890016344901856,
+        "A": 0.06465570109697746,
+        "A_plus_03Q": 0.13332575013168302,
+        "C": 0.13531414622780322,
+        "P": 0.16182956913526322,
+        "C_limit": 0.0344,
+        "max_norm": 1.4451098484513873,
+        "n_quiet": 1236,
+        "n_active": 1244
+      }
+    },
+    {
+      "name": "R03_quiet_decoy_vibration",
+      "family": "individual_stress_vibration_and_spectral",
+      "status": "fail",
+      "detail": "E=0.2809(<=0.0725) A+0.3Q=0.2248(<=0.05) C=0.2401(<=0.0344) P=0.2760(<=0.05) Q=0.4090 A=0.1022 max_norm=1.9990 nQ=1226 nA=1202",
+      "metrics": {
+        "E": 0.2808533291363912,
+        "Q": 0.40895753050312234,
+        "A": 0.10215112557910688,
+        "A_plus_03Q": 0.22483838473004358,
+        "C": 0.24012849819722323,
+        "P": 0.27600871111492625,
+        "C_limit": 0.0344,
+        "max_norm": 1.9990000000000006,
+        "n_quiet": 1226,
+        "n_active": 1202
+      }
+    },
+    {
+      "name": "R04_close_axis_vibration",
+      "family": "individual_stress_vibration_and_spectral",
+      "status": "fail",
+      "detail": "E=0.1573(<=0.0725) A+0.3Q=0.1216(<=0.05) C=0.1239(<=0.0344) P=0.1484(<=0.05) Q=0.2049 A=0.0602 max_norm=1.2577 nQ=1250 nA=1230",
+      "metrics": {
+        "E": 0.1573421237589478,
+        "Q": 0.20485420007313568,
+        "A": 0.06017837394662126,
+        "A_plus_03Q": 0.12163463396856196,
+        "C": 0.12392376879425199,
+        "P": 0.14838724694268188,
+        "C_limit": 0.0344,
+        "max_norm": 1.257693584246295,
+        "n_quiet": 1250,
+        "n_active": 1230
+      }
+    },
+    {
+      "name": "R05_axis_deviation",
+      "family": "individual_stress_nonstationary_tremor",
+      "status": "fail",
+      "detail": "E=0.0726(<=0.0725) A+0.3Q=0.0471(<=0.05) C=0.0420(<=0.0344) P=0.0594(<=0.05) Q=0.0670 A=0.0270 max_norm=1.3115 nQ=1182 nA=1254",
+      "metrics": {
+        "E": 0.07264108109105129,
+        "Q": 0.06701363196818479,
+        "A": 0.027004418068412358,
+        "A_plus_03Q": 0.047108507658867795,
+        "C": 0.041962688698168056,
+        "P": 0.05936538967521636,
+        "C_limit": 0.0344,
+        "max_norm": 1.3114522742905477,
+        "n_quiet": 1182,
+        "n_active": 1254
+      }
+    },
+    {
+      "name": "R06_wide_freq_wander",
+      "family": "individual_stress_nonstationary_tremor",
+      "status": "fail",
+      "detail": "E=0.1096(<=0.0725) A+0.3Q=0.0890(<=0.05) C=0.0767(<=0.0344) P=0.0959(<=0.05) Q=0.1118 A=0.0555 max_norm=1.2713 nQ=1250 nA=1223",
+      "metrics": {
+        "E": 0.10963765551516658,
+        "Q": 0.11181078209765173,
+        "A": 0.0554871028301485,
+        "A_plus_03Q": 0.08903033745944403,
+        "C": 0.07674705849640881,
+        "P": 0.0958923029767241,
+        "C_limit": 0.0344,
+        "max_norm": 1.271272714237187,
+        "n_quiet": 1250,
+        "n_active": 1223
+      }
+    },
+    {
+      "name": "R07_band_edge_freq",
+      "family": "individual_stress_vibration_and_spectral",
+      "status": "fail",
+      "detail": "E=0.1181(<=0.0725) A+0.3Q=0.0941(<=0.05) C=0.0822(<=0.0344) P=0.1023(<=0.05) Q=0.1228 A=0.0573 max_norm=1.4204 nQ=1188 nA=1261",
+      "metrics": {
+        "E": 0.11813101132338166,
+        "Q": 0.12282504242487773,
+        "A": 0.057270373835205925,
+        "A_plus_03Q": 0.09411788656266924,
+        "C": 0.08224053007486153,
+        "P": 0.10231350737789086,
+        "C_limit": 0.0344,
+        "max_norm": 1.4203902304450406,
+        "n_quiet": 1188,
+        "n_active": 1261
+      }
+    },
+    {
+      "name": "R08_impulsive_damped",
+      "family": "individual_stress_artifacts_and_noise",
+      "status": "fail",
+      "detail": "E=0.0709(<=0.0725) A+0.3Q=0.0483(<=0.05) C=0.0452(<=0.0344) P=0.0630(<=0.05) Q=0.0740 A=0.0261 max_norm=1.2609 nQ=1211 nA=1236",
+      "metrics": {
+        "E": 0.07092061469510351,
+        "Q": 0.07397450886233488,
+        "A": 0.02610162876371525,
+        "A_plus_03Q": 0.04829398142241571,
+        "C": 0.04516064530905391,
+        "P": 0.06302830216942351,
+        "C_limit": 0.0344,
+        "max_norm": 1.260905380617111,
+        "n_quiet": 1211,
+        "n_active": 1236
+      }
+    },
+    {
+      "name": "R09_strong_voluntary",
+      "family": "individual_stress_artifacts_and_noise",
+      "status": "fail",
+      "detail": "E=0.1077(<=0.0725) A+0.3Q=0.0889(<=0.05) C=0.0764(<=0.0344) P=0.0947(<=0.05) Q=0.1112 A=0.0555 max_norm=1.3228 nQ=1213 nA=1234",
+      "metrics": {
+        "E": 0.10769924172789984,
+        "Q": 0.11124251734654649,
+        "A": 0.05549317582717139,
+        "A_plus_03Q": 0.08886593103113534,
+        "C": 0.07639792126238243,
+        "P": 0.09468538801913597,
+        "C_limit": 0.0344,
+        "max_norm": 1.3228407609373911,
+        "n_quiet": 1213,
+        "n_active": 1234
+      }
+    },
+    {
+      "name": "R10_weak_intermittent",
+      "family": "individual_stress_nonstationary_tremor",
+      "status": "fail",
+      "detail": "E=0.1176(<=0.0725) A+0.3Q=0.0874(<=0.05) C=0.0914(<=0.0344) P=0.1094(<=0.05) Q=0.1555 A=0.0408 max_norm=0.9207 nQ=1225 nA=1080",
+      "metrics": {
+        "E": 0.11755566553674557,
+        "Q": 0.15549339734842454,
+        "A": 0.04078322597472399,
+        "A_plus_03Q": 0.08743124517925135,
+        "C": 0.09143470747062167,
+        "P": 0.10941523274656774,
+        "C_limit": 0.0344,
+        "max_norm": 0.920655156305847,
+        "n_quiet": 1225,
+        "n_active": 1080
+      }
+    },
+    {
+      "name": "R11_high_amp_dynamic",
+      "family": "individual_stress_nonstationary_tremor",
+      "status": "fail",
+      "detail": "E=0.1200(<=0.0725) A+0.3Q=0.0857(<=0.05) C=0.0838(<=0.0344) P=0.1085(<=0.05) Q=0.1477 A=0.0414 max_norm=1.6242 nQ=1098 nA=1411",
+      "metrics": {
+        "E": 0.1199948054222742,
+        "Q": 0.14765120144595723,
+        "A": 0.041382590103275316,
+        "A_plus_03Q": 0.08567795053706248,
+        "C": 0.08375767509246279,
+        "P": 0.1085218321103134,
+        "C_limit": 0.0344,
+        "max_norm": 1.6242348764830365,
+        "n_quiet": 1098,
+        "n_active": 1411
+      }
+    },
+    {
+      "name": "R12_high_noise_drift",
+      "family": "individual_stress_artifacts_and_noise",
+      "status": "fail",
+      "detail": "E=0.0597(<=0.0725) A+0.3Q=0.0413(<=0.05) C=0.0369(<=0.0344) P=0.0514(<=0.05) Q=0.0582 A=0.0239 max_norm=1.4114 nQ=1224 nA=1233",
+      "metrics": {
+        "E": 0.05973853139368522,
+        "Q": 0.05818556495061177,
+        "A": 0.023882191933435198,
+        "A_plus_03Q": 0.04133786141861873,
+        "C": 0.0369175049513674,
+        "P": 0.0514264392309301,
+        "C_limit": 0.0344,
+        "max_norm": 1.4113804766588,
+        "n_quiet": 1224,
+        "n_active": 1233
+      }
+    },
+    {
+      "name": "R13_comb_vib_wander",
+      "family": "combined_stress_regimes",
+      "status": "fail",
+      "detail": "E=0.2531(<=0.0725) A+0.3Q=0.1970(<=0.05) C=0.2044(<=0.0365) P=0.2420(<=0.05) Q=0.3581 A=0.0896 max_norm=1.7035 nQ=1203 nA=1279",
+      "metrics": {
+        "E": 0.2531321049633589,
+        "Q": 0.3580666326705656,
+        "A": 0.08961751633571258,
+        "A_plus_03Q": 0.19703750613688226,
+        "C": 0.2043619009772949,
+        "P": 0.24199298584428122,
+        "C_limit": 0.0365,
+        "max_norm": 1.703457129644135,
+        "n_quiet": 1203,
+        "n_active": 1279
+      }
+    },
+    {
+      "name": "R14_comb_impulses_vol",
+      "family": "combined_stress_regimes",
+      "status": "fail",
+      "detail": "E=0.1397(<=0.0725) A+0.3Q=0.1047(<=0.05) C=0.1093(<=0.0365) P=0.1319(<=0.05) Q=0.1902 A=0.0477 max_norm=1.3350 nQ=1214 nA=1245",
+      "metrics": {
+        "E": 0.13966175517085724,
+        "Q": 0.19024933116840922,
+        "A": 0.04765269803085371,
+        "A_plus_03Q": 0.10472749738137647,
+        "C": 0.1092537298615529,
+        "P": 0.13187021008302716,
+        "C_limit": 0.0365,
+        "max_norm": 1.335008424795705,
+        "n_quiet": 1214,
+        "n_active": 1245
+      }
+    },
+    {
+      "name": "R15_comb_weak_noise_decoy",
+      "family": "combined_stress_regimes",
+      "status": "fail",
+      "detail": "E=0.2441(<=0.0725) A+0.3Q=0.1976(<=0.05) C=0.2070(<=0.0365) P=0.2397(<=0.05) Q=0.3568 A=0.0906 max_norm=1.6119 nQ=1169 nA=1170",
+      "metrics": {
+        "E": 0.24414257653238916,
+        "Q": 0.3567979752437456,
+        "A": 0.0905726348839413,
+        "A_plus_03Q": 0.19761202745706496,
+        "C": 0.2070038229746242,
+        "P": 0.23967333047759468,
+        "C_limit": 0.0365,
+        "max_norm": 1.6119265920356038,
+        "n_quiet": 1169,
+        "n_active": 1170
+      }
+    },
+    {
+      "name": "R16_comb_full_stress",
+      "family": "combined_stress_regimes",
+      "status": "fail",
+      "detail": "E=0.2348(<=0.0725) A+0.3Q=0.1792(<=0.05) C=0.1905(<=0.0365) P=0.2241(<=0.05) Q=0.3308 A=0.0799 max_norm=1.5365 nQ=1239 nA=1226",
+      "metrics": {
+        "E": 0.23483998191503752,
+        "Q": 0.3308427890712986,
+        "A": 0.07993754376333469,
+        "A_plus_03Q": 0.17919038048472427,
+        "C": 0.1905237728050261,
+        "P": 0.22411214805828075,
+        "C_limit": 0.0365,
+        "max_norm": 1.5365384625533054,
+        "n_quiet": 1239,
+        "n_active": 1226
+      }
+    },
+    {
+      "name": "pooled_E",
+      "family": "pooled_sla_accuracy",
+      "status": "fail",
+      "detail": "E=0.14473 <= 0.0494 (headroom -193.0%)",
+      "metrics": {
+        "value": 0.1447253895560654,
+        "limit": 0.0494,
+        "headroom_pct": -192.96637561956558
+      }
+    },
+    {
+      "name": "pooled_Q",
+      "family": "pooled_sla_accuracy",
+      "status": "fail",
+      "detail": "Q=0.18667 <= 0.0157 (headroom -1089.0%)",
+      "metrics": {
+        "value": 0.18667218382336642,
+        "limit": 0.0157,
+        "headroom_pct": -1088.9948014227161
+      }
+    },
+    {
+      "name": "pooled_A",
+      "family": "pooled_sla_accuracy",
+      "status": "fail",
+      "detail": "A=0.05519 <= 0.0317 (headroom -74.1%)",
+      "metrics": {
+        "value": 0.05518641853420551,
+        "limit": 0.0317,
+        "headroom_pct": -74.08964837288804
+      }
+    },
+    {
+      "name": "pooled_C",
+      "family": "pooled_sla_accuracy",
+      "status": "fail",
+      "detail": "C=0.11130 <= 0.0250 (headroom -345.2%)",
+      "metrics": {
+        "value": 0.11130297795500493,
+        "limit": 0.025,
+        "headroom_pct": -345.21191182001974
+      }
+    },
+    {
+      "name": "pooled_P",
+      "family": "pooled_sla_accuracy",
+      "status": "fail",
+      "detail": "P=0.13498 <= 0.0363 (headroom -271.8%)",
+      "metrics": {
+        "value": 0.13497677313563727,
+        "limit": 0.0363,
+        "headroom_pct": -271.8368405940421
+      }
+    },
+    {
+      "name": "global_norm_cap_2.0",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "global_max_norm=1.99900 <= 2.0",
+      "metrics": {
+        "max_norm": 1.9990000000000006,
+        "limit": 2.0
+      }
+    },
+    {
+      "name": "peak_memory_under_3gib",
+      "family": "resource_and_memory_budget",
+      "status": "pass",
+      "detail": "total_peak_rss=210.8 MiB (self=107.0, child=103.8) <= 3072 MiB; elapsed=32.85s",
+      "metrics": {
+        "total_rss_mib": 210.796875,
+        "self_rss_mib": 106.95703125,
+        "child_rss_mib": 103.83984375,
+        "limit_mib": 3072.0,
+        "elapsed_sec": 32.85123590705916
+      }
+    }
+  ]
+}

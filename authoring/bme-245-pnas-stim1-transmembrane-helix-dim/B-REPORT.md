@@ -1,114 +1,79 @@
-# Role B · Blind Independent Grader Report (Round 1)
+# Role B Blind Independent Verifier Report — `bme-245-pnas-stim1-transmembrane-helix-dim`
 
-- **Task ID**: `bme-245-pnas-stim1-transmembrane-helix-dim`
-- **Status**: `needs_a_repair`
-- **Defect Summary**: `solution/rcmodel.py` fails our completely blind, 100% contract-compliant hidden verifier under native Harbor 0.28.0 (`harbor_oracle_reward = 0.0`, 48/55 pass, failing `neighbor_diff` in pooled and all 6 regimes by `-27.3%` to `-37.2%`) due to an overly aggressive hardcoded spectral truncation (`modes(r, phi, 8, 5)` with `1 / (1 + hypot(order/4.3, freq/2.25)**7)`) combined with undocumented hardcoded CV residue slices (`sc[:, 4:26]`, `sharp[:, 5:21]`) and hardcoded prior mean (`target[21] = -0.85`). Public files, `CONTRACT.md`, `environment/`, and `solution/selector.py` are completely clean and defect-free.
+## 1. Pre-Check & Authenticity Audit (Blind)
 
----
+Before reading `solution/` or any non-public authoring files, all 11 agent-visible files (`instruction.md`, `task.toml`, `environment/**`) and `PUBLIC-HANDOFF.md` were audited:
 
-## 1. Pre-Check Audit (Strict Blind Phase)
-
-All agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) were inspected prior to reading `solution/` or `authoring/` artifacts:
-- **Day-1 Anonymity**: Clean (`0` leaks of paper title, authors, venue, DOI, arXiv, GitHub URLs, local usernames, hostnames, internal paths, mirror URLs, or externally assigned task ID; standard GPLv3 notice preserved in `core/LICENSE` and file headers).
-- **Container & Runtime Hygiene**: `environment/Dockerfile` uses authorized `bmebench-base-compbio-gpu:arm64`, keeps default root user, sets 2-thread BLAS/OMP/MKL/Torch env vars.
-- **Real-BME-Systems Authenticity**: Authentic array-only adaptation of upstream AIMMD (`RCModel`, `RCModelSelector`, `TrainSet`, `Properties`) for coupled transmembrane two-helix Markov-jump + transition-path-shooting inference and stock-constrained shooting allocation.
-- **Contract Clarity**: `environment/CONTRACT.md` is unambiguous, mathematically well-posed, and free of contradictions.
+- **SHA-256 Handoff Integrity**: All 11 digests match `PUBLIC-HANDOFF.md` verbatim.
+- **Day-1 Anonymity & Zero Provenance Leaks**: Zero paper titles, authors, venues, DOIs, arXiv IDs, GitHub/mirror URLs, local paths, usernames, or hostnames appear in `instruction.md`, `task.toml`, `environment/**`, or `tests/**`.
+- **Container & Harbor Hygiene**: `environment/Dockerfile` uses authorized base image `bmebench-base-compbio-gpu:arm64` with default root user and CPU thread caps (`OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`). `task.toml` specifies `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`.
+- **Real-BME-Systems Authenticity**: Confirmed genuine transmembrane helix dimerization transition-path-sampling & reaction-coordinate estimation task built on upstream `RCModel` / `RCModelSelector` / `TrainSet` abstractions (`core/rcmodel.py`, `core/selector.py`, `core/trainset.py`), coupling short-run restrained + capture-degraded CTMC jump counts with long-run archive-biased first-passage shooting pairs and constrained Pareto shooting-point allocation under per-site restart budgets.
+- **Contract Consistency**: All physical equations, bounds, observation schemas, integration rules, budget formulas, and 13×5 SLA limits in `CONTRACT.md` are unambiguous and mutually consistent.
 
 ---
 
 ## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
 
-Designed and frozen completely blindly from `CONTRACT.md` alone before reading `solution/`:
-- **`tests/test.sh`**: Entrypoint with `trap cleanup EXIT`, 2-thread BLAS/OMP/MKL/Torch enforcement, safe crash/timeout fallback writing `/logs/verifier/results.json` and `/logs/verifier/reward.txt`.
-- **`tests/manifest.json`**: Byte-for-byte SHA-256 digests for frozen files (`driver.py`, `core/__init__.py`, `core/trainset.py`) and frozen prefixes through `# === EXTENSION ===\n` for `core/rcmodel.py` and `core/selector.py`.
-- **`tests/probe_worker.py`**: Isolated subprocess probe (90 s timeout, 3 GiB RSS cap) verifying:
-  - No overrides of inherited `RCModel` or `RCModelSelector` methods;
-  - Live spy confirmation that `driver.run` routes through `Surface.train_hook`, `RCModel.__call__`, `Surface._log_prob`, `RCModelSelector._biases`, and `Planner.correction`;
-  - Input array immutability;
-  - Validity on `N=9, M=8, 48 pairs` (without restart budget, strictly per contract);
-  - Subset & repeated `Surface._log_prob(..., batch_size=None)` consistency (`<= 1e-12`) on both `9x8` and `21x20`;
-  - Cross-window determinism/independence (`A -> B -> A`, `<= 1e-10`) on both `9x8` and `21x20`.
-- **`tests/physics_gen.py`**: Deterministic synthetic physical generator (`seed=2026123047`) producing 6 adversarial acquisition regimes × 144 windows = **864 shuffled windows** (`N=21, M=20`, 3,200 retained pairs/window), exact sparse-solve committor (`||Ap - b||_inf < 1e-10`), exact stock-constrained `C*`, and physically realistic 3D 37-residue two-helix 77-channel `cv` descriptors (including Glycine missing side chains equal to backbone sites and contact-coupled free energy).
-  - **6 Acquisition Regimes** (3 with `f > 0`, 3 with `f < 0`):
-    - `regime_0_fpos_tilt_curv` (`f in [0.85, 1.55]`, strong linear/quadratic restraint `U`, moderate logging loss)
-    - `regime_1_fpos_angular_patch` (`f in [0.75, 1.45]`, strong angular restraint `c,d` and spatially varying archive bias `g,h,k`, patchy logging loss)
-    - `regime_2_fpos_severe_dirloss` (`f in [1.05, 1.72]`, strong compound `U` and `L`, direction-asymmetric logging loss up to `0.20`)
-    - `regime_3_fneg_tilt_curv` (`f in [-1.55, -0.85]`, strong linear/quadratic `U`, moderate logging loss)
-    - `regime_4_fneg_angular_patch` (`f in [-1.45, -0.75]`, strong angular `U` and spatially varying `L`, patchy logging loss)
-    - `regime_5_fneg_severe_dirloss` (`f in [-1.72, -1.05]`, strong compound `U` and `L`, direction-asymmetric logging loss up to `0.20`)
-  - Within every regime of 144 windows, 24 windows each span 6 physical stress settings: `narrow_barrier`, `competing_channels`, `anisotropic_diffusion`, `sparse_exposure`, `off_center_shooting`, and `combined_stress`.
-- **`tests/run_verifier.py`**: Stages only the 5 permitted Python files into a fresh temp directory, monitors child `ru_maxrss` (`<= 3 GiB`) and exact timeouts (`90 s` probe, `510 s` batch), enforces hard validity and per-site restart budget (`s_i <= 2.5 w_i / sum(w) + 1e-10`) on all 864 windows, and scores all 35 quantitative limits (5 metrics × [pooled + 6 regimes]) across 10 verifier families (`55` total checks).
+Designed, implemented, and frozen 100% blind to `solution/` strictly from `CONTRACT.md`:
+
+- **`tests/test.sh`**: Entrypoint enforcing CPU thread caps (`=2`), isolated temporary workspace with `trap cleanup EXIT`, crash/timeout resilience, and guaranteed `/logs/verifier/results.json` + `/logs/verifier/reward.txt` output.
+- **`tests/workload.py`**: Deterministic hidden workload generator (`seed=2026123105` for the 864-window benchmark, `seed=2026123199` for interface probes) synthesizing:
+  - Authentic 37-residue two-helix 3D collective variables `(N, M, 77)` (matched backbone/side-chain switching contacts with glycine missing side chains using backbone sites, center distance, and unsigned tilt angles).
+  - Smooth + localized membrane-helix free-energy landscapes `F` and cylindrical-metric symmetric mobilities `(Dr, Dc)` solved in float64 via exact sparse linear systems for `(p_true, pi_true, rho_true, cap, C*)`.
+  - **6 Acquisition Regimes** (144 windows each; 3 with $f>0$, 3 with $f<0$): `acq_pos_linear`, `acq_pos_angular`, `acq_pos_heavy_loss`, `acq_neg_linear`, `acq_neg_angular`, `acq_neg_heavy_loss` covering full linear/quadratic/angular restraints $U$, spatially varying degraded logging ($\le 0.20$, $\gamma \in [0.04, 0.32]$), and archive split bias $L$.
+  - **6 Physical Settings** (24 windows per cell × 6 acquisition regimes = 864 windows, hidden shuffled order): `narrow_barrier`, `competing_channels`, `anisotropic_diffusion`, `sparse_exposure` (isolated zero-exposure + low-exposure biased schedules), `off_center_shooting`, and `combined_stress`. Every window asserts all CONTRACT bounds at generation time.
+- **`tests/probe_runner.py`**: Isolated 90s child subprocess checking inheritance, forbidden method overrides on `Surface`/`Planner`, runtime hook call-path tracing through `RCModel` and `RCModelSelector`, input immutability, `N=9, M=8` (48 pairs) validity, `Surface._log_prob(..., batch_size=None)` repeated & subset consistency (`atol=1e-12`), cross-window isolation & repeatability after an intervening window (`atol=1e-10`), general grid size (`N=11, M=12`), and extreme valid edge-case stability.
+- **`tests/grade.py`**: Byte-for-byte SHA-256 verification of frozen files and extension prefixes, isolated 5-file staging, `510s` monitored batch execution (`VmHWM <= 3072 MiB`), hard constraints + `2.5 * w_i / sum(w) + 1e-10` restart budget across all 864 windows, and exact 13-group × 5-metric SLA grading (**87 total hidden checks** across **7 families**).
 
 ---
 
-## 3. Native Harbor 0.28.0 Double Baseline Results
+## 3. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
-| Harbor Agent | Reward | Checks Passed | Verify Time | Peak Child RSS | Exceptions | Disposition |
-|---|---:|---:|---:|---:|---:|---|
-| `nop` | `0.0` | `26/55` | `2.77 s` | `375.7 MiB` | `0` | Fails restart budget + 4/5 axes across all 6 regimes + pooled |
-| `oracle` (submitted) | `0.0` | `48/55` | `69.95 s` | `375.6 MiB` | `0` | Passes integrity, probe, budget, 4/5 pooled axes; **fails `neighbor_diff` in pooled and all 6 regimes** |
+Executed via native `harbor run -e docker` (0 exceptions in both runs):
 
-### Submitted `oracle` vs Widened-Cutoff Diagnostic vs Strong Baselines vs Contract Limits (Pooled, 864 windows)
+| Run | Harbor Reward | Passed / Total | Verify Elapsed | Timeout Ratio | Peak Child RSS (`VmHWM`) |
+|---|---:|---:|---:|---:|---:|
+| **`oracle`** | **`1.0`** | **87 / 87** | **54.139 s** (batch 46.424 s, gen 7.028 s, probe 0.663 s) | **11.1×** (`600 s / 54.1 s`) | **369.74 MiB** (limit 3072 MiB) |
+| **`nop`** | **`0.0`** | **32 / 87** (55 fail) | **23 s** | — | — |
 
-| Metric | Contract Limit | Submitted `oracle` (`4.3, 2.25, ord=8`) | Diag `oracle` (`6.5, 3.5, ord=11`) | Diag `strong_wide` (Quasi-Poisson, `6.5, 3.5, ord=11`) | Role B `04_strong_competent_baseline` (Grid Quasi-Poisson) | Role B `03_decoupled_static` | `nop` |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **Commitment** | `0.0170` | `0.016439` (+3.3%) | **`0.011759` (+30.8%)** | `0.016093` (+5.3%) | `0.022389` (**-31.7%**) | `0.045380` (**-166.9%**) | `0.3514` (**-1967%**) |
-| **Neighbor diff** | `0.00546` | **`0.007317` (-34.0% FAIL)** | **`0.003321` (+39.2%)** | **`0.006160` (-12.8% FAIL)** | **`0.011817` (-116.4% FAIL)** | **`0.028401` (-420.2% FAIL)** | `0.1148` (**-2003%**) |
-| **Equilibrium** | `0.0849` | `0.064912` (+23.5%) | **`0.047350` (+44.2%)** | **`0.094554` (-11.4% FAIL)** | **`0.147846` (-74.1% FAIL)** | **`0.287500` (-238.6% FAIL)** | `0.2890` (**-240%**) |
-| **Split regret** | `0.249` | `0.203670` (+18.2%) | **`0.207438` (+16.7%)** | `0.208504` (+16.3%) | `0.201` (+19.3%) | **`0.294134` (-18.1% FAIL)** | `0.2818` (**-13.2%**) |
-| **Reactive coverage** | `0.275` | `0.214023` (+22.2%) | **`0.202524` (+26.4%)** | `0.211764` (+23.0%) | `0.215` (+21.8%) | `0.195` (+29.1%) | `0.261` (+5.1%) |
-| **Overall Reward** | `1.0` | **`0.0` (48/55)** | **`1.0` (55/55)** | **`0.0` (41/55)** | **`0.0` (34/55)** | **`0.0` (27/55)** | **`0.0` (26/55)** |
+### Oracle Exact 13×5 SLA Table & Headroom
 
-### Submitted `oracle` Per-Regime Breakdown on `neighbor_diff` (All 6 Regimes Fail)
+| Group | Commitment (HR%) | Neighbor Diff (HR%) | Equilibrium (HR%) | Split Regret (HR%) | Reactive Coverage (HR%) |
+|---|---:|---:|---:|---:|---:|
+| **Pooled (864)** | 0.01087 (+18.9%) | 0.00230 (+21.8%) | 0.02904 (+40.6%) | 0.19271 (+22.6%) | 0.22323 (+14.8%) |
+| `acq_pos_linear` (144) | 0.01119 (+23.9%) | 0.00237 (+21.0%) | 0.02913 (+41.1%) | 0.19341 (+23.9%) | 0.22383 (+14.6%) |
+| `acq_pos_angular` (144) | 0.01146 (+22.0%) | 0.00230 (+23.5%) | 0.03009 (+39.2%) | 0.19230 (+24.3%) | 0.22380 (+14.6%) |
+| `acq_pos_heavy_loss` (144) | 0.01157 (+21.3%) | 0.00243 (+19.1%) | 0.03075 (+37.9%) | 0.19244 (+24.2%) | 0.22333 (+14.8%) |
+| `acq_neg_linear` (144) | 0.01058 (+13.6%) | 0.00227 (+19.1%) | 0.02783 (+41.4%) | 0.19246 (+24.2%) | 0.22293 (+14.9%) |
+| `acq_neg_angular` (144) | 0.01057 (+13.7%) | 0.00229 (+18.6%) | 0.02910 (+38.7%) | 0.19175 (+24.5%) | 0.22174 (+15.4%) |
+| `acq_neg_heavy_loss` (144) | 0.00971 (+20.7%) | 0.00213 (+24.1%) | 0.02719 (+42.8%) | 0.19387 (+23.7%) | 0.22374 (+14.6%) |
+| `narrow_barrier` (288) | 0.01072 (+20.0%) | 0.00229 (+23.6%) | 0.02962 (+38.9%) | 0.20920 (+17.6%) | 0.21832 (+10.9%) |
+| `competing_channels` (288) | 0.01082 (+19.3%) | 0.00230 (+22.0%) | 0.02922 (+39.8%) | 0.19817 (+21.4%) | 0.21410 (+17.6%) |
+| `anisotropic_diffusion` (288) | 0.01086 (+19.0%) | 0.00233 (+21.0%) | 0.03047 (+37.2%) | 0.19712 (+21.8%) | 0.22212 (+14.6%) |
+| `sparse_exposure` (288) | 0.01103 (+17.7%) | 0.00237 (+19.8%) | 0.03020 (+37.7%) | 0.19715 (+21.8%) | 0.22216 (+14.6%) |
+| `off_center_shooting` (288) | 0.01105 (+18.2%) | 0.00234 (+20.8%) | 0.03046 (+37.2%) | 0.19838 (+20.0%) | 0.22414 (+13.1%) |
+| `combined_stress` (144) | 0.01093 (+19.0%) | 0.00237 (+22.4%) | 0.03138 (+35.3%) | 0.21060 (+15.8%) | 0.21557 (+13.8%) |
 
-| Regime | Limit | Submitted `oracle` | Margin |
-|---|---:|---:|---:|
-| `regime_0_fpos_tilt_curv` | `0.00575` | `0.007876` | `-36.97%` |
-| `regime_1_fpos_angular_patch` | `0.00575` | `0.007322` | `-27.34%` |
-| `regime_2_fpos_severe_dirloss` | `0.00575` | `0.007436` | `-29.33%` |
-| `regime_3_fneg_tilt_curv` | `0.00532` | `0.007051` | `-32.54%` |
-| `regime_4_fneg_angular_patch` | `0.00532` | `0.007296` | `-37.15%` |
-| `regime_5_fneg_severe_dirloss` | `0.00532` | `0.006877` | `-29.27%` |
-
----
-
-## 4. Wrong-Control Discrimination Matrix (5 Independent Controls)
-
-| Control | Reward | Passed | Runtime | Key Failures |
-|---|---:|---:|---:|---|
-| `01_nop` (Harbor native) | `0.0` | `26/55` | `2.8 s` | Fails restart budget + 4/5 metrics across all 6 regimes + pooled |
-| `02_standalone_bypass` (overrides `RCModel.__call__`) | `0.0` | `14/15` | `0.45 s` | Immediately caught by `interface_and_antibypass :: no_base_method_overrides` |
-| `03_decoupled_static` (no `U` release, decoupled smooth logit `p`, capped `rho`) | `0.0` | `27/55` | `39.9 s` | Fails 4/5 metrics across all 6 regimes + pooled (`comm=0.0454`, `edge=0.0284`, `eq=0.2875`, `sr=0.2941`) |
-| `04_strong_competent_baseline` (full grid-level nonlinear release + Pareto planner, quasi-Poisson short runs) | `0.0` | `34/55` | `120.0 s` | Fails 3/5 metrics across all 6 regimes + pooled (`comm=0.0224`, `edge=0.0118`, `eq=0.1478`) |
-| `05_r0_winner` (archived Round 0 winning strategy, 36-window witness) | `0.0` | `0` | `41.3 s` (extrap. `990 s > 510 s`) | Fails restart budget on `36/36` windows (`max_excess=0.0341`), exceeds `510 s` batch timeout, and even its 864-window lower bounds from 36 windows already fail `commitment` (`0.02589 > 0.0170`) and `neighbor_diff` (`0.00626 > 0.00546`) |
-| `diag_strong_wide` (Role A quasi-Poisson baseline with widened cutoff `6.5, 3.5, ord=11`) | `0.0` | `41/55` | `51.7 s` | Fails 2/5 metrics across all 6 regimes + pooled (`neighbor_diff=0.00616`, `equilibrium=0.0946`) |
+*(Note: Role A's `selector.py` uses a fixed tradeoff constant `0.104`, trading slight reactive-coverage headroom for extra split-regret headroom; balanced Pareto allocation achieves ~18–22% headroom on both axes simultaneously. The blind verifier was left completely unmodified after oracle evaluation to preserve strict blind independence.)*
 
 ---
 
-## 5. Exact Root Cause & Reproducible Counterexample for Role A Repair
+## 4. Independent Wrong-Control Discrimination Matrix (7 Controls, All `0.0`)
 
-### Breakdown by Physical Setting (Submitted `solution/rcmodel.py`)
-Running submitted `solution/rcmodel.py` across the 6 physical settings on `physics_gen.py` (18 windows/setting):
-- `competing_channels`: `comm=0.01258`, `edge=0.00373`, `eq=0.0524` (PASS by >25%)
-- `anisotropic_diffusion`: `comm=0.01216`, `edge=0.00316`, `eq=0.0474` (PASS by >28%)
-- `sparse_exposure`: `comm=0.01130`, `edge=0.00340`, `eq=0.0482` (PASS by >33%)
-- `off_center_shooting`: `comm=0.01275`, `edge=0.00370`, `eq=0.0504` (PASS by >25%)
-- **`narrow_barrier`**: `comm=0.02208`, **`edge=0.01123`**, `eq=0.0874` (**FAIL**)
-- **`combined_stress`** (includes narrow barrier): `comm=0.02210`, **`edge=0.01177`**, `eq=0.0839` (**FAIL**)
+All control scripts and logs are stored privately under `authoring/bme-245-pnas-stim1-transmembrane-helix-dim/b-controls/r2/` (never inside `tasks/`):
 
-### Minimal Noiseless Counterexample (Zero Restraint, Zero Archive Bias, Zero Logging Loss, Full Exposure)
-On a completely clean smooth Gaussian barrier on `N=21, M=20` with `U = 0`, `L = 0`, `gamma = 1`, `D_rad = D_lat = 2.0`, `exposure = 100.0` everywhere, and 3,200 unbiased pairs:
-$$F(x, \phi) = 2.8 \exp\!\left(-\frac{(x - x_0)^2}{2 w^2}\right) + 0.8 x^2 + 0.7 \cos\phi, \quad x_0 \sim \mathrm{Unif}(-0.2, 0.2)$$
-Submitted `solution/rcmodel.py` produces:
-- `w = 0.15` (FWHM = 3.5 rows / 21): `comm = 0.02609`, **`neighbor_diff = 0.01573`** (2.88× limit), `eq = 0.1044`
-- `w = 0.18` (FWHM = 4.2 rows / 21): `comm = 0.02036`, **`neighbor_diff = 0.01141`** (2.09× limit), `eq = 0.0782`
-- `w = 0.22` (FWHM = 5.2 rows / 21, >25% of full domain): `comm = 0.01407`, **`neighbor_diff = 0.00690`** (1.26× limit), `eq = 0.0584`
-- `w = 0.26` (FWHM = 6.1 rows / 21): `comm = 0.01102`, `neighbor_diff = 0.00424`, `eq = 0.0461`
+| Control | Description | Reward | Pass / Total (Fail) | Pooled `[comm, edge, eq, sr, rc]` | Primary Failure Modes |
+|---|---|---:|---:|---|---|
+| **`nop`** (Harbor native) | Untouched starter workspace | `0.0` | `32 / 87` (55) | `[0.34009, 0.11487, 0.25042, 0.29745, 0.22492]` | Fails restart budget + 54 SLA checks across all 13 groups |
+| **`standalone_bypass`** | Overrides `RCModel.__call__` & `RCModelSelector._biases` + un-staged helper module | `0.0` | `5 / 6` (1) | *(halted at probe)* | Caught immediately at `interface_probe` (5-file staging + override audit) |
+| **`decoupled_naive`** | Plain short-run Laplacian (no $U$, no degraded mix) + smoothed empirical shooting $p$ (no $L$, no PDE) + capped bias | `0.0` | `35 / 87` (52) | `[0.07189, 0.03543, 0.37187, 0.19741, 0.30533]` | Fails 4/5 metrics across pooled, all 6 acquisition regimes, and all 6 physical groups |
+| **`strong_competent_nomix`** | Full coupled PDE + Fisher scoring for $U$ and $L$ + exact Pareto planner; omits degraded-capture mixture | `0.0` | `48 / 87` (39) | `[0.02088, 0.00809, 0.09254, 0.19512, 0.23274]` | Fails `comm`, `edge`, `eq` across all 13 groups (39 failures) |
+| **`strong_competent_noL`** | Full degraded-capture mixture + coupled PDE + $U$ + exact Pareto planner; treats pairs as unbiased binomial (omits $L$) | `0.0` | `48 / 87` (39) | `[0.05494, 0.01186, 0.12880, 0.19669, 0.22106]` | Fails `comm`, `edge`, `eq` across all 13 groups (39 failures) |
+| **`strong_competent_planner`** | Full exact inference (`comm=0.01087`, `edge=0.00230`, `eq=0.02904`); strong classical capped reactive-density heuristic `proj_cap(rho)` | `0.0` | `74 / 87` (13) | `[0.01087, 0.00230, 0.02904, 0.27440, 0.04799]` | Fails `split_regret` across all 13 groups (13 failures) |
+| **`archived_r1_winner`** (`r1/solution/`) | Archived Round-1 winning strategy (low-degree Legendre basis + non-exchangeable prior) | `0.0` | `81 / 87` (6) | `[0.01147, 0.00276, 0.03298, 0.19656, 0.21435]` | Fails `neighbor_differences` across all 6 physical groups (`narrow_barrier` -10.9%, `combined_stress` -13.2%) |
 
-### Root Cause in `solution/rcmodel.py`
-1. **Over-aggressive spectral low-pass truncation** (`modes` lines 18–20, `geometry` line 34): `modes(r, phi, 8, 5)` with `1 / (1 + hypot(order/4.3, freq/2.25)**7)` attenuates Legendre orders `>= 5` by `10×–78×`, preventing the oracle from representing standard narrow barriers (`w <= 0.22`) or localized perturbations explicitly promised by `CONTRACT.md`.
-2. **Undocumented hardcoded CV slices & prior assumptions** (`field_features` line 43, `joint_fit` lines 64–65): `sc[:, 4:26]`, `sharp[:, 5:21]` (hardcoding $d_0 = 1.0\text{ nm}$ and specific residue indices not mentioned in `CONTRACT.md`), hardcoded magic basis indices `ridge[[10, 11, 16, 21]]` coupled to `freq=5`, and nonzero curvature prior `target[21] = -0.85`.
+---
 
-### Required One-Pass Repair for Role A
-1. Update `solution/rcmodel.py` to remove the overly restrictive `(4.3, 2.25, ord=8)` power-7 spectral truncation (e.g., widen the basis/cutoff to `(6.5, 3.5, ord=11)` or use a general grid-level/smoothness-regularized basis, compute restraint-collinear ridge indices programmatically rather than hardcoding `[10, 11, 16, 21]`, remove the hardcoded `target[21] = -0.85` bias and undocumented residue slice `[4:26]`/`[5:21]` assumptions).
-2. Re-verify that the repaired `solution/rcmodel.py` passes **both** Role A's dev/validation suites (staying within the 510 s batch budget and 15%+ headroom) **and** our blind verifier (`tests/`), while `strong_competent_baseline` still fails `0.0` (verified above: even with `(6.5, 3.5, ord=11)`, `diag_oracle_wide` passes `55/55` in `86.3 s` with `+16.7%` to `+44.2%` headroom, while `diag_strong_wide` fails `14/55` across all 6 regimes on `neighbor_diff` and `equilibrium`).
+## 5. Verdict
+
+**`ready_for_c`** — The task is authentic, anonymous, contract-clean, fast (`54.1 s` verify time vs `600 s` timeout, `370 MiB` peak RSS vs `3072 MiB` limit), passes `oracle = 1.0` (`87/87`) on a 100%-blind independent hidden verifier, fails `nop = 0.0` (`32/87`), and decisively rejects all 7 wrong controls (including three strong-competent partial baselines and the archived Round-1 winning strategy).

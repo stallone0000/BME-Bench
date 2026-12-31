@@ -1,0 +1,93 @@
+{
+  "status": "fail",
+  "reward": 0.0,
+  "counts": {
+    "total": 10,
+    "pass": 5,
+    "fail": 5
+  },
+  "runtime": {
+    "wall_sec": 0.484,
+    "aggregate_cuda_ms": 0.0,
+    "peak_rss_gib": 0.8442,
+    "peak_cuda_gib": 0.0003
+  },
+  "block_means": {},
+  "regimes": {},
+  "families": {
+    "integrity_and_anti_bypass": {
+      "pass": 2,
+      "fail": 4
+    },
+    "regime_and_pooled_slas": {
+      "pass": 0,
+      "fail": 1
+    },
+    "resource_and_runtime_budget": {
+      "pass": 3,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "sensor_digest",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "sha256=56199d6aed764bd62394f967ba158af7baeade2e544e32fd3874fad1d62167e2"
+    },
+    {
+      "name": "registration_prefix_digest",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "prefix_sha256=c71bce64043c1314b42767a417da7d883d500dedc253e0c7b29b99ad68017737"
+    },
+    {
+      "name": "fixed_methods_unmodified_ast",
+      "family": "integrity_and_anti_bypass",
+      "passed": false,
+      "detail": "fixed methods overridden or misplaced: {'forward': [69, 81]}"
+    },
+    {
+      "name": "runtime_methods_and_no_monkeypatch",
+      "family": "integrity_and_anti_bypass",
+      "passed": false,
+      "detail": "runtime fixed method tampered: forward"
+    },
+    {
+      "name": "fixed_loss_and_grad_match",
+      "family": "integrity_and_anti_bypass",
+      "passed": false,
+      "detail": "max_loss_diff=3.538e-01, max_grad_diff=2.689e-01"
+    },
+    {
+      "name": "gpu_cuda_activity",
+      "family": "integrity_and_anti_bypass",
+      "passed": false,
+      "detail": "aggregate_cuda_ms=0.000"
+    },
+    {
+      "name": "sla_all_60_pairs_completed",
+      "family": "regime_and_pooled_slas",
+      "passed": false,
+      "detail": "hard_fail_count=0, completed={'Expansion': 0, 'Chromatic': 0, 'Axial': 0, 'Blur': 0, 'Combined': 0}"
+    },
+    {
+      "name": "wall_time_budget",
+      "family": "resource_and_runtime_budget",
+      "passed": true,
+      "detail": "wall_sec=0.48 <= 480.0"
+    },
+    {
+      "name": "peak_rss_budget",
+      "family": "resource_and_runtime_budget",
+      "passed": true,
+      "detail": "peak_rss_gib=0.844 <= 3.000"
+    },
+    {
+      "name": "peak_cuda_budget",
+      "family": "resource_and_runtime_budget",
+      "passed": true,
+      "detail": "peak_cuda_gib=0.000 <= 2.000"
+    }
+  ]
+}

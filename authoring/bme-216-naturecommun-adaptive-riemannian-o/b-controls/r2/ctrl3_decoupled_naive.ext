@@ -1,0 +1,81 @@
+    def rectify(self, field, tracks, spacing, scale):
+        # Naive decoupled per-slice least-squares affine fit ignoring matrix motion h,
+        # stage jumps/gaps regularization, and outliers.
+        d = 1 + (field.shape[0] - 1) * scale
+        h = 1 + (field.shape[1] - 1) * scale
+        w = 1 + (field.shape[2] - 1) * scale
+        out = tracks.new_zeros((2, d, 3, 2))
+        if tracks.shape[1] == 0:
+            self._last_scan = out
+            return out
+        import torch.nn.functional as F
+        if scale > 1:
+            u_nat = F.interpolate(
+                field.permute(3, 0, 1, 2)[None], size=(d, h, w), mode="trilinear", align_corners=True
+            )[0].permute(1, 2, 3, 0) * scale
+        else:
+            u_nat = field
+        ext = tracks.new_tensor([w - 1, h - 1, d - 1])
+        for c in range(2):
+            p = tracks[c, :, :3]
+            r = tracks[c, :, 3:]
+            gn = (2.0 * p / ext - 1.0)[None, None, None]
+            u_p = F.grid_sample(u_nat.permute(3, 0, 1, 2)[None], gn, padding_mode="border", align_corners=True)[0, :, 0, 0].T
+            q = p + u_p
+            diff_xy = r[:, :2] - q[:, :2]
+            X = 2.0 * q[:, 0] / (w - 1) - 1.0
+            Y = 2.0 * q[:, 1] / (h - 1) - 1.0
+            z_idx = q[:, 2].round().clamp(0, d - 1).long()
+            for z in range(d):
+                m = (z_idx - z).abs() <= 1
+                if int(m.sum().item()) >= 4:
+                    A = torch.stack([torch.ones_like(X[m]), X[m], Y[m]], dim=-1)
+                    AtA = A.T @ A + 0.5 * torch.eye(3, device=A.device)
+                    coef = torch.linalg.solve(AtA, A.T @ diff_xy[m])
+                    out[c, z] = coef
+        out[:, :, 0] = out[:, :, 0].clamp(-3.9, 3.9)
+        out[:, :, 1:] = out[:, :, 1:].clamp(-2.4, 2.4)
+        self._last_scan = out
+        return out
+
+    def advance(self, field, gradient, spacing, scale, index, count):
+        # Plain smoothed LNCC gradient descent without Riemannian preconditioning,
+        # diffeomorphic composition, or bead/matrix decoupling.
+        import torch.nn.functional as F
+        g = gradient.permute(3, 0, 1, 2)[None]
+        g = F.avg_pool3d(g, 3, stride=1, padding=1)[0].permute(1, 2, 3, 0)
+        gn = g.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+        lr = {4: 0.14, 2: 0.08, 1: 0.04}[scale]
+        step = -lr * g / (gn.mean() + 1e-6)
+        step_norm = step.norm(dim=-1, keepdim=True).clamp_min(0.60)
+        step = step * (0.60 / step_norm)
+        nxt = field + step
+        nxt[0] = 0; nxt[-1] = 0; nxt[:, 0] = 0; nxt[:, -1] = 0; nxt[:, :, 0] = 0; nxt[:, :, -1] = 0
+        return nxt
+
+    def inverse(self, field, spacing):
+        # Single-pass approximate inverse v = -u(p - u)
+        import torch.nn.functional as F
+        d, h, w = field.shape[:3]
+        base = F.affine_grid(torch.eye(3, 4, device=field.device)[None], (1, 1, d, h, w), align_corners=True)[0]
+        units = field.new_tensor([2.0 / (w - 1), 2.0 / (h - 1), 2.0 / (d - 1)])
+        v = -F.grid_sample(field.permute(3, 0, 1, 2)[None], (base - field * units)[None], padding_mode="border", align_corners=True)[0].permute(1, 2, 3, 0)
+        v[0] = 0; v[-1] = 0; v[:, 0] = 0; v[:, -1] = 0; v[:, :, 0] = 0; v[:, :, -1] = 0
+        return v
+
+    def confidence(self, field, tracks, spacing):
+        # Naive fixed-threshold logistic on raw tissue residual (ignores h and noise scale)
+        import torch.nn.functional as F
+        d, h, w = field.shape[:3]
+        p, r = tracks.chunk(2, dim=2)
+        ext = field.new_tensor([w - 1, h - 1, d - 1])
+        u = F.grid_sample(field.permute(3, 0, 1, 2)[None], (2.0 * p / ext - 1.0)[None, None], padding_mode="border", align_corners=True)[0, :, 0].permute(1, 2, 0)
+        q = p + u
+        depth = q[..., 2].clamp(0, d - 1)
+        c = torch.arange(2, device=p.device)[:, None]
+        i = depth.long()
+        row = torch.lerp(self._last_scan[c, i], self._last_scan[c, (i + 1).clamp_max(d - 1)], (depth - i)[..., None, None])
+        xy = 2.0 * q[..., :2] / ext[:2] - 1.0
+        off = row[:, :, 0] + (row[:, :, 1:] * xy[..., None]).sum(2)
+        err = (r - q - F.pad(off, (0, 1))).norm(dim=-1)
+        return torch.sigmoid(2.2 - 3.0 * err)

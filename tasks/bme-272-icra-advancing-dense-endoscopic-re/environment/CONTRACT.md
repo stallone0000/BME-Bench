@@ -53,8 +53,8 @@ There are 12 acquisition regimes of seven independent bursts each. Three additio
 
 | Error | Pooled maximum | Any regime maximum |
 |---|---:|---:|
-| Position (mm) | 0.165 | 0.235 |
-| Rotation (degrees) | 0.21 | 0.295 |
-| Depth (mm) | 0.0478 | 0.076 |
-| Normal (degrees) | 1.06 | 1.36 |
-| Color | 0.00514 | 0.00662 |
+| Position (mm) | 0.141 | 0.208 |
+| Rotation (degrees) | 0.186 | 0.27 |
+| Depth (mm) | 0.0468 | 0.073 |
+| Normal (degrees) | 1.055 | 1.35 |
+| Color | 0.00515 | 0.0066 |

@@ -3,4 +3,4 @@ set -eu
 a=$(cd "$(dirname "$0")" && pwd)
 id=$(basename "$a")
 t=$(dirname "$(dirname "$a")")/tasks/$id
-exec docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network none -v "$a/a-controls:/controls:ro" -v "$t/solution:/solution:ro" -v "$t/tests:/tests:ro" -v "$a/dev:/devtools:ro" bmebench-a-$id:dev "$@"
+exec docker run --name "sql-287-$$" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network none -v "$a/a-controls:/controls:ro" -v "$t/solution:/solution:ro" -v "$t/tests:/tests:ro" -v "$a/dev:/devtools:ro" bmebench-a-$id:dev "$@"

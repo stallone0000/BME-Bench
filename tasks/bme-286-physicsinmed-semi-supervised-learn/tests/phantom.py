@@ -18,7 +18,7 @@ SITES = [
     (1.48,1.26,3,2,.35,.21,1, .22, .00),
     (1.28,1.43,6,2,.60,.29,0,-.12, .24),
 ]
-L,U,Q = 64,80,112
+L,U,Q = 48,48,80
 V = 3
 
 
@@ -106,18 +106,25 @@ def case(seed, site):
         m = mask[sl]
         a = act[sl]
         size = len(a)
-        inner = np.einsum("noij,no->nij",m[:,:4],a[:,:4])
+        kidney = m[:,1]*a[:,1,None,None]
+        inner = np.maximum(0, np.einsum("noij,no->nij",m[:,:4],a[:,:4])-kidney)
         fixed = np.einsum("noij,no->nij",m[:,4:],a[:,4:6])
         fixed += (ct[sl]-m.sum(1))*a[:,6,None,None]
         dy,dx = rng.integers(-2,3,(2,size))
         breath = rng.integers(-r,r+1,size)
-        field = shift(inner,dy+breath,dx)+shift(fixed,dy,dx)
+        renal_motion = rng.integers(-r,r+1,size)
+        field = shift(inner,dy+breath,dx)+shift(fixed,dy,dx)+shift(kidney,dy+renal_motion,dx)
         hot = np.where(rng.random(size)<p)[0]
         field[hot,rng.integers(21,37,len(hot)),rng.integers(10,30,len(hot))] += rng.uniform(85,260,len(hot))
         field = gaussian_filter(field,(0,*blur),mode='constant',truncate=4.)
-        exposure[sl] = ex*rng.uniform(.85,1.15,size)
+        exposure[sl] = 2*ex*rng.uniform(.85,1.15,size)
         sigma[sl] = blur
         pet[sl] = rng.poisson(exposure[sl,None,None]*(field+floor[sl,None,None]))
-    order = rng.permutation(n)
+    # Put each subject's views in different mini-batches.
+    views = np.arange(L,L+(V+1)*U).reshape(V+1,U)
+    blocks = rng.permuted(views,axis=0)
+    extra = np.column_stack([np.arange(L).reshape(4,-1),
+                             np.arange(cut+U,n).reshape(4,-1)])
+    order = rng.permuted(np.column_stack([blocks,extra]),axis=1).ravel()
     data = dict(ct=ct,pet=pet,mask=mask,exposure=exposure,sigma=sigma,floor=floor)
     return {k:v[order].astype('f') for k,v in data.items()},np.argsort(order),truth[:L],truth[L+U:]

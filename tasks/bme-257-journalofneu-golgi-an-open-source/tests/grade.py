@@ -255,7 +255,7 @@ def main() -> None:
 
     families: dict[str, dict] = {}
     all_cases: list[dict] = []
-    tmpdir = Path(tempfile.mkdtemp(prefix="bme257_verify_"))
+    tmpdir = Path(tempfile.mkdtemp(prefix="cuff_verify_"))
 
     try:
         # Family 0: Code integrity & prefix check

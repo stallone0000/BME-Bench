@@ -65,7 +65,7 @@ Within a regime, average Core, Spill, Late and Charge over all B shots, Loss ove
 |---|---:|---:|
 | Core | 0.0194 | 0.0214 |
 | Spill | 0.00215 | 0.00254 |
-| Loss | 0.00338 | 0.00386 |
+| Loss | 0.0033 | 0.00386 |
 | Intact | 0.00174 | 0.00199 |
 | Late | 0.00342 | 0.0045 |
 | Charge | 0.0349 | 0.04 |

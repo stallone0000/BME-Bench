@@ -1,9 +1,8 @@
     def restore(self, u, span, low, A, reference, points):
         if span == 0.0:
             return np.zeros_like(u)
-        U, s, V = np.linalg.svd(A, full_matrices=False)
-        keep = s > 0.001 * s[0]
-        s, V = s[keep], V[keep]
+        from model_utils import observable_modes
+        _, s, V = observable_modes(A.tobytes())
         # Singular response of the two successive analytical updates.
         denom = s*s + 2.e-6
         response = (s / denom) * (1 + 2.e-6 / denom)
@@ -38,11 +37,17 @@ def geometry(coords):
     return np.column_stack([np.ones(len(p)), basis]), L.T @ L
 
 
+@lru_cache(maxsize=8)
+def residual_map(matrix, coords):
+    _, roughness = geometry(coords)
+    B = np.frombuffer(matrix, dtype=np.float64).reshape(-1, len(roughness))
+    system = B.T @ B + .002*np.eye(len(roughness)) + .0002*roughness
+    return np.linalg.solve(system, B.T)
+
+
 def correct(B, residual, points):
     from scipy.ndimage import gaussian_filter1d
-    _, roughness = geometry(points.tobytes())
-    system = B.T @ B + .002*np.eye(len(points)) + .0002*roughness
-    delta = np.linalg.solve(system, B.T @ residual)
+    delta = residual_map(B.tobytes(), points.tobytes()) @ residual
     return gaussian_filter1d(delta, 1.3, axis=1)
 
 
@@ -72,8 +77,10 @@ def register(B, target, ref, points, s):
     time = np.arange(T) - mid
     # Limit domination by the largest singular modes under conductor error.
     weight = 1 / np.sqrt(1 + (s/.046)**2)
-    B = B * weight[:, None]
-    target = target * weight[:, None]
+    # Register on the well-observed part of the torso spectrum.
+    # Retain the remaining modes for the morphology update.
+    B = (B * weight[:, None])[:15]
+    target = (target * weight[:, None])[:15]
     rate, offset, gain = coarse(B @ ref, target, time)
     D, _ = geometry(points.tobytes())
     k = D.shape[1]
@@ -84,16 +91,16 @@ def register(B, target, ref, points, s):
     z[0] = offset
     z[k] = (gain - 1)/.05
     z[2*k] = 32*(rate - 1)
-    rows = np.arange(n)[:, None] * T
+    rows = np.arange(n, dtype=np.int32)[:, None] * T
 
-    def transform(z):
+    def transform(z, frames):
         delay = D @ z[:k]
         amp = 1 + .05 * (D @ z[k:2*k])
-        loc = time + mid + delay[:, None] + z[2*k:] @ clock
+        loc = delay[:, None] + (time + mid + z[2*k:] @ clock)[frames]
         return amp[:, None], loc.clip(0, T-1.000001)
 
     def objective(z):
-        amp, loc = transform(z)
+        amp, loc = transform(z, frames)
         i = loc.astype(np.int32)
         idx = i + rows
         f = table[idx]
@@ -109,19 +116,21 @@ def register(B, target, ref, points, s):
         grad_amp = np.einsum('ij,ij->i', back, f)
         back *= derivative * amp
         grad = np.concatenate([D.T @ back.sum(1), .05*D.T @ grad_amp,
-                               clock @ back.sum(0)])
+                               clock[:, frames] @ back.sum(0)])
         return .5*cost, grad + penalty*z
 
-    scale = np.mean(target**2) * T
+    scale = np.sum(target**2) / 32
     reg = np.ones_like(z)
     reg[[0,k,2*k]] = .02
-    for blur, hp, strength, steps in [(2., 0., .003, 32), (.62, 55., .0035, 85)]:
+    for blur, hp, strength, steps, stride in [(2., 0., .003, 10, 3),
+                                               (.62, 55., .0035, 27, 1)]:
+        frames = slice(6, T-6, stride)
         table = gaussian_filter1d(ref, blur, axis=1).ravel()
-        tgt = gaussian_filter1d(target, blur, axis=1)
-        penalty = strength * scale * reg
+        tgt = gaussian_filter1d(target, blur, axis=1)[:, frames]
+        penalty = strength * scale * reg / stride
         z = minimize(objective, z, jac=True, method='L-BFGS-B',
                      options={'maxiter': steps, 'maxcor': 12}).x
-    amp, loc = transform(z)
+    amp, loc = transform(z, slice(None))
     coeff = CubicSpline(np.arange(T), ref, axis=1).c
     i = loc.astype(int)
     dx = loc - i

@@ -20,4 +20,10 @@ def extract(batch):
 
 if __name__ == "__main__":
     with np.load(sys.argv[1], allow_pickle=False) as data:
-        np.save(sys.argv[2], extract(data), allow_pickle=False)
+        arrays = dict(data)
+    n = len(arrays['ct'])
+    rows = np.arange(n)
+    chunks = np.split(rows,4)
+    chunks.append(rows[::17][::-1])
+    out = [extract({key:a[ix] for key,a in arrays.items()}) for ix in chunks]
+    np.save(sys.argv[2], np.concatenate(out), allow_pickle=False)

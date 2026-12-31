@@ -13,3 +13,7 @@ Peicheng Wu, Zhenyu Bu, Runze Ma and Lin Du. “REALM: Retrospective Encoder Ali
 | §5 limitations | Degraded electrode contact, impedance drift and failure are explicit open questions. Synthetic self-paced and radial reaches test these, without implying human efficacy, actual power measurements, closed-loop safety or real-time device latency. |
 
 Gate evidence in check.py. Both checkpoints load with only the unused session table omitted. CPU inference on the specified ARM64 image required about 0.5 s per student window and 1 s per teacher window. No GPU, remote weights, training convergence or proprietary data required.
+
+## Frozen encoder equivalence
+
+Private export.py reads the official student state_dict with weights_only=True. The benchmark drops the inert 200-entry session embedding, unused task head and raw skip, then emits 4,857,365 float32 values in the cleaned encoder's state order without checkpoint keys or training arguments. In a read-only comparison with the checkout, parity.py verified all exported scalars exactly and found bit-identical output at every frame of a seeded full-length test signal. Perturbing frames 251–499 left every output through frame 250 unchanged. See parity.log. The frozen audit uses the post-normalization encoder output from the probe path. It assesses fidelity on a seeded pair of complete windows per session. The additional online velocity estimator consumes the repaired sensor stream directly. These stages do not run the paper's training scripts.

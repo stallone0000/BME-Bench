@@ -55,6 +55,7 @@ def _validate_tensor(x, shape, low, high, label):
 def main():
     rx_fd = int(os.environ.pop("GRADER_RX_FD"))
     tx_fd = int(os.environ.pop("GRADER_TX_FD"))
+    worker_seed = int(os.environ.pop("WORKER_SEED", "101"))
     rx = os.fdopen(rx_fd, "rb", buffering=0)
     tx = os.fdopen(tx_fd, "wb", buffering=0)
 
@@ -67,6 +68,8 @@ def main():
         torch.set_num_interop_threads(1)
     except RuntimeError:
         pass
+    torch.manual_seed(worker_seed)
+    np.random.seed(worker_seed)
 
     sys.path.insert(0, "/workspace")
     os.chdir("/workspace")
@@ -110,8 +113,6 @@ def main():
 
                 # Drop any previous interpolator state
                 interp = None
-                torch.manual_seed(0)
-                np.random.seed(0)
                 model = Volume().eval()
                 with torch.no_grad():
                     anchors = model.recover(k, shot, float(sigma))
@@ -123,8 +124,6 @@ def main():
                 _send_msg(tx, "OK", out_bytes)
 
             elif cmd == "INIT_INTERP":
-                torch.manual_seed(0)
-                np.random.seed(0)
                 interp = CineInterpolator()
                 _send_msg(tx, "OK")
 
@@ -138,12 +137,22 @@ def main():
                 x1_np = np.frombuffer(payload, dtype=np.float32, count=count, offset=off).reshape(8, 1, n_int, 64, 64).copy()
                 off += count * 4
                 x2_np = np.frombuffer(payload, dtype=np.float32, count=count, offset=off).reshape(8, 1, n_int, 64, 64).copy()
-                xt_1 = torch.from_numpy(x1_np)
-                xt_2 = torch.from_numpy(x2_np)
+                # Provide genuinely non-contiguous strided views (matching models.py sa[:,:,:-1]/sa[:,:,1:])
+                buf = np.empty((8, 1, 2 * n_int, 64, 64), dtype=np.float32)
+                buf[:, :, 0::2] = x1_np
+                buf[:, :, 1::2] = x2_np
+                x1_snap = x1_np.tobytes()
+                x2_snap = x2_np.tobytes()
+                tbuf = torch.from_numpy(buf)
+                xt_1 = tbuf[:, :, 0::2]
+                xt_2 = tbuf[:, :, 1::2]
                 with torch.no_grad():
                     res = interp(xt_1, xt_2, int(level))
                 if not isinstance(res, tuple) or len(res) != 2:
                     raise ValueError("CineInterpolator.forward must return a 2-tuple (pair, xt)")
+                if (np.ascontiguousarray(xt_1.numpy()).tobytes() != x1_snap or
+                        np.ascontiguousarray(xt_2.numpy()).tobytes() != x2_snap):
+                    raise ValueError(f"level{level}: input conditioning tensors mutated in place")
                 pair, xt = res
                 _validate_tensor(pair, (8 * n_int, 2, 64, 64), 0.0, 1.0, f"level{level}.pair")
                 _validate_tensor(xt, (8 * n_int, 3, 32, 32), -10.0, 10.0, f"level{level}.xt")

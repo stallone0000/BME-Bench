@@ -110,27 +110,7 @@ def main():
             p_hash = hashlib.sha256(prior.tobytes()).hexdigest()
 
             try:
-                # Instrument engine.reconstruct indirectly: lift via renderer, check read-only
-                arrays = [renderer.lift(d, c, K) for d, c in zip(depth, rgb)]
-                lifted = tuple(np.stack(a) for a in zip(*arrays))
-                for arr in lifted:
-                    arr.setflags(write=False)
-
-                poses1, state = tracking.track(*lifted, K, prior)
-                if (not isinstance(poses1, np.ndarray)
-                        or poses1.dtype.kind != "f"
-                        or poses1.shape != prior.shape
-                        or not np.isfinite(poses1).all()):
-                    raise ValueError("tracking.track must return finite floating (7,4,4) poses")
-
-                result = mapping.update(*lifted, K, poses1, state)
-                if not isinstance(result, tuple) or len(result) != 3:
-                    raise TypeError("mapping.update must return (poses, depth, rgb)")
-                packet = []
-                for a, shape in zip(result, [prior.shape, depth.shape[1:], rgb.shape[1:]]):
-                    if not isinstance(a, np.ndarray) or a.shape != shape or a.dtype.kind != "f":
-                        raise ValueError(f"Expected floating array of shape {shape}")
-                    packet.append(a.astype(np.float64))
+                packet = engine.reconstruct(depth, rgb, K, prior)
 
                 if (hashlib.sha256(K.tobytes()).hexdigest() != k_hash
                         or hashlib.sha256(prior.tobytes()).hexdigest() != p_hash):
@@ -138,7 +118,7 @@ def main():
 
                 _send_obj(resp_fd, {
                     "ok": True,
-                    "track_poses": poses1.astype(np.float64),
+                    "scan": packet[3],
                     "final_poses": packet[0],
                     "depth": packet[1],
                     "rgb": packet[2],

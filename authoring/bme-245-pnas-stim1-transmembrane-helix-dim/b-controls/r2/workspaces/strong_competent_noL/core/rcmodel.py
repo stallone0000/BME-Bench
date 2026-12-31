@@ -129,11 +129,13 @@ class RCModel(ABC):
 
 # === EXTENSION ===
 
+from threadpoolctl import threadpool_limits
 from functools import lru_cache
 from scipy.special import logit
 from scipy.sparse import csr_matrix
 from scipy.sparse.linalg import splu
 from scipy.linalg import solve
+threadpool_limits(limits=1, user_api="blas")
 
 USE_MIX = True
 FIT_L = False

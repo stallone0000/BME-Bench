@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "/data/shared/benchmarks/bme-bench/authoring/bme-292-npjdigitalme-hierarchical-multi-ta"
+task="/data/shared/benchmarks/bme-bench/tasks/bme-292-npjdigitalme-hierarchical-multi-ta"
+which_run=${1:-oracle}
+solution=$task/solution
+if [ "$which_run" != oracle ]; then solution=$PWD/a-controls/$which_run; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none -m 3g -v "$task/tests:/original:ro" -v "$solution:/solution:ro" bmebench-a-bme-292-npjdigitalme-hierarchical-multi-ta:dev bash -ec '
+cp -r /original /tests
+chmod 700 /tests
+bash /solution/solve.sh
+if [ "$1" != default ]; then sed -i "s/seed=28713,count=24/seed=$1,count=$2/" /tests/grade.py; fi
+time bash /tests/test.sh
+cat /logs/verifier/reward.txt
+cat /sys/fs/cgroup/memory.peak' -- "${2:-default}" "${3:-24}"

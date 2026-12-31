@@ -152,11 +152,13 @@ class Planner(RCModelSelector):
 # 4c: strong_competent_planner -> full degraded-capture mixture + PDE + U + L, uses capped reactive density rho instead of Pareto trade-off
 
 STRONG_RC_TEMPLATE = """
+from threadpoolctl import threadpool_limits
 from functools import lru_cache
 from scipy.special import logit
 from scipy.sparse import csr_matrix
 from scipy.sparse.linalg import splu
 from scipy.linalg import solve
+threadpool_limits(limits=1, user_api="blas")
 
 USE_MIX = __USE_MIX__
 FIT_L = __FIT_L__
@@ -386,9 +388,9 @@ def run_control(name: str, ws_dir: pathlib.Path):
     if "sla_scores" in res.get("meta", {}):
         pooled = {m: round(res["meta"]["sla_scores"]["pooled"][m]["value"], 5)
                   for m in ("commitment", "neighbor_differences", "equilibrium", "split_regret", "reactive_coverage")}
-    print(f"{name:26s} | reward={reward:.1f} | counts={res['counts']['pass']}/{res['counts']['total']} (fail={res['counts']['fail']}) | fams={fams}")
+    print(f"{name:26s} | reward={reward:.1f} | counts={res['counts']['pass']}/{res['counts']['total']} (fail={res['counts']['fail']}) | fams={fams}", flush=True)
     if pooled:
-        print(f"    pooled={pooled}")
+        print(f"    pooled={pooled}", flush=True)
     return {"name": name, "reward": reward, "counts": res["counts"], "families": res["families"], "pooled": pooled}
 
 

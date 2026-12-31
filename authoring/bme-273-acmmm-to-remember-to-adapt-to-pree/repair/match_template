@@ -1,0 +1,37 @@
+
+# Private stress suite. Sample new cameras independently in strata of
+# ideal optical noise. Phase, motion, spectra and drift all remain fresh.
+from strata import ideal_noise
+_draw_setup = gen_setup
+
+
+def _matched_setup(rng, *args, **kwargs):
+    if _targets is None:
+        return _draw_setup(rng, *args, **kwargs)
+    target = next(_targets)
+    best = None
+    distance = math.inf
+    for _ in range(128):
+        camera = _draw_setup(rng, *args, **kwargs)
+        error = abs(ideal_noise(camera) / target - 1)
+        if error < distance:
+            distance, best = error, camera
+        if distance <= .04:
+            break
+    return best
+
+
+gen_setup = _matched_setup
+_unmatched_suite = generate_suite
+_targets = None
+
+
+def generate_suite(base_seed=SEED, n_streams=N_STREAMS_PER_REGIME):
+    global _targets
+    _targets = iter(TARGETS)
+    try:
+        suite = _unmatched_suite(base_seed, n_streams)
+        assert next(_targets, None) is None
+        return suite
+    finally:
+        _targets = None

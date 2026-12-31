@@ -49,11 +49,11 @@ For any bank quantity H[n,k,...], the prediction at (v,t) is the sum of w[v,t,n,
 
 | Quantity | Indices | Pooled ceiling | Peak ceiling |
 |---|---|---:|---:|
-| f | v | 0.001075 | 0.001487 |
-| d (µm²/ms) | v | 0.00605 | 0.00896 |
-| U (mm/s) | v,t | 0.308 | 0.562 |
-| ΔC (segments) | v,t | 0.531 | 0.850 |
-| R | v,t,contrast | 0.00717 | 0.0108 |
-| gain | v,t,m | 0.00224 | 0.00325 |
+| f | v | 0.000825 | 0.00105 |
+| d (µm²/ms) | v | 0.00481 | 0.00629 |
+| U (mm/s) | v,t | 0.157 | 0.231 |
+| ΔC (segments) | v,t | 0.395 | 0.536 |
+| R | v,t,contrast | 0.00385 | 0.00553 |
+| gain | v,t,m | 0.000603 | 0.00079 |
 
 Reward is 1.0 exactly when the integration, encoding, array and physical constraints hold, all calls complete, and all twelve ceilings are met (≤, using unrounded values). Otherwise reward is 0.0. Runtime within the timeout does not affect the score.

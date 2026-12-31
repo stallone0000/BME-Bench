@@ -15,7 +15,7 @@ controls=['r0_winner','strong_competent_baseline','decoupled_or_static','standal
 seeds = [613859, *map(int,(base/'seeds').read_text().split())]
 runs=['dev1','dev2','fresh1','fresh2','unseen1','unseen2']
 def get(name):
-    root=base/name
+    root=base/name if name=='replay_old' else base/'final'/name
     d=json.loads((root/'results.json').read_text())
     assert d['counts']['total']==len(d['cases'])
     d['reward']=float((root/'reward.txt').read_text())

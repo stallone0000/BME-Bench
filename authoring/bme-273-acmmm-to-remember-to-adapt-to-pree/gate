@@ -3,26 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 id=${PWD##*/}
 d=bmebench-a-$id:dev
-docker build --network=none -t "$d" "../../tasks/$id/environment" > build.log 2>&1
-python3 holdout.py fresh
-run_case() {
-  local dest=repair/$1.json
-  shift
-  echo "$dest"
-  ./run "$@" > "$dest"
-}
-case "${1:-all}" in
-  oracle|all)
-    run_case dev1 oracle
-    run_case dev2 oracle
-    run_case fresh1 oracle fresh
-    run_case fresh2 oracle fresh
-    ;;
-esac
-case "${1:-all}" in
-  controls|all)
-    for control in strong_competent_baseline spectral_gevd decoupled_or_static standalone_bypass nop; do
-      run_case "$control" "$control"
-    done
-    ;;
-esac
+trap 'docker rmi -f "$d" >/dev/null 2>&1 || true' EXIT
+docker build --network=none -t "$d" "../../tasks/$id/environment" >repair/build-final.log 2>&1
+python3 -B holdout.py prospective
+python3 -B audit.py
+for i in 1 2; do ./run oracle >"repair/final-dev$i.json"; done
+for i in 1 2; do ./run oracle prospective >"repair/prospective$i.json"; done
+./regress dev prospective
+for c in nop standalone_bypass decoupled_or_static spectral_gevd strong_competent_baseline multisetup_gls; do
+    ./run "$c" >"repair/final-$c.json"
+done
+python3 -B finish.py

@@ -1,4 +1,4 @@
-# Public handoff
+# Public handoff · Round 1
 
 SHA-256 over exact file bytes. Paths are relative to the task root.
 

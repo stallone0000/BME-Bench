@@ -1,0 +1,24 @@
+(3, 16, 64) [(3, 8, 38), (3, 8), (3, 9), (9,)]
+Traceback (most recent call last):
+  File "/workspace/worker.py", line 15, in <module>
+    r = validate(helpers.recover(case), case)
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/helpers.py", line 100, in recover
+    raise NotImplementedError("Recover registered surface radii")
+NotImplementedError: Recover registered surface radii
+Traceback (most recent call last):
+  File "/tests/verify.py", line 95, in <module>
+    success = main(child, 31071, 12)
+              ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 72, in main
+    batch=np.array([evaluate(worker,*phantom(seed,g,i)) for i in range(count)])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 57, in evaluate
+    r = estimate(worker, c)
+        ^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 48, in estimate
+    r = np.frombuffer(data, dtype='<f8').reshape(shape)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (3,18,72)
+worker failed
+elapsed=2 peak=85442560 reward=0.0

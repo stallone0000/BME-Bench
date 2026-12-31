@@ -1,0 +1,4 @@
+#!/bin/bash
+# Hold the fitted shifts constant and drop only the coherent term.
+set -eu
+./run "/solution/solve.sh; sed -i 's/weight = (1\/var).*/weight = np.zeros_like(rho)/' grogify.py; bash /tests/test.sh"

@@ -1,8 +1,7 @@
-"""Blind independent hidden verifier for dynamic rotational angiography (CONTRACT.md)."""
+"""Hidden verifier for dynamic rotational angiography (CONTRACT.md)."""
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import os
 import pickle
@@ -29,32 +28,17 @@ from study_synth import (
 
 # Exact ceilings from CONTRACT.md
 CEILINGS = {
-    "pooled_cross_regime_sla": {
-        "View": 0.0541, "Thin": 0.155, "Change": 0.255,
-        "Width": 0.0368, "Motion": 0.0704, "Quiet": 0.00895,
-    },
-    "regime_f20_persistence": {
-        "View": 0.0505, "Thin": 0.144, "Change": 0.232,
-        "Width": 0.0356, "Motion": 0.0672, "Quiet": 0.00855,
-    },
-    "regime_f19_readout_motion": {
-        "View": 0.0506, "Thin": 0.145, "Change": 0.242,
-        "Width": 0.0365, "Motion": 0.0678, "Quiet": 0.0089,
-    },
-    "regime_f18_rapid_mixed_flow": {
-        "View": 0.061, "Thin": 0.1745, "Change": 0.283,
-        "Width": 0.0387, "Motion": 0.0699, "Quiet": 0.0097,
-    },
-    "regime_f17_limited_arc_crowding": {
-        "View": 0.0553, "Thin": 0.159, "Change": 0.267,
-        "Width": 0.0383, "Motion": 0.08, "Quiet": 0.009,
-    },
+    'pooled_cross_regime_sla': {'View': 0.047187, 'Thin': 0.10826, 'Change': 0.23616, 'Width': 0.025574, 'Motion': 0.058772, 'Quiet': 0.009386},
+    'regime_f20_persistence': {'View': 0.043894, 'Thin': 0.10183, 'Change': 0.22394, 'Width': 0.024361, 'Motion': 0.058359, 'Quiet': 0.0089973},
+    'regime_f19_readout_motion': {'View': 0.046297, 'Thin': 0.10685, 'Change': 0.23362, 'Width': 0.024482, 'Motion': 0.063919, 'Quiet': 0.0093957},
+    'regime_f18_rapid_mixed_flow': {'View': 0.056152, 'Thin': 0.12803, 'Change': 0.26714, 'Width': 0.027375, 'Motion': 0.061659, 'Quiet': 0.010217},
+    'regime_f17_limited_arc_crowding': {'View': 0.049712, 'Thin': 0.11178, 'Change': 0.2522, 'Width': 0.028012, 'Motion': 0.059159, 'Quiet': 0.0099666},
 }
 
-STUDIES_PER_REGIME = 36
+STUDIES_PER_REGIME = 48
 WALL_LIMIT_SEC = 585.0
 RSS_LIMIT_MIB = 3072.0
-SEED_BASE = 813000
+SEED_BASE = 0
 
 
 def load_reference_api():
@@ -303,12 +287,14 @@ def main():
     render_lib = load_render_lib(args.lib)
     grade_cams, grade_times = grading_cameras_and_times()
 
-    # Pre-generate all 144 studies deterministically in parent (never exposed to worker)
+    # Pre-generate all 192 studies deterministically in parent (never exposed to worker)
     t_gen0 = time.monotonic()
     study_bank = []
     for r_idx, (reg_name, reg_F) in enumerate(REGIME_SPECS):
         for s_idx in range(STUDIES_PER_REGIME):
-            seed = SEED_BASE + r_idx * 1000 + s_idx
+            block, offset = divmod(s_idx, 16)
+            base = (4268401, 78336333276927, 78730472668539)[block]
+            seed = SEED_BASE + base + r_idx * 1000 + offset
             scan, truth = generate_study(seed, reg_F, ref_api, render_lib)
             study_bank.append((reg_name, reg_F, s_idx, scan, truth))
     # Interleave study execution order deterministically to prevent regime-order exploitation
@@ -324,7 +310,7 @@ def main():
         [sys.executable, worker_script, "--in-fd", str(p2w_r), "--out-fd", str(w2p_w)],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stderr=None,
         pass_fds=(p2w_r, w2p_w),
         close_fds=True,
     )
@@ -343,6 +329,7 @@ def main():
         if isinstance(resp, dict) and "rss" in resp:
             peak_rss_mib = max(peak_rss_mib, float(resp["rss"][0]))
 
+    early = False
     try:
         # Import handshake
         imp_resp = _recv_fd(w2p_r, deadline)
@@ -412,7 +399,7 @@ def main():
                 det_b = f"trace={resp['trace']} immutable={imm_ok} arrays={arr_det}"
                 record_case("blank_probe_and_determinism", "blank_probe", ok_b, det_b)
 
-        # 4. Run all 144 graded studies in interleaved order
+        # 4. Run all 192 graded studies in interleaved order
         first_exec_idx = exec_order[0]
         first_pred = None
         all_traces_ok = True
@@ -450,6 +437,15 @@ def main():
                     first_pred = resp["result"]
                 sc = score_study(scan, truth, resp["result"], ref_api, render_lib, grade_cams, grade_times)
                 regime_scores[reg_name].append(sc)
+                # Errors are nonnegative. Stop only if every regime and
+                # the pool already exceed a common ceiling axis.
+                if step_i + 1 < len(study_bank):
+                    early = any(all(sum(z[m] for z in rows) >
+                                    STUDIES_PER_REGIME * CEILINGS[name][m]
+                                    for name,rows in regime_scores.items())
+                                for m in sc)
+                    if early:
+                        break
         timings["reconstruct_and_score_sec"] = round(time.monotonic() - t_run0, 3)
 
         record_case(
@@ -511,10 +507,10 @@ def main():
         except OSError:
             pass
         try:
-            stdout_bytes, stderr_bytes = proc.communicate(timeout=5.0)
+            stdout_bytes, _ = proc.communicate(timeout=5.0)
         except subprocess.TimeoutExpired:
             proc.kill()
-            stdout_bytes, stderr_bytes = proc.communicate()
+            stdout_bytes, _ = proc.communicate()
 
     # Zero-stdout check
     stdout_ok = (len(stdout_bytes) == 0)
@@ -523,23 +519,25 @@ def main():
 
     # 6. Score all 4 regimes and pooled SLA (30 mandatory metrics)
     metric_names = ["View", "Thin", "Change", "Width", "Motion", "Quiet"]
+    if early:
+        timings["studies_before_irrevocable_failure"] = sum(map(len, regime_scores.values()))
     regime_means = {}
     for reg_name, _ in REGIME_SPECS:
         sc_list = regime_scores.get(reg_name, [])
-        if len(sc_list) == STUDIES_PER_REGIME and all_outputs_valid:
-            means = {m: float(np.mean([s[m] for s in sc_list])) for m in metric_names}
+        if (early or len(sc_list) == STUDIES_PER_REGIME) and all_outputs_valid:
+            means = {m: float(np.sum([s[m] for s in sc_list]) / STUDIES_PER_REGIME) for m in metric_names}
             regime_means[reg_name] = means
             metrics_summary[reg_name] = {}
             for m in metric_names:
                 val = means[m]
                 lim = CEILINGS[reg_name][m]
                 headroom_pct = (lim - val) / lim * 100.0
-                metrics_summary[reg_name][m] = {"value": val, "ceiling": lim, "headroom_pct": round(headroom_pct, 2)}
+                metrics_summary[reg_name][m] = {"lower_bound_only": early, "value": val, "ceiling": lim, "headroom_pct": round(headroom_pct, 2)}
                 record_case(
                     reg_name,
                     f"{reg_name}:{m}",
                     val <= lim,
-                    f"{val:.6f} <= {lim:.6f} (headroom {headroom_pct:+.2f}%)",
+                    ("optimistic lower bound " if early else "") + f"{val:.6f} <= {lim:.6f} (headroom {headroom_pct:+.2f}%)",
                     {"value": val, "ceiling": lim},
                 )
         else:
@@ -552,12 +550,12 @@ def main():
             val = float(np.mean([regime_means[rn][m] for rn, _ in REGIME_SPECS]))
             lim = CEILINGS["pooled_cross_regime_sla"][m]
             headroom_pct = (lim - val) / lim * 100.0
-            metrics_summary["pooled_cross_regime_sla"][m] = {"value": val, "ceiling": lim, "headroom_pct": round(headroom_pct, 2)}
+            metrics_summary["pooled_cross_regime_sla"][m] = {"lower_bound_only": early, "value": val, "ceiling": lim, "headroom_pct": round(headroom_pct, 2)}
             record_case(
                 "pooled_cross_regime_sla",
                 f"pooled:{m}",
                 val <= lim,
-                f"{val:.6f} <= {lim:.6f} (headroom {headroom_pct:+.2f}%)",
+                ("optimistic lower bound " if early else "") + f"{val:.6f} <= {lim:.6f} (headroom {headroom_pct:+.2f}%)",
                 {"value": val, "ceiling": lim},
             )
     else:
@@ -582,12 +580,8 @@ def main():
         f"{total_wall:.2f} s <= {WALL_LIMIT_SEC:.1f} s",
     )
 
-    all_passed = all(c["passed"] for c in cases) and (fatal_error is None)
+    all_passed = not early and all(c["passed"] for c in cases) and (fatal_error is None)
     write_outputs(out_dir, families, cases, metrics_summary, timings, all_passed)
-
-    if stderr_bytes and not all_passed:
-        sys.stderr.write("[worker stderr tail]\n")
-        sys.stderr.write(stderr_bytes[-2000:].decode("utf-8", errors="replace") + "\n")
 
 
 if __name__ == "__main__":

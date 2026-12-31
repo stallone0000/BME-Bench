@@ -1,0 +1,29 @@
+def regularize(c, raw, ok):
+    base = smooth_fill(c,raw,ok,1.)
+    # Thin-plate penalty on the change field. Free axial endpoints and
+    # periodic angular coordinates. Borrow local motion from other fractions
+    # through a trend plus smooth scan residual.
+    t = c['fx'][:,None,None]
+    y = base
+    for outer in range(3):
+        conf = ok/(1+((raw-y)/.63)**4)
+        slope = (conf*t*y).sum(0)/(conf*t*t).sum(0).clip(.01)
+        pred = t*slope
+        pred += blur(conf*(y-pred),2.7)/blur(conf,2.7).clip(.01)
+        for _ in range(24):
+            d = np.roll(y,1,2)+np.roll(y,-1,2)-2*y
+            grad = np.roll(d,1,2)+np.roll(d,-1,2)-2*d
+            e = np.diff(y,n=2,axis=1)
+            grad[:,:-2] += .8*e
+            grad[:,1:-1] -= 1.6*e
+            grad[:,2:] += .8*e
+            y = y+.080*(conf*(raw-y)+.125*(pred-y)-.66*grad)
+    return y
+
+
+def recover(case):
+    case = correct(case)
+    edge, ok = deblend(case)
+    rough = smooth_fill(case,edge,ok,.9)
+    raw = register(case,np.where(ok,edge,rough))
+    return case['plan'] + regularize(case,raw,ok)

@@ -135,3 +135,18 @@ Take the arithmetic mean of the 12 courses in each regime, then the
 arithmetic mean of the 12 regime values. Each pooled value and **every**
 individual regime value must satisfy the corresponding limits.
 
+| Error | Pooled limit | Each regime limit |
+|---|---:|---:|
+| Skin (mm) | 0.172 | 0.202 |
+| Detail (mm) | 0.068 | 0.084 |
+| Target (mm) | 0.179 | 0.209 |
+| Mask (mm) | 0.172 | 0.204 |
+| Area (percentage points) | 0.188 | 0.220 |
+| Trend (percentage points) | 0.188 | 0.260 |
+
+Two further pointwise safeguards apply to the entire suite. Every
+|D| must be at most 4.5 mm. At every scored target vertex the
+underestimate of protrusion, min(C(R),0) − min(C(Y),0), must be at
+most 3.5 mm. Any interface, execution, integrity or numerical failure
+or any exceeded limit yields 0.0. Passing all conditions yields 1.0.
+These tolerances define a phantom study only.

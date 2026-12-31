@@ -6,17 +6,37 @@ from phantom import generate_suite
 from trainer import propose, observations, RppgEstimatorTrainer
 
 torch.set_num_threads(1)
-# Exercise peak selection in the installed hook, with a pure DCT basis trace.
-from unittest.mock import patch
-original = np.argmax
-for k in (13, 14, 15, 53, 54):
-    x = np.zeros((300,10,3))
-    x[:, :8, 1] = np.cos(np.pi*k*(np.arange(300)+.5)/300)[:,None]
-    evidence = observations(x, {})
-    with patch.object(np, 'argmax', wraps=original) as argmax:
-        propose(evidence, np.zeros((10,3)), np.zeros((10,3)), {})
-    energy = argmax.call_args.args[0]
-    assert energy.shape == (42,) and original(energy) == k-13
+from trainer import _pulse_bin
+from utils.util import _noise_variance
+from scipy.fft import dct
+
+# Exercise the installed peak search with both boundary bins, leakage and
+# distractors far enough away to have no overlapping smoothing support.
+for k in range(13, 55):
+    trace = np.zeros(300)
+    trace[k] = 1
+    trace[[8, 59]] = 2
+    assert _pulse_bin(trace) == k
+for bpm in (40, 41, 44, 47, 157, 159, 160):
+    for phase in np.arange(8) * np.pi / 4:
+        signal = np.cos(2*np.pi*bpm*np.arange(300)/1800 + phase)
+        assert abs(3*_pulse_bin(dct(signal, norm='ortho')) - bpm) <= 3
+
+# Controlled covariance with exact population noise. Both systems have
+# identical noise fingerprints and orthogonal five-dimensional signals.
+rng = np.random.default_rng(423)
+directions = np.linalg.qr(rng.normal(size=(30, 10)))[0]
+white = rng.normal(size=(300, 30))
+white = np.sqrt(300) * np.linalg.qr(white - white.mean(0))[0]
+memory = {}
+for sid, active in [(0, 5), (1, 5), (0, 1), (1, 2)]:
+    basis = directions[:, sid*5:sid*5 + active]
+    cov = .25*np.eye(30) + 8*basis@basis.T
+    np.testing.assert_allclose(_noise_variance(cov), .25, atol=1e-9)
+    video = (white @ np.linalg.cholesky(cov).T).reshape(300,10,3)
+    spectra, _, _ = observations(video, memory)
+    assert spectra is memory["bank"][sid]["spectra"]
+assert len(memory["bank"]) == 2
 
 summary = {}
 for spec, streams in generate_suite():

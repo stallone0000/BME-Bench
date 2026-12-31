@@ -11,65 +11,95 @@ class pipenet:
         return invert(y,b,x,sigma,spectra)
 
 
-def gain_fit(raw, signal, valid, x, noise, old=None):
-    """Robust affine field plus a spatially coherent step with two free edges."""
-    v,t,m = raw.shape
-    z = raw-signal
-    X = x[:,None,None]
+def gain_fit(raw, signal, valid, x, noise):
+    """Profile a rectangular motion event against the affine receiver field."""
+    from scipy.ndimage import median_filter, uniform_filter1d
+
+    v = len(x)
+    X = x[:, None, None]
+    rows = np.arange(v+1)[:, None, None]
+    z = raw - signal
+
+    # A local reference rejects isolated impulses without treating a large
+    # coherent offset as thermal noise. Impute gaps only for this pilot.
+    def local(a):
+        return uniform_filter1d(a, 7, axis=0, mode="reflect")
+
+    ratio = z / np.maximum(signal, 1e-8)
+    pilot = np.where(valid, ratio, local(valid*ratio)/local(valid.astype(float)).clip(1e-8))
+    pilot = median_filter(pilot, size=(7, 1, 1))
+    weights = valid * np.minimum(1., 4*noise / np.maximum(abs(z-signal*pilot), 1e-12))**2
     box = np.zeros_like(raw)
-    gain = np.ones_like(raw) if old is None else old
-    for it in range(5):
-        residual = raw-signal*gain
-        cutoff = (2.8 if it<2 else 2.25)*noise
-        weights = valid * np.minimum(1,cutoff/np.maximum(abs(residual),1e-9))
-        sw = weights*signal**2
-        sy = weights*signal*z
-        def sums(a):
-            return a.sum(0)
-        a,b,c = sums(sw)+.04, sums(sw*X), sums(sw*X*X)+.15
-        u,h = sums(sy),sums(sy*X)
-        determinant = a*c-b*b
-        def solve(y1,y2):
-            return (c*y1-b*y2)/determinant,(a*y2-b*y1)/determinant
-        g0,g1 = solve(u,h)
-        if it in (1,3):
-            # Trimmed residual sums at several widths find an initial motion interval.
-            base = g0+X*g1 if it==1 else intercept+X*slope
-            r = np.clip(z-signal*base,-5*noise,5*noise)*signal*valid
-            cs = np.concatenate([np.zeros_like(r[:1]),r.cumsum(0)])
-            best = np.zeros_like(u)
-            start = end = np.zeros_like(u)
-            for length in [v//12,v//7,v//5,v//4,3*v//10]:
-                length = max(1,length)
-                score = abs(cs[length:]-cs[:-length])
-                loc = score.argmax(0)
-                val = score.max(0)/np.sqrt(length)
-                good = val>best
-                start = np.where(good,loc,start)
-                end = np.where(good,loc+length,end)
-                best = np.maximum(best,val)
-            mid = ((start+end)//2).astype(int)
-            avg = np.take_along_axis(cs,end[None].astype(int),0)[0]-np.take_along_axis(cs,start[None].astype(int),0)[0]
-            step = np.clip(avg/np.maximum(end-start,1),-4*noise,4*noise)
-            # Refine both breakpoints by the change in robust squared error.
-            cost = step*(2*r-step*valid)
-            cum = np.concatenate([np.zeros_like(r[:1]),cost.cumsum(0)])
-            rows = np.arange(v+1)[:,None,None]
-            left = np.where(rows<=mid,cum,np.inf).argmin(0)
-            right = np.where(rows>mid,cum,-np.inf).argmax(0)
-            box = ((rows[:-1]>=left)&(rows[:-1]<right)).astype(float)
-        # Partial out affine terms before testing the interval contrast.
-        j,k = sums(sw*box),sums(sw*box*X)
-        e0,e1 = solve(j,k)
-        den = np.maximum(j-j*e0-k*e1,0)+.02
-        amp = (sums(sy*box)-j*g0-k*g1)/den
-        amp = np.where(abs(amp)*np.sqrt(den)>4.2*noise,amp,0)
-        intercept,slope = g0-e0*amp,g1-e1*amp
-        if it>=2:
+
+    def prefix(a):
+        return np.concatenate((np.zeros_like(a[:1]), np.cumsum(a, axis=0)))
+
+    for iteration in range(4):
+        sw = weights * signal**2
+        sy = weights * signal * z
+        a = sw.sum(0) + 1e-10
+        b = (sw*X).sum(0)
+        c = (sw*X*X).sum(0) + 1e-10
+        det = a*c - b*b
+
+        def affine(u, h):
+            return (c*u-b*h)/det, (a*h-b*u)/det
+
+        g0, g1 = affine(sy.sum(0), (sy*X).sum(0))
+        if iteration == 0:
+            # Eliminate both affine coefficients from the normal equations.
+            # Prefix sums give the exact weighted improvement for each
+            # interval on a coarse mesh, including intervals at either end.
+            mesh = np.unique(np.r_[np.arange(0, v, max(1, v//64)), v])
+            mass, moment, contrast = [prefix(s)[mesh] for s in
+                                     (sw, sw*X, sy-sw*(g0+X*g1))]
+            best = np.zeros_like(a)
+            left = right = np.zeros_like(a, dtype=int)
+            for width in range(1, len(mesh)-1):
+                j, k, r = (p[width:]-p[:-width] for p in (mass, moment, contrast))
+                h0, h1 = affine(j, k)
+                support = j-j*h0-k*h1
+                improvement = r*r / support.clip(1e-10)
+                index = improvement.argmax(0)
+                value = np.take_along_axis(improvement, index[None], 0)[0]
+                better = value > best*(1+1e-8)
+                left = np.where(better, mesh[index], left)
+                right = np.where(better, mesh[index+width], right)
+                best = np.maximum(best, value)
+            box = (rows[:-1] >= left) & (rows[:-1] < right)
+
+        j = (sw*box).sum(0)
+        k = (sw*box*X).sum(0)
+        h0, h1 = affine(j, k)
+        support = (j-j*h0-k*h1).clip(1e-10)
+        contrast = (sy*box).sum(0)-j*g0-k*g1
+        amp = np.where(abs(contrast) > 4.8*noise*np.sqrt(support), contrast/support, 0.)
+        intercept, slope = g0-h0*amp, g1-h1*amp
+        if iteration >= 2:
             intercept -= intercept.mean(0)
             slope -= slope.mean(0)
-        gain = 1+intercept+X*slope+box*amp
-    return gain.clip(.46,1.54)
+        base = intercept + X*slope
+        residual = z-signal*base
+        shift = signal*amp
+        if iteration < 2:
+            # Refine each edge at voxel resolution. The likelihood ratio
+            # uses signal units on both sides and bounded influence for spikes.
+            cap = (5*noise + .6*abs(shift))**2
+
+            def loss(error):
+                return np.minimum(error**2, cap)
+
+            cost = prefix(valid*(loss(residual)-loss(residual-shift)))
+            mid = (left+right)//2
+            lo = np.where(rows <= mid, cost, np.inf)
+            hi = np.where(rows > mid, cost, -np.inf)
+            # Center ties in unobserved gaps.
+            left = (lo.argmin(0)+v-lo[::-1].argmin(0))//2
+            right = (hi.argmax(0)+v-hi[::-1].argmax(0))//2
+            box = (rows[:-1] >= left) & (rows[:-1] < right)
+        err = residual - shift*box
+        weights = valid * np.minimum(1., 2.5*noise/np.maximum(abs(err), 1e-12))**2
+    return (1+base+amp*box).clip(.45, 1.55)
 
 
 def init_tissue(raw, gain, b, mask, sigma):
@@ -83,8 +113,8 @@ def init_tissue(raw, gain, b, mask, sigma):
         r = (1-f)*e-y
         w = ok*np.minimum(1,(max(2,8-2*i)*sigma)/np.maximum(abs(r),1e-10))
         df,dd = increment(e,(1-f)*e*a,r,w)
-        f = (f+df).clip(.045,.38)
-        d = (d+dd).clip(.35,2.5)
+        f = (f+df).clip(0., .5)
+        d = (d+dd).clip(.2, 3.)
     return f,d
 
 
@@ -142,16 +172,17 @@ def invert(y,b,x,sigma,spectra):
         else:
             robust = 1/(1+.008*np.exp(np.minimum(.47*r*r,22)))
         weights = robust*valid
-        target = (raw/g-(1-f)*tissue)/f
+        target = (raw/g-(1-f)*tissue)/np.maximum(f, 1e-8)
         w = search(target[:,:,low],(g*g*weights)[:,:,low],model[:,:,low])
         vascular = w.reshape(v,t,-1) @ model.reshape(-1,m)
         pred = (1-f)*tissue+f*vascular
-        if it in (0,2,5,7):
-            g = gain_fit(raw,pred,valid,x,sigma,g)
+        if it in (0,3,7):
+            g = gain_fit(raw,pred,valid,x,sigma)
         df,dd = increment(g*(tissue-vascular),g*(1-f)*scale*tissue,g*pred-raw,weights)
-        f = (f+df).clip(.045,.38)
-        d = (d+dd).clip(.35,2.5)
+        f = (f+df).clip(0., .5)
+        d = (d+dd).clip(.2, 3.)
         residual = raw-g*((1-f)*np.exp(-scale*d)+f*vascular)
+    target = (raw/g-(1-f)*np.exp(-scale*d))/np.maximum(f, 1e-8)
     w = refine_cycle(w,target[:,:,low],(weights*g*g*f*f)[:,:,low],model[:,:,low],sigma)
     return f.ravel(),d.ravel(),w,g
 

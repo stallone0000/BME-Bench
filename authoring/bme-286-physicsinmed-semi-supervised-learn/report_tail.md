@@ -1,0 +1,10 @@
+
+The four required wrong controls are counted in A-STATUS.json. Two supplementary checks are listed separately here.
+
+* nop leaves the task as shipped. standalone_bypass adds an independent mask-based log-dose regression CLI and leaves both required integration points untouched. Neither reaches scoring.
+* decoupled_or_static estimates uptake by summing over projected support, normalizes by organ volume and supplies log uptake and log volume to the same training loop.
+* strong_competent_baseline starts from full translation search with profiled tissue concentrations. It refines all seven concentrations and two continuous axial motions jointly over seven variance-weighted, robust Gauss-Newton steps, interpolates the shifted PSFs, enforces motion bounds, and uses the same clearance-aware encoder and full semi-supervised training as the reference. A common respiratory offset cannot represent the new relative renal displacement. This is the same additional solver that passed before hardening.
+* rigid is a separate classical comparator with all 25 whole-image translations, joint regional inversion and five iterations of robust variance reweighting. It also uses the same kinetic features and trainer.
+* ablation is a private experiment replacing the trainer in memory with the supervised initialization alone while retaining oracle image recovery and encoding. Its score measures dependence on the adaptation mechanism. It is outside the four submitted control classes.
+
+Per-site failure lists in the individual logs show component violations. The failed regime count also includes joint RMS violations. Reproduction uses the run script with a control name and dev, or oracle followed by dev dev or 861209 861209. Build the declared image first. The two supplemental score vectors were obtained before tightening the site guards. Their raw data in prior/two-cohort/rigid.log and prior/two-cohort/ablation.log were rescored under the final limits. All four mandatory controls were executed on the final image. These controls establish observed discrimination. No independent agent trial has been performed.

@@ -11,7 +11,7 @@ N_STREAMS_PER_REGIME = 16
 N_PAIRS_PER_STREAM = 12
 
 POOLED_CEILINGS = {
-    "gain": 0.0116,
+    "gain": 0.0112,
     "light": 0.077,
     "motion": 0.0635,
     "noise": 0.295,
@@ -19,11 +19,11 @@ POOLED_CEILINGS = {
 }
 
 REGIME_CEILINGS = {
-    "gain_adj": 0.0695,
-    "light": 0.096,
-    "motion": 0.0775,
+    "gain_adj": 0.069,
+    "light": 0.095,
+    "motion": 0.0795,
     "noise": 0.45,
-    "spectrum": 0.043,
+    "spectrum": 0.0442,
 }
 
 REGIME_SPECS = [

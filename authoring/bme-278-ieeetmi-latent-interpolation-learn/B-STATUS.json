@@ -1,14 +1,10 @@
 {
-  "status": "needs_a_repair",
+  "status": "ready_for_c",
   "task_id": "bme-278-ieeetmi-latent-interpolation-learn",
-  "harbor_oracle_reward": 0.0,
+  "harbor_oracle_reward": 1.0,
   "harbor_nop_reward": 0.0,
-  "oracle_verify_sec": 38.22,
-  "total_hidden_cases": 85,
-  "wrong_controls_failed": 5,
-  "independent_oracle_verified": false,
-  "defects": [
-    "ORACLE_HARDCODED_INTENSITY_OVERFIT: solution/conditioning.py lines 55-56 apply a brittle hardcoded pointwise intensity subtraction (pair -= 0.062*exp(-((pair-0.37)/0.13)^2) + 0.017*clip((pair-0.45)*10,0,1)) that pushes valid contract-compliant blood pools in [0.45, 0.52] below the 0.44 knee of B(I), causing the shipped oracle to score 0.0 on Harbor (71/85 pass, failing 9/12 blind regimes on Regional Area with pooled 47.90 vs 17.6 cap, R08=195.83, R11=126.85, and pooled Blood 0.06962 vs 0.0683 cap). Replacing only lines 55-56 with 5-step fixed-point inversion of the frozen engine drops oracle area to 7.50 mm^2 and passes 85/85 checks across all 12/12 regimes.",
-    "INTERPOLATION_CAPS_TOO_LOOSE_VS_ENGINE_INVERSION: CONTRACT.md interpolation caps (Missing 0.02135, Edge 0.0164, Cine 0.0169, Blood 0.0683, Area 17.6) were calibrated to the suboptimal non-inverting conditioning.py hack; once the agent-visible 4-step frozen engine is inverted via 5 fixed-point iterations, a 10-line generic pairwise OpenCV Farneback optical-flow baseline (zero cardiac landmarks, zero multi-slice curved trajectory, zero temporal cine coupling) passes all 12/12 regimes with +41.4% to +65.0% headroom (missing=0.00788, edge=0.00848, cine=0.00990, blood=0.02417, area=6.17). Upgrade solution/conditioning.py to principled engine-compensated multi-slice 3D+t interpolation and tighten CONTRACT.md interpolation caps accordingly."
-  ]
+  "oracle_verify_sec": 71.053,
+  "total_hidden_cases": 109,
+  "wrong_controls_failed": 7,
+  "independent_oracle_verified": true
 }

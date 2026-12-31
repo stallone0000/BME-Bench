@@ -1,0 +1,14 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-281-medicalimage-spinflowsim-a-blood-f",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 56.187,
+  "total_hidden_cases": 54,
+  "wrong_controls_failed": 5,
+  "independent_oracle_verified": false,
+  "defects": [
+    "ORACLE_HARDCODED_SUBCONTRACT_CLIPPING: solution/extension.inc lines 79-80 and 150-151 hardcode f.clip(0.045, 0.38) and d.clip(0.35, 2.5) instead of CONTRACT.md bounds f in [0, 0.5] and d in [0.2, 3.0], causing catastrophic failure on contract-compliant R08_hyperperfused_cirrhosis (f MAE=0.01078 vs peak 0.00147; d MAE=0.02847 vs peak 0.00896; pooled f=0.001786 vs 0.001075, pooled d=0.006668 vs 0.00605).",
+    "ORACLE_GAIN_FIT_DRIFT_AND_STEP_FAILURE: solution/extension.inc gain_fit() (lines 13-65) uses heavy ridge penalties (+0.04, +0.15) that bias large affine drifts (0.00308 gain MAE on R03 even given exact noiseless s_ideal), scans only widths >= v//12 (42 voxels, missing valid narrower intervals 22..41), clips residuals/steps to +-5*noise/+-4*noise, and uses dimensionally mismatched breakpoint cost step*(2*r - step*valid) missing signal^2, failing gain pooled (0.002897 vs 0.00229) and peak (0.006372 vs 0.00316 on R04, 0.004235 on R12). An independent clean contract-compliant solver passes 54/54 (reward=1.0) on the exact same frozen verifier with >=22.4% headroom on all 12 ceilings (gain pooled=0.000517, peak=0.000717)."
+  ]
+}

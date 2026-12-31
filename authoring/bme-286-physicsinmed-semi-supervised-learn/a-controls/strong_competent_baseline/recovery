@@ -49,13 +49,31 @@ def separate(fields, signal, floor):
     r,c = gy[choice%25],gx[choice%25]
     A = np.concatenate([move(fields[:,:4],r+breath,c),move(fields[:,4:],r,c)],1).astype(float)
     coef = fit[np.arange(n),choice//25,choice%25].clip(.03,None)
-    # Estimate conditional count variance and downweight focal contamination.
-    for _ in range(5):
-        fitted = np.einsum('nk,nkp->np',coef,A)
-        variance = fitted+floor[:,None]
-        residual = (y-fitted)/np.sqrt(variance)
-        weights = 1/(variance*(1+(residual/1.7)**2))
-        W = A*weights[:,None]
-        lhs = W @ A.transpose(0,2,1)+np.eye(k)*1e-5
-        coef = np.linalg.solve(lhs, W @ y[...,None])[...,0].clip(.03,None)
+
+    # Refine two independent axial motion parameters with a joint local
+    # Gauss-Newton step. Re-evaluate intensities and motion every iteration.
+    fixed = r.astype(float)
+    mobile = fixed.copy()
+    def sample(m,offset):
+        lo = np.floor(offset).astype(int)
+        ratio = (offset-lo)[:,None,None]
+        return (1-ratio)*move(m,lo,c) + ratio*move(m,lo+1,c)
+
+    for iteration in range(7):
+        A = np.concatenate([sample(fields[:,:4],mobile), sample(fields[:,4:],fixed)],1)
+        pred = np.einsum('nk,nkp->np',coef,A)
+        diff = y-pred
+        # Central derivative of the two predicted partial projections.
+        partial = np.stack([np.einsum('nk,nkp->np',coef[:,s],A[:,s])
+                            for s in [slice(0,4),slice(4,7)]],1)
+        deriv = -np.gradient(partial.reshape(n,2,h,w),axis=2).reshape(n,2,-1)
+        J = np.concatenate([A,deriv],1)
+        var = pred + floor[:,None]
+        weight = np.minimum(1, 2*np.sqrt(var)/(abs(diff)+1e-6))/var
+        weighted = J*weight[:,None]
+        step = np.linalg.solve(weighted @ J.transpose(0,2,1)+np.eye(9)*.01,
+                               weighted @ diff[...,None])[...,0]
+        coef = (coef+step[:,:7]).clip(.03,None)
+        fixed = (fixed+step[:,8].clip(-1,1)).clip(-2,2)
+        mobile = (mobile+step[:,7].clip(-1,1)).clip(fixed-2,fixed+2)
     return coef

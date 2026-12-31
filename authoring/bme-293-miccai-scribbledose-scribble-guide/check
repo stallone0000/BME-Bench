@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$(realpath "$0")")"
+start=$(date +%s)
+case $1 in
+dev) cmd='/solution/solve.sh; python3 smoke.py; /tests/test.sh';;
+fresh) cmd='/solution/solve.sh; cp -r /tests /tmp/holdout; sed -i "s/^seed = 47382/seed = 71593163/" /tmp/holdout/verify.py; sed -i "s@/tests/@/tmp/holdout/@" /tmp/holdout/test.sh; /tmp/holdout/test.sh';;
+*) cmd="/a/a-controls/$1/run.sh; /tests/test.sh";;
+esac
+./run "$cmd; echo reward; cat /logs/verifier/reward.txt; echo peak; cat /sys/fs/cgroup/memory.peak"
+echo wall $(($(date +%s)-start))

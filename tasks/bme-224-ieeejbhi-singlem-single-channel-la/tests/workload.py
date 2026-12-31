@@ -283,27 +283,28 @@ def generate_quality_dataset(seed: int = 20260719) -> dict[str, np.ndarray]:
         if i < 32:  # Stimulus / state switches
             bg = _pink_noise(rng, N_SAMPLES, beta=2.38) * rng.uniform(0.7, 1.0)
             ts = rng.uniform(0.9, 2.7)
-            s_mask = 0.5 * (1.0 + np.tanh((t - ts) / 0.055))
+            s_mask = 0.5 * (1.0 + np.tanh((t - ts) / 0.075))
             pre = rng.uniform(0.8, 1.3) * np.sin(2.0 * np.pi * rng.uniform(8.5, 11.5) * t + rng.uniform(0.0, 2.0 * np.pi))
             post = rng.uniform(0.11, 0.20) * _band_noise(rng, N_SAMPLES, 14.0, 34.0) + rng.uniform(0.5, 1.0) * np.sin(
                 2.0 * np.pi * rng.uniform(5.0, 8.0) * t
             )
-            step = float(rng.choice([-1.0, 1.0])) * rng.uniform(0.9, 1.8) * s_mask
+            step = float(rng.choice([-1.0, 1.0])) * rng.uniform(0.6, 1.3) * s_mask
             raw = bg + (1.0 - s_mask) * pre + s_mask * post + step
             u = _condition(raw, rng, target_rms=rng.uniform(7.2, 12.5))
             x, _ = _inject_faults(u, rng, [0.08, 0.18, 0.22, 0.24, 0.14, 0.08, 0.06], 1, 24)
             cond = 8
         else:  # Residual ocular blinks (broad genuine excursions)
-            bg = _pink_noise(rng, N_SAMPLES, beta=2.45) * rng.uniform(0.7, 1.0)
+            bg = _pink_noise(rng, N_SAMPLES, beta=2.50) * rng.uniform(0.7, 1.0)
             bl = np.zeros(N_SAMPLES, dtype=np.float64)
             for _ in range(int(rng.integers(1, 3))):
-                tb = rng.uniform(0.5, 2.8)
+                tb = rng.uniform(0.65, 2.25)
                 dt = np.maximum(t - tb, 0.0)
-                tau = rng.uniform(0.055, 0.115)
+                tau = rng.uniform(0.065, 0.115)
                 pulse = (dt / tau) ** 2 * np.exp(-dt / tau)
-                bl += float(rng.choice([-1.0, 1.0])) * rng.uniform(3.0, 5.2) * pulse
-            raw = bg + bl + rng.uniform(0.06, 0.11) * _band_noise(rng, N_SAMPLES, 13.0, 34.0)
-            u = _condition(raw, rng, target_rms=rng.uniform(9.0, 15.0))
+                pulse = pulse - pulse.mean()
+                bl += float(rng.choice([-1.0, 1.0])) * rng.uniform(2.0, 3.6) * pulse
+            raw = bg + bl + rng.uniform(0.025, 0.055) * _band_noise(rng, N_SAMPLES, 13.0, 34.0)
+            u = _condition(raw, rng, target_rms=rng.uniform(7.2, 12.0))
             x, _ = _inject_faults(u, rng, [0.10, 0.16, 0.24, 0.20, 0.14, 0.10, 0.06], 2, 24)
             cond = 9
         us.append(u); xs.append(x); regimes.append(4); conditions.append(cond)
@@ -311,32 +312,33 @@ def generate_quality_dataset(seed: int = 20260719) -> dict[str, np.ndarray]:
     # Regime 5: Muscle and contact artifacts
     for i in range(64):
         if i < 32:  # Residual EMG muscle bursts
-            bg = _pink_noise(rng, N_SAMPLES, beta=2.28) * rng.uniform(0.8, 1.1)
-            emg_bg = rng.uniform(0.06, 0.11) * _band_noise(rng, N_SAMPLES, 20.0, 46.0)
+            bg = _pink_noise(rng, N_SAMPLES, beta=2.25) * rng.uniform(0.8, 1.1)
+            emg_bg = rng.uniform(0.035, 0.065) * _band_noise(rng, N_SAMPLES, 20.0, 46.0)
             emg = np.zeros(N_SAMPLES, dtype=np.float64)
             for _ in range(int(rng.integers(1, 3))):
-                tc = rng.uniform(0.6, 3.0)
-                w = rng.uniform(0.34, 0.68)
+                tc = rng.uniform(0.65, 2.95)
+                w = rng.uniform(0.36, 0.68)
                 env = np.exp(-0.5 * ((t - tc) / w) ** 2)
-                emg += env * _band_noise(rng, N_SAMPLES, 20.0, 46.0) * rng.uniform(0.14, 0.26)
+                emg += env * _band_noise(rng, N_SAMPLES, 20.0, 46.0) * rng.uniform(0.085, 0.15)
             raw = bg + emg_bg + emg
-            u = _condition(raw, rng, target_rms=rng.uniform(6.5, 11.2))
+            u = _condition(raw, rng, target_rms=rng.uniform(5.8, 9.8))
             x, _ = _inject_faults(
                 u, rng, [0.06, 0.14, 0.20, 0.22, 0.18, 0.10, 0.10], 1, 22,
                 amp_probs=[0.14, 0.18, 0.18, 0.18, 0.18, 0.14],
             )
             cond = 10
-        else:  # Residual electrode/contact artifacts (pre-conditioning pop + decay)
-            bg = _pink_noise(rng, N_SAMPLES, beta=2.32) * rng.uniform(0.8, 1.1)
+        else:  # Residual electrode/contact artifacts (pre-conditioning RC pop + decay)
+            bg = _pink_noise(rng, N_SAMPLES, beta=2.35) * rng.uniform(0.8, 1.1)
             art = np.zeros(N_SAMPLES, dtype=np.float64)
             for _ in range(int(rng.integers(1, 3))):
-                tc = rng.uniform(0.5, 3.0)
+                tc = rng.uniform(0.6, 2.8)
                 dt = t - tc
-                tau = rng.uniform(0.12, 0.45)
-                pop = (dt >= 0.0) * np.exp(-np.maximum(dt, 0.0) / tau)
-                art += float(rng.choice([-1.0, 1.0])) * rng.uniform(1.4, 2.8) * pop
-            raw = bg + art + rng.uniform(0.08, 0.15) * _band_noise(rng, N_SAMPLES, 14.0, 40.0)
-            u = _condition(raw, rng, target_rms=rng.uniform(7.2, 12.0))
+                tau = rng.uniform(0.14, 0.42)
+                pop = 0.5 * (1.0 + np.tanh(dt / 0.022)) * np.exp(-np.maximum(dt, 0.0) / tau)
+                pop = pop - pop.mean()
+                art += float(rng.choice([-1.0, 1.0])) * rng.uniform(1.4, 2.6) * pop
+            raw = bg + art + rng.uniform(0.045, 0.09) * _band_noise(rng, N_SAMPLES, 14.0, 40.0)
+            u = _condition(raw, rng, target_rms=rng.uniform(6.2, 10.2))
             x, _ = _inject_faults(
                 u, rng, [0.06, 0.12, 0.18, 0.24, 0.20, 0.10, 0.10], 1, 24,
                 amp_probs=[0.16, 0.17, 0.17, 0.17, 0.17, 0.16],

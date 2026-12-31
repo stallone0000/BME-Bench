@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+variant=$1
+if [[ $variant = blind ]]; then
+ setup='mkdir /tmp/fresh; cp /tests/* /tmp/fresh; sed -i "s/^BASE = .*/BASE = 202631753/" /tmp/fresh/grade.py; sed -i s@/tests@/tmp/fresh@ /tmp/fresh/test.sh;'
+ script=/tmp/fresh/test.sh
+else
+ setup=''
+ script=/tests/test.sh
+fi
+if [[ $variant = dev || $variant = blind ]]; then patch='/solution/solve.sh; python3 smoke.py'; else patch=/controls/$variant; fi
+./run "$setup $patch; time bash $script; cat /sys/fs/cgroup/memory.peak"

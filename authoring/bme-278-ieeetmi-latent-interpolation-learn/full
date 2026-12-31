@@ -3,14 +3,15 @@ set -eu
 a=$(dirname "$(realpath "$0")")
 id=$(basename "$a")
 t="$a/../../tasks/$id"
-mkdir -p "$a/results"
+mkdir -p "$a/results/release"
 docker build -t "bmebench-a-$id:dev" "$t/environment" > "$a/build.log" 2>&1
 for control in "$@"; do
     case "$control" in
-        dev*) input=oracle; seed=71131;;
-        fresh*) input=oracle; seed=4980173;;
-        *) input=$control; seed=71131;;
+        dev[12]) input=oracle; seed=278000;;
+        fresh[12]) input=oracle; seed=214063782;;
+        confirm[12]) input=oracle; seed=121903514;;
+        *) input=$control; seed=278000;;
     esac
-    "$a/check" "$input" "$seed" > "$a/results/$control.log" 2>&1
-    tail -1 "$a/results/$control.log"
+    "$a/check" "$input" "$seed" > "$a/results/release/$control.json" 2>"$a/results/release/$control.stderr"
+    tail -2 "$a/results/release/$control.stderr"
 done

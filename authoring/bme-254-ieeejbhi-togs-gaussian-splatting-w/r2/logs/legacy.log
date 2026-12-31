@@ -1,0 +1,23 @@
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  31.23kB
+Step 1/5 : FROM bmebench-base-imaging-gpu:arm64
+ ---> 1b4cb01d6ea5
+Step 2/5 : WORKDIR /workspace
+ ---> Running in d9e7c4020383
+ ---> Removed intermediate container d9e7c4020383
+ ---> a08f4964c9f6
+Step 3/5 : ENV OMP_WAIT_POLICY=PASSIVE OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1
+ ---> Running in 8f5a960049a5
+ ---> Removed intermediate container 8f5a960049a5
+ ---> f6d0c2a9da9a
+Step 4/5 : COPY . /workspace/
+ ---> a7085e3bfc86
+Step 5/5 : RUN mkdir /opt/reference_api && cp -r scene utils gaussian_renderer driver.py /opt/reference_api/
+ ---> Running in 1d6a33d5c6de
+ ---> Removed intermediate container 1d6a33d5c6de
+ ---> 78b91da27bce
+Successfully built 78b91da27bce
+Successfully tagged bmebench-a-bme-254-ieeejbhi-togs-gaussian-splatting-w:r2

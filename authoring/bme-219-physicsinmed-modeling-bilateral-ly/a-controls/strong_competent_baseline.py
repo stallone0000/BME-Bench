@@ -1,8 +1,10 @@
 """Estimate affine response with a uniform calibration phantom, then
 demix both compartments by regularized least squares with clipped residuals."""
 import numpy as np
+from threadpoolctl import ThreadpoolController
 
 
+@ThreadpoolController().wrap(limits=1, user_api="blas")
 def reconstruct(c):
     frames, bins = np.nonzero(c['live'])
     y = c['signal'][frames,bins].copy()

@@ -90,9 +90,14 @@ def correct(c):
     def center(u):
         v = u.reshape(Z,A,2,7,-1)
         return (v-v.mean(axis=3,keepdims=True)).reshape(Z,A*14,-1)
-    def design(x, w):
-        t = x[...,None]*np.array(w)
-        return np.concatenate((np.cos(t),np.sin(t)),axis=-1)
+    # Factor each sampled wave into an angular origin term and a
+    # common radial term. Reuse all previously fitted basis columns.
+    def wave(f):
+        p = c['plan'][...,None]*f
+        q = c['offset']*f
+        cp, sp = np.cos(p), np.sin(p)
+        cq, sq = np.cos(q), np.sin(q)
+        return cp*cq-sp*sq, sp*cq+cp*sq
     # The residual has zero sum within each side of each profile.
     # A gridded spectrum gives its correlation with centred harmonics.
     index = np.rint(10*(x.ravel()-x.min())).astype(int)
@@ -104,70 +109,112 @@ def correct(c):
         weight = np.repeat(np.isfinite(h[...,0]),14,axis=1)[...,None]
         y = center(np.nan_to_num(h[...,sel]))
         residual = y
-        w = []
+        waves, columns = [], []
         for _ in range(5):
             grid = np.bincount(index,weights=residual.ravel())
             power = abs(np.fft.rfft(grid,length)/x.size)**2/norm
             if power.max()<80:
                 break
-            w.append(freq[power.argmax()])
-            b = center(design(x,w))
+            for field in wave(freq[power.argmax()]):
+                waves.append(field)
+                columns.append(center(field[...,sel]))
+            b = np.concatenate(columns,axis=-1)
             bt = (b*weight).transpose(0,2,1)
             gram = gaussian_filter1d(bt@b,1.25,axis=0)
             obs = gaussian_filter1d(bt@y,1.25,axis=0)
-            coef = np.linalg.solve(gram+1.1*np.eye(len(w)*2),obs)
+            coef = np.linalg.solve(gram+1.1*np.eye(len(waves)),obs)
             residual = y-weight*(b@coef)
         out[k] = h
-        if w:
-            out[k] -= (design(r.reshape(Z,-1),w)@coef).reshape(r.shape)
+        for j, field in enumerate(waves):
+            out[k] -= field*coef[:,j,0,None,None]
     return dict(c,hu=out)
+
+
+from numba import njit
+
+# Joint Gaussian CDF and density table. Linear interpolation at 1/512
+# standard deviation spacing over the effective support of the PSF.
+_grid = np.arange(-4096,4097)/512.
+_table = np.column_stack([ndtr(_grid), np.exp(-.5*_grid**2)/np.sqrt(2*np.pi)])
+
+
+@njit
+def kernel(x):
+    p = min(8191.999999,max(0.,4096.+512.*x))
+    i = int(p)
+    t = p-i
+    return ((1-t)*_table[i,0]+t*_table[i+1,0],
+            (1-t)*_table[i,1]+t*_table[i+1,1])
+
+
+@njit
+def fit_ray(values, r, edge, s, m, a, width):
+    # Compare two constrained fits. One has a gap and uncertain shell
+    # position. In contact the shell moves with the external contour.
+    result = edge
+    best = np.inf
+    inv = 1./s
+    for contact in (False,True):
+        if contact and edge < m-2.5:
+            continue
+        skin = max(edge,m-.1) if contact else edge
+        shift = gain = 0.
+        for it in range(5):
+            inner = skin+.1 if contact else m+shift
+            gg, bb, hh = .002, 2.4, .37
+            gs = 0.
+            gr, br, hr = 0., -2.4*gain, -.37*shift
+            cost = 0.
+            for j in range(len(r)):
+                x = (skin-r[j])*inv
+                y = (inner-r[j])*inv
+                z = y+width*inv
+                tissue, gx = kernel(x)
+                c1, gy = kernel(y)
+                c2, gz = kernel(z)
+                sheet = c2-c1
+                res = values[j]-tissue-(a+gain)*sheet
+                cost += res*res
+                wall = (a+gain)*(gz-gy)*inv
+                grad = gx*inv+(wall if contact else 0.)
+                gg += grad*grad
+                bb += sheet*sheet
+                hh += wall*wall
+                gs += grad*sheet
+                gr += grad*res
+                br += sheet*res
+                hr += wall*res
+            if it == 4:
+                overlap = min(0.,skin-m+.12) if contact else max(0.,skin-inner)
+                cost += .37*shift**2+2.4*gain**2+.36*overlap**2
+                if cost < best:
+                    result, best = skin, cost
+                break
+            if not contact:
+                shift += hr/hh
+            # Eliminate material fill from the local normal equations.
+            step = (gr-gs*br/bb)/(gg-gs*gs/bb)
+            gain += (br-gs*step)/bb
+            skin += min(1.,max(-1.,step))
+    return result
+
+
+@njit
+def fit_profiles(v, ok, sigma, mask, plastic, r, edge, width):
+    out = np.zeros_like(edge)
+    for t in range(len(v)):
+        for i in range(v.shape[1]):
+            for j in range(v.shape[2]):
+                if ok[t,i,j]:
+                    out[t,i,j] = fit_ray(v[t,i,j], r, edge[t,i,j], sigma[t],
+                                         mask[i,j], plastic[i,j], width)
+    return out
 
 
 def deblend(c):
     v, ok, s, m, a, r, edge = prepare(c)
-    v,s,m,a,r,edge = (q.astype(np.float32) for q in (v,s,m,a,r,edge))
-    # Two constrained fits. One has a gap and an uncertain nominal shell
-    # position. In contact the shell moves with the external contour.
-    best = np.inf
-    result = edge.copy()
-    for contact in [False,True]:
-        skin = edge[...,None].copy()
-        if contact:
-            skin = np.maximum(skin,m-.1)
-        shift = np.zeros_like(skin)
-        gain = np.zeros_like(skin)
-        for i in range(5):
-            inner = skin+.1 if contact else m+shift
-            x = (skin-r)/s
-            y = (inner-r)/s
-            z = y+float(c['thickness'])/s
-            sheet = ndtr(z)-ndtr(y)
-            tissue = ndtr(x)
-            res = v-tissue-(a+gain)*sheet
-            if i == 4:
-                cost = (res**2).sum(-1)+(
-                    .37*shift**2 + 2.4*gain**2 +
-                    .36*(np.minimum(0,skin-m+.12)**2 if contact else
-                         np.maximum(0,skin-inner)**2))[...,0]
-                result = np.where(cost<best,skin[...,0],result)
-                best = np.minimum(cost,best)
-                break
-            grad = .39894228/s*np.exp(-.5*x*x)
-            wall = .39894228/s*(a+gain)*(np.exp(-.5*z*z)-np.exp(-.5*y*y))
-            if contact:
-                grad += wall
-            else:
-                shift += ((res*wall).sum(-1,keepdims=True)-.37*shift)/(
-                    .37+(wall**2).sum(-1,keepdims=True))
-            # Schur complement for skin location and uncertain material fill.
-            g = (grad*sheet).sum(-1,keepdims=True)
-            b = (sheet*sheet).sum(-1,keepdims=True)+2.4
-            d = (res*sheet).sum(-1,keepdims=True)-2.4*gain
-            step = ((grad*res).sum(-1,keepdims=True)-g*d/b)/(
-                .002+(grad*grad).sum(-1,keepdims=True)-g*g/b)
-            gain += (d-g*step)/b
-            skin += np.clip(step,-1.,1.)
-    return np.where(ok,result,0.),ok
+    return fit_profiles(v,ok,s.ravel(),m[0,:,:,0],a[0,:,:,0],r,edge,
+                        float(c['thickness'])), ok
 
 
 def regularize(c, raw, ok):

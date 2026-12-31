@@ -30,26 +30,26 @@ FROZEN_SHA256 = {
     "sampler.py": "d78bf0d347bc827de4f814bcf187bbc7d3fb8a85a3e5a3155e1663661afd5fef",
     "filters.bin": "fb365508b0c98561f7040c56ce6f99d1cb9047ece68f4748c98a731cbfd86b65",
     "smoke.py": "0b68c02b33faec93827b317fa5f33403ac2dfab03b9c72cffb5ff9d4f8f150c4",
-    "CONTRACT.md": "616a2f7a13e48d2e5680f58926453ff795ff064dfd647b78a0e90ed7a171309a",
+    "CONTRACT.md": "744199a4def4166f5ba1f365e224c8b467e1091a27a4b6df182951780d6f2acb",
     "LICENSE": "252f895e7986a231ab5c31694c35041f774fcfd88d5967661603f76fb1890a4d",
 }
 
 POOLED_CAPS = {
-    "anchor": 0.01125,
-    "missing": 0.02135,
-    "edge": 0.0164,
-    "cine": 0.0169,
-    "blood": 0.0683,
-    "area": 17.6,
+    "anchor": 0.01055,
+    "missing": 0.0072,
+    "edge": 0.00836,
+    "cine": 0.00982,
+    "blood": 0.024,
+    "area": 5.12,
 }
 
 REGIME_CAPS = {
     "anchor": 0.0145,
-    "missing": 0.0235,
-    "edge": 0.0179,
-    "cine": 0.0200,
-    "blood": 0.075,
-    "area": 20.5,
+    "missing": 0.00825,
+    "edge": 0.0089,
+    "cine": 0.0129,
+    "blood": 0.0275,
+    "area": 11.55,
 }
 
 MAX_MEMORY_MIB = 3072.0
@@ -142,7 +142,7 @@ def check_integrity():
 
 
 class WorkerClient:
-    def __init__(self):
+    def __init__(self, worker_seed: int = 101):
         c2p_r, c2p_w = os.pipe()
         p2c_r, p2c_w = os.pipe()
         os.set_inheritable(p2c_r, True)
@@ -156,6 +156,7 @@ class WorkerClient:
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         env["GRADER_RX_FD"] = str(p2c_r)
         env["GRADER_TX_FD"] = str(c2p_w)
+        env["WORKER_SEED"] = str(int(worker_seed))
 
         self.proc = subprocess.Popen(
             [sys.executable, str(TESTS_DIR / "worker.py")],
@@ -403,12 +404,14 @@ def main():
     worker_rss_kb = 0
     regime_means = {}
     exam_preds = {}
+    prediction_hash = hashlib.sha256()
     exam_cache = {}
     interface_errors = []
 
+    replay_keys = ((0, 0), (13, 1))
     if integrity_ok:
         try:
-            worker = WorkerClient()
+            worker = WorkerClient(worker_seed=101)
         except Exception as exc:
             interface_errors.append(f"worker_start: {exc}")
 
@@ -420,11 +423,12 @@ def main():
                 r_err = None
                 for e_idx in range(2):
                     _, Q, k, shot, sigma = phantom_gen.generate_exam(r_idx, e_idx)
-                    if (r_idx, e_idx) in ((0, 0), (len(phantom_gen.REGIMES) - 1, 0)):
+                    if (r_idx, e_idx) in replay_keys:
                         exam_cache[(r_idx, e_idx)] = (k, shot, sigma)
                     try:
                         P = run_exam(worker, engine, k, shot, sigma)
-                        if (r_idx, e_idx) in ((0, 0), (len(phantom_gen.REGIMES) - 1, 0)):
+                        prediction_hash.update(P.tobytes())
+                        if (r_idx, e_idx) in replay_keys:
                             exam_preds[(r_idx, e_idx)] = P
                         sc = score_exam(P, Q)
                         r_scores.append(sc)
@@ -487,9 +491,9 @@ def main():
     if integrity_ok and len(exam_preds) == 2:
         w2 = None
         try:
-            w2 = WorkerClient()
+            w2 = WorkerClient(worker_seed=202)
             max_diff = 0.0
-            for key in ((len(phantom_gen.REGIMES) - 1, 0), (0, 0)):
+            for key in reversed(replay_keys):
                 k, shot, sigma = exam_cache[key]
                 P2 = run_exam(w2, engine, k, shot, sigma)
                 diff = float(np.max(np.abs(P2.astype(np.float64) - exam_preds[key].astype(np.float64))))
@@ -508,7 +512,7 @@ def main():
         "detail": det_detail,
     })
 
-    # Pooled SLA checks across all 12 regimes
+    # Pooled SLA checks across all regimes
     pooled = {}
     if len(regime_means) == len(phantom_gen.REGIMES):
         for metric, cap in POOLED_CAPS.items():
@@ -546,6 +550,7 @@ def main():
     summary = {
         "elapsed_sec": round(elapsed, 3),
         "combined_peak_rss_mib": round(total_mem_mib, 2),
+        "prediction_sha256": prediction_hash.hexdigest() if pooled else None,
         "pooled": pooled,
         "pooled_caps": POOLED_CAPS,
         "regime_means": regime_means,

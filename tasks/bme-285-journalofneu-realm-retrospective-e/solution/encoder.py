@@ -31,10 +31,10 @@ class Recovery:
         coef[:,:k] = pred
         coef[:,k] = np.nanmedian(np.where(ok,x-(pred@self.P.T)*self.g,np.nan),1)
         penalty = np.diag(np.r_[np.zeros(k), .01, np.ones(12)])
-        penalty[:k,:k] = .115*self.L if self.n>=4 else np.eye(k)*.02
+        penalty[:k,:k] = .07*self.L if self.n>=4 else np.eye(k)*.02
         rhs = coef@penalty
         confidence = ok/(1+6*self.bad)
-        for tau,bank in [(1.5,.7),(.91,1.),(.65,1.4),(.52,1.6),(.48,1.7)]:
+        for tau,bank in [(1.5,.7),(.91,1.),(.65,1.4),(.61,1.6),(.6,1.7)]:
             resid = x-(H@coef[...,None])[...,0]
             w = confidence/(1+(resid/tau)**2)
             M = (ht*w[:,None])@H + penalty
@@ -47,6 +47,6 @@ class Recovery:
         resid = x-(H@coef[...,None])[...,0]
         self.bad = .81*self.bad + .19*ok*(np.abs(resid)>1.)
         innovation = ok * resid / (1+(resid/.83)**2) / (1+3*self.bad)
-        self.g = np.clip(self.g+.104*field*innovation, .48, 1.55)
-        self.b = np.clip(self.b+.065*innovation, -.48,.48)
-        return np.clip(field+.13*innovation,-6,6)
+        self.g = np.clip(self.g+.145*field*innovation, .48, 1.55)
+        self.b = np.clip(self.b+.087*innovation, -.48,.48)
+        return np.clip(field+.23*innovation,-6,6)

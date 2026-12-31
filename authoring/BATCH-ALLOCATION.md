@@ -185,3 +185,9 @@
 | bme-285-journalofneu-realm-retrospective-e | bme-bench-v1-40 | T07_NRE | bme-v1 pure single-task |
 | bme-286-physicsinmed-semi-supervised-learn | bme-bench-v1-40 | T10_TDST | bme-v1 pure single-task |
 | bme-287-neurips-deft-disentanglement-enhan | bme-bench-v1-40 | T01_BSP | bme-v1 pure single-task |
+| bme-288-magneticreso-fast-reconstruction-o | bme-bench-v1-40 | T02_BIIP_TECH | bme-v1 pure single-task |
+| bme-289-ieeejbhi-improving-medical-visual | bme-bench-v1-40 | T03_MIC | bme-v1 pure single-task |
+| bme-290-iclr-benchmarking-ecg-fms-a-realit | bme-bench-v1-40 | T01_BSP | bme-v1 pure single-task |
+| bme-291-medicalimage-physics-informed-grap | bme-bench-v1-40 | T06_CPS | bme-v1 pure single-task |
+| bme-292-npjdigitalme-hierarchical-multi-ta | bme-bench-v1-40 | T08_BSWS | bme-v1 pure single-task |
+| bme-293-miccai-scribbledose-scribble-guide | bme-bench-v1-40 | T10_TDST | bme-v1 pure single-task |

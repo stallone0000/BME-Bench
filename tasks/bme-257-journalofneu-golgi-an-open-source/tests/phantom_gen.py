@@ -65,10 +65,10 @@ REGIME_SPECS = [
     dict(
         name="r0_balanced_multi_artifact",
         seed_base=10100,
-        sigma_eps=0.033,
-        q_rate=0.07,
-        q_burst_prob=0.35,
-        q_pref_prob=0.84,
+        sigma_eps=0.040,
+        q_rate=0.075,
+        q_burst_prob=0.38,
+        q_pref_prob=0.85,
         q_mag=(0.32, 0.90),
         hz_rms=(0.12, 0.16),
         hz_width_corr=(0.25, 0.45),
@@ -83,16 +83,16 @@ REGIME_SPECS = [
         miss_rate=0.05,
         miss_tracks=(2, 4),
         mix_mode="interior",
-        gain_spread=0.38,
+        gain_spread=0.36,
         curvature=1.0,
-        rho_scale=1.02,
+        rho_scale=1.05,
     ),
     dict(
         name="r1_heavy_relabel_bursts",
         seed_base=20200,
-        sigma_eps=0.032,
-        q_rate=0.125,
-        q_burst_prob=0.68,
+        sigma_eps=0.039,
+        q_rate=0.115,
+        q_burst_prob=0.55,
         q_pref_prob=0.90,
         q_mag=(0.38, 1.05),
         hz_rms=(0.12, 0.17),
@@ -108,21 +108,21 @@ REGIME_SPECS = [
         miss_rate=0.05,
         miss_tracks=(2, 4),
         mix_mode="interior",
-        gain_spread=0.40,
+        gain_spread=0.38,
         curvature=1.1,
-        rho_scale=1.04,
+        rho_scale=1.08,
     ),
     dict(
         name="r2_width_coupled_artifact",
         seed_base=30300,
-        sigma_eps=0.033,
-        q_rate=0.075,
+        sigma_eps=0.040,
+        q_rate=0.08,
         q_burst_prob=0.40,
-        q_pref_prob=0.84,
+        q_pref_prob=0.85,
         q_mag=(0.32, 0.95),
-        hz_rms=(0.18, 0.24),
+        hz_rms=(0.18, 0.23),
         hz_width_corr=(0.62, 0.78),
-        hz_block_step=0.85,
+        hz_block_step=0.80,
         a_rms=(0.18, 0.26),
         a_heavy_prob=0.08,
         mon_avail=0.60,
@@ -133,17 +133,17 @@ REGIME_SPECS = [
         miss_rate=0.05,
         miss_tracks=(2, 4),
         mix_mode="interior",
-        gain_spread=0.40,
+        gain_spread=0.38,
         curvature=1.0,
-        rho_scale=1.00,
+        rho_scale=1.02,
     ),
     dict(
         name="r3_drift_and_monitor_faults",
         seed_base=40400,
-        sigma_eps=0.032,
-        q_rate=0.08,
-        q_burst_prob=0.40,
-        q_pref_prob=0.85,
+        sigma_eps=0.039,
+        q_rate=0.085,
+        q_burst_prob=0.42,
+        q_pref_prob=0.86,
         q_mag=(0.34, 0.95),
         hz_rms=(0.13, 0.18),
         hz_width_corr=(0.30, 0.50),
@@ -158,17 +158,17 @@ REGIME_SPECS = [
         miss_rate=0.06,
         miss_tracks=(2, 5),
         mix_mode="interior",
-        gain_spread=0.42,
+        gain_spread=0.40,
         curvature=1.0,
-        rho_scale=1.02,
+        rho_scale=1.04,
     ),
     dict(
         name="r4_extreme_cuff_coupling",
         seed_base=50500,
-        sigma_eps=0.028,
-        q_rate=0.075,
-        q_burst_prob=0.40,
-        q_pref_prob=0.84,
+        sigma_eps=0.038,
+        q_rate=0.08,
+        q_burst_prob=0.42,
+        q_pref_prob=0.85,
         q_mag=(0.32, 0.92),
         hz_rms=(0.13, 0.18),
         hz_width_corr=(0.30, 0.50),
@@ -183,15 +183,15 @@ REGIME_SPECS = [
         miss_rate=0.05,
         miss_tracks=(2, 4),
         mix_mode="boundary",
-        gain_spread=0.56,
+        gain_spread=0.52,
         curvature=1.45,
-        rho_scale=1.16,
+        rho_scale=1.18,
     ),
     dict(
         name="r5_high_dropout_asymmetric",
         seed_base=60600,
-        sigma_eps=0.031,
-        q_rate=0.10,
+        sigma_eps=0.039,
+        q_rate=0.105,
         q_burst_prob=0.55,
         q_pref_prob=0.92,
         q_mag=(0.35, 1.00),
@@ -208,23 +208,23 @@ REGIME_SPECS = [
         miss_rate=0.10,
         miss_tracks=(6, 9),
         mix_mode="mixed",
-        gain_spread=0.44,
+        gain_spread=0.40,
         curvature=1.15,
-        rho_scale=0.80,
+        rho_scale=0.82,
     ),
 ]
 
 
 def _make_geometry_and_ve(rng: np.random.Generator, F: int, L: int, curvature: float):
-    """Build curved fascicular fibers in a 4-row x 5-column cuff and 4 displaced field banks."""
-    R_cuff = float(rng.uniform(1.65, 1.88))
-    R_nerve = R_cuff - float(rng.uniform(0.42, 0.52))
-    z_grid = np.linspace(-10.0, 10.0, L)
+    """Build curved fascicular fibers in a snug 4-row x 5-column insulated cuff and 4 displaced banks."""
+    R_cuff = float(rng.uniform(1.10, 1.30))
+    R_nerve = R_cuff - float(rng.uniform(0.18, 0.26))
+    z_grid = np.linspace(-11.5, 11.5, L)
 
     # 3 or 4 fascicles
     n_fasc = int(rng.choice([3, 4]))
     base_ang = float(rng.uniform(0.0, 2.0 * np.pi))
-    fasc_r = R_nerve * float(rng.uniform(0.44, 0.54))
+    fasc_r = R_nerve * float(rng.uniform(0.48, 0.58))
     fasc_centers = np.array([
         [fasc_r * np.cos(base_ang + 2.0 * np.pi * k / n_fasc),
          fasc_r * np.sin(base_ang + 2.0 * np.pi * k / n_fasc)]
@@ -252,40 +252,53 @@ def _make_geometry_and_ve(rng: np.random.Generator, F: int, L: int, curvature: f
 
     # Global nerve bend + helical twist
     twist = float(rng.uniform(-0.35, 0.35)) * curvature
-    bend_x = float(rng.uniform(-0.18, 0.18)) * curvature
-    bend_y = float(rng.uniform(-0.18, 0.18)) * curvature
+    bend_x = float(rng.uniform(-0.11, 0.11)) * curvature
+    bend_y = float(rng.uniform(-0.11, 0.11)) * curvature
     bend_ph_x = float(rng.uniform(0.0, 2.0 * np.pi))
     bend_ph_y = float(rng.uniform(0.0, 2.0 * np.pi))
 
     xyz_list = []
+    placed_xy = []
     for f in range(F):
         cx, cy = fasc_centers[fasc_id[f]]
-        rr = fasc_rad * np.sqrt(rng.uniform(0.02, 0.95))
-        aa = rng.uniform(0.0, 2.0 * np.pi)
-        x0 = cx + rr * np.cos(aa)
-        y0 = cy + rr * np.sin(aa)
-        # Clamp inside nerve radius
-        norm0 = np.hypot(x0, y0)
-        if norm0 > R_nerve * 0.94:
-            x0 *= (R_nerve * 0.94) / norm0
-            y0 *= (R_nerve * 0.94) / norm0
+        best_xy = None
+        best_min_d = -1.0
+        for _ in range(40):
+            rr = fasc_rad * np.sqrt(rng.uniform(0.02, 0.96))
+            aa = rng.uniform(0.0, 2.0 * np.pi)
+            x0 = cx + rr * np.cos(aa)
+            y0 = cy + rr * np.sin(aa)
+            norm0 = np.hypot(x0, y0)
+            if norm0 > R_nerve * 0.95:
+                x0 *= (R_nerve * 0.95) / norm0
+                y0 *= (R_nerve * 0.95) / norm0
+            if not placed_xy:
+                best_xy = (x0, y0)
+                break
+            d_min = min(np.hypot(x0 - px0, y0 - py0) for px0, py0 in placed_xy)
+            if d_min >= 0.12:
+                best_xy = (x0, y0)
+                break
+            if d_min > best_min_d:
+                best_min_d = d_min
+                best_xy = (x0, y0)
+        x0, y0 = best_xy
+        placed_xy.append((x0, y0))
 
-        # Smooth per-fiber curvature & mild distal divergence
-        z = z_grid + rng.uniform(-0.08, 0.08)
-        ang_z = twist * (z / 10.0) + float(rng.uniform(-0.08, 0.08)) * curvature * np.sin(np.pi * z / 10.0)
+        z = z_grid + rng.uniform(-0.06, 0.06)
+        ang_z = twist * (z / 11.5) + float(rng.uniform(-0.06, 0.06)) * curvature * np.sin(np.pi * z / 11.5)
         ca, sa = np.cos(ang_z), np.sin(ang_z)
         xr = x0 * ca - y0 * sa
         yr = x0 * sa + y0 * ca
 
-        fx_w = float(rng.uniform(-0.06, 0.06)) * curvature
-        fy_w = float(rng.uniform(-0.06, 0.06)) * curvature
+        fx_w = float(rng.uniform(-0.04, 0.04)) * curvature
+        fy_w = float(rng.uniform(-0.04, 0.04)) * curvature
         ph = float(rng.uniform(0.0, 2.0 * np.pi))
-        xs = xr + bend_x * np.sin(np.pi * z / 12.0 + bend_ph_x) + fx_w * np.cos(np.pi * z / 7.5 + ph)
-        ys = yr + bend_y * np.cos(np.pi * z / 12.0 + bend_ph_y) + fy_w * np.sin(np.pi * z / 7.5 + ph)
+        xs = xr + bend_x * np.sin(np.pi * z / 13.0 + bend_ph_x) + fx_w * np.cos(np.pi * z / 8.0 + ph)
+        ys = yr + bend_y * np.cos(np.pi * z / 13.0 + bend_ph_y) + fy_w * np.sin(np.pi * z / 8.0 + ph)
 
-        # Keep clearance from cuff wall
         rad_xy = np.hypot(xs, ys)
-        max_r = R_cuff - 0.30
+        max_r = R_cuff - 0.16
         over = rad_xy > max_r
         if np.any(over):
             scale = max_r / rad_xy[over]
@@ -298,48 +311,60 @@ def _make_geometry_and_ve(rng: np.random.Generator, F: int, L: int, curvature: f
     lengths = np.full(F, L, dtype=np.int64)
 
     # Cuff contact coordinates: 4 axial rows x 5 angular columns
-    row_z = np.array([-3.0, -1.0, 1.0, 3.0], dtype=np.float64) * float(rng.uniform(0.95, 1.08))
+    row_z = np.array([-3.9, -1.3, 1.3, 3.9], dtype=np.float64) * float(rng.uniform(0.95, 1.06))
     theta0 = float(rng.uniform(0.0, 2.0 * np.pi / 5.0))
     col_ang = theta0 + np.arange(5, dtype=np.float64) * (2.0 * np.pi / 5.0)
 
-    # 4 displaced array banks with matched contact IDs
+    # 4 displaced array banks with matched contact IDs:
+    # nominal, eccentric/tilted-x, rotated/eccentric-y, and counter-rotated/tilted-axial
+    # (dx, dy, dz, dtheta, tilt_x, tilt_y) where tilt shifts contacts radially with row z
     bank_disps = [
-        (0.0, 0.0, 0.0, 0.0, 0.0),
-        (float(rng.uniform(-0.08, 0.08)), float(rng.uniform(-0.08, 0.08)),
-         float(rng.uniform(1.05, 1.45)), float(rng.uniform(0.06, 0.14)), float(rng.uniform(-0.04, 0.04))),
-        (float(rng.uniform(-0.10, 0.10)), float(rng.uniform(-0.10, 0.10)),
-         float(rng.uniform(-0.30, 0.30)), float(rng.uniform(0.36, 0.52)), float(rng.uniform(-0.04, 0.04))),
-        (float(rng.uniform(0.14, 0.24)) * float(rng.choice([-1.0, 1.0])),
-         float(rng.uniform(0.14, 0.24)) * float(rng.choice([-1.0, 1.0])),
-         float(rng.uniform(-1.40, -1.00)), float(rng.uniform(-0.38, -0.22)), float(rng.uniform(-0.04, 0.04))),
+        (0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+        (float(rng.uniform(0.11, 0.18)) * float(rng.choice([-1.0, 1.0])),
+         float(rng.uniform(-0.08, 0.08)),
+         float(rng.uniform(0.32, 0.52)),
+         float(rng.uniform(0.16, 0.26)),
+         float(rng.uniform(0.03, 0.06)) * float(rng.choice([-1.0, 1.0])),
+         float(rng.uniform(-0.03, 0.03))),
+        (float(rng.uniform(-0.08, 0.08)),
+         float(rng.uniform(0.11, 0.18)) * float(rng.choice([-1.0, 1.0])),
+         float(rng.uniform(-0.25, 0.25)),
+         float(rng.uniform(-0.28, -0.18)),
+         float(rng.uniform(-0.03, 0.03)),
+         float(rng.uniform(0.03, 0.06)) * float(rng.choice([-1.0, 1.0]))),
+        (float(rng.uniform(0.09, 0.15)) * float(rng.choice([-1.0, 1.0])),
+         float(rng.uniform(0.09, 0.15)) * float(rng.choice([-1.0, 1.0])),
+         float(rng.uniform(-0.52, -0.32)),
+         float(rng.uniform(0.28, 0.40)) * float(rng.choice([-1.0, 1.0])),
+         float(rng.uniform(0.03, 0.05)) * float(rng.choice([-1.0, 1.0])),
+         float(rng.uniform(0.03, 0.05)) * float(rng.choice([-1.0, 1.0]))),
     ]
 
-    aniso = float(rng.uniform(3.2, 4.8))  # sigma_z / sigma_r
-    r_pad2 = float(rng.uniform(0.32, 0.44)) ** 2
-    scale_ve = float(rng.uniform(1600.0, 2100.0))
+    aniso = float(rng.uniform(1.8, 2.6))
+    r_pad2 = float(rng.uniform(0.16, 0.22)) ** 2
+    scale_ve = float(rng.uniform(650.0, 850.0))
 
     N = F * L
     ve = np.empty((N, 80), dtype=np.float64)
     px, py, pz = xyz[:, 0:1], xyz[:, 1:2], xyz[:, 2:3]
 
-    for b, (dx_b, dy_b, dz_b, dth_b, dR_b) in enumerate(bank_disps):
-        Rb = R_cuff + dR_b
+    for b, (dx_b, dy_b, dz_b, dth_b, tx_b, ty_b) in enumerate(bank_disps):
         cx_arr = np.empty(20, dtype=np.float64)
         cy_arr = np.empty(20, dtype=np.float64)
         cz_arr = np.empty(20, dtype=np.float64)
         for r in range(4):
+            zr = row_z[r]
             for j in range(5):
                 c = 5 * r + j
                 ang = col_ang[j] + dth_b
-                cx_arr[c] = Rb * np.cos(ang) + dx_b
-                cy_arr[c] = Rb * np.sin(ang) + dy_b
-                cz_arr[c] = row_z[r] + dz_b
-        # Anisotropic volume conductor potential with gentle cuff-insulation longitudinal confinement
+                cx_arr[c] = R_cuff * np.cos(ang) + dx_b + tx_b * zr
+                cy_arr[c] = R_cuff * np.sin(ang) + dy_b + ty_b * zr
+                cz_arr[c] = zr + dz_b
         dx = px - cx_arr[None, :]
         dy = py - cy_arr[None, :]
         dz = pz - cz_arr[None, :]
         d_eff = np.sqrt(aniso * (dx * dx + dy * dy) + dz * dz + r_pad2)
-        cuff_env = 1.0 / (1.0 + 0.025 * np.maximum(np.abs(pz) - 5.2, 0.0) ** 2)
+        cuff_env = 1.0 / (1.0 + 0.025 * np.maximum(np.abs(pz) - 6.0, 0.0) ** 2)
         ve[:, 20 * b : 20 * (b + 1)] = (scale_ve / d_eff) * cuff_env
 
     return xyz, lengths, ve, branch
@@ -645,7 +670,7 @@ def generate_study(spec: dict, seed: int, probe_stress: bool = False):
             while j < M:
                 if rng.random() < spec["q_rate"] * (0.45 if spec["q_burst_prob"] > 0.5 else 0.70):
                     if rng.random() < spec["q_burst_prob"]:
-                        blen = int(rng.integers(2, 7))
+                        blen = int(rng.integers(2, 5))
                     else:
                         blen = 1
                     sgn = pref_sign[f] if (rng.random() < spec["q_pref_prob"]) else -pref_sign[f]

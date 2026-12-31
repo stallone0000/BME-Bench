@@ -1,0 +1,83 @@
+"""Temporal subtraction projection phantom. Detector pixel centres are integer."""
+import numpy as np
+from scipy.ndimage import gaussian_filter
+
+# Shift, differential warp, jitter, rib amplitude, mottle, shade, false foci,
+# fraction of narrow bands, magnification, exposure gradient, line artifact.
+profiles = [
+ (3,2,1.3, .035,.021,.025,2,.35,1.00,.12,0),
+ (5,3,1.2, .025,.019,.030,2,.35, .94,.10,0),
+ (3,2,1.4, .060,.018,.025,2,.30,1.02,.10,0),
+ (3,2,1.3, .030,.032,.025,1,.30,1.04,.14,0),
+ (3,2,1.3, .027,.020,.050,2,.30,1.12,.14,0),
+ (4,2,1.4, .032,.021,.024,4,.35,1.00,.10,0),
+ (3,2,1.4, .037,.022,.023,2,.80,1.06,.10,0),
+ (3,3,1.8, .032,.019,.020,2,.35,1.00,.14,0),
+ (4,2,1.2, .032,.024,.025,2,.40, .89,.22,0),
+ (3,2,1.3, .032,.018,.030,2,.35,1.04,.14,2),
+ (4,3,1.5, .040,.025,.030,2,.45,1.00,.22,1),
+ (4,3,1.6, .040,.021,.035,3,.50,1.08,.16,1)]
+Y,X=np.mgrid[:64,:64].astype('f')
+
+def project(f):
+    x,y,w,h,t,a=[u[...,None,None] for u in np.moveaxis(f.astype('f'),-1,0)]
+    c,s=np.cos(t),np.sin(t)
+    return a*np.exp(-.5*(((X-x)*c+(Y-y)*s)**2/w**2+((Y-y)*c-(X-x)*s)**2/h**2))
+
+def generate(seed,index,n=128,m=128):
+    rng=np.random.default_rng([seed,index])
+    un=rng.uniform
+    sh,d,jit,rib,std,shade,k,p,mag,grad,lines=profiles[index]
+    # Distinct respiratory displacements on either side of mediastinum
+    coeff=rng.normal(size=(2,5,2))
+    coeff*=np.array([sh,d,d,d,d])[None,:,None]/np.linalg.norm(coeff,axis=2,keepdims=True)
+    g=un(-.13,.13,2)
+    def shots(b,archive):
+        side=np.broadcast_to([0,1,0,1],(b,4))
+        x=un(10,24,(b,4))+29*side
+        y=un(12,28,(b,4))+23*np.array([0,0,1,1])
+        # Non-grid placement and multifocal disease
+        for i in range(b):
+            for j in range(2):
+                while True:
+                    pair=un(11,52,2)
+                    if np.hypot(x[i,j]-x[i,j+2],pair[0]-pair[1])>11: break
+                y[i,j::2]=pair
+        band=un(size=x.shape)<p
+        w=np.where(band,un(3.3,5,x.shape),un(1.8,3.45,x.shape))
+        h=np.where(band,un(.88,1.35,x.shape),w*un(.65,1,x.shape))
+        t=un(-.6,.6,x.shape)
+        a=un(.058,.12,x.shape)
+        rep=np.stack([x,y,w,h,t,a],-1)
+        u=(x-17-29*side)/7
+        v=(y-31.5)/21
+        xy=rep[...,:2]+np.einsum('bsi,bsij->bsj',np.stack([u*0+1,u,v,u*v,2*v*v-1],-1),coeff[side])
+        real=rep.copy()
+        real[...,:2]=xy+rng.normal(size=xy.shape)*(.32 if archive else jit)
+        real[...,2:4]*=mag*np.exp(rng.normal(size=xy.shape)*(.04 if archive else .12))
+        real[...,4]+=rng.normal(size=x.shape)*(.04 if archive else .14)
+        real[...,5]*=(1+g[side]+grad*v)*np.exp(rng.normal(size=x.shape)*(.04 if archive else .15))
+        order=np.argsort(un(size=x.shape),axis=1)[...,None]
+        return [np.take_along_axis(z,order,axis=1) for z in (rep,real)]
+    r,f=shots(n,True)
+    clean=project(f).sum(1)
+    cal=clean+rng.normal(size=clean.shape)*.003
+    q,h=shots(m,True)
+    held=project(h).sum(1)
+    z,w=shots(m,False)
+    pos=np.argsort(un(size=(m,4)),axis=1)<rng.integers(2,5,(m,1))
+    truth=project(w)*pos[...,None,None]
+    image=truth.sum(1)
+    # Unreported opacities
+    decoy=np.stack([un(8,55,(m,k)),un(8,55,(m,k)),un(2,4,(m,k)),un(1,3,(m,k)),
+                    un(-.7,.7,(m,k)),un(.045,.115,(m,k))],-1)
+    image+=project(decoy).sum(1)
+    shape=(m,1,1)
+    # Curved residual rib edges and varying illumination after subtraction
+    phase=2*np.pi*(Y+un(.004,.013,shape)*(X-31.5)**2+un(-.11,.11,shape)*X)/un(6,10,shape)+un(0,6.28,shape)
+    image+=rib*(np.sin(phase)+.28*np.sin(phase*2))*(.7+.3*np.sin(X*.17+un(0,6.28,shape)))
+    for _ in range(lines):
+        image+=un(.05,.09,shape)*np.exp(-((X-un(12,51,shape)-un(-.65,.65,shape)*(Y-32))/.82)**2)
+    bg=gaussian_filter(rng.standard_normal(image.shape,dtype=np.float32),(0,7,7),mode='reflect')
+    image+=bg*shade/bg.std()+std*rng.standard_normal(image.shape,dtype=np.float32)
+    return tuple(np.ascontiguousarray(a,dtype='f') for a in (cal,r,q,image,z,held,truth))

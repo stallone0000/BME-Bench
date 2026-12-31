@@ -1,0 +1,5 @@
+Repair the reconstruction and telemetry software for a mixed EEG and MEG recorder. Head movement changes the magnetic channels. Two artifact monitors remain available, but the range log is lost and their pickup changes along with the field and reference gains. Some sensors never connect. Others suffer intermittent contact faults and packet losses.
+
+Recover continuous source currents in the nominal head frame. Send one byte-limited stream to two receivers. The archive needs the full field, its spectrum and a half-second differential replay between missing sensors. The backup monitor must reconstruct those same four differences throughout the recording from the mandatory packet prefixes alone.
+
+Implement `BackWardSolution.recover` in `spatial.py` and `RVQ.pack` in `codec.py` under `/workspace`. Edit only the two marked methods. Read `CONTRACT.md` for the measurement model, interfaces, transmission limits and evaluation criteria. Run `python3 smoke.py` for a small shape check. Submit the edited modules in place. Evaluation is offline on two CPU cores.

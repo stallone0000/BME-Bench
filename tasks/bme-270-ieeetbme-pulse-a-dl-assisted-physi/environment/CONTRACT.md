@@ -50,8 +50,8 @@ There are 12 regimes with ten records each. Average each metric arithmetically o
 
 | Loss | Pooled maximum | Worst regime maximum |
 |---|---:|---:|
-| Temporal relative error | 0.105 | 0.145 |
-| Spatial map distance | 0.087 | 0.116 |
-| Slope error | 0.234 | 0.294 |
-| Activation error (ms) | 0.414 | 0.548 |
-| Forward error | 0.0151 | 0.0189 |
+| Temporal relative error | 0.105 | 0.148 |
+| Spatial map distance | 0.086 | 0.116 |
+| Slope error | 0.234 | 0.292 |
+| Activation error (ms) | 0.408 | 0.538 |
+| Forward error | 0.0151 | 0.019 |

@@ -17,3 +17,7 @@ Upstream root LICENSE is Apache 2.0. Vendored losses/lite_lncc_backend.py has no
 ## Round 1 extension
 
 The upstream revision and protected loss prefix are unchanged. The service now rectifies the native moving scan before each pyramid level and requests 14, 16 and 22 live updates. The bead tracks, color-dependent detector model, irreversible calibration calls, raw-localization and calibration metrics are benchmark additions. They are synthetic acquisition effects layered over the volumetric registration problem. The RK4 flow, analytic textures and CUDA verifier extend the preceding blind verifier. The private reference couples robust bead regression to the image-driven compositional optimizer. None of these additions is attributed to the paper's experiments.
+
+## Round 2 extension
+
+Rechecked the linked revision and the upstream scale dispatch, gradient routing and normalization in `fireants/losses/lite_lncc_backend.py`. The protected prefix is unchanged. The service evaluates it through a separate measurement instance at each step. The gel transport, progressive tracer stream, depth-dependent affine scanner, merged-spot contamination and genuine-link scoring are benchmark acquisition models. The physical strain and normalized cycle tests use synthetic ground truth. These are engineering targets with no clinical validation. The private reference projects coherent matrix slippage in material coordinates alongside a dense adaptive compositional update and inverse refinement. The acquisition and scoring code extends the archived Round 1 GPU verifier.

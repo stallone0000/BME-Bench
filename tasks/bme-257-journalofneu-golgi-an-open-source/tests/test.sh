@@ -9,7 +9,7 @@ export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
 
-TMP_SCRATCH="$(mktemp -d /tmp/bme257_testsh.XXXXXX)"
+TMP_SCRATCH="$(mktemp -d /tmp/cuff_testsh.XXXXXX)"
 cleanup() {
     rm -rf "${TMP_SCRATCH}"
     if [ ! -f /logs/verifier/reward.txt ]; then

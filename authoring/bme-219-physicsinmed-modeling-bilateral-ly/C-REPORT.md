@@ -1,85 +1,83 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-219-physicsinmed-modeling-bilateral-ly`
+# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-219-physicsinmed-modeling-bilateral-ly` (Round 1)
 
-**Verdict:** **`ready_for_luna`** | **Audit Score:** **`95 / 100`** | **Defects:** **`0`**
-
-All mandatory Role C hard-reject gates pass with zero defects: 2026 full-text paper + verified upstream `lycosystem/lymph` (`14f85757f5fbbcd8fdcf7c46496a6f0a9d5c39b4`) source-code integration on the critical execution path, completely clean Day-1 anonymity and local-environment hygiene, genuine BME probabilistic lymphatic drainage + robust partial-volume inverse radiotherapy planning authenticity, strong non-trivial baseline discrimination (`strong_competent` fails `0.0` across 13/15 families / all 12 hidden regimes), verified native Harbor 0.28.0 receipts (`oracle = 1.0`, `nop = 0.0`, `exception_info = null`), and independently confirmed ground-truth mathematics across all 491 hidden cases.
-
----
-
-## 1. Strict 2025–2026 Paper & Official Repo Grounding Audit
-
-| Check | Status | Verified Evidence |
-|---|---|---|
-| Publication year (`2025` or `2026`) | PASS | `seed_spec.json`: `pub_year = 2026` (*Physics in Medicine & Biology*, DOI `10.1088/1361-6560/ae36e2`, arXiv `2509.24911`). |
-| Full-text `paper.txt` (>= 14,000 chars) | PASS | `authoring/.../paper.txt` exists on disk: **246,617 bytes** (`17.6×` minimum), verified header matches paper title and authors. |
-| Valid `paper.pdf` | PASS | `authoring/.../paper.pdf` exists on disk: valid PDF 1.7, **172 pages**, **10,928,884 bytes**. |
-| `PROVENANCE.md` section/eq -> repo mapping | PASS | Maps §§2, 3.1–3.3.4, 4.1–4.4, 5.3–5.4, Fig. 2, Eqs. (1)–(13), Apps A–P directly to `src/lymph/graph.py`, `utils.py`, `modalities.py`, `matrix.py`, `models/unilateral.py`, `models/bilateral.py`. |
-| `upstream-repo/` & exact `head_sha` | PASS | `git -C upstream-repo rev-parse HEAD` == `14f85757f5fbbcd8fdcf7c46496a6f0a9d5c39b4` (exact match to `seed_spec.json` and `PROVENANCE.md`). |
-| Substantive source integration on critical path | PASS | Verified upstream classes/functions in `environment/graph.py`, `modalities.py`, `unilateral.py`, `bilateral.py` (`comp_transition_tensor`, `AbstractNode.comp_obs_prob`, `LymphNodeLevel.comp_bayes_net_prob`, `Edge.transition_tensor`, `Modality.compute_confusion_matrix`, `Unilateral.state_dist`, `Bilateral.posterior_state_dist`). Enforced via SHA-256 immutable digests, live bytecode checks, and runtime call-tracing hooks; `standalone_bypass` confirmed **`0.0`** (`33/590`). |
+**Verdict**: `ready_for_luna`  
+**Audit Score**: **96 / 100**  
+**Real Defects**: **0**
 
 ---
 
-## 2. Day-1 Anonymity & Environment Hygiene Audit
-
-| Check | Status | Verified Evidence |
-|---|---|---|
-| Zero paper/author/venue/DOI/arXiv/URL leaks in agent-visible surface | PASS | Scanned `instruction.md`, `task.toml`, and all files under `environment/**` (no task-root `README.md`). Zero matches for paper title, author surnames, venue, DOI, arXiv ID, GitHub/GitLab URLs, or `lycosystem`. Only standard anatomical terminology (`lymphatic system`, `LymphNodeLevel`, `LNL`) appears in `environment/graph.py`. Required MIT attribution is isolated in `tests/NOTICE` outside the agent workspace. |
-| Zero local usernames, hostnames, internal paths, or domestic mirrors in `tasks/.../` | PASS | Scanned entire `tasks/bme-219-physicsinmed-modeling-bilateral-ly/` for `zhousongtang`, `shiqilong`, `hongyisen`, `stallone`, `spark-7873`, `labdata`, `/data/shared`, `pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`: **0 matches**. |
-| `task.toml` compliance | PASS | `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T10_TDST"`, `cpus = 2`, `memory_mb = 4096`, `timeout_sec = 600.0`, no `[verifier.environment]` block. |
-
----
-
-## 3. Real-BME-Systems Authenticity & Container Audit
-
-- **Domain authenticity**: Genuine biomedical engineering workflow combining an upstream binary Bayesian lymphatic drainage network (4 ipsilateral + 4 contralateral neck levels, noisy-OR spread, dual incomplete/discordant diagnostic modalities, paired posterior parameter draws, exact joint geographic-miss distribution over all 256 coverage masks) with robust 3-setup elective nodal radiotherapy inverse planning under non-convex 8-of-12 partial-volume OAR sparing, cord/hotspot/prescription hard limits, and credible risk bounds (`q975 < tau`). Not an offline JSONL puzzle or black-box `model.fit()` wrapper.
-- **Docker & runtime hygiene**: `environment/Dockerfile` uses authorized `bmebench-base-physics-robotics:arm64`, keeps default `root` user, pins `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`, executes 100% offline deterministically, and stays far below resource limits (`peak_rss = 86.52 MiB << 3 GiB`, `avg_cores = 0.80 <= 2.35`).
-- **Oracle cleanliness**: Inspected `solution/solve.sh`, `solution/infer.inc`, `solution/assess.inc`, and `solution/planning.py`. Zero `/tests/` references, zero cheating, zero mutation of immutable file prefixes.
+## 1. Strict Full-Text 2025–2026 Paper + Official Repo Verification — PASS
+- **Publication Metadata (`seed_spec.json`)**:
+  - `pub_year`: `2026` (`Physics in Medicine & Biology`, DOI `10.1088/1361-6560/ae36e2`; preprint `arXiv:2509.24911v1`, 26 Sep 2025).
+  - `paper.pdf`: Present on disk, valid PDF v1.7 (`file -L` verified).
+  - `paper.txt`: Present on disk, `246,617` bytes (`>= 14,000` chars), full text of *Modeling Bilateral Lymphatic Head and Neck Tumour Progression for Personalized Elective Target Volume Definition*.
+- **Official Upstream Repository**:
+  - `upstream-repo/` (`https://github.com/lycosystem/lymph`) exists on disk with exact `git rev-parse HEAD == 14f85757f5fbbcd8fdcf7c46496a6f0a9d5c39b4`, matching `seed_spec.json`.
+  - `PROVENANCE.md` explicitly maps Paper Sections/Equations (§§2, 3.1, Fig 2, (1)–(2); §3.1 (3)–(4), §3.3.1 (7); §3.2 (5)–(6), §3.2.1, Apps A–B; §§3.3.2–4 (8)–(13); §§4.1–4.4, Apps C–P, §§5.3–4) to concrete upstream files (`src/lymph/graph.py`, `modalities.py`, `utils.py`, `models/unilateral.py`, `models/bilateral.py`, `matrix.py`) and documents Round 1 synthetic extensions.
+- **Substantive Source-Code Integration on Critical Path**:
+  - `environment/graph.py`: `166/199` substantial lines match `upstream-repo/src/lymph/graph.py` (+ `comp_transition_tensor` from `utils.py`).
+  - `environment/modalities.py`: `55/55` substantial lines match `upstream-repo/src/lymph/modalities.py`.
+  - `environment/unilateral.py` (563 B immutable prefix) and `environment/bilateral.py` (1027 B immutable prefix) preserve upstream `Unilateral.state_dist`, `Bilateral.state_dist`, and `Bilateral.posterior_state_dist`.
+  - `tests/verify_bme219.py` enforces full/prefix SHA-256 digests (`tests/immutable.sha256` verified `4/4` exact match), `/workspace/*.py` realpath module origins, unmodified bytecode signatures of immutable methods, and live `CallAuditor` interception (`standalone_bypass` verified `0.0`).
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Baseline Discrimination Audit
-
-- **Non-triviality & anti-shortcut**: Coupled combinatorial mask selection (`K` vs `K+1`) and non-convex order-statistic sparing (`mean` of 8 lowest out of 12 worst-setup subregion doses) prevent trivial convex LP or static-mask shortcuts. `CONTRACT.md` defines mathematical interfaces, coordinate bit-order, tolerances, and scoring limits cleanly without leaking solution algorithms.
-- **100% contract fairness**: Every hidden assertion in `tests/verify_bme219.py` and `tests/phantom_gen.py` maps 1:1 to `instruction.md` + `environment/CONTRACT.md` (bit order `128..1` / `8..1`, exact `0.975*(D-1)` linear interpolation, `K = max(1, min |f|)`, `2e-9` probability tolerance, `1e-7` weight tolerance, `1e-6` dose tolerance, exact pooled/regime SLA limits, no flaky microbenchmarks).
-- **Oracle headroom**: All 5 pooled SLAs achieve **`18.10%–20.57%` headroom** (`>= 15%` required) and max-regime SLAs achieve **`19.00%–31.74%` headroom**.
-- **Verified Role B discrimination matrix** (cross-checked directly against `authoring/.../b-controls/out/*/results.json` & `reward.txt` and `b-controls/apply_control.py`):
-  - `nop`: `reward = 0.0` (`25/590`, `15/15` families failed)
-  - `standalone_bypass`: `reward = 0.0` (`33/590`, `14/15` families failed)
-  - `decoupled_naive`: `reward = 0.0` (`39/590`, `14/15` families failed)
-  - `strong_competent` (exact `assess`, `K`/`K+1` multi-mask, robust 3-setup LP + 3-round mean-initialized IRLS): **`reward = 0.0`** (`550/590`, **`13/15` families failed** — fails all 12 hidden regimes and 4/5 pooled SLAs: `ipsi_sal=0.2972`, `contra_sal=0.3011`, `swallowing=0.2866`, `residual=0.6178`)
-  - `min_mask_only` (non-convex DC sparing without `K+1` expansion): `reward = 0.0` (`589/590`, fails pooled `residual=0.6204 > 0.580`)
-  - `independent_oracle` (Role B contract-only reference): `reward = 1.0` (`590/590`)
+## 2. Day-1 Anonymity & Zero Provenance Leak Check — PASS
+- **Agent-visible surface (`instruction.md`, `task.toml`, `environment/**`)**:
+  - `grep` confirmed **0** leaks of paper title, authors (`Moos`, `Holm`, `Haas`, `Ludwig`, `Eriksen`, `Korreman`), venue (`Physics in Medicine`), DOI (`10.1088/1361-6560/ae36e2`), arXiv ID (`2509.24911`), GitHub/GitLab URLs (`lycosystem`, `github.com`), or commit SHA.
+  - Upstream MIT attribution is cleanly isolated in `tests/NOTICE` outside `/workspace`.
+- **Whole task directory (`tasks/bme-219-physicsinmed-modeling-bilateral-ly/`)**:
+  - `grep` confirmed **0** occurrences of local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), group (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`, `modelscope`).
+- **`task.toml`**:
+  - `author_name = "BME-Bench"`, no `[verifier.environment]`, `cpus = 2`, `memory_mb = 4096`, `storage_mb = 8192`, `verifier.timeout_sec = 600.0`, `agent.timeout_sec = 3600.0`.
 
 ---
 
-## 5. Verified Native Harbor 0.28.0 Receipts (No Redundant Re-Run)
-
-Timestamps confirm both Harbor runs occurred **after** the final edit to `tasks/bme-219-physicsinmed-modeling-bilateral-ly/` (`solution/planning.py` modified `2026-12-31 13:45:42`; Harbor `nop` finished `14:01:20`; Harbor `oracle` finished `14:11:47`):
-
-- **Harbor `oracle`** (`synth/b-verify-jobs/bme-219-physicsinmed-modeling-bilateral-ly-oracle/bme-219-physicsinmed-modeling-bi__YUh9mH6`):
-  - `verifier/reward.txt`: **`1.0`**
-  - `result.json`: `exception_info: null`, `verifier_result: {"rewards": {"reward": 1.0}}`
-  - `verifier/results.json`: **`590 / 590` pass (`0` fail)** across all 15 families (`integrity_antibypass` 30/30, `prob_boundary_invariance` 12/12, `regime_01..12` 45/45 each, `pooled_sla_and_resources` 8/8)
-  - Pooled means & headroom: `ipsilateral_salivary = 0.1263` (`20.57%`), `contralateral_salivary = 0.1289` (`20.45%`), `swallowing = 0.1200` (`20.51%`), `bath = 1.1285` (`18.10%`), `residual = 0.4728` (`18.47%`)
-  - Resources: `wall_sec = 121.314s` (`4.95×` under `600s` Harbor timeout), `cpu_sec = 97.076s`, `avg_cores = 0.800`, `peak_rss_mib = 86.52`
-- **Harbor `nop`** (`synth/b-verify-jobs/bme-219-physicsinmed-modeling-bilateral-ly-nop/bme-219-physicsinmed-modeling-bi__5iNq76x`):
-  - `verifier/reward.txt`: **`0.0`**
-  - `result.json`: `exception_info: null`, `verifier_result: {"rewards": {"reward": 0.0}}`
-  - `verifier/results.json`: **`25 / 590` pass (`565` fail)** across all 15 families (`wall_sec = 22.619s`, `peak_rss_mib = 36.97`)
+## 3. Real-BME-Systems Authenticity Gate — PASS
+- **Container & Runtime (`environment/Dockerfile`)**:
+  - Uses authorized `bmebench-base-physics-robotics:arm64`, keeps default `root` user, sets `OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2` and `PYTHONDONTWRITEBYTECODE=1`.
+  - Runs 100% offline deterministically within `172.73 MiB` peak RSS (`<= 3072 MiB`), `1.54` CPU ratio (`<= 2.35`), and `30.441s` wall time (`19.7x` timeout margin).
+- **Authentic Biomedical Engineering Computation**:
+  - Couples three genuine BME radiotherapy & imaging physics subproblems on the critical path:
+    1. Exact bilateral Bayesian lymphatic drainage inference over 256 joint nodal states across `D` paired parameter draws with incomplete dual-modality observations and 256-mask credible geographic miss risk.
+    2. Two-compartment dynamic functional projection reconstruction separating latent functional reserve `F` from transient blood-pool `H` under unknown per-frame affine drift (`gain[t]`, `bias[t]`), narrow washout `[1.9, 2.6]`, detector dropout, Gaussian readout noise, and 12%–23% heavy-tailed isolated + streak artifacts.
+    3. Setup-robust bilateral elective nodal inverse planning over discrete masks and continuous shaped-field weights enforcing hard target coverage/hotspot, organ/cord maxima, and non-convex worst-case organ DVH cardinality (`<= 4` of 12 subregions exceeding `volume` across all 3 setups), optimizing 3 organ functional exposures, integral bath, and posterior-weighted quadratic incidental-dose residual burden.
 
 ---
 
-## 6. Independent Ground-Truth Spot-Checks (`tests/` vs `CONTRACT.md` & `environment/`)
+## 4. Anti-Shortcut, Fairness & Discrimination Audit — PASS
+- **Anti-Shortcut & No Recipe Leak**:
+  - Non-convex coupled inverse problem (bilinear drift + two-compartment robust tomography + non-convex cardinality DVH + discrete mask selection); neither self-fuzzable nor trivially convex.
+  - `CONTRACT.md` specifies exact interface, data/physics model, tolerances, and scoring formulas without leaking solver algorithms (no mention of Cauchy IRLS, Gauss-Newton schedule, piecewise-linear epigraph LP, or beam-footprint DVH selection).
+  - `solution/solve.sh` and `solution/{infer.inc,assess.inc,planning.py}` are clean and never touch `/tests/`.
+- **Ground-Truth Spot-Checks (`tests/verify_bme219.py` & `tests/phantom_gen.py` vs `environment/CONTRACT.md`)**:
+  1. **Immutable prefix offsets**: Verified byte `563` of `unilateral.py` ends immediately before `    def evidence(` and byte `1027` of `bilateral.py` ends immediately before `    @staticmethod\n    def assess(`, matching `CONTRACT.md` and `tests/immutable.sha256` byte-for-byte.
+  2. **97.5th percentile & strict `< tau`**: `phantom_gen.py:linear_percentile_975` computes `idx = 0.975 * (D - 1)` with exact-index shortcut and linear interpolation, and `verify_bme219.py` checks strict `q975[field_int] < case["tau"]` (tested directly by `B08_percentile_exact_strict` with `D=41, idx=39.0` and `B09_percentile_interp` with `D=40, idx=38.025`). Matches `CONTRACT.md` verbatim.
+  3. **Safety tolerances, bit ordering & loss formulas**: Confirmed level `i` uses bit `1 << (7 - i)`, weight bounds `[-1e-7, 1.5 + 1e-7]`, dose limits (`>= 1.0 - 1e-6`, `<= 1.32 + 1e-6`, `<= 0.95 + 1e-6`, `<= 0.65 + 1e-6`, `<= 4` subregions `> volume + 1e-6`), and exact loss definitions (`F*U/(12*K)`, `dot(bath,w)/K`, `sum(p*max(0,1-d_min)^2)/R`) plus all parameter ranges (`D in [1,64]`, `B in [8,192]`, `N in [36,96]`, `gain in [0.45,2.2]`, `bias in [-0.5,0.6]`, `wash in [1.9,2.6]`, `sigma in [0.004,0.011]`) match `CONTRACT.md` with zero discrepancies.
+- **Role B Discrimination Controls (independently checked in `b-controls/r1_controls/logs/`)**:
+  - `oracle`: `reward=1.0`, `295/295` pass (`0` failed families).
+  - `nop`: `reward=0.0`, `3/295` pass (`9` failed families).
+  - `standalone_bypass`: `reward=0.0`, `8/295` pass (`8` failed families).
+  - `decoupled_no_res`: `reward=0.0`, `288/295` pass (`7` failed families; pooled residual `1.019 > 0.526`).
+  - `no_H_sep` (competent baseline without blood-pool separation): `reward=0.0`, `267/295` pass (`7` failed families).
+  - `alt_huber` (competent alternating Huber baseline): `reward=0.0`, `263/295` pass (`7` failed families).
+  - `convex_dvh` (competent baseline enforcing `U <= volume` on all 12 subregions): `reward=0.0`, `285/295` pass (`7` failed families).
+  - `r0_winner` (archived Round-0 winning strategy): `reward=0.0`, `266/295` pass (`8` failed families).
 
-Executed directly inside a read-only `bmebench-base-physics-robotics:arm64` container (`--network=none`) against `environment/` and `tests/phantom_gen.py`:
+---
 
-1. **Bayesian drainage prior equivalence (`ref_unilateral_prior` vs `environment/Unilateral.state_dist`)**: Verified across 30 random parameter vectors in `(0.001, 0.99)^7` -> **`max_abs_err = 0.000e+00`** (exact bit-for-bit match, confirming bit-order `8, 4, 2, 1` and noisy-OR transition semantics).
-2. **Credible endpoint interpolation (`q975_linear` vs `np.quantile(..., method="linear")` & `CONTRACT.md`)**: Verified across `D in {1, 2, 3, 12, 41, 64}` -> **`max_abs_err = 1.110e-16`** (machine epsilon).
-3. **Hidden-suite feasibility & strict `< tau` margin across all 491 cases (11 boundary + 480 regime phantoms)**: Every single case has a non-empty diagnostically feasible mask set (`all_feasible = True`, `field == 0` feasible in 6 cases), and `min |q975(miss) - tau| = 3.685e-07` (**`184.2×` above `PROB_TOL = 2e-9`**), eliminating float64 boundary ambiguity.
-4. **Immutable digest match (`tests/immutable.sha256` vs `environment/`)**: Exact size and SHA-256 match for `graph.py`, `modalities.py`, `unilateral.py` prefix, and `bilateral.py` prefix.
+## 5. Verified Native Harbor 0.28.0 Receipts — PASS
+Inspected Role B's native Harbor 0.28.0 artifacts directly (no redundant re-run needed):
+- **Oracle** (`/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-219-physicsinmed-modeling-bilateral-ly-oracle`):
+  - `verifier/reward.txt == 1.0`, job & trial `result.json` have `exception_info: null`, `n_errored_trials: 0`.
+  - `verifier/results.json`: `295/295` pass across all 10 hidden families (`integrity_and_origins`, `direct_evidence`, `boundary_and_statelessness`, 6 scored regimes × 40 cases + 5 SLAs, `pooled_and_resources`).
+  - Runtime `30.441s`, peak RSS `172.73 MiB`, CPU ratio `1.540`.
+  - Pooled oracle headrooms: `ipsi_salivary` `0.011467 / 0.0145` (**20.9%**), `contra_salivary` `0.011507 / 0.0145` (**20.6%**), `swallowing` `0.011494 / 0.0145` (**20.7%**), `bath` `1.215956 / 1.535` (**20.8%**), `residual` `0.429623 / 0.526` (**18.3%**); all 30 regime×metric headrooms are `>= 19.2%`.
+- **Nop** (`/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-219-physicsinmed-modeling-bilateral-ly-nop`):
+  - `verifier/reward.txt == 0.0`, job & trial `result.json` have `exception_info: null`, `n_errored_trials: 0`.
+  - `verifier/results.json`: `3/295` pass (`292` fail across 9 families), runtime `8.392s`.
 
 ---
 
 ## Final Decision
-
-Approve **`ready_for_luna`** with score **`95 / 100`** and **`0` defects**.
+All hard gates, authenticity checks, anonymity scans, contract spot-checks, control discriminations, and Harbor 0.28.0 receipts pass with zero defects. Approved as **`ready_for_luna`** (score **96**).

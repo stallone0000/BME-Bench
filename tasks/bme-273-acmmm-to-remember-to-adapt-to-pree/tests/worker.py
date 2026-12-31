@@ -80,7 +80,11 @@ def main():
             try:
                 ev = observations(video, memory)
                 prop = propose(ev, student, teacher, memory)
-                arr = np.asarray(prop, dtype=np.float64)
+                raw_arr = np.asarray(prop)
+                if np.iscomplexobj(raw_arr):
+                    _send_msg(raw_out, 2, f"COMPLEX_DTYPE:{raw_arr.dtype}".encode("utf-8"))
+                    continue
+                arr = np.asarray(raw_arr, dtype=np.float64)
                 if arr.shape != (10, 3):
                     _send_msg(raw_out, 2, f"BAD_SHAPE:{arr.shape}".encode("utf-8"))
                     continue

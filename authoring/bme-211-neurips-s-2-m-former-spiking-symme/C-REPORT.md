@@ -1,89 +1,73 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit Report (Round 1)
+# Role C Independent Audit Report — `bme-211-neurips-s-2-m-former-spiking-symme` (Round 2)
 
-- **Task ID**: `bme-211-neurips-s-2-m-former-spiking-symme`
-- **Theme / Stack**: `T07_NRE` / `neuro-signal` (`bmebench-base-neuro-signal:arm64`)
-- **Audit Verdict**: `ready_for_luna`
-- **Audit Score**: `94 / 100`
-- **Blocking Defects**: `0`
-
----
-
-## 1. Strict Full-Text 2025–2026 Paper + Official Repo Verification
-
-| Check | Status | Evidence |
-| --- | --- | --- |
-| Publication year in `(2025, 2026)` | PASS | `seed_spec.json`: `pub_year = 2025` (NeurIPS 2025, arXiv:2508.05164v2) |
-| `paper.pdf` exists & valid PDF | PASS | Symlink to valid PDF 1.7, 28 pages, 1,166,564 bytes (`pdfinfo` verified) |
-| `paper.txt` exists & `>= 14,000` chars | PASS | `101,144` bytes on disk |
-| `upstream-repo/` exists & matches `head_sha` | PASS | Exact HEAD `cd851f1a0bcc44b797777e57798c00a2cb3f3400` matching `seed_spec.json` and `PROVENANCE.md` |
-| `PROVENANCE.md` paper-to-repo crosswalk | PASS | Concrete section/equation-to-line crosswalk mapping §3.1/A.2 (`ChannelWisePLIFNode`), §3.3.3 (`SGCM`), §3.3.2 (`ConvModule`), §3.3.4 (`MPTM`), and §3.3 Fig 2 (`Branch_Block.forward`) in `model_zoo/S2MFormer.py` |
-| Substantive upstream source integration on critical path | PASS | Directly audited `environment/circuit.py` against `upstream-repo/model_zoo/S2MFormer.py`: `Charge.neuronal_charge` (`ChannelWisePLIFNode`), `Gate.forward` (`SGCM`), `Local.forward` + `channel_shuffle` (`ConvModule`), `Guide.forward` (`MPTM`), `Coactivity.scaled_dot_product_attention_kv` (`MS_SSA`), and `DualBlock.forward` (`Branch_Block`) execute directly inside `DualBlock.observe()` on every scored recording; Role B verified `02_standalone_bypass == 0.0` (9/52) |
+- **Verdict**: `ready_for_luna`
+- **Score**: `96 / 100`
+- **Defects**: `0`
+- **Task Directory**: `/data/shared/benchmarks/bme-bench/tasks/bme-211-neurips-s-2-m-former-spiking-symme`
+- **Authoring Directory**: `/data/shared/benchmarks/bme-bench/authoring/bme-211-neurips-s-2-m-former-spiking-symme`
 
 ---
 
-## 2. Day-1 Anonymity & Environment Hygiene Audit
+## 1. Strict Full-Text 2025–2026 Paper & Official Repo Grounding — **PASS**
 
-- **Provenance Leak Scan** across `tasks/bme-211-neurips-s-2-m-former-spiking-symme/` (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`):
-  - **ZERO** leaks of paper title, author names (`Jiaqi Wang`, `Zhengyu Ma`, `Zhiguo Zhang`, etc.), venue (`NeurIPS`), DOI, arXiv/bioRxiv IDs, GitHub/GitLab URLs, repo owner (`jackiewang9811`), model/module acronyms (`S2M-Former`, `Branchformer`, `SGCM`, `MPTM`, `ChannelWisePLIF`), or dataset names (`KUL`, `DTU`, `AV-GC-AAD`).
-- **Host / Local Environment Leak Scan**:
-  - **ZERO** occurrences of local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), internal group (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`, `modelscope`).
-- **`task.toml` Hygiene**:
-  - `author_name = "BME-Bench"`, `version = "1.0"`, `difficulty = "hard"`, `category = "T07_NRE"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, `agent.timeout_sec = 3600.0`, and **no** `[verifier.environment]` block.
-- **Task Tree Cleanliness**:
-  - Zero stray files, zero `__pycache__`, zero external network calls.
-
----
-
-## 3. Real-BME-Systems Authenticity Gate
-
-- **Domain & Computational Authenticity**: PASS. Genuine wearable 64-channel auditory EEG signal-recovery + nonlinear spiking-decoder uncertainty-propagation task grounded in the upstream dual-branch spiking architecture (`DualBlock`). The receiver must jointly infer 4-bank asynchronous packet timing (`delta`), 8-state Markov electrode contact/electrolyte-bridge states (`S`), unlogged packet-by-packet analog front-end gains (`g`), recording-fixed non-uniform electrode pickup couplings (`u`), correlated per-bank motion pickup (`R`), 10-channel AR(2) cortical+ocular+mains sources (`X`), and 8 centered posterior cortical trajectories propagated through the frozen 4-step spiking `DualBlock.observe()` pipeline. Not an offline stdin/stdout JSONL puzzle and not a generic `model.fit()` wrapper.
-- **Container & Execution Constraints**:
-  - `environment/Dockerfile` uses authorized base image `bmebench-base-neuro-signal:arm64`, keeps default root user, sets 2-thread CPU limits (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), runs 100% offline deterministically on CPU.
-  - Peak RSS verified at `700.0 MiB` (`<= 3072 MiB` budget) and end-to-end verification runtime at `83.8 s` (`7.16x` margin under `600 s`).
-- **Oracle Integrity (`solution/solve.sh` + `solution/receiver.inc`)**:
-  - `solve.sh` cleanly replaces code below `# Editable receiver starts here` in `/workspace/circuit.py`.
-  - `receiver.inc` uses only the public `record` dictionary, touches no external paths or `/tests/`, and uses a fixed deterministic RNG seed (`163`) for paired posterior information-factor draws.
+- **Paper metadata (`seed_spec.json`)**: `pub_year = 2025` (NeurIPS 2025, `arXiv:2508.05164v2`), *S²M-Former: Spiking Symmetric Mixing Branchformer for Brain Auditory Attention Detection*.
+- **Full-text artifacts on disk**:
+  - `authoring/.../paper.txt`: exists, `101,144` bytes (`>= 14,000` chars), verified full paper text matching the NeurIPS 2025 preprint.
+  - `authoring/.../paper.pdf`: exists, valid PDF v1.7 (`pdfinfo`: 28 pages, `1,166,564` bytes).
+- **Upstream repository (`authoring/.../upstream-repo`)**:
+  - Exists and matches exact `head_sha`: `cd851f1a0bcc44b797777e57798c00a2cb3f3400`.
+- **Crosswalk & substantive critical-path integration (`PROVENANCE.md` vs `environment/circuit.py` vs `upstream-repo/model_zoo/S2MFormer.py`)**:
+  - `PROVENANCE.md` explicitly maps paper sections/equations (§3.1 eq 1, A.2 eqs 20–22, §3.3.3 eqs 13–15, §3.3.4 eqs 16–19, §3.3 Fig 2, A.1/§4, A.6–8) to exact line ranges in `model_zoo/S2MFormer.py` and data-loading scripts.
+  - Direct source inspection confirms `environment/circuit.py` ports `ChannelWisePLIFNode.neuronal_charge` (`Charge`), `SGCM.forward` (`Gate`), `ConvModule` (`Local`), `MPTM.forward` (`Guide`), and `Branch_Block.forward` (`DualBlock`) on the critical evaluation path (`DualBlock.observe`), and Role B proved `02_standalone_bypass == 0.0` (`1/55`).
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Discrimination Gate
+## 2. Day-1 Anonymity & Hygiene Check — **PASS**
 
-- **Anti-Shortcut / No Recipe Leakage**: PASS. `CONTRACT.md` specifies only the generative acquisition physics, interface/resource bounds, exact loss formulas, and acceptance ceilings, with zero hints or closed-form recipes for the coupled inverse solver. Non-convex discrete-continuous coupling prevents trivial self-fuzzing or convex KKT shortcuts.
-- **Discrimination Matrix Verification** (independently cross-checked against `authoring/.../b-controls/r1/results/*/results.json`):
-  - `01_nop`: `reward = 0.0` (`2/52`, fails 9/10 families)
-  - `02_standalone_bypass`: `reward = 0.0` (`9/52`, caught by frozen prefix check + fails all 7 SLA families)
-  - `03_decoupled_static`: `reward = 0.0` (`10/52`, fails all 7 SLA families)
-  - `04_strong_competent_baseline` (rank-1 SVD + gain energy + offset search + HMM + 20-state Kalman RTS + diag-cov paths): `reward = 0.0` (`10/52`, fails all 7 SLA families across all 6 metrics; pooled `F=0.5341, M=0.2148, C=0.4472, E=0.2085, S=0.1233, U=0.7717`)
-  - `05_round0_winner_strategy` (archived Round 0 exact banded AR(2)+HMM+offsets+Cholesky paths without front-end modeling): `reward = 0.0` (`10/52`, fails all 7 SLA families; pooled `F=0.6949, C=2.3205, U=16.0624`)
-  - `06_strong_uniform_u_ablation` (full oracle minus per-electrode `u[c]` estimation): `reward = 0.0` (`10/52`, fails all 7 SLA families)
-  - `07_strong_point_propagate_ablation` (full oracle `restore` + replicated zero-variance `propagate`): `reward = 0.0` (`45/52`, fails `S` in all 6 regimes + pooled `0.0481 > 0.0418`)
+- **Provenance & PII grep across `tasks/bme-211-neurips-s-2-m-former-spiking-symme/`**: **0 matches** for paper title/acronyms (`S2M`, `Branchformer`), authors, venue (`NeurIPS`), arXiv/bioRxiv IDs, DOI, GitHub/GitLab URLs, dataset names (`KUL`, `DTU`, `AVGC`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
+- **`task.toml` compliance**: `author_name = "BME-Bench"`, `category = "T07_NRE"`, `difficulty = "hard"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, `agent.timeout_sec = 3600.0`, and **no** `[verifier.environment]` block.
+- **Docker hygiene**: No stray `bme-211` verification images left in Docker.
 
 ---
 
-## 5. Native Harbor 0.28.0 Receipts Verification
+## 3. Real-BME-Systems Authenticity Gate — **PASS**
 
-Verified directly in `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/` (timestamps confirm both Harbor runs executed **after** all task and test files were finalized: latest task file `tests/workloads.py` mtime `1798700901` < oracle `1798701013` < nop `1798701063`):
-
-- **Oracle (`bme-211-neurips-s-2-m-former-spiking-symme-oracle`, trial `bme-211-neurips-s-2-m-former-spi__eXwD3Zc`)**:
-  - `verifier/reward.txt`: `1.0`
-  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward: 1.0`
-  - `verifier/results.json`: `52/52` checks passed across all 10 families; `probes = 4.85 s (638.8 MiB)`, `scored_batch = 56.48 s (700.0 MiB)`, `instrument_eval = 22.47 s` (`83.8 s` total).
-  - Minimum oracle headroom across all 42 continuous SLA comparisons: **`+16.77%`** (`intermittent_link_S`: `0.034957 <= 0.042000`), satisfying the `>= 15%` fair headroom requirement everywhere. Pooled headrooms: `F +28.2%`, `M +21.3%`, `C +26.5%`, `E +24.1%`, `S +19.5%`, `U +27.5%`.
-- **Nop (`bme-211-neurips-s-2-m-former-spiking-symme-nop`, trial `bme-211-neurips-s-2-m-former-spi__bVTTyhq`)**:
-  - `verifier/reward.txt`: `0.0`
-  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward: 0.0`
-  - `verifier/results.json`: `2/52` passed (integrity checks only), `50/52` failed cleanly.
+- **Container & runtime (`environment/Dockerfile`)**: Uses authorized `bmebench-base-neuro-signal:arm64`, retains default root user, pins 2-thread BLAS/OMP/Torch execution, runs 100% offline deterministically on CPU, peak RSS `723.27 MiB` (`<= 1536 MiB` contract limit and well below `3 GiB`).
+- **Authentic biomedical computation**: 64-channel, 4-bank asynchronous wearable auditory EEG inverse source estimation and Bayesian ensemble uncertainty propagation under unlogged packet-wise gain switching, dual reference-path switching, contact-state-dependent impedance-motion coupling (`(u[r,c] + beta[c]*d[s])*R[t,b]`), 8-state Markov contact attenuation/bridging faults, correlated telemetry fragment erasures, and propagation through the nonlinear four-step spiking dual-stream branchformer (`DualBlock.observe`). Not a stdin/stdout puzzle or black-box ML wrapper.
 
 ---
 
-## 6. Ground-Truth Spot-Check (`tests/` vs `CONTRACT.md`)
+## 4. Anti-Shortcut, Fairness & Discrimination Gate — **PASS**
 
-1. **42 Acceptance Ceilings (`tests/workloads.py` vs `CONTRACT.md`)**: Programmatically parsed and verified **42/42 exact match** across all 6 regimes and pooled SLAs, with inclusive unrounded upper-bound comparisons in `tests/verify.py`.
-2. **Integrity & Frozen Circuit Evaluation (`tests/verify.py`)**: Verified `EXPECTED_RECEIVE_SHA256` (`d2ea4040...d0`) matches `environment/receive.py` exactly, `tests/frozen_circuit.py` is byte-identical to `environment/circuit.py`, and `_score_recording()` crops `[64, N-64)`, runs CPU `float32` `FrozenDualBlock.observe()`, casts taps to `float64` before averaging over the 8 paths, and computes `F/M` over all rows including guards/NaNs — matching `CONTRACT.md` verbatim.
-3. **Minor Non-Blocking Observation (`g_probs` sampling in `tests/workloads.py:194-196`)**: For non-`low_gain` regimes, `p_low, p_high ~ U[0.20, 0.35]` allows `p_mid = 1 - p_low - p_high` to reach up to `0.60`; in 7 of 60 scored recordings `p_mid` falls in `[0.551, 0.584]` vs the stated `[0.15, 0.55]` bound in `CONTRACT.md`. Because `0.584` is `< 1` binomial SD from `0.55` over 192 packet-bank draws, adds `~0.002` nats KL divergence at most, and increases the fraction of nominal `1.0x` gain packets (making those 7 recordings slightly easier rather than harder), this creates zero fairness or scoring defect (`-2` audit score note only; non-blocking). Also noted identical `strengths` branches in `_make_leadfield(asym_bridges=...)` (benign; regime asymmetry is driven by the skewed `pi` prior).
+- **No algorithm leakage & non-cheat oracle**: `CONTRACT.md` specifies only the calibrated forward acquisition physics, interface, resource budgets, and loss definitions—no solver recipe. `solution/solve.sh` and `solution/receiver.inc` implement pure numerical inference (`numpy`/`scipy`/`numba`) and do not inspect `/tests/` or cheat.
+- **Fairness & headroom**: All 42 continuous SLAs pass on oracle with **`+15.37%` to `+68.16%` headroom** (`>= 15%` everywhere; minimum `+15.37%` on `Asymmetric bridges / E`). No timing component in the score; verifier wall time `58.59 s` gives `10.24×` margin under `600 s`.
+- **Wrong-control & Round-1 winner discrimination (`authoring/.../b-controls/results/`)**:
+  - `01_nop` (Harbor): `reward = 0.0` (`5/55`)
+  - `02_standalone_bypass`: `reward = 0.0` (`1/55`, caught by `integrity_and_anti_bypass`)
+  - `03_decoupled_static`: `reward = 0.0` (`13/55`, fails all 6 regimes + pooled)
+  - `04_r1_winner_replay` (Round-1 `gpt-6.2-sol medium` winning strategy): `reward = 0.0` (`19/55`, fails all 6 regimes + pooled; 36/42 SLAs failed)
+  - `05_strong_competent_no_beta_d`: `reward = 0.0` (`14/55`, fails all 6 regimes + pooled; 41/42 SLAs failed)
+  - `06_oracle_restore_point_propagate`: `reward = 0.0` (`48/55`, fails 4 regimes + pooled on `S` & `U`)
+  - `07_strong_two_stage_ablation`: `reward = 0.0` (`39/55`, fails 5 regimes + pooled; 16/42 SLAs failed)
 
 ---
 
-## 7. Final Decision
+## 5. Native Harbor 0.28.0 Receipts Verification — **PASS**
 
-All iron-law paper/repo grounding, real-BME-systems authenticity, anonymity, fairness, anti-shortcut, baseline discrimination (including Round 0 winner rejection), and native Harbor 0.28.0 receipt checks pass with zero blocking defects. Approved as **`ready_for_luna`** (`score = 94`).
+Inspected Role B's actual Harbor 0.28.0 job artifacts under `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/`:
+- **Freshness & checksum match**: Latest task file mtime is `2026-12-31 17:08:46 +0800`; oracle started `17:12:15 +0800`, nop started `17:13:37 +0800`. Both trials share identical `task_checksum = 066874edd5fd2777131e668600ed9c5dfaef8957344b5642c1e6c2e96bab0b9a`.
+- **Oracle (`bme-211-neurips-s-2-m-former-spi__7PUQwDB`)**:
+  - `verifier/reward.txt == 1.0`, `reward_valid == true`, `exception_info == null`.
+  - `verifier/results.json`: `55/55` pass (`0` fail) across all 10 families; probes `3.87 s` / `655.17 MiB` RSS; scored batch `42.78 s` / `723.27 MiB` RSS; total verifier time `58.59 s`.
+- **Nop (`bme-211-neurips-s-2-m-former-spi__SwGLgJq`)**:
+  - `verifier/reward.txt == 0.0`, `reward_valid == true`, `exception_info == null`.
+  - `verifier/results.json`: `5/55` pass (`50` fail), verifier time `9.42 s`.
+- **Frozen copies match**: `cmp -s` confirmed byte-for-byte identity between `environment/circuit.py` == `tests/frozen_circuit.py` and `environment/receive.py` == `tests/frozen_receive.py`.
+
+---
+
+## 6. Ground-Truth Spot-Checks (`tests/` vs `environment/CONTRACT.md`) — **PASS**
+
+1. **Onset-sensitive monitoring losses (`tests/verify.py:293-313` vs `CONTRACT.md:54-60`)**: Confirmed exact match for `W`, `D`, `A` (union of first 6 rows of each `0 -> faulty` transition for `t >= 1`, halting early upon return to intact state, ignoring faults active at `t = 0`, including guards/missing rows), `F = 0.85*W + 0.15*D`, `M = 0.5*D + 0.5*A`, and guaranteed non-emptiness (`workloads.py:_has_all_contact_sets`).
+2. **Unlogged analog front-end & acquisition physics (`tests/workloads.py:251-351` vs `CONTRACT.md:27-46`)**: Confirmed exact match on `D_CONTRAST`, packet gain levels `{0.62, 1.0, 1.46}` with `[0.98, 1.02]` jitter and probs in `[0.15, 0.55]`, reference path flipping in `[0.18, 0.70]`, bank-centered `u[r,c]` from `U(-0.55, 0.55)`, `beta[c] ~ U(0.6, 1.2)`, AR(1) `Z` with `rho in [0.1, 0.95]` and 128-row scale blocks `U(3,5) * {1, 1.65}`, fragment erasure (`p_frag = 0.60`, `0.80` for Intermittent link, `0.0` for probes), and guard NaNs at `[0, 1, N-2, N-1]`.
+3. **Spiking instrument evaluation, acceptance table & repeatability (`tests/verify.py:217-269, 315-333`, `tests/workloads.py:15-23` vs `CONTRACT.md:7-11, 62-79`)**: Confirmed exact `[64, N-64)` crop, CPU float32 `DualBlock.observe` followed by float64 averaging over the 8 histories before `E` (MAE), `S` (MSE), `U` (MSE), exact cell-by-cell identity of all 42 unrounded inclusive ceilings, exact `raw_bytes + 4096` serialization allowance (`allow_pickle=False`), `1e-8` mean agreement, and exact bipartite-matching permutation repeatability (`1e-10`).

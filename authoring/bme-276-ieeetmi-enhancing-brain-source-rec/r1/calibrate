@@ -1,0 +1,15 @@
+import json,sys
+from pathlib import Path
+def metrics(x):
+    return [c['detail']['metrics'] for c in json.load(open(x+'/results.json'))['cases'] if 'limits' in c['detail']]
+runs=[metrics(d) for d in sys.argv[1:]]
+print('LIMITS = {')
+for i,name in enumerate(['reference','pickup','contact','sparse','pooled']):
+    row={}
+    for k in runs[0][i]:
+        v=[x[i][k] for x in runs]
+        lim=(min(v)+max(v))/1.61
+        row[k]=float('%.4g'%lim)
+        print(name,k,*(round(100*(1-z/row[k]),3) for z in v),file=sys.stderr)
+    print(f'    "{name}": {row},')
+print('}')

@@ -1,0 +1,165 @@
+{
+  "counts": {
+    "total": 9,
+    "pass": 9,
+    "fail": 0
+  },
+  "families": {
+    "contract_and_integrity": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "baseline_calibration_regimes": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "invariants_and_resources": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "static_EEG_forward_model.py",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": {
+        "message": "ok"
+      }
+    },
+    {
+      "name": "static_unet.py",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": {
+        "message": "ok"
+      }
+    },
+    {
+      "name": "isolated_import_and_worker",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": {
+        "returncode": 0,
+        "import_ok": true,
+        "import_error": ""
+      }
+    },
+    {
+      "name": "two_stage_pipeline_and_anti_bypass",
+      "family": "contract_and_integrity",
+      "passed": true,
+      "detail": {
+        "failures": []
+      }
+    },
+    {
+      "name": "A1_h0_balanced",
+      "family": "baseline_calibration_regimes",
+      "passed": true,
+      "detail": {
+        "band": "A",
+        "head": 0,
+        "M": 61,
+        "lam": 0.35,
+        "metrics": {
+          "current": 0.14639938574590758,
+          "direction": 0.023348171510372308,
+          "transport": 1.151339574527044,
+          "peak": 0.19413123465401746,
+          "field": 0.03347964607917577
+        },
+        "limits": {
+          "current": 0.25,
+          "direction": 0.043,
+          "transport": 2.06,
+          "peak": 0.306,
+          "field": 0.063
+        },
+        "headroom_pct": {
+          "current": 41.44,
+          "direction": 45.7,
+          "transport": 44.11,
+          "peak": 36.56,
+          "field": 46.86
+        },
+        "hard_bounds_ok": true,
+        "sla_failures": [],
+        "wall_sec": 14.5394
+      }
+    },
+    {
+      "name": "hard_bounds_all_5376_events",
+      "family": "invariants_and_resources",
+      "passed": true,
+      "detail": {
+        "failures": []
+      }
+    },
+    {
+      "name": "pooled_12_session_sla",
+      "family": "invariants_and_resources",
+      "passed": true,
+      "detail": {
+        "metrics": {
+          "current": 0.14639938574590758,
+          "direction": 0.023348171510372308,
+          "transport": 1.151339574527044,
+          "peak": 0.19413123465401746,
+          "field": 0.03347964607917577
+        },
+        "limits": {
+          "current": 0.247,
+          "direction": 0.0398,
+          "transport": 2.09,
+          "peak": 0.277,
+          "field": 0.0595
+        },
+        "headroom_pct": {
+          "current": 40.73,
+          "direction": 41.34,
+          "transport": 44.91,
+          "peak": 29.92,
+          "field": 43.73
+        },
+        "sla_failures": []
+      }
+    },
+    {
+      "name": "determinism_and_session_independence",
+      "family": "invariants_and_resources",
+      "passed": true,
+      "detail": {
+        "max_abs_diff": 0.0,
+        "threshold": 1e-07
+      }
+    },
+    {
+      "name": "memory_budget_3gib",
+      "family": "invariants_and_resources",
+      "passed": true,
+      "detail": {
+        "worker_peak_rss_mib": 1011.54,
+        "grader_peak_rss_mib": 81.49,
+        "combined_rss_mib": 1093.03,
+        "limit_mib": 3072.0
+      }
+    }
+  ],
+  "summary": {
+    "total_wall_sec": 32.802,
+    "worker_wall_sec": 30.3979,
+    "worker_peak_rss_mib": 1011.54,
+    "combined_rss_mib": 1093.03,
+    "pooled": {
+      "current": 0.14639938574590758,
+      "direction": 0.023348171510372308,
+      "transport": 1.151339574527044,
+      "peak": 0.19413123465401746,
+      "field": 0.03347964607917577
+    }
+  }
+}

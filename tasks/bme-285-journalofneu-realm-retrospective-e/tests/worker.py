@@ -1,33 +1,168 @@
-"""One-way acquisition or readout worker. Only current frames reach step()."""
+#!/usr/bin/env python3
+"""Isolated per-stage candidate worker process communicating over dedicated binary pipes."""
+
+import argparse
+import gc
+import json
+import os
+import resource
+import struct
 import sys
+import traceback
+
 import numpy as np
-
-sys.path.insert(0, '/workspace')
-from core.encoder import Recovery
-from core.probe import Readout
 import torch
-torch.set_num_threads(2)
 
 
-def receive(shape):
-    raw = sys.stdin.buffer.read(8 * int(np.prod(shape)))
-    return np.frombuffer(raw, dtype='<f8').reshape(shape).copy()
+def read_exact(fd: int, n: int) -> bytes:
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = os.read(fd, n - len(buf))
+        if not chunk:
+            raise EOFError("Pipe closed unexpectedly")
+        buf.extend(chunk)
+    return bytes(buf)
 
 
-def send(out, shape, limit):
-    assert isinstance(out, np.ndarray) and out.shape == shape
-    assert out.dtype.kind == 'f' and np.isfinite(out).all() and np.max(abs(out)) <= limit
-    sys.stdout.buffer.write(out.astype('<f8').tobytes())
-    sys.stdout.buffer.flush()
+def write_all(fd: int, data: bytes) -> None:
+    mv = memoryview(data)
+    total = 0
+    while total < len(mv):
+        written = os.write(fd, mv[total:])
+        if written <= 0:
+            raise BrokenPipeError("Pipe write failed")
+        total += written
 
 
-for _ in range(12):
-    calibration = receive((8,500,96))
-    if sys.argv[1] == 'restore':
-        model = Recovery(calibration, 6)
-        for _ in range(500):
-            send(model.step(receive((6,96))), (6,96), 6.)
-    else:
-        model = Readout(calibration, receive((8,500,2)), 6)
-        for _ in range(500):
-            send(model.step(receive((6,96)), receive((6,256))), (6,2), 5.)
+def recv_msg(fd: int):
+    hdr_len = struct.unpack("<I", read_exact(fd, 4))[0]
+    meta = json.loads(read_exact(fd, hdr_len).decode("utf-8"))
+    arrays = []
+    for spec in meta.get("arrays", []):
+        raw = read_exact(fd, spec["nbytes"])
+        arr = np.frombuffer(raw, dtype=np.dtype(spec["dtype"])).reshape(spec["shape"]).copy()
+        arrays.append(arr)
+    return meta, arrays
+
+
+def send_msg(fd: int, meta: dict, arrays=None) -> None:
+    arrays = arrays or []
+    specs = []
+    payloads = []
+    for a in arrays:
+        a_c = np.ascontiguousarray(a)
+        raw = a_c.tobytes()
+        specs.append({
+            "dtype": str(a_c.dtype),
+            "shape": list(a_c.shape),
+            "nbytes": len(raw),
+        })
+        payloads.append(raw)
+    meta_out = dict(meta)
+    meta_out["arrays"] = specs
+    hdr = json.dumps(meta_out).encode("utf-8")
+    write_all(fd, struct.pack("<I", len(hdr)))
+    write_all(fd, hdr)
+    for p in payloads:
+        if p:
+            write_all(fd, p)
+
+
+def peak_rss_kib() -> int:
+    try:
+        with open("/proc/self/status", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("VmHWM:"):
+                    return int(line.split()[1])
+    except Exception:
+        pass
+    return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--stage", choices=["recovery", "readout"], required=True)
+    parser.add_argument("--in-fd", type=int, required=True)
+    parser.add_argument("--out-fd", type=int, required=True)
+    parser.add_argument("--workspace", default="/workspace")
+    args = parser.parse_args()
+
+    torch.set_num_threads(2)
+    if args.workspace not in sys.path:
+        sys.path.insert(0, args.workspace)
+
+    try:
+        if args.stage == "recovery":
+            from core.encoder import Recovery as StageCls
+        else:
+            from core.probe import Readout as StageCls
+        send_msg(args.out_fd, {"ok": True, "event": "ready", "rss_kib": peak_rss_kib()})
+    except Exception as exc:
+        send_msg(args.out_fd, {
+            "ok": False,
+            "event": "import_error",
+            "error": f"{type(exc).__name__}: {exc}",
+            "traceback": traceback.format_exc(),
+        })
+        return 1
+
+    inst = None
+    while True:
+        try:
+            meta, arrays = recv_msg(args.in_fd)
+        except EOFError:
+            break
+
+        cmd = meta.get("cmd")
+        if cmd == "quit":
+            send_msg(args.out_fd, {"ok": True, "rss_kib": peak_rss_kib()})
+            break
+        elif cmd == "rss":
+            send_msg(args.out_fd, {"ok": True, "rss_kib": peak_rss_kib()})
+        elif cmd == "init":
+            try:
+                inst = None
+                gc.collect()
+                batch = int(meta["batch"])
+                if args.stage == "recovery":
+                    inst = StageCls(arrays[0], batch)
+                else:
+                    inst = StageCls(arrays[0], arrays[1], batch)
+                send_msg(args.out_fd, {"ok": True, "rss_kib": peak_rss_kib()})
+            except Exception as exc:
+                send_msg(args.out_fd, {
+                    "ok": False,
+                    "error": f"{type(exc).__name__}: {exc}",
+                    "traceback": traceback.format_exc(),
+                })
+        elif cmd == "step":
+            try:
+                out = inst.step(arrays[0])
+                if not isinstance(out, np.ndarray):
+                    send_msg(args.out_fd, {
+                        "ok": False,
+                        "error": f"Expected numpy.ndarray, got {type(out).__name__}",
+                    })
+                    continue
+                if not np.issubdtype(out.dtype, np.floating):
+                    send_msg(args.out_fd, {
+                        "ok": False,
+                        "error": f"Expected real floating dtype, got {out.dtype}",
+                    })
+                    continue
+                out_f64 = np.ascontiguousarray(out, dtype=np.float64)
+                send_msg(args.out_fd, {"ok": True, "orig_dtype": str(out.dtype)}, [out_f64])
+            except Exception as exc:
+                send_msg(args.out_fd, {
+                    "ok": False,
+                    "error": f"{type(exc).__name__}: {exc}",
+                    "traceback": traceback.format_exc(),
+                })
+        else:
+            send_msg(args.out_fd, {"ok": False, "error": f"Unknown command: {cmd}"})
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,58 @@
+0.0
+47702016
+{
+  "counts": {
+    "total": 5,
+    "pass": 3,
+    "fail": 2
+  },
+  "families": {
+    "F00_prefix_and_contract_integrity": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "F01_encode_bank_and_invariants": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    }
+  },
+  "cases": [
+    {
+      "id": "prefix_sha256_integrity",
+      "family": "F00_prefix_and_contract_integrity",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "id": "workspace_unprivileged_readable",
+      "family": "F00_prefix_and_contract_integrity",
+      "passed": true,
+      "detail": "mode=0o664"
+    },
+    {
+      "id": "worker_import_syn",
+      "family": "F00_prefix_and_contract_integrity",
+      "passed": true,
+      "detail": "imported syn.pipenet once as nobody"
+    },
+    {
+      "id": "encode_full_bank_180x84",
+      "family": "F01_encode_bank_and_invariants",
+      "passed": false,
+      "detail": "encode failed at (n=0, k=0): NotImplementedError: project spin trajectories"
+    },
+    {
+      "id": "encode_edge_cases_endpoints_bipolar",
+      "family": "F01_encode_bank_and_invariants",
+      "passed": false,
+      "detail": "skipped due to bank encode failure"
+    }
+  ],
+  "summary": {
+    "bank_and_encode_sec": 0.063,
+    "max_traj2signal_ref_diff": 2.220446049250313e-16,
+    "max_encode_abs_err": 0.0
+  }
+}

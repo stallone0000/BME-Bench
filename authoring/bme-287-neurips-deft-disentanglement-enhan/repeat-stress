@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+if [[ $# == 0 ]]; then
+    ./measure oracle_dev1 oracle_dev2 oracle_fresh1 oracle_fresh2
+    set -- 98432028 98432029 98432030 98432031 98432032 98432033
+fi
+for seed in "$@"; do
+    for repetition in 1 2; do
+        ./measure oracle_pilot_$seed
+        for ext in json log; do
+            mv "results/repair/oracle_pilot_$seed.$ext" "results/repair/oracle_${seed}_$repetition.$ext"
+        done
+    done
+done

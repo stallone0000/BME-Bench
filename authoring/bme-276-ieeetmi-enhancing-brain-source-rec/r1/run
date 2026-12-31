@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eu
+a=$(cd "$(dirname "$0")"/.. && pwd)
+id=${a##*/}
+t=$(dirname "$(dirname "$a")")/tasks/$id
+tag=bmebench-a-$id:r1
+if [[ $1 = build ]]; then exec docker build -q -t "$tag" "$t/environment"; fi
+out="$a/r1/$2"
+mkdir "$out"
+name=sql-276-r1-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 1' TERM INT HUP
+tests=${3:-$t/tests}
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=4g --memory-swap=4g -v "$a/a-controls:/controls:ro" -v "$tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$out:/logs/verifier" "$tag" bash -ec '
+case $1 in
+oracle) bash /solution/solve.sh; python3 smoke.py ;;
+r0_winner) cp /controls/r0_winner/*.py . ;;
+smoke) python3 smoke.py; exit ;;
+*) bash /controls/"$1" ;;
+esac
+sha256sum EEG_forward_model.py unet.py > /logs/verifier/submission.sha256
+bash /tests/test.sh; cat /logs/verifier/reward.txt' -- "$1"

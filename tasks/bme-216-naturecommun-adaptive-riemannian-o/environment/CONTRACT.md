@@ -71,18 +71,25 @@ Use float64 on the submitted float32 values. Write S for the diagonal matrix of 
 
 ## Acceptance
 
-There are five acquisition regimes with 24 scored pairs each. Expansion emphasizes local swelling pockets. Chromatic combines differential color drift and uneven staining. Axial combines large axial pitch, axial motion and stage slips. Blur combines optical mismatch with lower bead precision. Combined includes all these stresses. Matrix motion, spatially uneven bead coverage, detector gain changes and false-link clusters can occur throughout.
+There are five acquisition blocks with 12 scored pairs each. Expansion emphasizes local swelling pockets. Chromatic combines differential color drift and uneven staining. Axial combines large axial pitch, axial motion and stage slips. Blur combines optical mismatch with lower bead precision. Combined includes all these stresses. Matrix motion, spatially uneven bead coverage, detector gain changes and false-link clusters can occur throughout.
 
-For each metric take the arithmetic mean of the individual pair scores within each regime. Pooled is the equally weighted average of all five regime means. Every entry below is an inclusive upper bound on the corresponding unrounded value. Each pair must also pass every hard check.
+For each metric take the arithmetic mean of the individual pair scores within each block. Pooled is the equally weighted average of all five block means. Six overlapping acquisition regimes each have independent ceilings. Each regime score is the equally weighted average of the block means listed below.
+
+* Low slip covers Expansion, Chromatic and Blur. High slip covers Axial and Combined.
+* Strong attenuation covers Chromatic and Combined. Mild attenuation covers Expansion, Axial and Blur.
+* High precision covers Expansion, Chromatic and Axial. Low precision covers Blur and Combined. Precision refers to ordinary bead localization.
+
+Every entry is an inclusive upper bound on the corresponding unrounded value. Each pair must also pass every hard check.
 
 | Scope | A (µm) | B (µm) | C | D | E | F (µm) |
 |---|---:|---:|---:|---:|---:|---:|
-| Pooled | 0.021462 | 0.046160 | 0.112987 | 0.020034 | 0.119912 | 0.024502 |
-| Expansion | 0.018408 | 0.035046 | 0.087598 | 0.018402 | 0.132836 | 0.019477 |
-| Chromatic | 0.022045 | 0.046178 | 0.109973 | 0.020444 | 0.116906 | 0.023659 |
-| Axial | 0.019689 | 0.044486 | 0.106802 | 0.019367 | 0.129523 | 0.023912 |
-| Blur | 0.023041 | 0.049987 | 0.122985 | 0.020200 | 0.115538 | 0.027004 |
-| Combined | 0.026662 | 0.060559 | 0.150927 | 0.024126 | 0.118926 | 0.031351 |
+| Pooled | 0.021394 | 0.045753 | 0.113172 | 0.019967 | 0.121514 | 0.024771 |
+| Low slip | 0.020840 | 0.043518 | 0.106228 | 0.019553 | 0.120400 | 0.023713 |
+| High slip | 0.022549 | 0.050500 | 0.128038 | 0.021393 | 0.125628 | 0.027236 |
+| Strong attenuation | 0.023737 | 0.051633 | 0.129740 | 0.021879 | 0.119431 | 0.027337 |
+| Mild attenuation | 0.020215 | 0.042623 | 0.105093 | 0.019230 | 0.126174 | 0.023309 |
+| High precision | 0.019899 | 0.041221 | 0.101780 | 0.019139 | 0.126707 | 0.022244 |
+| Low precision | 0.024362 | 0.054156 | 0.134709 | 0.022015 | 0.118631 | 0.029043 |
 
 The host also runs an identical-frame pair with zero rows per channel throughout, zero true drift, and the same schedule and hard checks. Maximum absolute component of each final displacement must be ≤ 0.15 voxels. Fresh-instance reverse-order replay of two scored pairs must reproduce both final maps and all calibration and confidence tables within maximum absolute difference 1e−5 in their returned units. These additional passes do not enter the means.
 

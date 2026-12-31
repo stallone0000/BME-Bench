@@ -2,16 +2,16 @@
 
 Automated stage backup of **BME-Bench** (10 official IEEE EMBC 2025 executable themes, balanced scaling, 2025-2026 paper+repo grounded, Harbor 0.28.0 + `gpt-6.2-sol medium` difficulty gate).
 
-- **Snapshot UTC**: `2026-12-31T08:42:56Z`
-- **Finalized**: `61 / 100`
+- **Snapshot UTC**: `2026-12-31T09:27:47Z`
+- **Finalized**: `64 / 100`
 
 ## Theme Progress
 | Theme | Finalized |
 |---|---:|
-| `T01_BSP` | 5 / 10 |
-| `T02_BIIP_TECH` | 6 / 10 |
+| `T01_BSP` | 6 / 10 |
+| `T02_BIIP_TECH` | 7 / 10 |
 | `T03_MIC` | 6 / 10 |
-| `T05_CSB` | 7 / 10 |
+| `T05_CSB` | 8 / 10 |
 | `T06_CPS` | 6 / 10 |
 | `T07_NRE` | 5 / 10 |
 | `T08_BSWS` | 6 / 10 |

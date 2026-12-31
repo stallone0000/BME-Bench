@@ -9,9 +9,7 @@ def condition(A, y, reference, points):
     right = np.median(v[:, -6:], axis=1, keepdims=True)
     v -= left + (right - left) * t
     v -= v.mean(axis=0)
-    U, s, _ = np.linalg.svd(A, full_matrices=False)
-    keep = s > 0.001 * s[0]
-    U, s = U[:, keep], s[keep]
+    U, s, _ = observable_modes(A.tobytes())
     # Estimate lead precision from local curvature before fitting. A loose
     # electrode with high leverage can otherwise mask its own residual.
     hp = np.median(np.abs(np.diff(v, n=2, axis=1)), axis=1)
@@ -48,3 +46,14 @@ def condition(A, y, reference, points):
     out -= out.mean(axis=0)
     out[:, :6] = out[:, -6:] = 0.
     return out
+
+
+from functools import lru_cache
+
+
+@lru_cache(maxsize=8)
+def observable_modes(operator):
+    A = np.frombuffer(operator, dtype=np.float64).reshape(192, 490)
+    U, s, V = np.linalg.svd(A, full_matrices=False)
+    keep = s > .001 * s[0]
+    return U[:, keep], s[keep], V[keep]

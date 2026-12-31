@@ -1,48 +1,83 @@
 def synchronize(x, stamps, lab, forces):
-    from scipy.sparse import diags
-    from scipy.sparse.linalg import spsolve
+    """Competent beacon-only IRLS Tukey-biweight smooth spline synchronizer."""
     n = len(x)
-    t = np.arange(n)
-    D = diags([1., -2., 1.], [0,1,2], shape=(n-2,n))
-    penalty = 1200000 * (D.T @ D)
-    out = []
-    for obs in stamps.T:
-        ok = np.isfinite(obs)
-        a = np.where(ok, obs-t, 0.)
-        w = ok.astype(float)
-        for i in range(9):
-            fit = spsolve((penalty + diags(w)).tocsc(), w*a)
-            w = ok / (1 + ((a-fit)/3.)**2)
-        z = np.r_[0, np.cumsum(np.diff(fit).clip(-.21,.21))]
-        out.append(t + (z+(fit-z).mean()).clip(-24,24))
-    return np.stack(out,1)
-
+    idx = np.arange(n, dtype=float)
+    u = np.linspace(-1.0, 1.0, n)
+    B = np.column_stack([
+        np.ones(n), u, u**2, u**3,
+        np.sin(np.pi * u), np.cos(np.pi * u),
+        np.sin(2.0 * np.pi * u), np.cos(2.0 * np.pi * u),
+    ])
+    reg = np.diag([1e-6, 1e-4, 1e-3, 1e-2, 1e-2, 1e-2, 5e-2, 5e-2])
+    out = np.zeros((n, 2), dtype=float)
+    for j in range(2):
+        ok = np.isfinite(stamps[:, j])
+        if ok.sum() < 4:
+            out[:, j] = idx
+            continue
+        y = stamps[ok, j] - idx[ok]
+        Bo = B[ok]
+        w = np.ones_like(y)
+        coef = np.zeros(B.shape[1])
+        for _ in range(12):
+            Bw = Bo * w[:, None]
+            coef = np.linalg.solve(Bw.T @ Bo + reg, Bw.T @ y)
+            res = y - Bo @ coef
+            s = max(1.4826 * np.median(np.abs(res)), 0.35)
+            z = np.abs(res) / (2.5 * s)
+            w = np.where(z < 1.0, (1.0 - z * z) ** 2, 1e-4)
+        off = np.clip(B @ coef, -24.5, 24.5)
+        t_est = idx + off
+        dt = np.clip(np.diff(t_est), 0.76, 1.24)
+        t_est = np.concatenate([[t_est[0]], t_est[0] + np.cumsum(dt)])
+        out[:, j] = np.clip(t_est, idx - 24.9, idx + 24.9)
+    return out
 
 def reconstruct(aligned, prior, lab, forces, lab_prior):
-    from scipy.ndimage import gaussian_filter1d, median_filter
-    def design(x,p):
-        body = x[:,0].copy()
-        m = median_filter(body, size=(5,1))
-        lim = np.array([.8,.45,1.15,.18,.18,.18])
-        body = m+np.clip(body-m,-lim,lim)
-        a = gaussian_filter1d(body,1.,axis=0)
-        share = p[:,0] / p.sum(1).clip(.55)
-        z = np.c_[a,p,share,share*(1-share)]
-        z = np.pad(z, ((10,10),(0,0)),mode='edge')
-        return np.column_stack([z[10+d:10+d+len(p)] for d in [-10,-6,-3,0,3,6,10]])
-    a = design(lab,lab_prior)
-    b = design(aligned,prior)
-    def ridge(y):
-        u = a.mean(0)
-        scale = a.std(0).clip(.03)
-        f = (a-u)/scale
-        w = np.linalg.solve(f.T@f + 15*np.eye(f.shape[1]), f.T@(y-y.mean()))
-        return y.mean()+(b-u)/scale@w
-    total = ridge(forces.sum(1)).clip(.6,1.5)
-    from scipy.signal import butter, sosfiltfilt
-    total = sosfiltfilt(butter(4,6.0,fs=100,output="sos"),total).clip(.6,1.5)
-    frac = ridge(forces[:,0]/forces.sum(1)).clip(0,1)
-    neural = prior[:,0]/prior.sum(1).clip(.5)
-    frac = gaussian_filter1d(.65*frac+.35*neural,1.05)
-    frac = np.clip((frac-.009)/.982,0,1)
-    return total[:,None]*np.stack([frac,1-frac],1) - prior
+    """Competent multi-lag Butterworth Ridge regressor with physical projection."""
+    from scipy import signal
+
+    def make_feats(arr, pr):
+        n = len(arr)
+        f = arr.reshape(n, 18)
+        b, a = signal.butter(3, 10.0 / 50.0)
+        padlen = min(3 * max(len(a), len(b)), n - 1)
+        f_lp = signal.filtfilt(b, a, f, axis=0, padlen=padlen)
+        p_lp = signal.filtfilt(b, a, pr, axis=0, padlen=padlen)
+        base = np.hstack([f_lp, p_lp, p_lp.sum(1, keepdims=True), p_lp[:, :1] - p_lp[:, 1:]])
+        cols = [np.ones((n, 1))]
+        for lag in [-4, -2, 0, 2, 4]:
+            if lag < 0:
+                c = np.vstack([np.repeat(base[:1], -lag, 0), base[: n + lag]])
+            elif lag > 0:
+                c = np.vstack([base[lag:], np.repeat(base[-1:], lag, 0)])
+            else:
+                c = base
+            cols.append(c)
+        return np.hstack(cols)
+
+    Fl = make_feats(lab, lab_prior)
+    Ff = make_feats(aligned, prior)
+    mu = Fl.mean(0)
+    sd = Fl.std(0)
+    sd[sd < 1e-6] = 1.0
+    mu[0] = 0.0
+    sd[0] = 1.0
+    Xl = (Fl - mu) / sd
+    Xf = (Ff - mu) / sd
+    lam = 20.0 * np.eye(Xl.shape[1])
+    lam[0, 0] = 1e-6
+    W = np.linalg.solve(Xl.T @ Xl + lam, Xl.T @ forces)
+    P = Xf @ W
+    b, a = signal.butter(3, 8.0 / 50.0)
+    padlen = min(3 * max(len(a), len(b)), len(P) - 1)
+    P = signal.filtfilt(b, a, P, axis=0, padlen=padlen)
+    P = np.maximum(P, 0.0)
+    s = P.sum(axis=1)
+    lo = s < 0.46
+    if np.any(lo):
+        P[lo] += ((0.46 - s[lo]) / 2.0)[:, None]
+    hi = s > 1.64
+    if np.any(hi):
+        P[hi] *= (1.64 / s[hi])[:, None]
+    return P - prior

@@ -1,0 +1,30 @@
+from pathlib import Path
+import json,subprocess,tempfile,hashlib,shutil
+here=Path(__file__).resolve().parent
+a=here.parent
+root=a.parents[1]
+winner=a/'a-controls/r0_winner'
+old=root/'easy-pool'/(a.name+'__round-0')
+job=root/'synth/harbor-jobs/bme-sol-bme-276-ieeetmi-enhancin-r0-a1-1798706513'
+trial=next(job.glob('bme-*'))
+traj=trial/'agent/trajectory.json'
+steps=json.loads(traj.read_bytes())['steps']
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+print('trial',trial.name,'trajectory sha256',sha(traj))
+patches=['#!/bin/bash','set -eu']
+for i in (10,11,25,35,37,46,58):
+    s=steps[i]['tool_calls'][0]['arguments']['input'].split('`')[1].replace('\\\\','\\')
+    patches.extend(['# step '+str(i),s.split('\nPY\n')[0]+'\nPY' if i in (25,35,37,46) else s.split('\npython3 smoke')[0].split('\nPYTHONDONT')[0]])
+assert (winner/'replay.sh').read_text()=='\n'.join(patches)+'\n'
+with tempfile.TemporaryDirectory() as tmp:
+    for p in winner.glob('*.py'):
+        shutil.copy(old/'environment'/p.name,tmp)
+    subprocess.run(['bash',str(winner/'replay.sh')],cwd=tmp,check=True)
+    for p in winner.glob('*.py'):
+        assert sha(Path(tmp)/p.name)==sha(p)
+        print(p.name,sha(p))
+x=steps[57]['observation']['results'][0]['content'].split('Output:\n\n')[1]
+u=(winner/'unet.py').read_text().splitlines(True)
+e=(winner/'EEG_forward_model.py').read_text().replace('.detach().numpy()', '.numpy()').splitlines(True)
+assert x.strip()==''.join(u[116:178]+u[231:330]+e[-24:]).strip()
+print('All inspected lines match the recorded pre-detach listing')

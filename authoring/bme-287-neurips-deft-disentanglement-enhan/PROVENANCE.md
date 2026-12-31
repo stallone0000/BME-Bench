@@ -1,6 +1,6 @@
 # Private grounding
 
-Yuqiu Deng, Muyun Jiang, Zongpeng Zhang, Mingqing Xiao, Yansen Wang, Peiliang Gong, Xinliang Zhou, Yi Ding, Ziyu Jia, Cuntai Guan and Chenyu Liu. “DEFT: Disentanglement-Enhanced Fine-Tuning for EEG Foundation Models.” 40th Conference on Neural Information Processing Systems (NeurIPS 2026). arXiv:2610.14497v1, 10 October 2026. https://arxiv.org/pdf/2610.14497v1.pdf (seed gives no DOI). Official https://github.com/wythedee/deft at 875b95fe729c07b8b20b69c1104651863f984682, checked with git rev-parse. The three local links point into the read-only prefetch. No separate license file or notice found for the extracted module.
+Yuqiu Deng, Muyun Jiang, Zongpeng Zhang, Mingqing Xiao, Yansen Wang, Peiliang Gong, Xinliang Zhou, Yi Ding, Ziyu Jia, Cuntai Guan and Chenyu Liu. “DEFT: Disentanglement-Enhanced Fine-Tuning for EEG Foundation Models.” 40th Conference on Neural Information Processing Systems (NeurIPS 2026). arXiv:2610.14497v1, 10 October 2026. https://arxiv.org/pdf/2610.14497v1.pdf (seed gives no DOI). Official https://github.com/wythedee/deft at 875b95fe729c07b8b20b69c1104651863f984682, checked with git rev-parse. The three local links point into the read-only prefetch. The parent CBraMod/LICENSE is MIT, copyright (c) 2025 Jiquan Wang. The notice is reproduced verbatim in environment/LICENSE. The copyright holder is not a paper author.
 
 ## Paper to implementation map
 

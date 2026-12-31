@@ -20,7 +20,7 @@ for p in allfiles:
 assert tomllib.loads((task/'task.toml').read_text())['environment']==dict(cpus=2,memory_mb=4096,storage_mb=8192)
 assert (task/'solution/solve.sh').stat().st_mode&0o111
 with (base/'PUBLIC-HANDOFF.md').open('w') as f:
-    print('''# Public handoff
+    print('''# Public handoff · Round 1
 
 SHA-256 over exact file bytes. Paths are relative to the task root.
 

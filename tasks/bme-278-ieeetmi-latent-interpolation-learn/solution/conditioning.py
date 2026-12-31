@@ -24,14 +24,17 @@ def flow(a, b, window=13, steps=3):
             x * 255, y * 255, None, 0.5, 3, window, 5, 5, 1.1, 0
         )
 
-    f = fb(a, b)
-    x, y = np.gradient(a)
-    shift = np.average(f.reshape(-1, 2), axis=0, weights=(x * x + y * y + 1e-9).ravel())
+    # Resolve gross centreline motion before estimating the local residual.
+    # This avoids matching one blood pool to the other on large offsets.
+    search = cv2.copyMakeBorder(b, 10, 10, 10, 10, cv2.BORDER_REPLICATE)
+    cost = cv2.matchTemplate(search, a, cv2.TM_SQDIFF)
+    shift = np.array(cv2.minMaxLoc(cost)[2], dtype="f") - 10
     u = fb(a, warp(b, shift)) + shift
     v = fb(b, warp(a, -shift)) - shift
     w = (u - v) * 0.5
     for _ in range(2):
         w = (warp(u, -w * 0.5) - warp(v, w * 0.5)) * 0.5
+    # Regularized local normal equations on symmetric halfway residuals.
     for k in range(steps):
         p, q = warp(a, -0.5 * w), warp(b, 0.5 * w)
         m = (p + q) * 0.5
@@ -98,6 +101,7 @@ def predict(stack, curve=1.0, strength=0.5, time=0.65, steps=4, window=21):
     for j in range(4):
         pred = []
         for t, v in enumerate(fields[j]):
+            # Compare velocities along the trajectory, not at a fixed pixel.
             acc = []
             for k in [-1, 1]:
                 if 0 <= j + k < 4:
@@ -118,6 +122,7 @@ def predict(stack, curve=1.0, strength=0.5, time=0.65, steps=4, window=21):
                 g = (1 - mix) * g + mix * avg
             row = []
             for u in [0.25, 0.5, 0.75]:
+                # Inverse maps for constant through-plane acceleration.
                 left = -u * v + 0.5 * u * (1 - u) * g
                 right = left + v
 
@@ -150,6 +155,7 @@ def steer(target):
     """
     model = Volume().eval().to(memory_format=torch.channels_last)
     code = model.vae_encode(target)
+    decoded = model.vae_decode(code)
     start = code * model.net.alpha[-1].sqrt()
     u = target
     idx = torch.zeros(len(u), dtype=torch.long)
@@ -158,7 +164,7 @@ def steer(target):
         pair = u.repeat(1, 2, 1, 1).to(memory_format=torch.channels_last)
         eps = model(code, idx, cond={"c_img": pair})
         x0 = (code - (1 - alpha).sqrt() * eps) / alpha.sqrt()
-        u = (u + 0.85 * (model.vae_decode(code) - model.vae_decode(x0))).clamp(0, 1)
+        u = (u + 0.85 * (decoded - model.vae_decode(x0))).clamp(0, 1)
     return u.repeat(1, 2, 1, 1), start
 
 

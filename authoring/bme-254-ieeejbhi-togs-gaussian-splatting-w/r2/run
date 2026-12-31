@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+label=$1
+task=$2
+suite=${3:-dev}
+../box.sh "$task" "$suite" >logs/"$label".json 2>logs/"$label".log
+cat logs/"$label".log
+python3 show.py logs/"$label".json

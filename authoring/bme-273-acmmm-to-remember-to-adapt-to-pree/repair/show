@@ -1,0 +1,8 @@
+from report import *
+for n in ['dev1','dev2','stress1','stress2','validation1','validation2','holdback1','holdback2','blind1','blind2','confirmation1','confirmation2','frozen','fresh1',*controls]:
+    p=logs/(n+'.json')
+    if p.is_file() and p.stat().st_size:
+        r=read(n)
+        print(n,r['elapsed_sec'],r['counts']['pass'],[round(x,3) for x in margins(n)] if n not in controls else '')
+        if n not in controls:
+            print([c['detail'] for c in r['cases'] if not c['passed']])

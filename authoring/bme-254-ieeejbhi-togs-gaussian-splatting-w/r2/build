@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$(dirname "$PWD")
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+DOCKER_BUILDKIT=0 docker build -t bmebench-a-$id:r2 "$t/environment" >logs/build.log 2>&1
+(cd "$t" && find . -type f | sort | xargs sha256sum) > frozen.sha256

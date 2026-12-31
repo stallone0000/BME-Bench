@@ -62,3 +62,32 @@ for key,value in [('RUNS','\n'.join(records)),('MARGINS','\n'.join(margins)),('S
     report = report.replace('{{'+key+'}}', value)
 (here/'A-REPORT.md').write_text(report)
 print(*margins, *records, sep='\n')
+for name in ['dev1','fresh1']:
+    d=data[name]
+    for k in keys:
+        margin=1-d['pooled_metrics'][k]/d['pooled_limits'][k]
+        assert .18<=margin<=.24
+assert fails['planar'] >= 4
+status = {
+    'status':'ready_for_b',
+    'task_id':seed['task_id'],
+    'subdomain':seed['subdomain'],
+    'stack':seed['stack'],
+    'gpu_required':False,
+    'repo_url':seed['repo_url'],
+    'commit_sha':seed['head_sha'],
+    'real_system_mechanisms':[
+        'metric RGB-D lifting and surface normal estimation',
+        'bounded SE(3) registration using projected tangent planes',
+        'joint six-coefficient disparity and affine radiometric calibration',
+        'multiview robust fusion and novel-view oriented Gaussian rendering'
+    ],
+    'wrong_controls_failed':sum(data[n]['reward']==0 for n in names[4:]),
+    'strong_baseline_failed_regimes':fails['strong_competent_baseline'],
+    'planar_baseline_failed_regimes_on_multiple_axes':fails['planar'],
+    'docker_oracle_rewards':[data[n]['reward'] for n in names[:4]],
+    'fresh_pooled_headroom_percent': {k:round(100*(1-data['fresh1']['pooled_metrics'][k]/dev['pooled_limits'][k]),3) for k in keys},
+    'fresh_worst_regime_headroom_percent': {k:round(100*(1-bench[1][1][k]/dev['regime_limits'][k]),3) for k in keys},
+    'max_oracle_verify_sec':max(data[n]['elapsed_sec'] for n in names[:4])
+}
+(here/'A-STATUS.json').write_text(json.dumps(status, indent=2)+'\n')

@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+mode=$1
+kind=$2
+use="bash /controls/$kind/run.sh"
+if [[ $kind == oracle ]]; then use="bash /solution/solve.sh"; fi
+if [[ $# == 3 ]]; then
+    check="sed 's/^SEED = .*/SEED = $3/' /tests/verify.py >/tmp/unseen.py; cp /tests/phantom.py /tmp/; sed 's@/tests/verify.py@/tmp/unseen.py@' /tests/test.sh | bash"
+else
+    check="bash /tests/test.sh"
+fi
+set -o pipefail
+./run "$mode" "$use; start=\$(date +%s); $check; echo elapsed=\$((\$(date +%s)-start)); cat /logs/verifier/reward.txt; if test -f /logs/verifier/metrics.json; then sha256sum /logs/verifier/metrics.json; fi" 2>&1 | tee "$mode.log"

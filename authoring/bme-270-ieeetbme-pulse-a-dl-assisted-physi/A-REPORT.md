@@ -1,73 +1,88 @@
-# Role A verification record
+# Role A repair verification
 
-## Study design
+## System and source checks
 
-The task is repeat-beat inverse electrocardiography at 1 kHz. Each regime has ten whole beats with 192 body leads and 490 epicardial nodes. The verifier uses 17 experimental canine pacing traces, the aligned sock geometry and eight boundary-element operators from the pinned repository. The image contains no hidden input files. On each call the solver receives the historical beat, nominal matrix, coordinates and current measurement only.
+Each record pairs a historical 490-node epicardial sock recording with noisy, simultaneous 192-lead torso voltages. The verifier uses 17 experimental canine beats and eight precomputed boundary-element operators across four geometries. The repeat beat and clean torso signal are hidden. Signal and conductor changes, colored noise, drift, common mode, spikes, bursts and unflagged electrode failures overlap. Generalization here concerns phantom draws from this preparation library. No clinical validity is inferred.
 
-The target is a new phantom, generated from the measured beat with heterogeneous conduction delay, localized slowing, time-varying distortion and amplitude and shape changes. The simulated torso contribution of lung conductivity varies during the beat. The measured channels then receive independent noise, drift and intermittent bursts. The reference and target share the same site. Generalization here tests independent follow-up draws from the same preparation library, not unseen patients.
+A separate extraction from a read-only mount of the pinned source repository reproduced all 26 numeric inputs within 1e−12 relative and absolute tolerances. The private proof.py compares the ASTs of DFBlock, normalize_by_axis and denormalize with the pinned upstream files after removal of docstrings. The starter engine and both immutable prefixes pass their original hash checks. Runtime instrumentation observes one conditioning call, three analytical updates, one normalization, one denormalization, one forward and one restoration per reconstruction. That gives 360 upstream fidelity updates on the 120 scored beats, excluding probes. The first two determine the only measurement available to the prior. The third reconciles the estimated waveform with conditioned sensor data. Neural weights are absent from the source distribution. The replacement prior uses the supplied recording and deterministic estimation on the current beat.
 
-## Execution path
+## Repair
 
-The private proof.py verifies AST equality of DFBlock, normalize_by_axis and denormalize after dropping docstrings. The inference loop is adapted from test_model. Three real analytical solves per beat mean 360 solves per verification. The first two produce the only contemporaneous input to the prior. The third reconciles it with conditioned measurements. The driver and fixed module prefixes are checked against independent SHA-256 digests. A separate process holds ground truth, forces the fixed driver and evaluates its numeric arrays. This is an integration check, not a security sandbox.
+* A zero affine span returns a finite zero array before inversion. Both endpoint lengths produce exact zero fields in the zero-record probes.
+* Spatial median subtraction precedes quiet-end medians at their actual clock centers. A fitted common component absorbs residual reference offsets. Curvature-based lead precision, leverage-adjusted clipping and persistent residual weights limit channel failures. A cosine-domain second-difference penalty smooths weak modes more strongly. The corrected signal is centered with exact quiet ends.
+* In observable modes the prior inverts the response of both analytical steps. A coarse shift and dilation grid fits the optimal gain at each candidate. Two stages of gradient-based refinement estimate regional delays and gains under an inverse covariance penalty and a smooth nonlinear clock. The residual slope term reduces bias from slowly varying morphology. Cubic resampling and a temporally smoothed graph-regularized residual update recover waveform detail. Bounded caches hold fixed geometry, residual and operator factors keyed by the full coordinate and matrix bytes. No recording-dependent estimate is shared.
 
-The network weights are absent upstream. The open prior extension replaces the original neural core with a deterministic empirical waveform model. The oracle fits slow offsets from quiet ends, suppresses outliers using the lead subspace, then estimates global dilation and spatially smooth delay, gain and curvature in observable modes. It uses coarse and fine nonlinear optimization with analytic gradients. The prior is learned from the supplied recording and current measurements, without access to the hidden deformation fields. Linear interpolation and a smooth central timing basis differ from the phantom's cubic resampling and compact parabolic distortion. The final forward loss is evaluated against the clean time-varying simulation.
+The per-sample common-mode regression, nonzero-low zero-span probe and spectral round trip are in regression.py. The largest conditioning change from an added common waveform was below 3e−14 mV over five probes. Both starter and repaired smoke checks passed.
 
-Under-regularization amplifies measurement artifacts and steepens derivatives. Over-smoothing blurs activation, and copying the historical beat misses the new front. The voltage, spatial map, temporal slope, activation and torso tests respond differently to these errors. The bounds on voltage and reference are simulator invariants only.
+## Calibration and independent checks
 
-## Calibration and independent verification
+The initial repair passed all 139 original checks while leaving 42–56% headroom. Inspection of high-leverage loose leads motivated the additional curvature precision estimate. This lowered the original development worst forward loss from 0.02076 to 0.01591. The first independent pilot (1852270983) passed all checks but left 31.1% worst-slope headroom. It became calibration data. Emphasizing residual derivatives and broad spatial modes reduced development slope loss from 0.240 to 0.189 and activation error from 0.436 to 0.334 ms. The limits were tightened to reflect the stronger solver. A subsequent 120-beat calibration run (3049376849) passed 139/139 but left only 14.3% worst temporal margin at 0.145. The next pilot (1101730248) also passed but worst slope and spatial margins were 11.9% and 25.2%. Both draws are retained as calibration runs. The published worst limits account for this variation.
+ 
+Concurrent pilots took 165–179 s during heavy host contention, compared with 78–80 s in earlier checks. The cached operator alone was insufficient under that load. The final registration estimates timing on the leading 15 modes and starts on a three-sample grid. It refines on the original clock. The residual update uses the wider observable subspace. The independent draw was run after freezing these changes. A calibration run with seed 682839087 left up to 27.9% headroom. Only ceilings were tightened after this pilot. The next independent base was chosen before verification, with both solver and thresholds frozen. A first timing run on that base recorded 117.6 s in the verifier and 121.6 s including the shell and aggregation. Its complete score vector is saved in repair/timing/initial. The verification repeats use the same two-CPU quota. Wall times reflect shared host contention.
 
-An initial six-record pilot per regime passed on seed 7310983 but its smallest margin was 7.8%. Ten records per regime were adopted to stabilize the estimates. This seed became calibration data. A subsequent check on 3946372 exposed a large sensor residual in the mixed regime. Spatial CC loss was 0.03036 against 0.027. That draw also moved to calibration. The final pipeline adjusts clipping for leverage and increases robust iterations. On that calibration draw the mixed regime’s mean temporal error fell from 0.22511 to 0.20296, and forward error fell from 0.03493 to 0.02842. Both comparisons use unchanged error definitions. The final spatial score uses the upstream normalized map distance to measure errors in Euclidean units, avoiding quadratic sensitivity to a small number of distorted frames. The 120-record development seed is 1452801. The final independent seed is 1136320579 (first 32 bits of SHA-256 of followup-unseen-v3). Each draw uses a separate generator per regime and record. In both suites the two runs were identical at full reported precision, including all 60 regime values. Headroom is 100 times (limit − measured) divided by limit. Worst denotes the largest regime mean, separately by loss. Rounding is for display only.
 
-| Loss | Lock | Ceiling | Dev | Margin | Independent | Margin |
+The independent base is the first 32 bits of the SHA-256 digest of the version label in independent.py. The production generator starts at 731000 and the independent draw starts at 3857596056. Each adds 100 times the zero-based regime index plus the record index. Only the seed changes in the temporary container copy. All 12 regimes retain ten beats each. The published ceilings and the verifier constants agree. Fixture code, historical arrays, loss formulas, aggregation and all hard checks are unchanged. Each ceiling is stricter than the one reviewed by Role B.
+
+Headroom is 100 × (1 − observed / ceiling). Worst means the largest of the twelve regime means for each loss. Acceptance uses unrounded scores. Every per-record metric, regime mean and aggregate agreed exactly across two consecutive runs of each suite.
+
+| Loss | Comparison | Ceiling | Development | Margin | Independent | Margin |
 |---|---|---:|---:|---:|---:|---:|
-| Temporal RE | pooled | 0.197 | 0.1550649 | 21.29% | 0.1578072 | 19.89% |
-| Temporal RE | worst | 0.2395 | 0.1823441 | 23.86% | 0.2001779 | 16.42% |
-| Spatial map distance | pooled | 0.188 | 0.1496613 | 20.39% | 0.1498077 | 20.32% |
-| Spatial map distance | worst | 0.231 | 0.1834860 | 20.57% | 0.1898750 | 17.80% |
-| Slope RE | pooled | 0.479 | 0.3761679 | 21.47% | 0.3843955 | 19.75% |
-| Slope RE | worst | 0.554 | 0.4332136 | 21.80% | 0.4469726 | 19.32% |
-| Activation MAE (ms) | pooled | 0.978 | 0.7678741 | 21.48% | 0.7957483 | 18.64% |
-| Activation MAE (ms) | worst | 1.253 | 1.0634694 | 15.13% | 1.0610204 | 15.32% |
-| Forward RE | pooled | 0.0263 | 0.0209270 | 20.43% | 0.0209317 | 20.41% |
-| Forward RE | worst | 0.0359 | 0.0296143 | 17.51% | 0.0284943 | 20.63% |
+| temporal | pooled | 0.105 | 0.0842287 | 19.78% | 0.0826533 | 21.28% |
+| temporal | worst | 0.148 | 0.1146515 | 22.53% | 0.1136834 | 23.19% |
+| spatial | pooled | 0.086 | 0.0689813 | 19.79% | 0.0685906 | 20.24% |
+| spatial | worst | 0.116 | 0.0917537 | 20.90% | 0.0890279 | 23.25% |
+| slope | pooled | 0.234 | 0.1894898 | 19.02% | 0.1827519 | 21.90% |
+| slope | worst | 0.292 | 0.2341122 | 19.82% | 0.2452739 | 16.00% |
+| activation | pooled | 0.408 | 0.3330612 | 18.37% | 0.3198980 | 21.59% |
+| activation | worst | 0.538 | 0.4422449 | 17.80% | 0.4489796 | 16.55% |
+| forward | pooled | 0.0151 | 0.0120931 | 19.91% | 0.0120461 | 20.22% |
+| forward | worst | 0.019 | 0.0157709 | 17.00% | 0.0147058 | 22.60% |
 
-All 120 of 120 records in each run passed schema, finite-value, 100 mV absolute ceiling and 1e−8 mV reference checks. The two suites passed 60 of 60 regime inequalities and five of five pooled inequalities each. Structural and discrete checks have no percentage cushion.
+Each run passed all four integration checks, five invariant checks, 120 voltage and shape checks and ten numerical comparisons. Discrete checks have no percentage margin. Voltage limits are 100 mV absolute and 1e−8 mV absolute column mean. Both process-order and interface-isolation probes reported zero difference. Wall time covers the complete test.sh invocation. Cgroup peak includes verifier data and the worker. The two-CPU container uses the mandated library limits. The verifier observed one Torch thread and up to four OS threads. During the independent run, direct worker samples showed only two threads accumulating CPU ticks. The two remaining pool threads stayed at two and zero ticks respectively (repair/thread-sample.log).
 
-| Run | Reward | Docker wall seconds | Cgroup peak MiB | 600 s multiple |
-|---|---:|---:|---:|---:|
-| final1 | 1.0 | 89.59 | 430.6 | 6.70× |
-| final2 | 1.0 | 84.87 | 426.2 | 7.07× |
-| hold1 | 1.0 | 90.25 | 424.3 | 6.65× |
-| hold2 | 1.0 | 82.14 | 423.9 | 7.30× |
+| Run | Passed | Reward | Wall s | Worker peak MiB | Cgroup peak MiB | 600 s multiple |
+|---|---:|---:|---:|---:|---:|---:|
+| dev1 | 139/139 | 1.0 | 74.06 | 596.3 | 969.1 | 8.10× |
+| dev2 | 139/139 | 1.0 | 62.60 | 597.5 | 969.0 | 9.58× |
+| fresh1 | 139/139 | 1.0 | 69.73 | 601.1 | 965.1 | 8.61× |
+| fresh2 | 139/139 | 1.0 | 58.31 | 595.8 | 966.2 | 10.29× |
+| nop | 9/139 | 0.0 | 27.88 | 547.8 | 927.1 | 21.52× |
+| standalone_bypass | 127/139 | 0.0 | 24.84 | 557.0 | 915.8 | 24.15× |
+| decoupled_or_static | 129/139 | 0.0 | 38.55 | 573.4 | 941.5 | 15.56× |
+| global_laplacian | 129/139 | 0.0 | 73.43 | 597.4 | 975.0 | 8.17× |
+| strong_competent_baseline | 131/139 | 0.0 | 61.43 | 597.7 | 961.7 | 9.77× |
 
-## Controls
+## Control discrimination
 
-All controls ran in clean copies of the development image with the production verifier. Values are ordered as temporal, spatial, slope, activation and forward. Regime counts use the separate worst-regime ceilings.
+Vectors are temporal relative error, spatial distance, slope error, activation MAE in ms and forward error. A failed validity check makes metrics infinite under the supplied verifier. The last column counts regime means beyond two or more separate worst limits, restricted to valid reconstructions.
 
-| Control | Reward | Pooled losses or first failure | Regimes over any ceiling | Over at least two |
-|---|---:|---|---:|---:|
-| nop | 0.0 | ValueError: voltage or reference violation | — | — |
-| standalone_bypass | 0.0 | ValueError: changed fixed code in engine.py | — | — |
-| decoupled_or_static | 0.0 | 0.503750 / 0.478602 / 1.093862 / 4.478844 / 0.047067 | 12 | 12 |
-| strong_competent_baseline | 0.0 | 0.227974 / 0.224660 / 0.574465 / 1.365255 / 0.022849 | 10 | 6 |
+| Candidate | Pooled | Worst | Regimes |
+|---|---|---|---:|
+| nop | ∞ / ∞ / ∞ / ∞ / ∞ | ∞ / ∞ / ∞ / ∞ / ∞ | invalid |
+| standalone_bypass | 0.418639 / 0.364301 / 0.966219 / 3.081463 / 0.063261 | 0.670613 / 0.512323 / 1.052014 / 3.738776 / 0.140967 | 12 |
+| decoupled_or_static | 0.350576 / 0.322945 / 0.959469 / 3.059932 / 0.031698 | 0.406003 / 0.371748 / 1.058739 / 3.737959 / 0.036086 | 12 |
+| global_laplacian | 0.166421 / 0.154422 / 0.554873 / 1.125357 / 0.018613 | 0.205111 / 0.190265 / 0.686341 / 1.470204 / 0.023605 | 12 |
+| strong_competent_baseline | 0.162291 / 0.162010 / 0.471664 / 0.990425 / 0.013488 | 0.189078 / 0.189577 / 0.542426 / 1.198571 / 0.016919 | 12 |
 
-The starter passes its intermediate estimate unchanged. The standalone program applies independent regularized inversion about the historical beat. It runs the smoke test successfully, then fails the fixed-driver check. The static prior and strong control use the same robust signal conditioning as the oracle. The strongest control adds three-start robust global registration followed by five scales of joint Gauss-Newton delay and amplitude fitting with spatial covariance, regularization and step selection. Its code exploits the known operator and reference. It has no access to labels.
+The untouched workspace serves as nop. The standalone implementation uses a reference-centered ridge inverse with temporal smoothing and triggers the fixed engine and pipeline checks. The static prior uses the repaired conditioning and all fixed analytical steps with an unregistered historical beat. The extra global alignment control replays Role B’s cubic shift, dilation and gain search with robust projection and a graph Laplacian correction. Its geometry and operator cache keys use complete array bytes.
 
-| Regime | Strong control means | Failed worst ceilings |
+The primary strong control uses the same repaired conditioning, multistart robust nonlinear global registration, and spatially correlated delay and gain estimation by multiscale Gauss–Newton with line search. It passes all structural, edge, budget and validity checks. Below are its mean losses and the separate worst limits it misses.
+
+| Regime | Strong baseline | Missed limits |
 |---|---|---|
-| 1. Mixed timing | 0.233495 / 0.218655 / 0.603447 / 1.542041 / 0.018823 | Slope RE, Activation MAE (ms) |
-| 2. Low SNR | 0.206417 / 0.195556 / 0.530965 / 0.995714 / 0.024176 | none |
-| 3. Burst clusters | 0.231181 / 0.253846 / 0.644345 / 1.610204 / 0.025151 | Spatial map distance, Slope RE, Activation MAE (ms) |
-| 4. Drift | 0.242680 / 0.237545 / 0.618440 / 1.460816 / 0.027701 | Temporal RE, Spatial map distance, Slope RE, Activation MAE (ms) |
-| 5. Conductor mismatch | 0.213108 / 0.203478 / 0.522658 / 1.214082 / 0.021581 | none |
-| 6. Regional delays | 0.221714 / 0.214922 / 0.566401 / 1.329592 / 0.020904 | Slope RE, Activation MAE (ms) |
-| 7. Gain dispersion | 0.228734 / 0.211033 / 0.516945 / 1.286327 / 0.019398 | Activation MAE (ms) |
-| 8. Time compression | 0.235264 / 0.222366 / 0.577659 / 1.219388 / 0.021772 | Slope RE |
-| 9. Focal slowing | 0.193123 / 0.203880 / 0.515759 / 1.253673 / 0.018632 | Activation MAE (ms) |
-| 10. Phase curvature | 0.258185 / 0.266997 / 0.642011 / 1.706327 / 0.023653 | Temporal RE, Spatial map distance, Slope RE, Activation MAE (ms) |
-| 11. Shape variation | 0.223405 / 0.225657 / 0.544379 / 1.394286 / 0.020997 | Activation MAE (ms) |
-| 12. Combined stress | 0.248379 / 0.241986 / 0.610571 / 1.370612 / 0.031401 | Temporal RE, Spatial map distance, Slope RE, Activation MAE (ms) |
+| R01_global_shift_scale | 0.153576 / 0.158278 / 0.449039 / 0.910612 / 0.012362 | temporal, spatial, slope, activation |
+| R02_conduction_stretch | 0.145197 / 0.146513 / 0.423185 / 0.923673 / 0.012731 | spatial, slope, activation |
+| R03_regional_timing | 0.145070 / 0.147419 / 0.455188 / 0.931837 / 0.012139 | spatial, slope, activation |
+| R04_focal_slowing | 0.150397 / 0.146084 / 0.444876 / 0.911020 / 0.011638 | temporal, spatial, slope, activation |
+| R05_within_beat_warp | 0.173304 / 0.181349 / 0.524914 / 1.198571 / 0.012982 | temporal, spatial, slope, activation |
+| R06_waveform_morph | 0.188431 / 0.182293 / 0.542426 / 1.145306 / 0.013233 | temporal, spatial, slope, activation |
+| R07_static_conductor | 0.189078 / 0.189577 / 0.511135 / 1.158776 / 0.014785 | temporal, spatial, slope, activation |
+| R08_timevar_conductor | 0.173088 / 0.159548 / 0.437964 / 0.874286 / 0.014770 | temporal, spatial, slope, activation |
+| R09_heavy_drift_cm | 0.148945 / 0.156155 / 0.443679 / 0.877551 / 0.016919 | temporal, spatial, slope, activation |
+| R10_spikes_bursts | 0.148381 / 0.145680 / 0.452547 / 0.908980 / 0.012682 | temporal, spatial, slope, activation |
+| R11_bad_leads_noise | 0.149771 / 0.148062 / 0.455847 / 0.896327 / 0.013436 | temporal, spatial, slope, activation |
+| R12_coupled_stress | 0.182258 / 0.183168 / 0.519169 / 1.148163 / 0.014181 | temporal, spatial, slope, activation |
 
 ## Reproduction
 
-Build environment with the tag `bmebench-a-bme-270-ieeetbme-pulse-a-dl-assisted-physi:dev`. Run the private run.sh with mode oracle and a log stem for the production verifier or additionally supply the independent seed to invoke the same evaluator on new draws. Use a control name as mode for negative tests. Log files record the complete score vectors and cgroup memory peak. Timing includes container setup, installation and teardown. The independent runs call evaluate(seed) in grade.py using independent.py, with the same scoring and fixed-code checks as the production shell. The harness uses two allocated CPUs, no network, no GPU and a hard 3 GiB memory cap. BLAS libraries use one numerical thread internally to avoid small-matrix contention. Harbor parsed the task and the project anonymity scan passed. See PUBLIC-HANDOFF.md for the public file manifest. No frontier agent trial was performed in this role.
+Run rerun.sh in the authoring directory on the shared ARM64 host. It builds the authorized tag, runs isolated CPU containers with networking disabled, two CPUs, four thread settings of two, a 3 GiB memory cap and automatic removal, then checks the manifest and removes the dev image. Each result and full score table is retained under repair/<run>/results.json with reward.txt and run.log. The verifier runs in the main container. No frontier-agent solve trial was run.

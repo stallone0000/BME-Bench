@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t="$a/../../tasks/$id"
+"$a/run" -v "$t/tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/crosscheck.py:/crosscheck.py:ro" "bmebench-a-$id:dev" bash -ec '
+python3 smoke.py
+bash /solution/solve.sh
+python3 smoke.py --hooks
+PYTHONPATH=/workspace:/tests python3 /crosscheck.py
+'

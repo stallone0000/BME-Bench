@@ -1,4 +1,4 @@
-"""Independent synthetic cerebral rotational DSA study generator (CONTRACT.md)."""
+"""Synthetic cerebral rotational DSA study generator (CONTRACT.md)."""
 from __future__ import annotations
 
 import ctypes
@@ -602,6 +602,38 @@ def _sample_cameras_and_times(rng: np.random.Generator, F: int, limited_arc: boo
     return cams, times
 
 
+def _sample_flex(rng, F):
+    # Independent small corrections to magnification and detector roll, with
+    # shared slips superimposed on slow C-arm flex and high frequency jitter.
+    u = np.linspace(0., 1., F)[:, None]
+    amp = np.array([.036, .059]) * (1.15 if F == 19 else 1.)
+    q = rng.uniform(-.55, .55, 2) + np.sin(
+        rng.uniform(3., 8., 2)*u + rng.uniform(-np.pi, np.pi, 2))
+    q += rng.normal(0., .115, (F, 2))
+    for k in rng.choice(np.arange(2,F-1), size=rng.integers(1,4), replace=False):
+        q[k:] += rng.choice([-1., 1.], 2)*rng.uniform(.45, 1.15, 2)
+    return np.clip(q*amp, [-.075,-.12], [.075,.12])
+
+
+def _adjust_projection(uv, axial, radial, flex):
+    center = (H_SIDE-1)/2
+    zoom, turn = flex.T
+    mat = np.stack([1+zoom,-turn,turn,1+zoom],axis=-1).reshape(-1,1,2,2)
+    mt = mat.swapaxes(-1,-2)
+    psf = .3*np.eye(2)
+    return (center + (mat @ (uv-center)[...,None])[...,0],
+            mat @ (axial-psf) @ mt + psf, mat @ radial @ mt)
+
+
+def _interleaved(lib, clean, a, b):
+    # Each bank has a different serial direction and independent memory.
+    # Horizontal reversal commutes with temporal persistence.
+    y = apply_channel(lib,clean,a[:,0],b[:,0])
+    reflected = apply_channel(lib,clean[:,:,::-1],a[:,1],b[:,1])
+    y[:,1::2] = reflected[:,1::2,::-1]
+    return y
+
+
 def generate_study(seed: int, regime_F: int, ref_api, render_lib):
     """Generate one complete synthetic study + ground truth strictly adhering to CONTRACT.md."""
     rng = np.random.Generator(np.random.PCG64(seed))
@@ -648,8 +680,12 @@ def generate_study(seed: int, regime_F: int, ref_api, render_lib):
     uv, axial, radial = ref_api["project"](pc, cameras, H_SIDE)
     opacities = np.vstack([ref_api["opacity_at"](pc, float(t)) for t in times])
 
+    flex = _sample_flex(rng, regime_F)
+    uv, axial, radial = _adjust_projection(uv, axial, radial, flex)
+    a_true = np.column_stack([a_true, _sample_switching_rate(rng, regime_F, stress_readout_motion)])
+    b_true = np.column_stack([b_true, _sample_switching_rate(rng, regime_F, stress_pers)])
     clean_I = render_stack(render_lib, uv, D_true, axial, radial, branch, R_true, opacities, H_SIDE)
-    Y = apply_channel(render_lib, clean_I, a_true, b_true)
+    Y = _interleaved(render_lib, clean_I, a_true, b_true)
 
     bg = _sample_background(rng, regime_F, H_SIDE)
     streaks = _sample_streaks(rng, regime_F, H_SIDE)
@@ -672,6 +708,7 @@ def generate_study(seed: int, regime_F: int, ref_api, render_lib):
         P=P_true,
         R=R_true,
         D=D_true,
+        flex=flex,
         a=a_true,
         b=b_true,
     )

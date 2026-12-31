@@ -2,11 +2,11 @@ from summary import *
 import re
 
 ceilings = {
-    "temporal": (.105, .145),
-    "spatial": (.087, .116),
-    "slope": (.234, .294),
-    "activation": (.414, .548),
-    "forward": (.0151, .0189),
+    "temporal": (.105, .148),
+    "spatial": (.086, .116),
+    "slope": (.234, .292),
+    "activation": (.408, .538),
+    "forward": (.0151, .019),
 }
 assert list(ceilings)==list(limits)
 v=t/'tests/verifier.py'

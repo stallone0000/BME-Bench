@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+here=$(dirname "$(realpath "$0")")
+for method in "$@"; do
+    case $method in
+        r1_winner) cmd='cp /controls/r1_winner/*.py .' ;;
+        strong_competent_baseline|decoupled_or_static) cmd="bash /controls/install /controls/$method" ;;
+        standalone_bypass|nop) cmd="bash /controls/$method" ;;
+        *) exit 2 ;;
+    esac
+    "$here/../run" "$method" "$cmd; bash /tests/test.sh"
+    test "$(cat "$here/$method/reward.txt")" = 0.0
+done

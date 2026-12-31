@@ -1,0 +1,53 @@
+        h = self.field
+        valid = np.isfinite(leads)
+        z = np.nan_to_num(leads)
+        weight = valid.astype(float)
+        # Limit the effect of an isolated electrode even when several
+        # other observations have been erased at the same time.
+        for scale in [.16,.09,.061,.056,None]:
+            normal = (weight @ (h[:,:,None]*h[:,None,:]).reshape(12,9)).reshape(-1,3,3)
+            rhs = (weight*z)@h
+            raw = np.linalg.solve(normal+np.eye(3)*.025, rhs[...,None])[...,0]
+            if scale is not None:
+                residual = z-raw@h.T
+                weight = valid/(1+(residual/scale)**2)
+        # Model a cycle as a sum of reproducible and varying components.
+        # Fit the wander in the presence of these nuisance regressors, never
+        # treating an elevated plateau as evidence for a changed zero point.
+        t = np.arange(len(z))
+        r = self.triggers
+        lag = t[:,None]-r
+        rr = np.median(np.diff(r))
+        freq = np.arange(.05,.86,.05)
+        arg = 2*np.pi*.01*t[:,None]*freq
+        basis = np.column_stack([np.ones(len(z))*.09,
+                  np.column_stack([np.sin(arg),np.cos(arg)])*
+                  np.tile(.044/(1+(freq/.68)**10)**.5,2)])
+        phase = np.arange(-26,50)
+        design = np.zeros((len(z),len(phase)))
+        ticks = r[:,None]+phase
+        ok = (ticks>=0)&(ticks<len(z))
+        design[ticks[ok],np.where(ok)[1]]=1.
+        # Robustly flag cycles with substantially different depolarization.
+        vec = raw[r] - raw[r-9]
+        out = np.linalg.norm(vec-np.median(vec,axis=0),axis=1)>.47
+        def pulse(c, width):
+            return np.exp(-.5*((phase-c)/width)**2)
+        atrial = pulse(-17,3.6)
+        dep = pulse(0,2.65)
+        rep = pulse(24+(rr-85)*.22,8.)
+        plateau = pulse(11,4.)
+        sd = .068*atrial+.42*dep+.18*rep+.06*plateau
+        # Discount uncertain phases. A common profile removes systematic
+        # phase bias even in recordings with little cycle-length variation.
+        var = .033**2+design@((.029*atrial+.08*dep+.05*rep+.019*plateau)**2)
+        var += (np.abs(lag[:,out])<37).any(axis=1)*.023
+        a = np.column_stack((basis,design*sd))
+        w = 1/var
+        for _ in range(2):
+            atw = a.T*w
+            coef = np.linalg.solve(atw@a+np.eye(a.shape[1]),atw@raw)
+            err = raw-a@coef
+            w = 1/(var+np.mean(err*err,axis=1)*.35)
+        drift = basis@coef[:basis.shape[1]]
+        return raw,drift

@@ -6,7 +6,7 @@ import sys
 root = Path(__file__).resolve().parent
 task = root.parents[1] / 'tasks' / root.name
 name = sys.argv[1]
-assert name in ('pilot', 'fresh')
+assert name == 'prospective'
 dest = root / 'repair' / name
 dest.mkdir(exist_ok=True)
 seed = dest / 'seed'

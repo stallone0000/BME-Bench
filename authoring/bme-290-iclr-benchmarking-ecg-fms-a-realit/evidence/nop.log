@@ -1,0 +1,29 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 13, in <module>
+    results = restore(z,h,r)
+              ^^^^^^^^^^^^^^
+  File "/tmp/tmpfctt01ub/submission/pipeline.py", line 14, in restore
+    (apparent, baseline), *_ = transform((leads,None,None,None,[0,0,1000]))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpfctt01ub/submission/clinical_ts/data/time_series_dataset_transforms.py", line 11, in __call__
+    inp = t(inp)
+          ^^^^^^
+  File "/tmp/tmpfctt01ub/submission/clinical_ts/data/time_series_dataset_transforms.py", line 46, in __call__
+    return (self.func(data), label, static, static_cat, idxs)
+            ^^^^^^^^^^^^^^^
+  File "/tmp/tmpfctt01ub/submission/clinical_ts/data/time_series_dataset_transforms.py", line 61, in estimate
+    raise NotImplementedError
+NotImplementedError
+Traceback (most recent call last):
+  File "/tests/grade.py", line 91, in <module>
+    ok=evaluate(worker)
+       ^^^^^^^^^^^^^^^^
+  File "/tests/grade.py", line 61, in evaluate
+    dhat,x = predict(worker,z,h,r)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/grade.py", line 38, in predict
+    d,x = np.frombuffer(worker.stdout.read(48000),'<f8').reshape(2,1000,3)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (2,1000,3)
+reward=0.0
+413708288
