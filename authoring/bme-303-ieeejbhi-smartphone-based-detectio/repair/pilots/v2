@@ -1,0 +1,129 @@
+    def recover(self, phone, scope):
+        raw = signal.resample_poly(phone.astype(float), 1, 12, axis=1)
+        unit = max(raw[0].std(), 1e-10)
+        x, air = raw / unit
+
+        # Estimate instantaneous leakage in intervals of proportional signals.
+        a, b = x.reshape(-1, 80), air.reshape(-1, 80)
+        slope = (a*b).sum(1) / ((a*a).sum(1) + 1e-12)
+        loss = np.mean((b - slope[:, None]*a)**2, axis=1)
+        floor = max(np.quantile(loss, .15), 1e-12)
+        quiet = (loss < 4*floor) & (slope >= 0) & (slope < 1/3)
+        if quiet.sum() < 4 or np.max(loss) < 10*floor:
+            return self.align(phone[:1])[0]
+        leak = (a[quiet]*b[quiet]).sum() / (a[quiet]**2).sum()
+        unit *= max(a[quiet].std(), 1e-6)
+        x, air = raw / unit
+
+        # A symmetric whitening kernel learned from those intervals. Limit
+        # amplification of frequencies dominated by instrument noise.
+        chunks = x.reshape(-1, 80)[quiet] * np.hanning(80)
+        psd = np.median(abs(np.fft.rfft(chunks, 128))**2, axis=0)
+        kernel = np.fft.fftshift(np.fft.irfft(1/np.sqrt(psd + .0001*psd.max())))
+        kernel = kernel[40:89] * np.hanning(49)
+        kernel /= np.std(np.convolve(x, kernel, 'same').reshape(-1,80)[quiet,24:-24])
+        y, r = [np.convolve(z, kernel, 'same') for z in (x, air)]
+        taps, mean = support(x, air, y, r, leak)
+        # Refit using the ambient component of the reference. Whiten
+        # before regression and downweight transient prediction errors.
+        w = np.ones_like(x)
+        ref = r
+        for iteration in range(2):
+            path = trajectories(y, ref, taps, mean, w)
+            residual = x - project(air, path, taps)
+            lung = residual / (1 - leak*path[:, 0])
+            for _ in range(6):
+                lung = (residual + leak*project(lung, path[:, 1:], taps[1:])) / (1-leak*path[:, 0])
+            if iteration == 0:
+                innovation = np.convolve(lung, kernel, 'same')
+                ref = r - leak*innovation
+                var = np.mean(innovation.reshape(-1, 20)**2, axis=1)
+                w = np.repeat(1/(var + .5*np.median(var) + 1e-8), 20)
+        # Without external excitation there is nothing to subtract.
+        room = air - leak*x
+        power = (room.reshape(-1, 20)**2).mean(1)
+        noise = np.median(power.reshape(-1,4)[quiet])
+        confidence = np.repeat(np.clip(1-3*noise/(power+1e-14), 0, 1), 20)
+        clean = x + confidence*(lung-x)
+        return self.align(signal.resample_poly(unit*clean, 12, 1)[None])[0]
+
+
+from functools import lru_cache
+from itertools import combinations
+from scipy.linalg import solveh_banded
+
+
+def delayed(z):
+    return np.lib.stride_tricks.sliding_window_view(np.pad(z,(12,0)),13)[:,::-1]
+
+
+def project(z, h, taps):
+    return np.einsum('ij,ij->i', delayed(z)[:, taps], h)
+
+
+@lru_cache(None)
+def supports(k):
+    return np.array([(0,)+s for s in combinations(range(1,13),k)])
+
+
+def support(x, air, y, r, leak):
+    # Include in-band energy in the support test even when the whitening
+    # filter emphasizes a very narrow slice of the reference spectrum.
+    raw, white = delayed(air).copy(), delayed(r).copy()
+    boost = max(1, r.std() / air.std() / 2)
+    raw *= boost
+    x,air = x*boost,air*boost
+    activity = np.mean(((air-leak*x).reshape(-1,80))**2,axis=1)
+    loud = activity > .05*activity.max()
+    w = np.repeat(loud.astype(float),80)
+    base = np.eye(13)[0]
+    for _ in range(3):
+        A = white.T*w
+        B = raw.T*w
+        G = A@white + B@raw
+        ridge = G[0,0]*.00015 + 1e-8
+        G += ridge*np.eye(13)
+        b = A@y + B@x + ridge*base
+        h = np.linalg.solve(G,b)
+        err = (y-white@h)**2 + (x-raw@h)**2
+        var = err.reshape(-1,80).mean(1)
+        w = np.repeat(loud/(var + .4*np.median(var[loud])+1e-10),80)
+    # Profile regularized least squares over the admissible sparse supports.
+    best = np.inf
+    for count in range(2,6):
+        S = supports(count)
+        rhs = b[S]
+        coef = np.linalg.solve(G[S[:,:,None],S[:,None,:]], rhs[...,None])[...,0]
+        cost = -(coef*rhs).sum(1) + count*G[0,0]*.0003
+        j = np.argmin(cost)
+        if cost[j] < best:
+            best = cost[j]
+            taps, mean = S[j], coef[j]
+    return taps, mean
+
+
+def trajectories(y, ref, taps, mean, weights):
+    # Cubic B-splines at 50 knots/s. Band storage keeps memory linear
+    # in clip duration. Penalize changes in curvature, allowing fast motion.
+    step, k = 80, len(taps)
+    blocks = len(y)//step
+    t = np.arange(step)/step
+    basis = np.stack([(1-t)**3, 4-6*t*t+3*t**3, 1+3*t+3*t*t-3*t**3, t**3],1)/6
+    U = delayed(ref)[:,taps].reshape(blocks, step, k)
+    A = (U[:,:,None,:]*basis[None,:,:,None]).reshape(blocks,step,4*k)
+    AT = (A*weights.reshape(blocks,step,1)).transpose(0,2,1)
+    gram = AT@A
+    rhs = AT@y.reshape(blocks,step,1)
+    # Gaussian prior on departures from the fitted mean and third differences.
+    diff = np.array([1,-3,3,-1])
+    gram += np.kron(np.outer(diff,diff), np.diag([20.]+[140.]*(k-1)))
+    rows = np.arange(blocks)[:,None]*k + np.arange(4*k)
+    reg = np.array([12.]+[65.]*(k-1))
+    b = np.tile(mean*reg,blocks+3)
+    band = np.zeros((4*k,len(b)))
+    band[0] = np.tile(reg,blocks+3)
+    np.add.at(b, rows, rhs[...,0])
+    ii,jj = np.tril_indices(4*k)
+    np.add.at(band,(ii-jj,rows[:,jj]),gram[:,ii,jj])
+    coef = solveh_banded(band,b,lower=True)
+    return (basis@coef[rows].reshape(blocks,4,k)).reshape(-1,k)

@@ -1,0 +1,3 @@
+# Archived winner
+
+The submitted model is reconstructed from trial VXheFAb using r2/recover.py and the archived starter. Surviving writes are steps 9, 10, 17, 21, 26, 30, 37, 47, 51 and 61. The trajectory restores backups at 47 and 65, reverting the experiments at 43 and 63. SHA-256 of the resulting model is 585d78abd1060e6f7fc50dbece0bae60aa0d9779aff15acc44e2bd9db3d298c5. The installer copies the entire model unchanged. The Docker archive replay under results/r2/archive reproduces all 30 original scored case records, including full precision, the original ceilings and counts. Compare with results/r2/r1_winner for the new task.

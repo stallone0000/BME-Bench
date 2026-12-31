@@ -42,7 +42,7 @@ for n,r in controls.items():
     values=[f"{r['pooled'][k]['value']:.6f}" if r['pooled'] else '—' for k in axes]
     s+=table_row(n,'0.0',str(r['counts']['pass'])+'/'+str(r['counts']['total']),len(regimes(r)) if r['pooled'] else '—',*values,r['resource']['elapsed_sec'])
 s+="""
-* `r0_winner` contains the unchanged modules recovered from all eight recorded file edits against the archived starter. The trial did not include a workspace snapshot. The replay helper compares both reconstructed files byte for byte. The winning code's global echo model, nominal maps and white-noise regularizer see the new data through the original call signature.
+* `r0_winner` contains the unchanged modules recovered from all eight recorded file edits against the archived starter. The trial did not include a workspace snapshot. The replay helper compares both reconstructed files byte for byte. The winning code's global echo model, nominal maps and white-noise regularizer see the new data through the original call signature. It completed all 84 scans and the repeat in 499.837 s, passed integrity and resource checks, failed all 35 score limits and exceeded the local noise cap on 29 scans.
 * `strong_competent_baseline` uses polarity-invariant initialization, robust separate parity intercepts, spatial regularization, Huber-weighted alternating gain estimation and the covariance-aware coherent bank. It completes all scans and meets noise limits. It misses the field, multicoil, image and detail ceilings in all six families.
 * `decoupled_or_static` uses the reference field and kernel procedure but pools pilot estimates in the log domain into one static gain per channel.
 * `standalone_bypass` provides a separate adjoint reconstruction and a callable identity-bank fallback with an echo-pair field. It misses the calibration path probe and numeric limits.
@@ -53,7 +53,7 @@ s+="""
 
 The private `a-controls/audit.py` tests geometry, the nominal voxel response, full complex forward and clean target samples, gather/kernel contraction, dense DFT normal equations, correlated gain and cancellation versus overload at clipped taps. The test and replay logs are under `r1/`. The manifest script checks the entire task tree for identity strings, external paths, source links, archives and symlinks. PUBLIC-HANDOFF.md covers the nine public files. The full task digest is in task.sha256.
 
-Use `r1/run_all` for Docker reproduction and `python3 -B r1/validate.py` to check the saved logs. The helper uses the requested ARM64 image tag, two CPUs, four thread environment caps at two, no network, a 3 GiB cgroup, automatic removal and a container cleanup trap. The scanner and worker share a container. This provides a numerical submission boundary, without sandboxing malicious root code. Earlier B and C reports describe Round 0. An independent Round 1 review is pending.
+Use `r1/run_all` for Docker reproduction and `python3 -B r1/validate.py` to check the saved logs. The helper uses the requested ARM64 image tag, two CPUs, four thread environment caps at two, no network, a 3 GiB cgroup, automatic removal and a container cleanup trap. The scanner and worker share a container. This provides a numerical submission boundary, without sandboxing malicious root code. Earlier B and C reports describe Round 0. The image was removed and no task containers remained. An independent Round 1 review is pending.
 """
 (a/'A-REPORT.md').write_text(s)
 status=json.loads((a/'A-STATUS.json').read_text())

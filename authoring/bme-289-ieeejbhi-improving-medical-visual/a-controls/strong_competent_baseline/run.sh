@@ -5,10 +5,12 @@ sed -i '/^# === extension ===/q' encoder.py
 sed -i '/^# === extension ===/q' alignment.py
 cat > calibration.py <<'PY'
 import numpy as np
+from threadpoolctl import threadpool_limits
 from scipy.ndimage import gaussian_filter, maximum_filter
 from scipy.optimize import linear_sum_assignment
 
 
+_blas = threadpool_limits(limits=1, user_api="blas")
 Y, X = np.mgrid[:64,:64]
 
 
@@ -16,8 +18,10 @@ def design(f):
     x, y, w, h, t, a = f.T
     x, y, z = (x-31.5)/18, (y-31.5)/20, (a-.09)/.03
     side = np.sign(x)
+    ecc = (w-h)/(w+h)
+    u,v = ecc*np.cos(2*t),ecc*np.sin(2*t)
     return np.column_stack([np.ones(len(f)), x, y, side, x*y, x*x, y*y,
-                            z, x*z, y*z, side*y, side*x*x, np.tanh(x*3)-side])
+                            z, x*z, y*z, side*y, side*x*x, np.tanh(x*3)-side, u,v,side*u,side*v,side*z])
 
 
 def local(f, radius):
@@ -63,7 +67,7 @@ def train(images, reports):
     # overlapping components by residual fitting in native coordinates.
     f = reports.reshape(-1,6).astype(float)
     A = design(f)
-    penalty = [.01,.05,.05,.05,.1,.1,.1,.05,.1,.1,.5,.3,.12]
+    penalty = [.01,.05,.05,.05,.1,.1,.1,.05,.1,.1,.5,.3,.12,.05,.05,.05,.05,.15]
     smooth = gaussian_filter(images,(0,.75,.75))
     peaks = (smooth==maximum_filter(smooth,(1,5,5))) & (smooth>.018)
     mu = f[:,:2].copy()
@@ -110,7 +114,7 @@ def train(images, reports):
 def shape_basis(f):
     A = design(f)
     c,s = np.cos(2*f[:,4]), np.sin(2*f[:,4])
-    return np.column_stack([A[:, :7],A[:,12], A[:,:4]*c[:,None], A[:,:4]*s[:,None]])
+    return np.column_stack([A[:, :7],A[:,12],A[:,7], A[:,:4]*c[:,None], A[:,:4]*s[:,None]])
 
 
 def predict(reports, model):
@@ -129,31 +133,85 @@ def high(z):
     return z-gaussian_filter(z,(0,4.,4.))
 
 
-def register(images, anchor):
-    # Profile over two unknown coefficients for every discrete translation.
-    ref = high(render(anchor).sum(1))
-    obs = high(images.astype(float))
-    R = np.fft.rfft2(ref)
-    def correlation(spec):
-        return np.fft.irfft2((spec*R.conj()).sum(0))
-    ac = correlation(R)
-    cross = correlation(np.fft.rfft2(obs))
-    a = ac/ac[0,0]
-    b = cross/ac[0,0]
-    score = (b-a*b[0,0])/np.sqrt((1-a*a).clip(1e-6))
-    grid = (np.arange(64)+32)%64-32
-    score[np.hypot(grid[:,None],grid)<3] = -np.inf
-    y,x = np.unravel_index(np.argmax(score),score.shape)
-    current = anchor.copy()
-    for dim,j in enumerate((x,y)):
-        v = np.take(score[:,x] if dim else score[y], [j-1,j,j+1],mode='wrap')
-        offset = .5*(v[2]-v[0])/(2*v[1]-v[0]-v[2]) if np.isfinite(v).all() else 0.
-        current[...,dim] = np.clip(current[...,dim]+grid[j]+offset,2,61)
-    live = high(render(current).sum(1))
-    U = np.stack([ref.ravel(),live.ravel()])
-    ghost,amp = np.linalg.solve(U@U.T,U@obs.ravel())
-    return current,ghost,np.clip(amp/.645,.68,1.37)
+def candidates():
+    # Discrete pairs of exposure locations relative to the reference.
+    a,b = np.mgrid[-8:9,-8:9].reshape(2,-1)
+    valid = ((a>0)|((a==0)&(b>0))) & (np.hypot(a,b)>=4.9) & (np.hypot(a,b)<=7.75)
+    d = np.stack((a[valid],b[valid]),1)
+    x = np.mgrid[-12:13,-12:13].reshape(2,-1).T
+    u = np.repeat(x,len(d),axis=0)
+    v = u+np.tile(d,(len(x),1))
+    c = (u+v)/2
+    r = np.linalg.norm(c,axis=1)
+    along = abs(np.sum((v-u)*c,1))/np.linalg.norm(v-u,axis=1)
+    ok = (along<.73*r)&(r>=3.9)&(r<=8.2)
+    return u[ok],v[ok],c[ok],r[ok]
 
+
+def index(x):
+    return (x[...,1]%64)*64 + x[...,0]%64
+
+
+U,V,C,RAD = candidates()
+IU,IV,ID = map(index,(U,V,U-V))
+
+
+def separate(images, anchor):
+    # Profile out signed prior energy, then cluster on the remaining
+    # matched-filter surfaces, retaining the two lobes of each pulse pair.
+    ref = np.fft.rfft2(high(render(anchor).sum(1)))
+    obs = np.fft.rfft2(high(images.astype(float)))
+    ac = np.fft.irfft2(ref*ref.conj()).reshape(len(images),-1)
+    cross = np.fft.irfft2(obs*ref.conj()).reshape(len(images),-1)/ac[:,:1]
+    ac /= ac[:,:1]
+    diff = cross-ac*cross[:,:1]
+    def surface(mask):
+        a = ac[mask].mean(0)
+        d = diff[mask].mean(0)
+        norm = 2+2*a[ID]-(a[IU]+a[IV])**2
+        return (d[IU]+d[IV])/np.sqrt(norm.clip(.25))
+    def score(ix):
+        h = ac[:,IU[ix]]+ac[:,IV[ix]]
+        power = (2+2*ac[:,ID[ix]]-h*h).clip(.25)
+        val = diff[:,IU[ix]]+diff[:,IV[ix]]
+        gain = 2*val/power
+        ghost = cross[:,0]-.5*h*gain
+        return val/np.sqrt(power),gain,ghost
+
+    s = surface(slice(None))
+    i = np.argmax(s)
+    j = np.argmax(np.where(C@C[i]<-.72*RAD*RAD[i],s,-np.inf))
+    for _ in range(3):
+        margin = score(i)[0]-score(j)[0]
+        left = margin>0
+        if min(left.sum(),(~left).sum())<max(1,len(left)//5):
+            left = np.argsort(np.argsort(-margin))<len(left)//2
+        if not left.all() and left.any():
+            i,j = (np.argmax(surface(mask)) for mask in (left,~left))
+    out = anchor.copy()
+    stroke = np.zeros_like(anchor[...,:2])
+    gains = np.ones(len(out))
+    ghosts = np.zeros(len(out))
+    parts = [(i,left),(j,~left)]
+    strengths = [score(k)[1][m].mean() if m.any() else 0 for k,m in parts]
+    for group,(k,mask) in enumerate(parts):
+        if not mask.any():
+            continue
+        _,amp,b = score(k)
+        ghosts[mask] = np.median(b[mask])
+        gains[mask] = .79 if group==np.argmin(strengths) else 1.21
+        stroke[mask] = (U[k]-V[k])*.5
+        # Conditional translation from the local correlation surface.
+        offsets = np.mgrid[-2:3,-2:3].reshape(2,-1).T
+        l,r = index(U[k]+offsets),index(V[k]+offsets)
+        h = ac[:,l]+ac[:,r]
+        val = (diff[:,l]+diff[:,r]) / np.sqrt((2+2*ac[:,ID[k],None]-h*h).clip(.25))
+        logits = 14*val/np.maximum(.32,val.max(1,keepdims=True))-.38*np.sum(offsets**2,1)
+        p = np.exp(logits-logits.max(1,keepdims=True))
+        drift = (p@offsets)/p.sum(1,keepdims=True)
+        out[mask,:,:2] += C[k]+drift[mask,None]
+    out[...,:2] = out[...,:2].clip(3.6,59.4)
+    return out,ghosts,gains,stroke.reshape(-1,2)
 
 _cache = None
 
@@ -174,118 +232,7 @@ PY
 cat >>encoder.py <<'PY'
 import numpy as np
 from scipy.special import expit
-from calibration import calibrate, predict, render, register
-def clean(x):
-    # Common frequency across columns, variable phase and amplitude.
-    v = np.arange(64, dtype=float)
-    spec = abs(np.fft.rfft(x * np.hanning(64)[None, :, None], n=512, axis=1)[:, 49:90])
-    freq = (np.median(spec, axis=2).argmax(1) + 49) * 2 * np.pi / 512
-    angle = freq[:, None] * v
-    base = np.stack(
-        [np.sin(angle), np.cos(angle), np.sin(2 * angle), np.cos(2 * angle)], axis=2
-    )
-    q = np.linalg.qr(base)[0]
-    return x - q @ (q.transpose(0, 2, 1) @ x), freq
-
-
-def infer(x, f):
-    img, freq = clean(x)
-    n = len(f) * 4
-    pars = f.reshape(-1, 6).copy()
-    # Fit local attenuation jointly with a smooth scatter field.
-    side = 25
-    ax = np.arange(side)
-    y, x = np.mgrid[:side, :side]
-    xx, yy = x.ravel(), y.ravel()
-    base = np.cos((ax + 0.5)[:, None] * np.arange(5) * np.pi / side)
-    modes = np.stack(
-        [base[xx, k] * base[yy, j] for k in range(5) for j in range(5 - k)], 1
-    )
-    u = np.linalg.qr(modes)[0]
-    origin = np.clip(np.rint(pars[:, :2]).astype(int) - side // 2, 0, 64 - side)
-    data = img[
-        np.arange(n)[:, None] // 4, yy + origin[:, 1, None], xx + origin[:, 0, None]
-    ]
-    data -= data @ u @ u.T
-    angles = freq.repeat(4)[:, None] * ax
-    qb = np.stack(
-        [np.cos(angles), np.sin(angles), np.cos(angles * 2), np.sin(angles * 2)], 2
-    )
-
-    def render(p):
-        mx, my, w, h, t, a = p.T[:, :, None]
-        dx = xx + origin[:, 0, None] - mx
-        dy = yy + origin[:, 1, None] - my
-        c, s = np.cos(t), np.sin(t)
-        r = (c * dx + s * dy) / w
-        b = (c * dy - s * dx) / h
-        g = np.exp(-0.5 * (r * r + b * b)) * a
-        return g, r, b, c, s
-
-    def high(g):
-        col = g.reshape(-1, side, side)
-        j = col - qb @ (qb.transpose(0, 2, 1) @ col) / 32
-        j = j.reshape(n, -1)
-        return j - j @ u @ u.T
-
-    def dot(a, b):
-        return np.einsum("ij,ij->i", a, b)
-
-    init = pars.copy()
-    sig = np.median(abs(data), 1) * 1.48
-    # Integer search on the full prior support using translated templates.
-    middle = pars.copy()
-    middle[:, :2] = origin + 12
-    tpl = render(middle)[0].reshape(n, 25, 25)[:, 5:-5, 5:-5].copy()
-    patches = np.lib.stride_tricks.sliding_window_view(
-        data.reshape(n, 25, 25), (15, 15), axis=(1, 2)
-    )
-    cross = np.einsum("nxyij,nij->nxy", patches, tpl)
-    dy, dx = np.mgrid[7:18, 7:18]
-    penalty = (dx + origin[:, 0, None, None] - pars[:, 0, None, None]) ** 2 + (
-        dy + origin[:, 1, None, None] - pars[:, 1, None, None]
-    ) ** 2
-    score = cross - penalty * 0.5 * (sig[:, None, None] / 1.6) ** 2
-    offset = score.reshape(n, -1).argmax(1)
-    pars[:, :2] = origin + 7 + np.stack([offset % 11, offset // 11], 1)
-    # Regularized, robust local Gauss-Newton iterations.
-    prior = np.ones_like(pars) * [1.55, 1.55, 0.165, 0.165, 0.22, 0.17]
-    prior[:, [2, 3, 5]] *= init[:, [2, 3, 5]]
-    for step in range(5):
-        g, r, b, c, s = render(pars)
-        pred = high(g)
-        res = data - pred
-        sigma = np.maximum(0.016, np.median(abs(res), 1) * 1.5)
-        w, h = pars[:, 2:4].T[:, :, None]
-        jac = [
-            g * (c * r / w - s * b / h),
-            g * (s * r / w + c * b / h),
-            g * r * r / w,
-            g * b * b / h,
-            g * r * b * (w / h - h / w),
-            g / pars[:, 5:6],
-        ]
-        J = np.stack([high(j) for j in jac], 1)
-        weight = 1 / np.sqrt(1 + (res / (2.2 * sigma[:, None])) ** 2)
-        damp = (sigma[:, None] * 1.2 / prior) ** 2
-        A = (J * weight[:, None]) @ J.transpose(0, 2, 1) + np.eye(6) * damp[:, None]
-        rhs = np.einsum("nkp,np->nk", J, res * weight) - damp * (pars - init)
-        delta = np.linalg.solve(A, rhs[..., None])[..., 0]
-        pars += np.clip(delta, -prior, prior) * 0.85
-        pars = np.clip(pars, init - 3 * prior, init + 3 * prior)
-    g = render(pars)[0]
-    pred = high(g)
-    # Posterior evidence of a consistent match including look-elsewhere cost.
-    snr = np.sqrt(dot(pred, pred)) / sigma
-    norm = dot(pred, data) / sigma**2 / snr
-    dist = ((pars - init) / prior) ** 2
-    evidence = (norm - 0.5 * snr) * snr
-    logit = (evidence - 0.5 * dist.sum(1) - 3) / 2
-    plausible = 4.4 - 0.38 * dist[:, :2].sum(1) - 0.36 * dist[:, 2:].sum(1)
-    prob = expit(np.minimum(logit, plausible))
-    return pars.reshape(f.shape), prob.reshape(f.shape[:2])
-
-
+from calibration import calibrate, predict, render, separate
 def encode(f, prob):
     # Factor each log elliptical footprint against the detector coordinate basis.
     n = len(f)
@@ -326,9 +273,113 @@ def encode(f, prob):
     return (q[batch,order]*np.sqrt(8), np.broadcast_to(k,(n,4096,8)).copy(),
             mass[batch,order], words, visual)
 
+from calibration import template
+
+
+def recover(images, current, ref, coefficient, gain, stroke):
+    groups = gain.copy()
+    gain = np.repeat(gain,4)
+    coefficient = np.repeat(coefficient,4)
+    sx,sy = stroke.T[:,:,None]
+    # A local nuisance subspace for broad background, gradient and curvature.
+    live = current.reshape(-1,6).copy()
+    old = ref.reshape(-1,6).copy()
+    live[:,5] *= gain
+    old[:,5] *= np.sign(coefficient)*np.maximum(.22,abs(coefficient)/.75)
+    prior = np.column_stack([live,old])
+    p = prior.copy()
+    length = 23
+    origin = (np.rint(live[:,:2]).astype(int)-11).clip(0,64-length)
+    dy,dx = np.mgrid[:length,:length].reshape(2,-1)
+    x,y = dx+origin[:,:1],dy+origin[:,1:2]
+    studies = np.arange(len(p))[:,None]//4
+    signal = images[studies,y,x].astype(float)
+    base = np.cos(np.pi*(np.arange(length)[:,None]+.5)*np.arange(4)/length)
+    U = np.linalg.qr(np.stack([base[dx,i]*base[dy,j]
+                              for i in range(4) for j in range(4-i)],1))[0]
+
+    def residual(z):
+        return z-(z@U)@U.T
+
+    scales = np.ones_like(p)*[1.06,1.06,.125,.125,.135,.19,.45,.45,.065,.065,.085,.16]
+    cols = [2,3,5,8,9,11]
+    scales[:,cols] *= abs(prior[:,cols])
+    scales[:,5] = scales[:,5].clip(.012)
+    scales[:,11] = scales[:,11].clip(.004)
+    prob = np.full(len(p),.65)
+    for it in range(7):
+        if it in (0,3,6):
+            # Conditional residuals after accounting for all competing rows.
+            maps = render(p[:,:6])*prob.reshape(-1,4,1,1) + render(p[:,6:])
+            others = (maps.sum(1,keepdims=True)-maps).reshape(-1,64,64)
+            data = residual(signal-others[np.arange(len(p))[:,None],y,x])
+        curr,J = template(p[:,:6],x,y,True)
+        past,K = template(p[:,6:],x,y,True)
+        J = residual(np.concatenate([J,K],axis=1))
+        curr,past = residual(curr),residual(past)
+        e = data-curr-past
+        sig = (1.48*np.median(abs(e),axis=1)).clip(.009,.035)
+        wt = 1/np.sqrt(1+(e/(2*sig[:,None]))**2)
+        # Shrink the reference to its archive prediction. Initially permit
+        # broad amplitude deviations to cover both hypotheses for the live row.
+        damping = (2.*sig[:,None]/scales)**2
+        damping[:,5] *= .015 if it < 5 else .025
+        damping[:,11] *= .012 if it < 5 else .035
+        H = (J*wt[:,None])@J.transpose(0,2,1) + np.eye(12)*damping[:,None]
+        b = np.einsum('nki,ni->nk',J,e*wt) - damping*(p-prior)
+        delta = np.linalg.solve(H,b[...,None])[...,0]
+        limit = scales*1.35
+        limit[:,5] *= 4
+        p += .91*np.clip(delta,-limit,limit)
+        live_amp = p[:,5].copy()
+        old_amp = p[:,11].copy()
+        p = prior+np.clip(p-prior,-3.5*scales,3.5*scales)
+        p[:,11] = np.sign(old[:,5])*np.clip(old_amp*np.sign(old[:,5]),0,.3)
+        p[:,5] = live_amp.clip(.001,.38)
+        p[:,[2,3,8,9]] = p[:,[2,3,8,9]].clip(.56,8)
+        amp = p[:,5]/live[:,5]
+        z = ((p-prior)/scales)[:,:5]
+        # Current support depends on compatibility with the expected
+        # displacement and the significance of the fitted amplitude.
+        deviation = np.sum(z*z,axis=1)
+        prob = expit(10*(amp-.49)-.21*deviation)
+    # Apply amplitude shrinkage conditional on presence, preserving
+    # uncertainty in the support weights of low signal observations.
+    peak = p[:,5]
+    var = (2*sig)**2 / np.sum(J[:,5]**2*wt,axis=1).clip(.1)
+    prior_var = (.21*live[:,5])**2
+    p[:,5] = live[:,5] + (peak-live[:,5])*prior_var/(prior_var+var)
+    # Partial pooling of gain estimates across well localized opacities.
+    for group in np.unique(groups):
+        ix = gain==group
+        use = (prob>.76)&(amp<1.65)&ix
+        if use.sum()>8:
+            gain[ix] *= (1+.6*(np.median(amp[use])-1)).clip(.91,1.09)
+    p[:,5] /= gain
+    return p[:,:6].reshape(current.shape),prob.reshape(current.shape[:2])
+
+
 def propose(cal_images,cal_reports,images,reports):
     prior = predict(reports,calibrate(cal_images,cal_reports))
-    current,ghost,gain = register(images,prior)
-    clean_image = (images-ghost*render(prior).sum(1))/gain
-    return encode(*infer(clean_image,current))
+    current,ghost,gain,stroke = separate(images,prior)
+    # Match the zeroth, first and second moments of each moving component.
+    f = current.reshape(-1,6)
+    c,s = np.cos(f[:,4]),np.sin(f[:,4])
+    rot = np.stack([c,-s,s,c],1).reshape(-1,2,2)
+    axes = rot*f[:,None,2:4]
+    cov = axes@axes.transpose(0,2,1)+stroke[:,:,None]*stroke[:,None,:]
+    var,vec = np.linalg.eigh(cov)
+    broadened = f.copy()
+    broadened[:,2:4] = np.sqrt(var[:,::-1])
+    broadened[:,4] = np.arctan2(vec[:,1,1],vec[:,0,1])
+    ratio = f[:,2:4].prod(1)/broadened[:,2:4].prod(1)
+    broadened[:,5] *= ratio
+    fit,prob = recover(images,broadened.reshape(current.shape),prior,ghost,gain,stroke)
+    # Conserve signal and shrink uncertain deconvolved shapes toward calibration.
+    fit = fit.reshape(-1,6)
+    f[:,:2] = fit[:,:2]
+    f[:,2:4] *= (fit[:,2:4]/broadened[:,2:4])**.4
+    f[:,5] = fit[:,5]*fit[:,2:4].prod(1)/f[:,2:4].prod(1)
+    return encode(f.reshape(current.shape),prob)
+
 PY

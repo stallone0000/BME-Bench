@@ -27,3 +27,10 @@ An early greedy fit produced pooled repair error 0.419. Conditional replacement 
 * `decoupled_or_static` uses the supported single-stream path, robust low-rank fitting and residual reweighting. `standalone_bypass` uses a standalone multi-output ridge predictor trained on paired measurements with median fill and clipping. Both retain exact calibration and the original observation mask.
 * `nop` runs the untouched starter. A byte comparison precedes launch.
 
+## Limit calibration and trial accounting
+
+The hybrid solver was frozen at SHA-256 `1e5bb0e03c80f3a25e582b10d110d62bf9b22df88967cade1445708b2d19e5d9` before the final stress draws. The earlier sparse-only solver that passed the provisional limits remains the strong control with SHA-256 `139023e544761dd73d803c7e883eade8a744b27d72220941dbaa978da1067e86`. It does better than the reference on Focal. Its false preservation of extraction errors strongly penalizes Repair. The less aggressive sparse-only method also misses the pooled Survival and Withdrawal ceilings.
+
+The first new validation draw after freezing the hybrid passed, with only 12.75% referral Focal headroom. I changed that regime ceiling from 0.151 to 0.156. A second draw passed with 14.05% contamination Survival headroom. I changed that ceiling from 0.0155 to 0.0158. These changes leave each pooled gate strictly tighter than the mean of the regime ceilings. Both draws were retained as additional development evidence. The subsequent validation seeds were drawn after setting the final limits. The screening runs and commands in `pilots/` and the development log files are separate from the official matrix.
+
+The initial winner replay completed all 32 centers plus the repeat in 514.232 s and failed every numerical gate. The raw vectors in `logs/preliminary.json` also fail all final limits, as checked by `check_replay.py`. One subsequent pre-final run reached the 560 s guard under contention. I stopped two superseded pre-final replays during calibration to release shared CPU. The final matrix uses a separate Docker run.

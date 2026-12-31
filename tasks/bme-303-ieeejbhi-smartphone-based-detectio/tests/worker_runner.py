@@ -14,6 +14,8 @@ import sys
 import traceback
 import numpy as np
 
+# Isolate worker sys.path from /tests
+sys.path = [p for p in sys.path if os.path.abspath(p) != os.path.dirname(os.path.abspath(__file__))]
 sys.path.insert(0, "/workspace")
 
 

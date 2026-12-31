@@ -1,14 +1,16 @@
 #!/bin/bash
-cat >> vn_g.py <<'PY'
+set -eu
+cat >>vn_g.py <<'PY'
 
 def register(case):
-    return np.zeros_like(case["level"], dtype=np.int64)
+    level = case["level"]
+    group = np.where(level < 3, -1, np.where(level==3, np.arange(len(level)), case["parent"]))
+    r = np.log(case["radius"])
+    js = 4 + np.arange(32) + np.arange(-3,4)[:,None]
+    loss = np.var(r[:,0,4:36][:,None] - r[:,1,js],axis=2)
+    out = np.zeros(len(r),dtype=int)
+    for g in np.unique(group):
+        out[group==g] = loss[group==g].sum(0).argmin()-3
+    return out
 PY
-cat >> scores.py <<'PY'
-
-from scipy.ndimage import median_filter, gaussian_filter1d
-def recover(case, shifts):
-    dark = 1 - (case['hu'][:,0]-45)/case['blood'][:,0,None]
-    est = gaussian_filter1d(median_filter(np.nan_to_num(dark), (1,3)), .7, axis=1)
-    return np.where(est > .14, np.clip(est, 0, 1), 0.)
-PY
+cat /controls/field.inc >>scores.py

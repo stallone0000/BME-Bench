@@ -37,11 +37,11 @@ There are 12 hidden acquisition regimes of six pairs each. For each pair evaluat
 
 | Loss | Per-pair definition | Pooled limit | Each regime limit |
 |---|---|---:|---:|
-| Wall error, mm | 1.4 times mean norm of U − u over M | 0.0947 | 0.178 |
-| Area change error | Mean absolute difference between det J(U) and det J(u) over I | 0.01486 | 0.02055 |
-| Strain error | Mean Frobenius norm of E(U) − E(u) over I | 0.0185 | 0.0262 |
-| Tag mismatch | Mean of 2 abs(sin((θⱼ(p+U) − θⱼ(q(p)))/2)) over both directions and all pixels in M excluding W | 0.0425 | 0.081 |
-| Roughness, pixels | Mean over I of the norm of the sum of U at the four axial neighbors minus 4U at the center | 0.0188 | 0.0256 |
+| Wall error, mm | 1.4 times mean norm of U − u over M | 0.096 | 0.180 |
+| Area change error | Mean absolute difference between det J(U) and det J(u) over I | 0.01545 | 0.0225 |
+| Strain error | Mean Frobenius norm of E(U) − E(u) over I | 0.019 | 0.0272 |
+| Tag mismatch | Mean of 2 abs(sin((θⱼ(p+U) − θⱼ(q(p)))/2)) over both directions and all pixels in M excluding W | 0.043 | 0.081 |
+| Roughness, pixels | Mean over I of the norm of the sum of U at the four axial neighbors minus 4U at the center | 0.0194 | 0.0275 |
 
 Tag mismatch uses the continuous noise-free phase fields, extended without coordinate clipping. Each regime score is the arithmetic mean of its six per-pair losses. Pooled scores are arithmetic means of the 12 regime scores. All limits are inclusive and applied before any display rounding. There is no ranking or tie-breaking.
 

@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+dest=results/r2/$2
+mkdir -p "$dest"
+./run bash -ec '
+if [[ "$1" == oracle ]]; then bash /solution/solve.sh; else bash /controls/"$1"/solve.sh; fi
+python3 smoke.py
+start=$SECONDS
+if [[ -z "${3:-}" ]]; then bash /tests/test.sh; else
+  mkdir -p /logs/verifier
+  python3 /devtools/validate.py "$3" --tmpdir "$(mktemp -d)"
+fi
+echo "$((SECONDS-start))" >/results/"$2"/wall.txt
+cp /logs/verifier/* /results/"$2"/
+cat /logs/verifier/reward.txt' bash "$@" | tee "$dest/stdout"
+test -s "$dest/results.json"

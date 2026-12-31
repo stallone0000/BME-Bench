@@ -11,7 +11,7 @@ logs enter the image. The externally assigned task directory name is outside
 the image. The solution and private tests are excluded from this manifest.
 
 ```text
-8a55f5437cc0017bcffaf66589cfca5ba4a1f81464522d8354d3b179ae926c8f  environment/CONTRACT.md
+9038a252b683d975f27b8ecff957b84d322db296cfa2957c1fce841c76dcc738  environment/CONTRACT.md
 f64228cb5fa9793ca1dd2949e360b5a297f8a4b9318b5f1067b20d1ce76e39dd  environment/Dockerfile
 b444dee17017b92ce5fd394c84d1f8dec1fb57649bf2bb45ddb7ac9e0a368c69  environment/panel/__init__.py
 3cc8158f473328984f076b65898e3e0522f38dd4a562fc703fae8c7526767a95  environment/panel/loss.py

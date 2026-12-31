@@ -1,49 +1,70 @@
     def estimate(self, source, observed, recovered, phone, wave):
-        from scipy.ndimage import gaussian_filter1d, uniform_filter, maximum_filter
-        # Characterize bin-to-bin changes in bandwidth and effective degrees
-        # of freedom. Normalize to the geometry of stationary acoustic noise.
-        offset, scatter = calibration()
+        from scipy.ndimage import gaussian_filter1d, maximum_filter, uniform_filter
+
         z = recovered.astype(float)
-        mu, sd = z.mean(0), z.std(0,ddof=1)
-        # Estimate log respiratory drive in the high-SNR lower bands.
-        drive = np.median((z-mu)[:,3:15],axis=1)
-        drive = gaussian_filter1d(drive,3)
-        drive -= drive.mean()
-        # Residual lines and impulsive transients are both positive outliers
-        # relative to the local continuum but differ in time support.
-        y = z[:,:46]-offset-drive[:,None]
-        level = np.median(y,axis=0)-.19
-        for _ in range(3):
-            r = y-level
-            tone = uniform_filter(r,(7,2)) > 1.85
-            click = uniform_filter(r,(2,10)) > 1.75
-            bad = maximum_filter(tone,(5,3)) | maximum_filter(click,(3,7))
-            good = ~bad
-            # In quiet breaths the upper bands see a raised floor.
-            # Favor frames with measurable respiratory energy there.
-            boost = np.clip((np.arange(46)-23)/20,0,1)
-            weight = good*(1+.65*boost*np.tanh(drive[:,None]))
-            loc = (weight*y).sum(0)/np.maximum(weight.sum(0),1)
-            level = np.where(good.mean(0)>.35,loc,level)
-        correction = np.clip((np.arange(46)-24)/20,0,1)**2
-        est = level+offset-.27*correction
-        # Share envelope variance across bands. Account for the variance
-        # of the log bank itself, which varies sharply at this FFT size.
-        env_var = np.median((sd[:14]**2-scatter[:14]**2)[2:])
-        spread = np.sqrt(scatter**2+max(.1,env_var))
-        blend = np.clip((np.arange(46)-10)/6,0,1)
-        mu[:46] += blend*(est-mu[:46])
-        sd[:46] += .88*blend*(spread-sd[:46])
-        return mu, np.maximum(.001,sd)
+        mu = z.mean(0)
+        sigma = np.sqrt(z.var(0, ddof=1) + self.eps)
+        # Model the passband as a smooth continuum plus a shared time
+        # envelope. Use physical frequencies to separate cardiac motion.
+        hz = 700 * np.expm1(np.linspace(np.log1p(20 / 700), np.log1p(8000 / 700), 130)[1:-1])
+        band = (hz >= 110) & (hz <= 1050)
+        drive_band = (hz[band] >= 150) & (hz[band] <= 700)
+        offset, scatter, skew = noise_bank()
+        data = z[:, band] - offset[band]
+        noise = scatter[band]
+        level = np.median(data, 0) - skew[band]
+        valid = np.ones_like(data, bool)
+        for _ in range(4):
+            diff = data - level - skew[band]
+            usable = valid[:, drive_band]
+            frames = usable.any(1)
+            values = np.where(usable, diff[:, drive_band], np.nan)
+            drive = np.zeros(len(z))
+            if frames.any():
+                drive = np.interp(
+                    np.arange(len(z)), np.flatnonzero(frames), np.nanmedian(values[frames], axis=1)
+                )
+            drive = gaussian_filter1d(drive, 3)
+            drive -= drive.mean()
+            baseline = continuum(level, valid.mean(0))
+            flat = data - drive[:, None]
+            residual = (flat - baseline) / noise
+            ridge = uniform_filter(residual, (9, 2)) > 1.15
+            burst = uniform_filter(residual, (2, 8)) > 1.35
+            valid = ~(maximum_filter(ridge, (5, 3)) | maximum_filter(burst, (3, 5)))
+            count = valid.sum(0)
+            level = ((valid * flat).sum(0) + baseline) / (count + 1)
+        # Integrate over the unobserved innovations instead of filling
+        # masked frames with a constant, which would erase modulation.
+        center = level + drive[:, None]
+        complete = np.where(valid, data, center)
+        missing = (~valid).mean(0)
+        mu[band] = complete.mean(0) + offset[band]
+        sigma[band] = np.sqrt(complete.var(0, ddof=1) + missing * noise**2 + self.eps)
+        return mu, sigma
 
 
 from functools import lru_cache
 
 
+def continuum(level, weights):
+    D = np.diff(np.eye(len(level)), n=2, axis=0)
+    w = weights
+    for _ in range(3):
+        fit = np.linalg.solve(np.diag(w + 1e-8) + 16 * D.T @ D, w * level)
+        w = weights / (1 + (np.maximum(level - fit, 0) / 0.3) ** 2)
+    return fit
+
+
 @lru_cache(None)
-def calibration():
+def noise_bank():
+    # Calibrate log-power geometry (including skew) with stationary
+    # white excitation through the actual analysis front end.
     from util.utils import features
+
     rng = np.random.default_rng(789)
-    y = np.concatenate([features(.02*rng.standard_normal(12000))[:298,:46]
-                        for _ in range(24)]).astype(float)
-    return y.mean(0),y.std(0)
+    bank = np.vstack([features(0.02 * rng.standard_normal(12000))[:298] for _ in range(32)]).astype(
+        float
+    )
+    avg = bank.mean(0)
+    return avg, bank.std(0), np.median(bank, 0) - avg

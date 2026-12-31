@@ -3,7 +3,7 @@
 SHA-256 over every regular file in the environment plus instruction.md and task.toml, relative to the task root. Reviewed the public text and scanned the complete task tree. Zero paper, publication, researcher, repository URL, personal account, host, shared-path or mirror disclosures detected. The standard license and its generic foundation URLs are retained. No archives, symlinks, private fixtures or solution files are in the image context.
 
 ```text
-11917735586e6f7fc01da497ffa7b5cd2938b9ab0658a30a3a0e49336b139f4a  environment/CONTRACT.md
+4b7b86938fdad4e8eda5babcb2fbd36031705cfeeb211678096de8e4222c87e4  environment/CONTRACT.md
 347b3c9f30e58b8467ccee9e297c5836a7bea12a9f73a9b85b795daa2b8f3642  environment/Dockerfile
 c7bb50c3f45b1196ee096f090bcc0d240a4cc7a4915eeb30118f10f111fda79d  environment/LICENSE
 d464c34982e86cdddec8e77efbb37693938c8a6cca3cfefdbfab907472957b19  environment/NOTICE

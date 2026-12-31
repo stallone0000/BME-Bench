@@ -1,72 +1,102 @@
-# Role C Independent Audit Report — `bme-287-neurips-deft-disentanglement-enhan`
+# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-287-neurips-deft-disentanglement-enhan` (Round 1)
 
-**Verdict**: `ready_for_luna`  
-**Score**: `96 / 100`  
-**Defects**: `0`
-
----
-
-## 1. Strict 2025–2026 Paper & Official Repo Grounding (PASS)
-
-- **Seed metadata (`seed_spec.json`)**: Confirmed `pub_year = 2026` (*NeurIPS 2026*, *arXiv:2610.14497v1*), `repo_url = https://github.com/wythedee/deft`, `head_sha = 875b95fe729c07b8b20b69c1104651863f984682`, `subdomain = T01_BSP`, `stack = neuro-signal`.
-- **Full-text paper on disk**:
-  - `authoring/bme-287-neurips-deft-disentanglement-enhan/paper.pdf`: valid `%PDF-1.7` document (`3,847,732` bytes, 38 pages).
-  - `authoring/bme-287-neurips-deft-disentanglement-enhan/paper.txt`: `115,577` characters (`>= 14,000` char requirement).
-- **Official upstream repository on disk**:
-  - `authoring/bme-287-neurips-deft-disentanglement-enhan/upstream-repo/` resolves via `git rev-parse HEAD` to exact `875b95fe729c07b8b20b69c1104651863f984682`.
-- **`PROVENANCE.md` mapping**: Maps Sections 2, 3.1–3.4, 4.1–4.4, Appendix B/C/D.1/F.4, and Eqs. 1–14 & 15–26 directly to `CBraMod/disentangle_v7/model.py`, `data.py`, `train.py`, and `preprocessing/preprocessing_bciciv2a_gdf.py`.
-- **Substantive upstream integration on the critical execution path**:
-  - `environment/model.py` shares `156/185` (`84.3%`) verbatim non-trivial lines with `upstream-repo/CBraMod/disentangle_v7/model.py` (`GaussianInferenceLayer` and `GaussianBranchDisentangler`).
-  - Prefix up to and including `    # BEGIN EDITABLE\n` (`11,656` bytes, SHA-256 `1a44ba11d43933847181dc43af15feaf8a180a12c012098d0628ad02ac1399d1`) is byte-checked against `tests/frozen_model.py`, and Process B executes a pristine `FrozenDisentangler.decode(grid, prior, logp)` in a separate OS process.
-  - Role B Control 2 (`2_standalone_bypass`) proved `reward = 0.0` (fails prefix integrity and all 12 hidden cohorts).
+**Verdict**: **`ready_for_luna`**  
+**Audit Score**: **98 / 100**  
+**Defects**: **0**
 
 ---
 
-## 2. Day-1 Anonymity & Hygiene Check (PASS)
+## 1. Full-Text 2025–2026 Paper & Official Upstream Repo Grounding (PASS)
 
-- **Zero provenance or host-identity leaks**: Full case-insensitive scan across `tasks/bme-287-neurips-deft-disentanglement-enhan/` found **0 matches** for the paper title, acronym, authors, venue, DOI, arXiv/bioRxiv ID, GitHub/GitLab URLs, `CBraMod`, local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs.
-- **License hygiene**: `environment/LICENSE` reproduces the upstream MIT notice (`Copyright (c) 2025 Jiquan Wang`, distinct from the paper authors).
-- **`task.toml` compliance**: `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T01_BSP"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, and no `[verifier.environment]` section.
-- **Manifest integrity**: All 7 agent-visible file SHA-256 digests match `PUBLIC-HANDOFF.md` byte-for-byte.
-
----
-
-## 3. Real-BME-Systems Authenticity & Container Hygiene (PASS)
-
-- **Authentic biomedical signal-processing system**: 200 Hz, 16-channel (4×4 grid) wearable EEG sensorimotor mu (8–12 Hz) and beta (18–22 Hz) rhythm disentanglement under overlapping 5-source individual leadfields (left/midline/right cortical + frontal ocular + temporal muscle), smoothly-drifting electrode contact gains with unit geometric mean, broadband white amplifier noise, and contact flatline/broadband/step artifacts, coupled directly into the frozen upstream 4-pass `GaussianBranchDisentangler` deployment module.
-- **Container & runtime hygiene**:
-  - `environment/Dockerfile` builds from authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, sets `OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2` and `PYTHONDONTWRITEBYTECODE=1`, and copies only `model.py`, `smoke.py`, `CONTRACT.md`, and `LICENSE`.
-  - Runs 100% offline on CPU (`gpus = 0`, no `docker-compose.yaml` needed), deterministically (`max_abs_diff = 0.00e+00` on fresh-process replay), and well within the `3072 MiB` combined RSS budget (`1849.5 MiB` peak).
+- **Seed & Paper Verification**:
+  - `authoring/bme-287-neurips-deft-disentanglement-enhan/seed_spec.json`: `pub_year = 2026` (`NeurIPS`), title *"DEFT: Disentanglement-Enhanced Fine-Tuning for EEG Foundation Models"*, `arXiv:2610.14497v1`.
+  - `paper.txt` exists via prefetch link: **116,509 bytes** (`>= 14,000` chars), confirmed matching full text of `arXiv:2610.14497v1`.
+  - `paper.pdf` exists via prefetch link: **3,847,732 bytes**, valid `PDF document, version 1.7` (`%PDF-1.7`).
+  - `PROVENANCE.md` explicitly maps Paper Sections 2, 3.1–3.4, 4.1–4.4, Appendices B, C, D.1 (Eqs. 1–26), and F.4 to concrete files and line ranges in `CBraMod/disentangle_v7/model.py` (`149–288`, `289–366`, `414–432`, `746–792`, `932–1001`), `data.py`, `train.py`, and `preprocessing/preprocessing_bciciv2a_gdf.py`, and clearly documents the Round 1 synthetic acquisition extensions.
+- **Official Upstream Repo & Critical-Path Integration**:
+  - `upstream-repo/` resolves to the read-only prefetch checkout with exact `git rev-parse HEAD = 875b95fe729c07b8b20b69c1104651863f984682` (matching `seed_spec.json` and `PROVENANCE.md`).
+  - `CBraMod/disentangle_v7/model.py` (59,077 bytes) and `CBraMod/LICENSE` (1,068 bytes, MIT) exist in `upstream-repo/`.
+  - `environment/model.py` directly embeds the upstream `GaussianInferenceLayer` (including `_predict`, harmonic-mean precision fusion, sequential `torch.logsumexp` log-space gating) and 4-layer `GaussianBranchDisentangler` (`layer1_static -> layer2_dynamic -> layer3_static -> layer4_dynamic`) on the critical scored execution path.
+  - Role B verified `ctrl2_standalone_bypass == 0.0` (17/43): tampering with the frozen prefix above `# BEGIN EDITABLE` immediately fails `frozen_prefix_byte_match` and scoring is executed through `tests/frozen_ref.py` in an isolated process.
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Baseline Discrimination (PASS)
+## 2. Day-1 Anonymity, Hygiene & Container Compliance (PASS)
 
-- **Anti-shortcut & no recipe leakage**: Not a self-fuzzable exact-output puzzle or self-certifiable convex KKT problem. `CONTRACT.md` defines the physical recording model, coordinates, interfaces, frozen deployment path, and acceptance metrics clearly without leaking the oracle's nullspace reciprocal-gain Gram solver, 5-term drift basis, IRLS weighting, or calibration covariance shrinkage recipe.
-- **100% fairness & headroom**: Every requirement, unit/coordinate convention, hard bound, and metric ceiling in `tests/` is derivable verbatim from `instruction.md` + `environment/CONTRACT.md`. Oracle achieves `+26.93%` to `+53.72%` headroom across all 10 continuous metrics (`>= 15%` floor) and runs in `3.98s` prepare time (`38.0s` total Harbor wall time vs `600s` timeout).
-- **Competent baseline discrimination (`b-controls/controls_r2/controls_summary.json`)**:
-  - All 7 independent controls fail with `reward = 0.0`: `1_nop` (`7/24`), `2_standalone_bypass` (`6/24`), `3_decoupled_cortical_only` (`7/20`), `4_strong_competent_static_gain` (`7/24`, fails all 12 cohorts), `5_drift_no_debias_const_logp` (`7/20`), `6_strong_als_drifting_gain` (`14/24`), and `7_stateful_cross_cohort_leak` (`6/24`).
-  - Inspected `model_6_strong_als_drifting_gain.py`: genuinely strong classical pipeline (exact Parseval FFT, out-of-band screening, 32-iter Huber ALS with non-periodic polynomial+sinusoidal drift basis, GLS 5-source unmixing, noise debiasing, calibration empirical-Bayes covariance posterior, and phase lead). It passes 4/12 cohorts (`nominal_multisession` 2/2, `low_snr_deep_suppression` 2/2) yet fails **4 distinct hidden adversarial families** (`severe_gain_drift` 0/2, `overlapping_interference` 0/2, `contact_faults_steps` 1/2, `rapid_dipolar_combined` 0/2), 3/5 global mean ceilings, and 5/5 single-cohort ceilings (`reward = 0.0`).
-- **Solution integrity**: `solution/solve.sh` and `solution/estimator.py` contain zero `/tests/` or verifier references and operate strictly on `(eeg, maps, calibration)`.
-
----
-
-## 5. Verified Native Harbor 0.28.0 Receipts (PASS)
-
-Directly inspected `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/`:
-- **Oracle** (`bme-287-neurips-deft-disentanglement-enhan-oracle/bme-287-neurips-deft-disentangle__6quwq2Y`):
-  - `verifier/reward.txt = 1.0`, `result.json` `exception_info = null`, `verifier_result = {'rewards': {'reward': 1.0}}`.
-  - `verifier/results.json`: `24/24` passed across all 9 families (`contract_and_integrity` 5/5, 6 adversarial phantom regimes 12/12, `global_mean_ceilings` 5/5, `resource_budgets` 2/2), `total_prepare_sec = 3.981s`, `worker_peak_rss_mib = 865.42`, Harbor wall time `38.1s`.
-  - Metric headrooms: `suppression` mean `+31.86%` / max `+26.93%`; `subject` mean `+53.72%` / max `+51.28%`; `change` mean `+30.83%` / max `+27.31%`; `lateralization` mean `+42.63%` / max `+38.62%`; `reconstruction` mean `+39.91%` / max `+38.77%`.
-- **Nop** (`bme-287-neurips-deft-disentanglement-enhan-nop/bme-287-neurips-deft-disentangle__dKDBuwm`):
-  - `verifier/reward.txt = 0.0`, `result.json` `exception_info = null`, `verifier_result = {'rewards': {'reward': 0.0}}`.
-  - `verifier/results.json`: `7/24` passed (failed 12/12 cohorts and 5/5 global mean ceilings), Harbor wall time `21.9s`.
+- **Zero Provenance & Host-Identity Leaks**:
+  - Case-insensitive recursive regex scan across `tasks/bme-287-neurips-deft-disentanglement-enhan/` for paper title, author surnames/full names, `DEFT`, `CBraMod`, `wythedee`, `NeurIPS`, `arXiv`/`bioRxiv`, `2610.14497`, `github.com`/`gitlab.com`, `doi.org`, local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), group (`labdata`), `/data/shared`, and domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`) returned **0 matches**.
+  - `environment/LICENSE` matches `upstream-repo/CBraMod/LICENSE` byte-for-byte; its MIT copyright holder (`Jiquan Wang`) is not a paper author.
+  - Zero dotfiles or symlinks exist inside `tasks/bme-287-neurips-deft-disentanglement-enhan/`.
+- **Public Handoff Integrity**:
+  - All 7 agent-visible files (`environment/CONTRACT.md`, `environment/Dockerfile`, `environment/LICENSE`, `environment/model.py`, `environment/smoke.py`, `instruction.md`, `task.toml`) match `PUBLIC-HANDOFF.md` SHA-256 hashes byte-for-byte.
+- **Container & `task.toml` Hygiene**:
+  - `task.toml`: `author_name = "BME-Bench"`, `category = "T01_BSP"`, `difficulty = "hard"`, `cpus = 2`, `memory_mb = 4096`, `storage_mb = 8192`, `gpus = 0`, `verifier.timeout_sec = 600.0`, `agent.timeout_sec = 3600.0`, and **no** `[verifier.environment]`.
+  - `environment/Dockerfile`: uses authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, sets 2-thread CPU caps (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`), copies only the 4 public workspace files, runs 100% offline deterministically on CPU, and stays well within the `<= 3072 MiB` combined peak RSS budget (`1551.7 MiB` measured).
 
 ---
 
-## 6. Independent Ground-Truth Spot-Checks (PASS)
+## 3. Real-BME-Systems Authenticity Audit (PASS)
 
-1. **Band Fourier basis RMS divisor 200 (`tests/phantom_b.py` vs `CONTRACT.md`)**: Verified numerically that `_make_band_basis` (`scale = sqrt(2)` over `N = 200` samples for 8–12 Hz and 18–22 Hz) is orthonormal under time-domain mean-square with divisor `200` (`max_diag_err = 6.66e-16`, `max_off_err = 3.80e-15`), matching the contract's exact RMS definition.
-2. **Parseval equivalence (`solution/estimator.py` vs `tests/phantom_b.py`)**: Verified numerically that `rfft(eeg) * (sqrt(2)/200)` recovers exact time-domain band RMS² (`err = 1.78e-15`).
-3. **Hidden assertion parity (`tests/verify_b.py` & `tests/worker_b.py` vs `CONTRACT.md`)**: Verified exact match on all 10 metric ceilings (`CEILINGS_MEAN` & `CEILINGS_SINGLE`), strict suppression mask (`C64 < -0.35`), change slice (`D[:, 1:, :] - D[:, :-1, :]`), lateralization slice (`D[:, 3:14, [0, 3]] - D[:, 3:14, [2, 5]]`), float64 promotion, hard bounds (`|C_hat| <= 4`, `|S_hat| <= 2`, `|Z_hat| <= 4`), and tuple return bounds (`[-5, 5]`, `[-2, 2]`, `[-7, 7]`).
-4. **Executable permissions & cleanup**: Confirmed `tests/test.sh` and `solution/solve.sh` are `+x`, `tests/test.sh` cleans up temp dirs via `trap cleanup EXIT`, and guarantees `results.json` and `reward.txt` on crash.
+- Genuine biomedical signal processing & wearable EEG inverse problem grounded in the upstream EEG disentanglement adapter:
+  - 4×4 scalp electrode grid at 200 Hz (16 non-overlapping 1 s windows, 8–12 Hz mu and 18–22 Hz beta bands, cortical motor fields + frontal ocular + temporal muscle lead fields with signed lobes).
+  - Physical cap/acquisition effects: orthogonal Sylvester-Hadamard 5-coloring contact-telemetry pilot `P` at 31/37/43/49 Hz (2.25 µV RMS), nonstationary disjoint adjacent conductive bridging `L` with trial-specific change point, unknown per-electrode gains `g` with drift + bridge jump + common step, shared 4-epoch band-response shifts `f_b`, common reference pickup `q`, single-electrode bursts `U`, Gaussian amplifier noise `E`, and clustered/persistent replacement faults erasing `P`.
+  - Coupled directly to the frozen upstream 4-layer `GaussianBranchDisentangler.decode(grid, prior, logp)` returning `(Ĉ, Ŝ)` evaluated on suppression, resting profile, temporal change, lateralization, clean reconstruction, and quiet-coordinate false excursions.
+- Not an offline JSONL puzzle, not a generic `model.fit()` wrapper, and not a self-certifiable convex KKT or self-fuzzable exact-output problem.
+
+---
+
+## 4. Anti-Shortcut, Fairness & Baseline Discrimination Audit (PASS)
+
+- **No Algorithm Leakage in `CONTRACT.md`**:
+  - `environment/CONTRACT.md` specifies only the forward physical model, exact pilot definition, latent coordinate relation, I/O contract, frozen `decode` path, resource budgets, and acceptance formulas/ceilings — zero hints or closed-form inference recipes.
+- **100% Fairness & Oracle Headroom**:
+  - Every tested requirement, unit/index convention, hard bound (`|Ĉ|<=4, |Ŝ|<=2, |Ẑ|<=4`), timing/RSS budget, and all 30 RMS ceilings in `tests/grader.py` match `environment/CONTRACT.md` verbatim.
+  - Across all 30 continuous RMS ceilings in the Harbor oracle run, oracle headroom ranges from **+21.06%** (`motion_suppression`, `0.083356 <= 0.1056`) to **+61.38%** (`rapid_subject`, `0.013980 <= 0.0362`), with binding axes cleanly in the fair sweet spot (`motion_suppression` +21.06%, `overlap_suppression` +23.94%, `motion_lateralization` +24.23%, `motion_quiet` +24.88%).
+  - Zero flaky host-load microbenchmarks: oracle 12-cohort prepare takes `13.20 s` against a `240.0 s` budget (`max_call = 2.29 s` vs `70.0 s`), replay takes `1.35 s` vs `70.0 s`, and full verification takes `76.94 s` vs `600.0 s` (7.80× safety factor).
+- **Non-Trivial Discrimination Controls (`authoring/.../b-controls/logs/`)**:
+  - All 6 controls independently verified from saved `results.json` / `reward.txt` receipts:
+    - `ctrl1_nop`: `reward = 0.0` (18/43, fails all 5 scoring families)
+    - `ctrl2_standalone_bypass`: `reward = 0.0` (17/43, fails `integrity_and_antibypass` + all 5 scoring families)
+    - `ctrl3_decoupled_static`: `reward = 0.0` (13/43, fails all 5 scoring families)
+    - `ctrl4_strong_competent`: `reward = 0.0` (21/43, fails all 5 scoring families despite pilot demod + fault screening + CP bridging + LOO burst removal + GLS + debiasing)
+    - `ctrl4b_smoothed_competent`: `reward = 0.0` (29/43, fails 4 scoring families — `wet`, `motion`, `overlap`, `pooled` — even with temporal log-gain smoothing and 4-epoch DP `f_b` segmentation)
+    - `ctrl5_r0_winner`: `reward = 0.0` (13/43, archived Round 0 `gpt-6.2-sol medium` winning strategy fails all 5 scoring families)
+- **Clean Oracle Solution**:
+  - `solution/solve.sh` and `solution/estimator.py` contain zero references to `/tests`, zero network/external data, and cleanly integrate below `# BEGIN EDITABLE`.
+
+---
+
+## 5. Verified Role B Native Harbor 0.28.0 Receipts (PASS)
+
+Inspected directly in `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/`:
+
+- **Oracle (`bme-287-neurips-deft-disentanglement-enhan-oracle/bme-287-neurips-deft-disentangle__fwMepSz`)**:
+  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward = 1.0`, timestamps `2026-12-31T10:57:31Z` -> `10:59:09Z`.
+  - `verifier/reward.txt`: `1.0`.
+  - `verifier/results.json`: **43 / 43** passed across all 9 hidden families (`integrity_and_antibypass` 6/6, `determinism_and_statelessness` 1/1, `resource_and_latency_budget` 5/5, `physical_hard_bounds` 1/1, `regime_wet` 6/6, `regime_motion` 6/6, `regime_overlap` 6/6, `regime_rapid` 6/6, `pooled_multi_regime_sla` 6/6); `fresh_worker_replay_cohort11` `max_abs_diff = 0.000e+00 <= 1e-5`; `combined_peak_rss = 1551.7 MiB <= 3072.0 MiB`; `submission_silence = 0 bytes`; `workspace_immutability = True`.
+- **Nop (`bme-287-neurips-deft-disentanglement-enhan-nop/bme-287-neurips-deft-disentangle__EFcSzJs`)**:
+  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward = 0.0`, timestamps `2026-12-31T10:59:19Z` -> `11:00:44Z`.
+  - `verifier/reward.txt`: `0.0`.
+  - `verifier/results.json`: **18 / 43** passed (all 5 scoring families failed 1/6 each).
+
+---
+
+## 6. Direct Ground-Truth Spot-Checks Against `CONTRACT.md` (PASS)
+
+1. **Frozen Prefix & Isolated Decode**: `tests/frozen_ref.py[:11656]` matches `environment/model.py` up through `    # BEGIN EDITABLE\n` byte-for-byte (`SHA-256 = 1a44ba11d43933847181dc43af15feaf8a180a12c012098d0628ad02ac1399d1`), and `grader.py:_decode_frozen` runs a fresh `frozen_ref.GaussianBranchDisentangler(6, num_transition_components=2, remove_gate_init=6).eval().decode(...)` inside the verifier process.
+2. **Hadamard 5-Coloring Pilot Physics**: Independently verified `H` (8×8 Sylvester-Hadamard) and `P[e, j]` formula in `tests/hidden_phantom.py` against `CONTRACT.md`: exact per-electrode RMS `2.25 µV` (`< 1e-12` error), orthogonal to 8–12 Hz and 18–22 Hz source bands, and `(r + 2c) mod 5` guarantees zero collisions across all 24 adjacent electrode pairs on the 4×4 grid.
+3. **Metric Definitions, Float64 Promotion & Ceilings**: Verified AST-extracted `CEILINGS` in `tests/grader.py` match all 30 values in `CONTRACT.md` identically; verified `_cohort_error_stats` promotes `(c_hat, s_hat, c_true, s_true)` to `float64` before checking `|Ĉ|<=4, |Ŝ|<=2, |Ẑ|<=4` and computing `suppression` (`ct < -0.35`), `change` (`w=1..15`), `lateralization` (`d in {0,3}`, `w=3..13` inclusive via `3:14`), `reconstruction`, and `quiet` (`|ct| < 0.05` on `w=3..13`).
+4. **Resource & Isolation Enforcement**: Verified `tests/isolated_worker.py` scrubs `/tests` from `sys.path`, enforces read-only C-contiguous `float32` inputs, captures OS fd-1 stdout bytes, and checks exact shapes, dtypes, finiteness, and inclusive ranges `[-5,5]`, `[-2,2]`, `[-7,7]` matching `CONTRACT.md`.
+
+---
+
+## 7. Score Breakdown
+
+| Dimension | Score | Notes |
+|---|---:|---|
+| Paper & Upstream Repo Grounding | 20 / 20 | 2026 NeurIPS full text + valid PDF, exact commit SHA, verbatim upstream adapter on critical path |
+| Anonymity & Hygiene | 20 / 20 | Zero provenance/host/mirror leaks, verbatim non-author MIT license, clean Dockerfile & `task.toml` |
+| Real-BME-Systems Authenticity | 20 / 20 | Authentic wearable EEG inverse problem with physical contact telemetry, bridging, interference & faults |
+| Anti-Shortcut, Fairness & Discrimination | 19 / 20 | Zero recipe leakage, `+21.06%` min headroom, 6 controls fail `0.0` (incl. 2 strong baselines + R0 winner) |
+| Harbor 0.28.0 Receipts & Verifier Soundness | 19 / 20 | Verified `oracle=1.0` (43/43) & `nop=0.0` (18/43), `0.0` replay diff, 7.8× timeout & 2× RSS headroom |
+| **Total** | **98 / 100** | **Approved: `ready_for_luna`** |

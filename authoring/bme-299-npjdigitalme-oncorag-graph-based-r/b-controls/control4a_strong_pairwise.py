@@ -104,7 +104,7 @@ class GraphReranker:
                 np.add.at(Pm[s], perms[:, s], pr)
             return Pm
 
-        eps = 0.025
+        eps = 0.015
         q1_0 = np.clip(0.5 * purity[0, :, None] * 0.85 * (1 - eps) + (1 - 0.5 * purity[0, :, None] * 0.85) * eps, 1e-4, 1 - 1e-4)
         ll1_0 = alt[0] * np.log(q1_0) + ref[0] * np.log(1 - q1_0) + math.log(0.45)
         ll0_0 = alt[0] * math.log(eps) + ref[0] * math.log(1 - eps) + math.log(0.55)
@@ -126,7 +126,7 @@ class GraphReranker:
                 delta = float(np.nanmedian(d_rep) - np.nanmedian(reg_day))
                 diff = d_rep[None, :] - reg_day[:, None]
                 resid = np.where(np.isnan(diff), 0.0, diff - delta)
-                W_date = np.where(np.isnan(diff), 0.0, np.logaddexp(math.log(0.92) - 0.5 * (resid / 4.0) ** 2 - math.log(4.0 * math.sqrt(2 * math.pi)), math.log(0.08 / 80.0)))
+                W_date = np.where(np.isnan(diff), 0.0, np.logaddexp(math.log(0.92) - 0.5 * (resid / 14.0) ** 2 - math.log(14.0 * math.sqrt(2 * math.pi)), math.log(0.08 / 200.0)))
             else:
                 W_date = np.zeros((K, K))
 

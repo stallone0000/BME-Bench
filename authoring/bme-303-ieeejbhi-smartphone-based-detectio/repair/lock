@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+a=$(dirname "$PWD")
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+python3 limits.py
+python3 "$a/handoff.py"
+cp "$a/all.sha256" frozen.sha256
+if ! test -e locked/seeds; then
+    python3 -c 'import secrets;print(secrets.randbits(32),secrets.randbits(32),sep="\n")' > locked/seeds
+fi
+head -1 locked/seeds > stress.seed
+tail -1 locked/seeds > second.seed
+./freeze
+mkdir -p held2
+cp "$t"/tests/* held2/
+sed -i "s/^MASTER_SEED = .*/MASTER_SEED = $(cat second.seed)/" held2/synth_suite.py
+if ! test -e locked/confirmation; then python3 -c "import secrets; print(secrets.randbits(32))" > locked/confirmation; fi
+mkdir -p confirm
+cp "$t"/tests/* confirm/
+sed -i "s/^MASTER_SEED = .*/MASTER_SEED = $(cat locked/confirmation)/" confirm/synth_suite.py
+cat locked/seeds
+python3 audit.py

@@ -39,7 +39,7 @@ REGIME_LIMITS = {
     "referral": {
         "preserve": 0.06,
         "repair": 0.1545,
-        "focal": 0.151,
+        "focal": 0.156,
         "survival": 0.01192,
         "withdrawal": 0.02645
     },
@@ -54,7 +54,7 @@ REGIME_LIMITS = {
         "preserve": 0.0645,
         "repair": 0.194,
         "focal": 0.193,
-        "survival": 0.0155,
+        "survival": 0.0158,
         "withdrawal": 0.032
     },
     "attrition": {

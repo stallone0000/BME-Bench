@@ -1,0 +1,32 @@
+# Stage 0 evidence for bme-322-npjdigitalme-clinicrealm-re-evalua
+
+## Sources
+
+Yinghao Zhu, Junyi Gao, Zixiang Wang, Weibin Liao, Xiaochen Zheng, Lifang Liang, Miguel O. Bernabeu, Yasha Wang, Lequan Yu, Chengwei Pan, Ewen M. Harrison and Liantao Ma. “ClinicRealm: Re-evaluating large language models with conventional machine learning for non-generative clinical prediction tasks.” *npj Digital Medicine* 9(1), article 319 (2026). [DOI 10.1038/s41746-026-02539-z](https://doi.org/10.1038/s41746-026-02539-z). Bibliographic details from the seed and the repository's citation block.
+
+The linked [paper](https://arxiv.org/pdf/2407.18525.pdf) is arXiv:2407.18525v3, dated 4 October 2025. All sections and line numbers below refer to this 60-page version and its local paper.txt extraction. The publication year above refers to the journal article.
+
+Official repository [yhzhu99/ehr-llm-benchmark](https://github.com/yhzhu99/ehr-llm-benchmark). Verified HEAD `eae2a34933982033155442339d74532b53917936` matches the seed. All paths below are relative to the read-only upstream-repo link.
+
+## Paper to implementation
+
+The study defines a comparative prediction protocol. No numbered physiological equations, physical simulator or intervention algorithm are specified. The relevant operators and unnumbered equations are mapped below.
+
+| Paper location | Operation and implementation evidence |
+| --- | --- |
+| §2.1 and Appendix A, lines 198–225 and 3954–3993 | Daily structured records, 17 MIMIC-IV variables, final seven days plus a summary of earlier values. Conventional inputs use carry-forward and standardization, prompts preserve missingness. See `my_datasets/mimic-iv/preprocess_mimic.py` and `my_datasets/utils/preprocess.py` functions forward_fill_pipeline, export_missing_mask, filter_outlier and normalize_dataframe. MIMIC scripts consume preprocessed Parquet. Raw extraction, time-window construction and note leakage removal cannot be inferred from the split scripts alone. |
+| §2.2, Table 1 and Table S2 | In-stay death is retrospective from full structured records or discharge notes and prospective from the first 24 hours of admission notes. Readmission includes death within 30 days after discharge. `my_datasets/mimic-iii/preprocess_mimic3_note.py` consumes InHospitalOutcome and `my_datasets/mimic-iv/preprocess_mimic.py` consumes Outcome and Readmission. Neither expected MIMIC Parquet file is included. |
+| §2.2, lines 311–315 and §2.5.1 | TJH remaining stay at each visit in days. `my_datasets/tjh/preprocess_tjh.py` lines 31–43 compute max(0, discharge date − record date) in whole days. The supplied training path differs from the per-visit definition. `src/structured_ehr/train_dl.py` calls `src/structured_ehr/utils/sequence_handler.py` unpad_y, which selects the last valid visit for 2-D sequences. `src/structured_ehr/query_llm.py` process_result similarly uses y[-1]. |
+| §§2.3, 2.5.1, 3.2 and Appendix A | Ten-example and full-data conventional comparators. `src/structured_ehr/train_dl.py` builds ML and DL pipelines. `src/structured_ehr/models/adacare.py` combines dilated causal convolution, channel recalibration and recurrent encoding. Other learned comparators include `aicare.py`, `concare.py` and `grasp.py` in the same directory. `src/structured_ehr/utils/loss.py` uses binary cross entropy or squared error. |
+| §§2.3, 2.5.1, Tables S3–S11 and Appendix A, lines 4033–4086 | Feature lists, units, reference ranges and optional examples in `src/structured_ehr/prompts/` and `src/structured_ehr/query_llm.py` format_input and prepare_prompt. This script and `src/unstructured_note/llm_generation_setting/query_llm.py` call chat.completions.create. `src/unstructured_note/freeze_setting/get_embeddings.py` and both finetune_*_models/finetune_models.py scripts load pretrained models. |
+| §§2.4, 3.3, Tables S17–S18 | `src/multimodal/query_llm.py` prompts on both inputs. `src/multimodal/extract_embeddings.py` loads trained encoders. `src/multimodal/fusion_training.py` lines 140–162 implement projected addition, concatenation, independent self-attention or bidirectional cross-attention before classification. |
+| §2.5.1, lines 395–412 | AUROC and AUPRC for binary tasks, MAE, MSE and RMSE for stay duration. `src/structured_ehr/utils/metrics.py` reverses LOS scaling and scores predictions. `src/structured_ehr/utils/bootstrap.py` resamples with replacement 100 times by default for percentile intervals (2.5%, 97.5%). |
+| §§2.5.2, 3.4, 4.3, Figs. 2–3 | Five clinicians assess accuracy and safety, completeness and utility, checking factual errors, omissions, logic, irrelevant information and confidence. `docs/human-eval.html` and `docs/cases/` demonstrate the review interface. The safety assessment requires human judgment. |
+| §2.5.3 and Appendix D | Failed predictions remain in the paper's test set with 0.5 or training median imputation. `src/error_handle/main.py` counts missing answers. Fallbacks vary in code, including 0.501 in `src/fairness/main.py` and a conversion failure sentinel of −1 in structured process_result. |
+| §4.1, Appendix C lines 4300–4346, Tables S12–S16 | For age, sex and race groups, let p be the positive prediction rate and Δ denote group 0 minus group 1. DI = p₀/p₁, SPD = Δp, AOD = (ΔTPR + ΔFPR)/2, EOD = ΔTPR. `src/fairness/main.py` extract_sensitive_attributes and calculate_fairness_metrics implement the audit with a strict score > 0.5 cutoff. |
+
+## Strong-fit decision
+
+SKIP_NON_FIT. The paper's central zero-shot comparison requires external inference services or local checkpoints. Appendix A specifies hosted OpenAI models and local models including Qwen2.5-7B at 8 bits. Nominal dense 7 billion one-byte weights alone occupy about 6.5 GiB. The checkout includes no such checkpoints. Synthetic records cannot remove those inference dependencies.
+
+The repository does include TJH data, a CPU training option and substantive trainable EHR architectures. Their local objective is supervised outcome classification or stay regression. Restricting the task to that path drops the central LLM comparison and leaves the excluded model-fitting exercise. Fixing visit selection alone would be a deterministic indexing repair. A new physiological dynamics engine driving hidden regimes would supply the missing core method from outside the paper and repository. This decision follows source inspection, with no runtime or memory measurement claimed.

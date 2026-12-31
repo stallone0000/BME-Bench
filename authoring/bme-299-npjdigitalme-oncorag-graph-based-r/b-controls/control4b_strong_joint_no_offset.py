@@ -114,11 +114,11 @@ class GraphReranker:
         for b in range(B):
             diff = day[b + 1][None, :] - reg_day[:, None]
             resid = np.where(np.isnan(diff), 0.0, diff)
-            W_date_raw[b] = np.where(np.isnan(diff), 0.0, np.logaddexp(math.log(0.90) - 0.5 * (resid / 5.0) ** 2 - math.log(5.0 * math.sqrt(2 * math.pi)), math.log(0.10 / 80.0)))
+            W_date_raw[b] = np.where(np.isnan(diff), 0.0, np.logaddexp(math.log(0.90) - 0.5 * (resid / 14.0) ** 2 - math.log(14.0 * math.sqrt(2 * math.pi)), math.log(0.10 / 200.0)))
 
         c_grid = np.array([0.0, 0.85], dtype=float)
         log_c_prior = np.log(np.array([0.55, 0.45], dtype=float))
-        eps = 0.025
+        eps = 0.015
         vaf = 0.5 * purity[:, :, None, None] * c_grid[None, None, None, :]
         q = np.clip(vaf * (1.0 - eps) + (1.0 - vaf) * eps, 1e-4, 1.0 - 1e-4)
         ll_slice = 0.85 * (alt[:, :, :, None] * np.log(q) + ref[:, :, :, None] * np.log(1.0 - q))

@@ -11,8 +11,8 @@ from phantom import subject, REGIMES
 
 SEED = 1003361550
 REPS = 4
-POOL = np.array([0.0665, 0.064, 0.115, 0.091, 0.02555])
-CAP = np.array([0.0796, 0.071, 0.133, 0.107, 0.0278])
+POOL = np.array([0.0665, 0.064, 0.115, 0.091, 0.026])
+CAP = np.array([0.0796, 0.071, 0.133, 0.104, 0.0299])
 
 
 def check_sources():
@@ -81,7 +81,8 @@ def evaluate(p,seed):
     worst = np.max([metrics(x) for x in groups],axis=0)
     print('trajectory',digest.hexdigest(),flush=True)
     print('pooled',result,'worst',worst,flush=True)
-    return bool((result<=POOL).all() and (worst<=CAP).all())
+    steady = sum(metrics(x)[4] <= .02785 for x in groups)
+    return bool((result<=POOL).all() and (worst<=CAP).all() and steady >= 11)
 
 
 def metrics(total):

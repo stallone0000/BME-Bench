@@ -1,0 +1,89 @@
+BASE_SEED = 914731
+CASES_PER_REGIME = 896
+AXES = ("D", "U", "S", "V", "I", "B")
+
+
+@dataclass(frozen=True)
+class RegimeSpec:
+    name: str
+    pool0_range: tuple[float, float]
+    pool1_range: tuple[float, float]
+    psf0_range: tuple[float, float]
+    psf1_range: tuple[float, float]
+    p_clot: float
+    p_tandem: float
+    p_mix_one: float
+    band_amp: float
+    rad_white_err: float
+    drift_amp: float
+    p_nan: float
+    p_streak: float
+    noise0_range: tuple[float, float] = (11., 16.)
+    noise1_range: tuple[float, float] = (12., 17.)
+    reg_err_std: float = .04
+    rad_cal_max: float = .05
+    rad_smooth_err: float = .043
+    p_mix_both: float = .06
+    mix_peak_range: tuple[float, float] = (.24, .8)
+    streak_sigma_range: tuple[float, float] = (4., 8.)
+    flat_core_prob: float = .5
+    complete_occ_prob: float = .16
+
+
+REGIME_SPECS = {
+    1: RegimeSpec("paired_shadows", (275,350), (210,275), (.72,1.13), (.8,1.26),
+                  .28,.38,.26,145.,.044,.04,.024,.008),
+    2: RegimeSpec("weak_bolus_flow", (170,235), (148,205), (.85,1.25), (1.,1.45),
+                  .32,.45,.43,87.,.048,.073,.042,.011),
+    3: RegimeSpec("fragmented_asymmetric", (245,320), (190,250), (.68,.98), (1.4,1.8),
+                  .42,.76,.30,110.,.055,.052,.055,.012),
+    4: RegimeSpec("motion_dropout", (220,300), (175,255), (1.15,1.65), (1.2,1.8),
+                  .36,.52,.33,120.,.061,.06,.085,.02),
+}
+
+
+def band_artifact(rng, e, spacing, strength):
+    # Parallel beam-hardening bands in scanner coordinates. The position
+    # metadata stays in acquisition space even when the lumen moves.
+    origin = rng.uniform(-7, 7, (e, 1, 1))
+    direction = rng.uniform(.50, .98, (e, 1, 1)) * rng.choice([-1., 1.], (e, 1, 1))
+    origin = origin + rng.normal(0, .75, (e, 2, 1))
+    ray = origin + spacing[:, None, None]*direction*(np.arange(40)-19.5)
+    center = rng.uniform(-5, 5)
+    other = center - np.sign(center)*rng.uniform(6, 10)
+    gain = np.clip(rng.normal(1, .085, (e, 2, 1)), .75, 1.25)
+    artifact = np.zeros_like(ray)
+    for p in range(2):
+        for c, scale in [(center, 1.), (other, rng.uniform(.25,.95))]:
+            x = (ray[:,p] - c - rng.normal(0,.85))/rng.uniform(1.,2.05)
+            dark = np.exp(-.5*x*x)
+            lobe = np.exp(-.5*((x-rng.choice([-1,1])*2.25)/1.25)**2)
+            artifact[:,p] += strength*scale*rng.uniform(.62,1.12)*(rng.uniform(.08,.45)*lobe-dark)
+    return ray, gain*artifact
+
+
+def clot_fields(rng, spec, level, block_id, force_complete):
+    # Embolic showers cluster by territory. Two deposits may have
+    # different lengths and obstruction grades, with a patent gap.
+    f = np.zeros((len(level),32))
+    burden = rng.uniform(.55,1.45,6)
+    for i, lv in enumerate(level):
+        if rng.random() > spec.p_clot * burden[block_id[i]] * (.75 if lv < 3 else 1):
+            continue
+        paired = rng.random() < spec.p_tandem
+        if paired:
+            left = rng.integers(11,19)
+            right = left + rng.integers(1,5)
+            intervals = [(0,left),(right,32)]
+        else:
+            intervals = [(0,32)]
+        for a,b in intervals:
+            length = int(rng.integers(2, min(b-a-1, 11 if paired else 16)))
+            peak = 1. if force_complete else _sample_clot_peak(rng, spec.complete_occ_prob)
+            shape = _sample_trapezoid_profile(rng, length, peak, spec.flat_core_prob)
+            shape = shape[shape>0]
+            start = rng.integers(a,b-len(shape)+1)
+            f[i,start:start+len(shape)] = shape
+    return f
+
+

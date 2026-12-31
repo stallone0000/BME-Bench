@@ -1,0 +1,3 @@
+A speech neuroprosthesis has a frozen acoustic decoder calibrated for four virtual cortical traces. Its replacement EEG cap has subject-specific spatial mixing, contact faults and latency drift. A change in fit alters both the scalp projection and the timing of the response. Restore the conditioning path so that continuous voiced speech retains its spectral shape and articulation under these disturbances.
+
+Implement the two missing methods in the existing model and transport modules in /workspace. Use the recording and calibration arrays available at inference. The supplied acoustic model and renderer are fixed. Read CONTRACT.md for the interface, signal conventions, limits and grading criteria. Run python3 smoke.py to check the interface. Work offline on CPU.

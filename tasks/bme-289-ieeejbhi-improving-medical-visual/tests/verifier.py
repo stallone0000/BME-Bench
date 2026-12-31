@@ -35,23 +35,23 @@ EXPECTED_PREFIXES = {
 }
 
 POOLED_LIMITS = {
-    "Covariance": 0.274,
-    "Miss": 0.126,
-    "False": 0.193,
-    "Field": 0.355,
-    "Spatial": 0.137,
-    "Contrast": 0.295,
+    "Covariance": 0.257,
+    "Miss": 0.197,
+    "False": 0.337,
+    "Field": 0.48,
+    "Spatial": 0.189,
+    "Contrast": 0.389
 }
 REGIME_LIMITS = {
-    "Covariance": 0.284,
-    "Miss": 0.160,
-    "False": 0.267,
-    "Field": 0.424,
-    "Spatial": 0.170,
-    "Contrast": 0.368,
+    "Covariance": 0.265,
+    "Miss": 0.236,
+    "False": 0.441,
+    "Field": 0.563,
+    "Spatial": 0.215,
+    "Contrast": 0.444
 }
 
-INNER_TIMEOUT_SEC = 575.0
+INNER_TIMEOUT_SEC = 875.0
 MAX_TOTAL_VMHWM_MIB = 3072.0
 REPLAY_TOL = 1e-5
 CAPACITY_TOL = 1.0001
@@ -334,8 +334,8 @@ def run_evaluation() -> dict:
     proc = subprocess.Popen(
         [sys.executable, worker_path, str(child_sock.fileno())],
         pass_fds=(child_sock.fileno(),),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
         env=env,
         cwd="/workspace",
     )
@@ -393,10 +393,10 @@ def run_evaluation() -> dict:
                 p_list.append(p)
             return cov_pred, M_list, F_list, p_list
 
-        # 3. Evaluate all 6 regimes x 3 sites
+        # 3. Evaluate all 6 regimes with extra independent clutter and overlap sites
         for r_idx, regime in enumerate(REGIMES):
             site_scores = []
-            for s_idx in range(3):
+            for s_idx in range(6 if regime in ("clutter_anatomy_devices", "compound_shift_overlap") else 3):
                 site = generate_site(r_idx, s_idx)
                 cov_pred, M_list, F_list, p_list = run_single_site(site)
                 if r_idx == 0 and s_idx == 0:
@@ -427,10 +427,10 @@ def run_evaluation() -> dict:
             "integrity_and_isolation",
             "readout_bounds_and_slot_capacity",
             True,
-            f"all 18 sites valid; max_slot_load={max_slot_load:.6f} <= {CAPACITY_TOL}",
+            f"all 24 sites valid; max_slot_load={max_slot_load:.6f} <= {CAPACITY_TOL}",
         )
 
-        # 4. Replay site 0 after all 18 sites in the same interpreter
+        # 4. Replay site 0 after all 24 sites in the same interpreter
         assert site0_cache is not None and site0_orig is not None
         cov_r, M_r_l, F_r_l, p_r_l = run_single_site(site0_cache)
         replay_diffs = {

@@ -9,7 +9,9 @@ Edit both modules below the literal `# EXTEND BELOW` line, retaining that line a
 * `vn_g.register(case)` returns one signed integer array of shape (E,). Each entry is a delayed-pass offset in **stations**, inclusive range −3 to +3.
 * `scores.recover(case, shifts)` returns a real floating-point array of shape (E,32) in **reference** order. The pipeline has already shifted and cropped this second input. The supplied shifts are your first output converted to int64. Every occupancy must be finite and in [0,1], including at missing measurements. Exact zeros and ones affect the indices.
 
-Return NumPy arrays. The pipeline uses float64 for scoring. Use the supplied measurements only, treat inputs as read-only, and make each answer deterministic and independent of invocation order. Do not change the driver, patch fixed functions, access test files or inspect other processes. No external services or downloads. Python 3, NumPy, SciPy, NetworkX and CPU PyTorch are available. Budget 2 CPUs, 3 GiB total working memory and 600 s for the whole verification including generation and scoring. The public smoke case only checks connectivity and shapes.
+Return NumPy arrays. The pipeline uses float64 for scoring. Inputs are read-only. Use only the measurements and graph for this case. Make each answer deterministic and independent of invocation order. Do not change the driver, patch fixed functions or constants, access test files or inspect other processes. No external services or downloads. Python 3, NumPy, SciPy, NetworkX and CPU PyTorch are available.
+
+The budget is 2 CPUs, 3 GiB peak worker RSS (3,145,728 KiB), 540 s wall time for the Python worker including imports, generation and scoring, and 600 s for the entire verification. The public smoke case is a miniature wiring example outside the scored tree-size range.
 
 ## Data at the extension points
 
@@ -22,19 +24,27 @@ The dictionaries have the following keys. Indexing is zero-based. Each edge is o
 | spacing | E | station thickness in mm, constant within each row, 0.6–1.2 |
 | radius | E × 2 × W | lumen radius in mm. Pass 0 is the reference geometry for volumetry. Pass 1 is a noisy boundary estimate |
 | hu | E × 2 × W | area-mean attenuation in HU. Only these measurements can be missing, represented by NaN |
+| ray | E × 2 × W | signed scanner coordinate in mm normal to a family of reconstruction bands, at each stored station |
 | blood | E × 2 | estimated unobstructed enhancement in HU **above** a 45 HU clot floor, undisturbed by transient mixing. Positive |
 | psf | 2 | axial Gaussian blur standard deviation in stations, one per pass |
 | noise | 2 | additive white noise standard deviation in HU for each pass, excluding outliers |
 
 All measurements are float64. The pass axis is always reference first, delayed second. In evaluated trees E is 23–33. The trunk has two branches that together supply five lobar arteries, each with 1–6 segmental children. Each root-to-leaf path spans all four levels in order.
 
-For registration W=40. Reference target j=0,…,31 is at index 4+j, centered at (j+0.5) × spacing mm from the vessel origin. The matching delayed index is 4+j+d, **positive d means a later array index**. Motion is rigid in station coordinates within each of six blocks. All level 1 and 2 vessels form one block. Each lobar vessel and all its descendants form another. All returned offsets in each block must be identical, even if measurements are incomplete. The four guard stations on each side are local continuations, never samples from a neighboring row. The full delayed acquisition samples its own blurred signal at index k−d for stored index k, with out-of-range indices clamped to 0 or 39. No periodic extension. For recovery W=32, with both `radius` and `hu` indexed at the submitted alignment. Other keys do not change.
+For registration W=40. Reference target j=0,…,31 is at index 4+j, centered at (j+0.5) × spacing mm from the vessel origin. The matching delayed index is 4+j+d, **positive d means a later array index**. Motion is rigid in station coordinates within each of six blocks. All level 1 and 2 vessels form one block. Each lobar vessel and all its descendants form another. All returned offsets in each block must be identical, even if measurements are incomplete. The four guard stations on each side are local continuations, never samples from a neighboring row. The delayed acquisition samples its own anatomical signal after axial blur at index k−d for stored index k, with out-of-range indices clamped to 0 or 39. No periodic extension. For recovery W=32, with `radius`, `hu` and `ray` indexed at the submitted alignment. Other keys do not change.
 
 ## Observation envelope
 
-The benchmark uses compact synthetic casts in a tapered lumen. A row can be clear or contain a single contiguous defect with roughly linear shoulders and possibly a flat core. Positive support lies inside the 32 stations, typically spans 3–15 samples and can be as short as two. Peaks range from approximately 0.14 up to complete occlusion. There is no inter-vessel blur. Lumen radii have small correlated fluctuations. Delayed radii have a multiplicative calibration change of up to 5% and both smooth and white boundary errors, together typically several percent of vessel caliber.
+These engineering phantoms model two overlapping coordinate systems. Anatomy moves between acquisitions. A reconstruction artifact is shared across the tree in scanner space and can resemble a persistent filling defect. A different contrast disturbance can affect one vessel in either or both passes. Realizations, nuisance parameters, group membership and sampling frequencies are withheld.
 
-Without artifacts, attenuation above 45 HU scales with patent area fraction and local blood enhancement. The blood estimate can have regional errors and longitudinal drift of several percent. Transient contrast mixing can suppress enhancement over a contiguous interval by up to about 80%. Its shape can resemble a clot, its location is pass specific and occasional overlap is possible. Contrast loss acts on the patent fraction. The resulting attenuation is blurred along the full 40-station row before the delayed shift. The discrete Gaussian is normalized, truncated at nearest integer to four standard deviations (half rounds up), with nearest-end continuation. Blur spans about 0.68–1.8 stations in standard deviation. Then independent additive Gaussian noise, occasional larger signed streaks and sporadic missing stations affect the stored samples. Noise is not clipped. There is no phase wrap, extrapolation requirement, causal restriction or implied tie-breaking between equally plausible estimates. Submit one field and one motion vector. Hidden conditions change bolus strength, motion, boundary quality, tissue involvement, lesion shape, mixing, drift, resolution and missingness. Parameter combinations and case identities are withheld.
+* Each vessel is clear or contains one or two compact casts. Each has roughly linear, possibly unequal shoulders, sometimes a flat core and a peak from 0.14 through 1. Its positive support spans 2–16 stations within the target. In pairs there is at least one patent station between deposits. Burden can cluster within motion blocks. Guard stations contain no clot. There is no inter-vessel blur.
+* Reference geometry is tapered with small correlated fluctuations. The delayed wall estimate has a multiplicative calibration change up to 5%, smooth relative distortion of roughly 4% and independent relative noise of roughly 4–7%. Smooth distortion moves with the vessel. Independent readout noise follows sampling even at clamped ends. Radii are positive.
+* At anatomical station k the pre-blur mean in HU is `45 + B(k) × (1 − M(k)) × (1 − F(k))`. F is true occupancy, shared by both passes. In each pass, unobstructed enhancement B is the supplied blood estimate times a positive local factor. That factor includes a block and edge offset (combined within ±9%) and smooth, approximately linear or quadratic longitudinal drift of several percent. The fixed fusion computes blood for row i as `transit[i] + max(0, pool + sum over all transit rows)` componentwise. M is transient dilution between 0 and 0.8, zero or a compact interval per pass, potentially crossing a crop boundary or overlapping clot. Its shape and location may differ across passes.
+* Each pass blurs its own full 40-station anatomical signal. The axial kernel at integer lag t is proportional to `exp(−t²/(2 × psf²))` for `abs(t) ≤ floor(4 × psf + 0.5)`, zero elsewhere, normalized to unit sum. Use nearest-end continuation. PSF standard deviations span 0.68–1.80 stations. Apply the respiratory displacement to this blurred signal as specified above.
+* Stored HU include an **additive** term `g × A(ray)` after resampling. A is a smooth scanner profile in HU common to all edges of that pass. It contains two dark, approximately Gaussian bands with widths around 1–2 mm in standard deviation, depths of tens to about 165 HU each, and weaker bright side lobes. The two acquisitions have related band locations with millimeter-scale shifts and changing amplitudes. Gain g is constant per vessel and pass, in [0.75, 1.25]. Ray coordinates vary approximately linearly along each row in either direction. They describe scanner sampling, with no correspondence constraint between passes. There is no extra shift or blur on this additive term.
+* Independent Gaussian noise (standard deviation given by noise, about 11–17 HU), occasional signed streaks of 4–8 noise standard deviations and sporadic NaNs affect the stored measurements. HU are unbounded. One pass of a vessel may have very little usable data. No HU coverage minimum applies to the aligned crop.
+
+Hidden conditions vary the balance of paired shadows, low bolus and mixing, fragmentation with asymmetric resolution, and motion uncertainty with dropout. There is no prescribed reconstruction model, tie-breaking convention for ambiguous estimates or separate prediction of nuisance fields.
 
 ## Scoring
 
@@ -52,11 +62,19 @@ Let F be the hidden field, H the returned field, e = H − F and Δ denote submi
 | D | Mean absolute offset error over E edges in stations |
 | U | Mean of max(−e, 0) over all E × 32 cells, missed occupancy |
 | S | Mean H over exactly those cells with F = 0, spill into patent cross sections. This set is always nonempty |
-| V | Absolute ΔV in mL |
-| I | (absolute ΔQ + (absolute ΔC + absolute ΔP + absolute ΔG)/3)/2 |
+| V | (absolute ΔV + sum over edges of absolute ΔV_edge)/2 in mL, where V_edge is the contribution of that edge to V |
+| I | (absolute ΔQ + (absolute ΔC + absolute ΔP + absolute ΔG)/3)/4 + (mean over edges of absolute change in edge grade)/2 |
 | B | Mean absolute first difference of e along each vessel, after adjoining one zero at both ends. Average over E × 33 differences in fraction per station |
 
-Each of 12 regimes has 448 trees. Average cases equally within each regime, then average regime means equally for the pooled row. All six pooled ceilings and all six ceilings in **each** regime must hold. Comparisons use unrounded values with equality passing. Invalid output, broken block rigidity, modified fixed code, unchanged stubs, runtime failure or any missed ceiling gives 0.0. Otherwise reward is 1.0.
+Regime 1 has 1,792 trees. Regimes 2, 3 and 4 have 896 each. Average cases equally within each regime, then average regime means equally for the pooled row. All six pooled ceilings and all six ceilings in **each** regime must hold. Comparisons use unrounded values with equality passing.
+
+Additional mandatory checks include the following.
+
+* Both extension suffixes must be nonempty and syntactically valid, and each must differ from its starter after Python AST normalization. Fixed driver and module prefixes including the marker must remain byte-identical. Fixed functions, bindings and grade thresholds must remain intact at import and after evaluation. Supplied indices must agree with the path and grade definitions above within absolute error 1e−12.
+* Repeated calls in reverse order must reproduce offsets exactly and fields within absolute error 1e−12. Permuting vessel rows and remapping parent indices must permute outputs correspondingly. Offsets must match exactly and fields within `1e−5 + 1e−5 × abs(original)` elementwise. Inputs must remain unchanged.
+* Validity checks include minimum and maximum tree, spacing and PSF sizes, all-patent trees, complete occlusions and severe one-vessel dropout. Across scored cases at least one offset must be nonzero and at least one occupancy positive. Every output must satisfy the type, range, shape, block rigidity and volume constraints.
+
+Reward is 1.0 only if every check and ceiling passes within budget. Any failure, including a runtime error, gives 0.0.
 
 ### Acceptance limits
 
@@ -64,16 +82,8 @@ Regime numbers identify test groups only and are never supplied as input.
 
 | Group | D | U | S | V | I | B |
 |---|---|---|---|---|---|---|
-| 1 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.023 | 0.00334 |
-| 2 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.031 | 0.00577 |
-| 3 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.028 | 0.00455 |
-| 4 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.025 | 0.00412 |
-| 5 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.031 | 0.00742 |
-| 6 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.028 | 0.0038 |
-| 7 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.0318 | 0.00726 |
-| 8 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.028 | 0.00526 |
-| 9 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.029 | 0.00581 |
-| 10 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.0345 | 0.0076 |
-| 11 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.027 | 0.00471 |
-| 12 | 0.284 | 0.00553 | 0.000706 | 0.18 | 0.035 | 0.00572 |
-| Pooled | 0.112 | 0.00354 | 0.000462 | 0.0945 | 0.0254 | 0.00539 |
+| 1 | 0.143 | 0.00524 | 0.000610 | 0.0850 | 0.0252 | 0.00772 |
+| 2 | 0.187 | 0.00981 | 0.000797 | 0.178 | 0.0415 | 0.01135 |
+| 3 | 0.161 | 0.0134 | 0.00101 | 0.240 | 0.0446 | 0.0171 |
+| 4 | 0.252 | 0.01175 | 0.001035 | 0.211 | 0.0478 | 0.0146 |
+| Pooled | 0.184 | 0.00980 | 0.000850 | 0.176 | 0.0391 | 0.0124 |

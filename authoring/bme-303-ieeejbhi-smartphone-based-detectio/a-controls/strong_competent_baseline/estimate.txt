@@ -1,13 +1,31 @@
     def estimate(self, source, observed, recovered, phone, wave):
-        from scipy.ndimage import median_filter, gaussian_filter1d
+        from scipy.ndimage import median_filter, uniform_filter, maximum_filter
+
         z = recovered.astype(float)
-        # exclude narrow persistent peaks and brief broad spectral bursts
-        shape = median_filter(np.median(z,axis=0),7)
-        level = np.median((z-shape)[:,3:23],axis=1)
-        delta = z-shape-level[:,None]
-        clean = np.where(delta>3.2,shape+level[:,None],z)
-        mu = clean.mean(0)
-        sd = clean.std(0,ddof=1)
-        mu = .65*mu + .35*gaussian_filter1d(mu,1)
-        sd = gaussian_filter1d(sd,1.2)
-        return mu,np.maximum(.001,sd)
+        # Estimate midband respiratory changes from the spatial median.
+        # Remove the log-bank geometry before detecting harmonics.
+        ref = calibration()
+        a = z[:, 6:46] - ref[None, 6:46]
+        template = median_filter(np.median(a, axis=0), size=7)
+        env = median_filter(np.median(a - template, axis=1), size=7)
+        resid = a - env[:, None]
+        for _ in range(2):
+            excess = resid - template
+            lines = uniform_filter(excess, (8, 2)) > 1.55
+            clicks = uniform_filter(excess, (2, 7)) > 1.65
+            keep = ~maximum_filter(lines | clicks, (3, 3))
+            # Estimate the residual baseline only on unmasked frames.
+            template = ((resid * keep).sum(0) + template) / (keep.sum(0) + 1)
+        z[:, 6:46] = np.where(keep, a, template + env[:, None]) + ref[None, 6:46]
+        return z.mean(0), np.sqrt(z.var(0, ddof=1) + self.eps)
+
+
+from functools import lru_cache
+
+
+@lru_cache(None)
+def calibration():
+    from util.utils import features
+
+    rng = np.random.default_rng(359)
+    return np.vstack([features(0.02 * rng.normal(size=12000)) for _ in range(12)]).mean(0)

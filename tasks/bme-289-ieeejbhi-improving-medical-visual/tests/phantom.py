@@ -127,6 +127,11 @@ class SiteGeometry:
             if self._check_well_behaved():
                 break
 
+        # Centroid bias of an anisotropic insert with respect to its
+        # mechanical mount. Its quadrupole rotates with the insert axis.
+        phi = rng.uniform(0, 2*math.pi, 2)
+        self.bias = np.stack((np.cos(phi), np.sin(phi)), 1) * rng.uniform(1.35, 1.95, (2,1))
+
         self.ms1 = np.array([
             rng.uniform(-0.09, 0.09),
             rng.uniform(-0.06, 0.06),
@@ -277,6 +282,11 @@ class SiteGeometry:
         )
         amp_cal = np.clip(peak * np.exp(np.clip(rlog, -0.32, 0.32)), 0.036, 0.168)
 
+        bx, by = self.bias[(side > 0).astype(int)].T
+        ecc = (s1-s2)/(s1+s2)
+        u2, v2 = np.cos(2*th), np.sin(2*th)
+        cx += 2*ecc*(bx*u2 + by*v2)
+        cy += 2*ecc*(bx*v2 - by*u2)
         out = np.column_stack([cx, cy, s1_cal, s2_cal, th_cal, amp_cal])
         return out.reshape(shape)
 
@@ -385,7 +395,7 @@ def generate_clutter_batch(
         n_unrep = int(rng.choice([0, 1, 2], p=probs_u))
         for _ in range(n_unrep):
             if anchor_centers is not None and rng.random() < (0.40 if regime == "clutter_anatomy_devices" else 0.25):
-                # Place distractor offset 3.2-6.5 px from a study anchor (challenging distractor without exact overlap)
+                # Sample distractor offset 3.2-6.5 px from a study anchor (challenging distractor without exact overlap)
                 j_ref = int(rng.integers(0, 4))
                 ang_d = rng.uniform(0.0, 2.0 * math.pi)
                 rad_d = rng.uniform(3.2, 6.5)
@@ -404,7 +414,7 @@ def generate_clutter_batch(
     return out
 
 
-def generate_site(regime_idx: int, site_idx: int, master_seed: int = 88421037) -> dict:
+def generate_site(regime_idx: int, site_idx: int, master_seed: int = 63819527) -> dict:
     """Generate one complete independent site: 96 cal, 256 report-only, 4x64 paired."""
     regime = REGIMES[regime_idx]
     ss = np.random.SeedSequence([master_seed, regime_idx, site_idx])
@@ -443,42 +453,36 @@ def generate_site(regime_idx: int, site_idx: int, master_seed: int = 88421037) -
     if regime == "subtractive_cancellation":
         b_signs = [-1, -1, -1, 1]
         b_mag_range = (0.58, 0.90)
-        g_range = (0.70, 1.30)
         shift_range = (4.0, 6.6)
         p_prior = 0.80
         cur_k_probs = [0.42, 0.38, 0.20]
     elif regime == "additive_ghost_retention":
         b_signs = [1, 1, 1, -1]
         b_mag_range = (0.58, 0.90)
-        g_range = (0.72, 1.28)
         shift_range = (4.4, 7.6)
         p_prior = 0.84
         cur_k_probs = [0.50, 0.35, 0.15]
     elif regime == "boundary_large_shift":
         b_signs = [-1, 1, -1, 1]
         b_mag_range = (0.40, 0.85)
-        g_range = (0.70, 1.30)
         shift_range = (6.0, 8.0)
         p_prior = 0.68
         cur_k_probs = [0.42, 0.38, 0.20]
     elif regime == "clutter_anatomy_devices":
         b_signs = [1, -1, 1, -1]
         b_mag_range = (0.38, 0.85)
-        g_range = (0.74, 1.26)
         shift_range = (4.5, 7.5)
         p_prior = 0.70
         cur_k_probs = [0.44, 0.38, 0.18]
     elif regime == "compound_shift_overlap":
         b_signs = [-1, 1, -1, 1]
         b_mag_range = (0.45, 0.88)
-        g_range = (0.70, 1.30)
         shift_range = (4.5, 7.8)
         p_prior = 0.74
         cur_k_probs = [0.44, 0.38, 0.18]
     else:  # oblique_parallax_warp
         b_signs = [1, -1, -1, 1]
         b_mag_range = (0.40, 0.80)
-        g_range = (0.75, 1.25)
         shift_range = (4.5, 7.5)
         p_prior = 0.68
         cur_k_probs = [0.42, 0.38, 0.20]
@@ -493,16 +497,20 @@ def generate_site(regime_idx: int, site_idx: int, master_seed: int = 88421037) -
     base_ang = rng.uniform(0.0, 2.0 * math.pi)
     for pkt_idx in range(4):
         ang = base_ang + pkt_idx * (math.pi / 2.0) + rng.uniform(-0.35, 0.35)
-        rad = rng.uniform(*shift_range)
-        dx_pkt = rad * math.cos(ang)
-        dy_pkt = rad * math.sin(ang)
-
-        if regime == "boundary_large_shift":
-            g = rng.uniform(0.70, 0.82) if pkt_idx % 2 == 0 else rng.uniform(1.18, 1.30)
-        else:
-            g = rng.uniform(*g_range)
-        b = b_signs[pkt_idx] * rng.uniform(*b_mag_range)
-
+        # Interleaved trajectories, anonymized and randomly permuted.
+        mode = (rng.permutation(64) < rng.integers(24,41)).astype(int)
+        direction = np.array([ang, ang+math.pi+rng.uniform(-.58,.58)])
+        rad = rng.uniform(*shift_range, size=2)
+        dx_pkt = (rad*np.cos(direction))[mode,None]
+        dy_pkt = (rad*np.sin(direction))[mode,None]
+        stroke = direction + rng.uniform(.82,2.32,2)
+        half = rng.uniform(2.5,3.75,2)
+        motion = np.column_stack([half*np.cos(stroke), half*np.sin(stroke)])[mode]
+        gains = rng.permutation([rng.uniform(.7,.86),rng.uniform(1.14,1.30)])
+        g = gains[mode,None,None]
+        b = b_signs[pkt_idx] * rng.uniform(*b_mag_range,size=2)[mode,None,None]
+        # Trigger jitter common to all current inserts of one study.
+        drift = rng.normal(0,.82,(64,1,2))
         p_reports = sample_reports(rng, 64, min_sep=min_sep, edge_bias=edge_bias)
         p_cal = geom.transform_reports(p_reports)
 
@@ -519,8 +527,8 @@ def generate_site(regime_idx: int, site_idx: int, master_seed: int = 88421037) -
             cur_mask[i, rng.choice(4, size=n_cur, replace=False)] = True
 
         t_p = p_cal.copy()
-        t_p[..., 0] = soft_saturate_centers(t_p[..., 0] + dx_pkt + rng.normal(0.0, sp_cur, (64, 4)))
-        t_p[..., 1] = soft_saturate_centers(t_p[..., 1] + dy_pkt + rng.normal(0.0, sp_cur, (64, 4)))
+        t_p[..., 0] = soft_saturate_centers(t_p[..., 0] + dx_pkt + drift[...,0] + rng.normal(0.0, sp_cur, (64, 4)))
+        t_p[..., 1] = soft_saturate_centers(t_p[..., 1] + dy_pkt + drift[...,1] + rng.normal(0.0, sp_cur, (64, 4)))
         t_p[..., 2] = np.clip(t_p[..., 2] * np.exp(rng.normal(0.0, sw_cur, (64, 4))), 1.0, 6.8)
         t_p[..., 3] = np.clip(t_p[..., 3] * np.exp(rng.normal(0.0, sw_cur, (64, 4))), 0.6, 4.5)
         t_p[..., 4] += rng.normal(0.0, sa_cur, (64, 4))
@@ -534,13 +542,20 @@ def generate_site(regime_idx: int, site_idx: int, master_seed: int = 88421037) -
             p_T[over] *= (27.5 / masses[over])[:, None, None]
         assert float(p_T.max()) <= 0.32, f"T max exceeded safe ceiling: {p_T.max()}"
 
-        img_T = p_T.sum(axis=1)
+        # Two log frames averaged by the reconstruction.
+        # Scale to the same physical insert strength as the sharp target.
+        t_p[...,5] *= np.minimum(1.,27.5/np.maximum(masses,1e-12)) * cur_mask
+        img_T = np.zeros_like(img_R)
+        for sign in (-1,1):
+            pulse = t_p.copy()
+            pulse[...,:2] += sign*motion[:,None]
+            img_T += .5 * render_gaussians_batch(pulse).sum(axis=1)
         anchor_t = np.stack([
             soft_saturate_centers(p_cal[..., 0] + dx_pkt),
             soft_saturate_centers(p_cal[..., 1] + dy_pkt),
         ], axis=-1)
         clutter = generate_clutter_batch(rng, 64, regime, anchor_centers=anchor_t)
-        p_images = g * img_T + b * img_R + clutter
+        p_images = g * img_T + b * img_R + 1.25 * clutter
 
         packets.append({
             "images": np.ascontiguousarray(p_images, dtype=np.float32),

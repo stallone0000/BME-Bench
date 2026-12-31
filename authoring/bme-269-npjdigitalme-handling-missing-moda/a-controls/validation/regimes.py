@@ -18,15 +18,15 @@ BASE = dict(
     cox_slope_range=(1.01,1.12), zero=.32, gain=.18, focal=.48, drift=.52
 )
 REGIME_SPECS = [
-    dict(BASE, name="referral", seed_base=1358568864577957,
+    dict(BASE, name="referral", seed_base=4030324433598231,
          patient_mix=[.22,.44,.34], patient_mean_shift=.52, patient_scale_shift=1.18,
          patient_v_sev_slope=1.27, drift=.90, focal=.59),
-    dict(BASE, name="normalization", seed_base=594530090451330,
+    dict(BASE, name="normalization", seed_base=1046047035395216,
          zero=.53, gain=.26, tech_strength=(.24,.42), panel_v1_prob=.39),
-    dict(BASE, name="contamination", seed_base=3315862010314271,
+    dict(BASE, name="contamination", seed_base=1601273291652643,
          panel_sparse_rate=.044, panel_burst_prob=.055, patient_sparse_rate=.044,
          patient_burst_prob=.075, burst_size_range=(4,6), focal=.40),
-    dict(BASE, name="attrition", seed_base=2218457346581896,
+    dict(BASE, name="attrition", seed_base=2104992248994254,
          ct_miss_base=-1.05, slide_miss_base=-.65, stream_miss_sev=.66,
          stream_miss_v1=.56, coord_miss_base=-2.26, coord_miss_sev=.38,
          patient_v_intercept=.58, patient_v_sev_slope=1.1),

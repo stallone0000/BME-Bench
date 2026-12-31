@@ -1,61 +1,85 @@
-# Role B Blind Independent Verification Report — `bme-276-ieeetmi-enhancing-brain-source-rec` (Round 1)
+# Role B Independent Blind Verification Report — `bme-276-ieeetmi-enhancing-brain-source-rec` (Round 2)
 
-## 1. Pre-Check & Real-BME-Systems Authenticity Audit
-- **Strict Blind Independence**: Designed and wrote the complete hidden verifier (`tests/test.sh`, `tests/b_grader.py`, `tests/b_worker.py`) exclusively from agent-visible files (`instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/CONTRACT.md`, `environment/EEG_forward_model.py`, `environment/unet.py`, `environment/smoke.py`, `PUBLIC-HANDOFF.md`) and the head geometry fixtures (`tests/head0.npz`, `tests/head1.npz`) before reading `solution/` or any Round 0/1 authoring archives.
-- **Day-1 Anonymity & Zero Provenance Leaks**: Verified all 7 public files match `PUBLIC-HANDOFF.md` SHA-256 digests, contain zero paper titles/authors/venues/DOIs/arXiv/GitHub URLs, zero local usernames/hostnames/internal paths/mirror URLs, and that `tests/head0.npz` and `tests/head1.npz` have fixed `1980-01-01` archive timestamps with zero extra fields while `tests/NOTICE` stays strictly outside `/workspace/`.
-- **Container & Base Image**: `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64`, keeps default `root` user (required by Harbor Codex), requests `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, and enforces `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`.
-- **Real-BME-Systems Authenticity**: Confirmed authentic volumetric EEG source imaging (ESI) extending the real upstream volumetric forward/inverse engine (`EEG_forward_model.py` iterative block-weighted inverse `inverse_filter` + 3D lattice gather/scatter + `unet.py` `SpatialBlock`) across two real rotated 14 mm volumetric head models (`N = 599` and `N = 531`, `M = 50..61` electrodes, dual skull-conductivity lead fields) under switched-acquisition reconnection non-stationarity, pre-amp reference disturbance, post-amp cable pickup, sparse transient contact faults, and unknown conductivity mixing.
-- **Contract Consistency**: All interface constraints, physical units, acquisition noise equations, metric formulas, hard norm bounds (`0.05 <= ||Y||_F <= 4.0 nA·m`), and acceptance ceilings in `CONTRACT.md` are unambiguous and mathematically self-consistent.
+## 1. Blind Independence & Real-BME-Systems Pre-Check
 
----
+- **Strict blind protocol**: Designed, implemented, and froze the entire Round 2 hidden verifier (`tasks/bme-276-ieeetmi-enhancing-brain-source-rec/tests/{test.sh,verify_grader.py,verify_worker.py}`) using **only** agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) plus the retained head fixtures (`tests/head0.npz`, `tests/head1.npz`, `tests/NOTICE`). `tasks/bme-276-ieeetmi-enhancing-brain-source-rec/solution/` was never inspected.
+- **Public SHA-256 verification**: All 7 public files matched `PUBLIC-HANDOFF.md` byte-for-byte.
+- **Day-1 anonymity & provenance audit**: Zero paper titles, authors, venues, DOIs, arXiv/GitHub URLs, usernames, hostnames, internal paths, or mirror URLs found across `instruction.md`, `task.toml`, `environment/**`, and `tests/{head0.npz,head1.npz}`. Both `.npz` head fixtures have fixed `(1980, 1, 1, 0, 0, 0)` timestamps and empty extra fields; `tests/NOTICE` retains both BSD 3-Clause and MIT notices outside `/workspace`.
+- **Docker & environment**: `environment/Dockerfile` uses `bmebench-base-neuro-signal:arm64`, keeps default root user, sets deterministic 2-thread CPU environment variables, and requests `gpus = 0`, `cpus = 2`, `memory_mb = 4096`.
+- **Real-BME-Systems authenticity**: Verified genuine two-stage volumetric EEG source imaging problem built on real 61-channel dual-conductivity head lead fields (`head0.npz`: 599 sites, `head1.npz`: 531 sites, 14 mm rotated lattice), upstream `EEGforward` + iterative block-weighted eLORETA-style `inverse_filter`, 3D volumetric voxel mapping, and `SpatialBlock` refinement under coupled cable reconnection, unknown lead-field mixing $\lambda \in [0, 1]$, intermittent train-coherent neural background bursts sharing the same volume conductor, pre-amp reference fluctuations, post-amp cable pickup, heteroscedastic sensor noise, and sparse multi-channel contact faults.
+- **Contract audit**: `environment/CONTRACT.md` is unambiguous, self-consistent, and mathematically complete across measurement physics, interface rules, hard bounds, determinism, budgets, and acceptance ceilings.
 
-## 2. Independent Hidden Verifier Architecture (`tasks/bme-276-ieeetmi-enhancing-brain-source-rec/tests/`)
-- **Files**: `test.sh` (executable Harbor entrypoint with `trap cleanup EXIT`, 560 s outer grader timeout, fallback JSON/reward guarantee), `b_grader.py` (static prefix/AST checker, independent dynamic session generator with fixed `MASTER_SEED = 2026041701`, subprocess manager, exact float64 metric & resource evaluator), `b_worker.py` (isolated execution subprocess running from a clean staging directory containing only `EEG_forward_model.py` and `unet.py`, targeted audit guard protecting `/tests` and `/logs` without interfering with `/proc`/`/sys`/OpenBLAS/PyTorch, strict zero-stdout enforcement, two-stage anti-bypass runtime tracing, and peak RSS / thread-limit reporting). Preserved `head0.npz`, `head1.npz`, and `NOTICE` untouched.
-- **7 Distinct Hidden Verification Families (34 total mandatory checks)**:
-  1. **`F1_static_and_anti_bypass` (4 cases)**: Byte-for-byte prefix integrity through `# EDIT BELOW\n` against canonical SHA-256 digests; AST verification of non-trivial edits in both `EEGforward.condition` and `SpatialBlock.forward` with no forbidden overrides; zero worker stdout; full runtime two-stage & pipeline enforcement across all 9 calls (single execution each of `pseudo_inv_specific`, `condition`, `SpatialBlock.forward`, and `volume_to_vector`; exact object propagation `features is cond_result`; rejection of unchanged `volume`/`noise` pass-throughs including cloned/dict/tuple wrappers and spatial pass-throughs; no runtime monkey-patching or array mutation).
-  2. **`F2_regime_reference` (5 cases)**: `ref_head0` (`M=61, t_split=256, λ=0.18`) & `ref_head1` (`M=61, t_split=384, λ=0.82`) with high reference noise (`R=1.30, G=0.42, C=0.65, p_fault=0.35, nf∈[0.12,0.28], w∈[10.5,26.0] mm`).
-  3. **`F3_regime_pickup` (5 cases)**: `pick_head0` (`M=60, t_split=288, λ=0.34`) & `pick_head1` (`M=60, t_split=352, λ=0.76`) with high cable pickup (`C=1.30, G=0.45, R=0.70, p_fault=0.45, nf∈[0.15,0.30], w∈[12.0,28.0] mm`).
-  4. **`F4_regime_contact` (5 cases)**: `cont_head0` (`M=59, t_split=320, λ=0.12`) & `cont_head1` (`M=59, t_split=256, λ=0.88`) with high transient fault rate & gain spread (`p_fault=0.80, G=0.50, R=0.75, C=0.80, nf∈[0.15,0.29], w∈[10.0,27.0] mm`).
-  5. **`F5_regime_sparse` (5 cases)**: `spar_head0` (`M=50, t_split=352, λ=0.42`) & `spar_head1` (`M=53, t_split=288, λ=0.68`) with reduced montage & high independent noise (`G=0.35, R=0.60, C=0.70, p_fault=0.40, nf∈[0.18,0.39], w∈[12.0,30.0] mm`).
-  6. **`F6_pooled_and_physical_bounds` (6 cases)**: Hard finiteness & Frobenius norm bounds (`0.05 <= ||Y||_F <= 4.0`) on all 5,120 events + all 5 pooled ceilings averaged equally across the 8 sessions.
-  7. **`F7_determinism_and_resources` (4 cases)**: Session-0 repeat after sessions 1..7 (`max_abs_diff <= 1e-7`); `torch.get_num_threads() <= 2`; worker wall time `<= 510.0 s`; combined grader + worker peak RSS `<= 3072.00 MiB`.
+## 2. Independent Round 2 Hidden Verifier Architecture
 
----
+Located in `tasks/bme-276-ieeetmi-enhancing-brain-source-rec/tests/`:
+- `test.sh`: Harbor 0.28.0 main-container entrypoint (`chmod +x`), enforces 2-thread CPU env vars, cleans up temp workspace via `trap cleanup EXIT`, runs `verify_grader.py` under the 560 s grader timeout, and guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt` emission on any crash or timeout.
+- `verify_grader.py`: Performs static/AST/prefix-hash integrity checks, generates 8 independent hidden sessions (`MASTER_SEED = 2026123102`, 5120 total events = 8 × 20 trains × 32 events) strictly from `CONTRACT.md`, launches `verify_worker.py` in an isolated clean temporary directory containing only copied `EEG_forward_model.py` and `unet.py` (with `510.0 s` wall timeout), audits combined peak RSS (`<= 3072 MiB`), hard norm bounds (`[0.05, 4.0]` nA·m), repeat determinism of Session 0 after Session 7 (`<= 1e-7` nA·m), and all 25 unrounded float64 SLA ceilings (5 scopes × 5 metrics).
+- `verify_worker.py`: Loads only public inputs before importing candidate code and unlinks the input file immediately; verifies clean-dir import, immutable method provenance (`co_firstlineno <= marker_line`), exact 1× execution of `EEGforward.condition` and `SpatialBlock.forward` per session, exact object identity of `features`, cryptographic hash non-triviality of `features` (rejects cloned/unchanged `volume`/`noise` or trivial containers) and `refined` (rejects tensor identical to `features` or input `volume`), exact `volume_to_vector` output match, immutability of model arrays/methods, `<= 2` torch threads, and strict stdout silence.
 
-## 3. Discrimination Control Matrix (7 Independent Wrong Controls — All Failed `0.0`)
-All control scripts are stored privately under `authoring/bme-276-ieeetmi-enhancing-brain-source-rec/b-controls/r1/` (never inside `tasks/`). Every control was executed freshly inside `bmebench-b-bme-276-ieeetmi-enhancing-brain-source-rec:verify` (`--cpus=2`, 2-thread caps) against `/tests/test.sh`:
+### Hidden Session Matrix (`MASTER_SEED = 2026123102`)
 
-| Control | Description | Reward | Pass / Total | Failed Families | Pooled Current (≤0.344) | Pooled Dir (≤0.0586) | Pooled Trans (≤3.095) | Pooled Peak (≤0.3315) | Pooled Field (≤0.0857) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `c1_nop` | Untouched starter workspace | **0.0** | 1 / 34 | 7 (`F1`–`F7`) | — | — | — | — | — |
-| `c2_standalone_bypass` | Disguised dict pass-through of cloned `volume`/`noise` + standalone rescaling | **0.0** | 3 / 34 | 7 (`F1`–`F7`) | — | — | — | — | — |
-| `c3_decoupled_static` | Sensor recovery + single-segment CAR + clipped static Tikhonov MNE | **0.0** | 9 / 34 | 5 (`F2`–`F6`) | 2.0425 | 0.7886 | 26.1620 | 0.8218 | 0.5802 |
-| `c4_strong_competent` | Segmented 2-step (split detection + trimmed gain + MAD fault mask + top-2 SVD interference projection + full Bayesian MMSE at λ=0.5) | **0.0** | 9 / 34 | 5 (`F2`–`F6`) | 0.8074 | 0.1979 | 8.4539 | 0.8416 | 0.2811 |
-| `c4b_strong_em_fixed_lambda` | Full segmented alternating EM (`g`, `k`, faults, split) + Bayesian MMSE with fixed midpoint λ=0.5 | **0.0** | 9 / 34 | 5 (`F2`–`F6`) | 0.6157 | 0.1711 | 6.3116 | 0.6912 | 0.2284 |
-| `c5_strong_em_no_pickup` | Full segmented alternating EM (`g`, `λ`, faults, split) + Bayesian MMSE removing reference only (no cable pickup `k`) | **0.0** | 9 / 34 | 5 (`F2`–`F6`) | 1.0389 | 0.2606 | 10.9980 | 1.2650 | 0.3579 |
-| `c6_r0_winner` | Archived Round 0 `gpt-6.2-sol medium` winning submission (static single-segment model) | **0.0** | 9 / 34 | 5 (`F2`–`F6`) | 1.2201 | 0.5903 | 17.9292 | 0.4388 | 0.7514 |
+| Session | Head Fixture (N) | Retained Electrodes (M) | Lead-Field Blend $\lambda$ | Log-Gain Bound $G$ | Reconnection Split | Target Width Cohort (mm) |
+|---:|---|---:|---:|---:|---:|---|
+| 0 | `head0.npz` (599) | 54 | 0.22 | 0.44 | 288 | [12.0, 22.0] |
+| 1 | `head1.npz` (531) | 58 | 0.78 | 0.39 | 352 | [16.0, 26.0] |
+| 2 | `head0.npz` (599) | 51 | 0.63 | 0.49 | 256 | [18.0, 28.0] |
+| 3 | `head1.npz` (531) | 60 | 0.14 | 0.41 | 384 | [10.0, 20.0] |
+| 4 | `head0.npz` (599) | 57 | 0.91 | 0.37 | 320 | [20.0, 30.0] |
+| 5 | `head1.npz` (531) | 52 | 0.47 | 0.47 | 288 | [14.0, 24.0] |
+| 6 | `head0.npz` (599) | 61 | 0.08 | 0.43 | 352 | [10.0, 22.0] |
+| 7 | `head1.npz` (531) | 55 | 0.84 | 0.45 | 320 | [18.0, 30.0] |
 
-All 7 wrong controls — including 3 strong competent baselines (`c4`, `c4b`, `c5`) and the archived Round 0 winning solver (`c6_r0_winner`) — fail cleanly with `reward = 0.0` across all 5 quantitative families (`F2`–`F6`) and all 25 metric ceilings, while passing `F1` and `F7` cleanly on the genuine scientific implementations (`c3`–`c6`).
+### Hidden Verification Families (55 Mandatory Checks across 8 Families)
 
----
+1. `static_interface` (14 checks): UTF-8 regular files, byte-exact prefixes through `# EDIT BELOW\n`, edited bodies, valid AST, no redefinitions, no banned I/O/frame-inspection/network ops, exact signatures & non-trivial bodies.
+2. `runtime_pipeline` (11 checks): clean exit, clean-dir import, fixed methods intact, two-stage 1× call & identity contract, non-trivial `features`, non-identical `refined`, exact `volume_to_vector` gather, array immutability, no runtime method mutation, thread cap `<= 2`, stdout silence.
+3. `physical_bounds_and_determinism` (5 checks): worker wall time `<= 510 s`, combined peak RSS `<= 3072 MiB`, all 5120 maps finite, all norms in `[0.05, 4.0]` nA·m, Session 0 repeat max abs diff `<= 1e-7` nA·m.
+4. `regime_reference` (5 checks): Current, Quiet, Transport, Peak, Burst in Reference regime (`R=1.30, C=0.65, p_fault=0.35, frac in [0.12, 0.28]`).
+5. `regime_pickup` (5 checks): 5 metrics in Pickup regime (`R=0.70, C=1.30, p_fault=0.45, frac in [0.15, 0.30]`).
+6. `regime_contact` (5 checks): 5 metrics in Contact regime (`R=0.75, C=0.80, p_fault=0.80, frac in [0.15, 0.29]`).
+7. `regime_noise` (5 checks): 5 metrics in Noise regime (`R=0.60, C=0.70, p_fault=0.40, frac in [0.24, 0.39]`).
+8. `pooled_sla` (5 checks): 5 pooled metrics equally averaged across the 8 sessions.
+
+## 3. Wrong-Control Discrimination Matrix
+
+All private controls live under `authoring/bme-276-ieeetmi-enhancing-brain-source-rec/b-controls/r2/` and were executed inside fresh `--rm --cpus=2 --memory=4096m` containers against the frozen `/tests/` verifier.
+
+| Control | Description | Reward | Pass / Total | Worker Wall (s) | Combined RSS (MiB) | Pooled Current (`<=0.4730`) | Pooled Quiet (`<=0.1209`) | Pooled Transport (`<=4.625`) | Pooled Peak (`<=0.3743`) | Pooled Burst (`<=0.2066`) | Key Failure Mechanism |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 1. `nop` | Untouched starter workspace | **0.0** | 10 / 14 | — | — | — | — | — | — | — | Fails `static_interface` (unchanged starter bodies) |
+| 2. `standalone-bypass` | Returns `(volume.clone(), noise.copy())` from `condition` to bypass Stage 1 | **0.0** | 29 / 55 | 12.53 | 1609.87 | 1.5175 | 0.6691 | 25.07 | 0.5205 | 0.9835 | Caught by `runtime_pipeline: features_non_trivial` + 0/25 SLAs |
+| 3. `decoupled-static` | Exact sensor recovery via `P` + static noise-weighted Tikhonov ridge with `L0` | **0.0** | 29 / 55 | 9.91 | 1474.08 | 2.5571 | 0.6554 | 25.94 | 1.1935 | 1.5728 | Fails norm bound + 0/25 SLAs (ignores gains, pickup, faults, bg) |
+| 4. `strong-competent-baseline` | Full 2-stage classical solver: split detection, segment gains, pickup PCA, Huber IRLS faults, per-train PC burst subtraction, $\lambda$ grid, Gaussian spatial MAP | **0.0** | 30 / 55 | 25.99 | 1466.61 | 1.0259 | 0.5021 | 21.72 | 0.7455 | 0.7432 | Passes all 30 pipeline/bounds checks; fails 0/25 SLAs across all 5 scopes |
+| 5. `r1-winner` (archived Round 1 winner) | Archived `a-controls/r1_winner` (exact profile likelihood, gains, pickup, faults, $\lambda$, assignment, no train-bg separation) | **0.0** | 35 / 55 | 147.09 | 1818.70 | 1.0237 | **0.1107** | 17.11 | 0.3941 | 1.4156 | Passes all 5 Quiet ceilings, fails 20/25 SLAs (Burst/Current/Transport/Peak in all regimes) |
+| 6. `strong-r1-plus-2step-pca` | Archived Round 1 winner upgraded with classical 2-step per-train rank-1 PCA burst projection | **0.0** | 30 / 55 | 185.67 | 1815.94 | 0.7569 | 0.2360 | 10.13 | 0.4345 | 0.6086 | Passes all 30 pipeline/bounds checks; cuts Burst/Current vs `r1-winner`, breaks Quiet, fails 0/25 SLAs |
+
+All 6 wrong controls (including both the archived Round 1 winning strategy and its classical 2-step per-train PCA upgrade) fail cleanly with `reward = 0.0`.
 
 ## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
-Executed via `harbor run -e docker` with zero proxy env vars:
-- **`oracle`**: `reward = 1.0` (`34 / 34` pass, `0` Harbor exceptions), verifier wall time `83.53 s` (worker wall `80.225 s` vs `510.0 s` worker limit and `600.0 s` `verifier.timeout_sec` = **7.18×** headroom >= 4×), combined peak RSS `1729.16 MiB` (`grader 199.01 + worker 1530.15 <= 3072.00 MiB`), repeat determinism `max_abs_diff = 0.000e+00 <= 1e-7`, `max_torch_threads = 2 <= 2`.
-- **`nop`**: `reward = 0.0` (`1 / 34` pass, `0` Harbor exceptions), verifier wall time `1.52 s`.
 
-### Oracle vs Ceiling & Headroom Table (All 25 Continuous SLAs >= 15%)
+Executed via native `harbor run -e docker`:
+- **`oracle` job**: `synth/b-verify-jobs/bme-276-ieeetmi-enhancing-brain-source-rec-oracle`
+  - **Reward**: `1.0` (`55 / 55` checks passed, `0` Harbor exceptions)
+  - **Timing**: `worker_wall_sec = 57.02 s`, `total_wall_sec = 58.62 s` (Harbor job wall `80 s`), `verifier.timeout_sec = 600.0 s` (**10.2×** oracle verify time, well above the `>= 4×` requirement)
+  - **Memory**: `grader_peak_rss = 131.80 MiB`, `worker_peak_rss = 1732.48 MiB`, `combined_peak_rss = 1864.27 MiB <= 3072.00 MiB` (`39.3%` headroom)
+  - **Determinism & Bounds**: Session 0 repeat max abs diff = `0.0 <= 1e-7` nA·m; gathered norms in `[0.350000, 1.650000]` inside `[0.05, 4.0]` nA·m.
+- **`nop` job**: `synth/b-verify-jobs/bme-276-ieeetmi-enhancing-brain-source-rec-nop`
+  - **Reward**: `0.0` (`10 / 14` static checks passed, `4` failed, `0` Harbor exceptions, `0.02 s` verify time)
 
-| Scope | Current (Oracle / Ceil / Headroom) | Direction (Oracle / Ceil / Headroom) | Transport mm (Oracle / Ceil / Headroom) | Peak (Oracle / Ceil / Headroom) | Field (Oracle / Ceil / Headroom) |
-|---|---:|---:|---:|---:|---:|
-| **Reference** | `0.2337 / 0.3146` (**+25.73%**) | `0.0380 / 0.0489` (**+22.22%**) | `1.9144 / 2.668` (**+28.25%**) | `0.2601 / 0.3318` (**+21.60%**) | `0.0537 / 0.07089` (**+24.29%**) |
-| **Pickup** | `0.2485 / 0.3202` (**+22.40%**) | `0.0425 / 0.05726` (**+25.74%**) | `2.1886 / 2.923` (**+25.13%**) | `0.2482 / 0.3162` (**+21.52%**) | `0.0620 / 0.08467` (**+26.80%**) |
-| **Contact** | `0.2720 / 0.3380` (**+19.54%**) | `0.0444 / 0.05616` (**+20.93%**) | `2.2728 / 2.770` (**+17.95%**) | `0.2826 / 0.3416` (**+17.27%**) | `0.0642 / 0.08177` (**+21.55%**) |
-| **Sparse** | `0.3341 / 0.4437` (**+24.70%**) | `0.0627 / 0.07726` (**+18.87%**) | `3.3722 / 4.375` (**+22.92%**) | `0.2759 / 0.3753` (**+26.48%**) | `0.0921 / 0.1155` (**+20.30%**) |
-| **Pooled** | `0.2720 / 0.3440` (**+20.92%**) | `0.0469 / 0.0586` (**+19.95%**) | `2.4370 / 3.095` (**+21.26%**) | `0.2667 / 0.3315` (**+19.55%**) | `0.0680 / 0.0857` (**+20.70%**) |
+### Oracle Metrics & Headroom Table (All 25 Continuous SLAs)
 
-- **Minimum oracle headroom across all 25 continuous SLAs**: **+17.27%** (`Contact Peak`), with all 5 pooled axes tightly centered in **+19.55% to +21.26%**.
-- **Docker cleanup**: Removed temporary image `bmebench-b-bme-276-ieeetmi-enhancing-brain-source-rec:verify`; zero orphaned containers remain.
+| Scope | Current (val / ceil / headroom) | Quiet (val / ceil / headroom) | Transport mm (val / ceil / headroom) | Peak (val / ceil / headroom) | Burst (val / ceil / headroom) |
+|---|---|---|---|---|---|
+| **Reference** | `0.34546 / 0.44636` (+22.6%) | `0.09237 / 0.11260` (+18.0%) | `3.35016 / 4.27060` (+21.6%) | `0.26973 / 0.37367` (+27.8%) | `0.15492 / 0.19316` (+19.8%) |
+| **Pickup** | `0.35385 / 0.46162` (+23.4%) | `0.09449 / 0.11541` (+18.1%) | `3.50031 / 4.44080` (+21.2%) | `0.27312 / 0.37480` (+27.1%) | `0.15358 / 0.20190` (+23.9%) |
+| **Contact** | `0.36322 / 0.46840` (+22.4%) | `0.09121 / 0.11318` (+19.4%) | `3.59164 / 4.54740` (+21.0%) | `0.28140 / 0.37806` (+25.6%) | `0.16158 / 0.20790` (+22.3%) |
+| **Noise** | `0.41405 / 0.53201` (+22.2%) | `0.12403 / 0.14657` (+15.4%) | `4.33680 / 5.40050` (+19.7%) | `0.26917 / 0.38378` (+29.9%) | `0.18462 / 0.23053` (+19.9%) |
+| **Pooled** | `0.36914 / 0.47298` (+21.9%) | `0.10052 / 0.12089` (+16.9%) | `3.69473 / 4.62460` (+20.1%) | `0.27336 / 0.37432` (+27.0%) | `0.16367 / 0.20657` (+20.8%) |
 
-## Verdict
-**`ready_for_c`** — Independent blind verifier validated with Harbor `oracle = 1.0`, `nop = 0.0`, `7/7` wrong controls (including strong baselines and archived Round 0 winner) failing `0.0`, and balanced `>= 17.27%` oracle headroom across every continuous SLA.
+- **Headroom range across all 25 SLAs**: **min `+15.38%`** (`Noise / Quiet`), **max `+29.86%`** (`Noise / Peak`), pooled **`+16.9%` to `+27.0%`** — every single continuous axis exceeds the `>= 15%` fair headroom requirement while strongly rejecting all 6 wrong controls.
+
+## 5. Hygiene & Readiness Verdict
+
+- Manual verification image `bmebench-b-bme-276-ieeetmi-enhancing-brain-source-rec:verify` removed; zero lingering `bme276` containers.
+- `tasks/bme-276-ieeetmi-enhancing-brain-source-rec/tests/` contains only `head0.npz`, `head1.npz`, `NOTICE`, `test.sh`, `verify_grader.py`, and `verify_worker.py`.
+- **Verdict**: `ready_for_c`.

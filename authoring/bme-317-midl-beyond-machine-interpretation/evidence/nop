@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "/workspace/stream.py", line 30, in <module>
+    arrays = process(np.frombuffer(source.read(120000 * count), dtype="<f4").reshape(count,12,2500), np.frombuffer(source.read(80 * count), dtype="<i8").reshape(count,10))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/stream.py", line 10, in process
+    y = restore(x, preprocess_ecg_250hz(x), m)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/ecg_data.py", line 46, in restore
+    raise NotImplementedError
+NotImplementedError
+Traceback (most recent call last):
+  File "/tests/grade.py", line 94, in <module>
+    sys.exit(0 if main() else 1)
+                  ^^^^^^
+  File "/tests/grade.py", line 79, in main
+    v = grade(p,i,predict)
+        ^^^^^^^^^^^^^^^^^^
+  File "/tests/grade.py", line 42, in grade
+    beats, *features = [receive(j) for j in range(3)]
+                        ^^^^^^^^^^
+  File "/tests/grade.py", line 39, in receive
+    cols = p.stdout.read(1)[0]
+           ~~~~~~~~~~~~~~~~^^^
+IndexError: index out of range
+
+real	0m4.521s
+user	0m3.095s
+sys	0m0.583s
+0.0
+748199936

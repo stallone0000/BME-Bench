@@ -1,0 +1,73 @@
+def unmix(x):
+    """Profile a shared change in the two nuisance fields.
+
+    A different weighting per band is essential when cortical power falls.
+    Use the distribution of residual energy over the ten quadratures, then
+    refit conditional on the inferred boundary and propagate leverage.
+    """
+    n = len(x)
+    data = x[:,:,:5].reshape(n,16,5,2,10).swapaxes(2,3)
+    data = data / np.array([8.,5.])[None,None,:,None,None]
+    source, art = data[:,:,:,:3],data[:,:,:,3:]
+    transpose = art.swapaxes(-1,-2)
+    gram = art @ transpose
+    cross = source @ transpose
+    power = np.sum(source**2,-1)
+    # Reject isolated gross failures of the sensor fit.
+    base = 1 / np.maximum(1.,np.trace(gram,axis1=-2,axis2=-1)/180.)
+    weight = base[...,None]*np.ones(3)
+    ridge = np.eye(2)*1.7
+    def split(total):
+        acc = total.cumsum(1)
+        return np.stack([acc[:,3:12],acc[:,-1:]-acc[:,3:12]],2)
+
+    for step in range(3):
+        a = split((weight[...,None,None]*gram[:,:,:,None]).sum(2))
+        b = split((weight[...,None]*cross).sum(2))
+        inverse = np.linalg.inv(a+ridge)
+        coef = (inverse @ b[...,None])[...,0].clip(-.56,.56)
+        # Compare hypotheses after profiling cortical energy. The same
+        # posture should explain all three projections and both bands.
+        score = np.sum(coef*b,axis=(2,3,4))
+        cut = np.argmax(score,axis=1)
+        def expand(v):
+            sides = v[np.arange(n),cut]
+            return sides[np.arange(n)[:,None],(np.arange(16)>=cut[:,None]+4).astype(int)]
+        field = expand(coef)
+        cleaned = source-field[:,:,None]@art
+        energy = np.sum(cleaned**2,-1)
+        if step<2:
+            typical = np.median(energy,axis=1,keepdims=True)
+            weight = base[...,None]/(.13 + .66*energy + .21*typical)
+    h = expand(inverse)
+    influence = np.einsum('nwbij,nwdij->nwbd',gram,h)
+    # First-order loss in neural degrees of freedom and residual field drift.
+    dof = np.minimum(.24,weight*influence/10)
+    power = energy/(1-dof)
+    variance = (.0011*gram.trace(axis1=-2,axis2=-1)[...,None] + .075*influence)
+    return power.reshape(n,16,6)*REF**2, variance.reshape(n,16,6)*REF**2
+
+
+def transient(obs,var):
+    """Marginalize over transient spectral imbalance and preserve focal changes."""
+    n = len(obs)
+    delta = .5*(obs[:,:,:3]-obs[:,:,3:])
+    v = .25*(var[:,:,:3]+var[:,:,3:])+.0012
+    mid = np.arange(.09,.291,.01)
+    levels = np.r_[0.,mid,-mid]
+    dist = (delta[...,None]-levels)**2/v[...,None]
+    score = (-1.6*np.log1p(dist/2.2)).sum(2)
+    step = np.arange(11)
+    events = np.array([(step>=a)&(step<b) for a in range(11)
+                       for b in range(a+2,min(11,a+6)+1)],float)
+    gain = events @ (score[:,:,1:]-score[:,:,:1])
+    logprob = gain.reshape(n,-1)-np.log(gain.shape[1]*gain.shape[2]/4)
+    logprob = np.column_stack((np.zeros(n),logprob))
+    prob = np.exp(logprob-logprob.max(1,keepdims=True))
+    prob /= prob.sum(1,keepdims=True)
+    marginal = events.T @ prob[:,1:].reshape(gain.shape)
+    mean = marginal @ levels[1:]
+    unc = marginal @ levels[1:]**2 - mean**2
+    return mean[...,None]*np.r_[1.,1.,1.,-1.,-1.,-1.], unc[...,None]
+
+

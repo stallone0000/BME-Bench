@@ -9,7 +9,7 @@ Use the public files listed below for independent review. The image contains no 
 Paths are relative to the task root.
 
 ```
-afdc98997d099414def321e430d466b02d68520754916b03429a75039bd46c1b  environment/CONTRACT.md
+c974414fc03e30750d4350f3b2341454a15c9c32a2a38433cf01d18afbe34c8b  environment/CONTRACT.md
 0b545f66ac78e56a1f5298feb4ca9e3bffcce79e27557b81c36eac10a4064ed7  environment/Dockerfile
 541490b140c109919c3636bcdef3ccf3e805d9ce846d7662a1e8c2260587c1ea  environment/NOTICE
 479925e05b0114283b69ddc81de9d6c90c94ae870fb923f85c88df0e79b1ce59  environment/backbone.py

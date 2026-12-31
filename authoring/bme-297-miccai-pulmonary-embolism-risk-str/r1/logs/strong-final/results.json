@@ -1,0 +1,455 @@
+{
+  "task_id": "bme-297-miccai-pulmonary-embolism-risk-str",
+  "reward": 0.0,
+  "elapsed_sec": 149.629,
+  "cases_per_regime": 896,
+  "total_trees_evaluated": 3584,
+  "counts": {
+    "total": 49,
+    "pass": 44,
+    "fail": 5
+  },
+  "families": {
+    "integrity": {
+      "total": 7,
+      "pass": 7,
+      "fail": 0,
+      "passed": true
+    },
+    "runtime": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "contract_invariants": {
+      "total": 10,
+      "pass": 10,
+      "fail": 0,
+      "passed": true
+    },
+    "resource_budget": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_01_paired_shadows": {
+      "total": 6,
+      "pass": 5,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_02_weak_bolus_flow": {
+      "total": 6,
+      "pass": 5,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_03_fragmented_asymmetric": {
+      "total": 6,
+      "pass": 5,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_04_motion_dropout": {
+      "total": 6,
+      "pass": 5,
+      "fail": 1,
+      "passed": false
+    },
+    "pooled": {
+      "total": 6,
+      "pass": 5,
+      "fail": 1,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity",
+      "name": "pipeline_byte_integrity",
+      "passed": true,
+      "detail": "sha256=955725f4ad17 expected=955725f4ad17"
+    },
+    {
+      "family": "integrity",
+      "name": "vng_prefix_integrity",
+      "passed": true,
+      "detail": "len=3886/3886 sha256=2f4ffdfee41e"
+    },
+    {
+      "family": "integrity",
+      "name": "vng_non_stub",
+      "passed": true,
+      "detail": "extension modified"
+    },
+    {
+      "family": "integrity",
+      "name": "scores_prefix_integrity",
+      "passed": true,
+      "detail": "len=10385/10385 sha256=f63b1fed8027"
+    },
+    {
+      "family": "integrity",
+      "name": "scores_non_stub",
+      "passed": true,
+      "detail": "extension modified"
+    },
+    {
+      "family": "runtime",
+      "name": "worker_execution",
+      "passed": true,
+      "detail": "completed in 148.389s"
+    },
+    {
+      "family": "integrity",
+      "name": "anti_monkey_patch_pre",
+      "passed": true,
+      "detail": "all fixed functions intact"
+    },
+    {
+      "family": "integrity",
+      "name": "anti_monkey_patch_post",
+      "passed": true,
+      "detail": "all fixed functions intact"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "input_immutability",
+      "passed": true,
+      "detail": "inputs unmodified"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "determinism_and_order_independence",
+      "passed": true,
+      "detail": "identical outputs under reversed order"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "row_permutation_equivariance",
+      "passed": true,
+      "detail": "4/4 trees equivariant under random row permutations"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "boundary_min_E23_psf068",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "boundary_max_E33_psf180",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "boundary_all_patent",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "boundary_complete_occlusion",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "boundary_heavy_single_vessel_nan",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "index_reference_cross_check",
+      "passed": true,
+      "detail": "pipeline.indices matches independent Q/C/P/G"
+    },
+    {
+      "family": "contract_invariants",
+      "name": "nontrivial_register_and_recover",
+      "passed": true,
+      "detail": "nonzero_shift_trees=3584 nonzero_field_trees=3584"
+    },
+    {
+      "family": "resource_budget",
+      "name": "peak_rss_under_3gib",
+      "passed": true,
+      "detail": "peak_rss=601.77 MiB (limit 3072 MiB)",
+      "peak_rss_mib": 601.77
+    },
+    {
+      "family": "regime_01_paired_shadows",
+      "name": "G01_D",
+      "passed": true,
+      "detail": "0.128059 <= 0.143 (headroom +10.4%)",
+      "value": 0.1280594209044656,
+      "limit": 0.143,
+      "headroom_pct": 10.45
+    },
+    {
+      "family": "regime_01_paired_shadows",
+      "name": "G01_U",
+      "passed": true,
+      "detail": "0.00396702 <= 0.00524 (headroom +24.3%)",
+      "value": 0.003967023729707863,
+      "limit": 0.00524,
+      "headroom_pct": 24.29
+    },
+    {
+      "family": "regime_01_paired_shadows",
+      "name": "G01_S",
+      "passed": false,
+      "detail": "0.000872106 > 0.000581 (headroom -50.1%)",
+      "value": 0.0008721060881214026,
+      "limit": 0.000581,
+      "headroom_pct": -50.1
+    },
+    {
+      "family": "regime_01_paired_shadows",
+      "name": "G01_V",
+      "passed": true,
+      "detail": "0.0661569 <= 0.085 (headroom +22.2%)",
+      "value": 0.06615685890188604,
+      "limit": 0.085,
+      "headroom_pct": 22.17
+    },
+    {
+      "family": "regime_01_paired_shadows",
+      "name": "G01_I",
+      "passed": true,
+      "detail": "0.0223224 <= 0.0252 (headroom +11.4%)",
+      "value": 0.022322407443712475,
+      "limit": 0.0252,
+      "headroom_pct": 11.42
+    },
+    {
+      "family": "regime_01_paired_shadows",
+      "name": "G01_B",
+      "passed": true,
+      "detail": "0.00697377 <= 0.00772 (headroom +9.7%)",
+      "value": 0.006973772429786933,
+      "limit": 0.00772,
+      "headroom_pct": 9.67
+    },
+    {
+      "family": "regime_02_weak_bolus_flow",
+      "name": "G02_D",
+      "passed": true,
+      "detail": "0.170058 <= 0.187 (headroom +9.1%)",
+      "value": 0.17005785364434825,
+      "limit": 0.187,
+      "headroom_pct": 9.06
+    },
+    {
+      "family": "regime_02_weak_bolus_flow",
+      "name": "G02_U",
+      "passed": true,
+      "detail": "0.00680343 <= 0.00981 (headroom +30.6%)",
+      "value": 0.006803426201600225,
+      "limit": 0.00981,
+      "headroom_pct": 30.65
+    },
+    {
+      "family": "regime_02_weak_bolus_flow",
+      "name": "G02_S",
+      "passed": false,
+      "detail": "0.0010013 > 0.000797 (headroom -25.6%)",
+      "value": 0.001001295789233351,
+      "limit": 0.000797,
+      "headroom_pct": -25.63
+    },
+    {
+      "family": "regime_02_weak_bolus_flow",
+      "name": "G02_V",
+      "passed": true,
+      "detail": "0.114887 <= 0.178 (headroom +35.5%)",
+      "value": 0.11488714081027,
+      "limit": 0.178,
+      "headroom_pct": 35.46
+    },
+    {
+      "family": "regime_02_weak_bolus_flow",
+      "name": "G02_I",
+      "passed": true,
+      "detail": "0.0324446 <= 0.0415 (headroom +21.8%)",
+      "value": 0.03244462855971202,
+      "limit": 0.0415,
+      "headroom_pct": 21.82
+    },
+    {
+      "family": "regime_02_weak_bolus_flow",
+      "name": "G02_B",
+      "passed": true,
+      "detail": "0.0105032 <= 0.01135 (headroom +7.5%)",
+      "value": 0.010503226629854524,
+      "limit": 0.01135,
+      "headroom_pct": 7.46
+    },
+    {
+      "family": "regime_03_fragmented_asymmetric",
+      "name": "G03_D",
+      "passed": true,
+      "detail": "0.149011 <= 0.161 (headroom +7.5%)",
+      "value": 0.14901142086903155,
+      "limit": 0.161,
+      "headroom_pct": 7.45
+    },
+    {
+      "family": "regime_03_fragmented_asymmetric",
+      "name": "G03_U",
+      "passed": true,
+      "detail": "0.00881593 <= 0.0134 (headroom +34.2%)",
+      "value": 0.008815931688800982,
+      "limit": 0.0134,
+      "headroom_pct": 34.21
+    },
+    {
+      "family": "regime_03_fragmented_asymmetric",
+      "name": "G03_S",
+      "passed": false,
+      "detail": "0.00125399 > 0.00107 (headroom -17.2%)",
+      "value": 0.0012539868892608487,
+      "limit": 0.00107,
+      "headroom_pct": -17.2
+    },
+    {
+      "family": "regime_03_fragmented_asymmetric",
+      "name": "G03_V",
+      "passed": true,
+      "detail": "0.143185 <= 0.24 (headroom +40.3%)",
+      "value": 0.14318508396639823,
+      "limit": 0.24,
+      "headroom_pct": 40.34
+    },
+    {
+      "family": "regime_03_fragmented_asymmetric",
+      "name": "G03_I",
+      "passed": true,
+      "detail": "0.0345275 <= 0.0446 (headroom +22.6%)",
+      "value": 0.034527514638440185,
+      "limit": 0.0446,
+      "headroom_pct": 22.58
+    },
+    {
+      "family": "regime_03_fragmented_asymmetric",
+      "name": "G03_B",
+      "passed": true,
+      "detail": "0.0141577 <= 0.0171 (headroom +17.2%)",
+      "value": 0.014157679879405843,
+      "limit": 0.0171,
+      "headroom_pct": 17.21
+    },
+    {
+      "family": "regime_04_motion_dropout",
+      "name": "G04_D",
+      "passed": true,
+      "detail": "0.221464 <= 0.252 (headroom +12.1%)",
+      "value": 0.22146375014711076,
+      "limit": 0.252,
+      "headroom_pct": 12.12
+    },
+    {
+      "family": "regime_04_motion_dropout",
+      "name": "G04_U",
+      "passed": true,
+      "detail": "0.00880649 <= 0.01175 (headroom +25.1%)",
+      "value": 0.008806487140051287,
+      "limit": 0.01175,
+      "headroom_pct": 25.05
+    },
+    {
+      "family": "regime_04_motion_dropout",
+      "name": "G04_S",
+      "passed": false,
+      "detail": "0.00151973 > 0.001035 (headroom -46.8%)",
+      "value": 0.0015197259031134497,
+      "limit": 0.001035,
+      "headroom_pct": -46.83
+    },
+    {
+      "family": "regime_04_motion_dropout",
+      "name": "G04_V",
+      "passed": true,
+      "detail": "0.146866 <= 0.211 (headroom +30.4%)",
+      "value": 0.14686594108366563,
+      "limit": 0.211,
+      "headroom_pct": 30.4
+    },
+    {
+      "family": "regime_04_motion_dropout",
+      "name": "G04_I",
+      "passed": true,
+      "detail": "0.0407186 <= 0.0478 (headroom +14.8%)",
+      "value": 0.04071861160136419,
+      "limit": 0.0478,
+      "headroom_pct": 14.81
+    },
+    {
+      "family": "regime_04_motion_dropout",
+      "name": "G04_B",
+      "passed": true,
+      "detail": "0.0138404 <= 0.0146 (headroom +5.2%)",
+      "value": 0.013840430493555352,
+      "limit": 0.0146,
+      "headroom_pct": 5.2
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_D",
+      "passed": true,
+      "detail": "0.167148 <= 0.184 (headroom +9.2%)",
+      "value": 0.16714811139123903,
+      "limit": 0.184,
+      "headroom_pct": 9.16
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_U",
+      "passed": true,
+      "detail": "0.00709822 <= 0.0098 (headroom +27.6%)",
+      "value": 0.007098217190040088,
+      "limit": 0.0098,
+      "headroom_pct": 27.57
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_S",
+      "passed": false,
+      "detail": "0.00116178 > 0.00085 (headroom -36.7%)",
+      "value": 0.001161778667432263,
+      "limit": 0.00085,
+      "headroom_pct": -36.68
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_V",
+      "passed": true,
+      "detail": "0.117774 <= 0.176 (headroom +33.1%)",
+      "value": 0.11777375619055498,
+      "limit": 0.176,
+      "headroom_pct": 33.08
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_I",
+      "passed": true,
+      "detail": "0.0325033 <= 0.0391 (headroom +16.9%)",
+      "value": 0.03250329056080722,
+      "limit": 0.0391,
+      "headroom_pct": 16.87
+    },
+    {
+      "family": "pooled",
+      "name": "pooled_B",
+      "passed": true,
+      "detail": "0.0113688 <= 0.0124 (headroom +8.3%)",
+      "value": 0.011368777358150662,
+      "limit": 0.0124,
+      "headroom_pct": 8.32
+    }
+  ]
+}

@@ -35,10 +35,11 @@ doc += """The development run uses Role B's frozen tests. Fresh changes only the
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 """
 names = [s+i for s in suites for i in '12']
+names.append('affinity')
 for n in names:
     r=runs[n]
     sec,rss=resource(r)
-    doc+=f"|{n}|{suites[n[:-1]]}|{r['reward']}|{frac(r['counts'])}|{sec:.3f}|{400/sec:.2f}×|{600/sec:.2f}×|{rss:.2f}|{100*(1-rss/384):.2f}%|\n"
+    doc+=f"|{n}|{suites['fresh' if n=='affinity' else n[:-1]]}|{r['reward']}|{frac(r['counts'])}|{sec:.3f}|{400/sec:.2f}×|{600/sec:.2f}×|{rss:.2f}|{100*(1-rss/384):.2f}%|\n"
 doc+="""
 Accuracy headroom is 100 × (1 − error / limit). The table uses the unrounded four-cohort regime means before pooling or taking maxima. Each cell lists the error and the headroom. The published limits were kept fixed.
 
@@ -76,7 +77,7 @@ doc+='\n'+(root/'qualification.md').read_text()
 doc+="""
 ## Reproduction
 
-Build environment/ with the tag `bmebench-a-bme-249-naturecommun-airqtl-dissects-cell:dev`. From repair/ run `./grade oracle dev1`, `./grade oracle fresh1 "$(cat fresh.seed)"` and `./grade oracle compound1 "$(cat compound.seed)" compound`. Repeat with output names ending in 2. For each control supply the table name as both arguments. Use `python3 -B check.py` for an offline audit. The log files include reward.txt on their last line. The corresponding JSON files contain the raw verifier records. See before.log, after.log, regression.log and harbor-before.json for the original defect and regression evidence. The earlier Role A report and status are archived in repair/. B and C records remain independent.
+Build environment/ with the tag `bmebench-a-bme-249-naturecommun-airqtl-dissects-cell:dev`. From repair/ run `./grade oracle dev1`, `./grade oracle fresh1 "$(cat fresh.seed)"` and `./grade oracle compound1 "$(cat compound.seed)" compound`. Repeat with output names ending in 2. For each control supply the table name as both arguments. Use `python3 -B check.py` for an offline audit. Run `./reproduce` for focused regression probes and `AFFINITY=15,16 ./grade oracle affinity "$(cat fresh.seed)"` for the timing diagnostic. The log files include reward.txt on their last line. The corresponding JSON files contain the raw verifier records. See before.log, after.log, regression.log and harbor-before.json for the original defect and regression evidence. The earlier Role A report and status are archived in repair/. B and C records remain independent.
 """
 (a/'A-REPORT.md').write_text(doc)
 status=json.loads((root/'A-STATUS.before.json').read_text())
@@ -92,7 +93,7 @@ status.update(
     dev_reward=runs['dev1']['reward'], fresh_reward=runs['fresh1']['reward'],
     r0_winner_reward=runs['r0_winner']['reward'],
     docker_oracle_checks_passed=88, docker_oracle_checks_total=88,
-    public_and_verifier_unchanged=True, fresh_seeds=suites,
+    public_and_verifier_unchanged=True, suite_seed_bases=suites,
     docker_runs={n:dict(reward=runs[n]['reward'],seconds=resource(runs[n])[0],rss_mib=resource(runs[n])[1]) for n in names},
     counterexample_worker_mib=dict(before=391.46,after=182.06),
     margin_range_pct=[min(all_margins),max(all_margins)],

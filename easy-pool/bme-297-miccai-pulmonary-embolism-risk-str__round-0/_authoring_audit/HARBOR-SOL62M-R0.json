@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-297-miccai-pulmonary-embolism-risk-str",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T11:08:29+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-297-miccai-pulmonary-r0-a1-1798714294/bme-297-miccai-pulmonary-embolis__vpnJyBY",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 104,
+      "verifier_summary": "29 <= 0.0945 (headroom +79.2%)\",\n      \"value\": 0.019682918714148952,\n      \"limit\": 0.0945,\n      \"headroom_pct\": 79.17\n    },\n    {\n      \"family\": \"pooled\",\n      \"name\": \"pooled_I\",\n      \"passed\": true,\n      \"detail\": \"0.0157629 <= 0.0254 (headroom +37.9%)\",\n      \"value\": 0.015762913905674362,\n      \"limit\": 0.0254,\n      \"headroom_pct\": 37.94\n    },\n    {\n      \"family\": \"pooled\",\n      \"name\": \"pooled_B\",\n      \"passed\": true,\n      \"detail\": \"0.00362942 <= 0.00539 (headroom +32.7%)\",\n      \"value\": 0.003629418052575163,\n      \"limit\": 0.00539,\n      \"headroom_pct\": 32.66\n    }\n  ]\n}\n",
+      "command_executions": 62,
+      "reasoning_output_tokens": 13094,
+      "solve_postmortem": "Total completed items: 5 agent messages, 31 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and fixed pipeline, then implement and verify the alignment and clot-fraction stages.\n[msg 2] Registration now evaluates all seven offsets within each motion block using both radius and attenuation. I’ll fit compact clot profiles next, with a separate blur and enhancement baseline for each pass.\n[msg 3] The smoke test passes. I’m checking generated phantoms with known offsets and clot fields to see where overlapping mixing still produces false clot and to measure CPU runtime.\n[msg 4] The known-truth checks passed for signed offsets, arbitrary row order, missing attenuation, compact support, and exact full occlusion. The latest two-core sample ran at about 0.05 seconds per tree. Heavy mixing remains the main accuracy limitation in the local stress cases.\n[msg 5] Implemented block-rigid axial registration in [vn_g.py](/workspace/vn_g.py) and pre-blur clot-fraction recovery in [scores.py](/workspace/scores.py). The recovery fits a shared clot profile while accounting for each pass’s blur, enhancement drift, and transient mixing. Both fixed prefixes, `pipeline.py`, and the public interface were preserved.\n\n`python3 smoke.py` passed. Known-truth phantoms also passed checks for signed offsets, missing measure\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; rg --files; cat CONTRACT.md'\n  [exit=2] /bin/bash -lc 'cat vn_g.py scores.py pipeline.py smoke.py; ls -a /workspace; ls /workspace/../AGENTS.md'\n  [exit=0] /bin/bash -lc \"cat Dockerfile; python3 -c 'import scipy, numpy as n; n.show_config(); import threadpoolctl; print(threadpoolctl.threadpool_info())'\"\n  [exit=0] /bin/bash -lc \"cp vn_g.py /tmp/pa_vng_orig; cp scores.py /tmp/pa_scores_orig; sha256sum pipeline.py; python3 -c 'import importlib.util; print(importlib.util.find_spec(\\\"numba\\\"))'\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path for name in ('vn_g.py', 'scores.py'):     p = Path(name)     p.write_bytes(p.read_bytes().split(b'# EXTEND BELOW\\\\n')[0] + \n  [exit=0] /bin/bash -lc \"cat >> scores.py <<'PY' from scipy.ndimage import gaussian_filter1d, maximum_filter1d  from _profiles import fill_missing, matched_attenuation   def _cast_library():\n  [exit=0] /bin/bash -lc \"sed -i 's/case\\\\[\\\"noise\\\"\\\\] \\\\/ blood/case[\\\"noise\\\"][None, :, None] \\\\/ blood/' vn_g.py scores.py python3 smoke.py cat >/tmp/pa_check.py <<'PY' import sys, time i\n  [exit=0] /bin/bash -lc \"cat >/tmp/pa_details.py <<'PY' import numpy as np from pa_check import generate from pipeline import align import scores for _ in range(50):   c,d,f=generate(1)   c=\n  [exit=0] /bin/bash -lc \"PYTHONPATH=/workspace:/tmp python3 - <<'PY' from pa_check import * import scores c,d,f=generate(1) c=align(c,d) a,w,s=scores._observations(c) for fn in [lambda: scor\n  [exit=0] /bin/bash -lc \"cp scores.py /tmp/pa_scores_weighted python3 - <<'PY' from pathlib import Path p=Path(\\\"scores.py\\\") s=p.read_text() s=s.replace('range(2, 22)', 'range(2, 19)') s=s.\n  [exit=0] /bin/bash -lc \"cat >/tmp/pa_prof.py <<'PY' from pa_check import * import cProfile,pstats items=[generate(1) for _ in range(24)] def run():  for c,d,f in items:   recover(align(c,d)\n  [exit=0] /bin/bash -lc \"PYTHONPATH=/workspace python3 - <<'PY' import pipeline,scores,os from threadpoolctl import threadpool_info print(os.getenv('OPENBLAS_NUM_THREADS'), os.sched_getaffin\n  [exit=0] /bin/bash -l",
+      "elapsed_sec": 1014.55,
+      "job_name": "bme-sol-bme-297-miccai-pulmonary-r0-a1-1798714294",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

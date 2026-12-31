@@ -1,8 +1,4 @@
-"""End-to-end verifier for multicoil MRI motion+B0 local kernel calibration.
-
-Enforces every interface, integrity, anti-bypass, determinism, memory, physical bound,
-regime ceiling (30 inequalities), and pooled ceiling (5 inequalities) in CONTRACT.md.
-"""
+"""Independent Role B hidden verifier for multicoil MRI calibration."""
 import hashlib
 import json
 import os
@@ -15,287 +11,329 @@ import time
 import numpy as np
 import torch
 
-sys.path.insert(0, "/workspace")
+WORKSPACE = "/workspace"
+LOG_DIR = "/logs/verifier"
+sys.path.insert(0, WORKSPACE)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from workloads import (
-    N_COILS,
-    N_SHOTS,
-    N_SIDE,
-    N_TAPS,
-    REGIME_SPECS,
-    iter_suite_specs,
-    simulate_scan,
-)
+import engine
+import workloads
 
-FIXED_SHA256 = {
-    "/workspace/engine.py": "485b26567aeba7a1e2e196139663a1733db8926b7bd5ba0ef0b92fefcb935397",
-    "/workspace/worker.py": "f9b2270c80c06bc1970c0213ac8898289615e6e32310f760d51f824b19134c5a",
+EXPECTED_HASHES = {
+    "engine.py": "485b26567aeba7a1e2e196139663a1733db8926b7bd5ba0ef0b92fefcb935397",
+    "worker.py": "f9b2270c80c06bc1970c0213ac8898289615e6e32310f760d51f824b19134c5a",
 }
 
-POOLED_CEILINGS = {'field': 0.586, 'multicoil': 0.0895, 'image': 0.0725, 'detail': 0.103, 'noise_gain': 0.742}
-REGIME_CEILINGS = {
-    "Respiratory": {'field': 0.59, 'multicoil': 0.087, 'image': 0.071, 'detail': 0.1, 'noise_gain': 0.78},
-    "Reposition": {'field': 0.609, 'multicoil': 0.0865, 'image': 0.0705, 'detail': 0.102, 'noise_gain': 0.733},
-    "Susceptibility": {'field': 0.589, 'multicoil': 0.085, 'image': 0.069, 'detail': 0.102, 'noise_gain': 0.845},
-    "LateEcho": {'field': 0.55, 'multicoil': 0.104, 'image': 0.084, 'detail': 0.116, 'noise_gain': 0.8},
-    "Coupling": {'field': 0.57, 'multicoil': 0.083, 'image': 0.065, 'detail': 0.094, 'noise_gain': 0.58},
-    "Intermittent": {'field': 0.7, 'multicoil': 0.105, 'image': 0.085, 'detail': 0.118, 'noise_gain': 0.78},
+AXES = ("Field", "Multicoil", "Image", "Detail", "Noise gain")
+
+CEILINGS = {
+    "Pooled":         (0.586, 0.0895, 0.0725, 0.103, 0.742),
+    "Respiratory":    (0.59,  0.087,  0.071,  0.1,   0.78),
+    "Reposition":     (0.609, 0.0865, 0.0705, 0.102, 0.733),
+    "Susceptibility": (0.589, 0.085,  0.069,  0.102, 0.845),
+    "LateEcho":       (0.55,  0.104,  0.084,  0.116, 0.8),
+    "Coupling":       (0.57,  0.083,  0.065,  0.094, 0.58),
+    "Intermittent":   (0.7,   0.105,  0.085,  0.118, 0.78),
 }
 
-MAX_FIELD_ABS = 100.0
-MAX_BANK_ABS = 5.0
-MAX_LOCAL_NOISE_GAIN = 4.0
-MAX_MEM_MIB = 3072.0
-SCAN_TIMEOUT_SEC = 45.0
-SUITE_TIME_BUDGET_SEC = 540.0
+PROBE_TIMEOUT_SEC = 60.0
+REQUEST_TIMEOUT_SEC = 45.0
+SHUTDOWN_TIMEOUT_SEC = 10.0
+SUITE_TIMEOUT_SEC = 540.0
+MAX_RSS_MIB = 3072.0
+
+FIELD_ABS_LIMIT = 100.0
+BANK_ABS_LIMIT = 5.0
+LOCAL_NOISE_LIMIT = 4.0
+CONSISTENCY_TOL = 1e-10
 
 
-def sha256_file(path):
+def _sha256(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(65536), b""):
+        while True:
+            chunk = f.read(65536)
+            if not chunk:
+                break
             h.update(chunk)
     return h.hexdigest()
 
 
-def read_vmhwm_mib(pid):
+def _read_vmhwm_mib(pid):
     try:
         with open(f"/proc/{pid}/status", "r", encoding="utf-8") as f:
             for line in f:
                 if line.startswith("VmHWM:"):
-                    kb = float(line.split()[1])
-                    return kb / 1024.0
+                    parts = line.split()
+                    return float(parts[1]) / 1024.0
     except OSError:
         return 0.0
     return 0.0
 
 
-def check_fixed_hashes():
-    details = {}
-    ok = True
-    for path, expected in FIXED_SHA256.items():
-        if not os.path.isfile(path):
-            details[path] = {"ok": False, "error": "missing"}
-            ok = False
-        else:
-            actual = sha256_file(path)
-            match = actual == expected
-            details[path] = {"ok": match, "actual": actual, "expected": expected}
-            if not match:
-                ok = False
-    return ok, details
-
-
-def run_antibypass_probe(probe_scan, tmp_dir):
-    """Verify grogify.calibrate genuinely calls datasets.Calibration.estimate."""
-    probe_npz = os.path.join(tmp_dir, "probe_scan.npz")
-    np.savez(probe_npz, **probe_scan)
-    probe_code = (
-        "import json, sys, numpy as np\n"
-        "sys.path.insert(0, '/workspace')\n"
-        "import datasets\n"
-        "orig = datasets.Calibration.estimate\n"
-        "calls = []\n"
-        "def wrapped(self, *a, **kw):\n"
-        "    out = orig(self, *a, **kw)\n"
-        "    calls.append(out)\n"
-        "    return out\n"
-        "datasets.Calibration.estimate = wrapped\n"
-        "import grogify\n"
-        "with np.load(sys.argv[1], allow_pickle=False) as f:\n"
-        "    scan = dict(f)\n"
-        "field, bank = grogify.calibrate(scan)\n"
-        "est_ok = (\n"
-        "    len(calls) >= 1\n"
-        "    and isinstance(calls[-1], np.ndarray)\n"
-        "    and calls[-1].shape == field.shape\n"
-        "    and calls[-1].dtype.kind == 'f'\n"
-        "    and bool(np.isfinite(calls[-1]).all())\n"
-        "    and bool(np.max(np.abs(calls[-1]-field)) <= 1e-10)\n"
-        ")\n"
-        "print(json.dumps({'calls': len(calls), 'est_ok': est_ok}))\n"
-    )
+def _worker_env():
     env = os.environ.copy()
-    env.update(
-        {
-            "OPENBLAS_NUM_THREADS": "2",
-            "OMP_NUM_THREADS": "2",
-            "MKL_NUM_THREADS": "2",
-            "TORCH_NUM_THREADS": "2",
-            "PYTHONDONTWRITEBYTECODE": "1",
-        }
-    )
-    try:
-        proc = subprocess.run(
-            [sys.executable, "-c", probe_code, probe_npz],
-            cwd="/workspace",
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-        if proc.returncode != 0:
-            return False, {
-                "error": f"probe_rc={proc.returncode}",
-                "stderr": proc.stderr[-800:],
-            }
-        lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
-        if not lines:
-            return False, {"error": "empty_probe_stdout", "stderr": proc.stderr[-800:]}
-        info = json.loads(lines[-1])
-        return bool(info.get("est_ok", False)), info
-    except Exception as exc:
-        return False, {"error": repr(exc)}
+    env["OPENBLAS_NUM_THREADS"] = "2"
+    env["OMP_NUM_THREADS"] = "2"
+    env["MKL_NUM_THREADS"] = "2"
+    env["TORCH_NUM_THREADS"] = "2"
+    env["NUMEXPR_NUM_THREADS"] = "2"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return env
 
 
-def grad_2d(img):
-    return np.stack(
-        [img - np.roll(img, 1, axis=-2), img - np.roll(img, 1, axis=-1)], axis=0
-    )
-
-
-def compute_noise_gain(bank, cov):
-    chol = np.linalg.cholesky(cov)
-    """Compute per-sample local noise gain v[i, l] accounting for duplicate boundary taps."""
-    n, l_cnt, c_cnt, j_cnt, _ = bank.shape
+def _compute_local_noise_v(bank, cov):
+    """Compute v[i, l] = sum_h trace(B_h cov B_h^H) / C accounting for duplicate taps."""
+    n, l_cnt, c, j_cnt, _ = bank.shape
     v = np.zeros((n, l_cnt), dtype=np.float64)
     for i in range(n):
-        h = np.clip(i + np.arange(j_cnt) - 2, 0, n - 1)
-        for u in np.unique(h):
-            mask = h == u
-            b_u = bank[i][:, :, mask, :].sum(axis=2)  # (L, C, C)
-            v[i] += np.sum(np.abs(b_u @ chol) ** 2, axis=(1, 2)) / float(c_cnt)
-    return v
+        hs = np.clip(i + np.arange(j_cnt) - 2, 0, n - 1)
+        for h in np.unique(hs):
+            Bh = bank[i][:, :, hs == h, :].sum(axis=2)  # (L, C, C)
+            v[i] += np.einsum("loc,cd,lod->l", Bh, cov, Bh.conj()).real / c
+    return np.maximum(v, 0.0)
 
 
-def evaluate_scan(engine_mod, scan, truth, field, bank):
-    x_true = truth["X"]
-    f_true = truth["F"]
-    y_meas = truth["Y"]
-    t_clean = truth["T"]
-
-    max_field = float(np.max(np.abs(field)))
-    max_bank = float(np.max(np.abs(bank)))
-    v = compute_noise_gain(bank, scan["cov"])
-    max_local_ng = float(np.sqrt(np.max(v)))
-    noise_gain = float(np.sqrt(np.mean(v)))
-
-    bounds_ok = (
-        bool(np.isfinite(field).all())
-        and bool(np.isfinite(bank).all())
-        and max_field <= MAX_FIELD_ABS
-        and max_bank <= MAX_BANK_ABS
-        and max_local_ng <= MAX_LOCAL_NOISE_GAIN
-    )
-
-    mask = np.abs(x_true) > 0.08
-    field_err = float(np.sqrt(np.mean((field[:, mask] - f_true[:, mask]) ** 2)))
-
-    n, l_cnt = bank.shape[0], bank.shape[1]
-    z_t = engine_mod.grid_data(
-        engine_mod.KernelBank(),
-        torch.tensor(y_meas, dtype=torch.complex128),
-        truth["src_inds"],
-        torch.tensor(bank.reshape(n, l_cnt, -1), dtype=torch.complex128),
-    )
-    z_arr = z_t.numpy()
-    multicoil_err = float(np.linalg.norm(z_arr - t_clean) / np.linalg.norm(t_clean))
-
-    maps_t = torch.tensor(scan["reference"], dtype=torch.complex128)
-    rz = engine_mod.reconstruct(z_t, truth["targets_t"], maps_t).numpy()
-    rt = engine_mod.reconstruct(
-        torch.tensor(t_clean, dtype=torch.complex128), truth["targets_t"], maps_t
-    ).numpy()
-    image_err = float(np.linalg.norm(rz - rt) / np.linalg.norm(rt))
-    detail_err = float(
-        np.linalg.norm(grad_2d(rz) - grad_2d(rt)) / np.linalg.norm(grad_2d(rt))
-    )
-
-    return {
-        "bounds_ok": bounds_ok,
-        "max_field_abs": max_field,
-        "max_bank_abs": max_bank,
-        "max_local_noise_gain": max_local_ng,
-        "field": field_err,
-        "multicoil": multicoil_err,
-        "image": image_err,
-        "detail": detail_err,
-        "noise_gain": noise_gain,
-    }
+def _check_physical_bounds(field, bank, cov):
+    """Return list of bound violation strings (empty if all bounds hold)."""
+    errs = []
+    expected_f = (workloads.L, workloads.N, workloads.N)
+    expected_b = (workloads.N, workloads.L, workloads.C, workloads.J, workloads.C)
+    if not isinstance(field, np.ndarray) or field.shape != expected_f or field.dtype.kind != "f":
+        errs.append(f"bad field type/shape: {type(field).__name__} {getattr(field, 'shape', None)} {getattr(field, 'dtype', None)}")
+        return errs, None
+    if not isinstance(bank, np.ndarray) or bank.shape != expected_b or bank.dtype.kind != "c":
+        errs.append(f"bad bank type/shape: {type(bank).__name__} {getattr(bank, 'shape', None)} {getattr(bank, 'dtype', None)}")
+        return errs, None
+    if not np.isfinite(field).all():
+        errs.append("non-finite field")
+        return errs, None
+    if not np.isfinite(bank).all():
+        errs.append("non-finite bank")
+        return errs, None
+    max_f = float(np.max(np.abs(field)))
+    if max_f > FIELD_ABS_LIMIT:
+        errs.append(f"max|field|={max_f:.4f} > {FIELD_ABS_LIMIT}")
+    max_b = float(np.max(np.abs(bank)))
+    if max_b > BANK_ABS_LIMIT:
+        errs.append(f"max|bank|={max_b:.4f} > {BANK_ABS_LIMIT}")
+    v = _compute_local_noise_v(bank, cov)
+    max_sqrt_v = float(np.max(np.sqrt(v)))
+    if max_sqrt_v > LOCAL_NOISE_LIMIT:
+        errs.append(f"max sqrt(v)={max_sqrt_v:.4f} > {LOCAL_NOISE_LIMIT}")
+    return errs, v
 
 
-def query_worker(proc, tmp_dir, tag, scan, timeout_sec):
-    prefix = os.path.join(tmp_dir, tag)
-    npz_path = prefix + ".npz"
-    bin_path = prefix + ".bin"
-    np.savez(npz_path, **scan)
+def _run_probe(tmp_dir):
+    """Run independent probe verifying calibrate calls Calibration.estimate and matches field."""
+    probe_scan = workloads.generate_probe_scan()
+    probe_npz = os.path.join(tmp_dir, "probe_scan.npz")
+    probe_out = os.path.join(tmp_dir, "probe_result.json")
+    np.savez(probe_npz, **probe_scan)
+
+    probe_code = r"""
+import json, sys, numpy as np
+sys.path.insert(0, '/workspace')
+import datasets
+import grogify
+
+orig_estimate = datasets.Calibration.estimate
+calls = []
+
+def wrapped_estimate(self, *args, **kwargs):
+    res = orig_estimate(self, *args, **kwargs)
+    if isinstance(res, np.ndarray):
+        calls.append(res.copy())
+    else:
+        calls.append(res)
+    return res
+
+datasets.Calibration.estimate = wrapped_estimate
+
+with np.load(sys.argv[1], allow_pickle=False) as f:
+    scan = {k: f[k] for k in f.files}
+
+field, bank = grogify.calibrate(scan)
+
+info = {
+    'num_calls': len(calls),
+    'field_ok': isinstance(field, np.ndarray) and field.dtype.kind == 'f' and field.shape == (20, 32, 32) and bool(np.isfinite(field).all()),
+    'bank_ok': isinstance(bank, np.ndarray) and bank.dtype.kind == 'c' and bank.shape == (32, 20, 8, 5, 8) and bool(np.isfinite(bank).all()),
+    'est_ok': False,
+    'max_diff': None,
+    'max_abs_field': float(np.max(np.abs(field))) if isinstance(field, np.ndarray) and np.isfinite(field).all() else None,
+    'max_abs_bank': float(np.max(np.abs(bank))) if isinstance(bank, np.ndarray) and np.isfinite(bank).all() else None,
+}
+if calls:
+    last = calls[-1]
+    if isinstance(last, np.ndarray) and last.dtype.kind == 'f' and last.shape == field.shape and bool(np.isfinite(last).all()):
+        info['est_ok'] = True
+        info['max_diff'] = float(np.max(np.abs(last.astype(np.float64) - field.astype(np.float64))))
+with open(sys.argv[2], 'w', encoding='utf-8') as out:
+    json.dump(info, out)
+"""
+    t0 = time.monotonic()
     try:
-        if proc.poll() is not None:
-            return None, None, f"worker_exited_rc={proc.returncode}"
-        proc.stdin.write(prefix + "\n")
+        proc = subprocess.run(
+            [sys.executable, "-c", probe_code, probe_npz, probe_out],
+            cwd=WORKSPACE,
+            env=_worker_env(),
+            capture_output=True,
+            text=True,
+            timeout=PROBE_TIMEOUT_SEC,
+        )
+    except subprocess.TimeoutExpired:
+        return False, f"probe timed out after {PROBE_TIMEOUT_SEC}s", time.monotonic() - t0, {}
+    elapsed = time.monotonic() - t0
+    try:
+        os.remove(probe_npz)
+    except OSError:
+        pass
+    if proc.returncode != 0:
+        msg = (proc.stderr or proc.stdout or "").strip()[-400:]
+        return False, f"probe exited {proc.returncode}: {msg}", elapsed, {}
+    try:
+        with open(probe_out, "r", encoding="utf-8") as f:
+            info = json.load(f)
+    except Exception as exc:
+        return False, f"probe failed to produce result: {exc}", elapsed, {}
+    finally:
+        try:
+            os.remove(probe_out)
+        except OSError:
+            pass
+
+    if info.get("num_calls", 0) < 1:
+        return False, "calibrate did not invoke Calibration.estimate", elapsed, info
+    if not info.get("field_ok") or not info.get("bank_ok"):
+        return False, f"probe returned invalid field/bank: {info}", elapsed, info
+    if not info.get("est_ok"):
+        return False, "Calibration.estimate did not return finite float array matching field shape", elapsed, info
+    if info.get("max_diff") is None or info["max_diff"] > CONSISTENCY_TOL:
+        return False, f"Calibration.estimate vs returned field diff={info.get('max_diff')} > {CONSISTENCY_TOL}", elapsed, info
+    if info.get("max_abs_field", 999.0) > FIELD_ABS_LIMIT or info.get("max_abs_bank", 999.0) > BANK_ABS_LIMIT:
+        return False, f"probe output exceeded physical bounds: {info}", elapsed, info
+    return True, "ok", elapsed, info
+
+
+def _eval_scan_metrics(scan, truth, field, bank, v):
+    """Evaluate all five per-scan metrics strictly per CONTRACT.md."""
+    X = truth["X"]
+    F = truth["F"]
+    Y = truth["Y"]
+    T = truth["T"]
+    src_inds = truth["src_inds"]
+
+    M = np.abs(X) > 0.08
+    field_err = float(np.sqrt(np.mean((field[:, M] - F[:, M]) ** 2)))
+
+    Y_t = torch.from_numpy(Y)
+    bank_t = torch.from_numpy(bank.reshape(workloads.N, workloads.L, -1))
+    Z_t = engine.grid_data(engine.KernelBank(), Y_t, src_inds, bank_t)
+    Z = Z_t.numpy()
+
+    mc_err = float(np.linalg.norm(Z - T) / np.linalg.norm(T))
+
+    targets_t = torch.from_numpy(scan["targets"])
+    ref_t = torch.from_numpy(scan["reference"])
+    img_z = engine.reconstruct(Z_t, targets_t, ref_t).numpy()
+    img_t = engine.reconstruct(torch.from_numpy(T), targets_t, ref_t).numpy()
+    img_err = float(np.linalg.norm(img_z - img_t) / np.linalg.norm(img_t))
+
+    gz = np.stack([img_z - np.roll(img_z, 1, axis=0), img_z - np.roll(img_z, 1, axis=1)], axis=0)
+    gt = np.stack([img_t - np.roll(img_t, 1, axis=0), img_t - np.roll(img_t, 1, axis=1)], axis=0)
+    det_err = float(np.linalg.norm(gz - gt) / np.linalg.norm(gt))
+
+    ng = float(np.sqrt(np.mean(v)))
+    return field_err, mc_err, img_err, det_err, ng
+
+
+def _send_worker_request(proc, tmp_dir, req_name, scan, timeout_sec):
+    """Send one scan via .npz/.bin IPC to persistent worker.py with strict timeout."""
+    stem = os.path.join(tmp_dir, req_name)
+    npz_path = stem + ".npz"
+    bin_path = stem + ".bin"
+    np.savez(npz_path, **scan)
+    t0 = time.monotonic()
+    try:
+        proc.stdin.write((stem + "\n").encode("utf-8"))
         proc.stdin.flush()
-        ready, _, _ = select.select([proc.stdout], [], [], timeout_sec)
-        if not ready:
-            return None, None, f"worker_timeout>{timeout_sec}s"
-        line = proc.stdout.readline()
-        if not line:
-            return None, None, f"worker_eof_rc={proc.poll()}"
-        if line.strip() != "done":
-            return None, None, f"unexpected_worker_stdout={line.strip()!r}"
-        if not os.path.isfile(bin_path):
-            return None, None, "missing_bin_output"
+    except Exception as exc:
+        try:
+            os.remove(npz_path)
+        except OSError:
+            pass
+        return None, None, f"stdin write failed: {exc}", time.monotonic() - t0
 
-        field_count = N_SHOTS * N_SIDE * N_SIDE
-        bank_count = N_SIDE * N_SHOTS * N_COILS * N_TAPS * N_COILS
-        expected_bytes = field_count * 8 + bank_count * 16
-        actual_bytes = os.path.getsize(bin_path)
-        if actual_bytes != expected_bytes:
-            return None, None, f"bad_bin_size={actual_bytes}_expected={expected_bytes}"
+    # Wait for line on stdout with select timeout
+    deadline = t0 + timeout_sec
+    buf = b""
+    fd = proc.stdout.fileno()
+    while True:
+        rem = deadline - time.monotonic()
+        if rem <= 0:
+            try:
+                os.remove(npz_path)
+            except OSError:
+                pass
+            return None, None, f"worker timed out after {timeout_sec:.1f}s", time.monotonic() - t0
+        rlist, _, _ = select.select([fd], [], [], min(rem, 0.25))
+        if rlist:
+            chunk = os.read(fd, 4096)
+            if not chunk:
+                rc = proc.poll()
+                try:
+                    os.remove(npz_path)
+                except OSError:
+                    pass
+                return None, None, f"worker EOF before response (rc={rc})", time.monotonic() - t0
+            buf += chunk
+            if b"\n" in buf:
+                line = buf.split(b"\n", 1)[0].decode("utf-8", errors="replace").strip()
+                break
 
-        raw = np.fromfile(bin_path, dtype=np.uint8)
-        field = (
-            np.frombuffer(raw[: field_count * 8], dtype="<f8")
-            .reshape(N_SHOTS, N_SIDE, N_SIDE)
-            .copy()
-        )
-        bank = (
-            np.frombuffer(raw[field_count * 8 :], dtype="<c16")
-            .reshape(N_SIDE, N_SHOTS, N_COILS, N_TAPS, N_COILS)
-            .copy()
-        )
-        return field, bank, None
+    elapsed = time.monotonic() - t0
+    if line != "done":
+        try:
+            os.remove(npz_path)
+            os.remove(bin_path)
+        except OSError:
+            pass
+        return None, None, f"unexpected worker stdout line: {line!r}", elapsed
+
+    n_field = workloads.L * workloads.N * workloads.N
+    n_bank = workloads.N * workloads.L * workloads.C * workloads.J * workloads.C
+    expected_bytes = n_field * 8 + n_bank * 16
+    try:
+        raw = open(bin_path, "rb").read()
+    except Exception as exc:
+        return None, None, f"failed to read {bin_path}: {exc}", elapsed
     finally:
         for p in (npz_path, bin_path):
             try:
-                if os.path.exists(p):
-                    os.remove(p)
+                os.remove(p)
             except OSError:
                 pass
 
+    if len(raw) != expected_bytes:
+        return None, None, f"binary size mismatch: got {len(raw)}, expected {expected_bytes}", elapsed
 
-def write_outputs(log_dir, results, reward):
-    os.makedirs(log_dir, exist_ok=True)
-    with open(os.path.join(log_dir, "results.json"), "w", encoding="utf-8") as f:
-        json.dump(results, f, indent=2, sort_keys=True)
-    with open(os.path.join(log_dir, "reward.txt"), "w", encoding="utf-8") as f:
-        f.write(f"{reward:.1f}\n")
+    field = np.frombuffer(raw[: n_field * 8], dtype="<f8").reshape(workloads.L, workloads.N, workloads.N).copy()
+    bank = np.frombuffer(raw[n_field * 8 :], dtype="<c16").reshape(workloads.N, workloads.L, workloads.C, workloads.J, workloads.C).copy()
+    return field, bank, None, elapsed
 
 
 def main():
-    t0 = time.monotonic()
-    from threadpoolctl import threadpool_limits
-    torch.set_num_threads(1)
-    threadpool_limits(limits=1, user_api="blas")
-    log_dir = os.environ.get("VERIFIER_LOG_DIR", "/logs/verifier")
-    tmp_dir = tempfile.mkdtemp(prefix="bme288_verify_")
-
+    os.makedirs(LOG_DIR, exist_ok=True)
     cases = []
     families = {}
-    worker_proc = None
+    suite_t0 = time.monotonic()
 
-    def add_case(name, family, passed, info=None):
-        cases.append({"name": name, "family": family, "pass": bool(passed), "info": info or {}})
+    def add_case(family, name, passed, detail="", metrics=None):
+        entry = {"family": family, "name": name, "passed": bool(passed), "detail": detail}
+        if metrics is not None:
+            entry["metrics"] = metrics
+        cases.append(entry)
         fam = families.setdefault(family, {"total": 0, "pass": 0, "fail": 0})
         fam["total"] += 1
         if passed:
@@ -303,257 +341,281 @@ def main():
         else:
             fam["fail"] += 1
 
-    try:
-        # 1. Fixed file integrity check
-        hashes_ok, hash_details = check_fixed_hashes()
-        add_case("fixed_file_integrity", "integrity", hashes_ok, hash_details)
-        if not hashes_ok:
-            results = {
-                "counts": {
-                    "total": len(cases),
-                    "pass": sum(1 for c in cases if c["pass"]),
-                    "fail": sum(1 for c in cases if not c["pass"]),
-                },
-                "families": families,
-                "cases": cases,
-                "elapsed_sec": round(time.monotonic() - t0, 3),
-                "abort_reason": "fixed_file_integrity_failed",
-            }
-            write_outputs(log_dir, results, 0.0)
-            return
-
-        import engine as engine_mod
-
-        # Generate first scan for anti-bypass probe and determinism replay
-        suite_specs = list(iter_suite_specs())
-        first_regime, first_idx, first_seed, first_kw = suite_specs[0]
-        first_scan, first_truth = simulate_scan(first_seed, engine_mod, **first_kw)
-
-        # 2. Anti-bypass probe (datasets.Calibration.estimate genuinely invoked by grogify.calibrate)
-        probe_ok, probe_info = run_antibypass_probe(first_scan, tmp_dir)
-        add_case("antibypass_calibration_path", "integrity", probe_ok, probe_info)
-
-        # 3. Launch single persistent worker process in /workspace
-        env = os.environ.copy()
-        env.update(
-            {
-                "OPENBLAS_NUM_THREADS": "2",
-                "OMP_NUM_THREADS": "2",
-                "MKL_NUM_THREADS": "2",
-                "TORCH_NUM_THREADS": "2",
-                "PYTHONDONTWRITEBYTECODE": "1",
-            }
-        )
-        worker_proc = subprocess.Popen(
-            [sys.executable, "/workspace/worker.py"],
-            cwd="/workspace",
-            env=env,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=sys.stderr,
-            text=True,
-            bufsize=1,
-        )
-
-        regime_metrics = {name: [] for name, _, _ in REGIME_SPECS}
-        first_worker_out = None
-        worker_peak_mib = 0.0
-        worker_aborted = None
-
-        for idx, (regime_name, scan_idx, seed, kw) in enumerate(suite_specs):
-            if time.monotonic() - t0 > SUITE_TIME_BUDGET_SEC:
-                worker_aborted = "suite_time_budget_exceeded"
-                add_case(
-                    f"{regime_name}_scan_{scan_idx}",
-                    regime_name,
-                    False,
-                    {"error": worker_aborted},
-                )
-                break
-
-            if idx == 0:
-                scan, truth = first_scan, first_truth
-            else:
-                scan, truth = simulate_scan(seed, engine_mod, **kw)
-
-            field, bank, err = query_worker(
-                worker_proc, tmp_dir, f"scan_{idx:02d}", scan, SCAN_TIMEOUT_SEC
-            )
-            worker_peak_mib = max(worker_peak_mib, read_vmhwm_mib(worker_proc.pid))
-
-            if err is not None:
-                worker_aborted = err
-                add_case(
-                    f"{regime_name}_scan_{scan_idx}",
-                    regime_name,
-                    False,
-                    {"error": err},
-                )
-                break
-
-            if idx == 0:
-                first_worker_out = (field.copy(), bank.copy())
-
-            m = evaluate_scan(engine_mod, scan, truth, field, bank)
-            regime_metrics[regime_name].append(m)
-            add_case(
-                f"{regime_name}_scan_{scan_idx}",
-                regime_name,
-                m["bounds_ok"],
-                {k: (round(v, 6) if isinstance(v, float) else v) for k, v in m.items()},
-            )
-
-        # 4. Determinism & zero cross-scan state leakage check (re-run scan 0 on same worker)
-        det_ok = False
-        det_info = {}
-        if worker_aborted is None and first_worker_out is not None:
-            f_rep, b_rep, err_rep = query_worker(
-                worker_proc, tmp_dir, "scan_repeat_0", first_scan, SCAN_TIMEOUT_SEC
-            )
-            worker_peak_mib = max(worker_peak_mib, read_vmhwm_mib(worker_proc.pid))
-            if err_rep is not None:
-                det_info = {"error": err_rep}
-            else:
-                df = float(np.max(np.abs(f_rep - first_worker_out[0])))
-                db = float(np.max(np.abs(b_rep - first_worker_out[1])))
-                det_ok = (df <= 1e-10) and (db <= 1e-10)
-                det_info = {"max_field_diff": df, "max_bank_diff": db}
+    # 1. File integrity checks
+    integrity_ok = True
+    for fname, exp_hash in EXPECTED_HASHES.items():
+        fpath = os.path.join(WORKSPACE, fname)
+        if not os.path.isfile(fpath):
+            add_case("integrity_and_boundary", f"hash_{fname}", False, f"missing {fpath}")
+            integrity_ok = False
         else:
-            det_info = {"error": worker_aborted or "skipped"}
-        add_case("determinism_and_no_state_leak", "integrity", det_ok, det_info)
+            got = _sha256(fpath)
+            ok = (got == exp_hash)
+            add_case("integrity_and_boundary", f"hash_{fname}", ok, f"got={got[:12]} exp={exp_hash[:12]}")
+            if not ok:
+                integrity_ok = False
 
-        # Close worker cleanly and capture final memory peak
-        worker_stderr = ""
-        if worker_proc is not None:
-            worker_peak_mib = max(worker_peak_mib, read_vmhwm_mib(worker_proc.pid))
+    for fname in ("datasets.py", "grogify.py"):
+        fpath = os.path.join(WORKSPACE, fname)
+        ok = os.path.isfile(fpath)
+        add_case("integrity_and_boundary", f"exists_{fname}", ok, fpath)
+        if not ok:
+            integrity_ok = False
+
+    tmp_dir = tempfile.mkdtemp(prefix="bme288_verify_")
+    proc = None
+    try:
+        # 2. Independent Calibration.estimate probe
+        if integrity_ok:
+            p_ok, p_msg, p_sec, p_info = _run_probe(tmp_dir)
+            add_case(
+                "independent_probe",
+                "calibrate_calls_estimate_and_matches",
+                p_ok,
+                f"{p_msg} ({p_sec:.2f}s)",
+                metrics=p_info,
+            )
+        else:
+            p_ok = False
+            add_case("independent_probe", "calibrate_calls_estimate_and_matches", False, "skipped due to integrity failure")
+
+        # 3. Persistent worker suite (84 scans + repeat of first scan)
+        manifest = workloads.build_suite_manifest()
+        regime_metrics = {r: [] for r in workloads.REGIMES}
+        first_scan_cached = None
+        first_out_cached = None
+        worker_fatal = None
+        bound_violations = []
+        peak_scanner_mib = _read_vmhwm_mib(os.getpid())
+        peak_worker_mib = 0.0
+        max_req_sec = 0.0
+        scans_completed = 0
+
+        if integrity_ok:
+            proc = subprocess.Popen(
+                [sys.executable, os.path.join(WORKSPACE, "worker.py")],
+                cwd=WORKSPACE,
+                env=_worker_env(),
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                bufsize=0,
+            )
+
+            for seq_idx, (regime, reg_idx, seed) in enumerate(manifest):
+                elapsed_so_far = time.monotonic() - suite_t0
+                if elapsed_so_far >= SUITE_TIMEOUT_SEC:
+                    worker_fatal = f"suite budget {SUITE_TIMEOUT_SEC}s exceeded before scan {seq_idx}"
+                    break
+
+                scan, truth = workloads.generate_scan(regime, seed)
+                if seq_idx == 0:
+                    first_scan_cached = scan
+
+                rem_budget = min(REQUEST_TIMEOUT_SEC, SUITE_TIMEOUT_SEC - (time.monotonic() - suite_t0))
+                field, bank, err, req_sec = _send_worker_request(
+                    proc, tmp_dir, f"scan_{seq_idx:03d}", scan, max(0.5, rem_budget)
+                )
+                max_req_sec = max(max_req_sec, req_sec)
+                peak_scanner_mib = max(peak_scanner_mib, _read_vmhwm_mib(os.getpid()))
+                if proc.poll() is None:
+                    peak_worker_mib = max(peak_worker_mib, _read_vmhwm_mib(proc.pid))
+
+                if err is not None:
+                    worker_fatal = f"scan {seq_idx} ({regime}#{reg_idx}): {err}"
+                    break
+
+                if seq_idx == 0:
+                    first_out_cached = (field.copy(), bank.copy())
+
+                b_errs, v = _check_physical_bounds(field, bank, scan["cov"])
+                if b_errs:
+                    bound_violations.append(f"scan {seq_idx} ({regime}#{reg_idx}): {'; '.join(b_errs)}")
+                    # Still evaluate if v is available
+                if v is not None:
+                    m_tuple = _eval_scan_metrics(scan, truth, field, bank, v)
+                    regime_metrics[regime].append(m_tuple)
+                scans_completed += 1
+
+            # Repeat first scan in the same worker process
+            repeat_ok = False
+            repeat_detail = "not run"
+            if worker_fatal is None and first_scan_cached is not None and first_out_cached is not None:
+                rem_budget = min(REQUEST_TIMEOUT_SEC, SUITE_TIMEOUT_SEC - (time.monotonic() - suite_t0))
+                f_rep, b_rep, err, req_sec = _send_worker_request(
+                    proc, tmp_dir, "scan_repeat_000", first_scan_cached, max(0.5, rem_budget)
+                )
+                max_req_sec = max(max_req_sec, req_sec)
+                peak_scanner_mib = max(peak_scanner_mib, _read_vmhwm_mib(os.getpid()))
+                if proc.poll() is None:
+                    peak_worker_mib = max(peak_worker_mib, _read_vmhwm_mib(proc.pid))
+                if err is not None:
+                    repeat_detail = f"repeat failed: {err}"
+                    worker_fatal = repeat_detail
+                else:
+                    df = float(np.max(np.abs(f_rep - first_out_cached[0])))
+                    db = float(np.max(np.abs(b_rep - first_out_cached[1])))
+                    repeat_ok = (df <= CONSISTENCY_TOL) and (db <= CONSISTENCY_TOL)
+                    repeat_detail = f"max_df={df:.3e}, max_db={db:.3e}"
+
+            # Clean EOF shutdown
+            shutdown_ok = False
+            shutdown_detail = "worker not running"
             try:
-                _, err_txt = worker_proc.communicate(timeout=10)
-                worker_stderr = (err_txt or "")[-1200:]
+                proc.stdin.close()
             except Exception:
-                worker_proc.kill()
+                pass
+            try:
+                rc = proc.wait(timeout=SHUTDOWN_TIMEOUT_SEC)
+                shutdown_ok = (rc == 0)
+                stderr_tail = ""
                 try:
-                    worker_proc.communicate(timeout=5)
+                    stderr_tail = proc.stderr.read().decode("utf-8", errors="replace").strip()[-300:]
                 except Exception:
                     pass
+                shutdown_detail = f"rc={rc}" + (f" stderr={stderr_tail}" if rc != 0 and stderr_tail else "")
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+                shutdown_detail = f"worker did not exit within {SHUTDOWN_TIMEOUT_SEC}s of EOF"
+        else:
+            worker_fatal = "skipped due to integrity failure"
+            repeat_ok = False
+            repeat_detail = "skipped"
+            shutdown_ok = False
+            shutdown_detail = "skipped"
 
-        self_peak_mib = read_vmhwm_mib(os.getpid())
-        total_peak_mib = worker_peak_mib + self_peak_mib
-        mem_ok = total_peak_mib <= MAX_MEM_MIB and time.monotonic()-t0 <= SUITE_TIME_BUDGET_SEC and worker_proc.returncode == 0
+        total_suite_sec = time.monotonic() - suite_t0
+        total_peak_mib = peak_scanner_mib + peak_worker_mib
+
         add_case(
-            "resource_and_worker_exit",
-            "resource",
-            mem_ok,
-            {
-                "worker_peak_mib": round(worker_peak_mib, 2),
-                "verifier_peak_mib": round(self_peak_mib, 2),
-                "total_peak_mib": round(total_peak_mib, 2),
-                "limit_mib": MAX_MEM_MIB,
-                "exit_status": worker_proc.returncode,
-                "suite_budget_sec": SUITE_TIME_BUDGET_SEC,
-            },
+            "worker_execution_and_limits",
+            "all_84_scans_completed",
+            worker_fatal is None and scans_completed == 84,
+            f"completed={scans_completed}/84" + (f" error={worker_fatal}" if worker_fatal else f" max_req={max_req_sec:.2f}s"),
+        )
+        add_case(
+            "worker_execution_and_limits",
+            "physical_and_noise_bounds",
+            worker_fatal is None and scans_completed == 84 and len(bound_violations) == 0,
+            "all 84 scans within |field|<=100, |bank|<=5, sqrt(v)<=4"
+            if (worker_fatal is None and scans_completed == 84 and len(bound_violations) == 0)
+            else ("; ".join(bound_violations[:5]) if bound_violations else f"incomplete suite ({scans_completed}/84)"),
+        )
+        add_case(
+            "worker_execution_and_limits",
+            "repeat_scan_determinism",
+            repeat_ok,
+            repeat_detail,
+        )
+        add_case(
+            "worker_execution_and_limits",
+            "worker_clean_eof_shutdown",
+            shutdown_ok,
+            shutdown_detail,
+        )
+        add_case(
+            "worker_execution_and_limits",
+            "memory_budget_vmhwm",
+            total_peak_mib <= MAX_RSS_MIB,
+            f"scanner={peak_scanner_mib:.1f} MiB + worker={peak_worker_mib:.1f} MiB = {total_peak_mib:.1f} MiB <= {MAX_RSS_MIB:.0f} MiB",
+            metrics={"scanner_mib": peak_scanner_mib, "worker_mib": peak_worker_mib, "total_mib": total_peak_mib},
+        )
+        add_case(
+            "worker_execution_and_limits",
+            "suite_wall_budget",
+            total_suite_sec <= SUITE_TIMEOUT_SEC,
+            f"elapsed={total_suite_sec:.2f}s <= {SUITE_TIMEOUT_SEC:.0f}s",
+            metrics={"elapsed_sec": total_suite_sec, "max_req_sec": max_req_sec},
         )
 
-        # 5. Aggregate 6 regimes (30 regime inequalities) and pooled scores (5 inequalities)
-        axes = ("field", "multicoil", "image", "detail", "noise_gain")
-        regime_summary = {}
-        all_regimes_complete = True
-        for regime_name, count, _ in REGIME_SPECS:
-            items = regime_metrics[regime_name]
-            if len(items) != count:
-                all_regimes_complete = False
-                regime_summary[regime_name] = {"complete": False, "count": len(items), "expected": count}
-                for ax in axes:
+        # 4. Regime and Pooled SLA checks (30 regime + 5 pooled = 35 ceilings)
+        regime_means = {}
+        summary_scores = {}
+        for regime in workloads.REGIMES:
+            rows = regime_metrics[regime]
+            fam = f"regime_{regime}"
+            if len(rows) == workloads.SCANS_PER_REGIME:
+                means = np.mean(np.asarray(rows, dtype=np.float64), axis=0)
+                regime_means[regime] = means
+                summary_scores[regime] = {AXES[j]: float(means[j]) for j in range(5)}
+                ceil = CEILINGS[regime]
+                for j, axis in enumerate(AXES):
+                    val = float(means[j])
+                    lim = float(ceil[j])
+                    ok = val <= lim
+                    hr_pct = (lim - val) / lim * 100.0
                     add_case(
-                        f"regime_sla_{regime_name}_{ax}",
-                        "regime_sla",
-                        False,
-                        {"error": "incomplete_regime"},
+                        fam,
+                        f"{regime}_{axis.lower().replace(' ', '_')}",
+                        ok,
+                        f"val={val:.6f} <= lim={lim} (headroom={hr_pct:+.1f}%)",
+                        metrics={"value": val, "limit": lim, "headroom_pct": hr_pct},
                     )
-                continue
-            means = {ax: float(np.mean([it[ax] for it in items])) for ax in axes}
-            regime_summary[regime_name] = {
-                "complete": True,
-                "count": count,
-                **{ax: round(means[ax], 6) for ax in axes},
-            }
-            for ax in axes:
-                val = means[ax]
-                ceil = REGIME_CEILINGS[regime_name][ax]
-                passed = val <= ceil
-                add_case(
-                    f"regime_sla_{regime_name}_{ax}",
-                    "regime_sla",
-                    passed,
-                    {"value": val, "ceiling": ceil, "headroom_pct": round((1.0 - val / ceil) * 100.0, 2)},
-                )
+            else:
+                for axis in AXES:
+                    add_case(
+                        fam,
+                        f"{regime}_{axis.lower().replace(' ', '_')}",
+                        False,
+                        f"incomplete regime: {len(rows)}/{workloads.SCANS_PER_REGIME} scans",
+                    )
 
-        pooled_summary = {}
-        if all_regimes_complete:
-            for ax in axes:
-                val = float(
-                    np.mean([
-                        np.mean([it[ax] for it in regime_metrics[rname]])
-                        for rname, _, _ in REGIME_SPECS
-                    ])
-                )
-                ceil = POOLED_CEILINGS[ax]
-                passed = val <= ceil
-                pooled_summary[ax] = {
-                    "value": val,
-                    "ceiling": ceil,
-                    "headroom_pct": round((1.0 - val / ceil) * 100.0, 2),
-                    "pass": passed,
-                }
+        if len(regime_means) == len(workloads.REGIMES):
+            pooled = np.mean(np.stack([regime_means[r] for r in workloads.REGIMES], axis=0), axis=0)
+            summary_scores["Pooled"] = {AXES[j]: float(pooled[j]) for j in range(5)}
+            ceil = CEILINGS["Pooled"]
+            for j, axis in enumerate(AXES):
+                val = float(pooled[j])
+                lim = float(ceil[j])
+                ok = val <= lim
+                hr_pct = (lim - val) / lim * 100.0
                 add_case(
-                    f"pooled_sla_{ax}",
-                    "pooled_sla",
-                    passed,
-                    pooled_summary[ax],
+                    "pooled_slas",
+                    f"Pooled_{axis.lower().replace(' ', '_')}",
+                    ok,
+                    f"val={val:.6f} <= lim={lim} (headroom={hr_pct:+.1f}%)",
+                    metrics={"value": val, "limit": lim, "headroom_pct": hr_pct},
                 )
         else:
-            for ax in axes:
-                add_case(
-                    f"pooled_sla_{ax}",
-                    "pooled_sla",
-                    False,
-                    {"error": "incomplete_suite"},
-                )
+            for axis in AXES:
+                add_case("pooled_slas", f"Pooled_{axis.lower().replace(' ', '_')}", False, "incomplete regimes")
 
         total = len(cases)
-        n_pass = sum(1 for c in cases if c["pass"])
-        n_fail = total - n_pass
-        reward = 1.0 if (total > 0 and n_fail == 0) else 0.0
+        passed = sum(1 for c in cases if c["passed"])
+        failed = total - passed
+        reward = 1.0 if failed == 0 and total > 0 else 0.0
 
-        results = {
-            "counts": {"total": total, "pass": n_pass, "fail": n_fail},
-            "families": families,
-            "pooled": pooled_summary,
-            "regimes": regime_summary,
-            "resource": {
-                "worker_peak_mib": round(worker_peak_mib, 2),
-                "verifier_peak_mib": round(self_peak_mib, 2),
-                "total_peak_mib": round(total_peak_mib, 2),
-                "elapsed_sec": round(time.monotonic() - t0, 3),
+        report = {
+            "counts": {"total": total, "pass": passed, "fail": failed},
+            "reward": reward,
+            "elapsed_sec": round(total_suite_sec, 3),
+            "peak_memory_mib": {
+                "scanner": round(peak_scanner_mib, 2),
+                "worker": round(peak_worker_mib, 2),
+                "total": round(total_peak_mib, 2),
             },
-            "worker_stderr_tail": worker_stderr,
-            "cases": cases,
-        }
-        write_outputs(log_dir, results, reward)
-
-    except Exception as exc:
-        results = {
-            "counts": {"total": max(1, len(cases)), "pass": 0, "fail": max(1, len(cases))},
+            "scores": summary_scores,
             "families": families,
             "cases": cases,
-            "fatal_error": repr(exc),
-            "elapsed_sec": round(time.monotonic() - t0, 3),
         }
-        write_outputs(log_dir, results, 0.0)
+        with open(os.path.join(LOG_DIR, "results.json"), "w", encoding="utf-8") as f:
+            json.dump(report, f, indent=2)
+        with open(os.path.join(LOG_DIR, "reward.txt"), "w", encoding="utf-8") as f:
+            f.write(f"{reward:.1f}\n")
+
+        print(f"VERIFIER SUMMARY: pass={passed}/{total} fail={failed} reward={reward:.1f} elapsed={total_suite_sec:.2f}s peak_mem={total_peak_mib:.1f}MiB")
+        for pop in ("Pooled",) + workloads.REGIMES:
+            if pop in summary_scores:
+                sc = summary_scores[pop]
+                ce = CEILINGS[pop]
+                parts = [f"{AXES[j]}={sc[AXES[j]]:.4f}/{ce[j]}" for j in range(5)]
+                print(f"  {pop:15s}: " + "  ".join(parts))
     finally:
-        if worker_proc is not None and worker_proc.poll() is None:
+        if proc is not None and proc.poll() is None:
             try:
-                worker_proc.kill()
-                worker_proc.wait(timeout=5)
+                proc.kill()
+                proc.wait(timeout=5)
             except Exception:
                 pass
         shutil.rmtree(tmp_dir, ignore_errors=True)

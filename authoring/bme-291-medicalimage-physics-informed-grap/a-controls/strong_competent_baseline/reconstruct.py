@@ -1,132 +1,212 @@
-def transport(d):
-    """Build no-slip vector potentials in normalized disk coordinates."""
+def transport(d, nodes):
+    """Represent local velocity by no-slip displacement and circulation modes.
+
+    A section has a small disk basis D. T couples its coefficients along
+    the artery, including the lift of axial changes into transverse flow.
+    """
     from numpy.polynomial.legendre import legvander, legder
-    j = d.section
-    x,y = d.uv.T
-    r2 = x*x+y*y
-    b = np.maximum(0.,1-r2)
-    b[d.wall] = 0.
-    R = d.radius[j]
+    R = d.radius[:,None]
     U = d.flux/(np.pi*R**2)
+    x,y = np.moveaxis(d.uv[nodes],2,0)
+    r = x*x+y*y
+    q = 1-r
+    area = d.area[nodes]
+    along = np.concatenate([d.slope[nodes],np.ones((*x.shape,1))],axis=2)
+    profile = U*q*(1+.43*r)
+    profile *= d.flux/np.sum(area*profile,axis=1,keepdims=True)
+    base = along*profile[:,:,None]
     span = np.ptp(d.z)/2
     s = (d.z-np.mean(d.z))/span
     z = legvander(s,5)
-    dz = z[:,:5] @ legder(np.eye(6),axis=0)
-    dx,dy = -4*x*b,-4*y*b
-    def centered(f):
-        return f-base*np.bincount(j,d.area*f)[j]/d.flux
-    profile = b*(1+.4*r2)*U
-    base = profile*(d.flux/np.bincount(j,d.area*profile))[j]
-    baseline = np.column_stack((d.slope,np.ones(len(x))))*base[:,None]
-    cols, axial_map = [], []
-    width = 0
-    def add(disk, poly, new=True):
-        nonlocal width
-        cols.append(disk)
-        if new:
-            width += poly.shape[1]
-        axial_map.append((width-poly.shape[1],width,poly))
-    # Stream functions allow circulation with no longitudinal signature.
-    for i,k in ((0,0),(1,0),(0,1),(2,0),(1,1),(0,2)):
-        m = x**i*y**k
-        mx = i*x**max(i-1,0)*y**k
-        my = k*x**i*y**max(k-1,0)
-        flow = np.column_stack((dy*m+b*b*my,-dx*m-b*b*mx,np.zeros_like(x)))
-        add(flow*(U*R/.0032)[:,None],z)
-    # Planar displacement potentials link axial redistribution and lateral flow.
-    for i,k in ((0,0),(1,0),(0,1),(2,0),(1,1),(0,2)):
-        m = x**i*y**k
-        for axis,dm in enumerate((i*x**max(i-1,0)*y**k,k*x**i*y**max(k-1,0))):
-            axial = centered(-U*((dx,dy)[axis]*m+b*b*dm))
-            vec = np.column_stack((d.slope,np.ones(len(x))))*axial[:,None]
-            add(vec,z)
-            lateral = np.zeros_like(vec)
-            lateral[:,axis] = U*R/span*b*b*m
-            add(lateral,dz,new=False)
-    radial = centered(U*b*r2**2)
-    add(np.column_stack((d.slope,np.ones(len(x))))*radial[:,None],z[:,:3])
+    dz = (z[:,:5] @ legder(np.eye(6),axis=0))/span
+    blocks, maps = [], []
+    start = 0
+    def expand(mode, scales, pulse=0., lift=None):
+        nonlocal start
+        scales = list(scales)
+        if pulse:
+            scales = [max(q,pulse*r) for q,r in zip(scales,[1,1,1,.7,.55,.42])]
+        p = len(scales)
+        values, deriv = z[:,:p]*scales, dz[:,:p]*scales
+        blocks.append(mode)
+        maps.append((start,values))
+        if lift is not None:
+            blocks.append(lift)
+            maps.append((start,deriv))
+        start += values.shape[1]
 
-    # Factor the design into per-section disk modes and axial coefficients.
-    # Accumulate small local Gram matrices before coupling the sections.
-    K = len(d.z)
-    keep = np.flatnonzero(~d.wall)
-    order = keep[np.argsort(j[keep])].reshape(K,-1)
-    disk = np.stack(cols,axis=2)[order].reshape(K,-1,len(cols))
-    T = np.zeros((K,len(cols),width))
-    for index,(a,b,poly) in enumerate(axial_map):
-        T[:,index,a:b] = poly
-    normalized = disk/np.repeat(U[order],3,axis=1)[:,:,None]
-    normal = normalized.transpose(0,2,1)@normalized
-    amp = np.sqrt(np.sum(T*(normal@T),axis=(0,1))/(3*len(j)))
-    decay = np.resize([.13,.075,.046,.028,.014,.007],width)
-    T *= decay/np.maximum(amp,1.e-5)
-    return baseline, disk, T, order
+    zero = x*0
+    def plane(a,b):
+        return np.stack((a,b,zero),axis=2)
+    def displace(f,a,b,scales,pulse=0):
+        axial = U*f
+        axial -= profile*(area*axial).sum(1,keepdims=True)/d.flux
+        expand(along*axial[:,:,None],scales,pulse,plane(U*R*a,U*R*b))
+
+    # Gradients of disk potentials vanish on the lateral boundary.
+    h = q*q/4
+    displace(q*(1.5*r-.5),h*x,h*y,[.21,.14,.10,.09,.05,.018])
+    for a,b,i,j in [(x,zero,1.,0.),(zero,y,0.,1.)]:
+        displace(q*(a+b),h*i,h*j,[.33,.22,.15,.12,.066,.022],.19)
+        displace(2*(a+b)*q*(1-3*r),-4*h*r*i,-4*h*r*j,[.095,.074,.055,.014])
+    for a,b in [(x,-y),(y,x)]:
+        displace(q*(x*a+y*b),h*a,h*b,[.19,.13,.09,.055,.014])
+
+    # Independent cross-sectional circulation.
+    for f,fx,fy,std,pulse in [
+        (1,0,0,[.087,.061,.044,.033,.010,.009],.039),
+        (x,1,0,[.12,.09,.06,.046,.023,.011],.061),
+        (y,0,1,[.12,.09,.06,.046,.023,.011],.061),
+        (x*x-y*y,2*x,-2*y,[.076,.046,.032,.008],0),
+        (2*x*y,2*y,2*x,[.076,.046,.032,.008],0),
+        (r,2*x,2*y,[.055,.034,.010],0)]:
+        expand(plane(U*q*(-4*y*f+q*fy),U*q*(4*x*f-q*fx)),std,pulse)
+
+    transform = np.zeros((len(s),len(maps),start))
+    for j,(i,v) in enumerate(maps):
+        transform[:,j,i:i+v.shape[1]] = v
+    return base,np.stack(blocks,axis=3),transform
 
 
-def demix(d,corrected):
-    periods = np.array([d.venc,d.high])[None,:]
-    valid = np.isfinite(corrected[:,:,0])
-    signal = np.nan_to_num(d.magnitude)*np.exp(1j*np.nan_to_num(corrected)*np.pi/periods[:,:,None])
-    group = 2*d.slab[:,None]+np.arange(2)
-    # The offset of the complex circle varies between slabs and encodings.
-    bias = np.zeros(group.max()+1)
-    for _ in range(6):
-        f = np.clip(d.gain[:,None]+bias[group],.18,.98)
-        diff = signal-1+f[:,:,None]
-        length = np.maximum(abs(diff),1.e-8)
-        residual = length-f[:,:,None]
-        grad = 1-diff.real/length
-        wt = valid[:,:,None]/(1+(residual/(2.5*d.sigma[:,None,None]))**4)
-        def pool(values):
-            return np.bincount(group.ravel(),values.sum(2).ravel())
-        bias += pool(wt*grad*residual)/(pool(wt*grad**2)+1.)
-    f = np.clip(d.gain[:,None]+bias[group],.18,.98)
-    fluid = signal-1+f[:,:,None]
-    radial = (abs(fluid)-f[:,:,None])/d.sigma[:,None,None]
-    confidence = valid/(1+(np.sum(radial**2,axis=2)/15)**3)
-    return np.angle(fluid)*periods[:,:,None]/np.pi, confidence, f, group, periods
+def rotation(alpha,beta):
+    """Local-to-tilted rotation and its two derivatives for column vectors."""
+    c,s = np.cos(alpha),np.sin(alpha)
+    u,v = np.cos(beta),np.sin(beta)
+    z = c*0
+    def mat(*rows):
+        return np.array(rows).transpose(2,0,1)
+    return (mat([u,v*s,v*c],[z,c,-s],[-v,u*s,u*c]),
+            mat([z,v*c,-v*s],[z,-s,-c],[z,u*c,-u*s]),
+            mat([-v,u*s,u*c],[z,z,z],[-u,-v*s,-v*c]))
+
+
+def initialize_low(d,field,slab,gain,sigma,channel,theta):
+    """Search separate wrap basins for each slab on a common field."""
+    from itertools import product
+    freq,fold,valid,obs,rot,index = channel
+    K = len(field)
+    k = np.arange(K)[:,None]
+    candidates = np.array(list(product([-.17,.17],[-.095,.095],[-.095,.095])))
+    matrices = d.axes@rotation(*candidates[:,1:].T)[0]
+    scores = []
+    for (dt,_,_),A in zip(candidates,matrices):
+        phase = (field@A.T)*(freq*(1+dt))
+        src = 1+gain[...,None]*(np.exp(1j*phase)-1)
+        err = obs-.76*src-.24*rot*src[k,fold]
+        chi = (abs(err)**2).sum(2)/(sigma**2+.19**2)
+        scores.append(np.bincount(slab,(valid*np.log1p(chi/9)).sum(1)))
+    best = np.argmin(scores,axis=0)
+    theta[index[:,:3]] = candidates[best[slab]]
 
 
 def reconstruct(data, corrected):
+    """Joint complex fit. Each channel contributes section-local normal
+    matrices. Only the much smaller axial and slab systems are coupled.
+    """
     from scipy.linalg import solve
     d = data
-    baseline,A,T,order = transport(d)
-    y,conf,f,group,V = demix(d,corrected)
-    noise = d.sigma[:,None]*V/(np.pi*f)
-    # Calibrate each acquisition against the known-flux, transported profile.
-    scale = np.ones(group.max()+1)
-    best = np.full_like(scale,np.inf)
-    direction = (baseline@d.axes.T)[:,None,:]
-    for trial in np.linspace(.75,1.25,51):
-        e = y-trial*direction
-        e -= 2*V[:,:,None]*np.rint(e/(2*V[:,:,None]))
-        cost = conf*np.log1p(np.sum(e*e,axis=2)/(.025+3*noise**2))
-        score = np.bincount(group.ravel(),cost.ravel())
-        scale[score<best] = trial
-        best = np.minimum(best,score)
-    field = baseline
-    K,_,p = T.shape
-    At = A.transpose(0,2,1)
-    Tflat = T.reshape(-1,p)
-    # Robust phase recovery with fixed calibration.
-    for step,extra in enumerate([.22,.146,.092,.064,.043,.029,.016,.008,0.,0.,0.]):
-        rate = scale[group]
-        delta = y-rate[:,:,None]*(field@d.axes.T)[:,None,:]
-        period = 2*V[:,:,None]
-        delta -= period*np.rint(delta/period)
-        var = noise**2 + extra**2
-        dist = np.sum(delta**2,axis=2)/var
-        weight = conf/(1+(dist/16)**3)/var
-        if step<3:
-            weight[:,1] *= 3
-        obs = delta@d.axes + rate[:,:,None]*(field-baseline)[:,None,:]
-        target = ((weight*rate)[:,:,None]*obs).sum(1)
-        mass = (weight*rate**2).sum(1)
-        gram0 = At@(np.repeat(mass[order],3,axis=1)[:,:,None]*A)
-        gram = Tflat.T@(gram0@T).reshape(-1,p)
-        rhs = Tflat.T@(At@target[order].reshape(K,-1,1)).ravel()
-        gram.flat[::p+1] += 1.
-        coef = solve(gram,rhs,assume_a='pos',check_finite=False)
-        field = baseline.copy()
-        field[order] += (A@(T@coef)[:,:,None]).reshape(K,-1,3)
-    return field@d.axes.T
+    K = len(d.z)
+    ids = np.flatnonzero(~d.wall)
+    nodes = ids[np.argsort(d.section[ids])].reshape(K,-1)
+    k = np.arange(K)[:,None]
+    inverse = np.zeros(len(d.pos),int)
+    inverse[nodes] = np.arange(nodes.shape[1])
+    slab = d.slab[nodes[:,0]]
+    H = slab.max()+1
+    base,D,T = transport(d,nodes)
+    P = T.shape[-1]
+    # Last five columns for each acquisition are calibration increments.
+    W = P+10*H
+    theta = np.zeros(W)
+    prior = np.r_[np.ones(P),np.tile([.19,.12,.12,.15,.12],2*H)]
+    bound = np.array([.25,.175,.175,.18,.16])
+    gain = d.gain[nodes]
+    sigma = d.sigma[nodes]
+    phase = corrected[nodes]
+    acquisitions = []
+    for a,V in enumerate([d.venc,d.high]):
+        fold = inverse[d.fold[nodes,a]]
+        freq = np.pi/V
+        valid = np.isfinite(phase[:,:,a,0])
+        z = np.nan_to_num(d.magnitude[nodes,a])*np.exp(1j*freq*np.nan_to_num(phase[:,:,a]))
+        bg = np.nan_to_num(d.measure[nodes,a]-phase[:,:,a])
+        # Recover the background at a masked donor too.
+        bg[~valid] = 0
+        acquisitions.append((freq,fold,valid,z,bg))
+    # Background for donors missing in both acquisitions is unobserved.
+    # It is quadratic and common to both acquisitions.
+    pos = d.pos[nodes]
+    x,y,z = np.moveaxis((pos-pos.mean((0,1)))/.01,2,0)
+    poly = np.stack([x*0+1,x,y,z,x*x,x*y,x*z,y*y,y*z,z*z],axis=2)
+    valid = acquisitions[0][2] | acquisitions[1][2]
+    bg = np.where(acquisitions[0][2][...,None],acquisitions[0][4],acquisitions[1][4])
+    bg = poly@np.linalg.lstsq(poly[valid],bg[valid],rcond=None)[0]
+    channels = []
+    for a,(freq,fold,valid,z,_) in enumerate(acquisitions):
+        rot = np.exp(1j*freq*(bg[k,fold]-bg))
+        indices = P+5*(a*H+slab)[:,None]+np.arange(5)
+        channels.append((freq,fold,valid,z,rot,indices))
+
+    def velocity():
+        co = T@theta[:P]
+        return base+(D.reshape(K,-1,D.shape[3])@co[:,:,None]).reshape(base.shape)
+
+    field = base
+    for step,extra in enumerate([.42,.26,.14,.08,.04,.27,.19,.12,.065,.025,0,0,0]):
+        if step == 5:
+            initialize_low(d,field,slab,gain,sigma,channels[0],theta)
+        lhs = np.diag(1/prior**2)
+        rhs = -theta/prior**2
+        for a,(freq,fold,valid,obs,rot,indices) in enumerate(channels):
+            if a == 0 and step < 5:
+                continue
+            dt,alpha,beta,bias,ghost = theta[indices].T
+            g = (.23+ghost)[:,None,None]
+            rate = (1+dt)[:,None,None]
+            A,Ax,Ay = [d.axes@mat for mat in rotation(alpha,beta)]
+            v = field@A.transpose(0,2,1)
+            nominal = gain+bias[:,None]
+            f = np.clip(nominal,.18,.98)[:,:,None]
+            fluid = np.exp(1j*freq*rate*v)
+            src = 1+f*(fluid-1)
+            dst = rot*src[k,fold]
+            err = obs-((1-g)*src+g*dst)
+            var = sigma**2+extra**2
+            chi = np.sum(abs(err)**2,axis=2)/var
+            weight = valid/var/(1+(chi/19)**4)
+            if not a:
+                weight *= [.05,.14,.45][step-5] if step<8 else 1.
+            # Real phase derivatives, including the unknown orientation.
+            J = np.empty((*v.shape,D.shape[3]+5))
+            J[...,:-5] = (A[:,None]@D)*rate[...,None]
+            J[...,-5] = v
+            J[...,-4] = (field@Ax.transpose(0,2,1))*rate
+            J[...,-3] = (field@Ay.transpose(0,2,1))*rate
+            J[...,-2:] = 0
+            C = (1j*freq*f*fluid)[...,None]*J
+            C[...,-2] = (fluid-1)*((nominal>.18)&(nominal<.98))[...,None]
+            C = (1-g[...,None])*C+(g*rot)[...,None]*C[k,fold]
+            C[...,-1] = dst-src
+            C *= np.sqrt(weight)[...,None,None]
+            residual = err*np.sqrt(weight)[...,None]
+            jac = C.view(float).reshape(K,-1,C.shape[-1],2).transpose(0,1,3,2).reshape(K,-1,C.shape[-1])
+            gram = jac.transpose(0,2,1)@jac
+            grad = jac.transpose(0,2,1)@residual.view(float).reshape(K,-1,1)
+            L = T.reshape(-1,P)
+            lhs[:P,:P] += L.T@(gram[:,:-5,:-5]@T).reshape(-1,P)
+            rhs[:P] += L.T@grad[:,:-5].ravel()
+            cross = gram[:,-5:,:-5]@T
+            np.add.at(lhs[:, :P],indices,cross)
+            np.add.at(lhs,(indices[:,:,None],indices[:,None,:]),gram[:,-5:,-5:])
+            np.add.at(rhs,indices,grad[:,-5:,0])
+        delta = solve(lhs,rhs,lower=True,assume_a='pos',check_finite=False)
+        if step in (5,6):
+            # Refine the selected basins before letting them change the field.
+            delta[:P] = 0
+        theta += delta
+        cal = theta[P:].reshape(-1,5)
+        np.clip(cal,-bound,bound,out=cal)
+        field = velocity()
+    result = np.zeros_like(d.pos)
+    result[nodes] = field@d.axes.T
+    return result

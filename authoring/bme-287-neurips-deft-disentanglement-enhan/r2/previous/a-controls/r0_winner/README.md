@@ -1,0 +1,3 @@
+# Winning adapter
+
+Replayed the writing commands in Harbor trial RXGofUz from the archived starter. The six numbered text files under ../../r1 contain the file-writing portions of trajectory steps 10, 19, 24, 30, 40 and 45 after evaluating JavaScript string escapes. Benchmark simulations, temporary backups and cleanup commands are excluded. The intermediate observation.py matches the entire listing printed in step 43. Run r1/reconstruct from the authoring directory to check that intermediate listing and both final files. The solve script only copies these two files into the workspace. The unmodified archived verifier result is under results/r1/archive.

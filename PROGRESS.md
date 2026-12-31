@@ -1712,3 +1712,78 @@
 - 2026-12-31T10:56:43+00:00 | bme-v1 | bme-289-ieeejbhi-improving-medical-visual [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
 - 2026-12-31T10:56:47+00:00 | bme-v1 | claim bme-312-ieeetmi-patient-adaptive-echocardi [imaging-gpu/T02_BIIP_TECH] (IEEE TMI 2026) repo=https://github.com/tue-bmd/ulsa
 - 2026-12-31T10:57:49+00:00 | bme-v1 | bme-280-medicalphysi-quantification-of-hea [physics-robotics/T10_TDST] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T10:59:29+00:00 | bme-v1 | FINALIZED bme-280-medicalphysi-quantification-of-hea [physics-robotics/T10_TDST] r=1 score=96 (78/100)
+- 2026-12-31T10:59:35+00:00 | bme-v1 | bme-279-ieeetbme-pdwearml-leveraging-daily [neuro-signal/T08_BSWS] C-review DONE (score=97) -> preflight
+- 2026-12-31T10:59:39+00:00 | bme-v1 | claim bme-313-medicalimage-personalized-predicti [physics-robotics/T06_CPS] (Medical Image Analysis 2025) repo=https://github.com/rayzhangzirui/pinn
+- 2026-12-31T11:01:31+00:00 | bme-v1 | bme-311-scienceadvan-myogestic-emg-interfa [physics-robotics/T09_BRB] A-new DONE (1083.1s) -> ready_for_b
+- 2026-12-31T11:01:40+00:00 | bme-v1 | bme-249-naturecommun-airqtl-dissects-cell [compbio-gpu/T05_CSB] A-repair DONE (771.1s) -> ready_for_b
+- 2026-12-31T11:01:44+00:00 | bme-v1 | claim bme-314-miccai-no-image-no-problem-end-to [imaging-gpu/T02_BIIP_TECH] (MICCAI 2026) repo=https://github.com/yundi-zhang/k-mtr
+- 2026-12-31T11:01:58+00:00 | bme-v1 | bme-298-medicalimage-deep-implicit-optimiz [imaging-gpu/T03_MIC] A-repair DONE (981.1s) -> ready_for_b
+- 2026-12-31T11:02:03+00:00 | bme-v1 | claim bme-315-journalofneu-pyhfo-2-0-an-open-sou [neuro-signal/T07_NRE] (Journal of Neural Engineering 2025) repo=https://github.com/roychowdhuryresearch/pyhfo
+- 2026-12-31T11:02:11+00:00 | bme-v1 | bme-288-magneticreso-fast-reconstruction-o [imaging-gpu/T02_BIIP_TECH] A-harden-r1 DONE (996.2s) -> ready_for_b
+- 2026-12-31T11:02:13+00:00 | bme-v1 | bme-287-neurips-deft-disentanglement-enhan [neuro-signal/T01_BSP] B DONE (2832.2s) -> ready_for_c
+- 2026-12-31T11:02:38+00:00 | bme-v1 | bme-296-iros-learning-based-dynamics-model [physics-robotics/T09_BRB] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T11:04:10+00:00 | bme-v1 | bme-273-acmmm-to-remember-to-adapt-to-pree [neuro-signal/T08_BSWS] r1 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T11:04:38+00:00 | bme-v1 | bme-291-medicalimage-physics-informed-grap [physics-robotics/T06_CPS] B DONE (2556.3s) -> ready_for_c
+- 2026-12-31T11:05:40+00:00 | bme-v1 | bme-287-neurips-deft-disentanglement-enhan [neuro-signal/T01_BSP] C-review DONE (score=98) -> preflight
+- 2026-12-31T11:06:27+00:00 | bme-v1 | FINALIZED bme-296-iros-learning-based-dynamics-model [physics-robotics/T09_BRB] r=0 score=94 (79/100)
+- 2026-12-31T11:07:08+00:00 | bme-v1 | bme-244-neurips-sctrilemma-balancing-ident [compbio-gpu/T05_CSB] A-harden-r1 DONE (822.1s) -> ready_for_b
+- 2026-12-31T11:07:21+00:00 | bme-v1 | bme-276-ieeetmi-enhancing-brain-source-rec [neuro-signal/T07_NRE] A-harden-r2 DONE (1374.1s) -> ready_for_b
+- 2026-12-31T11:07:37+00:00 | bme-v1 | FINALIZED bme-273-acmmm-to-remember-to-adapt-to-pree [neuro-signal/T08_BSWS] r=1 score=96 (80/100)
+- 2026-12-31T11:07:44+00:00 | bme-v1 | claim bme-316-iclr-learning-explicit-single-cell [compbio-gpu/T05_CSB] (ICLR 2026) repo=https://github.com/czi-ai/cell-mnn
+- 2026-12-31T11:08:29+00:00 | bme-v1 | bme-297-miccai-pulmonary-embolism-risk-str [neuro-signal/T11_BHI] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T11:08:29+00:00 | bme-v1 | bme-312-ieeetmi-patient-adaptive-echocardi [imaging-gpu/T02_BIIP_TECH] A-new DONE (702.1s) -> ready_for_b
+- 2026-12-31T11:08:48+00:00 | bme-v1 | bme-291-medicalimage-physics-informed-grap [physics-robotics/T06_CPS] C-review DONE (score=96) -> preflight
+- 2026-12-31T11:08:53+00:00 | bme-v1 | bme-269-npjdigitalme-handling-missing-moda [neuro-signal/T11_BHI] A-harden-r2 DONE (1401.2s) -> ready_for_b
+- 2026-12-31T11:09:10+00:00 | bme-v1 | bme-301-ieeejbhi-eegdm-label-efficient-eeg [neuro-signal/T01_BSP] B DONE (1830.3s) -> ready_for_c
+- 2026-12-31T11:09:24+00:00 | bme-v1 | bme-313-medicalimage-personalized-predicti [physics-robotics/T06_CPS] A-new DONE (585.0s) -> ready_for_b
+- 2026-12-31T11:11:14+00:00 | bme-v1 | bme-301-ieeejbhi-eegdm-label-efficient-eeg [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-31T11:11:19+00:00 | bme-v1 | claim bme-317-midl-beyond-machine-interpretation [neuro-signal/T01_BSP] (MIDL 2026) repo=https://github.com/tyoung089/overread_ecg
+- 2026-12-31T11:11:25+00:00 | bme-v1 | bme-298-medicalimage-deep-implicit-optimiz [imaging-gpu/T03_MIC] B DONE (564.0s) -> ready_for_c
+- 2026-12-31T11:12:32+00:00 | bme-v1 | bme-271-journalofneu-spec2volcamu-net-a-sp [neuro-signal/T07_NRE] B DONE (4497.6s) -> ready_for_c
+- 2026-12-31T11:13:30+00:00 | bme-v1 | bme-298-medicalimage-deep-implicit-optimiz [imaging-gpu/T03_MIC] C-review DONE (score=96) -> preflight
+- 2026-12-31T11:14:41+00:00 | bme-v1 | bme-271-journalofneu-spec2volcamu-net-a-sp [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-31T11:14:43+00:00 | bme-v1 | claim bme-318-medicalimage-a-latent-ode-approach [physics-robotics/T06_CPS] (Medical Image Analysis 2026) repo=https://github.com/brdav/cardiac_latent_ode
+- 2026-12-31T11:15:12+00:00 | bme-v1 | bme-300-isbi-xlstm-hved-cross-modal-brain [imaging-gpu/T03_MIC] A-repair DONE (1056.2s) -> ready_for_b
+- 2026-12-31T11:15:18+00:00 | bme-v1 | claim bme-319-ieeetnsre-psg-mae-robust-multitask [neuro-signal/T01_BSP] (IEEE TNSRE 2025) repo=https://github.com/yfw-scut/psg-mae
+- 2026-12-31T11:16:12+00:00 | bme-v1 | bme-315-journalofneu-pyhfo-2-0-an-open-sou [neuro-signal/T07_NRE] A-new DONE (849.2s) -> ready_for_b
+- 2026-12-31T11:16:54+00:00 | bme-v1 | bme-314-miccai-no-image-no-problem-end-to [imaging-gpu/T02_BIIP_TECH] A-new DONE (909.1s) -> ready_for_b
+- 2026-12-31T11:17:44+00:00 | bme-v1 | bme-316-iclr-learning-explicit-single-cell [compbio-gpu/T05_CSB] A-new DONE (600.1s) -> ready_for_b
+- 2026-12-31T11:17:47+00:00 | bme-v1 | bme-302-ieeetmrb-autocam-hierarchical-path [physics-robotics/T09_BRB] B DONE (2283.3s) -> ready_for_c
+- 2026-12-31T11:18:14+00:00 | bme-v1 | bme-309-medicalimage-phive-a-physics-infor [neuro-signal/T01_BSP] B DONE (1491.2s) -> ready_for_c
+- 2026-12-31T11:18:35+00:00 | bme-v1 | bme-289-ieeejbhi-improving-medical-visual [imaging-gpu/T03_MIC] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T11:19:20+00:00 | bme-v1 | bme-317-midl-beyond-machine-interpretation [neuro-signal/T01_BSP] A-new DONE (480.0s) -> ready_for_b
+- 2026-12-31T11:19:22+00:00 | bme-v1 | bme-294-miccai-sutureformer-learning-surgi [physics-robotics/T09_BRB] A-harden-r1 DONE (2448.2s) -> ready_for_b
+- 2026-12-31T11:19:47+00:00 | bme-v1 | bme-302-ieeetmrb-autocam-hierarchical-path [physics-robotics/T09_BRB] C-review DONE (score=96) -> preflight
+- 2026-12-31T11:19:50+00:00 | bme-v1 | bme-279-ieeetbme-pdwearml-leveraging-daily [neuro-signal/T08_BSWS] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T11:20:08+00:00 | bme-v1 | bme-287-neurips-deft-disentanglement-enhan [neuro-signal/T01_BSP] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T11:20:30+00:00 | bme-v1 | bme-309-medicalimage-phive-a-physics-infor [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-31T11:21:02+00:00 | bme-v1 | bme-291-medicalimage-physics-informed-grap [physics-robotics/T06_CPS] r1 SOLVED -> HARDEN r2/2
+- 2026-12-31T11:25:18+00:00 | bme-v1 | bme-298-medicalimage-deep-implicit-optimiz [imaging-gpu/T03_MIC] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T11:27:06+00:00 | bme-v1 | FINALIZED bme-298-medicalimage-deep-implicit-optimiz [imaging-gpu/T03_MIC] r=0 score=96 (81/100)
+- 2026-12-31T11:28:37+00:00 | bme-v1 | bme-299-npjdigitalme-oncorag-graph-based-r [neuro-signal/T11_BHI] B DONE (4014.5s) -> ready_for_c
+- 2026-12-31T11:28:37+00:00 | bme-v1 | bme-303-ieeejbhi-smartphone-based-detectio [neuro-signal/T08_BSWS] A-repair DONE (1323.1s) -> ready_for_b
+- 2026-12-31T11:29:04+00:00 | bme-v1 | bme-318-medicalimage-a-latent-ode-approach [physics-robotics/T06_CPS] A-new DONE (861.1s) -> ready_for_b
+- 2026-12-31T11:29:26+00:00 | bme-v1 | bme-276-ieeetmi-enhancing-brain-source-rec [neuro-signal/T07_NRE] B DONE (1320.1s) -> ready_for_c
+- 2026-12-31T11:31:03+00:00 | bme-v1 | bme-299-npjdigitalme-oncorag-graph-based-r [neuro-signal/T11_BHI] C-review DONE (score=95) -> preflight
+- 2026-12-31T11:31:11+00:00 | bme-v1 | bme-304-midl-fluenceformer-transformer-dri [physics-robotics/T10_TDST] B DONE (3228.4s) -> ready_for_c
+- 2026-12-31T11:32:15+00:00 | bme-v1 | bme-319-ieeetnsre-psg-mae-robust-multitask [neuro-signal/T01_BSP] A-new DONE (1017.1s) -> ready_for_b
+- 2026-12-31T11:32:15+00:00 | bme-v1 | bme-276-ieeetmi-enhancing-brain-source-rec [neuro-signal/T07_NRE] C-review DONE (score=96) -> preflight
+- 2026-12-31T11:32:20+00:00 | bme-v1 | claim bme-320-miccai-prism-a-framework-harnessin [neuro-signal/T11_BHI] (MICCAI 2026) repo=https://github.com/hoyant-su/prism
+- 2026-12-31T11:33:22+00:00 | bme-v1 | bme-304-midl-fluenceformer-transformer-dri [physics-robotics/T10_TDST] C-review DONE (score=95) -> preflight
+- 2026-12-31T11:33:26+00:00 | bme-v1 | claim bme-321-miccai-neurosonic-conditional-flow [neuro-signal/T07_NRE] (MICCAI 2026) repo=https://github.com/y-research-sbu/neurosonic
+- 2026-12-31T11:33:47+00:00 | bme-v1 | bme-320-miccai-prism-a-framework-harnessin [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: Stage II loads and freezes an absent prompt_mapper_epoch1976.pt with no router training code. Feature extr
+- 2026-12-31T11:34:03+00:00 | bme-v1 | claim bme-322-npjdigitalme-clinicrealm-re-evalua [neuro-signal/T11_BHI] (npj Digital Medicine 2026) repo=https://github.com/yhzhu99/ehr-llm-benchmark
+- 2026-12-31T11:35:09+00:00 | bme-v1 | bme-301-ieeejbhi-eegdm-label-efficient-eeg [neuro-signal/T01_BSP] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T11:35:30+00:00 | bme-v1 | bme-322-npjdigitalme-clinicrealm-re-evalua [neuro-signal/T11_BHI] A-new -> SKIPPED: SKIP_NON_FIT: The central LLM comparison uses chat.completions.create and external checkpoints (Appendix A includes 8-bi
+- 2026-12-31T11:36:19+00:00 | bme-v1 | bme-303-ieeejbhi-smartphone-based-detectio [neuro-signal/T08_BSWS] B DONE (459.1s) -> ready_for_c
+- 2026-12-31T11:36:48+00:00 | bme-v1 | bme-302-ieeetmrb-autocam-hierarchical-path [physics-robotics/T09_BRB] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T11:36:55+00:00 | bme-v1 | bme-312-ieeetmi-patient-adaptive-echocardi [imaging-gpu/T02_BIIP_TECH] B DONE (1683.3s) -> ready_for_c
+- 2026-12-31T11:38:02+00:00 | bme-v1 | bme-297-miccai-pulmonary-embolism-risk-str [neuro-signal/T11_BHI] A-harden-r1 DONE (1770.3s) -> ready_for_b
+- 2026-12-31T11:38:45+00:00 | bme-v1 | bme-303-ieeejbhi-smartphone-based-detectio [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight
+- 2026-12-31T11:38:48+00:00 | bme-v1 | FINALIZED bme-302-ieeetmrb-autocam-hierarchical-path [physics-robotics/T09_BRB] r=0 score=96 (82/100)
+- 2026-12-31T11:40:27+00:00 | bme-v1 | bme-309-medicalimage-phive-a-physics-infor [neuro-signal/T01_BSP] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T11:41:29+00:00 | bme-v1 | bme-312-ieeetmi-patient-adaptive-echocardi [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=96) -> preflight
+- 2026-12-31T11:41:48+00:00 | bme-v1 | bme-287-neurips-deft-disentanglement-enhan [neuro-signal/T01_BSP] A-harden-r2 DONE (918.2s) -> ready_for_b
+- 2026-12-31T11:41:54+00:00 | bme-v1 | claim bme-323-npjdigitalme-large-language-models [neuro-signal/T11_BHI] (npj Digital Medicine 2026) repo=https://github.com/stefanhgm/ehrshot-benchmark
+- 2026-12-31T11:42:06+00:00 | bme-v1 | FINALIZED bme-309-medicalimage-phive-a-physics-infor [neuro-signal/T01_BSP] r=0 score=96 (83/100)

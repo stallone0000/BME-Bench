@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+a=$(dirname "$PWD")
+case "$1" in
+    dev) tests="$(dirname "$(dirname "$a")")/tasks/$(basename "$a")/tests";;
+    unseen) tests="$PWD/held";;
+    second) tests="$PWD/held2";;
+    confirm) tests="$PWD/confirm";;
+esac
+for i in 1 2; do suite="$tests" ./run "cert_$1$i"; done

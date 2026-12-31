@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+case "$1" in
+ dev) prep=/solution/solve.sh;;
+ fresh) prep="/solution/solve.sh; sed 's/^SEED = .*/SEED = 912503819/' /tests/grade.py > /tmp/fresh.py; sed 's|/tests/grade.py|/tmp/fresh.py|' /tests/test.sh >/tmp/test.sh";;
+ *) prep="/controls/$1";;
+esac
+script=/tests/test.sh
+if [ "$1" = fresh ]; then script=/tmp/test.sh; fi
+"$a/run" bash -ec "$prep; bash $script; cat /logs/verifier/reward.txt" | tee "$a/${2:-$1}.log"

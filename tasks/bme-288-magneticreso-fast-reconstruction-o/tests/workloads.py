@@ -1,458 +1,560 @@
-"""Multichannel GRE with separate receiver pilot and bipolar navigator."""
+"""Independent hidden workload generator for multicoil MRI calibration verification.
+
+Generates 84 deterministic scans across six acquisition regimes (14 scans each)
+plus one independent probe scan, strictly adhering to CONTRACT.md.
+"""
+import math
 import numpy as np
+from scipy.ndimage import gaussian_filter
 import torch
-from scipy.ndimage import maximum_filter
+import engine
+
+N = 32
+L = 20
+C = 8
+J = 5
+E = 5
+SCANS_PER_REGIME = 14
+
+REGIMES = (
+    "Respiratory",
+    "Reposition",
+    "Susceptibility",
+    "LateEcho",
+    "Coupling",
+    "Intermittent",
+)
+
+# Deterministic private seeds per regime (disjoint from any public smoke check)
+_REGIME_BASE_SEEDS = {
+    "Respiratory": 710100,
+    "Reposition": 720200,
+    "Susceptibility": 730300,
+    "LateEcho": 740400,
+    "Coupling": 750500,
+    "Intermittent": 760600,
+}
+
+PROBE_SEED = 799901
 
 
-N_SIDE = 32
-N_SHOTS = 20
-N_COILS = 8
-N_TAPS = 5
-N_ECHOES = 5
+def make_grid(n=N):
+    idx = np.arange(n, dtype=np.float64)
+    coord = (idx - n / 2.0) / n
+    y, x = np.meshgrid(coord, coord, indexing="ij")
+    return np.stack([x, y], axis=-1)
 
 
-def make_grid(n=N_SIDE):
-    y, x = np.mgrid[-n // 2:n // 2, -n // 2:n // 2] / float(n)
-    return x.astype(np.float64), y.astype(np.float64)
+def _make_anatomy(rng, xy):
+    """Synthesize a crisp complex cross-sectional phantom with fine detail and tissue phase."""
+    x, y = xy[..., 0], xy[..., 1]
+    ang = rng.uniform(-0.28, 0.28)
+    cx, cy = rng.uniform(-0.028, 0.028), rng.uniform(-0.028, 0.028)
+    xr = (x - cx) * math.cos(ang) + (y - cy) * math.sin(ang)
+    yr = -(x - cx) * math.sin(ang) + (y - cy) * math.cos(ang)
 
-
-def make_phantom(rng, n=N_SIDE, kind="brain"):
-    """4x supersampled partial-volume complex anatomical phantom on [-0.5, 0.5)^2."""
-    ss = 4
-    m = n * ss
-    coords_1d = (
-        np.arange(n)[:, None] - n / 2.0 + (np.arange(ss)[None, :] + 0.5) / ss - 0.5
-    ) / float(n)
-    c = coords_1d.ravel()
-    y, x = np.meshgrid(c, c, indexing="ij")
-
-    ang = rng.uniform(-0.24, 0.24)
-    cx = rng.uniform(-0.035, 0.035)
-    cy = rng.uniform(-0.035, 0.035)
-    xr = (x - cx) * np.cos(ang) + (y - cy) * np.sin(ang)
-    yr = -(x - cx) * np.sin(ang) + (y - cy) * np.cos(ang)
-
-    rx = rng.uniform(0.24, 0.28)
-    ry = rng.uniform(0.27, 0.31)
+    rx = rng.uniform(0.26, 0.305)
+    ry = rng.uniform(0.30, 0.355)
     r2 = (xr / rx) ** 2 + (yr / ry) ** 2
     inside = r2 <= 1.0
-    mag = np.zeros((m, m), dtype=np.float64)
 
-    if kind == "ring":
-        mag[inside] = 0.35
-        mag[(r2 <= 0.96) & (r2 >= 0.72)] = 1.15
-        mag[(r2 <= 0.48) & (r2 >= 0.24)] = 1.05
-        mag[r2 < 0.24] = 0.15
-        for _ in range(9):
-            bx = rng.uniform(-0.20, 0.20)
-            by = rng.uniform(-0.22, 0.22)
-            if (bx / (0.85 * rx)) ** 2 + (by / (0.85 * ry)) ** 2 > 1.0:
-                continue
-            rad = rng.uniform(0.028, 0.058)
-            amp = rng.choice([-0.45, 0.55])
-            b = ((xr - bx) ** 2 + (yr - by) ** 2) <= rad ** 2
-            mag[b & inside] += amp
-    else:
-        base_tex = 0.48 + 0.18 * np.cos(4.0 * np.pi * xr) * np.cos(4.0 * np.pi * yr)
-        mag[inside] = base_tex[inside]
-        mag[(r2 <= 1.0) & (r2 >= 0.78)] = 1.15
-        for sx in (-1.0, 1.0):
-            v = (
-                ((xr - sx * 0.075) / 0.048) ** 2 + ((yr + 0.015) / 0.10) ** 2
-            ) <= 1.0
-            mag[v & inside] = 0.12
-        n_blobs = 12 if kind == "fine" else 8
-        for _ in range(n_blobs):
-            bx = rng.uniform(-0.21, 0.21)
-            by = rng.uniform(-0.23, 0.23)
-            if (bx / (0.84 * rx)) ** 2 + (by / (0.84 * ry)) ** 2 > 1.0:
-                continue
-            rad = rng.uniform(0.028, 0.056) if kind == "fine" else rng.uniform(0.040, 0.072)
-            amp = rng.choice([-0.42, 0.52])
-            b = ((xr - bx) ** 2 + (yr - by) ** 2) <= rad ** 2
-            mag[b & inside] += amp
-        if kind == "fine":
-            stripes = (
-                0.24
-                * np.sin(2.0 * np.pi * (4.5 * xr + 3.0 * yr))
-                * np.exp(-2.5 * r2)
-            )
-            mag[inside] += stripes[inside]
-            for _ in range(6):
-                bx = rng.uniform(-0.19, 0.19)
-                by = rng.uniform(-0.21, 0.21)
-                if (bx / (0.80 * rx)) ** 2 + (by / (0.80 * ry)) ** 2 <= 1.0:
-                    rad = rng.uniform(0.022, 0.036)
-                    b = ((xr - bx) ** 2 + (yr - by) ** 2) <= rad ** 2
-                    mag[b & inside] += rng.choice([-0.38, 0.48])
+    mag = np.zeros_like(x)
+    # Outer cortex shell, subcortical white matter, and deep central tissue
+    mag[inside] = rng.uniform(0.84, 1.06)
+    mag[r2 <= 0.76] = rng.uniform(0.46, 0.66)
+    mag[r2 <= 0.48] = rng.uniform(0.76, 0.96)
 
-    mag = np.where(inside, np.clip(mag, 0.12, 1.50), 0.0)
-    ph = (
-        rng.uniform(-0.8, 0.8)
-        + rng.uniform(-1.8, 1.8) * xr
-        + rng.uniform(-1.8, 1.8) * yr
-        + 0.55 * np.sin(3.0 * np.pi * xr) * np.cos(3.0 * np.pi * yr)
-        + 0.40 * (mag - 0.5)
-    )
-    x_hi = mag * np.exp(1j * ph)
-    x_img = x_hi.reshape(n, ss, n, ss).mean(axis=(1, 3))
-    x_img[np.abs(x_img) < 0.01] = 0.0
-    return x_img.astype(np.complex128)
+    # Paired dark CSF / ventricular cavities
+    v_sep = rng.uniform(0.050, 0.072)
+    v_rx = rng.uniform(0.032, 0.045)
+    v_ry = rng.uniform(0.090, 0.120)
+    v_val = rng.uniform(0.18, 0.32)
+    for sgn in (-1.0, 1.0):
+        vr2 = ((xr - sgn * v_sep) / v_rx) ** 2 + ((yr + 0.01) / v_ry) ** 2
+        mag[vr2 <= 1.0] = v_val
 
-
-def make_scout(rng, x_img, x, y, blur_k_range=(0.010, 0.022), sig_range=(0.012, 0.024)):
-    n = x_img.shape[0]
-    mag = np.abs(x_img)
-    mag_s = np.where(mag > 0.0, 0.90 * (mag ** 0.88) + 0.05 * (mag > 0.08), 0.0)
-    gain = 1.0 + rng.uniform(-0.16, 0.16) * x + rng.uniform(-0.16, 0.16) * y
-    phi0 = rng.uniform(-np.pi, np.pi)
-    ph_diff = phi0 + rng.uniform(-0.35, 0.35) * x + rng.uniform(-0.35, 0.35) * y
-    s_raw = mag_s * gain * np.exp(1j * (np.angle(x_img) + ph_diff))
-    ky, kx = np.mgrid[-n // 2:n // 2, -n // 2:n // 2]
-    k2 = kx ** 2 + ky ** 2
-    flt = np.exp(-rng.uniform(*blur_k_range) * k2)
-    k_s = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(s_raw), norm="ortho"))
-    s_blur = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(k_s * flt), norm="ortho"))
-    sig = rng.uniform(*sig_range)
-    noise = (rng.standard_normal((n, n)) + 1j * rng.standard_normal((n, n))) * (
-        sig / np.sqrt(2.0)
-    )
-    return (s_blur + noise).astype(np.complex128)
-
-
-def eval_coils(x, y, centers, widths, phase_slopes):
-    c_num = len(centers)
-    maps = np.empty((c_num,) + x.shape, dtype=np.complex128)
-    for c in range(c_num):
-        dx = x - centers[c, 0]
-        dy = y - centers[c, 1]
-        amp = np.exp(-(dx ** 2 + dy ** 2) / (2.0 * widths[c] ** 2))
-        ph = phase_slopes[c, 0] * dx + phase_slopes[c, 1] * dy + np.arctan2(dy, dx)
-        maps[c] = amp * np.exp(1j * ph)
-    norm = np.sqrt(np.sum(np.abs(maps) ** 2, axis=0, keepdims=True))
-    return maps / np.maximum(norm, 1e-12)
-
-
-def make_coils(rng, x, y, thetas, shifts, sharp=False):
-    base_ang = rng.uniform(0.0, 2.0 * np.pi)
-    angles = base_ang + np.linspace(0.0, 2.0 * np.pi, N_COILS, endpoint=False)
-    if sharp:
-        angles += rng.uniform(-0.16, 0.16, size=N_COILS)
-        rad = rng.uniform(0.47, 0.56, size=N_COILS)
-        widths = rng.uniform(0.24, 0.31, size=N_COILS)
-    else:
-        angles += rng.uniform(-0.07, 0.07, size=N_COILS)
-        rad = rng.uniform(0.51, 0.60, size=N_COILS)
-        widths = rng.uniform(0.28, 0.36, size=N_COILS)
-    centers = np.stack([rad * np.cos(angles), rad * np.sin(angles)], axis=-1)
-    phase_slopes = rng.uniform(-1.7, 1.7, size=(N_COILS, 2))
-    ref = eval_coils(x, y, centers, widths, phase_slopes)
-    moving = np.empty((len(thetas), N_COILS) + x.shape, dtype=np.complex128)
-    for l_idx in range(len(thetas)):
-        th = thetas[l_idx]
-        tx, ty = shifts[l_idx]
-        xs = np.cos(th) * x - np.sin(th) * y + tx
-        ys = np.sin(th) * x + np.cos(th) * y + ty
-        moving[l_idx] = eval_coils(xs, ys, centers, widths, phase_slopes)
-    return ref, moving
-
-
-def make_field(
-    rng,
-    x,
-    y,
-    n_shots,
-    mean_hz=35.0,
-    grad_hz=9.0,
-    quad_hz=5.0,
-    local_amp=7.0,
-    local_w=0.145,
-    abrupt=False,
-):
-    f_arr = np.empty((n_shots,) + x.shape, dtype=np.float64)
-    n_loc = 2
-    loc_xy = rng.uniform(-0.22, 0.22, size=(n_loc, 2))
-    loc_ws = rng.uniform(local_w * 0.88, local_w * 1.12, size=n_loc)
-    loc_a0 = rng.uniform(-local_amp, local_amp, size=n_loc)
-    t_idx = np.linspace(0.0, 1.0, n_shots)
-    c0_base = rng.uniform(-0.4, 0.4) * mean_hz
-    gx_base = rng.uniform(-1.0, 1.0) * grad_hz
-    gy_base = rng.uniform(-1.0, 1.0) * grad_hz
-    qxx_base = rng.uniform(-1.0, 1.0) * quad_hz
-    qyy_base = rng.uniform(-1.0, 1.0) * quad_hz
-    qxy_base = rng.uniform(-1.0, 1.0) * quad_hz
-
-    for l_idx in range(n_shots):
-        if abrupt:
-            s1 = rng.uniform(-1.0, 1.0)
-            s2 = rng.uniform(-1.0, 1.0)
-        else:
-            s1 = np.sin(2.0 * np.pi * (1.25 * t_idx[l_idx] + 0.12))
-            s2 = np.cos(2.0 * np.pi * (0.85 * t_idx[l_idx]))
-        fl = (
-            (c0_base + 0.72 * mean_hz * s1)
-            + (gx_base + 0.35 * grad_hz * s2) * x
-            + (gy_base + 0.35 * grad_hz * s1) * y
-            + qxx_base * (x ** 2 - 1.0 / 12.0)
-            + qyy_base * (y ** 2 - 1.0 / 12.0)
-            + qxy_base * x * y
+    # Focal compartments, small lesions, and sharp vessel-like edges
+    n_comp = int(rng.integers(10, 16))
+    for _ in range(n_comp):
+        bx = rng.uniform(-0.18, 0.18)
+        by = rng.uniform(-0.22, 0.22)
+        srx = rng.uniform(0.024, 0.058)
+        sry = rng.uniform(0.024, 0.058)
+        ba = rng.uniform(0.0, math.pi)
+        dx = (xr - bx) * math.cos(ba) + (yr - by) * math.sin(ba)
+        dy = -(xr - bx) * math.sin(ba) + (yr - by) * math.cos(ba)
+        m_el = ((dx / srx) ** 2 + (dy / sry) ** 2) <= 1.0
+        mag[inside & m_el] = np.clip(
+            mag[inside & m_el] + rng.uniform(-0.42, 0.48), 0.14, 1.50
         )
-        for k in range(n_loc):
-            lx, ly = loc_xy[k]
-            amp = loc_a0[k] * (1.0 + 0.25 * s1)
-            fl += amp * np.exp(-((x - lx) ** 2 + (y - ly) ** 2) / (2.0 * loc_ws[k] ** 2))
-        f_arr[l_idx] = 61.0 * np.tanh(fl / 61.0)
-    return f_arr
+
+    # Weak high-frequency spatial detail (sulcal striations / fine texture)
+    k1x, k1y = rng.uniform(7.0, 11.0), rng.uniform(6.0, 10.0)
+    k2x, k2y = rng.uniform(-10.0, -6.0), rng.uniform(6.0, 11.0)
+    ph1, ph2 = rng.uniform(0.0, 2.0 * math.pi, size=2)
+    mag[inside] = np.clip(
+        mag[inside]
+        + rng.uniform(0.13, 0.19) * np.sin(2.0 * math.pi * (k1x * xr[inside] + k1y * yr[inside]) + ph1)
+        + rng.uniform(0.11, 0.17) * np.cos(2.0 * math.pi * (k2x * xr[inside] + k2y * yr[inside]) + ph2),
+        0.14,
+        1.50,
+    )
+
+    # Complex anatomical phase (B1+ transmit phase + compartment susceptibility contrast)
+    phase = (
+        rng.uniform(-math.pi, math.pi)
+        + rng.uniform(-12.0, 12.0) * x
+        + rng.uniform(-12.0, 12.0) * y
+        + rng.uniform(-6.0, 6.0) * (x ** 2 - y ** 2)
+        + rng.uniform(-5.5, 5.5) * x * y
+        + rng.uniform(0.8, 1.3) * np.where(r2 <= 0.50, 1.0, 0.0)
+        + 0.70 * np.sin(2.0 * math.pi * (6.0 * xr - 5.5 * yr) + rng.uniform(0.0, 2.0 * math.pi))
+    )
+    X = mag * np.exp(1j * phase)
+    rms_in = float(np.sqrt(np.mean(np.abs(X[inside]) ** 2)))
+    X = X * (rng.uniform(1.00, 1.14) / max(rms_in, 1e-8))
+    return X.astype(np.complex128)
 
 
-def choose_phase_encodes(rng, traj_mode="vd"):
-    """Select L=20 phase-encode ky lines covering full [-16..15] with max gap 2."""
-    if traj_mode == "asym":
-        variants = [
-            np.array([-16, -14, -12, -10, -8, -6, -4, -3, -2, -1, 0, 1, 2, 3, 5, 7, 9, 11, 13, 15]),
-            np.array([-15, -13, -11, -9, -7, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 6, 8, 10, 12, 14]),
-            np.array([-16, -14, -12, -10, -8, -6, -5, -3, -2, -1, 0, 1, 2, 3, 4, 6, 8, 10, 12, 14]),
-        ]
+def _make_scout(rng, X, xy):
+    """Low-resolution reference contrast with blur, gain variation, common phase, and noise."""
+    x, y = xy[..., 0], xy[..., 1]
+    gain = rng.uniform(0.88, 1.12) * (
+        1.0
+        + rng.uniform(-0.12, 0.12) * x
+        + rng.uniform(-0.12, 0.12) * y
+        + rng.uniform(-0.10, 0.10) * (x ** 2 - y ** 2)
+    )
+    cph = (
+        rng.uniform(-math.pi, math.pi)
+        + rng.uniform(-0.30, 0.30) * x
+        + rng.uniform(-0.30, 0.30) * y
+    )
+    sig_b = rng.uniform(0.80, 1.20)
+    blurred = (
+        gaussian_filter(X.real, sig_b, mode="constant")
+        + 1j * gaussian_filter(X.imag, sig_b, mode="constant")
+    )
+    nz_rms = rng.uniform(0.015, 0.028)
+    nz = (rng.normal(size=X.shape) + 1j * rng.normal(size=X.shape)) * (nz_rms / math.sqrt(2.0))
+    return (blurred * gain * np.exp(1j * cph) + nz).astype(np.complex128)
+
+
+def _make_coils(rng, x, y, theta, tx, ty):
+    """Generate unit-sum-of-squares complex receive maps at reference and moving poses."""
+    angs = (
+        rng.uniform(0.0, 2.0 * math.pi)
+        + np.linspace(0.0, 2.0 * math.pi, C, endpoint=False)
+        + rng.uniform(-0.08, 0.08, size=C)
+    )
+    radii = rng.uniform(0.54, 0.62, size=C)
+    cx = radii * np.cos(angs)
+    cy = radii * np.sin(angs)
+    w = rng.uniform(0.28, 0.35, size=C)
+    p0 = rng.uniform(-math.pi, math.pi, size=C)
+    px = rng.uniform(-2.6, 2.6, size=C)
+    py = rng.uniform(-2.6, 2.6, size=C)
+    pq = rng.uniform(-1.4, 1.4, size=C)
+
+    def _eval(xx, yy):
+        dx = xx[None, :, :] - cx[:, None, None]
+        dy = yy[None, :, :] - cy[:, None, None]
+        r2 = dx * dx + dy * dy
+        mag = np.exp(-0.5 * r2 / (w[:, None, None] ** 2)) + 0.05 / (r2 + 0.10)
+        ph = (
+            p0[:, None, None]
+            + px[:, None, None] * dx
+            + py[:, None, None] * dy
+            + pq[:, None, None] * dx * dy
+        )
+        m = mag * np.exp(1j * ph)
+        norm = np.sqrt(np.sum(np.abs(m) ** 2, axis=0, keepdims=True))
+        return (m / np.maximum(norm, 1e-12)).astype(np.complex128)
+
+    reference = _eval(x, y)
+    moving = np.zeros((L, C, N, N), dtype=np.complex128)
+    for l in range(L):
+        ct, st = math.cos(theta[l]), math.sin(theta[l])
+        moving[l] = _eval(ct * x - st * y + tx[l], st * x + ct * y + ty[l])
+    return reference, moving
+
+
+def _make_cov(rng, strong=False):
+    """Build Hermitian positive-definite complex noise correlation matrix with unit diagonal."""
+    idx = np.arange(C)
+    dist = np.minimum(
+        np.abs(idx[:, None] - idx[None, :]),
+        C - np.abs(idx[:, None] - idx[None, :]),
+    )
+    rho = rng.uniform(0.78, 0.88) if strong else rng.uniform(0.18, 0.36)
+    ph = rng.uniform(-0.65, 0.65, size=C)
+    M = (rho ** dist) * np.exp(1j * (ph[:, None] - ph[None, :]))
+    if strong:
+        U = rng.normal(size=(C, 2)) + 1j * rng.normal(size=(C, 2))
+        gram = U @ U.conj().T
+        M = 0.56 * M + 0.44 * gram / float(np.mean(np.real(np.diag(gram)))) + 0.025 * np.eye(C)
     else:
-        variants = [
-            np.array([-16, -14, -12, -10, -8, -6, -4, -3, -2, -1, 0, 1, 2, 3, 5, 7, 9, 11, 13, 15]),
-            np.array([-15, -13, -11, -9, -7, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 6, 8, 10, 12, 14]),
-            np.array([-16, -14, -12, -10, -8, -6, -4, -3, -2, -1, 0, 1, 2, 4, 6, 8, 10, 12, 14, 15]),
-        ]
-    kys = variants[int(rng.integers(0, len(variants)))].astype(np.float64).copy()
-    rng.shuffle(kys)
-    return kys
+        M = M + 0.18 * np.eye(C)
+    M = 0.5 * (M + M.conj().T)
+    d = np.sqrt(np.real(np.diag(M)))
+    cov = M / np.outer(d, d)
+    cov = 0.5 * (cov + cov.conj().T)
+    np.fill_diagonal(cov, 1.0 + 0.0j)
+    return cov.astype(np.complex128)
 
 
-def simulate_scan(
-    seed,
-    engine_mod,
-    rot_deg=5.0,
-    trans=0.05,
-    te=0.022,
-    sigma=0.0040,
-    mean_hz=32.0,
-    grad_hz=8.5,
-    quad_hz=4.5,
-    local_amp=6.5,
-    local_w=0.145,
-    nav_sigma=0.022,
-    outlier_rate=0.08,
-    dropout_rate=0.04,
-    abrupt=False,
-    phantom_kind="brain",
-    sharp_coils=False,
-    traj_mode="vd",
-    patch_dropout=False,
-    burst=.04, pilot_noise=.027, gain_sd=.24, rho=.56, polarity=1.,
-    stratum=0,
-):
+def _stratified_nav_types(rng, obs, p5_target):
+    """Assign each observed site to all-5 echoes, pair (0,3), or pair (1,4).
+
+    Guarantees spatially distributed 5-echo anchors while strictly keeping
+    >50% of observed sites as 2-echo pairs (matching CONTRACT.md).
+    """
+    h, w = obs.shape
+    is_all5 = np.zeros_like(obs)
+    for by in range(0, h, 2):
+        for bx in range(0, w, 2):
+            ys, xs = np.where(obs[by : by + 2, bx : bx + 2])
+            m = len(ys)
+            if m == 0:
+                continue
+            prob1 = min(0.96, m * p5_target)
+            if rng.random() < prob1:
+                pick = int(rng.integers(0, m))
+                is_all5[by + ys[pick], bx + xs[pick]] = True
+                rem = m * p5_target - prob1
+                if m > 1 and rem > 0.0 and rng.random() < rem:
+                    others = [idx for idx in range(m) if idx != pick]
+                    pick2 = int(rng.choice(others))
+                    is_all5[by + ys[pick2], bx + xs[pick2]] = True
+
+    n_obs = int(np.sum(obs))
+    n_5 = int(np.sum(is_all5))
+    max_5 = max(1, int(0.45 * n_obs))
+    if n_5 > max_5:
+        y5, x5 = np.where(is_all5)
+        drop = rng.choice(len(y5), size=n_5 - max_5, replace=False)
+        is_all5[y5[drop], x5[drop]] = False
+
+    pair_obs = obs & (~is_all5)
+    u = rng.random(obs.shape)
+    is_03 = pair_obs & (u < 0.5)
+    is_14 = pair_obs & (u >= 0.5)
+    return is_all5, is_03, is_14
+
+
+def generate_scan(regime, seed):
+    """Generate one deterministic hidden scan and its ground-truth evaluation pack."""
     rng = np.random.default_rng(seed)
-    # Balanced sequence prescription within each acquisition family.
-    rot_deg *= .90 + .20 * (stratum % 5)/4
-    te *= .94 + .12 * ((stratum * 3) % 5)/4
-    if stratum % 2:
-        phantom_kind = "fine"
-        traj_mode = "asym"
-    x, y = make_grid(N_SIDE)
-    xy = np.stack([x, y], axis=-1)
-    x_img = make_phantom(rng, N_SIDE, kind=phantom_kind)
-    scout = make_scout(rng, x_img, x, y)
+    xy = make_grid(N)
+    x, y = xy[..., 0], xy[..., 1]
 
-    if abrupt:
-        thetas = np.deg2rad(rng.uniform(-rot_deg, rot_deg, size=N_SHOTS))
-        shifts = rng.uniform(-trans, trans, size=(N_SHOTS, 2))
+    X = _make_anatomy(rng, xy)
+    scout = _make_scout(rng, X, xy)
+
+    # 20 nominal ky phase encodes in arbitrary shuffled order
+    mode = int(rng.integers(0, 3))
+    if mode == 0:
+        ky_lines = np.arange(-10, 10, dtype=np.float64)
+    elif mode == 1:
+        ky_lines = np.array(
+            [-12, -10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 8, 10],
+            dtype=np.float64,
+        )
     else:
-        t = np.linspace(0.0, 1.0, N_SHOTS)
-        thetas = np.deg2rad(rot_deg * np.sin(2.0 * np.pi * t + rng.uniform(0.0, 2.0 * np.pi)))
-        shifts = np.stack(
-            [
-                trans * np.sin(2.0 * np.pi * t + rng.uniform(0.0, 2.0 * np.pi)),
-                trans * np.cos(2.0 * np.pi * t + rng.uniform(0.0, 2.0 * np.pi)),
-            ],
-            axis=-1,
+        ky_lines = np.array(
+            [-10, -8, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12],
+            dtype=np.float64,
         )
+    rng.shuffle(ky_lines)
+    kx_line = np.arange(-N // 2, N // 2, dtype=np.float64)
 
-    reference, moving = make_coils(rng, x, y, thetas, shifts, sharp=sharp_coils)
-    f_true = make_field(
-        rng,
-        x,
-        y,
-        N_SHOTS,
-        mean_hz=mean_hz,
-        grad_hz=grad_hz,
-        quad_hz=quad_hz,
-        local_amp=local_amp,
-        local_w=local_w,
-        abrupt=abrupt,
+    # Shot-by-shot rigid pose trajectories (rotation theta, translation tx, ty)
+    t_shot = np.linspace(0.0, 1.0, L)
+    if regime == "Respiratory":
+        cyc = rng.uniform(1.5, 3.0)
+        ph = rng.uniform(0.0, 2.0 * math.pi)
+        w_r = np.sin(2.0 * math.pi * cyc * t_shot + ph)
+        theta = np.deg2rad(rng.uniform(3.8, 6.2)) * w_r + np.deg2rad(rng.normal(0.0, 0.35, L))
+        tx = rng.uniform(0.020, 0.040) * w_r
+        ty = rng.uniform(0.030, 0.055) * w_r
+    elif regime == "Reposition":
+        n_st = int(rng.integers(3, 5))
+        breaks = np.sort(rng.choice(np.arange(3, L - 2), size=n_st - 1, replace=False))
+        sid = np.searchsorted(breaks, np.arange(L))
+        theta = np.deg2rad(rng.uniform(-8.5, 8.5, size=n_st))[sid] + np.deg2rad(rng.normal(0.0, 0.4, L))
+        tx = rng.uniform(-0.060, 0.060, size=n_st)[sid] + rng.normal(0.0, 0.003, L)
+        ty = rng.uniform(-0.060, 0.060, size=n_st)[sid] + rng.normal(0.0, 0.003, L)
+    elif regime == "Susceptibility":
+        theta = np.deg2rad(rng.uniform(-5.0, 5.0, L))
+        tx = rng.uniform(-0.032, 0.032, L)
+        ty = rng.uniform(-0.032, 0.032, L)
+    elif regime == "LateEcho":
+        theta = np.deg2rad(rng.uniform(-4.2, 4.2, L))
+        tx = rng.uniform(-0.028, 0.028, L)
+        ty = rng.uniform(-0.028, 0.028, L)
+    elif regime == "Coupling":
+        theta = np.deg2rad(rng.uniform(-5.0, 5.0, L))
+        tx = rng.uniform(-0.032, 0.032, L)
+        ty = rng.uniform(-0.032, 0.032, L)
+    else:  # Intermittent
+        theta = np.deg2rad(rng.uniform(-6.0, 6.0, L))
+        tx = rng.uniform(-0.042, 0.042, L)
+        ty = rng.uniform(-0.042, 0.042, L)
+
+    reference, moving = _make_coils(rng, x, y, theta, tx, ty)
+
+    k_unrounded = np.zeros((N, L, 2), dtype=np.float64)
+    for l in range(L):
+        ct, st = math.cos(theta[l]), math.sin(theta[l])
+        k_unrounded[:, l, 0] = ct * kx_line + st * ky_lines[l]
+        k_unrounded[:, l, 1] = -st * kx_line + ct * ky_lines[l]
+
+    src_inds, src_vecs, targets_t = engine.geometry(
+        torch.from_numpy(k_unrounded.astype(np.float32))
     )
-
-    kys = choose_phase_encodes(rng, traj_mode=traj_mode)
-    kxs = np.arange(-N_SIDE // 2, N_SIDE // 2, dtype=np.float64)
-    k_true = np.empty((N_SIDE, N_SHOTS, 2), dtype=np.float64)
-    for l_idx in range(N_SHOTS):
-        c_th, s_th = np.cos(thetas[l_idx]), np.sin(thetas[l_idx])
-        k_true[:, l_idx, 0] = c_th * kxs + s_th * kys[l_idx]
-        k_true[:, l_idx, 1] = -s_th * kxs + c_th * kys[l_idx]
-
-    trj_f32 = torch.tensor(k_true, dtype=torch.float32)
-    src_inds, offsets_t, targets_t = engine_mod.geometry(trj_f32)
-    offsets = offsets_t.numpy().astype(np.float32)
     targets = targets_t.numpy().astype(np.float32)
+    offsets = src_vecs.numpy().astype(np.float32)
 
-    # Jittered bipolar echo schedule.
-    base_times = np.array([0.0020, 0.0060, 0.0125, 0.0252, 0.0380], dtype=np.float64)
-    times = np.sort(np.clip(base_times + rng.uniform(-0.00035, 0.00035, size=N_ECHOES), 0.001, 0.049))
-    f_sub = f_true[:, ::2, ::2]
-    x_sub = np.abs(x_img[::2, ::2])
-    x_dil = maximum_filter(np.abs(x_img), size=3)[::2, ::2]
+    # Off-resonance field F[l, y, x] in [-65, 65] Hz
+    F = np.zeros((L, N, N), dtype=np.float64)
+    c0_b = rng.uniform(-16.0, 16.0)
+    g_scale = 4.2 if regime == "LateEcho" else 7.2
+    q_scale = 4.8 if regime == "LateEcho" else 8.0
+    cx_b, cy_b = rng.uniform(-g_scale, g_scale), rng.uniform(-g_scale, g_scale)
+    cxx_b = rng.uniform(-q_scale, q_scale)
+    cyy_b = rng.uniform(-q_scale, q_scale)
+    cxy_b = rng.uniform(-q_scale, q_scale)
+    F_static = c0_b + cx_b * x + cy_b * y + cxx_b * x ** 2 + cyy_b * y ** 2 + cxy_b * x * y
 
-    # An eddy-current phase offset plus a ramp in object coordinates.
-    def driver():
-        level = rng.uniform(-1, 1)
-        drift = np.sin(np.linspace(0, 7, N_SHOTS) + rng.uniform(0, 6))
-        jumps = rng.uniform(-1, 1, N_SHOTS)
-        return .25*level + .75*(jumps if abrupt else drift)
-    ramp = polarity * (2.5*driver()[:,None,None] +
-                       4*driver()[:,None,None]*x[::2,::2] +
-                       4*driver()[:,None,None]*y[::2,::2])
-    nav = np.empty((N_SHOTS, N_ECHOES, N_SIDE // 2, N_SIDE // 2), dtype=np.complex128)
-    for l_idx in range(N_SHOTS):
-        amp = np.where(x_dil > 0.04, 0.35 + 0.55 * x_sub, 0.0) * rng.uniform(
-            0.75, 1.25, size=(N_SIDE // 2, N_SIDE // 2)
+    lobes = []
+    if regime == "Susceptibility":
+        # Two localized susceptibility lobes (strongly non-polynomial, well-posed for 5-tap kernel)
+        ang0 = rng.uniform(0.0, 2.0 * math.pi)
+        for k_l in range(2):
+            ak = ang0 + k_l * math.pi + rng.uniform(-0.35, 0.35)
+            rk = rng.uniform(0.11, 0.18)
+            lx, ly = rk * math.cos(ak), rk * math.sin(ak)
+            ls = rng.uniform(0.155, 0.185)
+            la = rng.uniform(7.0, 9.8) * (1.0 if k_l == 0 else -1.0) * rng.choice([-1.0, 1.0])
+            lobes.append((lx, ly, ls, la))
+    elif regime == "LateEcho":
+        lx, ly = rng.uniform(-0.15, 0.15), rng.uniform(-0.17, 0.17)
+        lobes.append((lx, ly, rng.uniform(0.19, 0.23), rng.uniform(2.5, 4.2) * rng.choice([-1.0, 1.0])))
+    else:
+        lx, ly = rng.uniform(-0.16, 0.16), rng.uniform(-0.18, 0.18)
+        lobes.append((lx, ly, rng.uniform(0.18, 0.22), rng.uniform(3.8, 6.2) * rng.choice([-1.0, 1.0])))
+
+    for l in range(L):
+        if regime == "Respiratory":
+            w = math.sin(2.0 * math.pi * 2.0 * t_shot[l] + 0.4)
+            dF = (rng.uniform(-4.0, 4.0) + 25.0 * w) + 5.5 * w * y + 4.5 * w * x
+        elif regime == "Reposition":
+            dF = rng.uniform(-35.0, 35.0) + rng.uniform(-6.5, 6.5) * x + rng.uniform(-6.5, 6.5) * y
+        elif regime == "LateEcho":
+            dF = rng.uniform(-35.0, 35.0) + rng.uniform(-3.2, 3.2) * x + rng.uniform(-3.2, 3.2) * y
+        else:
+            dF = rng.uniform(-32.0, 32.0) + rng.uniform(-6.0, 6.0) * x + rng.uniform(-6.0, 6.0) * y
+        Fl = F_static + dF
+        for lx, ly, ls, la in lobes:
+            mod = 1.0 + (0.14 * rng.uniform(-1.0, 1.0) if regime == "Susceptibility" else 0.08 * rng.uniform(-1.0, 1.0))
+            Fl = Fl + (la * mod) * np.exp(-0.5 * (((x - lx) / ls) ** 2 + ((y - ly) / ls) ** 2))
+        F[l] = np.clip(Fl, -63.0, 63.0)
+
+    # Electronic receiver gain G[l, c] with exact zero-sum principal complex log per shot
+    if regime == "Respiratory":
+        a_base = rng.uniform(-0.22, 0.22, size=(1, C))
+        a_amp = rng.uniform(-0.14, 0.14, size=(1, C))
+        p_base = rng.uniform(-0.50, 0.50, size=(1, C))
+        p_amp = rng.uniform(-0.30, 0.30, size=(1, C))
+        log_mag = a_base + a_amp * np.sin(2.0 * math.pi * 1.5 * t_shot[:, None]) + rng.normal(0.0, 0.02, (L, C))
+        log_ph = p_base + p_amp * np.cos(2.0 * math.pi * 1.5 * t_shot[:, None]) + rng.normal(0.0, 0.04, (L, C))
+    else:
+        log_mag = rng.uniform(-0.34, 0.34, size=(L, C))
+        log_ph = rng.uniform(-0.76, 0.76, size=(L, C))
+    log_mag -= log_mag.mean(axis=1, keepdims=True)
+    log_ph -= log_ph.mean(axis=1, keepdims=True)
+    log_mag = np.clip(log_mag, -0.38, 0.38)
+    log_ph = np.clip(log_ph, -0.84, 0.84)
+    log_mag -= log_mag.mean(axis=1, keepdims=True)
+    log_ph -= log_ph.mean(axis=1, keepdims=True)
+    G = np.exp(log_mag + 1j * log_ph)
+
+    # Bipolar navigator times and observations on even-indexed grid
+    base_times = np.array([0.002, 0.006, 0.0125, 0.0252, 0.038], dtype=np.float64)
+    times = base_times + rng.uniform(-0.00032, 0.00032, size=E)
+
+    x_e, y_e, X_e = x[::2, ::2], y[::2, ::2], X[::2, ::2]
+    inside_e = np.abs(X_e) > 0.08
+    amp_scale = 0.84 if regime == "LateEcho" else (0.76 if regime == "Intermittent" else 0.80)
+    nav_env = np.where(
+        inside_e,
+        amp_scale * rng.uniform(0.88, 1.12, size=X_e.shape) * (0.75 + 0.30 * np.clip(np.abs(X_e), 0.3, 1.2)),
+        rng.uniform(0.0, 0.06, size=X_e.shape),
+    )
+    nav = np.zeros((L, E, N // 2, N // 2), dtype=np.complex128)
+    nav_noise_rms = float(rng.uniform(0.082, 0.098))
+
+    if regime == "LateEcho":
+        p5_frac, miss_frac, out_frac, n_holes, hole_sz = 0.36, 0.04, 0.03, 1, 2
+    elif regime == "Intermittent":
+        p5_frac, miss_frac, out_frac, n_holes, hole_sz = 0.28, 0.14, 0.08, 2, 2
+    elif regime == "Susceptibility":
+        p5_frac, miss_frac, out_frac, n_holes, hole_sz = 0.36, 0.05, 0.04, 1, 2
+    else:
+        p5_frac, miss_frac, out_frac, n_holes, hole_sz = 0.32, 0.07, 0.045, 1, 2
+
+    for l in range(L):
+        p0 = float(rng.uniform(-3.2, 3.2))
+        px = float(rng.uniform(-5.1, 5.1))
+        py = float(rng.uniform(-5.1, 5.1))
+        P_l = p0 + px * x_e + py * y_e
+        a_l = nav_env * rng.uniform(0.90, 1.10, size=X_e.shape)
+        b_l = rng.uniform(-math.pi, math.pi, size=X_e.shape)
+        d_l = rng.uniform(4.5, 14.5, size=X_e.shape)
+        F_e = F[l, ::2, ::2]
+
+        obs = rng.random(X_e.shape) >= miss_frac
+        for _ in range(n_holes):
+            hy = int(rng.integers(3, N // 2 - 3 - hole_sz))
+            hx = int(rng.integers(3, N // 2 - 3 - hole_sz))
+            obs[hy : hy + hole_sz, hx : hx + hole_sz] = False
+
+        is_all5, is_03, is_14 = _stratified_nav_types(rng, obs, p5_frac)
+
+        err_ph = np.zeros((E, N // 2, N // 2), dtype=np.float64)
+        corrupt = obs & (rng.random(X_e.shape) < out_frac)
+        for py_i, px_i in zip(*np.where(corrupt)):
+            if is_all5[py_i, px_i]:
+                ee = int(rng.integers(0, E))
+            elif is_03[py_i, px_i]:
+                ee = int(rng.choice([0, 3]))
+            else:
+                ee = int(rng.choice([1, 4]))
+            err_ph[ee, py_i, px_i] = float(rng.uniform(-math.pi, math.pi))
+
+        for e in range(E):
+            if e in (0, 3):
+                emask = is_all5 | is_03
+            elif e in (1, 4):
+                emask = is_all5 | is_14
+            else:
+                emask = is_all5
+            ph = b_l + 2.0 * math.pi * times[e] * F_e + (e % 2) * P_l + err_ph[e]
+            sig = a_l * np.exp(-d_l * times[e]) * np.exp(1j * ph)
+            nz = (rng.normal(size=X_e.shape) + 1j * rng.normal(size=X_e.shape)) * (
+                nav_noise_rms / math.sqrt(2.0)
+            )
+            nav[l, e] = np.where(emask, sig + nz, 0.0 + 0.0j)
+
+    # Low-flip coil pilot with Gaussian noise, sporadic 0.32-RMS impulses, and contiguous holes
+    pilot = np.zeros((L, C, N // 2, N // 2), dtype=np.complex128)
+    pilot_noise_rms = float(rng.uniform(0.025, 0.033))
+    p_miss = 0.22 if regime == "Intermittent" else 0.10
+    p_imp = 0.12 if regime == "Intermittent" else 0.045
+    for l in range(L):
+        u_mag = np.where(
+            inside_e,
+            rng.uniform(0.75, 1.25, size=X_e.shape) * (0.60 + 0.50 * np.clip(np.abs(X_e), 0.2, 1.2)),
+            rng.uniform(0.0, 0.05, size=X_e.shape),
         )
-        b_phase = rng.uniform(-np.pi, np.pi, size=(N_SIDE // 2, N_SIDE // 2))
-        err = np.zeros((N_ECHOES, N_SIDE // 2, N_SIDE // 2), dtype=np.float64)
-        if outlier_rate > 0.0:
-            corrupt = rng.random((N_SIDE // 2, N_SIDE // 2)) < outlier_rate
-            e_idx = rng.integers(0, N_ECHOES, size=(N_SIDE // 2, N_SIDE // 2))
-            for p in range(N_SIDE // 2):
-                for q in range(N_SIDE // 2):
-                    if corrupt[p, q]:
-                        err[e_idx[p, q], p, q] = rng.uniform(-np.pi, np.pi)
-        phase = b_phase[None] + 2.0 * np.pi * times[:, None, None] * f_sub[l_idx][None] + err
-        phase[1::2] += ramp[l_idx]
-        decay = rng.uniform(4, 15, amp.shape)
-        sig_n = amp[None] * np.exp(1j * phase - times[:,None,None]*decay)
-        n_noise = (
-            rng.standard_normal(sig_n.shape) + 1j * rng.standard_normal(sig_n.shape)
-        ) * (nav_sigma / np.sqrt(2.0))
-        nav_l = sig_n + n_noise
-        if dropout_rate > 0.0:
-            drop = rng.random((N_SIDE // 2, N_SIDE // 2)) < dropout_rate
-            if patch_dropout:
-                pr = int(rng.integers(4, N_SIDE // 2 - 5))
-                pc = int(rng.integers(4, N_SIDE // 2 - 5))
-                drop[pr:pr + 2, pc:pc + 2] = True
-            nav_l[:, drop] = 0.0
-        # Interleaved accelerated navigator. A subset of sites retains the
-        # complete train, others contribute one opposite-polarity pair.
-        sparse = rng.random(amp.shape) < rng.uniform(.64,.77)
-        first = rng.random(amp.shape) < .5
-        nav_l[[0,3]] *= (~sparse | first)
-        nav_l[[1,4]] *= (~sparse | ~first)
-        nav_l[2] *= ~sparse
-        nav[l_idx] = nav_l
-
-    # Receive chain drifts after sensitivity mapping. Common mode is tracked.
-    def fluctuations(scale):
-        slow = np.stack([driver() for _ in range(N_COILS)], axis=1)
-        flicker = rng.normal(size=slow.shape)
-        raw = scale*(1.6*slow + .45*flicker)
-        raw -= raw.mean(axis=1, keepdims=True)
-        return raw / np.maximum(1, abs(raw).max(axis=1,keepdims=True)/(2.7*scale))
-    gain = np.exp(fluctuations(.46*gain_sd) + 1j*fluctuations(gain_sd))
-    assert abs(np.log(gain).mean(1)).max() < 1e-12
-    def circular(shape):
-        return (rng.normal(size=shape)+1j*rng.normal(size=shape))/np.sqrt(2)
-    # Independent rapid low-flip pilot with impulsive channel contamination.
-    contrast = (.28*x_dil + .75*x_sub)[None]*rng.uniform(.8,1.25,(N_SHOTS,1,1))
-    magnetization = contrast * np.exp(1j*rng.uniform(-np.pi,np.pi,contrast.shape))
-    pilot = moving[:,:,::2,::2]*gain[:,:,None,None]*magnetization[:,None]
-    pilot += pilot_noise*circular(pilot.shape)
-    pilot += (rng.random(pilot.shape)<burst)*.32*circular(pilot.shape)
-    missing = (rng.random(contrast.shape)<dropout_rate) | (np.max(abs(nav),axis=1)==0)
-    pilot *= ~missing[:,None]
-    # Two common receiver noise modes. Covariance is in digitizer units.
-    modes = np.exp(2j*np.pi*rng.random((N_COILS,2)))
-    cov = (1-rho)*np.eye(N_COILS) + rho*(modes @ modes.conj().T)/2
-    # Exact forward simulation in float64
-    r_flat = xy.reshape(-1, 2)
-    x_flat = x_img.ravel()
-    ref_flat = reference.reshape(N_COILS, -1)
-    y_clean = np.empty((N_COILS, N_SIDE, N_SHOTS), dtype=np.complex128)
-    t_clean = np.empty((N_COILS, N_SIDE, N_SHOTS), dtype=np.complex128)
-    for l_idx in range(N_SHOTS):
-        e_k = np.exp(-2j * np.pi * (k_true[:, l_idx, :] @ r_flat.T)) / float(N_SIDE)
-        mov_l = moving[l_idx].reshape(N_COILS, -1)*gain[l_idx,:,None]
-        ph_f = np.exp(2j * np.pi * te * f_true[l_idx].ravel())
-        y_clean[:, :, l_idx] = (mov_l * (x_flat * ph_f)[None, :]) @ e_k.T
-
-        e_g = (
-            np.exp(-2j * np.pi * (targets[:, l_idx, :].astype(np.float64) @ r_flat.T))
-            / float(N_SIDE)
+        u_l = u_mag * np.exp(1j * rng.uniform(-math.pi, math.pi, size=X_e.shape))
+        p_obs = rng.random(X_e.shape) >= p_miss
+        hs = 3 if regime == "Intermittent" else 2
+        hy = int(rng.integers(3, N // 2 - 3 - hs))
+        hx = int(rng.integers(3, N // 2 - 3 - hs))
+        p_obs[hy : hy + hs, hx : hx + hs] = False
+        sig = u_l[None, :, :] * G[l, :, None, None] * moving[l, :, ::2, ::2]
+        nz = (rng.normal(size=sig.shape) + 1j * rng.normal(size=sig.shape)) * (
+            pilot_noise_rms / math.sqrt(2.0)
         )
-        t_clean[:, :, l_idx] = (ref_flat * x_flat[None, :]) @ e_g.T
+        imp_mask = rng.random(sig.shape) < p_imp
+        imp = np.where(
+            imp_mask,
+            (rng.normal(size=sig.shape) + 1j * rng.normal(size=sig.shape)) * (0.32 / math.sqrt(2.0)),
+            0.0 + 0.0j,
+        )
+        pilot[l] = np.where(p_obs[None, :, :], sig + nz + imp, 0.0 + 0.0j)
 
-    y_noise = (
-        rng.standard_normal(y_clean.shape) + 1j * rng.standard_normal(y_clean.shape)
-    ) * (sigma / np.sqrt(2.0))
-    y_noisy = y_clean + np.einsum("ab,bil->ail",np.linalg.cholesky(cov),y_noise)
+    # Imaging TE, correlated noise covariance, and noise RMS sigma
+    if regime == "LateEcho":
+        te = float(rng.uniform(0.028, 0.038))
+        sigma = float(rng.uniform(0.014, 0.017))
+    elif regime == "Coupling":
+        te = float(rng.uniform(0.012, 0.017))
+        sigma = float(rng.uniform(0.017, 0.021))
+    elif regime == "Susceptibility":
+        te = float(rng.uniform(0.012, 0.017))
+        sigma = float(rng.uniform(0.013, 0.016))
+    elif regime == "Intermittent":
+        te = float(rng.uniform(0.016, 0.022))
+        sigma = float(rng.uniform(0.015, 0.018))
+    elif regime == "Reposition":
+        te = float(rng.uniform(0.012, 0.017))
+        sigma = float(rng.uniform(0.014, 0.017))
+    else:  # Respiratory
+        te = float(rng.uniform(0.012, 0.017))
+        sigma = float(rng.uniform(0.014, 0.017))
 
-    # Contract precondition assertions
-    assert np.all(np.isfinite(f_true)) and np.max(np.abs(f_true)) <= 65.0
-    assert np.all(np.diff(times) > 0.0) and times[0] > 0.0 and times[-1] <= 0.05
-    assert 0.0 < te <= 0.05 and sigma > 0.0
-    assert np.max(np.abs(np.sum(np.abs(reference) ** 2, axis=0) - 1.0)) < 1e-12
-    assert np.max(np.abs(np.sum(np.abs(moving) ** 2, axis=1) - 1.0)) < 1e-12
-    assert int(np.sum(np.abs(x_img) > 0.08)) >= 100
+    cov = _make_cov(rng, strong=(regime == "Coupling"))
+    L_cov = np.linalg.cholesky(cov)
 
-    scan = {
-        "xy": xy,
-        "reference": reference,
-        "moving": moving,
-        "scout": scout,
-        "times": times,
-        "nav": nav,
-        "pilot": pilot,
-        "cov": cov,
-        "te": np.array(te, dtype=np.float64),
-        "targets": targets,
-        "offsets": offsets,
-        "sigma": np.array(sigma, dtype=np.float64),
-    }
-    truth = {
-        "X": x_img,
-        "F": f_true,
-        "gain": gain,
-        "Y": y_noisy,
-        "T": t_clean,
-        "src_inds": src_inds,
-        "targets_t": targets_t,
-    }
+    # Forward simulate acquired Y (unrounded float64 k) and clean target T (integer g)
+    r_f = xy.reshape(-1, 2)
+    X_f = X.reshape(-1)
+    ref_f = reference.reshape(C, -1)
+    Y = np.zeros((C, N, L), dtype=np.complex128)
+    T = np.zeros((C, N, L), dtype=np.complex128)
+
+    for l in range(L):
+        g_l = targets[:, l, :].astype(np.float64)
+        exp_t = np.exp(-2j * math.pi * (g_l @ r_f.T)) / N
+        T[:, :, l] = (ref_f * X_f[None, :]) @ exp_t.T
+
+        k_l = k_unrounded[:, l, :]
+        exp_y = np.exp(-2j * math.pi * (k_l @ r_f.T)) / N
+        mov_l = moving[l].reshape(C, -1) * G[l, :, None]
+        X_mod = X_f * np.exp(2j * math.pi * te * F[l].reshape(-1))
+        Y_sig = (mov_l * X_mod[None, :]) @ exp_y.T
+        z = (rng.normal(size=(C, N)) + 1j * rng.normal(size=(C, N))) * (sigma / math.sqrt(2.0))
+        Y[:, :, l] = Y_sig + L_cov @ z
+
+    scan = dict(
+        xy=xy,
+        reference=reference,
+        moving=moving,
+        scout=scout,
+        times=times,
+        nav=nav,
+        pilot=pilot,
+        cov=cov,
+        te=np.array(te, dtype=np.float64),
+        targets=targets,
+        offsets=offsets,
+        sigma=np.array(sigma, dtype=np.float64),
+    )
+    truth = dict(
+        X=X,
+        F=F,
+        G=G,
+        Y=Y,
+        T=T,
+        src_inds=src_inds,
+    )
     return scan, truth
 
 
-REGIME_SPECS = [
-    ("Respiratory", 14, dict(mean_hz=44, rot_deg=3.7, trans=.043, te=.023,
-        polarity=1.25, nav_sigma=.092, outlier_rate=.14, sigma=.0034)),
-    ("Reposition", 14, dict(abrupt=True, rot_deg=5.2, trans=.058, gain_sd=.32,
-        nav_sigma=.093, dropout_rate=.12, sigma=.0036, rho=.62)),
-    ("Susceptibility", 14, dict(local_amp=9, local_w=.115, rot_deg=3.3, te=.021,
-        patch_dropout=True, nav_sigma=.088, sigma=.0033, burst=.06)),
-    ("LateEcho", 14, dict(te=.030, rot_deg=3.6, grad_hz=6, local_amp=5, mean_hz=48,
-        nav_sigma=.082, polarity=1.35, outlier_rate=.19, sigma=.0032)),
-    ("Coupling", 14, dict(sharp_coils=True, rot_deg=4, rho=.78, gain_sd=.3,
-        sigma=.0047, nav_sigma=.092, burst=.07, pilot_noise=.032)),
-    ("Intermittent", 14, dict(abrupt=True, rot_deg=5, te=.023, patch_dropout=True,
-        dropout_rate=.18, outlier_rate=.21, nav_sigma=.09, sigma=.0037, burst=.065))
-]
+def build_suite_manifest():
+    """Return a deterministic interleaved schedule of all 84 (regime, idx, seed) tuples."""
+    entries = []
+    for k in range(SCANS_PER_REGIME):
+        for regime in REGIMES:
+            entries.append((regime, k, _REGIME_BASE_SEEDS[regime] + k))
+    rng = np.random.default_rng(788888)
+    order = rng.permutation(len(entries))
+    return [entries[int(i)] for i in order]
 
 
-BASE = 765381
-
-
-def iter_suite_specs():
-    for i, (name, count, kwargs) in enumerate(REGIME_SPECS):
-        for j in range(count):
-            yield name, j, BASE + 100*i + j, dict(kwargs, stratum=j)
+def generate_probe_scan():
+    """Generate one independent full-size scan for the Calibration.estimate invocation probe."""
+    scan, _ = generate_scan("Respiratory", PROBE_SEED)
+    return scan

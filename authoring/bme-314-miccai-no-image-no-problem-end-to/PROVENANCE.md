@@ -1,0 +1,18 @@
+# Private provenance
+
+Yundi Zhang, Sevgi Gokce Kafali, Niklas Bubeck, Daniel Rueckert and Jiazhen Pan. “No Image, No Problem: End-to-End Multi-Task Cardiac Analysis from Undersampled k-Space.” MICCAI 2026 (venue and year per seed, prefetched manuscript arXiv:2603.09945v1, 10 March 2026, DOI absent). https://arxiv.org/pdf/2603.09945.pdf
+
+Official source https://github.com/yundi-zhang/k-mtr at 5cda0b1128cfc5b5799a351cdfff4abdaed51fd3 (verified local HEAD). See UPSTREAM-LICENSE for the full MIT notice. Preserve this alongside the private source package. Only small numerical kernels and fragments are extracted for the anonymous evaluation.
+
+| Paper | Upstream | Execution in this benchmark |
+|---|---|---|
+| §2 opening, Fig 1a, §3 acquisition | utils/kspace_data_related.py fft2c_mri, ifft2c_mri, SimulateCartesian._addSyntheticPhase, generate_cartesian_mask | Centered orthonormal transforms, smooth B0 and Cartesian W-line deletion broadcast across H. New cine simulator varies phase with time, uses central calibration lines and corruptions. |
+| §2 Stage I Eq 1 | networks/tokenizers.py PatchEmbed, networks/kspace_encoders.py KspaceMaskedEncoder.forward, networks/imaging_encoders.py ImagingMaskedEncoder, models/kspace_reconstruction_models.py | Real/imag line patch embedding with fixed lossless filters and visible-token gathering. Explicit retained indices avoid ambiguity from unstable sorting of equal mask entries. Missing complex signals form the masked restoration test. |
+| §2 Stage II Eq 2, Fig 1c | models/kMTR_SimCLR.py forward_imaging, forward_kspace, training_step and utils/clip_loss.py CLIPLoss.forward | Paired full-image and undersampled representations. Symmetric temperature-scaled retrieval loss uses the implementation (positive included in denominator, mean reduction) rather than the exclusion printed in Eq 2. Fixed anatomical image projection replaces learned class projectors. |
+| §2 Stage III, §4 Table 1, Figs 3–4 | models/kMTR_Seg.py forward, models/kMTR_Regr.py forward, models/kMTR_Recon.py and networks/kspace_decoders.py | Joint cardiac tissue segmentation, slab volume dynamics and frequency completion. Hard Dice errors, volume MAE and temporal change error replace whole-organ endpoints. |
+ 
+The paper reports 42k simulated subjects, 1000 held out, 6 SAX + 3 LAX, 128² × 50, accelerations 2/4/8/16, segmentation at 8 and classification/reconstruction at 4. It flags 16× failures and leaves prospective multicoil validation open. No bedside safety specification. This is an offline reduced single-coil SAX inverse problem with phantom topology checks. It does not reproduce foundation pretraining, A100 training or clinical performance. No weights or patient data needed.
+
+## Exact reduced execution
+
+The masked encoder in environment/encoder.py specializes the line path to a stride of (1,H,1) and a fixed identity bank. It retains view_as_real, channel permutation, patch projection, flattening and visible-token gathering. The paired feature at time t is the difference from the preceding cyclic frame, flattened over both slices. The reference side uses magnitude before phase and signal corruption. The query representation combines predicted blood pool and epicardial occupancies with fixed nominal contrast. The two directions of upstream CLIPLoss include the positive and use τ = 0.1 and λ = 0.5 across the 40 subjects, with no sharing of hidden targets in inference. The adaptation uses the paired loss as a graded objective. It replaces learned MAE pretraining with direct masked completion, and does not require the training configuration's two absent checkpoints. Source syntax of the four extracted kernels is verified by audit.py.

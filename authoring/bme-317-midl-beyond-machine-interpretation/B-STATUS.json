@@ -1,0 +1,15 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-317-midl-beyond-machine-interpretation",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 34.544,
+  "total_hidden_cases": 37,
+  "wrong_controls_failed": 4,
+  "independent_oracle_verified": false,
+  "defects": [
+    "ORACLE_CONTRACT_VIOLATION_ENCODE_BOUNDS: solution/embedding.py violates CONTRACT.md [-10, 10] descriptor bound on all 12/12 sites (max_abs_feat = 11.71..13.39 > 10.0) because peak = max(0.2, (b[:,60]-a[:,67])*0.5) collapses to 0.2 on physiologically valid RBBB/RAD recordings and outputs are unclipped; Harbor oracle fails with reward=0.0.",
+    "CONTRACT_AMBIGUITY_AND_ORACLE_GAP_CHANNEL_GAIN: CONTRACT.md claims electrode/channel gain varies across the suite and truth is 'before channel gain and artifacts' without stating an identifiability/gauge convention (precordial channel gains and common limb scale are mathematically unidentifiable from raw+standardized). Moreover, solution/physical.py performs zero limb-gain calibration, dropping site-level oracle headroom below 15% on identifiable sparse limb-gain sites (Site 03 QRS=0.0915 vs 0.095 [3.7% headroom], Slope=0.1090 vs 0.120 [9.2% headroom]). Clarify the gain identifiability/gauge convention in CONTRACT.md and add limb-gain calibration plus [-5, 5] output clipping in solution/physical.py.",
+    "CONTRACT_PREFIX_WORDING_AMBIGUITY: CONTRACT.md says 'Leave all bytes before those lines unchanged' while solution/solve.sh inserts imports and helper functions before 'def restore('. Clarify that the original starter prefix before the starter hook line is frozen byte-for-byte (or place helpers after def restore)."
+  ]
+}

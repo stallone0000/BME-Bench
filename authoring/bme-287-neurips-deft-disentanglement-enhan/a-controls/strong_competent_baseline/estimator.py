@@ -36,6 +36,40 @@ def transfer(p, good, sigma):
     return np.where((np.arange(16)<best[:,None]+4)[...,None,None],mat[:,:1],mat[:,1:])
 
 
+def unmix(x):
+    # Track both ocular and muscle leakage using local multivariate ridge
+    # regression of the cortical mixtures on the measured artifact spectra.
+    n = len(x)
+    art = x[:,:,3:5]
+    signal = x[:,:,:3]
+    gram = art @ art.swapaxes(-1,-2)
+    cross = signal @ art.swapaxes(-1,-2)
+    windows = np.arange(16)
+    kernel = np.exp(-.5*((windows[:,None]-windows)/1.65)**2)
+    def smooth(x):
+        return np.einsum('ij,njkl->nikl',kernel,x)
+    reg = smooth(gram)+85*np.eye(2)
+    slopes = smooth(cross) @ np.linalg.inv(reg)
+    cleaned = signal - slopes @ art
+    influence = np.trace(gram @ np.linalg.inv(reg),axis1=-2,axis2=-1)
+    p = (cleaned.reshape(n,16,3,2,10)**2).sum(-1)
+    p = p.transpose(0,1,3,2).reshape(n,16,6)
+    p /= (1-influence[...,None]/20)
+    return p, REF**2 * influence[...,None]*.06
+
+
+def transient(obs,var):
+    # Robust paired left, center, right log contrasts followed by a
+    # three-window median to reject isolated physiological events.
+    d = .5*(obs[:,:,:3]-obs[:,:,3:])
+    tilt = np.median(d,axis=2)
+    padded = np.pad(tilt,((0,0),(1,1)))
+    smooth = np.median(np.stack([padded[:,i:i+11] for i in range(3)]),axis=0)
+    est = (.4*tilt+.6*smooth).clip(-.27,.27)
+    est *= np.clip(abs(est)/.095,0,1)
+    return est[...,None]*np.repeat([1.,-1.],3), .0008
+
+
 def estimate(eeg,maps):
     n,w,m,_ = eeg.shape
     spec = np.fft.rfft(eeg, axis=-1) * (np.sqrt(2)/200)
@@ -53,33 +87,38 @@ def estimate(eeg,maps):
     precision = (pattern**2).sum(-1)
     initial = ((pattern*pilot).sum(-1)/precision).clip(.28,3)
     g = initial.copy()
-    # Estimate the band sources with the telemetry ML gains and trim motion.
+    # Project out the five fields and a free common reference. Profile
+    # their amplitudes out again for every linearization of the gains.
     eye = np.eye(16)
     pen = np.diag([.002]*3+[.0003]*2+[.002])
     weights = good.astype(float)
-    for step in range(2):
+    for step in range(6):
         design = np.concatenate([g[...,None]*model,np.ones_like(g[...,None])],-1)
         right = (design*weights[...,None]).swapaxes(-1,-2)
         filt = np.linalg.solve(right@design + pen*noise,right)
         x = filt@y
-        if step==1:
+        resid = y-design@x
+        if step==5:
             break
         proj = weights[...,None]*(eye-design@filt)
-        resid = y-design@x
         if step==0:
             # Studentized leave-one-electrode residual localizes spectrally
             # silent contact pops even when the channel has high leverage.
             score = np.sum(resid**2,-1)*good/np.maximum(proj.diagonal(axis1=-2,axis2=-1),.01)
             peak = score.max(2,keepdims=True)
             weights *= ~((score==peak)&(peak>15.))
-    resid = y-design@x
-    x = x[:,:,:3]
-    p = (x.reshape(n,w,3,2,10)**2).sum(-1).transpose(0,1,3,2).reshape(n,w,6)
+            continue
+        signal = model @ x[...,:5,:]
+        gram = signal @ signal.swapaxes(-1,-2)
+        delta = np.sum(signal*resid,-1)*weights + precision*(initial-g)
+        system = proj*gram + eye*precision[...,None]
+        g = (g+np.linalg.solve(system,delta[...,None])[...,0]).clip(.3,2.95)
+    p, field_noise = unmix(x)
     v = noise*np.tile((filt[:,:,:3]**2).sum(-1),(1,1,2))
-    z = .5*np.log(np.maximum(p-8*v,.16)/REF**2)
+    z = .5*np.log(np.maximum(p-8*v-.30*field_noise,.16)/REF**2)
     err = np.mean((resid*weights[...,None])**2,(-2,-1))
     inflation = np.clip(err/noise,1,18)
-    var = (.004+2.2*v/np.maximum(p-8*v,.25))*inflation[...,None]
+    var = (.0011+(1.5*v+.14*field_noise)/np.maximum(p-8*v-.30*field_noise,.25))*inflation[...,None]
     return z,var
 
 
@@ -113,6 +152,10 @@ def prepare(eeg,maps,calibration):
         wr = 1 / (rvar + .16*delta**2 + tail)
         s = (r*wr).sum(1)/wr.sum(1)
     vs = 1/wr.sum(1)
+    active = z[:,3:14]-s[:,None]
+    correction,unc = transient(active,var[:,3:14]+vs[:,None])
+    z[:,3:14] -= correction
+    var[:,3:14] += unc
     scale = np.exp(.5*s[:,None])
     obs = ((z[:,3:14]-s[:,None])/scale).reshape(len(s),-1)
     v = (var[:,3:14]/scale**2).reshape(len(s),-1)

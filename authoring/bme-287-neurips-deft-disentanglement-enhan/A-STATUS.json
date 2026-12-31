@@ -1,117 +1,115 @@
 {
-  "status": "ready_for_b",
   "task_id": "bme-287-neurips-deft-disentanglement-enhan",
   "subdomain": "T01_BSP",
   "stack": "neuro-signal",
   "gpu_required": false,
   "repo_url": "https://github.com/wythedee/deft",
   "commit_sha": "875b95fe729c07b8b20b69c1104651863f984682",
+  "platform": "linux/arm64",
+  "status": "ready_for_b",
+  "round": 2,
   "real_system_mechanisms": [
-    "Nonstationary bridge coupling, noisy contact pilots and absolute electrode gain changes",
-    "Overlapping cortical and artifact fields with shared reference pickup, motion bursts and band tilt",
-    "Calibrated inference of resting profiles and motor responses through the frozen four-layer Gaussian adapter"
+    "Posture-dependent drift of nuisance fields inside the cortical subspace",
+    "Private equalizer changes, asynchronous motor responses and focal single-band events",
+    "Changing cap bridges, pilot dropouts, gain drift and in-band artifacts",
+    "Frozen four-layer Gaussian static/dynamic separation with subject-disjoint calibration"
   ],
   "wrong_controls_failed": 5,
   "strong_baseline_failed_regimes": 4,
-  "round": 1,
   "controls": {
-    "r0_winner": {
+    "r1_winner": {
       "reward": 0.0,
       "checks": {
-        "total": 26,
-        "pass": 8,
-        "fail": 18
+        "total": 43,
+        "pass": 13,
+        "fail": 30
       },
-      "failed_sessions": 12,
       "failed_regimes": [
+        "wet",
         "motion",
         "overlap",
-        "rapid",
-        "wet"
-      ]
+        "rapid"
+      ],
+      "failed_sessions": 12
     },
     "strong_competent_baseline": {
       "reward": 0.0,
       "checks": {
-        "total": 26,
-        "pass": 8,
-        "fail": 18
+        "total": 43,
+        "pass": 22,
+        "fail": 21
       },
-      "failed_sessions": 12,
       "failed_regimes": [
+        "wet",
         "motion",
         "overlap",
-        "rapid",
-        "wet"
-      ]
+        "rapid"
+      ],
+      "failed_sessions": 12
     },
     "decoupled_or_static": {
       "reward": 0.0,
       "checks": {
-        "total": 21,
-        "pass": 8,
-        "fail": 13
+        "total": 43,
+        "pass": 13,
+        "fail": 30
       },
-      "failed_sessions": 12,
       "failed_regimes": [
+        "wet",
         "motion",
         "overlap",
-        "rapid",
-        "wet"
-      ]
+        "rapid"
+      ],
+      "failed_sessions": 12
     },
     "standalone_bypass": {
       "reward": 0.0,
       "checks": {
-        "total": 26,
-        "pass": 9,
-        "fail": 17
+        "total": 43,
+        "pass": 42,
+        "fail": 1
       },
-      "failed_sessions": 12,
-      "failed_regimes": [
-        "motion",
-        "overlap",
-        "rapid",
-        "wet"
-      ]
+      "failed_regimes": [],
+      "failed_sessions": 0
     },
     "nop": {
       "reward": 0.0,
       "checks": {
-        "total": 26,
-        "pass": 9,
-        "fail": 17
+        "total": 43,
+        "pass": 18,
+        "fail": 25
       },
-      "failed_sessions": 12,
       "failed_regimes": [
+        "wet",
         "motion",
         "overlap",
-        "rapid",
-        "wet"
-      ]
+        "rapid"
+      ],
+      "failed_sessions": 12
     }
   },
   "archive_winner_reward": 1.0,
   "oracle": {
     "reward": 1.0,
-    "dev_seed": 391853,
-    "validation_seed": 48031637,
+    "dev_seed": 7331951,
+    "validation_seed": 1194469113,
     "validation_reward": 1.0,
     "full_runs": 4,
     "deterministic": true,
     "dev_margin_pct": [
-      16.81037355674008,
-      23.606157914804903
+      16.654109298439835,
+      23.930370332531105
     ],
     "validation_margin_pct": [
-      15.191553931695212,
-      21.435594115660916
+      15.663820756861014,
+      22.409637068941457
     ],
-    "worst_prepare_sec": 9.302,
-    "worst_wall_sec": 29.0
+    "worst_prepare_sec": 19.9775,
+    "worst_wall_sec": 67,
+    "wall_headroom_x": 8.955223880597014,
+    "worst_combined_peak_rss_mib": 1793.86
   },
-  "contract_sha256": "bdead9f35d16c02b8764a0de72ca5dcffd0371ca58e43cf4316a0fc34155fd49",
-  "evidence": "results/r1",
-  "image_tag": "bmebench-a-bme-287-neurips-deft-disentanglement-enhan:r1",
-  "platform": "linux/arm64"
+  "contract_sha256": "80e8a47b348a2ff15677dcc4618cb0cf3ceda6b78c721f7d3e84b4b35f681019",
+  "evidence": "results/r2",
+  "image_tag": "bmebench-a-bme-287-neurips-deft-disentanglement-enhan:r2"
 }

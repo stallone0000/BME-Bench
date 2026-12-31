@@ -15,3 +15,7 @@ Paths below are relative to CBraMod/ in that checkout.
 ## Round 1 instrument extension
 
 The cap telemetry, moving bridge graph, session tilt, reference pickup and motion stressors are benchmark-designed synthetic acquisition effects. The source coordinates remain log amplitudes of the same two motor bands, and the return path retains the four upstream layers and the previous external observation hooks byte for byte. The quiet-coordinate metric measures false excursions during the active epoch. No claim is made that this cap circuit or these tolerances were used in the upstream paper.
+
+## Round 2 instrument extension
+
+The synthetic posture-dependent projections, individual equalizer excursions and focal single-band response events extend the acquisition stress test. They are benchmark choices. The EEG patch convention, frozen upstream Gaussian updates and content/style interpretation above still apply. The prefix, license, smoke check and isolated deployment are unchanged. No human data, outside checkpoints or training sets enter any stage.

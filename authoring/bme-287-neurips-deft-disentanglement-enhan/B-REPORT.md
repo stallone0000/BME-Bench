@@ -1,70 +1,109 @@
-# Role B Blind Independent Verification Report — `bme-287-neurips-deft-disentanglement-enhan`
+# Role B Blind Independent Verifier Report — `bme-287-neurips-deft-disentanglement-enhan` (Round 1)
 
-**Verdict**: `ready_for_c` (Role A's single-pass repair of `solution/estimator.py` passes **24/24** hidden checks on our independent, 100% `CONTRACT.md`-compliant blind verifier via native Harbor 0.28.0 with `oracle = 1.0`, `nop = 0.0`, `0` exceptions, `+26.9%` to `+53.7%` headroom across all 10 metric ceilings, `38s` Harbor wall runtime vs `600s` timeout, and `1849.5 MiB` combined peak RSS vs `3072 MiB` budget; all **7** independent wrong controls — including a genuinely strong 32-iter Huber ALS drifting-gain baseline and a stateful cross-cohort leaker — fail `0.0`).
+## 1. Blind Pre-Check & Authenticity Audit
 
----
+All agent-visible task files (`instruction.md`, `task.toml`, `environment/Dockerfile`, `environment/CONTRACT.md`, `environment/model.py`, `environment/smoke.py`, `environment/LICENSE`, and `authoring/.../PUBLIC-HANDOFF.md`) were audited **before** reading `solution/` or any Round 0/1 authoring internals:
 
-## 1. Pre-Check Audit (Day-1 Anonymity, Authenticity & Contract)
-
-- **Day-1 Anonymity & Zero Provenance Leaks**: Audited `instruction.md`, `task.toml`, `environment/**`, and `tests/**`. Zero paper title/author/venue/DOI/arXiv/GitHub leaks and zero local usernames, hostnames, internal paths, or mirror URLs. All 7 file SHA-256 digests match `PUBLIC-HANDOFF.md` byte-for-byte.
-- **Container Hygiene**: `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64`, keeps default root user (required by Harbor Codex), and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`.
-- **Real-BME-Systems Authenticity**: Confirmed genuine biomedical signal-processing system problem — 16-channel (4×4 grid) wearable EEG sensorimotor mu (8–12 Hz) & beta (18–22 Hz) rhythm disentanglement under overlapping 5-source individual leadfields (3 cortical + frontal ocular + temporal muscle), unknown smoothly-drifting electrode gains with exact unit geometric mean, broadband white amplifier noise, and contact flatline/broadband/step artifacts, integrated directly with the frozen upstream `GaussianBranchDisentangler` 4-pass deployment decoder (`decode(grid, prior, logp)`).
-- **Contract Consistency**: `environment/CONTRACT.md` is unambiguous and mathematically self-consistent (all coordinate definitions, RMS divisor `200`, rest windows `{0,1,2,14,15}`, strict suppression mask `C < -0.35`, float64 promotion, hard bounds, and all 10 metric ceilings).
-
----
-
-## 2. Independent Blind Hidden Verifier (`tasks/bme-287-neurips-deft-disentanglement-enhan/tests/`)
-
-Designed and frozen strictly from `CONTRACT.md`:
-
-- **`tests/test.sh`**: Harbor 0.28.0 main-container entrypoint (`chmod +x`), pins 2 CPU threads (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), cleans up temp files via `trap cleanup EXIT`, handles crashes cleanly, and guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt`.
-- **`tests/frozen_model.py`**: Pristine, immutable copy of the frozen `GaussianInferenceLayer` and `GaussianBranchDisentangler` pre-marker code (byte-checked against `/workspace/model.py` prefix: `11656` bytes, SHA-256 `1a44ba11d43933847181dc43af15feaf8a180a12c012098d0628ad02ac1399d1`).
-- **`tests/worker_b.py` (Process A)**: Runs in an isolated subprocess, imports `GaussianBranchDisentangler` once from `/workspace/model.py`, passes read-only C-order `float32` NumPy arrays `(eeg, maps, calibration)` under `torch.no_grad()` on CPU, communicates over a dedicated OS pipe so raw fd-1 stdout is monitored for zero candidate prints, and validates return tuple type, real floating dtypes, shapes, finiteness, and inclusive ranges `grid in [-5,5]`, `prior in [-2,2]`, `logp in [-7,7]`.
-- **`tests/verify_b.py` (Process B + Orchestrator)**: Executes a fresh `FrozenDisentangler(6, num_transition_components=2, remove_gate_init=6).eval().decode(grid, prior, logp)` per cohort in a separate OS process (immune to monkeypatching), enforces hard bounds (`|C_hat|<=4`, `|S_hat|<=2`, `|Z_hat|<=4`), scores all 5 metrics in `float64`, verifies zero workspace mutations, verifies determinism & zero cross-cohort state retention via fresh-process replay of cohort 11 (comparing 12th sequential call in Worker 1 against 1st call in fresh Worker 2), enforces resource budgets (`<= 600s`, `<= 3072 MiB` combined RSS), and writes `/logs/verifier/results.json` and `/logs/verifier/reward.txt`.
-- **`tests/phantom_b.py`**: Generates 12 independent hidden cohorts (`K=48` calibration, `B=288` query per cohort; 4,032 trials total) across **6 distinct adversarial biomedical/physical regimes** (2 cohorts per regime):
-  1. `nominal_multisession` (cohorts 0–1): moderate overlap, gain drift, interference, noise, and faults.
-  2. `severe_gain_drift` (cohorts 2–3): strong electrode gain dispersion (`log_g_static = 0.38–0.42`) and smooth non-periodic temporal drift (`u0 + u1*tau + u2*(tau^2-1/3) + u3*sin(pi*tau)`, exact unit geometric mean at every window).
-  3. `overlapping_interference` (cohorts 4–5): broader overlapping leadfields (`sigma_cort = 0.60–0.62`) + intense bursty frontal ocular (22–26 µV) and temporal muscle (20–24 µV) in-band interference.
-  4. `contact_faults_steps` (cohorts 6–7): heavy contact failures (`12–14%`) with loose-contact streaks, localized spatial clusters, flatlines, broadband noise bursts, and sharp step discontinuities.
-  5. `low_snr_deep_suppression` (cohorts 8–9): elevated broadband white amplifier noise (`2.05–2.15 µV`), negative-shifted resting profiles, and deep motor suppression (`C` down to `-1.10`).
-  6. `rapid_dipolar_combined` (cohorts 10–11): mild dipolar signed leadfields (peak `+1.0`, negative lobe `-0.18..-0.22`), rapid suppression/rebound kinetics, asymmetric lateralization, and combined drift/interference/fault stress.
+- **SHA-256 integrity**: All 7 files match `PUBLIC-HANDOFF.md` byte-for-byte.
+- **Day-1 anonymity & zero provenance leaks**: Zero paper titles, author names, venue names, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs found in `instruction.md`, `task.toml`, `environment/**`, or `tests/**`. Verbatim MIT license copyright holder is distinct from paper authors.
+- **Container hygiene**: `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64`, keeps default root user, sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`, and copies only public workspace files.
+- **Real-BME-systems authenticity**: Genuine biomedical EEG observation-adapter & inverse-problem task tightly coupled to the verbatim upstream 4-layer `GaussianBranchDisentangler` (`GaussianInferenceLayer`, static $\to$ content-aware-dynamic $\to$ static $\to$ dynamic precision-weighted inference). Only decoded outputs $(\hat{C}, \hat{S})$ from the frozen deployment path are scored.
+- **Contract clarity**: Zero ambiguities, contradictions, or undocumented tie-breaks in `CONTRACT.md`.
 
 ---
 
-## 3. Verification of Role A's Repair
+## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
 
-Role A repaired both Round-0 defects cleanly in `solution/estimator.py` without touching `environment/**`, `CONTRACT.md`, `instruction.md`, or `task.toml`:
-1. Replaced the strictly periodic drift basis with a general smooth 5-term basis `[1, tau, tau^2 - 1/3, sin(pi*tau), cos(pi*tau)]` on `tau = np.linspace(-1, 1, w)`.
-2. Normalized the nullspace reciprocal-gain Gram system per trial and IRLS pass by `max(trace(system) / (k*m), 1.0)` with scaled ridge and sum-anchor penalties.
-3. Confirmed genuine execution through the untouched upstream `GaussianBranchDisentangler` deployment path (`model_prefix_integrity` byte-exact match, Process B pristine decode, `determinism_and_statelessness` `max_abs_diff = 0.00e+00`).
+Harbor 0.28.0 main-container verifier architecture (no `tests/Dockerfile`, offline execution, `trap cleanup EXIT` for temporary workspace outside `/workspace`):
+
+- `tests/test.sh`: Entry point creating `/logs/verifier` and private temp dir, enforcing 2-thread CPU caps, running `grader.py`, guaranteeing `/logs/verifier/results.json` and `/logs/verifier/reward.txt`.
+- `tests/frozen_ref.py`: Verbatim copy of the frozen 11,656-byte prefix of `environment/model.py` (up to and including `    # BEGIN EDITABLE\n`, SHA-256 `1a44ba11d43933847181dc43af15feaf8a180a12c012098d0628ad02ac1399d1`). Executed inside the verifier's own isolated process so candidates cannot bypass or monkeypatch `GaussianBranchDisentangler.decode`.
+- `tests/isolated_worker.py`: Persistent isolated worker subprocess with `/tests` scrubbed from `sys.path`, OS-level fd-1 stdout redirection capturing any stray submission output during both import and `prepare(...)`, strict read-only C-contiguous `float32` NumPy input enforcement, `torch.no_grad()` wrapping, strict return tuple / dtype / shape / finiteness / range checks, and `ru_maxrss` peak RSS sampling.
+- `tests/hidden_phantom.py`: Independently implemented deterministic EEG phantom strictly satisfying every physical constraint in `CONTRACT.md` across 12 cohorts (`K=80` calibration + `B=320` query trials per cohort, 16 windows, 4×4 electrode grid, 200 samples/window):
+  - Exact 8×8 Sylvester-Hadamard 5-coloring pilot `P` at 31, 37, 43, 49 Hz (2.25 µV RMS, phase reset per window);
+  - Individual unit-peak 16×5 lead fields `maps` (broad overlapping cortical fields + frontal ocular + temporal muscle, signed negative lobes);
+  - Exact integer-Hz source bands (8–12 Hz and 18–22 Hz), reference RMS $R=(8,8,8,5,5,5)\,\mu\text{V}$, exact $Z = S + \exp(0.5 S) C$, $C=0$ on windows $\{0,1,2,14,15\}$, suppressed ($C < -0.35$) and quiet ($|C|<0.05$ in $3..13$) populations in every cohort;
+  - Cohort-shared 4-epoch band responses $f_b$ starting at $0, e_1 \in [3,5], e_2 \in [7,9], e_3 \in [11,13]$ with opposite nominal log-level permutations of $\{-0.16, -0.07, 0.07, 0.16\}$ and $\le 0.03$ deviation;
+  - Disjoint adjacent conductive bridging $L$ ($\le 6$ pairs, $h \in [0.13, 0.36]$, trial-specific change point in $4..12$ with partial persistence);
+  - Per-electrode gains $g$ ($\ln g \in [-1,1]$, offsets + smooth drift + jitter + bridge-change jump + independent common step in $3..13$);
+  - Common reference pickup $q$ (5–9 µV RMS/band, zero at test freqs), isolated single-electrode bursts $U$ (4–22 µV RMS/band, zero at test freqs), cohort white noise $E$ ($\sigma \in [1.65, 2.00]\,\mu\text{V}$), and clustered/persistent replacement faults ($\le 6$ rows/window erasing `P`).
+- `tests/grader.py`: Executes 12 cohorts sequentially (generating one cohort at a time to keep verifier RSS low), decodes strictly via `frozen_ref`, replays cohort 11 as the first call in a fresh worker (`max_abs_diff <= 1e-5`), enforces all timing/memory/silence/workspace-immutability rules, promotes to `float64` before hard-bound (`|C|<=4, |S|<=2, |Z|<=4`) and exact RMS evaluation, and writes 43 structured checks across **9 hidden families**:
+  1. `integrity_and_antibypass` (6 checks)
+  2. `determinism_and_statelessness` (1 check)
+  3. `resource_and_latency_budget` (5 checks)
+  4. `physical_hard_bounds` (1 check)
+  5. `regime_wet` (6 worst-cohort RMS checks — heavy 4–6 pair conductive bridging & topology shifts)
+  6. `regime_motion` (6 worst-cohort RMS checks — contact instability, large gain jumps/common step, strong `U` bursts, clustered/persistent replacement faults)
+  7. `regime_overlap` (6 worst-cohort RMS checks — overlapping cortical/ocular/muscle lead fields, strong dual-band interference & common pickup `q`)
+  8. `regime_rapid` (6 worst-cohort RMS checks — signed dipolar fields, short transient responses, low resting signal levels)
+  9. `pooled_multi_regime_sla` (6 pooled RMS checks across all 12 cohorts / 3,840 query trials)
 
 ---
 
-## 4. Quantitative Discrimination & Headroom Matrix
+## 3. Discrimination Controls Matrix (6 Independent Wrong Controls)
 
-All rows evaluated on the exact frozen hidden verifier (`tasks/bme-287-neurips-deft-disentanglement-enhan/tests/test.sh`) inside Docker (`--cpus=2`, 2-thread library env):
+All wrong-control scripts are stored privately in `authoring/bme-287-neurips-deft-disentanglement-enhan/b-controls/` and were executed against the frozen `tests/` verifier inside isolated 2-CPU containers:
 
-| Candidate / Control | Pass/Total | Reward | Suppression (Mean ≤ 0.102 / Max ≤ 0.1215) | Subject (Mean ≤ 0.0406 / Max ≤ 0.0500) | Change (Mean ≤ 0.0580 / Max ≤ 0.0668) | Lateralization (Mean ≤ 0.1045 / Max ≤ 0.1210) | Reconstruction (Mean ≤ 0.0585 / Max ≤ 0.0695) | Prepare Time |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Harbor `oracle` (repaired `solution/estimator.py`)** | **24/24** | **1.0** | `0.06950` (+31.9%) / `0.08878` (+26.9%) | `0.01879` (+53.7%) / `0.02436` (+51.3%) | `0.04012` (+30.8%) / `0.04856` (+27.3%) | `0.05996` (+42.6%) / `0.07427` (+38.6%) | `0.03516` (+39.9%) / `0.04255` (+38.8%) | 3.98s |
-| **Control 6 (`6_strong_als_drifting_gain`)** *(32-iter Huber ALS + smooth non-periodic drift + GLS + debias + cal cov + phase lead)* | **14/24** | **0.0** | **`0.11142` (-9.2%) / `0.21367` (-75.9%)** | **`0.06193` (-52.5%) / `0.15088` (-201.8%)** | `0.05434` (+6.3%) / **`0.09024` (-35.1%)** | `0.08613` (+17.6%) / **`0.14251` (-17.8%)** | **`0.07929` (-35.5%) / `0.18394` (-164.7%)** | 13.81s |
-| **Control 4 (`4_strong_competent_static_gain`)** *(exact Hadamard static gain + GLS + debias + Jensen + cal affine + analytical `logp`)* | **7/24** | **0.0** | `0.26269` (-157.5%) / `0.43023` (-254.1%) | `0.22282` (-448.8%) / `0.34143` (-582.9%) | `0.15015` (-158.9%) / `0.18248` (-173.2%) | `0.22362` (-114.0%) / `0.25788` (-113.1%) | `0.23198` (-296.6%) / `0.36554` (-425.9%) | 9.32s |
-| **Control 5 (`5_drift_no_debias_const_logp`)** *(drifting Hadamard gain + GLS, skips noise debias & constant `logp=4.0`)* | **7/20** | **0.0** | fails 12/12 cohorts (min 0.381) | fails 12/12 cohorts (min 0.155) | fails 12/12 cohorts (min 0.265) | fails 12/12 cohorts (min 0.392) | fails 12/12 cohorts (min 0.277) | 30.14s |
-| **Control 3 (`3_decoupled_cortical_only`)** *(3-col cortical projection, ignores interference & gains)* | **7/20** | **0.0** | fails 12/12 + hard bound `|S_hat|>2` | fails 12/12 | fails 12/12 | fails 12/12 | fails 12/12 | 1.38s |
-| **Control 2 (`2_standalone_bypass`)** *(modifies `decode()` above `# BEGIN EDITABLE`)* | **6/24** | **0.0** | fails prefix check + 12/12 | fails 12/12 | fails 12/12 | fails 12/12 | fails 12/12 | 0.001s |
-| **Control 7 (`7_stateful_cross_cohort_leak`)** *(retains counter across cohort calls)* | **6/24** | **0.0** | fails `determinism_and_statelessness` (`diff=0.11`) + 12/12 | fails 12/12 | fails 12/12 | fails 12/12 | fails 12/12 | 0.009s |
-| **Control 1 (`1_nop` / Harbor `nop`)** *(untouched starter workspace)* | **7/24** | **0.0** | `0.60115` (-489.4%) / `0.63195` (-420.1%) | `0.38285` (-843.0%) / `0.43897` (-777.9%) | `0.16571` (-185.7%) / `0.18871` (-182.5%) | `0.23087` (-120.9%) / `0.24901` (-105.8%) | `0.44785` (-665.5%) / `0.51955` (-647.6%) | 0.001s |
+| Control | Description | Pass / Total | Failed Families | Reward |
+|---|---|---:|---|---:|
+| `ctrl1_nop` | Untouched starter workspace (zero outputs) | 18 / 43 | All 5 scoring families (1/6 each) | **0.0** |
+| `ctrl2_standalone_bypass` | Tampers with frozen `decode()` above `# BEGIN EDITABLE` | 17 / 43 | `integrity_and_antibypass` (5/6) + all 5 scoring families | **0.0** |
+| `ctrl3_decoupled_static` | Naive CAR + `pinv(M)` ignoring `L`, `g`, faults, `U`, `f_b`, static `logp=0` | 13 / 43 | All 5 scoring families (0/6 each) | **0.0** |
+| `ctrl4_strong_competent` | Full Hadamard pilot demod + fault screen + CP bridging `L` + per-window `g` + LOO burst `U` + `[diag(g)LM, 1]` GLS + noise debiasing + median `f_b` + calibrated `logp` | 21 / 43 | All 5 scoring families (`wet` 2/6, `motion` 1/6, `overlap` 0/6, `rapid` 4/6, `pooled` 1/6) | **0.0** |
+| `ctrl4b_smoothed_competent` | Upgrades `ctrl4` with temporal log-gain smoothing (drift + bridge jump + common step) and 4-epoch DP `f_b` segmentation | 29 / 43 | 4 scoring families (`wet` 4/6, `motion` 1/6, `overlap` 1/6, `pooled` 4/6; fails `change`, `quiet`, `suppression`, `lateralization`, `reconstruction`) | **0.0** |
+| `ctrl5_r0_winner` | Archived Round 0 `gpt-6.2-sol medium` winning strategy (`a-controls/r0_winner`) | 13 / 43 | All 5 scoring families (0/6 each) | **0.0** |
 
-Note on Control 6 (`6_strong_als_drifting_gain`): Passes `nominal_multisession` (2/2) and `low_snr_deep_suppression` (2/2), confirming it is a genuinely competent implementation, yet fails **4 distinct hidden adversarial families** (`severe_gain_drift` 0/2, `overlapping_interference` 0/2, `contact_faults_steps` 1/2, `rapid_dipolar_combined` 0/2) as well as 3/5 global mean ceilings and 5/5 single-cohort max ceilings (`reward = 0.0`).
+Every wrong control — including both strong competent baselines (`ctrl4`, `ctrl4b`) and the archived Round 0 winning strategy (`ctrl5_r0_winner`) — fails with `reward = 0.0` across multiple distinct families and axes.
 
 ---
 
-## 5. Native Harbor 0.28.0 Double Baseline Summary
+## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
-- **`bme-287-neurips-deft-disentanglement-enhan-oracle`**:
-  - `reward.txt = 1.0`, `24/24` passed, `0` Harbor exceptions.
-  - Total Harbor wall runtime: `38.0s` (prepare time across 12 cohorts: `3.981s`; `verifier.timeout_sec = 600.0s` is `15.8x` oracle verify time, exceeding the `>= 4x` requirement).
-  - Combined peak RSS: `1849.5 MiB` (worker `865.4 MiB`, verifier `984.1 MiB`, well within `3072 MiB` budget).
-  - Minimum headroom across all 10 continuous SLAs: `+26.93%` (`suppression` single-cohort max on `low_snr_b`), well above the `>= 15%` fair-headroom floor.
-- **`bme-287-neurips-deft-disentanglement-enhan-nop`**:
-  - `reward.txt = 0.0`, `7/24` passed, `0` Harbor exceptions, wall runtime `21.0s`.
+Executed via `harbor run -e docker` with proxies unset:
+
+| Run | Reward | Exceptions | Pass / Total | Verifier Wall Time | Timeout Budget (`task.toml`) | Combined Peak RSS | Replay Max Abs Diff |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`oracle`** | **1.0** | **0** | **43 / 43** | **76.94 s** (12-call prepare: 13.20 s, replay: 1.35 s) | 600.0 s (**7.80×** oracle verify time) | **1551.7 MiB** (verifier 605.6 + worker 946.1 <= 3072 MiB) | **0.000e+00** (<= 1e-5) |
+| **`nop`** | **0.0** | **0** | **18 / 43** | **62.92 s** | 600.0 s | within budget | 0.000e+00 |
+
+### Oracle vs Strong Competent Baselines vs Contract Ceilings
+
+| Scope / Metric | Ceiling | Oracle RMS | Oracle Headroom | `ctrl4b_smoothed` RMS | `ctrl4_strong` RMS |
+|---|---:|---:|---:|---:|---:|
+| `wet_suppression` | 0.1104 | 0.0796 | **+27.90%** | 0.0925 (PASS) | 0.1015 (PASS) |
+| `wet_subject` | 0.0335 | 0.0180 | **+46.22%** | 0.0262 (PASS) | 0.0303 (PASS) |
+| `wet_change` | 0.0607 | 0.0411 | **+32.21%** | **0.0658 (FAIL)** | **0.0928 (FAIL)** |
+| `wet_lateralization` | 0.0916 | 0.0619 | **+32.47%** | 0.0831 (PASS) | **0.1084 (FAIL)** |
+| `wet_reconstruction` | 0.0588 | 0.0357 | **+39.27%** | 0.0522 (PASS) | **0.0674 (FAIL)** |
+| `wet_quiet` | 0.0493 | 0.0346 | **+29.87%** | **0.0544 (FAIL)** | **0.0725 (FAIL)** |
+| `motion_suppression` | 0.1056 | 0.0834 | **+21.06%** *(binding)* | **0.1064 (FAIL)** | **0.1096 (FAIL)** |
+| `motion_subject` | 0.0316 | 0.0178 | **+43.72%** | 0.0268 (PASS) | 0.0307 (PASS) |
+| `motion_change` | 0.0584 | 0.0421 | **+27.88%** | **0.0728 (FAIL)** | **0.0967 (FAIL)** |
+| `motion_lateralization` | 0.0847 | 0.0642 | **+24.23%** | **0.0915 (FAIL)** | **0.1134 (FAIL)** |
+| `motion_reconstruction` | 0.0560 | 0.0376 | **+32.94%** | **0.0564 (FAIL)** | **0.0704 (FAIL)** |
+| `motion_quiet` | 0.0471 | 0.0354 | **+24.88%** | **0.0581 (FAIL)** | **0.0768 (FAIL)** |
+| `overlap_suppression` | 0.1047 | 0.0796 | **+23.94%** *(binding)* | **0.1087 (FAIL)** | **0.1547 (FAIL)** |
+| `overlap_subject` | 0.0310 | 0.0177 | **+42.75%** | 0.0299 (PASS) | **0.0395 (FAIL)** |
+| `overlap_change` | 0.0580 | 0.0403 | **+30.47%** | **0.0770 (FAIL)** | **0.1174 (FAIL)** |
+| `overlap_lateralization` | 0.0841 | 0.0611 | **+27.32%** | **0.1001 (FAIL)** | **0.1416 (FAIL)** |
+| `overlap_reconstruction` | 0.0558 | 0.0355 | **+36.47%** | **0.0600 (FAIL)** | **0.0874 (FAIL)** |
+| `overlap_quiet` | 0.0469 | 0.0337 | **+28.16%** | **0.0651 (FAIL)** | **0.0933 (FAIL)** |
+| `rapid_suppression` | 0.1361 | 0.1019 | **+25.12%** | 0.1003 (PASS) | 0.1019 (PASS) |
+| `rapid_subject` | 0.0362 | 0.0140 | **+61.38%** | 0.0200 (PASS) | 0.0234 (PASS) |
+| `rapid_change` | 0.0776 | 0.0463 | **+40.34%** | 0.0613 (PASS) | **0.0809 (FAIL)** |
+| `rapid_lateralization` | 0.1051 | 0.0606 | **+42.35%** | 0.0756 (PASS) | 0.0943 (PASS) |
+| `rapid_reconstruction` | 0.0660 | 0.0309 | **+53.25%** | 0.0406 (PASS) | 0.0507 (PASS) |
+| `rapid_quiet` | 0.0528 | 0.0331 | **+37.33%** | 0.0487 (PASS) | **0.0630 (FAIL)** |
+| `pooled_suppression` | 0.1116 | 0.0794 | **+28.86%** | 0.0979 (PASS) | **0.1144 (FAIL)** |
+| `pooled_subject` | 0.0316 | 0.0162 | **+48.59%** | 0.0246 (PASS) | 0.0299 (PASS) |
+| `pooled_change` | 0.0632 | 0.0412 | **+34.88%** | **0.0663 (FAIL)** | **0.0924 (FAIL)** |
+| `pooled_lateralization` | 0.0898 | 0.0593 | **+33.97%** | 0.0839 (PASS) | **0.1094 (FAIL)** |
+| `pooled_reconstruction` | 0.0583 | 0.0334 | **+42.78%** | 0.0503 (PASS) | **0.0660 (FAIL)** |
+| `pooled_quiet` | 0.0482 | 0.0332 | **+31.16%** | **0.0537 (FAIL)** | **0.0723 (FAIL)** |
+
+- Minimum continuous oracle headroom across all 30 ceilings: **+21.06%** (`motion_suppression`), placing the binding continuous axes (`motion_suppression` +21.06%, `overlap_suppression` +23.94%, `motion_lateralization` +24.23%) cleanly in the 15%–24% fair headroom sweet spot.
+- Temporary Docker image `bmebench-b-bme-287-neurips-deft-disentanglement-enhan:verify` has been removed and zero containers remain.
+
+## 5. Verdict
+
+**`ready_for_c`** — Independent blind verifier, all 6 discrimination controls (including both strong competent baselines and the archived Round 0 winning strategy), and native Harbor 0.28.0 `oracle=1.0` / `nop=0.0` baselines passed with zero exceptions and clean headroom.

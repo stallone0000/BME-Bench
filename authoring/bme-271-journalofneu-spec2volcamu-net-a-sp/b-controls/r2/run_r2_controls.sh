@@ -45,3 +45,5 @@ for p in sorted(glob.glob("/data/shared/benchmarks/bme-bench/authoring/bme-271-j
     mstr = " ".join(f"{k}={pm[k]:.4f}" for k in ("source","volume","structure","active","quiet") if k in pm)
     print(f"{name:32s} reward={d['reward']:.1f} pass={c['pass']:2d}/{c['total']:2d} fail={c['fail']:2d} sec={d.get('elapsed_sec',0):6.1f} {mstr}")
 PY
+
+docker rmi -f "${IMG}" || true

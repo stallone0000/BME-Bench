@@ -29,6 +29,14 @@ for key,bounds in [('pooled',pool),('worst',cap)]:
     for row in zip(axes,bounds,d,head(d,bounds),f,head(f,bounds)):
         axis,z,x,h,y,k=row
         s+=f'| {key} | {axis} | {z} | {x:.8f} | {h:.2f}% | {y:.8f} | {k:.2f}% |\n'
+m11=[sorted(g[4] for g in o.groups)[-2] for o in (oracle[0],oracle[2])]
+h11=head(m11,[.02785]*2)
+s+=f'| Second largest | motion | 0.02785 | {m11[0]:.8f} | {h11[0]:.2f}% | {m11[1]:.8f} | {h11[1]:.2f}% |\n'
+s+='\nFor regime motion the binding headroom is the smaller of the two motion margins. This is the 11-of-12 condition on development and the hard maximum on the fresh suite. The separate nonbinding development maximum has 24.81% headroom.\n'
+for o,z in zip([oracle[0],oracle[2]],h11):
+    margins=head(o.pooled,pool)+head(o.worst,cap)
+    margins[-1]=min(margins[-1],z)
+    assert min(margins)>=15 and max(margins)<=24, margins
 s+='\nAll four oracle runs completed every interface, protected-source and actuator check. Zero violations were allowed and zero occurred for shape, finiteness, drive range, aggregate load, change limit and servo consistency. These are discrete gates with no percentage margin.\n\n'
 s+='## Mechanical controls\n\n'
 s+='| Control | Reward | Hold | Open | Closing | Release | Motion | Failing pooled axes | Regimes failing ≥2 | Time (s) | Peak MiB |\n|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|\n'

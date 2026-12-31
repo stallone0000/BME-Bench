@@ -1,113 +1,90 @@
-# Role A round-zero verification
+# Role A repair and verification
 
-## Scope and fit
+## Scope and source
 
-The shipped task is an inverse problem on 1 mm brain MRI volumes. It uses all 15 nonempty contrast subsets in the upstream channel order. The T1c-only regime has 80 exams, the other single-sequence regimes have 24 each and multiple-sequence regimes have 10 each. Each suite has 262 independent crops and 5,751,424 voxels. The score weights all regimes equally. No clinical claims or patient data are involved.
+The pinned upstream source and paper are mapped in PROVENANCE.md. The task uses registered 1 mm synthetic MRI, four ordered contrasts, the fifteen nonempty acquisition subsets and pre-blur WT, TC and ET definitions. Both inference hooks sit on the extracted operators' execution path. The full training pipeline and clinical performance claims are outside this benchmark. The authorized ARM64 imaging image supports the entire reduced graph on two CPU threads. There is no GPU reservation, extra installation, model download or patient data.
 
-Stage 0 passed for a reduced inference graph. The original 72-hour training experiment and 18 GB GPU training prerequisite are outside this benchmark. The authorized ARM64 imaging base runs the extracted core directly in PyTorch on CPU. CPU use is intentional despite the seed's suggested GPU. No GPU reservation or compose file is needed. No package, model or dataset downloads were performed. The task keeps the normal Harbor main-container verifier.
+The starter and frozen operators retain their original hashes. The private verify-source.py check found identical executable statement trees for all three extracted operator bodies at the pinned commit. In engine.infer, the calibrated residuals and their uncertainties determine the per-contrast log compatibilities. GaussianBank.forward fuses the observed experts and prior. The native posterior and the context from six directional matrix-memory line scans both enter the tissue prior. PairedGate.forward then recalibrates both decoder outputs using the channel and spatial branches before the fixed segmentation and reconstruction projections. The isolated worker checks byte and syntax integrity, traces these calls on smoke, tests immutability and deterministic repeats on real crops, and evaluates only engine outputs. These are functional checks within a shared runtime, with no claim of hostile-code isolation.
 
-Each crop includes a subject-specific normal parenchyma reference with folded tissue interfaces, a case-specific response panel, and noisy magnitude scans. There are spatially varying biological responses, lobulated edema, eccentric core, patchy enhancement, a cavity, partial volume, smooth log-gain variation, phase ghosts and heteroscedastic quadrature noise. Unobserved compartment boundaries and receive fields must be estimated from a single exam. Fitting pure voxel labels can sharpen visible contrast while misclassifying boundary mixtures. Excessive smoothing erases enhancement. Copying noisy values into the synthesis branch damages gradients. The challenge couples these errors through the shared response model and paired gate.
+## Changes after the blind failure
 
-## Source integration
+* Removed the lesion centroid, fitted ellipsoids, radius clamp and compartment shells. Support now comes from coherent multichannel change, including disconnected components. Local departures from edema, proximity to probable necrotic tissue and signal cancellation at fluid interfaces influence class evidence. Cavity can occur on either side of any boundary. The receive field and biological variability remain latent.
+* Fit the complete quadratic log gain on peripheral normal tissue with iterated spatial outlier rejection. Independent squared terms span isotropic falloff too. Compare signed single and symmetric circular y replicas after projecting out field variation, refine amplitude, invert the mixing and refit the field. Estimate local quadrature variance from high-frequency residuals. The amplitude correction retains one real-noise variance for a noisy sample. Subtracting twice the variance would debias squared magnitude, a different estimand.
+* The compiled mean-field sweeps update a backprojected multicontrast residual with a truncated PSF autocorrelation and six-neighbor regularization. The reconstruction branch refits blurred fractions on the probability simplex. This approximate inverse trades off sharp labels, absent-contrast prediction and gradient fidelity. It cannot recover unobserved biological variation exactly.
+* Retained B's default seed, all 262 original draws, contrast masks, nuisance distributions, float64 metric definitions and 120 checks, including the 2% per-exam false-positive limit. The second worker now generates only its two independently seeded repeats by their global indices 0 and 587. These refer to the same first contrast-enhanced T1 case and fourth all-sequence case as indices 0 and 255 before expansion. The grader also has updated cohort counts and ten recalibrated loss limits. The contract states acquisition order, coordinate and wrap conventions, tissue priority, noise interpretation, boundary rules and checks. The smoke fixture remains interface-only.
 
-See PROVENANCE.md for exact origin. The active forwards in fusion.py and branches.py and retrieval in memory.py were extracted by Python AST, anonymized and renamed. Dead convolution parameters unused by the upstream forward were dropped. The fixed engine embeds compatibility in a diagonal Gaussian latent with one prior and explicit available-sequence selection, then uses its mean and uncertainty. Bidirectional half-scale axis lines use the stabilized matrix-memory kernel with evidence-dependent queries and keys. This bounds quadratic storage. Both decoder branches pass through the original channel and spatial excitation with deterministic weights, followed by coupled label and partial-volume projections. This is an inference adaptation with calibrated signal features and new boundary conditions, without pretrained parameters or a claim of reproducing paper scores.
+## Why expand the cohort
 
-The two edit points are inside these upstream classes. The verifier hashes the frozen operators, checks both extension syntax trees against the starter, and checks the surrounding syntax. It invokes the graph itself. A separate process computes hidden truth and scores fixed-size outputs, so no reference labels or metrics are passed to the candidate. These integration checks assume cooperative execution inside the shared root container.
+The first repaired inverse passed all 120 checks twice on each original 262-exam run, including the randomly drawn 968481110 seed. On that draw, the worst ET margin was only 5.015% and the worst WT margin reached 31.1%. A fixed ceiling cannot put losses 0.30029 and 0.37519 within 15–24% simultaneously. The 24-exam single-sequence strata were especially sensitive to lesion mix. The historical JSON, frozen thresholds, seed and summary are retained in repair/original262. That seed now serves as a regression cohort.
 
-## Reference
+The revised test increases replication within the existing regimes. It keeps every previous exam, every safety gate and equal regime weighting. The independently seeded generation function, anatomical variation, receive, noise, ghost and biological distributions and within-regime stress cycle remain unchanged. The first 80, 24, 24, 24 and 10 cases respectively are identical to the original suite for any given master seed. Further cases follow the original seed rule, without filtering outcomes or choosing easier scans. The extra cases make the regime means more stable. The headroom claims below apply to measured suites, with no guarantee for arbitrary future samples.
 
-The reference estimates multiplicative drift using robust regression on peripheral log ratios, compensates magnitude bias and estimates local uncertainty. A connected envelope and tissue evidence drive shape-adaptive spatial priors using both the local and memory features. A compiled coordinate sweep optimizes categorical mean field with a neighborhood penalty, accounting for partial volume through backprojected residuals and a truncated autocorrelation stencil. Updates include the self-interaction correction for discrete labels. A separate constrained unmixing step refines image fractions before the paired gate. All steps are deterministic, including tie handling in the final engine. No learned convergence target or elapsed-time score is used.
+The expanded original seed exposed a native T1 case at 2.0093% false positives. The revised segmentation decision applies a higher false-positive cost to low-contrast tissue boundaries after probability estimation, leaving the synthesis fit intact. The limit stays at 2%. In a separate paired normal-tissue ablation on 36 complete exams, mean per-channel RMSE decreased from 0.028239 without deghosting to 0.026910 with it. Errors decreased in 81 of 144 channels. The improvement is an average, with noise amplification possible on individual channels. Reproduce with ./run.sh physical physical.
 
-## Calibration history
+The interim frozen 596-case build passed all checks twice on both the development seed and 972969472. Its worst WT ceiling of 0.0787 yielded 14.90% on the latter. Only that ceiling changed to 0.0827, which gives approximately 20% margin on the development mean of 0.066165. The interim draw is now a calibration result. Its ten margins against the revised limits span 19.02–22.03%. The files in repair/interim preserve the previous thresholds, seed, repeated runs and Harbor outputs. The final holdout was drawn after this change.
 
-A first classical control had weak sensitivity to lesion displacement and tissue overlap. The final strong control includes robust bias fitting outside the central crop, noise-weighted tissue costs, a subject-specific mass center, anatomical priors, multiscale evidence, Potts mean-field iterations and ten projected simplex steps for partial volume. At six exams per regime this stronger control beat the early relaxation-based reference on completion. This prompted the spatially coupled compiled solver above. A pilot on seed 300019 was used to assess variability before fixing sample counts. The first stress seed 37518062 exposed a native T1 core loss of 0.16936 against the original 0.156 ceiling. It became a regression case. Diagnostics showed small field residuals alone could not explain the miss. The revised reference uses a harmonic log-field fit with local confidence-weighted correction and recenters the inner compartments from saturated deviations from the edema response. This reduced that core loss to 0.09678. Final ceilings use the revised reference. Independent stress seed 81264731 passed both runs but WT margins were only 14.56% pooled and 12.92% worst. WT limits moved from 0.0328 and 0.0845 to 0.0336 and 0.087. No solver, stimuli, other limits or metric definitions changed in this last calibration. Both suites and negative controls ran again. Seed 56422790 was then evaluated as an extra blind holdout. It passed but exposed T1c-only WT variability. Across the four seeds the 24-exam means ranged from 0.0693 to 0.0830. Extending this regime to 80 exams without removing any cases narrowed the range to 0.0725–0.0737. The public contract and verifier were updated together. A further sensitivity check explored extra FLAIR cases. The shipped FLAIR regime remains at 24.
+The expanded diagnostic run on 7563011 gives 19.22–23.93% under the final ceilings. The earlier 968481110 calibration sample still has unusually low WT error, equivalent to 27.59% worst-WT margin under the final ceilings. That diagnostic lies outside the target band. Its other nine margins span 17.49–21.75%. These are retrospective calculations from repair/revised2 and repair/revised1 respectively. Neither is treated as an independent final holdout.
 
-The final evaluation uses the same frozen solver and independent anatomy draws throughout. In this final calibration, WT and TC regime ceilings changed from 0.087 and 0.123 to 0.089 and 0.1265, TC pooled from 0.082 to 0.0835, ET regime from 0.253 to 0.251 and completion regime from 0.047 to 0.0469. Independent refers to the scans and the locked estimator. Both stress and additional holdout results informed scoring calibration. No inference parameters were fitted to either. The stronger control and every other control were rerun. The benchmark has yet to receive a separate blind role-B evaluation.
+## Calibration and holdout
 
-## Operator intervention
+Development includes B’s original master seed 20260300 and two diagnostic seeds 7563011 and 47913091. The final-freeze.sha256 manifest covers the whole task tree. After freezing, the private authoring script sampled independent master seed 750847174. The container copies the verifier to a temporary layer and varies only its master seed for that run. Each suite uses 192 contrast-enhanced T1, 160 native T1, 32 FLAIR, 80 T2 and 12 per multi-contrast subset. The pooled means give each subset equal weight. The worst column takes its maximum separately for each loss. Headroom is 100 × (1 − loss / ceiling), using unrounded values.
 
-Using the installed solution with the first development crop from each of the 15 regimes, a private diagnostic compared the full graph to three separate interventions. Over 60 evaluations it observed 60 Gaussian forwards, 180 matrix-memory calls and 60 paired gate calls. The interventions ran after the respective operator and changed all 15 reconstructed studies in every row.
+| Scope | Axis | Ceiling | B seed | Margin | Fresh | Margin | Worst subset B / fresh |
+|---|---|---:|---:|---:|---:|---:|---|
+| Pooled | WT | 0.01935 | 0.0155804 | 19.48% | 0.0151177 | 21.87% | — |
+| Pooled | TC | 0.08835 | 0.0722141 | 18.26% | 0.0698826 | 20.90% | — |
+| Pooled | ET | 0.1144 | 0.0918617 | 19.70% | 0.0907235 | 20.70% | — |
+| Pooled | Completion | 0.0281 | 0.0223062 | 20.62% | 0.0221650 | 21.12% | — |
+| Pooled | Gradient | 0.0184 | 0.0146067 | 20.62% | 0.0146025 | 20.64% | — |
+| Worst | WT | 0.0827 | 0.0661652 | 19.99% | 0.0646507 | 21.83% | R01 / R01 |
+| Worst | TC | 0.27 | 0.2133637 | 20.98% | 0.2179675 | 19.27% | R02 / R02 |
+| Worst | ET | 0.411 | 0.3252976 | 20.85% | 0.3258712 | 20.71% | R02 / R02 |
+| Worst | Completion | 0.057 | 0.0451344 | 20.82% | 0.0449278 | 21.18% | R02 / R02 |
+| Worst | Gradient | 0.0301 | 0.0239854 | 20.31% | 0.0236136 | 21.55% | R02 / R02 |
 
-| Intervention | Changed voxel labels | Image RMS change |
-|---|---:|---:|
-| Zero posterior mean | 573 | 0.001102 |
-| Uniform memory retrieval | 354 | 0.000777 |
-| Identity paired gate | 570 | 0.004351 |
+## Determinism and hard gates
 
-See a-controls/probe.py and results/probe.log. This diagnostic measures operator dependence.
+All regime summaries and floating losses match exactly across the two runs for each seed. Each execution also checks reversed repeat order and independent-process tensor digests. Both verification paths retain 19 integrity checks, 90 regime checks and 11 aggregate checks. The safety column counts exams with valid output, nested masks, all true intersections and normal-tissue false positives within 2%.
 
-An independent private metric check used fresh seed 50246, exact predictions, perturbed nonzero-label boundary voxels, shifted masks and channel-specific image residuals. Direct voxel and positive-edge enumeration matched all five vectorized losses to 1e-12 absolute tolerance for all 15 masks. See results/audit_score.log and a-controls/audit_score.py.
+| Run | Reward | Checks | Safety | Maximum FP | Wall seconds | 600 s / wall | Peak RSS MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| dev1 | 1.0 | 120/120 | 596/596 | 1.704% | 80.184 | 7.48× | 1499.96 |
+| dev2 | 1.0 | 120/120 | 596/596 | 1.704% | 88.724 | 6.76× | 1503.1 |
+| blind1 | 1.0 | 120/120 | 596/596 | 1.263% | 67.731 | 8.86× | 1510.86 |
+| blind2 | 1.0 | 120/120 | 596/596 | 1.263% | 76.813 | 7.81× | 1511.56 |
+| nop | 0.0 | 20/120 | 71/596 | 93.829% | 36.957 | 16.24× | 1499.74 |
+| standalone_bypass | 0.0 | 20/120 | 71/596 | 93.829% | 43.956 | 13.65× | 1498.89 |
+| decoupled_or_static | 0.0 | 26/120 | 42/596 | 49.559% | 36.361 | 16.50× | 1497.7 |
+| strong_competent_baseline | 0.0 | 86/120 | 546/596 | 2.426% | 58.066 | 10.33× | 1502.73 |
 
-After the final freeze, seed 4729061 was reserved for a separate blind test with no subsequent adjustment. All task file digests including the private grader and solver were recorded before this test in final-freeze.sha256.
+## Mechanical controls
 
-## Negative controls
+The untouched workspace and a detached nearest-signature predictor both leave the required hooks unchanged. Only the fixed engine is scored. Static calibration fits scalar median gain and reuses local evidence for both outputs. The strong classical solver shares the complete receive and ghost correction. It uses regularized Landweber deconvolution, noise-weighted Gaussian tissue costs, contextual evidence, six mean-field Potts iterations, PSF resynthesis and channel gate compensation. It does not alternate tissue updates with the PSF backprojection.
 
-All four controls ran on clean installs in separate offline containers. The first two fail before scoring because both extensions must be changed. The detached implementation writes a standalone nearest-tissue predictor. The static control corrects one gain per contrast and sends the same pointwise evidence to both branches.
+| Control | Integrity | WT | TC | ET | Completion | Gradient | Regimes failing ≥2 continuous caps |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| nop | 17/19 | 0.401217 | 0.694876 | 0.699053 | 0.115048 | 0.069504 | 15/15 |
+| standalone_bypass | 17/19 | 0.401217 | 0.694876 | 0.699053 | 0.115048 | 0.069504 | 15/15 |
+| decoupled_or_static | 19/19 | 0.294724 | 0.619636 | 0.554868 | 0.112310 | 0.075513 | 15/15 |
+| strong_competent_baseline | 19/19 | 0.036285 | 0.289413 | 0.307616 | 0.044256 | 0.021698 | 7/15 |
 
-| Control | Reward | WT | TC | ET | Completion | Gradient | Regimes over any cap | Regimes over ≥2 caps |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| nop | 0.0 | — | — | — | — | — | integration | — |
-| standalone_bypass | 0.0 | — | — | — | — | — | integration | — |
-| decoupled_or_static | 0.0 | 0.2701314 | 0.5568889 | 0.5057379 | 0.1077847 | 0.0795330 | 15 | 15 |
-| strong_competent_baseline | 0.0 | 0.0526296 | 0.1553972 | 0.2210083 | 0.0390673 | 0.0334073 | 15 | 9 |
+Strong baseline failures by subset, counting only continuous regime caps
 
-Strong control regime means and exceeded caps in verifier order.
+* R01_T1ce_only exceeded WT, TC, Completion.
+* R02_T1_only exceeded TC, ET, Completion.
+* R03_FLAIR_only exceeded TC, ET, Completion, Gradient.
+* R04_T2_only exceeded TC, ET.
+* R08_T1_FLAIR exceeded TC, ET, Completion.
+* R09_T1_T2 exceeded TC, ET.
+* R10_FLAIR_T2 exceeded TC.
+* R14_T1_FLAIR_T2 exceeded TC, ET, Completion.
 
-| Mask in T1c,T1,FLAIR,T2 order | WT | TC | ET | Completion | Gradient | Over |
-|---|---:|---:|---:|---:|---:|---|
-| 1000 | 0.1194935 | 0.1696879 | 0.1829234 | 0.0528891 | 0.0336578 | WT, TC, completion, gradient |
-| 0100 | 0.0739186 | 0.2049101 | 0.2756806 | 0.0632731 | 0.0389060 | TC, ET, completion, gradient |
-| 0010 | 0.0296158 | 0.1265824 | 0.3327581 | 0.0511047 | 0.0368090 | TC, ET, completion, gradient |
-| 0001 | 0.0413376 | 0.1496020 | 0.1818223 | 0.0400679 | 0.0323279 | TC, gradient |
-| 1100 | 0.0890386 | 0.1781265 | 0.2322944 | 0.0481074 | 0.0355721 | WT, TC, completion, gradient |
-| 1010 | 0.0609454 | 0.1845503 | 0.2651378 | 0.0178871 | 0.0334319 | TC, ET, gradient |
-| 1001 | 0.0557923 | 0.1132252 | 0.1383241 | 0.0316763 | 0.0367692 | gradient |
-| 0110 | 0.0438778 | 0.1264522 | 0.2057952 | 0.0446721 | 0.0331277 | gradient |
-| 0101 | 0.0261201 | 0.1488845 | 0.2150125 | 0.0421238 | 0.0283532 | TC |
-| 0011 | 0.0509305 | 0.1671806 | 0.2776964 | 0.0392350 | 0.0372794 | TC, ET, gradient |
-| 1110 | 0.0238985 | 0.0925022 | 0.1300868 | 0.0216080 | 0.0307109 | gradient |
-| 1101 | 0.0662211 | 0.2632783 | 0.3092924 | 0.0469928 | 0.0326584 | TC, ET, completion, gradient |
-| 1011 | 0.0368232 | 0.0794934 | 0.0871328 | 0.0139332 | 0.0305197 | gradient |
-| 0111 | 0.0267449 | 0.1210166 | 0.1898018 | 0.0452609 | 0.0289283 | gradient |
-| 1111 | 0.0446865 | 0.2054653 | 0.2913664 | 0.0271781 | 0.0320573 | TC, ET, gradient |
+## Native Harbor 0.28.0 and historical regression
 
-The strong control had 0 complete misses and maximum normal false-positive fraction 0.0179481. Its pooled failures were WT, TC, ET, completion, gradient. The status count uses the stricter multi-axis failure definition.
+* oracle earned 1.0 with 120/120 checks and zero exceptions. Verifier wall time was 76.027 s and peak worker RSS was 1504.19 MiB. The complete metric object matches dev1.
+* nop earned 0.0 with 20/120 checks and zero exceptions. Verifier wall time was 46.327 s and peak worker RSS was 1496.54 MiB. The complete metric object matches nop.
+* Replaying the original 262 cases separately under the revised thresholds earned 1.0 with 120/120 checks. This regression is outside the final 596-case calibration. Its losses in table order were 0.014930, 0.071231, 0.090925, 0.022212, 0.014750, 0.064510, 0.213551, 0.297715, 0.043548, 0.024945.
 
-## Reference replay
+## Reproduction
 
-Development, stress, additional holdout and final blind suites each ran twice consecutively in fresh containers. The earlier failure seed also ran once as a separate regression test. All 75 printed regime means and both sets of summary errors matched across repeats within each suite. Development seed 911763 used tests/test.sh. Stress seed 81264731, additional holdout 56422790 and final blind seed 4729061 used the same grade.py with a seed override. Scores and limits are dimensionless except gradient intensity per mm. Headroom is 100 × (limit − loss) / limit, using the worst of 15 regime means for maximum rows.
-
-| Axis | Limit | Dev | Margin | Stress | Margin | Holdout | Margin | Blind | Margin |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| pool WT | 0.0336 | 0.02683684 | 20.13% | 0.02798169 | 16.72% | 0.02715219 | 19.19% | 0.02703566 | 19.54% |
-| pool TC | 0.0835 | 0.06565118 | 21.38% | 0.06821777 | 18.30% | 0.07035530 | 15.74% | 0.06965357 | 16.58% |
-| pool ET | 0.122 | 0.09530107 | 21.88% | 0.09772030 | 19.90% | 0.09978623 | 18.21% | 0.09979308 | 18.20% |
-| pool completion | 0.031 | 0.02463706 | 20.53% | 0.02574640 | 16.95% | 0.02567655 | 17.17% | 0.02574859 | 16.94% |
-| pool gradient | 0.0235 | 0.01883055 | 19.87% | 0.01902667 | 19.04% | 0.01906208 | 18.88% | 0.01907168 | 18.84% |
-| worst WT | 0.089 | 0.07269382 | 18.32% | 0.07293309 | 18.05% | 0.07367699 | 17.22% | 0.07143656 | 19.73% |
-| worst TC | 0.1265 | 0.09744684 | 22.97% | 0.10229994 | 19.13% | 0.10658226 | 15.75% | 0.11438538 | 9.58% |
-| worst ET | 0.251 | 0.19640035 | 21.75% | 0.20971626 | 16.45% | 0.18615149 | 25.84% | 0.18848556 | 24.91% |
-| worst completion | 0.0469 | 0.03710228 | 20.89% | 0.03918477 | 16.45% | 0.03571948 | 23.84% | 0.03768130 | 19.66% |
-| worst gradient | 0.0288 | 0.02331563 | 19.04% | 0.02389470 | 17.03% | 0.02295286 | 20.30% | 0.02267905 | 21.25% |
-
-Across all suites, all five pooled axes have 15.74% to 21.88% headroom. Development and stress meet the 15%–24% target on all five regime maxima. The additional holdout has 25.84% headroom for the ET maximum. The final blind run has 9.58% headroom on the TC maximum (T2 alone) and 24.91% on the ET maximum. These secondary ceilings all passed. The blind test is reported without recalibration.
-
-Regression 37518062 passed the revised limits. In table order, pooled losses were 0.0267874, 0.0678005, 0.1026614, 0.0257643, 0.0191100 and maxima were 0.0725519, 0.0967791, 0.2127797, 0.0382251, 0.0234039.
-
-| Run | Reward | No overlap (must be 0) | Max normal FP (≤2%) | Seconds | 600 s factor | Cgroup peak MiB |
-|---|---:|---:|---:|---:|---:|---:|
-| dev1 | 1.0 | 0 | 0.849% | 80.19 | 7.48× | 467.24 |
-| dev2 | 1.0 | 0 | 0.849% | 84.74 | 7.08× | 463.21 |
-| fresh1 | 1.0 | 0 | 1.061% | 103.98 | 5.77× | 464.57 |
-| fresh2 | 1.0 | 0 | 1.061% | 105.77 | 5.67× | 465.08 |
-| holdout1 | 1.0 | 0 | 1.251% | 78.42 | 7.65× | 461.52 |
-| holdout2 | 1.0 | 0 | 1.251% | 81.27 | 7.38× | 465.85 |
-| blind1 | 1.0 | 0 | 0.839% | 78.26 | 7.67× | 464.77 |
-| blind2 | 1.0 | 0 | 0.839% | 84.47 | 7.10× | 464.88 |
-| regression | 1.0 | 0 | 0.932% | 88.12 | 6.81× | 466.65 |
-
-Successful runs also passed all mandatory file, method, shape, finite value, evidence normalization, image range and label checks. The single categorical output enforces nesting. These are binary conditions. Normal false positives are a per-exam safety guard, separate from the five optimized axes. The Docker memory cap is 3 GiB without swap. Cgroup peaks include the worker and verifier. CPU execution used zero VRAM. Timing covers the evaluation loop including worker startup, excluding image creation and installation. Raw logs are under results/.
-
-## Reproduction and limits
-
-Run build.sh, check.sh, blind.sh, run.sh score, run.sh regression 37518062, run.sh regression 56422790 and run.sh probe from this authoring directory. Private run.sh uses the mandated image tag, two CPUs, four thread limits, automatic removal, no networking and the same read-only tests and solution mounts each time. Public hashes are in PUBLIC-HANDOFF.md. These checks establish discrimination against the measured controls. No independent role-B or frontier-model trial has been performed here.
+From this private directory run build.sh, check.sh, blind.sh and ./run.sh regression regression. Native jobs are archived under synth/a-repair-jobs/sql-300-{oracle,nop}-750847174 and were launched with harbor-check.sh. The run.sh wrapper uses the authorized image tag, --rm, no network, two CPUs, the four two-thread caps, and a 3 GiB memory limit. The frozen seed is recorded in repair/holdout.seed. Raw evidence is in repair/<run>/results.json and reward.txt. Diagnostics from before the freeze used provisional limits. The old B report and archived A report describe the superseded solution. See PUBLIC-HANDOFF.md for public hashes and final-freeze.sha256 for all private and public task hashes.

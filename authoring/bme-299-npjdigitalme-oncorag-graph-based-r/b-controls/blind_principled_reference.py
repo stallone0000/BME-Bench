@@ -119,6 +119,9 @@ class GraphReranker:
                 aff_bb[b1, b2] = 0.5 * (np.log1p(2.0 * aff[s1, s2]) + np.log1p(2.0 * aff[s2, s1].T))
 
         reg_day = day[0]
+        reg_std = float(np.nanstd(reg_day)) if np.sum(~np.isnan(reg_day)) >= 2 else 14.0
+        sigma_d = max(5.0, min(25.0, 0.35 * reg_std if np.isfinite(reg_std) and reg_std > 0 else 14.0))
+
         def date_w(b, P_prev=None):
             d_rep = day[b + 1]
             if np.sum(~np.isnan(reg_day)) < 2 or np.sum(~np.isnan(d_rep)) < 2:
@@ -140,7 +143,7 @@ class GraphReranker:
                 else:
                     delta = float(np.nanmedian(d_rep) - np.nanmedian(reg_day))
             resid = np.where(np.isnan(diff), 0.0, diff - delta)
-            ll = np.logaddexp(math.log(0.92) - 0.5 * (resid / 4.0) ** 2 - math.log(4.0 * math.sqrt(2 * math.pi)), math.log(0.08 / 80.0))
+            ll = np.logaddexp(math.log(0.92) - 0.5 * (resid / sigma_d) ** 2 - math.log(sigma_d * math.sqrt(2 * math.pi)), math.log(0.08 / 200.0))
             return np.where(np.isnan(diff), 0.0, ll)
 
         P = np.zeros((B, K, K), dtype=float)
@@ -149,7 +152,7 @@ class GraphReranker:
 
         c_grid = np.array([0.0, 0.55, 0.90], dtype=float)
         log_c_prior = np.log(np.array([0.55, 0.15, 0.30], dtype=float))
-        eps_tl = np.full((T, L), 0.022, dtype=float)
+        eps_tl = np.full((T, L), 0.014, dtype=float)
 
         def comp_ll(earr):
             vaf = 0.5 * purity[:, :, None, None] * c_grid[None, None, None, :]
@@ -166,7 +169,7 @@ class GraphReranker:
             gam = np.exp(lg)
             for t in range(T):
                 p_abs = gam[:, :, 0] if t == 0 else (P[t - 1].T @ gam[:, :, 0])
-                eps_tl[t] = np.clip((0.7 + (p_abs * alt[t]).sum(axis=0)) / (28.0 + (p_abs * depth[t]).sum(axis=0)), 0.01, 0.30)
+                eps_tl[t] = np.clip((0.45 + (p_abs * alt[t]).sum(axis=0)) / (35.0 + (p_abs * depth[t]).sum(axis=0)), 0.005, 0.15)
             ll_s = comp_ll(eps_tl)
             P_new = np.zeros_like(P)
             for b in range(B):

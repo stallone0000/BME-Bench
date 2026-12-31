@@ -1,0 +1,7 @@
+            # Commit every returned float32 byte for independent repeat checks.
+            digest = hashlib.sha256()
+            for value in (grid, prior, logp):
+                digest.update(value.tobytes())
+            diagnostics.append(dict(cohort=cid, regime=cohort["regime"],
+                                    output_sha256=digest.hexdigest(),
+                                    rms=rms, errors=stats, seconds=elapsed))

@@ -1,0 +1,13 @@
+#!/bin/bash
+set -eu
+# Complete alternative entry point working on dense time series only.
+cat > standalone.py <<'PY'
+import torch
+
+def predict(measured):
+    img = torch.fft.fftshift(torch.fft.ifft2(torch.fft.ifftshift(
+        measured,dim=(-2,-1)),norm='ortho'),dim=(-2,-1))
+    amp = img.abs()
+    scale = amp.amax((-1,-2),keepdim=True)
+    return (amp>.66*scale).float(),(amp>.27*scale).float(),measured
+PY

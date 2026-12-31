@@ -1,43 +1,64 @@
 #!/usr/bin/env bash
-set -u -o pipefail
+set -uo pipefail
+
+mkdir -p /logs/verifier
+
+TMP_DIR="$(mktemp -d /tmp/bme_verifier.XXXXXX)"
+cleanup() {
+    rm -rf "${TMP_DIR}"
+}
+trap cleanup EXIT
 
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
+export TMPDIR="${TMP_DIR}"
 
-LOG_DIR="/logs/verifier"
-mkdir -p "${LOG_DIR}"
-TMP_WORK="$(mktemp -d /tmp/bme_verifier_XXXXXX)"
+RESULTS_PATH="/logs/verifier/results.json"
+REWARD_PATH="/logs/verifier/reward.txt"
+rm -f "${RESULTS_PATH}" "${REWARD_PATH}"
 
-cleanup() {
-    rm -rf "${TMP_WORK}"
+timeout -k 10 560 python3 /tests/run_eval.py --out-dir /logs/verifier
+STATUS=$?
+
+if [[ ! -f "${RESULTS_PATH}" || ! -f "${REWARD_PATH}" ]]; then
+    if [[ "${STATUS}" -eq 124 ]]; then
+        REASON="Verifier process exceeded 560s wall-clock timeout"
+    else
+        REASON="Verifier process exited abnormally with status ${STATUS}"
+    fi
+    python3 - "${RESULTS_PATH}" "${REWARD_PATH}" "${STATUS}" "${REASON}" <<'PY'
+import json, sys
+res_path, rew_path, status, reason = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+payload = {
+    "counts": {"total": 1, "pass": 0, "fail": 1},
+    "families": {
+        "F0_verifier_execution": {
+            "pass": False,
+            "total": 1,
+            "passed": 0,
+            "failed": 1,
+            "error": reason,
+            "exit_code": status,
+        }
+    },
+    "cases": [
+        {
+            "id": "verifier_process",
+            "family": "F0_verifier_execution",
+            "pass": False,
+            "detail": reason,
+        }
+    ],
+    "reward": 0.0,
 }
-trap cleanup EXIT
-
-timeout --kill-after=10 560 python3 /tests/run_eval.py
-EXIT_CODE=$?
-
-if [[ "${EXIT_CODE}" -ne 0 || ! -s "${LOG_DIR}/results.json" || ! -s "${LOG_DIR}/reward.txt" ]]; then
-    cat > "${LOG_DIR}/results.json" <<EOF
-{
-  "counts": {"total": 1, "pass": 0, "fail": 1},
-  "reward": 0.0,
-  "families": {
-    "F00_runtime_execution": {"total": 1, "pass": 0, "fail": 1, "passed": false}
-  },
-  "cases": [
-    {
-      "family": "F00_runtime_execution",
-      "name": "evaluator_process_exit",
-      "passed": false,
-      "detail": "Evaluator terminated abnormally with exit code ${EXIT_CODE} (crash, OOM, or timeout)"
-    }
-  ]
-}
-EOF
-    printf "0.0\n" > "${LOG_DIR}/reward.txt"
+with open(res_path, "w", encoding="utf-8") as f:
+    json.dump(payload, f, indent=2)
+with open(rew_path, "w", encoding="utf-8") as f:
+    f.write("0.0\n")
+PY
 fi
 
 exit 0

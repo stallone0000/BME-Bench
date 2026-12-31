@@ -1,0 +1,18 @@
+#!/bin/bash
+sed -i '/^    def resolve(/,$d' utils_detector.py
+cat >> utils_detector.py <<'PY'
+    def resolve(self, raw, band):
+        x = band[:,0]
+        return dict(raw=raw[:,0],x=x,e=abs(signal.hilbert(x)))
+PY
+sed -i '/^def review(/,$d' utils_feature.py
+cat >> utils_feature.py <<'PY'
+def review(features):
+    raw,x,e=features.values()
+    t=np.arange(512)-256
+    from scipy.special import expit
+    peak=np.percentile(e[:,210:302],80,axis=1)
+    p=expit((peak/np.median(e,axis=1)-2)*3)
+    q=expit((np.ptp(raw[:,205:307],axis=1)-80)/10)
+    return np.column_stack((p,q,np.tile([196,316],(len(p),1)),x*np.exp(-.5*(t/35)**2)))
+PY

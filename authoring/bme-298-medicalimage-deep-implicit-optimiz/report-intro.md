@@ -10,6 +10,14 @@ The oracle estimates geometry from the fixed mask. The radius is centered and sc
 
 A deterministic three-track consensus fit and robust reweighting anchor the large-scale motion before any dense observations. A pilot with only the track initialization and circular fit slipped by whole cycles on additional exploratory seeds. Short-range complex phase increments now refine slopes around the sparse estimate with shared weights and strong regularization. Mask-normalized smoothing protects both boundaries. The circular fit uses the two phase residuals together and carries spatial consistency weights from smoothed observations into the last unsmoothed fit. This limits the influence of coherent ghosts even when one direction happens to agree. No regime labels or hidden phase fields enter the encoder.
 
+The development diagnostic in repair/prior.log uses the same encoder weights and registration code, with a single PyTorch thread. The last column is wall error inside W. Only the diagnostic scorer uses W. Mean error there fell from the independent report’s 1.55–2.08 mm range to 0.140–0.235 mm.
+
+| Regime | Original wall mm | Repaired wall mm | Repaired inside W mm | Original area | Repaired area |
+|---|---:|---:|---:|---:|---:|
+| R06 | 0.401029 | 0.070796 | 0.154172 | 0.055880 | 0.010847 |
+| R07 | 0.381316 | 0.139986 | 0.235154 | 0.056115 | 0.013814 |
+| R12 | 0.353531 | 0.110584 | 0.139655 | 0.051150 | 0.013899 |
+
 ## Engine and isolation
 
 PROVENANCE.md maps the paper and pinned upstream files to the adapted code. The official imaging image runs PyTorch on CPU without weights, patient data or accelerator reservation. The starter retains the large-kernel block. The oracle replaces its forward path with paired material-coordinate descriptors at full and half resolution. The upstream solver remains essential. The worker passes only numeric features to the scoring process. It has no scored displacement interface. Source digests protect the engine. This is a process boundary within a common container, with the usual Harbor trust assumptions.

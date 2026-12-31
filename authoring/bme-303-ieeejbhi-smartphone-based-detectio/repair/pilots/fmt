@@ -1,0 +1,6 @@
+from pathlib import Path
+from subprocess import check_output
+import sys
+for dir in sys.argv[1:]:
+    for p in Path(dir).glob('*.txt'):
+        p.write_text(check_output(['/home/shiqilong/.local/share/sql-7756-fmt/bin/ruff','format','--no-cache','--line-length=100','-'],input='class Container:\n'+p.read_text(),text=True).split('\n',1)[1])

@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+a=$(dirname "$PWD")
+t="$(dirname "$(dirname "$a")")/tasks/$(basename "$a")"
+image=bmebench-a-bme-289-ieeejbhi-improving-medical-visual:r2
+label=$1
+kind=$2
+lane=trial; if [[ $kind = r1_winner ]]; then lane=winner; fi
+exec 9>."$lane".lock
+flock 9
+seed=${3:-63819527}
+name="sql-289-r2-$label-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+install="bash /controls/$kind/run.sh"
+if [[ $kind = oracle ]]; then install='bash /solution/solve.sh'; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=4g --memory-swap=4g --network=none --name "$name" -v "$t/solution:/solution:ro" -v "$t/tests:/original:ro" -v "$a/a-controls:/controls:ro" "$image" bash -ec "
+exec 2>&1
+cp -r /original /tests
+sed -i s/63819527/$seed/g /tests/phantom.py
+sed -i 's/enumerate(REGIMES):/enumerate(REGIMES):/;s/            site_scores = \[\]/            if r_idx != 4: continue\n            site_scores = []/;s/for s_idx in range(6 if regime == \"clutter_anatomy_devices\" else 3):/for s_idx in range(3,6):/;s/if r_idx == 0 and s_idx == 0:/if s_idx == 3:/' /tests/verifier.py
+$install
+python3 smoke.py
+time timeout -k 5 595 bash /tests/test.sh
+cat /logs/verifier/reward.txt /sys/fs/cgroup/memory.peak
+echo FULL; cat /logs/verifier/results.json
+" 2>&1 | tee "$label.log" | head -c 100000 | sed -n '1,17p'
+sed -n '/^FULL$/,$p' "$label.log" | tail -n +2 > "$label.json"
+sed -i '/^}$/q' "$label.json"
+python3 -m json.tool "$label.json" >/dev/null

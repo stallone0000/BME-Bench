@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+mkdir /tmp/alternative
+cp /workspace/*.py /tmp/alternative/
+sed 's|cd /workspace|cd /tmp/alternative|; s|here=.*|here=/controls|' /controls/strong_competent_baseline | bash
+cd /tmp/alternative
+python3 smoke.py

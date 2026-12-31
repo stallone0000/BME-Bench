@@ -1,0 +1,60 @@
+    def prepare(self):
+        if hasattr(self, 'edges'):
+            return
+        d = self.dataset
+        # Compile the linear part of the residual on six directional
+        # basis increments. Unit D, no reaction at the test value u=0.
+        self.param.update(rD=1., rRHO=1.)
+        f, k = d.phi, d.P
+        self.vertices = np.column_stack((np.zeros(f.size), d.xyz.reshape(-1,3)))
+        edges = []
+        strides = []
+        for axis in range(3):
+            for sign in (-1,1):
+                ff, kk = [np.roll(v, -sign, axis) for v in (f,k)]
+                cond = np.minimum(f,ff) * (k+kk)/2
+                grad, du, lap = np.zeros((3,*f.shape)), [0.]*3, [0.]*3
+                grad[axis] = (cond-k*f)*sign/2.5
+                du[axis], lap[axis] = sign/2.5, 1/6.25
+                weight = self.pde3d(0.,0.,f,k,*grad,*du,*lap)['diffusion']/f
+                np.swapaxes(weight,0,axis)[-1 if sign==1 else 0] = 0.
+                edges.append(weight.ravel())
+                strides.append(sign*int(np.prod(f.shape[axis+1:])))
+        self.edges = np.array(edges)
+        self.offsets = np.array(strides)
+
+    def evolve(self, theta, full=False):
+        self.prepare()
+        self.ix = np.asarray(theta[2:5])
+        u = self.ic(self.vertices).ravel()
+        out = integrate(u, self.edges, self.offsets, theta[0], theta[1], full)
+        return out.reshape((-1,*self.dataset.phi.shape))
+
+    def forecast(self, theta):
+        return self.evolve(theta, True)
+
+
+from numba import njit
+
+
+@njit
+def integrate(initial, w, offsets, diffusion, growth, full):
+    n = initial.size
+    pad = offsets[1]
+    a, b = np.zeros(n+2*pad), np.zeros(n+2*pad)
+    a[pad:pad+n] = initial
+    out = np.empty((3 if full else 1,n))
+    for step in range(1,49 if full else 41):
+        for i in range(n):
+            j = i+pad
+            v = a[j]
+            flux = 0.
+            for m in range(6):
+                flux += w[m,i]*(a[j+offsets[m]]-v)
+            b[j] = v + .025*(diffusion*flux + growth*v*(1.-v))
+        a,b = b,a
+        if full and step >= 32 and step % 8 == 0:
+            out[(step-32)//8] = a[pad:pad+n]
+    if not full:
+        out[0] = a[pad:pad+n]
+    return out

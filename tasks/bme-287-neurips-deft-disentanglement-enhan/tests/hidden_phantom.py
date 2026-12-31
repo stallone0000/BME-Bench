@@ -1,4 +1,4 @@
-"""Independent hidden EEG phantom generator strictly adhering to CONTRACT.md."""
+"""Hidden EEG phantom generator strictly adhering to CONTRACT.md."""
 from __future__ import annotations
 
 import math
@@ -11,9 +11,9 @@ COHORTS_PER_REGIME = 3
 N_WINDOWS = 16
 N_ELEC = 16
 N_SAMPLES = 200
-K_CAL = 80
-B_QUERY = 320
-DEFAULT_BASE_SEED = 2026123107
+K_CAL = 96
+B_QUERY = 512
+DEFAULT_BASE_SEED = 7331951
 
 # All 24 orthogonal edges on the 4x4 electrode grid (e = 4*r + c)
 GRID_EDGES: List[Tuple[int, int]] = []
@@ -111,7 +111,7 @@ def _sample_maps(rng: np.random.Generator, n_trials: int, regime: str) -> np.nda
     for i in range(n_trials):
         best_M = None
         best_dist = 1e9
-        for _ in range(25):
+        for _ in range(7):
             M = np.empty((N_ELEC, 5), dtype=np.float64)
             if regime == "overlap":
                 c_centers = [
@@ -305,6 +305,18 @@ def _sample_latents(rng: np.random.Generator, n_trials: int, regime: str) -> Tup
             C[i, :, k] = c_lo
             C[i, :, k + 3] = c_hi
 
+        # Temporal dissociation can be local to a single band, including
+        # on the less active side during recovery from a broad response.
+        if rng.random() < (0.64 if regime == "rapid" else 0.45):
+            band = rng.integers(2)
+            focus = rng.integers(3)
+            center = rng.uniform(4, 12)
+            duration = rng.uniform(.55, 1.45)
+            side = rng.uniform(.0, .22, 3)
+            side[focus] = 1.
+            height = rng.uniform(.22, .58) * rng.choice([-1., 1.])
+            event = height * np.exp(-.5*((w_grid-center)/duration)**2)
+            C[i, :, 3*band:3*band+3] += event[:, None] * side
         C[i, :3, :] = 0.0
         C[i, 14:, :] = 0.0
         C[i] = np.clip(C[i], -1.40, 0.90)
@@ -451,6 +463,34 @@ def _generate_replacement_row(rng: np.random.Generator) -> np.ndarray:
     return y
 
 
+def _session_artifacts(rng, regime, response):
+    # Nuisance fields can rotate into the cortical span as the head moves.
+    # A posture change need not move the electrical bridges.
+    scale = {"wet": .24, "motion": .29, "rapid": .19, "overlap": .21}[regime]
+    switch = rng.integers(4, 13)
+    segment = (np.arange(16) >= switch).astype(int)
+    offset = rng.normal(size=(2, 3, 2))
+    # Some components persist through the change of posture.
+    keep = rng.random((3, 2)) < .23
+    offset[1, keep] = offset[0, keep]
+    wander = rng.normal(0, .009, (16,3,2)).cumsum(axis=0)
+    leak = np.clip(scale * offset[segment] + wander, -.52, .52)
+
+    # Individual, transient equalizer reconfiguration. Its onset can
+    # coincide with a change in posture or the onset of motor activity.
+    tilt = np.zeros(16)
+    if rng.random() < .87:
+        start = rng.integers(3, 12)
+        if rng.random() < .33:
+            start = min(11, switch)
+        elif rng.random() < .45:
+            start = int(np.clip((-response).sum(-1).argmax()-1, 3, 11))
+        end = min(start + rng.integers(2, 7), 14)
+        level = rng.uniform(.115, .255) * rng.choice([-1., 1.])
+        tilt[start:end] = level + rng.uniform(-.018, .018, end-start)
+    return leak, tilt
+
+
 def _generate_trials(
     rng: np.random.Generator,
     n_trials: int,
@@ -486,8 +526,12 @@ def _generate_trials(
         X_lo = _synthesize_band_waveforms(rng, BASIS_LO, rms_lo)
         X_hi = _synthesize_band_waveforms(rng, BASIS_HI, rms_hi)
 
-        X_mix = f_b[0, :, None, None] * X_lo + f_b[1, :, None, None] * X_hi
-        sensor_pre = np.einsum("es,wst->wet", M, X_mix) + PILOT_P[None, :, :]
+        leak, tilt = _session_artifacts(rng, regime, C[i])
+        actual = np.broadcast_to(M, (16,16,5)).copy()
+        actual[:, :, 3:] += M[:, :3] @ leak
+        response = f_b * np.exp(np.stack((tilt, -tilt)))
+        X_mix = response[0, :, None, None] * X_lo + response[1, :, None, None] * X_hi
+        sensor_pre = actual @ X_mix + PILOT_P
 
         w_bridge = int(rng.integers(4, 13))
         if regime == "wet":
@@ -525,8 +569,8 @@ def _generate_trials(
         g = _sample_gains(rng, regime, w_bridge, bridged_mask)
 
         Y = np.empty((N_WINDOWS, N_ELEC, N_SAMPLES), dtype=np.float64)
-        Y[:w_bridge] = g[:w_bridge, :, None] * np.einsum("ab,wbt->wat", L_pre, sensor_pre[:w_bridge])
-        Y[w_bridge:] = g[w_bridge:, :, None] * np.einsum("ab,wbt->wat", L_post, sensor_pre[w_bridge:])
+        Y[:w_bridge] = g[:w_bridge, :, None] * L_pre @ sensor_pre[:w_bridge]
+        Y[w_bridge:] = g[w_bridge:, :, None] * L_post @ sensor_pre[w_bridge:]
 
         if regime == "overlap":
             q_lo_rms = rng.uniform(6.5, 9.0, size=(N_WINDOWS,))
@@ -575,12 +619,10 @@ def generate_cohort(cohort_idx: int, base_seed: int = DEFAULT_BASE_SEED) -> Dict
     rng = np.random.default_rng(seed)
 
     f_b, fb_meta = _sample_cohort_band_response(rng)
-    if regime == "rapid":
-        sigma_e = float(rng.uniform(1.80, 2.00))
-    elif regime == "motion":
-        sigma_e = float(rng.uniform(1.75, 1.98))
-    else:
-        sigma_e = float(rng.uniform(1.65, 1.95))
+    # Stratified amplifier noise levels across replicate sessions.
+    lower = {"rapid": 1.80, "motion": 1.75}.get(regime, 1.65)
+    upper = {"rapid": 2.00, "motion": 1.98}.get(regime, 1.95)
+    sigma_e = lower + (upper-lower) * (rep_idx + rng.random()) / 3
 
     cal_eeg, cal_maps, cal_C, cal_S = _generate_trials(rng, K_CAL, regime, f_b, sigma_e)
     q_eeg, q_maps, q_C, q_S = _generate_trials(rng, B_QUERY, regime, f_b, sigma_e)

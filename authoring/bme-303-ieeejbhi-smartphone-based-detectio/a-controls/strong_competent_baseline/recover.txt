@@ -1,58 +1,81 @@
     def recover(self, phone, scope):
-        x, r = signal.resample_poly(phone.astype(float),1,12,axis=-1)
+        x, r = signal.resample_poly(phone.astype(float), 1, 12, axis=-1)
         scale = r.std()
         x /= scale
         r /= scale
+
         def matrix(z):
-            return np.lib.stride_tricks.sliding_window_view(np.pad(z,(10,0)),11)
+            return np.lib.stride_tricks.sliding_window_view(np.pad(z, (12, 0)), 13)
+
         R = matrix(r)
+        # Estimate the inverse speech-band spectrum on low reference-power frames.
+        px, pr = [np.mean(v.reshape(-1, 160) ** 2, 1) for v in (x, r)]
+        ratio = pr / (px + 1e-10)
+        idx = np.repeat(ratio <= np.quantile(ratio, 0.2), 160)
+        B = matrix(x)[idx]
+        cov = B.T @ B
+        predictor = np.linalg.solve(cov[:-1, :-1] + 1e-4 * cov[-1, -1] * np.eye(12), cov[:-1, -1])
+        whitening = np.r_[1.0, -predictor[::-1]]
+        whitening /= np.linalg.norm(whitening)
+        leak = np.clip((r[idx] @ x[idx]) / (x[idx] @ x[idx] + 1e-10), 0.0, 1 / 3)
+
+        # Nearly proportional microphones imply no useful room excitation.
+        if np.std(r - leak * x) < 0.05 * np.std(x):
+            return self.align(phone[:1])[0]
+
         def fit(reference, short):
             X = matrix(reference)
-            A = signal.lfilter([1,-1.6,.8],[1],X,axis=0)
-            b = signal.lfilter([1,-1.6,.8],[1],x)
-            h0 = np.linalg.solve(A.T@A+.05*np.eye(11), A.T@b)
+            A = signal.lfilter(whitening, [1], X, axis=0)
+            b = signal.lfilter(whitening, [1], x)
+            h0 = np.linalg.solve(A.T @ A + 0.05 * np.eye(13), A.T @ b)
+
             # coarse channel serves as prior for quiet and double-talk frames
             def local(radius, stride, prior, ridge):
-                ix = np.arange(0,len(r)+1,stride)
-                taper = np.hanning(2*radius+1)
+                ix = np.arange(0, len(r) + 1, stride)
+                taper = np.hanning(2 * radius + 1)
                 hs = []
                 for i in ix:
-                    left, right = max(0,i-radius), min(i+radius+1,len(r))
-                    sl = slice(left,right)
-                    P,Q = A[sl], X[sl]
-                    y,z = b[sl],x[sl]
-                    weights = taper[left-i+radius:right-i+radius]
-                    h = center = prior[min(i,len(r)-1)]
+                    left, right = max(0, i - radius), min(i + radius + 1, len(r))
+                    sl = slice(left, right)
+                    P, Q = A[sl], X[sl]
+                    y, z = b[sl], x[sl]
+                    weights = taper[left - i + radius : right - i + radius]
+                    h = center = prior[min(i, len(r) - 1)]
                     for _ in range(3):
-                        err = y-P@h
-                        mad = np.median(np.abs(err))+.002
-                        w = weights/np.sqrt(1+(err/(2.5*mad))**2)
-                        G = P.T*w
-                        H = Q.T*(w*.018)
-                        h = np.linalg.solve(G@P+H@Q+ridge*np.eye(11),G@y+H@z+ridge*center)
+                        err = y - P @ h
+                        mad = np.median(np.abs(err)) + 0.002
+                        w = weights / np.sqrt(1 + (err / (2.5 * mad)) ** 2)
+                        G = P.T * w
+                        H = Q.T * (w * 0.018)
+                        h = np.linalg.solve(
+                            G @ P + H @ Q + ridge * np.eye(13), G @ y + H @ z + ridge * center
+                        )
                     hs.append(h)
-                return np.array([np.interp(np.arange(len(x)),ix,col) for col in np.array(hs).T]).T
-            coarse = local(620,200,np.broadcast_to(h0,R.shape),18.)
+                return np.array([np.interp(np.arange(len(x)), ix, col) for col in np.array(hs).T]).T
+
+            coarse = local(500, 160, np.broadcast_to(h0, R.shape), 0.25)
             if short:
-                return local(180,60,coarse,9.)
+                return local(145, 60, coarse, 0.08)
             return coarse
-        H = fit(r,False)
+
+        H = fit(r, False)
+
         def remove(h):
-            return x-(R*h).sum(1)
-        def reconstruct(d,h,l):
+            return x - (R * h).sum(1)
+
+        def reconstruct(d, h, l):
             y = d
             for _ in range(9):
-                y = d+l*(matrix(y)*h).sum(1)
+                y = d + l * (matrix(y) * h).sum(1)
             return y
-        residual = remove(H)
-        power = (np.diff(r,prepend=0).reshape(-1,160)**2).mean(1)
-        idx = np.repeat(power<=np.quantile(power,.22),160)
-        for i in range(2):
-            y = residual
-            for _ in range(5):
-                leak = np.clip(r[idx]@y[idx]/(y[idx]@y[idx]+1e-9),0,.3)
-                y = reconstruct(residual,H,leak)
-            if i == 0:
-                H = fit(r-leak*y,True)
-                residual = remove(H)
-        return self.align(signal.resample_poly(y*scale,12,1)[None])[0]
+
+        for _ in range(2):
+            y = reconstruct(remove(H), H, leak)
+            H = fit(r - leak * y, True)
+        y = reconstruct(remove(H), H, leak)
+        power = np.mean((r - leak * x).reshape(-1, 40) ** 2, axis=1)
+        confidence = np.repeat(
+            np.clip(1 - 4 * np.quantile(power, 0.15) / (power + 1e-10), 0, 1), 40
+        )
+        clean = x + confidence * (y - x)
+        return self.align(signal.resample_poly(clean * scale, 12, 1)[None])[0]

@@ -1,14 +1,10 @@
 {
-  "status": "needs_a_repair",
+  "status": "ready_for_c",
   "task_id": "bme-298-medicalimage-deep-implicit-optimiz",
-  "defects": [
-    "ORACLE_OVERFIT_LINEAR_RADIAL_BASIS: solution/material.py hardcodes linear-only transmural basis d=(r-21)/7 and inner taper r/9; even noiseless OLS projection of textbook incompressible radial thickening r_ED=sqrt(r_ES^2*s + dA) onto its basis yields area_err=0.0309 pooled (>0.0265) and up to 0.0484 on R09 (>0.0307), causing Harbor oracle to fail 9 regimes and pooled area_err (0.0387 > 0.0265). Add adaptive radial normalization and quadratic radial modes (d^2).",
-    "ORACLE_DROPOUT_CONTAMINATION_LOCKIN: solution/material.py zero-initialized short-baseline phase-difference stage (up to angular harmonic 10) and per-channel phase weighting lock onto superposed interfering tissue tags inside dropout sector W (explicitly specified in CONTRACT.md), producing 1.55-2.08 mm wall error inside W and failing 3/5 axes in R06, R07, and R12 (wall=0.35-0.40 mm, area=0.051-0.056, strain=0.062-0.072). Initialize from robust RANSAC/IRLS sparse marks and use joint cross-channel robust phase-residual weighting."
-  ],
-  "harbor_oracle_reward": 0.0,
+  "harbor_oracle_reward": 1.0,
   "harbor_nop_reward": 0.0,
-  "oracle_verify_sec": 7.368,
+  "oracle_verify_sec": 20.996,
   "total_hidden_cases": 73,
-  "wrong_controls_failed": 5,
-  "independent_oracle_verified": false
+  "wrong_controls_failed": 6,
+  "independent_oracle_verified": true
 }

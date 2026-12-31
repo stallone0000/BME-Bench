@@ -3,9 +3,11 @@ set -uo pipefail
 
 mkdir -p /logs/verifier
 
-TMP_WORK_DIR="$(mktemp -d /tmp/bme288_harness.XXXXXX)"
+TMP_WORK=""
 cleanup() {
-    rm -rf "$TMP_WORK_DIR"
+  if [ -n "${TMP_WORK:-}" ] && [ -d "$TMP_WORK" ]; then
+    rm -rf "$TMP_WORK"
+  fi
 }
 trap cleanup EXIT
 
@@ -13,16 +15,22 @@ export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
+export NUMEXPR_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
-export VERIFIER_LOG_DIR="/logs/verifier"
 
-python3 /tests/verify_suite.py >"$TMP_WORK_DIR/verifier.stdout" 2>"$TMP_WORK_DIR/verifier.stderr"
-RC=$?
+python3 /tests/verify_suite.py
+rc=$?
 
-if [[ $RC -ne 0 ]] || [[ ! -f /logs/verifier/reward.txt ]] || [[ ! -f /logs/verifier/results.json ]]; then
-    ERR_TAIL="$(tail -c 800 "$TMP_WORK_DIR/verifier.stderr" 2>/dev/null | tr '\n' ' ' | sed 's/"/\\"/g')"
-    printf '{"counts":{"total":1,"pass":0,"fail":1},"families":{"harness":{"total":1,"pass":0,"fail":1}},"cases":[{"name":"verifier_execution","family":"harness","pass":false,"info":{"rc":%d,"stderr":"%s"}}]}\n' "$RC" "$ERR_TAIL" > /logs/verifier/results.json
-    printf '0.0\n' > /logs/verifier/reward.txt
+if [ ! -f /logs/verifier/reward.txt ] || [ ! -f /logs/verifier/results.json ]; then
+  printf '0.0\n' > /logs/verifier/reward.txt
+  cat > /logs/verifier/results.json <<EOF
+{
+  "counts": {"total": 1, "pass": 0, "fail": 1},
+  "reward": 0.0,
+  "families": {"grader_crash": {"total": 1, "pass": 0, "fail": 1}},
+  "cases": [{"family": "grader_crash", "name": "verify_suite_exit", "passed": false, "detail": "verify_suite exited with code ${rc} without writing outputs"}]
+}
+EOF
 fi
 
 exit 0

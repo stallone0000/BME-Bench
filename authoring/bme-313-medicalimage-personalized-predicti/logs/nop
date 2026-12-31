@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 43, in <module>
+    main()
+  File "/tests/worker.py", line 35, in main
+    theta = real(loss.infer(pde), (7,))
+                 ^^^^^^^^^^^^^^^
+  File "/workspace/losses.py", line 70, in infer
+    raise NotImplementedError("Patient calibration required")
+NotImplementedError: Patient calibration required
+Traceback (most recent call last):
+  File "/tests/grade.py", line 71, in <module>
+    ok = evaluate(SEED)
+         ^^^^^^^^^^^^^^
+  File "/tests/grade.py", line 40, in evaluate
+    subprocess.run([sys.executable,'-IB',str(HERE/'worker.py'),inp,out],
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/python3', '-IB', '/tests/worker.py', PosixPath('/tmp/tmprz7akn9z/input.npz'), PosixPath('/tmp/tmprz7akn9z/result.bin')]' returned non-zero exit status 1.
+reward=0.0
+bytes=220495872

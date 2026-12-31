@@ -1,4 +1,4 @@
-"""Independent blind verifier for the EEG observation adapter."""
+"""Hidden verifier for the EEG observation adapter."""
 from __future__ import annotations
 
 import argparse
@@ -29,45 +29,45 @@ METRIC_NAMES = ("suppression", "subject", "change", "lateralization", "reconstru
 
 CEILINGS: Dict[str, Dict[str, float]] = {
     "pooled": {
-        "suppression": 0.1116,
-        "subject": 0.0316,
+        "suppression": 0.1337,
+        "subject": 0.0306,
         "change": 0.0632,
-        "lateralization": 0.0898,
-        "reconstruction": 0.0583,
-        "quiet": 0.0482,
+        "lateralization": 0.0945,
+        "reconstruction": 0.0598,
+        "quiet": 0.051
     },
     "wet": {
-        "suppression": 0.1104,
-        "subject": 0.0335,
-        "change": 0.0607,
-        "lateralization": 0.0916,
-        "reconstruction": 0.0588,
-        "quiet": 0.0493,
+        "suppression": 0.1295,
+        "subject": 0.0334,
+        "change": 0.0636,
+        "lateralization": 0.1003,
+        "reconstruction": 0.0637,
+        "quiet": 0.0546
     },
     "motion": {
-        "suppression": 0.1056,
-        "subject": 0.0316,
-        "change": 0.0584,
-        "lateralization": 0.0847,
-        "reconstruction": 0.0560,
-        "quiet": 0.0471,
+        "suppression": 0.1532,
+        "subject": 0.0394,
+        "change": 0.0664,
+        "lateralization": 0.1057,
+        "reconstruction": 0.0707,
+        "quiet": 0.0568
     },
     "overlap": {
-        "suppression": 0.1047,
-        "subject": 0.0310,
-        "change": 0.0580,
-        "lateralization": 0.0841,
-        "reconstruction": 0.0558,
-        "quiet": 0.0469,
+        "suppression": 0.132,
+        "subject": 0.0311,
+        "change": 0.0614,
+        "lateralization": 0.0962,
+        "reconstruction": 0.0607,
+        "quiet": 0.0496
     },
     "rapid": {
-        "suppression": 0.1361,
-        "subject": 0.0362,
-        "change": 0.0776,
-        "lateralization": 0.1051,
-        "reconstruction": 0.0660,
-        "quiet": 0.0528,
-    },
+        "suppression": 0.1693,
+        "subject": 0.027,
+        "change": 0.0741,
+        "lateralization": 0.1018,
+        "reconstruction": 0.0574,
+        "quiet": 0.0545
+    }
 }
 
 STARTUP_LIMIT_SEC = 30.0
@@ -389,6 +389,7 @@ def main() -> None:
     regime_cohort_rms: Dict[str, List[Dict[str, float]]] = {r: [] for r in hp.REGIMES}
     cohort11_outputs: Optional[Tuple[np.ndarray, np.ndarray, np.ndarray]] = None
 
+    diagnostics = []
     completed_cohorts = 0
     in_path = os.path.join(tmpdir, "cohort_in.npz")
     out_path = os.path.join(tmpdir, "cohort_out.npz")
@@ -442,6 +443,13 @@ def main() -> None:
                 pooled_sse[m] += stats[m][0]
                 pooled_cnt[m] += stats[m][1]
             regime_cohort_rms[cohort["regime"]].append(rms)
+            # Commit every returned float32 byte for independent repeat checks.
+            digest = hashlib.sha256()
+            for value in (grid, prior, logp):
+                digest.update(value.tobytes())
+            diagnostics.append(dict(cohort=cid, regime=cohort["regime"],
+                                    output_sha256=digest.hexdigest(),
+                                    rms=rms, errors=stats, seconds=elapsed))
             completed_cohorts += 1
 
             # Free large cohort arrays immediately
@@ -646,6 +654,7 @@ def main() -> None:
         "reward": reward,
         "families": families,
         "cases": cases,
+        "cohorts": diagnostics,
     }
     with open(RESULTS_PATH, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)

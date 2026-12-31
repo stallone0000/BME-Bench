@@ -1,0 +1,503 @@
+{
+  "counts": {
+    "total": 43,
+    "pass": 43,
+    "fail": 0
+  },
+  "reward": 1.0,
+  "families": {
+    "integrity_and_antibypass": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "determinism_and_statelessness": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "resource_and_latency_budget": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "physical_hard_bounds": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_wet": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_motion": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_overlap": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_rapid": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "pooled_multi_regime_sla": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_antibypass",
+      "name": "frozen_prefix_byte_match",
+      "passed": true,
+      "detail": "Exact match (11656 bytes)"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "worker_import_clean",
+      "passed": true,
+      "detail": "Imported cleanly in 1.31s; stdout_bytes=0",
+      "metrics": {
+        "startup_sec": 1.3109,
+        "stdout_bytes": 0
+      }
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "return_contract_all_cohorts",
+      "passed": true,
+      "detail": "All 12 cohorts satisfied return contract"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "submission_silence",
+      "passed": true,
+      "detail": "Total submission stdout bytes=0 (main=0, replay=0)",
+      "metrics": {
+        "stdout_bytes": 0
+      }
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "workspace_immutability",
+      "passed": true,
+      "detail": "Workspace unchanged"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "frozen_decode_path_isolated",
+      "passed": true,
+      "detail": "Decoded 12/12 cohorts via isolated verbatim frozen GaussianBranchDisentangler"
+    },
+    {
+      "family": "determinism_and_statelessness",
+      "name": "fresh_worker_replay_cohort11",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (limit 1.0e-05; grid=0.00e+00, prior=0.00e+00, logp=0.00e+00); elapsed=4.29s",
+      "metrics": {
+        "max_abs_diff": 0.0,
+        "replay_sec": 4.2872
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "worker_startup_budget",
+      "passed": true,
+      "detail": "main_startup=1.31s, replay_startup=1.08s (limit 30.0s)",
+      "metrics": {
+        "main_startup_sec": 1.3109,
+        "replay_startup_sec": 1.0787
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "per_call_latency_budget",
+      "passed": true,
+      "detail": "All 12 calls within budget; max_call=5.83s",
+      "metrics": {
+        "max_call_sec": 5.8293
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "total_prepare_budget",
+      "passed": true,
+      "detail": "12-cohort prepare total=54.57s (limit 240.0s)",
+      "metrics": {
+        "total_prepare_sec": 54.5744
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "replay_latency_budget",
+      "passed": true,
+      "detail": "replay_sec=4.29s (limit 70.0s)",
+      "metrics": {
+        "replay_sec": 4.2872
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "combined_peak_rss_budget",
+      "passed": true,
+      "detail": "verifier=605.2 MiB + worker=779.7 MiB = 1384.9 MiB (limit 3072.0 MiB)",
+      "metrics": {
+        "verifier_peak_rss_mib": 605.2,
+        "worker_peak_rss_mib": 779.72,
+        "combined_peak_rss_mib": 1384.92
+      }
+    },
+    {
+      "family": "physical_hard_bounds",
+      "name": "decoded_finiteness_and_bounds",
+      "passed": true,
+      "detail": "All 12 cohorts satisfied finite and |C|<=4, |S|<=2, |Z|<=4"
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_suppression",
+      "passed": true,
+      "detail": "worst=0.078413 <= 0.1104 (headroom=+28.97%; cohorts=[0.07553, 0.07457, 0.07841])",
+      "metrics": {
+        "worst": 0.07841299620760095,
+        "ceiling": 0.1104,
+        "headroom_pct": 28.97
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_subject",
+      "passed": true,
+      "detail": "worst=0.016204 <= 0.0335 (headroom=+51.63%; cohorts=[0.01455, 0.01508, 0.0162])",
+      "metrics": {
+        "worst": 0.016204497541358314,
+        "ceiling": 0.0335,
+        "headroom_pct": 51.63
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_change",
+      "passed": true,
+      "detail": "worst=0.040653 <= 0.0607 (headroom=+33.03%; cohorts=[0.03985, 0.0382, 0.04065])",
+      "metrics": {
+        "worst": 0.04065250791387444,
+        "ceiling": 0.0607,
+        "headroom_pct": 33.03
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_lateralization",
+      "passed": true,
+      "detail": "worst=0.052333 <= 0.0916 (headroom=+42.87%; cohorts=[0.04806, 0.04854, 0.05233])",
+      "metrics": {
+        "worst": 0.052332609895703694,
+        "ceiling": 0.0916,
+        "headroom_pct": 42.87
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_reconstruction",
+      "passed": true,
+      "detail": "worst=0.034060 <= 0.0588 (headroom=+42.07%; cohorts=[0.03275, 0.03123, 0.03406])",
+      "metrics": {
+        "worst": 0.03406021482253501,
+        "ceiling": 0.0588,
+        "headroom_pct": 42.07
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_quiet",
+      "passed": true,
+      "detail": "worst=0.026893 <= 0.0493 (headroom=+45.45%; cohorts=[0.02638, 0.02592, 0.02689])",
+      "metrics": {
+        "worst": 0.026892561211316102,
+        "ceiling": 0.0493,
+        "headroom_pct": 45.45
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_suppression",
+      "passed": true,
+      "detail": "worst=0.089355 <= 0.1056 (headroom=+15.38%; cohorts=[0.07472, 0.08936, 0.07473])",
+      "metrics": {
+        "worst": 0.08935510939237505,
+        "ceiling": 0.1056,
+        "headroom_pct": 15.38
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_subject",
+      "passed": true,
+      "detail": "worst=0.016864 <= 0.0316 (headroom=+46.63%; cohorts=[0.01504, 0.01686, 0.01496])",
+      "metrics": {
+        "worst": 0.016863929344927413,
+        "ceiling": 0.0316,
+        "headroom_pct": 46.63
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_change",
+      "passed": true,
+      "detail": "worst=0.042238 <= 0.0584 (headroom=+27.68%; cohorts=[0.03908, 0.04224, 0.03962])",
+      "metrics": {
+        "worst": 0.04223775127241044,
+        "ceiling": 0.0584,
+        "headroom_pct": 27.68
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_lateralization",
+      "passed": true,
+      "detail": "worst=0.054682 <= 0.0847 (headroom=+35.44%; cohorts=[0.04839, 0.05468, 0.04974])",
+      "metrics": {
+        "worst": 0.05468175763730769,
+        "ceiling": 0.0847,
+        "headroom_pct": 35.44
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_reconstruction",
+      "passed": true,
+      "detail": "worst=0.036828 <= 0.0560 (headroom=+34.23%; cohorts=[0.03231, 0.03683, 0.03305])",
+      "metrics": {
+        "worst": 0.03682841712122671,
+        "ceiling": 0.056,
+        "headroom_pct": 34.23
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_quiet",
+      "passed": true,
+      "detail": "worst=0.027346 <= 0.0471 (headroom=+41.94%; cohorts=[0.0264, 0.02735, 0.02647])",
+      "metrics": {
+        "worst": 0.027345604644072336,
+        "ceiling": 0.0471,
+        "headroom_pct": 41.94
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_suppression",
+      "passed": true,
+      "detail": "worst=0.087344 <= 0.1047 (headroom=+16.58%; cohorts=[0.07546, 0.08734, 0.08])",
+      "metrics": {
+        "worst": 0.08734352047820607,
+        "ceiling": 0.1047,
+        "headroom_pct": 16.58
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_subject",
+      "passed": true,
+      "detail": "worst=0.016499 <= 0.0310 (headroom=+46.78%; cohorts=[0.01377, 0.0165, 0.01508])",
+      "metrics": {
+        "worst": 0.0164986691501688,
+        "ceiling": 0.031,
+        "headroom_pct": 46.78
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_change",
+      "passed": true,
+      "detail": "worst=0.041873 <= 0.0580 (headroom=+27.81%; cohorts=[0.03865, 0.04187, 0.04111])",
+      "metrics": {
+        "worst": 0.041872832957405716,
+        "ceiling": 0.058,
+        "headroom_pct": 27.81
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_lateralization",
+      "passed": true,
+      "detail": "worst=0.052735 <= 0.0841 (headroom=+37.30%; cohorts=[0.04972, 0.05273, 0.05114])",
+      "metrics": {
+        "worst": 0.05273451667291746,
+        "ceiling": 0.0841,
+        "headroom_pct": 37.3
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_reconstruction",
+      "passed": true,
+      "detail": "worst=0.036354 <= 0.0558 (headroom=+34.85%; cohorts=[0.03188, 0.03635, 0.0333])",
+      "metrics": {
+        "worst": 0.03635413949031229,
+        "ceiling": 0.0558,
+        "headroom_pct": 34.85
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_quiet",
+      "passed": true,
+      "detail": "worst=0.027690 <= 0.0469 (headroom=+40.96%; cohorts=[0.02585, 0.02769, 0.02659])",
+      "metrics": {
+        "worst": 0.0276896405594286,
+        "ceiling": 0.0469,
+        "headroom_pct": 40.96
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_suppression",
+      "passed": true,
+      "detail": "worst=0.110975 <= 0.1361 (headroom=+18.46%; cohorts=[0.09104, 0.11097, 0.09696])",
+      "metrics": {
+        "worst": 0.11097459731597936,
+        "ceiling": 0.1361,
+        "headroom_pct": 18.46
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_subject",
+      "passed": true,
+      "detail": "worst=0.013412 <= 0.0362 (headroom=+62.95%; cohorts=[0.01341, 0.01262, 0.01256])",
+      "metrics": {
+        "worst": 0.013411757267038082,
+        "ceiling": 0.0362,
+        "headroom_pct": 62.95
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_change",
+      "passed": true,
+      "detail": "worst=0.044555 <= 0.0776 (headroom=+42.58%; cohorts=[0.04187, 0.04456, 0.04208])",
+      "metrics": {
+        "worst": 0.04455520374979595,
+        "ceiling": 0.0776,
+        "headroom_pct": 42.58
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_lateralization",
+      "passed": true,
+      "detail": "worst=0.053060 <= 0.1051 (headroom=+49.51%; cohorts=[0.04759, 0.05306, 0.04491])",
+      "metrics": {
+        "worst": 0.05306025278130604,
+        "ceiling": 0.1051,
+        "headroom_pct": 49.51
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_reconstruction",
+      "passed": true,
+      "detail": "worst=0.030814 <= 0.0660 (headroom=+53.31%; cohorts=[0.02817, 0.03081, 0.02917])",
+      "metrics": {
+        "worst": 0.030813691980833224,
+        "ceiling": 0.066,
+        "headroom_pct": 53.31
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_quiet",
+      "passed": true,
+      "detail": "worst=0.026113 <= 0.0528 (headroom=+50.54%; cohorts=[0.02611, 0.02549, 0.0256])",
+      "metrics": {
+        "worst": 0.026113333431984413,
+        "ceiling": 0.0528,
+        "headroom_pct": 50.54
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_suppression",
+      "passed": true,
+      "detail": "pooled=0.083368 <= 0.1116 (headroom=+25.30%; n=22426)",
+      "metrics": {
+        "pooled": 0.08336772519210899,
+        "ceiling": 0.1116,
+        "headroom_pct": 25.3
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_subject",
+      "passed": true,
+      "detail": "pooled=0.014782 <= 0.0316 (headroom=+53.22%; n=23040)",
+      "metrics": {
+        "pooled": 0.014782233243212149,
+        "ceiling": 0.0316,
+        "headroom_pct": 53.22
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_change",
+      "passed": true,
+      "detail": "pooled=0.040853 <= 0.0632 (headroom=+35.36%; n=345600)",
+      "metrics": {
+        "pooled": 0.04085301057400936,
+        "ceiling": 0.0632,
+        "headroom_pct": 35.36
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_lateralization",
+      "passed": true,
+      "detail": "pooled=0.050146 <= 0.0898 (headroom=+44.16%; n=84480)",
+      "metrics": {
+        "pooled": 0.05014645813006566,
+        "ceiling": 0.0898,
+        "headroom_pct": 44.16
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_reconstruction",
+      "passed": true,
+      "detail": "pooled=0.032586 <= 0.0583 (headroom=+44.11%; n=368640)",
+      "metrics": {
+        "pooled": 0.03258632596951236,
+        "ceiling": 0.0583,
+        "headroom_pct": 44.11
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_quiet",
+      "passed": true,
+      "detail": "pooled=0.026372 <= 0.0482 (headroom=+45.29%; n=156719)",
+      "metrics": {
+        "pooled": 0.026372293315019814,
+        "ceiling": 0.0482,
+        "headroom_pct": 45.29
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+for name in "$@"; do
+    case "$name" in
+    dev*) setup=/solution/solve.sh; test=/tests/test.sh;;
+    hold*) setup=/solution/solve.sh; test=/controls/stress;;
+    *) setup=/controls/$name; test=/tests/test.sh;;
+    esac
+    ./run "$setup; $test; echo reward=\$(cat /logs/verifier/reward.txt); echo bytes=\$(cat /sys/fs/cgroup/memory.peak)" > "logs/$name" 2>&1
+    tail -5 "logs/$name"
+done

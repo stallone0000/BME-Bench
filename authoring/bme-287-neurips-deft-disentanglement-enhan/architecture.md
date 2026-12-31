@@ -1,4 +1,4 @@
-# Round 1 system design
+# Round 2 system design
 
 ## Experimental question
 
@@ -6,7 +6,9 @@ Can a frozen static and dynamic EEG decomposition retain a real motor change whe
 
 ## Why the prior fit fails
 
-The earlier sensor model allowed the same smooth positive scalar to explain all departures of an electrode from a fixed five-column field. A constraint on the geometric mean removed the ambiguity of overall amplitude. Here a conductive pair changes the direction of a field row. A cap shift changes multiple directions simultaneously. Even exact electrode gains leave unaccounted reference voltage and a session-specific band tilt. Broadband quality flags cannot locate in-band movement or separate a pilot tone from a contact problem. Subject calibration fixes the scale of the unobserved responses without providing paired subjects or hidden sensor states.
+Even with noiseless telemetry, the coefficients of the cortical map contain both neural activity and a signed combination of the two artifact waveforms. Since that extra combination lies in the span of the three cortical columns, its spatial residual is zero. The artifact carrier directions provide statistical information about the unknown projections, with finite-sample accidental alignment. Posture changes and gradual field drift limit how long evidence can accumulate. Aggressive subtraction can remove neural power, especially in short segments.
+
+A private equalizer change also acts before the pilot enters. It can coincide with suppression and can make a rebound in the other band appear stronger. The individual level cannot be read off a cohort estimate. True single-band cortical events, asynchronous onsets, and near-quiet coordinates compete with a common spectral perturbation. Calibration has clean coordinates and different subjects. No projection coefficients, event labels, posture times or per-trial equalizer values are supplied.
 
 ## Instrument and physiology
 
@@ -18,8 +20,9 @@ The recording is offline. No causality claim is made. Two CPUs, measured elapsed
 
 1. Calculate quadratures and an off-carrier noise estimate. Project the pilot onto electrode codes. For each adjacent edge accumulate a two-dimensional scatter matrix using both endpoint directions. The dominant axis estimates contact mixing after profiling out gain. Select a common transition by pooled evidence, suppress competing edges at a contact and estimate each gain from its resulting pilot pattern.
 2. Fit the five sources and a common pickup waveform. Trim a high-leverage electrode using the residual normalized by its residual projector diagonal. Refine gains from the profiled spectral residual and the pilot likelihood together. Propagate sensor noise through the resulting spatial filters.
-3. Compare calibration log amplitudes with the labeled response and resting profile. Robustly pool residuals by band and time to remove acquisition tilt. Estimate an empirical temporal and spatial covariance using paired spatial permutations and timing jitter. Jointly condition active content and the uncertain resting profile. Downweight positive departures that exceed calibrated rebound levels before they destabilize other coordinates. Compensate partially for shrinkage and decoder lag.
-4. Return all three arrays through prepare. The reference fit reads only the public arguments. No seed, protocol ID, source waveform or true gain is available in the adapter.
+3. Fit the nuisance projections from both bands using weighted spectral products, pooling evidence for a posture boundary across all six coefficients. Recompute the weights from estimated cortical energy. Propagate leverage, field variation and sensor uncertainty into log amplitude.
+4. Compare calibration log amplitudes with the labeled response and resting profile. Robustly pool residuals by band and time. Marginalize over possible private intervals and amplitudes using bounded-influence paired band contrasts, both in calibration and after initial resting estimation in query subjects. Estimate an empirical temporal and spatial covariance using paired spatial permutations and timing jitter. Jointly condition active content and the uncertain resting profile. Downweight positive departures that exceed calibrated rebound levels before they destabilize other coordinates. Recondition with a covariance scaled by local event support. Compensate partially for shrinkage and decoder lag.
+5. Return all three arrays through prepare. The reference fit reads only the public arguments. No seed, protocol ID, source waveform or true gain is available in the adapter.
 
 ## Trade-offs
 

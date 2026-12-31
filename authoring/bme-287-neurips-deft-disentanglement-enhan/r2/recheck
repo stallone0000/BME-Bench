@@ -1,0 +1,16 @@
+#!/bin/bash
+# Rebuild and repeat exactly the frozen suites, including the archived scorer.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+id=$(basename "$PWD")
+trap 'docker rmi -f "bmebench-a-$id:r2" || true' EXIT
+r2/build
+python3 r2/recover.py
+SUITE="$PWD/../../easy-pool/${id}__round-1/tests" r2/check r1_winner archive
+./run bash -ec 'ls -A /workspace; python3 smoke.py; bash /solution/solve.sh; python3 /devtools/physics.py' |tee results/r2/physics.log
+for control in r1_winner strong_competent_baseline decoupled_or_static standalone_bypass nop; do
+    r2/check "$control" "$control"
+done
+for name in oracle repeat-dev; do r2/check oracle "$name"; done
+for name in validation repeat-validation; do r2/check oracle "$name" "$(cat results/r2/fresh-seed.txt)"; done
+python3 r2/verify.py

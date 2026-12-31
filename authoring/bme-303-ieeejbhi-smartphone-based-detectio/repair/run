@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+d=$(dirname "$(realpath "$0")")
+a=$(dirname "$d")
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+tests=${suite:-$t/tests}
+solver=${solver:-$t/solution}
+log=$d/$1
+mkdir -p "$log"
+if [[ $# -ge 2 ]]; then debug_mount="-v $d:/debug:ro"; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
+ --name "sql-303-$1" --network none --memory=3g --memory-swap=3g -v "$solver:/solution:ro" -v "$tests:/tests:ro" ${debug_mount:-} -v "$log:/logs/verifier" bmebench-a-$id:dev bash -ec '
+ bash /solution/solve.sh
+ start=$(date +%s%N)
+ '"${2:-bash /tests/test.sh}"'
+ echo elapsed_ms=$((($(date +%s%N)-start)/1000000))
+ echo peak_bytes=$(cat /sys/fs/cgroup/memory.peak)
+ ' 2>&1 | tee "$log/run.log"

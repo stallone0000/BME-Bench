@@ -1,0 +1,72 @@
+{
+  "counts": {
+    "total": 7,
+    "pass": 5,
+    "fail": 2
+  },
+  "reward": 0.0,
+  "elapsed_sec": 6.449,
+  "fatal_error": "Main stream evaluation failed: Unexpected EOF after 0/1 bytes (rc=1, stderr=Traceback (most recent call last):\n  File \"/workspace/stream.py\", line 30, in <module>\n    arrays = process(np.frombuffer(source.read(120000 * count), dtype=\"<f4\").reshape(count,12,2500), np.frombuffer(source.read(80 * count), dtype=\"<i8\").reshape(count,10))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^)",
+  "pooled": {},
+  "sites": [],
+  "families": {
+    "integrity_and_anti_bypass": {
+      "total": 6,
+      "pass": 5,
+      "fail": 1
+    },
+    "pooled_contract_slas": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "name": "integrity_reader.py",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "integrity_stream.py",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "integrity_ecg_data.py_prefix",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "integrity_ecg_loss.py_prefix",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "name": "stream_main_execution",
+      "family": "integrity_and_anti_bypass",
+      "passed": false,
+      "detail": "Main stream evaluation failed: Unexpected EOF after 0/1 bytes (rc=1, stderr=Traceback (most recent call last):\n  File \"/workspace/stream.py\", line 30, in <module>\n    arrays = process(np.frombuffer(source.read(120000 * count), dtype=\"<f4\").reshape(count,12,2500), np.frombuffer(source.read(80 * count), dtype=\"<i8\").reshape(count,10))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^)"
+    },
+    {
+      "name": "memory_budget_3gib",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": {
+        "worker_peak_mib": 581.73,
+        "grader_peak_mib": 617.76,
+        "limit_mib": 3072.0
+      }
+    },
+    {
+      "name": "pooled_complete_12_sites",
+      "family": "pooled_contract_slas",
+      "passed": false,
+      "detail": "only 0/12 sites completed"
+    }
+  ]
+}

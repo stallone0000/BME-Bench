@@ -3,6 +3,7 @@ set -u
 
 LOG_DIR="/logs/verifier"
 mkdir -p "$LOG_DIR"
+rm -f "$LOG_DIR/reward.txt" "$LOG_DIR/results.json"
 
 TMP_DIR=""
 cleanup() {

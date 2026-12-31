@@ -1,43 +1,54 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -euo pipefail
 
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export NUMEXPR_NUM_THREADS=2
+export PYTHONDONTWRITEBYTECODE=1
 
-LOG_DIR="${BME_VERIFIER_LOG_DIR:-/logs/verifier}"
+LOG_DIR="/logs/verifier"
 mkdir -p "${LOG_DIR}"
 
-TMP_CLEANUP_DIR="$(mktemp -d /tmp/bme249_test_XXXXXX)"
+STAGE_DIR="$(mktemp -d /tmp/bmebench_stage_XXXXXX)"
+export BME_STAGE_DIR="${STAGE_DIR}"
+
 cleanup() {
-    rm -rf "${TMP_CLEANUP_DIR}" 2>/dev/null || true
+    if [[ -n "${STAGE_DIR:-}" && -d "${STAGE_DIR}" ]]; then
+        chmod -R u+w "${STAGE_DIR}" 2>/dev/null || true
+        rm -rf "${STAGE_DIR}" 2>/dev/null || true
+    fi
 }
 trap cleanup EXIT
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Protect hidden test directory from unprivileged worker uid 65534
+if [[ "$(id -u)" -eq 0 ]]; then
+    chmod 700 /tests 2>/dev/null || true
+    chmod 600 /tests/verify.py 2>/dev/null || true
+fi
 
 set +e
-timeout -k 10 580 python3 -B "${SCRIPT_DIR}/verify_suite.py"
-RC=$?
+timeout -k 10 580 python3 -B /tests/verify.py
+rc=$?
 set -e
 
-if [ "${RC}" -ne 0 ] || [ ! -f "${LOG_DIR}/results.json" ] || [ ! -f "${LOG_DIR}/reward.txt" ]; then
-    python3 - "${LOG_DIR}" "${RC}" <<'PY'
+if [[ ! -f "${LOG_DIR}/reward.txt" || ! -f "${LOG_DIR}/results.json" ]]; then
+    reason="verifier_error_exit_${rc}"
+    if [[ "${rc}" -eq 124 || "${rc}" -eq 137 ]]; then
+        reason="verifier_watchdog_timeout_580s"
+    fi
+    printf '0.0\n' > "${LOG_DIR}/reward.txt"
+    python3 -c '
 import json, sys
-from pathlib import Path
-out_dir = Path(sys.argv[1])
-rc = int(sys.argv[2])
-reason = "verifier_timeout_580s" if rc == 124 else f"verifier_exit_{rc}"
-res = {
+out = {
     "counts": {"total": 1, "pass": 0, "fail": 1},
-    "families": {"verifier_runtime": {"total": 1, "pass": 0, "fail": 1}},
-    "cases": [{"family": "verifier_runtime", "name": reason, "pass": False, "detail": f"exit_code={rc}", "metrics": {}}],
+    "families": {"fatal": {"total": 1, "pass": 0, "fail": 1}},
+    "cases": [{"name": "verifier_execution", "family": "fatal", "passed": False, "detail": sys.argv[1]}],
 }
-(out_dir / "results.json").write_text(json.dumps(res, indent=2) + "\n")
-(out_dir / "reward.txt").write_text("0.0\n")
-PY
+with open("/logs/verifier/results.json", "w") as f:
+    json.dump(out, f, indent=2)
+' "${reason}"
 fi
 
 exit 0

@@ -13,10 +13,10 @@ orig_src = ENV_RERANKER.read_text(encoding="utf-8")
 marker = "    def reconcile(self, case):"
 PREFIX = orig_src[: orig_src.index(marker)]
 
-# Control 1: nop (exact untouched starter)
+# Control 1: nop (untouched starter)
 (OUT_DIR / "control1_nop.py").write_text(orig_src, encoding="utf-8")
 
-# Control 2: standalone-bypass (modifies prefix & score(), bypasses upstream graph affinity)
+# Control 2: standalone-bypass (modifies prefix & score(), ignores upstream graph affinity)
 bypass_src = '''"""Standalone bypass ignoring upstream graph reranker."""
 import numpy as np
 
@@ -42,18 +42,19 @@ class GraphReranker:
 '''
 (OUT_DIR / "control2_standalone_bypass.py").write_text(bypass_src, encoding="utf-8")
 
-# Control 3: decoupled/naive (affinity + raw date only, ignores DNA + selective abstention)
+# Control 3: decoupled/naive (valid doubly-stochastic exact S_5 on affinity + centered dates only, NO DNA!)
 decoupled_body = '''    def reconcile(self, case):
+        import itertools
+        import math
         import numpy as np
         from scipy.optimize import linear_sum_assignment
+        from scipy.special import logsumexp
 
         depth = np.asarray(case["depth"], dtype=float)
         day = np.asarray(case["day"], dtype=float)
         aff = np.asarray(case["affinity"], dtype=float)
         T, K, _ = depth.shape
         B = T - 1
-        P = np.zeros((B, K, K), dtype=float)
-        Y = np.full((B, K, 2), -1, dtype=int)
 
         cand_id = np.full((B, K, 2), -1, dtype=int)
         cand_call = np.full((B, K, 2), "NA", dtype=object)
@@ -65,28 +66,42 @@ decoupled_body = '''    def reconcile(self, case):
                         cand_id[b, r, j] = int(m["id"])
                         cand_call[b, r, j] = str(m["call"])
 
+        perms = np.array(list(itertools.permutations(range(K))), dtype=int)
+        idx_s = np.arange(K)[None, :]
+
+        def exact_marg(W):
+            sc = W[idx_s, perms].sum(axis=1)
+            sc = sc - logsumexp(sc)
+            pr = np.exp(sc)
+            Pm = np.zeros((K, K), dtype=float)
+            for s in range(K):
+                np.add.at(Pm[s], perms[:, s], pr)
+            return Pm
+
+        P = np.zeros((B, K, K), dtype=float)
+        Y = np.full((B, K, 2), -1, dtype=int)
+        reg_day = day[0]
         for b in range(B):
             u = slice((b + 1) * K, (b + 2) * K)
-            W = 1.5 * aff[u, :K].T + 1.0 * aff[:K, u]
-            for s in range(K):
-                for i in range(K):
-                    if not np.isnan(day[0, s]) and not np.isnan(day[b + 1, i]):
-                        W[s, i] -= min(abs(day[b + 1, i] - day[0, s]), 30.0) / 5.0
-            A = np.exp(np.clip(W - W.max(), -40, 0)) + 1e-12
-            for _ in range(30):
-                A = A / A.sum(axis=1, keepdims=True)
-                A = A / A.sum(axis=0, keepdims=True)
-            P[b] = A
+            W = 1.4 * np.log1p(2.2 * aff[u, :K].T) + 1.0 * np.log1p(2.2 * aff[:K, u])
+            d_rep = day[b + 1]
+            if np.sum(~np.isnan(reg_day)) >= 2 and np.sum(~np.isnan(d_rep)) >= 2:
+                delta = float(np.nanmedian(d_rep) - np.nanmedian(reg_day))
+                diff = d_rep[None, :] - reg_day[:, None]
+                resid = np.where(np.isnan(diff), 0.0, diff - delta)
+                W += np.where(np.isnan(diff), 0.0, np.logaddexp(math.log(0.92) - 0.5 * (resid / 14.0) ** 2 - math.log(14.0 * math.sqrt(2 * math.pi)), math.log(0.08 / 200.0)))
+            P[b] = exact_marg(W)
             r_ind, c_ind = linear_sum_assignment(-P[b])
             for s, i in zip(r_ind, c_ind):
-                for j in range(2):
-                    if cand_call[b, i, j] != "NA" and cand_id[b, i, j] >= 0:
-                        Y[b, s, j] = cand_id[b, i, j]
+                if P[b, s, i] >= 0.70:
+                    for j in range(2):
+                        if cand_call[b, i, j] != "NA" and cand_id[b, i, j] >= 0:
+                            Y[b, s, j] = cand_id[b, i, j]
         return P, Y
 '''
 (OUT_DIR / "control3_decoupled_naive.py").write_text(PREFIX + decoupled_body, encoding="utf-8")
 
-# Control 4A: strong competent classical baseline (pairwise DNA vs register + centered dates + affinity + exact S_5 + tuned threshold)
+# Control 4A: strong competent classical baseline (matched-scale pairwise DNA vs register + centered dates + affinity + exact S_5 + tuned threshold, NO multi-batch pooling!)
 c4a_body = '''    def reconcile(self, case):
         import itertools
         import math
@@ -125,7 +140,7 @@ c4a_body = '''    def reconcile(self, case):
                 np.add.at(Pm[s], perms[:, s], pr)
             return Pm
 
-        eps = 0.025
+        eps = 0.015
         q1_0 = np.clip(0.5 * purity[0, :, None] * 0.85 * (1 - eps) + (1 - 0.5 * purity[0, :, None] * 0.85) * eps, 1e-4, 1 - 1e-4)
         ll1_0 = alt[0] * np.log(q1_0) + ref[0] * np.log(1 - q1_0) + math.log(0.45)
         ll0_0 = alt[0] * math.log(eps) + ref[0] * math.log(1 - eps) + math.log(0.55)
@@ -147,7 +162,7 @@ c4a_body = '''    def reconcile(self, case):
                 delta = float(np.nanmedian(d_rep) - np.nanmedian(reg_day))
                 diff = d_rep[None, :] - reg_day[:, None]
                 resid = np.where(np.isnan(diff), 0.0, diff - delta)
-                W_date = np.where(np.isnan(diff), 0.0, np.logaddexp(math.log(0.92) - 0.5 * (resid / 4.0) ** 2 - math.log(4.0 * math.sqrt(2 * math.pi)), math.log(0.08 / 80.0)))
+                W_date = np.where(np.isnan(diff), 0.0, np.logaddexp(math.log(0.92) - 0.5 * (resid / 14.0) ** 2 - math.log(14.0 * math.sqrt(2 * math.pi)), math.log(0.08 / 200.0)))
             else:
                 W_date = np.zeros((K, K))
 
@@ -164,7 +179,7 @@ c4a_body = '''    def reconcile(self, case):
 '''
 (OUT_DIR / "control4a_strong_pairwise.py").write_text(PREFIX + c4a_body, encoding="utf-8")
 
-# Control 4B: ultra-strong baseline (joint multi-batch EM + exact S_5 + raw robust date + fixed threshold 0.75)
+# Control 4B: ultra-strong baseline (joint multi-batch EM + exact S_5 + matched-scale raw robust date + fixed threshold 0.75, NO batch date offset / NO NA-risk)
 c4b_body = '''    def reconcile(self, case):
         import itertools
         import math
@@ -213,11 +228,11 @@ c4b_body = '''    def reconcile(self, case):
         for b in range(B):
             diff = day[b + 1][None, :] - reg_day[:, None]
             resid = np.where(np.isnan(diff), 0.0, diff)
-            W_date_raw[b] = np.where(np.isnan(diff), 0.0, np.logaddexp(math.log(0.90) - 0.5 * (resid / 5.0) ** 2 - math.log(5.0 * math.sqrt(2 * math.pi)), math.log(0.10 / 80.0)))
+            W_date_raw[b] = np.where(np.isnan(diff), 0.0, np.logaddexp(math.log(0.90) - 0.5 * (resid / 14.0) ** 2 - math.log(14.0 * math.sqrt(2 * math.pi)), math.log(0.10 / 200.0)))
 
         c_grid = np.array([0.0, 0.85], dtype=float)
         log_c_prior = np.log(np.array([0.55, 0.45], dtype=float))
-        eps = 0.025
+        eps = 0.015
         vaf = 0.5 * purity[:, :, None, None] * c_grid[None, None, None, :]
         q = np.clip(vaf * (1.0 - eps) + (1.0 - vaf) * eps, 1e-4, 1.0 - 1e-4)
         ll_slice = 0.85 * (alt[:, :, :, None] * np.log(q) + ref[:, :, :, None] * np.log(1.0 - q))
@@ -251,7 +266,7 @@ c4b_body = '''    def reconcile(self, case):
 '''
 (OUT_DIR / "control4b_strong_joint_no_offset.py").write_text(PREFIX + c4b_body, encoding="utf-8")
 
-# Control 4C: full joint EM + date offsets + batch errors + cross-batch affinity + exact S_5, NO abstention
+# Control 4C: full joint EM + date offsets + batch error + cross-batch affinity + exact S_5 + adaptive date scale, NO selective abstention (MAP release all non-NA)
 c4c_body = '''    def reconcile(self, case):
         import itertools
         import math
@@ -305,6 +320,9 @@ c4c_body = '''    def reconcile(self, case):
                 aff_bb[b1, b2] = 0.5 * (np.log1p(2.0 * aff[s1, s2]) + np.log1p(2.0 * aff[s2, s1].T))
 
         reg_day = day[0]
+        reg_std = float(np.nanstd(reg_day)) if np.sum(~np.isnan(reg_day)) >= 2 else 14.0
+        sigma_d = max(5.0, min(25.0, 0.35 * reg_std if np.isfinite(reg_std) and reg_std > 0 else 14.0))
+
         def date_w(b, P_prev=None):
             d_rep = day[b + 1]
             if np.sum(~np.isnan(reg_day)) < 2 or np.sum(~np.isnan(d_rep)) < 2:
@@ -326,7 +344,7 @@ c4c_body = '''    def reconcile(self, case):
                 else:
                     delta = float(np.nanmedian(d_rep) - np.nanmedian(reg_day))
             resid = np.where(np.isnan(diff), 0.0, diff - delta)
-            ll = np.logaddexp(math.log(0.92) - 0.5 * (resid / 4.0) ** 2 - math.log(4.0 * math.sqrt(2 * math.pi)), math.log(0.08 / 80.0))
+            ll = np.logaddexp(math.log(0.92) - 0.5 * (resid / sigma_d) ** 2 - math.log(sigma_d * math.sqrt(2 * math.pi)), math.log(0.08 / 200.0))
             return np.where(np.isnan(diff), 0.0, ll)
 
         P = np.zeros((B, K, K), dtype=float)
@@ -335,7 +353,7 @@ c4c_body = '''    def reconcile(self, case):
 
         c_grid = np.array([0.0, 0.55, 0.90], dtype=float)
         log_c_prior = np.log(np.array([0.55, 0.15, 0.30], dtype=float))
-        eps_tl = np.full((T, L), 0.022, dtype=float)
+        eps_tl = np.full((T, L), 0.014, dtype=float)
 
         def comp_ll(earr):
             vaf = 0.5 * purity[:, :, None, None] * c_grid[None, None, None, :]
@@ -352,7 +370,7 @@ c4c_body = '''    def reconcile(self, case):
             gam = np.exp(lg)
             for t in range(T):
                 p_abs = gam[:, :, 0] if t == 0 else (P[t - 1].T @ gam[:, :, 0])
-                eps_tl[t] = np.clip((0.7 + (p_abs * alt[t]).sum(axis=0)) / (28.0 + (p_abs * depth[t]).sum(axis=0)), 0.01, 0.30)
+                eps_tl[t] = np.clip((0.45 + (p_abs * alt[t]).sum(axis=0)) / (35.0 + (p_abs * depth[t]).sum(axis=0)), 0.005, 0.15)
             ll_s = comp_ll(eps_tl)
             P_new = np.zeros_like(P)
             for b in range(B):
@@ -381,7 +399,7 @@ c4c_body = '''    def reconcile(self, case):
 '''
 (OUT_DIR / "control4c_strong_joint_no_abstain.py").write_text(PREFIX + c4c_body, encoding="utf-8")
 
-# Independent blind principled reference solver (for Role B independent solvability check!)
+# Independent adaptive principled reference solver
 principled_body = c4c_body.replace(
 '''        for b in range(B):
             r_ind, c_ind = linear_sum_assignment(-P[b])
@@ -412,4 +430,4 @@ principled_body = c4c_body.replace(
                         Y[b, s, j] = cand_id[b, i, j]'''
 )
 (OUT_DIR / "blind_principled_reference.py").write_text(PREFIX + principled_body, encoding="utf-8")
-print("Wrote 6 control/reference files to", OUT_DIR)
+print("Updated 6 control/reference files in", OUT_DIR)

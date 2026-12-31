@@ -1,0 +1,117 @@
+    def infer(self, pde):
+        d = self.dataset
+        # The two binary images have independent errors near the rim.
+        centroids = [d.xyz[mask].mean(0) for mask in (d.flair,d.core) if mask.any()]
+        center = np.mean(centroids,axis=0) if centroids else np.zeros(3)
+        start = np.r_[12.,11.,center,.345,.645, 1.,.09,.42, np.zeros(6),5.]
+        limits = np.array([[5,19],[8,14],*([(-12,12)]*3),(.2,.5),(.5,.8),
+                           (.8,1.2),(.02,.17),(0,.98),*([(-.8,.8)]*3),
+                           *([(-.36,.36)]*3),(2.,9.5)])
+        lower,upper = limits.T
+        # Choose an initial scale by comparing tissue-weighted occupancies.
+        best = np.inf
+        for diff in (7.,12.,17.):
+            for rate in (9.,11.,13.):
+                trial = start.copy()
+                trial[:2] = diff,rate
+                self.upredxdat = (pde.evolve(trial)[0]*d.phi).reshape(-1,1)
+                self.param.update(th1=trial[5],th2=trial[6])
+                cost = self.fseg1loss()+self.fseg2loss()
+                if cost < best:
+                    best, x = cost,trial
+        problem = Fit(d,pde,start)
+        return problem.solve(x,lower,upper)[:7]
+
+
+from scipy.ndimage import gaussian_filter, shift
+
+
+class Fit:
+    def __init__(self,d,pde,prior):
+        self.d, self.pde = d,pde
+        self.prior = prior
+        self.scale = np.array([5,2.5,6,6,6,.075,.09,.1,.04,.32,.35,.35,.35,.14,.14,.14,2.4])
+        self.tissue = d.phi>=.5
+        self.obs = np.stack([d.flair,d.core])[:,self.tissue].astype(float)
+        self.good = d.valid
+        self.location = d.xyz[self.good]/20.
+        self.meas = d.pet[self.good]
+
+    def signal(self,w,x):
+        active = w-x[9]*w**x[16]
+        return gaussian_filter(active,self.d.sigma,mode='constant',truncate=3)
+
+    def sample(self,blur,x):
+        return shift(blur,x[10:13],order=1,mode='grid-constant')[self.good]
+
+    def density(self,x):
+        return self.pde.evolve(x)[0]*self.d.phi
+
+    def residual(self,x,jac):
+        w = self.density(x)
+        blur = self.signal(w,x)
+        base = self.sample(blur,x)
+        gain = x[7]+self.location@x[13:16]
+        raw = base*gain-x[8]
+        # Censored zero samples contribute one-sided evidence.
+        active = ((self.meas>0)|(raw>-.006)) & ((self.meas<1)|(raw<1.006))
+        pet = (raw-self.meas).copy()
+        pet[self.meas==0] += .006
+        pet[self.meas==1] -= .006
+        pet[~active] = 0.
+        seg = smoothheaviside(w[self.tissue],x[5:7,None])
+        r = np.r_[pet/.012, ((seg-self.obs)*1.8).ravel(),(x-self.prior)/self.scale]
+        if not jac:
+            return r
+        # Block derivative. Only the first five columns need propagation.
+        J = np.zeros((len(r),len(x)),order='F')
+        N = len(pet)
+        Jp = J[:N]
+        Js = J[N:-len(x)]
+        slope = glob_smoothwidth*seg*(1-seg)
+        for k in range(5):
+            dx = .0002*self.scale[k]
+            z = x.copy()
+            z[k] += dx
+            dz = self.density(z)
+            Jp[:,k] = gain*(self.sample(self.signal(dz,x),x)-base)/dx
+            Js[:,k] = (slope*((dz-w)[self.tissue]/dx)).ravel()
+        m = slope.shape[1]
+        Js[:m,5], Js[m:,6] = -slope[0], -slope[1]
+        Jp[:,7], Jp[:,8] = base, -1.
+        for k in (9,10,11,12,16):
+            z = x.copy()
+            z[k] += .0001
+            b = self.signal(w,z) if k in (9,16) else blur
+            Jp[:,k] = gain*(self.sample(b,z)-base)*10000
+        Jp[:,13:16] = base[:,None]*self.location
+        Jp[~active] = 0.
+        Jp /= .012
+        Js *= 1.8
+        J[-len(x):] = np.diag(1/self.scale)
+        return r,J
+
+    def solve(self,x,lo,hi):
+        # Damped and scaled Gauss-Newton with bounded trial steps.
+        x = np.clip(x,lo,hi)
+        damping = 8.
+        for _ in range(16):
+            r,J = self.residual(x,True)
+            J *= self.scale
+            gram = J.T@J
+            grad = J.T@r
+            cost = r@r
+            for attempt in range(8):
+                step = np.linalg.solve(gram+damping*np.eye(len(x)),grad)
+                trial = np.clip(x-self.scale*step,lo,hi)
+                t = self.residual(trial,False)
+                if t@t < cost:
+                    x = trial
+                    damping = max(.01,damping*.25)
+                    break
+                damping *= 6
+            else:
+                break
+            if cost-t@t < .00002*cost:
+                break
+        return x

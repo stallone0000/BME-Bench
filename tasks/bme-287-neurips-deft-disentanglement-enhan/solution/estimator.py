@@ -36,6 +36,78 @@ def transfer(p, good, sigma):
     return np.where((np.arange(16)<best[:,None]+4)[...,None,None],mat[:,:1],mat[:,1:])
 
 
+def unmix(x):
+    """Profile a shared change in the two nuisance fields.
+
+    A different weighting per band is essential when cortical power falls.
+    Use the distribution of residual energy over the ten quadratures, then
+    refit conditional on the inferred boundary and propagate leverage.
+    """
+    n = len(x)
+    data = x[:,:,:5].reshape(n,16,5,2,10).swapaxes(2,3)
+    data = data / np.array([8.,5.])[None,None,:,None,None]
+    source, art = data[:,:,:,:3],data[:,:,:,3:]
+    transpose = art.swapaxes(-1,-2)
+    gram = art @ transpose
+    cross = source @ transpose
+    # Reject isolated gross failures of the sensor fit.
+    base = 1 / np.maximum(1.,np.trace(gram,axis1=-2,axis2=-1)/180.)
+    weight = base[...,None]*np.ones(3)
+    ridge = np.eye(2)*1.7
+    def split(total):
+        acc = total.cumsum(1)
+        return np.stack([acc[:,3:12],acc[:,-1:]-acc[:,3:12]],2)
+
+    for step in range(3):
+        a = split((weight[...,None,None]*gram[:,:,:,None]).sum(2))
+        b = split((weight[...,None]*cross).sum(2))
+        inverse = np.linalg.inv(a+ridge)
+        coef = (inverse @ b[...,None])[...,0].clip(-.56,.56)
+        # Compare hypotheses after profiling cortical energy. The same
+        # posture should explain all three projections and both bands.
+        score = np.sum(coef*b,axis=(2,3,4))
+        cut = np.argmax(score,axis=1)
+        def expand(v):
+            sides = v[np.arange(n),cut]
+            return sides[np.arange(n)[:,None],(np.arange(16)>=cut[:,None]+4).astype(int)]
+        field = expand(coef)
+        cleaned = source-field[:,:,None]@art
+        energy = np.sum(cleaned**2,-1)
+        if step<2:
+            typical = np.median(energy,axis=1,keepdims=True)
+            weight = base[...,None]/(.13 + .66*energy + .21*typical)
+    h = expand(inverse)
+    influence = np.einsum('nwbij,nwdij->nwbd',gram,h)
+    # First-order loss in neural degrees of freedom and residual field drift.
+    dof = np.minimum(.24,weight*influence/10)
+    power = energy/(1-dof)
+    variance = (.0006*gram.trace(axis1=-2,axis2=-1)[...,None] + .058*influence)
+    return power.reshape(n,16,6)*REF**2, variance.reshape(n,16,6)*REF**2
+
+
+def transient(obs,var):
+    """Marginalize over transient spectral imbalance and preserve focal changes."""
+    n = len(obs)
+    delta = .5*(obs[:,:,:3]-obs[:,:,3:])
+    v = .25*(var[:,:,:3]+var[:,:,3:])+.0012
+    mid = np.arange(.09,.291,.01)
+    levels = np.r_[0.,mid,-mid]
+    dist = (delta[...,None]-levels)**2/v[...,None]
+    score = (-1.6*np.log1p(dist/2.2)).sum(2)
+    step = np.arange(11)
+    events = np.array([(step>=a)&(step<b) for a in range(11)
+                       for b in range(a+2,min(11,a+6)+1)],float)
+    gain = events @ (score[:,:,1:]-score[:,:,:1])
+    logprob = gain.reshape(n,-1)-np.log(gain.shape[1]*gain.shape[2]/4)
+    logprob = np.column_stack((np.zeros(n),logprob))
+    prob = np.exp(logprob-logprob.max(1,keepdims=True))
+    prob /= prob.sum(1,keepdims=True)
+    marginal = events.T @ prob[:,1:].reshape(gain.shape)
+    mean = marginal @ levels[1:]
+    unc = marginal @ levels[1:]**2 - mean**2
+    return mean[...,None]*np.r_[1.,1.,1.,-1.,-1.,-1.], unc[...,None]
+
+
 def estimate(eeg,maps):
     n,w,m,_ = eeg.shape
     spec = np.fft.rfft(eeg, axis=-1) * (np.sqrt(2)/200)
@@ -79,13 +151,12 @@ def estimate(eeg,maps):
         delta = np.sum(signal*resid,-1)*weights + precision*(initial-g)
         system = proj*gram + eye*precision[...,None]
         g = (g+np.linalg.solve(system,delta[...,None])[...,0]).clip(.3,2.95)
-    x = x[:,:,:3]
-    p = (x.reshape(n,w,3,2,10)**2).sum(-1).transpose(0,1,3,2).reshape(n,w,6)
+    p, field_noise = unmix(x)
     v = noise*np.tile((filt[:,:,:3]**2).sum(-1),(1,1,2))
-    z = .5*np.log(np.maximum(p-8*v,.16)/REF**2)
+    z = .5*np.log(np.maximum(p-8*v-.10*field_noise,.16)/REF**2)
     err = np.mean((resid*weights[...,None])**2,(-2,-1))
     inflation = np.clip(err/noise,1,18)
-    var = (.0012+1.6*v/np.maximum(p-8*v,.25))*inflation[...,None]
+    var = (.0011+(1.5*v+.14*field_noise)/np.maximum(p-8*v-.10*field_noise,.25))*inflation[...,None]
     return z,var
 
 
@@ -98,6 +169,16 @@ def prepare(eeg,maps,calibration):
     bias = np.median(residual,(0,3),keepdims=True)
     wt /= 1+((residual-bias)/.15)**2
     bias += ((residual-bias)*wt).sum((0,3),keepdims=True)/wt.sum((0,3),keepdims=True)
+    # Calibrators can have private excursions too. A paired contrast
+    # estimates that nuisance without subtracting true cortical changes.
+    centered = residual - bias
+    vcal = ev[:,3:14]
+    tilt,_ = transient(centered[:,3:14].reshape(len(c),11,6),vcal)
+    residual[:,3:14] -= tilt.reshape(len(c),11,2,3)
+    wt = 1/(ev.reshape(residual.shape)+.001)
+    for _ in range(2):
+        robust = wt / (1+((residual-bias)/.10)**2)
+        bias += ((residual-bias)*robust).sum((0,3),keepdims=True)/robust.sum((0,3),keepdims=True)
     z -= np.repeat(bias.reshape(1,16,2),3,-1)
     ref = calibration[2].astype(float)
     # Fit a population covariance in response coordinates with paired spatial
@@ -119,6 +200,10 @@ def prepare(eeg,maps,calibration):
         wr = 1 / (rvar + .16*delta**2 + tail)
         s = (r*wr).sum(1)/wr.sum(1)
     vs = 1/wr.sum(1)
+    active = z[:,3:14]-s[:,None]
+    correction,unc = transient(active,var[:,3:14]+vs[:,None])
+    z[:,3:14] -= correction
+    var[:,3:14] += unc
     scale = np.exp(.5*s[:,None])
     obs = ((z[:,3:14]-s[:,None])/scale).reshape(len(s),-1)
     v = (var[:,3:14]/scale**2).reshape(len(s),-1)
@@ -137,9 +222,21 @@ def prepare(eeg,maps,calibration):
         alpha = np.linalg.solve(system,(obs-mu)[...,None])
         content = mu + (cov@alpha)[...,0]
         v = v + .05*(obs-content)**2
+    # Condition a second prior on the local strength of the event. Quiet
+    # regions need stronger shrinkage than short focal suppressions. Share
+    # support in time but let the two bands separate.
+    amplitude = abs(content.reshape(len(s),11,6))
+    nearby = np.pad(amplitude,((0,0),(1,1),(0,0)))
+    support = np.maximum(amplitude,.65*np.maximum(nearby[:,2:],nearby[:,:-2]))
+    support = np.maximum(support,.42*np.roll(support,3,axis=-1))
+    stretch = np.clip(.27+4.3*support.reshape(len(s),-1),.32,1.8)
+    local = stretch[:,:,None]*cov*stretch[:,None,:] + eye*.00055
+    center = stretch*mu
+    alpha = np.linalg.solve(local+offset+eye*v[...,None],(obs-center)[...,None])
+    selected = center + (local@alpha)[...,0]
+    content = .22*content + .78*selected
     style = s + vs/scale[:,0] * (col.T@alpha)[...,0]
-    # Limit shrinkage of large negative innovations at low signal levels.
-    content += .08*np.minimum(content+.11,0.)
+    content += .045*np.minimum(content+.13,0.)
     style = style.clip(-1.45,1.45)
     content = content.clip(-1.55,1.0)
     clean = np.broadcast_to(style[:,None],z.shape).copy()

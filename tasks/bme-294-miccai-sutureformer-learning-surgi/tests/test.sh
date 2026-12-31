@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-LOG_DIR="/logs/verifier"
-mkdir -p "$LOG_DIR"
+mkdir -p /logs/verifier
 
-TMP_DIR="$(mktemp -d /tmp/bme_verifier.XXXXXX)"
+TMP_DIR="$(mktemp -d /tmp/bme294_verify.XXXXXX)"
 cleanup() {
-    rm -rf "$TMP_DIR"
+    rm -rf "${TMP_DIR}"
 }
 trap cleanup EXIT
 
@@ -16,22 +15,19 @@ export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+python3 /tests/verify.py
+rc=$?
 
-if ! python3 "$SCRIPT_DIR/verify.py"; then
-    if [ ! -f "$LOG_DIR/results.json" ]; then
-        cat > "$LOG_DIR/results.json" <<'EOF'
+if [[ ! -f /logs/verifier/reward.txt ]] || [[ ! -f /logs/verifier/results.json ]]; then
+    cat > /logs/verifier/results.json <<EOF
 {
-  "reward": 0.0,
   "counts": {"total": 1, "pass": 0, "fail": 1},
+  "reward": 0.0,
   "families": {"verifier_runtime": {"total": 1, "pass": 0, "fail": 1, "passed": false}},
-  "cases": [{"id": "verifier.crash", "family": "verifier_runtime", "passed": false, "detail": "verify.py exited abnormally"}]
+  "cases": [{"family": "verifier_runtime", "name": "verifier_completed", "passed": false, "detail": {"exit_code": ${rc}}}]
 }
 EOF
-    fi
-    if [ ! -f "$LOG_DIR/reward.txt" ]; then
-        echo "0.0" > "$LOG_DIR/reward.txt"
-    fi
+    echo "0.0" > /logs/verifier/reward.txt
 fi
 
 exit 0

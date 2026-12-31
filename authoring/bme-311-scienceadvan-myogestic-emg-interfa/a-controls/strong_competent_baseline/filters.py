@@ -10,7 +10,6 @@ class Controller:
         self.cost = np.array([.12,.09,0.,.09,.12])
         self.prev = np.zeros(4)
         self.level = np.zeros(4)
-        self.t = 0
 
     def step(self,record):
         p = record[32:]-self.floor
@@ -32,10 +31,9 @@ class Controller:
         norm = np.sum(p**2)+np.sum(self.floor**2)
         self.cost = .75*self.cost+(weights*e**2).sum(1)/norm
         f = coeff[self.cost.argmin()]
-        self.t += 1
         self.level = .35*self.level+.65*f
-        d = np.sqrt(np.maximum(0,self.level-.006))*(1.035+.00012*self.t)
-        d = np.clip(np.where(d<.12,d*.2,d),0,1)
+        d = np.sqrt(np.maximum(0,self.level-.006))*1.03
+        d = np.clip(d,0,1)
         low = np.maximum(0,self.prev-.2)
         u = np.clip(d,low,self.prev+.2)
         if u.sum()>2.6:

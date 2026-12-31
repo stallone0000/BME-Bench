@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-224-ieeejbhi-singlem-single-channel-la",
+  "gate_mode": "sol62_medium_x1",
+  "round": 2,
+  "updated_utc": "2026-12-31T11:09:59+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-224-ieeejbhi-singlem-r2-a1-1798714234/bme-224-ieeejbhi-singlem-single__giSTYok",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 129,
+      "verifier_summary": "    \"headroom_pct\": 17.05\n      }\n    },\n    {\n      \"family\": \"regime_muscle_contact\",\n      \"name\": \"regime_muscle_contact_R0\",\n      \"passed\": true,\n      \"details\": {\n        \"regime\": \"Muscle and contact artifacts\",\n        \"value\": 0.07251,\n        \"limit\": 0.10275,\n        \"headroom_pct\": 29.43\n      }\n    },\n    {\n      \"family\": \"regime_muscle_contact\",\n      \"name\": \"regime_muscle_contact_R48\",\n      \"passed\": true,\n      \"details\": {\n        \"regime\": \"Muscle and contact artifacts\",\n        \"value\": 0.07299,\n        \"limit\": 0.10177,\n        \"headroom_pct\": 28.28\n      }\n    }\n  ]\n}",
+      "command_executions": 88,
+      "reasoning_output_tokens": 21241,
+      "solve_postmortem": "Total completed items: 5 agent messages, 44 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read `CONTRACT.md` and inspect the supplied encoder and state before implementing the receiver and transmitter.\n[msg 2] The receiver passes the smoke check. The transmitter now fits the allowed gain states and offset runs using energy above the acquisition passband. I’ll test fault recovery and tune the sparse packet against waveform distortion and both feature polarities.\n[msg 3] The fault estimator recovered all 192 traces in one synthetic batch. The encoder can now fit both grid offsets and both polarities jointly. I’m checking the remaining trade-off between feature error, waveform error, and local transients.\n[msg 4] The independent receiver probe matched the reference outputs and input gradients within tolerance. The packet checks also passed for view accounting, decoded bounds, and row permutation. I’m running the final 192-row check and stress-testing short offset runs.\n[msg 5] Implemented the differentiable two-grid receiver in [model.py](/workspace/model.py) and the fault-aware sparse transmitter in [adapter.py](/workspace/adapter.py). The transmitter fits the lane gains and offset runs, then selects one 164-slot DCT packet against both grids and both polarities. The supplied encoder and weights were preserved.\n\n`python3 smoke.py` passed. Independent CUDA checks passed for receiver outputs and gradients, view accounti\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; rg --files; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc \"cat adapter.py; cat model.py; cat smoke.py; nvidia-smi; python3 -c 'import scipy,torch; print(scipy.__version__,torch.__version__)'\"\n  [exit=0] /bin/bash -lc 'ls -al /workspace; env | cut -d= -f1 | sort; nproc'\n  [exit=128] /bin/bash -lc \"python3 - <<'PY' from scipy.signal import butter,sosfreqz import numpy as np s=butter(4,[.5,50],fs=128,btype='bandpass',output='sos') f=np.arange(48,65) print(list(z\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import importlib.util print(importlib.util.find_spec('numba')) PY echo \\\"\"'$CUBLAS_WORKSPACE_CONFIG $OMP_NUM_THREADS $OPENBLAS_NUM_THREADS $TORCH_NU\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('model.py') s=p.read_bytes() line=b'    def receive(self, x):\\\\n' p.write_bytes(s[:s.index(line)+len(line)]+b'''    \n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('adapter.py') s=p.read_bytes() line=b'    def pack(self, x):\\\\n' p.write_bytes(s[:s.index(line)+len(line)]) PY cat >\n  [exit=127] /bin/bash -lc \"cat > /tmp/check_telemetry.py <<'PY' import torch, numpy as np, sys,time from scipy import signal,fft sys.path.insert(0,'/workspace') from adapter import Adapter,_re\n  [exit=0] /bin/bash -lc \"sed -i 's/width = decisions\\\\[row, remaining, i\\\\]/width = int(decisions[row, remaining, i])/' adapter.py ps -eo pid,etime,args | grep '[c]heck_telemetry'\"\n  [exit=143] /bin/bash -lc 'python3 /tmp/check_telemetry.py 48'\n  [exit=0] /bin/bash -lc 'kill 315; python3 /tmp/check_telemetry.py 48'\n  [exit=0] /bin/bash -lc \"sed '/a=Adapter()/,\"'$d'\"' /tmp/check_telemetry.py >/tmp/check_recovery.py cat >> /tmp/check_recovery.py <<'PY' for i in np.where(np.abs(r-u).max(-1)>1e-4)[0]:  d=r[\n  [exit=0] /bin/bash -lc \"cp adapter.py /tmp/adapter_base.py python3 - <<'PY' from pathlib import Path p=Path('adapter.py') s=p.read_text().replace('[0, 51, 59, 64]', '[0, 51, 58, 64]') s=s.r\n  [exit=0] /bin",
+      "elapsed_sec": 1165.15,
+      "job_name": "bme-sol-bme-224-ieeejbhi-singlem-r2-a1-1798714234",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 2
+    }
+  ]
+}

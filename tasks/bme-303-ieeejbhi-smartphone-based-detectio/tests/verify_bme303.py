@@ -35,21 +35,21 @@ FIXED_WORKSPACE_FILES = (
 )
 
 POOLED_CEILINGS = {
-    "wheeze_preservation": 0.0650,
-    "crackle_preservation": 0.0422,
-    "interference_rejection": 0.0748,
-    "quiet_fidelity": 0.0450,
-    "spectral_offset": 0.1075,
-    "modulation_error": 0.0760,
+    "wheeze_preservation": 0.0262,
+    "crackle_preservation": 0.0286,
+    "interference_rejection": 0.0618,
+    "quiet_fidelity": 0.0111,
+    "spectral_offset": 0.0599,
+    "modulation_error": 0.0410,
 }
 
 REGIME_CEILINGS = {
-    "wheeze_preservation": 0.1012,
-    "crackle_preservation": 0.0520,
-    "interference_rejection": 0.0910,
-    "quiet_fidelity": 0.0650,
-    "spectral_offset": 0.1750,
-    "modulation_error": 0.0865,
+    "wheeze_preservation": 0.0520,
+    "crackle_preservation": 0.0580,
+    "interference_rejection": 0.0975,
+    "quiet_fidelity": 0.0143,
+    "spectral_offset": 0.1000,
+    "modulation_error": 0.0625,
 }
 
 METRIC_ORDER = (
@@ -348,9 +348,8 @@ def _rel_l2_mask(wave_f64: np.ndarray, y_f64: np.ndarray, mask: np.ndarray) -> f
 def score_clip(clip: dict, wave: np.ndarray, moments: tuple[np.ndarray, np.ndarray],
                ref_rec, ref_features, ref_render) -> dict:
     """Compute exact CONTRACT.md float64 metrics for one clip."""
-    al_ref = ref_rec.align(np.stack([clip["clean_phone_48k"], clip["clean_bg_48k"]], axis=0))
-    y_f32 = al_ref[0]
-    y_bg_f32 = al_ref[1]
+    y_f32 = ref_rec.align(clip["clean_phone_48k"][None, :])[0]
+    y_bg_f32 = ref_rec.align(clip["clean_bg_48k"][None, :])[0]
 
     wave_f64 = np.asarray(wave, dtype=np.float64)
     y_f64 = np.asarray(y_f32, dtype=np.float64)

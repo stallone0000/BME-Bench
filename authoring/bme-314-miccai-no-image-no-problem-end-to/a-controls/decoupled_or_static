@@ -1,0 +1,26 @@
+#!/bin/bash
+set -eu
+sed -i '/^def encode(/,$d' encoder.py
+cat >>encoder.py <<'PY'
+from operators import fft2c_mri,ifft2c_mri
+def encode(tokens,ids,shape):
+    B,S,T,H,W=shape
+    k=tokens.new_zeros((B,S*T*W,H),dtype=torch.complex64)
+    k[torch.arange(B,device=tokens.device)[:,None],ids]=torch.complex(*tokens.chunk(2,-1))
+    k=k.view(B,S,T,W,H).transpose(3,4)
+    # Share k-space across all frames, then report the cycle average.
+    static=k.sum(2,keepdim=True)/(k!=0).sum(2,keepdim=True).clamp(min=1)
+    return ifft2c_mri(static).expand(shape)
+PY
+cat > heads.py <<'PY'
+from operators import fft2c_mri
+import torch
+def decode(latent):
+    a=latent.abs()
+    y,x=torch.meshgrid(*[torch.arange(-16,16.,device=a.device)]*2,indexing='ij')
+    def mean(v):
+        return (v*a.square()).sum((-1,-2),keepdim=True)/a.square().sum((-1,-2),keepdim=True)
+    r=((x-mean(x))**2+(y-mean(y))**2).sqrt()
+    size=(fft2c_mri(latent)[...,16:17,16:17].abs()*32/3.14159).sqrt()
+    return ((size-1.35-r)*4).sigmoid(),((size+1.45-r)*4).sigmoid(),fft2c_mri(latent)
+PY

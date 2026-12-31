@@ -16,9 +16,7 @@ import concurrent.futures
 import copy
 import importlib.util
 import json
-import math
 import multiprocessing
-import os
 import resource
 import sys
 import time
@@ -58,140 +56,143 @@ CHARTS_PER_REGIME = 512
 REDUCED_IDENTIFIABILITY_DIVISOR = 1.16
 BASE_SEED = 20260719
 
-# 12 hidden clinical oncology regimes (9 raw + 3 reduced molecular identifiability)
+# 12 hidden clinical oncology regimes (9 raw + 3 reduced molecular identifiability).
+# Biologically authentic low-depth somatic sequencing, FFPE substitution error rates
+# (~0.9-1.5% baseline, ~5-7.5% batch-correlated FFPE artifacts), longitudinal multi-block
+# biopsy collection dates with administrative batch offsets, and graph-diffused accession aliases.
 REGIME_SPECS: List[Dict[str, Any]] = [
     # --- 9 raw regimes ---
     dict(
         name="baseline_mixed", adjusted=False,
-        mean_depth=5.95, reg_depth=5.55, p_drop=0.15, reg_p_drop=0.16,
-        purity_lo=0.30, purity_hi=0.68, sigma_aliquot=0.07, sigma_purity_est=0.07,
-        eps_base=0.020, p_batch_art=0.10, art_eps=0.15, overdisp=0.02,
+        mean_depth=5.08, reg_depth=4.85, p_drop=0.16, reg_p_drop=0.16,
+        purity_lo=0.28, purity_hi=0.66, sigma_aliquot=0.07, sigma_purity_est=0.07,
+        eps_base=0.010, p_batch_art=0.10, art_eps=0.055, overdisp=0.02,
         p_truncal=0.25, p_absent=0.07, ccf_lo=0.70, ccf_hi=1.0, min_diff_loci=2,
-        p_date_nan=0.24, date_std=3.85, p_date_offset=0.45, offset_max=20,
-        p_date_outlier=0.06, p_equal_reg_day=0.25,
-        p_tag_keep=0.195, p_tag_confuse=0.12,
+        day_gap_lo=10, day_gap_hi=42, p_date_nan=0.24, date_std=14.0,
+        p_date_offset=0.45, offset_max=35, p_date_outlier=0.06, p_equal_reg_day=0.25,
+        p_tag_keep=0.19, p_tag_confuse=0.12,
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
         name="batch_date_offsets", adjusted=False,
-        mean_depth=5.55, reg_depth=5.15, p_drop=0.155, reg_p_drop=0.165,
-        purity_lo=0.295, purity_hi=0.675, sigma_aliquot=0.07, sigma_purity_est=0.07,
-        eps_base=0.0205, p_batch_art=0.09, art_eps=0.14, overdisp=0.02,
-        p_truncal=0.255, p_absent=0.07, ccf_lo=0.70, ccf_hi=1.0, min_diff_loci=2,
-        p_date_nan=0.14, date_std=2.95, p_date_offset=0.92, offset_max=45,
-        p_date_outlier=0.055, p_equal_reg_day=0.21,
-        p_tag_keep=0.175, p_tag_confuse=0.125,
+        mean_depth=5.18, reg_depth=4.85, p_drop=0.15, reg_p_drop=0.16,
+        purity_lo=0.29, purity_hi=0.67, sigma_aliquot=0.07, sigma_purity_est=0.07,
+        eps_base=0.010, p_batch_art=0.09, art_eps=0.050, overdisp=0.02,
+        p_truncal=0.25, p_absent=0.07, ccf_lo=0.70, ccf_hi=1.0, min_diff_loci=2,
+        day_gap_lo=12, day_gap_hi=48, p_date_nan=0.14, date_std=10.0,
+        p_date_offset=0.92, offset_max=70, p_date_outlier=0.05, p_equal_reg_day=0.20,
+        p_tag_keep=0.18, p_tag_confuse=0.12,
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.40,
     ),
     dict(
         name="missing_and_noisy_dates", adjusted=False,
-        mean_depth=6.50, reg_depth=6.10, p_drop=0.14, reg_p_drop=0.15,
-        purity_lo=0.315, purity_hi=0.695, sigma_aliquot=0.07, sigma_purity_est=0.07,
-        eps_base=0.019, p_batch_art=0.09, art_eps=0.14, overdisp=0.02,
-        p_truncal=0.245, p_absent=0.06, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
-        p_date_nan=0.55, date_std=6.5, p_date_offset=0.45, offset_max=25,
-        p_date_outlier=0.15, p_equal_reg_day=0.45,
-        p_tag_keep=0.225, p_tag_confuse=0.115,
+        mean_depth=5.48, reg_depth=5.15, p_drop=0.15, reg_p_drop=0.15,
+        purity_lo=0.30, purity_hi=0.68, sigma_aliquot=0.07, sigma_purity_est=0.07,
+        eps_base=0.010, p_batch_art=0.09, art_eps=0.050, overdisp=0.02,
+        p_truncal=0.24, p_absent=0.06, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
+        day_gap_lo=8, day_gap_hi=36, p_date_nan=0.55, date_std=22.0,
+        p_date_offset=0.45, offset_max=40, p_date_outlier=0.16, p_equal_reg_day=0.45,
+        p_tag_keep=0.21, p_tag_confuse=0.11,
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.40,
     ),
     dict(
         name="accession_confusion_swaps", adjusted=False,
-        mean_depth=6.60, reg_depth=6.20, p_drop=0.14, reg_p_drop=0.145,
-        purity_lo=0.315, purity_hi=0.695, sigma_aliquot=0.07, sigma_purity_est=0.07,
-        eps_base=0.0185, p_batch_art=0.09, art_eps=0.14, overdisp=0.02,
-        p_truncal=0.245, p_absent=0.06, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
-        p_date_nan=0.21, date_std=3.65, p_date_offset=0.45, offset_max=20,
-        p_date_outlier=0.05, p_equal_reg_day=0.23,
-        p_tag_keep=0.19, p_tag_confuse=0.225,
+        mean_depth=5.38, reg_depth=5.05, p_drop=0.15, reg_p_drop=0.15,
+        purity_lo=0.30, purity_hi=0.68, sigma_aliquot=0.07, sigma_purity_est=0.07,
+        eps_base=0.010, p_batch_art=0.09, art_eps=0.050, overdisp=0.02,
+        p_truncal=0.24, p_absent=0.06, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
+        day_gap_lo=10, day_gap_hi=42, p_date_nan=0.22, date_std=14.0,
+        p_date_offset=0.45, offset_max=35, p_date_outlier=0.05, p_equal_reg_day=0.23,
+        p_tag_keep=0.18, p_tag_confuse=0.24,
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
         name="accession_sparse_indirect", adjusted=False,
-        mean_depth=6.30, reg_depth=5.80, p_drop=0.145, reg_p_drop=0.15,
-        purity_lo=0.315, purity_hi=0.695, sigma_aliquot=0.07, sigma_purity_est=0.07,
-        eps_base=0.019, p_batch_art=0.09, art_eps=0.14, overdisp=0.02,
-        p_truncal=0.245, p_absent=0.06, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
-        p_date_nan=0.21, date_std=3.65, p_date_offset=0.45, offset_max=20,
-        p_date_outlier=0.05, p_equal_reg_day=0.23,
+        mean_depth=5.65, reg_depth=5.30, p_drop=0.145, reg_p_drop=0.15,
+        purity_lo=0.30, purity_hi=0.68, sigma_aliquot=0.07, sigma_purity_est=0.07,
+        eps_base=0.010, p_batch_art=0.09, art_eps=0.050, overdisp=0.02,
+        p_truncal=0.24, p_absent=0.06, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
+        day_gap_lo=10, day_gap_hi=42, p_date_nan=0.22, date_std=14.0,
+        p_date_offset=0.45, offset_max=35, p_date_outlier=0.05, p_equal_reg_day=0.23,
         p_tag_keep=0.10, p_tag_confuse=0.06,
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
         name="correlated_batch_artifacts", adjusted=False,
-        mean_depth=7.00, reg_depth=6.60, p_drop=0.135, reg_p_drop=0.14,
-        purity_lo=0.32, purity_hi=0.70, sigma_aliquot=0.09, sigma_purity_est=0.09,
-        eps_base=0.024, p_batch_art=0.23, art_eps=0.19, overdisp=0.03,
-        p_truncal=0.245, p_absent=0.06, ccf_lo=0.71, ccf_hi=1.0, min_diff_loci=2,
-        p_date_nan=0.23, date_std=3.7, p_date_offset=0.45, offset_max=20,
-        p_date_outlier=0.05, p_equal_reg_day=0.23,
-        p_tag_keep=0.205, p_tag_confuse=0.115,
+        mean_depth=5.58, reg_depth=5.25, p_drop=0.14, reg_p_drop=0.15,
+        purity_lo=0.30, purity_hi=0.68, sigma_aliquot=0.09, sigma_purity_est=0.09,
+        eps_base=0.013, p_batch_art=0.24, art_eps=0.075, overdisp=0.03,
+        p_truncal=0.24, p_absent=0.06, ccf_lo=0.71, ccf_hi=1.0, min_diff_loci=2,
+        day_gap_lo=10, day_gap_hi=42, p_date_nan=0.23, date_std=14.0,
+        p_date_offset=0.45, offset_max=35, p_date_outlier=0.05, p_equal_reg_day=0.23,
+        p_tag_keep=0.20, p_tag_confuse=0.11,
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
         name="noisy_register_low_depth", adjusted=False,
-        mean_depth=6.10, reg_depth=2.20, p_drop=0.145, reg_p_drop=0.45,
-        purity_lo=0.305, purity_hi=0.685, sigma_aliquot=0.07, sigma_purity_est=0.07,
-        eps_base=0.020, p_batch_art=0.10, art_eps=0.15, overdisp=0.02,
-        p_truncal=0.245, p_absent=0.065, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
-        p_date_nan=0.235, date_std=3.75, p_date_offset=0.45, offset_max=20,
-        p_date_outlier=0.055, p_equal_reg_day=0.235,
+        mean_depth=5.28, reg_depth=2.25, p_drop=0.15, reg_p_drop=0.44,
+        purity_lo=0.29, purity_hi=0.67, sigma_aliquot=0.07, sigma_purity_est=0.07,
+        eps_base=0.010, p_batch_art=0.10, art_eps=0.055, overdisp=0.02,
+        p_truncal=0.24, p_absent=0.065, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
+        day_gap_lo=10, day_gap_hi=42, p_date_nan=0.23, date_std=14.0,
+        p_date_offset=0.45, offset_max=35, p_date_outlier=0.055, p_equal_reg_day=0.23,
         p_tag_keep=0.20, p_tag_confuse=0.12,
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
         name="high_na_and_distractors", adjusted=False,
-        mean_depth=5.95, reg_depth=5.55, p_drop=0.15, reg_p_drop=0.16,
-        purity_lo=0.30, purity_hi=0.68, sigma_aliquot=0.07, sigma_purity_est=0.07,
-        eps_base=0.020, p_batch_art=0.10, art_eps=0.15, overdisp=0.02,
+        mean_depth=5.08, reg_depth=4.85, p_drop=0.16, reg_p_drop=0.16,
+        purity_lo=0.28, purity_hi=0.66, sigma_aliquot=0.07, sigma_purity_est=0.07,
+        eps_base=0.010, p_batch_art=0.10, art_eps=0.055, overdisp=0.02,
         p_truncal=0.25, p_absent=0.07, ccf_lo=0.70, ccf_hi=1.0, min_diff_loci=2,
-        p_date_nan=0.235, date_std=3.85, p_date_offset=0.45, offset_max=20,
-        p_date_outlier=0.06, p_equal_reg_day=0.25,
-        p_tag_keep=0.195, p_tag_confuse=0.12,
+        day_gap_lo=10, day_gap_hi=42, p_date_nan=0.24, date_std=14.0,
+        p_date_offset=0.45, offset_max=35, p_date_outlier=0.06, p_equal_reg_day=0.25,
+        p_tag_keep=0.19, p_tag_confuse=0.12,
         call_probs=(0.15, 0.09, 0.34, 0.42), p_distract=0.85,
     ),
     dict(
         name="subclonal_high_finding", adjusted=False,
-        mean_depth=6.60, reg_depth=6.20, p_drop=0.14, reg_p_drop=0.15,
-        purity_lo=0.31, purity_hi=0.67, sigma_aliquot=0.085, sigma_purity_est=0.08,
-        eps_base=0.0195, p_batch_art=0.10, art_eps=0.145, overdisp=0.025,
-        p_truncal=0.245, p_absent=0.06, ccf_lo=0.535, ccf_hi=0.95, min_diff_loci=2,
-        p_date_nan=0.23, date_std=3.7, p_date_offset=0.50, offset_max=22,
-        p_date_outlier=0.055, p_equal_reg_day=0.23,
-        p_tag_keep=0.20, p_tag_confuse=0.115,
+        mean_depth=5.58, reg_depth=5.25, p_drop=0.15, reg_p_drop=0.15,
+        purity_lo=0.29, purity_hi=0.65, sigma_aliquot=0.085, sigma_purity_est=0.08,
+        eps_base=0.010, p_batch_art=0.10, art_eps=0.055, overdisp=0.025,
+        p_truncal=0.24, p_absent=0.06, ccf_lo=0.52, ccf_hi=0.95, min_diff_loci=2,
+        day_gap_lo=10, day_gap_hi=42, p_date_nan=0.23, date_std=14.0,
+        p_date_offset=0.50, offset_max=40, p_date_outlier=0.055, p_equal_reg_day=0.23,
+        p_tag_keep=0.19, p_tag_confuse=0.11,
         call_probs=(0.30, 0.16, 0.36, 0.18), p_distract=0.50,
     ),
     # --- 3 reduced molecular identifiability regimes (raw loss / 1.16) ---
     dict(
         name="low_tumor_fraction", adjusted=True,
-        mean_depth=6.75, reg_depth=6.35, p_drop=0.135, reg_p_drop=0.145,
-        purity_lo=0.195, purity_hi=0.43, sigma_aliquot=0.05, sigma_purity_est=0.055,
-        eps_base=0.0175, p_batch_art=0.085, art_eps=0.135, overdisp=0.02,
-        p_truncal=0.245, p_absent=0.06, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
-        p_date_nan=0.21, date_std=3.7, p_date_offset=0.45, offset_max=20,
-        p_date_outlier=0.05, p_equal_reg_day=0.23,
-        p_tag_keep=0.215, p_tag_confuse=0.115,
+        mean_depth=6.00, reg_depth=5.65, p_drop=0.14, reg_p_drop=0.15,
+        purity_lo=0.20, purity_hi=0.43, sigma_aliquot=0.05, sigma_purity_est=0.055,
+        eps_base=0.009, p_batch_art=0.085, art_eps=0.050, overdisp=0.02,
+        p_truncal=0.24, p_absent=0.06, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
+        day_gap_lo=10, day_gap_hi=42, p_date_nan=0.22, date_std=14.0,
+        p_date_offset=0.45, offset_max=35, p_date_outlier=0.05, p_equal_reg_day=0.23,
+        p_tag_keep=0.20, p_tag_confuse=0.11,
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
         name="damaged_archival_dna", adjusted=True,
-        mean_depth=5.40, reg_depth=5.00, p_drop=0.215, reg_p_drop=0.245,
-        purity_lo=0.295, purity_hi=0.655, sigma_aliquot=0.07, sigma_purity_est=0.07,
-        eps_base=0.0265, p_batch_art=0.16, art_eps=0.175, overdisp=0.025,
-        p_truncal=0.245, p_absent=0.06, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
-        p_date_nan=0.21, date_std=3.7, p_date_offset=0.45, offset_max=20,
-        p_date_outlier=0.05, p_equal_reg_day=0.23,
-        p_tag_keep=0.215, p_tag_confuse=0.115,
+        mean_depth=4.75, reg_depth=4.40, p_drop=0.20, reg_p_drop=0.23,
+        purity_lo=0.28, purity_hi=0.64, sigma_aliquot=0.07, sigma_purity_est=0.07,
+        eps_base=0.015, p_batch_art=0.18, art_eps=0.075, overdisp=0.025,
+        p_truncal=0.24, p_absent=0.06, ccf_lo=0.72, ccf_hi=1.0, min_diff_loci=2,
+        day_gap_lo=10, day_gap_hi=42, p_date_nan=0.22, date_std=14.0,
+        p_date_offset=0.45, offset_max=35, p_date_outlier=0.05, p_equal_reg_day=0.23,
+        p_tag_keep=0.20, p_tag_confuse=0.11,
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
         name="limited_clonal_diversity", adjusted=True,
-        mean_depth=6.00, reg_depth=5.60, p_drop=0.145, reg_p_drop=0.155,
-        purity_lo=0.30, purity_hi=0.67, sigma_aliquot=0.07, sigma_purity_est=0.07,
-        eps_base=0.0195, p_batch_art=0.095, art_eps=0.145, overdisp=0.02,
+        mean_depth=5.30, reg_depth=4.95, p_drop=0.15, reg_p_drop=0.16,
+        purity_lo=0.28, purity_hi=0.66, sigma_aliquot=0.07, sigma_purity_est=0.07,
+        eps_base=0.010, p_batch_art=0.095, art_eps=0.055, overdisp=0.02,
         p_truncal=0.46, p_absent=0.08, ccf_lo=0.70, ccf_hi=1.0, min_diff_loci=1,
-        p_date_nan=0.21, date_std=3.7, p_date_offset=0.45, offset_max=20,
-        p_date_outlier=0.05, p_equal_reg_day=0.23,
-        p_tag_keep=0.205, p_tag_confuse=0.115,
+        day_gap_lo=10, day_gap_hi=42, p_date_nan=0.22, date_std=14.0,
+        p_date_offset=0.45, offset_max=35, p_date_outlier=0.05, p_equal_reg_day=0.23,
+        p_tag_keep=0.19, p_tag_confuse=0.11,
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
 ]
@@ -276,14 +277,14 @@ def generate_chart(
         for s in range(K):
             inv_perm[b, p[s]] = s
 
-    origin = int(rng.integers(-300, 300))
+    origin = int(rng.integers(-400, 400))
     reg_days: List[int] = []
     cur = origin
     for s in range(K):
         if s > 0 and rng.random() < spec["p_equal_reg_day"]:
             reg_days.append(reg_days[-1])
         else:
-            cur += int(rng.integers(2, 16))
+            cur += int(rng.integers(spec["day_gap_lo"], spec["day_gap_hi"]))
             reg_days.append(cur)
     rng.shuffle(reg_days)
 
@@ -293,7 +294,6 @@ def generate_chart(
             if rng.random() < spec["p_batch_art"]:
                 eps_mat[t, l] = rng.uniform(spec["art_eps"] * 0.65, spec["art_eps"] * 1.35)
 
-    # Random opaque accession tokens per chart (3 distinct fields per block in register)
     tag_salt = int(rng.integers(1000, 9999))
     reg_tags = [[f"acc_{tag_salt}_{s}_{m}" for m in range(3)] for s in range(K)]
 
@@ -363,7 +363,7 @@ def generate_chart(
                     day = None
                 else:
                     if rng.random() < spec["p_date_outlier"]:
-                        jitter = int(rng.choice([-1, 1]) * rng.integers(15, 70))
+                        jitter = int(rng.choice([-1, 1]) * rng.integers(45, 160))
                     else:
                         jitter = int(np.round(rng.normal(0.0, spec["date_std"])))
                     day = int(reg_days[s] + delta_b + jitter)
@@ -484,7 +484,6 @@ def validate_output(
     if row_err > 1e-6 or col_err > 1e-6:
         return False, f"P doubly-stochastic violation: row_err={row_err:.3e}, col_err={col_err:.3e}", None, None
 
-    # Build lookup of allowed (non-family, non-planned, non-NA) candidate IDs per (b, j)
     panels = case["panels"]
     cands = case["candidates"]
     for b in range(B):
@@ -614,7 +613,6 @@ def _build_edge_charts(rng: np.random.Generator) -> Dict[str, Dict[str, Any]]:
     base_spec = REGIME_SPECS[0]
     charts: Dict[str, Dict[str, Any]] = {}
 
-    # 1. All-NaN report dates, day 0 & negative register days, equal register dates
     ch1, _, _, _ = generate_chart(rng, base_spec)
     for t_i, note in enumerate(ch1["notes"]):
         if t_i < 5:
@@ -623,7 +621,6 @@ def _build_edge_charts(rng: np.random.Generator) -> Dict[str, Dict[str, Any]]:
             note["day"] = None
     charts["edge_all_nan_and_negative_days"] = ch1
 
-    # 2. Zero depth across entire loci & entire slices + zero surviving accession tags
     ch2, _, _, _ = generate_chart(rng, base_spec)
     for t_i, note in enumerate(ch2["notes"]):
         if t_i >= 5:
@@ -635,7 +632,6 @@ def _build_edge_charts(rng: np.random.Generator) -> Dict[str, Dict[str, Any]]:
             note["alt"] = [0] * 14
     charts["edge_zero_depth_and_zero_affinity"] = ch2
 
-    # 3. All authoritative mentions are NA, with POS family/planned distractors on every row
     ch3, _, _, _ = generate_chart(rng, base_spec)
     sid = 5000
     for t_i, note in enumerate(ch3["notes"]):
@@ -653,7 +649,6 @@ def _build_edge_charts(rng: np.random.Generator) -> Dict[str, Dict[str, Any]]:
         note["sentences"] = sents
     charts["edge_all_na_with_pos_distractors"] = ch3
 
-    # 4. Complete symmetry / ties (identical reads, dates, tags, calls)
     ch4, _, _, _ = generate_chart(rng, base_spec)
     sid = 7000
     for t_i, note in enumerate(ch4["notes"]):
@@ -693,9 +688,7 @@ def run_all_checks() -> Dict[str, Any]:
         else:
             f["fail"] += 1
 
-    # ------------------------------------------------------------------
     # Family 1: Integration & anti-bypass
-    # ------------------------------------------------------------------
     prefix_ok = False
     prefix_detail = ""
     try:
@@ -721,7 +714,6 @@ def run_all_checks() -> Dict[str, Any]:
         orig_graph, orig_reranker, sub_reranker = _load_orig_and_submitted()
         orig_model = orig_reranker.GraphReranker()
         SubmittedCls = sub_reranker.GraphReranker
-        # Verify authentic score() path on submitted default instance
         test_feat = np.array([[1, 1, 0, 0], [0, 0, 1, 1], [1, 0, 0, 0], [0, 1, 1, 0]], dtype=np.float32)
         s_orig = orig_model.score(test_feat)
         s_sub = SubmittedCls().score(test_feat)
@@ -736,7 +728,6 @@ def run_all_checks() -> Dict[str, Any]:
         record("integration_and_anti_bypass", "graph_and_scorer_authentic", False, f"Import/load failed: {exc}")
         return _finalize(cases_out, families, t_start, {})
 
-    # Smoke interface chart (B=1, K=2, L=3)
     try:
         smoke_notes = []
         for i in range(4):
@@ -755,9 +746,7 @@ def run_all_checks() -> Dict[str, Any]:
     except Exception as exc:
         record("integration_and_anti_bypass", "smoke_interface_b1_k2_l3", False, f"Exception: {exc}")
 
-    # ------------------------------------------------------------------
     # Family 2: Determinism & statelessness
-    # ------------------------------------------------------------------
     det_rng = np.random.default_rng(BASE_SEED + 99991)
     det_cases = []
     for r_i in [0, 1, 3, 5, 7, 9]:
@@ -784,7 +773,6 @@ def run_all_checks() -> Dict[str, Any]:
             fwd_outputs.append((P1, Y1))
         record("determinism_and_statelessness", "bit_identical_determinism", det_ok, det_msg)
 
-        # Reverse order check for statelessness
         stateless_ok = det_ok
         stateless_msg = "Bit-identical under reversed chart evaluation order"
         if det_ok:
@@ -808,9 +796,7 @@ def run_all_checks() -> Dict[str, Any]:
         record("determinism_and_statelessness", "bit_identical_determinism", False, f"Exception: {exc}")
         record("determinism_and_statelessness", "order_independence_statelessness", False, f"Exception: {exc}")
 
-    # ------------------------------------------------------------------
     # Family 3: Adversarial edge & boundary invariants
-    # ------------------------------------------------------------------
     edge_rng = np.random.default_rng(BASE_SEED + 88883)
     edge_charts = _build_edge_charts(edge_rng)
     for ename, ech in edge_charts.items():
@@ -832,9 +818,7 @@ def run_all_checks() -> Dict[str, Any]:
         except Exception as exc:
             record("edge_and_boundary_invariants", ename, False, f"Exception: {type(exc).__name__}: {exc}")
 
-    # ------------------------------------------------------------------
     # Family 4 & 5: Full 12 hidden regimes x 512 charts = 6,144 charts
-    # ------------------------------------------------------------------
     ctx = multiprocessing.get_context("spawn")
     regime_results: List[Dict[str, Any]] = []
     max_worker_rss_kb = 0
@@ -847,7 +831,6 @@ def run_all_checks() -> Dict[str, Any]:
 
     regime_results.sort(key=lambda r: r["regime_idx"])
 
-    # Peak memory check (parent + 2 workers conservative upper bound <= 3 GiB)
     parent_rss_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     peak_est_mib = (parent_rss_kb + 2 * max_worker_rss_kb) / 1024.0
     mem_ok = peak_est_mib <= 3072.0
@@ -859,7 +842,6 @@ def run_all_checks() -> Dict[str, Any]:
         {"peak_est_mib": round(peak_est_mib, 2)},
     )
 
-    # Aggregate 12 regimes & check hard invariants + 10 quantitative gates
     pooled = dict(
         brier_n=0.0, brier_d=0,
         find_n=0, find_d=0,
@@ -908,7 +890,6 @@ def run_all_checks() -> Dict[str, Any]:
             if inv_ok
             else f"Invariant failure: {res['first_error']}"
         )
-        # Per-regime check: hard invariants + all 5 max-adjusted-regime gates on this regime
         reg_pass = inv_ok and all(adj_metrics[k] <= MAX_ADJ_GATES[k] for k in MAX_ADJ_GATES)
         record(
             "clinical_12_regimes",

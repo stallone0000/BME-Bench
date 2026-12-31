@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(realpath "$0")")
+id=$(basename "$a")
+t=$(realpath "$a/../../tasks/$id")
+mode=$1
+seed=${2:-dev}
+dest="$a/repair/${3:-$mode-$seed}"
+mkdir -p "$dest"
+tag=bmebench-a-$id:dev
+src=$a/a-controls/$mode
+setup='bash /solution/install.sh'
+if [[ $mode = oracle ]]; then
+    src=$t/solution
+    setup='bash /solution/solve.sh; python3 smoke.py'
+fi
+tests=$t/tests
+name=sql-317-$mode-$$
+tmp=$(mktemp -d)
+cleanup() {
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+if [[ $seed != dev ]]; then
+    [[ $seed =~ ^[0-9]+$ ]]
+    cp "$tests"/*.py "$tests/test.sh" "$tmp/"
+    tests=$tmp
+    sed -i "s/default_rng(spec.seed)/default_rng([$seed, spec.seed])/; s/default_rng(seed)/default_rng([$seed, seed])/" "$tests/b_phantom.py"
+    grep -F "default_rng([$seed," "$tests/b_phantom.py"
+fi
+docker run --rm --name "$name" --network none --memory 3g --memory-swap 3g --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 -v "$tests:/tests:ro" -v "$src:/solution:ro" -v "$dest:/logs/verifier" "$tag" bash -ec "$setup; time bash /tests/test.sh; cat /logs/verifier/reward.txt /sys/fs/cgroup/memory.peak" 2>&1 | tee "$dest/run.log"

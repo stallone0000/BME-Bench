@@ -14,12 +14,25 @@ for f in sorted(T.rglob('*')):
             public.append(f'{hashlib.sha256(f.read_bytes()).hexdigest()}  {path}')
 assert tomllib.loads((T/'task.toml').read_text())['environment']['gpus']==0
 verifier=ast.parse((T/'tests/run_verifier.py').read_text())
-limits=next(ast.literal_eval(n.value) for n in verifier.body if isinstance(n,ast.Assign) and n.targets[0].id=='CONTRACT_LIMITS')
+limits=next(ast.literal_eval(n.value) for n in verifier.body if isinstance(n,ast.Assign) and n.targets[0].id=='LIMITS')
+limits['Pooled']=next(ast.literal_eval(n.value) for n in verifier.body if isinstance(n,ast.Assign) and n.targets[0].id=='POOLED_LIMITS')
+for n in verifier.body:
+    if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','') in {'EXPECTED_PREFIX_SHA256','EXPECTED_INTACT_SHA256'}:
+        for name,h in ast.literal_eval(n.value).items():
+            raw=(T/'environment'/name).read_bytes()
+            if 'PREFIX' in n.targets[0].id:
+                marker=b'# --- implementation ---\n'
+                raw=raw[:raw.index(marker)+len(marker)]
+            assert hashlib.sha256(raw).hexdigest()==h,name
 rows={line.split('|')[1].strip():tuple(map(float,line.split('|')[2:-1])) for line in (T/'environment/CONTRACT.md').read_text().splitlines() if re.match(r'^\| (R\d+|Pooled) ',line)}
 assert rows==limits and len(rows)==7 and all(len(v)==6 for v in rows.values())
-(A/'PUBLIC-HANDOFF.md').write_text("""# Round 1 public handoff
+(A/'PUBLIC-HANDOFF.md').write_text("""# Round 2 public handoff
 
-Paths are relative to the task root. All public files are listed including the empty package initializer. The full task tree was inspected as plain text. No publication identifiers, author credits, repository links, private identities, host labels, internal storage paths or mirror addresses were found. No archives or symlinks are packaged. Only the tiny schema smoke and the fixed pipeline accompany the public contract. The six regime rows and pooled row match all 42 error ceilings in the verifier. The public contract defines the signal model, including the two wrapped channels, magnitude observations, slab indexing and unknown calibration ranges. Each regime has 144 vessels. Evaluate all six errors separately, including the interior points missing both observations. Preserve the immutable graph operators, direct stage checks and repeated-call tests. Keep provenance and the original copyright notice in the accompanying private authoring records.
+The task root contains eight public files including the empty package initializer. The public workspace contains the fixed pipeline, contract and a shape-only smoke check. The task tree contains plain text with no symlinks. The identity and provenance scan passed.
+
+The contract defines a single reference velocity reconstruction with two wrapped complex acquisitions. Each slab and channel has five unknowns. Spatial registration and velocity rotation are separate. The supplied fold map names a donor in the same section. The donor contributes before masking, even where neither acquisition recorded it directly. The fixed diagnostics and the two entry points are unchanged.
+
+Use six evaluation groups with 80 scored vessels each. Check every section for flux and every reconstruction for speed and no slip. Independently evaluate graph diagnostics and compare the stages and repeated calls. All 42 ceilings below the scoring definitions in the contract match the verifier. Jet is the RMS normalized section peak error. Blind covers interior nodes missing both channels. All six errors must pass for each group and for the pooled mean.
 
 ## SHA-256
 

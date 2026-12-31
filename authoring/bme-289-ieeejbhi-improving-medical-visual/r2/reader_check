@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=bme-289-ieeejbhi-improving-medical-visual
+name="sql-289-r2-readers-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network=none --name "$name" -v "$(realpath ../../../tasks/$id/tests):/tests:ro" -v "$PWD/readout_check.py:/check.py:ro" "bmebench-a-$id:r2" python3 /check.py | tee readers.log

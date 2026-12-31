@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$PWD
+id=${PWD##*/}
+t=$(realpath "../../tasks/$id")
+tag=bmebench-a-$id:dev
+case $1 in
+build) docker build -t "$tag" "$t/environment"; exit;;
+esac
+name="sql-314-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+docker run --rm --gpus all -e CUBLAS_WORKSPACE_CONFIG=:4096:8 --name "$name" --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network=none -v "$a/a-controls:/controls:ro" -v "$t/solution:/solution:ro" -v "$t/tests:/tests:ro" "$tag" bash -ec '
+mkdir -p /logs/verifier
+case "$1" in
+oracle) /solution/solve.sh;;
+validate) python3 -I -B /controls/validate.py 31401 2748956976 "${@:2}"; exit;;
+smoke) python3 smoke.py; /solution/solve.sh; python3 smoke.py; exit;;
+*) /controls/"$1";;
+esac
+shift
+/tests/test.sh "$@"
+cat /logs/verifier/reward.txt /sys/fs/cgroup/memory.peak
+' -- "$@"

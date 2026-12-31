@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+a=$(dirname "$PWD")
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+docker build -t bmebench-a-$id:dev "$t/environment" > final-build.log 2>&1
+python3 "$a/handoff.py"
+cp "$a/all.sha256" frozen.sha256
+if ! test -e stress.seed; then python3 -c 'import secrets;print(secrets.randbits(32))' > stress.seed; fi
+mkdir -p held
+cp "$t"/tests/* held/
+sed -i "s/^MASTER_SEED = .*/MASTER_SEED = $(cat stress.seed)/" held/synth_suite.py
+(cd "$t" && sha256sum -c "$a/repair/frozen.sha256")

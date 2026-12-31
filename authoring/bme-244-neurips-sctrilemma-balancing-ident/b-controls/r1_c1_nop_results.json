@@ -1,0 +1,103 @@
+{
+  "counts": {
+    "total": 12,
+    "pass": 11,
+    "fail": 1
+  },
+  "families": {
+    "F1_integrity_and_prefix_lock": {
+      "total": 11,
+      "passed": 11,
+      "failed": 0,
+      "pass": true
+    },
+    "F2_boundary_and_runtime_isolation": {
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "pass": false
+    }
+  },
+  "cases": [
+    {
+      "id": "hash_CONTRACT.md",
+      "family": "F1_integrity_and_prefix_lock",
+      "pass": true,
+      "detail": "OK"
+    },
+    {
+      "id": "hash_smoke.py",
+      "family": "F1_integrity_and_prefix_lock",
+      "pass": true,
+      "detail": "OK"
+    },
+    {
+      "id": "hash_panel/__init__.py",
+      "family": "F1_integrity_and_prefix_lock",
+      "pass": true,
+      "detail": "OK"
+    },
+    {
+      "id": "hash_panel/loss.py",
+      "family": "F1_integrity_and_prefix_lock",
+      "pass": true,
+      "detail": "OK"
+    },
+    {
+      "id": "hash_panel/modules.py",
+      "family": "F1_integrity_and_prefix_lock",
+      "pass": true,
+      "detail": "OK"
+    },
+    {
+      "id": "hash_panel/panel.npz",
+      "family": "F1_integrity_and_prefix_lock",
+      "pass": true,
+      "detail": "OK"
+    },
+    {
+      "id": "hash_panel/weights.npz",
+      "family": "F1_integrity_and_prefix_lock",
+      "pass": true,
+      "detail": "OK"
+    },
+    {
+      "id": "panel_dir_clean",
+      "family": "F1_integrity_and_prefix_lock",
+      "pass": true,
+      "detail": "OK"
+    },
+    {
+      "id": "vae_method_prefix_hash",
+      "family": "F1_integrity_and_prefix_lock",
+      "pass": true,
+      "detail": "OK"
+    },
+    {
+      "id": "vae_ast_structure",
+      "family": "F1_integrity_and_prefix_lock",
+      "pass": true,
+      "detail": "OK"
+    },
+    {
+      "id": "thread_env_initial",
+      "family": "F1_integrity_and_prefix_lock",
+      "pass": true,
+      "detail": "OK"
+    },
+    {
+      "id": "call_00_boundary_tiny",
+      "family": "F2_boundary_and_runtime_isolation",
+      "pass": false,
+      "detail": "intervene raised NotImplementedError: Implement the intervention here\nTraceback (most recent call last):\n  File \"/tests/run_eval.py\", line 850, in run_candidate_call\n    out = cand_model.intervene(**call_args)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/panel/vae.py\", line 527, in intervene\n    raise NotImplementedError(\"Implement the intervention here\")\nNotImplementedError: Implement the intervention here\n"
+    }
+  ],
+  "resource_usage": {
+    "elapsed_sec": 0.034,
+    "wall_limit_sec": 560.0,
+    "peak_rss_mib": 510.89,
+    "rss_budget_mib": 3072.0
+  },
+  "reward": 0.0,
+  "abort_reason": "Boundary call failed: intervene raised NotImplementedError: Implement the intervention here\nTraceback (most recent call last):\n  File \"/tests/run_eval.py\", line 850, in run_candidate_call\n    out = cand_model.intervene(**call_args)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/panel/vae.py\", line 527, in intervene\n    raise NotImplementedError(\"Implement the intervention here\")\nNotImplementedError: Implement the intervention here\n"
+}

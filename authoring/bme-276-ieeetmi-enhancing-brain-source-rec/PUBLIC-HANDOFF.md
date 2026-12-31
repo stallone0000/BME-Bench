@@ -7,7 +7,7 @@ The public text and filenames were inspected for paper identifiers, personal nam
 ## SHA-256
 
 ```
-498d5d8c0fb3340c6c34e35ab9aba22050d9091610ab5647828722d39c00e364  environment/CONTRACT.md
+486f98c50e472a5fcac46a686dd82fab7195fa0bed786ea5e29e9f52a6e57642  environment/CONTRACT.md
 3c899397555d9d2b9203613c618e1d2f87a28372e5e8b623cf74166d020b793c  environment/Dockerfile
 0aad6da38db2d5ebd763538e0faf1a7282224065376096eda279350dad9bdc68  environment/EEG_forward_model.py
 4ff9e4643a6d3c407d5e355fa9177c6a93292daef12f044cd78738ab16ada638  environment/smoke.py

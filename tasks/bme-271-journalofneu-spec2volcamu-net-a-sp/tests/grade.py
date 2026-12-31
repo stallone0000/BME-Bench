@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent Blind Verifier for bme-271-journalofneu-spec2volcamu-net-a-sp.
+"""Independent hidden verifier for regional response reconstruction.
 
 Strictly implements every interface, physical, numerical, statistical, memory,
 timing, and anti-bypass contract specified in CONTRACT.md.

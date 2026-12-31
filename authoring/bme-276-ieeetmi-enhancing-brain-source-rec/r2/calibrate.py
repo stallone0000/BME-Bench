@@ -10,7 +10,7 @@ data=list(map(metrics,sys.argv[1:]))
 dev=data[0]
 ceilings={}
 for g,row in dev.items():
-    ratio=.812 if g=='Pooled' else .806
+    ratio=.812 if g=='Pooled' else .805
     ceilings[g]={}
     for k,v in row.items():
         vals=[d[g][k] for d in data]

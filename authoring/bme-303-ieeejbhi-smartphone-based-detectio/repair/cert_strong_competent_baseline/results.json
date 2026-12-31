@@ -1,0 +1,1247 @@
+{
+  "counts": {
+    "total": 86,
+    "pass": 21,
+    "fail": 65
+  },
+  "families": {
+    "integrity_and_contract": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    },
+    "determinism_and_resources": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0,
+      "passed": true
+    },
+    "pooled_waveform_slas": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4,
+      "passed": false
+    },
+    "pooled_transfer_slas": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_R01_nominal_balanced": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4,
+      "passed": false
+    },
+    "regime_R02_high_lung_leakage": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4,
+      "passed": false
+    },
+    "regime_R03_fast_channel_modulation": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4,
+      "passed": false
+    },
+    "regime_R04_dense_long_multipath": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_R05_severe_voiced_interference": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4,
+      "passed": false
+    },
+    "regime_R06_broadband_friction_bursts": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_R07_sustained_harmonic_wheezes": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "regime_R08_dense_coarse_crackles": {
+      "total": 6,
+      "pass": 2,
+      "fail": 4,
+      "passed": false
+    },
+    "regime_R09_low_gain_high_hf_noise": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "regime_R10_high_gain_strong_cardiac": {
+      "total": 6,
+      "pass": 1,
+      "fail": 5,
+      "passed": false
+    },
+    "regime_R11_combined_leakage_fast_mod": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    },
+    "regime_R12_full_clinical_stress": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "id": "ref_hashes_intact",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "fixed_files_unchanged",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "dataset_ast_contract",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "ast_ftms_ast_contract",
+      "family": "integrity_and_contract",
+      "passed": true,
+      "detail": "OK"
+    },
+    {
+      "id": "all_192_clips_valid",
+      "family": "determinism_and_resources",
+      "passed": true,
+      "detail": "192/192 OK"
+    },
+    {
+      "id": "all_192_norm_ratios_in_bounds",
+      "family": "determinism_and_resources",
+      "passed": true,
+      "detail": "192/192 in [0.70, 1.30]"
+    },
+    {
+      "id": "isolation_determinism_and_boundary",
+      "family": "determinism_and_resources",
+      "passed": true,
+      "detail": "OK (max_dw=0.00e+00, max_dm=0.00e+00)"
+    },
+    {
+      "id": "resource_memory_budget",
+      "family": "determinism_and_resources",
+      "passed": true,
+      "detail": "peak_rss=590.7 MiB (limit 3072 MiB), elapsed=117.26s"
+    },
+    {
+      "id": "pooled_wheeze_preservation",
+      "family": "pooled_waveform_slas",
+      "passed": false,
+      "detail": "mean=0.110104 <= 0.0262 (headroom=-320.2%, n=110)"
+    },
+    {
+      "id": "pooled_crackle_preservation",
+      "family": "pooled_waveform_slas",
+      "passed": false,
+      "detail": "mean=0.105920 <= 0.0286 (headroom=-270.4%, n=110)"
+    },
+    {
+      "id": "pooled_interference_rejection",
+      "family": "pooled_waveform_slas",
+      "passed": false,
+      "detail": "mean=0.266779 <= 0.0618 (headroom=-331.7%, n=192)"
+    },
+    {
+      "id": "pooled_quiet_fidelity",
+      "family": "pooled_waveform_slas",
+      "passed": false,
+      "detail": "mean=0.024015 <= 0.0111 (headroom=-116.3%, n=192)"
+    },
+    {
+      "id": "pooled_spectral_offset",
+      "family": "pooled_transfer_slas",
+      "passed": false,
+      "detail": "mean=0.107746 <= 0.0599 (headroom=-79.9%, n=192)"
+    },
+    {
+      "id": "pooled_modulation_error",
+      "family": "pooled_transfer_slas",
+      "passed": false,
+      "detail": "mean=0.057312 <= 0.0410 (headroom=-39.8%, n=192)"
+    },
+    {
+      "id": "R01_nominal_balanced_wheeze_preservation",
+      "family": "regime_R01_nominal_balanced",
+      "passed": false,
+      "detail": "mean=0.077320 <= 0.0520 (headroom=-48.7%, n=9)"
+    },
+    {
+      "id": "R01_nominal_balanced_crackle_preservation",
+      "family": "regime_R01_nominal_balanced",
+      "passed": false,
+      "detail": "mean=0.058812 <= 0.0580 (headroom=-1.4%, n=9)"
+    },
+    {
+      "id": "R01_nominal_balanced_interference_rejection",
+      "family": "regime_R01_nominal_balanced",
+      "passed": false,
+      "detail": "mean=0.265308 <= 0.0975 (headroom=-172.1%, n=16)"
+    },
+    {
+      "id": "R01_nominal_balanced_quiet_fidelity",
+      "family": "regime_R01_nominal_balanced",
+      "passed": false,
+      "detail": "mean=0.020877 <= 0.0143 (headroom=-46.0%, n=16)"
+    },
+    {
+      "id": "R01_nominal_balanced_spectral_offset",
+      "family": "regime_R01_nominal_balanced",
+      "passed": true,
+      "detail": "mean=0.091448 <= 0.1000 (headroom=+8.6%, n=16)"
+    },
+    {
+      "id": "R01_nominal_balanced_modulation_error",
+      "family": "regime_R01_nominal_balanced",
+      "passed": true,
+      "detail": "mean=0.042542 <= 0.0625 (headroom=+31.9%, n=16)"
+    },
+    {
+      "id": "R02_high_lung_leakage_wheeze_preservation",
+      "family": "regime_R02_high_lung_leakage",
+      "passed": false,
+      "detail": "mean=0.101229 <= 0.0520 (headroom=-94.7%, n=9)"
+    },
+    {
+      "id": "R02_high_lung_leakage_crackle_preservation",
+      "family": "regime_R02_high_lung_leakage",
+      "passed": false,
+      "detail": "mean=0.131629 <= 0.0580 (headroom=-126.9%, n=9)"
+    },
+    {
+      "id": "R02_high_lung_leakage_interference_rejection",
+      "family": "regime_R02_high_lung_leakage",
+      "passed": false,
+      "detail": "mean=0.260889 <= 0.0975 (headroom=-167.6%, n=16)"
+    },
+    {
+      "id": "R02_high_lung_leakage_quiet_fidelity",
+      "family": "regime_R02_high_lung_leakage",
+      "passed": false,
+      "detail": "mean=0.023651 <= 0.0143 (headroom=-65.4%, n=16)"
+    },
+    {
+      "id": "R02_high_lung_leakage_spectral_offset",
+      "family": "regime_R02_high_lung_leakage",
+      "passed": true,
+      "detail": "mean=0.074547 <= 0.1000 (headroom=+25.5%, n=16)"
+    },
+    {
+      "id": "R02_high_lung_leakage_modulation_error",
+      "family": "regime_R02_high_lung_leakage",
+      "passed": true,
+      "detail": "mean=0.047618 <= 0.0625 (headroom=+23.8%, n=16)"
+    },
+    {
+      "id": "R03_fast_channel_modulation_wheeze_preservation",
+      "family": "regime_R03_fast_channel_modulation",
+      "passed": false,
+      "detail": "mean=0.130800 <= 0.0520 (headroom=-151.5%, n=9)"
+    },
+    {
+      "id": "R03_fast_channel_modulation_crackle_preservation",
+      "family": "regime_R03_fast_channel_modulation",
+      "passed": false,
+      "detail": "mean=0.076476 <= 0.0580 (headroom=-31.9%, n=9)"
+    },
+    {
+      "id": "R03_fast_channel_modulation_interference_rejection",
+      "family": "regime_R03_fast_channel_modulation",
+      "passed": false,
+      "detail": "mean=0.292934 <= 0.0975 (headroom=-200.4%, n=16)"
+    },
+    {
+      "id": "R03_fast_channel_modulation_quiet_fidelity",
+      "family": "regime_R03_fast_channel_modulation",
+      "passed": false,
+      "detail": "mean=0.021861 <= 0.0143 (headroom=-52.9%, n=16)"
+    },
+    {
+      "id": "R03_fast_channel_modulation_spectral_offset",
+      "family": "regime_R03_fast_channel_modulation",
+      "passed": true,
+      "detail": "mean=0.095765 <= 0.1000 (headroom=+4.2%, n=16)"
+    },
+    {
+      "id": "R03_fast_channel_modulation_modulation_error",
+      "family": "regime_R03_fast_channel_modulation",
+      "passed": true,
+      "detail": "mean=0.062427 <= 0.0625 (headroom=+0.1%, n=16)"
+    },
+    {
+      "id": "R04_dense_long_multipath_wheeze_preservation",
+      "family": "regime_R04_dense_long_multipath",
+      "passed": false,
+      "detail": "mean=0.107655 <= 0.0520 (headroom=-107.0%, n=9)"
+    },
+    {
+      "id": "R04_dense_long_multipath_crackle_preservation",
+      "family": "regime_R04_dense_long_multipath",
+      "passed": false,
+      "detail": "mean=0.127073 <= 0.0580 (headroom=-119.1%, n=9)"
+    },
+    {
+      "id": "R04_dense_long_multipath_interference_rejection",
+      "family": "regime_R04_dense_long_multipath",
+      "passed": false,
+      "detail": "mean=0.262300 <= 0.0975 (headroom=-169.0%, n=16)"
+    },
+    {
+      "id": "R04_dense_long_multipath_quiet_fidelity",
+      "family": "regime_R04_dense_long_multipath",
+      "passed": false,
+      "detail": "mean=0.020619 <= 0.0143 (headroom=-44.2%, n=16)"
+    },
+    {
+      "id": "R04_dense_long_multipath_spectral_offset",
+      "family": "regime_R04_dense_long_multipath",
+      "passed": false,
+      "detail": "mean=0.105452 <= 0.1000 (headroom=-5.5%, n=16)"
+    },
+    {
+      "id": "R04_dense_long_multipath_modulation_error",
+      "family": "regime_R04_dense_long_multipath",
+      "passed": true,
+      "detail": "mean=0.052918 <= 0.0625 (headroom=+15.3%, n=16)"
+    },
+    {
+      "id": "R05_severe_voiced_interference_wheeze_preservation",
+      "family": "regime_R05_severe_voiced_interference",
+      "passed": false,
+      "detail": "mean=0.123005 <= 0.0520 (headroom=-136.5%, n=9)"
+    },
+    {
+      "id": "R05_severe_voiced_interference_crackle_preservation",
+      "family": "regime_R05_severe_voiced_interference",
+      "passed": false,
+      "detail": "mean=0.094979 <= 0.0580 (headroom=-63.8%, n=9)"
+    },
+    {
+      "id": "R05_severe_voiced_interference_interference_rejection",
+      "family": "regime_R05_severe_voiced_interference",
+      "passed": false,
+      "detail": "mean=0.253488 <= 0.0975 (headroom=-160.0%, n=16)"
+    },
+    {
+      "id": "R05_severe_voiced_interference_quiet_fidelity",
+      "family": "regime_R05_severe_voiced_interference",
+      "passed": false,
+      "detail": "mean=0.023040 <= 0.0143 (headroom=-61.1%, n=16)"
+    },
+    {
+      "id": "R05_severe_voiced_interference_spectral_offset",
+      "family": "regime_R05_severe_voiced_interference",
+      "passed": true,
+      "detail": "mean=0.099994 <= 0.1000 (headroom=+0.0%, n=16)"
+    },
+    {
+      "id": "R05_severe_voiced_interference_modulation_error",
+      "family": "regime_R05_severe_voiced_interference",
+      "passed": true,
+      "detail": "mean=0.054855 <= 0.0625 (headroom=+12.2%, n=16)"
+    },
+    {
+      "id": "R06_broadband_friction_bursts_wheeze_preservation",
+      "family": "regime_R06_broadband_friction_bursts",
+      "passed": false,
+      "detail": "mean=0.136358 <= 0.0520 (headroom=-162.2%, n=9)"
+    },
+    {
+      "id": "R06_broadband_friction_bursts_crackle_preservation",
+      "family": "regime_R06_broadband_friction_bursts",
+      "passed": false,
+      "detail": "mean=0.092239 <= 0.0580 (headroom=-59.0%, n=9)"
+    },
+    {
+      "id": "R06_broadband_friction_bursts_interference_rejection",
+      "family": "regime_R06_broadband_friction_bursts",
+      "passed": false,
+      "detail": "mean=0.263899 <= 0.0975 (headroom=-170.7%, n=16)"
+    },
+    {
+      "id": "R06_broadband_friction_bursts_quiet_fidelity",
+      "family": "regime_R06_broadband_friction_bursts",
+      "passed": false,
+      "detail": "mean=0.022677 <= 0.0143 (headroom=-58.6%, n=16)"
+    },
+    {
+      "id": "R06_broadband_friction_bursts_spectral_offset",
+      "family": "regime_R06_broadband_friction_bursts",
+      "passed": false,
+      "detail": "mean=0.101218 <= 0.1000 (headroom=-1.2%, n=16)"
+    },
+    {
+      "id": "R06_broadband_friction_bursts_modulation_error",
+      "family": "regime_R06_broadband_friction_bursts",
+      "passed": true,
+      "detail": "mean=0.061988 <= 0.0625 (headroom=+0.8%, n=16)"
+    },
+    {
+      "id": "R07_sustained_harmonic_wheezes_wheeze_preservation",
+      "family": "regime_R07_sustained_harmonic_wheezes",
+      "passed": false,
+      "detail": "mean=0.123761 <= 0.0520 (headroom=-138.0%, n=11)"
+    },
+    {
+      "id": "R07_sustained_harmonic_wheezes_crackle_preservation",
+      "family": "regime_R07_sustained_harmonic_wheezes",
+      "passed": false,
+      "detail": "mean=0.154445 <= 0.0580 (headroom=-166.3%, n=7)"
+    },
+    {
+      "id": "R07_sustained_harmonic_wheezes_interference_rejection",
+      "family": "regime_R07_sustained_harmonic_wheezes",
+      "passed": false,
+      "detail": "mean=0.265466 <= 0.0975 (headroom=-172.3%, n=16)"
+    },
+    {
+      "id": "R07_sustained_harmonic_wheezes_quiet_fidelity",
+      "family": "regime_R07_sustained_harmonic_wheezes",
+      "passed": false,
+      "detail": "mean=0.026455 <= 0.0143 (headroom=-85.0%, n=16)"
+    },
+    {
+      "id": "R07_sustained_harmonic_wheezes_spectral_offset",
+      "family": "regime_R07_sustained_harmonic_wheezes",
+      "passed": false,
+      "detail": "mean=0.144344 <= 0.1000 (headroom=-44.3%, n=16)"
+    },
+    {
+      "id": "R07_sustained_harmonic_wheezes_modulation_error",
+      "family": "regime_R07_sustained_harmonic_wheezes",
+      "passed": false,
+      "detail": "mean=0.064990 <= 0.0625 (headroom=-4.0%, n=16)"
+    },
+    {
+      "id": "R08_dense_coarse_crackles_wheeze_preservation",
+      "family": "regime_R08_dense_coarse_crackles",
+      "passed": false,
+      "detail": "mean=0.088560 <= 0.0520 (headroom=-70.3%, n=7)"
+    },
+    {
+      "id": "R08_dense_coarse_crackles_crackle_preservation",
+      "family": "regime_R08_dense_coarse_crackles",
+      "passed": false,
+      "detail": "mean=0.096017 <= 0.0580 (headroom=-65.5%, n=11)"
+    },
+    {
+      "id": "R08_dense_coarse_crackles_interference_rejection",
+      "family": "regime_R08_dense_coarse_crackles",
+      "passed": false,
+      "detail": "mean=0.266211 <= 0.0975 (headroom=-173.0%, n=16)"
+    },
+    {
+      "id": "R08_dense_coarse_crackles_quiet_fidelity",
+      "family": "regime_R08_dense_coarse_crackles",
+      "passed": false,
+      "detail": "mean=0.024910 <= 0.0143 (headroom=-74.2%, n=16)"
+    },
+    {
+      "id": "R08_dense_coarse_crackles_spectral_offset",
+      "family": "regime_R08_dense_coarse_crackles",
+      "passed": true,
+      "detail": "mean=0.085481 <= 0.1000 (headroom=+14.5%, n=16)"
+    },
+    {
+      "id": "R08_dense_coarse_crackles_modulation_error",
+      "family": "regime_R08_dense_coarse_crackles",
+      "passed": true,
+      "detail": "mean=0.049300 <= 0.0625 (headroom=+21.1%, n=16)"
+    },
+    {
+      "id": "R09_low_gain_high_hf_noise_wheeze_preservation",
+      "family": "regime_R09_low_gain_high_hf_noise",
+      "passed": false,
+      "detail": "mean=0.106051 <= 0.0520 (headroom=-103.9%, n=9)"
+    },
+    {
+      "id": "R09_low_gain_high_hf_noise_crackle_preservation",
+      "family": "regime_R09_low_gain_high_hf_noise",
+      "passed": false,
+      "detail": "mean=0.103062 <= 0.0580 (headroom=-77.7%, n=9)"
+    },
+    {
+      "id": "R09_low_gain_high_hf_noise_interference_rejection",
+      "family": "regime_R09_low_gain_high_hf_noise",
+      "passed": false,
+      "detail": "mean=0.254085 <= 0.0975 (headroom=-160.6%, n=16)"
+    },
+    {
+      "id": "R09_low_gain_high_hf_noise_quiet_fidelity",
+      "family": "regime_R09_low_gain_high_hf_noise",
+      "passed": false,
+      "detail": "mean=0.023265 <= 0.0143 (headroom=-62.7%, n=16)"
+    },
+    {
+      "id": "R09_low_gain_high_hf_noise_spectral_offset",
+      "family": "regime_R09_low_gain_high_hf_noise",
+      "passed": false,
+      "detail": "mean=0.114646 <= 0.1000 (headroom=-14.6%, n=16)"
+    },
+    {
+      "id": "R09_low_gain_high_hf_noise_modulation_error",
+      "family": "regime_R09_low_gain_high_hf_noise",
+      "passed": false,
+      "detail": "mean=0.062511 <= 0.0625 (headroom=-0.0%, n=16)"
+    },
+    {
+      "id": "R10_high_gain_strong_cardiac_wheeze_preservation",
+      "family": "regime_R10_high_gain_strong_cardiac",
+      "passed": false,
+      "detail": "mean=0.069814 <= 0.0520 (headroom=-34.3%, n=9)"
+    },
+    {
+      "id": "R10_high_gain_strong_cardiac_crackle_preservation",
+      "family": "regime_R10_high_gain_strong_cardiac",
+      "passed": false,
+      "detail": "mean=0.086938 <= 0.0580 (headroom=-49.9%, n=9)"
+    },
+    {
+      "id": "R10_high_gain_strong_cardiac_interference_rejection",
+      "family": "regime_R10_high_gain_strong_cardiac",
+      "passed": false,
+      "detail": "mean=0.243043 <= 0.0975 (headroom=-149.3%, n=16)"
+    },
+    {
+      "id": "R10_high_gain_strong_cardiac_quiet_fidelity",
+      "family": "regime_R10_high_gain_strong_cardiac",
+      "passed": false,
+      "detail": "mean=0.021341 <= 0.0143 (headroom=-49.2%, n=16)"
+    },
+    {
+      "id": "R10_high_gain_strong_cardiac_spectral_offset",
+      "family": "regime_R10_high_gain_strong_cardiac",
+      "passed": false,
+      "detail": "mean=0.106538 <= 0.1000 (headroom=-6.5%, n=16)"
+    },
+    {
+      "id": "R10_high_gain_strong_cardiac_modulation_error",
+      "family": "regime_R10_high_gain_strong_cardiac",
+      "passed": true,
+      "detail": "mean=0.055158 <= 0.0625 (headroom=+11.7%, n=16)"
+    },
+    {
+      "id": "R11_combined_leakage_fast_mod_wheeze_preservation",
+      "family": "regime_R11_combined_leakage_fast_mod",
+      "passed": false,
+      "detail": "mean=0.103702 <= 0.0520 (headroom=-99.4%, n=10)"
+    },
+    {
+      "id": "R11_combined_leakage_fast_mod_crackle_preservation",
+      "family": "regime_R11_combined_leakage_fast_mod",
+      "passed": false,
+      "detail": "mean=0.125320 <= 0.0580 (headroom=-116.1%, n=10)"
+    },
+    {
+      "id": "R11_combined_leakage_fast_mod_interference_rejection",
+      "family": "regime_R11_combined_leakage_fast_mod",
+      "passed": false,
+      "detail": "mean=0.289207 <= 0.0975 (headroom=-196.6%, n=16)"
+    },
+    {
+      "id": "R11_combined_leakage_fast_mod_quiet_fidelity",
+      "family": "regime_R11_combined_leakage_fast_mod",
+      "passed": false,
+      "detail": "mean=0.028892 <= 0.0143 (headroom=-102.0%, n=16)"
+    },
+    {
+      "id": "R11_combined_leakage_fast_mod_spectral_offset",
+      "family": "regime_R11_combined_leakage_fast_mod",
+      "passed": false,
+      "detail": "mean=0.126692 <= 0.1000 (headroom=-26.7%, n=16)"
+    },
+    {
+      "id": "R11_combined_leakage_fast_mod_modulation_error",
+      "family": "regime_R11_combined_leakage_fast_mod",
+      "passed": false,
+      "detail": "mean=0.068265 <= 0.0625 (headroom=-9.2%, n=16)"
+    },
+    {
+      "id": "R12_full_clinical_stress_wheeze_preservation",
+      "family": "regime_R12_full_clinical_stress",
+      "passed": false,
+      "detail": "mean=0.142302 <= 0.0520 (headroom=-173.7%, n=10)"
+    },
+    {
+      "id": "R12_full_clinical_stress_crackle_preservation",
+      "family": "regime_R12_full_clinical_stress",
+      "passed": false,
+      "detail": "mean=0.131986 <= 0.0580 (headroom=-127.6%, n=10)"
+    },
+    {
+      "id": "R12_full_clinical_stress_interference_rejection",
+      "family": "regime_R12_full_clinical_stress",
+      "passed": false,
+      "detail": "mean=0.284513 <= 0.0975 (headroom=-191.8%, n=16)"
+    },
+    {
+      "id": "R12_full_clinical_stress_quiet_fidelity",
+      "family": "regime_R12_full_clinical_stress",
+      "passed": false,
+      "detail": "mean=0.030589 <= 0.0143 (headroom=-113.9%, n=16)"
+    },
+    {
+      "id": "R12_full_clinical_stress_spectral_offset",
+      "family": "regime_R12_full_clinical_stress",
+      "passed": false,
+      "detail": "mean=0.146825 <= 0.1000 (headroom=-46.8%, n=16)"
+    },
+    {
+      "id": "R12_full_clinical_stress_modulation_error",
+      "family": "regime_R12_full_clinical_stress",
+      "passed": false,
+      "detail": "mean=0.065177 <= 0.0625 (headroom=-4.3%, n=16)"
+    }
+  ],
+  "elapsed_sec": 117.256,
+  "peak_rss_mib": 590.7,
+  "pooled_metrics": {
+    "wheeze_preservation": {
+      "mean": 0.11010378458727951,
+      "ceiling": 0.0262,
+      "n_eligible": 110,
+      "headroom_pct": -320.24345262320423,
+      "passed": false
+    },
+    "crackle_preservation": {
+      "mean": 0.1059203122231346,
+      "ceiling": 0.0286,
+      "n_eligible": 110,
+      "headroom_pct": -270.35074203893214,
+      "passed": false
+    },
+    "interference_rejection": {
+      "mean": 0.26677854981159876,
+      "ceiling": 0.0618,
+      "n_eligible": 192,
+      "headroom_pct": -331.68050131326663,
+      "passed": false
+    },
+    "quiet_fidelity": {
+      "mean": 0.024014847728310067,
+      "ceiling": 0.0111,
+      "n_eligible": 192,
+      "headroom_pct": -116.34997953432493,
+      "passed": false
+    },
+    "spectral_offset": {
+      "mean": 0.10774567182618489,
+      "ceiling": 0.0599,
+      "n_eligible": 192,
+      "headroom_pct": -79.87591289847225,
+      "passed": false
+    },
+    "modulation_error": {
+      "mean": 0.057312420610535264,
+      "ceiling": 0.041,
+      "n_eligible": 192,
+      "headroom_pct": -39.786391733012834,
+      "passed": false
+    }
+  },
+  "regime_metrics": {
+    "R01_nominal_balanced": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.07732005585040898,
+          "ceiling": 0.052,
+          "n_eligible": 9,
+          "headroom_pct": -48.69241509694035,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.05881222436677212,
+          "ceiling": 0.058,
+          "n_eligible": 9,
+          "headroom_pct": -1.4003868392622756,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.2653080536180171,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -172.1108242236073,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.020877496574324528,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -45.99647954073096,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.09144755890275202,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": 8.552441097247982,
+          "passed": true
+        },
+        "modulation_error": {
+          "mean": 0.04254186619138092,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": 31.933014093790526,
+          "passed": true
+        }
+      }
+    },
+    "R02_high_lung_leakage": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.10122919787923085,
+          "ceiling": 0.052,
+          "n_eligible": 9,
+          "headroom_pct": -94.67153438313626,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.13162926637240224,
+          "ceiling": 0.058,
+          "n_eligible": 9,
+          "headroom_pct": -126.94701098690042,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.2608887651405529,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -167.57822065697735,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.02365095850142648,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -65.39131819179357,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.07454700806843732,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": 25.45299193156268,
+          "passed": true
+        },
+        "modulation_error": {
+          "mean": 0.04761761846727384,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": 23.811810452361858,
+          "passed": true
+        }
+      }
+    },
+    "R03_fast_channel_modulation": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.13080017653855117,
+          "ceiling": 0.052,
+          "n_eligible": 9,
+          "headroom_pct": -151.53880103567533,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.0764760323243855,
+          "ceiling": 0.058,
+          "n_eligible": 9,
+          "headroom_pct": -31.85522814549224,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.29293365606712174,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -200.4447754534582,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.02186058939099451,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -52.87125448247909,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.09576499219151516,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": 4.2350078084848475,
+          "passed": true
+        },
+        "modulation_error": {
+          "mean": 0.06242746856929529,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": 0.1160502891275339,
+          "passed": true
+        }
+      }
+    },
+    "R04_dense_long_multipath": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.10765462011340646,
+          "ceiling": 0.052,
+          "n_eligible": 9,
+          "headroom_pct": -107.02811560270473,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.12707315990138263,
+          "ceiling": 0.058,
+          "n_eligible": 9,
+          "headroom_pct": -119.09165500238383,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.26229991089564364,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -169.02554963655757,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.020619291159161845,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -44.190847266866044,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.10545248798282003,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": -5.452487982820026,
+          "passed": false
+        },
+        "modulation_error": {
+          "mean": 0.052917511264077496,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": 15.331981977476005,
+          "passed": true
+        }
+      }
+    },
+    "R05_severe_voiced_interference": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.123005228895475,
+          "ceiling": 0.052,
+          "n_eligible": 9,
+          "headroom_pct": -136.5485171066827,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.0949785966913071,
+          "ceiling": 0.058,
+          "n_eligible": 9,
+          "headroom_pct": -63.756201191908765,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.25348826597466273,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -159.98796510221817,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.023039946558205137,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -61.118507400035924,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.09999354444167309,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": 0.006455558326914912,
+          "passed": true
+        },
+        "modulation_error": {
+          "mean": 0.05485502779264746,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": 12.231955531764061,
+          "passed": true
+        }
+      }
+    },
+    "R06_broadband_friction_bursts": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.13635840403309574,
+          "ceiling": 0.052,
+          "n_eligible": 9,
+          "headroom_pct": -162.22770006364567,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.09223876983211907,
+          "ceiling": 0.058,
+          "n_eligible": 9,
+          "headroom_pct": -59.03236177951562,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.2638989383061195,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -170.66557774986612,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.02267729650228578,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -58.58249302297747,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.10121752899055736,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": -1.2175289905573539,
+          "passed": false
+        },
+        "modulation_error": {
+          "mean": 0.061988387223122554,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": 0.8185804430039134,
+          "passed": true
+        }
+      }
+    },
+    "R07_sustained_harmonic_wheezes": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.12376098208333784,
+          "ceiling": 0.052,
+          "n_eligible": 11,
+          "headroom_pct": -138.00188862180354,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.15444499370293707,
+          "ceiling": 0.058,
+          "n_eligible": 7,
+          "headroom_pct": -166.28447190161563,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.26546550681007947,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -172.27231467700457,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.02645518217664668,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -85.0012739625642,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.14434374956003365,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": -44.34374956003364,
+          "passed": false
+        },
+        "modulation_error": {
+          "mean": 0.06498996393411714,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": -3.983942294587428,
+          "passed": false
+        }
+      }
+    },
+    "R08_dense_coarse_crackles": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.08855953993549183,
+          "ceiling": 0.052,
+          "n_eligible": 7,
+          "headroom_pct": -70.30680756825353,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.09601726098276142,
+          "ceiling": 0.058,
+          "n_eligible": 11,
+          "headroom_pct": -65.54700169441622,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.2662112554760818,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -173.03718510367366,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.024910314730425372,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -74.19800510786973,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.08548064494569566,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": 14.51935505430435,
+          "passed": true
+        },
+        "modulation_error": {
+          "mean": 0.04929982074230131,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": 21.1202868123179,
+          "passed": true
+        }
+      }
+    },
+    "R09_low_gain_high_hf_noise": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.10605119665373203,
+          "ceiling": 0.052,
+          "n_eligible": 9,
+          "headroom_pct": -103.94460894948467,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.10306152097706939,
+          "ceiling": 0.058,
+          "n_eligible": 9,
+          "headroom_pct": -77.69227754667135,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.25408528776101924,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -160.6002951395069,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.023265329752699328,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -62.69461365524005,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.11464620225697135,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": -14.646202256971344,
+          "passed": false
+        },
+        "modulation_error": {
+          "mean": 0.06251140687985332,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": -0.018251007765313076,
+          "passed": false
+        }
+      }
+    },
+    "R10_high_gain_strong_cardiac": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.06981369612126948,
+          "ceiling": 0.052,
+          "n_eligible": 9,
+          "headroom_pct": -34.25710792551823,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.08693813536347397,
+          "ceiling": 0.058,
+          "n_eligible": 9,
+          "headroom_pct": -49.89333683357581,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.24304309253833717,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -149.27496670598683,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.021341090148808108,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -49.23839264900775,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.1065375729186507,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": -6.537572918650689,
+          "passed": false
+        },
+        "modulation_error": {
+          "mean": 0.055158256712176584,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": 11.746789260517465,
+          "passed": true
+        }
+      }
+    },
+    "R11_combined_leakage_fast_mod": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.1037016955389799,
+          "ceiling": 0.052,
+          "n_eligible": 10,
+          "headroom_pct": -99.42633757496135,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.12532041959143236,
+          "ceiling": 0.058,
+          "n_eligible": 10,
+          "headroom_pct": -116.06968895074546,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.28920658016476564,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -196.62213350232372,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.028891824597625633,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -102.04073145192748,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.1266920227033451,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": -26.692022703345085,
+          "passed": false
+        },
+        "modulation_error": {
+          "mean": 0.06826508771939616,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": -9.22414035103385,
+          "passed": false
+        }
+      }
+    },
+    "R12_full_clinical_stress": {
+      "clip_failures": 0,
+      "norm_failures": 0,
+      "metrics": {
+        "wheeze_preservation": {
+          "mean": 0.14230185819792604,
+          "ceiling": 0.052,
+          "n_eligible": 10,
+          "headroom_pct": -173.65741961139625,
+          "passed": false
+        },
+        "crackle_preservation": {
+          "mean": 0.1319855969439339,
+          "ceiling": 0.058,
+          "n_eligible": 10,
+          "headroom_pct": -127.56137404126537,
+          "passed": false
+        },
+        "interference_rejection": {
+          "mean": 0.28451328498678424,
+          "ceiling": 0.0975,
+          "n_eligible": 16,
+          "headroom_pct": -191.8084974223428,
+          "passed": false
+        },
+        "quiet_fidelity": {
+          "mean": 0.030588852647117366,
+          "ceiling": 0.0143,
+          "n_eligible": 16,
+          "headroom_pct": -113.90806046935221,
+          "passed": false
+        },
+        "spectral_offset": {
+          "mean": 0.14682474895176711,
+          "ceiling": 0.1,
+          "n_eligible": 16,
+          "headroom_pct": -46.824748951767106,
+          "passed": false
+        },
+        "modulation_error": {
+          "mean": 0.06517663183078119,
+          "ceiling": 0.0625,
+          "n_eligible": 16,
+          "headroom_pct": -4.282610929249908,
+          "passed": false
+        }
+      }
+    }
+  }
+}

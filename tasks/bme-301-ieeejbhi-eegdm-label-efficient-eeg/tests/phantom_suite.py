@@ -63,14 +63,14 @@ REGIMES: tuple[RegimeSpec, ...] = (
     ),
     RegimeSpec(
         name="R02_colored_bg_rhythms",
-        description="Elevated spatially correlated 1/f colored background and strong waxing posterior alpha/mu rhythms",
-        bg_rms=(7.5, 9.2),
+        description="Elevated spatially correlated 1/f colored background and strong waxing posterior alpha rhythms",
+        bg_rms=(7.2, 8.8),
         bg_alpha=(0.95, 1.35),
-        rhythm_rate=2.0,
-        rhythm_amp=(16.0, 26.0),
-        ocular_rate=0.7,
+        rhythm_rate=1.6,
+        rhythm_amp=(14.0, 22.0),
+        ocular_rate=0.6,
         pulse_prob=0.80,
-        emg_rate=0.9,
+        emg_rate=0.8,
         jump_rate=0.5,
         lead_drift_std=0.05,
         contact_loss_prob=0.0,
@@ -78,10 +78,10 @@ REGIMES: tuple[RegimeSpec, ...] = (
     RegimeSpec(
         name="R03_ocular_contamination",
         description="Frequent high-amplitude frontal ocular blinks and lateral saccades (both polarities) overlapping targets",
-        bg_rms=(6.8, 8.8),
+        bg_rms=(6.6, 8.4),
         rhythm_rate=1.0,
         ocular_rate=2.6,
-        ocular_amp=(75.0, 165.0),
+        ocular_amp=(75.0, 160.0),
         pulse_prob=0.85,
         emg_rate=0.6,
         jump_rate=0.6,
@@ -90,32 +90,32 @@ REGIMES: tuple[RegimeSpec, ...] = (
     RegimeSpec(
         name="R04_recurring_pulse",
         description="Prominent quasi-periodic cardiac/BCG pulse pickup with consistent subject-specific scalp topography",
-        bg_rms=(6.8, 8.8),
-        ocular_rate=0.7,
+        bg_rms=(6.6, 8.4),
+        ocular_rate=0.6,
         pulse_prob=1.0,
-        pulse_amp=(40.0, 74.0),
-        emg_rate=0.7,
+        pulse_amp=(36.0, 66.0),
+        emg_rate=0.6,
         jump_rate=0.5,
         contact_loss_prob=0.0,
     ),
     RegimeSpec(
         name="R05_muscle_bursts",
         description="Dense broadband high-frequency EMG muscle bursts coinciding with focal spikes and inactive periods",
-        bg_rms=(7.0, 9.2),
-        ocular_rate=0.7,
+        bg_rms=(6.8, 8.6),
+        ocular_rate=0.6,
         pulse_prob=0.85,
         emg_rate=3.2,
-        emg_rms=(16.0, 38.0),
+        emg_rms=(16.0, 36.0),
         jump_rate=0.6,
         contact_loss_prob=0.0,
     ),
     RegimeSpec(
         name="R06_electrode_jumps",
         description="Frequent single-lead electrode pop/step discontinuities with exponential recovery on active leads",
-        bg_rms=(6.8, 8.8),
-        ocular_rate=0.7,
+        bg_rms=(6.6, 8.4),
+        ocular_rate=0.6,
         pulse_prob=0.85,
-        emg_rate=0.7,
+        emg_rate=0.6,
         jump_rate=2.8,
         jump_amp=(75.0, 175.0),
         contact_loss_prob=0.25,
@@ -123,88 +123,88 @@ REGIMES: tuple[RegimeSpec, ...] = (
     RegimeSpec(
         name="R07_lead_drift",
         description="Significant per-lead sensitivity drift and calibration-to-recording spatial map perturbation",
-        bg_rms=(7.0, 9.2),
-        ocular_rate=1.0,
+        bg_rms=(6.8, 8.6),
+        ocular_rate=0.9,
         pulse_prob=0.85,
-        emg_rate=1.0,
-        jump_rate=0.8,
-        lead_drift_std=0.14,
-        map_perturb_std=0.045,
+        emg_rate=0.9,
+        jump_rate=0.7,
+        lead_drift_std=0.10,
+        map_perturb_std=0.025,
         contact_loss_prob=0.0,
     ),
     RegimeSpec(
         name="R08_contact_loss",
         description="Partial-epoch and partial-batch electrode contact loss cleanly suppressing 2-3 lead segments",
-        bg_rms=(6.8, 8.6),
-        ocular_rate=0.7,
+        bg_rms=(6.6, 8.4),
+        ocular_rate=0.6,
         pulse_prob=0.85,
-        emg_rate=0.7,
-        jump_rate=0.8,
-        lead_drift_std=0.07,
+        emg_rate=0.6,
+        jump_rate=0.7,
+        lead_drift_std=0.06,
         contact_loss_prob=1.0,
         contact_loss_atten=(0.0, 0.02),
     ),
     RegimeSpec(
         name="R09_bilateral_overlap",
         description="High rate of near-synchronous bilateral discharges with stronger inter-hemispheric volume conduction",
-        bg_rms=(6.8, 9.0),
-        ocular_rate=0.7,
+        bg_rms=(6.6, 8.4),
+        ocular_rate=0.6,
         pulse_prob=0.85,
-        emg_rate=0.9,
+        emg_rate=0.8,
         jump_rate=0.6,
         bilateral_sync_prob=0.72,
-        contra_bleed=(0.24, 0.42),
+        contra_bleed=(0.24, 0.40),
         contact_loss_prob=0.0,
     ),
     RegimeSpec(
         name="R10_morphology_shift",
         description="Wide within-subject variability in spike duration, asymmetry, rebound strength and rebound delay",
-        bg_rms=(6.8, 8.8),
-        ocular_rate=0.8,
+        bg_rms=(6.6, 8.4),
+        ocular_rate=0.7,
         pulse_prob=0.85,
-        emg_rate=0.9,
-        jump_rate=0.8,
-        morph_jitter=0.38,
-        width_scale=1.16,
-        contact_loss_prob=0.30,
+        emg_rate=0.8,
+        jump_rate=0.7,
+        morph_jitter=0.35,
+        width_scale=1.14,
+        contact_loss_prob=0.25,
     ),
     RegimeSpec(
         name="R11_low_snr_faint",
         description="Reduced discharge gain with higher share of faint/weak epochs (<=52 uV) and inactive epochs",
-        bg_rms=(7.4, 9.2),
-        rhythm_rate=1.2,
-        rhythm_amp=(10.0, 18.0),
-        ocular_rate=0.8,
+        bg_rms=(7.2, 8.8),
+        rhythm_rate=1.1,
+        rhythm_amp=(9.0, 16.0),
+        ocular_rate=0.7,
         pulse_prob=0.85,
-        pulse_amp=(28.0, 52.0),
-        emg_rate=0.8,
-        jump_rate=0.7,
-        n_weak=5,
-        n_inactive=3,
-        amp_gain=0.80,
+        pulse_amp=(26.0, 48.0),
+        emg_rate=0.7,
+        jump_rate=0.6,
+        n_weak=4,
+        n_inactive=2,
+        amp_gain=0.82,
         contact_loss_prob=0.0,
     ),
     RegimeSpec(
         name="R12_compound_adversarial",
         description="Compound multi-artifact clinical stress with drift, partial contact loss and companding excursions",
-        bg_rms=(7.4, 9.2),
-        rhythm_rate=1.6,
-        rhythm_amp=(12.0, 21.0),
-        ocular_rate=1.5,
-        ocular_amp=(70.0, 155.0),
+        bg_rms=(7.0, 8.8),
+        rhythm_rate=1.3,
+        rhythm_amp=(11.0, 18.0),
+        ocular_rate=1.3,
+        ocular_amp=(65.0, 145.0),
         pulse_prob=1.0,
-        pulse_amp=(32.0, 62.0),
-        emg_rate=1.6,
-        emg_rms=(14.0, 32.0),
-        jump_rate=1.5,
-        jump_amp=(70.0, 165.0),
-        lead_drift_std=0.10,
-        map_perturb_std=0.035,
-        contact_loss_prob=0.65,
+        pulse_amp=(30.0, 56.0),
+        emg_rate=1.5,
+        emg_rms=(14.0, 30.0),
+        jump_rate=1.4,
+        jump_amp=(65.0, 155.0),
+        lead_drift_std=0.08,
+        map_perturb_std=0.025,
+        contact_loss_prob=0.55,
         contact_loss_atten=(0.0, 0.03),
         bilateral_sync_prob=0.45,
-        contra_bleed=(0.15, 0.30),
-        morph_jitter=0.26,
+        contra_bleed=(0.14, 0.28),
+        morph_jitter=0.24,
         amp_gain=0.92,
     ),
 )
@@ -357,23 +357,30 @@ def _colored_background(
 
 
 def _make_pulse_topography(rng: np.random.Generator, maps: np.ndarray) -> np.ndarray:
-    """Subject-specific recurring pulse/ECG scalp map distinct from focal source maps."""
-    for _ in range(40):
+    """Subject-specific recurring pulse/ECG scalp map distinct from focal source maps and ocular field."""
+    eye = np.array([1.0, 0.42, 0.17, 0.06, 1.0, 0.42, 0.17, 0.06], dtype=np.float64)
+    q, _ = np.linalg.qr(np.column_stack([maps, eye]))
+    for _ in range(60):
         mode = int(rng.integers(0, 3))
         if mode == 0:
             side = int(rng.integers(0, 2))
             u = np.roll(np.array([-0.15, 0.30, 0.85, 1.0, 0.08, -0.15, -0.42, -0.65]), 4 * side)
             u += rng.normal(0, 0.10, 8)
         elif mode == 1:
-            u = np.array([0.8, 0.9, 0.7, 0.5, -0.7, -0.9, -0.8, -0.5]) + rng.normal(0, 0.12, 8)
-        else:
             u = np.array([0.85, 0.25, -0.40, -0.90, 0.85, 0.25, -0.45, -0.95]) + rng.normal(0, 0.12, 8)
-        q, _ = np.linalg.qr(maps)
+        else:
+            side = int(rng.integers(0, 2))
+            u = np.roll(np.array([-0.30, 0.15, 0.90, 0.75, 0.25, -0.20, -0.65, -0.80]), 4 * side)
+            u += rng.normal(0, 0.10, 8)
         proj = q @ (q.T @ u)
         resid_ratio = np.linalg.norm(u - proj) / (np.linalg.norm(u) + 1e-12)
-        if resid_ratio >= 0.45:
+        if resid_ratio >= 0.62:
             return u / np.max(np.abs(u))
-    return np.array([0.8, 0.9, 0.7, 0.5, -0.7, -0.9, -0.8, -0.5], dtype=np.float64)
+    # Fallback strictly orthogonalized + slight in-span mix
+    v = rng.normal(size=8)
+    v = v - q @ (q.T @ v)
+    v = v / (np.linalg.norm(v) + 1e-12)
+    return v / np.max(np.abs(v))
 
 
 def _make_subject_mixing(
@@ -496,17 +503,19 @@ def generate_subject(
         bg_alpha = float(rng.uniform(*spec.bg_alpha))
         sensor += _colored_background(rng, chol, bg_rms, bg_alpha)
 
-        # 3. Waxing physiological alpha / mu rhythms (8 - 12.5 Hz, slow waxing-and-waning modulation)
-        n_rhy = int(rng.poisson(spec.rhythm_rate))
-        for _ in range(min(n_rhy, 2)):
+        # 3. Waxing physiological alpha / mu rhythms (8.2 - 12.2 Hz, slow hemisphere-specific waxing)
+        for h in range(2):
+            if rng.random() > min(1.0, spec.rhythm_rate * 0.65):
+                continue
             f_r = rng.uniform(8.2, 12.2)
-            u_r = np.array([0.12, 0.35, 0.75, 1.0, 0.12, 0.35, 0.75, 1.0]) + rng.normal(0, 0.16, 8)
+            u_r = rng.normal(0.0, 0.22, 8)
+            u_r[h * 4 + 2 : h * 4 + 4] += np.array([0.55, 1.0])
             u_r /= np.max(np.abs(u_r))
-            f_mod = rng.uniform(0.22, 0.62)
+            f_mod = rng.uniform(0.16, 0.42)
             phi_mod = rng.uniform(0.0, 2.0 * np.pi)
             phase = rng.uniform(0.0, 2.0 * np.pi)
             amp_r = rng.uniform(*spec.rhythm_amp)
-            env = 0.75 + 0.45 * np.cos(2.0 * np.pi * f_mod * t + phi_mod)
+            env = 0.78 + 0.38 * np.cos(2.0 * np.pi * f_mod * t + phi_mod)
             sensor += np.outer(u_r, amp_r * env * np.sin(2.0 * np.pi * f_r * t + phase))
 
         # 4. Ocular transients (frontal blinks & lateral saccades)

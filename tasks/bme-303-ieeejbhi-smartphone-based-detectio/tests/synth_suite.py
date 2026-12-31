@@ -12,7 +12,7 @@ FS_ACOUSTIC = 4000
 FS_PHONE = 48000
 N_ACOUSTIC = 12000  # 3.0 seconds
 N_PHONE = 144000    # 3.0 seconds
-MASTER_SEED = 20260303
+MASTER_SEED = 20260917
 
 
 @dataclass(frozen=True)

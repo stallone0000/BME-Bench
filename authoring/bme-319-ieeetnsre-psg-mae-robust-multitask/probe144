@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+a=$(dirname "$(realpath "$0")")
+"$a/run" bash -ec "/solution/solve.sh; sed -e 's/^N = .*/N = 144/' -e 's/^SEED = .*/SEED = $1/' /tests/grade.py >/tmp/p.py; python3 -I /tmp/p.py && echo 1.0 || echo 0.0" > "$a/cal-$1.log"
+tail -3 "$a/cal-$1.log"

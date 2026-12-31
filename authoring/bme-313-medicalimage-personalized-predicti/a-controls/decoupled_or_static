@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd /workspace
+sed -i '/# Extension point/,$d' glioma.py
+echo '    # Extension point' >> glioma.py
+cat /controls/evolution >>glioma.py
+sed -i '/# Extension point/,$d' losses.py
+echo '    # Extension point' >> losses.py
+sed '/        problem = Fit/,$d' /controls/inverse >>losses.py
+echo '        return np.clip(x,lower,upper)[:7]' >>losses.py

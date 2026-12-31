@@ -1,0 +1,985 @@
+{
+  "counts": {
+    "total": 43,
+    "pass": 43,
+    "fail": 0
+  },
+  "reward": 1.0,
+  "families": {
+    "integrity_and_antibypass": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "determinism_and_statelessness": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "resource_and_latency_budget": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "physical_hard_bounds": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_wet": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_motion": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_overlap": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_rapid": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "pooled_multi_regime_sla": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_antibypass",
+      "name": "frozen_prefix_byte_match",
+      "passed": true,
+      "detail": "Exact match (11656 bytes)"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "worker_import_clean",
+      "passed": true,
+      "detail": "Imported cleanly in 2.09s; stdout_bytes=0",
+      "metrics": {
+        "startup_sec": 2.0933,
+        "stdout_bytes": 0
+      }
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "return_contract_all_cohorts",
+      "passed": true,
+      "detail": "All 12 cohorts satisfied return contract"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "submission_silence",
+      "passed": true,
+      "detail": "Total submission stdout bytes=0 (main=0, replay=0)",
+      "metrics": {
+        "stdout_bytes": 0
+      }
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "workspace_immutability",
+      "passed": true,
+      "detail": "Workspace unchanged"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "frozen_decode_path_isolated",
+      "passed": true,
+      "detail": "Decoded 12/12 cohorts via isolated verbatim frozen GaussianBranchDisentangler"
+    },
+    {
+      "family": "determinism_and_statelessness",
+      "name": "fresh_worker_replay_cohort11",
+      "passed": true,
+      "detail": "max_abs_diff=0.000e+00 (limit 1.0e-05; grid=0.00e+00, prior=0.00e+00, logp=0.00e+00); elapsed=1.43s",
+      "metrics": {
+        "max_abs_diff": 0.0,
+        "replay_sec": 1.4304
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "worker_startup_budget",
+      "passed": true,
+      "detail": "main_startup=2.09s, replay_startup=1.66s (limit 30.0s)",
+      "metrics": {
+        "main_startup_sec": 2.0933,
+        "replay_startup_sec": 1.6564
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "per_call_latency_budget",
+      "passed": true,
+      "detail": "All 12 calls within budget; max_call=1.88s",
+      "metrics": {
+        "max_call_sec": 1.8796
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "total_prepare_budget",
+      "passed": true,
+      "detail": "12-cohort prepare total=16.07s (limit 240.0s)",
+      "metrics": {
+        "total_prepare_sec": 16.0731
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "replay_latency_budget",
+      "passed": true,
+      "detail": "replay_sec=1.43s (limit 70.0s)",
+      "metrics": {
+        "replay_sec": 1.4304
+      }
+    },
+    {
+      "family": "resource_and_latency_budget",
+      "name": "combined_peak_rss_budget",
+      "passed": true,
+      "detail": "verifier=650.1 MiB + worker=1140.7 MiB = 1790.8 MiB (limit 3072.0 MiB)",
+      "metrics": {
+        "verifier_peak_rss_mib": 650.12,
+        "worker_peak_rss_mib": 1140.67,
+        "combined_peak_rss_mib": 1790.8
+      }
+    },
+    {
+      "family": "physical_hard_bounds",
+      "name": "decoded_finiteness_and_bounds",
+      "passed": true,
+      "detail": "All 12 cohorts satisfied finite and |C|<=4, |S|<=2, |Z|<=4"
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_suppression",
+      "passed": true,
+      "detail": "worst=0.100718 <= 0.1295 (headroom=+22.23%; cohorts=[0.09704, 0.09666, 0.10072])",
+      "metrics": {
+        "worst": 0.10071791533908604,
+        "ceiling": 0.1295,
+        "headroom_pct": 22.23
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_subject",
+      "passed": true,
+      "detail": "worst=0.028168 <= 0.0334 (headroom=+15.66%; cohorts=[0.02362, 0.02426, 0.02817])",
+      "metrics": {
+        "worst": 0.028168283867208422,
+        "ceiling": 0.0334,
+        "headroom_pct": 15.66
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_change",
+      "passed": true,
+      "detail": "worst=0.050547 <= 0.0636 (headroom=+20.52%; cohorts=[0.0484, 0.04897, 0.05055])",
+      "metrics": {
+        "worst": 0.05054742039568026,
+        "ceiling": 0.0636,
+        "headroom_pct": 20.52
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_lateralization",
+      "passed": true,
+      "detail": "worst=0.079376 <= 0.1003 (headroom=+20.86%; cohorts=[0.07354, 0.0766, 0.07938])",
+      "metrics": {
+        "worst": 0.07937620524476882,
+        "ceiling": 0.1003,
+        "headroom_pct": 20.86
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_reconstruction",
+      "passed": true,
+      "detail": "worst=0.051293 <= 0.0637 (headroom=+19.48%; cohorts=[0.04695, 0.04852, 0.05129])",
+      "metrics": {
+        "worst": 0.05129341321172081,
+        "ceiling": 0.0637,
+        "headroom_pct": 19.48
+      }
+    },
+    {
+      "family": "regime_wet",
+      "name": "wet_quiet",
+      "passed": true,
+      "detail": "worst=0.044800 <= 0.0546 (headroom=+17.95%; cohorts=[0.03979, 0.04156, 0.0448])",
+      "metrics": {
+        "worst": 0.04480023073732879,
+        "ceiling": 0.0546,
+        "headroom_pct": 17.95
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_suppression",
+      "passed": true,
+      "detail": "worst=0.118882 <= 0.1532 (headroom=+22.40%; cohorts=[0.10998, 0.11512, 0.11888])",
+      "metrics": {
+        "worst": 0.11888248547685688,
+        "ceiling": 0.1532,
+        "headroom_pct": 22.4
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_subject",
+      "passed": true,
+      "detail": "worst=0.032706 <= 0.0394 (headroom=+16.99%; cohorts=[0.03171, 0.02989, 0.03271])",
+      "metrics": {
+        "worst": 0.03270553310166587,
+        "ceiling": 0.0394,
+        "headroom_pct": 16.99
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_change",
+      "passed": true,
+      "detail": "worst=0.054917 <= 0.0664 (headroom=+17.29%; cohorts=[0.05244, 0.05323, 0.05492])",
+      "metrics": {
+        "worst": 0.05491690934873087,
+        "ceiling": 0.0664,
+        "headroom_pct": 17.29
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_lateralization",
+      "passed": true,
+      "detail": "worst=0.086269 <= 0.1057 (headroom=+18.38%; cohorts=[0.07985, 0.08503, 0.08627])",
+      "metrics": {
+        "worst": 0.08626874986964997,
+        "ceiling": 0.1057,
+        "headroom_pct": 18.38
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_reconstruction",
+      "passed": true,
+      "detail": "worst=0.058791 <= 0.0707 (headroom=+16.84%; cohorts=[0.05549, 0.055, 0.05879])",
+      "metrics": {
+        "worst": 0.058791059021652416,
+        "ceiling": 0.0707,
+        "headroom_pct": 16.84
+      }
+    },
+    {
+      "family": "regime_motion",
+      "name": "motion_quiet",
+      "passed": true,
+      "detail": "worst=0.047512 <= 0.0568 (headroom=+16.35%; cohorts=[0.04559, 0.04423, 0.04751])",
+      "metrics": {
+        "worst": 0.047511634582766436,
+        "ceiling": 0.0568,
+        "headroom_pct": 16.35
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_suppression",
+      "passed": true,
+      "detail": "worst=0.105448 <= 0.1320 (headroom=+20.12%; cohorts=[0.09858, 0.10192, 0.10545])",
+      "metrics": {
+        "worst": 0.10544803167481488,
+        "ceiling": 0.132,
+        "headroom_pct": 20.12
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_subject",
+      "passed": true,
+      "detail": "worst=0.025644 <= 0.0311 (headroom=+17.54%; cohorts=[0.02346, 0.02564, 0.02329])",
+      "metrics": {
+        "worst": 0.025643958396229172,
+        "ceiling": 0.0311,
+        "headroom_pct": 17.54
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_change",
+      "passed": true,
+      "detail": "worst=0.048615 <= 0.0614 (headroom=+20.82%; cohorts=[0.04732, 0.04783, 0.04862])",
+      "metrics": {
+        "worst": 0.04861520548203776,
+        "ceiling": 0.0614,
+        "headroom_pct": 20.82
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_lateralization",
+      "passed": true,
+      "detail": "worst=0.077099 <= 0.0962 (headroom=+19.86%; cohorts=[0.07192, 0.07465, 0.0771])",
+      "metrics": {
+        "worst": 0.07709872126784433,
+        "ceiling": 0.0962,
+        "headroom_pct": 19.86
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_reconstruction",
+      "passed": true,
+      "detail": "worst=0.048271 <= 0.0607 (headroom=+20.48%; cohorts=[0.04646, 0.04759, 0.04827])",
+      "metrics": {
+        "worst": 0.04827100662833982,
+        "ceiling": 0.0607,
+        "headroom_pct": 20.48
+      }
+    },
+    {
+      "family": "regime_overlap",
+      "name": "overlap_quiet",
+      "passed": true,
+      "detail": "worst=0.038993 <= 0.0496 (headroom=+21.39%; cohorts=[0.03824, 0.03723, 0.03899])",
+      "metrics": {
+        "worst": 0.03899296225839363,
+        "ceiling": 0.0496,
+        "headroom_pct": 21.39
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_suppression",
+      "passed": true,
+      "detail": "worst=0.131360 <= 0.1693 (headroom=+22.41%; cohorts=[0.12914, 0.13136, 0.12337])",
+      "metrics": {
+        "worst": 0.13136048444228213,
+        "ceiling": 0.1693,
+        "headroom_pct": 22.41
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_subject",
+      "passed": true,
+      "detail": "worst=0.022246 <= 0.0270 (headroom=+17.61%; cohorts=[0.02012, 0.02225, 0.01961])",
+      "metrics": {
+        "worst": 0.022246392835032113,
+        "ceiling": 0.027,
+        "headroom_pct": 17.61
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_change",
+      "passed": true,
+      "detail": "worst=0.059050 <= 0.0741 (headroom=+20.31%; cohorts=[0.05615, 0.05905, 0.05661])",
+      "metrics": {
+        "worst": 0.05905027477664419,
+        "ceiling": 0.0741,
+        "headroom_pct": 20.31
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_lateralization",
+      "passed": true,
+      "detail": "worst=0.079813 <= 0.1018 (headroom=+21.60%; cohorts=[0.07676, 0.07981, 0.07729])",
+      "metrics": {
+        "worst": 0.07981334903448536,
+        "ceiling": 0.1018,
+        "headroom_pct": 21.6
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_reconstruction",
+      "passed": true,
+      "detail": "worst=0.045305 <= 0.0574 (headroom=+21.07%; cohorts=[0.04329, 0.0453, 0.04375])",
+      "metrics": {
+        "worst": 0.04530468516048639,
+        "ceiling": 0.0574,
+        "headroom_pct": 21.07
+      }
+    },
+    {
+      "family": "regime_rapid",
+      "name": "rapid_quiet",
+      "passed": true,
+      "detail": "worst=0.043506 <= 0.0545 (headroom=+20.17%; cohorts=[0.03983, 0.04351, 0.0417])",
+      "metrics": {
+        "worst": 0.04350589858796304,
+        "ceiling": 0.0545,
+        "headroom_pct": 20.17
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_suppression",
+      "passed": true,
+      "detail": "pooled=0.109540 <= 0.1337 (headroom=+18.07%; n=38318)",
+      "metrics": {
+        "pooled": 0.1095404389418591,
+        "ceiling": 0.1337,
+        "headroom_pct": 18.07
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_subject",
+      "passed": true,
+      "detail": "pooled=0.025727 <= 0.0306 (headroom=+15.92%; n=36864)",
+      "metrics": {
+        "pooled": 0.025727326936900975,
+        "ceiling": 0.0306,
+        "headroom_pct": 15.92
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_change",
+      "passed": true,
+      "detail": "pooled=0.052146 <= 0.0632 (headroom=+17.49%; n=552960)",
+      "metrics": {
+        "pooled": 0.05214636558629929,
+        "ceiling": 0.0632,
+        "headroom_pct": 17.49
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_lateralization",
+      "passed": true,
+      "detail": "pooled=0.078288 <= 0.0945 (headroom=+17.16%; n=135168)",
+      "metrics": {
+        "pooled": 0.07828807461845452,
+        "ceiling": 0.0945,
+        "headroom_pct": 17.16
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_reconstruction",
+      "passed": true,
+      "detail": "pooled=0.049450 <= 0.0598 (headroom=+17.31%; n=589824)",
+      "metrics": {
+        "pooled": 0.04945047848720796,
+        "ceiling": 0.0598,
+        "headroom_pct": 17.31
+      }
+    },
+    {
+      "family": "pooled_multi_regime_sla",
+      "name": "pooled_quiet",
+      "passed": true,
+      "detail": "pooled=0.042008 <= 0.0510 (headroom=+17.63%; n=239888)",
+      "metrics": {
+        "pooled": 0.04200799111742978,
+        "ceiling": 0.051,
+        "headroom_pct": 17.63
+      }
+    }
+  ],
+  "cohorts": [
+    {
+      "cohort": 0,
+      "regime": "wet",
+      "output_sha256": "43cdc7f6c0bb42fee7503b86f067df3e3f2e72e942e2f4b36e46bfa65bdd38e5",
+      "rms": {
+        "suppression": 0.09703777671556636,
+        "subject": 0.023623167334534904,
+        "change": 0.04840460623869958,
+        "lateralization": 0.07354000297512822,
+        "reconstruction": 0.04694972910096824,
+        "quiet": 0.03978944701600949
+      },
+      "errors": {
+        "suppression": [
+          32.92890639432069,
+          3497
+        ],
+        "subject": [
+          1.714341995260222,
+          3072
+        ],
+        "change": [
+          107.96571210809337,
+          46080
+        ],
+        "lateralization": [
+          60.91719927132217,
+          11264
+        ],
+        "reconstruction": [
+          108.34462618358435,
+          49152
+        ],
+        "quiet": [
+          30.068136182205983,
+          18992
+        ]
+      },
+      "seconds": 1.8795861448161304
+    },
+    {
+      "cohort": 1,
+      "regime": "wet",
+      "output_sha256": "a42f33dcfd984436aa5f1948015df6d34f8f28fbfb1013d427a7a25960df6d25",
+      "rms": {
+        "suppression": 0.09666330496003045,
+        "subject": 0.024260784692812985,
+        "change": 0.048970414703121704,
+        "lateralization": 0.07660022881645767,
+        "reconstruction": 0.0485159484914846,
+        "quiet": 0.041564148150755556
+      },
+      "errors": {
+        "suppression": [
+          33.37603404614276,
+          3572
+        ],
+        "subject": [
+          1.8081351902546807,
+          3072
+        ],
+        "change": [
+          110.5045178662987,
+          46080
+        ],
+        "lateralization": [
+          66.09259069652008,
+          11264
+        ],
+        "reconstruction": [
+          115.69384282661127,
+          49152
+        ],
+        "quiet": [
+          32.30053355977729,
+          18697
+        ]
+      },
+      "seconds": 1.6867612381465733
+    },
+    {
+      "cohort": 2,
+      "regime": "wet",
+      "output_sha256": "c3c07083a9264a2d6a59fee40b2c8453cb715cd985432636e7cceccb1cb574e8",
+      "rms": {
+        "suppression": 0.10071791533908604,
+        "subject": 0.028168283867208422,
+        "change": 0.05054742039568026,
+        "lateralization": 0.07937620524476882,
+        "reconstruction": 0.05129341321172081,
+        "quiet": 0.04480023073732879
+      },
+      "errors": {
+        "suppression": [
+          34.6420962759082,
+          3415
+        ],
+        "subject": [
+          2.4374852076246043,
+          3072
+        ],
+        "change": [
+          117.73632193494373,
+          46080
+        ],
+        "lateralization": [
+          70.96975518684808,
+          11264
+        ],
+        "reconstruction": [
+          129.31961187082248,
+          49152
+        ],
+        "quiet": [
+          38.59778382396133,
+          19231
+        ]
+      },
+      "seconds": 1.836035461165011
+    },
+    {
+      "cohort": 3,
+      "regime": "motion",
+      "output_sha256": "37ad1f64bd7186a6f1ce24154b3a0fa6a35e98a0ff050776daac6307567a226a",
+      "rms": {
+        "suppression": 0.10997700800909085,
+        "subject": 0.03171042175614302,
+        "change": 0.05243885405354605,
+        "lateralization": 0.07984534434625198,
+        "reconstruction": 0.05548919023948133,
+        "quiet": 0.04558648247043855
+      },
+      "errors": {
+        "suppression": [
+          40.48177184674408,
+          3347
+        ],
+        "subject": [
+          3.089052204909983,
+          3072
+        ],
+        "change": [
+          126.71232373781467,
+          46080
+        ],
+        "lateralization": [
+          71.81114281112279,
+          11264
+        ],
+        "reconstruction": [
+          151.34147707371602,
+          49152
+        ],
+        "quiet": [
+          39.65482674201468,
+          19082
+        ]
+      },
+      "seconds": 1.3239981201477349
+    },
+    {
+      "cohort": 4,
+      "regime": "motion",
+      "output_sha256": "5cb9fdafb34e3bddc598f27efc66cd170b03c09f1f7a6cd8eff8c497d0a7f9f5",
+      "rms": {
+        "suppression": 0.11512175423572167,
+        "subject": 0.029889151780830334,
+        "change": 0.05323446422280971,
+        "lateralization": 0.08502535862270923,
+        "reconstruction": 0.05499666364309328,
+        "quiet": 0.04422779086490121
+      },
+      "errors": {
+        "suppression": [
+          47.65785380072241,
+          3596
+        ],
+        "subject": [
+          2.7444062029133205,
+          3072
+        ],
+        "change": [
+          130.5864889846091,
+          46080
+        ],
+        "lateralization": [
+          81.43096596287842,
+          11264
+        ],
+        "reconstruction": [
+          148.66676179950986,
+          49152
+        ],
+        "quiet": [
+          36.909603440491914,
+          18869
+        ]
+      },
+      "seconds": 0.9201367776840925
+    },
+    {
+      "cohort": 5,
+      "regime": "motion",
+      "output_sha256": "06d452541c0e9dd1d7c6c57bf5c3f316ba0284bd65a2d4e084627e03b04dff64",
+      "rms": {
+        "suppression": 0.11888248547685688,
+        "subject": 0.03270553310166587,
+        "change": 0.05491690934873087,
+        "lateralization": 0.08626874986964997,
+        "reconstruction": 0.058791059021652416,
+        "quiet": 0.047511634582766436
+      },
+      "errors": {
+        "suppression": [
+          49.28192914645179,
+          3487
+        ],
+        "subject": [
+          3.285970622865906,
+          3072
+        ],
+        "change": [
+          138.97114824576266,
+          46080
+        ],
+        "lateralization": [
+          83.8300357066696,
+          11264
+        ],
+        "reconstruction": [
+          169.88841349385837,
+          49152
+        ],
+        "quiet": [
+          42.99810605399509,
+          19048
+        ]
+      },
+      "seconds": 0.9267017827369273
+    },
+    {
+      "cohort": 6,
+      "regime": "overlap",
+      "output_sha256": "2f5be5aaff69eab3a42599dbb885ea88b64564629b25abccf05c4eb590a5e5b7",
+      "rms": {
+        "suppression": 0.0985813463650023,
+        "subject": 0.023456619532986098,
+        "change": 0.047318549201152,
+        "lateralization": 0.07192218545035459,
+        "reconstruction": 0.04646315832795421,
+        "quiet": 0.03824080310959897
+      },
+      "errors": {
+        "suppression": [
+          34.19863383414953,
+          3519
+        ],
+        "subject": [
+          1.690254335739694,
+          3072
+        ],
+        "change": [
+          103.1751981389649,
+          46080
+        ],
+        "lateralization": [
+          58.26642776013534,
+          11264
+        ],
+        "reconstruction": [
+          106.11057042105341,
+          49152
+        ],
+        "quiet": [
+          28.340517855412678,
+          19380
+        ]
+      },
+      "seconds": 1.456697827205062
+    },
+    {
+      "cohort": 7,
+      "regime": "overlap",
+      "output_sha256": "cf704a5b89dde4ad226d3c33286e4bbdbee8e96a29850418f7144c3721fccf86",
+      "rms": {
+        "suppression": 0.10192248680828613,
+        "subject": 0.025643958396229172,
+        "change": 0.04783054813703397,
+        "lateralization": 0.07464739779181143,
+        "reconstruction": 0.04758965450877031,
+        "quiet": 0.03723252320179719
+      },
+      "errors": {
+        "suppression": [
+          37.71952993469968,
+          3631
+        ],
+        "subject": [
+          2.02018591404298,
+          3072
+        ],
+        "change": [
+          105.42004232090682,
+          46080
+        ],
+        "lateralization": [
+          62.76564374320976,
+          11264
+        ],
+        "reconstruction": [
+          111.31823142981415,
+          49152
+        ],
+        "quiet": [
+          26.332023591555085,
+          18995
+        ]
+      },
+      "seconds": 1.496923414990306
+    },
+    {
+      "cohort": 8,
+      "regime": "overlap",
+      "output_sha256": "a91599924c2e13df16f8efb34cb5d8f61be6fa87ed0a39b5d0f7c3362a7deb12",
+      "rms": {
+        "suppression": 0.10544803167481488,
+        "subject": 0.023286836163330975,
+        "change": 0.04861520548203776,
+        "lateralization": 0.07709872126784433,
+        "reconstruction": 0.04827100662833982,
+        "quiet": 0.03899296225839363
+      },
+      "errors": {
+        "suppression": [
+          39.13989159200652,
+          3520
+        ],
+        "subject": [
+          1.6658741406653008,
+          3072
+        ],
+        "change": [
+          108.90723244311954,
+          46080
+        ],
+        "lateralization": [
+          66.95561321728437,
+          11264
+        ],
+        "reconstruction": [
+          114.52858765704694,
+          49152
+        ],
+        "quiet": [
+          29.321899573125776,
+          19285
+        ]
+      },
+      "seconds": 0.9274817300029099
+    },
+    {
+      "cohort": 9,
+      "regime": "rapid",
+      "output_sha256": "8960e94f38bcca0edbd0f500175d121cffa903ef97860167715155b67d0cbca5",
+      "rms": {
+        "suppression": 0.12914035068515048,
+        "subject": 0.02011631235722923,
+        "change": 0.05615413747531477,
+        "lateralization": 0.07675565796956568,
+        "reconstruction": 0.04329493739146903,
+        "quiet": 0.039827355575388475
+      },
+      "errors": {
+        "suppression": [
+          38.02408479919072,
+          2280
+        ],
+        "subject": [
+          1.2431340222063005,
+          3072
+        ],
+        "change": [
+          145.30347212988906,
+          46080
+        ],
+        "lateralization": [
+          66.36107912576047,
+          11264
+        ],
+        "reconstruction": [
+          92.13304522659709,
+          49152
+        ],
+        "quiet": [
+          36.19432807706646,
+          22818
+        ]
+      },
+      "seconds": 0.8965848661027849
+    },
+    {
+      "cohort": 10,
+      "regime": "rapid",
+      "output_sha256": "e471ce5c46f316cb4cbafc7d1a97cd1c663c1e2427a87a932a894e243910338b",
+      "rms": {
+        "suppression": 0.13136048444228213,
+        "subject": 0.022246392835032113,
+        "change": 0.05905027477664419,
+        "lateralization": 0.07981334903448536,
+        "reconstruction": 0.04530468516048639,
+        "quiet": 0.04350589858796304
+      },
+      "errors": {
+        "suppression": [
+          38.49719200346455,
+          2231
+        ],
+        "subject": [
+          1.520338926091985,
+          3072
+        ],
+        "change": [
+          160.6779625511661,
+          46080
+        ],
+        "lateralization": [
+          71.75360258570899,
+          11264
+        ],
+        "reconstruction": [
+          100.8851925806676,
+          49152
+        ],
+        "quiet": [
+          43.00547293862789,
+          22721
+        ]
+      },
+      "seconds": 1.44549098610878
+    },
+    {
+      "cohort": 11,
+      "regime": "rapid",
+      "output_sha256": "f872e9af6f57b6c73de5b3aba105b390c2280344e04eeb6b5882f8977a3485ab",
+      "rms": {
+        "suppression": 0.12336904981410134,
+        "subject": 0.019606575318225388,
+        "change": 0.05661004260678443,
+        "lateralization": 0.07729311326900157,
+        "reconstruction": 0.04375363945290233,
+        "quiet": 0.04170300982992266
+      },
+      "errors": {
+        "suppression": [
+          33.83388761087206,
+          2223
+        ],
+        "subject": [
+          1.1809314684188008,
+          3072
+        ],
+        "change": [
+          147.67243425524498,
+          46080
+        ],
+        "lateralization": [
+          67.29367444168885,
+          11264
+        ],
+        "reconstruction": [
+          94.09565321009092,
+          49152
+        ],
+        "quiet": [
+          39.60024122747523,
+          22770
+        ]
+      },
+      "seconds": 1.2766685206443071
+    }
+  ]
+}

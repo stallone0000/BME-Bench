@@ -1,0 +1,60 @@
+    def estimate(self, source, observed, recovered, phone, wave):
+        from scipy.ndimage import gaussian_filter1d, maximum_filter, uniform_filter
+        z = recovered.astype(float)
+        mu = z.mean(0)
+        sigma = np.sqrt(z.var(0, ddof=1)+self.eps)
+        # Model the passband as a smooth continuum plus a shared time
+        # envelope. Use physical frequencies to separate cardiac motion.
+        hz = 700*np.expm1(np.linspace(np.log1p(20/700), np.log1p(8000/700), 130)[1:-1])
+        band = (hz >= 110) & (hz <= 1050)
+        drive_band = (hz[band] >= 150) & (hz[band] <= 700)
+        offset, scatter, skew = noise_bank()
+        data = z[:,band] - offset[band]
+        noise = scatter[band]
+        level = np.median(data,0) - skew[band]
+        valid = np.ones_like(data, bool)
+        for _ in range(4):
+            diff = data-level-skew[band]
+            drive = np.nanmedian(np.where(valid[:,drive_band],diff[:,drive_band],np.nan),1)
+            drive = gaussian_filter1d(np.nan_to_num(drive), 3)
+            drive -= drive.mean()
+            baseline = continuum(level, valid.mean(0))
+            flat = data-drive[:,None]
+            residual = (flat-baseline)/noise
+            ridge = uniform_filter(residual,(9,2)) > 1.15
+            burst = uniform_filter(residual,(2,8)) > 1.35
+            valid = ~(maximum_filter(ridge,(5,3)) | maximum_filter(burst,(3,5)))
+            count = valid.sum(0)
+            level = ((valid*flat).sum(0)+baseline)/(count+1)
+        # Integrate over the unobserved innovations instead of filling
+        # masked frames with a constant, which would erase modulation.
+        center = level + drive[:,None]
+        complete = np.where(valid,data,center)
+        missing = (~valid).mean(0)
+        mu[band] = complete.mean(0) + offset[band]
+        sigma[band] = np.sqrt(complete.var(0,ddof=1) + missing*noise**2 + self.eps)
+        return mu, sigma
+
+
+from functools import lru_cache
+
+
+def continuum(level, weights):
+    D = np.diff(np.eye(len(level)),n=2,axis=0)
+    w = weights
+    for _ in range(3):
+        fit = np.linalg.solve(np.diag(w+1e-8) + 16*D.T@D,w*level)
+        w = weights/(1+(np.maximum(level-fit,0)/.3)**2)
+    return fit
+
+
+@lru_cache(None)
+def noise_bank():
+    # Calibrate log-power geometry (including skew) with stationary
+    # white excitation through the actual analysis front end.
+    from util.utils import features
+    rng = np.random.default_rng(789)
+    bank = np.vstack([features(.02*rng.standard_normal(12000))[:298]
+                      for _ in range(32)]).astype(float)
+    avg = bank.mean(0)
+    return avg, bank.std(0), np.median(bank,0)-avg

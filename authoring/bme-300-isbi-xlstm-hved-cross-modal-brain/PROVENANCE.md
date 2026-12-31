@@ -21,3 +21,7 @@ The text has no numbered equations or numbered algorithms. Reported training (V1
 * UxLSTM/nnunetv2/nets/vision_lstm.py parallel_stabilized_simple → environment/memory.py retrieve. Full spatial flattening is replaced by separate bidirectional pooled lines in engine.spatial. The gate preactivations and query, key and value projections are fixed for this small-volume setting.
 * modules/DuSFE.py DuSEAttention → environment/branches.py PairedGate. The two unused conv_fuse parameters are omitted. The task adds the decode extension within the class. We set fixed weights in engine.gate and apply a paired readout at native resolution.
 * The phantom, signal model, metric implementation, inference hooks, private control code and solver are benchmark adaptations. These were not supplied by the paper authors.
+
+## Repair verification
+
+The local five-page text and pinned source were rechecked before repair. The script `python3 verify-source.py` checks the checkout commit against the seed, then compares executable statement ASTs after omitting leading function docstrings. ProductOfExperts.forward, parallel_stabilized_simple and DuSEAttention.forward match their three anonymous counterparts exactly. The recorded output is in repair/source.log. The calibration, spatial grouping, inverse, task-specific score, fixed projections and reduced inference graph remain adaptations.

@@ -1,0 +1,5 @@
+A single-coil cardiac cine acquisition is missing most of its phase-encoding lines. Recover the moving left ventricular blood pool and surrounding myocardium from the retained complex line tokens. Your representation must also predict the unobserved complex signal. Small contour errors can distort the volume curve, and framewise shape estimates can lose the subject's motion signature.
+
+Implement the encoder and output heads in `/workspace/encoder.py` and `/workspace/heads.py`. Keep the supplied line tokenizer and numerical operators intact. The grader calls the two modules in sequence on GPU batches. It evaluates both tissue boundaries, volume and volume changes, missing frequencies and alignment with withheld full cine images. Every slice and frame must satisfy the anatomical constraints.
+
+Read `/workspace/CONTRACT.md` for the acquisition conventions, interface, metrics and limits. Run `python3 smoke.py` from `/workspace` for a schema check. Work offline with the installed stack. No training data, checkpoints or external services are required.

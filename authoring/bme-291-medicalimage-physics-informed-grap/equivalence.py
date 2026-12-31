@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 sys.path[:0] = ['/workspace','/tests']
-from run_verifier import generate_case, REGIME_CFGS, check_physical
+from run_verifier import generate_case, REGIMES
 import main
 
 def scatter(x,index,dim,reduce):
@@ -23,9 +23,10 @@ for path in ['/source/transforms/fem.py','/source/main.py']:
             exec(compile(ast.Module([node],type_ignores=[]),path,'exec'),env)
 
 err=np.zeros(3)
-for i,cfg in enumerate(REGIME_CFGS.values()):
-    d,field=generate_case(99022+i,cfg)
-    assert check_physical(d,field)[0]
+for i,cfg in enumerate(REGIMES.values()):
+    payload,field=generate_case(np.random.default_rng(99022+i),cfg)
+    d=SimpleNamespace(**payload)
+    assert np.max(np.linalg.norm(field,axis=1)) < 2.5
     t=SimpleNamespace(pos=torch.from_numpy(d.pos.copy()),tets=torch.from_numpy(d.edge_index.copy()))
     f=torch.from_numpy(field)
     J=env['compute_jacobian'](t.pos,t.tets,f)

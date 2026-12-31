@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+a=$(dirname "$PWD")
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
+  --name sql-303-check --network none --memory=3g --memory-swap=3g -v "$t/solution:/solution:ro" -v "$a/all.sha256:/manifest:ro" bmebench-a-$id:dev bash -ec '
+    test "$(id -u)" -eq 0
+    uname -m
+    sed -n "s@  environment/@  @p" /manifest >/tmp/checks
+    (cd /opt/reference && sha256sum -c /tmp/checks)
+    sha256sum -c /tmp/checks
+    python3 smoke.py
+    bash /solution/solve.sh
+    python3 smoke.py
+    cat /sys/fs/cgroup/memory.peak' |tee smoke.log

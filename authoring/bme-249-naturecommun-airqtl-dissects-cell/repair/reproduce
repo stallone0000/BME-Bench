@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+./run 'bash /sol/solve.sh; sed -i "/^# --- extension ---/q" kinship.py; cat /audit/original.py >>kinship.py; python3 -B /audit/profile.py' | tee before.log
+./run 'bash /sol/solve.sh; python3 -B /audit/profile.py; python3 smoke.py; PYTHONPATH=/workspace python3 /ctrl/check_engine.py' | tee after.log
+./run 'bash /sol/solve.sh; python3 -B /audit/regression.py; python3 -B /audit/maxdepth.py' | tee regression.log

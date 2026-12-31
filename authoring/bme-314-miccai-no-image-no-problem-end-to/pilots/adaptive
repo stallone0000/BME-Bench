@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+/solution/solve.sh
+sed -i '/^    m = s = 0.0/i\    # Estimate receiver noise from the readout tails across retained lines.\n    noise = k[..., :2, :].imag[mask.expand_as(k[..., :2, :])].abs().median() / 0.67449\n    stiffness = (noise / .030).square().clamp(1., 2.3)' encoder.py
+sed -i '/^        loss = err.sum()/a\        loss = loss / stiffness' encoder.py

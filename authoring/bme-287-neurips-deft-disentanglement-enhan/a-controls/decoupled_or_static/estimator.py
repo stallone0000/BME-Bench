@@ -93,6 +93,9 @@ def prepare(eeg,maps,calibration):
         content = mu + (cov@alpha)[...,0]
         v = v + .05*(obs-content)**2
     style = s + vs/scale[:,0] * (col.T@alpha)[...,0]
+    # Enforce the stated support of the two clean physiological factors.
+    style = style.clip(-1., .8)
+    content = content.clip(-1.4, .9)
     clean = np.broadcast_to(style[:,None],z.shape).copy()
     clean[:,3:14] += content.reshape(len(s),11,6)*np.exp(.5*style[:,None])
     # Partial phase lead for the downstream recurrent filter.

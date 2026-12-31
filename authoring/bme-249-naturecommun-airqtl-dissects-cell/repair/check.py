@@ -39,3 +39,10 @@ for name in controls:
         bad=[g for g,f in r['families'].items() if g.startswith('regime_') and f['fail']>=2]
         print(name,'at least two axes failed in',len(bad),'regimes')
         assert len(bad)>=4
+from hashlib import sha256
+for line in (root/'controls.sha256').read_text().splitlines():
+    h,fn=line.split()
+    assert sha256((root/fn).read_bytes()).hexdigest()==h
+runs['affinity']=check('affinity')
+assert runs['affinity']['cases'][:-2]==runs['fresh1']['cases'][:-2]
+assert runs['affinity']['reward']==1

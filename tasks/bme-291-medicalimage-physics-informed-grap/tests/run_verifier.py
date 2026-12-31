@@ -1,4 +1,4 @@
-"""Blind independent hidden verifier for peak-systolic 3D carotid flow reconstruction."""
+"""Hidden verifier for peak-systolic 3D carotid flow reconstruction."""
 from __future__ import annotations
 
 import hashlib
@@ -27,24 +27,25 @@ EXPECTED_PREFIX_SHA256 = {
 }
 EXPECTED_INTACT_SHA256 = {
     "transforms/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "smoke.py": "9580fbf40f3cfc73f902ef8027179b9fc625fc7210a1da341e74dc88ed6e5d45",
-    "CONTRACT.md": "114464231d2d67e7e8546d9000d8f08330c9ccc28156f5778074e87e4e546c78",
+    "smoke.py": "ddf0009b22e417ae3c15b454b7ed9ed81d0ee62ce1c30991caa4d3c5b16ce0ea",
+    "CONTRACT.md": "9d0f02d87aefb42b82faff4128e3b29dfc84b4521c4740576d4da55d4eea270c",
 }
 
-METRIC_NAMES = ("Field", "Secondary", "Wall", "Continuity", "Momentum", "Blind")
+METRIC_NAMES = ("Jet", "Secondary", "Wall", "Continuity", "Momentum", "Blind")
 
 # Exact 42 ceilings from CONTRACT.md
 LIMITS = {
-    "R01": (0.015926, 0.011133, 0.017691, 0.004366, 0.005856, 0.021794),
-    "R02": (0.017340, 0.011840, 0.020200, 0.004583, 0.006116, 0.022964),
-    "R03": (0.013998, 0.010245, 0.015242, 0.004789, 0.005888, 0.020093),
-    "R04": (0.017764, 0.012814, 0.019829, 0.004716, 0.006971, 0.024572),
-    "R05": (0.017298, 0.011784, 0.019744, 0.004566, 0.006145, 0.023162),
-    "R06": (0.019589, 0.013759, 0.022858, 0.005117, 0.007331, 0.026280),
+    "R01": (0.0094372, 0.0096067, 0.0118377, 0.0015412, 0.0051894, 0.0164643),
+    "R02": (0.0107553, 0.0107164, 0.0133424, 0.0017241, 0.0057494, 0.017831),
+    "R03": (0.0085753, 0.0086311, 0.0107149, 0.0014794, 0.0042692, 0.0145518),
+    "R04": (0.0105359, 0.0104021, 0.0126585, 0.0017118, 0.0057852, 0.0174216),
+    "R05": (0.0109989, 0.0109233, 0.0134374, 0.0017386, 0.0058214, 0.0182167),
+    "R06": (0.0115886, 0.0121433, 0.0148518, 0.0019908, 0.0063702, 0.0206583),
 }
-POOLED_LIMITS = (0.016986, 0.011929, 0.019261, 0.004701, 0.006385, 0.023144)
+POOLED_LIMITS = (0.0101644, 0.0102135, 0.0125728, 0.0016666, 0.0054296, 0.0172034)
 
-CASES_PER_REGIME = 144
+SEED = 23081347
+CASES_PER_REGIME = 80
 TIME_BUDGET_SEC = 580.0
 RSS_LIMIT_KIB = 3 * 1024 * 1024  # 3 GiB
 
@@ -123,6 +124,17 @@ REGIMES = {
         n_gaps=2, gap_rad=0.00225,
     ),
 }
+
+# Tilt bound, fold weight interval, transient spatial scales and signal loss.
+for name, params in {
+    "R01": (.135, (.08, .29), 1.00, .00),
+    "R02": (.120, (.25, .39), 1.00, .01),
+    "R03": (.145, (.12, .34), 1.35, .06),
+    "R04": (.175, (.09, .29), 1.15, .03),
+    "R05": (.130, (.16, .32), 1.00, .02),
+    "R06": (.170, (.19, .39), 1.25, .07),
+}.items():
+    REGIMES[name]["stress"] = params
 
 # Exact 4-ring unit disk layout (60 interior + 24 wall)
 RING_COUNTS = (6, 12, 18, 24)
@@ -270,7 +282,7 @@ def generate_case(rng, cfg):
     n_loc[wall] = nw
     normal = n_loc @ axes.T
 
-    # Exact incompressible 3D carotid flow field with rich axial (deg 0..4 + trig)
+    # Approximately incompressible 3D carotid flow field with rich axial (deg 0..4 + trig)
     # and radial-azimuthal structure (bluntness, skew, quadrupole, radial-cubic, swirl, Dean vortices)
     U0 = float(rng.uniform(*cfg["U0"]))
     flux = float(U0 * np.pi * R0 ** 2)
@@ -307,6 +319,20 @@ def generate_case(rng, cfg):
         0.0, 0.0, 0.0, 0.0,
     ], zeta, L_half)
 
+    # A localized, randomly oriented displacement of the jet. The
+    # transverse lift uses its actual derivative, including on the flanks.
+    tilt, fold_range, strength, signal_loss = cfg["stress"]
+    center = rng.uniform(-.54, .54)
+    width = rng.uniform(.17, .32)
+    pulse = np.exp(-.5*((zeta-center)/width)**2)
+    dpulse = -(zeta-center)*pulse/(width**2*L_half)
+    angle = rng.uniform(-np.pi, np.pi)
+    amp = rng.uniform(.27,.53)*strength
+    a1 += amp*np.cos(angle)*pulse
+    b1 += amp*np.sin(angle)*pulse
+    da1 += amp*np.cos(angle)*dpulse
+    db1 += amp*np.sin(angle)*dpulse
+
     r2_sec = np.sum(uv_sec[:60] ** 2, axis=1)
     c_g1 = 1.0 / np.mean(1.0 - r2_sec ** 2)
 
@@ -333,7 +359,7 @@ def generate_case(rng, cfg):
         mk = (section == k) & (~wall)
         wz[mk] *= flux / np.sum(area[mk] * wz[mk])
 
-    # Exact analytical redistribution velocity matching div(w) = 0
+    # Continuum redistribution before small quadrature corrections
     fac = flux / (np.pi * R_n)
     sr_x = fac * (
         0.25 * q2 * (dalpha[section] * xi + da1[section] + da2[section] * xi + db2[section] * eta)
@@ -369,6 +395,11 @@ def generate_case(rng, cfg):
         rng.uniform(-0.10, 0.10) * ax3, rng.uniform(-0.06, 0.06) * ax3, 0.0, 0.0, 0.0, 0.0, 0.0,
     ], zeta, L_half)
 
+    # Local circulation may peak upstream or downstream of the jet shift.
+    wake = np.exp(-.5*((zeta-center-rng.uniform(-.13,.18))/width)**2)
+    p0 += rng.uniform(-.085,.085)*strength*wake
+    p1x += rng.uniform(-.15,.15)*strength*wake
+    p1y += rng.uniform(-.15,.15)*strength*wake
     P = p0[section] + p1x[section] * xi + p1y[section] * eta + p2a[section] * h2x + p2b[section] * h2y + p2r[section] * r2
     dPdxi = p1x[section] + 2.0 * p2a[section] * xi + 2.0 * p2b[section] * eta + 2.0 * p2r[section] * xi
     dPdeta = p1y[section] - 2.0 * p2a[section] * eta + 2.0 * p2b[section] * xi + 2.0 * p2r[section] * eta
@@ -461,6 +492,20 @@ def generate_case(rng, cfg):
         dtype=np.float64,
     )
 
+    # Residual fold in a reduced field of view. The reconstructed
+    # grid supplies the nearest donor on the same slice in each channel.
+    fold = np.tile(np.arange(N)[:,None], (1,2))
+    inv = np.argsort(perm)
+    tree = cKDTree(uv_sec[:60])
+    tilts = rng.choice([-1.,1.], size=(5,2,2))*rng.uniform(.32*tilt,tilt,(5,2,2))
+    ghost = rng.uniform(*fold_range, size=(5,2))
+    for a in range(2):
+        direction = rng.uniform(-np.pi,np.pi)
+        unit = np.array([np.cos(direction),np.sin(direction)])
+        shift = np.where(uv_sec[:60]@unit>0,-1.,1.)
+        donor = tree.query(uv_sec[:60]+shift[:,None]*unit)[1]
+        fold[inv.reshape(K,84)[:,:60],a] = inv.reshape(K,84)[:,donor]
+
     V_arr = (venc, high)
     measure = np.full((N, 2, 3), np.nan, dtype=np.float64)
     magnitude = np.full((N, 2, 3), np.nan, dtype=np.float64)
@@ -471,9 +516,17 @@ def generate_case(rng, cfg):
         V = V_arr[a]
         f = np.clip(gain[interior] + b_mat[slab[interior], a], 0.18, 0.98)[:, None]
         t_h = t_mat[slab[interior], a][:, None]
-        S = np.exp(1j * np.pi * B_lumen[interior] / V) * (
-            1.0 - f + f * np.exp(1j * np.pi * t_h * v_true[interior] / V)
+        # Positions have been registered, velocity encodings retain the tilt.
+        from scipy.spatial.transform import Rotation
+        rot = Rotation.from_euler("xy",tilts[:,a]).as_matrix()
+        local = v_true[interior] @ axes
+        encoded = np.einsum("nij,nj->ni",rot[slab[interior]],local) @ axes.T
+        spins = np.zeros((N,3),complex)
+        spins[interior] = np.exp(1j * np.pi * B_lumen[interior] / V) * (
+            1.0 - f + f * np.exp(1j * np.pi * t_h * encoded / V)
         )
+        g = ghost[slab[interior],a,None]
+        S = (1-g)*spins[interior]+g*spins[fold[interior,a]]
         n_pout = int(np.floor(rng.uniform(*cfg["phase_out"]) * n_int))
         phi = np.zeros((n_int, 3), dtype=np.float64)
         if n_pout > 0:
@@ -498,6 +551,9 @@ def generate_case(rng, cfg):
     c1_node = int(rng.choice(interior))
     miss1 |= (~wall) & (np.linalg.norm(pos - pos[c1_node], axis=1) <= cfg["gap_rad"] * 1.25)
 
+    # Spatially coherent erasures preferentially near the moving jet.
+    for missing in (miss0,miss1):
+        missing |= rng.random(N) < signal_loss * pulse[section] * (1-r2_p)
     blind = (~wall) & miss0 & miss1
     if not np.any(blind):
         c0 = int(rng.choice(interior))
@@ -514,7 +570,7 @@ def generate_case(rng, cfg):
         "uv": uv, "slope": slope, "area": area, "flux": flux, "wall": wall,
         "normal": normal, "edge_index": edge_index, "measure": measure,
         "magnitude": magnitude, "gain": gain, "sigma": sigma, "venc": venc,
-        "high": high, "slab": slab, "static_pos": static_pos, "static": static,
+        "high": high, "fold": fold, "slab": slab, "static_pos": static_pos, "static": static,
     }
     return payload, v_true
 
@@ -523,6 +579,7 @@ def generate_case(rng, cfg):
 # Unprivileged worker script executed as `nobody` in one fresh Python 3 process
 # ---------------------------------------------------------------------------
 WORKER_CODE = r'''
+import json
 import contextlib
 import io
 import os
@@ -555,8 +612,20 @@ def recv_msg():
     return pickle.loads(b"".join(chunks))
 
 def send_msg(obj):
-    raw = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
-    out_f.write(struct.pack("!Q", len(raw)))
+    # Only plain metadata and fixed-width numeric data leave the worker.
+    meta = {}
+    arrays = []
+    for key,val in obj.items():
+        if isinstance(val, np.ndarray):
+            if val.dtype != np.float64:
+                raise TypeError(f"{key} must have float64 dtype")
+            meta[key] = list(val.shape)
+            arrays.append(val.tobytes(order="C"))
+        else:
+            meta[key] = val
+    header = json.dumps(meta).encode()
+    raw = struct.pack("!Q",len(header)) + header + b"".join(arrays)
+    out_f.write(struct.pack("!Q",len(raw)))
     out_f.write(raw)
 
 def make_readonly_ns(payload):
@@ -683,6 +752,8 @@ def _recv_ipc(fd_obj):
     if not hdr or len(hdr) < 8:
         raise EOFError("worker closed IPC channel")
     (n,) = struct.unpack("!Q", hdr)
+    if n > 4*1024*1024:
+        raise ValueError("oversize worker response")
     chunks = []
     rem = n
     while rem > 0:
@@ -691,7 +762,21 @@ def _recv_ipc(fd_obj):
             raise EOFError("worker truncated IPC message")
         chunks.append(b)
         rem -= len(b)
-    return pickle.loads(b"".join(chunks))
+    raw = b"".join(chunks)
+    size, = struct.unpack_from("!Q",raw)
+    meta = json.loads(raw[8:8+size])
+    offset = 8+size
+    for name,shape in meta.items():
+        if isinstance(shape,list) and name != "pipeline_errors":
+            if name not in ("u", "C", "M", "T", "u_dir", "u_est", "C_e", "M_e", "T_e"):
+                raise ValueError("unexpected array")
+            count = int(np.prod(shape))
+            meta[name] = np.frombuffer(raw,np.float64,count,offset).reshape(shape)
+            offset += 8*count
+    if offset != len(raw):
+        raise ValueError("worker response size mismatch")
+    return meta
+
 
 
 # ---------------------------------------------------------------------------
@@ -793,7 +878,12 @@ def validate_case_output(payload, v_true, resp):
     R_n = payload["radius"][sec]
     U_n = flux / (np.pi * R_n ** 2)
 
-    field_err = float(np.linalg.norm(e) / np.linalg.norm(v_true))
+    true_axial = (v_true @ payload["axes"])[:,2]
+    peak = np.full_like(payload["radius"], -np.inf)
+    pred = peak.copy()
+    np.maximum.at(peak, sec, true_axial)
+    np.maximum.at(pred, sec, uz)
+    jet_err = float(np.sqrt(np.mean(((pred-peak)*np.pi*payload["radius"]**2/flux)**2)))
     sec_vec = w[:, :2] - payload["slope"] * w[:, 2:3]
     sec_err = float(np.sqrt(np.mean(np.sum(sec_vec ** 2, axis=1) / (U_n ** 2))))
     wall_err = float(np.mean(np.linalg.norm(T_ind - T_v, axis=1) * R_n[wall] / (0.004 * U_n[wall])))
@@ -806,7 +896,7 @@ def validate_case_output(payload, v_true, resp):
     )
     blind_err = float(np.sqrt(np.mean(np.sum(e[G] ** 2, axis=1) / (U_n[G] ** 2))))
 
-    return np.array([field_err, sec_err, wall_err, cont_err, mom_err, blind_err], dtype=np.float64), errs
+    return np.array([jet_err, sec_err, wall_err, cont_err, mom_err, blind_err], dtype=np.float64), errs
 
 
 def write_outputs(results, reward):
@@ -867,6 +957,7 @@ def run():
     }
 
     def drop_privs():
+        os.setgroups([])
         os.setgid(nobody.pw_gid)
         os.setuid(nobody.pw_uid)
 
@@ -919,11 +1010,11 @@ def run():
 
         if not worker_crashed:
             regime_keys = list(REGIMES.keys())
-            regime_rngs = {r: np.random.default_rng(REGIMES[r]["seed"]) for r in regime_keys}
+            regime_rngs = {r: np.random.default_rng([SEED, REGIMES[r]["seed"]]) for r in regime_keys}
             schedule = [(r, idx) for r in regime_keys for idx in range(CASES_PER_REGIME)]
-            sched_order = np.random.default_rng(20260919).permutation(len(schedule))
+            sched_order = np.random.default_rng([SEED, 20260919]).permutation(len(schedule))
             interleaved = [schedule[i] for i in sched_order]
-            repeat_targets = {("R01", 17), ("R03", 53), ("R05", 91), ("R06", 128)}
+            repeat_targets = {("R01", 17), ("R03", 53), ("R05", 71), ("R06", 48)}
 
             for rname, ridx in interleaved:
                 if time.monotonic() - t_start > TIME_BUDGET_SEC:
@@ -947,7 +1038,7 @@ def run():
 
             if not timed_out and len(phys_failures) < 20:
                 stage_regimes = ("R02", "R04", "R06")
-                stage_rng = np.random.default_rng(999301)
+                stage_rng = np.random.default_rng([SEED, 999301])
                 for s_i, rname in enumerate(stage_regimes):
                     if time.monotonic() - t_start > TIME_BUDGET_SEC:
                         timed_out = True
@@ -972,7 +1063,7 @@ def run():
                             direct_stage_failures.append(f"stage_{s_i}({rname}) phys/diag: " + "; ".join(errs))
 
             if not timed_out and len(phys_failures) < 20 and len(repeat_bank) == 4:
-                rep_order = [("R06", 128), ("R01", 17), ("R05", 91), ("R03", 53)]
+                rep_order = [("R06", 48), ("R01", 17), ("R05", 71), ("R03", 53)]
                 for key in rep_order:
                     if time.monotonic() - t_start > TIME_BUDGET_SEC:
                         timed_out = True
@@ -1043,10 +1134,10 @@ def run():
         "clean" if stdout_violations == 0 else f"{stdout_violations} stdout violations",
     )
     record_check(
-        "physical_and_diagnostics_864",
+        "physical_and_diagnostics_480",
         "physical_invariants",
         (len(phys_failures) == 0) and (sum(len(v) for v in regime_errors.values()) == 6 * CASES_PER_REGIME),
-        "all 864 cases passed" if (len(phys_failures) == 0 and sum(len(v) for v in regime_errors.values()) == 6 * CASES_PER_REGIME)
+        "all 480 cases passed" if (len(phys_failures) == 0 and sum(len(v) for v in regime_errors.values()) == 6 * CASES_PER_REGIME)
         else f"{len(phys_failures)} failures (first 5): " + " | ".join(phys_failures[:5]),
     )
     record_check(
@@ -1077,7 +1168,7 @@ def run():
                 val = float(mean_v[m_i])
                 cap = float(lim[m_i])
                 hr = (1.0 - val / cap) * 100.0
-                rmap[m_name] = {"value": round(val, 6), "limit": cap, "headroom_pct": round(hr, 2), "passed": val <= cap}
+                rmap[m_name] = {"value": val, "limit": cap, "headroom_pct": hr, "passed": val <= cap}
                 record_check(f"{rname}_{m_name}", rname, val <= cap, f"{val:.6f} <= {cap:.6f} ({hr:+.2f}%)")
             metrics_summary[rname] = rmap
         else:
@@ -1092,7 +1183,7 @@ def run():
             val = float(p_mean[m_i])
             cap = float(POOLED_LIMITS[m_i])
             hr = (1.0 - val / cap) * 100.0
-            pmap[m_name] = {"value": round(val, 6), "limit": cap, "headroom_pct": round(hr, 2), "passed": val <= cap}
+            pmap[m_name] = {"value": val, "limit": cap, "headroom_pct": hr, "passed": val <= cap}
             record_check(f"Pooled_{m_name}", "Pooled", val <= cap, f"{val:.6f} <= {cap:.6f} ({hr:+.2f}%)")
         metrics_summary["Pooled"] = pmap
     else:
@@ -1108,6 +1199,7 @@ def run():
         "counts": {"total": len(checks), "pass": n_pass, "fail": n_fail},
         "families": families,
         "metrics": metrics_summary,
+        "seed": SEED,
         "cases": checks,
         "runtime_sec": round(elapsed_sec, 3),
         "peak_rss_mib": round(peak_rss_kib / 1024.0, 2),

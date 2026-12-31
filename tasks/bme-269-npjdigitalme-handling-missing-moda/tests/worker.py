@@ -1,193 +1,219 @@
-"""Isolated candidate worker subprocess for paired transfer audit.
-
-Imports candidate /workspace/survival.py inside a dedicated process, enforces read-only
-C-contiguous float64 input contracts, checks immutability and output invariants, and reports
-Linux peak RSS (VmHWM).
-"""
+"""Isolated candidate worker communicating over dedicated binary-framed OS pipes."""
+import argparse
 import hashlib
 import json
 import os
+import resource
+import struct
 import sys
 import traceback
 import numpy as np
 import torch
 
 
-def _read_vmhwm_mib() -> float:
+def read_exact(fd: int, n: int) -> bytes:
+    chunks = []
+    remaining = n
+    while remaining > 0:
+        chunk = os.read(fd, remaining)
+        if not chunk:
+            raise EOFError("Unexpected EOF on worker pipe")
+        chunks.append(chunk)
+        remaining -= len(chunk)
+    return b"".join(chunks)
+
+
+def write_all(fd: int, data: bytes) -> None:
+    view = memoryview(data)
+    total = 0
+    while total < len(view):
+        written = os.write(fd, view[total:])
+        if written <= 0:
+            raise BrokenPipeError("Failed writing to pipe")
+        total += written
+
+
+def recv_msg(fd: int):
+    hdr_len = struct.unpack("<Q", read_exact(fd, 8))[0]
+    meta = json.loads(read_exact(fd, hdr_len).decode("utf-8"))
+    arrays = []
+    for spec in meta.get("arrays", []):
+        raw = read_exact(fd, spec["nbytes"])
+        arr = np.frombuffer(raw, dtype=np.dtype(spec["dtype"])).reshape(spec["shape"]).copy()
+        arr = np.ascontiguousarray(arr)
+        arr.flags.writeable = False
+        arrays.append(arr)
+    return meta, arrays
+
+
+def send_msg(fd: int, meta: dict, arrays=None) -> None:
+    arrays = arrays or []
+    specs = []
+    payloads = []
+    for arr in arrays:
+        arr_c = np.ascontiguousarray(arr)
+        raw = arr_c.tobytes()
+        specs.append({"dtype": str(arr_c.dtype), "shape": list(arr_c.shape), "nbytes": len(raw)})
+        payloads.append(raw)
+    meta = dict(meta)
+    meta["arrays"] = specs
+    hdr = json.dumps(meta).encode("utf-8")
+    write_all(fd, struct.pack("<Q", len(hdr)))
+    write_all(fd, hdr)
+    for raw in payloads:
+        if raw:
+            write_all(fd, raw)
+
+
+def sha256_arr(arr: np.ndarray) -> str:
+    return hashlib.sha256(np.ascontiguousarray(arr).view(np.uint8)).hexdigest()
+
+
+def get_peak_rss_kib() -> int:
+    vm_hwm = 0
     try:
         with open("/proc/self/status", "r", encoding="utf-8") as f:
             for line in f:
                 if line.startswith("VmHWM:"):
-                    kb = float(line.split()[1])
-                    return kb / 1024.0
+                    parts = line.split()
+                    if len(parts) >= 2:
+                        vm_hwm = int(parts[1])
+                    break
     except OSError:
         pass
-    import resource
-    return float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) / 1024.0
+    ru = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    return max(vm_hwm, ru)
 
 
-def _arr_digest(arr: np.ndarray) -> str:
-    return hashlib.sha256(arr.tobytes()).hexdigest()
+def validate_restored(y, x_ref):
+    if not isinstance(y, np.ndarray):
+        raise TypeError(f"Expected np.ndarray, got {type(y).__name__}")
+    if y.dtype != np.float64:
+        raise TypeError(f"Expected dtype float64, got {y.dtype}")
+    if y.shape != x_ref.shape:
+        raise ValueError(f"Shape mismatch: expected {x_ref.shape}, got {y.shape}")
+    nan_x = np.isnan(x_ref)
+    nan_y = np.isnan(y)
+    if not np.array_equal(nan_y, nan_x):
+        raise ValueError("NaN mask does not match input x exactly")
+    obs = ~nan_x
+    obs_vals = y[obs]
+    if not np.all(np.isfinite(obs_vals)):
+        raise ValueError("Non-finite value found in observed cells")
+    if obs_vals.size > 0 and (float(np.min(obs_vals)) < -12.0 or float(np.max(obs_vals)) > 12.0):
+        raise ValueError(f"Observed values out of [-12, 12]: [{float(np.min(obs_vals))}, {float(np.max(obs_vals))}]")
+    return np.ascontiguousarray(y, dtype=np.float64)
 
 
-def _load_readonly(path: str) -> tuple[np.ndarray, str]:
-    arr = np.ascontiguousarray(np.load(path), dtype=np.float64)
-    digest = _arr_digest(arr)
-    arr.flags.writeable = False
-    return arr, digest
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--in-fd", type=int, required=True)
+    parser.add_argument("--out-fd", type=int, required=True)
+    parser.add_argument("--workspace", type=str, default="/workspace")
+    args = parser.parse_args()
 
-
-def main() -> int:
-    channel = sys.stdout
-    sys.stdout = sys.stderr
-    sys.path.insert(0, "/workspace")
+    sys.path.insert(0, args.workspace)
     try:
         import survival
     except Exception as exc:
-        channel.write(json.dumps({"ok": False, "error": f"import survival failed: {exc}", "tb": traceback.format_exc()}) + "\n")
-        channel.flush()
-        return 0
+        send_msg(args.out_fd, {"ok": False, "error": f"Failed to import survival.py: {exc}", "tb": traceback.format_exc()})
+        return 1
 
     has_joint = hasattr(survival, "restore_joint")
     has_single = hasattr(survival, "restore")
-    has_coxloss = hasattr(survival, "CoxLoss")
-    is_nn_module = bool(has_coxloss and isinstance(survival.CoxLoss, type) and issubclass(survival.CoxLoss, torch.nn.Module))
+    send_msg(args.out_fd, {"ok": True, "mode": "joint" if has_joint else ("single" if has_single else "missing")})
 
-    channel.write(
-        json.dumps(
-            {
-                "ok": True,
-                "has_joint": has_joint,
-                "has_single": has_single,
-                "has_coxloss": has_coxloss,
-                "is_nn_module": is_nn_module,
-            }
-        )
-        + "\n"
-    )
-    channel.flush()
-
-    for raw_line in sys.stdin:
-        raw_line = raw_line.strip()
-        if not raw_line:
-            continue
-        req = json.loads(raw_line)
-        cmd = req["cmd"]
-
+    while True:
+        meta, arrays = recv_msg(args.in_fd)
+        cmd = meta.get("cmd")
         try:
-            if cmd == "quit":
-                channel.write(json.dumps({"ok": True, "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
-                channel.flush()
+            if cmd == "SHUTDOWN":
+                send_msg(args.out_fd, {"ok": True, "peak_rss_kib": get_peak_rss_kib()})
                 return 0
 
-            elif cmd == "check_loss":
-                pred_np, pred_dig = _load_readonly(req["pred_path"])
-                lab_np, lab_dig = _load_readonly(req["labels_path"])
+            elif cmd == "CHECK_COX":
+                pred_np, labels_np = arrays
+                h0, h1 = sha256_arr(pred_np), sha256_arr(labels_np)
+                if not hasattr(survival, "CoxLoss"):
+                    raise AttributeError("survival.CoxLoss is missing")
                 loss_mod = survival.CoxLoss()
                 if not isinstance(loss_mod, torch.nn.Module):
-                    raise TypeError("CoxLoss() is not a torch.nn.Module instance")
+                    raise TypeError("CoxLoss must be a torch.nn.Module")
                 pred_t = torch.tensor(pred_np, dtype=torch.float64)
-                lab_t = torch.tensor(lab_np, dtype=torch.float64)
-                val_fwd = loss_mod.forward(pred_t, lab_t)
-                val_npll = loss_mod.neg_par_log_likelihood(pred_t, lab_t)
-                if not isinstance(val_fwd, torch.Tensor) or not isinstance(val_npll, torch.Tensor):
-                    raise TypeError("CoxLoss forward/neg_par_log_likelihood must return torch.Tensor")
-                if val_fwd.numel() != 1 or val_npll.numel() != 1:
-                    raise ValueError(f"CoxLoss outputs must be scalar/1-element tensors, got {tuple(val_fwd.shape)} and {tuple(val_npll.shape)}")
-                f_fwd = float(val_fwd.detach().cpu().reshape(()).item())
-                f_npll = float(val_npll.detach().cpu().reshape(()).item())
-                if not (np.isfinite(f_fwd) and np.isfinite(f_npll)):
-                    raise ValueError("Non-finite CoxLoss output")
-                if _arr_digest(pred_np) != pred_dig or _arr_digest(lab_np) != lab_dig:
-                    raise ValueError("Input arrays mutated during check_loss")
-                channel.write(json.dumps({"ok": True, "forward": f_fwd, "npll": f_npll, "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
-                channel.flush()
+                labels_t = torch.tensor(labels_np, dtype=torch.float64)
+                out_fwd = loss_mod.forward(pred_t.clone(), labels_t.clone())
+                out_nll = loss_mod.neg_par_log_likelihood(pred_t.clone(), labels_t.clone())
+                for nm, t_out in (("forward", out_fwd), ("neg_par_log_likelihood", out_nll)):
+                    if not isinstance(t_out, torch.Tensor):
+                        raise TypeError(f"CoxLoss.{nm} must return torch.Tensor")
+                    if t_out.numel() != 1:
+                        raise ValueError(f"CoxLoss.{nm} must return a 1-element tensor, got shape {tuple(t_out.shape)}")
+                    val = float(t_out.detach().cpu().reshape(()).item())
+                    if not np.isfinite(val):
+                        raise ValueError(f"CoxLoss.{nm} returned non-finite value {val}")
+                if sha256_arr(pred_np) != h0 or sha256_arr(labels_np) != h1:
+                    raise ValueError("Input arrays were mutated during CHECK_COX")
+                send_msg(args.out_fd, {
+                    "ok": True,
+                    "forward_val": float(out_fwd.detach().cpu().reshape(()).item()),
+                    "nll_val": float(out_nll.detach().cpu().reshape(()).item()),
+                })
 
-            elif cmd == "restore":
-                c_arr, c_dig = _load_readonly(req["central_path"])
-                l_arr, l_dig = _load_readonly(req["local_path"])
-                x_arr, x_dig = _load_readonly(req["x_path"])
-
+            elif cmd == "RESTORE":
+                central, local, x = arrays
+                hc, hl, hx = sha256_arr(central), sha256_arr(local), sha256_arr(x)
                 if has_joint:
-                    y = survival.restore_joint(c_arr, l_arr, x_arr)
-                    if not isinstance(y, np.ndarray) or y.dtype != np.float64:
-                        raise TypeError(f"restore_joint must return np.float64 ndarray, got {type(y)} {getattr(y, 'dtype', None)}")
-                    if y.shape != x_arr.shape:
-                        raise ValueError(f"restore_joint shape mismatch: {y.shape} vs {x_arr.shape}")
-                    if _arr_digest(c_arr) != c_dig or _arr_digest(l_arr) != l_dig or _arr_digest(x_arr) != x_dig:
-                        raise ValueError("restore_joint mutated read-only input array")
+                    y_raw = survival.restore_joint(central, local, x)
+                    y = validate_restored(y_raw, x)
                 elif has_single:
-                    outs = []
+                    streams = []
                     for m in range(3):
-                        cm = np.ascontiguousarray(c_arr[:, m, :], dtype=np.float64)
-                        lm = np.ascontiguousarray(l_arr[:, m, :], dtype=np.float64)
-                        xm = np.ascontiguousarray(x_arr[:, m, :], dtype=np.float64)
-                        cm_dig, lm_dig, xm_dig = _arr_digest(cm), _arr_digest(lm), _arr_digest(xm)
+                        cm = np.ascontiguousarray(central[:, m].copy(), dtype=np.float64)
+                        lm = np.ascontiguousarray(local[:, m].copy(), dtype=np.float64)
+                        xm = np.ascontiguousarray(x[:, m].copy(), dtype=np.float64)
                         cm.flags.writeable = False
                         lm.flags.writeable = False
                         xm.flags.writeable = False
-                        ym = survival.restore(cm, lm, xm)
-                        if not isinstance(ym, np.ndarray) or ym.dtype != np.float64:
-                            raise TypeError(f"restore must return np.float64 ndarray, got {type(ym)} {getattr(ym, 'dtype', None)}")
-                        if ym.shape != xm.shape:
-                            raise ValueError(f"restore stream {m} shape mismatch: {ym.shape} vs {xm.shape}")
-                        if _arr_digest(cm) != cm_dig or _arr_digest(lm) != lm_dig or _arr_digest(xm) != xm_dig:
-                            raise ValueError(f"restore stream {m} mutated read-only input array")
-                        if not np.array_equal(np.isnan(ym), np.isnan(xm)):
-                            raise ValueError(f"restore stream {m} altered NaN mask")
-                        obs_m = ~np.isnan(xm)
-                        vals_m = ym[obs_m]
-                        if not np.all(np.isfinite(vals_m)):
-                            raise ValueError(f"restore stream {m} produced non-finite observed values")
-                        if np.any(vals_m < -12.0) or np.any(vals_m > 12.0):
-                            raise ValueError(f"restore stream {m} produced values outside [-12, 12]")
-                        outs.append(ym)
-                    y = np.stack(outs, axis=1)
+                        hcm, hlm, hxm = sha256_arr(cm), sha256_arr(lm), sha256_arr(xm)
+                        ym_raw = survival.restore(cm, lm, xm)
+                        if sha256_arr(cm) != hcm or sha256_arr(lm) != hlm or sha256_arr(xm) != hxm:
+                            raise ValueError(f"Input arrays mutated during restore(stream={m})")
+                        ym = validate_restored(ym_raw, xm)
+                        streams.append(ym)
+                    y = np.ascontiguousarray(np.stack(streams, axis=1), dtype=np.float64)
                 else:
-                    raise AttributeError("Neither restore_joint nor restore found in survival module")
+                    raise AttributeError("Neither restore_joint nor restore is defined in survival.py")
 
-                if not np.array_equal(np.isnan(y), np.isnan(x_arr)):
-                    raise ValueError("Restored array altered NaN support")
-                obs = ~np.isnan(x_arr)
-                vals = y[obs]
-                if not np.all(np.isfinite(vals)):
-                    raise ValueError("Restored array has non-finite observed entries")
-                if np.any(vals < -12.0) or np.any(vals > 12.0):
-                    raise ValueError(f"Restored values out of [-12, 12]: min={vals.min():.4f}, max={vals.max():.4f}")
+                if sha256_arr(central) != hc or sha256_arr(local) != hl or sha256_arr(x) != hx:
+                    raise ValueError("Input arrays were mutated during restoration")
+                send_msg(args.out_fd, {"ok": True}, [y])
 
-                np.save(req["out_path"], np.ascontiguousarray(y, dtype=np.float64))
-                channel.write(json.dumps({"ok": True, "mode": "joint" if has_joint else "single", "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
-                channel.flush()
-
-            elif cmd == "calibrate":
-                s_arr, s_dig = _load_readonly(req["score_path"])
-                lab_arr, lab_dig = _load_readonly(req["labels_path"])
-                res = survival.CoxLoss().calibrate(s_arr, lab_arr)
+            elif cmd == "CALIBRATE":
+                score, labels = arrays
+                hs, hl = sha256_arr(score), sha256_arr(labels)
+                res = survival.CoxLoss().calibrate(score, labels)
+                if sha256_arr(score) != hs or sha256_arr(labels) != hl:
+                    raise ValueError("Input arrays were mutated during calibrate")
                 if not isinstance(res, (tuple, list)) or len(res) != 2:
-                    raise TypeError("calibrate must return a 2-tuple (b, h)")
+                    raise TypeError("calibrate must return a tuple or list (b, h) of length 2")
                 b_raw, h_raw = res
-                if np.ndim(b_raw) != 0:
-                    raise ValueError(f"b must be scalar, got ndim={np.ndim(b_raw)}")
-                b_val = float(b_raw)
-                h_arr = np.asarray(h_raw, dtype=np.float64)
-                if h_arr.shape != (3,):
-                    raise ValueError(f"h must have shape (3,), got {h_arr.shape}")
-                if not np.isfinite(b_val) or not np.all(np.isfinite(h_arr)):
-                    raise ValueError("calibrate returned non-finite b or h")
-                if _arr_digest(s_arr) != s_dig or _arr_digest(lab_arr) != lab_dig:
-                    raise ValueError("calibrate mutated read-only input array")
-                channel.write(json.dumps({"ok": True, "b": b_val, "h": h_arr.tolist(), "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
-                channel.flush()
+                b_arr = np.asarray(b_raw)
+                if b_arr.ndim != 0 or not np.issubdtype(b_arr.dtype, np.number) or np.iscomplexobj(b_arr):
+                    raise TypeError(f"b must be a real scalar, got shape {b_arr.shape}, dtype {b_arr.dtype}")
+                b = float(b_arr.item())
+                h_arr = np.asarray(h_raw)
+                if h_arr.shape != (3,) or not np.issubdtype(h_arr.dtype, np.number) or np.iscomplexobj(h_arr):
+                    raise TypeError(f"h must be a real vector of shape (3,), got shape {h_arr.shape}, dtype {h_arr.dtype}")
+                h = np.ascontiguousarray(h_arr, dtype=np.float64)
+                if not (np.isfinite(b) and np.all(np.isfinite(h))):
+                    raise ValueError(f"Non-finite calibration output: b={b}, h={h}")
+                send_msg(args.out_fd, {"ok": True, "b": b}, [h])
 
             else:
-                raise ValueError(f"Unknown worker command: {cmd}")
-
+                raise ValueError(f"Unknown command: {cmd}")
         except Exception as exc:
-            channel.write(json.dumps({"ok": False, "error": f"{type(exc).__name__}: {exc}", "tb": traceback.format_exc(), "vmhwm_mib": _read_vmhwm_mib()}) + "\n")
-            channel.flush()
-
-    return 0
+            send_msg(args.out_fd, {"ok": False, "error": f"{type(exc).__name__}: {exc}", "tb": traceback.format_exc()})
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

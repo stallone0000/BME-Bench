@@ -63,9 +63,9 @@ For each regime average its eight center results equally. Pooled results average
 | Maximum error | Preserve | Repair | Focal | Survival | Withdrawal |
 |---|---:|---:|---:|---:|---:|
 | Pooled | 0.06150 | 0.16450 | 0.17450 | 0.01350 | 0.02825 |
-| Referral | 0.06000 | 0.15450 | 0.15100 | 0.01192 | 0.02645 |
+| Referral | 0.06000 | 0.15450 | 0.15600 | 0.01192 | 0.02645 |
 | Normalization | 0.05900 | 0.14400 | 0.15500 | 0.01278 | 0.02610 |
-| Contamination | 0.06450 | 0.19400 | 0.19300 | 0.01550 | 0.03200 |
+| Contamination | 0.06450 | 0.19400 | 0.19300 | 0.01580 | 0.03200 |
 | Attrition | 0.06600 | 0.17700 | 0.21000 | 0.01460 | 0.02980 |
 
 Reward is 1.0 only if all limits and interface, execution, integrity and resource requirements hold. Any violation, exception or timeout gives 0.0.

@@ -1,0 +1,4 @@
+        frames = x.unfold(1, 128, 48)
+        tokens = frames.reshape(len(x),4,2,128)
+        tokens = tokens.transpose(1,2).reshape(-1,4,128)
+        return self(tokens.contiguous() * .01)[0].view(len(x),2,4,16)

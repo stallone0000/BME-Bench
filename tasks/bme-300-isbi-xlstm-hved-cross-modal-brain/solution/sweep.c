@@ -21,8 +21,8 @@ void sweep(int nz, int ny, int nx, int channels, int length,
                 }
             }
     int adj[3]={1,nx,nx*ny};
-    for (int iter=0; iter<14; iter++) {
-        float smooth = iter<3 ? .30f : .48f;
+    for (int iter=0; iter<10; iter++) {
+        float smooth = iter<3 ? .42f : .68f;
         for (int j=0; j<length; j++) {
             int i=list[(iter&1) ? length-j-1 : j];
             float score[5], now[4]={0}, peak=-1e20f, sum=0;

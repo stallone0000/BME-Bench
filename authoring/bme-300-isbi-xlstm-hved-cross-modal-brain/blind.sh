@@ -1,7 +1,7 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")"
-for j in 1 2; do
-    ./run.sh blind 4729061 >results/blind$j.log
-    tail -6 results/blind$j.log
+seed=$(cat repair/holdout.seed)
+for iteration in 1 2; do
+    ./run.sh "blind$iteration" oracle "$seed"
 done

@@ -1,0 +1,69 @@
+# Contact recovery and directional feature transfer
+
+## Deliverable and execution
+
+Edit both methods named below in place, changing their Python syntax trees. Keep the class names, inheritance, method signatures and all other existing methods intact. You may add imports, helpers and local Python modules under /workspace. Leave pipeline.py, util/utils.py and both package initializers unchanged. The fixed code in /opt/reference defines the measurement standard. Do not modify it or interfere with evaluation. Use only the arrays in the current call and fixed code or constants. No external data, cross-record adaptation, test introspection, case identification, network, GPU, subprocesses or additional services. Deterministic clip-independent caches of fixed quantities are fine. Leave stdout for the runner. Use at most two CPU threads and 3 GiB total memory including the harness. The entire verifier has 600 seconds.
+
+The verifier checks method edits and fixed files and calls pipeline.process(phone, scope) once per clip in a persistent Python worker. Both classes are constructed afresh. Inputs are NumPy arrays. Return real floating arrays with the exact shapes and inclusive limits below. Nonfinite values, malformed results, execution failures or a missing integration fail the task. A separate executable is never called. Each worker startup and each clip call has 30 seconds. The verifier repeats one clip from each regime in reverse order in a fresh worker. Maximum absolute difference must be at most 1e-8 on each returned array. Results must also be independent of preceding calls. All three seconds are available offline with no causality restriction.
+
+## Acquisition
+
+* phone is float32 [2,144000] at 48000 Hz. Row 0 is chest contact and row 1 is the ambient microphone. Both start at sample zero and share a clock. scope is float32 [12000] at 4000 Hz from an earlier breath at the same site, with independent timing and a different spectral response. Never assume sample correspondence between devices.
+* Samples are signed linear pressure in common arbitrary digital units, without automatic clipping or per-channel normalization. All indices start at zero. Index i at rate R represents i/R seconds in [0,3). No recording continues across calls.
+* On a 4 kHz acoustic grid the desired phone signal is a scaled sum of a unit-RMS background, a possible wheeze W and a possible crackle train C. The background includes respiratory modulation of colored air flow and low-frequency cardiac motion. The events are sustained drifting, sometimes harmonic tones and short damped oscillations respectively. Either, both or neither can occur. A common positive gain in [0.01,0.05] applies to both phone channels and the scope. W and C below are in pre-gain units.
+* The ambient mic contains a burst-modulated mixture of broadband friction and voiced sound plus an unknown constant positive instantaneous fraction of the desired signal (below one third). The contaminant reaching the contact mic is a filtered version of that ambient mixture before lung leakage. Its direct gain varies smoothly around unity and several weaker reflections of either polarity have fixed integer delays up to 3 ms on the acoustic grid. Their gains can vary independently within the breath, with modulation below 12 Hz. Unavailable earlier samples are zero. The ambient mixture has a dimensionless amplitude envelope E in [0,1], with a theoretical peak of one before overall level scaling. E refers to the common modulator, not the observed waveform magnitude. There is also unshared contact disturbance and sensor noise.
+* The acoustic signals are interpolated to the phone clock by scipy.signal.resample_poly with up=12, down=1 and library defaults along time. Additional high-frequency microphone noise can occur. The clean references use the same interpolation and float32 rounding with no disturbances. No latent components, envelopes, transfer parameters or event labels are provided.
+
+## Operating envelope of scored breaths
+
+These are synthetic engineering conditions. Levels below are relative to the RMS of the three-second phone background before the common gain. RMS means the square root of the mean squared samples, including zeros. Random draws are independent across recordings. Filter edges specify design cutoffs, with transition bands and tails permitted. A range on a noise standard deviation specifies the population value unless the noise is explicitly RMS-normalized.
+
+* Airflow starts as Gaussian noise with fourth-order Butterworth bandpass shaping applied forward and backward at 4 kHz. Lower and upper edges vary independently and uniformly over 75–125 and 620–880 Hz. Additional smooth low-frequency emphasis corresponds to a real pole in [0.25,0.72]. A common smooth asymmetric envelope cycles at 0.32–0.55 Hz with fractional depth 0.50–0.90 relative to its nominal maximum. Cardiac doublets at 56–106 beats/min have 28–72 Hz carriers. The cardiac weight is 0.20–0.48 in a mixture of unit-RMS components with squared weights summing to one, before final unit-RMS normalization. The earlier event-free scope breath has independent airflow and cardiac timing, resonance around 160–460 Hz, spectral tilt of either sign (3–10 dB per four octaves), sensitivity 0.65–1.55 after RMS normalization and white noise SD 0.002–0.006.
+* If present, W comprises one or two tapered episodes. Total duration before overlap is 0.55–2.05 s (at most 69% duty), at most 0.95 s each for two. Fundamental frequency varies within 160–840 Hz with drift amplitude 15–80 Hz at 0.35–1.8 Hz and up to 35 Hz additional total glide. A second harmonic may reach 975 Hz, with relative amplitude 0.28–0.58, and a third below 870 Hz may reach 0.32. Per-episode peak scale is 0.85–1.75 before up to 18% amplitude modulation. C contains 5–16 potentially overlapping 45 ms pulses (at most 24% duty), carriers 240–760 Hz, rise and decay constants 0.6–1.4 and 3.8–10.5 ms, individual peaks 1.15–2.40. Add overlapping signals. Time-to-sample rounding is nearest integer, ties to even, with half-open supports.
+* The ambient carrier combines independently normalized voiced and friction signals, with voiced power weight 0.08–0.92 before renormalizing the mixture to unit RMS. Voice has a 95–225 Hz base pitch with up to 10% variation and formants in 260–560 and 620–960 Hz. Friction is Gaussian noise with forward-backward fourth-order Butterworth bandpass shaping, independent uniform edges 65–110 and 950–1450 Hz. **There is no guaranteed white floor or full-band excitation above 1 kHz.** At the ambient mic before leakage the mixture is scaled by a level of 3.0–8.5 times background RMS and by E samplewise. Thus the actual clip RMS ratio is that level times RMS(E times carrier). The level is defined before burst gating. E is the pointwise maximum of 2–4 smooth flat-topped bursts, nominal lengths 0.22–0.65 s, with raised cosine edges, zero outside and normalized to peak one. At least 2000 samples exceed 0.60 and at least 2800 fall below 0.15. Leakage is a constant fraction 0.08–0.31 of background plus events.
+* The room path has one direct arrival at lag 0 and 2–5 distinct echoes at lags 1 through 12 inclusive (0.25–3 ms). At sample k multiply each delayed pre-leakage ambient sample by its gain at **k**, then sum. Direct gain has baseline 0.92–1.08 and peak departure 0.06–0.24. Each echo has a strength 0.06–0.26, signed baseline magnitude 45–90% of strength and independent peak departure 25–65% of strength. Sign changes are possible. Each varying part is a sum of three smooth sinusoids at 0.4–10.5 Hz with independent phases, normalized by its absolute peak over the clip. Echoes can be jointly attenuated to keep leakage times the sum of per-path absolute peak gains at most 0.68.
+* Before interpolation add independent contact rustle (third-order forward-backward Butterworth 40–450 Hz, normalized RMS 0.004–0.013) to the contact row and independent Gaussian white sensor noise (SD 0.002–0.007) to each row. After interpolation add independent high-frequency noise to each phone row (Gaussian excitation, eighth-order causal Butterworth high-pass at 2500 Hz with zero initial state, normalized RMS 0.05–0.55). All disturbances share the common gain. Synthesize in float64 and round to float32 only at delivery. Interpolation uses zero extension, with the first sample aligned to time zero. Clean references omit **all** these noises, the room and the leakage.
+* The suite samples across these ranges, including combinations of fast motion, large leakage, long paths, high levels, low gain, deep modulation and sustained events. Sampling covers both ends and the interior of the spectral ranges across regimes. Each regime includes all four event categories with 2–7 clips per category. Conditions vary within regimes. A separate validity and norm probe permits a completely quiet room (E zero), no events, gain 0.01, leakage 0.12 and only sensor noise of SD 0.002.
+
+## Signal and feature interfaces
+
+Recording.recover(self, phone, scope) returns the estimated **event-bearing** clean phone waveform, shape [12000], range [-1,1]. The reference Y is Recording.align applied to the clean phone row with its leading singleton channel dimension, taking row zero of the result. No shift, gain fit, edge exclusion or polarity adjustment is performed. The aligned convention is fixed by the provided code, including the eighth-order 1000 Hz zero-phase low-pass at 48000 Hz (SciPy SOS forward-backward, default odd extension, 27 samples each side), float32 conversion and the installed audio resampler with its default kernel and zero boundary extension. Sample k corresponds to phone sample 12k.
+
+FrequencyTransfer.estimate(self, source, observed, recovered, phone, wave) returns a pair (location, scale). Both have shape [128]. Location lies in [-20,30] and scale in [0.00099,20]. The goal here is the **event-free** clean phone background, i.e. the same breath with W and C removed before interpolation. Retain its physiological modulation. The moments for this target are time means and square roots of time sample variances (denominator 397) plus 1e-6 inside the root, one per log band. No clean target is supplied.
+
+The first three inputs are float32 [398,128] feature maps of the scope, aligned noisy contact and returned waveform respectively. phone is the original two-channel array and wave the returned waveform converted to float64. The provided util.utils.features defines all feature maps, including the hidden event-free map from the aligned background. The exact installed operations in the image are normative.
+
+* Conversion starts with float32 samples, 4000 to 16000 Hz at default resampler settings. Append the first 16000 samples of that result to the 48000 samples and apply the supplied linear fade to the final 1000 samples (gain one through zero, endpoints included).
+* Row j uses the half-open interval [160j,160j+400) of that stream. No centered padding. Incomplete frames are dropped. All rows count, including those spanning the repeat boundary and fade. Columns are in ascending frequency in the supplied 128-band natural-log power representation. Windowing, pre-emphasis, FFT padding, floors and filter geometry follow generate_fbank with the installed defaults.
+* The fixed pipeline.render uses the provided forward operation in float32 on two rows, scope first (domain 1) and phone second (domain 0). The target contribution is 0.8. Only the scope map is transformed. The ideal uses the event-free target with no moments override. The submitted result uses the recovered target with the submitted moments override. Neither call can change the phone map. No random masks or stochastic mixing are used.
+
+## Measurements and binary reward
+
+There are 12 regimes of 16 independent paired recordings. The same metrics and limits apply across the suite. No ordering or identity information is part of the input. The verifier uses the following six clip errors, all smaller is better.
+
+For each waveform mask M define relative error as
+
+    sqrt(sum over k in M of (wave[k] - Y[k])^2 / sum over k in M of Y[k]^2).
+
+Use the following independent sample sets at 4000 Hz on the original three seconds. Membership uses the latent pre-interpolation events and modulator, with no filtering, rounding, dilation, padding or time shift. Equality is excluded. A sample may count in several sets.
+
+1. Wheeze preservation uses abs(W[k]) > 0.20.
+2. Crackle preservation uses abs(C[k]) > 0.32.
+3. Interference rejection uses E[k] > 0.60.
+4. Quiet fidelity uses E[k] < 0.15.
+
+Omit a clip from a waveform metric only if its denominator is zero. Every regime has eligible clips in every metric. The last two metrics use every clip. Define D as the submitted transformed scope map minus the ideal transformed scope map, restricted to columns 2 through 44 inclusive, all 398 rows. Let d[f] be the arithmetic mean of D[:,f] over rows.
+
+5. Spectral offset is sqrt(mean over bands of d[f]^2).
+6. Modulation error is sqrt(mean over all retained entries of (D[j,f] - d[f])^2).
+
+For each metric take the arithmetic mean of eligible clip errors over the entire suite, then separately within each regime. The pooled mean and **each** regime mean must meet their respective ceilings. Use float64 after conversion from the fixed float32 maps and references. No rounding before comparison. Ties at ceilings pass. In addition, every clip must have a full-length Euclidean norm ratio ||wave|| / ||Y|| in [0.70,1.30]. Reward is 1.0 only when all integration, validity, gain and quantitative checks pass, otherwise 0.0.
+
+| Error | Pooled maximum | Maximum in each regime |
+|---|---:|---:|
+| Wheeze preservation | 0.0262 | 0.0520 |
+| Crackle preservation | 0.0286 | 0.0580 |
+| Interference rejection | 0.0618 | 0.0975 |
+| Quiet fidelity | 0.0111 | 0.0143 |
+| Spectral offset | 0.0599 | 0.1000 |
+| Modulation error | 0.0410 | 0.0590 |

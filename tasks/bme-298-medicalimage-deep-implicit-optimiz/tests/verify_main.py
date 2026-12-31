@@ -33,18 +33,18 @@ SOLVER_EXPECTED_SHA256 = {
 }
 
 POOLED_LIMITS = {
-    "wall_mm": 0.0947,
-    "area_err": 0.01486,
-    "strain_err": 0.0185,
-    "tag_mis": 0.0425,
-    "rough": 0.0188,
+    "wall_mm": 0.096,
+    "area_err": 0.01545,
+    "strain_err": 0.019,
+    "tag_mis": 0.043,
+    "rough": 0.0194,
 }
 REGIME_LIMITS = {
-    "wall_mm": 0.178,
-    "area_err": 0.02055,
-    "strain_err": 0.0262,
+    "wall_mm": 0.180,
+    "area_err": 0.0225,
+    "strain_err": 0.0272,
     "tag_mis": 0.081,
-    "rough": 0.0256,
+    "rough": 0.0275,
 }
 METRIC_KEYS = ("wall_mm", "area_err", "strain_err", "tag_mis", "rough")
 

@@ -1,0 +1,14 @@
+def review(features):
+    from scipy.special import expit
+    a,b,c = features['contacts']
+    inv = a.conj()/(abs(a)**2+4)
+    adj,far = b*inv,c*inv
+    # Focal reversals support a local generator. Broad synchronous fields
+    # and causal transients provide competing explanations.
+    evidence = (-adj.real-.126)*12 - 4*np.maximum(far.real-.10,0)
+    evidence -= 4*np.maximum(features['asym']-.06,0)
+    evidence -= np.maximum(7-abs(a),0)*.5
+    p = expit(evidence)
+    q = expit((features['spike']-3.45)*2)
+    edges = np.rint(256+features['center']+features['width']*np.array([-2,2]))
+    return np.column_stack((p,q,edges,features['source']))

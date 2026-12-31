@@ -1,0 +1,12 @@
+from pathlib import Path
+p=Path('filters.py')
+s=Path(__file__).with_name('v9.py').read_text()
+s=s.replace('previous if self.confidence>.5 else k','previous if self.confidence>.5 and self.common else k')
+s=s.replace('e > .68*np.trace(out) and e > .085*np.linalg.norm(unscaled @ v)', 'e > .68*np.trace(out) and (self.common or e > .20*mass)')
+s=s.replace('score = fit + .72*self.history','score = fit + .50*self.history')
+s=s.replace('self.history = .6*self.history+.4*self.evidence','self.history = .50*self.history+.50*self.evidence')
+s=s.replace('self.confidence *= .92','self.confidence *= .97')
+s=s.replace('1.014+min(.063,2.*self.loss)','1.012+min(.065,3.2*self.loss)')
+s=s.replace('self.level += alpha*innovation','self.level = np.sqrt(np.maximum(self.level**2 + alpha*(instant**2-self.level**2),0))')
+s=s.replace('.63*self.level','.70*self.level').replace('np.maximum(.86,alpha)','np.maximum(.96,alpha)').replace('.72*self.trend','.65*self.trend')
+p.write_text(s)

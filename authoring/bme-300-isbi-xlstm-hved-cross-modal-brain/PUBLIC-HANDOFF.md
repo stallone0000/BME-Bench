@@ -5,8 +5,8 @@ Day-one audit passed. Reviewed every public file including the Docker context an
 SHA-256 from the task root
 
 ```
-8afc6a9d7f81fb9d3985c3b3a2a47e733be10c16f01f48a0aa748d475ec8b719  environment/CONTRACT.md
-6d53c175d7fd356b5f467555915cd9d9e3e3e30165811c74532d4d19c007fe81  environment/Dockerfile
+2deaae11fd253ddd782f53c60f37a1830e6ce9c6e901e65738ff2cf0b37bf038  environment/CONTRACT.md
+0b200bd1de476979b2fb9b09fc1f0b35b66460112a07e310c3f24a851fed71ed  environment/Dockerfile
 4e08ba8f23a904014cbb22b380407a4f927bb8926fd6cca30c290a6c6cc5619f  environment/branches.py
 8f34cb46ad877d55c866db1db74a0ef786947b67e5691378df939f56d0b437d9  environment/engine.py
 ccfb9b20d36bbc801c883619ce9ed3c5c11f6200f684efc360130e8fafe75d62  environment/fusion.py

@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+if [[ $1 == controls ]]; then
+    for mode in strong_competent_baseline nop standalone_bypass decoupled_or_static classical calibrated_classical; do
+        ./run "$mode" dev "$mode"
+    done
+else
+    for attempt in 1 2; do
+        ./run oracle "$1" "$1-$attempt"
+    done
+fi

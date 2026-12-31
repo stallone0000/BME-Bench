@@ -21,16 +21,15 @@ def prepare(raw):
     states = [line.nodes[p, i]["transit"] for i, p in enumerate(raw["parent"].tolist())]
     blood, _ = vn_g.Fusion()(torch.from_numpy(np.stack(states)),
                             torch.from_numpy(raw["pool"][None]), torch.zeros(len(states), dtype=torch.long))
-    return dict(parent=raw["parent"], level=raw["level"], hu=raw["hu"],
+    return dict(parent=raw["parent"], level=raw["level"], hu=raw["hu"], ray=raw["ray"],
                 radius=raw["radius"], blood=blood.numpy(), spacing=raw["spacing"],
                 psf=raw["psf"], noise=raw["noise"])
 
 
 def align(case, shifts):
-    n = len(shifts)
     j = 4 + np.arange(32) + shifts[:, None, None] * np.arange(2)[None, :, None]
     aligned = dict(case)
-    for k in ("hu", "radius"):
+    for k in ("hu", "radius", "ray"):
         aligned[k] = np.take_along_axis(case[k], j, axis=2)
     return aligned
 
@@ -38,12 +37,20 @@ def align(case, shifts):
 def solve(raw):
     case = prepare(raw)
     n = len(case["level"])
-    d = np.asarray(vn_g.register(case))
-    if d.shape != (n,) or d.dtype.kind != "i" or (d < -3).any() or (d > 3).any():
+    for key, value in case.items():
+        case[key] = value.view()
+        case[key].flags.writeable = False
+    d = vn_g.register(case)
+    if not isinstance(d, np.ndarray) or d.shape != (n,) or d.dtype.kind != "i" or (d < -3).any() or (d > 3).any():
         raise ValueError("invalid axial offset")
     d = d.astype(np.int64)
-    f = np.asarray(scores.recover(align(case, d), d.copy()))
-    if f.shape != (n, 32) or f.dtype.kind != "f" or not np.isfinite(f).all() or f.min() < 0 or f.max() > 1:
+    aligned = align(case, d)
+    for value in aligned.values():
+        value.flags.writeable = False
+    shifts = d.copy()
+    shifts.flags.writeable = False
+    f = scores.recover(aligned, shifts)
+    if not isinstance(f, np.ndarray) or f.shape != (n, 32) or f.dtype.kind != "f" or not np.isfinite(f).all() or f.min() < 0 or f.max() > 1:
         raise ValueError("invalid obstruction field")
     return d, f.astype(np.float64)
 

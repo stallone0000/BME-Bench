@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-287-neurips-deft-disentanglement-enhan",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-31T11:20:08+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-287-neurips-deft-dis-r1-a1-1798715261/bme-287-neurips-deft-disentangle__VXheFAb",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 70,
+      "verifier_summary": "ooled_multi_regime_sla\",\n      \"name\": \"pooled_reconstruction\",\n      \"passed\": true,\n      \"detail\": \"pooled=0.032586 <= 0.0583 (headroom=+44.11%; n=368640)\",\n      \"metrics\": {\n        \"pooled\": 0.03258632596951236,\n        \"ceiling\": 0.0583,\n        \"headroom_pct\": 44.11\n      }\n    },\n    {\n      \"family\": \"pooled_multi_regime_sla\",\n      \"name\": \"pooled_quiet\",\n      \"passed\": true,\n      \"detail\": \"pooled=0.026372 <= 0.0482 (headroom=+45.29%; n=156719)\",\n      \"metrics\": {\n        \"pooled\": 0.026372293315019814,\n        \"ceiling\": 0.0482,\n        \"headroom_pct\": 45.29\n      }\n    }\n  ]\n}",
+      "command_executions": 58,
+      "reasoning_output_tokens": 9312,
+      "solve_postmortem": "Total completed items: 5 agent messages, 29 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the recording contract and adapter, then implement the observation stage and verify it with the CPU smoke check.\n[msg 2] The test tones give a direct measurement of electrode gains and bridge mixing. I’ll use those measurements to reconstruct the cortical bands, then use the calibration targets to estimate the shared band-response steps and tune weak-response recovery.\n[msg 3] The adapter passes the interface check. A separate synthetic stress test exposed large errors when overlapping fields and a burst make a weak source hard to distinguish, so I’m refining the gain fit and testing how the calibration cohort can help in those windows.\n[msg 4] The interface check passes, and the frozen prefix matches byte for byte. I’ll now verify repeatability and decoded bounds on full-size synthetic batches. The scoring cohorts are unavailable locally, so these checks can’t establish whether the acceptance ceilings pass.\n[msg 5] Implemented the EEG observation stage in [model.py](/workspace/model.py:254), below the editable marker. It uses the test tones to estimate electrode gain and bridge mixing, separates cortical rhythms from interference, and uses the calibration cohort to estimate band-response steps and stabilize weak responses. The fixed deployment path is byte-for-byte intact.\n\n`python3 smoke.py` passed. Full-size synthetic checks stayed within the decoded boun\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md'\n  [exit=0] /bin/bash -lc 'cat model.py; cat smoke.py'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import importlib.util for m in ['numpy','scipy','numba','threadpoolctl','networkx']: print(m,importlib.util.find_spec(m)) PY ls -a /workspace\"\n  [exit=0] /bin/bash -lc \"sed -n '1,/\"'^    # BEGIN EDITABLE$/p'\"' model.py >/tmp/adapter-prefix cat /tmp/adapter-prefix >model.py cat >>model.py <<'PY'     @staticmethod     def prepare(eeg,\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='model.py' s=open(p).read() s=s.replace('            correction = correlation * base / (energy * base + precision)\\\\n            refined = np.clip\n  [exit=0] /bin/bash -lc \"cat >/tmp/test_adapter.py <<'PY' import numpy as np,time,torch from model import * from model import _pilot_layout,_measure_bands,_band_response,_recover_profile fro\n  [exit=0] /bin/bash -lc \"cat >/tmp/diag_adapter.py <<'PY' from test_adapter import * from model import _measure_bands,_band_response,_recover_profile cal=gen(80); x,m,c,s=cal a,v,f=_measure_\n  [exit=0] /bin/bash -lc \"sed -e 's/if rng.random()<.42:/if rng.random()<0:/' /tmp/test_adapter.py >/tmp/no_burst_adapter.py env PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=1 python3 /tmp/no_b\n  [exit=0] /bin/bash -lc \"sed -e 's/if rng.random()<.42:/if rng.random()<0:/' -e 's/size=rng.integers(0,7 if hard else 5)/size=0/' /tmp/test_adapter.py >/tmp/ideal_adapter.py env PYTHONPATH=/\n  [exit=0] /bin/bash -lc \"cp model.py /tmp/model-first.py python3 - <<'PY' p='model.py';s=open(p).read() a=s.index('    weights = base\\\\n', s.index('def _fit_sources')) b=s.index('    cortica\n  [exit=0] /bin/bash -lc \"cp model.py /tmp/model-joint.py python3 - <<'PY' p='model.py';s=open(p).read() a=s.index('    prior = (rest * base_weight)') b=s.index('    prior = np.clip(prior',a)\n  [exit=0] /bin/bash -lc 'env PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=1 python3 /tmp/diag_adapter.py'\n  [exit=0] /b",
+      "elapsed_sec": 746.77,
+      "job_name": "bme-sol-bme-287-neurips-deft-dis-r1-a1-1798715261",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

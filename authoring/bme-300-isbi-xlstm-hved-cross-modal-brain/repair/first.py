@@ -1,0 +1,102 @@
+"""Spatially regularized inverse of a multi-contrast partial-volume acquisition."""
+import torch
+import numpy as np
+from scipy.ndimage import gaussian_filter, label
+from scipy.special import softmax, expit
+
+
+def smooth(x, width):
+    return gaussian_filter(x, (0,width,width,width), truncate=3)
+
+
+def anatomical(d, std, sig, context, local):
+    # Identify coherent abnormal signal irrespective of contrast polarity.
+    # The support includes every sufficiently large component and enclosed
+    # low-contrast gaps. Its shape is inferred independently in each exam.
+    from scipy.ndimage import binary_fill_holes, maximum_filter, uniform_filter
+    coarse = smooth(d, .85)
+    edema = sig[2,:,None,None,None]
+    uncertainty = np.hypot(.34*std, .008)
+    saliency = np.sqrt(((coarse/uncertainty)**2).sum(0))
+    strength = np.sqrt(((edema/uncertainty)**2).sum(0))
+    activity = expit(1.8*(saliency-np.maximum(2.6, .4*strength)))
+    cc, count = label(uniform_filter(activity, 3) > .44)
+    sizes = np.bincount(cc.ravel())
+    sizes[0] = 0
+    support = binary_fill_holes(sizes[cc] >= 24)
+    density = gaussian_filter(support.astype('f'), 1.25)
+    # Tissue interfaces are ambiguous after partial volume. Core evidence
+    # comes from departures from edema within the abnormal neighborhood.
+    departure = np.sqrt((((coarse-edema)/uncertainty)**2).sum(0))
+    seeds = expit(1.6*(departure-2.0))*density**3
+    nearby = gaussian_filter(seeds, 1.4)
+    inner = density**2
+    weights = np.stack([
+        (1-density)**2 + .002,
+        inner*(.04 + nearby),
+        density*(1.1-nearby),
+        inner*(.06 + nearby),
+        .3*density*(.1 + nearby)])
+    logp = np.log(.0001 + weights)
+    logp += .35*np.log(.03+context) + .10*np.log(.03+local)
+    active = maximum_filter(support, 5)
+    return logp, active
+
+
+def estimate(delta, sd, present, signature, psf, local, context):
+    use = present.numpy()
+    d = delta.numpy()[use]
+    std = sd.numpy()[use]
+    sig = signature.numpy()[:,use]
+    prior, active = anatomical(d,std,sig,context.numpy(),local.numpy())
+    # Restrict the inverse to tissue in or close to the detected abnormality.
+    if not active.any():
+        active[:] = True
+    roi = (slice(None),)+tuple(slice(a.min(),a.max()+1) for a in np.where(active))
+    y, u, prior = d[roi], std[roi], prior[roi]
+    s = sig[:,:,None,None,None]
+    w = 1/(u**2+.019**2)
+    start = -.5*(((smooth(y,.5)-s)**2)*w).sum(1)
+    prob = softmax(.48*start+prior,axis=0)
+    # Minimize the expected data cost, including the diagonal variance
+    # correction from the categorical tissue uncertainty at each voxel.
+    import ctypes as ct
+    solver = ct.CDLL('/workspace/sweep.so').sweep
+    solver.argtypes = [ct.c_int]*5 + [ct.c_void_p]*7
+    solver.restype = None
+    def pad(v):
+        return np.ascontiguousarray(np.pad(v,((0,0),(3,3),(3,3),(3,3)),mode='edge'),dtype='f')
+    def predict(p):
+        return (sig.T@p.reshape(5,-1)).reshape(y.shape)
+    impulse = np.zeros((17,)*3,dtype='f')
+    impulse[8,8,8] = 1
+    kernel = gaussian_filter(gaussian_filter(impulse,psf),psf)[5:12,5:12,5:12].copy()
+    usable = active[roi[1:]]
+    prob[:,~usable]=0
+    prob[0,~usable]=1
+    field = pad(smooth(y-smooth(predict(prob),psf),psf))
+    padded = pad(prob)
+    indices = np.flatnonzero(np.pad(usable,3)).astype(np.int32)
+    prec = 1/(np.mean(u*u,axis=(1,2,3))+.012**2)
+    buffers = [indices,padded,pad(prior*.8),sig.copy(),prec.copy(),field,kernel]
+    assert all(a.flags.c_contiguous and a.itemsize==4 for a in buffers)
+    solver(*padded.shape[1:],len(y),len(indices),*[a.ctypes.data for a in buffers])
+    prob = padded[:,3:-3,3:-3,3:-3]
+    norm = np.linalg.norm(sig,2)**2
+    shape = prob.shape
+    # Fit blurred tissue fractions to reliable observed residuals.
+    hard = softmax(np.log(.0001+prob)*2.1,axis=0)
+    q = smooth(.75*prob+.25*hard,psf)
+    f = q.copy()
+    step = 1/(norm*w.max(0)+240)
+    for _ in range(3):
+        r = w*(y-predict(f))
+        f += step*((sig@r.reshape(len(y),-1)).reshape(shape)+240*(q-f))
+        shift = (np.sort(f,axis=0)[::-1].cumsum(0)-1)/np.arange(1,6,dtype='f')[:,None,None,None]
+        f = np.maximum(f-shift.max(0),0)
+    def fill(v):
+        p = torch.zeros_like(local)
+        p[0] = 1.
+        p[roi] = torch.from_numpy(v).float().clamp(0,1)
+        return p
+    return fill(f),fill(prob)

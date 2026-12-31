@@ -85,6 +85,7 @@ def main():
         ("ctrl2_bypass", "ctrl2_bypass"),
         ("ctrl3_naive", "ctrl3_naive"),
         ("ctrl4_strong_baseline", "ctrl4_strong_baseline"),
+        ("ctrl5_ultra_strong", "ctrl5_ultra_strong"),
     ]
     summary = []
     for label, mod_name in controls:

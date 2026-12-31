@@ -1,20 +1,16 @@
+"""Commit all inputs prior to drawing an independent challenge cohort."""
+
+import secrets
+from hashlib import sha256
 from pathlib import Path
-import hashlib
-import ast
 
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
-
-with open('tests/frozen','w') as f:
-    for name in ['fusion.py','branches.py','engine.py','memory.py']:
-        data=Path('environment',name).read_bytes()
-        prefix,mark,_=data.partition(b'    # Extension\n')
-        method='-'
-        shape='-'
-        if mark:
-            tree=ast.parse(data)
-            node=tree.body[-1].body[-1]
-            method=digest(ast.dump(node).encode())
-            node.body=[]
-            shape=digest(ast.dump(tree).encode())
-        print(name,digest(prefix+mark),shape,method,file=f)
+home = Path(__file__).resolve().parent
+root = home.parents[1] / "tasks" / home.name
+manifest = "".join(
+    f"{sha256(p.read_bytes()).hexdigest()}  {p.relative_to(root)}\n"
+    for p in sorted(root.rglob("*"))
+    if p.is_file()
+)
+with (home / "repair/holdout.seed").open("x") as seed:
+    (home / "final-freeze.sha256").write_text(manifest)
+    seed.write(str(100000000 + secrets.randbelow(900000000)) + "\n")

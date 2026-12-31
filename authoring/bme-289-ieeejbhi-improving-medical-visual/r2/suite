@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+for n in 1 2; do
+    ./run dev$n oracle
+    ./run fresh$n oracle "$(cat validation.seed)"
+done
+for kind in strong_competent_baseline decoupled_or_static standalone_bypass nop; do
+    ./run "$kind" "$kind"
+done

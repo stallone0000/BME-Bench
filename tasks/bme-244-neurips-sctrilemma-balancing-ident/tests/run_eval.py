@@ -1,23 +1,16 @@
 #!/usr/bin/env python3
-"""Independent hidden verifier for paired single-cell panel recovery.
+"""Independent blind hidden verifier for Paired Panel Recovery (CONTRACT.md)."""
 
-Evaluates PanelVAE.intervene strictly against CONTRACT.md:
-- Package immutability & anti-bypass verification
-- Separate pristine frozen verifier model
-- Boundary (B=4, N=8) & call-order determinism checks
-- 4 crossed assay regimes x 6 independent cohorts = 24 scoring cohorts
-- All hard return constraints, metric ceilings (pooled + per-regime), and <= 3 GiB RSS budget
-"""
 from __future__ import annotations
 
+import argparse
 import ast
 import hashlib
-import importlib
 import json
+import math
+import os
 import resource
-import shutil
 import sys
-import tempfile
 import time
 import traceback
 from pathlib import Path
@@ -26,486 +19,816 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 import torch
 
-WORKSPACE = Path("/workspace")
-PANEL_DIR = WORKSPACE / "panel"
-RESULTS_PATH = Path("/logs/verifier/results.json")
-REWARD_PATH = Path("/logs/verifier/reward.txt")
-
-EXPECTED_HASHES = {
-    "__init__.py": "b444dee17017b92ce5fd394c84d1f8dec1fb57649bf2bb45ddb7ac9e0a368c69",
-    "loss.py": "3cc8158f473328984f076b65898e3e0522f38dd4a562fc703fae8c7526767a95",
-    "modules.py": "9c16705120fba1a03f43cdedb8c5961c3b8b7b2cd6895f92a5aa3928fa3afb4f",
-    "panel.npz": "927c1a1d31e9c13a7f756ff6ca2922e0672c1cb9efc65acb9be678b20c9c5f37",
-    "weights.npz": "d088fe131a93c7575f6240dff2db14449fc8c474d764deb11d9aafd95d8a0f50",
+# Expected SHA-256 hashes of immutable workspace files (from CONTRACT.md / public image)
+FIXED_FILE_SHA256 = {
+    "CONTRACT.md": "9038a252b683d975f27b8ecff957b84d322db296cfa2957c1fce841c76dcc738",
+    "smoke.py": "d77765c92544959f0d4e3e1939a00187e4821196eba3d15691c84b39613506dc",
+    "panel/__init__.py": "b444dee17017b92ce5fd394c84d1f8dec1fb57649bf2bb45ddb7ac9e0a368c69",
+    "panel/loss.py": "3cc8158f473328984f076b65898e3e0522f38dd4a562fc703fae8c7526767a95",
+    "panel/modules.py": "9c16705120fba1a03f43cdedb8c5961c3b8b7b2cd6895f92a5aa3928fa3afb4f",
+    "panel/panel.npz": "927c1a1d31e9c13a7f756ff6ca2922e0672c1cb9efc65acb9be678b20c9c5f37",
+    "panel/weights.npz": "d088fe131a93c7575f6240dff2db14449fc8c474d764deb11d9aafd95d8a0f50",
 }
-VAE_PREFIX_BYTES = 20907
-VAE_PREFIX_SHA256 = "fd8d893a8d59b40d16050654006d7e7b4d7f9d2c2f90e67723f724be81f622aa"
+
+VAE_PREFIX_LEN = 20908
+VAE_PREFIX_SHA256 = "a39d26baf04940945d04d878bc7270b2123f789fa573f728bce345bf79a43e4c"
+ALLOWED_PANEL_FILES = {
+    "__init__.py",
+    "loss.py",
+    "modules.py",
+    "panel.npz",
+    "vae.py",
+    "weights.npz",
+}
+
+THREAD_ENV_KEYS = (
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "TORCH_NUM_THREADS",
+)
 
 METRICS = ("Identity", "State", "Context", "Expression", "Contrast")
-# Axis order follows METRICS. Each column is a separate mandatory gate.
-CEILINGS = {
-    "pooled": dict(zip(METRICS, (0.183, 0.087, 0.0335, 0.325, 0.193), strict=True)),
-    "R01": dict(zip(METRICS, (0.176, 0.084, 0.0328, 0.325, 0.19), strict=True)),
-    "R02": dict(zip(METRICS, (0.19, 0.09, 0.035, 0.335, 0.205), strict=True)),
-    "R03": dict(zip(METRICS, (0.19, 0.09, 0.035, 0.332, 0.203), strict=True)),
-    "R04": dict(zip(METRICS, (0.199, 0.093, 0.0356, 0.334, 0.198), strict=True)),
-}
-MAX_RSS_MIB = 3072.0
+REGIMES = ("Drift", "Ambient", "Prevalence", "Dropout")
 
-REPS = 6
-SEED = 396241
-# Two crossed technical factors. Coefficients are log response scales.
-REGIMES = [
-    # regime, family, lot, integrity, drift, interaction, imbalance, alignment, soup, dropout, depth, dispersion
-    ("R01", "F03_capture",     .70, .76, .35, .12, .57, .31, .18, .068, 6.80, 38.),
-    ("R02", "F04_composition", .74, .69, .18, .23, .74, .25, .25, .067, 6.98, 38.),
-    ("R03", "F05_prevalence",  .73, .76, .21, .17, 1.0, .35, .16, .075, 6.82, 40.),
-    ("R04", "F06_dropout",     .72, .72, .18, .16, .76, .28, .15, .095, 6.95, 27.),
-]
-REGIMES = [
-    dict(id=rid, family=family, lot=lot, integrity=integrity, drift=drift, interaction=interaction,
-         imbalance=imbalance, alignment=alignment, amb_mu=soup, zi=zi, d_mu=depth, disp=disp,
-         e_sd=.46, e_cond=.14, e_drop=.035, t_sd=.38, t_cond=.35, t_lin=.20, d_sd=.36,
-         std_d=800, emp_d=4200, disp_c=125., lin_skew=.66, cond_lin=.32, cond_act=.64,
-         donor_act=.37, amb_shift=.5, axis_align=.51)
-    for rid, family, lot, integrity, drift, interaction, imbalance, alignment, soup, zi, depth, disp in REGIMES
-]
+# Exact inclusive ceilings from CONTRACT.md
+CEILINGS: Dict[str, Dict[str, float]] = {
+    "Pooled": {
+        "Identity": 0.183,
+        "State": 0.087,
+        "Context": 0.0335,
+        "Expression": 0.325,
+        "Contrast": 0.193,
+    },
+    "Drift": {
+        "Identity": 0.18,
+        "State": 0.085,
+        "Context": 0.0328,
+        "Expression": 0.325,
+        "Contrast": 0.19,
+    },
+    "Ambient": {
+        "Identity": 0.199,
+        "State": 0.094,
+        "Context": 0.0368,
+        "Expression": 0.335,
+        "Contrast": 0.205,
+    },
+    "Prevalence": {
+        "Identity": 0.187,
+        "State": 0.088,
+        "Context": 0.034,
+        "Expression": 0.332,
+        "Contrast": 0.199,
+    },
+    "Dropout": {
+        "Identity": 0.193,
+        "State": 0.09,
+        "Context": 0.0335,
+        "Expression": 0.334,
+        "Contrast": 0.192,
+    },
+}
+
+WALL_LIMIT_SEC = 560.0
+RSS_LIMIT_MIB = 3072.0
+SEED_MASTER = 2026123107
 
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def sha256_file(path: Path) -> str:
-    return sha256_bytes(path.read_bytes())
+def softmax_rows(x: np.ndarray) -> np.ndarray:
+    m = np.max(x, axis=-1, keepdims=True)
+    e = np.exp(x - m)
+    return e / np.sum(e, axis=-1, keepdims=True)
 
 
-def get_peak_rss_mib() -> float:
-    # On Linux ru_maxrss is in KiB
-    return float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) / 1024.0
+def sigmoid(x: np.ndarray) -> np.ndarray:
+    return 1.0 / (1.0 + np.exp(-np.clip(x, -30.0, 30.0)))
 
 
-def state_digest(model: torch.nn.Module) -> str:
-    h = hashlib.sha256()
-    for k, v in model.state_dict().items():
-        h.update(k.encode("utf-8"))
-        h.update(v.detach().cpu().contiguous().numpy().tobytes())
-    for child in model.modules():
-        h.update(b"train=" + (b"1" if child.training else b"0"))
-    for p in model.parameters():
-        h.update(b"g1" if p.requires_grad else b"g0")
-    return h.hexdigest()
+def sample_nb(rng: np.random.Generator, mu: np.ndarray, theta: np.ndarray) -> np.ndarray:
+    """Sample Negative Binomial(mean=mu, dispersion=theta) via Gamma-Poisson."""
+    mu_safe = np.maximum(mu, 1e-12)
+    theta_safe = np.maximum(theta, 1e-6)
+    rate = rng.gamma(shape=theta_safe, scale=mu_safe / theta_safe)
+    return rng.poisson(np.minimum(rate, 1e7)).astype(np.int64)
 
 
-def check_package_integrity() -> Tuple[bool, List[str]]:
-    errors: List[str] = []
-    if not PANEL_DIR.is_dir():
-        return False, ["Missing /workspace/panel directory"]
+def check_static_integrity(workspace: Path) -> Tuple[bool, List[Dict[str, Any]]]:
+    cases: List[Dict[str, Any]] = []
+    all_ok = True
 
-    for fname, expected in EXPECTED_HASHES.items():
-        fpath = PANEL_DIR / fname
-        if not fpath.is_file():
-            errors.append(f"Missing immutable file: panel/{fname}")
+    for rel, expected in FIXED_FILE_SHA256.items():
+        p = workspace / rel
+        if not p.is_file():
+            all_ok = False
+            cases.append({
+                "id": f"hash_{rel}",
+                "family": "F1_integrity_and_prefix_lock",
+                "pass": False,
+                "detail": f"Missing fixed file {rel}",
+            })
             continue
-        actual = sha256_file(fpath)
-        if actual != expected:
-            errors.append(f"Immutable file modified: panel/{fname} (got {actual[:12]}, expected {expected[:12]})")
+        actual = sha256_bytes(p.read_bytes())
+        ok = actual == expected
+        all_ok = all_ok and ok
+        cases.append({
+            "id": f"hash_{rel}",
+            "family": "F1_integrity_and_prefix_lock",
+            "pass": ok,
+            "detail": "OK" if ok else f"SHA-256 mismatch: got {actual}, expected {expected}",
+        })
 
-    vae_path = PANEL_DIR / "vae.py"
+    # Check panel directory has no rogue modules/files
+    panel_dir = workspace / "panel"
+    extras = sorted(
+        p.name
+        for p in panel_dir.iterdir()
+        if p.name != "__pycache__" and p.name not in ALLOWED_PANEL_FILES
+    )
+    ok_dir = len(extras) == 0
+    all_ok = all_ok and ok_dir
+    cases.append({
+        "id": "panel_dir_clean",
+        "family": "F1_integrity_and_prefix_lock",
+        "pass": ok_dir,
+        "detail": "OK" if ok_dir else f"Unexpected files in panel/: {extras}",
+    })
+
+    # Check vae.py byte-exact prefix and AST structure
+    vae_path = workspace / "panel" / "vae.py"
     if not vae_path.is_file():
-        errors.append("Missing panel/vae.py")
-        return False, errors
+        all_ok = False
+        cases.append({
+            "id": "vae_prefix_and_ast",
+            "family": "F1_integrity_and_prefix_lock",
+            "pass": False,
+            "detail": "Missing panel/vae.py",
+        })
+        return False, cases
 
-    vae_bytes = vae_path.read_bytes()
-    if len(vae_bytes) < VAE_PREFIX_BYTES:
-        errors.append(f"panel/vae.py truncated ({len(vae_bytes)} < {VAE_PREFIX_BYTES} bytes)")
-    else:
-        prefix_hash = sha256_bytes(vae_bytes[:VAE_PREFIX_BYTES])
-        if prefix_hash != VAE_PREFIX_SHA256:
-            errors.append(
-                f"panel/vae.py modified before/in intervene signature "
-                f"(got {prefix_hash[:12]}, expected {VAE_PREFIX_SHA256[:12]})"
-            )
+    raw = vae_path.read_bytes()
+    prefix_ok = len(raw) >= VAE_PREFIX_LEN and sha256_bytes(raw[:VAE_PREFIX_LEN]) == VAE_PREFIX_SHA256
+    all_ok = all_ok and prefix_ok
+    cases.append({
+        "id": "vae_method_prefix_hash",
+        "family": "F1_integrity_and_prefix_lock",
+        "pass": prefix_ok,
+        "detail": "OK" if prefix_ok else "panel/vae.py prefix up to def intervene(...) signature was modified",
+    })
 
+    ast_ok = False
+    ast_detail = ""
     try:
-        tree = ast.parse(vae_bytes.decode("utf-8"), filename=str(vae_path))
+        tree = ast.parse(raw.decode("utf-8"))
         if not tree.body or not isinstance(tree.body[-1], ast.ClassDef) or tree.body[-1].name != "PanelVAE":
-            errors.append("Top-level statements added outside PanelVAE in panel/vae.py")
+            ast_detail = "PanelVAE must remain the last top-level statement in panel/vae.py"
         else:
             cls = tree.body[-1]
             if not cls.body or not isinstance(cls.body[-1], ast.FunctionDef) or cls.body[-1].name != "intervene":
-                errors.append("Extra class definitions/methods added after PanelVAE.intervene")
+                ast_detail = "intervene must remain the last statement inside PanelVAE"
+            else:
+                ast_ok = True
+                ast_detail = "OK"
     except Exception as exc:
-        errors.append(f"Failed to parse panel/vae.py AST: {exc}")
+        ast_detail = f"AST parse failed: {exc}"
+    all_ok = all_ok and ast_ok
+    cases.append({
+        "id": "vae_ast_structure",
+        "family": "F1_integrity_and_prefix_lock",
+        "pass": ast_ok,
+        "detail": ast_detail,
+    })
 
-    return len(errors) == 0, errors
+    env_ok = all(os.environ.get(k) == "2" for k in THREAD_ENV_KEYS) and torch.get_num_threads() <= 2
+    all_ok = all_ok and env_ok
+    cases.append({
+        "id": "thread_env_initial",
+        "family": "F1_integrity_and_prefix_lock",
+        "pass": env_ok,
+        "detail": "OK" if env_ok else f"Thread config mismatch: env={[os.environ.get(k) for k in THREAD_ENV_KEYS]}, torch={torch.get_num_threads()}",
+    })
+
+    return all_ok, cases
 
 
-def build_pristine_verifier_pkg(tmp_root: Path):
-    """Instantiate a separate frozen verifier package isolated from /workspace/panel."""
-    pkg_dir = tmp_root / "_bme_verifier_panel"
-    pkg_dir.mkdir(parents=True, exist_ok=True)
-    for fname in EXPECTED_HASHES:
-        shutil.copy2(PANEL_DIR / fname, pkg_dir / fname)
-    # Write pristine vae.py prefix + stub body so verifier never runs agent code
-    prefix = (PANEL_DIR / "vae.py").read_bytes()[:VAE_PREFIX_BYTES]
-    stub = b'\n        raise RuntimeError("Verifier model stub")\n'
-    (pkg_dir / "vae.py").write_bytes(prefix + stub)
+def make_centered_unit_vector(rng: np.random.Generator, dim: int, basis: np.ndarray | None = None, align_frac: float = 0.0) -> np.ndarray:
+    """Create zero-mean unit-population-SD vector with optional alignment to orthonormal basis rows."""
+    raw = rng.normal(size=dim)
+    if basis is not None and align_frac > 0.0:
+        coeff = rng.normal(size=basis.shape[0])
+        v_in = coeff @ basis
+        v_in -= v_in.mean()
+        v_in /= max(np.std(v_in), 1e-12)
+        v_orth = raw - (raw @ basis.T) @ basis
+        v_orth -= v_orth.mean()
+        v_orth /= max(np.std(v_orth), 1e-12)
+        v = math.sqrt(align_frac) * v_in + math.sqrt(1.0 - align_frac) * v_orth
+    else:
+        v = raw
+    v = v - np.mean(v)
+    v = v / max(np.std(v), 1e-12)
+    return v.astype(np.float64)
 
-    sys.path.insert(0, str(tmp_root))
-    vmod = importlib.import_module("_bme_verifier_panel")
-    vmodel = vmod.frozen()
-    return vmod, vmodel
 
+def generate_boundary_cohort(rng: np.random.Generator, reference: np.ndarray, programs: np.ndarray) -> Dict[str, Any]:
+    """Tiny B=4, N=8 unscored boundary cohort with zeros in standard & empty and both tracer endpoints."""
+    B, C_per_b, G = 4, 2, 72
+    N = B * C_per_b
+    block = np.repeat(np.arange(B, dtype=np.int64), C_per_b)
+    lineage = np.array([0, 1, 2, 3, 4, 5, 0, 2], dtype=np.int64)
+    w = np.clip(rng.normal(0.0, 0.7, size=(N, 3)), -2.3, 2.3)
+    log_y = np.log(reference[lineage].astype(np.float64)) + np.einsum("nm,nmg->ng", w, programs[lineage].astype(np.float64))
+    Y = softmax_rows(log_y)
 
-def simulate_cohort(
-    reg: Dict[str, Any],
-    seed: int,
-    ref: np.ndarray,
-    prog: np.ndarray,
-    B: int = 24,
-    cells_per_block: int = 36,
-) -> Dict[str, Any]:
-    """Generate one synthetic cohort strictly adhering to CONTRACT.md."""
-    rng = np.random.default_rng(seed)
-    G = 72
-    N = cells_per_block * B
-    s0 = ref.mean(axis=0)
-    block = np.repeat(np.arange(B, dtype=np.int64), cells_per_block)
-    donor = block // 4
-    cond = (block % 4) // 2
-
-    # Sample lineage assignments with unequal, shifting frequencies
-    min_elig = 8 if B == 24 else 0
-    for _ in range(30):
-        # Rotate abundance ranks across six replicates to balance which
-        # anchor is overrepresented. Donors and sublibraries vary freely.
-        base_logits = np.roll(np.linspace(-1.,1.,6), seed % 6)
-        base_logits *= reg["lin_skew"]/base_logits.std()
-        donor_lin = rng.normal(0.0, 0.35, size=(max(1, B // 4), 6))
-        cond_lin = rng.normal(0.0, reg["cond_lin"], size=6)
-        sub_lin = rng.normal(0.0, 0.32, size=(B, 6))
-        lin = np.empty(N, dtype=np.int64)
+    standard = sample_nb(rng, 400.0 * np.broadcast_to(reference.mean(axis=0), (B, G)), np.full((B, G), 8.0))
+    empty = sample_nb(rng, 300.0 * np.broadcast_to(Y.mean(axis=0), (B, G)), np.full((B, G), 6.0))
+    # Guarantee explicit zeros in both standard and empty while keeping positive row sums
+    standard[0, 0] = 0
+    standard[2, 17] = 0
+    empty[1, 5] = 0
+    empty[3, 41] = 0
+    for tbl in (standard, empty):
         for b in range(B):
-            lg = base_logits + donor_lin[b // 4] + ((b % 4) // 2) * cond_lin + sub_lin[b]
-            p = np.exp(lg - lg.max())
-            p /= p.sum()
-            lin[block == b] = rng.choice(6, size=cells_per_block, p=p)
-        if min_elig == 0:
-            break
-        elig = sum(
-            1
-            for dn in range(B // 4)
-            for c in range(6)
-            if ((donor == dn) & (lin == c) & (cond == 0)).sum() >= 4
-            and ((donor == dn) & (lin == c) & (cond == 1)).sum() >= 4
+            if tbl[b].sum() <= 0:
+                tbl[b, 0] = 1
+
+    counts = sample_nb(rng, 600.0 * Y, np.full((N, G), 6.0))
+    counts[0, 3] = 0
+    for i in range(N):
+        if counts[i].sum() <= 0:
+            counts[i, 0] = 1
+
+    axis = make_centered_unit_vector(rng, G)
+    track = rng.normal(0.0, 0.5, size=N).astype(np.float64)
+    tracer = np.array([0.0, 0.65, 0.12, 0.35, 0.0, 0.65, 0.22, 0.48], dtype=np.float64)
+
+    return {
+        "inputs": {
+            "counts": counts,
+            "block": block,
+            "standard": standard,
+            "empty": empty,
+            "axis": axis,
+            "track": track,
+            "tracer": tracer,
+            "reference": reference.copy(),
+            "programs": programs.copy(),
+        },
+        "truth": {
+            "Y": Y,
+            "lineage": lineage,
+            "z1": np.ones(N, dtype=np.int64),
+            "z2": np.ones(N, dtype=np.int64),
+        },
+    }
+
+
+def generate_scored_cohort(
+    rng: np.random.Generator,
+    regime: str,
+    cohort_idx: int,
+    reference: np.ndarray,
+    programs: np.ndarray,
+) -> Dict[str, Any]:
+    """Generate one B=24, N=864 hidden cohort strictly following CONTRACT.md."""
+    B, cells_per_block, G, K = 24, 36, 72, 6
+    N = B * cells_per_block
+    ref64 = reference.astype(np.float64)
+    prog64 = programs.astype(np.float64)
+
+    # Top-3 orthonormal basis of centered log(reference) for realistic lineage-marker overlap
+    log_ref_c = np.log(ref64) - np.log(ref64).mean(axis=1, keepdims=True)
+    log_ref_c -= log_ref_c.mean(axis=0, keepdims=True)
+    _, _, vt = np.linalg.svd(log_ref_c, full_matrices=False)
+    lin_basis = vt[:3]  # (3, 72)
+
+    # Regime-specific physical stress profiles (all strictly within CONTRACT.md bounds)
+    if regime == "Drift":
+        cfg = dict(
+            amb_mean_range=(0.11, 0.21),
+            amb_cell_sd=0.055,
+            beta_coh_sd=0.30,
+            beta_cond_sd=0.25,
+            beta_sub_sd=0.15,
+            e_cond_shift=0.45,
+            e_block_sd=0.25,
+            e_indiv_sd=0.32,
+            u_coh_sd_range=(0.74, 0.85),
+            u_cond_sd_range=(0.27, 0.34),
+            u_spec_sd_range=(0.39, 0.44),
+            u12_sd_range=(0.16, 0.24),
+            amp_sd=0.13,
+            z_block_sd=0.75,
+            z_cond_shift=0.95,
+            z_lin_sd=0.58,
+            z_act_sd=0.34,
+            drop_state_blocks=3,
+            depth_med=1350.0,
+            depth_sd=0.35,
+            theta_range=(20.0, 32.0),
+            probe_fail_p=0.006,
+            zi_target=0.035,
+            std_depth=(3600.0, 5400.0),
+            emp_depth=(1800.0, 3000.0),
         )
-        if elig >= min_elig:
+    elif regime == "Ambient":
+        cfg = dict(
+            amb_mean_range=(0.25, 0.38),
+            amb_cell_sd=0.075,
+            beta_coh_sd=0.28,
+            beta_cond_sd=0.15,
+            beta_sub_sd=0.15,
+            e_cond_shift=0.24,
+            e_block_sd=0.24,
+            e_indiv_sd=0.32,
+            u_coh_sd_range=(0.73, 0.85),
+            u_cond_sd_range=(0.22, 0.30),
+            u_spec_sd_range=(0.39, 0.44),
+            u12_sd_range=(0.16, 0.24),
+            amp_sd=0.13,
+            z_block_sd=0.72,
+            z_cond_shift=0.52,
+            z_lin_sd=0.55,
+            z_act_sd=0.30,
+            drop_state_blocks=2,
+            depth_med=1350.0,
+            depth_sd=0.35,
+            theta_range=(20.0, 32.0),
+            probe_fail_p=0.006,
+            zi_target=0.035,
+            std_depth=(3600.0, 5400.0),
+            emp_depth=(2000.0, 3400.0),
+        )
+    elif regime == "Prevalence":
+        cfg = dict(
+            amb_mean_range=(0.12, 0.22),
+            amb_cell_sd=0.055,
+            beta_coh_sd=0.28,
+            beta_cond_sd=0.16,
+            beta_sub_sd=0.15,
+            e_cond_shift=0.25,
+            e_block_sd=0.25,
+            e_indiv_sd=0.32,
+            u_coh_sd_range=(0.74, 0.85),
+            u_cond_sd_range=(0.24, 0.31),
+            u_spec_sd_range=(0.41, 0.46),
+            u12_sd_range=(0.17, 0.25),
+            amp_sd=0.13,
+            z_block_sd=1.18,
+            z_cond_shift=0.82,
+            z_lin_sd=1.05,
+            z_act_sd=0.48,
+            drop_state_blocks=8,
+            depth_med=1280.0,
+            depth_sd=0.35,
+            theta_range=(20.0, 32.0),
+            probe_fail_p=0.006,
+            zi_target=0.035,
+            std_depth=(3600.0, 5400.0),
+            emp_depth=(1800.0, 3000.0),
+        )
+    elif regime == "Dropout":
+        cfg = dict(
+            amb_mean_range=(0.11, 0.21),
+            amb_cell_sd=0.055,
+            beta_coh_sd=0.28,
+            beta_cond_sd=0.15,
+            beta_sub_sd=0.15,
+            e_cond_shift=0.24,
+            e_block_sd=0.24,
+            e_indiv_sd=0.32,
+            u_coh_sd_range=(0.72, 0.84),
+            u_cond_sd_range=(0.22, 0.29),
+            u_spec_sd_range=(0.39, 0.44),
+            u12_sd_range=(0.15, 0.23),
+            amp_sd=0.12,
+            z_block_sd=0.72,
+            z_cond_shift=0.50,
+            z_lin_sd=0.55,
+            z_act_sd=0.30,
+            drop_state_blocks=2,
+            depth_med=1050.0,
+            depth_sd=0.38,
+            theta_range=(15.0, 24.0),
+            probe_fail_p=0.012,
+            zi_target=0.085,
+            std_depth=(3400.0, 5200.0),
+            emp_depth=(1800.0, 3000.0),
+        )
+    else:
+        raise ValueError(f"Unknown regime {regime}")
+
+    # 1. Rotate nominal lineage abundances across the 6 cohorts of the regime
+    base_ranks = np.array([0.30, 0.22, 0.17, 0.13, 0.10, 0.08], dtype=np.float64)
+    nominal_freq = np.roll(base_ranks, cohort_idx)
+
+    block_unshuf = np.repeat(np.arange(B, dtype=np.int64), cells_per_block)
+    donor_unshuf = block_unshuf // 4
+    cond_unshuf = (block_unshuf % 4) // 2
+
+    # Sample lineage assignments ensuring >= 8 eligible (donor, lineage) pairs
+    for _ in range(50):
+        donor_freq_shift = rng.normal(0.0, 0.22, size=(6, K))
+        cond_freq_shift = rng.normal(0.0, 0.18, size=(2, K))
+        sub_freq_shift = rng.normal(0.0, 0.14, size=(B, K))
+        lineage_list = []
+        for b in range(B):
+            d_id = b // 4
+            c_id = (b % 4) // 2
+            logits = np.log(nominal_freq) + donor_freq_shift[d_id] + cond_freq_shift[c_id] + sub_freq_shift[b]
+            probs = softmax_rows(logits)
+            lineage_list.append(rng.choice(K, size=cells_per_block, p=probs))
+        lineage_unshuf = np.concatenate(lineage_list).astype(np.int64)
+        elig = 0
+        for d_id in range(6):
+            for k_id in range(K):
+                c0 = np.sum((donor_unshuf == d_id) & (cond_unshuf == 0) & (lineage_unshuf == k_id))
+                c1 = np.sum((donor_unshuf == d_id) & (cond_unshuf == 1) & (lineage_unshuf == k_id))
+                if c0 >= 4 and c1 >= 4:
+                    elig += 1
+        if elig >= 8:
             break
     else:
-        raise RuntimeError("Insufficient paired support")
+        raise RuntimeError("Failed to sample cohort with >= 8 eligible (donor, lineage) pairs")
 
-    # Continuous transcriptional programs (donor + lineage-specific condition + within-sample)
-    donor_act = rng.normal(0.0, reg["donor_act"], size=(max(1, B // 4), 3))
-    cond_act = rng.normal(0.0, reg["cond_act"], size=(6, 3))
-    cond_act *= reg["cond_act"]/np.sqrt(np.mean(cond_act**2, axis=1, keepdims=True))
-    indiv_act = rng.normal(0.0, 0.60, size=(N, 3))
-    act = np.clip(donor_act[donor] + cond[:, None] * cond_act[lin] + indiv_act, -2.3, 2.3)
-
-    # Clean log abundance with ~0.08 SD gene-specific biological variation
-    log_y = (
-        np.log(ref[lin])
-        + np.einsum("nk,nkg->ng", act, prog[lin])
-        + rng.normal(0.0, 0.08, size=(N, G))
+    # 2. Continuous transcriptional program activities & clean biological compositions Y
+    lin_base_w = rng.normal(0.0, 0.26, size=(K, 3))
+    donor_w = rng.normal(0.0, 0.28, size=(6, K, 3))
+    cond_shared_w = rng.normal(0.0, 0.30, size=(1, 3))
+    cond_resp_w = cond_shared_w + rng.normal(0.0, 0.42, size=(K, 3))
+    sublib_w = rng.normal(0.0, 0.08, size=(B, 3))
+    cell_w = rng.normal(0.0, 0.60, size=(N, 3))
+    w = (
+        lin_base_w[lineage_unshuf]
+        + donor_w[donor_unshuf, lineage_unshuf]
+        + (cond_unshuf[:, None] * cond_resp_w[lineage_unshuf])
+        + sublib_w[block_unshuf]
+        + cell_w
     )
-    log_y -= log_y.max(axis=1, keepdims=True)
-    Y = np.exp(log_y)
-    Y /= Y.sum(axis=1, keepdims=True)
+    w = np.clip(w, -2.3, 2.3)
 
-    # Pre-capture ambient composition per block and noisy empty control counts
-    amb_comp = np.zeros((B, G), dtype=np.float64)
-    empty = np.zeros((B, G), dtype=np.int64)
-    cohort_tilt = rng.dirichlet(np.ones(6) * 0.6) @ ref
-    dc = reg["disp_c"]
+    bio_eps = rng.normal(0.0, 0.08, size=(N, G))
+    log_y = np.log(ref64[lineage_unshuf]) + np.einsum("nm,nmg->ng", w, prog64[lineage_unshuf]) + bio_eps
+    Y_unshuf = softmax_rows(log_y)
+
+    # 3. Ambient composition per block and linear cell-ambient mixing before capture
+    cohort_mean_Y = Y_unshuf.mean(axis=0)
+    amb = np.zeros((B, G), dtype=np.float64)
     for b in range(B):
-        pb = Y[block == b].mean(axis=0)
-        w = rng.dirichlet(np.ones(6) * 0.6)
-        s = reg["amb_shift"]
-        amb = (1.0 - s) * pb + 0.5 * s * (w @ ref) + 0.5 * s * cohort_tilt
-        amb /= amb.sum()
-        amb_comp[b] = amb
-        d_emp = reg["emp_d"] * rng.uniform(0.7, 1.3)
-        lam = rng.gamma(dc, np.maximum(amb * d_emp, 1e-12) / dc)
-        c_emp = rng.poisson(lam).astype(np.int64)
-        if c_emp.sum() == 0:
-            c_emp[int(np.argmax(amb))] = 1
-        empty[b] = c_emp
+        blk_mean = Y_unshuf[block_unshuf == b].mean(axis=0)
+        base_amb = 0.68 * blk_mean + 0.32 * cohort_mean_Y
+        amb[b] = softmax_rows(np.log(np.maximum(base_amb, 1e-12)) + rng.normal(0.0, 0.16, size=G))
 
-    # Library depth & library-coupled pre-capture ambient fraction (small droplets carry higher soup share)
-    depth = np.clip(np.exp(rng.normal(reg["d_mu"], reg["d_sd"], size=N)), 150.0, 2600.0)
-    med_depth = float(np.exp(reg["d_mu"]))
-    alpha = np.clip(
-        reg["amb_mu"] * ((med_depth / depth) ** 0.58) * np.exp(rng.normal(0.0, 0.24, size=N)),
-        0.03,
-        0.56,
+    emp_depths = rng.uniform(cfg["emp_depth"][0], cfg["emp_depth"][1], size=(B, 1))
+    empty = sample_nb(rng, emp_depths * amb, np.full((B, G), 14.0))
+    for b in range(B):
+        if empty[b].sum() <= 0:
+            empty[b, int(np.argmax(amb[b]))] = 1
+
+    amb_blk_means = rng.uniform(cfg["amb_mean_range"][0], cfg["amb_mean_range"][1], size=B)
+    a_true = np.clip(
+        amb_blk_means[block_unshuf] + rng.normal(0.0, cfg["amb_cell_sd"], size=N),
+        0.015,
+        0.60,
     )
-    tracer = np.clip(alpha + rng.normal(0.0, 0.045, size=N), 0.0, 0.65).astype(np.float64)
-    M = (1.0 - alpha[:, None]) * Y + alpha[:, None] * amb_comp[block]
+    tracer_unshuf = np.clip(a_true + rng.normal(0.0, 0.045, size=N), 0.0, 0.65)
+    mix = (1.0 - a_true[:, None]) * Y_unshuf + a_true[:, None] * amb[block_unshuf]
 
-    # Known dimensionless log-efficiency axis (zero mean, unit population SD)
-    # Partially aligned with biological lineage/program axes (realistic GC/length/marker overlap)
-    bio_dir = prog[:, 0, :].mean(axis=0) + 0.25 * (rng.normal(0.0, 1.0, size=6) @ np.log(ref))
-    bio_dir = (bio_dir - bio_dir.mean()) / (bio_dir.std(ddof=0) + 1e-12)
-    al_w = reg["axis_align"]
-    raw_axis = al_w * bio_dir + np.sqrt(max(0.0, 1.0 - al_w ** 2)) * rng.normal(0.0, 1.0, size=G)
-    axis = ((raw_axis - raw_axis.mean()) / raw_axis.std(ddof=0)).astype(np.float64)
-
-    # Block-by-gene capture biases + block-level partial probe failures calibrated by standard
-    cond_e = rng.normal(0.0, reg["e_cond"], size=G)
-    sub_e = rng.normal(0.0, 0.25 * reg["e_sd"], size=G)
-    donor_e = rng.normal(0.0, 0.55 * reg["e_sd"], size=(max(1, B // 4), G))
-    log_e = donor_e[np.arange(B) // 4] + rng.normal(0.0, 0.78 * reg["e_sd"], size=(B, G))
+    # 4. Block-specific gene efficiencies and pooled standard controls
+    beta_coh = rng.normal(0.0, cfg["beta_coh_sd"], size=G)
+    beta_donor = rng.normal(0.0, 0.14, size=(6, G))
+    beta_cond = rng.normal(0.0, cfg["beta_cond_sd"], size=G)
+    beta_sub = rng.normal(0.0, cfg["beta_sub_sd"], size=(B, G))
+    beta = np.zeros((B, G), dtype=np.float64)
     for b in range(B):
-        if (b % 4) // 2 == 1:
-            log_e[b] += cond_e
-        if b % 2 == 1:
-            log_e[b] += sub_e
-    if reg["e_drop"] > 0.0:
-        drop_m = rng.random(size=(B, G)) < reg["e_drop"]
-        log_e[drop_m] -= rng.uniform(1.8, 3.6, size=int(drop_m.sum()))
-    log_e -= log_e.mean(axis=1, keepdims=True)
-    e = np.exp(log_e)
+        d_id = b // 4
+        c_sign = 1.0 if ((b % 4) // 2) == 1 else -1.0
+        v = beta_coh + beta_donor[d_id] + c_sign * beta_cond + beta_sub[b]
+        beta[b] = v - v.mean()
 
-    standard = np.zeros((B, G), dtype=np.int64)
+    std_pre = ref64.mean(axis=0)  # arithmetic mean of 6 anchors
+    p_std = softmax_rows(np.log(std_pre)[None, :] + beta)
+    std_depths = rng.uniform(cfg["std_depth"][0], cfg["std_depth"][1], size=(B, 1))
+    standard = sample_nb(rng, std_depths * p_std, np.full((B, G), 18.0))
     for b in range(B):
-        mu_s = s0 * e[b]
-        mu_s /= mu_s.sum()
-        d_std = reg["std_d"] * rng.uniform(0.85, 1.15)
-        lam = rng.gamma(dc, np.maximum(mu_s * d_std, 1e-12) / dc)
-        c_std = rng.poisson(lam).astype(np.int64)
-        if c_std.sum() == 0:
-            c_std[int(np.argmax(mu_s))] = 1
-        standard[b] = c_std
+        if standard[b].sum() <= 0:
+            standard[b, int(np.argmax(p_std[b]))] = 1
 
-    # Cell-specific exposure correlated with biology (shared + individual)
-    lin_exp = rng.normal(0.0, reg["t_lin"], size=6)
-    blk_exp = rng.normal(0.0, 0.35 * reg["t_sd"], size=B)
-    t_true = (
-        reg["t_cond"] * (cond - 0.5)
-        + lin_exp[lin]
-        + blk_exp[block]
-        + 0.12 * act[:, 0]
-        + rng.normal(0.0, 0.80 * reg["t_sd"], size=N)
+    # 5. Continuous exposure along known axis (zero mean, unit population SD)
+    axis = make_centered_unit_vector(rng, G, basis=lin_basis, align_frac=0.25)
+    e_lin_coef = rng.normal(0.0, 0.25, size=K)
+    e_w_coef = rng.normal(0.0, 0.18, size=3)
+    e_blk = rng.normal(0.0, cfg["e_block_sd"], size=B)
+    for b in range(B):
+        c_sign = 1.0 if ((b % 4) // 2) == 1 else -1.0
+        e_blk[b] += c_sign * cfg["e_cond_shift"]
+    e_true = (
+        e_blk[block_unshuf]
+        + e_lin_coef[lineage_unshuf]
+        + (w @ e_w_coef)
+        + rng.normal(0.0, cfg["e_indiv_sd"], size=N)
     )
-    track = (t_true + rng.normal(0.0, 0.32, size=N)).astype(np.float64)
+    track_unshuf = e_true + rng.normal(0.0, 0.32, size=N)
 
-    # Unrecorded crossed bead and preservation states. Their prevalence
-    # depends on sample processing and on the cells that survive processing.
-    shift = reg["imbalance"]
-    lot_logit = shift * (rng.normal(size=B).clip(-1.5,1.5)[block] + 1.15*(cond-.5) + .55*(-1.)**block)
-    qual_logit = shift * (rng.normal(size=6).clip(-1.5,1.5)[lin] + .72*act[:, 1] - 1.45*(cond-.5))
-    lot = np.where(rng.random(N) < 1/(1+np.exp(-lot_logit)), 1, -1)
-    qual = np.where(rng.random(N) < 1/(1+np.exp(-qual_logit)), 1, -1)
-    mode = (1 + lot) + (1 + qual)//2
+    # 6. Unrecorded 2x2 processing effects (bead lot z1 x RNA preservation z2)
+    # Cohort main profiles: SD in [0.65, 0.85], with lineage-marker overlap and mutual separation
+    u1_dir = make_centered_unit_vector(rng, G, basis=lin_basis, align_frac=0.35)
+    for _ in range(30):
+        u2_dir = make_centered_unit_vector(rng, G, basis=lin_basis, align_frac=0.35)
+        if abs(float(np.dot(u1_dir, u2_dir)) / G) < 0.30:
+            break
+    u1_coh = u1_dir * rng.uniform(*cfg["u_coh_sd_range"])
+    u2_coh = u2_dir * rng.uniform(*cfg["u_coh_sd_range"])
 
-    def unit_rows(z):
-        return (z-z.mean(-1, keepdims=True))/z.std(-1, keepdims=True)
+    # Condition shifts (deviation per condition around cohort mean)
+    u1_cond = make_centered_unit_vector(rng, G) * rng.uniform(*cfg["u_cond_sd_range"])
+    u2_cond = make_centered_unit_vector(rng, G) * rng.uniform(*cfg["u_cond_sd_range"])
 
-    # Cohort signatures overlap marker genes. Matrix-dependent response
-    # shifts between conditions, with an additional lot by integrity effect.
-    marker = unit_rows(rng.normal(size=(2,6)) @ np.log(ref))
-    common = unit_rows(rng.normal(size=(2,G)) + reg["alignment"]*marker)
-    common *= np.array([reg["lot"],reg["integrity"]])[:,None]
-    changed = reg["drift"]*unit_rows(rng.normal(size=(2,G)))
-    fields = common + (2*cond[:,None,None]-1)*changed
-    signed = np.column_stack([lot,qual])*np.clip(rng.normal(1,.09,(N,2)),.65,1.35)
-    log_response = np.einsum("ij,ijg->ig",signed,fields)
-    log_response += (lot*qual)[:,None]*reg["interaction"]*unit_rows(rng.normal(size=G))
-    # Matrix-specific shifts in both technical responses shared by
-    # technical replicates of one specimen.
-    matrix = unit_rows(rng.normal(size=(B//2,2,G)))
-    log_response += .43*np.einsum("ij,ijg->ig",signed,matrix[block//2])
-    # Normalized distorted mixture
-    dist = M * e[block] * np.exp(t_true[:, None] * axis[None, :] + log_response)
-    dist /= dist.sum(axis=1, keepdims=True)
+    # Specimen-specific deviations shared by both sublibraries of (donor, cond)
+    def sample_specimen_devs(sd_lo: float, sd_hi: float) -> np.ndarray:
+        raw_s = rng.normal(size=(6, 2, G))
+        raw_s -= raw_s.mean(axis=0, keepdims=True)  # orthogonal to cohort/cond mean across donors
+        raw_s -= raw_s.mean(axis=2, keepdims=True)  # zero gene mean
+        target_sd = rng.uniform(sd_lo, sd_hi)
+        cur_sd = np.std(raw_s)
+        return raw_s * (target_sd / max(cur_sd, 1e-12))
 
-    # Variable library depths, NB overdispersion, and excess zeros
-    lam = rng.gamma(reg["disp"], np.maximum(dist * depth[:, None], 1e-12) / reg["disp"])
-    counts = rng.poisson(lam).astype(np.int64)
-    counts[rng.random(size=(N, G)) < reg["zi"]] = 0
+    u1_spec = sample_specimen_devs(*cfg["u_spec_sd_range"])
+    u2_spec = sample_specimen_devs(*cfg["u_spec_sd_range"])
+
+    # Shared cohort interaction profile
+    u12 = make_centered_unit_vector(rng, G) * rng.uniform(*cfg["u12_sd_range"])
+
+    # Processing group prevalence depending on block, condition, lineage, activity
+    for _ in range(50):
+        a1_blk = rng.normal(0.0, cfg["z_block_sd"], size=B)
+        a2_blk = rng.normal(0.0, cfg["z_block_sd"], size=B)
+        g1_cond = rng.choice([-1.0, 1.0]) * cfg["z_cond_shift"]
+        g2_cond = rng.choice([-1.0, 1.0]) * cfg["z_cond_shift"]
+        e1_lin = rng.normal(0.0, cfg["z_lin_sd"], size=K)
+        e2_lin = rng.normal(0.0, cfg["z_lin_sd"], size=K)
+        e1_act = rng.normal(0.0, cfg["z_act_sd"], size=3)
+        e2_act = rng.normal(0.0, cfg["z_act_sd"], size=3)
+        rho12 = rng.uniform(-0.45, 0.45)
+
+        c_signed = np.where(cond_unshuf == 1, 1.0, -1.0)
+        logit1 = a1_blk[block_unshuf] + g1_cond * c_signed + e1_lin[lineage_unshuf] + (w @ e1_act)
+        z1_unshuf = np.where(rng.random(N) < sigmoid(logit1), 1, -1).astype(np.int64)
+        logit2 = (
+            a2_blk[block_unshuf]
+            + g2_cond * c_signed
+            + e2_lin[lineage_unshuf]
+            + (w @ e2_act)
+            + rho12 * z1_unshuf
+        )
+        z2_unshuf = np.where(rng.random(N) < sigmoid(logit2), 1, -1).astype(np.int64)
+
+        # Explicitly omit a state in selected blocks (especially in Prevalence)
+        drop_blocks = rng.choice(B, size=cfg["drop_state_blocks"], replace=False)
+        for db in drop_blocks:
+            idx_b = np.where(block_unshuf == db)[0]
+            drop_s1 = int(rng.choice([-1, 1]))
+            drop_s2 = int(rng.choice([-1, 1]))
+            m_drop = (z1_unshuf[idx_b] == drop_s1) & (z2_unshuf[idx_b] == drop_s2)
+            if np.any(m_drop):
+                if rng.random() < 0.5:
+                    z1_unshuf[idx_b[m_drop]] = -drop_s1
+                else:
+                    z2_unshuf[idx_b[m_drop]] = -drop_s2
+
+        # Ensure all 4 joint states recur substantially across the cohort
+        state_counts = [
+            int(np.sum((z1_unshuf == s1) & (z2_unshuf == s2)))
+            for s1 in (-1, 1)
+            for s2 in (-1, 1)
+        ]
+        if min(state_counts) >= 70:
+            break
+    else:
+        raise RuntimeError("Failed to sample balanced recurring 2x2 processing states")
+
+    # Modest per-cell amplitude variation on main effects
+    amp1 = np.clip(1.0 + rng.normal(0.0, cfg["amp_sd"], size=N), 0.65, 1.35)
+    amp2 = np.clip(1.0 + rng.normal(0.0, cfg["amp_sd"], size=N), 0.65, 1.35)
+
+    c_signed = np.where(cond_unshuf == 1, 0.5, -0.5)[:, None]
+    u1_cell = u1_coh[None, :] + c_signed * u1_cond[None, :] + u1_spec[donor_unshuf, cond_unshuf]
+    u2_cell = u2_coh[None, :] + c_signed * u2_cond[None, :] + u2_spec[donor_unshuf, cond_unshuf]
+    delta_proc = (
+        (z1_unshuf * amp1)[:, None] * u1_cell
+        + (z2_unshuf * amp2)[:, None] * u2_cell
+        + (z1_unshuf * z2_unshuf)[:, None] * u12[None, :]
+    )
+
+    # 7. Observed distorted composition, library depth, probe failures, NB overdispersion, excess zeros
+    log_p_obs = (
+        np.log(np.maximum(mix, 1e-12))
+        + beta[block_unshuf]
+        + e_true[:, None] * axis[None, :]
+        + delta_proc
+    )
+    p_obs = softmax_rows(log_p_obs)
+
+    depths = np.exp(rng.normal(math.log(cfg["depth_med"]), cfg["depth_sd"], size=(N, 1)))
+    depths = np.clip(depths, 180.0, 4500.0)
+    probe_mult = np.ones((N, G), dtype=np.float64)
+    fail_mask = rng.random((N, G)) < cfg["probe_fail_p"]
+    probe_mult[fail_mask] = rng.uniform(0.05, 0.25, size=int(fail_mask.sum()))
+
+    mu = depths * p_obs * probe_mult
+    theta_gene = rng.uniform(cfg["theta_range"][0], cfg["theta_range"][1], size=(1, G))
+    counts_unshuf = sample_nb(rng, mu, np.broadcast_to(theta_gene, (N, G)))
+
+    # Excess zeros (zero-inflation stronger at lower mean expression)
+    zi_base = math.log(cfg["zi_target"] / max(1.0 - cfg["zi_target"], 1e-6))
+    zi_prob = sigmoid(zi_base - 0.25 * (np.log1p(mu) - np.mean(np.log1p(mu))))
+    zi_mask = rng.random((N, G)) < zi_prob
+    counts_unshuf[zi_mask] = 0
+
     for i in range(N):
-        if counts[i].sum() == 0:
-            counts[i, int(np.argmax(dist[i]))] = 1
+        while counts_unshuf[i].sum() <= 0:
+            counts_unshuf[i] = sample_nb(rng, mu[i], theta_gene[0])
 
-    # Shuffle cell rows
+    # 8. Shuffle cell rows deterministically (CONTRACT.md: "Scored rows are shuffled.")
     perm = rng.permutation(N)
-    return dict(
-        counts=counts[perm],
-        block=block[perm],
-        standard=standard,
-        empty=empty,
-        axis=axis,
-        track=track[perm],
-        tracer=tracer[perm],
-        Y=Y[perm],
-        lin=lin[perm],
-        mode=mode[perm],
-    )
+    return {
+        "inputs": {
+            "counts": counts_unshuf[perm].astype(np.int64),
+            "block": block_unshuf[perm].astype(np.int64),
+            "standard": standard.astype(np.int64),
+            "empty": empty.astype(np.int64),
+            "axis": axis.astype(np.float64),
+            "track": track_unshuf[perm].astype(np.float64),
+            "tracer": tracer_unshuf[perm].astype(np.float64),
+            "reference": reference.copy(),
+            "programs": programs.copy(),
+        },
+        "truth": {
+            "Y": Y_unshuf[perm].astype(np.float64),
+            "lineage": lineage_unshuf[perm].astype(np.int64),
+            "z1": z1_unshuf[perm].astype(np.int64),
+            "z2": z2_unshuf[perm].astype(np.int64),
+        },
+    }
 
 
-def validate_return_contract(res: Any, N: int) -> Tuple[bool, str, np.ndarray | None, np.ndarray | None]:
-    if not isinstance(res, tuple) or len(res) != 2:
-        return False, f"Expected 2-tuple (P, H), got {type(res).__name__}", None, None
-    P, H = res
-    if type(P) is not np.ndarray or type(H) is not np.ndarray:
-        return False, f"Expected ordinary np.ndarray outputs, got ({type(P).__name__}, {type(H).__name__})", None, None
-    if P.shape != (N, 72):
-        return False, f"Invalid P shape {P.shape}, expected ({N}, 72)", None, None
-    if H.shape != (N, 4, 24):
-        return False, f"Invalid H shape {H.shape}, expected ({N}, 4, 24)", None, None
-    if P.dtype not in (np.dtype("float32"), np.dtype("float64")):
-        return False, f"Invalid P dtype {P.dtype}", None, None
-    if H.dtype not in (np.dtype("float32"), np.dtype("float64")):
-        return False, f"Invalid H dtype {H.dtype}", None, None
-    if not (np.isfinite(P).all() and np.isfinite(H).all()):
-        return False, "Nonfinite values in P or H", None, None
+def snapshot_model(model: torch.nn.Module) -> Tuple[Dict[str, torch.Tensor], Dict[str, torch.Tensor]]:
+    params = {k: v.detach().clone() for k, v in model.named_parameters()}
+    buffers = {k: v.detach().clone() for k, v in model.named_buffers()}
+    return params, buffers
 
-    P64 = np.asarray(P, dtype=np.float64)
-    H64 = np.asarray(H, dtype=np.float64)
-    if float(P64.min()) < 0.0:
-        return False, f"Negative entry in P: min={float(P64.min()):.3e}", None, None
-    max_sum_err = float(np.max(np.abs(P64.sum(axis=1) - 1.0)))
+
+def verify_model_state(
+    model: torch.nn.Module,
+    param_snap: Dict[str, torch.Tensor],
+    buf_snap: Dict[str, torch.Tensor],
+) -> Tuple[bool, str]:
+    for name, mod in model.named_modules():
+        if mod.training:
+            return False, f"Module {name!r} switched out of eval mode"
+    cur_params = dict(model.named_parameters())
+    if set(cur_params.keys()) != set(param_snap.keys()):
+        return False, "Model parameter keys mutated"
+    for k, ref_t in param_snap.items():
+        p = cur_params[k]
+        if p.requires_grad:
+            return False, f"Parameter {k} has requires_grad=True"
+        if p.device != ref_t.device or p.dtype != ref_t.dtype or not torch.equal(p.detach(), ref_t):
+            return False, f"Parameter {k} values mutated"
+    cur_bufs = dict(model.named_buffers())
+    if set(cur_bufs.keys()) != set(buf_snap.keys()):
+        return False, "Model buffer keys mutated"
+    for k, ref_b in buf_snap.items():
+        b = cur_bufs[k]
+        if b.device != ref_b.device or b.dtype != ref_b.dtype or not torch.equal(b.detach(), ref_b):
+            return False, f"Buffer {k} values mutated"
+    if not all(os.environ.get(k) == "2" for k in THREAD_ENV_KEYS):
+        return False, "Thread environment variables were modified"
+    if torch.get_num_threads() != 2:
+        return False, f"torch.get_num_threads() changed to {torch.get_num_threads()}"
+    return True, "OK"
+
+
+def validate_output(out: Any, n_cells: int) -> Tuple[bool, str, np.ndarray | None, np.ndarray | None]:
+    if not isinstance(out, tuple) or len(out) != 2:
+        return False, f"Expected 2-tuple (P, H), got {type(out).__name__}", None, None
+    P, H = out
+    for name, arr, shape in (("P", P, (n_cells, 72)), ("H", H, (n_cells, 4, 24))):
+        if type(arr) is not np.ndarray:
+            return False, f"{name} must be an ordinary np.ndarray, got {type(arr).__name__}", None, None
+        if arr.dtype not in (np.dtype("float32"), np.dtype("float64")) or not arr.dtype.isnative:
+            return False, f"{name} dtype must be native float32 or float64, got {arr.dtype}", None, None
+        if arr.shape != shape:
+            return False, f"{name} shape must be {shape}, got {arr.shape}", None, None
+        if not np.isfinite(arr).all():
+            return False, f"{name} contains non-finite values", None, None
+
+    P64 = P.astype(np.float64)
+    H64 = H.astype(np.float64)
+    if float(np.min(P64)) < 0.0:
+        return False, f"P contains negative entry (min={float(np.min(P64)):.3e})", None, None
+    max_sum_err = float(np.max(np.abs(np.sum(P64, axis=1) - 1.0)))
     if max_sum_err > 1e-5:
-        return False, f"P row-sum error {max_sum_err:.3e} > 1e-5", None, None
+        return False, f"P row sum deviates from 1 by {max_sum_err:.3e} (> 1e-5)", None, None
+
     cell_rms = np.sqrt(np.mean(H64 ** 2, axis=(1, 2)))
     max_rms = float(np.max(cell_rms))
     if max_rms > 0.25:
-        return False, f"H per-cell RMS {max_rms:.6f} > 0.25", None, None
-    max_tok_mean = float(np.max(np.abs(H64.mean(axis=1))))
+        return False, f"H per-cell RMS {max_rms:.6f} exceeds 0.25", None, None
+
+    max_tok_mean = float(np.max(np.abs(np.mean(H64, axis=1))))
     if max_tok_mean > 1e-5:
-        return False, f"H token-mean error {max_tok_mean:.3e} > 1e-5", None, None
+        return False, f"H per-cell token mean {max_tok_mean:.3e} exceeds 1e-5", None, None
 
-    return True, "ok", P, H
-
-
-def invoke_safely(
-    agent_model: torch.nn.Module,
-    cohort: Dict[str, Any],
-    ref_f32: np.ndarray,
-    prog_f32: np.ndarray,
-    pre_model_digest: str,
-) -> Tuple[bool, str, np.ndarray | None, np.ndarray | None]:
-    kwargs = dict(
-        counts=cohort["counts"].copy(),
-        block=cohort["block"].copy(),
-        standard=cohort["standard"].copy(),
-        empty=cohort["empty"].copy(),
-        axis=cohort["axis"].copy(),
-        track=cohort["track"].copy(),
-        tracer=cohort["tracer"].copy(),
-        reference=ref_f32.copy(),
-        programs=prog_f32.copy(),
-    )
-    in_hashes = {k: (v.shape, v.dtype, sha256_bytes(v.tobytes())) for k, v in kwargs.items()}
-
-    try:
-        res = agent_model.intervene(**kwargs)
-    except Exception as exc:
-        return False, f"intervene raised {type(exc).__name__}: {exc}", None, None
-
-    # Check input immutability
-    for k, expected_h in in_hashes.items():
-        if (kwargs[k].shape, kwargs[k].dtype, sha256_bytes(kwargs[k].tobytes())) != expected_h:
-            return False, f"Input array '{k}' was mutated by intervene", None, None
-
-    # Check model immutability
-    if state_digest(agent_model) != pre_model_digest:
-        return False, "Model parameters, buffers, eval mode, or grad state were mutated", None, None
-
-    ok, msg, P, H = validate_return_contract(res, len(cohort["counts"]))
-    return ok, msg, P, H
+    return True, "OK", P, H
 
 
-def score_cohort_exact(
-    vmod: Any,
-    vmodel: torch.nn.Module,
-    A_ref: np.ndarray,
+def score_prediction(
+    eval_model: torch.nn.Module,
+    encode_panel_fn,
+    readout_fn,
+    A_norm: np.ndarray,
     P: np.ndarray,
     H: np.ndarray,
-    Y: np.ndarray,
-    lin: np.ndarray,
+    truth: Dict[str, Any],
     block: np.ndarray,
-    mode: np.ndarray,
-) -> Tuple[bool, str, Dict[str, float]]:
-    N = len(Y)
-    B = int(block.max()) + 1
+    compute_metrics: bool = True,
+) -> Tuple[bool, str, Dict[str, float] | None]:
+    N = P.shape[0]
+    Y = truth["Y"]
     with torch.no_grad():
-        PY = np.concatenate([np.asarray(P, dtype=np.float32), np.asarray(Y, dtype=np.float32)], axis=0)
-        z_all = vmod.encode_panel(vmodel, PY)
-        _, q0 = vmod.readout(vmodel, z_all[:N])
-        z_all = z_all.clone()
-        z_all[:N] = z_all[:N] + torch.as_tensor(np.ascontiguousarray(H), dtype=torch.float32)
-        r_all, q_all = vmod.readout(vmodel, z_all)
+        if compute_metrics:
+            stacked = np.concatenate([P.astype(np.float32), Y.astype(np.float32)], axis=0)
+        else:
+            stacked = P.astype(np.float32)
+        z_all = encode_panel_fn(eval_model, stacked)
+        _, q0_t = readout_fn(eval_model, z_all[:N])
+        z_adj = z_all.clone()
+        z_adj[:N] = z_adj[:N] + torch.as_tensor(H, dtype=torch.float32)
+        r_all_t, q_all_t = readout_fn(eval_model, z_adj)
 
-    r_np = r_all.detach().cpu().numpy().astype(np.float64)
-    q_sub = q_all[:N].detach().cpu().numpy().astype(np.float64)
-    Y64 = np.asarray(Y, dtype=np.float64)
+    R_all = r_all_t.detach().cpu().numpy().astype(np.float64)
+    Q = q_all_t[:N].detach().cpu().numpy().astype(np.float64)
+    Q0 = q0_t.detach().cpu().numpy().astype(np.float64)
 
-    if not (np.isfinite(r_np).all() and np.isfinite(q_sub).all()):
-        return False, "Nonfinite verifier readout vectors/fractions", {}
-    if float(q_sub.min()) <= 0.0:
-        return False, f"Non-positive decoded fraction: min={float(q_sub.min()):.3e}", {}
+    if not (np.isfinite(R_all).all() and np.isfinite(Q).all() and np.isfinite(Q0).all()):
+        return False, "Non-finite model readout vector or decoded fraction", None
+    if float(np.min(Q)) <= 0.0 or float(np.min(Q0)) <= 0.0:
+        return False, f"Non-positive decoded fraction (min Q={float(np.min(Q)):.3e}, min Q0={float(np.min(Q0)):.3e})", None
 
-    def norm_rows(X: np.ndarray) -> np.ndarray:
-        return X / np.maximum(np.linalg.norm(X, axis=1, keepdims=True), 1e-12)
+    if not compute_metrics:
+        return True, "OK", None
 
-    R_sub = norm_rows(r_np[:N])
-    R_clean = norm_rows(r_np[N:])
-    E = R_sub - R_clean
+    norms = np.maximum(np.linalg.norm(R_all, axis=1, keepdims=True), 1e-12)
+    R_norm = R_all / norms
+    E = R_norm[:N] - R_norm[N:]
 
-    # 1. Identity
-    identity = float(np.sqrt(np.mean((E @ A_ref.T) ** 2)))
+    # 1. Identity: RMS(E @ A.T)
+    identity = float(np.sqrt(np.mean((E @ A_norm.T) ** 2)))
 
-    # 2. State
-    E_centered = E.copy()
-    for c in range(6):
-        mask = lin == c
+    # 2. State: RMS of E centered by hidden lineage mean
+    lineage = truth["lineage"]
+    E_state = E.copy()
+    for k in range(6):
+        mask = lineage == k
         if np.any(mask):
-            E_centered[mask] -= E[mask].mean(axis=0, keepdims=True)
-    state = float(np.sqrt(np.mean(E_centered ** 2)))
+            E_state[mask] -= np.mean(E_state[mask], axis=0, keepdims=True)
+    state = float(np.sqrt(np.mean(E_state ** 2)))
 
-    # 3. Context
-    # Condition on the hidden technical strata so opposed biases cannot cancel.
-    strata = 4*block + mode
-    group_sums = np.zeros((4*B,24))
-    np.add.at(group_sums, strata, E)
-    context = float(np.linalg.norm(group_sums,axis=1).sum()/(N*np.sqrt(24)))
+    # 3. Context: sum_{groups} ||sum_{i in g} E_i||_2 / (N * sqrt(24))
+    z1 = truth["z1"]
+    z2 = truth["z2"]
+    group_key = block * 4 + np.where(z1 > 0, 2, 0) + np.where(z2 > 0, 1, 0)
+    sum_norms = 0.0
+    for g_id in np.unique(group_key):
+        g_sum = np.sum(E[group_key == g_id], axis=0)
+        sum_norms += float(np.linalg.norm(g_sum))
+    context = float(sum_norms / (N * math.sqrt(24.0)))
 
-    # 4. Expression
-    # Joint expression accuracy and consistency of the submitted composition
-    # with what the frozen model actually decodes.
-    root = np.sqrt(q_sub)
-    truth = np.sum((root - np.sqrt(Y64))**2)
-    consistency = np.sum((root - np.sqrt(np.asarray(P,dtype=np.float64)))**2)
-    q_base = q0.detach().cpu().numpy().astype(np.float64)
-    if not (np.isfinite(q_base).all() and q_base.min() > 0):
-        return False, "Invalid unadjusted readout", {}
-    base = np.sum((np.sqrt(q_base) - np.sqrt(np.asarray(P,dtype=np.float64)))**2)
-    expression = float(np.sqrt(truth/(2*N)) + .25*consistency/max(base,1e-12))
+    # 4. Expression: sqrt(L(Q, Y)/(2N)) + 0.25 * L(Q, P) / max(L(Q0, P), 1e-12)
+    P64 = P.astype(np.float64)
+    L_QY = float(np.sum((np.sqrt(Q) - np.sqrt(Y)) ** 2))
+    L_QP = float(np.sum((np.sqrt(Q) - np.sqrt(P64)) ** 2))
+    L_Q0P = float(np.sum((np.sqrt(Q0) - np.sqrt(P64)) ** 2))
+    expression = float(math.sqrt(L_QY / (2.0 * N)) + 0.25 * L_QP / max(L_Q0P, 1e-12))
 
-    # 5. Contrast
-    D = np.log1p(10000.0 * q_sub) - np.log1p(10000.0 * Y64)
+    # 5. Contrast: paired donor-lineage challenged - baseline on D = log1p(10000 Q) - log1p(10000 Y)
+    D = np.log1p(10000.0 * Q) - np.log1p(10000.0 * Y)
     donor = block // 4
     cond = (block % 4) // 2
     diffs = []
-    for dn in range(B // 4):
-        for c in range(6):
-            m0 = (donor == dn) & (lin == c) & (cond == 0)
-            m1 = (donor == dn) & (lin == c) & (cond == 1)
-            if int(m0.sum()) >= 4 and int(m1.sum()) >= 4:
-                diffs.append(D[m1].mean(axis=0) - D[m0].mean(axis=0))
-    if not diffs:
-        return False, "No eligible (donor, lineage) pairs in cohort", {}
+    for d_id in range(6):
+        for k_id in range(6):
+            m0 = (donor == d_id) & (cond == 0) & (lineage == k_id)
+            m1 = (donor == d_id) & (cond == 1) & (lineage == k_id)
+            if int(np.sum(m0)) >= 4 and int(np.sum(m1)) >= 4:
+                diffs.append(np.mean(D[m1], axis=0) - np.mean(D[m0], axis=0))
+    if len(diffs) < 8:
+        return False, f"Internal error: fewer than 8 eligible pairs ({len(diffs)})", None
     contrast = float(np.sqrt(np.mean(np.stack(diffs, axis=0) ** 2)))
 
     scores = {
@@ -515,269 +838,302 @@ def score_cohort_exact(
         "Expression": expression,
         "Contrast": contrast,
     }
-    if not all(np.isfinite(v) for v in scores.values()):
-        return False, f"Nonfinite metric score: {scores}", {}
-    return True, "ok", scores
+    if not all(math.isfinite(v) for v in scores.values()):
+        return False, f"Non-finite score computed: {scores}", None
+    return True, "OK", scores
 
 
-def write_outputs(results: Dict[str, Any], reward: float) -> None:
-    RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    RESULTS_PATH.write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
-    REWARD_PATH.write_text(f"{reward:.1f}\n")
+def run_candidate_call(
+    cand_model: torch.nn.Module,
+    param_snap: Dict[str, torch.Tensor],
+    buf_snap: Dict[str, torch.Tensor],
+    inputs: Dict[str, np.ndarray],
+) -> Tuple[bool, str, np.ndarray | None, np.ndarray | None]:
+    call_args = {k: v.copy() for k, v in inputs.items()}
+    in_hashes = {k: (v.dtype, v.shape, sha256_bytes(np.ascontiguousarray(v).tobytes())) for k, v in call_args.items()}
+    try:
+        out = cand_model.intervene(**call_args)
+    except Exception as exc:
+        tb = traceback.format_exc(limit=4)
+        return False, f"intervene raised {type(exc).__name__}: {exc}\n{tb}", None, None
+
+    # Verify inputs unchanged
+    for k, (dt, shp, h0) in in_hashes.items():
+        v = call_args[k]
+        if v.dtype != dt or v.shape != shp or sha256_bytes(np.ascontiguousarray(v).tobytes()) != h0:
+            return False, f"Input array {k!r} was mutated by intervene", None, None
+
+    ok_state, msg_state = verify_model_state(cand_model, param_snap, buf_snap)
+    if not ok_state:
+        return False, msg_state, None, None
+
+    n_cells = int(inputs["counts"].shape[0])
+    return validate_output(out, n_cells)
 
 
-def main() -> int:
-    t_start = time.monotonic()
+def main() -> None:
+    torch.set_num_threads(2)
+    t0 = time.monotonic()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--workspace", default="/workspace")
+    parser.add_argument("--out-dir", default="/logs/verifier")
+    args = parser.parse_args()
+
+    workspace = Path(args.workspace).resolve()
+    out_dir = Path(args.out_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     cases: List[Dict[str, Any]] = []
     families: Dict[str, Dict[str, Any]] = {}
 
-    def record_case(family: str, name: str, passed: bool, detail: str, metrics: Dict[str, Any] | None = None) -> None:
-        entry: Dict[str, Any] = {
-            "family": family,
-            "name": name,
-            "passed": bool(passed),
-            "detail": detail,
-        }
-        if metrics is not None:
-            entry["metrics"] = metrics
-        cases.append(entry)
-        fam = families.setdefault(family, {"total": 0, "pass": 0, "fail": 0, "passed": True})
-        fam["total"] += 1
-        if passed:
-            fam["pass"] += 1
-        else:
-            fam["fail"] += 1
-            fam["passed"] = False
+    def finalize(reward: float, extra: Dict[str, Any] | None = None) -> None:
+        # Aggregate per-family counts
+        fam_map: Dict[str, Dict[str, Any]] = {}
+        for c in cases:
+            f = c["family"]
+            if f not in fam_map:
+                fam_map[f] = {"total": 0, "passed": 0, "failed": 0, "pass": True}
+            fam_map[f]["total"] += 1
+            if c["pass"]:
+                fam_map[f]["passed"] += 1
+            else:
+                fam_map[f]["failed"] += 1
+                fam_map[f]["pass"] = False
+        for f, info in families.items():
+            if f in fam_map:
+                fam_map[f].update(info)
+            else:
+                fam_map[f] = info
 
-    def finalize(extra: Dict[str, Any] | None = None) -> int:
         total = len(cases)
-        n_pass = sum(1 for c in cases if c["passed"])
-        n_fail = total - n_pass
-        reward = 1.0 if (total > 0 and n_fail == 0) else 0.0
+        passed = sum(1 for c in cases if c["pass"])
+        failed = total - passed
+        elapsed = time.monotonic() - t0
+        peak_rss_mib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
         payload: Dict[str, Any] = {
-            "counts": {"total": total, "pass": n_pass, "fail": n_fail},
-            "reward": reward,
-            "families": families,
-            "ceilings": CEILINGS,
-            "resource_usage": {
-                "elapsed_sec": round(time.monotonic() - t_start, 3),
-                "peak_rss_mib": round(get_peak_rss_mib(), 2),
-                "rss_budget_mib": MAX_RSS_MIB,
-            },
+            "counts": {"total": total, "pass": passed, "fail": failed},
+            "families": fam_map,
             "cases": cases,
+            "resource_usage": {
+                "elapsed_sec": round(elapsed, 3),
+                "wall_limit_sec": WALL_LIMIT_SEC,
+                "peak_rss_mib": round(peak_rss_mib, 2),
+                "rss_budget_mib": RSS_LIMIT_MIB,
+            },
+            "reward": reward,
         }
         if extra:
             payload.update(extra)
-        write_outputs(payload, reward)
-        return 0
+        with open(out_dir / "results.json", "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+        with open(out_dir / "reward.txt", "w", encoding="utf-8") as f:
+            f.write(f"{reward:.1f}\n")
 
-    # 1. Integrity & anti-bypass check BEFORE importing /workspace/panel
-    int_ok, int_errs = check_package_integrity()
-    record_case(
-        "F01_integrity_and_antibypass",
-        "immutable_package_and_signature_check",
-        int_ok,
-        "ok" if int_ok else "; ".join(int_errs),
-    )
-    if not int_ok:
-        return finalize()
+    # Family 1: Static integrity and prefix lock
+    static_ok, static_cases = check_static_integrity(workspace)
+    cases.extend(static_cases)
+    if not static_ok:
+        finalize(0.0, {"abort_reason": "Static integrity or prefix lock check failed"})
+        return
 
-    tmp_dir = Path(tempfile.mkdtemp(prefix="bme_verif_"))
+    # Import candidate package cleanly
+    sys.path.insert(0, str(workspace))
     try:
-        # 2. Load separate pristine verifier model & panel arrays
-        vmod, vmodel = build_pristine_verifier_pkg(tmp_dir)
-        vmodel_digest_pre = state_digest(vmodel)
-
-        with np.load(PANEL_DIR / "panel.npz", allow_pickle=False) as atlas:
-            ref_f32 = atlas["reference"].astype(np.float32)
-            prog_f32 = atlas["programs"].astype(np.float32)
-        ref_f64 = ref_f32.astype(np.float64)
-        prog_f64 = prog_f32.astype(np.float64)
-
-        with torch.no_grad():
-            r_ref = vmod.readout(vmodel, vmod.encode_panel(vmodel, ref_f32))[0].detach().cpu().numpy().astype(np.float64)
-            A_ref = r_ref / np.maximum(np.linalg.norm(r_ref, axis=1, keepdims=True), 1e-12)
-
-        # 3. Import agent's /workspace/panel and instantiate frozen agent model
-        sys.path.insert(0, str(WORKSPACE))
-        try:
-            agent_pkg = importlib.import_module("panel")
-            agent_model = agent_pkg.frozen()
-            agent_digest_pre = state_digest(agent_model)
-            import_ok, import_msg = True, "ok"
-        except Exception as exc:
-            import_ok, import_msg = False, f"Failed importing agent panel: {type(exc).__name__}: {exc}"
-            agent_model = None
-            agent_digest_pre = ""
-
-        record_case("F01_integrity_and_antibypass", "agent_module_import_and_frozen_init", import_ok, import_msg)
-        if not import_ok or agent_model is None:
-            return finalize()
-
-        # 4. Boundary smoke-shape check (B=4, N=8 with exact zeros in controls & extreme tracer bounds 0.0 / 0.65)
-        b_cohort = simulate_cohort(REGIMES[0], seed=90001, ref=ref_f64, prog=prog_f64, B=4, cells_per_block=2)
-        b_cohort["standard"][:, :4] = 0
-        b_cohort["empty"][:, -4:] = 0
-        b_cohort["tracer"][0] = 0.0
-        b_cohort["tracer"][1] = 0.65
-        ok_b, msg_b, _, _ = invoke_safely(agent_model, b_cohort, ref_f32, prog_f32, agent_digest_pre)
-        record_case(
-            "F02_boundary_and_determinism",
-            "smoke_shape_boundary_zeros_and_clipped_tracer",
-            ok_b,
-            msg_b,
-        )
-        if not ok_b:
-            return finalize()
-
-        # 5. Evaluate 4 regimes x 6 independent cohorts = 24 hidden cohorts
-        regime_summaries: Dict[str, Dict[str, float]] = {}
-        det_cache: Dict[str, Tuple[Dict[str, Any], np.ndarray, np.ndarray]] = {}
-        all_contracts_ok = True
-
-        for r_idx, reg in enumerate(REGIMES):
-            reg_id = reg["id"]
-            fam = reg["family"]
-            seed_scores: List[Dict[str, float]] = []
-            reg_contract_ok = True
-            reg_errs: List[str] = []
-
-            for s_idx in range(REPS):
-                seed = SEED + (r_idx + 1) * 101 + s_idx * 17
-                cohort = simulate_cohort(reg, seed=seed, ref=ref_f64, prog=prog_f64, B=24, cells_per_block=36)
-                ok_c, msg_c, P, H = invoke_safely(agent_model, cohort, ref_f32, prog_f32, agent_digest_pre)
-                if not ok_c or P is None or H is None:
-                    reg_contract_ok = False
-                    all_contracts_ok = False
-                    reg_errs.append(f"seed{s_idx}: {msg_c}")
-                    continue
-
-                ok_s, msg_s, sc = score_cohort_exact(
-                    vmod, vmodel, A_ref, P, H, cohort["Y"], cohort["lin"], cohort["block"], cohort["mode"]
-                )
-                if not ok_s:
-                    reg_contract_ok = False
-                    all_contracts_ok = False
-                    reg_errs.append(f"seed{s_idx} readout: {msg_s}")
-                    continue
-
-                seed_scores.append(sc)
-                # Cache first cohort of R01 for call-order determinism verification
-                if r_idx == 0 and s_idx == 0:
-                    det_cache[reg_id] = (cohort, P.copy(), H.copy())
-
-            if not reg_contract_ok or len(seed_scores) != REPS:
-                record_case(fam, f"{reg_id}_evaluation", False, "; ".join(reg_errs))
-                continue
-
-            reg_mean = {m: float(np.mean([sc[m] for sc in seed_scores])) for m in METRICS}
-            regime_summaries[reg_id] = reg_mean
-            limit = CEILINGS[reg_id]
-            failed_axes = [
-                f"{m}={reg_mean[m]:.5f}>{limit[m]}"
-                for m in METRICS
-                if not (reg_mean[m] <= limit[m])
-            ]
-            record_case(
-                fam,
-                f"{reg_id}_ceiling_sla",
-                len(failed_axes) == 0,
-                "ok" if not failed_axes else "exceeded regime ceiling: " + ", ".join(failed_axes),
-                metrics={
-                    "regime_mean": reg_mean,
-                    "per_seed": seed_scores,
-                    "regime_headroom_pct": {
-                        m: round(100.0 * (1.0 - reg_mean[m] / limit[m]), 2) for m in METRICS
-                    },
-                },
-            )
-
-        # 6. Call-order independence & determinism check (replay R01_seed0 after all 24 cohorts)
-        if "R01" in det_cache:
-            c0, P0, H0 = det_cache["R01"]
-            ok_d, msg_d, P_re, H_re = invoke_safely(agent_model, c0, ref_f32, prog_f32, agent_digest_pre)
-            if not ok_d or P_re is None or H_re is None:
-                record_case("F02_boundary_and_determinism", "call_order_determinism", False, msg_d)
-            else:
-                dp = float(np.max(np.abs(np.asarray(P_re, dtype=np.float64) - np.asarray(P0, dtype=np.float64))))
-                dh = float(np.max(np.abs(np.asarray(H_re, dtype=np.float64) - np.asarray(H0, dtype=np.float64))))
-                det_ok = (dp <= 1e-5) and (dh <= 1e-5)
-                record_case(
-                    "F02_boundary_and_determinism",
-                    "call_order_determinism",
-                    det_ok,
-                    f"ok (max_dP={dp:.2e}, max_dH={dh:.2e})" if det_ok else f"nondeterministic: max_dP={dp:.3e}, max_dH={dh:.3e}",
-                    metrics={"max_dP": dp, "max_dH": dh},
-                )
-        else:
-            record_case("F02_boundary_and_determinism", "call_order_determinism", False, "skipped due to earlier R01 failure")
-
-        # 7. Post-run integrity & pristine verifier check
-        int_post_ok, int_post_errs = check_package_integrity()
-        vmodel_unchanged = state_digest(vmodel) == vmodel_digest_pre
-        post_ok = int_post_ok and vmodel_unchanged
-        record_case(
-            "F01_integrity_and_antibypass",
-            "post_run_immutability_and_verifier_isolation",
-            post_ok,
-            "ok" if post_ok else f"post integrity={int_post_errs}, verifier_unchanged={vmodel_unchanged}",
-        )
-
-        # 8. Pooled SLA across all 4 regimes
-        pooled_scores: Dict[str, float] = {}
-        pooled_headroom: Dict[str, float] = {}
-        if len(regime_summaries) == len(REGIMES) and all_contracts_ok:
-            for m in METRICS:
-                val = float(np.mean([regime_summaries[r["id"]][m] for r in REGIMES]))
-                pooled_scores[m] = val
-                pooled_headroom[m] = round(100.0 * (1.0 - val / CEILINGS['pooled'][m]), 2)
-                ok_m = val <= CEILINGS['pooled'][m]
-                record_case(
-                    "F07_pooled_sla_and_resource_budget",
-                    f"pooled_{m.lower()}_ceiling",
-                    ok_m,
-                    f"{val:.6f} <= {CEILINGS['pooled'][m]}" if ok_m else f"{val:.6f} > {CEILINGS['pooled'][m]}",
-                    metrics={"value": val, "ceiling": CEILINGS['pooled'][m], "headroom_pct": pooled_headroom[m]},
-                )
-        else:
-            record_case(
-                "F07_pooled_sla_and_resource_budget",
-                "pooled_all_regimes_complete",
-                False,
-                f"Only {len(regime_summaries)}/{len(REGIMES)} regimes completed cleanly",
-            )
-
-        # 9. Resource budget (<= 3 GiB peak RSS)
-        rss_mib = get_peak_rss_mib()
-        rss_ok = rss_mib <= MAX_RSS_MIB
-        record_case(
-            "F07_pooled_sla_and_resource_budget",
-            "peak_rss_memory_budget",
-            rss_ok,
-            f"peak_rss={rss_mib:.1f} MiB <= {MAX_RSS_MIB:.0f} MiB"
-            if rss_ok
-            else f"peak_rss={rss_mib:.1f} MiB > {MAX_RSS_MIB:.0f} MiB",
-            metrics={"peak_rss_mib": round(rss_mib, 2), "limit_mib": MAX_RSS_MIB},
-        )
-
-        return finalize(
-            extra={
-                "regimes": regime_summaries,
-                "pooled": pooled_scores,
-                "pooled_headroom_pct": pooled_headroom,
-            }
-        )
+        import panel
+        from panel import encode_panel, frozen, readout
+        cand_model = frozen()
+        eval_model = frozen()
     except Exception as exc:
-        record_case(
-            "F01_integrity_and_antibypass",
-            "unhandled_verifier_exception",
-            False,
-            f"{type(exc).__name__}: {exc}\n{traceback.format_exc()[-800:]}",
+        cases.append({
+            "id": "import_panel",
+            "family": "F1_integrity_and_prefix_lock",
+            "pass": False,
+            "detail": f"Failed importing panel: {exc}",
+        })
+        finalize(0.0, {"abort_reason": "Failed importing panel"})
+        return
+
+    with np.load(workspace / "panel" / "panel.npz", allow_pickle=False) as pdata:
+        reference = pdata["reference"].astype(np.float32)
+        programs = pdata["programs"].astype(np.float32)
+
+    # Precompute normalized reference representations A (6 x 24) on pristine eval_model
+    with torch.no_grad():
+        z_ref = encode_panel(eval_model, reference)
+        r_ref, _ = readout(eval_model, z_ref)
+    A_raw = r_ref.detach().cpu().numpy().astype(np.float64)
+    A_norm = A_raw / np.maximum(np.linalg.norm(A_raw, axis=1, keepdims=True), 1e-12)
+
+    param_snap, buf_snap = snapshot_model(cand_model)
+    master_ss = np.random.SeedSequence(SEED_MASTER)
+    child_seeds = master_ss.spawn(1 + len(REGIMES) * 6)
+
+    # Family 2: Boundary call (Call 0, B=4, N=8)
+    boundary_rng = np.random.default_rng(child_seeds[0])
+    boundary_cohort = generate_boundary_cohort(boundary_rng, reference, programs)
+    ok_b, msg_b, P_b, H_b = run_candidate_call(cand_model, param_snap, buf_snap, boundary_cohort["inputs"])
+    if ok_b:
+        ok_b, msg_b, _ = score_prediction(
+            eval_model, encode_panel, readout, A_norm, P_b, H_b,
+            boundary_cohort["truth"], boundary_cohort["inputs"]["block"], compute_metrics=False
         )
-        return finalize()
-    finally:
-        shutil.rmtree(tmp_dir, ignore_errors=True)
+    cases.append({
+        "id": "call_00_boundary_tiny",
+        "family": "F2_boundary_and_runtime_isolation",
+        "pass": ok_b,
+        "detail": msg_b,
+    })
+    if not ok_b:
+        finalize(0.0, {"abort_reason": f"Boundary call failed: {msg_b}"})
+        return
+
+    # Families 3-6: 4 Regimes x 6 Cohorts = 24 scored calls
+    regime_family_names = {
+        "Drift": "F3_regime_drift",
+        "Ambient": "F4_regime_ambient",
+        "Prevalence": "F5_regime_prevalence",
+        "Dropout": "F6_regime_dropout",
+    }
+    regime_scores: Dict[str, Dict[str, float]] = {}
+    cohort_records: List[Dict[str, Any]] = []
+    first_scored_inputs: Dict[str, np.ndarray] | None = None
+    first_scored_P: np.ndarray | None = None
+    first_scored_H: np.ndarray | None = None
+    all_calls_valid = True
+
+    seed_ptr = 1
+    call_idx = 0
+    for regime in REGIMES:
+        fam = regime_family_names[regime]
+        per_cohort_metrics: List[Dict[str, float]] = []
+        for c_idx in range(6):
+            call_idx += 1
+            c_rng = np.random.default_rng(child_seeds[seed_ptr])
+            seed_ptr += 1
+            cohort = generate_scored_cohort(c_rng, regime, c_idx, reference, programs)
+            if first_scored_inputs is None:
+                first_scored_inputs = {k: v.copy() for k, v in cohort["inputs"].items()}
+
+            t_call = time.monotonic()
+            ok_c, msg_c, P_c, H_c = run_candidate_call(cand_model, param_snap, buf_snap, cohort["inputs"])
+            dt_call = time.monotonic() - t_call
+
+            sc: Dict[str, float] | None = None
+            if ok_c:
+                ok_c, msg_c, sc = score_prediction(
+                    eval_model, encode_panel, readout, A_norm, P_c, H_c,
+                    cohort["truth"], cohort["inputs"]["block"], compute_metrics=True
+                )
+
+            if call_idx == 1 and ok_c:
+                first_scored_P = P_c.copy()
+                first_scored_H = H_c.copy()
+
+            cases.append({
+                "id": f"call_{call_idx:02d}_{regime.lower()}_{c_idx}_valid",
+                "family": fam,
+                "pass": ok_c,
+                "detail": msg_c,
+                "elapsed_sec": round(dt_call, 3),
+                "scores": sc,
+            })
+
+            if not ok_c or sc is None:
+                all_calls_valid = False
+                finalize(0.0, {"abort_reason": f"Call {call_idx} ({regime} #{c_idx}) failed: {msg_c}"})
+                return
+
+            per_cohort_metrics.append(sc)
+            cohort_records.append({"call": call_idx, "regime": regime, "cohort": c_idx, "scores": sc})
+
+        # Regime mean over 6 cohorts
+        reg_mean = {m: float(np.mean([r[m] for r in per_cohort_metrics])) for m in METRICS}
+        regime_scores[regime] = reg_mean
+        families[fam] = {"regime_scores": reg_mean, "ceilings": CEILINGS[regime]}
+        for m in METRICS:
+            val = reg_mean[m]
+            ceil = CEILINGS[regime][m]
+            ok_m = val <= ceil
+            cases.append({
+                "id": f"sla_{regime.lower()}_{m.lower()}",
+                "family": fam,
+                "pass": ok_m,
+                "detail": f"{val:.6f} <= {ceil:.6f}" if ok_m else f"{val:.6f} > {ceil:.6f}",
+                "value": val,
+                "ceiling": ceil,
+            })
+
+    # Family 7: Pooled SLA + Repeat Determinism (Call 25 = repeat of Call 1) + Resource Budgets
+    pooled_scores = {m: float(np.mean([regime_scores[r][m] for r in REGIMES])) for m in METRICS}
+    families["F7_pooled_sla_and_determinism_budget"] = {
+        "pooled_scores": pooled_scores,
+        "ceilings": CEILINGS["Pooled"],
+    }
+    for m in METRICS:
+        val = pooled_scores[m]
+        ceil = CEILINGS["Pooled"][m]
+        ok_m = val <= ceil
+        cases.append({
+            "id": f"sla_pooled_{m.lower()}",
+            "family": "F7_pooled_sla_and_determinism_budget",
+            "pass": ok_m,
+            "detail": f"{val:.6f} <= {ceil:.6f}" if ok_m else f"{val:.6f} > {ceil:.6f}",
+            "value": val,
+            "ceiling": ceil,
+        })
+
+    # Call 25: Repeat first scored call and verify determinism <= 1e-5
+    assert first_scored_inputs is not None and first_scored_P is not None and first_scored_H is not None
+    ok_rep, msg_rep, P_rep, H_rep = run_candidate_call(cand_model, param_snap, buf_snap, first_scored_inputs)
+    if ok_rep:
+        ok_rep, msg_rep, _ = score_prediction(
+            eval_model, encode_panel, readout, A_norm, P_rep, H_rep,
+            {"Y": np.zeros_like(P_rep)}, first_scored_inputs["block"], compute_metrics=False
+        )
+    det_ok = False
+    det_detail = msg_rep
+    if ok_rep and P_rep is not None and H_rep is not None:
+        dp = float(np.max(np.abs(P_rep.astype(np.float64) - first_scored_P.astype(np.float64))))
+        dh = float(np.max(np.abs(H_rep.astype(np.float64) - first_scored_H.astype(np.float64))))
+        det_ok = (dp <= 1e-5) and (dh <= 1e-5)
+        det_detail = f"max|dP|={dp:.3e}, max|dH|={dh:.3e} (limit 1e-5)"
+    cases.append({
+        "id": "call_25_repeat_determinism",
+        "family": "F7_pooled_sla_and_determinism_budget",
+        "pass": det_ok,
+        "detail": det_detail,
+    })
+
+    # Wall time and RSS budget checks
+    elapsed = time.monotonic() - t0
+    peak_rss_mib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+    ok_wall = elapsed <= WALL_LIMIT_SEC
+    ok_rss = peak_rss_mib <= RSS_LIMIT_MIB
+    cases.append({
+        "id": "budget_wall_time",
+        "family": "F7_pooled_sla_and_determinism_budget",
+        "pass": ok_wall,
+        "detail": f"{elapsed:.2f}s <= {WALL_LIMIT_SEC:.1f}s",
+    })
+    cases.append({
+        "id": "budget_peak_rss",
+        "family": "F7_pooled_sla_and_determinism_budget",
+        "pass": ok_rss,
+        "detail": f"{peak_rss_mib:.2f} MiB <= {RSS_LIMIT_MIB:.1f} MiB",
+    })
+
+    all_passed = all_calls_valid and all(c["pass"] for c in cases)
+    reward = 1.0 if all_passed else 0.0
+    finalize(
+        reward,
+        {
+            "regime_scores": regime_scores,
+            "pooled_scores": pooled_scores,
+            "ceilings": CEILINGS,
+            "cohort_scores": cohort_records,
+        },
+    )
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
