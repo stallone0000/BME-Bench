@@ -2,11 +2,22 @@
         import numpy as np
 
         L = p['L']
-        gram = L.T @ L
-        energy = gram.diagonal()
         S, T = z.shape
         rate = int(p['budget'])
-        alpha = .18
+        if not L.any():
+            return np.full((S,T//8,4), [0,0,-1,-1], dtype=np.int64)
+        from scipy.fft import rfft, irfft
+        i,j = p['pairs'].T
+        event = (np.arange(T) - int(p['start']))//128 == 0
+        bipolar = L[i] - L[j]
+        bipolar /= np.maximum(np.linalg.norm(bipolar,axis=1,keepdims=True), 1e-12)
+        fields = (L, np.vstack([L, np.sqrt(48.)*bipolar]))
+        energy = np.empty((S,T//8))
+        for flag, design in enumerate(fields):
+            energy[:,event[::8]==flag] = np.sum(design**2,axis=0)[:,None]
+        win = np.hamming(T+1)[:-1]
+        target_mag = np.abs(rfft((L@z)*win))
+        pinv = np.linalg.pinv(L)
         # Each optional byte halves the signed grid spacing.
         width = np.array([1.6, .8, .4])
         stages = np.arange(4)
@@ -44,27 +55,27 @@
         options = self.decode(torch.from_numpy(prefixes)).numpy().reshape(S, -1, 3, 8)
         target = z.reshape(S, -1, 1, 8)
         error = options - target
-        cost = (error**2).sum(-1) + alpha*(np.diff(error, axis=-1)**2).sum(-1)
-        depth = allocate(energy[:, None, None]*cost)
+        cost = (error**2).sum(-1)
+        depth = allocate(energy[:, :, None]*cost)
         q = options[rows, packets, depth].reshape(S, T).astype(float)
 
-        # Complete the square for one source using the full field Gram.
-        cross = gram / np.maximum(energy[:, None], 1e-15) - np.eye(S)
-        order = np.argsort(energy)
-        upper = np.linalg.cholesky(gram[order][:, order] + 1e-12*np.eye(S)).T
+        # At each iteration update phases from the received waveform.
+        # Project the target magnitudes back into the spatial subspace.
         for sweep in range(3):
-            # At fixed rate, solve spatial lattice problems conditioned on the
-            # neighboring time samples. Cholesky rows give incremental squared
-            # field costs. Keep several possible roundings for correlated sources.
+            f = rfft((L@q)*win)
+            aligned = irfft(target_mag*f/np.maximum(np.abs(f),1e-12))
+            correction = (pinv@aligned - z*win)*(.95*win/(1+.95*win**2))
+            goal = z.copy()
+            if sweep:
+                goal[:, ~event] += correction[:, ~event]
             step = width[depth].repeat(8, axis=1)
-            for parity in (0, 1):
-                t = np.arange(parity, T, 2)
-                left, right = t[t > 0], t[t < T-1]
-                neighbor = np.zeros_like(z)
-                neighbor[:, left] += q[:, left-1] - z[:, left-1]
-                neighbor[:, right] += q[:, right+1] - z[:, right+1]
-                count = (t > 0).astype(int) + (t < T-1)
-                center = z[:, t] + neighbor[:, t]*(alpha/(1+alpha*count))
+            conditional = np.empty_like(z)
+            for flag, design in enumerate(fields):
+                t = np.where(event==flag)[0]
+                gram = design.T@design
+                order = np.argsort(gram.diagonal())
+                upper = np.linalg.cholesky(gram[order][:,order]+1e-12*np.eye(S)).T
+                center = goal[:,t]
                 paths = np.zeros((len(t), 1, S))
                 costs = np.zeros((len(t), 1))
                 batch = np.arange(len(t))[:, None]
@@ -77,7 +88,7 @@
                     lo = np.clip((np.floor(ideal/h-.5)+.5)*h, -3.2+h/2, 3.2-1.5*h)
                     delta = np.concatenate((lo, lo+h), axis=1) - center[i, :, None]
                     score = np.tile(costs, 2) + (np.tile(bias, 2)+upper[j, j]*delta)**2
-                    k = min(32, score.shape[1])
+                    k = min(20, score.shape[1])
                     keep = np.argpartition(score, k-1, axis=1)[:, :k]
                     paths = paths[batch, keep % paths.shape[1]]
                     paths[:, :, j] = delta[batch, keep]
@@ -89,29 +100,25 @@
                 errors = paths + offset[order].T[:, None, :]
                 errors = np.concatenate((errors, old[order].T[:, None, :]), axis=1)
                 field = errors @ L[:, order].T
-                previous = L @ (q-z)
                 score = np.abs(field).sum(axis=-1)
-                for shift in (-1, 1):
-                    valid = (t+shift >= 0) & (t+shift < T)
-                    ref = previous[:, t[valid]+shift]
-                    score[valid] += .255*np.abs(field[valid]-ref.T[:, None, :]).sum(axis=-1)
+                if flag:
+                    local = errors @ bipolar[:,order].T
+                    score += 20*np.sqrt(local**2+.06**2).sum(axis=-1)
+                elif sweep:
+                    residual = errors - offset[order].T[:,None,:]
+                    score += 4.0*np.sum((residual@L[:,order].T)**2,axis=-1)
                 best = score.argmin(axis=1)
                 q[order[:, None], t] = z[order[:, None], t]+errors[np.arange(len(t)),best].T
+                cross = gram / np.maximum(gram.diagonal()[:,None],1e-15) - np.eye(S)
+                conditional[:,t] = center - cross@(q[:,t]-center)
             if sweep == 2:
                 break
-
-            # Reprice all packets jointly, including boundary differences.
-            center = (z - cross @ (q-z)).reshape(target.shape)
+            center = conditional.reshape(target.shape)
             candidates = quantize(center, width[:, None])
             current = q.reshape(S, -1, 8)
             candidates[rows, packets, depth] = current
-            fixed = current - center[:, :, 0]
-            residual = candidates - center
-            slope = (np.diff(residual, axis=-1)**2).sum(-1)
-            slope[:, 1:] += (residual[:, 1:, :, 0] - fixed[:, :-1, -1, None])**2
-            slope[:, :-1] += (residual[:, :-1, :, -1] - fixed[:, 1:, 0, None])**2
-            cost = (residual**2).sum(-1) + alpha*slope
-            depth = allocate(energy[:, None, None]*cost)
+            cost = ((candidates-center)**2).sum(-1)
+            depth = allocate(energy[:, :, None]*cost)
             q = candidates[rows, packets, depth].reshape(S, T)
 
         # The optimized points lie at exact centers of the chosen prefixes.

@@ -23,7 +23,7 @@ EOF
     exit 0
 fi
 
-python3 /tests/verifier.py --lib "$TMPDIR_VERIFY/librender_core.so" --out-dir /logs/verifier
+timeout -k 2 590 python3 /tests/verifier.py --lib "$TMPDIR_VERIFY/librender_core.so" --out-dir /logs/verifier
 rc=$?
 
 if [ ! -f /logs/verifier/reward.txt ] || [ ! -f /logs/verifier/results.json ]; then

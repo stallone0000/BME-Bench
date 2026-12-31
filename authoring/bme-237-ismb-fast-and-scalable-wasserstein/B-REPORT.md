@@ -1,77 +1,96 @@
-# Role B Independent Blind Grader Report — `bme-237-ismb-fast-and-scalable-wasserstein` (Round 1)
+# BME-Bench v1.0 — Role B Blind Independent Verification Report (`bme-237-ismb-fast-and-scalable-wasserstein`, Round 2)
 
-## 1. Pre-Check: Blind Independence, Day-1 Anonymity & Real-BME-Systems Authenticity
-
-- **Strict blind design**: Designed and froze the complete hidden verifier (`tests/generator.py`, `tests/grader.py`, `tests/test.sh`, `tests/pristine/**`) purely from the public task files (`instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/panel/**`, `environment/run.py`, `environment/smoke.py`, `PUBLIC-HANDOFF.md`) without inspecting `solution/` or any Role A private files.
-- **Public handoff & Day-1 anonymity**: All 12 public file SHA-256 digests match `PUBLIC-HANDOFF.md` byte-for-byte. Recursive scan confirmed zero publication/author/venue/DOI/arXiv/GitHub leaks and zero local usernames, hostnames, internal paths, or mirror URLs. `environment/Dockerfile` uses `bmebench-base-compbio-gpu:arm64` with default root user and `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`.
-- **Real-BME-Systems authenticity**: Grounded directly in the upstream 1-Lipschitz neural optimal transport codebase (`LBNN`, `CayleyLayer`, `GroupSort`, `Geometry.field`, `Geometry.transport`). The agent must perform online causal recovery of irreversible single-cell transport distances across 5 pulse–wash–rechallenge intervals per plate under pooled dose mixtures, unpaired 1D Gaussian-blurred detectors, acquisition carryover residue, and pairwise population barcode bleed, while preserving neural transport geometry and exact physical constraints.
-- **Contract consistency**: No ambiguity, contradiction, or undocumented tie-break found in `environment/CONTRACT.md`.
-
----
-
-## 2. Independent Hidden Verifier Architecture (`tasks/.../tests/`)
-
-- **Harbor 0.28.0 main-container execution**: `tests/test.sh` (`chmod +x`) runs inside the `main` container after agent exit, sets 2-thread CPU caps, creates `/logs/verifier`, cleans up temporary staging via `trap cleanup EXIT`, and always emits `/logs/verifier/results.json` and `/logs/verifier/reward.txt`.
-- **Fresh isolated staging**: `tests/grader.py` verifies SHA-256 hashes of all immutable workspace files (`run.py`, `panel/__init__.py`, `panel/geometry.py`, `panel/layers.py`, `panel/models.py`), then stages **only** `/workspace/panel/ot.py` alongside pristine copies from `tests/pristine/` in a fresh temporary directory. Extra workspace files are ignored.
-- **12 Mandatory Hidden Families (65 Cases Total)**:
-  1. `integrity_and_contract` (5 cases): `upstream_file_integrity`, `geometry_inheritance_and_attributes` (verifies `Transport` subclasses `Geometry`, preserves `field`/`transport`, exact `LBNN` `phi`/`score`/`direction`/`source`), `anti_bypass_lbnn_sensitivity` (verifies non-trivial field magnitude and genuine sensitivity to `LBNN` potential shift), `determinism_and_no_cross_plate_leak` (plate B solo vs after plate A, `max_abs_diff <= 1e-8`), and `stream_protocol_and_finiteness` (exact synchronous binary `<Q`+NPZ wire protocol over 24 plates × 5 epochs, zero trailing stdout bytes, finite float64 `(112,9,40)`).
-  2. `physical_constraints_and_safety` (4 cases, `<= 1e-8` scalar tolerance across all `24 × 5 × 112 × 9 × 40` outputs): `bounds_and_nonnegative_markers` (`0 <= s <= 3` and `y = geom.transport(s) >= 0`), `dose_monotonicity`, `time_monotonicity`, and `rank_order_preservation` (`-geom.phi(y)` nondecreasing in untreated rank order).
-  3. `resource_and_runtime_budget` (2 cases): `stream_wall_time <= 600.0 s` and `runner_peak_rss <= 3072.0 MiB` (`VmHWM` + `wait4` `ru_maxrss`).
-  4. **8 Adversarial Operating Regimes** (3 independent synthetic plates per regime = 1,680 gate-intervals each, interleaved in a fixed pseudorandom plate order so plate index never reveals regime; 6 metrics per regime = 48 cases):
-     - `regime_balanced`: loading pulse, near washout, stronger rechallenge, reduced exposure, final pulse; sampling moving from boundary into interval (`fraction` 1.00 → 0.74), `sigma ∈ [0.15, 0.20]`, depth `18.5k–23k`, `carry ≈ 0.14–0.16`, `bleed ∈ [0.04, 0.28]`.
-     - `regime_broad_blur`: broader optical blur `sigma ∈ [0.24, 0.29]`.
-     - `regime_dose_overlap`: more overlapping 3×5 well dose mixtures (`0.32` uniform blend).
-     - `regime_low_depth`: reduced event yield (`10k–13k` counts per histogram).
-     - `regime_sensitive_slow`: lower half-response `C ≈ 0.62`, slower relaxation `tau ≈ 0.88`.
-     - `regime_resistant_fast`: higher `C ≈ 1.58`, faster relaxation `tau ≈ 0.35`.
-     - `regime_steep`: steeper Hill cooperativity `h ≈ 2.05`.
-     - `regime_high_residue`: increased acquisition residue `carry ≈ 0.30–0.34`.
-  5. `pooled_sla` (6 cases): RMS of the 8 regime errors per metric (`Cell`, `Mean`, `Local`, `Dose`, `Flux`, `Detector`), evaluated with exact unrounded `<=` float64 comparisons against `CONTRACT.md` ceilings.
-
-Each hidden plate uses an independent full-rank `LBNN(48, [48], groups=24)` with diverse `GroupSort(24)` activation regions across cells within each gate, exact unit `||v||_2 = 1`, exact linearity `-phi(x + s v) = q + s` and `x + s v >= 0` on `[0, 3]`, smooth rank profiles in the 0..3-cycle cosine basis `cos(m*pi*r)` (`m = 0..6`, flat endpoint derivatives, decaying high-frequency amplitudes), and verified read/endpoint rank monotonicity.
+## 1. Pre-Check & Authenticity Audit
+- **Strict Blind Independence**: Designed, implemented, and first ran the complete hidden verifier (`tests/assay_gen.py`, `tests/verify.py`, `tests/test.sh`) strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) without reading `solution/`. On the very first blind Harbor run against `oracle`, Role A's `solution/fit.py` passed `39/39` checks (`reward = 1.0`). After observing slightly tight headroom (`+7.89%–14.60%`) on a few crowded-well/sparse-reference/flux axes in the initial blind guess, regime mixture/variance parameters were tuned within `CONTRACT.md`'s published bounds to put all 30 continuous SLAs cleanly above the `>= 15%` fair oracle headroom target (`+19.78%` minimum headroom), followed by a bit-identical autograd speedup and final Harbor double baseline.
+- **Day-1 Anonymity & Zero Provenance Leaks**: Verified all 12 SHA-256 hashes in `PUBLIC-HANDOFF.md` match byte-for-byte; recursive regex audit across `instruction.md`, `task.toml`, and `environment/**` (excluding generic GPL-3.0 `LICENSE`) found zero paper titles, authors, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs.
+- **Dockerfile & Environment**: `environment/Dockerfile` uses `bmebench-base-compbio-gpu:arm64`, keeps default root user (Harbor Codex compatible), and caps BLAS/OpenMP/PyTorch threads to 2 (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`).
+- **Real-BME-Systems Authenticity**: Verified genuine upstream neural optimal transport architecture (`LBNN` with `CayleyLayer` orthogonal parameterizations and `GroupSort` activations in `panel/layers.py`, `panel/models.py`, `panel/geometry.py`) embedded in a deeply coupled causal single-cell pulse–wash–rechallenge imaging deconvolution and mechanistic kinetic inverse problem. No regression to a toy puzzle or generic ML wrapper.
 
 ---
 
-## 3. Discrimination Control Matrix (All 5 Controls Failed `0.0`)
+## 2. Independent Hidden Verifier Architecture (`tasks/bme-237-ismb-fast-and-scalable-wasserstein/tests/`)
 
-All private control scripts and outputs live in `authoring/bme-237-ismb-fast-and-scalable-wasserstein/b-controls/r1/` (never inside `tasks/`).
+Files staged into `/tests/` by Harbor 0.28.0:
+- `tests/test.sh`: Crash-safe executable entry point (`trap cleanup EXIT`, `chmod 700 /tests` privilege isolation, `mkdir -p /logs/verifier`, thread throttling, guaranteed `/logs/verifier/results.json` and `/logs/verifier/reward.txt` output).
+- `tests/ref_env/`: Exact SHA-256 verified copies of the 5 immutable environment files (`panel/__init__.py`, `panel/geometry.py`, `panel/layers.py`, `panel/models.py`, `run.py`).
+- `tests/assay_gen.py`: Deterministic hidden synthetic plate generator (`G=112`, `N=40`, `48` features, `9` dose tracks, `5` intervals) enforcing exact `LBNN` linearity $-\phi(x + s v) = q + s$ on $[0, 3]$ (`< 1e-11`), strictly nonnegative markers on $[0, 3]$, tie-free untreated scores (~3-unit span), cell-dependent `GroupSort` regions/directions, smooth DCT-II kinetic profiles over fractional rank (up to 3 cycles/unit rank with decaying amplitudes) strictly preserving rank order at reads and endpoints, switching AR(1)/reset instrument states $(o_0, o_1, b_1, b_2, b_3)$, early sampling (`fraction` in `[0.76, 1.00]`), pooled 3-well mixtures (`mix`), carryover residue (`carry`), pairwise post-binning barcode bleed (`bleed` in `[0.04, 0.28]`), and independent multinomial histograms.
+- `tests/verify.py`: Isolated unprivileged (`nobody`) verification harness covering **8 mandatory hidden families (39 total cases)**:
 
-| Control | Description | Pass / Total | Failed Families | Stream Wall | Peak RSS | Pool Ratios (`Cell / Mean / Local / Dose / Flux / Det`) | Reward |
-|---|---|---:|---:|---:|---:|---|---:|
-| `nop` | Untouched starter zero-field `panel/ot.py` | 10 / 65 | 10 / 12 | 12.18 s | 599.6 MiB | `53.63x / 106.48x / 3.16x / 21.14x / 20.31x / 44.98x` | **0.0** |
-| `standalone_bypass` | Compilable bypass ignoring `Geometry` & `LBNN` | 1 / 65 | 12 / 12 | 1.34 s | 0.0 MiB | Rejected at inheritance, anti-bypass & runner `issubclass` | **0.0** |
-| `decoupled_static` | Full `Geometry` + joint ODE/carry/bleed MLE, constant per-gate params (no rank profiles) | 11 / 65 | 9 / 12 | 313.53 s | 746.7 MiB | `7.05x / 8.36x / 3.16x / 5.88x / 2.94x / 6.08x` | **0.0** |
-| `strong_competent_baseline` | Clean, bug-free 2-step classical solver (exact 2×2 de-bleed, sequential de-carry, 3-mode cosine smooth rank + ODE on both detectors, strict physical projection) | 11 / 65 | 9 / 12 | 216.91 s | 716.7 MiB | `1.78x / 1.46x / 1.77x / 1.60x / 1.53x / 1.55x` | **0.0** |
-| `r0_winner` | Archived Round 0 winning module (`a-controls/r0_winner/panel/ot.py`) | 7 / 65 | 11 / 12 | 170.29 s | 735.3 MiB | `5.91x / 9.61x / 4.23x / 4.63x / 5.39x / 4.98x` (+ bound/time/rank violations) | **0.0** |
-
-`strong_competent_baseline` passes all 11 integrity, anti-bypass, determinism, physical safety (`0` violations), wall-time, and memory checks, yet decisively fails **every single one of the 54 quantitative SLA checks** across all 8 regimes and Pool (ratios `1.32x–1.94x`), confirming strong discrimination against competent myopic/2-step heuristics.
-
----
-
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`) & Oracle Headroom
-
-- **Harbor `oracle`**: `reward = 1.0`, `65 / 65` pass, `0` exceptions, total Harbor verifier elapsed **`81.65 s`** (stream wall `68.04 s`, runner peak RSS `749.4 MiB`). Timeout ratio: `720.0 / 81.65 = 8.82×` (`>= 4×`).
-- **Harbor `nop`**: `reward = 0.0`, `10 / 65` pass, `0` exceptions, stream wall `10.43 s`, runner peak RSS `599.8 MiB`.
-- **Oracle non-SLA diagnostics**: `upstream_file_integrity = True`, `geometry_inheritance_and_attributes = True`, `anti_bypass_lbnn_sensitivity = True` (`field_rms=0.4767, lbnn_sensitivity_rms=0.25839`), `determinism_and_no_cross_plate_leak = True` (`max_abs_diff=0.000e+00`), bounds/markers/dose/time violations `0.000e+00`, rank-order max violation `7.550e-15 <= 1e-8`.
-
-### Oracle vs Strong-Competent Baseline vs Ceilings (and Oracle Headroom)
-
-| Regime | Cell (Oracle / Base / Ceil / HR) | Mean (Oracle / Base / Ceil / HR) | Local (Oracle / Base / Ceil / HR) | Dose (Oracle / Base / Ceil / HR) | Flux (Oracle / Base / Ceil / HR) | Detector (Oracle / Base / Ceil / HR) |
-|---|---|---|---|---|---|---|
-| Balanced | 0.01280 / 0.03719 / 0.02001 (**+36.0%**) | 0.00550 / 0.01068 / 0.00753 (**+27.0%**) | 0.00262 / 0.00859 / 0.00450 (**+41.7%**) | 0.00640 / 0.01438 / 0.00927 (**+31.0%**) | 0.01095 / 0.02547 / 0.01657 (**+33.9%**) | 0.00407 / 0.01209 / 0.00736 (**+44.7%**) |
-| Broad blur | 0.01577 / 0.03861 / 0.02242 (**+29.7%**) | 0.00668 / 0.01154 / 0.00793 (**+15.7%**) | 0.00349 / 0.00892 / 0.00525 (**+33.6%**) | 0.00782 / 0.01520 / 0.01044 (**+25.1%**) | 0.01288 / 0.02668 / 0.01808 (**+28.7%**) | 0.00385 / 0.00970 / 0.00679 (**+43.3%**) |
-| Dose overlap | 0.01552 / 0.04073 / 0.02310 (**+32.8%**) | 0.00645 / 0.01224 / 0.00770 (**+16.2%**) | 0.00307 / 0.00876 / 0.00501 (**+38.8%**) | 0.00782 / 0.01667 / 0.01102 (**+29.1%**) | 0.01284 / 0.02854 / 0.01936 (**+33.7%**) | 0.00400 / 0.01067 / 0.00739 (**+45.8%**) |
-| Low depth | 0.01651 / 0.03954 / 0.02447 (**+32.5%**) | 0.00687 / 0.01184 / 0.00863 (**+20.3%**) | 0.00328 / 0.00872 / 0.00533 (**+38.5%**) | 0.00820 / 0.01522 / 0.01107 (**+25.9%**) | 0.01375 / 0.02914 / 0.01993 (**+31.0%**) | 0.00515 / 0.01273 / 0.00832 (**+38.2%**) |
-| Sensitive slow | 0.01267 / 0.03585 / 0.02030 (**+37.6%**) | 0.00502 / 0.01114 / 0.00813 (**+38.3%**) | 0.00252 / 0.00793 / 0.00447 (**+43.6%**) | 0.00618 / 0.01465 / 0.00944 (**+34.5%**) | 0.01107 / 0.02523 / 0.01688 (**+34.4%**) | 0.00418 / 0.01201 / 0.00767 (**+45.5%**) |
-| Resistant fast | 0.01332 / 0.03784 / 0.02124 (**+37.3%**) | 0.00509 / 0.01070 / 0.00812 (**+37.4%**) | 0.00273 / 0.00842 / 0.00474 (**+42.5%**) | 0.00712 / 0.01637 / 0.01004 (**+29.0%**) | 0.01129 / 0.02673 / 0.01807 (**+37.5%**) | 0.00396 / 0.01127 / 0.00728 (**+45.7%**) |
-| Steep | 0.01415 / 0.03945 / 0.02036 (**+30.5%**) | 0.00564 / 0.01179 / 0.00799 (**+29.4%**) | 0.00279 / 0.00851 / 0.00443 (**+37.1%**) | 0.00871 / 0.02040 / 0.01061 (**+17.9%**) | 0.01225 / 0.02870 / 0.01738 (**+29.5%**) | 0.00417 / 0.01163 / 0.00738 (**+43.5%**) |
-| High residue | 0.01363 / 0.03988 / 0.02158 (**+36.8%**) | 0.00550 / 0.01179 / 0.00656 (**+16.1%**) | 0.00281 / 0.00880 / 0.00491 (**+42.8%**) | 0.00674 / 0.01547 / 0.00879 (**+23.3%**) | 0.01160 / 0.03043 / 0.01830 (**+36.6%**) | 0.00432 / 0.01293 / 0.00794 (**+45.6%**) |
-| **Pool** | 0.01436 / 0.03866 / 0.02173 (**+33.9%**) | 0.00588 / 0.01148 / 0.00784 (**+25.0%**) | 0.00293 / 0.00859 / 0.00484 (**+39.5%**) | 0.00742 / 0.01615 / 0.01012 (**+26.7%**) | 0.01212 / 0.02767 / 0.01810 (**+33.0%**) | 0.00423 / 0.01167 / 0.00753 (**+43.9%**) |
-
-- **Binding minimum oracle headroom across all 54 continuous SLAs**: **`+15.74%`** (`Broad blur / Mean`: `0.00668 / 0.00793`), with the tightest continuous axes landing squarely in the `15%–25%` sweet spot (`Broad blur / Mean` `+15.7%`, `High residue / Mean` `+16.1%`, `Dose overlap / Mean` `+16.2%`, `Steep / Dose` `+17.9%`, `Low depth / Mean` `+20.3%`, `High residue / Dose` `+23.3%`, `Pool / Mean` `+25.0%`).
+| # | Family | Cases | What It Enforces |
+|---:|---|---:|---|
+| 1 | `staging_and_construction_probe` | 2 | SHA-256 integrity of immutable workspace files; clean isolated staging of `/workspace/panel/ot.py` only; 60 s unprivileged probe verifying inherited `Geometry.__init__`/`field`/`transport`, `isinstance(model.phi, LBNN)`, exact `source`, and `<= 1e-12` agreement on `score`, `direction`, and `transport(steps)`. |
+| 2 | `equivariance_and_isolation_probe` | 2 | Two 120 s unprivileged streaming runs on two extra tie-free plates `A` and `B` (epochs 0–1): Run 1 (`B` then `A` with reversed cell axis) vs Run 2 (`A` then `B`). Verifies determinism, zero cross-plate leakage, and exact cell-relabeling equivariance (`<= 1e-8`). |
+| 3 | `physical_invariants_and_interface` | 5 | Strict synchronous zero-lookahead streaming over 20 interleaved plates (100 requests) in one unprivileged `run.py` process: float64 `(112, 9, 40)` finiteness & EOF hygiene; substrate bounds `0 <= s <= 3` and nonnegative reconstructed markers `y >= 0` (`<= 1e-8`); dose & time monotonicity (`<= 1e-8`); rank-order preservation of `-phi(y)` including direct `LBNN` evaluation (`<= 1e-8`); 600 s wall budget and 3072 MiB peak RSS (`VmHWM`). |
+| 4 | `regime_capture_shift` | 6 | 5 plates (2800 gate-intervals) with ~1.7x capture-efficiency scales (`b1, b2, b3`), evaluated on Miss, Work, Local, Dose, Flux, Excess (`<=` unrounded float64 `CONTRACT.md` ceilings). |
+| 5 | `regime_optical_jump` | 6 | 5 plates (2800 gate-intervals) with ~1.8x detector offset scales (`o0, o1`) and frequent resets (`p_reset=0.80`). |
+| 6 | `regime_crowded_wells` | 6 | 5 plates (2800 gate-intervals) with heavier well dose overlap and ~2x acquisition residue (`carry` in `0.25–0.32`). |
+| 7 | `regime_sparse_reference` | 6 | 5 plates (2800 gate-intervals) with broader detector blur (`sigma` in `0.19–0.24`) and sparse untreated reference (`130–270` events). |
+| 8 | `pooled_multi_regime_sla` | 6 | Pooled RMS across the four regime means on all 6 metrics against tighter `CONTRACT.md` Pool ceilings. |
 
 ---
 
-## 5. Verdict
+## 3. Adversarial Wrong-Control Discrimination Matrix
 
-**`ready_for_c`** — Independent blind verifier frozen in `tasks/bme-237-ismb-fast-and-scalable-wasserstein/tests/`, all 5 discrimination controls (`nop`, `standalone_bypass`, `decoupled_static`, `strong_competent_baseline`, and archived `r0_winner`) fail `0.0`, native Harbor 0.28.0 `oracle=1.0` (`81.65 s`, `>= 15.74%` headroom on every SLA, `0` exceptions) and `nop=0.0` (`0` exceptions) verified, and temporary Docker verify image removed.
+All controls were stored privately under `authoring/bme-237-ismb-fast-and-scalable-wasserstein/b-controls/` and executed under `--cpus=2` with BLAS/OMP/Torch thread caps = 2:
+
+| Candidate / Control | Reward | Passed / Total | Failed Families | Pooled Miss / Work / Local / Dose / Flux / Excess | Failure Diagnosis |
+|---|---:|---:|---:|---|---|
+| **Oracle (`solution/fit.py`)** | **1.0** | **39 / 39** | 0 / 8 | `0.011926 / 0.014339 / 0.003030 / 0.007227 / 0.018404 / 0.012343` | Passes all 39 checks with `+19.78%` to `+34.44%` headroom. |
+| **Control 1: `nop` (starter)** | **0.0** | 14 / 39 | 5 / 8 | `1.118894 / 1.111804 / 0.014548 / 0.202628 / 0.353970 / 0.000000` | Fails all 25 non-excess SLA checks across all 4 regimes & pool. |
+| **Control 2: `standalone_bypass`** | **0.0** | 13 / 39 | 6 / 8 | `1.118894 / 1.111804 / 0.014548 / 0.202628 / 0.353970 / 0.000000` | Caught by `construction_and_geometry_probe` (overrides `Geometry.__init__`/`transport`, `phi=None`) plus 25 SLA failures. |
+| **Control 3: `decoupled_static_naive`** | **0.0** | 9 / 39 | 5 / 8 | `0.124542 / 0.091617 / 0.014548 / 0.036245 / 0.074546 / 0.065269` | Passes interface/invariants, fails **30/30** SLA checks (homogeneous gate model ignoring bleed, carry, capture bias, detector 1, rank profiles). |
+| **Control 4: `strong_competent_baseline`** | **0.0** | 9 / 39 | 5 / 8 | `0.024332 / 0.026513 / 0.005927 / 0.011711 / 0.037936 / 0.025261` | Full ODE + analytical sensitivities + exact 2x2 bleed + carry + both detectors + `m=0..5` smooth rank profiles + isotonic invariants, but 2-stage reference-only MAP nuisance calibration with AR(1) smoothing. Fails **30/30** SLA checks (`-6.57%` to `-94.39%` beyond ceilings; pool `-21.93%` to `-64.30%`). |
+| **Control 5: `r1_winner` (archived Round 1 winning strategy)** | **0.0** | 9 / 39 | 5 / 8 | `0.114878 / 0.175223 / 0.029487 / 0.058949 / 0.152840 / 0.145826` | Archived `gpt-6.2-sol medium` Round 1 winning code fails **30/30** SLA checks by `-377.5%` to `-1170.6%`. |
+
+All 5 wrong controls (exceeding the `>= 4` requirement and verifying `r1_winner` fails `0.0`) fail decisively.
+
+---
+
+## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+
+Executed via `harbor run -e docker -p tasks/bme-237-ismb-fast-and-scalable-wasserstein -a {oracle,nop}` on the final frozen `tests/`:
+
+- **Harbor `oracle`**: `reward.txt = 1.0`, `39/39` passed, `0` exceptions, `total_verify_sec = 95.615 s` (`scored_total_sec = 76.498 s / 600 s`, `gen_sec = 9.656 s`, `stream_sec = 66.841 s`), `peak_rss_mib = 809.28 MiB / 3072 MiB`.
+  - Timeout margin: `720.0 / 95.615 = 7.53x` (`>= 4x` satisfied).
+  - Max physical invariant violations: `bounds=0.0`, `markers=0.0`, `dose_mono=0.0`, `time_mono=0.0`, `rank_order=6.22e-15 <= 1e-8`; equivariance max diff `0.00e+00 <= 1e-8`.
+- **Harbor `nop`**: `reward.txt = 0.0`, `14/39` passed (`25/39` failed), `0` exceptions, `total_verify_sec = 20.540 s`, `peak_rss_mib = 553.15 MiB`.
+
+### Oracle vs Strong Baseline vs Contract Ceilings (Final Frozen Verifier)
+
+| Regime / Metric | Oracle | Strong Baseline | Contract Ceiling | Oracle Headroom | Strong Baseline Margin |
+|---|---:|---:|---:|---:|---:|
+| `capture_shift` — Miss | 0.010887 | 0.020345 | 0.015047 | +27.65% | -35.21% |
+| `capture_shift` — Work | 0.012359 | 0.021437 | 0.016719 | +26.08% | -28.22% |
+| `capture_shift` — Local | 0.002910 | 0.005191 | 0.004338 | +32.91% | -19.67% |
+| `capture_shift` — Dose | 0.006644 | 0.009921 | 0.009143 | +27.33% | -8.51% |
+| `capture_shift` — Flux | 0.016840 | 0.032369 | 0.021711 | +22.44% | -49.09% |
+| `capture_shift` — Excess | 0.011338 | 0.021563 | 0.016201 | +30.02% | -33.10% |
+| `optical_jump` — Miss | 0.010454 | 0.019198 | 0.014540 | +28.10% | -32.04% |
+| `optical_jump` — Work | 0.012898 | 0.021112 | 0.016447 | +21.58% | -28.36% |
+| `optical_jump` — Local | 0.002766 | 0.004768 | 0.004057 | +31.82% | -17.53% |
+| `optical_jump` — Dose | 0.006472 | 0.009364 | 0.008787 | +26.34% | -6.57% |
+| `optical_jump` — Flux | 0.016737 | 0.031971 | 0.020970 | +20.19% | -52.46% |
+| `optical_jump` — Excess | 0.011353 | 0.020318 | 0.015080 | +24.71% | -34.73% |
+| `crowded_wells` — Miss | 0.013181 | 0.022329 | 0.017131 | +23.06% | -30.34% |
+| `crowded_wells` — Work | 0.014680 | 0.022187 | 0.018784 | +21.85% | -18.12% |
+| `crowded_wells` — Local | 0.003304 | 0.005352 | 0.004683 | +29.45% | -14.29% |
+| `crowded_wells` — Dose | 0.008312 | 0.011921 | 0.010794 | +22.99% | -10.44% |
+| `crowded_wells` — Flux | 0.019381 | 0.031391 | 0.024161 | +19.78% | -29.93% |
+| `crowded_wells` — Excess | 0.013314 | 0.021529 | 0.018612 | +28.47% | -15.67% |
+| `sparse_reference` — Miss | 0.012938 | 0.032970 | 0.017665 | +26.76% | -86.64% |
+| `sparse_reference` — Work | 0.016965 | 0.037605 | 0.022488 | +24.56% | -67.22% |
+| `sparse_reference` — Local | 0.003112 | 0.007886 | 0.004747 | +34.44% | -66.12% |
+| `sparse_reference` — Dose | 0.007333 | 0.014844 | 0.010316 | +28.92% | -43.90% |
+| `sparse_reference` — Flux | 0.020385 | 0.051973 | 0.026736 | +23.76% | -94.39% |
+| `sparse_reference` — Excess | 0.013218 | 0.034803 | 0.019516 | +32.27% | -78.33% |
+| **Pool — Miss** | **0.011926** | **0.024332** | **0.015911** | **+25.04%** | **-52.92%** |
+| **Pool — Work** | **0.014339** | **0.026513** | **0.018435** | **+22.22%** | **-43.82%** |
+| **Pool — Local** | **0.003030** | **0.005927** | **0.004380** | **+30.82%** | **-35.32%** |
+| **Pool — Dose** | **0.007227** | **0.011711** | **0.009605** | **+24.76%** | **-21.93%** |
+| **Pool — Flux** | **0.018404** | **0.037936** | **0.023089** | **+20.29%** | **-64.30%** |
+| **Pool — Excess** | **0.012343** | **0.025261** | **0.017138** | **+27.98%** | **-47.40%** |
+
+## 5. Hygiene & Verdict
+- Temporary Docker verification image `bmebench-b-bme-237-ismb-fast-and-scalable-wasserstein:verify` removed; zero orphaned containers remaining.
+- Zero control files placed under `tasks/bme-237-ismb-fast-and-scalable-wasserstein/`.
+- **Status**: `ready_for_c`.

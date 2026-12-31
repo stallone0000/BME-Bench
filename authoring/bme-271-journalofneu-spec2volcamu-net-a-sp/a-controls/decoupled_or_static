@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+python3 - <<'PY'
+from pathlib import Path
+p = Path("model.py")
+src = p.read_text().replace('raise NotImplementedError("Recover regional modulation")','''x = np.nan_to_num(power)
+        x = x-x.mean(2,keepdims=True)
+        D = np.einsum("es,sf->sef",lead,spectra-spectra.mean(1,keepdims=True))
+        inverse = np.linalg.pinv(D.reshape(len(spectra),-1))
+        return np.einsum("net,es->nst",x.reshape(len(x),-1,x.shape[-1]),inverse).clip(-2,2)''')
+src = src.replace('raise NotImplementedError("Estimate regional BOLD contrast")','''t = 25-2*np.arange(10)
+        w = np.exp(-.5*((t-9)/2.4)**2)
+        return (response[len(paired):]@(w/w.sum())).clip(-4,4)''')
+p.write_text(src)
+PY

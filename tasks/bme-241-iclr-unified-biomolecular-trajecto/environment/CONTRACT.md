@@ -68,7 +68,7 @@ For each (k,c) where all 13 mask entries for c are false at k, define the unit v
 | Error | Case definition | Pooled ceiling | Each regime ceiling |
 |---|---|---:|---:|
 | Observation frame (Å) | Mean distance of P−G over all records and sites | 0.405 | 0.422 |
-| Fast motion (Å) | Mean L(E,k,c) over fast pairs | 0.323 | 0.322, 0.330, 0.333, 0.350, 0.318, 0.369 |
+| Fast motion (Å) | Mean L(E,k,c) over fast pairs | 0.323 | 0.322, 0.326, 0.333, 0.350, 0.318, 0.369 |
 | Quiet motion (Å) | Mean L(E,k,c) over quiet pairs | 0.185 | 0.191 |
 | Contact distance (Å) | Mean absolute difference of the P and G site distances over all (k,i,j) with i<j from distinct chains where at least one distance is strictly below 10 Å | 0.244 | 0.253 |
 | Chain gaps (Å) | Mean length of the transverse errors over all sites of all fully missing chains and records | 0.298 | 0.310 |

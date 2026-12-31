@@ -1,0 +1,36 @@
+Traceback (most recent call last):
+  File "/tests/worker.py", line 19, in <module>
+    value = fn(*args)
+            ^^^^^^^^^
+  File "/workspace/model.py", line 8, in restore
+    raise NotImplementedError("Recover regional modulation")
+NotImplementedError: Recover regional modulation
+Traceback (most recent call last):
+  File "/tests/verify.py", line 92, in <module>
+    sys.exit(0 if run(50819) else 1)
+                  ^^^^^^^^^^
+  File "/tests/verify.py", line 68, in run
+    a,b,v = model(**data)
+            ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "cascade", line 32, in forward
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1783, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1794, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "cascade", line 11, in forward
+  File "/tests/verify.py", line 62, in <lambda>
+    model.encoder.restore = lambda *a: invoke(workers[0],(N,S,T),2,*a)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 46, in invoke
+    a = np.frombuffer(data,dtype='<f8').copy().reshape(shape)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (144,6,10)
+0.0

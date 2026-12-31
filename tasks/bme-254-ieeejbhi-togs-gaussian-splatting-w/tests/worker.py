@@ -44,15 +44,6 @@ def _send_obj(fd: int, obj):
 
 
 def _peak_rss_mb() -> float:
-    # Check VmHWM from /proc/self/status first, fallback to ru_maxrss
-    try:
-        with open("/proc/self/status", "r", encoding="utf-8") as fh:
-            for line in fh:
-                if line.startswith("VmHWM:"):
-                    kb = float(line.split()[1])
-                    return kb / 1024.0
-    except OSError:
-        pass
     ru = resource.getrusage(resource.RUSAGE_SELF)
     ru_c = resource.getrusage(resource.RUSAGE_CHILDREN)
     return max(ru.ru_maxrss, ru_c.ru_maxrss) / 1024.0
@@ -176,6 +167,7 @@ def main():
             snap = {k: np.array(v, copy=True) for k, v in scan.items()}
             stdout_before = _stdout_bytes_written(stdout_capture_path)
 
+            calls = []
             call_counts = {"project": 0, "prepare": 0, "fit": 0}
             orig_project = getattr(driver, "project", None)
             orig_prepare = getattr(driver, "prepare", None)
@@ -186,18 +178,21 @@ def main():
                 if spy:
                     if orig_project is not None:
                         def _spy_project(*a, **kw):
+                            calls.append("project")
                             call_counts["project"] += 1
                             return orig_project(*a, **kw)
                         driver.project = _spy_project
 
                     if orig_prepare is not None:
                         def _spy_prepare(*a, **kw):
+                            calls.append("prepare")
                             call_counts["prepare"] += 1
                             return orig_prepare(*a, **kw)
                         driver.prepare = _spy_prepare
 
                     if orig_fit is not None:
                         def _spy_fit(self, state):
+                            calls.append("fit")
                             call_counts["fit"] += 1
                             return orig_fit(self, state)
                         gm_mod.GaussianModel.fit = _spy_fit
@@ -262,6 +257,7 @@ def main():
             }
             if spy:
                 payload["call_counts"] = call_counts
+                payload["calls"] = calls
             if ok_fmt:
                 payload["P"] = res[0].copy()
                 payload["R"] = res[1].copy()

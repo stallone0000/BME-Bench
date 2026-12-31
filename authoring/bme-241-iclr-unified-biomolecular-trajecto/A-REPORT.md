@@ -1,92 +1,56 @@
-# Round 1 Role A engineering report
+# Round 2 Role A verification
 
-## Scope
+## System and scope
 
-The decoder still has seven inputs, a velocity and a denoiser output, and the original immutable operator prefix. The upstream conditional bridge sampler now generates the intermediate before masking and post-bridge acquisition faults. The verifier uses the pinned prefix in a separate namespace for sampling and cross-checks drift and denoising independently. The upstream Kabsch routine defines alignment. The synthetic four-helix system uses proper rotations, inertial collective modes and collision screening. Each helix has to match the full reference by a proper rigid transform at every endpoint. A mirrored or stretched helix fails even if its neighboring distances are legal.
+The task remains a single conditional protein trajectory decoder on the upstream matcher. The solver implements one method, with no alternative submission interface. The immutable sampler generates the bridge from the corrupted encoder. Both estimated fields flow through the fixed drift step. An independent formula checks both the standardized residual and the update. The pinned Kabsch code defines the physical alignment. See PROVENANCE.md and the accompanying upstream notice for the source mapping. These are synthetic four-helix inverse problems. The scores have no experimental or clinical validation.
 
-The equilibrium ensemble lacks the transient screw state. Genuine switches and coherent readout offsets can both shift an entire helix axially across several records. Only the former carries a coupled spin. Overlapping registration faults, missing chains and changing anisotropic gains confound pose and state inference. The verifier tests six physical and acquisition regimes with 64 assemblies each, 55,296 scored transitions per suite, and one independent repeat check. The six stresses are magnification changes, persistent false register, extended occlusion, rapid exchange, biased static sampling and mixed bridge precision.
+Each assembly switches twice in one helix and twice in a pair with opposite signed screw motions. The inactive ensemble covers three collective modes and excludes these states. A shared registration error may now have both the displacement and spin of a real event. Direct readout subtraction mixes these errors with differential calibration. Common symmetric strain and an additional affine map with rotation and translation have independent change points. Gap placement preserves observations across switch boundaries. The six regimes stress mixed measurements, frequent common recalibration, screw-like misregistration, low interpolation times with outliers, long occlusion with stronger collective motion, and changing kinetics with frequent differential recalibration.
 
-The oracle fits a curved chart to the resting ensemble. It iterates robust pose consensus, temporal inference over resting and signed active-chain states with a nuisance translation, segmented gain regression and a banded collective trajectory fit. Final proper rigid projection and separation protect geometry. Only call arguments and installed numerical libraries enter the fit. The smoke example is a degenerate static input. It contains no private motion or error draws.
+The reference solution jointly refines the detector transforms, per-record pose, collective motion and excited states. It combines robust relative affine fits and segmented strain estimates with a curved resting chart, temporally regularized least squares and a 21-state transition model. Within-transition contrasts help distinguish real switch boundaries from a persistent erroneous rigid transform. Dwell evidence is bounded and each participating helix has a separate amplitude estimate. The final reconstruction uses proper rigid copies with steric repair. No hidden constants, regime IDs or generator data enter the fit.
 
-Over-smoothing suppresses fast changes while overcalling switches adds spurious motion to quiet chains. Frame accuracy is sensitive to calibration and pose, whereas inter-chain contacts test local packing. During whole-chain gaps a purely axial excursion can be unobservable. The dedicated gap score measures transverse packing, with full 3D motion and positions still counted by the other scores. These are controlled computational phantoms. No experimental or clinical validation is claimed.
+Each suite contains 192 independent assemblies, 27,648 transitions and a repeat after 191 intervening calls. The 384-case development pilot exceeded the 150-second runtime target on this shared host. The frozen suite retains six regimes with 32 assemblies each. Early pilots in evidence/r2 are excluded from the acceptance results. The initial holdout passed but gave only 13.83% pooled and 13.78% worst-regime gap margin. It is preserved in first-freeze as development evidence. Only the two gap limits changed from 0.291 and 0.303 to 0.298 and 0.310 Å. The second holdout also passed, but gave a 28.41% nonbinding fast-motion margin in R1. The final R1 fast ceiling was reduced from 0.330 to 0.326 Å before drawing another independent validation seed. See second-freeze for the complete previous oracle runs. The oracle, simulator, metrics and all control code stayed fixed. As a separate retrospective check, the report script applies the final limits to both earlier calibration sets as well. Every individual margin on those sets falls within 15–28%. The fast subset is the upper 64 of 568 lagged chain motions. Excessive smoothing misses rapid switches while spurious switching raises quiet-motion error. Absolute frame accuracy tests calibration and pose. Contact distances use the union of true and predicted contacts so expanding the assembly cannot remove the penalty for breaking true contacts. Transverse errors on missing chains test transfer from observed chains. Every prediction must satisfy chirality, rigidity, bond length, steric and field constraints.
 
-## Evidence
+## Mechanical replay and controls
 
-The original trial edits are preserved under a-controls/r0_winner. Its archived Round 0 replay matches all 60 original regime means and all five pooled errors exactly. The same two Python files were installed unchanged on Round 1. The winning method builds a three-mode polynomial ensemble model with thermal corrections, learns second-order dynamics, estimates rigid poses and allows one displaced chain. Its observation model lacks detector gains. Its slip model can explain away true axial motion, and the static ensemble cannot supply the missing screw branch. The calibration and matched-filter controls below test these mechanisms separately.
+The archived winning edits were reconstructed in order from the original agent trajectory. The replay on the archived verifier reproduced the original 1.0, including identical case records, regime scores, pooled scores and repeat. See a-controls/r1_winner, round1/edit*.sh and evidence/r2/verify_replay.py. Both versions accept the same method and argument shapes. No adaptation of the winner was needed.
 
-Numerical controls completed every case with valid fields and geometry. Regime failures below are accuracy failures for those controls.
+The strong baseline fits both detector histories, the nonlinear ensemble chart, a temporal trajectory, consensus poses, shared offsets and a 21-state paired/single screw model. It infers dwell probabilities from profiled state fits to both observations. The static control registers each reference to observed bridge sites. The standalone control executes a reconstruction CLI on the example and leaves the required method unimplemented. The nop leaves the workspace unchanged. The last two fail at the interface, so they have no numerical means.
 
-| Run | Reward | Checks | Failed regimes | Test wall s | Peak RSS MiB |
-|---|---:|---:|---:|---:|---:|
-| r0_winner-previous | 1.0 | 143/143 | — | 114.310 | 593.27 |
-| dev-1 | 1.0 | 401/401 | 0 | 55.407 | 552.13 |
-| dev-2 | 1.0 | 401/401 | 0 | 62.198 | 551.91 |
-| fresh-1 | 1.0 | 401/401 | 0 | 60.342 | 550.87 |
-| fresh-2 | 1.0 | 401/401 | 0 | 72.341 | 551.57 |
-| r0_winner | 0.0 | 390/401 | 6 | 323.087 | 598.49 |
-| strong_competent_baseline | 0.0 | 390/401 | 6 | 43.195 | 553.47 |
-| decoupled_or_static | 0.0 | 390/401 | 6 | 23.578 | 547.00 |
-| standalone_bypass | 0.0 | 5/401 | — | 14.699 | 526.07 |
-| nop | 0.0 | 5/401 | — | 14.974 | 526.39 |
-| uncalibrated | 0.0 | 392/401 | 6 | 57.719 | 550.13 |
-| matched_filter | 0.0 | 391/401 | 6 | 62.874 | 554.20 |
-
-The strong baseline fits the nonlinear ensemble and robust dual-channel poses jointly with temporally regularized modes. It uses a bounded screw matched filter, median smoothing, local gain regression and proper rigid projection. The static control fits the reference to the visible intermediate. The standalone CLI contains the full reconstruction algorithm and runs on a sample, but never installs the required method. Both it and the untouched starter raise NotImplementedError on all cases. Two additional ablations isolate the contributions of detector calibration and switch inference. The latter keeps segmented gains and pose consensus but uses the baseline matched filter.
-
-| Numerical control | Frame | Fast | Quiet | Contacts | Gaps | Failed pooled axes |
-|---|---:|---:|---:|---:|---:|---:|
-| r0_winner | 1.1322634 | 1.1640207 | 0.2722548 | 0.0174153 | 0.5698073 | 5 |
-| strong_competent_baseline | 0.5689195 | 0.5109669 | 0.2901022 | 0.0075141 | 0.3424519 | 5 |
-| decoupled_or_static | 1.7303434 | 1.2795131 | 0.2683645 | 0.0334530 | 1.0788675 | 5 |
-| uncalibrated | 0.6558286 | 0.3328780 | 0.1851265 | 0.0067650 | 0.3509404 | 3 |
-| matched_filter | 0.4893714 | 0.4843594 | 0.2723089 | 0.0071684 | 0.3215862 | 4 |
-
-The uncalibrated fit meets both pooled motion ceilings but misses frame, contact and gap accuracy. The matched filter with segmented calibration meets the pooled gap target while missing both motion ceilings, frame and contact accuracy. Both fail at least one axis in every regime.
+| Run | Reward | Valid assemblies | Failed regimes | Frame | Fast | Quiet | Contacts | Gaps | Wall s | Peak MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| r1_winner | 0.0 | 192 | 6 | 2.741094 | 1.399159 | 1.206042 | 0.890335 | 1.339332 | 68.573 | 979.88 |
+| strong_competent_baseline | 0.0 | 192 | 4 | 0.378435 | 0.356748 | 0.184147 | 0.244001 | 0.255232 | 69.472 | 978.52 |
+| decoupled_or_static | 0.0 | 192 | 6 | 2.940482 | 1.444410 | 0.168046 | 2.028880 | 1.550802 | 13.263 | 954.41 |
+| standalone_bypass | 0.0 | 0 | — | — | — | — | — | — | 2.027 | 948.79 |
+| nop | 0.0 | 0 | — | — | — | — | — | — | 1.545 | 948.72 |
+| dev-1 | 1.0 | 192 | 0 | 0.328855 | 0.265332 | 0.150622 | 0.198621 | 0.234581 | 56.486 | 979.46 |
+| dev-2 | 1.0 | 192 | 0 | 0.328855 | 0.265332 | 0.150622 | 0.198621 | 0.234581 | 61.892 | 979.38 |
+| fresh-1 | 1.0 | 192 | 0 | 0.327885 | 0.266653 | 0.151257 | 0.198147 | 0.239491 | 66.278 | 980.02 |
+| fresh-2 | 1.0 | 192 | 0 | 0.327885 | 0.266653 | 0.151257 | 0.198147 | 0.239491 | 56.917 | 980.01 |
 
 ## Oracle margins
 
-Headroom is 100 × (1 − error / limit). Worst is the largest of six regime means separately for each axis. Contacts are fractions, all other errors are in Å. The field and geometry invariants permit zero violations. Percentages do not apply to these discrete checks.
+Errors are in Å. Each parenthesis shows 100 × (1 − mean / applicable ceiling). The binding regime margin on each axis is the smallest across the six rows. The public contract lists all ceiling values and the regime order for the speed-dependent limits.
 
-| Reduction | Axis | Ceiling | Dev | Dev margin | Fresh | Fresh margin |
+| Suite | Group | Frame | Fast | Quiet | Contact distance | Chain gaps |
 |---|---|---:|---:|---:|---:|---:|
-| pooled | obs_frame | 0.446 | 0.36076415 | 19.11% | 0.36246165 | 18.73% |
-| pooled | fast | 0.355 | 0.28477936 | 19.78% | 0.28003164 | 21.12% |
-| pooled | quiet | 0.19 | 0.15330950 | 19.31% | 0.15132945 | 20.35% |
-| pooled | contact | 0.00591 | 0.00477661 | 19.18% | 0.00476334 | 19.40% |
-| pooled | chain_gaps | 0.324 | 0.25813409 | 20.33% | 0.25553707 | 21.13% |
-| worst | obs_frame | 0.47 | 0.38284471 | 18.54% | 0.38686279 | 17.69% |
-| worst | fast | 0.369 | 0.29488697 | 20.08% | 0.29591850 | 19.81% |
-| worst | quiet | 0.195 | 0.15781721 | 19.07% | 0.15449000 | 20.77% |
-| worst | contact | 0.00613 | 0.00488763 | 20.27% | 0.00500619 | 18.33% |
-| worst | chain_gaps | 0.329 | 0.26997215 | 17.94% | 0.27506705 | 16.39% |
+| dev-1 | pooled | 0.328855 (18.80%) | 0.265332 (17.85%) | 0.150622 (18.58%) | 0.198621 (18.60%) | 0.234581 (21.28%) |
+| dev-1 | R0_coupled_nominal | 0.314595 (25.45%) | 0.241856 (24.89%) | 0.149075 (21.95%) | 0.187356 (25.95%) | 0.230184 (25.75%) |
+| dev-1 | R1_multiaxial_recalibration | 0.317651 (24.73%) | 0.265137 (18.67%) | 0.149782 (21.58%) | 0.197093 (22.10%) | 0.232396 (25.03%) |
+| dev-1 | R2_counterfeit_screw | 0.342436 (18.85%) | 0.255327 (23.33%) | 0.150332 (21.29%) | 0.205425 (18.80%) | 0.234444 (24.37%) |
+| dev-1 | R3_low_t_heavy_outliers | 0.340900 (19.22%) | 0.285799 (18.34%) | 0.152906 (19.94%) | 0.206506 (18.38%) | 0.239911 (22.61%) |
+| dev-1 | R4_long_chain_gaps_collective | 0.333701 (20.92%) | 0.249681 (21.48%) | 0.156982 (17.81%) | 0.200423 (20.78%) | 0.238623 (23.02%) |
+| dev-1 | R5_nonstationary_kinetics | 0.323848 (23.26%) | 0.294194 (20.27%) | 0.144653 (24.27%) | 0.194924 (22.95%) | 0.231930 (25.18%) |
+| fresh-1 | pooled | 0.327885 (19.04%) | 0.266653 (17.44%) | 0.151257 (18.24%) | 0.198147 (18.79%) | 0.239491 (19.63%) |
+| fresh-1 | R0_coupled_nominal | 0.315438 (25.25%) | 0.254514 (20.96%) | 0.148198 (22.41%) | 0.190693 (24.63%) | 0.227117 (26.74%) |
+| fresh-1 | R1_multiaxial_recalibration | 0.318878 (24.44%) | 0.264072 (19.00%) | 0.152009 (20.41%) | 0.192397 (23.95%) | 0.237453 (23.40%) |
+| fresh-1 | R2_counterfeit_screw | 0.331256 (21.50%) | 0.242266 (27.25%) | 0.149897 (21.52%) | 0.197662 (21.87%) | 0.227189 (26.71%) |
+| fresh-1 | R3_low_t_heavy_outliers | 0.335414 (20.52%) | 0.283873 (18.89%) | 0.153674 (19.54%) | 0.203383 (19.61%) | 0.256205 (17.35%) |
+| fresh-1 | R4_long_chain_gaps_collective | 0.341414 (19.10%) | 0.253226 (20.37%) | 0.158223 (17.16%) | 0.204724 (19.08%) | 0.249431 (19.54%) |
+| fresh-1 | R5_nonstationary_kinetics | 0.324911 (23.01%) | 0.301967 (18.17%) | 0.145538 (23.80%) | 0.200022 (20.94%) | 0.239548 (22.73%) |
 
-### dev-1 regime margins (%)
+Binding margins range from 17.16% to 22.61%. All individual regime margins range from 17.16% to 27.25%. The slowest full verifier took 66.278 seconds against 600 seconds, giving 9.05× headroom. Each seed reproduced all case records, including the repeated fields check, in two separate containers. The fresh suite differs from development only in the master seed.
 
-| Regime | Frame | Fast | Quiet | Contacts | Gaps |
-|---|---:|---:|---:|---:|---:|
-| R1_magnification | 25.31 | 24.32 | 24.02 | 24.79 | 22.59 |
-| R2_false_register | 18.54 | 23.69 | 21.01 | 23.45 | 21.58 |
-| R3_occlusion | 23.82 | 20.08 | 21.27 | 20.27 | 20.10 |
-| R4_fast_exchange | 25.49 | 20.47 | 19.26 | 20.70 | 24.25 |
-| R5_skewed_ensemble | 24.07 | 23.76 | 23.65 | 20.84 | 17.94 |
-| R6_mixed_precision | 22.22 | 24.63 | 19.07 | 22.42 | 22.78 |
+## Reproduction
 
-### fresh-1 regime margins (%)
-
-| Regime | Frame | Fast | Quiet | Contacts | Gaps |
-|---|---:|---:|---:|---:|---:|
-| R1_magnification | 25.18 | 26.51 | 24.37 | 25.62 | 25.34 |
-| R2_false_register | 17.69 | 23.07 | 20.77 | 21.68 | 23.40 |
-| R3_occlusion | 22.19 | 19.81 | 23.57 | 18.33 | 16.39 |
-| R4_fast_exchange | 25.08 | 22.96 | 21.34 | 22.54 | 22.41 |
-| R5_skewed_ensemble | 24.58 | 25.21 | 21.92 | 20.69 | 20.27 |
-| R6_mixed_precision | 22.57 | 27.10 | 22.39 | 24.91 | 26.16 |
-
-Across both suites the ten binding reductions per suite have 16.39% to 21.13% headroom. Across all 60 regime and axis combinations, including easier regimes, the range is 16.39% to 27.10%.
-
-
-## Reproduction and limits
-
-The task hash manifest in evidence/r1/freeze.sha256 predates the validation seed draw. The fresh run changes only the private entropy base from 138450373265 to 1400850564103055341 in a temporary copy. All 384 cases are regenerated. Both oracle repeats agree exactly on every recorded case metric within each suite. The verifier also checks both returned fields after 383 intervening calls. The slowest complete test.sh wall time gives 8.29× margin against 600 s. Runtime includes startup and scoring. All runs used the required ARM64 tag, two CPUs, four library thread limits of two, no network and a 3 GiB cgroup.
-
-The winning code was independently rebuilt from the saved editing script and matched both installed Python files byte for byte. See evidence/r1/replay.sha256. Run ./validate from this directory to reproduce the Docker checks. Each final run in evidence/r1 has results.json, reward.txt and run.log. The pilot and scale runs are development diagnostics using provisional thresholds or code. The original 48-case-per-regime validation draw showed surplus slack in individual regime cells and was reclassified as calibration data. The final protocol uses 64 cases per regime, tighter individual ceilings and an independent new seed. The earlier runs are retained under evidence/calibration. One early pose-fit pilot exposed a centroid reduction bug that was fixed before the freeze. The private physics check independently recomputed all five scores for one case in each regime, verified perfect truth scores and rejected reflected assemblies. The shared verifier process is for cooperative evaluation and does not provide adversarial sandboxing. The anonymity and pinned-source checks are in audit.py. No new frontier-model trial was run. Prior B and C reports cover Round 0 only.
+Run ./validate from this directory to check the hashes, rebuild offline, run physics checks, replay the archived winner, execute all five controls and both oracle repeats per seed, regenerate this report and remove the temporary image. The run and physics scripts set the four thread caps to two and limit containers to two CPUs and 4 GiB. The verifier independently caps process RSS at 3072 MiB. The evidence/r2 directory contains SHA-256 manifests, build log, seed, physics checks and per-run raw logs and JSON. The physics checks compare explicit independent reductions for every metric and reject reflected chains. The public snapshot and upstream source match are checked by audit.py. No hidden generation code or test datasets appear in the workspace. Role B and C reports in the parent authoring directory are historical Round 1 reviews.

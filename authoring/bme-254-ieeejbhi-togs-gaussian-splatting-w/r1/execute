@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+for pair in "$@"; do
+  read -r role suite job <<<"$pair"
+  ./box.sh "$role" "$suite" >"r1/logs/$job.json" 2>"r1/logs/$job.log"
+  python3 r1/show.py "r1/logs/$job.json"
+done

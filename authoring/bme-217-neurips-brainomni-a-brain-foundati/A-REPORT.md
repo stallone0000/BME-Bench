@@ -1,99 +1,98 @@
-# Mixed EEG and MEG telemetry repair
+# Round 1 · Mixed EEG and MEG telemetry
 
-## Execution and scope
+## Scope
 
-The paper and pinned source map are in PROVENANCE.md. The 256 Hz, two-second phantom varies the geometry and orientation of 16 sources and 64 sensors. Scalp potentials, axial differences and magnetic responses are type centered. Sixteen sensors are absent. Delayed acquisition, unknown sample-wise type references, erasures and contact faults affect the observed channels. The task measures synthetic reconstruction and coding quality. It makes no patient-level claims.
+The two regions remain BackWardSolution.recover and RVQ.pack. The 64-channel, 16-source phantom uses 512 samples at 256 Hz. The public API adds a playback start and four pairs of missing leads. The old methods can ignore these keys and emit legal packets. The archive under easy-pool remains intact. The public starter retains the exact upstream-derived spatial, device, codec, loss and runner modules from the archive. The worker is CPU only, runs as nobody and receives one recording at a time. Only the two edits are assembled into a clean directory. Development and holdout share the same frozen receiver.
 
-The worker assembles just the two methods into the frozen modules and runs as nobody. The calibrated two-head ForwardSolution supplies L through device.field. BackWardSolution.recover implements the physical inverse in the upstream class. The untrained backward attention projections are unused. RVQ.pack starts and finishes with the real residual encoder and the independent receiver decodes the words with the installed codebooks. The grader directly computes the waveform, periodic Hamming magnitude and first-difference losses. The separate Docker checks verified numerical agreement with losses.py, the signed attention map, spectral support and bit ordering.
+The task uses the local source and license mapped in PROVENANCE.md. ForwardSolution builds the signed nominal field through two attention heads. BackWardSolution hosts the inverse. Its random projection weights have no use as pretrained parameters. The encoder and independent receiver use EuclideanCodebook and RVQ. The grader invokes get_time_loss and the magnitude result from get_frequency_domain_loss on decoded fields. The engineering scenario is synthetic and makes no clinical performance claim.
 
-## Repairs
+## What changed
 
-* The inverse starts from reference-centered block second differences. After two continuous variance updates it integrates clean and faulted block likelihoods over zero and 0.5 through 2.0. A whitened cosine basis preserves zero-power bins. Weighted projection removes references at each sample. The adjoint accumulates clamped delays even across erasures. Frequency-specific spatial Gram blocks precondition the masked solve.
-* The encoder solves a global multiple-choice knapsack with source field energy and temporal costs. It reprices all depths twice using cross-source and interpacket errors. For each fixed allocation, a triangular lattice search keeps up to 32 paths. It reevaluates them against absolute field and adjacent-difference errors, including the current code as an option. Alternating time parity avoids simultaneous changes to both ends of one edge. The global allocation is exact for each cost table. The overall discrete search is approximate.
-* The original oracle missed three heavy-fault checks. On the identical six recordings, source RMS changed from 0.15727 to 0.04839, missing-field RMS from 0.14447 to 0.04154 and decoded field MAE from 0.18763 to 0.13950. The repaired oracle passed the original limits before calibration. The recovered scalar control also passed them, with pooled field MAE 0.16786 and difference MAE 0.21644. These comparisons are recorded in joint_trial.json and scalar_trial.json.
-* The original missing-field limits gave the repaired inverse 33.0% pooled and 36.4% worst-regime headroom. The final contract tightens both reconstruction limits and the spectral and temporal limits. Both field MAE limits remain unchanged. The contract also states the existing worker time, memory and repeat tolerances. Only threshold constants changed in the independent grader. The generator, physical scales, sample counts, test families, reduction, worker and mandatory checks are unchanged. See grade-before.py and contract-before.md in repair/.
+* A range change silently redraws both sensitivity to the delayed field and pickup of a broadband drifting reference. The changes occur two or three times at unlabelled block boundaries shared by all types. Both paths have independent channel deviations, centered over the connected leads of each type. Some sensors deliver few samples during an interval. A large measurement residual can come from either path, an intermittent fault or a source estimation error. The switch schedule, path parameters, reference waveforms and fault indicators never enter the worker inputs.
+* The field path uses the original lead geometry and memory, including across erasures and switches. Recovery in nominal coordinates must retain source fidelity and generalize to the absent rows. The packet receiver scores the entire field, its periodic Hamming spectrum and four normalized same-type differential traces during a 128-sample request. Those eight sensors are all absent. This last score replaces the previous first-difference error. Concentrating bytes there leaves fewer refinements for the remaining array and spectrum.
+* The recording-wide budget counts every transmitted optional stage. The hard prefix rule, 3072 MiB worker ceiling, 30-second response limit, two-core CPU configuration, global 600-second verification timeout and cross-worker repeat probe are retained. Both methods see the full recording. There is no streaming claim. The public smoke test contains a zero input and prints only shapes.
+* The independent grader checks the edit AST, untouched modules, reassembly, output dtypes and shapes, finiteness and peak current, prefix and rate, input mutation, stdout, repeatability, memory and three boundary cases. Probe outputs receive the same validation as scored calls. All five pooled and forty regime checks must pass. The eight groups cover mixed acquisition, severe delay, broadband reference, frequent faults, burst loss, low capacity, sparse rhythms and heterogeneous combined stress. Each has ten independently generated recordings.
 
-## Verification
+## Implementation and controls
 
-The authorized ARM64 image was built with the task-specific dev tag. Manual runs used two CPUs, a 3 GiB cgroup limit, no network or GPU, and two threads for OpenBLAS, OpenMP, MKL and Torch. The fixture and solver need no learned checkpoints. The 600-second Harbor timeout includes startup. The table reports verifier elapsed seconds and whole-container cgroup peaks. Every pair matched exactly across all 65 regime and five pooled values.
+The oracle uses robust high-frequency common signals to estimate relative pickup and infer shared change points. It then jointly updates whitened cosine currents and both sets of interval coefficients, eliminating the sample-wise reference for each type and re-estimating contact variance. The solve uses a masked delay operator and its adjoint with the initial sample clamped. The encoder alternates global packet-depth allocation with spatial lattice search, using separate field objectives inside and outside the request. A magnitude projection updates the waveform objective between sweeps. These are approximate inference and coding procedures. Neither procedure uses private seeds, regime identities or truth.
 
-Development uses base 217000. Exploratory validation used 38240121. The solver hashes in freeze.sha256 were recorded before drawing the first stress base 307394561. Both runs passed. The preliminary worst-regime margins of 15.17% and 25.05% on the two reconstruction axes prompted recalibration. 
+The archived trace, edit reconstruction and hashes are documented in a-controls/r0_winner/README.md. The pilot in r1/first.json passed an archived recording. The release replay installed those same methods. The old solver's stationary reference projection and lack of event-specific allocation are tested through ordinary numerical scoring.
 
-The second stress base 106417880 passed twice. The local absent-field constraint had 26.13% headroom on that set, with a binding pooled margin of 23.13%. I tested a 0.076 local limit. It left only 13.44% margin on the next independent draw. I therefore restored the prior 0.0785 value and reran the holdout twice. The result is byte-identical to the task frozen before either of these last two draws (before-local.sha256 and final.sha256). This is a solver holdout. The results informed the choice between limits. All stress margins below use the shipped thresholds. The solver was never adjusted using these draws. 
+The strong baseline detects the same switches and uses seven alternating inverse and regularized bivariate calibration fits. Its encoder uses the bipolar and whole-array Gram matrices, ten cyclic coordinate sweeps, phase updates and four global prefix reallocations. The additional prefix_optimization baseline runs twelve alternating calibration passes and solves the exact global byte allocation for order-preserving Euclidean prefixes under a separable field, differential and Hamming-windowed energy model. The static control uses the archived Round 0 reference solution. The event-agnostic control pairs the new inverse with the old reference encoder. The standalone control implements the new solution in a helper file and calls it from the edit regions. It works in the public smoke environment but the helper is absent from the assembled worker. The nop leaves the starter unchanged.
 
-The private run.sh substitutes only the seed base, including the probe and edge offsets. Each scored suite uses 13 regimes of six recordings each. No recording is dropped.
+## Reproduction and limitations
 
-The independent final holdout base is 617804756.
+Run r1/reproduce.sh to build and repeat the release checks sequentially, or r1/verify.sh with a control directory name or oracle, a result label and optionally a test directory. Build the task environment with the specified Round 1 tag first. The script uses automatic container removal, two CPUs, all four two-thread caps, a 4 GiB memory limit and no network. Logs and raw result JSON are under r1. Each final control also has a copy in its own directory. The independent r1/check.sh checks all five metrics, attention calibration, spectral support, byte order and invalid output rejection. The r1/integrity.py audit checks the public limits, frozen hashes, replay and seed-only validation diff. These are manual Docker results. The prior Harbor and Role B reports refer to Round 0.
 
-| Run | Checks | Reward | Seconds | Timeout ratio | Worker MiB | Cgroup MiB |
-|---|---:|---:|---:|---:|---:|---:|
-| Role B development 1 | 82/82 | 1.0 | 31.688 | 18.9× | 574.9 | 650.9 |
-| Role B development 2 | 82/82 | 1.0 | 29.464 | 20.4× | 569.4 | 650.8 |
-| First stress 1 | 82/82 | 1.0 | 31.765 | 18.9× | 574.5 | 650.3 |
-| First stress 2 | 82/82 | 1.0 | 32.949 | 18.2× | 572.0 | 650.7 |
-| Second stress 1 | 82/82 | 1.0 | 34.983 | 17.2× | 575.5 | 649.0 |
-| Second stress 2 | 82/82 | 1.0 | 28.113 | 21.3× | 570.1 | 649.8 |
-| Final holdout 1 | 82/82 | 1.0 | 37.664 | 15.9× | 576.1 | 651.7 |
-| Final holdout 2 | 82/82 | 1.0 | 45.491 | 13.2× | 576.1 | 649.8 |
+The calibration runs used base seeds 940117 and 1060117. A 16-recording-per-regime pilot took 109.0 s on development and 178.3 s on a second draw under contention. Its two alternating controls each failed three regimes. I stopped its in-progress winner replay when moving to ten recordings per regime for runtime margin. The release retains all eight groups and the same continuous limits. The release uses base 940117, plus 100 per regime and the zero-based recording index. The probe uses the base seed and edge seeds start 2000 above it. The datasets are generated at run time.
 
-## Error margins
+The first 80-recording oracle passed on development and holdout 18990234. One repeat took 163.7 s under shared-host contention. To restore runtime margin I capped conjugate gradient work at 202 total iterations across seven calibration updates, retained 20 lattice paths and used three rate sweeps. No limits, observations or objective weights changed. The final solver and grader digests are in r1/freeze.sha256. Validation uses an independent draw with base 67050089 after these changes. Only the three seed expressions differ in r1/unseen.
 
-Headroom is 100 times one minus the unrounded error divided by its ceiling. Each local entry is the maximum over the 13 means, each of which uses six recordings. The smaller of the pooled and local percentages is binding for that axis.
+I stopped the first full winner replay under sustained host load after its projected runtime exceeded the verifier budget. No stopped run counts as evidence. The separate first-regime diagnostic r1/witness.json completed all ten recordings with legal outputs. Source RMS was 0.391230 and differential MAE was 0.268261. The release grader has a general numerical early exit after any complete regime. It substitutes zero for every unmeasured regime in the pooled arithmetic mean. If the resulting lower bound already exceeds a ceiling, even perfect remaining outputs would fail. This rule is in the public contract. It does not change successful runs. The release control scores below use this grader.
 
-| Suite | Error | Pool limit | Mean | Margin | Local limit | Worst | Error | Margin |
-|---|---|---:|---:|---:|---:|---|---:|---:|
-| Role B development | rms_z | 0.0645 | 0.051775 | 19.73% | 0.0818 | R13 | 0.062195 | 23.97% |
-| Role B development | rms_h | 0.0575 | 0.045885 | 20.20% | 0.0785 | R12 | 0.063883 | 18.62% |
-| Role B development | mae_p | 0.172 | 0.139390 | 18.96% | 0.182 | R07 | 0.144141 | 20.80% |
-| Role B development | mae_f | 0.0975 | 0.078680 | 19.30% | 0.104 | R09 | 0.083327 | 19.88% |
-| Role B development | mae_d | 0.208 | 0.167724 | 19.36% | 0.218 | R01 | 0.172954 | 20.66% |
-| First stress | rms_z | 0.0645 | 0.052503 | 18.60% | 0.0818 | R13 | 0.067019 | 18.07% |
-| First stress | rms_h | 0.0575 | 0.046605 | 18.95% | 0.0785 | R12 | 0.059961 | 23.62% |
-| First stress | mae_p | 0.172 | 0.140372 | 18.39% | 0.182 | R01 | 0.144994 | 20.33% |
-| First stress | mae_f | 0.0975 | 0.079315 | 18.65% | 0.104 | R01 | 0.083698 | 19.52% |
-| First stress | mae_d | 0.208 | 0.169233 | 18.64% | 0.218 | R02 | 0.177769 | 18.45% |
-| Second stress | rms_z | 0.0645 | 0.051126 | 20.74% | 0.0818 | R05 | 0.063051 | 22.92% |
-| Second stress | rms_h | 0.0575 | 0.044198 | 23.13% | 0.0785 | R12 | 0.057991 | 26.13% |
-| Second stress | mae_p | 0.172 | 0.139370 | 18.97% | 0.182 | R05 | 0.145739 | 19.92% |
-| Second stress | mae_f | 0.0975 | 0.078684 | 19.30% | 0.104 | R09 | 0.083733 | 19.49% |
-| Second stress | mae_d | 0.208 | 0.167816 | 19.32% | 0.218 | R02 | 0.176618 | 18.98% |
-| Final holdout | rms_z | 0.0645 | 0.052848 | 18.07% | 0.0818 | R13 | 0.064031 | 21.72% |
-| Final holdout | rms_h | 0.0575 | 0.045720 | 20.49% | 0.0785 | R12 | 0.065784 | 16.20% |
-| Final holdout | mae_p | 0.172 | 0.140645 | 18.23% | 0.182 | R09 | 0.147802 | 18.79% |
-| Final holdout | mae_f | 0.0975 | 0.079391 | 18.57% | 0.104 | R09 | 0.086559 | 16.77% |
-| Final holdout | mae_d | 0.208 | 0.169098 | 18.70% | 0.218 | R09 | 0.178974 | 17.90% |
+The complete runs before adding the early exit are under r1/prebound. With the same ten recordings per regime the seven-step strong control failed five groups, the additional twelve-step prefix control failed all eight and the static control failed all eight. The event-agnostic and standalone controls use the original, higher-compute inverse. Both versions of the inverse implement the same calibration model.
 
-## Hard checks
+For the independent threshold check, r1/report.py recomputes each reported pooled lower bound from the completed regime values. It compares every completed strong and static regime value with the original full evaluation and verifies that the winner’s first regime matches the separate diagnostic run. It checks the development and validation pairs for exact agreement before writing the release report. The supplemental prefix control and full control runs are preserved under r1/prebound. Round 0 controls are preserved separately under a-controls-r0.
 
-| Requirement | Development | Final holdout |
-|---|---:|---:|
-| Frozen code, assembly and execution | 4/4 | 4/4 |
-| Shape, finite currents, absolute peak at most 10, prefix legality and budget | Pass | Pass |
-| Unchanged inputs, silence and deterministic isolation | Pass | Pass |
-| Unscored edge probes | 3/3 | 3/3 |
-| Pooled plus local comparisons | 70/70 | 70/70 |
-| Worker RSS at most 3072 MiB | Pass | Pass |
+## Release results
 
-The packet ceiling is exact. There is no credit for unspent bytes. The independent checks in repair/checks.log covered 1024, 1104, 1180 and 1206 optional bytes at capacity and rejected nine malformed outputs. The public smoke returned (16, 32) and (16, 4, 4) before and after solving.
+The controls used the development grader. Columns after time are pooled errors in contract order. A ≥ sign marks a pooled lower bound after early rejection. Failed regimes count only completed groups. Checks include only executed comparisons.
 
-## Mechanical controls
+| Candidate | Reward | Checks | Failed regimes | Seconds | Sources | Missing | Field | Spectrum | Differential |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| final_dev | 1.0 | 57/57 | 0 | 121.53 | 0.053947 | 0.045494 | 0.148113 | 0.086425 | 0.047959 |
+| final_dev_repeat | 1.0 | 57/57 | 0 | 115.03 | 0.053947 | 0.045494 | 0.148113 | 0.086425 | 0.047959 |
+| final_fresh | 1.0 | 57/57 | 0 | 127.00 | 0.053714 | 0.045592 | 0.147784 | 0.084801 | 0.048438 |
+| final_fresh_repeat | 1.0 | 57/57 | 0 | 103.75 | 0.053714 | 0.045592 | 0.147784 | 0.084801 | 0.048438 |
+| r0_winner | 0.0 | 6/17 | 2 | 315.64 | ≥0.098169 | ≥0.088601 | ≥0.066250 | ≥0.026343 | ≥0.067019 |
+| strong_competent_baseline | 0.0 | 31/41 | 4 | 111.52 | ≥0.071938 | ≥0.060227 | ≥0.139447 | ≥0.080455 | ≥0.058691 |
+| decoupled_or_static | 0.0 | 6/17 | 2 | 36.16 | ≥0.090575 | ≥0.080914 | ≥0.061956 | ≥0.027091 | ≥0.064901 |
+| standalone_bypass | 0.0 | 3/4 | 0 | 3.28 | — | — | — | — | — |
+| nop | 0.0 | 4/13 | 1 | 10.22 | ≥0.124673 | ≥0.137734 | ≥0.289163 | ≥0.052714 | ≥0.269471 |
+| event_agnostic | 0.0 | 20/25 | 4 | 100.09 | ≥0.027171 | ≥0.022993 | ≥0.070212 | ≥0.039524 | ≥0.069491 |
 
-All controls ran with the same scoring code as the final oracle. The unmodified and standalone controls yield identical scores because the worker ignores the standalone file. The static control uses type-centered ridge per delivered mask. The strong control uses the full delayed inverse, spectral prior, reference projection, sample Huber IRLS and exact field-energy and slope weighted prefix knapsack. The warm version adds robust initialization and spatial block preconditioning. The group Huber control uses the joint oracle codec. The recovered scalar control keeps the oracle inverse and exact scalar knapsack to isolate encoder quality.
+* r0_winner missed R01, R02.
+* strong_competent_baseline missed R01, R03, R04, R05.
+* decoupled_or_static missed R01, R02.
+* nop missed R01.
+* event_agnostic missed R01, R02, R03, R04.
 
-| Control | Reward | Passed | Failed | Multi-axis regimes | RMS Z | RMS H | MAE P | MAE F | MAE Δ | Seconds |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| nop | 0.0 | 12 | 70 | 13 | 1.000319 | 1.092252 | 2.257153 | 0.433732 | 0.351929 | 7.677 |
-| standalone_bypass | 0.0 | 12 | 70 | 13 | 1.000319 | 1.092252 | 2.257153 | 0.433732 | 0.351929 | 6.200 |
-| decoupled_or_static | 0.0 | 12 | 70 | 13 | 0.545411 | 0.530978 | 0.395633 | 0.215980 | 0.457234 | 11.517 |
-| strong_competent_baseline | 0.0 | 33 | 49 | 12 | 0.147436 | 0.130692 | 0.183448 | 0.102720 | 0.221586 | 27.234 |
-| recovered_scalar | 0.0 | 75 | 7 | 0 | 0.051775 | 0.045885 | 0.167856 | 0.096916 | 0.216435 | 13.493 |
-| warm_huber | 0.0 | 41 | 41 | 12 | 0.121588 | 0.108315 | 0.178023 | 0.100571 | 0.219833 | 20.385 |
-| group_huber | 0.0 | 58 | 24 | 10 | 0.104285 | 0.092470 | 0.147326 | 0.081442 | 0.170085 | 33.159 |
+## Headroom
 
-The strong control exceeded two or more limits in 12 regimes (R01, R02, R03, R04, R05, R06, R07, R08, R10, R11, R12, R13). The recovered scalar control failed the pooled difference limit and the local difference limit in R01, R02, R07, R09, R10, R13.
+Each percentage is 100 × (1 − error / ceiling) before rounding. The local column takes the largest regime mean separately for each error. The smaller margin is binding. Both individual percentages are shown. Both complete run pairs agree exactly on all 45 scores.
 
-## Reproduction and audit
+| Suite | Axis | Pooled | Ceiling | Margin | Worst | Error | Ceiling | Margin |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| final_dev | rms_z | 0.0539466 | 0.068 | 20.67% | R08 | 0.0714711 | 0.088 | 18.78% |
+| final_dev | rms_h | 0.0454936 | 0.0575 | 20.88% | R08 | 0.0600678 | 0.074 | 18.83% |
+| final_dev | mae_p | 0.1481132 | 0.183 | 19.06% | R06 | 0.1539300 | 0.19 | 18.98% |
+| final_dev | mae_f | 0.0864254 | 0.106 | 18.47% | R07 | 0.0923681 | 0.113 | 18.26% |
+| final_dev | mae_event | 0.0479587 | 0.06 | 20.07% | R03 | 0.0535523 | 0.068 | 21.25% |
+| final_fresh | rms_z | 0.0537137 | 0.068 | 21.01% | R02 | 0.0661939 | 0.088 | 24.78% |
+| final_fresh | rms_h | 0.0455925 | 0.0575 | 20.71% | R02 | 0.0580005 | 0.074 | 21.62% |
+| final_fresh | mae_p | 0.1477836 | 0.183 | 19.24% | R07 | 0.1530798 | 0.19 | 19.43% |
+| final_fresh | mae_f | 0.0848014 | 0.106 | 20.00% | R07 | 0.0890531 | 0.113 | 21.19% |
+| final_fresh | mae_event | 0.0484382 | 0.06 | 19.27% | R03 | 0.0528804 | 0.068 | 22.23% |
 
-Use repair/run.sh NAME for development, repair/run.sh NAME oracle 617804756 for the holdout and repair/run.sh NAME CONTROL for each directory in a-controls/. The final logs use final1, final2, release1, release2 and final_CONTROL, except warm_huber and group_huber which use the control name alone. Private artifacts stay outside the task. The only public smoke test checks shape. PUBLIC-HANDOFF.md records all 11 visible file digests. The complete task scan includes the hidden worker, verifier and solution. Both original license notices remain intact.
+The slowest oracle verification leaves 4.72× runtime headroom. Peak worker RSS was 575.70 MiB across all four oracle runs.
 
-Harbor 0.28.0 independently ran the oracle through the Docker environment. It earned 1.0 with 82/82 checks in 39.774 verifier seconds. The 65 regime results match the direct Docker trials exactly.
+For the independent validation draw the source RMS regime cap has 24.78% headroom. Its tighter pooled cap has 21.01%. This is the only one of the twenty entries outside 15–24%. I retained the locked thresholds. No entry exceeds 28%.
+
+The first-regime witness and the final winner run agree on the five first-regime errors. Even perfect results in the remaining regimes could not bring the replay under the pooled source, missing-field and differential limits. The event-agnostic control passed the other four local axes in all four completed regimes. Its differential errors alone exceeded the pooled budget.
+
+### Additional independent stress draw
+
+Base 60160039 was drawn after the main validation run with unchanged grader and solution. Its raw results are in r1/robustness.json.
+
+Reward 1.0 in 110.66 s.
+
+| Error | Pooled | Pooled margin | Worst | Worst margin |
+|---|---:|---:|---:|---:|
+| rms_z | 0.0540536 | 20.51% | R08 0.0651675 | 25.95% |
+| rms_h | 0.0460480 | 19.92% | R03 0.0551746 | 25.44% |
+| mae_p | 0.1479155 | 19.17% | R07 0.1514195 | 20.31% |
+| mae_f | 0.0862865 | 18.60% | R07 0.0908224 | 19.63% |
+| mae_event | 0.0481466 | 19.76% | R03 0.0515680 | 24.16% |
+
+Across all three seed sets the binding margins range from 18.26% to 21.01%. The largest nonbinding margin was 25.95% on the extra draw. The timing ratios are measurements on a shared machine and vary with contention.

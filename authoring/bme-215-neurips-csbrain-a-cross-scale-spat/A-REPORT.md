@@ -1,84 +1,81 @@
-# Round 0 engineering report
+# Round 1 engineering report
 
-## Scope and fit
+## Result and scope
 
-This is a CPU-only masked EEG restoration task inside the supplied PyTorch implementation. The published evaluation of learned downstream representations would require external data and extensive pretraining. The central signal and representation operators run from fixed calibration on the shared ARM64 base. No external weights, network or GPU are required. The phantom and compressed backup extend the research setting to archive recovery. They do not validate a medical device or reproduce the reported clinical accuracies. See PROVENANCE.md for evidence and the license caveat.
+The archived winner loses on reconstruction quality in all five regimes. It still passes the firmware probes and hard checks. The same entry point takes the same arguments. The changed measurement model removes the assumption that surviving samples are in the correct units and at the correct time. The oracle and controls run on the CPU-only ARM64 neuro-signal image with no model or data downloads.
 
-The 19 electrodes form five anatomical regions in the original pretraining topology. Each ten-second case mixes 32 oriented dipoles in an idealized homogeneous conductor. The spatial gain is proportional to the projection of source orientation on the displacement divided by cubed distance. It is centered and normalized by column. Source spectra, burst envelopes, common average reference and pre-reference ADC noise yield correlated data with time-varying power. The backup transmits 16 of 200 final coefficients per channel-second. It has Gaussian noise plus rare gross errors. Masks persist across patches and disproportionately affect one part of the montage. The independent run changes every draw of source innovations, ADC noise, packet noise and impulse locations and amplitudes while holding the ten calibrated instruments and lead-loss schedules fixed. Calibration pilots used seeds 9462 and 357921. After setting limits we used 78145093 for independent testing.
+The task uses the upstream 19-electrode cap, temporal and spectral patch embedding, temporal and anatomical convolution banks, cyclic regional mask, inter-window attention and projection. The starter matches the archived recorder byte for byte. See PROVENANCE.md for the verified source revision, extraction map and redistribution caveat. The signal phantom and fault model are benchmark extensions. This exercise makes no clinical performance claim.
 
-| Regime | Focus | Hz | Dropout bias | Missing per second |
-|---|---|---:|---|---:|
-| 0 | O1 | 10 | posterior | 11 |
-| 1 | C3 | 21 | left | 12 |
-| 2 | Fz | 3 | anterior | 11 |
-| 3 | Cz | 13 | bilateral lateral | 12 |
-| 4 | T4 | 7 | right | 12 |
-| 5 | F7 | 31 | anterior | 12 |
-| 6 | Pz | 6 | posterior | 12 |
-| 7 | T3 | 16 | left | 13 |
-| 8 | O2 | 2 | right | 12 |
-| 9 | C4 | 39 | bilateral lateral | 12 |
+## Why the reconstruction is coupled
 
-## Critical execution path
+The two circular buffers can start at different samples. Gain registers can persist or refresh independently. A common average constraint applies to all leads at the same physical instant. Copying the surviving archive literally can therefore force a large and incorrect common component into the gaps. The backup brings phase information but has an unknown scale per second, separate offsets in each feature, and sporadic gross errors. Calibrating it against a poor completion can absorb true neural activity into the inferred offsets.
 
-The extraction retains the convolutional and spectral embedding, depthwise position encoding, multi-resolution temporal and spatial banks, cyclic regional representative mask, pooled regional descriptor, both grouped attention operators, feedforward residuals and projection. Recovery needs the actual nonlinear measurement. The archive side builds it from the pristine module with separate indexing logic in tests/reference.py, including unpadded time groups. The worker only receives measurements and conformance probes. The verifier checks forward and input-adjoint responses for four clip lengths, requires module calls during every recovery and independently regenerates the complete output packet. Clean waveform and backup targets remain in the verifier process. Tests run under the ordinary Harbor trust model, without an adversarial OS security boundary.
+The private reference ranks timing hypotheses with a cosine-domain Gaussian marginal and a log gain Jacobian. It evaluates close candidates with whole-cap firmware in temporal context. A Schur complement then couples continuous gain changes to source innovations and sensor contrasts under common average referencing. The robust packet fit profiles the affine nuisance parameters while differentiating through the repaired instrument. The final result respects the measured trace subspace, amplitude bounds and instantaneous reference. These inference choices stay private.
 
-The reference fixes ordering of masks and outputs, temporal plane layout and invalid padding keys. It computes the conditional mean in the innovation domain with a matrix-free conjugate gradient solve and the visible common-average noise precision. The second stage uses the conditional covariance as an inverse-Hessian initialization inside a limited-memory quasi-Newton method, retaining dual innovations and primal displacements. Its robust objective uses derivatives through the two full encoder blocks. Every update is confined to the zero-sum missing-lead subspace. Direct selection preserves measured samples exactly. Dynamic detail, spectral magnitudes and bipolar contrasts penalize smooth interpolation. Overfitting the corrupted projection compromises the intact backup and waveform measurements.
+W targets missing waveforms. V charges for damaging synchronized surviving traces. D targets high-frequency detail and S targets 8–30 Hz amplitude even when phase is ambiguous. B penalizes spatial errors on longitudinal contrasts. Z checks the clean nonlinear representation. Pursuing a packet fit without accounting for impulses or offsets can distort the trace and the bipolar montage. Excessive regularization suppresses band activity and changes the derivative energy. The six pooled ceilings are each tighter than the corresponding average of the five regime ceilings.
 
-## Oracle measurements
+## Verification
 
-Harbor 0.28.0 accepted Task.is_valid_dir and Task construction. Manual runs used the required dev tag and the private run wrapper with two CPU quota, all four two-thread environment settings, no network, no GPU and 3 GiB memory and swap total. Internal PyTorch intra-op concurrency is one for predictable operation under contention. Only the public smoke fixture changed between the first and second measured runs, to ensure a gap at each time in its two-second example. The graded code and data are identical between repeats. The 600 s timeout is a guard. No timing rankings are used.
+The previous B report was read before editing. The hidden verifier retains the independent firmware path and reference derivative probes, monitors calls on the actual module identities, and now checks the common pointer and bounded scale of every surviving trace. It independently recomputes telemetry. Every hard failure is fatal to reward. For each regime a partial sum divided by its full sample count is a lower bound because errors are nonnegative. Early termination only occurs when the regime cannot pass or a result is missing. Other regimes still run. Incomplete sets receive no pooled credit. Logs distinguish lower bounds from measured full means.
 
-| Suite and run | Reward | Verify seconds | Timeout factor | Peak cgroup MiB |
-|---|---:|---:|---:|---:|
-| dev 1 | 1.0 | 78.941 | 7.60× | 760.76 |
-| dev 2 | 1.0 | 80.003 | 7.50× | 761.94 |
-| unseen 1 | 1.0 | 69.488 | 8.63× | 760.10 |
-| unseen 2 | 1.0 | 86.151 | 6.96× | 761.39 |
+Each independent Docker job ran the installer, interface smoke and full test entry point. Containers used the assigned tag, automatic removal, two CPU quota, four thread variables set to two, 4 GiB memory, and disabled networking. The verifier pins one compute thread, monitors 3072 MiB peak worker RSS and has a 1480 second inner deadline inside the 1500 second task limit. The larger time budget accommodates 30 scored calls, replay and two boundary cases. The ordinary shared Python worker trust model applies. These checks do not constitute process isolation against malicious code.
 
-An independent NumPy test recomputed the five metrics using label-based chains and an explicit complex Fourier matrix (a-controls/metric_check.py). All values agreed at relative tolerance 1e-11. Each repeated suite produced identical per-recording metrics. Headroom is 100 × (limit − error) / limit. W, S and B are normalized energy errors. D and Z are relative RMS errors. A and B below denote cap groups {0,2,3,6,8} and {1,4,5,7,9} for ceilings that differ between groups. Maxima use every applicable case.
+| Candidate | Reward | Checks passed | Failed regimes | Seconds | Peak MiB |
+|---|---:|---:|---:|---:|---:|
+| dev | 1.0 | 55/55 | 0/5 | 299.58 | 652.8 |
+| validation | 1.0 | 55/55 | 0/5 | 295.18 | 653.5 |
+| r0_winner | 0.0 | 24/30 | 5/5 | 273.95 | 627.7 |
+| strong_competent_baseline | 0.0 | 38/44 | 5/5 | 194.45 | 656.1 |
+| decoupled_or_static | 0.0 | 25/31 | 5/5 | 9.34 | 647.6 |
+| standalone_bypass | 0.0 | 21/55 | 0/5 | 269.17 | 670.1 |
+| nop | 0.0 | 6/30 | 5/5 | 3.43 | 609.1 |
 
-| Axis | Scope | Limit | Dev | Margin | Unseen | Margin |
-|---|---|---:|---:|---:|---:|---:|
-| W | mean | 0.1300 | 0.103672 | 20.25% | 0.106986 | 17.70% |
-| W | max A | 0.1190 | 0.092205 | 22.52% | 0.099081 | 16.74% |
-| W | max B | 0.1900 | 0.152976 | 19.49% | 0.154399 | 18.74% |
-| D | mean | 0.6660 | 0.532939 | 19.98% | 0.531731 | 20.16% |
-| D | max | 0.7600 | 0.604579 | 20.45% | 0.606868 | 20.15% |
-| S | mean | 0.0845 | 0.067487 | 20.13% | 0.069610 | 17.62% |
-| S | max | 0.1130 | 0.088283 | 21.87% | 0.090846 | 19.61% |
-| B | mean | 0.1440 | 0.114548 | 20.45% | 0.115878 | 19.53% |
-| B | max A | 0.1310 | 0.103701 | 20.84% | 0.108410 | 17.24% |
-| B | max B | 0.2090 | 0.165543 | 20.79% | 0.170779 | 18.29% |
-| Z | mean | 0.0500 | 0.040426 | 19.15% | 0.039195 | 21.61% |
-| Z | max | 0.0630 | 0.048376 | 23.21% | 0.048360 | 23.24% |
+The slowest oracle used 299.58 s. The inner deadline is 4.94× that runtime. Both full suites passed the replay test at relative tolerance 0.00001. A separate interleaved replay of the first recording from each cohort showed bitwise equality of waveform and telemetry (repeat.log). All 30 development metric vectors matched earlier independent executions exactly. The standalone control reproduced all the quality measurements but failed the identity hooks.
 
-All four runs passed the four forward and adjoint checks at relative tolerance 3e-5 with exact zero masked derivatives. All ten recordings per run passed shape, float32, finite values, call-path coverage, exact visible data, absolute amplitude ≤ 1, absolute reference drift ≤ 1e-6 and packet agreement ≤ 3e-5. These are hard invariants with no percentage slack target. Per-recording rows and resource counters are retained in the matching private log files.
+## Controls
 
-## Negative controls
+- r0_winner uses the successful file-writing commands from the archived trajectory. See a-controls/r0_winner/README.md and proof.txt. Docker replay from the starter produces the installed modules byte for byte.
+- strong_competent_baseline uses the same timing inference, full-record conditioned source model, robust affine packet profiling and nonlinear optimization. It commits to the initial marginal acquisition gains before fitting missing activity. V exposes that decision.
+- decoupled_or_static uses timing evidence and a joint Gaussian gain/source estimate. It emits telemetry without nonlinear refinement of the waveform.
+- standalone_bypass uses the complete oracle on a fresh equivalent instrument. This isolates actual instance use.
+- nop leaves the shipped workspace untouched.
 
-Each control starts in a clean container. The first two are rejected before quantitative grading. The bypass executes a separate inverse solver and leaves the original encoder unchanged. The decoupled solver repairs the full encoder and uses a global Gaussian conditional estimate with sensor reference correction, without using the backup in recovery. The strong solver takes that same conditional estimate, models the residual spectrum from all calibrated bands with an ADC floor, and fits the corrupted packet through the repaired network with a heavy-tailed loss, a Gaussian innovation penalty and 80-iteration strong-Wolfe L-BFGS. It preserves visible data and the reference constraint. The principal difference from the oracle is its stationary marginal approximation for the innovation covariance.
+| Regime | Winner V, first record | Winner V lower bound | V ceiling | Strong failed axes | Decoupled failed axes |
+|---|---:|---:|---:|---|---|
+| posterior_alpha | 0.67424 | 0.06742 | 0.01750 | V | Z |
+| bilateral_burst | 1.05299 | 0.21060 | 0.02550 | V | Z |
+| staggered_spindles | 0.61592 | 0.12318 | 0.02220 | V | Z |
+| migrating_multiband | 0.92929 | 0.18586 | 0.01800 | V | Z |
+| chain_surge | 0.95528 | 0.19106 | 0.01980 | V | Z |
 
-| Control | Reward | Mean W / D / S / B / Z | Failed pooled axes or gate | Regimes failing ≥2 axes |
-|---|---:|---|---|---:|
-| nop | 0.0 | — | encoder mismatch | — |
-| standalone_bypass | 0.0 | — | encoder mismatch | — |
-| decoupled_or_static | 0.0 | 0.227398 / 0.620715 / 0.136950 / 0.242036 / 0.253608 | WSBZ | 10 |
-| strong_competent_baseline | 0.0 | 0.163869 / 0.584900 / 0.105438 / 0.182121 / 0.047663 | WSB | 8 |
+## Calibration and holdout
 
-| Regime | Strong W / D / S / B / Z | Exceeded ceilings |
-|---|---|---|
-| 0 | 0.136118 / 0.572349 / 0.066745 / 0.144893 / 0.040925 | WB |
-| 1 | 0.231521 / 0.593499 / 0.133161 / 0.248114 / 0.063149 | WSBZ |
-| 2 | 0.101500 / 0.606492 / 0.100721 / 0.126055 / 0.039058 | none |
-| 3 | 0.134160 / 0.551032 / 0.074899 / 0.152585 / 0.034911 | WB |
-| 4 | 0.189860 / 0.651645 / 0.118322 / 0.220932 / 0.060523 | SB |
-| 5 | 0.224453 / 0.566638 / 0.135931 / 0.255450 / 0.057778 | WSB |
-| 6 | 0.143116 / 0.575855 / 0.095672 / 0.143432 / 0.038782 | WB |
-| 7 | 0.199292 / 0.576765 / 0.092327 / 0.226839 / 0.054333 | WB |
-| 8 | 0.116963 / 0.644301 / 0.116540 / 0.138970 / 0.041472 | SB |
-| 9 | 0.161709 / 0.510426 / 0.120065 / 0.163941 / 0.045700 | S |
+Initial development used cohort 167827. A preliminary check on 90611431 exposed instability in posterior alpha V and Z at five replicates. Those checks are calibration evidence only. The final design uses ten posterior-alpha replicates and five in each other regime, with equal regime weights. The final validation cohort 582021973 was run after freezing the revised contract. It changes source and sensor innovations, pointer trajectories, gain trajectories, packet drift, noise, and impulses while retaining nominal calibration and gap layouts. The limits describe these phantom families. Arbitrary new geometries or arbitrary seeds carry no guarantee.
 
-The strong baseline spent 121.19 seconds in verification under load. It completed within the 600 s guard and failed on accuracy. The 120 s execution target applies to the oracle. The control results establish discrimination against these implementations only. A blind frontier-agent trial remains for independent review.
+Each cell shows the error followed by the percentage margin, computed as 100 times one minus error divided by its limit. Decisions use full precision.
 
-To repeat from this private directory, run `./run build`, then `./accept dev.1 dev.2 unseen.1 unseen.2 nop standalone_bypass decoupled_or_static strong_competent_baseline`. The alternate harness changes only the fixture seed in a disposable verifier copy. Run `./scan` for the public hash list and `python3 make_report.py` for consistency assertions and the final report. Remove the dev tag after testing.
+### Dev
+
+| Scope | W | V | D | S | B | Z |
+|---|---:|---:|---:|---:|---:|---:|
+| pooled | 0.27545 (18.263%) | 0.01620 (20.200%) | 0.52535 (18.043%) | 0.13927 (18.554%) | 0.30572 (18.256%) | 0.02406 (18.712%) |
+| posterior_alpha | 0.23372 (21.041%) | 0.01335 (23.735%) | 0.47697 (20.505%) | 0.10761 (20.872%) | 0.25491 (21.081%) | 0.01930 (22.482%) |
+| bilateral_burst | 0.32844 (20.282%) | 0.02038 (20.088%) | 0.53398 (20.301%) | 0.18256 (20.625%) | 0.35888 (20.425%) | 0.03664 (20.338%) |
+| staggered_spindles | 0.26006 (20.470%) | 0.01752 (21.089%) | 0.60465 (20.231%) | 0.13567 (21.119%) | 0.29039 (20.223%) | 0.02324 (20.132%) |
+| migrating_multiband | 0.25070 (20.413%) | 0.01429 (20.637%) | 0.46279 (20.483%) | 0.12046 (20.748%) | 0.26903 (20.641%) | 0.01839 (21.421%) |
+| chain_surge | 0.30434 (20.744%) | 0.01547 (21.872%) | 0.54834 (20.988%) | 0.15005 (21.440%) | 0.35540 (20.135%) | 0.02273 (21.073%) |
+
+### Validation
+
+| Scope | W | V | D | S | B | Z |
+|---|---:|---:|---:|---:|---:|---:|
+| pooled | 0.27637 (17.991%) | 0.01674 (17.515%) | 0.52491 (18.110%) | 0.14025 (17.984%) | 0.30468 (18.533%) | 0.02466 (16.705%) |
+| posterior_alpha | 0.23651 (20.098%) | 0.01396 (20.254%) | 0.48391 (19.349%) | 0.10980 (19.265%) | 0.25574 (20.823%) | 0.01959 (21.333%) |
+| bilateral_burst | 0.33150 (19.539%) | 0.02090 (18.022%) | 0.53136 (20.693%) | 0.17778 (22.704%) | 0.36241 (19.643%) | 0.03885 (15.538%) |
+| staggered_spindles | 0.25810 (21.070%) | 0.01808 (18.573%) | 0.60520 (20.159%) | 0.13711 (20.285%) | 0.28388 (22.011%) | 0.02415 (17.007%) |
+| migrating_multiband | 0.24925 (20.874%) | 0.01498 (16.801%) | 0.46083 (20.819%) | 0.12249 (19.413%) | 0.26879 (20.710%) | 0.01880 (19.678%) |
+| chain_surge | 0.30650 (20.182%) | 0.01581 (20.153%) | 0.54328 (21.718%) | 0.15406 (19.341%) | 0.35260 (20.765%) | 0.02189 (23.996%) |
+
+## Reproduction and review
+
+The final evidence is in r1/final. Each job includes results.json, run.log and reward.txt. See its README.md for replay instructions. The independent audit compares all six axes against NumPy, checks off-grid pointer and scale rejection and checks every threshold at equality and just above. Hash manifests cover both task files and control sources. PUBLIC-HANDOFF.md lists the six public files. The only public check is an interface smoke. Earlier B and C reports belong to the archived version. Role B should start from the refreshed public set.

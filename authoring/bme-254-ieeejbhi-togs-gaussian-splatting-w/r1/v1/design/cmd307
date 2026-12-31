@@ -1,0 +1,38 @@
+python3 - <<'PY'
+p='scene/dynamic_fit.py'
+s=open(p).read().replace('from scipy.linalg.lapack import dposv','from scipy.linalg.lapack import dpbsv, dposv\nfrom numba import njit')
+s=s.replace('def bounded_step(hessian, gradient, current, lower, upper, locked):','''@njit
+def packed_lower_band(hessian, indices, bandwidth):
+    packed = np.zeros((bandwidth+1, len(indices))).T
+    for j, col in enumerate(indices):
+        for i in range(j, min(j+bandwidth+1, len(indices))):
+            row = indices[i]
+            if row-col > bandwidth:
+                break
+            packed[j, i-j] = hessian[row, col]
+    return packed.T
+
+
+def bounded_step(hessian, gradient, current, lower, upper, locked, bandwidth=None):''')
+s=s.replace('            submatrix = hessian[np.ix_(free, free)]\n','')
+s=s.replace('            _, solution, _ = dposv(submatrix, rhs, lower=True, overwrite_a=True, overwrite_b=True)','''            if bandwidth is None:
+                submatrix = hessian[np.ix_(free, free)]
+                _, solution, _ = dposv(submatrix, rhs, lower=True, overwrite_a=True,
+                                       overwrite_b=True)
+            else:
+                packed = packed_lower_band(hessian, free, bandwidth)
+                _, solution, _ = dpbsv(packed, rhs[:, None], lower=True,
+                                       overwrite_ab=True, overwrite_b=True)
+                solution = solution[:, 0]''')
+s=s.replace('        step = bounded_step(hessian, gradient, current, lower, upper, locked)','''        step = bounded_step(hessian, gradient, current, lower, upper, locked,
+                            bandwidth=2*n if iteration >= 3 else None)''')
+open(p,'w').write(s)
+p='gaussian_renderer/acquisition.py'
+s=open(p).read().replace('    objective = 0.0\n','').replace('        objective += statistical_weight * (residual**2 if abs(residual) <= threshold\n                                            else threshold*(2*abs(residual)-threshold))\n','').replace('return normal, gradient, prediction, objective','return normal, gradient, prediction')
+open(p,'w').write(s)
+p='scene/dynamic_fit.py'
+s=open(p).read().replace('normal, score, prediction, _ =','normal, score, prediction =')
+open(p,'w').write(s)
+PY
+cd /workspace && python3 smoke.py
+PYTHONPATH=/workspace python3 /tmp/angiogram_check.py

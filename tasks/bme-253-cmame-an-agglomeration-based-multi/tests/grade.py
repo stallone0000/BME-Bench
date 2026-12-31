@@ -46,160 +46,160 @@ REGIMES = [
         id="R01",
         family="F4_nominal_and_optical_degradation",
         name="nominal_isotropic",
-        seed=2530101,
-        dt=0.00020, rx=0.22, ry=0.22, blur=0.68, noise=0.0065, sites=4,
-        s_range=(0.75, 1.55), amp_range=(0.28, 0.66), shoulder_amp=(0.10, 0.20),
-        u_scale=0.08, w_scale=0.18,
-        offset_scale=0.028, tilt_scale=0.035,
-        outlier_rate=0.020, outlier_amp=(0.08, 0.22),
-        rand_miss=0.05, persist_blocks=1, persist_block_sz=(2, 2),
-        persist_rand=0.012, border_miss=0.04, near_border_prob=0.20,
+        seed=2531101,
+        dt=0.00019, rx=0.22, ry=0.22, blur=0.72, noise=0.0080, sites=4,
+        s_range=(0.70, 1.45), amp_range=(0.28, 0.66), shoulder_amp=(0.18, 0.30),
+        u_scale=0.10, w_scale=0.22,
+        offset_scale=0.035, tilt_scale=0.042,
+        outlier_rate=0.030, outlier_amp=(0.10, 0.28),
+        rand_miss=0.07, persist_blocks=1, persist_block_sz=(2, 2),
+        persist_rand=0.020, border_miss=0.06, near_border_prob=0.20,
     ),
     dict(
         id="R02",
         family="F4_nominal_and_optical_degradation",
         name="high_optical_blur",
-        seed=2530102,
-        dt=0.00019, rx=0.20, ry=0.25, blur=0.96, noise=0.0070, sites=4,
-        s_range=(0.82, 1.70), amp_range=(0.30, 0.68), shoulder_amp=(0.10, 0.18),
-        u_scale=0.09, w_scale=0.20,
-        offset_scale=0.030, tilt_scale=0.038,
-        outlier_rate=0.022, outlier_amp=(0.08, 0.24),
-        rand_miss=0.05, persist_blocks=1, persist_block_sz=(2, 2),
-        persist_rand=0.012, border_miss=0.05, near_border_prob=0.18,
+        seed=2531102,
+        dt=0.00018, rx=0.20, ry=0.26, blur=0.98, noise=0.0085, sites=4,
+        s_range=(0.75, 1.50), amp_range=(0.30, 0.68), shoulder_amp=(0.16, 0.28),
+        u_scale=0.10, w_scale=0.24,
+        offset_scale=0.035, tilt_scale=0.045,
+        outlier_rate=0.030, outlier_amp=(0.10, 0.28),
+        rand_miss=0.07, persist_blocks=1, persist_block_sz=(2, 2),
+        persist_rand=0.020, border_miss=0.06, near_border_prob=0.18,
     ),
     dict(
         id="R03",
         family="F4_nominal_and_optical_degradation",
         name="heavy_read_noise",
-        seed=2530103,
-        dt=0.00021, rx=0.28, ry=0.26, blur=0.68, noise=0.0115, sites=4,
-        s_range=(0.80, 1.65), amp_range=(0.30, 0.68), shoulder_amp=(0.10, 0.20),
-        u_scale=0.09, w_scale=0.20,
-        offset_scale=0.030, tilt_scale=0.040,
-        outlier_rate=0.025, outlier_amp=(0.09, 0.25),
-        rand_miss=0.05, persist_blocks=1, persist_block_sz=(2, 2),
-        persist_rand=0.012, border_miss=0.04, near_border_prob=0.18,
+        seed=2531103,
+        dt=0.00019, rx=0.26, ry=0.24, blur=0.72, noise=0.0118, sites=4,
+        s_range=(0.75, 1.48), amp_range=(0.30, 0.68), shoulder_amp=(0.16, 0.26),
+        u_scale=0.09, w_scale=0.22,
+        offset_scale=0.035, tilt_scale=0.045,
+        outlier_rate=0.032, outlier_amp=(0.10, 0.28),
+        rand_miss=0.07, persist_blocks=1, persist_block_sz=(2, 2),
+        persist_rand=0.018, border_miss=0.06, near_border_prob=0.18,
     ),
     # F5: Anisotropic & extreme diffusion dynamics
     dict(
         id="R04",
         family="F5_anisotropic_and_extreme_diffusion",
         name="aniso_fast_x",
-        seed=2530201,
-        dt=0.00022, rx=0.74, ry=0.08, blur=0.72, noise=0.0075, sites=4,
-        s_range=(0.75, 1.55), amp_range=(0.28, 0.66), shoulder_amp=(0.10, 0.20),
-        u_scale=0.10, w_scale=0.22,
-        offset_scale=0.030, tilt_scale=0.038,
-        outlier_rate=0.025, outlier_amp=(0.09, 0.25),
-        rand_miss=0.06, persist_blocks=1, persist_block_sz=(2, 2),
-        persist_rand=0.015, border_miss=0.05, near_border_prob=0.20,
+        seed=2531201,
+        dt=0.00021, rx=0.76, ry=0.08, blur=0.76, noise=0.0085, sites=4,
+        s_range=(0.72, 1.45), amp_range=(0.28, 0.66), shoulder_amp=(0.18, 0.28),
+        u_scale=0.11, w_scale=0.24,
+        offset_scale=0.035, tilt_scale=0.042,
+        outlier_rate=0.032, outlier_amp=(0.10, 0.28),
+        rand_miss=0.08, persist_blocks=1, persist_block_sz=(2, 2),
+        persist_rand=0.020, border_miss=0.06, near_border_prob=0.20,
     ),
     dict(
         id="R05",
         family="F5_anisotropic_and_extreme_diffusion",
         name="aniso_fast_y",
-        seed=2530202,
-        dt=0.00023, rx=0.07, ry=0.70, blur=0.76, noise=0.0080, sites=5,
-        s_range=(0.75, 1.60), amp_range=(0.28, 0.66), shoulder_amp=(0.10, 0.20),
-        u_scale=0.11, w_scale=0.24,
-        offset_scale=0.032, tilt_scale=0.040,
-        outlier_rate=0.025, outlier_amp=(0.09, 0.25),
-        rand_miss=0.06, persist_blocks=1, persist_block_sz=(2, 2),
-        persist_rand=0.015, border_miss=0.05, near_border_prob=0.20,
+        seed=2531202,
+        dt=0.00021, rx=0.07, ry=0.72, blur=0.78, noise=0.0085, sites=5,
+        s_range=(0.70, 1.45), amp_range=(0.28, 0.66), shoulder_amp=(0.18, 0.28),
+        u_scale=0.11, w_scale=0.25,
+        offset_scale=0.035, tilt_scale=0.045,
+        outlier_rate=0.032, outlier_amp=(0.10, 0.28),
+        rand_miss=0.08, persist_blocks=1, persist_block_sz=(2, 2),
+        persist_rand=0.020, border_miss=0.06, near_border_prob=0.20,
     ),
     dict(
         id="R06",
         family="F5_anisotropic_and_extreme_diffusion",
         name="high_diffusion_fast_dt",
-        seed=2530203,
-        dt=0.00026, rx=0.76, ry=0.64, blur=0.76, noise=0.0080, sites=4,
-        s_range=(0.85, 1.85), amp_range=(0.28, 0.66), shoulder_amp=(0.10, 0.20),
-        u_scale=0.12, w_scale=0.24,
-        offset_scale=0.030, tilt_scale=0.040,
-        outlier_rate=0.025, outlier_amp=(0.09, 0.25),
-        rand_miss=0.06, persist_blocks=1, persist_block_sz=(2, 2),
-        persist_rand=0.015, border_miss=0.05, near_border_prob=0.18,
+        seed=2531203,
+        dt=0.00025, rx=0.74, ry=0.62, blur=0.78, noise=0.0082, sites=4,
+        s_range=(0.72, 1.45), amp_range=(0.28, 0.64), shoulder_amp=(0.16, 0.26),
+        u_scale=0.10, w_scale=0.26,
+        offset_scale=0.035, tilt_scale=0.042,
+        outlier_rate=0.030, outlier_amp=(0.10, 0.28),
+        rand_miss=0.07, persist_blocks=1, persist_block_sz=(2, 2),
+        persist_rand=0.018, border_miss=0.06, near_border_prob=0.18,
     ),
     # F6: Outliers, baseline tilt, and persistent/border occlusions
     dict(
         id="R07",
         family="F6_outliers_tilt_and_occlusion",
         name="severe_transient_spikes",
-        seed=2530301,
-        dt=0.00020, rx=0.26, ry=0.32, blur=0.66, noise=0.0075, sites=4,
-        s_range=(0.75, 1.55), amp_range=(0.28, 0.68), shoulder_amp=(0.10, 0.20),
-        u_scale=0.10, w_scale=0.20,
-        offset_scale=0.040, tilt_scale=0.050,
-        outlier_rate=0.050, outlier_amp=(0.10, 0.32),
-        rand_miss=0.06, persist_blocks=1, persist_block_sz=(2, 2),
-        persist_rand=0.015, border_miss=0.05, near_border_prob=0.20,
+        seed=2531301,
+        dt=0.00019, rx=0.26, ry=0.32, blur=0.72, noise=0.0085, sites=4,
+        s_range=(0.72, 1.45), amp_range=(0.28, 0.66), shoulder_amp=(0.18, 0.30),
+        u_scale=0.10, w_scale=0.22,
+        offset_scale=0.042, tilt_scale=0.055,
+        outlier_rate=0.060, outlier_amp=(0.12, 0.35),
+        rand_miss=0.08, persist_blocks=1, persist_block_sz=(2, 2),
+        persist_rand=0.020, border_miss=0.06, near_border_prob=0.20,
     ),
     dict(
         id="R08",
         family="F6_outliers_tilt_and_occlusion",
         name="persistent_and_border_occlusion",
-        seed=2530302,
-        dt=0.00021, rx=0.30, ry=0.24, blur=0.72, noise=0.0070, sites=4,
-        s_range=(0.82, 1.68), amp_range=(0.28, 0.66), shoulder_amp=(0.10, 0.20),
-        u_scale=0.08, w_scale=0.18,
-        offset_scale=0.030, tilt_scale=0.038,
-        outlier_rate=0.025, outlier_amp=(0.08, 0.24),
-        rand_miss=0.07, persist_blocks=2, persist_block_sz=(2, 2),
-        persist_rand=0.020, border_miss=0.12, near_border_prob=0.22,
+        seed=2531302,
+        dt=0.00020, rx=0.30, ry=0.24, blur=0.75, noise=0.0080, sites=4,
+        s_range=(0.75, 1.50), amp_range=(0.28, 0.66), shoulder_amp=(0.18, 0.28),
+        u_scale=0.09, w_scale=0.22,
+        offset_scale=0.035, tilt_scale=0.042,
+        outlier_rate=0.030, outlier_amp=(0.10, 0.28),
+        rand_miss=0.09, persist_blocks=2, persist_block_sz=(2, 2),
+        persist_rand=0.025, border_miss=0.14, near_border_prob=0.22,
     ),
     dict(
         id="R09",
         family="F6_outliers_tilt_and_occlusion",
         name="strong_tilt_and_dropouts",
-        seed=2530303,
-        dt=0.00018, rx=0.18, ry=0.34, blur=0.80, noise=0.0085, sites=5,
-        s_range=(0.75, 1.60), amp_range=(0.28, 0.66), shoulder_amp=(0.10, 0.20),
-        u_scale=0.10, w_scale=0.22,
-        offset_scale=0.045, tilt_scale=0.055,
-        outlier_rate=0.030, outlier_amp=(0.09, 0.26),
-        rand_miss=0.10, persist_blocks=1, persist_block_sz=(2, 2),
-        persist_rand=0.015, border_miss=0.08, near_border_prob=0.20,
+        seed=2531303,
+        dt=0.00018, rx=0.18, ry=0.34, blur=0.82, noise=0.0090, sites=5,
+        s_range=(0.72, 1.45), amp_range=(0.28, 0.66), shoulder_amp=(0.18, 0.28),
+        u_scale=0.10, w_scale=0.24,
+        offset_scale=0.048, tilt_scale=0.058,
+        outlier_rate=0.038, outlier_amp=(0.10, 0.30),
+        rand_miss=0.12, persist_blocks=1, persist_block_sz=(2, 2),
+        persist_rand=0.022, border_miss=0.10, near_border_prob=0.20,
     ),
     # F7: Pathology, residual waves, & multi-site geometry
     dict(
         id="R10",
         family="F7_pathology_and_multi_site_geometry",
         name="dense_6sites_overlap",
-        seed=2530401,
-        dt=0.00017, rx=0.22, ry=0.18, blur=0.62, noise=0.0070, sites=6,
-        s_range=(0.62, 1.35), amp_range=(0.26, 0.64), shoulder_amp=(0.10, 0.18),
-        u_scale=0.10, w_scale=0.22,
-        offset_scale=0.030, tilt_scale=0.038,
-        outlier_rate=0.025, outlier_amp=(0.08, 0.24),
-        rand_miss=0.05, persist_blocks=1, persist_block_sz=(2, 2),
-        persist_rand=0.012, border_miss=0.05, near_border_prob=0.22,
+        seed=2531401,
+        dt=0.00017, rx=0.22, ry=0.18, blur=0.68, noise=0.0080, sites=6,
+        s_range=(0.62, 1.28), amp_range=(0.26, 0.64), shoulder_amp=(0.16, 0.26),
+        u_scale=0.10, w_scale=0.24,
+        offset_scale=0.035, tilt_scale=0.042,
+        outlier_rate=0.030, outlier_amp=(0.10, 0.26),
+        rand_miss=0.07, persist_blocks=1, persist_block_sz=(2, 2),
+        persist_rand=0.018, border_miss=0.06, near_border_prob=0.22,
     ),
     dict(
         id="R11",
         family="F7_pathology_and_multi_site_geometry",
         name="narrow_spots_low_diffusion",
-        seed=2530402,
-        dt=0.00014, rx=0.06, ry=0.09, blur=0.54, noise=0.0060, sites=3,
-        s_range=(0.58, 1.15), amp_range=(0.28, 0.66), shoulder_amp=(0.10, 0.18),
-        u_scale=0.06, w_scale=0.15,
-        offset_scale=0.028, tilt_scale=0.035,
-        outlier_rate=0.025, outlier_amp=(0.08, 0.24),
-        rand_miss=0.05, persist_blocks=1, persist_block_sz=(2, 2),
-        persist_rand=0.012, border_miss=0.04, near_border_prob=0.18,
+        seed=2531402,
+        dt=0.00014, rx=0.06, ry=0.09, blur=0.56, noise=0.0075, sites=3,
+        s_range=(0.58, 1.12), amp_range=(0.28, 0.66), shoulder_amp=(0.18, 0.30),
+        u_scale=0.08, w_scale=0.20,
+        offset_scale=0.032, tilt_scale=0.040,
+        outlier_rate=0.032, outlier_amp=(0.10, 0.28),
+        rand_miss=0.07, persist_blocks=1, persist_block_sz=(2, 2),
+        persist_rand=0.018, border_miss=0.06, near_border_prob=0.18,
     ),
     dict(
         id="R12",
         family="F7_pathology_and_multi_site_geometry",
         name="strong_residual_refractory_stress",
-        seed=2530403,
-        dt=0.00024, rx=0.36, ry=0.20, blur=0.84, noise=0.0095, sites=5,
-        s_range=(0.78, 1.65), amp_range=(0.28, 0.66), shoulder_amp=(0.10, 0.20),
-        u_scale=0.20, w_scale=0.36,
-        offset_scale=0.036, tilt_scale=0.045,
-        outlier_rate=0.035, outlier_amp=(0.09, 0.28),
-        rand_miss=0.07, persist_blocks=1, persist_block_sz=(2, 3),
-        persist_rand=0.015, border_miss=0.08, near_border_prob=0.20,
+        seed=2531403,
+        dt=0.00022, rx=0.36, ry=0.20, blur=0.84, noise=0.0095, sites=5,
+        s_range=(0.72, 1.45), amp_range=(0.28, 0.66), shoulder_amp=(0.16, 0.28),
+        u_scale=0.18, w_scale=0.35,
+        offset_scale=0.038, tilt_scale=0.048,
+        outlier_rate=0.040, outlier_amp=(0.10, 0.30),
+        rand_miss=0.09, persist_blocks=1, persist_block_sz=(2, 3),
+        persist_rand=0.020, border_miss=0.08, near_border_prob=0.20,
     ),
 ]
 
@@ -220,19 +220,19 @@ def generate_spots(rng, n, B, sites, s_range, amp_range, shoulder_amp, near_bord
     q = np.zeros((N, B), dtype=np.float64)
 
     for b in range(B):
-        for _attempt in range(20):
+        for _attempt in range(25):
             centers = []
             ok = True
             for _k in range(sites):
                 placed = False
                 for _ in range(400):
                     if rng.random() < near_border_prob:
-                        x = rng.uniform(0.6, n - 0.6)
-                        y = rng.uniform(0.6, n - 0.6)
+                        x = rng.uniform(0.7, n - 0.7)
+                        y = rng.uniform(0.7, n - 0.7)
                     else:
                         x = rng.uniform(1.3, n - 1.3)
                         y = rng.uniform(1.3, n - 1.3)
-                    if all((x - ox) ** 2 + (y - oy) ** 2 >= 3.05 ** 2 for ox, oy in centers):
+                    if all((x - ox) ** 2 + (y - oy) ** 2 >= 3.15 ** 2 for ox, oy in centers):
                         centers.append((x, y))
                         placed = True
                         break
@@ -253,20 +253,24 @@ def generate_spots(rng, n, B, sites, s_range, amp_range, shoulder_amp, near_bord
                 dy = cy_grid - y0
                 u_r = ct * dx + st * dy
                 v_r = -st * dx + ct * dy
-                main = amp * np.exp(-0.5 * ((u_r / s1) ** 2 + (v_r / s2) ** 2))
+                main = np.exp(-0.5 * ((u_r / s1) ** 2 + (v_r / s2) ** 2))
 
-                # Smooth weaker asymmetric shoulder (unimodal-preserving offset)
-                sh_a = amp * rng.uniform(*shoulder_amp)
+                # Smooth weaker asymmetric shoulder normalized so spot peak stays in amp_range
+                sh_a = rng.uniform(*shoulder_amp)
                 sh_dir = rng.uniform(0.0, 2.0 * np.pi)
-                sh_dist = rng.uniform(0.45, 0.85) * np.sqrt(s1 * s2)
+                sh_dist = rng.uniform(0.55, 0.95) * np.sqrt(s1 * s2)
                 sx = x0 + sh_dist * np.cos(sh_dir)
                 sy = y0 + sh_dist * np.sin(sh_dir)
-                ss1 = float(np.clip(s1 * rng.uniform(0.80, 1.10), 0.55, 1.95))
-                ss2 = float(np.clip(s2 * rng.uniform(0.80, 1.10), 0.55, 1.95))
+                ss1 = float(np.clip(s1 * rng.uniform(0.75, 0.95), 0.55, 1.65))
+                ss2 = float(np.clip(s2 * rng.uniform(0.75, 0.95), 0.55, 1.65))
                 du = ct * (cx_grid - sx) + st * (cy_grid - sy)
                 dv = -st * (cx_grid - sx) + ct * (cy_grid - sy)
                 shoulder = sh_a * np.exp(-0.5 * ((du / ss1) ** 2 + (dv / ss2) ** 2))
-                field += main + shoulder
+                spot = main + shoulder
+                peak = float(np.max(spot))
+                if peak > 1e-6:
+                    spot = spot * (amp / peak)
+                field += spot
 
             qb = np.clip(field, 0.0, 0.8)
             if np.any(qb >= 0.22) and np.any(qb < 0.035) and np.sum(qb) > 0.5:
@@ -278,6 +282,9 @@ def generate_spots(rng, n, B, sites, s_range, amp_range, shoulder_amp, near_bord
 
 
 def generate_initial_state(rng, n, B, u_scale, w_scale):
+    """Physically consistent pre-pulse cardiac state: Phase-3 repolarizing tail where
+    residual activation u0 is paired with elevated refractoriness w0 so unpaced tissue
+    remains stable/repolarizing rather than spontaneously auto-depolarizing."""
     yy, xx = np.mgrid[0:n, 0:n]
     x_c = xx.ravel()[:, None] + np.array([[0.0, 1.0, 0.0, 1.0]])
     y_c = yy.ravel()[:, None] + np.array([[0.0, 0.0, 1.0, 1.0]])
@@ -292,17 +299,19 @@ def generate_initial_state(rng, n, B, u_scale, w_scale):
         phase = rng.uniform(-0.2, 0.8)
         width = rng.uniform(0.20, 0.45)
         u_wave = u_scale * rng.uniform(0.2, 1.0) * np.exp(-0.5 * ((proj - phase) / width) ** 2)
-        # Add subtle localized residual bump
         bx, by = rng.uniform(0.15, 0.85), rng.uniform(0.15, 0.85)
         bs = rng.uniform(0.15, 0.30)
-        u_bump = 0.35 * u_scale * rng.uniform(0.0, 1.0) * np.exp(-0.5 * (((xn - bx) ** 2 + (yn - by) ** 2) / bs ** 2))
-        u0[:, b] = np.clip(u_wave + u_bump, 0.0, 0.28)
+        u_bump = 0.30 * u_scale * rng.uniform(0.0, 1.0) * np.exp(-0.5 * (((xn - bx) ** 2 + (yn - by) ** 2) / bs ** 2))
+        ub = np.clip(u_wave + u_bump, 0.0, 0.24)
+        u0[:, b] = ub
 
         ang2 = rng.uniform(0.0, 2.0 * np.pi)
         proj2 = xn * np.cos(ang2) + yn * np.sin(ang2)
-        w_base = w_scale * rng.uniform(0.15, 0.55)
-        w_grad = w_scale * rng.uniform(0.15, 0.55) * (0.5 + 0.5 * np.sin(np.pi * proj2 + rng.uniform(0.0, 2.0 * np.pi)))
-        w0[:, b] = np.clip(w_base + w_grad, 0.0, 0.48)
+        w_base = w_scale * rng.uniform(0.15, 0.50)
+        w_grad = w_scale * rng.uniform(0.15, 0.45) * (0.5 + 0.5 * np.sin(np.pi * proj2 + rng.uniform(0.0, 2.0 * np.pi)))
+        # Couple refractoriness to residual voltage (repolarization tail physics)
+        w_coupled = 2.8 * ub + w_base + w_grad
+        w0[:, b] = np.clip(w_coupled, 0.0, 0.72)
     return u0, w0
 
 
@@ -380,7 +389,6 @@ def build_prolongation(n: int, blocks: np.ndarray):
 def forward_two_level_pcg(M, A, P, dt, u0, w0, q, steps=7, max_iters=30, tol=1e-8):
     """Exact CONTRACT.md two-level preconditioner: P^T A P direct coarse solve + symmetric polynomial smoother."""
     Ac = (P.T @ A @ P).toarray()
-    # Enforce exact symmetry before Cholesky check, verify SPD
     if not np.all(np.isfinite(Ac)):
         return None, {"error": "non-finite coarse matrix P^T A P"}
     asym = float(np.max(np.abs(Ac - Ac.T)))
@@ -554,7 +562,6 @@ def verify_transfer_for_n(workdir: Path, n: int):
         x0, x1 = float(xs.min()), float(xs.max() + 1)
         y0, y1 = float(ys.min()), float(ys.max() + 1)
         coarse_pts = np.array([[x0, y0], [x1, y0], [x0, y1], [x1, y1]], dtype=np.float64)
-        # 4 basis fields [1, X, Y, XY] at coarse corners -> (4, 4)
         C_basis = np.column_stack([
             np.ones(4),
             coarse_pts[:, 0],
@@ -626,7 +633,7 @@ def verify_partition_unmodified(workdir: Path):
 
 
 def run_candidate_batch(workdir: Path, num_cases: int, timeout_sec: float = 480.0):
-    """Run candidate estimator via fixed batch.py in a single clean interpreter and measure RSS."""
+    """Run candidate estimator in a single clean interpreter and measure RSS."""
     env = os.environ.copy()
     env["OPENBLAS_NUM_THREADS"] = "2"
     env["OMP_NUM_THREADS"] = "2"
@@ -635,8 +642,6 @@ def run_candidate_batch(workdir: Path, num_cases: int, timeout_sec: float = 480.
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["PYTHONPATH"] = str(workdir)
 
-    # Wrapper script executes /opt/fixed/batch.py logic while measuring child peak RSS
-    # and blocking forbidden access to /tests or /logs or subprocess spawning inside recover().
     runner = workdir / "_run_batch.py"
     runner.write_text(
         "import json, os, resource, sys, time\n"
@@ -727,9 +732,6 @@ def main():
         out_dir = workdir / "out"
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        # ------------------------------------------------------------------
-        # Stage 0: Copy ONLY submitted files + immutable /opt/fixed harness
-        # ------------------------------------------------------------------
         sub_poly = WORKSPACE / "poly_utils.h"
         sub_est = WORKSPACE / "estimate.py"
         if not sub_poly.exists() or not sub_est.exists():
@@ -814,16 +816,12 @@ def main():
                 "frames": frames,
             })
 
-        # Case 12: Edge/boundary stress batch (n=16, B=4):
-        # prep 0: zero-signal blank; prep 1: full border occluded on frame 0 + extreme noisy values outside [0,1];
-        # prep 2: heavy 35% random missing; prep 3: near-corner spots with strong spikes.
+        # Case 12: Edge/boundary stress batch (n=16, B=4)
         rng_edge = np.random.default_rng(2539901)
         u_edge = np.zeros((4 * n_main * n_main, 4), dtype=np.float64)
         w_edge = np.zeros((4 * n_main * n_main, 4), dtype=np.float64)
         f_edge = np.zeros((3, n_main * n_main, 4), dtype=np.float64)
-        # prep 0: pure zero + tiny noise
         f_edge[:, :, 0] = rng_edge.normal(0.0, 0.006, size=(3, n_main * n_main))
-        # prep 1: valid noisy values outside [0,1] + entire border occluded on frame 0
         f_edge[:, :, 1] = ground_truths[0]["frames"][:, :, 0].copy()
         yy, xx = np.mgrid[0:n_main, 0:n_main]
         border_mask = ((xx == 0) | (xx == n_main - 1) | (yy == 0) | (yy == n_main - 1)).ravel()
@@ -832,12 +830,10 @@ def main():
         f_edge[2, 120, 1] = 1.32
         u_edge[:, 1] = ground_truths[0]["u0"][:, 0]
         w_edge[:, 1] = ground_truths[0]["w0"][:, 0]
-        # prep 2: 35% random missing across frames
         f_edge[:, :, 2] = ground_truths[3]["frames"][:, :, 1].copy()
         f_edge[:, :, 2][rng_edge.random((3, n_main * n_main)) < 0.35] = np.nan
         u_edge[:, 2] = ground_truths[3]["u0"][:, 1]
         w_edge[:, 2] = ground_truths[3]["w0"][:, 1]
-        # prep 3: strong spikes
         f_edge[:, :, 3] = ground_truths[6]["frames"][:, :, 2].copy()
         u_edge[:, 3] = ground_truths[6]["u0"][:, 2]
         w_edge[:, 3] = ground_truths[6]["w0"][:, 2]
@@ -869,7 +865,6 @@ def main():
             metrics=run_meta if run_ok else None,
         )
 
-        # Check Peak RSS <= 3072 MiB (3 GiB)
         if run_ok:
             rss_mib = float(run_meta.get("peak_rss_mib", 0.0))
             rss_ok = rss_mib <= 3072.0
@@ -883,7 +878,6 @@ def main():
         else:
             record("F3_memory_budget_3gib", "F3_interface_determinism_and_resources", False, "skipped due to estimator failure")
 
-        # Check no persistent stray files written in workdir
         allowed_top = {
             "poly_utils.h", "estimate.py", "sheet.py", "transfer.cc", "batch.py",
             "out", "_probe_part.cc", "_run_batch.py", "__pycache__",
@@ -898,7 +892,6 @@ def main():
             "no stray files created" if not stray else f"stray files created: {stray}",
         )
 
-        # Check boundary stress batch (case 12) output validity under extreme noise/occlusion/blank inputs
         if run_ok:
             q_edge = np.fromfile(out_dir / "12.bin", dtype=np.float64).reshape(n_main * n_main, 4)
             blank_rms = float(np.sqrt(np.mean(q_edge[:, 0] ** 2)))
@@ -913,7 +906,6 @@ def main():
         else:
             record("F3_boundary_and_malformed_stability", "F3_interface_determinism_and_resources", False, "skipped")
 
-        # Determinism check: fresh interpreter run on 2 mini-batches (B=16 slices of R01 and R07)
         if run_ok:
             det_dir = workdir / "det_check"
             det_out = det_dir / "out"

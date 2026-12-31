@@ -1,21 +1,23 @@
-# Round 1 public handoff
+# Round 2 public handoff
 
-This is one wearable reconstruction task. The public surface consists of the nine files listed below. The image copies only the environment directory and uses the CPU ARM64 base with the default user. The sole smoke call checks the tensor interface on zeros. The receiver payload is a flat NumPy array with 56,149 little-endian float32 entries and no object or path metadata. The public text and filenames were checked for attribution, links, personal identifiers, hostnames, internal paths, mirrors and task identifiers.
+This is one causal wearable reconstruction task. The public surface consists of the nine files listed below. The CPU image copies only the environment directory. The sole smoke call checks the tensor interface on a zero calibration. The receiver is a flat NumPy array of 56,149 little-endian float32 values without object or path metadata.
 
-## Verification contract
+## Grading contract
 
-Use the current CONTRACT.md as the specification. Reset the head per recording. Wait for each completed beat's output before delivering another. Acquisition order is meaningful. Electrode mixing uses ascending identifiers, independent of input permutation. A lost packet is zeroed before encoding. Never expose a target or raw query to the candidate.
+Use the current CONTRACT.md. A fresh instance receives a clean calibration and one completed beat at a time. Wait for its output before supplying another beat. Raw wearable measurements and targets stay with the grader. Packet erasure precedes encoding. Electrical mixing follows ascending identifiers even when the input order differs. Preserve the immutable receiver and projection, prefix replay, two separate interventions, input integrity, limb identities, amplitude bounds and resource checks.
 
-The balanced 4 × 3 × 3 design has ten overlapping marginal groups and one pooled score vector. Every subject contributes once to each factor and once to the pool. The outage denominator includes only the eight electrically silent beats. All six axes have inclusive float64 ceilings. There are no free alignment or gain corrections. Preserve the intervention, prefix replay, input integrity, physical and budget checks. The arm64 image and the task directory require no external download.
+Transient loads in the target are distinct from conduction changes. The background component also persists on quiet beats. The optical signal has its own drift and the contact offset affects only the device. Episode boundaries may cross electrical gaps. Event labels, placement changes, vascular response and realized latent variables are private.
+
+The balanced 4 × 3 × 3 population contributes to ten overlapping marginal subsets and the pool. Use six inclusive error ceilings per row. ActiveST and QuietST have separate denominators of 16 beats per subject. The Outage denominator is eight beats regardless of episode state. Late measures the absolute error at each sample after baseline correction. Score in float64 on the trigger clock with no free alignment or gain corrections. Every check is mandatory.
 
 ## Public SHA-256 inventory
 
 Paths are relative to the task root.
 
 ```
-19982acff19b8294fce0305335e4eeb04fcb4b8ef795c36436b31a949cbf509f  instruction.md
+1adabfec0f677cb860b2035672d5200479e938ffd73fb78b9998e54357d16e7b  instruction.md
 294946897afa456a8c07ce037dd3c7695162c2a93c7a9dbe421f3ebfdc76d2aa  task.toml
-75bcade0d1bb3b859c9746d80275fbc4db1b8f34ea746842021c22945052a96c  environment/CONTRACT.md
+b098817436433f1a8e53e910239e72a2a2f53d5e38039860ae7590e8ccece5e5  environment/CONTRACT.md
 ea997d8c8358f59cec4211918757c098a005a85a8e061f16a89d7e066cda5849  environment/Dockerfile
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/network/__init__.py
 ea17d5fabfae61cdf44b169cba4eb6d690827b5782e25ee5f91978cc3be27de6  environment/network/backbone.py

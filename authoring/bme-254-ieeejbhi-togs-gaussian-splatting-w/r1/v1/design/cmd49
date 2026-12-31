@@ -1,0 +1,163 @@
+cat > scene/dynamic_fit.py <<'PY'
+"""Bounded joint reconstruction over the acquisition times."""
+
+import numpy as np
+from scipy.linalg import solve
+
+from gaussian_renderer.acquisition import estimate_background, frame_equations, initial_shift
+
+
+def difference_penalty(length, slope, curvature):
+    identity = np.eye(length)
+    first = np.diff(identity, axis=0)
+    second = np.diff(first, axis=0)
+    return slope*(first.T @ first)+curvature*(second.T @ second)
+
+
+def prior_matrix(branch, knots, frames):
+    n = len(branch)
+    b = branch[-1]+1
+    size = n*knots+b+2*frames
+    prior = np.zeros((size, size))
+    spatial = np.zeros((n, n))
+    for segment in range(b):
+        indices = np.flatnonzero(branch == segment)
+        spatial[np.ix_(indices, indices)] = difference_penalty(len(indices), .045, 1.65)
+    prior[:n*knots, :n*knots] = (
+        np.kron(difference_penalty(knots, .008, .085), np.eye(n))
+        + np.kron(np.eye(knots), spatial)
+    )
+    prior[n*knots:n*knots+b, n*knots:n*knots+b] = .006*np.eye(b)
+    prior[-2*frames:, -2*frames:] = np.kron(
+        difference_penalty(frames, .0008, 0.0)+.00015*np.eye(frames), np.eye(2)
+    )
+    return prior
+
+
+def add_frame(hessian, gradient, normal, score, n, k, weights, width_start, shift_start):
+    """Lift an exposure normal equation through the two active knot weights."""
+    b = normal.shape[0]-n-2
+    geometry = np.r_[width_start:width_start+b, shift_start:shift_start+2]
+    blocks = [(slice(n*(k+j), n*(k+j+1)), weight)
+              for j, weight in enumerate(weights) if weight != 0]
+    hessian[np.ix_(geometry, geometry)] += normal[n:, n:]
+    gradient[geometry] += score[n:]
+    for rows, w in blocks:
+        gradient[rows] += w*score[:n]
+        hessian[rows, geometry] += w*normal[:n, n:]
+        hessian[geometry, rows] += w*normal[n:, :n]
+        for cols, v in blocks:
+            hessian[rows, cols] += w*v*normal[:n, :n]
+
+
+def bounded_step(hessian, gradient, current, lower, upper, locked):
+    """Solve a local box-constrained quadratic by active-set refinement."""
+    at_lower = current <= lower + 1e-10
+    at_upper = current >= upper - 1e-10
+    fixed = locked | (at_lower & (gradient <= 0)) | (at_upper & (gradient >= 0))
+    step = np.zeros_like(current)
+    for iteration in range(3):
+        free = np.flatnonzero(~fixed)
+        if free.size:
+            submatrix = hessian[np.ix_(free, free)]
+            rhs = gradient[free]
+            bound = np.flatnonzero(fixed & (step != 0))
+            if len(bound):
+                rhs -= hessian[np.ix_(free, bound)] @ step[bound]
+            step[free] = solve(submatrix, rhs, assume_a='pos', check_finite=False)
+        next_step = np.clip(step, lower-current, upper-current)
+        if iteration == 2:
+            return next_step
+        hit = (next_step != step)
+        if not np.any(hit):
+            if iteration == 0 and np.any(fixed & ~locked):
+                reduced = gradient-hessian@step
+                released = fixed & ~locked & ((at_lower & (reduced > .0001))
+                                               | (at_upper & (reduced < -.0001)))
+                if np.any(released):
+                    fixed[released] = False
+                    continue
+            return step
+        fixed |= hit
+        step = next_step
+    return step
+
+
+def reconstruct(scan, state):
+    image = scan['image']
+    frames, side, _ = image.shape
+    n = len(scan['xyz'])
+    branch = scan['branch']
+    b = int(branch[-1])+1
+    knots = len(scan['knots'])
+    width_start = n*knots
+    shift_start = width_start+b
+    if not np.any(image):
+        return np.zeros((n, knots)), np.ones(b), np.zeros((frames, 2))
+
+    observation = np.empty((frames, side*side))
+    noise = np.empty(frames)
+    shifts = np.empty((frames, 2))
+    for f in range(frames):
+        bg, noise[f] = estimate_background(image[f], state.background_basis, state.footprint[f])
+        observation[f] = image[f].ravel()-bg
+        shifts[f] = initial_shift(observation[f].reshape(side, side), state.footprint[f], noise[f])
+
+    current = np.r_[np.zeros(width_start), np.ones(b), shifts.ravel()]
+    center = np.r_[np.zeros(width_start), np.ones(b+2*frames)]
+    center[shift_start:] = 0.0
+    lower = np.r_[np.zeros(width_start), np.full(b, .6), np.full(2*frames, -2.)]
+    upper = np.r_[np.full(width_start, .8), np.full(b, 1.4), np.full(2*frames, 2.)]
+    prior = prior_matrix(branch, knots, frames)
+    stat_weight = np.clip((.011/noise)**2, .18, 7.0)
+    baseline = scan['base']
+
+    for iteration in range(13):
+        p = current[:width_start].reshape(knots, n)
+        radius = current[width_start:shift_start]
+        shifts = current[shift_start:].reshape(frames, 2)
+        hessian = prior.copy()
+        gradient = -(prior @ (current-center))
+        for f, (index, left, right) in enumerate(state.interpolation):
+            k = int(index)
+            opacity = baseline+left*p[k]+right*p[k+1]
+            normal, score, _, _ = frame_equations(
+                state.uv[f], state.axial[f], state.radial[f], branch, radius, shifts[f],
+                opacity, observation[f], noise[f], max(2.8, 11.0-1.6*iteration),
+                stat_weight[f], side,
+            )
+            add_frame(hessian, gradient, normal, score, n, k, (left, right),
+                      width_start, shift_start+2*f)
+
+        shrinkage = .0025 if iteration < 4 else .0020 + .0045*np.exp(-p.ravel()/.028)
+        gradient[:width_start] -= shrinkage
+        damping = np.full(len(current), .065 if iteration < 4 else .012)
+        damping[width_start:shift_start] = .09 if iteration < 5 else .022
+        damping[shift_start:] = .022 if iteration < 5 else .002
+        hessian.flat[::len(current)+1] += damping
+
+        locked = np.zeros(len(current), bool)
+        if iteration == 0:
+            locked[width_start:] = True
+        step = bounded_step(hessian, gradient, current, lower, upper, locked)
+        speed = np.array([max(np.max(np.abs(step[:width_start]))/.19,
+                              np.max(np.abs(step[width_start:shift_start]))/.19,
+                              np.max(np.abs(step[shift_start:]))/.85, 1.)])
+        current = np.clip(current+step/speed[0], lower, upper)
+        if iteration >= 7 and np.max(np.abs(step)) < .0007:
+            break
+
+    return (current[:width_start].reshape(knots, n).T.copy(),
+            current[width_start:shift_start].copy(),
+            current[shift_start:].reshape(frames, 2).copy())
+PY
+python3 - <<'PY'
+p='scene/gaussian_model.py'
+s=open(p).read().replace('    def fit(self, state):','    def fit(self, state):').replace('        raise NotImplementedError','''        from .dynamic_fit import reconstruct
+
+        opacity, radius, shift = reconstruct(self.scan, state)
+        self._time_opacity = opacity
+        return opacity, radius, shift''')
+open(p,'w').write(s)
+PY
+cd /workspace && python3 smoke.py

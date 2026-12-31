@@ -50,7 +50,10 @@ def boundary():
     assert cfg['verifier']=={'timeout_sec':1200.0}
     assert cfg['environment']==dict(cpus=2,memory_mb=4096,storage_mb=8192,gpus=1)
     delta=int(Path('unseen.offset').read_text())
-    assert delta>0 and delta!=int(Path('calibration.offset').read_text())
+    calibration_seeds=[int(Path(p).read_text()) for p in ('calibration.offset','initial/unseen.offset','second/unseen.offset','third/unseen.offset')]
+    assert delta>0 and delta not in calibration_seeds
+    for place in ['initial','second','third']:
+        hashcheck(t,[line for line in Path(place,'frozen.sha256').read_text().splitlines() if 'solution/solve.sh' in line])
     assert Path('unseen.offset').stat().st_mtime>Path('frozen.time').stat().st_mtime
     for p in (t/'tests').iterdir():
         s=p.read_text()

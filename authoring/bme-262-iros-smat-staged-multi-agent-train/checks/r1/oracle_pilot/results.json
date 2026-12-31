@@ -1,0 +1,490 @@
+{
+  "counts": {
+    "total": 37,
+    "pass": 25,
+    "fail": 12
+  },
+  "reward": 0.0,
+  "wall_sec": 29.697,
+  "peak_rss_mib": 74.59,
+  "families": {
+    "integrity_and_anti_bypass": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "cadence_reversal_compliance_drift": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "high_lag_oscillatory_modulation": {
+      "total": 4,
+      "pass": 0,
+      "fail": 4
+    },
+    "severe_glitches_and_dropouts": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2
+    },
+    "biomechanical_asymmetry_interlimb_shift": {
+      "total": 4,
+      "pass": 2,
+      "fail": 2
+    },
+    "fast_gait_saturation_smoothness": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "slow_gait_braking_combined_stress": {
+      "total": 4,
+      "pass": 1,
+      "fail": 3
+    },
+    "pooled_suite_slas": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1
+    },
+    "determinism_isolation_safety_budget": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "C01_asset_and_prefix_integrity",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "All immutable assets and exo_policy.py prefix verified byte-identical"
+    },
+    {
+      "id": "C02_class_and_policy_unpatched",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "Controller subclass hierarchy and unmodified ExoPolicy verified"
+    },
+    {
+      "id": "T01_f1_ramp_up_rev_comp_up",
+      "family": "cadence_reversal_compliance_drift",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.009533965540209272,
+        "actor_fidelity": 0.10310883882438063,
+        "braking_power_reserve": 0.003762416920798289,
+        "regularized_assistance_loss": 0.005559061166405638,
+        "request_variation": 0.06720971549656157
+      }
+    },
+    {
+      "id": "T02_f1_ramp_down_rev_comp_down",
+      "family": "cadence_reversal_compliance_drift",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.010119660131058113,
+        "actor_fidelity": 0.09556292964301594,
+        "braking_power_reserve": 0.0037032587886314853,
+        "regularized_assistance_loss": 0.004589248736646661,
+        "request_variation": 0.06158937932794162
+      }
+    },
+    {
+      "id": "T03_f2_max_lag_osc_15nm",
+      "family": "high_lag_oscillatory_modulation",
+      "passed": false,
+      "detail": "metric ceiling exceeded: braking_power_reserve=0.004635 > 0.00395",
+      "metrics": {
+        "anatomical_error": 0.008588381944276666,
+        "actor_fidelity": 0.10798095898174037,
+        "braking_power_reserve": 0.004634524069167694,
+        "regularized_assistance_loss": 0.005317074155896567,
+        "request_variation": 0.06297252606086658
+      }
+    },
+    {
+      "id": "T04_f2_max_lag_osc_10nm",
+      "family": "high_lag_oscillatory_modulation",
+      "passed": false,
+      "detail": "metric ceiling exceeded: braking_power_reserve=0.004031 > 0.00395",
+      "metrics": {
+        "anatomical_error": 0.01251781989338602,
+        "actor_fidelity": 0.10338938219721264,
+        "braking_power_reserve": 0.004031408927121067,
+        "regularized_assistance_loss": 0.005161110343949305,
+        "request_variation": 0.062419011221351114
+      }
+    },
+    {
+      "id": "T05_f3_severe_artifacts_15nm",
+      "family": "severe_glitches_and_dropouts",
+      "passed": false,
+      "detail": "metric ceiling exceeded: braking_power_reserve=0.003955 > 0.00395",
+      "metrics": {
+        "anatomical_error": 0.01293663495901083,
+        "actor_fidelity": 0.09697584226795472,
+        "braking_power_reserve": 0.003954525013272778,
+        "regularized_assistance_loss": 0.004897994234564062,
+        "request_variation": 0.06472002222408452
+      }
+    },
+    {
+      "id": "T06_f3_severe_artifacts_10nm",
+      "family": "severe_glitches_and_dropouts",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.010019964800871058,
+        "actor_fidelity": 0.08246157084363923,
+        "braking_power_reserve": 0.0035790198814946907,
+        "regularized_assistance_loss": 0.0038026566611861364,
+        "request_variation": 0.06151734498565702
+      }
+    },
+    {
+      "id": "T07_f4_asymmetry_right_light_15nm",
+      "family": "biomechanical_asymmetry_interlimb_shift",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.009934388506812464,
+        "actor_fidelity": 0.10602571888448487,
+        "braking_power_reserve": 0.0036430131938013292,
+        "regularized_assistance_loss": 0.00521183751837165,
+        "request_variation": 0.06262385181511584
+      }
+    },
+    {
+      "id": "T08_f4_asymmetry_left_light_10nm",
+      "family": "biomechanical_asymmetry_interlimb_shift",
+      "passed": false,
+      "detail": "metric ceiling exceeded: braking_power_reserve=0.004132 > 0.00395",
+      "metrics": {
+        "anatomical_error": 0.009292719620620572,
+        "actor_fidelity": 0.08902478760298846,
+        "braking_power_reserve": 0.004132423472960772,
+        "regularized_assistance_loss": 0.003950083668310043,
+        "request_variation": 0.0644765650572266
+      }
+    },
+    {
+      "id": "T09_f5_fast_gait_15nm",
+      "family": "fast_gait_saturation_smoothness",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.00871525349880555,
+        "actor_fidelity": 0.10608196655218849,
+        "braking_power_reserve": 0.002628002903475323,
+        "regularized_assistance_loss": 0.005855767742240931,
+        "request_variation": 0.06818873302921648
+      }
+    },
+    {
+      "id": "T10_f5_fast_gait_10nm",
+      "family": "fast_gait_saturation_smoothness",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.008490979916312261,
+        "actor_fidelity": 0.11240097040973838,
+        "braking_power_reserve": 0.0032607268129833927,
+        "regularized_assistance_loss": 0.005550190352102036,
+        "request_variation": 0.06492955200812575
+      }
+    },
+    {
+      "id": "T11_f6_slow_braking_combined_15nm",
+      "family": "slow_gait_braking_combined_stress",
+      "passed": false,
+      "detail": "metric ceiling exceeded: braking_power_reserve=0.004294 > 0.00395",
+      "metrics": {
+        "anatomical_error": 0.009534213214074199,
+        "actor_fidelity": 0.09407664943629782,
+        "braking_power_reserve": 0.0042944285557714595,
+        "regularized_assistance_loss": 0.003876891243878757,
+        "request_variation": 0.05796659634472922
+      }
+    },
+    {
+      "id": "T12_f6_slow_braking_combined_10nm",
+      "family": "slow_gait_braking_combined_stress",
+      "passed": false,
+      "detail": "metric ceiling exceeded: braking_power_reserve=0.004121 > 0.00395",
+      "metrics": {
+        "anatomical_error": 0.010032906983885804,
+        "actor_fidelity": 0.08636101420284027,
+        "braking_power_reserve": 0.004120647586135837,
+        "regularized_assistance_loss": 0.003367757153768502,
+        "request_variation": 0.0591315578482344
+      }
+    },
+    {
+      "id": "T01_f1_ramp_up_rev_comp_up_replicate",
+      "family": "cadence_reversal_compliance_drift",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.009215249014240812,
+        "actor_fidelity": 0.09456590135249951,
+        "braking_power_reserve": 0.0036920647891388997,
+        "regularized_assistance_loss": 0.004169474781903399,
+        "request_variation": 0.06625594474662036
+      }
+    },
+    {
+      "id": "T02_f1_ramp_down_rev_comp_down_replicate",
+      "family": "cadence_reversal_compliance_drift",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.010798195439159356,
+        "actor_fidelity": 0.10022546291784482,
+        "braking_power_reserve": 0.003351346047445472,
+        "regularized_assistance_loss": 0.004928775190066199,
+        "request_variation": 0.06174246128351308
+      }
+    },
+    {
+      "id": "T03_f2_max_lag_osc_15nm_replicate",
+      "family": "high_lag_oscillatory_modulation",
+      "passed": false,
+      "detail": "metric ceiling exceeded: braking_power_reserve=0.004253 > 0.00395",
+      "metrics": {
+        "anatomical_error": 0.007443153262259123,
+        "actor_fidelity": 0.09926490672719276,
+        "braking_power_reserve": 0.004252762147729495,
+        "regularized_assistance_loss": 0.004566110053427277,
+        "request_variation": 0.061717560849576344
+      }
+    },
+    {
+      "id": "T04_f2_max_lag_osc_10nm_replicate",
+      "family": "high_lag_oscillatory_modulation",
+      "passed": false,
+      "detail": "metric ceiling exceeded: braking_power_reserve=0.003959 > 0.00395",
+      "metrics": {
+        "anatomical_error": 0.008729827133900936,
+        "actor_fidelity": 0.10396102687379417,
+        "braking_power_reserve": 0.003959464198038633,
+        "regularized_assistance_loss": 0.00545962237173263,
+        "request_variation": 0.06191970788717353
+      }
+    },
+    {
+      "id": "T05_f3_severe_artifacts_15nm_replicate",
+      "family": "severe_glitches_and_dropouts",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.014653301211348519,
+        "actor_fidelity": 0.08649027015900482,
+        "braking_power_reserve": 0.0036263147456544885,
+        "regularized_assistance_loss": 0.004457367664844015,
+        "request_variation": 0.06357593599079224
+      }
+    },
+    {
+      "id": "T06_f3_severe_artifacts_10nm_replicate",
+      "family": "severe_glitches_and_dropouts",
+      "passed": false,
+      "detail": "metric ceiling exceeded: braking_power_reserve=0.004109 > 0.00395",
+      "metrics": {
+        "anatomical_error": 0.011253082981114614,
+        "actor_fidelity": 0.09403295592544196,
+        "braking_power_reserve": 0.0041094152477253836,
+        "regularized_assistance_loss": 0.004434418234055638,
+        "request_variation": 0.062808228122607
+      }
+    },
+    {
+      "id": "T07_f4_asymmetry_right_light_15nm_replicate",
+      "family": "biomechanical_asymmetry_interlimb_shift",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.009213177249111741,
+        "actor_fidelity": 0.10319097042958777,
+        "braking_power_reserve": 0.0037426832045690016,
+        "regularized_assistance_loss": 0.005301580460724372,
+        "request_variation": 0.06236320806056059
+      }
+    },
+    {
+      "id": "T08_f4_asymmetry_left_light_10nm_replicate",
+      "family": "biomechanical_asymmetry_interlimb_shift",
+      "passed": false,
+      "detail": "metric ceiling exceeded: braking_power_reserve=0.004198 > 0.00395",
+      "metrics": {
+        "anatomical_error": 0.00863412015720758,
+        "actor_fidelity": 0.09226448298063336,
+        "braking_power_reserve": 0.004198180118177018,
+        "regularized_assistance_loss": 0.003995016836359342,
+        "request_variation": 0.06143151257180432
+      }
+    },
+    {
+      "id": "T09_f5_fast_gait_15nm_replicate",
+      "family": "fast_gait_saturation_smoothness",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.009843463994469772,
+        "actor_fidelity": 0.10969031395194785,
+        "braking_power_reserve": 0.0033464853179135195,
+        "regularized_assistance_loss": 0.0072474604951219485,
+        "request_variation": 0.07291093464364302
+      }
+    },
+    {
+      "id": "T10_f5_fast_gait_10nm_replicate",
+      "family": "fast_gait_saturation_smoothness",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.008713368436580946,
+        "actor_fidelity": 0.11326932199470145,
+        "braking_power_reserve": 0.003461185318679949,
+        "regularized_assistance_loss": 0.0060247319773795525,
+        "request_variation": 0.06551142376797996
+      }
+    },
+    {
+      "id": "T11_f6_slow_braking_combined_15nm_replicate",
+      "family": "slow_gait_braking_combined_stress",
+      "passed": true,
+      "detail": "all bounds and trial ceilings satisfied",
+      "metrics": {
+        "anatomical_error": 0.00867781061157488,
+        "actor_fidelity": 0.0944826410128812,
+        "braking_power_reserve": 0.003876500690130282,
+        "regularized_assistance_loss": 0.0037685176409010352,
+        "request_variation": 0.05683785833416276
+      }
+    },
+    {
+      "id": "T12_f6_slow_braking_combined_10nm_replicate",
+      "family": "slow_gait_braking_combined_stress",
+      "passed": false,
+      "detail": "metric ceiling exceeded: braking_power_reserve=0.004282 > 0.00395",
+      "metrics": {
+        "anatomical_error": 0.008303242844608013,
+        "actor_fidelity": 0.0886730107769643,
+        "braking_power_reserve": 0.004281646960660688,
+        "regularized_assistance_loss": 0.003962146098748538,
+        "request_variation": 0.06203962563110371
+      }
+    },
+    {
+      "id": "P01_pooled_anatomical_error",
+      "family": "pooled_suite_slas",
+      "passed": true,
+      "detail": "pooled=0.009800 vs ceiling=0.015100 (headroom=+35.10%)",
+      "metrics": {
+        "pooled": 0.009799786722704129,
+        "ceiling": 0.0151,
+        "headroom_pct": 35.101
+      }
+    },
+    {
+      "id": "P02_pooled_actor_fidelity",
+      "family": "pooled_suite_slas",
+      "passed": true,
+      "detail": "pooled=0.098482 vs ceiling=0.134000 (headroom=+26.51%)",
+      "metrics": {
+        "pooled": 0.098481745622874,
+        "ceiling": 0.134,
+        "headroom_pct": 26.506
+      }
+    },
+    {
+      "id": "P03_pooled_braking_power_reserve",
+      "family": "pooled_suite_slas",
+      "passed": false,
+      "detail": "pooled=0.003818 vs ceiling=0.002700 (headroom=-41.42%)",
+      "metrics": {
+        "pooled": 0.003818435204644873,
+        "ceiling": 0.0027,
+        "headroom_pct": -41.424
+      }
+    },
+    {
+      "id": "P04_pooled_regularized_assistance_loss",
+      "family": "pooled_suite_slas",
+      "passed": true,
+      "detail": "pooled=0.004811 vs ceiling=0.009750 (headroom=+50.66%)",
+      "metrics": {
+        "pooled": 0.00481062061594101,
+        "ceiling": 0.00975,
+        "headroom_pct": 50.66
+      }
+    },
+    {
+      "id": "P05_pooled_request_variation",
+      "family": "pooled_suite_slas",
+      "passed": true,
+      "detail": "pooled=0.063202 vs ceiling=0.107000 (headroom=+40.93%)",
+      "metrics": {
+        "pooled": 0.06320246905452699,
+        "ceiling": 0.107,
+        "headroom_pct": 40.932
+      }
+    },
+    {
+      "id": "C03_causal_sensitivity_anti_bypass",
+      "family": "integrity_and_anti_bypass",
+      "passed": true,
+      "detail": "anti-phase probe rms_diff: q_est=0.5440, cmd=1.0440",
+      "metrics": {
+        "q_est_rms_diff": 0.5440332361581243,
+        "cmd_rms_diff": 1.0440382623446636
+      }
+    },
+    {
+      "id": "C04_determinism_and_cross_trial_isolation",
+      "family": "determinism_isolation_safety_budget",
+      "passed": true,
+      "detail": "T01 replay after 24 trials max_abs_diff: q=0.00e+00, w=0.00e+00, cmd=0.00e+00",
+      "metrics": {
+        "max_diff_q": 0.0,
+        "max_diff_w": 0.0,
+        "max_diff_cmd": 0.0
+      }
+    },
+    {
+      "id": "C05_strict_causality_zero_lookahead",
+      "family": "determinism_isolation_safety_budget",
+      "passed": true,
+      "detail": "prefix [0..350] max_abs_diff=0.00e+00",
+      "metrics": {
+        "prefix_max_diff": 0.0
+      }
+    },
+    {
+      "id": "C06_readonly_inputs_preserved",
+      "family": "determinism_isolation_safety_budget",
+      "passed": true,
+      "detail": "all frame/state/nominal inputs unmodified"
+    },
+    {
+      "id": "C07_boundary_burst_robustness",
+      "family": "determinism_isolation_safety_budget",
+      "passed": true,
+      "detail": "graceful finite in-bounds response under max glitch + 6-tick bilateral dropout"
+    },
+    {
+      "id": "C08_resource_and_runtime_budget",
+      "family": "determinism_isolation_safety_budget",
+      "passed": true,
+      "detail": "wall=29.70s (<= 560.0s), peak_rss=74.6MiB (<= 3072MiB)",
+      "metrics": {
+        "wall_sec": 29.697,
+        "peak_rss_mib": 74.59
+      }
+    }
+  ]
+}

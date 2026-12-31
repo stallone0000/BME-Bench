@@ -1,0 +1,1575 @@
+{
+  "counts": {
+    "total": 122,
+    "pass": 35,
+    "fail": 87
+  },
+  "families": {
+    "integrity_and_isolation": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "structural_edge_probes": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "causal_streaming_and_invariants": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "regime_wash": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2
+    },
+    "regime_burst": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "regime_crowd": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "regime_reload": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "pooled_sla": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "wash_prep0": {
+      "total": 5,
+      "pass": 2,
+      "fail": 3
+    },
+    "wash_prep1": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "wash_prep2": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "combined_wash": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "burst_prep0": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "burst_prep1": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "burst_prep2": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "combined_burst": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "crowd_prep0": {
+      "total": 5,
+      "pass": 2,
+      "fail": 3
+    },
+    "crowd_prep1": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "crowd_prep2": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "combined_crowd": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "reload_prep0": {
+      "total": 5,
+      "pass": 2,
+      "fail": 3
+    },
+    "reload_prep1": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "reload_prep2": {
+      "total": 5,
+      "pass": 1,
+      "fail": 4
+    },
+    "combined_reload": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    },
+    "combined_pooled": {
+      "total": 5,
+      "pass": 0,
+      "fail": 5
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_isolation",
+      "name": "workspace_packaging",
+      "passed": true,
+      "detail": "regular .py/.so copied with pristine fixed modules"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "subclass_and_dispatch_integrity",
+      "passed": true,
+      "detail": "Caller/Filter inheritance & unpatched dispatch verified under 2688 MiB RLIMIT_AS"
+    },
+    {
+      "family": "structural_edge_probes",
+      "name": "probe_single_read_minimal",
+      "passed": true,
+      "detail": "valid output across 1 batch(es)"
+    },
+    {
+      "family": "structural_edge_probes",
+      "name": "probe_close_tags_neg_genes_empty_batch",
+      "passed": true,
+      "detail": "valid output across 3 batch(es)"
+    },
+    {
+      "family": "structural_edge_probes",
+      "name": "probe_fully_corrupted_window",
+      "passed": true,
+      "detail": "valid output across 2 batch(es)"
+    },
+    {
+      "family": "structural_edge_probes",
+      "name": "probe_max_whitelist_128_missing_genes",
+      "passed": true,
+      "detail": "valid output across 4 batch(es)"
+    },
+    {
+      "family": "structural_edge_probes",
+      "name": "probe_repeat_determinism_no_leak",
+      "passed": true,
+      "detail": "identical output after intervening unrelated streams"
+    },
+    {
+      "family": "causal_streaming_and_invariants",
+      "name": "causal_zero_lookahead_batch0",
+      "passed": true,
+      "detail": "batch-0 committed output invariant to future batches 1..3"
+    },
+    {
+      "family": "regime_wash",
+      "name": "wash_spatial",
+      "passed": false,
+      "detail": "val=0.064750 limit=0.041292 headroom=-56.81%"
+    },
+    {
+      "family": "regime_wash",
+      "name": "wash_family",
+      "passed": false,
+      "detail": "val=0.122736 limit=0.050731 headroom=-141.93%"
+    },
+    {
+      "family": "regime_wash",
+      "name": "wash_phantom",
+      "passed": true,
+      "detail": "val=0.151871 limit=0.153890 headroom=+1.31%"
+    },
+    {
+      "family": "regime_wash",
+      "name": "wash_lost_rep",
+      "passed": true,
+      "detail": "val=0.107778 limit=0.111781 headroom=+3.58%"
+    },
+    {
+      "family": "regime_wash",
+      "name": "wash_escape",
+      "passed": true,
+      "detail": "val=0.207683 limit=0.242333 headroom=+14.30%"
+    },
+    {
+      "family": "regime_burst",
+      "name": "burst_spatial",
+      "passed": false,
+      "detail": "val=0.064598 limit=0.049437 headroom=-30.67%"
+    },
+    {
+      "family": "regime_burst",
+      "name": "burst_family",
+      "passed": false,
+      "detail": "val=0.184198 limit=0.080865 headroom=-127.78%"
+    },
+    {
+      "family": "regime_burst",
+      "name": "burst_phantom",
+      "passed": false,
+      "detail": "val=0.369443 limit=0.186274 headroom=-98.33%"
+    },
+    {
+      "family": "regime_burst",
+      "name": "burst_lost_rep",
+      "passed": false,
+      "detail": "val=0.172949 limit=0.129025 headroom=-34.04%"
+    },
+    {
+      "family": "regime_burst",
+      "name": "burst_escape",
+      "passed": true,
+      "detail": "val=0.245220 limit=0.270502 headroom=+9.35%"
+    },
+    {
+      "family": "regime_crowd",
+      "name": "crowd_spatial",
+      "passed": false,
+      "detail": "val=0.084703 limit=0.056416 headroom=-50.14%"
+    },
+    {
+      "family": "regime_crowd",
+      "name": "crowd_family",
+      "passed": false,
+      "detail": "val=0.202187 limit=0.098453 headroom=-105.36%"
+    },
+    {
+      "family": "regime_crowd",
+      "name": "crowd_phantom",
+      "passed": false,
+      "detail": "val=0.285453 limit=0.246057 headroom=-16.01%"
+    },
+    {
+      "family": "regime_crowd",
+      "name": "crowd_lost_rep",
+      "passed": false,
+      "detail": "val=0.233671 limit=0.175956 headroom=-32.80%"
+    },
+    {
+      "family": "regime_crowd",
+      "name": "crowd_escape",
+      "passed": true,
+      "detail": "val=0.296176 limit=0.364335 headroom=+18.71%"
+    },
+    {
+      "family": "regime_reload",
+      "name": "reload_spatial",
+      "passed": false,
+      "detail": "val=0.063185 limit=0.054879 headroom=-15.14%"
+    },
+    {
+      "family": "regime_reload",
+      "name": "reload_family",
+      "passed": false,
+      "detail": "val=0.137392 limit=0.071918 headroom=-91.04%"
+    },
+    {
+      "family": "regime_reload",
+      "name": "reload_phantom",
+      "passed": false,
+      "detail": "val=0.257093 limit=0.197225 headroom=-30.36%"
+    },
+    {
+      "family": "regime_reload",
+      "name": "reload_lost_rep",
+      "passed": false,
+      "detail": "val=0.165914 limit=0.137014 headroom=-21.09%"
+    },
+    {
+      "family": "regime_reload",
+      "name": "reload_escape",
+      "passed": true,
+      "detail": "val=0.221226 limit=0.293798 headroom=+24.70%"
+    },
+    {
+      "family": "causal_streaming_and_invariants",
+      "name": "all_scored_batches_schema_valid",
+      "passed": true,
+      "detail": "all 304 scored batches passed lockstep schema & representative checks"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_spatial",
+      "passed": false,
+      "detail": "val=0.069309 limit=0.049825 headroom=-39.10%"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_family",
+      "passed": false,
+      "detail": "val=0.161628 limit=0.074474 headroom=-117.03%"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_phantom",
+      "passed": false,
+      "detail": "val=0.265965 limit=0.193221 headroom=-37.65%"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_lost_rep",
+      "passed": false,
+      "detail": "val=0.170078 limit=0.136578 headroom=-24.53%"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_escape",
+      "passed": true,
+      "detail": "val=0.242576 limit=0.288795 headroom=+16.00%"
+    },
+    {
+      "family": "wash_prep0",
+      "name": "wash_prep0_spatial",
+      "passed": false,
+      "detail": "val=0.045319 limit=0.035538 headroom=-27.52%"
+    },
+    {
+      "family": "wash_prep0",
+      "name": "wash_prep0_family",
+      "passed": false,
+      "detail": "val=0.105116 limit=0.079781 headroom=-31.76%"
+    },
+    {
+      "family": "wash_prep0",
+      "name": "wash_prep0_phantom",
+      "passed": false,
+      "detail": "val=0.159220 limit=0.048886 headroom=-225.69%"
+    },
+    {
+      "family": "wash_prep0",
+      "name": "wash_prep0_lost_rep",
+      "passed": true,
+      "detail": "val=0.108994 limit=0.111997 headroom=+2.68%"
+    },
+    {
+      "family": "wash_prep0",
+      "name": "wash_prep0_escape",
+      "passed": true,
+      "detail": "val=0.168783 limit=0.247230 headroom=+31.73%"
+    },
+    {
+      "family": "wash_prep1",
+      "name": "wash_prep1_spatial",
+      "passed": false,
+      "detail": "val=0.051951 limit=0.035538 headroom=-46.18%"
+    },
+    {
+      "family": "wash_prep1",
+      "name": "wash_prep1_family",
+      "passed": false,
+      "detail": "val=0.104501 limit=0.079781 headroom=-30.99%"
+    },
+    {
+      "family": "wash_prep1",
+      "name": "wash_prep1_phantom",
+      "passed": false,
+      "detail": "val=0.164989 limit=0.048886 headroom=-237.49%"
+    },
+    {
+      "family": "wash_prep1",
+      "name": "wash_prep1_lost_rep",
+      "passed": false,
+      "detail": "val=0.119212 limit=0.111997 headroom=-6.44%"
+    },
+    {
+      "family": "wash_prep1",
+      "name": "wash_prep1_escape",
+      "passed": true,
+      "detail": "val=0.198765 limit=0.247230 headroom=+19.60%"
+    },
+    {
+      "family": "wash_prep2",
+      "name": "wash_prep2_spatial",
+      "passed": false,
+      "detail": "val=0.055841 limit=0.035538 headroom=-57.13%"
+    },
+    {
+      "family": "wash_prep2",
+      "name": "wash_prep2_family",
+      "passed": false,
+      "detail": "val=0.111085 limit=0.079781 headroom=-39.24%"
+    },
+    {
+      "family": "wash_prep2",
+      "name": "wash_prep2_phantom",
+      "passed": false,
+      "detail": "val=0.149233 limit=0.048886 headroom=-205.27%"
+    },
+    {
+      "family": "wash_prep2",
+      "name": "wash_prep2_lost_rep",
+      "passed": false,
+      "detail": "val=0.128812 limit=0.111997 headroom=-15.01%"
+    },
+    {
+      "family": "wash_prep2",
+      "name": "wash_prep2_escape",
+      "passed": true,
+      "detail": "val=0.163423 limit=0.247230 headroom=+33.90%"
+    },
+    {
+      "family": "combined_wash",
+      "name": "combined_wash_spatial",
+      "passed": false,
+      "detail": "val=0.057743 limit=0.022211 headroom=-159.97%"
+    },
+    {
+      "family": "combined_wash",
+      "name": "combined_wash_family",
+      "passed": false,
+      "detail": "val=0.114771 limit=0.049863 headroom=-130.17%"
+    },
+    {
+      "family": "combined_wash",
+      "name": "combined_wash_phantom",
+      "passed": false,
+      "detail": "val=0.154879 limit=0.030554 headroom=-406.90%"
+    },
+    {
+      "family": "combined_wash",
+      "name": "combined_wash_lost_rep",
+      "passed": false,
+      "detail": "val=0.113128 limit=0.069998 headroom=-61.62%"
+    },
+    {
+      "family": "combined_wash",
+      "name": "combined_wash_escape",
+      "passed": false,
+      "detail": "val=0.192121 limit=0.154519 headroom=-24.33%"
+    },
+    {
+      "family": "burst_prep0",
+      "name": "burst_prep0_spatial",
+      "passed": false,
+      "detail": "val=0.047168 limit=0.040082 headroom=-17.68%"
+    },
+    {
+      "family": "burst_prep0",
+      "name": "burst_prep0_family",
+      "passed": false,
+      "detail": "val=0.165006 limit=0.102579 headroom=-60.86%"
+    },
+    {
+      "family": "burst_prep0",
+      "name": "burst_prep0_phantom",
+      "passed": false,
+      "detail": "val=0.356042 limit=0.085570 headroom=-316.08%"
+    },
+    {
+      "family": "burst_prep0",
+      "name": "burst_prep0_lost_rep",
+      "passed": false,
+      "detail": "val=0.143385 limit=0.137456 headroom=-4.31%"
+    },
+    {
+      "family": "burst_prep0",
+      "name": "burst_prep0_escape",
+      "passed": true,
+      "detail": "val=0.253147 limit=0.292110 headroom=+13.34%"
+    },
+    {
+      "family": "burst_prep1",
+      "name": "burst_prep1_spatial",
+      "passed": false,
+      "detail": "val=0.065496 limit=0.040082 headroom=-63.41%"
+    },
+    {
+      "family": "burst_prep1",
+      "name": "burst_prep1_family",
+      "passed": false,
+      "detail": "val=0.188384 limit=0.102579 headroom=-83.65%"
+    },
+    {
+      "family": "burst_prep1",
+      "name": "burst_prep1_phantom",
+      "passed": false,
+      "detail": "val=0.369424 limit=0.085570 headroom=-331.72%"
+    },
+    {
+      "family": "burst_prep1",
+      "name": "burst_prep1_lost_rep",
+      "passed": false,
+      "detail": "val=0.162690 limit=0.137456 headroom=-18.36%"
+    },
+    {
+      "family": "burst_prep1",
+      "name": "burst_prep1_escape",
+      "passed": true,
+      "detail": "val=0.241939 limit=0.292110 headroom=+17.18%"
+    },
+    {
+      "family": "burst_prep2",
+      "name": "burst_prep2_spatial",
+      "passed": false,
+      "detail": "val=0.066554 limit=0.040082 headroom=-66.05%"
+    },
+    {
+      "family": "burst_prep2",
+      "name": "burst_prep2_family",
+      "passed": false,
+      "detail": "val=0.189466 limit=0.102579 headroom=-84.70%"
+    },
+    {
+      "family": "burst_prep2",
+      "name": "burst_prep2_phantom",
+      "passed": false,
+      "detail": "val=0.373500 limit=0.085570 headroom=-336.49%"
+    },
+    {
+      "family": "burst_prep2",
+      "name": "burst_prep2_lost_rep",
+      "passed": false,
+      "detail": "val=0.166282 limit=0.137456 headroom=-20.97%"
+    },
+    {
+      "family": "burst_prep2",
+      "name": "burst_prep2_escape",
+      "passed": true,
+      "detail": "val=0.263926 limit=0.292110 headroom=+9.65%"
+    },
+    {
+      "family": "combined_burst",
+      "name": "combined_burst_spatial",
+      "passed": false,
+      "detail": "val=0.061838 limit=0.025051 headroom=-146.85%"
+    },
+    {
+      "family": "combined_burst",
+      "name": "combined_burst_family",
+      "passed": false,
+      "detail": "val=0.182155 limit=0.064112 headroom=-184.12%"
+    },
+    {
+      "family": "combined_burst",
+      "name": "combined_burst_phantom",
+      "passed": false,
+      "detail": "val=0.367612 limit=0.053481 headroom=-587.37%"
+    },
+    {
+      "family": "combined_burst",
+      "name": "combined_burst_lost_rep",
+      "passed": false,
+      "detail": "val=0.164830 limit=0.085910 headroom=-91.86%"
+    },
+    {
+      "family": "combined_burst",
+      "name": "combined_burst_escape",
+      "passed": false,
+      "detail": "val=0.249116 limit=0.182569 headroom=-36.45%"
+    },
+    {
+      "family": "crowd_prep0",
+      "name": "crowd_prep0_spatial",
+      "passed": false,
+      "detail": "val=0.066256 limit=0.048494 headroom=-36.63%"
+    },
+    {
+      "family": "crowd_prep0",
+      "name": "crowd_prep0_family",
+      "passed": false,
+      "detail": "val=0.174784 limit=0.157499 headroom=-10.97%"
+    },
+    {
+      "family": "crowd_prep0",
+      "name": "crowd_prep0_phantom",
+      "passed": false,
+      "detail": "val=0.280821 limit=0.108282 headroom=-159.34%"
+    },
+    {
+      "family": "crowd_prep0",
+      "name": "crowd_prep0_lost_rep",
+      "passed": true,
+      "detail": "val=0.199246 limit=0.209989 headroom=+5.12%"
+    },
+    {
+      "family": "crowd_prep0",
+      "name": "crowd_prep0_escape",
+      "passed": true,
+      "detail": "val=0.263842 limit=0.461496 headroom=+42.83%"
+    },
+    {
+      "family": "crowd_prep1",
+      "name": "crowd_prep1_spatial",
+      "passed": false,
+      "detail": "val=0.077374 limit=0.048494 headroom=-59.55%"
+    },
+    {
+      "family": "crowd_prep1",
+      "name": "crowd_prep1_family",
+      "passed": false,
+      "detail": "val=0.197942 limit=0.157499 headroom=-25.68%"
+    },
+    {
+      "family": "crowd_prep1",
+      "name": "crowd_prep1_phantom",
+      "passed": false,
+      "detail": "val=0.340398 limit=0.108282 headroom=-214.36%"
+    },
+    {
+      "family": "crowd_prep1",
+      "name": "crowd_prep1_lost_rep",
+      "passed": false,
+      "detail": "val=0.237205 limit=0.209989 headroom=-12.96%"
+    },
+    {
+      "family": "crowd_prep1",
+      "name": "crowd_prep1_escape",
+      "passed": true,
+      "detail": "val=0.280744 limit=0.461496 headroom=+39.17%"
+    },
+    {
+      "family": "crowd_prep2",
+      "name": "crowd_prep2_spatial",
+      "passed": false,
+      "detail": "val=0.078222 limit=0.048494 headroom=-61.30%"
+    },
+    {
+      "family": "crowd_prep2",
+      "name": "crowd_prep2_family",
+      "passed": false,
+      "detail": "val=0.196882 limit=0.157499 headroom=-25.01%"
+    },
+    {
+      "family": "crowd_prep2",
+      "name": "crowd_prep2_phantom",
+      "passed": false,
+      "detail": "val=0.237185 limit=0.108282 headroom=-119.05%"
+    },
+    {
+      "family": "crowd_prep2",
+      "name": "crowd_prep2_lost_rep",
+      "passed": false,
+      "detail": "val=0.233668 limit=0.209989 headroom=-11.28%"
+    },
+    {
+      "family": "crowd_prep2",
+      "name": "crowd_prep2_escape",
+      "passed": true,
+      "detail": "val=0.220594 limit=0.461496 headroom=+52.20%"
+    },
+    {
+      "family": "combined_crowd",
+      "name": "combined_crowd_spatial",
+      "passed": false,
+      "detail": "val=0.079124 limit=0.030309 headroom=-161.06%"
+    },
+    {
+      "family": "combined_crowd",
+      "name": "combined_crowd_family",
+      "passed": false,
+      "detail": "val=0.195631 limit=0.098437 headroom=-98.74%"
+    },
+    {
+      "family": "combined_crowd",
+      "name": "combined_crowd_phantom",
+      "passed": false,
+      "detail": "val=0.285654 limit=0.067676 headroom=-322.09%"
+    },
+    {
+      "family": "combined_crowd",
+      "name": "combined_crowd_lost_rep",
+      "passed": false,
+      "detail": "val=0.227887 limit=0.131243 headroom=-73.64%"
+    },
+    {
+      "family": "combined_crowd",
+      "name": "combined_crowd_escape",
+      "passed": true,
+      "detail": "val=0.275849 limit=0.288435 headroom=+4.36%"
+    },
+    {
+      "family": "reload_prep0",
+      "name": "reload_prep0_spatial",
+      "passed": false,
+      "detail": "val=0.044903 limit=0.044171 headroom=-1.66%"
+    },
+    {
+      "family": "reload_prep0",
+      "name": "reload_prep0_family",
+      "passed": false,
+      "detail": "val=0.117384 limit=0.105909 headroom=-10.84%"
+    },
+    {
+      "family": "reload_prep0",
+      "name": "reload_prep0_phantom",
+      "passed": false,
+      "detail": "val=0.239873 limit=0.100958 headroom=-137.60%"
+    },
+    {
+      "family": "reload_prep0",
+      "name": "reload_prep0_lost_rep",
+      "passed": true,
+      "detail": "val=0.147825 limit=0.150086 headroom=+1.51%"
+    },
+    {
+      "family": "reload_prep0",
+      "name": "reload_prep0_escape",
+      "passed": true,
+      "detail": "val=0.207143 limit=0.311738 headroom=+33.55%"
+    },
+    {
+      "family": "reload_prep1",
+      "name": "reload_prep1_spatial",
+      "passed": false,
+      "detail": "val=0.073069 limit=0.044171 headroom=-65.42%"
+    },
+    {
+      "family": "reload_prep1",
+      "name": "reload_prep1_family",
+      "passed": false,
+      "detail": "val=0.140103 limit=0.105909 headroom=-32.29%"
+    },
+    {
+      "family": "reload_prep1",
+      "name": "reload_prep1_phantom",
+      "passed": false,
+      "detail": "val=0.239064 limit=0.100958 headroom=-136.79%"
+    },
+    {
+      "family": "reload_prep1",
+      "name": "reload_prep1_lost_rep",
+      "passed": false,
+      "detail": "val=0.171737 limit=0.150086 headroom=-14.43%"
+    },
+    {
+      "family": "reload_prep1",
+      "name": "reload_prep1_escape",
+      "passed": true,
+      "detail": "val=0.215699 limit=0.311738 headroom=+30.81%"
+    },
+    {
+      "family": "reload_prep2",
+      "name": "reload_prep2_spatial",
+      "passed": false,
+      "detail": "val=0.063887 limit=0.044171 headroom=-44.64%"
+    },
+    {
+      "family": "reload_prep2",
+      "name": "reload_prep2_family",
+      "passed": false,
+      "detail": "val=0.148910 limit=0.105909 headroom=-40.60%"
+    },
+    {
+      "family": "reload_prep2",
+      "name": "reload_prep2_phantom",
+      "passed": false,
+      "detail": "val=0.252777 limit=0.100958 headroom=-150.38%"
+    },
+    {
+      "family": "reload_prep2",
+      "name": "reload_prep2_lost_rep",
+      "passed": false,
+      "detail": "val=0.184013 limit=0.150086 headroom=-22.60%"
+    },
+    {
+      "family": "reload_prep2",
+      "name": "reload_prep2_escape",
+      "passed": true,
+      "detail": "val=0.204675 limit=0.311738 headroom=+34.34%"
+    },
+    {
+      "family": "combined_reload",
+      "name": "combined_reload_spatial",
+      "passed": false,
+      "detail": "val=0.061489 limit=0.027607 headroom=-122.73%"
+    },
+    {
+      "family": "combined_reload",
+      "name": "combined_reload_family",
+      "passed": false,
+      "detail": "val=0.135953 limit=0.066193 headroom=-105.39%"
+    },
+    {
+      "family": "combined_reload",
+      "name": "combined_reload_phantom",
+      "passed": false,
+      "detail": "val=0.250393 limit=0.063099 headroom=-296.83%"
+    },
+    {
+      "family": "combined_reload",
+      "name": "combined_reload_lost_rep",
+      "passed": false,
+      "detail": "val=0.166359 limit=0.093804 headroom=-77.35%"
+    },
+    {
+      "family": "combined_reload",
+      "name": "combined_reload_escape",
+      "passed": false,
+      "detail": "val=0.215146 limit=0.194836 headroom=-10.42%"
+    },
+    {
+      "family": "combined_pooled",
+      "name": "combined_pooled_spatial",
+      "passed": false,
+      "detail": "val=0.065048 limit=0.025273 headroom=-157.38%"
+    },
+    {
+      "family": "combined_pooled",
+      "name": "combined_pooled_family",
+      "passed": false,
+      "detail": "val=0.157128 limit=0.065064 headroom=-141.50%"
+    },
+    {
+      "family": "combined_pooled",
+      "name": "combined_pooled_phantom",
+      "passed": false,
+      "detail": "val=0.264635 limit=0.049892 headroom=-430.42%"
+    },
+    {
+      "family": "combined_pooled",
+      "name": "combined_pooled_lost_rep",
+      "passed": false,
+      "detail": "val=0.168051 limit=0.089308 headroom=-88.17%"
+    },
+    {
+      "family": "combined_pooled",
+      "name": "combined_pooled_escape",
+      "passed": false,
+      "detail": "val=0.233058 limit=0.190587 headroom=-22.28%"
+    },
+    {
+      "family": "causal_streaming_and_invariants",
+      "name": "additional_batches_valid",
+      "passed": true,
+      "detail": "All additional batches validated. Output SHA-256 b684873974881c10df94c6dbe96f8a97a5a917e26b4faafc7773aa40f91d9bee"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "readonly_workdir_clean_shutdown",
+      "passed": true,
+      "detail": "clean shutdown with zero files written to workdir"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "whole_suite_deadline",
+      "passed": true,
+      "detail": "elapsed=60.35s limit=580s"
+    }
+  ],
+  "metrics": {
+    "wash": {
+      "spatial": {
+        "value": 0.06474993515087517,
+        "limit": 0.041292,
+        "passed": false,
+        "headroom_pct": -56.81
+      },
+      "family": {
+        "value": 0.12273597114814545,
+        "limit": 0.050731,
+        "passed": false,
+        "headroom_pct": -141.93
+      },
+      "phantom": {
+        "value": 0.15187078575337137,
+        "limit": 0.15389,
+        "passed": true,
+        "headroom_pct": 1.31
+      },
+      "lost_rep": {
+        "value": 0.1077778487346714,
+        "limit": 0.111781,
+        "passed": true,
+        "headroom_pct": 3.58
+      },
+      "escape": {
+        "value": 0.20768332149620342,
+        "limit": 0.242333,
+        "passed": true,
+        "headroom_pct": 14.3
+      }
+    },
+    "burst": {
+      "spatial": {
+        "value": 0.06459789537898467,
+        "limit": 0.049437,
+        "passed": false,
+        "headroom_pct": -30.67
+      },
+      "family": {
+        "value": 0.18419810656726116,
+        "limit": 0.080865,
+        "passed": false,
+        "headroom_pct": -127.78
+      },
+      "phantom": {
+        "value": 0.3694434901538088,
+        "limit": 0.186274,
+        "passed": false,
+        "headroom_pct": -98.33
+      },
+      "lost_rep": {
+        "value": 0.17294885193195067,
+        "limit": 0.129025,
+        "passed": false,
+        "headroom_pct": -34.04
+      },
+      "escape": {
+        "value": 0.2452203393642062,
+        "limit": 0.270502,
+        "passed": true,
+        "headroom_pct": 9.35
+      }
+    },
+    "crowd": {
+      "spatial": {
+        "value": 0.08470259371196706,
+        "limit": 0.056416,
+        "passed": false,
+        "headroom_pct": -50.14
+      },
+      "family": {
+        "value": 0.20218725409327312,
+        "limit": 0.098453,
+        "passed": false,
+        "headroom_pct": -105.36
+      },
+      "phantom": {
+        "value": 0.2854534355573119,
+        "limit": 0.246057,
+        "passed": false,
+        "headroom_pct": -16.01
+      },
+      "lost_rep": {
+        "value": 0.23367125491386592,
+        "limit": 0.175956,
+        "passed": false,
+        "headroom_pct": -32.8
+      },
+      "escape": {
+        "value": 0.29617587131194545,
+        "limit": 0.364335,
+        "passed": true,
+        "headroom_pct": 18.71
+      }
+    },
+    "reload": {
+      "spatial": {
+        "value": 0.06318526829809797,
+        "limit": 0.054879,
+        "passed": false,
+        "headroom_pct": -15.14
+      },
+      "family": {
+        "value": 0.13739223738691253,
+        "limit": 0.071918,
+        "passed": false,
+        "headroom_pct": -91.04
+      },
+      "phantom": {
+        "value": 0.2570933012444993,
+        "limit": 0.197225,
+        "passed": false,
+        "headroom_pct": -30.36
+      },
+      "lost_rep": {
+        "value": 0.16591434838680447,
+        "limit": 0.137014,
+        "passed": false,
+        "headroom_pct": -21.09
+      },
+      "escape": {
+        "value": 0.22122563172053877,
+        "limit": 0.293798,
+        "passed": true,
+        "headroom_pct": 24.7
+      }
+    },
+    "pooled": {
+      "spatial": {
+        "value": 0.06930892313498122,
+        "limit": 0.049825,
+        "passed": false,
+        "headroom_pct": -39.1
+      },
+      "family": {
+        "value": 0.16162839229889805,
+        "limit": 0.074474,
+        "passed": false,
+        "headroom_pct": -117.03
+      },
+      "phantom": {
+        "value": 0.26596525317724784,
+        "limit": 0.193221,
+        "passed": false,
+        "headroom_pct": -37.65
+      },
+      "lost_rep": {
+        "value": 0.17007807599182312,
+        "limit": 0.136578,
+        "passed": false,
+        "headroom_pct": -24.53
+      },
+      "escape": {
+        "value": 0.24257629097322347,
+        "limit": 0.288795,
+        "passed": true,
+        "headroom_pct": 16.0
+      }
+    },
+    "wash_prep0": {
+      "spatial": {
+        "value": 0.04531918769308681,
+        "limit": 0.0355376,
+        "passed": false,
+        "headroom_pct": -27.52
+      },
+      "family": {
+        "value": 0.10511583417666916,
+        "limit": 0.0797808,
+        "passed": false,
+        "headroom_pct": -31.76
+      },
+      "phantom": {
+        "value": 0.15922011157689456,
+        "limit": 0.0488864,
+        "passed": false,
+        "headroom_pct": -225.69
+      },
+      "lost_rep": {
+        "value": 0.1089937776114814,
+        "limit": 0.11199680000000001,
+        "passed": true,
+        "headroom_pct": 2.68
+      },
+      "escape": {
+        "value": 0.16878298131915853,
+        "limit": 0.2472304,
+        "passed": true,
+        "headroom_pct": 31.73
+      }
+    },
+    "wash_prep1": {
+      "spatial": {
+        "value": 0.05195054405922131,
+        "limit": 0.0355376,
+        "passed": false,
+        "headroom_pct": -46.18
+      },
+      "family": {
+        "value": 0.10450110273871226,
+        "limit": 0.0797808,
+        "passed": false,
+        "headroom_pct": -30.99
+      },
+      "phantom": {
+        "value": 0.16498889982861176,
+        "limit": 0.0488864,
+        "passed": false,
+        "headroom_pct": -237.49
+      },
+      "lost_rep": {
+        "value": 0.11921157714221957,
+        "limit": 0.11199680000000001,
+        "passed": false,
+        "headroom_pct": -6.44
+      },
+      "escape": {
+        "value": 0.19876492412974747,
+        "limit": 0.2472304,
+        "passed": true,
+        "headroom_pct": 19.6
+      }
+    },
+    "wash_prep2": {
+      "spatial": {
+        "value": 0.0558410755892994,
+        "limit": 0.0355376,
+        "passed": false,
+        "headroom_pct": -57.13
+      },
+      "family": {
+        "value": 0.11108495743685996,
+        "limit": 0.0797808,
+        "passed": false,
+        "headroom_pct": -39.24
+      },
+      "phantom": {
+        "value": 0.1492332936403695,
+        "limit": 0.0488864,
+        "passed": false,
+        "headroom_pct": -205.27
+      },
+      "lost_rep": {
+        "value": 0.1288122229971019,
+        "limit": 0.11199680000000001,
+        "passed": false,
+        "headroom_pct": -15.01
+      },
+      "escape": {
+        "value": 0.16342287228801045,
+        "limit": 0.2472304,
+        "passed": true,
+        "headroom_pct": 33.9
+      }
+    },
+    "combined_wash": {
+      "spatial": {
+        "value": 0.05774296841077263,
+        "limit": 0.022211,
+        "passed": false,
+        "headroom_pct": -159.97
+      },
+      "family": {
+        "value": 0.11477133295012845,
+        "limit": 0.049863,
+        "passed": false,
+        "headroom_pct": -130.17
+      },
+      "phantom": {
+        "value": 0.15487944397805803,
+        "limit": 0.030554,
+        "passed": false,
+        "headroom_pct": -406.9
+      },
+      "lost_rep": {
+        "value": 0.11312837815986987,
+        "limit": 0.069998,
+        "passed": false,
+        "headroom_pct": -61.62
+      },
+      "escape": {
+        "value": 0.19212080937285586,
+        "limit": 0.154519,
+        "passed": false,
+        "headroom_pct": -24.33
+      }
+    },
+    "burst_prep0": {
+      "spatial": {
+        "value": 0.04716813550617706,
+        "limit": 0.0400816,
+        "passed": false,
+        "headroom_pct": -17.68
+      },
+      "family": {
+        "value": 0.16500569842987295,
+        "limit": 0.10257920000000001,
+        "passed": false,
+        "headroom_pct": -60.86
+      },
+      "phantom": {
+        "value": 0.35604175009548744,
+        "limit": 0.08556960000000001,
+        "passed": false,
+        "headroom_pct": -316.08
+      },
+      "lost_rep": {
+        "value": 0.14338473489134482,
+        "limit": 0.137456,
+        "passed": false,
+        "headroom_pct": -4.31
+      },
+      "escape": {
+        "value": 0.2531474149002256,
+        "limit": 0.29211040000000005,
+        "passed": true,
+        "headroom_pct": 13.34
+      }
+    },
+    "burst_prep1": {
+      "spatial": {
+        "value": 0.06549550303308678,
+        "limit": 0.0400816,
+        "passed": false,
+        "headroom_pct": -63.41
+      },
+      "family": {
+        "value": 0.1883843714958722,
+        "limit": 0.10257920000000001,
+        "passed": false,
+        "headroom_pct": -83.65
+      },
+      "phantom": {
+        "value": 0.3694244410085416,
+        "limit": 0.08556960000000001,
+        "passed": false,
+        "headroom_pct": -331.72
+      },
+      "lost_rep": {
+        "value": 0.16269024578378752,
+        "limit": 0.137456,
+        "passed": false,
+        "headroom_pct": -18.36
+      },
+      "escape": {
+        "value": 0.24193928385197827,
+        "limit": 0.29211040000000005,
+        "passed": true,
+        "headroom_pct": 17.18
+      }
+    },
+    "burst_prep2": {
+      "spatial": {
+        "value": 0.0665536411920621,
+        "limit": 0.0400816,
+        "passed": false,
+        "headroom_pct": -66.05
+      },
+      "family": {
+        "value": 0.1894655839117337,
+        "limit": 0.10257920000000001,
+        "passed": false,
+        "headroom_pct": -84.7
+      },
+      "phantom": {
+        "value": 0.3734996731095099,
+        "limit": 0.08556960000000001,
+        "passed": false,
+        "headroom_pct": -336.49
+      },
+      "lost_rep": {
+        "value": 0.166282237007613,
+        "limit": 0.137456,
+        "passed": false,
+        "headroom_pct": -20.97
+      },
+      "escape": {
+        "value": 0.2639262414219596,
+        "limit": 0.29211040000000005,
+        "passed": true,
+        "headroom_pct": 9.65
+      }
+    },
+    "combined_burst": {
+      "spatial": {
+        "value": 0.06183767963407477,
+        "limit": 0.025051,
+        "passed": false,
+        "headroom_pct": -146.85
+      },
+      "family": {
+        "value": 0.18215535911138706,
+        "limit": 0.064112,
+        "passed": false,
+        "headroom_pct": -184.12
+      },
+      "phantom": {
+        "value": 0.36761219074471285,
+        "limit": 0.053481,
+        "passed": false,
+        "headroom_pct": -587.37
+      },
+      "lost_rep": {
+        "value": 0.1648304270446021,
+        "limit": 0.08591,
+        "passed": false,
+        "headroom_pct": -91.86
+      },
+      "escape": {
+        "value": 0.24911609220697695,
+        "limit": 0.182569,
+        "passed": false,
+        "headroom_pct": -36.45
+      }
+    },
+    "crowd_prep0": {
+      "spatial": {
+        "value": 0.06625603479954835,
+        "limit": 0.0484944,
+        "passed": false,
+        "headroom_pct": -36.63
+      },
+      "family": {
+        "value": 0.1747844209706988,
+        "limit": 0.1574992,
+        "passed": false,
+        "headroom_pct": -10.97
+      },
+      "phantom": {
+        "value": 0.28082129364789304,
+        "limit": 0.1082816,
+        "passed": false,
+        "headroom_pct": -159.34
+      },
+      "lost_rep": {
+        "value": 0.1992464766695025,
+        "limit": 0.2099888,
+        "passed": true,
+        "headroom_pct": 5.12
+      },
+      "escape": {
+        "value": 0.2638421748391055,
+        "limit": 0.461496,
+        "passed": true,
+        "headroom_pct": 42.83
+      }
+    },
+    "crowd_prep1": {
+      "spatial": {
+        "value": 0.07737421813455223,
+        "limit": 0.0484944,
+        "passed": false,
+        "headroom_pct": -59.55
+      },
+      "family": {
+        "value": 0.1979417459290623,
+        "limit": 0.1574992,
+        "passed": false,
+        "headroom_pct": -25.68
+      },
+      "phantom": {
+        "value": 0.3403979704995302,
+        "limit": 0.1082816,
+        "passed": false,
+        "headroom_pct": -214.36
+      },
+      "lost_rep": {
+        "value": 0.23720524412957364,
+        "limit": 0.2099888,
+        "passed": false,
+        "headroom_pct": -12.96
+      },
+      "escape": {
+        "value": 0.2807436458863876,
+        "limit": 0.461496,
+        "passed": true,
+        "headroom_pct": 39.17
+      }
+    },
+    "crowd_prep2": {
+      "spatial": {
+        "value": 0.07822163149338492,
+        "limit": 0.0484944,
+        "passed": false,
+        "headroom_pct": -61.3
+      },
+      "family": {
+        "value": 0.19688226876596523,
+        "limit": 0.1574992,
+        "passed": false,
+        "headroom_pct": -25.01
+      },
+      "phantom": {
+        "value": 0.2371854565710498,
+        "limit": 0.1082816,
+        "passed": false,
+        "headroom_pct": -119.05
+      },
+      "lost_rep": {
+        "value": 0.23366819934616545,
+        "limit": 0.2099888,
+        "passed": false,
+        "headroom_pct": -11.28
+      },
+      "escape": {
+        "value": 0.22059423803585745,
+        "limit": 0.461496,
+        "passed": true,
+        "headroom_pct": 52.2
+      }
+    },
+    "combined_crowd": {
+      "spatial": {
+        "value": 0.07912412162873252,
+        "limit": 0.030309,
+        "passed": false,
+        "headroom_pct": -161.06
+      },
+      "family": {
+        "value": 0.19563139112466438,
+        "limit": 0.098437,
+        "passed": false,
+        "headroom_pct": -98.74
+      },
+      "phantom": {
+        "value": 0.28565433930388573,
+        "limit": 0.067676,
+        "passed": false,
+        "headroom_pct": -322.09
+      },
+      "lost_rep": {
+        "value": 0.22788736423432643,
+        "limit": 0.131243,
+        "passed": false,
+        "headroom_pct": -73.64
+      },
+      "escape": {
+        "value": 0.2758490547982677,
+        "limit": 0.288435,
+        "passed": true,
+        "headroom_pct": 4.36
+      }
+    },
+    "reload_prep0": {
+      "spatial": {
+        "value": 0.04490275499059251,
+        "limit": 0.0441712,
+        "passed": false,
+        "headroom_pct": -1.66
+      },
+      "family": {
+        "value": 0.11738442362260784,
+        "limit": 0.10590880000000001,
+        "passed": false,
+        "headroom_pct": -10.84
+      },
+      "phantom": {
+        "value": 0.23987254170401023,
+        "limit": 0.1009584,
+        "passed": false,
+        "headroom_pct": -137.6
+      },
+      "lost_rep": {
+        "value": 0.14782542878713936,
+        "limit": 0.1500864,
+        "passed": true,
+        "headroom_pct": 1.51
+      },
+      "escape": {
+        "value": 0.20714253615163628,
+        "limit": 0.31173760000000006,
+        "passed": true,
+        "headroom_pct": 33.55
+      }
+    },
+    "reload_prep1": {
+      "spatial": {
+        "value": 0.07306945303305006,
+        "limit": 0.0441712,
+        "passed": false,
+        "headroom_pct": -65.42
+      },
+      "family": {
+        "value": 0.14010340862875528,
+        "limit": 0.10590880000000001,
+        "passed": false,
+        "headroom_pct": -32.29
+      },
+      "phantom": {
+        "value": 0.2390636100354142,
+        "limit": 0.1009584,
+        "passed": false,
+        "headroom_pct": -136.79
+      },
+      "lost_rep": {
+        "value": 0.17173656992998343,
+        "limit": 0.1500864,
+        "passed": false,
+        "headroom_pct": -14.43
+      },
+      "escape": {
+        "value": 0.215699159187237,
+        "limit": 0.31173760000000006,
+        "passed": true,
+        "headroom_pct": 30.81
+      }
+    },
+    "reload_prep2": {
+      "spatial": {
+        "value": 0.06388741650924414,
+        "limit": 0.0441712,
+        "passed": false,
+        "headroom_pct": -44.64
+      },
+      "family": {
+        "value": 0.1489095274161894,
+        "limit": 0.10590880000000001,
+        "passed": false,
+        "headroom_pct": -40.6
+      },
+      "phantom": {
+        "value": 0.2527772181834885,
+        "limit": 0.1009584,
+        "passed": false,
+        "headroom_pct": -150.38
+      },
+      "lost_rep": {
+        "value": 0.18401318828131227,
+        "limit": 0.1500864,
+        "passed": false,
+        "headroom_pct": -22.6
+      },
+      "escape": {
+        "value": 0.20467517447663885,
+        "limit": 0.31173760000000006,
+        "passed": true,
+        "headroom_pct": 34.34
+      }
+    },
+    "combined_reload": {
+      "spatial": {
+        "value": 0.061488963153994054,
+        "limit": 0.027607,
+        "passed": false,
+        "headroom_pct": -122.73
+      },
+      "family": {
+        "value": 0.13595318663103317,
+        "limit": 0.066193,
+        "passed": false,
+        "headroom_pct": -105.39
+      },
+      "phantom": {
+        "value": 0.2503927759180783,
+        "limit": 0.063099,
+        "passed": false,
+        "headroom_pct": -296.83
+      },
+      "lost_rep": {
+        "value": 0.16635918868755353,
+        "limit": 0.093804,
+        "passed": false,
+        "headroom_pct": -77.35
+      },
+      "escape": {
+        "value": 0.21514554625618276,
+        "limit": 0.194836,
+        "passed": false,
+        "headroom_pct": -10.42
+      }
+    },
+    "combined_pooled": {
+      "spatial": {
+        "value": 0.06504843320689349,
+        "limit": 0.025273,
+        "passed": false,
+        "headroom_pct": -157.38
+      },
+      "family": {
+        "value": 0.15712781745430326,
+        "limit": 0.065064,
+        "passed": false,
+        "headroom_pct": -141.5
+      },
+      "phantom": {
+        "value": 0.26463468748618374,
+        "limit": 0.049892,
+        "passed": false,
+        "headroom_pct": -430.42
+      },
+      "lost_rep": {
+        "value": 0.168051339531588,
+        "limit": 0.089308,
+        "passed": false,
+        "headroom_pct": -88.17
+      },
+      "escape": {
+        "value": 0.23305787565857083,
+        "limit": 0.190587,
+        "passed": false,
+        "headroom_pct": -22.28
+      }
+    }
+  },
+  "elapsed_sec": 60.35
+}

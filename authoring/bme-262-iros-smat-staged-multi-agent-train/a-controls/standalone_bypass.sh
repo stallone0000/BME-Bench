@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
-cp /controls/strong_competent_baseline.py /workspace/controller.py
-sed -i '1i from exo_policy import *' /workspace/controller.py
+sed -i '/^# Compensation extension$/q' /workspace/exo_policy.py
+cat /controls/standalone_bypass.py >> /workspace/exo_policy.py

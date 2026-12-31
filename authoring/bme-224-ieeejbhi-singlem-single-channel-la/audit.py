@@ -7,7 +7,7 @@ import ast
 
 here = Path(__file__).resolve().parent
 task = here.parents[1]/'tasks'/here.name
-deny = re.compile(rb'singlem|single.channel large EEG|Sukhbaatar|Imamura|Inoue|Murakami|Hassan|Seungwoo|Chanpornpakdi|Tanaka|IEEE|jbhi|10\.1109|arxiv|biorxiv|2509\.17920|github|gitlab|zhousongtang|shiqilong|hongyisen|stallone|spark-7873|labdata|/data/shared|pypi\.tuna|mirrors\.tuna|tsinghua\.edu|hf-mirror|aliyun|https?://', re.I)
+deny = re.compile(rb'singlem|single.channel large EEG|Jamiyan|Sukhbaatar|Satoshi|Imamura|Ibuki|Inoue|Shoya|Murakami|Kazi|Mahmudul|Hassan|Seungwoo|Seungwoo\s+Han|Ingon|Toshihisa|Chanpornpakdi|Tanaka|IEEE|jbhi|10\.1109|arxiv|biorxiv|2509\.17920|github|gitlab|zhousongtang|shiqilong|hongyisen|stallone|spark-7873|labdata|/data/shared|pypi\.tuna|mirrors\.tuna|tsinghua\.edu|hf-mirror|aliyun|https?://', re.I)
 manifest=[]
 for p in sorted(task.rglob('*')):
     assert not p.is_symlink()
@@ -15,6 +15,13 @@ for p in sorted(task.rglob('*')):
         continue
     blob = p.read_bytes()
     assert not deny.search(blob),p
+    # A three-letter surname can occur inside one of the 3.27 million floats.
+    # Check it in text and verify every binary byte against the release export.
+    if p.name == 'weights.bin':
+        assert hashlib.sha256(blob).hexdigest() == (here/'results/repair/export.log').read_text().split()[-1]
+    else:
+        assert not re.search(rb'\bHan\b',blob,re.I),p
+    assert not deny.search(str(p.relative_to(task)).encode()),p
     assert p.suffix not in ['.pyc','.zip','.gz','.pt']
     if p.suffix=='.py':
         ast.parse(blob)

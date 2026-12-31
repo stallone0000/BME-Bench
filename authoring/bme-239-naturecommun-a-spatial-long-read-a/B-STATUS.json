@@ -1,10 +1,14 @@
 {
-  "status": "ready_for_c",
+  "status": "needs_a_repair",
   "task_id": "bme-239-naturecommun-a-spatial-long-read-a",
-  "harbor_oracle_reward": 1.0,
+  "harbor_oracle_reward": 0.0,
   "harbor_nop_reward": 0.0,
-  "oracle_verify_sec": 44.67,
-  "total_hidden_cases": 79,
+  "oracle_verify_sec": 26.774,
+  "total_hidden_cases": 36,
   "wrong_controls_failed": 6,
-  "independent_oracle_verified": true
+  "independent_oracle_verified": false,
+  "defects": [
+    "SOLUTION_OVERFIT_UMI_OVERMERGE: tasks/bme-239-naturecommun-a-spatial-long-read-a/solution/umi_filtering.py affinity() + single-linkage cache[bucket] clustering merges distinct authentic molecules sharing a discrete isoform at UMI edit distances <= 4 (and chains up to Hamming distance 9) before consulting short_reads. On the blind CONTRACT.md-compliant 76-panel suite, oracle fails 14/25 limits across all 4 regimes (pooled_family=0.130695 vs 0.074474, pooled_lost_rep=0.192631 vs 0.136578; counterexample crowd seed=730300 merges 25/151 families with merged Hamming distances {1:11, 2:1, 4:4, 5:10, 6:5, 7:4, 8:3, 9:1}), whereas archived r1_winner achieves pooled_family=0.0449 (+39.7%) and independent Role B calib_bayes achieves pooled_family=0.0705 (+5.3%) and pooled_lost_rep=0.0940 (+31.2%).",
+    "SOLUTION_HARDCODED_FRAGMENT_SIGMA: solution/umi_filtering.py fit_offset() hardcodes sigma=8.3+10/sqrt(n) instead of estimating empirical within-gene fragment-distance dispersion (MAD/IQR) from observed (3'_end - fragment_start) samples, contributing to 4/5 Escape failures (wash=0.2534, crowd=0.4238, reload=0.3016, pooled=0.3110) and unnecessary singleton rejection. A 10-line counterfactual fix capping UMI clustering distance, guarding SR-supported 1-base neighbors, and estimating MAD sigma immediately raises solution/ from 22/36 to 35/36 in 23.0s."
+  ]
 }

@@ -1,0 +1,49 @@
+class Stream:
+    def __init__(self):
+        self.sock, peer = socket.socketpair()
+        self.reader = self.sock.makefile("rb")
+        with peer:
+            self.proc = subprocess.Popen(
+                [sys.executable, "-I", "-B", "/tests/worker.py", str(peer.fileno())],
+                pass_fds=(peer.fileno(),),cwd=WORKSPACE)
+        atexit.register(self.close)
+
+    def close(self):
+        self.reader.close()
+        self.sock.close()
+        if self.proc.poll() is None:
+            self.proc.terminate()
+            self.proc.wait()
+
+    def rpc(self, op, data=None):
+        msg = json.dumps([op,data],default=np.ndarray.tolist)
+        self.sock.sendall(msg.encode()+b"\n")
+        ok,result = json.loads(self.reader.readline(8192))
+        if ok is not True:
+            raise ValueError(result)
+        return result
+
+    def reset(self):
+        self.rpc("reset")
+        return self
+
+    def estimate(self, frame):
+        return self.rpc("estimate", [frame,[]])
+
+    def drive(self, frame, *args):
+        return self.rpc("drive", [frame,args])
+
+
+def check_class_and_unpatched(stream, weights_path):
+    pol_ref = RefExoPolicy(weights_path)
+    rng = np.random.default_rng(12345)
+    states = rng.uniform(-.4,.4,(12,4))
+    states[:,2:] *= 6
+    actual = np.array(stream.rpc("load", states))
+    expected = np.array([pol_ref.step(*x) for x in states])
+    stream.reset()
+    if actual.shape != expected.shape or not np.allclose(actual, expected, rtol=0, atol=1e-7):
+        return False, "Fixed policy changed"
+    return True, "Controller subclass hierarchy and unmodified ExoPolicy verified"
+
+

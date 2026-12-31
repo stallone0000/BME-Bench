@@ -624,13 +624,13 @@ def generate_drifted_case(rng, regime_name):
         n_mult = 0.80
     elif regime_name == "Late":
         dwell = rng.dirichlet([0.4, 0.7, 2.0, 24.0])
-        n_seg = int(rng.choice([1, 2, 3], p=[0.54, 0.41, 0.05])) if N >= 9 else int(rng.choice([1, 2], p=[0.58, 0.42]))
+        n_seg = 1 if rng.random() < 0.80 else 2
         sd_trd = float(rng.uniform(0.12, 0.14))
         sd_sns = float(rng.uniform(0.60, 0.65))
         p_miss = float(rng.uniform(0.095, 0.125))
         p_ind = float(rng.uniform(0.042, 0.056))
         p_whl = float(rng.uniform(0.034, 0.043))
-        n_mult = 0.72
+        n_mult = 0.60
     else:  # Split
         dwell = rng.dirichlet([10.0, 0.8, 0.8, 10.0])
         n_seg = int(rng.choice([1, 2, 3], p=[0.04, 0.56, 0.40])) if N >= 9 else int(rng.choice([1, 2], p=[0.08, 0.92]))

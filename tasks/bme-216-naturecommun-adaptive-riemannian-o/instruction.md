@@ -1,7 +1,7 @@
-# Recover the geometry of a swollen microscopy block
+# Transfer landmarks through a swollen microscopy block
 
-A two-channel microscope has imaged the same gel-mounted tissue twice. Global magnification and pose have already been removed. Local swelling, uneven staining and axial sampling still distort measurements. A downstream analysis must transfer locations in both directions and estimate local strain without reversing tissue orientation.
+Two fluorescence stacks show the same gel-mounted tissue before and after swelling. Global pose and magnification have been removed. The second scan still contains stage drift and color-dependent offsets that vary with depth. Sparse bead links mix these effects with tissue motion and sometimes link the wrong beads.
 
-Complete the registration engine in `/workspace/registration.py`. The imaging service holds the paired volumes on the GPU and supplies a dense image-matching differential at each acquisition scale. Your code controls the deformation throughout the run and supplies the reverse map. The service does not expose reference correspondences.
+Complete the GPU registration engine in `/workspace/registration.py`. At each resolution the service uses your scanner correction to acquire image-matching differentials. Your maps must support tissue strain analysis, localization in raw detector coordinates and transfer back to the first scan. The service keeps the images and reference geometry private.
 
-Read `/workspace/CONTRACT.md` for the call sequence, coordinate conventions, physical checks, error measures and acceptance limits. Implement both extension methods in the installed module. You may add local helper files. A separate executable will not be called. Run `python3 smoke.py` from `/workspace` for a small interface check. It says nothing about registration accuracy. Work offline and keep the computation deterministic.
+Read `/workspace/CONTRACT.md` for the interface and acceptance criteria. Work offline, preserve the fixed code, and use local helpers as needed. Only the installed engine is called. Run `python3 smoke.py` in `/workspace` for a small interface check. It does not measure registration accuracy.

@@ -1,4 +1,4 @@
-"""Two-stage optical registration followed by electrical fitting on the calibrated surface."""
+"""Robust recursive registration of a moving pair of electrical leads."""
 import numpy as np
 from numba import njit
 
@@ -95,11 +95,26 @@ def orient(bank,y,valid,ids,x):
 
 
 @njit
-def fit(bank,y,valid,ids,prior,h,first,missing,age,switched,effort):
+def shapes(v):
+    left = np.tanh((v-91.)/5.)
+    right = np.tanh((v-128.)/8.)
+    flat = .25*(1+left)*(1-right)
+    rate = .25*((1-left*left)*(1-right)/5.-(1+left)*(1-right*right)/8.)
+    tail = np.exp(-.5*((v-146.)/14.)**2)
+    return flat,rate,tail,-tail*(v-146.)/196.
+
+
+@njit
+def pulse(v,offset):
+    value = np.exp(-.005*(v-offset)**2)
+    return value,-.01*(v-offset)*value
+
+
+@njit
+def fit(bank,y,valid,ids,prior,h,first,missing,age,switched,axes,scale):
     # Delay, effort, dilation, QT, pulse lag, angle, common and differential gain,
     # followed by per-channel baseline coefficients.
     x = prior.copy()
-    x[1] = effort
     if not missing:
         orient(bank,y,valid,ids,x)
     center = prior.copy()
@@ -112,14 +127,19 @@ def fit(bank,y,valid,ids,prior,h,first,missing,age,switched,effort):
         if abs(x[5]-prior[5])>.24 or abs(x[6]-prior[6])>.18:
             sd[5],sd[6] = .67,.20
             center[5],center[6] = 0.,1.
-    center[1] = effort
-    precision = np.empty(20)
+    precision = np.empty(25)
     precision[:8] = (.047/sd)**2
     for k in range(8,20):
         precision[k] = (.047/((.10 if k<16 else .04)*(1. if k%4<2 else .75)))**2
+    # Last parameter describes optical mismatch relative to the observed ECG gain.
+    precision[20] = (.047/.032)**2
+    # Two possible ventricular fields, background and vascular drift.
+    precision[21:] = (.047/scale)**2
+    if missing:
+        precision[6] = (.047/.036)**2
     cap = np.array([2.6,.46,.115,4.,3.5,.35,.22,.06])
     bound = np.array([10.,1.,.22,11.,5.,.87,.36,.065])
-    design = np.zeros((20,600))
+    design = np.zeros((25,600))
     residual = np.empty(600)
     loops = 6 if missing else 9
     for it in range(loops):
@@ -134,23 +154,47 @@ def fit(bank,y,valid,ids,prior,h,first,missing,age,switched,effort):
                 local,ed,ev = recovery(v,x[1],h,first)
                 a,at,ae = point(bank,ids[0],v,local)
                 b,bt,be = point(bank,ids[1],v,local)
+                flat,df,tail,dt = shapes(v)
+                basis = (flat-.75*tail,flat+.75*tail,flat+.4*tail)
+                deriv = (df-.75*dt,df+.75*dt,df+.4*dt)
+                for k in range(3):
+                    a += axes[0,k]*x[21+k]*basis[k]
+                    b += axes[1,k]*x[21+k]*basis[k]
+                    at += axes[0,k]*x[21+k]*deriv[k]
+                    bt += axes[1,k]*x[21+k]*deriv[k]
                 at += ae*ev
                 bt += be*ev
-            for c in range(2):
+            for c in range(2 if missing else 0,3):
                 if not valid[c,j]:
                     continue
                 for k in range(8):
                     design[k,m] = 0.
-                ca,cb = (ct,-st) if c==0 else (st,ct)
-                g = x[6]+(1-2*c)*x[7]
-                base = ca*a+cb*b
-                pred = g*base
-                slope = g*(ca*at+cb*bt)
-                design[0,m] = slope*vd
-                # Effort has already been estimated from the optical pulse.
-                design[2,m],design[3,m] = slope*vs,slope*vq
-                design[5,m] = g*(cb*a-ca*b)
-                design[6,m],design[7,m] = base,(1-2*c)*base
+                for k in range(20,25):
+                    design[k,m] = 0.
+                if c==2:
+                    pred,slope,de = point(bank,12,u-x[4],x[1])
+                    gain = x[6]+x[20]
+                    for k in (21,22,24):
+                        value,rate = pulse(u-x[4],137. if k==21 else (155. if k==22 else 146.))
+                        pred += x[k]*value
+                        slope += x[k]*rate
+                        design[k,m] = gain*value
+                    design[0,m],design[1,m],design[4,m] = -gain*slope,gain*de,-gain*slope
+                    design[6,m] = design[20,m] = pred
+                    pred *= gain
+                else:
+                    ca,cb = (ct,-st) if c==0 else (st,ct)
+                    g = x[6]+(1-2*c)*x[7]
+                    for k in range(3):
+                        design[21+k,m] = g*(ca*axes[0,k]+cb*axes[1,k])*basis[k]
+                    base = ca*a+cb*b
+                    pred = g*base
+                    slope = g*(ca*at+cb*bt)
+                    design[0,m] = slope*vd
+                    design[1,m] = g*(ca*ae+cb*be)*ed
+                    design[2,m],design[3,m] = slope*vs,slope*vq
+                    design[5,m] = g*(cb*a-ca*b)
+                    design[6,m],design[7,m] = base,(1-2*c)*base
                 t = (j-99.5)*.01
                 off = 8+c*4
                 for k in range(8,20):
@@ -164,14 +208,14 @@ def fit(bank,y,valid,ids,prior,h,first,missing,age,switched,effort):
                 wt = 1./np.sqrt(1+(err/influence)**2)
                 loss += influence**2*np.log1p((err/influence)**2)
                 residual[m] = err*wt
-                for k in range(20):
+                for k in range(25):
                     design[k,m] *= wt
                 m += 1
         # The packet mask is constant within a fit, so zero padding stays zero.
         residual[m:] = 0.
         normal = design@design.T
         rhs = design@residual
-        for k in range(20):
+        for k in range(25):
             normal[k,k] += precision[k]
             rhs[k] -= (x[k]-center[k])*precision[k]
             loss += (x[k]-center[k])**2*precision[k]
@@ -180,71 +224,28 @@ def fit(bank,y,valid,ids,prior,h,first,missing,age,switched,effort):
             base = 1. if k==6 else 0.
             x[k] = base+min(bound[k],max(-bound[k],x[k]-base+max(-cap[k],min(cap[k],delta[k]))))
         x[8:] += delta[8:]
+        for k in range(21,25):
+            x[k] = min(.22,max(-.22,x[k]))
+        x[20] = max(-.11,min(.11,x[20]))
     return loss+(.018 if switched else 0.),x
 
 
 @njit
-def synth(bank,x,h,first,amp):
+def synth(bank,x,h,first,amp,axes):
     out = np.empty((1,12,200))
     for j in range(200):
         v = phase(j-x[0],x[2],x[3])[0]
         e = recovery(v,x[1],h,first)[0]
+        flat,_,tail,_ = shapes(v)
         for k in range(12):
-            out[0,k,j] = amp*point(bank,k,v,e)[0]
+            out[0,k,j] = (amp*point(bank,k,v,e)[0]
+                + axes[k,0]*x[21]*(flat-.75*tail)
+                + axes[k,1]*x[22]*(flat+.75*tail)
+                + axes[k,2]*x[23]*(flat+.4*tail))
     return out
 
 
-@njit
-def optical(bank,y,valid,seed,first):
-    # Locate pulse delay by masked correlation at reference effort.
-    loss = 1.e20
-    lag = 0.
-    for off in range(-15,16):
-        d = s = n = 0.
-        for j in range(50,185):
-            if valid[j]:
-                r = y[j]-bank[4,12,j-off]
-                s += r*r
-                d += r
-                n += 1
-        cost = s-d*d/max(1.,n)
-        if cost<loss:
-            loss,lag = cost,float(off)
-    par = np.zeros(6)
-    center = np.zeros(6)
-    par[0] = lag
-    center[0] = seed[0]+seed[4]
-    par[1] = center[1] = seed[1]
-    std = np.array([8. if first else 2.8,.75 if first else .38,.04,.04,.032,.025])
-    ridge = (.045/std)**2
-    mat = np.zeros((200,6))
-    error = np.zeros(200)
-    for it in range(8):
-        scale = .16 if it<2 else .062
-        cost = 0.
-        for j in range(200):
-            if not valid[j]:
-                continue
-            a,b,c = point(bank,12,j-par[0],par[1])
-            u = .01*(j-99.5)
-            mat[j,0],mat[j,1] = -b,c
-            mat[j,2],mat[j,3] = 1.,u
-            mat[j,4],mat[j,5] = 1.5*u*u-.5,(2.5*u*u-1.5)*u
-            for k in range(2,6):
-                a += par[k]*mat[j,k]
-            r = (y[j]-a)
-            w = 1./np.sqrt(1+(r/scale)**2)
-            mat[j] *= w
-            error[j] = r*w
-            cost += scale**2*np.log1p((r/scale)**2)
-        step = np.linalg.solve(mat.T@mat+np.diag(ridge),mat.T@error-ridge*(par-center))
-        par += step
-        par[0] = min(15.,max(-15.,par[0]))
-        par[1] = min(1.,max(-1.,par[1]))
-    return cost+np.sum(ridge*(par-center)**2),par[0],par[1]
-
-
-def decode(head,y,ids,lost,ref):
+def decode(head, y, ids, lost, ref):
     if not ref.any():
         return np.zeros((1,12,200))
     order = ids.argsort()
@@ -253,42 +254,53 @@ def decode(head,y,ids,lost,ref):
     y = y[0,order].astype(float)
     missing = not valid[:2].any()
     first = not hasattr(head,'last')
-    seed = np.zeros(20)
-    seed[6] = 1.
+    prior = np.zeros(25)
+    prior[6] = 1.
     mode,h,age = -1,0.,0
     if not first:
         mode,h,age,prev = head.last
-        seed[:7] = prev[:7]
-        seed[[0,2,3,4]] *= .95
+        prior[:7] = prev[:7]
+        prior[[0,2,3,4]] *= .95
+    if first:
+        axes = ref[0,4,:12][:,[70,144,76]].copy()
+        head.axes = axes/np.sqrt(np.mean(axes**2,axis=0))
+    axes = head.axes[ids[:2]]
+    scale = np.array([.098,.098,.035,.073])
+    if not first:
+        prior[23:] = .82*prev[23:]
+        scale[2:] = .025,.057
+    if not first:
+        prior[21:23] = .88*prev[21:23]
+        scale[:2] = .075 if not missing else .045
+    trials = [mode] if missing and mode>=0 else [0,1]
     choices = []
-    for p in ([mode] if missing else [0,1]):
-        # Infer common reference voltage from initial paired ECG registration.
-        gain = seed[6]
-        if not missing:
-            _,init = fit(ref[p],y,valid,ids,seed,h,first,False,age,
-                         mode>=0 and p!=mode,seed[1])
-            change = first or abs(seed[5]-init[5])>.19 or abs(seed[6]-init[6])>.13
-            gain = init[6] if change else .60*gain+.40*init[6]
-        pulse,lag,e = optical(ref[p],y[2]/gain,valid[2],seed,first)
-        if missing:
-            x = seed.copy()
-            x[1] = e
-            x[0] = np.clip(seed[0]+.28*(lag-seed[0]-seed[4]),-10,10)
-            score = 0.
-        else:
-            score,x = fit(ref[p],y,valid,ids,seed,h,first,missing,age,
-                          mode>=0 and p!=mode,e)
-            # One alternating update with the continuous optical effort estimate.
-            gain = x[6] if change else .60*seed[6]+.40*x[6]
-            pulse,lag,e = optical(ref[p],y[2]/gain,valid[2],seed,first)
-            score,x = fit(ref[p],y,valid,ids,seed,h,first,False,age,
-                          mode>=0 and p!=mode,e)
-        x[4] = np.clip(lag-x[0],-5,5)
-        choices.append((score+pulse,p,x))
+    for p in trials:
+        score,x = fit(ref[p],y,valid,ids,prior,h,first,missing,age,
+                      mode>=0 and p!=mode,axes,scale)
+        choices.append((score,p,x))
     _,p,x = min(choices,key=lambda item:item[0])
+    # A run usually persists. Compare onset evidence with a continuation
+    # and suppress leakage of residual wander into the other field.
+    strength = abs(x[21:23])
+    k = 21 + int(np.argmax(strength + .28*abs(prior[21:23])))
+    prevload = prior[k]
+    gate = .043 if abs(prevload)>.055 else .068
+    if missing:
+        gate = .052 if abs(prevload)>.055 else .073
+    if abs(x[k]) < gate:
+        x[21:23] = 0.
+    else:
+        x[43-k] = 0.
+        if x[k]*prevload>0 and abs(prevload)>.055:
+            x[k] = .60*x[k] + .40*prevload/.88
+        x[k] = np.sign(x[k])*(.82*abs(x[k])+.18*.13)
     amp = 1.
-    if not missing and not first and abs(x[5]-seed[5])<.19 and abs(x[6]-seed[6])<.13:
-        amp += .32*(x[6]-seed[6])
-        x[6] = .6*seed[6]+.4*x[6]
+    if missing:
+        x[6] = prior[6]
+    else:
+        amp -= .45*x[20]
+    if not first and not missing and abs(x[5]-prior[5])<.15 and abs(x[6]-prior[6])<.11:
+        amp += .17*(x[6]-prior[6])
+        x[6] = .68*prior[6]+.32*x[6]
     head.last = p,x[1] if first else .8*h+.2*x[1],age+1 if missing else 0,x
-    return synth(ref[p],x,h,first,amp)
+    return synth(ref[p],x,h,first,amp,head.axes)

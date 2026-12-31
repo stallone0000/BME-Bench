@@ -1,13 +1,4 @@
-"""Independent adversarial hidden verifier for sparse rotational DSA 4DGS.
-
-Strictly enforces CONTRACT.md:
-- Integrity, anti-bypass, protected module checks, and reference API fidelity
-- Protocol checks: blank smoke probe, zero stdout, input immutability,
-  determinism / zero cross-study leak, peak memory <= 3 GiB, runtime <= 600s
-- 12 independent adversarial clinical/physical regimes x 10 studies = 120 studies
-- Exact CONTRACT.md 6-metric regime limits (including F < 18 vs F >= 18) and
-  pooled limits across all 12 regimes.
-"""
+"""Offline reconstruction verification with independent clean rerendering."""
 import argparse
 import ctypes
 import hashlib
@@ -33,34 +24,16 @@ from phantom_gen import (
 )
 
 
-POOLED_LIMITS = {
-    "view_err": 0.041,
-    "thin_err": 0.098,
-    "diff_err": 0.17,
-    "width_err": 0.0375,
-    "shift_err": 0.0605,
-    "spurious_err": 0.00457,
-}
+POOLED_LIMITS = {'view_err': 0.0541, 'thin_err': 0.155, 'diff_err': 0.255, 'width_err': 0.0381, 'shift_err': 0.0715, 'quiet_err': 0.0091}
 
-REGIME_LIMITS_GE18 = {
-    "view_err": 0.052,
-    "thin_err": 0.1215,
-    "diff_err": 0.217,
-    "width_err": 0.04745,
-    "shift_err": 0.077,
-    "spurious_err": 0.00604,
-}
-
-REGIME_LIMITS_LT18 = {
-    "view_err": 0.052,
-    "thin_err": 0.1215,
-    "diff_err": 0.217,
-    "width_err": 0.0516,
-    "shift_err": 0.092,
-    "spurious_err": 0.00604,
-}
-
-STUDIES_PER_REGIME = 10
+# In descending order of the number of exposures.
+CAPS = [
+    {'view_err': 0.0505, 'thin_err': 0.144, 'diff_err': 0.237, 'width_err': 0.0371, 'shift_err': 0.0705, 'quiet_err': 0.00855},
+    {'view_err': 0.0522, 'thin_err': 0.149, 'diff_err': 0.254, 'width_err': 0.03693, 'shift_err': 0.0678, 'quiet_err': 0.00915},
+    {'view_err': 0.061, 'thin_err': 0.1755, 'diff_err': 0.283, 'width_err': 0.0387, 'shift_err': 0.0699, 'quiet_err': 0.0097},
+    {'view_err': 0.0553, 'thin_err': 0.159, 'diff_err': 0.267, 'width_err': 0.041, 'shift_err': 0.081, 'quiet_err': 0.0093},
+]
+STUDIES_PER_REGIME = 36
 MAX_RSS_MB = 3072.0
 MAX_RUNTIME_SEC = 585.0
 
@@ -289,15 +262,13 @@ def _compute_study_metrics(
     diff_true = P_true[:, 1:] - P_true[:, :-1]
     diff_err = _rel_l2(diff_pred, diff_true)
 
-    B = int(R_true.shape[0])
-    width_err = float(np.sqrt(np.sum((R_pred - R_true) ** 2, dtype=np.float64) / B))
+    width_err = float(np.mean(np.abs(R_pred - R_true)))
 
-    F = int(D_true.shape[0])
-    shift_err = float(np.sqrt(np.sum((D_pred - D_true) ** 2, dtype=np.float64) / F))
+    shift_err = float(np.mean(np.linalg.norm(D_pred - D_true, axis=1)))
 
-    low_mask = P_true < 0.02
-    excess = np.maximum(P_pred[low_mask] - P_true[low_mask], 0.0)
-    spurious_err = float(np.sqrt(np.mean(excess ** 2, dtype=np.float64)))
+    low_mask = P_true < 0.065
+    quiet_error = P_pred[low_mask] - P_true[low_mask]
+    quiet_err = float(np.sqrt(np.mean(quiet_error ** 2, dtype=np.float64)))
 
     return {
         "view_err": view_err,
@@ -305,7 +276,7 @@ def _compute_study_metrics(
         "diff_err": diff_err,
         "width_err": width_err,
         "shift_err": shift_err,
-        "spurious_err": spurious_err,
+        "quiet_err": quiet_err,
     }
 
 
@@ -504,6 +475,7 @@ def main():
                 "times": t_probe,
                 "P_test": P_probe,
             })
+            total_stdout_bytes = max(total_stdout_bytes, int(resp_api.get("stdout_bytes", 0)))
             if resp_api.get("status") != "ok":
                 cases.append({
                     "family": "integrity_and_api",
@@ -512,13 +484,15 @@ def main():
                     "detail": str(resp_api.get("error", "api_check failed"))[:1000],
                 })
             else:
+                def same(a,b,**kwargs):
+                    return a.shape == b.shape and np.allclose(a,b,**kwargs)
                 api_ok = (
-                    np.allclose(resp_api["uv"], ref_uv, rtol=1e-12, atol=1e-12)
-                    and np.allclose(resp_api["axial"], ref_ax, rtol=1e-12, atol=1e-12)
-                    and np.allclose(resp_api["radial"], ref_rad, rtol=1e-12, atol=1e-12)
-                    and np.allclose(resp_api["ops"], ref_ops, rtol=1e-12, atol=1e-12)
-                    and np.allclose(resp_api["cov1"], ref_cov1, rtol=1e-12, atol=1e-12)
-                    and np.allclose(resp_api["cov_mod"], ref_cov_mod, rtol=1e-12, atol=1e-12)
+                    same(resp_api["uv"], ref_uv, rtol=1e-12, atol=1e-12)
+                    and same(resp_api["axial"], ref_ax, rtol=1e-12, atol=1e-12)
+                    and same(resp_api["radial"], ref_rad, rtol=1e-12, atol=1e-12)
+                    and same(resp_api["ops"], ref_ops, rtol=1e-12, atol=1e-12)
+                    and same(resp_api["cov1"], ref_cov1, rtol=1e-12, atol=1e-12)
+                    and same(resp_api["cov_mod"], ref_cov_mod, rtol=1e-12, atol=1e-12)
                 )
                 cases.append({
                     "family": "integrity_and_api",
@@ -537,6 +511,7 @@ def main():
             cc = smoke_resp.get("call_counts", {})
             chain_ok = (
                 smoke_resp.get("status") == "ok"
+                and smoke_resp.get("calls") == ["project","prepare","fit"]
                 and cc.get("project", 0) == 1
                 and cc.get("prepare", 0) == 1
                 and cc.get("fit", 0) == 1
@@ -563,7 +538,7 @@ def main():
             if not smoke_ok:
                 fatal_abort = True
 
-        # 4. Run all 12 hidden regimes x 10 independent studies = 120 studies
+        # 4. Run four acquisition protocols
         first_study_scan = None
         first_study_pred = None
         regime_metric_means = []
@@ -572,7 +547,7 @@ def main():
             for r_idx, spec in enumerate(REGIME_SPECS):
                 r_id = spec["id"]
                 F_reg = int(spec["F"])
-                limits = REGIME_LIMITS_GE18 if F_reg >= 18 else REGIME_LIMITS_LT18
+                limits = CAPS[r_idx]
 
                 study_metrics_list = []
                 regime_contract_ok = True
@@ -586,7 +561,9 @@ def main():
                         break
 
                     scan, truth = generate_study(r_idx, s_idx, renderer.render)
-                    resp = worker.call({"op": "reconstruct", "scan": scan, "spy": False})
+                    resp = worker.call({"op": "reconstruct", "scan": scan, "spy": True})
+                    if resp.get("status") == "ok" and resp.get("calls") != ["project","prepare","fit"]:
+                        resp.update(status="contract_violation", error="invalid driver call sequence")
                     peak_rss_mb = max(peak_rss_mb, float(resp.get("peak_rss_mb", 0.0)))
                     s_out = int(resp.get("stdout_delta", 0))
                     total_stdout_bytes += max(0, s_out)
@@ -646,7 +623,7 @@ def main():
                         "headroom_pct": round(100.0 * (lim - val) / lim, 2),
                     })
 
-        # 5. Determinism & zero cross-study leakage check (re-run R01 study 0 after all 120 studies)
+        # 5. Determinism & zero cross-study leakage check (re-run R01 study 0 after the full suite)
         if not fatal_abort and first_study_scan is not None and first_study_pred is not None:
             rep = worker.call({"op": "reconstruct", "scan": first_study_scan, "spy": False})
             peak_rss_mb = max(peak_rss_mb, float(rep.get("peak_rss_mb", 0.0)))
@@ -668,7 +645,7 @@ def main():
                 "detail": det_detail,
             })
 
-        # 6. Pooled SLA across all 12 regimes
+        # 6. Pooled SLA across all regimes
         if len(regime_metric_means) == len(REGIME_SPECS):
             for k, lim in POOLED_LIMITS.items():
                 val = float(np.mean([rm[k] for rm in regime_metric_means], dtype=np.float64))

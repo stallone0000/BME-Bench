@@ -47,5 +47,5 @@ cat >> adapter.py <<'PY'
             optimizer.step(closure)
             z = torch.zeros_like(c).scatter_(1,ids,values)
             del optimizer, design
-        return (z*128).round().short()
 PY
+cat /controls/quantize >> adapter.py

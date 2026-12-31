@@ -12,7 +12,7 @@ REGIMES = [
         name="nominal_balanced",
         cuff_r=1.45, dz=2.0, bank_disp=1.0, mix_alpha=1.2, mix_corner_prob=0.0,
         gain_sigma=0.25, sweep_sigma=0.22, sweep_df=10.0,
-        noise_sigma=0.036, out_rate=0.07, out_dir_bias=0.90, out_lo=0.35, out_hi=0.85,
+        noise_sigma=0.034, out_rate=0.07, out_dir_bias=0.90, out_lo=0.35, out_hi=0.85,
         miss_rate=0.08, gap_rate=0.02, width_mode="full",
         curve_amp=0.14, interleave=0.30, diam_spread=1.0, rho_ind_sigma=0.20, tau_ind_sigma=0.25,
     ),
@@ -20,7 +20,7 @@ REGIMES = [
         name="large_displacement_mix",
         cuff_r=1.50, dz=2.1, bank_disp=1.30, mix_alpha=0.60, mix_corner_prob=0.35,
         gain_sigma=0.30, sweep_sigma=0.24, sweep_df=8.0,
-        noise_sigma=0.038, out_rate=0.08, out_dir_bias=0.90, out_lo=0.35, out_hi=0.90,
+        noise_sigma=0.036, out_rate=0.08, out_dir_bias=0.90, out_lo=0.35, out_hi=0.90,
         miss_rate=0.09, gap_rate=0.03, width_mode="full",
         curve_amp=0.18, interleave=0.35, diam_spread=1.0, rho_ind_sigma=0.22, tau_ind_sigma=0.26,
     ),
@@ -28,7 +28,7 @@ REGIMES = [
         name="extreme_contact_coupling",
         cuff_r=1.40, dz=1.9, bank_disp=1.05, mix_alpha=1.0, mix_corner_prob=0.15,
         gain_sigma=0.52, sweep_sigma=0.24, sweep_df=8.0,
-        noise_sigma=0.038, out_rate=0.08, out_dir_bias=0.90, out_lo=0.35, out_hi=0.90,
+        noise_sigma=0.036, out_rate=0.08, out_dir_bias=0.90, out_lo=0.35, out_hi=0.90,
         miss_rate=0.09, gap_rate=0.03, width_mode="full",
         curve_amp=0.16, interleave=0.35, diam_spread=1.0, rho_ind_sigma=0.22, tau_ind_sigma=0.26,
     ),
@@ -36,7 +36,7 @@ REGIMES = [
         name="heavy_sweep_offsets",
         cuff_r=1.48, dz=2.0, bank_disp=1.10, mix_alpha=0.9, mix_corner_prob=0.10,
         gain_sigma=0.32, sweep_sigma=0.40, sweep_df=3.5,
-        noise_sigma=0.039, out_rate=0.09, out_dir_bias=0.92, out_lo=0.35, out_hi=0.95,
+        noise_sigma=0.037, out_rate=0.09, out_dir_bias=0.92, out_lo=0.35, out_hi=0.95,
         miss_rate=0.10, gap_rate=0.04, width_mode="full",
         curve_amp=0.16, interleave=0.35, diam_spread=1.0, rho_ind_sigma=0.22, tau_ind_sigma=0.26,
     ),
@@ -44,7 +44,7 @@ REGIMES = [
         name="high_directional_spike_errors",
         cuff_r=1.45, dz=2.0, bank_disp=1.05, mix_alpha=1.0, mix_corner_prob=0.10,
         gain_sigma=0.30, sweep_sigma=0.25, sweep_df=6.0,
-        noise_sigma=0.038, out_rate=0.16, out_dir_bias=0.97, out_lo=0.32, out_hi=1.05,
+        noise_sigma=0.036, out_rate=0.16, out_dir_bias=0.97, out_lo=0.32, out_hi=1.05,
         miss_rate=0.09, gap_rate=0.03, width_mode="full",
         curve_amp=0.16, interleave=0.35, diam_spread=1.0, rho_ind_sigma=0.22, tau_ind_sigma=0.26,
     ),
@@ -52,7 +52,7 @@ REGIMES = [
         name="asymmetric_crosstalk_bursts",
         cuff_r=1.42, dz=1.95, bank_disp=1.10, mix_alpha=0.85, mix_corner_prob=0.15,
         gain_sigma=0.32, sweep_sigma=0.26, sweep_df=5.0,
-        noise_sigma=0.038, out_rate=0.15, out_dir_bias=0.98, out_lo=0.30, out_hi=0.95,
+        noise_sigma=0.036, out_rate=0.15, out_dir_bias=0.98, out_lo=0.30, out_hi=0.95,
         miss_rate=0.09, gap_rate=0.04, width_mode="full",
         curve_amp=0.18, interleave=0.45, diam_spread=1.0, rho_ind_sigma=0.22, tau_ind_sigma=0.28,
         burst_crosstalk=True,
@@ -61,7 +61,7 @@ REGIMES = [
         name="heavy_missing_and_epoch_gaps",
         cuff_r=1.48, dz=2.05, bank_disp=1.05, mix_alpha=1.0, mix_corner_prob=0.15,
         gain_sigma=0.30, sweep_sigma=0.26, sweep_df=6.0,
-        noise_sigma=0.038, out_rate=0.09, out_dir_bias=0.92, out_lo=0.35, out_hi=0.90,
+        noise_sigma=0.036, out_rate=0.09, out_dir_bias=0.92, out_lo=0.35, out_hi=0.90,
         miss_rate=0.20, gap_rate=0.12, width_mode="full",
         curve_amp=0.16, interleave=0.35, diam_spread=1.0, rho_ind_sigma=0.22, tau_ind_sigma=0.26,
     ),
@@ -69,7 +69,7 @@ REGIMES = [
         name="width_extrapolation_stress",
         cuff_r=1.45, dz=2.0, bank_disp=1.05, mix_alpha=1.0, mix_corner_prob=0.10,
         gain_sigma=0.28, sweep_sigma=0.24, sweep_df=7.0,
-        noise_sigma=0.036, out_rate=0.10, out_dir_bias=0.94, out_lo=0.35, out_hi=0.95,
+        noise_sigma=0.034, out_rate=0.10, out_dir_bias=0.94, out_lo=0.35, out_hi=0.95,
         miss_rate=0.09, gap_rate=0.03, width_mode="narrow_mid",
         curve_amp=0.16, interleave=0.35, diam_spread=1.0, rho_ind_sigma=0.22, tau_ind_sigma=0.32,
     ),
@@ -77,7 +77,7 @@ REGIMES = [
         name="curved_interleaved_branches",
         cuff_r=1.38, dz=1.85, bank_disp=1.15, mix_alpha=0.85, mix_corner_prob=0.20,
         gain_sigma=0.35, sweep_sigma=0.24, sweep_df=7.0,
-        noise_sigma=0.038, out_rate=0.10, out_dir_bias=0.93, out_lo=0.35, out_hi=0.95,
+        noise_sigma=0.036, out_rate=0.10, out_dir_bias=0.93, out_lo=0.35, out_hi=0.95,
         miss_rate=0.09, gap_rate=0.04, width_mode="full",
         curve_amp=0.28, interleave=0.50, diam_spread=1.0, rho_ind_sigma=0.22, tau_ind_sigma=0.26,
     ),
@@ -85,7 +85,7 @@ REGIMES = [
         name="wide_diameter_chronaxie_spread",
         cuff_r=1.52, dz=2.10, bank_disp=1.05, mix_alpha=1.0, mix_corner_prob=0.15,
         gain_sigma=0.32, sweep_sigma=0.25, sweep_df=7.0,
-        noise_sigma=0.040, out_rate=0.10, out_dir_bias=0.93, out_lo=0.35, out_hi=0.95,
+        noise_sigma=0.038, out_rate=0.10, out_dir_bias=0.93, out_lo=0.35, out_hi=0.95,
         miss_rate=0.09, gap_rate=0.03, width_mode="full",
         curve_amp=0.16, interleave=0.35, diam_spread=1.35, rho_ind_sigma=0.32, tau_ind_sigma=0.38,
     ),
@@ -93,7 +93,7 @@ REGIMES = [
         name="coupled_drift_and_outliers",
         cuff_r=1.44, dz=1.95, bank_disp=1.20, mix_alpha=0.70, mix_corner_prob=0.25,
         gain_sigma=0.40, sweep_sigma=0.34, sweep_df=4.5,
-        noise_sigma=0.038, out_rate=0.14, out_dir_bias=0.96, out_lo=0.32, out_hi=1.00,
+        noise_sigma=0.036, out_rate=0.14, out_dir_bias=0.96, out_lo=0.32, out_hi=1.00,
         miss_rate=0.13, gap_rate=0.06, width_mode="skew_short",
         curve_amp=0.22, interleave=0.42, diam_spread=1.15, rho_ind_sigma=0.25, tau_ind_sigma=0.30,
     ),
@@ -101,7 +101,7 @@ REGIMES = [
         name="high_scatter_low_snr",
         cuff_r=1.46, dz=2.00, bank_disp=1.05, mix_alpha=0.95, mix_corner_prob=0.10,
         gain_sigma=0.32, sweep_sigma=0.28, sweep_df=6.0,
-        noise_sigma=0.048, out_rate=0.10, out_dir_bias=0.93, out_lo=0.35, out_hi=0.95,
+        noise_sigma=0.045, out_rate=0.10, out_dir_bias=0.93, out_lo=0.35, out_hi=0.95,
         miss_rate=0.10, gap_rate=0.03, width_mode="full",
         curve_amp=0.16, interleave=0.35, diam_spread=1.0, rho_ind_sigma=0.24, tau_ind_sigma=0.28,
     ),
@@ -176,18 +176,17 @@ def _generate_patterns_cal(rng: np.random.Generator, E: int, M: int) -> np.ndarr
     patterns = np.zeros((E, M, 20), dtype=np.float64)
     for e in range(E):
         rows = []
-        # Guarantee every contact is directly stimulated as cathode in a bipolar pair
+        # Guarantee every contact c=0..19 is directly probed as dominant cathode with distributed return
+        # (pseudo-monopolar calibration probe so even low-gain contacts remain well-identified)
         for c in range(20):
             r, j = divmod(c, 5)
             w = np.zeros(20, dtype=np.float64)
             w[c] = -1.0
-            if rng.random() < 0.5:
-                r2 = (r + int(rng.choice([1, 2, 3]))) % 4
-                w[5 * r2 + j] = 1.0
-            else:
-                j2 = (j + int(rng.choice([1, 2, 3, 4]))) % 5
-                w[5 * r + j2] = 1.0
-            rows.append(w)
+            other_rows = [rr for rr in range(4) if rr != r]
+            ret_pool = [5 * rr + jj for rr in other_rows for jj in range(5)]
+            ret = rng.choice(ret_pool, size=4, replace=False)
+            w[ret] = rng.dirichlet(np.ones(4) * 3.0)
+            rows.append(_normalize_pattern(w))
         # Remaining sweeps: mix of bipolar, guarded, distributed
         kinds = ["bipolar"] * 24 + ["guarded"] * 26 + ["distributed"] * (M - 20 - 50)
         for kind in kinds:
@@ -404,7 +403,7 @@ def generate_preparation(regime_idx: int, prep_idx: int, base_seed: int = 202607
     # Rheobase inversely correlated with diameter; chronaxie mildly inversely correlated
     alpha_d = float(rng.uniform(0.90, 1.25))
     beta_d = float(rng.uniform(0.20, 0.50))
-    rho0 = float(rng.uniform(18.0, 28.0))
+    rho0 = float(rng.uniform(15.5, 24.5))
     tau0 = float(rng.uniform(140.0, 220.0))
     rho = rho0 * (diam / 7.5) ** (-alpha_d) * np.exp(rng.normal(0.0, cfg["rho_ind_sigma"], size=F))
     tau = tau0 * (diam / 7.5) ** (-beta_d) * np.exp(rng.normal(0.0, cfg["tau_ind_sigma"], size=F))

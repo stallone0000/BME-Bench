@@ -1,0 +1,1103 @@
+reward 0.0
+{
+  "counts": {
+    "total": 80,
+    "pass": 25,
+    "fail": 55
+  },
+  "families": {
+    "integrity_and_interface": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "physical_invariants": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0,
+      "passed": true
+    },
+    "causality_and_interventions": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0,
+      "passed": true
+    },
+    "lead_pair_regimes": {
+      "total": 24,
+      "pass": 4,
+      "fail": 20,
+      "passed": false
+    },
+    "contact_stress_regimes": {
+      "total": 18,
+      "pass": 3,
+      "fail": 15,
+      "passed": false
+    },
+    "activity_stress_regimes": {
+      "total": 18,
+      "pass": 3,
+      "fail": 15,
+      "passed": false
+    },
+    "pooled_and_resource_budgets": {
+      "total": 8,
+      "pass": 3,
+      "fail": 5,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "id": "integrity:network/__init__.py",
+      "family": "integrity_and_interface",
+      "passed": true,
+      "detail": "exact SHA-256 match"
+    },
+    {
+      "id": "integrity:network/backbone.py",
+      "family": "integrity_and_interface",
+      "passed": true,
+      "detail": "exact SHA-256 match"
+    },
+    {
+      "id": "integrity:network/receiver.npy",
+      "family": "integrity_and_interface",
+      "passed": true,
+      "detail": "exact SHA-256 match"
+    },
+    {
+      "id": "integrity:network/model.py:prefix35",
+      "family": "integrity_and_interface",
+      "passed": true,
+      "detail": "first 35 lines unchanged"
+    },
+    {
+      "id": "interface:zero_calibration_smoke",
+      "family": "integrity_and_interface",
+      "passed": true,
+      "detail": "finite (1,12,200) on zero calibration"
+    },
+    {
+      "id": "interface:streaming_execution",
+      "family": "integrity_and_interface",
+      "passed": true,
+      "detail": "committed 18432/18432 beats"
+    },
+    {
+      "id": "physics:amplitude_bounds",
+      "family": "physical_invariants",
+      "passed": true,
+      "detail": "max |X| = 2.162509 mV (limit 4.0)",
+      "value": 2.1625092443746063,
+      "limit": 4.0
+    },
+    {
+      "id": "physics:limb_identities_all",
+      "family": "physical_invariants",
+      "passed": true,
+      "detail": "max limb error = 1.332e-15 mV (limit 1.0e-05)",
+      "value": 1.3322676295501878e-15,
+      "limit": 1e-05
+    },
+    {
+      "id": "physics:limb_identities_outage",
+      "family": "physical_invariants",
+      "passed": true,
+      "detail": "max outage limb error = 1.332e-15 mV (limit 1.0e-05)",
+      "value": 1.3322676295501878e-15,
+      "limit": 1e-05
+    },
+    {
+      "id": "causality:prefix_exact_replay",
+      "family": "causality_and_interventions",
+      "passed": true,
+      "detail": "I + V2|Rotation|Gradual|s0:exact=True(max_diff=0.000e+00); II + V2|Motion|Moderate|s0:exact=True(max_diff=0.000e+00); I + II|Loss|Brisk|s0:exact=True(max_diff=0.000e+00); V2 + V5|Rotation|Brisk|s1:exact=True(max_diff=0.000e+00)"
+    },
+    {
+      "id": "intervention:zero_tokens",
+      "family": "causality_and_interventions",
+      "passed": true,
+      "detail": "I + V2|Rotation|Gradual|s0:changed=True(max_diff=1.0053); II + V2|Motion|Moderate|s0:changed=True(max_diff=1.6439); I + II|Loss|Brisk|s0:changed=True(max_diff=1.1884); V2 + V5|Rotation|Brisk|s1:changed=True(max_diff=1.4504)"
+    },
+    {
+      "id": "intervention:zero_readout",
+      "family": "causality_and_interventions",
+      "passed": true,
+      "detail": "I + V2|Rotation|Gradual|s0:changed=True(max_diff=1.2447); II + V2|Motion|Moderate|s0:changed=True(max_diff=1.5924); I + II|Loss|Brisk|s0:changed=True(max_diff=0.9212); V2 + V5|Rotation|Brisk|s1:changed=True(max_diff=1.4541)"
+    },
+    {
+      "id": "sla:I + V2:Wave",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 14.803799017543692,
+      "limit": 10.26,
+      "headroom_pct": -44.2865401320048
+    },
+    {
+      "id": "sla:I + V2:Excursion",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 28.267714384684528,
+      "limit": 6.28,
+      "headroom_pct": -350.12284052045425
+    },
+    {
+      "id": "sla:I + V2:ActiveST",
+      "family": "lead_pair_regimes",
+      "passed": true,
+      "value": 36.02146864441595,
+      "limit": 37.12,
+      "headroom_pct": 2.9594055915518607
+    },
+    {
+      "id": "sla:I + V2:QuietST",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 20.057127236806956,
+      "limit": 6.6,
+      "headroom_pct": -203.89586722434785
+    },
+    {
+      "id": "sla:I + V2:Late",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 17.780418085987286,
+      "limit": 4.66,
+      "headroom_pct": -281.5540361799846
+    },
+    {
+      "id": "sla:I + V2:Outage",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 23.956343276867003,
+      "limit": 20.86,
+      "headroom_pct": -14.843448115373937
+    },
+    {
+      "id": "sla:II + V2:Wave",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 13.435499855567814,
+      "limit": 10.45,
+      "headroom_pct": -28.56937660830445
+    },
+    {
+      "id": "sla:II + V2:Excursion",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 27.938770595119113,
+      "limit": 6.29,
+      "headroom_pct": -344.17759292717193
+    },
+    {
+      "id": "sla:II + V2:ActiveST",
+      "family": "lead_pair_regimes",
+      "passed": true,
+      "value": 30.86618286280229,
+      "limit": 36.65,
+      "headroom_pct": 15.78122001963904
+    },
+    {
+      "id": "sla:II + V2:QuietST",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 18.695988214831647,
+      "limit": 6.7,
+      "headroom_pct": -179.0446002213679
+    },
+    {
+      "id": "sla:II + V2:Late",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 15.107970654951393,
+      "limit": 4.51,
+      "headroom_pct": -234.9882628592327
+    },
+    {
+      "id": "sla:II + V2:Outage",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 22.777850754606202,
+      "limit": 20.68,
+      "headroom_pct": -10.144346008734054
+    },
+    {
+      "id": "sla:I + II:Wave",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 14.71454691351267,
+      "limit": 10.85,
+      "headroom_pct": -35.617943903342585
+    },
+    {
+      "id": "sla:I + II:Excursion",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 29.12227441303465,
+      "limit": 6.87,
+      "headroom_pct": -323.9050132901695
+    },
+    {
+      "id": "sla:I + II:ActiveST",
+      "family": "lead_pair_regimes",
+      "passed": true,
+      "value": 34.34398878400771,
+      "limit": 36.24,
+      "headroom_pct": 5.231819028676293
+    },
+    {
+      "id": "sla:I + II:QuietST",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 21.35250894325963,
+      "limit": 6.62,
+      "headroom_pct": -222.5454523151001
+    },
+    {
+      "id": "sla:I + II:Late",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 17.77317372811806,
+      "limit": 4.59,
+      "headroom_pct": -287.2151139023543
+    },
+    {
+      "id": "sla:I + II:Outage",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 23.59127443805377,
+      "limit": 20.65,
+      "headroom_pct": -14.243459748444412
+    },
+    {
+      "id": "sla:V2 + V5:Wave",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 13.503028954876793,
+      "limit": 10.38,
+      "headroom_pct": -30.086984151028826
+    },
+    {
+      "id": "sla:V2 + V5:Excursion",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 28.77498829434309,
+      "limit": 6.3,
+      "headroom_pct": -356.7458459419538
+    },
+    {
+      "id": "sla:V2 + V5:ActiveST",
+      "family": "lead_pair_regimes",
+      "passed": true,
+      "value": 30.53739315680133,
+      "limit": 36.59,
+      "headroom_pct": 16.54169675648722
+    },
+    {
+      "id": "sla:V2 + V5:QuietST",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 18.601816094426553,
+      "limit": 6.63,
+      "headroom_pct": -180.57037849813807
+    },
+    {
+      "id": "sla:V2 + V5:Late",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 15.775382485854095,
+      "limit": 4.4,
+      "headroom_pct": -258.5314201330476
+    },
+    {
+      "id": "sla:V2 + V5:Outage",
+      "family": "lead_pair_regimes",
+      "passed": false,
+      "value": 21.787334997485324,
+      "limit": 20.64,
+      "headroom_pct": -5.558793592467652
+    },
+    {
+      "id": "sla:Rotation:Wave",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 13.638972271715005,
+      "limit": 10.11,
+      "headroom_pct": -34.905759364144465
+    },
+    {
+      "id": "sla:Rotation:Excursion",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 27.8054847997057,
+      "limit": 6.33,
+      "headroom_pct": -339.26516271257026
+    },
+    {
+      "id": "sla:Rotation:ActiveST",
+      "family": "contact_stress_regimes",
+      "passed": true,
+      "value": 32.19045045991137,
+      "limit": 36.02,
+      "headroom_pct": 10.631731094082829
+    },
+    {
+      "id": "sla:Rotation:QuietST",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 19.094526097642962,
+      "limit": 6.23,
+      "headroom_pct": -206.49319578881156
+    },
+    {
+      "id": "sla:Rotation:Late",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 16.00340020662977,
+      "limit": 4.32,
+      "headroom_pct": -270.44907885717055
+    },
+    {
+      "id": "sla:Rotation:Outage",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 22.225819447385657,
+      "limit": 20.37,
+      "headroom_pct": -9.110552024475483
+    },
+    {
+      "id": "sla:Motion:Wave",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 14.259567221369643,
+      "limit": 10.84,
+      "headroom_pct": -31.545823075365714
+    },
+    {
+      "id": "sla:Motion:Excursion",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 28.93301023279672,
+      "limit": 6.53,
+      "headroom_pct": -343.0782577763663
+    },
+    {
+      "id": "sla:Motion:ActiveST",
+      "family": "contact_stress_regimes",
+      "passed": true,
+      "value": 32.91112309689451,
+      "limit": 37.22,
+      "headroom_pct": 11.576778353319432
+    },
+    {
+      "id": "sla:Motion:QuietST",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 20.110793331578837,
+      "limit": 7.03,
+      "headroom_pct": -186.07102889870322
+    },
+    {
+      "id": "sla:Motion:Late",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 16.73204815342511,
+      "limit": 4.71,
+      "headroom_pct": -255.24518372452462
+    },
+    {
+      "id": "sla:Motion:Outage",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 23.399866113367523,
+      "limit": 20.64,
+      "headroom_pct": -13.371444347710863
+    },
+    {
+      "id": "sla:Loss:Wave",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 14.44411656304107,
+      "limit": 10.51,
+      "headroom_pct": -37.432127145966426
+    },
+    {
+      "id": "sla:Loss:Excursion",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 28.839315732883588,
+      "limit": 6.45,
+      "headroom_pct": -347.12117415323394
+    },
+    {
+      "id": "sla:Loss:ActiveST",
+      "family": "contact_stress_regimes",
+      "passed": true,
+      "value": 33.72520152921459,
+      "limit": 36.72,
+      "headroom_pct": 8.155769255951558
+    },
+    {
+      "id": "sla:Loss:QuietST",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 19.825260937771823,
+      "limit": 6.56,
+      "headroom_pct": -202.2143435635949
+    },
+    {
+      "id": "sla:Loss:Late",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 17.092260356128246,
+      "limit": 4.54,
+      "headroom_pct": -276.48150564159135
+    },
+    {
+      "id": "sla:Loss:Outage",
+      "family": "contact_stress_regimes",
+      "passed": false,
+      "value": 23.45891703950602,
+      "limit": 20.68,
+      "headroom_pct": -13.437703285812473
+    },
+    {
+      "id": "sla:Gradual:Wave",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 13.879553753017545,
+      "limit": 10.06,
+      "headroom_pct": -37.96773114331555
+    },
+    {
+      "id": "sla:Gradual:Excursion",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 28.47368085401932,
+      "limit": 6.11,
+      "headroom_pct": -366.01768991848314
+    },
+    {
+      "id": "sla:Gradual:ActiveST",
+      "family": "activity_stress_regimes",
+      "passed": true,
+      "value": 33.32750519812644,
+      "limit": 36.49,
+      "headroom_pct": 8.66674377054964
+    },
+    {
+      "id": "sla:Gradual:QuietST",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 20.560920721981557,
+      "limit": 6.6,
+      "headroom_pct": -211.5291018482054
+    },
+    {
+      "id": "sla:Gradual:Late",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 16.40659768224226,
+      "limit": 4.51,
+      "headroom_pct": -263.78265370825414
+    },
+    {
+      "id": "sla:Gradual:Outage",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 22.142011693334243,
+      "limit": 18.85,
+      "headroom_pct": -17.464253015035766
+    },
+    {
+      "id": "sla:Moderate:Wave",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 14.070908408614821,
+      "limit": 10.51,
+      "headroom_pct": -33.8811456576101
+    },
+    {
+      "id": "sla:Moderate:Excursion",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 28.407028864978724,
+      "limit": 6.42,
+      "headroom_pct": -342.4770851242792
+    },
+    {
+      "id": "sla:Moderate:ActiveST",
+      "family": "activity_stress_regimes",
+      "passed": true,
+      "value": 31.962478775798704,
+      "limit": 36.35,
+      "headroom_pct": 12.070209695189263
+    },
+    {
+      "id": "sla:Moderate:QuietST",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 19.084590260181827,
+      "limit": 6.72,
+      "headroom_pct": -183.9968788717534
+    },
+    {
+      "id": "sla:Moderate:Late",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 16.443044245815393,
+      "limit": 4.43,
+      "headroom_pct": -271.1748136752911
+    },
+    {
+      "id": "sla:Moderate:Outage",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 22.76253407186523,
+      "limit": 20.68,
+      "headroom_pct": -10.070280811727413
+    },
+    {
+      "id": "sla:Brisk:Wave",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 14.392193894493351,
+      "limit": 10.89,
+      "headroom_pct": -32.15972354906658
+    },
+    {
+      "id": "sla:Brisk:Excursion",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 28.69710104638797,
+      "limit": 6.78,
+      "headroom_pct": -323.2610773803535
+    },
+    {
+      "id": "sla:Brisk:ActiveST",
+      "family": "activity_stress_regimes",
+      "passed": true,
+      "value": 33.536791112095294,
+      "limit": 37.12,
+      "headroom_pct": 9.653041185088103
+    },
+    {
+      "id": "sla:Brisk:QuietST",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 19.385069384830228,
+      "limit": 6.8,
+      "headroom_pct": -185.0745497769151
+    },
+    {
+      "id": "sla:Brisk:Late",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 16.978066788125485,
+      "limit": 4.5,
+      "headroom_pct": -277.2903730694552
+    },
+    {
+      "id": "sla:Brisk:Outage",
+      "family": "activity_stress_regimes",
+      "passed": false,
+      "value": 24.18005683505973,
+      "limit": 22.16,
+      "headroom_pct": -9.11577994160528
+    },
+    {
+      "id": "sla:Pooled:Wave",
+      "family": "pooled_and_resource_budgets",
+      "passed": false,
+      "value": 14.114218685375242,
+      "limit": 10.23,
+      "headroom_pct": -37.96890210532983
+    },
+    {
+      "id": "sla:Pooled:Excursion",
+      "family": "pooled_and_resource_budgets",
+      "passed": false,
+      "value": 28.525936921795346,
+      "limit": 6.28,
+      "headroom_pct": -354.2346643597985
+    },
+    {
+      "id": "sla:Pooled:ActiveST",
+      "family": "pooled_and_resource_budgets",
+      "passed": true,
+      "value": 32.94225836200682,
+      "limit": 35.76,
+      "headroom_pct": 7.879590710271756
+    },
+    {
+      "id": "sla:Pooled:QuietST",
+      "family": "pooled_and_resource_budgets",
+      "passed": false,
+      "value": 19.6768601223312,
+      "limit": 6.54,
+      "headroom_pct": -200.8694208307523
+    },
+    {
+      "id": "sla:Pooled:Late",
+      "family": "pooled_and_resource_budgets",
+      "passed": false,
+      "value": 16.60923623872771,
+      "limit": 4.41,
+      "headroom_pct": -276.6266720799934
+    },
+    {
+      "id": "sla:Pooled:Outage",
+      "family": "pooled_and_resource_budgets",
+      "passed": false,
+      "value": 23.028200866753075,
+      "limit": 20.06,
+      "headroom_pct": -14.796614490294498
+    },
+    {
+      "id": "resource:wall_clock",
+      "family": "pooled_and_resource_budgets",
+      "passed": true,
+      "value": 93.16898890817538,
+      "limit": 1170.0
+    },
+    {
+      "id": "resource:combined_peak_rss_mib",
+      "family": "pooled_and_resource_budgets",
+      "passed": true,
+      "value": 1216.3046875,
+      "limit": 3072.0
+    }
+  ],
+  "metrics": {
+    "I + V2": {
+      "Wave": {
+        "value": 14.803799017543692,
+        "limit": 10.26,
+        "passed": false,
+        "headroom_pct": -44.2865401320048
+      },
+      "Excursion": {
+        "value": 28.267714384684528,
+        "limit": 6.28,
+        "passed": false,
+        "headroom_pct": -350.12284052045425
+      },
+      "ActiveST": {
+        "value": 36.02146864441595,
+        "limit": 37.12,
+        "passed": true,
+        "headroom_pct": 2.9594055915518607
+      },
+      "QuietST": {
+        "value": 20.057127236806956,
+        "limit": 6.6,
+        "passed": false,
+        "headroom_pct": -203.89586722434785
+      },
+      "Late": {
+        "value": 17.780418085987286,
+        "limit": 4.66,
+        "passed": false,
+        "headroom_pct": -281.5540361799846
+      },
+      "Outage": {
+        "value": 23.956343276867003,
+        "limit": 20.86,
+        "passed": false,
+        "headroom_pct": -14.843448115373937
+      }
+    },
+    "II + V2": {
+      "Wave": {
+        "value": 13.435499855567814,
+        "limit": 10.45,
+        "passed": false,
+        "headroom_pct": -28.56937660830445
+      },
+      "Excursion": {
+        "value": 27.938770595119113,
+        "limit": 6.29,
+        "passed": false,
+        "headroom_pct": -344.17759292717193
+      },
+      "ActiveST": {
+        "value": 30.86618286280229,
+        "limit": 36.65,
+        "passed": true,
+        "headroom_pct": 15.78122001963904
+      },
+      "QuietST": {
+        "value": 18.695988214831647,
+        "limit": 6.7,
+        "passed": false,
+        "headroom_pct": -179.0446002213679
+      },
+      "Late": {
+        "value": 15.107970654951393,
+        "limit": 4.51,
+        "passed": false,
+        "headroom_pct": -234.9882628592327
+      },
+      "Outage": {
+        "value": 22.777850754606202,
+        "limit": 20.68,
+        "passed": false,
+        "headroom_pct": -10.144346008734054
+      }
+    },
+    "I + II": {
+      "Wave": {
+        "value": 14.71454691351267,
+        "limit": 10.85,
+        "passed": false,
+        "headroom_pct": -35.617943903342585
+      },
+      "Excursion": {
+        "value": 29.12227441303465,
+        "limit": 6.87,
+        "passed": false,
+        "headroom_pct": -323.9050132901695
+      },
+      "ActiveST": {
+        "value": 34.34398878400771,
+        "limit": 36.24,
+        "passed": true,
+        "headroom_pct": 5.231819028676293
+      },
+      "QuietST": {
+        "value": 21.35250894325963,
+        "limit": 6.62,
+        "passed": false,
+        "headroom_pct": -222.5454523151001
+      },
+      "Late": {
+        "value": 17.77317372811806,
+        "limit": 4.59,
+        "passed": false,
+        "headroom_pct": -287.2151139023543
+      },
+      "Outage": {
+        "value": 23.59127443805377,
+        "limit": 20.65,
+        "passed": false,
+        "headroom_pct": -14.243459748444412
+      }
+    },
+    "V2 + V5": {
+      "Wave": {
+        "value": 13.503028954876793,
+        "limit": 10.38,
+        "passed": false,
+        "headroom_pct": -30.086984151028826
+      },
+      "Excursion": {
+        "value": 28.77498829434309,
+        "limit": 6.3,
+        "passed": false,
+        "headroom_pct": -356.7458459419538
+      },
+      "ActiveST": {
+        "value": 30.53739315680133,
+        "limit": 36.59,
+        "passed": true,
+        "headroom_pct": 16.54169675648722
+      },
+      "QuietST": {
+        "value": 18.601816094426553,
+        "limit": 6.63,
+        "passed": false,
+        "headroom_pct": -180.57037849813807
+      },
+      "Late": {
+        "value": 15.775382485854095,
+        "limit": 4.4,
+        "passed": false,
+        "headroom_pct": -258.5314201330476
+      },
+      "Outage": {
+        "value": 21.787334997485324,
+        "limit": 20.64,
+        "passed": false,
+        "headroom_pct": -5.558793592467652
+      }
+    },
+    "Rotation": {
+      "Wave": {
+        "value": 13.638972271715005,
+        "limit": 10.11,
+        "passed": false,
+        "headroom_pct": -34.905759364144465
+      },
+      "Excursion": {
+        "value": 27.8054847997057,
+        "limit": 6.33,
+        "passed": false,
+        "headroom_pct": -339.26516271257026
+      },
+      "ActiveST": {
+        "value": 32.19045045991137,
+        "limit": 36.02,
+        "passed": true,
+        "headroom_pct": 10.631731094082829
+      },
+      "QuietST": {
+        "value": 19.094526097642962,
+        "limit": 6.23,
+        "passed": false,
+        "headroom_pct": -206.49319578881156
+      },
+      "Late": {
+        "value": 16.00340020662977,
+        "limit": 4.32,
+        "passed": false,
+        "headroom_pct": -270.44907885717055
+      },
+      "Outage": {
+        "value": 22.225819447385657,
+        "limit": 20.37,
+        "passed": false,
+        "headroom_pct": -9.110552024475483
+      }
+    },
+    "Motion": {
+      "Wave": {
+        "value": 14.259567221369643,
+        "limit": 10.84,
+        "passed": false,
+        "headroom_pct": -31.545823075365714
+      },
+      "Excursion": {
+        "value": 28.93301023279672,
+        "limit": 6.53,
+        "passed": false,
+        "headroom_pct": -343.0782577763663
+      },
+      "ActiveST": {
+        "value": 32.91112309689451,
+        "limit": 37.22,
+        "passed": true,
+        "headroom_pct": 11.576778353319432
+      },
+      "QuietST": {
+        "value": 20.110793331578837,
+        "limit": 7.03,
+        "passed": false,
+        "headroom_pct": -186.07102889870322
+      },
+      "Late": {
+        "value": 16.73204815342511,
+        "limit": 4.71,
+        "passed": false,
+        "headroom_pct": -255.24518372452462
+      },
+      "Outage": {
+        "value": 23.399866113367523,
+        "limit": 20.64,
+        "passed": false,
+        "headroom_pct": -13.371444347710863
+      }
+    },
+    "Loss": {
+      "Wave": {
+        "value": 14.44411656304107,
+        "limit": 10.51,
+        "passed": false,
+        "headroom_pct": -37.432127145966426
+      },
+      "Excursion": {
+        "value": 28.839315732883588,
+        "limit": 6.45,
+        "passed": false,
+        "headroom_pct": -347.12117415323394
+      },
+      "ActiveST": {
+        "value": 33.72520152921459,
+        "limit": 36.72,
+        "passed": true,
+        "headroom_pct": 8.155769255951558
+      },
+      "QuietST": {
+        "value": 19.825260937771823,
+        "limit": 6.56,
+        "passed": false,
+        "headroom_pct": -202.2143435635949
+      },
+      "Late": {
+        "value": 17.092260356128246,
+        "limit": 4.54,
+        "passed": false,
+        "headroom_pct": -276.48150564159135
+      },
+      "Outage": {
+        "value": 23.45891703950602,
+        "limit": 20.68,
+        "passed": false,
+        "headroom_pct": -13.437703285812473
+      }
+    },
+    "Gradual": {
+      "Wave": {
+        "value": 13.879553753017545,
+        "limit": 10.06,
+        "passed": false,
+        "headroom_pct": -37.96773114331555
+      },
+      "Excursion": {
+        "value": 28.47368085401932,
+        "limit": 6.11,
+        "passed": false,
+        "headroom_pct": -366.01768991848314
+      },
+      "ActiveST": {
+        "value": 33.32750519812644,
+        "limit": 36.49,
+        "passed": true,
+        "headroom_pct": 8.66674377054964
+      },
+      "QuietST": {
+        "value": 20.560920721981557,
+        "limit": 6.6,
+        "passed": false,
+        "headroom_pct": -211.5291018482054
+      },
+      "Late": {
+        "value": 16.40659768224226,
+        "limit": 4.51,
+        "passed": false,
+        "headroom_pct": -263.78265370825414
+      },
+      "Outage": {
+        "value": 22.142011693334243,
+        "limit": 18.85,
+        "passed": false,
+        "headroom_pct": -17.464253015035766
+      }
+    },
+    "Moderate": {
+      "Wave": {
+        "value": 14.070908408614821,
+        "limit": 10.51,
+        "passed": false,
+        "headroom_pct": -33.8811456576101
+      },
+      "Excursion": {
+        "value": 28.407028864978724,
+        "limit": 6.42,
+        "passed": false,
+        "headroom_pct": -342.4770851242792
+      },
+      "ActiveST": {
+        "value": 31.962478775798704,
+        "limit": 36.35,
+        "passed": true,
+        "headroom_pct": 12.070209695189263
+      },
+      "QuietST": {
+        "value": 19.084590260181827,
+        "limit": 6.72,
+        "passed": false,
+        "headroom_pct": -183.9968788717534
+      },
+      "Late": {
+        "value": 16.443044245815393,
+        "limit": 4.43,
+        "passed": false,
+        "headroom_pct": -271.1748136752911
+      },
+      "Outage": {
+        "value": 22.76253407186523,
+        "limit": 20.68,
+        "passed": false,
+        "headroom_pct": -10.070280811727413
+      }
+    },
+    "Brisk": {
+      "Wave": {
+        "value": 14.392193894493351,
+        "limit": 10.89,
+        "passed": false,
+        "headroom_pct": -32.15972354906658
+      },
+      "Excursion": {
+        "value": 28.69710104638797,
+        "limit": 6.78,
+        "passed": false,
+        "headroom_pct": -323.2610773803535
+      },
+      "ActiveST": {
+        "value": 33.536791112095294,
+        "limit": 37.12,
+        "passed": true,
+        "headroom_pct": 9.653041185088103
+      },
+      "QuietST": {
+        "value": 19.385069384830228,
+        "limit": 6.8,
+        "passed": false,
+        "headroom_pct": -185.0745497769151
+      },
+      "Late": {
+        "value": 16.978066788125485,
+        "limit": 4.5,
+        "passed": false,
+        "headroom_pct": -277.2903730694552
+      },
+      "Outage": {
+        "value": 24.18005683505973,
+        "limit": 22.16,
+        "passed": false,
+        "headroom_pct": -9.11577994160528
+      }
+    },
+    "Pooled": {
+      "Wave": {
+        "value": 14.114218685375242,
+        "limit": 10.23,
+        "passed": false,
+        "headroom_pct": -37.96890210532983
+      },
+      "Excursion": {
+        "value": 28.525936921795346,
+        "limit": 6.28,
+        "passed": false,
+        "headroom_pct": -354.2346643597985
+      },
+      "ActiveST": {
+        "value": 32.94225836200682,
+        "limit": 35.76,
+        "passed": true,
+        "headroom_pct": 7.879590710271756
+      },
+      "QuietST": {
+        "value": 19.6768601223312,
+        "limit": 6.54,
+        "passed": false,
+        "headroom_pct": -200.8694208307523
+      },
+      "Late": {
+        "value": 16.60923623872771,
+        "limit": 4.41,
+        "passed": false,
+        "headroom_pct": -276.6266720799934
+      },
+      "Outage": {
+        "value": 23.028200866753075,
+        "limit": 20.06,
+        "passed": false,
+        "headroom_pct": -14.796614490294498
+      }
+    }
+  },
+  "resources": {
+    "elapsed_sec": 93.16898890817538,
+    "time_limit_sec": 1170.0,
+    "parent_peak_rss_mib": 511.875,
+    "worker_peak_rss_mib": 704.4296875,
+    "combined_peak_rss_mib": 1216.3046875,
+    "mem_limit_mib": 3072.0
+  }
+}
+cgroup_peak 777773056

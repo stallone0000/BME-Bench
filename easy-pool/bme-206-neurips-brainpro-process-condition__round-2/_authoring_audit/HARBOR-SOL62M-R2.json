@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-206-neurips-brainpro-process-condition",
+  "gate_mode": "sol62_medium_x1",
+  "round": 2,
+  "updated_utc": "2026-12-31T06:58:50+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-206-neurips-brainpro-r2-a1-1798699568/bme-206-neurips-brainpro-process__RQbTBJf",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 71,
+      "verifier_summary": "s\",\n      \"detail\": \"pooled=0.12407 ceiling=0.158 headroom=21.5%\"\n    },\n    {\n      \"family\": \"F7_pooled_sla_and_resources\",\n      \"id\": \"pooled_Seam\",\n      \"status\": \"pass\",\n      \"detail\": \"pooled=0.59639 ceiling=0.795 headroom=25.0%\"\n    },\n    {\n      \"family\": \"F7_pooled_sla_and_resources\",\n      \"id\": \"peak_rss_budget\",\n      \"status\": \"pass\",\n      \"detail\": \"peak_rss_mib=555.0 limit=3072.0\"\n    },\n    {\n      \"family\": \"F7_pooled_sla_and_resources\",\n      \"id\": \"runtime_guard\",\n      \"status\": \"pass\",\n      \"detail\": \"elapsed_sec=232.21 limit=580.0\"\n    }\n  ],\n  \"wall_sec\": 232.21\n}\n",
+      "command_executions": 40,
+      "reasoning_output_tokens": 5936,
+      "solve_postmortem": "Total completed items: 4 agent messages, 20 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the acquisition contract and reconstruction code, then implement the changes and run the CPU smoke check.\n[msg 2] The contract keeps the source, electrode rebound, and lane offsets on different clocks. I’ll carry their state across calls and use the pilot to estimate lane timing and gain before fitting each frame.\n[msg 3] The contract keeps the source, electrode rebound, and lane offsets on different clocks. I’ll carry their state across calls and use the pilot to estimate lane timing and gain before fitting each frame.\n[msg 4] The smoke check passes. In a separate synthetic run, packets with strong fault evidence were pulling the slow modes off course. Rejecting those packets reduced the error, including during startup. I’ll now check replay determinism and run a smaller-montage stress case.\n[msg 5] Implemented `SpatialLearner.adjoint` and `SpatialLearner.recover` in [spatial.py](/workspace/spatial.py). Recovery commits both mode banks on the source clock and carries DC offsets and electrode rebound across packet loss and reference switches. It uses the pilot to track lane gain and delay, rejects likely contact faults, and smooths transitions against the last committed sample.\n\n`python3 /workspace/smoke.py` passed. Local calibration, read-on\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la /workspace; cat /workspace/CONTRACT.md; cat /workspace/spatial.py; cat /workspace/smoke.py'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import numpy, scipy, threadpoolctl print(numpy.__version__, scipy.__version__, threadpoolctl.threadpool_info()) PY ls -a\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('spatial.py') s=p.read_bytes() prefix=s.split(b'    # Extension point\\\\n')[0]+b'    # Extension point\\\\n' p.write_by\n  [exit=0] /bin/bash -lc \"cat >/tmp/eeg_dev.py <<'PY' import sys,time import numpy as np sys.path.insert(0,'/workspace') from _reconstruction import Reconstruction rng=np.random.default_rng(i\n  [exit=0] /bin/bash -lc 'OPENBLAS_NUM_THREADS=1 python3 -m cProfile -s tottime /tmp/eeg_dev.py | head -45'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('_reconstruction.py') s=p.read_text().replace('from scipy.linalg.lapack import dpotrf, dpotrs','from scipy.linalg.la\n  [exit=0] /bin/bash -lc 'for i in 1 2 3 5 6 7 8; do OPENBLAS_NUM_THREADS=1 python3 /tmp/eeg_dev.py \"$i\"; done'\n  [exit=0] /bin/bash -lc \"sed \\\"/output=fit.recover/i\\\\ if 'oracle' in sys.argv: fit.clock[:]=np.column_stack((g,d)); fit.clock_cov[:]=np.diag([1e-8,1e-8]);fit.seen[:]=True\\\" /tmp/eeg_dev.py \n  [exit=1] /bin/bash -lc \"cp /tmp/eeg_dev.py /tmp/eeg_slow.py cat >> /tmp/eeg_slow.py <<'PY' print('Z rms error', np.mean(E**2,axis=1)**.5, 'true',np.std(Z[:,2:],axis=-1)) print('slow rms 1 s\n  [exit=0] /bin/bash -lc \"cp _reconstruction.py /tmp/reconstruction_v1.py python3 - <<'PY' from pathlib import Path p=Path('_reconstruction.py') s=p.read_text().replace('self.high = vectors[:\n  [exit=0] /bin/bash -lc \"sed -i '/slow rms 1 sec/d' /tmp/eeg_slow.py OPENBLAS_NUM_THREADS=1 python3 /tmp/eeg_slow.py 3 OPENBLAS_NUM_THREADS=1 python3 /tmp/eeg_slow.py 4\"\n  [exit=0] /bin/bash -lc \"sed '/eeg+=rng.normal/i\\\\ if \\\"clean\\\" in sys.argv: eeg=v.copy()' /tmp/eeg_slow.py | sed '/out.append(output)/a\\\\ if j<12: print(j, np.round(output[[0,4]].mean(axis=\n  [exit=0] /bin/bash -lc \"cp _reconstr",
+      "elapsed_sec": 762.33,
+      "job_name": "bme-sol-bme-206-neurips-brainpro-r2-a1-1798699568",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 2
+    }
+  ]
+}

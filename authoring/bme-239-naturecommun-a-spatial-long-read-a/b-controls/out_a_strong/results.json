@@ -1,0 +1,430 @@
+{
+  "counts": {
+    "total": 36,
+    "pass": 26,
+    "fail": 10
+  },
+  "families": {
+    "integrity_and_isolation": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "structural_edge_probes": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "causal_streaming_and_invariants": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "regime_wash": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2
+    },
+    "regime_burst": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1
+    },
+    "regime_crowd": {
+      "total": 5,
+      "pass": 2,
+      "fail": 3
+    },
+    "regime_reload": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2
+    },
+    "pooled_sla": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_isolation",
+      "name": "workspace_packaging",
+      "passed": true,
+      "detail": "regular .py/.so copied with pristine fixed modules"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "subclass_and_dispatch_integrity",
+      "passed": true,
+      "detail": "Caller/Filter inheritance & unpatched dispatch verified under 2688 MiB RLIMIT_AS"
+    },
+    {
+      "family": "structural_edge_probes",
+      "name": "probe_single_read_minimal",
+      "passed": true,
+      "detail": "valid output across 1 batch(es)"
+    },
+    {
+      "family": "structural_edge_probes",
+      "name": "probe_close_tags_neg_genes_empty_batch",
+      "passed": true,
+      "detail": "valid output across 3 batch(es)"
+    },
+    {
+      "family": "structural_edge_probes",
+      "name": "probe_fully_corrupted_window",
+      "passed": true,
+      "detail": "valid output across 2 batch(es)"
+    },
+    {
+      "family": "structural_edge_probes",
+      "name": "probe_max_whitelist_128_missing_genes",
+      "passed": true,
+      "detail": "valid output across 4 batch(es)"
+    },
+    {
+      "family": "structural_edge_probes",
+      "name": "probe_repeat_determinism_no_leak",
+      "passed": true,
+      "detail": "identical output after intervening unrelated streams"
+    },
+    {
+      "family": "causal_streaming_and_invariants",
+      "name": "causal_zero_lookahead_batch0",
+      "passed": true,
+      "detail": "batch-0 committed output invariant to future batches 1..3"
+    },
+    {
+      "family": "regime_wash",
+      "name": "wash_spatial",
+      "passed": true,
+      "detail": "val=0.008080 limit=0.041292 headroom=+80.43%"
+    },
+    {
+      "family": "regime_wash",
+      "name": "wash_family",
+      "passed": false,
+      "detail": "val=0.061188 limit=0.050731 headroom=-20.61%"
+    },
+    {
+      "family": "regime_wash",
+      "name": "wash_phantom",
+      "passed": true,
+      "detail": "val=0.011667 limit=0.153890 headroom=+92.42%"
+    },
+    {
+      "family": "regime_wash",
+      "name": "wash_lost_rep",
+      "passed": true,
+      "detail": "val=0.092962 limit=0.111781 headroom=+16.84%"
+    },
+    {
+      "family": "regime_wash",
+      "name": "wash_escape",
+      "passed": false,
+      "detail": "val=0.300198 limit=0.242333 headroom=-23.88%"
+    },
+    {
+      "family": "regime_burst",
+      "name": "burst_spatial",
+      "passed": true,
+      "detail": "val=0.007544 limit=0.049437 headroom=+84.74%"
+    },
+    {
+      "family": "regime_burst",
+      "name": "burst_family",
+      "passed": true,
+      "detail": "val=0.065688 limit=0.080865 headroom=+18.77%"
+    },
+    {
+      "family": "regime_burst",
+      "name": "burst_phantom",
+      "passed": true,
+      "detail": "val=0.020385 limit=0.186274 headroom=+89.06%"
+    },
+    {
+      "family": "regime_burst",
+      "name": "burst_lost_rep",
+      "passed": true,
+      "detail": "val=0.099946 limit=0.129025 headroom=+22.54%"
+    },
+    {
+      "family": "regime_burst",
+      "name": "burst_escape",
+      "passed": false,
+      "detail": "val=0.293085 limit=0.270502 headroom=-8.35%"
+    },
+    {
+      "family": "regime_crowd",
+      "name": "crowd_spatial",
+      "passed": true,
+      "detail": "val=0.010055 limit=0.056416 headroom=+82.18%"
+    },
+    {
+      "family": "regime_crowd",
+      "name": "crowd_family",
+      "passed": false,
+      "detail": "val=0.164009 limit=0.098453 headroom=-66.59%"
+    },
+    {
+      "family": "regime_crowd",
+      "name": "crowd_phantom",
+      "passed": true,
+      "detail": "val=0.039383 limit=0.246057 headroom=+83.99%"
+    },
+    {
+      "family": "regime_crowd",
+      "name": "crowd_lost_rep",
+      "passed": false,
+      "detail": "val=0.227660 limit=0.175956 headroom=-29.38%"
+    },
+    {
+      "family": "regime_crowd",
+      "name": "crowd_escape",
+      "passed": false,
+      "detail": "val=0.442080 limit=0.364335 headroom=-21.34%"
+    },
+    {
+      "family": "regime_reload",
+      "name": "reload_spatial",
+      "passed": true,
+      "detail": "val=0.009572 limit=0.054879 headroom=+82.56%"
+    },
+    {
+      "family": "regime_reload",
+      "name": "reload_family",
+      "passed": false,
+      "detail": "val=0.077494 limit=0.071918 headroom=-7.75%"
+    },
+    {
+      "family": "regime_reload",
+      "name": "reload_phantom",
+      "passed": true,
+      "detail": "val=0.041327 limit=0.197225 headroom=+79.05%"
+    },
+    {
+      "family": "regime_reload",
+      "name": "reload_lost_rep",
+      "passed": true,
+      "detail": "val=0.122348 limit=0.137014 headroom=+10.70%"
+    },
+    {
+      "family": "regime_reload",
+      "name": "reload_escape",
+      "passed": false,
+      "detail": "val=0.326859 limit=0.293798 headroom=-11.25%"
+    },
+    {
+      "family": "causal_streaming_and_invariants",
+      "name": "all_scored_batches_schema_valid",
+      "passed": true,
+      "detail": "all 304 scored batches passed lockstep schema & representative checks"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_spatial",
+      "passed": true,
+      "detail": "val=0.008813 limit=0.049825 headroom=+82.31%"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_family",
+      "passed": false,
+      "detail": "val=0.092095 limit=0.074474 headroom=-23.66%"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_phantom",
+      "passed": true,
+      "detail": "val=0.028190 limit=0.193221 headroom=+85.41%"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_lost_rep",
+      "passed": true,
+      "detail": "val=0.135729 limit=0.136578 headroom=+0.62%"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_escape",
+      "passed": false,
+      "detail": "val=0.340556 limit=0.288795 headroom=-17.92%"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "readonly_workdir_clean_shutdown",
+      "passed": true,
+      "detail": "clean shutdown with zero files written to workdir"
+    },
+    {
+      "family": "integrity_and_isolation",
+      "name": "whole_suite_deadline",
+      "passed": true,
+      "detail": "elapsed=24.79s limit=580s"
+    }
+  ],
+  "metrics": {
+    "wash": {
+      "spatial": {
+        "value": 0.008080206694360928,
+        "limit": 0.041292,
+        "passed": true,
+        "headroom_pct": 80.43
+      },
+      "family": {
+        "value": 0.061187599904531965,
+        "limit": 0.050731,
+        "passed": false,
+        "headroom_pct": -20.61
+      },
+      "phantom": {
+        "value": 0.011667123371433764,
+        "limit": 0.15389,
+        "passed": true,
+        "headroom_pct": 92.42
+      },
+      "lost_rep": {
+        "value": 0.09296161136447054,
+        "limit": 0.111781,
+        "passed": true,
+        "headroom_pct": 16.84
+      },
+      "escape": {
+        "value": 0.30019837916633096,
+        "limit": 0.242333,
+        "passed": false,
+        "headroom_pct": -23.88
+      }
+    },
+    "burst": {
+      "spatial": {
+        "value": 0.0075436054569218616,
+        "limit": 0.049437,
+        "passed": true,
+        "headroom_pct": 84.74
+      },
+      "family": {
+        "value": 0.06568841128891686,
+        "limit": 0.080865,
+        "passed": true,
+        "headroom_pct": 18.77
+      },
+      "phantom": {
+        "value": 0.020385150897655677,
+        "limit": 0.186274,
+        "passed": true,
+        "headroom_pct": 89.06
+      },
+      "lost_rep": {
+        "value": 0.09994622753743822,
+        "limit": 0.129025,
+        "passed": true,
+        "headroom_pct": 22.54
+      },
+      "escape": {
+        "value": 0.2930851977730277,
+        "limit": 0.270502,
+        "passed": false,
+        "headroom_pct": -8.35
+      }
+    },
+    "crowd": {
+      "spatial": {
+        "value": 0.010055405075212418,
+        "limit": 0.056416,
+        "passed": true,
+        "headroom_pct": 82.18
+      },
+      "family": {
+        "value": 0.16400856719077445,
+        "limit": 0.098453,
+        "passed": false,
+        "headroom_pct": -66.59
+      },
+      "phantom": {
+        "value": 0.03938289873879928,
+        "limit": 0.246057,
+        "passed": true,
+        "headroom_pct": 83.99
+      },
+      "lost_rep": {
+        "value": 0.22765984544622325,
+        "limit": 0.175956,
+        "passed": false,
+        "headroom_pct": -29.38
+      },
+      "escape": {
+        "value": 0.44207985641528624,
+        "limit": 0.364335,
+        "passed": false,
+        "headroom_pct": -21.34
+      }
+    },
+    "reload": {
+      "spatial": {
+        "value": 0.009572148176624183,
+        "limit": 0.054879,
+        "passed": true,
+        "headroom_pct": 82.56
+      },
+      "family": {
+        "value": 0.07749386574810872,
+        "limit": 0.071918,
+        "passed": false,
+        "headroom_pct": -7.75
+      },
+      "phantom": {
+        "value": 0.04132680999957422,
+        "limit": 0.197225,
+        "passed": true,
+        "headroom_pct": 79.05
+      },
+      "lost_rep": {
+        "value": 0.12234765154129136,
+        "limit": 0.137014,
+        "passed": true,
+        "headroom_pct": 10.7
+      },
+      "escape": {
+        "value": 0.3268590342911432,
+        "limit": 0.293798,
+        "passed": false,
+        "headroom_pct": -11.25
+      }
+    },
+    "pooled": {
+      "spatial": {
+        "value": 0.008812841350779848,
+        "limit": 0.049825,
+        "passed": true,
+        "headroom_pct": 82.31
+      },
+      "family": {
+        "value": 0.092094611033083,
+        "limit": 0.074474,
+        "passed": false,
+        "headroom_pct": -23.66
+      },
+      "phantom": {
+        "value": 0.028190495751865736,
+        "limit": 0.193221,
+        "passed": true,
+        "headroom_pct": 85.41
+      },
+      "lost_rep": {
+        "value": 0.13572883397235586,
+        "limit": 0.136578,
+        "passed": true,
+        "headroom_pct": 0.62
+      },
+      "escape": {
+        "value": 0.34055561691144703,
+        "limit": 0.288795,
+        "passed": false,
+        "headroom_pct": -17.92
+      }
+    }
+  },
+  "elapsed_sec": 24.791
+}

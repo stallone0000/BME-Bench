@@ -167,3 +167,8 @@
 | bme-267-naturebiotec-a-platform-for-the-bi | bme-bench-v1-40 | T11_BHI | bme-v1 pure single-task |
 | bme-268-npjdigitalme-a-real-world-evaluati | bme-bench-v1-40 | T11_BHI | bme-v1 pure single-task |
 | bme-269-npjdigitalme-handling-missing-moda | bme-bench-v1-40 | T11_BHI | bme-v1 pure single-task |
+| bme-270-ieeetbme-pulse-a-dl-assisted-physi | bme-bench-v1-40 | T06_CPS | bme-v1 pure single-task |
+| bme-271-journalofneu-spec2volcamu-net-a-sp | bme-bench-v1-40 | T07_NRE | bme-v1 pure single-task |
+| bme-272-icra-advancing-dense-endoscopic-re | bme-bench-v1-40 | T03_MIC | bme-v1 pure single-task |
+| bme-273-acmmm-to-remember-to-adapt-to-pree | bme-bench-v1-40 | T08_BSWS | bme-v1 pure single-task |
+| bme-274-miccai-global-and-local-contrastiv | bme-bench-v1-40 | T11_BHI | bme-v1 pure single-task |

@@ -53,6 +53,7 @@ COND_CEIL = {
     "rate_change": 1.407,
 }
 MEM_LIMIT_MIB = 3072.0  # 3 GiB
+SUITE_BUDGET_SEC = 575.0  # Shared suite budget within the contracted 600 s verifier limit
 
 
 def _ref_instrument_forward(x_np):
@@ -215,31 +216,46 @@ def main():
     env_s1 = os.environ.copy()
     env_s1["TMPDIR"] = tmp_s1
     env_s1["PYTHONDONTWRITEBYTECODE"] = "1"
-    s1_proc = subprocess.run(
-        [sys.executable, os.path.join(TESTS_DIR, "stage1_runner.py"), stage1_in, stage1_out, stage1_meta_path],
-        cwd="/workspace",
-        env=env_s1,
-        capture_output=True,
-        text=True,
-        timeout=300,
-    )
-    t_stage1 = time.time() - t_s1
+    s1_timeout = max(30.0, SUITE_BUDGET_SEC - (time.time() - t_start))
+    s1_proc_stdout_len = 0
+    s1_meta = {"ok": False, "error": "stage1 did not execute"}
+    try:
+        s1_proc = subprocess.run(
+            [sys.executable, os.path.join(TESTS_DIR, "stage1_runner.py"), stage1_in, stage1_out, stage1_meta_path],
+            cwd="/workspace",
+            env=env_s1,
+            capture_output=True,
+            text=True,
+            timeout=s1_timeout,
+        )
+        t_stage1 = time.time() - t_s1
+        s1_proc_stdout_len = len(s1_proc.stdout or "")
+        s1_meta = {"ok": False, "error": f"returncode={s1_proc.returncode} stderr={(s1_proc.stderr or '')[:500]}"}
+        if os.path.isfile(stage1_meta_path):
+            try:
+                with open(stage1_meta_path, "r", encoding="utf-8") as f:
+                    s1_meta = json.load(f)
+            except Exception as exc:
+                s1_meta = {"ok": False, "error": f"invalid stage1 meta JSON: {exc}"}
+        s1_ok = bool(s1_proc.returncode == 0 and s1_meta.get("ok", False))
+    except subprocess.TimeoutExpired as exc:
+        t_stage1 = time.time() - t_s1
+        s1_proc_stdout_len = len(exc.stdout) if exc.stdout else 0
+        s1_ok = False
+        s1_meta = {
+            "ok": False,
+            "error": f"stage1_timeout: exceeded shared suite budget ({SUITE_BUDGET_SEC:.0f}s) after {t_stage1:.1f}s",
+        }
     snap_after_s1 = _snapshot_workspace()
 
-    s1_meta = {"ok": False, "error": f"returncode={s1_proc.returncode} stderr={s1_proc.stderr[:500]}"}
-    if os.path.isfile(stage1_meta_path):
-        with open(stage1_meta_path, "r", encoding="utf-8") as f:
-            s1_meta = json.load(f)
-
-    s1_ok = bool(s1_proc.returncode == 0 and s1_meta.get("ok", False))
     _add_case(cases, families, "interface_and_integrity", "stage1_execution", s1_ok, "" if s1_ok else str(s1_meta.get("error", ""))[:400])
     _add_case(
         cases,
         families,
         "interface_and_integrity",
         "stage1_zero_stdout",
-        s1_ok and s1_meta.get("stdout_bytes", 1) == 0 and len(s1_proc.stdout) == 0,
-        f"captured_bytes={s1_meta.get('stdout_bytes', -1)}, proc_stdout={len(s1_proc.stdout)}",
+        s1_ok and s1_meta.get("stdout_bytes", 1) == 0 and s1_proc_stdout_len == 0,
+        f"captured_bytes={s1_meta.get('stdout_bytes', -1)}, proc_stdout={s1_proc_stdout_len}",
     )
     _add_case(
         cases,
@@ -290,29 +306,53 @@ def main():
         env_s2 = os.environ.copy()
         env_s2["TMPDIR"] = tmp_s2
         env_s2["PYTHONDONTWRITEBYTECODE"] = "1"
-        s2_proc = subprocess.run(
-            [sys.executable, os.path.join(TESTS_DIR, "stage2_runner.py"), stage2_in, stage2_out, stage2_meta_path],
-            cwd="/workspace",
-            env=env_s2,
-            capture_output=True,
-            text=True,
-            timeout=240,
-        )
-        t_stage2 = time.time() - t_s2
+        s2_remaining = SUITE_BUDGET_SEC - (time.time() - t_start)
+        s2_proc_stdout_len = 0
+        if s2_remaining <= 1.0:
+            t_stage2 = 0.0
+            s2_ok = False
+            s2_meta = {
+                "ok": False,
+                "error": f"stage2_timeout: shared suite budget ({SUITE_BUDGET_SEC:.0f}s) exhausted before stage 2 (elapsed {time.time() - t_start:.1f}s)",
+            }
+        else:
+            try:
+                s2_proc = subprocess.run(
+                    [sys.executable, os.path.join(TESTS_DIR, "stage2_runner.py"), stage2_in, stage2_out, stage2_meta_path],
+                    cwd="/workspace",
+                    env=env_s2,
+                    capture_output=True,
+                    text=True,
+                    timeout=s2_remaining,
+                )
+                t_stage2 = time.time() - t_s2
+                s2_proc_stdout_len = len(s2_proc.stdout or "")
+                s2_meta = {"ok": False, "error": f"returncode={s2_proc.returncode} stderr={(s2_proc.stderr or '')[:500]}"}
+                if os.path.isfile(stage2_meta_path):
+                    try:
+                        with open(stage2_meta_path, "r", encoding="utf-8") as f:
+                            s2_meta = json.load(f)
+                    except Exception as exc:
+                        s2_meta = {"ok": False, "error": f"invalid stage2 meta JSON: {exc}"}
+                s2_ok = bool(s2_proc.returncode == 0 and s2_meta.get("ok", False))
+            except subprocess.TimeoutExpired as exc:
+                t_stage2 = time.time() - t_s2
+                s2_proc_stdout_len = len(exc.stdout) if exc.stdout else 0
+                s2_ok = False
+                s2_meta = {
+                    "ok": False,
+                    "error": f"stage2_timeout: exceeded shared suite budget ({SUITE_BUDGET_SEC:.0f}s) after {t_stage2:.1f}s (total elapsed {time.time() - t_start:.1f}s)",
+                }
         snap_after_s2 = _snapshot_workspace()
 
-        if os.path.isfile(stage2_meta_path):
-            with open(stage2_meta_path, "r", encoding="utf-8") as f:
-                s2_meta = json.load(f)
-        s2_ok = bool(s2_proc.returncode == 0 and s2_meta.get("ok", False))
         _add_case(cases, families, "interface_and_integrity", "stage2_execution", s2_ok, "" if s2_ok else str(s2_meta.get("error", ""))[:400])
         _add_case(
             cases,
             families,
             "interface_and_integrity",
             "stage2_zero_stdout",
-            s2_ok and s2_meta.get("stdout_bytes", 1) == 0 and len(s2_proc.stdout) == 0,
-            f"captured_bytes={s2_meta.get('stdout_bytes', -1)}, proc_stdout={len(s2_proc.stdout)}",
+            s2_ok and s2_meta.get("stdout_bytes", 1) == 0 and s2_proc_stdout_len == 0,
+            f"captured_bytes={s2_meta.get('stdout_bytes', -1)}, proc_stdout={s2_proc_stdout_len}",
         )
         _add_case(
             cases,

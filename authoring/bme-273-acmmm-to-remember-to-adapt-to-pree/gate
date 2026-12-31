@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+id=${PWD##*/}
+d=bmebench-a-$id:dev
+docker build --network=none -t "$d" "../../tasks/$id/environment" > build.log 2>&1
+mkdir -p measured
+run_case() {
+  local log=measured/$1.log
+  shift
+  date -u
+  echo "$log"
+  ./run "$@" > "$log" 2>&1
+  tail -7 "$log" |cut -c1-200
+}
+run_case dev1 oracle
+run_case dev2 oracle
+run_case fresh1 oracle holdout
+run_case fresh2 oracle holdout
+for control in strong_competent_baseline decoupled_or_static standalone_bypass nop; do
+  run_case "$control" "$control"
+done

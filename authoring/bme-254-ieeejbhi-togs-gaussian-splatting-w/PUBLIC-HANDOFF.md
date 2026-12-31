@@ -3,7 +3,7 @@
 SHA-256 from the task root. The complete task tree passed a text, filename and symlink audit for paper identity, venue, authors, repository links, commit identifiers, local infrastructure, accounts and mirrors. The public surface contains no target provenance or host identity. The original third-party research license and required Inria attribution remain. No archives or binary payloads. The development image uses CPU only. Only the blank smoke fixture is public.
 
 ```text
-b4b4fde414c06cd671b575ef5f9c5079960f7cbea6c8a87571c362247bb1e96e  environment/CONTRACT.md
+924951bd6304e6908b4cade9547f357c90058403d96d42e81785e37013b2b990  environment/CONTRACT.md
 ab26f6647db6783a944cc3e5b271709906624eaeb812790467690bd08cb03aa3  environment/Dockerfile
 cd5c95b3cfff3acc1bd412420c770f88809331c3db6872df11a970147aa8e81f  environment/LICENSE.md
 fb70990d9ed0f8a5192bca886d5d8080c14c87b182dbd366423b6f3fe74e209e  environment/driver.py
@@ -13,6 +13,6 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/sc
 8639bb26850bc3179672baa606efa46b359d610cd13f5cfbb6c479411aa70bbf  environment/smoke.py
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  environment/utils/__init__.py
 1a41b0259afe8e6ecd7461c23f867e5c366f88485bc146e144aee3ba7f584269  environment/utils/general_utils.py
-07dcae3371f6bd7840eb9d6b025c36309582d1b954a00781fbfb419db10561d7  instruction.md
+76ba46fa6cbaa05184fc6ebe2a16d513fb00c65d97c997f17561a8fbcdd37d48  instruction.md
 4a9e0ece82e86521fadd2ab1e600d8aa91e9fa7107a3fe425eec3bd86903a598  task.toml
 ```

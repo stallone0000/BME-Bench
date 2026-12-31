@@ -1,7 +1,8 @@
 #!/bin/bash
 set -eu
+location=$(dirname "$(realpath "$0")")
 cd /workspace
-python3 - "$(dirname "$(realpath "$0")")" <<'PY'
+python3 - "$location" <<'PY'
 from pathlib import Path
 import sys
 for name in ('spatial', 'codec'):

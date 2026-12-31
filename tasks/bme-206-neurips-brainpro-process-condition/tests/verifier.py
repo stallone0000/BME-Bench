@@ -296,11 +296,11 @@ def generate_source_modes(rng: np.random.Generator, T: int, slow_boost: float = 
 
     band_specs = [
         # (f_lo, f_hi, rho_lo, rho_hi, base_sd)
-        (2.00, 3.80, 0.988, 0.994, 7.0 * 1.55 * slow_boost),  # shared slow delta
+        (2.25, 4.10, 0.988, 0.994, 7.0 * 1.55 * slow_boost),  # shared slow delta
         (4.50, 7.50, 0.976, 0.988, 7.0),                       # shared theta
         (8.50, 12.6, 0.972, 0.985, 7.0),                       # shared alpha
         (14.0, 21.5, 0.968, 0.982, 7.0),                       # shared beta
-        (2.20, 4.00, 0.988, 0.994, 7.6 * 1.55 * slow_boost),  # protocol slow delta
+        (2.45, 4.30, 0.988, 0.994, 7.6 * 1.55 * slow_boost),  # protocol slow delta
         (4.80, 7.80, 0.976, 0.988, 7.6),                       # protocol theta
         (8.80, 13.0, 0.972, 0.985, 7.6),                       # protocol alpha
         (14.5, 22.0, 0.968, 0.982, 7.6),                       # protocol beta

@@ -11,7 +11,7 @@ def excitability(peak, study, state):
         resid = z[:,i,:]-x
         loc = np.nanmedian(resid,axis=(1,2))
         cost = np.nanmean(np.abs(resid-loc[:,None,None]),axis=(1,2))
-        k = np.argmin(cost+.008*np.log(grid/155)**2)
+        k = np.argmin(cost)
         tau[i] = grid[k]
         rho[i] = np.exp(loc[k])
     return np.clip(rho,.5,180),tau

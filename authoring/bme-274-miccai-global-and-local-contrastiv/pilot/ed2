@@ -1,0 +1,71 @@
+import numpy as np
+import torch
+from torch import nn
+from scipy.spatial.distance import cdist
+from scipy.linalg import solve
+from form_ed_ed_patches import ECGHeartBeatRepresentation
+
+
+def scale(x,n):
+    center = np.median(x[:n],0)
+    spread = np.quantile(abs(x[:n]-center),.55,axis=0)+1.e-5
+    return np.clip((x-center)/spread,-3,3)/np.sqrt(x.shape[1])
+
+
+def estimate(x, codes, reg, length):
+    n = len(codes)
+    d = cdist(x,x[:n],'sqeuclidean')/length**2
+    k = np.exp(-.5*d) + .35*x@x[:n].T
+    weights = solve(k[:n]+reg*np.eye(n),codes-codes.mean(0),assume_a='pos')
+    return k[n:]@weights+codes.mean(0)
+
+
+def restore(x,n):
+    # Predict missing leads by conditional expectation under a low-rank
+    # model of the calibration cohort.
+    center = np.nanmedian(x[:n],0)
+    std = np.nanstd(x[:n],0)+1e-5
+    u = ((x-center)/std).clip(-3.5,3.5)
+    a = np.nan_to_num(u)
+    for _ in range(3):
+        cov = np.cov(a[:n].T)+.025*np.eye(a.shape[1])
+        precision = np.linalg.inv(cov)
+        fill = a - (a@precision)/precision.diagonal()
+        a = np.where(np.isnan(u),fill,u)
+    return scale(a,n)
+
+
+class EmbeddingsReduction(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.heartbeat_representation = ECGHeartBeatRepresentation()
+
+    def _transform_mri_embeddings(self, hidden_state):
+        batch_size = hidden_state.shape[0]
+        all_tokens = hidden_state.reshape(batch_size, 13, 8, 8)
+        all_tokens = all_tokens.mean(dim=2)
+        return all_tokens.double().numpy()
+
+    def _transform_ecg_embeddings(self, hidden_state, rr):
+        return self.heartbeat_representation(hidden_state, rr)
+
+    def forward(self, beats, rr, cine):
+        local = self._transform_ecg_embeddings(beats, rr)
+        target = self._transform_mri_embeddings(cine)
+        return self.project(local, target)
+
+    def project(self, local, target):
+        n = len(target)
+        w,t,v,broad = local
+        shape = scale(w[:,np.r_[2:14,48:79]],n)
+        time = scale(t,n)
+        amp = np.column_stack((restore(v,n),.1*restore(broad,n)))
+        # Separate the much larger static size component from motion.
+        ed = target[:,0]
+        delta = (ed[:,None]-target).reshape(n,-1)
+        x = np.column_stack((shape,time*.34,amp*.12))
+        size = estimate(x,ed,.18,3)
+        x = np.column_stack((shape*.37,time*.6,amp))
+        motion = .5*estimate(x,delta,.048,2.6)+.5*estimate(x,delta,.066,3.6)
+        out = size[:,None]-motion.reshape(-1,13,8).clip(0,16)
+        return torch.from_numpy(out.clip(5,39))

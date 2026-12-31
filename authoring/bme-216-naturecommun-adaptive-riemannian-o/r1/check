@@ -1,0 +1,7 @@
+from freeze import *
+for run in sys.argv[1:]:
+ m=json.load(open(a/'r1'/run/'results.json'))
+ print(run,m['counts'],m['metrics']['elapsed_sec'])
+ vals=[list(map(float,r.strip(' |').split('|')[1:])) for r in (t/'environment/CONTRACT.md').read_text().split('|---:|---:|---:|---:|---:|---:|')[1].strip().split('\n')[:6]]
+ for i,(row,lim) in enumerate(zip(rows(run),vals)):
+  print(i,'  '.join(f'{100*(1-x/y):5.2f}'+('!' if not .76<=x/y<=.85 else '') for x,y in zip(row,lim)))

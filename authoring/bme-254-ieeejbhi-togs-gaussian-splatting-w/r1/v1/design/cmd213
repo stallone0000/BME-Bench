@@ -1,0 +1,53 @@
+sed -i 's/blend = 1.30/blend = .48/; s/mismatch\/.067/mismatch\/.085/' scene/bolus.py
+cp scene/dynamic_fit.py /tmp/dynamic_backup.py
+python3 - <<'PY'
+p='scene/dynamic_fit.py'
+s=open(p).read().replace('from scipy.linalg.lapack import dposv','from scipy.linalg import cho_factor, cho_solve\nfrom scipy.linalg.lapack import dposv')
+s=s.replace('    step = np.zeros_like(current)\n    for iteration', '    step = np.zeros_like(current)\n    for iteration')
+s=s.replace('    prior_parameters = [None]*b','''    prior_parameters = [None]*b
+    spatial_profile = .020*np.eye(n)
+    for segment in range(b):
+        rows = np.flatnonzero(branch == segment)
+        spatial_profile[np.ix_(rows, rows)] += difference_penalty(len(rows), .012, .32)
+    basis = state.background_basis
+    field_ridge = 2.0*np.eye(basis.shape[1])''')
+s=s.replace('        for f, (index, left, right) in enumerate(state.interpolation):','''        profile = np.zeros((b+2*frames, b+2*frames))
+        profile_score = np.zeros(b+2*frames)
+        for f, (index, left, right) in enumerate(state.interpolation):''')
+s=s.replace('            normal, score, _, _ = frame_equations(', '            normal, score, prediction, _ = frame_equations(')
+s=s.replace('                      width_start, shift_start+2*f)\n', '''                      width_start, shift_start+2*f)
+            if iteration >= 3:
+                x = normal[:n, n:]
+                factor = cho_factor(normal[:n, :n]+spatial_profile, check_finite=False)
+                elimination = cho_solve(factor, x, check_finite=False)
+                geometry = np.r_[0:b, b+2*f:b+2*f+2]
+                profile[np.ix_(geometry, geometry)] += normal[n:, n:] - x.T@elimination
+                profile_score[geometry] += score[n:] - elimination.T@score[:n]
+            if iteration in (3, 6, 9):
+                residual = observation[f]-prediction
+                influence = np.minimum(1.0, 2.5*noise[f]/np.maximum(np.abs(residual), 1e-12))
+                influence *= 1.0-.78*np.minimum(state.footprint[f].ravel()/.35, 1.0)
+                field = cho_solve(cho_factor(basis.T@(influence[:, None]*basis)+field_ridge,
+                                             check_finite=False),
+                                  basis.T@(influence*residual), check_finite=False)
+                observation[f] -= .85*(basis@field)
+''')
+s=s.replace('        step = bounded_step(hessian, gradient, current, lower, upper, locked)','''        if iteration >= 3:
+            geometry_prior = prior[width_start:, width_start:]
+            profile += geometry_prior
+            profile_score -= geometry_prior@(current-center)[width_start:]
+            profile.flat[::len(profile)+1] += damping[width_start:]
+            geometry_step = bounded_step(
+                profile, profile_score, current[width_start:], lower[width_start:],
+                upper[width_start:], locked[width_start:],
+            )
+            geometry_step = np.clip(geometry_step, np.r_[np.full(b, -.17), np.full(2*frames, -.75)],
+                                    np.r_[np.full(b, .17), np.full(2*frames, .75)])
+            gradient[:width_start] -= hessian[:width_start, width_start:]@geometry_step
+            locked[width_start:] = True
+        step = bounded_step(hessian, gradient, current, lower, upper, locked)
+        if iteration >= 3:
+            step[width_start:] = geometry_step''')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace python3 /tmp/angiogram_check.py

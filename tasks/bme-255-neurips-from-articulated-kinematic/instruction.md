@@ -1,6 +1,6 @@
 # Recover needle-driver motion for a surgical simulator
 
-A replay pipeline needs stable, part-resolved control fields from a stereo scope and an instrument encoder. During rapid transport, fine manipulation and jaw closure, optical tracks can disappear or change identity. Encoder timing and calibration can be wrong. Small pose errors become conspicuous as false motion in the replay.
+A surgical replay pipeline needs stable, part-resolved control fields from a stereo scope and an instrument encoder. During rapid transport, fine manipulation and jaw closure, optical tracks can disappear or change identity. A queued view can show an earlier pose. Wrist and distal telemetry arrive on separate clocks, with coupled transmission errors. Small pose errors become conspicuous as false motion in the replay.
 
 Implement the tracking extension in `/workspace/action_utils.py`. Recover a physically admissible nine-coordinate pose at every optical frame. The existing projection, motion and rendering functions turn your trajectory into the scored fields. Both geometry and dynamics matter across the full suite and within each operating regime.
 

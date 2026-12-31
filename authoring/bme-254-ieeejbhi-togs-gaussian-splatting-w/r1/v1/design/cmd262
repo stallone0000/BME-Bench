@@ -1,0 +1,15 @@
+python3 - <<'PY'
+p='gaussian_renderer/acquisition.py'
+s=open(p).read().replace('@njit\ndef line_candidates','@njit(fastmath=True)\ndef line_candidates').replace('    best_score = 0.0\n    best_angle', '    kernel = np.exp(-0.5*(np.arange(321)/128.)**2)\n    best_score = 0.0\n    best_angle').replace('                d = (i-coord)/1.0\n                g = np.exp(-0.5*d*d)', '                g = kernel[int(abs(i-coord)*128.0+0.5)]')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace python3 - <<'PY'
+import numpy as np
+from scipy.optimize._numdiff import approx_derivative
+from scene.bolus import pulse_and_jacobian
+params=np.array([-1.0,-.4,.1,.31,.09,-2.3,.35,.14,-3.1,.2,.42,-2.0])
+time=np.linspace(0,1,10)
+position=np.linspace(-.5,.5,12)
+_,jac=pulse_and_jacobian(params,time,position)
+print('pulse Jacobian maximum error',np.max(np.abs(jac-approx_derivative(lambda p:pulse_and_jacobian(p,time,position)[0],params))))
+PY

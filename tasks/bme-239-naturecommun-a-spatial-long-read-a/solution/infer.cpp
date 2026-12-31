@@ -142,11 +142,13 @@ extern "C" int choose(const char* rows, int depth, const char* spot,
                       double* result, char* keys){
     vector<Profile> profiles(depth);
     vector<Umi> pool(n);
+    vector<string> observations;
     if(n) memcpy(pool.data(), library, 9*n);
     for(int i=0;i<depth;i++,rows+=241){
         int cuts=evidence(rows,(const unsigned char*)rows+120,(unsigned char)rows[240],spot,&profiles[i]);
         string u(rows+cuts/100, cuts%100-cuts/100);
         variants(pool,u);
+        if(u.size()==9 && u[7]!='T' && u[8]!='T') observations.push_back(u);
         if(u.size()!=9){
             variants(pool,(u+"AA").substr(0,9));
             string x="AA"+u;
@@ -169,14 +171,24 @@ extern "C" int choose(const char* rows, int depth, const char* spot,
         double value=votes[i]+score+min(1.5,copies*.8);
         if(l<n && !memcmp(library+9*l,u,9)){
             double linked=10.85-abundance+.5*log(counts[2*l]);
+            // A catalogued neighbor also raises the prior for a novel
+            // one-substitution variant, especially under capture dropout.
+            bool neighbor = !observations.empty();
+            for(const auto& obs: observations){
+                int diff=0;
+                for(int j=0;j<9;++j) diff += u[j]!=obs[j];
+                if(diff!=1) neighbor=false;
+            }
+            if(neighbor) linked=min(linked,arg[5]-2.);
             if(counts[2*l+1]>=0){
                 double width=end-counts[2*l+1], z=(width-offset)/sigma;
-                double likelihood=width>=21 && width<=214?.08+32*exp(-.5*z*z):.0005;
+                double likelihood=width>=21 && width<=214?.08+(400/sigma)*exp(-.5*z*z):.0005;
                 if(value+linked>donor){
                     donor=value+linked;
                     memcpy(keys+9,u,9);
                 }
                 linked+=log(likelihood);
+                if(neighbor) linked=min(linked,arg[5]);
             }
             value+=max(0.,linked);
             ++l;

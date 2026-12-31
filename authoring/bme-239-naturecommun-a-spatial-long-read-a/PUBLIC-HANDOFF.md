@@ -1,9 +1,9 @@
-# Round 2 public file freeze
+# Repair public file freeze
 
-All paths are relative to the task root. The Harbor loader accepted the task. The public surface has one schema smoke, no data archives, no solution or stress fixtures. No paper or repository identifiers, author names, venue, host, account, shared path or mirror references were found. Institutional rights notices and the GPL v2 text remain. The scan covered all 23 task files including tests and solution. SHA-256 of the complete public surface follows.
+All paths are relative to the task root. The Harbor loader accepted the task. The public surface has one schema smoke, no data archives, no solution or stress fixtures. No paper or repository identifiers, author names, venue, host, account, shared path or mirror references were found. Institutional rights notices and the GPL v2 text remain. The scan covered all 24 task files including tests and solution. SHA-256 of the complete public surface follows.
 
 ```
-502d0d6d2b91538fd6a775a08498bc0a4d022c7d59bef01ecd0a6df56841347f  environment/CONTRACT.md
+87569ca4465c3315dd74757e1d039ea8a528237c4340f517fda60ac8bd2a17cb  environment/CONTRACT.md
 d9fff90af43cffb351dae97a1f95fae241396df030abdd55d21923a986559896  environment/Dockerfile
 ab15fd526bd8dd18a9e77ebc139656bf4d33e97fc7238cd11bf60e2b9b8666c6  environment/GPL2.txt
 8bf56052b27cd103ffda78d80b85a7472b9b8e2fdc8f66f4be5fe596ab8c57b4  environment/LICENSE

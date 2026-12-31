@@ -1,69 +1,70 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-236-bioinformati-molpif-a-parameter-in` (Round 1)
+# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-236-bioinformati-molpif-a-parameter-in` (Round 2)
 
-**Verdict**: `ready_for_luna`  
-**Audit Score**: **96 / 100**  
-**Defects**: `0`
-
----
-
-## 1. Strict Full-Text 2025–2026 Paper & Official Repo Provenance Check
-- **Seed Metadata (`seed_spec.json`)**: `pub_year = 2026` (`Bioinformatics`), `title = "MolPIF: A Parameter Interpolation Flow Model for Molecule Generation"`, `paper_url = https://arxiv.org/pdf/2507.13762v4.pdf`, `repo_url = https://github.com/bleach366/molpif`, `head_sha = dae95cd665f6c3c76290728372eddfb9f34713f5`.
-- **Full-Text Paper Artifacts on Disk**:
-  - `paper.txt` (symlink to prefetched full text): **45,566 bytes** (`>= 14,000` chars).
-  - `paper.pdf` (symlink to prefetched PDF): valid **PDF document, version 1.4, 7 page(s)**.
-- **Official Upstream Repository**:
-  - `upstream-repo/` exists on disk; verified `git rev-parse HEAD == dae95cd665f6c3c76290728372eddfb9f34713f5` (exact match to `seed_spec.json` and `PROVENANCE.md`).
-  - Verified referenced upstream source files (`core/models/bfn_base.py`, `core/models/common.py`, `core/utils/transforms.py`) exist and directly correspond to extracted runtime code in `environment/core/models/{bridge.py,common.py,typeset.py,model.py}`.
-- **Provenance Mapping (`PROVENANCE.md`)**: Concrete mapping of paper sections/equations (§2.1–§2.5, eqs. 1–13, §3.1–§3.2.7, §4) to exact upstream repository files and line ranges, with explicit documentation of Round 1 modeling extensions.
-- **Substantive Critical-Path Integration**:
-  - `ScoreModel` inherits from upstream `BFNBase` (`bridge.py`), retaining `dirichlet_kl_batch`, `continuous_var_interpolation_update`, `discrete_var_interpolation_update`, `GaussianSmearing` (`common.py`, channel 10 at 3.5 Å), and the 13-class aromaticity-resolved `MAP_ATOM_TYPE_AROMATIC_TO_INDEX` (`typeset.py`).
-  - `tests/grade.py` and `tests/worker.py` enforce exact SHA-256 digests on `bridge.py` (`e42783b1...`), `common.py` (`f8ef903e...`), and the 1,548-byte prefix of `model.py` (`4b751b1f...`), plus an isolated `SpyScoreModel` subclass dispatch & `contacts` propagation probe (`< 1e-11` discrepancy). Role B confirmed `ctrl2_standalone_bypass` receives reward `0.0` (fails `F1`–`F7`).
-
-## 2. Day-1 Anonymity & Zero Provenance Leak Check
-- **Automated Recursive Scan** across `tasks/bme-236-bioinformati-molpif-a-parameter-in/` (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`):
-  - Zero occurrences of paper title, author names, venue, DOI, arXiv/bioRxiv ID, GitHub/GitLab URLs, upstream example names (`AMY3`, `CrossDocked`, `PoseBusters`, `Vina`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal group (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-- **`task.toml` Check**: `author_name = "BME-Bench"`, `category = "T05_CSB"`, no `[verifier.environment]` block, `verifier.timeout_sec = 600.0`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`.
-
-## 3. Real-BME-Systems Authenticity & Container Compliance Gate
-- **Domain Authenticity**: Genuine computational structural biology inference & molecular ensemble compression task grounded in MolPIF's parameter interpolation flow:
-  - Masked ligand endpoint coordinates and 13-class aromaticity-resolved Dirichlet atom-type flow (`v = 0.009^t`).
-  - 4-epoch rigid-bond ligand torsional trajectories with `r^(-6)` time-averaged truncated-Gaussian distance restraints (`|z| <= 2.5`).
-  - Competing-risks absorbing receptor-pocket first-contact hazards (`GaussianSmearing` at 3.5 Å center) with noisy first-contact epoch readout (`0.70` true + `0.30` uniform over 5 codes).
-  - Exact joint occupancy (`mass[h,i,a]`) and covalent bond probability (`bonds[i,j]`) inference plus constrained 8-particle equal-weight trajectory compression preserving stereochemistry, covalent connectivity, hard distance support bounds, and 5 simultaneous distribution summaries (`X, Y, B, R, F`).
-- **Container & Resource Hygiene**:
-  - `environment/Dockerfile` uses authorized `bmebench-base-compbio-gpu:arm64`, preserves default root user, sets `OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`, and runs 100% offline deterministically on CPU (`gpus = 0`).
-  - Peak RSS: `1149.6 MiB` (`<= 3072 MiB` limit); main worker wall time: `19.17 s` (`<= 500 s`); replay worker: `0.88 s` (`<= 60 s`); total verifier time: `31.74 s` (`18.9x` headroom against `600 s` timeout); max `.npy` serialization: `10,400` bytes (`<= 1 MiB`).
-
-## 4. Anti-Shortcut, Fairness & Discrimination Gate
-- **Non-Triviality**: Requires exact combinatorial forward-backward bitmask DP (`N <= 14`) with pairwise truncated-Gaussian support constraints and covalent-graph bond marginals, coupled with constrained 8-particle discrete multi-objective distribution optimization across Euclidean (`X, B, R, F`) and asymmetric Dirichlet-KL (`Y`) objectives. Neither self-fuzzable nor a self-certifiable convex KKT shortcut.
-- **No Recipe Leakage**: `CONTRACT.md` defines the exact generative law, interface, invariants, metric formulas, and ceilings cleanly with zero algorithmic recipes.
-- **Solution Integrity**: Audited `solution/solve.sh`, `head.inc`, `exact.py`, `reduce.py`, and C++ helpers — zero references to `/tests/`, `/logs/verifier`, or hidden verifier code.
-- **Oracle Headroom**: Verified across all 25 continuous SLAs (5 pooled + 20 regime ceilings). Minimum headroom is **`+18.66%`** (pooled `X`: `0.008175 <= 0.01005`), with `+23.53%` on pooled `F` (`0.014834 <= 0.01940`) and `+18.79%` to `+68.96%` across all 4 regimes — cleanly meeting `>= 15%` everywhere.
-- **Control Matrix Verification** (`b-controls/r1_controls/r1_controls_summary.json`):
-  - `ctrl1_nop`: `0.0` (4/11 pass, fails `F2`–`F8`).
-  - `ctrl2_standalone_bypass`: `0.0` (8/59 pass, fails `F1`–`F7`).
-  - `ctrl3_decoupled_naive`: `0.0` (10/59 pass, fails `F2`–`F7`).
-  - `ctrl4_round0_winner_no_F` (upgraded Round-0 winning strategy ignoring `F`): `0.0` (54/59 pass, fails all 4 regimes + pooled on `F = 0.13124` vs `0.01940`).
-  - `ctrl5_strong_prob_round` (exact DP + top-K probability rounding): `0.0` (34/59 pass, fails all 25 SLAs across `F3`–`F7`).
-  - `ctrl6_strong_greedy_herding` (exact DP + unweighted greedy herding over all 5 metrics): `0.0` (53/59 pass, fails `F3`–`F7` on `X` and `R`).
-  - `ctrl7_strong_no_B_l2Y` (exact DP + 1-opt on `X,R,F` + L2 on `Y`): `0.0` (54/59 pass, fails `F3`–`F7` on `F`).
-
-## 5. Verified Native Harbor 0.28.0 Receipts (Role B)
-Inspected actual Harbor artifacts in `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-236-bioinformati-molpif-a-parameter-in-{oracle,nop}`:
-- **Checksum & Freshness**: Both trials ran after all edits to `tasks/bme-236-bioinformati-molpif-a-parameter-in/` and match identical `task_checksum = 61ad7ebfe774210f3ef07d208910a626d32a15879af80ff9348d733c7ade05c4`.
-- **Oracle Trial (`bme-236-bioinformati-molpif-a-pa__XPK8Buw`)**:
-  - `verifier/reward.txt == 1.0`, `result.json` `exception_info == null`, `reward_valid == true`.
-  - `verifier/results.json`: **59 / 59 pass** across all 8 families (`F1`–`F8`), `boundary_max_mass_err = 1.67e-14`, `main_max_mass_err = 2.13e-14`, `replay_max_mass_diff = 0.0`, `replay_max_bond_diff = 0.0`, `total_verifier_sec = 31.74 s`.
-- **Nop Trial (`bme-236-bioinformati-molpif-a-pa__R2AZjH7`)**:
-  - `verifier/reward.txt == 0.0`, `result.json` `exception_info == null`, `reward_valid == true`.
-  - `verifier/results.json`: **4 / 11 pass** (7 failed cleanly on `NotImplementedError`).
-
-## 6. Direct Ground-Truth Spot-Check (`tests/` vs `CONTRACT.md`)
-1. **Unary Log-Potentials (`tests/grade.py:69-77`)**: Verified `v = 0.009**t`, isotropic Gaussian `obs` log-likelihood, Dirichlet `simplex` kernel `(1-v) * log(simplex[i, kinds[a]])` (exact since Dirichlet normalizer is permutation-invariant over one-hot channels), and first-contact `readout` axis transpose `q_lat_free[:, :, readout]` `(H, a, i) -> (H, i, a)` with `0.70 * q + 0.06`.
-2. **Pairwise Truncated-Gaussian Restraints & Support Guard (`tests/grade.py:79-92,184-187`, `tests/suite_gen.py:113-119`)**: Verified `r^(-6)` dwell-weighted effective distance, inclusive `|z| <= 2.5` support enforcement for every link of every particle, and `suite_gen.py`'s `1e-5` exclusion buffer around `|z| = 2.5` preventing floating-point boundary flakiness.
-3. **Dirichlet KL (`Y`) & Type-Resolved First-Contact Tensor (`F`) (`tests/grade.py:121-130,200-230`)**: Verified `dirichlet_kl_rows` matches `0.64 q + 0.36/13` and `bridge.py`'s `dirichlet_kl_batch` in natural logarithms, `E[K(Y[i], mu_Y[i])]` sums over `mu_Y[:, k] * K(e_k, mu_Y)`, and `var_F` uses exact `Y[i,k]^2 = Y[i,k]` identity with `max(1e-8, ...)` variance floor.
-4. **Exact Covalent Bond Marginals (`tests/exact_dp.cpp:208-334`)**: Verified greedy vertex-cover edge ownership plus forward-backward Markov-chain propagation covers every ordered pair `(i, j)` (`i != j`) exactly once; independently cross-validated to `2.13e-14` against Role A's `solution/exact.cpp` across all 3,092 hidden cases.
+## Verdict Summary
+- **Status**: `ready_for_luna`
+- **Score**: `96 / 100`
+- **Real-Systems Verified**: `true`
+- **Anonymity Clean**: `true`
+- **Native Harbor Receipts**: `oracle = 1.0` (`57/57`, `0` exceptions, `93.38s`), `nop = 0.0` (`0` exceptions)
+- **Defects**: `0`
 
 ---
 
-**Decision**: Approved (`ready_for_luna`, score `96`).
+## 1. Strict Full-Text 2025–2026 Paper & Official Repo Grounding (PASS)
+- **Paper metadata (`seed_spec.json`)**: `pub_year = 2026` (Bioinformatics 42(6), btag323 / arXiv:2507.13762v4).
+- **Full-text artifacts on disk**:
+  - `authoring/bme-236-bioinformati-molpif-a-parameter-in/paper.pdf`: Valid `PDF document, version 1.4, 7 page(s)`.
+  - `authoring/bme-236-bioinformati-molpif-a-parameter-in/paper.txt`: `45,566` bytes (`>= 14,000` chars).
+- **Upstream repository (`upstream-repo/`)**: Present at exact `head_sha = dae95cd665f6c3c76290728372eddfb9f34713f5`, matching `seed_spec.json` and `PROVENANCE.md`.
+- **Provenance mapping (`PROVENANCE.md`)**: Concrete section/equation-to-file table mapping §§2.1–2.5, eqs. 1–13, §§3.1–3.2, and §4 to `core/models/bfn_base.py`, `core/models/pif4sbdd.py`, `core/models/common.py`, `core/utils/transforms.py`, and `example/AMY3_pose2_*.{pdb,sdf}`, clearly separating upstream kernels from Round 1/2 benchmark extensions.
+- **Critical-path upstream source integration**:
+  - `environment/core/models/common.py` (`GaussianSmearing`) is line-for-line identical to `upstream-repo/core/models/common.py:7–27`.
+  - `environment/core/models/bridge.py` (`BFNBase.continuous_var_interpolation_update`, `BFNBase.discrete_var_interpolation_update`, `dirichlet_kl_batch`) directly preserves `upstream-repo/core/models/bfn_base.py:14–35,94–135`.
+  - `environment/core/models/typeset.py` (`MAP_ATOM_TYPE_AROMATIC_TO_INDEX`) is line-for-line identical to `upstream-repo/core/utils/transforms.py:48–62`.
+  - `environment/core/models/model.py` subclasses `BFNBase`, computes channel-10 receptor-ligand contacts via `GaussianSmearing().double()(dist)[:, 10]` on `reconstruct(case)`, and dispatches to `interdependency_modeling` and `sample`.
+  - Anti-bypass verified: `tests/verify_main.py` enforces exact SHA-256 digests on `bridge.py`, `common.py`, and the 1,548-byte prefix of `model.py`, plus subclass dispatch & contact propagation (`< 1e-11`); Role B's `standalone_bypass` control failed (`0.0`, `4/57`).
+
+---
+
+## 2. Day-1 Anonymity & Hygiene Audit (PASS)
+- Case-insensitive grep across the entire `tasks/bme-236-bioinformati-molpif-a-parameter-in/` tree for paper title, author names, venue, DOI, arXiv/bioRxiv ID, GitHub/GitLab URLs, example PDB/ligand names, local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, and domestic mirrors (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`) returned **zero matches**.
+- `task.toml` specifies `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T05_CSB"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, and contains no `[verifier.environment]` block.
+- `environment/NOTICE` preserves clean GPL-3.0 licensing notice with zero identifying provenance leaks.
+
+---
+
+## 3. Real-BME-Systems Authenticity & Container Hygiene (PASS)
+- **Authentic biomedical computation**: Combines continuous/discrete molecular BFN parameter-interpolation flow likelihoods (`v = 0.009^t`, 3D ligand endpoint coordinates + 13-class element/aromaticity Dirichlet simplex), NMR-like dwell-weighted `r^-6` effective distance restraints with bounded residuals (`|r| <= 2.5`), absorbing first-contact receptor-pocket kinetics (`GaussianSmearing` 3.5 Å channel, 0.70/0.30 readout corruption), piecewise-linear 16-channel instrument drift calibration with missingness and 12× entrywise/whole-standard contamination, exact combinatorial trajectory/bijection marginalization, and 8-particle physically admissible conformational ensemble compression.
+- **Container & runtime hygiene**:
+  - `environment/Dockerfile` uses authorized `bmebench-base-compbio-gpu:arm64`, keeps default `root` user, caps BLAS/OMP/Torch threads to 2 (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`), and executes 100% offline deterministically.
+  - Peak memory in Harbor `oracle` run is `1037.9 MiB` (`<= 3072 MiB` budget, `gpus = 0`).
+- **Oracle solution hygiene**: `solution/solve.sh` compiles local C++17 modules (`calibration.cpp`, `exact.cpp`, `exchange.cpp`, `refine.cpp`) and appends the two required methods after the protected `model.py` prefix. Zero references to `/tests/`, verifier internals, or external data.
+
+---
+
+## 4. Anti-Shortcut, Fairness & Discrimination Audit (PASS)
+- **Non-shortcuttable structure**: Requires simultaneous mastery of (a) segmented robust multi-channel drift calibration under missingness and 12× entrywise/whole-standard contamination, (b) exact combinatorial Held-Karp posterior marginalization over `H * N!` (`N <= 14`) with hard restraint pruning and absorbing contact kinetics, and (c) multi-objective 8-particle admissible ensemble compression across `X`, `Y`, `B`, `R`, `F`.
+- **No algorithm leakage**: `instruction.md` and `environment/CONTRACT.md` define the generative/observation laws, invariants, exact grading formulas, and 25 inclusive ceilings without prescribing solver algorithms.
+- **100% fairness & headroom**:
+  - All hard checks (`2e-6` conservation and calibrated exact posterior tolerances, `|r| <= 2.5` particle support, `<= 1,048,576` B `.npy` serialization, `<= 1e-12` reverse-replay determinism, `< 1e-11` contact propagation) and all 25 quantitative limits are fully derivable from `CONTRACT.md`.
+  - Minimum oracle headroom across all 25 limits is **`+18.01%`** (`F_Split`: `0.0799` vs `0.0975`), comfortably meeting the `>= 15%` fairness criterion; binding axes fall in `18.0%–25.2%`.
+  - Runtime safety margin: `93.38s` vs `600s` verifier timeout (`6.43×`); main worker `92.12s` vs `500s` (`5.43×`).
+- **Discrimination controls verified in `b-controls/r2_blind/logs/`**:
+  - `harbor_nop`: `0.0`
+  - `standalone_bypass`: `0.0` (`4/57`)
+  - `decoupled_static_drift`: `0.0` (`38/57`)
+  - `strong_rowwise_robust`: `0.0` (`42/57`)
+  - `strong_segmented_wls`: `0.0` (`34/57`)
+  - `strong_em_iid_sample`: `0.0` (`42/57`)
+  - `r1_winner` (Round 1 winning agent): `0.0` (`32/57`, `0/25` SLAs across all 4 regimes)
+
+---
+
+## 5. Native Harbor 0.28.0 Receipts & Ground-Truth Spot-Checks (PASS)
+- **Harbor receipts verified directly on disk** (timestamps `2026-12-31 14:33` postdate final `tasks/` edits at `14:31`):
+  - `synth/b-verify-jobs/bme-236-bioinformati-molpif-a-parameter-in-oracle`: `reward.txt = 1.0`, `result.json` `exception_info: null`, `n_errored_trials: 0`, `verifier/results.json` shows `57/57` passed across all 7 families (`total_sec = 93.378`).
+  - `synth/b-verify-jobs/bme-236-bioinformati-molpif-a-parameter-in-nop`: `reward.txt = 0.0`, `result.json` `exception_info: null`, `n_errored_trials: 0`, fails cleanly at `NotImplementedError`.
+- **Direct ground-truth spot-checks against `CONTRACT.md`**:
+  1. **Digest integrity**: Verified live SHA-256 digests of `bridge.py`, `common.py`, and the 1,548-byte `model.py` prefix ending at `    def interdependency_modeling(` match `tests/verify_main.py` byte-for-byte.
+  2. **Exact Held-Karp DP (`tests/dp_exact.c`)**: Verified max-plus potential shift `phi` guarantees transition shifts `d <= 0` (no overflow), `Z_shifted >= 1.0` (no underflow), exact potential cancellation in `alpha * beta`, and exact pairwise bond marginalization `P(G[A[i], A[j]] = 1 | h)` with symmetric zero-diagonal output.
+  3. **Observation law & scoring (`tests/workloads.py`)**: Verified `v = 0.009^t`, `r^-6` dwell-weighted `d_eff`, `|r| <= 2.5` support masking, absorbing first-contact `J` with `lambda == 0` guard, `0.70/0.30` readout mixture, unrenormalized Dirichlet KL matching `bridge.py:dirichlet_kl_batch`, `U = 0.15 ||mass - M||^2`, `W = 0.05 sum M(1-M)`, floor coefficients `f`, and all 25 ceilings match `CONTRACT.md` verbatim.

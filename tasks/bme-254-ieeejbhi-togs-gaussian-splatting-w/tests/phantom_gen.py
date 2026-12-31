@@ -1,8 +1,4 @@
-"""Independent 4D cerebral rotational DSA phantom & regime generator.
-
-Strictly follows CONTRACT.md physics and interface specifications.
-Covers 12 distinct adversarial clinical/physical regimes (10 studies each = 120 studies).
-"""
+"""Rotational DSA with detector persistence, charge trailing and competing contrast fronts."""
 import hashlib
 import math
 import numpy as np
@@ -15,252 +11,26 @@ K_FIXED = 10
 H_FIXED = 60
 
 
+SEED = 9135207
+
+def protocol(name, frames, arc, duration, delay, compact, jumps, mode, dual):
+    return dict(id=name, F=frames, arc_deg=arc, pitch_amp=(.14,.26),
+                noise_sigma=(.018,.026), bg_std=(.012,.019),
+                line_count=(1,3), line_amp=(.065,.155), motion_amp=(.62,.98),
+                jump_count=jumps, r_spread=.245, duration=duration, delay=delay,
+                compact_scale=compact, thin_extra=2, focal_attenuation_branches=4,
+                unnormalized_quat=True, nonuniform_time=True, mode=mode, dual=dual)
+
 REGIME_SPECS = [
-    {
-        "id": "R01_nominal_dsa",
-        "F": 20,
-        "arc_deg": (185.0, 210.0),
-        "pitch_amp": (0.14, 0.24),
-        "noise_sigma": (0.027, 0.034),
-        "bg_std": (0.011, 0.015),
-        "line_count": (1, 2),
-        "line_amp": (0.08, 0.13),
-        "motion_amp": (0.55, 0.75),
-        "jump_count": (1, 2),
-        "r_spread": 0.19,
-        "duration": 0.16,
-        "delay": 0.11,
-        "compact_scale": 1.00,
-        "thin_extra": 2,
-        "focal_attenuation_branches": 2,
-        "unnormalized_quat": False,
-        "nonuniform_time": True,
-    },
-    {
-        "id": "R02_limited_arc",
-        "F": 18,
-        "arc_deg": (136.0, 152.0),
-        "pitch_amp": (0.14, 0.24),
-        "noise_sigma": (0.032, 0.040),
-        "bg_std": (0.016, 0.020),
-        "line_count": (2, 3),
-        "line_amp": (0.08, 0.14),
-        "motion_amp": (0.70, 0.90),
-        "jump_count": (1, 2),
-        "r_spread": 0.22,
-        "duration": 0.145,
-        "delay": 0.12,
-        "compact_scale": 0.98,
-        "thin_extra": 3,
-        "focal_attenuation_branches": 2,
-        "unnormalized_quat": True,
-        "nonuniform_time": True,
-    },
-    {
-        "id": "R03_high_noise",
-        "F": 20,
-        "arc_deg": (178.0, 198.0),
-        "pitch_amp": (0.14, 0.24),
-        "noise_sigma": (0.042, 0.052),
-        "bg_std": (0.012, 0.017),
-        "line_count": (2, 3),
-        "line_amp": (0.08, 0.14),
-        "motion_amp": (0.60, 0.80),
-        "jump_count": (1, 2),
-        "r_spread": 0.21,
-        "duration": 0.165,
-        "delay": 0.10,
-        "compact_scale": 0.95,
-        "thin_extra": 2,
-        "focal_attenuation_branches": 2,
-        "unnormalized_quat": False,
-        "nonuniform_time": True,
-    },
-    {
-        "id": "R04_heavy_residual_background",
-        "F": 19,
-        "arc_deg": (162.0, 182.0),
-        "pitch_amp": (0.14, 0.24),
-        "noise_sigma": (0.029, 0.036),
-        "bg_std": (0.022, 0.028),
-        "line_count": (2, 3),
-        "line_amp": (0.09, 0.14),
-        "motion_amp": (0.70, 0.90),
-        "jump_count": (1, 2),
-        "r_spread": 0.22,
-        "duration": 0.15,
-        "delay": 0.12,
-        "compact_scale": 0.98,
-        "thin_extra": 2,
-        "focal_attenuation_branches": 2,
-        "unnormalized_quat": True,
-        "nonuniform_time": True,
-    },
-    {
-        "id": "R05_abrupt_detector_motion",
-        "F": 18,
-        "arc_deg": (185.0, 205.0),
-        "pitch_amp": (0.14, 0.25),
-        "noise_sigma": (0.030, 0.036),
-        "bg_std": (0.013, 0.018),
-        "line_count": (2, 3),
-        "line_amp": (0.08, 0.14),
-        "motion_amp": (1.15, 1.40),
-        "jump_count": (2, 3),
-        "r_spread": 0.20,
-        "duration": 0.16,
-        "delay": 0.12,
-        "compact_scale": 1.00,
-        "thin_extra": 2,
-        "focal_attenuation_branches": 2,
-        "unnormalized_quat": False,
-        "nonuniform_time": True,
-    },
-    {
-        "id": "R06_narrow_rapid_bolus",
-        "F": 19,
-        "arc_deg": (175.0, 195.0),
-        "pitch_amp": (0.14, 0.24),
-        "noise_sigma": (0.027, 0.034),
-        "bg_std": (0.011, 0.016),
-        "line_count": (1, 2),
-        "line_amp": (0.08, 0.13),
-        "motion_amp": (0.60, 0.80),
-        "jump_count": (1, 2),
-        "r_spread": 0.19,
-        "duration": 0.115,
-        "delay": 0.11,
-        "compact_scale": 0.96,
-        "thin_extra": 2,
-        "focal_attenuation_branches": 2,
-        "unnormalized_quat": False,
-        "nonuniform_time": True,
-    },
-    {
-        "id": "R07_wide_vessel_heterogeneity",
-        "F": 18,
-        "arc_deg": (152.0, 170.0),
-        "pitch_amp": (0.14, 0.25),
-        "noise_sigma": (0.032, 0.039),
-        "bg_std": (0.014, 0.019),
-        "line_count": (2, 3),
-        "line_amp": (0.08, 0.14),
-        "motion_amp": (0.65, 0.85),
-        "jump_count": (1, 2),
-        "r_spread": 0.32,
-        "duration": 0.165,
-        "delay": 0.13,
-        "compact_scale": 0.98,
-        "thin_extra": 3,
-        "focal_attenuation_branches": 2,
-        "unnormalized_quat": True,
-        "nonuniform_time": True,
-    },
-    {
-        "id": "R08_sparse_views_15",
-        "F": 15,
-        "arc_deg": (182.0, 202.0),
-        "pitch_amp": (0.14, 0.25),
-        "noise_sigma": (0.028, 0.035),
-        "bg_std": (0.011, 0.016),
-        "line_count": (2, 3),
-        "line_amp": (0.08, 0.14),
-        "motion_amp": (0.70, 0.90),
-        "jump_count": (1, 2),
-        "r_spread": 0.21,
-        "duration": 0.15,
-        "delay": 0.12,
-        "compact_scale": 0.98,
-        "thin_extra": 2,
-        "focal_attenuation_branches": 2,
-        "unnormalized_quat": False,
-        "nonuniform_time": True,
-    },
-    {
-        "id": "R09_dense_overlapping_junctions",
-        "F": 19,
-        "arc_deg": (165.0, 185.0),
-        "pitch_amp": (0.15, 0.26),
-        "noise_sigma": (0.030, 0.037),
-        "bg_std": (0.013, 0.018),
-        "line_count": (1, 2),
-        "line_amp": (0.08, 0.14),
-        "motion_amp": (0.60, 0.80),
-        "jump_count": (1, 2),
-        "r_spread": 0.20,
-        "duration": 0.16,
-        "delay": 0.10,
-        "compact_scale": 0.72,
-        "thin_extra": 2,
-        "focal_attenuation_branches": 2,
-        "unnormalized_quat": False,
-        "nonuniform_time": True,
-    },
-    {
-        "id": "R10_strong_line_artifacts",
-        "F": 19,
-        "arc_deg": (180.0, 200.0),
-        "pitch_amp": (0.14, 0.24),
-        "noise_sigma": (0.028, 0.034),
-        "bg_std": (0.014, 0.018),
-        "line_count": (4, 5),
-        "line_amp": (0.08, 0.125),
-        "motion_amp": (0.60, 0.80),
-        "jump_count": (1, 2),
-        "r_spread": 0.20,
-        "duration": 0.16,
-        "delay": 0.12,
-        "compact_scale": 0.96,
-        "thin_extra": 2,
-        "focal_attenuation_branches": 2,
-        "unnormalized_quat": False,
-        "nonuniform_time": True,
-    },
-    {
-        "id": "R11_heterogeneous_transit_attenuation",
-        "F": 20,
-        "arc_deg": (175.0, 195.0),
-        "pitch_amp": (0.14, 0.25),
-        "noise_sigma": (0.028, 0.035),
-        "bg_std": (0.013, 0.018),
-        "line_count": (2, 3),
-        "line_amp": (0.08, 0.14),
-        "motion_amp": (0.75, 0.95),
-        "jump_count": (1, 2),
-        "r_spread": 0.19,
-        "duration": 0.15,
-        "delay": 0.18,
-        "compact_scale": 0.90,
-        "thin_extra": 3,
-        "focal_attenuation_branches": 4,
-        "unnormalized_quat": False,
-        "nonuniform_time": True,
-    },
-    {
-        "id": "R12_sparse_views_17_combined_stress",
-        "F": 17,
-        "arc_deg": (146.0, 162.0),
-        "pitch_amp": (0.15, 0.26),
-        "noise_sigma": (0.031, 0.039),
-        "bg_std": (0.016, 0.020),
-        "line_count": (2, 4),
-        "line_amp": (0.08, 0.125),
-        "motion_amp": (0.80, 1.00),
-        "jump_count": (1, 2),
-        "r_spread": 0.25,
-        "duration": 0.14,
-        "delay": 0.14,
-        "compact_scale": 0.88,
-        "thin_extra": 2,
-        "focal_attenuation_branches": 3,
-        "unnormalized_quat": True,
-        "nonuniform_time": True,
-    },
+    protocol("persistence",20,(174,205),.135,.14,1.,(1,2),0,3),
+    protocol("readout",19,(150,178),.15,.13,1.,(2,4),1,4),
+    protocol("collateral",18,(176,200),.115,.16,.97,(1,3),2,7),
+    protocol("short_arc",17,(125,148),.14,.14,.91,(2,3),3,5),
 ]
 
 
 def _seed_for(tag: str, regime_idx: int, study_idx: int) -> int:
-    h = hashlib.sha256(f"bme254-roleb-v2|{tag}|{regime_idx}|{study_idx}".encode("utf-8")).digest()
+    h = hashlib.sha256(f"{SEED}|{tag}|{regime_idx}|{study_idx}".encode("utf-8")).digest()
     return int.from_bytes(h[:8], "little")
 
 
@@ -545,11 +315,11 @@ def _generate_bolus_dynamics(rng: np.random.Generator, spec: dict, parents, dept
             amp_prof *= 1.0 - att_d * np.exp(-((x_s - xc) / 0.15) ** 2)
 
         # Mix realistic smooth hemodynamic pulse shapes across branches:
-        # 25% smooth log-normal (sigma=0.21..0.26), 75% varied asymmetric bell
-        use_lognorm = (b % 4 == 0)
-        skew_r = rng.uniform(1.10, 1.32)
-        skew_l = rng.uniform(0.83, 0.93)
-        s_ln = rng.uniform(0.21, 0.26)
+        # ~21% smooth log-normal (sigma=0.19..0.24), ~79% varied asymmetric bell
+        use_lognorm = rng.random() < .27
+        skew_r = rng.uniform(1.10, 1.30)
+        skew_l = rng.uniform(0.84, 0.93)
+        s_ln = rng.uniform(0.19, 0.24)
 
         for l_idx in range(L):
             frac = x_s[l_idx]
@@ -569,6 +339,17 @@ def _generate_bolus_dynamics(rng: np.random.Generator, spec: dict, parents, dept
                 ret = ret_a * np.exp(-0.28 * (d - ret_lag) ** 2)
             P[b * L + l_idx] = np.clip(amp_prof[l_idx] * (c + ret), 0.0, 0.76)
 
+    # A distal collateral supplies an independent, counterpropagating front.
+    for b in rng.choice(np.arange(3,B), spec["dual"], replace=False):
+        seg = P[b*L:(b+1)*L]
+        x = x_s[:,None]
+        switch = rng.uniform(.25,.82)
+        w = rng.uniform(.06,.17)
+        fraction = rng.uniform(.65,1.) / (1 + np.exp((switch-x)/w))
+        arrival = rng.uniform(.45,.85) + rng.uniform(.11,.25)*(1-x)
+        d = (knots-arrival)/rng.uniform(.082,.155)
+        pulse = np.exp(-.5*(d/np.where(d>0,1.45,.88))**2)
+        seg[:] = (1-fraction)*seg + fraction*pulse*rng.uniform(.21,.43)
     return P, knots
 
 
@@ -676,6 +457,29 @@ def _add_nuisances(rng: np.random.Generator, clean_img: np.ndarray, spec: dict) 
     return obs
 
 
+def detector(rng, frames, mode):
+    F = len(frames)
+    # Independent electronics state changes and drift in the two channels.
+    def path(n, upper_first):
+        edges = np.r_[0, np.sort(rng.choice(np.arange(3,F-2), n, replace=False)), F]
+        x = np.empty(F)
+        for i,(a,b) in enumerate(zip(edges,edges[1:])):
+            level = rng.uniform(.29,.43) if upper_first ^ bool(i%2) else rng.uniform(.04,.16)
+            x[a:b] = level + np.linspace(0,rng.uniform(-.05,.05),b-a)
+        return np.clip(x+rng.normal(0,.009,F), .02,.46)
+    lag = path([2,1,2,3][mode], mode in (0,3))
+    tail = path([1,2,3,2][mode], mode in (1,3))
+    smear = np.zeros_like(frames)
+    for j,w in enumerate((.45,.33,.22),1):
+        smear[:,:,j:] += w*frames[:,:,:-j]
+    signal = frames + tail[:,None,None]*(smear-frames)
+    prev = np.zeros_like(frames[0])
+    for i in range(F):
+        signal[i] += lag[i]*(prev-signal[i])
+        prev = signal[i]
+    return signal
+
+
 def generate_study(regime_idx: int, study_idx: int, render_fn) -> tuple[dict, dict]:
     """Generate one independent study (scan, truth) for the given regime and study index."""
     spec = REGIME_SPECS[regime_idx]
@@ -699,7 +503,7 @@ def generate_study(regime_idx: int, study_idx: int, render_fn) -> tuple[dict, di
     }
 
     clean_acq = render_fn(scan_stub, P_true, R_true, D_true, cameras, times, H_FIXED)
-    obs_img = _add_nuisances(rng, clean_acq, spec)
+    obs_img = _add_nuisances(rng, detector(rng, clean_acq, spec["mode"]), spec)
 
     scan = dict(scan_stub)
     scan["image"] = obs_img.astype(np.float64)

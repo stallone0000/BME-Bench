@@ -62,6 +62,7 @@ for run in ['dev-1','fresh-1']:
         tables.append('| '+run+' | '+family+' | '+' | '.join(f'{values[k]:.6f} ({v:.2f}%)' for k,v in zip(keys,margin))+' |')
     margins.extend(map(min,zip(*by_reg)))
 print('binding',min(margins),max(margins),'cells',min(cells),max(cells),'runtime',runtime)
+assert all(D[r]['determinism']['max_abs_diff_v']==D[r]['determinism']['max_abs_diff_den']==0 for r in runs)
 assert min(margins)>=15 and max(margins)<=24 and max(cells)<=28 and runtime>=4
 rows=[line.split('|') for line in (task/'environment/CONTRACT.md').read_text().splitlines() if ' | 0.' in line]
 assert len(rows)==5
@@ -69,6 +70,27 @@ for key,row in zip(keys,rows):
     assert float(row[3])==limits['pooled'][key]
     lim=limits['regime'][key]
     assert list(map(float,row[4].split(',')))==(lim if isinstance(lim,list) else [lim])
+# Cross-check all earlier development suites against the final ceiling table.
+seed_history=[]
+for sub in ('first-freeze','second-freeze','.'):
+    root=e/sub
+    seed_history.append(int((root/'fresh.seed').read_text()))
+    assert (root/'controls.sha256').read_bytes()==(e/'controls.sha256').read_bytes()
+    def immutable(directory):
+        return [x for x in (directory/'freeze.sha256').read_text().splitlines()
+                if not x.endswith(('CONTRACT.md','verify_hidden.py'))]
+    assert immutable(root)==immutable(e)
+    for which in ['dev-1','fresh-1']:
+        record=json.loads((root/which/'results.json').read_text())
+        assert record['reward']==1
+        if which=='dev-1':
+            assert record['pooled']['means']==D['dev-1']['pooled']['means']
+        for family,group in [('pooled',record['pooled']),*record['regimes'].items()]:
+            for metric,v in group['means'].items():
+                bound=limits['pooled' if family=='pooled' else 'regime'][metric]
+                if isinstance(bound,list): bound=bound[int(family[1])]
+                assert 15<=100*(1-v/bound)<=28,(sub,family,metric,v,bound)
+assert len(set(seed_history))==3
 out=[]
 add=out.append
 add("""# Round 2 Role A verification
@@ -81,7 +103,7 @@ Each assembly switches twice in one helix and twice in a pair with opposite sign
 
 The reference solution jointly refines the detector transforms, per-record pose, collective motion and excited states. It combines robust relative affine fits and segmented strain estimates with a curved resting chart, temporally regularized least squares and a 21-state transition model. Within-transition contrasts help distinguish real switch boundaries from a persistent erroneous rigid transform. Dwell evidence is bounded and each participating helix has a separate amplitude estimate. The final reconstruction uses proper rigid copies with steric repair. No hidden constants, regime IDs or generator data enter the fit.
 
-Each suite contains 192 independent assemblies, 27,648 transitions and a repeat after 191 intervening calls. The 384-case development pilot exceeded the 150-second runtime target on this shared host. The frozen suite retains six regimes with 32 assemblies each. Early pilots in evidence/r2 are excluded from the acceptance results. The fast subset is the upper 64 of 568 lagged chain motions. Excessive smoothing misses rapid switches while spurious switching raises quiet-motion error. Absolute frame accuracy tests calibration and pose. Contact distances use the union of true and predicted contacts so expanding the assembly cannot remove the penalty for breaking true contacts. Transverse errors on missing chains test transfer from observed chains. Every prediction must satisfy chirality, rigidity, bond length, steric and field constraints.
+Each suite contains 192 independent assemblies, 27,648 transitions and a repeat after 191 intervening calls. The 384-case development pilot exceeded the 150-second runtime target on this shared host. The frozen suite retains six regimes with 32 assemblies each. Early pilots in evidence/r2 are excluded from the acceptance results. The initial holdout passed but gave only 13.83% pooled and 13.78% worst-regime gap margin. It is preserved in first-freeze as development evidence. Only the two gap limits changed from 0.291 and 0.303 to 0.298 and 0.310 Å. The second holdout also passed, but gave a 28.41% nonbinding fast-motion margin in R1. The final R1 fast ceiling was reduced from 0.330 to 0.326 Å before drawing another independent validation seed. See second-freeze for the complete previous oracle runs. The oracle, simulator, metrics and all control code stayed fixed. As a separate retrospective check, the report script applies the final limits to both earlier calibration sets as well. Every individual margin on those sets falls within 15–28%. The fast subset is the upper 64 of 568 lagged chain motions. Excessive smoothing misses rapid switches while spurious switching raises quiet-motion error. Absolute frame accuracy tests calibration and pose. Contact distances use the union of true and predicted contacts so expanding the assembly cannot remove the penalty for breaking true contacts. Transverse errors on missing chains test transfer from observed chains. Every prediction must satisfy chirality, rigidity, bond length, steric and field constraints.
 
 ## Mechanical replay and controls
 
@@ -114,7 +136,7 @@ Run ./validate from this directory to check the hashes, rebuild offline, run phy
 """)
 status=json.loads((a/'round1/A-STATUS.json').read_text())
 del status['r0_winner_failed_regimes']
-status.update(round=2,wrong_controls_failed=len(controls),strong_baseline_failed_regimes=failed(controls[1]),
+status.update(status="ready_for_b",round=2,wrong_controls_failed=len(controls),strong_baseline_failed_regimes=failed(controls[1]),
     r1_winner_failed_regimes=failed(controls[0]),r1_replay_reward=1.0,oracle_rewards={r:D[r]['reward'] for r in runs},
     control_rewards={r:D[r]['reward'] for r in controls},min_headroom_pct=round(min(margins),3),
     max_headroom_pct=round(max(margins),3),max_regime_cell_headroom_pct=round(max(cells),3),

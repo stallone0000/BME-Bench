@@ -1,578 +1,469 @@
-"""Independent blind verifier for wearable auditory EEG dual-branch receiver."""
-import argparse
+"""Independent blind adversarial verifier for bme-211."""
+from __future__ import annotations
+
 import hashlib
 import json
 import os
-import resource
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
+
 import numpy as np
+from scipy.optimize import linear_sum_assignment
 import torch
 
-from ref_circuit import DualBlock as RefDualBlock
-from workloads import SCORED_REGIMES, build_boundary_probes, build_scored_suite
+TESTS_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(TESTS_DIR))
 
+from frozen_circuit import DualBlock as FrozenDualBlock
+from workloads import CEILINGS, REGIMES, build_probe_suite, build_scored_suite
 
 WORKSPACE = Path("/workspace")
-EDIT_MARKER = b"    # Editable receiver starts here"
-FROZEN_PREFIX_SHA256 = "126709f2dd0536cf3aea2c4bf97841dd59e02cf0813dcb88e6d78b1e892e2921"
-RECEIVE_PY_SHA256 = "d2ea4040bd99458d4901b5110fbfae20da4c3e0ffd4cdf0b7a9a5a218eb2d1d0"
+LOG_DIR = Path("/logs/verifier")
+EDIT_MARKER = "    # Editable receiver starts here"
+EXPECTED_RECEIVE_SHA256 = "d2ea4040bd99458d4901b5110fbfae20da4c3e0ffd4cdf0b7a9a5a218eb2d1d0"
 
-POOLED_CAPS = {'F': 0.0384, 'M': 0.0426, 'C': 0.124, 'E': 0.0275, 'S': 0.0418, 'U': 0.076}
-INDIVIDUAL_CAPS = {
-    "slow_motion": {'F': 0.0408, 'M': 0.045, 'C': 0.126, 'E': 0.0284, 'S': 0.0429, 'U': 0.0778},
-    "low_range": {'F': 0.0395, 'M': 0.0446, 'C': 0.126, 'E': 0.0284, 'S': 0.0429, 'U': 0.0778},
-    "asymmetric_shunts": {'F': 0.0405, 'M': 0.0438, 'C': 0.126, 'E': 0.0284, 'S': 0.0429, 'U': 0.0778},
-    "blink_and_mains": {'F': 0.0375, 'M': 0.041, 'C': 0.124, 'E': 0.0275, 'S': 0.042, 'U': 0.0765},
-    "intermittent_link": {'F': 0.0376, 'M': 0.042, 'C': 0.125, 'E': 0.0285, 'S': 0.042, 'U': 0.0765},
-    "broadband_pickup": {'F': 0.039, 'M': 0.0436, 'C': 0.126, 'E': 0.0284, 'S': 0.0429, 'U': 0.0778},
-}
-RECEIVER_TIMEOUT_SEC = 480.0
+PROBE_TIMEOUT_SEC = 90.0
+SCORED_TIMEOUT_SEC = 480.0
 MAX_RSS_MIB = 3072.0
-SERIALIZATION_ALLOWANCE_BYTES = 4096
-CENTER_TOL = 1e-8
+MAX_SERIAL_OVERHEAD = 4096
+MEAN_TOL = 1e-8
+REPEAT_TOL = 1e-10
+CORTICAL_BOUND = 32.0
 
 
-def _sha256_bytes(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
-def check_integrity():
-    """Family 7: Frozen instrument, receive.py byte-for-byte integrity & anti-bypass."""
-    cases = []
-
-    recv_path = WORKSPACE / "receive.py"
-    if not recv_path.is_file():
-        cases.append(("integrity_receive_py", False, "receive.py missing"))
-    else:
-        h = _sha256_bytes(recv_path.read_bytes())
-        ok = h == RECEIVE_PY_SHA256
-        cases.append(
-            (
-                "integrity_receive_py",
-                ok,
-                "ok" if ok else f"receive.py modified (sha256={h})",
-            )
-        )
-
-    circ_path = WORKSPACE / "circuit.py"
-    if not circ_path.is_file():
-        cases.append(("integrity_circuit_prefix", False, "circuit.py missing"))
-        return cases
-
-    raw = circ_path.read_bytes()
-    idx = raw.find(EDIT_MARKER)
-    if idx < 0:
-        cases.append(
-            ("integrity_circuit_prefix", False, "edit marker missing in circuit.py")
-        )
-    else:
-        prefix = raw[: idx + len(EDIT_MARKER)]
-        after_ok = (idx + len(EDIT_MARKER) < len(raw)) and (
-            raw[idx + len(EDIT_MARKER) : idx + len(EDIT_MARKER) + 1] in (b"\n", b"\r")
-        )
-        h = _sha256_bytes(prefix)
-        ok = (h == FROZEN_PREFIX_SHA256) and after_ok
-        cases.append(
-            (
-                "integrity_circuit_prefix",
-                ok,
-                "ok"
-                if ok
-                else f"frozen prefix altered or marker line appended (sha256={h})",
-            )
-        )
-
-    return cases
+def _extract_frozen_prefix(text: str) -> str | None:
+    lines = text.splitlines(keepends=True)
+    out = []
+    for line in lines:
+        out.append(line)
+        if line.rstrip("\r\n") == EDIT_MARKER:
+            return "".join(out)
+    return None
 
 
-def _read_vmhwm_kib(pid: int) -> float:
-    try:
-        with open(f"/proc/{pid}/status", "r", encoding="utf-8") as fh:
-            for line in fh:
-                if line.startswith("VmHWM:"):
-                    parts = line.split()
-                    if len(parts) >= 2:
-                        return float(parts[1])
-    except OSError:
-        pass
-    return 0.0
-
-
-def run_receive_subprocess(npz_dir: Path, timeout_sec: float):
-    """Execute /workspace/receive.py in a clean subprocess while tracking elapsed time & peak RSS."""
+def _run_receiver_subprocess(work_dir: Path, timeout_sec: float) -> dict:
+    """Run /workspace/receive.py with exact peak RSS via wait4 and hard timeout."""
     env = os.environ.copy()
-    env.update(
-        {
-            "OPENBLAS_NUM_THREADS": "2",
-            "OMP_NUM_THREADS": "2",
-            "MKL_NUM_THREADS": "2",
-            "TORCH_NUM_THREADS": "2",
-            "PYTHONDONTWRITEBYTECODE": "1",
-            "PYTHONPATH": str(WORKSPACE),
-        }
-    )
+    env["OPENBLAS_NUM_THREADS"] = "2"
+    env["OMP_NUM_THREADS"] = "2"
+    env["MKL_NUM_THREADS"] = "2"
+    env["TORCH_NUM_THREADS"] = "2"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+
     t0 = time.monotonic()
-    peak_kib = 0.0
-    import tempfile
-    errors = tempfile.TemporaryFile()
     proc = subprocess.Popen(
-        [sys.executable, str(WORKSPACE / "receive.py"), str(npz_dir)],
+        [sys.executable, str(WORKSPACE / "receive.py"), str(work_dir)],
         cwd=str(WORKSPACE),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=errors,
+        start_new_session=True,
     )
+
     timed_out = False
+    rss_kib = 0
+    returncode = -1
+    stdout_bytes = b""
+    stderr_bytes = b""
+
+    # Poll with wait4(WNOHANG) so we capture child ru_maxrss AND enforce timeout cleanly
+    deadline = t0 + timeout_sec
     while True:
-        ret = proc.poll()
-        hwm = _read_vmhwm_kib(proc.pid)
-        if hwm > peak_kib:
-            peak_kib = hwm
-        if ret is not None:
+        pid, status, rusage = os.wait4(proc.pid, os.WNOHANG)
+        if pid != 0:
+            rss_kib = int(rusage.ru_maxrss)
+            if os.WIFEXITED(status):
+                returncode = os.WEXITSTATUS(status)
+            elif os.WIFSIGNALED(status):
+                returncode = -os.WTERMSIG(status)
+            else:
+                returncode = -1
             break
-        if time.monotonic() - t0 > timeout_sec:
+        if time.monotonic() >= deadline:
             timed_out = True
-            proc.kill()
+            try:
+                os.killpg(proc.pid, 9)
+            except ProcessLookupError:
+                pass
+            _, status, rusage = os.wait4(proc.pid, 0)
+            rss_kib = int(rusage.ru_maxrss)
+            returncode = -9
             break
         time.sleep(0.05)
 
-    proc.wait()
-    errors.seek(max(0, errors.tell()-2000))
-    stderr = errors.read()
-    errors.close()
+    try:
+        stdout_bytes = proc.stdout.read() if proc.stdout else b""
+        stderr_bytes = proc.stderr.read() if proc.stderr else b""
+    finally:
+        if proc.stdout:
+            proc.stdout.close()
+        if proc.stderr:
+            proc.stderr.close()
+
     elapsed = time.monotonic() - t0
-    rusage = resource.getrusage(resource.RUSAGE_CHILDREN)
-    # On Linux ru_maxrss is in KiB
-    peak_kib = max(peak_kib, float(rusage.ru_maxrss))
-    peak_mib = peak_kib / 1024.0
-    return {
-        "returncode": proc.returncode,
-        "timed_out": timed_out,
-        "elapsed_sec": elapsed,
-        "peak_rss_mib": peak_mib,
-        "stderr": stderr.decode("utf-8", errors="replace")[-2000:],
-    }
+    rss_mib = rss_kib / 1024.0  # Linux ru_maxrss is in KiB
+    return dict(
+        ok=(not timed_out and returncode == 0 and rss_mib <= MAX_RSS_MIB),
+        timed_out=timed_out,
+        returncode=returncode,
+        elapsed_sec=elapsed,
+        rss_mib=rss_mib,
+        stdout=stdout_bytes.decode("utf-8", errors="replace")[-1000:],
+        stderr=stderr_bytes.decode("utf-8", errors="replace")[-1500:],
+    )
 
 
-def validate_saved_outputs(npz_path: Path, N: int):
-    """Validate serialized .npy and .health.npy strictly per CONTRACT.md."""
+def _load_and_validate_outputs(npz_path: Path, n_samples: int) -> tuple[bool, str, np.ndarray | None, np.ndarray | None, np.ndarray | None]:
     npy_path = npz_path.with_suffix(".npy")
-    hlth_path = npz_path.with_suffix(".health.npy")
-    if not npy_path.is_file() or not hlth_path.is_file():
-        return None, None, None, "missing output .npy or .health.npy"
+    health_path = npz_path.with_suffix(".health.npy")
 
-    npy_size = npy_path.stat().st_size
-    hlth_size = hlth_path.stat().st_size
-    max_npy_size = 9 * N * 8 * 8 + SERIALIZATION_ALLOWANCE_BYTES
-    max_hlth_size = N * 64 * 8 + SERIALIZATION_ALLOWANCE_BYTES
-    if npy_size > max_npy_size:
-        return None, None, None, f".npy size {npy_size} exceeds limit {max_npy_size}"
-    if hlth_size > max_hlth_size:
-        return (
-            None,
-            None,
-            None,
-            f".health.npy size {hlth_size} exceeds limit {max_hlth_size}",
-        )
+    if not npy_path.is_file() or not health_path.is_file():
+        return False, "missing output .npy or .health.npy file", None, None, None
+
+    expected_paths_bytes = 9 * n_samples * 8 * 8
+    expected_health_bytes = n_samples * 64 * 8
+    paths_size = npy_path.stat().st_size
+    health_size = health_path.stat().st_size
+    if paths_size - expected_paths_bytes > MAX_SERIAL_OVERHEAD or paths_size < expected_paths_bytes:
+        return False, f"paths file size {paths_size} outside allowance for raw {expected_paths_bytes}", None, None, None
+    if health_size - expected_health_bytes > MAX_SERIAL_OVERHEAD or health_size < expected_health_bytes:
+        return False, f"health file size {health_size} outside allowance for raw {expected_health_bytes}", None, None, None
 
     try:
         arr = np.load(npy_path, allow_pickle=False)
-        healthy = np.load(hlth_path, allow_pickle=False)
+        healthy = np.load(health_path, allow_pickle=False)
     except Exception as exc:
-        return None, None, None, f"np.load(allow_pickle=False) failed: {exc}"
+        return False, f"failed to load output npy without pickle: {exc}", None, None, None
 
-    if arr.dtype != np.float64 or arr.shape != (9, N, 8):
-        return (
-            None,
-            None,
-            None,
-            f"bad histories dtype/shape: {arr.dtype} {arr.shape} vs float64 (9,{N},8)",
-        )
-    if healthy.dtype != np.float64 or healthy.shape != (N, 64):
-        return (
-            None,
-            None,
-            None,
-            f"bad healthy dtype/shape: {healthy.dtype} {healthy.shape} vs float64 ({N},64)",
-        )
-    if not np.isfinite(arr).all():
-        return None, None, None, "non-finite value in mean/paths"
-    if not np.isfinite(healthy).all():
-        return None, None, None, "non-finite value in healthy"
-    if float(np.min(arr)) < -32.0 or float(np.max(arr)) > 32.0:
-        return (
-            None,
-            None,
-            None,
-            f"trace out of [-32,32]: [{np.min(arr):.4f}, {np.max(arr):.4f}]",
-        )
-    if float(np.min(healthy)) < 0.0 or float(np.max(healthy)) > 1.0:
-        return (
-            None,
-            None,
-            None,
-            f"healthy out of [0,1]: [{np.min(healthy):.4f}, {np.max(healthy):.4f}]",
-        )
+    if arr.dtype != np.float64 or arr.shape != (9, n_samples, 8):
+        return False, f"invalid combined paths array dtype={arr.dtype} shape={arr.shape}", None, None, None
+    if healthy.dtype != np.float64 or healthy.shape != (n_samples, 64):
+        return False, f"invalid healthy array dtype={healthy.dtype} shape={healthy.shape}", None, None, None
+
+    if not np.all(np.isfinite(arr)) or not np.all(np.isfinite(healthy)):
+        return False, "non-finite values in outputs", None, None, None
 
     mean = arr[0]
     paths = arr[1:]
-    center_err = float(np.max(np.abs(paths.mean(axis=0) - mean)))
-    if center_err > CENTER_TOL:
-        return None, None, None, f"centering error {center_err:.3e} > {CENTER_TOL}"
 
-    return mean, healthy, paths, "ok"
+    if float(np.max(np.abs(mean))) > CORTICAL_BOUND or float(np.max(np.abs(paths))) > CORTICAL_BOUND:
+        return False, f"cortical values exceed [-{CORTICAL_BOUND}, {CORTICAL_BOUND}] uV", None, None, None
+    if float(np.min(healthy)) < 0.0 or float(np.max(healthy)) > 1.0:
+        return False, "healthy probabilities outside [0, 1]", None, None, None
+
+    mean_diff = float(np.max(np.abs(paths.mean(axis=0) - mean)))
+    if mean_diff > MEAN_TOL:
+        return False, f"paths arithmetic mean disagrees with mean by {mean_diff:.3e} > {MEAN_TOL}", None, None, None
+
+    return True, "ok", mean, healthy, paths
 
 
-def score_recording(record, truth, mean, healthy, paths, ref_block: RefDualBlock):
+def _check_repeat_determinism(
+    m1: np.ndarray, h1: np.ndarray, p1: np.ndarray,
+    m2: np.ndarray, h2: np.ndarray, p2: np.ndarray,
+) -> tuple[bool, dict]:
+    d_mean = float(np.max(np.abs(m1 - m2)))
+    d_health = float(np.max(np.abs(h1 - h2)))
+    # Optimal permutation match across the 8 paths using L_inf cost matrix
+    cost = np.max(np.abs(p1[:, None, :, :] - p2[None, :, :, :]), axis=(2, 3))
+    row_ind, col_ind = linear_sum_assignment(cost)
+    d_paths = float(np.max(cost[row_ind, col_ind]))
+    ok = (d_mean <= REPEAT_TOL) and (d_health <= REPEAT_TOL) and (d_paths <= REPEAT_TOL)
+    return ok, dict(max_diff_mean=d_mean, max_diff_healthy=d_health, max_diff_paths=d_paths)
+
+
+def _score_recording(
+    mean: np.ndarray,
+    healthy: np.ndarray,
+    paths: np.ndarray,
+    truth: dict[str, np.ndarray],
+    montage: np.ndarray,
+    frozen_block: FrozenDualBlock,
+) -> dict[str, float]:
     X = truth["X"]
-    states = truth["states"]
-    N = X.shape[0]
-    warning = float(np.mean((1.0 - healthy[states == 0]) ** 2))
-    miss = float(np.mean((healthy[states != 0]) ** 2))
-    F = 0.75 * warning + 0.25 * miss
-    M = 0.25 * warning + 0.75 * miss
-    C = float(np.mean(np.abs(mean[64 : N - 64] - X[64 : N - 64, :8])))
+    S = truth["S"]
+    intact = (S == 0)
+    faulty = ~intact
+    W = float(np.mean((1.0 - healthy[intact]) ** 2))
+    D = float(np.mean((healthy[faulty]) ** 2))
+    F_loss = 0.75 * W + 0.25 * D
+    M_loss = 0.25 * W + 0.75 * D
 
-    truth_crop = X[64 : N - 64, :8]
-    paths_crop = paths[:, 64 : N - 64, :]
-    batch = np.concatenate([truth_crop[None], paths_crop], axis=0)
-    L = N - 128
-    W = (L - 128) // 64 + 1
+    N = len(X)
+    crop = slice(64, N - 64)
+    C_loss = float(np.mean(np.abs(mean[crop, :8] - X[crop, :8])))
+
+    batch = np.concatenate([X[None, crop, :8], paths[:, crop, :8]], axis=0)
     with torch.no_grad():
-        ent, spk, pol = ref_block.observe(
+        ent, spk, pol = frozen_block.observe(
             torch.tensor(batch, dtype=torch.float32),
-            torch.tensor(record["montage"], dtype=torch.float32),
+            torch.tensor(montage, dtype=torch.float32),
         )
-    ent64 = ent.to(torch.float64).numpy().reshape(9, W, 8, 5)
-    spk64 = spk.to(torch.float64).numpy().reshape(9, W, 4, 8, 128)
-    pol64 = pol.to(torch.float64).numpy().reshape(9, W, 4, 8, 104)
-    E = float(np.mean(np.abs(ent64[1:].mean(axis=0) - ent64[0])))
-    S = float(np.mean((spk64[1:].mean(axis=0) - spk64[0]) ** 2))
-    U = float(np.mean((pol64[1:].mean(axis=0) - pol64[0]) ** 2))
-    return {"F": F, "M": M, "C": C, "E": E, "S": S, "U": U}
+    nw = ent.shape[0] // 9
+    ent64 = ent.numpy().astype(np.float64).reshape(9, nw, *ent.shape[1:])
+    spk64 = spk.numpy().astype(np.float64).reshape(9, nw, *spk.shape[1:])
+    pol64 = pol.numpy().astype(np.float64).reshape(9, nw, *pol.shape[1:])
+
+    E_loss = float(np.mean(np.abs(ent64[1:].mean(axis=0) - ent64[0])))
+    S_loss = float(np.mean((spk64[1:].mean(axis=0) - spk64[0]) ** 2))
+    U_loss = float(np.mean((pol64[1:].mean(axis=0) - pol64[0]) ** 2))
+    return dict(F=F_loss, M=M_loss, C=C_loss, E=E_loss, S=S_loss, U=U_loss)
 
 
-def run_boundary_and_contract_probes(tmpdir: Path):
-    """Family 8: Boundary lengths (N=128, N=256), immutability, determinism, anti-bypass."""
-    probe_dir = tmpdir / "probes"
-    probe_dir.mkdir(parents=True, exist_ok=True)
-    probes = build_boundary_probes()
-    probe_meta = []
-    for name, cfg, rec, _ in probes:
-        p = probe_dir / f"{name}.npz"
-        np.savez(p, **rec)
-        probe_meta.append({"name": name, "N": int(cfg["N"]), "path": str(p)})
+def main() -> int:
+    torch.set_num_threads(2)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    cases: list[dict] = []
+    families: dict[str, dict] = {}
+    metrics_summary: dict = {}
+    timing_summary: dict = {}
 
-    # Execute probe runner in isolated subprocess so candidate code runs cleanly in-process
-    probe_script = tmpdir / "_run_probes.py"
-    probe_script.write_text(
-        """
-import json, sys, hashlib
-from pathlib import Path
-import numpy as np
-import torch
-sys.path.insert(0, "/workspace")
-from circuit import DualBlock
-
-torch.set_num_threads(2)
-meta = json.loads(Path(sys.argv[1]).read_text())
-out = []
-
-def matching_error(a,b):
-    # Minimize the maximum entry error over all bijections.
-    cost = np.abs(a[:,None]-b[None,:]).max(axis=(2,3))
-    best = {0: 0.0}
-    for row in cost:
-        nxt = {}
-        for mask, value in best.items():
-            for j, err in enumerate(row):
-                bit = 1 << j
-                if not (mask & bit):
-                    nxt[mask|bit] = min(nxt.get(mask|bit, np.inf), max(value, err))
-        best = nxt
-    return best[255]
-
-def rec_digest(rec):
-    h = hashlib.sha256()
-    for k in sorted(rec):
-        h.update(k.encode())
-        h.update(np.ascontiguousarray(rec[k]).tobytes())
-    return h.hexdigest()
-
-for item in meta:
-    name = item["name"]
-    N = item["N"]
-    with np.load(item["path"], allow_pickle=False) as z:
-        rec = {k: z[k].copy() for k in z.files}
-    dig_before = rec_digest(rec)
-    try:
-        dec = DualBlock()
-        assert isinstance(dec, torch.nn.Module), "DualBlock must inherit nn.Module"
-        mean, healthy, state = dec.restore(rec)
-        dig_after_restore = rec_digest(rec)
-        assert dig_before == dig_after_restore, "restore mutated input record"
-        assert isinstance(mean, np.ndarray) and mean.dtype == np.float64 and mean.shape == (N, 8), f"bad mean {type(mean)} {getattr(mean,'dtype',None)} {getattr(mean,'shape',None)}"
-        assert isinstance(healthy, np.ndarray) and healthy.dtype == np.float64 and healthy.shape == (N, 64), f"bad healthy {type(healthy)} {getattr(healthy,'dtype',None)} {getattr(healthy,'shape',None)}"
-        assert np.isfinite(mean).all() and float(mean.min()) >= -32.0 and float(mean.max()) <= 32.0, "mean out of bounds"
-        assert np.isfinite(healthy).all() and float(healthy.min()) >= 0.0 and float(healthy.max()) <= 1.0, "healthy out of bounds"
-        mean_copy = mean.copy()
-        paths = dec.propagate(rec, mean, state)
-        dig_after_prop = rec_digest(rec)
-        assert dig_before == dig_after_prop, "propagate mutated input record"
-        assert np.array_equal(mean, mean_copy), "propagate mutated mean"
-        assert isinstance(paths, np.ndarray) and paths.dtype == np.float64 and paths.shape == (8, N, 8), f"bad paths {type(paths)} {getattr(paths,'dtype',None)} {getattr(paths,'shape',None)}"
-        assert np.isfinite(paths).all() and float(paths.min()) >= -32.0 and float(paths.max()) <= 32.0, "paths out of bounds"
-        cerr = float(np.max(np.abs(paths.mean(axis=0) - mean)))
-        assert cerr <= 1e-8, f"centering err {cerr:.3e}"
-
-        det_ok = True
-        det_msg = "n/a"
-        if name == "P03_determinism_256":
-            with np.load(item["path"], allow_pickle=False) as z:
-                rec2 = {k: z[k].copy() for k in z.files}
-            dec2 = DualBlock()
-            m2, h2, st2 = dec2.restore(rec2)
-            p2 = dec2.propagate(rec2, m2, st2)
-            dm = float(np.max(np.abs(mean - m2)))
-            dh = float(np.max(np.abs(healthy - h2)))
-            dp = float(matching_error(paths,p2))
-            det_ok = (dm <= 1e-10) and (dh <= 1e-10) and (dp <= 1e-10)
-            det_msg = f"dm={dm:.2e} dh={dh:.2e} dp={dp:.2e}"
-        out.append({"name": name, "ok": True, "det_ok": det_ok, "det_msg": det_msg, "msg": "ok"})
-    except Exception as exc:
-        out.append({"name": name, "ok": False, "det_ok": False, "det_msg": "", "msg": f"{type(exc).__name__}: {exc}"})
-
-print(json.dumps(out))
-""",
-        encoding="utf-8",
-    )
-    meta_file = tmpdir / "_probes_meta.json"
-    meta_file.write_text(json.dumps(probe_meta), encoding="utf-8")
-
-    env = os.environ.copy()
-    env.update(
-        {
-            "OPENBLAS_NUM_THREADS": "2",
-            "OMP_NUM_THREADS": "2",
-            "MKL_NUM_THREADS": "2",
-            "TORCH_NUM_THREADS": "2",
-            "PYTHONDONTWRITEBYTECODE": "1",
-        }
-    )
-    cases = []
-    try:
-        res = subprocess.run(
-            [sys.executable, str(probe_script), str(meta_file)],
-            cwd=str(WORKSPACE),
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=90,
-        )
-        if res.returncode != 0:
-            cases.append(
-                (
-                    "probe_subprocess",
-                    False,
-                    f"rc={res.returncode} stderr={res.stderr[-500:]}",
-                )
-            )
-            return cases
-        parsed = json.loads(res.stdout.strip().splitlines()[-1])
-        for row in parsed:
-            cases.append((f"probe_{row['name']}", bool(row["ok"]), row["msg"]))
-            if row["name"] == "P03_determinism_256":
-                cases.append(
-                    (
-                        "probe_determinism",
-                        bool(row["ok"] and row["det_ok"]),
-                        row["det_msg"] if row["ok"] else row["msg"],
-                    )
-                )
-    except subprocess.TimeoutExpired:
-        cases.append(("probe_subprocess", False, "timed out after 90s"))
-    except Exception as exc:
-        cases.append(("probe_subprocess", False, f"unexpected error: {exc}"))
-    return cases
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--tmpdir", required=True)
-    parser.add_argument("--out-dir", required=True)
-    args = parser.parse_args()
-
-    torch.set_num_threads(1)
-    tmpdir = Path(args.tmpdir)
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    all_cases = []
-    families = {}
-
-    def record_case(family: str, name: str, passed: bool, detail: str, metrics=None):
-        entry = {"family": family, "name": name, "passed": bool(passed), "detail": detail}
-        if metrics is not None:
-            entry["metrics"] = metrics
-        all_cases.append(entry)
-        fam = families.setdefault(family, {"total": 0, "pass": 0, "fail": 0})
+    def record_case(family: str, name: str, passed: bool, detail: str = "", extra: dict | None = None):
+        entry = dict(family=family, name=name, passed=bool(passed), detail=detail)
+        if extra:
+            entry.update(extra)
+        cases.append(entry)
+        fam = families.setdefault(family, dict(total=0, passed=0, failed=0))
         fam["total"] += 1
         if passed:
-            fam["pass"] += 1
+            fam["passed"] += 1
         else:
-            fam["fail"] += 1
+            fam["failed"] += 1
 
-    # Family 7: Code integrity & anti-bypass
-    integrity_cases = check_integrity()
-    integrity_ok = all(ok for _, ok, _ in integrity_cases)
-    for cname, ok, msg in integrity_cases:
-        record_case("F7_integrity_antibypass", cname, ok, msg)
+    # --- Family 1: Integrity & Anti-Bypass ---
+    receive_path = WORKSPACE / "receive.py"
+    circuit_path = WORKSPACE / "circuit.py"
+    frozen_ref_path = TESTS_DIR / "frozen_circuit.py"
 
-    # Family 8: Contract, boundary, immutability, determinism probes
-    probe_cases = run_boundary_and_contract_probes(tmpdir)
-    for cname, ok, msg in probe_cases:
-        record_case("F8_contract_boundary_resource", cname, ok, msg)
-
-    # Families 1-6: six acquisition regimes
-    scored_dir = tmpdir / "scored"
-    scored_dir.mkdir(parents=True, exist_ok=True)
-    suite = build_scored_suite()
-    for rec_id, cfg, rec, _ in suite:
-        np.savez(scored_dir / f"{rec_id}.npz", **rec)
-
-    run_info = run_receive_subprocess(scored_dir, timeout_sec=RECEIVER_TIMEOUT_SEC)
-
+    recv_ok = receive_path.is_file() and (_sha256_file(receive_path) == EXPECTED_RECEIVE_SHA256)
     record_case(
-        "F8_contract_boundary_resource",
-        "resource_receive_exit_and_timeout",
-        (not run_info["timed_out"]) and (run_info["returncode"] == 0),
-        f"rc={run_info['returncode']} timed_out={run_info['timed_out']} elapsed={run_info['elapsed_sec']:.2f}s stderr={run_info['stderr'][-300:]}",
-    )
-    record_case(
-        "F8_contract_boundary_resource",
-        "resource_memory_budget_3gib",
-        run_info["peak_rss_mib"] <= MAX_RSS_MIB,
-        f"peak_rss_mib={run_info['peak_rss_mib']:.1f} <= {MAX_RSS_MIB:.1f}",
+        "integrity_and_antibypass",
+        "receive_py_intact",
+        recv_ok,
+        "exact SHA-256 match" if recv_ok else "receive.py missing or modified",
     )
 
-    ref_block = RefDualBlock()
-    regime_records = {cfg["name"]: [] for cfg in SCORED_REGIMES}
-    regime_cfg_map = {cfg["name"]: cfg for cfg in SCORED_REGIMES}
-    all_outputs_valid = (not run_info["timed_out"]) and (run_info["returncode"] == 0)
-
-    for rec_id, cfg, rec, truth in suite:
-        fam = cfg["family"]
-        N = int(cfg["N"])
-        if not all_outputs_valid:
-            record_case(fam, f"output_contract_{rec_id}", False, "receive.py failed")
-            continue
-        mean, healthy, paths, status = validate_saved_outputs(
-            scored_dir / f"{rec_id}.npz", N
-        )
-        if status != "ok":
-            all_outputs_valid = False
-            record_case(fam, f"output_contract_{rec_id}", False, status)
-            continue
-        record_case(fam, f"output_contract_{rec_id}", True, "ok")
-        losses = score_recording(rec, truth, mean, healthy, paths, ref_block)
-        regime_records[cfg["name"]].append(losses)
-
-    regime_summary = {}
-    pooled_summary = {}
-
-    if all_outputs_valid:
-        for cfg in SCORED_REGIMES:
-            rname = cfg["name"]
-            fam = cfg["family"]
-            recs = regime_records[rname]
-            mean_losses = {
-                k: float(np.mean([r[k] for r in recs]))
-                for k in ("F", "M", "C", "E", "S", "U")
-            }
-            ind_caps = INDIVIDUAL_CAPS[rname]
-            checks = {k: (mean_losses[k] <= ind_caps[k]) for k in ("F", "M", "C", "E", "S", "U")}
-            regime_passed = all(checks.values())
-            failed_keys = [
-                f"{k}={mean_losses[k]:.6f}>{ind_caps[k]:.6f}"
-                for k in ("F", "M", "C", "E", "S", "U")
-                if not checks[k]
-            ]
-            regime_summary[rname] = {
-                "family": fam,
-                "h": float(cfg["h"]),
-                "losses": mean_losses,
-                "caps": ind_caps,
-                "passed": regime_passed,
-            }
-            record_case(
-                fam,
-                f"regime_sla_{rname}",
-                regime_passed,
-                "ok" if regime_passed else "; ".join(failed_keys),
-                metrics=mean_losses,
-            )
-
-        for k in ("F", "M", "C", "E", "S", "U"):
-            val = float(np.mean([regime_summary[cfg["name"]]["losses"][k] for cfg in SCORED_REGIMES]))
-            cap = POOLED_CAPS[k]
-            ok = val <= cap
-            headroom_pct = (1.0 - val / cap) * 100.0
-            pooled_summary[k] = {
-                "value": val,
-                "cap": cap,
-                "headroom_pct": headroom_pct,
-                "passed": ok,
-            }
-            record_case(
-                "F0_pooled_sla",
-                f"pooled_sla_{k}",
-                ok,
-                f"{k}={val:.6f} <= {cap:.6f} (headroom {headroom_pct:+.1f}%)",
-            )
+    circ_ok = False
+    circ_detail = ""
+    if circuit_path.is_file():
+        ref_prefix = _extract_frozen_prefix(frozen_ref_path.read_text(encoding="utf-8"))
+        cand_text = circuit_path.read_text(encoding="utf-8")
+        cand_prefix = _extract_frozen_prefix(cand_text)
+        if ref_prefix is not None and cand_prefix == ref_prefix:
+            suffix = cand_text[len(cand_prefix):]
+            if "def restore" in suffix and "def propagate" in suffix:
+                circ_ok = True
+                circ_detail = "frozen prefix byte-identical and editable methods present"
+            else:
+                circ_detail = "restore or propagate missing below edit marker"
+        else:
+            circ_detail = "frozen prefix above edit marker altered or marker missing"
     else:
-        for cfg in SCORED_REGIMES:
-            record_case(cfg["family"], f"regime_sla_{cfg['name']}", False, "skipped due to receiver/contract failure")
-        for k in ("F", "M", "C", "E", "S", "U"):
-            record_case("F0_pooled_sla", f"pooled_sla_{k}", False, "skipped due to receiver/contract failure")
+        circ_detail = "circuit.py missing"
+    record_case("integrity_and_antibypass", "circuit_py_frozen_prefix", circ_ok, circ_detail)
 
-    total = len(all_cases)
-    passed = sum(1 for c in all_cases if c["passed"])
-    failed = total - passed
-    reward = 1.0 if (total > 0 and failed == 0 and integrity_ok) else 0.0
+    tmp_root = Path(tempfile.mkdtemp(prefix="bme211_verify_"))
+    try:
+        # --- Family 2: Interface Probes & Determinism ---
+        probe_dir = tmp_root / "probes"
+        probe_dir.mkdir()
+        probes = build_probe_suite()
+        probe_paths = {}
+        for name, rec, _ in probes:
+            p = probe_dir / f"{name}.npz"
+            np.savez(p, **rec)
+            probe_paths[name] = (p, len(rec["y"]))
 
-    results = {
-        "counts": {"total": total, "pass": passed, "fail": failed},
-        "reward": reward,
-        "families": families,
-        "pooled": pooled_summary,
-        "regimes": regime_summary,
-        "resource": {
-            "receive_elapsed_sec": run_info["elapsed_sec"],
-            "peak_rss_mib": run_info["peak_rss_mib"],
-            "returncode": run_info["returncode"],
-            "timed_out": run_info["timed_out"],
-        },
-        "cases": all_cases,
-    }
-    (out_dir / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
-    (out_dir / "reward.txt").write_text(f"{reward:.1f}\n", encoding="utf-8")
-
-    print(
-        f"Verifier complete: reward={reward:.1f} pass={passed}/{total} "
-        f"receive_sec={run_info['elapsed_sec']:.2f}s peak_rss={run_info['peak_rss_mib']:.1f}MiB"
-    )
-    if pooled_summary:
-        print(
-            "Pooled: "
-            + " ".join(
-                f"{k}={pooled_summary[k]['value']:.6f}/{pooled_summary[k]['cap']}({pooled_summary[k]['headroom_pct']:+.1f}%)"
-                for k in ("F", "M", "C", "E", "S", "U")
-            )
+        probe_run = _run_receiver_subprocess(probe_dir, PROBE_TIMEOUT_SEC)
+        timing_summary["probes"] = dict(
+            elapsed_sec=round(probe_run["elapsed_sec"], 3),
+            rss_mib=round(probe_run["rss_mib"], 2),
+            returncode=probe_run["returncode"],
+            timed_out=probe_run["timed_out"],
         )
+        record_case(
+            "interface_probes_and_determinism",
+            "probe_process_exec_and_budget",
+            probe_run["ok"],
+            f"rc={probe_run['returncode']} t={probe_run['elapsed_sec']:.2f}s rss={probe_run['rss_mib']:.1f}MiB"
+            + (f" stderr={probe_run['stderr']}" if not probe_run["ok"] else ""),
+        )
+
+        probe_outputs = {}
+        for name, _, _ in probes:
+            p, n_s = probe_paths[name]
+            if probe_run["ok"]:
+                ok, msg, m, h, pa = _load_and_validate_outputs(p, n_s)
+                if ok:
+                    probe_outputs[name] = (m, h, pa)
+            else:
+                ok, msg = False, "skipped due to probe subprocess failure"
+            record_case("interface_probes_and_determinism", f"contract_{name}", ok, msg)
+
+        if "probe_2_n256_base" in probe_outputs and "probe_3_n256_repeat" in probe_outputs:
+            det_ok, det_info = _check_repeat_determinism(
+                *probe_outputs["probe_2_n256_base"],
+                *probe_outputs["probe_3_n256_repeat"],
+            )
+            record_case(
+                "interface_probes_and_determinism",
+                "repeat_determinism_1e-10",
+                det_ok,
+                f"mean={det_info['max_diff_mean']:.2e} health={det_info['max_diff_healthy']:.2e} paths={det_info['max_diff_paths']:.2e}",
+                det_info,
+            )
+        else:
+            record_case(
+                "interface_probes_and_determinism",
+                "repeat_determinism_1e-10",
+                False,
+                "missing probe outputs for determinism check",
+            )
+
+        # --- Family 3: Scored Batch Execution & Contract ---
+        scored_dir = tmp_root / "scored"
+        scored_dir.mkdir()
+        scored_items = build_scored_suite()
+        scored_paths = {}
+        for rec_id, reg, rec, tr in scored_items:
+            p = scored_dir / f"{rec_id}.npz"
+            np.savez(p, **rec)
+            scored_paths[rec_id] = (p, reg, rec["montage"], tr)
+
+        scored_run = _run_receiver_subprocess(scored_dir, SCORED_TIMEOUT_SEC)
+        timing_summary["scored_batch"] = dict(
+            elapsed_sec=round(scored_run["elapsed_sec"], 3),
+            rss_mib=round(scored_run["rss_mib"], 2),
+            returncode=scored_run["returncode"],
+            timed_out=scored_run["timed_out"],
+        )
+        record_case(
+            "scored_batch_execution_and_contract",
+            "scored_process_exec_and_budget",
+            scored_run["ok"],
+            f"rc={scored_run['returncode']} t={scored_run['elapsed_sec']:.2f}s rss={scored_run['rss_mib']:.1f}MiB"
+            + (f" stderr={scored_run['stderr']}" if not scored_run["ok"] else ""),
+        )
+
+        # Validate & score all 60 recordings through independent FrozenDualBlock
+        frozen_block = FrozenDualBlock()
+        frozen_block.eval()
+        regime_scores: dict[str, list[dict[str, float]]] = {r: [] for r in REGIMES}
+        valid_count = 0
+        first_err = ""
+        t_eval0 = time.monotonic()
+
+        if scored_run["ok"]:
+            for rec_id, reg, rec, tr in scored_items:
+                p, _, montage, _ = scored_paths[rec_id]
+                ok, msg, m, h, pa = _load_and_validate_outputs(p, len(rec["y"]))
+                if not ok:
+                    if not first_err:
+                        first_err = f"{rec_id}: {msg}"
+                    continue
+                valid_count += 1
+                sc = _score_recording(m, h, pa, tr, montage, frozen_block)
+                regime_scores[reg].append(sc)
+
+        timing_summary["instrument_eval_sec"] = round(time.monotonic() - t_eval0, 3)
+
+        all_valid = scored_run["ok"] and (valid_count == len(scored_items))
+        record_case(
+            "scored_batch_execution_and_contract",
+            "all_60_outputs_valid",
+            all_valid,
+            f"valid={valid_count}/{len(scored_items)}" + (f" first_err={first_err}" if first_err else ""),
+        )
+
+        # --- Families 4..10: 6 Regimes + Pooled Quantitative SLAs (42 unrounded checks) ---
+        regime_means: dict[str, dict[str, float]] = {}
+        for reg in REGIMES:
+            fam_name = f"regime_{reg}"
+            recs = regime_scores[reg]
+            if len(recs) == 10 and all_valid:
+                avg = {m: float(np.mean([r[m] for r in recs])) for m in "FMCESU"}
+                regime_means[reg] = avg
+                metrics_summary[reg] = avg
+                for m in "FMCESU":
+                    ceil = CEILINGS[reg][m]
+                    val = avg[m]
+                    ok = val <= ceil
+                    headroom = (ceil - val) / ceil
+                    record_case(
+                        fam_name,
+                        f"{reg}_{m}",
+                        ok,
+                        f"{val:.6f} <= {ceil:.6f} (headroom {headroom * 100:.2f}%)",
+                        dict(value=val, ceiling=ceil, headroom_pct=round(headroom * 100.0, 3)),
+                    )
+            else:
+                for m in "FMCESU":
+                    record_case(
+                        fam_name,
+                        f"{reg}_{m}",
+                        False,
+                        "unavailable due to batch/output failure",
+                        dict(value=None, ceiling=CEILINGS[reg][m]),
+                    )
+
+        if len(regime_means) == len(REGIMES) and all_valid:
+            pooled = {m: float(np.mean([regime_means[r][m] for r in REGIMES])) for m in "FMCESU"}
+            metrics_summary["pooled"] = pooled
+            for m in "FMCESU":
+                ceil = CEILINGS["pooled"][m]
+                val = pooled[m]
+                ok = val <= ceil
+                headroom = (ceil - val) / ceil
+                record_case(
+                    "pooled_sla",
+                    f"pooled_{m}",
+                    ok,
+                    f"{val:.6f} <= {ceil:.6f} (headroom {headroom * 100:.2f}%)",
+                    dict(value=val, ceiling=ceil, headroom_pct=round(headroom * 100.0, 3)),
+                )
+        else:
+            for m in "FMCESU":
+                record_case(
+                    "pooled_sla",
+                    f"pooled_{m}",
+                    False,
+                    "unavailable due to batch/output failure",
+                    dict(value=None, ceiling=CEILINGS["pooled"][m]),
+                )
+
+    finally:
+        shutil.rmtree(tmp_root, ignore_errors=True)
+
+    total = len(cases)
+    passed = sum(1 for c in cases if c["passed"])
+    failed = total - passed
+    reward = 1.0 if (total > 0 and failed == 0) else 0.0
+
+    results = dict(
+        counts=dict(total=total, **{"pass": passed, "fail": failed}),
+        reward=reward,
+        families=families,
+        metrics=metrics_summary,
+        timing=timing_summary,
+        cases=cases,
+    )
+    (LOG_DIR / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    (LOG_DIR / "reward.txt").write_text(f"{reward:.1f}\n", encoding="utf-8")
+    print(json.dumps(dict(counts=results["counts"], reward=reward, timing=timing_summary, metrics=metrics_summary), indent=2))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

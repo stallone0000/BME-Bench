@@ -1,26 +1,26 @@
-# DGX Spark BME-Bench 并行合成实时看板 (2026-12-31T06:27:59+00:00)
+# DGX Spark BME-Bench 并行合成实时看板 (2026-12-31T07:12:41+00:00)
 
 - **状态**: RUNNING (bme_v2_balanced_10x10)
-- **进度**: 已定稿 **`44 / 100`** | 在途 **`30`** | 跳过/阻塞 `87` | 失败 `2` | 剩余候选种子 `1603`
-- **rPPG 进度**: 已定稿 **`4`** | 在途 **`1`** (上限 `7` 道分散在适配主题)
-- **并发**: 在跑合成 (`A/B/C`) **`24`** | 在跑 Harbor (`preflight` / `gpt-6.2-sol medium`) **`2`**
-- **Codex 账号额度**: `shiqilong`: 32.0% used (rem 68.0%, cap 88.0%) | `zhousongtang`: 90.0% used (rem 10.0%, cap 90.0%)
-- **宿主机水位**: `MemAvailable = 95.1 GiB`, `DiskFree = 2420.5 GiB`, `load = 48.80/45.29`
-- **已完成角色计数**: `{'A-new': 172, 'B': 362, 'A-repair': 125, 'C-review': 243, 'harbor-preflight-ok': 225, 'B-repair': 22, 'harbor-sol62m-attempt': 226, 'A-harden-r1': 76, 'C-final': 48, 'A-harden-r2': 51, 'B-harbor-adapt': 1}`
+- **进度**: 已定稿 **`52 / 100`** | 在途 **`27`** | 跳过/阻塞 `90` | 失败 `2` | 剩余候选种子 `1598`
+- **rPPG 进度**: 已定稿 **`4`** | 在途 **`2`** (上限 `7` 道分散在适配主题)
+- **并发**: 在跑合成 (`A/B/C`) **`21`** | 在跑 Harbor (`preflight` / `gpt-6.2-sol medium`) **`3`**
+- **Codex 账号额度**: `shiqilong`: 37.0% used (rem 63.0%, cap 88.0%) | `zhousongtang`: 90.0% used (rem 10.0%, cap 90.0%)
+- **宿主机水位**: `MemAvailable = 81.6 GiB`, `DiskFree = 2419.7 GiB`, `load = 44.95/39.60`
+- **已完成角色计数**: `{'A-new': 177, 'B': 381, 'A-repair': 127, 'C-review': 262, 'harbor-preflight-ok': 242, 'B-repair': 24, 'harbor-sol62m-attempt': 242, 'A-harden-r1': 81, 'C-final': 57, 'A-harden-r2': 52, 'B-harbor-adapt': 1}`
 
 ## 按 10 个 IEEE EMBC 2025 官方主题均衡统计（目标每主题 10 题，锁步均衡）
 | Theme | 定稿 | 在途 | 暂存可续 | 跳过/阻塞 | 队列余量 |
 |---|---:|---:|---:|---:|---:|
-| `T01_BSP` | 4 | 4 | 1 | 5 | 73 |
-| `T02_BIIP_TECH` | 4 | 4 | 0 | 1 | 194 |
-| `T03_MIC` | 5 | 2 | 0 | 9 | 683 |
-| `T05_CSB` | 4 | 4 | 5 | 30 | 318 |
-| `T06_CPS` | 4 | 3 | 0 | 5 | 16 |
-| `T07_NRE` | 4 | 3 | 0 | 5 | 67 |
-| `T08_BSWS` | 5 | 2 | 0 | 3 | 22 |
-| `T09_BRB` | 4 | 4 | 0 | 2 | 45 |
+| `T01_BSP` | 4 | 4 | 0 | 6 | 73 |
+| `T02_BIIP_TECH` | 5 | 3 | 0 | 1 | 194 |
+| `T03_MIC` | 6 | 2 | 0 | 9 | 682 |
+| `T05_CSB` | 4 | 4 | 3 | 32 | 318 |
+| `T06_CPS` | 6 | 2 | 0 | 5 | 15 |
+| `T07_NRE` | 4 | 4 | 0 | 5 | 66 |
+| `T08_BSWS` | 5 | 3 | 0 | 3 | 21 |
+| `T09_BRB` | 6 | 2 | 0 | 2 | 45 |
 | `T10_TDST` | 6 | 1 | 0 | 8 | 17 |
-| `T11_BHI` | 4 | 3 | 0 | 21 | 168 |
+| `T11_BHI` | 6 | 2 | 0 | 21 | 167 |
 
 ## 当前在途与定稿任务明细
 - `bme-101-cvpr-phase-net-physics-grounded-ha` [rPPG] [`neuro-signal` / `T01_BSP`] state=`FINALIZED` r=`0` c=`96` CVPR 2026 repo=`https://github.com/alex036225/phasenet`
@@ -102,7 +102,7 @@
 - `bme-177-icml-ecg-r1-protocol-guided-and-mo` [`neuro-signal` / `T11_BHI`] state=`BLOCKED` r=`0` c=`None` ICML 2026 repo=`https://github.com/pkudigitalhealth/ecg-r1`
 - `bme-178-npjdigitalme-identification-of-dig` [`neuro-signal` / `T11_BHI`] state=`FINALIZED` r=`0` c=`96` npj Digital Medicine 2025 repo=`https://github.com/beards-lab/triseg-digital-twins`
 - `bme-179-miccai-psct-net-geometry-aware-ped` [`imaging-gpu` / `T02_BIIP_TECH`] state=`FINALIZED` r=`0` c=`97` MICCAI 2026 repo=`https://github.com/dydevelop/psct-net`
-- `bme-180-naturemachin-cardiac-health-assess` [`neuro-signal` / `T08_BSWS`] state=`PENDING_A_HARDEN` r=`2` c=`95` Nature Machine Intelligence 2026 repo=`https://github.com/guxiao0822/cardiac-sensing-fm`
+- `bme-180-naturemachin-cardiac-health-assess` [`neuro-signal` / `T08_BSWS`] state=`RUNNING_PENDING_A_HARDEN` r=`2` c=`95` Nature Machine Intelligence 2026 repo=`https://github.com/guxiao0822/cardiac-sensing-fm`
 - `bme-181-ieeetbme-eegdm-learning-eeg-repres` [`neuro-signal` / `T01_BSP`] state=`BLOCKED` r=`2` c=`96` IEEE TBME 2026 repo=`https://github.com/wangsc18/eegdm`
 - `bme-182-neurips-from-heartbeat-to-cardioch` [`physics-robotics` / `T06_CPS`] state=`BLOCKED` r=`2` c=`98` NeurIPS 2026 repo=`https://github.com/chrisa142857/time2track`
 - `bme-183-icml-safety-generalization-under-d` [`physics-robotics` / `T10_TDST`] state=`FINALIZED` r=`0` c=`96` ICML 2026 repo=`https://github.com/safe-autonomy-lab/glucoalg`
@@ -120,7 +120,7 @@
 - `bme-195-naturemethod-tissue-reconstruction` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`97` Nature Methods 2026 repo=`https://github.com/mlbio-epfl/luna`
 - `bme-196-miccai-radalign-advancing-radiolog` [`neuro-signal` / `T11_BHI`] state=`BLOCKED` r=`0` c=`None` MICCAI 2025 repo=`https://github.com/difeigu/radalign`
 - `bme-197-npjdigitalme-actitect-a-generaliza` [`neuro-signal` / `T08_BSWS`] state=`FINALIZED` r=`0` c=`96` npj Digital Medicine 2026 repo=`https://github.com/bozeklab/actitect`
-- `bme-198-miccai-2-tokenizer-differentiable` [`neuro-signal` / `T11_BHI`] state=`PENDING_SOL_GATE` r=`2` c=`97` MICCAI 2025 repo=`https://github.com/siyou-li/u2tokenizer`
+- `bme-198-miccai-2-tokenizer-differentiable` [`neuro-signal` / `T11_BHI`] state=`FINALIZED` r=`2` c=`97` MICCAI 2025 repo=`https://github.com/siyou-li/u2tokenizer`
 - `bme-199-neurips-coe-agent-co-evolving-pati` [`neuro-signal` / `T11_BHI`] state=`BLOCKED` r=`0` c=`None` NeurIPS 2026 repo=`https://github.com/hotdogisme/coe-agent`
 - `bme-200-nature-comprehensive-echocardiogra` [`neuro-signal` / `T11_BHI`] state=`BLOCKED` r=`0` c=`None` Nature 2026 repo=`https://github.com/echonet/echoprime`
 - `bme-201-iclr-cbramod-a-criss-cross-brain-f` [`neuro-signal` / `T07_NRE`] state=`FINALIZED` r=`1` c=`97` ICLR 2025 repo=`https://github.com/wjq-learning/cbramod`
@@ -128,25 +128,25 @@
 - `bme-203-naturemedici-clinical-usability-of` [`neuro-signal` / `T11_BHI`] state=`FINALIZED` r=`1` c=`96` Nature Medicine 2026 repo=`https://github.com/ai-on-laboratory/i3lung_pdss`
 - `bme-204-medicalimage-neuralbonereg-an-inst` [`imaging-gpu` / `T03_MIC`] state=`BLOCKED` r=`0` c=`None` Medical Image Analysis 2026 repo=`https://github.com/renlanghuang/castv2`
 - `bme-205-medicalimage-temporal-diffusion-br` [`imaging-gpu` / `T03_MIC`] state=`FINALIZED` r=`0` c=`96` Medical Image Analysis 2026 repo=`https://github.com/advanced-ai-in-medicine-and-physics-lab/tdbm`
-- `bme-206-neurips-brainpro-process-condition` [`neuro-signal` / `T01_BSP`] state=`RUNNING_PENDING_B` r=`2` c=`97` NeurIPS 2026 repo=`https://github.com/yi-ding-cs/brainpro`
+- `bme-206-neurips-brainpro-process-condition` [`neuro-signal` / `T01_BSP`] state=`BLOCKED` r=`2` c=`96` NeurIPS 2026 repo=`https://github.com/yi-ding-cs/brainpro`
 - `bme-207-bioinformati-megapx-fast-and-space` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`97` Bioinformatics 2026 repo=`https://github.com/rki-mf2/megapx`
 - `bme-208-neurips-spera-spherical-prior-eeg` [`neuro-signal` / `T01_BSP`] state=`RUNNING_PENDING_B` r=`2` c=`96` NeurIPS 2026 repo=`https://github.com/sees4321/spera_eeg`
 - `bme-209-miccai-precise-as-personalized-rei` [`physics-robotics` / `T10_TDST`] state=`BLOCKED` r=`2` c=`97` MICCAI 2025 repo=`https://github.com/armin-saadat/precise-as`
 - `bme-210-nature-an-icelandic-pangenome-refe` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`97` Nature 2026 repo=`https://github.com/decodegenetics/weaver`
 - `bme-211-neurips-s-2-m-former-spiking-symme` [`neuro-signal` / `T07_NRE`] state=`RUNNING_PENDING_B` r=`1` c=`97` NeurIPS 2025 repo=`https://github.com/jackiewang9811/s2m-former`
 - `bme-212-ieeetbme-automated-fetal-magnetoca` [`neuro-signal` / `T01_BSP`] state=`FINALIZED` r=`0` c=`96` IEEE TBME 2026 repo=`https://github.com/mli-lab/fetal_magnetocardiography`
-- `bme-213-nature-a-universal-log-for-medical` [`neuro-signal` / `T11_BHI`] state=`PENDING_SOL_GATE` r=`0` c=`95` Nature 2026 repo=`https://github.com/mims-harvard/medlog`
+- `bme-213-nature-a-universal-log-for-medical` [`neuro-signal` / `T11_BHI`] state=`FINALIZED` r=`0` c=`95` Nature 2026 repo=`https://github.com/mims-harvard/medlog`
 - `bme-214-bioinformati-cabs-flex-standalone` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`96` Bioinformatics 2026 repo=`https://github.com/lcbio/cabsflex_standalone`
-- `bme-215-neurips-csbrain-a-cross-scale-spat` [`neuro-signal` / `T07_NRE`] state=`RUNNING_PENDING_A_HARDEN` r=`1` c=`96` NeurIPS 2025 repo=`https://github.com/yuchen2199/csbrain`
-- `bme-216-naturecommun-adaptive-riemannian-o` [`imaging-gpu` / `T03_MIC`] state=`PENDING_A_HARDEN` r=`1` c=`96` Nature Communications 2026 repo=`https://github.com/rohitrango/fireants`
-- `bme-217-neurips-brainomni-a-brain-foundati` [`neuro-signal` / `T01_BSP`] state=`PENDING_A_HARDEN` r=`1` c=`96` NeurIPS 2025 repo=`https://github.com/opentslab/brainomni`
+- `bme-215-neurips-csbrain-a-cross-scale-spat` [`neuro-signal` / `T07_NRE`] state=`RUNNING_PENDING_B` r=`1` c=`96` NeurIPS 2025 repo=`https://github.com/yuchen2199/csbrain`
+- `bme-216-naturecommun-adaptive-riemannian-o` [`imaging-gpu` / `T03_MIC`] state=`RUNNING_PENDING_B` r=`1` c=`96` Nature Communications 2026 repo=`https://github.com/rohitrango/fireants`
+- `bme-217-neurips-brainomni-a-brain-foundati` [`neuro-signal` / `T01_BSP`] state=`RUNNING_PENDING_B` r=`1` c=`96` NeurIPS 2025 repo=`https://github.com/opentslab/brainomni`
 - `bme-218-neurips-conservative-continuous-ti` [`physics-robotics` / `T10_TDST`] state=`BLOCKED` r=`0` c=`None` NeurIPS 2026 repo=`https://github.com/samholt/ode-discovery-for-longitudinal-heterogeneous-treatment-effects-inference`
-- `bme-219-physicsinmed-modeling-bilateral-ly` [`physics-robotics` / `T10_TDST`] state=`RUNNING_PENDING_C` r=`0` c=`None` Physics in Medicine & Biology 2026 repo=`https://github.com/lycosystem/lymph`
+- `bme-219-physicsinmed-modeling-bilateral-ly` [`physics-robotics` / `T10_TDST`] state=`PENDING_A_HARDEN` r=`1` c=`95` Physics in Medicine & Biology 2026 repo=`https://github.com/lycosystem/lymph`
 - `bme-220-bioinformati-protmamba-a-homology` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`96` Bioinformatics 2025 repo=`https://github.com/bitbol-lab/protmamba-ssm`
-- `bme-221-neurips-thd-bar-topology-hierarchi` [`neuro-signal` / `T01_BSP`] state=`RUNNING_PENDING_B` r=`1` c=`96` NeurIPS 2025 repo=`https://github.com/thdbar/thd-bar`
+- `bme-221-neurips-thd-bar-topology-hierarchi` [`neuro-signal` / `T01_BSP`] state=`PENDING_SOL_GATE` r=`1` c=`96` NeurIPS 2025 repo=`https://github.com/thdbar/thd-bar`
 - `bme-222-miccai-synthrct-scalable-condition` [`physics-robotics` / `T10_TDST`] state=`FINALIZED` r=`0` c=`96` MICCAI 2026 repo=`https://github.com/tomasguija/synthrct`
 - `bme-223-naturecommun-cell-cycle-dependent` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`97` Nature Communications 2025 repo=`https://github.com/ucl-cssb/cin_sv`
-- `bme-224-ieeejbhi-singlem-single-channel-la` [`neuro-signal` / `T01_BSP`] state=`SHELVED_THEME_FULL` r=`0` c=`None` IEEE JBHI 2026 repo=`https://github.com/ttlabtuat/singlem`
+- `bme-224-ieeejbhi-singlem-single-channel-la` [`neuro-signal` / `T01_BSP`] state=`RUNNING_PENDING_A_REPAIR` r=`0` c=`None` IEEE JBHI 2026 repo=`https://github.com/ttlabtuat/singlem`
 - `bme-225-naturemedici-automated-reanalysis` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`98` Nature Medicine 2026 repo=`https://github.com/populationgenomics/talos`
 - `bme-226-nature-semantic-design-of-function` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`0` c=`None` Nature 2026 repo=`https://github.com/evo-design/evo`
 - `bme-227-bioinformati-sawfish-improving-lon` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`97` Bioinformatics 2025 repo=`https://github.com/pacificbiosciences/sawfish`
@@ -158,37 +158,42 @@
 - `bme-233-bioinformati-faster-inference-of-c` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`97` Bioinformatics 2026 repo=`https://github.com/jthlab/demestats`
 - `bme-234-nucleicacids-consequmi-an-error-fr` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`96` Nucleic Acids Research 2025 repo=`https://github.com/nanoporetech/medaka`
 - `bme-235-bioinformati-ascend-scalable-two-t` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`96` Bioinformatics 2026 repo=`https://github.com/sparkailab/ascend`
-- `bme-236-bioinformati-molpif-a-parameter-in` [`compbio-gpu` / `T05_CSB`] state=`RUNNING_PENDING_B` r=`2` c=`96` Bioinformatics 2026 repo=`https://github.com/bleach366/molpif`
-- `bme-237-ismb-fast-and-scalable-wasserstein` [`compbio-gpu` / `T05_CSB`] state=`RUNNING_PENDING_B` r=`2` c=`96` ISMB 2025 repo=`https://github.com/poseidonchan/w1ot`
+- `bme-236-bioinformati-molpif-a-parameter-in` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`96` Bioinformatics 2026 repo=`https://github.com/bleach366/molpif`
+- `bme-237-ismb-fast-and-scalable-wasserstein` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`2` c=`96` ISMB 2025 repo=`https://github.com/poseidonchan/w1ot`
 - `bme-238-naturecommun-multi-modal-diffusion` [`compbio-gpu` / `T05_CSB`] state=`FINALIZED` r=`2` c=`96` Nature Communications 2026 repo=`https://github.com/eperluo/scdiffusion-x`
 - `bme-239-naturecommun-a-spatial-long-read-a` [`compbio-gpu` / `T05_CSB`] state=`RUNNING_PENDING_B` r=`2` c=`97` Nature Communications 2025 repo=`https://github.com/algbio/spl-isoquant`
 - `bme-240-naturecommun-de-novo-design-of-epi` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`0` c=`None` Nature Communications 2025 repo=`https://github.com/tencentai4s/tfold`
-- `bme-241-iclr-unified-biomolecular-trajecto` [`compbio-gpu` / `T05_CSB`] state=`RUNNING_PENDING_A_HARDEN` r=`2` c=`96` ICLR 2026 repo=`https://github.com/yaledeus/pvb`
+- `bme-241-iclr-unified-biomolecular-trajecto` [`compbio-gpu` / `T05_CSB`] state=`RUNNING_PENDING_B` r=`2` c=`96` ICLR 2026 repo=`https://github.com/yaledeus/pvb`
 - `bme-242-icml-switchcraft-a-programmatic-fr` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`0` c=`None` ICML 2026 repo=`https://github.com/bjing2016/switchcraft`
 - `bme-243-naturemethod-opendvp-an-experiment` [`compbio-gpu` / `T05_CSB`] state=`FINALIZED` r=`0` c=`96` Nature Methods 2026 repo=`https://github.com/coscialab/opendvp`
 - `bme-244-neurips-sctrilemma-balancing-ident` [`compbio-gpu` / `T05_CSB`] state=`SHELVED_THEME_FULL` r=`1` c=`96` NeurIPS 2026 repo=`https://github.com/yunhak0/sctrilemma`
 - `bme-245-pnas-stim1-transmembrane-helix-dim` [`compbio-gpu` / `T05_CSB`] state=`SHELVED_THEME_FULL` r=`1` c=`95` PNAS 2025 repo=`https://github.com/bio-phys/aimmd`
-- `bme-246-icml-scalable-single-cell-gene-exp` [`compbio-gpu` / `T05_CSB`] state=`SHELVED_THEME_FULL` r=`1` c=`96` ICML 2026 repo=`https://github.com/czi-ai/scldm`
+- `bme-246-icml-scalable-single-cell-gene-exp` [`compbio-gpu` / `T05_CSB`] state=`RUNNING_PENDING_B` r=`1` c=`96` ICML 2026 repo=`https://github.com/czi-ai/scldm`
 - `bme-247-iclr-scalable-spatio-temporal-se-3` [`compbio-gpu` / `T05_CSB`] state=`BLOCKED` r=`0` c=`None` ICLR 2026 repo=`https://github.com/bjing2016/mdgen`
-- `bme-248-neurips-muss-a-multi-scale-and-seq` [`compbio-gpu` / `T05_CSB`] state=`SHELVED_THEME_FULL` r=`1` c=`96` NeurIPS 2026 repo=`https://github.com/lotfollahi-lab/muss_neurips26`
+- `bme-248-neurips-muss-a-multi-scale-and-seq` [`compbio-gpu` / `T05_CSB`] state=`RUNNING_PENDING_B` r=`1` c=`96` NeurIPS 2026 repo=`https://github.com/lotfollahi-lab/muss_neurips26`
 - `bme-249-naturecommun-airqtl-dissects-cell` [`compbio-gpu` / `T05_CSB`] state=`SHELVED_THEME_FULL` r=`1` c=`96` Nature Communications 2025 repo=`https://github.com/grnlab/airqtl`
-- `bme-250-icra-real-time-deformation-aware-c` [`physics-robotics` / `T09_BRB`] state=`RUNNING_PENDING_B` r=`0` c=`None` ICRA 2025 repo=`https://github.com/demirarikan/virtual-layer-retinal-surgery`
-- `bme-251-miccai-mind-the-detail-uncovering` [`imaging-gpu` / `T02_BIIP_TECH`] state=`RUNNING_PENDING_B` r=`0` c=`None` MICCAI 2025 repo=`https://github.com/nikolasmorshuis/sdr`
-- `bme-252-iclr-care3r-contact-aware-feed-for` [`physics-robotics` / `T09_BRB`] state=`RUNNING_PENDING_B` r=`0` c=`None` ICLR 2026 repo=`https://github.com/beileicui/care3r`
-- `bme-253-cmame-an-agglomeration-based-multi` [`physics-robotics` / `T06_CPS`] state=`RUNNING_PENDING_B` r=`0` c=`None` CMAME 2026 repo=`https://github.com/fdrmrc/polydeal`
-- `bme-254-ieeejbhi-togs-gaussian-splatting-w` [`imaging-gpu` / `T02_BIIP_TECH`] state=`RUNNING_PENDING_B` r=`0` c=`None` IEEE JBHI 2025 repo=`https://github.com/hustvl/togs`
-- `bme-255-neurips-from-articulated-kinematic` [`physics-robotics` / `T09_BRB`] state=`RUNNING_PENDING_B` r=`0` c=`None` NeurIPS 2026 repo=`https://github.com/arlo0o/kvlr`
-- `bme-256-annalsofbiom-from-case-studies-to` [`physics-robotics` / `T06_CPS`] state=`RUNNING_PENDING_B` r=`0` c=`None` Annals of Biomedical Engineering 2026 repo=`https://github.com/ione-ianni/aorta-simulation-preprocessing-toolkit`
-- `bme-257-journalofneu-golgi-an-open-source` [`neuro-signal` / `T07_NRE`] state=`RUNNING_PENDING_B` r=`0` c=`None` Journal of Neural Engineering 2026 repo=`https://github.com/cellularsyntax/golgi`
+- `bme-250-icra-real-time-deformation-aware-c` [`physics-robotics` / `T09_BRB`] state=`FINALIZED` r=`0` c=`96` ICRA 2025 repo=`https://github.com/demirarikan/virtual-layer-retinal-surgery`
+- `bme-251-miccai-mind-the-detail-uncovering` [`imaging-gpu` / `T02_BIIP_TECH`] state=`PENDING_SOL_GATE` r=`0` c=`96` MICCAI 2025 repo=`https://github.com/nikolasmorshuis/sdr`
+- `bme-252-iclr-care3r-contact-aware-feed-for` [`physics-robotics` / `T09_BRB`] state=`FINALIZED` r=`0` c=`96` ICLR 2026 repo=`https://github.com/beileicui/care3r`
+- `bme-253-cmame-an-agglomeration-based-multi` [`physics-robotics` / `T06_CPS`] state=`PENDING_A_HARDEN` r=`1` c=`97` CMAME 2026 repo=`https://github.com/fdrmrc/polydeal`
+- `bme-254-ieeejbhi-togs-gaussian-splatting-w` [`imaging-gpu` / `T02_BIIP_TECH`] state=`RUNNING_PENDING_A_HARDEN` r=`1` c=`96` IEEE JBHI 2025 repo=`https://github.com/hustvl/togs`
+- `bme-255-neurips-from-articulated-kinematic` [`physics-robotics` / `T09_BRB`] state=`RUNNING_PENDING_B` r=`1` c=`96` NeurIPS 2026 repo=`https://github.com/arlo0o/kvlr`
+- `bme-256-annalsofbiom-from-case-studies-to` [`physics-robotics` / `T06_CPS`] state=`FINALIZED` r=`0` c=`96` Annals of Biomedical Engineering 2026 repo=`https://github.com/ione-ianni/aorta-simulation-preprocessing-toolkit`
+- `bme-257-journalofneu-golgi-an-open-source` [`neuro-signal` / `T07_NRE`] state=`RUNNING_PENDING_A_REPAIR` r=`0` c=`None` Journal of Neural Engineering 2026 repo=`https://github.com/cellularsyntax/golgi`
 - `bme-258-naturebiomed-towards-generalizable` [`neuro-signal` / `T11_BHI`] state=`BLOCKED` r=`0` c=`None` Nature Biomedical Engineering 2026 repo=`https://github.com/sunanhe/meddr`
-- `bme-259-medicalphysi-tumor-aware-recurrent` [`imaging-gpu` / `T03_MIC`] state=`RUNNING_PENDING_B` r=`0` c=`None` Medical Physics 2025 repo=`https://github.com/the-veeraraghavan-lab/tracer`
-- `bme-260-iclr-physllm-harnessing-large-lang` [rPPG] [`neuro-signal` / `T08_BSWS`] state=`RUNNING_PENDING_B` r=`0` c=`None` ICLR 2026 repo=`https://github.com/alex036225/physllm`
-- `bme-261-physicsinmed-a-fullwave-model-of-t` [`imaging-gpu` / `T02_BIIP_TECH`] state=`RUNNING_PENDING_B` r=`0` c=`None` Physics in Medicine & Biology 2026 repo=`https://github.com/pinton-lab/fullwave25`
-- `bme-262-iros-smat-staged-multi-agent-train` [`physics-robotics` / `T09_BRB`] state=`PENDING_A_HARDEN` r=`1` c=`96` IROS 2026 repo=`https://github.com/fitz-yuan/smat-exo`
-- `bme-263-cmame-a-software-benchmark-for-car` [`physics-robotics` / `T06_CPS`] state=`RUNNING_PENDING_B` r=`0` c=`None` CMAME 2025 repo=`https://github.com/marchirschvogel/ambit`
+- `bme-259-medicalphysi-tumor-aware-recurrent` [`imaging-gpu` / `T03_MIC`] state=`FINALIZED` r=`0` c=`95` Medical Physics 2025 repo=`https://github.com/the-veeraraghavan-lab/tracer`
+- `bme-260-iclr-physllm-harnessing-large-lang` [rPPG] [`neuro-signal` / `T08_BSWS`] state=`PENDING_HARBOR_PREFLIGHT` r=`0` c=`96` ICLR 2026 repo=`https://github.com/alex036225/physllm`
+- `bme-261-physicsinmed-a-fullwave-model-of-t` [`imaging-gpu` / `T02_BIIP_TECH`] state=`FINALIZED` r=`0` c=`96` Physics in Medicine & Biology 2026 repo=`https://github.com/pinton-lab/fullwave25`
+- `bme-262-iros-smat-staged-multi-agent-train` [`physics-robotics` / `T09_BRB`] state=`RUNNING_PENDING_B` r=`1` c=`96` IROS 2026 repo=`https://github.com/fitz-yuan/smat-exo`
+- `bme-263-cmame-a-software-benchmark-for-car` [`physics-robotics` / `T06_CPS`] state=`FINALIZED` r=`0` c=`96` CMAME 2025 repo=`https://github.com/marchirschvogel/ambit`
 - `bme-264-nature-an-agentic-system-for-rare` [`neuro-signal` / `T11_BHI`] state=`BLOCKED` r=`0` c=`None` Nature 2026 repo=`https://github.com/magic-ai4med/deeprare`
 - `bme-265-bioinformati-pvminerllm2-improving` [`neuro-signal` / `T11_BHI`] state=`BLOCKED` r=`0` c=`None` Bioinformatics 2026 repo=`https://github.com/data-mining-lab-yale/pvminerllm2`
 - `bme-266-nature-development-and-validation` [`neuro-signal` / `T11_BHI`] state=`BLOCKED` r=`0` c=`None` Nature 2025 repo=`https://github.com/dyke-f/llm_rag_agent`
 - `bme-267-naturebiotec-a-platform-for-the-bi` [`neuro-signal` / `T11_BHI`] state=`BLOCKED` r=`0` c=`None` Nature Biotechnology 2025 repo=`https://github.com/biocypher/biochatter-server`
 - `bme-268-npjdigitalme-a-real-world-evaluati` [`neuro-signal` / `T11_BHI`] state=`BLOCKED` r=`0` c=`None` npj Digital Medicine 2026 repo=`https://github.com/i-dot-ai/medguard-paper`
-- `bme-269-npjdigitalme-handling-missing-moda` [`neuro-signal` / `T11_BHI`] state=`RUNNING_PENDING_B` r=`0` c=`None` npj Digital Medicine 2026 repo=`https://github.com/fruffini/handling_missing_modalities_nsclc`
+- `bme-269-npjdigitalme-handling-missing-moda` [`neuro-signal` / `T11_BHI`] state=`PENDING_SOL_GATE` r=`0` c=`95` npj Digital Medicine 2026 repo=`https://github.com/fruffini/handling_missing_modalities_nsclc`
+- `bme-270-ieeetbme-pulse-a-dl-assisted-physi` [`physics-robotics` / `T06_CPS`] state=`RUNNING_PENDING_B` r=`0` c=`None` IEEE TBME 2025 repo=`https://github.com/kutay-ugurlu/pulse-proximal-unrolling-for-learning-solutions-in-ecgi`
+- `bme-271-journalofneu-spec2volcamu-net-a-sp` [`neuro-signal` / `T07_NRE`] state=`RUNNING_PENDING_B` r=`0` c=`None` Journal of Neural Engineering 2025 repo=`https://github.com/hdy6438/spec2volcamu-net`
+- `bme-272-icra-advancing-dense-endoscopic-re` [`imaging-gpu` / `T03_MIC`] state=`RUNNING_PENDING_B` r=`0` c=`None` ICRA 2025 repo=`https://github.com/lastbasket/endo-2dtam`
+- `bme-273-acmmm-to-remember-to-adapt-to-pree` [rPPG] [`neuro-signal` / `T08_BSWS`] state=`RUNNING_PENDING_B` r=`0` c=`None` ACM MM 2025 repo=`https://github.com/xjtucsy/physrap`
+- `bme-274-miccai-global-and-local-contrastiv` [`neuro-signal` / `T11_BHI`] state=`RUNNING_PENDING_B` r=`0` c=`None` MICCAI 2026 repo=`https://github.com/alsalivan/ecgcmr`

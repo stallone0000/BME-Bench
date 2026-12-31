@@ -16,19 +16,19 @@ REGIME_SPECS = [
         "venc_low_z": (380.0, 520.0),
         "venc_hi_xy": (850.0, 1200.0),
         "venc_hi_z": (1400.0, 1950.0),
-        "peak_z": (1150.0, 1450.0),
-        "ecc": (0.20, 0.36),
+        "peak_z": (1250.0, 1580.0),
+        "ecc": (0.22, 0.38),
         "rev_amp": (240.0, 360.0),
-        "swirl_amp": (120.0, 220.0),
-        "dean_amp": (140.0, 240.0),
-        "axial_amp": (80.0, 150.0),
-        "noise_kappa": (0.018, 0.025),
-        "mag_lumen": (0.85, 1.15),
-        "bg2_amp": (22.0, 48.0),
-        "bg3_amp": (2.0, 5.0),
+        "swirl_amp": (140.0, 240.0),
+        "dean_amp": (150.0, 260.0),
+        "axial_amp": (100.0, 180.0),
+        "noise_kappa": (0.036, 0.045),
+        "mag_lumen": (0.82, 1.12),
+        "bg2_amp": (30.0, 65.0),
+        "bg3_amp": (4.0, 9.0),
         "static_motion": 0.0,
         "dropout_prob": 0.0,
-        "outlier_rate": 0.004,
+        "outlier_rate": 0.008,
         "corr_amp": 0.0,
     },
     {
@@ -42,19 +42,19 @@ REGIME_SPECS = [
         "venc_low_z": (290.0, 380.0),
         "venc_hi_xy": (800.0, 1150.0),
         "venc_hi_z": (1050.0, 1450.0),  # High VENC also wraps 1x on fast jets!
-        "peak_z": (1750.0, 2150.0),
+        "peak_z": (1800.0, 2200.0),
         "ecc": (0.26, 0.42),
-        "rev_amp": (200.0, 310.0),
-        "swirl_amp": (140.0, 250.0),
-        "dean_amp": (160.0, 270.0),
-        "axial_amp": (90.0, 170.0),
-        "noise_kappa": (0.018, 0.025),
-        "mag_lumen": (0.84, 1.16),
-        "bg2_amp": (25.0, 52.0),
-        "bg3_amp": (2.0, 5.0),
+        "rev_amp": (220.0, 340.0),
+        "swirl_amp": (150.0, 260.0),
+        "dean_amp": (160.0, 280.0),
+        "axial_amp": (110.0, 190.0),
+        "noise_kappa": (0.035, 0.044),
+        "mag_lumen": (0.80, 1.12),
+        "bg2_amp": (35.0, 70.0),
+        "bg3_amp": (4.0, 9.0),
         "static_motion": 0.0,
         "dropout_prob": 0.0,
-        "outlier_rate": 0.005,
+        "outlier_rate": 0.010,
         "corr_amp": 0.0,
     },
     {
@@ -68,19 +68,19 @@ REGIME_SPECS = [
         "venc_low_z": (360.0, 480.0),
         "venc_hi_xy": (850.0, 1200.0),
         "venc_hi_z": (1400.0, 1900.0),
-        "peak_z": (1250.0, 1600.0),
+        "peak_z": (1300.0, 1650.0),
         "ecc": (0.24, 0.38),
-        "rev_amp": (210.0, 310.0),
-        "swirl_amp": (130.0, 220.0),
-        "dean_amp": (140.0, 240.0),
-        "axial_amp": (80.0, 140.0),
-        "noise_kappa": (0.017, 0.024),
-        "mag_lumen": (0.86, 1.18),
-        "bg2_amp": (22.0, 48.0),
-        "bg3_amp": (2.0, 5.0),
+        "rev_amp": (240.0, 350.0),
+        "swirl_amp": (140.0, 230.0),
+        "dean_amp": (150.0, 250.0),
+        "axial_amp": (95.0, 165.0),
+        "noise_kappa": (0.034, 0.042),
+        "mag_lumen": (0.82, 1.14),
+        "bg2_amp": (30.0, 65.0),
+        "bg3_amp": (4.0, 9.0),
         "static_motion": 0.0,
         "dropout_prob": 0.0,
-        "outlier_rate": 0.004,
+        "outlier_rate": 0.008,
         "corr_amp": 0.0,
     },
     {
@@ -94,19 +94,19 @@ REGIME_SPECS = [
         "venc_low_z": (340.0, 460.0),
         "venc_hi_xy": (820.0, 1180.0),
         "venc_hi_z": (1350.0, 1850.0),
-        "peak_z": (1250.0, 1600.0),
+        "peak_z": (1300.0, 1650.0),
         "ecc": (0.26, 0.42),
-        "rev_amp": (300.0, 440.0),  # Strong near-wall retrograde & oscillatory shear
-        "swirl_amp": (140.0, 240.0),
-        "dean_amp": (160.0, 260.0),
-        "axial_amp": (90.0, 160.0),
-        "noise_kappa": (0.018, 0.025),
-        "mag_lumen": (0.84, 1.16),
-        "bg2_amp": (22.0, 48.0),
-        "bg3_amp": (2.0, 5.0),
+        "rev_amp": (340.0, 480.0),  # Strong near-wall retrograde & oscillatory shear
+        "swirl_amp": (150.0, 250.0),
+        "dean_amp": (160.0, 270.0),
+        "axial_amp": (100.0, 175.0),
+        "noise_kappa": (0.035, 0.044),
+        "mag_lumen": (0.80, 1.12),
+        "bg2_amp": (30.0, 65.0),
+        "bg3_amp": (4.0, 9.0),
         "static_motion": 0.0,
         "dropout_prob": 0.0,
-        "outlier_rate": 0.004,
+        "outlier_rate": 0.008,
         "corr_amp": 0.0,
     },
     {
@@ -120,19 +120,19 @@ REGIME_SPECS = [
         "venc_low_z": (360.0, 480.0),
         "venc_hi_xy": (850.0, 1250.0),
         "venc_hi_z": (1400.0, 1950.0),
-        "peak_z": (1250.0, 1600.0),
+        "peak_z": (1300.0, 1650.0),
         "ecc": (0.22, 0.36),
-        "rev_amp": (200.0, 310.0),
-        "swirl_amp": (340.0, 520.0),
-        "dean_amp": (380.0, 560.0),
-        "axial_amp": (100.0, 180.0),
-        "noise_kappa": (0.018, 0.025),
-        "mag_lumen": (0.84, 1.16),
-        "bg2_amp": (22.0, 50.0),
-        "bg3_amp": (2.0, 5.0),
+        "rev_amp": (230.0, 340.0),
+        "swirl_amp": (360.0, 540.0),
+        "dean_amp": (400.0, 580.0),
+        "axial_amp": (110.0, 190.0),
+        "noise_kappa": (0.035, 0.044),
+        "mag_lumen": (0.80, 1.12),
+        "bg2_amp": (30.0, 65.0),
+        "bg3_amp": (4.0, 9.0),
         "static_motion": 0.0,
         "dropout_prob": 0.0,
-        "outlier_rate": 0.005,
+        "outlier_rate": 0.010,
         "corr_amp": 0.0,
     },
     {
@@ -146,19 +146,19 @@ REGIME_SPECS = [
         "venc_low_z": (350.0, 470.0),
         "venc_hi_xy": (850.0, 1200.0),
         "venc_hi_z": (1450.0, 2000.0),
-        "peak_z": (1300.0, 1680.0),
+        "peak_z": (1350.0, 1720.0),
         "ecc": (0.24, 0.40),
-        "rev_amp": (210.0, 320.0),
-        "swirl_amp": (180.0, 300.0),
-        "dean_amp": (180.0, 300.0),
-        "axial_amp": (240.0, 380.0),  # Strong axial redistribution + compensating (ux, uy)
-        "noise_kappa": (0.018, 0.025),
-        "mag_lumen": (0.85, 1.16),
-        "bg2_amp": (25.0, 52.0),
-        "bg3_amp": (2.0, 5.0),
+        "rev_amp": (230.0, 350.0),
+        "swirl_amp": (190.0, 310.0),
+        "dean_amp": (190.0, 310.0),
+        "axial_amp": (280.0, 440.0),  # Strong axial redistribution + compensating (ux, uy)
+        "noise_kappa": (0.035, 0.044),
+        "mag_lumen": (0.80, 1.12),
+        "bg2_amp": (35.0, 68.0),
+        "bg3_amp": (4.0, 9.0),
         "static_motion": 0.0,
         "dropout_prob": 0.0,
-        "outlier_rate": 0.005,
+        "outlier_rate": 0.010,
         "corr_amp": 0.0,
     },
     {
@@ -172,19 +172,19 @@ REGIME_SPECS = [
         "venc_low_z": (360.0, 490.0),
         "venc_hi_xy": (850.0, 1200.0),
         "venc_hi_z": (1400.0, 1950.0),
-        "peak_z": (1250.0, 1600.0),
+        "peak_z": (1300.0, 1650.0),
         "ecc": (0.22, 0.38),
-        "rev_amp": (200.0, 310.0),
-        "swirl_amp": (140.0, 240.0),
-        "dean_amp": (150.0, 250.0),
-        "axial_amp": (90.0, 160.0),
-        "noise_kappa": (0.018, 0.025),
-        "mag_lumen": (0.84, 1.16),
-        "bg2_amp": (28.0, 55.0),
-        "bg3_amp": (3.0, 6.0),
-        "static_motion": 140.0,  # Coherent moving tissue in r >= R+2d biasing driver fit!
+        "rev_amp": (230.0, 350.0),
+        "swirl_amp": (150.0, 250.0),
+        "dean_amp": (160.0, 260.0),
+        "axial_amp": (100.0, 170.0),
+        "noise_kappa": (0.035, 0.044),
+        "mag_lumen": (0.80, 1.12),
+        "bg2_amp": (35.0, 70.0),
+        "bg3_amp": (5.0, 10.0),
+        "static_motion": 210.0,  # Coherent pulsatile adjacent vessel/myocardium in r >= R+2d
         "dropout_prob": 0.0,
-        "outlier_rate": 0.005,
+        "outlier_rate": 0.010,
         "corr_amp": 0.0,
     },
     {
@@ -198,19 +198,19 @@ REGIME_SPECS = [
         "venc_low_z": (360.0, 500.0),
         "venc_hi_xy": (850.0, 1250.0),
         "venc_hi_z": (1400.0, 2000.0),
-        "peak_z": (1250.0, 1600.0),
+        "peak_z": (1300.0, 1650.0),
         "ecc": (0.22, 0.38),
-        "rev_amp": (200.0, 310.0),
-        "swirl_amp": (140.0, 240.0),
-        "dean_amp": (150.0, 250.0),
-        "axial_amp": (90.0, 160.0),
-        "noise_kappa": (0.018, 0.025),
-        "mag_lumen": (0.85, 1.16),
-        "bg2_amp": (28.0, 55.0),
-        "bg3_amp": (8.0, 14.0),  # Cubic + time-varying eddy current residual!
+        "rev_amp": (230.0, 350.0),
+        "swirl_amp": (150.0, 250.0),
+        "dean_amp": (160.0, 260.0),
+        "axial_amp": (100.0, 170.0),
+        "noise_kappa": (0.035, 0.044),
+        "mag_lumen": (0.80, 1.12),
+        "bg2_amp": (40.0, 75.0),
+        "bg3_amp": (14.0, 24.0),  # Strong cubic + time-varying eddy current residual!
         "static_motion": 0.0,
         "dropout_prob": 0.0,
-        "outlier_rate": 0.005,
+        "outlier_rate": 0.010,
         "corr_amp": 0.0,
     },
     {
@@ -224,19 +224,19 @@ REGIME_SPECS = [
         "venc_low_z": (310.0, 420.0),
         "venc_hi_xy": (1100.0, 1550.0),
         "venc_hi_z": (1850.0, 2380.0),  # Very noisy high VENC!
-        "peak_z": (1250.0, 1650.0),
+        "peak_z": (1300.0, 1680.0),
         "ecc": (0.22, 0.36),
-        "rev_amp": (200.0, 310.0),
-        "swirl_amp": (140.0, 240.0),
-        "dean_amp": (150.0, 250.0),
-        "axial_amp": (85.0, 150.0),
-        "noise_kappa": (0.026, 0.035),
-        "mag_lumen": (0.60, 0.85),  # Low baseline SNR
-        "bg2_amp": (22.0, 48.0),
-        "bg3_amp": (2.0, 5.0),
+        "rev_amp": (220.0, 340.0),
+        "swirl_amp": (150.0, 250.0),
+        "dean_amp": (160.0, 260.0),
+        "axial_amp": (95.0, 165.0),
+        "noise_kappa": (0.045, 0.056),
+        "mag_lumen": (0.58, 0.82),  # Low baseline SNR
+        "bg2_amp": (30.0, 65.0),
+        "bg3_amp": (4.0, 9.0),
         "static_motion": 0.0,
         "dropout_prob": 0.0,
-        "outlier_rate": 0.005,
+        "outlier_rate": 0.010,
         "corr_amp": 0.0,
     },
     {
@@ -250,19 +250,19 @@ REGIME_SPECS = [
         "venc_low_z": (350.0, 470.0),
         "venc_hi_xy": (850.0, 1250.0),
         "venc_hi_z": (1450.0, 2000.0),
-        "peak_z": (1300.0, 1700.0),
+        "peak_z": (1350.0, 1750.0),
         "ecc": (0.24, 0.40),
-        "rev_amp": (210.0, 320.0),
-        "swirl_amp": (150.0, 260.0),
-        "dean_amp": (150.0, 260.0),
-        "axial_amp": (95.0, 170.0),
-        "noise_kappa": (0.019, 0.026),
-        "mag_lumen": (0.82, 1.14),
-        "bg2_amp": (25.0, 52.0),
-        "bg3_amp": (2.0, 6.0),
+        "rev_amp": (230.0, 350.0),
+        "swirl_amp": (160.0, 270.0),
+        "dean_amp": (160.0, 270.0),
+        "axial_amp": (105.0, 180.0),
+        "noise_kappa": (0.036, 0.046),
+        "mag_lumen": (0.78, 1.08),
+        "bg2_amp": (32.0, 65.0),
+        "bg3_amp": (4.0, 9.0),
         "static_motion": 0.0,
         "dropout_prob": 1.0,  # Transient dephasing / slab signal loss down to mag~0.06
-        "outlier_rate": 0.006,
+        "outlier_rate": 0.010,
         "corr_amp": 0.0,
     },
     {
@@ -276,19 +276,19 @@ REGIME_SPECS = [
         "venc_low_z": (350.0, 480.0),
         "venc_hi_xy": (850.0, 1200.0),
         "venc_hi_z": (1450.0, 1980.0),
-        "peak_z": (1250.0, 1620.0),
+        "peak_z": (1300.0, 1680.0),
         "ecc": (0.22, 0.38),
-        "rev_amp": (210.0, 320.0),
-        "swirl_amp": (140.0, 250.0),
-        "dean_amp": (150.0, 260.0),
-        "axial_amp": (90.0, 165.0),
-        "noise_kappa": (0.018, 0.025),
-        "mag_lumen": (0.86, 1.22),
-        "bg2_amp": (25.0, 52.0),
-        "bg3_amp": (2.0, 6.0),
+        "rev_amp": (230.0, 350.0),
+        "swirl_amp": (150.0, 260.0),
+        "dean_amp": (160.0, 270.0),
+        "axial_amp": (100.0, 175.0),
+        "noise_kappa": (0.035, 0.044),
+        "mag_lumen": (0.82, 1.18),
+        "bg2_amp": (32.0, 65.0),
+        "bg3_amp": (4.0, 9.0),
         "static_motion": 0.0,
         "dropout_prob": 0.0,
-        "outlier_rate": 0.035,  # 3.5% unreliable phase samples even at high magnitude!
+        "outlier_rate": 0.045,  # 4.5% unreliable phase samples even at high magnitude!
         "corr_amp": 0.0,
     },
     {
@@ -302,20 +302,20 @@ REGIME_SPECS = [
         "venc_low_z": (320.0, 430.0),
         "venc_hi_xy": (850.0, 1250.0),
         "venc_hi_z": (1200.0, 1650.0),
-        "peak_z": (1450.0, 1850.0),
+        "peak_z": (1480.0, 1880.0),
         "ecc": (0.25, 0.40),
-        "rev_amp": (220.0, 340.0),
-        "swirl_amp": (180.0, 310.0),
+        "rev_amp": (240.0, 360.0),
+        "swirl_amp": (190.0, 310.0),
         "dean_amp": (200.0, 320.0),
-        "axial_amp": (120.0, 210.0),
-        "noise_kappa": (0.019, 0.026),
-        "mag_lumen": (0.80, 1.12),
-        "bg2_amp": (28.0, 55.0),
-        "bg3_amp": (5.0, 10.0),
-        "static_motion": 75.0,
-        "dropout_prob": 0.6,
-        "outlier_rate": 0.015,
-        "corr_amp": 18.0,  # Spatially correlated artifact blobs in one encoding/frames!
+        "axial_amp": (130.0, 220.0),
+        "noise_kappa": (0.036, 0.045),
+        "mag_lumen": (0.76, 1.06),
+        "bg2_amp": (35.0, 70.0),
+        "bg3_amp": (8.0, 15.0),
+        "static_motion": 150.0,
+        "dropout_prob": 0.65,
+        "outlier_rate": 0.020,
+        "corr_amp": 36.0,  # Spatially correlated artifact blobs in one encoding/frames!
     },
 ]
 
@@ -548,29 +548,28 @@ def _poly3_background(N, Z, T, bg2_amp, bg3_amp, rng):
 
 
 def _static_tissue_contamination(X, Y, Zg, r, radius, d, T, amp, rng):
-    """Localized coherent moving patch strictly outside r >= R + 2*d."""
+    """Localized coherent pulsatile moving organ/vessel patch strictly outside r >= R + 2*d."""
     N, _, Z = X.shape
     out = np.zeros((N, N, Z, T, 3), dtype=np.float64)
     if amp <= 0.0:
         return out
     t = 2.0 * np.pi * np.arange(T, dtype=np.float64) / float(T)
     outer_ring = r >= (radius + 2.0 * d)
-    # Place 1 or 2 localized coherent moving structures (adjacent vessel / heart wall)
     n_blobs = rng.integers(1, 3)
     for _ in range(n_blobs):
         theta = rng.uniform(0.0, 2.0 * np.pi)
-        r_c = radius + rng.uniform(2.5, 4.2) * d
+        r_c = radius + rng.uniform(2.3, 3.6) * d
         xc, yc = r_c * np.cos(theta), r_c * np.sin(theta)
-        rad_blob = rng.uniform(1.8, 3.0) * d
+        rad_blob = rng.uniform(1.1, 1.8) * d
         dist2 = (X - xc) ** 2 + (Y - yc) ** 2
         blob = np.exp(-0.5 * dist2 / (rad_blob ** 2))
         blob = np.where(outer_ring & (blob > 0.25), blob, 0.0)
-        # Quasi-steady + mild pulsatile (small SDv -> strong pull on driver's 1/SDv weight!)
+        # Coherent pulsatile + steady motion (adjacent pulmonary artery / myocardium)
         phase0 = rng.uniform(0.0, 2.0 * np.pi)
         for c in range(3):
-            dc = rng.normal(0.0, amp * (0.9 if c == 2 else 0.55))
-            ac = rng.normal(0.0, amp * 0.12)
-            wt = dc + ac * np.sin(t + phase0)
+            dc = rng.normal(0.0, amp * (0.45 if c == 2 else 0.30))
+            ac = rng.normal(0.0, amp * (0.75 if c == 2 else 0.45))
+            wt = dc + ac * np.sin(t + phase0) + 0.30 * ac * np.cos(2.0 * (t + phase0))
             out[..., c] += blob[..., None] * wt[None, None, None, :]
     return out
 
@@ -697,11 +696,12 @@ def generate_scan(regime_idx, scan_idx, master_seed=20260417):
     kappa = float(rng.uniform(*spec["noise_kappa"]))
     bg2_amp = float(rng.uniform(*spec["bg2_amp"]))
     bg3_amp = float(rng.uniform(*spec["bg3_amp"]))
+    # Shared physical moving structure in stationary tissue outside lumen across both synchronized encodings
+    contam_shared = _static_tissue_contamination(X, Y, Zg, r, radius, d, T, spec["static_motion"], rng)
 
     for e in range(2):
         bg = _poly3_background(N, Z, T, bg2_amp, bg3_amp, rng)
-        contam = _static_tissue_contamination(X, Y, Zg, r, radius, d, T, spec["static_motion"], rng)
-        v_e = U_blur + bg + contam
+        v_e = U_blur + bg + contam_shared
 
         # Phase noise: grows with VENC, decreases with magnitude
         for c in range(3):

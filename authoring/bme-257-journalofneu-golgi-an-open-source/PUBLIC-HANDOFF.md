@@ -1,13 +1,13 @@
 # Blind handoff
 
-All 16 task files decoded as text. The scan and manual review found zero paper, repository, author, internal host, account, path or mirror identifiers. No archives or symlinks occur in the task tree. The environment includes the license and a collective notice. One synthetic interface fixture is public. The CPU task parses under the installed Harbor schema.
+All 15 task files decoded as text. The scan and manual review found zero paper, repository, author, internal host, account, path or mirror identifiers. No archives or symlinks occur in the task tree. The environment includes the license and a collective notice. One synthetic interface fixture is public. The CPU task parses under the installed Harbor schema.
 
 ## Public SHA-256 manifest
 
 Paths are relative to the task root.
 
 ~~~
-e52e0360dde14d0fb2d91e631fe5bc5eb33298e9a771bc46c08a806c3061b20e  environment/CONTRACT.md
+31b080115ec37b2cba0ed7494214c7286953b24f87cb6d220446f7569f8b3ef0  environment/CONTRACT.md
 3c899397555d9d2b9203613c618e1d2f87a28372e5e8b623cf74166d020b793c  environment/Dockerfile
 58932c2f7b376f8dffa030120ae8cf9ca65a71706fe22b9bdd9acb8d8089c29d  environment/LICENSE
 9777b6152f8f8d623c36acc21294952b15dfd4e87fd8e93e01b9a4028f0aa4cc  environment/pipeline.py

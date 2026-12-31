@@ -1,0 +1,3 @@
+Recovered without adaptation from the successful trial bme-180-naturemachin-cardiac-hea__38gnegW. The source trajectory is agent/trajectory.json in the job bme-sol-bme-180-naturemachin-car-r1-a1-1798696179. Steps 11, 20, 23, 26, 40, 42, 48 and 56 contain the edits. The replay script retains the here-documents after JavaScript string unescaping. Temporary copies, profiling, test runs and cleanup commands are omitted.
+
+Run bash edits.sh in a disposable copy of the archived environment, then sha256sum -c with this directory’s SHA256SUMS. The two files installed by run.sh are the unmodified result. The authoritative grader receipts and metric comparison are in ../../round2/.

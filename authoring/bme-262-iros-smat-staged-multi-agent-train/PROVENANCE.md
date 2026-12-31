@@ -49,3 +49,7 @@ Added files
 Removed from the MyoAssist distribution
   ctrl_optim/, docs/, myosuite/simhive/, myosuite/agents/, myosuite/tests/,
   and models, meshes and tutorials not used by SMAT
+
+## Round 1 simulation extensions
+
+The stage-four weights, deployment histories, bilateral stride and upstream attribution above still apply. The new relative inertial device, changing posture and cuff position, synthetic bilateral recruitment and torque-dependent activation-envelope readout are benchmark models. They extend the encoder mismatch and assisted walking scenario. Neither the channel model nor the derived effort-scaled targets are reported participant observations. The mechanical feedback, normalized signed-power convention, saturation and request-change trade-offs remain linked to the deployment and reward files in the source map. See ground.py for an executable comparison against the checkout.

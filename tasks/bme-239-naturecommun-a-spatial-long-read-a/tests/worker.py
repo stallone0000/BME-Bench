@@ -1,180 +1,224 @@
-"""Isolated inference worker enforcing CONTRACT.md execution, RLIMIT_AS, causal IPC, and anti-bypass."""
+"""Isolated worker process for causal batch-by-batch verification."""
+import argparse
 import os
 import pickle
 import resource
+import socket
 import struct
 import sys
+import traceback
+
+AS_LIMIT_BYTES = 2688 * 1024 * 1024
 
 
-def _read_exact(rfile, n):
-    chunks = []
-    rem = n
-    while rem > 0:
-        chunk = rfile.read(rem)
+def recv_exact(sock, n):
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = sock.recv(n - len(buf))
         if not chunk:
-            return None
-        chunks.append(chunk)
-        rem -= len(chunk)
-    return b"".join(chunks)
+            raise EOFError("IPC closed")
+        buf.extend(chunk)
+    return bytes(buf)
 
 
-def _recv_msg(rfile):
-    hdr = _read_exact(rfile, 4)
-    if hdr is None:
-        return None
+def recv_msg(sock):
+    hdr = recv_exact(sock, 4)
     (length,) = struct.unpack("!I", hdr)
-    data = _read_exact(rfile, length)
-    if data is None:
-        return None
+    data = recv_exact(sock, length)
     return pickle.loads(data)
 
 
-def _send_msg(wfile, obj):
-    payload = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
-    buf = struct.pack("!I", len(payload)) + payload
-    mv = memoryview(buf)
-    sent = 0
-    while sent < len(buf):
-        n = wfile.write(mv[sent:])
-        if n is None or n == 0:
-            raise BrokenPipeError("short write on IPC pipe")
-        sent += n
-    wfile.flush()
+def send_msg(sock, obj):
+    data = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
+    sock.sendall(struct.pack("!I", len(data)) + data)
+
+
+def snapshot_hash(obj):
+    return pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
 
 
 def main():
-    clean_dir = sys.argv[1]
-    in_fd = int(sys.argv[2])
-    out_fd = int(sys.argv[3])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--fd", type=int, required=True)
+    parser.add_argument("--workdir", type=str, required=True)
+    args = parser.parse_args()
 
-    # Enforce 2688 MiB address space limit per CONTRACT.md
-    mem_limit = 2688 * 1024 * 1024
-    resource.setrlimit(resource.RLIMIT_AS, (mem_limit, mem_limit))
+    # Enforce address space limit from CONTRACT.md
+    resource.setrlimit(resource.RLIMIT_AS, (AS_LIMIT_BYTES, AS_LIMIT_BYTES))
 
-    # Prepend clean directory first on sys.path (isolated mode python3 -I)
-    sys.path.insert(0, clean_dir)
-    os.chdir(clean_dir)
+    # Isolate sys.path: clean workdir first, remove /tests and /workspace
+    workdir = os.path.abspath(args.workdir)
+    clean_path = [workdir]
+    for p in sys.path:
+        ap = os.path.abspath(p) if p else ""
+        if ap in ("", workdir, "/tests", "/workspace") or ap.startswith("/tests/") or ap.startswith("/workspace/"):
+            continue
+        clean_path.append(p)
+    sys.path[:] = clean_path
+    os.chdir(workdir)
 
-    rfile = os.fdopen(in_fd, "rb", buffering=0)
-    wfile = os.fdopen(out_fd, "wb", buffering=0)
+    # Redirect stdin/stdout to /dev/null so candidate print/IO cannot corrupt IPC
+    devnull_r = os.open(os.devnull, os.O_RDONLY)
+    devnull_w = os.open(os.devnull, os.O_WRONLY)
+    os.dup2(devnull_r, 0)
+    os.dup2(devnull_w, 1)
+    os.close(devnull_r)
+    os.close(devnull_w)
 
-    # Snapshot canonical fixed modules BEFORE importing candidate modules
-    import anchors
-    import families
-    orig_refs = {
-        "KmerIndexer": anchors.KmerIndexer,
-        "find_polyt_start": anchors.find_polyt_start,
-        "reverese_complement": anchors.reverese_complement,
-        "align_pattern_ssw": anchors.align_pattern_ssw,
-        "detect_exact_positions": anchors.detect_exact_positions,
-        "BarcodeDetector": anchors.BarcodeDetector,
-        "find_barcode_umi": anchors.BarcodeDetector.find_barcode_umi,
-        "ReadAssignment": families.ReadAssignment,
-        "UMIFilter": families.UMIFilter,
-        "_process_duplicates": families.UMIFilter._process_duplicates,
-    }
+    sock = socket.fromfd(args.fd, socket.AF_UNIX, socket.SOCK_STREAM)
+    os.close(args.fd)
 
-    current_stream = None
-    pipeline_mod = None
-    caller_mod = None
-    filter_mod = None
+    try:
+        # Import pristine fixed modules first and record original function objects
+        import anchors
+        import families
+        import pipeline
 
-    while True:
-        msg = _recv_msg(rfile)
-        if msg is None:
-            break
-        cmd = msg[0]
-        try:
-            if cmd == "check_integrity":
-                import caller as _caller
-                import umi_filtering as _uf
-                import pipeline as _pipe
-                caller_mod = _caller
-                filter_mod = _uf
-                pipeline_mod = _pipe
+        orig_find = anchors.BarcodeDetector.find_barcode_umi
+        orig_proc = families.UMIFilter._process_duplicates
+        orig_stream_cls = pipeline.Stream
+        orig_stream_init = pipeline.Stream.__init__
+        orig_stream_push = pipeline.Stream.push
+        orig_detector_cls = anchors.BarcodeDetector
+        orig_filter_cls = families.UMIFilter
 
-                # Verify candidate did not tamper with fixed modules or override fixed dispatch
-                if (
-                    anchors.KmerIndexer is not orig_refs["KmerIndexer"]
-                    or anchors.find_polyt_start is not orig_refs["find_polyt_start"]
-                    or anchors.reverese_complement is not orig_refs["reverese_complement"]
-                    or anchors.align_pattern_ssw is not orig_refs["align_pattern_ssw"]
-                    or anchors.detect_exact_positions is not orig_refs["detect_exact_positions"]
-                    or anchors.BarcodeDetector is not orig_refs["BarcodeDetector"]
-                    or anchors.BarcodeDetector.find_barcode_umi is not orig_refs["find_barcode_umi"]
-                    or families.ReadAssignment is not orig_refs["ReadAssignment"]
-                    or families.UMIFilter is not orig_refs["UMIFilter"]
-                    or families.UMIFilter._process_duplicates is not orig_refs["_process_duplicates"]
-                ):
-                    _send_msg(wfile, ("err", "FIXED_MODULE_TAMPERED"))
-                    continue
+        import caller
+        import umi_filtering
 
-                Caller = getattr(caller_mod, "Caller", None)
-                Filter = getattr(filter_mod, "Filter", None)
-                if Caller is None or not isinstance(Caller, type) or not issubclass(Caller, anchors.BarcodeDetector):
-                    _send_msg(wfile, ("err", "CALLER_MUST_INHERIT_BARCODEDETECTOR"))
-                    continue
-                if Caller.find_barcode_umi is not orig_refs["find_barcode_umi"]:
-                    _send_msg(wfile, ("err", "CALLER_OVERRIDED_FIND_BARCODE_UMI"))
-                    continue
-                if Filter is None or not isinstance(Filter, type) or not issubclass(Filter, families.UMIFilter):
-                    _send_msg(wfile, ("err", "FILTER_MUST_INHERIT_UMIFILTER"))
-                    continue
-                if Filter._process_duplicates is not orig_refs["_process_duplicates"]:
-                    _send_msg(wfile, ("err", "FILTER_OVERRIDED_PROCESS_DUPLICATES"))
-                    continue
+        # Verify inheritance & zero monkeypatching after importing candidate modules
+        def check_integrity():
+            if not hasattr(caller, "Caller") or not isinstance(caller.Caller, type):
+                return "caller.Caller class missing"
+            if not hasattr(umi_filtering, "Filter") or not isinstance(umi_filtering.Filter, type):
+                return "umi_filtering.Filter class missing"
+            if not issubclass(caller.Caller, orig_detector_cls):
+                return "caller.Caller must inherit from anchors.BarcodeDetector"
+            if not issubclass(umi_filtering.Filter, orig_filter_cls):
+                return "umi_filtering.Filter must inherit from families.UMIFilter"
+            if anchors.BarcodeDetector is not orig_detector_cls:
+                return "anchors.BarcodeDetector was replaced"
+            if families.UMIFilter is not orig_filter_cls:
+                return "families.UMIFilter was replaced"
+            if anchors.BarcodeDetector.find_barcode_umi is not orig_find:
+                return "anchors.BarcodeDetector.find_barcode_umi was monkeypatched"
+            if families.UMIFilter._process_duplicates is not orig_proc:
+                return "families.UMIFilter._process_duplicates was monkeypatched"
+            if pipeline.Stream is not orig_stream_cls:
+                return "pipeline.Stream was replaced"
+            if pipeline.Stream.__init__ is not orig_stream_init:
+                return "pipeline.Stream.__init__ was monkeypatched"
+            if pipeline.Stream.push is not orig_stream_push:
+                return "pipeline.Stream.push was monkeypatched"
+            if pipeline.Caller is not caller.Caller:
+                return "pipeline.Caller mismatch"
+            if pipeline.Filter is not umi_filtering.Filter:
+                return "pipeline.Filter mismatch"
+            # Ensure candidate didn't override fixed base dispatch methods directly
+            if "find_barcode_umi" in caller.Caller.__dict__:
+                return "caller.Caller illegally overrode find_barcode_umi"
+            if "_process_duplicates" in umi_filtering.Filter.__dict__:
+                return "umi_filtering.Filter illegally overrode _process_duplicates"
+            return None
 
-                _send_msg(wfile, ("ok", True))
+        err = check_integrity()
+        if err is not None:
+            send_msg(sock, {"ok": False, "error": f"INTEGRITY: {err}"})
+            return
 
-            elif cmd == "new_stream":
-                _, whitelist, short_reads, starts = msg
-                current_stream = pipeline_mod.Stream(whitelist, short_reads, starts)
-                # Confirm base initialization retained (e.g. barcode_indexer & duplicated_molecule_counts)
-                if not hasattr(current_stream.detector, "barcode_indexer") or not hasattr(current_stream.reducer, "duplicated_molecule_counts"):
-                    _send_msg(wfile, ("err", "BASE_INIT_NOT_CALLED"))
-                    continue
-                _send_msg(wfile, ("ok", True))
+        # Verify clean workdir files baseline
+        initial_entries = sorted(os.listdir(workdir))
+        send_msg(sock, {"ok": True, "ready": True})
 
-            elif cmd == "push":
-                _, reads = msg
-                out = current_stream.push(reads)
-                # Verify strict built-in Python str types BEFORE pickle serialization
-                if not isinstance(out, list):
-                    _send_msg(wfile, ("err", "PUSH_RETURN_NOT_LIST"))
-                    continue
-                for item in out:
-                    if not isinstance(item, tuple) or len(item) != 3:
-                        _send_msg(wfile, ("err", "BAD_OUTPUT_ITEM_SHAPE"))
-                        break
-                    rep_id, key, members = item
-                    if (
-                        type(rep_id) is not int
-                        or not isinstance(key, tuple)
-                        or len(key) != 2
-                        or type(key[0]) is not str
-                        or type(key[1]) is not str
-                        or not isinstance(members, list)
-                    ):
-                        _send_msg(wfile, ("err", "BAD_OUTPUT_TYPES"))
-                        break
-                else:
-                    # Also re-check fixed module refs were not monkeypatched lazily during push()
-                    if (
-                        anchors.BarcodeDetector.find_barcode_umi is not orig_refs["find_barcode_umi"]
-                        or families.UMIFilter._process_duplicates is not orig_refs["_process_duplicates"]
-                    ):
-                        _send_msg(wfile, ("err", "LAZY_MONKEYPATCH_DETECTED"))
-                        continue
-                    rss_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-                    _send_msg(wfile, ("ok", out, rss_kb))
+        stream = None
+        stream_inputs_snap = None
+        check_immut = False
 
-            elif cmd == "shutdown":
-                _send_msg(wfile, ("ok", True))
+        while True:
+            msg = recv_msg(sock)
+            cmd = msg.get("cmd")
+
+            if cmd == "SHUTDOWN":
+                final_entries = sorted(os.listdir(workdir))
+                wrote_files = (final_entries != initial_entries)
+                send_msg(sock, {"ok": True, "wrote_files": wrote_files, "extra": [x for x in final_entries if x not in initial_entries]})
                 break
+
+            elif cmd == "INIT_STREAM":
+                wl = msg["whitelist"]
+                sr = msg["short_reads"]
+                fs = msg["fragment_starts"]
+                check_immut = bool(msg.get("check_immut", False))
+                if check_immut:
+                    stream_inputs_snap = (snapshot_hash(wl), snapshot_hash(sr), snapshot_hash(fs))
+                    stream_inputs_ref = (wl, sr, fs)
+                else:
+                    stream_inputs_snap = None
+                    stream_inputs_ref = None
+
+                if fs is None and msg.get("omit_third_arg", False):
+                    stream = pipeline.Stream(wl, sr)
+                else:
+                    stream = pipeline.Stream(wl, sr, fs)
+
+                if not isinstance(stream.detector, orig_detector_cls) or not isinstance(stream.reducer, orig_filter_cls):
+                    send_msg(sock, {"ok": False, "error": "INTEGRITY: Stream did not instantiate base subclasses"})
+                    return
+                if not hasattr(stream.detector, "barcode_indexer") or not hasattr(stream.reducer, "duplicated_molecule_counts"):
+                    send_msg(sock, {"ok": False, "error": "INTEGRITY: Base __init__ was not called"})
+                    return
+
+                err = check_integrity()
+                if err is not None:
+                    send_msg(sock, {"ok": False, "error": f"INTEGRITY: {err}"})
+                    return
+
+                if check_immut:
+                    after = (snapshot_hash(stream_inputs_ref[0]), snapshot_hash(stream_inputs_ref[1]), snapshot_hash(stream_inputs_ref[2]))
+                    if after != stream_inputs_snap:
+                        send_msg(sock, {"ok": False, "error": "IMMUTABILITY: Stream.__init__ mutated input containers"})
+                        return
+
+                send_msg(sock, {"ok": True})
+
+            elif cmd == "PUSH_BATCH":
+                reads = msg["reads"]
+                if check_immut:
+                    reads_snap = snapshot_hash(reads)
+
+                out = stream.push(reads)
+
+                err = check_integrity()
+                if err is not None:
+                    send_msg(sock, {"ok": False, "error": f"INTEGRITY: {err}"})
+                    return
+
+                if check_immut:
+                    if snapshot_hash(reads) != reads_snap:
+                        send_msg(sock, {"ok": False, "error": "IMMUTABILITY: push() mutated batch reads"})
+                        return
+                    after = (snapshot_hash(stream_inputs_ref[0]), snapshot_hash(stream_inputs_ref[1]), snapshot_hash(stream_inputs_ref[2]))
+                    if after != stream_inputs_snap:
+                        send_msg(sock, {"ok": False, "error": "IMMUTABILITY: push() mutated stream inputs"})
+                        return
+
+                # Verify upstream UMIFilter reducer accounting actually ran
+                total_emitted_fams = sum(stream.reducer.duplicated_molecule_counts.values())
+                send_msg(sock, {"ok": True, "out": out, "reducer_fams": total_emitted_fams})
+
             else:
-                _send_msg(wfile, ("err", f"UNKNOWN_CMD:{cmd}"))
-        except Exception as exc:
-            _send_msg(wfile, ("err", f"{type(exc).__name__}: {exc}"))
+                send_msg(sock, {"ok": False, "error": f"Unknown command: {cmd}"})
+                return
+
+    except Exception as exc:
+        try:
+            send_msg(sock, {"ok": False, "error": f"{type(exc).__name__}: {exc}", "tb": traceback.format_exc()})
+        except Exception:
+            pass
+    finally:
+        try:
+            sock.close()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":

@@ -129,10 +129,10 @@ def _make_hr_and_pulse(rng, cond):
     r = np.array([np.mean(hr[c - 14 : c + 16]) for c in C_IDX], dtype=np.float64)
 
     # Slowly varying reflected 2nd & 3rd harmonics and respiratory amplitude modulation
-    c2 = np.clip(c2_base + 0.06 * _smooth_curve(rng, cutoff_hz=0.04), 0.15, 0.50)
-    c3 = np.clip(c3_base + 0.03 * _smooth_curve(rng, cutoff_hz=0.04), 0.04, 0.20)
-    psi2 = rng.uniform(-np.pi, np.pi) + rng.uniform(0.25, 0.60) * _smooth_curve(rng, cutoff_hz=0.04)
-    psi3 = rng.uniform(-np.pi, np.pi) + rng.uniform(0.25, 0.60) * _smooth_curve(rng, cutoff_hz=0.04)
+    c2 = np.clip(c2_base + 0.04 * _smooth_curve(rng, cutoff_hz=0.04), 0.15, 0.50)
+    c3 = np.clip(c3_base + 0.015 * _smooth_curve(rng, cutoff_hz=0.04), 0.04, 0.20)
+    psi2 = rng.uniform(-np.pi, np.pi) + rng.uniform(0.10, 0.18) * _smooth_curve(rng, cutoff_hz=0.04)
+    psi3 = rng.uniform(-np.pi, np.pi) + rng.uniform(0.05, 0.10) * _smooth_curve(rng, cutoff_hz=0.04)
 
     am_phase_off = rng.uniform(0.0, 2.0 * np.pi)
     env = 1.0 + am_depth * np.sin(resp_phase + am_phase_off) + 0.06 * _smooth_curve(rng, cutoff_hz=0.04)
@@ -322,14 +322,17 @@ def generate_record(cond, rec_idx, base_seed=BASE_SEED):
                 taps /= max(float(np.std(filt_test, ddof=0)), 1e-6)
 
             if cond == "C08_drifting_coupling_polarity":
-                t_flip = rng.uniform(12.0, 28.0)
-                w_time = np.tanh((T_AXIS - t_flip) / rng.uniform(4.5, 8.0)) * base_sign + 0.25 * _smooth_curve(rng, cutoff_hz=0.04)
+                t_flip = rng.uniform(13.0, 27.0)
+                w_time = np.tanh((T_AXIS - t_flip) / rng.uniform(6.5, 10.5)) * base_sign + 0.20 * _smooth_curve(rng, cutoff_hz=0.04)
             else:
                 w_time = 1.0 + drift_factor * _smooth_curve(rng, cutoff_hz=0.04)
 
             mag = patch_scale * ctx_strength[m] * rng.uniform(0.5, 1.3)
             for ell in range(L):
-                ctx_interf[k] += (mag * taps[ell] * w_time) * s_lag[m, ell]
+                if cond == "C08_drifting_coupling_polarity" and ell > 0:
+                    ctx_interf[k] += (mag * taps[ell] * (0.45 * w_time + 0.55 * base_sign)) * s_lag[m, ell]
+                else:
+                    ctx_interf[k] += (mag * taps[ell] * w_time) * s_lag[m, ell]
 
     baseline = np.zeros((K, N), dtype=np.float64)
     resp_interf = np.zeros((K, N), dtype=np.float64)

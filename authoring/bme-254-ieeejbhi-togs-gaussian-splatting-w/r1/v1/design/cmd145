@@ -1,0 +1,118 @@
+cat > scene/bolus.py <<'PY'
+"""A soft passage prior for under-observed opacity knots."""
+
+import numpy as np
+from scipy.linalg import cholesky, solve_triangular
+from scipy.optimize import least_squares
+from scipy.special import expit
+
+
+def pulse_and_jacobian(parameters, time, position):
+    # Smoothly varying amplitude, arrival time, dispersion and asymmetric
+    # washout, plus a weaker return with a separate dispersion.
+    x = position[None, :]
+    t = time[:, None]
+    a, a1, a2, center, delay, width, spread, skew, late, late1, lag, late_width = parameters
+    amplitude = np.exp(a+a1*x+a2*x*x)
+    arrival = center+delay*x
+    sigma = np.exp(width+spread*x)
+    z = (t-arrival)/sigma
+    transition = np.tanh(z)
+    u = z*np.exp(-skew*transition)
+    primary = amplitude*np.exp(-.5*u*u)
+    grad_z = -primary*u*u*(1-skew*z*(1-transition**2))
+    return_amp = np.exp(late+late1*x)
+    return_sigma = np.exp(late_width)
+    v = (t-arrival-lag)/return_sigma
+    secondary = return_amp*np.exp(-.5*v*v)
+    late_center = secondary*v/return_sigma
+    center_grad = -grad_z*(np.exp(-skew*transition)/np.exp(-skew*transition))/sigma + late_center
+    width_grad = -grad_z*z
+    jac = np.stack([
+        primary, primary*x, primary*x*x, center_grad, center_grad*x,
+        width_grad, width_grad*x, primary*u*u*transition,
+        secondary, secondary*x, late_center, secondary*v*v,
+    ], axis=-1)
+    return (primary+secondary).ravel(), jac.reshape(-1, len(parameters))
+
+
+LOWER = np.array([-4., -1.4, -.9, -.09, -.12, -3.55, -.65, -.48, -8., -1.5, .21, -3.2])
+UPPER = np.array([-.12, 1.4, .9, .85, .23, -1.55, .65, .75, -1.35, 1.5, .72, -1.15])
+STRENGTH = np.array([0., .025, .06, 0., .035, .01, .055, .11, .007, .055, .022, .016])
+
+
+def passage_prior(branch, time, p, hessian, gradient, prior_parameters):
+    n = len(branch)
+    knot_count = len(time)
+    reference = np.empty_like(p)
+    strength = np.empty_like(p)
+    for b in range(branch[-1]+1):
+        rows = np.flatnonzero(branch == b)
+        position = np.linspace(-.5, .5, len(rows))
+        indices = (np.arange(knot_count)[:, None]*n+rows).ravel()
+        values = p[indices]
+        data_hessian = hessian[np.ix_(indices, indices)].copy()
+        data_hessian.flat[::len(indices)+1] += .025
+        factor = cholesky(data_hessian, check_finite=False)
+        target = factor@values + solve_triangular(
+            factor.T, gradient[indices], lower=True, check_finite=False
+        )
+        start = prior_parameters[b]
+        if start is None:
+            curve = values.reshape(knot_count, len(rows)).mean(axis=1)
+            peak = np.argmax(curve)
+            start = np.array([np.log(max(.03, curve[peak])), -.2, 0.,
+                              time[peak], .08, np.log(.09), 0., .12,
+                              np.log(max(.005, curve[-2])), 0., .40, np.log(.12)])
+        start = np.clip(start, LOWER+1.e-7, UPPER-1.e-7)
+        typical = start.copy()
+        typical[[1, 2, 4, 6, 7, 9, 10, 11]] = [-.2, 0., .07, 0., .12, 0., .40, np.log(.12)]
+
+        def fun(params):
+            model, _ = pulse_and_jacobian(params, time, position)
+            return np.r_[factor@model-target, STRENGTH*(params-typical)]
+
+        def jac(params):
+            _, derivative = pulse_and_jacobian(params, time, position)
+            return np.vstack((factor@derivative, np.diag(STRENGTH)))
+
+        fit = least_squares(fun, start, jac=jac, bounds=(LOWER, UPPER),
+                            max_nfev=13, ftol=.002)
+        prior_parameters[b] = fit.x
+        model, _ = pulse_and_jacobian(fit.x, time, position)
+        reference[indices] = model
+        # A discrepancy with a well-observed fit gives that segment more
+        # freedom to depart from the shared passage profile.
+        mismatch = np.sqrt(np.mean((factor@(model-values))**2))
+        blend = .38 / (1+(mismatch/.085)**2)
+        strength[indices] = blend*(1+.8*np.exp(-model/.025))
+    return reference, strength
+PY
+python3 - <<'PY'
+p='scene/bolus.py'
+s=open(p).read().replace('from scipy.special import expit\n','').replace('-grad_z*(np.exp(-skew*transition)/np.exp(-skew*transition))/sigma','-grad_z/sigma')
+open(p,'w').write(s)
+p='scene/dynamic_fit.py'
+s=open(p).read().replace('from scipy.linalg import solve','from scipy.linalg.lapack import dposv\nfrom threadpoolctl import threadpool_limits\n\nfrom .bolus import passage_prior')
+s=s.replace('.045, 1.65','.025, .75').replace('.008, .085','.003, .027')
+s=s.replace('step[free] = solve(submatrix, rhs, assume_a=\'pos\', check_finite=False)', '_, solution, _ = dposv(submatrix, rhs, lower=True, overwrite_a=True, overwrite_b=True)\n            step[free] = solution')
+s=s.replace('def reconstruct(scan, state):','def reconstruct(scan, state):\n    with threadpool_limits(limits=1, user_api=\'blas\'):\n        return fit_scene(scan, state)\n\n\ndef fit_scene(scan, state):')
+s=s.replace('    for iteration in range(13):','    prior_parameters = [None]*b\n    for iteration in range(12):')
+s=s.replace('        shrinkage =', '''        if iteration >= 4:
+            if iteration in (4, 6, 8, 10):
+                reference, strength = passage_prior(
+                    branch, scan['knots'], p.ravel(),
+                    hessian[:width_start, :width_start]-prior[:width_start, :width_start],
+                    (gradient+prior@(current-center))[:width_start], prior_parameters,
+                )
+            gradient[:width_start] -= strength*(p.ravel()-reference)
+            hessian.flat[:width_start*(len(current)+1):len(current)+1] += strength
+
+        shrinkage =''')
+s=s.replace('        speed = np.array([max(np.max(np.abs(step[:width_start]))/.19,\n                              np.max(np.abs(step[width_start:shift_start]))/.19,\n                              np.max(np.abs(step[shift_start:]))/.85, 1.)])\n        current = np.clip(current+step/speed[0], lower, upper)', '''        speed = max(np.max(np.abs(step[:width_start]))/.21,
+                    np.max(np.abs(step[width_start:shift_start]))/.20,
+                    np.max(np.abs(step[shift_start:]))/.88, 1.)
+        current = np.clip(current+step/speed, lower, upper)''')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace python3 /tmp/angiogram_check.py details

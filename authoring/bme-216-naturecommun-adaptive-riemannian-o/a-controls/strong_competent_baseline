@@ -1,66 +1,82 @@
-    def advance(self,field,gradient,spacing,scale,index,count):
+    def rectify(self, field, tracks, spacing, scale):
         import torch.nn.functional as F
-        if index==0:
-            self.m = torch.zeros_like(field)
-            self.v = torch.zeros_like(field)
-            self.grid = F.affine_grid(torch.eye(3,4,device=field.device)[None],(1,1,*field.shape[:3]),align_corners=True)[0]
-            self.mask = (1-self.grid.abs().amax(-1,keepdim=True)).mul(10).clamp(0,1)
-        def smooth(x,n):
-            a = x.permute(3,0,1,2)[None]
-            for _ in range(n):
-                a = F.avg_pool3d(a,3,1,1)
-            return a[0].permute(1,2,3,0)
-        g = smooth(gradient,{4:1,2:4,1:8}[scale])
-        self.m.lerp_(g,.35)
-        self.v.lerp_(g*g,.1)
-        d = self.m/(1-.65**(index+1))/((self.v/(1-.9**(index+1))).sqrt()+1e-7)
-        d = smooth(d,{4:1,2:3,1:6}[scale])*self.mask
-        d[...,2] *= min(.62,spacing[0]/spacing[2]+.09)
-        step = {4:.18,2:.17,1:.13}[scale]*(1-.92*index/max(1,count-1))
-        z = field-step*d
-        z = torch.lerp(z,smooth(z,1),{4:.011,2:.012,1:.015}[scale])
-        z[self.mask[...,0]==0]=0
-        if scale==1 and index>=count-3:
-            z=self.project(z)
-        delta=z-field
-        return field + delta*(.63/delta.norm(dim=-1).amax().clamp_min(.63))
-
-    def inverse(self,field,spacing):
-        import torch.nn.functional as F
-        v = -field
-        size = field.new_tensor([2/(n-1) for n in field.shape[:3][::-1]])
-        for _ in range(24):
-            x = F.grid_sample(field.permute(3,0,1,2)[None],(self.grid+v*size)[None],
-                              align_corners=True,padding_mode='border')[0].permute(1,2,3,0)
-            v = torch.lerp(v,-x,.66)
-        def sample(x,u):
-            return F.grid_sample(x.permute(3,0,1,2)[None],(self.grid+u*size)[None],align_corners=True,padding_mode="border")[0].permute(1,2,3,0)
-        return self.project(v-.45*sample(field+sample(v,field),v))
+        d,h,w = [(n-1)*scale+1 for n in field.shape[:3]]
+        if not tracks.shape[1]:
+            return field.new_zeros(2,d,2)
+        p,q = tracks.chunk(2,-1)
+        xyz = p/p.new_tensor([w-1,h-1,d-1])
+        motion = F.grid_sample(field.movedim(-1,0)[None], (2*xyz-1)[None,None],
+                               align_corners=True)[0,:,0].movedim(0,-1)*scale
+        res = (q-p-motion)[...,:2]
+        z = q[...,2]
+        dist = torch.arange(d,device=p.device)[:,None] - z[:,None]
+        kernel = torch.exp(-.5*(dist/1.15)**2)
+        # Use near-clamp tracks preferentially until motion is resolved.
+        if scale == 4:
+            kernel = kernel / (.045+(xyz-.5).abs().amax(2).neg().add(.5)[:,None])
+        avg = kernel / kernel.sum(2,keepdim=True).clamp_min(1e-9)
+        r = avg@res
+        for i in range(8):
+            sq = (res[:,None]-r[:,:,None]).square().sum(-1)
+            wt = kernel / (sq+max(.10,.65**i))
+            r = (wt@res) / wt.sum(2,keepdim=True).clamp_min(1e-9)
+        return r.clamp(-4,4)
 
     @staticmethod
-    def safe(w):
-        import itertools
-        # All corner determinants of the piecewise multilinear map.
-        ratios=[]
-        for bits in itertools.product((0,1), repeat=3):
-            cols=[]
-            for i in (2,1,0):
-                key = [slice(b,n-1+b) for b,n in zip(bits,w.shape)]
-                key[i]=slice(None)
-                col=w[tuple(key)].diff(dim=i)
-                col[...,2-i]+=1
-                cols.append(col)
-            j = (torch.linalg.cross(cols[0],cols[1])*cols[2]).sum(-1)
-            ratios.extend([j.amin(),j.amax()])
-        r=torch.stack(ratios)
-        return bool((r.min()>=.051)&(r.max()<=5.98))
+    def blur_matrix(n, radius, x):
+        # Dirichlet heat operator in the sine basis
+        k = torch.arange(1,n-1,device=x.device,dtype=x.dtype)
+        p = k * (torch.pi/(n-1))
+        vec = torch.sin(k[:,None]*p[None,:])
+        weight = torch.exp(-.5*(radius*p).square())
+        return torch.nn.functional.pad((vec*weight)@vec.T*(2/(n-1)),(1,1,1,1))
 
-    def project(self,w):
+    def filter_field(self, x):
+        for i,a in enumerate(self.kernels):
+            x = (x.transpose(i,3) @ a).transpose(i,3)
+        return x
+
+    def sample(self, x, shift):
         import torch.nn.functional as F
-        for i in range(12):
-            if self.safe(w):
-                return w
-            diffused = F.avg_pool3d(w.permute(3,0,1,2)[None],3,1,1)[0].permute(1,2,3,0)
-            w = torch.lerp(w,diffused,.42)
-            w[self.mask[...,0]==0]=0
-        return w
+        grid = self.base+shift*self.units
+        val = F.grid_sample(x.movedim(3,0)[None],grid[None],
+                            padding_mode='border',align_corners=True)
+        return val[0].movedim(0,3)
+
+    def advance(self, field, gradient, spacing, scale, index, count):
+        import torch.nn.functional as F
+        if index == 0:
+            self.base = F.affine_grid(torch.eye(3,4,device=field.device)[None],
+                                      (1,1,*field.shape[:3]),align_corners=True)[0]
+            self.units = field.new_tensor([2/(n-1) for n in field.shape[:3][::-1]])
+            self.inside = (self.base.abs().amax(-1,keepdim=True)<.9999)
+            radius = {4:1.13,2:1.68,1:3.24}[scale]
+            self.kernels = [self.blur_matrix(n,radius*(.70 if i==0 else 1),field)
+                            for i,n in enumerate(field.shape[:3])]
+            self.cut = [self.blur_matrix(n,.8,field) for n in field.shape[:3]]
+            self.m = torch.zeros_like(field)
+            self.v = torch.zeros_like(field)
+        g = self.filter_field(gradient)
+        self.m.lerp_(g,.35)
+        self.v.lerp_(g.square().mean(-1,keepdim=True).expand_as(g),.10)
+        m = self.m/(1-.65**(index+1))
+        v = self.v/(1-.90**(index+1))
+        d = self.filter_field(m/(v+.05*v.mean()+1e-16).sqrt())
+        d[...,2] *= .60
+        rate = {4:.26,2:.21,1:.15}[scale]*(1-.93*index/max(1,count-1))
+        velocity = -rate*d
+        trial = (velocity+self.sample(field,velocity))*self.inside
+        if index==0 and scale<4 or index==count-1:
+            self.kernels, self.cut = self.cut, self.kernels
+            a = self.filter_field(trial)
+            trial = 2*a-self.filter_field(a)
+            self.kernels, self.cut = self.cut, self.kernels
+        delta = trial-field
+        return field+delta*(.62/delta.norm(dim=-1).amax().clamp_min(.62))
+
+    def inverse(self,field,spacing):
+        v = -field
+        for _ in range(28):
+            v = torch.lerp(v,-self.sample(field,v),.64)*self.inside
+        err = field+self.sample(v,field)
+        return (v-.45*self.sample(err,v))*self.inside

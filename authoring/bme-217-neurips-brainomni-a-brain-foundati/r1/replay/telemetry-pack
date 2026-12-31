@@ -1,0 +1,185 @@
+    def pack(self, p, z):
+        import numpy as np
+        from scipy.fft import irfft, rfft
+
+        lead = p['L']
+        n_sources, length = z.shape
+        n_packets = length // 8
+        n_slots = n_sources * n_packets
+        budget = min(int(p['budget']), 2 * n_slots)
+        words = np.full((n_sources, n_packets, 4), -1, dtype=np.int64)
+        if not np.any(lead):
+            words[:, :, :2] = 0
+            return words
+
+        # Use the receiver's float32 arithmetic when building the scalar levels.
+        gains = np.array([1.6, .8, .4, .2], dtype=np.float32)
+        levels = []
+        for stages in (2, 3, 4):
+            codes = np.arange(1 << stages)[:, None]
+            signs = 2 * ((codes >> np.arange(stages - 1, -1, -1)) & 1) - 1
+            levels.append(np.cumsum(signs.astype(np.float32) * gains[:stages],
+                                    axis=1)[:, -1].astype(np.float64))
+
+        def allocate(cost):
+            # Multiple-choice knapsack, with an exact count for each prefix.
+            cost = cost.reshape(n_slots, 3)
+            choices = np.empty((n_slots, budget + 1), dtype=np.int8)
+            value = np.full(budget + 1, np.inf)
+            value[0] = 0
+            for i, (base, middle, fine) in enumerate(cost):
+                updated = value + base
+                choice = choices[i]
+                choice.fill(0)
+                for expenditure, option in ((1, middle), (2, fine)):
+                    if expenditure <= budget:
+                        candidate = value[:-expenditure] + option
+                        use = candidate < updated[expenditure:]
+                        np.copyto(updated[expenditure:], candidate, where=use)
+                        choice[expenditure:][use] = expenditure
+                value = updated
+            remaining = int(np.argmin(value))
+            depths = np.empty(n_slots, dtype=np.int8)
+            for i in range(n_slots - 1, -1, -1):
+                depths[i] = choices[i, remaining]
+                remaining -= depths[i]
+            return depths.reshape(n_sources, n_packets)
+
+        scale = np.sqrt(np.mean(np.sum(lead ** 2, axis=1)))
+        lead = lead / scale
+        target = lead @ z
+        window = torch.hamming_window(length, periodic=True, dtype=torch.float32,
+                                      device='cpu').numpy().astype(np.float64)
+        target_amp = np.abs(rfft(target * window, axis=1, norm='ortho'))
+        energy = np.sum(lead ** 2, axis=0)
+        initial_codes = []
+        costs = np.empty((n_sources, n_packets, 3), dtype=np.float64)
+        for depth, alphabet in enumerate(levels):
+            square_error = (z[:, :, None] - alphabet) ** 2
+            indices = square_error.argmin(axis=2)
+            initial_codes.append(indices.reshape(n_sources, n_packets, 8))
+            costs[:, :, depth] = (square_error.min(axis=2).reshape(n_sources, n_packets, 8)
+                                  .sum(axis=2) * energy[:, None])
+        depths = allocate(costs)
+        codes = np.zeros((n_sources, n_packets, 8), dtype=np.int64)
+        q = np.zeros_like(z)
+        for depth, alphabet in enumerate(levels):
+            use = depths == depth
+            codes[use] = initial_codes[depth][use]
+            q.reshape(n_sources, n_packets, 8)[use] = alphabet[codes[use]]
+
+        def evaluate():
+            field = lead @ q
+            error = field - target
+            diff = np.diff(error, axis=1)
+            spectrum = rfft(field * window, axis=1, norm='ortho')
+            mag_error = np.abs(spectrum) - target_amp
+            errors = np.array([np.mean(np.abs(error)), np.mean(np.abs(diff)),
+                               np.mean(np.abs(mag_error))])
+            return errors, error, diff, spectrum, mag_error
+
+        # Optimize a local quadratic model of the three field losses. The
+        # difference term couples adjacent samples, including packet boundaries.
+        time_weight, diff_weight, spectral_weight = 1., .83, 1.55
+        objective_weights = np.array([time_weight, diff_weight, spectral_weight])
+        initial_errors = evaluate()[0]
+        best_score = initial_errors @ objective_weights
+        best_codes, best_depths = codes.copy(), depths.copy()
+        best_q = q.copy()
+        rng = np.random.default_rng(913)
+        times = np.arange(length).reshape(n_packets, 8)
+        lead_outer = (lead[:, :, None] * lead[:, None, :]).reshape(-1, n_sources ** 2)
+        lead_gram = lead.T @ lead
+        assigned = depths
+        for sweep in range(24):
+            errors, error, diff, spectrum, mag_error = evaluate()
+            smooth = 1. if sweep < 7 else .72
+            field_irls = time_weight / np.hypot(error, .11 * smooth)
+            diff_irls = diff_weight / np.hypot(diff, .13 * smooth)
+            spectral_grad = mag_error / np.hypot(mag_error, .065 * smooth)
+            spectral_grad = (spectral_grad * spectrum
+                             / np.maximum(np.abs(spectrum), 1e-12))
+            spectral_grad = spectral_weight * window * irfft(
+                spectral_grad, n=length, axis=1, norm='ortho')
+            field_gradient = lead.T @ (field_irls * error + spectral_grad)
+            diff_gradient = np.pad(lead.T @ (diff_irls * diff), ((0, 0), (1, 1)))
+            field_hessian = (field_irls.T @ lead_outer).reshape(length, n_sources, n_sources)
+            curvature = spectral_weight * (5. if sweep < 12 else 6.5)
+            field_hessian += (curvature * window[:, None, None] ** 2) * lead_gram
+            diff_hessian = (diff_irls.T @ lead_outer).reshape(length - 1, n_sources, n_sources)
+            diff_hessian = np.pad(diff_hessian, ((1, 1), (0, 0)))
+
+            for source in rng.permutation(n_sources):
+                # Non-adjacent packets share no difference edge.
+                for parity in (sweep % 2, 1 - sweep % 2):
+                    packets = np.arange(parity, n_packets, 2)
+                    if not packets.size:
+                        continue
+                    t = times[packets]
+                    dleft, dright = t[:, 0], t[:, -1] + 1
+                    fquad = field_hessian[t, source, source]
+                    dquad = diff_hessian[t, source, source]
+                    fgrad = field_gradient[source, t]
+                    dgrad = diff_gradient[source, t]
+                    desired = assigned[source, packets]
+                    change = np.zeros(t.shape)
+                    for depth, alphabet in enumerate(levels):
+                        delta = alphabet - q[source, t, None]
+                        local = delta * (fgrad[:, :, None] + .5 * fquad[:, :, None] * delta)
+                        local[:, 0] += delta[:, 0] * (dgrad[:, :1] + .5 * dquad[:, :1] * delta[:, 0])
+                        local[:, -1] += delta[:, -1] * (
+                            -diff_gradient[source, dright, None]
+                            + .5 * diff_hessian[dright, source, source, None] * delta[:, -1])
+                        state = local[:, 0]
+                        parents = []
+                        jumps = alphabet[None, :] - alphabet[:, None]
+                        old_diff = np.diff(q[source, t], axis=1)
+                        for i in range(1, 8):
+                            edge = jumps - old_diff[:, i - 1, None, None]
+                            transitions = state[:, :, None] + edge * (
+                                dgrad[:, i, None, None] + .5 * dquad[:, i, None, None] * edge)
+                            parent = transitions.argmin(axis=1)
+                            parents.append(parent)
+                            state = local[:, i] + np.take_along_axis(
+                                transitions, parent[:, None, :], axis=1)[:, 0]
+                        last = state.argmin(axis=1)
+                        costs[source, packets, depth] = np.take_along_axis(
+                            state, last[:, None], axis=1)[:, 0]
+                        use = np.flatnonzero(desired == depth)
+                        path = last[use]
+                        for i in range(7, -1, -1):
+                            codes[source, packets[use], i] = path
+                            change[use, i] = delta[use, i, path]
+                            if i:
+                                path = parents[i - 1][use, path]
+
+                    flat_t = t.ravel()
+                    flat_change = change.ravel()
+                    q[source, flat_t] += flat_change
+                    field_gradient[:, flat_t] += field_hessian[flat_t, :, source].T * flat_change
+                    edge_idx = np.column_stack((dleft, t[:, 1:], dright)).ravel()
+                    edge_change = np.diff(np.pad(change, ((0, 0), (1, 1))), axis=1).ravel()
+                    diff_gradient[:, edge_idx] += diff_hessian[edge_idx, :, source].T * edge_change
+
+            score = evaluate()[0] @ objective_weights
+            if score < best_score:
+                best_score = score
+                best_q = q.copy()
+                best_codes, best_depths = codes.copy(), assigned.copy()
+            if sweep in (0, 2, 4, 7, 10, 13, 16, 19):
+                # A small switching cost dampens competing simultaneous changes.
+                extra = np.abs(np.arange(3) - assigned[:, :, None])
+                switching_cost = (.14 if sweep < 10 else .24) * energy[:, None, None]
+                assigned = allocate(costs + switching_cost * extra)
+            if sweep in (12, 18, 21):
+                q = best_q.copy()
+                codes = best_codes.copy()
+                assigned = best_depths.copy()
+
+        bits = 1 << np.arange(8)
+        for depth in range(3):
+            use = best_depths == depth
+            for stage in range(2 + depth):
+                packed = ((best_codes[use] >> (1 + depth - stage)) & 1) @ bits
+                words[:, :, stage][use] = packed
+        return words

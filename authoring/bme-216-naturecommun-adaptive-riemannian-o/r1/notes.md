@@ -1,0 +1,22 @@
+# Round 1 engineering and verification
+
+## Scope
+
+The worker extends the existing three-dimensional GPU loss class. Its protected source prefix matches Round 0 byte for byte. The scale hooks, signed windowed correlation, gradient scaling, grid interpolation and PyTorch backward stay in every scored observation. I checked the linked source at revision `9bd0b322f23a7aa8007f01530003367fcacaef38` and retained the Apache license. See PROVENANCE.md for the source and paper mapping.
+
+The test models two fluorescence scans of a clamped gel with the global pose removed. The phantom uses a float64 RK4 flow with localized divergence, rotation, oscillatory and axial components. The moving image samples an analytic tissue field at detector-shifted coordinates before blur, staining and noise. A separate point sensor observes embedded bead links with noisy moving positions, bright and dim bands, false links and groups of correlated false matches. A link contains both sample displacement and detector drift. Neither is given separately.
+
+Five acquisition regimes cover expansion pockets, channel imbalance with strong color drift, large axial pitch with slips, optical blur mismatch, and simultaneous slip, axial distortion and photometric changes. Each has twelve independent pairs. At each scale, a committed two-channel correction controls the scan that enters subsequent measurements. Reconstructing a smooth tissue field against an uncorrected stack absorbs scanner motion into strain. Aggressive rectification can remove real tissue motion. Strong spatial regularization reduces round-trip error but loses local expansion. The six separate limits measure these competing effects. All scored maps also face per-call motion and clamping checks and final corner-determinant bounds in both directions. This discrete test does not certify the continuous interpolant everywhere. The fixtures are synthetic and the thresholds are engineering targets with no clinical validation.
+
+The numerical reference fits two depth traces and a shared clamped tissue field with robust iteratively reweighted regression. It updates estimates of moving depth, suppresses inconsistent links, and adjusts smoothing near scan discontinuities. Coarse bead motion anchors the image-based adaptive compositional updates. The native fit uses residuals relative to the current displacement. A damped inverse iteration receives a second-ordering round-trip correction. It uses only the public inputs and no regime or seed information.
+
+## Reproduction
+
+I read B-REPORT.md before edits. The archived trial retained its trajectory instead of a final workspace snapshot. The private script `r1/replay.sh` contains the source edits from trajectory steps 11, 25, 29, 37, 39, 43, 49, 54, 57, 68 and 69 in order, with diagnostic commands omitted. Running them from the archived starter recovered both files in `a-controls/r0_winner/`. The Docker replay against the archived environment and tests earned 1.0 on 33/33 checks. Every one of the 60 unrounded regime means exactly matched the archived trial, as did all pooled means. Round 1 runs these same two files. A missing rectification method is a valid zero correction. No control receives special treatment in the verifier.
+
+The strong control estimates depth-specific drift separately per channel by robust local smoothing with boundary weighting, subtracts the current tissue estimate at bead locations, and recalibrates at every level. It retains the prior reference's adaptive compositional optimizer and symmetric inverse refinement. The static control uses robust per-channel translations with that optimizer. The standalone control executes a separate volumetric Demons implementation on a sanity fixture, leaving the service entry points untouched. The nop leaves the starter unchanged.
+
+## Checks and evidence
+
+The private analytic checks independently exercise expansion, shear, reversal, translation, strain, raw-coordinate interpolation, scanner direction and multilevel averaging. On the 60 development phantoms, measured true cell ratios ranged from 0.393336 to 2.894184. All center Jacobians were positive. Both the starter and installed reference passed the minimal GPU interface smoke. The public manifest and scanner are in PUBLIC-HANDOFF.md and `r1/audit_public.py`. All six pooled caps are strictly below the mean of their corresponding regime caps. Tests and reference files are outside the workspace.
+

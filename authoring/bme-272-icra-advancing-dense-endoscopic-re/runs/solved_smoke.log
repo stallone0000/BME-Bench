@@ -1,0 +1,27 @@
+/workspace/tracking.py:74: RuntimeWarning: invalid value encountered in divide
+  shade = (gray-base)/gain
+/usr/local/lib/python3.12/dist-packages/numpy/linalg/_linalg.py:2423: RuntimeWarning: invalid value encountered in det
+  r = _umath_linalg.det(a, signature=signature)
+Traceback (most recent call last):
+  File "/workspace/smoke.py", line 12, in <module>
+    for a in reconstruct(z, rgb, K, poses):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/engine.py", line 10, in reconstruct
+    poses, state = tracking.track(*args, prior)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/tracking.py", line 90, in track
+    poses[i] = register(support, frames[i], poses[i], prior[i], K, uv, sig, count)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/tracking.py", line 165, in register
+    Rotation.from_matrix(pose[:3, :3]@prior[:3, :3].T).as_rotvec(),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/scipy/spatial/transform/_rotation.py", line 655, in from_matrix
+    quat = backend.from_matrix(matrix, assume_valid=assume_valid)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "scipy/spatial/transform/_rotation_cy.pyx", line 506, in scipy.spatial.transform._rotation_cy.from_matrix
+  File "/usr/local/lib/python3.12/dist-packages/numpy/linalg/_linalg.py", line 1840, in svd
+    u, s, vh = gufunc(a, signature=signature)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/numpy/linalg/_linalg.py", line 153, in _raise_linalgerror_svd_nonconvergence
+    raise LinAlgError("SVD did not converge")
+numpy.linalg.LinAlgError: SVD did not converge

@@ -1,0 +1,18 @@
+--- /data/shared/benchmarks/bme-bench/tasks/bme-217-neurips-brainomni-a-brain-foundati/tests/grade.py	2026-12-31 14:41:31.667967510 +0800
++++ witness/grade.py	2026-12-31 14:46:21.017676080 +0800
+@@ -663,6 +663,15 @@
+                 for k, lim in THRESH_REGIME.items():
+                     add_case(rname, f"{rname}_{k}", False, "recording execution or hard-limit failure")
+ 
++            # Private diagnostic. One fully evaluated local ceiling breach
++            # cannot be offset by any of the remaining nonnegative errors.
++            if rec_ok and any(rmean[k] > lim for k,lim in THRESH_REGIME.items()):
++                assert hard_limit_ok and not any_printed and not any_mutated
++                write_report(cases, families, t0, extra={
++                    "regimes":all_regime_details, "witness":rname,
++                    "unrecoverable":"a completed regime exceeds a mandatory limit"})
++                return
++
+         # Repeat probe AFTER all 80 recordings in the same worker to verify determinism & zero cross-recording state
+         probe_res2, probe_msg2 = worker.call(probe_in, "probe2")
+         if probe_res2 is None:

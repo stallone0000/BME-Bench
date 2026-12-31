@@ -58,7 +58,7 @@ Return a dictionary mapping each reported **(whitelisted tag string, valid origi
 
 Structural checks require valid deterministic output, including repeat calls on new streams in the same worker. They have no accuracy floor. They cover single reads, close tags, mixed orientation, arbitrary gene IDs, up to 128 tags and repeated streams with missing genes. Family list order is ignored.
 
-For scoring, concatenate the committed batches in arrival order. Compute the following losses separately for each complete panel. There are four regimes in table order with nineteen independent panels each. For each loss, sum the nineteen values in panel order and divide by nineteen. For the pooled value sum the four regime means in table order and divide by four. All 25 values must be at or below the corresponding limits. Regime and pooled sums use Python built-in `sum`. Accumulate J(i) by successive floating-point additions starting at 0.0. Comparisons use unrounded Python binary64 values with no additional tolerance. No regime label, truth or score is available during inference.
+For scoring, concatenate the committed batches in arrival order. Compute the following losses separately for each complete panel. The primary suite has four regimes in table order with nineteen independent panels each. For each loss, sum the nineteen values in panel order and divide by nineteen. For the pooled value sum the four regime means in table order and divide by four. All 25 primary values must be at or below the corresponding limits. Regime and pooled sums use Python built-in `sum`. Accumulate J(i) by successive floating-point additions starting at 0.0. Comparisons use unrounded Python binary64 values with no additional tolerance. No regime label, truth or score is available during inference.
 
 Let N be the number of authentic reads, C the number of recombinants, T the set of authentic molecule tuples, H the set of all reported tuples and M = |T|. All tuples include the gene. N, C and M are positive on scored panels. For each authentic read i, A(i) contains all IDs in its true family including i. B(i) contains all read IDs in its predicted family including any reported recombinants, or is empty if i was omitted. J(i) is the size of their intersection divided by the size of their union. R and S are sets of (molecule tuple, representative ID) for true and reported families. An omitted read has no reported key.
 
@@ -77,6 +77,22 @@ Let N be the number of authentic reads, C the number of recombinants, T the set 
 | crowd | 0.056416 | 0.098453 | 0.246057 | 0.175956 | 0.364335 |
 | reload | 0.054879 | 0.071918 | 0.197225 | 0.137014 | 0.293798 |
 | pooled | 0.049825 | 0.074474 | 0.193221 | 0.136578 | 0.288795 |
+
+### Robustness across library preparations
+
+An additional nineteen independent panels per regime vary fragment dispersion, capture, expression skew and UMI crowding. They use the same observation rules, interfaces and losses. Each panel has its own stream. In each regime, additional panel indices 0 through 18 cycle through three preparation conditions in order, with indices 0, 3, 6 and so on in the first condition. No condition label is supplied.
+
+* For each of these twelve regime and preparation combinations, average each loss over its seven or six panels in increasing index order. Each mean must be at most **1.6 times the combined regime limit** below.
+* For each regime, average each loss over all nineteen additional panels in index order. The combined regime loss is the sum of the primary mean and this additional mean divided by two.
+* The combined pooled loss is the sum of the four combined regime losses in table order divided by four. Both levels must satisfy the following table. Use the same unrounded binary64 arithmetic and built-in sums throughout.
+
+| Combined | Spatial | Family | Phantom | Lost representative | Escape |
+|---|---:|---:|---:|---:|---:|
+| wash | 0.022211 | 0.049863 | 0.030554 | 0.069998 | 0.154519 |
+| burst | 0.025051 | 0.064112 | 0.053481 | 0.085910 | 0.182569 |
+| crowd | 0.030309 | 0.098437 | 0.067676 | 0.131243 | 0.288435 |
+| reload | 0.027607 | 0.066193 | 0.063099 | 0.093804 | 0.194836 |
+| pooled | 0.025273 | 0.065064 | 0.049892 | 0.089308 | 0.190587 |
 
 Passing all checks earns 1.0. Invalid family output, a crash, a timeout, or any failed limit earns 0.0.
 

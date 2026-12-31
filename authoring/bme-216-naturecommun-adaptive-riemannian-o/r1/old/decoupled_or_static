@@ -1,0 +1,16 @@
+    def advance(self,field,gradient,spacing,scale,index,count):
+        import torch.nn.functional as F
+        if scale!=1:
+            return field
+        g = gradient.permute(3,0,1,2)[None]
+        for _ in range(5):
+            g = F.avg_pool3d(g,3,1,1)
+        g = g[0].movedim(0,-1)
+        g /= g.norm(dim=-1,keepdim=True)+.5*g.square().mean().sqrt()+1e-8
+        for axis in range(3):
+            for k in (0,-1):
+                g.select(axis,k).zero_()
+        return field - .36*(1-.9*index/count)*g
+
+    def inverse(self,field,spacing):
+        return -field

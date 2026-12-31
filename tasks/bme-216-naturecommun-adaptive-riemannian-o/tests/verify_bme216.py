@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent blind verifier for 3D two-channel microscopy diffeomorphic registration."""
 import hashlib
-import inspect
+import ast
 import json
 import math
 import os
@@ -12,38 +12,50 @@ import traceback
 from dataclasses import dataclass
 from typing import Any, Dict, List, Tuple
 
+
+START = time.perf_counter()
+
 import torch
 from torch.nn import functional as F
 
 # Expected digests of untouched fixed portions from environment/
-EXPECTED_SENSOR_SHA256 = "e7299f16c0382823e67efb0a206c701baa3d9905757ab03e44dd75b5f3454b08"
+EXPECTED_SENSOR_SHA256 = "d0e8a8103a7934a1cb3cd9e29e17dbacde4eea8e3aa474d52bbbd51d311ac139"
 EXPECTED_REG_PREFIX_LEN = 3521
 EXPECTED_REG_PREFIX_SHA256 = "c71bce64043c1314b42767a417da7d883d500dedc253e0c7b29b99ad68017737"
 EDITABLE_MARKER = b"    # Editable extension"
 
 # Fixed contract schedule and limits
 SCHEDULE = (
-    (4, 24, 3),
-    (2, 28, 5),
-    (1, 36, 5),
+    (4, 14, 3),
+    (2, 16, 5),
+    (1, 22, 5),
 )
 SMOOTH_DR = 0.0006
 
-POOLED_LIMITS = {
-    "A": 0.0298,
-    "B": 0.0625,
-    "C": 0.043,
-    "D": 0.081,
-    "E": 0.00336,
+POOLED_LIMITS = dict(zip("ABCDEF", [0.02621, 0.05335, 0.02107, 0.03758, 0.001594, 0.01584]))
+REGIME_LIMITS = [dict(zip("ABCDEF", row)) for row in (
+    [0.02557, 0.04622, 0.02133, 0.03624, 0.00142, 0.01416],
+    [0.02823, 0.0662, 0.02153, 0.0411, 0.001905, 0.01899],
+    [0.03129, 0.06498, 0.02439, 0.04323, 0.001639, 0.01715],
+    [0.02354, 0.04703, 0.01942, 0.03482, 0.001607, 0.01543],
+    [0.02447, 0.05003, 0.01986, 0.0355, 0.001641, 0.01527],
+)]
+
+# Exposure regimes overlap. Each has a separate ceiling for each measurement.
+EXPOSURES = {
+    "Low slip": (1, 2, 4),
+    "High slip": (3, 5),
+    "Strong attenuation": (2, 5),
+    "Mild attenuation": (1, 3, 4),
+    "High precision": (1, 2, 3),
 }
 
-REGIME_LIMITS = {
-    "A": 0.038,
-    "B": 0.082,
-    "C": 0.053,
-    "D": 0.110,
-    "E": 0.00425,
-}
+
+def exposure_scores(blocks):
+    ordered = [blocks[spec.name] for spec in REGIME_SPECS]
+    return {name: {k: sum(ordered[i-1][k] for i in indices)/len(indices)
+                   for k in POOLED_LIMITS} for name, indices in EXPOSURES.items()}
+
 
 FACE_LIMIT = 0.00001
 STEP_LIMIT = 0.65001
@@ -80,18 +92,7 @@ class RegimeSpec:
 
 REGIME_SPECS: Tuple[RegimeSpec, ...] = (
     RegimeSpec(
-        name="R01_baseline_swelling",
-        description="Moderate-to-large smooth hydrogel swelling and contraction with balanced two-channel staining.",
-        shapes=((29, 37, 37), (33, 37, 41), (33, 41, 37), (37, 41, 41)),
-        lat_range=(0.16, 0.19), ax_range=(0.30, 0.38),
-        swell_amp=1.55, curl_amp=0.72, fourier_amp=0.95, axial_amp=0.52, midfreq_amp=0.14,
-        gain_contrast=0.75, bg_amp=0.04, ch_asym=0.22,
-        noise_fixed=0.008, noise_moving=0.011,
-        blur_fixed=(0.30, 0.22), blur_moving=(0.32, 0.24),
-        e_true_cap=0.0022,
-    ),
-    RegimeSpec(
-        name="R02_strong_local_expansion",
+        name="R01_strong_local_expansion",
         description="Large localized hydrogel expansion pockets and compensatory compression ridges.",
         shapes=((33, 41, 41), (37, 45, 41), (33, 45, 45), (37, 41, 45)),
         lat_range=(0.15, 0.18), ax_range=(0.30, 0.40),
@@ -102,41 +103,7 @@ REGIME_SPECS: Tuple[RegimeSpec, ...] = (
         e_true_cap=0.0022,
     ),
     RegimeSpec(
-        name="R03_high_shear_vortex",
-        description="Strong rotational swirl and shear strain with prominent off-diagonal Jacobian components.",
-        shapes=((33, 41, 41), (37, 41, 45), (33, 45, 41), (37, 45, 45)),
-        lat_range=(0.15, 0.19), ax_range=(0.30, 0.38),
-        swell_amp=1.05, curl_amp=1.80, fourier_amp=1.00, axial_amp=0.52, midfreq_amp=0.16,
-        gain_contrast=0.80, bg_amp=0.04, ch_asym=0.25,
-        noise_fixed=0.008, noise_moving=0.011,
-        blur_fixed=(0.30, 0.22), blur_moving=(0.32, 0.24),
-        e_true_cap=0.0022,
-    ),
-    RegimeSpec(
-        name="R04_extreme_axial_anisotropy",
-        description="Extreme axial-to-lateral pitch ratio (~3.3x) with prominent z-axis tissue bowing.",
-        shapes=((25, 45, 45), (29, 49, 45), (25, 49, 49), (29, 45, 49)),
-        lat_range=(0.14, 0.15), ax_range=(0.45, 0.48),
-        swell_amp=1.50, curl_amp=0.82, fourier_amp=0.90, axial_amp=1.60, midfreq_amp=0.14,
-        gain_contrast=0.85, bg_amp=0.04, ch_asym=0.25,
-        noise_fixed=0.008, noise_moving=0.011,
-        blur_fixed=(0.30, 0.20), blur_moving=(0.34, 0.24),
-        e_true_cap=0.0022,
-    ),
-    RegimeSpec(
-        name="R05_uneven_staining_gradient",
-        description="Severe spatially varying staining and vignetting creating strong local LNCC gradient contrast.",
-        shapes=((33, 41, 41), (37, 41, 41), (33, 45, 41), (37, 45, 41)),
-        lat_range=(0.15, 0.19), ax_range=(0.30, 0.42),
-        swell_amp=1.50, curl_amp=0.85, fourier_amp=0.88, axial_amp=0.52, midfreq_amp=0.12,
-        gain_contrast=2.05, bg_amp=0.06, ch_asym=0.35,
-        noise_fixed=0.0045, noise_moving=0.006,
-        blur_fixed=(0.28, 0.20), blur_moving=(0.30, 0.22),
-        base_std=0.10,
-        e_true_cap=0.0022,
-    ),
-    RegimeSpec(
-        name="R06_channel_asymmetry_dropout",
+        name="R02_channel_asymmetry_dropout",
         description="Complementary regional bleaching and mismatched inter-channel staining gains across frames.",
         shapes=((33, 41, 41), (29, 45, 41), (37, 41, 45), (33, 45, 45)),
         lat_range=(0.15, 0.19), ax_range=(0.30, 0.42),
@@ -148,18 +115,18 @@ REGIME_SPECS: Tuple[RegimeSpec, ...] = (
         e_true_cap=0.0022,
     ),
     RegimeSpec(
-        name="R07_low_snr_shot_noise",
-        description="Low photon count with elevated Poisson-Gaussian fluorescence noise in both frames.",
-        shapes=((33, 41, 41), (37, 41, 45), (33, 45, 45), (37, 45, 41)),
-        lat_range=(0.16, 0.20), ax_range=(0.30, 0.42),
-        swell_amp=1.45, curl_amp=0.80, fourier_amp=0.85, axial_amp=0.55, midfreq_amp=0.12,
-        gain_contrast=0.80, bg_amp=0.05, ch_asym=0.25,
-        noise_fixed=0.018, noise_moving=0.024,
-        blur_fixed=(0.30, 0.22), blur_moving=(0.32, 0.24),
+        name="R03_extreme_axial_anisotropy",
+        description="Extreme axial-to-lateral pitch ratio (~3.3x) with prominent z-axis tissue bowing.",
+        shapes=((25, 45, 45), (29, 49, 45), (25, 49, 49), (29, 45, 49)),
+        lat_range=(0.14, 0.15), ax_range=(0.45, 0.48),
+        swell_amp=1.50, curl_amp=0.82, fourier_amp=0.90, axial_amp=1.60, midfreq_amp=0.14,
+        gain_contrast=0.85, bg_amp=0.04, ch_asym=0.25,
+        noise_fixed=0.008, noise_moving=0.011,
+        blur_fixed=(0.30, 0.20), blur_moving=(0.34, 0.24),
         e_true_cap=0.0022,
     ),
     RegimeSpec(
-        name="R08_interframe_psf_mismatch",
+        name="R04_interframe_psf_mismatch",
         description="Asymmetric optical PSF blur and axial spherical aberration between fixed and moving scans.",
         shapes=((33, 41, 41), (37, 41, 45), (33, 45, 41), (37, 45, 45)),
         lat_range=(0.15, 0.19), ax_range=(0.30, 0.42),
@@ -170,40 +137,7 @@ REGIME_SPECS: Tuple[RegimeSpec, ...] = (
         e_true_cap=0.0022,
     ),
     RegimeSpec(
-        name="R09_multiscale_compound_warp",
-        description="Compound macro-scale gel warp superposed with mid-frequency spatial undulations.",
-        shapes=((37, 45, 45), (41, 45, 45), (37, 49, 45), (41, 49, 49)),
-        lat_range=(0.15, 0.19), ax_range=(0.30, 0.40),
-        swell_amp=1.65, curl_amp=1.00, fourier_amp=0.98, axial_amp=0.58, midfreq_amp=0.28,
-        gain_contrast=0.85, bg_amp=0.05, ch_asym=0.25,
-        noise_fixed=0.008, noise_moving=0.011,
-        blur_fixed=(0.28, 0.20), blur_moving=(0.32, 0.24),
-        e_true_cap=0.0022,
-    ),
-    RegimeSpec(
-        name="R10_compact_high_curvature",
-        description="Compact volumes (21-29 voxels) with steep deformation gradients near clamped outer faces.",
-        shapes=((21, 25, 25), (25, 25, 29), (21, 29, 29), (25, 29, 25)),
-        lat_range=(0.15, 0.20), ax_range=(0.28, 0.40),
-        swell_amp=1.05, curl_amp=0.65, fourier_amp=0.65, axial_amp=0.42, midfreq_amp=0.10,
-        gain_contrast=0.85, bg_amp=0.05, ch_asym=0.25,
-        noise_fixed=0.008, noise_moving=0.011,
-        blur_fixed=(0.28, 0.20), blur_moving=(0.30, 0.22),
-        e_true_cap=0.0022,
-    ),
-    RegimeSpec(
-        name="R11_large_rectangular_block",
-        description="Large non-cubic microscopy blocks (up to 57 voxels) testing rectangular scaling and memory.",
-        shapes=((37, 53, 49), (41, 49, 57), (45, 57, 49), (49, 53, 57)),
-        lat_range=(0.14, 0.19), ax_range=(0.30, 0.44),
-        swell_amp=1.90, curl_amp=1.08, fourier_amp=1.05, axial_amp=0.75, midfreq_amp=0.18,
-        gain_contrast=0.95, bg_amp=0.05, ch_asym=0.30,
-        noise_fixed=0.008, noise_moving=0.011,
-        blur_fixed=(0.30, 0.22), blur_moving=(0.34, 0.25),
-        e_true_cap=0.0022,
-    ),
-    RegimeSpec(
-        name="R12_combined_adversarial_stress",
+        name="R05_combined_adversarial_stress",
         description="Simultaneous strong swelling, shear, axial anisotropy, uneven staining, noise and gamma shift.",
         shapes=((29, 45, 45), (33, 49, 45), (33, 45, 49), (37, 49, 49)),
         lat_range=(0.14, 0.165), ax_range=(0.40, 0.47),
@@ -216,7 +150,6 @@ REGIME_SPECS: Tuple[RegimeSpec, ...] = (
         e_true_cap=0.0022,
     ),
 )
-
 
 # Clean reference implementation of the fixed LNCC objective for anti-tampering verification
 class _RefBox(torch.autograd.Function):
@@ -417,6 +350,7 @@ def compute_metrics(
     u_f32: torch.Tensor,
     v_f32: torch.Tensor,
     t_true_f64: torch.Tensor,
+    fitted, offsets,
     spacing: Tuple[float, float, float],
 ) -> Dict[str, float]:
     u = u_f32.to(torch.float64)
@@ -433,7 +367,15 @@ def compute_metrics(
 
     err = torch.linalg.vector_norm((u[sl] - t[sl]) * S, dim=-1).reshape(-1)
     A = float(err.mean().item())
-    err_sorted, _ = torch.sort(err)
+    def raw(w, drift):
+        z = torch.arange(D, device=w.device)[:,None,None] + w[...,2]
+        z = z[sl].clamp(0, D-1)
+        i = z.long().clamp_max(D-2)
+        xy = torch.lerp(drift[:,i], drift[:,i+1], (z-i)[None,...,None])
+        return w[sl][None] + F.pad(xy, (0,1))
+    delta = (raw(u, fitted[-1].double()) - raw(t, offsets.double())) * S
+    err_sorted, _ = torch.sort(delta.norm(dim=-1).flatten())
+    F_val = float(((fitted.double()-offsets.double())*S[:2]).norm(dim=-1).mean())
     N = err_sorted.numel()
     pos = 0.95 * (N - 1)
     lo = int(math.floor(pos))
@@ -462,7 +404,7 @@ def compute_metrics(
     ms_vu = float((r_vu * r_vu).sum(dim=-1).mean().item())
     E_val = math.sqrt(0.5 * (ms_uv + ms_vu))
 
-    return {"A": A, "B": B, "C": C, "D": D_val, "E": E_val}
+    return {"A": A, "B": B, "C": C, "D": D_val, "E": E_val, "F": F_val}
 
 
 def generate_diffeomorphism(
@@ -591,16 +533,55 @@ def _eval_tissue_channels(x_phys: torch.Tensor, tparams: Dict[str, torch.Tensor]
     return torch.stack([c0, c1], dim=0)
 
 
+def acquisition(t, regime, gen):
+    """Stage wander, filter-dependent runout and unreliable bead associations."""
+    d, h, w = t.shape[:3]
+    dev = t.device
+
+    def rand(*size):
+        return torch.rand(size, generator=gen).to(dev)
+
+    def noise(*size):
+        return torch.randn(size, generator=gen).to(dev)
+
+    z = torch.linspace(0, 1, d, device=dev)[None, :, None]
+    common = (0.55 * noise(1, 1, 2) + 0.55 * (2*z-1) * noise(1, 1, 2)
+              + .47 * torch.sin(2*math.pi*(z*(.7+rand(1,1,2)) + rand(1,1,2))))
+    color = .46 * noise(2, 1, 2) + .39 * torch.cos(2*math.pi*(z*(1+rand(2,1,2))+rand(2,1,2)))
+    change = (z > .25 + .5*rand(2, 1, 1)).float() - .5
+    slip = change * (.5+rand(2, 1, 2)) * noise(2, 1, 2).sign()
+    # Vary severity, chromaticity and abrupt scan interruptions.
+    offsets = (common + color * (1.65 if regime == 1 else 1)
+               + slip * (1 if regime in (2, 4) else .20) + .035*noise(2,d,2))
+    offsets = 3 * torch.tanh(offsets / 3)
+    n = d * 16
+    p = rand(2, n, 3) * t.new_tensor((w-1, h-1, d-1)).float()
+    q = p + trilinear_sample_f64(t, p.double()).float()
+    zq = q[..., 2].clamp(0, d-1)
+    k = zq.long().clamp_max(d-2)
+    c = torch.arange(2, device=dev)[:, None]
+    q[..., :2] += torch.lerp(offsets[c, k], offsets[c, k+1], (zq-k)[..., None])
+    # Heteroscedastic localization and false links, including correlated ghosts.
+    dim = (p[..., 2:] / (d-1) - rand(2, 1, 1)).abs() < .13
+    sigma = (.16 if regime in (3, 4) else .135) * (1 + .65*dim)
+    q += sigma * noise(2,n,3) * q.new_tensor([1.,1.,.8])
+    bad = rand(2,n,1) < (.19 + (.32 if regime in (1,4) else .16)*dim)
+    ghost = noise(2,1,3) * q.new_tensor([1.6, 1.6, .6])
+    q += bad * torch.where(rand(2,n,1) < .42, ghost + .3*noise(2,n,3), 2.*noise(2,n,3))
+    return offsets, torch.cat([p, q], -1).contiguous()
+
+
 def generate_pair(
     spec: RegimeSpec,
     pair_idx: int,
     seed: int,
+    regime: int,
     device: torch.device,
-) -> Tuple[torch.Tensor, torch.Tensor, Tuple[float, float, float]]:
+):
     gen = torch.Generator(device="cpu")
     gen.manual_seed(seed)
 
-    shape = spec.shapes[pair_idx]
+    shape = spec.shapes[pair_idx % 4]
     D, H, W = shape
 
     def ru(lo, hi):
@@ -669,7 +650,11 @@ def generate_pair(
     gz, gy, gx = torch.meshgrid(zz, yy, xx, indexing="ij")
     P_idx = torch.stack([gx, gy, gz], dim=-1)
 
-    I_mov = _eval_tissue_channels((P_idx * S).float(), tparams)
+    offsets, tracks = acquisition(t_true, regime, gen)
+    I_mov = torch.stack([
+        _eval_tissue_channels(((P_idx - F.pad(offsets[c], (0,1))[:,None,None]) * S).float(), tparams)[c]
+        for c in range(2)
+    ])
     I_fix = _eval_tissue_channels(((P_idx + t_true) * S).float(), tparams)
 
     for c in range(2):
@@ -732,7 +717,7 @@ def generate_pair(
     I_fix = I_fix + spec.noise_fixed * (0.5 + 0.8 * I_fix.clamp_min(0.0).sqrt()) * n_fix
     I_mov = I_mov + spec.noise_moving * (0.5 + 0.8 * I_mov.clamp_min(0.0).sqrt()) * n_mov
 
-    return torch.stack([I_fix, I_mov], dim=0).contiguous(), t_true, spacing
+    return torch.stack([I_fix, I_mov], dim=0).contiguous(), t_true, spacing, tracks, offsets
 
 
 def _max_face_abs_f32(w: torch.Tensor) -> float:
@@ -774,23 +759,24 @@ def run_single_pair(
     pair: torch.Tensor,
     spacing: Tuple[float, float, float],
     device: torch.device,
-    check_readonly: bool = False,
-) -> Tuple[torch.Tensor, torch.Tensor, List[str], float]:
-    """Run one full multi-scale registration pair and return (u, v, hard_errors, gpu_ms)."""
+    tracks, check_readonly: bool = True,
+):
+    """Run one full multi-scale registration pair and return (u, v, hard_errors, gpu_ms, fit)."""
     errors: List[str] = []
     engine = engine_cls(kernel_size=[3, 5, 5], smooth_dr=SMOOTH_DR)
     engine.set_scales([4, 2, 1])
-    engine.set_iterations([24, 28, 36])
+    engine.set_iterations([14, 16, 22])
 
     ev_start = torch.cuda.Event(enable_timing=True)
     ev_end = torch.cuda.Event(enable_timing=True)
     gpu_ms = 0.0
 
     u = None
+    fits = []
+    from sensor import rectify_scan
     for scale, count, _ksize in SCHEDULE:
         engine.set_current_scale_and_iterations(scale, count)
-        sub_pair = _ref_pyramid(pair, scale)
-        Ds, Hs, Ws = sub_pair.shape[2:]
+        Ds, Hs, Ws = [1+(n-1)//scale for n in pair.shape[2:]]
         sp_s = (spacing[0] * scale, spacing[1] * scale, spacing[2] * scale)
         if u is None:
             u = torch.zeros((Ds, Hs, Ws, 3), dtype=torch.float32, device=device)
@@ -806,6 +792,23 @@ def run_single_pair(
                 .contiguous()
                 * 2.0
             )
+        fit = pair.new_zeros(2, pair.shape[2], 2)
+        if hasattr(engine, "rectify"):
+            ur, tr = u.clone(), tracks.clone()
+            ev_start.record()
+            with torch.no_grad():
+                b = engine.rectify(ur, tr, sp_s, scale)
+            ev_end.record()
+            torch.cuda.synchronize()
+            gpu_ms += float(ev_start.elapsed_time(ev_end))
+            if not torch.equal(ur, u) or not torch.equal(tr, tracks):
+                raise ValueError("rectify mutated arguments")
+            if (type(b) is not torch.Tensor or b.shape != fit.shape or b.dtype != fit.dtype
+                    or b.device != device or not bool((b.abs() <= 4).all())):
+                raise ValueError("invalid detector offsets")
+            fit = b.detach().clone()
+        fits.append(fit)
+        sub_pair = _ref_pyramid(rectify_scan(pair, fit), scale)
         base = _ref_lattice(u)
         for it in range(count):
             g = observe_fn(engine, sub_pair, u, base)
@@ -827,13 +830,13 @@ def run_single_pair(
             t_errs = _validate_tensor_contract(nxt_raw, u.shape, f"advance(s={scale},i={it})")
             if t_errs:
                 errors.extend(t_errs)
-                return u, -u, errors, gpu_ms
+                return u, -u, errors, gpu_ms, fit
 
-            nxt = nxt_raw.detach()
+            nxt = nxt_raw.detach().clone()
             step_max = float(torch.linalg.vector_norm(nxt - u, dim=-1).max().item())
             if step_max > STEP_LIMIT:
                 errors.append(f"advance(s={scale},i={it}): step norm {step_max:.6f} > {STEP_LIMIT}")
-                return nxt, -nxt, errors, gpu_ms
+                return nxt, -nxt, errors, gpu_ms, fit
             u = nxt
 
     u_inv_in = u.detach().clone() if check_readonly else u
@@ -850,9 +853,9 @@ def run_single_pair(
     v_errs = _validate_tensor_contract(v_raw, u.shape, "inverse")
     if v_errs:
         errors.extend(v_errs)
-        return u, -u, errors, gpu_ms
+        return u, -u, errors, gpu_ms, fit
 
-    v = v_raw.detach()
+    v = v_raw.detach().clone()
     mn_u, mx_u = cell_volume_ratios_minmax(u)
     mn_v, mx_v = cell_volume_ratios_minmax(v)
     if mn_u < VOL_MIN or mx_u > VOL_MAX:
@@ -860,11 +863,11 @@ def run_single_pair(
     if mn_v < VOL_MIN or mx_v > VOL_MAX:
         errors.append(f"reverse local volume ratio [{mn_v:.5f}, {mx_v:.5f}] outside [{VOL_MIN}, {VOL_MAX}]")
 
-    return u, v, errors, gpu_ms
+    return u, v, errors, gpu_ms, torch.stack(fits)
 
 
 def main() -> int:
-    t_suite_start = time.perf_counter()
+    t_suite_start = START
     workspace_dir = os.environ.get("VERIFY_WORKSPACE", "/workspace")
     results_path = os.environ.get("VERIFY_RESULTS_PATH", "/logs/verifier/results.json")
     reward_path = os.environ.get("VERIFY_REWARD_PATH", "/logs/verifier/reward.txt")
@@ -968,16 +971,21 @@ def main() -> int:
     # Verify fixed methods / hooks were NOT overridden after "# Editable extension"
     try:
         # Check class dict does not redefine fixed methods or override forward numerically
-        src_after = open(reg_path, "rb").read()[EXPECTED_REG_PREFIX_LEN:].decode("utf-8", errors="replace")
         forbidden_redefs = []
-        for fn_name in ("__init__", "set_scales", "set_iterations", "set_current_scale_and_iterations", "get_image_padding", "forward"):
-            if f"def {fn_name}(" in src_after:
-                forbidden_redefs.append(fn_name)
+        source_tree = ast.parse(reg_bytes)
+        for cls in source_tree.body:
+            if isinstance(cls, ast.ClassDef) and cls.name == "LiteLNCCLoss":
+                for node in cls.body:
+                    if (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                            and node.lineno > reg_bytes[:EXPECTED_REG_PREFIX_LEN].count(b"\n")+1
+                            and node.name in ("__init__", "set_scales", "set_iterations",
+                                              "set_current_scale_and_iterations", "get_image_padding", "forward")):
+                        forbidden_redefs.append(node.name)
 
         test_eng = LiteLNCCLoss(kernel_size=[3, 5, 5], smooth_dr=SMOOTH_DR)
         test_eng.set_scales([4, 2, 1])
-        test_eng.set_iterations([24, 28, 36])
-        test_eng.set_current_scale_and_iterations(2, 28)
+        test_eng.set_iterations([14, 16, 22])
+        test_eng.set_current_scale_and_iterations(2, 16)
 
         g_test = torch.Generator(device="cpu").manual_seed(9991)
         pred_t = torch.rand((1, 2, 13, 13, 13), generator=g_test).to(device).requires_grad_(True)
@@ -1003,48 +1011,49 @@ def main() -> int:
         return finalize_and_write(extra_metrics)
 
     # ------------------------------------------------------------------
-    # Family F02: Edge Stability (Zero-Gradient Identity) & Read-Only Args
+    # Family F02: Edge Stability (Identical Frames) & Read-Only Args
     # ------------------------------------------------------------------
     try:
         edge_gen = torch.Generator(device="cpu").manual_seed(216901)
         vol = torch.rand((2, 21, 21, 21), generator=edge_gen).to(device)
         ident_pair = torch.stack([vol, vol.clone()], dim=0)
-        u_id, v_id, id_errs, _ = run_single_pair(
-            LiteLNCCLoss, cand_sensor.observe, ident_pair, (0.16, 0.16, 0.36), device, check_readonly=True
+        u_id, v_id, id_errs, _, id_fit = run_single_pair(
+            LiteLNCCLoss, cand_sensor.observe, ident_pair, (0.16, 0.16, 0.36), device, vol.new_empty(2,0,6)
         )
         max_u_id = float(u_id.abs().max().item())
         max_v_id = float(v_id.abs().max().item())
         id_ok = (len(id_errs) == 0) and (max_u_id <= 0.15) and (max_v_id <= 0.15)
         record_case(
             "F02_edge_stability_and_readonly",
-            "zero_gradient_identity_and_readonly",
+            "identical_frames_and_readonly",
             id_ok,
             {"errors": id_errs[:5], "max_u_vox": max_u_id, "max_v_vox": max_v_id},
         )
     except Exception as exc:
-        record_case("F02_edge_stability_and_readonly", "zero_gradient_identity_and_readonly", False, {"error": traceback.format_exc()})
+        record_case("F02_edge_stability_and_readonly", "identical_frames_and_readonly", False, {"error": traceback.format_exc()})
 
     # ------------------------------------------------------------------
-    # 12 Adversarial Physical/Clinical Regimes x 4 Pairs = 48 Pairs
+    # 5 acquisition blocks x 12 pairs
     # ------------------------------------------------------------------
     regime_means: Dict[str, Dict[str, float]] = {}
-    saved_for_det: List[Tuple[int, int, torch.Tensor, torch.Tensor, Tuple[float, float, float], torch.Tensor, torch.Tensor]] = []
+    saved_for_det = []
     total_gpu_ms = 0.0
     any_hard_fail = False
 
     for r_idx, spec in enumerate(REGIME_SPECS):
-        r_metrics: Dict[str, List[float]] = {k: [] for k in ("A", "B", "C", "D", "E")}
+        r_metrics: Dict[str, List[float]] = {k: [] for k in ("A", "B", "C", "D", "E", "F")}
         r_hard_errs: List[str] = []
 
-        for p_idx in range(4):
-            seed = 216000 + r_idx * 100 + p_idx
-            pair, t_true, spacing = generate_pair(spec, p_idx, seed, device)
+        for p_idx in range(12):
+            seed = 4216000 + r_idx * 100 + p_idx
+            pair, t_true, spacing, tracks, offsets = generate_pair(spec, p_idx, seed, r_idx, device)
             try:
-                u, v, p_errs, gpu_ms = run_single_pair(
-                    LiteLNCCLoss, cand_sensor.observe, pair, spacing, device, check_readonly=(r_idx == 0 and p_idx == 0)
+                u, v, p_errs, gpu_ms, fit = run_single_pair(
+                    LiteLNCCLoss, cand_sensor.observe, pair, spacing, device, tracks
                 )
                 total_gpu_ms += gpu_ms
             except Exception as exc:
+                fit = torch.zeros_like(offsets)
                 p_errs = [f"exception: {exc}"]
                 u = torch.zeros_like(t_true, dtype=torch.float32)
                 v = torch.zeros_like(t_true, dtype=torch.float32)
@@ -1052,16 +1061,16 @@ def main() -> int:
             if p_errs:
                 any_hard_fail = True
                 r_hard_errs.append(f"pair{p_idx}: {p_errs[0]}")
-                m = {"A": 99.0, "B": 99.0, "C": 99.0, "D": 99.0, "E": 99.0}
+                m = {"A": 99.0, "B": 99.0, "C": 99.0, "D": 99.0, "E": 99.0, "F": 99.0}
             else:
-                m = compute_metrics(u, v, t_true, spacing)
+                m = compute_metrics(u, v, t_true, fit, offsets, spacing)
 
             for k in r_metrics:
                 r_metrics[k].append(m[k])
 
             # Save two pairs from distinct regimes for reversed-order determinism check
             if (r_idx == 1 and p_idx == 0) or (r_idx == 4 and p_idx == 1):
-                saved_for_det.append((r_idx, p_idx, pair.cpu(), u.cpu(), spacing, v.cpu(), t_true.cpu()))
+                saved_for_det.append((r_idx, p_idx, pair.cpu(), u.cpu(), spacing, v.cpu(), tracks.cpu(), fit.cpu()))
 
             # Free per-pair tensors promptly
             del pair, t_true, u, v
@@ -1069,44 +1078,42 @@ def main() -> int:
         rm = {k: sum(vals) / len(vals) for k, vals in r_metrics.items()}
         regime_means[spec.name] = rm
 
-        # Record hard-check case and per-regime SLA case for each regime
+        # Every block retains individual hard checks.
         record_case(
             spec.name,
             f"{spec.name}_hard_checks",
             len(r_hard_errs) == 0,
             {"errors": r_hard_errs},
         )
-        violations = {k: {"val": rm[k], "limit": REGIME_LIMITS[k]} for k in REGIME_LIMITS if rm[k] > REGIME_LIMITS[k]}
+        print(spec.name, rm, r_hard_errs, flush=True)
+
+    exposures = exposure_scores(regime_means)
+    for (name, rm), limits in zip(exposures.items(), REGIME_LIMITS, strict=True):
+        violations = {k: {"val": rm[k], "limit": limits[k]} for k in limits if rm[k] > limits[k]}
         record_case(
-            spec.name,
-            f"{spec.name}_regime_sla",
-            (len(r_hard_errs) == 0) and (len(violations) == 0),
-            {"means": rm, "violations": violations},
+            name, f"{name}_regime_sla", not violations,
+            {"means": rm, "limits": limits, "violations": violations},
         )
-        print(
-            f"  {spec.name:32s}: A={rm['A']:.5f} B={rm['B']:.5f} C={rm['C']:.5f} "
-            f"D={rm['D']:.5f} E={rm['E']:.6f} hard_err={len(r_hard_errs)} viol={list(violations.keys())}",
-            flush=True,
-        )
+        print(name, rm, list(violations), flush=True)
 
     # ------------------------------------------------------------------
-    # Family F05: Pooled Equal-Weighted SLA across all 12 Regimes
+    # Family F05: Pooled Equal-Weighted SLA across all 5 blocks
     # ------------------------------------------------------------------
     pooled = {
         k: sum(regime_means[spec.name][k] for spec in REGIME_SPECS) / len(REGIME_SPECS)
-        for k in ("A", "B", "C", "D", "E")
+        for k in ("A", "B", "C", "D", "E", "F")
     }
     pooled_violations = {k: {"val": pooled[k], "limit": POOLED_LIMITS[k]} for k in POOLED_LIMITS if pooled[k] > POOLED_LIMITS[k]}
     pooled_headroom = {k: (POOLED_LIMITS[k] - pooled[k]) / POOLED_LIMITS[k] for k in POOLED_LIMITS}
     record_case(
         "F05_pooled_sla",
-        "pooled_12_regime_bounds",
+        "pooled_5_block_bounds",
         (not any_hard_fail) and (len(pooled_violations) == 0),
         {"pooled": pooled, "limits": POOLED_LIMITS, "violations": pooled_violations, "headroom": pooled_headroom},
     )
     print(
         "POOLED:",
-        " ".join(f"{k}={pooled[k]:.5f}/{POOLED_LIMITS[k]:.5f}({100*pooled_headroom[k]:+.1f}%)" for k in ("A", "B", "C", "D", "E")),
+        " ".join(f"{k}={pooled[k]:.5f}/{POOLED_LIMITS[k]:.5f}({100*pooled_headroom[k]:+.1f}%)" for k in ("A", "B", "C", "D", "E", "F")),
         flush=True,
     )
 
@@ -1122,14 +1129,15 @@ def main() -> int:
 
     det_ok = True
     det_diffs: Dict[str, Any] = {}
-    for r_idx, p_idx, pair_cpu, u_orig_cpu, spacing, v_orig_cpu, _ in reversed(saved_for_det):
+    for r_idx, p_idx, pair_cpu, u_orig_cpu, spacing, v_orig_cpu, tr, prev_fit in reversed(saved_for_det):
         key = f"R{r_idx+1:02d}_p{p_idx}"
         try:
-            u2, v2, errs2, _ = run_single_pair(LiteLNCCLoss, cand_sensor.observe, pair_cpu.to(device), spacing, device)
+            u2, v2, errs2, _, fit2 = run_single_pair(LiteLNCCLoss, cand_sensor.observe, pair_cpu.to(device), spacing, device, tr.to(device))
             du = float((u2.cpu() - u_orig_cpu).abs().max().item())
             dv = float((v2.cpu() - v_orig_cpu).abs().max().item())
-            ok_pair = (len(errs2) == 0) and (du <= 1e-5) and (dv <= 1e-5)
-            det_diffs[key] = {"max_du": du, "max_dv": dv, "errs": errs2[:2]}
+            df = float((fit2.cpu() - prev_fit).abs().max().item())
+            ok_pair = (df <= 1e-5) and (len(errs2) == 0) and (du <= 1e-5) and (dv <= 1e-5)
+            det_diffs[key] = {"max_df": df, "max_du": du, "max_dv": dv, "errs": errs2[:2]}
             if not ok_pair:
                 det_ok = False
         except Exception as exc:
@@ -1166,7 +1174,8 @@ def main() -> int:
         "pooled": pooled,
         "pooled_limits": POOLED_LIMITS,
         "pooled_headroom_pct": {k: round(100.0 * v, 2) for k, v in pooled_headroom.items()},
-        "regimes": regime_means,
+        "regimes": exposures,
+        "blocks": regime_means,
         "elapsed_sec": round(elapsed_sec, 2),
         "total_candidate_gpu_ms": round(total_gpu_ms, 2),
         "peak_gpu_mib": round(peak_gpu_bytes / (1024 * 1024), 2),

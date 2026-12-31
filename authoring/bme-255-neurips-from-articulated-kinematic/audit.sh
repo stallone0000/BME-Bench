@@ -19,7 +19,7 @@ for p in Path('.').rglob('*.py'):
     compile(p.read_bytes(), str(p),'exec')
 PY
 {
-echo '# Public handoff'
+echo "# Public handoff for round 1"
 echo
 echo 'Harbor 0.28.0 parsed the task. CPU only. Public files were inspected and the full task tree scanned for source identifiers, author names, repository links, local paths, machine and account identifiers and mirror strings. No provenance or anonymity leaks found. Apache 2.0 text retained, no archive or symlink. Only the environment is copied into the image. One stationary smoke fixture.'
 echo

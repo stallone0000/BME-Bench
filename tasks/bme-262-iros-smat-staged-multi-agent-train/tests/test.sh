@@ -1,32 +1,31 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -u
 
 mkdir -p /logs/verifier
 
-TMP_WORK=""
-cleanup() {
-  if [[ -n "${TMP_WORK}" && -d "${TMP_WORK}" ]]; then
-    rm -rf "${TMP_WORK}"
-  fi
-}
-trap cleanup EXIT
-
+export PYTHONDONTWRITEBYTECODE=1
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
-export PYTHONDONTWRITEBYTECODE=1
+export NUMEXPR_NUM_THREADS=2
 
-# Run the independent verifier with timeout strictly within Harbor's 600s budget
-timeout -k 10 560 python3 /tests/verify.py
-rc=$?
+TMP_DIR="$(mktemp -d /tmp/bme262-verify.XXXXXX)"
+cleanup() {
+    rm -rf "$TMP_DIR"
+}
+trap cleanup EXIT
 
-if [[ $rc -ne 0 ]] || [[ ! -f /logs/verifier/reward.txt ]] || [[ ! -f /logs/verifier/results.json ]]; then
-  echo "Verifier exited with status ${rc} or missing output files" >&2
-  printf '0.0\n' > /logs/verifier/reward.txt
-  if [[ ! -f /logs/verifier/results.json ]]; then
-    printf '{"counts":{"total":1,"pass":0,"fail":1},"families":{"runtime":{"total":1,"pass":0,"fail":1}},"cases":[{"id":"verifier_exec","family":"runtime","passed":false,"detail":"exit code %s"}]}\n' "$rc" > /logs/verifier/results.json
-  fi
+set +e
+python3 /tests/run_verifier.py
+RC=$?
+set -e
+
+if [ ! -f /logs/verifier/reward.txt ]; then
+    echo "0.0" > /logs/verifier/reward.txt
+fi
+if [ ! -f /logs/verifier/results.json ]; then
+    printf '{"counts":{"total":1,"pass":0,"fail":1},"families":{"runtime":{"total":1,"pass":0,"fail":1,"passed":false}},"cases":[{"family":"runtime","name":"verifier_crash","passed":false,"exit_code":%d}],"passed":false}\n' "$RC" > /logs/verifier/results.json
 fi
 
 exit 0

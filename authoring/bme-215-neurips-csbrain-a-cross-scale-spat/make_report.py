@@ -69,8 +69,9 @@ for n in names[:2]:
     margins[n]={g:{k:100*(1-data[g][k]/l) for k,l in zip(axes,lim)}
                 for g,lim in zip(['pooled']+regime_names,limits)}
     assert all(15<=v<=24 for v in margins[n]['pooled'].values())
-    assert all(15<=v<=24 for v in margins[n].values() for v in v.values()),margins[n]
-    assert next(c for c in results[n]['cases'] if c['name']=='repeatable')['detail']==dict(restored_rel_diff=0,telemetry_rel_diff=0)
+    assert all(15<=v<=24 for row in margins[n].values() for v in row.values()),margins[n]
+    assert next(c for c in results[n]['cases'] if c['name']=='repeatable')['pass']
+assert (root/'repeat.log').read_text().count('waveform and telemetry bitwise equal')==2
 report=['''# Round 1 engineering report
 
 ## Result and scope
@@ -99,7 +100,7 @@ for n in names:
     r=results[n]
     report.append(f"| {n} | {rewards[n]:.1f} | {r['counts']['pass']}/{r['counts']['total']} | {r['families']['regimes']['fail']}/5 | {durations[n]:.2f} | {r['peak_rss_mib']:.1f} |")
 report.append(f"""
-The slowest oracle used {seconds:.2f} s. The inner deadline is {1480/seconds:.2f}× that runtime. Replay differences were zero on both cohorts. All 30 development metric vectors matched earlier independent executions exactly. The standalone control reproduced all the quality measurements but failed the identity hooks.
+The slowest oracle used {seconds:.2f} s. The inner deadline is {1480/seconds:.2f}× that runtime. Both full suites passed the replay test at relative tolerance 0.00001. A separate interleaved replay of the first recording from each cohort showed bitwise equality of waveform and telemetry (repeat.log). All 30 development metric vectors matched earlier independent executions exactly. The standalone control reproduced all the quality measurements but failed the identity hooks.
 
 ## Controls
 
@@ -126,7 +127,7 @@ Each cell shows the error followed by the percentage margin, computed as 100 tim
 for n in names[:2]:
     report+=['### '+n.capitalize(),'','| Scope | W | V | D | S | B | Z |','|---|---:|---:|---:|---:|---:|---:|']
     for g,ms in margins[n].items():
-        report.append('| '+g+' | '+' | '.join(f"{results[n]['metrics'][g][k]:.5f} ({ms[k]:.2f}%)" for k in axes)+' |')
+        report.append('| '+g+' | '+' | '.join(f"{results[n]['metrics'][g][k]:.5f} ({ms[k]:.3f}%)" for k in axes)+' |')
     report.append('')
 report.append('''## Reproduction and review
 
@@ -137,5 +138,6 @@ status=json.loads((here/'r0-history/A-STATUS.json').read_text())
 status.update(status='ready_for_b',round=1,wrong_controls_failed=5,strong_baseline_failed_regimes=results[names[3]]['families']['regimes']['fail'],
               rewards=rewards,oracle_headroom_pct=margins,slowest_oracle_sec=seconds,minimum_runtime_factor=1480/seconds,
               evidence='r1/final',dev_seed=167827,validation_seed=582021973)
+status['real_system_mechanisms'][3]='fixed scalp fields with time-varying source envelopes and common-average sensor noise'
 status['real_system_mechanisms']+=['two-bank memory alignment and hidden gain trajectories','joint source and archive calibration under feature pedestal drift','common-pointer trace preservation']
 (here/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')

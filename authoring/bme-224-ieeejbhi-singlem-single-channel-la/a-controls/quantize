@@ -1,0 +1,6 @@
+        from scipy.fft import idct
+        packet = (z*128).round().clamp(-32768,32767).short().cpu().numpy()
+        amp = np.max(np.abs(idct(packet.astype(float)/128, norm='ortho')), axis=1)
+        over = amp > 100
+        packet[over] = np.rint(packet[over] * (99.94/amp[over,None])).astype(np.int16)
+        return torch.from_numpy(packet).to(x.device)

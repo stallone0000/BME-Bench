@@ -1,0 +1,20 @@
+        # Pull both residuals back to the reverse grid. Account for the
+        # changing density of forward samples and the physical pitch metric.
+        v = (v-.45*self.sample(err,v))*self.inside
+        pitch = v.new_tensor(spacing)
+        def residuals(w):
+            return (field+self.sample(w,field))*pitch, (w+self.sample(field,w))*pitch
+        f, r = residuals(v)
+        def cost(a,b):
+            return (a.square()+b.square()).sum()
+        dz,dy,dx = torch.gradient(field*pitch,dim=(0,1,2))
+        cols = [self.sample(col,v)/pitch[i] for i,col in enumerate((dx,dy,dz))]
+        for i,col in enumerate(cols):
+            col[...,i] += 1
+        det = (cols[0]*torch.linalg.cross(cols[1],cols[2])).sum(-1,keepdim=True)
+        density = det.clamp(.25,4.).reciprocal()
+        adjoint = torch.stack([(col*r).sum(-1) for col in cols],-1)
+        diagonal = torch.stack([col.square().sum(-1) for col in cols],-1)
+        step = (density*self.sample(f,v)+adjoint)/(density+diagonal)
+        trial = (v-.16*step/pitch)*self.inside
+        return torch.where(cost(*residuals(trial)) < cost(f,r),trial,v)

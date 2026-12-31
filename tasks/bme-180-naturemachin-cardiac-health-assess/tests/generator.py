@@ -63,8 +63,8 @@ BOUNDS = {"D": 10.0, "S": 0.22, "Q": 11.0, "P": 5.0}
 P_SD = 1.25
 N_BEATS = 32
 N_SAMPLES = 200
-SUBJECTS_PER_CELL = 16
-BASE_SEED = 202612301
+SUBJECTS_PER_CELL = 32
+BASE_SEEDS = (207413631, 1840035716)
 
 PERMS_3 = [
     (0, 1, 2),
@@ -257,7 +257,10 @@ def generate_recording(
     contact_idx = CONTACT_ORDER.index(contact_name)
     activity_idx = ACTIVITY_ORDER.index(activity_name)
     rec_id = ((lead_pair_idx * 3 + contact_idx) * 3 + activity_idx) * SUBJECTS_PER_CELL + subject_idx
-    rng = np.random.default_rng(BASE_SEED + rec_id * 104729)
+    # Two independent, equally weighted 16-subject panels per cell.
+    panel, within_cell = divmod(subject_idx, 16)
+    panel_id = (rec_id // SUBJECTS_PER_CELL) * 16 + within_cell
+    rng = np.random.default_rng(BASE_SEEDS[panel] + panel_id * 104729)
 
     pair_name, (id_lo, id_hi) = LEAD_PAIRS[lead_pair_idx]
     assert id_lo < id_hi < 12
@@ -267,7 +270,7 @@ def generate_recording(
     cal = generate_calibration(rng)
 
     # Channel permutation for ids (cycles across all 6 permutations)
-    perm = PERMS_3[rec_id % 6]
+    perm = PERMS_3[panel_id % 6]
     canon_ids = [id_lo, id_hi, 12]
     ids = np.array([canon_ids[p] for p in perm], dtype=np.int64)
 
@@ -352,6 +355,23 @@ def generate_recording(
     seg_theta = rng.uniform(-c_cfg["angle_ceil"], c_cfg["angle_ceil"], size=3)
     seg_gain = rng.uniform(1.0 - c_cfg["gain_dev"], 1.0 + c_cfg["gain_dev"], size=3)
 
+    # Two recurrent repolarization episodes. The direction and sign are
+    # stable within each run, independent of the conduction switches.
+    axes = cal[0, 4, :12][:, [70, 144, 76]].copy()
+    axes /= np.sqrt(np.mean(axes**2, axis=0))
+    loads = np.zeros((N_BEATS, 2))
+    length = int(rng.integers(6, 11))
+    cuts = np.sort(rng.choice(np.arange(1, 16), size=2, replace=False))
+    mode = int(rng.integers(2))
+    for start, size in [(cuts[0], length), (cuts[1]+length, 16-length)]:
+        peak = rng.choice([-1., 1.]) * rng.uniform(.095, .165)
+        loads[start:start+size, mode] = peak * rng.uniform(.82, 1.18, size)
+        mode = 1-mode
+    background = _sample_ar1(.042, .014)
+    reflection = _sample_ar1(.095, .038)
+    response = rng.uniform(.70, 1.25, 3)
+    transit = rng.uniform(-3., 3.)
+
     targets = np.empty((N_BEATS, 12, N_SAMPLES), dtype=np.float64)
     wearable_canon = np.empty((N_BEATS, 3, N_SAMPLES), dtype=np.float64)
 
@@ -369,6 +389,12 @@ def generate_recording(
         z_ecg = (1.0 - b_blend) * e_seq[n] + b_blend * h_seq[n]
 
         y_ecg = a_seq[n] * eval_F_vec(cal, pat, slice(0, 12), z_ecg, v)
+        plateau = .25 * (1 + np.tanh((v-91)/5)) * (1 - np.tanh((v-128)/8))
+        late = np.exp(-.5*((v-146)/14)**2)
+        first, second = loads[n]
+        y_ecg += np.outer(axes[:, 0] * first, plateau - .75*late)
+        y_ecg += np.outer(axes[:, 1] * second, plateau + .75*late)
+        y_ecg += np.outer(axes[:, 2] * background[n], plateau + .4*late)
         # Re-enforce exact float64 limb identities to avoid floating-point rounding drift
         y_ecg[2] = y_ecg[1] - y_ecg[0]
         y_ecg[3] = -0.5 * (y_ecg[0] + y_ecg[1])
@@ -377,6 +403,10 @@ def generate_recording(
         targets[n] = y_ecg
 
         y_ppg = eval_F_vec(cal, pat, 12, np.full(N_SAMPLES, e_seq[n]), u - p_off_seq[n])
+
+        # Vascular covariation, with a separately drifting reflection.
+        for offset, value, scale in zip((137., 155., 146.), (first, second, reflection[n]), response):
+            y_ppg += scale * value * np.exp(-.5*((u-p_off_seq[n]-offset-transit)/10)**2)
 
         seg = 0 if n < s1 else (1 if n < s2 else 2)
         g_cur = float(seg_gain[seg])
@@ -390,6 +420,13 @@ def generate_recording(
         w_opt = g_cur * (1.0 + opt_bias + rng.normal(0.0, 0.01)) * y_ppg
 
         w_beat = np.stack([w1, w2, w_opt], axis=0)
+
+        # A transient on a single contact can resemble ST displacement.
+        if rng.random() < .32:
+            onset = rng.uniform(83., 107.)
+            release = onset + rng.uniform(24., 54.)
+            w_beat[rng.integers(2)] += rng.uniform(-.26, .26) * .25 * (
+                1 + np.tanh((_T-onset)/5)) * (1 - np.tanh((_T-release)/8))
 
         # Additive artifacts per channel independently, before packet erasure
         for ch in range(3):
@@ -435,12 +472,13 @@ def generate_recording(
         "signals": signals,
         "lost": lost,
         "targets": targets,
+        "active": np.any(loads != 0, axis=1),
         "is_outage": is_outage,
     }
 
 
 def iter_all_specs():
-    """Yield (lead_pair_idx, contact_name, activity_name, subject_idx) for all 576 recordings."""
+    """Yield (lead_pair_idx, contact_name, activity_name, subject_idx) for all 1152 recordings."""
     for lp_idx in range(len(LEAD_PAIRS)):
         for contact in CONTACT_ORDER:
             for activity in ACTIVITY_ORDER:

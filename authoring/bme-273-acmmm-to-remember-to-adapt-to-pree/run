@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$PWD
+id=${a##*/}
+t=$(realpath "../../tasks/$id")
+d=bmebench-a-$id:dev
+case "$1" in
+oracle) s=$t/solution ;;
+*) s=$a/a-controls/$1 ;;
+esac
+suite=$t/tests
+if [[ "${2:-}" == stress ]]; then suite=$a/holdout; fi
+if [[ "${2:-}" == holdout ]]; then suite=$a/holdout; fi
+docker run --name "sql-pulse-$$" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network=none -v "$suite:/tests:ro" -v "$s:/solution:ro" "$d" bash -ec '
+bash /solution/solve.sh
+if [ -f /solution/features.py ]; then python3 smoke.py; fi
+if [ -f /tests/test.sh ]; then bash /tests/test.sh; cat /logs/verifier/reward.txt; else python3 -IB /tests/verify.py; fi
+cat /sys/fs/cgroup/memory.peak'

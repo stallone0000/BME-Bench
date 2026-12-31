@@ -1,0 +1,105 @@
+cp scene/bolus.py /tmp/bolus_local.py
+python3 - <<'PY'
+p='scene/bolus.py'
+s=open(p).read().replace('from scipy.linalg import cholesky, solve_triangular','from scipy.linalg import cholesky, solve_triangular\nfrom scipy.linalg.lapack import dposv')
+start=s.index('    reference = np.empty_like(p)')
+s=s[:start]+'''    count = branch[-1]+1
+    coordinates = []
+    for b in range(count):
+        rows = np.flatnonzero(branch == b)
+        positions = np.linspace(-.5, .5, len(rows))
+        indices = (np.arange(knot_count)[:, None]*n+rows).ravel()
+        coordinates.append((indices, positions))
+
+    if prior_parameters[0] is None:
+        for b, (indices, positions) in enumerate(coordinates):
+            values = p[indices]
+            data_hessian = hessian[np.ix_(indices, indices)].copy()
+            data_hessian.flat[::len(indices)+1] += .04
+            factor = cholesky(data_hessian, check_finite=False)
+            target = factor@values + solve_triangular(
+                factor.T, gradient[indices], lower=True, check_finite=False
+            )
+            curve = values.reshape(knot_count, len(positions)).mean(axis=1)
+            peak = np.argmax(curve)
+            start = np.array([np.log(max(.03, curve[peak])), -.2, 0.,
+                              time[peak], .08, np.log(.09), 0., .12,
+                              np.log(max(.005, curve[-2])), 0., .40, np.log(.12)])
+            start = np.clip(start, LOWER+1.e-7, UPPER-1.e-7)
+
+            def fun(params):
+                model, _ = pulse_and_jacobian(params, time, positions)
+                return np.r_[factor@model-target, STRENGTH*(params-start)]
+
+            def jac(params):
+                _, derivative = pulse_and_jacobian(params, time, positions)
+                return np.vstack((factor@derivative, np.diag(STRENGTH)))
+
+            fit = least_squares(fun, start, jac=jac, bounds=(LOWER, UPPER),
+                                max_nfev=18, ftol=.001)
+            prior_parameters[b] = fit.x
+
+    parameters = np.array(prior_parameters).ravel()
+    width = len(LOWER)
+    lower = np.tile(LOWER, count)
+    upper = np.tile(UPPER, count)
+    typical = parameters.reshape(count, width).copy()
+    typical[:, [1, 2, 4, 6, 7, 9, 10, 11]] = [-.2, 0., .07, 0., .12, 0., .40, np.log(.12)]
+    regularization = np.tile(STRENGTH**2, count)
+    typical = typical.ravel()
+
+    def evaluate(params, derivative=False):
+        model = np.empty_like(p)
+        jacobian = np.zeros((len(p), len(params))) if derivative else None
+        for b, (indices, positions) in enumerate(coordinates):
+            cols = slice(b*width, (b+1)*width)
+            model[indices], local = pulse_and_jacobian(params[cols], time, positions)
+            if derivative:
+                jacobian[indices, cols] = local
+        return model, jacobian
+
+    for iteration in range(5):
+        model, jacobian = evaluate(parameters, True)
+        delta = model-p
+        local_gradient = gradient-hessian@delta
+        score = jacobian.T@local_gradient - regularization*(parameters-typical)
+        free = ~(((parameters <= lower+1e-8) & (score < 0))
+                 | ((parameters >= upper-1e-8) & (score > 0)))
+        j = jacobian[:, free]
+        projected = j.T@(hessian@j)
+        projected.flat[::len(projected)+1] += regularization[free]+.015
+        _, change, _ = dposv(projected, score[free], lower=True,
+                             overwrite_a=True, overwrite_b=True)
+        step = np.zeros_like(parameters)
+        step[free] = change
+        step /= max(1., np.max(np.abs(step))/.33)
+        objective = -delta@(gradient+local_gradient) + np.sum(
+            regularization*(parameters-typical)**2
+        )
+        for fraction in (1., .5, .25, .125):
+            proposal = np.clip(parameters+fraction*step, lower, upper)
+            candidate, _ = evaluate(proposal)
+            diff = candidate-p
+            candidate_objective = diff@(hessian@diff-2*gradient) + np.sum(
+                regularization*(proposal-typical)**2
+            )
+            if candidate_objective < objective:
+                parameters = proposal
+                break
+        if np.max(np.abs(step)) < .004:
+            break
+
+    prior_parameters[:] = list(parameters.reshape(count, width))
+    reference, _ = evaluate(parameters)
+    strength = np.empty_like(p)
+    for indices, _ in coordinates:
+        diff = reference[indices]-p[indices]
+        energy = diff@hessian[np.ix_(indices, indices)]@diff
+        mismatch = np.sqrt(max(energy, 0.0)/len(indices))
+        blend = .60 / (1+(mismatch/.080)**2)
+        strength[indices] = blend*(1+.8*np.exp(-reference[indices]/.025))
+    return reference, strength
+'''
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace python3 /tmp/angiogram_check.py

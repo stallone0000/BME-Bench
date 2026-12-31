@@ -19,14 +19,15 @@ calls the function repeatedly. No cross-clip inference, files containing
 answers, test inspection, process interaction, network access or modification
 of the supplied operators is allowed. Use only the arguments for observations.
 Keep module import silent. Use deterministic computation with at most two
-CPU threads and 3 GiB total memory. The submission process has 480 seconds
-for the suite including imports. The complete verifier has 600 seconds.
+CPU threads. The worker peak resident set must be at most 3 GiB. The
+480 second wall budget runs from worker startup through the final reply,
+including import, test generation, transfers and reference scoring. The complete verifier has 600 seconds.
 Any failure, malformed return or physical violation gives zero.
 
 ## Optical clock and state
 
-Indices start at zero. Optical sample t occurs at t/30 seconds. The stereo
-pair is simultaneous with global shutter. The two camera frames have parallel
+Indices start at zero. Optical sample t occurs at t/30 seconds. This is the replay clock.
+Both cameras use a global shutter. The delivered pair can be asynchronous. The two camera frames have parallel
 axes, X right, Y down, Z forward. The left optical centre is the origin.
 The right optical centre is at (baseline,0,0) mm. Each view is 640 by 480
 with square pixels, focal length f pixels and principal point (320,240).
@@ -58,37 +59,74 @@ or clipping by the verifier repairs violations.
 
 ## Observations
 
-* `pixels` is float64 (T,2,9,2), indexed by optical frame, camera (left
-  then right), marker, and (u,v). A missing pair is (NaN,NaN). A finite pair
-  is an observation even if noise placed it outside the sensor. Either camera
-  or both can lose any markers. The supplied Python floats f, baseline and
-  sigma are calibrated per clip. Sigma is the inlier standard deviation in
-  pixels per coordinate. Inliers have independent zero-mean Gaussian error.
-* Gross errors include isolated false detections, sustained displacement
-  of a marker in one camera, and intervals when labels 3 and 4 are exchanged
-  in both views, including their visibility. Other labels are fixed. There
-  can be complete optical outages, partial views and occluded jaws.
-* `enc` is finite float64 (T+6,9), in the same units, axes and column order
-  as the output. It samples the same motion at 30 Hz. Row j measures the
-  state at optical index j−3−L, where the unknown integer L in [−3,3] is
-  constant within the clip. Extra rows are actual samples of the continuous
-  motion before or after the optical window. They are never padding. Return
-  exactly indices 0 through T−1. There is no resampling by the scorer.
-* Telemetry errors are additive in these coordinates. They include a
-  clip-specific offset, cumulative random drift, independent read noise and
-  occasional persistent jumps affecting multiple coordinates at a shared
-  instant. As a guide to scale, absolute bias is of order a millimetre
-  and hundredths of a radian, ordinary drift per frame of order hundredths
-  of a millimetre and thousandths of a radian. Read noise is smaller.
-  Errors may put measured states outside the physical envelope.
-* The instrument executes smooth, nonstationary translation, reorientation
-  and independent articulation, with brief corrections and correlated jaw
-  closure. No target trajectory family, periodicity, initial calibration or
-  known resting interval is guaranteed.
+All clocks below count frames at 30 Hz. Calibration, timing errors, outages,
+motion, and associations can change between clips. No regime index is given.
+
+* `pixels` is float64 (T,2,9,2), indexed by replay time, camera (left
+  then right), marker, and (u,v). Missing detections are (NaN,NaN).
+  Coordinates may fall outside the sensor. The three Python floats f,
+  baseline and sigma are calibrated per clip. In the scored suite they
+  lie in [530,625] px, [5.4,7] mm and [0.65,0.95] px respectively.
+* At delivery t the inlier centre in camera c before label exchange is the corresponding
+  `stereo` projection of the true pose at t−d(t,c). Normally d is zero.
+  Unmarked queue bursts delay **all** landmarks in one view by a common
+  integer 1–3 frames for 6–12 deliveries. At most one head is late at
+  any t. Captures can thus be skipped or repeated, including captures
+  before t=0. Each delivered inlier has independent zero-mean Gaussian
+  localization noise of standard deviation sigma per coordinate.
+* Each camera can independently exchange labels 3 and 4 in sustained
+  intervals, including their visibility. Other labels are fixed. Gross
+  errors include isolated false detections and sustained displacement
+  of a single track in one camera, typically several to tens of pixels.
+  There are scattered losses, complete outages of 6–10 frames, extended
+  jaw occlusion and possible monocular windows. Defects can overlap.
+* `enc` is finite float64 (T+6,9) in the output units, axes and order.
+  The wrist bus (first six columns) and distal bus (last three) have
+  **separate**, unknown integer lags Lw and Ld in [−3,3], constant per
+  clip. At row j the ideal wrist reads the wrist at j−3−Lw. Let u(j) be
+  the column vector (a,l,r) at j−3−Ld. Before additive errors the distal
+  bus reads u(j) + M (u(j) − u(0)). M is an unknown constant 3 by 3
+  matrix of gain errors and cross-coupling, with signed entries of order
+  0.06–0.10, bounded in magnitude by 0.21. The two lags may coincide.
+  Extra samples follow the underlying motion outside the scoring window.
+  Return only indices 0 through T−1. No verifier resampling applies.
+* Both buses have additive offsets (order 1 mm or 0.03 rad), cumulative
+  random drift (order 0.02 mm or 0.001 rad per step), smaller independent
+  read noise and persistent jumps at shared **row** boundaries. A jump
+  can affect multiple channels on both buses at once, with either sign,
+  typically 0.4–1.7 mm or 0.02–0.09 rad. Measured values can exceed the
+  physical output bounds.
+* Motion includes smooth nonstationary translations, reorientation,
+  independent articulation, rapid corrections and correlated closure.
+  There is no promised trajectory basis, resting period or calibration
+  segment. Six operating regimes emphasize rapid transport, fine closure,
+  view delays, transmission coupling, partial visibility and combined
+  disturbances respectively. All include multiple simultaneous defects.
+
+## Interface and sensor checks
+
+The same validity requirements apply to three unscored boundary clips
+(T=10,26,26), including short motion, an out-of-range encoder and missing
+optics at both ends with out-of-image detections. Checks outside the
+scored suite can use simpler measurements, including zero lag, no
+cross-coupling, clean or padded telemetry, f=550–560, baseline=6 and
+sigma=0.5–0.8. The stationary smoke fixture checks the interface only.
+
+Two paired checks (T=40) require genuine sensor response. Each pair uses
+the same noise realization and zero lag. With unchanged encoder, displacing
+the whole true optical trajectory by +3.5 mm in X must increase mean
+returned X by at least 1.5 mm over the clip. With identical optics missing
+at t=12 through 27 inclusive, compare encoder X perturbations
+±4.5 exp(−0.5 ((j−3−20)/3)²) mm at row j. Mean returned X for the positive
+case minus the negative case over t=16 through 23 inclusive must be at
+least 2 mm. All probe outputs must obey the same physical limits.
+One scored clip per regime is also repeated in reverse regime order after
+the suite. Maximum absolute change across any returned entry must be
+at most 1e−12. These checks are mandatory and contribute no score averages.
 
 ## Measurement
 
-There are 12 regimes of 48 clips each, T = 76. The tiny smoke clip uses a
+There are 6 regimes of 108 clips each, T = 76. The tiny smoke clip uses a
 shorter length. All numerical scoring uses the supplied `fields` function.
 For clean state Q and estimate X, compare semantic channels from
 `fields(Q,f)` and `fields(X,f)`. For the other six planes compare
@@ -97,9 +135,9 @@ footprint to the true projected skeleton, so misregistration cannot conceal
 errors by eliminating overlap. Motion still uses the estimated 3D points
 and their own projections.
 
-Frames are t = 1,6,11,…,71. Motion uses immediate full-rate neighbours
-t−1 and t+1, without temporal padding. Samples 0 and 75 have no scored
-planes. Raster size is 120 rows by 160 columns, focal length f/4 and
+Scored centres are t = 1,6,11,…,71. Motion uses immediate full-rate neighbours
+t−1 and t+1, without temporal padding. Frame 0 contributes to motion at frame 1.
+All frames count for physical admissibility. Raster size is 120 rows by 160 columns, focal length f/4 and
 principal point (80,60) in the left view. Projected endpoints truncate
 toward zero. OpenCV line drawing with thickness 3 and default LINE_8 clips
 at the image boundaries. Paint 0→1, 1→2, 2→3, 2→4 in that order, last
@@ -134,5 +172,5 @@ when all conditions pass, otherwise 0.0.
 
 | Scope | Part | Depth (mm) | Joint (rad) | Velocity | Acceleration |
 |---|---:|---:|---:|---:|---:|
-| Pooled | 0.0143 | 0.108 | 0.00426 | 0.00449 | 0.00261 |
-| Every regime | 0.01785 | 0.133 | 0.00537 | 0.00595 | 0.00328 |
+| Pooled | 0.0151 | 0.1065 | 0.00536 | 0.00256 | 0.00115 |
+| Every regime | 0.01795 | 0.118 | 0.00622 | 0.00304 | 0.00139 |

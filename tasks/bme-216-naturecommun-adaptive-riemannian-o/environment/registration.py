@@ -78,6 +78,9 @@ class LiteLNCCLoss(nn.Module):
         return _ScaleGrad.apply(loss, pred.numel() / self.kernel_size ** 3) - 1.0
 
     # Editable extension
+    def rectify(self, field, tracks, spacing, scale):
+        return tracks.new_zeros((2, 1 + (field.shape[0]-1)*scale, 2))
+
     def advance(self, field, gradient, spacing, scale, index, count):
         return field.clone()
 

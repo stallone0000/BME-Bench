@@ -7,6 +7,7 @@ cat >> adapter.py <<'PY'
         w = torch.ones_like(c)
         w[:,95:363] *= 1.2
         idx = (w*c.abs()).topk(164).indices
-        self.last_features = self.model.receive(x)
-        return torch.zeros_like(c).scatter_(1,idx,c.gather(1,idx)).mul_(128).round_().short()
+        self.model.receive(x)
+        z = torch.zeros_like(c).scatter_(1,idx,c.gather(1,idx))
 PY
+cat /controls/quantize >> adapter.py

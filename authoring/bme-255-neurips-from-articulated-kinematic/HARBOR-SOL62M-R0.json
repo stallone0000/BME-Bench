@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-255-neurips-from-articulated-kinematic",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T06:43:29+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-255-neurips-from-art-r0-a1-1798698846/bme-255-neurips-from-articulated__yzTQgfi",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 56,
+      "verifier_summary": "\n        \"acceleration\": 0.0006965539814307938,\n        \"depth\": 0.08538323647665384,\n        \"joint\": 0.0038478844778745643,\n        \"part\": 0.01121735973278678,\n        \"velocity\": 0.0017581990713592948\n      },\n      \"R12_combined_adversarial_stress\": {\n        \"acceleration\": 0.00070978520461461,\n        \"depth\": 0.0776123552294971,\n        \"joint\": 0.0035706346688974817,\n        \"part\": 0.01134423522633377,\n        \"velocity\": 0.0017389220568106009\n      }\n    }\n  },\n  \"reward\": 1.0,\n  \"runtime\": {\n    \"peak_rss_gib\": 0.1174,\n    \"total_verify_sec\": 145.254,\n    \"worker_sec\": 145.09\n  }\n}",
+      "command_executions": 44,
+      "reasoning_output_tokens": 4596,
+      "solve_postmortem": "Total completed items: 4 agent messages, 22 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and existing tracking code, then implement the pose recovery and run the smoke check.\n[msg 2] The contract scores motion using immediate frame neighbors, so I’ll fit the whole clip jointly. That gives the tracker a way to use encoder motion through optical gaps while estimating clock lag, drift, and jaw identity.\n[msg 3] The contract scores motion using immediate frame neighbors, so I’ll fit the whole clip jointly. That gives the tracker a way to use encoder motion through optical gaps while estimating clock lag, drift, and jaw identity.\n[msg 4] The smoke check passes. Synthetic clips with known poses exposed two issues: fast corrections could look like encoder jumps, and a displaced jaw estimate could lose its optical support. I’ve adjusted both and will check shorter clips and heavier observation loss next.\n[msg 5] Implemented `reconstruct` in [action_utils.py](/workspace/action_utils.py). It fits all nine pose coordinates jointly across the clip, estimates the encoder lag and drift, resolves jaw-label swaps, and uses the encoder to bridge optical gaps. Every returned pose is constrained to the contract’s physical bounds.\n\n`python3 smoke.py` passed. Synthetic checks also covered short clips, single-view observations, and complete optical outages. Accuracy o\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat action_utils.py'\n  [exit=0] /bin/bash -lc \"cat smoke.py; python3 - <<'PY' import importlib.util for x in ['numpy','scipy','threadpoolctl','numba']:  print(x,importlib.util.find_spec(x)) PY\"\n  [exit=0] /bin/bash -lc \"cat >> /dev/null <<'EOF' EOF python3 - <<'PY' from pathlib import Path p = Path('action_utils.py') s = p.read_bytes().split(b'# === TRACKING EXTENSION ===\\\\n')[0] p.\n  [exit=0] /bin/bash -lc \"cat >/tmp/track_check.py <<'PY' import numpy as np, time from action_utils import reconstruct, stereo, fields from action_utils import _track_projection, _TRACK_SCAL\n  [exit=0] /bin/bash -lc \"sed '/for mode in range/,\"'$d;s/        x=reconstruct/        np.savez(\"'\"\\\\/tmp\\\\/track_example.npz\\\",q=qo,enc=enc,pixels=pixels,L=L); return\\\\n        x=reconstruc\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('action_utils.py') s=p.read_text().replace('motion, drift, read = estimate','motion, drift, read = estimate\\\\n    mo\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 python3 - <<'PY' import action_utils as a import numpy as np from scipy.linalg import solveh_banded d=np.load('/tmp/track_example.npz'); e=d['\n  [exit=0] /bin/bash -lc \"sed -i 's/np.eye(n)\\\\*1e-6/np.eye(n)*.002/;s/enc\\\\[:, j\\\\].mean()\\\\*1e-6/enc[:, j].mean()*.002/;s/+ anchor \\\\* pilot/+ anchor * enc[:, j]/' action_utils.py PYTHONPAT\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('action_utils.py') s=p.read_text().replace('    ratio = square / cutoff**2','    if cutoff < 0.:\\\\n        ratio = s\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' s=open('/tmp/track_check.py').read().replace('for mode in range(3): run(mode)','for mode in range(3): run(mode)') s=s.replace('        for at in rng\n  [exit=0] /bin/bash -lc \"OPENBLAS_NUM_THREADS=1 python3 - <<'PY' import action_utils as a import numpy as np d=np.load('/tmp/track_1_4.npz') x=a.reconstruct(d['pixels'],d['enc'],550.,6.,.5) \n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib impo",
+      "elapsed_sec": 563.13,
+      "job_name": "bme-sol-bme-255-neurips-from-art-r0-a1-1798698846",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

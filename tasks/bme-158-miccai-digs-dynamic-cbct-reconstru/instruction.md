@@ -7,6 +7,6 @@ Read `/workspace/CONTRACT.md` for the complete requirements. Work in `/workspace
 - Implement `PanelStream` in `panel.py`. Commit each calibrated projection and signed detector displacement before the next exposure arrives.
 - Implement the differentiable cubic spatial FFD and its analytical Jacobian in `ffd.py`.
 - Update the Gaussian rendering and voxelization interfaces in `gaussian/render_query.py` for mass conservation. Keep the supplied CUDA kernels and camera conventions intact.
-- Implement the reconstruction CLI and `evaluate_deformation` in `reconstruct.py`. Fit canonical attenuation and continuous motion from the unbinned calibrated scan.
+- Implement the reconstruction CLI and `evaluate_deformation` in `reconstruct.py`. Fit canonical attenuation and continuous motion from the unbinned calibrated scan. Noisy single-view feature tracks are available for the offline fit. Their depths and reference positions are unknown.
 
 Run `python3 /workspace/scripts/check_smoke.py` for a small interface and CUDA check.

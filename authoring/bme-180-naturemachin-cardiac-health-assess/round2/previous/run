@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+A=$(dirname "$(realpath "$0")")
+ID=$(basename "$A")
+T=$(realpath "$A/../../tasks/$ID")
+what=$1
+if [ "$what" = oracle ]; then
+    d=$T/solution
+    command=/candidate/solve.sh
+else
+    d=$A/a-controls/$what
+    command=/candidate/run.sh
+fi
+tests=${2:-$T/tests}
+name="a180-r1-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
+ --name "$name" --network none --memory 4g --memory-swap 4g \
+ -v "$tests:/tests:ro" -v "$d:/candidate:ro" "bmebench-a-$ID:r1" bash -euc "
+$command
+/tests/test.sh
+echo reward \$(cat /logs/verifier/reward.txt)
+cat /logs/verifier/results.json
+echo cgroup_peak \$(cat /sys/fs/cgroup/memory.peak)"

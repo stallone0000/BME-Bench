@@ -63,10 +63,10 @@ Take the arithmetic mean of each preparation score within each regime. The poole
 
 | Component | Pooled limit | Worst regime limit |
 |---|---:|---:|
-| Drive | 0.00625 | 0.00785 |
-| Threshold | 0.01160 | 0.01410 |
-| Miss | 0.00198 | 0.00255 (miss-priority risk) |
-| False | 0.00131 | 0.00193 (false-priority risk) |
-| Curve | 0.01125 | 0.01425 |
+| Drive | 0.00364 | 0.004335 |
+| Threshold | 0.01118 | 0.01345 |
+| Miss | 0.00194 | 0.00216 (miss-priority risk) |
+| False | 0.00120 | 0.00182 (false-priority risk) |
+| Curve | 0.01125 | 0.01310 |
 
 Reward is binary. All models must obey the bounds, normalizations and code contract. Invalid results, failure to execute either stage or any exceeded limit earn zero. The full verifier has 600 seconds on two CPU cores. Keep total working memory below 3 GiB. Neither timing nor storage is a continuous score.

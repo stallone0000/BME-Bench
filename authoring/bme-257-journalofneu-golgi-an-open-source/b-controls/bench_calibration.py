@@ -329,31 +329,6 @@ def solve_study(study: dict, mode: str = "principled") -> dict:
         mad = max(float(np.median(np.abs(res[obs]))) * 1.4826, 0.03)
         w_obs = _huber_weights(res, 1.345 * mad)
 
-    # Probe simplex candidates for mix initialization per epoch
-    candidates = [
-        np.array([0.25, 0.25, 0.25, 0.25]),
-        np.array([0.70, 0.10, 0.10, 0.10]),
-        np.array([0.10, 0.70, 0.10, 0.10]),
-        np.array([0.10, 0.10, 0.70, 0.10]),
-        np.array([0.10, 0.10, 0.10, 0.70]),
-    ]
-    pred_sd = log_rho[None, :, None] + np.log1p(np.exp(log_tau)[None, :, None] / width[:, None, :])
-    for e in range(E):
-        best_l = np.inf
-        best_m = mix[e].copy()
-        for cand in candidates:
-            pe = steering.drives(bank, offsets, cand[None, :], gain[e:e+1], pattern[e:e+1])[0]
-            re = log_y[e] + np.log(pe) - pred_sd[e]
-            se = np.nanmedian(np.where(obs[e], re, np.nan), axis=0)
-            se = np.nan_to_num(se, nan=0.0)
-            se -= se.mean()
-            diff = (re - se[None, :])[obs[e]]
-            loss = float(np.mean(np.minimum(np.abs(diff), 0.25)))
-            if loss < best_l:
-                best_l = loss
-                best_m = cand.copy()
-        mix[e] = best_m
-
     if mode == "decoupled_2stage":
         # Stage 1: fit mix/gain with fixed initial (rho, tau) using Huber
         for it in range(10):
@@ -376,8 +351,8 @@ def solve_study(study: dict, mode: str = "principled") -> dict:
             )
         return dict(mix=mix, gain=gain, rho=np.exp(log_rho), tau=np.exp(log_tau))
 
-    # Stage 1: Converge fully with Huber IRLS (10 iters) so mix/gain/rho/tau are in the exact global basin!
-    for it in range(10):
+    # Stage 1: Converge fully with Huber IRLS (12 iters) starting cleanly from uniform mix=[0.25]*4
+    for it in range(12):
         _, _, res, _ = _eval_full_res(bank, offsets, mix, gain, log_rho, log_tau, pattern, width, log_y, obs, w_obs)
         mad = max(float(np.median(np.abs(res[obs]))) * 1.4826, 0.015)
         if mode == "l1_joint":
@@ -386,8 +361,17 @@ def solve_study(study: dict, mode: str = "principled") -> dict:
             w_obs = _huber_weights(res, 1.345 * mad)
         mix, gain, log_rho, log_tau, _ = _joint_gn_step_fast(
             bank, offsets, mix, gain, log_rho, log_tau, pattern, width, log_y, obs, w_obs,
-            damping=1e-3 if it < 4 else 1e-5, update_field=True
+            damping=1e-2 if it < 4 else 1e-5, update_field=True
         )
+
+    # Safeguard: ensure every fiber's log_rho is centered on its inlier median before redescending stage
+    D_cur, se_cur, res_cur, _ = _eval_full_res(bank, offsets, mix, gain, log_rho, log_tau, pattern, width, log_y, obs, w_obs)
+    for f in range(F):
+        obs_f = obs[:, f, :]
+        if np.any(obs_f):
+            med_r = float(np.median(res_cur[:, f, :][obs_f]))
+            if abs(med_r) > 0.08:
+                log_rho[f] = np.clip(log_rho[f] + med_r, np.log(0.5), np.log(180.0))
 
     # Stage 2: Refinement (Huber/L1 stay on Huber/L1; principled switches to redescending Tukey biweight!)
     for it in range(8):
@@ -400,6 +384,13 @@ def solve_study(study: dict, mode: str = "principled") -> dict:
         else:
             c_val = 4.685 if it < 3 else 3.8
             w_obs = _tukey_weights(res, mad, c=c_val)
+            # Protect any fiber from locking onto outlier cluster
+            for f in range(F):
+                obs_f = obs[:, f, :]
+                if np.any(obs_f) and np.mean(w_obs[:, f, :][obs_f] > 0.05) < 0.45:
+                    med_r = float(np.median(res[:, f, :][obs_f]))
+                    log_rho[f] = np.clip(log_rho[f] + med_r, np.log(0.5), np.log(180.0))
+                    w_obs[:, f, :] = _huber_weights(res[:, f, :] - med_r, 1.345 * mad)
         mix, gain, log_rho, log_tau, _ = _joint_gn_step_fast(
             bank, offsets, mix, gain, log_rho, log_tau, pattern, width, log_y, obs, w_obs,
             damping=1e-5, update_field=True

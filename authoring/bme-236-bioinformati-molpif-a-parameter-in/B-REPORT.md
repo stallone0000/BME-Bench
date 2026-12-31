@@ -1,57 +1,80 @@
-# Role B Blind Independent Verification Report — `bme-236-bioinformati-molpif-a-parameter-in` (Round 1)
+# Role B Independent Blind Verification Report — `bme-236-bioinformati-molpif-a-parameter-in` (Round 2)
 
-## 1. Pre-Check & Authenticity Audit
-- **Strict Blind Independence**: Designed, implemented, calibrated, and froze the entire hidden verifier (`tests/exact_dp.cpp`, `tests/suite_gen.py`, `tests/worker.py`, `tests/grade.py`, `tests/test.sh`) strictly from `instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`, without ever inspecting `solution/`.
-- **Public SHA-256 & Day-1 Anonymity**: All 10 public files match `PUBLIC-HANDOFF.md` SHA-256 digests verbatim. Automated scan confirmed zero paper/author/venue/DOI/arXiv/GitHub/local-user/host/path/mirror leaks in `instruction.md`, `task.toml`, `environment/**`, and `tests/**`.
-- **Container & Base Image**: `environment/Dockerfile` builds from authorized `bmebench-base-compbio-gpu:arm64`, keeps default root user (Harbor Codex compatible), sets `OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`, and matches `task.toml` (`cpus=2`, `memory_mb=4096`, `gpus=0`, `verifier.timeout_sec=600.0`).
-- **Real-BME-Systems Authenticity**: Confirmed genuine integration with the upstream molecular parameter interpolation flow (`BFNBase`, `dirichlet_kl_batch`, `GaussianSmearing`, `MAP_ATOM_TYPE_AROMATIC_TO_INDEX`, `ScoreModel.reconstruct` dispatching through `GaussianSmearing` to `interdependency_modeling` and `sample`). Couples 4-epoch ligand torsional trajectories, `r^(-6)` time-averaged truncated-Gaussian distance restraints, competing-risks receptor first-contact hazards, Dirichlet atom-type flow, covalent graph preservation, and 8-particle ensemble compression.
-- **Contract Consistency**: Verified `CONTRACT.md` for mathematical well-posedness, tie-break neutrality, and zero hidden traps.
+## 1. Blind Pre-Check & Authenticity Audit
+Before inspecting `solution/` or any private authoring reports, we audited exclusively the public task surface (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`):
 
-## 2. Independent Hidden Verifier Design (`tasks/bme-236-bioinformati-molpif-a-parameter-in/tests/`)
-- **`tests/exact_dp.cpp`**: Self-contained C++17 exact forward-backward bitmask DP (`N <= 14`) with exact posterior Markov-chain backward propagation over a greedy vertex cover of the covalent graph to compute exact `mass[h, i, a]` and `bonds[i, j]` to `~1e-15` precision with zero overflow/underflow. Cross-checked against brute-force `N!` enumeration across `N=2..7, H=1..5` (`max abs diff < 1e-14`). Compiled fresh into a `mktemp -d` directory cleaned via `trap cleanup EXIT`.
-- **`tests/suite_gen.py`**: Deterministic (`PCG64`, fixed seed `2026123001`), offline molecular trajectory generator constructing realistic drug-like scaffolds (heteroaromatic 5/6-membered rings, branched polar pharmacophores, disconnected free-atom sites, coherent 1D endpoint torsional pathways with diverging early-epoch trajectories, and competing receptor pocket centers at `2.8–4.4 Å`):
-  - **20 Adversarial Boundary & Stability Cases (`F2`)**: covers minimum dims (`N=2, L=3, H=1, P=1`), maximum dims (`N=14, L=80, H=5, P=24`), `N=13`, zero free-free bonds disconnected sites, duplicate identical-coordinate trajectories with distinct priors, extreme small positive `simplex` fractions (`1e-220`), distant pocket (`lambda=0`), `t=0.04/scale=1.5`, `t=0.32/scale=4.0`, tight near-boundary restraint (`|z|=2.42`), negative-signed restraint, extreme dwell (`0.97` early/late), `~80 Å` frame offset, chiral enantiomer pair, skewed prior (`0.997`), and all 13 atom types.
-  - **Four Kinetic Timing Regimes (`4 x 768 = 3,072` cases, shuffled together across `F3`–`F6`)**:
-    - `F3_regime0_early_burst`: front-loaded dwell `Dir([20, 7, 3, 2])`
-    - `F4_regime1_balanced_drift`: balanced dwell `Dir([10, 10, 10, 10])`
-    - `F5_regime2_late_gated`: back-loaded dwell `Dir([2, 3, 7, 20])`
-    - `F6_regime3_bimodal_switching`: bimodal `0.5*Dir([16,2,2,16]) + 0.5*Dir([2,16,16,2])`
-- **`tests/worker.py`**: Runs candidate code inside a fresh isolated `python3 -I` process with `/workspace` at `sys.path[0]`, verifies subclass dispatch and `contacts` propagation (`< 1e-11`), measures exact `.npy` serialization size (`allow_pickle=False`, `<= 1 MiB`), wall time, and peak RSS.
-- **`tests/grade.py` & `tests/test.sh`**: Orchestrates **8 hidden families** (`59` graded assertions covering `3,092` unique cases + `24` reverse-order replay cases + `4` integrity/dispatch checks), catches candidate crashes/timeouts safely, and writes `/logs/verifier/results.json` and `/logs/verifier/reward.txt`.
+- **SHA-256 Integrity**: All 10 public files matched the digests published in `PUBLIC-HANDOFF.md` byte-for-byte.
+- **Day-1 Anonymity & Zero Provenance Leaks**: Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs found in `instruction.md`, `task.toml`, `environment/**`, or our newly authored `tests/**`.
+- **Base Image & Root Hygiene**: `environment/Dockerfile` uses authorized `bmebench-base-compbio-gpu:arm64`, keeps default root user, sets 2-thread BLAS/OMP/Torch caps (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`), and stays fully offline (`cpus=2`, `memory_mb=4096`, `gpus=0`).
+- **Real-BME-Systems Authenticity**: Grounded directly in the upstream molecular BFN / parameter-interpolation-flow codebase (`core.models.bridge.BFNBase`, `dirichlet_kl_batch`, `core.models.common.GaussianSmearing`, `core.models.typeset.MAP_ATOM_TYPE_AROMATIC_TO_INDEX`, `core.models.model.ScoreModel`), with no regression to a toy puzzle or generic `model.fit()`.
+- **Contract Clarity**: `CONTRACT.md` defines unambiguous observation laws (continuous/discrete BFN parameter interpolation with `v = 0.009^t`, `r^-6` dwell-weighted effective distance restraints on `[-2.5, 2.5]`, absorbing first-contact Markov kinetics with `0.70/0.30` readout mixture, piecewise-linear 16-channel instrument drift over 1–3 intervals of length `>= 3` with missingness and 12x entrywise/whole-standard contamination), exact conservation tolerances (`2e-6`), exact 25 quantitative ceilings, dispatch/replay/serialization contracts, and resource budgets.
 
-## 3. Discrimination Control Matrix (`authoring/.../b-controls/r1_controls/`)
-All 7 independent wrong controls (including upgraded Round-0 winning strategy without `F` and three distinct strong competent baselines) were executed end-to-end through `/tests/test.sh` inside Docker (`--cpus=2 --memory=4g`):
+---
 
-| Control | Description | Reward | Pass / Total | Failed Families | Pooled `X` (`<=0.01005`) | Pooled `Y` (`<=0.05380`) | Pooled `B` (`<=0.03435`) | Pooled `R` (`<=0.01432`) | Pooled `F` (`<=0.01940`) |
-|---|---|---:|---:|---|---:|---:|---:|---:|---:|
-| `ctrl1_nop` | Untouched starter workspace (`NotImplementedError`) | `0.0` | `4 / 11` | 7 (`F2`–`F8`) | — | — | — | — | — |
-| `ctrl2_standalone_bypass` | Overrides `reconstruct` skipping `GaussianSmearing` / dispatch | `0.0` | `8 / 59` | 7 (`F1`–`F7`) | `inf` | `inf` | `inf` | `inf` | `inf` |
-| `ctrl3_decoupled_naive` | Unary-only Sinkhorn ignoring `restraint` & `readout` | `0.0` | `10 / 59` | 6 (`F2`–`F7`) | `inf` | `inf` | `inf` | `inf` | `inf` |
-| `ctrl4_round0_winner_no_F` | Upgraded Round-0 strategy: exact Round-1 C++ DP + 1-opt/2-opt on `(X,Y,B,R)` ignoring `F` | `0.0` | `54 / 59` | 5 (`F3`–`F7`) | `0.00669` | `0.02675` | `0.01216` | `0.00793` | **`0.13124`** (`-576%`) |
-| `ctrl5_strong_prob_round` | Bug-free exact Round-1 C++ DP + top-K posterior probability rounding | `0.0` | `34 / 59` | 5 (`F3`–`F7`, all 25 SLAs) | **`0.03881`** | **`0.07211`** | **`0.03993`** | **`0.03760`** | **`0.03174`** |
-| `ctrl6_strong_greedy_herding` | Bug-free exact Round-1 C++ DP + 1-pass unweighted greedy herding over all 5 metrics | `0.0` | `53 / 59` | 5 (`F3`–`F7`) | **`0.01188`** | `0.02491` | `0.01195` | **`0.01434`** | `0.01801` |
-| `ctrl7_strong_no_B_l2Y` | Bug-free exact Round-1 C++ DP + 1-opt on `(X,R,F)` + L2 on `Y`, ignoring `B` & Dir-KL | `0.0` | `54 / 59` | 5 (`F3`–`F7`) | `0.00888` | `0.02874` | `0.02290` | `0.01200` | **`0.02078`** |
+## 2. Independent Hidden Verifier Architecture (`tasks/bme-236-bioinformati-molpif-a-parameter-in/tests/`)
 
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
-- **`harbor run ... -a oracle`**: `reward = 1.0`, `59 / 59` pass, `0` exceptions.
-  - Verifier total wall time: **`31.74 s`** (`verifier.timeout_sec = 600.0 s` = **`18.9x`** oracle verify time, well above `>= 4x`).
-  - Main worker: **`19.17 s`** (`<= 500 s`), peak RSS **`1149.6 MiB`** (`<= 3072 MiB`), max `.npy` bytes **`10,400`** (`<= 1,048,576`).
-  - Replay worker (24 reverse-order cases): **`0.88 s`** (`<= 60 s`), peak RSS **`530.0 MiB`**, max `mass` / `bonds` diff **`0.00e+00`** (`<= 1e-12`), 24/24 particle multisets identical.
-  - Exact posterior precision: `boundary_max_mass_err = 1.67e-14`, `boundary_max_bond_err = 1.68e-14`, `main_max_mass_err = 2.13e-14`, `main_max_bond_err = 2.13e-14` (`<= 2e-6`).
-- **`harbor run ... -a nop`**: `reward = 0.0`, `4 / 11` pass (`7` failed), `0` exceptions.
+The verifier runs natively inside Harbor 0.28.0's `main` container (no `tests/Dockerfile`), compiles its exact potential-shifted Held-Karp DP engine (`dp_exact.c`) into a temporary directory cleaned via `trap cleanup EXIT`, and executes candidate code in fresh isolated `python3 -I` subprocesses communicating over a `socket.socketpair()` (one case in flight at a time to enforce zero cross-case leakage and low memory overhead):
 
-### Oracle Continuous SLA & Headroom Table (All 25 Ceilings)
+| File | Role |
+|---|---|
+| `tests/test.sh` | Entrypoint (`chmod +x`), temp-dir setup & `trap cleanup EXIT`, `-O3 -Wall -Wextra` compile of `dp_exact.c`, crash-safe fallback writing `/logs/verifier/results.json` and `/logs/verifier/reward.txt`. |
+| `tests/dp_exact.c` | Warning-free C exact potential-shifted Held-Karp DP computing exact `logZ`, unary marginals `M[h,i,a]`, and exact pairwise bond marginals `muB[i,j]` for `2 <= N <= 14` with zero overflow/false underflow (verified against brute-force `H * N!` enumeration to `5.6e-16` and against Role A's exact DP to `2.55e-15`). |
+| `tests/workloads.py` | Independent deterministic generator for 20 adversarial calibrated checks (6 physical/mathematical sub-regimes) and 4 unlabelled drifted acquisition populations (`Early`, `Balanced`, `Late`, `Split`, `1,280` scans each = `5,120` shuffled drifted scans across `7 <= N <= 14`, `1 <= H <= 5`, `1–3` drift segments). |
+| `tests/worker.py` | Isolated `python3 -I` worker with `/workspace` first on `sys.path`; supports `--mode dispatch` (subclass dispatch & `GaussianSmearing` contact propagation probe) and `--mode stream` (case-by-case `ScoreModel().reconstruct(case)` + `.npy` `allow_pickle=False` serialization size & peak RSS tracking). |
+| `tests/verify_main.py` | Orchestrates all 7 hidden families (57 top-level graded checks covering 5,140 main cases + 24 reverse-replay cases + 3 dispatch probes), computes exact posterior targets `M`, `muB`, `muX..F`, `VX..F`, `W`, and writes `/logs/verifier/results.json` and `/logs/verifier/reward.txt`. |
 
-| Scope | `X` (Ceiling / Headroom) | `Y` (Ceiling / Headroom) | `B` (Ceiling / Headroom) | `R` (Ceiling / Headroom) | `F` (Ceiling / Headroom) |
-|---|---|---|---|---|---|
-| **Pooled (`F7`)** | `0.008175` (`0.01005` / **`+18.66%`**) | `0.024920` (`0.05380` / `+53.68%`) | `0.011282` (`0.03435` / `+67.16%`) | `0.009344` (`0.01432` / `+34.75%`) | `0.014834` (`0.01940` / **`+23.53%`**) |
-| Regime 0 (`F3`) | `0.007999` (`0.01024` / `+21.89%`) | `0.024927` (`0.05550` / `+55.09%`) | `0.011463` (`0.03495` / `+67.20%`) | `0.009369` (`0.01458` / `+35.74%`) | `0.015022` (`0.01977` / `+24.02%`) |
-| Regime 1 (`F4`) | `0.008141` (`0.01024` / `+20.50%`) | `0.023835` (`0.05550` / `+57.05%`) | `0.010850` (`0.03495` / `+68.96%`) | `0.009236` (`0.01458` / `+36.65%`) | `0.014026` (`0.01977` / `+29.05%`) |
-| Regime 2 (`F5`) | `0.008315` (`0.01024` / `+18.79%`) | `0.024183` (`0.05550` / `+56.43%`) | `0.011452` (`0.03495` / `+67.23%`) | `0.009355` (`0.01458` / `+35.84%`) | `0.015243` (`0.01977` / `+22.90%`) |
-| Regime 3 (`F6`) | `0.008243` (`0.01024` / `+19.50%`) | `0.026736` (`0.05550` / `+51.83%`) | `0.011362` (`0.03495` / `+67.49%`) | `0.009416` (`0.01458` / `+35.42%`) | `0.015047` (`0.01977` / `+23.89%`) |
+### Hidden Verification Families (7 Families, 57 Graded Checks)
+1. **`integrity_and_contract` (3 checks)**: Exact SHA-256 digests of `bridge.py`, `common.py`, and the 1,548-byte prefix of `model.py` through `    def interdependency_modeling(`.
+2. **`dispatch_and_upstream_probe` (1 check, 3 multi-scale probes)**: Fresh `python3 -I` process (`<= 45s`, `<= 3072 MiB`), `issubclass(ScoreModel, BFNBase)`, exact method signatures, subclass overriding `interdependency_modeling` and `sample` verifying call order, `GaussianSmearing` contact agreement `< 1e-11`, and unchanged passthrough of `mass`, `bonds`, and returned arrays.
+3. **`calibrated_exact_posterior` (20 checks across 6 adversarial sub-families)**:
+   - `ref_dim_bounds` (3): minimal `N=2, L=3, H=1, P=1`; maximal `N=14, L=80, H=5, P=24`; large high-entropy `N=12, L=64, H=4, P=18`.
+   - `ref_graph_topology` (3): zero free-free bonds (`G[:N,:N] == 0`); 3 disconnected free sites; dense bicyclic free fragment.
+   - `ref_restraint_support` (3): knife-edge `|r| = 2.495` (valid) vs `2.510` (forbidden decoy); infeasible trajectory pruning despite high prior (`H=4`, 2 pruned); identical epoch-3 `xyz` separated purely by epoch 0–2 `r^-6` effective distance `d_eff`.
+   - `ref_traj_multiplicity` (2): duplicate identical-coordinate trajectories with unequal priors (`0.2/0.8`); `H=5` duplicate + skewed prior.
+   - `ref_contact_kinetics` (3): distant pocket (`~55 Å`, `lambda == 0` guard against `0/0 = NaN`); identical `xyz` and `d_eff` separated solely by multi-epoch pocket-contact `readout`; competing pocket centers with extreme skewed dwell.
+   - `ref_bfn_extremes` (6): `t=0.04` & `t=0.32` (tiny positive `Q`); extreme origin offset near `(+82, -84, +86) Å` at `scale=4.0`; all 13 `typeset.py` classes (`N=13`); symmetric repeated-type high-ambiguity ligand; `scale=1.5` minimal scale.
+4. **`drifted_conservation_and_support` (4 population aggregates over 5,120 scans)**: Finite `float64` in `[-1e-9, 1+1e-9]`, all 6 mass/bond conservation invariants `<= 2e-6`, integer particle permutations, strict `|r| <= 2.5` restraint support on all `40,960` returned trajectories, and `.npy` (`allow_pickle=False`) serialization `<= 1,048,576` bytes.
+5. **`quantitative_slas_25_limits` (25 checks)**: Exact evaluation of `X`, `Y` (unrenormalized Dirichlet KL), `B`, `R`, and `F` (with identity terms `U = 0.15 ||mass - M||^2`, `W = 0.05 sum M(1-M)`) across `Pooled`, `Early`, `Balanced`, `Late`, and `Split` against the 25 inclusive ceilings in `CONTRACT.md`.
+6. **`reverse_replay_determinism` (1 check over 24 scored cases)**: Second fresh `python3 -I` worker (`<= 60s`, `<= 3072 MiB`) replaying 24 drifted cases (6 per population) in reverse relative order; enforces identical integer particle multiset and `max_abs_diff <= 1e-12` on `mass` and `bonds`.
+7. **`resource_and_runtime_budgets` (3 checks)**: Wall-clock and peak RSS (`VmHWM`/`ru_maxrss <= 3072 MiB`) limits on dispatch (`<= 45s`), main (`<= 500s`), and replay (`<= 60s`) workers.
 
-- **Minimum headroom across all 25 continuous SLAs**: **`+18.66%`** (`>= 15%` everywhere; binding `X` and `F` axes sit squarely in the `18%–24%` sweet spot).
-- **Docker Cleanup**: Removed `bmebench-b-bme-236-bioinformati-molpif-a-parameter-in:verify` and confirmed zero lingering containers.
+---
 
-## 5. Verdict
-`ready_for_c`.
+## 3. Discrimination Controls & Native Harbor 0.28.0 Double Baseline
+
+All private controls live under `authoring/bme-236-bioinformati-molpif-a-parameter-in/b-controls/r2_blind/` (never inside `tasks/`). Every wrong control — including three independent strong-competent baselines and the archived Round 1 winning agent (`r1_winner`) — scored **`0.0`**:
+
+| Submission / Control | Reward | Pass/Total | Calibrated (20) | SLAs (25) | `X_pool` (<=0.1415) | `Y_pool` (<=0.1630) | `B_pool` (<=0.1710) | `R_pool` (<=0.1545) | `F_pool` (<=0.0845) | Verify Sec |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`harbor_oracle` (native Harbor)** | **`1.0`** | **`57/57`** | `20/20` | **`25/25`** | **`0.1059`** | **`0.1050`** | **`0.0903`** | **`0.0673`** | **`0.0643`** | `93.4s` |
+| `harbor_nop` (native Harbor) | `0.0` | `5/35` | `0/1` | `0/25` | N/A | N/A | N/A | N/A | N/A | `1.1s` |
+| `standalone_bypass` (Control 2) | `0.0` | `4/57` | `0/20` | `0/25` | N/A | N/A | N/A | N/A | N/A | `34.9s` |
+| `decoupled_static_drift` (Control 3: exact DP + 1-seg robust EM + herding) | `0.0` | `38/57` | `20/20` | `6/25` | `0.2897` | `0.1702` | `0.1874` | `0.1875` | `0.2159` | `72.6s` |
+| `strong_rowwise_robust` (Control 4a: exact DP + per-row robust reg + herding) | `0.0` | `42/57` | `20/20` | `10/25` | `0.1760` | `0.1720` | `0.1586` | `0.1099` | `0.1298` | `86.5s` |
+| `strong_segmented_wls` (Control 4b: exact DP + 1..3-seg WLS + herding) | `0.0` | `34/57` | `20/20` | `2/25` | `0.2470` | `0.2724` | `0.2582` | `0.1551` | `0.1985` | `97.2s` |
+| `strong_em_iid_sample` (Control 4c: exact DP + 1..3-seg EM + i.i.d. sample) | `0.0` | `42/57` | `20/20` | `10/25` | `0.2128` | `0.1469` | `0.1847` | `0.1368` | `0.1094` | `284.4s` |
+| `r1_winner` (Archived Round 1 Harbor winner) | `0.0` | `32/57` | `20/20` | `0/25` | `1.5670` | `0.3008` | `0.3694` | `0.8718` | `1.0391` | `155.7s` |
+
+### Native Harbor `oracle` Full 25-Limit Headroom & Resource Table
+
+- **Harbor `oracle` job**: `0` exceptions, `reward = 1.0`, total Harbor job time `1m 54s`, verifier wall time **`93.38s`** (`600.0 / 93.38 = 6.43x >= 4x` safety margin!).
+- **Harbor `nop` job**: `0` exceptions, `reward = 0.0`, total Harbor job time `16s`.
+- **Worker budgets (`oracle`)**:
+  - Dispatch probe: `1.60s` (`<= 45s`), peak RSS `496.3 MiB` (`<= 3072 MiB`).
+  - Main worker (5,140 cases): `92.12s` (`<= 500s`), peak RSS `1037.9 MiB` (`<= 3072 MiB`).
+  - Reverse replay (24 cases): `1.22s` (`<= 60s`), peak RSS `596.3 MiB` (`<= 3072 MiB`), `24/24` exact particle multiset match, `max_mass_diff = 0.000e+00`, `max_bonds_diff = 0.000e+00`.
+  - Calibrated exact posterior (20/20): `max_mass_err = 2.55e-15`, `max_bonds_err = 2.28e-15` (`<= 2e-6`).
+
+| Axis | Pooled (Ceil) | Early (Ceil) | Balanced (Ceil) | Late (Ceil) | Split (Ceil) |
+|---|---:|---:|---:|---:|---:|
+| **Coordinate X** | `0.1059` (`+25.2%` vs `0.1415`) | `0.0993` (`+22.7%` vs `0.1285`) | `0.1148` (`+20.9%` vs `0.1450`) | `0.0903` (`+37.9%` vs `0.1455`) | `0.1191` (`+22.1%` vs `0.1530`) |
+| **Type Y** | `0.1050` (`+35.6%` vs `0.1630`) | `0.0896` (`+42.6%` vs `0.1560`) | `0.1174` (`+29.3%` vs `0.1660`) | `0.0827` (`+50.2%` vs `0.1660`) | `0.1301` (`+23.9%` vs `0.1710`) |
+| **Bond B** | `0.0903` (`+47.2%` vs `0.1710`) | `0.0793` (`+52.2%` vs `0.1660`) | `0.0999` (`+42.3%` vs `0.1730`) | `0.0730` (`+57.8%` vs `0.1730`) | `0.1093` (`+39.0%` vs `0.1790`) |
+| **Contact R** | `0.0673` (`+56.4%` vs `0.1545`) | `0.0633` (`+56.4%` vs `0.1450`) | `0.0744` (`+52.9%` vs `0.1580`) | `0.0560` (`+64.3%` vs `0.1570`) | `0.0756` (`+54.2%` vs `0.1650`) |
+| **First contact F** | `0.0643` (`+23.9%` vs `0.0845`) | `0.0583` (`+31.8%` vs `0.0855`) | `0.0649` (`+23.6%` vs `0.0850`) | `0.0542` (`+25.3%` vs `0.0725`) | `0.0799` (`+18.0%` vs `0.0975`) |
+
+- **Minimum oracle headroom across all 25 limits**: **`+18.01%`** (`>= 15%`), with binding axes sitting squarely in the `18%–25%` fair headroom band.
+- **Docker hygiene**: Temporary verification image `bmebench-b-bme-236-bioinformati-molpif-a-parameter-in:verify` removed; zero orphaned containers remain.
+
+## 4. Verdict
+**`ready_for_c`** — All Role B independent blind verification, anti-bypass, discrimination control (7/7 wrong controls failed, including 3 strong baselines and archived `r1_winner`), and native Harbor 0.28.0 double-baseline (`oracle = 1.0`, `nop = 0.0`, `0` exceptions) requirements passed cleanly.

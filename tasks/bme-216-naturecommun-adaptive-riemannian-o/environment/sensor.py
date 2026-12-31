@@ -54,3 +54,14 @@ def pyramid(pair, scale):
         pad[4-2*i:6-2*i] = [r, r]
         x = F.conv3d(F.pad(x, pad, mode='replicate'), k.view(shape))
     return x[:, 0, ::scale, ::scale, ::scale].unflatten(0, pair.shape[:2])
+
+
+def rectify_scan(pair, offsets):
+    """Read out the moving stack at estimated detector coordinates."""
+    _, _, d, h, w = pair.shape
+    base = lattice(pair.new_empty(d, h, w, 3))
+    shift = F.pad(offsets * offsets.new_tensor([2/(w-1), 2/(h-1)]), (0, 1))
+    grid = base[None] + shift[:, :, None, None]
+    aligned = F.grid_sample(pair[1, :, None], grid, padding_mode='border',
+                            align_corners=True)[:, 0]
+    return torch.stack((pair[0], aligned))

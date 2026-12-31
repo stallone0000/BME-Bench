@@ -289,10 +289,8 @@ def generate_plate(seed, regime, GeometryClass, n_epochs=N_EPOCHS):
         D_seq[t] = D_prev
 
     # 3. Sample smooth kinetic profiles over rank with exact order preservation across all 5 epochs
-    pkt_rank = dict(layers)
-    pkt_rank["x"] = x_rank
-    geom_rank = GeometryClass(pkt_rank)
-    q_rank = geom_rank.score
+    with torch.no_grad():
+        q_rank = (-geom0.phi(torch.from_numpy(np.ascontiguousarray(x_rank.reshape(-1, D_DIM))))).numpy().reshape((G, N))
     if np.min(np.diff(q_rank, axis=1)) <= 0.01:
         raise RuntimeError("Unexpected untreated score tie or ordering failure")
 
@@ -359,8 +357,9 @@ def generate_plate(seed, regime, GeometryClass, n_epochs=N_EPOCHS):
     q = geom.score
     v = geom.direction
 
-    # Verify exact LBNN linearity on [0, 3] and marker nonnegativity
-    q_end3, _ = geom.field(x + 3.0 * v)
+    # Verify exact LBNN linearity on [0, 3] and marker nonnegativity (no autograd needed)
+    with torch.no_grad():
+        q_end3 = (-geom.phi(torch.from_numpy(np.ascontiguousarray((x + 3.0 * v).reshape(-1, D_DIM))))).numpy().reshape((G, N))
     if np.max(np.abs(q_end3 - (q + 3.0))) > 1e-11:
         raise RuntimeError("LBNN linearity check failed on generated plate")
     if x.min() < 0.0 or (x + 3.0 * v).min() < 0.0:

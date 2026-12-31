@@ -1,0 +1,36 @@
+python3 - <<'PY'
+p='scene/bolus.py'
+s=open(p).read().replace('import numpy as np','import numpy as np\nfrom numba import njit')
+point=s.index('def passage_prior(')
+s=s[:point]+'''@njit
+def project_hessian(hessian, jacobian, branch, branch_count):
+    """Apply the opacity normal matrix to the branch-local pulse derivatives."""
+    n = len(branch)
+    rows, width = jacobian.shape
+    intermediate = np.zeros((rows, branch_count*width))
+    for i in range(rows):
+        knot = i//n
+        for j in range(max(0, (knot-1)*n), min(rows, (knot+2)*n)):
+            value = hessian[i, j]
+            if value != 0.0:
+                start = branch[j % n]*width
+                for w in range(width):
+                    intermediate[i, start+w] += value*jacobian[j, w]
+    projected = np.zeros((branch_count*width, branch_count*width))
+    for i in range(rows):
+        start = branch[i % n]*width
+        for w in range(width):
+            for j in range(branch_count*width):
+                projected[start+w, j] += jacobian[i, w]*intermediate[i, j]
+    return projected
+
+
+'''+s[point:]
+s=s.replace('jacobian = np.zeros((len(p), len(params))) if derivative else None','jacobian = np.empty((len(p), width)) if derivative else None').replace('jacobian[indices, cols] = local','jacobian[indices] = local')
+s=s.replace('        score = jacobian.T@local_gradient - regularization*(parameters-typical)','''        score = -regularization*(parameters-typical)
+        for b, (indices, _) in enumerate(coordinates):
+            score[b*width:(b+1)*width] += jacobian[indices].T@local_gradient[indices]''')
+s=s.replace('        j = jacobian[:, free]\n        projected = j.T@(hessian@j)','        projected = project_hessian(hessian, jacobian, branch, count)[np.ix_(free, free)]')
+open(p,'w').write(s)
+PY
+rg --files || find . -type f | sort

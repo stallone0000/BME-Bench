@@ -1,0 +1,100 @@
+"""Paired vector ECG and short-axis polar endocardial contours."""
+import numpy as np
+from gating import BeatWindows
+import torch
+
+# RR, variability, wander, muscle, gain, bad contact, aberrancy, axis, morphology
+SITES = [
+ (.85,.055,.17,.034,.14,.24,.14,.18,[0]*5),
+ (.69,.045,.11,.032,.18,.21,.12,.14,[0,.45,0,0,0]),
+ (1.03,.055,.21,.031,.16,.16,.18,.22,[.35,0,-.4,0,0]),
+ (.84,.11,.13,.032,.17,.19,.25,.16,[0,0,.25,0,0]),
+ (.86,.06,.39,.03,.13,.21,.16,.18,[0]*5),
+ (.81,.05,.16,.061,.14,.17,.11,.18,[0]*5),
+ (.87,.05,.15,.028,.32,.22,.15,.28,[0]*5),
+ (.85,.055,.18,.031,.13,.59,.17,.17,[0]*5),
+ (.9,.07,.14,.034,.15,.28,.36,.15,[.35,-.45,0,0,0]),
+ (.86,.05,.14,.034,.15,.23,.15,.18,[.98,-.85,.35,0,0]),
+ (.78,.05,.18,.03,.14,.24,.15,.2,[.15,-.32,.8,.95,0]),
+ (.93,.06,.19,.037,.19,.3,.19,.2,[.2,-.35,-.2,0,-1.1]),
+]
+N = 512
+Q = 512
+
+
+def contours(z, period, rng):
+    # Regional radial shortening with independent mechanical scatter.
+    a,b,c,d,e = (z + rng.normal(size=z.shape)*[.16,.19,.13,.18,.18]).T[:,:,None,None]
+    t = np.arange(13)[None,:,None]/13
+    phi = np.arange(8)*np.pi/4
+    asym = d*np.cos(phi) + e*np.sin(phi)
+    ed = 24 + 2.9*a + 1.0*np.cos(2*phi+.32*d) + .32*asym
+    depth = (.31 + .055*b - .018*a + .041*asym).clip(.085,.58)
+    peak = (.385 + .041*c - .16*(period[:,None,None]-.85)
+            + .021*(d*np.sin(phi)-e*np.cos(phi))).clip(.25,.57)
+    # Initial isovolumetric interval, ejection and early/late filling
+    up = ((t-.04)/(peak-.04)).clip(0,1)
+    down = ((t-peak)/(.94-peak)).clip(0,1)
+    envelope = np.sin(np.pi*.5*up)**2 * (.5+.5*np.cos(np.pi*down**0.73))
+    return (ed*(1-depth*envelope)).astype('f')
+
+
+def make(site, seed):
+    rng = np.random.default_rng(seed)
+    base, var, wander, noise, gain, contact, aberr, axis, shift = SITES[site]
+    n = N+Q
+    def normal(*dims):
+        return rng.standard_normal((n,*dims), dtype=np.float32)
+    z = normal(5)
+    z[N:] += shift
+    z = z.clip(-2.4,2.4)
+    period = (base + .063*normal(1)[:,0]).clip(.65,1.12)
+    rr = np.rint((period[:,None]+var*normal(5)).clip(.58,1.2)*250).astype(np.int64)
+    y = contours(z,period,rng)
+    a,b,c,d,e = z.T[:,:,None]
+    # Unit projections for two independent limb and six chest leads.
+    r = np.array([.78,1.08,.35,.57,.94,1.39,1.31,1.04], 'f')
+    s = np.array([-.17,-.25,-1.05,-1.22,-.88,-.41,-.2,-.12], 'f')
+    angle = np.array([.3,1.55,2.95,2.52,1.95,1.25,.58,-.12],'f')
+    load = np.exp(axis*normal(1)*np.cos(angle)+gain*normal(1)+.05*normal(8))
+    chest = np.array([1,1,-.18,.34,.89,1.14,1.1,1],'f')
+    tw = (.31+.065*b)*chest + .064*(np.cos(angle)*d+np.sin(angle)*e)
+    # Patient-specific QRS scale, QT adaptation and ventricular recovery
+    width = (.012+.00195*a+.00038*c).clip(.007,.018)
+    peaks = np.column_stack((np.ones(n,dtype=int),1+rr.cumsum(1)))
+    raw = np.zeros((n,1502,12),'f')
+    idx = np.arange(301)
+    phase = rng.uniform(0,2*np.pi,(n,1,8)).astype('f')
+    freq = rng.uniform(.15,.49,(n,1,1)).astype('f')
+    drift = wander*normal(1,8)
+    bad = rng.random((n,5)) < aberr
+    bad[bad.sum(1)>2,2:] = False
+    leads = rng.integers(0,8,n)
+    fault = rng.random(n)<contact
+    for k in range(5):
+        u = (idx[None,:]/250).astype('f')
+        v = u-rr[:,k,None].astype('f')/250
+        w = width*(1+.029*normal(1)+.6*bad[:,k,None])
+        def gauss(time,mu,sigma):
+            return np.exp(-.5*((time-mu)/sigma)**2)[:,:,None]
+        def qrs(x):
+            return (gauss(x,0,w)*r + gauss(x,2.65*w,1.1*w)*s
+                    - gauss(x,-2.05*w,.79*w)*.19*r)
+        qt = .300 + .034*c + .15*(rr[:,k,None]/250-.85)+.006*normal(1)
+        qt = np.minimum(qt,.65*rr[:,k,None]/250).astype('f')
+        signal = qrs(u)+qrs(v)+gauss(v,-.154,.028)*.119*r
+        signal += gauss(u,qt,.052+.003*normal(1))*tw[:,None,:]*(1-2*bad[:,k,None,None].astype('f'))
+        signal *= (load*(1+.05*normal(1)))[:,None,:]
+        clock = (peaks[:,k,None]+idx).astype('f')[:,:,None]/250
+        signal += drift*np.sin(2*np.pi*freq*clock+phase)
+        signal += noise*normal(301,8)
+        signal += .022*np.sin(2*np.pi*50*clock+phase)
+        affected = np.where(fault & (rng.random(n)<.74))[0]
+        signal[affected,:,leads[affected]] = .25*normal(301)[affected]
+        i, j = np.where(idx<=rr[:,k,None])
+        vals = signal[i,j]
+        l1,l2 = vals[:,0],vals[:,1]
+        raw[i,peaks[i,k]+j] = np.column_stack((l1,l2,l2-l1,-.5*(l1+l2),
+                                               l1-.5*l2,l2-.5*l1,vals[:,2:]))
+    beats = BeatWindows()(torch.from_numpy(raw),torch.from_numpy(peaks)).numpy()
+    return beats, rr, y

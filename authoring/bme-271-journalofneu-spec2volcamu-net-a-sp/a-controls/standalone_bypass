@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cat > /workspace/predict.py <<'PY'
+import numpy as np
+
+def predict(power, paired, **kwargs):
+    # Direct dual ridge from sensor-space spectra to full volumes.
+    X = np.nan_to_num(power).reshape(len(power),-1)
+    X -= X.mean(0)
+    K = X@X.T
+    m = len(paired)
+    alpha = np.linalg.solve(K[:m,:m]+np.eye(m)*np.trace(K[:m,:m])*.1/m,paired.reshape(m,-1))
+    return (K[m:,:m]@alpha).reshape(-1,*paired.shape[1:])
+PY
+python3 -c 'from predict import predict'

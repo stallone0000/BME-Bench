@@ -5,7 +5,7 @@ Implement GPU reconstruction in `/workspace/cbct4d/`. Estimate both of the follo
 1. A canonical reference 3D Gaussian attenuation representation $\{\rho_n, \boldsymbol{\mu}_{n,0}, \mathbf{S}_n, \mathbf{R}_n\}_{n=1}^{N_g}$, and
 2. A continuous, differentiable, diffeomorphic 3D+t Free-Form Deformation (FFD) vector field $\mathbf{D}(\mathbf{x}_0, t) = \mathbf{x}_0 + \mathbf{u}(\mathbf{x}_0, t)$ with exact analytical spatial Jacobian $\mathbf{K}(\mathbf{x}_0, t) = \mathbf{I} + \nabla_{\mathbf{x}_0}\mathbf{u}(\mathbf{x}_0, t)$.
 
-Use only chronological, phase-unbinned 2D cone-beam detector measurements and instrument telemetry $\{P_k\}_{k=0}^{N_t - 1}$ acquired at known gantry angles $\{\theta_k\}$ and physical timestamps $\{t_k\} \subset [0, 1]$, with no phase sorting, no external respiratory surrogate, and no ground-truth initialization point cloud.
+Use only chronological, phase-unbinned 2D cone-beam detector measurements and instrument telemetry $\{P_k\}_{k=0}^{N_t - 1}$ acquired at known gantry angles $\{\theta_k\}$ and physical timestamps $\{t_k\} \subset [0, 1]$, with no phase sorting, no external respiratory surrogate, and no ground-truth initialization point cloud. The instrumented test phantom also provides noisy single-view feature localizations on the same detector. They are available to the offline fit only.
 
 ---
 
@@ -133,6 +133,17 @@ Additional telemetry uses float32 except for the mask. All arrays are ordered by
 | `retain` | [N_t,2] | Inter-exposure retention $r_{kj}\in[0,1]$, including resets |
 
 View index $k$ refers to all input arrays at the same exposure, including column $k$ of `offDetector`. The physical clock has endpoints 0 and 1 at the first and last exposures. No interpolation by frame index or cyclic time wrapping applies to evaluation. Angles increase without wrapping. Training and evaluation use the same normalized time axis. In the supplied model a floating timestamp is physical time and an integer index selects a training timestamp.
+
+### 4.0 Single-view tracking telemetry
+
+Scored scans include an auxiliary feature localizer for a tagged motion phantom. The localizer models a separate feature readout registered to the same source, panel and exposure clock. These virtual tags do not change the attenuation map. The instrument reports neither 3D coordinates nor a breathing signal. The tags and clinical evaluation landmarks are distinct. The public smoke scan has no tags.
+
+- `tag_uv` is float32 $[N_t,M,2]$, in **mm** on the actual displaced detector. The final axis is ordered horizontal, vertical, positive in the directions of increasing column and row respectively. The origin is the geometric center of that panel. The same column index $m$ identifies the same material point throughout one scan. The number of features $M$ is at most 256. No cross-scan correspondence is defined.
+- `tag_valid` is bool $[N_t,M]$. A false entry means no measurement and both stored coordinates are zero. A true entry can be an outlier. No values are imputed by the instrument. Do not assume that a feature is visible at either endpoint.
+- Let $p_m$ be an unknown canonical world point. At exposure $k$, transform $D(p_m,t_k)$ to camera coordinates $(X,Y,Z)$ using the inverse pose in §2.1 with world lengths throughout. The ideal reading in mm is
+  $$q_{km}=\mathrm{DSD}_{\rm mm}(X/Z,Y/Z)+(-o_u,+o_v),$$
+  with **actual** offsets in mm as defined in §2.1. Its continuous pixel indices are $(q_u/du+W/2-1/2,q_v/dv+H/2-1/2)$. Visibility requires $|q_u|<Wdu/2$ and $|q_v|<Hdv/2$ before noise. Visible features independently drop out with probability 0.12. Each recorded coordinate has independent zero-mean Gaussian error of standard deviation 0.48 mm. With probability 0.025 per recorded pair, both coordinates also receive independent Gaussian errors of standard deviation 8 mm. Readings are never rounded to pixels or clipped at the edge.
+- Feature coordinates belong to the same moving material and zero-mean gauge as the volume. There is no required tag output. Hidden reference images, motion errors and safety checks use the same definitions whether or not the implementation uses these observations. Only the §3.0 arguments are available during the live replay.
 
 ### 4.1 Acquisition law
 

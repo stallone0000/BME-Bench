@@ -1,20 +1,21 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 a=$(cd "$(dirname "$0")" && pwd)
 id=$(basename "$a")
 t=$(dirname "$(dirname "$a")")/tasks/$id
-img=bmebench-a-$id:dev
-whichrun=$1
+img=bmebench-a-$id:r1
+run=$1
 suite=$2
-code=$a/a-controls/$whichrun/run.sh
-if [[ $whichrun = oracle ]]; then code=$t/solution/solve.sh; fi
-docker run --name "sql-254-${whichrun}-${suite}-$$" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --memory-swap=3g -v "$code:/script:ro" -v "$t/tests:/original:ro" -e SUITE="$suite" "$img" bash -ec '
+where=$a/a-controls/$run
+if [[ $run = oracle ]]; then where=$t/solution; fi
+name="sql-254-r1-$run-$suite-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=3g --memory-swap=3g -v "$where:/control:ro" -v "$t/tests:/original:ro" -e SUITE="$suite" "$img" bash -ec '
 cp -r /original /tests
-if [[ $SUITE = fresh ]]; then sed -i "s/^SEED = .*/SEED = 603701882/" /tests/verify.py; fi
-if [[ $SUITE = blind ]]; then sed -i "s/^SEED = .*/SEED = 230117041/" /tests/verify.py; fi
-if [[ $SUITE = holdout ]]; then sed -i "s/^SEED = .*/SEED = 946512003/" /tests/verify.py; fi
-bash /script
-bash /tests/test.sh
-echo reward $(cat /logs/verifier/reward.txt)
-echo peak $(cat /sys/fs/cgroup/memory.peak)
+if [[ "$SUITE" != dev ]]; then sed -i "s/^SEED = .*/SEED = $SUITE/" /tests/phantom_gen.py; fi
+if test -e /control/solve.sh; then bash /control/solve.sh; python3 smoke.py >&2; else bash /control/run.sh; fi
+time bash /tests/test.sh >&2
+echo reward $(cat /logs/verifier/reward.txt) peak $(cat /sys/fs/cgroup/memory.peak) >&2
+cat /logs/verifier/results.json
 '

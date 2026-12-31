@@ -1,73 +1,89 @@
-# Role A validation
+# Role A verification, round 1
 
-## Scope and critical path
+The recovered winning module passed 83/83 checks on the archived tests and reproduced the full original metrics dictionary exactly. On the frozen round-one suite the same file returned valid poses throughout, passed all six integrity checks and earned **0.0**. The oracle earned **1.0** in four Docker runs. All ten binding margins per seed were 16.18% to 22.80%.
 
-The task reconstructs a 30 Hz nine-coordinate needle-driver trajectory for control-field replay. The source mapping, commit and paper are in PROVENANCE.md. The fit gate passes for the independently executable action-field pipeline. The full video diffusion stack would not fit. The data are synthetic stereo and telemetry from a rigid four-part instrument with two moving jaws. These are simulation results only.
+## System and scope
 
-The upstream motion and line operators in action_utils.py are the actual scorer. An immutable prefix check protects geometry and field generation. The implementation must enter through the tracking extension in that same file. A separate interpreter receives optical and encoder arrays only. The verifier projects returned states, checks all physical bounds, renders predicted and target labels, and paints estimated attributes on target support. The common raster avoids rewarding a missing tip. Five competing errors measure coverage, depth, articulation, velocity and acceleration. Heavy smoothing sacrifices contact transients, localization noise contaminates second differences and telemetry slips can resemble rapid articulation.
+The task remains one offline reconstruction function upstream of the surgical simulator's nine-channel action renderer. See PROVENANCE.md for the locally verified revision and source map. The public renderer, extension marker, signature, input sizes per scored clip and geometry are unchanged. The scoring implementation uses independent operators. The equivalence check covers 24 clips, three rendering paths and every plane. A worker receives observations through pipes. Ground truth and regime metadata remain in the grader. The public smoke test contains one stationary example.
 
-Each suite uses 576 independent clips, 43,776 recovered poses and 8,640 evaluated frames. Each regime combines motion and sensor corruption. The table below identifies its main challenge. A 30 Hz motion stencil acts on neighbours one frame away even though rendered evaluation frames are spaced five apart. The contract pins reference frames, latency sign, endpoint handling, line ties, pixel quantization, saturation, aggregation and equality. Only a ten-frame stationary schema check is public.
+Six mixed regimes of 108 clips yield 49,248 poses and 9,720 scored frames per suite. Each contains independent wrist and distal lags, an unknown full distal transmission matrix, camera queue bursts, independent per-view jaw permutations, optical occlusion, false detections, drift and shared encoder discontinuities. R01 stresses transport, R02 jaw closure, R03 queueing, R04 cross-coupling, R05 partial visibility, R06 their combination. In particular, a row-synchronous telemetry jump crosses the two buses at different physical times. A plausible stale image can pull the inferred depth toward a false stereo match. Over-smoothing suppresses fast corrections and under-smoothing increases motion error. The score tests part Dice, depth, local articulation, projected and axial velocity, and acceleration magnitude. It applies both a pooled cap and a separate cap to every regime on each axis, with physical bounds on every row.
 
-## Reference and controls
+The reference removes coincident telemetry steps, estimates wrist alignment from centred fiducial paths and pilots a flexible distal trajectory. It profiles the seven distal clocks against a banded optical and telemetry system, eliminating pose variables to recover a regularized inverse transmission matrix. Robust updates resolve independent tip permutations and reassign delayed exposures. The worker budget is 480 seconds and 3 GiB peak RSS. This is offline phantom simulation on CPU. There is no clinical performance claim or live round-one frontier solve.
 
-The reference detects coincident encoder steps using leave-one-out residuals and covariance downdates, then estimates latency from robust image-flow agreement. Joint banded nonlinear fitting combines redescending stereo residuals, jaw-label reassignment, slip-dependent increment precision and a fourth-difference penalty. Early pilots smoothed too aggressively. Calibration retained fine motion and explicitly modeled group slips. The independent stress run uses frozen code and thresholds.
+## Calibration and replication
 
-The baseline estimates lag across all seven possibilities, reassigns jaw observations and runs twelve full-clip Gauss–Newton iterations using vector Huber weights on optical residuals, componentwise Huber on encoder increments and second-difference smoothing. It solves coupled banded systems over all nine coordinates. The static control instead smooths telemetry with a local cubic filter at nominal alignment. The standalone control installs the complete reference in an external module and passes its own smoke check. Both it and the empty workspace leave the required entry point unimplemented.
+Development used seed 31729061 and cross-calibration used 66538140. The pilot exposed large depth errors under delayed views. Reassociating exposures and profiling the distal clock improved registration, while excessive fourth-difference smoothing hurt rapid-motion accuracy. The final workload uses 108 clips per regime for more stable means. Pilot and v2/v3 logs used provisional thresholds. The final task hashes were frozen before drawing holdout seed 1170964268. Only the generator seed changed for validation. Both repeats reproduced the full metrics dictionaries exactly. The table uses 100 × (1 − error / cap), taking the largest regime mean separately per axis. Easier nonbinding regimes have more room. Raw individual values and every check are in r1-results/.
 
-## Oracle validation
-
-Development seed 5631521. Calibration checks with 1651273253 and 1414263697 exposed uneven regime margins. All five pooled checks passed both. The worst joint cap was adjusted from 0.00525 to 0.00537 rad after the second check. A third calibration seed 260454773 yielded 24.84% worst part headroom and the cap was tightened from 0.0181 to 0.01785. The tracker remained fixed for all seeds. Final held-out seed 3034282676 was drawn after calibration. No per-seed solver changes. Headroom is 100 × (ceiling − error) / ceiling. Worst denotes the maximum regime mean on each axis. Repeated logs match at all eight printed decimals.
-
-| Lock | Error | Ceiling | Dev | Margin | Held out | Margin |
+| Scope | Error | Limit | Dev | Margin | Holdout | Margin |
 |---|---|---:|---:|---:|---:|---:|
-| Pooled | Part | 0.0143 | 0.01164208 | 18.59% | 0.01194679 | 16.46% |
-| Pooled | Depth | 0.108 | 0.08823269 | 18.30% | 0.08650942 | 19.90% |
-| Pooled | Joint | 0.00426 | 0.00346229 | 18.73% | 0.00348508 | 18.19% |
-| Pooled | Velocity | 0.00449 | 0.00366021 | 18.48% | 0.00366289 | 18.42% |
-| Pooled | Acceleration | 0.00261 | 0.00212784 | 18.47% | 0.00214573 | 17.79% |
-| Worst | Part | 0.01785 | 0.01452280 | 18.64% | 0.01449422 | 18.80% |
-| Worst | Depth | 0.133 | 0.11137983 | 16.26% | 0.10510596 | 20.97% |
-| Worst | Joint | 0.00537 | 0.00415095 | 22.70% | 0.00439288 | 18.20% |
-| Worst | Velocity | 0.00595 | 0.00487775 | 18.02% | 0.00466825 | 21.54% |
-| Worst | Acceleration | 0.00328 | 0.00268502 | 18.14% | 0.00255788 | 22.02% |
+| Pooled | part | 0.0151 | 0.01197508 | 20.69% | 0.01191176 | 21.11% |
+| Pooled | depth | 0.1065 | 0.08775645 | 17.60% | 0.08372968 | 21.38% |
+| Pooled | joint | 0.00536 | 0.00442805 | 17.39% | 0.00434048 | 19.02% |
+| Pooled | velocity | 0.00256 | 0.00206515 | 19.33% | 0.00205210 | 19.84% |
+| Pooled | acceleration | 0.00115 | 0.00093414 | 18.77% | 0.00094383 | 17.93% |
+| Worst | part | 0.01795 | 0.01385722 | 22.80% | 0.01395990 | 22.23% |
+| Worst | depth | 0.118 | 0.09728700 | 17.55% | 0.09402899 | 20.31% |
+| Worst | joint | 0.00622 | 0.00508535 | 18.24% | 0.00502201 | 19.26% |
+| Worst | velocity | 0.00304 | 0.00241365 | 20.60% | 0.00241961 | 20.41% |
+| Worst | acceleration | 0.00139 | 0.00109042 | 21.55% | 0.00116510 | 16.18% |
 
-All four runs meet the discrete gates. Every result has the required shape and dtype, all rows are finite and within position, rotation and joint bounds. No averaging applies to these gates.
+## Docker receipts
 
-| Run | Reward | Verifier seconds | Peak cgroup MiB | 600 s / elapsed |
+The slowest worker used 74.857 seconds (6.41× headroom). The slowest complete oracle verification used 75.034 seconds (8.00×). Each container ran offline on ARM64 with two CPUs, four thread caps of two, 4 GiB container RAM and zero GPUs. The measurements below are grader times. Harbor 0.28.0 parsed the task. These were direct Docker runs.
+
+| Run | Checks passed | Reward | Seconds | Worker peak GiB |
 |---|---:|---:|---:|---:|
-| final1 | 1.0 | 103.702 | 123.90 | 5.8× |
-| final2 | 1.0 | 70.307 | 123.67 | 8.5× |
-| blind1 | 1.0 | 81.444 | 123.66 | 7.4× |
-| blind2 | 1.0 | 76.074 | 123.42 | 7.9× |
-| nop | 0.0 | 4.723 | 118.33 | 127.0× |
-| standalone_bypass | 0.0 | 3.444 | 118.70 | 174.2× |
-| decoupled_or_static | 0.0 | 32.834 | 148.12 | 18.3× |
-| strong_competent_baseline | 0.0 | 54.676 | 123.11 | 11.0× |
+| dev | 47/47 | 1.0 | 75.034 | 0.0765 |
+| dev_repeat | 47/47 | 1.0 | 64.85 | 0.0761 |
+| fresh | 47/47 | 1.0 | 55.758 | 0.0765 |
+| fresh_repeat | 47/47 | 1.0 | 63.059 | 0.0766 |
+| r0_winner | 25/47 | 0.0 | 166.408 | 0.1178 |
+| strong_competent_baseline | 32/47 | 0.0 | 60.75 | 0.0751 |
+| decoupled_or_static | 12/47 | 0.0 | 29.889 | 0.1102 |
+| standalone_bypass | 3/47 | 0.0 | 1.04 | 0.074 |
+| nop | 3/47 | 0.0 | 0.329 | 0.0741 |
+| archived_replay | 83/83 | 1.0 | 141.473 | 0.117 |
 
-## Control discrimination
+## Discrimination
 
-| Control | Part | Depth | Joint | Velocity | Acceleration | Pooled failures | Failed regimes |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| nop | — | — | — | — | — | Entry point | Before scoring |
-| standalone_bypass | — | — | — | — | — | Entry point | Before scoring |
-| decoupled_or_static | 0.41663542 | 1.60779113 | 0.04851250 | 0.03050797 | 0.01343554 | 5/5 | 12/12 |
-| strong_competent_baseline | 0.01953223 | 0.13443026 | 0.00744802 | 0.00522753 | 0.00583243 | 5/5 | 12/12 |
+The recovered winner fits a single clip-wide lag and a common label path. Its source is the original trial's nine recorded edits. The transcript and module digests are in a-controls/r0_winner/receipt.json. The strong baseline uses shared step recovery, separate wrist and distal clock searches with ridge regression on changes, independent jaw association, a robust full-clip nine-coordinate banded fit and increased distal drift variance to absorb calibration error. The decoupled estimator uses polynomial smoothing, common flow alignment and a constant optical calibration. The standalone control installs the recovered winner under a different module and passes its own smoke test while leaving the entry point untouched. Nop uses the unchanged starter.
 
-| Regime | Strong baseline exceeded |
-|---|---|
-| Lateral transport | Joint, Acceleration |
-| Axial excursion | Depth, Joint, Acceleration |
-| Wrist roll | Part, Joint, Acceleration |
-| Rapid grasp | Part, Joint, Acceleration |
-| Poor localization | Part, Depth, Joint, Acceleration |
-| Sparse landmarks | Acceleration |
-| False detections | Part, Depth, Joint, Acceleration |
-| Optical blackout | Part, Joint, Acceleration |
-| Encoder drift | Part, Depth, Joint, Velocity, Acceleration |
-| Repeated slips | Part, Joint, Acceleration |
-| Jaw exchanges | Part, Joint, Acceleration |
-| Narrow stereo baseline | Part, Depth, Joint, Acceleration |
+| Control | Part | Depth | Joint | Velocity | Acceleration | Failed regimes |
+|---|---:|---:|---:|---:|---:|---:|
+| r0_winner | 0.0300731 | 0.1472812 | 0.0163853 | 0.0029121 | 0.0009107 | 6/6 |
+| strong_competent_baseline | 0.0197645 | 0.1612151 | 0.0059148 | 0.0025322 | 0.0010516 | 5/6 |
+| decoupled_or_static | 0.1895525 | 1.8376087 | 0.0608823 | 0.0114917 | 0.0105860 | 6/6 |
+
+| Regime | Winner violations | Strong baseline violations |
+|---|---|---|
+| R01_rapid_transport | part, joint | none |
+| R02_fine_closure | part, depth, joint | depth |
+| R03_scope_queue | part, depth, joint | part, depth |
+| R04_cable_coupling | part, depth, joint | part, depth, joint |
+| R05_partial_tracking | part, depth, joint | part, depth, joint |
+| R06_combined_reindexing | part, depth, joint, velocity | part, depth, joint |
 
 ## Reproduction
 
-Build environment/ as bmebench-a-bme-255-neurips-from-articulated-kinematic:dev. From this private directory use `./run.sh oracle`, `./stress.sh` and `./run.sh CONTROL` with the four names above. The stress wrapper changes only the seed in a temporary test directory. Raw rewards, metrics and cgroup peaks are in results/. Timing is diagnostic only. All checks used the authorized ARM64 base offline with two CPUs, four thread settings at two, a 3 GiB limit and zero GPU allocation. Harbor 0.28.0 parsed the task. The runs used Docker directly. No live frontier-agent trial or clinical validation was performed.
+Run from this private authoring directory. The test root override replays the archived tests on the same recovered file. Each invocation writes its test and submission hashes, JSON, reward and log under r1-results/. The frozen receipts can also be checked directly with `python3 -B verify_receipts.py`.
+
+```bash
+set -eu
+id=${PWD##*/}
+image=bmebench-a-$id:r1
+docker build -t "$image" "../../tasks/$id/environment"
+trap 'docker rmi -f "$image" || true' EXIT
+./audit.sh
+./check_ops.sh >r1-results/ops.log
+TEST_ROOT="$PWD/../../easy-pool/${id}__round-0/tests" ./run.sh r0_winner archived_replay
+for run in r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop
+do
+    ./run.sh "$run"
+done
+for suffix in '' _repeat
+do
+    ./run.sh oracle "dev$suffix"
+    ./run.sh oracle "fresh$suffix" "$(cat r1-results/holdout-seed)"
+done
+python3 -B verify_receipts.py
+```

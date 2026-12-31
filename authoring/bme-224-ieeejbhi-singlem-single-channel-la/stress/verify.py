@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -13,7 +14,7 @@ from scipy.fft import dct, idct
 sys.path.insert(0, '/tests')
 from signals import suite
 
-SEED = 41946643628741
+SEED = int(os.environ.get("SUITE_SEED") or 41946643628741)
 LIMIT = np.array([.77, 1.42, .154, .154])
 WORST = np.array([1.00, 1.56, .184, .18])
 DIGESTS = {'weights.bin': '12a4698d29a0aee3a715620c7066aeb3776d69d3a93354ef7023d460dca92f7c', 'model.py': 'b899e93312ee139cd38937366e0d450bec83e3978dd98b5dde3582cafcc173a8', 'adapter.py': '3cda0d4bf0d9fd3090f8082b66732564b9079a0d5e4b0ba34fa50bb268f7500f'}
@@ -33,6 +34,7 @@ def check():
     frozen("weights.bin")
     model = frozen('model.py')
     adapter = frozen('adapter.py')
+    print("suite seed", SEED)
     x = suite(SEED)
     rng = np.random.default_rng(SEED+110)
     order = rng.permutation(len(x))

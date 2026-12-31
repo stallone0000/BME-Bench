@@ -52,20 +52,20 @@ EXPECTED_SHA256 = {
 MODEL_PREFIX_LINES = 35
 MODEL_PREFIX_SHA256 = "f09ce13334241542d3cc7443290fe024c9368911ca471d49615bf3a6a8d3bf73"
 
-AXES = ["Wave", "Slope", "Excursion", "ST", "T", "Outage"]
+AXES = ["Wave", "Excursion", "ActiveST", "QuietST", "Late", "Outage"]
 
 CEILINGS = {
-    "I + V2": [10.26, 6.28, 37.12, 6.60, 4.66, 20.86],
-    "II + V2": [10.45, 6.29, 36.65, 6.70, 4.51, 20.68],
-    "I + II": [10.85, 6.87, 36.24, 6.62, 4.59, 20.65],
-    "V2 + V5": [10.38, 6.30, 36.59, 6.63, 4.40, 20.64],
-    "Rotation": [10.11, 6.33, 36.02, 6.23, 4.32, 20.37],
-    "Motion": [10.84, 6.53, 37.22, 7.03, 4.71, 20.64],
-    "Loss": [10.51, 6.45, 36.72, 6.56, 4.54, 20.68],
-    "Gradual": [10.06, 6.11, 36.49, 6.60, 4.51, 18.85],
-    "Moderate": [10.51, 6.42, 36.35, 6.72, 4.43, 20.68],
-    "Brisk": [10.89, 6.78, 37.12, 6.80, 4.50, 22.16],
-    "Pooled": [10.23, 6.28, 35.76, 6.54, 4.41, 20.06],
+    "I + V2": [18.28, 35.57, 43.7, 24.75, 21.93, 29.45],
+    "II + V2": [16.77, 35.19, 38.93, 22.12, 19.29, 28.23],
+    "I + II": [18.15, 36.66, 41.55, 25.87, 21.16, 28.76],
+    "V2 + V5": [17.08, 36.02, 40.24, 22.93, 19.92, 27.84],
+    "Rotation": [17.1, 35.27, 40.63, 23.71, 19.95, 28.24],
+    "Motion": [17.86, 36.31, 41.38, 24.4, 20.93, 29.04],
+    "Loss": [17.76, 36.0, 41.8, 23.63, 21.06, 28.87],
+    "Gradual": [17.04, 35.67, 41.16, 24.45, 20.07, 27.05],
+    "Moderate": [17.55, 35.71, 40.71, 23.89, 20.62, 28.62],
+    "Brisk": [18.12, 36.2, 40.75, 24.05, 21.25, 30.49],
+    "Pooled": [17.57, 35.86, 41.27, 23.92, 20.65, 28.72],
 }
 
 TIME_LIMIT_SEC = 1170.0
@@ -102,7 +102,7 @@ class WorkerClient:
             [sys.executable, "-I", str(worker_path)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=None,  # Forward diagnostics without blocking on a full pipe.
             cwd=str(WORKSPACE_DIR),
             env=env,
         )
@@ -114,13 +114,7 @@ class WorkerClient:
         while len(buf) < n:
             chunk = self.proc.stdout.read(n - len(buf))
             if not chunk:
-                stderr_tail = ""
-                if self.proc.stderr is not None:
-                    try:
-                        stderr_tail = self.proc.stderr.read().decode("utf-8", errors="replace")[-1000:]
-                    except Exception:
-                        pass
-                raise WorkerError(f"Worker exited prematurely (rc={self.proc.poll()}). stderr: {stderr_tail}")
+                raise WorkerError(f"Worker exited prematurely (rc={self.proc.poll()})")
             buf.extend(chunk)
         return bytes(buf)
 
@@ -221,7 +215,7 @@ def check_integrity() -> list[dict]:
 
 
 def beat_metrics_and_physics(pred: np.ndarray, target: np.ndarray) -> tuple[np.ndarray, float, float]:
-    """Compute per-beat [Wave, Slope, Excursion, ST, T] in uV and max amp & limb errors in mV."""
+    """Compute per-beat [Wave, Excursion, ST, Late] in uV and max amp & limb errors in mV."""
     # Physical checks
     max_amp = float(np.max(np.abs(pred)))
     err_iii = np.abs(pred[2] - (pred[1] - pred[0]))
@@ -232,7 +226,7 @@ def beat_metrics_and_physics(pred: np.ndarray, target: np.ndarray) -> tuple[np.n
 
     diff = pred - target  # [12, 200]
     wave = 1000.0 * float(np.mean(np.abs(diff)))
-    slope = 1000.0 * float(np.mean(np.abs(diff[:, 41:106] - diff[:, 40:105])))
+
 
     r_pred = np.max(pred[:, 40:106], axis=1) - np.min(pred[:, 40:106], axis=1)
     r_targ = np.max(target[:, 40:106], axis=1) - np.min(target[:, 40:106], axis=1)
@@ -240,9 +234,9 @@ def beat_metrics_and_physics(pred: np.ndarray, target: np.ndarray) -> tuple[np.n
 
     base = np.mean(diff[:, 4:14], axis=1)
     st_err = 1000.0 * float(np.mean(np.abs(np.mean(diff[:, 102:116], axis=1) - base)))
-    t_err = 1000.0 * float(np.mean(np.abs(np.mean(diff[:, 116:188], axis=1) - base)))
+    t_err = 1000.0 * float(np.mean(np.abs(diff[:, 124:180] - base[:, None])))
 
-    return np.array([wave, slope, excursion, st_err, t_err], dtype=np.float64), max_amp, max_limb_err
+    return np.array([wave, excursion, st_err, t_err], dtype=np.float64), max_amp, max_limb_err
 
 
 def write_outputs(cases: list[dict], metrics: dict, resources: dict) -> int:
@@ -324,7 +318,7 @@ def main() -> int:
         if not smoke_ok:
             return write_outputs(cases, metrics_summary, {"elapsed_sec": time.monotonic() - t0})
 
-        # 3. Full 576-recording causal streaming evaluation
+        # 3. Full 1152-recording causal streaming evaluation
         # Select 4 diverse recordings (one per lead pair, spanning all contact & activity regimes) for prefix probes
         probe_targets = {
             (0, "Rotation", "Gradual", 0),
@@ -367,7 +361,7 @@ def main() -> int:
                 stream_err = f"rec {rec['rec_id']} start failed: {exc}"
                 break
 
-            beat_scores = np.empty((N_BEATS, 5), dtype=np.float64)
+            beat_scores = np.empty((N_BEATS, 4), dtype=np.float64)
             outage_waves: list[float] = []
             prefix_preds: list[np.ndarray] = []
             keep_probe = (lp_idx, contact_name, activity_name, subj_idx) in probe_targets
@@ -400,7 +394,12 @@ def main() -> int:
 
             assert len(outage_waves) == 8
             subj_vec = np.empty(6, dtype=np.float64)
-            subj_vec[:5] = np.mean(beat_scores, axis=0)
+            active = rec["active"]
+            assert int(active.sum()) == 16
+            subj_vec[:2] = beat_scores[:, :2].mean(axis=0)
+            subj_vec[2] = beat_scores[active, 2].mean()
+            subj_vec[3] = beat_scores[~active, 2].mean()
+            subj_vec[4] = beat_scores[:, 3].mean()
             subj_vec[5] = float(np.mean(outage_waves))
 
             lead_scores[rec["lead_pair"]].append(subj_vec)
@@ -420,14 +419,14 @@ def main() -> int:
         cases.append({
             "id": "interface:streaming_execution",
             "family": "integrity_and_interface",
-            "passed": stream_ok and (beats_committed == 576 * N_BEATS),
-            "detail": f"committed {beats_committed}/{576 * N_BEATS} beats" if stream_ok else stream_err,
+            "passed": stream_ok and (beats_committed == 1152 * N_BEATS),
+            "detail": f"committed {beats_committed}/{1152 * N_BEATS} beats" if stream_ok else stream_err,
         })
 
         if not stream_ok:
             return write_outputs(cases, metrics_summary, {"elapsed_sec": time.monotonic() - t0})
 
-        # 4. Physical invariants across all 18,432 beats
+        # 4. Physical invariants across all 36,864 beats
         cases.append({
             "id": "physics:amplitude_bounds",
             "family": "physical_invariants",
@@ -543,13 +542,13 @@ def main() -> int:
         # 6. Aggregate 11 rows x 6 axes = 66 SLA ceilings
         row_means: dict[str, np.ndarray] = {}
         for name, _ in LEAD_PAIRS:
-            assert len(lead_scores[name]) == 144
+            assert len(lead_scores[name]) == 288
             row_means[name] = np.mean(np.stack(lead_scores[name], axis=0), axis=0)
         for name in CONTACT_ORDER:
-            assert len(contact_scores[name]) == 192
+            assert len(contact_scores[name]) == 384
             row_means[name] = np.mean(np.stack(contact_scores[name], axis=0), axis=0)
         for name in ACTIVITY_ORDER:
-            assert len(activity_scores[name]) == 192
+            assert len(activity_scores[name]) == 384
             row_means[name] = np.mean(np.stack(activity_scores[name], axis=0), axis=0)
         row_means["Pooled"] = np.mean(
             np.stack([row_means[name] for name, _ in LEAD_PAIRS], axis=0), axis=0

@@ -1,94 +1,101 @@
-from pathlib import Path
-import json, re, ast
+from verify_receipts import *
 
-a = Path(__file__).resolve().parent
-task = a.parents[1]/'tasks'/a.name
-seed = json.loads((a/'seed_spec.json').read_text())
-code = (task/'tests/verify.py').read_text()
-def limits(name):
-    return ast.literal_eval(re.search(name+r' = np.array\((.*)\)',code)[1])
-pool,worst = limits('POOL'),limits('WORST')
-names = ['Part','Depth','Joint','Velocity','Acceleration']
-regimes = ['Lateral transport','Axial excursion','Wrist roll','Rapid grasp','Poor localization','Sparse landmarks','False detections','Optical blackout','Encoder drift','Repeated slips','Jaw exchanges','Narrow stereo baseline']
-ctrl = ['nop','standalone_bypass','decoupled_or_static','strong_competent_baseline']
-oracle = ['final1','final2','blind1','blind2']
-logs = {n:(a/'results'/(n+'.log')).read_text() for n in ctrl+oracle}
-def nums(s):
-    return list(map(float,re.findall(r'\d+\.\d+',s)))
-def values(n):
-    lines=logs[n].splitlines()
-    return nums(lines[lines.index('mean')+1]),nums(lines[lines.index('max')+1])
-def reward(n):
-    return re.search(r'^([01]\.0)$',logs[n],re.M)[1]
-def timing(n):
-    m,s=re.search(r'real\s+(\d+)m([\d.]+)s',logs[n]).groups()
-    return 60*int(m)+float(s)
-def memory(n):
-    return int(re.search(r'^([0-9]{6,})$',logs[n],re.M)[1])/2**20
-assert all(reward(n)=='1.0' and timing(n)<=120 and memory(n)<3072 for n in oracle)
-assert all(reward(n)=='0.0' for n in ctrl)
-for x,y in (oracle[:2],oracle[2:]):
-    assert logs[x].split('violations')[0]==logs[y].split('violations')[0]
-reference = values(oracle[0]),values(oracle[-1])
-def missed(row,bound):
-    return [n for n,r,b in zip(names,row,bound) if r>b]
-def table(n):
-    return [nums(s) for s in logs[n].split('regimes\n')[1].split('mean')[0].splitlines()]
-failed = [missed(r,worst) for r in table(ctrl[3])]
-assert sum(len(f)>=2 for f in failed)>=4
-text = ['''# Role A validation
+runs = oracles + controls + ['archived_replay']
+data={run:check(run) for run in runs}
+evidence=json.loads((results/'checks.json').read_text())
+clock=max(data[r]['runtime']['worker_sec'] for r in oracles)
+wall=max(data[r]['runtime']['total_verify_sec'] for r in oracles)
+room=[h for r in ['dev','fresh'] for h in evidence[r]]
+failed=sum(bool(v) for v in evidence[controls[1]].values())
+status=json.loads((base/'r0-private/A-STATUS.json').read_text())
+status.update(status='ready_for_b',round=1, wrong_controls_failed=len(controls),
+    strong_baseline_failed_regimes=failed, r0_winner_reward=0.0,
+    r0_archived_replay_reward=1.0,dev_seed=31729061, validation_seed=int(fresh),
+    oracle_rewards={r:data[r]['reward'] for r in oracles},
+    binding_headroom_pct=[round(min(room),3),round(max(room),3)],
+    worker_headroom_x=round(480/clock,2),verifier_headroom_x=round(600/wall,2),
+    evidence='r1-results/',real_system_mechanisms=[
+    'Two telemetry clocks and latent distal gain and coupling',
+    'Unmarked delayed exposures and per-camera association errors',
+    'Physical pose recovery under optical loss and shared encoder jumps',
+    'Part-resolved perspective, velocity and acceleration fields'])
+(base/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')
+out=[]
+add=out.append
+add(f"""# Role A verification, round 1
 
-## Scope and critical path
+The recovered winning module passed 83/83 checks on the archived tests and reproduced the full original metrics dictionary exactly. On the frozen round-one suite the same file returned valid poses throughout, passed all six integrity checks and earned **0.0**. The oracle earned **1.0** in four Docker runs. All ten binding margins per seed were {min(room):.2f}% to {max(room):.2f}%.
 
-The task reconstructs a 30 Hz nine-coordinate needle-driver trajectory for control-field replay. The source mapping, commit and paper are in PROVENANCE.md. The fit gate passes for the independently executable action-field pipeline. The full video diffusion stack would not fit. The data are synthetic stereo and telemetry from a rigid four-part instrument with two moving jaws. These are simulation results only.
+## System and scope
 
-The upstream motion and line operators in action_utils.py are the actual scorer. An immutable prefix check protects geometry and field generation. The implementation must enter through the tracking extension in that same file. A separate interpreter receives optical and encoder arrays only. The verifier projects returned states, checks all physical bounds, renders predicted and target labels, and paints estimated attributes on target support. The common raster avoids rewarding a missing tip. Five competing errors measure coverage, depth, articulation, velocity and acceleration. Heavy smoothing sacrifices contact transients, localization noise contaminates second differences and telemetry slips can resemble rapid articulation.
+The task remains one offline reconstruction function upstream of the surgical simulator's nine-channel action renderer. See PROVENANCE.md for the locally verified revision and source map. The public renderer, extension marker, signature, input sizes per scored clip and geometry are unchanged. The scoring implementation uses independent operators. The equivalence check covers 24 clips, three rendering paths and every plane. A worker receives observations through pipes. Ground truth and regime metadata remain in the grader. The public smoke test contains one stationary example.
 
-Each suite uses 576 independent clips, 43,776 recovered poses and 8,640 evaluated frames. Each regime combines motion and sensor corruption. The table below identifies its main challenge. A 30 Hz motion stencil acts on neighbours one frame away even though rendered evaluation frames are spaced five apart. The contract pins reference frames, latency sign, endpoint handling, line ties, pixel quantization, saturation, aggregation and equality. Only a ten-frame stationary schema check is public.
+Six mixed regimes of 108 clips yield 49,248 poses and 9,720 scored frames per suite. Each contains independent wrist and distal lags, an unknown full distal transmission matrix, camera queue bursts, independent per-view jaw permutations, optical occlusion, false detections, drift and shared encoder discontinuities. R01 stresses transport, R02 jaw closure, R03 queueing, R04 cross-coupling, R05 partial visibility, R06 their combination. In particular, a row-synchronous telemetry jump crosses the two buses at different physical times. A plausible stale image can pull the inferred depth toward a false stereo match. Over-smoothing suppresses fast corrections and under-smoothing increases motion error. The score tests part Dice, depth, local articulation, projected and axial velocity, and acceleration magnitude. It applies both a pooled cap and a separate cap to every regime on each axis, with physical bounds on every row.
 
-## Reference and controls
+The reference removes coincident telemetry steps, estimates wrist alignment from centred fiducial paths and pilots a flexible distal trajectory. It profiles the seven distal clocks against a banded optical and telemetry system, eliminating pose variables to recover a regularized inverse transmission matrix. Robust updates resolve independent tip permutations and reassign delayed exposures. The worker budget is 480 seconds and 3 GiB peak RSS. This is offline phantom simulation on CPU. There is no clinical performance claim or live round-one frontier solve.
 
-The reference detects coincident encoder steps using leave-one-out residuals and covariance downdates, then estimates latency from robust image-flow agreement. Joint banded nonlinear fitting combines redescending stereo residuals, jaw-label reassignment, slip-dependent increment precision and a fourth-difference penalty. Early pilots smoothed too aggressively. Calibration retained fine motion and explicitly modeled group slips. The independent stress run uses frozen code and thresholds.
+## Calibration and replication
 
-The baseline estimates lag across all seven possibilities, reassigns jaw observations and runs twelve full-clip Gauss–Newton iterations using vector Huber weights on optical residuals, componentwise Huber on encoder increments and second-difference smoothing. It solves coupled banded systems over all nine coordinates. The static control instead smooths telemetry with a local cubic filter at nominal alignment. The standalone control installs the complete reference in an external module and passes its own smoke check. Both it and the empty workspace leave the required entry point unimplemented.
+Development used seed 31729061 and cross-calibration used 66538140. The pilot exposed large depth errors under delayed views. Reassociating exposures and profiling the distal clock improved registration, while excessive fourth-difference smoothing hurt rapid-motion accuracy. The final workload uses 108 clips per regime for more stable means. Pilot and v2/v3 logs used provisional thresholds. The final task hashes were frozen before drawing holdout seed {fresh}. Only the generator seed changed for validation. Both repeats reproduced the full metrics dictionaries exactly. The table uses 100 × (1 − error / cap), taking the largest regime mean separately per axis. Easier nonbinding regimes have more room. Raw individual values and every check are in r1-results/.
 
-## Oracle validation
-''']
-p=text.append
-p(f"Development seed 5631521. Calibration checks with 1651273253 and 1414263697 exposed uneven regime margins. All five pooled checks passed both. The worst joint cap was adjusted from 0.00525 to 0.00537 rad after the second check. A third calibration seed 260454773 yielded 24.84% worst part headroom and the cap was tightened from 0.0181 to 0.01785. The tracker remained fixed for all seeds. Final held-out seed {(a/'stress-seed').read_text().strip()} was drawn after calibration. No per-seed solver changes. Headroom is 100 × (ceiling − error) / ceiling. Worst denotes the maximum regime mean on each axis. Repeated logs match at all eight printed decimals.\n")
-p('| Lock | Error | Ceiling | Dev | Margin | Held out | Margin |')
-p('|---|---|---:|---:|---:|---:|---:|')
-margins=[]
-for k,bounds in enumerate([pool,worst]):
-    for j,b in enumerate(bounds):
-        d,h=[r[k][j] for r in reference]
-        dm,hm=100*(1-d/b),100*(1-h/b)
-        margins.extend([dm,hm])
-        p(f"| {['Pooled','Worst'][k]} | {names[j]} | {b:g} | {d:.8f} | {dm:.2f}% | {h:.8f} | {hm:.2f}% |")
-print(min(margins),max(margins))
-p('\nAll four runs meet the discrete gates. Every result has the required shape and dtype, all rows are finite and within position, rotation and joint bounds. No averaging applies to these gates.\n')
-p('| Run | Reward | Verifier seconds | Peak cgroup MiB | 600 s / elapsed |')
-p('|---|---:|---:|---:|---:|')
-for n in oracle+ctrl:
-    p(f'| {n} | {reward(n)} | {timing(n):.3f} | {memory(n):.2f} | {600/timing(n):.1f}× |')
-p('\n## Control discrimination\n')
-p('| Control | Part | Depth | Joint | Velocity | Acceleration | Pooled failures | Failed regimes |')
-p('|---|---:|---:|---:|---:|---:|---:|---:|')
-for n in ctrl[:2]:
-    p(f'| {n} | — | — | — | — | — | Entry point | Before scoring |')
-for n in ctrl[2:]:
-    row=values(n)[0]
-    p('| '+n+' | '+' | '.join(f'{x:.8f}' for x in row)+f' | {len(missed(row,pool))}/5 | {sum(bool(missed(r,worst)) for r in table(n))}/12 |')
-p('\n| Regime | Strong baseline exceeded |')
-p('|---|---|')
-for r,f in zip(regimes,failed):
-    p(f"| {r} | {', '.join(f)} |")
-p('''
+| Scope | Error | Limit | Dev | Margin | Holdout | Margin |
+|---|---|---:|---:|---:|---:|---:|""")
+c=data['dev']['metrics']['ceilings']
+for i,cap in enumerate(row(c['pooled'])+row(c['regime'])):
+    fields=['Pooled' if i<5 else 'Worst',keys[i%5],str(cap)]
+    for run in ['dev','fresh']:
+        fields.extend([f'{binding(data[run])[i]:.8f}',f'{evidence[run][i]:.2f}%'])
+    add('| '+' | '.join(fields)+' |')
+
+add(f"""
+## Docker receipts
+
+The slowest worker used {clock:.3f} seconds ({480/clock:.2f}× headroom). The slowest complete oracle verification used {wall:.3f} seconds ({600/wall:.2f}×). Each container ran offline on ARM64 with two CPUs, four thread caps of two, 4 GiB container RAM and zero GPUs. The measurements below are grader times. Harbor 0.28.0 parsed the task. These were direct Docker runs.
+
+| Run | Checks passed | Reward | Seconds | Worker peak GiB |
+|---|---:|---:|---:|---:|""")
+for run in runs:
+    d=data[run]
+    add(f"| {run} | {d['counts']['pass']}/{d['counts']['total']} | {d['reward']} | {d['runtime']['total_verify_sec']} | {d['runtime']['peak_rss_gib']} |")
+add("""
+## Discrimination
+
+The recovered winner fits a single clip-wide lag and a common label path. Its source is the original trial's nine recorded edits. The transcript and module digests are in a-controls/r0_winner/receipt.json. The strong baseline uses shared step recovery, separate wrist and distal clock searches with ridge regression on changes, independent jaw association, a robust full-clip nine-coordinate banded fit and increased distal drift variance to absorb calibration error. The decoupled estimator uses polynomial smoothing, common flow alignment and a constant optical calibration. The standalone control installs the recovered winner under a different module and passes its own smoke test while leaving the entry point untouched. Nop uses the unchanged starter.
+
+| Control | Part | Depth | Joint | Velocity | Acceleration | Failed regimes |
+|---|---:|---:|---:|---:|---:|---:|""")
+for r in controls[:3]:
+    add('| '+r+' | '+' | '.join(f'{v:.7f}' for v in row(data[r]['metrics']['pooled']))+' | '+str(sum(bool(v) for v in evidence[r].values()))+'/6 |')
+add("""
+| Regime | Winner violations | Strong baseline violations |
+|---|---|---|""")
+for reg in evidence['r0_winner']:
+    add('| '+reg+' | '+' | '.join(', '.join(evidence[r][reg]) or 'none' for r in controls[:2])+' |')
+
+add("""
 ## Reproduction
 
-Build environment/ as bmebench-a-'''+a.name+''':dev. From this private directory use `./run.sh oracle`, `./stress.sh` and `./run.sh CONTROL` with the four names above. The stress wrapper changes only the seed in a temporary test directory. Raw rewards, metrics and cgroup peaks are in results/. Timing is diagnostic only. All checks used the authorized ARM64 base offline with two CPUs, four thread settings at two, a 3 GiB limit and zero GPU allocation. Harbor 0.28.0 parsed the task. The runs used Docker directly. No live frontier-agent trial or clinical validation was performed.
-''')
-assert min(margins)>=15 and max(margins)<=24
-(a/'A-REPORT.md').write_text('\n'.join(text))
-status = dict(status='ready_for_b',task_id=a.name,subdomain=seed['subdomain'],stack=seed['stack'],gpu_required=False,repo_url=seed['repo_url'],commit_sha=seed['head_sha'],real_system_mechanisms=['Articulated stereo instrument tracking','Clock and calibration recovery under occlusion','Projected velocity and 3D acceleration','Nine-channel part-aware control field rasterization'],wrong_controls_failed=4,strong_baseline_failed_regimes=sum(bool(f) for f in failed))
-(a/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')
+Run from this private authoring directory. The test root override replays the archived tests on the same recovered file. Each invocation writes its test and submission hashes, JSON, reward and log under r1-results/. The frozen receipts can also be checked directly with `python3 -B verify_receipts.py`.
+
+```bash
+set -eu
+id=${PWD##*/}
+image=bmebench-a-$id:r1
+docker build -t "$image" "../../tasks/$id/environment"
+trap 'docker rmi -f "$image" || true' EXIT
+./audit.sh
+./check_ops.sh >r1-results/ops.log
+TEST_ROOT="$PWD/../../easy-pool/${id}__round-0/tests" ./run.sh r0_winner archived_replay
+for run in r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop
+do
+    ./run.sh "$run"
+done
+for suffix in '' _repeat
+do
+    ./run.sh oracle "dev$suffix"
+    ./run.sh oracle "fresh$suffix" "$(cat r1-results/holdout-seed)"
+done
+python3 -B verify_receipts.py
+```
+""")
+(base/'A-REPORT.md').write_text('\n'.join(out))

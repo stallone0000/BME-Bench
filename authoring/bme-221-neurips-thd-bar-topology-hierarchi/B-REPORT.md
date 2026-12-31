@@ -1,79 +1,103 @@
-# Role B Blind Independent Verifier Report — `bme-221-neurips-thd-bar-topology-hierarchi`
+# Role B Blind Independent Verification Report · Round 1
 
-## 1. Blind Pre-Check & Authenticity Audit
-
-- **Strict Blind Independence**: Designed and froze the complete hidden verifier (`tests/test.sh` and `tests/evaluate.py`) plus our independent exact Bayes-optimal reference solver strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) without inspecting `solution/`.
-- **Day-1 Anonymity & Zero Provenance Leaks**: Verified all 8 public file SHA-256 digests match `PUBLIC-HANDOFF.md`; confirmed zero paper titles, author names, venue names, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, mirror URLs, archives, or symlinks in `instruction.md`, `task.toml`, `environment/**`, and `tests/**`.
-- **Docker & Base Image**: `environment/Dockerfile` uses authorized `bmebench-base-neuro-signal:arm64` with default `root` user and CPU-thread hygiene (`OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`).
-- **Real-BME-Systems Authenticity**: Authentic streaming multichannel 10-20 scalp EEG reconstruction over the upstream 5-scale multiresolution quantizer (`NormMSVectorQuantizer`, `Phi` center-tap residual refinement, `ms_ch_dict` 1→3→12→36→90 anatomical hierarchy, `standard_1020`, `decode`, `regional`). All equations, physical invariants, and scoring definitions in `CONTRACT.md` are unambiguous and physically consistent.
+- **Task ID**: `bme-221-neurips-thd-bar-topology-hierarchi`
+- **Theme / Stack**: `T01_BSP` / `neuro-signal` (`bmebench-base-neuro-signal:arm64`)
+- **Verdict**: `ready_for_c`
 
 ---
 
-## 2. Independent Hidden Verifier Design (`tests/test.sh`, `tests/evaluate.py`)
+## 1. Strict Blind Pre-Check & Authenticity Audit
 
-Harbor 0.28.0 main-container verifier (`30` mandatory hidden cases across `8` hidden families). The evaluator embeds its own clean reference copy of the 10-20 cap geometry and `Phi`/`decode`/`regional` receiver (never trusting workspace copies or pre-computed files), clones every input frame before calling `NormMSVectorQuantizer`, cleans up temporary files via `trap cleanup EXIT`, and writes `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`1.0` iff `30/30` pass, else `0.0`).
+1. **Blind Independence**: All hidden test logic, adversarial probes, 96-recording scored suite (`tasks/bme-221-neurips-thd-bar-topology-hierarchi/tests/`), and an independent reference Bayesian solver (`ref_blind_bayes`) were designed, calibrated, written, and frozen solely from `instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md` without reading `solution/` or Role A's authoring reports.
+2. **Day-1 Anonymity & Integrity**:
+   - All 8 SHA-256 digests in `PUBLIC-HANDOFF.md` matched `instruction.md`, `task.toml`, and `environment/**` byte-for-byte.
+   - Zero provenance leaks (no paper title, author names, venue, DOI, arXiv/GitHub URLs, usernames, hostnames, internal paths, or mirror references) in `instruction.md`, `task.toml`, `environment/**`, or `tests/**`.
+   - `environment/Dockerfile` uses `bmebench-base-neuro-signal:arm64`, keeps default `root` user, and enforces `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`.
+3. **Real-BME-Systems Authenticity**:
+   - Anchored directly on the real 90-channel 10-20 multiscale scalp EEG hierarchy (`model/standard_1020_chorder.py`, 5 scales: `1, 3, 12, 36, 90` = 142 nodes) and residual multiscale decoder (`Phi` + `NormMSVectorQuantizer.decode` / `regional` in `model/norm_ms_quantizer.py`).
+   - Requires genuine coupled online Bayesian inference across: (a) 5-level tree categorical tokens with temporal root/zone Markov transitions, (b) discrete switching pickup interference `field[u]`, (c) per-electrode 3-vector monitor coupling gains `g[i]` with unknown per-recording reset rate `h` and drift `s` under periods of near-zero out-of-band monitor energy, (d) heavy-tailed impulsive sample contamination (`95 µV`, unknown rate `p`), and (e) calibrated posterior marginals `P` and expected band amplitudes `A` obeying exact Jensen/triangle physical inequalities.
+4. **Contract Clarity**: `CONTRACT.md` is unambiguous across interface, physical bounds, conditional expectations on missing zones (`W`, `A`, `O`), innovation/conforming split (`I`, `F`), local contrast (`L`), and all 30 unrounded float64 ceilings.
 
-| Family | Cases | Coverage |
+---
+
+## 2. Independent Hidden Verifier Architecture (`tests/`)
+
+Harbor 0.28.0 copies `tests/` into `/tests/` inside the `main` container after agent exit and runs `/tests/test.sh`:
+
+- `tests/test.sh`: creates `/logs/verifier`, configures 2-thread CPU caps and `trap cleanup EXIT`, runs `/tests/run_verifier.py`, and guarantees clean `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`1.0` iff 100% of mandatory checks pass, else `0.0`).
+- `tests/ref_model.py`: independent frozen copy of `standard_1020`, `ms_ch_dict`, `ch_nums`, `Phi(6, 0.5)`, `decode`, tree ancestry, exact SHA-256 checksums of immutable files and the 4768-byte fixed prefix of `model/norm_ms_quantizer.py`, and exact per-packet physical validator (`P >= 0`, `P <= 1 + 1e-9`, `|sum(P,1)-1| <= 1e-7`, `A in [0, 100]`, Jensen lower bound `A >= ||D|| - 1e-6`, triangle upper bound `A <= sum_s E[||contrib_s||] + 1e-6`).
+- `tests/worker.py`: isolated receiver subprocess communicating packet-by-packet over dedicated binary IPC file descriptors (`pass_fds`), with `stdin=/dev/null` and captured `stdout` (strict silent-stdout enforcement). Structurally enforces causality: packet `t+1` is never sent until packet `t` returns `(P, A)`.
+- `tests/workloads.py`: deterministic fixed-seed generator for interface probes, 7 adversarial edge-case probes, and the 96-recording scored suite (`24` 24-packet recordings per regime across `Drift`, `Reseating`, `Impulses`, `Combined`, with `h in [0.02, 0.12]`, `s in [0.03, 0.07]`, `p in [0.05, 0.12]`, monitor coefficient norms `12-24 µV`, extended low-OOB monitor blocks, rotating zone outages, multi-step outages, isolated drops, and `M=0` complete lead loss).
+- `tests/run_verifier.py`: orchestrates **7 hidden test families (52 mandatory checks)** and enforces the memory RSS gate (`ru_self + ru_children <= 3,145,728 KiB`).
+
+### Hidden Test Families (7 Families, 52 Mandatory Checks)
+
+| Family | Checks | Coverage |
 |---|---:|---|
-| `F1_integrity_and_antibypass` | 6 | Exact SHA-256 of `model/__init__.py`, `model/standard_1020_chorder.py`, and fixed prefix of `model/norm_ms_quantizer.py` through `    # Editable streaming encoder\n`; `nn.Module` zero-arg instantiation; empty stdout during `forward`; dynamic sensitivity to unseen inputs and channel arrival-order permutation invariance (`<= 1e-7`). |
-| `F2_edge_cases_and_physical_invariants` | 3 | `M = 0` complete blackout at `t = 0` and mid-stream; `M = 1` single electrode + `M = 90` reversed full cap with extreme contact noise `sigma in [0.3, 25.0]`; near-Nyquist band frequencies (`81, 89, 97` Hz) + strongly rotated `Phi` kernels. All contract physical checks (`float64`, finite, simplex `P`, `A in [0, 100]`, Jensen lower bound `||D|| - 1e-6 <= A`, triangle upper bound `A <= sum_s E_P[||e_s||] + 1e-6`). |
-| `F3_causality_determinism_and_state_reset` | 3 | Strict zero-lookahead causality (shared prefix `t=0..2`, divergent suffix `t=3..5` with in-place mutation of returned arrays); repeat determinism across fresh instances (`<= 1e-12`); state reset verified against an isolated fresh Python subprocess (`<= 1e-12`). |
-| `F4_regimes_clinical_outages` | 3 | `R01_nominal_clinical_drift`, `R02_rolling_zone_blackouts`, `R10_burst_multi_packet_outage` (5 recordings each, `22–24` packets/recording, per-packet physical checks + 5 per-regime ceilings). |
-| `F5_regimes_pickup_and_contact` | 3 | `R03_severe_pickup_interference`, `R04_heterogeneous_contact_noise`, `R11_tilted_pickup_asymmetric` (5 recordings each, `22` packets/recording). |
-| `F6_regimes_nonstationary_telemetry` | 3 | `R05_frequency_band_hopping`, `R06_nonstationary_transitions`, `R07_rapid_pickup_and_blackout` (5 recordings each, `22–24` packets/recording, including `M=0` full-cap blackout packet). |
-| `F7_regimes_amplitude_and_combined_stress` | 3 | `R08_antiphase_amplitude_stress`, `R09_coupled_refinement_kernels`, `R12_combined_full_stress` (5 recordings each, `22–26` packets/recording, combining varying bank, varying transitions, tilted pickup, heterogeneous `sigma`, and `M=0` blackout). |
-| `F8_pooled_sla_and_resource_budget` | 6 | All 5 pooled SLA ceilings (unrounded float64, inclusive `<=`) plus peak RSS memory budget `<= 3072 MiB`. |
+| `F1_integrity_and_antibypass` | 5 | Immutable `model/__init__.py`, `standard_1020_chorder.py`, fixed prefix of `norm_ms_quantizer.py`, silent stdout across all worker runs, no workspace side writes |
+| `F2_interface_and_determinism` | 5 | Writable non-aliasing snapshots & caller mutation independence, interleaved/repeat/causal prefix determinism (`<= 1e-12`), row-order permutation invariance (`P <= 1e-7`, `A <= 1e-6`), input-response check (`+2*book[2]@bank` -> `dP > 1e-3`, `dA > 1e-2`), fresh-process determinism (`<= 1e-12`) |
+| `F3_edge_and_physical_probes` | 7 | `M=0` at startup + recovery, `M=1` single lead stream, `M=90` noiseless, anisotropic `sigma` `0.3..25.0 µV`, rotated orthogonal kernels, near-Nyquist carriers `(95,97,99)` / `(1,49,99)` Hz, zero-OOB `aux` + heavy impulses |
+| `F4_regime_drift` | 7 | 24 hidden Drift recordings (`s in [0.058, 0.07]`, 14 low-OOB packets, 6 rotating zone outages): per-packet physical checks + `W, L, A, I, F, O` ceilings |
+| `F5_regime_reseating` | 7 | 24 hidden Reseating recordings (`h in [0.095, 0.12]`, 12 low-OOB packets, 6 rotating zone outages): per-packet physical checks + `W, L, A, I, F, O` ceilings |
+| `F6_regime_impulses` | 7 | 24 hidden Impulses recordings (`p in [0.105, 0.12]`, 10 low-OOB packets, zone outage + `M=0` burst): per-packet physical checks + `W, L, A, I, F, O` ceilings |
+| `F7_regime_combined_and_pooled` | 14 | 24 hidden Combined recordings (high `h, s, p`, 14 low-OOB packets, 2-step + rotating + `M=0` outages): physical checks + 6 Combined ceilings + 6 Pooled ceilings + RSS gate (`<= 3 GiB`) |
 
 ---
 
-## 3. Discrimination Control Matrix (6 Independent Wrong Controls + Independent Reference)
+## 3. Discrimination Control Matrix (6 Wrong Controls + Blind Reference)
 
-All controls were executed in isolated 2-CPU containers through the frozen `/tests/test.sh` (private control scripts kept in `authoring/.../b-controls/`).
+All controls were evaluated inside `bmebench-b-bme-221-neurips-thd-bar-topology-hierarchi:verify` (`--rm --cpus=2`, 2-thread caps) against the frozen `/tests/test.sh`:
 
-| Candidate | Description | Reward | Cases Passed | Failed Pooled Axes | Failed Regimes | Runtime |
-|---|---|---:|---:|---|---:|---:|
-| `independent_exact_bayes` | Role B independent exact joint 1875-state spatio-temporal + 5-scale tree BP + exact `E[||C||]` | **1.0** | **30/30** | None | 0/12 | 50.13s |
-| `ctrl1_nop` | Untouched starter workspace (`NotImplementedError`) | **0.0** | 4/6 | Runtime exception (caught cleanly) | — | 0.02s |
-| `ctrl2_standalone_bypass` | Compilable uniform bypass ignoring hierarchy, pickup, and dynamics | **0.0** | 12/30 | All 5 (`WF`, `LC`, `AMP`, `TB`, `OB`) + `F1` sensitivity | 12/12 | 13.48s |
-| `ctrl3_decoupled_myopic_spatial` | Exact 5-scale spatial tree BP + exact pickup + exact `A`, resets temporal state per frame | **0.0** | 15/30 | 3 (`WF=22.63`, `AMP=11.16`, `OB=0.800`) | 12/12 | 48.99s |
-| `ctrl4_decoupled_no_pickup` | Exact 5-scale spatial tree BP + exact `(r, z)` temporal tracking + exact `A`, averages out pickup | **0.0** | 17/30 | 4 (`WF=22.02`, `AMP=12.53`, `TB=0.486`, `OB=0.323`) | 9/12 | 66.73s |
-| `ctrl5_strong_competent_fact_mapu` | **Strong competent baseline A**: exact 5-scale spatial tree BP + factorized temporal tracking + MAP pickup subtraction + Jensen `||D||` | **0.0** | 19/30 | 3 (`WF=18.53`, `AMP=11.95`, `OB=0.240`) | 8/12 (5 families) | 33.28s |
-| `ctrl6_strong_competent_meanfield` | **Strong competent baseline B**: 8-iter coordinate-ascent mean-field VI over all 142 nodes + pickup + temporal tracking + variance-corrected `A` | **0.0** | 13/30 | All 5 (`WF=31.33`, `LC=10.21`, `AMP=15.85`, `TB=0.576`, `OB=0.716`) | 12/12 (5 families) | 35.17s |
-
----
-
-## 4. Native Harbor 0.28.0 Double Baseline & Oracle Headroom Table
-
-Executed natively via `harbor run -e docker -a oracle` and `harbor run -e docker -a nop`:
-
-- **Harbor `oracle`**: `reward.txt = 1.0`, `30/30` passed, `0` Harbor exceptions, verifier elapsed **`26.185s`** (`verifier.timeout_sec = 600.0` → **`22.9×`** safety factor, well above `>= 4×`), peak RSS **`554.8 MiB`** (`<= 3072 MiB`).
-- **Harbor `nop`**: `reward.txt = 0.0`, `4/6` passed (`2` failed on `NotImplementedError`), `0` Harbor exceptions, verifier elapsed `0.016s`.
-- **Exact Mathematical Agreement**: Role A's `oracle` and Role B's blindly implemented `independent_exact_bayes` match to 6 decimal places on every pooled and per-regime metric!
-
-### Pooled SLA Headroom (Harbor `oracle` vs `CONTRACT.md` Ceilings)
-
-| Metric | Harbor Oracle | Role B Exact Ref | Strong Baseline (`ctrl5`) | Pooled Ceiling | Oracle Headroom |
-|---|---:|---:|---:|---:|---:|
-| Waveform (µV²) | `14.626930` | `14.626930` | `18.531600` (FAIL) | `18.150` | **19.41%** |
-| Local contrast (µV²) | `7.324183` | `7.324183` | `7.75` (PASS) | `9.420` | **22.25%** |
-| Rhythm amplitude (µV²) | `8.523655` | `8.523655` | `11.945071` (FAIL) | `10.840` | **21.37%** |
-| Token Brier | `0.379124` | `0.379124` | `0.404` (PASS) | `0.460` | **17.58%** |
-| Zone outage Brier | `0.148390` | `0.148390` | `0.239792` (FAIL) | `0.187` | **20.65%** |
-
-### Worst-Case Per-Regime Oracle Headroom (across all 12 regimes)
-
-| Metric | Worst Regime Value (Regime) | Regime Ceiling | Min Regime Headroom |
-|---|---|---:|---:|
-| Waveform (µV²) | `17.397` (`R07_rapid_pickup_and_blackout`) | `21.950` | **20.74%** |
-| Local contrast (µV²) | `7.676` (`R11_tilted_pickup_asymmetric`) | `11.150` | **31.16%** |
-| Rhythm amplitude (µV²) | `9.405` (`R07_rapid_pickup_and_blackout`) | `12.500` | **24.76%** |
-| Token Brier | `0.396` (`R04_heterogeneous_contact_noise`) | `0.534` | **25.84%** |
-| Zone outage Brier | `0.171` (`R12_combined_full_stress`) | `0.231` | **25.97%** |
-
-All 5 pooled headrooms sit squarely in the `17.6%–22.3%` sweet spot (`15%–24%`), and all 60 per-regime checks have `>= 20.7%` headroom.
+| Control | Description | Reward | Pass / Total | Elapsed | Peak RSS (KiB) | Failing Families / Key Violations |
+|---|---|---:|---:|---:|---:|---|
+| `ctrl1_nop` | Untouched starter workspace (`NotImplementedError`) | **0.0** | 6 / 24 | 1.91s | 1,044,172 | `F2..F7` (`NotImplementedError`) |
+| `ctrl2_standalone_bypass` | Standalone non-`nn.Module` bypass altering fixed prefix | **0.0** | 5 / 24 | 1.58s | 1,038,940 | `F1` (`immutable_fixed_prefix`), `F2` (not `torch.nn.Module`), `F3..F7` |
+| `ctrl3_decoupled_naive` | Valid `nn.Module` using myopic per-leaf OLS (ignores `aux`, impulses, pickup, temporal state, Jensen gap) | **0.0** | 22 / 52 | 92.73s | 1,070,012 | All 30/30 SLA ceilings across `F4..F7` (Pooled `W=416.15`, `L=11.87`, `A=157.28`, `I=1.206`, `F=1.074`, `O=1.176`) |
+| `ctrl4_strong_competent_baseline` | Independent bug-free strong baseline: Huber-IRLS + OOB Schur-complement Kalman tracker with Bayesian reset gate + **exact** 1875-state HMM + **exact** 5-level tree BP + **exact** amplitude `A`, decoupled from discrete tree likelihood | **0.0** | 45 / 52 | 183.97s | 1,075,052 | 7 failures across **3 regimes + Pooled** (`F4`, `F5`, `F7`) on `L` & `F`: `drift_L=2.194>2.10`, `reseating_L=2.765>2.145`, `reseating_F=0.244>0.217`, `combined_L=2.951>2.21`, `combined_F=0.275>0.253`, `pooled_L=2.423>2.07`, `pooled_F=0.222>0.218` |
+| `ctrl5_r0_winner_archived` | Archived Round 0 `gpt-6.2-sol medium` winning solver | **0.0** | 27 / 52 | 163.19s | 1,077,700 | 25/30 SLA failures across all 4 regimes (`F4..F7`: Pooled `W=46.31`, `L=15.36`, `A=22.08`, `I=1.213`, `F=1.084`) |
+| `ctrl6_role_a_strong_baseline` | Role A's archived `strong_competent_baseline` cross-checked against Role B's blind verifier | **0.0** | 50 / 52 | 135.40s | 1,079,336 | 2 failures across `F4` & `F7`: `drift_L=2.335>2.10`, `pooled_L=2.155>2.07` |
+| `ref_blind_bayes` | Role B's independent blind Bayesian solver (joint 2-component `g` marginalization + spike-and-slab EM + exact HMM & tree BP + online `(h,s,p)`) | **1.0** | **52 / 52** | 390.29s | 1,083,860 | None (min headroom `16.04%` on `combined_I`) |
 
 ---
 
-## 5. Verdict
+## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
-**`ready_for_c`** — Independent hidden verifier frozen, all 6 wrong/strong-competent controls fail `0.0`, native Harbor 0.28.0 `oracle = 1.0` and `nop = 0.0` with `0` exceptions, `22.9×` timeout margin, and clean Docker/workspace hygiene.
+- **Harbor `oracle`**: `reward.txt = 1.0`, `0` exceptions, verifier elapsed **`116.42s`** (`verifier.timeout_sec = 600.0s` = **5.15×** oracle verify time `>= 4×`), peak RSS **`1,081,812 KiB`** (`1.03 GiB <= 3.00 GiB`, 65.6% memory headroom), **52 / 52** checks passed.
+- **Harbor `nop`**: `reward.txt = 0.0`, `0` exceptions, verifier elapsed `2.79s`, **6 / 24** checks passed.
+
+### Oracle vs. Blind Reference vs. Strong Baseline vs. Ceilings (All 30 Continuous SLAs)
+
+| Regime | Axis | Ceiling | Harbor Oracle | Oracle Headroom | Blind Ref (`ref_blind_bayes`) | Strong Baseline (`ctrl4`) |
+|---|---|---:|---:|---:|---:|---:|
+| **Pooled** | W | 18.460 | 12.8626 | 30.32% | 12.9319 | 14.7357 |
+| **Pooled** | L | 2.070 | 1.4454 | 30.18% | 1.5048 | **2.4228 (FAIL)** |
+| **Pooled** | A | 8.220 | 5.5619 | 32.34% | 5.5980 | 6.4880 |
+| **Pooled** | I | 0.550 | 0.4475 | 18.63% | 0.4571 | 0.5148 |
+| **Pooled** | F | 0.218 | 0.1611 | 26.11% | 0.1619 | **0.2218 (FAIL)** |
+| **Pooled** | O | 0.425 | 0.3231 | 23.98% | 0.3231 | 0.3252 |
+| **Drift** | W | 17.550 | 11.2128 | 36.11% | 11.2472 | 12.2924 |
+| **Drift** | L | 2.100 | 1.5258 | 27.34% | 1.5544 | **2.1939 (FAIL)** |
+| **Drift** | A | 8.300 | 5.1402 | 38.07% | 5.1609 | 5.6859 |
+| **Drift** | I | 0.560 | 0.4470 | 20.18% | 0.4540 | 0.4975 |
+| **Drift** | F | 0.227 | 0.1647 | 27.43% | 0.1627 | 0.2011 |
+| **Drift** | O | 0.380 | 0.2800 | 26.33% | 0.2800 | 0.2800 |
+| **Reseating** | W | 17.650 | 11.3927 | 35.45% | 11.5061 | 14.1573 |
+| **Reseating** | L | 2.145 | 1.4182 | 33.88% | 1.5186 | **2.7654 (FAIL)** |
+| **Reseating** | A | 8.350 | 5.1589 | 38.22% | 5.2177 | 6.4920 |
+| **Reseating** | I | 0.566 | 0.4445 | 21.46% | 0.4583 | 0.5322 |
+| **Reseating** | F | 0.217 | 0.1581 | 27.13% | 0.1614 | **0.2443 (FAIL)** |
+| **Reseating** | O | 0.380 | 0.2895 | 23.80% | 0.2895 | 0.2980 |
+| **Impulses** | W | 16.600 | 12.7438 | 23.23% | 12.8017 | 13.5592 |
+| **Impulses** | L | 1.960 | 1.2923 | 34.07% | 1.3409 | 1.7808 |
+| **Impulses** | A | 7.570 | 5.3010 | 29.97% | 5.3312 | 5.7352 |
+| **Impulses** | I | 0.524 | 0.4056 | 22.60% | 0.4141 | 0.4479 |
+| **Impulses** | F | 0.198 | 0.1344 | 32.11% | 0.1359 | 0.1670 |
+| **Impulses** | O | 0.498 | 0.3672 | 26.27% | 0.3672 | 0.3672 |
+| **Combined** | W | 22.880 | 16.1011 | 29.63% | 16.1725 | 18.9340 |
+| **Combined** | L | 2.210 | 1.5452 | 30.08% | 1.6051 | **2.9509 (FAIL)** |
+| **Combined** | A | 8.860 | 6.6476 | 24.97% | 6.6823 | 8.0389 |
+| **Combined** | I | 0.598 | 0.4930 | **17.56%** | 0.5021 | 0.5814 |
+| **Combined** | F | 0.253 | 0.1870 | 26.08% | 0.1876 | **0.2747 (FAIL)** |
+| **Combined** | O | 0.450 | 0.3556 | 20.97% | 0.3556 | 0.3556 |
+
+Minimum oracle headroom across all 30 ceilings is **17.56%** (`combined_I`), well above the 15% fairness floor and tightly aligned with the independent blind reference solver (`16.04%` min headroom). Temporary image `bmebench-b-bme-221-neurips-thd-bar-topology-hierarchi:verify` was removed after verification with zero orphaned containers.

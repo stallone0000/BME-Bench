@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+a=$(dirname "$(dirname "$(realpath "$0")")")
+id=${a##*/}
+t=$(realpath "$a/../../tasks/$id")
+out=$a/r1/$1
+ctrl=$2
+suite=${3:-$t/tests}
+mkdir -p "$out"
+name=sql-216-r1-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network=none --memory=4g --memory-swap=4g --gpus all -v "$suite:/tests:ro" -v "$out:/logs/verifier" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" bmebench-a-$id:r1 bash -ec '
+case "$1" in
+audit) export PYTHONPATH=/workspace; python3 /controls/check_metrics.py; python3 /controls/check_truth.py; exit ;;
+oracle) bash /solution/solve.sh ;;
+r0_winner) cp /controls/r0_winner/*.py . ;;
+standalone_bypass) bash /controls/standalone_bypass ;;
+nop) ;;
+*) bash /controls/install "/controls/$1";;
+esac
+if [ "$2" = smoke ]; then python3 smoke.py; else bash /tests/test.sh; fi' bash "$ctrl" "${4:-verify}" > "$out/stdout" 2>&1
+tail -2 "$out/stdout"

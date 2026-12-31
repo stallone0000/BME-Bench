@@ -1,0 +1,17 @@
+python3 - <<'PY'
+p='/workspace/gaussian_renderer/acquisition.py'
+s=open(p).read().replace('def line_candidates(x, y, residual, weight, cosines, sines, bins, offset):','def line_candidates(x, y, residual, cosines, sines, bins, offset):').replace('g * weight[j] * residual[j]','g * residual[j]').replace('g*g * weight[j]','g*g').replace('def estimate_background(image, basis, footprint, detect_lines=True):','def estimate_background(image, basis, footprint):').replace('    if detect_lines and len(raw) >= 180:','    if len(raw) >= 180:').replace('x, y, residual, np.ones_like(raw), cosines, sines, 2*offset+1, offset','x, y, residual, cosines, sines, 2*offset+1, offset')
+s=s.replace('    scores = np.empty((5, 5))\n    for row', '    scores = np.empty((5, 5))\n    padded = np.pad(template, 2)\n    side = image.shape[0]\n    for row').replace('            aligned = np.roll(template, (row, col), axis=(0, 1))','            y, x = 2-row, 2-col\n            aligned = padded[y:y+side, x:x+side]')
+open(p,'w').write(s)
+p='/workspace/scene/dynamic_fit.py'
+s=open(p).read().replace('from scipy.linalg import cho_factor, cho_solve\nfrom scipy.linalg.lapack import dpbsv, dposv\nfrom numba import njit','from numba import njit\nfrom scipy.linalg import cho_factor, cho_solve\nfrom scipy.linalg.lapack import dpbsv, dposv').replace('from .bolus import passage_prior\n\nfrom gaussian_renderer.acquisition import estimate_background, frame_equations, initial_shift','from gaussian_renderer.acquisition import estimate_background, frame_equations, initial_shift\n\nfrom .bolus import passage_prior')
+s=s.replace('    center = np.r_[np.zeros(width_start), np.ones(b+2*frames)]\n    center[shift_start:] = 0.0','    center = np.r_[np.zeros(width_start), np.ones(b), np.zeros(2*frames)]')
+s=s.replace('            if iteration >= 3:\n                x = normal[:n, n:]','''            if iteration >= 3:
+                # Profile out instantaneous opacity changes when calibrating geometry.
+                # This prevents a restrictive temporal prior from biasing widths.
+                x = normal[:n, n:]''')
+s=s.replace('bandwidth=2*n if iteration >= 3 else None','bandwidth=2*n if iteration not in (1, 2) else None')
+open(p,'w').write(s)
+PY
+python3 -m py_compile gaussian_renderer/__init__.py gaussian_renderer/acquisition.py scene/gaussian_model.py scene/dynamic_fit.py scene/bolus.py
+cd /workspace && python3 smoke.py

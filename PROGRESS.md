@@ -1303,3 +1303,81 @@
 - 2026-12-31T06:20:45+00:00 | bme-v1 | bme-213-nature-a-universal-log-for-medical [neuro-signal/T11_BHI] B DONE (2340.2s) -> ready_for_c
 - 2026-12-31T06:23:41+00:00 | bme-v1 | bme-213-nature-a-universal-log-for-medical [neuro-signal/T11_BHI] C-review DONE (score=95) -> preflight
 - 2026-12-31T06:24:20+00:00 | bme-v1 | bme-262-iros-smat-staged-multi-agent-train [physics-robotics/T09_BRB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T06:30:32+00:00 | bme-v1 | bme-158-miccai-digs-dynamic-cbct-reconstru [imaging-gpu/T02_BIIP_TECH] A-repair DONE (2568.3s) -> ready_for_b
+- 2026-12-31T06:30:51+00:00 | bme-v1 | bme-250-icra-real-time-deformation-aware-c [physics-robotics/T09_BRB] B DONE (1665.2s) -> ready_for_c
+- 2026-12-31T06:30:55+00:00 | bme-v1 | bme-215-neurips-csbrain-a-cross-scale-spat [neuro-signal/T07_NRE] A-harden-r1 DONE (1080.1s) -> ready_for_b
+- 2026-12-31T06:30:56+00:00 | bme-v1 | bme-255-neurips-from-articulated-kinematic [physics-robotics/T09_BRB] B DONE (1947.2s) -> ready_for_c
+- 2026-12-31T06:31:21+00:00 | bme-v1 | bme-252-iclr-care3r-contact-aware-feed-for [physics-robotics/T09_BRB] B DONE (1965.2s) -> ready_for_c
+- 2026-12-31T06:31:57+00:00 | bme-v1 | bme-241-iclr-unified-biomolecular-trajecto [compbio-gpu/T05_CSB] A-harden-r2 DONE (969.1s) -> ready_for_b
+- 2026-12-31T06:32:49+00:00 | bme-v1 | bme-250-icra-real-time-deformation-aware-c [physics-robotics/T09_BRB] C-review DONE (score=96) -> preflight
+- 2026-12-31T06:32:49+00:00 | bme-v1 | bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] r2 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T06:33:03+00:00 | bme-v1 | bme-255-neurips-from-articulated-kinematic [physics-robotics/T09_BRB] C-review DONE (score=96) -> preflight
+- 2026-12-31T06:33:16+00:00 | bme-v1 | bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] B DONE (2418.3s) -> ready_for_c
+- 2026-12-31T06:33:29+00:00 | bme-v1 | bme-219-physicsinmed-modeling-bilateral-ly [physics-robotics/T10_TDST] C-review DONE (score=95) -> preflight
+- 2026-12-31T06:33:41+00:00 | bme-v1 | bme-252-iclr-care3r-contact-aware-feed-for [physics-robotics/T09_BRB] C-review DONE (score=96) -> preflight
+- 2026-12-31T06:34:02+00:00 | bme-v1 | bme-263-cmame-a-software-benchmark-for-car [physics-robotics/T06_CPS] B DONE (2097.2s) -> ready_for_c
+- 2026-12-31T06:34:06+00:00 | bme-v1 | bme-254-ieeejbhi-togs-gaussian-splatting-w [imaging-gpu/T02_BIIP_TECH] B DONE (1650.2s) -> ready_for_c
+- 2026-12-31T06:34:12+00:00 | bme-v1 | bme-260-iclr-physllm-harnessing-large-lang [neuro-signal/T08_BSWS] B DONE (2016.2s) -> ready_for_c
+- 2026-12-31T06:34:57+00:00 | bme-v1 | FINALIZED bme-198-miccai-2-tokenizer-differentiable [neuro-signal/T11_BHI] r=2 score=97 (45/100)
+- 2026-12-31T06:35:56+00:00 | bme-v1 | bme-237-ismb-fast-and-scalable-wasserstein [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-31T06:36:15+00:00 | bme-v1 | bme-260-iclr-physllm-harnessing-large-lang [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight
+- 2026-12-31T06:36:20+00:00 | bme-v1 | claim bme-270-ieeetbme-pulse-a-dl-assisted-physi [physics-robotics/T06_CPS] (IEEE TBME 2025) repo=https://github.com/kutay-ugurlu/pulse-proximal-unrolling-for-learning-solutions-in-ecgi
+- 2026-12-31T06:36:55+00:00 | bme-v1 | bme-254-ieeejbhi-togs-gaussian-splatting-w [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=96) -> preflight
+- 2026-12-31T06:37:21+00:00 | bme-v1 | bme-263-cmame-a-software-benchmark-for-car [physics-robotics/T06_CPS] C-review DONE (score=96) -> preflight
+- 2026-12-31T06:37:36+00:00 | bme-v1 | bme-259-medicalphysi-tumor-aware-recurrent [imaging-gpu/T03_MIC] B DONE (2442.2s) -> ready_for_c
+- 2026-12-31T06:37:39+00:00 | bme-v1 | claim bme-271-journalofneu-spec2volcamu-net-a-sp [neuro-signal/T07_NRE] (Journal of Neural Engineering 2025) repo=https://github.com/hdy6438/spec2volcamu-net
+- 2026-12-31T06:38:10+00:00 | bme-v1 | bme-261-physicsinmed-a-fullwave-model-of-t [imaging-gpu/T02_BIIP_TECH] B DONE (1842.2s) -> ready_for_c
+- 2026-12-31T06:39:20+00:00 | bme-v1 | bme-219-physicsinmed-modeling-bilateral-ly [physics-robotics/T10_TDST] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T06:40:03+00:00 | bme-v1 | bme-259-medicalphysi-tumor-aware-recurrent [imaging-gpu/T03_MIC] C-review DONE (score=95) -> preflight
+- 2026-12-31T06:40:25+00:00 | bme-v1 | bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] B DONE (3516.5s) -> ready_for_c
+- 2026-12-31T06:40:29+00:00 | bme-v1 | claim bme-272-icra-advancing-dense-endoscopic-re [imaging-gpu/T03_MIC] (ICRA 2025) repo=https://github.com/lastbasket/endo-2dtam
+- 2026-12-31T06:40:31+00:00 | bme-v1 | bme-256-annalsofbiom-from-case-studies-to [physics-robotics/T06_CPS] B DONE (2388.2s) -> ready_for_c
+- 2026-12-31T06:40:35+00:00 | bme-v1 | claim bme-273-acmmm-to-remember-to-adapt-to-pree [neuro-signal/T08_BSWS] (ACM MM 2025) repo=https://github.com/xjtucsy/physrap
+- 2026-12-31T06:41:35+00:00 | bme-v1 | bme-261-physicsinmed-a-fullwave-model-of-t [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=96) -> preflight
+- 2026-12-31T06:41:38+00:00 | bme-v1 | claim bme-274-miccai-global-and-local-contrastiv [neuro-signal/T11_BHI] (MICCAI 2026) repo=https://github.com/alsalivan/ecgcmr
+- 2026-12-31T06:42:42+00:00 | bme-v1 | bme-206-neurips-brainpro-process-condition [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-31T06:43:03+00:00 | bme-v1 | bme-250-icra-real-time-deformation-aware-c [physics-robotics/T09_BRB] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T06:43:16+00:00 | bme-v1 | bme-256-annalsofbiom-from-case-studies-to [physics-robotics/T06_CPS] C-review DONE (score=96) -> preflight
+- 2026-12-31T06:43:29+00:00 | bme-v1 | bme-255-neurips-from-articulated-kinematic [physics-robotics/T09_BRB] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T06:45:03+00:00 | bme-v1 | FINALIZED bme-250-icra-real-time-deformation-aware-c [physics-robotics/T09_BRB] r=0 score=96 (46/100)
+- 2026-12-31T06:46:29+00:00 | bme-v1 | bme-253-cmame-an-agglomeration-based-multi [physics-robotics/T06_CPS] B DONE (3183.4s) -> ready_for_c
+- 2026-12-31T06:47:39+00:00 | bme-v1 | bme-263-cmame-a-software-benchmark-for-car [physics-robotics/T06_CPS] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T06:48:25+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] B DONE (3993.5s) -> ready_for_c
+- 2026-12-31T06:48:44+00:00 | bme-v1 | bme-213-nature-a-universal-log-for-medical [neuro-signal/T11_BHI] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T06:48:56+00:00 | bme-v1 | bme-253-cmame-an-agglomeration-based-multi [physics-robotics/T06_CPS] C-review DONE (score=97) -> preflight
+- 2026-12-31T06:49:29+00:00 | bme-v1 | FINALIZED bme-263-cmame-a-software-benchmark-for-car [physics-robotics/T06_CPS] r=0 score=96 (47/100)
+- 2026-12-31T06:50:29+00:00 | bme-v1 | bme-251-miccai-mind-the-detail-uncovering [imaging-gpu/T02_BIIP_TECH] B DONE (2925.4s) -> ready_for_c
+- 2026-12-31T06:51:18+00:00 | bme-v1 | FINALIZED bme-213-nature-a-universal-log-for-medical [neuro-signal/T11_BHI] r=0 score=95 (48/100)
+- 2026-12-31T06:51:32+00:00 | bme-v1 | bme-262-iros-smat-staged-multi-agent-train [physics-robotics/T09_BRB] A-harden-r1 DONE (1068.1s) -> ready_for_b
+- 2026-12-31T06:51:34+00:00 | bme-v1 | bme-236-bioinformati-molpif-a-parameter-in [compbio-gpu/T05_CSB] C-review DONE (score=96) -> preflight
+- 2026-12-31T06:52:12+00:00 | bme-v1 | bme-271-journalofneu-spec2volcamu-net-a-sp [neuro-signal/T07_NRE] A-new DONE (873.1s) -> ready_for_b
+- 2026-12-31T06:53:51+00:00 | bme-v1 | bme-270-ieeetbme-pulse-a-dl-assisted-physi [physics-robotics/T06_CPS] A-new DONE (1050.1s) -> ready_for_b
+- 2026-12-31T06:54:10+00:00 | bme-v1 | bme-261-physicsinmed-a-fullwave-model-of-t [imaging-gpu/T02_BIIP_TECH] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T06:54:28+00:00 | bme-v1 | unshelve bme-246-icml-scalable-single-cell-gene-exp [compbio-gpu/T05_CSB] -> PENDING_B
+- 2026-12-31T06:54:49+00:00 | bme-v1 | bme-254-ieeejbhi-togs-gaussian-splatting-w [imaging-gpu/T02_BIIP_TECH] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T06:54:49+00:00 | bme-v1 | bme-252-iclr-care3r-contact-aware-feed-for [physics-robotics/T09_BRB] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T06:56:04+00:00 | bme-v1 | bme-260-iclr-physllm-harnessing-large-lang [neuro-signal/T08_BSWS] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T06:56:41+00:00 | bme-v1 | bme-217-neurips-brainomni-a-brain-foundati [neuro-signal/T01_BSP] A-harden-r1 DONE (1416.2s) -> ready_for_b
+- 2026-12-31T06:56:42+00:00 | bme-v1 | bme-274-miccai-global-and-local-contrastiv [neuro-signal/T11_BHI] A-new DONE (903.1s) -> ready_for_b
+- 2026-12-31T06:56:50+00:00 | bme-v1 | bme-272-icra-advancing-dense-endoscopic-re [imaging-gpu/T03_MIC] A-new DONE (981.1s) -> ready_for_b
+- 2026-12-31T06:57:40+00:00 | bme-v1 | FINALIZED bme-252-iclr-care3r-contact-aware-feed-for [physics-robotics/T09_BRB] r=0 score=96 (49/100)
+- 2026-12-31T06:58:00+00:00 | bme-v1 | FINALIZED bme-261-physicsinmed-a-fullwave-model-of-t [imaging-gpu/T02_BIIP_TECH] r=0 score=96 (50/100)
+- 2026-12-31T06:58:00+00:00 | bme-v1 | bme-256-annalsofbiom-from-case-studies-to [physics-robotics/T06_CPS] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T06:58:20+00:00 | bme-v1 | bme-259-medicalphysi-tumor-aware-recurrent [imaging-gpu/T03_MIC] r0 sol62-medium 0/1 PASS -> C_FINAL
+- 2026-12-31T07:00:21+00:00 | bme-v1 | FINALIZED bme-256-annalsofbiom-from-case-studies-to [physics-robotics/T06_CPS] r=0 score=95 (51/100)
+- 2026-12-31T07:01:26+00:00 | bme-v1 | bme-273-acmmm-to-remember-to-adapt-to-pree [neuro-signal/T08_BSWS] A-new DONE (1251.1s) -> ready_for_b
+- 2026-12-31T07:01:42+00:00 | bme-v1 | bme-221-neurips-thd-bar-topology-hierarchi [neuro-signal/T01_BSP] B DONE (2946.4s) -> ready_for_c
+- 2026-12-31T07:01:45+00:00 | bme-v1 | bme-255-neurips-from-articulated-kinematic [physics-robotics/T09_BRB] A-harden-r1 DONE (606.1s) -> ready_for_b
+- 2026-12-31T07:02:12+00:00 | bme-v1 | FINALIZED bme-259-medicalphysi-tumor-aware-recurrent [imaging-gpu/T03_MIC] r=0 score=95 (52/100)
+- 2026-12-31T07:03:35+00:00 | bme-v1 | bme-269-npjdigitalme-handling-missing-moda [neuro-signal/T11_BHI] B DONE (3147.3s) -> ready_for_c
+- 2026-12-31T07:04:19+00:00 | bme-v1 | bme-216-naturecommun-adaptive-riemannian-o [imaging-gpu/T03_MIC] A-harden-r1 DONE (1758.2s) -> ready_for_b
+- 2026-12-31T07:04:22+00:00 | bme-v1 | bme-221-neurips-thd-bar-topology-hierarchi [neuro-signal/T01_BSP] C-review DONE (score=96) -> preflight
+- 2026-12-31T07:04:26+00:00 | bme-v1 | unshelve bme-224-ieeejbhi-singlem-single-channel-la [neuro-signal/T01_BSP] -> PENDING_A_REPAIR
+- 2026-12-31T07:05:23+00:00 | bme-v1 | bme-251-miccai-mind-the-detail-uncovering [imaging-gpu/T02_BIIP_TECH] B-repair DONE (720.1s) -> ready_for_c
+- 2026-12-31T07:06:00+00:00 | bme-v1 | bme-269-npjdigitalme-handling-missing-moda [neuro-signal/T11_BHI] C-review DONE (score=95) -> preflight
+- 2026-12-31T07:07:05+00:00 | bme-v1 | unshelve bme-248-neurips-muss-a-multi-scale-and-seq [compbio-gpu/T05_CSB] -> PENDING_B
+- 2026-12-31T07:07:53+00:00 | bme-v1 | bme-251-miccai-mind-the-detail-uncovering [imaging-gpu/T02_BIIP_TECH] C-review DONE (score=96) -> preflight
+- 2026-12-31T07:09:01+00:00 | bme-v1 | bme-253-cmame-an-agglomeration-based-multi [physics-robotics/T06_CPS] r0 SOLVED -> HARDEN r1/2
+- 2026-12-31T07:10:03+00:00 | bme-v1 | bme-260-iclr-physllm-harnessing-large-lang [neuro-signal/T08_BSWS] B-repair DONE (504.1s) -> ready_for_c
+- 2026-12-31T07:10:08+00:00 | bme-v1 | bme-239-naturecommun-a-spatial-long-read-a [compbio-gpu/T05_CSB] A-repair DONE (1299.2s) -> ready_for_b
+- 2026-12-31T07:12:41+00:00 | bme-v1 | bme-260-iclr-physllm-harnessing-large-lang [neuro-signal/T08_BSWS] C-review DONE (score=96) -> preflight

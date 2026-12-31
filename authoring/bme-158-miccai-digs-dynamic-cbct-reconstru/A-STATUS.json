@@ -1,170 +1,124 @@
 {
   "status": "ready_for_b",
-  "round": 2,
+  "round": 3,
   "task_id": "bme-158-miccai-digs-dynamic-cbct-reconstru",
   "subdomain": "T02_BIIP_TECH",
   "stack": "imaging-gpu",
   "gpu_required": true,
   "repo_url": "https://github.com/yuliang-huang/digs",
-  "real_system_mechanisms": [
-    "Lag, column coupling and dose-dependent charge collection",
-    "Material-conserving Gaussian transport and continuous FFD",
-    "Independent off-trajectory CUDA views and voxelization",
-    "Causal five-exposure window and peak memory gates"
-  ],
   "commit_sha": "575539cdb5b36592a2f1a26dceabebb723b02996",
-  "wrong_controls_failed": 5,
-  "r1_winner_reward": 0.0,
-  "winner_failed_regimes": 12,
+  "real_system_mechanisms": [
+    "Causal nonlinear detector inversion and live denoising",
+    "Scan-derived continuous low-rank cubic FFD and analytical derivatives",
+    "Mass-conserving CUDA Gaussian rasterization and voxelization",
+    "Independent material transport and cone-beam ray integration"
+  ],
+  "wrong_controls_failed": 6,
   "strong_baseline_failed_regimes": 12,
-  "strong_baseline_failed_families": 6,
-  "oracle_rewards": {
-    "oracle/locked": 1.0,
-    "oracle/subjects": 1.0,
-    "oracle/reacquired": 1.0
-  },
-  "oracle_headroom_pct_by_suite": {
-    "oracle/locked": {
-      "vol_rmse_e3": [
-        17.978639699414266,
-        18.223229090256098
-      ],
-      "moving_dssim": [
-        19.120117259928925,
-        20.752422098997936
-      ],
-      "heldout_proj_nrmse_pct": [
-        18.327757208090112,
-        19.77728726812462
-      ],
-      "tracking_mm": [
-        21.515987471327968,
-        19.898463838994996
-      ],
-      "preview_peak5": [
-        18.91310594592033,
-        19.591830207288197
-      ],
-      "jac_det_mae": [
-        19.13054109187562,
-        21.646855003726408
-      ]
+  "harbor_oracle_reward": 1.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 101.00933489575982,
+  "docker_verification": {
+    "dev1": {
+      "seconds": 115.94172382960096,
+      "reward": 1.0,
+      "pooled": {
+        "vol_rmse_e3": 19.034271102162315,
+        "moving_dssim": 19.66424430519157,
+        "heldout_proj_nrmse_pct": 19.814532442632537,
+        "tracking_mm": 19.951872423017257,
+        "preview_peak5": 19.800442475345847,
+        "jac_det_mae": 19.83958105075596
+      },
+      "worst": {
+        "vol_rmse_e3": 21.116001547982243,
+        "moving_dssim": 18.968369367109815,
+        "heldout_proj_nrmse_pct": 21.145445451265456,
+        "tracking_mm": 19.808609704158954,
+        "preview_peak5": 22.286342084783715,
+        "jac_det_mae": 21.46370081411062
+      }
     },
-    "oracle/subjects": {
-      "vol_rmse_e3": [
-        19.94734968455749,
-        22.13944453638027
-      ],
-      "moving_dssim": [
-        19.38686288314776,
-        22.084687583797702
-      ],
-      "heldout_proj_nrmse_pct": [
-        22.224804456812507,
-        25.655291435345905
-      ],
-      "tracking_mm": [
-        23.04345441291077,
-        24.277152141244684
-      ],
-      "preview_peak5": [
-        19.546799218355492,
-        26.013636230029704
-      ],
-      "jac_det_mae": [
-        21.22898680930454,
-        21.977877344810558
-      ]
+    "dev2": {
+      "seconds": 124.54848549608141,
+      "reward": 1.0,
+      "pooled": {
+        "vol_rmse_e3": 19.034157330165925,
+        "moving_dssim": 19.664177828533113,
+        "heldout_proj_nrmse_pct": 19.814135617397287,
+        "tracking_mm": 19.95183619040437,
+        "preview_peak5": 19.800442475345847,
+        "jac_det_mae": 19.838960788119696
+      },
+      "worst": {
+        "vol_rmse_e3": 21.11567214932808,
+        "moving_dssim": 18.968811750225466,
+        "heldout_proj_nrmse_pct": 21.144290651229568,
+        "tracking_mm": 19.809672487376993,
+        "preview_peak5": 22.286342084783715,
+        "jac_det_mae": 21.46209191000996
+      }
     },
-    "oracle/reacquired": {
-      "vol_rmse_e3": [
-        18.27770890762953,
-        23.946872805065134
-      ],
-      "moving_dssim": [
-        18.784478053520747,
-        23.753472978085156
-      ],
-      "heldout_proj_nrmse_pct": [
-        17.409033170384614,
-        22.15560458527558
-      ],
-      "tracking_mm": [
-        17.808816576974973,
-        15.08681115035191
-      ],
-      "preview_peak5": [
-        18.08741574397613,
-        15.914346754841691
-      ],
-      "jac_det_mae": [
-        20.22896539812954,
-        29.613866141183387
-      ]
+    "unseen1": {
+      "seconds": 121.22015306400135,
+      "reward": 1.0,
+      "pooled": {
+        "vol_rmse_e3": 19.384969806595976,
+        "moving_dssim": 19.29479115058935,
+        "heldout_proj_nrmse_pct": 19.62912474426902,
+        "tracking_mm": 18.628761757163083,
+        "preview_peak5": 17.972730901474478,
+        "jac_det_mae": 20.944184108675746
+      },
+      "worst": {
+        "vol_rmse_e3": 17.970212454047918,
+        "moving_dssim": 21.2777673547481,
+        "heldout_proj_nrmse_pct": 22.97130605527935,
+        "tracking_mm": 18.03471867853752,
+        "preview_peak5": 21.080870748663127,
+        "jac_det_mae": 21.296520427342013
+      }
+    },
+    "unseen2": {
+      "seconds": 126.4443537951447,
+      "reward": 1.0,
+      "pooled": {
+        "vol_rmse_e3": 19.385211589120054,
+        "moving_dssim": 19.295335620769617,
+        "heldout_proj_nrmse_pct": 19.629277464591166,
+        "tracking_mm": 18.6295826434818,
+        "preview_peak5": 17.972730901474478,
+        "jac_det_mae": 20.945501478092822
+      },
+      "worst": {
+        "vol_rmse_e3": 17.970137455715584,
+        "moving_dssim": 21.28211304376363,
+        "heldout_proj_nrmse_pct": 22.971082130252928,
+        "tracking_mm": 18.03804195313846,
+        "preview_peak5": 21.080870748663127,
+        "jac_det_mae": 21.299527804212094
+      }
+    },
+    "unseen3": {
+      "seconds": 66.08293019700795,
+      "reward": 1.0,
+      "pooled": {
+        "vol_rmse_e3": 19.38512138904627,
+        "moving_dssim": 19.295083468766617,
+        "heldout_proj_nrmse_pct": 19.62895131980561,
+        "tracking_mm": 18.628848432839483,
+        "preview_peak5": 17.972730901474478,
+        "jac_det_mae": 20.94482154549333
+      },
+      "worst": {
+        "vol_rmse_e3": 17.970275698910253,
+        "moving_dssim": 21.281019023816107,
+        "heldout_proj_nrmse_pct": 22.97161503476651,
+        "tracking_mm": 18.03413544030491,
+        "preview_peak5": 21.080870748663127,
+        "jac_det_mae": 21.295388437558437
+      }
     }
   },
-  "binding_headroom_pct_by_suite": {
-    "oracle/locked": {
-      "vol_rmse_e3": 17.978639699414266,
-      "moving_dssim": 19.120117259928925,
-      "heldout_proj_nrmse_pct": 18.327757208090112,
-      "tracking_mm": 19.898463838994996,
-      "preview_peak5": 18.91310594592033,
-      "jac_det_mae": 19.13054109187562
-    },
-    "oracle/subjects": {
-      "vol_rmse_e3": 19.94734968455749,
-      "moving_dssim": 19.38686288314776,
-      "heldout_proj_nrmse_pct": 22.224804456812507,
-      "tracking_mm": 23.04345441291077,
-      "preview_peak5": 19.546799218355492,
-      "jac_det_mae": 21.22898680930454
-    },
-    "oracle/reacquired": {
-      "vol_rmse_e3": 18.27770890762953,
-      "moving_dssim": 18.784478053520747,
-      "heldout_proj_nrmse_pct": 17.409033170384614,
-      "tracking_mm": 15.08681115035191,
-      "preview_peak5": 15.914346754841691,
-      "jac_det_mae": 20.22896539812954
-    }
-  },
-  "control_rewards": {
-    "r1_winner/locked": 0.0,
-    "strong_competent_baseline/locked": 0.0,
-    "decoupled_or_static/locked": 0.0,
-    "standalone_bypass/locked": 0.0,
-    "nop/locked": 0.0
-  },
-  "binding_headroom_pct": [
-    15.08681115035191,
-    23.04345441291077
-  ],
-  "dev_and_fresh_all_margins_pct": [
-    17.978639699414266,
-    26.013636230029704
-  ],
-  "dev_and_fresh_binding_pct": [
-    17.978639699414266,
-    23.04345441291077
-  ],
-  "all_dual_lock_margins_pct": [
-    15.08681115035191,
-    29.613866141183387
-  ],
-  "minimum_runtime_factor": 5.016195205618131,
-  "timeout_sec": 1800,
-  "secondary_margins_over_28_pct": [
-    [
-      "oracle/reacquired",
-      "jac_det_mae",
-      29.613866141183387
-    ]
-  ],
-  "acquisition_seed_offset": 59036485,
-  "validation_seed_offset": 1428232978,
-  "private_receipts": "a-controls/metrics.json",
-  "image": "sha256:9384da1f3c9e0ca1f7bcfd3c00291551a553d8713ce1f92397a846ea8f300c33 arm64",
-  "public_manifest_sha256": "79ab3c5209f186fc6dd71b329701cda66c78ce76d287f549179f803663c29693",
-  "report": "A-REPORT.md"
+  "evidence": "a-controls/r3"
 }

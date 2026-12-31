@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -u
 
-VERIFIER_DIR="/logs/verifier"
-mkdir -p "${VERIFIER_DIR}"
+mkdir -p /logs/verifier
+TMP_WORK=$(mktemp -d /tmp/verify.XXXXXX)
 
-TMP_DIR="$(mktemp -d /tmp/bme_verify_XXXXXX)"
 cleanup() {
-    rm -rf "${TMP_DIR}"
+    rm -rf "$TMP_WORK"
 }
 trap cleanup EXIT
 
@@ -15,27 +14,17 @@ export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
-export TMPDIR="${TMP_DIR}"
+export TMPDIR="$TMP_WORK"
 
-RESULTS_JSON="${VERIFIER_DIR}/results.json"
-REWARD_TXT="${VERIFIER_DIR}/reward.txt"
+python3 /tests/run_verifier.py
+rc=$?
 
-rm -f "$RESULTS_JSON" "$REWARD_TXT"
-python3 /tests/evaluate.py \
-    --workspace /workspace \
-    --out-json "${RESULTS_JSON}" \
-    --out-reward "${REWARD_TXT}"
-RC=$?
-
-if [[ ! -s "${RESULTS_JSON}" || ! -s "${REWARD_TXT}" ]]; then
-    cat > "${RESULTS_JSON}" <<EOF
-{
-  "counts": {"total": 1, "pass": 0, "fail": 1},
-  "families": {"grader_runtime": {"total": 1, "pass": 0, "fail": 1}},
-  "cases": [{"name": "evaluator_execution", "family": "grader_runtime", "passed": false, "detail": "Evaluator exited with code ${RC} without writing results."}]
-}
-EOF
-    printf "0.0\n" > "${REWARD_TXT}"
+if [ ! -f /logs/verifier/reward.txt ]; then
+    printf "0.0\n" > /logs/verifier/reward.txt
 fi
-
+if [ ! -f /logs/verifier/results.json ]; then
+    cat > /logs/verifier/results.json <<EOF
+{"counts":{"total":1,"pass":0,"fail":1},"reward":0.0,"families":{"fatal":{"total":1,"pass":0,"fail":1}},"cases":[{"family":"fatal","name":"test_runner_crash","passed":false,"detail":"run_verifier.py exited with code ${rc}"}]}
+EOF
+fi
 exit 0

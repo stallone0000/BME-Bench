@@ -160,7 +160,7 @@ class FFD(nn.Module):
 EOF
 
 cat << 'EOF' > /workspace/cbct4d/reconstruct.py
-"""Deformation-Informed 4D Gaussian Splatting Dynamic CBCT Reconstruction."""
+"""Dynamic CBCT with single-view feature tracking and joint material transport."""
 
 import argparse
 import math
@@ -244,6 +244,102 @@ def _make_rasterizers(cams):
     return rasts
 
 
+def fit_tracks(path, scene, basis, ffd):
+    """Bundle adjustment of moving features in a single rotating projection stream."""
+    cfg = scene.scanner_cfg
+    dev = basis.device
+    nt, nc = basis.shape
+    with np.load(path) as data:
+        if "tag_uv" not in data or (data["tag_valid"].sum(0) >= 6).sum() < 3:
+            return (basis.new_zeros((*ffd.grid_dim, 3, 3)), basis.new_zeros(nc, 3))
+        mask = data["tag_valid"]
+        keep = mask.sum(0) >= 6
+        valid = mask[:, keep]
+        angle = data["angles"].astype(float)
+        offset = np.asarray(cfg["offDetector"]).T * [1, -1]
+        uv = (data["tag_uv"][:, keep] * scene.scene_scale + offset[:, None]) / cfg["DSD"]
+
+    # At each exposure a localization constrains two planes through the source.
+    radial = np.stack((np.cos(angle), np.sin(angle), np.zeros(nt)), axis=1)
+    frame = np.stack([np.cross([0, 0, 1], radial), np.tile([0.0, 0.0, -1.0], (nt, 1))], 1)
+    A = frame[:, None] + uv[..., None] * radial[:, None, None]
+    b = uv * cfg["DSO"]
+    weight = valid.astype(float)
+    for _ in range(4):
+        gram = np.einsum("tnij,tnik,tn->njk", A, A, weight)
+        rhs = np.einsum("tnij,tni,tn->nj", A, b, weight)
+        anchor = np.linalg.solve(gram + np.eye(3) * 1e-6, rhs[..., None])[..., 0]
+        error = b - np.einsum("tnij,nj->tni", A, anchor)
+        weight = valid / np.sqrt(1 + (error**2).sum(-1) / 0.04**2)
+
+    # Axial parallax is independent of gantry azimuth. Robust low-rank
+    # completion supplies temporal seeds even when one fan edge is truncated.
+    vertical = error[..., 1]
+    filled = np.zeros_like(vertical)
+    for _ in range(7):
+        filled += weight * np.clip(vertical - filled, -0.045, 0.045)
+        U, s, V = np.linalg.svd(filled, full_matrices=False)
+        filled = (U[:, :3] * s[:3]) @ V[:3]
+    B = basis.cpu().numpy().astype(float)
+    D = np.diff(np.eye(nc), n=2, axis=0)
+    temporal = np.linalg.solve(
+        B.T @ B + 0.025 * D.T @ D + 1e-5 * np.eye(nc), B.T @ U[:, :3] * np.sqrt(nt)
+    )
+
+    def tensor(x):
+        return torch.as_tensor(x, dtype=torch.float32, device=dev)
+
+    ids, weights, _ = ffd.precompute_weights(tensor(anchor))
+    design = basis.new_zeros(len(anchor), math.prod(ffd.grid_dim)).scatter_(1, ids, weights)
+    target, rays, good = tensor(error), tensor(A), tensor(valid)
+    field = basis.new_zeros((*ffd.grid_dim, 3, 3), requires_grad=True)
+    clock = tensor(temporal).requires_grad_()
+    static = torch.zeros_like(tensor(anchor), requires_grad=True)
+    lr = tensor(0.004)
+    opt = torch.optim.Adam(
+        [{"params": [field, static], "lr": lr}, {"params": [clock], "lr": tensor(0.045)}],
+        fused=True,
+        capturable=True,
+    )
+
+    def step():
+        opt.zero_grad(set_to_none=True)
+        factors = design @ field.view(-1, 9)
+        u = ((basis @ clock) @ factors.view(-1, 3).T).view(nt, -1, 3)
+        residual = (rays * (static + u).unsqueeze(2)).sum(-1) - target
+        data = (good * (residual.square().sum(-1) + 0.005**2).sqrt()).mean()
+        bend = sum(field.diff(n=2, dim=i).square().mean() for i in range(3))
+        loss = (
+            data
+            + 0.46 * bend
+            + 0.03 * field.square().mean()
+            + 0.00005 * clock.diff(n=2, dim=0).square().mean()
+        )
+        loss.backward()
+        opt.step()
+
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream):
+        for _ in range(4):
+            step()
+    torch.cuda.current_stream().wait_stream(stream)
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        step()
+    # Re-evaluate spline support as the canonical point estimates change.
+    # Captured kernels reference the same design buffer at all three scales.
+    for i in range(240):
+        if i in (125, 195):
+            for group in opt.param_groups:
+                group["lr"].mul_(0.3)
+            with torch.no_grad():
+                idx, w, _ = ffd.precompute_weights(tensor(anchor) + static)
+                design.zero_().scatter_(1, idx, w)
+        graph.replay()
+    return field.detach(), clock.detach()
+
+
 def reconstruct_scan(input_npz: str, output_dir: str, seed: int = 0) -> None:
     safe_state(seed)
     os.makedirs(output_dir, exist_ok=True)
@@ -261,11 +357,11 @@ def reconstruct_scan(input_npz: str, output_dir: str, seed: int = 0) -> None:
     ).contiguous()  # [Nt, H, W]
 
     # Initialize on a regular grid ranked by measured backprojection.
-    fbp, grid = _backproject_init(projs_train, cams, scanner_cfg, n_vox=21)
-    select = fbp.flatten().topk(3700).indices
+    fbp, grid = _backproject_init(projs_train, cams, scanner_cfg, n_vox=25)
+    select = fbp.flatten().topk(6200).indices
     xyz = torch.nn.Parameter(grid.reshape(-1, 3)[select].clone())
     n_pts = len(xyz)
-    sigma = 0.065
+    sigma = 0.053
     pixel_area = (
         math.prod(scanner_cfg["dDetector"]) * (scanner_cfg["DSO"] / scanner_cfg["DSD"]) ** 2
     )
@@ -277,40 +373,30 @@ def reconstruct_scan(input_npz: str, output_dir: str, seed: int = 0) -> None:
     scale_raw = torch.nn.Parameter(xyz.new_full(xyz.shape, math.log(sigma)))
     rot_raw = torch.nn.Parameter(xyz.new_tensor([1.0, 0.0, 0.0, 0.0]).repeat(n_pts, 1))
 
-    grid_spacing = [nv / 6 for nv in scanner_cfg["nVoxel"]]
+    grid_spacing = [nv / 8 for nv in scanner_cfg["nVoxel"]]
     ffd = FFD(
         scanner_cfg["nVoxel"],
         scanner_cfg["dVoxel"],
         grid_spacing,
         off_origin=scanner_cfg["offOrigin"],
     ).to(dev)
-    t_spacing = max(1.0, (nt - 1) / 19.01)
+    t_spacing = max(1.0, (nt - 1) / 26.01)
     t_net = TemporalBSpline(nt, t_spacing).to(dev)
     eye = torch.eye(t_net.nc, device=dev)
     basis = t_net(t_train, eye)
     basis = basis - basis.mean(0)
-    # Both mode amplitudes are seeded by the measured scan. The second
-    # uses the slope of the first to allow different paths on reversal.
-    # Mass-weighted detector centroid after correcting for flex and magnification.
-    height = projs_train.shape[1]
-    rows = torch.arange(height, device=dev) + 0.5 - height / 2
-    profile = projs_train.sum(-1)
-    flex = torch.as_tensor(scanner_cfg["offDetector"][1], device=dev)
-    center = (profile @ rows) * scanner_cfg["dDetector"][1] / profile.sum(-1).clamp_min(1e-6) - flex
-    trace = (center - center.mean()) * scanner_cfg["DSO"] / scanner_cfg["DSD"]
-    curvature = eye.diff(n=2, dim=0)
-    gram = basis.T @ basis + 0.025 * curvature.T @ curvature + 0.0001 * eye
-    signal = torch.linalg.solve(gram.cpu(), (basis.T @ trace).cpu()).to(dev)
-    signal /= (basis @ signal).square().mean().sqrt().clamp_min(0.004)
-    t_grid = torch.nn.Parameter(torch.stack([signal, 0.135 * torch.gradient(signal)[0]], -1))
-    v_grid = torch.nn.Parameter(xyz.new_zeros((*ffd.grid_dim, 3, 2)))
+    # Keep the feature-only solution as a noisy observation. Joint image fitting
+    # can adjust either factor while penalizing departure from measured motion.
+    field, clock = fit_tracks(input_npz, scene, basis, ffd)
+    v_grid = torch.nn.Parameter(field.clone())
+    t_grid = torch.nn.Parameter(clock.clone())
     rasts = _make_rasterizers(cams)
     params = [xyz, density_raw, scale_raw, rot_raw, v_grid, t_grid]
-    rates = [0.0032, 0.068, 0.016, 0.020, 0.005, 0.017]
+    rates = [0.0032, 0.068, 0.016, 0.020, 0.00038, 0.003]
     opt = torch.optim.Adam([dict(params=[p], lr=lr) for p, lr in zip(params, rates)], fused=True)
     rng = np.random.default_rng(seed)
     norm = projs_train.amax((1, 2)).median().clamp_min(1e-6)
-    steps, warm, batch = 205, 32, 4
+    steps, batch = 190, 3
     order = np.concatenate([rng.permutation(nt) for _ in range(1 + steps * batch // nt)])
     identity = torch.eye(3, device=dev)
     screen = torch.zeros_like(xyz)
@@ -326,12 +412,9 @@ def reconstruct_scan(input_npz: str, output_dir: str, seed: int = 0) -> None:
         K = identity + (coeff @ derivative.flatten(0, 2).T).view(batch, -1, 3, 3)
         det = (K[:, :, 0] * torch.linalg.cross(K[:, :, 1], K[:, :, 2])).sum(-1, keepdim=True)
         opacity = dn / det.clamp_min(0.1)
-        bend = sum(v_grid.diff(n=2, dim=i).square().mean() for i in range(3))
         reg = (
-            0.225 * bend
-            + 0.032 * v_grid.square().mean()
-            + 0.00014 * (time[:, 0] - basis @ signal).square().mean()
-            + 0.000008 * t_grid.diff(n=2, dim=0).square().mean()
+            1.2 * (v_grid - field).square().mean()
+            + 0.001 * (time - basis @ clock).square().mean()
             + 0.00012 * (det - 1).square().mean()
             + 0.1 * F.relu(0.5 - det).square().mean()
         )
@@ -343,31 +426,21 @@ def reconstruct_scan(input_npz: str, output_dir: str, seed: int = 0) -> None:
     move = torch.cuda.make_graphed_callables(transport, (*inputs, batches[0].clone()))
     for it in range(steps):
         ids = order[it * batch : (it + 1) * batch].tolist()
-        frac = max(0, (it - warm) / (steps - warm))
-        for j, (group, lr) in enumerate(zip(opt.param_groups, rates)):
-            factor = 0.05 + 0.95 * math.cos(frac * math.pi / 2) ** 2
-            if j < 4 and warm <= it < warm + 38:
-                factor *= 0.22
+        factor = 0.05 + 0.95 * math.cos(it / steps * math.pi / 2) ** 2
+        for group, lr in zip(opt.param_groups, rates):
             group["lr"] = lr * factor
         opt.zero_grad(set_to_none=True)
-        if it < warm:
-            sc = scale_raw.exp()
-            dn = density_raw.exp()
-            rt = F.normalize(rot_raw, dim=-1)
-            reg = 0.0
-        else:
-            moved, opacity, sc, rt, K, reg = move(*params, batches[it])
+        moved, opacity, sc, rt, K, reg = move(*params, batches[it])
         outputs = []
         for j, i in enumerate(ids):
-            dynamic = it >= warm
             outputs.append(
                 rasts[i](
-                    means3D=moved[j] if dynamic else xyz,
+                    means3D=moved[j],
                     means2D=screen,
-                    opacities=opacity[j] if dynamic else dn,
+                    opacities=opacity[j],
                     scales=sc,
                     rotations=rt,
-                    deformJacobians=K[j] if dynamic else None,
+                    deformJacobians=K[j],
                 )[0][0]
             )
         residual = (torch.stack(outputs) - projs_train[batches[it]]) / norm

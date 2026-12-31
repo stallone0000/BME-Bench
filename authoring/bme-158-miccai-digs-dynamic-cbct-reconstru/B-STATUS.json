@@ -1,10 +1,15 @@
 {
-  "status": "ready_for_c",
+  "status": "needs_a_repair",
   "task_id": "bme-158-miccai-digs-dynamic-cbct-reconstru",
+  "round": 3,
   "harbor_oracle_reward": 1.0,
   "harbor_nop_reward": 0.0,
-  "oracle_verify_sec": 268.06,
+  "oracle_verify_sec": 101.4,
   "total_hidden_cases": 19,
+  "wrong_controls_tested": 6,
   "wrong_controls_failed": 5,
-  "independent_oracle_verified": true
+  "independent_oracle_verified": true,
+  "defects": [
+    "STRONG_COMPETENT_BASELINE_PASSES: Control 6 (ctrl6-r1win-upgraded: verbatim archived Round 1 gpt-6.2-sol medium ffd.py + reconstruct.py upgraded only with 3-line mass-conservation render_query.py and blind 150-line MAD-bilateral r3_denoised_panel.py) passes 19/19 checks with reward=1.0 and +10.7% to +31.3% pooled margin (+13.8% to +30.9% worst-scan margin), beating the Round 3 blind oracle on 3 of 6 quantitative metrics (vol_rmse_e3 0.629 vs 0.721, moving_dssim 0.0605 vs 0.0707, heldout_proj_nrmse_pct 1.278% vs 1.307%). Root cause: after removing the Round 2 breath_prior leak, the Round 3 oracle stayed at rank=2 / 3700 Gaussians / 205 steps without multi-mode optical-flow seeding, forcing ceilings to loosen above the archived Round 1 solver's capability. Strengthen the 100% blind orientation-agnostic oracle (rank>=3, 6000-7500 Gaussians, multi-mode data-driven seeding, stronger joint optimization/denoising) and recalibrate fair ceilings (15%-24% oracle headroom) so ctrl6-r1win-upgraded fails 0.0 across >=2 competing axes and >=2 distinct clinical families."
+  ]
 }
