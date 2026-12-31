@@ -1,0 +1,14 @@
+        # Full per-class spectral covariance with shrinkage, fitted
+        # separately for each dye condition, plus a broad outlier tail.
+        scores = np.empty((len(q), 4, 5))
+        for g in range(5):
+            for c in range(4):
+                sample = y[(group == g) & (label == c)]
+                mu = sample.mean(0)
+                cov = np.cov(sample.T) + .00025*np.eye(4)
+                delta = q - mu
+                d2 = ((delta @ np.linalg.inv(cov))*delta).sum(1)
+                scores[:, c, g] = (.97*np.exp(-d2/2) + .03/16*np.exp(-d2/8))/np.sqrt(np.linalg.det(cov))
+        table = np.ones((n, length, 4, 5))
+        table[good] = scores + 1.e-30
+

@@ -1,101 +1,169 @@
-import json,re,ast
+"""Regenerate the Role A report from container evidence for this repair."""
 from pathlib import Path
+import json,re,hashlib
+
 a=Path(__file__).resolve().parent
 t=a.parents[1]/'tasks'/a.name
+base=a/'logs/repair/release'
 seed=json.loads((a/'seed_spec.json').read_text())
-g=(t/'tests/grade.py').read_text()
-def limits(name):
-    return ast.literal_eval(re.search(r'^'+name+r' = np.array\((.*)\)',g,re.M)[1])
-pool=limits('POOL')
-worst=limits('WORST')
-def read(name):
-    return (a/'logs'/name).read_text()
-def fields(s,name):
-    return next(x.split()[1:] for x in s.splitlines() if x.startswith(name+' '))
-def nums(s,name):
-    return list(map(float,fields(s,name)))
-def groups(s):
-    return [list(map(float,line.split()[2:7])) for line in s.splitlines() if line.startswith('Group ')]
-def reward(s):
-    return float(re.search(r'^reward=(.*)',s,re.M)[1])
-def mb(s):
-    return int(re.search(r'^bytes=(.*)',s,re.M)[1])/2**20
-labels=['Spread balance','Origin (mm)','Early density','Visibility','Infiltration']
-runs=['dev1','dev2','hold1','hold2']
-oracle=list(map(read,runs))
+oracle=['dev1','dev2','hold1','hold2','extra1','extra2','previous1']
 controls=['nop','standalone_bypass','decoupled_or_static','strong_competent_baseline']
-bad=list(map(read,controls))
-assert all(reward(s)==1. for s in oracle)
-assert all(reward(s)==0. for s in bad)
-for s,r in zip(oracle[::2],oracle[1::2]):
-    assert s.split('Seconds')[0]==r.split('Seconds')[0]
-assert fields(oracle[0],'Prediction')!=fields(oracle[2],'Prediction')
-assert max(mb(s) for s in oracle+bad)<3072
-assert max(nums(s,'Seconds')[0] for s in oracle)<120
-out=[]
-p=out.append
-p("""# Role A verification
-
-## Scope and implementation
-
-The seed assigns T06_CPS to a neuro-oncology inverse problem. The physics task reproduces a single-scan inference setting and its normalized-time grid forecasts. There are no clinical recommendations, private scans or claims of reproducing patient outcomes. The upstream neural training experiment exceeds the runtime budget. CPU inference uses the paper's finite-difference prediction path. See PROVENANCE.md for the source audit.
-
-The workspace preserves the 3D product-rule residual, Gaussian initial condition and the segmentation and metabolic data terms from the official code with a NumPy backend. The solver extends PDE and Losses in place. For each face, the unit-increment Laplacian contributes the center coefficient and the gradient correction adds the difference between face and center coefficients. Their sum gives the conservative face conductance. PDE.pde3d generates all six coefficients for the compiled stepping loop. PDE.ic supplies every initial field. The two original segmentation losses select a starting scale among nine tissue-specific evolutions. The joint fit then uses the original smooth visibility function alongside a new censored scanner residual. It infers 17 quantities including source, integrated kinetics, cutoffs, translation, spatial gain, offset and nonlinear uptake suppression. The reference uses scaled damped Gauss–Newton with a block Jacobian. All seeds belong to the generator.
-
-The worker receives only shuffled measured volumes and metadata. Prefix hashes, per-subject method observation and separate float64 sparse replay protect the integration path. Call monitoring checks invocations, not semantic data flow against a malicious submission. Review any suspicious no-op calls. A separate process computes scores from the replay. Frozen code and all four methods are required. For each submitted vector the verifier checks the full 13,005 density values. Shared flux cancels between adjacent cells, no edge crosses the box, and the maximum outgoing diffusion plus growth bound is (6×19/6.25 + 14)/40 < 1.
-
-## Experiments
-
-Each seed generates 12 groups of 24 stratified phantoms. The groups cover mild blur, enlarged cavities, strong central voids, resolution loss with displacement, high-contrast tissue with missing planes, large brains with severe voids, strong motion across tracts, ventricular expansion with dropout, small brains with broad blur, high gain gradient under motion, deep suppression with gain variation and a combined severe regime. Tissue morphology, growth, motion direction, cutoffs, calibration and correlated fields are redrawn. The 1% endpoint measures synthetic extent only.
-
-The pooled limits were fixed using development seed 313 before evaluating independently generated seed 41369021. The latter changes all subject draws under the same regime families. Both passed on first comparison. Two secondary group ceilings were tightened after that comparison, early density from 0.0289 to 0.02755 and infiltration from 0.0057 to 0.00565. No solver or pooled limits changed. The private stress launcher changes only the seed and file locations. Final runs below use fresh containers from the final image. Exact inputs, outputs and comparisons can be regenerated with run and check in this directory after rebuilding the image. Commands use Docker with network disabled, 2 CPU quota, 3 GiB cgroup cap, no GPU and the four requested thread limits.
-
-| Run | Reward | Seconds | 600 s factor | Peak MiB | Max replay deviation | Prediction SHA-256 |
-|---|---:|---:|---:|---:|---:|---|""")
-for name,s in zip(runs,oracle):
-    secs=nums(s,'Seconds')[0]
-    p(f"| {name} | {reward(s)} | {secs:.3f} | {600/secs:.1f}× | {mb(s):.1f} | {fields(s,'Largest')[-1]} | {fields(s,'Prediction')[-1]} |")
-p("""
-Timing includes generation, worker compilation, calibration, transport, replay and grading. Peak comes from memory.peak for the container. The four discrete gates (module integration, parameter validity, physical density bounds, replay) passed on every subject in every oracle run. There is no time-based quality component. Logs/audit (lowercase directory) checks the smoke interface, true mask supports, nonzero early norms and zero errors at truth.
-
-## Dual lock
-
-Headroom is 100 × (1 − error/ceiling). For the group lock, the binding margin is the smallest of the five worst-group margins in that suite. Each component is also reported separately.
-
-| Comparison | Cap | Dev | Margin | Holdout | Margin |
-|---|---:|---:|---:|---:|---:|""")
-for label,lim in [('Pooled',pool),('Worst',worst)]:
-    for name,c,d,h in zip(labels,lim,nums(oracle[0],label),nums(oracle[2],label)):
-        p(f'| {label} {name} | {c} | {d:.9f} | {100*(1-d/c):.2f}% | {h:.9f} | {100*(1-h/c):.2f}% |')
-        if label=='Pooled':
-            assert .15<=1-d/c<=.24 and .15<=1-h/c<=.24
-        else:
-            assert .15<=1-d/c<=.28 and .15<=1-h/c<=.28
-p("""
-## Controls
-
-All four controls live under a-controls. The standalone implementation runs a working copy in a separate directory and leaves the actual entry points untouched. The static control fits the source centroid and selects among nine complete 3D simulations using both segmentation losses with fixed visibility and no joint scanner correction. The strong control has the full conservative evolution and jointly estimates 16 unknowns. It adds two starts and a pseudo-Huber tracer objective, models affine gain, censoring, background, blur, translation and central depletion with a common fourth-power fractional attenuation. It can fit the attenuation strength per patient. Subject variation in attenuation shape confounds the spread estimate.
-
-| Control | Reward | Five pooled losses in contract order | Groups exceeding ≥2 limits | Peak MiB |
-|---|---:|---|---:|---:|""")
-for name,s in zip(controls,bad):
-    if 'Pooled ' in s:
-        vals=', '.join(f'{x:.9f}' for x in nums(s,'Pooled'))
-        count=sum(sum(x>c for x,c in zip(row,worst))>=2 for row in groups(s))
+def evidence(name):
+    return base/'serial' if name in oracle else base
+runs={name:json.loads((evidence(name)/(name+'.json')).read_text()) for name in oracle+controls}
+def peak(name):
+    return int(re.search(r'^bytes=(\d+)',(evidence(name)/(name+'.log')).read_text(),re.M)[1])/2**20
+def cases(data,group):
+    return [c for c in data['cases'] if c['family'].startswith('group_%02d_'%group)]
+def misses(data,g):
+    return sum(not c['pass'] for c in cases(data,g))
+def groups(data):
+    if not data['pooled_summary']: return '—'
+    return sum(misses(data,g)>=2 for g in range(12))
+def detail(data,name):
+    return next(c['detail'] for c in data['cases'] if c['name']==name)
+for name,data in runs.items():
+    assert data['counts']['total']==81
+    assert peak(name)<3072 and data['peak_rss_mib']<3072
+    if name in oracle:
+        assert data['reward']==1 and data['elapsed_sec']<=120
     else:
-        assert 'NotImplementedError: Patient calibration required' in s
-        vals='Starter infer unresolved'
-        count='n/a'
-    p(f'| {name} | {reward(s)} | {vals} | {count} | {mb(s):.1f} |')
-assert count>=4
-p("""
-| Strong control group | Spread | Origin | Early | Visibility | Extent | Misses |
+        assert data['reward']==0
+for x,y in [('dev1','dev2'),('hold1','hold2'),('extra1','extra2')]:
+    assert runs[x]['prediction_sha256']==runs[y]['prediction_sha256']
+    assert runs[x]['pooled_summary']==runs[y]['pooled_summary']
+dev,hold,extra,strong=(runs[n] for n in ('dev1','hold1','extra1',controls[-1]))
+assert len({runs[n]['prediction_sha256'] for n in oracle})==4
+assert all(hashlib.sha256((t/f).read_bytes()).hexdigest()==h for h,f in re.findall(r'^([a-f0-9]{64})  ((?:environment|solution|tests)/.+|task.toml|instruction.md)$',(base/'serial/manifest').read_text(),re.M))
+for n in oracle:
+    assert runs[n]['counts']['pass']==81
+    original=json.loads((base/(n+'.json')).read_text())
+    assert original['prediction_sha256']==runs[n]['prediction_sha256']
+    assert original['pooled_summary']==runs[n]['pooled_summary']
+assert hashlib.sha256((base/'pre-thread-limit').read_bytes()).hexdigest() in (base/'freeze').read_text()
+for h,f in re.findall(r'^([a-f0-9]{64})  ((?:environment|tests)/.+|task.toml|instruction.md|solution/evolution|solution/solve.sh)$',(base/'freeze').read_text(),re.M):
+    assert hashlib.sha256((t/f).read_bytes()).hexdigest()==h
+assert groups(strong)>=4
+assert all(c['pass'] for c in strong['cases'] if c['family'] not in ('pooled_accuracy_slas',) and not c['family'].startswith('group_'))
+contract=(t/'environment/CONTRACT.md').read_text()
+caps=[tuple(map(float,l.split('|')[3:5])) for l in contract.splitlines() if l.startswith(('| Spread balance |','| Origin |','| Early density |','| Visibility |','| Infiltration |'))]
+assert caps==[(v['pooled_ceiling'],v['group_ceiling']) for v in dev['pooled_summary'].values()]
+for file in ['PUBLIC-HANDOFF.md','logs/private.sha256']:
+    for digest,path in re.findall(r'^([a-f0-9]{64})  (.+)$',(a/file).read_text(),re.M):
+        assert hashlib.sha256((t/path).read_bytes()).hexdigest()==digest
+out=[]
+def write(line=''):
+    out.append(line)
+write("""# Role A repair verification
+
+## Grounding and changes
+
+The single-scan inverse problem estimates time-integrated kinetics, a continuous source and two visibility cutoffs from two structural masks and incomplete tracer measurements. The density predictions use the paper's finite-difference route. The CPU implementation keeps the official residual and imaging operators in the execution path. The training workflow and private patient data are outside this task. These synthetic endpoints do not measure treatment outcomes. See PROVENANCE.md for the equation mapping and redistribution caveat.
+
+The solver appends code below both preserved extension markers. Each of six calls to PDE.pde3d applies the product rule to a unit face increment. The gradient correction replaces the central coefficient with the symmetric face conductance. Coefficients vanish at exterior faces. PDE.ic initializes every evolution. A compiled simultaneous Euler update propagates tissue flux and logistic reaction to steps 32, 40 and 48. The bound (6×19/6.25 + 14)/40 < 1 keeps this update in range. The independent grader reconstructs the frames from the reported vector.
+
+The inverse fit uses nine physical trials followed by damped, scaled Gauss–Newton. Up to six weak-tracer steps anchor the source to MRI while estimating displacement, then full-weight refinement resolves gain, background and the subject-specific power and depth of uptake loss. A conditional noise-scale fit precedes the last refinement. Measured saturation at either endpoint contributes the exact Gaussian marginal tail deviance with its analytic derivative. Missing samples are excluded. This is a composite likelihood across correlated voxels. It does not invert the full spatial covariance. When a trial crosses a parameter bound, a reduced linear solve adjusts the remaining coordinates. The original fseg1loss and fseg2loss choose the starting scale and directly enter each final cutoff objective on eligible tissue alongside a binary likelihood with a small outlier probability.
+
+The public contract specifies blur and interpolation boundaries, scanner coordinates, noise mixing and correlation length, tissue statistics and support, threshold ties, timing and perturbation tolerances. The original B generator, group labels, subject count, blind shuffle, replay, metrics, perturbations and 81 checks are preserved. Verifier edits synchronize ceilings and record a SHA-256 digest of all submitted parameters and frames in evaluation order. No digest participates in scoring.
+
+### Changes against the original verifier
+
+| Metric | Original pooled | Released pooled | Original group | Released group |
+|---|---:|---:|---:|---:|
+| Spread balance | 0.0423 | 0.044 | 0.061 | 0.0755 |
+| Origin | 0.096 | 0.0985 | 0.144 | 0.145 |
+| Early density | 0.021 | 0.0258 | 0.02755 | 0.0366 |
+| Visibility | 0.010 | 0.00888 | 0.0118 | 0.0133 |
+| Infiltration | 0.00405 | 0.0059 | 0.00565 | 0.00962 |
+
+The most variable group means were spread under broad blur or high gain, and infiltration under combined stress. The upper bounds on those group means include more room for sampling variation. Poor spread or infiltration across many groups still fails the pooled lock. No subject was removed. We retained the original low-background range and all scanner and tissue realizations.
+
+## Verification
+
+The development cohort is B's original seed 20260313. Two more calibration draws used 307117 and 75813467. In the first revision all checks passed on 75813467 twice, but the worst spread margin was only 8.5% and visibility had excess slack. The initial logs are preserved in logs/repair/initial. We used these diagnostics to revise the bounded optimization, cutoff fit, prior scales and ceilings. The first stress draw is therefore included in calibration. The next seed, 772825744, came from the first big-endian 32-bit word of the SHA-256 digest of the task ID. It passed 81/81 twice with identical predictions under the intermediate ceilings. Its pooled spread and early margins of 25.73% and 24.20% prompted a further adjustment to the ceilings. Its results are calibration evidence only.
+
+The next two 32-bit words generated 4294762560 and 3938598691. In the intermediate runs archived under logs/repair/final, the first passed and the second reproducibly failed one of the 81 checks. The joint-stress infiltration loss was 0.00836 against 0.00820. Several high-blur and high-background fits also underestimated diffusion relative to growth. These are calibration cohorts. The released joint fit uses a logistic transition scale of 0.035 in the noisy MRI model, corresponding to a standard deviation of roughly 0.063. The original segmentation objectives remain in the final cutoff search. A group contains only 24 subjects, so the noisiest group maxima varied more than their pooled means. We calibrated fixed group limits separately from the pooled limits.
+
+The independent release draw uses the fourth digest word, 3033039455. It is labeled Stress in the tables. The previous1 diagnostic repeats 4294762560 once. The earlier failure on 3938598691 is labeled Regression. The manifest in logs/repair/release/freeze records the contract, solution, verifier and seed before the release draw. The launcher changes only the cohort seed in a temporary copy of the verifier. Each draw has 12 groups of 24 new subjects, and each draw must pass all checks separately. The two isolated interface probes remain fixed. The groups cover cortex, deep or steep voids, shift, blur, gain, cavities, missing planes, structural outliers, barriers with dropout, parameter corners and combined stress.
+
+After building the specified task image, run ./check dev1 dev2 hold1 hold2 extra1 extra2 previous1 nop standalone_bypass decoupled_or_static strong_competent_baseline from this directory. Run ./diagnostics for the auxiliary checks and python3 report.py for this report. Each job starts a fresh offline ARM64 container with a two-core quota, four thread settings of two, a 3 GiB cgroup limit and no GPU. Logs under logs/repair/release contain the full verifier results. Repeated predictions must have identical digests.
+
+### Throughput and determinism
+
+The original release stress run took 136.37 seconds under contention. The only post-freeze change to the reference was a scoped single-thread BLAS limit during the narrow normal-equation solves. Docker still sets the four thread limits to two. The final manifest and oracle logs are in logs/repair/release/serial. The verifier, cases, estimator, limits and all prediction bytes remain identical. Each digest below is checked both against its repeat where applicable and against the corresponding run before changing the BLAS limit. The initial timing records remain in the parent directory.
+
+| Run | Reward | Checks | Seconds | Timeout factor | RSS MiB | Cgroup peak MiB | Prediction SHA-256 |
+|---|---:|---:|---:|---:|---:|---:|---|""")
+for name in oracle:
+    d=runs[name]
+    write(f"| {name} | {d['reward']} | {d['counts']['pass']}/81 | {d['elapsed_sec']} | {600/d['elapsed_sec']:.2f}× | {d['peak_rss_mib']} | {peak(name):.1f} | {d['prediction_sha256']} |")
+write()
+write('Pre-limit verifier seconds were ' + ', '.join(f"{n} {json.loads((base/(n+'.json')).read_text())['elapsed_sec']:.2f}" for n in oracle) + '.')
+write("""
+| Discrete check | Development | Stress | Regression |
+|---|---|---|---|""")
+for c in dev['cases']:
+    if c['family'].startswith('group_') or c['family']=='pooled_accuracy_slas':continue
+    write(f"| {c['name']} | {c['detail']} | {detail(hold,c['name'])} | {detail(extra,c['name'])} |")
+write("""
+## Quantitative results
+
+Headroom is 100 × (1 − mean loss / ceiling). The group lock uses the maximum ratio over 60 comparisons. Each worst-group row takes the largest of the twelve means for that metric.
+
+| Lock and metric | Ceiling | Development | Margin | Stress | Margin | Regression | Margin |
+|---|---:|---:|---:|---:|---:|---:|---:|""")
+for label,key,cap in [('Pooled','pooled','pooled_ceiling'),('Worst group','max_group','group_ceiling')]:
+    for m,v in dev['pooled_summary'].items():
+        h=hold['pooled_summary'][m]
+        e=extra['pooled_summary'][m]
+        write(f"| {label} {m} | {v[cap]} | {v[key]:.8f} | {100*(1-v[key]/v[cap]):.2f}% | {h[key]:.8f} | {100*(1-h[key]/v[cap]):.2f}% | {e[key]:.8f} | {100*(1-e[key]/v[cap]):.2f}% |")
+write("""
+The group lock takes one maximum over all five metrics and twelve groups. Individual nonbinding group margins can be wider than the binding margin. The fixed limits apply to every subject group regardless of anatomy. The stress draw clears the 15–24% pooled target on all five metrics, with four reaching 18–24%. The 15.5% spread margin is below the narrower 18% repair target. These measurements characterize the specified draws and cannot guarantee a fixed margin for every random cohort.
+
+| Draw | Pooled margins in contract order | Binding group margin | Limiting group metric |
+|---|---|---:|---|""")
+for name in ('dev1','hold1','extra1','previous1'):
+    data=runs[name]
+    summary=data['pooled_summary']
+    worst=min(summary,key=lambda key:summary[key]['worst_group_headroom_pct'])
+    margins=', '.join(f"{v['pooled_headroom_pct']:.2f}%" for v in summary.values())
+    write(f"| {name} | {margins} | {summary[worst]['worst_group_headroom_pct']:.2f}% | {worst} |")
+write("""
+## Negative controls
+
+The starter is untouched for nop. The standalone bypass independently implements conservative six-face replay and mask matching without the four hooks. The static model uses the upstream hooks to fit a centroid and nine possible rate pairs. The strong control uses the full forward model, two distinct initializations, joint subvoxel registration, censored likelihood, fitted noise, gain gradient, background and suppression depth, and both final cutoff searches. It assumes fourth-power fractional depletion across patients. This tests whether registration and robust scanner calibration can compensate for a common uptake law. The reference fits the power per subject.
+
+| Control | Reward | Checks | Seconds | RSS MiB | Pooled losses in contract order | Groups missing ≥2 limits |
+|---|---:|---:|---:|---:|---|---:|""")
+for name in controls:
+    d=runs[name]
+    vals=', '.join(f"{v['pooled']:.8f}" for v in d['pooled_summary'].values()) or 'Starter has no inference method'
+    write(f"| {name} | {d['reward']} | {d['counts']['pass']}/81 | {d['elapsed_sec']} | {d['peak_rss_mib']} | {vals} | {groups(d)} |")
+for tag,d in [('Development',dev),('Stress',hold),('Regression',extra),('Previous calibration draw',runs['previous1']),('Strong control',strong)]:
+    write(f"""
+### {tag}
+
+| Regime | Spread | Origin | Early | Visibility | Infiltration | Misses |
 |---|---:|---:|---:|---:|---:|---:|""")
-for i,row in enumerate(groups(bad[-1])):
-    p('| '+str(i+1)+' | '+' | '.join(f'{x:.8f}' for x in row)+' | '+str(sum(x>c for x,c in zip(row,worst)))+' |')
-p("""
-Raw final logs under logs/ retain all group values and process results. This measures the named controls only. Blind frontier-agent performance remains untested.
+    for g in range(12):
+        cs=cases(d,g)
+        write('| '+cs[0]['family'][9:]+' | '+' | '.join(f"{c['metrics']['value']:.8f}" for c in cs)+f' | {misses(d,g)} |')
+write("""
+## Numerical checks
+
+The private audit compares deviance against independent normal log-CDF and log-survival calls, checks the Jacobian by centered differences and compares translation against the independent scanner operator. The three named cases are diagnostics from the original B cohort.
+
+```text""")
+audit=(base/'audit').read_text().strip()
+assert 'Traceback' not in audit and '3938598691 support' in audit and '3033039455 support' in audit
+write(audit)
+write('```')
+(a/'A-REPORT.md').write_text('\n'.join(out)+'\n')
+with (a/'A-REPORT.md').open('a') as report:
+    report.write("""
+### Additional low-background test
+
+The auxiliary sweep uses a white-dominant tissue mixture with mean P near 0.75, blur in [0.45,0.65], background in [0.02,0.05] and seed 313741. This separately generated diagnostic is outside the scored cohorts.
+
 """)
-(a/'A-REPORT.md').write_text('\n'.join(out).replace('Logs/audit (lowercase directory)','logs/audit'))
-status=dict(status='ready_for_b',task_id=seed['task_id'],subdomain=seed['subdomain'],stack=seed['stack'],gpu_required=False,repo_url=seed['repo_url'],commit_sha=seed['head_sha'],real_system_mechanisms=['3D tissue-weighted conservative reaction-diffusion with no-flux boundaries','Multimodal single-scan inverse calibration with censored tracer and unknown motion','Normalized-time replay and low-density infiltration contours'],wrong_controls_failed=4,strong_baseline_failed_regimes=count)
-(a/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')
+    report.write((base/'sensitivity').read_text())

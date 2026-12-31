@@ -1,17 +1,67 @@
 {
   "counts": {
     "total": 46,
-    "pass": 8,
-    "fail": 38
+    "pass": 43,
+    "fail": 3
   },
   "reward": 0.0,
-  "elapsed_sec": 5.322,
+  "elapsed_sec": 355.254,
   "peak_memory_mib": {
-    "scanner": 525.74,
-    "worker": 21.31,
-    "total": 547.05
+    "scanner": 559.64,
+    "worker": 112.83,
+    "total": 672.46
   },
-  "scores": {},
+  "scores": {
+    "Respiratory": {
+      "Field": 0.33419762033399075,
+      "Multicoil": 0.052551420310022766,
+      "Image": 0.04225376515735631,
+      "Detail": 0.06929215829029493,
+      "Noise gain": 0.7220455956093687
+    },
+    "Reposition": {
+      "Field": 0.3478108352223933,
+      "Multicoil": 0.05545050389095787,
+      "Image": 0.04527725812143223,
+      "Detail": 0.07195455709807366,
+      "Noise gain": 0.7313823783790013
+    },
+    "Susceptibility": {
+      "Field": 0.39243715003539464,
+      "Multicoil": 0.07071887046486237,
+      "Image": 0.058889001338541254,
+      "Detail": 0.08732738794368107,
+      "Noise gain": 0.8999826554913409
+    },
+    "LateEcho": {
+      "Field": 0.30910306496443496,
+      "Multicoil": 0.06679865801068198,
+      "Image": 0.05420203579763821,
+      "Detail": 0.08102105381032464,
+      "Noise gain": 0.7582204943000824
+    },
+    "Coupling": {
+      "Field": 0.3322421598963232,
+      "Multicoil": 0.054266240206312225,
+      "Image": 0.04315194373004093,
+      "Detail": 0.0711951313403109,
+      "Noise gain": 0.6772416288822779
+    },
+    "Intermittent": {
+      "Field": 0.4145417297165754,
+      "Multicoil": 0.07469511042985666,
+      "Image": 0.06004593863167986,
+      "Detail": 0.09038484340538831,
+      "Noise gain": 0.7137161474385366
+    },
+    "Pooled": {
+      "Field": 0.35505542669485207,
+      "Multicoil": 0.062413467218782305,
+      "Image": 0.05063665712944813,
+      "Detail": 0.07852918864801225,
+      "Noise gain": 0.7504314833501012
+    }
+  },
   "families": {
     "integrity_and_boundary": {
       "total": 4,
@@ -25,43 +75,43 @@
     },
     "worker_execution_and_limits": {
       "total": 6,
-      "pass": 3,
-      "fail": 3
+      "pass": 6,
+      "fail": 0
     },
     "regime_Respiratory": {
       "total": 5,
-      "pass": 0,
-      "fail": 5
+      "pass": 5,
+      "fail": 0
     },
     "regime_Reposition": {
       "total": 5,
-      "pass": 0,
-      "fail": 5
+      "pass": 5,
+      "fail": 0
     },
     "regime_Susceptibility": {
       "total": 5,
-      "pass": 0,
-      "fail": 5
+      "pass": 4,
+      "fail": 1
     },
     "regime_LateEcho": {
       "total": 5,
-      "pass": 0,
-      "fail": 5
+      "pass": 5,
+      "fail": 0
     },
     "regime_Coupling": {
       "total": 5,
-      "pass": 0,
-      "fail": 5
+      "pass": 4,
+      "fail": 1
     },
     "regime_Intermittent": {
       "total": 5,
-      "pass": 0,
-      "fail": 5
+      "pass": 5,
+      "fail": 0
     },
     "pooled_slas": {
       "total": 5,
-      "pass": 0,
-      "fail": 5
+      "pass": 4,
+      "fail": 1
     }
   },
   "cases": [
@@ -93,34 +143,34 @@
       "family": "independent_probe",
       "name": "calibrate_calls_estimate_and_matches",
       "passed": true,
-      "detail": "ok (3.86s)",
+      "detail": "ok (4.91s)",
       "metrics": {
         "num_calls": 1,
         "field_ok": true,
         "bank_ok": true,
         "est_ok": true,
         "max_diff": 0.0,
-        "max_abs_field": 43.66638310533369,
-        "max_abs_bank": 0.8770734013600655
+        "max_abs_field": 43.6647354842792,
+        "max_abs_bank": 0.9762071061217662
       }
     },
     {
       "family": "worker_execution_and_limits",
       "name": "all_84_scans_completed",
-      "passed": false,
-      "detail": "completed=0/84 error=scan 0 (Intermittent#13): stdin write failed: [Errno 9] Bad file descriptor"
+      "passed": true,
+      "detail": "completed=84/84 max_req=10.02s"
     },
     {
       "family": "worker_execution_and_limits",
       "name": "physical_and_noise_bounds",
-      "passed": false,
+      "passed": true,
       "detail": "all 84 scans within |field|<=100, |bank|<=5, sqrt(v)<=4"
     },
     {
       "family": "worker_execution_and_limits",
       "name": "repeat_scan_determinism",
-      "passed": false,
-      "detail": "not run"
+      "passed": true,
+      "detail": "max_df=0.000e+00, max_db=0.000e+00"
     },
     {
       "family": "worker_execution_and_limits",
@@ -132,232 +182,407 @@
       "family": "worker_execution_and_limits",
       "name": "memory_budget_vmhwm",
       "passed": true,
-      "detail": "scanner=525.7 MiB + worker=21.3 MiB = 547.0 MiB <= 3072 MiB",
+      "detail": "scanner=559.6 MiB + worker=112.8 MiB = 672.5 MiB <= 3072 MiB",
       "metrics": {
-        "scanner_mib": 525.73828125,
-        "worker_mib": 21.30859375,
-        "total_mib": 547.046875
+        "scanner_mib": 559.63671875,
+        "worker_mib": 112.828125,
+        "total_mib": 672.46484375
       }
     },
     {
       "family": "worker_execution_and_limits",
       "name": "suite_wall_budget",
       "passed": true,
-      "detail": "elapsed=5.32s <= 540s",
+      "detail": "elapsed=355.25s <= 540s",
       "metrics": {
-        "elapsed_sec": 5.321791181340814,
-        "max_req_sec": 0.00035604508593678474
+        "elapsed_sec": 355.253902669996,
+        "max_req_sec": 10.018110507167876
       }
     },
     {
       "family": "regime_Respiratory",
       "name": "Respiratory_field",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.334198 <= lim=0.59 (headroom=+43.4%)",
+      "metrics": {
+        "value": 0.33419762033399075,
+        "limit": 0.59,
+        "headroom_pct": 43.35633553661174
+      }
     },
     {
       "family": "regime_Respiratory",
       "name": "Respiratory_multicoil",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.052551 <= lim=0.087 (headroom=+39.6%)",
+      "metrics": {
+        "value": 0.052551420310022766,
+        "limit": 0.087,
+        "headroom_pct": 39.59606860916923
+      }
     },
     {
       "family": "regime_Respiratory",
       "name": "Respiratory_image",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.042254 <= lim=0.071 (headroom=+40.5%)",
+      "metrics": {
+        "value": 0.04225376515735631,
+        "limit": 0.071,
+        "headroom_pct": 40.487654707948856
+      }
     },
     {
       "family": "regime_Respiratory",
       "name": "Respiratory_detail",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.069292 <= lim=0.1 (headroom=+30.7%)",
+      "metrics": {
+        "value": 0.06929215829029493,
+        "limit": 0.1,
+        "headroom_pct": 30.707841709705068
+      }
     },
     {
       "family": "regime_Respiratory",
       "name": "Respiratory_noise_gain",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.722046 <= lim=0.78 (headroom=+7.4%)",
+      "metrics": {
+        "value": 0.7220455956093687,
+        "limit": 0.78,
+        "headroom_pct": 7.4300518449527395
+      }
     },
     {
       "family": "regime_Reposition",
       "name": "Reposition_field",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.347811 <= lim=0.609 (headroom=+42.9%)",
+      "metrics": {
+        "value": 0.3478108352223933,
+        "limit": 0.609,
+        "headroom_pct": 42.88820439697975
+      }
     },
     {
       "family": "regime_Reposition",
       "name": "Reposition_multicoil",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.055451 <= lim=0.0865 (headroom=+35.9%)",
+      "metrics": {
+        "value": 0.05545050389095787,
+        "limit": 0.0865,
+        "headroom_pct": 35.89537122432616
+      }
     },
     {
       "family": "regime_Reposition",
       "name": "Reposition_image",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.045277 <= lim=0.0705 (headroom=+35.8%)",
+      "metrics": {
+        "value": 0.04527725812143223,
+        "limit": 0.0705,
+        "headroom_pct": 35.77693883484789
+      }
     },
     {
       "family": "regime_Reposition",
       "name": "Reposition_detail",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.071955 <= lim=0.102 (headroom=+29.5%)",
+      "metrics": {
+        "value": 0.07195455709807366,
+        "limit": 0.102,
+        "headroom_pct": 29.456316570516012
+      }
     },
     {
       "family": "regime_Reposition",
       "name": "Reposition_noise_gain",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.731382 <= lim=0.733 (headroom=+0.2%)",
+      "metrics": {
+        "value": 0.7313823783790013,
+        "limit": 0.733,
+        "headroom_pct": 0.22068507789886152
+      }
     },
     {
       "family": "regime_Susceptibility",
       "name": "Susceptibility_field",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.392437 <= lim=0.589 (headroom=+33.4%)",
+      "metrics": {
+        "value": 0.39243715003539464,
+        "limit": 0.589,
+        "headroom_pct": 33.372300503328574
+      }
     },
     {
       "family": "regime_Susceptibility",
       "name": "Susceptibility_multicoil",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.070719 <= lim=0.085 (headroom=+16.8%)",
+      "metrics": {
+        "value": 0.07071887046486237,
+        "limit": 0.085,
+        "headroom_pct": 16.801328864867802
+      }
     },
     {
       "family": "regime_Susceptibility",
       "name": "Susceptibility_image",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.058889 <= lim=0.069 (headroom=+14.7%)",
+      "metrics": {
+        "value": 0.058889001338541254,
+        "limit": 0.069,
+        "headroom_pct": 14.653621248490944
+      }
     },
     {
       "family": "regime_Susceptibility",
       "name": "Susceptibility_detail",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.087327 <= lim=0.102 (headroom=+14.4%)",
+      "metrics": {
+        "value": 0.08732738794368107,
+        "limit": 0.102,
+        "headroom_pct": 14.384913780704828
+      }
     },
     {
       "family": "regime_Susceptibility",
       "name": "Susceptibility_noise_gain",
       "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "detail": "val=0.899983 <= lim=0.845 (headroom=-6.5%)",
+      "metrics": {
+        "value": 0.8999826554913409,
+        "limit": 0.845,
+        "headroom_pct": -6.506823135069936
+      }
     },
     {
       "family": "regime_LateEcho",
       "name": "LateEcho_field",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.309103 <= lim=0.55 (headroom=+43.8%)",
+      "metrics": {
+        "value": 0.30910306496443496,
+        "limit": 0.55,
+        "headroom_pct": 43.7994427337391
+      }
     },
     {
       "family": "regime_LateEcho",
       "name": "LateEcho_multicoil",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.066799 <= lim=0.104 (headroom=+35.8%)",
+      "metrics": {
+        "value": 0.06679865801068198,
+        "limit": 0.104,
+        "headroom_pct": 35.77052114357502
+      }
     },
     {
       "family": "regime_LateEcho",
       "name": "LateEcho_image",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.054202 <= lim=0.084 (headroom=+35.5%)",
+      "metrics": {
+        "value": 0.05420203579763821,
+        "limit": 0.084,
+        "headroom_pct": 35.47376690757357
+      }
     },
     {
       "family": "regime_LateEcho",
       "name": "LateEcho_detail",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.081021 <= lim=0.116 (headroom=+30.2%)",
+      "metrics": {
+        "value": 0.08102105381032464,
+        "limit": 0.116,
+        "headroom_pct": 30.154263956616695
+      }
     },
     {
       "family": "regime_LateEcho",
       "name": "LateEcho_noise_gain",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.758220 <= lim=0.8 (headroom=+5.2%)",
+      "metrics": {
+        "value": 0.7582204943000824,
+        "limit": 0.8,
+        "headroom_pct": 5.222438212489703
+      }
     },
     {
       "family": "regime_Coupling",
       "name": "Coupling_field",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.332242 <= lim=0.57 (headroom=+41.7%)",
+      "metrics": {
+        "value": 0.3322421598963232,
+        "limit": 0.57,
+        "headroom_pct": 41.71190177257487
+      }
     },
     {
       "family": "regime_Coupling",
       "name": "Coupling_multicoil",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.054266 <= lim=0.083 (headroom=+34.6%)",
+      "metrics": {
+        "value": 0.054266240206312225,
+        "limit": 0.083,
+        "headroom_pct": 34.61898770323828
+      }
     },
     {
       "family": "regime_Coupling",
       "name": "Coupling_image",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.043152 <= lim=0.065 (headroom=+33.6%)",
+      "metrics": {
+        "value": 0.04315194373004093,
+        "limit": 0.065,
+        "headroom_pct": 33.6123942614755
+      }
     },
     {
       "family": "regime_Coupling",
       "name": "Coupling_detail",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.071195 <= lim=0.094 (headroom=+24.3%)",
+      "metrics": {
+        "value": 0.0711951313403109,
+        "limit": 0.094,
+        "headroom_pct": 24.26049857413734
+      }
     },
     {
       "family": "regime_Coupling",
       "name": "Coupling_noise_gain",
       "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "detail": "val=0.677242 <= lim=0.58 (headroom=-16.8%)",
+      "metrics": {
+        "value": 0.6772416288822779,
+        "limit": 0.58,
+        "headroom_pct": -16.76579808315137
+      }
     },
     {
       "family": "regime_Intermittent",
       "name": "Intermittent_field",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.414542 <= lim=0.7 (headroom=+40.8%)",
+      "metrics": {
+        "value": 0.4145417297165754,
+        "limit": 0.7,
+        "headroom_pct": 40.77975289763208
+      }
     },
     {
       "family": "regime_Intermittent",
       "name": "Intermittent_multicoil",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.074695 <= lim=0.105 (headroom=+28.9%)",
+      "metrics": {
+        "value": 0.07469511042985666,
+        "limit": 0.105,
+        "headroom_pct": 28.8617995906127
+      }
     },
     {
       "family": "regime_Intermittent",
       "name": "Intermittent_image",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.060046 <= lim=0.085 (headroom=+29.4%)",
+      "metrics": {
+        "value": 0.06004593863167986,
+        "limit": 0.085,
+        "headroom_pct": 29.357719256847226
+      }
     },
     {
       "family": "regime_Intermittent",
       "name": "Intermittent_detail",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.090385 <= lim=0.118 (headroom=+23.4%)",
+      "metrics": {
+        "value": 0.09038484340538831,
+        "limit": 0.118,
+        "headroom_pct": 23.402675080179392
+      }
     },
     {
       "family": "regime_Intermittent",
       "name": "Intermittent_noise_gain",
-      "passed": false,
-      "detail": "incomplete regime: 0/14 scans"
+      "passed": true,
+      "detail": "val=0.713716 <= lim=0.78 (headroom=+8.5%)",
+      "metrics": {
+        "value": 0.7137161474385366,
+        "limit": 0.78,
+        "headroom_pct": 8.497929815572231
+      }
     },
     {
       "family": "pooled_slas",
       "name": "Pooled_field",
-      "passed": false,
-      "detail": "incomplete regimes"
+      "passed": true,
+      "detail": "val=0.355055 <= lim=0.586 (headroom=+39.4%)",
+      "metrics": {
+        "value": 0.35505542669485207,
+        "limit": 0.586,
+        "headroom_pct": 39.41033674149282
+      }
     },
     {
       "family": "pooled_slas",
       "name": "Pooled_multicoil",
-      "passed": false,
-      "detail": "incomplete regimes"
+      "passed": true,
+      "detail": "val=0.062413 <= lim=0.0895 (headroom=+30.3%)",
+      "metrics": {
+        "value": 0.062413467218782305,
+        "limit": 0.0895,
+        "headroom_pct": 30.264282437114744
+      }
     },
     {
       "family": "pooled_slas",
       "name": "Pooled_image",
-      "passed": false,
-      "detail": "incomplete regimes"
+      "passed": true,
+      "detail": "val=0.050637 <= lim=0.0725 (headroom=+30.2%)",
+      "metrics": {
+        "value": 0.05063665712944813,
+        "limit": 0.0725,
+        "headroom_pct": 30.156334993864647
+      }
     },
     {
       "family": "pooled_slas",
       "name": "Pooled_detail",
-      "passed": false,
-      "detail": "incomplete regimes"
+      "passed": true,
+      "detail": "val=0.078529 <= lim=0.103 (headroom=+23.8%)",
+      "metrics": {
+        "value": 0.07852918864801225,
+        "limit": 0.103,
+        "headroom_pct": 23.758069273774506
+      }
     },
     {
       "family": "pooled_slas",
       "name": "Pooled_noise_gain",
       "passed": false,
-      "detail": "incomplete regimes"
+      "detail": "val=0.750431 <= lim=0.742 (headroom=-1.1%)",
+      "metrics": {
+        "value": 0.7504314833501012,
+        "limit": 0.742,
+        "headroom_pct": -1.1363185107953158
+      }
     }
   ]
 }

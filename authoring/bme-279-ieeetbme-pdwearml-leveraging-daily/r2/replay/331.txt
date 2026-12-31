@@ -1,0 +1,16 @@
+text(await tools.exec_command({cmd:`cp activity_combination_loader.py /tmp/wrist_v9.py
+python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('def _transverse_tremor(record, axis, contact, ratio, tremor):','def _transverse_tremor(record, axis, contact, ratio, tremor, refine=False):')
+s=s.replace('    normal = direction', '''    if refine:
+        _, _, _, hp, ha, _, _ = contact
+        adjustment = ((ha * hp.conj()).real - ratio * _power(hp))
+        direction += (adjustment / (_power(hp) + 0.055))[:, None] * axis
+    normal = direction''')
+s=s.replace('gram += 0.075 * np.eye(3) + 6 * np.outer(axis, axis)','gram += 0.085 * np.eye(3) + (0.30 if refine else 6) * np.outer(axis, axis)')
+s=s.replace('    estimate -= (estimate @ axis)[:, None] * axis\\n','    if not refine:\\n        estimate -= (estimate @ axis)[:, None] * axis\\n')
+s=s.replace('    amplitude = abs(tremor)\\n    support','    correction = _transverse_tremor(record, axis, contact, ratio, tremor, refine=True)\\n    amplitude = abs(tremor)\\n    support')
+s=s.replace('    correction = _transverse_tremor(record, axis, contact, ratio, tremor)\\n    correction =', '    correction =')
+open(p,'w').write(s)
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_check.py`,yield_time_ms:1000}))

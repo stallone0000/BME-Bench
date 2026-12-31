@@ -1,4 +1,4 @@
-"""Control 4: Strong competent classical baseline (exact PDE + exact blur + affine gain + 2-step rigid shift + fixed-power void heuristic, genuinely using all 4 upstream hooks)."""
+"""Control 4: Strong competent classical baseline (Numba-accelerated exact PDE via pde.ic/pde.pde3d, exact PSF blur, affine gain, 2-step rigid shift + fixed quadratic void p=2, genuine fseg1loss/fseg2loss)."""
 import pathlib
 
 WORKSPACE = pathlib.Path("/workspace")
@@ -27,202 +27,193 @@ GLIOMA_APPEND = '''
             np.zeros((1,)), np.zeros((1,)), np.zeros((1,)),
             np.zeros((1,)), np.zeros((1,)), np.zeros((1,)),
         )['proliferation'][0] / 0.25
-        self._ops_cache = (gx, gy, gz, 1.0 / phi, float(prol_scale))
-        return self._ops_cache
-
-    def _sim(self, D, R, c, steps=(32, 40, 48)):
-        d = self.dataset
-        gx, gy, gz, inv_phi, prol_scale = self._build_ops()
-        self.ix = np.asarray(c, dtype=np.float64)
         coords = d.xyz.reshape(-1, 3)
         x4 = np.concatenate([np.zeros((coords.shape[0], 1), dtype=np.float64), coords], axis=1)
-        u = self.ic(x4).reshape(d.phi.shape)
-        max_step = max(steps)
-        out = {}
-        for step in range(1, max_step + 1):
-            flux = np.zeros_like(u)
-            fx = gx * (u[1:, :, :] - u[:-1, :, :])
-            flux[:-1, :, :] += fx
-            flux[1:, :, :] -= fx
-            fy = gy * (u[:, 1:, :] - u[:, :-1, :])
-            flux[:, :-1, :] += fy
-            flux[:, 1:, :] -= fy
-            fz = gz * (u[:, :, 1:] - u[:, :, :-1])
-            flux[:, :, :-1] += fz
-            flux[:, :, 1:] -= fz
-            u = u + 0.025 * ((D * inv_phi * flux) + (R * prol_scale) * u * (1.0 - u))
-            if step in steps:
-                out[step] = u.copy()
-        return out
+        self._ops_cache = (gx, gy, gz, 1.0 / phi, float(prol_scale), x4)
+        return self._ops_cache
+
+    def _sim(self, D, R, c, full=False):
+        d = self.dataset
+        gx, gy, gz, inv_phi, prol_scale, x4 = self._build_ops()
+        self.ix = np.asarray(c, dtype=np.float64)
+        u0 = self.ic(x4).reshape(d.phi.shape)
+        return _step_numba(u0, gx, gy, gz, inv_phi, float(D), float(R * prol_scale), full)
 
     def forecast(self, theta):
         theta = np.asarray(theta, dtype=np.float64)
-        out = self._sim(float(theta[0]), float(theta[1]), theta[2:5], steps=(32, 40, 48))
-        return np.stack([out[32], out[40], out[48]], axis=0)
+        return self._sim(float(theta[0]), float(theta[1]), theta[2:5], full=True)
+
+
+from numba import njit
+
+
+@njit
+def _step_numba(u0, gx, gy, gz, inv_phi, D, R_eff, full):
+    nx, ny, nz = u0.shape
+    u = u0.copy()
+    un = np.empty_like(u)
+    nsteps = 48 if full else 40
+    out = np.empty((3 if full else 1, nx, ny, nz))
+    for step in range(1, nsteps + 1):
+        for i in range(nx):
+            for j in range(ny):
+                for k in range(nz):
+                    v = u[i, j, k]
+                    fl = 0.0
+                    if i > 0:
+                        fl += gx[i - 1, j, k] * (u[i - 1, j, k] - v)
+                    if i + 1 < nx:
+                        fl += gx[i, j, k] * (u[i + 1, j, k] - v)
+                    if j > 0:
+                        fl += gy[i, j - 1, k] * (u[i, j - 1, k] - v)
+                    if j + 1 < ny:
+                        fl += gy[i, j, k] * (u[i, j + 1, k] - v)
+                    if k > 0:
+                        fl += gz[i, j, k - 1] * (u[i, j, k - 1] - v)
+                    if k + 1 < nz:
+                        fl += gz[i, j, k] * (u[i, j, k + 1] - v)
+                    un[i, j, k] = v + 0.025 * (D * inv_phi[i, j, k] * fl + R_eff * v * (1.0 - v))
+        u, un = un, u
+        if full and (step == 32 or step == 40 or step == 48):
+            out[(step - 32) // 8] = u
+    if not full:
+        out[0] = u
+    return out
 '''
 
 LOSSES_APPEND = '''
     def infer(self, pde):
-        """Competent 2-stage classical baseline:
-        Stage 1: Fit PDE (D, R, c, th1, th2) using MRI fseg1loss/fseg2loss + exact PSF-blurred PET
-                 with affine spatial gain (g0, gvec, bg) and fixed quadratic void (p=2), assuming delta=0.
-        Stage 2: Estimate rigid PET shift delta via post-hoc correlation & re-fit cutoffs via fseg1loss/fseg2loss.
-        Misses joint nonlinear coupling of (alpha, p, delta) with (D, R, c).
+        """Strong competent 2-stage classical baseline:
+        Uses exact PDE (via pde.ic/pde.pde3d), exact Gaussian blur, exact trilinear shift,
+        affine gain + background + censoring, and MRI fseg1loss/fseg2loss,
+        but uses a classical fixed-power quadratic void (p=2 -> w*(1-alpha*w^2)) and
+        2-step rigid shift estimation (rather than joint nonlinear (alpha, p, delta) coupling).
         """
+        from scipy.ndimage import gaussian_filter, shift
         from scipy.optimize import minimize, minimize_scalar
         d = self.dataset
         phi, xyz, pet, valid, sigma = d.phi, d.xyz, d.pet, d.valid, float(d.sigma)
-        gx, gy, gz, inv_phi, prol_scale = pde._build_ops()
+        tissue = phi >= 0.5
+        obs_m = np.stack([d.flair, d.core])[:, tissue].astype(float)
+        loc = xyz[valid] / 20.0
+        meas = pet[valid]
 
-        # Separable Gaussian kernel per CONTRACT.md
-        r = int(np.floor(3.0 * sigma + 0.5))
-        if r > 0 and sigma > 0.0:
-            kk = np.arange(-r, r + 1, dtype=np.float64)
-            gk = np.exp(-0.5 * (kk / sigma) ** 2)
-            gk /= np.sum(gk)
-        else:
-            gk = np.array([1.0], dtype=np.float64)
-
-        def blur3d(vol):
-            if len(gk) == 1:
-                return vol
-            rad = len(gk) // 2
-            out = vol
-            for ax in range(3):
-                pw = [(0, 0), (0, 0), (0, 0)]
-                pw[ax] = (rad, rad)
-                pad = np.pad(out, pw, mode="constant", constant_values=0.0)
-                acc = np.zeros_like(out)
-                n = out.shape[ax]
-                for j, w in enumerate(gk):
-                    sl = [slice(None), slice(None), slice(None)]
-                    sl[ax] = slice(j, j + n)
-                    acc += w * pad[tuple(sl)]
-                out = acc
-            return out
-
-        def shift3d(vol, delta):
-            nx, ny, nz = vol.shape
-            res = vol
-            for ax, (n, sh) in enumerate([(nx, delta[0]), (ny, delta[1]), (nz, delta[2])]):
-                coords = np.arange(n, dtype=np.float64) - sh
-                i0 = np.floor(coords).astype(np.int64)
-                f = coords - i0
-                i1 = i0 + 1
-                w0 = np.where((i0 >= 0) & (i0 < n), 1.0 - f, 0.0)
-                w1 = np.where((i1 >= 0) & (i1 < n), f, 0.0)
-                i0c, i1c = np.clip(i0, 0, n - 1), np.clip(i1, 0, n - 1)
-                if ax == 0:
-                    res = w0[:, None, None] * res[i0c, :, :] + w1[:, None, None] * res[i1c, :, :]
-                elif ax == 1:
-                    res = w0[None, :, None] * res[:, i0c, :] + w1[None, :, None] * res[:, i1c, :]
-                else:
-                    res = w0[None, None, :] * res[:, :, i0c] + w1[None, None, :] * res[:, :, i1c]
-            return res
-
-        # Initial origin from core/flair centroid
-        if np.any(d.core):
-            c0 = np.mean(xyz[d.core], axis=0)
+        if np.any(d.core) and np.any(d.flair):
+            c0 = 0.5 * (xyz[d.flair].mean(0) + xyz[d.core].mean(0))
         elif np.any(d.flair):
-            c0 = np.mean(xyz[d.flair], axis=0)
+            c0 = xyz[d.flair].mean(0)
         else:
             c0 = np.zeros(3, dtype=np.float64)
         c0 = np.clip(c0, -11.5, 11.5)
 
-        v_pos = valid & (pet > 0.0)
-        v_all = valid
-        xyz_pos = xyz[v_pos]
-        y_pos = pet[v_pos]
-        y_all = pet[v_all]
-        xyz_all = xyz[v_all]
+        # Coarse 3x3 init via fseg1loss + fseg2loss
+        best_c = np.inf
+        d0, r0 = 12.0, 11.0
+        for dd in (7.0, 12.0, 17.0):
+            for rr in (9.0, 11.0, 13.0):
+                w = pde._sim(dd, rr, c0, full=False)[0] * phi
+                self.upredxdat = w.reshape(-1, 1)
+                self.param['th1'] = 0.35
+                self.param['th2'] = 0.65
+                cc = float(self.fseg1loss()) + float(self.fseg2loss())
+                if cc < best_c:
+                    best_c, d0, r0 = cc, dd, rr
 
-        def solve_affine_pet(sh_vol):
-            # Linear least squares for (g0, gx, gy, gz, bg) on positive PET voxels
-            if int(np.sum(v_pos)) < 8:
-                return np.array([1.0, 0.0, 0.0, 0.0, 0.05])
-            s = sh_vol[v_pos]
-            A = np.column_stack([s, s * xyz_pos[:, 0], s * xyz_pos[:, 1], s * xyz_pos[:, 2], -np.ones_like(s)])
-            # Ridge for stability
-            AtA = A.T @ A + np.diag([1e-4, 1e-2, 1e-2, 1e-2, 1e-4])
-            coef = np.linalg.solve(AtA, A.T @ y_pos)
-            coef[0] = np.clip(coef[0], 0.75, 1.25)
-            gnorm = np.linalg.norm(coef[1:4])
-            if gnorm > 0.02:
-                coef[1:4] *= 0.02 / gnorm
-            coef[4] = np.clip(coef[4], 0.0, 0.22)
-            return coef
+        # Vector x = [D, R, cx, cy, cz, th1, th2, g0, bg, alpha, gx, gy, gz] (fixed p=2, delta fixed per stage)
+        scale = np.array([5., 2.5, 6., 6., 6., .08, .09, .1, .04, .32, .14, .14, .14])
+        lo = np.array([5., 8., -12., -12., -12., .2, .5, .8, .02, 0., -.36, -.36, -.36])
+        hi = np.array([19., 14., 12., 12., 12., .5, .8, 1.2, .17, .96, .36, .36, .36])
+        x = np.array([d0, r0, c0[0], c0[1], c0[2], .35, .65, 1.0, .08, .35, 0., 0., 0.], dtype=np.float64)
+        prior = x.copy()
 
-        # Stage 1: Joint MRI (fseg1loss/fseg2loss) + blurred PET with fixed quadratic void (p=2) & delta=0
-        def stage1_obj(z):
-            D, R, cx, cy, cz, th1, th2, alpha = z
-            u1 = pde._sim(D, R, np.array([cx, cy, cz]), steps=(40,))[40]
-            w1 = phi * u1
-            self.upredxdat = w1.reshape(-1, 1)
-            self.param['th1'] = th1
-            self.param['th2'] = th2
-            l_mri = float(self.fseg1loss()) + float(self.fseg2loss())
-            act = w1 * (1.0 - alpha * (w1 * w1))
-            b_act = blur3d(act)
-            coef = solve_affine_pet(b_act)
-            pred = np.clip(
-                (coef[0] + xyz_all @ coef[1:4]) * b_act[v_all] - coef[4],
-                0.0, 1.0,
-            )
-            l_pet = float(np.mean((pred - y_all) ** 2))
-            return l_mri + 6.0 * l_pet
+        def solve_gn(x_init, delta_fixed, max_it=12):
+            xv = np.clip(x_init, lo, hi)
+            def eval_rj(z, jac=False):
+                w = pde._sim(z[0], z[1], z[2:5], full=False)[0] * phi
+                act = w * (1.0 - z[9] * (w * w))
+                bl = gaussian_filter(act, sigma, mode="constant", truncate=3)
+                base = shift(bl, delta_fixed, order=1, mode="grid-constant")[valid]
+                gain = z[7] + loc @ z[10:13]
+                raw = base * gain - z[8]
+                active = ((meas > 0) | (raw > -0.006)) & ((meas < 1) | (raw < 1.006))
+                rp = (raw - meas).copy()
+                rp[meas == 0] += 0.006
+                rp[meas == 1] -= 0.006
+                rp[~active] = 0.0
+                seg = smoothheaviside(w[tissue], z[5:7, None])
+                r = np.r_[rp / 0.012, ((seg - obs_m) * 1.8).ravel(), (z - prior) / (scale * 2.0)]
+                if not jac:
+                    return r
+                J = np.zeros((len(r), len(z)), order="F")
+                N = len(rp); Jp = J[:N]; Js = J[N:-len(z)]
+                slope = glob_smoothwidth * seg * (1.0 - seg)
+                for k in range(5):
+                    dx = 0.0002 * scale[k]; z2 = z.copy(); z2[k] += dx
+                    dw = pde._sim(z2[0], z2[1], z2[2:5], full=False)[0] * phi
+                    b2 = gaussian_filter(dw * (1.0 - z[9] * (dw * dw)), sigma, mode="constant", truncate=3)
+                    Jp[:, k] = gain * (shift(b2, delta_fixed, order=1, mode="grid-constant")[valid] - base) / dx
+                    Js[:, k] = (slope * ((dw - w)[tissue] / dx)).ravel()
+                m = slope.shape[1]
+                Js[:m, 5], Js[m:, 6] = -slope[0], -slope[1]
+                Jp[:, 7], Jp[:, 8] = base, -1.0
+                b_a = gaussian_filter(-w * w * w, sigma, mode="constant", truncate=3)
+                Jp[:, 9] = gain * shift(b_a, delta_fixed, order=1, mode="grid-constant")[valid]
+                Jp[:, 10:13] = base[:, None] * loc
+                Jp[~active] = 0.0
+                Jp /= 0.012
+                Js *= 1.8
+                J[-len(z):] = np.diag(1.0 / (scale * 2.0))
+                return r, J
 
-        bnds1 = [
-            (5.0, 19.0), (8.0, 14.0), (-12.0, 12.0), (-12.0, 12.0), (-12.0, 12.0),
-            (0.2, 0.5), (0.5, 0.8), (0.0, 0.95),
-        ]
-        x1_0 = np.array([11.5, 11.0, c0[0], c0[1], c0[2], 0.35, 0.65, 0.35], dtype=np.float64)
-        res1 = minimize(stage1_obj, x1_0, method="Powell", bounds=bnds1, options={"maxiter": 6, "ftol": 1e-4})
-        z1 = np.clip(res1.x, [b[0] for b in bnds1], [b[1] for b in bnds1])
+            damp = 6.0
+            for _ in range(max_it):
+                r, J = eval_rj(xv, True)
+                Js_s = J * scale
+                gram = Js_s.T @ Js_s
+                grad = Js_s.T @ r
+                cost = r @ r
+                for _att in range(8):
+                    step = np.linalg.solve(gram + damp * np.eye(len(xv)), grad)
+                    tr_x = np.clip(xv - scale * step, lo, hi)
+                    rc = eval_rj(tr_x, False)
+                    if rc @ rc < cost:
+                        xv = tr_x; damp = max(0.01, damp * 0.25); break
+                    damp *= 5.0
+                else:
+                    break
+                if cost - rc @ rc < 1e-5 * cost:
+                    break
+            return xv
 
-        # Stage 2: Estimate PET shift delta holding PDE fixed (classical 2-step registration),
-        # then refine (D, R, c, th1, th2, alpha) with that fixed delta!
-        u1_mid = pde._sim(z1[0], z1[1], z1[2:5], steps=(40,))[40]
-        w1_mid = phi * u1_mid
-        b_mid = blur3d(w1_mid * (1.0 - z1[7] * (w1_mid * w1_mid)))
+        # Stage 1: fit PDE + affine PET + fixed p=2 void assuming delta=0
+        x = solve_gn(x, np.zeros(3), max_it=10)
 
-        def shift_obj(delta):
-            sh = shift3d(b_mid, delta)
-            coef = solve_affine_pet(sh)
-            pred = np.clip((coef[0] + xyz_all @ coef[1:4]) * sh[v_all] - coef[4], 0.0, 1.0)
-            return float(np.mean((pred - y_all) ** 2))
-
-        res_sh = minimize(shift_obj, np.zeros(3), method="Nelder-Mead", options={"maxiter": 40, "xatol": 0.02})
+        # Stage 2: 2-step rigid PET shift registration holding PDE fixed
+        w_mid = pde._sim(x[0], x[1], x[2:5], full=False)[0] * phi
+        bl_mid = gaussian_filter(w_mid * (1.0 - x[9] * (w_mid * w_mid)), sigma, mode="constant", truncate=3)
+        gain_mid = x[7] + loc @ x[10:13]
+        def sh_obj(dv):
+            base = shift(bl_mid, dv, order=1, mode="grid-constant")[valid]
+            pred = np.clip(base * gain_mid - x[8], 0.0, 1.0)
+            return float(np.mean((pred - meas) ** 2))
+        res_sh = minimize(sh_obj, np.zeros(3), method="Nelder-Mead", options={"maxiter": 40, "xatol": 0.01})
         delta_hat = np.clip(res_sh.x, -0.78, 0.78)
 
-        def stage2_obj(z):
-            D, R, cx, cy, cz, th1, th2, alpha = z
-            u1 = pde._sim(D, R, np.array([cx, cy, cz]), steps=(40,))[40]
-            w1 = phi * u1
-            self.upredxdat = w1.reshape(-1, 1)
-            self.param['th1'] = th1
-            self.param['th2'] = th2
-            l_mri = float(self.fseg1loss()) + float(self.fseg2loss())
-            sh = shift3d(blur3d(w1 * (1.0 - alpha * (w1 * w1))), delta_hat)
-            coef = solve_affine_pet(sh)
-            pred = np.clip((coef[0] + xyz_all @ coef[1:4]) * sh[v_all] - coef[4], 0.0, 1.0)
-            l_pet = float(np.mean((pred - y_all) ** 2))
-            return l_mri + 6.0 * l_pet
+        # Stage 3: re-fit PDE + affine PET with estimated delta_hat
+        x = solve_gn(x, delta_hat, max_it=12)
 
-        res2 = minimize(stage2_obj, z1, method="L-BFGS-B", bounds=bnds1, options={"maxiter": 20, "ftol": 1e-7})
-        z2 = np.clip(res2.x, [b[0] for b in bnds1], [b[1] for b in bnds1])
-
-        # Final 1D cutoff polish directly via fseg1loss / fseg2loss
-        u1_fin = pde._sim(z2[0], z2[1], z2[2:5], steps=(40,))[40]
-        self.upredxdat = (phi * u1_fin).reshape(-1, 1)
+        # Final 1D cutoff calibration directly via fseg1loss / fseg2loss
+        w_fin = pde._sim(x[0], x[1], x[2:5], full=False)[0] * phi
+        self.upredxdat = w_fin.reshape(-1, 1)
         def f1(t):
             self.param['th1'] = float(t)
             return float(self.fseg1loss())
         def f2(t):
             self.param['th2'] = float(t)
             return float(self.fseg2loss())
-        th1_fin = float(minimize_scalar(f1, bounds=(0.2, 0.5), method="bounded").x)
-        th2_fin = float(minimize_scalar(f2, bounds=(0.5, 0.8), method="bounded").x)
-        return np.array([z2[0], z2[1], z2[2], z2[3], z2[4], th1_fin, th2_fin], dtype=np.float64)
+        th1 = float(minimize_scalar(f1, bounds=(0.2, 0.5), method="bounded").x)
+        th2 = float(minimize_scalar(f2, bounds=(0.5, 0.8), method="bounded").x)
+        return np.array([x[0], x[1], x[2], x[3], x[4], th1, th2], dtype=np.float64)
 '''
 
 def patch(path, append_code):

@@ -1,101 +1,140 @@
+"""Verify full-precision receipts and emit private Role A evidence."""
 from pathlib import Path
-import json,re
-
-def read(n):
-    lines=Path('results/'+n+'.log').read_text().splitlines()
-    return json.loads(lines[-2]),next((float(s.split()[1]) for s in lines if s.startswith('runtime ')),0),int(lines[-1])
-limits=json.loads(Path('limits.json').read_text())
-names=['Image','Detail','Motion','Local bias','Missed detail','Interval']
-controls=['nop','standalone_bypass','decoupled_or_static','strong_competent_baseline']
+import hashlib,json,re,sys
+a=Path(__file__).resolve().parent
+t=a.parents[1]/'tasks'/a.name
+def load(name):
+    return json.loads((a/name).read_text())
+limits=load('limits.json')
+names=['Image','Fast recovery','Motion','Reference regret','Refresh','Interval']
+regimes=['Mixed contraction','Probe drift','Hyperdynamic shortening','Decorrelating scatter','Moving shadow','Phase acceleration','Lateral correction with leaflet motion','Twist and axial recoil']
+controls=['r0_winner','strong_competent_baseline','decoupled_or_static','standalone_bypass','nop']
+contract=(t/'environment/CONTRACT.md').read_text()
+rows=re.findall(r'^\| ([^|]+) \| (0\.\d+) \| (0\.\d+) \|$',contract,re.M)
+assert [r[0] for r in rows]==names
+assert [list(map(float,x)) for x in list(zip(*rows))[1:]]==limits
+for l in ((a/'freeze.sha256').read_text()+(a/'round0/submission.sha256').read_text()).splitlines():
+    h,path=l.split('  ')
+    assert hashlib.sha256((a/path).read_bytes()).hexdigest()==h
+public=(a/'PUBLIC-HANDOFF.md').read_text()
+for path in list((t/'environment').iterdir())+[t/'task.toml',t/'instruction.md']:
+    assert f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(t)}' in public
+old=load('round0/harbor-winner.json')
+again=json.loads('{'+(a/'round0/replay.log').read_text().split('\n{',1)[1])
+assert old['reward']==again['reward']==1 and again['counts']['pass']==141
+for k in ['pooled_metrics','regime_metrics']:
+    assert old[k]==again[k]
+assert (t/'solution/solve.sh').stat().st_mode&0o111
+def receipt(n):
+    lines=(a/f'results/{n}.log').read_text().splitlines()
+    peak=int(lines[-1])/2**20
+    assert peak<3072
+    obj=json.loads(lines[-2])
+    runtime=next((float(l.split()[1]) for l in lines if l.startswith('total_seconds ')),0)
+    if runtime:
+        assert len(obj['regimes'])==8 and all(len(row)==6 for row in obj['regimes'])
+        assert 'edges ok' in lines
+        assert obj['failed']==[j for j,v in enumerate(obj['pooled']) if v>limits[0][j]]
+        assert obj['regime_failures']==[sum(v>c for v,c in zip(row,limits[1])) for row in obj['regimes']]
+        assert obj['reward']==float(not (obj['failed'] or sum(obj['regime_failures'])))
+    return obj,runtime,peak
+def margins(values,scope):
+    return [100*(1-x/y) for x,y in zip(values,limits[scope])]
+def row(*items):
+    return '| '+' | '.join(map(str,items))+' |'
+def table(*headers):
+    return '\n'+row(*headers)+'\n'+row(*(['---']*len(headers)))
+report=[(a/'engineering.md').read_text(),'## Evidence from the final Docker image',
+        table('Suite','Key','Elapsed seconds','Peak MiB','Trace SHA-256')]
 data={}
-for suite in ['dev','fresh']:
-    a,b=[read(suite+str(i)) for i in [1,2]]
-    assert a[0]==b[0] and a[0]['reward']==1
-    values=a[0]
-    worst=list(map(max,zip(*values['regimes'])))
-    data[suite]=[values['pooled'],worst]
-    print(suite,values['key'],a[1:],b[1:])
-    for k,vals in enumerate(data[suite]):
-        print([round(100*(1-v/l),2) for v,l in zip(vals,limits[k])])
-for n in controls:
-    o,_,_=read(n)
-    assert o['reward']==0
-    print(n,o.get('error',o.get('regime_failures')))
-strong=read(controls[-1])[0]
-count=sum(i>=2 for i in strong['regime_failures'])
-assert len(strong['failed'])>=2 and count>=4
-lines=[]
-def put(s=''):
-    lines.append(s)
-put('''# Role A engineering report
-
-## Design and scope
-
-The tested system acquires one fully sampled reference and then 12 of 96 columns every 25 ms. Each image is a polar sector with depth samples spanning 150 mm. At 1540 m/s this is 2.338 ms of pulse travel per cine frame against a 2.4 ms allocation. This is an offline retrospective experiment. Execution times below measure the entire suite and make no claim of live scanner throughput.
-
-The private generator constructs apical myocardial and chamber boundaries, papillary and valve echoes and spatially correlated quadrature speckle with log compression. It varies geometry, deformation, out-of-plane decorrelation represented by correlated innovations, probe shifts and moving attenuation. Each regime stratifies four subjects by ventricular width. Each suite has 864 sparse frames. Only the calibration and the columns committed by the preceding action are released through the scanner interface.
-
-The fixed engine uses the extracted AgentState, recover, FIFO and particle aggregation code, with NumPy replacing the tensor backend. Pixelwise pairwise Gaussian entropy from the checkout drives the action score with the line variance reduction from the upstream selector. The fixed mask FIFO sets what can be observed on the next step. Measured zeros are protected by an explicit mask. The private gate checks the three engine hashes, exercises the actual callbacks and verifies both output and particle projection. A separate reconstruction script has no path into this loop.
-
-The oracle fits displacement and gain fields to the available columns of each frame. A robust iterated solve updates a damped velocity prediction with smoothness varying by spatial frequency. The two displacement fields and gain have different bandwidths and prediction dynamics. Residual interpolation, antithetic perturbations and projection give four image histories. A constrained batch optimizer trades predicted structural coverage against posterior disagreement and spacing. The full calibration and deformable image prior replace the external trained diffusion network. See PROVENANCE.md for precise scope and source attribution.
-
-An instrumented 18-frame cine (cross_check.py and cross_check.log) confirmed 18 calls each to recover, posterior sampling, pairwise particle comparison, pixel entropy, line variance, selection, belief aggregation and hard projection. The buffer shifted 19 times including calibration. Recomputing all six losses on this cine using separate reductions, explicit endpoint differences, a padded 2D convolution and direct vector norms agreed within 4e-17.
-
-## Calibration history
-
-An early calibration run showed drift in the unobserved brightness modes under moving shadow. Damping gain prediction separately reduced local bias on that regime from 0.01887 to 0.01508 before the final action revision. An exploratory held-out suite then gave 26.7% slack on the worst acquisition axis. The old weighting squared each line's already squared gradient norm. The final score is the relative angular gradient norm outside the covered region. This reduces sensitivity to individual bright interfaces. The oracle and strong control were both adjusted to use the same revised weights. The final development and held-out replays below use the revised metric, a newly built image and a new held-out seed. Prior logs are under exploratory/.
-
-## Reproduction
-
-Build environment/ with the authorized tag, then run batch.sh here. run.sh binds only the private harness and the solution, uses the given two-core Docker flags, disables networking and caps memory at 3 GiB. The evaluator additionally limits BLAS to one thread for these small solves. The fresh seed was drawn after fixing the solution and limits and recorded in fresh.key. It resamples every subject and noise stream independently under the same 12 profiles. These are internal mechanical checks for Role B, with no Harbor run or frontier-agent claim.
-
-## Oracle runs
-
-| Suite | Seed | Runs in seconds | Peak cgroup MiB | Reward | SHA-256 of actions, images and beliefs |
-|---|---:|---:|---:|---|---|''')
+scores={}
+binding=[]
+other=[]
 times=[]
-for name in data:
-    a,b=[read(name+str(i)) for i in [1,2]]
-    times.extend([a[1],b[1]])
-    put(f"| {name} | {a[0]['key']} | {a[1]}, {b[1]} | {max(a[2],b[2])/2**20:.2f} | 1.0 twice | {a[0]['trace']} |")
-put(f"""
-All outputs and raw losses matched exactly across the two clean containers for each suite. The 600 s verifier timeout gives {600/max(times):.1f}× the longest measured evaluator time. CPU only, zero VRAM. Times include phantom generation and scoring as logged in results/.
+for suite in ('dev','fresh'):
+    d,sec,peak=receipt(suite+'1')
+    dup,s2,p2=receipt(suite+'2')
+    assert d==dup and d['reward']==1 and d['key']==int((a/f'{suite}.key').read_text())
+    assert 0<min(sec,s2) and max(sec,s2)<150
+    times.extend((sec,s2))
+    report.append(row(suite,d['key'],f'{sec:.2f}, {s2:.2f}',f'{peak:.2f}, {p2:.2f}',d['trace']))
+    scores[suite]=d
+    data[suite]=[d['pooled'],list(map(max,zip(*d['regimes'])))]
+    for scope in (0,1):
+        vals=margins(data[suite][scope],scope)
+        print(suite,scope,[round(x,3) for x in vals])
+        binding.extend(vals)
+    for v in d['regimes']:
+        other.extend(margins(v,1))
+assert scores['dev']['trace']!=scores['fresh']['trace'] and scores['dev']['key']!=scores['fresh']['key']
+print('all margins',min(other),max(other))
+assert min(binding)>=15 and max(binding)<=24
+assert min(other)>=15 and max(other)<=28
+report.append(f"""
+All four runs earned 1.0. Their paired traces and raw metric vectors matched exactly. The slowest full private gate took {max(times):.2f} s, giving {600/max(times):.2f}× headroom against 600 s. Times cover the private verification process from interface checks through evaluation. The smoke check and container startup are separate.
 
-## Dual limits
+## Pooled and regime locks
 
-Headroom is 100 × (limit − measured) / limit. Worst means the maximum four-subject score across all regimes, computed separately for each loss. No rounded values enter grading.
+Margin equals 100 × (1 − loss / ceiling). Worst is the maximum ten-cine loss per axis. Margins across pooled and worst locks span {min(binding):.2f}% to {max(binding):.2f}%. Across all 96 individual regime comparisons they span {min(other):.2f}% to {max(other):.2f}%. Grading uses unrounded values.
+""")
+report.append(table('Lock','Metric','Limit','Dev','Margin','Fresh','Margin'))
+for i,scope in enumerate(['Pooled','Worst']):
+    for j,axis in enumerate(names):
+        vals=[]
+        for k in data:
+            vals.extend([f'{data[k][i][j]:.8f}',f'{margins(data[k][i],i)[j]:.2f}%'])
+        report.append(row(scope,axis,limits[i][j],*vals))
+for suite,d in scores.items():
+    report.extend(['\n### '+suite.capitalize(),table('Regime',*names)])
+    for reg,v in zip(regimes,d['regimes']):
+        report.append(row(reg,*[f'{x:.7f}' for x in v]))
+report.extend(['\n## Control results',table('Implementation','Reward','Regimes failed','Pooled failures','Seconds')])
+out={}
+for name in controls:
+    d,sec,peak=receipt(name)
+    assert d['reward']==0 and d['key']==scores['dev']['key']
+    out[name]=d
+    if name in controls[:3]:
+        n=sum(v>0 for v in d['regime_failures'])
+        assert n and sec and d['failed']
+        if name=='strong_competent_baseline':
+            nstrong=n
+            assert n>=4 and len(d['failed'])>=2
+        if name=='r0_winner':
+            assert n==8 and d['regime_failures']==[6]*8 and d['failed']==list(range(6))
+        report.append(row(name,'0.0',n,', '.join(names[k] for k in d['failed']),f'{sec:.2f}'))
+    else:
+        assert 'NotImplementedError' in d['error']
+        report.append(row(name,'0.0','No callbacks','Unimplemented posterior','—'))
+assert 'Detached reconstruction OK' in (a/'results/standalone_bypass.log').read_text()
+report.append(table('Pooled loss','Limit','Winner','Strong','Static','Oracle'))
+for j,k in enumerate(names):
+    report.append(row(k,limits[0][j],*[f"{x['pooled'][j]:.8f}" for x in [out[n] for n in controls[:3]]+[scores['dev']]]))
+report.append(table('Regime','Strong baseline exceeded ceilings'))
+for reg,vs in zip(regimes,out['strong_competent_baseline']['regimes']):
+    report.append(row(reg,', '.join(n for n,x,y in zip(names,vs,limits[1]) if x>y)))
+report.append("""
+## Cross-checks
 
-| Scope | Axis | Limit | Dev | Margin | Fresh | Margin |
-|---|---|---:|---:|---:|---:|---:|""")
-for k,label in enumerate(['Pooled','Worst']):
-    for i,axis in enumerate(names):
-        lim=limits[k][i]
-        dev,fresh=[v[k][i] for v in data.values()]
-        put(f'| {label} | {axis} | {lim} | {dev:.8f} | {(1-dev/lim)*100:.2f}% | {fresh:.8f} | {(1-fresh/lim)*100:.2f}% |')
-put('''
-Discrete checks have no slack. Each oracle run satisfied all 864 calls, including the unused final proposals. Each batch had 12 valid distinct indices, no uncovered distance above seven, exact FIFO history, finite in-range float64 particles of shape (4,96,96,3), and zero mismatches on observed samples before and after projection.
+The interface gate covers constant black and white cines, a saturated step, divergent futures, exact prefix equality and a replay after another case. The separate cross_check.py run used one subject from each regime and counted 144 calls each to recover, posterior sampling, belief aggregation, pairwise Gaussian comparison, entropy, selection and projection, with 152 buffer shifts including calibration. A second implementation allowed truncated and overlapping reference neighborhoods and computed all six losses with separate reductions. Agreement was within 7 × 10⁻¹⁶. See cross_check.log.
 
-## Controls on the development suite
-
-| Control | Reward | Pooled failures | Regimes failing ≥2 axes |
-|---|---:|---|---:|''')
-for n in controls:
-    o,_,_=read(n)
-    failure=o.get('error') or ', '.join(names[i] for i in o['failed'])
-    nreg=sum(i>=2 for i in o['regime_failures']) if 'regime_failures' in o else 'N/A'
-    put(f"| {n} | {o['reward']} | {failure} | {nreg} |")
-put('''
-The untouched scanner and the standalone shape-preserving interpolator never supply the required perception method. The decoupled control uses rolling equispaced beams with temporal and spatial cubic residual recovery. The strong control tracks motion and gain using a fourth-degree two-dimensional polynomial basis, robust reweighting, three axial scales, a velocity predictor, tapered residual splines and adaptive particle spread. It gets the same batch optimizer as the oracle. Its failures arise with valid images and actions.
-
-| Control | Image | Detail | Motion | Local bias | Missed detail | Interval |
-|---|---:|---:|---:|---:|---:|---:|''')
-for n in controls[2:]:
-    put('| '+n+' | '+' | '.join(f'{v:.8f}' for v in read(n)[0]['pooled'])+' |')
-put('''
-| Regime | Strong control axes exceeding regime limits |
-|---|---|''')
-for label,row in zip(['Mixed contraction','Probe drift','Hyperdynamic shortening','Decorrelating scatter','Moving shadow','Phase acceleration','Leaflet excursion','Regional strain','Lateral step','Twist','Axial recoil','Oscillatory probe'],strong['regimes']):
-    put('| '+label+' | '+', '.join(n for n,v,l in zip(names,row,limits[1]) if v>l)+' |')
-put('''
-The full per-regime values, resource logs and exact trace hashes are retained under results/. The earlier exploratory calibration logs are separate from these final receipts. Only the interface smoke is in the workspace. The private gate is for known controls and reference implementations. It runs in-process and should not be treated as an isolation boundary for arbitrary submissions.''')
-Path('A-REPORT.md').write_text('\n'.join(lines)+'\n')
+Changing the refresh weight alone on those same eight subjects gives the following sensitivity check. Each row uses the same perception algorithm.
+""")
+report.append(table('Acquisition preference',*names))
+for l in (a/'cross_check.log').read_text().splitlines()[-3:]:
+    report.append(row(*l.split()))
+report.append('\nThe controls and scoring code are private. The public handoff contains the interface summary and file hashes only.')
+(a/'A-REPORT.md').write_text('\n'.join(report)+'\n')
+status=load('round0/A-STATUS.json')
+status.update(round=1,wrong_controls_failed=5,strong_baseline_failed_regimes=nstrong,
+              r0_winner_reward=0.,r0_archive_replay_reward=1.,oracle_dev_reward=1.,oracle_fresh_reward=1.,
+              deterministic_repeats_per_seed=2,binding_margin_pct=[round(min(binding),4),round(max(binding),4)],
+              all_regime_margin_pct=[round(min(other),4),round(max(other),4)],
+              runtime_headroom=round(600/max(times),3),real_system_mechanisms=[
+                'Causal polar B-mode cine acquisition with a 12-pulse and four-reference budget',
+                'Joint deformable tissue tracking and receiver calibration under transient artifacts',
+                'Reference-only exact projection and uncertainty for both fast and unsampled pixels',
+                'Entropy feedback, interface coverage and rolling sector refresh'])
+if '--publish' in sys.argv:
+    (a/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')
+print(json.dumps(status,indent=2))

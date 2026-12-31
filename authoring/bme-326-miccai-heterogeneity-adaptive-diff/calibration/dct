@@ -1,0 +1,15 @@
+    # Shift-averaged local cosine shrinkage on the mass-normalized signal.
+    from scipy.fft import dctn, idctn
+    from numpy.lib.stride_tricks import sliding_window_view
+    normalized = a/np.maximum(mass,.25)
+    normalized[~m] = ref[0,0]
+    blocks = sliding_window_view(np.pad(normalized,2), (5,5))
+    coeff = dctn(blocks,axes=(-2,-1),norm="ortho")
+    shrink = np.maximum(0,1-2.45*(sd*corr[:,:,None,None])**2/(coeff**2+1.e-8))
+    shrink[:,:,0,0] = 1
+    blocks = idctn(coeff*shrink,axes=(-2,-1),norm="ortho")
+    total = np.zeros((h+4,w+4),dtype='f')
+    for i in range(5):
+        for j in range(5):
+            total[i:i+h,j:j+w] += blocks[:,:,i,j]
+    result.append(total[2:-2,2:-2]*mass*.04*m)

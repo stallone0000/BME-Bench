@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+for name in "$@"; do
+    case "$name" in
+    dev*) setup=/solution/solve.sh; test=/tests/test.sh;;
+    hold*) setup=/solution/solve.sh; test=/controls/stress;;
+    pilot*) setup=/solution/solve.sh; test="/controls/stress ${name#pilot}";;
+    *) setup=/controls/$name; test=/tests/test.sh;;
+    esac
+    path="logs/repair/$name"
+    ./run "$setup; $test; echo reward=\$(cat /logs/verifier/reward.txt); echo bytes=\$(cat /sys/fs/cgroup/memory.peak); cat /logs/verifier/results.json" > "$path.log" 2>&1
+    sed -n '/^{$/,$p' "$path.log" > "$path.json"
+    head -8 "$path.log"
+done

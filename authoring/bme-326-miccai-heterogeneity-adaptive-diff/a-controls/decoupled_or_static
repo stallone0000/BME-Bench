@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eu
+sed -i 's/raise NotImplementedError/return x1.clamp(0,1)/' diffusion.py
+sed -i '/raise NotImplementedError/,$!b; /raise NotImplementedError/c\        from scipy.ndimage import gaussian_filter\n        d = self.diffusion\n        z = (xt-d.mu_x1[step,None,None,None]*x1)/d.mu_x0[step,None,None,None]\n        out = torch.from_numpy(gaussian_filter((z*body).numpy(),(0,0,1,1))).clamp(0,1)*body\n        return (xt-out)\/d.get_std_fwd(step,xt.shape[1:])' runner.py

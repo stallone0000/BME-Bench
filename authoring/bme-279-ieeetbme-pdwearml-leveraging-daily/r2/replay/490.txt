@@ -1,0 +1,29 @@
+text(await tools.exec_command({cmd:`PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=2 python3 - <<'PY'
+import subprocess
+import sys
+import numpy as np
+
+rng = np.random.default_rng(481)
+for fs in (100, 200):
+    n = fs * 21
+    triplet = rng.normal(scale=0.08, size=(3,n,3)).astype('<f8')
+    triplet[...,2] += 9.81
+    t = np.arange(n) / fs
+    triplet[...,0] += 0.6 * (np.sin(2*np.pi*5.31*t) + 0.3*np.sin(2*np.pi*10.62*t))
+    triplet[...,1] += 0.4 * np.sin(2*np.pi*5.03*t) * ((t>4)&(t<10))
+    spike = triplet.copy()
+    spike[:,::227] += 3.5
+    header = f'{fs} {n}\\n'.encode()
+    encode = lambda x: header + x.tobytes()
+    once = subprocess.check_output([sys.executable, 'runner.py'], input=encode(triplet))
+    replay = subprocess.check_output([sys.executable, 'runner.py'],
+                                     input=encode(triplet)+encode(spike)+encode(triplet))
+    assert len(replay) == 3 * len(once)
+    assert replay[:len(once)] == once == replay[-len(once):]
+    values = np.frombuffer(replay, '<f8').reshape(3,3,n,3)
+    assert np.all(np.isfinite(values))
+    assert np.max(np.linalg.norm(values, axis=-1)) <= 2
+    print(f'{fs} Hz binary runner checks passed')
+PY
+PYTHONDONTWRITEBYTECODE=1 python3 smoke.py
+ls -la`}))

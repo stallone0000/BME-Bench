@@ -6,7 +6,7 @@ class Controller:
         fields = np.maximum(0,np.linalg.lstsq(a,p-self.floor,rcond=None)[0])
         self.b = np.stack([np.roll(fields.reshape(4,2,16),j,2).reshape(4,32).T
                            for j in range(-2,3)])
-        self.scale = self.b.max(axis=(1,2))[:,None]*.04
+        self.scale = np.maximum(self.b.max(axis=(1,2))[:,None]*.04, 1e-12)
         self.cost = np.array([.12,.09,0.,.09,.12])
         self.prev = np.zeros(4)
         self.level = np.zeros(4)
@@ -28,7 +28,7 @@ class Controller:
             fitted = (b@coeff[...,None])[...,0]
             e = p-fitted
             weights = np.minimum(1,(.55*fitted+self.scale)/np.maximum(abs(e),1e-14))
-        norm = np.sum(p**2)+np.sum(self.floor**2)
+        norm = max(1e-24,np.sum(p**2)+np.sum(self.floor**2))
         self.cost = .75*self.cost+(weights*e**2).sum(1)/norm
         f = coeff[self.cost.argmin()]
         self.level = .35*self.level+.65*f

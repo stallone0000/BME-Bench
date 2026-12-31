@@ -1,5 +1,5 @@
 from pathlib import Path
-import tomllib, ast, re, json, hashlib
+import ast, re, json, hashlib, subprocess
 from harbor.models.task.task import Task
 
 a = Path(__file__).resolve().parent
@@ -7,6 +7,7 @@ t = a.parents[1] / "tasks" / a.name
 r = a / "upstream-repo"
 env = t / "environment"
 spec = json.loads((a / "seed_spec.json").read_text())
+assert subprocess.check_output(["git", "-c", f"safe.directory={r.resolve()}", "-C", r, "rev-parse", "HEAD"], text=True).strip() == spec["head_sha"]
 config = Task(t).config
 assert config.environment.gpus == 1 and config.verifier.timeout_sec == 600
 assert (env / "docker-compose.yaml").read_bytes() == Path(
@@ -58,7 +59,9 @@ hashes = "".join(
     hashlib.sha256(p.read_bytes()).hexdigest() + "  " + str(p.relative_to(t)) + "\n"
     for p in public
 )
-(a / "PUBLIC-HANDOFF.md").write_text(f"""# Public workspace freeze
+(a / "PUBLIC-HANDOFF.md").write_text(f"""# Round 1 public workspace freeze
+
+Role B should use the current CONTRACT.md and treat earlier verification reports as Round 0 history. This single-task imaging GPU workspace keeps the original encoder and decoder signatures. Evaluate the full complex return, including acquired lines for the blood-to-wall phase calculation. Motion uses the structural image before blood signal modulation. Apply six pooled limits and all six limits in each of six regimes, plus the exact anatomical, replay and resource checks. Use the contract as the source of truth. Keep simulator parameters and seed material private.
 
 All {len(public)} public files below are relative to the task directory. SHA-256 covers the exact bytes. The entire {len(files)}-file task tree was checked for paper and repository identifiers, names, internal machine and storage identifiers, and mirror addresses. No provenance or anonymity leaks were found. No archives or symlinks are included. The only public fixture checks schema. The GPU reservation matches the authorized template byte for byte. Harbor parses the single-container configuration with one GPU.
 

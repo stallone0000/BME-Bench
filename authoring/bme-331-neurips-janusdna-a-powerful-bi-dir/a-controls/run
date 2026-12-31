@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd /workspace
+case "$1" in
+  nop|standalone_bypass) bash "/controls/$1";;
+  oracle*) /solution/solve.sh;;
+  *) sed -i '/raise NotImplementedError/d' model.py; cat "/controls/$1" >> model.py;;
+esac
+start=$(date +%s%N)
+bash /tests/test.sh
+echo "elapsed_ms=$((($(date +%s%N)-start)/1000000))"
+echo "peak_bytes=$(cat /sys/fs/cgroup/memory.peak)"

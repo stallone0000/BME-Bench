@@ -1,12 +1,14 @@
 #!/bin/bash
-set -eu -o pipefail
+set -euo pipefail
 cd "$(dirname "$0")"
-if test "$1" = controls; then
-    for c in strong_competent_baseline decoupled_or_static standalone_bypass nop; do
-        ./run.sh "$c" dev | tee "$c.log"
-    done
-else
-    for i in 1 2; do
-        ./run.sh oracle "$1" | tee "$1-$i.log"
-    done
-fi
+case "$1" in
+  controls)
+    for c in strong_competent_baseline independent_baseline decoupled_or_static standalone_bypass nop; do
+      ./run.sh "$c" dev "$c"
+    done;;
+  dev|fresh)
+    for i in 1 2; do ./run.sh oracle "$1" "$1-$i"; done;;
+  original|low-dev|endpoints) ./run.sh oracle "$1" "$1";;
+  low-fresh) ./run.sh oracle low-fresh low-fresh-final;;
+  *) echo "Unknown suite $1" >&2; exit 2;;
+esac

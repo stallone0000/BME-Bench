@@ -267,14 +267,19 @@ def run_control(name: str, vae_content: str | None) -> dict:
 
 
 def main() -> None:
+    auth_dir = CTRL_DIR.parent
     r0_body = (CTRL_DIR / "r0_sol62_winner_body.py").read_text()
+    a_standalone = (auth_dir / "a-controls/standalone_bypass.py").read_text()
+    a_strong = (auth_dir / "a-controls/strong_competent_baseline.py").read_text()
     controls = [
         ("c1_nop", None),
         ("c2a_prefix_bypass", "# tampered prefix\n" + VAE_PREFIX + BODY_RAW_BYPASS),
         ("c2b_raw_counts_bypass", VAE_PREFIX + BODY_RAW_BYPASS),
+        ("c2c_standalone_zero_H_bypass", VAE_PREFIX + a_standalone),
         ("c3_decoupled_naive", VAE_PREFIX + BODY_DECOUPLED_NAIVE),
         ("c4_r0_sol62_winner", VAE_PREFIX + r0_body),
-        ("c5_strong_competent_baseline", VAE_PREFIX + BODY_STRONG_COMPETENT),
+        ("c5_b_strong_competent", VAE_PREFIX + BODY_STRONG_COMPETENT),
+        ("c6_a_strong_competent", VAE_PREFIX + a_strong),
     ]
     summary = []
     for name, content in controls:

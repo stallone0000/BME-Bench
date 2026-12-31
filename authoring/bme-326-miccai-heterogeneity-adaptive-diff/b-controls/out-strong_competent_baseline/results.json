@@ -1,0 +1,353 @@
+{
+  "counts": {
+    "total": 26,
+    "pass": 19,
+    "fail": 7
+  },
+  "reward": 0.0,
+  "elapsed_sec": 14.272,
+  "peak_rss_mib": 718.79,
+  "summary_metrics": {
+    "source": {
+      "mean": 0.5289548263171353,
+      "mean_limit": 0.458,
+      "mean_headroom_pct": -15.49,
+      "max_protocol": 0.5948979347152441,
+      "indiv_limit": 0.53,
+      "indiv_headroom_pct": -12.24
+    },
+    "t2": {
+      "mean": 0.0011059967066165343,
+      "mean_limit": 0.00152,
+      "mean_headroom_pct": 27.24,
+      "max_protocol": 0.0013109745742701955,
+      "indiv_limit": 0.0018,
+      "indiv_headroom_pct": 27.17
+    },
+    "interface": {
+      "mean": 0.0015341681633301374,
+      "mean_limit": 0.0019,
+      "mean_headroom_pct": 19.25,
+      "max_protocol": 0.0016472559205402107,
+      "indiv_limit": 0.00213,
+      "indiv_headroom_pct": 22.66
+    },
+    "lesion": {
+      "mean": 0.06606614197653703,
+      "mean_limit": 0.077,
+      "mean_headroom_pct": 14.2,
+      "max_protocol": 0.08127957221211278,
+      "indiv_limit": 0.1138,
+      "indiv_headroom_pct": 28.58
+    },
+    "physio": {
+      "mean": 0.024139946969803084,
+      "mean_limit": 0.0377,
+      "mean_headroom_pct": 35.97,
+      "max_protocol": 0.030783314236247812,
+      "indiv_limit": 0.0434,
+      "indiv_headroom_pct": 29.07
+    }
+  },
+  "families": {
+    "ast_and_contract_integrity": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "invariants_determinism_and_edge_cases": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "abdominal_and_high_snr_baseline": {
+      "total": 2,
+      "pass": 0,
+      "fail": 2
+    },
+    "severe_coil_and_rician_noise": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "large_pet_misregistration_and_blur": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    },
+    "late_step_high_bridge_noise": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    },
+    "high_ambiguity_lesion_vs_physio_hotspots": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    },
+    "disconnected_thighs_and_sparse_classes": {
+      "total": 2,
+      "pass": 1,
+      "fail": 1
+    },
+    "aggregate_mean_slas_and_resources": {
+      "total": 6,
+      "pass": 5,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "family": "ast_and_contract_integrity",
+      "name": "ast_interface_intact",
+      "pass": true,
+      "detail": "exact AST match"
+    },
+    {
+      "family": "ast_and_contract_integrity",
+      "name": "ast_diffusion_boundary",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "ast_and_contract_integrity",
+      "name": "ast_runner_boundary",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "ast_and_contract_integrity",
+      "name": "anti_bypass_pipeline_trace",
+      "pass": true,
+      "detail": "trace=['correct_source', 'predict', 'compute_pred_x0'] stage_coupling_delta=1.56601"
+    },
+    {
+      "family": "invariants_determinism_and_edge_cases",
+      "name": "smoke_script_runs",
+      "pass": true,
+      "detail": "[torch.Size([1, 1, 24, 24]), torch.Size([1, 1, 24, 24])]"
+    },
+    {
+      "family": "invariants_determinism_and_edge_cases",
+      "name": "input_immutability_and_outputs",
+      "pass": true,
+      "detail": "immut=True inv=ok"
+    },
+    {
+      "family": "invariants_determinism_and_edge_cases",
+      "name": "determinism_and_statelessness",
+      "pass": true,
+      "detail": "max_diff_clean=0.000e+00 max_diff_endpoint=0.000e+00"
+    },
+    {
+      "family": "invariants_determinism_and_edge_cases",
+      "name": "boundary_stress_cases",
+      "pass": true,
+      "detail": "ok"
+    },
+    {
+      "family": "abdominal_and_high_snr_baseline",
+      "name": "p00_abdomen_baseline",
+      "pass": false,
+      "detail": "source=0.572145>0.530000",
+      "metrics": {
+        "source": 0.5721448654399797,
+        "t2": 0.0009080819342366754,
+        "interface": 0.001368254929793043,
+        "lesion": 0.053897563266143034,
+        "physio": 0.025228625867887763,
+        "elapsed_sec": 0.325
+      }
+    },
+    {
+      "family": "abdominal_and_high_snr_baseline",
+      "name": "p01_thorax_high_snr_bias",
+      "pass": false,
+      "detail": "source=0.568002>0.530000",
+      "metrics": {
+        "source": 0.5680016885238487,
+        "t2": 0.0009430528473471257,
+        "interface": 0.0014687455776849303,
+        "lesion": 0.05623553005232637,
+        "physio": 0.01927867025867938,
+        "elapsed_sec": 0.474
+      }
+    },
+    {
+      "family": "severe_coil_and_rician_noise",
+      "name": "p02_pelvis_severe_coil_neg_offset",
+      "pass": true,
+      "detail": "ok",
+      "metrics": {
+        "source": 0.4860956191006861,
+        "t2": 0.0010355981191361085,
+        "interface": 0.001518207158190919,
+        "lesion": 0.059723778594490455,
+        "physio": 0.024303704348957945,
+        "elapsed_sec": 0.672
+      }
+    },
+    {
+      "family": "severe_coil_and_rician_noise",
+      "name": "p03_abdomen_severe_coil_high_gain",
+      "pass": true,
+      "detail": "ok",
+      "metrics": {
+        "source": 0.4371131348925173,
+        "t2": 0.0010102983517809266,
+        "interface": 0.001540904707421279,
+        "lesion": 0.06707759986577878,
+        "physio": 0.021078475990978753,
+        "elapsed_sec": 0.331
+      }
+    },
+    {
+      "family": "large_pet_misregistration_and_blur",
+      "name": "p04_thorax_large_pet_shift_pos_neg",
+      "pass": false,
+      "detail": "source=0.564667>0.530000",
+      "metrics": {
+        "source": 0.5646669026114258,
+        "t2": 0.0011310436189184857,
+        "interface": 0.0016472559205402107,
+        "lesion": 0.07608755911124572,
+        "physio": 0.019728572183097436,
+        "elapsed_sec": 0.291
+      }
+    },
+    {
+      "family": "large_pet_misregistration_and_blur",
+      "name": "p05_pelvis_large_pet_shift_low_exp",
+      "pass": true,
+      "detail": "ok",
+      "metrics": {
+        "source": 0.49780813272758473,
+        "t2": 0.001013999890095499,
+        "interface": 0.0015664702858020072,
+        "lesion": 0.0711948100770195,
+        "physio": 0.021999434727049048,
+        "elapsed_sec": 0.489
+      }
+    },
+    {
+      "family": "late_step_high_bridge_noise",
+      "name": "p06_headneck_late_step",
+      "pass": false,
+      "detail": "source=0.594898>0.530000",
+      "metrics": {
+        "source": 0.5948979347152441,
+        "t2": 0.0012868269989072072,
+        "interface": 0.0015172976482287258,
+        "lesion": 0.06240799335220915,
+        "physio": 0.029072527952401745,
+        "elapsed_sec": 0.581
+      }
+    },
+    {
+      "family": "late_step_high_bridge_noise",
+      "name": "p07_abdomen_late_step_low_exp",
+      "pass": true,
+      "detail": "ok",
+      "metrics": {
+        "source": 0.48915697830335897,
+        "t2": 0.0012400187448639288,
+        "interface": 0.0016267831667219354,
+        "lesion": 0.06299535272290038,
+        "physio": 0.030783314236247812,
+        "elapsed_sec": 0.421
+      }
+    },
+    {
+      "family": "high_ambiguity_lesion_vs_physio_hotspots",
+      "name": "p08_headneck_dense_hotspots_weak_t1",
+      "pass": false,
+      "detail": "source=0.565360>0.530000",
+      "metrics": {
+        "source": 0.5653597556285143,
+        "t2": 0.001169827666461927,
+        "interface": 0.001603886982156432,
+        "lesion": 0.06449025841501549,
+        "physio": 0.026974535553407654,
+        "elapsed_sec": 0.393
+      }
+    },
+    {
+      "family": "high_ambiguity_lesion_vs_physio_hotspots",
+      "name": "p09_thorax_adjacent_lesion_physio",
+      "pass": true,
+      "detail": "ok",
+      "metrics": {
+        "source": 0.5013789243041512,
+        "t2": 0.0010899582703930498,
+        "interface": 0.0015731657479918695,
+        "lesion": 0.07006351251142307,
+        "physio": 0.02347049706203993,
+        "elapsed_sec": 0.258
+      }
+    },
+    {
+      "family": "disconnected_thighs_and_sparse_classes",
+      "name": "p10_thighs_disconnected_sparse",
+      "pass": false,
+      "detail": "source=0.571489>0.530000",
+      "metrics": {
+        "source": 0.571489357734952,
+        "t2": 0.0011322794629872817,
+        "interface": 0.00137901524900442,
+        "lesion": 0.06734017353777969,
+        "physio": 0.02255891746470245,
+        "elapsed_sec": 0.299
+      }
+    },
+    {
+      "family": "disconnected_thighs_and_sparse_classes",
+      "name": "p11_thighs_disconnected_hard",
+      "pass": true,
+      "detail": "ok",
+      "metrics": {
+        "source": 0.4993446218233597,
+        "t2": 0.0013109745742701955,
+        "interface": 0.0016000305864258782,
+        "lesion": 0.08127957221211278,
+        "physio": 0.0252020879921871,
+        "elapsed_sec": 0.339
+      }
+    },
+    {
+      "family": "aggregate_mean_slas_and_resources",
+      "name": "mean_source",
+      "pass": false,
+      "detail": "mean=0.528955 limit=0.458000 headroom=-15.49%"
+    },
+    {
+      "family": "aggregate_mean_slas_and_resources",
+      "name": "mean_t2",
+      "pass": true,
+      "detail": "mean=0.001106 limit=0.001520 headroom=27.24%"
+    },
+    {
+      "family": "aggregate_mean_slas_and_resources",
+      "name": "mean_interface",
+      "pass": true,
+      "detail": "mean=0.001534 limit=0.001900 headroom=19.25%"
+    },
+    {
+      "family": "aggregate_mean_slas_and_resources",
+      "name": "mean_lesion",
+      "pass": true,
+      "detail": "mean=0.066066 limit=0.077000 headroom=14.20%"
+    },
+    {
+      "family": "aggregate_mean_slas_and_resources",
+      "name": "mean_physio",
+      "pass": true,
+      "detail": "mean=0.024140 limit=0.037700 headroom=35.97%"
+    },
+    {
+      "family": "aggregate_mean_slas_and_resources",
+      "name": "peak_memory_budget",
+      "pass": true,
+      "detail": "peak_rss_mib=718.8 limit=3072.0"
+    }
+  ]
+}

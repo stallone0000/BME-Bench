@@ -1,59 +1,114 @@
 #!/bin/bash
 set -eu
+cd /workspace
 sed -i '/^    def reconcile(/,$d' reranker.py
 cat >> reranker.py <<'PY'
     def reconcile(self, case):
-        # Variance-stabilized, purity-adjusted molecular profiles, adaptive
-        # reliability, lag-robust context, permutation marginals and soft k-means.
-        import itertools
-        d, a = case['depth'], case['alt']
-        n,k,l = d.shape
-        grid = np.eye(k)[list(itertools.permutations(range(k)))].reshape(-1,k*k)
-        def normalize(z):
-            score = z.reshape(n-1,k*k) @ grid.T
-            w = np.exp(score-score.max(1,keepdims=True))
-            return ((w/w.sum(1,keepdims=True)) @ grid).reshape(n-1,k,k)
-        def profile(a,d,u):
-            rate = (a+.20)/(d+.8)
-            x = np.arcsin(np.sqrt(rate)) - np.arcsin(np.sqrt((.013*d+.20)/(d+.8)))
-            return np.minimum(1.6,x/np.sqrt(.4*u))
-        u = case['purity'][:,:,None]
-        x = profile(a,d,u)
-        reliability = d*u
-        def similarity(mu,w):
-            r = reliability[1:,None]
-            wt = w[:,:,None]*r/(w[:,:,None]+r+.001)
-            return (wt*((.13-.86*(mu[:,:,None]-x[1:,None])**2))).sum(-1)
-        affinity = case['affinity'][k:,:k].reshape(n-1,k,k).transpose(0,2,1)
-        ref = 1.9*affinity
-        dates = case['day']
-        diff = dates[1:,None,:]-dates[0,:,None]
-        lag = np.nan_to_num(diff).mean((1,2))
-        clock = np.nan_to_num((diff-lag[:,None,None])/29.)
-        context = ref - 2.*np.log1p(.28*clock**2)
-        base = similarity(x[:1],reliability[:1])
-        p = normalize(context+base)
-        for step in range(8):
-            qw = p**1.0
-            wt = qw @ reliability[1:]
-            sx = qw @ (x[1:]*reliability[1:])
-            w = wt.sum(0)-wt+reliability[0]
-            mu = (sx.sum(0)-sx+x[0]*reliability[0])/(w+1e-6)
-            pooled = similarity(mu,w)
-            z = context + .12*base + .98*pooled
-            p = .35*p+.65*normalize(z)
-        p = normalize(z).clip(0,1)
-        return p,publish(case,p)
-def publish(case,p):
+        from itertools import permutations
+        from scipy.special import expit, softmax
+        depth, alt = case['depth'], case['alt']
+        n, k, _ = depth.shape
+        b = n - 1
+        orders = np.array(list(permutations(range(k))))
+        incidence = np.eye(k)[orders].reshape(len(orders), -1)
+        def permutations_of(x):
+            return x.reshape(b,-1) @ incidence.T
+        def marginal(z):
+            return (softmax(z,axis=1) @ incidence).reshape(b,k,k)
+
+        # Accession overlap and collection-date reliability vary by chart.
+        a = case['affinity'][k:,:k].reshape(b,k,k).transpose(0,2,1)
+        fields = np.clip((a-.17)/.56,0,3)
+        dates = calendar(case['day'], orders)
+        external = permutations_of(1.7*fields) + dates
+        qc = case['qc']
+        x = np.linspace(-1,1,12)
+        y = qc['ladder'] - qc['reference'][:,None,:]
+        center = y.mean(2)
+        loss = -(y @ x)/(x @ x)
+        shape = y - center[...,None] + loss[...,None]*x
+        # Project out common probe and run effects. In repeat sections the
+        # block's dosage profile, degradation and cellularity persist.
+        purity = case['purity']
+        traits = np.stack([center+.42*loss,loss,purity],axis=2)
+        data = np.concatenate([shape,traits],axis=2)
+        noise = np.array([.33]*12+[.78,.34,.134])
+        spread = np.array([.14]*12+[.42,.25,.105])
+        u = (data-data.mean(1,keepdims=True))/noise
+        shrink = (noise/spread)**2
+
+        # Read support for regional vs truncal somatic markers.
+        f = np.clip(.4*purity[:,:,None]+.011,.045,.49)
+        def likelihood(freq):
+            return freq**alt * (1-freq)**(depth-alt)
+        no = .94*likelihood(.013) + .06*likelihood(.048)
+        yes = .5*(likelihood(.70*f)+likelihood(1.22*f))
+        llr = np.log(yes/no).clip(-7,8)
+        shared = llr.sum((0,1)) - np.log(.82+.18*np.exp(llr)).sum((0,1))
+        prior = .18 + .80*expit(shared-2)
+        initial = np.log(prior/(1-prior)) + llr[0]
+        evidence = np.expm1(llr[1:])
+        def cross(v,w):
+            return (v/w) @ u[1:].transpose(0,2,1)
+        post = marginal(external + permutations_of(cross(u[0],2+shrink)))
+        for step in range(9):
+            # Predict each held-out plate from the other eight slices.
+            parts = post @ llr[1:]
+            cavity = initial + (parts.sum(0)-parts)*min(.95,.36+.18*step)
+            rate = expit(cavity)
+            dna = np.log1p(rate[:,:,None,:]*evidence[:,None,:,:]).sum(-1)
+            # Marginal Gaussian profile matching to the signed block.
+            fingerprint = cross(u[0],2+shrink)
+            score = external + permutations_of(.84*dna+.90*fingerprint)
+            post = .27*post + .73*marginal(score)
+        post = marginal(.86*score).clip(0,1)
+        return post, release(case, post, center, loss)
+
+def calendar(day, orders):
+    from scipy.special import logsumexp
+    delta = day[1:,orders]-day[0]
+    offsets = np.arange(-75,76,10)
+    # Integrate over possible charting offsets; allow occasional unrelated dates.
+    error = (delta[:,:,:,None]-offsets)/15
+    likelihood = np.log(.022+np.exp(-.5*error**2))
+    weight = np.log(.12+np.exp(-.5*(offsets/14)**2))
+    return logsumexp(np.nansum(likelihood,axis=2)+weight,axis=2)
+
+def release(case,p,center,loss):
+    from scipy.special import ndtr
     from scipy.optimize import linear_sum_assignment
-    result = np.full((*p.shape[:2],2),-1,dtype=int)
+    qc = case['qc']
+    b,k,_ = p.shape
+    ids = np.full((b,k,2),-1,dtype=int)
+    cut = np.full(ids.shape,5.5)
     for t,genes in enumerate(case['panels']):
-        slots, rows = linear_sum_assignment(-p[t])
-        for j,gene in enumerate(genes):
-            evidence = {m['row']:m['id'] for m in case['candidates'][gene]
-                        if not (m['family'] or m['planned'] or m['call']=='NA')}
-            for s,i in zip(slots,rows):
-                if p[t,s,i] >= .61:
-                    result[t,s,j] = evidence.get(i,-1)
+        for j,g in enumerate(genes):
+            for m in case['candidates'][g]:
+                if m['planned'] or m['family'] or m['call']=='NA':
+                    continue
+                i = m['row']
+                ids[t,i,j] = m['id']
+                if m['call']=='NEG':
+                    cut[t,i,j] = 6.
+
+    # Independent calibration by report with a length regression and
+    # inverse-variance blend of bulk and control-based measurements.
+    d = loss[1:,:,None]
+    span = (qc['length_bp'][:,None]-150)/70
+    predicted = center[1:,:,None] - d*span + .83*qc['recovery'][:,None] - .04
+    bulk = qc['bulk']
+    observed = np.isfinite(bulk)
+    amount = predicted + .26*np.nan_to_num(bulk-predicted)
+    purity = case['purity']
+    fraction = .78*purity[1:,None,:,None] + .22*purity[0,None,:,None,None]
+    mu = amount[:,None,:,:]+np.log2(fraction)
+    sd = np.sqrt(np.where(observed,.27,.32)[:,None,:,:]**2+(.101/fraction)**2)
+    good = ndtr((mu-cut[:,None,:,:])/sd)
+    value = p[:,:,:,None]*good - 1.85*(1-p[:,:,:,None]) - 1.48*(1-good)
+    value = np.where(ids[:,None]>=0,value,-1)
+    result = np.full_like(ids,-1)
+    for t in range(b):
+        rows,cols = linear_sum_assignment(-value[t].clip(min=0).sum(-1))
+        result[t] = np.where(value[t,rows,cols]>0,ids[t,cols],-1)
     return result
 PY

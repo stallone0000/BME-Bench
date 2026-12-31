@@ -1,10 +1,17 @@
 {
-  "status": "ready_for_c",
+  "status": "needs_a_repair",
   "task_id": "bme-269-npjdigitalme-handling-missing-moda",
-  "harbor_oracle_reward": 1.0,
+  "harbor_oracle_reward": 0.0,
   "harbor_nop_reward": 0.0,
-  "oracle_verify_sec": 21.68,
-  "total_hidden_cases": 47,
-  "wrong_controls_failed": 6,
-  "independent_oracle_verified": true
+  "oracle_verify_sec": 79.69,
+  "total_hidden_cases": 37,
+  "wrong_controls_failed": 5,
+  "independent_blind_ref_reward": 1.0,
+  "independent_oracle_verified": false,
+  "defects": [
+    "ORACLE_BROKEN_VERSION_AND_TECH_SEPARATION: solution/solve.sh characterize() initializes version split from top eigenvector of unnormalized (local - c - batch_mean) before removing batch gains and shared technical factors, freezes route at it<8, and selects technical factor rank via eig > max(0.15, 5*median(eig)) instead of the contract's rank-2 shared technical factors, absorbing 6-12 spurious eigenvectors and collapsing version separation on independent CONTRACT-compliant centers.",
+    "ORACLE_HARDCODED_NOISE_AND_SHRINKAGE: solution/solve.sh decode()/pursuit() hardcodes residual variance 0.011 and idiosyncratic shrinkage weight 0.29 instead of estimating observation noise var_eps and biological covariance Sigma_z from (central, local), failing Preserve across all 5 rows (0.070-0.091 vs 0.059-0.066, worse than Control 4 strong_competent_baseline's 0.046-0.056).",
+    "ORACLE_HARDCODED_FOCAL_AMPLITUDE_CAP: solution/solve.sh pursuit() hardcodes a quadratic upper penalty +0.32*max(amp-2.9, 0)^2 on focal deviations and fixed unscaled fault/focal thresholds (0.176/0.38), rejecting valid large focal findings (>2.9) permitted by CONTRACT.md and failing Focal across all 5 rows (0.204-0.540 vs 0.155-0.210).",
+    "ORACLE_NO_COHORT_BATCH_PRIOR_ADAPTATION: solution/solve.sh tissue()/restore_joint() fits a zero-mean biological subspace solely on the QC panel without adapting per-batch patient means, cohort covariances, or batch version priors to Referral shifts, and clips batch gains tightly to [0.48, 2.1]."
+  ]
 }

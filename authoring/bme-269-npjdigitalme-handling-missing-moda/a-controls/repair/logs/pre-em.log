@@ -1,0 +1,344 @@
+0abd77d0f3054cfd78c8d508409daa4f9fb05d3619ea8704a5432110d73d1c96  survival.py
+/workspace/backbone.py:291: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+  data = torch.as_tensor(x, dtype=torch.float64)
+Verifier complete: FAIL (0.0) | mode=joint | wall=116.43s | rss=1143.1 MiB
+Row            |          Preserve |            Repair |             Focal |          Survival |        Withdrawal
+-----------------------------------------------------------------------------------------------------------------
+Pooled         | 0.05144 (+16.4%)  | 0.12186 (+25.9%)  | 2.10085 (-1103.9%)! | 0.01302 ( +3.6%)  | 0.02929 ( -3.7%)!
+Referral       | 0.04886 (+18.6%)  | 0.11421 (+26.1%)  | 2.11579 (-1256.3%)! | 0.01064 (+10.8%)  | 0.02584 ( +2.3%) 
+Normalization  | 0.04629 (+21.6%)  | 0.10968 (+23.8%)  | 2.08054 (-1242.3%)! | 0.01192 ( +6.8%)  | 0.02483 ( +4.9%) 
+Contamination  | 0.05612 (+13.0%)  | 0.13297 (+31.5%)  | 2.06710 (-971.0%)! | 0.01467 ( +7.1%)  | 0.03393 ( -6.0%)!
+Attrition      | 0.05451 (+17.4%)  | 0.13057 (+26.2%)  | 2.13997 (-919.0%)! | 0.01485 ( -1.7%)! | 0.03256 ( -9.2%)!
+
+real	2m2.718s
+user	1m13.191s
+sys	0m1.810s
+708173824
+0.0
+BEGIN_RESULT
+{
+  "counts": {
+    "total": 37,
+    "pass": 28,
+    "fail": 9
+  },
+  "families": {
+    "integrity_and_interface": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "calibration_validity": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "determinism_statelessness": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_Referral": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_Normalization": {
+      "total": 5,
+      "pass": 4,
+      "fail": 1,
+      "passed": false
+    },
+    "regime_Contamination": {
+      "total": 5,
+      "pass": 3,
+      "fail": 2,
+      "passed": false
+    },
+    "regime_Attrition": {
+      "total": 5,
+      "pass": 2,
+      "fail": 3,
+      "passed": false
+    },
+    "pooled_and_resources": {
+      "total": 8,
+      "pass": 6,
+      "fail": 2,
+      "passed": false
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_interface",
+      "name": "backbone_byte_identical",
+      "passed": true,
+      "detail": "sha256=479925e05b0114283b69ddc81de9d6c90c94ae870fb923f85c88df0e79b1ce59"
+    },
+    {
+      "family": "integrity_and_interface",
+      "name": "survival_exists",
+      "passed": true,
+      "detail": "/workspace/survival.py"
+    },
+    {
+      "family": "integrity_and_interface",
+      "name": "worker_import_and_entrypoint",
+      "passed": true,
+      "detail": "mode=joint"
+    },
+    {
+      "family": "integrity_and_interface",
+      "name": "coxloss_64row_exact",
+      "passed": true,
+      "detail": "ref=3.127075711961, fwd_diff=0.000e+00, nll_diff=0.000e+00"
+    },
+    {
+      "family": "integrity_and_interface",
+      "name": "restore_interface_and_mask_all_32",
+      "passed": true,
+      "detail": "all 32 centers valid"
+    },
+    {
+      "family": "calibration_validity",
+      "name": "calibration_exact_and_bounds_all_32",
+      "passed": true,
+      "detail": "max_b_diff=8.541e-08, max_h_diff=4.615e-08"
+    },
+    {
+      "family": "calibration_validity",
+      "name": "survival_curves_valid_monotone_all_32",
+      "passed": true,
+      "detail": "all evaluation survival curves finite, in [0,1], nonincreasing"
+    },
+    {
+      "family": "determinism_statelessness",
+      "name": "repeat_center_restore_1e-12",
+      "passed": true,
+      "detail": "mask_same=True, max_abs_diff=0.000e+00"
+    },
+    {
+      "family": "determinism_statelessness",
+      "name": "repeat_center_calibrate_1e-12",
+      "passed": true,
+      "detail": "b_diff=0.000e+00, h_diff=0.000e+00"
+    },
+    {
+      "family": "regime_Referral",
+      "name": "Referral_Preserve",
+      "passed": true,
+      "detail": "val=0.048861 <= lim=0.06000 (headroom=+18.57%)"
+    },
+    {
+      "family": "regime_Referral",
+      "name": "Referral_Repair",
+      "passed": true,
+      "detail": "val=0.114208 <= lim=0.15450 (headroom=+26.08%)"
+    },
+    {
+      "family": "regime_Referral",
+      "name": "Referral_Focal",
+      "passed": false,
+      "detail": "val=2.115792 <= lim=0.15600 (headroom=-1256.28%)"
+    },
+    {
+      "family": "regime_Referral",
+      "name": "Referral_Survival",
+      "passed": true,
+      "detail": "val=0.010635 <= lim=0.01192 (headroom=+10.78%)"
+    },
+    {
+      "family": "regime_Referral",
+      "name": "Referral_Withdrawal",
+      "passed": true,
+      "detail": "val=0.025841 <= lim=0.02645 (headroom=+2.30%)"
+    },
+    {
+      "family": "regime_Normalization",
+      "name": "Normalization_Preserve",
+      "passed": true,
+      "detail": "val=0.046285 <= lim=0.05900 (headroom=+21.55%)"
+    },
+    {
+      "family": "regime_Normalization",
+      "name": "Normalization_Repair",
+      "passed": true,
+      "detail": "val=0.109682 <= lim=0.14400 (headroom=+23.83%)"
+    },
+    {
+      "family": "regime_Normalization",
+      "name": "Normalization_Focal",
+      "passed": false,
+      "detail": "val=2.080544 <= lim=0.15500 (headroom=-1242.29%)"
+    },
+    {
+      "family": "regime_Normalization",
+      "name": "Normalization_Survival",
+      "passed": true,
+      "detail": "val=0.011916 <= lim=0.01278 (headroom=+6.76%)"
+    },
+    {
+      "family": "regime_Normalization",
+      "name": "Normalization_Withdrawal",
+      "passed": true,
+      "detail": "val=0.024834 <= lim=0.02610 (headroom=+4.85%)"
+    },
+    {
+      "family": "regime_Contamination",
+      "name": "Contamination_Preserve",
+      "passed": true,
+      "detail": "val=0.056119 <= lim=0.06450 (headroom=+12.99%)"
+    },
+    {
+      "family": "regime_Contamination",
+      "name": "Contamination_Repair",
+      "passed": true,
+      "detail": "val=0.132969 <= lim=0.19400 (headroom=+31.46%)"
+    },
+    {
+      "family": "regime_Contamination",
+      "name": "Contamination_Focal",
+      "passed": false,
+      "detail": "val=2.067101 <= lim=0.19300 (headroom=-971.04%)"
+    },
+    {
+      "family": "regime_Contamination",
+      "name": "Contamination_Survival",
+      "passed": true,
+      "detail": "val=0.014672 <= lim=0.01580 (headroom=+7.14%)"
+    },
+    {
+      "family": "regime_Contamination",
+      "name": "Contamination_Withdrawal",
+      "passed": false,
+      "detail": "val=0.033930 <= lim=0.03200 (headroom=-6.03%)"
+    },
+    {
+      "family": "regime_Attrition",
+      "name": "Attrition_Preserve",
+      "passed": true,
+      "detail": "val=0.054507 <= lim=0.06600 (headroom=+17.41%)"
+    },
+    {
+      "family": "regime_Attrition",
+      "name": "Attrition_Repair",
+      "passed": true,
+      "detail": "val=0.130571 <= lim=0.17700 (headroom=+26.23%)"
+    },
+    {
+      "family": "regime_Attrition",
+      "name": "Attrition_Focal",
+      "passed": false,
+      "detail": "val=2.139974 <= lim=0.21000 (headroom=-919.04%)"
+    },
+    {
+      "family": "regime_Attrition",
+      "name": "Attrition_Survival",
+      "passed": false,
+      "detail": "val=0.014848 <= lim=0.01460 (headroom=-1.70%)"
+    },
+    {
+      "family": "regime_Attrition",
+      "name": "Attrition_Withdrawal",
+      "passed": false,
+      "detail": "val=0.032555 <= lim=0.02980 (headroom=-9.25%)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Preserve",
+      "passed": true,
+      "detail": "val=0.051443 <= lim=0.06150 (headroom=+16.35%)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Repair",
+      "passed": true,
+      "detail": "val=0.121858 <= lim=0.16450 (headroom=+25.92%)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Focal",
+      "passed": false,
+      "detail": "val=2.100853 <= lim=0.17450 (headroom=-1103.93%)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Survival",
+      "passed": true,
+      "detail": "val=0.013018 <= lim=0.01350 (headroom=+3.57%)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Withdrawal",
+      "passed": false,
+      "detail": "val=0.029290 <= lim=0.02825 (headroom=-3.68%)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "worker_clean_shutdown_10s",
+      "passed": true,
+      "detail": "shutdown_sec=1.327"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "peak_rss_le_3072_mib",
+      "passed": true,
+      "detail": "total=1143.1 MiB (grader=571.2, worker=571.8)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "wall_time_le_550s",
+      "passed": true,
+      "detail": "wall_sec=116.43"
+    }
+  ],
+  "interface_mode": "joint",
+  "metrics": {
+    "Pooled": {
+      "Preserve": 0.051442725734286224,
+      "Repair": 0.12185763773541433,
+      "Focal": 2.1008526381835813,
+      "Survival": 0.013017972743299765,
+      "Withdrawal": 0.029289953365573627
+    },
+    "Referral": {
+      "Preserve": 0.04886074271144969,
+      "Repair": 0.11420823138754684,
+      "Focal": 2.1157919904096323,
+      "Survival": 0.01063543013726657,
+      "Withdrawal": 0.02584104805690276
+    },
+    "Normalization": {
+      "Preserve": 0.0462850651295762,
+      "Repair": 0.10968169053527227,
+      "Focal": 2.0805437932920614,
+      "Survival": 0.011915814430961156,
+      "Withdrawal": 0.024833966900000396
+    },
+    "Contamination": {
+      "Preserve": 0.056118562230860494,
+      "Repair": 0.1329692143090121,
+      "Focal": 2.067101199955693,
+      "Survival": 0.014672313985983412,
+      "Withdrawal": 0.03392971456556297
+    },
+    "Attrition": {
+      "Preserve": 0.05450653286525854,
+      "Repair": 0.1305714147098261,
+      "Focal": 2.1399735690769384,
+      "Survival": 0.014848332418987918,
+      "Withdrawal": 0.03255508393982837
+    }
+  },
+  "resources": {
+    "wall_sec": 116.435,
+    "worker_shutdown_sec": 1.327,
+    "grader_peak_rss_mib": 571.23,
+    "worker_peak_rss_mib": 571.85,
+    "total_peak_rss_mib": 1143.07
+  }
+}

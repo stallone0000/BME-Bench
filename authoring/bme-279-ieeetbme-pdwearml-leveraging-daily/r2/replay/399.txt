@@ -1,0 +1,14 @@
+text(await tools.exec_command({cmd:`OPENBLAS_NUM_THREADS=2 /usr/bin/time -f 'wall %e s, peak RSS %M KiB' python3 - <<'PY'
+import numpy as np
+from runner import process
+rng = np.random.default_rng(10)
+for fs in (100, 200):
+    raw = rng.normal(size=(3, 21*fs, 3))
+    for _ in range(12):
+        y = process(raw, fs)
+        assert y.shape == raw.shape
+        assert np.isfinite(y).all()
+        assert np.max(np.linalg.norm(y, axis=-1)) <= 2
+PY
+python3 smoke.py
+python3 -m py_compile utils_watch.py activity_combination_loader.py`}))

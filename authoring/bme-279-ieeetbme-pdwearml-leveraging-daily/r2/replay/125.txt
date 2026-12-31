@@ -1,0 +1,4 @@
+text(await tools.exec_command({cmd:`for ablate in movement noise direction; do
+ sed -e "s/trem+vibration+movement+9.81\\*tilt+noise/trem+vibration+$(case $ablate in movement) echo '9.81*tilt+noise';; noise) echo 'movement+9.81*tilt';; direction) echo 'movement+9.81*tilt+noise';; esac)/" /tmp/wrist_check.py > /tmp/wrist_$ablate.py
+done
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_movement.py`,yield_time_ms:1000}))

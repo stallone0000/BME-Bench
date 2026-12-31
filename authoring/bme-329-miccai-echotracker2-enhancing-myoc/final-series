@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+mkdir -p final
+for suite in "$@"; do
+ if [[ $suite == dev || $suite == fresh ]]; then
+    seed=dev
+    if [[ $suite == fresh ]]; then seed=6777124; fi
+    for n in 1 2; do
+        ./check-offline oracle "$seed" > "final/$suite$n.log" 2>&1
+        tail -4 "final/$suite$n.log"
+    done
+    diff <(head -14 "final/${suite}1.log") <(head -14 "final/${suite}2.log")
+ else
+    ./check-offline "$suite" dev > "final/$suite.log" 2>&1
+    tail -4 "final/$suite.log"
+ fi
+done

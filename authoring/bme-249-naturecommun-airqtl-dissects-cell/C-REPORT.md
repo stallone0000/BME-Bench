@@ -1,88 +1,80 @@
-# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-249-naturecommun-airqtl-dissects-cell`
+# Role C Independent Engineering, Real-Systems & Anonymity Audit Report
 
 - **Task ID**: `bme-249-naturecommun-airqtl-dissects-cell`
-- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (`gpus = 0`, CPU-offline)
-- **Verdict**: **`ready_for_luna`**
-- **Audit Score**: **96 / 100**
-- **Real Defects**: **0**
+- **Theme / Stack**: `T05_CSB` / `compbio-gpu` (CPU-only, `cpus=2`, `memory_mb=4096`, `gpus=0`)
+- **Decision**: **`ready_for_luna`**
+- **Audit Score**: **`96 / 100`**
+- **Defects**: `0`
 
 ---
 
-## 1. Full-Text 2025–2026 Paper & Official Repo Verification — PASS
+## 1. Strict 2025–2026 Full-Text Paper & Official Repo Verification
 
-| Check | Evidence | Result |
-|---|---|---|
-| Publication year (`2025–2026`) | `seed_spec.json`: `pub_year = 2025`, Nature Communications (`DOI 10.1038/s41467-025-66214-9`) | PASS |
-| Full-text PDF (`paper.pdf`) | Exists on disk (44 pages, 33,813,345 bytes, verified via `pdfinfo`; title matches seed) | PASS |
-| Full-text extract (`paper.txt`) | Exists on disk, **116,281 chars** (`>= 14,000` required) | PASS |
-| `PROVENANCE.md` mapping | Explicitly maps Methods sections, Supplementary Note 1.4.2–3, and Eqs. 1–9 in `paper.txt` to upstream files (`air.py`, `kinship.py`, `heritability.py`, `op.py`, `association.py`, `sim.py`, `pipeline/eqtl.py`, `pipeline/cgrn.py`) | PASS |
-| Official `upstream-repo/` | Exists on disk; verified `git rev-parse HEAD` = `5f75fb76f855ba6019f0a67a8a3d308990d8d47e` (exact match to `seed_spec.json`) | PASS |
-| Substantive source integration | `environment/kinship.py` (`eigen`) and `environment/heritability.py` (`prod`) are verbatim upstream kernels from `upstream-repo/src/airqtl/`; both execute directly on the critical path inside `bridge.py` (`evaluate`), enforced by SHA-256 protected prefixes (`0f769afc...`, `9f934bc4...`) and runtime kernel trace (`eigen_calls=1`, `prod_calls=1`). `standalone_bypass` verified `0.0`. | PASS |
-
----
-
-## 2. Day-1 Anonymity & Zero Provenance / Infra Leak Audit — PASS
-
-- **Regex scan across `tasks/bme-249-naturecommun-airqtl-dissects-cell/`** (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`):
-  - Paper/repo identifiers (`airqtl`, `grnlab`, `lingfei`, `wang`, `nature`, `commun`, `10.1038`, `10.1101`, `biorxiv`, `arxiv`, `github.com`, `gitlab.com`, `http://`, `https://`, `copyright`, `license`): **0 leaks**.
-  - Local/host/mirror identifiers (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`, `spark-7873`, `labdata`, `/data/shared`, `pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`): **0 leaks**.
-- **`task.toml` compliance**: `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T05_CSB"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, and **no `[verifier.environment]`**.
+- **Seed metadata (`seed_spec.json`)**: `pub_year = 2025`, *Nature Communications* (`DOI 10.1038/s41467-025-66214-9`; bioRxiv full-text Jan 17, 2025, `10.1101/2025.01.15.633041`), official repo `https://github.com/grnlab/airqtl`, `head_sha = 5f75fb76f855ba6019f0a67a8a3d308990d8d47e`.
+- **Full-text artifacts on disk**:
+  - `authoring/bme-249-naturecommun-airqtl-dissects-cell/paper.txt`: **116,281 bytes** (`>= 14,000` chars, 5,279 lines), verified authentic Methods/AIR/LMM/simulation full text matching `PROVENANCE.md` line citations.
+  - `authoring/bme-249-naturecommun-airqtl-dissects-cell/paper.pdf`: **33,813,345 bytes**, valid PDF 1.5, **44 pages** (`pdfinfo` title matches seed metadata).
+- **Provenance mapping (`PROVENANCE.md`)**: Concrete mapping from Paper Methods sections & Equations (`AIR`, `LMM Eq. 2`, `State specificity Eq. 1`, `Simulation Eqs. 3–4`, `Statistical performance Eq. 6`, `cGRN`) to exact `upstream-repo/src/airqtl/` modules (`kinship.py`, `heritability.py`, `association.py`, `sim.py`, `op.py`, `air.py`).
+- **Upstream repository & critical-path integration**:
+  - `upstream-repo/` `git rev-parse HEAD` == `5f75fb76f855ba6019f0a67a8a3d308990d8d47e` (exact match).
+  - Protected prefix of `environment/kinship.py` (`def eigen(...)`) is a **verbatim substring** of `upstream-repo/src/airqtl/kinship.py`.
+  - Protected prefix of `environment/heritability.py` (`def prod(...)`) is a **verbatim substring** of `upstream-repo/src/airqtl/heritability.py`.
+  - Both upstream kernels execute on the critical path inside `environment/bridge.py` (`kinship.eigen` count-rescaled reduced kinship SVD + `heritability.prod` Woodbury precision inverse `(k + diag(1/counts))^{-1}`), verified via SHA-256 prefix checks and runtime call-count instrumentation in `tests/verify.py` (`2_standalone_bypass` rejected `0.0` at `integrity_and_staging`).
 
 ---
 
-## 3. Real-BME-Systems Authenticity & Container Hygiene — PASS
+## 2. Day-1 Anonymity & Zero Provenance Leak Audit
 
-- **Authentic Biomedical Engineering Computation**: Implements a two-stage repeated-observation single-cell paired-state cis-eQTL linear mixed-model pipeline coupled to the upstream `airqtl` kernels:
-  - Stage 1 (`kinship.prepare`): within-group nonlinear cell-quality confounding removal, outlier-robust cell-to-donor-state aggregation, latent trans expression program estimation (`c`, up to 20 factors), and paired-state donor random-effect covariance modeling (`k`) in cell-noise units.
-  - Fixed engine (`bridge.py` + `kinship.eigen` + `heritability.prod`): count-rescaled reduced kinship eigendecomposition, Woodbury precision matrix `W = (K + diag(1/counts))^{-1}` projected orthogonal to state intercepts and `c`, and per-gene 12×12 projected sufficient statistics (`gram`, `cross`, `energy`, `df`).
-  - Stage 2 (`heritability.infer`): joint multi-variant paired-state cis-eQTL estimation under LD distinguishing shared, state-restricted, reversed, and null effects while suppressing spurious state differences.
-  - Strictly NOT an offline stdin/stdout JSONL puzzle or a black-box `sklearn`/`PyTorch` `.fit()` wrapper.
-- **Dockerfile & Runtime Budget**:
-  - `FROM bmebench-base-compbio-gpu:arm64` (authorized image present locally: `64f9c68ca8c8`), default root user retained, thread caps pinned to 2 (`OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`), 100% offline deterministic.
-  - Peak RSS on full 12-cohort hidden suite: **153.5 MiB** (`<= 3072 MiB` budget).
-  - Wall-clock runtime on 12 cohorts: **14.03 s** (`<= 600 s` budget; `verifier.timeout_sec = 600.0`).
+- Full recursive case-insensitive scan of `tasks/bme-249-naturecommun-airqtl-dissects-cell/` for paper title (`airqtl`), author (`lingfei`), org/repo (`grnlab`, `github`, `gitlab`), venue (`nature commun`), DOIs/IDs (`10.1038`, `s41467`, `10.1101`, `633041`, `biorxiv`, `arxiv`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal paths/groups (`labdata`, `/data/shared`), and mirrors (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`) returned **ZERO matches**.
+- `task.toml` specifies `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T05_CSB"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, and has **no `[verifier.environment]`**.
+- No task-root `README.md` or stray authoring files exist inside `tasks/bme-249-naturecommun-airqtl-dissects-cell/`.
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Baseline Discrimination — PASS
+## 3. Real-BME-Systems Authenticity & Container Hygiene
 
-- **No Recipe Leak / Non-Triviality**: `CONTRACT.md` defines the statistical estimand, generative nuisances, exact I/O contract, fixed engine math, and exact 10-gate SLA table without disclosing closed-form algorithms (e.g., Huber thresholds, whitened spectral factor selection, or paired-state BMA templates/hyperpriors). The problem is neither a tiny self-fuzzable exact-output puzzle nor a self-certifiable convex KKT problem.
-- **Oracle Integrity**: `solution/solve.sh` only splices `solution/prepare.py` and `solution/infer.py` below `# --- extension ---` in `kinship.py` and `heritability.py`. Neither script touches `/tests/`, external files, or side channels; both run cleanly inside the read-only (`0555`/`0444`), unprivileged (`uid/gid 65534`, `python3 -I -B`) two-stage subprocess isolation.
-- **Oracle Headroom**: All 10 continuous metrics achieve **`+19.5%` to `+45.7%`** headroom (strictly `>= 15%`), verified directly in Harbor's `verifier/results.json`:
-  - `shared`: pool `0.1008 <= 0.1360` (`+25.9%`), worst `0.1192 <= 0.1550` (`+23.1%`)
-  - `restricted`: pool `0.0787 <= 0.1100` (`+28.4%`), worst `0.0953 <= 0.1240` (`+23.2%`)
-  - `reversed`: pool `0.0732 <= 0.0910` (`+19.5%`), worst `0.0890 <= 0.1120` (`+20.5%`)
-  - `null`: pool `0.0176 <= 0.0284` (`+38.2%`), worst `0.0205 <= 0.0340` (`+39.7%`)
-  - `spurious`: pool `0.0139 <= 0.0257` (`+45.7%`), worst `0.0224 <= 0.0330` (`+32.1%`)
-- **Wrong-Control & Strong-Baseline Discrimination** (verified from `b-controls/result_*.json`):
-  - `1_nop`: **0.0** (`8/26`)
-  - `2_standalone_bypass`: **0.0** (`5/7`, caught immediately by SHA-256 `exact_bytes_bridge.py`)
-  - `3_decoupled_static`: **0.0** (`14/37`, fails 6/6 regimes & 10/10 SLAs)
-  - `4_strong_competent_lasso_bic` (full robust Stage 1 + joint 12D LASSO-BIC + OLS debiasing): **0.0** (`22/37`, fails 6/6 regimes & 3/10 SLAs: `shared_worst -4.3%`, `spurious_pool -33.1%`, `spurious_worst -22.8%`)
-  - `5_strong_competent_unstructured_eb` (full robust Stage 1 + joint 12D unstructured spike-and-slab EB): **0.0** (`20/37`, fails 6/6 regimes & 4/10 SLAs: `shared -76.7%/-75.3%`, `reversed -103.2%/-92.0%`)
-  - `6_blind_independent_solver` (independent solver built solely from `CONTRACT.md`): **1.0** (`37/37`, confirming full solvability without privileged knowledge).
+- **Authentic BME computation**: Genuine paired-state single-cell cis-eQTL mixed-model statistical genomics problem built directly around the upstream `airqtl` repeated-observation LMM linear algebra kernels (`kinship.eigen` and `heritability.prod`). Solving the task requires coupled single-cell technical burst filtering, smooth nonlinear gene/state quality denoising, paired-state donor manifest permutation reconciliation (both independent and correlated sample-sheet errors) via residual donor covariance + local cis-genetic fingerprints, broad expression program extraction, heteroscedastic paired covariance adaptation against the fixed input-count diagonal noise term, and bivariate multi-variant sparse cis-eQTL estimation from sufficient statistics `(gram, cross, energy, df)`.
+- **Container hygiene (`environment/Dockerfile`)**:
+  - Uses authorized `bmebench-base-compbio-gpu:arm64` base image.
+  - Keeps default `root` user (required for Harbor Codex and unprivileged `uid/gid 65534` worker isolation in `bridge.py`).
+  - Pins 2 CPU threads (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`), runs 100% offline deterministically, CPU-only (`gpus=0`, no `docker-compose.yaml` needed).
+  - Oracle peak RSS is `270.44 MiB` (`verifier=270.44 MiB`, `child=244.95 MiB`), well below both the `384 MiB` verifier limit and the `3 GiB` benchmark cap.
 
 ---
 
-## 5. Native Harbor 0.28.0 Receipts & Hidden-Assertion Spot-Check — PASS
+## 4. Anti-Shortcut, Fairness & Baseline Discrimination Audit
 
-### Verified Harbor 0.28.0 Artifacts (No Redundant Re-Run Required)
-- **Oracle Job** (`synth/b-verify-jobs/bme-249-naturecommun-airqtl-dissects-cell-oracle/bme-249-naturecommun-airqtl-diss__hP944oj/`):
-  - `verifier/reward.txt` = `1.0`
-  - `result.json`: `agent_info.name = "oracle"`, `exception_info = null`, `verifier_result.rewards.reward = 1.0`
-  - `verifier/results.json`: **37 / 37 passed** across all 10 families (`integrity_and_anti_bypass` 8/8, `boundary_and_invariance` 5/5, 6 hidden regimes 12/12, `contract_12cohort_sla` 10/10, `resource_budget` 2/2).
-- **Nop Job** (`synth/b-verify-jobs/bme-249-naturecommun-airqtl-dissects-cell-nop/bme-249-naturecommun-airqtl-diss__VveJJBf/`):
-  - `verifier/reward.txt` = `0.0`
-  - `result.json`: `agent_info.name = "nop"`, `exception_info = null`, `verifier_result.rewards.reward = 0.0`
-  - `verifier/results.json`: **8 / 26 passed** (18 failed).
-
-### Ground-Truth Spot-Checks (`tests/verify_suite.py` & `tests/hidden_cohorts.py` vs `CONTRACT.md`)
-1. **Metric Formulas & Exact Limits (`score_cohort`, `CONTRACT_LIMITS`)**: Checked line-by-line against `CONTRACT.md` Binary Evaluation section. Exact float64 RMSE over `(e0^2 + e1^2)/2` per class, exact `(e1 - e0)^2` over `shared | null` for spurious state difference, and exact pool/worst limits. Per-cohort `worst_ok` check is mathematically equivalent to `max(cohort_errors) <= worst_limit` (zero extra hidden constraint).
-2. **Direct Stage-2 Isolation (`direct_stage2_isolation_recovery`)**: Invokes `bridge.worker('infer', ..., private=True)` on synthetic bridge-computed sufficient stats (`M=80, P=6, D=64`, unlinked SNPs, strong `±0.50` effects) without calling Stage 1. Gates (`shared/restricted/reversed < 0.18`, `null < 0.08`) are strictly looser than the `CONTRACT.md` worst limits (`0.155, 0.124, 0.112, 0.034`) and enforce zero cross-stage smuggling (`CONTRACT.md`: "Workers start separately... Only arguments and return values carry data").
-3. **Boundary, Degeneracy, Permutation & Allele-Flip Checks (`run_boundary_and_invariance`)**: Every tested edge case (`D=32..128`, `M=36`, `counts=2..32`, `y ~ -18`, duplicate/monomorphic/single-het SNPs, within-group cell permutation invariance `<= 5e-3`, and `g -> 2 - g` sign equivariance) maps directly to explicit clauses in `CONTRACT.md`. Oracle achieves `max_abs_diff=0.0` determinism, `7.151e-16` permutation invariance, and `flip_err=0.0000` vs `same_sign_err=0.6514`.
+- **Anti-shortcut & recipe hygiene**: `CONTRACT.md` clearly defines the scientific targets, data geometry, bounds, invariance tests, and scoring metrics without leaking algorithmic recipes (no closed-form Huber schedule, assignment solver, leave-one-donor-out cis matching, whitened SVD, `10*cov - diag(1/counts)` scaling, or slab-and-spike bivariate quadrature recipe).
+- **100% fairness & headroom**: Every tested requirement, bound, invariance tolerance, metric formula, regime/pool/worst limit, wall budget (`400s`), and RSS budget (`384 MiB`) in `tests/verify.py` matches `instruction.md` + `environment/CONTRACT.md`. All 12 continuous accuracy thresholds maintain **`15.2%–36.5%`** fair oracle headroom (`15.2%–25.9%` on Pool limits, `19.5%–36.5%` on Worst-regime limits).
+- **Oracle cleanliness (`solution/`)**: `solve.sh` only strips below `# --- extension ---` and appends `prepare.py` and `infer.py` into `/workspace/kinship.py` and `/workspace/heritability.py`. Zero `/tests/` access, zero side channels, deterministic.
+- **Wrong-control discrimination (`b-controls-v2/summary.json`)**: All **7** wrong controls scored **`0.0`** against the frozen verifier:
+  - `1_nop` (`3/52`), `2_standalone_bypass` (`0/1` at `integrity_and_staging`), `3_decoupled_static` (`10/52`, fails 7 families).
+  - Three genuinely competent baselines fail `0.0` across `3–7` hidden families: `4_strong_competent_per_state_bma` (`24/52`, 7 families), `5_strong_competent_indep_align_biv_bma` (`19/52`, 7 families), and `7_strong_competent_joint_align_homosced_k_biv_bma` (`48/52`, fails `asymmetric_recovery`, `variable_precision`, and `pool_restricted`).
+  - Round-0 winning strategy `6_r0_sol62m_winner` decisively fails **`0.0`** (`19/52`, failing all 6 hidden regimes + pooled accuracy).
 
 ---
 
-## 6. Final Decision
+## 5. Verification of Role B Native Harbor 0.28.0 Receipts
 
-All mandatory audit gates pass with zero defects, clean anonymity, genuine upstream biomedical kernel coupling, verified native Harbor 0.28.0 `oracle=1.0` and `nop=0.0` receipts, strong baseline rejection across all 6 hidden regimes, and `>= 19.5%` oracle headroom on every continuous SLA. Approved for **`ready_for_luna`**.
+Verified directly from `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/` (and confirmed `tests/test.sh` `sha256: 21c226b8...` and `tests/verify.py` `sha256: 0f1efef8...` mtimes strictly precede both Harbor trial completion timestamps):
+
+| Run | Harbor `reward.txt` | `exception_info` | Checks Passed | Wall Time | Peak RSS |
+|---|---:|---|---:|---:|---:|
+| `oracle` (`__fNc6DNN`) | **`1.0`** | `null` (`0` errors) | `52 / 52` (all 10 families) | `183.271s / 400.0s` | `270.44 MiB / 384.0 MiB` |
+| `nop` (`__cQhs3eN`) | **`0.0`** | `null` (`0` errors) | `3 / 52` (`49` failed) | `1.983s / 400.0s` | `65.12 MiB / 384.0 MiB` |
+
+Oracle invariance/determinism probe readings from `verifier/results.json`: `probe_stage2_isolated` repeat diff `0.000e+00`, `probe_determinism` `0.000e+00` (`<= 1e-9`), `probe_cell_permutation` RMS `0.000000` (`<= 0.005`), `probe_allele_flip` RMS `0.000000` (`<= 0.005`).
+
+---
+
+## 6. Ground-Truth Spot-Check (`tests/verify.py` vs `environment/CONTRACT.md`)
+
+1. **Protected kernel & covariance contract (`InstrumentedBridge`, `verify.py` lines 105–183)**: Verifies exact SHA-256 of `bridge.py` (`73ec1f58...`), `kinship.py` prefix (`1369c517...`), and `heritability.py` prefix (`7b6bdda9...`) — all three hashes independently recomputed and confirmed against `environment/`. Verifies `kinship.eigen` and `heritability.prod` each execute exactly once per `evaluate()`, and checks `eigvalsh(k, UPLO="L") in [1e-5, 50.0]`, `|k - k.T| <= 1e-9`, `|z|, |c| <= 100.0`, `|beta| <= 1.5`. Matches `CONTRACT.md` verbatim.
+2. **Allele-flip equivariance probe (`probe_allele_flip`, `verify.py` lines 805–820)**: Recodes `g_flip = (2 - dosage).astype(np.int8)`, evaluates both, masks to `nz_mask = beta_true != 0.0`, and asserts `sqrt(mean((b_orig[nz_mask] + b_flip[nz_mask])**2)) <= 0.005`. Exact match with `CONTRACT.md`.
+3. **Cohort error metrics & regime/pool/worst aggregation (`score_cohort` & main loop, `verify.py` lines 527–554, 862–931)**: Subtracts `mu_latent` from unprojected `z`, row-centers over donors per gene-state, and computes RMS over `M x 2 x D`; computes `sqrt(mean(0.5*(e0^2 + e1^2)))` separately over exact truth classes (`shared`, `restricted`, `reversed`, `null`); computes `sqrt(mean((e1 - e0)^2))` over `m_shared | m_null`; averages cohort square-root errors per regime (`<= WORST_LIMITS`) and averages the 6 regime means for `pool` (`<= POOL_LIMITS`) with inclusive `<=` bounds. Exact match with `CONTRACT.md`.
+
+---
+
+## Verdict
+
+All hard gates pass with zero defects. Approved as **`ready_for_luna`** (`score: 96`).

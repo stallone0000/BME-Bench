@@ -179,14 +179,15 @@ def calibrate(scan):
     G = _estimate_gain_l2(scan)
     nro, nshots, num_inputs, _ = data.src_vecs.shape
     n_coil = data.img_cal.shape[0]
-    xy = scan['xy'].reshape(-1, 2)
-    ref = scan['reference'].reshape(n_coil, -1)
-    mov = scan['moving'].reshape(nshots, n_coil, -1)
+    scout = scan['scout'].reshape(-1)
+    valid = np.flatnonzero(np.abs(scout) > 0.045)
+    xy = scan['xy'].reshape(-1, 2)[valid]
+    ref = scan['reference'].reshape(n_coil, -1)[:, valid]
+    mov = scan['moving'].reshape(nshots, n_coil, -1)[:, :, valid]
     offsets = scan['offsets'].astype(np.float64)
     te = float(scan['te'])
     sigma = float(scan['sigma'])
-    scout = scan['scout'].reshape(-1)
-    w = (np.abs(scout) ** 2 + 0.010 * np.mean(np.abs(scout) ** 2)) / (nro * nro)
+    w = (np.abs(scout[valid]) ** 2 + 0.010 * np.mean(np.abs(scout[valid]) ** 2)) / (nro * nro)
     rw = ref * w[None, :]
     eye_c = np.eye(n_coil, dtype=np.complex128)
     cov_tap = np.zeros((nro, num_inputs * n_coil, num_inputs * n_coil), dtype=np.complex128)
@@ -199,7 +200,7 @@ def calibrate(scan):
         cov_tap[i] += 1e-10 * np.eye(num_inputs * n_coil)
     bank = np.zeros((nro, nshots, n_coil, num_inputs, n_coil), dtype=np.complex128)
     for l in range(nshots):
-        src_base = (mov[l] * G[l, :, None]) * np.exp(2j * np.pi * te * field[l].reshape(-1))[None, :]
+        src_base = (mov[l] * G[l, :, None]) * np.exp(2j * np.pi * te * field[l].reshape(-1)[valid])[None, :]
         exps = np.exp(-2j * np.pi * np.einsum('ijd,rd->ijr', offsets[:, l], xy))
         S = (exps[:, :, None, :] * src_base[None, None, :, :]).reshape(nro, num_inputs * n_coil, -1)
         H = np.matmul(S * w[None, None, :], np.conj(np.swapaxes(S, -1, -2))) + cov_tap

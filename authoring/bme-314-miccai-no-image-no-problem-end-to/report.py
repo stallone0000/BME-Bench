@@ -1,180 +1,171 @@
+"""Reconcile the frozen Docker evidence before publishing a handoff."""
+import hashlib
+import json
+import re
+import subprocess
+import sys
 from pathlib import Path
-import json, ast
 
 a = Path(__file__).resolve().parent
-t = a.parents[1] / "tasks" / a.name
-r = a / "runs"
-spec = json.loads((a / "seed_spec.json").read_text())
-stress = (a / "stress-seed").read_text().strip()
-code = ast.parse((t / "tests/check.py").read_text())
-pool, cap = [
-    ast.literal_eval(n.value.args[0])
-    for n in code.body
-    if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ["POOL", "CAP"]
-]
-labels = ["Cavity", "Wall", "Volume", "Change", "Missing", "Motion"]
-names = ["nop", "standalone_bypass", "decoupled_or_static", "strong_competent_baseline"]
-runs = ["dev1", "dev2", "stress1", "stress2"]
+root = a.parents[1]
+task = root / "tasks" / a.name
+r = a / "runs/r1"
+subprocess.run(["sha256sum", "-c", r/"freeze.sha256"], cwd=task, check=True)
+subprocess.run([sys.executable, a/"audit.py"], check=True)
 
 
-def load(name):
-    lines = (r / name).read_text().splitlines()
-    info = {line.split()[0]: line.split()[1:] for line in lines if line.strip()}
-    assert lines[-2] == ("0.0" if name in names else "1.0")
-    if name in names[:2]:
-        assert "NotImplementedError" in str(lines)
-        return
-    vals = [info[str(i)] for i in range(12)]
-    batches = [
-        list(map(float, l.split()[2:8])) for l in lines if l.startswith("batch ")
-    ]
-    assert len(batches) == 24
-    regimes = [
-        [(x + y) / 2 for x, y in zip(u, v)] for u, v in zip(batches[::2], batches[1::2])
-    ]
-    assert regimes == [list(map(float, v[:6])) for v in vals]
-    assert all(
-        abs(sum(col) / 12 - x) < 1e-12
-        for col, x in zip(zip(*regimes), map(float, info["mean"]))
-    )
-    assert [max(col) for col in zip(*regimes)] == list(map(float, info["worst"]))
-    passed = all(
-        max(col) <= c and sum(col) / 12 <= m
-        for col, c, m in zip(zip(*regimes), cap, pool)
-    )
-    assert passed == (name in runs)
-    assert all(v[-1] == "True" for v in vals)
-    assert info["cuda"][:2] == ["NVIDIA", "GB10"]
-    return dict(
-        rows=[list(map(float, v[:6])) for v in vals],
-        mean=list(map(float, info["mean"])),
-        worst=list(map(float, info["worst"])),
-        seconds=float(info["seconds"][0]),
-        ram=int(lines[-1]),
-        gpu=int(info["cuda"][-1]),
-        allocated=int(info["cuda"][-2]),
-    )
+def load(key, passed):
+    result = json.loads((r / f"{key}.json").read_text())
+    reward = (r / f"{key}.log").read_text().splitlines()[-2]
+    assert reward == ("1.0" if passed else "0.0")
+    assert result["worker_rc"] == 0 and result["all_passed"] == passed
+    return result
 
 
-logs = {name: load(name) for name in names + runs}
-dev, stress1 = logs["dev1"], logs["stress1"]
-for suite in ("dev", "stress"):
+replay = load("replay", True)
+archive = next(root.glob("synth/harbor-jobs/bme-sol-bme-314*r0-a1-1798717628/*/verifier/results.json"))
+original = json.loads(archive.read_text())
+for k in ("regime_metrics", "pooled_metrics"):
+    assert replay[k] == original[k]
+controls = {k: load(k, False) for k in
+            ("r0_winner", "strong_competent_baseline", "decoupled_or_static", "standalone_bypass", "nop")}
+oracle = {k: load(k, True) for k in ("dev1", "dev2", "fresh1", "fresh2")}
+dev, fresh = oracle["dev1"], oracle["fresh1"]
+assert dev["master_seed"] != fresh["master_seed"] == int((r/"fresh.seed").read_text())
+assert (r/"validate.log").read_text().count("PASS") == 3
+assert "Output schema OK" in (r/"smoke.log").read_text()
+for pair in ("dev","fresh"):
+    for k in ("master_seed", "batches", "regime_metrics", "pooled_metrics"):
+        assert oracle[pair+"1"][k] == oracle[pair+"2"][k]
+limits = list(zip(*re.findall(r"\| ([0-9.]+) \| ([0-9.]+) \|", (task/"environment/CONTRACT.md").read_text())))
+axes = list(dev["pooled_limits"])
+assert len(axes) == 6
+for index, key in enumerate(("pooled_limits", "regime_limits")):
+    assert list(map(float,limits[index])) == list(dev[key].values())
+for name,x in list(oracle.items()) + list(controls.items()):
+    if name in ("nop","standalone_bypass"):
+        assert "NotImplementedError" in x["abort_reason"]
+        continue
+    assert len(x["regime_metrics"]) == 6 and len(x["batches"]) == 24
+    for k in ("pooled_limits", "regime_limits"):
+        assert x[k] == dev[k]
+    for i, row in enumerate(x["regime_metrics"].values()):
+        for axis in axes:
+            assert row[axis] == sum(b["metrics"][axis] for b in x["batches"][4*i:4*i+4])/4
+    for axis in axes:
+        assert x["pooled_metrics"][axis] == sum(row[axis] for row in x["regime_metrics"].values())/6
+    if name in oracle:
+        assert x["resources"]["elapsed_sec"] <= 550/4
+        assert all(b["topo_ok"] for b in x["batches"])
+        assert all(v == 0 for v in next(c for c in x["cases"] if c["id"]=="determinism_and_statelessness")["detail"].values())
+    else:
+        assert x["master_seed"] == dev["master_seed"]
+        assert all(c["passed"] for c in x["cases"] if c["family"] in ("integrity_and_antibypass","resource_budgets"))
 
-    def batchlines(i):
-        return [
-            l
-            for l in (r / (suite + i)).read_text().splitlines()
-            if l.startswith("batch ")
-        ]
 
-    assert len(batchlines("1")) == 24 and batchlines("1") == batchlines("2")
-assert (
-    dev["rows"] == logs["dev2"]["rows"] and stress1["rows"] == logs["stress2"]["rows"]
-)
+def failures(x):
+    return {name: [k for k in axes if row[k] > x["regime_limits"][k]]
+            for name, row in x["regime_metrics"].items()}
 
 
-def fails(vals, caps):
-    return [n for n, x, y in zip(labels, vals, caps) if x > y]
+counts = {k:sum(bool(f) for f in failures(x).values()) for k,x in controls.items()}
+assert counts["strong_competent_baseline"] >= 4 and counts["r0_winner"] >= 4
+for name in ("strong_competent_baseline", "r0_winner", "decoupled_or_static"):
+    assert all(b["topo_ok"] for b in controls[name]["batches"])
+    assert all(controls[name]["pooled_metrics"][k] > dev["pooled_limits"][k] for k in axes)
+assert all(len(f) == 6 for f in failures(controls["r0_winner"]).values())
+margins = []
+rows = []
+for lock in ("pooled","regime"):
+    for axis in axes:
+        cap = dev[lock+"_limits"][axis]
+        line = f"| {lock} | {axis} | {cap} |"
+        for x in (dev,fresh):
+            value = x["pooled_metrics"][axis] if lock=="pooled" else max(row[axis] for row in x["regime_metrics"].values())
+            margin = 100*(1-value/cap)
+            margins.append(margin)
+            line += f" {value:.7f} | {margin:.2f}% |"
+        rows.append(line)
+print(*rows,sep="\n")
+assert min(margins) >= 15 and max(margins) <= 24
+times = [x["resources"]["elapsed_sec"] for x in oracle.values()]
+hashes = [hashlib.sha256((a/"a-controls/r0_winner"/f).read_bytes()).hexdigest() for f in ("encoder.py","heads.py")]
+def table_scores(x):
+    return " | ".join(f"{n:.6f}" for n in x["pooled_metrics"].values()) or "— | — | — | — | — | —"
 
 
-def bad(name):
-    return sum(len(fails(row, cap)) >= 2 for row in logs[name]["rows"])
+report = f"""# Round 1 Role A verification
 
+## Decision
 
-assert bad(names[-1]) >= 4 and len(fails(logs[names[-1]]["mean"], pool)) >= 2
+The oracle passed all 17 checks twice on each of two independent seeds. Every one of the five private controls received 0.0. The archived winner and the new sequential baseline completed all 24 GPU batches and breached numeric ceilings in {counts['r0_winner']} and {counts['strong_competent_baseline']} of six regimes respectively. No model training, network access or patient data is required. The task retains its theme, single-task interface and imaging GPU stack.
 
+## Measurement and scope
 
-def fmt(row):
-    return " | ".join(f"{x:.7f}" for x in row)
+This is an offline reduced two-slice short-axis cine phantom. No clinical velocity or diagnostic validity is claimed. The source and scope of the four pinned kernels are documented in PROVENANCE.md. The private audit checks the syntax trees of PatchEmbed, both centered Fourier operators, and CLIPLoss against the upstream checkout. The line embedding is the supplied lossless patch bank. Only retained line tokens, indices and dimensions reach the encoder call. The decoder takes that latent alone. Clean k-space, hard tissue regions and the structural motion target are held by the verifier. All code runs in one worker, so the integrity checks and offline rules assume a cooperative submission and do not provide process isolation.
 
+The generator keeps the original changing radius, approximately area-preserving wall thickening, noncircular surfaces, slice taper, torsion, receive field, phase curvature and partial volume. Complex blood now has its own spatial phase and inflow dynamics. Its partially volumed signal adds coherently to muscle. Alternating readout polarity produces unknown, slice-shared phase and slope terms, with a hidden drift change. Peripheral lines can be mistimed by either cyclic neighbor or corrupted by an extra phase and slope. Even the central band carries polarity mismatch. Individual subjects have their own nuisance draws.
 
-doc = f"""# Role A evaluation
+The blood-to-wall phase endpoint replaces absolute volume MAE. It uses the inverse transform of the full predicted spectrum and hidden reference tissue regions. The cyclic slab volume change still measures functional consequences of cavity errors. The paired loss directly invokes upstream symmetric CLIPLoss on frame differences of a structural image at nominal blood signal and the occupancy projection. Fitting signal enhancement as changing anatomy hurts this score and volume changes. Strong smoothing can conceal true motion, while preserving incoherent lines damages phase or missing frequency accuracy. The two hard tissue Dice scores prevent compensation across the endocardial and epicardial boundaries. The worker additionally checks each four-connected interior and eight-connected complement, containment, border clearance, deterministic replay, protected kernels, resource peaks and elapsed time.
 
-## Scope and grounding
+## Old winner and new estimator
 
-This is a reduced, offline cardiac cine engineering task using the masked frequency path, asymmetric image pairing and joint anatomical and functional readouts in PROVENANCE.md. Two adjacent short-axis slices stand in for the full heart. The benchmark has no disease classification, patient records, learned checkpoint or claim of clinical validity. It evaluates the paired representation by symmetric retrieval across subjects on cyclic motion features. This transfers the paper's alignment criterion to a fixed evaluation projection. The oracle performs per-scan numerical estimation, without fitting a population model.
+The winning trial had no exported workspace. recover.py replays the reviewed source edits at trajectory steps 9, 17, 28, 32, 36 and 43 (zero-based) on the archived starter. The preserved files in a-controls/r0_winner have SHA-256 digests `{hashes[0]}` for encoder.py and `{hashes[1]}` for heads.py. Their Docker replay earned 1.0 against the archived verifier, matching all six pooled and all 72 per-profile measurements exactly. The same files were copied unmodified for the new trial. It passed all five integrity, replay, topology and resource checks and exceeded every one of the 36 per-regime ceilings and all six pooled limits.
 
-The fixed line tokenizer invokes the upstream 3D patch module with lossless line filters, complex channel rearrangement and retained-token indexing. The original orthonormal transforms generate clean frequencies and serve inference. The original symmetric cross-entropy evaluates full-image vs inferred motion. The private audit compares all four kernel syntax trees with the pinned repository after ignoring docstrings. The parent checks the SHA-256 of operators and the fixed encoder front end. Only acquired data and a line mask are piped into a separate GPU worker. It invokes the modified encoder and decoder sequentially. All targets, metrics and reward decisions stay in the parent. This separation is for ordinary evaluation within a shared Harbor container and is not a security boundary against root.
+The solution extends this cyclic solver. It initializes polarity from adjacent central projections across slices and fits a residual phase ramp in the same inverse problem as blood amplitude and affine phase, inner and outer angular contours, interface widths, contrast, receive bias and background phase. The Jacobian includes both tissue contributions and derivatives of the observation model. Block-preconditioned updates incorporate cyclic and interslice regularization. Large residuals on outer lines receive robust weights even after phase correction. The reconstructed image is evaluated without the acquisition errors. Connected growth maintains nested tissue masks. No private seeds, regime flags, generator parameters or hidden inputs enter solution code.
 
-Phantoms vary angular endocardial deformation, epicardial displacement and approximate conservation of muscle area during contraction. The complex signal adds phase curvature and drift, receive bias, smooth partial volume, variable-density sampling, Gaussian noise and sporadic outer-line phase faults. The ordered regimes emphasize routine displacement, dilation with reduced shortening, small chambers, regional distortion, large excursions, field variation, sparse weak contraction, low SNR, phase bursts, sparse small ventricles, combined high motion and asymmetry, and mixed stress. Each suite contains 960 independent cine subjects and 15,360 annotated planes. Development uses seeds 31401 and 2748956976. The fresh suite replaces every subject and acquisition draw using seeds {stress.replace(" ", " and ")} under the same twelve regime definitions. Both were drawn after fixing the limits and cohort design.
+## Cohorts and calibration
 
-During calibration we observed excess variance in worst-case volume and paired-motion scores with just forty subjects per regime. A third pilot draw still passed, but its worst motion margin fell to 10.13%. An experimental stronger temporal prior worsened errors in noise. We retained the original solver and used two independent forty-subject batches per regime. Both batches must meet all anatomical invariants. Every regime has its own equal-weight average for each metric. This keeps the subject retrieval pool size fixed at forty while reducing sampling variation. After the first paired stress run passed, the change and motion ceilings were tightened from 0.462 to 0.446 mL per frame and from 0.0627 to 0.0610 nats to keep the worst-case margins within the requested band. The final limits are stricter than those used at first exposure. No change was made to the estimator, observations, targets or metric definitions after drawing the paired stress seeds. Pilot outputs are kept separately from the frozen evaluation.
+The evaluation retains 12 distinct profiles and 960 subjects, totaling 15,360 planes per seed. Each of six regimes covers two related profiles and four batches of 40. In profile order the pairs are 01/03 routine and shading, 02/12 eightfold acceleration, 04/05 phase instability, 06/07 remodeling, 08/09 shape and torsion, and 10/11 noisy or compounded five-line scans. Each regime has six mandatory upper bounds. The same six axes also have a stricter pooled requirement. The motion retrieval pool remains 40 in every batch.
 
-## Reference system
+Development used seed {dev['master_seed']}. Calibration also used 725816. We observed that the worst single-profile missing error varied between 0.09127 and 0.10385 and pooled related profiles into four-batch regimes before setting ceilings. A preliminary holdout at 3830691550 passed all checks but gave 13.46–14.60% worst margins on four axes. This became additional calibration data. We raised only the individual regime ceilings for cavity, phase, missing signal and motion from 0.01210, 0.01280, 0.114 and 0.0455 respectively. The pre-revision evidence is in runs/r1/preliminary. The final independent seed {fresh['master_seed']} was drawn after writing the full task checksum manifest. The estimator, profiles and score definitions remained fixed.
 
-The reference estimates centers and scale from the central band then jointly fits two soft contours, shared and private angular modes, gain, tissue contrast, phase gradients and a mixed field term with 85 deterministic updates. It compares synthesized complex lines to the observations, downweights inconsistent outer lines and couples cyclic temporal derivatives across frames. Its angular model approximates the simulator. It does not have the simulator's subject parameters, exact phase family, area law or interface widths. The two maps drive topology, slab volumes and temporal contrast. The signal head predicts frequencies from that same state. There is no full-image input to the solver.
+## Continuous limits
 
-## Quantitative locks
+For each axis the regime row uses the largest score over the six regimes. Headroom is 100 times one minus the ratio of error to limit. The range across the 24 binding measurements is {min(margins):.2f}% to {max(margins):.2f}%. Nonbinding regimes can be easier. Display values are rounded.
 
-All axes are errors. Headroom is 100 × (limit − error) / limit. The worst row uses the largest of the twelve regime scores for that axis in each suite. Tables round for display only.
-
-| Lock | Metric | Limit | Dev | Margin | Fresh | Margin |
+| Lock | Axis | Limit | Dev | Margin | Fresh | Margin |
 |---|---|---:|---:|---:|---:|---:|
-"""
-for key, caps in [("mean", pool), ("worst", cap)]:
-    for n, c, x, y in zip(labels, caps, dev[key], stress1[key]):
-        u, v = [100 * (1 - val / c) for val in (x, y)]
-        print(key, n, round(u, 2), round(v, 2))
-        doc += f"| {key} | {n} | {c} | {x:.7f} | {u:.2f}% | {y:.7f} | {v:.2f}% |\n"
-        assert 15 <= u <= 24 and 15 <= v <= 24
-doc += """
-All four oracle runs returned 1.0. All 15,360 planes per suite met the exact occupancy, nonempty, four-connectivity, border exclusion and containment checks. Interfaces and numerical finiteness passed. Binary requirements have zero allowed violations. The complete per-batch and per-regime metric values match exactly between repetitions within each seed.
+""" + "\n".join(rows) + """
 
-## Controls
+## Docker controls
 
-| Control | Reward | Observed failure | Regimes over at least two caps |
-|---|---:|---|---:|
-| nop | 0.0 | Missing encoder implementation | No output |
-| standalone_bypass | 0.0 | Dense standalone reconstruction never implements the invoked encoder | No output |
+| Control | Reward | Cavity | Wall | Phase | Change | Missing | Motion | Regimes over cap |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
 """
-for name in names[2:]:
-    doc += f"| {name} | 0.0 | Pooled {', '.join(fails(logs[name]['mean'], pool))} | {bad(name)}/12 |\n"
-doc += """
-The static estimate combines acquired lines across the entire cycle, segments a time-independent anatomy from moments and predicts the averaged signal. The strong competitor uses 100 iterations of joint robust complex fitting with independent second-order endocardial and epicardial anisotropy, eccentric wall, phase drift, bias, regularized periodic motion and the same containment correction as the reference. Both numerical controls passed all interface and anatomy checks. The four control runs already failed at the earlier, less restrictive limits. The table uses the final limits. The report generator independently recomputes both levels of aggregation from all recorded batch scores and checks every pass or failure against those limits.
+for name,x in controls.items():
+    n = counts[name] if x["regime_metrics"] else "—"
+    report += f"| {name} | 0.0 | {table_scores(x)} | {n} |\n"
+report += """
+All three numerical controls passed the five non-accuracy checks. The strong sequential control calibrates both offset and slope per gate using the central projections from both slices. It then fits the two-compartment blood model and full cyclic contour and receive model with robust peripheral handling. It holds its initial calibration fixed during inversion. The static control shares measured frequencies over time and estimates circular contours from the resulting magnitude. The standalone control supplies a dense zero-fill predictor outside the required interface. It and the untouched starter both reach the unimplemented encoder, which the worker records as a failed case.
 
-| Pooled | Cavity | Wall | Volume | Change | Missing | Motion |
-|---|---:|---:|---:|---:|---:|---:|
+| Regime | Axes over cap for archived winner | Axes over cap for sequential control |
+|---|---|---|
 """
-for name in names[2:]:
-    doc += f"| {name} | {fmt(logs[name]['mean'])} |\n"
-doc += """
-| Strong regime | Cavity | Wall | Volume | Change | Missing | Motion | Over cap |
-|---|---:|---:|---:|---:|---:|---:|---|
-"""
-for ix, row in enumerate(logs[names[-1]]["rows"]):
-    doc += f"| {ix} | {fmt(row)} | {', '.join(fails(row, cap)) or 'None'} |\n"
-doc += """
-## Runtime and memory
+for group in dev["regime_metrics"]:
+    bars = " | ".join(", ".join(failures(controls[k])[group]) or "none" for k in ("r0_winner","strong_competent_baseline"))
+    report += f"| {group} | {bars} |\n"
+report += f"""
+## Determinism and execution
 
-All measured in a task image built from the authorized ARM64 image with GB10 CUDA, offline networking, two CPUs, thread limits of two, a 3 GiB cgroup limit, and no extra packages. Memory figures use cgroup memory.peak and peak PyTorch CUDA allocation and reservation. Adding the full reservation to cgroup peak is a conservative accounting proxy for these tracked quantities on unified memory. This is not independent physical VRAM telemetry. The CPU pilot took 102 s with only ten subjects per regime, which motivated the GPU for the final eighty subjects per regime in two batches of forty.
+Both repeats match every recorded batch, regime and pooled metric for their respective seeds. The delayed first-input replay has zero maximum difference on all three outputs. The slowest full worker took {max(times):.3f} s against the 550 s cutoff, giving {550/max(times):.2f}× headroom. The external verifier timeout is 600 s.
 
-| Run | Seconds | 600 s / time | Cgroup MiB | Allocated MiB | Reserved MiB | Cgroup + reservation GiB |
-|---|---:|---:|---:|---:|---:|---:|
+| Run | Reward | Seconds | Peak reserved MiB | Peak RSS MiB | Combined MiB |
+|---|---:|---:|---:|---:|---:|
 """
-for name in runs:
-    log = logs[name]
-    total = (log["ram"] + log["gpu"]) / 2**30
-    assert total <= 3 and log["gpu"] <= 2**31 and log["seconds"] <= 120
-    doc += f"| {name} | {log['seconds']:.3f} | {600 / log['seconds']:.1f}× | {log['ram'] / 2**20:.1f} | {log['allocated'] / 2**20:.1f} | {log['gpu'] / 2**20:.1f} | {total:.3f} |\n"
-doc += """
-Private reproduction uses `./gate` then `python3 audit.py` and `python3 report.py` in the authoring directory. See runs/ for the raw per-batch results. The independent validation script checks reference topology, compares token values and indices against direct complex indexing, checks round-trip Fourier magnitude and independently recomputes the symmetric loss. The four seeds passed these checks across 48 batches. A calibration log was moved before the outer shell printed its tail, so that wrapper returned nonzero. The two final stress runs were executed separately. The four final rewards, all per-batch and per-regime scores and both comparisons of repeatability were validated independently. The public smoke was run both on the starter and the installed solution. This is a Docker Round-0 evaluation with a Harbor configuration parse. No independent frontier-agent trial has been run.
+for name,x in oracle.items():
+    v=x["resources"]
+    report+=f"| {name} | 1.0 | {v['elapsed_sec']} | {v['peak_gpu_mib']} | {v['peak_rss_mib']} | {v['peak_total_mib']} |\n"
+report+="""
+The harness uses the requested ARM64 image tag with one GPU on this host, two CPUs, all four thread settings at two, a 4 GiB cgroup, no network and disposable named containers. Runs use the real test.sh entry point. Logs, worker reports, the seed and SHA-256 manifest are under runs/r1. The two threads per library were set explicitly on each manual Docker run. The private arithmetic checks cover valid and invalid topology, phase wrapping and zero signal, cyclic differences, Dice, missing-frequency error, paired retrieval, token ordering and the acquisition mask across all profiles. The public smoke checks schema only. Run gate to rebuild and repeat the controls and oracle pairs. These are Role A manual Docker runs. Independent Harbor verification belongs to Role B. Existing B and C reports describe Round 0.
 """
-(a / "A-REPORT.md").write_text(doc)
-status = dict(
-    status="ready_for_b",
-    task_id=a.name,
-    subdomain=spec["subdomain"],
-    stack=spec["stack"],
-    gpu_required=True,
-    repo_url=spec["repo_url"],
-    commit_sha=spec["head_sha"],
-    real_system_mechanisms=[
-        "masked complex cine patch encoding",
-        "asymmetric paired image and frequency motion alignment",
-        "coupled dynamic endocardial and epicardial inference",
-        "slab volume dynamics and complex signal completion",
-    ],
-    wrong_controls_failed=4,
-    strong_baseline_failed_regimes=bad(names[-1]),
-)
-(a / "A-STATUS.json").write_text(json.dumps(status, indent=2) + "\n")
+(a/"A-REPORT.md").write_text(report)
+status=json.loads((a/"r0-backup/A-STATUS.json").read_text())
+status.update(status="ready_for_b",round=1,wrong_controls_failed=5,control_rewards={k:0.0 for k in controls},
+              strong_baseline_failed_regimes=counts["strong_competent_baseline"],winner_failed_regimes=counts["r0_winner"],
+              regimes=6,profiles=12,oracle_rewards={k:1.0 for k in oracle},
+              min_headroom_pct=round(min(margins),3),max_headroom_pct=round(max(margins),3),
+              min_runtime_factor=round(550/max(times),3),evidence="runs/r1",
+              real_system_mechanisms=["complex masked cine patch encoding", "segmented alternating readout with latent drift and gating errors",
+              "blood and muscle compartment inference", "paired structural motion and slab dynamics", "topology and complex signal recovery"])
+(a/"A-STATUS.json").write_text(json.dumps(status,indent=2)+"\n")

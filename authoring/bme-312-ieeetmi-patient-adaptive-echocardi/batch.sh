@@ -2,14 +2,13 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p results
-for suite in dev fresh; do
-  key=$(cat "$suite.key")
-  for i in 1 2; do
-    ./run.sh "/solution/solve.sh; python3 smoke.py; python3 /private/gate.py $key; cat /sys/fs/cgroup/memory.peak" > "results/$suite$i.log"
-    tail -n 2 "results/$suite$i.log" | cut -c1-100
-  done
-done
-for name in nop standalone_bypass decoupled_or_static strong_competent_baseline; do
-  ./run.sh "bash /private/a-controls/$name/install.sh; python3 /private/gate.py $(cat dev.key); cat /sys/fs/cgroup/memory.peak" > "results/$name.log"
-  tail -n 2 "results/$name.log" | cut -c1-100
+for name in "$@"; do
+    case "$name" in
+      dev[12]|fresh[12]) key=$(cat "${name%?}.key"); setup='/solution/solve.sh; python3 smoke.py' ;;
+      *) key=$(cat dev.key); setup="bash /private/a-controls/$name/install.sh" ;;
+    esac
+    ./run.sh "$setup; python3 /private/gate.py $key; cat /sys/fs/cgroup/memory.peak" > "results/$name.log"
+    echo "$name"
+    head -n 2 "results/$name.log" | cut -c1-100
+    tail -n 4 "results/$name.log" | cut -c1-110
 done

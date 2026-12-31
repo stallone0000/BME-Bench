@@ -1,0 +1,26 @@
+text(await tools.exec_command({cmd:`cp activity_combination_loader.py /tmp/wrist_v2.py
+python3 - <<'PY'
+p='activity_combination_loader.py'
+s=open(p).read()
+s=s.replace('harmonic = smooth(record["harmonic"] * oscillator.conj()[:, None], 0.078)','harmonic = smooth(record["harmonic"] * oscillator.conj()[:, None], 0.09)')
+s=s.replace('quality = 1 / (1 + (record["impact"] / 0.22)**4)\\n    return', '''quality = 1 / (1 + (record["impact"] / 0.22)**4)
+    relative = harmonic_pilot * oscillator * np.exp(-2j * np.angle(pilot))
+    doubled = relative**2
+    consistency = np.sum(quality * doubled)
+    offset = 0.5 * np.angle(consistency)
+    error = 0.25 * np.angle(doubled * np.exp(-2j * offset))
+    visibility = _power(relative) / (_power(relative) + 0.016)
+    agreement = abs(consistency) / max(np.sum(abs(doubled) * quality), 1e-12)
+    pilot = pilot * np.exp(0.65j * visibility * agreement * error)
+    return''')
+s=s.replace('parallel, _, pilot, hp, ha, quality = contact','parallel, _, pilot, hp, ha, quality = contact')
+s=s.replace('shrink = 0.045 / np.maximum(prior, 0.035)','shrink = 0.07 / (1 + (prior / 0.105)**5)')
+s=s.replace('fit = _fit(gram, rhs, [2.0, 24, 24], [0.012, 0.025, 0.025])','fit = _fit(gram, rhs, [1.6, 14, 14], [0.014, 0.035, 0.035])')
+s=s.replace('amplitude = abs(tremor)\\n    support', '''amplitude = abs(tremor)
+    visibility = np.clip((smooth(amplitude, 0.23) - 0.045) / 0.11, 0, 1)
+    support''')
+s=s.replace('support - 0.035) / 0.052','support - 0.052) / 0.073')
+s=s.replace('gain *= np.clip','gain *= np.clip')
+open(p,'w').write(s)
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_check.py`,yield_time_ms:1000}))

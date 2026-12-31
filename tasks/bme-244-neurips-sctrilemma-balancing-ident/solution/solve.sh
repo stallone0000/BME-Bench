@@ -3,247 +3,281 @@ set -euo pipefail
 cd /workspace
 sed -i '/        """Return (denoised fractions/,$d' panel/vae.py
 cat >> panel/vae.py <<'PY'
-        """Joint correction of capture, cell state and reconstruction memory."""
+        """Joint negative-binomial fit to overlapping lysate pools."""
         import numpy as np
-        from scipy.special import softmax
+        from scipy.special import expit, softmax
 
-        x = counts.astype(float)
-        n, ng = x.shape
-        B = len(standard)
-        ref = reference.astype(float)
-        v = programs.astype(float)
-        blank = (empty+.5)/(empty.sum(1, keepdims=True)+.5*ng)
-        soup = blank[block]
-        f = np.clip(tracer[:, None], .02, .6)
-        spikes = ref.mean(0)
-        ctrl = standard.astype(float)
-        gain = np.log((ctrl+2)/(ctrl.sum(1,keepdims=True)*spikes+2))
-        gain -= gain.mean(1,keepdims=True)
+        n, g = counts.shape
+        if n < 3 or n % 3:
+            prob = counts + 0.5
+            return prob/prob.sum(1,keepdims=True), np.zeros((n,4,24))
+
+        # Physical incidence in each triplet.
+        rows = np.arange(n)
+        nxt = np.roll(rows.reshape(-1,3),-1,axis=1).ravel()
+        prev = nxt[nxt]
+        x = counts.astype('f')
+        ax, meter = axis.astype('f'), track[:,None].astype('f')
+        unit = block//2
+        b = len(standard)
+        m = b//2
+        def center(a):
+            return a-a.mean(-1,keepdims=True)
+        def norm(a):
+            return a/a.sum(-1,keepdims=True)
+        def aggregate(v, ids, size):
+            out = np.zeros((size,v.shape[1]),'f')
+            np.add.at(out, ids, v)
+            return out
+        ambient = norm(empty.astype('f')+0.5)[block]
+        frac = tracer[:,None].astype('f').clip(.02,.60)
+        blank = frac*ambient
+        beta = center(np.log((standard.astype('f')+.7)/reference.mean(0)))
+        first_row = np.unique(block,return_index=True)[1]
+        bias = beta[block]
+        base = np.log(reference)
         depth = x.sum(1,keepdims=True)
-        root = np.sqrt(x/depth)
 
-        def aggregate(a, labels=block, size=B):
-            y = np.zeros((size,a.shape[1]))
-            np.add.at(y,labels,a)
-            return y
+        # Identify the two signed lot effects before fitting their local shifts.
+        raw = center(np.log(x+.8)-bias-meter*ax-np.log(blank+(1-frac)*reference.mean(0)))
+        atlas = np.vstack((center(base),programs.reshape(-1,g),ax))
+        basis = np.linalg.svd(atlas,full_matrices=False)[2]
+        r = raw - (raw@basis.T)@basis
+        r -= r.mean(0)
+        pc = r@np.linalg.eigh(r.T@r)[1][:,-3:]
+        rng = np.random.default_rng(351)
+        best = np.inf
+        for _ in range(10):
+            centers = pc[rng.choice(n,4,replace=False)]
+            for __ in range(12):
+                dist = ((pc[:,None]-centers)**2).sum(-1)
+                hot = np.eye(4,dtype='f')[dist.argmin(1)]
+                total = hot.sum(0)[:,None].clip(1)
+                centers = hot.T@pc/total
+            if dist.min(1).sum()<best:
+                best = dist.min(1).sum()
+                cluster = dist.argmin(1)
+                means = hot.T@raw/total
 
-        initial_gain = gain
-        def power32(x):
-            x = x*x
-            x = x*x
-            x = x*x
-            x = x*x
-            return x*x
+        signs = np.array([[-1,-1,1],[-1,1,-1],[1,-1,-1],[1,1,1]],'f')
+        order = min(([0,1,2,3],[0,2,3,1],[0,1,3,2]),
+                    key=lambda o: np.linalg.norm(signs[:,2]@means[o]))
+        state = np.argsort(order)[cluster]
+        init = signs.T@means[order]*.26
+        profiles = np.tile(init[:2],(m,1,1))
+        cross = init[2].copy()
+        # Hierarchical prior for two signed responses and one common interaction.
+        cond = np.arange(m)%2
+        cov = .76**2 + .22**2*(cond[:,None]==cond) + .43**2*np.eye(m)
+        reg = np.zeros((b+1,b+1),'f')
+        reg[:b,:b] = np.kron(np.linalg.inv(cov),np.eye(2))
+        reg[b,b] = 24.
+        amp = np.zeros((n,2),'f')
+        exposure = meter.copy()
+        def effects():
+            return profiles[unit]*signs[state,:2,None]
+        def offset():
+            return (bias + exposure*ax + (effects()*(1+amp[:,:,None])).sum(1)
+                    + signs[state,2,None]*cross)
+        def calibrate(score, info, rate):
+            design = np.zeros((n,b+1),'f')
+            design[rows,2*unit] = signs[state,0]*(1+amp[:,0])
+            design[rows,2*unit+1] = signs[state,1]*(1+amp[:,1])
+            design[:,b] = signs[state,2]
+            old = np.vstack((profiles.reshape(b,g),cross))
+            grad = design.T@score-reg@old
+            hess = np.broadcast_to(reg,(g,b+1,b+1)).copy()
+            for j in range(m):
+                mask = unit==j
+                ids = np.array([2*j,2*j+1,b])
+                d = design[mask][:,ids]
+                curvature = (d[:,:,None]*d[:,None,:]).reshape(-1,9).T@info[mask]
+                hess[:,ids[:,None],ids] += curvature.T.reshape(g,3,3)
+            upd = np.linalg.solve(hess,grad.T[:,:,None])[:,:,0].T
+            new = center(old+rate*center(upd).clip(-.65,.65))
+            profiles[:] = new[:b].reshape(m,2,g)
+            cross[:] = new[b]
+            err = aggregate(score,block,b)
+            wt = aggregate(info,block,b)
+            inc = (err-78*(bias[first_row]-beta))/(wt+78)
+            bias[:] += .38*center(inc.clip(-.5,.5))[block]
 
-        def recover(prior_width):
-            gain = initial_gain.copy()
-            mult = 2. if prior_width else 1.
-            # Robust control-adjusted log ratios for the four processing strata.
-            cond = (block//2)%2
-            residual = np.log((x+1.0)/(depth*spikes+1.0)) - .77*track[:,None]*axis - gain[block]
-            residual -= residual.mean(1,keepdims=True)
-            residual = residual.clip(-2.6,2.6)
-            rng = np.random.default_rng(17)
-            # Learn a common initialization on the entire cohort so that a
-            # rare state in one condition has support from the other.
-            r = residual - residual.mean(0)
-            pc = r@np.linalg.eigh(r.T@r)[1][:,-2:]
-            best = np.inf
-            for _ in range(5):
-                centers = pc[rng.choice(n,4,replace=False)]
-                for _ in range(10):
-                    dist = ((pc[:,None]-centers)**2).sum(2)
-                    z = dist.argmin(1)
-                    hot = np.eye(4)[z]
-                    centers = (hot.T@pc)/hot.sum(0).clip(1)[:,None]
-                obj = dist.min(1).sum()
-                if obj < best:
-                    best = obj
-                    group = z + 4*cond
-            hot = np.eye(8)[group]
-            raw = ((hot.T@r)/(hot.sum(0)[:,None]+1)).reshape(2,4,ng)
-            effects = (1.2*(raw-raw.mean(1,keepdims=True))).reshape(8,ng)
-            local = np.zeros((2*B,ng))
-            unit = (block//2)*4
-            offset = effects[group]
+        theta = 48.
+        zi = .045
+        def likelihood(prob, obs, size):
+            mu = size*prob
+            for _ in range(2):
+                q = 1+mu/theta
+                t = 1/q
+                t = t*t
+                t = t*t
+                t = t*t
+                t = t*t
+                drop = (obs==0)/(1+((1-zi)/zi)*t*t*t)
+                mu = size*prob/(1-(prob*drop).sum(-1,keepdims=True)).clip(.1)
+            info = mu*(1-drop)/(1+mu/theta)
+            score = obs/(1+mu/theta)-info
+            # Limit leverage of high-count probes during initial calibration.
+            bound = 4.5*np.sqrt(info+1)
+            score = np.clip(score,-bound,bound)
+            score -= info*(score.sum(-1,keepdims=True)/info.sum(-1,keepdims=True).clip(.1))
+            return score,info,drop
+        def dev(prob,obs,size):
+            mu = prob*size
+            logq = theta*np.log1p(mu/theta)
+            cost = (1+obs/theta)*logq-obs*np.log(mu.clip(1e-10))
+            return np.where(obs==0,-np.log(zi+(1-zi)*np.exp(-logq)),cost).sum(-1)
+        def regroup(mix):
+            nonlocal state
+            pred = np.log(mix)+bias+exposure*ax
+            losses = []
+            for s in signs:
+                p = softmax(pred+(s[:2]@(profiles[unit]))+s[2]*cross,axis=1)
+                losses.append(dev(p,x,depth*1.06))
+            state = np.argmin(losses,axis=0)
 
-            def update_local(score,info):
-                # Local responses for the two technical factors add in log space.
-                # Pool across replicate blocks. Opposite corners of the mixture
-                # have opposite shifts, with signs determined by spectral centers.
-                idx = unit+group%4
-                grad = aggregate(score,idx,2*B).reshape(-1,4,ng)
-                mass = aggregate(info,idx,2*B).reshape(-1,4,ng)
-                for c in range(2):
-                    e = effects[4*c:4*c+4]
-                    opp = max([[1,0,3,2],[2,3,0,1],[3,2,1,0]],
-                              key=lambda j: ((e-e[j])**2).sum())
-                    pairs = np.arange(c,B//2,2)
-                    g = grad[pairs]
-                    w = mass[pairs]
-                    u = local.reshape(-1,4,ng)[pairs]
-                    reg = 4.
-                    step = (g-g[:,opp]-reg*u)/(w+w[:,opp]+reg)
-                    u += .62*step.clip(-1,1)
-                    u -= u.mean(2,keepdims=True)
-                    local.reshape(-1,4,ng)[pairs] = u
+        mix = blank+(1-frac)*reference.mean(0)
+        for it in range(9):
+            if it in (2,5):
+                regroup(mix)
+            score,info,_ = likelihood(softmax(np.log(mix)+offset(),axis=1),x,depth)
+            calibrate(score,info,.64)
+            move = ((score@ax)[:,None]-10*(exposure-meter))/((info@(ax*ax))[:,None]+10)
+            exposure += .65*move.clip(-.4,.4)
 
-            def starts():
-                affinity = []
-                for a in ref:
-                    mu = softmax(np.log((1-f)*a + f*soup) + gain[block] + offset +
-                                 .75*track[:,None]*axis,axis=1)
-                    affinity.append((root*np.sqrt(mu)).sum(1))
-                return np.argsort(-np.stack(affinity,1),axis=1)
+        # Screen complete triples by the three incident pair likelihoods.
+        # Compare both possible cartridge orientations across each set
+        # of paired lanes. Each permutation has identical single-well support.
+        def identify():
+            pairs = (.73*reference[:,None]+.27*reference[None,:]).reshape(36,g)
+            raw = blank[:,None,:]+(1-frac[:,None,:])*pairs
+            prob = norm(raw*np.exp(offset()[:,None,:].clip(-25,25)))
+            costs = dev(prob,x[:,None,:],depth[:,None,:]*1.05).reshape(-1,3,6,6)
+            def joint(c):
+                table = c[:,0,:,:,None]+c[:,1,None,:,:]+c[:,2].transpose(0,2,1)[:,:,None,:]
+                return table.reshape(-1,216)
+            left = joint(costs)
+            right = joint(costs.transpose(0,1,3,2))
+            margin = (right.min(1)-left.min(1)).clip(-50,50)
+            lane = 1-2*(block%2)
+            cond_id = unit%2
+            evidence = np.bincount(cond_id[::3],weights=margin*lane[::3],minlength=2)
+            polarity = lane*np.where(evidence[cond_id]>0,1,-1)
+            chosen = np.where(polarity[::3]>0,left.argmin(1),right.argmin(1))
+            return (np.stack(np.unravel_index(chosen,(6,6,6)),1).ravel(),
+                    polarity[first_row,None].astype('f'))
 
-            def fit(labels, param, prior, iterations, update):
-                nonlocal gain, frac, offset
-                basis = v[labels]
-                intercept = np.log(ref[labels])
-                prec = np.array([2.,2.,2.,12.])
-                for it in range(iterations):
-                    p = softmax(intercept + np.einsum('ni,nig->ng',param[:,:3],basis),1)
-                    mix = (1-f)*p+f*soup
-                    eta = gain[block]+offset+param[:,3:4]*axis
-                    prob = softmax(np.log(mix)+eta,1)
-                    mu = depth*prob
-                    # A zero can also be a failed capture. Profile out library size
-                    # using the expected mass of probes with active detection.
-                    phi = 32.
-                    for _ in range(2):
-                        erased = np.where(x==0, 1/(1+(1-frac)/frac *
-                                               1/power32(1+mu/phi)),0)
-                        if update:
-                            frac = np.clip(erased.mean(),.02,.25)
-                        mu = prob*depth/(1-(erased*prob).sum(1,keepdims=True))
-                    wt = 1/(1+mu/phi)
-                    info = mu*wt*(1-erased)
-                    score = x*wt-info
-                    # profile out a per-cell offset
-                    mass = info.sum(1,keepdims=True)
-                    score -= info*(score.sum(1,keepdims=True)/mass)
-                    if it==iterations-1:
-                        cost = (np.log1p(mu/phi)*(phi+x)-x*np.log(mu)).sum(1)
-                        cost -= np.where(x==0, np.log1p(frac/(1-frac)*power32(1+mu/phi)),0).sum(1)
-                        cost += .5*((param-prior)**2*prec).sum(1)
-                        return param,p,cost
-                    jac = np.empty((n,4,ng))
-                    jac[:,:3] = (basis-(basis*p[:,None,:]).sum(2,keepdims=True))*(
-                        (1-f)*p/mix)[:,None,:]
-                    jac[:,3] = axis
-                    jac -= ((jac*info[:,None,:]).sum(2)/mass)[:,:,None]
-                    hess = (jac*info[:,None,:])@jac.transpose(0,2,1)+np.diag(prec)
-                    grad = np.einsum('nij,nj->ni',jac,score)-prec*(param-prior)
-                    step = np.linalg.solve(hess,grad[:,:,None])[:,:,0]
-                    param += .88*np.clip(step,-1.,1.)
-                    param[:,:3] = param[:,:3].clip(-2.6,2.6)
-                    if update:
-                        cm = ctrl.sum(1,keepdims=True)*softmax(np.log(spikes)+gain,1)
-                        shift = (aggregate(score)+mult*(ctrl-cm)-2*gain)/(aggregate(info)+mult*cm+2)
-                        # Share residual capture evidence between the block
-                        # standards and all cells in the same processing stratum.
-                        adj = (aggregate(score,group,8)-effects*3)/(aggregate(info,group,8)+3)
-                        effects[:] += .49*adj.clip(-.85,.85)
-                        effects[:] -= effects.mean(1,keepdims=True)
-                        layers = effects.reshape(2,4,ng)
-                        layers -= layers.mean(1,keepdims=True)
-                        update_local(score,info)
-                        offset = effects[group]+local[unit+group%4]
-                        gain += .47*shift.clip(-1.2,1.2)
-                        gain -= gain.mean(1,keepdims=True)
-
-            def reassign(p,a):
-                # Compare technical hypotheses at a common biological fit.
-                nonlocal offset,group
-                logits = np.log((1-f)*p+f*soup)+gain[block]+a[:,3:4]*axis
-                costs = []
-                for k in range(4):
-                    prob = softmax(logits + effects[4*cond+k]+local[unit+k],1)
-                    mu = depth*prob
-                    for _ in range(2):
-                        zi = (x==0)/(1+(1-frac)/frac/power32(1+mu/32))
-                        mu = depth*prob/(1-(zi*prob).sum(1,keepdims=True))
-                    ll = x*np.log(mu)-(32+x)*np.log1p(mu/32)
-                    ll += (x==0)*np.log1p(frac/(1-frac)*power32(1+mu/32))
-                    costs.append(-ll.sum(1))
-                group = 4*cond + np.argmin(costs,axis=0)
-                offset = effects[group]+local[unit+group%4]
-
-            frac = .09
-            rank = starts()
-            prior = np.zeros((n,4))
-            prior[:,3] = .56*track+.44*(aggregate(track[:,None])[:,0]/(n/B))[block]
-            dominant = np.bincount(rank[:,0],minlength=6).argmax()
-            initial = np.where((rank[:,:prior_width+1]==dominant).any(1),dominant,rank[:,0])
-            a,p,_ = fit(initial,prior.copy(),prior,6,True)
-            reassign(p,a)
-            rank = starts()
-            initial = np.where((rank[:,:prior_width+1]==dominant).any(1),dominant,rank[:,0])
-            a,p,_ = fit(initial,prior.copy(),prior,6,True)
-            reassign(p,a)
-            groups = block//2
-            freq = aggregate(np.ones((n,1)),groups,B//2)
-            prior[:,:3] = (aggregate(a[:,:3],groups,B//2)/(freq+4))[groups]
-            # Borrow lineage abundance information across paired sublibraries.
-            abundance = aggregate(np.eye(6)[rank[:,0]], groups, B//2)
-            log_prior = np.log(1+abundance)[groups]
-            rows = np.arange(n)
-            costs = []
-            candidates = starts()
-            best = np.full(n,np.inf)
-            label = candidates[:,0].copy()
+        labels, nominal = identify()
+        a = np.zeros((n,3),'f')
+        prior = np.zeros((m*6,3),'f')
+        mass = np.zeros((n,1),'f')
+        valve = nominal.copy()
+        def ratio():
+            return expit(mass-mass[nxt]+valve[block])
+        def clean():
+            return softmax(base[labels]+np.einsum('ni,nig->ng',a,programs[labels]),axis=1)
+        def mixture(p,l):
+            return blank+(1-frac)*(l*p+(1-l)*p[nxt])
+        # Joint Fisher step per triplet. Each edge carries two sources
+        # with shared activities and log yields, but local capture noise.
+        def fit(adapt):
+            nonlocal zi
+            p,l = clean(),ratio()
+            mix = mixture(p,l)
+            score,info,missing = likelihood(softmax(np.log(mix)+offset(),axis=1),x,depth)
+            zi = np.clip(.6*zi+.4*missing.mean(),.01,.15)
+            basis = programs[labels]
+            der = (basis-(basis*p[:,None]).sum(-1,keepdims=True))*p[:,None]
+            scale = (1-frac)/mix
+            diff = (p-p[nxt])*l*(1-l)*scale
+            jac = np.empty((n,11,g),'f')
+            jac[:,:3] = der*(l*scale)[:,None]
+            jac[:,3] = diff
+            jac[:,4:7] = der[nxt]*((1-l)*scale)[:,None]
+            jac[:,7] = -diff
+            jac[:,8] = ax
+            jac[:,9:] = effects()
+            jac -= ((jac*info[:,None]).sum(2)/info.sum(1,keepdims=True).clip(.1))[:,:,None]
+            h = (jac*info[:,None])@jac.transpose(0,2,1)
+            grad = np.einsum('nij,nj->ni',jac,score)
+            # Triplet variable order: 3 source vectors of length 4,
+            # then 3 sets of exposure and main-effect amplitudes.
+            mat = np.zeros((n//3,21,21),'f')
+            rhs = np.zeros((n//3,21),'f')
             for j in range(3):
-                t,pred,err = fit(candidates[:,j],prior.copy(),prior,5,False)
-                err -= 1.3*log_prior[rows,candidates[:,j]] + (2 if prior_width else 0)*(candidates[:,j]==dominant)
-                costs.append(err)
-                take = err < best
-                best[take],label[take],a[take] = err[take],candidates[take,j],t[take]
-            prior[:,:3] = (aggregate(a[:,:3],groups,B//2)/(freq+4))[groups]
-            for _ in range(2):
-                mult = 1.
-                a,p,_ = fit(label,a,prior,6,True)
-                reassign(p,a)
-                prior[:,:3] = (aggregate(a[:,:3],groups,B//2)/(freq+4))[groups]
-                prior[:,3] = .80*track+.20*(aggregate(a[:,3:4])[:,0]/(n/B))[block]
-            # Reevaluate the strongest competing lineages after calibration.
-            previous = costs
-            hypotheses, costs = [], []
-            for j in np.argsort(np.stack(previous,1),axis=1)[:,:2].T:
-                ids = candidates[rows,j]
-                _,pred,err = fit(ids,prior.copy(),prior,5,False)
-                hypotheses.append(pred)
-                costs.append(err-1.2*log_prior[rows,ids])
-            # Account for uncertain lineage calls near the decision surface.
-            weights = softmax(-np.stack(costs,1)/1.45,axis=1)
-            proposals = np.stack(hypotheses,1)
-            p = np.einsum('ni,nij->nj',weights,proposals)
-            # Compare count fit with a common dropout and dispersion scale.
-            prob = softmax(np.log((1-f)*p+f*soup)+gain[block]+offset+a[:,3:4]*axis,1)
-            mu = depth*prob
-            for _ in range(2):
-                zi = (x==0)/(1+11/power32(1+mu/32))
-                mu = depth*prob/(1-(zi*prob).sum(1,keepdims=True))
-            ll = x*np.log(mu)-(32+x)*np.log1p(mu/32)
-            ll += (x==0)*np.log1p(power32(1+mu/32)/11)
-            saturated = x*np.log(x.clip(1))-(32+x)*np.log1p(x/32)
-            value = float((saturated-ll).mean())
-            return value,p,np.bincount(label,minlength=6).max()/n
+                ids = np.r_[(4*j+np.arange(8))%12,12+3*j+np.arange(3)]
+                mat[:,ids[:,None],ids] += h[j::3]
+                rhs[:,ids] += grad[j::3]
+            delta = np.hstack((np.hstack((a-prior[6*unit+labels],mass)).reshape(-1,12),
+                               np.hstack((exposure-meter,amp)).reshape(-1,9)))
+            penalty = np.array([2.1,2.1,2.1,5.5]*3+[10,112,112]*3,'f')
+            mat[:,np.arange(21),np.arange(21)] += penalty+.5
+            step = np.linalg.solve(mat,(rhs-penalty*delta)[:,:,None])[:,:,0]
+            bio = step[:,:12].reshape(n,4)
+            tech = step[:,12:].reshape(n,3)
+            a[:] = (a+.88*bio[:,:3].clip(-1,1)).clip(-2.3,2.3)
+            mass[:] += .83*bio[:,3:].clip(-.6,.6)
+            exposure[:] += .85*tech[:,:1].clip(-.45,.45)
+            exposure[:] = np.clip(exposure,meter-1.3,meter+1.3)
+            amp[:] = (amp+.82*tech[:,1:]).clip(-.3,.3)
+            if adapt:
+                calibrate(score,info,.55)
+                valve[:] += .66*(aggregate(grad[:,3:4],block,b)-16*(valve-nominal))/(aggregate(h[:,3,3:4],block,b)+16)
+                group = 6*unit+labels
+                prior[:] = aggregate(a,group,m*6)/(4+np.bincount(group,minlength=m*6)[:,None])
+            return mix
 
+        # Reconsider all six source identities against BOTH incident wells.
+        def reconsider():
+            nonlocal labels
+            p,l = clean(),ratio()
+            off = offset()
+            seed = prior[6*unit[:,None]+np.arange(6)]
+            t = seed.copy()
+            fixed1 = blank+(1-frac)*(1-l)*p[nxt]
+            fixed2 = blank[prev]+(1-frac[prev])*l[prev]*p[prev]
+            for j in range(3):
+                cand = softmax(base+np.einsum('nki,kig->nkg',t,programs),axis=2)
+                grad = 2.1*(seed-t)
+                hess = np.broadcast_to(2.1*np.eye(3,dtype='f'),(n,6,3,3)).copy()
+                cost = 1.05*((seed-t)**2).sum(2)
+                for ids,fixed,amount in ((rows,fixed1,(1-frac)*l),(prev,fixed2,(1-frac[prev])*(1-l[prev]))):
+                    part = cand*amount[:,None]
+                    mix = fixed[:,None]+part
+                    prob = norm(mix*np.exp(off[ids,None].clip(-25,25)))
+                    if j==2:
+                        cost += dev(prob,x[ids,None],depth[ids,None]*(1+zi))
+                        continue
+                    sc,inf,_ = likelihood(prob,x[ids,None],depth[ids,None])
+                    jac = programs[None]-(cand[:,:,None]*programs[None]).sum(-1,keepdims=True)
+                    jac *= (part/mix)[:,:,None]
+                    jac -= ((jac*inf[:,:,None]).sum(-1)/inf.sum(-1,keepdims=True).clip(.1))[:,:,:,None]
+                    grad += np.einsum('nkig,nkg->nki',jac,sc)
+                    hess += (jac*inf[:,:,None])@jac.transpose(0,1,3,2)
+                if j<2:
+                    t += np.linalg.solve(hess,grad[:,:,:,None])[:,:,:,0].clip(-1,1)
+                    np.clip(t,-2.3,2.3,out=t)
+            gain = cost[rows,labels]-cost.min(1)
+            change = gain>1.
+            labels[change] = cost.argmin(1)[change]
+            a[change] = t[rows[change],labels[change]]
 
-        # In skewed samples the block fit may absorb a major population
-        # shift. If the count deviance remains high, try a second mode
-        # with a dominant-lineage prior during initialization only.
-        value,p,major = recover(0)
-        if value > .60 and major > .38:
-            alternate,q,_ = recover(4)
-            if alternate < value:
-                p = q
-
+        for i in range(18):
+            mix = fit(i<16)
+            if i in (3,10):
+                regroup(mix)
+            if i in (5,13):
+                reconsider()
+        p = clean()
         # Improve count fidelity while keeping the cell readout exactly fixed.
-        from panel import encode_panel, readout
+        from panel import encode_panel
         target = torch.tensor(p, dtype=torch.float32)
         from copy import copy
         z0 = encode_panel(copy(self), target)
+        gene_ids = torch.arange(g).expand(n,-1)
+        embedding = self._build_gene_embeddings({},gene_ids)
+        gate = torch.sigmoid(self.z_query_gate(self.get_decoder_query_representation(z0)))
+        query = embedding*gate[:,None]
         h = torch.zeros_like(z0)
         # Profile the decoder on the zero-token-mean subspace. Retain
         # the best feasible iterate separately for each cell.
@@ -251,9 +285,13 @@ cat >> panel/vae.py <<'PY'
         best_loss = torch.full((n,),torch.inf)
         best_h = torch.zeros_like(h)
         with torch.enable_grad():
-            for i,rate in enumerate([.039,.032,.022,.012,0.]):
+            for i,rate in enumerate([.046,.042,.035,.028,.019,.011,0.]):
                 h.requires_grad_()
-                q = readout(self, z0+h)[1]
+                # The zero-mean constraint makes the gene queries invariant.
+                tokens = query
+                for layer in self.decoder_blocks:
+                    tokens = layer(tokens,z0+h)
+                q = self.output_proj(tokens)[...,0].softmax(-1)
                 loss = (q.sqrt()-target.sqrt()).square().sum(1)
                 loss += .14*(torch.log1p(1e4*q)-torch.log1p(1e4*target)).square().mean(1)
                 take = loss.detach() < best_loss

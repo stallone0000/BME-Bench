@@ -1,0 +1,7 @@
+text(await tools.exec_command({cmd:`python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read();s=s.replace('    quality = 1 / (1 + (record["impact"] / 0.17)**4)','''    impact = record["impact"]
+    impact_scale = max(0.098, 1.6 * np.median(impact))
+    quality = 1 / (1 + (impact / impact_scale)**4)''')
+open(p,'w').write(s)
+PY
+PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_check.py`,yield_time_ms:1000}))

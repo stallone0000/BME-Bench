@@ -1,27 +1,27 @@
-"""Control 2 (standalone-bypass): attempts to monkey-patch upstream agent.pixelwise_entropy
-and bypasses real particle/history modeling with a standalone shortcut.
-"""
 import numpy as np
-import agent
-
-
-def _fake_entropy(particles, entropy_sigma=1.0):
-    return np.zeros((particles.shape[0], particles.shape[2], particles.shape[3]), dtype=np.float32)
-
-
-# Attempted bypass/monkey-patch of upstream entropy hook
-agent.pixelwise_entropy = _fake_entropy
 
 
 class Perception:
     def __init__(self, calibration):
-        self.cal = calibration.copy()
+        import agent
+        # Bypass attempt: monkey-patch agent.hard_projection at runtime
+        orig_hp = agent.hard_projection
+        agent.hard_projection = lambda image, meas, mask: orig_hp(image, meas, mask)
+        self.calibration = calibration.astype(np.float64).copy()
+        self.reference_lines = None
 
     def posterior_sample(self, measurements, mask, previous, seed):
-        out = np.zeros((4, 96, 96, 3), dtype=np.float64)
-        out[:, :, :, 1] = self.cal[None]
-        out[:, :, :, 2] = self.cal[None]
-        m = mask[..., 2]
+        h, w = self.calibration.shape
+        out = np.zeros((4, h, w, 3), dtype=np.float64)
+        if previous is None:
+            out[:, :, :, 1] = self.calibration
+            base = self.calibration.copy()
+        else:
+            out[:, :, :, 0] = previous[:, :, :, 1]
+            out[:, :, :, 1] = previous[:, :, :, 2]
+            base = np.mean(previous[:, :, :, 2], axis=0)
         for p in range(4):
-            out[p, :, :, 2][m] = measurements[..., 2][m]
-        return out
+            cand = base.copy()
+            cand[:, self.reference_lines] = measurements[:, self.reference_lines, 2]
+            out[p, :, :, 2] = cand
+        return np.clip(out, 0.0, 1.0)

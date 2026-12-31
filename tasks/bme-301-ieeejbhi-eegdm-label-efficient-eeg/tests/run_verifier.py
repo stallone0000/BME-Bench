@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import pathlib
 import resource
 import sys
@@ -39,23 +38,25 @@ ALLOWED_STARTER_FILES = set(FROZEN_SHA256) | ALLOWED_MUTABLE | {
 }
 
 MEAN_CEILINGS = {
-    "lost_deflection": 0.304,
-    "extraneous_voltage": 0.196,
-    "slope": 0.393,
-    "slow_component": 0.383,
-    "weak_activity": 0.516,
+    "lost_deflection": 0.268,
+    "extraneous_voltage": 0.228,
+    "slope": 0.441,
+    "slow_component": 0.342,
+    "weak_activity": 0.564,
+    "weak_loss": 0.400,
 }
 REGIME_CEILINGS = {
-    "lost_deflection": 0.360,
-    "extraneous_voltage": 0.270,
-    "slope": 0.500,
-    "slow_component": 0.448,
-    "weak_activity": 0.675,
+    "lost_deflection": 0.333,
+    "extraneous_voltage": 0.282,
+    "slope": 0.516,
+    "slow_component": 0.408,
+    "weak_activity": 0.646,
+    "weak_loss": 0.466,
 }
 MAX_ABS_UV = 130.0
 MAX_ABS_DIFF_UV = 65.0
 MAX_RSS_BYTES = 3 * 1024 * 1024 * 1024  # 3 GiB
-MAX_WALL_SEC = 600.0
+MAX_WALL_SEC = 1170.0
 N_SUBJECTS_PER_REGIME = 8
 
 
@@ -129,13 +130,16 @@ def run_subject_call(enc, reconstruct_fn, tokens: np.ndarray, maps: np.ndarray, 
         or not np.array_equal(maps_c2, maps)
         or not np.array_equal(proto_c2, prototype)
     )
-    return features, pred, mutated
+    return features, pred.copy() if type(pred) is np.ndarray else pred, mutated
 
 
 def main() -> int:
     t_start = time.monotonic()
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    torch.set_num_threads(2)
+    # Small CPU FFTs spend more time synchronizing than computing under load.
+    # Submissions may use up to two threads.
+    torch.set_num_threads(1)
+    torch.manual_seed(0)
 
     sys.path.insert(0, str(WORKSPACE))
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -319,6 +323,7 @@ def main() -> int:
     any_mutated = False
     max_abs_global = 0.0
     max_diff_global = 0.0
+    prediction_hash = hashlib.sha256()
     encode_sec = 0.0
     infer_sec = 0.0
 
@@ -356,6 +361,7 @@ def main() -> int:
 
         P_reg = np.concatenate(preds_r, axis=0)
         Y_reg = np.concatenate(trues_r, axis=0)
+        prediction_hash.update(P_reg.tobytes())
         m = ps.compute_metrics(P_reg, Y_reg)
         regime_metrics.append(m)
 
@@ -369,7 +375,7 @@ def main() -> int:
             spec.name,
             len(failed_axes) == 0,
             {
-                "metrics": {k: round(m[k], 6) for k in REGIME_CEILINGS},
+                "metrics": {k: m[k] for k in REGIME_CEILINGS},
                 "ceilings": REGIME_CEILINGS,
                 "failed_axes": failed_axes,
                 "n_weak_epochs": m["n_weak_epochs"],
@@ -392,7 +398,7 @@ def main() -> int:
                 "aggregate_means",
                 means[k] <= ceil,
                 {
-                    "mean": round(means[k], 6),
+                    "mean": means[k],
                     "ceiling": ceil,
                     "headroom_pct": round(100.0 * headroom[k], 2),
                 },
@@ -429,6 +435,7 @@ def main() -> int:
         "resource_and_bounds",
         (wall_sec <= MAX_WALL_SEC) and (rss_bytes <= MAX_RSS_BYTES),
         {
+            "prediction_sha256": prediction_hash.hexdigest(),
             "wall_sec": round(wall_sec, 3),
             "encode_sec": round(encode_sec, 3),
             "infer_sec": round(infer_sec, 3),

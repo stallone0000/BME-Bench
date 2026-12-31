@@ -1,0 +1,21 @@
+text(await tools.exec_command({cmd:`cp activity_combination_loader.py /tmp/wrist_v1.py
+python3 - <<'PY'
+p='activity_combination_loader.py'
+s=open(p).read().replace('def _ratio_fit(contact, carrier=None):','def _ratio_fit(contact, carrier=None, prior=None):')
+s=s.replace('fit = _fit(gram, rhs, [1.2, 18, 18], [0.025, 0.12, 0.12])','''if prior is not None:
+        shrink = 0.045 / np.maximum(prior, 0.035)
+        gram[:, 1, 1] += shrink
+        gram[:, 2, 2] += shrink
+    fit = _fit(gram, rhs, [2.0, 24, 24], [0.012, 0.025, 0.025])''')
+s=s.replace('return fit[:, 0].clip(-1.45, 1.45), carrier * (fit[:, 1] + 1j * fit[:, 2])','return fit[:, 0].clip(-1.45, 1.45), carrier * (fit[:, 1] + 1j * fit[:, 2])')
+s=s.replace('ratio, tremor = _ratio_fit(contact, carrier)\\n    correction = _transverse_tremor(record, axis, contact[1], ratio,\\n                                   contact[2], tremor, contact[-1])\\n    amplitude', '''ratio, tremor = _ratio_fit(contact, carrier)
+    for _ in range(3):
+        prior = np.maximum(smooth(abs(tremor), 0.12) - 0.022, 0.0)
+        ratio, tremor = _ratio_fit(contact, carrier, prior)
+    correction = _transverse_tremor(record, axis, contact[1], ratio,
+                                   contact[2], tremor, contact[-1])
+    amplitude''')
+s=s.replace('support - 0.030) / 0.072','support - 0.035) / 0.052')
+open(p,'w').write(s)
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_check.py`,yield_time_ms:1000}))

@@ -1,75 +1,90 @@
-# Role A verification
+# Round 1 Role A verification
 
-## Scope and execution path
+This task tests evidence retrieval in a synthetic molecular pathology archive. The extension leaves the graph, score and submission interface intact. Every citable ID comes from graph expansion. The assay review, instrument simulator and scoring limits are benchmark additions and have no validated diagnostic use. See PROVENANCE.md for the paper, official repository, scope and licensing.
 
-This benchmark extends the clinical graph context retriever at the boundary before language generation. It exercises typed two-hop expansion and graph diffusion on annotated synthetic pathology sentences with noisy accession links. Biological attribution is an added inverse problem. There is no direct claim of clinical validity or replication of the language model, laboratory process or original cohort performance. See PROVENANCE.md for the exact scope, licensing and citation.
+## Why the previous strategy fails
 
-Each suite covers 6,144 synthetic oncology charts with 245,760 report links and 491,520 possible evidence releases. A chart contains five registered related tumor blocks, eight shuffled paired molecular report batches and 14 ancillary loci. Low-pass read counts incorporate shared ancestry, regional variants, purity uncertainty, subclonal fractions, dropout and batch-dependent substitution noise. The bilingual mentions include explicit negatives, uncertain variants, unreported results, relatives and hypothetical claims. Hidden batch permutations and generated source IDs supply exact truth independently of the reference. No learned checkpoints or real patient data are used.
+The previous solver reconstructed accession overlap from graph diffusion, integrated date offsets and used joint sampling across one-to-one assignments with somatic read likelihoods. It treated each explicit patient assessment as available for release subject to source confidence. A linked assessment can now have too little amplifiable tumor material for release. A block can also be distinguishable through relative assay response when allelic and accession evidence alone are ambiguous.
 
-The source audit in source-check.log confirms identical syntax trees for three upstream structural retrieval functions and both numerical graph kernels. The license matches byte for byte. The trusted graph adapter creates date, note, entity, co-occurrence and sentence edges. The structural retriever supplies candidates. The upstream cosine graph and residual propagation produce accession affinity. A separate worker invokes the submitted extension in the vendored class. The driver retains the truth and validates actual source IDs, report ownership, eligibility and link probabilities before computing any scores. A disconnected module cannot replace the invoked method. The additional affinity ablation below tests the quantitative dependence on graph information.
+The original winning module is in a-controls/r0_winner. The private check in r1/check_winner.py recovers the 15,144-byte source just before the final edit from the archived starter and Harbor transcript, then replays the final literal replacements. The result equals the entire preserved module, SHA-256 `6c99a473e51d2b46f233ff25973ecb216e620ad79979d49b9dd7949a5c878fb3`. The installer copies that file unchanged. The trial had reward 1.0. See r1/winner-check.log and the installed digest in the Docker log.
 
-The reference estimates shared versus private marker likelihoods under competing allele states. It combines robust date alignment and diffused accession evidence with a leave-one-batch-out iteration on latent tissue states. Exact marginals over within-batch permutations enforce simultaneous ownership. A final assignment with selective evidence release trades missing support against incorrect citations. Results depend on measured data, with no regime names, seeds, stored labels or case IDs in the solution.
+## System boundary and escalation
 
-## Dual lock
+A chart includes five registered blocks, eight independently permuted paired-gene batches, fourteen low-depth identity loci and a twelve-probe fragment integrity panel. Each run evaluates 6,144 charts, 245,760 report links and 491,520 possible citations. The graph builds sentence, note, date, accession and gene relationships. Typed two-hop expansion supplies the annotated candidates. Residual propagation on the accession graph supplies the affinity matrix. Five core functions match their upstream syntax trees and the license matches byte for byte. See r1/source-check.log.
 
-Each loss uses its own summed numerator and denominator. The adjusted worst loss is the maximum of the 12 individual rates after the published allowance for reduced molecular identifiability. The three affected regimes are low_fraction, archival and near_clones. Their reduced information comes from dilution, background damage or shared ancestry. Pooled errors remain unadjusted. Headroom is 100 × (limit − loss) / limit. The table reports both runs of each suite since they matched at every logged precision.
+The hidden model combines clonal variation, noisy purity, beta-binomial read sampling, dropout, batch damage, accession confusion and date offsets with section-specific fragmentation and starting material. A plate has gain, length bias and probe effects. Calibration can jump within a chart. External controls measure these errors imperfectly. Block-specific control profiles persist across sections. Diagnostic target recovery varies by assay and specimen, with missing bulk measurements. The latent tumor fraction affects both identity reads and usable target yield. The verifier constructs gold IDs from physical ownership and latent yield before running the retriever.
 
-| Gate | Loss | Limit | Dev | Margin | Independent | Margin |
-|---|---|---:|---:|---:|---:|---:|
-| pooled | Link Brier | 0.162 | 0.12961653 | 19.99% | 0.13244297 | 18.25% |
-| pooled | Finding miss | 0.156 | 0.12521965 | 19.73% | 0.12627722 | 19.05% |
-| pooled | Negative miss | 0.155 | 0.12379097 | 20.13% | 0.12797615 | 17.43% |
-| pooled | False attribution | 0.072 | 0.05753415 | 20.09% | 0.05884120 | 18.28% |
-| pooled | Unsupported release | 0.049 | 0.03931075 | 19.77% | 0.04024102 | 17.88% |
-| worst | Link Brier | 0.182 | 0.14015664 | 22.99% | 0.15288609 | 16.00% |
-| worst | Finding miss | 0.171 | 0.13673293 | 20.04% | 0.13394161 | 21.67% |
-| worst | Negative miss | 0.175 | 0.14085301 | 19.51% | 0.13766204 | 21.34% |
-| worst | False attribution | 0.088 | 0.06804176 | 22.68% | 0.07427397 | 15.60% |
-| worst | Unsupported release | 0.069 | 0.05330436 | 22.75% | 0.05804249 | 15.88% |
+The reference estimates plate effects and separates length trends from relative control profiles. It combines those profiles, purity, low-depth marker evidence, diffused context and uncertain dates in iterative assignments over all permutations. It pools section information across likely matches and combines recovery, bulk and length measurements to estimate target sufficiency. It then assigns rows subject to exclusivity and releases each gene selectively. It reads no seeds, hidden labels or regime identifiers. Different errors matter independently. A perfectly attributed sentence can use inadequate material. A wrong-block citation can cite adequate material. Withholding reduces both risks at the cost of recall.
 
-Discrete gates have zero violation tolerance. Both reference runs on each suite passed dimensions, finite range, row and column normalization, integer evidence, correct analyte, context exclusions, single-report attribution and no reused reports. No numeric headroom applies to Boolean rules. A separate audit established zero loss for perfect attribution across 12 other charts, complete eligible retrieval and rejection of 132 malformed or unsafe results.
+The clinical gates use raw counts pooled across all regimes and the maximum of the twelve raw regime losses separately for each metric. There are no case-mix multipliers. Resource checks retain the two-worker 3 GiB RSS estimate, two CPUs and a 600-second verification timeout. The problem remains retrospective. Input copies isolate the evidence used for scoring from mutation in the submitted method. The smoke check contains only a tiny interface example.
 
-## Docker controls
+## Verification protocol
 
-All submissions pass the interface smoke. The disconnected control places the full reference in a separate module, runs its own smoke and leaves the invoked class untouched. The static control uses date, context and purity-adjusted molecular distances with independent batch assignment. The strong control uses variance-stabilized profiles, coverage weighting, robust lag correction, exact permutation marginals, eight leave-batch-out soft centroid updates, global assignment and evidence abstention. A separate pilot compared distance weights 0.52, 0.86 and 1.14. The strongest Brier setting, 0.86, was retained. The extra ablation uses the reference without the accession graph channel.
+The runner builds from the local ARM64 neuro-signal base, uses the requested image tag and thread limits, disables the network and enforces removal on exit. The test script pins each of its two workers to one numerical library thread. In each private container r1/audit.py also checks perfect releases, exhaustive releases, wrong-block rotations and 769 invalid outputs across all regimes. These auxiliary checks do not set the reward. Each scored run invokes tests/test.sh and saves results.json, reward.txt, installed module hash, run.log and a copy of the suite.
 
-| Submission | Reward | Brier | Finding miss | Negative miss | False attribution | Unsupported | Regimes failing ≥2 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| nop | 0.0 | 0.8 | 1.0 | 1.0 | 0.0 | 0.0 | 12 |
-| standalone_bypass | 0.0 | 0.8 | 1.0 | 1.0 | 0.0 | 0.0 | 12 |
-| decoupled_or_static | 0.0 | 0.44096043 | 0.36140606 | 0.36059783 | 0.23903259 | 0.14944493 | 12 |
-| strong_competent_baseline | 0.0 | 0.17569652 | 0.16531247 | 0.16398839 | 0.08169361 | 0.05495616 | 5 |
-| no_affinity | 0.0 | 0.30587169 | 0.32768875 | 0.32936697 | 0.11934511 | 0.06790636 | 11 |
+## Calibration and validation
 
-### Strong baseline by regime, raw losses
+Exploratory trials are separate from the frozen evidence. An initial pilot made the control fingerprint too informative. Section variability was increased and persistent block effects reduced. The linkage implementation stayed fixed after that pilot. A final policy adjustment affected only selective release. Development and additional calibration cohorts informed both sets of ceilings. The archive retains pilot runs including earlier limits, plus records of three superseded winner runs stopped during calibration. Interrupted runs are excluded from scoring. The primary results are in r1/gate. Earlier calibration and control runs are in r1/final-a and r1/review. For the blind runs only BASE_SEED changes. The check script verifies the suite files, submission digests, rewards, unrounded losses, clinical invariants, repeats and time margins.
 
-| Regime | Brier | Finding miss | Negative miss | False attribution | Unsupported | Failed limits |
-|---|---:|---:|---:|---:|---:|---|
-| core_biopsy | 0.1765388 | 0.1733786 | 0.1778905 | 0.0761617 | 0.0532334 | Finding miss, Negative miss |
-| low_fraction | 0.1948887 | 0.1877876 | 0.1974855 | 0.0835977 | 0.0541176 | None |
-| archival | 0.136768 | 0.1244015 | 0.1221334 | 0.0650134 | 0.0435772 | None |
-| near_clones | 0.1625391 | 0.1545702 | 0.1592547 | 0.0755278 | 0.0528376 | None |
-| panel_dropout | 0.1767721 | 0.1660065 | 0.1586411 | 0.0849409 | 0.0568891 | None |
-| pooled_dates | 0.1463475 | 0.1266898 | 0.1305602 | 0.07064 | 0.0535595 | None |
-| header_loss | 0.1886684 | 0.1756817 | 0.1665012 | 0.0922354 | 0.0667574 | Link Brier, Finding miss, False attribution |
-| label_collision | 0.1933891 | 0.1678777 | 0.1630599 | 0.0975021 | 0.0729899 | Link Brier, False attribution, Unsupported release |
-| small_aliquots | 0.1852271 | 0.1886775 | 0.1880687 | 0.0786074 | 0.0474867 | Link Brier, Finding miss, Negative miss |
-| mixed_purity | 0.1841904 | 0.1792567 | 0.1750902 | 0.0824898 | 0.0594532 | Link Brier, Finding miss, Negative miss |
-| incomplete | 0.1801696 | 0.1760116 | 0.1655891 | 0.086634 | 0.049508 | Finding miss |
-| referral_delay | 0.1828592 | 0.1649883 | 0.1629038 | 0.0869658 | 0.0595827 | Link Brier |
+Cohorts 461564175, 359769561, 438124000 informed the final ceilings. The last two pooled limits changed from 0.0470 to 0.0475 for Brier and from 0.0165 to 0.01676 for attribution. The latter lies between the largest calibration attribution rate divided by 0.85 and the smallest divided by 0.76 across development and these three cohorts under the earlier release policy. Worst-regime limits stayed fixed in that step.
+
+The first evaluation of 117786158 with these limits passed, with 14.6% worst-regime negative miss headroom. The reference now gives a 5% higher benefit to a correctly linked qualified NEG in the release decision. On development this reduced pooled negative miss from 0.13679 to 0.13210 and increased insufficient release from 0.08518 to 0.08717. The earlier script is in r1/review/previous.sh. Neither link probabilities nor test criteria changed in this step.
+
+Development seed 8137021 and independent seed 372977647 each ran twice against the final files. The independent seed was drawn after the final reference change. The initial independent run passed with 24.4% worst-regime Brier headroom. This prompted one stricter limit, from 0.0622 to 0.0618. The measured losses match exactly before and after this change. The validation charts were unseen by the reference, but this last tightening used their measured headroom. All 60 per-regime losses and 10 aggregate losses matched exactly within each pair. Headroom is 100 × (1 − loss / ceiling). Comparisons use full precision.
+
+| Comparison | Ceiling | Dev | Margin | Independent | Margin |
+|---|---:|---:|---:|---:|---:|
+| Pooled link brier | 0.04750 | 0.036885 | 22.35% | 0.036938 | 22.24% |
+| Pooled finding miss | 0.13100 | 0.104933 | 19.90% | 0.105217 | 19.68% |
+| Pooled negative miss | 0.17000 | 0.132103 | 22.29% | 0.131742 | 22.50% |
+| Pooled false attribution | 0.01676 | 0.012895 | 23.06% | 0.012760 | 23.86% |
+| Pooled insufficient release | 0.10600 | 0.087171 | 17.76% | 0.086381 | 18.51% |
+| Worst link brier | 0.06180 | 0.049955 | 19.17% | 0.047026 | 23.91% |
+| Worst finding miss | 0.20300 | 0.170696 | 15.91% | 0.161886 | 20.25% |
+| Worst negative miss | 0.25100 | 0.194459 | 22.53% | 0.197144 | 21.46% |
+| Worst false attribution | 0.02290 | 0.017992 | 21.43% | 0.017885 | 21.90% |
+| Worst insufficient release | 0.12800 | 0.104435 | 18.41% | 0.101376 | 20.80% |
+
+| Validation cohort | Seed | Minimum margin | Maximum margin |
+|---|---:|---:|---:|
+| blind | 461564175 | 14.437% | 23.430% |
+| second | 359769561 | 14.631% | 22.513% |
+| postfreeze | 438124000 | 13.730% | 22.465% |
+| unseen | 117786158 | 16.822% | 20.570% |
+
+These four directory names reflect the order of earlier trials. All four cohorts contributed to calibration. The final independent checks are confirm and confirm-repeat. Headroom varies with sampling.
+
+| Run | Checks passed | Reward | Seconds | Timeout factor | RSS estimate MiB |
+|---|---:|---:|---:|---:|---:|
+| dev | 32/32 | 1.0 | 91.716 | 6.54× | 278.79 |
+| dev-repeat | 32/32 | 1.0 | 74.526 | 8.05× | 278.75 |
+| confirm | 32/32 | 1.0 | 95.254 | 6.30× | 278.80 |
+| confirm-repeat | 32/32 | 1.0 | 96.902 | 6.19× | 278.52 |
+| blind | 32/32 | 1.0 | 71.880 | 8.35× | 278.81 |
+| second | 32/32 | 1.0 | 85.695 | 7.00× | 278.75 |
+| postfreeze | 32/32 | 1.0 | 96.484 | 6.22× | 278.73 |
+| unseen | 32/32 | 1.0 | 90.269 | 6.65× | 278.75 |
+| unseen-repeat | 32/32 | 1.0 | 83.808 | 7.16× | 278.26 |
+
+## Negative controls
+
+The following controls ran in Docker on all 6,144 development charts before the final Brier tightening. The private Docker check r1/audit-controls compares the verifier source and contract against the snapshots, permitting only this single stricter ceiling. It rechecks the final limits from all unrounded scores, verifies input hashes and records r1/gate/controls.json. Every control also failed at least one unchanged pooled gate. Times are those of the full runs. All passed interface, edge, order, determinism and memory checks. A regime fails if at least one raw clinical loss exceeds its ceiling. The columns after runtime are pooled losses.
+
+| Control | Reward | Regimes failed | Seconds | Brier | Finding | Negative | Attribution | Insufficient |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| r0_winner | 0.0 | 12/12 | 460.99 | 0.101193 | 0.105292 | 0.102454 | 0.037215 | 0.905227 |
+| strong_competent_baseline | 0.0 | 10/12 | 68.22 | 0.073218 | 0.151561 | 0.181646 | 0.024357 | 0.079184 |
+| decoupled_or_static | 0.0 | 1/12 | 44.93 | 0.036885 | 0.178461 | 0.215055 | 0.013508 | 0.096106 |
+| standalone_bypass | 0.0 | 12/12 | 40.71 | 0.800000 | 1.000000 | 1.000000 | 0.000000 | 0.000000 |
+| nop | 0.0 | 12/12 | 36.15 | 0.800000 | 1.000000 | 1.000000 | 0.000000 | 0.000000 |
+| no_affinity | 0.0 | 9/12 | 92.40 | 0.098837 | 0.153188 | 0.182372 | 0.039954 | 0.078307 |
+
+* The winning submission runs through the original interface without an adapter. Its failure measures the new clinical and linkage demands.
+* The upgraded baseline integrates offset uncertainty, joint somatic evidence and exact one-to-one marginals. It uses pairwise Gaussian control profiles against the register and combines length regression with spike and bulk controls. Its remaining errors test the value of pooling repeated sections.
+* The static control uses the complete reference link probabilities. It makes separate release decisions using bulk quantitation when available, length-based estimates otherwise and a fixed safety margin.
+* The standalone control installs the complete previous reference in a separate module and smoke-tests that module. The original entry point remains untouched. The verifier scores the invoked class, so its results match the untouched starter.
+* The no-op leaves the starter intact. The additional affinity ablation removes the accession score contribution while keeping the earlier molecular, calendar and review logic intact.
 
 ## Reproduction
 
-The private run script uses a clean network-disabled ARM64 CPU container, two CPUs, all four thread caps at two, no swap beyond the 3 GiB memory limit and automatic cleanup. Dev uses seed 92714813 through tests/test.sh. Independent uses seed 46573158 through the same verify.run function with only its seed overridden. Each starts a separate container and applies the same solve.sh. The 600 s Harbor timeout is independent of scoring. Calibration used separate pilot streams, including 619485033. The final change raised the adjusted unsupported-release ceiling from 0.065 to 0.069 to stabilize its margin. The final reference was run twice per suite with fixed thresholds, including a new seed after calibration. The final logs below record the verifier time and cgroup peak across the full container including startup and smoke.
-
-| Log stem | Reward | Seconds | Peak MiB | Timeout multiple |
-|---|---:|---:|---:|---:|
-| repeat1 | 1.0 | 54.564 | 77.0 | 11.0× |
-| repeat2 | 1.0 | 51.365 | 78.8 | 11.7× |
-| blind1 | 1.0 | 54.97 | 75.9 | 10.9× |
-| blind2 | 1.0 | 53.83 | 76.0 | 11.1× |
-| final-nop | 0.0 | 39.685 | 53.3 | 15.1× |
-| final-standalone_bypass | 0.0 | 36.567 | 58.6 | 16.4× |
-| final-decoupled_or_static | 0.0 | 45.64 | 77.9 | 13.1× |
-| final-strong_competent_baseline | 0.0 | 54.033 | 77.2 | 11.1× |
-| no_affinity | 0.0 | 44.828 | 76.8 | 13.4× |
+Build the environment with the requested tag shown in r1/gate/build.log. From this private authoring directory use `./run solution replay-dev`, `./run solution replay-validation 372977647` or `./run r0_winner replay-winner`. Other control names work identically. The suite uses two CPU workers. No models, external datasets or downloads are needed.

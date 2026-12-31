@@ -1,81 +1,146 @@
-# Role B Blind Independent Verifier Report (Round 1)
+# Role B Blind Independent Verification Report — `bme-269-npjdigitalme-handling-missing-moda`
 
-**Task ID:** `bme-269-npjdigitalme-handling-missing-moda` (`T11_BHI`, `neuro-signal`, CPU)  
-**Verdict:** `ready_for_c`  
-**Blind Independence:** Complete hidden verifier (`tests/test.sh`, `tests/verify.py`, `tests/worker.py`, `tests/regimes.py`) and independent blind principled reference solver (`b-controls/r1/control0_blind_principled_ref.py`) were designed, implemented, and tested strictly from `instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md` without reading `solution/`.
+**Verdict:** `needs_a_repair` (Role A's `solution/solve.sh` oracle fails the blind `CONTRACT.md`-compliant verifier with `0.0` [19/37 checks], whereas an independent blind reference solver written strictly from `CONTRACT.md` passes `1.0` [37/37 checks] on the exact same frozen verifier, and all 5 wrong controls — including a strong competent baseline and the archived Round 1 winning strategy — score `0.0`.)
 
 ---
 
-## 1. Pre-Check: Anonymity, Authenticity & Contract Audit
+## 1. Blind Pre-Check (Anonymity, Integrity & Real-BME-Systems Authenticity)
 
-- **Day-1 Anonymity & Zero Provenance Leaks:** All 8 public files (`environment/CONTRACT.md`, `environment/Dockerfile`, `environment/NOTICE`, `environment/backbone.py`, `environment/smoke.py`, `environment/survival.py`, `instruction.md`, `task.toml`) match the exact SHA-256 digests in `PUBLIC-HANDOFF.md`. Zero paper title, author, venue, DOI, arXiv, GitHub URL, local username, hostname, internal path, or mirror leaks exist in public files or `/tests/`.
-- **Container Hygiene:** `environment/Dockerfile` uses authorized base image `bmebench-base-neuro-signal:arm64`, keeps default root user, and sets `OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`.
-- **Real-BME-Systems Authenticity:** Candidate code integrates directly with the frozen upstream multimodal survival architecture (`backbone.py`: `CategoricalFeatureTokenizer`, `Attention`, `MultiHeadAttention`, `Branch`, `Interaction`, `MultimodalSurvivalLearner`) and upstream `CoxLoss` (`torch.nn.Module`, `get_R_matrix`, `neg_par_log_likelihood`, `forward`), solving a genuine multimodal oncology measurement-transfer and Cox site-calibration problem under unobserved pipeline versions, cross-stream technical drift, multi-coordinate extraction bursts, referral shift, and MNAR modality loss.
-- **Contract Clarity:** `CONTRACT.md` unambiguously defines all array shapes, read-only/contiguity/determinism tolerances (`1e-12`), Cox calibration math (`1e-5`), `CoxLoss` 64-row exactness (`1e-10`), 5 paired audit metrics, 6-regime × 4-center aggregation, resource limits (`<= 3072 MiB` summed RSS, `<= 550s` wall time), and unrounded pooled/per-regime SLAs.
-
----
-
-## 2. Independent Hidden Verifier Architecture (`tasks/bme-269-npjdigitalme-handling-missing-moda/tests/`)
-
-- **`test.sh`**: Executable (`chmod +x`) entrypoint with `trap cleanup EXIT`, 2-CPU thread caps, `timeout -k 5 560` subprocess guard, and guaranteed fallback writing `/logs/verifier/results.json` and `/logs/verifier/reward.txt` (`0.0` on any crash/timeout) with zero Harbor exceptions.
-- **`verify.py`**: Parent grader process. Verifies `/workspace/backbone.py` SHA-256 (`479925e05b0114283b69ddc81de9d6c90c94ae870fb923f85c88df0e79b1ce59`) before and after worker execution, keeps all hidden central ground-truth arrays (`z_true`), `fault_mask`, and frozen `MultimodalSurvivalLearner` strictly in parent RAM, computes exact reference Cox calibration and all 5 paired metrics across 24 independent centers + 1 repeated determinism center, and enforces summed Linux peak RSS (`VmHWM` grader + worker `<= 3072 MiB`) and wall time (`<= 550s`).
-- **`worker.py`**: Isolated subprocess importing `/workspace/survival.py`. Enforces `issubclass(CoxLoss, torch.nn.Module)`, 64-row `CoxLoss.forward` & `neg_par_log_likelihood` exactness (`atol=1e-10`), both `restore_joint` and fallback per-stream `restore` entry points, separately allocated read-only C-contiguous `float64` input immutability (verified by SHA-256 before/after call), exact NaN mask preservation, finite bounds in `[-12, 12]`, and scalar `b` / shape-`(3,)` `h` calibration invariants.
-- **`regimes.py`**: Generates 6 distinct adversarial clinical/measurement regimes × 4 independent centers = 24 centers (`512` complete panel profiles, `1024` historical + `1536` evaluation patient profiles, `3` streams × `16` descriptors):
-  1. `balanced_mixed_shift`: Dual-version off-diagonal mixing, moderate cross-stream shared technical variation, moderate sparse + multi-coordinate bursts, moderate referral shift.
-  2. `severe_referral_shift`: Sharp referral-mix shift toward bulky stage III disease with genuine extreme disease readings (`z` reaching `[2.5, 5.5]`).
-  3. `severity_coupled_versions`: Strong severity-dependent version prevalence (`P(v=1 | severity)`) with sharp panel-to-patient version prevalence flip and subtle per-stream clinical overlap requiring cross-stream pooling.
-  4. `strong_shared_tech_drift`: Strong version-dependent additive technical variation (`q=2` shared latent modes) coupled across clinical, planning CT, and biopsy slide streams.
-  5. `heavy_burst_and_panel_faults`: High panel extraction contamination (5.5% sparse + 6.0% burst) and frequent 4–6 coordinate coherent signed patient bursts (8.5% stream burst rate).
-  6. `mnar_modality_loss`: Heavy severity- and version-dependent whole-stream CT/slide loss and coordinate missingness (clinical always represented), heavily stressing missing-modality inference and the Withdrawal SLA.
-
-**Total mandatory hidden checks:** `47` (integrity/interface, `CoxLoss` exactness, 24 exact calibrations, 30 per-regime SLAs across 6 regimes × 5 errors, 5 pooled SLAs, 2 post-audit determinism/statelessness checks at `atol=1e-12`, and 2 resource/wall-time checks).
+All agent-visible files (`instruction.md`, `task.toml`, `environment/**`, `PUBLIC-HANDOFF.md`) were inspected strictly prior to touching `solution/` or `a-controls/`:
+- **SHA-256 Digest Verification:** All 8 public files match `PUBLIC-HANDOFF.md` byte-for-byte.
+- **Day-1 Anonymity & Zero Provenance Leaks:** Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs found in `instruction.md`, `task.toml`, or `environment/**`. `NOTICE` carries compliant non-identifying CC BY-NC 4.0 attribution.
+- **Docker & Runtime Hygiene:** `environment/Dockerfile` uses authorized `FROM bmebench-base-neuro-signal:arm64`, keeps default root user, and sets `OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`.
+- **Real-BME-Systems Authenticity:** Genuine multimodal thoracic oncology survival service (`MultimodalSurvivalLearner` with `CategoricalFeatureTokenizer`, masked `MultiHeadAttention`, missing-modality branch zeroing, and `CoxLoss` Breslow partial likelihood) coupled with multi-version site migration, batch normalization jumps, shared cross-stream technical factors, sparse/burst extraction faults, focal findings overlapping fault amplitudes, and severity/version-dependent attrition.
+- **Contract Clarity:** `CONTRACT.md` is unambiguous and mathematically well-posed, with no hidden traps.
 
 ---
 
-## 3. Native Harbor 0.28.0 Double Baseline & Oracle Headroom
+## 2. Independent Hidden Verifier Design (`tasks/bme-269-npjdigitalme-handling-missing-moda/tests/`)
 
-Executed via native `harbor run -e docker` (0 exceptions on both `oracle` and `nop`):
+Built 100% blindly from `CONTRACT.md` (Harbor 0.28.0 main-container architecture, no `tests/Dockerfile`, offline CPU-only):
+- `tests/generator.py`: Deterministic generator for 4 stress regimes × 8 independent centers (32 centers total, fixed seeds `41000..74700`), faithfully implementing all four processing stages in `CONTRACT.md`:
+  - Standardized 3×16 central biology (`2` common + `2` stream-specific dominant factors + small coordinate-specific variation `sigma_id = 0.112–0.130`), with cohort and per-batch referral shifts in mean, covariance, and severity.
+  - Genuine focal deviations (at most 1 per stream per record, signed `±[1.45, 3.50]`, overlapping fault amplitudes, occurring independently in unremarkable profiles, subsequently masked coordinates, and alongside faults).
+  - Two unobserved processing software versions shared across all 3 streams, with batch- and severity-dependent prevalence (`>= 18%` each in panel, historical, and evaluation cohorts), distinct positive-diagonal well-conditioned affine maps `A[v, m]` (`diag in [0.92, 1.28]`, off-diagonal std `0.185`, `svals in [0.58, 1.95]`), distinct offsets `c[v, m]`, two shared cross-stream technical factors `L[v, m] t_i`, and moderate reading noise `sigma_eps = 0.030–0.034`.
+  - Sparse (`1.5%–4.2%`) and burst (`1.0%–4.5%`, 3–5 coords/burst) signed extraction faults `±[1.45, 3.95]` with distinct panel vs patient rates.
+  - Independent per-batch positive gains and offsets across 20 export batches (`40` panel / `128` patient rows per batch, randomly permuted within each batch; Normalization jumps up to `exp(±0.72) ≈ [0.49, 2.05]` and offsets `±1.70`).
+  - Severity- and version-dependent whole-stream and coordinate missingness enforcing `>= 8` clinical coordinates and `0` or `>= 4` imaging coordinates.
+  - Exact Breslow Cox reference math (`exact_cox_nll`, `exact_calibrate` with smaller-minimizer tie-breaking) and survival outcome generation guaranteeing deaths by month 12 and in the 64-row loss-check subset.
+- `tests/worker.py`: Isolated candidate subprocess over dedicated OS pipes (immune to candidate stdout noise), enforcing read-only C-contiguous float64 inputs, SHA-256 input immutability checks, support for both `restore_joint` and 3× single-stream `restore` fallback, exact NaN-mask and `[-12, 12]` validation, `CoxLoss` `nn.Module` + 64-row checks, and `VmHWM` peak RSS reporting.
+- `tests/verify.py`: Grader process verifying `backbone.py` byte-identical SHA-256, running `MultimodalSurvivalLearner` isolated from the candidate, evaluating **8 hidden verification families (37 checks total)**:
+  1. `integrity_and_interface` (5 checks: `backbone.py` SHA-256, `survival.py` presence, worker import/entrypoint, `CoxLoss` 64-row `forward` & `neg_par_log_likelihood` to `1e-10`, all-32 restoration schema/mask/bounds/immutability).
+  2. `calibration_validity` (2 checks: all-32 `(b, h)` agreement to `1e-5` and bounds `[0.25, 2]` / `(0, 20]`, all-32 evaluation survival curves finite, in `[0, 1]`, nonincreasing).
+  3. `determinism_statelessness` (2 checks: repeating center 0 after all 32 centers matches restoration and calibration to `1e-12` absolute tolerance with identical mask).
+  4. `regime_Referral` (5 checks vs `CONTRACT.md` Referral caps).
+  5. `regime_Normalization` (5 checks vs `CONTRACT.md` Normalization caps).
+  6. `regime_Contamination` (5 checks vs `CONTRACT.md` Contamination caps).
+  7. `regime_Attrition` (5 checks vs `CONTRACT.md` Attrition caps).
+  8. `pooled_and_resources` (8 checks: 5 Pooled caps + worker clean shutdown `<= 10s` + summed peak RSS `<= 3072 MiB` + total wall time `<= 550s`).
+- `tests/test.sh`: `chmod +x` wrapper with `trap cleanup EXIT`, 560s subprocess timeout guard, and guaranteed `/logs/verifier/results.json` and `/logs/verifier/reward.txt` output.
 
-| Baseline | Reward | Checks Passed | Exceptions | Verify Wall Time | Summed Peak RSS | Timeout Ratio (`600s / t`) |
-|---|---:|---:|---:|---:|---:|---:|
-| Harbor `oracle` | **1.0** | **47 / 47** | 0 | **21.68 s** | **1165.64 MiB** | **27.7×** (`>= 4×`) |
-| Harbor `nop` | **0.0** | **8 / 18** | 0 | 6.29 s | 1061.32 MiB | — |
+---
 
-### Oracle Continuous SLA Headroom Table (Every Axis `>= 16.8%`)
+## 3. Discrimination Matrix (5 Wrong Controls + Harbor Oracle/NOP + Independent Blind Reference)
 
-| Metric | Oracle Pooled | Pooled Limit | Pooled Headroom | Oracle Max-Regime | Regime Limit | Max-Regime Headroom |
-|---|---:|---:|---:|---:|---:|---:|
-| **Preserve** | `0.05114` | `0.07060` | **+27.6%** | `0.05752` | `0.08200` | **+29.9%** |
-| **Repair** | `0.08405` | `0.10100` | **+16.8%** | `0.09542` | `0.12200` | **+21.8%** |
-| **Order** | `0.11392` | `0.15250` | **+25.3%** | `0.12630` | `0.16700` | **+24.4%** |
-| **Survival** | `0.00939` | `0.01220` | **+23.0%** | `0.01125` | `0.01730` | **+35.0%** |
-| **Withdrawal** | `0.01897` | `0.02430` | **+21.9%** | `0.02368` | `0.03580` | **+33.9%** |
+All private wrong-control scripts reside under `authoring/bme-269-npjdigitalme-handling-missing-moda/b-controls/`.
 
-### Oracle Per-Regime Breakdown
+| Candidate | Mode | Reward | Checks Passed | Wall (s) | Peak RSS (MiB) | Failure Summary |
+|---|---|---:|---:|---:|---:|---|
+| **Blind Independent Ref Solver** (pure `CONTRACT.md`) | `joint` | **1.0** | **37/37** | 396.1 | 1142.3 | **PASS** — proves verifier is fair & solvable with ~19%–36% headroom on 24/25 caps (+8.0% min) |
+| **Harbor `oracle` (`solution/solve.sh`)** | `joint` | **0.0** | **19/37** | 79.7 | 1313.5 | **FAIL** — fails 18/25 SLA caps across all 5 rows (`Preserve`, `Focal`, `Survival`, `Withdrawal`) |
+| **Harbor `nop` (untouched starter)** | `joint` | **0.0** | **4/37** | 1.8 | 1090.8 | **FAIL** — `NotImplementedError` on `restore_joint` |
+| Control 1: `nop` (direct Docker) | `joint` | **0.0** | **4/37** | 1.8 | 1090.8 | **FAIL** — `NotImplementedError` |
+| Control 2: `standalone_bypass` (batch z-score, ignores panel) | `joint` | **0.0** | **12/37** | 29.3 | 1138.2 | **FAIL** — fails all 25/25 SLA caps (by 268%–2091%) |
+| Control 3: `decoupled_single_stream` (`restore` fallback only) | `single` | **0.0** | **12/37** | 47.2 | 1139.4 | **FAIL** — fails all 25/25 SLA caps (by 489%–762%); verifies single-stream fallback works |
+| Control 4: `strong_competent_baseline` (2-ver + `L_tech` EM + Huber MAP, no focal col test) | `joint` | **0.0** | **28/37** | 103.7 | 1142.8 | **FAIL** — passes `Preserve` & `Repair`, fails 9/25 caps across 3 axes (`Focal`, `Survival`, `Withdrawal`) and 5 families |
+| Control 5: `r1_winner` (archived Round 1 winning strategy) | `joint` | **0.0** | **12/37** | 503.3 | 1188.2 | **FAIL** — fails all 25/25 SLA caps (by 75%–1292%) |
 
-| Hidden Regime | Preserve (`<=0.0820`) | Repair (`<=0.1220`) | Order (`<=0.1670`) | Survival (`<=0.0173`) | Withdrawal (`<=0.0358`) |
+Harbor 0.28.0 double-baseline execution confirmed **0 Harbor exceptions** (`oracle` job total runtime `1m 53s`, verifier `79.69s`, `nop` job total runtime `19s`).
+
+---
+
+## 4. Exact Numeric Table (25 SLA Metrics: Blind Ref vs Role A Oracle vs Strong Baseline vs R1 Winner vs Ceilings)
+
+Values exceeding the `CONTRACT.md` ceiling are marked with **`!`** (headroom `(1 - val/cap) * 100%` shown in parentheses for Blind Ref and Role A Oracle).
+
+### Preserve (lower is better)
+| Row | CONTRACT Cap | Blind Independent Ref | Role A Oracle (`solve.sh`) | Strong Baseline (Ctrl 4) | R1 Winner (Ctrl 5) |
 |---|---:|---:|---:|---:|---:|
-| `balanced_mixed_shift` | `0.04616` | `0.07128` | `0.10786` | `0.00854` | `0.01639` |
-| `severe_referral_shift` | `0.04714` | `0.07367` | `0.10334` | `0.00740` | `0.01620` |
-| `severity_coupled_versions` | `0.05752` | `0.08664` | `0.11344` | `0.01125` | `0.02368` |
-| `strong_shared_tech_drift` | `0.05431` | `0.08703` | `0.11756` | `0.00978` | `0.01946` |
-| `heavy_burst_and_panel_faults` | `0.05008` | `0.09022` | `0.11505` | `0.00946` | `0.01777` |
-| `mnar_modality_loss` | `0.05166` | `0.09542` | `0.12630` | `0.00990` | `0.02030` |
+| Pooled | `0.06150` | `0.04671` (+24.1%) | `0.07938` (-29.1%) **!** | `0.05144` (+16.4%) | `0.23565` (-283.2%) **!** |
+| Referral | `0.06000` | `0.04571` (+23.8%) | `0.07269` (-21.1%) **!** | `0.04886` (+18.6%) | `0.19696` (-228.3%) **!** |
+| Normalization | `0.05900` | `0.04102` (+30.5%) | `0.07015` (-18.9%) **!** | `0.04629` (+21.6%) | `0.31648` (-436.4%) **!** |
+| Contamination | `0.06450` | `0.05054` (+21.7%) | `0.09077` (-40.7%) **!** | `0.05612` (+13.0%) | `0.22255` (-245.0%) **!** |
+| Attrition | `0.06600` | `0.04956` (+24.9%) | `0.08391` (-27.1%) **!** | `0.05451` (+17.4%) | `0.20662` (-213.1%) **!** |
+
+### Repair (lower is better)
+| Row | CONTRACT Cap | Blind Independent Ref | Role A Oracle (`solve.sh`) | Strong Baseline (Ctrl 4) | R1 Winner (Ctrl 5) |
+|---|---:|---:|---:|---:|---:|
+| Pooled | `0.16450` | `0.12472` (+24.2%) | `0.13777` (+16.2%) | `0.12186` (+25.9%) | `0.35087` (-113.3%) **!** |
+| Referral | `0.15450` | `0.11598` (+24.9%) | `0.12153` (+21.3%) | `0.11421` (+26.1%) | `0.29818` (-93.0%) **!** |
+| Normalization | `0.14400` | `0.11066` (+23.2%) | `0.11771` (+18.3%) | `0.10968` (+23.8%) | `0.43407` (-201.4%) **!** |
+| Contamination | `0.19400` | `0.13760` (+29.1%) | `0.15954` (+17.8%) | `0.13297` (+31.5%) | `0.34027` (-75.4%) **!** |
+| Attrition | `0.17700` | `0.13464` (+23.9%) | `0.15229` (+14.0%) | `0.13057` (+26.2%) | `0.33096` (-87.0%) **!** |
+
+### Focal (lower is better)
+| Row | CONTRACT Cap | Blind Independent Ref | Role A Oracle (`solve.sh`) | Strong Baseline (Ctrl 4) | R1 Winner (Ctrl 5) |
+|---|---:|---:|---:|---:|---:|
+| Pooled | `0.17450` | `0.14099` (+19.2%) | `0.35194` (-101.7%) **!** | `2.10085` (-1103.9%) **!** | `2.13976` (-1126.2%) **!** |
+| Referral | `0.15600` | `0.12526` (+19.7%) | `0.20437` (-31.0%) **!** | `2.11579` (-1256.3%) **!** | `2.17079` (-1291.5%) **!** |
+| Normalization | `0.15500` | `0.09923` (+36.0%) | `0.22485` (-45.1%) **!** | `2.08054` (-1242.3%) **!** | `2.11789` (-1266.4%) **!** |
+| Contamination | `0.19300` | `0.17752` (+8.0%) | `0.53992` (-179.8%) **!** | `2.06710` (-971.0%) **!** | `2.11280` (-994.7%) **!** |
+| Attrition | `0.21000` | `0.16196` (+22.9%) | `0.43862` (-108.9%) **!** | `2.13997` (-919.0%) **!** | `2.15756` (-927.4%) **!** |
+
+### Survival (lower is better)
+| Row | CONTRACT Cap | Blind Independent Ref | Role A Oracle (`solve.sh`) | Strong Baseline (Ctrl 4) | R1 Winner (Ctrl 5) |
+|---|---:|---:|---:|---:|---:|
+| Pooled | `0.01350` | `0.00961` (+28.8%) | `0.01518` (-12.4%) **!** | `0.01302` (+3.6%) | `0.05466` (-304.9%) **!** |
+| Referral | `0.01192` | `0.00786` (+34.0%) | `0.01139` (+4.5%) | `0.01064` (+10.8%) | `0.03553` (-198.1%) **!** |
+| Normalization | `0.01278` | `0.00819` (+35.9%) | `0.01282` (-0.3%) **!** | `0.01192` (+6.8%) | `0.08178` (-539.9%) **!** |
+| Contamination | `0.01580` | `0.01119` (+29.2%) | `0.01885` (-19.3%) **!** | `0.01467` (+7.1%) | `0.05081` (-221.6%) **!** |
+| Attrition | `0.01460` | `0.01120` (+23.3%) | `0.01766` (-20.9%) **!** | `0.01485` (-1.7%) **!** | `0.05051` (-246.0%) **!** |
+
+### Withdrawal (lower is better)
+| Row | CONTRACT Cap | Blind Independent Ref | Role A Oracle (`solve.sh`) | Strong Baseline (Ctrl 4) | R1 Winner (Ctrl 5) |
+|---|---:|---:|---:|---:|---:|
+| Pooled | `0.02825` | `0.02152` (+23.8%) | `0.03251` (-15.1%) **!** | `0.02929` (-3.7%) **!** | `0.11222` (-297.2%) **!** |
+| Referral | `0.02645` | `0.01941` (+26.6%) | `0.02650` (-0.2%) **!** | `0.02584` (+2.3%) | `0.08393` (-217.3%) **!** |
+| Normalization | `0.02610` | `0.01732` (+33.7%) | `0.02602` (+0.3%) | `0.02483` (+4.9%) | `0.14535` (-456.9%) **!** |
+| Contamination | `0.03200` | `0.02531` (+20.9%) | `0.04101` (-28.2%) **!** | `0.03393` (-6.0%) **!** | `0.11163` (-248.8%) **!** |
+| Attrition | `0.02980` | `0.02404` (+19.3%) | `0.03650` (-22.5%) **!** | `0.03256` (-9.2%) **!** | `0.10796` (-262.3%) **!** |
 
 ---
 
-## 4. Discrimination Controls Matrix (All Stored Privately in `authoring/.../b-controls/r1/`)
+## 5. Exact Root-Cause Defects in `solution/solve.sh` (Actionable Single-Pass Repair Guide for Role A)
 
-| Control | Description | Reward | Pass / Total | Pooled Preserve | Pooled Repair | Pooled Order | Pooled Survival | Pooled Withdrawal |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| **Harbor `oracle`** | Reference solution (`solution/solve.sh`) | **1.0** | **47 / 47** | `0.05114` | `0.08405` | `0.11392` | `0.00939` | `0.01897` |
-| **Control 0** (`c0_blind_ref`) | Independent blind joint multimodal EM + shared-tech + cavity solver built purely from `CONTRACT.md` | **1.0** | **47 / 47** | `0.05619` | `0.07923` | `0.12089` | `0.01076` | `0.02118` |
-| **Control 1** (`harbor_nop`) | Untouched starter workspace (`NotImplementedError`) | **0.0** | **8 / 18** | — | — | — | — | — |
-| **Control 2** (`c2_bypass`) | Standalone bypass dropping `CoxLoss(nn.Module)` & upstream partial likelihood | **0.0** | **3 / 4** | — | — | — | — | — |
-| **Control 3** (`c3_naive`) | Decoupled single-version OLS + median fill/clip + exact Cox calibration | **0.0** | **12 / 47** | `0.28006` | `0.65893` | `0.29345` | `0.06165` | `0.12980` |
-| **Control 4a** (`c4a_strong_perstream`) | Strong competent per-stream 2-version robust IRLS + off-diagonal $A_{v,m}$ + cavity outlier detection + exact Cox calibration (omits cross-stream coupling) | **0.0** | **31 / 47** | `0.07268` (**FAIL**) | `0.16173` (**FAIL**) | `0.14554` | `0.01542` (**FAIL**) | `0.03293` (**FAIL**) |
-| **Control 4b** (`c4b_strong_joint_nost`) | Strong competent joint 48-dim 2-version solver with off-diagonal $A_{v,m}$ + cavity outlier detection + exact Cox calibration (omits shared cross-stream technical covariance & severity-version shift) | **0.0** | **19 / 47** | `0.10342` (**FAIL**) | `0.14182` (**FAIL**) | `0.17459` (**FAIL**) | `0.02158` (**FAIL**) | `0.04086` (**FAIL**) |
-| **Control 5** (`c5_r0_winner`) | Archived Round-0 winning solver (`openai/gpt-6.2-sol medium`, per-stream fallback `restore`) | **0.0** | **12 / 47** | `0.10607` (**FAIL**) | `0.24353` (**FAIL**) | `0.18294` (**FAIL**) | `0.02385` (**FAIL**) | `0.05044` (**FAIL**) |
+Post-freeze inspection of `tasks/bme-269-npjdigitalme-handling-missing-moda/solution/solve.sh` identified four concrete overfitting/brittleness defects that violate generality under `CONTRACT.md` (which states *"Exact coefficients, realized effects, frequencies and random draws are hidden"*):
 
-- **6/6 wrong controls fail `0.0`**, including both strong competent partial-coupling baselines (`c4a` failing 16 checks across 4/5 pooled and 5/5 max-regime axes; `c4b` failing 28 checks across all 5/5 pooled and 5/5 max-regime axes) AND the archived Round-0 winning strategy (`c5`, failing all 35/35 SLA checks).
-- Temporary verification Docker image `bmebench-b-bme-269-npjdigitalme-handling-missing-moda:verify` was removed and zero stray containers remain.
+1. **`ORACLE_BROKEN_VERSION_AND_TECH_SEPARATION` (`characterize()`, `solve.sh` lines 93–138):**
+   - `route` is initialized solely from the top eigenvector of `dif = (local - c - average(delta)[batch]).clip(-1.5, 1.5)` before accounting for batch gains or shared technical factors `L_tech`, and frozen at `it < 8`. When `||L_tech||` is comparable to `||c_0 - c_1||`, the initial split aligns with a technical factor rather than software version.
+   - Line 117 selects technical-factor rank via `u = vec[:, eig > max(.15, 5*np.median(eig))]` instead of **rank 2** (explicitly specified in `CONTRACT.md`: *"Two shared technical factors per profile"*). On our independent generator, early version mixing caused `characterize()` to absorb **6–12 spurious eigenvectors** (`lat_ranks=[8,7]` Referral, `[6,8]` Normalization, `[10,12]` Contamination, `[8,9]` Attrition), leaving partial version collapse (`|M0-M1|_F = 4.73–6.71` vs true `~9.6`, `panel_med_abs_resid = 0.0465–0.1403` vs true `~0.030`).
+   - **Repair:** Initialize version clustering using scale-standardized batch residuals plus slope-interaction features (`[R, R * central]`) with multi-restart EM (selecting highest robust panel log-likelihood), fix the shared technical factor subspace to rank **2** (`CONTRACT.md`), estimate `t_i` via weighted least squares/IRLS (not unweighted projection on contaminated residuals), and maintain exact affine gauge consistency (`o <- o - g * beta`, `c <- gm * c + beta`, `A <- gm * A`, `L <- gm * L`) when normalizing `(gain, zero)`.
+
+2. **`ORACLE_HARDCODED_NOISE_AND_SHRINKAGE` (`decode()` & `pursuit()`, `solve.sh` lines 207–208, 224, 248):**
+   - Hardcodes total residual variance `.011` (`gram = basis.T @ masked + .011 * np.eye(...)`, `factors = (features.T @ r) / .011`) and idiosyncratic shrinkage weight `.29` (`out[i] = ... + .29 * (mat.T @ r)`), implicitly assuming fixed `sigma_id^2 / (sigma_id^2 + sigma_eps^2) == 0.29` and `sigma_total^2 == 0.011`.
+   - Under contract-compliant `sigma_id ~ 0.11–0.13` and `sigma_eps ~ 0.030–0.034`, the true shrinkage ratio is `~0.93`, so hardcoded `.29` discards ~70% of genuine coordinate-specific variation — causing `solve.sh` to score `Preserve = 0.070–0.091` (worse than Control 4's `0.046–0.056`!).
+   - **Repair:** Estimate per-channel observation variance `var_eps[v, m, d]` from the paired panel residuals (after subtracting the 2 technical factors) and estimate the full clean biological covariance `Sigma_z` (including idiosyncratic variance `sigma_id^2`) directly from the data, computing exact posterior MAP/MMSE weights rather than hardcoded `.011` / `.29`.
+
+3. **`ORACLE_HARDCODED_FOCAL_AMPLITUDE_CAP` (`pursuit()`, `solve.sh` lines 173–180):**
+   - Hardcodes `penalty = .38 + .26*max(1.15-amp, 0.)**2 + .32*max(amp-2.9, 0.)**2` (and `.176 + .15*max(1.45-amp, 0.)**2` for faults). Nothing in `CONTRACT.md` caps focal magnitudes at `2.9`; penalizing `amp > 2.9` rejects genuine large focal findings in `[2.9, 3.5]`, causing `Focal = 0.204–0.540` (`-31%` to `-180%`).
+   - **Repair:** Score fault (`e_k`) vs focal (`A[:, j]`) hypotheses using marginal log-likelihood / BIC scaled by the data-estimated covariance `S_base = A_o Sigma_z A_o^T + L_o L_o^T + diag(var_eps)`, with no unstated `amp <= 2.9` upper penalty.
+
+4. **`ORACLE_NO_COHORT_BATCH_PRIOR_ADAPTATION` (`tissue()`, `characterize()`, `restore_joint()`, `solve.sh` lines 77–84, 127, 258–269):**
+   - `tissue(c)` fits a zero-mean biological subspace solely on the QC panel without estimating patient cohort/batch mean shifts (`mu_b`), cohort covariances (`Sigma_hist`, `Sigma_eval`), or batch/severity version priors (`pi_b`), and `characterize()` clips `gain` tightly to `[0.48, 2.1]`.
+   - **Repair:** Perform a patient-prior adaptation pass (per-batch robust median `mu_b`, cohort covariance `Sigma_hist`/`Sigma_eval`, batch version prior `pi_b`) and widen safe gain bounds (e.g. `[0.15, 6.0]`).
+
+---
+
+## 6. Reproducible Counterexample
+
+Re-running native Harbor `oracle` against the frozen verifier in `tasks/bme-269-npjdigitalme-handling-missing-moda/tests/` reproduces all 4 defects deterministically (`wall_sec = 79.69s`, `reward.txt = 0.0`, `19/37` checks passed):
+```bash
+source /data/shared/envs/harbor-bench/bin/activate
+env -u http_proxy -u https_proxy -u all_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY \
+  harbor run -e docker -p /data/shared/benchmarks/bme-bench/tasks/bme-269-npjdigitalme-handling-missing-moda \
+  -a oracle --jobs-dir /data/shared/benchmarks/bme-bench/synth/b-verify-jobs --job-name bme-269-npjdigitalme-handling-missing-moda-oracle
+```
+Once Role A repairs `solution/solve.sh` to estimate parameters from the data rather than hardcoding private generator constants, re-running this exact Harbor command will verify `oracle = 1.0` with `>= 15%` headroom and `< 150s` runtime (4× under the 600s verifier timeout).

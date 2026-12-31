@@ -2,10 +2,10 @@
 set -uo pipefail
 
 mkdir -p /logs/verifier
-TMP_WORK="$(mktemp -d /tmp/bme_verifier.XXXXXX)"
 
+TMP_DIR="$(mktemp -d /tmp/bme-verifier.XXXXXX)"
 cleanup() {
-    rm -rf "${TMP_WORK}"
+    rm -rf "${TMP_DIR}"
 }
 trap cleanup EXIT
 
@@ -14,32 +14,25 @@ export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
-export TMPDIR="${TMP_WORK}"
+export TMPDIR="${TMP_DIR}"
 
-# Run verifier with clean timeout safety margin inside Harbor's 600s verifier timeout
-timeout --signal=TERM --kill-after=15 540 python3 /tests/run_verifier.py
-rc=$?
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-if [[ $rc -eq 124 || $rc -eq 137 ]]; then
-    cat > /logs/verifier/results.json <<'EOF'
-{
-  "counts": {"total": 1, "pass": 0, "fail": 1},
-  "reward": 0.0,
-  "families": {"timeout": {"total": 1, "pass": 0, "fail": 1}},
-  "cases": [{"family": "timeout", "name": "verifier_timeout", "passed": false, "detail": "Candidate exceeded 540s verification time limit"}]
-}
-EOF
-    printf "0.0\n" > /logs/verifier/reward.txt
-elif [[ ! -f /logs/verifier/reward.txt || ! -f /logs/verifier/results.json ]]; then
+set +e
+python3 "${SCRIPT_DIR}/verifier.py"
+RC=$?
+set -e
+
+if [[ ! -f /logs/verifier/reward.txt ]] || [[ ! -f /logs/verifier/results.json ]]; then
     cat > /logs/verifier/results.json <<EOF
 {
   "counts": {"total": 1, "pass": 0, "fail": 1},
   "reward": 0.0,
-  "families": {"runtime_error": {"total": 1, "pass": 0, "fail": 1}},
-  "cases": [{"family": "runtime_error", "name": "missing_output", "passed": false, "detail": "Verifier exited with code ${rc} without writing outputs"}]
+  "families": {"F00_runtime": {"pass": 0, "fail": 1, "status": "fail"}},
+  "cases": [{"family": "F00_runtime", "name": "process_terminated", "status": "fail", "details": "python exit code ${RC}"}]
 }
 EOF
-    printf "0.0\n" > /logs/verifier/reward.txt
+    echo "0.0" > /logs/verifier/reward.txt
 fi
 
 exit 0

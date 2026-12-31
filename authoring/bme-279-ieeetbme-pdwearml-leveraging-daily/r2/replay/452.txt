@@ -1,0 +1,21 @@
+text(await tools.exec_command({cmd:`python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('import numpy as np','from typing import NamedTuple\\n\\nimport numpy as np',1)
+s=s.replace('\\n\\ndef _power', '''
+
+class _Contact(NamedTuple):
+    parallel: np.ndarray
+    transverse: np.ndarray
+    pilot: np.ndarray
+    harmonic_pilot: np.ndarray
+    harmonic_parallel: np.ndarray
+    harmonic: np.ndarray
+    quality: np.ndarray
+
+
+def _power''',1)
+s=s.replace('    return (parallel, transverse, pilot, harmonic_pilot * confidence,','    return _Contact(parallel, transverse, pilot, harmonic_pilot * confidence,')
+s=s.replace('contact[-1]','contact.quality').replace('contact[0] - ratio * contact[2]','contact.parallel - ratio * contact.pilot')
+open(p,'w').write(s)
+PY
+PYTHONDONTWRITEBYTECODE=1 python3 smoke.py`}))

@@ -1,0 +1,348 @@
+ae6ef974a22b710ca8abadbc64b10986a70b38dfea72a93a08fd7836cd7aa3d1  survival.py
+Verifier complete: PASS (1.0) | mode=joint | wall=92.97s | rss=1319.4 MiB
+Row            |          Preserve |            Repair |             Focal |          Survival |        Withdrawal
+-----------------------------------------------------------------------------------------------------------------
+Pooled         | 0.04612 (+20.2%)  | 0.13759 (+16.4%)  | 0.09537 (+21.9%)  | 0.00912 (+22.8%)  | 0.02012 (+22.1%) 
+Referral       | 0.04361 (+20.6%)  | 0.12340 (+20.1%)  | 0.07273 (+26.8%)  | 0.00747 (+25.0%)  | 0.01704 (+27.7%) 
+Normalization  | 0.04097 (+21.0%)  | 0.11988 (+16.7%)  | 0.06579 (+27.7%)  | 0.00817 (+21.8%)  | 0.01837 (+17.1%) 
+Contamination  | 0.05151 (+19.7%)  | 0.15650 (+17.1%)  | 0.12725 (+20.2%)  | 0.01152 (+23.5%)  | 0.02529 (+21.0%) 
+Attrition      | 0.04837 (+19.8%)  | 0.15056 (+14.9%)  | 0.11571 (+15.4%)  | 0.00933 (+23.2%)  | 0.01977 (+23.3%) 
+
+real	1m34.103s
+user	0m54.350s
+sys	0m2.638s
+853659648
+1.0
+BEGIN_RESULT
+{
+  "counts": {
+    "total": 38,
+    "pass": 38,
+    "fail": 0
+  },
+  "families": {
+    "integrity_and_interface": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0,
+      "passed": true
+    },
+    "calibration_validity": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "determinism_statelessness": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_Referral": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_Normalization": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_Contamination": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "regime_Attrition": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "pooled_and_resources": {
+      "total": 8,
+      "pass": 8,
+      "fail": 0,
+      "passed": true
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_interface",
+      "name": "backbone_byte_identical",
+      "passed": true,
+      "detail": "sha256=479925e05b0114283b69ddc81de9d6c90c94ae870fb923f85c88df0e79b1ce59"
+    },
+    {
+      "family": "integrity_and_interface",
+      "name": "survival_exists",
+      "passed": true,
+      "detail": "/workspace/survival.py"
+    },
+    {
+      "family": "integrity_and_interface",
+      "name": "worker_import_and_entrypoint",
+      "passed": true,
+      "detail": "mode=joint"
+    },
+    {
+      "family": "integrity_and_interface",
+      "name": "coxloss_64row_exact",
+      "passed": true,
+      "detail": "ref=3.419123895107, fwd_diff=0.000e+00, nll_diff=0.000e+00"
+    },
+    {
+      "family": "integrity_and_interface",
+      "name": "restore_interface_and_mask_all_32",
+      "passed": true,
+      "detail": "all 32 centers valid"
+    },
+    {
+      "family": "calibration_validity",
+      "name": "calibration_exact_and_bounds_all_32",
+      "passed": true,
+      "detail": "max_b_diff=8.084e-08, max_h_diff=2.848e-08"
+    },
+    {
+      "family": "calibration_validity",
+      "name": "survival_curves_valid_monotone_all_32",
+      "passed": true,
+      "detail": "all evaluation survival curves finite, in [0,1], nonincreasing"
+    },
+    {
+      "family": "determinism_statelessness",
+      "name": "repeat_center_restore_1e-12",
+      "passed": true,
+      "detail": "mask_same=True, max_abs_diff=0.000e+00"
+    },
+    {
+      "family": "determinism_statelessness",
+      "name": "repeat_center_calibrate_1e-12",
+      "passed": true,
+      "detail": "b_diff=0.000e+00, h_diff=0.000e+00"
+    },
+    {
+      "family": "regime_Referral",
+      "name": "Referral_Preserve",
+      "passed": true,
+      "detail": "val=0.043612 <= lim=0.05491 (headroom=+20.57%)"
+    },
+    {
+      "family": "regime_Referral",
+      "name": "Referral_Repair",
+      "passed": true,
+      "detail": "val=0.123405 <= lim=0.15450 (headroom=+20.13%)"
+    },
+    {
+      "family": "regime_Referral",
+      "name": "Referral_Focal",
+      "passed": true,
+      "detail": "val=0.072733 <= lim=0.09935 (headroom=+26.79%)"
+    },
+    {
+      "family": "regime_Referral",
+      "name": "Referral_Survival",
+      "passed": true,
+      "detail": "val=0.007465 <= lim=0.00996 (headroom=+25.05%)"
+    },
+    {
+      "family": "regime_Referral",
+      "name": "Referral_Withdrawal",
+      "passed": true,
+      "detail": "val=0.017036 <= lim=0.02357 (headroom=+27.72%)"
+    },
+    {
+      "family": "regime_Normalization",
+      "name": "Normalization_Preserve",
+      "passed": true,
+      "detail": "val=0.040975 <= lim=0.05188 (headroom=+21.02%)"
+    },
+    {
+      "family": "regime_Normalization",
+      "name": "Normalization_Repair",
+      "passed": true,
+      "detail": "val=0.119881 <= lim=0.14400 (headroom=+16.75%)"
+    },
+    {
+      "family": "regime_Normalization",
+      "name": "Normalization_Focal",
+      "passed": true,
+      "detail": "val=0.065792 <= lim=0.09096 (headroom=+27.67%)"
+    },
+    {
+      "family": "regime_Normalization",
+      "name": "Normalization_Survival",
+      "passed": true,
+      "detail": "val=0.008167 <= lim=0.01045 (headroom=+21.85%)"
+    },
+    {
+      "family": "regime_Normalization",
+      "name": "Normalization_Withdrawal",
+      "passed": true,
+      "detail": "val=0.018371 <= lim=0.02217 (headroom=+17.13%)"
+    },
+    {
+      "family": "regime_Contamination",
+      "name": "Contamination_Preserve",
+      "passed": true,
+      "detail": "val=0.051511 <= lim=0.06416 (headroom=+19.71%)"
+    },
+    {
+      "family": "regime_Contamination",
+      "name": "Contamination_Repair",
+      "passed": true,
+      "detail": "val=0.156502 <= lim=0.18882 (headroom=+17.12%)"
+    },
+    {
+      "family": "regime_Contamination",
+      "name": "Contamination_Focal",
+      "passed": true,
+      "detail": "val=0.127254 <= lim=0.15943 (headroom=+20.18%)"
+    },
+    {
+      "family": "regime_Contamination",
+      "name": "Contamination_Survival",
+      "passed": true,
+      "detail": "val=0.011522 <= lim=0.01506 (headroom=+23.49%)"
+    },
+    {
+      "family": "regime_Contamination",
+      "name": "Contamination_Withdrawal",
+      "passed": true,
+      "detail": "val=0.025290 <= lim=0.03200 (headroom=+20.97%)"
+    },
+    {
+      "family": "regime_Attrition",
+      "name": "Attrition_Preserve",
+      "passed": true,
+      "detail": "val=0.048368 <= lim=0.06033 (headroom=+19.83%)"
+    },
+    {
+      "family": "regime_Attrition",
+      "name": "Attrition_Repair",
+      "passed": true,
+      "detail": "val=0.150562 <= lim=0.17700 (headroom=+14.94%)"
+    },
+    {
+      "family": "regime_Attrition",
+      "name": "Attrition_Focal",
+      "passed": true,
+      "detail": "val=0.115709 <= lim=0.13678 (headroom=+15.40%)"
+    },
+    {
+      "family": "regime_Attrition",
+      "name": "Attrition_Survival",
+      "passed": true,
+      "detail": "val=0.009328 <= lim=0.01214 (headroom=+23.16%)"
+    },
+    {
+      "family": "regime_Attrition",
+      "name": "Attrition_Withdrawal",
+      "passed": true,
+      "detail": "val=0.019771 <= lim=0.02579 (headroom=+23.34%)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Preserve",
+      "passed": true,
+      "detail": "val=0.046117 <= lim=0.05782 (headroom=+20.24%)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Repair",
+      "passed": true,
+      "detail": "val=0.137588 <= lim=0.16450 (headroom=+16.36%)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Focal",
+      "passed": true,
+      "detail": "val=0.095372 <= lim=0.12208 (headroom=+21.88%)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Survival",
+      "passed": true,
+      "detail": "val=0.009121 <= lim=0.01181 (headroom=+22.77%)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "Pooled_Withdrawal",
+      "passed": true,
+      "detail": "val=0.020117 <= lim=0.02583 (headroom=+22.12%)"
+    },
+    {
+      "family": "integrity_and_interface",
+      "name": "backbone_after_worker",
+      "passed": true,
+      "detail": "post-execution digest"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "worker_clean_shutdown_10s",
+      "passed": true,
+      "detail": "shutdown_sec=0.927"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "peak_rss_le_3072_mib",
+      "passed": true,
+      "detail": "total=1319.4 MiB (grader=570.6, worker=748.8)"
+    },
+    {
+      "family": "pooled_and_resources",
+      "name": "wall_time_le_550s",
+      "passed": true,
+      "detail": "wall_sec=92.97"
+    }
+  ],
+  "interface_mode": "joint",
+  "metrics": {
+    "Pooled": {
+      "Preserve": 0.04611662000555917,
+      "Repair": 0.137587680364603,
+      "Focal": 0.09537200359590733,
+      "Survival": 0.009120649343809642,
+      "Withdrawal": 0.020116827385153677
+    },
+    "Referral": {
+      "Preserve": 0.0436124203671705,
+      "Repair": 0.12340492074774528,
+      "Focal": 0.07273315626838014,
+      "Survival": 0.007465117903840121,
+      "Withdrawal": 0.017035636302557475
+    },
+    "Normalization": {
+      "Preserve": 0.040974596186160714,
+      "Repair": 0.11988129327636793,
+      "Focal": 0.06579186652272664,
+      "Survival": 0.008167183392159227,
+      "Withdrawal": 0.018371248398623394
+    },
+    "Contamination": {
+      "Preserve": 0.051511115920868926,
+      "Repair": 0.15650212489805326,
+      "Focal": 0.127253515791308,
+      "Survival": 0.011522110546455818,
+      "Withdrawal": 0.025289822405017447
+    },
+    "Attrition": {
+      "Preserve": 0.04836834754803654,
+      "Repair": 0.1505623825362456,
+      "Focal": 0.11570947580121452,
+      "Survival": 0.009328185532783405,
+      "Withdrawal": 0.019770602434416393
+    }
+  },
+  "resources": {
+    "wall_sec": 92.971,
+    "worker_shutdown_sec": 0.927,
+    "grader_peak_rss_mib": 570.64,
+    "worker_peak_rss_mib": 748.79,
+    "total_peak_rss_mib": 1319.43
+  }
+}

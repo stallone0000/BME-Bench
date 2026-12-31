@@ -1,0 +1,23 @@
+{
+  "task_id": "bme-301-ieeejbhi-eegdm-label-efficient-eeg",
+  "subdomain": "T01_BSP",
+  "stack": "neuro-signal",
+  "status": "needs_a_repair",
+  "gate_mode": "sol62_medium_x1",
+  "difficulty_label": null,
+  "score": null,
+  "round": 0,
+  "harbor_oracle_reward": 1.0,
+  "harbor_nop_reward": 0.0,
+  "harbor_solver_reward": 0.0,
+  "real_systems_verified": true,
+  "anonymity_clean": true,
+  "gpu_required": false,
+  "difficulty_gate_valid": false,
+  "blockers": [
+    "HOST-LOAD-INDUCED FALSE-NEGATIVE TIMEOUT (status 124) ON AN ACTUALLY SOLVED TASK: In trial bme-301-ieeejbhi-eegdm-label-eff__WnCA85K, gpt-6.2-sol medium exited with reward 0.0 solely because tests/test.sh killed run_verifier.py at 585s (status 124). Direct forensic evidence from Step 100 of agent/trajectory.json (11:24:10Z, 1 min before verification) shows host load average was 42.16/40.10/41.28 on 20 CPU cores (>2.1x CPU oversubscription), starving the 2-CPU container to ~0.69 effective cores.",
+    "EXACT RECONSTRUCTION PROVES gpt-6.2-sol medium PASSED 27/27 NON-TIMEOUT CHECKS (ALL 12/12 HIDDEN REGIMES AND ALL 5/5 AGGREGATE MEANS): Replaying the exact model/classifier.py and model/decoder.py from agent/trajectory.json (verified against Step 79's 492 lines and Step 90's exact file tails, plus Step 92 & Step 102 edits) inside bmebench-base-neuro-signal:arm64 (--cpus 2) yields 12/12 hidden regimes PASS and 5/5 aggregate means PASS: lost_deflection=0.23361<=0.304, extraneous_voltage=0.12687<=0.196 (beating oracle 0.14246), slope=0.30896<=0.393 (matching oracle 0.30741), slow_component=0.28085<=0.383, weak_activity=0.48796<=0.516; peak RSS=1042.2 MiB<=3072 MiB; all integrity, anti-bypass (diff_tok=80.20 uV), determinism (det_diff=0.0), and all-inactive checks PASS. Total 12-regime CPU time is 565.3s (~5.89s CPU/subject; 363-480s projected wall time on an uncontended 2-CPU container, well within the 585s/600s budget; inflated to 814.7s solely by host load 42.7).",
+    "REQUIRED REPAIR: Because gpt-6.2-sol medium solved the Round 0 biomedical problem completely (clearing all 12 regimes and 5 means) and only timed out due to shared-host CPU starvation, finalizing as sol62-medium-unsolved-0of1 would be an invalid false negative. Role A must harden the biomedical engineering difficulty (so gpt-6.2-sol medium genuinely fails biomedical reconstruction accuracy/physics rather than wall-clock contention—noting wide oracle-vs-solver gaps on weak_activity [0.3695 vs 0.4880], R10_morphology_shift weak [0.3963 vs 0.5790], R12_compound_adversarial weak [0.3738 vs 0.5538], and R08_contact_loss lost [0.2905 vs 0.3272] or deeper non-stationary/multi-source EEG complexity) AND raise the verifier wall-clock budget in task.toml/CONTRACT.md (with Role B matching tests/test.sh and MAX_WALL_SEC, e.g., 900s-1200s) so legitimate optimization solvers are resilient to shared-host CPU load."
+  ],
+  "verified_utc": "2026-12-31T11:58:48Z"
+}

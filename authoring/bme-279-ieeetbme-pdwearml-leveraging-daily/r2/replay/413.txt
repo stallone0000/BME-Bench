@@ -1,0 +1,39 @@
+text(await tools.exec_command({cmd:`python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('/ 0.22)**4','/ 0.17)**4')
+s=s.replace('    harmonic = smooth(record["harmonic"] * (oscillator.conj() * quality)[:, None],\\n                      0.09) / np.maximum(smooth(quality, 0.09), 0.15)[:, None]','''    demodulated = record["harmonic"] * (oscillator.conj() * quality)[:, None]
+    harmonic = smooth(demodulated, 0.105)
+    harmonic /= np.maximum(smooth(quality, 0.105), 0.15)[:, None]''')
+s=s.replace('corrected_phase.conj()).real, 0.055)','corrected_phase.conj()).real, 0.075)')
+s=s.replace('    correction_phase = np.r_[0, np.cumsum(smooth(np.clip(increments, -0.075, 0.075), 0.18))]','''    correction_step = smooth(np.clip(increments, -0.075, 0.075), 0.18)
+    correction_phase = np.r_[0, np.cumsum(correction_step)]''')
+s=s.replace('    limit = np.nextafter(2.0, 0.0) - 4 * np.finfo(float).eps','    limit = 2.0 - 1e-12')
+s=s.replace('    for _ in range(3):\\n        prior =', '''    # Reweight the fit by the locally supported tremor envelope. In quiet
+    # intervals the fit can still follow the vibration with its contact ratio.
+    for _ in range(3):
+        prior =''')
+open(p,'w').write(s)
+PY
+OPENBLAS_NUM_THREADS=2 python3 - <<'PY'
+import resource
+from time import perf_counter
+
+import numpy as np
+from runner import process
+
+rng = np.random.default_rng(10)
+started = perf_counter()
+for fs in (100, 200):
+    raw = rng.normal(size=(3, 21*fs, 3))
+    baseline = process(raw, fs)
+    for i in range(12):
+        y = process(raw if i % 2 else rng.normal(size=raw.shape), fs)
+        assert y.shape == raw.shape
+        assert np.isfinite(y).all()
+        assert np.max(np.linalg.norm(y, axis=-1)) <= 2
+        if i % 2:
+            assert np.array_equal(y, baseline)
+print(f'26 full-length calls in {perf_counter()-started:.2f} s, peak process RSS {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss} KiB')
+PY
+python3 smoke.py
+sha256sum kernels.py runner.py`}))

@@ -2,7 +2,7 @@ import numpy as np
 from modules import R, A, N, sample
 
 
-def recover(case):
+def contour_fit(case):
     times, xyz, ed, bank, fields, mean, scale = (
         case[k] for k in ('times', 'xyz', 'ed', 'bank', 'fields', 'mean', 'scale'))
     T = len(times)
@@ -34,7 +34,7 @@ def recover(case):
     C[0, ids[:, -2]] = 1
     C[1, ids[:, -1]] = 1
     reg += C.T@C*1e8
-    for it in range(9):
+    for it in range(6):
         pars = p[ids]
         tau = times + pars[:, -2:]@h[:, :2].T
         q = sample(bank, tau)
@@ -74,3 +74,101 @@ def recover(case):
         if it >= 4 and np.max(abs(step)) < .0005:
             break
     return p[:48].reshape(2, 8, 3), p[ids[:, -2:]]
+
+
+def packet_fit(res, period, good):
+    # Circular profile likelihood for each split and either subtraction order.
+    # res: slice, frame, point, axis, polarity
+    n = res.shape[1]
+    phasor = good[..., None]*np.exp((2j*np.pi/period[:, None, None, :, None])*res)
+    c = phasor.sum(axis=2).cumsum(axis=1)
+    blocks = np.stack((c[:, 2:n-3], c[:, -1:] - c[:, 2:n-3]), 2)
+    score = abs(blocks).sum(axis=3)
+    idx = score.max(axis=-1).sum(axis=-1).argmax(axis=-1)
+    win = blocks[np.arange(R), idx]
+    pol = score[np.arange(R), idx].argmax(axis=-1)
+    bias = np.angle(np.take_along_axis(win, pol[:, :, None, None], -1)[..., 0])
+    packet = (np.arange(n) >= 3+idx[:, None]).astype(int)
+    return packet, 1.-2.*pol[np.arange(R)[:, None], packet], bias*period[:, None]/(2*np.pi)
+
+
+def refine(case, z, clocks):
+    t, bank = case['times'], case['bank']
+    T = len(t)
+    h = np.column_stack([np.ones(T), np.sin(2*np.pi*t)])
+    period = case['period']
+    phase = case['phase'].reshape(T, 2, R, A, 3).transpose(2, 0, 1, 3, 4).reshape(R, T, 24, 3)
+    valid = np.isfinite(phase)
+    y = np.nan_to_num(phase)*period[:, None, None]/(2*np.pi)
+    # Local spatial design for projected motion, packet references and scanner ramp.
+    f = np.einsum('sik,sakl->sail', case['axes'], case['fields'][:N].reshape(R,A,3,8))
+    spatial = np.zeros((R,2,A,3,25))
+    spatial[:,0,...,:8] = f
+    spatial[:,1,...,8:16] = f
+    spatial[...,16:19] = np.eye(3)
+    xy = case['ed'][:,:N].reshape(2,R,A,3).transpose(1,0,2,3)[...,:2]/[50.,28.]
+    spatial[...,19:] = (xy[...,None,:,None]*np.eye(3)[:,None,:]).reshape(R,2,A,3,6)
+    S = spatial.reshape(R,72,25)
+    # First 48 global parameters, then local offsets, gradients and clocks.
+    ids = np.column_stack([np.tile(np.arange(48),(R,1)),48+np.arange(R*14).reshape(R,14)])
+    center = np.r_[case['mean'].ravel(), np.zeros(84)]
+    x = center.copy()
+    x[:48] = z.ravel()
+    x[ids[:,-2:]] = clocks
+    sd = np.r_[np.tile(case['scale'].ravel(),2),
+               np.tile([10.]*6+[.44]*6+[.045,.034],R)]
+    prior = np.diag((.17/sd)**2)
+    C = np.zeros((2,132))
+    C[0, ids[:,-2]] = 1
+    C[1, ids[:,-1]] = 1
+    prior += 1e7*C.T@C
+    J = np.zeros((R,T,25,62))
+    J[:,:,19:,54:60] = np.eye(6)
+    for it in range(12):
+        tau = t + x[ids[:,-2:]]@h.T
+        q = sample(bank, tau)
+        dq = (sample(bank, tau+.0008)-sample(bank, tau-.0008))/.0016
+        code = x[:48].reshape(16,3).T
+        m = q@code
+        if it in (0, 3, 6):
+            prediction = (m @ S[:,:,:16].transpose(0,2,1)).reshape(R,T,24,3)
+            ramp = (S[:,:,19:] @ x[ids[:,54:60]][...,None]).reshape(R,1,24,3)
+            packet, sign, bias = packet_fit((y-ramp)[...,None]-prediction[...,None]*[1,-1],
+                                             period, valid)
+            x[ids[:,48:54]] = bias.reshape(R,6)
+            J[:,:,16:19,48:54] = np.eye(6).reshape(2,3,6)[packet]
+        J[:,:,np.arange(16)[:,None],np.arange(48).reshape(16,3)] = (q*sign[...,None])[:,:,None]
+        J[:,:,:16,-2:] = (dq@code*sign[...,None])[...,None]*h[:,None,:]
+        model = (J @ x[ids][:,None,:,None])[:,:,:,0]
+        model[:,:,:16] = m*sign[...,None]
+        residual = y - (model@S.transpose(0,2,1)).reshape(R,T,24,3)
+        residual -= period[:,None,None]*np.rint(residual/period[:,None,None])
+        width = max(.51,1.35*.67**it)
+        w = valid/(1+(residual/width)**4)
+        # Coherent ghost frames have shifted background in several channels.
+        if it >= 3:
+            support = w.sum((2,3))/np.maximum(valid.sum((2,3)),1)
+            w *= np.minimum(1.,support/.82)[:,:,None,None]**6
+        adj = S[:,None].transpose(0,1,3,2)*w.reshape(R,T,1,72)
+        jt = J.swapaxes(-1,-2)
+        H = (jt @ ((adj @ S[:,None]) @ J)).sum(axis=1)
+        g = (jt @ (adj @ residual.reshape(R,T,72,1))).sum(axis=1)[...,0]
+        mat = prior.copy()
+        rhs = prior@(center-x)
+        for s, ix in enumerate(ids):
+            mat[np.ix_(ix,ix)] += H[s]
+            rhs[ix] += g[s]
+        step = np.linalg.solve(mat,rhs)
+        x += step
+        if it >= 7 and abs(step).max() < .0002:
+            break
+    return x[:48].reshape(2,8,3), x[ids[:,-2:]]
+
+
+def recover(case):
+    from threadpoolctl import threadpool_limits
+    with threadpool_limits(limits=1, user_api='blas'):
+        z, clocks = contour_fit(case)
+        if not np.isfinite(case['phase']).any():
+            return z, clocks
+        return refine(case, z, clocks)

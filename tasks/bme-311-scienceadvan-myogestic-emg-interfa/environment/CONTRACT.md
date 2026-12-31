@@ -150,15 +150,15 @@ wearers and separately within each regime. All denominators are positive.
 
 | Score | Observations | Pooled maximum | Each regime maximum |
 |---|---|---:|---:|
-| Hold error | settled holds | 0.0446 | 0.077 |
-| Open and fine control | w = 1 at y = 0, w = 8 at 0 < y ≤ 0.25, otherwise w = 0 | 0.0285 | 0.046 |
-| Closing error | Δy > 1e-9 | 0.063 | 0.095 |
-| Release error | Δy < -1e-9 | 0.075 | 0.098 |
-| Hold motion | settled holds, z = Δp | 0.01825 | 0.0265 |
+| Hold error | settled holds | 0.0404 | 0.065 |
+| Open and fine control | w = 1 at y = 0, w = 8 at 0 < y ≤ 0.25, otherwise w = 0 | 0.0256 | 0.0395 |
+| Closing error | Δy > 1e-9 | 0.060 | 0.068 |
+| Release error | Δy < -1e-9 | 0.072 | 0.0845 |
+| Hold motion | settled holds, z = Δp | 0.01745 | 0.0245 |
 
 Errors use normalized flexion units and motion uses normalized flexion
 per tick. All maxima are inclusive, compared in float64 without rounding.
 At least 11 of the 12 regime hold-motion scores must also be at most
-0.0242. Count every regime separately, including equal scores.
+0.0212. Count every regime separately, including equal scores.
 A valid submission satisfying every maximum receives 1.0. Otherwise it
 receives 0.0. No ranking, tie breaking or partial credit applies.

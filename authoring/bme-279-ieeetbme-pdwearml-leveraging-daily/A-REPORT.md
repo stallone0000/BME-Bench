@@ -1,109 +1,74 @@
-# Round 1 engineering report
+# Round 2 engineering and verification report
 
-## Task and provenance
+## Scope
 
-One offline wrist signal recovery task, T08_BSWS, neuro-signal, CPU on linux/arm64. The target is a signed, sample-aligned physical waveform underlying a simulated rig. There are no patient outcome labels. The supplied brief, contract, configuration and environment are the entire day-one surface. The three recordings have different clocks. The activity IDs, sampling rates, magnitude channel, bandpass and horizontal feature fusion come from the upstream workflow. PROVENANCE.md records the source mapping and distinctions between the study and the phantom.
+The task remains one offline wrist signal recovery problem. The upstream supervised walking, chair rise and drinking activities enter through the four-channel watch extractor and within-person feature merge. The source record and commit are in PROVENANCE.md. The filter design, filtering, autocorrelation and merge functions match upstream syntax trees (r2/source.log). The independent scalar check in r2/scalar_check compared the XYZ operator, eligible counts and all six window readouts against the supplied kernels at both rates in all four regimes. The r2/geometry_check audit isolated each mode on 96 contact trajectories. Unit lengths, angular separation and inclination stayed in bounds. The largest component of the combined vibration normal to its moving contact plane was below 4e-16 m/s². No patient data or clinical labels enter the task.
 
-The source revision is c2971614e9f8d275c1ca7a06900451be3cd19595. The syntax trees of butter_bandpass, butter_bandpass_filter, autocorr and merge_horizontal match upstream. The MIT notice matches byte for byte. The original runner and signal kernels, both starter modules and the shape-only smoke input are unchanged from Round 0. The audit in audit.py checks packaging, public hashes, source attribution, paths and mirror leaks. The public handoff carries the hashes. Private scalar comparisons using the supplied kernels on both sampling rates and all four regimes agree with the independent vectorized reader to within 2.7e-15. See r1/source.log and r1/scalar.log.
+The phantom adds two simultaneous shear drives with independent sweeps, phases, movement modulation and second-harmonic interruptions. Their contact plane moves with grip. Its mounting inclination is shared across activities up to load and drift. A single local harmonic line leaves another nuisance component in the wrist estimate. A strong projection in the wrong direction can preserve intensity while failing the transverse readout. Suppression of weak amplitudes trades quiet error against active recovery and transition autocorrelation. Q is computed per window on a log scale so repeated low-level errors contribute even in the presence of isolated large impacts.
 
-## What changed
+The private reference retains the starter window analysis and merge. It estimates a common axis from confidence-weighted contact normals, pools frequency evidence, tracks activity-specific ridges and fits two varying transfer coefficients jointly with a complex envelope. It uses sustained coherence to distinguish contact bursts from bouts and restores filter phase. It approximates tremor by its shared major line, so independent drift and quadrature still produce directional error. The signal analysis and banded least-squares machinery adapt parts of the previous winning implementation. No simulator state or regime labels enter inference. The resource constraint is combined peak RSS. The contract permits offline processing within the triplet.
 
-An activity-wide vibration direction was a usable shortcut. The new rig rotates its contact axis continuously and changes grip rapidly twice. The vibration sweeps across the tremor band and its co-directed harmonic intermittently disappears. Load shifts the tremor frequency independently. We retain tilt, harmonic motion, sensor bias, quantization, broadband noise, shocks, ringing and intermittent elliptical tremor. The four combined acquisition conditions emphasize regripping, harmonic interruptions during weak tremor, contact under vigorous motion and a combination of disruptions with faster ramps. Each has 128 subjects at each rate. The 1,024 triplets give 82,944 scored windows per complete run.
+## Mechanical comparison
 
-The five readouts now have separate pooled and regime limits. Keeping per-axis spectra exposes spatial errors hidden by summing power over axes. Autocorrelation targets low-intensity and transition windows. Extending a gate can preserve transitions but leaks vibration into quiet periods. Suppressing ambiguous directions reduces leakage at the cost of active amplitude and spectral fidelity. A phase error can preserve those features and still lose on signed vector distance. The 304 MiB total peak RSS budget includes the reader and the largest child peak. The verifier allowance is 900 s for the expanded workload. These are offline engineering constraints. Future samples within the triplet are permitted.
+The previous winner was recovered from 19 workspace edits in the successful trial. r2/winner_check.py checks the reconstruction against the recorded command stream, replays the edits with relocated scratch files, compares both final modules byte for byte and checks all 25 full-precision values and window counts against the original result. The archived verifier gave 1.0 on 57/57 checks. The same installed file hashes appear under r2/parity and r2/r1_winner. The release replay passed all 32 non-readout checks and failed all 30 readout limits.
 
-## Reference implementation
+The upgraded heuristic shares the phase-aware analysis and robust common inclination fit. It tracks local plane projectors through dropouts, applies a distortionless beam, tracks a pooled frequency ridge and gates the estimated envelope against local background. It met every non-Q readout and missed all five Q limits. This comparison demonstrates a quiet-interval failure, without claiming every projection method will fail. The static control uses per-activity bandpass, PCA and gating. The standalone control runs the reference through alternate imports, passes smoke and fails integration. A separate direct comparison in r2/bypass_compare confirmed exact equality with the oracle on eight full triplets spanning all four regimes at both rates. The unmodified starter lacks reconstruction. No control is rejected by name.
 
-The installer extends the existing extractor and appends reconstruction to the loader while keeping its aligned horizontal merge. The extractor uses broadband energy to discount contacts and smooths confidence-weighted second-harmonic spatial projectors at two time scales. The loader fits a robust subject line to local plane constraints, regularizes each task toward that line and computes a moving oblique projection. Capped cross-task spectral votes and the merged feature row determine a common frequency prior. Local detuning and support over the bout control the reconstruction. The filter delay remains in the signal, and the estimate returns to the device grid. All input information comes from the ordinary runner.
+## Release runs
 
-## Controls and reproducibility
+Every row uses the same tagged ARM64 Docker image, two CPUs, two threads per specified math backend and disabled networking. Logs, installed hashes, results and rewards are in r2 under each row name. The normal verifier processes 1,024 triplets or 82,944 overlapping windows. Failed integration stops numerical scoring.
 
-The winning agent's final workspace was reconstructed from all 16 file-editing commands in the archived successful trial. r1/replay_audit.py compares those commands with agent/codex.txt, checks the intermediate 280-line loader excerpt from item 82 and replays the edits in a temporary directory. Only diagnostic runs were dropped and scratch copies relocated. Item 71 wrote the edit before its smoke failure and item 73 corrected it. No solver adaptation was necessary. The files in a-controls/r0_winner match replay byte for byte. See r1/winner.sha256, replay.log and HARBOR-SOL62M-R0.json.
+| Run | Reward | Passed | Seconds | RSS MiB | Failed limits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| oracle_dev | 1.0 | 62/62 | 95.14 | 247.04 | 0 |
+| oracle_dev_repeat | 1.0 | 62/62 | 104.95 | 247.17 | 0 |
+| oracle_fresh | 1.0 | 62/62 | 115.00 | 247.2 | 0 |
+| oracle_fresh_repeat | 1.0 | 62/62 | 122.32 | 247.42 | 0 |
+| r1_winner | 0.0 | 32/62 | 255.49 | 220.91 | 30 |
+| strong_competent_baseline | 0.0 | 57/62 | 136.75 | 247.79 | 5 |
+| decoupled_or_static | 0.0 | 32/62 | 70.98 | 222.24 | 30 |
+| standalone_bypass | 0.0 | 7/12 | 3.31 | 232.07 | n/a |
+| nop | 0.0 | 7/12 | 3.79 | 230.96 | n/a |
 
-The upgraded baseline tracks the overtone axis with overlapping local covariances, interpolates sign-consistent directions, solves for a common tremor line and uses oblique projection with a pooled frequency prior and dynamic programming ridge tracker. The decoupled control uses a local bandpass, PCA and amplitude gate. The bypass runs the full reference algorithm through replacement imports in the runner. Its numerical output isolates enforcement of the integration path. The untouched starter reaches the unimplemented reconstruction method. These checks enforce the expected workflow inside a shared container. These checks assume an honest container environment.
+The slowest oracle leaves 7.36× wall-time headroom against 900 s. All 30 readouts and the 304 MiB RSS budget leave 16.40%–22.94% across individual release runs. The 2 m/s² instrument range and replay equality are hard invariants. The largest scored vector norms were 1.593774 m/s² on development and 1.830907 m/s² on validation. These are per-sample validity checks and are excluded from the 30 accuracy margins. All tests passed on both full repeats with identical numerical scores and window counts.
 
-| Run | Reward | Checks passed | Regimes failed | E | Q | A | C | P | s | MiB |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| oracle_dev | 1.0 | 21/21 | 0 | 0.042870 | 0.016797 | 0.028990 | 0.025575 | 0.037185 | 64.78 | 248.5 |
-| oracle_dev_repeat | 1.0 | 21/21 | 0 | 0.042870 | 0.016797 | 0.028990 | 0.025575 | 0.037185 | 71.15 | 246.4 |
-| oracle_blind | 1.0 | 21/21 | 0 | 0.042928 | 0.017454 | 0.029278 | 0.025761 | 0.037389 | 124.50 | 248.8 |
-| oracle_blind_repeat | 1.0 | 21/21 | 0 | 0.042928 | 0.017454 | 0.029278 | 0.025761 | 0.037389 | 147.71 | 248.6 |
-| oracle_blind2 | 1.0 | 21/21 | 0 | 0.043283 | 0.017159 | 0.029711 | 0.025691 | 0.037681 | 140.00 | 247.9 |
-| oracle_blind2_repeat | 1.0 | 21/21 | 0 | 0.043283 | 0.017159 | 0.029711 | 0.025691 | 0.037681 | 148.34 | 249.0 |
-| oracle_blind3 | 1.0 | 21/21 | 0 | 0.043116 | 0.017118 | 0.028959 | 0.026057 | 0.037331 | 138.21 | 249.2 |
-| oracle_blind3_repeat | 1.0 | 21/21 | 0 | 0.043116 | 0.017118 | 0.028959 | 0.026057 | 0.037331 | 143.66 | 248.1 |
-| r0_winner | 0.0 | 12/21 | 4 | 0.188503 | 0.142976 | 0.109379 | 0.116675 | 0.181733 | 403.41 | 233.2 |
-| strong_competent_baseline | 0.0 | 13/21 | 4 | 0.056472 | 0.030297 | 0.037476 | 0.030963 | 0.052462 | 100.63 | 245.9 |
-| decoupled_or_static | 0.0 | 12/21 | 4 | 0.292179 | 0.283850 | 0.107061 | 0.201643 | 0.274092 | 62.34 | 211.0 |
-| standalone_bypass | 0.0 | 18/21 | 0 | 0.042870 | 0.016797 | 0.028990 | 0.025575 | 0.037185 | 89.37 | 246.5 |
-| nop | 0.0 | 3/12 | — | — | — | — | — | — | 8.74 | 233.5 |
+## Limits and held-out results
 
-The recovered winner failed all 25 limits. The upgraded baseline missed at least one limit in each regime. Each algorithm passed the integration, boundary and resource checks. The following counts compare raw per-regime errors against the public limits.
+The two calibration draws used base offsets 279200000 and 179200000. The limits use the mean of the two development scores divided by 0.805 and rounded, as recorded in r2/limits.log. The raw calibration logs use provisional limits, including the earlier linear threshold on the new logarithmic Q. They are measurement runs. Only the release rows above use the frozen thresholds. r2/freeze.sha256 covers all task files before drawing fresh base 160334329251075339. r2/check_setup.py checks that only this offset differs in the held-out suite. r2/finalize.py verifies direct pooling and checks each individual margin without averaging over seeds. Positive headroom means 100 × (1 − value / limit).
 
-| Control | Set | E | Q | A | C | P | Missed limits |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| r0_winner | Pooled | 0.188503 | 0.142976 | 0.109379 | 0.116675 | 0.181733 | 5 |
-| r0_winner | Regrip | 0.243714 | 0.198703 | 0.141703 | 0.156420 | 0.236106 | 5 |
-| r0_winner | Interruption | 0.196622 | 0.155984 | 0.120802 | 0.122314 | 0.191759 | 5 |
-| r0_winner | Contact | 0.158709 | 0.111971 | 0.092204 | 0.092368 | 0.152816 | 5 |
-| r0_winner | Combined | 0.154967 | 0.103506 | 0.084963 | 0.090195 | 0.146249 | 5 |
-| strong_competent_baseline | Pooled | 0.056472 | 0.030297 | 0.037476 | 0.030963 | 0.052462 | 4 |
-| strong_competent_baseline | Regrip | 0.046536 | 0.024957 | 0.031513 | 0.026444 | 0.043274 | 5 |
-| strong_competent_baseline | Interruption | 0.053821 | 0.033562 | 0.036454 | 0.029827 | 0.051027 | 3 |
-| strong_competent_baseline | Contact | 0.059919 | 0.033605 | 0.040289 | 0.033262 | 0.056261 | 4 |
-| strong_competent_baseline | Combined | 0.065611 | 0.028969 | 0.041367 | 0.035294 | 0.059285 | 4 |
+| Readout | Ceiling | Dev | Fresh | Dev % | Fresh % | Prior winner | Strong heuristic |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| regripping_strong_vib_E | 0.04852 | 0.038890 | 0.038874 | 19.85 | 19.88 | 0.494902 | 0.040273 |
+| regripping_strong_vib_Q | 2.37 | 1.879544 | 1.840395 | 20.69 | 22.35 | 33.196045 | 2.754292 |
+| regripping_strong_vib_A | 0.03096 | 0.025151 | 0.024860 | 18.76 | 19.70 | 0.163829 | 0.024827 |
+| regripping_strong_vib_C | 0.02285 | 0.018710 | 0.017608 | 18.12 | 22.94 | 0.356876 | 0.017958 |
+| regripping_strong_vib_P | 0.03969 | 0.031982 | 0.031800 | 19.42 | 19.88 | 0.458302 | 0.033452 |
+| regripping_strong_vib_D | 0.06309 | 0.050481 | 0.051034 | 19.99 | 19.11 | 0.340330 | 0.051677 |
+| harmonic_dropouts_weak_bouts_E | 0.04663 | 0.037750 | 0.037128 | 19.04 | 20.38 | 0.397961 | 0.042687 |
+| harmonic_dropouts_weak_bouts_Q | 2.9065 | 2.426292 | 2.334405 | 16.52 | 19.68 | 31.864515 | 4.272550 |
+| harmonic_dropouts_weak_bouts_A | 0.03625 | 0.029290 | 0.029478 | 19.20 | 18.68 | 0.151312 | 0.028914 |
+| harmonic_dropouts_weak_bouts_C | 0.03711 | 0.030913 | 0.031024 | 16.70 | 16.40 | 0.272480 | 0.027535 |
+| harmonic_dropouts_weak_bouts_P | 0.03962 | 0.032278 | 0.031566 | 18.53 | 20.33 | 0.376700 | 0.037386 |
+| harmonic_dropouts_weak_bouts_D | 0.05009 | 0.040069 | 0.040673 | 20.01 | 18.80 | 0.292377 | 0.041745 |
+| heavy_contact_strong_motion_E | 0.05639 | 0.045887 | 0.046166 | 18.63 | 18.13 | 0.439155 | 0.048940 |
+| heavy_contact_strong_motion_Q | 3.4295 | 2.742605 | 2.865501 | 20.03 | 16.45 | 31.730468 | 3.894118 |
+| heavy_contact_strong_motion_A | 0.03572 | 0.028878 | 0.029040 | 19.16 | 18.70 | 0.145491 | 0.028773 |
+| heavy_contact_strong_motion_C | 0.02865 | 0.023514 | 0.022551 | 17.93 | 21.29 | 0.289064 | 0.021984 |
+| heavy_contact_strong_motion_P | 0.04699 | 0.037994 | 0.038449 | 19.14 | 18.18 | 0.404950 | 0.041256 |
+| heavy_contact_strong_motion_D | 0.06772 | 0.055008 | 0.054910 | 18.77 | 18.92 | 0.302119 | 0.055959 |
+| combined_shifts_rapid_bouts_E | 0.05919 | 0.047683 | 0.047617 | 19.44 | 19.55 | 0.442832 | 0.050266 |
+| combined_shifts_rapid_bouts_Q | 3.893 | 3.208087 | 3.217452 | 17.59 | 17.35 | 32.401390 | 4.620508 |
+| combined_shifts_rapid_bouts_A | 0.04004 | 0.032420 | 0.032698 | 19.03 | 18.34 | 0.154742 | 0.030239 |
+| combined_shifts_rapid_bouts_C | 0.03531 | 0.028749 | 0.028438 | 18.58 | 19.46 | 0.314038 | 0.027002 |
+| combined_shifts_rapid_bouts_P | 0.051 | 0.041191 | 0.040524 | 19.23 | 20.54 | 0.414264 | 0.043488 |
+| combined_shifts_rapid_bouts_D | 0.07108 | 0.055823 | 0.056283 | 21.46 | 20.82 | 0.296545 | 0.057555 |
+| pooled_E | 0.05268 | 0.042552 | 0.042446 | 19.22 | 19.43 | 0.443713 | 0.045542 |
+| pooled_Q | 3.1474 | 2.561982 | 2.561198 | 18.60 | 18.62 | 32.294301 | 3.888669 |
+| pooled_A | 0.03566 | 0.028868 | 0.028941 | 19.05 | 18.84 | 0.153949 | 0.028126 |
+| pooled_C | 0.03233 | 0.026640 | 0.026103 | 17.60 | 19.26 | 0.302250 | 0.024537 |
+| pooled_P | 0.04433 | 0.035861 | 0.035585 | 19.10 | 19.73 | 0.413554 | 0.038896 |
+| pooled_D | 0.06342 | 0.050714 | 0.051059 | 20.03 | 19.49 | 0.308695 | 0.052086 |
 
-## Margin audit
+## Reproduction and handoff
 
-Each cell reports the measured error in m/s² followed by 100 × (1 − error / limit). Each row contains five independent decisions. The oracle repeats have identical numeric readouts. The verifier additionally requires cross-process and intervening-call agreement to absolute tolerance 1e-12.
-
-| Suite | Set | E | Q | A | C | P |
-| --- | --- | --- | --- | --- | --- | --- |
-| oracle_dev | Pooled | 0.042870 (19.57%) | 0.016797 (19.63%) | 0.028990 (19.47%) | 0.025575 (19.06%) | 0.037185 (19.51%) |
-| oracle_dev | Regrip | 0.035946 (19.22%) | 0.014244 (16.70%) | 0.024588 (19.38%) | 0.021047 (18.74%) | 0.030960 (19.17%) |
-| oracle_dev | Interruption | 0.039446 (19.66%) | 0.017699 (23.38%) | 0.030137 (19.20%) | 0.024842 (19.08%) | 0.035562 (19.72%) |
-| oracle_dev | Contact | 0.044517 (19.64%) | 0.018182 (18.10%) | 0.031549 (20.93%) | 0.027269 (19.32%) | 0.039163 (19.58%) |
-| oracle_dev | Combined | 0.051571 (19.42%) | 0.017061 (16.78%) | 0.029737 (21.75%) | 0.029964 (19.23%) | 0.043054 (19.37%) |
-| oracle_blind | Pooled | 0.042928 (19.46%) | 0.017454 (16.49%) | 0.029278 (18.67%) | 0.025761 (18.48%) | 0.037389 (19.07%) |
-| oracle_blind | Regrip | 0.035437 (20.37%) | 0.013557 (20.72%) | 0.024346 (20.18%) | 0.021367 (17.50%) | 0.030453 (20.49%) |
-| oracle_blind | Interruption | 0.039151 (20.26%) | 0.019897 (13.87%) | 0.028789 (22.82%) | 0.024287 (20.89%) | 0.035370 (20.16%) |
-| oracle_blind | Contact | 0.045581 (17.72%) | 0.019153 (13.73%) | 0.033048 (17.17%) | 0.027643 (18.22%) | 0.040376 (17.09%) |
-| oracle_blind | Combined | 0.051542 (19.47%) | 0.017176 (16.22%) | 0.030793 (18.97%) | 0.030975 (16.51%) | 0.043356 (18.81%) |
-| oracle_blind2 | Pooled | 0.043283 (18.79%) | 0.017159 (17.90%) | 0.029711 (17.47%) | 0.025691 (18.70%) | 0.037681 (18.44%) |
-| oracle_blind2 | Regrip | 0.036228 (18.59%) | 0.014315 (16.29%) | 0.025314 (17.00%) | 0.021161 (18.30%) | 0.031324 (18.21%) |
-| oracle_blind2 | Interruption | 0.039844 (18.85%) | 0.019257 (16.64%) | 0.029545 (20.79%) | 0.025729 (16.19%) | 0.035889 (18.99%) |
-| oracle_blind2 | Contact | 0.045712 (17.49%) | 0.018661 (15.94%) | 0.033299 (16.54%) | 0.026970 (20.21%) | 0.040590 (16.65%) |
-| oracle_blind2 | Combined | 0.051350 (19.77%) | 0.016350 (20.25%) | 0.030643 (19.36%) | 0.029563 (20.32%) | 0.042919 (19.63%) |
-| oracle_blind3 | Pooled | 0.043116 (19.11%) | 0.017118 (18.10%) | 0.028959 (19.56%) | 0.026057 (17.54%) | 0.037331 (19.20%) |
-| oracle_blind3 | Regrip | 0.036028 (19.04%) | 0.013459 (21.29%) | 0.024508 (19.64%) | 0.022120 (14.59%) | 0.030848 (19.46%) |
-| oracle_blind3 | Interruption | 0.039590 (19.37%) | 0.019644 (14.96%) | 0.029137 (21.88%) | 0.025177 (17.99%) | 0.035622 (19.59%) |
-| oracle_blind3 | Contact | 0.044648 (19.41%) | 0.018712 (15.71%) | 0.031883 (20.09%) | 0.027606 (18.33%) | 0.039478 (18.94%) |
-| oracle_blind3 | Combined | 0.052198 (18.44%) | 0.016593 (19.06%) | 0.030243 (20.41%) | 0.030286 (18.37%) | 0.043377 (18.77%) |
-
-| Validation | Set | E | Q | A | C | P |
-| --- | --- | --- | --- | --- | --- | --- |
-| All held-out windows | Pooled | 0.043109 (19.12%) | 0.017244 (17.49%) | 0.029315 (18.57%) | 0.025836 (18.24%) | 0.037467 (18.90%) |
-| All held-out windows | Regrip | 0.035898 (19.33%) | 0.013778 (19.43%) | 0.024722 (18.94%) | 0.021551 (16.79%) | 0.030875 (19.39%) |
-| All held-out windows | Interruption | 0.039528 (19.49%) | 0.019600 (15.15%) | 0.029157 (21.83%) | 0.025069 (18.34%) | 0.035627 (19.58%) |
-| All held-out windows | Contact | 0.045314 (18.21%) | 0.018840 (15.13%) | 0.032743 (17.94%) | 0.027404 (18.92%) | 0.040148 (17.56%) |
-| All held-out windows | Combined | 0.051697 (19.22%) | 0.016706 (18.51%) | 0.030559 (19.58%) | 0.030279 (18.38%) | 0.043217 (19.07%) |
-
-Development and validation across all held-out windows give 50 margins spanning 15.133% to 23.382%. The independent batches are also evaluated separately. Combined means weight each metric by the eligible count in that batch, exactly as for the main reader. The full range across individual runs including development was 13.727% to 23.382%. The individual exceptions to the 15–24% authoring target were oracle_blind Interruption Q 13.867%, oracle_blind Contact Q 13.727%, oracle_blind3 Regrip C 14.594%, oracle_blind3 Interruption Q 14.963%.
-
-The maximum sample norm was 1.6500 m/s² against 2.0 (17.50% margin). Worst peak RSS was 249.15 MiB against 304 (18.04% margin). The slowest oracle verifier took 148.34 s, giving 6.07× against 900 s.
-
-## Calibration record
-
-The initial pilot of 128 triplets per regime passed the binary reward on its development and test draws. Quiet leakage had only 9.0% margin in one regime. Both pilot draws became development data for the expanded 256-triplet regimes. The subsequent calibration run in r1/expanded exposed 13.48% margin for quiet leakage during interruptions. The corresponding ceiling changed from 0.0224 to 0.0231. With that limit fixed, the next draw in r1/gate exposed 13.44% margin there. At that point we raised the gate floor to reduce leakage. These preliminary runs are excluded from the final validation claim. Settings are fixed across all people, rates and regimes.
-
-The next four calibration suites with bases 127900000, 2227117942, 2506359633 and 3574114140 exposed quiet margins up to 25.34% and an active margin of 14.89%. We reduced three quiet ceilings and raised two active ceilings. r1/tight.py records the changes. The pooled limits, sources and reconstruction stayed fixed. r1/verify_release.py recomputes every margin from the four archived workloads with the release table. Those 100 calibration measurements span 15.81–23.55%. These measurements belong to the earlier gate.
-
-With those limits frozen, the previous gate passed three additional 1,024-triplet trials, yet had 13.24–28.44% margins across conditions. For traceability the original measurement files are in release_validation, release_v2 and release_v3. Those workloads became calibration evidence. The final reconstruction adjusts its gate per recording using the background level, bout contrast and uncertainty in the overtone direction. The reference implementation has no access to regime membership or seeds. The controls use the identical release verifier throughout. The standalone control was rerun with the final algorithm.
-
-Development starts at seed base 127900000. The final validation uses independent bases [9018218910, 20080906144, 30095213247]. Each batch doubles the official sample count to 512 triplets per regime (2,048 total, 165,888 windows). The first batch passed all limits but had two quiet margins below 15%. Two additional bases were drawn together to improve the precision of the conditional means. We included every batch and retained the same oracle and limits. The three r1/blind directories differ from the official verifier only in the base, sample count and related comment. All limits are identical. Each consecutive block of 128 people alternates the two rates. The release hashes in r1/freeze.sha256 precede the draw. The repeats use the exact same workloads. These finite tests cannot guarantee identical margins on arbitrary future draws.
-
-## Reproduction
-
-Run r1/reproduce from the authoring directory. It builds the required ARM64 tag, checks the replay and readouts, executes the complete main-container test script for all four oracle pairs and the five controls, checks results and removes the image. All runs use two CPU cores, four thread environment variables set to two, automatic removal, a named cleanup trap, no network and the task memory allocation. These are direct Docker runs. Independent blind verification is left to Role B.
-
-Evidence lives under r1/<run>/results.json, reward.txt and run.log. Control evidence directories use the release_ prefix. The r0_winner evidence directory is release_winner. The exact controls live under a-controls/. The private validation script is r1/verify_release.py. The original trial, historical reviews and the archived easy task remain separate.
+Run the private reproduce script to build, run both cohorts and controls, and remove the tagged image. The original evidence is retained in r2. The refreshed PUBLIC-HANDOFF.md lists only day-one hashes and packaging checks. The prior B and C reports describe Round 1. This is Role A Docker evidence. Independent Role B verification remains pending.

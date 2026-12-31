@@ -3,17 +3,12 @@
   "task_id": "bme-311-scienceadvan-myogestic-emg-interfa",
   "harbor_oracle_reward": 0.0,
   "harbor_nop_reward": 0.0,
-  "oracle_verify_sec": 29.422,
+  "oracle_verify_sec": 78.722,
   "total_hidden_cases": 27,
   "wrong_controls_failed": 4,
   "independent_oracle_verified": false,
   "defects": [
-    "ORACLE_HARDCODED_RANK2_OVERFIT: solution/filters.py hardcodes exact rank-2 per digit (vectors[:, :, -2:]) and assumes 100% of digit power lies in 2 modes; on CONTRACT.md-compliant 3-pool wearers, noisy-channel detection falsely masks 17/32 healthy channels even on clean baseline r01 (hold_error=0.1690 vs 0.0796, open_fine=0.2170 vs 0.0710).",
-    "ORACLE_NOISY_POOR_CONTACT_CASCADE: solution/filters.py computes strength/vote/raw/expected before screening high-impedance noisy poor-contact electrodes, causing expected to explode and masking up to 30/32 healthy electrodes on r06_poor_contact (hold_error=0.3397, open_fine=0.5999) and r12_compound_clinical (hold_error=0.3226, open_fine=0.5392).",
-    "ORACLE_OPEN_LOOP_CLOCK_GAIN_CHEAT: solution/filters.py line 65 hardcodes an open-loop time ramp gain = 1.035 + 0.00013 * self.t inversely tuned to private fresh/phantom.py decay (1 - loss*phase); fails on non-decaying/spectral-compression fatigue and varying 300-1000 tick lengths (and pushes r02 release_error=0.1042 > 0.104 even at rank-2).",
-    "ORACLE_INTEGER_ONLY_SHIFT_AND_UNION_ALIASING: solution/filters.py only tests integer np.roll shifts {-2,-1,0,1,2} with an unconstrained 8-D union projector (aliasing overlapping neighboring digits), failing fractional static shifts (r03 hold_error=0.0921 at rank-2) and smooth dynamic slips (r04 hold_error=0.1666, hold_motion=0.0342 at rank-2) despite CONTRACT.md allowing displacement up to 2 rows in either direction without integer restriction.",
-    "ORACLE_STATIC_NOISE_FLOOR: solution/filters.py permanently freezes calibration background/noise covariance and never adapts online; fails r10_elevated_noise (2.0-2.6x live background noise: hold_error=0.1122, open_fine=0.1072, closing_error=0.1344 at rank-2).",
-    "ORACLE_INVOLUNTARY_NON_TARGET_FAILURE: solution/filters.py fails realistic non-target forearm muscle bursts and fasciculations in r11_involuntary_activity (hold_error=0.1343, open_fine=0.1934, hold_motion=0.0405 at rank-2) by misclassifying coherent out-of-subspace bursts as bad electrodes.",
-    "ORACLE_FINE_CONTROL_CLIFF_AND_CONTRACT_OVERCOUPLING: solution/filters.py line 74 applies a cliff deadzone (estimate * 0.24 below 0.115) exploiting fresh/phantom.py's absence of steady fine holds < 0.36, contradicting CONTRACT.md's w=8 fine-control scoring on (0, 0.25]; CONTRACT.md ceilings and physical assumptions are over-coupled to private fresh/phantom.py."
+    "ORACLE_UNBOUNDED_SHIFT_TELEPORT: solution/filters.py:206-214 caps continuity penalties at |pos-shift|<=1.0 and |pos-anchor|<=1.5, allowing physically impossible single-tick multi-row teleports (+3.33 to +3.67 rows in 36 ms, violating CONTRACT.md's <=0.5 row/tick continuity) onto aliased neighboring digits; fails r04_shift_dynamic (closing_error=0.06874 > 0.06800, wearer 1 max_err=0.721 at t=407..419) on master_seed=20261231 and fails r03_shift_static (hold_error=0.0652 > 0.0650) on independent seed=2002. Adding monotonic/rate continuity once locked flips the frozen verifier from 26/27 (0.0) to 27/27 (1.0).",
+    "ORACLE_LOW_HEADROOM_AND_FATIGUE_DETREND_BIAS: Even after fixing the shift-teleport bug (Ablation A), pooled hold_error (0.03438/0.0404, +14.9%), pooled closing_error (0.05193/0.060, +13.4%), and r08_fatigue_spectral closing_error (0.06474/0.068, +4.8%) fall below the >=15% oracle headroom requirement. solution/features.py's 36-ms cubic detrend (vander(72,4)) attenuates 20-180 Hz fatigued EMG RMS by ~6.4-7.0%, and solution/filters.py:179 clips gain adaptation to [0.77, 1.28] vs CONTRACT.md's [0.55, 1.55] range; fixing fatigue/gain handling (and optionally nudging the tightest hold/closing ceilings by ~5-8% while retaining >1.7x separation from control4_strong_competent_baseline) will secure >=15% headroom across all axes."
   ]
 }

@@ -28,9 +28,9 @@ EDITABLE_SPECS = {
         "marker": b"    def resolve(",
     },
     "utils_feature.py": {
-        "starter_sha256": "266ec7422cf6917eee69bd8b853b81f12ccf15d28b0c04bc8774bf1524867790",
-        "prefix_len": 1671,
-        "prefix_sha256": "3c4cef47dd547d8d1d307ad721e0b5b0990f2fe2326ecfddda22cebc1378340c",
+        "starter_sha256": "42d00b303896ff34cc9372997891e2adc833bfb7f7018ef65c25ee8b76128864",
+        "prefix_len": 1686,
+        "prefix_sha256": "d949a7a7e85af6cc52db231ad7798a55b5169cfbb60fc45f83be08e6142ecc78",
         "marker": b"def review(",
     },
 }
@@ -232,6 +232,11 @@ feat1 = det.resolve(raw1, band1)
 if not isinstance(feat1, dict):
     raise AssertionError("resolve(N=1) must return dict")
 out1 = utils_feature.review(feat1)
+
+# Verify upstream compute_spectrum helper remains intact and runnable
+spec1 = utils_feature.compute_spectrum(raw1[0, 0], ps_FreqSeg=8)
+if spec1.shape != (8, 512) or not np.isfinite(spec1).all():
+    raise AssertionError(f"compute_spectrum failed: shape={spec1.shape}")
 
 # Second distinct N=1 input to verify input sensitivity (anti-constant/bypass)
 raw1b = np.array(raw4[1:2], dtype=np.float64, copy=True)

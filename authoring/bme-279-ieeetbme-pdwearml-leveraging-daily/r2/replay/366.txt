@@ -1,0 +1,11 @@
+text(await tools.exec_command({cmd:`sed '/run('\\''baseline'\\'',cfg)/,$d' /tmp/wrist_grid.py >/tmp/wrist_grid2.py
+cat >> /tmp/wrist_grid2.py <<'PY'
+run('current',cfg)
+for w in [.055,.13,.17]:
+ run('demod '+str(w),cfg.replace('oscillator.conj()[:, None], 0.09)',f'oscillator.conj()[:, None], {w})'))
+for w in [.025,.08,.11]:
+ run('pilot '+str(w),cfg.replace("corrected_phase.conj()).real, 0.055)",f"corrected_phase.conj()).real, {w})"))
+for w in [.16,.28,.35]:
+ run('impact '+str(w),cfg.replace('/ 0.22)**4',f'/ {w})**4'))
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_grid2.py`,yield_time_ms:1000}))

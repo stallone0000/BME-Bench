@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent blind hidden verifier for Paired Panel Recovery (CONTRACT.md)."""
+"""Overlapping lysate pools and frozen posterior intervention (CONTRACT.md)."""
 
 from __future__ import annotations
 
@@ -92,7 +92,7 @@ CEILINGS: Dict[str, Dict[str, float]] = {
 
 WALL_LIMIT_SEC = 560.0
 RSS_LIMIT_MIB = 3072.0
-SEED_MASTER = 2026123107
+SEED_MASTER = 932880117
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -294,8 +294,8 @@ def generate_scored_cohort(
     reference: np.ndarray,
     programs: np.ndarray,
 ) -> Dict[str, Any]:
-    """Generate one B=24, N=864 hidden cohort strictly following CONTRACT.md."""
-    B, cells_per_block, G, K = 24, 36, 72, 6
+    """Generate one B=24, N=576 hidden cohort strictly following CONTRACT.md."""
+    B, cells_per_block, G, K = 24, 24, 72, 6
     N = B * cells_per_block
     ref64 = reference.astype(np.float64)
     prog64 = programs.astype(np.float64)
@@ -337,59 +337,59 @@ def generate_scored_cohort(
         )
     elif regime == "Ambient":
         cfg = dict(
-            amb_mean_range=(0.25, 0.38),
+            amb_mean_range=(0.30, 0.43),
             amb_cell_sd=0.075,
             beta_coh_sd=0.28,
-            beta_cond_sd=0.15,
-            beta_sub_sd=0.15,
-            e_cond_shift=0.24,
-            e_block_sd=0.24,
-            e_indiv_sd=0.32,
-            u_coh_sd_range=(0.73, 0.85),
-            u_cond_sd_range=(0.22, 0.30),
-            u_spec_sd_range=(0.39, 0.44),
-            u12_sd_range=(0.16, 0.24),
-            amp_sd=0.13,
-            z_block_sd=0.72,
-            z_cond_shift=0.52,
-            z_lin_sd=0.55,
-            z_act_sd=0.30,
-            drop_state_blocks=2,
-            depth_med=1350.0,
+            beta_cond_sd=0.16,
+            beta_sub_sd=0.16,
+            e_cond_shift=0.25,
+            e_block_sd=0.25,
+            e_indiv_sd=0.33,
+            u_coh_sd_range=(0.74, 0.85),
+            u_cond_sd_range=(0.24, 0.32),
+            u_spec_sd_range=(0.41, 0.47),
+            u12_sd_range=(0.17, 0.25),
+            amp_sd=0.14,
+            z_block_sd=0.75,
+            z_cond_shift=0.55,
+            z_lin_sd=0.58,
+            z_act_sd=0.32,
+            drop_state_blocks=3,
+            depth_med=1180.0,
             depth_sd=0.35,
-            theta_range=(20.0, 32.0),
-            probe_fail_p=0.006,
-            zi_target=0.035,
-            std_depth=(3600.0, 5400.0),
-            emp_depth=(2000.0, 3400.0),
+            theta_range=(18.0, 30.0),
+            probe_fail_p=0.008,
+            zi_target=0.040,
+            std_depth=(3400.0, 5200.0),
+            emp_depth=(1800.0, 3000.0),
         )
     elif regime == "Prevalence":
         cfg = dict(
-            amb_mean_range=(0.12, 0.22),
+            amb_mean_range=(0.13, 0.24),
             amb_cell_sd=0.055,
             beta_coh_sd=0.28,
-            beta_cond_sd=0.16,
-            beta_sub_sd=0.15,
-            e_cond_shift=0.25,
+            beta_cond_sd=0.17,
+            beta_sub_sd=0.16,
+            e_cond_shift=0.26,
             e_block_sd=0.25,
-            e_indiv_sd=0.32,
-            u_coh_sd_range=(0.74, 0.85),
-            u_cond_sd_range=(0.24, 0.31),
-            u_spec_sd_range=(0.41, 0.46),
-            u12_sd_range=(0.17, 0.25),
-            amp_sd=0.13,
-            z_block_sd=1.18,
-            z_cond_shift=0.82,
-            z_lin_sd=1.05,
-            z_act_sd=0.48,
-            drop_state_blocks=8,
-            depth_med=1280.0,
+            e_indiv_sd=0.33,
+            u_coh_sd_range=(0.75, 0.85),
+            u_cond_sd_range=(0.25, 0.33),
+            u_spec_sd_range=(0.43, 0.49),
+            u12_sd_range=(0.18, 0.25),
+            amp_sd=0.14,
+            z_block_sd=1.28,
+            z_cond_shift=0.88,
+            z_lin_sd=1.15,
+            z_act_sd=0.52,
+            drop_state_blocks=9,
+            depth_med=1150.0,
             depth_sd=0.35,
-            theta_range=(20.0, 32.0),
-            probe_fail_p=0.006,
-            zi_target=0.035,
-            std_depth=(3600.0, 5400.0),
-            emp_depth=(1800.0, 3000.0),
+            theta_range=(18.0, 30.0),
+            probe_fail_p=0.008,
+            zi_target=0.042,
+            std_depth=(3400.0, 5200.0),
+            emp_depth=(1700.0, 2900.0),
         )
     elif regime == "Dropout":
         cfg = dict(
@@ -422,7 +422,7 @@ def generate_scored_cohort(
     else:
         raise ValueError(f"Unknown regime {regime}")
 
-    # 1. Rotate nominal lineage abundances across the 6 cohorts of the regime
+    # 1. Rotate nominal lineage abundances across the 12 cohorts of the regime
     base_ranks = np.array([0.30, 0.22, 0.17, 0.13, 0.10, 0.08], dtype=np.float64)
     nominal_freq = np.roll(base_ranks, cohort_idx)
 
@@ -471,7 +471,7 @@ def generate_scored_cohort(
     )
     w = np.clip(w, -2.3, 2.3)
 
-    bio_eps = rng.normal(0.0, 0.08, size=(N, G))
+    bio_eps = rng.normal(0.0, 0.15, size=(N, G))
     log_y = np.log(ref64[lineage_unshuf]) + np.einsum("nm,nmg->ng", w, prog64[lineage_unshuf]) + bio_eps
     Y_unshuf = softmax_rows(log_y)
 
@@ -484,7 +484,7 @@ def generate_scored_cohort(
         amb[b] = softmax_rows(np.log(np.maximum(base_amb, 1e-12)) + rng.normal(0.0, 0.16, size=G))
 
     emp_depths = rng.uniform(cfg["emp_depth"][0], cfg["emp_depth"][1], size=(B, 1))
-    empty = sample_nb(rng, emp_depths * amb, np.full((B, G), 14.0))
+    empty = sample_nb(rng, 4 * emp_depths * amb, np.full((B, G), 95.0))
     for b in range(B):
         if empty[b].sum() <= 0:
             empty[b, int(np.argmax(amb[b]))] = 1
@@ -495,8 +495,31 @@ def generate_scored_cohort(
         0.015,
         0.60,
     )
-    tracer_unshuf = np.clip(a_true + rng.normal(0.0, 0.045, size=N), 0.0, 0.65)
-    mix = (1.0 - a_true[:, None]) * Y_unshuf + a_true[:, None] * amb[block_unshuf]
+    tracer_unshuf = np.clip(a_true + rng.normal(0.0, 0.032, size=N), 0.0, 0.65)
+    # Indexed three-cell pools. Each source is split between its own and
+    # the preceding well. Unknown yields are shared between both aliquots.
+    nxt = np.roll(np.arange(N).reshape(-1, 3), -1, axis=1).ravel()
+    lin_mass = rng.normal(0, 0.24, K)
+    log_yield = (lin_mass[lineage_unshuf] + w @ rng.normal(0, 0.10, 3)
+                 + rng.normal(0, 0.32 if regime != "Prevalence" else 0.46, N))
+    mass = np.exp(log_yield.clip(-1.2, 1.2))
+    # A valve offset per sublibrary and a shared condition shift, with
+    # individual split noise. No row reveals flow direction or yield.
+    # Replicate lanes run in opposite directions. Cartridge orientation
+    # is shared by condition, with a sublibrary-specific pressure deviation.
+    direction = rng.choice([-1., 1.], 2)
+    if regime == "Drift":
+        direction[1] = -direction[0]
+    magnitude = rng.uniform(1.08, 1.24, 2) if regime == "Drift" else rng.uniform(.88, 1.08, 2)
+    lane = np.arange(B)
+    bias = (1 - 2*(lane % 2)) * (direction*magnitude)[lane//2 % 2] + rng.normal(0, 0.19, B)
+    split = sigmoid(bias[block_unshuf] + rng.normal(0, 0.14, N)).clip(0.2, 0.8)
+    own = mass * split
+    donated = mass * (1 - split)
+    assert np.allclose(own + donated, mass)
+    share = (own / (own + donated[nxt]))[:, None]
+    pooled = share * Y_unshuf + (1 - share) * Y_unshuf[nxt]
+    mix = (1.0 - a_true[:, None]) * pooled + a_true[:, None] * amb[block_unshuf]
 
     # 4. Block-specific gene efficiencies and pooled standard controls
     beta_coh = rng.normal(0.0, cfg["beta_coh_sd"], size=G)
@@ -513,7 +536,7 @@ def generate_scored_cohort(
     std_pre = ref64.mean(axis=0)  # arithmetic mean of 6 anchors
     p_std = softmax_rows(np.log(std_pre)[None, :] + beta)
     std_depths = rng.uniform(cfg["std_depth"][0], cfg["std_depth"][1], size=(B, 1))
-    standard = sample_nb(rng, std_depths * p_std, np.full((B, G), 18.0))
+    standard = sample_nb(rng, 5 * std_depths * p_std, np.full((B, G), 140.0))
     for b in range(B):
         if standard[b].sum() <= 0:
             standard[b, int(np.argmax(p_std[b]))] = 1
@@ -606,14 +629,14 @@ def generate_scored_cohort(
             for s1 in (-1, 1)
             for s2 in (-1, 1)
         ]
-        if min(state_counts) >= 70:
+        if min(state_counts) >= 46:
             break
     else:
         raise RuntimeError("Failed to sample balanced recurring 2x2 processing states")
 
     # Modest per-cell amplitude variation on main effects
-    amp1 = np.clip(1.0 + rng.normal(0.0, cfg["amp_sd"], size=N), 0.65, 1.35)
-    amp2 = np.clip(1.0 + rng.normal(0.0, cfg["amp_sd"], size=N), 0.65, 1.35)
+    amp1 = np.clip(1.0 + rng.normal(0.0, 0.7 * cfg["amp_sd"], size=N), 0.65, 1.35)
+    amp2 = np.clip(1.0 + rng.normal(0.0, 0.7 * cfg["amp_sd"], size=N), 0.65, 1.35)
 
     c_signed = np.where(cond_unshuf == 1, 0.5, -0.5)[:, None]
     u1_cell = u1_coh[None, :] + c_signed * u1_cond[None, :] + u1_spec[donor_unshuf, cond_unshuf]
@@ -633,14 +656,14 @@ def generate_scored_cohort(
     )
     p_obs = softmax_rows(log_p_obs)
 
-    depths = np.exp(rng.normal(math.log(cfg["depth_med"]), cfg["depth_sd"], size=(N, 1)))
-    depths = np.clip(depths, 180.0, 4500.0)
+    depths = np.exp(rng.normal(math.log(2.6 * cfg["depth_med"]), cfg["depth_sd"], size=(N, 1)))
+    depths = np.clip(depths, 400.0, 8500.0)
     probe_mult = np.ones((N, G), dtype=np.float64)
     fail_mask = rng.random((N, G)) < cfg["probe_fail_p"]
     probe_mult[fail_mask] = rng.uniform(0.05, 0.25, size=int(fail_mask.sum()))
 
     mu = depths * p_obs * probe_mult
-    theta_gene = rng.uniform(cfg["theta_range"][0], cfg["theta_range"][1], size=(1, G))
+    theta_gene = 2.8 * rng.uniform(cfg["theta_range"][0], cfg["theta_range"][1], size=(1, G))
     counts_unshuf = sample_nb(rng, mu, np.broadcast_to(theta_gene, (N, G)))
 
     # Excess zeros (zero-inflation stronger at lower mean expression)
@@ -653,8 +676,9 @@ def generate_scored_cohort(
         while counts_unshuf[i].sum() <= 0:
             counts_unshuf[i] = sample_nb(rng, mu[i], theta_gene[0])
 
-    # 8. Shuffle cell rows deterministically (CONTRACT.md: "Scored rows are shuffled.")
-    perm = rng.permutation(N)
+    # Keep physical incidence intact when randomizing triplet order.
+    perm = np.arange(N).reshape(-1, 3)[rng.permutation(N // 3)].ravel()
+    assert np.array_equal(nxt[perm], np.roll(perm.reshape(-1, 3), -1, axis=1).ravel())
     return {
         "inputs": {
             "counts": counts_unshuf[perm].astype(np.int64),
@@ -669,6 +693,7 @@ def generate_scored_cohort(
         },
         "truth": {
             "Y": Y_unshuf[perm].astype(np.float64),
+            "share": share[perm, 0],
             "lineage": lineage_unshuf[perm].astype(np.int64),
             "z1": z1_unshuf[perm].astype(np.int64),
             "z2": z2_unshuf[perm].astype(np.int64),
@@ -797,9 +822,12 @@ def score_prediction(
         mask = lineage == k
         if np.any(mask):
             E_state[mask] -= np.mean(E_state[mask], axis=0, keepdims=True)
-    state = float(np.sqrt(np.mean(E_state ** 2)))
+    # Private variation must survive both lineage and pool averaging.
+    residual = E.reshape(-1, 3, 24)
+    private = residual - residual.mean(axis=1, keepdims=True)
+    state = float(np.sqrt(0.5 * np.mean(E_state ** 2) + 0.5 * np.mean(private ** 2)))
 
-    # 3. Context: sum_{groups} ||sum_{i in g} E_i||_2 / (N * sqrt(24))
+    # 3. Context for primary and lower-mass contributions by capture stratum.
     z1 = truth["z1"]
     z2 = truth["z2"]
     group_key = block * 4 + np.where(z1 > 0, 2, 0) + np.where(z2 > 0, 1, 0)
@@ -807,7 +835,12 @@ def score_prediction(
     for g_id in np.unique(group_key):
         g_sum = np.sum(E[group_key == g_id], axis=0)
         sum_norms += float(np.linalg.norm(g_sum))
-    context = float(sum_norms / (N * math.sqrt(24.0)))
+    # Include systematic displacement of the weaker source at each well.
+    share = truth["share"]
+    weak = np.where(share < 0.5, np.arange(N), np.roll(np.arange(N).reshape(-1, 3), -1, axis=1).ravel())
+    weak_context = sum(float(np.linalg.norm(E[weak[group_key == g]].sum(0)))
+                       for g in np.unique(group_key))
+    context = float((sum_norms + weak_context) / (2 * N * math.sqrt(24.0)))
 
     # 4. Expression: sqrt(L(Q, Y)/(2N)) + 0.25 * L(Q, P) / max(L(Q0, P), 1e-12)
     P64 = P.astype(np.float64)
@@ -966,7 +999,7 @@ def main() -> None:
 
     param_snap, buf_snap = snapshot_model(cand_model)
     master_ss = np.random.SeedSequence(SEED_MASTER)
-    child_seeds = master_ss.spawn(1 + len(REGIMES) * 6)
+    child_seeds = master_ss.spawn(1 + len(REGIMES) * 12)
 
     # Family 2: Boundary call (Call 0, B=4, N=8)
     boundary_rng = np.random.default_rng(child_seeds[0])
@@ -987,7 +1020,7 @@ def main() -> None:
         finalize(0.0, {"abort_reason": f"Boundary call failed: {msg_b}"})
         return
 
-    # Families 3-6: 4 Regimes x 6 Cohorts = 24 scored calls
+    # Families 3-6: 4 Regimes x 12 Cohorts = 48 scored calls
     regime_family_names = {
         "Drift": "F3_regime_drift",
         "Ambient": "F4_regime_ambient",
@@ -1006,7 +1039,7 @@ def main() -> None:
     for regime in REGIMES:
         fam = regime_family_names[regime]
         per_cohort_metrics: List[Dict[str, float]] = []
-        for c_idx in range(6):
+        for c_idx in range(12):
             call_idx += 1
             c_rng = np.random.default_rng(child_seeds[seed_ptr])
             seed_ptr += 1
@@ -1046,7 +1079,7 @@ def main() -> None:
             per_cohort_metrics.append(sc)
             cohort_records.append({"call": call_idx, "regime": regime, "cohort": c_idx, "scores": sc})
 
-        # Regime mean over 6 cohorts
+        # Regime mean over 12 cohorts
         reg_mean = {m: float(np.mean([r[m] for r in per_cohort_metrics])) for m in METRICS}
         regime_scores[regime] = reg_mean
         families[fam] = {"regime_scores": reg_mean, "ceilings": CEILINGS[regime]}
@@ -1063,7 +1096,7 @@ def main() -> None:
                 "ceiling": ceil,
             })
 
-    # Family 7: Pooled SLA + Repeat Determinism (Call 25 = repeat of Call 1) + Resource Budgets
+    # Family 7: Pooled SLA + Repeat Determinism (Call 49 = repeat of Call 1) + Resource Budgets
     pooled_scores = {m: float(np.mean([regime_scores[r][m] for r in REGIMES])) for m in METRICS}
     families["F7_pooled_sla_and_determinism_budget"] = {
         "pooled_scores": pooled_scores,
@@ -1082,7 +1115,7 @@ def main() -> None:
             "ceiling": ceil,
         })
 
-    # Call 25: Repeat first scored call and verify determinism <= 1e-5
+    # Call 49: Repeat first scored call and verify determinism <= 1e-5
     assert first_scored_inputs is not None and first_scored_P is not None and first_scored_H is not None
     ok_rep, msg_rep, P_rep, H_rep = run_candidate_call(cand_model, param_snap, buf_snap, first_scored_inputs)
     if ok_rep:
@@ -1098,7 +1131,7 @@ def main() -> None:
         det_ok = (dp <= 1e-5) and (dh <= 1e-5)
         det_detail = f"max|dP|={dp:.3e}, max|dH|={dh:.3e} (limit 1e-5)"
     cases.append({
-        "id": "call_25_repeat_determinism",
+        "id": "call_49_repeat_determinism",
         "family": "F7_pooled_sla_and_determinism_budget",
         "pass": det_ok,
         "detail": det_detail,

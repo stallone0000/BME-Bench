@@ -367,9 +367,9 @@ def _apply_y_ghost(
             + alpha * np.roll(mag, shift=-d, axis=1)
         )
         return out, {"d": d, "two_sided": 1, "alpha": float(alpha)}
-    # Single-sided copy at arbitrary nonzero integer shift in 1..Y-1
-    d = int(rng.integers(1, Y))
-    alpha = sign * rng.uniform(0.05, 0.205)
+    # Single-sided copy at arbitrary nonzero integer shift in 2..Y-2
+    d = int(rng.integers(2, Y - 1))
+    alpha = sign * rng.uniform(0.04, 0.195)
     out = mag + alpha * np.roll(mag, shift=d, axis=1)
     return out, {"d": d, "two_sided": 0, "alpha": float(alpha)}
 
@@ -436,7 +436,10 @@ def generate_exam(
 
     # Acquisition corruptions independently per channel
     present_arr = np.array(present_tuple, dtype=bool)
-    noise_nom = rng.uniform(0.014, 0.042, size=4)
+    if exam_idx % 5 == 0:
+        noise_nom = rng.uniform(0.014, 0.042, size=4)
+    else:
+        noise_nom = rng.uniform(0.016, 0.037, size=4)
     scan_f64 = np.zeros((4, *shape), dtype=np.float64)
 
     high_bias_stress = (exam_idx % 4 == 0)

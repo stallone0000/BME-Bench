@@ -1,0 +1,13 @@
+text(await tools.exec_command({cmd:`PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/workspace python3 - <<'PY'
+import sys
+sys.path.insert(0,'/tmp')
+from wrist_check import synth
+from runner import FeatureExtractWithProcess1
+from utils_watch import featureExtract
+import numpy as np
+for fs in (100,200):
+ raw,_,_=synth(0,fs,2)
+ for x in raw:
+  r=featureExtract(*FeatureExtractWithProcess1(x,fs).T,150,.5,fs)
+  print(fs,np.quantile(r['impact'],[.25,.50,.75,.90]))
+PY`}))

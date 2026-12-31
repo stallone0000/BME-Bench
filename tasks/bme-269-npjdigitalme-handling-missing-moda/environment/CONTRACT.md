@@ -15,19 +15,19 @@ The local processing stages, in order, are as follows.
 * Each export batch applies its own positive gain and offset per channel. These unknown settings apply equally to both versions, to the paired local panel and to patient exports in that batch. Settings can jump between successive batches.
 * Patient data can lack individual coordinates or whole imaging streams depending on severity and version. At least eight clinical coordinates remain. A present imaging stream retains at least four coordinates.
 
-The four stress regimes emphasize referral shifts, normalization changes, contamination and attrition respectively. All mechanisms remain active together. Exact coefficients, realized effects, frequencies and random draws are hidden.
+The four stress families emphasize referral shifts, normalization changes, contamination and attrition respectively. Within each family, centers cover three acquisition settings. These include routine transfers, noisier readings with more frequent focal findings, and stronger shared drift with less distinctive mixing and more extraction bursts. All mechanisms remain active together. Exact coefficients, realized effects, frequencies and random draws are hidden.
 
 ## Submission and execution
 
 Edit `survival.py` in the workspace. Local Python helpers are allowed. The evaluator imports the module directly. Keep `backbone.py` byte-identical and leave its behavior unchanged. Use only the supplied arguments, fixed public code and installed CPU libraries. No network, external data, devices for acceleration, stored answers, grader access, process manipulation or cross-call information. Use deterministic functions. Repeating a call after other centers must give the same support and values within absolute tolerance 1e-12, with no relative tolerance.
 
-Array inputs are separately allocated, read-only, C-contiguous NumPy float64. Preserve their contents. All indexing starts at zero. Four hidden regimes each contain eight independent centers. The audit makes one restoration and one calibration per center plus one repeated center, and checks the supplied loss. A restoration with the single-stream interface below consists of three calls. Each center has its own processing parameters, panel, subjects and outcomes.
+Array inputs are separately allocated, read-only, C-contiguous NumPy float64. Preserve their contents. All indexing starts at zero. Each of the four families contains eight independent centers across its three settings, for 12 distinct stress conditions in total. The four families are the reporting and scoring regimes. The audit makes one restoration and one calibration per center plus one repeated center, and checks the supplied loss. A restoration with the single-stream interface below consists of three calls. Each center has its own processing parameters, panel, subjects and outcomes.
 
 Run offline on two CPU cores. The summed Linux peak RSS of the grader and its candidate worker must be at most 3072 MiB, including libraries. The container has 4096 MiB. The verifier allows at most 550 seconds of wall time from startup through worker exit, including imports, generation and scoring. The worker must exit normally within 10 seconds of shutdown. A 560 second subprocess guard and a 600 second outer timeout apply. The optional public smoke check uses tiny arrays and only exercises the interface.
 
 ## Restore observed measurements
 
-`restore_joint(central, local, x) -> y` receives two complete (800,3,16) arrays of paired panel measurements and a (2560,3,16) array of local patient measurements. The panel arrays align by profile, stream and coordinate. For patients the first 1024 rows are historical and the remaining 1536 are disjoint evaluation subjects. There are 20 consecutive export batches. Batch j contains panel rows [40j,40(j+1)) and patient rows [128j,128(j+1)). Patient indices run continuously across the cohort boundary. Row order within a batch has no temporal meaning. All unlabeled measurements, including the other observed streams of the same patient, are available together. No outcomes are available during restoration.
+`restore_joint(central, local, x) -> y` receives two complete (800,3,16) arrays of paired panel measurements and a (2560,3,16) array of local patient measurements. The panel arrays align by profile, stream and coordinate. For patients the first 1024 rows are historical and the remaining 1536 are disjoint evaluation subjects. There are 20 consecutive export batches. Batch j contains panel rows [40j,40(j+1)) and patient rows [128j,128(j+1)). Patient indices run continuously across the cohort boundary. The historical cohort ends after batch 7. No row crosses an export boundary, and no padding applies. Row order within a batch has no temporal meaning. All unlabeled measurements, including the other observed streams of the same patient, are available together. No outcomes are available during restoration.
 
 Return a NumPy float64 array with exactly the shape, order and NaN mask of x. Every observed cell must be finite in [-12,12]. Never fill an unavailable cell or delete a patient. If the module omits `restore_joint` entirely, the evaluator instead calls `restore(central, local, x)` separately for each stream with axis 1 removed, subject to the same output rules, then stacks results on axis 1.
 
@@ -62,10 +62,10 @@ For each regime average its eight center results equally. Pooled results average
 
 | Maximum error | Preserve | Repair | Focal | Survival | Withdrawal |
 |---|---:|---:|---:|---:|---:|
-| Pooled | 0.06150 | 0.16450 | 0.17450 | 0.01350 | 0.02825 |
-| Referral | 0.06000 | 0.15450 | 0.15600 | 0.01192 | 0.02645 |
-| Normalization | 0.05900 | 0.14400 | 0.15500 | 0.01278 | 0.02610 |
-| Contamination | 0.06450 | 0.19400 | 0.19300 | 0.01580 | 0.03200 |
-| Attrition | 0.06600 | 0.17700 | 0.21000 | 0.01460 | 0.02980 |
+| Pooled | 0.05779 | 0.16450 | 0.11365 | 0.01188 | 0.02634 |
+| Referral | 0.05429 | 0.15450 | 0.09530 | 0.00956 | 0.02276 |
+| Normalization | 0.05170 | 0.14400 | 0.08667 | 0.01035 | 0.02247 |
+| Contamination | 0.06439 | 0.19400 | 0.14775 | 0.01495 | 0.03200 |
+| Attrition | 0.06098 | 0.17700 | 0.13009 | 0.01281 | 0.02796 |
 
 Reward is 1.0 only if all limits and interface, execution, integrity and resource requirements hold. Any violation, exception or timeout gives 0.0.

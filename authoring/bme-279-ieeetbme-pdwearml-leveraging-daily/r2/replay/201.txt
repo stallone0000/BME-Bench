@@ -1,0 +1,60 @@
+text(await tools.exec_command({cmd:`cp activity_combination_loader.py /tmp/wrist_v5.py
+python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('return parallel, transverse, pilot, harmonic_pilot, harmonic_parallel, quality','return parallel, transverse, pilot, harmonic_pilot, harmonic_parallel, harmonic, quality')
+s=s.replace('parallel, _, pilot, hp, ha, quality = contact','parallel, _, pilot, hp, ha, _, quality = contact')
+i=s.index('def _transverse_tremor(')
+j=s.index('def _recover(',i)
+s=s[:i]+'''def _vector_fit(record, contact, axis, carrier, initial):
+    """Fit both oscillations in XYZ, coupling the vibration to its overtone."""
+    _, transverse, pilot, _, _, harmonic, quality = contact
+    identity = np.eye(3)
+    polarized = np.outer(axis, axis)
+    design = np.column_stack((pilot, carrier, 1j * carrier))
+    covariance = (design.conj()[:, :, None] * design[:, None, :]).real
+    n = len(pilot)
+    gram = (covariance[:, :, None, :, None] * identity[None, None, :, None, :]
+            * quality[:, None, None, None, None]).reshape(n, 9, 9)
+    rhs = (design.conj()[:, :, None] * record["fundamental"][:, None, :]).real
+    rhs = (rhs * quality[:, None, None]).reshape(n, 9)
+
+    # The overtone's changing complex amplitude is free, while its line
+    # constrains the fundamental vibration in the same time neighborhood.
+    covariance = (harmonic[:, :, None] * harmonic[:, None, :].conj()).real
+    energy = np.trace(covariance, axis1=1, axis2=2)
+    gram[:, :3, :3] += (7 * quality[:, None, None]
+                         * (energy[:, None, None] * identity - covariance))
+    precision = (0.10 * quality * _power(pilot))[:, None]
+    gram[:, :3, :3] += precision[:, :, None] * (identity - polarized)
+    rhs[:, :3] += precision * transverse
+
+    support = smooth(abs(initial), 0.20)
+    shrink = 0.50 / (1 + (support / 0.18)**6)
+    off_axis = 0.12 + 0.15 / (1 + (support / 0.34)**4)
+    penalty = (shrink[:, None, None] * identity
+               + off_axis[:, None, None] * (identity - polarized))
+    gram[:, 3:6, 3:6] += penalty
+    gram[:, 6:9, 6:9] += penalty
+    coefficients = _fit(gram, rhs, [1.3]*3 + [15]*6, [0.014]*9)
+    return carrier[:, None] * (coefficients[:, 3:6] + 1j * coefficients[:, 6:9])
+
+
+''' +s[j:]
+i=s.index('    correction =',s.index('def _recover'))
+j=s.index('    fs = record',i)
+s=s[:i]+'''    vector = _vector_fit(record, contact, axis, carrier, tremor)
+    parallel = vector @ axis
+    perpendicular = vector - parallel[:, None] * axis
+    contact = _contact(record, axis, perpendicular)
+    vector = _vector_fit(record, contact, axis, carrier, parallel)
+    amplitude = abs(vector @ axis)
+    support = smooth(amplitude, 0.20)
+    threshold = 0.025 + 0.017 * (1 - smooth(contact[-1], 0.22))
+    gain = amplitude**2 / (amplitude**2 + threshold**2)
+    gain *= np.clip((support - 0.045) / 0.10, 0, 1)
+    signal = vector.real * gain[:, None]
+
+''' +s[j:]
+open(p,'w').write(s)
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_check.py`,yield_time_ms:1000}))

@@ -24,3 +24,7 @@ For provenance verification, rebuild using gate.sh. Run compare.sh with the imag
 |---|---|
 | paper.pdf | d734aeb75d736a0e3cb503de697cf1396457efbfa62d0af247e2ce52fdc21c45 |
 | paper.txt | 9c0924c53851b619ba072526d2db9d2049b4c7444ead4da33a2f8c2d1062a456 |
+
+## Repair scope
+
+The 2026 article and pinned checkout establish the representation path and the event-versus-artifact context. The same-side burst train, the higher proportion of faint epochs, per-source voltage targets and both weak-epoch metrics are synthetic downstream benchmark design choices. None is a clinical threshold from the publication. The revised decoder uses the original per-lead gate deviations as local contact evidence and refits superposed responses on the same pooling grid. No encoder source, weights or paper links changed in the repair. The exact upstream comparison for this build is in `runs/repair/equivalence.log`.

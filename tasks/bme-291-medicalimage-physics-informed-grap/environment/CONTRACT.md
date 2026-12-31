@@ -93,22 +93,21 @@ Here n is the supplied unit normal, density is in kg/m³ and dynamic viscosity i
 
 Let v denote hidden clean velocity, e = u − v, w = e @ axes, R_i = radius[section[i]], U_i = Q/(π R_i²). For any diagnostic D use ΔD = D(u) − D(v). The following six dimensionless errors are calculated **per case**. Means are unweighted over all N nodes including end planes and wall except where marked. No clipping or rounding is applied.
 
-    peak_k(f)   = max_{i in section k} (f_i @ axes)[2]
-    Jet         = sqrt(mean_k ((peak_k(u) − peak_k(v)) / (Q/(π radius[k]²)))²)
+    Jet         = sqrt(mean_{i in H} (w[i,2] / U_i)²)
     Secondary   = sqrt(mean_i norm(w[i,:2] − slope[i] * w[i,2])² / U_i²)
     Wall        = mean_wall_i (norm(ΔT_i) R_i / (0.004 U_i))
     Continuity  = mean_i (abs(ΔC_i) R_i / U_i)
     Momentum    = mean_i (norm(ΔM_i) R_i / (1060 U_i²))
     Blind       = sqrt(mean_{i in G} norm(e_i)² / U_i²)
 
-G contains exactly the non-wall nodes missing both channels. For Secondary and Blind the division by U_i² is inside the mean. Each hidden regime uses its own arithmetic mean over 80 independent instances. The pooled value is the arithmetic mean over all 480 cases. Regime IDs label evaluation groups only. Every error must be at or below its column limit in **every** row, along with all physical and interface checks, for reward 1.0. Otherwise reward is 0.0.
+H is the union over all 25 sections of the six interior nodes with the highest reference axial velocity (v_i @ axes)[2] within that section. Break ties by smaller input index. This evaluates the jet core at its true location. G contains exactly the non-wall nodes missing both channels. For Secondary and Blind the division by U_i² is inside the mean. Each hidden regime uses its own arithmetic mean over 80 independent instances. The pooled value is the arithmetic mean over all 480 cases. Regime IDs label evaluation groups only. Every error must be at or below its column limit in **every** row, along with all physical and interface checks, for reward 1.0. Otherwise reward is 0.0.
 
 | Group | Jet | Secondary | Wall | Continuity | Momentum | Blind |
 |---|---:|---:|---:|---:|---:|---:|
-| R01 | 0.0094372 | 0.0096067 | 0.0118377 | 0.0015412 | 0.0051894 | 0.0164643 |
-| R02 | 0.0107553 | 0.0107164 | 0.0133424 | 0.0017241 | 0.0057494 | 0.0178310 |
-| R03 | 0.0085753 | 0.0086311 | 0.0107149 | 0.0014794 | 0.0042692 | 0.0145518 |
-| R04 | 0.0105359 | 0.0104021 | 0.0126585 | 0.0017118 | 0.0057852 | 0.0174216 |
-| R05 | 0.0109989 | 0.0109233 | 0.0134374 | 0.0017386 | 0.0058214 | 0.0182167 |
-| R06 | 0.0115886 | 0.0121433 | 0.0148518 | 0.0019908 | 0.0063702 | 0.0206583 |
-| Pooled | 0.0101644 | 0.0102135 | 0.0125728 | 0.0016666 | 0.0054296 | 0.0172034 |
+| R01 | 0.0098476 | 0.0095826 | 0.0117840 | 0.0015413 | 0.0051781 | 0.0164145 |
+| R02 | 0.0113229 | 0.0110058 | 0.0136738 | 0.0017637 | 0.0058347 | 0.0181408 |
+| R03 | 0.0086542 | 0.0085028 | 0.0106065 | 0.0014644 | 0.0041886 | 0.0143016 |
+| R04 | 0.0107522 | 0.0105468 | 0.0128043 | 0.0017184 | 0.0058581 | 0.0178749 |
+| R05 | 0.0111188 | 0.0108045 | 0.0133021 | 0.0017239 | 0.0057546 | 0.0181353 |
+| R06 | 0.0123803 | 0.0122174 | 0.0150567 | 0.0020060 | 0.0064033 | 0.0206259 |
+| Pooled | 0.0104968 | 0.0102648 | 0.0126512 | 0.0016738 | 0.0054416 | 0.0172816 |

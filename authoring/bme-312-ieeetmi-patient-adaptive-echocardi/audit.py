@@ -16,14 +16,14 @@ for p in sorted(t.rglob('*')):
     m=re.search(patterns,s,re.I)
     assert not m,(rel,m.group())
     if p.suffix=='.py': compile(s,str(p),'exec')
-    if rel.parts[0]!='solution':
+    if rel.parts[0] not in ('solution','tests'):
         hashes[str(rel)]=hashlib.sha256(p.read_bytes()).hexdigest()
 assert tomllib.loads((t/'task.toml').read_text())['environment']['gpus']==0
-fixed={pathlib.Path(k).name:v for k,v in hashes.items() if k in ['environment/'+s+'.py' for s in ('buffer','agent','entropy')]}
+fixed={pathlib.Path(k).name:v for k,v in hashes.items() if k.startswith('environment/') and pathlib.Path(k).name not in ('selection.py','perception.py','Dockerfile')}
 (a/'fixed.json').write_text(json.dumps(fixed,indent=2))
-(a/'PUBLIC-HANDOFF.md').write_text('''# Public snapshot
+(a/'PUBLIC-HANDOFF.md').write_text('''# Dual receive sector scanner · Round 1
 
-CPU-only build. The scanner executes both implementation modules in process. Use the fixed agent, buffer and entropy files when evaluating. All public files and the solution tree were checked for source identities, host and user identifiers, paths, mirrors, links and archives. No provenance or anonymity leaks found. No symlinks, bundled data or archives in the task tree.
+CPU-only build. The ordered batch assigns four calibrated lines followed by eight fast lines. Only the calibrated lines are projected. The full scoring and timing contract is in environment/CONTRACT.md. The scanner executes both implementation modules in process. Use the fixed agent, buffer and entropy files when evaluating. All public files and the solution tree were checked for source identities, host and user identifiers, paths, mirrors, links and archives. No provenance or anonymity leaks found. No symlinks, bundled data or archives in the task tree.
 
 ## SHA-256 relative to the task root
 

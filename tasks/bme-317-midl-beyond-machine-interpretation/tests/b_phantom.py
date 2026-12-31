@@ -416,21 +416,24 @@ def _corrupt_recording(
     t = np.arange(NSAMP, dtype=np.float64) / FS
     sig = clean.copy()
 
-    # 1. Electrode / channel gain (identifiable sparse limb-lead faults; precordial = 1.0)
+    # 1. Electrode / channel gain (all V1-V6 = 1.0, >=4/6 limb = 1.0, remaining 1-2 in [0.5, 2.0],
+    #    non-reciprocal pairing allowed per CONTRACT.md)
     gains = np.ones(N_LEADS, dtype=np.float64)
     if spec.gain_prob > 0.0 and rng.random() < spec.gain_prob:
         g_lo, g_hi = spec.gain_span
-        if rng.random() < 0.72:
-            # Balanced 2-lead limb gain fault: median = 1.0 AND geometric mean = 1.0!
+        if rng.random() < 0.70:
+            # Non-reciprocal 2-lead limb gain fault: each faulty lead independently >1 or <1
             pair = rng.choice(6, size=2, replace=False)
-            s = rng.uniform(g_lo, g_hi)
-            gains[pair[0]] = s
-            gains[pair[1]] = 1.0 / s
+            for idx in pair:
+                s = rng.uniform(g_lo, g_hi)
+                g = s if rng.random() < 0.5 else 1.0 / s
+                gains[int(idx)] = float(np.clip(g, 0.5, 2.0))
         else:
             # Single-lead limb gain fault: 5 of 6 limb leads have gain = 1.0
             idx = int(rng.integers(0, 6))
-            s = rng.uniform(min(g_lo, 1.32), max(min(g_hi, 1.55), min(g_lo, 1.32) + 0.08))
-            gains[idx] = s if rng.random() < 0.5 else 1.0 / s
+            s = rng.uniform(g_lo, g_hi)
+            g = s if rng.random() < 0.5 else 1.0 / s
+            gains[idx] = float(np.clip(g, 0.5, 2.0))
     sig *= gains[:, None]
 
     # 2. Baseline displacement (DC + low-freq respiratory wander + smooth drift + optional steps)
@@ -612,6 +615,18 @@ def generate_boundary_probe(seed: int = 99001) -> tuple[np.ndarray, np.ndarray, 
         elif i == 1:
             # Large positive DC offset (+3.5 mV) testing range & baseline removal
             x += np.float32(3.5)
+        elif i == 2:
+            # Explicit same-side >1 non-reciprocal 2-limb gain fault (leads II and aVL)
+            x2 = clean.copy()
+            x2[1] *= 1.95
+            x2[4] *= 1.85
+            x = x2.astype(np.float32)
+        elif i == 3:
+            # Explicit same-side <1 non-reciprocal 2-limb gain fault (leads I and aVF)
+            x3 = clean.copy()
+            x3[0] *= 0.52
+            x3[5] *= 0.56
+            x = x3.astype(np.float32)
         raw[i] = x
         marks_all[i] = m
         truth_beats[i] = extract_clean_beats(clean, m)

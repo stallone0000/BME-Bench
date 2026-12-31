@@ -7,12 +7,12 @@ from heads import decode
 torch.manual_seed(0)
 shape = (1, 2, 8, 32, 32)
 data = torch.ones(shape, device="cuda", dtype=torch.complex64)
-missing = torch.zeros_like(data, dtype=torch.bool)
-missing[..., ::5] = True
+missing = torch.ones_like(data, dtype=torch.bool)
+missing[..., 14:19] = False
 data[missing] = 0
 tokens = tokenize(data, missing)
-assert tokens[0].shape == (1, 400, 64)
-assert tokens[1].shape == (1, 400)
+assert tokens[0].shape == (1, 80, 64)
+assert tokens[1].shape == (1, 80)
 try:
     result = decode(encode(*tokens))
 except NotImplementedError as error:

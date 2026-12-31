@@ -400,8 +400,8 @@ def generate_cohort(
     alpha1 = alpha0 + rng.normal(0.0, 0.45, size=m)
     alpha = np.stack([alpha0, alpha1], axis=1)  # (m, 2)
 
-    sig_u = 0.41
-    sig_v = 0.16
+    sig_u = 0.38
+    sig_v = 0.15
     u_shared = rng.normal(0.0, 1.0, size=(m, d)) * (s_gene[:, None] * sig_u)
     v_state = rng.normal(0.0, 1.0, size=(m, 2, d)) * (s_gene[:, None, None] * sig_v)
 
@@ -411,11 +411,11 @@ def generate_cohort(
     # Library-level heterogeneous cell noise
     tau = np.ones((2, d), dtype=np.float64)
     if regime == "variable_precision":
-        frac_noisy = 0.28
-        tau_lo, tau_hi = 2.4, 3.4
+        frac_noisy = 0.26
+        tau_lo, tau_hi = 2.15, 2.95
     else:
-        frac_noisy = 0.14
-        tau_lo, tau_hi = 1.9, 2.7
+        frac_noisy = 0.12
+        tau_lo, tau_hi = 1.80, 2.50
     n_noisy = max(2, int(round(h * frac_noisy)))
     noisy_idx = rng.choice(h, size=n_noisy, replace=False)
     tau.reshape(-1)[noisy_idx] = rng.uniform(tau_lo, tau_hi, size=n_noisy)
@@ -451,11 +451,11 @@ def generate_cohort(
 
     # Quality mean per true library shifts with depth and state
     if regime == "shifting_quality":
-        q_slope, q_state, q_lib_sd, q_amp = 0.75, 0.48, 0.42, 0.48
+        q_slope, q_state, q_lib_sd, q_amp = 0.75, 0.48, 0.42, 0.42
     elif regime == "asymmetric_recovery":
-        q_slope, q_state, q_lib_sd, q_amp = 0.55, 0.35, 0.32, 0.28
+        q_slope, q_state, q_lib_sd, q_amp = 0.55, 0.35, 0.32, 0.24
     else:
-        q_slope, q_state, q_lib_sd, q_amp = 0.35, 0.25, 0.28, 0.24
+        q_slope, q_state, q_lib_sd, q_amp = 0.35, 0.25, 0.28, 0.21
 
     mu_q_true = np.empty((2, d), dtype=np.float64)
     mu_q_true[0] = q_slope * log_n0 - q_state + rng.normal(0.0, q_lib_sd, size=d)
@@ -487,7 +487,7 @@ def generate_cohort(
     )  # (4, N)
 
     # Build observed y in float32 directly to keep RSS low
-    sig_cell = 0.62
+    sig_cell = 0.59
     y = np.empty((m, n_total), dtype=np.float32)
 
     # Process state 0 and state 1 separately to save peak memory
@@ -511,7 +511,7 @@ def generate_cohort(
         del base_s
 
     # Occasional whole-cell bursts (capped at < half of each library)
-    p_cell_burst = 0.050 if regime == "variable_precision" else 0.030
+    p_cell_burst = 0.042 if regime == "variable_precision" else 0.025
     offsets = np.concatenate([[0], np.cumsum(counts_nom)])
     burst_cells = []
     for hh in range(h):
@@ -527,17 +527,17 @@ def generate_cohort(
             burst_cells.append(int(offsets[hh] + bi))
     if burst_cells:
         bc = np.array(burst_cells, dtype=np.int64)
-        shift = rng.choice(np.array([-3.0, 3.0], dtype=np.float32), size=(1, len(bc)))
-        y[:, bc] += shift + rng.standard_normal(size=(m, len(bc)), dtype=np.float32) * np.float32(4.5)
+        shift = rng.choice(np.array([-2.7, 2.7], dtype=np.float32), size=(1, len(bc)))
+        y[:, bc] += shift + rng.standard_normal(size=(m, len(bc)), dtype=np.float32) * np.float32(4.0)
 
     # Occasional entrywise bursts
-    p_entry_burst = 0.020 if regime == "variable_precision" else 0.014
+    p_entry_burst = 0.017 if regime == "variable_precision" else 0.011
     n_entry = int(round(m * n_total * p_entry_burst))
     if n_entry > 0:
         ei = rng.integers(0, m, size=n_entry)
         ec = rng.integers(0, n_total, size=n_entry)
         esgn = rng.choice(np.array([-1.0, 1.0], dtype=np.float32), size=n_entry)
-        emag = rng.uniform(4.5, 9.5, size=n_entry).astype(np.float32)
+        emag = rng.uniform(4.0, 8.8, size=n_entry).astype(np.float32)
         y[ei, ec] += esgn * emag
 
     return {

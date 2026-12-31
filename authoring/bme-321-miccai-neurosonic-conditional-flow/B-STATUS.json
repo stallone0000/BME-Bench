@@ -1,0 +1,16 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-321-miccai-neurosonic-conditional-flow",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 43.09,
+  "total_hidden_cases": 28,
+  "wrong_controls_failed": 5,
+  "independent_oracle_verified": false,
+  "defects": [
+    "ORACLE_HARDCODED_FISTA_STEP_SIZE: solution/temporal.inc hardcodes unnormalized FISTA step 0.59 and unscaled regularizers/fallback thresholds, assuming undocumented max_omega |H_b(omega)|^2 < 1.69; diverges catastrophically (mean spec_rel_rms=3.070 > 0.090, diff_rel_rms=6.451 > 0.155) on valid CONTRACT.md impulse responses with |w| <= 3.5. Normalize (h[b], w[b]) per band by max_omega |H_b(omega)| or compute exact per-band Lipschitz step 1/L_b.",
+    "ORACLE_UNDERCONVERGED_FISTA_ON_BIPHASIC_H: solution/temporal.inc runs only 30 FISTA iterations, failing to converge on valid biphasic band-limited impulse responses (rec_06: spec_rel_rms=0.1591 > 0.122, log_spec_db_rms=0.7976 > 0.750, hi_band_rel_rms=0.1393 > 0.137 even after normalizing h). Use 150-240 scaled FISTA iterations before/alongside parametric refinement.",
+    "ORACLE_HARDCODED_RIDGE_AND_PAUSE_COLLAPSE: solution/spatial.inc hardcodes unnormalized ridge [7,22,0.1]/[4,0.05] and a 5.1-frame Gaussian smoother with +0.1 zero-pull across pauses, failing drift_rmse individual ceiling 0.130 on rec_05 (0.1350) and rec_09 (0.1466) with only +0.96% mean headroom (0.07923 vs 0.080), whereas scale-free Fisher-weighted curvature spline smoothing achieves 0.0173 mean / 0.0220 max.",
+    "ORACLE_UNCLIPPED_W_BOUND: solution/spatial.inc line 38 returns z[:4] without clipping to the mandatory CONTRACT.md inclusive range [-4.0, 4.0]."
+  ]
+}

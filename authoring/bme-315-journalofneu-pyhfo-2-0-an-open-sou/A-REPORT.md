@@ -1,108 +1,86 @@
-# Round 0 engineering and discrimination record
+# Role A repair and verification
 
-## Scope and integration
+## Finding and changes
 
-A synthetic intracranial depth-contact review task. The underlying article and pinned tree are mapped in PROVENANCE.md. Academic local use only, subject to the source license. No publication, remote push, clinical inference or distribution performed. This is a first authoring pass. There was no B or C report.
+The extracted NumPy spectrum helper used math.floor without importing math. The import now lives in the locked module prefix. The one public smoke fixture calls the helper on its existing clip and checks shape and finiteness. Both the starter and installed reference gave elementwise identical spectra to the pinned upstream NumPy branch for 511, 512 and 513 samples, including the default 512 bins. A modified prefix failed the integration check. See `repair/check_spectrum.py` and `repair/final-spectrum.log`.
 
-The verified fixed code constructs the original Chebyshev II SOS filter and applies it in both directions with the reversal adapted to the last axis for batches. Every record passes through the retained native HFOThresholdDetector.detect_channel with robust moving energy, gap merging, duration filtering and peak rejection. This determines membership and time origin. The detector and feature modules are both extended in place. Hash checks pin acquisition and require both extensions. The parent loads only fixed source prefixes. The separate pipeline process gets raw and band arrays and writes a numeric result. The optional upstream spectrum helper is available for experimentation. Neither interface checking nor spectrum calculation alone earns credit. These checks establish integration for this benchmark and do not sandbox an adversarial root user.
+The verifier change is limited to the starter SHA-256, prefix length (1686 bytes) and prefix SHA-256 for utils_feature.py. The acquisition, test logic, independently generated Role B fixtures, contract, scoring and ceilings are unchanged. PUBLIC-HANDOFF.md covers all ten public files. The complete 17-file task tree passed the anonymity scan. The earlier independent B and C receipts refer to the prior task. The new Harbor runs below are author-side verification for Role B review.
 
-Each suite has 12 × 1920 attempted 384 ms records at 2 kHz. The retained 256 ms clips carry coherent field pickup, line harmonics, nonstationary colored and muscle noise, spatially varying focal generators, sharp transients and competing resonance. The source waveform must be separated from spike content before estimating spike probability. Conditional errors include every true packet even after a negative call. No input discloses the center, field gains, envelope width or chirp. Separate error ceilings prevent a pooled gain from covering a failed regime. Hard output constraints apply even on rejected clips.
+## Signal processing
 
-The CPU reference estimates background line interference on flanks, searches a chirped analytic bank, then iterates a joint complex-gain, envelope and phase fit. It compares projected contact fields with focal and damped models, checks spatial phase consistency, removes the packet and evaluates whitened sharp-wave templates. Early pilots showed sensitivity to high-amplitude transients. The final contract groups that regime with the other high-interference records, uses a common worst-case miss score and balanced call-error ceiling, and keeps independent positive and negative probability locks. Pilot seeds including 7491863, 26158019 and 9104281 were excluded from the final unseen check.
+The paper and commit mapping are in PROVENANCE.md. The 2 kHz depth-contact front end applies the upstream two-pass Chebyshev II filter along time after 128-sample reflection. The original detector's robust RMS, merging, duration and peak checks determine admission and alignment. The longest eligible interval wins, then midpoint proximity and then earliest rounded-up midpoint. Contact 0 sample 256 marks this midpoint. The offline solver receives synchronized 512-sample raw and filtered clips. All genuine packets contribute to conditional metrics, even on a negative call. Recovery includes signed tails beyond the half-open two-standard-deviation interval. This research phantom supports no patient-care inference.
 
-## Docker evidence
+The detector extension fits a chirped Gaussian in a multichannel analytic signal after flank interference subtraction. It estimates complex spatial gains, compares causal ringing, removes the focal waveform and matches whitened spike templates. The review extension combines these observations and returns probabilities, bounds and the reconstructed signal. The untouched and standalone controls cannot satisfy the required in-place extensions.
 
-Native ARM64 CPU using the specified development tag, two cores and two threads per listed library, network disabled, 3 GiB container limit. No GPU request or weights. Rebuild from environment then use the private run script with a log basename and control name or oracle plus optional seed. The independent verifier differs only by the seed literal. Harbor 0.28.0 parsed the final task configuration. Verification used direct Docker invocations. The timing column covers the suite, generation, file transfers, inference subprocesses and scoring. Peak is the container cgroup memory. Both repetitions give identical full-precision pooled and per-regime metrics within each suite.
+## Calibration and repeatability
 
-| Log | Seed | Retained | Seconds | 600 s factor | Peak MiB | Reward |
+Both original oracle runs passed the development suite and seed 1120930608. That first challenge exposed margins below 15% for stress artifacts, standard boundary and source errors, and balanced calls. It became a calibration case. To stabilize uncertain durations the reference now shrinks width toward 26 samples before projecting the waveform and uses the original fit for the short-event penalty. It also scores joint deviations from a reversed adjacent contact and weak distant pickup. The solver never receives a regime or seed. We froze the reference before running the next holdout, using the first 32 bits of the locked prefix hash for its seed.
+
+The private Role A suite uses 12 regimes of 1920 attempted clips each. The generators and scoring match the archived suite, with updated byte locks. Run `./run NAME oracle SEED` from the authoring directory after building the specified development image. All direct runs used Linux ARM64, two CPU cores, two threads per numerical library, no network, no GPU, and a 3 GiB cgroup limit. Both pairs matched exactly on every full-precision pooled and local value. The peak below is cgroup memory.
+
+| Log under repair | Seed | Retained | Seconds | Timeout factor | Peak MiB | Reward |
 |---|---:|---:|---:|---:|---:|---:|
-| check1 | 317405 | 22456 | 43.057 | 13.9× | 769.6 | 1.0 |
-| check2 | 317405 | 22456 | 49.762 | 12.1× | 783.1 | 1.0 |
-| verify1 | 3908257 | 22388 | 42.183 | 14.2× | 789.8 | 1.0 |
-| verify2 | 3908257 | 22388 | 48.364 | 12.4× | 754.7 | 1.0 |
+| final-dev1 | 317405 | 22456 | 39.562 | 15.2× | 782.3 | 1.0 |
+| final-dev2 | 317405 | 22456 | 43.269 | 13.9× | 782.1 | 1.0 |
+| replay | 1120930608 | 22431 | 30.346 | 19.8× | 776.2 | 1.0 |
+| final-unseen1 | 3645482919 | 22433 | 39.999 | 15.0× | 771.9 | 1.0 |
+| final-unseen2 | 3645482919 | 22433 | 45.347 | 13.2× | 781.0 | 1.0 |
 
-## Limits and margins
+## Margins
 
-Headroom is 100 × (ceiling − observed) / ceiling. Local rows use the worst observed regime subject to each distinct ceiling. The miss and balanced decision limits are common to all 12 regimes. The five pooled metrics are row-weighted separately on their specified populations. Structural validity, source amplitude, finite values, support, integration and time limits all passed on every run.
+Each cell gives error and 100 × (1 − error / ceiling). Local entries show the largest error under each distinct ceiling. Miss and balanced error rate (BER) share one limit each across all regimes. For each axis, the smallest margin across its applicable limits is binding. The independent Harbor generator differs from the Role A phantoms and has easier reconstruction cases. All comparisons use unrounded values.
 
-| Gate | Axis | Ceiling | Dev | Margin | Calibration replay | Margin |
+| Gate | Axis | Ceiling | Dev | Calibration replay | Unseen | Harbor |
 |---|---|---:|---:|---:|---:|---:|
-| Pooled | Miss | 0.282 | 0.227597 | 19.29% | 0.228011 | 19.15% |
-| Pooled | Artifact | 0.199 | 0.160819 | 19.19% | 0.157849 | 20.68% |
-| Pooled | Spike | 0.355 | 0.292160 | 17.70% | 0.287947 | 18.89% |
-| Pooled | Boundary | 0.154 | 0.126239 | 18.03% | 0.125790 | 18.32% |
-| Pooled | Source | 0.288 | 0.236457 | 17.90% | 0.236199 | 17.99% |
-| Standard max | Artifact | 0.185 | 0.143332 | 22.52% | 0.149187 | 19.36% |
-| Standard max | Spike | 0.347 | 0.283146 | 18.40% | 0.276091 | 20.43% |
-| Standard max | Boundary | 0.164 | 0.134418 | 18.04% | 0.138373 | 15.63% |
-| Standard max | Source | 0.314 | 0.258668 | 17.62% | 0.258089 | 17.81% |
-| All max | Miss | 0.425 | 0.345704 | 18.66% | 0.339212 | 20.19% |
-| Stress max | Artifact | 0.281 | 0.228293 | 18.76% | 0.215150 | 23.43% |
-| Stress max | Spike | 0.519 | 0.423116 | 18.47% | 0.415414 | 19.96% |
-| Stress max | Boundary | 0.199 | 0.168631 | 15.26% | 0.167292 | 15.93% |
-| Stress max | Source | 0.362 | 0.296077 | 18.21% | 0.301027 | 16.84% |
-| All max | Balanced | 0.122 | 0.100716 | 17.45% | 0.094272 | 22.73% |
+| Pooled | Miss | 0.282 | 0.228253 (19.06%) | 0.237917 (15.63%) | 0.231573 (17.88%) | 0.217923 (22.72%) |
+| Pooled | Artifact | 0.199 | 0.153369 (22.93%) | 0.153120 (23.06%) | 0.153623 (22.80%) | 0.131268 (34.04%) |
+| Pooled | Spike | 0.355 | 0.292161 (17.70%) | 0.288137 (18.83%) | 0.287261 (19.08%) | 0.273476 (22.96%) |
+| Pooled | Boundary | 0.154 | 0.124919 (18.88%) | 0.123580 (19.75%) | 0.123568 (19.76%) | 0.068206 (55.71%) |
+| Pooled | Source | 0.288 | 0.234131 (18.70%) | 0.235056 (18.38%) | 0.233395 (18.96%) | 0.144572 (49.80%) |
+| Standard max | Artifact | 0.185 | 0.137795 (25.52%) | 0.139235 (24.74%) | 0.154948 (16.24%) | 0.151689 (18.01%) |
+| Standard max | Spike | 0.347 | 0.283115 (18.41%) | 0.261734 (24.57%) | 0.271594 (21.73%) | 0.290599 (16.25%) |
+| Standard max | Boundary | 0.164 | 0.132491 (19.21%) | 0.137076 (16.42%) | 0.131395 (19.88%) | 0.060468 (63.13%) |
+| Standard max | Source | 0.314 | 0.255409 (18.66%) | 0.263985 (15.93%) | 0.254328 (19.00%) | 0.114424 (63.56%) |
+| All max | Miss | 0.425 | 0.347661 (18.20%) | 0.353791 (16.75%) | 0.343354 (19.21%) | 0.320568 (24.57%) |
+| Stress max | Artifact | 0.281 | 0.217227 (22.69%) | 0.235595 (16.16%) | 0.211611 (24.69%) | 0.156561 (44.28%) |
+| Stress max | Spike | 0.519 | 0.423079 (18.48%) | 0.418509 (19.36%) | 0.400984 (22.74%) | 0.342472 (34.01%) |
+| Stress max | Boundary | 0.199 | 0.165869 (16.65%) | 0.165024 (17.07%) | 0.159324 (19.94%) | 0.096613 (51.45%) |
+| Stress max | Source | 0.362 | 0.293009 (19.06%) | 0.292905 (19.09%) | 0.291072 (19.59%) | 0.223484 (38.26%) |
+| All max | BER | 0.122 | 0.097414 (20.15%) | 0.101871 (16.50%) | 0.092904 (23.85%) | 0.062500 (48.77%) |
 
 ## Controls
 
-Order of pooled errors is miss / artifact / spike / boundary / source. The standalone script installs a separate analytic estimator without editing either required module. The static detector uses single-contact peak statistics, raw swing, fixed support and a tapered trace. The strong control uses spatial cancellation, two window scales, seven chirp slopes, sub-bin interpolation, adaptive coherent envelope moments, complex spatial regression, asymmetry, residual multiscale spike detection and probabilistic decisions.
+All four scripts in a-controls passed the interface smoke. The strong baseline uses differential analytic traces, two windows, a seven-slope chirp search, sub-bin interpolation, coherent envelope moments, complex spatial regression and multiscale residual spike detection. The static variant uses one channel and fixed support. Pooled errors follow contract order.
 
-| Control | Reward | Pooled values or reason | Regimes failing any local gate | Regimes failing at least two |
+| Control | Reward | Pooled errors or rejection | Regimes failing | Failing ≥2 axes |
 |---|---:|---|---:|---:|
-| nop | 0.0 | Unchanged detector detected before scoring | — | — |
-| standalone_bypass | 0.0 | Unchanged detector detected before scoring | — | — |
-| decoupled_or_static | 0.0 | 0.21843 / 0.87861 / 0.42230 / 0.28764 / 0.63149 | 12 | 12 |
-| strong_competent_baseline | 0.0 | 0.29959 / 0.31186 / 0.39337 / 0.16145 / 0.28924 | 12 | 8 |
+| nop | 0.0 | Unchanged detector, rejected before scoring | — | — |
+| standalone_bypass | 0.0 | Unchanged detector, rejected before scoring | — | — |
+| decoupled_or_static | 0.0 | 0.218432 / 0.878611 / 0.422296 / 0.287642 / 0.631488 | 12 | 12 |
+| strong_competent_baseline | 0.0 | 0.299589 / 0.311857 / 0.393369 / 0.161446 / 0.289240 | 12 | 8 |
 
-All four controls passed the interface smoke. The status count uses regimes with at least two failed local axes. The following table reports the strong control against the same local gates as the reference. Full precision values for every run are in the corresponding logs.
+| Regime index | Strong baseline failed axes |
+|---:|---|
+| 0 | Artifact, Spike |
+| 1 | Artifact, Spike, Boundary |
+| 2 | Artifact, Spike, BER |
+| 3 | Artifact |
+| 4 | Artifact |
+| 5 | Artifact, Spike |
+| 6 | Artifact |
+| 7 | Artifact, BER |
+| 8 | Artifact, Spike, BER |
+| 9 | Artifact, Boundary, BER |
+| 10 | Artifact |
+| 11 | Artifact, BER |
 
-| Index | Primary stress | Strong control failed local axes |
-|---|---|---|
-| 0 | Mixed pickup | Artifact, Spike |
-| 1 | Weak focal generator | Artifact, Spike, Boundary |
-| 2 | Line harmonics | Artifact, Spike, Balanced |
-| 3 | Common transient | Artifact |
-| 4 | Sharp deflection | Artifact |
-| 5 | Rapid sweep | Artifact, Spike |
-| 6 | Wide focal field | Artifact |
-| 7 | Muscle | Artifact, Balanced |
-| 8 | Drifting colored background | Artifact, Spike, Balanced |
-| 9 | Weak reversal and interference | Artifact, Boundary, Balanced |
-| 10 | Mixed sweep and line | Artifact |
-| 11 | Combined high load | Artifact, Balanced |
+## Harbor 0.28.0
 
-These are mechanical controls. No frontier agent was run. No claims about clinical performance follow from these synthetic tests.
+Both trials have valid rewards, no exceptions and task checksum `efc41377c604ced131875c33740770d65858fe5ea949520bda2a48a37457046f`. Receipts are under `repair/harbor-final/`.
 
-## Additional check before final tightening
+| Trial | Checks passed | Reward | Verifier seconds |
+|---|---:|---:|---:|
+| bme-315-journalofneu-pyhfo-2-0-a__8eHBrAG | 19/19 | 1.0 | 40.057 |
+| bme-315-journalofneu-pyhfo-2-0-a__ApPrRT7 | 4/19 | 0.0 | 33.420 |
 
-The unchanged estimator also passed twice on a separate suite with seed 9104281 (holdout1 and holdout2). The stress interval ceiling was tightened from 0.205 to 0.199 after that check. The first evaluation on seed 3908257 used this ceiling. Its stress artifact and common balanced rate margins exceeded 24%, so their ceilings were then tightened from 0.288 and 0.129 to 0.281 and 0.122, respectively. The estimator and all five pooled ceilings were frozen throughout these checks. The table reports both complete replays with the stricter grader. Applying the final ceilings to these saved full-precision results gives the following margins. Seed 3908257 was unseen by the estimator and used for local ceiling calibration only.
-
-- Pooled in table order, 18.78%, 20.61%, 19.16%, 19.82%, 18.91%
-- Standard excluding common miss limit in table order, 21.88%, 18.50%, 20.33%, 19.50%
-- Stress including worst miss in table order, 19.16%, 21.64%, 22.19%, 23.91%, 21.13%
-- Worst balanced rate in table order, 19.08%
-
-## Final independent challenge after all thresholds were locked
-
-Two additional fresh Docker runs with seed 61247313 used the exact final ceilings. No oracle or threshold adjustment followed this challenge. The held-out verifier is byte-identical except for the seed. The earlier development and local calibration tables above are kept separately.
-
-- reserved1.log ran in 40.619 s (14.8× timeout headroom), peaked at 766.7 MiB and earned 1.0.
-- reserved2.log ran in 46.004 s (13.0× timeout headroom), peaked at 777.5 MiB and earned 1.0.
-
-| Scope | Axis | Limit | Observed | Margin |
-|---|---|---:|---:|---:|
-| Pooled | Miss | 0.282 | 0.221564 | 21.43% |
-| Pooled | Artifact | 0.199 | 0.158969 | 20.12% |
-| Pooled | Spike | 0.355 | 0.285929 | 19.46% |
-| Pooled | Boundary | 0.154 | 0.120461 | 21.78% |
-| Pooled | Source | 0.288 | 0.230769 | 19.87% |
-| Standard max | Artifact | 0.185 | 0.144811 | 21.72% |
-| Standard max | Spike | 0.347 | 0.274034 | 21.03% |
-| Standard max | Boundary | 0.164 | 0.133224 | 18.77% |
-| Standard max | Source | 0.314 | 0.257120 | 18.11% |
-| All max | Miss | 0.425 | 0.350069 | 17.63% |
-| Stress max | Artifact | 0.281 | 0.224339 | 20.16% |
-| Stress max | Spike | 0.519 | 0.410294 | 20.95% |
-| Stress max | Boundary | 0.199 | 0.156614 | 21.30% |
-| Stress max | Source | 0.362 | 0.292074 | 19.32% |
-| All max | Balanced | 0.122 | 0.095385 | 21.82% |
+The oracle passed all integration checks, including read-only edge inputs, sensitivity, immutability and cross-process determinism. Across 8640 clips, peak pipeline RSS was 332.9 MiB and the slowest batch took 2.823 s. The 600 s verifier limit allows 15.0× the measured duration. These mechanical controls do not establish a frontier agent solve rate.

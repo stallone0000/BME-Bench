@@ -57,11 +57,11 @@ def featureExtract(x, y, z, ACCW2, windowsize, overlapping, frequency):
 '''))
 
 LIMITS = {
-    "pooled": {"E": 0.0533, "Q": 0.0209, "A": 0.0360, "C": 0.0316, "P": 0.0462},
-    "regripping_strong_vib": {"E": 0.0445, "Q": 0.0171, "A": 0.0305, "C": 0.0259, "P": 0.0383},
-    "harmonic_dropouts_weak_bouts": {"E": 0.0491, "Q": 0.0231, "A": 0.0373, "C": 0.0307, "P": 0.0443},
-    "heavy_contact_strong_motion": {"E": 0.0554, "Q": 0.0222, "A": 0.0399, "C": 0.0338, "P": 0.0487},
-    "combined_shifts_rapid_bouts": {"E": 0.0640, "Q": 0.0205, "A": 0.0380, "C": 0.0371, "P": 0.0534},
+    "pooled": {"E": 0.05268, "Q": 3.1474, "A": 0.03566, "C": 0.03233, "P": 0.04433, "D": 0.06342},
+    "regripping_strong_vib": {"E": 0.04852, "Q": 2.37, "A": 0.03096, "C": 0.02285, "P": 0.03969, "D": 0.06309},
+    "harmonic_dropouts_weak_bouts": {"E": 0.04663, "Q": 2.9065, "A": 0.03625, "C": 0.03711, "P": 0.03962, "D": 0.05009},
+    "heavy_contact_strong_motion": {"E": 0.05639, "Q": 3.4295, "A": 0.03572, "C": 0.02865, "P": 0.04699, "D": 0.06772},
+    "combined_shifts_rapid_bouts": {"E": 0.05919, "Q": 3.893, "A": 0.04004, "C": 0.03531, "P": 0.051, "D": 0.07108},
 }
 
 MAX_NORM = 2.0
@@ -443,6 +443,7 @@ class MetricAccumulator:
         self.cnt_E = 0
         self.sum_Q = 0.0
         self.cnt_Q = 0
+        self.sum_D = 0.0
         self.sum_A = 0.0
         self.cnt_A = 0
         self.sum_C = 0.0
@@ -476,20 +477,26 @@ class MetricAccumulator:
         rx = np.sqrt(np.mean(np.sum(wx * wx, axis=-1), axis=1))
         ry = np.sqrt(np.mean(np.sum(wy * wy, axis=-1), axis=1))
 
-        # Q: R(Y) for R(X) <= 0.04
-        q_mask = rx <= 0.04
+        # Q: logarithmic RMS error for R(X) <= 0.06
+        q_mask = rx <= 0.06
         if np.any(q_mask):
-            self.sum_Q += float(np.sum(ry[q_mask]))
+            err = wy[q_mask] - wx[q_mask]
+            rms = np.sqrt(np.mean(np.sum(err * err, axis=-1), axis=1))
+            self.sum_Q += float(np.sum(20 * np.log10(1 + rms / .01)))
             self.cnt_Q += int(np.sum(q_mask))
 
         # A: |R(X) - R(Y)| for R(X) >= 0.18
         a_mask = rx >= 0.18
         if np.any(a_mask):
+            # Component orthogonal to the instantaneous target. Cross product
+            # weights phase errors at high signal levels most heavily.
+            cross = np.cross(wx[a_mask], wy[a_mask])
+            self.sum_D += float(np.sum(np.mean(np.linalg.norm(cross,axis=-1),axis=1)/rx[a_mask]))
             self.sum_A += float(np.sum(np.abs(rx[a_mask] - ry[a_mask])))
             self.cnt_A += int(np.sum(a_mask))
 
-        # C: |C(X) - C(Y)| for 0.04 < R(X) < 0.18
-        c_mask = (rx > 0.04) & (rx < 0.18)
+        # C: |C(X) - C(Y)| for 0.06 < R(X) < 0.18
+        c_mask = (rx > 0.06) & (rx < 0.18)
         if np.any(c_mask):
             cx = _compute_C(wx[c_mask], fs)
             cy = _compute_C(wy[c_mask], fs)
@@ -507,13 +514,14 @@ class MetricAccumulator:
         return {
             "E": self.sum_E / self.cnt_E if self.cnt_E else float("inf"),
             "Q": self.sum_Q / self.cnt_Q if self.cnt_Q else float("inf"),
+            "D": self.sum_D / self.cnt_A if self.cnt_A else float("inf"),
             "A": self.sum_A / self.cnt_A if self.cnt_A else float("inf"),
             "C": self.sum_C / self.cnt_C if self.cnt_C else float("inf"),
             "P": self.sum_P / self.cnt_P if self.cnt_P else float("inf"),
         }
 
     def counts(self) -> dict[str, int]:
-        return {"E": self.cnt_E, "Q": self.cnt_Q, "A": self.cnt_A, "C": self.cnt_C, "P": self.cnt_P}
+        return {"D": self.cnt_A, "E": self.cnt_E, "Q": self.cnt_Q, "A": self.cnt_A, "C": self.cnt_C, "P": self.cnt_P}
 
 
 def _merge_acc(accs: list[MetricAccumulator]) -> MetricAccumulator:
@@ -523,6 +531,7 @@ def _merge_acc(accs: list[MetricAccumulator]) -> MetricAccumulator:
         out.cnt_E += a.cnt_E
         out.sum_Q += a.sum_Q
         out.cnt_Q += a.cnt_Q
+        out.sum_D += a.sum_D
         out.sum_A += a.sum_A
         out.cnt_A += a.cnt_A
         out.sum_C += a.sum_C
@@ -581,7 +590,7 @@ def main() -> int:
                     })
                     raise
 
-            # 2b. Interleaved scored evaluation across 4 regimes x 256 triplets (128@100Hz, 128@200Hz)
+            # 2b. Interleaved scored evaluation across 4 regimes x 256 triplets (128 at each rate)
             # Interleaving ensures the runner cannot exploit call ordering or regime grouping!
             for idx in range(TRIPLETS_PER_REGIME):
                 fs = 100 if (idx % 2 == 0) else 200
@@ -647,7 +656,7 @@ def main() -> int:
             "detail": runner_fatal,
         })
     else:
-        # 3. Evaluate all 4 regimes + pooled 25 limits independently (inclusive, no rounding)
+        # 3. Evaluate all 4 regimes + pooled 30 limits independently (inclusive, no rounding)
         for r_idx, spec in enumerate(REGIMES):
             acc = regime_accs[spec.key]
             fam_name = f"regime_{r_idx + 1}_{spec.key}"
@@ -661,7 +670,7 @@ def main() -> int:
                 "passed": (acc.nonfinite_count == 0) and (acc.norm_exceed_count == 0),
                 "detail": f"nonfinite={acc.nonfinite_count}, norm_exceed={acc.norm_exceed_count}, max_norm={acc.max_norm:.6f}",
             })
-            for m in ("E", "Q", "A", "C", "P"):
+            for m in ("E", "Q", "A", "C", "P", "D"):
                 val = means[m]
                 thr = lim[m]
                 passed = bool(np.isfinite(val) and (val <= thr) and cnts[m] > 0)
@@ -674,14 +683,14 @@ def main() -> int:
                     "limit": thr,
                     "windows": cnts[m],
                     "headroom_pct": round(headroom_pct, 2),
-                    "detail": f"{val:.6f} <= {thr:.4f} (n={cnts[m]}, headroom={headroom_pct:.2f}%)",
+                    "detail": f"{val:.6f} <= {thr:.5f} (n={cnts[m]}, headroom={headroom_pct:.2f}%)",
                 })
 
         pooled = _merge_acc([regime_accs[r.key] for r in REGIMES])
         p_means = pooled.means()
         p_cnts = pooled.counts()
         p_lim = LIMITS["pooled"]
-        for m in ("E", "Q", "A", "C", "P"):
+        for m in ("E", "Q", "A", "C", "P", "D"):
             val = p_means[m]
             thr = p_lim[m]
             passed = bool(np.isfinite(val) and (val <= thr) and p_cnts[m] > 0)
@@ -694,7 +703,7 @@ def main() -> int:
                 "limit": thr,
                 "windows": p_cnts[m],
                 "headroom_pct": round(headroom_pct, 2),
-                "detail": f"{val:.6f} <= {thr:.4f} (n={p_cnts[m]}, headroom={headroom_pct:.2f}%)",
+                "detail": f"{val:.6f} <= {thr:.5f} (n={p_cnts[m]}, headroom={headroom_pct:.2f}%)",
             })
 
     # 4. Peak RSS check (self + largest reaped child <= 304 MiB)

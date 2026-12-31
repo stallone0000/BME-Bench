@@ -1,0 +1,13 @@
+text(await tools.exec_command({cmd:`cp utils_watch.py /tmp/wrist_motion.py
+sed -i '/    _remove_cycle_locked(fundamental, band/d' utils_watch.py
+cat > /tmp/wrist_break.py <<'PY'
+from wrist_check import *
+from activity_combination_loader import *
+for mode in range(4):
+ errors=[]
+ for seed in range(10):
+    raw,x,a=synth(seed,100,mode); y=process(raw,100)
+    xr=np.linalg.norm(x,axis=2);errors.append([np.mean(np.linalg.norm(y-x,axis=2)),np.mean(np.linalg.norm(y[xr<.04],axis=1)),np.mean(np.linalg.norm((y-x)[xr>.20],axis=1)),np.mean(np.linalg.norm((x-(x@a)[:,:,None]*a)[xr>.20],axis=1)), np.mean(abs((y-x)@a)),np.mean(np.linalg.norm(y-x-((y-x)@a)[:,:,None]*a,axis=2))])
+ print(mode,np.mean(errors,axis=0))
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_break.py`,yield_time_ms:1000}))

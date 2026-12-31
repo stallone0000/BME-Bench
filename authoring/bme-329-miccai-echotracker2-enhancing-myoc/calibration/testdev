@@ -1,0 +1,4 @@
+#!/bin/bash
+A=$(dirname "$(realpath "$0")")
+T=$PWD/tasks/$(basename "$A")
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g -e K=${2:-12} -e PYTHONPATH=/workspace:/tests -v "$T/tests:/tests:ro" -v "$A/dev.py:/devtest.py:ro" -v "$1:/workspace/tracker.py:ro" bmebench-a-$(basename "$A"):dev python3 /devtest.py

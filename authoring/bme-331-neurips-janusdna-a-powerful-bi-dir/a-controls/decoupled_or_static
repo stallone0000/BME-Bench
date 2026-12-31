@@ -1,0 +1,29 @@
+        bank, raw, _, states = calibration
+        n, t = signal.shape[:2]
+        src, lag, dye = states.transpose(2,0,1)
+        base = bank[np.arange(len(bank))[:,None],src,np.arange(t)+lag]
+        # Independent colour and dye discriminants. Combine using local
+        # exponentially weighted support for a static alignment.
+        def score(labels, count):
+            logp = []
+            for k in range(count):
+                samples = raw[(labels==k)&np.isfinite(raw[...,0])]
+                delta = signal-samples.mean(0)
+                cov = np.cov(samples.T)+.001*np.eye(4)
+                l = -.5*((delta@np.linalg.inv(cov))*delta).sum(-1)
+                logp.append(np.nan_to_num(l-.5*np.log(np.linalg.det(cov))))
+            x = np.stack(logp,-1)
+            return (x-x.mean(-1,keepdims=True)).clip(-3,3)
+        bs = score(base,4)
+        ds = score(dye,5)
+        bases = np.lib.stride_tricks.sliding_window_view(panel,3,axis=2).transpose(0,2,1,3)
+        evidence = bs[np.arange(n)[:,None,None,None],np.arange(t)[None,:,None,None],bases]
+        local = (.55*evidence[...,None]+.45*ds[:,:,None,None,:]).reshape(n,t,120)
+        def scan(direction):
+            out = np.empty_like(local,dtype=np.float32)
+            x = 0
+            for i in range(t)[::direction]:
+                x = .86*x+local[:,i]
+                out[:,i]=x
+            return out
+        return scan(1),scan(-1)

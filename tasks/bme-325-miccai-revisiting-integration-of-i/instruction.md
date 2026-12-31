@@ -1,0 +1,5 @@
+A liver MRI archive has lost its series links during export. Each sampled axial position still contains one frame from each of four contrast acquisitions. Candidate order changes independently with position. Some headers were copied from other acquisitions, and an apparently plausible header can corrupt an entire series.
+
+Extend the installed model in `/workspace/dictionary.py` and `/workspace/fusion.py`. Estimate whether each observed header belongs to its frame and recover phase-specific stacks with uncertainty. Preserve the calibrated readout for downstream series classification. Each exam is complete when presented. No online service, training corpus or GPU is available.
+
+Read `/workspace/CONTRACT.md` for the interface, acquisition conventions, grading criteria and editing boundaries. The evaluator imports the installed model directly. A separate executable will not be invoked. Run `python3 /workspace/smoke.py` to check the interface on one miniature input. The smoke check has no accuracy targets.

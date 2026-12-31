@@ -1,0 +1,11 @@
+text(await tools.exec_command({cmd:`sed '/run('\\''current'\\'',cfg)/,$d' /tmp/wrist_grid2.py >/tmp/wrist_grid3.py
+cat >> /tmp/wrist_grid3.py <<'PY'
+run('baseline',cfg)
+for w in [.105,.135]:
+ run('impact '+str(w),cfg.replace('/ 0.17)**4',f'/ {w})**4'))
+for w in [.16,.195]:
+ run('gate '+str(w),cfg.replace('peak - 0.142',f'peak - {w}'))
+for w in [.24,.56]:
+ run('direction '+str(w),cfg.replace('], 0.38)',f'], {w})'))
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_grid3.py`,yield_time_ms:1000}))

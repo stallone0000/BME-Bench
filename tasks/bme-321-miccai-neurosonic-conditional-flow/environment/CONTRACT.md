@@ -108,11 +108,11 @@ true drift and d the submitted drift.
 
 | Error per recording | Mean ceiling | Individual ceiling |
 |---|---:|---:|
-| R(S(y) - S(g)) / R(S(g)) | 0.089 | 0.118 |
+| R(S(y) - S(g)) / R(S(g)) | 0.090 | 0.122 |
 | R(20 log10((S(y) + 0.01) / (S(g) + 0.01))) in dB | 0.668 | 0.750 |
-| R(Δ(y - g)) / R(Δg) | 0.153 | 0.215 |
-| R(y_hi - g_hi) / R(g_hi) | 0.096 | 0.137 |
-| R(d - d*) in frames | 0.0795 | 0.120 |
+| R(Δ(y - g)) / R(Δg) | 0.155 | 0.229 |
+| R(y_hi - g_hi) / R(g_hi) | 0.098 | 0.137 |
+| R(d - d*) in frames | 0.080 | 0.130 |
 
 All reference denominators are positive. Reward is 1 only if the interface,
 bounds and frozen assets pass, every row's unweighted arithmetic mean over

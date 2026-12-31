@@ -1,6 +1,6 @@
 # Recover focal discharges from archived EEG features
 
-A recorder retained short-window neural features from an eight-lead montage. For each subject, a calibration session also yielded two reference discharges and their scalp maps. The original recordings are unavailable. Recover the two focal spike-and-slow-wave contributions at the original sampling rate, including low-amplitude events and concurrent activity. Ocular, cardiac and electrode transients can resemble the target.
+A recorder retained short-window neural features from an eight-lead montage. For each subject, a calibration session also yielded two reference discharges and their scalp maps. The original recordings are unavailable. Recover the two focal spike-and-slow-wave contributions at the original sampling rate, including low-amplitude events, overlapping bursts and concurrent bilateral activity. Preserve faint discharges while suppressing false responses in quiet intervals. Ocular, cardiac and electrode transients can resemble the target.
 
 Complete the downstream fusion stage in `/workspace/model/classifier.py` and the temporal readout in `/workspace/model/decoder.py`. The supplied encoder and checkpoint are fixed. Work offline on CPU. No external data, extra labels or downloads are needed.
 

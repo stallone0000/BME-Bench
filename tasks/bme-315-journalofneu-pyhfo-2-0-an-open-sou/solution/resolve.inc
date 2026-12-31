@@ -40,6 +40,9 @@
             k = np.clip(k+dk,-.005,.005)
             m = np.clip(m+s*np.clip(first.real,-.5,.5),-74,74)
             s = np.clip(s*np.exp(np.clip(second.real,-.27,.27)),16,45)
+        # Regularize noisy duration estimates before reprojecting the field.
+        fitted_width = s
+        s = np.clip(.90*s + 2.6, 18.5, 41)
         z = (t-m)/s
         base = np.exp(-.5*z*z+1j*t*(w+.5*k*t))
         norm = total(abs(base)**2)
@@ -72,5 +75,5 @@
             sig = np.median(abs(curve[:,flank]),axis=1)*1.4826
             score = np.max(abs(curve)*(abs(t-m)<29),axis=1)
             spike = np.maximum(spike,score/(.55*sig+3.9))
-        return dict(contacts=(a,b,c),source=packet,center=m,width=s,
+        return dict(contacts=(a,b,c),source=packet,center=m,width=s,fitted_width=fitted_width,
                     ratio=ratio,impulse=impulsive,spike=spike)

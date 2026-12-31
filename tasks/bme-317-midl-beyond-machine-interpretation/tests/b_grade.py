@@ -12,6 +12,7 @@ Enforces every requirement of CONTRACT.md:
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
@@ -19,6 +20,7 @@ import pathlib
 import resource
 import subprocess
 import sys
+import tempfile
 import time
 import numpy as np
 
@@ -45,9 +47,22 @@ EXPECTED_FULL_SHA256 = {
     "stream.py": "163d3c25575e024143ea1ddb52e9c3e1a1770527a575b2542565ab2cc23f7f66",
 }
 EXPECTED_PREFIX_SHA256 = {
-    "ecg_data.py": (b"\ndef restore(", 1390, "ab9cc49330bbf2081da8ab0c36063106b3f26c587a8b35b6e859ddd1582c1d8d"),
-    "ecg_loss.py": (b"\ndef encode(", 1040, "63ee1462215963859169f8812b611c8fbf91edf1e45ece7062f78cac91a001bc"),
+    "ecg_data.py": (
+        b"\ndef restore(",
+        "restore",
+        {"_hpf", "_notch", "preprocess_ecg_250hz"},
+        1390,
+        "ab9cc49330bbf2081da8ab0c36063106b3f26c587a8b35b6e859ddd1582c1d8d",
+    ),
+    "ecg_loss.py": (
+        b"\ndef encode(",
+        "encode",
+        {"paired_loss"},
+        1040,
+        "63ee1462215963859169f8812b611c8fbf91edf1e45ece7062f78cac91a001bc",
+    ),
 }
+FORBIDDEN_SHADOW_FILES = ("numpy.py", "scipy.py", "torch.py", "sitecustomize.py", "usercustomize.py")
 
 # Exact CONTRACT.md thresholds (all inclusive, unrounded)
 POOLED_LIMITS = {
@@ -88,7 +103,7 @@ def check_integrity() -> list[dict]:
             "detail": "ok" if ok else f"sha256 mismatch: {actual} != {expected}",
         })
 
-    for fname, (marker, prefix_len, expected) in EXPECTED_PREFIX_SHA256.items():
+    for fname, (marker, hook_name, protected_names, prefix_len, expected) in EXPECTED_PREFIX_SHA256.items():
         path = WORKSPACE / fname
         if not path.is_file():
             cases.append({"name": f"integrity_{fname}_prefix", "family": "integrity_and_anti_bypass", "passed": False, "detail": "missing file"})
@@ -99,14 +114,47 @@ def check_integrity() -> list[dict]:
             continue
         prefix = raw[:prefix_len]
         actual = _sha256(prefix)
-        has_hook = marker in raw[prefix_len - 1 :]
-        ok = (actual == expected) and has_hook
+        has_hook_marker = marker in raw[prefix_len - 1 :]
+        suffix_ok = True
+        ast_detail = ""
+        try:
+            tree = ast.parse(raw.decode("utf-8"))
+            prefix_lines = prefix.decode("utf-8").count("\n")
+            has_top_hook = False
+            for node in tree.body:
+                if getattr(node, "lineno", 0) <= prefix_lines:
+                    continue
+                if isinstance(node, ast.FunctionDef) and node.name == hook_name and node.col_offset == 0:
+                    has_top_hook = True
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name in protected_names:
+                    suffix_ok = False
+                    ast_detail = f"redefined protected symbol {node.name}"
+                elif isinstance(node, ast.Assign):
+                    for tgt in node.targets:
+                        if isinstance(tgt, ast.Name) and tgt.id in protected_names:
+                            suffix_ok = False
+                            ast_detail = f"rebound protected symbol {tgt.id}"
+            if not has_top_hook:
+                suffix_ok = False
+                ast_detail = f"missing top-level def {hook_name}"
+        except Exception as exc:
+            suffix_ok = False
+            ast_detail = f"parse error: {exc}"
+        ok = (actual == expected) and has_hook_marker and suffix_ok
         cases.append({
             "name": f"integrity_{fname}_prefix",
             "family": "integrity_and_anti_bypass",
             "passed": ok,
-            "detail": "ok" if ok else f"prefix modified or hook missing (sha256={actual}, has_hook={has_hook})",
+            "detail": "ok" if ok else f"prefix/hook/protected check failed (sha256={actual}, has_marker={has_hook_marker}, ast={ast_detail})",
         })
+
+    shadow_hits = [f for f in FORBIDDEN_SHADOW_FILES if (WORKSPACE / f).exists()]
+    cases.append({
+        "name": "integrity_no_module_shadowing",
+        "family": "integrity_and_anti_bypass",
+        "passed": len(shadow_hits) == 0,
+        "detail": "ok" if not shadow_hits else f"forbidden shadow files: {shadow_hits}",
+    })
     return cases
 
 
@@ -352,7 +400,8 @@ def main() -> int:
             predict_fn = None
 
     # 2. Run all 12 sites through a single stream.py subprocess
-    site0_cache = None
+    site0_full_raw = None
+    site0_full_marks = None
     site0_out_main = None
     worker = None
 
@@ -362,11 +411,6 @@ def main() -> int:
             for spec in SITE_SPECS:
                 site_data = generate_site(spec)
                 beats_est, f_front, f_cond = worker.run_batch(site_data["raw"], site_data["marks"])
-                if spec.site_id == 0:
-                    site0_cache = (site_data["raw"][:6].copy(), site_data["marks"][:6].copy())
-                elif spec.site_id == 1:
-                    # Also keep a slice of site 0? No, let's check full site 0 in isolated worker!
-                    pass
                 if spec.site_id == 0:
                     site0_full_raw = site_data["raw"].copy()
                     site0_full_marks = site_data["marks"].copy()
@@ -441,21 +485,76 @@ def main() -> int:
             rc_p, stderr_p = probe_worker.close()
             peak_rss_bytes = max(peak_rss_bytes, probe_worker.peak_rss_bytes)
 
-            diff_beats = float(np.max(np.abs(s0_beats - site0_out_main[0])))
-            diff_f1 = float(np.max(np.abs(s0_f1 - site0_out_main[1])))
-            diff_f2 = float(np.max(np.abs(s0_f2 - site0_out_main[2])))
-            det_ok = (rc_p == 0) and (diff_beats <= 1e-6) and (diff_f1 <= 1e-6) and (diff_f2 <= 1e-6)
+            shapes_ok = (
+                s0_beats.shape == site0_out_main[0].shape
+                and s0_f1.shape == site0_out_main[1].shape
+                and s0_f2.shape == site0_out_main[2].shape
+            )
+            if shapes_ok:
+                diff_beats = float(np.max(np.abs(s0_beats - site0_out_main[0])))
+                diff_f1 = float(np.max(np.abs(s0_f1 - site0_out_main[1])))
+                diff_f2 = float(np.max(np.abs(s0_f2 - site0_out_main[2])))
+            else:
+                diff_beats = diff_f1 = diff_f2 = float("inf")
+            det_ok = (rc_p == 0) and shapes_ok and (diff_beats <= 1e-6) and (diff_f1 <= 1e-6) and (diff_f2 <= 1e-6)
             cases.append({
                 "name": "determinism_and_site_isolation",
                 "family": "integrity_and_anti_bypass",
                 "passed": det_ok,
                 "detail": {
                     "exit_code": rc_p,
+                    "shapes_match": shapes_ok,
                     "max_diff_beats": diff_beats,
                     "max_diff_frontal": diff_f1,
                     "max_diff_conduction": diff_f2,
                 },
             })
+
+            # Verify zero global handoff between restore() and encode():
+            # invoke encode(beats) directly in a fresh process where restore() was never called.
+            with tempfile.TemporaryDirectory(prefix="bme317_handoff_") as td:
+                beats_path = pathlib.Path(td) / "beats.npy"
+                out_path = pathlib.Path(td) / "feats.npz"
+                np.save(beats_path, site0_out_main[0])
+                env_h = os.environ.copy()
+                env_h["PYTHONDONTWRITEBYTECODE"] = "1"
+                env_h["OPENBLAS_NUM_THREADS"] = "2"
+                env_h["OMP_NUM_THREADS"] = "2"
+                env_h["MKL_NUM_THREADS"] = "2"
+                env_h["TORCH_NUM_THREADS"] = "2"
+                code = (
+                    "import sys, numpy as np; "
+                    f"sys.path.insert(0, {str(WORKSPACE)!r}); "
+                    "from ecg_loss import encode; "
+                    f"b = np.load({str(beats_path)!r}); "
+                    "f1, f2 = encode(b.copy()); "
+                    f"np.savez({str(out_path)!r}, f1=np.asarray(f1, dtype=np.float64), f2=np.asarray(f2, dtype=np.float64))"
+                )
+                res_h = subprocess.run(
+                    [sys.executable, "-c", code],
+                    cwd=str(WORKSPACE),
+                    env=env_h,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                if res_h.returncode == 0 and out_path.is_file():
+                    z = np.load(out_path)
+                    hf1, hf2 = z["f1"], z["f2"]
+                    h_shapes = (hf1.shape == site0_out_main[1].shape) and (hf2.shape == site0_out_main[2].shape)
+                    hd1 = float(np.max(np.abs(hf1 - site0_out_main[1]))) if h_shapes else float("inf")
+                    hd2 = float(np.max(np.abs(hf2 - site0_out_main[2]))) if h_shapes else float("inf")
+                    handoff_ok = h_shapes and (hd1 <= 1e-6) and (hd2 <= 1e-6)
+                    handoff_detail = {"shapes_match": h_shapes, "max_diff_frontal": hd1, "max_diff_conduction": hd2}
+                else:
+                    handoff_ok = False
+                    handoff_detail = {"returncode": res_h.returncode, "stderr": res_h.stderr[:300]}
+                cases.append({
+                    "name": "no_global_handoff_restore_to_encode",
+                    "family": "integrity_and_anti_bypass",
+                    "passed": handoff_ok,
+                    "detail": handoff_detail,
+                })
         except Exception as exc:
             if probe_worker is not None:
                 probe_worker.close()

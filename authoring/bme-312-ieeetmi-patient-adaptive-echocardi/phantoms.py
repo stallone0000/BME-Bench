@@ -5,22 +5,18 @@ from scipy.special import expit
 
 # contraction, drift, strain, decorrelation, shadow, speed, valve, transient, torsion
 profiles = [
-    (1,1,.7,1,1,1,1,0,.5),
-    (.65,1.7,.8,.8,.9,1,1,0,.8),
-    (1.25,.6,1,.9,.6,1.15,.9,0,.6),
-    (.8,.9,.7,1.45,.7,.95,.7,0,.8),
-    (.8,.8,.8,.85,2,.95,1,0,.8),
-    (.9,.7,.8,.8,.7,1.35,1.1,1,.6),
-    (.7,.8,.8,.9,.9,1.1,1.85,0,.7),
-    (.8,.6,1.5,1,.8,.9,1,0,.6),
-    (.85,.9,.8,1,.9,.95,1,2,.7),
-    (.9,.9,.9,.9,.9,1,1,0,1.6),
-    (1,.8,.9,1,1,1,.9,3,.9),
-    (.75,1,.9,.95,1.2,1.1,1,4,.7),
+    (1,1,.8,1,1,1,1,0,.5),
+    (.8,1.6,.8,1,.9,1,1,0,.8),
+    (1.17,.65,.95,.95,.8,1.14,1,0,.6),
+    (.8,.9,.8,1.16,.8,1,1,0,.8),
+    (.85,.8,.8,.93,1.6,.95,1,0,.8),
+    (.9,.7,.8,.94,.7,1.23,1.12,1,.6),
+    (.8,.8,.85,.96,1,1.04,1.15,2,.7),
+    (.85,.8,1,1,1,1,1,3,1.38),
 ]
 H = W = 96
 Y,X = np.indices((H,W), dtype=float)
-def cine(reg,seed,steps=18):
+def anatomy(reg,seed,steps=18):
     rng = np.random.default_rng(seed)
     u = rng.uniform
     def field(s):
@@ -59,6 +55,7 @@ def cine(reg,seed,steps=18):
     rx,ry,rot = rng.choice([-1,1],3)
     phase = u(0,6.28)
     shade = cx+rng.choice([-1,1])*sx
+    onset,width = u(28,42),u(4.2,6.5)
     innovation = field((.95,1.55))
     for t in range(1,steps+1):
         z = t*b*.235
@@ -70,14 +67,47 @@ def cine(reg,seed,steps=18):
         dy = d*ry*1.37*sway + c*beat*4.8*y*g + f*fy*beat*1.33
         dx += q*rot*2.4*y*g*np.sin(z)
         dy -= q*rot*1.73*x*g*np.sin(z)
-        if j==2: dx += rx*1.5*expit((t-9)*5)
+        # Stratify abrupt probe corrections within each subject cohort.
+        if j==2 or (j==0 and seed[2]%3==0):
+            step = (1.02+.06*(seed[2]%5)) if j==2 else .90
+            dx += rx*step*expit((t-7-seed[2]%5)*5)
         if j==3: dy -= 1.6*np.exp(-((t-11)/2.5)**2)
-        if j==4: dx += .95*np.sin(t*.85)
+        if j==0: dx += .60*np.sin(t*.85+phase)-.60*np.sin(phase)
         valve = 4.1*v*np.sin(z)*(.85+.15*np.cos(3*z))
         ref = static + leaflet(valve) - leaflet(0)
         frame = map_coordinates(ref,[Y+dy,X+dx],order=1,mode='nearest')
         innovation = .82*innovation + .57236*field((.95,1.55))
         frame += n*(.009+.012*beat)*innovation
-        frame -= a*.11*np.exp(-.5*((X-shade-4*np.sin(z))/5)**2)*expit((Y-34)/6)*beat
+        frame -= a*.11*np.exp(-.5*((X-shade-4*np.sin(z))/width)**2)*expit((Y-onset)/6)*beat
         frame += .022*np.sin(z*1.7)*(Y/96+.4) + .005*rng.normal(size=X.shape)
         yield frame.clip(0,1)
+
+def cine(reg,seed):
+    rng = np.random.default_rng([*seed,601])
+    u = rng.uniform
+    switch = sorted([rng.integers(4,8),rng.integers(11,16)])
+    sign = rng.choice([-1,1])
+    drift = rng.choice([-1,1])
+    gate = u(20,76)
+    centre = u(15,81)
+    for t,clean in enumerate(anatomy(reg,seed)):
+        if not t:
+            yield clean, clean
+            continue
+        if t == 1 or t in switch:
+            sign *= -1
+            offset = sign*u(.062,.110)
+            slope = rng.choice([-1,1])*u(.037,.088)
+            scale = 1 + rng.choice([-1,1])*u(.13,.29)
+            polarity = rng.choice([-1,1])
+        # Fast path. Front-end recovery, compression and TGC steps in log domain.
+        shift = offset + .013*np.sin(t*.65) + rng.normal(0,.018,W)
+        ramp = slope + rng.normal(0,.013,W)
+        fast = .30 + (scale + .025*np.sin(t*.44))*(clean-.30)
+        fast += shift + ramp*(Y-47.5)/47.5
+        fast += rng.normal(0,.006,X.shape)
+        # Local clutter or signal suppression, clustered but stochastic across beams.
+        hit = rng.random(W)<(.085+.56*np.exp(-.5*((X[0]-centre-9*np.sin(t*.35))/12)**2))
+        mid = gate + drift*9*np.sin(t*.48) + rng.normal(0,8,W)
+        fast += hit*polarity*u(.11,.24,W)*np.exp(-.5*((Y-mid)/u(3,8,W))**2)
+        yield clean, fast.clip(0,1)

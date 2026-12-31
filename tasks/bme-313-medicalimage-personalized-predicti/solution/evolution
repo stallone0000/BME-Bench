@@ -40,7 +40,7 @@ from numba import njit
 @njit
 def integrate(initial, w, offsets, diffusion, growth, full):
     n = initial.size
-    pad = offsets[1]
+    pad, row = offsets[1], offsets[3]
     a, b = np.zeros(n+2*pad), np.zeros(n+2*pad)
     a[pad:pad+n] = initial
     out = np.empty((3 if full else 1,n))
@@ -48,9 +48,11 @@ def integrate(initial, w, offsets, diffusion, growth, full):
         for i in range(n):
             j = i+pad
             v = a[j]
-            flux = 0.
-            for m in range(6):
-                flux += w[m,i]*(a[j+offsets[m]]-v)
+            # C-order face strides are (plane, row, 1). The coefficient
+            # at an exterior face is zero, including across row wraps.
+            flux = (w[0,i]*(a[j-pad]-v) + w[1,i]*(a[j+pad]-v)
+                    + w[2,i]*(a[j-row]-v) + w[3,i]*(a[j+row]-v)
+                    + w[4,i]*(a[j-1]-v) + w[5,i]*(a[j+1]-v))
             b[j] = v + .025*(diffusion*flux + growth*v*(1.-v))
         a,b = b,a
         if full and step >= 32 and step % 8 == 0:

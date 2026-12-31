@@ -452,6 +452,8 @@ def main() -> int:
 
     # Import sim from /tests
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import cv2
+    cv2.setNumThreads(1)
     import sim
 
     cases: List[Dict[str, Any]] = []

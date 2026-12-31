@@ -1,0 +1,29 @@
+text(await tools.exec_command({cmd:`cat >/tmp/wrist_debug.py <<'PY'
+from wrist_check import *
+from activity_combination_loader import _wrist_axis,_contact,_ratio_fit,_ridge,_transverse_tremor
+from utils_watch import featureExtract,smooth
+from scipy.signal import resample_poly
+for k in range(10):
+ fs=100;mode=0
+ raw,x,true=synth(k,fs,mode)
+ records=[featureExtract(*FeatureExtractWithProcess1(a,fs).T,150,.5,fs) for a in raw]
+ u=_wrist_axis(records)
+ cs=[_contact(r,u) for r in records]
+ sp=[_ridge(_ratio_fit(c),c[-1]) for c in cs]
+ f=sp[0][0];eligible=(f>=4.35)&(f<=6.35)
+ center=f[eligible][np.argmax(np.sum([p/max(p) for _,p in sp],axis=0)[eligible])]
+ print(k,center,end=' ')
+ for r,c,ref in zip(records,cs,x):
+    refrec=featureExtract(*ref.T,np.zeros(len(ref)),150,.5,fs)
+    refa=refrec['fundamental']@u
+    quiet=abs(refa)<.04
+    active=abs(refa)>.25
+    init=_ratio_fit(c)
+    ph=_ridge(init,c[-1],center);ratio,tmp=_ratio_fit(c,ph)
+    ph=_ridge(c[0]-ratio*c[2],c[-1],center);ratio,tmp=_ratio_fit(c,ph)
+    corr=_transverse_tremor(r,u,c[1],ratio,c[2],tmp,c[-1])
+    cc=_contact(r,u,corr);ratio,tmp2=_ratio_fit(cc,ph)
+    print(np.round([np.mean(abs(init[quiet])),np.mean(abs(tmp2[quiet])),np.mean(abs(tmp2[active]-refa[active])), np.percentile(abs(tmp2[quiet]),90),np.mean(abs(corr))],3),end=' ')
+ print()
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_debug.py`}))

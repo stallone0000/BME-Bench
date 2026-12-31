@@ -32,7 +32,7 @@ The task root contains eight public files including the empty package initialize
 
 The contract defines a single reference velocity reconstruction with two wrapped complex acquisitions. Each slab and channel has five unknowns. Spatial registration and velocity rotation are separate. The supplied fold map names a donor in the same section. The donor contributes before masking, even where neither acquisition recorded it directly. The fixed diagnostics and the two entry points are unchanged.
 
-Use six evaluation groups with 80 scored vessels each. Check every section for flux and every reconstruction for speed and no slip. Independently evaluate graph diagnostics and compare the stages and repeated calls. All 42 ceilings below the scoring definitions in the contract match the verifier. Jet is the RMS normalized section peak error. Blind covers interior nodes missing both channels. All six errors must pass for each group and for the pooled mean.
+Use six evaluation groups with 80 scored vessels each. Check every section for flux and every reconstruction for speed and no slip. Independently evaluate graph diagnostics and compare the stages and repeated calls. All 42 ceilings below the scoring definitions in the contract match the verifier. Jet is the RMS normalized axial error on the six fastest reference interior points per section. Blind covers interior nodes missing both channels. All six errors must pass for each group and for the pooled mean.
 
 ## SHA-256
 

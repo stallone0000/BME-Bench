@@ -1,0 +1,26 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+./run build > runs/final-build 2>&1
+run_controls() {
+    for c in smoke nop standalone_bypass decoupled_or_static strong_competent_baseline; do
+        ./run "$c" > "runs/$c" 2>&1
+        tail -4 "runs/$c"
+    done
+}
+oracle_pair() {
+    local suite=$1
+    shift
+    for i in 1 2; do
+        log=runs/${suite}$i
+        ./run oracle "$@" > "$log" 2>&1
+        tail -5 "$log"
+    done
+}
+run_controls &
+controls=$!
+oracle_pair stress $(cat stress-seed) &
+fresh=$!
+wait "$controls"
+oracle_pair dev
+wait "$fresh"

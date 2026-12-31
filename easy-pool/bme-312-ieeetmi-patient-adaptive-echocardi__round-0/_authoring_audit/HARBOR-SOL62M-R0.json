@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-312-ieeetmi-patient-adaptive-echocardi",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T11:51:11+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-312-ieeetmi-patient--r0-a1-1798717414/bme-312-ieeetmi-patient-adaptive__YXSzFcd",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 58,
+      "verifier_summary": "ine_sla\",\n      \"name\": \"pooled_missed_detail\",\n      \"passed\": true,\n      \"detail\": \"0.408709 <= 0.460000\",\n      \"metrics\": {\n        \"missed_detail\": 0.40870905772670857,\n        \"limit\": 0.46\n      }\n    },\n    {\n      \"family\": \"pooled_48_cine_sla\",\n      \"name\": \"pooled_interval\",\n      \"passed\": true,\n      \"detail\": \"0.047922 <= 0.084000\",\n      \"metrics\": {\n        \"interval\": 0.047921587926150234,\n        \"limit\": 0.084\n      }\n    },\n    {\n      \"family\": \"resource_budget\",\n      \"name\": \"peak_memory_rss\",\n      \"passed\": true,\n      \"detail\": \"412.6 MiB <= 3072.0 MiB\"\n    }\n  ]\n}\n",
+      "command_executions": 34,
+      "reasoning_output_tokens": 4771,
+      "solve_postmortem": "Total completed items: 3 agent messages, 17 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the scanner contract and loop, then implement the belief update and focused-line selector in the two requested files.\n[msg 2] The scanner passes the interface check. I’m now testing reconstruction and line coverage on separate synthetic cines with stronger motion and changing texture.\n[msg 3] I’ll read the scanner contract and loop, then implement the belief update and focused-line selector in the two requested files.\n[msg 4] The scanner passes the interface check. I’m now testing reconstruction and line coverage on separate synthetic cines with stronger motion and changing texture.\n[msg 5] Implemented motion-compensated reconstruction in [perception.py](/workspace/perception.py) and adaptive transmit planning in [selection.py](/workspace/selection.py). The scanner preserves four frame histories, matches measured pixels exactly, and commits 12 distinct lines per batch with every column within seven indices of an acquired line. Only the two requested files were changed.\n\n`python3 smoke.py` passed, and an 18-frame scanner check verifi\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat perception.py selection.py'\n  [exit=128] /bin/bash -lc \"cat agent.py buffer.py entropy.py smoke.py; python3 -B -c 'import scipy; print(scipy.__version__)'; git status --short\"\n  [exit=0] /bin/bash -lc \"cat > perception.py <<'PY' import numpy as np from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates   class Perception:     def __init__(self\n  [exit=0] /bin/bash -lc \"cat > /tmp/cine_check.py <<'PY' import numpy as np from scipy.ndimage import gaussian_filter, map_coordinates, uniform_filter from agent import Scanner import sys r,\n  [exit=0] /bin/bash -lc \"cp /tmp/cine_check.py /tmp/cine_hard.py python3 - <<'PY' p='/tmp/cine_hard.py' s=open(p).read().replace('(.8,1.15)','(.65,.85)').replace('.048+.025*shell','.067+.027\n  [exit=0] /bin/bash -lc \"mkdir -p /tmp/cine_variant cp perception.py /tmp/cine_variant/perception.py sed -i 's/0.88 \\\\* self._warp/0.38 * self._warp/' /tmp/cine_variant/perception.py export \n  [exit=1] /bin/bash -lc \"mkdir -p /tmp/cine_abs cp perception.py /tmp/cine_abs/perception.py python3 - <<'PY' p='/tmp/cine_abs/perception.py' s=open(p).read().replace('displacement = 0.65 * \n  [exit=0] /bin/bash -lc 'tail -n 1 /tmp/cine_abs_hard.log /tmp/cine_abs_check.log'\n  [exit=0] /bin/bash -lc \"mkdir -p /tmp/cine_select cp /tmp/cine_abs/perception.py /tmp/cine_select/perception.py sed -e 's/0.095 \\\\*/0.040 */' -e 's/0.58 \\\\*/0.46 */' /workspace/selection.py\n  [exit=0] /bin/bash -lc 'cat /tmp/cine_abs_change_sel.log'\n  [exit=0] /bin/bash -lc \"mkdir -p /tmp/cine_smooth /tmp/cine_smooth2 sed -e 's/(9.0, 9.0)/(11.0, 11.0)/' -e 's/(6.0, 6.5)/(7.8, 8.2)/' -e 's/(4.0, 5.0)/(5.3, 6.2)/' -e 's/(0, 0.9, 1.0)/(0, 1\n  [exit=0] /bin/bash -lc \"mkdir -p /tmp/cine_robust sed -e 's/error \\\\/ 0.10/error \\\\/ 0.033/' /tmp/cine_smooth2/perception.py > /tmp/cine_robust/perception.py export PYTHONDONTWRITEBYTECODE=\n  [exit=0] /bin/bash -lc \"cp /tmp/cine_robust/perception.py perception.py python3 - <<'PY' p='perception.py' s=open(p).read() a=s.index('    def _predict') b=s.index('    def _register', a) s\n  [exit=0] /bin/bash -lc 'cat perception.py selection.py'\n  ... (3 more commands) ...\n  [exit=0] /bin/bash -lc 'cat perception.py selection.py'\n  [exit=0] /bin/bash -lc \"expo",
+      "elapsed_sec": 456.75,
+      "job_name": "bme-sol-bme-312-ieeetmi-patient--r0-a1-1798717414",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

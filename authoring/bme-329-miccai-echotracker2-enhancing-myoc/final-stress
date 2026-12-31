@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+for k in "$@"; do
+    seed=$(python3 -c 'import hashlib,sys,pathlib; print(int(hashlib.sha256((pathlib.Path.cwd().name+":"+sys.argv[1]).encode()).hexdigest()[:6],16))' "$k")
+    echo "$seed"
+    for i in 1 2; do
+        ./check-stress oracle "$seed" > "final/stress$k-$i.log" 2>&1
+        tail -4 "final/stress$k-$i.log"
+    done
+    diff <(head -14 "final/stress$k-1.log") <(head -14 "final/stress$k-2.log")
+done

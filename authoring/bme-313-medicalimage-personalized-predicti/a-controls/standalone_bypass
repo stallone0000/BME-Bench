@@ -1,7 +1,43 @@
 #!/bin/bash
 set -eu
-mkdir /tmp/alternative
-cp /workspace/*.py /tmp/alternative/
-sed 's|cd /workspace|cd /tmp/alternative|; s|here=.*|here=/controls|' /controls/strong_competent_baseline | bash
-cd /tmp/alternative
-python3 smoke.py
+cd /workspace
+# Independently implemented six-face physics and a volume-matched grid fit.
+sed -i '/# Extension point/,$d' glioma.py
+cat >> glioma.py <<'PY'
+    # Extension point
+    def forecast(self, theta):
+        d = self.dataset
+        u = .1*np.exp(-.1*np.sum((d.xyz-theta[2:5])**2,axis=-1))
+        faces = []
+        for axis in range(3):
+            i = [slice(None)]*3
+            i[axis] = slice(None,-1)
+            j = i.copy()
+            j[axis] = slice(1,None)
+            i,j = tuple(i),tuple(j)
+            faces.append((i,j,np.minimum(d.phi[i],d.phi[j])*(d.P[i]+d.P[j])/12.5))
+        frames=[]
+        for step in range(1,49):
+            flux = np.zeros_like(u)
+            for i,j,k in faces:
+                delta = k*(u[j]-u[i])
+                flux[i] += delta
+                flux[j] -= delta
+            u += .025*(theta[0]*flux/d.phi+theta[1]*u*(1-u))
+            if step in (32,40,48):
+                frames.append(u.copy())
+        return np.array(frames)
+PY
+sed -i '/# Extension point/,$d' losses.py
+cat >> losses.py <<'PY'
+    # Extension point
+    def infer(self, pde):
+        d = self.dataset
+        center = np.clip(d.xyz[d.flair].mean(0),-12,12) if d.flair.any() else np.zeros(3)
+        def score(theta):
+            w = pde.forecast(theta)[1]*d.phi
+            return sum(np.count_nonzero(((w>cut)&(d.phi>=.5))!=mask)
+                       for cut,mask in zip(theta[5:],(d.flair,d.core)))
+        return min((np.r_[D,R,center,.35,.65] for D in (7,12,17)
+                    for R in (9,11,13)), key=score)
+PY

@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+a=$(realpath ..)
+id=${a##*/}
+t=$(realpath ../../../tasks/"$id")
+python3 freeze.py | tee limits.log
+(cd "$t"; sha256sum environment/* instruction.md task.toml tests/* solution/*) >freeze.sha256
+python3 holdout.py fresh >fresh_seed
+./run build >build.log 2>&1

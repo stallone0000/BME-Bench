@@ -344,16 +344,13 @@ def _gen_voluntary_and_gravity(
     return vol, gravity, phi_mov
 
 
-def _gen_vibration(
+def _drive(
     rng: np.random.Generator,
     t: np.ndarray,
     fs: int,
-    u0: np.ndarray,
-    e1: np.ndarray,
-    e2: np.ndarray,
     f0: float,
     phi_mov: np.ndarray,
-    beta_init: float,
+    secondary: bool,
     spec: RegimeSpec,
 ) -> np.ndarray:
     # Instantaneous frequency sweeping through [4.12, 6.95] Hz and crossing f0
@@ -390,37 +387,6 @@ def _gen_vibration(
     raw_env = np.maximum(raw_env, 0.10)
     a_vib = a_peak * (raw_env / float(np.max(raw_env)))
 
-    # Instantaneous direction v(t): strictly >= 43 deg from +/- u0 (contract requires >= 42 deg).
-    # Continuous drift + TWO rapid reorientations per record!
-    min_alpha = math.radians(43.5)
-    max_alpha = math.radians(136.5)
-
-    t_r1 = float(rng.uniform(3.5, 9.2))
-    t_r2 = float(rng.uniform(11.8, 17.6))
-    tau1 = float(rng.uniform(*spec.vib_regrip_tau_range))
-    tau2 = float(rng.uniform(*spec.vib_regrip_tau_range))
-    step1 = 0.5 * (1.0 + np.tanh((t - t_r1) / tau1))
-    step2 = 0.5 * (1.0 + np.tanh((t - t_r2) / tau2))
-
-    # Build alpha(t) and beta(t) with large rapid swings at t_r1, t_r2
-    a0 = float(rng.uniform(min_alpha + 0.08, max_alpha - 0.08))
-    a1 = float(rng.uniform(min_alpha + 0.08, max_alpha - 0.08))
-    a2 = float(rng.uniform(min_alpha + 0.08, max_alpha - 0.08))
-    alpha_drift = math.radians(10.0) * _smooth_wave(rng, t, 0.05, 0.22, n_terms=2)
-    alpha = a0 + (a1 - a0) * step1 + (a2 - a1) * step2 + alpha_drift
-    alpha = np.clip(alpha, min_alpha, max_alpha)
-
-    sw1 = math.radians(float(rng.uniform(*spec.vib_regrip_swing_deg))) * float(rng.choice([-1.0, 1.0]))
-    sw2 = math.radians(float(rng.uniform(*spec.vib_regrip_swing_deg))) * float(rng.choice([-1.0, 1.0]))
-    beta_drift = math.radians(22.0) * _smooth_wave(rng, t, 0.05, 0.24, n_terms=3)
-    beta = beta_init + sw1 * step1 + sw2 * step2 + beta_drift
-
-    v_t = (
-        np.cos(alpha)[:, None] * u0[None, :]
-        + np.sin(alpha)[:, None] * (np.cos(beta)[:, None] * e1[None, :] + np.sin(beta)[:, None] * e2[None, :])
-    )
-    v_t /= np.linalg.norm(v_t, axis=1, keepdims=True)
-
     # Second harmonic: ratio in [0.23, 0.43], unknown phase offset, brief fade-outs
     h2_base = float(rng.uniform(*spec.vib_h2_range))
     psi2 = float(rng.uniform(0.0, 2.0 * math.pi))
@@ -435,7 +401,29 @@ def _gen_vibration(
         m2 *= (1.0 - (1.0 - d_floor) * box)
 
     scalar_vib = a_vib * (np.cos(phi_vib) + h2_base * m2 * np.cos(2.0 * phi_vib + psi2))
-    return scalar_vib[:, None] * v_t
+    return scalar_vib * (rng.uniform(.72, 1.) if secondary else 1.)
+
+
+def _gen_vibration(rng, t, fs, u0, e1, e2, f0, phi_mov, beta_init, spec, seating):
+    """Two compliant shear modes of a moving contact patch."""
+    turns = rng.uniform(*spec.vib_regrip_swing_deg, 2) * rng.choice([-1,1],2)
+    change = np.zeros_like(t)
+    for center, swing in zip((rng.uniform(4,9), rng.uniform(12,17)), turns):
+        width = rng.uniform(*spec.vib_regrip_tau_range)
+        change += .5 * swing * (1+np.tanh((t-center)/width))
+    az = beta_init + np.radians(change + 15*_smooth_wave(rng,t,.06,.2))
+    tilt = np.radians(seating + rng.uniform(-2,2) + 4*_smooth_wave(rng,t,.05,.24))
+    radial = np.cos(az)[:,None]*e1 + np.sin(az)[:,None]*e2
+    along = np.cos(tilt)[:,None]*radial - np.sin(tilt)[:,None]*u0
+    across = np.cross(u0, radial)
+    twist = rng.uniform(0, 2*np.pi) + np.radians(.45*change + 25*_smooth_wave(rng,t,.06,.25))
+    skew = rng.uniform(-15,15) + 9*_smooth_wave(rng,t,.04,.23)
+    out = np.zeros_like(along)
+    for k, angle in enumerate([twist, twist + np.radians(90 + skew)]):
+        direction = np.cos(angle)[:,None]*along + np.sin(angle)[:,None]*across
+        drive = _drive(rng,t,fs,f0,phi_mov,k,spec)
+        out += drive[:,None]*direction
+    return out
 
 
 def _gen_impacts_and_bias(
@@ -478,7 +466,7 @@ def _gen_impacts_and_bias(
 def generate_triplet(regime_idx: int, triplet_idx: int, fs: int) -> tuple[np.ndarray, np.ndarray]:
     """Generate one (raw, ref) triplet of shape (3, 21*fs, 3) for the given regime and index."""
     spec = REGIMES[regime_idx]
-    seed = spec.seed_base + triplet_idx * 17 + (1 if fs == 200 else 0)
+    seed = 279200000 + spec.seed_base + triplet_idx * 17 + (1 if fs == 200 else 0)
     rng = np.random.Generator(np.random.PCG64(seed))
 
     n = 21 * fs
@@ -490,6 +478,7 @@ def generate_triplet(regime_idx: int, triplet_idx: int, fs: int) -> tuple[np.nda
     f0 = float(rng.uniform(4.65, 5.95))
 
     # Distinct starting vibration azimuths across the 3 activities
+    seating = rng.uniform(24, 37)
     base_beta = float(rng.uniform(0.0, 2.0 * math.pi))
     beta_inits = [
         base_beta,
@@ -503,7 +492,7 @@ def generate_triplet(regime_idx: int, triplet_idx: int, fs: int) -> tuple[np.nda
     for slot in range(3):
         tremor = _gen_tremor(rng, t, fs, u0, e1, e2, f0, spec)
         vol, gravity, phi_mov = _gen_voluntary_and_gravity(rng, t, fs, slot, spec)
-        vib = _gen_vibration(rng, t, fs, u0, e1, e2, f0, phi_mov, beta_inits[slot], spec)
+        vib = _gen_vibration(rng, t, fs, u0, e1, e2, f0, phi_mov, beta_inits[slot], spec, seating)
         disturb = _gen_impacts_and_bias(rng, t, spec)
         noise_std = float(rng.uniform(*spec.noise_std_range))
         noise = rng.normal(0.0, noise_std, size=(n, 3))
@@ -532,7 +521,6 @@ def generate_boundary_cases() -> list[tuple[str, int, np.ndarray]]:
         cases.append((f"constant_channels_{fs}hz", fs, np.round(const, 3)))
 
         # 2. Tremor-free realistic input (gravity + voluntary + vibration + noise, zero tremor)
-        raw_tf, _ = generate_triplet(0, 900 + fs, fs)
         # Re-generate strictly tremor-free using helper components
         u0 = _unit_vec(rng)
         e1, e2 = _orthonormal_frame(u0)
@@ -540,7 +528,7 @@ def generate_boundary_cases() -> list[tuple[str, int, np.ndarray]]:
         tf = np.empty((3, n, 3), dtype=np.float64)
         for slot in range(3):
             vol, grav, phi_mov = _gen_voluntary_and_gravity(rng, t, fs, slot, REGIMES[0])
-            vib = _gen_vibration(rng, t, fs, u0, e1, e2, f0, phi_mov, float(rng.uniform(0, 6.28)), REGIMES[0])
+            vib = _gen_vibration(rng, t, fs, u0, e1, e2, f0, phi_mov, float(rng.uniform(0, 6.28)), REGIMES[0], 30.)
             disturb = _gen_impacts_and_bias(rng, t, REGIMES[0])
             noise = rng.normal(0.0, 0.07, size=(n, 3))
             tf[slot] = np.round(grav + vol + vib + disturb + noise, 3)

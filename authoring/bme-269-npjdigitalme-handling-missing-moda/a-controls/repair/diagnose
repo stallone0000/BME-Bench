@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+id=$(basename "$(realpath ..)")
+t=$(realpath "../../../tasks/$id")
+tag="bmebench-a-$id:dev"
+name=sql-269-repair-diag-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --name "$name" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=4g --memory-swap=4g --network none -v "$t/tests:/tests:ro" -v "$PWD/validation:/legacy:ro" -v "$PWD/repair:/diag:ro" -v "$t/solution:/solution:ro" "$tag" bash -ec "bash /solution/solve.sh; python3 -u /diag/diag.py"

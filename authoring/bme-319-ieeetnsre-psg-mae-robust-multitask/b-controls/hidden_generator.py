@@ -61,7 +61,7 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.25,
         boundary_burst_prob=0.40,
         noise_range=(0.042, 0.058),
-        pickup_range=(0.75, 2.00),
+        pickup_range=(0.60, 1.65),
         fir_mode="multilobe_mixed",
         witness_mode="broadband_colored",
         gain_mode="smooth_slow",
@@ -76,7 +76,7 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.30,
         boundary_burst_prob=0.50,
         noise_range=(0.045, 0.062),
-        pickup_range=(1.45, 2.68),
+        pickup_range=(1.25, 2.65),
         fir_mode="multilobe_mixed",
         witness_mode="broadband_colored",
         gain_mode="smooth_medium",
@@ -93,7 +93,7 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.30,
         boundary_burst_prob=0.50,
         noise_range=(0.045, 0.062),
-        pickup_range=(0.95, 2.35),
+        pickup_range=(0.75, 2.05),
         fir_mode="multilobe_mixed",
         witness_mode="broadband_colored",
         gain_mode="rapid_steps",
@@ -108,7 +108,7 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.25,
         boundary_burst_prob=0.50,
         noise_range=(0.045, 0.064),
-        pickup_range=(1.00, 2.45),
+        pickup_range=(0.75, 2.10),
         fir_mode="multilobe_mixed",
         witness_mode="pulsatile_colored",
         gain_mode="fast_08hz_surge",
@@ -125,7 +125,7 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.20,
         boundary_burst_prob=0.55,
         noise_range=(0.045, 0.062),
-        pickup_range=(0.90, 2.30),
+        pickup_range=(0.70, 2.00),
         fir_mode="multilobe_mixed",
         witness_mode="inband_neural_heavy",
         gain_mode="smooth_and_step",
@@ -140,7 +140,7 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.25,
         boundary_burst_prob=0.65,
         noise_range=(0.045, 0.062),
-        pickup_range=(0.90, 2.35),
+        pickup_range=(0.75, 2.05),
         fir_mode="multilobe_mixed",
         witness_mode="inband_chin_tones",
         gain_mode="smooth_and_step",
@@ -156,7 +156,7 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.25,
         boundary_burst_prob=0.45,
         noise_range=(0.045, 0.062),
-        pickup_range=(1.05, 2.50),
+        pickup_range=(0.80, 2.20),
         fir_mode="negative_dominant",
         witness_mode="broadband_colored",
         gain_mode="smooth_medium",
@@ -171,7 +171,7 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.30,
         boundary_burst_prob=0.55,
         noise_range=(0.045, 0.064),
-        pickup_range=(1.00, 2.40),
+        pickup_range=(0.75, 2.05),
         fir_mode="long_ringing",
         witness_mode="pulsatile_transients",
         gain_mode="smooth_and_step",
@@ -187,10 +187,10 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.85,
         boundary_burst_prob=0.60,
         noise_range=(0.044, 0.062),
-        pickup_range=(1.00, 2.50),
+        pickup_range=(0.70, 1.95),
         fir_mode="multilobe_mixed",
         witness_mode="lowfreq_flow_overlap",
-        gain_mode="rapid_steps",
+        gain_mode="smooth_and_step",
         mask_mode="balanced",
     ),
     RegimeSpec(
@@ -202,7 +202,7 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.55,
         boundary_burst_prob=0.90,
         noise_range=(0.045, 0.064),
-        pickup_range=(0.95, 2.40),
+        pickup_range=(0.75, 2.05),
         fir_mode="multilobe_mixed",
         witness_mode="pulsatile_transients",
         gain_mode="rapid_steps",
@@ -218,7 +218,7 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.35,
         boundary_burst_prob=0.45,
         noise_range=(0.072, 0.098),
-        pickup_range=(0.90, 2.20),
+        pickup_range=(0.70, 1.90),
         fir_mode="multilobe_mixed",
         witness_mode="broadband_colored",
         gain_mode="smooth_and_step",
@@ -233,7 +233,7 @@ REGIMES: List[RegimeSpec] = [
         apnea_prob=0.45,
         boundary_burst_prob=0.60,
         noise_range=(0.048, 0.068),
-        pickup_range=(1.05, 2.55),
+        pickup_range=(0.80, 2.25),
         fir_mode="negative_dominant",
         witness_mode="inband_chin_tones",
         gain_mode="fast_08hz_surge",
@@ -369,9 +369,16 @@ def _generate_clean_epoch(rng: np.random.Generator, spec: RegimeSpec) -> np.ndar
     if stage == 5 or (stage in (0, 2, 4) and rng.random() < 0.25):
         arousal_center = pick_center()
         ar_env = np.exp(-0.5 * ((t - arousal_center) / rng.uniform(0.9, 2.2)) ** 2)
-        ar_sig = rng.uniform(1.0, 1.9) * ar_env * _band_noise_fft(rng, EPOCH_LEN, 10.0, 29.0, slope=-0.1)
+        ar_sig = rng.uniform(1.0, 1.9) * ar_env * _band_noise_fft(rng, EPOCH_LEN, 10.0, 27.5, slope=-0.2)
         eeg0 += ar_sig
         eeg1 += rng.uniform(0.75, 1.15) * ar_sig
+
+    # Keep scalp EEG realistically contained in 0.5-30 Hz (avoid artificial Butterworth tail >30 Hz)
+    freqs = np.fft.rfftfreq(EPOCH_LEN, d=1.0 / FS)
+    f_safe = np.maximum(freqs, 1e-4)
+    eeg_lp = 1.0 / np.sqrt(1.0 + (f_safe / 29.0) ** 20.0)
+    eeg0 = np.fft.irfft(np.fft.rfft(eeg0) * eeg_lp, n=EPOCH_LEN)
+    eeg1 = np.fft.irfft(np.fft.rfft(eeg1) * eeg_lp, n=EPOCH_LEN)
 
     # --- Left EOG (Ch 2): Ocular excursions (<4 Hz) + cortical pickup ---
     eog_ocular = 0.35 * _band_noise_fft(rng, EPOCH_LEN, 0.15, 3.2, slope=-0.5)
@@ -395,9 +402,11 @@ def _generate_clean_epoch(rng: np.random.Generator, spec: RegimeSpec) -> np.ndar
     else:  # N2/N3 occasional slow eye drift
         eog_ocular += 0.5 * _band_noise_fft(rng, EPOCH_LEN, 0.15, 1.5, slope=-0.4)
 
-    # Cortical pickup on EOG (mainly frontal/left EEG)
-    cortical_leak = rng.uniform(0.22, 0.48)
-    eog = eog_ocular + cortical_leak * (0.35 * eeg0 + 0.65 * eeg1)
+    # Cortical pickup on EOG (mainly frontal/left slow-wave, theta, alpha & spindle activity)
+    cortical_leak = rng.uniform(0.20, 0.42)
+    eog_cort_lp = 1.0 / np.sqrt(1.0 + (f_safe / 16.0) ** 12.0)
+    cort_for_eog = np.fft.irfft(np.fft.rfft(0.35 * eeg0 + 0.65 * eeg1) * eog_cort_lp, n=EPOCH_LEN)
+    eog = eog_ocular + cortical_leak * cort_for_eog
 
     # --- Chin EMG (Ch 3): 16-38 Hz with changing tone and phasic bursts ---
     emg_carrier = _band_noise_fft(rng, EPOCH_LEN, 16.5, 34.5, slope=0.0, order=6.0)
@@ -425,10 +434,10 @@ def _generate_clean_epoch(rng: np.random.Generator, spec: RegimeSpec) -> np.ndar
         tone_env += amp * np.exp(-0.5 * ((t - c) / width) ** 2)
 
     chin_raw = tone_env * emg_carrier
-    # Keep post-modulation burst sidebands cleanly inside 14-38 Hz so DCT-240 (<39.83 Hz) represents clean chin faithfully
-    freqs = np.fft.rfftfreq(EPOCH_LEN, d=1.0 / FS)
-    chin_lp = 1.0 / np.sqrt(1.0 + (np.maximum(freqs, 1e-4) / 36.8) ** 24.0)
-    chin = np.fft.irfft(np.fft.rfft(chin_raw) * chin_lp, n=EPOCH_LEN)
+    # Keep post-modulation burst sidebands cleanly inside 16-38 Hz (avoid artificial leakage <14 Hz or >39 Hz)
+    chin_hp = 1.0 / np.sqrt(1.0 + (15.8 / f_safe) ** 24.0)
+    chin_lp = 1.0 / np.sqrt(1.0 + (f_safe / 36.8) ** 24.0)
+    chin = np.fft.irfft(np.fft.rfft(chin_raw) * (chin_hp * chin_lp), n=EPOCH_LEN)
 
     # --- Nasal Airflow (Ch 4): 0.15-0.40 Hz + harmonics + small <=3 Hz fluctuations + apnea/recovery ---
     f_resp_base = rng.uniform(0.18, 0.36)
@@ -519,26 +528,26 @@ def _generate_witness_trace(rng: np.random.Generator, witness_mode: str) -> np.n
     broad = _band_noise_fft(rng, EPOCH_LEN, 0.2, 48.0, slope=0.0, order=2.0)
 
     if witness_mode == "broadband_colored":
-        colored = _band_noise_fft(rng, EPOCH_LEN, 0.3, 25.0, slope=-0.6, order=3.0)
-        w = rng.uniform(0.45, 0.85) * broad + rng.uniform(0.55, 1.00) * colored
+        colored = _band_noise_fft(rng, EPOCH_LEN, 0.3, 25.0, slope=-0.55, order=3.0)
+        w = rng.uniform(0.60, 0.90) * broad + rng.uniform(0.55, 0.95) * colored
     elif witness_mode == "inband_neural_heavy":
-        # Strong power inside EEG delta/alpha/spindle & EOG <4 Hz
+        # Strong power inside EEG delta/alpha/spindle & EOG <4 Hz + broadband electrical noise
         delta_col = _band_noise_fft(rng, EPOCH_LEN, 0.4, 4.0, slope=-0.3)
         alpha_sp = _band_noise_fft(rng, EPOCH_LEN, 7.5, 16.0, slope=0.0)
-        w = 0.40 * broad + rng.uniform(0.8, 1.4) * delta_col + rng.uniform(0.7, 1.3) * alpha_sp
+        w = 0.72 * broad + rng.uniform(0.75, 1.15) * delta_col + rng.uniform(0.65, 1.05) * alpha_sp
     elif witness_mode == "inband_chin_tones":
-        # Heavy 16-38 Hz coloration + narrowband tones
+        # Heavy 16-38 Hz coloration + narrowband tones + broadband electrical noise
         chin_col = _band_noise_fft(rng, EPOCH_LEN, 15.0, 38.0, slope=0.0)
         tones = np.zeros(EPOCH_LEN, dtype=np.float64)
-        for _ in range(int(rng.integers(2, 5))):
+        for _ in range(int(rng.integers(2, 4))):
             f_tone = rng.uniform(1.5, 36.0)
-            tones += rng.uniform(0.35, 0.85) * np.sin(2.0 * np.pi * f_tone * t + rng.uniform(0, 2 * np.pi))
-        w = 0.40 * broad + rng.uniform(0.8, 1.3) * chin_col + tones
+            tones += rng.uniform(0.30, 0.65) * np.sin(2.0 * np.pi * f_tone * t + rng.uniform(0, 2 * np.pi))
+        w = 0.70 * broad + rng.uniform(0.75, 1.15) * chin_col + tones
     elif witness_mode == "lowfreq_flow_overlap":
-        # Strong 0.15-2.0 Hz coloration directly overlapping respiratory rhythm
-        lf = _band_noise_fft(rng, EPOCH_LEN, 0.14, 1.8, slope=-0.5)
-        sway = rng.uniform(0.4, 0.9) * np.sin(2.0 * np.pi * rng.uniform(0.18, 0.45) * t + rng.uniform(0, 2 * np.pi))
-        w = 0.45 * broad + rng.uniform(0.9, 1.5) * lf + sway
+        # Strong 0.15-2.0 Hz coloration directly overlapping respiratory rhythm + broadband noise
+        lf = _band_noise_fft(rng, EPOCH_LEN, 0.14, 1.8, slope=-0.45)
+        sway = rng.uniform(0.35, 0.75) * np.sin(2.0 * np.pi * rng.uniform(0.18, 0.45) * t + rng.uniform(0, 2 * np.pi))
+        w = 0.72 * broad + rng.uniform(0.80, 1.20) * lf + sway
     elif witness_mode == "pulsatile_colored":
         # Periodic pulsatile motion (0.9-1.4 Hz + harmonics) + colored broadband
         f_pulse = rng.uniform(0.85, 1.35)
@@ -547,23 +556,23 @@ def _generate_witness_trace(rng: np.random.Generator, witness_mode: str) -> np.n
         for h in range(1, 5):
             pulse += (0.7 ** (h - 1)) * np.sin(2.0 * np.pi * h * f_pulse * t + h * ph + rng.uniform(-0.3, 0.3))
         colored = _band_noise_fft(rng, EPOCH_LEN, 0.5, 30.0, slope=-0.4)
-        w = 0.45 * broad + 0.65 * colored + rng.uniform(0.6, 1.1) * pulse
+        w = 0.65 * broad + 0.60 * colored + rng.uniform(0.55, 0.95) * pulse
     elif witness_mode == "pulsatile_transients":
-        # Pulsatile + sharp damped transients (often crossing patch boundaries)
+        # Pulsatile + sharp damped transients (often crossing patch boundaries) + broadband noise
         f_pulse = rng.uniform(0.9, 1.3)
         pulse = np.sin(2.0 * np.pi * f_pulse * t + rng.uniform(0, 2 * np.pi)) + 0.5 * np.sin(
             4.0 * np.pi * f_pulse * t + rng.uniform(0, 2 * np.pi)
         )
         trans = np.zeros(EPOCH_LEN, dtype=np.float64)
-        for _ in range(int(rng.integers(3, 7))):
+        for _ in range(int(rng.integers(3, 6))):
             c = rng.uniform(1.0, 29.0)
             dt = t - c
-            tau = rng.uniform(0.05, 0.18)
+            tau = rng.uniform(0.06, 0.18)
             f_tr = rng.uniform(4.0, 24.0)
-            amp = rng.uniform(1.8, 3.8) * rng.choice([-1.0, 1.0])
+            amp = rng.uniform(1.6, 3.2) * rng.choice([-1.0, 1.0])
             mask_pos = dt >= 0
             trans[mask_pos] += amp * np.exp(-dt[mask_pos] / tau) * np.cos(2.0 * np.pi * f_tr * dt[mask_pos])
-        w = 0.50 * broad + 0.65 * pulse + 0.55 * trans
+        w = 0.68 * broad + 0.55 * pulse + 0.50 * trans
     else:
         raise ValueError(f"Unknown witness_mode: {witness_mode}")
 
@@ -638,37 +647,37 @@ def _generate_gain(rng: np.random.Generator, gain_mode: str) -> np.ndarray:
         raw = _band_noise_fft(rng, EPOCH_LEN, 0.04, 0.55, slope=-0.1, order=4.0)
         g = np.exp(rng.uniform(0.26, 0.44) * raw)
     elif gain_mode == "rapid_steps":
-        # Smooth baseline + 2-3 abrupt contact steps (transition 6-22 samples, crossing or inside patches)
+        # Smooth baseline + 1-2 rapid contact steps (transition 10-28 samples, crossing or inside patches)
         raw = _band_noise_fft(rng, EPOCH_LEN, 0.03, 0.35, slope=-0.2, order=4.0)
-        log_g = rng.uniform(0.14, 0.25) * raw
-        n_steps = int(rng.integers(2, 4))
-        step_times = np.sort(rng.uniform(2.0, 28.0, size=n_steps))
+        log_g = rng.uniform(0.14, 0.24) * raw
+        n_steps = int(rng.integers(1, 3))
+        step_times = np.sort(rng.uniform(3.0, 27.0, size=n_steps))
         for st in step_times:
-            tau = rng.uniform(0.05, 0.22)  # 5 to 22 samples!
-            jump = rng.uniform(0.35, 0.70) * rng.choice([-1.0, 1.0])
+            tau = rng.uniform(0.10, 0.28)
+            jump = rng.uniform(0.32, 0.58) * rng.choice([-1.0, 1.0])
             log_g += jump / (1.0 + np.exp(-(t - st) / tau))
         log_g -= np.mean(log_g)
-        g = np.exp(np.clip(log_g, -0.95, 0.90))
+        g = np.exp(np.clip(log_g, -0.85, 0.85))
     elif gain_mode == "fast_08hz_surge":
-        # Smooth modulation up to 0.78 Hz + contact dip/surge
-        raw = _band_noise_fft(rng, EPOCH_LEN, 0.15, 0.76, slope=0.0, order=5.0)
-        log_g = rng.uniform(0.25, 0.42) * raw
-        # Add one contact surge or dip of 2-6 seconds
+        # Smooth modulation up to 0.75 Hz + contact dip/surge
+        raw = _band_noise_fft(rng, EPOCH_LEN, 0.12, 0.74, slope=0.0, order=5.0)
+        log_g = rng.uniform(0.24, 0.38) * raw
         c = rng.uniform(4.0, 26.0)
-        w_s = rng.uniform(1.2, 3.0)
-        amp = rng.uniform(0.40, 0.75) * rng.choice([-1.0, 1.0])
+        w_s = rng.uniform(1.4, 3.0)
+        amp = rng.uniform(0.35, 0.62) * rng.choice([-1.0, 1.0])
         log_g += amp * np.exp(-0.5 * ((t - c) / w_s) ** 2)
         log_g -= np.mean(log_g)
-        g = np.exp(np.clip(log_g, -0.95, 0.90))
+        g = np.exp(np.clip(log_g, -0.85, 0.85))
     elif gain_mode == "smooth_and_step":
-        raw = _band_noise_fft(rng, EPOCH_LEN, 0.04, 0.50, slope=-0.1, order=4.0)
-        log_g = rng.uniform(0.20, 0.34) * raw
-        st = rng.uniform(4.0, 26.0)
-        tau = rng.uniform(0.06, 0.24)
-        jump = rng.uniform(0.35, 0.65) * rng.choice([-1.0, 1.0])
-        log_g += jump / (1.0 + np.exp(-(t - st) / tau))
+        raw = _band_noise_fft(rng, EPOCH_LEN, 0.04, 0.45, slope=-0.1, order=4.0)
+        log_g = rng.uniform(0.18, 0.30) * raw
+        if rng.random() < 0.55:
+            st = rng.uniform(4.0, 26.0)
+            tau = rng.uniform(0.12, 0.30)
+            jump = rng.uniform(0.28, 0.52) * rng.choice([-1.0, 1.0])
+            log_g += jump / (1.0 + np.exp(-(t - st) / tau))
         log_g -= np.mean(log_g)
-        g = np.exp(np.clip(log_g, -0.90, 0.85))
+        g = np.exp(np.clip(log_g, -0.85, 0.85))
     else:
         raise ValueError(f"Unknown gain_mode: {gain_mode}")
 

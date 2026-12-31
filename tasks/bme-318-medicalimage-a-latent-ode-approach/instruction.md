@@ -1,7 +1,7 @@
-# Recover a synchronized ventricular cine
+# Synchronize two ventricular motion readouts
 
-A short-axis stack was assembled across multiple breath holds. The scanner assigned the same nominal trigger times to every slice. Segmented points now disagree across slices, and some contours are incomplete. The end-diastolic reference and the calibrated motion decoder remain available.
+A short-axis cine stack and a displacement-encoded acquisition share a trigger clock for each slice. The tracker sometimes blends in an earlier or later view. The phase stream has wrapped, and its reference can change mid-beat. Neither stream records the transition times. The end-diastolic anatomy and calibrated motion decoder remain available.
 
-Implement the posterior branch of the mesh model in `/workspace/modules.py`. For each examination, recover the motion of both ventricular cavities over one synchronized beat and the acquisition clock error of each slice. Your output will drive the frozen decoder. The evaluation checks vertex placement, surface orientation, acceleration, chamber volumes, longitudinal strain and trigger timing. Large errors in a single acquisition regime or a physically invalid decoded case can fail the entire submission.
+Implement the posterior branch in `/workspace/modules.py`. Recover one synchronized motion code for both ventricular cavities and the trigger errors of all six slices for each examination. The decoder drives the surface, acceleration, volume and longitudinal strain measurements. Both overall performance and performance within each acquisition regime count. Every decoded case must pass physical checks.
 
-Read `/workspace/CONTRACT.md` for the array layout, acquisition assumptions, allowed edits, measurements and limits. Run `python3 smoke.py` from the workspace to check the interface. The smoke example is a clean calibration case. It provides no accuracy assessment. Work offline on CPU. No training data, external weights or risk labels are needed.
+Read `/workspace/CONTRACT.md` for the observation model, interface, allowed edits, measurements and limits. Run `python3 smoke.py` from the workspace for a single interface check. Work offline on CPU. The data are synthetic and require no external weights or training set.

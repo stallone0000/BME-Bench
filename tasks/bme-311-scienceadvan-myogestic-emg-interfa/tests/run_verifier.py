@@ -24,7 +24,7 @@ from phantom_sim import REGIMES, generate_wearer_episode
 
 # Exact immutable file digests from public release
 IMMUTABLE_FILES: dict[str, str] = {
-    "CONTRACT.md": "4b7b86938fdad4e8eda5babcb2fbd36031705cfeeb211678096de8e4222c87e4",
+    "CONTRACT.md": "67b3cfcb750fa97a38e674678c530afb7b04c7363f041fe1f08e3966b4a543be",
     "LICENSE": "c7bb50c3f45b1196ee096f090bcc0d240a4cc7a4915eeb30118f10f111fda79d",
     "NOTICE": "d464c34982e86cdddec8e77efbb37693938c8a6cca3cfefdbfab907472957b19",
     "acquisition.py": "d57fab40856701576fc58ff281c5c359e8189512e1b15d5aad942413f325db3b",
@@ -49,22 +49,22 @@ PROTECTED_PREFIXES: dict[str, tuple[int, str]] = {
 
 # CONTRACT.md exact SLA ceilings (inclusive, float64 without rounding)
 POOLED_LIMITS: dict[str, float] = {
-    "hold_error": 0.0446,
-    "open_fine": 0.0285,
-    "closing_error": 0.063,
-    "release_error": 0.075,
-    "hold_motion": 0.01825,
+    "hold_error": 0.0404,
+    "open_fine": 0.0256,
+    "closing_error": 0.060,
+    "release_error": 0.072,
+    "hold_motion": 0.01745,
 }
 
 REGIME_LIMITS: dict[str, float] = {
-    "hold_error": 0.077,
-    "open_fine": 0.046,
-    "closing_error": 0.095,
-    "release_error": 0.098,
-    "hold_motion": 0.0265,
+    "hold_error": 0.065,
+    "open_fine": 0.0395,
+    "closing_error": 0.068,
+    "release_error": 0.0845,
+    "hold_motion": 0.0245,
 }
 
-REGIME_HOLD_MOTION_TIGHT = 0.0242
+REGIME_HOLD_MOTION_TIGHT = 0.0212
 REGIME_HOLD_MOTION_MIN_COUNT = 11
 
 TOL_LIMIT = 1e-9
@@ -89,29 +89,38 @@ def _expected_servo_pose(drives: list[np.ndarray]) -> np.ndarray:
     return pose
 
 
+def _check_drive_bounds(drive: Any, prev_drive: np.ndarray) -> tuple[bool, str, np.ndarray]:
+    d = np.asarray(drive)
+    if d.ndim != 1 or d.size != 4 or d.dtype.kind not in "iuf":
+        return False, f"invalid drive shape/dtype: {d.shape}/{d.dtype}", np.zeros(4)
+    df = d.astype(np.float64)
+    if not np.isfinite(df).all():
+        return False, "non-finite drive", df
+    if np.any(df < -TOL_LIMIT) or np.any(df > 1.0 + TOL_LIMIT):
+        return False, f"drive out of [0,1]: {df.tolist()}", df
+    if float(np.sum(df)) > 2.6 + TOL_LIMIT:
+        return False, f"drive sum > 2.6: {float(np.sum(df)):.9f}", df
+    max_step = float(np.max(np.abs(df - prev_drive)))
+    if max_step > 0.20 + TOL_LIMIT:
+        return False, f"slew rate > 0.20: {max_step:.9f}", df
+    return True, "ok", df
+
+
 def _check_drive_and_servo(
     drive: Any,
     pose: Any,
     prev_drive: np.ndarray,
     drive_history: list[np.ndarray],
 ) -> tuple[bool, str, np.ndarray, np.ndarray]:
-    d = np.asarray(drive)
+    ok_d, msg_d, df = _check_drive_bounds(drive, prev_drive)
+    if not ok_d:
+        return False, msg_d, df, np.zeros(4)
     p = np.asarray(pose)
-    if d.ndim != 1 or d.size != 4 or d.dtype.kind not in "iuf":
-        return False, f"invalid drive shape/dtype: {d.shape}/{d.dtype}", np.zeros(4), np.zeros(4)
     if p.ndim != 1 or p.size != 4 or p.dtype.kind not in "iuf":
-        return False, f"invalid pose shape/dtype: {p.shape}/{p.dtype}", np.zeros(4), np.zeros(4)
-    df = d.astype(np.float64)
+        return False, f"invalid pose shape/dtype: {p.shape}/{p.dtype}", df, np.zeros(4)
     pf = p.astype(np.float64)
-    if not (np.isfinite(df).all() and np.isfinite(pf).all()):
-        return False, "non-finite drive or pose", df, pf
-    if np.any(df < -TOL_LIMIT) or np.any(df > 1.0 + TOL_LIMIT):
-        return False, f"drive out of [0,1]: {df.tolist()}", df, pf
-    if float(np.sum(df)) > 2.6 + TOL_LIMIT:
-        return False, f"drive sum > 2.6: {float(np.sum(df)):.9f}", df, pf
-    max_step = float(np.max(np.abs(df - prev_drive)))
-    if max_step > 0.20 + TOL_LIMIT:
-        return False, f"slew rate > 0.20: {max_step:.9f}", df, pf
+    if not np.isfinite(pf).all():
+        return False, "non-finite pose", df, pf
     drive_history.append(df)
     p_exp = _expected_servo_pose(drive_history)
     servo_err = float(np.max(np.abs(pf - p_exp)))
@@ -126,7 +135,6 @@ def _accumulate_wearer_metrics(
     targets: np.ndarray,
 ) -> None:
     """Accumulate exact weighted sum-of-squares and weight sums per CONTRACT.md."""
-    # poses, targets: (T, 4) float64
     T = targets.shape[0]
     y_prev = np.vstack([np.zeros((1, 4), dtype=np.float64), targets[:-1]])
     p_prev = np.vstack([np.zeros((1, 4), dtype=np.float64), poses[:-1]])
@@ -135,7 +143,6 @@ def _accumulate_wearer_metrics(
     err = poses - targets
 
     changed = np.abs(dy) > 1e-9
-    # Settled hold: y > 0 and no change at any of t-3..t inclusive (negative indices unchanged)
     any_recent_change = changed.copy()
     for lag in (1, 2, 3):
         shifted = np.zeros_like(changed)
@@ -146,11 +153,8 @@ def _accumulate_wearer_metrics(
 
     closing = dy > 1e-9
     release = dy < -1e-9
-
-    # Open and fine control: w=1 at y==0, w=8 at 0 < y <= 0.25, else 0
     w_of = np.where(targets == 0.0, 1.0, np.where((targets > 0.0) & (targets <= 0.25), 8.0, 0.0))
 
-    # Accumulate [sum(w * z^2), sum(w)]
     acc["hold_error"][0] += float(np.sum((err[settled_hold]) ** 2))
     acc["hold_error"][1] += float(np.sum(settled_hold))
 
@@ -191,6 +195,22 @@ def _snapshot_workspace_files() -> dict[str, tuple[int, int]]:
             st = p.stat()
             snap[str(p.relative_to(WORKSPACE))] = (st.st_size, st.st_mtime_ns)
     return snap
+
+
+def _check_monkey_patches(acquisition, conditioning, rfeatures, ofilters, pipeline) -> list[bool]:
+    return [
+        acquisition.bracelet.__module__ == "acquisition",
+        acquisition.decode_be_int16.__module__ == "acquisition",
+        conditioning.NotchFilter.__module__ == "conditioning",
+        conditioning.NotchFilter.step.__qualname__ == "NotchFilter.step",
+        rfeatures.rms.__module__ == "recipes.features",
+        ofilters.GaussianFilter.__module__ == "outputs.filters",
+        ofilters.GaussianFilter.__call__.__qualname__ == "GaussianFilter.__call__",
+        pipeline.Pipeline.__module__ == "pipeline",
+        pipeline.Stream.__module__ == "pipeline",
+        pipeline.Session.__module__ == "pipeline",
+        pipeline.Session.step.__qualname__ == "Session.step",
+    ]
 
 
 def main() -> None:
@@ -255,39 +275,24 @@ def main() -> None:
 
     ws_before = _snapshot_workspace_files()
 
-    # Import upstream modules and check no runtime monkey-patching
     import_ok = True
     import_err = ""
-    Session = None
-    describe = None
-    rms_fn = None
-    Controller = None
+    acquisition = conditioning = rfeatures = ofilters = pipeline = None
+    Session = describe = rms_fn = Controller = None
     try:
-        import acquisition
-        import conditioning
-        import outputs.filters as ofilters
-        import pipeline
-        import recipes.features as rfeatures
+        import acquisition as _acq
+        import conditioning as _cond
+        import outputs.filters as _ofilters
+        import pipeline as _pipe
+        import recipes.features as _rfeat
 
+        acquisition, conditioning, rfeatures, ofilters, pipeline = _acq, _cond, _rfeat, _ofilters, _pipe
         Session = pipeline.Session
         describe = rfeatures.describe
         rms_fn = rfeatures.rms
         Controller = ofilters.Controller
 
-        # Anti-monkey-patch verification: core methods/functions must live in their original modules
-        mp_checks = [
-            acquisition.bracelet.__module__ == "acquisition",
-            acquisition.decode_be_int16.__module__ == "acquisition",
-            conditioning.NotchFilter.__module__ == "conditioning",
-            conditioning.NotchFilter.step.__qualname__ == "NotchFilter.step",
-            rfeatures.rms.__module__ == "recipes.features",
-            ofilters.GaussianFilter.__module__ == "outputs.filters",
-            ofilters.GaussianFilter.__call__.__qualname__ == "GaussianFilter.__call__",
-            pipeline.Pipeline.__module__ == "pipeline",
-            pipeline.Stream.__module__ == "pipeline",
-            pipeline.Session.__module__ == "pipeline",
-            pipeline.Session.step.__qualname__ == "Session.step",
-        ]
+        mp_checks = _check_monkey_patches(acquisition, conditioning, rfeatures, ofilters, pipeline)
         if not all(mp_checks):
             import_ok = False
             import_err = f"monkey_patch_detected: {mp_checks}"
@@ -313,21 +318,27 @@ def main() -> None:
         rng_chk = np.random.default_rng(9001)
         emg_a = rng_chk.normal(0.0, 0.15, size=(32, 360)).astype(np.float64)
         emg_b = rng_chk.normal(0.0, 0.25, size=(32, 360)).astype(np.float64)
+        emg_z = np.zeros((32, 360), dtype=np.float64)
         env_a = rms_fn(emg_a)
         env_b = rms_fn(emg_b)
+        env_z = rms_fn(emg_z)
         emg_a_orig = emg_a.copy()
         env_a_orig = env_a.copy()
 
-        out_a1 = np.asarray(describe(emg_a, env_a), dtype=np.float64)
-        _ = np.asarray(describe(emg_b, env_b), dtype=np.float64)
-        out_a2 = np.asarray(describe(emg_a, env_a), dtype=np.float64)
+        out_a1 = np.asarray(describe(emg_a, env_a))
+        out_b1 = np.asarray(describe(emg_b, env_b))
+        out_z1 = np.asarray(describe(emg_z, env_z))
+        out_a2 = np.asarray(describe(emg_a, env_a))
 
         purity_ok = (
             out_a1.ndim == 1
+            and out_a1.dtype.kind in "iuf"
             and 0 <= out_a1.size <= 1100
-            and np.isfinite(out_a1).all()
-            and out_a1.shape == out_a2.shape
-            and np.array_equal(out_a1, out_a2)
+            and out_a1.shape == out_b1.shape == out_z1.shape == out_a2.shape
+            and np.isfinite(out_a1.astype(np.float64)).all()
+            and np.isfinite(out_b1.astype(np.float64)).all()
+            and np.isfinite(out_z1.astype(np.float64)).all()
+            and np.array_equal(out_a1.astype(np.float64), out_a2.astype(np.float64))
             and np.array_equal(emg_a, emg_a_orig)
             and np.array_equal(env_a, env_a_orig)
         )
@@ -345,44 +356,44 @@ def main() -> None:
             {"error": f"{type(exc).__name__}: {exc}"},
         )
 
-    # Check Controller immutability, strict prefix causality, and cross-wearer isolation
     try:
-        ep_a = generate_wearer_episode(0, 0, master_seed=990101)
-        ep_b = generate_wearer_episode(2, 1, master_seed=990102)
+        ep_a = generate_wearer_episode(0, 0, master_seed=990301)
+        ep_b = generate_wearer_episode(2, 1, master_seed=990302)
 
-        # Build two live streams sharing exact prefix of 80 ticks, diverging afterwards
         live_a1 = ep_a["live_frames"][:140]
         live_a2 = ep_a["live_frames"][:80] + ep_b["live_frames"][80:140]
-
         cal_t_orig = ep_a["cal_targets"].copy()
 
         s_a1 = Session(ep_a["mains_hz"], ep_a["cal_frames"], ep_a["cal_targets"])
         drives_a1 = [np.asarray(s_a1.step(f)[0], dtype=np.float64) for f in live_a1]
 
-        # Run a completely different wearer in the same interpreter
         s_b = Session(ep_b["mains_hz"], ep_b["cal_frames"], ep_b["cal_targets"])
         for f in ep_b["live_frames"][:100]:
             s_b.step(f)
 
-        # Re-run wearer A with diverging suffix
         s_a2 = Session(ep_a["mains_hz"], ep_a["cal_frames"], ep_a["cal_targets"])
         drives_a2 = [np.asarray(s_a2.step(f)[0], dtype=np.float64) for f in live_a2]
 
         prefix_diff = float(np.max(np.abs(np.stack(drives_a1[:80]) - np.stack(drives_a2[:80]))))
         cal_unmutated = bool(np.array_equal(ep_a["cal_targets"], cal_t_orig))
-        # Direct Controller input immutability check
+
         rng_c = np.random.default_rng(777)
         D_len = int(np.asarray(describe(np.zeros((32, 360)), np.zeros(32, dtype=np.float32))).size)
-        rec_cal = rng_c.normal(0.0, 0.1, size=(120, 32 + D_len)).astype(np.float64)
-        tgt_cal = np.zeros((120, 4), dtype=np.float64)
+        rec_cal = rng_c.normal(0.0, 0.1, size=(60, 32 + D_len)).astype(np.float64)
+        tgt_cal = np.zeros((60, 4), dtype=np.float64)
         for k in range(4):
-            tgt_cal[20 * k + 10 : 20 * k + 25, k] = 1.0
+            tgt_cal[12 * k + 6 : 12 * k + 12, k] = 1.0
         rec_cal_orig = rec_cal.copy()
         tgt_cal_orig = tgt_cal.copy()
-        ctrl = Controller(rec_cal, tgt_cal)
+        ctrl1 = Controller(rec_cal, tgt_cal)
+        ctrl2 = Controller(rec_cal.copy(), tgt_cal.copy())
         rec_step = rng_c.normal(0.0, 0.1, size=(32 + D_len,)).astype(np.float64)
         rec_step_orig = rec_step.copy()
-        _ = ctrl.step(rec_step)
+        u1 = ctrl1.step(rec_step)
+        u2 = ctrl2.step(rec_step.copy())
+        ok_u1, msg_u1, df1 = _check_drive_bounds(u1, np.zeros(4))
+        ok_u2, _, df2 = _check_drive_bounds(u2, np.zeros(4))
+        synth_det_diff = float(np.max(np.abs(df1 - df2))) if (ok_u1 and ok_u2) else float("inf")
         ctrl_unmutated = (
             np.array_equal(rec_cal, rec_cal_orig)
             and np.array_equal(tgt_cal, tgt_cal_orig)
@@ -392,11 +403,14 @@ def main() -> None:
         record_case(
             "interface_purity_causality",
             "causal_prefix_and_wearer_isolation",
-            prefix_diff <= 1e-9 and cal_unmutated and ctrl_unmutated,
+            prefix_diff <= 1e-9 and cal_unmutated and ctrl_unmutated and ok_u1 and ok_u2 and synth_det_diff <= 1e-9,
             {
                 "prefix_max_diff": prefix_diff,
                 "cal_unmutated": cal_unmutated,
                 "ctrl_unmutated": ctrl_unmutated,
+                "synth_probe_ok": ok_u1 and ok_u2,
+                "synth_probe_msg": msg_u1,
+                "synth_det_diff": synth_det_diff,
             },
         )
     except Exception as exc:
@@ -408,30 +422,46 @@ def main() -> None:
         )
 
     # ------------------------------------------------------------------
-    # Family 3: Boundary & Numerical Stability Stress (silent + near-rail)
+    # Family 3: Boundary & Numerical Stability Stress (short/silent/near-rail)
     # ------------------------------------------------------------------
     try:
-        ep_bnd = generate_wearer_episode(0, 2, master_seed=990201)
-        s_bnd = Session(ep_bnd["mains_hz"], ep_bnd["cal_frames"], ep_bnd["cal_targets"])
         zero_frame = bytes(72 * 38 * 2)
-        rng_rail = np.random.default_rng(12345)
-        rail_arr = rng_rail.choice(np.array([-30000, 30000], dtype=">i2"), size=(72, 38))
-        rail_frame = rail_arr.tobytes()
-
-        prev_d = np.zeros(4, dtype=np.float64)
-        hist: list[np.ndarray] = []
+        short_guide = np.zeros((40, 4), dtype=np.float64)
+        for k in range(4):
+            short_guide[10 * k + 3 : 10 * k + 9, k] = 1.0
+        s_short = Session(50, [zero_frame] * 40, short_guide)
+        prev_s = np.zeros(4, dtype=np.float64)
+        hist_s: list[np.ndarray] = []
         bnd_ok = True
         bnd_msg = "ok"
-        # 150 silent ticks + 30 near-rail ticks + 120 silent ticks = 300 ticks
-        for idx in range(300):
-            fr = rail_frame if 150 <= idx < 180 else zero_frame
-            d_raw, p_raw = s_bnd.step(fr)
-            ok, msg, df, _ = _check_drive_and_servo(d_raw, p_raw, prev_d, hist)
+        for idx in range(10):
+            d_raw, p_raw = s_short.step(zero_frame)
+            ok, msg, df, _ = _check_drive_and_servo(d_raw, p_raw, prev_s, hist_s)
             if not ok:
                 bnd_ok = False
-                bnd_msg = f"tick {idx}: {msg}"
+                bnd_msg = f"short_silent tick {idx}: {msg}"
                 break
-            prev_d = df
+            prev_s = df
+
+        if bnd_ok:
+            ep_bnd = generate_wearer_episode(0, 2, master_seed=990401)
+            s_bnd = Session(ep_bnd["mains_hz"], ep_bnd["cal_frames"], ep_bnd["cal_targets"])
+            rng_rail = np.random.default_rng(12345)
+            rail_arr = rng_rail.choice(np.array([-30000, 30000], dtype=">i2"), size=(72, 38))
+            rail_frame = rail_arr.tobytes()
+
+            prev_d = np.zeros(4, dtype=np.float64)
+            hist: list[np.ndarray] = []
+            for idx in range(300):
+                fr = rail_frame if 150 <= idx < 180 else zero_frame
+                d_raw, p_raw = s_bnd.step(fr)
+                ok, msg, df, _ = _check_drive_and_servo(d_raw, p_raw, prev_d, hist)
+                if not ok:
+                    bnd_ok = False
+                    bnd_msg = f"near_rail tick {idx}: {msg}"
+                    break
+                prev_d = df
+
         record_case(
             "boundary_stability_and_budget",
             "silent_and_near_rail_stability",
@@ -525,7 +555,6 @@ def main() -> None:
         {"total_live_ticks": total_live_ticks, "violations": actuation_violations},
     )
 
-    # 11 of 12 regimes hold_motion <= 0.0242 check
     tight_count = sum(
         1
         for m in regime_metrics.values()
@@ -542,7 +571,6 @@ def main() -> None:
         },
     )
 
-    # Pooled SLAs over all 48 wearers
     if actuation_ok and all(v[1] > 0.0 for v in pooled_acc.values()):
         pooled_metrics = _finalize_metrics(pooled_acc)
         for metric_name, ceiling in POOLED_LIMITS.items():
@@ -567,7 +595,6 @@ def main() -> None:
                 {"value": None, "limit": ceiling, "error": "incomplete evaluation"},
             )
 
-    # Resource budget & no-workspace-state-pollution checks
     max_rss_kib = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     record_case(
         "boundary_stability_and_budget",
@@ -576,12 +603,14 @@ def main() -> None:
         {"max_rss_mib": round(max_rss_kib / 1024.0, 2), "limit_mib": 3072.0},
     )
 
+    mp_post = _check_monkey_patches(acquisition, conditioning, rfeatures, ofilters, pipeline)
     ws_after = _snapshot_workspace_files()
     record_case(
         "integrity_and_antibypass",
         "no_workspace_file_mutation_during_eval",
-        ws_before == ws_after,
+        (ws_before == ws_after) and all(mp_post),
         {
+            "post_monkey_patch_ok": all(mp_post),
             "added": sorted(set(ws_after) - set(ws_before)),
             "removed": sorted(set(ws_before) - set(ws_after)),
             "changed": sorted(k for k in set(ws_before) & set(ws_after) if ws_before[k] != ws_after[k]),
@@ -609,7 +638,6 @@ def _write_outputs(
     reward = 1.0 if all_pass else 0.0
     elapsed = round(time.monotonic() - t0, 3)
 
-    # Replace inf/nan for strict JSON serialization
     def _clean(obj: Any) -> Any:
         if isinstance(obj, float):
             if not np.isfinite(obj):

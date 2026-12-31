@@ -1,14 +1,24 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 A=$(realpath "$(dirname "$0")")
 id=$(basename "$A")
 T=$(realpath "$A/../../tasks/$id")
 s=${1:-solution}
 if [ "$s" = solution ]; then src="$T/solution"; else src="$A/a-controls/$s"; fi
-docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network none -v "$T/tests:/tests:ro" -v "$src:/solve:ro" "bmebench-a-$id:dev" bash -ec '
+out="$A/r1/${2:-$s}"
+mkdir -p "$out/suite"
+cp "$T"/tests/{verify.py,test.sh} "$out/suite"
+if [ -n "${3:-}" ]; then sed -i "s/^BASE_SEED = .*/BASE_SEED = $3/" "$out/suite/verify.py"; fi
+if [ -n "${4:-}" ]; then sed -i "s/^CHARTS_PER_REGIME = .*/CHARTS_PER_REGIME = $4/" "$out/suite/verify.py"; fi
+name="sql-bme299-r1-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' HUP INT TERM
+sha256sum "$src"/* "$out/suite"/{verify.py,test.sh} > "$out/sources.sha256"
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --memory=3g --memory-swap=3g --network none -v "$out/suite:/tests:ro" -v "$A/r1/audit.py:/audit.py:ro" -v "$src:/solve:ro" -v "$out:/logs/verifier" "bmebench-a-$id:r1" bash -ec '
 bash /solve/solve.sh
 python3 smoke.py
-cd /tests
-if test "$1" = dev; then bash test.sh || true; cat /logs/verifier/reward.txt
-else python3 -B -c "import verify;print(float(verify.run($1,$2)))"; fi
-cat /sys/fs/cgroup/memory.peak' _ "${2:-dev}" "${3:-512}"
+sha256sum reranker.py
+PYTHONPATH=/tests python3 /audit.py
+timeout -k 5 600 bash /tests/test.sh
+cat /logs/verifier/reward.txt
+' | tee "$out/run.log"

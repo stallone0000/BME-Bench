@@ -1,0 +1,90 @@
+        bank, raw, markers, state = calibration
+        n, length = signal.shape[:2]
+        dims = (8, 3, 5)
+        # Learn the boundary-dependent kernels from the standard. Separate
+        # turnover and destination so rare origins can borrow strength.
+        kernels = []
+        prior = 1.
+        for k, size in enumerate(dims):
+            path = state[:, :, k]
+            p = np.bincount(path[:, 0], minlength=size) + 2.
+            prior = np.multiply.outer(prior, p / p.sum())
+            before, after = path[:, :-1], path[:, 1:]
+            change = before != after
+            counts = np.full((size, size), .6)
+            np.add.at(counts, (before[change], after[change]), 1)
+            np.fill_diagonal(counts, 0.)
+            destination = counts / counts.sum(1, keepdims=True)
+            split = []
+            for active in (False, True):
+                at = markers[:, 1:, k] == active
+                rate = (change[at].sum()+1.)/(at.sum()+2.)
+                split.append((1-rate)*np.eye(size) + rate*destination)
+            kernels.append(np.array(split))
+
+        def propagate(x, edge, backward):
+            # Apply each small kernel along its own axis without ever
+            # forming a dense read-specific joint transition matrix.
+            for k, kernel in enumerate(kernels):
+                mat = kernel[edge[:, k].astype(int)]
+                if backward:
+                    mat = mat.transpose(0, 2, 1)
+                rows = np.moveaxis(x, k+1, 1)
+                out = mat.transpose(0, 2, 1) @ rows.reshape(n, dims[k], -1)
+                x = np.moveaxis(out.reshape(rows.shape), 1, k+1)
+            return x
+
+        a, lag, dye = state.transpose(2, 0, 1)
+        b = bank[np.arange(len(bank))[:, None], a, np.arange(length)+lag]
+        observed = np.isfinite(raw[..., 0])
+        y, label, group = raw[observed], b[observed], dye[observed]
+        good = np.isfinite(signal[..., 0])
+        q = signal[good]
+
+        # Full per-class spectral covariance with shrinkage, fitted
+        # separately for each dye condition, plus a broad outlier tail.
+        scores = np.empty((len(q), 4, 5))
+        for g in range(5):
+            for c in range(4):
+                sample = y[(group == g) & (label == c)]
+                mu = sample.mean(0)
+                cov = np.cov(sample.T) + .00025*np.eye(4)
+                delta = q - mu
+                d2 = ((delta @ np.linalg.inv(cov))*delta).sum(1)
+                scores[:, c, g] = (.97*np.exp(-d2/2) + .03/16*np.exp(-d2/8))/np.sqrt(np.linalg.det(cov))
+        table = np.ones((n, length, 4, 5))
+        table[good] = scores + 1.e-30
+
+        # Candidate physical base for every copy and phase hypothesis.
+        bases = np.lib.stride_tricks.sliding_window_view(panel, 3, axis=-1)
+        row = np.arange(n)[:, None, None]
+        def emission(t):
+            return table[row, t, bases[:, :, t, :]]
+
+        # Inclusive stream t carries information for the adjacent target.
+        # The right stream transports likelihood only, except at the
+        # leading endpoint which has no left message to carry its prior.
+        left = np.zeros((n, length, *dims), np.float32)
+        right = np.zeros_like(left)
+        start = prior[None, ...]
+        f = start
+        r = 1.
+        for i in range(length-1):
+            f = propagate(f*emission(i), flags[:, i+1], False)
+            f /= f.sum((1,2,3), keepdims=True)
+            left[:, i] = np.log(f)
+            j = length-i-1
+            r = propagate(r*emission(j), flags[:, j], True)
+            r /= r.sum((1,2,3), keepdims=True)
+            right[:, j] = np.log(r if j>1 else r*start)
+
+        # Compensate geometric smoothing separately on each visible ray.
+        # A shared normalizer depends only on the target coordinate.
+        decay = np.exp(-2.6)
+        t = np.arange(length)
+        count = (t>0).astype(int) + (t<length-1)
+        scale = (2-decay**t-decay**(length-1-t))/((1-decay)*count)
+        for stream, sign in ((left, 1), (right, -1)):
+            stream *= np.roll(scale, -sign)[None, :, None, None, None]
+            stream -= decay*np.roll(stream, sign, axis=1)
+        return tuple(s.reshape(n, length, 120) for s in (left, right))

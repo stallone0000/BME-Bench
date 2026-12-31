@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
 cp -r /tests /tmp/holdout
-sed -i 's/^SEED = .*/SEED = 41369021/' /tmp/holdout/grade.py
-sed -i 's|/tests/grade.py|/tmp/holdout/grade.py|' /tmp/holdout/test.sh
+sed -i "s/seed=20260313/seed=${1:-772825744}/" /tmp/holdout/verify_suite.py
+sed -i 's|/tests/verify_suite.py|/tmp/holdout/verify_suite.py|' /tmp/holdout/test.sh
 bash /tmp/holdout/test.sh

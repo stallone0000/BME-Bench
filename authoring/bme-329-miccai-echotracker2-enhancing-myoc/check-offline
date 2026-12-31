@@ -1,0 +1,16 @@
+#!/bin/bash
+set -eu
+A=$(dirname "$(realpath "$0")")
+T=$(dirname "$(dirname "$A")")/tasks/$(basename "$A")
+extra=()
+if [[ $2 != dev ]]; then
+    sed "s/^SEED = .*/SEED = $2/" "$T/tests/judge.py" > "$A/judge-$2.py"
+    extra=(-v "$A/judge-$2.py:/tests/judge.py:ro")
+fi
+sol="$A/a-controls/$1"
+if [[ $1 == oracle ]]; then sol="$T/solution"; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g -v "$sol:/solution:ro" -v "$T/tests:/tests:ro" "${extra[@]}" bmebench-a-$(basename "$A"):dev bash -ec '
+bash /solution/solve.sh
+start=$SECONDS
+bash /tests/test.sh
+echo reward $(cat /logs/verifier/reward.txt) seconds $((SECONDS-start)) peak_bytes $(cat /sys/fs/cgroup/memory.peak)'

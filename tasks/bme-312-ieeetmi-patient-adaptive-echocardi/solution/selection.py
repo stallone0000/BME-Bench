@@ -4,34 +4,65 @@ from scipy.ndimage import gaussian_filter1d
 
 class Selector:
     def __init__(self, width, n_actions):
-        self.width = width
-        self.n_actions = n_actions
-        self.x = np.arange(width)
+        self.x = x = np.arange(width)
+        self.d = abs(x[:,None]-x)
+        self.history = []
+        self.last = None
         self.gaps = np.arange(5,16)
-        self.prev = self.x[:,None]-self.gaps
-        self.dist = abs(self.x[:,None]-self.x)
-        self.cost = .004*(self.gaps-8)**2
-
-    def line_variance(self, particles):
-        pixelwise_variance = np.var(particles, axis=1)  # [batch_size, height, width]
-        linewise_variance = np.sum(pixelwise_variance, axis=1)  # [batch_size, width]
-        return linewise_variance[0]
+        self.prev = x[:,None]-self.gaps
+        self.left = np.maximum(self.prev,0)
+        self.k = n_actions
 
     def sample(self, particles, entropy, current_lines, seed):
+        x = self.x
+        self.history = (self.history+[self.d[current_lines].min(0)])[-2:]
+        age = np.minimum(np.min(self.history,0),4)
         frame = particles.mean(0)
-        edge = (np.gradient(frame,axis=1)**2).sum(0)
-        info = entropy.sum(0) + 20*self.line_variance(particles[None])
-        weight = gaussian_filter1d(edge/max(edge.mean(),1e-12),1.35)
-        gain = (self.dist<=2)@(weight/max(weight.mean(),1e-12))
-        gain += .36 * info/max(.01,info.mean())
-        # Jointly price coverage gaps and predicted information.
-        score = np.where(self.x<=7,gain-.08*(self.x-4)**2,-np.inf)
-        history = []
-        for k in range(1,self.n_actions):
-            t = np.where(self.prev>=0,score[self.prev]-self.cost,-np.inf)
-            history.append(self.prev[self.x,t.argmax(1)])
-            score = gain+t.max(1)
-        indices = [np.argmax(np.where(self.x>=88,score-.08*(self.x-91)**2,-np.inf))]
-        for back in history[::-1]:
-            indices.append(back[indices[-1]])
-        return np.array(indices[::-1])
+        var = np.var(particles,axis=0).sum(0)
+        info = entropy.sum(0) + 20*var
+        explore = .35*info/max(.01,info.mean())
+        w = np.gradient(frame,axis=1)**2
+        if self.last is not None:
+            w += .24*(frame-self.last)**2
+        self.last = frame
+        edge = w.sum(0)
+        sal = gaussian_filter1d(edge/max(edge.mean(),1e-12),.72)
+        gain = (self.d<=3)@sal
+        # Price the refresh error of each intervening sector, including both tails.
+        cost = np.minimum(self.d,age)**2
+        prefix = np.pad(np.cumsum(cost,axis=1),((0,0),(1,0)))
+        mid = (x[:,None]+self.left)//2 + 1
+        refresh = (prefix[self.left,mid]-prefix[self.left,self.left]
+                   +prefix[x[:,None],x[:,None]]-prefix[x[:,None],mid])
+        penalty = .115*refresh + .075*(self.gaps-8)**2
+        penalty[self.prev<0] = np.inf
+        start = explore-.115*prefix[x,x]-.08*(x-3)**2
+        start[x>7] = -np.inf
+        # State = number of reference slots spent, mode of last line, last index.
+        score = np.full((5,2,len(x)), -np.inf)
+        score[0,0] = start
+        score[1,1] = start+gain
+        backs = []
+        for _ in range(1,self.k):
+            vals = score[:,:,self.left]-penalty
+            vals = vals.transpose(0,2,1,3).reshape(5,len(x),-1)
+            bp = vals.argmax(-1)
+            regular = vals.max(-1)
+            vals[:,:,len(self.gaps):len(self.gaps)+2] = -np.inf
+            hp = vals.argmax(-1)
+            precise = vals.max(-1)
+            backs.append((bp,hp))
+            score[:,0] = regular+explore
+            score[1:,1] = precise[:-1]+gain+explore
+        end = .115*(prefix[:,-1]-prefix[x,x])+.08*(x-92)**2
+        end[x<88] = np.inf
+        mode,j = np.unravel_index(np.argmax(score[4]-end),(2,len(x)))
+        out = [[],[]]
+        used = 4
+        for back in reversed(backs):
+            out[mode].append(j)
+            used -= mode
+            mode,k = divmod(back[mode][used,j],len(self.gaps))
+            j -= self.gaps[k]
+        out[mode].append(j)
+        return np.array(out[1]+out[0])

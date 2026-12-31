@@ -1,0 +1,36 @@
+Traceback (most recent call last):
+  File "/workspace/worker.py", line 33, in <module>
+    run()
+  File "/workspace/worker.py", line 24, in run
+    h,p = recover(model,read(5,5,5),read(3))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scanner.py", line 44, in recover
+    trust, context = model.header.evidence(pixels, tags, logits)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dictionary.py", line 151, in evidence
+    raise NotImplementedError
+NotImplementedError
+Traceback (most recent call last):
+  File "/tests/verify.py", line 100, in main
+    blocks.append(score(model,x,t,bad,gold,*predict(proc,x,t)))
+                                            ^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 80, in predict
+    raise ValueError('incomplete recovery')
+ValueError: incomplete recovery
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/tests/verify.py", line 115, in <module>
+    raise SystemExit(0 if main(671315 if len(sys.argv)==1 else int(sys.argv[1])) else 1)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 107, in main
+    raise ValueError('recovery failed')
+ValueError: recovery failed
+0.0
+verify 7.220
+peak 819748864
+reward 0.0

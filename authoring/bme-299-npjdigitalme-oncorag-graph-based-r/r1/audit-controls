@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+id=$(basename "$PWD")
+T=$(realpath "../../tasks/$id")
+n="sql-bme299-final-audit-$$"
+trap 'docker rm -f "$n" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' HUP INT TERM
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$n" --memory=3g --memory-swap=3g --network none -v "$T:/task:ro" -v "$T/tests:/tests:ro" -v "$PWD/r1:/evidence:ro" -v "$PWD/a-controls:/controls:ro" "bmebench-a-$id:r1" bash -ec 'PYTHONPATH=/tests python3 -B /evidence/regrade.py' > r1/gate/controls.json

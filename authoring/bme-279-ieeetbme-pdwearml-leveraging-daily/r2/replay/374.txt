@@ -1,0 +1,38 @@
+text(await tools.exec_command({cmd:`cp activity_combination_loader.py /tmp/wrist_v11.py
+python3 - <<'PY'
+p='activity_combination_loader.py'
+s=open(p).read()
+s=s.replace('    harmonic = smooth(record["harmonic"] * oscillator.conj()[:, None], 0.09)\\n    harmonic_parallel', '''    quality = 1 / (1 + (record["impact"] / 0.22)**4)
+    harmonic = smooth(record["harmonic"] * (oscillator.conj() * quality)[:, None],
+                      0.09) / np.maximum(smooth(quality, 0.09), 0.15)[:, None]
+    harmonic_parallel''')
+s=s.replace('    quality = 1 / (1 + (record["impact"] / 0.22)**4)\\n    relative','    relative')
+s=s.replace('    pilot = corrected_phase * amplitude\\n    return parallel, transverse, pilot, harmonic_pilot, harmonic_parallel, harmonic, quality',
+'''    pilot = corrected_phase * amplitude
+    confidence = 1 - 0.65 * agreement * visibility * np.sin(error)**2
+    return (parallel, transverse, pilot, harmonic_pilot * confidence,
+            harmonic_parallel * confidence, harmonic * confidence[:, None], quality)''')
+# Keep the overtone and its projected amplitudes on the same scale.
+s=s.replace('    parallel, transverse, pilot, hp, _, harmonic, quality = contact','    _, transverse, _, hp, ha, harmonic, quality = contact')
+s=s.replace('        _, _, _, hp, ha, _, _ = contact\\n','')
+s=s.replace('    phase = tremor\\n    weighted','    weighted')
+s=s.replace('_power(phase))[:, None, None], 0.38)','_power(tremor))[:, None, None], 0.38)')
+s=s.replace('demod = residual * phase.conj()','demod = residual * tremor.conj()')
+s=s.replace('estimate = phase[:, None]', 'estimate = tremor[:, None]')
+s=s.replace('    ratio, tremor = _ratio_fit(contact, carrier)\\n    # Refine','    ratio, _ = _ratio_fit(contact, carrier)\\n    # Refine')
+s=s.replace('    ratio, tremor = _ratio_fit(contact, carrier)\\n    for _','    _, tremor = _ratio_fit(contact, carrier)\\n    for _')
+s=s.replace('        ratio, tremor = _ratio_fit(contact, carrier, prior)','        _, tremor = _ratio_fit(contact, carrier, prior)')
+s=s.replace('    return result * (2 / np.maximum(2, length))[:, None]','''    limit = np.nextafter(2.0, 0.0) - 4 * np.finfo(float).eps
+    return result * (limit / np.maximum(limit, length))[:, None]''')
+open(p,'w').write(s)
+p='utils_watch.py';s=open(p).read().replace('\\n\\n\\ndef _remove_cycle_locked','\\n\\ndef _remove_cycle_locked')
+s=s.replace('    fundamental = band', '''    # Magnitude contributes to cadence detection only. All source mixing
+    # and reconstruction use the measured XYZ axes.
+    fundamental = band''')
+s=s.replace('    _remove_cycle_locked(fundamental, band(0.28, 2.15, 0.20))\\n    return', '''    _remove_cycle_locked(fundamental, band(0.28, 2.15, 0.20))
+    high_band = band(14.5, 23, 1.6)[:, :3]
+    return''')
+s=s.replace('np.sqrt(smooth(np.sum(abs(band(14.5, 23, 1.6)[:, :3])**2,\\n                                        axis=1), 0.08))','np.sqrt(smooth(np.sum(abs(high_band)**2, axis=1), 0.08))')
+open(p,'w').write(s)
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_check.py`,yield_time_ms:1000}))

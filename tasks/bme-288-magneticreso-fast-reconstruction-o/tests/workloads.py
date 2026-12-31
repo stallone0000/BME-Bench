@@ -334,8 +334,8 @@ def generate_scan(regime, seed):
             ak = ang0 + k_l * math.pi + rng.uniform(-0.35, 0.35)
             rk = rng.uniform(0.11, 0.18)
             lx, ly = rk * math.cos(ak), rk * math.sin(ak)
-            ls = rng.uniform(0.155, 0.185)
-            la = rng.uniform(7.0, 9.8) * (1.0 if k_l == 0 else -1.0) * rng.choice([-1.0, 1.0])
+            ls = rng.uniform(0.160, 0.190)
+            la = rng.uniform(6.2, 8.6) * (1.0 if k_l == 0 else -1.0) * rng.choice([-1.0, 1.0])
             lobes.append((lx, ly, ls, la))
     elif regime == "LateEcho":
         lx, ly = rng.uniform(-0.15, 0.15), rng.uniform(-0.17, 0.17)
@@ -385,7 +385,8 @@ def generate_scan(regime, seed):
 
     x_e, y_e, X_e = x[::2, ::2], y[::2, ::2], X[::2, ::2]
     inside_e = np.abs(X_e) > 0.08
-    amp_scale = 0.84 if regime == "LateEcho" else (0.76 if regime == "Intermittent" else 0.80)
+    # Calibrated navigator amplitude (keeps Field RMSE in ~18-24% headroom band)
+    amp_scale = 0.78 if regime == "LateEcho" else (0.72 if regime == "Intermittent" else 0.74)
     nav_env = np.where(
         inside_e,
         amp_scale * rng.uniform(0.88, 1.12, size=X_e.shape) * (0.75 + 0.30 * np.clip(np.abs(X_e), 0.3, 1.2)),
@@ -475,25 +476,25 @@ def generate_scan(regime, seed):
         )
         pilot[l] = np.where(p_obs[None, :, :], sig + nz + imp, 0.0 + 0.0j)
 
-    # Imaging TE, correlated noise covariance, and noise RMS sigma
+    # Imaging TE, correlated noise covariance, and noise RMS sigma (aligned to smoke.py 0.005-0.012 scale)
     if regime == "LateEcho":
-        te = float(rng.uniform(0.028, 0.038))
-        sigma = float(rng.uniform(0.014, 0.017))
+        te = float(rng.uniform(0.024, 0.033))
+        sigma = float(rng.uniform(0.0085, 0.0110))
     elif regime == "Coupling":
         te = float(rng.uniform(0.012, 0.017))
-        sigma = float(rng.uniform(0.017, 0.021))
+        sigma = float(rng.uniform(0.0105, 0.0135))
     elif regime == "Susceptibility":
         te = float(rng.uniform(0.012, 0.017))
-        sigma = float(rng.uniform(0.013, 0.016))
+        sigma = float(rng.uniform(0.0080, 0.0105))
     elif regime == "Intermittent":
-        te = float(rng.uniform(0.016, 0.022))
-        sigma = float(rng.uniform(0.015, 0.018))
+        te = float(rng.uniform(0.015, 0.021))
+        sigma = float(rng.uniform(0.0095, 0.0125))
     elif regime == "Reposition":
         te = float(rng.uniform(0.012, 0.017))
-        sigma = float(rng.uniform(0.014, 0.017))
+        sigma = float(rng.uniform(0.0085, 0.0115))
     else:  # Respiratory
         te = float(rng.uniform(0.012, 0.017))
-        sigma = float(rng.uniform(0.014, 0.017))
+        sigma = float(rng.uniform(0.0085, 0.0115))
 
     cov = _make_cov(rng, strong=(regime == "Coupling"))
     L_cov = np.linalg.cholesky(cov)

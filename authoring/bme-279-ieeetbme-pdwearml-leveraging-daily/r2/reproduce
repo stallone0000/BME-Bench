@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+tag=bmebench-a-$(basename "$(realpath ..)"):r2
+out=${1:-recheck-$(date +%s)}
+trap 'docker rmi -f "$tag" || true' EXIT
+./run build
+for mode in oracle r1_winner strong_competent_baseline decoupled_or_static standalone_bypass nop; do
+    ./run "$mode" "$out/$mode"
+done
+./run oracle "$out/validation" fresh
+./table "$out"/*

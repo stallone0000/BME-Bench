@@ -1,26 +1,23 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")"
-./run build > runs/final-build 2>&1
-run_controls() {
-    for c in smoke nop standalone_bypass decoupled_or_static strong_competent_baseline; do
-        ./run "$c" > "runs/$c" 2>&1
-        tail -4 "runs/$c"
-    done
-}
-oracle_pair() {
-    local suite=$1
+runs=runs/r1
+mkdir -p "$runs"
+run_case() {
+    local key=$1
     shift
-    for i in 1 2; do
-        log=runs/${suite}$i
-        ./run oracle "$@" > "$log" 2>&1
-        tail -5 "$log"
-    done
+    ./run "$@" > "$runs/$key.json" 2> "$runs/$key.log"
+    cat "$runs/$key.log"
 }
-run_controls &
-controls=$!
-oracle_pair stress $(cat stress-seed) &
-fresh=$!
-wait "$controls"
-oracle_pair dev
-wait "$fresh"
+./run build > "$runs/build.log" 2>&1
+./run smoke > "$runs/smoke.log" 2>&1
+./run validate > "$runs/validate.log" 2>&1
+for c in nop standalone_bypass decoupled_or_static strong_competent_baseline r0_winner; do
+    run_case "$c" "$c"
+done
+for i in 1 2; do
+    run_case "dev$i" oracle
+    run_case "fresh$i" oracle --seed "$(cat "$runs/fresh.seed")"
+done
+python3 report.py
+docker rmi -f "bmebench-a-${PWD##*/}:r1" || true

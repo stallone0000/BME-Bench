@@ -15,6 +15,7 @@ cleanup() {
     rm -rf "${TMP_DIR}"
 }
 trap cleanup EXIT
+export TMPDIR="$TMP_DIR"
 
 set +e
 timeout -k 10 560 python3 /tests/verify.py

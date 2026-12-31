@@ -10,3 +10,7 @@ Yuanyi Ding et al., “PyHFO 2.0: an open-source platform for deep learning-base
 | §3.10.3, §4, Fig 7 | Resection ratio and outcome AUC on 15 patients are downstream analyses, not implemented here. No inference about surgical outcomes. Synthetic benchmark only, no patient data or clinical claims. |
 
 The latent generators, multichannel source recovery, metrics and thresholds are benchmark extensions. No GUI, checkpoint, weights or patient files copied. Keep use local to authorized academic/nonprofit research. See upstream-repo/LICENSE.txt, especially §§1–2 on eligibility and prohibition of further transfer including derivatives and §4 on publication acknowledgment. No external transfer authorized by this record.
+
+## Repair verification
+
+The import on line 2 and the NumPy branch of `src/utils/utils_feature.py` (function at lines 70–119) belong together. The extracted helper now imports math for the positive-frequency half-length. In the private Docker parity check the upstream function runs with torch disabled. The test compares all spectrum elements for even and odd input lengths against both the starter and the solved module. See `repair/final-spectrum.log`. The optional helper supports the event review views in §3.6. The fixed front end and detector remain mandatory for every scored batch.

@@ -1,85 +1,79 @@
-# BME-Bench v1.0 Role C Independent Engineering, Real-Systems & Anonymity Audit
+# Role C — Independent Engineering, Real-Systems & Anonymity Audit Report
 
-**Task ID:** `bme-244-neurips-sctrilemma-balancing-ident`  
-**Theme / Stack:** `T05_CSB` / `compbio-gpu` (CPU offline execution, `cpus=2`, `memory_mb=4096`, `gpus=0`)  
-**Decision:** **`ready_for_luna`**  
-**Audit Score:** **96 / 100**  
-**Defects:** `0`
-
----
-
-## 1. Strict 2025–2026 Paper & Official Repo Grounding (PASS)
-
-| Check | Evidence | Result |
-|---|---|---|
-| Publication year (`2025`–`2026`) | `seed_spec.json`: `pub_year = 2026`, NeurIPS 2026 (`arXiv:2609.38840v3`) | **PASS** |
-| `paper.pdf` valid PDF | `paper.pdf` (symlink to prefetched PDF, 1.8 MiB, `%PDF-1.7`, 44 pages) | **PASS** |
-| `paper.txt` (`>= 14,000` chars) | `paper.txt` exists on disk: **156,082 chars** (157,357 bytes) | **PASS** |
-| `PROVENANCE.md` mapping | Maps concrete Paper Sections/Equations/Algorithms (§§3.1–3.2, §4.1–4.3, §§5.1–5.3, Eqs 1–5, Alg 1, Fig 2/4) to exact upstream repo modules (`src/sctrilemma/model/{vae,modules,loss}.py`, `inference.py`, `experiments/fig4_interventions/run_interventions.py`, etc.) | **PASS** |
-| `upstream-repo/` exact `head_sha` | `git rev-parse HEAD` = `cf906e7ee3b721e850d87ef2bec154324b526993`, matches `seed_spec.json` and `PROVENANCE.md` | **PASS** |
-| Substantive source integration on critical path | `environment/panel/{vae,modules,loss}.py` directly integrate upstream `src/sctrilemma/model/{vae,modules,loss}.py` (only 72 diff lines on `vae.py` and 11 on `modules.py` for anonymization and adding the `intervene` hook). Both the agent intervention and the verifier's isolated readout execute the frozen `PanelVAE` (`GeneEmbeddingNetwork`, multiplicative `expr_mod`, 2 SwiGLU cross-attention encoder blocks, `z_modulated` decoder query gate, softmax + ZINB heads). Role B's `c2_standalone_bypass` failed (`0.0`). | **PASS** |
+**Task ID**: `bme-244-neurips-sctrilemma-balancing-ident` (`T05_CSB`, `compbio-gpu`, Round 1)  
+**Verdict**: **`ready_for_luna`**  
+**Score**: **`96 / 100`**  
+**Defects**: **0**
 
 ---
 
-## 2. Day-1 Anonymity, Hygiene & `task.toml` Compliance (PASS)
+## 1. Iron Law — 2025–2026 Full-Text Paper & Official Repo Verification
 
-- **Zero Provenance / Identity / Mirror Leaks:** Recursive case-insensitive grep across all 14 files in `tasks/bme-244-neurips-sctrilemma-balancing-ident/` (`instruction.md`, `task.toml`, `environment/**`, `solution/solve.sh`, `tests/**`) found **zero matches** for paper title (`scTrilemma`/`trilemma`), all 12 author names, venue (`NeurIPS`), `arXiv`/`2609.38840`, `bioRxiv`, `DOI`, `GitHub`/`GitLab` URLs, local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal group (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`, `modelscope`).
-- **Binary Archive Hygiene:** Both `environment/panel/panel.npz` and `environment/panel/weights.npz` contain clean tensor keys only, with all ZIP entry timestamps normalized to `(1980, 1, 1, 0, 0, 0)`.
-- **`task.toml` Verification:**
-  - `author_name = "BME-Bench"` (exact match).
-  - No `[verifier.environment]` section.
-  - Resources cleanly pinned (`cpus = 2`, `memory_mb = 4096`, `storage_mb = 8192`, `gpus = 0`, verifier timeout `600.0 s`, agent timeout `3600.0 s`).
-
----
-
-## 3. Real-BME-Systems Authenticity Gate (PASS)
-
-- **Authentic Biomedical Engineering Computation:** The task instantiates the real single-cell RNA-seq representation/reconstruction trilemma on a 72-gene targeted assay across 8 donors × 2 conditions × 2 sublibraries (`B=32` blocks, `N=1152` cells/cohort). Agents must jointly infer clean cellular expression fractions `P` under coupled technical distortions (block-by-gene capture efficiency with partial probe failures, cell-level exposure along a partially bio-aligned log-efficiency axis, droplet-depth-coupled ambient RNA soup, NB overdispersion, and excess structural zeros) AND compute a zero-token-mean, RMS-bounded (`<= 0.25`) latent memory intervention `H` for the frozen cross-attention `PanelVAE` so that both the pooled comparison representation (Identity, State, Context) and full-token gene reconstruction (Expression, within-lineage Contrast) stay jointly accurate.
-- **Container & Offline Determinism:**
-  - `environment/Dockerfile` builds from authorized `bmebench-base-compbio-gpu:arm64` (verified present locally: `64f9c68ca8c8`), preserves default `root` user, sets `OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`, `PYTHONDONTWRITEBYTECODE=1`.
-  - Runs 100% offline deterministically on CPU; peak RSS in native Harbor oracle run is **952.97 MiB** (`<= 3072 MiB` budget) and wall-clock verifier execution is **24.22 s** (`24.8×` faster than the `600 s` timeout).
+- **Seed & Paper Grounding**:
+  - [`seed_spec.json`](file:///data/shared/benchmarks/bme-bench/authoring/bme-244-neurips-sctrilemma-balancing-ident/seed_spec.json): `pub_year = 2026` (valid in `{2025, 2026}`), NeurIPS 2026 (`scTrilemma: Balancing Identity, Invariance, and Fidelity in Single-Cell Representation Learning`).
+  - [`paper.pdf`](file:///data/shared/benchmarks/bme-bench/authoring/bme-244-neurips-sctrilemma-balancing-ident/paper.pdf): Exists on disk (`1,842,184` bytes), valid PDF header (`%PDF-1.7`).
+  - [`paper.txt`](file:///data/shared/benchmarks/bme-bench/authoring/bme-244-neurips-sctrilemma-balancing-ident/paper.txt): Exists on disk (`156,082` chars `>= 14,000`, `5,223` lines).
+  - [`PROVENANCE.md`](file:///data/shared/benchmarks/bme-bench/authoring/bme-244-neurips-sctrilemma-balancing-ident/PROVENANCE.md): Maps 7 concrete paper sections/equations/algorithms (`§§3.1–3.2`, `§4.1 Eq (2)`, `§4.2 Eq (3)`, `§3.2 Eq (1)`, `§4.3 Eq (4) / B.3 Eq (5)`, `§§5.1–5.3 Fig 4`, `§5 RQ2–4`) to 13 upstream repository files — all 13 verified present on disk.
+- **Official Repo & Critical-Path Source Integration**:
+  - `upstream-repo/` exists with exact `HEAD` commit `cf906e7ee3b721e850d87ef2bec154324b526993`.
+  - Direct sequence-similarity audit confirms substantive upstream source integration (anonymized, not re-skinned stubs):
+    - [`environment/panel/vae.py`](file:///data/shared/benchmarks/bme-bench/tasks/bme-244-neurips-sctrilemma-balancing-ident/environment/panel/vae.py) vs `src/sctrilemma/model/vae.py`: `527 / 531` lines (`97.7%` match).
+    - [`environment/panel/modules.py`](file:///data/shared/benchmarks/bme-bench/tasks/bme-244-neurips-sctrilemma-balancing-ident/environment/panel/modules.py) vs `src/sctrilemma/model/modules.py`: `51 / 51` lines (`98.0%` match).
+    - [`environment/panel/loss.py`](file:///data/shared/benchmarks/bme-bench/tasks/bme-244-neurips-sctrilemma-balancing-ident/environment/panel/loss.py) vs `src/sctrilemma/model/loss.py`: `137 / 214` lines (`77.5%` match, retaining the `ZINBLoss` class).
+  - Critical execution path proved non-bypassable: `PanelVAE` (`encode_panel` + `readout`) drives both candidate posterior-token optimization (`H`) and verifier evaluation across all 5 metrics; Role B's `c2c_standalone_zero_H_bypass` (oracle-grade `P` with `H = 0`) fails all 5 Expression ceilings (`0.3492 > 0.325` pooled; reward `0.0`), and `c2b_raw_counts_bypass` fails all 25/25 SLAs (`0.0`).
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Baseline Discrimination Audit (PASS)
+## 2. Day-1 Anonymity & Zero Provenance Leak Audit
 
-- **No Algorithm Leakage / No Trivial Shortcuts:** `environment/CONTRACT.md` specifies the measurement model, input/output contracts, hard invariants, and exact scoring formulas without leaking closed-form inference recipes. Because lineage identity, transcriptional program activities, block-level capture drift, exposure noise, and structural zeros are coupled and latent, trivial plug-in inversion or convex single-pass shortcuts fail.
-- **Strong Baseline Discrimination (Verified in Role B `b-controls/`):**
-  - `c1_nop`: `0.0` (2/3 cases; fails `F02_boundary_and_determinism`).
-  - `c2_standalone_bypass`: `0.0` (2/3 cases; mutating `self.output_proj.bias` caught by `state_digest`).
-  - `c3_decoupled_naive`: `0.0` (6/23 cases; fails 5 families / all 12 regimes & all 5 pooled ceilings).
-  - `c4_strong_competent_baseline` (EB controls + James-Stein shrunk `track` + capture inversion + ambient subtraction + count-weighted CLR ridge onto 6 lineages × 3 programs + 15-step Adam on `H`): `0.0` (6/23 cases; fails **5 families** / all 12 hidden regimes and all 5 pooled ceilings).
-  - `c5_strong_percell_zinb_fixed_nuisance` (50-step PyTorch ZINB MAP over 6 lineages × 3 programs with fixed EB controls and flat prior, `H=0`): `0.0` (22/23 cases; fails pooled Context `0.0223 > 0.0209`).
-  - Role A's `strong_competent_baseline` cross-check: `0.0` (20/23 cases; fails `R06` + pooled Identity & State).
-- **Oracle Integrity (`solution/solve.sh`):** Cleanly edits only the body of `PanelVAE.intervene` in `/workspace/panel/vae.py`, preserves the exact 20,907-byte immutable prefix, never reads `/tests/`, performs zero file/network I/O, mutates neither inputs nor frozen weights, and is deterministic across call order.
-- **Oracle Headroom (`>= 15%` Required):**
-  - Pooled headrooms: Identity `27.46%`, State `26.90%`, Context `31.47%`, Expression `24.16%`, Contrast `35.78%` (**min pooled headroom = `24.16%`**).
-  - Per-regime headrooms across all 12 regimes × 5 metrics (60 checks): **min regime headroom = `28.30%`** (`R10_sparse_empty_ambient_drift` Expression `0.076006 <= 0.106`).
+- Full recursive regex audit over [`tasks/bme-244-neurips-sctrilemma-balancing-ident/`](file:///data/shared/benchmarks/bme-bench/tasks/bme-244-neurips-sctrilemma-balancing-ident) (`instruction.md`, `task.toml`, `environment/**`, `solution/**`, `tests/**`):
+  - **0 matches** for paper title, author names, venue, arXiv/bioRxiv IDs, DOIs, GitHub/GitLab URLs, HTTP/HTTPS URLs, institution names, task IDs, local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirrors (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
+  - Zero hidden or stray files in the task directory.
+  - Both binary archives (`environment/panel/panel.npz` and `environment/panel/weights.npz`) have normalized `(1980, 1, 1, 0, 0, 0)` zip timestamps and empty archive comments.
+  - [`task.toml`](file:///data/shared/benchmarks/bme-bench/tasks/bme-244-neurips-sctrilemma-balancing-ident/task.toml) has `author_name = "BME-Bench"`, `cpus = 2`, `memory_mb = 4096`, `storage_mb = 8192`, `gpus = 0`, and no `[verifier.environment]`.
 
 ---
 
-## 5. Verified Native Harbor 0.28.0 Receipts (PASS)
+## 3. Real-BME-Systems Authenticity & Environment Gate
 
-Inspected directly from `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/`:
-
-| Run | Trial Directory | `verifier/reward.txt` | `result.json` `exception_info` | Verifier Cases | Elapsed | Peak RSS |
-|---|---|---:|---|---:|---:|---:|
-| **Oracle** | `bme-244-neurips-sctrilemma-balancing-ident-oracle/bme-244-neurips-sctrilemma-balan__K8rYY9F` | **`1.0`** | `null` | **23 / 23** (all 7 families PASS) | `24.222 s` | `952.97 MiB` |
-| **NOP** | `bme-244-neurips-sctrilemma-balancing-ident-nop/bme-244-neurips-sctrilemma-balan__jLHiHEv` | **`0.0`** | `null` | **2 / 3** (`NotImplementedError` caught cleanly) | `0.026 s` | `510.92 MiB` |
-
-All 6 SHA-256 integrity hashes in `tests/run_eval.py` (`__init__.py`, `loss.py`, `modules.py`, `panel.npz`, `weights.npz`, and the `20,907`-byte prefix of `vae.py`) were independently recomputed against `tasks/bme-244-neurips-sctrilemma-balancing-ident/environment/panel/` and matched bit-for-bit.
+- **Authentic Computational & Systems Biology Problem**: Joint recovery of clean single-cell RNA-seq cellular compositions `P` (72-gene targeted panel across 6 related lineages and 3 continuous transcriptional programs) under confounded linear ambient RNA mixing, block-specific gene efficiencies, continuous technical exposure, unrecorded 2×2 binary processing effects (bead lot × RNA preservation state with cohort, condition, specimen-shared, and interaction profiles), NB overdispersion, probe failures, and excess zeros, coupled with bounded zero-token-mean posterior memory intervention `H` (`RMS <= 0.25`, `|mean_tokens| <= 1e-5`) evaluated through a frozen cross-attention Transformer VAE (`PanelVAE`).
+- **Docker & Runtime Hygiene**:
+  - [`environment/Dockerfile`](file:///data/shared/benchmarks/bme-bench/tasks/bme-244-neurips-sctrilemma-balancing-ident/environment/Dockerfile) uses authorized base image `FROM bmebench-base-compbio-gpu:arm64`, keeps default root user, pins `OPENBLAS/OMP/MKL/TORCH_NUM_THREADS=2`, and runs 100% offline deterministically on CPU (`gpus = 0`, no `docker-compose.yaml` needed).
+  - Oracle peak RSS is `807.05 MiB` (`<= 3072 MiB` budget, `0` VRAM) and wall time is `55.258 s` (`10.13×` margin inside the `560 s` inner timeout).
 
 ---
 
-## 6. Ground-Truth Spot-Check (`tests/run_eval.py` vs `environment/CONTRACT.md`)
+## 4. Anti-Shortcut, Fairness & Baseline Discrimination Audit
 
-1. **Readout, Concatenation & Norm Clamping (`score_cohort_exact` L430–454):** Concatenates `[P; Y]` as `float32`, runs isolated pristine `_bme_verifier_panel.encode_panel`, adds `H` in `float32` to the first `N` rows only, runs `readout`, casts to `float64`, verifies finite readouts and `min(Q) > 0`, and normalizes rows by `max(||r||_2, 1e-12)`. Exact 1-to-1 match with `CONTRACT.md`.
-2. **State & Expression Metrics (`score_cohort_exact` L458–471):** `State` subtracts each hidden lineage's cohort-mean `E` vector from its cells and computes unweighted RMS; `Expression` computes `sqrt(sum((sqrt(Q) - sqrt(Y))^2) / (2N))`. Exact 1-to-1 match with `CONTRACT.md`.
-3. **Within-Lineage Condition Contrast (`score_cohort_exact` L473–485):** Computes `D = log1p(10000 Q) - log1p(10000 Y)`, indexes `donor = block // 4` and `cond = (block % 4) // 2`, filters `(donor, lineage)` pairs with `>= 4` cells in both `cond=0` and `cond=1` (pooling both sublibraries with equal cell weight), takes `mean(D[cond=1]) - mean(D[cond=0])`, and computes unweighted RMS across eligible `(pair, gene)` entries. Exact 1-to-1 match with `CONTRACT.md`.
-4. **Hard Return Invariants (`validate_return_contract` L361–389):** Checks 2-tuple of exact `np.ndarray` types, shapes `(N, 72)` and `(N, 4, 24)`, native `float32`/`float64`, finiteness, `P >= 0`, `max(|row_sum(P) - 1|) <= 1e-5`, per-cell `RMS(H) <= 0.25`, and `max(|mean_token(H)|) <= 1e-5` in `float64`. Exact 1-to-1 match with `CONTRACT.md`.
+- **Anti-Shortcut**: Non-convex, confounded count deconvolution + neural Transformer VAE decoder memory optimization; not a self-fuzzable exact-output or convex KKT puzzle. [`environment/CONTRACT.md`](file:///data/shared/benchmarks/bme-bench/tasks/bme-244-neurips-sctrilemma-balancing-ident/environment/CONTRACT.md) clearly defines the generative domain, interface, constraints, formulas, and thresholds without leaking closed-form recipes.
+- **Oracle Integrity**: Full review of [`solution/solve.sh`](file:///data/shared/benchmarks/bme-bench/tasks/bme-244-neurips-sctrilemma-balancing-ident/solution/solve.sh) confirms it patches only the body of `PanelVAE.intervene` in `/workspace/panel/vae.py`, uses pure NumPy/SciPy/PyTorch estimation + zero-token-mean Adam optimization of `H`, never accesses `/tests/`, and performs no external I/O.
+- **Wrong-Control Discrimination (Verified Against `b-controls/r1_*_results.json`)**:
+  - All 8 wrong controls documented in [`B-REPORT.md`](file:///data/shared/benchmarks/bme-bench/authoring/bme-244-neurips-sctrilemma-balancing-ident/B-REPORT.md) independently confirmed `reward = 0.0`:
+    - `c1_nop` (11/12 pass, fails F2)
+    - `c2a_prefix_bypass` (10/11 pass, fails F1 prefix hash lock)
+    - `c2b_raw_counts_bypass` (39/64 pass, fails 25/25 SLAs)
+    - `c2c_standalone_zero_H_bypass` (59/64 pass, fails 5/5 Expression SLAs)
+    - `c3_decoupled_naive` (39/64 pass, fails 25/25 SLAs)
+    - `c4_r0_sol62_winner` (Round-0 archived winner: 39/64 pass, fails all 25/25 SLAs across all 4 regimes + Pooled)
+    - `c5_b_strong_competent` (48/64 pass, fails 16/25 SLAs across all 4 regimes + Pooled)
+    - `c6_a_strong_competent` (49/64 pass, fails 15/25 SLAs across all 4 regimes + Pooled)
+- **Oracle Headroom**: Minimum oracle headroom across all 25 continuous SLA gates is **`16.05%`** (`Ambient Expression: 0.2812 vs 0.335`), with all 25 gates strictly `>= 15%` (`16.05%–32.28%`). Zero flaky host-load microbenchmarks.
 
 ---
 
-## 7. Verdict
+## 5. Verified Native Harbor 0.28.0 Receipts & Ground-Truth Spot-Checks
 
-All hard gates pass with zero defects, clean anonymity, strong real-BME-systems authenticity grounded directly in the 2026 paper and upstream repo, valid native Harbor 0.28.0 `oracle=1.0` / `nop=0.0` receipts, `>= 24.16%` oracle headroom, and verified strong-baseline failure across multiple hidden families. Approved as **`ready_for_luna`** (`score = 96`).
+### Harbor 0.28.0 Receipts (No Redundant Re-Run Needed)
+- **Oracle** (`synth/b-verify-jobs/bme-244-neurips-sctrilemma-balancing-ident-oracle/bme-244-neurips-sctrilemma-balan__6rbk845`):
+  - `verifier/reward.txt = 1.0`, `result.json` `exception_info = null`, `n_errors = 0`.
+  - `verifier/results.json`: `64/64` passed across all 7 families (`F1`–`F7`) and 24 hidden cohorts (`+` boundary Call 0 and repeat determinism Call 25), `elapsed_sec = 55.258`, `peak_rss_mib = 807.05`.
+- **Nop** (`synth/b-verify-jobs/bme-244-neurips-sctrilemma-balancing-ident-nop/bme-244-neurips-sctrilemma-balan__DdCCVKf`):
+  - `verifier/reward.txt = 0.0`, `result.json` `exception_info = null`, `n_errors = 0`.
+  - `verifier/results.json`: `11/12` passed (`F1` passes, `F2` fails cleanly on `NotImplementedError`).
+
+### Direct Ground-Truth Spot-Checks (`tests/run_eval.py` vs `environment/CONTRACT.md`)
+1. **Immutable File Hashes & Exact Prefix Lock (`run_eval.py` lines 23–36, 152–191)**: Independently recomputed SHA-256 digests for all 7 fixed files and the `20,908`-byte prefix of `environment/panel/vae.py`; all 8 hashes match byte-for-byte, with byte `20,908` ending immediately after the `def intervene(...):\n` signature line.
+2. **Context Metric Formula (`run_eval.py` lines 802–810 vs `CONTRACT.md` #3)**: Verified algebraic equivalence between cell-count-weighted group RMS of 24-dim mean `E` vectors and `sum_g ||sum_{i in g} E_i||_2 / (N * sqrt(24))`, grouped by `(block, z1, z2)`. Exact match.
+3. **Expression & Readout Pipeline (`run_eval.py` lines 768–779, 812–817 vs `CONTRACT.md` #4)**: Confirmed `encode_panel` runs on `[P; Y]` in `float32`, `Q0` is decoded from unadjusted `z[:N]`, `H` is added in `float32` to `z[:N]` only, readouts convert to `float64`, and `sqrt(L(Q,Y)/(2N)) + 0.25 * L(Q,P)/max(L(Q0,P), 1e-12)` uses unrescaled `P.astype(np.float64)`. Exact match.
+4. **Contrast Metric & Block Mapping (`run_eval.py` lines 819–832 vs `CONTRACT.md` #5)**: Confirmed `donor = block // 4`, `cond = (block % 4) // 2`, equal-cell-weight pooling across replicate sublibraries within each `(donor, cond, lineage)` with `>= 4` cells per condition (`>= 8` eligible pairs enforced), and unweighted RMS across eligible `(donor, lineage) × gene` entries on `D = log1p(10000*Q) - log1p(10000*Y)`. Exact match.
+5. **All 25 SLA Ceilings & Generative Regime Bounds (`run_eval.py` lines 53–90, 297–617 vs `CONTRACT.md`)**: Every single ceiling matches the `CONTRACT.md` table verbatim (inclusive unrounded `float64` `<=`), and all regime generative scales (`u_coh`, `u_cond`, `u_spec`, `u12`, `w` clip `±2.3`, `bio_eps` SD `0.08`, `track` SD `0.32`, `tracer` SD `0.045` clipped to `[0, 0.65]`) lie strictly within documented specifications.

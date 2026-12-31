@@ -1,0 +1,39 @@
+text(await tools.exec_command({cmd:`cp activity_combination_loader.py /tmp/wrist_v7.py
+python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('return parallel, transverse, pilot, harmonic_pilot, harmonic_parallel, quality','return parallel, transverse, pilot, harmonic_pilot, harmonic_parallel, harmonic, quality')
+s=s.replace('parallel, _, pilot, hp, ha, quality = contact','parallel, _, pilot, hp, ha, _, quality = contact')
+i=s.index('def _transverse_tremor(');j=s.index('def _recover(',i)
+s=s[:i]+'''def _transverse_tremor(record, axis, contact, ratio, tremor):
+    """Recover weaker axis components in the frame of the tremor phase."""
+    parallel, transverse, pilot, hp, _, harmonic, quality = contact
+    x = record["fundamental"]
+    direction = transverse + ratio[:, None] * axis
+    # Where the overtone is visible, it gives an independent estimate
+    # of contact orientation in the plane perpendicular to the wrist axis.
+    side = np.cross(axis, transverse)
+    deflection = (np.sum(harmonic * side, axis=1) * hp.conj()).real
+    direction += (deflection / (_power(hp) + 0.026))[:, None] * side
+    normal = direction / np.linalg.norm(direction, axis=1)[:, None]
+    normal_gram = normal[:, :, None] * normal[:, None, :]
+    projector = np.eye(3) - normal_gram
+    residual = x - tremor[:, None] * axis
+    phase = tremor / np.maximum(abs(tremor), 0.065)
+    weighted = quality * np.minimum(1, abs(tremor) / 0.23)
+    gram = smooth(projector * (weighted * _power(phase))[:, None, None], 0.19)
+    demod = residual * phase.conj()[:, None]
+    residual = np.einsum("nij,nj->ni", projector, demod)
+    rhs = smooth(residual * weighted[:, None], 0.19)
+    gram += 0.075 * np.eye(3) + 6 * np.outer(axis, axis)
+    estimate = phase[:, None] * np.linalg.solve(gram, rhs[:, :, None])[:, :, 0]
+    estimate -= (estimate @ axis)[:, None] * axis
+    length = np.linalg.norm(estimate, axis=1)
+    estimate *= np.minimum(1, 0.36 * abs(tremor) / np.maximum(length, 1e-12))[:, None]
+    return estimate
+
+
+''' +s[j:]
+s=s.replace('_transverse_tremor(record, axis, contact[1], ratio,\\n                                   contact[2], tremor, contact[-1])','_transverse_tremor(record, axis, contact, ratio, tremor)')
+open(p,'w').write(s)
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_check.py`,yield_time_ms:1000}))

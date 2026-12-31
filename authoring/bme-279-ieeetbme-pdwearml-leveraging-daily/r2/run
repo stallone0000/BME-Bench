@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+a=$(realpath ..)
+id=${a##*/}
+t=$(realpath ../../../tasks/"$id")
+tag=bmebench-a-$id:r2
+if [ "$1" = build ]; then
+ docker build -t "$tag" "$t/environment"
+ exit
+fi
+control=$1
+out=$PWD/$2
+mkdir -p "$out"
+suite=${3:-$t/tests}
+if [[ "$control" = oracle ]]; then
+ src=$t/solution
+ script=/solution/solve.sh
+else
+ src=$a/a-controls/$control
+ script=/control/install.sh
+fi
+name=sql-279-r2-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --name "$name" --network none --memory=4g -v "$src:/control:ro" -v "$t/solution:/solution:ro" -v "$(realpath "$suite"):/tests:ro" -v "$out:/logs/verifier" "$tag" bash -ec "bash $script; sha256sum *.py >/logs/verifier/installed.sha256; timeout 900 bash /tests/test.sh" >"$out/run.log" 2>&1
+head -10 "$out/run.log"

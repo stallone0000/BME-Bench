@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+cat > /workspace/recover.py <<'PY'
+from scipy.ndimage import gaussian_filter
+from runner import MedicalRunner
+
+def reconstruct(x1,pet,body,table,step,xt,sigma,region,organs):
+    d = MedicalRunner().diffusion
+    z = (xt-d.mu_x1[step,None,None,None]*x1)/d.mu_x0[step,None,None,None]
+    return x1.clamp(0,1), gaussian_filter((z*body).numpy(),(0,0,1,1)).clip(0,1)*body.numpy()
+PY

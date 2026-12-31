@@ -154,6 +154,13 @@ def retrieve(chart, model):
         return np.array([n[key] for n in notes]).reshape(len(panels)+1, k, -1)
     days = np.array([g.nodes[f'n{i}'].get('note_date', np.nan)
                      for i in range(len(notes))], dtype=float)
-    return dict(panels=panels, depth=matrix('depth'), alt=matrix('alt'),
+    qc = chart.get('qc')
+    if qc is None:
+        # Neutral controls for the tiny interface example.
+        b = len(panels)
+        qc = dict(ladder=np.full((b+1,k,12), 7.), reference=np.zeros((b+1,12)),
+                  length_bp=np.full((b,2), 150.), recovery=np.zeros((b,2)),
+                  bulk=np.full((b,k,2), 7.))
+    return dict(qc=qc, panels=panels, depth=matrix('depth'), alt=matrix('alt'),
                 purity=matrix('purity')[:,:,0], day=days.reshape(-1,k),
                 affinity=affinity, candidates=candidates)

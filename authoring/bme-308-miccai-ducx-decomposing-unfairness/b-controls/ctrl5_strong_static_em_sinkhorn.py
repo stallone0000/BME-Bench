@@ -2,13 +2,19 @@
 import numpy as np
 
 
-def _sinkhorn(logW, n_iters=60):
-    lw = logW - logW.max(axis=2, keepdims=True)
-    K = np.exp(np.maximum(lw, -700.0)) + 1e-300
-    for _ in range(n_iters):
-        K /= K.sum(axis=2, keepdims=True)
-        K /= K.sum(axis=1, keepdims=True)
-    return K
+from scipy.special import logsumexp
+
+
+def _sinkhorn(logW, max_iters=400, tol=1e-10):
+    L = np.clip(logW - logW.max(axis=2, keepdims=True), -60.0, 0.0)
+    for it in range(max_iters):
+        L -= logsumexp(L, axis=2, keepdims=True)
+        L -= logsumexp(L, axis=1, keepdims=True)
+        if it % 20 == 19:
+            P = np.exp(L)
+            if max(float(np.max(np.abs(P.sum(axis=2) - 1.0))), float(np.max(np.abs(P.sum(axis=1) - 1.0)))) < tol:
+                return P
+    return np.exp(L)
 
 
 def link(pilot, target):
@@ -50,7 +56,7 @@ def link(pilot, target):
             - lam_w.sum(axis=1)[None, None, :]
         )
         logW += ll_gw[np.arange(B)[:, None, None], np.arange(N)[None, :, None], tg_code[:, None, :]]
-        P = _sinkhorn(logW, n_iters=60)
+        P = _sinkhorn(logW)
 
         if it < 2:
             p_acc = np.clip(float(np.einsum("bij,bijq->", P, match.astype(np.float64)) / (B * N * 5.0)), 0.18, 0.97)

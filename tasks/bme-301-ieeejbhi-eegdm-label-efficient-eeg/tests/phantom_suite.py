@@ -41,7 +41,7 @@ class RegimeSpec:
     contra_bleed: tuple[float, float] = (0.10, 0.26)
     morph_jitter: float = 0.20
     width_scale: float = 1.0
-    n_weak: int = 3
+    n_weak: int = 6
     n_inactive: int = 2
     amp_gain: float = 1.0
 
@@ -179,7 +179,7 @@ REGIMES: tuple[RegimeSpec, ...] = (
         pulse_amp=(26.0, 48.0),
         emg_rate=0.7,
         jump_rate=0.6,
-        n_weak=4,
+        n_weak=7,
         n_inactive=2,
         amp_gain=0.82,
         contact_loss_prob=0.0,
@@ -429,7 +429,7 @@ def generate_subject(
     pulse_pol = float(rng.choice([-1.0, 1.0]))
     pulse_t_ratio = rng.uniform(0.15, 0.34)
 
-    # Subject-level contact loss setup (clean suppression of 1-2 short/medium segments)
+    # Subject-level contact loss setup
     has_contact_loss = rng.random() < spec.contact_loss_prob
 
     # Assign epoch types: active, weak, inactive (then shuffle)
@@ -461,6 +461,12 @@ def generate_subject(
                     dt_lr = float(rng.uniform(-0.045, 0.095))
                     centers.append((1 - s, float(np.clip(t0 + dt_lr, 0.30, 4.60))))
 
+            # A short burst can obscure the preceding slow component. Keep
+            # both centers inside the acquisition, even in bilateral trains.
+            if rng.random() < (0.85 if etype == "weak" else 0.55):
+                side, first = centers[int(rng.integers(len(centers)))]
+                centers.append((side, first + rng.uniform(0.175, 0.265)))
+
             # Per-epoch mild time-varying lead sensitivity modulation
             epoch_drift = rng.normal(0.0, spec.lead_drift_std * 0.65, size=N_LEADS)
             epoch_drift[:4] -= np.mean(epoch_drift[:4])
@@ -469,7 +475,7 @@ def generate_subject(
             sensor = np.zeros((N_LEADS, T_SAMPLES), dtype=np.float64)
             for s, t0 in centers:
                 if etype == "weak":
-                    amp = float(rng.uniform(32.0, 48.0))
+                    amp = float(rng.uniform(27.0, 41.0))
                 else:
                     amp = float(rng.uniform(50.0, 92.0) * spec.amp_gain)
                 w = amp * _sample_event_wave(t, t0, morph_params[s], rng, spec.morph_jitter, spec.width_scale)
@@ -636,6 +642,7 @@ def compute_metrics(P: np.ndarray, Y: np.ndarray) -> dict[str, float]:
         "slope": slope,
         "slow_component": slow,
         "weak_activity": weak,
+        "weak_loss": norm(K[W] - Y64[W]) / norm(Y64[W]),
         "n_weak_epochs": int(np.sum(W)),
         "n_inactive_epochs": int(np.sum(max_abs == 0.0)),
     }

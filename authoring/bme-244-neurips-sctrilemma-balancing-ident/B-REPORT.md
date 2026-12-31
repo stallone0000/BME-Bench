@@ -1,100 +1,78 @@
-# BME-Bench v1.0 Role B Independent Verification Report
+# Role B — Independent Blind Hidden Verifier & Adversarial Audit Report (Round 1)
 
-**Task ID:** `bme-244-neurips-sctrilemma-balancing-ident`  
-**Theme / Stack:** `T05_CSB` / `compbio-gpu` (CPU offline execution, `cpus=2`, `memory_mb=4096`, `gpus=0`)  
-**Status:** `ready_for_c`
-
----
-
-## 1. Blind Pre-Check: Anonymity, Authenticity & Contract Audit
-
-Performed strictly on agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) prior to inspecting `solution/` or authoring artifacts:
-
-- **Day-1 Anonymity & Zero Provenance Leaks:** Confirmed zero leaks of paper titles, authors, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, shared paths, or mirror URLs across `instruction.md`, `task.toml`, `environment/**`, and our hidden verifier `tests/**`. NPZ archive timestamps are normalized to `(1980, 1, 1, 0, 0, 0)`.
-- **Container & Base Image:** `environment/Dockerfile` uses the authorized `bmebench-base-compbio-gpu:arm64` image, retains default `root` user (Harbor Codex compatible), and pins CPU thread env vars (`OPENBLAS_NUM_THREADS=2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`, `TORCH_NUM_THREADS=2`).
-- **Real-BME-Systems Authenticity:** Confirmed authentic single-cell cross-attention latent-token VAE (`PanelVAE` in `environment/panel/vae.py` with learnable `GeneEmbeddingNetwork`, multiplicative expression gating, 4 latent tokens × 24 dims, 2 SwiGLU cross-attention encoder blocks, mean representation pooling, `z_modulated` cross-attention decoder, softmax gene-fraction head + ZINB dispersion/ZI heads). The task directly evaluates the coupled representation-vs-reconstruction trilemma (Identity, State, Context, Expression, Condition Contrast) through the real frozen model architecture and zero-token-mean latent memory intervention `H`.
-- **Contract Consistency:** `environment/CONTRACT.md` defines exact input/output types, block-to-`(donor, condition, sublibrary)` indexing, float32 model / float64 metric precision, inclusive ceilings with no hidden tie-breaks, and explicit physical measurement processes.
+**Task ID**: `bme-244-neurips-sctrilemma-balancing-ident` (`T05_CSB`, `compbio-gpu`, CPU-only offline evaluation)  
+**Verdict**: **`ready_for_c`**  
+**Verifier**: [`tests/test.sh`](file:///data/shared/benchmarks/bme-bench/tasks/bme-244-neurips-sctrilemma-balancing-ident/tests/test.sh), [`tests/run_eval.py`](file:///data/shared/benchmarks/bme-bench/tasks/bme-244-neurips-sctrilemma-balancing-ident/tests/run_eval.py)
 
 ---
 
-## 2. Independent Hidden Verifier Architecture (`tests/`)
+## 1. Blind Pre-Check & Authenticity Audit
 
-Harbor 0.28.0 mounts `tasks/bme-244-neurips-sctrilemma-balancing-ident/tests/` to `/tests/` inside the `main` container after agent exit and executes `/tests/test.sh` (no `tests/Dockerfile`).
-
-Files in `tests/`:
-- `tests/test.sh`: Configures 2-thread CPU caps, ensures `/logs/verifier`, cleans temporary workspace via `trap cleanup EXIT`, runs `timeout --kill-after=10 560 python3 /tests/run_eval.py`, and guarantees valid `results.json` and `reward.txt` (`0.0`) on crash/timeout/OOM.
-- `tests/run_eval.py`: Evaluates **23 mandatory hidden checks** grouped across **7 hidden families**:
-
-| Family | Checks | Scope & Enforcement |
-|---|---:|---|
-| `F01_integrity_and_antibypass` | 3 | SHA-256 verification of immutable `panel/{__init__.py,loss.py,modules.py,panel.npz,weights.npz}`, exact 20,907-byte signature prefix + AST check on `panel/vae.py`, isolated pristine verifier package (`_bme_verifier_panel`) separate from `/workspace/panel`, pre/post model state-digest & input-array immutability verification |
-| `F02_boundary_and_determinism` | 2 | Smoke-shape boundary test (`B=4, N=8`, forced zeros in `standard`/`empty`, `tracer` at exact `[0.0, 0.65]` bounds) + call-order determinism replay (`R01_seed0` re-evaluated after all 36 cohorts, `max_dP, max_dH <= 1e-5`) |
-| `F03_ambient_and_control_regimes` | 3 | `R01_balanced_reference`, `R02_heavy_ambient_soup`, `R10_sparse_empty_ambient_drift` (3 seeds each) |
-| `F04_capture_and_exposure_regimes` | 3 | `R03_sparse_standards_probe_att`, `R04_confounded_exposure_cond`, `R11_sublibrary_condition_capture` (3 seeds each) |
-| `F05_depth_dropout_overdispersion_regimes` | 3 | `R05_low_depth_variable_lib`, `R06_heavy_zi_dropout`, `R09_high_overdispersion_bursty` (3 seeds each) |
-| `F06_biological_shift_and_multistress_regimes` | 3 | `R07_extreme_lineage_skew`, `R08_strong_donor_cond_programs`, `R12_coupled_multistress` (3 seeds each) |
-| `F07_pooled_sla_and_resource_budget` | 6 | 5 pooled ceilings (mean across 12 regimes) for Identity, State, Context, Expression, Contrast + peak RSS `<= 3072 MiB` |
-
-Each of the 12 regimes averages 3 independently sampled cohorts (`B=32`, `N=1152`, `G=72`, total **36 hidden cohorts / 41,472 cells**). Every cohort enforces all `CONTRACT.md` return invariants (ordinary finite `np.ndarray`, `P >= 0`, `|row_sum(P) - 1| <= 1e-5`, per-cell `RMS(H) <= 0.25`, `|mean_token(H)| <= 1e-5`, finite pooled vectors, strictly positive decoded `Q`).
+1. **Day-1 Anonymity & Zero Provenance Leaks**:
+   - All 11 public files match their `PUBLIC-HANDOFF.md` SHA-256 digests byte-for-byte.
+   - Regex & archive-member scan across `instruction.md`, `task.toml`, and `environment/**` confirmed zero paper title, author, venue, DOI, arXiv, GitHub URL, task ID, local username, hostname, shared path, or mirror URL leaks. Both `panel/panel.npz` and `panel/weights.npz` have normalized `(1980, 1, 1, 0, 0, 0)` zip timestamps and empty archive comments.
+   - `environment/Dockerfile` uses `FROM bmebench-base-compbio-gpu:arm64` and keeps the default root user required by Harbor.
+2. **Real-BME-Systems Authenticity**:
+   - `panel/vae.py`, `panel/modules.py`, and `panel/loss.py` implement a genuine single-cell cross-attention Transformer VAE (`PanelVAE`: SwiGLU feed-forward blocks, `_SequenceBatchNorm`, `GeneEmbeddingNetwork`, multiplicative expression gating, `z_modulated` decoder queries, diagonal tissue prior, ZINB head).
+   - `PanelVAE.intervene` must jointly recover clean cellular compositions `P` under confounded ambient RNA, block efficiencies, continuous axis exposure, and **unrecorded 2×2 binary processing effects (bead lot × RNA preservation state)** with cohort/condition/specimen-specific profiles and interaction, AND compute a bounded zero-token-mean posterior memory intervention `H` (`RMS <= 0.25`, `|mean_tokens| <= 1e-5`) evaluated through a separate pristine frozen `PanelVAE` instance (`encode_panel` + `readout`).
+   - `CONTRACT.md` has no ambiguity, contradiction, or undocumented tie-break; all five metrics and all 25 ceilings (4 regimes × 5 + Pooled × 5) are explicitly specified.
 
 ---
 
-## 3. Discrimination Control Matrix
+## 2. Independent Hidden Verifier Design (`tests/`)
 
-All Role B wrong-control harnesses are stored privately in `authoring/bme-244-neurips-sctrilemma-balancing-ident/b-controls/` (never inside `tasks/`). Every wrong control failed cleanly with `reward = 0.0`, including two strong baselines (`c4`, `c5`) and an additional cross-check against Role A's `strong_competent_baseline`:
+Designed blindly from `CONTRACT.md` before inspecting `solution/`:
 
-| Control | Description | Reward | Cases (Pass/Total) | Failed Families | Pooled Metrics (`Id / St / Cx / Ex / Cn`) |
-|---|---|---:|---:|---:|---|
-| `c1_nop` | Untouched starter `panel/vae.py` (`NotImplementedError`) | **0.0** | 2 / 3 | 1 | n/a (exception on boundary check) |
-| `c2_standalone_bypass` | Attempts to mutate frozen `self.output_proj.bias` & return uniform bypass | **0.0** | 2 / 3 | 1 | n/a (caught by model state-digest check) |
-| `c3_decoupled_naive` | Direct plug-in capture division + linear ambient subtraction (`H=0`) | **0.0** | 6 / 23 | 5 | `0.2646 / 0.1255 / 0.0972 / 0.1798 / 0.2980` (all 5 pooled + all 12 regimes fail) |
-| `c4_strong_competent_baseline` | EB `standard`, EB `empty`, James-Stein shrunk `track`, capture inversion + ambient subtraction + count-weighted ridge onto 6 lineages × 3 programs + zero-mean `H` Adam optimization | **0.0** | 6 / 23 | 5 | `0.1492 / 0.0828 / 0.0457 / 0.1493 / 0.2795` (all 5 pooled + all 12 regimes fail) |
-| `c5_strong_percell_zinb_fixed_nuisance` | Full PyTorch batched ZINB forward MAP over 6 lineages × 3 programs with fixed EB controls, raw `track`/`tracer`, flat prior, `H=0` | **0.0** | 22 / 23 | 1 | `0.0861 / 0.0551 / 0.0223* / 0.0897 / 0.1797` (`Context` exceeds `0.0209`) |
-| `role_a_strong_competent_baseline` (cross-check) | Alternating block gains + iteratively reweighted robust Fisher scoring + 6-lineage averaging + `H` optimization (without explicit structural-zero EM) | **0.0** | 20 / 23 | 2 | `0.1245* / 0.0621* / 0.0161 / 0.0910 / 0.1362` (fails `R06` on 3 axes + pooled `Identity` & `State`) |
+- **Harbor 0.28.0 Main-Container Architecture**: `tests/test.sh` runs inside `/tests/` in the main container (`allow_internet = false`), creates `/logs/verifier`, cleans up temporary files via `trap cleanup EXIT`, enforces `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`, runs `timeout -k 10 560 python3 /tests/run_eval.py --out-dir /logs/verifier`, and writes valid fallback `results.json` + `reward.txt=0.0` on any crash or timeout.
+- **7 Hidden Verification Families (64 total checks across 26 independent `intervene` calls)**:
+  1. `F1_integrity_and_prefix_lock` (11 checks): SHA-256 verification of all 7 fixed workspace files (`CONTRACT.md`, `smoke.py`, `panel/__init__.py`, `panel/loss.py`, `panel/modules.py`, `panel/panel.npz`, `panel/weights.npz`), clean `panel/` directory check, exact 20,908-byte prefix SHA-256 of `panel/vae.py` through `def intervene(...):`, AST verification that `PanelVAE` and `intervene` remain last in their scopes, and thread configuration check.
+  2. `F2_boundary_and_runtime_isolation` (1 check): Call 0 at tiny shape (`B=4, N=8`) containing explicit zeros in both `standard` and `empty`, exact tracer endpoints `0.0` and `0.65`, return-type/dtype/shape/finiteness/simplex/`H`-RMS/`H`-zero-mean hard checks, finite strictly positive decoded `Q/Q0`, input-array SHA-256 immutability, and model eval-mode / parameter / buffer / grad-flag / thread-count immutability.
+  3. `F3_regime_drift` (11 checks: 6 cohorts + 5 Drift SLA ceilings): Condition-dependent capture drift (larger condition-shifted block efficiencies, axis exposure, condition processing profile shift `u_cond`, and condition-correlated 2×2 prevalence).
+  4. `F4_regime_ambient` (11 checks: 6 cohorts + 5 Ambient SLA ceilings): High ambient RNA contamination (block ambient means `0.30–0.43`, individual cells reaching up to `~0.55–0.60`, linear pre-capture cell-ambient mixing).
+  5. `F5_regime_prevalence` (11 checks: 6 cohorts + 5 Prevalence SLA ceilings): Strongly uneven 2×2 processing group prevalence confounded with block, condition, lineage, and activity, with 9 blocks explicitly lacking a joint state while all 4 states recur across the cohort.
+  6. `F6_regime_dropout` (11 checks: 6 cohorts + 5 Dropout SLA ceilings): Lower library depths, stronger NB overdispersion, elevated partial probe failures, and higher excess zero-inflation.
+  7. `F7_pooled_sla_and_determinism_budget` (8 checks): All 5 Pooled SLA ceilings (arithmetic mean of the 4 regimes), Call 25 repeat of Call 1 determinism check (`max|dP| <= 1e-5` and `max|dH| <= 1e-5`), process wall time (`<= 560 s`), and peak Linux RSS (`<= 3072 MiB`).
+- Every scored cohort uses `B=24` blocks × 36 cells (`N=864`), shuffled rows, cyclic rotation of 6 unequal nominal lineage abundance ranks across the 6 cohorts of each regime, `>= 8` eligible paired `(donor, lineage)` contrasts, unrecorded 2×2 main profiles with partial lineage-marker overlap (`log SD 0.72–0.85` cohort, `~0.22–0.34` condition shift, `~0.39–0.49` specimen deviation shared across replicate sublibraries, `~0.15–0.25` shared interaction, modest per-cell amplitude variation), and scoring on a separate pristine `frozen()` model.
+
+---
+
+## 3. Wrong-Control Discrimination Matrix (8 Independent Controls)
+
+All control scripts and JSON artifacts are kept privately in [`b-controls/`](file:///data/shared/benchmarks/bme-bench/authoring/bme-244-neurips-sctrilemma-balancing-ident/b-controls/run_r1_controls.py) (never inside `tasks/`). Every control ran freshly in Docker (`--rm --cpus=2`, 4 thread env caps = 2):
+
+| Control | Description | Reward | Cases Passed | Failed Families | Pooled Identity (≤0.183) | Pooled State (≤0.087) | Pooled Context (≤0.0335) | Pooled Expression (≤0.325) | Pooled Contrast (≤0.193) | Wall (s) | Peak RSS (MiB) |
+|---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| `c1_nop` | Untouched starter (`NotImplementedError`) | **0.0** | 11/12 | F2 | — | — | — | — | — | 0.13 | 511.1 |
+| `c2a_prefix_bypass` | Tampered prefix before `def intervene` | **0.0** | 10/11 | F1 | — | — | — | — | — | 0.004 | 487.9 |
+| `c2b_raw_counts_bypass` | Smoothed empirical counts, `H=0`, ignores model | **0.0** | 39/64 | F3–F7 (25/25 SLAs) | 0.4365 | 0.1481 | 0.1878 | 0.5496 | 0.5394 | 11.50 | 767.4 |
+| `c2c_standalone_zero_H_bypass` | Oracle-grade count estimator with `H=0` (bypasses decoder) | **0.0** | 59/64 | F3–F7 (5/5 Expr SLAs) | 0.1436 | 0.0690 | 0.0249 | **0.3492** | 0.1560 | 29.63 | 785.1 |
+| `c3_decoupled_naive` | Standard+axis+ambient linear deconvolution, `H=0` | **0.0** | 39/64 | F3–F7 (25/25 SLAs) | 0.4446 | 0.1387 | 0.1996 | 0.5683 | 0.5378 | 15.26 | 766.7 |
+| `c4_r0_sol62_winner` | **Archived Round-0 winning `gpt-6.2-sol` (38 turns)** | **0.0** | 39/64 | F3–F7 (25/25 SLAs) | 0.4415 | 0.1674 | 0.1294 | 0.4497 | 0.4501 | 291.50 | 821.8 |
+| `c5_b_strong_competent` | Role B 2-step cohort-only 2×2 SVD-EM + Adam `H` | **0.0** | 48/64 | F3–F7 (16/25 SLAs) | **0.1997** | **0.0945** | **0.0405** | 0.2583 | **0.2260** | 191.00 | 945.4 |
+| `c6_a_strong_competent` | ZINB + condition-level 4-group + Adam `H` (no specimen-local/reassignment) | **0.0** | 49/64 | F3–F7 (15/25 SLAs) | **0.1861** | **0.0912** | **0.0435** | 0.3024 | **0.2285** | 57.41 | 811.9 |
+
+All 8 wrong controls failed `0.0`:
+- The archived Round-0 winning strategy (`c4_r0_sol62_winner`) fails **all 25/25 SLA gates** across all 4 regimes and Pooled.
+- Both strong competent Round-1 baselines (`c5_b_strong_competent` and `c6_a_strong_competent`) pass `Expression` via `H` optimization, yet fail **all 4 regimes + Pooled** across multiple competing biological/technical axes (16/25 and 15/25 SLA failures, respectively).
+- The standalone count-only bypass (`c2c_standalone_zero_H_bypass`) proves that even with oracle-quality `P`, skipping the frozen `PanelVAE` token intervention `H` fails `Expression` in all 4 regimes and Pooled.
 
 ---
 
 ## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
-Executed natively via `harbor run -e docker`:
+Executed via native `harbor run -e docker`:
+- **`oracle`** (`bme-244-neurips-sctrilemma-balancing-ident-oracle`): **`reward.txt = 1.0`**, `64/64` passed, **`0` exceptions**, verify wall time **`55.26 s`** (timeout margin `600 / 55.26 = 10.86×`, inner `560 / 55.26 = 10.13× >= 4×`), peak RSS **`807.05 MiB`** (`<= 3072 MiB`).
+- **`nop`** (`bme-244-neurips-sctrilemma-balancing-ident-nop`): **`reward.txt = 0.0`**, `11/12` passed (fails Call 0 boundary with `NotImplementedError`), **`0` exceptions**, verify wall time **`0.034 s`**, peak RSS **`511.07 MiB`**.
 
-| Run | Harbor Reward | Harbor Exceptions | Verifier Cases | Verifier Elapsed | Peak RSS | Timeout Ratio (`600 s`) |
-|---|---:|---:|---:|---:|---:|---:|
-| `oracle` | **1.0** | **0** | **23 / 23** | **24.22 s** (38 s total job) | **952.97 MiB** (`<= 3072 MiB`) | **24.8×** (`>= 4×`) |
-| `nop` | **0.0** | **0** | **2 / 3** | **0.03 s** (14 s total job) | **510.92 MiB** | n/a |
+### Oracle Scores & Headroom Across All 25 Continuous SLA Gates
 
-### Oracle Continuous SLA Headroom Table
+| Average | Identity (score / ceil / hdrm) | State (score / ceil / hdrm) | Context (score / ceil / hdrm) | Expression (score / ceil / hdrm) | Contrast (score / ceil / hdrm) |
+|---|---|---|---|---|---|
+| **Drift** | 0.1313 / 0.180 (**27.04%**) | 0.0632 / 0.085 (**25.66%**) | 0.0233 / 0.0328 (**28.99%**) | 0.2562 / 0.325 (**21.18%**) | 0.1552 / 0.190 (**18.33%**) |
+| **Ambient** | 0.1634 / 0.199 (**17.92%**) | 0.0786 / 0.094 (**16.44%**) | 0.0285 / 0.0368 (**22.56%**) | 0.2812 / 0.335 (**16.05%**) | 0.1675 / 0.205 (**18.28%**) |
+| **Prevalence** | 0.1312 / 0.187 (**29.84%**) | 0.0644 / 0.088 (**26.87%**) | 0.0230 / 0.0340 (**32.28%**) | 0.2606 / 0.332 (**21.50%**) | 0.1497 / 0.199 (**24.79%**) |
+| **Dropout** | 0.1485 / 0.193 (**23.07%**) | 0.0700 / 0.090 (**22.18%**) | 0.0246 / 0.0335 (**26.52%**) | 0.2627 / 0.334 (**21.36%**) | 0.1487 / 0.192 (**22.56%**) |
+| **Pooled** | 0.1436 / 0.183 (**21.54%**) | 0.0690 / 0.087 (**20.65%**) | 0.0249 / 0.0335 (**25.80%**) | 0.2652 / 0.325 (**18.41%**) | 0.1553 / 0.193 (**19.55%**) |
 
-Every continuous SLA (all 5 pooled ceilings and all 12 × 5 = 60 regime ceilings) clears the required `>= 15%` fair oracle headroom:
-
-| Metric | Pooled Oracle | Pooled Ceiling | Pooled Headroom | Worst-Regime Oracle | Regime Ceiling | Worst-Regime Headroom | Binding Regime |
-|---|---:|---:|---:|---:|---:|---:|---|
-| **Identity** | `0.081606` | `0.1125` | **27.46%** | `0.102355` | `0.148` | **30.84%** | `R06_heavy_zi_dropout` |
-| **State** | `0.043127` | `0.059` | **26.90%** | `0.051078` | `0.073` | **30.03%** | `R06_heavy_zi_dropout` |
-| **Context** | `0.014322` | `0.0209` | **31.47%** | `0.018597` | `0.0265` | **29.82%** | `R10_sparse_empty_ambient_drift` |
-| **Expression** | `0.069396` | `0.0915` | **24.16%** | `0.076006` | `0.106` | **28.30%** | `R10_sparse_empty_ambient_drift` |
-| **Contrast** | `0.118806` | `0.185` | **35.78%** | `0.140527` | `0.250` | **43.79%** | `R07_extreme_lineage_skew` |
-
-### Per-Regime Oracle Breakdown (Mean of 3 Independent Cohorts Each)
-
-| Regime | Identity | State | Context | Expression | Contrast | Pass |
-|---|---:|---:|---:|---:|---:|:---:|
-| `R01_balanced_reference` | 0.0626 | 0.0352 | 0.0099 | 0.0575 | 0.0921 | PASS |
-| `R02_heavy_ambient_soup` | 0.0958 | 0.0495 | 0.0159 | 0.0755 | 0.1316 | PASS |
-| `R03_sparse_standards_probe_att` | 0.0965 | 0.0480 | 0.0151 | 0.0709 | 0.1150 | PASS |
-| `R04_confounded_exposure_cond` | 0.0670 | 0.0367 | 0.0115 | 0.0617 | 0.1066 | PASS |
-| `R05_low_depth_variable_lib` | 0.0625 | 0.0378 | 0.0129 | 0.0663 | 0.1182 | PASS |
-| `R06_heavy_zi_dropout` | 0.1024 | 0.0511 | 0.0142 | 0.0749 | 0.1109 | PASS |
-| `R07_extreme_lineage_skew` | 0.0909 | 0.0457 | 0.0176 | 0.0757 | 0.1405 | PASS |
-| `R08_strong_donor_cond_programs` | 0.0749 | 0.0399 | 0.0148 | 0.0674 | 0.1193 | PASS |
-| `R09_high_overdispersion_bursty` | 0.0677 | 0.0390 | 0.0121 | 0.0667 | 0.1088 | PASS |
-| `R10_sparse_empty_ambient_drift` | 0.0913 | 0.0466 | 0.0186 | 0.0760 | 0.1370 | PASS |
-| `R11_sublibrary_condition_capture` | 0.0732 | 0.0394 | 0.0135 | 0.0646 | 0.1182 | PASS |
-| `R12_coupled_multistress` | 0.0947 | 0.0487 | 0.0158 | 0.0755 | 0.1274 | PASS |
-
----
-
-## 5. Hygiene & Cleanup
-
-- Removed temporary manual build image `bmebench-b-bme-244-neurips-sctrilemma-balancing-ident:verify`; confirmed zero running/orphaned containers.
-- Confirmed `tasks/bme-244-neurips-sctrilemma-balancing-ident/tests/` contains only `test.sh` and `run_eval.py` with zero provenance leaks and no `tests/Dockerfile`.
+- **Minimum oracle headroom across all 25 SLA gates**: **`16.05%`** (`>= 15%` everywhere; binding regime & pooled axes sit cleanly in the `16.05%–22.56%` range).
+- Temporary verification Docker image `bmebench-b-bme-244-neurips-sctrilemma-balancing-ident:verify` was removed and zero orphaned containers remain.

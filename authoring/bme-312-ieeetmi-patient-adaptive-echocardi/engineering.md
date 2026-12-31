@@ -1,0 +1,31 @@
+# Role A engineering report · Round 1
+
+## Scanner and task boundary
+
+Each cine starts with one full view, then 18 irrevocable batches 25 ms apart. Twelve focused pulses cost 2.34 ms of simulated round-trip time at 150 mm. A separate receive processing limit admits four full-quality lines. The ordered action now controls both the spatial mask and the receiver used for each echo. Both streams enter the existing three-frame FIFO. Only the four calibrated lines support exact projection. In particular, a zero in a fast channel can represent clipping and a dark reference pixel must remain exactly zero.
+
+The scanner still executes the upstream recover, particle summarization, entropy, FIFO and next-mask feedback path. The two editable classes retain their callback signatures. The fixed wrapper supplies the current four reference indices to perception. The 4/8 receive split and impairments are new simulated engineering conditions, documented in PROVENANCE.md. They do not represent measured hardware limits or clinical safety claims. This remains an offline CPU experiment on the imaging base image.
+
+The synthetic apical anatomy includes chambers, myocardium, papillary echoes, mobile leaflets, correlated quadrature speckle, rotation and regional tissue strain. Calibration persists in material coordinates. Distal acoustic shadow, decorrelation and depth-dependent brightness drift change the target itself. In the fast path a separate hidden compressor changes settings twice, with line-dependent gain, depth ramps, censoring and clustered positive or negative transients. At a given location, genuine shadow and receiver suppression can look similar. The selector sees the posterior and its entropy before committing another batch. No subject labels, future settings, control traces or quality fixtures enter the workspace.
+
+## Why the old solution fails
+
+The last complete source dump is step 50 in the winning Harbor trajectory. recover_winner.py splits the two files, applies both successful subsequent patches at steps 57 and 63 with exact context matching, and writes a-controls/r0_winner. The restored solver uses multiscale local optical flow, tissue-coordinate appearance transport, bandwise residual interpolation with leave-one-line-out errors, interval particles and ordered dynamic programming for line spacing. It assumes every reading is accurate. It also sorts the action, which repeatedly spends all reference slots on one side.
+
+The archive replay in round0/replay.log passed all 141 checks. Its six pooled and 72 per-regime raw losses match round0/harbor-winner.json exactly. The same two files execute the new loop unchanged. Their new failure is quantitative, after the boundary tests and all 1,440 sparse updates.
+
+## Inference and controls
+
+The oracle couples a deformable material template with a global depth trend, local attenuation modes and receiver-specific terms. Iterative robust fitting discounts censored and contaminated echoes. The common receiver shift can move abruptly while the motion and attenuation priors carry through time. Residual fusion and antithetic hypotheses represent remaining uncertainty. A constrained optimizer tracks the previous two batches and the number and type of lines spent. It trades off predicted reference utility, particle disagreement, sector gaps and refresh.
+
+The strong baseline uses the preceding reference implementation's nonrigid solver with an added robust sequential calibration stage. It estimates per-line offsets and slopes and common contrast against forecast tissue, censors clipped and strongly inconsistent samples, reconstructs corrected lines, uses uncertainty and recency in a spacing optimizer and greedily assigns precision by marginal interface coverage. The static control uses the full new oracle perception with a rolling interleaved raster. The detached PCHIP reconstruction passes its own numerical check but supplies no scanner callbacks. The untouched starter and detached control both reach the unimplemented posterior. Only the latter two controls fail by exception.
+
+## Calibration and independence
+
+Early joint fits confused tissue brightness with common receiver gain. With the first nuisance prior, image RMSE was 0.04928. Distinguishing common changes from individual offsets and modeling distal attenuation separately reduced it to 0.02309 on the same pilot. The earlier 0.0293 fast-path regime ceiling left 29.3% margin in one easy group on an exploratory validation suite. That suite is archived as calibration evidence in initial_freeze. The superseded in-progress replays were stopped and excluded. The final design stratifies probe corrections across subjects, varies their timing, and moderates the coincident leaflet and lateral shock. It tightens the fast, regret and interval regime limits. The final validation key was generated after freeze.sha256. The two final suites use distinct subject, motion, clutter and innovation draws. The oracle has no access to simulator state.
+
+Role A checks use the private harness here. The old test tree is archived under round0/b-tests and easy-pool. The live tests directory is reserved for Role B's independent blind verifier. The old B and C reports describe Round 0. No new Harbor solver trial or independent Role B result is claimed.
+
+## Reproduction
+
+Build the environment directory with tag bmebench-a-bme-312-ieeetmi-patient-adaptive-echocardi:r1. From this directory run `./batch.sh dev1 dev2 fresh1 fresh2 r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop`. The launcher uses disposable named containers, no network, a 3 GiB limit, two CPUs and the four requested thread caps. Small linear solves use one BLAS thread. Each oracle run installs through /solution/solve.sh. The logs include memory.peak, the full precision metric vectors and the SHA-256 of actions, images and particle values in temporal order. The private gate is for known controls and does not isolate arbitrary hostile submissions. Run `./run.sh '/solution/solve.sh; python3 /private/cross_check.py && python3 /private/tradeoffs.py'` for the additional metric and sensitivity checks. Verify with `python3 report.py` before removing the image.

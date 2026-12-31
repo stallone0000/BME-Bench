@@ -3,6 +3,8 @@ class Controller:
 
     def __init__(self, records, targets):
         quiet = targets.max(axis=1) == 0
+        if not quiet.any():
+            quiet = targets.max(axis=1) == targets.max(axis=1).min()
         cov = records[:, 32:1056].reshape(-1, 32, 32)
         self.noise = np.maximum(
             np.median(cov[quiet].diagonal(axis1=1, axis2=2), axis=0), 1e-10
@@ -43,6 +45,8 @@ class Controller:
         )
         self.fields = self.groups @ (self.bank**2)
         self.shift = 0.0
+        self.anchor = 0.0
+        self.support = 0.0
         self.confidence = 0.0
         self.history = np.zeros(len(self.positions))
         self.loss = 0.0
@@ -86,7 +90,8 @@ class Controller:
         ).reshape(len(b), 4, -1)
         norm = np.linalg.norm(template, axis=2, keepdims=True)
         self.templates = template / np.maximum(norm, 1e-12)
-        self.norm = norm[:, :, 0]
+        self.norm = np.maximum(norm[:, :, 0], 1e-12)
+        self.trace = np.maximum(self.templates[:, :, ::33].sum(2), 1e-12)
         self.overlap = self.templates @ self.templates.transpose(0, 2, 1)
         self.fit = np.linalg.inv(self.overlap + 0.01 * np.eye(4))
 
@@ -117,12 +122,14 @@ class Controller:
         if total > 0 and total**2 > 11 * np.sum(q * q):
             observed = np.median(np.diag(q)[~mask])
             self.floor = 0.8 * noise + 0.2 * min(observed, noise * 4)
-        clean = (q - self.center * self.floor) * np.outer(self.gain, self.gain)
-        k, power = self.register(clean)
+        # Correct electrode gains before referencing, so common subtraction
+        # does not mix residual gain errors into the other electrodes.
+        unscaled = (unscaled - np.eye(32) * self.floor) * np.outer(self.gain, self.gain)
+        clean = self.center @ unscaled @ self.center
+        k, power, proposal = self.register(clean)
         mass = max(np.trace(clean), self.floor * 16)
         previous = np.argmin(abs(self.positions - self.shift))
-        r = self.reject[previous if self.confidence > 0.5 and self.common else k]
-        unscaled = (unscaled - np.eye(32) * self.floor) * np.outer(self.gain, self.gain)
+        r = self.reject[previous if self.confidence > 0.15 and self.common else k]
         out = r @ unscaled @ r
         # Regress out a coherent source seen in the orthogonal complement.
         if np.trace(out) > 0.032 * mass + 4 * self.floor:
@@ -138,18 +145,24 @@ class Controller:
             ):
                 vec = self.center @ (unscaled @ v)
                 clean -= np.outer(vec, vec) / (e + self.floor)
-                k, power = self.register(clean)
+                k, power, proposal = self.register(clean)
                 mass = max(np.trace(clean), self.floor * 16)
         if (
             np.trace(clean) > 24 * self.floor
-            and np.sum(self.resid[k] * clean) < 0.095 * mass
+            and np.sum(self.resid[proposal] * clean) < 0.095 * mass
         ):
             self.shift = self.positions[k]
+            # Retain an independent, slower reference through quiet intervals.
+            # Isolated bursts should not set the prior for the next movement.
+            self.anchor += (self.shift - self.anchor) * (1 - 0.84 * self.support)
+            self.support = min(1.0, self.support + 0.1)
             self.history = 0.50 * self.history + 0.50 * self.evidence
             self.confidence = min(1.0, self.confidence + 0.2)
         else:
-            self.confidence *= 0.94
+            self.confidence *= 0.975
             self.history *= 0.94
+            if self.support > 0.35:
+                k = previous
         r = self.resid[k]
         # Track the fraction of energy lost to spatial mismatch. For small
         # mismatches descend the residual energy in log electrode gain,
@@ -157,12 +170,20 @@ class Controller:
         lost = np.trace(r @ clean @ r) / mass
         if mass > 120 * self.floor:
             self.loss += 0.06 * (np.clip(lost, 0, 0.04) - self.loss)
-        if mass > 120 * self.floor and 0 < np.sum(r * clean) < 0.035 * mass:
+        # A pending slip is not evidence of electrode gain drift.
+        if (
+            k == proposal
+            and mass > 120 * self.floor
+            and 0 < np.sum(r * clean) < 0.035 * mass
+        ):
             grad = (r * clean).sum(1)
             delta = grad / (np.maximum(clean.diagonal(), 0) + mass * 0.018)
-            self.gain *= 1.0 - 0.06 * np.clip(delta, -0.12, 0.12)
-            self.gain = np.clip((self.gain / self.gain.mean()) ** 0.965, 0.77, 1.28)
-        return self.decode(k, power, clean, mass)
+            # Remove common scale in log space. The correction multiplies
+            # voltage, so its bounds are reciprocal to the sensor gains.
+            log_gain = np.log(self.gain) - 0.12 * np.clip(delta, -0.12, 0.12)
+            log_gain = 0.981 * (log_gain - log_gain.mean())
+            self.gain = np.clip(np.exp(log_gain), 1 / 1.55, 1 / 0.55)
+        return self.decode(k, power[k], clean, mass)
 
     def register(self, clean):
         """Score nonnegative mixtures and penalize discontinuities in pose and placement."""
@@ -178,17 +199,37 @@ class Controller:
         amps = np.sqrt(power)
         penalty = np.sum((amps - self.level) ** 2, axis=1)
         fit = quality * 0.35 + response / mass
+        # Check the converse as well. The observed subspace should support
+        # the calibrated fields of a proposed digit. This distinguishes
+        # an untrained, coherent source from a rotation onto a neighbor.
+        if mass > 24 * self.floor:
+            values, vectors = np.linalg.eigh(clean)
+            ridge = 0.012 * mass + 2 * self.floor
+            weight = ridge / (np.maximum(values, 0) + ridge)
+            outside = (vectors * weight) @ vectors.T
+            missing = np.einsum("ijk,k->ij", self.templates, outside.ravel())
+            missing /= self.trace
+            fit -= 0.67 * (coef * missing).sum(1) / np.maximum(coef.sum(1), 0.15 * mass)
         self.evidence = np.clip(fit - fit.max(), -0.16, 0)
         score = (
             fit
             + 0.50 * self.history
             - 0.018 * penalty / (0.02 + np.sum(self.level**2) + np.sum(power, axis=1))
         )
-        score -= (0.008 + 0.026 * self.confidence) * np.minimum(
-            abs(self.positions - self.shift), 1.0
-        )
-        k = score.argmax()
-        return k, power[k]
+        # Acquisition can begin anywhere on the bracelet. Once locked,
+        # only adjacent physical positions are reachable in one tick.
+        distance = abs(self.positions - self.shift)
+        score -= (0.008 + 0.026 * self.confidence) * distance
+        score -= 0.018 * self.support * (self.positions - self.anchor) ** 2
+        proposal = score.argmax()
+        k = proposal
+        if self.support > 0.35:
+            # A slip can span a quiet interval. Test the full hypothesis,
+            # then advance at most half a row toward it on this tick.
+            delta = self.positions[proposal] - self.shift
+            target = self.shift + np.clip(delta, -0.5, 0.5)
+            k = np.argmin(abs(self.positions - target))
+        return k, power, proposal
 
     def decode(self, k, power, clean, mass):
         # Update spatial regularization from the current mixture and the
@@ -257,7 +298,7 @@ class Controller:
         # Bound the amplitude correction even on complete loss of fit.
         goal = (
             1.012 + min(0.085, self.roughness * np.sqrt(self.loss))
-        ) * self.level + 0.75 * self.trend / self.spread
+        ) * self.level + 0.98 * self.trend / self.spread
         # Interpolate from a feasible low drive to preserve component
         # slew limits when the aggregate budget binds.
         low = np.maximum(0, self.last - 0.2)

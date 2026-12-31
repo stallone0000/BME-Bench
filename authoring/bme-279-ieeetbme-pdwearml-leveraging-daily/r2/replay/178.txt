@@ -1,0 +1,26 @@
+text(await tools.exec_command({cmd:`cp activity_combination_loader.py /tmp/wrist_v4.py
+python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read()
+i=s.index('    relative =')
+j=s.index('    return parallel',i)
+s=s[:i]+'''    relative = harmonic_pilot * oscillator * np.exp(-2j * np.angle(pilot))
+    weight = quality * np.minimum(_power(pilot), 0.7)
+    consensus = np.sum(weight * relative)
+    squared_consensus = np.sum(weight * relative**2)
+    offset = 0.5 * np.angle(squared_consensus)
+    if (consensus * np.exp(-1j * offset)).real < 0:
+        offset += np.pi
+    error = 0.5 * np.angle(relative * np.exp(-1j * offset))
+    visibility = _power(relative) / (_power(relative) + 0.012)
+    agreement = abs(squared_consensus) / max(np.sum(_power(relative) * weight), 1e-12)
+    adjustment = smooth(visibility * np.clip(error, -0.65, 0.65), 0.055)
+    corrected_phase = np.exp(1j * (np.angle(pilot) + adjustment * min(1, agreement * 2)))
+    amplitude = smooth((pilot * corrected_phase.conj()).real, 0.055)
+    pilot = corrected_phase * amplitude
+''' + s[j:]
+s=s.replace('    visibility = np.clip((smooth(amplitude, 0.23) - 0.045) / 0.11, 0, 1)\\n','')
+s=s.replace('shrink = 0.07 / (1 + (prior / 0.105)**5)','shrink = 0.30 / (1 + (prior / 0.15)**6)')
+s=s.replace('support - 0.052) / 0.073','support - 0.047) / 0.070')
+open(p,'w').write(s)
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_check.py`,yield_time_ms:1000}))

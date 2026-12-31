@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-set -u
+set -uo pipefail
+
+mkdir -p /logs/verifier
 
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
@@ -8,27 +10,30 @@ export TORCH_NUM_THREADS=2
 export CUDA_VISIBLE_DEVICES=""
 export PYTHONDONTWRITEBYTECODE=1
 
-LOG_DIR="/logs/verifier"
-mkdir -p "${LOG_DIR}"
-
-TMP_DIR="$(mktemp -d)"
+TMP_GUARD=""
 cleanup() {
-    rm -rf "${TMP_DIR}"
+    if [ -n "${TMP_GUARD}" ] && [ -e "${TMP_GUARD}" ]; then
+        rm -rf "${TMP_GUARD}"
+    fi
 }
 trap cleanup EXIT
 
-python3 /tests/verifier.py
-RC=$?
+TMP_GUARD="$(mktemp -d /tmp/bme289_eval_XXXXXX)"
 
-if [[ ${RC} -ne 0 ]] || [[ ! -f "${LOG_DIR}/reward.txt" ]] || [[ ! -f "${LOG_DIR}/results.json" ]]; then
-    cat > "${LOG_DIR}/results.json" <<EOF
+python3 /tests/run_eval.py
+rc=$?
+
+if [ ! -f /logs/verifier/reward.txt ] || [ ! -f /logs/verifier/results.json ]; then
+    cat <<EOF > /logs/verifier/results.json
 {
   "counts": {"total": 1, "pass": 0, "fail": 1},
-  "families": {"verifier_runtime": {"total": 1, "pass": 0, "fail": 1}},
-  "cases": [{"family": "verifier_runtime", "name": "verifier_exit", "pass": false, "detail": "verifier exited with code ${RC}"}]
+  "passed": false,
+  "families": {"verifier_crash": {"total": 1, "pass": 0, "fail": 1}},
+  "cases": [{"name": "verifier_execution", "family": "verifier_crash", "passed": false, "detail": {"exit_code": ${rc}}}],
+  "error": "verifier exited without writing results"
 }
 EOF
-    printf "0.0\n" > "${LOG_DIR}/reward.txt"
+    printf "0.0\n" > /logs/verifier/reward.txt
 fi
 
 exit 0

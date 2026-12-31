@@ -13,10 +13,10 @@ def read(name):
     d['reward']=float(lines[-2])
     return d
 
-runs=['dev1','dev2','fresh1','fresh2']
+runs=['dev1','dev2','fresh1','fresh2','holdout1','holdout2','fresh3','fresh4']
 bad=['nop','standalone_bypass','decoupled_or_static','strong_competent_baseline']
 logs={k:read(k) for k in runs+bad}
-for i in (0,2):
+for i in (0,2,4,6):
     assert logs[runs[i]]['cases']==logs[runs[i+1]]['cases']
 for k in runs+bad:
     assert logs[k]['reward']==int(k in runs) and logs[k]['peak']<3072
@@ -40,7 +40,7 @@ The strong baseline shares the entire robust spatial solver with the reference. 
 
 ## Mechanical results
 
-Harbor 0.28.0 parsed task.toml. Native ARM64 Docker, no network, 2 CPU quota, four thread environment limits of 2, memory and memory-plus-swap both 3 GiB, no GPU. No runtime training. The seed GPU preference was waived under the CPU exception. The exact image and invocations are in build.log and run.sh. The fresh suite changes only the generator seed from 8193 to 62810513. The two runs per suite have identical per-case score vectors. Peak is the container cgroup high-water mark. Time includes record generation, worker import, inference and scoring.
+Harbor 0.28.0 parsed task.toml. Native ARM64 Docker, no network, 2 CPU quota, four thread environment limits of 2, memory and memory-plus-swap both 3 GiB, no GPU. No runtime training. The seed GPU preference was waived under the CPU exception. The exact image and invocations are in build.log, run.sh and replicate.sh. The fresh stress suite uses three independent subjects per regime. The 12-record replicates change only the development generator seed 8193 to 2183825924, 2064982828 and 313197049 respectively. Each replicate must also pass both locks independently. All stress seeds were drawn after the last threshold change. The two runs per suite have identical per-case score vectors. Peak is the container cgroup high-water mark. Time includes record generation, worker import, inference and scoring.
 
 | Run | Reward | Seconds | Peak MiB | Failed mean axes | Records failing any ceiling | Records failing at least two |
 |---|---:|---:|---:|---:|---:|---:|''']
@@ -56,22 +56,39 @@ for k in runs+bad:
         suffix=f"{len(fails(d['pool'],POOL))} | {sum(i>0 for i in counts)} | {sum(i>=2 for i in counts)} |"
     text.append(f"| {k} | {d['reward']} | {sec} | {d['peak']:.2f} | {suffix}")
 text.append(f"""
-The 600 s verifier budget provides {600/max(logs[k]['elapsed'][0] for k in runs):.2f}× the longest measured reference verification. All four reference runs passed all 12 shape, finiteness, range and frozen-asset checks. Discrete gates have no fractional slack.
+The 600 s verifier budget provides {600/max(logs[k]['elapsed'][0] for k in runs):.2f}× the longest measured reference verification. All eight reference runs passed all 12 shape, finiteness, range and frozen-asset checks. Discrete gates have no fractional slack.
 
 ## Continuous errors
 
-Headroom is 100 × (ceiling − measured error) / ceiling. Worst is the maximum across records separately for each axis. All comparisons use full precision.
+Headroom is 100 × (ceiling − measured error) / ceiling. Worst is the maximum across records separately for each axis. The fresh column uses the mean and maximum over all 36 stress records. The three replicates are broken out below. All comparisons use full precision.
 
 | Lock | Axis | Ceiling | Dev | Margin | Fresh | Margin | Static | Strong |
 |---|---|---:|---:|---:|---:|---:|---:|---:|""")
 margins=[]
 for lock,cap in [('pool',POOL),('worst',WORST)]:
     for i,label in enumerate(labels):
-        x,y,b,c=[logs[k][lock][i] for k in ['dev1','fresh1',*bad[2:]]]
+        x,b,c=[logs[k][lock][i] for k in ['dev1',*bad[2:]]]
+        vals=[logs[k][lock][i] for k in ['fresh1','holdout1','fresh3']]
+        y=sum(vals)/len(vals) if lock=='pool' else max(vals)
         u,v=[100*(1-z/cap[i]) for z in (x,y)]
         margins.extend([u,v])
         text.append(f'| {lock} | {label} | {cap[i]} | {x:.7f} | {u:.2f}% | {y:.7f} | {v:.2f}% | {b:.7f} | {c:.7f} |')
 text.append("""
+### Independent stress replicates
+
+| Lock | Axis | First | Margin | Second | Margin | Third | Margin |
+|---|---|---:|---:|---:|---:|---:|---:|""")
+for lock,cap in [('pool',POOL),('worst',WORST)]:
+    for i,label in enumerate(labels):
+        x,y,z=[logs[k][lock][i] for k in ['fresh1','holdout1','fresh3']]
+        text.append(f'| {lock} | {label} | {x:.7f} | {100*(1-x/cap[i]):.2f}% | {y:.7f} | {100*(1-y/cap[i]):.2f}% | {z:.7f} | {100*(1-z/cap[i]):.2f}% |')
+text.append("""
+### Calibration history
+
+The reference and frozen weights did not change during threshold calibration. Initial independent draws revealed that a modulation ceiling of 0.215 left 11.9% in one trial. A later 0.228 gave 25.0% on an easier draw. A 0.224 trial with a different draw also exposed drift variation. The final limits account for the spread of subject difficulty, including the harder drift and overlapping speech records. Preliminary results are kept in preflight, second and third. They are excluded from the blind stress column. The public specification and verifier were synchronized before drawing any of the final seeds. After the first two replicates gave relatively low worst upper-band errors, a third independent replicate was added to test the variability without further changes to the task. All three are included, including individual easier maxima. No replicate may use another to offset a failing recording.
+
+The contract audit checked frame zero, positive drift delay, endpoints, interpolation, mask semantics, eight-frame grouping, phase, exact Hann and FFT bins, difference boundaries, normalization, inclusive gates and offline independence. A separate direct synthesis and full complex FFT calculation agreed with the verifier to within 2e-16. Signal checks are in audit_signal.py and signal.log.
+
 ## Strong baseline by regime
 
 | Index | Dominant stress | Failed individual ceilings |

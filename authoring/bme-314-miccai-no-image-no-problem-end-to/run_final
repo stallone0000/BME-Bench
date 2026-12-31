@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+r=runs/r1
+while [[ ! -s $r/dev1.json ]]; do sleep 3; done
+cp $r/dev1.{json,log} "$r/preliminary/"
+for c in fresh1 strong_competent_baseline r0_winner dev1 fresh2 dev2; do
+    args=()
+    case $c in
+    fresh*) args=(oracle --seed "$(cat $r/fresh.seed)");;
+    dev*) args=(oracle);;
+    *) args=("$c");;
+    esac
+    date
+    ./run "${args[@]}" >"$r/$c.json" 2>"$r/$c.log"
+    cat "$r/$c.log"
+    python3 margins.py "$r/$c.json"
+done

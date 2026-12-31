@@ -8,11 +8,11 @@ CENTERS_PER_REGIME = 8
 HORIZONS = (12.0, 36.0, 60.0)
 
 LIMITS = {
-    "Pooled":        {"Preserve": 0.06150, "Repair": 0.16450, "Focal": 0.17450, "Survival": 0.01350, "Withdrawal": 0.02825},
-    "Referral":      {"Preserve": 0.06000, "Repair": 0.15450, "Focal": 0.15600, "Survival": 0.01192, "Withdrawal": 0.02645},
-    "Normalization": {"Preserve": 0.05900, "Repair": 0.14400, "Focal": 0.15500, "Survival": 0.01278, "Withdrawal": 0.02610},
-    "Contamination": {"Preserve": 0.06450, "Repair": 0.19400, "Focal": 0.19300, "Survival": 0.01580, "Withdrawal": 0.03200},
-    "Attrition":     {"Preserve": 0.06600, "Repair": 0.17700, "Focal": 0.21000, "Survival": 0.01460, "Withdrawal": 0.02980},
+    "Pooled": {"Preserve": 0.05779, "Repair": 0.1645, "Focal": 0.11365, "Survival": 0.01188, "Withdrawal": 0.02634},
+    "Referral": {"Preserve": 0.05429, "Repair": 0.1545, "Focal": 0.0953, "Survival": 0.00956, "Withdrawal": 0.02276},
+    "Normalization": {"Preserve": 0.0517, "Repair": 0.144, "Focal": 0.08667, "Survival": 0.01035, "Withdrawal": 0.02247},
+    "Contamination": {"Preserve": 0.06439, "Repair": 0.194, "Focal": 0.14775, "Survival": 0.01495, "Withdrawal": 0.032},
+    "Attrition": {"Preserve": 0.06098, "Repair": 0.177, "Focal": 0.13009, "Survival": 0.01281, "Withdrawal": 0.02796},
 }
 
 # Fixed independent seeds per (regime, center_idx)
@@ -166,6 +166,19 @@ def generate_center(regime: str, center_idx: int, net) -> dict:
     seed = REGIME_SEED_BASE[regime] + 97 * center_idx + 13
     rng = np.random.default_rng(seed)
     cfg = _regime_config(regime)
+    # Cross each stress family with three acquisition settings. Preserve two
+    # standard sites and add two distinct sources of transfer uncertainty.
+    if 2 <= center_idx < 5:
+        # Coarser local reads and a higher prevalence of focal changes.
+        cfg["sigma_eps"] *= 1.46
+        cfg["p_focal"] *= 5
+        cfg["ver_batch_sd"] *= 1.5
+    elif center_idx >= 5:
+        # Subtler mixing signatures, more variable shared drift, and bursts.
+        cfg["sigma_id"] *= 1.08
+        cfg["p_focal"] *= 4
+        cfg["p_burst_x"] *= 1.5
+        cfg["batch_sev_sd"] *= 1.35
 
     n_batches = 20
     n_panel_b = 40
@@ -274,7 +287,7 @@ def generate_center(regime: str, center_idx: int, net) -> dict:
     for v in range(2):
         for m in range(S):
             diag = rng.uniform(0.92, 1.28, size=D)
-            off = rng.normal(0.0, 0.185, size=(D, D))
+            off = rng.normal(0.0, 0.155 if center_idx >= 5 else 0.185, size=(D, D))
             np.fill_diagonal(off, 0.0)
             M = np.diag(diag) + off
             U, svals, Vt = np.linalg.svd(M)
@@ -287,7 +300,7 @@ def generate_center(regime: str, center_idx: int, net) -> dict:
             base_c = (0.28 if v == 0 else -0.28) * rng.choice([-1.0, 1.0], size=D)
             c_off[v, m] = base_c + rng.normal(0.0, 0.25, size=D)
             mean_shift = rng.choice([-1.0, 1.0], size=2) * rng.uniform(0.12, 0.22, size=2)
-            L_tech[v, m] = mean_shift[None, :] + rng.normal(0.0, 0.21, size=(D, 2))
+            L_tech[v, m] = mean_shift[None, :] + rng.normal(0.0, 0.30 if center_idx >= 5 else 0.21, size=(D, 2))
             sigma_eps[v, m] = cfg["sigma_eps"] * rng.uniform(0.85, 1.15, size=D)
 
     # 4. Batch positive gains and offsets (jump between successive batches)

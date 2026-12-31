@@ -1,102 +1,81 @@
-# Round 1 engineering report
+# Role A | Round 2
 
-## Scope and physical interpretation
+**bme-291-medicalimage-physics-informed-grap** · T06_CPS · physics-robotics · ARM64 CPU
 
-The task remains a single subject-specific peak-systolic inverse problem in the carotid graph code. See PROVENANCE.md for the source mapping, exact revision and study scope. The public main.py and transforms/fem.py have identical bytes to Round 0. Their graph path computes the directed neighborhood Jacobian, contracted second differences, continuity, convective and viscous momentum terms and projected wall traction. The verifier independently recomputes all diagnostics. parity.sh extracted the original six functions from the local checkout and evaluated identical edges in PyTorch on one additional phantom per regime. The measured result was 6 cases, max absolute C M T errors [0.00000000e+00 4.36557457e-11 4.44089210e-16].
+## Decision
 
-The controlled extension models phase and magnitude of a mixed stationary and moving voxel. A latent moving fraction changes with position and slab, and each channel of each slab can sample a different beat amplitude. Both encodings wrap. The bulk-flow target belongs to a reference beat. Correcting the background alone cannot restore the missing velocity scale. The instantaneous velocity must obey no slip and all 25 section fluxes even where both acquisitions drop out. The model uses manufactured kinematics and a simplified coherent signal, with no patient material, real sequence reconstruction, pressure solution or clinical cutoffs.
+Ready for independent Role B review. The archived solution scores 1.0 against Round 1 and 0.0 against Round 2. The contract, hidden generator, solution and control implementations live in separate trees. PUBLIC-HANDOFF.md contains only public details and hashes.
 
-The private generator uses curved, tapered disks, rotation, node permutations and directed 13-neighbor graphs. It transports a blunt base profile and smooth displacement and stream potentials through the tube. Localized axial perturbations add focal redistribution and swirl. The grader checks the clean field against the same safety limits before scoring. Groups emphasize beat disagreement, wall mixing, bulb and jet aliasing, vortex with contiguous loss, drift with phase corruption, and combined low signal. Each includes 144 different vessels. Regime labels, latent parameters, sampling weights and seeds stay private.
+## System changes
 
-## Inference and scoring
+The task still returns a single peak-systolic velocity field. The same immutable upstream graph operations compute the velocity Jacobian, Laplacian, continuity, pressure-free momentum and tangential wall traction. The CPU implementation uses the given outgoing edges. The upstream revision is 901ba3eeacb3feaffa43fe5d15c970a23a80bb2d. See PROVENANCE.md and UPSTREAM-LICENSE for scope and distribution obligations.
 
-The public document defines the forward signal, observables, frame conventions, invariants and scoring. Only an 80-point interface smoke is bundled. The private implementation fits a robust quadratic background and estimates fraction offsets from complex circle residuals. It couples wrap assignments, vector reliability, slab scaling and the field using iterative weighted fits. The small block of beat amplitudes is eliminated in the linearized normal equations. A no-slip potential basis transports section flux, with disk integrals centered using the supplied quadrature. Factoring the design into section and longitudinal matrices reduces the cost of repeated fits. The solver uses only input arrays and installed CPU libraries.
+The earlier winner fit a global spectral field to wrapped two-compartment signals with a beat factor and fraction offset. Now every slab and acquisition also has two unknown tilt angles and an unknown coherent donor contribution. The specified donor may itself be masked. Its scanner background and velocity enter before corruption. Motion changes the projection of high axial speeds onto transverse axes. A real, spatially local jet shift drives lateral redistribution, and a circulation change can lag the shift. This separates persistent anatomy from abrupt acquisition changes. Coverage also falls near the jet. No latent variables or regime identifiers reach the candidate.
 
-Field accuracy competes with outlier rejection. Secondary motion and wall traction reward resolved transverse and near-wall structure. Smoothing can improve the double-dropout error while erasing localized shear. Continuity and momentum compare the reconstructed derivatives to clean graph derivatives, so zeroing the residuals is insufficient. All six per-case errors must meet both their regime mean ceilings and their pooled mean ceilings. Speed, wall and mass constraints apply to every vessel individually.
+Jet measures axial velocity at the six fastest reference locations per section. A displaced high-speed core incurs error even if its maximum speed is right. Excess smoothing suppresses peaks and wall gradients. A flexible local fit can instead follow corrupted vectors, damaging continuity and momentum and extrapolating poorly across holes. A tilting slab can mimic secondary flow. The grader separately enforces speed, wall no-slip and flux at all 25 sections, including end planes, on every scored case. Pooled limits are tighter than the average corresponding regime limits.
 
-## Winner recovery
+The private solution uses a robust quadratic stationary fit, a flux-normalized disk model, divergence-compatible lifts for changing axial modes, smooth and localized axial functions and independent circulation. A higher-VENC initialization constrains the wrap search. The coupled complex fit differentiates through both signal locations and estimates slab nuisance parameters together with a shared field. It has no seed, regime, truth or fitted case lookup. The manufactured flow and motion models are research approximations without clinical validation.
 
-The replay in a-controls/r0_winner includes the workspace-writing portions of trajectory items 7, 13, 16, 19 and 22. Scratch replay on the archived starter produced identical files to those installed on both tasks. The rebuilt archived environment and archived verifier reproduced 81/81 checks, reward 1.0 and exact equality of all 65 original regime and pooled values. See runs-r1/replay.json, winner.sha256 and original/results.json. The unchanged code completed all 864 new vessels. Its use of the higher encoding as an unwrapped anchor and of gain as linear attenuation is inconsistent with the new acquisition.
+## Mechanical evidence
 
-## Docker runs
+Replaying the recorded workspace edits on the archived starter reproduced every metric record of the winning Harbor trial. See a-controls/r1_winner/README.md and verify_replay.sh. The immutable prefixes match across versions. The same source files were installed without adapters on Round 2. Control runs are under runs-r2 in directories named for the control. Each release run retains its input digests, reward and individual checks, plus unrounded metrics for completed numerical runs. Standalone and nop failures reflect integration checks. Accuracy evidence comes from the numerical controls.
 
-All evidence below comes from direct Docker runs on ARM64 using the physics-robotics base with tag bmebench-a-bme-291-medicalimage-physics-informed-grap:r1. run.sh launches disposable isolated containers with two CPUs, no network, 3 GiB memory plus swap combined and all four launch thread counts set to two. The verifier runs one unprivileged, single-threaded numerical worker with the GPU hidden. Durations cover test.sh from integrity checking through reward output. Runtime margin uses the stricter 580 s budget. Memory is the cgroup peak including installation. Files live under runs-r1/<run>. No native Harbor solver trial was run for Round 1.
-
-| Run | Checks passed | Reward | Seconds | Peak MiB | Runtime margin |
+| Run | Reward | Checks passed | Seconds | Failed regime groups | Failed continuous limits |
 |---|---:|---:|---:|---:|---:|
-| dev1 | 58/58 | 1.0 | 47.392 | 53.2 | 12.24× |
-| dev2 | 58/58 | 1.0 | 55.452 | 52.9 | 10.46× |
-| fresh1 | 58/58 | 1.0 | 67.075 | 53.4 | 8.65× |
-| fresh2 | 58/58 | 1.0 | 67.651 | 52.9 | 8.57× |
-| r0_winner | 16/58 | 0.0 | 270.118 | 85.5 | 2.15× |
-| strong_competent_baseline | 16/58 | 0.0 | 77.230 | 53.5 | 7.51× |
-| decoupled_or_static | 16/58 | 0.0 | 39.691 | 52.8 | 14.61× |
-| standalone_bypass | 56/58 | 0.0 | 68.776 | 53.4 | 8.43× |
-| nop | 13/28 | 0.0 | 0.587 | 43.2 | 988.06× |
+| replay | 1.0 | 50/50 | 281.70 | 0 | 0 |
+| r1_winner | 0.0 | 8/50 | 197.57 | 6 | 42 |
+| strong_competent_baseline | 0.0 | 8/50 | 94.28 | 6 | 42 |
+| decoupled_or_static | 0.0 | 8/50 | 103.35 | 6 | 42 |
+| standalone_bypass | 0.0 | 0/1 | 0.74 | — | — |
+| nop | 0.0 | 5/50 | 1.21 | — | — |
+| dev1 | 1.0 | 50/50 | 101.30 | 0 | 0 |
+| dev2 | 1.0 | 50/50 | 95.81 | 0 | 0 |
+| fresh1 | 1.0 | 50/50 | 101.33 | 0 | 0 |
+| fresh2 | 1.0 | 50/50 | 99.11 | 0 | 0 |
 
-## Discrimination
+The strong control jointly fits both encodings, rotation, folding, beat and bias with the full wrap search. It models axial variation by a global polynomial expansion through degree five with additional high-order variance, omitting localized basis functions. The static control retains local flow, folding and bias estimation but assumes velocity frames are already registered. The standalone control installs a complete reconstruction in main.py, bypassing the required FEM import. It passes smoke and is rejected for changing the prefix. Nop leaves the starter unimplemented.
 
-The strong baseline uses the same drift removal, complex signal demixing, potential space, flux constraints, wrapped robust regression and noise model as the reference implementation. It performs a 51-point circular profile search per slab and encoding for beat amplitudes before fitting the field. Fixing those estimates loses the feedback between velocity shape and calibration. The static control transports a flux-normalized parabolic profile with the supplied section slopes. The standalone implementation performs the full numerical reconstruction by replacing the public entry point, omitting the required reconstruction hook. Its accuracy is identical to the oracle and the two pipeline checks reject it. The untouched starter raises NotImplementedError on the first case.
-
-| Control | Regimes failed | Quantitative misses | Field | Secondary | Wall | Continuity | Momentum | Blind |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| r0_winner | 6/6 | 42/42 | 0.481303 | 0.164613 | 0.338151 | 0.079933 | 0.113533 | 0.564488 |
-| strong_competent_baseline | 6/6 | 42/42 | 0.040936 | 0.015789 | 0.040055 | 0.007321 | 0.010272 | 0.059472 |
-| decoupled_or_static | 6/6 | 42/42 | 0.264802 | 0.165756 | 0.291042 | 0.032826 | 0.054508 | 0.316696 |
-| standalone_bypass | 0/6 | 0/42 | 0.013717 | 0.009668 | 0.015502 | 0.003792 | 0.005201 | 0.018611 |
-
-- r0_winner physical checks recorded fails=0 max_spd=2.5000 max_wall=0.000e+00 max_flux_err=1.332e-15.
-- strong_competent_baseline physical checks recorded fails=0 max_spd=2.4086 max_wall=0.000e+00 max_flux_err=1.998e-15.
-- decoupled_or_static physical checks recorded fails=0 max_spd=2.0771 max_wall=0.000e+00 max_flux_err=1.776e-15.
-
-### Regime detail for the strong control
-
-| Group | Field | Secondary | Wall | Continuity | Momentum | Blind |
+| Pooled errors | Jet | Secondary | Wall | Continuity | Momentum | Blind |
 |---|---:|---:|---:|---:|---:|---:|
-| R01 | 0.0300077 | 0.0123094 | 0.0301130 | 0.0056368 | 0.0076099 | 0.0417979 |
-| R02 | 0.0349735 | 0.0129130 | 0.0377532 | 0.0070665 | 0.0083648 | 0.0487694 |
-| R03 | 0.0602531 | 0.0206591 | 0.0546389 | 0.0097477 | 0.0144991 | 0.0938241 |
-| R04 | 0.0352022 | 0.0159038 | 0.0340940 | 0.0063671 | 0.0097873 | 0.0510386 |
-| R05 | 0.0367939 | 0.0140551 | 0.0366525 | 0.0067287 | 0.0089198 | 0.0532478 |
-| R06 | 0.0483872 | 0.0188914 | 0.0470779 | 0.0083782 | 0.0124528 | 0.0681530 |
-| Pooled | 0.0409363 | 0.0157886 | 0.0400549 | 0.0073208 | 0.0102723 | 0.0594718 |
+| r1_winner | 0.1131010 | 0.1156188 | 0.0925588 | 0.0501188 | 0.0418694 | 0.1768000 |
+| strong_competent_baseline | 0.0126665 | 0.0146043 | 0.0151937 | 0.0020653 | 0.0082897 | 0.0247993 |
+| decoupled_or_static | 0.0559904 | 0.0673705 | 0.0665859 | 0.0094400 | 0.0307689 | 0.1080986 |
+| dev1 | 0.0084124 | 0.0083553 | 0.0102946 | 0.0013608 | 0.0044403 | 0.0140997 |
+| fresh1 | 0.0085077 | 0.0083395 | 0.0102925 | 0.0013680 | 0.0044152 | 0.0140549 |
 
-## Freeze and validation
+## Headroom and repeatability
 
-An initial 96-vessel-per-regime freeze scored 1.0 on both development and seed 256038204. Four holdout margins were outside the target band, ranging from 14.87% to 27.69%. The initial tree and results are retained under runs-r1/initial. That seed became part of calibration. We increased each group to 144 independent vessels, preserving the first 96, and recalibrated on development and stress measurements. Neither the solver nor the signal model changed. The pre-freeze runs are calibration data only. In particular the pilot used provisional ceilings.
+Each scored population has 80 independent vessels per regime, 480 total. The larger inverse fit motivated reducing the count from 864 to preserve the CPU margin. There are three extra stage comparisons and four scrambled repeats. Scores and limits are compared without rounding. Each cell below gives development / independent validation headroom in percent, computed as 100 × (1 − error / ceiling).
 
-limits.py uses sample-count weighting of the 144-case development and stress groups, the 96-case groups starting at 2267185 and the 64-case groups starting at 882931. It targets 19.5% headroom with a half-point buffer inside the requested band for the two 144-case calibration suites. freeze.sh builds the environment, checks it, saves the file digests, then draws an independent validation seed. Development starts at 7096214. The final validation seed is 901315784. Within each suite the case seed is the base plus 100 times the zero-based regime index plus the case index and an additional 1000 for indices 96 through 143. run.sh overrides only the seed line on validation. An independent data audit found that the stated maximum low-range half-period needed to cover 0.4644 m/s. The final public upper bound is 0.47 m/s. After the seed draw only that documentation bound and the corresponding file hash changed. The pre-erratum hashes and first holdout are preserved in runs-r1/pre-erratum. The solver, phantom generator, seed and ceilings stayed fixed. Both populations passed check_data.sh, covering schema, missingness, velocity ranges, graph structure, frame, areas, clean flux and no slip. See runs-r1/data.log. The full arrays of per-case measurements match exactly between the two executions of each suite. The same public limits apply to both.
-
-The tables give group means and percentage headroom, computed as 100 × (1 − mean / ceiling). This band applies to all 42 statistical error ceilings. Per-vessel hard constraints, diagnostic equality and resource budgets are separate checks.
-
-### dev1
-
-Headroom spans 16.578% to 21.410%. Physical results were fails=0 max_spd=2.0927 max_wall=0.000e+00 max_flux_err=1.998e-15.
-
-| Group | Field | Secondary | Wall | Continuity | Momentum | Blind |
+| Group | Jet | Secondary | Wall | Continuity | Momentum | Blind |
 |---|---:|---:|---:|---:|---:|---:|
-| R01 | 0.0128333 (19.42%) | 0.0090114 (19.06%) | 0.0142060 (19.70%) | 0.0035001 (19.83%) | 0.0047952 (18.12%) | 0.0171369 (21.37%) |
-| R02 | 0.0140101 (19.20%) | 0.0095770 (19.11%) | 0.0164414 (18.61%) | 0.0036998 (19.27%) | 0.0048885 (20.07%) | 0.0183306 (20.18%) |
-| R03 | 0.0112405 (19.70%) | 0.0082442 (19.53%) | 0.0120821 (20.73%) | 0.0039945 (16.59%) | 0.0047714 (18.96%) | 0.0159906 (20.42%) |
-| R04 | 0.0144395 (18.72%) | 0.0105365 (17.77%) | 0.0159967 (19.33%) | 0.0037063 (21.41%) | 0.0057884 (16.96%) | 0.0204985 (16.58%) |
-| R05 | 0.0141087 (18.44%) | 0.0095909 (18.61%) | 0.0160734 (18.59%) | 0.0037272 (18.37%) | 0.0050179 (18.34%) | 0.0188326 (18.69%) |
-| R06 | 0.0156703 (20.00%) | 0.0110491 (19.70%) | 0.0182121 (20.33%) | 0.0041263 (19.36%) | 0.0059419 (18.95%) | 0.0208774 (20.56%) |
-| Pooled | 0.0137171 (19.24%) | 0.0096682 (18.95%) | 0.0155019 (19.52%) | 0.0037923 (19.33%) | 0.0052005 (18.55%) | 0.0186111 (19.59%) |
+| R01 | 21.20 / 18.69 | 17.88 / 17.77 | 19.10 / 17.55 | 18.39 / 17.48 | 20.06 / 17.00 | 16.58 / 16.73 |
+| R02 | 22.15 / 20.09 | 22.43 / 21.36 | 21.74 / 21.64 | 21.67 / 20.06 | 21.42 / 20.20 | 23.18 / 20.28 |
+| R03 | 18.87 / 16.89 | 18.66 / 18.58 | 19.05 / 19.62 | 19.74 / 18.84 | 18.08 / 18.29 | 17.50 / 18.65 |
+| R04 | 21.86 / 22.64 | 21.69 / 19.27 | 20.75 / 19.01 | 20.75 / 18.51 | 20.57 / 20.74 | 23.69 / 20.17 |
+| R05 | 19.32 / 20.24 | 17.73 / 21.35 | 18.21 / 21.62 | 17.83 / 20.77 | 17.26 / 22.13 | 16.39 / 20.32 |
+| R06 | 23.22 / 22.35 | 20.93 / 21.68 | 20.84 / 20.29 | 21.65 / 21.66 | 20.79 / 22.07 | 20.65 / 23.17 |
+| Pooled | 19.86 / 18.95 | 18.60 / 18.76 | 18.63 / 18.64 | 18.70 / 18.27 | 18.40 / 18.86 | 18.41 / 18.67 |
 
-### fresh1
+Development seed 23081347 and fresh seed 3913717684 each produced identical metric records in two clean runs. The alternate seed changes vessel generation, schedule and direct-stage examples. For development and the independent validation set, minimum and maximum headroom were 16.386% and 23.688%. Slowest full test.sh run took 101.329 s, giving 5.72× against the stricter 580 s budget. Peak worker RSS was 74.00 MiB. These are manual Docker runs. No Round 2 native Harbor or new solver gate is claimed.
 
-Headroom spans 15.260% to 23.385%. Physical results were fails=0 max_spd=2.0990 max_wall=0.000e+00 max_flux_err=2.331e-15.
+## Calibration history
 
-| Group | Field | Secondary | Wall | Continuity | Momentum | Blind |
-|---|---:|---:|---:|---:|---:|---:|
-| R01 | 0.0127805 (19.75%) | 0.0090185 (18.99%) | 0.0143295 (19.00%) | 0.0036682 (15.98%) | 0.0048613 (16.99%) | 0.0176213 (19.15%) |
-| R02 | 0.0139360 (19.63%) | 0.0095360 (19.46%) | 0.0163029 (19.29%) | 0.0035688 (22.13%) | 0.0049058 (19.79%) | 0.0183943 (19.90%) |
-| R03 | 0.0112577 (19.58%) | 0.0082296 (19.67%) | 0.0122888 (19.38%) | 0.0039948 (16.58%) | 0.0047922 (18.61%) | 0.0158629 (21.05%) |
-| R04 | 0.0139867 (21.26%) | 0.0101103 (21.10%) | 0.0158206 (20.21%) | 0.0036132 (23.38%) | 0.0055075 (20.99%) | 0.0189480 (22.89%) |
-| R05 | 0.0143798 (16.87%) | 0.0097216 (17.50%) | 0.0163741 (17.07%) | 0.0036818 (19.37%) | 0.0050118 (18.44%) | 0.0191113 (17.49%) |
-| R06 | 0.0157045 (19.83%) | 0.0110850 (19.43%) | 0.0183487 (19.73%) | 0.0043362 (15.26%) | 0.0059010 (19.51%) | 0.0210575 (19.87%) |
-| Pooled | 0.0136742 (19.50%) | 0.0096168 (19.38%) | 0.0155774 (19.12%) | 0.0038105 (18.94%) | 0.0051633 (19.13%) | 0.0184992 (20.07%) |
+Initial pilots measured section maxima. That statistic also rewarded a misplaced peak. The release measures axial error across the fastest reference decile. The inverse solution and numerical controls did not change during this revision. The two archives peak-pilot and core-pilot retain the pilot evidence. The first core calibration yielded five 1.0 rewards but some individual margins fell outside 15–24% (10.87–28.09%). They remained in the calibration population, including the extremes.
 
-## Release evidence
+The final limits use all nine core cohorts for Jet and all twelve compatible cohorts for the five other metrics. Each limit targets 19.5% headroom on the calibration mean by regime and 18.1% pooled, with a development guard. See freeze_core.py and core_calibration.log. The release validation seed was drawn after freezing the table, solution and verifier. The table above reports both release cohorts separately. These empirical margins do not guarantee the same band for arbitrary future samples.
 
-audit.py parses the public and private task files, checks the identifier denylist, compares all 42 published thresholds with the hidden grader and generates PUBLIC-HANDOFF.md. runs-r1/frozen.sha256 identifies the scored code. The public file hashes include the Dockerfile. The task tree contains no control runs or provenance. Author attribution and the source notice stay with the private upstream records. The reported recovery and discrimination apply to the archived implementation and the listed controls. A new blind agent trial is still a separate test.
+Development logs include a worker metadata error that stopped before scoring. Those trials were discarded. A preliminary wrapper also reported a parse error after writing calibration results when it was updated in place. Release runs snapshot inputs before launch. Their receipts use the corrected worker and completed wrappers.
+
+## Independent checks and reproduction
+
+The generator audit checks fold validity, geometry, masks, input ranges, reference wall, flux and speed. confirm_metrics.py checks all six metrics independently on reference and perturbed fields. The upstream comparison executes the original PyTorch operators with a CPU scatter mean and the same directed edge list.
+
+```text
+23081347 480 max reference relative flux error 1.4432899320127035e-15 max reference speed 2.240147397466821
+3913717684 480 max reference relative flux error 1.3322676295501878e-15 max reference speed 2.2480767998537443
+6 cases, max absolute C M T errors [0.00000000e+00 5.82076609e-11 4.44089210e-16]
+12 comparisons on physically admissible fields. Maximum absolute difference 2.6020852139652106e-17
+```
+
+Build with ./build.sh and run ./run.sh oracle trial-dev or ./run.sh oracle trial-fresh 3913717684. Use ./run.sh <control> <new-run-name> for the controls. Rebuild with the archived environment to repeat the historical replay. The wrappers use the specified CPU and thread limits, offline networking, automatic removal and exit cleanup. The worker runs as nobody with one BLAS thread. Only the root grader sees the reference field. The public smoke uses an identity fold and checks shapes and finiteness only. Run ./release-check.sh to check the saved evidence, archived edits, contract parity, identity screening and the public manifest.

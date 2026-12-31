@@ -1,0 +1,25 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+trial=$1
+case "$trial" in
+ dev*|blind*) install=/solution/solve.sh ;;
+ *) install=/controls/$trial ;;
+esac
+cmd='set -e
+'"$install"'
+tests=/tests'
+if [[ $trial == blind* ]]; then
+cmd+='
+cp -r /tests /tmp/stress
+tests=/tmp/stress
+sed -i "s/^SEED = 326$/SEED = 491731/" "$tests/verify.py"'
+fi
+cmd+='
+start=$(date +%s%N)
+bash "$tests/test.sh"
+echo "total_ns $(($(date +%s%N)-start))"
+echo "memory_bytes $(cat /sys/fs/cgroup/memory.peak)"
+echo "reward $(cat /logs/verifier/reward.txt)"'
+./run bash -c "$cmd" > "$trial.txt" 2>&1
+tail -6 "$trial.txt"

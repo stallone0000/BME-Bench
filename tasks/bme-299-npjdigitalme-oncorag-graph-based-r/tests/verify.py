@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent hidden verifier for specimen-linked molecular evidence retrieval.
+"""Hidden verifier for specimen-linked molecular evidence retrieval.
 
 Strictly enforces CONTRACT.md:
 - Prefix immutability of /workspace/reranker.py against /opt/clinical/reranker.py
@@ -8,7 +8,7 @@ Strictly enforces CONTRACT.md:
 - Determinism, statelessness (order independence), and adversarial edge-case hard invariants
 - Peak memory budget (<= 3 GiB)
 - 12 hidden clinical regimes x 512 independent charts (6,144 charts total, B=8, K=5, L=14)
-- Exact unrounded pooled and max-adjusted-regime checks across all 5 clinical/calibration losses
+- Exact unrounded pooled and worst-regime checks across all 5 clinical/calibration losses
 """
 from __future__ import annotations
 
@@ -37,33 +37,31 @@ GENES = [
 
 # Scoring thresholds strictly from CONTRACT.md
 POOLED_GATES = {
-    "link_brier": 0.162,
-    "finding_miss": 0.156,
-    "negative_miss": 0.155,
-    "false_attribution": 0.072,
-    "unsupported_release": 0.049,
+    "link_brier": 0.0475,
+    "finding_miss": 0.1310,
+    "negative_miss": 0.1700,
+    "false_attribution": 0.01676,
+    "insufficient_release": 0.1060,
 }
 
-MAX_ADJ_GATES = {
-    "link_brier": 0.182,
-    "finding_miss": 0.171,
-    "negative_miss": 0.175,
-    "false_attribution": 0.088,
-    "unsupported_release": 0.069,
+WORST_GATES = {
+    "link_brier": 0.0618,
+    "finding_miss": 0.2030,
+    "negative_miss": 0.2510,
+    "false_attribution": 0.0229,
+    "insufficient_release": 0.1280,
 }
 
 CHARTS_PER_REGIME = 512
-REDUCED_IDENTIFIABILITY_DIVISOR = 1.16
-BASE_SEED = 20260719
+BASE_SEED = 8137021
 
-# 12 hidden clinical oncology regimes (9 raw + 3 reduced molecular identifiability).
+# 12 hidden clinical oncology regimes.
 # Biologically authentic low-depth somatic sequencing, FFPE substitution error rates
 # (~0.9-1.5% baseline, ~5-7.5% batch-correlated FFPE artifacts), longitudinal multi-block
 # biopsy collection dates with administrative batch offsets, and graph-diffused accession aliases.
 REGIME_SPECS: List[Dict[str, Any]] = [
-    # --- 9 raw regimes ---
     dict(
-        name="baseline_mixed", adjusted=False,
+        name="baseline_mixed", lab=(0.72, 0.33, 0.9, 0.23),
         mean_depth=5.08, reg_depth=4.85, p_drop=0.16, reg_p_drop=0.16,
         purity_lo=0.28, purity_hi=0.66, sigma_aliquot=0.07, sigma_purity_est=0.07,
         eps_base=0.010, p_batch_art=0.10, art_eps=0.055, overdisp=0.02,
@@ -74,7 +72,7 @@ REGIME_SPECS: List[Dict[str, Any]] = [
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
-        name="batch_date_offsets", adjusted=False,
+        name="batch_date_offsets", lab=(1.35, 0.32, 1, 0.34),
         mean_depth=5.18, reg_depth=4.85, p_drop=0.15, reg_p_drop=0.16,
         purity_lo=0.29, purity_hi=0.67, sigma_aliquot=0.07, sigma_purity_est=0.07,
         eps_base=0.010, p_batch_art=0.09, art_eps=0.050, overdisp=0.02,
@@ -85,7 +83,7 @@ REGIME_SPECS: List[Dict[str, Any]] = [
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.40,
     ),
     dict(
-        name="missing_and_noisy_dates", adjusted=False,
+        name="missing_and_noisy_dates", lab=(0.85, 0.33, 0.8, 0.2),
         mean_depth=5.48, reg_depth=5.15, p_drop=0.15, reg_p_drop=0.15,
         purity_lo=0.30, purity_hi=0.68, sigma_aliquot=0.07, sigma_purity_est=0.07,
         eps_base=0.010, p_batch_art=0.09, art_eps=0.050, overdisp=0.02,
@@ -96,7 +94,7 @@ REGIME_SPECS: List[Dict[str, Any]] = [
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.40,
     ),
     dict(
-        name="accession_confusion_swaps", adjusted=False,
+        name="accession_confusion_swaps", lab=(0.74, 0.3, 1, 0.26),
         mean_depth=5.38, reg_depth=5.05, p_drop=0.15, reg_p_drop=0.15,
         purity_lo=0.30, purity_hi=0.68, sigma_aliquot=0.07, sigma_purity_est=0.07,
         eps_base=0.010, p_batch_art=0.09, art_eps=0.050, overdisp=0.02,
@@ -107,7 +105,7 @@ REGIME_SPECS: List[Dict[str, Any]] = [
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
-        name="accession_sparse_indirect", adjusted=False,
+        name="accession_sparse_indirect", lab=(0.82, 0.29, 0.92, 0.27),
         mean_depth=5.65, reg_depth=5.30, p_drop=0.145, reg_p_drop=0.15,
         purity_lo=0.30, purity_hi=0.68, sigma_aliquot=0.07, sigma_purity_est=0.07,
         eps_base=0.010, p_batch_art=0.09, art_eps=0.050, overdisp=0.02,
@@ -118,7 +116,7 @@ REGIME_SPECS: List[Dict[str, Any]] = [
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
-        name="correlated_batch_artifacts", adjusted=False,
+        name="correlated_batch_artifacts", lab=(0.88, 0.34, 1.1, 0.3),
         mean_depth=5.58, reg_depth=5.25, p_drop=0.14, reg_p_drop=0.15,
         purity_lo=0.30, purity_hi=0.68, sigma_aliquot=0.09, sigma_purity_est=0.09,
         eps_base=0.013, p_batch_art=0.24, art_eps=0.075, overdisp=0.03,
@@ -129,7 +127,7 @@ REGIME_SPECS: List[Dict[str, Any]] = [
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
-        name="noisy_register_low_depth", adjusted=False,
+        name="noisy_register_low_depth", lab=(0.9, 0.35, 1, 0.22),
         mean_depth=5.28, reg_depth=2.25, p_drop=0.15, reg_p_drop=0.44,
         purity_lo=0.29, purity_hi=0.67, sigma_aliquot=0.07, sigma_purity_est=0.07,
         eps_base=0.010, p_batch_art=0.10, art_eps=0.055, overdisp=0.02,
@@ -140,7 +138,7 @@ REGIME_SPECS: List[Dict[str, Any]] = [
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
-        name="high_na_and_distractors", adjusted=False,
+        name="high_na_and_distractors", lab=(1, 0.34, 0.9, 0.45),
         mean_depth=5.08, reg_depth=4.85, p_drop=0.16, reg_p_drop=0.16,
         purity_lo=0.28, purity_hi=0.66, sigma_aliquot=0.07, sigma_purity_est=0.07,
         eps_base=0.010, p_batch_art=0.10, art_eps=0.055, overdisp=0.02,
@@ -151,7 +149,7 @@ REGIME_SPECS: List[Dict[str, Any]] = [
         call_probs=(0.15, 0.09, 0.34, 0.42), p_distract=0.85,
     ),
     dict(
-        name="subclonal_high_finding", adjusted=False,
+        name="subclonal_high_finding", lab=(0.88, 0.32, 1, 0.25),
         mean_depth=5.58, reg_depth=5.25, p_drop=0.15, reg_p_drop=0.15,
         purity_lo=0.29, purity_hi=0.65, sigma_aliquot=0.085, sigma_purity_est=0.08,
         eps_base=0.010, p_batch_art=0.10, art_eps=0.055, overdisp=0.025,
@@ -161,9 +159,8 @@ REGIME_SPECS: List[Dict[str, Any]] = [
         p_tag_keep=0.19, p_tag_confuse=0.11,
         call_probs=(0.30, 0.16, 0.36, 0.18), p_distract=0.50,
     ),
-    # --- 3 reduced molecular identifiability regimes (raw loss / 1.16) ---
     dict(
-        name="low_tumor_fraction", adjusted=True,
+        name="low_tumor_fraction", lab=(0.85, 0.29, 0.85, 0.22),
         mean_depth=6.00, reg_depth=5.65, p_drop=0.14, reg_p_drop=0.15,
         purity_lo=0.20, purity_hi=0.43, sigma_aliquot=0.05, sigma_purity_est=0.055,
         eps_base=0.009, p_batch_art=0.085, art_eps=0.050, overdisp=0.02,
@@ -174,7 +171,7 @@ REGIME_SPECS: List[Dict[str, Any]] = [
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
-        name="damaged_archival_dna", adjusted=True,
+        name="damaged_archival_dna", lab=(1.15, 0.29, 1.35, 0.32),
         mean_depth=4.75, reg_depth=4.40, p_drop=0.20, reg_p_drop=0.23,
         purity_lo=0.28, purity_hi=0.64, sigma_aliquot=0.07, sigma_purity_est=0.07,
         eps_base=0.015, p_batch_art=0.18, art_eps=0.075, overdisp=0.025,
@@ -185,7 +182,7 @@ REGIME_SPECS: List[Dict[str, Any]] = [
         call_probs=(0.22, 0.13, 0.45, 0.20), p_distract=0.45,
     ),
     dict(
-        name="limited_clonal_diversity", adjusted=True,
+        name="limited_clonal_diversity", lab=(0.75, 0.29, 1, 0.25),
         mean_depth=5.30, reg_depth=4.95, p_drop=0.15, reg_p_drop=0.16,
         purity_lo=0.28, purity_hi=0.66, sigma_aliquot=0.07, sigma_purity_est=0.07,
         eps_base=0.010, p_batch_art=0.095, art_eps=0.055, overdisp=0.02,
@@ -255,6 +252,49 @@ def _sample_clonal_ccf(rng: np.random.Generator, K: int, L: int, spec: Dict[str,
     return ccf
 
 
+def _amplification(rng, spec, owner, cellularity):
+    """Synthetic fragment integrity panel and orthogonal target recovery controls.
+
+    owner is slice x report, including the register. Only observations leave here.
+    The hidden amount is in log2 expected amplifiable tumor genome equivalents.
+    """
+    T, K = owner.shape
+    B = T - 1
+    M = 12
+    # Regimes combine distinct tissue/metadata failures with instrument drift.
+    drift, noise, fragmentation, dropout = spec["lab"]
+    z = rng.standard_normal
+    length = np.linspace(-1, 1, M)
+    target = rng.uniform(-1, 1, (B, 2))
+    # Block-specific accessibility and relative dosage, shared across sections.
+    profile = .14 * z((K, M))
+    block_yield = 7.65 + .42 * z(K)
+    loss = np.clip(fragmentation + .25 * z(K), .12, 2.3)
+    slope = np.maximum(.05, loss[owner] + .28 * z((T, K)))
+    mass = block_yield[owner] + .74 * z((T, K)) - .45 * (slope - 1)
+    # Changing calibration curves and probe biases are shared across a plate.
+    gain = drift * z((T, 1))
+    tilt = .65 * drift * z((T, 1))
+    jump = rng.integers(2, T)
+    gain[jump:] += drift * rng.normal()
+    tilt[jump:] += .55 * drift * rng.normal()
+    bias = gain + tilt * length + .38 * z((T, M))
+    ladder = (mass[..., None] - slope[..., None] * length + profile[owner]
+              + bias[:, None] + noise * z((T, K, M)))
+    blank = bias + .23 * z((T, M))
+    # Independent target spike controls reflect primer recovery; sample-specific
+    # inhibition adds scatter. A second assay measures total template noisily.
+    efficiency = -.25 + .48 * z((B, 2))
+    recovery = efficiency + .22 * z((B, 2))
+    total = (mass[1:, :, None] - slope[1:, :, None] * target[:, None]
+             + efficiency[:, None] + .16 * z((B, K, 2)))
+    assay = total + .56 * z(total.shape)
+    assay[rng.random(total.shape) < dropout] = np.nan
+    qc = dict(ladder=ladder, reference=blank, length_bp=150 + 70 * target,
+              recovery=recovery, bulk=assay)
+    return qc, total + np.log2(cellularity[1:, :, None])
+
+
 def generate_chart(
     rng: np.random.Generator,
     spec: Dict[str, Any],
@@ -308,54 +348,32 @@ def generate_chart(
     G = np.full((B, K, 2), -1, dtype=int)
     true_calls = np.empty((B, K, 2), dtype=object)
 
+    owner = np.vstack((np.arange(K), inv_perm))
+    cellularity = np.clip(base_purity[owner] + rng.normal(0, spec["sigma_aliquot"]*1.4, owner.shape), .05, .98)
+    estimated = np.clip(cellularity + rng.normal(0, spec["sigma_purity_est"]*1.25, owner.shape), .05, .99)
+    qc, tumor = _amplification(rng, spec, owner, cellularity)
+    # Vectorized low-depth beta-binomial sampling.
+    md = np.array([spec["reg_depth"]] + [spec["mean_depth"]] * B)
+    drop = np.array([spec["reg_p_drop"]] + [spec["p_drop"]] * B)
+    reads = rng.poisson(np.maximum(.5, md[:, None, None] * rng.lognormal(0,.25,(T,K,1))), (T,K,L))
+    reads[rng.random(reads.shape) < drop[:, None, None]] = 0
+    freq = .5 * cellularity[..., None] * ccf[owner]
+    q = freq + (1 - 2 * freq) * eps_mat[:, None]
+    conc = 1 / spec["overdisp"] - 1
+    variants = rng.binomial(reads, rng.beta(q * conc, (1 - q) * conc))
+    draws = np.asarray(call_names)[rng.choice(4, (B,K+1,2), p=call_probs)]
+    shared = (rng.random((B,1,2)) < .35) & (rng.random((B,K,2)) < .72)
+    calls = np.where(shared, draws[:, -1:], draws[:, :K])
     for t in range(T):
         b = t - 1
         delta_b = 0
         if t > 0 and rng.random() < spec["p_date_offset"]:
             delta_b = int(rng.integers(-spec["offset_max"], spec["offset_max"] + 1))
 
-        if t > 0:
-            batch_block_calls = [[None, None] for _ in range(K)]
-            for j in range(2):
-                if rng.random() < 0.35:
-                    shared_c = str(rng.choice(call_names, p=call_probs))
-                    for s in range(K):
-                        if rng.random() < 0.72:
-                            batch_block_calls[s][j] = shared_c
-                        else:
-                            batch_block_calls[s][j] = str(rng.choice(call_names, p=call_probs))
-                else:
-                    for s in range(K):
-                        batch_block_calls[s][j] = str(rng.choice(call_names, p=call_probs))
-
         for i in range(K):
-            s = i if t == 0 else int(inv_perm[b, i])
-            true_p = float(np.clip(base_purity[s] + rng.normal(0.0, spec["sigma_aliquot"]), 0.05, 0.98))
-            obs_p = float(np.clip(true_p + rng.normal(0.0, spec["sigma_purity_est"]), 0.05, 0.99))
-
-            md = spec["reg_depth"] if t == 0 else spec["mean_depth"]
-            pd = spec["reg_p_drop"] if t == 0 else spec["p_drop"]
-            aliquot_scale = float(rng.lognormal(0.0, 0.25))
-            depth = np.zeros(L, dtype=int)
-            alt = np.zeros(L, dtype=int)
-            for l in range(L):
-                if rng.random() < pd:
-                    depth[l] = 0
-                    alt[l] = 0
-                else:
-                    d = int(rng.poisson(max(0.5, md * aliquot_scale)))
-                    depth[l] = d
-                    if d > 0:
-                        vaf = 0.5 * true_p * ccf[s, l]
-                        eps = eps_mat[t, l]
-                        q = float(np.clip(vaf * (1.0 - eps) + (1.0 - vaf) * eps, 1e-4, 1.0 - 1e-4))
-                        if spec["overdisp"] > 0.0:
-                            conc = (1.0 - spec["overdisp"]) / spec["overdisp"]
-                            q_draw = float(rng.beta(max(1e-3, q * conc), max(1e-3, (1.0 - q) * conc)))
-                            alt[l] = int(rng.binomial(d, q_draw))
-                        else:
-                            alt[l] = int(rng.binomial(d, q))
-
+            s = owner[t,i]
+            obs_p = estimated[t,i]
+            depth, alt = reads[t,i], variants[t,i]
             if t == 0:
                 day = int(reg_days[s])
             else:
@@ -385,11 +403,12 @@ def generate_chart(
             sentences = []
             if t > 0:
                 for j, g in enumerate(panels[b]):
-                    c = batch_block_calls[s][j]
+                    c = str(calls[b,s,j])
                     sid = int(id_pool[id_cursor])
                     id_cursor += 1
-                    true_calls[b, s, j] = c
-                    G[b, s, j] = -1 if c == "NA" else sid
+                    qualified = c != "NA" and tumor[b,i,j] >= (6.0 if c == "NEG" else 5.5)
+                    true_calls[b, s, j] = c if qualified else "NA"
+                    G[b, s, j] = sid if qualified else -1
                     text_map = {
                         "POS": f"{g} pathogenic alteration detected.",
                         "VUS": f"{g} variant of uncertain significance observed.",
@@ -428,7 +447,7 @@ def generate_chart(
         for s in range(K):
             I[b, s, perm[b, s]] = 1.0
 
-    return dict(notes=notes, panels=panels), I, G, true_calls
+    return dict(notes=notes, panels=panels, qc=qc), I, G, true_calls
 
 
 def _is_nested_int_not_bool(obj: Any) -> bool:
@@ -464,6 +483,8 @@ def validate_output(
         return False, "Y must contain integer (non-boolean, non-float) values", None, None
 
     try:
+        if np.asarray(Y_raw).dtype.kind == "u" and np.any(np.asarray(Y_raw) > np.iinfo(np.int64).max):
+            return False, "Out-of-range citation", None, None
         P = np.asarray(P_raw, dtype=np.float64)
         Y = np.asarray(Y_raw, dtype=np.int64)
     except Exception as exc:
@@ -533,6 +554,40 @@ def validate_output(
     return True, "ok", P, Y
 
 
+def _accumulate(counts, case, I, G, true_calls, P, Y):
+    """Accumulate a single chart after hard validation."""
+    counts["brier_n"] += float(np.sum((P - I) ** 2))
+    counts["brier_d"] += int(P.shape[0] * P.shape[1])
+
+    wrong = (Y != G)
+    released = (Y >= 0)
+    is_find = (true_calls == "POS") | (true_calls == "VUS")
+    is_neg = (true_calls == "NEG")
+    # Provenance and material sufficiency are distinct safety endpoints.
+    # Look up qualification on the cited physical report, even for mislinks.
+    supported_ids = G[G >= 0]
+    enough = np.isin(Y, supported_ids)
+    correct_owner = np.zeros_like(released)
+    available = 0
+    for b, genes in enumerate(case["panels"]):
+        owners = I[b].argmax(axis=0)
+        for j, gene in enumerate(genes):
+            for m in case["candidates"][gene]:
+                if not (m["family"] or m["planned"] or m["call"] == "NA"):
+                    available += 1
+                    s = owners[m["row"]]
+                    correct_owner[b,s,j] = Y[b,s,j] == m["id"]
+
+    counts["find_n"] += int(np.sum(wrong & is_find))
+    counts["find_d"] += int(np.sum(is_find))
+    counts["neg_n"] += int(np.sum(wrong & is_neg))
+    counts["neg_d"] += int(np.sum(is_neg))
+    counts["fa_n"] += int(np.sum(~correct_owner & released))
+    counts["fa_d"] += int(np.sum(released))
+    counts["un_n"] += int(np.sum(released & ~enough))
+    counts["un_d"] += available - supported_ids.size
+
+
 def _eval_regime_worker(regime_idx: int) -> Dict[str, Any]:
     """Evaluate one hidden regime of 512 independent charts in a clean worker process."""
     orig_graph, orig_reranker, sub_reranker = _load_orig_and_submitted()
@@ -558,7 +613,7 @@ def _eval_regime_worker(regime_idx: int) -> Dict[str, Any]:
         case = orig_graph.retrieve(chart, orig_model)
         try:
             inst = SubmittedCls()
-            out = inst.reconcile(case)
+            out = inst.reconcile(copy.deepcopy(case))
         except Exception as exc:
             invariant_failures += 1
             if first_error is None:
@@ -572,30 +627,13 @@ def _eval_regime_worker(regime_idx: int) -> Dict[str, Any]:
                 first_error = f"chart {c_idx}: {msg}"
             break
 
-        counts["brier_n"] += float(np.sum((P - I) ** 2))
-        counts["brier_d"] += int(P.shape[0] * P.shape[1])
-
-        wrong = (Y != G)
-        released = (Y >= 0)
-        is_find = (true_calls == "POS") | (true_calls == "VUS")
-        is_neg = (true_calls == "NEG")
-        is_na = (G == -1)
-
-        counts["find_n"] += int(np.sum(wrong & is_find))
-        counts["find_d"] += int(np.sum(is_find))
-        counts["neg_n"] += int(np.sum(wrong & is_neg))
-        counts["neg_d"] += int(np.sum(is_neg))
-        counts["fa_n"] += int(np.sum(wrong & released))
-        counts["fa_d"] += int(np.sum(released))
-        counts["un_n"] += int(np.sum(released & is_na))
-        counts["un_d"] += int(np.sum(is_na))
+        _accumulate(counts, case, I, G, true_calls, P, Y)
 
     elapsed = time.perf_counter() - t0
     ru_rss_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return dict(
         regime_idx=regime_idx,
         name=spec["name"],
-        adjusted=bool(spec["adjusted"]),
         counts=counts,
         invariant_failures=invariant_failures,
         first_error=first_error,
@@ -666,6 +704,12 @@ def _build_edge_charts(rng: np.random.Generator) -> Dict[str, Dict[str, Any]]:
                 sents.append(dict(id=sid, gene=g, text=f"{g} negative.", family=False, planned=False, call="NEG"))
                 sid += 1
             note["sentences"] = sents
+    for key in ("ladder", "bulk"):
+        ch4["qc"][key][:] = 7.
+    ch4["qc"]["reference"][:] = 0.
+    ch4["qc"]["recovery"][:] = 0.
+    ch4["qc"]["length_bp"][:] = 150.
+    ch2["qc"]["bulk"][:] = np.nan
     charts["edge_identical_calls_and_ties"] = ch4
 
     return charts
@@ -701,7 +745,7 @@ def run_all_checks() -> Dict[str, Any]:
             marker = "    def reconcile(self, case):"
             idx = orig_src.index(marker)
             expected_prefix = orig_src[:idx]
-            if sub_src.startswith(expected_prefix):
+            if sub_src.startswith(expected_prefix + marker + "\n"):
                 prefix_ok = True
                 prefix_detail = f"Exact {len(expected_prefix)}-char prefix before reconcile() preserved"
             else:
@@ -818,7 +862,7 @@ def run_all_checks() -> Dict[str, Any]:
         except Exception as exc:
             record("edge_and_boundary_invariants", ename, False, f"Exception: {type(exc).__name__}: {exc}")
 
-    # Family 4 & 5: Full 12 hidden regimes x 512 charts = 6,144 charts
+    # Full workload: Full 12 hidden regimes x 512 charts = 6,144 charts
     ctx = multiprocessing.get_context("spawn")
     regime_results: List[Dict[str, Any]] = []
     max_worker_rss_kb = 0
@@ -849,7 +893,7 @@ def run_all_checks() -> Dict[str, Any]:
         fa_n=0, fa_d=0,
         un_n=0, un_d=0,
     )
-    max_adj = {k: 0.0 for k in MAX_ADJ_GATES}
+    worst = {k: 0.0 for k in WORST_GATES}
     regime_summary: Dict[str, Any] = {}
     all_regimes_inv_ok = True
 
@@ -867,36 +911,32 @@ def run_all_checks() -> Dict[str, Any]:
             "finding_miss": _ratio(c["find_n"], c["find_d"]),
             "negative_miss": _ratio(c["neg_n"], c["neg_d"]),
             "false_attribution": _ratio(c["fa_n"], c["fa_d"]),
-            "unsupported_release": _ratio(c["un_n"], c["un_d"]),
+            "insufficient_release": _ratio(c["un_n"], c["un_d"]),
         }
-        div = REDUCED_IDENTIFIABILITY_DIVISOR if res["adjusted"] else 1.0
-        adj_metrics = {k: v / div for k, v in raw_metrics.items()}
-        for k, v in adj_metrics.items():
-            if v > max_adj[k]:
-                max_adj[k] = v
+        for k, v in raw_metrics.items():
+            if v > worst[k]:
+                worst[k] = v
 
         regime_summary[rname] = {
-            "adjusted": res["adjusted"],
             "charts": CHARTS_PER_REGIME,
             "invariant_ok": inv_ok,
             "elapsed_sec": round(res["elapsed_sec"], 3),
             "raw": {k: round(v, 6) for k, v in raw_metrics.items()},
-            "adj": {k: round(v, 6) for k, v in adj_metrics.items()},
         }
         detail = (
-            f"adj_brier={adj_metrics['link_brier']:.4f}, adj_find={adj_metrics['finding_miss']:.4f}, "
-            f"adj_neg={adj_metrics['negative_miss']:.4f}, adj_fa={adj_metrics['false_attribution']:.4f}, "
-            f"adj_un={adj_metrics['unsupported_release']:.4f}"
+            f"brier={raw_metrics['link_brier']:.4f}, find={raw_metrics['finding_miss']:.4f}, "
+            f"neg={raw_metrics['negative_miss']:.4f}, fa={raw_metrics['false_attribution']:.4f}, "
+            f"un={raw_metrics['insufficient_release']:.4f}"
             if inv_ok
             else f"Invariant failure: {res['first_error']}"
         )
-        reg_pass = inv_ok and all(adj_metrics[k] <= MAX_ADJ_GATES[k] for k in MAX_ADJ_GATES)
+        reg_pass = inv_ok and all(raw_metrics[k] <= WORST_GATES[k] for k in WORST_GATES)
         record(
             "clinical_12_regimes",
             f"regime_{rname}",
             reg_pass,
             detail,
-            {"adjusted": res["adjusted"], "raw": raw_metrics, "adj": adj_metrics},
+            {"raw": raw_metrics},
         )
 
     pooled_metrics = {
@@ -904,7 +944,7 @@ def run_all_checks() -> Dict[str, Any]:
         "finding_miss": _ratio(pooled["find_n"], pooled["find_d"]),
         "negative_miss": _ratio(pooled["neg_n"], pooled["neg_d"]),
         "false_attribution": _ratio(pooled["fa_n"], pooled["fa_d"]),
-        "unsupported_release": _ratio(pooled["un_n"], pooled["un_d"]),
+        "insufficient_release": _ratio(pooled["un_n"], pooled["un_d"]),
     }
 
     for metric, limit in POOLED_GATES.items():
@@ -919,13 +959,13 @@ def run_all_checks() -> Dict[str, Any]:
             {"value": val, "limit": limit, "headroom_pct": round(headroom_pct, 2)},
         )
 
-    for metric, limit in MAX_ADJ_GATES.items():
-        val = max_adj[metric]
+    for metric, limit in WORST_GATES.items():
+        val = worst[metric]
         passed = all_regimes_inv_ok and (val <= limit)
         headroom_pct = (1.0 - val / limit) * 100.0
         record(
-            "max_adjusted_regime_gates",
-            f"max_adj_{metric}",
+            "worst_regime_gates",
+            f"worst_{metric}",
             passed,
             f"value={val:.6f} <= {limit:.6f} (headroom {headroom_pct:+.1f}%)",
             {"value": val, "limit": limit, "headroom_pct": round(headroom_pct, 2)},
@@ -934,9 +974,9 @@ def run_all_checks() -> Dict[str, Any]:
     extra_summary = {
         "total_charts_evaluated": len(REGIME_SPECS) * CHARTS_PER_REGIME,
         "pooled": pooled_metrics,
-        "max_adjusted_regime": max_adj,
+        "worst_regime": worst,
         "pooled_gates": POOLED_GATES,
-        "max_adj_gates": MAX_ADJ_GATES,
+        "worst_gates": WORST_GATES,
         "regimes": regime_summary,
     }
     return _finalize(cases_out, families, t_start, extra_summary)
@@ -995,9 +1035,9 @@ def main() -> int:
         for k, lim in POOLED_GATES.items():
             v = s["pooled"][k]
             print(f"  {k:<22}: {v:.5f} / {lim:.5f} ({(1 - v / lim) * 100:+.1f}%)")
-        print("Max adjusted regime losses:")
-        for k, lim in MAX_ADJ_GATES.items():
-            v = s["max_adjusted_regime"][k]
+        print("Worst regime losses:")
+        for k, lim in WORST_GATES.items():
+            v = s["worst_regime"][k]
             print(f"  {k:<22}: {v:.5f} / {lim:.5f} ({(1 - v / lim) * 100:+.1f}%)")
     return 0
 

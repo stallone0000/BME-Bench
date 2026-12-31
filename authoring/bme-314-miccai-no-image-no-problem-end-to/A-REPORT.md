@@ -1,80 +1,78 @@
-# Role A evaluation
+# Round 1 Role A verification
 
-## Scope and grounding
+## Decision
 
-This is a reduced, offline cardiac cine engineering task using the masked frequency path, asymmetric image pairing and joint anatomical and functional readouts in PROVENANCE.md. Two adjacent short-axis slices stand in for the full heart. The benchmark has no disease classification, patient records, learned checkpoint or claim of clinical validity. It evaluates the paired representation by symmetric retrieval across subjects on cyclic motion features. This transfers the paper's alignment criterion to a fixed evaluation projection. The oracle performs per-scan numerical estimation, without fitting a population model.
+The oracle passed all 17 checks twice on each of two independent seeds. Every one of the five private controls received 0.0. The archived winner and the new sequential baseline completed all 24 GPU batches and breached numeric ceilings in 6 and 6 of six regimes respectively. No model training, network access or patient data is required. The task retains its theme, single-task interface and imaging GPU stack.
 
-The fixed line tokenizer invokes the upstream 3D patch module with lossless line filters, complex channel rearrangement and retained-token indexing. The original orthonormal transforms generate clean frequencies and serve inference. The original symmetric cross-entropy evaluates full-image vs inferred motion. The private audit compares all four kernel syntax trees with the pinned repository after ignoring docstrings. The parent checks the SHA-256 of operators and the fixed encoder front end. Only acquired data and a line mask are piped into a separate GPU worker. It invokes the modified encoder and decoder sequentially. All targets, metrics and reward decisions stay in the parent. This separation is for ordinary evaluation within a shared Harbor container and is not a security boundary against root.
+## Measurement and scope
 
-Phantoms vary angular endocardial deformation, epicardial displacement and approximate conservation of muscle area during contraction. The complex signal adds phase curvature and drift, receive bias, smooth partial volume, variable-density sampling, Gaussian noise and sporadic outer-line phase faults. The ordered regimes emphasize routine displacement, dilation with reduced shortening, small chambers, regional distortion, large excursions, field variation, sparse weak contraction, low SNR, phase bursts, sparse small ventricles, combined high motion and asymmetry, and mixed stress. Each suite contains 960 independent cine subjects and 15,360 annotated planes. Development uses seeds 31401 and 2748956976. The fresh suite replaces every subject and acquisition draw using seeds 3379286011 and 1428948052 under the same twelve regime definitions. Both were drawn after fixing the limits and cohort design.
+This is an offline reduced two-slice short-axis cine phantom. No clinical velocity or diagnostic validity is claimed. The source and scope of the four pinned kernels are documented in PROVENANCE.md. The private audit checks the syntax trees of PatchEmbed, both centered Fourier operators, and CLIPLoss against the upstream checkout. The line embedding is the supplied lossless patch bank. Only retained line tokens, indices and dimensions reach the encoder call. The decoder takes that latent alone. Clean k-space, hard tissue regions and the structural motion target are held by the verifier. All code runs in one worker, so the integrity checks and offline rules assume a cooperative submission and do not provide process isolation.
 
-During calibration we observed excess variance in worst-case volume and paired-motion scores with just forty subjects per regime. A third pilot draw still passed, but its worst motion margin fell to 10.13%. An experimental stronger temporal prior worsened errors in noise. We retained the original solver and used two independent forty-subject batches per regime. Both batches must meet all anatomical invariants. Every regime has its own equal-weight average for each metric. This keeps the subject retrieval pool size fixed at forty while reducing sampling variation. After the first paired stress run passed, the change and motion ceilings were tightened from 0.462 to 0.446 mL per frame and from 0.0627 to 0.0610 nats to keep the worst-case margins within the requested band. The final limits are stricter than those used at first exposure. No change was made to the estimator, observations, targets or metric definitions after drawing the paired stress seeds. Pilot outputs are kept separately from the frozen evaluation.
+The generator keeps the original changing radius, approximately area-preserving wall thickening, noncircular surfaces, slice taper, torsion, receive field, phase curvature and partial volume. Complex blood now has its own spatial phase and inflow dynamics. Its partially volumed signal adds coherently to muscle. Alternating readout polarity produces unknown, slice-shared phase and slope terms, with a hidden drift change. Peripheral lines can be mistimed by either cyclic neighbor or corrupted by an extra phase and slope. Even the central band carries polarity mismatch. Individual subjects have their own nuisance draws.
 
-## Reference system
+The blood-to-wall phase endpoint replaces absolute volume MAE. It uses the inverse transform of the full predicted spectrum and hidden reference tissue regions. The cyclic slab volume change still measures functional consequences of cavity errors. The paired loss directly invokes upstream symmetric CLIPLoss on frame differences of a structural image at nominal blood signal and the occupancy projection. Fitting signal enhancement as changing anatomy hurts this score and volume changes. Strong smoothing can conceal true motion, while preserving incoherent lines damages phase or missing frequency accuracy. The two hard tissue Dice scores prevent compensation across the endocardial and epicardial boundaries. The worker additionally checks each four-connected interior and eight-connected complement, containment, border clearance, deterministic replay, protected kernels, resource peaks and elapsed time.
 
-The reference estimates centers and scale from the central band then jointly fits two soft contours, shared and private angular modes, gain, tissue contrast, phase gradients and a mixed field term with 85 deterministic updates. It compares synthesized complex lines to the observations, downweights inconsistent outer lines and couples cyclic temporal derivatives across frames. Its angular model approximates the simulator. It does not have the simulator's subject parameters, exact phase family, area law or interface widths. The two maps drive topology, slab volumes and temporal contrast. The signal head predicts frequencies from that same state. There is no full-image input to the solver.
+## Old winner and new estimator
 
-## Quantitative locks
+The winning trial had no exported workspace. recover.py replays the reviewed source edits at trajectory steps 9, 17, 28, 32, 36 and 43 (zero-based) on the archived starter. The preserved files in a-controls/r0_winner have SHA-256 digests `2c39eaae8eab7a54b47817fa1c0570a1a90618e2269563924b1a73b7353a13ca` for encoder.py and `0d6417b120e9a88b4fc00a0fbbbc8545724274f7a37ec2a1809a697630b82580` for heads.py. Their Docker replay earned 1.0 against the archived verifier, matching all six pooled and all 72 per-profile measurements exactly. The same files were copied unmodified for the new trial. It passed all five integrity, replay, topology and resource checks and exceeded every one of the 36 per-regime ceilings and all six pooled limits.
 
-All axes are errors. Headroom is 100 × (limit − error) / limit. The worst row uses the largest of the twelve regime scores for that axis in each suite. Tables round for display only.
+The solution extends this cyclic solver. It initializes polarity from adjacent central projections across slices and fits a residual phase ramp in the same inverse problem as blood amplitude and affine phase, inner and outer angular contours, interface widths, contrast, receive bias and background phase. The Jacobian includes both tissue contributions and derivatives of the observation model. Block-preconditioned updates incorporate cyclic and interslice regularization. Large residuals on outer lines receive robust weights even after phase correction. The reconstructed image is evaluated without the acquisition errors. Connected growth maintains nested tissue masks. No private seeds, regime flags, generator parameters or hidden inputs enter solution code.
 
-| Lock | Metric | Limit | Dev | Margin | Fresh | Margin |
+## Cohorts and calibration
+
+The evaluation retains 12 distinct profiles and 960 subjects, totaling 15,360 planes per seed. Each of six regimes covers two related profiles and four batches of 40. In profile order the pairs are 01/03 routine and shading, 02/12 eightfold acceleration, 04/05 phase instability, 06/07 remodeling, 08/09 shape and torsion, and 10/11 noisy or compounded five-line scans. Each regime has six mandatory upper bounds. The same six axes also have a stricter pooled requirement. The motion retrieval pool remains 40 in every batch.
+
+Development used seed 42185736. Calibration also used 725816. We observed that the worst single-profile missing error varied between 0.09127 and 0.10385 and pooled related profiles into four-batch regimes before setting ceilings. A preliminary holdout at 3830691550 passed all checks but gave 13.46–14.60% worst margins on four axes. This became additional calibration data. We raised only the individual regime ceilings for cavity, phase, missing signal and motion from 0.01210, 0.01280, 0.114 and 0.0455 respectively. The pre-revision evidence is in runs/r1/preliminary. The final independent seed 2440687406 was drawn after writing the full task checksum manifest. The estimator, profiles and score definitions remained fixed.
+
+## Continuous limits
+
+For each axis the regime row uses the largest score over the six regimes. Headroom is 100 times one minus the ratio of error to limit. The range across the 24 binding measurements is 16.81% to 22.58%. Nonbinding regimes can be easier. Display values are rounded.
+
+| Lock | Axis | Limit | Dev | Margin | Fresh | Margin |
 |---|---|---:|---:|---:|---:|---:|
-| mean | Cavity | 0.0262 | 0.0212392 | 18.93% | 0.0210541 | 19.64% |
-| mean | Wall | 0.043 | 0.0350490 | 18.49% | 0.0346984 | 19.31% |
-| mean | Volume | 0.387 | 0.3065156 | 20.80% | 0.3098789 | 19.93% |
-| mean | Change | 0.35 | 0.2880469 | 17.70% | 0.2874844 | 17.86% |
-| mean | Missing | 0.196 | 0.1595898 | 18.58% | 0.1559664 | 20.43% |
-| mean | Motion | 0.05 | 0.0404184 | 19.16% | 0.0404158 | 19.17% |
-| worst | Cavity | 0.0335 | 0.0270291 | 19.32% | 0.0277915 | 17.04% |
-| worst | Wall | 0.0528 | 0.0427264 | 19.08% | 0.0421161 | 20.23% |
-| worst | Volume | 0.505 | 0.4024688 | 20.30% | 0.3902344 | 22.73% |
-| worst | Change | 0.446 | 0.3681563 | 17.45% | 0.3436875 | 22.94% |
-| worst | Missing | 0.232 | 0.1865915 | 19.57% | 0.1911823 | 17.59% |
-| worst | Motion | 0.061 | 0.0477681 | 21.69% | 0.0475936 | 21.98% |
+| pooled | cavity_dice_err | 0.00857 | 0.0069187 | 19.27% | 0.0069333 | 19.10% |
+| pooled | myo_dice_err | 0.01261 | 0.0102496 | 18.72% | 0.0100833 | 20.04% |
+| pooled | phase_mae_rad | 0.00886 | 0.0071857 | 18.90% | 0.0071118 | 19.73% |
+| pooled | dvol_mae_ml | 0.205 | 0.1652578 | 19.39% | 0.1648125 | 19.60% |
+| pooled | k_rel_err | 0.083 | 0.0677050 | 18.43% | 0.0661057 | 20.35% |
+| pooled | motion_loss_nats | 0.0393 | 0.0314438 | 19.99% | 0.0326939 | 16.81% |
+| regime | cavity_dice_err | 0.01243 | 0.0097199 | 21.80% | 0.0100469 | 19.17% |
+| regime | myo_dice_err | 0.01795 | 0.0147013 | 18.10% | 0.0142930 | 20.37% |
+| regime | phase_mae_rad | 0.01306 | 0.0105546 | 19.18% | 0.0107356 | 17.80% |
+| regime | dvol_mae_ml | 0.265 | 0.2141719 | 19.18% | 0.2154375 | 18.70% |
+| regime | k_rel_err | 0.1175 | 0.0929418 | 20.90% | 0.0913726 | 22.24% |
+| regime | motion_loss_nats | 0.0466 | 0.0360781 | 22.58% | 0.0361719 | 22.38% |
 
-All four oracle runs returned 1.0. All 15,360 planes per suite met the exact occupancy, nonempty, four-connectivity, border exclusion and containment checks. Interfaces and numerical finiteness passed. Binary requirements have zero allowed violations. The complete per-batch and per-regime metric values match exactly between repetitions within each seed.
+## Docker controls
 
-## Controls
+| Control | Reward | Cavity | Wall | Phase | Change | Missing | Motion | Regimes over cap |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| r0_winner | 0.0 | 0.137168 | 0.360811 | 0.329552 | 1.638563 | 1.248440 | 1.851900 | 6 |
+| strong_competent_baseline | 0.0 | 0.014140 | 0.025926 | 0.048604 | 0.274641 | 0.209727 | 0.057112 | 6 |
+| decoupled_or_static | 0.0 | 0.159661 | 0.265896 | 0.382558 | 1.874180 | 0.992417 | 3.688880 | 6 |
+| standalone_bypass | 0.0 | — | — | — | — | — | — | — |
+| nop | 0.0 | — | — | — | — | — | — | — |
 
-| Control | Reward | Observed failure | Regimes over at least two caps |
-|---|---:|---|---:|
-| nop | 0.0 | Missing encoder implementation | No output |
-| standalone_bypass | 0.0 | Dense standalone reconstruction never implements the invoked encoder | No output |
-| decoupled_or_static | 0.0 | Pooled Cavity, Wall, Volume, Change, Missing, Motion | 12/12 |
-| strong_competent_baseline | 0.0 | Pooled Cavity, Wall, Volume, Change, Missing, Motion | 11/12 |
+All three numerical controls passed the five non-accuracy checks. The strong sequential control calibrates both offset and slope per gate using the central projections from both slices. It then fits the two-compartment blood model and full cyclic contour and receive model with robust peripheral handling. It holds its initial calibration fixed during inversion. The static control shares measured frequencies over time and estimates circular contours from the resulting magnitude. The standalone control supplies a dense zero-fill predictor outside the required interface. It and the untouched starter both reach the unimplemented encoder, which the worker records as a failed case.
 
-The static estimate combines acquired lines across the entire cycle, segments a time-independent anatomy from moments and predicts the averaged signal. The strong competitor uses 100 iterations of joint robust complex fitting with independent second-order endocardial and epicardial anisotropy, eccentric wall, phase drift, bias, regularized periodic motion and the same containment correction as the reference. Both numerical controls passed all interface and anatomy checks. The four control runs already failed at the earlier, less restrictive limits. The table uses the final limits. The report generator independently recomputes both levels of aggregation from all recorded batch scores and checks every pass or failure against those limits.
+| Regime | Axes over cap for archived winner | Axes over cap for sequential control |
+|---|---|---|
+| routine_and_shading | cavity_dice_err, myo_dice_err, phase_mae_rad, dvol_mae_ml, k_rel_err, motion_loss_nats | myo_dice_err, phase_mae_rad, k_rel_err |
+| eightfold_acceleration | cavity_dice_err, myo_dice_err, phase_mae_rad, dvol_mae_ml, k_rel_err, motion_loss_nats | cavity_dice_err, myo_dice_err, phase_mae_rad, dvol_mae_ml, k_rel_err, motion_loss_nats |
+| phase_instability | cavity_dice_err, myo_dice_err, phase_mae_rad, dvol_mae_ml, k_rel_err, motion_loss_nats | myo_dice_err, phase_mae_rad, k_rel_err |
+| remodeling | cavity_dice_err, myo_dice_err, phase_mae_rad, dvol_mae_ml, k_rel_err, motion_loss_nats | myo_dice_err, phase_mae_rad, k_rel_err, motion_loss_nats |
+| shape_and_torsion | cavity_dice_err, myo_dice_err, phase_mae_rad, dvol_mae_ml, k_rel_err, motion_loss_nats | myo_dice_err, phase_mae_rad, k_rel_err |
+| five_line_low_quality | cavity_dice_err, myo_dice_err, phase_mae_rad, dvol_mae_ml, k_rel_err, motion_loss_nats | cavity_dice_err, myo_dice_err, phase_mae_rad, dvol_mae_ml, k_rel_err, motion_loss_nats |
 
-| Pooled | Cavity | Wall | Volume | Change | Missing | Motion |
-|---|---:|---:|---:|---:|---:|---:|
-| decoupled_or_static | 0.1636175 | 0.2914850 | 3.4594455 | 2.4662110 | 0.8315433 | 3.6888797 |
-| strong_competent_baseline | 0.0465016 | 0.0689388 | 0.4360899 | 0.3513516 | 0.2783411 | 0.0720002 |
+## Determinism and execution
 
-| Strong regime | Cavity | Wall | Volume | Change | Missing | Motion | Over cap |
-|---|---:|---:|---:|---:|---:|---:|---|
-| 0 | 0.0312391 | 0.0435988 | 0.2635313 | 0.2972813 | 0.1948869 | 0.0500874 | None |
-| 1 | 0.0386729 | 0.0739216 | 0.3858750 | 0.3650625 | 0.2921072 | 0.0799499 | Cavity, Wall, Missing, Motion |
-| 2 | 0.0465021 | 0.0557444 | 0.4294688 | 0.3330000 | 0.2332570 | 0.0504643 | Cavity, Wall, Missing |
-| 3 | 0.0577155 | 0.0856846 | 0.3836250 | 0.3420000 | 0.3573576 | 0.0967435 | Cavity, Wall, Missing, Motion |
-| 4 | 0.0367504 | 0.0581499 | 0.3893906 | 0.3273750 | 0.2342540 | 0.0611755 | Cavity, Wall, Missing, Motion |
-| 5 | 0.0481215 | 0.0721315 | 0.3943125 | 0.3330000 | 0.2840457 | 0.0804854 | Cavity, Wall, Missing, Motion |
-| 6 | 0.0387150 | 0.0652675 | 0.5290313 | 0.3571875 | 0.2667899 | 0.0617885 | Cavity, Wall, Volume, Missing, Motion |
-| 7 | 0.0448088 | 0.0730453 | 0.5180625 | 0.4162500 | 0.2983371 | 0.0832959 | Cavity, Wall, Volume, Missing, Motion |
-| 8 | 0.0534534 | 0.0692268 | 0.4353750 | 0.3465000 | 0.2773684 | 0.0696364 | Cavity, Wall, Missing, Motion |
-| 9 | 0.0548088 | 0.0764969 | 0.6183282 | 0.3647813 | 0.3011241 | 0.0814665 | Cavity, Wall, Volume, Missing, Motion |
-| 10 | 0.0542737 | 0.0775329 | 0.3753281 | 0.3408750 | 0.3006807 | 0.0757547 | Cavity, Wall, Missing, Motion |
-| 11 | 0.0529581 | 0.0764659 | 0.5107500 | 0.3929063 | 0.2998840 | 0.0731539 | Cavity, Wall, Volume, Missing, Motion |
+Both repeats match every recorded batch, regime and pooled metric for their respective seeds. The delayed first-input replay has zero maximum difference on all three outputs. The slowest full worker took 106.168 s against the 550 s cutoff, giving 5.18× headroom. The external verifier timeout is 600 s.
 
-## Runtime and memory
+| Run | Reward | Seconds | Peak reserved MiB | Peak RSS MiB | Combined MiB |
+|---|---:|---:|---:|---:|---:|
+| dev1 | 1.0 | 105.929 | 458.0 | 2245.43 | 2703.43 |
+| dev2 | 1.0 | 106.168 | 458.0 | 2251.63 | 2709.63 |
+| fresh1 | 1.0 | 101.398 | 458.0 | 2249.11 | 2707.11 |
+| fresh2 | 1.0 | 102.758 | 458.0 | 2233.86 | 2691.86 |
 
-All measured in a task image built from the authorized ARM64 image with GB10 CUDA, offline networking, two CPUs, thread limits of two, a 3 GiB cgroup limit, and no extra packages. Memory figures use cgroup memory.peak and peak PyTorch CUDA allocation and reservation. Adding the full reservation to cgroup peak is a conservative accounting proxy for these tracked quantities on unified memory. This is not independent physical VRAM telemetry. The CPU pilot took 102 s with only ten subjects per regime, which motivated the GPU for the final eighty subjects per regime in two batches of forty.
-
-| Run | Seconds | 600 s / time | Cgroup MiB | Allocated MiB | Reserved MiB | Cgroup + reservation GiB |
-|---|---:|---:|---:|---:|---:|---:|
-| dev1 | 63.483 | 9.5× | 1708.6 | 109.3 | 144.0 | 1.809 |
-| dev2 | 52.619 | 11.4× | 1708.6 | 109.3 | 144.0 | 1.809 |
-| stress1 | 59.612 | 10.1× | 1708.9 | 109.3 | 144.0 | 1.809 |
-| stress2 | 62.323 | 9.6× | 1711.9 | 109.3 | 144.0 | 1.812 |
-
-Private reproduction uses `./gate` then `python3 audit.py` and `python3 report.py` in the authoring directory. See runs/ for the raw per-batch results. The independent validation script checks reference topology, compares token values and indices against direct complex indexing, checks round-trip Fourier magnitude and independently recomputes the symmetric loss. The four seeds passed these checks across 48 batches. A calibration log was moved before the outer shell printed its tail, so that wrapper returned nonzero. The two final stress runs were executed separately. The four final rewards, all per-batch and per-regime scores and both comparisons of repeatability were validated independently. The public smoke was run both on the starter and the installed solution. This is a Docker Round-0 evaluation with a Harbor configuration parse. No independent frontier-agent trial has been run.
+The harness uses the requested ARM64 image tag with one GPU on this host, two CPUs, all four thread settings at two, a 4 GiB cgroup, no network and disposable named containers. Runs use the real test.sh entry point. Logs, worker reports, the seed and SHA-256 manifest are under runs/r1. The two threads per library were set explicitly on each manual Docker run. The private arithmetic checks cover valid and invalid topology, phase wrapping and zero signal, cyclic differences, Dice, missing-frequency error, paired retrieval, token ordering and the acquisition mask across all profiles. The public smoke checks schema only. Run gate to rebuild and repeat the controls and oracle pairs. These are Role A manual Docker runs. Independent Harbor verification belongs to Role B. Existing B and C reports describe Round 0.

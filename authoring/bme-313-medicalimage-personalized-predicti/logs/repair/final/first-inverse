@@ -1,0 +1,196 @@
+    def infer(self, pde):
+        d = self.dataset
+        # The two binary images have independent errors near the rim.
+        centroids = [d.xyz[mask].mean(0) for mask in (d.flair,d.core) if mask.any()]
+        center = np.mean(centroids,axis=0) if centroids else np.zeros(3)
+        start = np.r_[12.,11.,center,.35,.65, 1.,.09,.50, np.zeros(6),5.]
+        limits = np.array([[5,19],[8,14],*([(-12,12)]*3),(.2,.5),(.5,.8),
+                           (.8,1.2),(.02,.17),(0,.96),*([(-.8,.8)]*3),
+                           *([(-.36,.36)]*3),(2.,9.)])
+        lower,upper = limits.T
+        # Choose an initial scale by comparing tissue-weighted occupancies.
+        best = np.inf
+        for diff in (7.,12.,17.):
+            for rate in (9.,11.,13.):
+                trial = start.copy()
+                trial[:2] = diff,rate
+                self.upredxdat = (pde.evolve(trial)[0]*d.phi).reshape(-1,1)
+                self.param.update(th1=trial[5],th2=trial[6])
+                cost = self.fseg1loss()+self.fseg2loss()
+                if cost < best:
+                    best, x = cost,trial
+        problem = Fit(d,pde,start)
+        theta = problem.solve(x,lower,upper)[:7]
+        # Profile each cutoff on the recovered visible field, restricting
+        # the two upstream spatial losses to eligible tissue voxels.
+        self.idat = problem.tissue.ravel()
+        self.upredxdat = problem.density(theta)[problem.tissue,None]
+        for i, key, loss in [(5,'th1',self.fseg1loss),(6,'th2',self.fseg2loss)]:
+            # Complement the squared sigmoid loss with a robust binary
+            # likelihood for the two noisy threshold observations.
+            labels = problem.obs[i-5]
+            def objective(cutoff):
+                self.param[key] = cutoff
+                prob = .003 + .994*expit((self.upredxdat[:,0]-cutoff)/.035)
+                likelihood = -np.mean(np.log(np.where(labels,prob,1-prob)))
+                return loss() + .8*likelihood
+            result = minimize_scalar(objective, bounds=limits[i], method='bounded',
+                                     options={'xatol': 1e-7})
+            theta[i] = self.param[key] = result.x
+        return theta
+
+
+from scipy.ndimage import gaussian_filter
+from scipy.optimize import minimize_scalar
+from scipy.special import log_ndtr
+from numba import njit
+
+
+@njit
+def translate(volume, delta):
+    # Each displacement is subvoxel. Apply the three linear interpolants
+    # successively, taking the neighbour outside the box to be zero.
+    src = volume.ravel()
+    a, b, c = volume.shape
+    for axis, stride, length in ((0,b*c,a), (1,c,b), (2,1,c)):
+        t = abs(delta[axis])
+        offset = -stride if delta[axis] > 0 else stride
+        dst = (1-t)*src
+        for block in range(0, src.size, length*stride):
+            for j in range(block+max(0,-offset), block+length*stride-max(0,offset)):
+                dst[j] += t*src[j+offset]
+        src = dst
+    return src.reshape(volume.shape)
+
+
+def tobit(raw, meas, censored, sign, noise, jac):
+    # Signed square root deviance. For a tail the cost is -2 log Phi(z),
+    # with opposite signs of dz/draw at the two saturation limits.
+    r = (raw-meas)/noise
+    z = -sign*r[censored]
+    logprob = log_ndtr(z)
+    tail = np.sqrt(-2*logprob)
+    r[censored] = sign*tail
+    if not jac:
+        return r, None
+    slope = np.ones_like(raw)
+    mills = np.exp(-.5*z*z - .5*np.log(2*np.pi) - logprob)
+    slope[censored] = np.divide(mills,tail,out=np.zeros_like(z),where=tail>0)
+    return r, slope/noise
+
+
+class Fit:
+    def __init__(self,d,pde,prior):
+        self.d, self.pde = d,pde
+        self.prior = prior
+        self.scale = np.array([4,2,6,6,6,.085,.085,.12,.045,.30,.40,.40,.40,.105,.105,.105,2.])
+        self.tissue = d.phi>=.5
+        self.obs = np.stack([d.flair,d.core])[:,self.tissue].astype(float)
+        self.good = d.valid
+        self.location = d.xyz[self.good]/20.
+        self.meas = d.pet[self.good]
+        self.censored = (self.meas==0) | (self.meas==1)
+        self.sign = 1-2*self.meas[self.censored]
+        self.noise = .012
+
+    def signal(self,w,x):
+        active = w-x[9]*w**x[16]
+        return gaussian_filter(active,self.d.sigma,mode='constant',truncate=3)
+
+    def sample(self,blur,x):
+        return translate(blur,x[10:13])[self.good]
+
+    def density(self,x):
+        return self.pde.evolve(x)[0]*self.d.phi
+
+    def residual(self,x,jac):
+        w = self.density(x)
+        blur = self.signal(w,x)
+        base = self.sample(blur,x)
+        gain = x[7]+self.location@x[13:16]
+        raw = base*gain-x[8]
+        pet, derivative = tobit(raw,self.meas,self.censored,self.sign,self.noise,jac)
+        seg = smoothheaviside(w[self.tissue],x[5:7,None])
+        r = np.r_[pet*self.weight, ((seg-self.obs)*1.8).ravel(),(x-self.prior)/self.scale]
+        if not jac:
+            return r
+        # Block derivative. Only the first five columns need propagation.
+        J = np.zeros((len(r),len(x)),order='F')
+        N = len(pet)
+        Jp = J[:N]
+        Js = J[N:-len(x)]
+        slope = glob_smoothwidth*seg*(1-seg)
+        for k in range(5):
+            dx = .0002*self.scale[k]
+            z = x.copy()
+            z[k] += dx
+            dz = self.density(z)
+            Jp[:,k] = gain*(self.sample(self.signal(dz,x),x)-base)/dx
+            Js[:,k] = (slope*((dz-w)[self.tissue]/dx)).ravel()
+        m = slope.shape[1]
+        Js[:m,5], Js[m:,6] = -slope[0], -slope[1]
+        Jp[:,7], Jp[:,8] = base, -1.
+        for k in (9,10,11,12,16):
+            z = x.copy()
+            z[k] += .0001
+            b = self.signal(w,z) if k in (9,16) else blur
+            Jp[:,k] = gain*(self.sample(b,z)-base)*10000
+        Jp[:,13:16] = base[:,None]*self.location
+        Jp *= (self.weight*derivative)[:,None]
+        Js *= 1.8
+        J[-len(x):] = np.diag(1/self.scale)
+        return r,J
+
+    def solve(self,x,lo,hi):
+        # Damped and scaled Gauss-Newton with bounded trial steps.
+        x = np.clip(x,lo,hi)
+        # Establish the MRI location while aligning the weakly weighted
+        # metabolic image. Then resolve uptake and growth jointly.
+        self.weight = .06
+        x = self.refine(x,lo,hi,6)
+        self.weight = 1.
+        x = self.refine(x,lo,hi,7)
+        # Profile the unknown marginal noise scale conditional on the fit.
+        raw = self.sample(self.signal(self.density(x),x),x)*(x[7]+self.location@x[13:16])-x[8]
+        observed = np.count_nonzero(~self.censored)
+        def deviance(s):
+            r,_ = tobit(raw,self.meas,self.censored,self.sign,s,False)
+            return r@r + 2*observed*np.log(s)
+        self.noise = minimize_scalar(deviance, bounds=(.010,.015), method='bounded').x
+        return self.refine(x,lo,hi,10)
+
+    def refine(self,x,lo,hi,iterations):
+        damping = 4.
+        for _ in range(iterations):
+            r,J = self.residual(x,True)
+            J *= self.scale
+            gram = J.T@J
+            grad = J.T@r
+            cost = r@r
+            for attempt in range(8):
+                system = gram+damping*np.eye(len(x))
+                step = np.linalg.solve(system,grad)
+                # Re-solve on the free variables when a bound prevents
+                # the proposed change, preserving the coupled direction.
+                fixed = np.zeros(len(x),bool)
+                for _ in range(len(x)):
+                    proposed = x-self.scale*step
+                    hit = (~fixed) & ((proposed<lo) | (proposed>hi))
+                    if not hit.any():
+                        break
+                    fixed |= hit
+                    step[hit] = (x-np.clip(proposed,lo,hi))[hit]/self.scale[hit]
+                    rhs = grad-system[:,fixed]@step[fixed]
+                    step[~fixed] = np.linalg.solve(system[~fixed][:,~fixed],rhs[~fixed])
+                trial = np.clip(x-self.scale*step,lo,hi)
+                t = self.residual(trial,False)
+                if t@t < cost:
+                    x = trial
+                    damping = max(.01,damping*.25)
+                    break
+                damping *= 6
+            else:
+                break
+            if cost-t@t < .00002*cost:
+                break
+        return x

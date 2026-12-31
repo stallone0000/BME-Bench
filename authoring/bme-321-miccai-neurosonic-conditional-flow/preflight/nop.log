@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "<string>", line 14, in <module>
+  File "/workspace/model.py", line 349, in separate
+    raise NotImplementedError("recover sensor responses and drift")
+NotImplementedError: recover sensor responses and drift
+Traceback (most recent call last):
+  File "/tests/verify.py", line 105, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/tests/verify.py", line 77, in main
+    subprocess.run([sys.executable,'-IB','-c',WORKER],cwd=tmp,check=True,
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/python3', '-IB', '-c', "\nimport sys\nsys.path.append('/workspace')\nimport numpy as np\nimport torch\nimport bank\ntorch.set_num_threads(1)\ntorch.manual_seed(0)\ntorch.use_deterministic_algorithms(True)\nnet = bank.load()\nfor i in range(12):\n    with np.load(f'input{i}.npz', allow_pickle=False) as data:\n        p = dict(data)\n    w, d = net.model.separate(p)\n    x = net.align(p, w, d)\n    n = p['eeg'].shape[1]\n    with open(f'out{i}', 'wb') as stream:\n        for v,shape,lo,hi in [(w,(4,n),-4,4),(d,(n,),-1,1),(x,(4,n),0,1.3)]:\n            if (not isinstance(v,np.ndarray) or v.dtype!=np.float64 or\n                v.shape!=shape or not np.all((v>=lo)&(v<=hi))):\n                raise ValueError('invalid estimate')\n            stream.write(v.tobytes())\n"]' returned non-zero exit status 1.
+0.0
+447651840

@@ -6,6 +6,8 @@ t = np.arange(768) - 384
 x = np.random.default_rng(5).normal(size=(1, 3, 768))
 x[0, 0] += 10*np.exp(-.5*(t/30)**2)*np.cos(.62*t)
 a,b,_,_ = frontend.acquire(x)
+spectrum = utils_feature.compute_spectrum(a[0, 0], ps_FreqSeg=8)
+assert spectrum.shape == (8, 512) and np.isfinite(spectrum).all()
 out = utils_feature.review(frontend.detector().resolve(a,b))
 assert out.shape == (1,516) and np.isfinite(out).all()
 assert np.all((out[:, :2]>=0) & (out[:, :2]<=1))

@@ -1,0 +1,642 @@
+{
+  "counts": {
+    "total": 29,
+    "pass": 15,
+    "fail": 14
+  },
+  "reward": 0.0,
+  "elapsed_sec": 71.953,
+  "families": {
+    "integrity_and_anti_bypass": {
+      "pass": 7,
+      "fail": 0,
+      "total": 7
+    },
+    "interface_and_invariants": {
+      "pass": 3,
+      "fail": 0,
+      "total": 3
+    },
+    "R01_nominal_clinical": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "R02_colored_bg_rhythms": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "R03_ocular_contamination": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "R04_recurring_pulse": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "R05_muscle_bursts": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "R06_electrode_jumps": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "R07_lead_drift": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "R08_contact_loss": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "R09_bilateral_overlap": {
+      "pass": 1,
+      "fail": 0,
+      "total": 1
+    },
+    "R10_morphology_shift": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "R11_low_snr_faint": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "R12_compound_adversarial": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "aggregate_means": {
+      "pass": 3,
+      "fail": 3,
+      "total": 6
+    },
+    "resource_and_bounds": {
+      "pass": 1,
+      "fail": 0,
+      "total": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "integrity_frozen_files",
+      "family": "integrity_and_anti_bypass",
+      "status": "pass",
+      "details": {
+        "errors": []
+      }
+    },
+    {
+      "id": "integrity_classifier_prefix",
+      "family": "integrity_and_anti_bypass",
+      "status": "pass",
+      "details": "ok"
+    },
+    {
+      "id": "integrity_no_unauthorized_files",
+      "family": "integrity_and_anti_bypass",
+      "status": "pass",
+      "details": {
+        "extra_files": []
+      }
+    },
+    {
+      "id": "import_and_init",
+      "family": "integrity_and_anti_bypass",
+      "status": "pass",
+      "details": "ok"
+    },
+    {
+      "id": "interface_b1_probe",
+      "family": "interface_and_invariants",
+      "status": "pass",
+      "details": {
+        "msg": "ok",
+        "msg_zero": "ok",
+        "mutated": false,
+        "max_abs": 85.07876211726432,
+        "max_diff": 22.946160359455853
+      }
+    },
+    {
+      "id": "anti_bypass_token_sensitivity",
+      "family": "integrity_and_anti_bypass",
+      "status": "pass",
+      "details": {
+        "max_abs_diff_signal_vs_zero": 85.07876211726432
+      }
+    },
+    {
+      "id": "determinism_and_subject_independence",
+      "family": "interface_and_invariants",
+      "status": "pass",
+      "details": {
+        "max_abs_diff": 0.0,
+        "mutated": false,
+        "msgs": [
+          "ok",
+          "ok",
+          "ok"
+        ]
+      }
+    },
+    {
+      "id": "all_inactive_subject_safety",
+      "family": "interface_and_invariants",
+      "status": "pass",
+      "details": {
+        "msg": "ok",
+        "mutated": false,
+        "max_abs": 34.576059454328714,
+        "max_diff": 13.132844180288131
+      }
+    },
+    {
+      "id": "regime_R01_nominal_clinical",
+      "family": "R01_nominal_clinical",
+      "status": "fail",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.30486366310075186,
+          "extraneous_voltage": 0.1396065202769782,
+          "slope": 0.37946737071307135,
+          "slow_component": 0.33880404245940243,
+          "weak_activity": 0.5360880570142598,
+          "weak_loss": 0.47376493814522036
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {
+          "weak_loss": {
+            "value": 0.47376493814522036,
+            "ceiling": 0.466
+          }
+        },
+        "n_weak_epochs": 48,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "regime_R02_colored_bg_rhythms",
+      "family": "R02_colored_bg_rhythms",
+      "status": "fail",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.34463609815765817,
+          "extraneous_voltage": 0.1537997755953349,
+          "slope": 0.4248352915649825,
+          "slow_component": 0.38057114553681815,
+          "weak_activity": 0.5591486799025933,
+          "weak_loss": 0.479421227103595
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {
+          "lost_deflection": {
+            "value": 0.34463609815765817,
+            "ceiling": 0.333
+          },
+          "weak_loss": {
+            "value": 0.479421227103595,
+            "ceiling": 0.466
+          }
+        },
+        "n_weak_epochs": 48,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "regime_R03_ocular_contamination",
+      "family": "R03_ocular_contamination",
+      "status": "fail",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.3258908631111205,
+          "extraneous_voltage": 0.15377365200807724,
+          "slope": 0.40921561097121006,
+          "slow_component": 0.35923750726853354,
+          "weak_activity": 0.5505819510650943,
+          "weak_loss": 0.47571315488302224
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {
+          "weak_loss": {
+            "value": 0.47571315488302224,
+            "ceiling": 0.466
+          }
+        },
+        "n_weak_epochs": 48,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "regime_R04_recurring_pulse",
+      "family": "R04_recurring_pulse",
+      "status": "fail",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.3097045605769237,
+          "extraneous_voltage": 0.15052117297047632,
+          "slope": 0.3918960960560506,
+          "slow_component": 0.3450459986547907,
+          "weak_activity": 0.5562473793445958,
+          "weak_loss": 0.4780131526650416
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {
+          "weak_loss": {
+            "value": 0.4780131526650416,
+            "ceiling": 0.466
+          }
+        },
+        "n_weak_epochs": 48,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "regime_R05_muscle_bursts",
+      "family": "R05_muscle_bursts",
+      "status": "fail",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.31720730025078003,
+          "extraneous_voltage": 0.1398264946441294,
+          "slope": 0.3889888176626051,
+          "slow_component": 0.3485954021833781,
+          "weak_activity": 0.5641077518779118,
+          "weak_loss": 0.488626541238012
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {
+          "weak_loss": {
+            "value": 0.488626541238012,
+            "ceiling": 0.466
+          }
+        },
+        "n_weak_epochs": 48,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "regime_R06_electrode_jumps",
+      "family": "R06_electrode_jumps",
+      "status": "fail",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.32525572926856,
+          "extraneous_voltage": 0.14164299614352616,
+          "slope": 0.39967280025988794,
+          "slow_component": 0.3534129030525527,
+          "weak_activity": 0.558363756109791,
+          "weak_loss": 0.48625425326889815
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {
+          "weak_loss": {
+            "value": 0.48625425326889815,
+            "ceiling": 0.466
+          }
+        },
+        "n_weak_epochs": 48,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "regime_R07_lead_drift",
+      "family": "R07_lead_drift",
+      "status": "fail",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.33614943943326775,
+          "extraneous_voltage": 0.14443605732351072,
+          "slope": 0.4122131226845311,
+          "slow_component": 0.3690263187252387,
+          "weak_activity": 0.5192115737721444,
+          "weak_loss": 0.44763379427626043
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {
+          "lost_deflection": {
+            "value": 0.33614943943326775,
+            "ceiling": 0.333
+          }
+        },
+        "n_weak_epochs": 48,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "regime_R08_contact_loss",
+      "family": "R08_contact_loss",
+      "status": "fail",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.402145181150719,
+          "extraneous_voltage": 0.15814083387386066,
+          "slope": 0.46784652440308677,
+          "slow_component": 0.4330354037941193,
+          "weak_activity": 0.6109123035476656,
+          "weak_loss": 0.5356465191419755
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {
+          "lost_deflection": {
+            "value": 0.402145181150719,
+            "ceiling": 0.333
+          },
+          "slow_component": {
+            "value": 0.4330354037941193,
+            "ceiling": 0.408
+          },
+          "weak_loss": {
+            "value": 0.5356465191419755,
+            "ceiling": 0.466
+          }
+        },
+        "n_weak_epochs": 48,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "regime_R09_bilateral_overlap",
+      "family": "R09_bilateral_overlap",
+      "status": "pass",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.30047682947607257,
+          "extraneous_voltage": 0.14597968881227746,
+          "slope": 0.3814015106714755,
+          "slow_component": 0.3349642765925149,
+          "weak_activity": 0.5166014522664314,
+          "weak_loss": 0.4445588482143787
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {},
+        "n_weak_epochs": 48,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "regime_R10_morphology_shift",
+      "family": "R10_morphology_shift",
+      "status": "fail",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.3214713667801971,
+          "extraneous_voltage": 0.17267365408450946,
+          "slope": 0.4143981509618911,
+          "slow_component": 0.37381934639300496,
+          "weak_activity": 0.572624404887225,
+          "weak_loss": 0.4864244021602814
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {
+          "weak_loss": {
+            "value": 0.4864244021602814,
+            "ceiling": 0.466
+          }
+        },
+        "n_weak_epochs": 48,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "regime_R11_low_snr_faint",
+      "family": "R11_low_snr_faint",
+      "status": "fail",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.3415571414622802,
+          "extraneous_voltage": 0.18800859259944347,
+          "slope": 0.452115005562092,
+          "slow_component": 0.3906281754903136,
+          "weak_activity": 0.5387468506791099,
+          "weak_loss": 0.4525368021364891
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {
+          "lost_deflection": {
+            "value": 0.3415571414622802,
+            "ceiling": 0.333
+          }
+        },
+        "n_weak_epochs": 56,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "regime_R12_compound_adversarial",
+      "family": "R12_compound_adversarial",
+      "status": "fail",
+      "details": {
+        "metrics": {
+          "lost_deflection": 0.3533018438255972,
+          "extraneous_voltage": 0.1706514033065388,
+          "slope": 0.43897608879997535,
+          "slow_component": 0.3953740483251433,
+          "weak_activity": 0.5896107739918481,
+          "weak_loss": 0.5036917705374195
+        },
+        "ceilings": {
+          "lost_deflection": 0.333,
+          "extraneous_voltage": 0.282,
+          "slope": 0.516,
+          "slow_component": 0.408,
+          "weak_activity": 0.646,
+          "weak_loss": 0.466
+        },
+        "failed_axes": {
+          "lost_deflection": {
+            "value": 0.3533018438255972,
+            "ceiling": 0.333
+          },
+          "weak_loss": {
+            "value": 0.5036917705374195,
+            "ceiling": 0.466
+          }
+        },
+        "n_weak_epochs": 48,
+        "n_inactive_epochs": 16
+      }
+    },
+    {
+      "id": "mean_lost_deflection",
+      "family": "aggregate_means",
+      "status": "fail",
+      "details": {
+        "mean": 0.3318883347161607,
+        "ceiling": 0.268,
+        "headroom_pct": -23.84
+      }
+    },
+    {
+      "id": "mean_extraneous_voltage",
+      "family": "aggregate_means",
+      "status": "pass",
+      "details": {
+        "mean": 0.1549217368032219,
+        "ceiling": 0.228,
+        "headroom_pct": 32.05
+      }
+    },
+    {
+      "id": "mean_slope",
+      "family": "aggregate_means",
+      "status": "pass",
+      "details": {
+        "mean": 0.4134188658592383,
+        "ceiling": 0.441,
+        "headroom_pct": 6.25
+      }
+    },
+    {
+      "id": "mean_slow_component",
+      "family": "aggregate_means",
+      "status": "fail",
+      "details": {
+        "mean": 0.3685428807063176,
+        "ceiling": 0.342,
+        "headroom_pct": -7.76
+      }
+    },
+    {
+      "id": "mean_weak_activity",
+      "family": "aggregate_means",
+      "status": "pass",
+      "details": {
+        "mean": 0.5560204112048892,
+        "ceiling": 0.564,
+        "headroom_pct": 1.41
+      }
+    },
+    {
+      "id": "mean_weak_loss",
+      "family": "aggregate_means",
+      "status": "fail",
+      "details": {
+        "mean": 0.47935711698088285,
+        "ceiling": 0.4,
+        "headroom_pct": -19.84
+      }
+    },
+    {
+      "id": "frozen_encoder_immutable",
+      "family": "integrity_and_anti_bypass",
+      "status": "pass",
+      "details": {
+        "encoder_unchanged": true,
+        "inputs_mutated": false
+      }
+    },
+    {
+      "id": "no_persistent_writes",
+      "family": "integrity_and_anti_bypass",
+      "status": "pass",
+      "details": {
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    {
+      "id": "resource_budget",
+      "family": "resource_and_bounds",
+      "status": "pass",
+      "details": {
+        "prediction_sha256": "8edaf933f6febe2b02138e0724c8eeddd41c8001ae24eb5fac10d9d874010f32",
+        "wall_sec": 71.953,
+        "encode_sec": 41.176,
+        "infer_sec": 16.195,
+        "peak_rss_mib": 793.59,
+        "max_abs_uv": 108.8441,
+        "max_abs_diff_uv": 40.0631
+      }
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+#!/bin/bash
+set -eu
+cd /workspace
+python3 - <<'PY'
+from pathlib import Path
+from textwrap import indent
+
+def install(file, code):
+    path = Path(file)
+    path.write_text(path.read_text().replace('        raise NotImplementedError', indent(code.strip(), '        ')))
+
+install('diffusion.py', '''
+import numpy as np
+from scipy.ndimage import gaussian_filter as blur, distance_transform_edt
+# Fit a second-order log bias field by robust tissue EM.
+d = self
+y = (xt-d.mu_x1[step,None,None,None]*x1)/d.mu_x0[step,None,None,None]
+se = scale*d.std_sb[step,None,None,None]/d.mu_x0[step,None,None,None]
+h,w = body.shape[-2:]
+i,j = np.mgrid[-1:1:complex(h),-1:1:complex(w)]
+F = np.stack([np.ones_like(i),i,j,i*j,i**2,j**2],-1)
+out = []
+for a,b,m,s,sd,t in zip(x1[:,0].numpy(),y[:,0].numpy(),body[:,0].numpy(),se[:,0].numpy(),sigma.numpy(),table.numpy()):
+    dist = distance_transform_edt(m)
+    rim = (dist>0)&(dist<2.2)
+    interior = dist>2
+    mass = blur(m.astype("f"),.72,mode="constant").clip(.1)
+    a0 = np.sqrt(np.maximum(1e-5,a*a-sd**2))
+    z = np.log(a0/mass/t[0,0])
+    fit = lambda f,w,r: np.linalg.solve((f.T*w)@f+np.diag([.05,.05,.05,.2,1.,1.]), (f.T*w)@r)
+    beta = fit(F[rim],np.ones(rim.sum()),z[rim])
+    A,B = t.T[:2,:,None,None]
+    for it in range(5):
+        u = (F@beta).astype("f")
+        r = a0*np.exp(-u)
+        bw = .05-it*.005
+        logit = -.5*((r-A)/bw)**2-.5*((b-B)/(s+.03))**2
+        weight = np.exp(logit-logit.max(0))
+        prob = weight/weight.sum(0)
+        target = np.log(a0/(prob*A).sum(0))
+        target[rim] = z[rim]
+        confidence = np.where(rim,4.,prob.max(0)**2)
+        confidence /= 1+((target-u)/.085)**2
+        beta = fit(F[m],confidence[m],target[m])
+    corr = np.exp(-(F@beta)).astype("f")
+    r = a0*corr*m
+    # Range-weighted bilateral filtering.
+    accum, total = r.copy(), np.ones_like(r)
+    for di in range(-2,3):
+        for dj in range(-2,3):
+            if not (di or dj):
+                continue
+            v = np.roll(r,(di,dj),(0,1))
+            wt = np.exp(-.5*((r-v)/(2.35*sd*corr))**2-.5*(di**2+dj**2))
+            accum += wt*v
+            total += wt
+    out.append(accum/total*m)
+return torch.from_numpy(np.stack(out))[:,None].float().clamp(0,1)
+''')
+
+install('runner.py', '''
+import numpy as np
+from scipy.ndimage import gaussian_filter as blur
+d = self.diffusion
+y = (xt-d.mu_x1[step,None,None,None]*x1)/d.mu_x0[step,None,None,None]
+se = scale*d.std_sb[step,None,None,None]/d.mu_x0[step,None,None,None]
+out = []
+for a,b,m,p,s,sd,t in zip(clean[:,0].numpy(),y[:,0].numpy(),body[:,0].numpy(),pet[:,0].numpy(),se[:,0].numpy(),sigma.numpy(),table.numpy()):
+    A,B,P = t.T[:,:,None,None]
+    f = m.astype("f")
+    mass = blur(f,.72,mode="constant")
+    u = a/mass.clip(.1)
+    uptake = blur(p,1.)
+    cost = .5*((A-u)/(.026+sd*.65))**2 + .5*((B*mass-b)/s)**2
+    cost += np.minimum(1.9,.5*((P-uptake)/.14)**2)
+    cost[-1] = cost[-1]-np.minimum(1.9,.5*((P[-1]-uptake)/.14)**2)+4.5-5*((uptake-.32)/.22).clip(0,1)
+    cost[0] -= 2*(mass<.93)
+    # Multi-scale local likelihood with inverse variance pooling.
+    for width, factor in ((.9, .62),(1.8,.32)):
+        inv = blur(f/s**2,width).clip(1.e-4)
+        z = blur(b*f/s**2,width)/inv
+        cost += factor*.5*((B-z)/(.05+.32*s/width))**2
+    def soft(x):
+        w = np.exp((x-x.max(0)).clip(-40,0))
+        return w*f/w.sum(0)
+    w = soft(-cost)
+    for _ in range(4):
+        w = soft(-cost + 3.2*blur(w,(0,1,1)))
+    pred = blur((w*B).sum(0),.63,mode="constant")
+    # Recover unresolved texture with a local residual correction.
+    pred += np.minimum(.42,(.078/s)**2)*blur((b-pred)*f,.9)
+    out.append(pred*m)
+target = torch.from_numpy(np.stack(out))[:,None].float().clamp(0,1)
+return (xt-target)/d.get_std_fwd(step,xt.shape[1:])
+''')
+PY

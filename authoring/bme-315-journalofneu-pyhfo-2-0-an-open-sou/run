@@ -8,13 +8,12 @@ method=$2
 seed=${3:-317405}
 script="/controls/$method"
 if [[ $method == oracle ]]; then script=/solution/solve.sh; fi
-if [[ $seed != 317405 ]]; then
-    mkdir -p "$a/validation-$seed"
-    sed "s/run(317405)/run($seed)/" "$t/tests/grade.py" > "$a/validation-$seed/grade.py"
-    for file in integration.py phantom.py test.sh; do cp "$t/tests/$file" "$a/validation-$seed/"; done
-    tests="$a/validation-$seed"
-else
-    tests="$t/tests"
-fi
-docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory 3g --name "sql-315-$name" -v "$tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" bmebench-a-$id:dev bash -c "set -e; $script; python3 smoke.py; bash /tests/test.sh || :; cat /logs/verifier/reward.txt /sys/fs/cgroup/memory.peak" > "$a/$name.log" 2>&1
-tail -3 "$a/$name.log" |cut -c1-145
+[[ $seed =~ ^[0-9]+$ ]]
+# Role B now owns tests/. Keep the original authoring phantoms private.
+suite="$a/repair/a-suite"
+tests=$(mktemp -d)
+trap 'rm -rf "$tests"' EXIT
+sed "s/run(317405)/run($seed)/" "$suite/grade.py" > "$tests/grade.py"
+cp "$suite"/{integration.py,phantom.py,test.sh} "$tests/"
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory 3g --name "sql-315-$name" -v "$tests:/tests:ro" -v "$t/solution:/solution:ro" -v "$a/a-controls:/controls:ro" bmebench-a-$id:dev bash -c "set -e; $script; python3 smoke.py; bash /tests/test.sh; cat /logs/verifier/reward.txt /sys/fs/cgroup/memory.peak" > "$a/repair/$name.log" 2>&1
+tail -3 "$a/repair/$name.log" |cut -c1-145

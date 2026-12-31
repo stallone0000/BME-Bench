@@ -1,0 +1,6 @@
+text(await tools.exec_command({cmd:`cp activity_combination_loader.py /tmp/wrist_v10.py
+python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read().replace('phase = tremor / np.maximum(abs(tremor), 0.065)','phase = tremor').replace('[:, None, None], 0.19)', '[:, None, None], 0.38)').replace('rhs = smooth(residual * weighted[:, None], 0.19)','rhs = smooth(residual * weighted[:, None], 0.38)').replace('gram += 0.085 * np.eye(3) + (0.30 if refine else 6) * np.outer(axis, axis)','gram += 0.020 * np.eye(3) + (0.10 if refine else 6) * np.outer(axis, axis)')
+open(p,'w').write(s)
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_check.py`,yield_time_ms:1000}))

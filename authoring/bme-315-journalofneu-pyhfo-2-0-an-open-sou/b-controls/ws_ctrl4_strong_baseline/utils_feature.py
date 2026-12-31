@@ -1,4 +1,8 @@
+import math
+
 import numpy as np
+
+
 def compute_spectrum(org_sig, ps_SampleRate = 2000, ps_FreqSeg = 512, ps_MinFreqHz = 10, ps_MaxFreqHz = 500):
     def create_extended_sig(sig):
         s_len = len(sig)

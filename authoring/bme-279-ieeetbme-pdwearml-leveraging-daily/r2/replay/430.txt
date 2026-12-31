@@ -1,0 +1,25 @@
+text(await tools.exec_command({cmd:`python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('def _wrist_axis(records):\\n    normals','''def _wrist_axis(records):
+    # A plane spanned by the measured fundamental and the contact line
+    # contains the tremor line when both sources are present.
+    normals''')
+s=s.replace('    system = np.zeros((2 * rank + 1, nodes * rank))','''    # Store the lower band of the normal equations. Each observation
+    # touches two adjacent knots and each curvature term touches three.
+    system = np.zeros((2 * rank + 1, nodes * rank))''')
+s=s.replace('def _ratio_fit(contact, carrier=None, prior=None):\\n    parallel','''def _ratio_fit(contact, carrier=None, prior=None):
+    # Share the real parallel-to-transverse contact ratio across both
+    # bands, and allow a separate complex tremor envelope in the fundamental.
+    parallel''')
+s=s.replace('def _ridge(signal, quality, center=None):\\n    n','''def _ridge(signal, quality, center=None):
+    """Score the frequency grid or follow a smooth per-record ridge."""
+    n''')
+s=s.replace('    fs = record["fs"]\\n    raw','''    # Resampling preserves time zero. Restore the forward filter including
+    # its startup response after centering the recovered trace.
+    fs = record["fs"]
+    raw''')
+open(p,'w').write(s)
+PY
+PYTHONDONTWRITEBYTECODE=1 python3 smoke.py
+find __pycache__ -maxdepth 1 -type f -name '*.pyc' -delete
+rmdir __pycache__`}))

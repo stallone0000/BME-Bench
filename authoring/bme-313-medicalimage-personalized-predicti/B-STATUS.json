@@ -1,0 +1,16 @@
+{
+  "status": "needs_a_repair",
+  "task_id": "bme-313-medicalimage-personalized-predicti",
+  "harbor_oracle_reward": 0.0,
+  "harbor_nop_reward": 0.0,
+  "oracle_verify_sec": 48.069,
+  "oracle_peak_rss_mib": 264.47,
+  "total_hidden_cases": 91,
+  "oracle_cases_passed": 88,
+  "oracle_cases_failed": 3,
+  "wrong_controls_failed": 4,
+  "independent_oracle_verified": false,
+  "defects": [
+    "POOLED_CEILINGS_OVERFIT_TO_SINGLE_GENERATOR: CONTRACT.md pooled ceilings (spread_balance<=0.044, origin<=0.0985, early_density<=0.0258, visibility<=0.00888, infiltration<=0.0059) and binding group infiltration ceiling (<=0.00962) were tuned tightly to a single generator realization and fail on an independent, midpoint-or-easier 12x24=288-subject blind cohort strictly satisfying 100% of CONTRACT.md's Measurement Domain (with PDE, blur, and shift operators verified to 1.1e-16-3.3e-16 against solution/). Native Harbor 0.28.0 oracle passes 88/91 checks (all integrity, hook-perturbation, determinism, 288/288 replay, and 60/60 group checks in 48.07 s) but FAILS reward=0.0 on 3/5 pooled SLAs: spread_balance=0.04725>0.044 (-7.4%), origin=0.10210>0.0985 (-3.7%), infiltration=0.005955>0.0059 (-0.9%), with insufficient headroom (<15%) on early_density=0.02396 (+7.1%), visibility=0.00814 (+8.3%), and worst-group G12 infiltration=0.00868<=0.00962 (+9.8%). Even truth-initialized unregularized exact Tobit MLE on clean G01 gives spread_balance=0.0570 and origin=0.1187, and midpoint struct_s=0.065 on G01 gives origin=0.1130>0.0985 and infiltration=0.00634>0.0059. Relax CONTRACT.md ceilings to approximately pooled (0.058, 0.125, 0.030, 0.0102, 0.0074) and group (0.080, 0.155, 0.038, 0.0140, 0.0110) — which gives the oracle 18%-23% fair headroom across independent blind cohorts while still failing all 4 wrong controls AND the ultra-strong 16-param fixed-p4 Tobit+shift+gain+void baseline on all 5/5 pooled axes (1.28x-2.03x) and worst-group ceilings (3.14x-6.10x)."
+  ]
+}

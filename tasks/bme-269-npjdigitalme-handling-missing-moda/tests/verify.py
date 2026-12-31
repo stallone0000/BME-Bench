@@ -1,4 +1,4 @@
-"""Blind independent grader for BME-Bench task bme-269-npjdigitalme-handling-missing-moda."""
+"""Independent paired survival service audit."""
 import hashlib
 import importlib.util
 import json
@@ -8,6 +8,9 @@ import subprocess
 import sys
 import tempfile
 import time
+
+START = time.monotonic()
+
 import numpy as np
 
 from generator import (
@@ -56,12 +59,11 @@ def compute_center_errors(center: dict, y: np.ndarray, b: float, h: np.ndarray, 
     repair = float(np.mean(err[fault]))
     focal_err = float(np.mean(err[focal]))
 
-    s_all = net.scores(y).astype(np.float64, copy=False)
+    s_eval = net.scores(y[1024:].copy())
     r_all = center["r_all"]
     B, H = center["B_ref"], center["H_ref"]
 
     # Survival error on evaluation subjects (rows 1024..2559)
-    s_eval = s_all[1024:]
     r_eval = r_all[1024:]
     surv_s = np.exp(-h[None, :] * np.exp(b * s_eval[:, None]))
     surv_r = np.exp(-H[None, :] * np.exp(B * r_eval[:, None]))
@@ -102,7 +104,6 @@ def compute_center_errors(center: dict, y: np.ndarray, b: float, h: np.ndarray, 
         Focal=focal_err,
         Survival=surv_err,
         Withdrawal=withdraw_err,
-        s_hist=s_all[:1024],
         surv_valid=surv_valid,
     )
 
@@ -130,7 +131,7 @@ def write_outputs(cases, families, extra=None):
 
 
 def main():
-    t_start = time.monotonic()
+    t_start = START
     cases = []
     families = {}
 
@@ -257,7 +258,7 @@ def main():
                     raise RuntimeError(first_iface_err)
                 y = r_arrs[0]
 
-                s_hist = net.scores(y[:1024]).astype(np.float64, copy=False)
+                s_hist = net.scores(y[:1024].copy()).astype(np.float64, copy=False)
                 send_msg(p_to_w_w, {"cmd": "CALIBRATE"}, [s_hist, center["labels"]])
                 c_meta, c_arrs = recv_msg(w_to_p_r)
                 if not c_meta.get("ok"):
@@ -338,7 +339,7 @@ def main():
                 f"mask_same={mask_same}, max_abs_diff={y_max_diff:.3e}",
             )
 
-            s_hist_rep = net.scores(y_rep[:1024]).astype(np.float64, copy=False)
+            s_hist_rep = net.scores(y_rep[:1024].copy()).astype(np.float64, copy=False)
             send_msg(p_to_w_w, {"cmd": "CALIBRATE"}, [s_hist_rep, first_center["labels"]])
             rep_c_meta, rep_c_arrs = recv_msg(w_to_p_r)
             if not rep_c_meta.get("ok"):
@@ -419,6 +420,9 @@ def main():
         except OSError:
             pass
 
+    record("integrity_and_interface", "backbone_after_worker",
+           os.path.isfile(backbone_path) and file_sha256(backbone_path) == BACKBONE_SHA256,
+           "post-execution digest")
     wall_sec = time.monotonic() - t_start
     grader_peak_rss_kib = get_peak_rss_kib()
     # Also capture RUSAGE_CHILDREN as fallback if worker exited abruptly

@@ -1,86 +1,83 @@
-# Role B Blind Independent Verification Report — `bme-286-physicsinmed-semi-supervised-learn`
+# Role B Blind Independent Verifier Report — `bme-286-physicsinmed-semi-supervised-learn` (Round 1)
 
-## 1. Pre-Check & Task Authenticity Audit
+## 1. Pre-Check & Real-BME-Systems Audit
+- **Blind Independence Protocol**: Designed, implemented, and executed the complete hidden verifier (`tests/test.sh` + `tests/verify_blind.py`) strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`) without reading `solution/` until after the blind verifier was written and evaluated against native Harbor `oracle` and `nop`.
+- **Day-1 Anonymity & Provenance**: Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, internal paths, or mirror URLs found across `instruction.md`, `task.toml`, and `environment/**`. Shipped SHA-256 digests match `PUBLIC-HANDOFF.md` byte-for-byte.
+- **Container & Base Image**: `environment/Dockerfile` builds from authorized `bmebench-base-physics-robotics:arm64`, retains default root user, and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`.
+- **Real-BME-Systems Authenticity**: Confirmed authentic quantitative nuclear-medicine internal dosimetry & semi-supervised learning problem integrating coronal PET/CT ray-projection deconvolution, global and differential abdominal/kidney respiratory motion, discrete Gaussian detector PSF, 14x10 module detector sensitivity (`R[i] * C[j]`) with intermittent live-fraction losses (`L[i,j]`), focal abdominal contamination, and smooth site-shared nonlinear recovery feeding into the unmodified semi-supervised organ dose learner (`extract.py` + `training.py`).
 
-- **Day-1 Anonymity & Zero Provenance Leaks**: Verified `instruction.md`, `task.toml`, and all 7 files in `environment/` against `PUBLIC-HANDOFF.md` SHA-256 digests (all 9 hashes matched byte-for-byte). Zero paper titles, author/venue/DOI/arXiv/GitHub references, local usernames, hostnames, internal storage paths, or mirror URLs found.
-- **Container & Harbor Hygiene**: `environment/Dockerfile` builds from authorized `bmebench-base-physics-robotics:arm64`, keeps default root user, sets 2-thread CPU limits (`OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`), and disables bytecode writes.
-- **Real-BME-Systems Authenticity**: Authentic quantitative nuclear medicine / internal radiation dosimetry inverse problem (2h diagnostic coronal PET projections -> 7.4 GBq $^{177}\text{Lu}$-like 0–480 h absorbed dose in Gy across 6 organs at risk: liver, combined kidneys, spleen, pancreas, combined salivary glands, bladder) tightly coupled to the upstream semi-supervised weak/strong domain-adaptation regression pipeline (`extract.py`, `training.py`, `data_load.py`, `model_load.py`).
-- **Contract Consistency**: `CONTRACT.md`, `extract.py`, `training.py`, and `smoke.py` are mutually consistent (`48 + 48*4 + 80*2 = 400` acquisitions/cohort split into 4 chunks of `N = 100` plus a reversed strided 24-scan repeat probe `rows[::17][::-1]`; exact discrete Gaussian blur radius `floor(4*sigma + 0.5)`; exact `(0, 200]` Gy dose validity; exact inclusive `float64` pooled, per-site, and joint ceilings).
+## 2. Independent Hidden Verifier Architecture (`tests/test.sh` + `tests/verify_blind.py`)
+Harbor 0.28.0 copies `tasks/bme-286-physicsinmed-semi-supervised-learn/tests/` into `/tests/` inside the `main` container after agent exit and runs `/tests/test.sh`. All workloads are generated freshly offline with fixed deterministic RNG seeds; temporary files are removed via `trap cleanup EXIT`; PyTorch import in the verifier process is deferred until Phase 2 (after all `extract.py` child subprocesses finish) so Linux `fork()` does not inflate `RUSAGE_CHILDREN` peak RSS.
 
----
-
-## 2. Independent Hidden Verifier Architecture (`tasks/bme-286-physicsinmed-semi-supervised-learn/tests/`)
-
-Files shipped in `tests/` (leftover pre-existing files removed):
-- `test.sh`: Executable Harbor 0.28.0 main-container entrypoint (`chmod +x`), enforces 2-thread limits, cleans temporary files via `trap cleanup EXIT`, and guarantees `/logs/verifier/results.json` and `/logs/verifier/reward.txt`.
-- `verifier_core.py`: Completely independent deterministic phantom, compartmental biokinetic, coronal PET forward simulator, and strict contract grader (no network access, fresh isolated `extract.py` subprocess per cohort, fixed RNG seeds).
-
-### Hidden Check Families (89 Total Mandatory Checks across 15 Families)
-
-1. **`integrity_interface` (10 checks)**:
+### 8 Hidden Verification Families (48 Mandatory Checks)
+1. **`integrity_and_contract` (8 checks)**:
    - Byte-identical SHA-256 verification of `extract.py`, `training.py`, and `smoke.py`.
-   - Verification that both `data_load.py` and `model_load.py` exist and differ from starter stubs.
-   - Clean execution of `smoke.py`.
-   - `Dose_Data.__len__`, `Dose_Data.__getitem__` `(6, 56, 40, 3)` channel layout, `1 <= D <= 64`, `1 <= F <= 16`, finite real outputs, and strict input array immutability (`ct`, `pet`, `mask`, `exposure`, `sigma`, `floor`).
-   - **Cross-batch & order independence**: encodes the same 24 scans standalone (`N = 24`) vs reversed inside an `N = 100` mixed batch containing 76 scans from a different site, verifying elementwise agreement within `1e-6 + 1e-5 * abs(first)`.
-   - **Boundary stability**: low exposure (`0.35–0.5`), low floor (`0.05`), high exposure (`16.0`), high floor (`8.0`), sharp PSF (`(0.3, 0.3)`), and extreme anisotropic PSFs (`(2.8, 1.2)` and `(1.2, 2.8)`).
-   - **Physical responsiveness (anti-bypass)**: scaling net PET signal by `2.5x` must produce a substantial encoding change (`mean_abs_delta > 1e-3`).
-2. **12 Adversarial Clinical/Physical Site Families (72 checks = 12 sites × 6 checks: `bulk`, `small`, `tails`, `repeat`, `balance`, `joint <= 1.28`)**:
-   Each site runs 2 independent cohorts (24 cohorts × 400 views + 24-scan repeat probe = 10,176 encoded views total) through fresh `python3 /workspace/extract.py` subprocesses and fresh runs of the unmodified `/workspace/training.py`:
-   - `site_01_nominal` (`nominal_reference`): baseline multi-protocol reference vs deployment shift.
-   - `site_02_low_counts` (`count_statistics`): count-starved deployment (`exposure = 0.70–1.15`, elevated floor).
-   - `site_03_broad_anisotropic_psf` (`spatial_resolution`): wide anisotropic deployment blur (`sigma_r = 1.95–2.35`, `sigma_c = 1.45–1.85`).
-   - `site_04_heavy_overlap` (`anatomical_overlap`): strong coronal ray overlap between liver, right kidney, and pancreas.
-   - `site_05_strong_respiration` (`respiratory_motion`): frequent `±2` global shifts and differential `±2` intraperitoneal (`liver, spleen, pancreas`) vs retroperitoneal (`kidneys`) row motion.
-   - `site_06_heavy_focal` (`focal_contamination`): elevated compact unsegmented abdominal focal uptake (`focal_rate = 1.8`, `amp = 18–42`).
-   - `site_07_nonlinear_calibration` (`calibration_recovery`): strong opposite-sign organ recovery offsets (`0.76–1.26`), power-law concentration dependence (`gamma = 0.87–1.10`), and dead-time compression.
-   - `site_08_renal_physiology` (`physiology_kinetics`): impaired renal clearance (`renal_scale = 0.62`), elevated circulating tracer (`bg_scale = 1.45`), altered kidney/bladder partition.
-   - `site_09_high_floor_bg` (`background_floor`): elevated uniform floor (`3.0–5.5`) and high circulating soft-tissue background (`bg_scale = 1.55`).
-   - `site_10_motion_and_overlap` (`coupled_motion_overlap`): coupled strong differential respiratory motion + heavy anatomical overlap.
-   - `site_11_blur_and_focal` (`coupled_blur_focal`): coupled broad anisotropic PSF + heavy focal abdominal contamination.
-   - `site_12_multistress` (`coupled_multistress`): simultaneous low counts, anisotropic PSF, `±2` global + differential respiratory shifts, focal uptake, overlap, and calibration shift.
-3. **`pooled_sla` (5 checks)**: arithmetic mean across all 12 sites vs `CONTRACT.md` pooled ceilings (`bulk <= 7.4`, `small <= 20.7`, `tails <= 9.0`, `repeat <= 13.6`, `balance <= 10.5`).
-4. **`resources` (2 checks)**: total verifier wall-clock `<= 600.0 s` and peak RSS `<= 3072.0 MiB` (`3 GiB`).
+   - Required edits confirmed on both `data_load.py` and `model_load.py`.
+   - `smoke.py` subprocess execution (`<= 60 s`).
+   - `Dose_Data` loader contract (`len`, `(6, 56, 40, 3)` channel equality for CT/PET/mask, read-only input arrays) and anti-bypass hook check verifying `extract.extract` genuinely calls `Dose_Data.recover()` and `Encoder.forward()`.
+   - Workspace cleanliness (no persistent state files created in `/workspace`).
+2. **`invariance_and_determinism` (6 checks)**:
+   - Elementwise repeat tolerance (`<= 1e-6 + 1e-5 * |x|`) on the 24-row reversed strided subset (`rows[::17][::-1]`) across all 40 cohorts (10 per site).
+   - Cross-site re-embedding invariance: 24 reversed `Motion` rows re-embedded among 76 rows from `Response`, `Clearance`, and `Compound` (`N = 100`).
+   - Batch-size consistency (`N = 24` standalone vs `N = 100` cohort batch).
+3. **`stress_and_perturbation` (2 checks)**:
+   - Extreme stress probes (both `float32` and `float64`): PET counts clipped at 1 (including all-ones), `exposure` in `[0.35, 16.0]`, `floor` in `[0.05, 8.0]`, `sigma` in `[0.3, 2.8]` with asymmetric pairs (`(0.3, 2.8)`, `(2.8, 0.3)`, etc.), perturbed metadata, and fractional PET values.
+   - PET scaling sensitivity probe (24 rows): replacing `PET` with `b + 2.5 * max(PET - b, 0)` where `b = exposure * floor` must yield mean absolute encoding change `> 0.001`.
+4. **`site_motion` (6 checks)**: 10 independent cohorts x 400 views (4 batches of 100 with `<= 1` view/subject/batch) stressing axial sensitivity drift (`R`) and differential respiratory motion (`dr_abd`, `dr_kid`) + `(0, 200]` Gy dose bounds + all 5 site ceilings.
+5. **`site_response` (6 checks)**: 10 independent cohorts stressing lateral sensitivity drift (`C`) and smooth site-shared nonlinear tissue recovery + bounds + all 5 site ceilings.
+6. **`site_clearance` (6 checks)**: 10 independent cohorts stressing intermittent local module losses (`L in [0.22, 0.58]`) and altered renal clearance physiology + bounds + all 5 site ceilings.
+7. **`site_compound` (6 checks)**: 10 independent cohorts combining axial & lateral drift, increased organ ray overlap, localized abdominal foci, broader PSF blur, lower counts, and intermittent losses + bounds + all 5 site ceilings.
+8. **`pooled_and_resources` (8 checks)**: Pooled 4-site arithmetic means across all 5 metrics, interface probe timeout (`<= 120 s`), total wall-time budget (`<= 540 s`, per-cohort extraction `<= 120 s`), and peak RSS (`self + child <= 1856 MiB`).
 
----
+## 3. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
+- **Harbor `oracle`**: `reward = 1.0`, **48/48 checks passed**, **0 exceptions**, verify runtime **`144.99 s`** (`4.14x` headroom under `verifier.timeout_sec = 600.0 s`, total job 3m 2s), peak RSS **`1178.63 MiB`** (`704.85` self + `473.78` child `<= 1856 MiB`).
+- **Harbor `nop`**: `reward = 0.0`, **7/48 passed (41/48 failed)**, **0 exceptions**, verify runtime **`7.18 s`**, peak RSS **`1150.61 MiB`**.
 
-## 3. Independent Wrong-Control Discrimination Matrix
+### Oracle Headroom Table (All 25 Continuous SLAs)
+| Metric | Oracle Score | Ceiling | Headroom |
+|---|---:|---:|---:|
+| `motion_bulk` | 3.517 | 6.95 | +49.4% |
+| `motion_small` | 5.852 | 10.40 | +43.7% |
+| `motion_tails` | 3.886 | 7.22 | +46.2% |
+| `motion_repeat` | 4.215 | 6.95 | +39.3% |
+| `motion_balance` | 4.885 | 7.15 | +31.7% |
+| `response_bulk` | 4.051 | 6.95 | +41.7% |
+| `response_small` | 6.761 | 14.55 | +53.5% |
+| `response_tails` | 4.528 | 8.55 | +47.0% |
+| `response_repeat` | 4.788 | 8.25 | +42.0% |
+| `response_balance` | 5.695 | 8.30 | +31.4% |
+| `clearance_bulk` | 3.886 | 7.80 | +50.2% |
+| `clearance_small` | 6.878 | 12.35 | +44.3% |
+| `clearance_tails` | 4.387 | 8.30 | +47.1% |
+| `clearance_repeat` | 5.174 | 7.78 | +33.5% |
+| `clearance_balance` | 5.355 | 7.80 | +31.3% |
+| `compound_bulk` | 5.376 | 8.80 | +38.9% |
+| `compound_small` | 10.995 | 16.50 | +33.4% |
+| `compound_tails` | 6.558 | 10.35 | +36.6% |
+| `compound_repeat` | 8.165 | 10.15 | +19.6% |
+| `compound_balance` | 8.176 | 9.95 | +17.8% |
+| `pooled_bulk` | 4.207 | 7.50 | +43.9% |
+| `pooled_small` | 7.621 | 13.25 | +42.5% |
+| `pooled_tails` | 4.840 | 8.48 | +42.9% |
+| `pooled_repeat` | 5.586 | 8.22 | +32.0% |
+| `pooled_balance` | 6.028 | 8.20 | +26.5% |
 
-All control scripts are stored privately under `authoring/bme-286-physicsinmed-semi-supervised-learn/b-controls/` (never inside `tasks/`). Every control was evaluated inside the task Docker environment (`--rm --cpus=2`, 2-thread limits) against the exact frozen `tests/` verifier:
+- **Minimum oracle headroom**: **+17.8%** (`compound_balance`), **+19.6%** (`compound_repeat`) — all 25/25 continuous SLAs exceed the `>= 15%` headroom requirement with binding axes in the 15%–24% sweet spot.
 
-| Control | Description | Reward | Checks Passed | Pooled Metrics (`bulk / small / tails / repeat / balance`) or Failure Mode |
-|---|---|---:|---:|---|
-| `ctrl1_nop` | Untouched starter workspace | **0.0** | 5 / 8 | Fails `modified_data_load.py`, `modified_model_load.py`, `smoke_interface` |
-| `ctrl2_bypass` | Standalone bypass ignoring PET signal (CT/mask volumes only) | **0.0** | 11 / 12 | Fails `physical_responsiveness` (`mean_abs_delta = 0.0`) |
-| `ctrl3_naive_roi` | Floor/exposure-corrected mask-weighted ROI average (no PSF, motion, unmixing, or focal handling) | **0.0** | 23 / 84 | Exceeds `(0, 200]` Gy dose bound on `site_01_nominal` (`max = 336 Gy`) and fails across sites |
-| `ctrl4_strong_competent` | Competent classical baseline: exact separable Gaussian PSF + 25-point global shift + 7-component ridge unmixing + 6-feature log-biokinetic encoder (omits differential respiratory motion & focal-robust IRLS) | **0.0** | 36 / 84 | Fails all 12 sites across `bulk`, `tails`, `balance`, `joint`, and overflows `(0, 200]` Gy on `site_03` (`max = 3790 Gy`) |
-| `ctrl4b_strong_no_resp` | Strong ablation WITH exact PSF + 25-point global shift + Poisson WLS + asymmetric focal-robust IRLS + 8-feature log-biokinetic encoder (ONLY omits differential abdominal respiratory motion) | **0.0** | 38 / 89 | `18.45 / 21.73 / 20.20 / 11.03 / 36.28` — fails **4/5 pooled SLAs** and **12/12 site families** |
-| `ctrl4d_strong_no_blur` | Strong ablation WITH global + exact differential respiratory motion + Poisson WLS + focal IRLS + oracle 3-feature encoder (ONLY omits Gaussian PSF blur) | **0.0** | 64 / 89 | `10.59 / 21.28 / 12.92 / 11.56 / 15.00` — fails **4/5 pooled SLAs** and **10+ site families** |
+## 4. Independent Wrong-Control Discrimination Matrix
+All wrong-control scripts and result JSONs are stored privately in `authoring/bme-286-physicsinmed-semi-supervised-learn/b-controls-r1/` (never inside `tasks/`). Every wrong control was evaluated against the exact frozen `/tests/test.sh` inside Docker (`--cpus=2`, 2-thread BLAS/OMP/Torch):
 
-Result: **6/6 independent wrong controls failed (`0.0`)**, proving that genuine multi-mechanism biomedical physics modeling (exact PSF deconvolution, global + differential abdominal respiratory registration, joint 7-component unmixing, focal-robust variance weighting, and log-biokinetic representation) is required.
+| Control | Strategy Description | Reward | Passed / Total | Failed Families | Pooled (Bulk / Small / Tails / Repeat / Balance) |
+|---|---|---:|---:|---:|---|
+| 1. `nop` (Harbor) | Untouched starter workspace | **0.0** | 7 / 48 | 8 / 8 | N/A (stub `NotImplementedError`) |
+| 2. `ctrl2_bypass` | Compilable CT/volume-only bypass ignoring PET counts | **0.0** | 27 / 48 | 6 / 8 | 29.86 / 35.73 / 44.43 / 0.00 / 42.41 (+ fails PET perturbation MAD=0) |
+| 3. `ctrl3_decoupled` | Naive exposure-normalized ROI means + single-feature linear encoder | **0.0** | 23 / 48 | 5 / 8 | 25.12 / 32.54 / 36.11 / 13.90 / 35.63 |
+| 4. `ctrl4_strong` | Competent classical baseline (air-pixel rank-1 `R, C` + global shift + PSF NNLS + 4 linear features) | **0.0** | 23 / 48 | 5 / 8 | 22.90 / 31.40 / 30.48 / 15.50 / 34.96 |
+| 5. `ctrl4b_vstrong` | Ultra-strong classical heuristic (2-round block median-polish `R, C` + global shift + PSF WLS + exact `[u, blood, blood^2]` encoder, no differential motion / cold-module masking / joint Fisher / focal rejection) | **0.0** | 23 / 48 | 5 / 8 | 20.91 / 28.86 / 28.44 / 14.30 / 31.81 |
+| 6. `ctrl5_r0` | Archived Round-0 winning strategy (differential global/abdominal/kidney motion + PSF blur + focal-robust IRLS + 5 uptake/volume/clearance features, without `R, C, L` detector sensitivity & fault modeling) | **0.0** | 23 / 48 | 5 / 8 | 26.49 / 33.36 / 35.26 / 15.08 / 38.96 |
+| **Oracle** (Harbor) | Full joint 31x31 Fisher scoring (`c, R, C`) + cold-module masking + differential registration + `[u, blood, blood^2]` | **1.0** | **48 / 48** | **0 / 8** | **4.21 / 7.62 / 4.84 / 5.59 / 6.03** |
 
----
-
-## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
-
-Executed via native `harbor run -e docker`:
-
-| Run | Harbor Exceptions | Reward | Checks Passed | Verify Wall Time | Timeout Headroom (`600 s`) | Peak RSS (`<= 3072 MiB`) |
-|---|---:|---:|---:|---:|---:|---:|
-| `oracle` | 0 | **1.0** | 89 / 89 | **23.878 s** (extract 15.05 s, train 2.16 s) | **25.1×** (`>= 4×`) | **743.74 MiB** |
-| `nop` | 0 | **0.0** | 5 / 8 | 0.239 s | — | 60.59 MiB |
-
-### Oracle Pooled SLA & Worst-Site Headroom Table
-
-| Metric | Oracle Pooled | Pooled Ceiling | Pooled Headroom | Worst Site Value | Site Ceiling | Site Headroom |
-|---|---:|---:|---:|---:|---:|---:|
-| `bulk` | **5.5287** | 7.4 | **25.29%** | 6.3193 (`site_12`) | 10.138 | 37.67% |
-| `small` | **11.4126** | 20.7 | **44.87%** | 14.9099 (`site_11`) | 28.359 | 47.42% |
-| `tails` | **5.8463** | 9.0 | **35.04%** | 7.8458 (`site_11`) | 14.4 | 45.52% |
-| `repeat` | **6.0337** | 13.6 | **55.63%** | 7.4284 (`site_12`) | 18.632 | 60.13% |
-| `balance` | **6.1835** | 10.5 | **41.11%** | 7.4932 (`site_11`) | 14.385 | 47.91% |
-| `site_joint` (max) | — | — | — | **0.7238** (`site_11`) | 1.28 | **43.45%** |
-
-All mandatory checks pass with clean `>= 25%` pooled headroom and `>= 37%` worst-site headroom. Docker verification image `bmebench-b-bme-286-physicsinmed-semi-supervised-learn:verify` was cleaned up with zero orphaned containers.
-
-**Verdict: `ready_for_c`.**
+## 5. Hygiene & Readiness Verdict
+- Manual verification image `bmebench-b-bme-286-physicsinmed-semi-supervised-learn:verify` removed (`docker rmi -f`); zero orphaned containers remain.
+- `tasks/bme-286-physicsinmed-semi-supervised-learn/tests/` contains only `test.sh` (executable) and `verify_blind.py`.
+- Verdict: **`ready_for_c`**.

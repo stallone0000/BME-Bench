@@ -1,0 +1,18 @@
+# Private research attribution
+
+Md Abulkalam Azad, Vegard Holmstrøm, John Nyberg, Lasse Lovstakken, Håvard Dalen, Bjørnar Grenne and Andreas Østvik. *EchoTracker2: Enhancing Myocardial Point Tracking by Modeling Local Motion*. MICCAI 2026 (venue per seed and official repository). Read manuscript [arXiv:2605.12140v1, 12 May 2026](https://arxiv.org/pdf/2605.12140v1.pdf). No DOI in seed. [Official code](https://github.com/riponazad/ptecho) at e6e6965a5cd52445597b51352d2addb748fb50c4, confirmed locally. Linked originals remain read-only.
+
+Copyright (c) 2026 Md Abulkalam Azad. [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/legalcode). See upstream-repo/LICENSE. Keep this credit, source and modification record with the internal noncommercial benchmark. Provide attribution outside the blind workspace before sharing adaptations. Commercial use requires separate permission. No patient data, third-party trackers or checkpoints redistributed.
+
+| Paper | Official implementation | Benchmark adaptation |
+|---|---|---|
+| §2 arbitrary query frame and full trajectory, Fig 2 | models/echotracker2.py get_query_features (241–364), estimate_trajectories (496–625) | One ordered wall, one common query time, repeated query initialization and four update passes. Pixel centres explicit. |
+| §2.1 Eq 1, §3.4 Table 2b | models/blocks.py ExtraConvBlock_echo2.forward 210–223 and ResNet_echo2.forward 334–356 | Preserve adjacent-frame replication and shift in fixed contrast descriptors. Replace learned residual filters with deterministic features at two spatial resolutions. |
+| §2.1 4D correlation, Table 2a | models/echotracker2.py joint_refine 643–684, utils/utils_.py map_coordinates_2d 21–59 and convert_grid_coordinates 266–297 | Extract grid conversion, bilinear gather, 9x9 support construction and all-pairs contraction. Extend query support to moving temporal references. |
+| §2.1 residual updates, Table 2c | models/echotracker2.py joint_refine 685–717, models/blocks.py TransformerLayer 121–142, KNPTransformer 159–179, utils/utils_.py local_attn_mask | Replace learned CMDTop and point/time mixer with an editable numerical update. Reference uses joint local spatial and long temporal constraints. No claim of running pretrained inference. |
+| §3.3 Eq 2 | utils/utils_.py sequence_loss 350–370, models/net.py ECHOTRACKER2 line 197 (passes a singleton prediction list) | Exponential L1 is training supervision. No training or stochastic convergence used. |
+| §§3.1–3.2, §4 Tables 3–5 | demo2.py, utils/evaluate.py compute_metrics and compute_tapvid_metrics, demo1.py _compute_gls_curve 46–66 | Synthetic full cycles under imaging and mechanical shifts. Use 256-grid L1, 1/2/4 threshold errors and ordered polyline GLS relative to frame zero. Add local deformation and temporal fidelity. GLS is a 2D surrogate only. No clinical decision or treatment thresholds specified by the paper. |
+
+## Adaptation record
+
+The exposed operators.py includes the original utils/utils_.py sampler and coordinate conversion (docstring coordinate clarification), demo1.py strain implementation, extracted temporal channel construction from models/blocks.py with fixed weights, and the patch grid, neighbourhood sampling, contraction and residual loop from models/echotracker2.py adapted to a batch of one. The two-dimensional sampler handles the query and the moving references alike. The source support in the contraction gains a time axis for reference links. The protected engine dispatches the compact encoding to encoder.py and residual estimation to tracker.py. These replace the checkpoint-dependent CMDTop and learned mixer. No third-party network modules are included. The blind NOTICE refers to this attribution record.

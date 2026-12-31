@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+A=$(realpath "$(dirname "$0")")
+id=$(basename "$A")
+T=$(realpath "$A/../../tasks/$id")
+s=${1:-solution}
+if [ "$s" = solution ]; then src="$T/solution"; else src="$A/a-controls/$s"; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network none -v "$T/tests:/tests:ro" -v "$src:/solve:ro" "bmebench-a-$id:dev" bash -ec '
+bash /solve/solve.sh
+python3 smoke.py
+cd /tests
+if test "$1" = dev; then bash test.sh || true; cat /logs/verifier/reward.txt
+else python3 -B -c "import verify;print(float(verify.run($1,$2)))"; fi
+cat /sys/fs/cgroup/memory.peak' _ "${2:-dev}" "${3:-512}"

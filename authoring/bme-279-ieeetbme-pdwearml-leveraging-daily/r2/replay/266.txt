@@ -1,0 +1,8 @@
+text(await tools.exec_command({cmd:`cp utils_watch.py /tmp/wrist_u7.py
+python3 - <<'PY'
+p='utils_watch.py';s=open(p).read().replace('    return {\\n','    _remove_cycle_locked(fundamental, band(0.28, 2.15, 0.20))\\n    return {\\n')
+s=s.replace('reference > 0.021 and repeatable >= 0.66','reference > 0.055 and repeatable >= 0.79')
+s=s.replace('fundamental -= (carrier * amplitude * valid)','fundamental -= (0.75 * carrier * amplitude * valid)')
+open(p,'w').write(s)
+PY
+OPENBLAS_NUM_THREADS=2 PYTHONPATH=/workspace python3 /tmp/wrist_check.py`,yield_time_ms:1000}))

@@ -1,0 +1,130 @@
+# Modified under Apache-2.0 for fixed projections and one unpadded tree.
+import networkx as nx
+import numpy as np
+import torch
+from torch import Tensor, masked, nn
+
+def networkx_line_graph(graph: nx.Graph) -> nx.Graph:
+    """Convert NetworkX `Graph` to its line graph.
+
+    Only transpose original edge features to line graph nodes, as edge features are not used in most GNNs.
+
+    Args:
+        graph: Original graph.
+
+    Returns:
+        Line graph.
+    """
+    line_graph = nx.line_graph(graph)
+    line_graph.graph.update(graph.graph)
+    for source, target, feats in graph.edges(data=True):
+        line_graph.nodes[(source, target)].update(feats)
+    return line_graph
+
+
+def to_dense_batch(x, batch):
+    return x[None], torch.ones((1, len(x)), dtype=torch.bool)
+
+
+class Fusion(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.local_linear = nn.Identity()
+        self.global_linear = nn.Identity()
+        self.agg = masked.sum
+        self.act = nn.ReLU()
+        self.dropout = nn.Identity()
+        self.global_local_agg = torch.sum
+    def forward(self, x_local: Tensor, x_global: Tensor, batch: Tensor) -> tuple[Tensor, Tensor]:
+        """Perform global message passing through the virtual node to compute updated node/global representations.
+
+        Args:
+            x_local: (num_nodes, node_channels), Local node representations, after the local message passing update.
+            x_global: (num_graphs, node_channels), Global node representations from the previous layer.
+            batch: (num_nodes,), The batch vector which assigns each element to a specific graph.
+
+        Returns:
+            (num_nodes, node_channels), Updated node representations.
+            (num_graphs, node_channels), Updated virtual node representation for each graph.
+        """
+        # GLOBAL MESSAGE PASSING AND AGGREGATION OF LOCAL NODE REPRESENTATIONS #
+
+        # Linear transformation of updated local representations and previous global representations
+        x_local = self.local_linear(x_local)  # (num_nodes, node_channels)
+        x_global = self.global_linear(x_global)  # (num_graphs, node_channels)
+
+        # Use dense batch format to concatenate global representations to their respective graphs
+        x_dense, nodes_mask = to_dense_batch(x_local, batch=batch)  # (num_graphs, num_nodes_max, node_channels)
+        x_dense = torch.cat([x_global.unsqueeze(1), x_dense], dim=1)  # (num_graphs, num_nodes_max+1, node_channels)
+        # Account for concatenated global representations in mask
+        x_global_mask = nodes_mask.new_ones((len(x_global), 1))  # (num_graphs, 1)
+        nodes_mask = torch.cat([x_global_mask, nodes_mask], dim=1)  # (num_graphs, num_nodes_max+1)
+        # Expand mask to include all data dims (required by torch's masked ops)
+        # (num_graphs, num_nodes_max+1, 0 -> node_channels)
+        nodes_mask = nodes_mask.unsqueeze(-1).expand(-1, -1, x_dense.shape[-1])
+
+        # Aggregate updated local representations and previous global representations to compute global update,
+        # equivalent to message passing through the virtual node
+        x_global = self.agg(x_dense, dim=1, mask=nodes_mask)  # (num_graphs, num_nodes_max+1 -> 0, node_channels)
+
+        # Apply non-linearities to the updated global representations
+        x_global = self.act(x_global)
+        x_global = self.dropout(x_global)
+
+        # AGGREGATE LOCAL AND GLOBAL UPDATES FOR FINAL NODE REPRESENTATION #
+
+        # Index by batch vector to broadcast global update per graph to all the nodes in their respective graphs
+        x_global_broadcast = x_global[batch]  # (num_graphs -> num_nodes, node_channels)
+        x = torch.stack([x_local, x_global_broadcast])  # (2, num_nodes, node_channels)
+        x = self.global_local_agg(x, dim=0)  # (2 -> 0, num_nodes, node_channels)
+
+        return x, x_global
+
+
+# EXTEND BELOW
+def _blocks(parent, level):
+    n = len(level)
+    blk = np.zeros(n, dtype=np.int64)
+    lobars = sorted(np.where(level == 3)[0].tolist())
+    # Assign blocks by lobar identity (order-independent via sets)
+    lmap = {r: idx + 1 for idx, r in enumerate(lobars)}
+    for r, b in lmap.items():
+        blk[r] = b
+    for i in range(n):
+        if level[i] == 4:
+            blk[i] = lmap[int(parent[i])]
+    return blk
+
+def register(case):
+    parent = case["parent"]
+    level = case["level"]
+    hu = case["hu"]
+    rad = case["radius"]
+    blood = case["blood"]
+    n = len(level)
+    blk = _blocks(parent, level)
+    out = np.zeros(n, dtype=np.int64)
+
+    # Naive normalized HU + radius L1 matching per block (ignores scanner shadow!)
+    hu_norm = (hu - 45.0) / np.maximum(blood[:, :, None], 1.0)
+    r_log = np.log(np.maximum(rad, 1e-3))
+    r_log = r_log - np.mean(r_log, axis=2, keepdims=True)
+
+    for b in np.unique(blk):
+        rows = np.where(blk == b)[0]
+        best_d = 0
+        best_cost = float("inf")
+        for d in range(-3, 4):
+            a0 = hu_norm[rows, 0, 4:36]
+            a1 = hu_norm[rows, 1, 4 + d : 36 + d]
+            m = np.isfinite(a0) & np.isfinite(a1)
+            hu_cost = float(np.mean(np.abs(a0[m] - a1[m]))) if np.any(m) else 0.0
+            r0 = r_log[rows, 0, 4:36]
+            r1 = r_log[rows, 1, 4 + d : 36 + d]
+            r_cost = float(np.mean(np.abs(r0 - r1)))
+            cost = hu_cost + 1.5 * r_cost
+            if cost < best_cost:
+                best_cost = cost
+                best_d = d
+        out[rows] = best_d
+    return out

@@ -9,8 +9,10 @@ out=$a/repair/outputs/$3
 mkdir -p "$out"
 vol=$a/a-controls/$variant
 if [ "$variant" = oracle ]; then vol=$t/solution; fi
+extra=()
+if [[ "$tests" == "$a/repair/original" ]]; then extra=(-v "$a/repair/old-contract.md:/workspace/CONTRACT.md:ro"); fi
 docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network none \
- -v "$tests:/tests:ro" -v "$vol:/solution:ro" -v "$out:/logs/verifier" "bmebench-a-$id:dev" bash -ec '
+ "${extra[@]}" -v "$tests:/tests:ro" -v "$vol:/solution:ro" -v "$out:/logs/verifier" "bmebench-a-$id:dev" bash -ec '
     bash /solution/solve.sh
     python3 smoke.py
     start=$SECONDS

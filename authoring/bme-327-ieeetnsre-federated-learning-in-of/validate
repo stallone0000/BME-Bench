@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+id=bme-327-ieeetnsre-federated-learning-in-of
+a=$PWD/authoring/$id
+case "$1" in
+dev*) command='bash /solution/solve.sh; python3 smoke.py; bash /tests/test.sh' ;;
+fresh*) command='bash /solution/solve.sh; python3 smoke.py; python3 -IB /tests/verify.py 806317 && echo 1.0 || echo 0.0' ;;
+blind*) command='bash /solution/solve.sh; python3 smoke.py; python3 -IB /tests/verify.py 412588382 && echo 1.0 || echo 0.0' ;;
+*) command="bash /controls/$1/run.sh; bash /tests/test.sh" ;;
+esac
+"$a/run" "$command" "$1" >"$a/logs/$1.log" 2>&1
+tail -7 "$a/logs/$1.log"

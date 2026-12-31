@@ -212,30 +212,31 @@ def _synthesize_fixture_panel(
         p3 * p3 - p1 * p1,
     ])
     # Repetition noise at matched preload
-    primary_nl += rng.normal(0.0, 0.028, size=primary_nl.shape)
+    primary_nl += rng.normal(0.0, 0.032, size=primary_nl.shape)
+    secondary_nl += rng.normal(0.0, 0.015, size=secondary_nl.shape)
 
     # Regime-specific mechanical envelopes (approach -> engagement -> release/recoil)
     if regime == "early_yield":
-        t_eng, w_eng = 0.46, float(rng.uniform(0.36, 0.44))
-        t_rel, w_rel = 0.74, float(rng.uniform(0.31, 0.39))
-        rebound, twist_s, shear_s, sec_w = 0.46, 0.31, 6.4, 0.65
+        t_eng, w_eng = 0.47, float(rng.uniform(0.37, 0.45))
+        t_rel, w_rel = 0.74, float(rng.uniform(0.32, 0.40))
+        rebound, twist_s, shear_s, sec_w = 0.46, 0.32, 6.4, 0.65
     elif regime == "late_drag":
-        t_eng, w_eng = 0.64, float(rng.uniform(0.36, 0.44))
-        t_rel, w_rel = 0.91, float(rng.uniform(0.30, 0.38))
+        t_eng, w_eng = 0.65, float(rng.uniform(0.37, 0.45))
+        t_rel, w_rel = 0.92, float(rng.uniform(0.32, 0.40))
         rebound, twist_s, shear_s, sec_w = 0.20, 0.35, 6.0, 0.62
     elif regime == "elastic_recoil":
-        t_eng, w_eng = 0.54, float(rng.uniform(0.35, 0.43))
-        t_rel, w_rel = 0.81, float(rng.uniform(0.30, 0.38))
-        rebound, twist_s, shear_s, sec_w = 1.24, 0.30, 6.8, 0.68
+        t_eng, w_eng = 0.54, float(rng.uniform(0.37, 0.45))
+        t_rel, w_rel = 0.81, float(rng.uniform(0.33, 0.41))
+        rebound, twist_s, shear_s, sec_w = 1.18, 0.29, 6.4, 0.64
     elif regime == "shear_retention":
-        t_eng, w_eng = 0.56, float(rng.uniform(0.36, 0.44))
-        t_rel, w_rel = 0.85, float(rng.uniform(0.31, 0.39))
-        rebound, twist_s, shear_s, sec_w = 0.32, 0.23, 8.1, 0.66
+        t_eng, w_eng = 0.56, float(rng.uniform(0.37, 0.45))
+        t_rel, w_rel = 0.85, float(rng.uniform(0.32, 0.40))
+        rebound, twist_s, shear_s, sec_w = 0.32, 0.23, 8.0, 0.64
     else:
         raise ValueError(f"Unknown regime: {regime}")
 
-    c_eng = t_eng + float(rng.uniform(-0.035, 0.035)) + rng.normal(0.0, 0.005, size=(25, 1))
-    c_rel = t_rel + float(rng.uniform(-0.035, 0.035)) + rng.normal(0.0, 0.005, size=(25, 1))
+    c_eng = t_eng + float(rng.uniform(-0.034, 0.034)) + rng.normal(0.0, 0.005, size=(25, 1))
+    c_rel = t_rel + float(rng.uniform(-0.034, 0.034)) + rng.normal(0.0, 0.005, size=(25, 1))
     e_eng = _c1_ramp(tau, c_eng, w_eng)
     e_rel = _c1_ramp(tau, c_rel, w_rel)
 
@@ -324,6 +325,7 @@ def _render_crops(
         tex = tex[:, ::-1, :]
     if rng.random() < 0.5:
         tex = np.transpose(tex, (1, 0, 2))
+    tex = np.ascontiguousarray(tex)
     tex_h, tex_w = tex.shape[:2]
 
     origin_xy = xy[0].astype(np.float64) - np.array([tex_w * 0.5, tex_h * 0.5])
@@ -367,14 +369,7 @@ def _render_crops(
         tx0 = tx0 % (tex_w - CROP_SIZE - 4) + 2.0
         ty0 = ty0 % (tex_h - CROP_SIZE - 4) + 2.0
 
-        M_aff = np.array([[1.0, 0.0, -tx0], [0.0, 1.0, -ty0]], dtype=np.float32)
-        crop = cv2.warpAffine(
-            tex,
-            M_aff,
-            (CROP_SIZE, CROP_SIZE),
-            flags=cv2.INTER_LINEAR,
-            borderMode=cv2.BORDER_REFLECT_101,
-        )
+        crop = cv2.getRectSubPix(tex, (CROP_SIZE, CROP_SIZE), (tx0 + 63.5, ty0 + 63.5))
 
         # Specular glare blobs on tissue
         for s_idx in range(n_spec):
@@ -493,7 +488,7 @@ def generate_movie(
     bank = np.empty((24, L, 2), dtype=np.float32)
     displacements = np.empty((24, L, 2), dtype=np.float32)
     for j in range(24):
-        th_j = _apply_individual_timing(rng, tau, theta_panel[j], float(gain_hi) * 0.18, float(res_hi) * 0.25)
+        th_j = _apply_individual_timing(rng, tau, theta_panel[j], float(gain_hi) * 0.22, float(res_hi) * 0.28)
         rad_j = R * np.stack([np.cos(th_j), np.sin(th_j)], axis=-1)
         bank[j] = (rad_j + rng.normal(0.0, 0.15, size=(L, 2))).astype(np.float32)
         displacements[j] = (disp_panel[j] + rng.normal(0.0, 0.09, size=(L, 2))).astype(np.float32)

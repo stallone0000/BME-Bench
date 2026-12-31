@@ -54,6 +54,8 @@ for n in controls:
     f=str(failed(d))+'/6' if d['regimes'] else 'No scores'
     rows.append(f"| {n} | 0.0 | {d['counts']['pass']}/{d['counts']['total']} | {f} | {d['wall']:.3f} | {cells} |")
 rows.append('''
+The recovered winner completed the 875 s inner evaluation in 859.402 s and passed all nine non-metric checks. It failed every one of the 36 regime ceilings and six pooled limits. As the time margin was small under shared load, reruns may be sensitive to scheduling.
+
 The strong baseline uses the full calibration, latent program search, nuisance projection, prior fit and probability model. Its Gaussian blur approximation matches integrated signal, centroid and covariance of the pulse pair. It transfers the fitted mass back to the predicted sharp width. The static control uses the calibrated report anchor and a constant 0.75 support. The standalone implementation installs the full solution in a separate directory and runs its smoke study there. The public extension points remain empty. Nop leaves the starter untouched.
 
 | Regime | Failed winner ceilings | Failed strong baseline ceilings |
@@ -67,7 +69,7 @@ for k in dev['regimes']:
 rows.append('''
 ## Handoff
 
-Role A Docker verification is complete. The controls establish failure on this suite. A new independent model attempt has yet to be run. See PUBLIC-HANDOFF.md for the anonymous surface, r2/README.md for reproduction, r2/checks.log for assertions, and the individual logs and JSON for scores by site and regime. The archived Round 1 B and C reports describe that round only.
+Role A Docker verification is complete. The temporary tag was removed and no task containers remained. The controls establish failure on this suite. A new independent model attempt has yet to be run. See PUBLIC-HANDOFF.md for the anonymous surface, r2/README.md for reproduction, r2/checks.log for assertions, and the individual logs and JSON for scores by site and regime. The archived Round 1 B and C reports describe that round only.
 ''')
 (a/'A-REPORT.md').write_text('\n'.join(rows))
 (a/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')

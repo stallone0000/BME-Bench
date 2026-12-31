@@ -1,0 +1,181 @@
+{
+  "counts": {
+    "total": 12,
+    "pass": 2,
+    "fail": 10
+  },
+  "families": {
+    "integrity_and_antibypass": {
+      "total": 3,
+      "pass": 1,
+      "fail": 2
+    },
+    "nominal_cine": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "anatomical_topology": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "resource_budgets": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "pooled_sla": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    }
+  },
+  "cases": [
+    {
+      "id": "integrity_static_files",
+      "family": "integrity_and_antibypass",
+      "passed": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    {
+      "id": "exec_R01_baseline_cine_b0",
+      "family": "nominal_cine",
+      "passed": false,
+      "detail": {
+        "error": "NotImplementedError('implement the cine encoder')",
+        "traceback": "Traceback (most recent call last):\n  File \"/tests/grader_worker.py\", line 463, in main\n    latent = encoder_mod.encode(tokens.clone(), ids.clone(), shape)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/encoder.py\", line 24, in encode\n    raise NotImplementedError(\"implement the cine encoder\")\nNotImplementedError: implement the cine encoder\n"
+      }
+    },
+    {
+      "id": "determinism_and_statelessness",
+      "family": "integrity_and_antibypass",
+      "passed": false,
+      "detail": {}
+    },
+    {
+      "id": "integrity_runtime_and_schema",
+      "family": "integrity_and_antibypass",
+      "passed": false,
+      "detail": {
+        "runtime_errors": [],
+        "schema_errors": [],
+        "aborted": true,
+        "abort_reason": "exception_r00_b0:NotImplementedError('implement the cine encoder')"
+      }
+    },
+    {
+      "id": "anatomical_topology_all_planes",
+      "family": "anatomical_topology",
+      "passed": false,
+      "detail": {
+        "failed_batches": 0,
+        "samples": []
+      }
+    },
+    {
+      "id": "resource_and_time_budgets",
+      "family": "resource_budgets",
+      "passed": true,
+      "detail": {
+        "elapsed_sec": 4.979,
+        "max_wall_sec": 550.0,
+        "peak_gpu_mib": 24.0,
+        "max_gpu_mib": 2048.0,
+        "peak_rss_mib": 1031.78,
+        "peak_total_mib": 1055.78,
+        "max_total_mib": 3072.0
+      }
+    },
+    {
+      "id": "pooled_cavity_dice_err",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "completed": 0,
+        "limit": 0.0262
+      }
+    },
+    {
+      "id": "pooled_myo_dice_err",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "completed": 0,
+        "limit": 0.043
+      }
+    },
+    {
+      "id": "pooled_phase_mae_rad",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "completed": 0,
+        "limit": 0.387
+      }
+    },
+    {
+      "id": "pooled_dvol_mae_ml",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "completed": 0,
+        "limit": 0.35
+      }
+    },
+    {
+      "id": "pooled_k_rel_err",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "completed": 0,
+        "limit": 0.196
+      }
+    },
+    {
+      "id": "pooled_motion_loss_nats",
+      "family": "pooled_sla",
+      "passed": false,
+      "detail": {
+        "error": "incomplete_regimes",
+        "completed": 0,
+        "limit": 0.05
+      }
+    }
+  ],
+  "all_passed": false,
+  "abort_reason": "exception_r00_b0:NotImplementedError('implement the cine encoder')",
+  "master_seed": 42185736,
+  "pooled_metrics": {},
+  "pooled_limits": {
+    "cavity_dice_err": 0.0262,
+    "myo_dice_err": 0.043,
+    "phase_mae_rad": 0.387,
+    "dvol_mae_ml": 0.35,
+    "k_rel_err": 0.196,
+    "motion_loss_nats": 0.05
+  },
+  "regime_metrics": {},
+  "regime_limits": {
+    "cavity_dice_err": 0.0335,
+    "myo_dice_err": 0.0528,
+    "phase_mae_rad": 0.505,
+    "dvol_mae_ml": 0.446,
+    "k_rel_err": 0.232,
+    "motion_loss_nats": 0.061
+  },
+  "resources": {
+    "elapsed_sec": 4.979,
+    "peak_gpu_mib": 24.0,
+    "peak_rss_mib": 1031.78,
+    "peak_total_mib": 1055.78
+  },
+  "worker_rc": 0
+}

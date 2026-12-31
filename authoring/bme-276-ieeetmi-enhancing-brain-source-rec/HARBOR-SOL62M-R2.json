@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-276-ieeetmi-enhancing-brain-source-rec",
+  "gate_mode": "sol62_medium_x1",
+  "round": 2,
+  "updated_utc": "2026-12-31T11:50:50+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-276-ieeetmi-enhancin-r2-a1-1798716858/bme-276-ieeetmi-enhancing-brain__7FHPZkz",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 70,
+      "verifier_summary": ".12089,\n          \"headroom_pct\": 38.26,\n          \"passed\": true\n        },\n        \"Transport\": {\n          \"value\": 3.248574592867681,\n          \"ceiling\": 4.6246,\n          \"headroom_pct\": 29.75,\n          \"passed\": true\n        },\n        \"Peak\": {\n          \"value\": 0.24836259586418102,\n          \"ceiling\": 0.37432,\n          \"headroom_pct\": 33.65,\n          \"passed\": true\n        },\n        \"Burst\": {\n          \"value\": 0.16008347559221742,\n          \"ceiling\": 0.20657,\n          \"headroom_pct\": 22.5,\n          \"passed\": true\n        }\n      }\n    },\n    \"total_wall_sec\": 347.4438\n  }\n}",
+      "command_executions": 46,
+      "reasoning_output_tokens": 9432,
+      "solve_postmortem": "Total completed items: 5 agent messages, 23 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the measurement contract and both edit sections, then implement the recovery pipeline and run the smoke check.\n[msg 2] The supplied inverse lets me recover the electrode measurements from the volume. I’ll use the full session to estimate the reconnection and train backgrounds, then fit each event to the spatial current model.\n[msg 3] The interface smoke check passes. I’m testing a full-length synthetic session to check calibration convergence, burst classification, and CPU runtime.\n[msg 4] The full-length synthetic session passed the output norm checks and produced identical results on repeat. The withheld recordings aren’t available here, so I can’t verify the grader’s score limits directly.\n[msg 5] Implemented both stages in [EEG_forward_model.py](/workspace/EEG_forward_model.py) and [unet.py](/workspace/unet.py). The pipeline estimates the cable reconnection and train-specific bursts, then reconstructs the signed three-component evoked current at every candidate site in the original head frame and event order.\n\n`python3 smoke.py` passed. A 640-event synthetic session completed in 38 seconds on CPU, with every output map within the required\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc \"ls -la; cat CONTRACT.md; rg -n 'EDIT|\"'^class |''^def '\"' EEG_forward_model.py unet.py; cat smoke.py\"\n  [exit=127] /bin/bash -lc \"cat EEG_forward_model.py unet.py; python - <<'PY' import scipy,threadpoolctl print(scipy.__version__) PY\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' for m in ['scipy','threadpoolctl','numpy','torch']:  try:   x=__import__(m); print(m,x.__version__)  except ImportError: print(m,'absent') PY lscpu \n  [exit=0] /bin/bash -lc 'ls -a /workspace; ls /installed-agent | head'\n  [exit=0] /bin/bash -lc \"sed -i '/\"'^        return volume$/c'\"\\\\        from threadpoolctl import threadpool_limits\\\\n\\\\n        with threadpool_limits(limits=2):\\\\n            # The invers\n  [exit=1] /bin/bash -lc \"cat >> unet.py <<'PY'      def _calibrate(self, results, iteration):         m = self.channels         gram = np.zeros((4*m+1, 4*m+1))         rhs = np.zeros(4*m+1) \n  [exit=1] /bin/bash -lc \"cat >/tmp/eeg_proxy.py <<'PY' import numpy as np from EEG_forward_model import EEGforward import torch,time,sys from unet import _Recovery r=np.random.default_rng(75\n  [exit=0] /bin/bash -lc \"cp /tmp/eeg_proxy.py /tmp/eeg_debug.py sed -i 's/for i in range(8):/for i in range(1):/; /report(rec._maps(results))/a\\\\        print(\\\"voltage recovery\\\", np.linalg\n  [exit=0] /bin/bash -lc \"sed -i 's/weighted = transpose \\\\* weight\"'$/weighted = transpose * weight[..., None, :]/'\"' unet.py python3 smoke.py OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 PYTHON\n  [exit=0] /bin/bash -lc \"ps -eo pid,stat,etime,pcpu,args | grep -E 'eeg_|smoke|python3' | cut -c1-170; ls -la\"\n  [exit=0] /bin/bash -lc \"sed -i 's/coeff\\\\[:, :3\\\\] \\\\/ self.scale\\\\[row\\\\]/coeff[:, :3] * self.scale[row]/; s@ / self.scale\\\\[row\\\\]\\\\*\\\\*2)@ * self.scale[row]**2)@; s@moment = coeff / self\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='unet.py' s=open(p).read().replace('''            maps = recovery.run()         return model.vector_to_volume(th.from_numpy(maps))''','''         \n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='unet.py' s=open(p).read().replace('def _candidates(self, score, count=48):','def _candidates(self, score, count=28):').replace('min(20, s",
+      "elapsed_sec": 991.42,
+      "job_name": "bme-sol-bme-276-ieeetmi-enhancin-r2-a1-1798716858",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 2
+    }
+  ]
+}

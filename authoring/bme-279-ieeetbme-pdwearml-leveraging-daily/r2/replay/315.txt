@@ -1,0 +1,30 @@
+text(await tools.exec_command({cmd:`python3 smoke.py
+OPENBLAS_NUM_THREADS=2 python3 - <<'PY'
+import hashlib
+import numpy as np
+import runner
+
+original = runner.featureExtract
+calls = []
+def readonly(*args):
+    for x in args[:4]:
+        x.setflags(write=False)
+    calls.append(args[-1])
+    return original(*args)
+runner.featureExtract = readonly
+for fs in (100, 200):
+    t = np.arange(21*fs)/fs
+    raw = np.broadcast_to([0,0,9.81], (3,len(t),3)).copy()
+    signal = raw + np.array([np.column_stack([np.sin(2*np.pi*f*t), 0.3*np.sin(2*np.pi*2*f*t), np.zeros_like(t)]) for f in (4.6,5.1,5.8)])
+    spike = signal.copy()
+    spike[:,::133] += 3.5
+    outputs = [runner.process(x,fs) for x in (signal, raw, spike, signal)]
+    assert np.array_equal(outputs[0], outputs[3])
+    for out in outputs:
+        assert out.shape == raw.shape and np.all(np.isfinite(out))
+        assert np.linalg.norm(out, axis=-1).max() <= 2
+    print(fs, 'Hz: constant, sinusoid, spikes, read-only channels, deterministic replay passed')
+assert calls == [100]*12+[200]*12
+PY
+sha256sum kernels.py runner.py
+find . -maxdepth 1 -type f -printf '%f %y\\n'`}))

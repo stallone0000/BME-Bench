@@ -12,7 +12,15 @@ def main():
         for name,h in json.loads(Path('/private/fixed.json').read_text()).items():
             evaluate.require(hashlib.sha256(Path(name).read_bytes()).hexdigest()==h,'scanner changed')
         limits = np.array(json.loads(Path('/private/limits.json').read_text()))
+        from boundary import check
+        import time
+        start = time.monotonic()
+        with evaluate.threadpool_limits(1):
+            check(result['key'])
+        print('edges ok')
         regimes, pooled = evaluate.run(result['key'])
+        print('total_seconds',time.monotonic()-start)
+        evaluate.require(np.isfinite(regimes).all() and np.isfinite(pooled).all(),'finite losses')
         ex = regimes>limits[1]
         failed = np.nonzero(pooled>limits[0])[0]
         result.update(regimes=regimes.tolist(), pooled=pooled.tolist(), failed=failed.tolist(),

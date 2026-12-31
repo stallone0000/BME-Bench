@@ -23,7 +23,11 @@ cat >> model/classifier.py <<'PY'
             ht = h.transpose(0,2,1)
             self.inverse = np.linalg.solve(ht@h + np.eye(h.shape[2])*.02,ht@target)
         v = self.design(self.observables(tokens))@self.inverse
-        return v.reshape(8,len(tokens),250).transpose(1,0,2)
+        # Contact loss leaves unusually little intra-pool variation, even
+        # where the inferred mean is biased by a nearby electrode transient.
+        spread = np.linalg.norm(tokens[:,0,:,1],axis=-1).transpose(0,2,1)
+        spread /= np.median(spread,axis=(0,2),keepdims=True)+1e-9
+        return v.reshape(8,len(tokens),250).transpose(1,0,2), spread
 
     @staticmethod
     def observables(tokens):
@@ -40,7 +44,7 @@ from scipy.signal import find_peaks
 from scipy.interpolate import CubicSpline
 
 
-def separate(x, maps):
+def separate(x, spread, maps):
     # Broad field for ocular interference, constrained by both anterior leads.
     eye = np.array([1,.42,.17,.06]*2)
     A = np.column_stack((maps,eye))
@@ -49,7 +53,9 @@ def separate(x, maps):
     jump = maximum_filter1d(abs(delta),9,axis=2)
     power = uniform_filter1d(delta**2,17,axis=2).clip(0)
     quality = 1/(1+(jump/110)**6+(power/720)**2)
-    quality *= np.where(power<.6,.005,1)
+    # Suppress contact loss even near a discontinuity.
+    flat = uniform_filter1d((spread < .23).astype(float),5,axis=2) > .59
+    quality *= np.where(flat | (power<.6),.005,1)
     # Attenuate sharp spectral lines, retaining transient broadband activity.
     fft = np.fft.rfft(x)
     p = abs(fft)**2
@@ -118,55 +124,74 @@ def decode(values,proto):
     padded = np.pad(signal,((0,0),(10,20)))
     patches = np.lib.stride_tricks.sliding_window_view(padded,31,axis=1)
     scores = patches.reshape(-1,31).copy()@templates.T
-    # A modest scale prior for each source, informed by its large events.
-    best = scores.argmax(1)
-    use = scores.max(1)>37
+    # Infer a subject-specific distribution of time dilation from clear peaks.
     scales = np.log(np.geomspace(.59,1.64,15)).repeat(4)
-    mu = np.median(scales[best[use]]) if use.any() else 0.
-    prior = -.5*((scales-mu)/.18)**2
-    idx = scores.argmax(1)
-    chosen = scores[np.arange(len(scores)),idx].reshape(values.shape)
+    chosen = scores.max(1).reshape(values.shape)
     scores = scores.reshape(*values.shape,-1)
-    # Re-estimate the scale statistics of this recording from salient events.
     ii,jj = np.where((chosen==maximum_filter1d(chosen,17,axis=1)) & (chosen>40))
-    if len(ii)>6:
-        idx0 = scores[ii,jj].argmax(1)
-        mu = scales[idx0].mean()
-        prior = -.5*((scales-mu)/.18)**2
-    out = np.zeros((len(values),1120))
+    observed = scales[scores[ii,jj].argmax(1)]
+    mu = observed.mean() if len(ii)>6 else 0.
+    spread = np.clip(observed.std(),.145,.235) if len(ii)>6 else .18
+    prior = -.5*((scales-mu)/spread)**2
+
+    # Fit separate residual amplitude and delay for the rebound.
     slow = np.clip((np.arange(124)-43)/9.,0,1)*wave
     shift = -np.gradient(slow,axis=1)
-    dt = shift.reshape(-1,31,4).mean(-1)
-    dt[:,1:] -= .76*dt[:,:-1].copy()
-    ds = slow.reshape(-1,31,4).mean(-1)
-    ds[:,1:] -= .76*ds[:,:-1].copy()
+    def correction(basis, ridge):
+        d = basis.reshape(-1,31,4).mean(-1)
+        d[:,1:] -= .76*d[:,:-1].copy()
+        return d/((d*d).sum(1,keepdims=True)+ridge)
+    ds = correction(slow,.19)
+    dt = correction(shift,.0028)
+
+    def fit(window):
+        # Marginalize four phases at each of three neighboring pool positions.
+        seg = np.lib.stride_tricks.sliding_window_view(window,31)
+        score = seg @ templates.T
+        peak = score.max()
+        if peak < 18 or peak < .43*np.linalg.norm(seg[1,7:18]):
+            return np.zeros(132)
+        logits = score.clip(0)**2/(2*5.8**2)+prior
+        w = np.exp(logits-logits.max())
+        w /= w.sum()
+        mag = np.minimum(104.,score*1.022/norms)
+        amp = (w*mag).sum()
+        confidence = np.clip((peak-18)/10,0,1)*np.clip((amp-14)/10,0,1)
+        err = seg[:,None,:] - (mag*norms)[:,:,None]*templates
+        response = ((w*mag)@wave + (w*np.sum(err*ds,2))@slow
+                    + (w*np.sum(err*dt,2))@shift)
+        event = np.zeros(132)
+        for k, part in enumerate(response):
+            event[k*4:k*4+124] += part
+        return event*confidence
+
+    out = np.zeros((len(values),1120))
     for row,trace in enumerate(chosen):
-        for t in find_peaks(trace,height=20,distance=14)[0]:
-            seg = patches[row,t]
-            proj = trace[t]/(np.linalg.norm(seg[7:18])+1e-6)
-            if proj<.46:
-                continue
-            # Marginalize sample phase and dilation. Allow the slower deflection
-            # to vary in amplitude with stronger shrinkage than the spike.
-            logits = scores[row,t-1:t+2].clip(0)**2/(2*6.2**2)+prior
-            posterior = np.exp(logits-logits.max())
-            posterior /= posterior.sum()
-            a = scores[row,t-1:t+2]/norms
-            amp = (a*posterior).sum()
-            conf = np.clip((trace[t]-20.)/12,0,1)*np.clip((amp-15)/10,0,1)
-            for pos,weight,mag in zip(range(t-1,t+2),posterior,a):
-                if weight.sum()<.001:
-                    continue
-                mag = np.minimum(103.,mag*1.019)
-                residual = patches[row,pos]-mag[:,None]*norms[:,None]*templates
-                corr = (residual*ds).sum(1)/((ds**2).sum(1)+.19)
-                delay = (residual*dt).sum(1)/((dt**2).sum(1)+.0028)
-                fit = (weight*mag)@wave+(weight*corr)@slow+(weight*delay)@shift
-                out[row,pos*4:pos*4+124] += conf*fit
+        times = find_peaks(trace,height=18,distance=7)[0]
+        # Revisit close events after removing neighbors on the observation grid.
+        residual = padded[row].copy()
+        events = {}
+        order = times[np.argsort(-trace[times])]
+        near = set()
+        for left,right in zip(times,times[1:]):
+            if right-left < 19:
+                near.update((left,right))
+        for t in list(order)+[u for u in order if u in near]:
+            sl = slice(t-1,t+32)
+            if t in events:
+                residual[sl] += events[t][1]
+            event = fit(residual[sl])
+            projected = event.reshape(33,4).mean(1)
+            projected[1:] -= .76*projected[:-1].copy()
+            residual[sl] -= projected
+            events[t] = event, projected
+        for t,(event,_) in events.items():
+            pos = (t-1)*4
+            out[row,pos:pos+132] += event
     return out[:,40:1040]
 
 
 def reconstruct(features,maps,prototype):
-    v = separate(features,maps)
+    v = separate(*features,maps)
     return np.stack([decode(v[:,s],prototype[s]) for s in range(2)],axis=1).clip(-112,112)
 PY

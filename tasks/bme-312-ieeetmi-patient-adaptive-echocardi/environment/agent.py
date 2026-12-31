@@ -128,7 +128,12 @@ class Scanner:
         return lines.copy(), mask[..., None], entropy
 
     def step(self, measurement):
-        mask = self.state.mask[..., -1].copy()
+        # The first four receive slots have a calibrated signal path.
+        lines = self.state.selected_lines[:4].copy()
+        lines.flags.writeable = False
+        self.perception.reference_lines = lines
+        mask = ops.zeros_like(self.state.mask[..., -1])
+        mask[:, lines] = True
         image, self.state = recover(measurement[..., None], self.state, 'mean',
                                     self.perception.posterior_sample, self.action)
         return hard_projection(image[..., 0], measurement, mask)
