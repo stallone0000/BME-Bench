@@ -1,0 +1,30 @@
+cp activity_combination_loader.py /tmp/wrist_comb_refine.py
+python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read()
+a=s.index('\ndef _recover')
+s=s[:a]+'''
+def _spatial_filter(spectrum, beam, vibration, confidence):
+    """Fit off-axis interference from bins with strong transverse energy."""
+    transverse = np.cross(vibration, beam)
+    transverse /= max(np.linalg.norm(transverse), 1e-8)
+    primary = spectrum @ beam
+    secondary = spectrum @ transverse
+    secondary_power = abs(secondary)**2
+    weight = secondary_power / (0.0036 + secondary_power + 0.24 * abs(primary)**2)
+    cross = np.sum(weight * np.real(primary * secondary.conj()), axis=0)
+    side = np.sum(weight * secondary_power, axis=0)
+    cross = gaussian_filter1d(cross, 2.4)
+    side = gaussian_filter1d(side, 2.4)
+    slope = np.clip(cross / (side + 0.20), -1.2, 1.2) * confidence
+    return primary - slope * secondary, transverse, slope
+
+''' +s[a:]
+s=s.replace('    matched = abs(spectrum @ beam) ** 2','''    primary, transverse, slope = _spatial_filter(spectrum, beam, vibration, confidence)
+    matched = abs(primary) ** 2''')
+s=s.replace('    main = projected @ beam','''    main = projected @ beam
+    local_slope = np.interp(rate, freqs, slope)
+    main -= local_slope * (projected @ transverse)''')
+s=s.replace('    off_axis = projected - main[:, None] * beam','    off_axis = projected - (projected @ beam)[:, None] * beam')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 python3 /tmp/wrist_check.py

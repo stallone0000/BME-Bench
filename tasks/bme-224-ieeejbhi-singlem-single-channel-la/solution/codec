@@ -8,8 +8,21 @@
         starts = np.arange(28, 464-28)
         ends = starts[None, :] + np.arange(1, 25)[:, None]
         fit = x.cpu().numpy().astype(float)
-        for row in fit:
-            for _ in range(10):
+        # Estimate lane imbalance on each page. The modulated signal is a
+        # regressor for its own mirror image. Suppress large innovations
+        # from register transitions while comparing calibration states.
+        pages = fit.reshape(-1, 116)
+        phase = np.tile([1., -1.], 58)
+        filt = firwin(33, 56, pass_zero=False, fs=128)
+        hp = np.lib.stride_tricks.sliding_window_view(pages, 33, axis=1) @ filt
+        mirror = np.lib.stride_tricks.sliding_window_view(pages*phase, 33, axis=1) @ filt
+        grid = np.arange(-2, 3)/16
+        residual = (hp[:,:,None] - mirror[:,:,None]*grid)/(1-grid**2)
+        score = np.log1p((residual/.06)**2).sum(1)
+        pages /= 1 + grid[score.argmin(1),None]*phase
+        def remove(row, gram, energy):
+            row = row.copy()
+            for _ in range(8):
                 response = np.convolve(row, gram, 'same')
                 c = np.r_[0., response.cumsum()]
                 score = c[ends] - c[starts]
@@ -20,6 +33,34 @@
                 if improvement[d,i] < .8:
                     break
                 row[starts[i]:ends[d,i]] -= gain[d,i]
+            return row
+
+        # A page densely covered by offsets may mimic an incorrect
+        # lane calibration. Refit both nuisance states on suspect rows.
+        def cost(row):
+            return np.linalg.norm(np.convolve(row, h, 'same')[20:-20])
+        raw = x.cpu().numpy()
+        alt = firwin(45, 57, pass_zero=False, fs=128)
+        g2 = np.convolve(alt, alt[::-1])
+        e2 = np.array([np.linalg.norm(np.convolve(alt, np.ones(j)))**2
+                       for j in range(1, 25)])
+        wide = firwin(35, 53, pass_zero=False, fs=128)
+        g3 = np.convolve(wide, wide[::-1])
+        e3 = np.array([np.linalg.norm(np.convolve(wide, np.ones(j)))**2
+                       for j in range(1, 25)])
+        for i, obs in enumerate(fit):
+            best = remove(obs, gram, energy)
+            if cost(best) > .65:
+                best = min(best, remove(obs, g2, e2), remove(obs, g3, e3), key=cost)
+                for j in range(4):
+                    if cost(best) <= .65:
+                        break
+                    page = slice(116*j,116*(j+1))
+                    trial = obs.copy()
+                    for g in grid:
+                        trial[page] = raw[i,page]/(1+g*phase)
+                        best = min(best, remove(trial, gram, energy), key=cost)
+            fit[i] = best
         x = torch.as_tensor(fit, dtype=x.dtype, device=x.device)
         from scipy.fft import dct, idct
         import math
@@ -30,16 +71,17 @@
         # Compute one independent Jacobian per trace.
         def choose():
             # Local response to spectral perturbations in both receiver frames.
-            point = coeff.detach().requires_grad_()
+            point = torch.cat((coeff, -coeff)).requires_grad_()
             feat = self.model.receive(point @ mat.T).flatten(1)
             rows = []
             for j in range(feat.size(1)):
                 rows.append(torch.autograd.grad(feat[:, j].sum(), point, retain_graph=True)[0])
-            return torch.stack(rows,1)* (1000/math.sqrt(128))
+            Jp, Jm = torch.stack(rows,1).chunk(2)
+            return torch.cat([Jp, -Jm],1)*(1000/math.sqrt(256))
 
         J = choose()
         tail = coeff.scatter(1,where,0.).norm(dim=1).clamp_min(.01)
-        penalty = .115
+        penalty = .085
 
         # Remove one spectral coordinate at a time, compensating with the
         # surviving coordinates via a rank-one inverse downdate.
@@ -50,7 +92,7 @@
             V[95:363] = .52
             A = A * (d[:,None,None]/math.sqrt(penalty))
             U = A*V
-            M = A@U.mT + torch.eye(128,device=x.device)
+            M = A@U.mT + torch.eye(256,device=x.device)
             R = torch.linalg.cholesky(M)
             U = torch.linalg.solve_triangular(R,U,upper=False)
             P = torch.diag(V) - U.mT @ U
@@ -67,12 +109,21 @@
                 live[idx,j] = False
             return c * live
         zfit = torch.cat([eliminate(*args) for args in zip(J.split(24), coeff.split(24), tail.split(24))])
-        del J
         where = zfit.abs().topk(K).indices
         base = zfit.gather(1,where)
         synthesis = mat.T[where]
         scale = tail[:,None]
-        goal = self.model.receive(x)
+        # Initialize the inverse Hessian from the restricted local model.
+        sub = J.gather(2,where[:,None,:].expand(-1,J.shape[1],-1))
+        del J
+        diag = 2 + 8*(where < 95).float()
+        reg_diag = (penalty / scale.square()) * diag
+        A = sub.mT @ sub + torch.diag_embed(reg_diag)
+        initial = .4 * torch.cholesky_inverse(torch.linalg.cholesky(A))
+        del sub, A
+        def clients(r):
+            return self.model.receive(torch.cat([r, -r])).reshape(2,len(r),2,4,16)
+        goal = clients(x)
 
         def evaluate(z):
             y = torch.bmm(z[:,None],synthesis).squeeze(1)
@@ -84,19 +135,19 @@
             localized = diff.unfold(1,32,8).square().mean(2)*N
             burst = localized.pow(4).mean(1).clamp_min(1.e-20).pow(.25)
             band = 2*spec.abs().square().sum(1)
-            err = self.model.receive(y) - goal
-            loss = err.square().mean((1,2,3))
+            err = clients(y) - goal
+            mse = err.square().mean((3,4))
+            loss = mse.square().mean(0).clamp_min(1e-30).sqrt().mean(1)
             reg = (diff.square().sum(1)+band+8*low+.3*burst)/scale[:,0]**2
             # Convex slow-band cost. Protect traces with concentrated
             # low-frequency residuals without spending as much on easy rows.
             fraction = low / scale[:,0].square()
-            reg = reg + 48 * (fraction - .010).square()
+            reg = reg + 750 * (fraction - .006).clamp_min(0.).square()
             return loss, reg
 
 
         # Refine the selected amplitudes on the true nonlinear receiver
         # with batched BFGS, retaining the best iterate for each record.
-        eye = torch.eye(K, device=x.device)
         def mv(h, v):
             return torch.bmm(h, v.unsqueeze(2)).squeeze(2)
         def dot(u,v):
@@ -105,10 +156,10 @@
             return torch.bmm(u[:,:,None],v[:,None,:])
 
         z = base
-        H = eye[None]*scale[:,:,None].square()*.0004
+        H = initial
         best = torch.full_like(scale, torch.inf)
         out = base
-        for step in range(205):
+        for step in range(96):
             leaf = z.detach().requires_grad_()
             loss, reg = evaluate(leaf)
             obj = (loss*1e6 + reg*penalty).detach()[:,None]

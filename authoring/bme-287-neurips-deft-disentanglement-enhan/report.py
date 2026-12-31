@@ -71,7 +71,7 @@ for title,subset in [('Development and regression',regression),('Independent str
                 margins[group].append(h)
                 cells.append(f"{m[stat]:.6f} ({h:.2f}%)")
             put(f"| {axis} | {stat} | {m[lock+'_ceiling']} | "+' | '.join(cells)+' |')
-    put()
+    put('')
 for group,v in margins.items():
     print(group, min(v), max(v), v)
 def binding_limits(groups):
@@ -116,6 +116,7 @@ for label,r in strong.items():
         misses=[k for k,m in r['metrics'].items() if c['metrics'][k]>m['single_ceiling']]
         if len(misses)>=2:
             failed.append(c['name'])
+        if misses:
             put(f"| {label} | {c['name']} | "+', '.join(misses)+' |')
     assert len(failed)>=4
     if label=='dev':

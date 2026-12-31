@@ -1,143 +1,141 @@
-# Role A engineering report
+# Role A repair and verification
 
-## System
+## Scope
 
-The task repairs an offline wearable recorder. Three triaxial accelerometer and gyroscope sites supply synchronized lower-back samples and two separately buffered foot streams. A distinct lab trial provides participant-specific calibration. Every field record is 20.48 s and every lab trial 15.36 s. No label from the field trial reaches the numerical worker through the data interface.
+This repair supersedes the first Role A handoff. The original B report remains the historical failure record. The private source record in `PROVENANCE.md` maps the full text to the pinned implementation. The paper explicitly discusses the failure of symmetry and steady periodicity assumptions in pathological gait. We use the lower back and both dorsal feet from its placement study. The virtual recorder extends the study to three devices with separate clocks and a paired calibration walk. All results below concern generated data only.
 
-The phantom uses alternating, asymmetric steps with variable periods and smooth double-support weight transfer, a modulated vertical force with heel impacts, and weight-normalized bilateral reactions. Projected load distribution and whole-body dynamics drive lateral pelvic acceleration, sway and delayed vertical motion. Swing excursion derivatives, pitch, braking and ground contact drive the foot channels. The recorder applies orientation and specific force conversion, jitter and correlated timing faults, mounting resonance, missing packets and impulsive interference. This is a reduced-order phantom, with phenomenological dynamics and no clinical validation. It makes no claim to be an inverse dynamics gold standard.
+The offline CPU path uses the original quaternion vector operators on each device, linear regridding to master time, the original overlapping-window code, and an unmodified copy of the upstream sequence regressor. Its two convolutions, bidirectional recurrent layer and normalized regression head process both records on every trial. The reduced widths and synthetic source checkpoint support repeatable CPU inference. The released checkpoint is unchanged. The solver is installed by replacing only the final function regions of the two instrument modules. The verifier stages those modules with the fixed instrument and checks the state digest, prefix bytes and forward calls. The calibration and field network traces are features in the support estimator. Simply returning an independent executable leaves both required edits missing.
 
-The development seed is 810374. Two additional calibration cohorts were kept separate from source training and solver development. The first (390612701) passed before adjusting the clock ceiling from 1.31 to 1.34 and the transfer ceiling from 8.29 to 8.15. The second (62104214) passed with 14.90% pooled total-force headroom. To maintain the required margin, the final pooled total-force limit moved from 1.86 to 1.89 %BW. All earlier passes stand. No estimator parameters changed. A third replication (81204673) passed with 13.01% clock headroom. For the final release the pooled clock tolerance went from 0.925 to 0.95 ticks and the worst-regime tolerance from 1.34 to 1.343 ticks. A further independent cohort (12409761) was generated only after locking the complete contract. The solver has seen no tuning on any of these additional cohorts. Each suite has 12 profiles with 12 independently simulated subjects per profile. The zero-based rows represent varied normal pace, slow prolonged stance, rapid short transfer, marked asymmetry, cadence modulation with buffer errors, low excursion, high motion noise, high timing drift, packet dropout, slow gait with loose mounting, hurried irregular steps and asymmetric shuffling with combined faults. Each profile includes changing speed and both signal and transport noise. A preliminary six-subject pilot showed excess variability of worst-regime results. The final design doubles the cohort in every regime and uses a new independent seed for validation.
+## Responses to the defect report
 
-## Critical path
+- The old beacon-only model failed when several seconds of successive observations shared a bias. The replacement projects each foot’s local motion onto the participant’s calibrated trunk motion and load share. Sliding, robust lag comparisons yield fractional alignment estimates. A bounded-influence estimate corrects the global phase offset. Jitter is estimated from consecutive beacon offset differences so that long runs of corrupted stamps do not dominate its scale. A curvature-penalized spline combines the two signals through separate robust weights. It constrains offset and slope, including at lost packets. The short interface probe uses a bounded median offset.
+- Total load now comes from a participant-specific two-sided regression of net reaction on the three trunk accelerations and both foot vertical accelerations. Local median deviations and channel scales limit spikes. For noisy recordings, a full left/right stride registration provides a second estimate. Its amplitude and timing are fitted locally to the three-site measurements, and the residual spectrum determines how much fast motion to suppress. Slow deviations remain available. The two halves of a stride have distinct empirical profiles.
+- Bilateral loading uses a separate bandwidth and the two sequence predictions together with the IMUs. The walk’s measured transfers supply direction-specific profiles. Robust fits estimate time and dilation separately for each event. Under high measured noise a fitted lateral impulse response also contributes forward residuals. The model uses no fixed transfer polynomial, contact duration in ticks, simulator-specific clipping vector, beacon run count or drift covariance. The final correction enforces support and conserves estimated net load.
+- The public contract now covers disturbance scale and duration, plate and clock bounds, asymmetry, shared mechanics, timing, the 128-row check, gaps, endpoint holds, precision, sign invariance, repeatability and the full metric aggregation. It contains no estimator or fixture generator. One smoke example exercises the interface.
+- All ten numerical limits are tighter than in the original blind evaluation. The independent simulator is byte-identical to Role B’s file. The test launcher limits OpenBLAS to one worker for the small numerical solves. The revised verifier changes the limits, cohort sizes, corresponding forward count and logging of output hashes. Every original scored trial remains in the dev suite. Ten populations each have 20 walks. The populations with prolonged beacon bias, alone and with concurrent disturbances, each have 44 to reduce variability of the maximum. Each population still has weight 1/12. No outliers are removed. The binary decision still requires all 38 checks.
 
-The image is built from the requested ARM64 base in the environment directory with no installations. The verifier snapshots the instrument files, checks frozen bytes against its own manifest and checks that both function regions changed. It runs the public pipeline as a separate unprivileged numerical worker. The outer verifier computes all limits from independently held ground truth and checks the raw returned maps again. Harbor itself runs as root. Only the two submitted function regions are mutable. The model file is byte-identical to the upstream architecture. The quaternion, standardization, window start, slicing and overlap operators are extracted from the virtual sensor and gait inference scripts. See PROVENANCE.md for line references. Both lab and field walks pass through them. Each trial runs 43 field and 32 calibration windows through the frozen model. The public checkpoint is generated once offline with train.py and the training branch of tests/phantom.py. The grader has no optimization loop for model weights.
+## Evaluation procedure
 
-The oracle estimates smooth clock trajectories with a covariance model and robust block weighting. Those times directly determine the rotated sensor channels on the common grid and hence the learned force prior. Subject-specific inverse filters estimate total load and weight shift. The prior and estimated shift locate transfers, which also anchor a phase-dependent harmonic fit for total force under strap vibration. A forward response estimated from the calibration plate maps candidate load transfers to three pelvic channels. A bounded local nonlinear fit balances these observations against the learned prior while varying timing and duration. Complementary load shares conserve total force. This couples timing, latent support and loading dynamics. Overly aggressive smoothing can suppress real impact loading, while tracking a noisy foot clock or accepting every beacon can shift the transition between limbs.
+Development used the original blind seed base 283000, a pilot at 7283000, two cohort-size pilots at 167001269 and 293083432, and the earlier vibration holdout as a regression test. These are calibration data. Neither source training nor inference uses field labels. The final oracle and thresholds were frozen before drawing the new seed base. The private folder `repair/` contains the freeze manifest, original blind files, seed, test harnesses and raw results. In that folder run `./test.sh dev oracle dev1` or substitute `independent` for a new-seed replay. Build `bmebench-a-bme-283-ieeetnsre-deep-learning-based-esti:dev` from the task environment first. The launcher uses automatic removal, two CPUs, all four thread caps set to two, 3 GiB memory and swap combined, and no network. Harbor runs use `./harbor.sh oracle JOB_NAME`. The public image remains CPU-only and root. No external solver-agent trial was run.
 
-## Reproduction
+### Instrument sensitivity
 
-Harbor 0.28.0 parsed task.toml with two CPUs, zero GPUs, no verifier environment override and a 600 s verifier timeout. The exact dev tag is bmebench-a-bme-283-ieeetnsre-deep-learning-based-esti:dev. Build from the environment directory, then use run.sh with arguments oracle dev or oracle holdout, or a control name followed by dev. The private holdout directory differs from tests only by the seed. Arguments unseen, blind and replication reproduce the earlier calibration cohorts. Runs use Docker with automatic removal, no network, 3 GiB memory and swap total, two CPUs and all four requested thread environment variables set to two. Peak readings come from the cgroup, sampled after numerical worker exit. Duration includes simulation, process launch, CPU inference and grading. The tests ran directly in Docker. No frontier model trial was performed.
+The private `sensitivity.sh` probe uses the first dev walk in each population. With the neural traces held fixed, shifting just the aligned back, left or right by six ticks changes estimated total load by mean RMS 8.166, 0.788 and 0.651 %BW respectively. With aligned inputs fixed and the add-back applied consistently, six-tick shifts of just the field or lab prior change final bilateral estimates by 3.560 or 1.833 %BW. Shifting just the lab IMUs or just the plates by ten rows changes estimated times by 0.0141 or 0.0147 ticks RMS. Suppressing all field motion changes times by 19.31 ticks RMS. These interventions check dependence on the inputs. They are outside grading and do not estimate accuracy.
 
-## Interpretation of headroom
+### Cohort selection
 
-All five binding pooled errors are in the requested 15–24% band in both development and final independent validation. The maxima on the independent validation profiles are less stable. Three of the five per-regime guardrails also fall in that band. The clock and total-force guardrails pass with smaller margins on this additional seed, most visibly on combined asymmetric faults (clock) and rapid walking (total). These two secondary margins are a limitation for blind review. The holdout did not enter any tuning. It is important to distinguish this observation from the fully calibrated margins on the earlier cohorts. No time or memory penalty is used for fine-grained ranking.
+An expanded 492-walk timing pilot took 160.8–163.5 s under heavy shared-host load. A smaller 232-walk pilot ran in 31.7–61.5 s but the dev bilateral and transfer margins were over 24% and the pilot holdout maximum total margin was 24.57%. These pilots used preliminary limits. A 336-walk pilot subsequently passed the verifier twice per cohort but exposed a precision problem. On seed 190355992 its narrowest margin was 15.99%. On 194943293, clock error in the bias-burst population reached 0.5329 ticks against 0.56, leaving only 4.84%. See `prebalance/results/`. This second result prompted the phase and jitter change above. Both seeds became development evidence.
 
-## Oracle results
+With the revised estimator, a larger 344-walk stress replay at 194943293 gave 0.1403 ticks in the bias-burst population and a worst clock error of 0.2537 ticks. The matching development maximum was 0.2464. The 344-walk stress loop took 119.34 s. We retained the same populations with 288 independent walks to protect execution time under shared-host load. The 288-walk calibration replay with two BLAS workers took 129.9 and 142.2 seconds on a busy host for bases 283000 and 799394343. It also exposed a 13.58% worst-load margin and dev bilateral and transfer margins of 24.16% and 24.29%. We tightened those pooled limits to 1.34 and 3.85, and allowed 2.42 on worst total, 1.72 on worst bilateral and 5.05 on worst transfer. The oracle, generator, scoring equations and walk counts did not change in that last calibration. We limited BLAS to one worker in the test launcher to reduce CPU contention. All manual runs still use two CPUs and pass the four required thread environment settings. The source and numerical limits were frozen in `freeze.sha256` before drawing the final unseen cohort. Two superseded two-worker repeats were stopped after the launcher changed. Only fresh processes with unchanged inputs count toward acceptance. The saved pilots under `extended/`, `small/`, `prebalance/` and `timing/` are separate from acceptance. For the direct regression against the original blind verifier, `harbor-original.sh` uses the archived task copy with the repaired solution and byte-identical original tests. The release job points at the actual task tree.
 
-Margins are unused fractions of upper limits, 100 × (limit − error) / limit. Values below are rounded for presentation. The verifier uses full precision.
+Fresh seed base **355003315**. All 288 field participants differ from development. Fixed boundary and repeatability probes are identical in both runs. SHA-256 covers the complete main-suite time and final force arrays in walk order as little-endian float64 values.
 
-| Limit | Ceiling | Development | Margin | Independent | Margin |
-|---|---:|---:|---:|---:|---:|
-| Pool Clock | 0.950000 | 0.760302 | 19.97% | 0.802636 | 15.51% |
-| Pool Bilateral | 1.730000 | 1.422543 | 17.77% | 1.398454 | 19.16% |
-| Pool Total | 1.890000 | 1.531997 | 18.94% | 1.558286 | 17.55% |
-| Pool Transfer | 5.520000 | 4.553882 | 17.50% | 4.401000 | 20.27% |
-| Pool Rate | 0.622000 | 0.512444 | 17.61% | 0.503918 | 18.98% |
-| Worst regime Clock | 1.343000 | 1.021092 | 23.97% | 1.228297 | 8.54% |
-| Worst regime Bilateral | 2.270000 | 1.890288 | 16.73% | 1.835689 | 19.13% |
-| Worst regime Total | 2.490000 | 2.091031 | 16.02% | 2.316240 | 6.98% |
-| Worst regime Transfer | 8.150000 | 6.837188 | 16.11% | 6.611385 | 18.88% |
-| Worst regime Rate | 0.890000 | 0.734072 | 17.52% | 0.728563 | 18.14% |
+| Run | Reward | Passed | Walk seconds | Peak RSS MiB | Forwards |
+| --- | --- | --- | --- | --- | --- |
+| native-original | 1.0 | 38 | 64.242 | 594.93 | 288 |
+| final1 | 1.0 | 38 | 74.054 | 593.62 | 576 |
+| final2 | 1.0 | 38 | 65.477 | 594.11 | 576 |
+| validation1 | 1.0 | 38 | 69.416 | 594.2 | 576 |
+| validation2 | 1.0 | 38 | 62.118 | 594.02 | 576 |
+| native-final | 1.0 | 38 | 74.742 | 594.43 | 576 |
 
-| Pass | Reward | Seconds | MiB peak | Timeout multiple | Min foot BW | Min total BW | Max total BW |
-|---|---:|---:|---:|---:|---:|
-| dev1 | 1.0 | 53.909000 | 617.710000 | 11.130000 | 0.000000 | 0.682125 | 1.231971 |
-| dev2 | 1.0 | 39.391000 | 617.800000 | 15.230000 | 0.000000 | 0.682125 | 1.231971 |
-| holdout1 | 1.0 | 55.954000 | 617.420000 | 10.720000 | 0.000000 | 0.660221 | 1.239464 |
-| holdout2 | 1.0 | 26.084000 | 617.510000 | 23.000000 | 0.000000 | 0.660221 | 1.239464 |
-| replication1 | 1.0 | 59.624000 | 618.000000 | 10.060000 | 0.000000 | 0.682542 | 1.240843 |
-| replication2 | 1.0 | 22.927000 | 617.470000 | 26.170000 | 0.000000 | 0.682542 | 1.240843 |
+- Dev output SHA-256 `25eedb134842bd97f51c00cb1eae851264cd40c76dc90154eb781a2f4942e3d7`
+- Fresh output SHA-256 `f9ab8d67e047acf189f9ae0b77b9c9a61d51184569aea1550bf48756234ef8c2`
 
-All six passes met the two-hook integration gate, shapes, finiteness, clock offset and slope checks, per-frame nonnegativity tolerance and 0.45–1.65 BW total envelope. These are Boolean checks with no percentage margin. The digest covers both complete time maps and reconstructed force outputs in trial order. Each pair was bitwise identical.
+Harbor 0.28.0 returned 1.0 on both the unchanged original B verifier and the final release, and 0.0 on the release nop. No Harbor exceptions occurred. The longest measured accuracy loop was 74.742 s, giving 8.03× against the 600 s verifier timeout and 7.09× against the 530 s walk limit. The maximum observed verifier RSS was 594.43 MiB. The largest manual oracle cgroup peak was 367.1 MiB. Resource limits and interface constraints are hard guards, with no continuous accuracy credit.
 
-Development pair `e3bd873a8c2c04300d874455e41dc2c7f48ca934fcde408b0dbfade7bd0c5b4c`
+## Accuracy locks
 
-Independent pair `bae0328651353c104efad5a8b4eaf250b251f0e34d4d65cba31653f6db240a96`
+Headroom is 100 × (1 − error / limit). Worst means the maximum regime mean for each metric independently. All comparisons use unrounded numbers. Units follow the public contract.
 
-Calibration replication pair 25fd17205773b4ccdfe10d46b08c3a973e8b5df0ce5daf85e09b11ef561ce212
+
+| Lock | Metric | Limit | Dev | Margin | Fresh | Margin |
+| --- | --- | --- | --- | --- | --- | --- |
+| pooled | clock | 0.16 | 0.12401 | 22.50% | 0.12740 | 20.38% |
+| pooled | bilateral | 1.34 | 1.02389 | 23.59% | 1.09022 | 18.64% |
+| pooled | total | 1.61 | 1.27488 | 20.81% | 1.34129 | 16.69% |
+| pooled | transfer | 3.85 | 2.92983 | 23.90% | 3.09921 | 19.50% |
+| pooled | loading_rate | 0.51 | 0.39446 | 22.66% | 0.41129 | 19.35% |
+| regime | clock | 0.32 | 0.24498 | 23.44% | 0.25831 | 19.28% |
+| regime | bilateral | 1.72 | 1.34580 | 21.76% | 1.42497 | 17.15% |
+| regime | total | 2.42 | 1.93697 | 19.96% | 1.95206 | 19.34% |
+| regime | transfer | 5.05 | 3.85321 | 23.70% | 4.00222 | 20.75% |
+| regime | loading_rate | 0.59 | 0.46228 | 21.65% | 0.47683 | 19.18% |
+
+All ten margins on each suite meet the 15–24% acceptance range. On the fresh suite, eight also meet the narrower 18–24% target. Pooled total load (16.69%) and worst bilateral (17.15%) fall short of that target. The thresholds remain as frozen before the draw. In the following tables, vectors read clock, bilateral, total, transfer, loading rate. Limits apply to each population independently, including all endpoint and lost rows.
+
+| Population | Development | Fresh |
+| --- | --- | --- |
+| R01_nominal_field | 0.1012 / 1.0805 / 1.2317 / 3.1033 / 0.3987 | 0.0987 / 1.1158 / 1.2532 / 2.8773 / 0.4025 |
+| R02_beacon_bias_bursts | 0.1471 / 1.0211 / 1.1348 / 2.9664 / 0.3841 | 0.1501 / 1.1631 / 1.2954 / 3.3959 / 0.4149 |
+| R03_nonlinear_clock_warp | 0.1937 / 1.0481 / 1.3435 / 3.3617 / 0.3862 | 0.2042 / 0.9649 / 1.1154 / 2.9664 / 0.3794 |
+| R04_packet_dropouts | 0.1227 / 1.2194 / 1.4859 / 3.4253 / 0.4175 | 0.1198 / 1.3127 / 1.9521 / 3.8695 / 0.4652 |
+| R05_mount_vibration | 0.0966 / 0.9436 / 1.2393 / 2.5304 / 0.4078 | 0.0962 / 1.2456 / 1.3290 / 3.4151 / 0.4717 |
+| R06_impulsive_artifacts | 0.0980 / 0.9431 / 1.2417 / 2.8423 / 0.3830 | 0.1027 / 1.0948 / 1.2672 / 3.4560 / 0.4098 |
+| R07_cadence_drift | 0.1057 / 1.1176 / 1.2866 / 3.1591 / 0.3951 | 0.1005 / 0.9711 / 1.2001 / 2.9610 / 0.4051 |
+| R08_asymmetric_limp | 0.0904 / 0.9351 / 1.0088 / 2.5754 / 0.3931 | 0.0908 / 0.9705 / 0.9655 / 2.7970 / 0.4080 |
+| R09_brisk_loading_short_ds | 0.0929 / 0.7723 / 1.1962 / 2.5667 / 0.4623 | 0.0980 / 0.7179 / 1.2304 / 2.2055 / 0.4326 |
+| R10_slow_prolonged_ds | 0.0980 / 0.7496 / 0.7742 / 1.7802 / 0.2793 | 0.1111 / 0.7709 / 0.7335 / 1.6994 / 0.2615 |
+| R11_soft_tissue_coupling | 0.0969 / 1.1103 / 1.4187 / 2.9940 / 0.3718 | 0.0983 / 1.3303 / 1.8311 / 3.5452 / 0.4079 |
+| R12_combined_adversarial | 0.2450 / 1.3458 / 1.9370 / 3.8532 / 0.4545 | 0.2583 / 1.4250 / 1.9225 / 4.0022 / 0.4768 |
+
+## Interface and safety checks
+All checks are binary. Fractional slack is undefined for exact equality and required edits. All runs passed the hard per-frame constraints on both forces, summed load, foot offsets and adjacent increments, including endpoints and missing rows. The two-sided accuracy computation covers every frame.
+
+| Check family | Dev | Fresh |
+| --- | --- | --- |
+| integrity_and_anti_bypass | 13 / 13 | 13 / 13 |
+| invariants_and_boundaries | 5 / 5 | 5 / 5 |
+| determinism_and_statelessness | 1 / 1 | 1 / 1 |
+| pooled_sla | 5 / 5 | 5 / 5 |
+| resource_and_budget | 2 / 2 | 2 / 2 |
+
+The complete results JSON files give per-check details, including the 128-row probe, array immutability, endpoint gaps, antipodal invariance and repeatability. The last two checks reported zero maximum deviations.
+## Historical regression checks
+
+The original 144-trial blind test produced pooled errors 0.1261 / 1.0180 / 1.2733 / 2.9156 / 0.3916 and maxima 0.2444 / 1.2774 / 1.8388 / 3.6757 / 0.4496. The original biased-beacon and combined clock errors are now 0.1584 and 0.2444 ticks. The asymmetric total error is 1.0242% BW. The historical 12409761 regression suite ran through the unchanged private check.py and phantom.py in Docker. Its reward was 1.0, with physical bounds [0.0, 0.6552763985617085, 1.252978696459269]. These historical comparisons use the old ceilings and are separate from the new acceptance population.
+
+
+| Legacy lock | Metric | Old limit | Error | Margin |
+| --- | --- | --- | --- | --- |
+| pooled | clock | 0.95 | 0.63487 | 33.17% |
+| pooled | bilateral | 1.73 | 1.36997 | 20.81% |
+| pooled | total | 1.89 | 1.38509 | 26.71% |
+| pooled | transfer | 5.52 | 4.19036 | 24.09% |
+| pooled | loading_rate | 0.622 | 0.43517 | 30.04% |
+| regime | clock | 1.343 | 0.92886 | 30.84% |
+| regime | bilateral | 2.27 | 1.92806 | 15.06% |
+| regime | total | 2.49 | 1.82120 | 26.86% |
+| regime | transfer | 8.15 | 6.57292 | 19.35% |
+| regime | loading_rate | 0.89 | 0.66329 | 25.47% |
 
 ## Negative controls
 
-| Control | Reward | Clock | Bilateral | Total | Transfer | Rate | Failed pools | Regimes failing ≥2 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| nop | 0.0 | — | — | — | — | — | — | — |
-| standalone_bypass | 0.0 | — | — | — | — | — | — | — |
-| decoupled_or_static | 0.0 | 1.368433 | 2.636064 | 3.851429 | 7.470018 | 1.078742 | 5 | 9 |
-| strong_competent_baseline | 0.0 | 1.108345 | 2.168410 | 2.856280 | 5.743437 | 0.709588 | 5 | 5 |
+Private files live in `a-controls/`. The nop leaves both starters intact after smoke. The standalone script implements a back-only load proxy outside the instrument. Neither makes the required edits and both fail before scoring. The decoupled and strong controls use the two function bodies from Role B’s respective checks, installed through the same region installer as the oracle. The former interpolates beacons and fits an affine prior calibration. The latter fits Tukey-weighted clock curves and uses low-pass, multi-lag ridge on all IMUs and priors with a physical projection. Both numerical controls complete the full suite.
 
-The untouched workspace passes smoke. A separate executable estimator rotates pelvic data and estimates loading from vertical acceleration and lateral balance but leaves the integration points untouched. Both are rejected before scoring. The static control uses per-device median lag, the actual frozen estimator and a bounded contact gate. The strong implementation uses iteratively reweighted curvature smoothing, banded solves with bounded extrapolation, robust sensor despiking, participant-specific lagged multichannel ridge estimation of total and share, nonlinear prior features, zero-phase filtering and constrained load redistribution. Both integrated controls met structural and force bounds. Their failures were quantitative.
 
-### Strong baseline
+| Control | Reward | Pass / fail | Pooled errors | Failed regimes | Failed pooled metrics |
+| --- | --- | --- | --- | --- | --- |
+| nop | 0.0 | 5 / 2 | not scored | not scored | — |
+| standalone_bypass | 0.0 | 5 / 2 | not scored | not scored | — |
+| decoupled_or_static | 0.0 | 21 / 17 | 1.2687 / 6.5092 / 5.1633 / 15.7169 / 1.9384 | 12 | clock, bilateral, total, transfer, loading_rate |
+| strong_competent_baseline | 0.0 | 27 / 11 | 0.9496 / 1.8112 / 2.3721 / 4.0966 / 0.4481 | 7 | clock, bilateral, total, transfer |
 
-| Regime | Clock | Bilateral | Total | Transfer | Rate | Exceeded caps |
-|---|---:|---:|---:|---:|---:|---:|
-| 0 | 0.543263 | 1.463239 | 1.955382 | 4.013349 | 0.531443 | 0 |
-| 1 | 0.630098 | 1.413861 | 1.810300 | 3.539729 | 0.390274 | 0 |
-| 2 | 1.367474 | 2.576586 | 3.012329 | 8.093778 | 0.966755 | 4 |
-| 3 | 0.562174 | 1.442102 | 1.876712 | 3.755847 | 0.467384 | 0 |
-| 4 | 1.421804 | 1.701196 | 1.703968 | 6.083868 | 0.573377 | 1 |
-| 5 | 0.558630 | 1.919649 | 2.564486 | 4.623301 | 0.554081 | 1 |
-| 6 | 1.549765 | 3.037642 | 3.886280 | 8.312432 | 1.020873 | 5 |
-| 7 | 0.816329 | 1.560271 | 1.981912 | 4.205941 | 0.530838 | 0 |
-| 8 | 1.476497 | 1.631853 | 1.992650 | 4.744260 | 0.551033 | 1 |
-| 9 | 1.479245 | 3.019789 | 4.658757 | 6.411761 | 0.886145 | 3 |
-| 10 | 1.312858 | 2.580399 | 3.032111 | 7.753617 | 0.903389 | 3 |
-| 11 | 1.582003 | 3.674334 | 5.800470 | 7.383358 | 1.139459 | 4 |
 
-### Development oracle
+| Strong control population | Errors | Missed limits |
+| --- | --- | --- |
+| R01_nominal_field | 0.3377 / 1.4812 / 2.3955 / 3.2496 / 0.3983 | clock |
+| R02_beacon_bias_bursts | 3.6168 / 3.7870 / 2.3595 / 9.3675 / 0.6608 | clock, bilateral, transfer, loading_rate |
+| R03_nonlinear_clock_warp | 1.4169 / 1.9227 / 2.2430 / 5.0468 / 0.4381 | clock, bilateral |
+| R04_packet_dropouts | 0.2900 / 1.5347 / 2.2691 / 3.1469 / 0.4134 | — |
+| R05_mount_vibration | 0.2172 / 1.1285 / 1.9159 / 2.5042 / 0.3704 | — |
+| R06_impulsive_artifacts | 0.2497 / 1.8068 / 3.1343 / 4.2238 / 0.5314 | bilateral, total |
+| R07_cadence_drift | 0.2967 / 1.2153 / 2.0474 / 2.6282 / 0.3763 | — |
+| R08_asymmetric_limp | 0.3333 / 1.1971 / 2.4078 / 2.5650 / 0.3545 | clock |
+| R09_brisk_loading_short_ds | 0.2595 / 1.1169 / 2.2109 / 2.9723 / 0.4521 | — |
+| R10_slow_prolonged_ds | 0.2668 / 0.9573 / 1.6847 / 1.5397 / 0.2575 | — |
+| R11_soft_tissue_coupling | 0.3918 / 1.3260 / 1.7060 / 3.0225 / 0.3899 | clock |
+| R12_combined_adversarial | 3.7193 / 4.2611 / 4.0910 / 8.8924 / 0.7352 | clock, bilateral, total, transfer, loading_rate |
 
-| Regime | Clock | Bilateral | Total | Transfer | Rate | Exceeded caps |
-|---|---:|---:|---:|---:|---:|---:|
-| 0 | 0.466792 | 1.186815 | 1.349308 | 3.941403 | 0.489599 | 0 |
-| 1 | 0.474496 | 1.182255 | 1.220856 | 3.353933 | 0.340916 | 0 |
-| 2 | 0.922769 | 1.563750 | 2.091031 | 4.767570 | 0.716144 | 0 |
-| 3 | 0.480518 | 1.211307 | 1.369432 | 3.653200 | 0.440002 | 0 |
-| 4 | 1.021092 | 1.207851 | 1.422411 | 3.954071 | 0.452159 | 0 |
-| 5 | 0.444099 | 1.370624 | 1.193038 | 4.219278 | 0.389631 | 0 |
-| 6 | 0.869345 | 1.890288 | 1.980276 | 6.837188 | 0.734072 | 0 |
-| 7 | 0.640627 | 1.211674 | 1.386509 | 3.853386 | 0.472456 | 0 |
-| 8 | 0.848784 | 1.269576 | 1.354931 | 3.918791 | 0.465910 | 0 |
-| 9 | 0.960700 | 1.439004 | 1.397836 | 4.220948 | 0.400067 | 0 |
-| 10 | 0.973320 | 1.747373 | 1.918771 | 5.873520 | 0.699064 | 0 |
-| 11 | 1.021088 | 1.789993 | 1.699563 | 6.053300 | 0.549304 | 0 |
-
-### Independent oracle
-
-| Regime | Clock | Bilateral | Total | Transfer | Rate | Exceeded caps |
-|---|---:|---:|---:|---:|---:|---:|
-| 0 | 0.458808 | 1.185791 | 1.329417 | 4.034024 | 0.527653 | 0 |
-| 1 | 0.470761 | 1.102310 | 1.153834 | 3.090200 | 0.310653 | 0 |
-| 2 | 0.889605 | 1.660869 | 2.316240 | 4.814393 | 0.702616 | 0 |
-| 3 | 0.489492 | 1.266713 | 1.493568 | 3.898017 | 0.416646 | 0 |
-| 4 | 1.140334 | 1.165822 | 1.332982 | 3.829695 | 0.450420 | 0 |
-| 5 | 0.468856 | 1.291803 | 1.107873 | 4.025286 | 0.356905 | 0 |
-| 6 | 0.900627 | 1.835689 | 1.870083 | 6.611385 | 0.698269 | 0 |
-| 7 | 0.628939 | 1.168463 | 1.352610 | 3.836282 | 0.457685 | 0 |
-| 8 | 0.843099 | 1.185105 | 1.541678 | 3.413135 | 0.434874 | 0 |
-| 9 | 1.079344 | 1.550637 | 1.585808 | 4.460816 | 0.459283 | 0 |
-| 10 | 1.033467 | 1.740554 | 1.972291 | 5.670476 | 0.728563 | 0 |
-| 11 | 1.228297 | 1.627697 | 1.643048 | 5.128290 | 0.503455 | 0 |
-
-## Additional calibration checks
-
-Each prior cohort passed twice with matching digests. The rounds directory holds the first two pairs. The final directory holds replication and all final verification runs. The margins below apply final published limits to the recorded values.
-
-| Cohort | Axis | Mean | Pool margin | Max | Cap margin |
-|---|---|---:|---:|---:|---:|
-| unseen | Clock | 0.763069 | 19.68% | 1.138375 | 15.24% |
-| unseen | Bilateral | 1.403892 | 18.85% | 1.798463 | 20.77% |
-| unseen | Total | 1.564792 | 17.21% | 2.048782 | 17.72% |
-| unseen | Transfer | 4.423363 | 19.87% | 6.228203 | 23.58% |
-| unseen | Rate | 0.507178 | 18.46% | 0.708356 | 20.41% |
-| blind | Clock | 0.778341 | 18.07% | 1.066430 | 20.59% |
-| blind | Bilateral | 1.409475 | 18.53% | 1.794647 | 20.94% |
-| blind | Total | 1.582908 | 16.25% | 1.953420 | 21.55% |
-| blind | Transfer | 4.404198 | 20.21% | 6.856895 | 15.87% |
-| blind | Rate | 0.504838 | 18.84% | 0.730749 | 17.89% |
-| replication | Clock | 0.804674 | 15.30% | 1.141278 | 15.02% |
-| replication | Bilateral | 1.408721 | 18.57% | 1.812491 | 20.15% |
-| replication | Total | 1.543432 | 18.34% | 1.951461 | 21.63% |
-| replication | Transfer | 4.455402 | 19.29% | 6.730283 | 17.42% |
-| replication | Rate | 0.508303 | 18.28% | 0.706435 | 20.63% |
-
-The standalone module was also called independently on one phantom walk and produced a finite 2048 × 2 array. See bypass_check.log. Its integration failure is independent of accuracy.
+## Handoff
+The public manifest was regenerated after scanning public text and binary content for identifying strings. The original MIT attribution stays with the private solution. The previous reports are historical evidence. The new measurements cover the indicated cohorts and do not guarantee the same margins for every possible seed or for physical patients.

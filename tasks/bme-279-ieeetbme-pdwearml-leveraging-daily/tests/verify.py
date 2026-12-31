@@ -1,18 +1,6 @@
-"""Independent blind verifier for wrist tremor signal recovery.
-
-Evaluates the candidate implementation in /workspace freshly against:
-1. Integration & anti-bypass checks (file integrity, immutable runner/kernels, modified modules,
-   upstream call-path execution, read-only input respect).
-2. Physical & contract invariants (determinism, zero cross-call state, boundary resilience,
-   instrument range cap ||Y||_2 <= 2.0, smoke check).
-3. 16 hidden physical regimes x 32 triplets = 512 triplets (50/50 fs=100 & fs=200 Hz)
-   served via a single persistent runner.py process over stdin/stdout binary IPC.
-4. Pooled SLAs (E, Q, A, C, P) and per-regime SLAs (E, A+0.3Q, C, P) per CONTRACT.md.
-5. Resource/memory budget (<= 3 GiB peak total RSS).
-"""
+"""Physical triplets, integration checks and dual limits on all five readouts."""
 import hashlib
 import json
-import math
 import os
 import resource
 import select
@@ -39,23 +27,20 @@ STARTER_SHA256 = {
 }
 
 # Exact CONTRACT.md thresholds (all inclusive <=)
-POOLED_LIMITS = {
-    "E": 0.0494,
-    "Q": 0.0157,
-    "A": 0.0317,
-    "C": 0.0250,
-    "P": 0.0363,
-}
-REGIME_LIMITS = {
-    "E": 0.0725,
-    "AQ": 0.0500,
-    "P": 0.0500,
-    "C_indiv": 0.0344,
-    "C_comb": 0.0365,
-}
+KEYS = "EQACP"
+# Each row follows KEYS. Row zero is pooled.
+LIMITS = [
+    (0.0533, 0.0209, 0.0360, 0.0316, 0.0462),
+    (0.0445, 0.0171, 0.0305, 0.0259, 0.0383),
+    (0.0491, 0.0231, 0.0373, 0.0307, 0.0443),
+    (0.0554, 0.0222, 0.0399, 0.0338, 0.0487),
+    (0.0640, 0.0205, 0.0380, 0.0371, 0.0534),
+]
+POOLED_LIMITS = dict(zip(KEYS, LIMITS[0]))
+SEED_BASE = 127900000
 NORM_LIMIT = 2.0
-TRIPLETS_PER_REGIME = 32
-MAX_TOTAL_RSS_MIB = 3072.0  # 3 GiB
+TRIPLETS_PER_REGIME = 256
+MAX_TOTAL_RSS_MIB = 304.0
 
 
 def sha256_file(path: Path) -> str:
@@ -115,7 +100,7 @@ def score_triplet_vectorized(ref: np.ndarray, est: np.ndarray, fs: int):
         RX = np.sqrt(np.mean(np.sum(Xw * Xw, axis=2), axis=1))
         RY = np.sqrt(np.mean(np.sum(Yw * Yw, axis=2), axis=1))
         q_mask = RX <= 0.04
-        a_mask = RX >= 0.13
+        a_mask = RX >= 0.18
         if q_mask.any():
             Q_vals.append(RY[q_mask])
         if a_mask.any():
@@ -133,15 +118,15 @@ def score_triplet_vectorized(ref: np.ndarray, est: np.ndarray, fs: int):
             best_y = np.maximum(best_y, vy)
         CX = np.sqrt(best_x)
         CY = np.sqrt(best_y)
-        C_vals.append(np.abs(CX - CY))
+        C_vals.append(np.abs(CX - CY)[~(q_mask | a_mask)])
 
         # P(X), P(Y): welch per-axis one-sided PSD with nperseg=min(256, L)
         f, px = welch(Xw_t, fs, nperseg=M)
         _, py = welch(Yw_t, fs, nperseg=M)
         fmask = (f >= 3.0) & (f <= 8.0)
-        PX = np.sqrt(np.sum(px[:, :, fmask], axis=1) * df)
-        PY = np.sqrt(np.sum(py[:, :, fmask], axis=1) * df)
-        P_vals.append(np.linalg.norm(PX - PY, axis=1))
+        PX = np.sqrt(px[:, :, fmask] * df)
+        PY = np.sqrt(py[:, :, fmask] * df)
+        P_vals.append(np.linalg.norm(PX - PY, axis=(1,2)))
 
     return (
         np.concatenate(E_vals),
@@ -208,7 +193,12 @@ class RunnerClient:
         n = int(raw.shape[1])
         payload = f"{fs} {n}\n".encode("ascii") + np.ascontiguousarray(raw, dtype="<f8").tobytes()
         assert self.proc.stdin is not None and self.proc.stdout is not None
-        self.proc.stdin.write(payload)
+        pending = memoryview(payload)
+        while pending:
+            sent = self.proc.stdin.write(pending)
+            if not sent:
+                raise BrokenPipeError("runner input closed")
+            pending = pending[sent:]
         self.proc.stdin.flush()
         out_bytes = read_exact_with_timeout(self.proc.stdout, 72 * n, timeout_s)
         self.peak_rss_mib = max(self.peak_rss_mib, get_proc_vmhwm_mib(self.proc.pid))
@@ -474,7 +464,7 @@ def main():
                 client1 = RunnerClient(WORKSPACE)
 
         # =====================================================================
-        # Families 3-7: Full 16 Hidden Regimes x 32 Triplets = 512 Triplets
+        # Families 3-7: Full 4 Hidden Regimes x 256 Triplets = 1024 Triplets
         # =====================================================================
         pooled_E, pooled_Q, pooled_A, pooled_C, pooled_P = [], [], [], [], []
         global_max_norm = 0.0
@@ -489,7 +479,7 @@ def main():
 
             for k in range(TRIPLETS_PER_REGIME):
                 fs = 100 if (k % 2 == 0) else 200
-                seed = 27900000 + r_idx * 1000 + k
+                seed = SEED_BASE + (k // 128) * 401962980 + r_idx * 1000 + k % 128
                 raw, trem = generate_triplet(spec, fs, seed)
                 ref = np.array([ref_process_record(trem[s], fs) for s in range(3)], dtype=np.float64)
 
@@ -549,39 +539,13 @@ def main():
             pooled_C.append(rC)
             pooled_P.append(rP)
 
-            mE = float(rE.mean())
-            mQ = float(rQ.mean()) if len(rQ) else float("inf")
-            mA = float(rA.mean()) if len(rA) else float("inf")
-            mAQ = mA + 0.3 * mQ
-            mC = float(rC.mean())
-            mP = float(rP.mean())
-            c_lim = REGIME_LIMITS["C_indiv"] if spec["kind"] == "indiv" else REGIME_LIMITS["C_comb"]
-
-            ok = (
-                len(rQ) > 0
-                and len(rA) > 0
-                and reg_max_norm <= NORM_LIMIT
-                and mE <= REGIME_LIMITS["E"]
-                and mAQ <= REGIME_LIMITS["AQ"]
-                and mC <= c_lim
-                and mP <= REGIME_LIMITS["P"]
-            )
-            detail = (
-                f"E={mE:.4f}(<={REGIME_LIMITS['E']}) A+0.3Q={mAQ:.4f}(<={REGIME_LIMITS['AQ']}) "
-                f"C={mC:.4f}(<={c_lim}) P={mP:.4f}(<={REGIME_LIMITS['P']}) "
-                f"Q={mQ:.4f} A={mA:.4f} max_norm={reg_max_norm:.4f} nQ={len(rQ)} nA={len(rA)}"
-            )
-            add_case(
-                spec["name"],
-                spec["family"],
-                ok,
-                detail,
-                {
-                    "E": mE, "Q": mQ, "A": mA, "A_plus_03Q": mAQ, "C": mC, "P": mP,
-                    "C_limit": c_lim, "max_norm": reg_max_norm,
-                    "n_quiet": int(len(rQ)), "n_active": int(len(rA)),
-                },
-            )
+            means = {k: float(x.mean()) for k,x in zip(KEYS, (rE,rQ,rA,rC,rP))}
+            limits = dict(zip(KEYS, LIMITS[r_idx+1]))
+            ok = reg_max_norm <= NORM_LIMIT and all(means[k] <= limits[k] for k in KEYS)
+            detail = " ".join(f"{k}={means[k]:.6f}(<={limits[k]})" for k in KEYS)
+            add_case(spec["name"], spec["family"], ok, detail,
+                     dict(means, limits=limits, max_norm=reg_max_norm,
+                          n_quiet=len(rQ), n_active=len(rA), n_transition=len(rC)))
 
         peak_child_mib = max(peak_child_mib, client1.peak_rss_mib)
         stderr_txt = client1.close()
@@ -641,7 +605,7 @@ def main():
     elapsed_sec = time.monotonic() - t_start
 
     add_case(
-        "peak_memory_under_3gib",
+        "peak_memory_under_304mib",
         "resource_and_memory_budget",
         total_rss_mib <= MAX_TOTAL_RSS_MIB,
         f"total_peak_rss={total_rss_mib:.1f} MiB (self={self_rss_mib:.1f}, child={child_peak_mib:.1f}) <= {MAX_TOTAL_RSS_MIB:.0f} MiB; elapsed={elapsed_sec:.2f}s",

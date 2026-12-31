@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+sha256sum -c repair/frozen.sha256
+read -r digest _ <repair/frozen.sha256
+pair() {
+    for i in 1 2; do
+        ./run oracle "$1" "$2-$i"
+    done
+}
+pair formal dev &
+p=$!
+for i in 1 2 3; do
+    pair "$((16#${digest:$((i*8)):8}))" "hold$i" &
+    jobs_list[$i]=$!
+done
+wait "$p"
+for i in 1 2 3; do wait "${jobs_list[$i]}"; done

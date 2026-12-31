@@ -1,0 +1,6 @@
+#!/bin/bash
+cd "$(dirname "$0")"
+a=$PWD
+cd ../../../tasks/$(basename "$(dirname "$a")")
+export PYTHONPATH=$PWD/tests PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+/data/shared/envs/netbench-audit-scipy/bin/python $a/quick.py "$@"

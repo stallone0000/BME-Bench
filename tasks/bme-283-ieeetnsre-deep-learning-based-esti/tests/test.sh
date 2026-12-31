@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 
-export OPENBLAS_NUM_THREADS=2
+export OPENBLAS_NUM_THREADS=1
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2

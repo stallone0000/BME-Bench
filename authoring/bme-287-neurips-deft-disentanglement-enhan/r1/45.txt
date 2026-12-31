@@ -1,0 +1,41 @@
+python3 - <<'PY'
+p='observation.py'
+s=open(p).read()
+s=s.replace('REST = np.array([0, 1, 2, 14, 15])\n','')
+s=s.replace('''SIZE = WINDOWS * ELECTRODES
+WINDOW_INDEX''','''SIZE = WINDOWS * ELECTRODES
+REFERENCE_POWER = np.tile(REFERENCE**2, WINDOWS)
+ACTIVE_INDEX = (ACTIVE[:, None] * 6 + np.arange(6)).ravel()
+WINDOW_INDEX''')
+s=s.replace('''    factor = curvature(fields, unmix, fitted)
+    cortical''','''    factor = curvature(fields, unmix, fitted)
+    if learn:
+        posterior = cho_solve(factor, np.eye(SIZE), check_finite=False)
+        posterior = posterior.reshape(WINDOWS, ELECTRODES, WINDOWS, ELECTRODES)
+        gain_second_moment = (gain @ gain.T + np.einsum('ieje->ij', posterior)) / (ELECTRODES - 1)
+        return (gain_second_moment,)
+
+    cortical''')
+s=s.replace('''    if learn:
+        posterior = cho_solve(factor, np.eye(SIZE), check_finite=False)
+        posterior = posterior.reshape(WINDOWS, ELECTRODES, WINDOWS, ELECTRODES)
+        gain_second_moment = (gain @ gain.T + np.einsum('ieje->ij', posterior)) / (ELECTRODES - 1)
+        return measured, covariance, coefficient_var, gain_second_moment
+''','')
+s=s.replace('''    if len(maps) >= 12:
+        for _ in range(3):
+            _, _, _, moments''','''    if len(maps) >= 12:
+        # Pool posterior second moments across calibration subjects to learn
+        # the window-to-window structure of the gain drift.
+        for _ in range(3):
+            (moments,)''')
+s=s.replace('signal = np.exp(2. * z) * np.tile(REFERENCE**2, WINDOWS)','signal = np.exp(2. * z) * REFERENCE_POWER')
+s=s.replace('np.log(total / np.tile(REFERENCE**2, WINDOWS))','np.log(total / REFERENCE_POWER)')
+s=s.replace('''    active_idx = (ACTIVE[:, None] * 6 + np.arange(6)).ravel()
+    identity = np.tile(np.eye(6), (WINDOWS, 1))
+    initial_rest = rest_mean.copy()
+    rest, response = initial_rest, response_mean''','''    identity = np.tile(np.eye(6), (WINDOWS, 1))
+    rest, response = rest_mean, response_mean''')
+s=s.replace('len(active_idx)', 'len(ACTIVE_INDEX)').replace('[active_idx', '[ACTIVE_INDEX')
+open(p,'w').write(s)
+PY

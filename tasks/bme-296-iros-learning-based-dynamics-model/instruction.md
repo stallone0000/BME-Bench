@@ -1,0 +1,5 @@
+A flexible instrument on a surgical robotics bench has been reassembled. The nine drives still follow their factory response, but routing friction, compliance, payload sensitivity and section coupling differ between assemblies. A tracking camera supplies section measurements during commissioning and between motion packets. During a packet, the instrument must finish the entire command sequence without further measurements.
+
+Complete the transmission model in `/workspace/models/dynamics.py` and the preview controller in `/workspace/models/policy.py`. Each assembly must predict an unseen motion from a short measured history and follow a separate sequence of tip poses. The same calibration serves both jobs. Aim for accurate position and pointing throughout the maneuver while limiting motor chatter and staying inside the mechanical envelope.
+
+Read `/workspace/CONTRACT.md` for the edit boundary, tensor layouts, timing, units, safety checks and grading rules. Work offline on CPU. Run `cd /workspace && python3 smoke.py` to check the interface. It contains no performance test. Leave your implementation in the two modules for automatic evaluation.

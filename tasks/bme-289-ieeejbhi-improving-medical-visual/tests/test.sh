@@ -21,7 +21,7 @@ export PYTHONDONTWRITEBYTECODE=1
 timeout -k 10 575 python3 /tests/run_verifier.py --workspace /workspace --out-dir "$OUT_DIR"
 RC=$?
 
-if [[ ! -f "$OUT_DIR/reward.txt" || ! -f "$OUT_DIR/results.json" ]]; then
+if [[ "$RC" -ne 0 || ! -f "$OUT_DIR/reward.txt" || ! -f "$OUT_DIR/results.json" ]]; then
     cat > "$OUT_DIR/results.json" <<EOF
 {
   "reward": 0.0,

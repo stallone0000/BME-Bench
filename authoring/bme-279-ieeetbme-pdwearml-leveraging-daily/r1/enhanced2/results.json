@@ -1,0 +1,302 @@
+{
+  "counts": {
+    "total": 21,
+    "pass": 21,
+    "fail": 0
+  },
+  "reward": 1.0,
+  "elapsed_sec": 40.377,
+  "families": {
+    "integration_and_anti_bypass": {
+      "total": 4,
+      "pass": 4,
+      "fail": 0
+    },
+    "physical_and_contract_invariants": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "regrip": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "interruption": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "contact": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "combined": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "pooled_sla_accuracy": {
+      "total": 6,
+      "pass": 6,
+      "fail": 0
+    },
+    "resource_and_memory_budget": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "name": "regular_files_only",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "all 4 required modules are regular files"
+    },
+    {
+      "name": "immutable_harness_hashes",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "runner.py and kernels.py byte-identical to starter"
+    },
+    {
+      "name": "both_modules_modified",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "utils_watch.py and activity_combination_loader.py both modified"
+    },
+    {
+      "name": "upstream_call_path_and_readonly",
+      "family": "integration_and_anti_bypass",
+      "status": "pass",
+      "detail": "{\"ok\": true, \"counts\": {\"proc1\": 3, \"fe\": 3, \"merge\": 1, \"recon\": 1}, \"fe_args_ok\": true, \"fe_non_none\": true, \"readonly_ok\": true, \"max_norm\": 0.9581398934891506}"
+    },
+    {
+      "name": "smoke_short_record",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "rc=0 stdout='(3, 450, 3)'"
+    },
+    {
+      "name": "no_cross_call_state",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "max_abs_diff=0.000e+00",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "name": "cross_process_determinism",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "max_abs_diff=0.000e+00",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "name": "boundary_zero_variance_channel",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "shape=(3, 2100, 3) finite=True max_norm=0.9552",
+      "metrics": {
+        "max_norm": 0.9552265310814947
+      }
+    },
+    {
+      "name": "boundary_high_amp_spike_cap",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "shape=(3, 4200, 3) finite=True max_norm=1.2232",
+      "metrics": {
+        "max_norm": 1.2232291091197391
+      }
+    },
+    {
+      "name": "boundary_pure_quiet_no_crash",
+      "family": "physical_and_contract_invariants",
+      "status": "pass",
+      "detail": "shape=(3, 2100, 3) finite=True max_norm=0.8397",
+      "metrics": {
+        "max_norm": 0.8396741906049537
+      }
+    },
+    {
+      "name": "R1_regrip",
+      "family": "regrip",
+      "status": "pass",
+      "detail": "E=0.035809(<=0.06) Q=0.013566(<=0.03) A=0.024201(<=0.05) C=0.022076(<=0.04) P=0.030602(<=0.05)",
+      "metrics": {
+        "E": 0.03580882091535232,
+        "Q": 0.013566215452070002,
+        "A": 0.02420145321992003,
+        "C": 0.022076129168898433,
+        "P": 0.030601849607924187,
+        "limits": {
+          "E": 0.06,
+          "Q": 0.03,
+          "A": 0.05,
+          "C": 0.04,
+          "P": 0.05
+        },
+        "max_norm": 1.5489756311912517,
+        "n_quiet": 4255,
+        "n_active": 5245,
+        "n_transition": 868
+      }
+    },
+    {
+      "name": "R2_interruption",
+      "family": "interruption",
+      "status": "pass",
+      "detail": "E=0.038787(<=0.06) Q=0.017496(<=0.03) A=0.029592(<=0.05) C=0.024464(<=0.04) P=0.034918(<=0.05)",
+      "metrics": {
+        "E": 0.038786916161978005,
+        "Q": 0.01749613779011276,
+        "A": 0.0295922441678093,
+        "C": 0.024464054978640435,
+        "P": 0.03491778102470817,
+        "limits": {
+          "E": 0.06,
+          "Q": 0.03,
+          "A": 0.05,
+          "C": 0.04,
+          "P": 0.05
+        },
+        "max_norm": 1.5252064209241587,
+        "n_quiet": 4424,
+        "n_active": 4779,
+        "n_transition": 1165
+      }
+    },
+    {
+      "name": "R3_contact",
+      "family": "contact",
+      "status": "pass",
+      "detail": "E=0.044048(<=0.06) Q=0.016763(<=0.03) A=0.031356(<=0.05) C=0.028062(<=0.04) P=0.038497(<=0.05)",
+      "metrics": {
+        "E": 0.04404750178126965,
+        "Q": 0.016763342021073435,
+        "A": 0.03135553775893655,
+        "C": 0.028062345979487563,
+        "P": 0.03849674728341888,
+        "limits": {
+          "E": 0.06,
+          "Q": 0.03,
+          "A": 0.05,
+          "C": 0.04,
+          "P": 0.05
+        },
+        "max_norm": 1.5101518602456296,
+        "n_quiet": 4327,
+        "n_active": 5142,
+        "n_transition": 899
+      }
+    },
+    {
+      "name": "R4_combined",
+      "family": "combined",
+      "status": "pass",
+      "detail": "E=0.051783(<=0.06) Q=0.016141(<=0.03) A=0.030728(<=0.05) C=0.029693(<=0.04) P=0.043253(<=0.05)",
+      "metrics": {
+        "E": 0.05178331758612776,
+        "Q": 0.01614088388760527,
+        "A": 0.030728027710476325,
+        "C": 0.0296928531463966,
+        "P": 0.043253020960542635,
+        "limits": {
+          "E": 0.06,
+          "Q": 0.03,
+          "A": 0.05,
+          "C": 0.04,
+          "P": 0.05
+        },
+        "max_norm": 1.6500000000000001,
+        "n_quiet": 4134,
+        "n_active": 5482,
+        "n_transition": 752
+      }
+    },
+    {
+      "name": "pooled_E",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "E=0.04261 <= 0.0500 (headroom +14.8%)",
+      "metrics": {
+        "value": 0.04260663911118193,
+        "limit": 0.05,
+        "headroom_pct": 14.786721777636137
+      }
+    },
+    {
+      "name": "pooled_Q",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "Q=0.01601 <= 0.0200 (headroom +20.0%)",
+      "metrics": {
+        "value": 0.016008667167360654,
+        "limit": 0.02,
+        "headroom_pct": 19.95666416319673
+      }
+    },
+    {
+      "name": "pooled_A",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "A=0.02896 <= 0.0400 (headroom +27.6%)",
+      "metrics": {
+        "value": 0.028963540298417485,
+        "limit": 0.04,
+        "headroom_pct": 27.591149253956292
+      }
+    },
+    {
+      "name": "pooled_C",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "C=0.02585 <= 0.0300 (headroom +13.8%)",
+      "metrics": {
+        "value": 0.02584684548598521,
+        "limit": 0.03,
+        "headroom_pct": 13.843848380049296
+      }
+    },
+    {
+      "name": "pooled_P",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "P=0.03682 <= 0.0400 (headroom +8.0%)",
+      "metrics": {
+        "value": 0.03681734971914847,
+        "limit": 0.04,
+        "headroom_pct": 7.956625702128829
+      }
+    },
+    {
+      "name": "global_norm_cap_2.0",
+      "family": "pooled_sla_accuracy",
+      "status": "pass",
+      "detail": "global_max_norm=1.65000 <= 2.0",
+      "metrics": {
+        "max_norm": 1.6500000000000001,
+        "limit": 2.0
+      }
+    },
+    {
+      "name": "peak_memory_under_512mib",
+      "family": "resource_and_memory_budget",
+      "status": "pass",
+      "detail": "total_peak_rss=245.3 MiB (self=105.8, child=139.4) <= 512 MiB; elapsed=40.38s",
+      "metrics": {
+        "total_rss_mib": 245.27734375,
+        "self_rss_mib": 105.83984375,
+        "child_rss_mib": 139.4375,
+        "limit_mib": 512.0,
+        "elapsed_sec": 40.37666096491739
+      }
+    }
+  ]
+}

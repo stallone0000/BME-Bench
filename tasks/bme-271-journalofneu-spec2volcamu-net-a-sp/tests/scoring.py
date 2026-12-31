@@ -4,19 +4,19 @@ from __future__ import annotations
 import numpy as np
 
 POOLED_LIMITS = {
-    "source": 0.264,
-    "volume": 0.306,
-    "structure": 0.175,
-    "active": 0.132,
-    "quiet": 0.0465,
+    "source": 0.214,
+    "volume": 0.314,
+    "structure": 0.234,
+    "active": 0.215,
+    "quiet": 0.0386,
 }
 
 REGIME_LIMITS = {
-    "source": 0.306,
-    "volume": 0.347,
-    "structure": 0.198,
-    "active": 0.149,
-    "quiet": 0.0523,
+    "source": 0.219,
+    "volume": 0.333,
+    "structure": 0.240,
+    "active": 0.225,
+    "quiet": 0.040,
 }
 
 METRIC_ORDER = ("source", "volume", "structure", "active", "quiet")
@@ -90,7 +90,7 @@ def score_subject(
     one_minus_ssim_tissue = 1.0 - ssim[:, m]
     structure = float(np.sqrt(max(0.0, float(np.mean(one_minus_ssim_tissue)))))
 
-    # 4. Active error: RMS(B_hat - B) where abs(B) >= 90th percentile (linear interp)
+    # 4. Active error: relative L1 where abs(B) >= 90th percentile (linear interp)
     abs_bt = np.abs(bt).ravel()
     count = abs_bt.size
     sorted_abs = np.sort(abs_bt)
@@ -103,7 +103,9 @@ def score_subject(
     active_sel = np.abs(bt) >= q90
     if not np.any(active_sel):
         raise ValueError("Empty active scoring set.")
-    active = _rms(bh[active_sel] - bt[active_sel])
+    if not np.any(bt[active_sel]):
+        raise ValueError("Zero active coefficient mass.")
+    active = float(np.abs(bh[active_sel] - bt[active_sel]).sum() / np.abs(bt[active_sel]).sum())
 
     # 5. Quiet error: RMS(B_hat) where abs(B) <= 0.04
     quiet_sel = np.abs(bt) <= 0.04

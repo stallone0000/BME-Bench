@@ -31,7 +31,7 @@ class RegimeSpec:
     atlas_sigma_xy: float
 
 
-REGIMES: tuple[RegimeSpec, ...] = (
+PROFILES: tuple[RegimeSpec, ...] = (
     RegimeSpec(
         name="R1_large_reseat_and_spectral_drift",
         description="Extreme per-run cap displacements and large regional spectral peak shifts",
@@ -41,7 +41,7 @@ REGIMES: tuple[RegimeSpec, ...] = (
         interf_amp=2.4,
         interf_burst_mult=2.6,
         broadband_offset_std=0.40,
-        base_noise_std=0.118,
+        base_noise_std=0.137,
         hetero_ratio=2.3,
         transient_rate=0.015,
         transient_amp=(3.5, 6.5),
@@ -62,10 +62,10 @@ REGIMES: tuple[RegimeSpec, ...] = (
         cap_shift_range=(0.25, 0.72),
         peak_shift_range=(0.35, 0.92),
         n_interf_range=(2, 3),
-        interf_amp=3.8,
-        interf_burst_mult=4.5,
+        interf_amp=3.0,
+        interf_burst_mult=3.5,
         broadband_offset_std=0.45,
-        base_noise_std=0.115,
+        base_noise_std=0.109,
         hetero_ratio=2.5,
         transient_rate=0.015,
         transient_amp=(3.5, 7.0),
@@ -89,7 +89,7 @@ REGIMES: tuple[RegimeSpec, ...] = (
         interf_amp=2.6,
         interf_burst_mult=2.8,
         broadband_offset_std=0.65,
-        base_noise_std=0.125,
+        base_noise_std=0.112,
         hetero_ratio=4.6,
         transient_rate=0.036,
         transient_amp=(4.5, 9.5),
@@ -113,7 +113,7 @@ REGIMES: tuple[RegimeSpec, ...] = (
         interf_amp=2.5,
         interf_burst_mult=2.8,
         broadband_offset_std=0.40,
-        base_noise_std=0.115,
+        base_noise_std=0.138,
         hetero_ratio=2.4,
         transient_rate=0.016,
         transient_amp=(3.5, 6.5),
@@ -137,7 +137,7 @@ REGIMES: tuple[RegimeSpec, ...] = (
         interf_amp=2.4,
         interf_burst_mult=2.6,
         broadband_offset_std=0.40,
-        base_noise_std=0.115,
+        base_noise_std=0.138,
         hetero_ratio=2.3,
         transient_rate=0.015,
         transient_amp=(3.5, 6.5),
@@ -158,10 +158,10 @@ REGIMES: tuple[RegimeSpec, ...] = (
         cap_shift_range=(0.45, 0.95),
         peak_shift_range=(0.55, 1.15),
         n_interf_range=(2, 3),
-        interf_amp=2.9,
-        interf_burst_mult=3.4,
+        interf_amp=2.68,
+        interf_burst_mult=3.05,
         broadband_offset_std=0.50,
-        base_noise_std=0.102,
+        base_noise_std=0.108,
         hetero_ratio=3.4,
         transient_rate=0.022,
         transient_amp=(4.0, 8.5),
@@ -177,6 +177,32 @@ REGIMES: tuple[RegimeSpec, ...] = (
         atlas_sigma_xy=2.25,
     ),
 )
+
+@dataclass(frozen=True)
+class StressGroup:
+    name: str
+    sensors: tuple[int, int, int]
+    vascular: tuple[int, int, int]
+
+
+# Cross two acquisition families with two vascular challenges. Each
+# group uses three sensor profiles with a 2:1 split between two vascular profiles.
+REGIMES = (
+    StressGroup("remount_variable_load", (0, 1, 3), (0, 3, 3)),
+    StressGroup("contact_variable_load", (2, 4, 5), (0, 3, 3)),
+    StressGroup("remount_convergent", (0, 1, 3), (4, 4, 5)),
+    StressGroup("contact_convergent", (2, 4, 5), (4, 4, 5)),
+)
+
+
+def profile(group, index):
+    from dataclasses import replace
+    sensor = PROFILES[group.sensors[index % 3]]
+    vascular = PROFILES[group.vascular[(index // 3) % 3]]
+    fields = ("drainage_range", "convergent_drainage", "rebound_range", "load_shift_query",
+              "paired_outlier_rate", "paired_tissue_offset_std", "paired_voxel_noise_std", "atlas_sigma_xy")
+    return replace(sensor, name=group.name, **{key: getattr(vascular,key) for key in fields})
+
 
 HISTORY_VALUES = (3, 4, 5, 6, 7, 8)
 K_BANDS = ((0.25, 0.34), (0.34, 0.43), (0.43, 0.52))
@@ -453,9 +479,52 @@ def _sample_hrf_and_drainage(
     return W, p, j
 
 
+def vigilance(rng, activity):
+    # Alternating bouts with variable lengths and no observed boundaries.
+    # The shared network can be rotated or reversed between subjects.
+    n = len(activity)
+    axis = np.roll(np.array([1.,1.,1.,-1.,-1.,-1.]), rng.integers(6))
+    axis *= rng.uniform(.78, 1.22, 6)
+    state = np.empty(n)
+    for run in np.split(state, 3):
+        low = max(2, len(run)//8)
+        high = max(low, len(run)//4)
+        for _ in range(100):
+            value = rng.choice([-1, 1])
+            start = 0
+            while start < len(run):
+                stop = start + rng.integers(low, high + 1)
+                run[start:stop] = value
+                start, value = stop, -value
+            if abs(run.mean()) <= .21:
+                break
+        else:
+            raise RuntimeError("Could not balance vigilance bouts")
+    magnitude = rng.uniform(.126,.167)
+    strength = magnitude*state + rng.normal(0, .079, n)
+    env = np.array([1.,1.,.93,.72,.38,.11,0.,0.,0.,0.])
+    marker = strength[:,None,None]*axis[None,:,None]*env
+    A = np.clip(activity + marker, -2., 2.).astype(np.float32)
+    vascular = rng.uniform(.44,.54)*state
+    return A, vascular
+
+
+def recorder(rng, n):
+    # Unlogged changes in the spectral contrast scale, independent of physiology.
+    low = rng.uniform(.43,.63)
+    for _ in range(100):
+        changes = rng.random(n) < rng.uniform(.16,.41)
+        mode = (rng.integers(2) + changes.cumsum()) % 2
+        if .30 <= mode.mean() <= .70:
+            break
+    else:
+        raise RuntimeError("Could not balance recorder settings")
+    return np.where(mode,low,1.) * rng.uniform(.956,1.044,n)
+
+
 def generate_subject(
     seed: int,
-    spec: RegimeSpec,
+    spec: RegimeSpec | StressGroup,
     H: int,
     k: float,
     features_fn,
@@ -465,6 +534,8 @@ def generate_subject(
     m_paired: int = 48,
 ) -> dict:
     """Generate one complete subject (inputs + clean float64 ground truth)."""
+    if isinstance(spec, StressGroup):
+        spec = profile(spec, 0)
     rng = np.random.default_rng(seed)
     n_per_run = n_epochs // 3
     f_grid = np.arange(12, dtype=np.float64)
@@ -473,6 +544,7 @@ def generate_subject(
     atlas, mask = _make_atlas_and_mask(rng, spec.atlas_sigma_xy)
 
     A_f32 = _make_clean_activity(rng, n_epochs, spec.load_shift_query)
+    A_f32, vascular = vigilance(rng, A_f32)
     spectra_f32 = spectra.astype(np.float32)
     lead_f32 = lead.astype(np.float32)
     atlas_f32 = atlas.astype(np.float32)
@@ -552,7 +624,7 @@ def generate_subject(
                 drop_e = rng.choice(16, size=k_drop, replace=False)
                 P_run[tn, drop_e, :, :] = np.nan
 
-        power[s_idx:e_idx] = P_run
+        power[s_idx:e_idx] = P_run * recorder(rng,n_per_run)[:,None,None,None]
 
     power_f32 = power.astype(np.float32)
 
@@ -563,12 +635,13 @@ def generate_subject(
     gain = 0.28 + 0.72 / (1.0 + np.exp((load - k) / 0.035))
 
     W, p_drain, j_drain = _sample_hrf_and_drainage(rng, spec)
-    D = gain[:, None] * np.einsum("nrt,rt->nr", R, W)
+    D = ((1. + vascular)*gain)[:, None] * np.einsum("nrt,rt->nr", R, W)
 
     C = (1.0 - p_drain[None, :]) * D
     for i in range(6):
         C[:, j_drain[i]] += p_drain[i] * D[:, i]
 
+    np.testing.assert_allclose(C.sum(1), D.sum(1), atol=1e-12, rtol=1e-12)
     max_c = float(np.max(np.abs(C)))
     scale = min(1.0, 3.8 / max_c) if max_c > 0.0 else 1.0
     B = C * scale
@@ -622,13 +695,16 @@ def generate_subject(
     }
 
 
-def build_regime_schedule(regime_idx: int, base_seed: int = 20260711) -> list[tuple[int, int, float]]:
-    """Return 18 (seed, H, k) tuples balanced over H in {3..8} x 3 k-bands."""
+def build_regime_schedule(regime_idx: int, base_seed: int = 75239881) -> list[tuple[int, int, float]]:
+    """Cover all histories and bands, then add three histories per band."""
     rng = np.random.default_rng(base_seed + 1009 * (regime_idx + 1))
     combos: list[tuple[int, tuple[float, float]]] = []
     for H in HISTORY_VALUES:
         for band in K_BANDS:
             combos.append((H, band))
+    for b, band in enumerate(K_BANDS):
+        for h in HISTORY_VALUES[(regime_idx+b)%2::2]:
+            combos.append((h,band))
     order = rng.permutation(len(combos))
     schedule = []
     for idx_in_regime, c_idx in enumerate(order):

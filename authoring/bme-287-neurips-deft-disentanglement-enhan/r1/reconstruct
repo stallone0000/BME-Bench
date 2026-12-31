@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+a=$PWD
+root=$(dirname "$(dirname "$a")")
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cp "$root/easy-pool/$(basename "$a")__round-0/environment/model.py" "$work/"
+cd "$work"
+for step in 10 19 24 30 40 45; do
+    bash "$a/r1/$step.txt"
+    if [[ $step == 40 ]]; then cmp observation.py "$a/r1/step43.py"; fi
+done
+for f in model.py observation.py; do
+    cmp "$f" "$a/a-controls/r0_winner/$f"
+    sha256sum "$f"
+done

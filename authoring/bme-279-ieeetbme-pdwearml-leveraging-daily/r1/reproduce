@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$here"
+a=$(dirname "$here")
+id=$(basename "$a")
+task=$(dirname "$(dirname "$a")")/tasks/$id
+img=bmebench-a-$id:r1
+sha256sum -c freeze.sha256
+bash replay_check
+docker build -t "$img" "$task/environment"
+trap 'docker rmi -f "$img" || true' EXIT
+bash check_scalar
+for suffix in '' _repeat; do
+    ./run oracle "release_dev$suffix"
+    ./run oracle "release_validation$suffix" "$here/validation"
+    ./run oracle "release_v2$suffix" "$here/holdout2"
+    ./run oracle "release_v3$suffix" "$here/holdout3"
+done
+./run r0_winner release_winner
+bash release_controls
+python3 -B verify_release.py

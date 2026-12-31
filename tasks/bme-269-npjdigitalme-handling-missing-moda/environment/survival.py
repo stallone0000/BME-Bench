@@ -53,6 +53,6 @@ class CoxLoss(torch.nn.Module):
         raise NotImplementedError
 
 
-def restore(central, local, x):
-    """Return corrected descriptors at the original support."""
+def restore_joint(central, local, x):
+    """Return central-scale descriptors on the original support, (n, 3, 16)."""
     raise NotImplementedError

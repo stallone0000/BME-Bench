@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+sha256sum -c repair/frozen.sha256
+digest=$(head -1 repair/frozen.sha256 |cut -c1-64)
+pair() {
+    for i in 1 2; do
+        ./run oracle "$1" "$2-$i"
+    done
+}
+pair formal reference &
+p=$!
+pair "$((16#${digest:24:8}))" unseen
+wait "$p"

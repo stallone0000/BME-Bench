@@ -2,15 +2,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 id=${PWD##*/}
-d=bmebench-a-$id:dev
-trap 'docker rmi -f "$d" >/dev/null 2>&1 || true' EXIT
-docker build --network=none -t "$d" "../../tasks/$id/environment" >repair/build-final.log 2>&1
-python3 -B holdout.py prospective
-python3 -B audit.py
-for i in 1 2; do ./run oracle >"repair/final-dev$i.json"; done
-for i in 1 2; do ./run oracle prospective >"repair/prospective$i.json"; done
-./regress dev prospective
-for c in nop standalone_bypass decoupled_or_static spectral_gevd strong_competent_baseline multisetup_gls; do
-    ./run "$c" >"repair/final-$c.json"
-done
-python3 -B finish.py
+tag=bmebench-a-$id:r1
+trap 'docker rmi -f "$tag" || true' EXIT
+python=/data/shared/envs/harbor-bench/bin/python
+"$python" -B audit.py
+docker build --network=none -t "$tag" "../../tasks/$id/environment" >round1/build.log 2>&1
+./run r0_winner archive >round1/replay.json 2>round1/replay.log
+./round1/batch dev1 dev2 unseen1 unseen2 r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop
+"$python" -B finish.py

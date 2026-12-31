@@ -5,9 +5,10 @@ Implements the full coupled causal streaming inference specified in CONTRACT.md:
 2. 2-component Gaussian mixture (stay/drift vs reset) for per-channel coupling g[i],
    fused jointly across out-of-band AND in-band observations.
 3. Paired 2-channel acquisition-lane (b_l, a_l) Bayesian filtering:
-   - Exact 6D Gaussian-moment screening across all 21 (b, a) states per lane (<1 ms)
-   - Exact 3125-path enumeration & cavity marginalization across top-K lane states.
-4. Exact 142-node tree belief propagation + coupled (root, 3 zones, pickup u) HMM.
+   - Exact 6D Gaussian-moment screening across all 21 (b, a) states per lane
+   - Adaptive lossless pruning (keeps all lane states within 12 nats of peak, up to 4)
+   - Exact 3125-path enumeration & cavity marginalization across surviving lane states.
+4. Exact 142-node vectorized tree belief propagation + coupled (root, 3 zones, pickup u) HMM.
 5. Online causal Bayesian filtering over the hidden disturbance interval [start, stop)
    and recording base rates (h, r, s, p).
 6. Exact path-expectation band amplitude A (Bayes-optimal MMSE).
@@ -36,6 +37,9 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
                     idx += 1
             for n in range(1, 142):
                 self._parent[n] = int(self._anc[self._node_chs[n][0], scales[n] - 1])
+            self._p3_of_ch = np.array([self._parent[52 + c] - 16 for c in range(90)], dtype=np.int64)
+            self._p2_of_s3 = np.array([self._parent[16 + o3] - 4 for o3 in range(36)], dtype=np.int64)
+            self._z_of_s2 = np.array([self._parent[4 + o2] - 1 for o2 in range(12)], dtype=np.int64)
 
             self._ch_lane = np.full(90, -1, dtype=np.int64)
             self._lane_chs = [[] for _ in range(30)]
@@ -183,13 +187,13 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
         def rob_stats(Y_b):
             K = Y_b.shape[0]
             th = Y_b @ B.T
-            for _ in range(3):
+            for _ in range(2):
                 r = Y_b - th @ B
                 sc = np.maximum(np.median(np.abs(r), axis=1, keepdims=True) * 1.4826, 1.8)
                 w = 1.0 / (1.0 + (r / (2.5 * sc)) ** 2)
                 G = (w @ BB.T).reshape(K, D_dim, D_dim) + eyeD
                 th = np.linalg.solve(G, ((w * Y_b) @ B.T)[:, :, None])[:, :, 0]
-            for _ in range(3):
+            for _ in range(2):
                 r = Y_b - th @ B
                 r2 = r * r
                 l0 = lc0 - 0.5 * r2 / v0
@@ -279,45 +283,37 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
             cr = (Pd.reshape(K * 3, 6) @ C_flat.T).reshape(K, 3, 3125)
             return cc[:, None, None] - 0.5 * (qC[:, None, :] - 2.0 * cr + qd[:, :, None])
 
-        def gauss_marg_score(cc, muo, Covo, field_k, mu_C_k, Cov_C_k):
-            # Exact Gaussian integral over C ~ N(mu_C, Cov_C) for all (K, 3)
-            # cc: (K,), muo: (K,6), Covo: (K,6,6), field_k: (K,3,6), mu_C_k: (K,3,6), Cov_C_k: (K,3,6,6)
-            # Note: Covo is (K, 1, 6, 6); we want int N(C; mu_C, Cov_C) * exp(cc - 0.5 (C+f-muo)^T Covo^-1 (C+f-muo)) dC
-            # Wait: cc ALREADY includes -0.5 log|Covo|! And int N(m; muo, Covo) N(m; mu_C+f, Cov_C) dm has
-            # normalization sqrt(|Covo| / |Covo + Cov_C|) * exp(-0.5 d^T (Covo + Cov_C)^-1 d)
-            # So log_score = cc + 0.5 log|Covo| - 0.5 log|Covo + Cov_C| - 0.5 d^T (Covo + Cov_C)^-1 d!
-            S_tot = Covo[:, None, :, :] + Cov_C_k + 1e-8 * np.eye(6)[None, None, :, :]
-            _, ld_o = np.linalg.slogdet(Covo)       # (K,)
-            _, ld_t = np.linalg.slogdet(S_tot)      # (K, 3)
-            d = (mu_C_k + field_k) - muo[:, None, :]  # (K, 3, 6)
-            sol = np.linalg.solve(S_tot, d[:, :, :, None])[:, :, :, 0]
-            quad = np.sum(d * sol, axis=-1)         # (K, 3)
-            return cc[:, None] + 0.5 * (ld_o[:, None] - ld_t) - 0.5 * quad
+        def gauss_marg_1d(cc, muo, Covo, mu_cf, Cov_cf):
+            S_tot = Covo + Cov_cf + 1e-8 * np.eye(6)[None]
+            _, ld_o = np.linalg.slogdet(Covo)
+            _, ld_t = np.linalg.slogdet(S_tot)
+            d = mu_cf - muo
+            sol = np.linalg.solve(S_tot, d[:, :, None])[:, :, 0]
+            return cc + 0.5 * (ld_o - ld_t) - 0.5 * np.sum(d * sol, axis=-1)
 
         log_lp = np.log(np.maximum(lp, 1e-300))
         log_bel_pred = np.log(np.maximum(bel_pred, 1e-300))
 
         def tree_bp(leaf_ll_dict):
-            L_3 = [np.zeros((3, 5, 5, 5, 5), dtype=np.float64) for _ in range(36)]
-            for ci, L_c in leaf_ll_dict.items():
-                v4 = 52 + ci
-                v3 = self._parent[v4]
-                tmp = L_c.reshape(3, 5, 5, 5, 5, 5) + log_lp[v4 - 4][None, None, None, None, :, :]
-                L_3[v3 - 16] += lse(tmp, axis=-1)
+            L_3 = np.zeros((36, 3, 5, 5, 5, 5), dtype=np.float64)
+            if leaf_ll_dict:
+                cis = list(leaf_ll_dict.keys())
+                ll_stack = np.stack([leaf_ll_dict[c] for c in cis], axis=0).reshape(len(cis), 3, 5, 5, 5, 5, 5)
+                v4s = np.array([52 + c for c in cis], dtype=np.int64)
+                tmp_all = ll_stack + log_lp[v4s - 4][:, None, None, None, None, :, :]
+                m4_all = lse(tmp_all, axis=-1)
+                np.add.at(L_3, self._p3_of_ch[cis], m4_all)
 
-            L_2 = [np.zeros((3, 5, 5, 5), dtype=np.float64) for _ in range(12)]
-            for o3 in range(36):
-                v3 = 16 + o3
-                v2 = self._parent[v3]
-                tmp = L_3[o3] + log_lp[v3 - 4][None, None, None, :, :]
-                L_2[v2 - 4] += lse(tmp, axis=-1)
+            L_2 = np.zeros((12, 3, 5, 5, 5), dtype=np.float64)
+            tmp3 = L_3 + log_lp[12:48][:, None, None, None, :, :]
+            m3_all = lse(tmp3, axis=-1)
+            np.add.at(L_2, self._p2_of_s3, m3_all)
 
             L_zone = np.zeros((3, 3, 5, 5), dtype=np.float64)
+            tmp2 = L_2 + log_lp[0:12][:, None, None, :, :]
+            m2_all = lse(tmp2, axis=-1)
             for o2 in range(12):
-                v2 = 4 + o2
-                z = self._parent[v2] - 1
-                tmp = L_2[o2] + log_lp[v2 - 4][None, None, :, :]
-                L_zone[:, z] += lse(tmp, axis=-1)
+                L_zone[:, self._z_of_s2[o2]] += m2_all[o2]
 
             log_bel = (
                 log_bel_pred
@@ -329,41 +325,14 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
             bel = np.exp(log_bel - logZ)
 
             post_urz = [bel.sum(axis=(3, 4)), bel.sum(axis=(2, 4)), bel.sum(axis=(2, 3))]
-            post_2 = [None] * 12
+            cond2 = np.exp(tmp2 - m2_all[..., None])
+            post_2 = np.empty((12, 3, 5, 5, 5), dtype=np.float64)
             for o2 in range(12):
-                v2 = 4 + o2
-                z = self._parent[v2] - 1
-                tmp = L_2[o2] + log_lp[v2 - 4][None, None, :, :]
-                tmp -= np.max(tmp, axis=-1, keepdims=True)
-                cond = np.exp(tmp)
-                cond /= cond.sum(axis=-1, keepdims=True)
-                post_2[o2] = post_urz[z][..., None] * cond
+                post_2[o2] = post_urz[self._z_of_s2[o2]][..., None] * cond2[o2]
 
-            post_3 = [None] * 36
-            for o3 in range(36):
-                v3 = 16 + o3
-                v2 = self._parent[v3]
-                tmp = L_3[o3] + log_lp[v3 - 4][None, None, None, :, :]
-                tmp -= np.max(tmp, axis=-1, keepdims=True)
-                cond = np.exp(tmp)
-                cond /= cond.sum(axis=-1, keepdims=True)
-                post_3[o3] = post_2[v2 - 4][..., None] * cond
-
+            cond3 = np.exp(tmp3 - m3_all[..., None])
+            post_3 = post_2[self._p2_of_s3][..., None] * cond3
             return bel, post_urz, post_2, post_3
-
-        def get_ch_path_post(ci, post_3, L_c=None):
-            v4 = 52 + ci
-            v3 = self._parent[v4]
-            p3 = post_3[v3 - 16]
-            if L_c is not None:
-                tmp = L_c.reshape(3, 5, 5, 5, 5, 5) + log_lp[v4 - 4][None, None, None, None, :, :]
-                tmp -= np.max(tmp, axis=-1, keepdims=True)
-                cond = np.exp(tmp)
-                cond /= cond.sum(axis=-1, keepdims=True)
-                joint = p3[..., None] * cond
-            else:
-                joint = p3[..., None] * lp[v4 - 4][None, None, None, None, :, :]
-            return joint.reshape(3, 3125)
 
         def mix2(a, b, h_cur):
             if t == 0 or b is None:
@@ -373,7 +342,7 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
             mx = np.maximum(la, lb)
             return mx + np.log(np.exp(la - mx) + np.exp(lb - mx))
 
-        # 3) Compute anchor stats and 3125-path likelihoods
+        # 3) Anchor stats & exact 3125-path likelihoods
         anchor_chs = sorted([c for c in recv_map if not self._is_lane[c]])
         lane_chs = sorted([c for c in recv_map if self._is_lane[c]])
         anc_pos = {c: i for i, c in enumerate(anchor_chs)}
@@ -401,13 +370,14 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
             leaf_dict_anc[ci] = mix2(anc_ll_stay[idx_a], None if anc_ll_rst is None else anc_ll_rst[idx_a], h_est)
         bel_cur, post_urz_cur, post_2_cur, post_3_cur = tree_bp(leaf_dict_anc)
 
-        # 4) Compute lane 9D stats for all 7 shifts & Gaussian-moment packs for all 21 (b, a) states
+        # 4) Lane stats, 6D Gaussian screening over all 21 (b, a) states, adaptive lossless top-K pruning
         lpack_stay = lpack_rst = None
         lane_imp_7 = None
         active_lanes = sorted(set(int(self._ch_lane[c]) for c in lane_chs))
-        lane_cand_bas = {}  # {li: array of top-K ba indices}
-        lane_ll_stay_cand = {}  # {ci: (K_c, 3, 3125)}
-        lane_ll_rst_cand = {}   # {ci: (K_c, 3, 3125)}
+        lane_cand_bas = {}
+        lane_ll_stay_cand = {}
+        lane_ll_rst_cand = {}
+        sc_s = sc_r = None
 
         if lane_chs:
             nl = len(lane_chs)
@@ -432,49 +402,51 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
                 g0_cov21 = np.broadcast_to(np.eye(3), (nl * 21, 3, 3)).copy()
                 lpack_rst = marg_ge(J9_21, h9_21, yfq_21, llb_21, a_21, sig_21, g0_mu21, g0_cov21)
 
-            # Fast exact 6D Gaussian moment screening across all 21 (b, a) states using anchor-informed tree belief
-            mu_C_all = np.empty((nl, 3, 6), dtype=np.float64)
-            Cov_C_all = np.empty((nl, 3, 6, 6), dtype=np.float64)
-            for ic, ci in enumerate(lane_chs):
-                q_up = get_ch_path_post(ci, post_3_cur, L_c=None)
-                q_u_cond = q_up / np.maximum(q_up.sum(axis=1, keepdims=True), 1e-300)  # (3, 3125)
-                mu_u = q_u_cond @ C_flat  # (3, 6)
-                sec_u = (q_u_cond @ C_outer).reshape(3, 6, 6)
-                cov_u = sec_u - mu_u[:, :, None] * mu_u[:, None, :]
-                mu_C_all[ic] = mu_u
-                Cov_C_all[ic] = 0.5 * (cov_u + np.swapaxes(cov_u, 1, 2)) + 1e-6 * np.eye(6)[None]
+            # Vectorized cavity path distributions for all lane channels from anchor tree posterior
+            p_u0 = np.maximum(bel_cur.sum(axis=(1, 2, 3, 4)), 1e-300)
+            p_u0 /= p_u0.sum()
+            lc_arr = np.array(lane_chs, dtype=np.int64)
+            p3_lanes = post_3_cur[self._p3_of_ch[lc_arr]].sum(axis=1)  # (nl, 5, 5, 5, 5)
+            q_lanes_flat = (p3_lanes[..., None] * lp[lc_arr + 48][:, None, None, None, :, :]).reshape(nl, 3125)
+            q_lanes_flat /= np.maximum(q_lanes_flat.sum(axis=1, keepdims=True), 1e-300)
+            mu_c_all = q_lanes_flat @ C_flat  # (nl, 6)
+            sec_c_all = (q_lanes_flat @ C_outer).reshape(nl, 6, 6)
+            cov_c_all = sec_c_all - mu_c_all[:, :, None] * mu_c_all[:, None, :]
+            f_lanes = np.swapaxes(field[:, lr, :], 0, 1)  # (nl, 3, 6)
+            mu_f_all = np.einsum("u,nud->nd", p_u0, f_lanes)
+            df_all = f_lanes - mu_f_all[:, None, :]
+            cov_f_all = np.einsum("u,nui,nuj->nij", p_u0, df_all, df_all)
+            mu_CF_all = mu_c_all + mu_f_all
+            Cov_CF_all = 0.5 * (cov_c_all + np.swapaxes(cov_c_all, 1, 2)) + cov_f_all + 1e-6 * np.eye(6)[None]
 
-            f_kl_21 = np.repeat(np.swapaxes(field[:, lr, :], 0, 1), 21, axis=0)
-            mu_C_21 = np.repeat(mu_C_all, 21, axis=0)
-            Cov_C_21 = np.repeat(Cov_C_all, 21, axis=0)
+            mu_CF_21 = np.repeat(mu_CF_all, 21, axis=0)
+            Cov_CF_21 = np.repeat(Cov_CF_all, 21, axis=0)
 
-            sc_s = gauss_marg_score(lpack_stay[0], lpack_stay[1], lpack_stay[2], f_kl_21, mu_C_21, Cov_C_21).reshape(nl, 21, 3)
+            sc_s = gauss_marg_1d(lpack_stay[0], lpack_stay[1], lpack_stay[2], mu_CF_21, Cov_CF_21).reshape(nl, 21)
             if lpack_rst is not None:
-                sc_r = gauss_marg_score(lpack_rst[0], lpack_rst[1], lpack_rst[2], f_kl_21, mu_C_21, Cov_C_21).reshape(nl, 21, 3)
+                sc_r = gauss_marg_1d(lpack_rst[0], lpack_rst[1], lpack_rst[2], mu_CF_21, Cov_CF_21).reshape(nl, 21)
                 sc_mix = mix2(sc_s, sc_r, h_est)
             else:
                 sc_mix = sc_s
 
-            p_u0 = np.maximum(bel_cur.sum(axis=(1, 2, 3, 4)), 1e-300)
-            p_u0 /= p_u0.sum()
-            log_pu0 = np.log(p_u0)
             log_lp_init = np.log(np.maximum(lane_prior, 1e-300))
 
-            # Select top-4 (b, a) candidates per active lane (plus previous MAP if t >= 1)
-            K_TOP = 4
+            # Adaptive lossless pruning: keep states within 12 nats of lane peak (capped at 4)
             cand_item_idx = []
             cand_slices = {}
             for li in active_lanes:
                 chs_l = [c for c in self._lane_chs[li] if c in lane_pos]
-                # Score each ba marginalized over u
-                tot_u = log_lp_init[li][:, None] + log_pu0[None, :] + sum(sc_mix[lane_pos[c]] for c in chs_l)  # (21, 3)
-                tot_ba = lse(tot_u, axis=1)  # (21,)
-                top_ba = np.argsort(tot_ba)[-K_TOP:][::-1].tolist()
+                tot_ba = log_lp_init[li] + sum(sc_mix[lane_pos[c]] for c in chs_l)
+                mx_ba = float(np.max(tot_ba))
+                order = np.argsort(tot_ba)[::-1]
+                surv = [int(ba) for ba in order[:4] if (mx_ba - float(tot_ba[ba])) <= 12.0]
+                if not surv:
+                    surv = [int(order[0])]
                 if t >= 1:
                     prev_best = int(np.argmax(self._q_lane[li]))
-                    if prev_best not in top_ba:
-                        top_ba[-1] = prev_best
-                top_ba = np.array(sorted(top_ba), dtype=np.int64)
+                    if prev_best not in surv and (mx_ba - float(tot_ba[prev_best])) <= 16.0 and len(surv) < 4:
+                        surv.append(prev_best)
+                top_ba = np.array(sorted(surv), dtype=np.int64)
                 lane_cand_bas[li] = top_ba
                 for c in chs_l:
                     ic = lane_pos[c]
@@ -483,24 +455,25 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
                         cand_item_idx.append(ic * 21 + int(ba))
                     cand_slices[c] = (start_i, len(cand_item_idx), len(top_ba))
 
-            # Batch-evaluate exact 3125-path likelihoods ONLY for the selected top-K lane candidates!
             ci_arr = np.array(cand_item_idx, dtype=np.int64)
+            f_kl_21 = np.repeat(f_lanes, 21, axis=0)
             f_cand = f_kl_21[ci_arr]
             ll_s_all = eval_ll_3125(lpack_stay[0][ci_arr], lpack_stay[1][ci_arr], lpack_stay[3][ci_arr], f_cand)
             ll_r_all = None
             if lpack_rst is not None:
                 ll_r_all = eval_ll_3125(lpack_rst[0][ci_arr], lpack_rst[1][ci_arr], lpack_rst[3][ci_arr], f_cand)
             for c, (s0, s1, kc) in cand_slices.items():
-                lane_ll_stay_cand[c] = ll_s_all[s0:s1]  # (kc, 3, 3125)
+                lane_ll_stay_cand[c] = ll_s_all[s0:s1]
                 if ll_r_all is not None:
                     lane_ll_rst_cand[c] = ll_r_all[s0:s1]
 
-        # 5) Coupled Lane-Pairing + Exact Tree-BP + Online Disturbance Refinement (2 iterations)
+        # 5) Coupled Lane-Pairing + Vectorized Tree-BP + Online Disturbance Refinement
         h_cur = h_est
         r_cur = r_est
         q_lane_u = np.broadcast_to(lane_prior[:, None, :], (30, 3, 21)).copy()
         leaf_dict = dict(leaf_dict_anc)
-        lane_ch_logZ_ba = {}  # {ci: (3, 21)} full 21-state logZ (exact on top-K, Gauss-screen on rest)
+        lane_ch_logZ_ba = {}
+        log_hyp_cached = None
 
         for it in range(2):
             lane_pr_cur = np.full((30, 21), 1.0 / 21.0) if t == 0 else ((1.0 - r_cur) * self._q_lane + (r_cur / 21.0))
@@ -510,44 +483,50 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
                 leaf_dict[ci] = mix2(anc_ll_stay[idx_a], None if anc_ll_rst is None else anc_ll_rst[idx_a], h_cur)
 
             lane_ll_mix_cand = {}
-            for ic, ci in enumerate(lane_chs):
-                li = int(self._ch_lane[ci])
-                top_ba = lane_cand_bas[li]
-                llm = mix2(lane_ll_stay_cand[ci], lane_ll_rst_cand.get(ci, None), h_cur)  # (kc, 3, 3125)
-                lane_ll_mix_cand[ci] = llm
+            if lane_chs:
+                # Vectorized cavity path distributions for all lane channels: (nl, 3, 3125)
+                p3_u_lanes = post_3_cur[self._p3_of_ch[lc_arr]]  # (nl, 3, 5, 5, 5, 5)
+                q_u_lanes = (p3_u_lanes[..., None] * lp[lc_arr + 48][:, None, None, None, None, :, :]).reshape(nl, 3, 3125)
+                q_u_lanes /= np.maximum(q_u_lanes.sum(axis=2, keepdims=True), 1e-300)
 
-                # Cavity conditional path belief p(path_ci | u) from post_3_cur
-                q_up = get_ch_path_post(ci, post_3_cur, L_c=None)  # (3, 3125)
-                q_u_cond = q_up / np.maximum(q_up.sum(axis=1, keepdims=True), 1e-300)  # (3, 3125)
+                for ic, ci in enumerate(lane_chs):
+                    li = int(self._ch_lane[ci])
+                    top_ba = lane_cand_bas[li]
+                    llm = mix2(lane_ll_stay_cand[ci], lane_ll_rst_cand.get(ci, None), h_cur)  # (kc, 3, 3125)
+                    lane_ll_mix_cand[ci] = llm
 
-                # Fast exact logsumexp via shifted matrix-vector dot!
-                # llm is (kc, 3, 3125); for each u in 0..2: log( exp(llm[:, u, :] - mx) @ q_u_cond[u] ) + mx
-                ll_ba_u_cand = np.empty((3, len(top_ba)), dtype=np.float64)
-                for u_i in range(3):
-                    mat = llm[:, u_i, :]  # (kc, 3125)
-                    mx = np.max(mat, axis=1)
-                    s_val = np.exp(mat - mx[:, None]) @ q_u_cond[u_i]
-                    ll_ba_u_cand[u_i] = mx + np.log(np.maximum(s_val, 1e-300))
-
-                # Fill 21-state array (exact on top_ba, floor on pruned states)
-                full_ll = np.full((3, 21), -1e9, dtype=np.float64)
-                full_ll[:, top_ba] = ll_ba_u_cand
-                lane_ch_logZ_ba[ci] = full_ll
+                    # Start from Gauss-screened scores for non-surviving states (preserves exact redraw rate for _compute_hyp_update!)
+                    base_g = sc_mix[ic] if lpack_rst is not None else sc_s[ic]
+                    full_ll = np.broadcast_to(base_g[None, :], (3, 21)).copy()
+                    ll_ba_u_cand = np.empty((3, len(top_ba)), dtype=np.float64)
+                    for u_i in range(3):
+                        mat = llm[:, u_i, :]
+                        mx = np.max(mat, axis=1)
+                        s_val = np.exp(mat - mx[:, None]) @ q_u_lanes[ic, u_i]
+                        ll_ba_u_cand[u_i] = mx + np.log(np.maximum(s_val, 1e-300))
+                    # Align non-surviving Gauss baseline offset to exact scale using best state
+                    shift = float(np.max(ll_ba_u_cand)) - float(np.max(base_g[top_ba]))
+                    full_ll += shift
+                    full_ll[:, top_ba] = ll_ba_u_cand
+                    lane_ch_logZ_ba[ci] = full_ll
 
             for li in active_lanes:
                 top_ba = lane_cand_bas[li]
                 chs_in_l = [c for c in self._lane_chs[li] if c in lane_ch_logZ_ba]
-                log_post_l = log_lane_pr[li][None, :] + sum(lane_ch_logZ_ba[c] for c in chs_in_l)  # (3, 21)
+                log_post_l = log_lane_pr[li][None, :] + sum(lane_ch_logZ_ba[c] for c in chs_in_l)
                 log_post_l -= lse(log_post_l, axis=-1)[:, None]
                 q_lane_u[li] = np.exp(log_post_l)
 
                 for c in chs_in_l:
                     others = [o for o in chs_in_l if o != c]
-                    log_cav_full = log_lane_pr[li][None, :] + (sum(lane_ch_logZ_ba[o] for o in others) if others else 0.0)
-                    log_cav = log_cav_full[:, top_ba]  # (3, kc)
-                    log_cav -= lse(log_cav, axis=-1)[:, None]
-                    llm_u = np.swapaxes(lane_ll_mix_cand[c], 0, 1)  # (3, kc, 3125)
-                    leaf_dict[c] = lse(log_cav[:, :, None] + llm_u, axis=1)  # (3, 3125)
+                    if len(top_ba) == 1:
+                        leaf_dict[c] = lane_ll_mix_cand[c][0]
+                    else:
+                        log_cav_full = log_lane_pr[li][None, :] + (sum(lane_ch_logZ_ba[o] for o in others) if others else 0.0)
+                        log_cav = log_cav_full[:, top_ba]
+                        log_cav -= lse(log_cav, axis=-1)[:, None]
+                        llm_u = np.swapaxes(lane_ll_mix_cand[c], 0, 1)
+                        leaf_dict[c] = lse(log_cav[:, :, None] + llm_u, axis=1)
 
             bel_cur, post_urz_cur, post_2_cur, post_3_cur = tree_bp(leaf_dict)
 
@@ -556,25 +535,33 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
                     in_dist_iv, bel_cur, post_3_cur,
                     anchor_chs, anc_ll_stay, anc_ll_rst,
                     lane_chs, lane_cand_bas, lane_ll_stay_cand, lane_ll_rst_cand,
-                    active_lanes, lane_ch_logZ_ba, q_lane_u,
-                    get_ch_path_post, lse
+                    active_lanes, lane_ch_logZ_ba, q_lane_u, lp, lse
                 )
                 hp_tmp = np.exp(log_hyp_tmp - float(lse(log_hyp_tmp.reshape(-1))))
-                h_cur = float(np.sum(hp_tmp.sum(axis=2) * h_eff_grid))
-                r_cur = float(np.sum(hp_tmp.sum(axis=1) * r_eff_grid))
+                h_new = float(np.sum(hp_tmp.sum(axis=2) * h_eff_grid))
+                r_new = float(np.sum(hp_tmp.sum(axis=1) * r_eff_grid))
+                if abs(r_new - r_cur) < 0.08 and abs(h_new - h_cur) < 0.02:
+                    log_hyp_cached = log_hyp_tmp
+                    h_cur, r_cur = h_new, r_new
+                    break
+                h_cur, r_cur = h_new, r_new
+            elif it == 0 and t == 0:
+                break
 
-        # 6) Final online update of (interval, h, r), lanes, g, s, p
+        # 6) Final updates of (interval, h, r), lanes, g, s, p, and exact P, A
         p_u_post = np.maximum(bel_cur.sum(axis=(1, 2, 3, 4)), 1e-300)
         p_u_post /= p_u_post.sum()
 
         if t >= 1:
-            self._log_hyp = self._compute_hyp_update(
-                in_dist_iv, bel_cur, post_3_cur,
-                anchor_chs, anc_ll_stay, anc_ll_rst,
-                lane_chs, lane_cand_bas, lane_ll_stay_cand, lane_ll_rst_cand,
-                active_lanes, lane_ch_logZ_ba, q_lane_u,
-                get_ch_path_post, lse
-            )
+            if log_hyp_cached is not None:
+                self._log_hyp = log_hyp_cached
+            else:
+                self._log_hyp = self._compute_hyp_update(
+                    in_dist_iv, bel_cur, post_3_cur,
+                    anchor_chs, anc_ll_stay, anc_ll_rst,
+                    lane_chs, lane_cand_bas, lane_ll_stay_cand, lane_ll_rst_cand,
+                    active_lanes, lane_ch_logZ_ba, q_lane_u, lp, lse
+                )
             hp_fin = np.exp(self._log_hyp - float(lse(self._log_hyp.reshape(-1))))
             h_cur = float(np.sum(hp_fin.sum(axis=2) * h_eff_grid))
             r_cur = float(np.sum(hp_fin.sum(axis=1) * r_eff_grid))
@@ -585,6 +572,24 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
             q_lane_next[li] = np.maximum(q_lane_next[li], 1e-12)
             q_lane_next[li] /= q_lane_next[li].sum()
         self._q_lane = q_lane_next
+
+        # Vectorized final leaf joint posteriors for ALL 90 channels!
+        p3_all = post_3_cur[self._p3_of_ch]  # (90, 3, 5, 5, 5, 5)
+        joint_u_all = np.empty((90, 3, 3125), dtype=np.float64)
+        for ci in range(90):
+            if ci in leaf_dict:
+                tmp = leaf_dict[ci].reshape(3, 5, 5, 5, 5, 5) + log_lp[48 + ci][None, None, None, None, :, :]
+                tmp -= np.max(tmp, axis=-1, keepdims=True)
+                cond = np.exp(tmp)
+                cond /= cond.sum(axis=-1, keepdims=True)
+                joint_u_all[ci] = (p3_all[ci][..., None] * cond).reshape(3, 3125)
+            else:
+                joint_u_all[ci] = (p3_all[ci][..., None] * lp[48 + ci][None, None, None, None, :, :]).reshape(3, 3125)
+
+        joint_all = joint_u_all.sum(axis=1)  # (90, 3125)
+        joint_all = np.maximum(joint_all, 0.0)
+        joint_all /= np.maximum(joint_all.sum(axis=1, keepdims=True), 1e-300)
+        E_C_all = joint_all @ C_flat  # (90, 6)
 
         imp_sum = 0.0
         imp_tot = 0.0
@@ -602,8 +607,8 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
                 continue
 
             ri = recv_map[ci]
-            joint_u_path = get_ch_path_post(ci, post_3_cur, L_c=leaf_dict[ci])
-            E_cf = np.sum(joint_u_path @ C_flat, axis=0) + p_u_post @ field[:, ri, :]
+            joint_u_path = joint_u_all[ci]
+            E_cf = E_C_all[ci] + p_u_post @ field[:, ri, :]
 
             if not self._is_lane[ci]:
                 idx_a = anc_pos[ci]
@@ -687,22 +692,13 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
 
         # 7) Extract exact marginal P (142, 5) and exact path-expectation A (90, 3)
         P = np.zeros((142, 5), dtype=np.float64)
-        A = np.zeros((90, 3), dtype=np.float64)
         P[0] = bel_cur.sum(axis=(0, 2, 3, 4))
         for z in range(3):
             P[1 + z] = post_urz_cur[z].sum(axis=(0, 1))
-        for o2 in range(12):
-            P[4 + o2] = post_2_cur[o2].sum(axis=(0, 1, 2))
-        for o3 in range(36):
-            P[16 + o3] = post_3_cur[o3].sum(axis=(0, 1, 2, 3))
-        for ci in range(90):
-            joint = get_ch_path_post(ci, post_3_cur, L_c=leaf_dict.get(ci, None)).sum(axis=0)
-            joint = np.maximum(joint, 0.0)
-            s_j = float(joint.sum())
-            if s_j > 0:
-                joint /= s_j
-            P[52 + ci] = joint.reshape(5, 5, 5, 5, 5).sum(axis=(0, 1, 2, 3))
-            A[ci] = joint @ B_flat
+        P[4:16] = post_2_cur.sum(axis=(1, 2, 3))
+        P[16:52] = post_3_cur.sum(axis=(1, 2, 3, 4))
+        P[52:142] = joint_all.reshape(90, 5, 5, 5, 5, 5).sum(axis=(1, 2, 3, 4))
+        A = joint_all @ B_flat
 
         P = np.maximum(P, 0.0)
         P /= P.sum(axis=1, keepdims=True)
@@ -713,8 +709,7 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
         self, in_dist_iv, bel_cur, post_3_cur,
         anchor_chs, anc_ll_stay, anc_ll_rst,
         lane_chs, lane_cand_bas, lane_ll_stay_cand, lane_ll_rst_cand,
-        active_lanes, lane_ch_logZ_ba, q_lane_u,
-        get_ch_path_post, lse
+        active_lanes, lane_ch_logZ_ba, q_lane_u, lp, lse
     ):
         import math
         import numpy as np
@@ -737,7 +732,7 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
         ll_h_add = np.zeros((42, 5), dtype=np.float64)
         if anc_ll_rst is not None:
             for idx_a, ci in enumerate(anchor_chs):
-                q_up = get_ch_path_post(ci, post_3_cur, L_c=None)
+                q_up = (post_3_cur[self._p3_of_ch[ci]][..., None] * lp[48 + ci][None, None, None, None, :, :]).reshape(3, 3125)
                 mxs = float(np.max(anc_ll_stay[idx_a]))
                 mxr = float(np.max(anc_ll_rst[idx_a]))
                 zs = mxs + math.log(max(float(np.sum(q_up * np.exp(anc_ll_stay[idx_a] - mxs))), 1e-300))
@@ -751,7 +746,7 @@ BLIND_REF_R2_TAIL = '''    def forward(self, frame):
                 top_ba = lane_cand_bas[li]
                 q_top = (p_u @ q_lane_u[li])[top_ba]
                 best_k = int(np.argmax(q_top))
-                q_up = get_ch_path_post(ci, post_3_cur, L_c=None)
+                q_up = (post_3_cur[self._p3_of_ch[ci]][..., None] * lp[48 + ci][None, None, None, None, :, :]).reshape(3, 3125)
                 ls = lane_ll_stay_cand[ci][best_k]
                 lr_c = lane_ll_rst_cand[ci][best_k]
                 mxs = float(np.max(ls))

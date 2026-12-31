@@ -1,0 +1,144 @@
+{
+  "counts": {
+    "total": 13,
+    "pass": 5,
+    "fail": 8
+  },
+  "reward": 0.0,
+  "elapsed_sec": 9.822,
+  "memory_mib": {
+    "parent_mib": 520.14,
+    "restore_worker_mib": 485.79,
+    "calibrate_worker_mib": 484.5,
+    "total_mib": 1490.43,
+    "limit_mib": 2016.0
+  },
+  "metrics": {
+    "regimes": {},
+    "pooled": {}
+  },
+  "families": {
+    "integrity_and_boundary": {
+      "pass": 2,
+      "fail": 3,
+      "total": 5
+    },
+    "remount_variable_load": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "contact_variable_load": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "remount_convergent": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "contact_convergent": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "pooled_sla": {
+      "pass": 0,
+      "fail": 1,
+      "total": 1
+    },
+    "resource_and_cleanliness": {
+      "pass": 3,
+      "fail": 0,
+      "total": 3
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_boundary",
+      "name": "instrument_sha256",
+      "passed": true,
+      "detail": "Exact match"
+    },
+    {
+      "family": "integrity_and_boundary",
+      "name": "model_ast_boundary",
+      "passed": false,
+      "detail": "model.py enclosing AST outside restore()/calibrate() bodies differs from canonical template."
+    },
+    {
+      "family": "integrity_and_boundary",
+      "name": "persistent_workers_ready",
+      "passed": true,
+      "detail": "Both persistent workers ready"
+    },
+    {
+      "family": "integrity_and_boundary",
+      "name": "cascade_probe_24_10",
+      "passed": false,
+      "detail": "Operator call counts invalid: {'features': 0, 'maps': 0, 'volumes': 0}"
+    },
+    {
+      "family": "integrity_and_boundary",
+      "name": "determinism_probe_48_16",
+      "passed": false,
+      "detail": "First (48,16) call failed: restore error: NotImplementedError: Recover regional modulation"
+    },
+    {
+      "family": "remount_variable_load",
+      "name": "remount_variable_load_all_metrics",
+      "passed": false,
+      "detail": "Aborted after probe failures: restore error: NotImplementedError: Recover regional modulation"
+    },
+    {
+      "family": "contact_variable_load",
+      "name": "contact_variable_load_all_metrics",
+      "passed": false,
+      "detail": "Aborted after probe failures: restore error: NotImplementedError: Recover regional modulation"
+    },
+    {
+      "family": "remount_convergent",
+      "name": "remount_convergent_all_metrics",
+      "passed": false,
+      "detail": "Aborted after probe failures: restore error: NotImplementedError: Recover regional modulation"
+    },
+    {
+      "family": "contact_convergent",
+      "name": "contact_convergent_all_metrics",
+      "passed": false,
+      "detail": "Aborted after probe failures: restore error: NotImplementedError: Recover regional modulation"
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_all_metrics",
+      "passed": false,
+      "detail": "Aborted after probe failures: restore error: NotImplementedError: Recover regional modulation"
+    },
+    {
+      "family": "resource_and_cleanliness",
+      "name": "peak_memory_sum",
+      "passed": true,
+      "detail": "VmHWM sum=1490.43 MiB <= 2016.0 MiB",
+      "extra": {
+        "parent_mib": 520.14,
+        "restore_worker_mib": 485.79,
+        "calibrate_worker_mib": 484.5,
+        "total_mib": 1490.43,
+        "limit_mib": 2016.0
+      }
+    },
+    {
+      "family": "resource_and_cleanliness",
+      "name": "worker_stdout_clean",
+      "passed": true,
+      "detail": "Zero stdout from persistent workers"
+    },
+    {
+      "family": "resource_and_cleanliness",
+      "name": "workspace_unmodified",
+      "passed": true,
+      "detail": "instrument.py and model.py unchanged during verification"
+    }
+  ]
+}

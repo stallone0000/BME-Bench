@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+a=$(dirname "$PWD")
+t="$(dirname "$(dirname "$a")")/tasks/$(basename "$a")"
+image=bmebench-a-bme-289-ieeejbhi-improving-medical-visual:r1
+label=$1
+kind=$2
+exec 9>.trial.lock
+flock 9
+seed=${3:-8712293}
+name="sql-289-r1-$label-$$"
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 130' INT TERM HUP
+install="bash /controls/$kind/run.sh"
+if [[ $kind = oracle ]]; then install='bash /solution/solve.sh'; fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --memory=3g --memory-swap=3g --network=none --name "$name" -v "$t/solution:/solution:ro" -v "$t/tests:/original:ro" -v "$a/a-controls:/controls:ro" "$image" bash -ec "
+cp -r /original /tests
+sed -i 's/^BASE_SEED = .*/BASE_SEED = $seed/' /tests/run_verifier.py
+$install
+python3 smoke.py
+time bash /tests/test.sh
+cat /logs/verifier/reward.txt /sys/fs/cgroup/memory.peak
+cat /logs/verifier/results.json
+" 2>&1 | tee "$label.log" | head -c 100000 | sed -n '1,17p'
+sed -n '/^{$/,$p' "$label.log" >"$label.json"

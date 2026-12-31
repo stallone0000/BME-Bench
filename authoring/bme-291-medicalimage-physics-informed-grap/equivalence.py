@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 sys.path[:0] = ['/workspace','/tests']
-from phantom import make
+from run_verifier import generate_case, REGIME_CFGS, check_physical
 import main
 
 def scatter(x,index,dim,reduce):
@@ -23,15 +23,16 @@ for path in ['/source/transforms/fem.py','/source/main.py']:
             exec(compile(ast.Module([node],type_ignores=[]),path,'exec'),env)
 
 err=np.zeros(3)
-for i in range(12):
-    d,field=make(i,4,99022)
-    t=SimpleNamespace(pos=torch.from_numpy(d.pos),tets=torch.from_numpy(d.edge_index))
+for i,cfg in enumerate(REGIME_CFGS.values()):
+    d,field=generate_case(99022+i,cfg)
+    assert check_physical(d,field)[0]
+    t=SimpleNamespace(pos=torch.from_numpy(d.pos.copy()),tets=torch.from_numpy(d.edge_index.copy()))
     f=torch.from_numpy(field)
     J=env['compute_jacobian'](t.pos,t.tets,f)
     result=(env['compute_continuity_residual'](J),
         env['compute_momentum_residual'](t,J,f),
-        env['compute_wss'](J[d.wall],torch.from_numpy(d.normal[d.wall])))
+        env['compute_wss'](J[d.wall.copy()],torch.from_numpy(d.normal[d.wall])))
     for n,(a,b) in enumerate(zip(main.diagnostics(d,field),result)):
         np.testing.assert_allclose(a,b.numpy(),atol=1e-8,rtol=1e-9)
         err[n]=max(err[n],abs(a-b.numpy()).max())
-print('12 cases, max absolute C M T errors',err)
+print('6 cases, max absolute C M T errors',err)

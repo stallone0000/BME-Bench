@@ -59,13 +59,18 @@ def synchronize(x, stamps, lab, forces):
         y = stamps[b, j]-b
         # Correct any constant phase bias between the two walking conditions.
         residual = y-np.interp(b, centers, bio)
-        bias = np.median(residual)
-        spread = 1.48*np.median(abs(residual-bias))
-        bio += np.clip(bias, -2, 2)*np.clip(spread-1, .05, .7)
+        bias = 0.
+        for _ in range(6):
+            weights = 1/(1+((residual-bias)/1.7)**4)
+            bias = (weights@residual)/(weights.sum()+2)
+        bio += bias
+        # Estimate jitter from short-term differences. Long episodes of
+        # coherent bias must not increase the tolerance for outliers.
+        jitter = np.median(abs(np.diff(y)))/.95
         a = design[np.r_[centers, b]]
         obs = np.r_[bio, y]
         init = np.interp(np.r_[centers, b], centers, bio)
-        width = np.clip(.65*spread, 1.3, 3.0)
+        width = np.clip(1.7*jitter, 1.25, 3.0)
         for _ in range(7):
             e = obs-init
             wm = .55/(1+(e[:len(bio)]/2)**2)

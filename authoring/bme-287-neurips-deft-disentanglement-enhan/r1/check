@@ -1,0 +1,21 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+candidate=$1
+where=$2
+shift 2
+mkdir -p "results/r1/$where"
+./run bash -ec '
+candidate=$1
+export DEST=/results/$2
+shift 2
+if [ "$candidate" = oracle ]; then bash /solution/solve.sh; else bash "/controls/$candidate/solve.sh"; fi
+python3 smoke.py
+if [ "$#" = 0 ]; then
+  VERIFIER_LOG_DIR="$DEST" time_start=$SECONDS
+  export VERIFIER_LOG_DIR
+  bash /tests/test.sh
+  echo "$((SECONDS-time_start))" > "$DEST/wall.txt"
+else
+  python3 /devtools/sweep.py "$@"
+fi' bash "$candidate" "$where" "$@"

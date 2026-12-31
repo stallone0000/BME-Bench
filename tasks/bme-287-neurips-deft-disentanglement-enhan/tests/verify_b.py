@@ -1,4 +1,4 @@
-"""Independent blind verifier & Process B deployment scorer for the EEG observation adapter.
+"""Round 1 verifier & Process B deployment scorer for the EEG observation adapter.
 
 Strictly enforces CONTRACT.md:
 - Byte-exact prefix of /workspace/model.py up to and including '    # BEGIN EDITABLE\\n'
@@ -6,9 +6,9 @@ Strictly enforces CONTRACT.md:
   read-only C-order float32 inputs, zero stdout, zero workspace writes, strict output checks
 - Process B (this process): fresh pristine frozen_model.GaussianBranchDisentangler decode per cohort,
   hard output bounds |C_hat|<=4, |S_hat|<=2, |Z_hat|<=4, exact float64 metric scoring
-- 12 hidden cohorts spanning 6 distinct biomedical/physical acquisition regimes
+- 12 hidden cohorts spanning 4 distinct biomedical/physical acquisition regimes
 - Determinism & zero cross-cohort state retention check
-- Resource budget check (<= 600s total, <= 3072 MiB combined peak RSS)
+- Resource budget check (<= 240s total, <= 3072 MiB combined peak RSS)
 """
 from __future__ import annotations
 
@@ -34,25 +34,17 @@ from phantom_b import CAL_TRIALS, COHORT_SPECS, QUERY_TRIALS, generate_cohort
 PREFIX_LEN = 11656
 PREFIX_SHA256 = "1a44ba11d43933847181dc43af15feaf8a180a12c012098d0628ad02ac1399d1"
 
-CEILINGS_MEAN = {
-    "suppression": 0.102,
-    "subject": 0.0406,
-    "change": 0.058,
-    "lateralization": 0.1045,
-    "reconstruction": 0.0585,
+METRIC_KEYS = ("suppression", "subject", "change", "lateralization", "reconstruction", "quiet")
+LIMITS = {
+    "pooled": [0.1116, 0.0316, 0.0632, 0.0898, 0.0583, 0.0482],
+    "wet": [0.1104, 0.0335, 0.0607, 0.0916, 0.0588, 0.0493],
+    "motion": [0.1056, 0.0316, 0.0584, 0.0847, 0.056, 0.0471],
+    "overlap": [0.1047, 0.031, 0.058, 0.0841, 0.0558, 0.0469],
+    "rapid": [0.1361, 0.0362, 0.0776, 0.1051, 0.066, 0.0528],
 }
-CEILINGS_SINGLE = {
-    "suppression": 0.1215,
-    "subject": 0.050,
-    "change": 0.0668,
-    "lateralization": 0.121,
-    "reconstruction": 0.0695,
-}
-METRIC_KEYS = ("suppression", "subject", "change", "lateralization", "reconstruction")
-
-MAX_RUNTIME_SEC = 600.0
+MAX_RUNTIME_SEC = 240.0
 MAX_MEMORY_MIB = 3072.0
-PER_COHORT_TIMEOUT_SEC = 180.0
+PER_COHORT_TIMEOUT_SEC = 70.0
 
 
 def _snapshot_workspace(root: Path) -> Dict[str, Tuple[int, int]]:
@@ -257,7 +249,11 @@ def _decode_and_score(
     if not np.any(sup_mask):
         return False, "Internal verifier error: empty suppression mask", {}
 
+    quiet = np.abs(C64[:,3:14]) < .05
     metrics = {
+        "quiet": float(np.sqrt(np.mean(D[:,3:14][quiet]**2))),
+        "quiet_n": int(quiet.sum()),
+        "suppression_n": int(sup_mask.sum()),
         "suppression": float(np.sqrt(np.mean(D[sup_mask] ** 2))),
         "subject": float(np.sqrt(np.mean((s64 - S64) ** 2))),
         "change": float(np.sqrt(np.mean((D[:, 1:, :] - D[:, :-1, :]) ** 2))),
@@ -302,7 +298,7 @@ def run_verification() -> Dict[str, Any]:
 
     ws_before = _snapshot_workspace(workspace)
     tmp_root = Path(tempfile.mkdtemp(prefix="bmebench_b_"))
-    cohort0_outputs: Optional[Tuple[np.ndarray, np.ndarray, np.ndarray]] = None
+    cohort_last_outputs: Optional[Tuple[np.ndarray, np.ndarray, np.ndarray]] = None
     total_prepare_sec = 0.0
     max_worker_rss_mib = 0.0
     worker_stdout = ""
@@ -350,8 +346,8 @@ def run_verification() -> Dict[str, Any]:
                 logp = np.load(out_dir / "logp.npy", allow_pickle=False)
                 shutil.rmtree(out_dir, ignore_errors=True)
 
-                if spec.cohort_id == 0:
-                    cohort0_outputs = (grid.copy(), prior.copy(), logp.copy())
+                if spec.cohort_id == COHORT_SPECS[-1].cohort_id:
+                    cohort_last_outputs = (grid.copy(), prior.copy(), logp.copy())
 
                 ok_dec, dec_msg, metrics = _decode_and_score(
                     grid, prior, logp, cohort["query_C"], cohort["query_S"]
@@ -367,10 +363,11 @@ def run_verification() -> Dict[str, Any]:
                     continue
 
                 cohort_metrics[spec.name] = metrics
+                limits = dict(zip(METRIC_KEYS, LIMITS[spec.family]))
                 viol = [
-                    f"{k}={metrics[k]:.5f}>{CEILINGS_SINGLE[k]:.5f}"
+                    f"{k}={metrics[k]:.5f}>{limits[k]:.5f}"
                     for k in METRIC_KEYS
-                    if metrics[k] > CEILINGS_SINGLE[k]
+                    if metrics[k] > limits[k]
                 ]
                 passed_cohort = len(viol) == 0
                 detail = "All single-cohort ceilings passed" if passed_cohort else "Exceeded: " + ", ".join(viol)
@@ -379,7 +376,7 @@ def run_verification() -> Dict[str, Any]:
                     spec.family,
                     passed_cohort,
                     detail,
-                    {"elapsed_sec": elapsed, "metrics": {k: round(metrics[k], 6) for k in METRIC_KEYS}},
+                    {"elapsed_sec": elapsed, "metrics": {k: metrics[k] for k in METRIC_KEYS}},
                 )
 
             worker_stdout, worker_stderr = worker.close()
@@ -405,83 +402,71 @@ def run_verification() -> Dict[str, Any]:
             ws_msg = "Workspace unchanged during prepare()"
         record_case("zero_workspace_file_exchange", "contract_and_integrity", ok_ws, ws_msg)
 
-        # 4. Determinism & zero cross-cohort state retention check (re-run cohort 0 in fresh worker)
-        if all_12_ran and cohort0_outputs is not None:
+        # 4. Determinism & zero cross-cohort state retention check (re-run last cohort in fresh worker)
+        if all_12_ran and cohort_last_outputs is not None:
             (tmp_root / "w2_logs").mkdir(parents=True, exist_ok=True)
             w2 = WorkerClient(worker_script, tmp_root / "w2_logs")
             init2 = w2.start()
             if not init2.get("ok"):
                 record_case("determinism_and_statelessness", "contract_and_integrity", False, "Second worker import failed")
             else:
-                spec0 = COHORT_SPECS[0]
-                c0 = generate_cohort(spec0, k_cal=CAL_TRIALS, b_query=QUERY_TRIALS)
-                in0 = tmp_root / "det_in"
-                out0 = tmp_root / "det_out"
-                _save_cohort_inputs(in0, c0)
-                r2 = w2.run_cohort(in0, out0)
-                shutil.rmtree(in0, ignore_errors=True)
+                spec_last = COHORT_SPECS[-1]
+                c_last = generate_cohort(spec_last, k_cal=CAL_TRIALS, b_query=QUERY_TRIALS)
+                in_last = tmp_root / "det_in"
+                out_last = tmp_root / "det_out"
+                _save_cohort_inputs(in_last, c_last)
+                r2 = w2.run_cohort(in_last, out_last)
+                max_worker_rss_mib = max(max_worker_rss_mib,float(r2.get("peak_rss_mib",0)))
+                shutil.rmtree(in_last, ignore_errors=True)
                 w2_out, _ = w2.close()
                 if not r2.get("ok"):
                     record_case("determinism_and_statelessness", "contract_and_integrity", False, f"Replay failed: {r2.get('error')}")
                 else:
-                    g2 = np.load(out0 / "grid.npy", allow_pickle=False)
-                    p2 = np.load(out0 / "prior.npy", allow_pickle=False)
-                    l2 = np.load(out0 / "logp.npy", allow_pickle=False)
-                    shutil.rmtree(out0, ignore_errors=True)
-                    dg = float(np.max(np.abs(g2 - cohort0_outputs[0])))
-                    dp = float(np.max(np.abs(p2 - cohort0_outputs[1])))
-                    dl = float(np.max(np.abs(l2 - cohort0_outputs[2])))
+                    g2 = np.load(out_last / "grid.npy", allow_pickle=False)
+                    p2 = np.load(out_last / "prior.npy", allow_pickle=False)
+                    l2 = np.load(out_last / "logp.npy", allow_pickle=False)
+                    shutil.rmtree(out_last, ignore_errors=True)
+                    dg = float(np.max(np.abs(g2 - cohort_last_outputs[0])))
+                    dp = float(np.max(np.abs(p2 - cohort_last_outputs[1])))
+                    dl = float(np.max(np.abs(l2 - cohort_last_outputs[2])))
                     max_diff = max(dg, dp, dl)
                     ok_det = max_diff <= 1e-5 and len(w2_out) == 0
                     record_case(
                         "determinism_and_statelessness",
                         "contract_and_integrity",
                         ok_det,
-                        f"Fresh-process replay max_abs_diff={max_diff:.2e} (grid={dg:.2e}, prior={dp:.2e}, logp={dl:.2e})",
+                        f"Fresh-process replay of cohort {spec_last.cohort_id} max_abs_diff={max_diff:.2e} (grid={dg:.2e}, prior={dp:.2e}, logp={dl:.2e})",
                     )
         else:
             record_case("determinism_and_statelessness", "contract_and_integrity", False, "Skipped because 12-cohort run did not complete")
 
-        # 5. Global 12-cohort mean ceilings
-        summary_metrics: Dict[str, Any] = {}
+        record_case("workspace_after_replay","contract_and_integrity",
+                    _snapshot_workspace(workspace)==ws_before,"Compared workspace after replay")
+        # Micro-average over selected scalars. Within each stratum the
+        # binding session is allowed to differ from one axis to the next.
+        summary_metrics = {}
         if len(cohort_metrics) == len(COHORT_SPECS):
-            for k in METRIC_KEYS:
-                vals = [cohort_metrics[spec.name][k] for spec in COHORT_SPECS]
-                mean_v = float(np.mean(vals))
-                max_v = float(np.max(vals))
-                worst_idx = int(np.argmax(vals))
-                worst_name = COHORT_SPECS[worst_idx].name
-                ok_mean = mean_v <= CEILINGS_MEAN[k]
-                ok_max = max_v <= CEILINGS_SINGLE[k]
-                hr_mean = (1.0 - mean_v / CEILINGS_MEAN[k]) * 100.0
-                hr_max = (1.0 - max_v / CEILINGS_SINGLE[k]) * 100.0
-                summary_metrics[k] = {
-                    "mean": round(mean_v, 6),
-                    "mean_ceiling": CEILINGS_MEAN[k],
-                    "mean_headroom_pct": round(hr_mean, 2),
-                    "max": round(max_v, 6),
-                    "max_cohort": worst_name,
-                    "single_ceiling": CEILINGS_SINGLE[k],
-                    "single_headroom_pct": round(hr_max, 2),
-                    "passed": bool(ok_mean and ok_max),
-                }
-                record_case(
-                    f"global_mean_{k}",
-                    "global_mean_ceilings",
-                    ok_mean,
-                    f"mean={mean_v:.6f} vs ceiling={CEILINGS_MEAN[k]:.6f} (headroom={hr_mean:+.2f}%)",
-                )
+            for group, ceilings in LIMITS.items():
+                summary_metrics[group] = {}
+                members = [spec.name for spec in COHORT_SPECS if group in ("pooled",spec.family)]
+                for k,cap in zip(METRIC_KEYS,ceilings):
+                    values = [cohort_metrics[name][k] for name in members]
+                    counts = [cohort_metrics[name].get(k+"_n",1) for name in members]
+                    if group == "pooled":
+                        score = float(np.sqrt(np.average(np.square(values),weights=counts)))
+                    else:
+                        score = max(values)
+                    passed = score <= cap
+                    summary_metrics[group][k] = dict(value=score, ceiling=cap,
+                        headroom_pct=100*(1-score/cap),passed=passed)
+                    if group == "pooled":
+                        record_case("pooled_"+k,"pooled",passed,f"{score:.7f} vs {cap}")
         else:
-            record_case(
-                "global_mean_all",
-                "global_mean_ceilings",
-                False,
-                f"Only {len(cohort_metrics)}/{len(COHORT_SPECS)} cohorts scored",
-            )
+            record_case("pooled_all","pooled",False,"Incomplete cohort scores")
 
         # 6. Resource budgets (runtime & combined peak RSS)
-        verifier_rss_mib = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 2)
-        combined_rss_mib = round(verifier_rss_mib + max_worker_rss_mib, 2)
+        verifier_rss_mib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+        combined_rss_mib = verifier_rss_mib + max_worker_rss_mib
         ok_mem = combined_rss_mib <= MAX_MEMORY_MIB
         ok_time = total_prepare_sec <= MAX_RUNTIME_SEC
         record_case(

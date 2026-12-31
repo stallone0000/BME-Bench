@@ -19,13 +19,13 @@ REGIME_NAMES = [
 ]
 
 LIMITS = {
-    "all": {"W": 0.731, "H": 1.425, "L": 0.117, "T": 1.920, "R0": 0.114, "R48": 0.114},
-    "regime_0_rhythms": {"W": 0.726, "H": 1.430, "L": 0.120, "T": 1.920, "R0": 0.115, "R48": 0.113},
-    "regime_1_sleep": {"W": 0.680, "H": 1.400, "L": 0.108, "T": 1.900, "R0": 0.109, "R48": 0.109},
-    "regime_2_fast": {"W": 0.790, "H": 1.470, "L": 0.124, "T": 1.970, "R0": 0.121, "R48": 0.120},
-    "regime_3_evoked": {"W": 0.700, "H": 1.430, "L": 0.109, "T": 1.920, "R0": 0.110, "R48": 0.110},
-    "regime_4_switches_blinks": {"W": 0.777, "H": 1.460, "L": 0.122, "T": 1.980, "R0": 0.121, "R48": 0.119},
-    "regime_5_muscle_contact": {"W": 0.815, "H": 1.480, "L": 0.122, "T": 2.020, "R0": 0.122, "R48": 0.124},
+    "all": {"W": 0.61396, "H": 1.35948, "L": 0.112, "T": 1.82374, "R0": 0.10288, "R48": 0.10191},
+    "regime_0_rhythms": {"W": 0.60955, "H": 1.37807, "L": 0.11032, "T": 1.83902, "R0": 0.10356, "R48": 0.10396},
+    "regime_1_sleep": {"W": 0.58617, "H": 1.36006, "L": 0.11088, "T": 1.8733, "R0": 0.09877, "R48": 0.09828},
+    "regime_2_fast": {"W": 0.72369, "H": 1.43239, "L": 0.12106, "T": 1.91339, "R0": 0.11864, "R48": 0.11718},
+    "regime_3_evoked": {"W": 0.56002, "H": 1.36029, "L": 0.105, "T": 1.80766, "R0": 0.09671, "R48": 0.09562},
+    "regime_4_switches_blinks": {"W": 0.60635, "H": 1.37734, "L": 0.1188, "T": 1.85026, "R0": 0.10678, "R48": 0.10463},
+    "regime_5_muscle_contact": {"W": 0.65297, "H": 1.40026, "L": 0.11666, "T": 1.86209, "R0": 0.10275, "R48": 0.10177},
 }
 
 
@@ -149,11 +149,11 @@ def _inject_faults(
                 break
         assert placed
     _verify_faults(u, offset)
-    x = (u + offset).astype(np.float32)
+    x = u + offset
     return x, offset
 
 
-def generate_quality_dataset(seed: int = 20260719) -> dict[str, np.ndarray]:
+def generate_quality_dataset(seed: int = 2026123102) -> dict[str, np.ndarray]:
     rng = np.random.default_rng(seed)
     t = np.arange(N_SAMPLES, dtype=np.float64) / FS
     us: list[np.ndarray] = []
@@ -347,7 +347,24 @@ def generate_quality_dataset(seed: int = 20260719) -> dict[str, np.ndarray]:
         us.append(u); xs.append(x); regimes.append(5); conditions.append(cond)
 
     u_all = np.stack(us, axis=0)
-    x_all = np.stack(xs, axis=0)
+    # Digital interleaving after the offset stage. A page reload can
+    # retain the existing calibration, swap lanes or load a new pair.
+    gain = np.empty((len(xs), 4), dtype=float)
+    for row, regime in enumerate(regimes):
+        reload_prob = (0.36, 0.20, 0.85, 0.48, 0.77, 0.63)[regime]
+        idle = (0.22, 0.31, 0.08, 0.18, 0.12, 0.14)[regime]
+        for page in range(4):
+            if page and rng.random() >= reload_prob:
+                g = gain[row, page-1]
+            elif rng.random() < idle:
+                g = 0.
+            elif page and gain[row, page-1] and rng.random() < .35:
+                g = -gain[row, page-1]
+            else:
+                g = rng.choice([-2, -1, 1, 2]) / 16
+            gain[row, page] = g
+    lane = np.tile([1., -1.], N_SAMPLES // 2)
+    x_all = ((1 + lane * gain.repeat(116, axis=1)) * np.stack(xs)).astype(np.float32)
     reg_all = np.asarray(regimes, dtype=np.int64)
     cond_all = np.asarray(conditions, dtype=np.int64)
 

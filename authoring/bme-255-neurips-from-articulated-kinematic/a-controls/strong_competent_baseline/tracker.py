@@ -1,4 +1,6 @@
 from scipy.linalg import solveh_banded
+from threadpoolctl import threadpool_limits
+from scipy.ndimage import uniform_filter1d
 
 S = np.array([1.,1.,1.25,.055,.055,.055,.065,.065,.065])
 
@@ -35,22 +37,35 @@ def sync_wrist(px, clean, f, baseline):
     idx = [1,2,5,6,7,8]
     proj = stereo(clean,f,baseline)[:,:,idx]
     diff = proj[np.arange(7)[:,None]+np.arange(n)]-px[None,:,:,idx,:]
-    center = np.nanmedian(diff,axis=1,keepdims=True)
-    loss = np.log1p(np.square((diff-center)/2))
-    return np.nansum(loss,axis=(1,2,3,4)).argmin()
-
-
-def sync_tool(q, clean):
-    # The pilot estimate may have wrong low-frequency calibration, so
-    # compare changes over several frames. Allow linear cross-axis loading.
-    n = len(q)
-    dx = clean[np.arange(7)[:,None]+np.arange(n),6:]/S[6:]
-    dq = q[:,6:]/S[6:]
-    X = dx[:,7:]-dx[:,:-7]
-    Y = dq[7:]-dq[:-7]-X
-    Xt = X.swapaxes(-1,-2)
-    M = np.linalg.solve(Xt@X+3*np.eye(3),Xt@Y)
-    return (np.sum((Y-X@M)**2,axis=(1,2))+3*np.sum(M*M,axis=(1,2))).argmin()
+    # Estimate time and registration together. Use robust packet centres
+    # from wrist markers, with projection derivatives for a rotating offset.
+    d = np.ma.median(np.ma.masked_invalid(diff),axis=3).filled(np.nan)
+    mask = np.isfinite(d[...,0])
+    d = np.nan_to_num(d)
+    R = Rotation.from_rotvec(clean[:,3:6]).as_matrix()
+    G = np.concatenate((np.broadcast_to(np.eye(3),R.shape),R-R[0]),axis=2)
+    Z = np.maximum(clean[:,2],30)
+    uv = (stereo(clean,f,baseline)[:,:,1]-[320.,240.])/f
+    J = (G[:,None,:2,:]-uv[...,None]*G[:,None,2:3,:])*(f/Z)[:,None,None,None]
+    J = J[np.arange(7)[:,None]+np.arange(n)]
+    w = mask.copy()
+    for width in (6.,3.,2.,2.):
+        jt = (J*w[...,None,None]).reshape(7,-1,6).transpose(0,2,1)
+        a = jt@J.reshape(7,-1,6) + np.diag([1.,1.,1.,.08,.08,.08])
+        h = np.linalg.solve(a,jt@d.reshape(7,-1,1))
+        err = d - (J.reshape(7,-1,6)@h).reshape(d.shape)
+        loss = np.sum(err*err,axis=-1)/width**2
+        w = mask/(1+loss)
+    # A delayed camera pulls the clock estimate toward an earlier
+    # sample. Compare clock hypotheses allowing one stale head per time.
+    projected = proj[np.arange(7)[:,None]+np.arange(n),:,0] - (J.reshape(7,-1,6)@h).reshape(d.shape)
+    base = mask*np.log1p(loss)
+    best = np.zeros_like(base)
+    for k in (1,2,3):
+        alt = err[:,k:] + projected[:,:-k] - projected[:,k:]
+        change = mask[:,k:]*(np.log1p(np.sum(alt*alt,axis=-1)/4)+.55)-base[:,k:]
+        best[:,k:] = np.minimum(best[:,k:], uniform_filter1d(change,5,axis=1))
+    return (base.sum(axis=2)+best.min(axis=2)).sum(axis=1).argmin()
 
 
 def observe(px, q, f, baseline, sigma, it):
@@ -67,19 +82,42 @@ def observe(px, q, f, baseline, sigma, it):
         costs.append(np.nansum(np.log1p(np.sum((p-tips)**2,axis=-1)/9),axis=2))
     flip = costs[1]<costs[0]
     tips[flip] = tips[flip,::-1]
-    r = np.nan_to_num(y-pred)
-    d2 = np.sum(r*r,axis=-1)
+    # Each head is a separate packet. Reassociate a stale packet with
+    # its exposure pose when neighbouring packets also support a delay.
     valid = np.isfinite(y[...,0])
-    radius = max(3.8*sigma,12*.57**it)
+    t,cam = np.indices((n,2))
+    if it >= 3:
+        costs = []
+        for k in range(4):
+            e = np.nan_to_num(y-pred[np.maximum(t-k,0),cam])
+            # Profile translation out of the shape residual for each delay.
+            mu = (e/(1+np.sum(e**2,axis=-1,keepdims=True)/64)).sum(axis=2)
+            den = (valid/(1+np.sum(e**2,axis=-1)/64)).sum(axis=2)
+            mu /= (den+.16)[...,None]
+            v = np.sum((e-mu[:,:,None])**2,axis=-1)/sigma**2
+            loss = np.sum(valid*np.minimum(v,18),axis=-1)
+            loss += np.minimum(np.sum(mu**2,axis=-1)/2,24)
+            loss[:k] = 120
+            costs.append(loss+1.6*uniform_filter1d(loss,5,axis=0)+(11 if k else 0))
+        t = np.maximum(t-np.argmin(costs,axis=0),0)
+    r = np.nan_to_num(y-pred[t,cam])
+    sigma = np.hypot(sigma,1.4)
+    d2 = np.sum(r*r,axis=-1)
+    radius = max(4*sigma,12*.57**it)
     w = valid/(1+(d2/radius**2)**(1 if it<6 else 3))/sigma**2
-    JW = J*np.repeat(w.reshape(n,1,-1),2,axis=-1)
-    return JW@J.swapaxes(1,2), (JW@r.reshape(n,-1,1))[...,0]
+    wt = np.zeros_like(w)
+    wr = np.zeros_like(r)
+    np.add.at(wt,(t,cam),w)
+    np.add.at(wr,(t,cam),w[...,None]*r)
+    JW = J*np.repeat(wt.reshape(n,1,-1),2,axis=-1)
+    return JW@J.swapaxes(1,2), (J@wr.reshape(n,-1,1))[...,0]
 
 
-def fit(q, H, g, steps, slips, pilot, iteration):
-    # Fit a banded trajectory model with increased distal drift
-    # variance to absorb hysteresis and cross-talk.
+def fit(q, H, g, steps, slips, pilot, iteration, profile=False):
+    # Block band system for poses with a dense border for the inverse
+    # transmission matrix. Eliminate the poses to solve the calibration.
     n = len(q)
+    g = g.copy()
     A = np.zeros((37,n,9))
     for k in range(9):
         A[k,:,:9-k] = H.diagonal(-k,axis1=1,axis2=2)
@@ -95,9 +133,7 @@ def fit(q, H, g, steps, slips, pilot, iteration):
             A[9*(j-i),i:i+n-4] += c[i]*c[j]/sd**2
     w = 1/np.where(slips,.12,.018)**2
     if pilot:
-        w[:,6:] = 1/.18**2
-    else:
-        w[:,6:] = 1/(1/w[:,6:]+.035**2)
+        w[:,6:] = 1/.32**2
     error = np.diff(q/S,axis=0)-steps
     g[:-1] += w*error
     g[1:] -= w*error
@@ -105,9 +141,37 @@ def fit(q, H, g, steps, slips, pilot, iteration):
     A[0,1:] += w
     A[9,:-1] -= w
     band = A.reshape(37,-1)
-    return q+S*solveh_banded(band,g.ravel(),lower=True).reshape(n,9)
+    # Position increments use a single rigid lever shared across XYZ.
+    # Distal increments use an inverse transmission and wrist bend terms.
+    count = 3 if pilot else 21
+    B = np.zeros((n,9,count))
+    V = np.diag([1/4.5**2]*3+[1/.095**2]*(count-3))
+    h = np.zeros(count)
+    R = Rotation.from_rotvec(q[:,3:6]).as_matrix()
+    lever = -np.diff(R,axis=0)/S[None,:3,None]
+    cable = np.column_stack([steps[:,6:],steps[:,3:6]*S[3]/S[6]])
+    def cross(k,sl,X):
+        wx = w[:,k,None]*X
+        B[:-1,k,sl] += wx
+        B[1:,k,sl] -= wx
+        V[sl,sl] += X.T@wx
+        h[sl] += wx.T@error[:,k]
+    for j in range(3):
+        cross(j,slice(3),lever[:,j])
+        if not pilot:
+            cross(6+j,slice(3+6*j,9+6*j),cable)
+    B = B.reshape(-1,count)
+    u = solveh_banded(band,np.column_stack([g.ravel(),B]),lower=True)
+    m = np.linalg.solve(V-B.T@u[:,1:],h-B.T@u[:,0])
+    delta = u[:,0]-u[:,1:]@m
+    if profile:
+        # Twice the minimized negative log posterior up to terms that
+        # are constant over the clock hypotheses.
+        return np.sum(w*error**2)-g.ravel()@delta-h@m
+    return q+S*delta.reshape(n,9)
 
 
+@threadpool_limits.wrap(limits=1, user_api="blas")
 def reconstruct(pixels,enc,f,baseline,sigma):
     n = len(pixels)
     clean, shock = clean_bus(enc)
@@ -115,12 +179,19 @@ def reconstruct(pixels,enc,f,baseline,sigma):
     q = clean[start:start+n].copy()
     steps = np.diff(q/S,axis=0)
     slips = np.repeat(shock[start:start+n-1,None],9,axis=1)
-    for it in range(12):
-        if it == 5:
-            tool = sync_tool(q,clean)
-            steps[:,6:] = np.diff(clean[tool:tool+n,6:]/S[6:],axis=0)
-            slips[:,6:] = shock[tool:tool+n-1,None]
+    for it in range(10):
         H,g = observe(pixels,q,f,baseline,sigma,it)
+        if it == 5:
+            # Profile the full stereo fit, including wrist corrections
+            # and calibration, at each distal clock.
+            def select(tool):
+                steps[:,6:] = np.diff(clean[tool:tool+n,6:]/S[6:],axis=0)
+                slips[:,6:] = shock[tool:tool+n-1,None]
+            costs = []
+            for tool in range(7):
+                select(tool)
+                costs.append(fit(q,H,g,steps,slips,False,it,profile=True))
+            select(np.argmin(costs))
         q = fit(q,H,g,steps,slips,it<5,it)
         q[:,7:] = np.clip(q[:,7:],0,.8)
     q[:,:3] = np.clip(q[:,:3],[-40,-40,50],[40,40,125])

@@ -13,7 +13,8 @@ for n in ('butter_bandpass','butter_bandpass_filter','autocorr'):
     print(n,'AST match')
 assert defs(m/'severity_aeeseement/activity_combination_loader.py')['merge_horizontal'] == defs(t/'environment/activity_combination_loader.py')['merge_horizontal']
 print('merge_horizontal AST match')
-for directory,seed in [('validation','345025791'),('external','698710331')]:
+for directory,source in [('validation','fresh_seed'),('holdout2','holdout_seed2'),('holdout3','holdout_seed3')]:
+    seed=(a/'r1'/source).read_text().strip()
     for p in (t/'tests').iterdir():
-        assert (a/directory/p.name).read_text() == p.read_text().replace('871042', seed)
-    print(directory,'seed-only difference',seed)
+        assert (a/'r1'/directory/p.name).read_text()==p.read_text().replace('127900000',seed)
+    print('validation seed-only difference',seed)

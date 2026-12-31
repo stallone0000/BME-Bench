@@ -1,197 +1,175 @@
 
 import cv2
 from scipy.spatial.transform import Rotation
+from threadpoolctl import threadpool_limits
 
 cv2.setNumThreads(1)
 
-# Express inverse-depth coefficients as an equivalent depth correction
-# in mm at a nominal range, to condition the normal equations.
-RANGE_MM = 40.
+
+def blur(a, width):
+    return cv2.GaussianBlur(a, (0, 0), width) if width else a
 
 
-def blur(a, sigma):
-    return cv2.GaussianBlur(a, (0, 0), sigma)
+def sample(image, xy):
+    return cv2.remap(image, xy.astype('f').reshape(-1, 1, 2), None,
+                     cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[:, 0]
 
 
-def basis(u, v):
-    return np.stack([np.ones_like(u), u, v, u*u+v*v, u*u-v*v, u*v], -1)
-
-
-def dense(z):
-    # Reject flying pixels, then make a guide for interpolation in unreliable areas.
-    if not np.any(z > 0):
-        return np.full_like(z, 40.), np.zeros_like(z)
+def initialize(z):
     med = cv2.medianBlur(z, 5)
-    med = np.where(med == 0, np.median(z[z > 0]), med)
-    good = (z > 0) & (np.abs(z-med) < 2.3)
-    mass = good.astype('f')
-    filled = blur(z*mass, 1.1)/np.maximum(blur(mass, 1.1), 1e-6)
-    filled = np.where(filled > 1, filled, med)
-    return np.where(good, z, filled), mass
+    mask = ((z > 0) & (abs(med-z) < 1.6)).astype('f')
+    estimate = np.full_like(z, np.median(z[z > 0]) if z.any() else 40.)
+    for size in (4., 2., 1.):
+        support = blur(mask, size)
+        estimate = np.where(support > .1, blur(z*mask, size)/np.maximum(support, .01), estimate)
+    for _ in range(4):
+        residual = z - estimate
+        keep = mask / (1 + (residual/.37)**4)
+        estimate += blur(residual*keep,1.25)/np.maximum(.2,blur(keep,1.25))
+    return estimate.astype(float)
+
+
+def reference(z, rgb, K, sigma):
+    from renderer import lift
+    z = blur(z, sigma)
+    rgb = blur(rgb, sigma)
+    points, normal, _ = lift(z, rgb, K)
+    rays = torch.from_numpy(points[..., :3].copy()/z[..., None])
+    dots = get_loss(rays, torch.zeros_like(rays), torch.from_numpy(normal).double(),
+                    torch.ones(z.shape, dtype=torch.bool))['point2plane'].numpy().reshape(z.shape)
+    normal = -normal / np.maximum(.25, dots[..., None])
+    gy, gx = np.gradient(rgb, axis=(0, 1))
+    return np.dstack([z, normal, rgb, gx, gy])
+
+
+def coordinates(rays, pose, K, model, scan, phase, z, iterations):
+    R, t = pose[:3, :3], pose[:3, 3]
+    offset = t + phase @ scan
+    direction = rays @ R
+    origin = -offset @ R
+    for _ in range(iterations):
+        world = origin + direction * z[:, None]
+        xy = world[:, :2] / world[:, 2:] * K.diagonal()[:2] + K[:2, 2]
+        values = sample(model, xy)
+        n = values[:, 1:4] @ R.T
+        n /= np.maximum(.4, (n*rays).sum(1, keepdims=True))
+        z = z + (values[:, 0] - world[:, 2]) / np.maximum(.4, (values[:, 1:4]*direction).sum(1))
+    return xy, world, values, n, z, world @ R.T
+
+
+def corrections(frame, idx):
+    field = frame['field'][idx]
+    p = frame['params']
+    z = frame['depth'][idx]
+    z = z / np.maximum(.5, 1 + z * (field @ p[6:12])/1600.)
+    gain = np.exp(np.clip(p[12:15] + (field[:, 1:] @ p[15:20])[:, None], -1., 1.))
+    return z, gain
+
+
+def fit(frame, pose, prior, K, model, sigma, steps, initial):
+    h, w = model.shape[:2]
+    coarse = sigma >= .7
+    idx = np.arange(h*w).reshape(h,w)[::2,::2].ravel() if coarse else slice(None)
+    rays = frame['rays'][idx]
+    field = frame['field'][idx]
+    phase = frame['phase'][idx]
+    valid = frame['valid'][idx]
+    raw = blur(frame['image'], (sigma**2+.16)**.5 if sigma else .48).reshape(-1,3)[idx]
+    params = frame['params']
+    # Translation, rotation, sweep velocity and curvature, disparity,
+    # channel gains, spatial lamp coefficients and black level.
+    spread = np.array([2.]*3+[.05]*3+[.52]*3+[.23]*3+
+                      [1.2,.7,.7,.75,.55,.55]+[.23]*3+[.11]*5+[.05])
+    z = frame['depth'][idx].copy()
+    for it in range(steps):
+        scan = params[:6].reshape(2, 3)
+        measured, gain = corrections(frame, idx)
+        obs = (raw - params[-1])/gain
+        xy, world, values, n, z, arm = coordinates(
+            rays, pose, K, model, scan, phase, z, 3 if it == 0 else 2)
+        if initial and it == 0:
+            # Wide capture for bad odometry, before local linearization.
+            shifts = np.mgrid[-6:7:2,-6:7:2].reshape(2,-1).T
+            trials = cv2.remap(model[...,4:7].mean(2).astype('f'),
+                               (xy+shifts[:,None]).astype('f'), None, cv2.INTER_LINEAR,
+                               borderMode=cv2.BORDER_REPLICATE)
+            costs = np.minimum(abs(trials-obs.mean(1)), .08).mean(1)
+            delta = shifts[np.argmin(costs + .00002*(shifts**2).sum(1))]
+            pose[:2,3] -= delta*np.median(z)/K.diagonal()[:2]
+            continue
+        inside = (xy[:,0]>1)&(xy[:,0]<w-2)&(xy[:,1]>1)&(xy[:,1]<h-2)
+        dz = z-measured
+        dc = values[:,4:7]-obs
+        # Project the color derivatives onto the moving tangent plane.
+        gx = values[:,7:10] * (K[0,0]/world[:,2:])
+        gy = values[:,10:13] * (K[1,1]/world[:,2:])
+        gz = -(gx*world[:,0:1]+gy*world[:,1:2])/world[:,2:]
+        grad = np.stack([gx,gy,gz], 2) @ pose[:3,:3].T
+        grad = (grad*rays[:,None,:]).sum(2,keepdims=True)*n[:,None,:] - grad
+        J = np.zeros((27,4,len(z)))
+        direct = np.concatenate([n[:,None,:],grad],1)
+        J[:3] = direct.T
+        J[3:6] = np.cross(arm[:,None,:],direct).T
+        J[6:9] = J[:3]*phase[:,0]
+        J[9:12] = J[:3]*phase[:,1]
+        J[12:18,0] = field.T*(measured**2/1600)
+        J[18,1], J[19,2], J[20,3] = obs.T
+        J[21:26,1:] = obs.T*field[:,1:].T[:,None,:]
+        J[26,1:] = 1/gain.T
+        tau = .042 if coarse else (.023 if sigma else .015)
+        sz = .48 if coarse else (.22 if sigma else .16)
+        wz = inside*valid/(sz**2 + dz**2*(1+(dz/(3*sz))**2))
+        distance = (dc**2).mean(1)
+        wc = inside*(raw.max(1)<.995)/(tau**2 + distance*(1+distance/(3*tau**2)))
+        weight = np.vstack([wz,wc,wc,wc]).ravel()
+        J = J.reshape(27,-1)
+        error = np.r_[pose[:3,3]-prior[:3,3],
+                      Rotation.from_matrix(pose[:3,:3]@prior[:3,:3].T).as_rotvec(), params]
+        reg = (5. if coarse else 1.5)/spread**2
+        lhs = (J*weight) @ J.T + np.diag(reg)
+        rhs = J @ (weight*np.vstack([dz,dc.T]).ravel()) + reg*error
+        step = -np.linalg.solve(lhs, rhs)
+        step /= max(1., np.linalg.norm(step[:3])/1.5, np.linalg.norm(step[3:6])/.045,
+                    np.linalg.norm(step[6:12])/.9, np.max(abs(step[18:]))/.22)
+        pose[:3,3] += step[:3]
+        pose[:3,:3] = Rotation.from_rotvec(step[3:6]).as_matrix() @ pose[:3,:3]
+        params += step[6:]
+        params[:6] = np.clip(params[:6], -1.4, 1.4)
+        params[3:6] = np.clip(params[3:6], -.75, .75)
+        params[-1] = np.clip(params[-1], -.14, .14)
+
+
+def prepare(cloud, scale2, K):
+    from mapping import initialize_params
+    h, w = cloud.shape[1:3]
+    yy, xx = np.indices((h,w)).reshape(2,-1)
+    rays = np.column_stack([xx,yy,np.ones(h*w)]) @ np.linalg.inv(K).T
+    u, v = 2*xx/(w-1)-1, 2*yy/(h-1)-1
+    field = np.column_stack([np.ones(h*w),u,v,u*u-1/3,u*v,v*v-1/3])
+    frames = []
+    for frame, size in zip(cloud, scale2):
+        m = initialize_params(torch.tensor(frame.reshape(-1,6)),torch.tensor(size.ravel()))
+        z = m['means3D'][:,2].numpy().astype(float)
+        rgb = m['rgb_colors'].numpy().astype(float).reshape(h,w,3)
+        depth = initialize(z.reshape(h,w).astype('f'))
+        good = (z>0)&(abs(z-depth.ravel())<2.)
+        params = np.zeros(21)
+        if frames:
+            params[12:15] = np.log((.02+np.median(rgb,axis=(0,1))) /
+                                    (.02+np.median(frames[0]['image'],axis=(0,1))))
+        frames.append(dict(rays=rays, field=field, phase=np.column_stack([v,v*v]),
+                           image=rgb, depth=np.where(good,z,depth.ravel()),
+                           valid=good, params=params, guide=depth))
+    return frames
 
 
 def track(cloud, normals, scale2, K, prior):
-    f, y0 = K[0, 0], K[1, 2]
-    h, w = cloud.shape[1:3]
-    yy, xx = np.mgrid[:h, :w].astype('f')
-    uv = np.dstack([(xx-K[0, 2])/f, (yy-y0)/K[1, 1]])
-    frames = []
-    from mapping import initialize_params
-    for frame, s2 in zip(cloud, scale2):
-        params = initialize_params(torch.from_numpy(frame.reshape(-1, 6)),
-                                   torch.from_numpy(s2.ravel()))
-        rgb = params['rgb_colors'].numpy().reshape(h, w, 3).copy()
-        z, valid = dense(params['means3D'][:, 2].numpy().reshape(h, w).copy())
-        gray = rgb.mean(2)
-        # Channel spread cancels neutral additive light. Fall back to unit
-        # gain on achromatic scenes. This only initializes the affine fit.
-        clean = (rgb.max(2) < 1) & (rgb.min(2) > 0)
-        usable = clean if clean.any() else np.ones_like(clean)
-        spread = np.median(np.ptp(rgb, axis=2)[usable])
-        level = np.median(gray[usable])
-        gain, offset = 1., 0.
-        if frames:
-            anchor = frames[0]
-            if min(spread, anchor['spread']) > 1.e-3:
-                gain = np.clip(spread / anchor['spread'], .5, 2.)
-            offset = level - gain * anchor['level']
-        image = np.dstack([z, (gray-offset)/gain]).astype('f')
-        frames.append(dict(image=image, rgb=rgb, gain=gain, level=level,
-                           offset=offset, spread=spread, valid=valid,
-                           clean=clean, drift=np.zeros(6)))
-    target = frames[0]
-    dep = blur(target['image'][..., 0], 1.)
-    color = target['image'][..., 1]
-    model = np.dstack([dep, color])
-    poses = prior.copy()
-    poses[0] = np.eye(4)
-    for stage in range(2):
-        fits = [(1.6, 7), (.78, 4), (.55, 3)] if not stage else [(.53, 4)]
-        for sig, count in fits:
-            support = reference(model, K, sig)
-            for i in range(1, len(frames)):
-                poses[i] = register(support, frames[i], poses[i], prior[i], K, uv, sig, count)
-        if not stage:
-            from mapping import combine
-            dep, color = combine(frames, poses, uv, K, dep)
-            model = np.dstack([dep, color.mean(2)]).astype('f')
-    return poses, (frames, uv, dep)
-
-
-def project(points, pose, K):
-    p = points @ pose[:3, :3].T + pose[:3, 3]
-    xy = (p[:, :2]/p[:, 2:]*K.diagonal()[:2]+K[:2, 2]).astype('f')
-    return p, xy
-
-
-def sample(data, xy):
-    return cv2.remap(data, xy[:, None, :], None, cv2.INTER_LINEAR,
-                     borderMode=cv2.BORDER_REPLICATE)[:, 0]
-
-
-def reference(model, K, sig):
-    from renderer import lift
-    h, w = model.shape[:2]
-    template = blur(model, sig)
-    # Central-difference reference normals, in anchor camera coordinates.
-    xyz, n, _ = lift(template[..., 0], np.zeros((h, w, 3), 'f'), K)
-    step = 2 if sig > .6 else 1
-    ix = np.s_[2:-2:step, 2:-2:step]
-    points = xyz[ix][..., :3].reshape(-1, 3).astype(float)
-    normal = n[ix].reshape(-1, 3)
-    ref = template[ix][..., 1].ravel()
-    # The derivative of a plane residual under a unit axial displacement.
-    rays = torch.from_numpy(points/points[:, 2:])
-    loss = get_loss(rays, torch.zeros_like(rays), torch.from_numpy(normal.copy()).double(),
-                    torch.ones(len(points), dtype=torch.bool))
-    incidence = loss['point2plane'].numpy()
-    gy, gx = np.gradient(template[..., 1])
-    return points, normal, incidence, ref, gx[ix].ravel(), gy[ix].ravel()
-
-
-def register(support, frame, pose, prior, K, uv, sig, count):
-    h, w = uv.shape[:2]
-    points, normal, incidence, ref, tx, ty = support
-    img = frame['image'].copy()
-    drift = frame['drift']
-    img[..., 0] /= 1+img[..., 0]*(basis(*uv.transpose(2,0,1))@drift)/RANGE_MM**2
-    obs = blur(img, sig)
-    gy, gx = np.gradient(obs, axis=(0, 1))
-    data = np.dstack([obs, gx, gy, frame['valid'], frame['clean']]).astype('f')
-    # Align the coarse texture before linearizing. A pose error of only
-    # a few degrees can move a vessel several pixels off its true ray.
-    if sig > 1:
-        p, xy = project(points, pose, K)
-        shifts = np.mgrid[-6:7:2, -6:7:2].reshape(2, -1).T.astype('f')
-        coords = xy[None] + shifts[:, None]
-        values = cv2.remap(obs[..., 1], coords, None, cv2.INTER_LINEAR,
-                           borderMode=cv2.BORDER_REPLICATE)
-        costs = np.minimum(abs(values-ref), .06).mean(1)
-        costs += 1.e-5 * (shifts**2).sum(1)
-        delta = shifts[np.argmin(costs)]
-        pose[:2, 3] += delta * np.median(p[:, 2]) / K.diagonal()[:2]
-
-    # Local increments are relative to the current corrected image.
-    params = np.zeros(8)
-    reg = np.array([2.5]*3+[.07]*3+[1., 2., 2., 5., 5., 8., .15, .08])
-    # Use the denoised reference slope for the depth warp in the
-    # fine stages. Differentiating noisy stereo introduces a self-bias.
-    for _ in range(count):
-        p, xy = project(points, pose, K)
-        d, c, dx, cx, dy, cy, valid, clean = sample(data, xy).T
-        inside = ((xy[:, 0]>1)&(xy[:, 0]<w-2)&(xy[:, 1]>1)&(xy[:, 1]<h-2))
-        u, v = (p[:, :2]/p[:, 2:]).T
-        du, dv = (K.diagonal()[:2]/p[:, 2:]).T
-        # Ray tangent derivatives for a left rotation around the camera origin.
-        A = np.array([du, du*0, -du*u, -K[0, 0]*u*v, K[0, 0]*(1+u*u), -K[0, 0]*v])
-        B = np.array([dv*0, dv, -dv*v, -K[1, 1]*(1+v*v), K[1, 1]*u*v, K[1, 1]*u])
-        J = np.zeros((14, len(d)))
-        if sig < .6:
-            # Rotate anchor tangent planes into this camera. n dot P is
-            # constant locally, so dz/dx = -z n_x / (fx n dot ray).
-            n = normal @ pose[:3, :3].T
-            den = np.sum(n*p, axis=1) / p[:, 2]
-            slope = -p[:, 2] / np.minimum(den, -.2)
-            dx = slope * n[:, 0] / K[0, 0]
-            dy = slope * n[:, 1] / K[1, 1]
-        J[:6] = A*dx+B*dy
-        J[2] -= 1
-        J[3] -= p[:, 1]
-        J[4] += p[:, 0]
-        J[6:12] = -basis(u, v).T*(d/RANGE_MM)**2
-        dz = d-p[:, 2]+params[:6]@J[6:12]
-        wz = inside*(.32+.68*valid)*(.4+.6*incidence**2)/(.36**2+dz**2)
-        C = np.zeros_like(J)
-        # Symmetric image gradients reduce the influence of glint edges
-        # present only in the incoming image.
-        C[:6] = A*(.5*cx+.5*tx)+B*(.5*cy+.5*ty)
-        C[12:] = [-ref, -np.ones_like(ref)]
-        dc = c-ref*(1+params[6])-params[7]
-        # Specular ridges can have high leverage even at a zero crossing
-        # of the intensity residual. Check gradient consistency as well.
-        mismatch = (cx-tx)**2 + (cy-ty)**2
-        wc = inside*clean*2./((.024 if sig > 1 else .013)**2+1.5*dc**2+mismatch)
-
-        residual = np.r_[pose[:3, 3]-prior[:3, 3],
-                         Rotation.from_matrix(pose[:3, :3]@prior[:3, :3].T).as_rotvec(),
-                         drift, 0., 0.] + np.r_[np.zeros(6), params]
-        diag = 1.5/reg**2
-        mat = (J*wz)@J.T+(C*wc)@C.T+np.diag(diag)
-        rhs = J@(dz*wz)+C@(dc*wc)+residual*diag
-        inc = -np.linalg.solve(mat, rhs)
-        # Preserve the coupled direction while limiting large SE(3) steps,
-        # disparity changes and exposure changes in poorly constrained views.
-        inc /= max(1., np.linalg.norm(inc[:3])/1.5,
-                   np.linalg.norm(inc[3:6])/.04, abs(inc[12])/.15,
-                   np.linalg.norm(inc[6:12])/8.)
-        # Keep each relative exposure positive, including low-texture fits.
-        inc[12] = max(inc[12], -.5 - params[6])
-        rot = Rotation.from_rotvec(inc[3:6]).as_matrix()
-        pose[:3] = rot@pose[:3]
-        pose[:3, 3] += inc[:3]
-        params += inc[6:]
-    drift += params[:6]
-    frame['offset'] += frame['gain'] * params[7]
-    frame['gain'] *= 1 + params[6]
-    frame['image'][..., 1] = (frame['rgb'].mean(2)-frame['offset'])/frame['gain']
-    return pose
+    with threadpool_limits(limits=1, user_api='blas'):
+        frames = prepare(cloud, scale2, K)
+        poses = prior.copy()
+        z, rgb = frames[0]['guide'], frames[0]['image']
+        for sigma, steps in [(1.35,7),(.72,4),(.38,3)]:
+            model = reference(z, rgb, K, sigma)
+            for i in range(1,len(frames)):
+                fit(frames[i],poses[i],prior[i],K,model,sigma,steps,sigma>1.)
+    return poses, (frames, prior)

@@ -1,0 +1,24 @@
+import math
+import torch
+from torch import nn
+
+
+class GaussianBank(nn.Module):
+
+    def forward(self, mu_list, logvar_list, mod_list, eps=1e-08):
+        logvar = [logvar_list[mod + 1] for mod in mod_list] + [logvar_list[0]]
+        mu = [mu_list[mod + 1] for mod in mod_list] + [mu_list[0]]
+        logvar = torch.stack(logvar, 0)
+        mu = torch.stack(mu, 0)
+        var = torch.exp(logvar) + eps
+        T = 1.0 / var
+        pd_mu = torch.sum(mu * T, dim=0) / torch.sum(T, dim=0)
+        pd_var = 1.0 / torch.sum(T, dim=0)
+        pd_logvar = torch.log(pd_var)
+        return (pd_mu, pd_logvar)
+
+    # Extension
+    @staticmethod
+    def calibrate(scan, atlas, present, signature, noise, psf):
+        """Return four residual maps and their standard deviations."""
+        return scan - atlas, noise[:, None, None, None].expand_as(scan)

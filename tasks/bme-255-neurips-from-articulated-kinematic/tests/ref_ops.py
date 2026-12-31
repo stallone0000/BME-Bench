@@ -1,73 +1,43 @@
-"""Immutable reference operators and scoring functions for verification.
-
-Byte-for-byte mirror of the supplied action_utils operators above
-`# === TRACKING EXTENSION ===` so grading never depends on candidate-editable code.
-"""
-import hashlib
-from types import SimpleNamespace
+"""Reference kinematic, projection, rendering, and scoring operators for verifier."""
 from typing import Dict, List, Optional, Tuple
+from types import SimpleNamespace
+import hashlib
 import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation
 
 cv2.setNumThreads(0)
 
-EXPECTED_PREFIX_BYTES = 9339
+EXPECTED_PREFIX_LEN = 9339
 EXPECTED_PREFIX_SHA256 = "cbd61db15c9281db70f099b0f80adcf9fae436e90b0a91b67ec57b154ffe2739"
-MARKER_LINE = b"# === TRACKING EXTENSION ===\n"
+PREFIX_MARKER = b"# === TRACKING EXTENSION ===\n"
 
 _VEL_UV_CLIP, _VEL_Z_CLIP, _ACCEL_CLIP = 400.0, 0.2, 4.0
 BONES = [(0, 1), (1, 2), (2, 3), (2, 4)]
 BONE_CATEGORIES = {b: i for i, b in enumerate(BONES)}
 SEMANTIC_COLORS = {0: (255, 0, 0), 1: (0, 255, 0), 2: (0, 0, 255), 3: (0, 0, 255)}
 
-METRIC_NAMES = ("part", "depth_mm", "joint_rad", "velocity", "acceleration")
-POOLED_CEILINGS = np.array([0.0151, 0.1065, 0.00536, 0.00256, 0.00115], dtype=np.float64)
-REGIME_CEILINGS = np.array([0.01795, 0.118, 0.00622, 0.00304, 0.00139], dtype=np.float64)
+SUPPLIED_FUNC_NAMES = (
+    "landmarks",
+    "stereo",
+    "compute_skeleton_3d",
+    "project_3d_to_2d",
+    "_compute_keypoint_velocities_and_accels",
+    "render_skeleton_maps",
+    "build_camera_intrinsic",
+    "fields",
+)
 
+METRIC_NAMES = ("Part", "Depth", "Joint", "Velocity", "Acceleration")
+REGIME_NAMES = ("Transport", "Closure", "Queue", "Combined")
 
-def verify_workspace_prefix(path: str = "/workspace/action_utils.py") -> Tuple[bool, str]:
-    try:
-        with open(path, "rb") as f:
-            raw = f.read()
-    except OSError as exc:
-        return False, f"Cannot read {path}: {exc}"
-    if len(raw) < EXPECTED_PREFIX_BYTES:
-        return False, f"{path} shorter than immutable prefix ({len(raw)} < {EXPECTED_PREFIX_BYTES})"
-    prefix = raw[:EXPECTED_PREFIX_BYTES]
-    if not prefix.endswith(MARKER_LINE):
-        return False, "Immutable prefix does not end with exact `# === TRACKING EXTENSION ===\\n` marker"
-    digest = hashlib.sha256(prefix).hexdigest()
-    if digest != EXPECTED_PREFIX_SHA256:
-        return False, f"Immutable prefix modified (sha256={digest}, expected={EXPECTED_PREFIX_SHA256})"
-    return True, "ok"
-
-
-def check_physical_bounds(x: np.ndarray, expected_T: int) -> Tuple[bool, str]:
-    if not isinstance(x, np.ndarray):
-        return False, f"Return type is {type(x).__name__}, expected numpy.ndarray"
-    if x.dtype != np.float64:
-        return False, f"Return dtype is {x.dtype}, expected float64"
-    if x.shape != (expected_T, 9):
-        return False, f"Return shape is {x.shape}, expected ({expected_T}, 9)"
-    if not np.isfinite(x).all():
-        return False, "Non-finite values in returned trajectory"
-    if np.any(x[:, 0] < -40.0) or np.any(x[:, 0] > 40.0):
-        return False, f"X out of [-40, 40]: [{x[:,0].min():.4f}, {x[:,0].max():.4f}]"
-    if np.any(x[:, 1] < -40.0) or np.any(x[:, 1] > 40.0):
-        return False, f"Y out of [-40, 40]: [{x[:,1].min():.4f}, {x[:,1].max():.4f}]"
-    if np.any(x[:, 2] < 50.0) or np.any(x[:, 2] > 125.0):
-        return False, f"Z out of [50, 125]: [{x[:,2].min():.4f}, {x[:,2].max():.4f}]"
-    rn = np.linalg.norm(x[:, 3:6], axis=1)
-    if np.any(rn > 2.5):
-        return False, f"Rotation vector norm > 2.5: max={rn.max():.6f}"
-    if np.any(x[:, 6] < -1.2) or np.any(x[:, 6] > 1.2):
-        return False, f"Shaft angle a out of [-1.2, 1.2]: [{x[:,6].min():.4f}, {x[:,6].max():.4f}]"
-    if np.any(x[:, 7] < 0.0) or np.any(x[:, 7] > 0.8):
-        return False, f"Left opening l out of [0, 0.8]: [{x[:,7].min():.4f}, {x[:,7].max():.4f}]"
-    if np.any(x[:, 8] < 0.0) or np.any(x[:, 8] > 0.8):
-        return False, f"Right opening r out of [0, 0.8]: [{x[:,8].min():.4f}, {x[:,8].max():.4f}]"
-    return True, "ok"
+CEILINGS = {
+    "Pooled": (0.0292, 0.1134, 0.00599, 0.00316, 0.001275),
+    "Transport": (0.0275, 0.1125, 0.00563, 0.00347, 0.001655),
+    "Closure": (0.0268, 0.1057, 0.0056, 0.00288, 0.000995),
+    "Queue": (0.0312, 0.1155, 0.00563, 0.00315, 0.00124),
+    "Combined": (0.0336, 0.1305, 0.0076, 0.00343, 0.00133),
+}
 
 
 def landmarks(q: np.ndarray) -> np.ndarray:
@@ -98,8 +68,10 @@ def compute_skeleton_3d(instrument, pose_info):
 
 
 def project_3d_to_2d(points, K):
-    return ({i: (K[:2] @ p) / p[2] for i, p in points.items()},
-            {i: p[2] for i, p in points.items()})
+    return (
+        {i: (K[:2] @ p) / p[2] for i, p in points.items()},
+        {i: p[2] for i, p in points.items()},
+    )
 
 
 def _compute_keypoint_velocities_and_accels(
@@ -270,15 +242,13 @@ def render_skeleton_maps(
 def build_camera_intrinsic(focal_length: float, img_width: int, img_height: int) -> np.ndarray:
     cx = img_width / 2.0
     cy = img_height / 2.0
-    K = np.array(
+    return np.array(
         [[focal_length, 0.0, cx], [0.0, focal_length, cy], [0.0, 0.0, 1.0]],
         dtype=np.float32,
     )
-    return K
 
 
 def fields(q: np.ndarray, f: float, support: Optional[np.ndarray] = None):
-    """Yield frame, semantics and six float planes. Optional fixed raster support."""
     shape = (120, 160)
     K = build_camera_intrinsic(f / 4, 160, 120)
     idx = list(range(1, len(q) - 1, 5))
@@ -296,67 +266,120 @@ def fields(q: np.ndarray, f: float, support: Optional[np.ndarray] = None):
         yield i, sem, planes
 
 
+def verify_prefix_bytes(path: str) -> Tuple[bool, str, Optional[bytes]]:
+    try:
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    except OSError as exc:
+        return False, f"Cannot read {path}: {exc}", None
+
+    if len(raw) < EXPECTED_PREFIX_LEN:
+        return False, f"File shorter than expected prefix ({len(raw)} < {EXPECTED_PREFIX_LEN})", None
+
+    prefix = raw[:EXPECTED_PREFIX_LEN]
+    digest = hashlib.sha256(prefix).hexdigest()
+    if digest != EXPECTED_PREFIX_SHA256:
+        return False, f"Prefix SHA-256 mismatch: got {digest}, expected {EXPECTED_PREFIX_SHA256}", None
+    if not prefix.endswith(PREFIX_MARKER):
+        return False, "Prefix does not end with exact tracking extension marker", None
+    return True, "Prefix byte-for-byte verified", prefix
+
+
+def compute_expected_operator_digests(prefix_bytes: bytes) -> Dict[str, str]:
+    ns: dict = {}
+    exec(compile(prefix_bytes, "<verified_prefix>", "exec"), ns)
+    digests = {}
+    for name in SUPPLIED_FUNC_NAMES:
+        fn = ns[name]
+        h = hashlib.sha256()
+        h.update(fn.__code__.co_code)
+        h.update(repr(fn.__defaults__).encode("utf-8"))
+        digests[name] = h.hexdigest()
+    return digests
+
+
+def check_physical_bounds(x: np.ndarray, T: int) -> Tuple[bool, str]:
+    if not isinstance(x, np.ndarray):
+        return False, f"Return type is {type(x).__name__}, expected numpy.ndarray"
+    if x.dtype != np.float64:
+        return False, f"Return dtype is {x.dtype}, expected float64"
+    if x.shape != (T, 9):
+        return False, f"Return shape is {x.shape}, expected {(T, 9)}"
+    if not np.isfinite(x).all():
+        return False, "Return contains non-finite values (NaN or Inf)"
+
+    if np.any(x[:, 0] < -40.0) or np.any(x[:, 0] > 40.0):
+        return False, f"X out of [-40, 40]: [{x[:,0].min():.6g}, {x[:,0].max():.6g}]"
+    if np.any(x[:, 1] < -40.0) or np.any(x[:, 1] > 40.0):
+        return False, f"Y out of [-40, 40]: [{x[:,1].min():.6g}, {x[:,1].max():.6g}]"
+    if np.any(x[:, 2] < 50.0) or np.any(x[:, 2] > 125.0):
+        return False, f"Z out of [50, 125]: [{x[:,2].min():.6g}, {x[:,2].max():.6g}]"
+
+    rot_norm = np.linalg.norm(x[:, 3:6], axis=1)
+    if np.any(rot_norm > 2.5):
+        return False, f"Rotation vector norm > 2.5: max={rot_norm.max():.6g}"
+    if np.any(x[:, 6] < -1.2) or np.any(x[:, 6] > 1.2):
+        return False, f"Shaft angle a out of [-1.2, 1.2]: [{x[:,6].min():.6g}, {x[:,6].max():.6g}]"
+    if np.any(x[:, 7] < 0.0) or np.any(x[:, 7] > 0.8):
+        return False, f"Left opening l out of [0, 0.8]: [{x[:,7].min():.6g}, {x[:,7].max():.6g}]"
+    if np.any(x[:, 8] < 0.0) or np.any(x[:, 8] > 0.8):
+        return False, f"Right opening r out of [0, 0.8]: [{x[:,8].min():.6g}, {x[:,8].max():.6g}]"
+
+    return True, "ok"
+
+
 def score_clip(Q: np.ndarray, X: np.ndarray, f: float) -> np.ndarray:
-    """Compute clip-averaged [part, depth_mm, joint_rad, velocity, acceleration]."""
-    part_sum = 0.0
-    depth_sum = 0.0
-    joint_sum = 0.0
-    vel_sum = 0.0
-    acc_sum = 0.0
+    """Compute per-clip mean [Part, Depth, Joint, Velocity, Acceleration] in float64."""
+    true_iter = fields(Q, f)
+    sem_iter = fields(X, f)
+    sup_iter = fields(X, f, Q)
+
+    totals = np.zeros(5, dtype=np.float64)
     n_frames = 0
 
-    for (fi_q, sem_q, pl_q), (fi_xs, sem_x, _), (fi_xp, _, pl_x) in zip(
-        fields(Q, f), fields(X, f), fields(X, f, Q)
+    for (fi_t, sem_t, planes_t), (fi_s, sem_e, _), (fi_p, _, planes_e) in zip(
+        true_iter, sem_iter, sup_iter
     ):
-        assert fi_q == fi_xs == fi_xp
-        sq = sem_q > 0
-        sx = sem_x > 0
-        card_s = int(np.count_nonzero(sq))
-        card_a = int(np.count_nonzero(sx))
-        card_inter = int(np.count_nonzero(sq & sx))
-        denom = card_s + card_a
-        part_err = 1.0 - (2.0 * card_inter / denom) if denom > 0 else 0.0
+        assert fi_t == fi_s == fi_p
+        S = sem_t > 0
+        A = sem_e > 0
+        card_s = int(np.count_nonzero(S))
+        card_a = int(np.count_nonzero(A))
+        inter = int(np.count_nonzero(S & A))
+        part_err = 1.0 - (2.0 * inter) / float(card_s + card_a)
 
-        F = sq.any(axis=-1)
-        J = sq[..., 1] | sq[..., 2]
+        F = S.any(axis=-1)
+        J = S[..., 1] | S[..., 2]
 
-        dq = pl_q[0][..., 0].astype(np.float64)
-        dx = pl_x[0][..., 0].astype(np.float64)
-        depth_err = 1000.0 * float(np.mean(np.abs(dq[F] - dx[F]))) if np.any(F) else 0.0
+        if F.any():
+            dt = planes_t[0][..., 0].astype(np.float64)
+            de = planes_e[0][..., 0].astype(np.float64)
+            depth_err = 1000.0 * float(np.mean(np.abs(dt[F] - de[F])))
 
-        rq = pl_q[1][..., 0].astype(np.float64)
-        rx = pl_x[1][..., 0].astype(np.float64)
-        joint_err = float(np.mean(np.abs(rq[J] - rx[J]))) if np.any(J) else 0.0
+            vt = np.stack([planes_t[k][..., 0].astype(np.float64) for k in (2, 3, 4)], axis=-1)
+            ve = np.stack([planes_e[k][..., 0].astype(np.float64) for k in (2, 3, 4)], axis=-1)
+            vel_err = float(np.mean(np.linalg.norm(vt[F] - ve[F], axis=-1)))
 
-        if np.any(F):
-            dv0 = pl_q[2][..., 0].astype(np.float64)[F] - pl_x[2][..., 0].astype(np.float64)[F]
-            dv1 = pl_q[3][..., 0].astype(np.float64)[F] - pl_x[3][..., 0].astype(np.float64)[F]
-            dv2 = pl_q[4][..., 0].astype(np.float64)[F] - pl_x[4][..., 0].astype(np.float64)[F]
-            vel_err = float(np.mean(np.sqrt(dv0 * dv0 + dv1 * dv1 + dv2 * dv2)))
-
-            aq = pl_q[5][..., 0].astype(np.float64)[F]
-            ax = pl_x[5][..., 0].astype(np.float64)[F]
-            acc_err = float(np.mean(np.abs(aq - ax)))
+            at = planes_t[5][..., 0].astype(np.float64)
+            ae = planes_e[5][..., 0].astype(np.float64)
+            accel_err = float(np.mean(np.abs(at[F] - ae[F])))
         else:
+            depth_err = 0.0
             vel_err = 0.0
-            acc_err = 0.0
+            accel_err = 0.0
 
-        part_sum += part_err
-        depth_sum += depth_err
-        joint_sum += joint_err
-        vel_sum += vel_err
-        acc_sum += acc_err
+        if J.any():
+            rt = planes_t[1][..., 0].astype(np.float64)
+            re = planes_e[1][..., 0].astype(np.float64)
+            joint_err = float(np.mean(np.abs(rt[J] - re[J])))
+        else:
+            joint_err = 0.0
+
+        totals[0] += part_err
+        totals[1] += depth_err
+        totals[2] += joint_err
+        totals[3] += vel_err
+        totals[4] += accel_err
         n_frames += 1
 
-    if n_frames == 0:
-        raise RuntimeError("No scored frames produced by fields()")
-    return np.array(
-        [
-            part_sum / n_frames,
-            depth_sum / n_frames,
-            joint_sum / n_frames,
-            vel_sum / n_frames,
-            acc_sum / n_frames,
-        ],
-        dtype=np.float64,
-    )
+    return totals / float(n_frames)

@@ -1,0 +1,14 @@
+python3 - <<'PY'
+from pathlib import Path
+p=Path('survival.py')
+s=p.read_text()
+s=s.replace('        for w, count, mean, var in zip(weights, counts, means, variances):\n            center = np.average(mean, axis=0, weights=w)', '''        for k, (w, count, mean, var) in enumerate(zip(weights, counts, means, variances)):
+            weight = (count + 3) / (n + 3 * len(counts))
+            if count < 1e-8:
+                new_components.append((weight, *components[k][1:]))
+                continue
+            center = np.average(mean, axis=0, weights=w)''')
+s=s.replace('            new_components.append(((count + 3) / (n + 3 * len(counts)), center, cov))','            new_components.append((weight, center, cov))')
+s=s.replace('        groups = axis > cutoff\n        start = []','        groups = axis > cutoff\n        if min(groups.sum(), (~groups).sum()) < 4:\n            continue\n        start = []')
+p.write_text(s)
+PY

@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-280-medicalphysi-quantification-of-hea",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T09:31:31+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-280-medicalphysi-qua-r0-a1-1798708704/bme-280-medicalphysi-quantificat__mzkgrG2",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 52,
+      "verifier_summary": "  \"integrity_and_interface\": {\n      \"fail\": 0,\n      \"pass\": 6,\n      \"total\": 6\n    },\n    \"pooled_and_safeguards\": {\n      \"fail\": 0,\n      \"pass\": 8,\n      \"total\": 8\n    }\n  },\n  \"max_abs_d\": 1.037299,\n  \"max_protrusion\": 0.529485,\n  \"peak_rss_mib\": 329.91,\n  \"pooled_headroom_pct\": {\n    \"area\": 31.34,\n    \"detail\": 22.92,\n    \"mask\": 38.19,\n    \"skin\": 45.1,\n    \"target\": 46.74,\n    \"trend\": 31.03\n  },\n  \"pooled_summary\": {\n    \"area\": 0.129076,\n    \"detail\": 0.052413,\n    \"mask\": 0.106313,\n    \"skin\": 0.094435,\n    \"target\": 0.09534,\n    \"trend\": 0.129659\n  },\n  \"runtime_sec\": 317.091\n}",
+      "command_executions": 34,
+      "reasoning_output_tokens": 6328,
+      "solve_postmortem": "Total completed items: 4 agent messages, 17 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and geometry helpers, then implement `recover(case)` and run the smoke test on CPU.\n[msg 2] The contract calls for fitting the skin and shell interfaces together, then correcting the scanner translation. I’ll use absolute scanner radius to estimate ring artifacts and share information across slices and acquired fractions to fill missing rays.\n[msg 3] The contract calls for fitting the skin and shell interfaces together, then correcting the scanner translation. I’ll use absolute scanner radius to estimate ring artifacts and share information across slices and acquired fractions to fill missing rays.\n[msg 4] The smoke test passed, and the original file prefix is byte-for-byte intact. I’ll also run generated phantoms with known contours to check numerical recovery under translation, ring artifacts, and missing sectors.\n[msg 5] Appended `recover(case)` to [helpers.py](/workspace/helpers.py:386), preserving the original bytes. It fits skin and shell interfaces jointly, estimates ring artifacts, corrects translation from bony landmarks, and uses the acquired scans to reconstruct missing sectors.\n\n`python3 smoke.py` passed. Read-only inputs, a fully missing scan, and deterministic repeat calls also passed. One generated stress phantom produced a trend error of 0.43 percent\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'cat CONTRACT.md; ls -la'\n  [exit=127] /bin/bash -lc 'cat helpers.py; cat smoke.py; rg --files --hidden -g AGENTS.md'\n  [exit=0] /bin/bash -lc \"cat Dockerfile; cat pipeline.py; python3 - <<'PY' import scipy,numpy print(scipy.__version__, numpy.__version__) from threadpoolctl import threadpool_info print(thre\n  [exit=2] /bin/bash -lc \"find /workspace -maxdepth 1 -type f -printf '%f\\\\n'; ls -a /workspace/.git\"\n  [exit=1] /bin/bash -lc \"cat >> helpers.py <<'PY'   from scipy import sparse from scipy.fft import rfft, irfft from scipy.ndimage import gaussian_filter from scipy.sparse.linalg import Linea\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path path = Path('helpers.py') old = path.read_bytes() base, suffix = old[:3951], old[3951:].decode() suffix = suffix.replace('n\n  [exit=0] /bin/bash -lc 'python3 -m cProfile -s tottime smoke.py | head -45'\n  [exit=0] /bin/bash -lc \"cd /workspace && PYTHONPATH=/workspace python3 - <<'PY' import numpy as np,time from scipy.special import ndtr from helpers import recover from pipeline import featu\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('helpers.py') b=p.read_bytes() s=b[3951:].decode() s=s.replace('    return basis, sparse.block_diag(blocks, format=\\\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import numpy as np import helpers rng=np.random.default_rng(2) r=rng.uniform(39,82,(16,64,1))+np.arange(-16,17) b,p,g,x,z=helpers._recovery_ring_bas\n  [exit=0] /bin/bash -lc \"cat > /tmp/recovery_phantom_check.py <<'PY' import numpy as np,time from scipy.special import ndtr from helpers import recover from pipeline import features  def int\n  [exit=0] /bin/bash -lc \"cp helpers.py /tmp/recovery_before_calibration.py python3 - <<'PY' from pathlib import Path p=Path('helpers.py') b=p.read_bytes() s=b[3951:].decode() s=s.replace('  \n  [exit=0] /bin/bash -lc \"sed -n '98,500p' helpers.py\"\n  [exit=0] /bin/bash -lc \"cp helpers.py /tmp/recovery_before_ring_refine.py python3 - <<'PY' from pathlib import",
+      "elapsed_sec": 787.09,
+      "job_name": "bme-sol-bme-280-medicalphysi-qua-r0-a1-1798708704",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

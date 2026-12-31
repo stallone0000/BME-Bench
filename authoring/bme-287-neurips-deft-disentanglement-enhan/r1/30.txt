@@ -1,0 +1,57 @@
+python3 - <<'PY'
+p='observation.py'
+s=open(p).read()
+start=s.index('    # The log of a noise-corrected norm')
+end=s.index('    dot =',start)
+s=s[:start]+'''    # Stabilize the norm near the noise floor. The observation model below
+    # applies the same transform to predicted signal and noise power.
+    norm_power = np.maximum(power + 4. * coefficient_var, (0.025 * REFERENCE)**2)
+    measured = 0.5 * np.log(norm_power / REFERENCE**2)
+    cross_power = cortical @ cortical.swapaxes(-1, -2)
+    cov = coefficient_cov * cross_power
+    cov -= 5. * coefficient_cov**2
+    diagonal = np.arange(6)
+    cov[:, diagonal, diagonal] = np.maximum(
+        cov[:, diagonal, diagonal], 5. * coefficient_var**2
+    )
+    cov[:, :3, 3:] = 0.
+    cov[:, 3:, :3] = 0.
+    # Removing the expected noise can produce an indefinite plug-in covariance
+    # in very low SNR windows. Limit the correction to its positive spectrum.
+    values, vectors = np.linalg.eigh(cov)
+    cov = (vectors * np.maximum(values, 0.)[:, None, :]) @ vectors.swapaxes(-1, -2)
+    cov /= norm_power[..., :, None] * norm_power[..., None, :]
+    cov[:, diagonal, diagonal] += 0.004**2 + 3. * (power < 1.e-8)
+
+'''+s[end:]
+s=s.replace('/ signal_power[..., None]', '/ norm_power[..., None]')
+s=s.replace('return measured, covariance, gain_second_moment','return measured, covariance, coefficient_var, gain_second_moment')
+s=s.replace('return measured, covariance\n','return measured, covariance, coefficient_var\n')
+s=s.replace('_, _, moments = _measure','_, _, _, moments = _measure')
+s=s.replace('def _recover(measured, noise_cov, bias, prior_model):','''def _expected_observation(z, variance):
+    signal = np.exp(2. * z) * np.tile(REFERENCE**2, WINDOWS)
+    total = signal + 14. * variance
+    norm_bias = (signal * variance + 5. * variance**2) / total**2
+    expected = 0.5 * np.log(total / np.tile(REFERENCE**2, WINDOWS)) - norm_bias
+    derivative = (signal / total) * (1. - 2. * variance / total + 4. * norm_bias)
+    return expected, derivative
+
+
+def _recover(measured, noise_cov, coefficient_var, bias, prior_model):''')
+s=s.replace('initial_rest = measured[REST].mean(axis=0).clip(-1.5, 1.5)','initial_rest = rest_mean.copy()')
+s=s.replace('for _ in range(3):\n        scale', 'for _ in range(5):\n        scale',1)
+s=s.replace('''        expected = np.tile(rest, WINDOWS) + response_matrix @ response
+        expected += resting_matrix''','''        clean = np.tile(rest, WINDOWS) + response_matrix @ response
+        expected, slope = _expected_observation(clean, coefficient_var.ravel())
+        resting_matrix *= slope[:, None]
+        response_matrix *= slope[:, None]
+        expected += resting_matrix''')
+s=s.replace('cal_z, cal_noise = _measure','cal_z, cal_noise, cal_var = _measure')
+s=s.replace('observed, noise = _measure','observed, noise, coefficient_var = _measure')
+s=s.replace('residual = (cal_z - truth).reshape(len(cal_z), 96)','cal_expected, _ = _expected_observation(truth.reshape(-1, 96), cal_var.reshape(-1, 96))\n        residual = cal_z.reshape(-1, 96) - cal_expected')
+s=s.replace('''recovered = [_recover(z, cov, np.tile(bias, WINDOWS), prior_model) for z, cov in zip(observed, noise)]''','''recovered = [
+            _recover(z, cov, var, np.tile(bias, WINDOWS), prior_model)
+            for z, cov, var in zip(observed, noise, coefficient_var)
+        ]''')
+open(p,'w').write(s)
+PY

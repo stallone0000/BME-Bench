@@ -506,7 +506,7 @@ def _block_profile(block: str) -> Dict[str, float]:
             "atten_str": 0.22, "gamma_spread": 0.08, "bg_max": 0.06,
             "blur_fixed": 0.38, "blur_mov_add": 0.07, "img_noise": 0.012,
             "bead_sig_lo": 0.042, "bead_sig_hi": 0.098,
-            "h_lat": 0.98, "h_ax": 0.38, "contam_rate": 0.25,
+            "h_lat": 0.92, "h_ax": 0.36, "contam_rate": 0.25,
         }
     if block == "Blur":
         return {
@@ -528,7 +528,7 @@ def _block_profile(block: str) -> Dict[str, float]:
         "atten_str": 0.58, "gamma_spread": 0.12, "bg_max": 0.09,
         "blur_fixed": 0.38, "blur_mov_add": 0.12, "img_noise": 0.012,
         "bead_sig_lo": 0.095, "bead_sig_hi": 0.195,
-        "h_lat": 0.94, "h_ax": 0.35, "contam_rate": 0.29,
+        "h_lat": 0.90, "h_ax": 0.34, "contam_rate": 0.29,
     }
 
 

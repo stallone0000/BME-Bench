@@ -1,0 +1,49 @@
+python3 - <<'PY'
+from pathlib import Path
+p=Path('survival.py')
+s=p.read_text().replace('import numpy as np\nimport torch\nfrom threadpoolctl import threadpool_limits\n', '''from contextlib import nullcontext
+
+import numpy as np
+import torch
+
+try:
+    from threadpoolctl import threadpool_limits
+except ImportError:
+    threadpool_limits = None
+
+''')
+s=s.replace('        return loss\n\n\n    def calibrate', '        return loss\n\n    def calibrate')
+s=s.replace('    identity = np.eye(d)\n\n    extra', '''    identity = np.eye(d)
+    if regression is not None:
+        predictors, gains = regression
+        pred = predictors - predictors.mean(axis=0)
+        design = pred.T @ pred
+
+    extra''')
+s=s.replace('            predictors, gains = regression\n            clean', '            clean')
+s=s.replace('            pred = predictors - predictors.mean(axis=0)\n            normal = (pred.T @ pred) * cov', '            normal = design * cov')
+s=s.replace('            penalty = np.diag(normal) * 0.025', '            penalty = np.maximum(np.diag(normal) * 0.025, 1e-8)')
+s=s.replace('            gains += change\n            residual = residual - predictors * change', '            change = np.clip(gains + change, 0.05, 5.0) - gains\n            gains += change\n            residual = residual - predictors * change')
+s=s.replace('    projected = _posterior(residual - center, covariance, np.ones_like(residual, dtype=bool),\n                           rate, gross, 10)\n    expected, _ = _conditional_moments(covariance, np.ones_like(residual, dtype=bool), projected)', '    observed = np.ones_like(residual, dtype=bool)\n    projected = _posterior(residual - center, covariance, observed, rate, gross, 10)\n    expected, _ = _conditional_moments(covariance, observed, projected)')
+s=s.replace('    candidates = [np.sum(whitened**2, axis=1), whitened[:, -1]]', '''    structured = whitened[:, eigval >= max(2.5 * np.median(eigval), eigval[-1] * 0.12)]
+    if structured.shape[1]:
+        # Prefer a direction with skew or a flattened peak over a split
+        # through the center of an approximately Gaussian direction.
+        skew = np.abs((structured**3).mean(axis=0))
+        flattening = np.maximum(3 - (structured**4).mean(axis=0), 0)
+        split_axis = structured[:, np.argmax(skew + flattening)]
+    else:
+        split_axis = whitened[:, -1]
+    candidates = [np.sum(whitened**2, axis=1), split_axis]''')
+s=s.replace('    measured = np.where(observed, x, 0.0)', '    measured = np.where(observed, x, 0.0)\n    coverage = observed.sum(axis=0)')
+s=s.replace('    original_rate = rate.copy()', '    original_rate = rate.copy()\n    original_gross = gross')
+s=s.replace('        outlier_count = np.einsum(\"kn,knd->d\", weights, np.array([p[3] for p in posteriors]))\n        coverage = observed.sum(axis=0)', '''        outlier_weights = weights[:, :, None] * np.array([p[3] for p in posteriors])
+        outlier_count = outlier_weights.sum(axis=(0, 1))
+        gross_squares = np.array([p[4] for p in posteriors])
+        gross = (np.sum(outlier_weights * gross_squares) + 90 * original_gross) / (
+            outlier_count.sum() + 90
+        )
+        gross = np.clip(gross, max(0.1, original_gross / 4), min(400, original_gross * 4))''')
+s=s.replace('    with threadpool_limits(limits=1, user_api=\"blas\"):\n        gains, noise, rate, gross = _learn_panel(central, local)\n        # Near-degenerate calibration panels may not identify an individual gain.\n        gains = np.clip(gains, 0.05, 5.0)', '    limit = threadpool_limits(limits=1, user_api=\"blas\") if threadpool_limits else nullcontext()\n    with limit:\n        gains, noise, rate, gross = _learn_panel(central, local)')
+p.write_text(s)
+PY

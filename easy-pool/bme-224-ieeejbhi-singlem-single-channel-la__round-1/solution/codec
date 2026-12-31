@@ -1,0 +1,142 @@
+        from scipy.signal import firwin
+        # Estimate the unobserved register state by interval likelihood in
+        # the stop band. A change of state must also explain the return edge.
+        h = firwin(55, 55, pass_zero=False, fs=128)
+        gram = np.convolve(h, h[::-1])
+        energy = np.array([np.linalg.norm(np.convolve(h, np.ones(j)))**2
+                           for j in range(1, 25)])
+        starts = np.arange(28, 464-28)
+        ends = starts[None, :] + np.arange(1, 25)[:, None]
+        fit = x.cpu().numpy().astype(float)
+        for row in fit:
+            for _ in range(10):
+                response = np.convolve(row, gram, 'same')
+                c = np.r_[0., response.cumsum()]
+                score = c[ends] - c[starts]
+                gain = np.rint(score/(16*energy[:,None])).clip(-3,3)*16
+                improvement = gain*(2*score - gain*energy[:,None])
+                improvement[ends > 436] = -np.inf
+                d, i = np.unravel_index(improvement.argmax(), improvement.shape)
+                if improvement[d,i] < .8:
+                    break
+                row[starts[i]:ends[d,i]] -= gain[d,i]
+        x = torch.as_tensor(fit, dtype=x.dtype, device=x.device)
+        from scipy.fft import dct, idct
+        import math
+        N, K = x.shape[1], 164
+        mat = torch.tensor(dct(np.eye(N),norm="ortho"),device=x.device,dtype=x.dtype)
+        coeff = x @ mat
+        where = coeff.abs().topk(K).indices
+        # Compute one independent Jacobian per trace.
+        def choose():
+            # Local response to spectral perturbations in both receiver frames.
+            point = coeff.detach().requires_grad_()
+            feat = self.model.receive(point @ mat.T).flatten(1)
+            rows = []
+            for j in range(feat.size(1)):
+                rows.append(torch.autograd.grad(feat[:, j].sum(), point, retain_graph=True)[0])
+            return torch.stack(rows,1)* (1000/math.sqrt(128))
+
+        J = choose()
+        tail = coeff.scatter(1,where,0.).norm(dim=1).clamp_min(.01)
+        penalty = .115
+
+        # Remove one spectral coordinate at a time, compensating with the
+        # surviving coordinates via a rank-one inverse downdate.
+        def eliminate(A, c, d):
+            # Inverse of a regularized local metric, using the smaller Gram.
+            V = torch.ones(N,device=x.device)
+            V[:95] = .11
+            V[95:363] = .52
+            A = A * (d[:,None,None]/math.sqrt(penalty))
+            U = A*V
+            M = A@U.mT + torch.eye(128,device=x.device)
+            R = torch.linalg.cholesky(M)
+            U = torch.linalg.solve_triangular(R,U,upper=False)
+            P = torch.diag(V) - U.mT @ U
+            live = torch.ones_like(c,dtype=torch.bool)
+            idx = torch.arange(len(c), device=c.device)
+            for _ in range(N-K):
+                diag = P.diagonal(dim1=1,dim2=2).clamp_min(1.e-6)
+                cost = (c.square()/diag).masked_fill(~live,torch.inf)
+                j = cost.argmin(1)
+                col = P[idx,j]
+                gain = col / diag[idx,j,None]
+                c = c - gain*c[idx,j,None]
+                P.baddbmm_(gain[:,:,None],col[:,None,:],alpha=-1)
+                live[idx,j] = False
+            return c * live
+        zfit = torch.cat([eliminate(*args) for args in zip(J.split(24), coeff.split(24), tail.split(24))])
+        del J
+        where = zfit.abs().topk(K).indices
+        base = zfit.gather(1,where)
+        synthesis = mat.T[where]
+        scale = tail[:,None]
+        goal = self.model.receive(x)
+
+        def evaluate(z):
+            y = torch.bmm(z[:,None],synthesis).squeeze(1)
+            diff = y - x
+            spectrum = torch.fft.rfft(diff,norm='ortho')
+            spec = spectrum[:,48:182]
+            low = 2*spectrum[:,:48].abs().square().sum(1) - spectrum[:,0].abs().square()
+            # Penalize concentration in the highest-energy short windows.
+            localized = diff.unfold(1,32,8).square().mean(2)*N
+            burst = localized.pow(4).mean(1).clamp_min(1.e-20).pow(.25)
+            band = 2*spec.abs().square().sum(1)
+            err = self.model.receive(y) - goal
+            loss = err.square().mean((1,2,3))
+            reg = (diff.square().sum(1)+band+8*low+.3*burst)/scale[:,0]**2
+            # Convex slow-band cost. Protect traces with concentrated
+            # low-frequency residuals without spending as much on easy rows.
+            fraction = low / scale[:,0].square()
+            reg = reg + 48 * (fraction - .010).square()
+            return loss, reg
+
+
+        # Refine the selected amplitudes on the true nonlinear receiver
+        # with batched BFGS, retaining the best iterate for each record.
+        eye = torch.eye(K, device=x.device)
+        def mv(h, v):
+            return torch.bmm(h, v.unsqueeze(2)).squeeze(2)
+        def dot(u,v):
+            return (u*v).sum(1,keepdim=True)
+        def outer(u,v):
+            return torch.bmm(u[:,:,None],v[:,None,:])
+
+        z = base
+        H = eye[None]*scale[:,:,None].square()*.0004
+        best = torch.full_like(scale, torch.inf)
+        out = base
+        for step in range(205):
+            leaf = z.detach().requires_grad_()
+            loss, reg = evaluate(leaf)
+            obj = (loss*1e6 + reg*penalty).detach()[:,None]
+            grad, = torch.autograd.grad((loss*1e6 + reg*penalty).sum(),leaf)
+            out = torch.where(obj < best,z,out)
+            best = torch.minimum(obj,best)
+            if step:
+                s, y = z-old, grad-prev
+                hy = mv(H,y)
+                r = 1/dot(s,y).clamp(min=1e-9)
+                update = outer(s*((1+dot(y,hy)*r)*r),s) - outer(s*r,hy) - outer(hy*r,s)
+                H = torch.where((dot(s,y)>1e-8)[:,:,None],H+update,H)
+            old, prev = z, grad
+            direction = mv(H,grad)
+            limit = scale*(.08 if step < 40 else .025)
+            z = z - direction * (limit / direction.norm(dim=1,keepdim=True).clamp(min=1e-10)).clamp(max=1.)
+        codes = torch.zeros_like(coeff).scatter_(1, where, out)
+        codes = codes.mul_(128).round_().clamp_(-32768, 32767).short()
+
+        # Check the actual wire values, including saturation and rounding.
+        q = codes.cpu().numpy()
+        peak = np.abs(idct(q.astype(np.float64) / 128, type=2, norm="ortho")).max(axis=1)
+        over = peak > 100.0
+        if over.any():
+            # Nearest rounding adds at most 1/256 uV per active coefficient.
+            # The orthonormal inverse preserves L2, which also bounds any
+            # one sample. Scaling toward zero cannot add slots or overflow.
+            target = 100.0 - math.sqrt(K) / 256 - 1e-9
+            q[over] = np.rint(q[over] * (target / peak[over, None])).astype(np.int16)
+            return torch.from_numpy(q).to(x.device)
+        return codes

@@ -121,16 +121,16 @@ def main() -> int:
             peak_rss_kb = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
             _write_resp(resp_fd, {
                 "ok": True,
-                "elapsed_sec": round(elapsed, 4),
-                "peak_rss_mib": round(peak_rss_kb / 1024.0, 2),
+                "elapsed_sec": elapsed,
+                "peak_rss_mib": peak_rss_kb / 1024.0,
             })
         except Exception as exc:
             elapsed = time.perf_counter() - t0
             peak_rss_kb = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
             _write_resp(resp_fd, {
                 "ok": False,
-                "elapsed_sec": round(elapsed, 4),
-                "peak_rss_mib": round(peak_rss_kb / 1024.0, 2),
+                "elapsed_sec": elapsed,
+                "peak_rss_mib": peak_rss_kb / 1024.0,
                 "error": f"{type(exc).__name__}: {exc}",
                 "traceback": traceback.format_exc(),
             })

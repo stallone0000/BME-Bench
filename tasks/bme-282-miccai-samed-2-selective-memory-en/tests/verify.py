@@ -23,25 +23,25 @@ import phantom as ph  # noqa: E402
 
 METRICS = ["wall_dice", "tail_mm", "cavity_area", "wall_area", "motion_mm"]
 CEIL_POOLED = {
-    "wall_dice": 0.076,
-    "tail_mm": 1.36,
-    "cavity_area": 0.0153,
-    "wall_area": 0.061,
-    "motion_mm": 0.297,
+    "wall_dice": 0.02285,
+    "tail_mm": 0.51,
+    "cavity_area": 0.008,
+    "wall_area": 0.0199,
+    "motion_mm": 0.127,
 }
 CEIL_R0_10 = {
-    "wall_dice": 0.094,
-    "tail_mm": 1.55,
-    "cavity_area": 0.023,
-    "wall_area": 0.077,
-    "motion_mm": 0.355,
+    "wall_dice": 0.033,
+    "tail_mm": 0.73,
+    "cavity_area": 0.011,
+    "wall_area": 0.045,
+    "motion_mm": 0.173,
 }
 CEIL_R11 = {
-    "wall_dice": 0.101,
-    "tail_mm": 1.74,
-    "cavity_area": 0.024,
-    "wall_area": 0.080,
-    "motion_mm": 0.355,
+    "wall_dice": 0.047,
+    "tail_mm": 1.2,
+    "cavity_area": 0.014,
+    "wall_area": 0.048,
+    "motion_mm": 0.16,
 }
 
 REGIME_FAMILY = {
@@ -319,10 +319,19 @@ with torch.inference_mode():
 
     r1 = np.asarray(bank.rank(12, float(phases_a[12]), f_x.copy(), hints_a[12].copy(), [tuple(h) for h in hist_x], sc_x.copy()), dtype=np.float64)
     _  = bank.rank(15, float(phases_b[15]), f_y.copy(), hints_b[15].copy(), [tuple(h) for h in hist_y], sc_y.copy())
+    _  = bank.rank(12, float(phases_b[15]), f_y.copy(), hints_b[15].copy(), [tuple(h) for h in hist_y], sc_y.copy())
     r2 = np.asarray(bank.rank(12, float(phases_a[12]), f_x.copy(), hints_a[12].copy(), [tuple(h) for h in hist_x], sc_x.copy()), dtype=np.float64)
 
-    c1, l1 = adapter.decode(12, float(phases_a[12]), f_x.copy(), hints_a[12].copy(), [tuple(h) for h in hist_x[-3:]])
+    f_chk, h_chk = f_x.copy(), hints_a[12].copy()
+    hist_chk = [(fi, ph_i, c.copy(), lg) for fi, ph_i, c, lg in hist_x[-3:]]
+    c1, l1 = adapter.decode(12, float(phases_a[12]), f_chk, h_chk, hist_chk)
+    inputs_unmutated = bool(
+        np.array_equal(f_chk, f_x)
+        and np.array_equal(h_chk, hints_a[12])
+        and all(np.array_equal(hist_chk[i][2], hist_x[-3:][i][2]) for i in range(3))
+    )
     _      = adapter.decode(15, float(phases_b[15]), f_y.copy(), hints_b[15].copy(), [tuple(h) for h in hist_y[-3:]])
+    _      = adapter.decode(12, float(phases_b[15]), f_y.copy(), hints_b[15].copy(), [tuple(h) for h in hist_y[-3:]])
     c2, l2 = adapter.decode(12, float(phases_a[12]), f_x.copy(), hints_a[12].copy(), [tuple(h) for h in hist_x[-3:]])
 
     c1_arr = np.asarray(c1, dtype=np.float32)
@@ -330,6 +339,7 @@ with torch.inference_mode():
 
     p1, b1 = bank.eviction(12, float(phases_a[12]), c1_arr.copy(), float(l1), [tuple(h) for h in hist_x], sim_x.copy())
     _      = bank.eviction(15, float(phases_b[15]), hints_b[15].copy(), 0.5, [tuple(h) for h in hist_y], sim_y.copy())
+    _      = bank.eviction(12, float(phases_b[15]), hints_b[15].copy(), 0.5, [tuple(h) for h in hist_y], sim_y.copy())
     p2, b2 = bank.eviction(12, float(phases_a[12]), c1_arr.copy(), float(l1), [tuple(h) for h in hist_x], sim_x.copy())
 
     p1_arr = np.asarray(p1, dtype=np.float64)
@@ -338,7 +348,7 @@ with torch.inference_mode():
 res = {
     "counts": counts_snap,
     "rank_pure": bool(r1.shape == (8,) and np.isfinite(r1).all() and np.array_equal(r1, r2)),
-    "decode_pure": bool(c1_arr.shape == (2, 48) and np.isfinite(c1_arr).all() and np.array_equal(c1_arr, c2_arr) and float(l1) == float(l2) and -10.0 <= float(l1) <= 10.0),
+    "decode_pure": bool(inputs_unmutated and c1_arr.shape == (2, 48) and np.isfinite(c1_arr).all() and np.array_equal(c1_arr, c2_arr) and float(l1) == float(l2) and -10.0 <= float(l1) <= 10.0),
     "eviction_pure": bool(p1_arr.shape == (8,) and np.isfinite(p1_arr).all() and np.isfinite(float(b1)) and np.array_equal(p1_arr, p2_arr) and float(b1) == float(b2)),
 }
 print(json.dumps(res))
@@ -427,9 +437,12 @@ def main() -> int:
             shutil.copy2(REF_DIR / "stream.py", isolated_dir / "stream.py")
             initial_files = set(os.listdir(isolated_dir))
 
-            # Generate hidden workloads deterministically
-            studies_by_regime = {r: [ph.generate_study(r, s) for s in range(10)] for r in range(12)}
-            edge_studies = ph.generate_edge_case_studies()
+            # Generate hidden workloads deterministically with unseen seeds
+            studies_by_regime = {
+                r: [ph.generate_study(r, s, master_seed=20261231) for s in range(10)]
+                for r in range(12)
+            }
+            edge_studies = ph.generate_edge_case_studies(master_seed=20261999)
             probe_a = studies_by_regime[0][0]
             probe_b = studies_by_regime[11][0]
 

@@ -1,10 +1,12 @@
-"""Check public and private fields agree exactly on all six motion families."""
+"""Check public and private fields agree exactly on all four motion families."""
 import numpy as np
 import action_utils as public
 import ref_ops as private
 import suite_gen
 for k in range(len(suite_gen.REGIME_NAMES)):
-    for i, (q, px, enc, f, b, sigma, meta) in suite_gen.generate_regime_clips(k, 4):
+    for i in range(6):
+        clip = suite_gen.generate_scored_clip(k,i)
+        q,enc,f,b = [clip[key] for key in ("Q","enc","f","baseline")]
         x = enc[3:-3]
         for pose in (q,x):
             np.testing.assert_array_equal(public.stereo(pose,f,b),private.stereo(pose,f,b))
@@ -18,5 +20,5 @@ for k in range(len(suite_gen.REGIME_NAMES)):
                     np.testing.assert_array_equal(a,z)
                 count += 1
             assert count == 15
-        assert not any(private.score_clip(q,q,f).values())
+        assert not any(private.score_clip(q,q,f))
 print("24 clips, three field paths, all planes identical, zero self error")

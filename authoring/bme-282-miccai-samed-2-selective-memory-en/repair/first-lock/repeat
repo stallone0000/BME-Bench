@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"/..
+fresh=$((16#$(head -c8 repair/frozen.sha256)))
+sha256sum -c repair/frozen.sha256
+for i in 1 2; do
+    ./run oracle formal "dev-$i" &
+    p=$!
+    ./run oracle "$fresh" "fresh-$i"
+    wait "$p"
+done

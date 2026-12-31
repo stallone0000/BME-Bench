@@ -6,10 +6,10 @@ task=$(realpath "../../tasks/$id")
 mode=$1
 label=${2:-$mode}
 seed=${3:-}
-out="$PWD/r1-results/$label"
+out="$PWD/r2-results/$label"
 mkdir -p "$out"
 tmp=$(mktemp -d)
-name="sql-255-r1-$$"
+name="sql-255-r2-$$"
 cleanup() {
     docker rm -f "$name" >/dev/null 2>&1 || true
     rm -rf "$tmp"
@@ -31,9 +31,11 @@ else
     cp -r "a-controls/$mode" "$tmp/submission"
 fi
 (cd "$tmp"; sha256sum submission/*) >> "$out/manifest"
+chmod 700 "$tmp/tests" "$tmp/submission"
 docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 \
-    --name "$name" --memory=4g --network none -v "$tmp/tests:/tests:ro" -v "$tmp/submission:/solution:ro" \
-    -v "$out:/logs/verifier" "bmebench-a-$id:r1" bash -ec '
+    --name "$name" --memory=4g --network none -v "$tmp/tests:/private:ro" -v "$tmp/submission:/solution:ro" \
+    -v "$out:/logs/verifier" "bmebench-a-$id:r2" bash -ec '
+    cp -r /private /tests
     bash /solution/solve.sh
     python3 smoke.py
     /tests/test.sh

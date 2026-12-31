@@ -1,0 +1,87 @@
+cp activity_combination_loader.py /tmp/wrist_comb_prev.py
+python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('from scipy.signal import butter, sosfiltfilt','from scipy.signal import butter, freqz, sosfiltfilt\n\nfrom kernels import butter_bandpass')
+a=s.index('    change = (freqs[bins, None]');b=s.index('\n\ndef _smooth',a)
+s=s[:a]+'''    return _continuous_path(emission, freqs[bins], 0.26)
+
+
+def _continuous_path(emission, frequencies, stiffness):
+    change = (frequencies[:, None] - frequencies) / 0.125
+    transition = stiffness * change**2
+    back = np.empty(emission.shape, dtype=int)
+    cost = emission[0]
+    indexes = np.arange(len(frequencies))
+    for frame in range(1, len(emission)):
+        options = cost[:, None] - transition
+        back[frame] = options.argmax(axis=0)
+        cost = options[back[frame], indexes] + emission[frame]
+    path = np.empty(len(emission), dtype=int)
+    path[-1] = cost.argmax()
+    for frame in range(len(path) - 1, 0, -1):
+        path[frame - 1] = back[frame, path[frame]]
+    return gaussian_filter1d(frequencies[path], 2, mode="nearest")
+''' +s[b:]
+a=s.index('\ndef _recover')
+s=s[:a]+'''
+def _demodulate(signal, carrier, fs, width):
+    lowpass = butter(4, width, fs=fs, output="sos")
+    return sosfiltfilt(lowpass, 2 * signal * carrier.conj(), axis=0,
+                       padtype="constant", padlen=min(len(signal) - 1, fs))
+
+
+def _vibration_model(record, initial_target, overlap):
+    """Predict vibration along its axis from the measured overtone phase."""
+    fs = record["fs"]
+    along = record["signal"] @ record["vibration"]
+    if record["confidence"] < 0.65:
+        return np.zeros_like(along), 0.0
+
+    freqs = record["freqs"]
+    bins = np.flatnonzero((freqs >= 2.8) & (freqs <= 8.1))
+    harmonic = abs(record["spectrum"] @ record["vibration"])
+    evidence = np.log1p(harmonic[:, bins] / 0.13)
+    evidence += 2.3 * np.log1p(harmonic[:, 2 * bins] / 0.055)
+    ridge = _continuous_path(evidence, freqs[bins], 0.20)
+    rate = np.interp(np.arange(len(along)), record["centers"], ridge)
+    phase = 2 * np.pi / fs * np.cumsum(rate)
+    overtone = _demodulate(along, np.exp(2j * phase), fs, 1.5)
+    amplitude = abs(overtone)
+    if np.median(amplitude) < 0.025:
+        return np.zeros_like(along), 0.0
+
+    b, a = butter_bandpass(0.3, 17, fs)
+    _, fundamental_response = freqz(b, a, worN=rate, fs=fs)
+    _, overtone_response = freqz(b, a, worN=2 * rate, fs=fs)
+    phase += 0.5 * np.unwrap(np.angle(overtone / overtone_response))
+    oscillator = np.exp(1j * phase) * fundamental_response
+    template_amplitude = amplitude / np.maximum(abs(overtone_response), 0.45)
+    fundamental = _demodulate(along - initial_target, np.exp(1j * phase), fs, 1.2)
+    fundamental /= fundamental_response
+    weight = 1 / (0.1 + overlap) * np.clip(amplitude / 0.12, 0, 1)
+    weight[:fs // 2] = 0
+    weight[-fs // 2:] = 0
+    for _ in range(3):
+        coefficient = np.sum(weight * template_amplitude * fundamental)
+        coefficient /= np.sum(weight * template_amplitude**2) + 1e-12
+        residual = abs(fundamental - coefficient * template_amplitude)
+        weight *= 1 / (1 + (residual / 0.27)**2)
+
+    energy = np.sum(weight * abs(fundamental)**2) + 1e-12
+    fit = 1 - np.sum(weight * residual**2) / energy
+    strength = np.clip((fit - 0.66) / 0.25, 0, 1) * record["confidence"]
+    model = np.real(coefficient * template_amplitude * oscillator)
+    return model, strength
+
+''' + s[a:]
+s=s.replace('    lowpass = butter(4, 1.28, fs=fs, output="sos")\n    envelope = sosfiltfilt(lowpass, 2 * signal * carrier.conj()[:, None],\n                           axis=0, padtype="constant", padlen=min(len(signal) - 1, fs))','''    envelope = _demodulate(signal, carrier[:, None], fs, 1.40)''')
+s=s.replace('    direct = envelope - baseline\n    missing = direct @ vibration','''    baseline_along = baseline @ vibration
+    model, fit = _vibration_model(
+        record, np.real(baseline_along * carrier) * gain, overlap
+    )
+    model_envelope = _demodulate(model, carrier, fs, 1.40)
+    missing = envelope @ vibration - baseline_along - fit * model_envelope
+    overlap *= 1 - 0.65 * fit''')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 python3 /tmp/wrist_check.py

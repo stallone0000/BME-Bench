@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/.."
+a=$PWD
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+docker build -t "bmebench-a-$id:r1" "$t/environment" >r1/build-final.log 2>&1
+docker image inspect "bmebench-a-$id:r1" --format '{{.Id}} {{.Architecture}}' | tee results/r1/image.txt
+(cd "$t" && sha256sum environment/* instruction.md task.toml tests/* solution/*) > results/r1/frozen.sha256
+python3 audit.py

@@ -43,26 +43,26 @@ PREFIX_SPECS = {
     },
 }
 
-# Contract grading limits
+# Contract grading limits (CONTRACT.md)
 METRIC_NAMES = ["clock", "bilateral", "total", "transfer", "loading_rate"]
 POOLED_LIMITS = {
-    "clock": 0.33,
-    "bilateral": 1.38,
-    "total": 1.60,
-    "transfer": 4.05,
-    "loading_rate": 0.52,
+    "clock": 0.16,
+    "bilateral": 1.34,
+    "total": 1.61,
+    "transfer": 3.85,
+    "loading_rate": 0.51,
 }
 REGIME_LIMITS = {
-    "clock": 0.55,
-    "bilateral": 1.80,
-    "total": 2.40,
-    "transfer": 5.25,
-    "loading_rate": 0.60,
+    "clock": 0.32,
+    "bilateral": 1.72,
+    "total": 2.42,
+    "transfer": 5.05,
+    "loading_rate": 0.59,
 }
 
-# Oversample combined exposure for a stable worst-regime estimate.
-def trial_count(regime):
-    return 96 if regime == "R12_combined_adversarial" else 36
+
+def trial_count(regime: str) -> int:
+    return 44 if regime in ("R02_beacon_bias_bursts", "R12_combined_adversarial") else 20
 
 
 MAX_RUNTIME_SEC = 530.0
@@ -79,7 +79,6 @@ def _array_hash(arr: np.ndarray) -> str:
 
 
 def _peak_rss_mib() -> float:
-    # On Linux, ru_maxrss is in KiB
     ru = resource.getrusage(resource.RUSAGE_SELF)
     return float(ru.ru_maxrss) / 1024.0
 
@@ -96,8 +95,8 @@ def _state_checksum(pipeline_mod) -> str:
 
 def _check_trial_outputs(times: np.ndarray, P: np.ndarray, n: int) -> list[str]:
     errs = []
-    if not isinstance(times, np.ndarray) or times.shape != (n, 2):
-        errs.append(f"times_shape={getattr(times, 'shape', None)}")
+    if not isinstance(times, np.ndarray) or times.dtype.kind != "f" or times.shape != (n, 2):
+        errs.append(f"times_bad_meta={getattr(times, 'shape', None)}/{getattr(times, 'dtype', None)}")
         return errs
     if not np.isfinite(times).all():
         errs.append("times_nonfinite")
@@ -110,8 +109,8 @@ def _check_trial_outputs(times: np.ndarray, P: np.ndarray, n: int) -> list[str]:
     if float(diffs.min()) < 0.75 - 1e-12 or float(diffs.max()) > 1.25 + 1e-12:
         errs.append(f"times_diff=[{diffs.min():.4f},{diffs.max():.4f}]")
 
-    if not isinstance(P, np.ndarray) or P.shape != (n, 2):
-        errs.append(f"P_shape={getattr(P, 'shape', None)}")
+    if not isinstance(P, np.ndarray) or P.dtype.kind != "f" or P.shape != (n, 2):
+        errs.append(f"P_bad_meta={getattr(P, 'shape', None)}/{getattr(P, 'dtype', None)}")
         return errs
     if not np.isfinite(P).all():
         errs.append("P_nonfinite")
@@ -166,7 +165,6 @@ def main() -> int:
     out_dir = pathlib.Path(os.environ.get("VERIFY_LOGDIR", "/logs/verifier")).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Import sim_gait from /tests before modifying sys.path for isolated candidate
     tests_dir = pathlib.Path(__file__).resolve().parent
     if str(tests_dir) not in sys.path:
         sys.path.insert(0, str(tests_dir))
@@ -282,19 +280,25 @@ def main() -> int:
             continue
         params = list(inspect.signature(fn).parameters.keys())
         ok = params == spec["params"]
-        record(
-            "integrity_and_anti_bypass",
-            f"signature_{fname}",
-            ok,
-            f"params={params}",
-        )
+        record("integrity_and_anti_bypass", f"signature_{fname}", ok, f"params={params}")
         sig_ok = sig_ok and ok
 
     if not sig_ok:
         return finalize({"abort_reason": "signature_failed"})
 
-    # Snapshot frozen CNN-BiLSTM weights & instrument forward counter (anti-bypass)
+    # Snapshot frozen CNN-BiLSTM weights, instrument handles, & anti-bypass counters
     weights_sha_before = _state_checksum(cand_pipeline)
+    orig_handles = {
+        "pipeline.run": cand_pipeline.run,
+        "pipeline.predict": cand_pipeline.predict,
+        "frames.world": cand_frames.world,
+        "frames.quat_rotate_vec": cand_frames.quat_rotate_vec,
+        "gait.standardize_3d": cand_gait.standardize_3d,
+        "gait.build_window_starts": cand_gait.build_window_starts,
+        "gait.make_padded_window": cand_gait.make_padded_window,
+        "gait.fill_predictions_back": cand_gait.fill_predictions_back,
+        "gait.finalize_predictions": cand_gait.finalize_predictions,
+    }
     fwd_counter = {"calls": 0}
     orig_forward = cand_pipeline.net.forward
 
@@ -308,8 +312,8 @@ def main() -> int:
     # Family 2: Invariants, boundaries, antipodal quaternion, immutability
     # =========================================================================
     try:
-        # 2a. Short variable-length walk (N=128)
-        tr_short = sim_gait.generate_trial("R01_nominal_field", 901, seed_base=500000, N=128, M=1536)
+        # 2a. Short variable-length walk (N=128) with full calibration (M=1536)
+        tr_short = sim_gait.generate_trial("R01_nominal_field", 101, seed_base=910000, N=128, M=1536)
         times_s, P_s, out_s = _run_silent(
             cand_pipeline,
             tr_short["samples"].copy(),
@@ -323,23 +327,17 @@ def main() -> int:
             s_errs.append(f"stdout_len={len(out_s)}")
         record("invariants_and_boundaries", "variable_length_128", len(s_errs) == 0, "; ".join(s_errs) or "ok")
 
-        # 2b. Antipodal quaternion invariance (q -> -q on random 50% of rows/sites)
-        tr_q = sim_gait.generate_trial("R03_nonlinear_clock_warp", 902, seed_base=500000)
-        rng_q = np.random.default_rng(777)
+        # 2b. Antipodal quaternion invariance & pipeline input immutability
+        tr_q = sim_gait.generate_trial("R03_nonlinear_clock_warp", 102, seed_base=910000)
+        rng_q = np.random.default_rng(1987)
         q_flip = tr_q["q"].copy()
-        flips = rng_q.choice([-1.0, 1.0], size=(len(q_flip), 3, 1))
-        q_flip *= flips
+        q_flip *= rng_q.choice([-1.0, 1.0], size=(len(q_flip), 3, 1))
 
-        # Input immutability hashes
-        h_before = {
-            k: _array_hash(tr_q[k]) for k in ["samples", "q", "stamps", "lab", "forces"]
-        }
+        h_before = {k: _array_hash(tr_q[k]) for k in ["samples", "q", "stamps", "lab", "forces"]}
         t_q1, P_q1, out_q1 = _run_silent(
             cand_pipeline, tr_q["samples"], tr_q["q"], tr_q["stamps"], tr_q["lab"], tr_q["forces"]
         )
-        h_after = {
-            k: _array_hash(tr_q[k]) for k in ["samples", "q", "stamps", "lab", "forces"]
-        }
+        h_after = {k: _array_hash(tr_q[k]) for k in ["samples", "q", "stamps", "lab", "forces"]}
         mutated = [k for k in h_before if h_before[k] != h_after[k]]
         record(
             "invariants_and_boundaries",
@@ -361,8 +359,21 @@ def main() -> int:
             f"dt={dt_q:.3e}, dP={dP_q:.3e}",
         )
 
-        # 2c. Direct aligned/prior/lab_prior immutability check on reconstruct
-        x_w = cand_frames.world(tr_q["samples"], tr_q["q"])
+        # 2c. Direct synchronize and reconstruct input immutability checks
+        x_raw = cand_frames.world(tr_q["samples"], tr_q["q"])
+        sh_before = [_array_hash(a) for a in (x_raw, tr_q["stamps"], tr_q["lab"], tr_q["forces"])]
+        buf_s = io.StringIO()
+        with contextlib.redirect_stdout(buf_s):
+            t_dir = cand_frames.synchronize(x_raw, tr_q["stamps"], tr_q["lab"], tr_q["forces"])
+        sh_after = [_array_hash(a) for a in (x_raw, tr_q["stamps"], tr_q["lab"], tr_q["forces"])]
+        record(
+            "invariants_and_boundaries",
+            "synchronize_input_immutability",
+            sh_before == sh_after and buf_s.getvalue() == "" and isinstance(t_dir, np.ndarray) and t_dir.dtype.kind == "f",
+            "ok" if sh_before == sh_after else "mutated synchronize inputs",
+        )
+
+        x_w = x_raw.copy()
         t_idx = np.arange(len(x_w))
         for j, ts in enumerate([t_idx, *t_q1.T]):
             for a in x_w[:, j].T:
@@ -373,20 +384,21 @@ def main() -> int:
         rh_before = [_array_hash(a) for a in (x_w, pr_w, tr_q["lab"], tr_q["forces"], lpr_w)]
         buf_r = io.StringIO()
         with contextlib.redirect_stdout(buf_r):
-            _ = cand_gait.reconstruct(x_w, pr_w, tr_q["lab"], tr_q["forces"], lpr_w)
+            corr_dir = cand_gait.reconstruct(x_w, pr_w, tr_q["lab"], tr_q["forces"], lpr_w)
         rh_after = [_array_hash(a) for a in (x_w, pr_w, tr_q["lab"], tr_q["forces"], lpr_w)]
         record(
             "invariants_and_boundaries",
             "reconstruct_input_immutability",
-            rh_before == rh_after and buf_r.getvalue() == "",
+            rh_before == rh_after and buf_r.getvalue() == "" and isinstance(corr_dir, np.ndarray) and corr_dir.dtype.kind == "f",
             "ok" if rh_before == rh_after else "mutated reconstruct inputs",
         )
 
-        # 2d. Endpoint packet gaps (first 12 samples NaN on L foot, last 12 on R foot)
-        tr_ep = sim_gait.generate_trial("R04_packet_dropouts", 903, seed_base=500000)
+        # 2d. Endpoint packet gaps (12 rows at start/end across sites)
+        tr_ep = sim_gait.generate_trial("R04_packet_dropouts", 103, seed_base=910000)
         samp_ep = tr_ep["samples"].copy()
         samp_ep[:12, 1, :] = np.nan
         samp_ep[-12:, 2, :] = np.nan
+        samp_ep[:10, 0, :] = np.nan
         t_ep, P_ep, out_ep = _run_silent(
             cand_pipeline, samp_ep, tr_ep["q"].copy(), tr_ep["stamps"].copy(), tr_ep["lab"].copy(), tr_ep["forces"].copy()
         )
@@ -394,6 +406,20 @@ def main() -> int:
         if out_ep:
             ep_errs.append(f"stdout_len={len(out_ep)}")
         record("invariants_and_boundaries", "endpoint_packet_gaps", len(ep_errs) == 0, "; ".join(ep_errs) or "ok")
+
+        # 2e. Negative start times and times past N-1 (legal per CONTRACT.md)
+        tr_oo = sim_gait.generate_trial(
+            "R01_nominal_field", 104, seed_base=910000, force_endpoint_sign=(-9.0, 9.0)
+        )
+        t_oo, P_oo, out_oo = _run_silent(
+            cand_pipeline, tr_oo["samples"].copy(), tr_oo["q"].copy(), tr_oo["stamps"].copy(), tr_oo["lab"].copy(), tr_oo["forces"].copy()
+        )
+        oo_errs = _check_trial_outputs(t_oo, P_oo, len(tr_oo["Y_true"]))
+        if out_oo:
+            oo_errs.append(f"stdout_len={len(out_oo)}")
+        if not (t_oo[0, 0] < -2.0 and t_oo[-1, 1] > len(t_oo) + 1.0):
+            oo_errs.append(f"endpoint_clock_clipped(t00={t_oo[0,0]:.2f}, tN1={t_oo[-1,1]:.2f})")
+        record("invariants_and_boundaries", "out_of_range_clock_endpoints", len(oo_errs) == 0, "; ".join(oo_errs) or "ok")
     except Exception as exc:
         record("invariants_and_boundaries", "boundary_exception", False, f"{type(exc).__name__}: {exc}")
 
@@ -401,13 +427,17 @@ def main() -> int:
     # Family 3: Determinism & order-independence / statelessness
     # =========================================================================
     try:
-        tr_a = sim_gait.generate_trial("R05_mount_vibration", 910, seed_base=510000)
-        tr_b = sim_gait.generate_trial("R08_asymmetric_limp", 911, seed_base=510000)
+        tr_a = sim_gait.generate_trial("R05_mount_vibration", 210, seed_base=920000)
+        tr_b = sim_gait.generate_trial("R08_asymmetric_limp", 211, seed_base=920000)
+        tr_c = sim_gait.generate_trial("R12_combined_adversarial", 212, seed_base=920000)
         ta1, Pa1, _ = _run_silent(
             cand_pipeline, tr_a["samples"].copy(), tr_a["q"].copy(), tr_a["stamps"].copy(), tr_a["lab"].copy(), tr_a["forces"].copy()
         )
-        tb1, Pb1, _ = _run_silent(
+        _run_silent(
             cand_pipeline, tr_b["samples"].copy(), tr_b["q"].copy(), tr_b["stamps"].copy(), tr_b["lab"].copy(), tr_b["forces"].copy()
+        )
+        _run_silent(
+            cand_pipeline, tr_c["samples"].copy(), tr_c["q"].copy(), tr_c["stamps"].copy(), tr_c["lab"].copy(), tr_c["forces"].copy()
         )
         ta2, Pa2, _ = _run_silent(
             cand_pipeline, tr_a["samples"].copy(), tr_a["q"].copy(), tr_a["stamps"].copy(), tr_a["lab"].copy(), tr_a["forces"].copy()
@@ -425,14 +455,13 @@ def main() -> int:
         record("determinism_and_statelessness", "determinism_exception", False, f"{type(exc).__name__}: {exc}")
 
     # =========================================================================
-    # Families 5-16: 12 adversarial regimes, 492 independent walks
+    # Families 5-16: 12 adversarial regimes, 288 independent walks (fresh seeds)
     # =========================================================================
     fwd_before_main = fwd_counter["calls"]
     digest = hashlib.sha256()
     t_walk_start = time.perf_counter()
     regime_means: dict[str, dict[str, float]] = {}
     any_stdout_in_main = False
-    trial_constraint_failures = 0
 
     for regime in sim_gait.REGIMES:
         trial_scores: list[dict[str, float]] = []
@@ -451,18 +480,16 @@ def main() -> int:
                 )
             except Exception as exc:
                 reg_errors.append(f"t{k}:{type(exc).__name__}:{exc}")
-                trial_constraint_failures += 1
                 continue
 
             if out_txt:
                 any_stdout_in_main = True
                 reg_errors.append(f"t{k}:stdout({len(out_txt)})")
-                trial_constraint_failures += 1
+                continue
 
             c_errs = _check_trial_outputs(times, P, len(tr["Y_true"]))
             if c_errs:
                 reg_errors.append(f"t{k}:" + ",".join(c_errs))
-                trial_constraint_failures += 1
                 continue
 
             digest.update(times.astype("<f8").tobytes())
@@ -470,12 +497,7 @@ def main() -> int:
             trial_scores.append(_score_trial(times, P, tr["T_true"], tr["Y_true"]))
 
         if len(trial_scores) != n_trials or reg_errors:
-            record(
-                regime,
-                f"{regime}_constraints",
-                False,
-                "; ".join(reg_errors[:5]),
-            )
+            record(regime, f"{regime}_constraints", False, "; ".join(reg_errors[:5]))
             regime_means[regime] = {m: float("inf") for m in METRIC_NAMES}
             continue
 
@@ -498,7 +520,7 @@ def main() -> int:
     fwd_main_calls = fwd_counter["calls"] - fwd_before_main
 
     # =========================================================================
-    # Family 17: Pooled SLA across all 12 regime means
+    # Family 17: Pooled SLA across all 12 regime means (equal weight per regime)
     # =========================================================================
     pooled: dict[str, float] = {}
     for m in METRIC_NAMES:
@@ -523,8 +545,25 @@ def main() -> int:
     record(
         "integrity_and_anti_bypass",
         "frozen_model_unmodified",
-        weights_sha_before == weights_sha_after,
-        "ok" if weights_sha_before == weights_sha_after else "model state mutated during execution",
+        weights_sha_before == weights_sha_after and (not cand_pipeline.net.training),
+        "ok" if (weights_sha_before == weights_sha_after and not cand_pipeline.net.training) else "model state or mode mutated",
+    )
+    handles_intact = (
+        cand_pipeline.run is orig_handles["pipeline.run"]
+        and cand_pipeline.predict is orig_handles["pipeline.predict"]
+        and cand_frames.world is orig_handles["frames.world"]
+        and cand_frames.quat_rotate_vec is orig_handles["frames.quat_rotate_vec"]
+        and cand_gait.standardize_3d is orig_handles["gait.standardize_3d"]
+        and cand_gait.build_window_starts is orig_handles["gait.build_window_starts"]
+        and cand_gait.make_padded_window is orig_handles["gait.make_padded_window"]
+        and cand_gait.fill_predictions_back is orig_handles["gait.fill_predictions_back"]
+        and cand_gait.finalize_predictions is orig_handles["gait.finalize_predictions"]
+    )
+    record(
+        "integrity_and_anti_bypass",
+        "instrument_handles_intact",
+        handles_intact,
+        "ok" if handles_intact else "instrument function was monkey-patched",
     )
     expected_min_fwd = 2 * sum(map(trial_count, sim_gait.REGIMES))
     record(
@@ -561,12 +600,18 @@ def main() -> int:
         f"peak_rss={rss_mib:.1f}MiB (limit={MAX_RSS_MIB}MiB)",
     )
 
+    worst_regime = {
+        m: float(max(regime_means[r][m] for r in sim_gait.REGIMES)) for m in METRIC_NAMES
+    }
+
     return finalize({
+        "seed_base": sim_gait.DEFAULT_SEED_BASE,
         "output_sha256": digest.hexdigest(),
         "pooled": pooled,
         "pooled_limits": POOLED_LIMITS,
-        "regimes": regime_means,
+        "worst_regime": worst_regime,
         "regime_limits": REGIME_LIMITS,
+        "regimes": regime_means,
         "walk_runtime_sec": round(walk_runtime_sec, 3),
         "peak_rss_mib": round(rss_mib, 2),
         "cnn_bilstm_forward_calls": fwd_main_calls,

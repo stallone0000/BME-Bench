@@ -1,14 +1,10 @@
 {
-  "status": "needs_a_repair",
+  "status": "ready_for_c",
   "task_id": "bme-287-neurips-deft-disentanglement-enhan",
-  "harbor_oracle_reward": 0.0,
+  "harbor_oracle_reward": 1.0,
   "harbor_nop_reward": 0.0,
-  "oracle_verify_sec": 35.0,
+  "oracle_verify_sec": 38.0,
   "total_hidden_cases": 24,
-  "wrong_controls_failed": 6,
-  "independent_oracle_verified": true,
-  "defects": [
-    "ORACLE_OVERFIT_PERIODIC_DRIFT_BASIS: solution/estimator.py (lines 20-21) hardcodes a strictly 1-cycle periodic drift basis [1, sin(pi*t), cos(pi*t)] on t=arange(16)*2/16-1, whereas CONTRACT.md specifies general smooth drift over a trial ('drift smoothly over a trial', not periodic). Under realistic smooth non-periodic impedance drift, Gibbs endpoint error at baseline windows w={0,1,2,14,15} causes Harbor oracle to fail 10/12 cohorts, global_mean_subject (0.08018 vs ceiling 0.04060, -97.5%; max 0.14332 vs 0.05000, -186.6%), and global_mean_reconstruction (0.06857 vs ceiling 0.05850, -17.2%; max 0.10706 vs 0.06950, -54.0%).",
-    "ORACLE_UNSCALED_REGULARIZATION: solution/estimator.py (lines 28-32) uses unnormalized hardcoded regularization reg=[0.6, 12.0, 12.0] and constraint weight 30 independent of the Gram system trace, degrading reciprocal-gain recovery under strong overlapping interference and large gain dispersion. Replacing only lines 20-32 with a general smooth basis [1, tau, tau^2-1/3, sin(pi*tau)] and trace-scaled regularization passes 24/24 (reward=1.0) with +18.2% to +43.6% headroom across all 10 ceilings while all 6 independent wrong controls (including a 32-iter Huber ALS drifting-gain baseline) fail 0.0."
-  ]
+  "wrong_controls_failed": 7,
+  "independent_oracle_verified": true
 }

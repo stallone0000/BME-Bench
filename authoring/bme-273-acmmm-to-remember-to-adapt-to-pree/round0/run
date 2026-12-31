@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+a=$PWD
+id=${a##*/}
+t=$(realpath "../../tasks/$id")
+s=$a/a-controls/$1
+if [[ $1 == oracle ]]; then s=$t/solution; fi
+suite=$t/tests
+if [[ ${2:-dev} != dev ]]; then suite=$a/repair/$2; fi
+job="sql-pulse-$$"
+trap 'docker rm -f "$job" >/dev/null 2>&1 || true' EXIT
+docker run --name "$job" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 -e OPENBLAS_THREAD_TIMEOUT=1 -e OMP_WAIT_POLICY=PASSIVE --memory=3g --memory-swap=3g --network=none -v "$suite:/tests:ro" -v "$s:/solution:ro" "bmebench-a-$id:dev" bash -ec '
+bash /solution/solve.sh >&2
+if [ -f /solution/features.py ]; then python3 smoke.py >&2; fi
+bash /tests/test.sh >&2
+python3 - <<PY
+from pathlib import Path
+import json
+r = json.loads(Path("/logs/verifier/results.json").read_text())
+assert r["reward"] == float(Path("/logs/verifier/reward.txt").read_text())
+r["container_peak_bytes"] = int(Path("/sys/fs/cgroup/memory.peak").read_text())
+print(json.dumps(r, indent=2))
+PY'

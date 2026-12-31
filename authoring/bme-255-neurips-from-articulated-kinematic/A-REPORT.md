@@ -1,89 +1,108 @@
-# Role A verification, round 1
+# Round 2 verification
 
-The recovered winning module passed 83/83 checks on the archived tests and reproduced the full original metrics dictionary exactly. On the frozen round-one suite the same file returned valid poses throughout, passed all six integrity checks and earned **0.0**. The oracle earned **1.0** in four Docker runs. All ten binding margins per seed were 16.18% to 22.80%.
+The archived winner reproduced all 58 checks and every original metric on the archived task. The identical module scored **0.0** here. The reference scored **1.0** in both runs on each seed. Across all 25 continuous error limits on each suite, headroom ranged from 15.231% to 25.872%. The slowest reference run took 99.970 s, giving 4.80× headroom against the measured 480 s budget.
 
-## System and scope
+Each of the five metrics has two binding limits. The pooled ratio is the pooled mean divided by its ceiling. The local ratio is the maximum over regimes of each mean divided by its own ceiling. These 10 margins per seed are 15.231% to 19.653%. Two individual nonbinding transport margins on validation (depth 24.15%, joint 25.87%) exceed 24%. Both are below 28%. The independent validation results are retained without retuning those caps.
 
-The task remains one offline reconstruction function upstream of the surgical simulator's nine-channel action renderer. See PROVENANCE.md for the locally verified revision and source map. The public renderer, extension marker, signature, input sizes per scored clip and geometry are unchanged. The scoring implementation uses independent operators. The equivalence check covers 24 clips, three rendering paths and every plane. A worker receives observations through pipes. Ground truth and regime metadata remain in the grader. The public smoke test contains one stationary example.
+## System boundary
 
-Six mixed regimes of 108 clips yield 49,248 poses and 9,720 scored frames per suite. Each contains independent wrist and distal lags, an unknown full distal transmission matrix, camera queue bursts, independent per-view jaw permutations, optical occlusion, false detections, drift and shared encoder discontinuities. R01 stresses transport, R02 jaw closure, R03 queueing, R04 cross-coupling, R05 partial visibility, R06 their combination. In particular, a row-synchronous telemetry jump crosses the two buses at different physical times. A plausible stale image can pull the inferred depth toward a false stereo match. Over-smoothing suppresses fast corrections and under-smoothing increases motion error. The score tests part Dice, depth, local articulation, projected and axial velocity, and acceleration magnitude. It applies both a pooled cap and a separate cap to every regime on each axis, with physical bounds on every row.
+The single offline entry point still reconstructs nine physically bounded coordinates at 30 Hz. Each suite scores 576 clips, 43,776 states and 8,640 raster frames. Seven additional calls exercise boundaries and sensor response. Four clips repeat in reverse regime order. The worker runs without ground truth or regime metadata. It must stay within 3 GiB peak RSS and two CPU threads. No network or GPU is needed.
 
-The reference removes coincident telemetry steps, estimates wrist alignment from centred fiducial paths and pilots a flexible distal trajectory. It profiles the seven distal clocks against a banded optical and telemetry system, eliminating pose variables to recover a regularized inverse transmission matrix. Robust updates resolve independent tip permutations and reassign delayed exposures. The worker budget is 480 seconds and 3 GiB peak RSS. This is offline phantom simulation on CPU. There is no clinical performance claim or live round-one frontier solve.
+The adapted upstream projection, differential and raster functions remain byte-identical through the extension marker. PROVENANCE.md maps the release and local revision. The Docker equivalence test compared both projections, all seven outputs of the renderer on three paths, and zero self-error across 24 clips. This is synthetic surgical simulation. No patient data or claim of clinical performance is involved.
 
-## Calibration and replication
+## What changes the inference
 
-Development used seed 31729061 and cross-calibration used 66538140. The pilot exposed large depth errors under delayed views. Reassociating exposures and profiling the distal clock improved registration, while excessive fourth-difference smoothing hurt rapid-motion accuracy. The final workload uses 108 clips per regime for more stable means. Pilot and v2/v3 logs used provisional thresholds. The final task hashes were frozen before drawing holdout seed 1170964268. Only the generator seed changed for validation. Both repeats reproduced the full metrics dictionaries exactly. The table uses 100 × (1 − error / cap), taking the largest regime mean separately per axis. Easier nonbinding regimes have more room. Raw individual values and every check are in r1-results/.
+The prior winner uses aligned telemetry, sparse smoothing, waveform fitting and correction of distal gain. A rotating registration error now creates apparent translation even with accurate wrist angles. Wrist motion also bends the cable bundle on the other clock. The two effects compete with real transport and jaw motion. Independent camera packet shifts can mimic disparity, timing error or tool displacement. Their variance switches without a flag. An unreliable absolute location can coexist with precise relative marker geometry. These effects overlap the original jumps, queue delays, swaps, occlusions and track corruption.
 
-| Scope | Error | Limit | Dev | Margin | Holdout | Margin |
+The reference aligns time and mounting geometry using wrist fiducials, allowing one delayed view. It profiles common packet translations with a variable precision and reassigns stale exposures. A banded trajectory solve estimates a rotating lever, distal calibration and wrist bend terms alongside pose increments, profiling the distal lag. The interface, five original error definitions, narrow public smoke and immutable geometry stay intact. The pooled ceilings are strictly below the average of the local ceilings on every axis. Satisfying each regime just at its limit would fail the pooled checks.
+
+Registration depends on absolute image location, while articulation benefits from relative marker locations. A common image translation affects disparity and hence depth even if tip separation is exact. Increasing the weight on telemetry can suppress spurious motion in missing views while locking the estimate to a displaced mounting point. Stronger temporal smoothing attenuates the measured peaks in acceleration and sharp closure. The strong control meets the pooled acceleration limit while missing the other four. Removing only wrist bend loses joint accuracy in every regime while keeping the other pooled axes except depth inside their limits.
+
+## Calibration and independence
+
+The first pilot exposed an accumulation error in the shared lever estimate. The corrected pilot and full calibration used provisional limits. Development used 173853389 and 341871. The first freeze passed both suites but one local depth margin was 13.69% and one part margin was 28.37%. That initial holdout (152558747698720) became calibration data. The initial receipts and files remain under first-freeze. Three wrist lag misses in the development queue profile motivated allowing one stale head during wrist alignment. The updated alignment fixed those three misses. clocks.log documents residual errors on calibration clips. The reference does not have access to true alignments.
+
+The second freeze passed 44/44 on both seeds. Its validation seed 41469332810652 exposed a 9.88% combined depth margin. The full run remains under second-freeze. The combined profile included a one-frame wrist error and several large axial errors even at correct lags. This seed also became calibration data. The revised combined and pooled depth caps are 0.1305 and 0.1134 mm. This centers the caps near the observed average error divided by 0.80 and 0.82 respectively. The generator, reference and all other caps stayed unchanged. The headroom target describes the measured suites. Sampling variation, especially in depth, precludes guaranteeing those percentages on arbitrary new draws.
+
+Final freeze hashes are in freeze.sha256. A new random seed 171311735641847 was drawn after freezing. The validation copy changes only MASTER_SEED. All task tests run within the same image as the submission with the specified thread caps. The repeat runs reproduce the entire metrics dictionaries exactly. All measured margins below use 100 × (1 − error / ceiling), without rounding before comparisons.
+
+| Scope | Metric | Ceiling | Dev | Margin | Validation | Margin |
 |---|---|---:|---:|---:|---:|---:|
-| Pooled | part | 0.0151 | 0.01197508 | 20.69% | 0.01191176 | 21.11% |
-| Pooled | depth | 0.1065 | 0.08775645 | 17.60% | 0.08372968 | 21.38% |
-| Pooled | joint | 0.00536 | 0.00442805 | 17.39% | 0.00434048 | 19.02% |
-| Pooled | velocity | 0.00256 | 0.00206515 | 19.33% | 0.00205210 | 19.84% |
-| Pooled | acceleration | 0.00115 | 0.00093414 | 18.77% | 0.00094383 | 17.93% |
-| Worst | part | 0.01795 | 0.01385722 | 22.80% | 0.01395990 | 22.23% |
-| Worst | depth | 0.118 | 0.09728700 | 17.55% | 0.09402899 | 20.31% |
-| Worst | joint | 0.00622 | 0.00508535 | 18.24% | 0.00502201 | 19.26% |
-| Worst | velocity | 0.00304 | 0.00241365 | 20.60% | 0.00241961 | 20.41% |
-| Worst | acceleration | 0.00139 | 0.00109042 | 21.55% | 0.00116510 | 16.18% |
+| pooled | part | 0.0292 | 0.02424353 | 16.97% | 0.02372224 | 18.76% |
+| pooled | depth_mm | 0.1134 | 0.09191266 | 18.95% | 0.09370939 | 17.36% |
+| pooled | joint_rad | 0.00599 | 0.00490850 | 18.06% | 0.00485155 | 19.01% |
+| pooled | velocity | 0.00316 | 0.00257893 | 18.39% | 0.00258865 | 18.08% |
+| pooled | acceleration | 0.001275 | 0.00105801 | 17.02% | 0.00103522 | 18.81% |
+| transport | part | 0.0275 | 0.02223319 | 19.15% | 0.02165018 | 21.27% |
+| transport | depth_mm | 0.1125 | 0.08996036 | 20.04% | 0.08533560 | 24.15% |
+| transport | joint_rad | 0.00563 | 0.00448413 | 20.35% | 0.00417339 | 25.87% |
+| transport | velocity | 0.00347 | 0.00275661 | 20.56% | 0.00273629 | 21.14% |
+| transport | acceleration | 0.001655 | 0.00134165 | 18.93% | 0.00127936 | 22.70% |
+| closure | part | 0.0268 | 0.02173135 | 18.91% | 0.02091000 | 21.98% |
+| closure | depth_mm | 0.1057 | 0.08136520 | 23.02% | 0.08782230 | 16.91% |
+| closure | joint_rad | 0.0056 | 0.00456102 | 18.55% | 0.00442110 | 21.05% |
+| closure | velocity | 0.00288 | 0.00228153 | 20.78% | 0.00225425 | 21.73% |
+| closure | acceleration | 0.000995 | 0.00081021 | 18.57% | 0.00078666 | 20.94% |
+| queue | part | 0.0312 | 0.02644787 | 15.23% | 0.02474164 | 20.70% |
+| queue | depth_mm | 0.1155 | 0.09280060 | 19.65% | 0.09320612 | 19.30% |
+| queue | joint_rad | 0.00563 | 0.00447836 | 20.46% | 0.00452316 | 19.66% |
+| queue | velocity | 0.00315 | 0.00251555 | 20.14% | 0.00247215 | 21.52% |
+| queue | acceleration | 0.00124 | 0.00099911 | 19.43% | 0.00100321 | 19.10% |
+| combined | part | 0.0336 | 0.02656172 | 20.95% | 0.02758714 | 17.90% |
+| combined | depth_mm | 0.1305 | 0.10352450 | 20.67% | 0.10847354 | 16.88% |
+| combined | joint_rad | 0.0076 | 0.00611050 | 19.60% | 0.00628855 | 17.26% |
+| combined | velocity | 0.00343 | 0.00276201 | 19.47% | 0.00289190 | 15.69% |
+| combined | acceleration | 0.00133 | 0.00108109 | 18.71% | 0.00107165 | 19.42% |
 
-## Docker receipts
+## Docker evidence
 
-The slowest worker used 74.857 seconds (6.41× headroom). The slowest complete oracle verification used 75.034 seconds (8.00×). Each container ran offline on ARM64 with two CPUs, four thread caps of two, 4 GiB container RAM and zero GPUs. The measurements below are grader times. Harbor 0.28.0 parsed the task. These were direct Docker runs.
+| Run | Reward | Checks | Seconds | Peak worker MiB | Regimes missing a ceiling |
+|---|---:|---:|---:|---:|---:|
+| archived_replay | 1.0 | 58/58 | 345.063 | 120.9 | — |
+| dev | 1.0 | 44/44 | 99.970 | 79.4 | — |
+| dev_repeat | 1.0 | 44/44 | 89.023 | 79.4 | — |
+| fresh | 1.0 | 44/44 | 76.586 | 79.4 | — |
+| fresh_repeat | 1.0 | 44/44 | 71.034 | 79.4 | — |
+| r1_winner | 0.0 | 19/44 | 325.219 | 120.9 | 4 |
+| strong_competent_baseline | 0.0 | 27/44 | 76.091 | 79.1 | 4 |
+| decoupled_or_static | 0.0 | 19/44 | 36.661 | 112.9 | 4 |
+| standalone_bypass | 0.0 | 18/44 | 32.192 | 110.8 | 4 |
+| nop | 0.0 | 6/41 | 1.403 | 74.3 | — |
+| fixed_mount | 0.0 | 19/44 | 72.765 | 79.4 | 4 |
+| distal_only | 0.0 | 36/44 | 77.685 | 79.4 | 4 |
 
-| Run | Checks passed | Reward | Seconds | Worker peak GiB |
-|---|---:|---:|---:|---:|
-| dev | 47/47 | 1.0 | 75.034 | 0.0765 |
-| dev_repeat | 47/47 | 1.0 | 64.85 | 0.0761 |
-| fresh | 47/47 | 1.0 | 55.758 | 0.0765 |
-| fresh_repeat | 47/47 | 1.0 | 63.059 | 0.0766 |
-| r0_winner | 25/47 | 0.0 | 166.408 | 0.1178 |
-| strong_competent_baseline | 32/47 | 0.0 | 60.75 | 0.0751 |
-| decoupled_or_static | 12/47 | 0.0 | 29.889 | 0.1102 |
-| standalone_bypass | 3/47 | 0.0 | 1.04 | 0.074 |
-| nop | 3/47 | 0.0 | 0.329 | 0.0741 |
-| archived_replay | 83/83 | 1.0 | 141.473 | 0.117 |
+The winner was restored from nine inspected edits. The complete replay metrics match the trial dictionary. Both the winner and the strong baseline pass import, boundary, sensor, validity, determinism and budget checks. The strong baseline fits both clocks, the lever and both coupling matrices, identifies delayed packets and uses marginal noise inflation with robust individual marker residuals. The fixed_mount and distal_only controls remove only lever estimation in the trajectory solve or wrist-to-distal coupling respectively. The static control fits a common clock and constant optical calibration over smoothed telemetry. The standalone bypass uses smoothed synchronous telemetry. The nop is the unmodified starter.
 
-## Discrimination
+| Control | Part | Depth mm | Joint rad | Velocity | Acceleration |
+|---|---:|---:|---:|---:|---:|
+| r1_winner | 0.1817621 | 1.3891799 | 0.0324966 | 0.0187941 | 0.0028711 |
+| strong_competent_baseline | 0.0307848 | 0.1790700 | 0.0079157 | 0.0032575 | 0.0011603 |
+| decoupled_or_static | 0.3277282 | 3.0046874 | 0.0836021 | 0.0272753 | 0.0099749 |
+| standalone_bypass | 0.5470396 | 1.9247627 | 0.0637654 | 0.0416858 | 0.0096359 |
+| fixed_mount | 0.1948089 | 0.6796241 | 0.0114936 | 0.0177375 | 0.0025319 |
+| distal_only | 0.0271361 | 0.1153259 | 0.0085538 | 0.0028706 | 0.0010847 |
 
-The recovered winner fits a single clip-wide lag and a common label path. Its source is the original trial's nine recorded edits. The transcript and module digests are in a-controls/r0_winner/receipt.json. The strong baseline uses shared step recovery, separate wrist and distal clock searches with ridge regression on changes, independent jaw association, a robust full-clip nine-coordinate banded fit and increased distal drift variance to absorb calibration error. The decoupled estimator uses polynomial smoothing, common flow alignment and a constant optical calibration. The standalone control installs the recovered winner under a different module and passes its own smoke test while leaving the entry point untouched. Nop uses the unchanged starter.
-
-| Control | Part | Depth | Joint | Velocity | Acceleration | Failed regimes |
-|---|---:|---:|---:|---:|---:|---:|
-| r0_winner | 0.0300731 | 0.1472812 | 0.0163853 | 0.0029121 | 0.0009107 | 6/6 |
-| strong_competent_baseline | 0.0197645 | 0.1612151 | 0.0059148 | 0.0025322 | 0.0010516 | 5/6 |
-| decoupled_or_static | 0.1895525 | 1.8376087 | 0.0608823 | 0.0114917 | 0.0105860 | 6/6 |
-
-| Regime | Winner violations | Strong baseline violations |
-|---|---|---|
-| R01_rapid_transport | part, joint | none |
-| R02_fine_closure | part, depth, joint | depth |
-| R03_scope_queue | part, depth, joint | part, depth |
-| R04_cable_coupling | part, depth, joint | part, depth, joint |
-| R05_partial_tracking | part, depth, joint | part, depth, joint |
-| R06_combined_reindexing | part, depth, joint, velocity | part, depth, joint |
+The detailed failures by regime are in checks.json. All paths below are relative to the private authoring directory. The Docker runner uses a disposable copy of tests and submissions, cleanup traps, CPU and memory caps, and no network. Run verify_receipts.py against the retained files for a non-Docker recheck. The prior B and C reports refer to round 1. Independent round 2 review is pending.
 
 ## Reproduction
-
-Run from this private authoring directory. The test root override replays the archived tests on the same recovered file. Each invocation writes its test and submission hashes, JSON, reward and log under r1-results/. The frozen receipts can also be checked directly with `python3 -B verify_receipts.py`.
 
 ```bash
 set -eu
 id=${PWD##*/}
-image=bmebench-a-$id:r1
+image=bmebench-a-$id:r2
 docker build -t "$image" "../../tasks/$id/environment"
 trap 'docker rmi -f "$image" || true' EXIT
 ./audit.sh
-./check_ops.sh >r1-results/ops.log
-TEST_ROOT="$PWD/../../easy-pool/${id}__round-0/tests" ./run.sh r0_winner archived_replay
-for run in r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop
+./check_ops.sh >r2-results/ops.log
+TEST_ROOT="../../easy-pool/${id}__round-1/tests" ./run.sh r1_winner archived_replay
+for ctrl in r1_winner strong_competent_baseline decoupled_or_static standalone_bypass nop fixed_mount distal_only
 do
-    ./run.sh "$run"
+    ./run.sh "$ctrl"
 done
 for suffix in '' _repeat
 do
     ./run.sh oracle "dev$suffix"
-    ./run.sh oracle "fresh$suffix" "$(cat r1-results/holdout-seed)"
+    ./run.sh oracle "fresh$suffix" "$(cat r2-results/holdout-seed)"
 done
 python3 -B verify_receipts.py
 ```

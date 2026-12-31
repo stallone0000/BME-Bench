@@ -18,21 +18,21 @@ from golden_readers import (
 from hidden_phantom import REGIMES, generate_site
 
 METRIC_BOUNDS = {
-    "Covariance": (0.315, 0.345),
-    "Miss": (0.265, 0.335),
-    "False": (0.388, 0.490),
-    "Field": (0.460, 0.540),
-    "Spatial": (0.195, 0.236),
-    "Contrast": (0.395, 0.480),
+    "Covariance": (0.274, 0.284),
+    "Miss": (0.126, 0.160),
+    "False": (0.193, 0.267),
+    "Field": (0.355, 0.424),
+    "Spatial": (0.137, 0.170),
+    "Contrast": (0.295, 0.368),
 }
 
 MEM_LIMIT_MIB = 3072.0
 INNER_TIME_LIMIT_SEC = 575.0
-SITES_PER_REGIME = 2
-N_CAL = 128
+SITES_PER_REGIME = 3
+N_CAL = 96
 N_TEST = 256
-# Independent fixed RNG seeds (24 sites across 12 regimes)
-BASE_SEED = 73910421
+# Independent fixed RNG seeds (18 sites across 6 regimes)
+BASE_SEED = 8712293
 
 
 def _peak_rss_mib():
@@ -100,6 +100,8 @@ def _recv_msg(stream):
 def _validate_and_score_site(site_data, proxy, prop_arrays):
     """Run independent fixed readers, check all hard bounds, return float64 metrics."""
     # 1. Report-only covariance readout
+    if proxy.shape != site_data["ro_target"].shape:
+        raise ValueError("incorrect forecast shape")
     pred_cov = fixed_covariance(proxy).astype(np.float64)
     targ_cov = fixed_covariance(site_data["ro_target"]).astype(np.float64)
     cov_den = float(np.linalg.norm(targ_cov))
@@ -175,6 +177,29 @@ def _validate_and_score_site(site_data, proxy, prop_arrays):
     return metrics, snapshot
 
 
+def paired_stream(proc, data):
+    # A return commits the packet. No subsequent packet is visible yet.
+    pieces = []
+    peak = 0
+    for start in range(0, N_TEST, 64):
+        ix = slice(start, start+64)
+        _send_msg(proc.stdin, {"cmd": "propose"}, {
+            "cal_images": data["cal_images"], "cal_reports": data["cal_reports"],
+            "images": data["pt_images"][ix], "reports": data["pt_reports"][ix],
+        })
+        reply = _recv_msg(proc.stdout)
+        if not reply or reply[0].get("status") != "ok":
+            raise ValueError(reply[0].get("error", "worker crash") if reply else "worker EOF")
+        meta, part = reply
+        peak = max(peak, float(meta["worker_peak_mib"]))
+        for key, tail in zip(("queries","keys","mass","words","visual"),
+                             ((4,8),(4096,8),(4,),(4,8),(5,8))):
+            if part[key].shape != (64, *tail):
+                raise ValueError(f"invalid packet shape for {key}")
+        pieces.append(part)
+    return {key: np.concatenate([p[key] for p in pieces]) for key in pieces[0]}, peak
+
+
 def run_evaluation(workspace, out_dir):
     t_start = time.monotonic()
     cases = []
@@ -221,7 +246,7 @@ def run_evaluation(workspace, out_dir):
         [sys.executable, "-u", worker_script],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stderr=None,
         env=env,
         cwd=workspace,
     )
@@ -241,7 +266,7 @@ def run_evaluation(workspace, out_dir):
             worker_peak_mib = max(worker_peak_mib, float(boot[0].get("worker_peak_mib", 0.0)))
             record_case("integrity_and_anti_bypass", "worker_boot", True, "isolated worker ready")
 
-        # Evaluate all 12 regimes x 2 independent sites = 24 sites
+        # Evaluate all 6 regimes x 3 independent sites = 18 sites
         all_sites_valid = True
         if fatal_error is None:
             for r_idx, regime in enumerate(REGIMES):
@@ -278,6 +303,8 @@ def run_evaluation(workspace, out_dir):
 
                     # Validate forecast immediately before sending paired images
                     try:
+                        if proxy.shape != (N_TEST, 64, 64):
+                            raise ValueError("incorrect forecast shape")
                         _ = fixed_covariance(proxy)
                     except Exception as exc:
                         record_case("contract_invariants_and_resources", f"{r_name}_s{s_idx}_forecast", False, str(exc))
@@ -285,30 +312,12 @@ def run_evaluation(workspace, out_dir):
                         fatal_error = str(exc)
                         break
 
-                    # Step B: propose() receives fresh copies of cal archive + paired test cohort
-                    _send_msg(
-                        proc.stdin,
-                        {"cmd": "propose"},
-                        {
-                            "cal_images": site_data["cal_images"],
-                            "cal_reports": site_data["cal_reports"],
-                            "images": site_data["pt_images"],
-                            "reports": site_data["pt_reports"],
-                        },
-                    )
-                    resp_p = _recv_msg(proc.stdout)
-                    if resp_p is None or resp_p[0].get("status") != "ok":
-                        err = resp_p[0].get("error", "worker crash") if resp_p else "worker EOF"
-                        record_case("contract_invariants_and_resources", f"{r_name}_s{s_idx}_propose", False, err[:600])
-                        fatal_error = err
-                        all_sites_valid = False
-                        break
-                    worker_peak_mib = max(worker_peak_mib, float(resp_p[0].get("worker_peak_mib", 0.0)))
-
                     try:
-                        metrics, snap = _validate_and_score_site(site_data, proxy, resp_p[1])
+                        props, peak = paired_stream(proc, site_data)
+                        worker_peak_mib = max(worker_peak_mib, peak)
+                        metrics, snap = _validate_and_score_site(site_data, proxy, props)
                     except Exception as exc:
-                        record_case("contract_invariants_and_resources", f"{r_name}_s{s_idx}_readout", False, str(exc))
+                        record_case("contract_invariants_and_resources", f"{r_name}_s{s_idx}_paired", False, str(exc))
                         all_sites_valid = False
                         fatal_error = str(exc)
                         break
@@ -321,9 +330,9 @@ def run_evaluation(workspace, out_dir):
                 if fatal_error is not None:
                     break
 
-                # Average the 2 independent sites equally per regime
+                # Average the 3 independent sites equally per regime
                 reg_avg = {
-                    k: float(0.5 * (site_metrics[0][k] + site_metrics[1][k]))
+                    k: float(np.mean([m[k] for m in site_metrics]))
                     for k in METRIC_BOUNDS
                 }
                 regime_results[r_name] = {
@@ -334,7 +343,7 @@ def run_evaluation(workspace, out_dir):
                     "contract_invariants_and_resources",
                     f"{r_name}_valid",
                     True,
-                    "2/2 sites valid",
+                    "3/3 sites valid",
                 )
 
         # Family 3: Determinism & Zero Cross-Site State Replay Check
@@ -349,30 +358,11 @@ def run_evaluation(workspace, out_dir):
                 },
             )
             rf2 = _recv_msg(proc.stdout)
-            _send_msg(
-                proc.stdin,
-                {"cmd": "propose"},
-                {
-                    "cal_images": site0_data["cal_images"],
-                    "cal_reports": site0_data["cal_reports"],
-                    "images": site0_data["pt_images"],
-                    "reports": site0_data["pt_reports"],
-                },
-            )
-            rp2 = _recv_msg(proc.stdout)
-            if (
-                rf2 is not None
-                and rp2 is not None
-                and rf2[0].get("status") == "ok"
-                and rp2[0].get("status") == "ok"
-            ):
-                worker_peak_mib = max(
-                    worker_peak_mib,
-                    float(rf2[0].get("worker_peak_mib", 0.0)),
-                    float(rp2[0].get("worker_peak_mib", 0.0)),
-                )
+            if rf2 is not None and rf2[0].get("status") == "ok":
                 try:
-                    _, snap2 = _validate_and_score_site(site0_data, rf2[1]["proxy"], rp2[1])
+                    props, peak = paired_stream(proc, site0_data)
+                    worker_peak_mib = max(worker_peak_mib, peak)
+                    _, snap2 = _validate_and_score_site(site0_data, rf2[1]["proxy"], props)
                     d_cov = float(np.max(np.abs(snap2["pred_cov"] - site0_snapshot["pred_cov"])))
                     d_m = float(np.max(np.abs(snap2["M"] - site0_snapshot["M"])))
                     d_f = float(np.max(np.abs(snap2["F"] - site0_snapshot["F"])))
@@ -380,14 +370,14 @@ def run_evaluation(workspace, out_dir):
                     max_diff = max(d_cov, d_m, d_f, d_p)
                     record_case(
                         "determinism_and_statelessness",
-                        "site0_replay_after_24_sites",
+                        "site0_replay_after_18_sites",
                         max_diff <= 1e-5,
                         f"max_abs_diff={max_diff:.3e} (cov={d_cov:.2e}, M={d_m:.2e}, F={d_f:.2e}, p={d_p:.2e})",
                     )
                 except Exception as exc:
-                    record_case("determinism_and_statelessness", "site0_replay_after_24_sites", False, str(exc))
+                    record_case("determinism_and_statelessness", "site0_replay_after_18_sites", False, str(exc))
             else:
-                record_case("determinism_and_statelessness", "site0_replay_after_24_sites", False, "worker failed replay")
+                record_case("determinism_and_statelessness", "site0_replay_after_18_sites", False, "worker failed replay")
 
         try:
             _send_msg(proc.stdin, {"cmd": "quit"})

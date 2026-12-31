@@ -1,0 +1,296 @@
+{
+  "C1_nop": {
+    "reward": 0.0,
+    "counts": {
+      "total": 10,
+      "pass": 9,
+      "fail": 1
+    },
+    "metrics": {
+      "aborted": "determinism pass failed: regime 0: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 166, in main\n    baseline, heart = pipeline.restore(leads, field, triggers)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme_verif_iw571obf/candidate_stage/pipeline.py\", line 14, in restore\n    (apparent, baseline), *_ = transform((leads,None,None,None,[0,0,1000]))\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme_verif_iw571obf/candidate_stage/clinical_ts/data/time_series_dataset_transforms.py\", line 11, in __call__\n    inp = t(inp)\n          ^^^^^^\n  File \"/tmp/bme_verif_iw571obf/candidate_stage/clinical_ts/data/time_series_dataset_transforms.py\", line 46, in __call__\n    return (self.func(data), label, static, static_cat, idxs)\n            ^^^^^^^^^^^^^^^\nNotImplementedError\n"
+    }
+  },
+  "C2_standalone_bypass": {
+    "reward": 0.0,
+    "counts": {
+      "total": 8,
+      "pass": 7,
+      "fail": 1
+    },
+    "metrics": {
+      "aborted": "integrity check failed"
+    }
+  },
+  "C3_decoupled_naive": {
+    "reward": 0.0,
+    "counts": {
+      "total": 101,
+      "pass": 31,
+      "fail": 70
+    },
+    "metrics": {
+      "elapsed_sec": 45.563,
+      "combined_rss_mib": 1250.42,
+      "max_base_diff": 0.02431810305112453,
+      "max_median_res": 0.037253988547794825,
+      "pooled": {
+        "displacement": 0.03129706894060417,
+        "complex": 0.04614678653803093,
+        "repolarization": 0.04278758025877926,
+        "gap": 0.04700282329793632,
+        "drift": 0.26874364896868624
+      },
+      "worst_regime": {
+        "displacement": 0.03845673947803373,
+        "complex": 0.06941185296197751,
+        "repolarization": 0.0553946306974219,
+        "gap": 0.07701131606102032,
+        "drift": 0.353829666324115
+      },
+      "limits_pooled": {
+        "displacement": 0.0096,
+        "complex": 0.0205,
+        "repolarization": 0.0163,
+        "gap": 0.014,
+        "drift": 0.0535
+      },
+      "limits_worst": {
+        "displacement": 0.0123,
+        "complex": 0.025,
+        "repolarization": 0.0197,
+        "gap": 0.018,
+        "drift": 0.076
+      },
+      "regimes": {
+        "R01_sinus_baseline_drift": {
+          "displacement": 0.03460876994773992,
+          "complex": 0.04314538983274177,
+          "repolarization": 0.045929789055143534,
+          "gap": 0.0409189850244931,
+          "drift": 0.28987145717449797
+        },
+        "R02_st_elevation_plateau": {
+          "displacement": 0.03385574859785203,
+          "complex": 0.045658355861951605,
+          "repolarization": 0.04599848657837516,
+          "gap": 0.04078032495384638,
+          "drift": 0.2027897437976208
+        },
+        "R03_broad_discordant_ectopic": {
+          "displacement": 0.028913942025542556,
+          "complex": 0.03817630569974593,
+          "repolarization": 0.038585418788856546,
+          "gap": 0.03666004399398024,
+          "drift": 0.2625168202619534
+        },
+        "R04_t_wave_alternans": {
+          "displacement": 0.027996134226017978,
+          "complex": 0.03733281931009705,
+          "repolarization": 0.03822678989904923,
+          "gap": 0.036019962202364836,
+          "drift": 0.24740286330343222
+        },
+        "R05_tachycardia_overlap": {
+          "displacement": 0.03302774940602624,
+          "complex": 0.03947214282202565,
+          "repolarization": 0.03882526159852203,
+          "gap": 0.038433992419759325,
+          "drift": 0.24357311334946039
+        },
+        "R06_bradycardia_edge_beats": {
+          "displacement": 0.02943891256923033,
+          "complex": 0.04517825703603484,
+          "repolarization": 0.04453650768872944,
+          "gap": 0.03511144021234767,
+          "drift": 0.353829666324115
+        },
+        "R07_muscle_tremor_bursts": {
+          "displacement": 0.028276626542423074,
+          "complex": 0.03933539026351372,
+          "repolarization": 0.03958405177532353,
+          "gap": 0.0386543319827163,
+          "drift": 0.24508301811826338
+        },
+        "R08_line_interference_coherent": {
+          "displacement": 0.032217280517787376,
+          "complex": 0.04822919272996564,
+          "repolarization": 0.04897637278107364,
+          "gap": 0.048029975388525846,
+          "drift": 0.2894556872275037
+        },
+        "R09_electrode_transients": {
+          "displacement": 0.029070877699139488,
+          "complex": 0.040747716687753156,
+          "repolarization": 0.03926871148455242,
+          "gap": 0.03706957716470923,
+          "drift": 0.2757718504590836
+        },
+        "R10_rank_deficient_precordial_drop": {
+          "displacement": 0.031114282959238907,
+          "complex": 0.05622190135448837,
+          "repolarization": 0.04059348008583339,
+          "gap": 0.060199571413781704,
+          "drift": 0.2600701231992086
+        },
+        "R11_simultaneous_multi_lead_gaps": {
+          "displacement": 0.028587763318218374,
+          "complex": 0.05085211389607599,
+          "repolarization": 0.03753146267247029,
+          "gap": 0.07514435875769102,
+          "drift": 0.2576966581439289
+        },
+        "R12_combined_multifault_stress": {
+          "displacement": 0.03845673947803373,
+          "complex": 0.06941185296197751,
+          "repolarization": 0.0553946306974219,
+          "gap": 0.07701131606102032,
+          "drift": 0.29686278626516777
+        }
+      },
+      "worker": {
+        "worker_records": 1176,
+        "stdout_bytes": 0,
+        "max_torch_threads": 0,
+        "subprocess_attempts": 0,
+        "worker_rss_mib": 599.33203125,
+        "child_cpu_sec": 0.0
+      }
+    }
+  },
+  "C4_strong_competent_baseline": {
+    "reward": 0.0,
+    "counts": {
+      "total": 101,
+      "pass": 70,
+      "fail": 31
+    },
+    "metrics": {
+      "elapsed_sec": 132.399,
+      "combined_rss_mib": 1250.88,
+      "max_base_diff": 0.0164456203188571,
+      "max_median_res": 0.04739777671478601,
+      "pooled": {
+        "displacement": 0.009738949460538158,
+        "complex": 0.026438242742590518,
+        "repolarization": 0.015906455745310216,
+        "gap": 0.02640944134899963,
+        "drift": 0.09165103530635355
+      },
+      "worst_regime": {
+        "displacement": 0.016205126837561583,
+        "complex": 0.0474150651541766,
+        "repolarization": 0.022014511100962753,
+        "gap": 0.06177798787917662,
+        "drift": 0.10869677081451906
+      },
+      "limits_pooled": {
+        "displacement": 0.0096,
+        "complex": 0.0205,
+        "repolarization": 0.0163,
+        "gap": 0.014,
+        "drift": 0.0535
+      },
+      "limits_worst": {
+        "displacement": 0.0123,
+        "complex": 0.025,
+        "repolarization": 0.0197,
+        "gap": 0.018,
+        "drift": 0.076
+      },
+      "regimes": {
+        "R01_sinus_baseline_drift": {
+          "displacement": 0.010278368590505937,
+          "complex": 0.021434194211953934,
+          "repolarization": 0.016199205812814914,
+          "gap": 0.01529521725046736,
+          "drift": 0.0919987250167954
+        },
+        "R02_st_elevation_plateau": {
+          "displacement": 0.008306549894930034,
+          "complex": 0.01973534634225932,
+          "repolarization": 0.013650083922716973,
+          "gap": 0.014751520248747018,
+          "drift": 0.044740165804978464
+        },
+        "R03_broad_discordant_ectopic": {
+          "displacement": 0.010109085711802645,
+          "complex": 0.02098404464890447,
+          "repolarization": 0.015396358642405258,
+          "gap": 0.016130310958907487,
+          "drift": 0.10434620495943818
+        },
+        "R04_t_wave_alternans": {
+          "displacement": 0.008072945978343848,
+          "complex": 0.019419688369178695,
+          "repolarization": 0.013319487928438636,
+          "gap": 0.014403006988616773,
+          "drift": 0.08453914621883692
+        },
+        "R05_tachycardia_overlap": {
+          "displacement": 0.016205126837561583,
+          "complex": 0.023728538608651234,
+          "repolarization": 0.020315147339454488,
+          "gap": 0.0218161308960078,
+          "drift": 0.08073257557116449
+        },
+        "R06_bradycardia_edge_beats": {
+          "displacement": 0.009323342431736633,
+          "complex": 0.02442586790272513,
+          "repolarization": 0.0160872964776103,
+          "gap": 0.013725677229736435,
+          "drift": 0.10578359864108884
+        },
+        "R07_muscle_tremor_bursts": {
+          "displacement": 0.007818344928937316,
+          "complex": 0.02267453783068542,
+          "repolarization": 0.013267337425484948,
+          "gap": 0.015109709543286998,
+          "drift": 0.09111029058452308
+        },
+        "R08_line_interference_coherent": {
+          "displacement": 0.008249451649389847,
+          "complex": 0.022027241987004443,
+          "repolarization": 0.01308618613795763,
+          "gap": 0.014359137273739603,
+          "drift": 0.08761039188927196
+        },
+        "R09_electrode_transients": {
+          "displacement": 0.009056668784494097,
+          "complex": 0.021349851173379536,
+          "repolarization": 0.01560708952270892,
+          "gap": 0.015527860642343877,
+          "drift": 0.10461222879045333
+        },
+        "R10_rank_deficient_precordial_drop": {
+          "displacement": 0.008623192364877299,
+          "complex": 0.040081181274121074,
+          "repolarization": 0.017833677908626326,
+          "gap": 0.05264095578955963,
+          "drift": 0.09810157312385855
+        },
+        "R11_simultaneous_multi_lead_gaps": {
+          "displacement": 0.007978419735331322,
+          "complex": 0.033983355408046347,
+          "repolarization": 0.014101086724541453,
+          "gap": 0.06177798787917662,
+          "drift": 0.09754075226131438
+        },
+        "R12_combined_multifault_stress": {
+          "displacement": 0.012845896618547329,
+          "complex": 0.0474150651541766,
+          "repolarization": 0.022014511100962753,
+          "gap": 0.061375781487405946,
+          "drift": 0.10869677081451906
+        }
+      },
+      "worker": {
+        "worker_records": 1176,
+        "stdout_bytes": 0,
+        "max_torch_threads": 0,
+        "subprocess_attempts": 0,
+        "worker_rss_mib": 599.53125,
+        "child_cpu_sec": 0.0
+      }
+    }
+  }
+}

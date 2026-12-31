@@ -1,0 +1,22 @@
+cp activity_combination_loader.py /tmp/wrist_comb_loose_gate.py
+python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('0.105, fs','0.075, fs')
+s=s.replace('0.028 * length + 0.47 * np.minimum(noise, 0.23) + 0.75 * floor','0.053 * length + 0.43 * np.minimum(noise, 0.23) + 0.95 * floor')
+s=s.replace('0.32 * np.quantile(strength, 0.92) + 0.015','0.42 * np.quantile(strength, 0.92) + 0.018')
+s=s.replace('(threshold / (strength + 1e-8)) ** 4','(threshold / (strength + 1e-8)) ** 6')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace:/tmp OPENBLAS_NUM_THREADS=2 python3 - <<'PY'
+import numpy as np
+from time import perf_counter
+import wrist_check,wrist_stress
+from runner import process
+for case in [wrist_check,wrist_stress]:
+ a=[]; start=perf_counter()
+ for i in range(32):
+  fs=100 if i%2==0 else 200
+  raw,ref,*_=case.fixture(i,fs)
+  a.append(case.readout(ref,process(raw,fs),fs))
+ print(case.__name__,np.mean(a,axis=0),np.max(a,axis=0),perf_counter()-start,flush=True)
+PY

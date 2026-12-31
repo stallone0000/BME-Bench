@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"/..
+for name in "$@"; do
+    which=$name
+    suite=dev
+    case $name in
+        dev*) which=oracle ;;
+        unseen*) which=oracle; suite=r1-sealed ;;
+    esac
+    echo "$(date -Is) $name"
+    ./run "$which" "$suite" >"round1/$name.json" 2>"round1/$name.log"
+    grep 'Verification finished' "round1/$name.log"
+done

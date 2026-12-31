@@ -11,3 +11,7 @@ Zhiling Yan, Sifan Song, Dingjie Song, Yiwei Li, Rong Zhou, Weixiang Sun, Zhenno
 |§4.1–4.5, Tables 1–5, Figs 2–4|sam2/dataset.py, main.py 101–117 and sam2/function.py validation_step|Paper preserves cine/slice order, filters empty masks, evaluates DSC on 21 internal and 10 external tasks, ablates confidence, temporal context, memory sizes and retrieval, and studies expert CMR annotation time. Here a prompted cardiac short-axis phantom tests overlap, surface, area and motion under scanner and patient shifts. No clinical safety guarantees are stated by the paper. Nesting and geometry constraints are benchmark-specific.|
 
 This isolates runnable core operators. Full H100 pretraining, the pretrained 640-entry pickle, foundation weights, CUDA extension, patient data and the paper's reported clinical scores are outside scope. No checkpoint download.
+
+## Repair review
+
+Rechecked the full 11-page local text and the read-only checkout at the SHA above. The paper's reported results apply to the trained system. The task uses the inference operators in a bounded, prompted cardiac sequence. The phase-aware contour prior, robust profile fit, geometric projection and acceptance thresholds are engineering choices for this benchmark. The upstream read, comparison, replacement and temporal convolution still run in the fixed modules. The repair changes no upstream excerpt or patient data.

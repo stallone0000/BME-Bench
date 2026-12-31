@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+a=$(dirname "$here")
+id=$(basename "$a")
+t=$(dirname "$(dirname "$a")")/tasks/$id
+mode=$1
+label=${2:-$mode}
+testdir=${3:-$t/tests}
+out=$here/$label
+mkdir -p "$out"
+name=sql-279-$label-$$
+trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'exit 1' INT TERM HUP
+install="bash /solution/solve.sh"
+control=$a/a-controls
+if [ "$mode" != oracle ]; then
+  control=$control/$mode
+  install="bash /control/install.sh"
+fi
+docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=4g --name "$name" \
+ -v "$testdir:/tests:ro" -v "$out:/logs/verifier" -v "$t/solution:/solution:ro" -v "$control:/control:ro" \
+ "bmebench-a-$id:r1" bash -ec "$install && timeout -k 5s 900s bash /tests/test.sh" >"$out/run.log" 2>&1
+cat "$out/run.log"

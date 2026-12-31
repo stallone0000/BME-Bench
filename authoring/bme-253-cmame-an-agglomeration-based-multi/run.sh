@@ -1,3 +1,3 @@
 #!/bin/bash
 set -eu
-exec "$(dirname "$0")/r1/final.sh" "$@"
+exec "$(dirname "$0")/r2/run.sh" "$@"

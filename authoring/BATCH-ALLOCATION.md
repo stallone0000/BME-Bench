@@ -191,3 +191,10 @@
 | bme-291-medicalimage-physics-informed-grap | bme-bench-v1-40 | T06_CPS | bme-v1 pure single-task |
 | bme-292-npjdigitalme-hierarchical-multi-ta | bme-bench-v1-40 | T08_BSWS | bme-v1 pure single-task |
 | bme-293-miccai-scribbledose-scribble-guide | bme-bench-v1-40 | T10_TDST | bme-v1 pure single-task |
+| bme-294-miccai-sutureformer-learning-surgi | bme-bench-v1-40 | T09_BRB | bme-v1 pure single-task |
+| bme-295-midl-inform-ct-integrating-llms-an | bme-bench-v1-40 | T11_BHI | bme-v1 pure single-task |
+| bme-296-iros-learning-based-dynamics-model | bme-bench-v1-40 | T09_BRB | bme-v1 pure single-task |
+| bme-297-miccai-pulmonary-embolism-risk-str | bme-bench-v1-40 | T11_BHI | bme-v1 pure single-task |
+| bme-298-medicalimage-deep-implicit-optimiz | bme-bench-v1-40 | T03_MIC | bme-v1 pure single-task |
+| bme-299-npjdigitalme-oncorag-graph-based-r | bme-bench-v1-40 | T11_BHI | bme-v1 pure single-task |
+| bme-300-isbi-xlstm-hved-cross-modal-brain | bme-bench-v1-40 | T03_MIC | bme-v1 pure single-task |

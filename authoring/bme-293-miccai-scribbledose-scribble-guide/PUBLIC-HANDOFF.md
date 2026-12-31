@@ -5,7 +5,7 @@ Harbor 0.28.0 parsed the CPU task configuration. The public surface consists of 
 SHA-256, paths relative to task root
 
 ```text
-01a4ecf314d10112274a41a720a6779becf760cb7b9f3138f2eaac26e8287842  environment/CONTRACT.md
+d0e0f0ef36e41443c093fd098e220f1ccfeefb3c1c84ecc230cc30c47ca1b2f5  environment/CONTRACT.md
 985136dd39cb9fde641ec18cd3dee58bf8ace081d4f2c632f1415d47e86d018d  environment/Dockerfile
 1dd459e00661a60b73aeb3d2e3174d3da1bc43308dffa6bfebd75de861e459a9  environment/boundary.py
 b4b2ef150770df1e8f027a45ab078ade66516459b5247b30332daaf112a7a31d  environment/engine.py

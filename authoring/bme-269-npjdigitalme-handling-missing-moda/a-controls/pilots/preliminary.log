@@ -1,0 +1,85 @@
+integrity backbone pass 
+contract execution fail OSError obtaining file position failed
+Traceback (most recent call last):
+  File "/tests/worker.py", line 43, in <module>
+    inputs = [np.load(source,allow_pickle=False) for _ in range(3 if op=='restore' else 2)]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/numpy/lib/_npyio_impl.py", line 466, in load
+    fid.seek(-min(N, len(magic)), 1)  # back-up
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+io.UnsupportedOperation: File or stream is not seekable.
+Traceback (most recent call last):
+  File "/tests/verify.py", line 80, in <module>
+    run()
+  File "/tests/verify.py", line 46, in run
+    got = call('loss',r[:64],labels[:64])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 27, in call
+    np.save(worker.stdin,a,allow_pickle=False)
+  File "/usr/local/lib/python3.12/dist-packages/numpy/lib/_npyio_impl.py", line 572, in save
+    format.write_array(fid, arr, allow_pickle=allow_pickle)
+  File "/usr/local/lib/python3.12/dist-packages/numpy/lib/_format_impl.py", line 772, in write_array
+    array.tofile(fp)
+OSError: obtaining file position failed
+resources combined_peak pass 1073.1 MiB
+resources runtime pass 6.68s
+
+real	0m7.771s
+user	0m3.449s
+sys	0m0.631s
+646488064
+BEGIN_RESULT
+{
+  "counts": {
+    "total": 4,
+    "pass": 3,
+    "fail": 1
+  },
+  "reward": 0.0,
+  "elapsed_sec": 6.684549198951572,
+  "peak_mib": 1073.11328125,
+  "metrics": {},
+  "families": {
+    "contract": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "integrity": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "resources": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity",
+      "name": "backbone",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "family": "contract",
+      "name": "execution",
+      "status": "fail",
+      "detail": "OSError obtaining file position failed"
+    },
+    {
+      "family": "resources",
+      "name": "combined_peak",
+      "status": "pass",
+      "detail": "1073.1 MiB"
+    },
+    {
+      "family": "resources",
+      "name": "runtime",
+      "status": "pass",
+      "detail": "6.68s"
+    }
+  ]
+}

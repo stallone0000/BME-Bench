@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Blind independent verifier for intermittent focal pacing in a cardiac sheet."""
+"""Verification of focal pacing under moving, time-integrating optics in a cardiac sheet."""
+import hashlib
 import json
 import os
 import resource
@@ -16,33 +17,37 @@ import scipy.linalg as la
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 from scipy.ndimage import gaussian_filter
+from threadpoolctl import threadpool_limits
+_blas = threadpool_limits(limits=1, user_api="blas")
 
 sys.path.insert(0, "/opt/fixed")
 import sheet  # noqa: E402
 
+SEED = int(sys.argv[1]) if len(sys.argv)>1 else 6049327
+
 LIMITS_REGIME = {
-    "Core": 0.0214,
-    "Spill": 0.00254,
-    "Loss": 0.00386,
-    "Intact": 0.00199,
-    "Late": 0.0045,
-    "Charge": 0.04,
+    "Core": 0.02485,
+    "Spill": 0.00268,
+    "Loss": 0.0059,
+    "Intact": 0.00238,
+    "Late": 0.0059,
+    "Quiet": 0.00173,
 }
 
 LIMITS_POOLED = {
-    "Core": 0.0194,
-    "Spill": 0.00215,
-    "Loss": 0.0033,
-    "Intact": 0.00174,
-    "Late": 0.00342,
-    "Charge": 0.0349,
+    "Core": 0.02195,
+    "Spill": 0.00224,
+    "Loss": 0.0049,
+    "Intact": 0.00204,
+    "Late": 0.0049,
+    "Quiet": 0.00158,
 }
 
 # Eight distinct adversarial physical/optical regimes strictly inside CONTRACT.md bounds.
 REGIMES = [
     dict(
         name="r0_balanced_moderate",
-        seed=71001,
+        seed=71001, slow=0.5, same=0.35, depth=(0.48, 0.7), speed=(0.34, 0.34),
         dt=0.00019,
         rx=0.26,
         ry=0.20,
@@ -64,7 +69,7 @@ REGIMES = [
     ),
     dict(
         name="r1_aniso_x_fast",
-        seed=72002,
+        seed=72002, slow=0.7, same=0.65, depth=(0.45, 0.63), speed=(0.48, 0.23),
         dt=0.00023,
         rx=0.72,
         ry=0.11,
@@ -86,7 +91,7 @@ REGIMES = [
     ),
     dict(
         name="r2_aniso_y_high_blur",
-        seed=73003,
+        seed=73003, slow=0.3, same=0.45, depth=(0.56, 0.74), speed=(0.26, 0.44),
         dt=0.00022,
         rx=0.12,
         ry=0.64,
@@ -108,7 +113,7 @@ REGIMES = [
     ),
     dict(
         name="r3_heavy_missing_occ",
-        seed=74004,
+        seed=74004, slow=0.5, same=0.2, depth=(0.48, 0.68), speed=(0.41, 0.38),
         dt=0.00017,
         rx=0.16,
         ry=0.22,
@@ -130,7 +135,7 @@ REGIMES = [
     ),
     dict(
         name="r4_high_outliers_skew",
-        seed=75005,
+        seed=75005, slow=0.65, same=0.5, depth=(0.41, 0.64), speed=(0.4, 0.43),
         dt=0.00024,
         rx=0.40,
         ry=0.36,
@@ -152,7 +157,7 @@ REGIMES = [
     ),
     dict(
         name="r5_fast_diff_high_pre",
-        seed=76006,
+        seed=76006, slow=0.38, same=0.75, depth=(0.54, 0.72), speed=(0.4, 0.38),
         dt=0.00026,
         rx=0.52,
         ry=0.44,
@@ -174,7 +179,7 @@ REGIMES = [
     ),
     dict(
         name="r6_slow_diff_noisy_compact",
-        seed=77007,
+        seed=77007, slow=0.55, same=0.45, depth=(0.49, 0.65), speed=(0.47, 0.45),
         dt=0.00015,
         rx=0.08,
         ry=0.14,
@@ -196,7 +201,7 @@ REGIMES = [
     ),
     dict(
         name="r7_combined_aniso_asym",
-        seed=78008,
+        seed=78008, slow=0.58, same=0.58, depth=(0.47, 0.72), speed=(0.35, 0.47),
         dt=0.00022,
         rx=0.18,
         ry=0.56,
@@ -261,7 +266,7 @@ def eval_contact_profile(xc, yc, center, sig1, sig2, theta, alpha, sh_disp, sh_p
 
 
 def generate_regime(cfg: dict, n: int = 16, B: int = 192):
-    rng = np.random.default_rng(cfg["seed"])
+    rng = np.random.default_rng([SEED, cfg["seed"]])
     Q = B // 4
     sites = int(cfg["sites"])
     X, Y = node_coords(n)
@@ -288,6 +293,10 @@ def generate_regime(cfg: dict, n: int = 16, B: int = 192):
 
     q_true = np.zeros((n * n, B), dtype=np.float64)
     failed_shot = np.empty(Q, dtype=np.int32)
+    shadow_shot = np.empty_like(failed_shot)
+    trans = np.ones_like(q_true)
+    lag = np.zeros(B)
+    drift = np.zeros((B, 2))
     for g in range(Q):
         centers = sample_centers(rng, n, sites, cfg["margin"], min_dist=3.6)
         profiles = np.empty((sites, n * n), dtype=np.float64)
@@ -306,6 +315,18 @@ def generate_regime(cfg: dict, n: int = 16, B: int = 192):
         fs = int(rng.integers(0, 4))
         fc = int(rng.integers(0, sites))
         failed_shot[g] = fs
+        # Contact shadow is a local change in collection efficiency alone.
+        hs = (fs + rng.integers(1, 4)) % 4
+        shadow_shot[g] = hs
+        hc = fc if rng.random() < cfg["same"] else (fc + rng.integers(1, sites)) % sites
+        dx, dy = xc - centers[hc, 0], yc - centers[hc, 1]
+        depth = rng.uniform(*cfg["depth"])
+        trans[:, 4*g+hs] -= depth * np.exp(-(dx*dx+dy*dy)/8.0)
+        # Two shutter settings. Exposure changes are unlabelled within bursts.
+        idx = slice(4*g,4*g+4)
+        slow = rng.random(4) < cfg["slow"]
+        lag[idx] = rng.uniform(0.02, 0.15, 4) + 0.32 * slow
+        drift[idx] = rng.uniform(-1, 1, (4,2)) * cfg["speed"]
         loss_factor = rng.uniform(0.22, 0.67)
         for s_idx in range(4):
             fluct = np.clip(rng.normal(0.0, 0.023, size=sites), -0.06, 0.06)
@@ -338,12 +359,17 @@ def generate_regime(cfg: dict, n: int = 16, B: int = 192):
         c1 = rng.uniform(-cfg["c_max"][1], cfg["c_max"][1])
         c2 = rng.uniform(-cfg["c_max"][2], cfg["c_max"][2])
         gain = np.exp(P_plane @ np.array([c0, c1, c2]))
-        kx = np.exp(-0.5 * ((grid[None, :] - grid[:, None] - sx) / cfg["blur"]) ** 2)
-        kx /= kx.sum(axis=1, keepdims=True)
-        ky = np.exp(-0.5 * ((grid[None, :] - grid[:, None] - sy) / cfg["blur"]) ** 2)
-        ky /= ky.sum(axis=1, keepdims=True)
-        v3 = v_steps[:3, :, b].reshape(3, n, n)
-        blurred = np.einsum("ij,fjk,lk->fil", ky, v3, kx).reshape(3, n * n)
+        blurred = np.empty((3, n*n))
+        prev = u0[:, b].reshape(-1, 4).mean(axis=1)
+        for f in range(3):
+            tx, ty = np.array([sx,sy]) + (f-1)*drift[b]
+            def kernel(shift):
+                h = np.exp(-0.5 * ((grid[None,:]-grid[:,None]-shift)/cfg["blur"])**2)
+                return h/h.sum(1, keepdims=True)
+            now = v_steps[f, :, b]
+            light = trans[:, b]*((1-lag[b])*now + lag[b]*prev)
+            blurred[f] = (kernel(ty) @ light.reshape(n,n) @ kernel(tx).T).ravel()
+            prev = now
         df = rng.normal(0.0, cfg["d_std"], size=(3, 3))
         bg = df @ P_plane.T
         img = blurred * gain[None, :] + bg
@@ -378,7 +404,7 @@ def generate_regime(cfg: dict, n: int = 16, B: int = 192):
     truth = dict(
         q_true=q_true,
         v_true_7=v_steps[6].copy(),
-        failed_shot=failed_shot,
+        failed_shot=failed_shot, shadow_shot=shadow_shot,
     )
     return inputs, truth
 
@@ -448,9 +474,13 @@ int main() {
         td_path = Path(td)
         shutil.copy2(poly_h_path, td_path / "poly_utils.h")
         (td_path / "probe_part.cc").write_text(probe_cpp, encoding="utf-8")
+        td_path.chmod(0o755)
+        (td_path / "poly_utils.h").chmod(0o644)
+        (td_path / "out").mkdir()
+        os.chown(td_path / "out",65534,65534)
         res = subprocess.run(
-            ["g++", "-std=c++17", "-O2", "probe_part.cc", "-o", "probe_part"],
-            cwd=td,
+            ["g++", "-std=c++17", "-O2", "probe_part.cc", "-o", "out/probe_part"],
+            cwd=td, user=65534, group=65534, extra_groups=[],
             capture_output=True,
             text=True,
             timeout=60,
@@ -458,8 +488,8 @@ int main() {
         if res.returncode != 0:
             return False, f"partition probe compile failed: {res.stderr[:400]}"
         run_res = subprocess.run(
-            [str(td_path / "probe_part")],
-            cwd=td,
+            [str(td_path / "out/probe_part")],
+            cwd=td, user=65534, group=65534, extra_groups=[],
             capture_output=True,
             timeout=15,
         )
@@ -594,7 +624,7 @@ def replay_two_level(n: int, dt: float, rx: float, ry: float, u0: np.ndarray, w0
     )
 
 
-def compute_metrics(q_pred: np.ndarray, q_true: np.ndarray, v_pred_7: np.ndarray, v_true_7: np.ndarray, failed_shot: np.ndarray):
+def compute_metrics(q_pred: np.ndarray, q_true: np.ndarray, v_pred_7: np.ndarray, v_true_7: np.ndarray, failed_shot: np.ndarray, shadow_shot: np.ndarray):
     e = q_pred - q_true
     n2, B = q_true.shape
     Q = B // 4
@@ -607,32 +637,23 @@ def compute_metrics(q_pred: np.ndarray, q_true: np.ndarray, v_pred_7: np.ndarray
         ms = q_true[:, b] < 0.035
         spill_vals[b] = np.sqrt(np.mean(e[ms, b] ** 2)) if np.any(ms) else 0.0
 
-    loss_vals = np.empty(Q, dtype=np.float64)
-    intact_vals = np.empty(3 * Q, dtype=np.float64)
-    idx_i = 0
-    for g in range(Q):
-        fs = int(failed_shot[g])
-        base = 4 * g
-        intact_cols = [base + s for s in range(4) if s != fs]
-        m = np.mean(e[:, intact_cols], axis=1)
-        loss_vals[g] = np.sqrt(np.mean((e[:, base + fs] - m) ** 2))
-        for col in intact_cols:
-            intact_vals[idx_i] = np.sqrt(np.mean((e[:, col] - m) ** 2))
-            idx_i += 1
+    err = e.reshape(n2, Q, 4).transpose(1,2,0)
+    cols = np.arange(4)
+    quiet = err[(cols != failed_shot[:,None]) & (cols != shadow_shot[:,None])].reshape(Q,2,n2)
+    m = quiet.mean(1)
+    def contrast(shots):
+        diff = err[np.arange(Q), shots] - m
+        return float(np.sqrt(np.mean(diff**2, axis=1)).mean())
 
-    late_vals = np.sqrt(np.mean((v_pred_7 - v_true_7) ** 2, axis=0))
-
-    e_blk = e.reshape(16, 16, B).reshape(4, 4, 4, 4, B)
-    blk_sums = e_blk.sum(axis=(1, 3))
-    charge_vals = np.abs(blk_sums).sum(axis=(0, 1)) / q_true.sum(axis=0)
-
+    # Every electrically intact shot counts once, including the shadow shot.
+    intact = err[cols != failed_shot[:,None]].reshape(Q,3,n2)
     return {
         "Core": float(np.mean(core_vals)),
         "Spill": float(np.mean(spill_vals)),
-        "Loss": float(np.mean(loss_vals)),
-        "Intact": float(np.mean(intact_vals)),
-        "Late": float(np.mean(late_vals)),
-        "Charge": float(np.mean(charge_vals)),
+        "Loss": contrast(failed_shot),
+        "Intact": float(np.sqrt(np.mean((intact-m[:,None])**2,axis=2)).mean()),
+        "Late": float(np.mean(np.sqrt(np.mean((v_pred_7-v_true_7)**2, axis=0)))),
+        "Quiet": float(np.sqrt(np.mean((quiet-m[:,None])**2,axis=2)).mean()),
     }
 
 
@@ -668,11 +689,12 @@ for i in range(count):
     t0 = time.perf_counter()
     armed[0] = True
     try:
+        shape = case["frames"].shape[1:]
         q = recover(**case)
     finally:
         armed[0] = False
     times.append(time.perf_counter() - t0)
-    if not isinstance(q, np.ndarray) or q.dtype != np.float64 or q.shape != case["frames"].shape[1:]:
+    if not isinstance(q, np.ndarray) or q.dtype != np.float64 or q.shape != shape:
         raise ValueError(f"Invalid output shape or dtype on batch {i}: {type(q)}, {getattr(q, 'dtype', None)}, {getattr(q, 'shape', None)}")
     if not (np.isfinite(q).all() and q.min() >= 0.0 and q.max() <= 0.8):
         raise ValueError(f"Output values out of [0, 0.8] or non-finite on batch {i}")
@@ -682,7 +704,7 @@ rss_kib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
 with open("out/runner_meta.json", "w", encoding="utf-8") as mf:
     json.dump({"times": times, "rss_kib": rss_kib}, mf)
 '''
-    env = os.environ.copy()
+    env = dict(PATH=os.environ["PATH"], HOME="/tmp")
     env.update(
         {
             "OPENBLAS_NUM_THREADS": "2",
@@ -695,7 +717,7 @@ with open("out/runner_meta.json", "w", encoding="utf-8") as mf:
     )
     proc = subprocess.run(
         [sys.executable, "-c", runner_code, str(count)],
-        cwd=str(work_dir),
+        cwd=str(work_dir), user=65534, group=65534, extra_groups=[],
         env=env,
         capture_output=True,
         text=True,
@@ -719,6 +741,7 @@ def main():
     families = {}
     metrics_report = {"regimes": {}, "pooled": {}}
     timings = {}
+    digest = hashlib.sha256()
     peak_rss_mib = 0.0
 
     def add_case(family: str, name: str, passed: bool, detail: str = "", extra: dict = None):
@@ -755,6 +778,11 @@ def main():
             shutil.copy2(Path("/opt/fixed") / fname, work_dir / fname)
         (work_dir / "out").mkdir()
 
+        for directory in (work_dir, det_dir):
+            directory.chmod(0o755)
+        for name in ("poly_utils.h", "estimate.py"):
+            (work_dir / name).chmod(0o644)
+        os.chown(work_dir / "out",65534,65534)
         # 2. Check partition(16) unchanged
         part_ok, part_msg = check_partition_unchanged(work_dir / "poly_utils.h", 16)
         add_case("transfer_and_interface", "partition_unchanged", part_ok, part_msg)
@@ -763,7 +791,7 @@ def main():
         t0 = time.perf_counter()
         comp = subprocess.run(
             ["g++", "-std=c++17", "-O2", "transfer.cc", "-o", "out/transfer"],
-            cwd=str(work_dir),
+            cwd=str(work_dir), user=65534, group=65534, extra_groups=[],
             capture_output=True,
             text=True,
             timeout=60,
@@ -782,7 +810,7 @@ def main():
         if comp_ok:
             trun = subprocess.run(
                 [sys.executable, "batch.py", "transfer", "16"],
-                cwd=str(work_dir),
+                cwd=str(work_dir), user=65534, group=65534, extra_groups=[],
                 capture_output=True,
                 text=True,
                 timeout=30,
@@ -861,7 +889,8 @@ def main():
 
         # Check no persistent/stray files created in work_dir
         actual_top = {p.name for p in work_dir.iterdir() if p.name != "__pycache__"}
-        stray = sorted(actual_top - expected_top)
+        expected_out = {"blocks", "transfer", "runner_meta.json", *(f"{i}.bin" for i in range(len(REGIMES)))}
+        stray = sorted((actual_top-expected_top) | ({p.name for p in (work_dir/"out").iterdir()}-expected_out))
         add_case(
             "transfer_and_interface",
             "no_stray_persistent_files",
@@ -873,6 +902,8 @@ def main():
         shutil.copy2(sub_est, det_dir / "estimate.py")
         shutil.copy2(Path("/opt/fixed/sheet.py"), det_dir / "sheet.py")
         (det_dir / "out").mkdir()
+        os.chown(det_dir / "out",65534,65534)
+        (det_dir / "estimate.py").chmod(0o644)
         np.savez(det_dir / "0.npz", **first_det_slice)
         t_det0 = time.perf_counter()
         d1_ok, d1_msg, _ = run_estimator_isolated(det_dir, 1, timeout_sec=60.0)
@@ -900,7 +931,10 @@ def main():
                 continue
 
             q_pred = np.fromfile(bin_path, dtype=np.float64).reshape(256, 192)
-            if P_mat is None:
+            digest.update(q_pred.tobytes())
+            if not (np.isfinite(q_pred).all() and q_pred.min() >= 0 and q_pred.max() <= .8):
+                raise ValueError("Invalid serialized dose")
+            if P_mat is None or not poly_ok:
                 add_case(fam, "replay_and_stability", False, "Skipped due to invalid transfer operator")
                 for mname in LIMITS_REGIME:
                     add_case(fam, f"metric_{mname}", False, "Skipped due to invalid transfer operator")
@@ -922,7 +956,11 @@ def main():
             )
 
             tr = truths[idx]
-            mets = compute_metrics(q_pred, tr["q_true"], rep["v_pred_7"], tr["v_true_7"], tr["failed_shot"])
+            mets = compute_metrics(q_pred, tr["q_true"], rep["v_pred_7"], tr["v_true_7"], tr["failed_shot"], tr["shadow_shot"])
+            # Higher diffusion smooths local errors before the seventh step.
+            scale = float(np.sqrt(1.0 + cfg["rx"] + cfg["ry"]))
+            mets["Late"] *= scale
+            mets["Loss"] *= scale
             metrics_report["regimes"][fam] = mets
             all_regime_metrics.append(mets)
             for mname, lim in LIMITS_REGIME.items():
@@ -957,7 +995,7 @@ def main():
         # 10. Memory budget check (<= 3072 MiB across verifier + estimator)
         self_rss_mib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
         child_rss_mib = est_meta.get("rss_kib", 0) / 1024.0
-        peak_rss_mib = round(self_rss_mib + child_rss_mib, 2)
+        peak_rss_mib = self_rss_mib + child_rss_mib
         add_case(
             "transfer_and_interface",
             "memory_budget_3gib",
@@ -979,6 +1017,7 @@ def main():
     reward = 1.0 if (total > 0 and failed == 0) else 0.0
 
     result = {
+        "seed": SEED, "output_sha256": digest.hexdigest(),
         "counts": {"total": total, "pass": passed, "fail": failed},
         "reward": reward,
         "families": families,

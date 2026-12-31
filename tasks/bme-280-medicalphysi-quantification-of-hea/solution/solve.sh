@@ -6,34 +6,99 @@ from scipy.ndimage import gaussian_filter, median_filter
 from scipy.special import ndtr
 
 
-def register(c, edge):
-    # Robust translation, followed by inverse mapping of the polar contour.
-    b = c['bone']
-    shift = np.median(b, axis=1)
-    for _ in range(4):
-        d2 = ((b-shift[:,None])**2).sum(-1)
-        w = np.minimum(1., .64/np.maximum(d2,1.e-8))
-        shift = (w[...,None]*b).sum(1)/w.sum(1)[:,None]
-    a = edge.shape[-1]
-    angle = np.arange(a)*2*np.pi/a
-    dx, dy = shift.T[:,:,None,None]
-    co, si = np.cos(angle), np.sin(angle)
-    radius = c['plan']+edge
-    x, y = radius*co-dx, radius*si-dy
-    # Subtract planning radius at each displaced angle before resampling.
-    q = np.arctan2(y*co-x*si,x*co+y*si)*a/(2*np.pi)
-    i = np.floor(q).astype(int)
-    j = (i+np.arange(a))%a
+
+def pose(c):
+    # Consensus initialization with short, stratified minimal subsets.
+    z, a = c['plan'].shape
+    x,y,h = c['anchors'].T
+    u = h*(2./(3*(z-1)))-1.
+    o = np.ones_like(x)
+    b = np.zeros_like(x)
+    M = np.stack([np.stack([o,b,-y,u,b,-u*y],-1),
+                  np.stack([b,o,x,b,u,u*x],-1)],1)
+    d = c['bone'][0]
+    idx = np.random.default_rng(405).integers(0,8,(80,6))+np.arange(6)//2*8
+    L = M[idx].reshape(len(idx),12,6)
+    Lt = L.transpose(0,2,1)
+    par = np.linalg.solve(Lt@L+.002*np.eye(6),Lt@d[idx].reshape(len(idx),12,1))[:,:,0]
+    err = ((par@M.reshape(-1,6).T-d.ravel()).reshape(len(idx),24,2)**2).sum(-1)
+    p = par[np.minimum(err,.42**2).sum(1).argmin()]
+    for cutoff in [.48,.4,.38,.38]:
+        r = p[2]+u*p[5]
+        sn,cs = np.sin(r),np.cos(r)
+        off = np.stack([(cs-1)*x-sn*y,(cs-1)*y+sn*x],-1)
+        resid = d-off-p[:2]-u[:,None]*p[3:5]
+        M[:,:,2] = np.stack([-sn*x-cs*y,cs*x-sn*y],-1)
+        M[:,:,5] = u[:,None]*M[:,:,2]
+        w = 1/(1+(np.linalg.norm(resid,axis=1)/cutoff)**6)
+        mt = (M*w[:,None,None]).reshape(-1,6).T
+        p += np.linalg.solve(mt@M.reshape(-1,6)+1.e-7*np.eye(6),mt@resid.ravel())
+    return (p[:3]+np.linspace(-1,1,z)[:,None]*p[3:]).T[:,:,None]
+
+
+def register(c, edge, ok):
+    # Back-project measured endpoints. Compare with the planning polygon at
+    # the displaced angle before scattering residuals onto planning vertices.
     p = c['plan']
-    def take(k):
-        return np.take_along_axis(p[None],(j+k)%a,-1)
-    t = q-i
-    interp = take(0) + .5*t*((take(1)-take(-1)) + t*(
-        2*take(-1)-5*take(0)+4*take(1)-take(2) +
-        t*(-take(-1)+3*take(0)-3*take(1)+take(2))))
-    value = np.hypot(x,y)-interp
-    near = np.roll(value,-1,-1)
-    return value + abs(q)*(np.where(q>0,np.roll(value,1,-1),near)-value)
+    z,a = p.shape
+    angle = np.arange(a)*2*np.pi/a
+    dx,dy,yaw = pose(c)
+    co,si = np.cos(angle),np.sin(angle)
+    radius = p+edge[0]
+    x,y = radius*co-dx,radius*si-dy
+    q = (np.arctan2(y*co-x*si,x*co+y*si)-yaw)*a/(2*np.pi)
+    j = np.floor(q).astype(int)
+    t = q-j
+    left = (np.arange(a)+j)%a + a*np.arange(z)[:,None]
+    right = (np.arange(a)+j+1)%a + a*np.arange(z)[:,None]
+    step = 2*np.pi/a
+    base = np.sin(step)/(np.sin((1-t)*step)/p.ravel()[left]+np.sin(t*step)/p.ravel()[right])
+    d = np.hypot(x,y)-base
+    def scatter(v):
+        l = np.bincount(left.ravel(), ((1-t)*v).ravel(),minlength=p.size)
+        r = np.bincount(right.ravel(),(t*v).ravel(),minlength=p.size)
+        return (l+r).reshape(edge.shape)
+    weight = scatter(ok[0])
+    return scatter(ok[0]*d)/weight.clip(.05),weight>.45
+
+def detector(c):
+    # Detached profile segments provide a noisy circular array. Focus the
+    # spectrum by correcting the angular phase of each possible source.
+    from scipy.optimize import minimize
+    z,a = c['plan'].shape
+    theta = 2*np.pi*np.arange(a)/a
+    dirs = np.stack([np.cos(theta),np.sin(theta)],-1)
+    h = np.nan_to_num(c['hu'][0])
+    sel = np.r_[0:7,26:33]
+    y = h[...,sel].reshape(z,a,2,7)
+    y = (y-y.mean(-1,keepdims=True)).reshape(z,a,14)
+    f = np.arange(.48,2.04,.065)
+    u = np.linspace(-1.,1.,z)
+    X = np.exp(-1j*c['offset'][sel,None]*f)
+    spec = (y.reshape(-1,14)@X).reshape(z,a,-1)
+    spec *= np.exp(-1j*c['plan'][...,None]*f)
+    # Axial subarrays retain coherence under tilt.
+    groups = np.array_split(np.arange(z),4)
+    U = np.array([u[g].mean() for g in groups])
+    S = np.stack([spec[g].sum(0) for g in groups])
+    # Pool neighbouring directions during the coarse search.
+    S = S.reshape(4,a//4,4,-1).sum(2)
+    coarse = dirs.reshape(-1,4,2).mean(1)
+    S /= np.linalg.norm(S)+1.e-10
+    grid = np.arange(-3.6,3.61,1.2)
+    trial = np.stack(np.meshgrid(grid,grid),-1).reshape(-1,2)
+    ph = np.exp(1j*(trial@coarse.T)[...,None]*f)
+    energy = np.abs(np.matmul(S.transpose(2,0,1),ph.transpose(2,1,0)))**2
+    start = np.linalg.lstsq(np.stack([np.ones_like(U),U],1),
+                            trial[energy.sum(0).argmax(1)],rcond=None)[0]
+    def fun(p):
+        v = p[:2]+U[:,None]*p[2:]
+        shifted = S*np.exp(1j*(v@coarse.T)[...,None]*f)
+        total = shifted.sum(1,keepdims=True)
+        grad = (2.*(shifted*total.conj()).imag*f).sum(2)@coarse
+        return -np.sum(abs(total)**2),np.r_[grad.sum(0),U@grad]
+    fit = minimize(fun,start.ravel(),jac=True,method='BFGS',options=dict(maxiter=12,gtol=.0002))
+    return fit.x, dirs
 
 
 def blur(x, scale):
@@ -82,7 +147,16 @@ def correct(c):
     # Identify coherent radial modes from data away from the interfaces.
     # Regress sine/cosine coefficients on each row, with axial regularity.
     from scipy.ndimage import gaussian_filter1d
-    r = c['plan'][...,None] + c['offset']
+    axis, dirs = detector(c)
+    u = np.linspace(-1.,1.,len(c['plan']))
+    def radius():
+        xy = axis[:2]+u[:,None]*axis[2:]
+        along = xy@dirs.T
+        trans = xy[:,0,None]*dirs[:,1]-xy[:,1,None]*dirs[:,0]
+        v = c['plan']-along
+        return v+trans**2/(2*v)
+    origin = radius()
+    r = origin[...,None] + c['offset']
     Z,A,N = r.shape
     sel = np.r_[0:7,26:33]
     x = r[...,sel].reshape(Z,-1)
@@ -93,7 +167,7 @@ def correct(c):
     # Factor each sampled wave into an angular origin term and a
     # common radial term. Reuse all previously fitted basis columns.
     def wave(f):
-        p = c['plan'][...,None]*f
+        p = origin[...,None]*f
         q = c['offset']*f
         cp, sp = np.cos(p), np.sin(p)
         cq, sq = np.cos(q), np.sin(q)
@@ -104,18 +178,19 @@ def correct(c):
     length = 16384
     freq = np.fft.rfftfreq(length,.1)*2*np.pi
     norm = (1.-np.sinc(3.5*freq/np.pi)**2 / np.sinc(.5*freq/np.pi).clip(.01)**2)
-    norm = np.where((freq>.45)&(freq<1.92),norm.clip(.2),np.inf)
+    norm = np.where((freq>.45)&(freq<1.99),norm.clip(.2),np.inf)
     for k,h in enumerate(c['hu']):
         weight = np.repeat(np.isfinite(h[...,0]),14,axis=1)[...,None]
         y = center(np.nan_to_num(h[...,sel]))
         residual = y
-        waves, columns = [], []
-        for _ in range(5):
+        waves, columns, frequencies = [], [], []
+        for _ in range(6):
             grid = np.bincount(index,weights=residual.ravel())
             power = abs(np.fft.rfft(grid,length)/x.size)**2/norm
             if power.max()<80:
                 break
-            for field in wave(freq[power.argmax()]):
+            frequencies.append(freq[power.argmax()])
+            for field in wave(frequencies[-1]):
                 waves.append(field)
                 columns.append(center(field[...,sel]))
             b = np.concatenate(columns,axis=-1)
@@ -124,9 +199,27 @@ def correct(c):
             obs = gaussian_filter1d(bt@y,1.25,axis=0)
             coef = np.linalg.solve(gram+1.1*np.eye(len(waves)),obs)
             residual = y-weight*(b@coef)
+        if not waves:
+            out[k] = h
+            continue
+        # Refine the axis from the phase derivative of the fitted pattern.
+        # The coefficients describe a shared pattern, while a shift causes
+        # an azimuthally modulated phase error even within one plane.
+        deriv = coef.copy()
+        deriv[:,0::2] = coef[:,1::2]*np.array(frequencies)[None,:,None]
+        deriv[:,1::2] = -coef[:,0::2]*np.array(frequencies)[None,:,None]
+        slope = (b@deriv).reshape(Z,A,14)
+        jac = np.concatenate([np.broadcast_to(-dirs,(Z,A,2)),
+                             -u[:,None,None]*dirs],axis=2).reshape(-1,4)
+        d = (slope*slope).sum(-1).ravel()
+        rhs = (slope*residual.reshape(Z,A,14)).sum(-1).ravel()
+        system = jac.T@(jac*d[:,None])
+        axis += np.linalg.solve(system+1e-6*np.eye(4),jac.T@rhs).clip(-.5,.5)
+        origin = radius()
         out[k] = h
-        for j, field in enumerate(waves):
-            out[k] -= field*coef[:,j,0,None,None]
+        for j, f in enumerate(frequencies):
+            cs,sn = wave(f)
+            out[k] -= cs*coef[:,2*j,0,None,None]+sn*coef[:,2*j+1,0,None,None]
     return dict(c,hu=out)
 
 
@@ -219,31 +312,35 @@ def deblend(c):
 
 def regularize(c, raw, ok):
     base = smooth_fill(c,raw,ok,1.)
-    # Thin-plate penalty on the change field. Free axial endpoints and
-    # periodic angular coordinates. Borrow local motion from other fractions
-    # through a trend plus smooth scan residual.
-    t = c['fx'][:,None,None]
+    past = c['history']-c['plan']
+    if len(past):
+        prior = past[-1:]*min(1.5, c['fx'][0]/[1,3,5,8,10,12][len(past)-1])
+    else:
+        prior = np.zeros_like(base)
     y = base
     for outer in range(3):
-        conf = ok/(1+((raw-y)/.63)**4)
-        slope = (conf*t*y).sum(0)/(conf*t*t).sum(0).clip(.01)
-        pred = t*slope
-        pred += blur(conf*(y-pred),2.7)/blur(conf,2.7).clip(.01)
-        for _ in range(24):
+        conf = ok/(1+((raw-y)/.72)**4)
+        pred = prior + blur(conf*(y-prior),2.3)/blur(conf,2.3).clip(.01)
+        if not outer:
+            y = np.where(ok,y,pred)
+        for _ in range(26):
             d = np.roll(y,1,2)+np.roll(y,-1,2)-2*y
             grad = np.roll(d,1,2)+np.roll(d,-1,2)-2*d
             e = np.diff(y,n=2,axis=1)
             grad[:,:-2] += .8*e
             grad[:,1:-1] -= 1.6*e
             grad[:,2:] += .8*e
-            y = y+.080*(conf*(raw-y)+.125*(pred-y)-.66*grad)
-    return y
+            y = y+.068*(conf*(raw-y)+.21*(pred-y)-.84*grad)
+    # Forward polygon interpolation and the return scatter both damp
+    # focal extrema. Apply a band-limited inverse in regions of tissue
+    # loss, where the shell is less likely to contaminate the transition.
+    contraction = np.clip((-y-2.)/3.,0.,1.)
+    return y + .52*contraction*(blur(y,.65)-blur(y,1.3))
 
 
 def recover(case):
     case = correct(case)
     edge, ok = deblend(case)
-    rough = smooth_fill(case,edge,ok,.9)
-    raw = register(case,np.where(ok,edge,rough))
+    raw,ok = register(case,edge,ok)
     return case['plan'] + regularize(case,raw,ok)
 PY

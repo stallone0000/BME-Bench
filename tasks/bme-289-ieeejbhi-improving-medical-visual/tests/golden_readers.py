@@ -111,6 +111,9 @@ def fixed_read(images, queries, keys, mass, words, visual):
     maps = layer.attn[:, 0]
     values = torch.cat([maps, maps * mass.unsqueeze(-1), moments], -1)
     result = attend(words, visual, F.pad(values, (0, 0, 0, 1)))
+    allocation = F.softmax(torch.bmm(words, visual.transpose(1, 2)) / 0.1, dim=-1)
+    if not torch.isfinite(allocation).all() or float(allocation[:, :, :4].sum(1).max()) > 1.0001:
+        raise ValueError("visual slot capacity exceeded")
     out = tuple(t.numpy() for t in result.split([4096, 4096, 8], -1))
     for part in out:
         if not torch.isfinite(torch.as_tensor(part)).all():

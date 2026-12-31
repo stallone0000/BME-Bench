@@ -1,0 +1,24 @@
+python3 - <<'PY'
+p='utils_watch.py';s=open(p).read()
+a=s.index('    for order in range('); b=s.index('    return corrected',a)
+s=s[:a]+'''    for order in range(max(2, int(2.25 / motion_frequency)),
+                       min(14, int(7.5 / motion_frequency) + 1)):
+        carrier = np.exp(1j * order * phase)
+        demodulated = sosfiltfilt(envelope_filter, 2 * signal * carrier.conj()[:, None],
+                                 axis=0)
+        margin = min(fs, len(signal) // 4)
+        middle = demodulated[margin:len(signal) - margin]
+        baseline = np.median(middle.real, axis=0) + 1j * np.median(middle.imag, axis=0)
+        amplitude = np.linalg.norm(baseline)
+        consistency = amplitude / (np.median(np.linalg.norm(middle, axis=1)) + 1e-12)
+        confidence = np.clip((consistency - 0.22) / 0.37, 0, 1)
+        confidence *= np.clip((amplitude - 0.016) / 0.045, 0, 1)
+        # Follow gradual changes in the strength of the phase-locked component.
+        projection = np.real(demodulated @ baseline.conj()) / (amplitude**2 + 1e-12)
+        modulation = gaussian_filter1d(np.clip(projection, 0.2, 2.2),
+                                       0.75 * fs, mode="nearest")
+        modulation = 0.40 + 0.60 * modulation
+        corrected -= (confidence * modulation)[:, None] * np.real(carrier[:, None] * baseline)
+''' +s[b:];open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 python3 /tmp/wrist_check.py

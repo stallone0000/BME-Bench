@@ -1,0 +1,29 @@
+cp activity_combination_loader.py /tmp/wrist_comb_before_crest.py
+python3 - <<'PY'
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('from kernels import butter_bandpass\n\nfrom utils_watch', 'from kernels import butter_bandpass\nfrom utils_watch')
+s=s.replace('    spectrum = spectrum[:, band]\n    power = np.sum(abs(spectrum) ** 2, axis=-1)','''    power = np.sum(abs(spectrum) ** 2, axis=-1)
+    offset = round(0.75 / freqs[1])
+    shoulders = np.roll(power, offset, axis=1) + np.roll(power, -offset, axis=1)
+    contrast = np.clip(1.25 - 0.75 * shoulders / (power + 1e-8), 0.10, 1)
+    power = power[:, band]
+    spectrum = spectrum[:, band]''')
+s=s.replace('    weight = peak_weight / (0.11 + np.sqrt(power)) ** 1.6','    weight = contrast[:, band] * peak_weight / (0.11 + np.sqrt(power)) ** 1.6')
+s=s.replace('    lowpass = butter(4, 1.28, fs=fs, output="sos")\n    envelope = sosfiltfilt(lowpass, 2 * signal * carrier.conj()[:, None],\n                           axis=0, padtype="constant", padlen=min(len(signal) - 1, fs))','    envelope = _demodulate(signal, carrier[:, None], fs, 1.28)')
+s=s.replace('    if length < 0.65:\n        overlap = np.interp(sample, centers, _vibration_overlap(record, ridge))','    overlap = np.interp(sample, centers, _vibration_overlap(record, ridge))\n    if length < 0.65:')
+s=s.replace('    overlap = confidence * np.interp(sample, centers, _vibration_overlap(record, ridge))','    overlap *= confidence')
+s=s.replace('2 / np.maximum(norm, 1e-12)', '(2 - 1e-12) / np.maximum(norm, 1e-12)')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace:/tmp OPENBLAS_NUM_THREADS=2 python3 - <<'PY'
+import numpy as np
+import wrist_check,wrist_stress
+from runner import process
+for case in [wrist_check,wrist_stress]:
+ a=[]
+ for i in [0,2,7,13,19,20,23,25]:
+  fs=100 if i%2==0 else 200
+  raw,ref,*_=case.fixture(i,fs)
+  a.append(case.readout(ref,process(raw,fs),fs))
+ print(case.__name__, np.round(a,3),np.mean(a,axis=0),flush=True)
+PY

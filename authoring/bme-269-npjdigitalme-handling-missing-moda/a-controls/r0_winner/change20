@@ -1,0 +1,82 @@
+python3 - <<'PY'
+from pathlib import Path
+p=Path('survival.py')
+s=p.read_text().replace('iterations):\n    """Approximate', 'iterations, initial=None):\n    """Approximate').replace('extra = np.zeros_like(residual)','extra = np.zeros_like(residual) if initial is None else initial.copy()').replace('np.linalg.slogdet(precision)[1] * -1 + (projected * residual).sum(1)','(projected * residual).sum(1) - np.linalg.slogdet(precision)[1]')
+s=s.replace('    for step in range(iterations + 1):\n        means, variances, likelihoods, outliers, gross_squares', '    extra = [None] * len(components)\n    for step in range(iterations + 1):\n        means, variances, likelihoods, outliers, gross_squares').replace('        for weight, center, cov in components:\n            posterior = _posterior(residual - center, cov, observed, rate, gross, 7)', '        for k, (weight, center, cov) in enumerate(components):\n            posterior = _posterior(residual - center, cov, observed, rate, gross,\n                                   6 if step < 5 else 3, extra[k])\n            extra[k] = posterior[-1]')
+s=s.replace('    for axis in candidates:\n        cutoff = np.quantile(axis, 0.72 if axis is candidates[0] else 0.5)', '    for axis, quantile in zip(candidates, (0.72, 0.5)):\n        cutoff = np.quantile(axis, quantile)').replace('rate, gross, 17)', 'rate, gross, 12)')
+s=s.replace('    for step in range(21):','    last_step = 13\n    extra = [None] * len(noise)\n    for step in range(last_step + 1):').replace('        for weight, (_, offset, _), artifact_cov in zip(mixture_weights, noise, artifact_covs):','        for k, (weight, (_, offset, _), artifact_cov) in enumerate(\n            zip(mixture_weights, noise, artifact_covs)\n        ):').replace('            posterior = _posterior(residual, signal_cov + artifact_cov, observed, rate, gross,\n                                   16 if step == 20 else 7)\n            correction, variance = _conditional_moments(signal_cov, observed, posterior)\n            means.append(mean + correction)\n            variances.append(variance)\n            likelihoods.append(np.log(weight) + posterior[2])\n            posteriors.append(posterior)', '''            local_cov = signal_cov + artifact_cov
+            posterior = _posterior(residual, local_cov, observed, rate, gross,
+                                   7 if step in (0, last_step) else 3, extra[k])
+            extra[k] = posterior[-1]
+            if step == last_step:
+                projected, evidence = _sparse_posterior(
+                    residual, local_cov, observed, rate, gross, posterior[3] > 0.5,
+                )
+                correction = (projected * observed) @ signal_cov
+            else:
+                correction, variance = _conditional_moments(signal_cov, observed, posterior)
+                variances.append(variance)
+                posteriors.append(posterior)
+                evidence = posterior[2]
+            means.append(mean + correction)
+            likelihoods.append(np.log(weight) + evidence)''').replace('        if step == 20:', '        if step == last_step:')
+idx=s.index('\ndef _conditional_moments')
+s=s[:idx]+'''
+def _sparse_posterior(residual, covariance, observed, rate, gross, initial):
+    """Marginalize exact Gaussian likelihoods near a likely corruption mask."""
+    n, d = residual.shape
+    rows = np.arange(n)
+    diag = np.arange(d)
+    log_prior = np.log(rate / (1 - rate))
+    base = covariance * observed[:, :, None] * observed[:, None, :]
+    base[:, diag, diag] += ~observed
+    mask = initial.copy()
+
+    def evaluate():
+        matrix = base.copy()
+        matrix[:, diag, diag] += gross * mask
+        precision = np.linalg.inv(matrix)
+        projected = (precision @ residual[:, :, None])[:, :, 0]
+        flip = np.where(mask, -gross, gross)
+        odds = np.where(mask, -log_prior, log_prior)
+        denom = 1 + flip * precision[:, diag, diag]
+        coeff = flip * projected / denom
+        gain = 0.5 * (projected * coeff - np.log(denom)) + odds
+        return precision, projected, flip, odds, denom, coeff, np.where(observed, gain, -np.inf)
+
+    # Refine the initial mask by exact single-cell likelihood comparisons.
+    for _ in range(d):
+        *_, gain = evaluate()
+        index = gain.argmax(axis=1)
+        changed = gain[rows, index] > 1e-6
+        if not changed.any():
+            break
+        mask[rows[changed], index[changed]] ^= True
+
+    precision, projected, flip, odds, denom, coeff, gain = evaluate()
+    a, b = np.triu_indices(d, k=1)
+    entry = precision[:, a, b]
+    interaction = flip[:, a] * flip[:, b] * entry
+    determinant = denom[:, a] * denom[:, b] - interaction * entry
+    first = (flip[:, a] * denom[:, b] * projected[:, a]
+             - interaction * projected[:, b]) / determinant
+    second = (flip[:, b] * denom[:, a] * projected[:, b]
+              - interaction * projected[:, a]) / determinant
+    pair_gain = 0.5 * (first * projected[:, a] + second * projected[:, b] - np.log(determinant))
+    pair_gain += odds[:, a] + odds[:, b]
+    pair_gain = np.where(observed[:, a] & observed[:, b], pair_gain, -np.inf)
+    normalizer = np.logaddexp.reduce(np.column_stack((np.zeros(n), gain, pair_gain)), axis=1)
+    pair_weight = np.exp(pair_gain - normalizer[:, None])
+    update = coeff * np.exp(gain - normalizer[:, None])
+    for j in range(d):
+        update[:, j] += np.sum((first * pair_weight)[:, a == j], axis=1)
+        update[:, j] += np.sum((second * pair_weight)[:, b == j], axis=1)
+    mean_projection = projected - (precision @ update[:, :, None])[:, :, 0]
+    evidence = 0.5 * (np.linalg.slogdet(precision)[1] - (projected * residual).sum(1))
+    evidence += (mask * log_prior + observed * np.log1p(-rate)).sum(1) + normalizer
+    return mean_projection, evidence
+
+''' + s[idx:]
+s=s.replace('    for j in range(d):\n        update[:, j] += np.sum((first * pair_weight)[:, a == j], axis=1)\n        update[:, j] += np.sum((second * pair_weight)[:, b == j], axis=1)', '    first *= pair_weight\n    second *= pair_weight\n    for j in range(d):\n        update[:, j] += first[:, a == j].sum(axis=1) + second[:, b == j].sum(axis=1)')
+p.write_text(s)
+PY

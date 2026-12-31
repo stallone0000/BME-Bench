@@ -1,0 +1,63 @@
+def refine(frames,tips,radius,phase,center,basis):
+    """Fit the moving conic by matching transverse intensity profiles.
+    Unknowns are the common centre, two projected radius vectors,
+    two slow translation modes, and two timing corrections.
+    """
+    n = len(tips)
+    time = np.linspace(0.,1.,len(phase))
+    modes = unit(2*np.pi*time)
+    rate = np.stack([phase,np.sin(np.pi*time)],1)
+    x = np.r_[center,basis.ravel(),np.zeros(6)]
+    # Make a vertical strip for batched subpixel interpolation.
+    blue = frames[:,2]
+    strip = blue.reshape(-1,128)
+    offsets = np.linspace(-4,4,17)
+    eye = np.eye(12)
+    pins = np.arange(n)%(len(phase)//8)==0
+    for step in range(9):
+        c = x[:2]
+        axes = x[2:6].reshape(2,2)
+        flex = x[6:10].reshape(2,2)
+        theta = phase+rate@x[-2:]
+        # Measurement model on each arc, omitting the two caps.
+        arc = theta[:n,None]-np.linspace(.17,np.pi-.17,44)
+        vec = unit(arc)
+        normal = unit(arc+np.pi/2)@axes
+        normal = np.stack([normal[:,:,1],-normal[:,:,0]],2)
+        normal /= np.maximum(np.linalg.norm(normal,axis=-1,keepdims=True),.01)
+        loc = (c-tips+modes[:n]@flex)[:,None,:]+vec@axes+64
+        sample = loc[:,:,None,:]+normal[:,:,None,:]*offsets[:,None]
+        sample[:,:,:,1] += np.arange(n)[:,None,None]*128
+        values = cv2.remap(strip,sample.astype('f').reshape(-1,17,2),None,cv2.INTER_LINEAR)
+        weights = np.clip(values-.39,0,.35)
+        mass = weights.sum(1)
+        shift = (weights@offsets)/np.maximum(mass,.1)
+        # Suppress missing metal, another reflecting edge and saturated flares.
+        trust = (mass>1.)&(mass<3.8)
+        w = trust/(1+(shift/(1.5 if step<3 else .65))**2)
+        terms = np.concatenate([np.ones((n,44,1)),vec,np.broadcast_to(modes[:n,None],(n,44,2))],2)
+        jac = (terms[:,:,:,None]*normal[:,:,None,:]).reshape(-1,10)
+        J = np.zeros((len(jac),12))
+        J[:,:10] = jac
+        # Jointly fit the annotated tip and its angular timing.
+        u = unit(theta[:n])
+        A = np.column_stack([np.ones(n),u,modes[:n]])
+        T = np.zeros((n,2,12))
+        T[:,:,:10] = np.kron(A,np.eye(2)).reshape(n,2,10)
+        T[:,:,10:] = (unit(theta[:n]+np.pi/2)@axes)[:,:,None]*rate[:n,None,:]
+        target = tips-A@x[:10].reshape(5,2)
+        pin_w = np.where(pins,1.,.16)
+        # Weak perspective preserves the major radius.
+        U,S,V = np.linalg.svd(axes)
+        row = np.zeros(12)
+        row[2:6] = np.outer(U[:,0],V[0]).ravel()
+        prior = np.array([0.]*6+[2.2]*4+[27.,34.])
+        H = J.T@(J*w[:,None]) + np.diag(prior**2) + 60*np.outer(row,row)
+        rhs = J.T@(shift*w)-prior**2*x+60*(radius-S[0])*row
+        T = T.reshape(-1,12)
+        W = np.repeat(pin_w,2)*4
+        H += T.T@(T*W[:,None])
+        rhs += T.T@(target.ravel()*W)
+        x += np.linalg.solve(H+.008*eye,rhs)
+    return x[:2]+unit(phase+rate@x[-2:])@x[2:6].reshape(2,2)+modes@x[6:10].reshape(2,2)
+

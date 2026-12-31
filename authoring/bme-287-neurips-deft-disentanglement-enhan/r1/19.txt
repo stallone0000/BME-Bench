@@ -1,0 +1,35 @@
+python3 - <<'PY'
+p='observation.py'
+s=open(p).read().replace('from scipy.special import expit','from scipy.special import expit, ndtr, softmax')
+s=s.replace('response_cov = 0.65 * empirical + 0.35 * smooth + np.eye(len(response_mean)) * 0.027**2', '''prototype_scale = 0.68 if len(response) >= 12 else 0.
+    response_cov = (0.72 - prototype_scale**2) * empirical + 0.28 * smooth
+    response_cov += np.eye(len(response_mean)) * 0.03**2
+    prototypes = prototype_scale * centered.T''')
+s=s.replace('return rest_mean, rest_cov, response_mean, response_cov','return rest_mean, rest_cov, response_mean, response_cov, prototypes',1)
+s=s.replace('rest_mean, rest_cov, response_mean, response_cov = prior_model','rest_mean, rest_cov, response_mean, response_cov, prototypes = prior_model')
+s=s.replace('''        correction = cho_solve(factor, target - expected, check_finite=False)
+        rest = np.clip(rest_mean + rest_cross @ correction, -1.8, 1.8)
+        response = np.clip(response_mean + response_cross @ correction, -2.5, 2.5)
+    full_response''','''        offsets = (target - expected)[:, None] - response_matrix @ prototypes
+        correction = cho_solve(factor, offsets, check_finite=False)
+        mixture = softmax(-0.5 * (offsets * correction).sum(axis=0) / 1.25)
+        rest = np.clip(rest_mean + (rest_cross @ correction) @ mixture, -1.8, 1.8)
+        component_response = response_mean[:, None] + prototypes + response_cross @ correction
+        response = np.clip(component_response @ mixture, -2.5, 2.5)
+
+    # Retain more of the measured excursion when attenuation would hide a
+    # suppression. The adjustment depends on the posterior probability of it.
+    projected = cho_solve(factor, response_cross.T, check_finite=False)
+    variance = np.diag(response_cov) - (response_cross * projected.T).sum(axis=1)
+    std = np.sqrt(np.maximum(variance, 1.e-8))[:, None]
+    cut = (-0.35 - component_response) / std
+    probability = ndtr(cut)
+    density = np.exp(-0.5 * cut**2) / np.sqrt(2. * np.pi)
+    suppression_weight = 2.4
+    numerator = (component_response * (1. + suppression_weight * probability)
+                 - suppression_weight * std * density)
+    response = (numerator @ mixture) / (1. + suppression_weight * (probability @ mixture))
+    response = np.clip(response, -2.5, 2.5)
+    full_response''')
+open(p,'w').write(s)
+PY

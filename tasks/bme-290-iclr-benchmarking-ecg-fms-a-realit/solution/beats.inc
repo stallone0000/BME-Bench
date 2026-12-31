@@ -4,7 +4,7 @@
         z = np.nan_to_num(leads)
         distance = np.min(abs(np.arange(len(z))[:,None]-triggers),axis=1)
         v = apparent.copy()
-        precision = 25 - 21*np.exp(-.5*(distance/3.3)**2)
+        precision = 55 - 43*np.exp(-.5*(distance/3.3)**2)
         for cutoff in (.11,.075):
             residual = z-v@field.T
             w = valid/(1+(residual/cutoff)**2)

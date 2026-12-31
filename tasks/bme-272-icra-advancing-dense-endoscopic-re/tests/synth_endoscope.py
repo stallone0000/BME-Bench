@@ -1,7 +1,7 @@
 """Independent physical forward model for wet folded endoscopic RGB-D bursts.
 
-Generates 12 adversarial clinical/physical acquisition regimes (7 independent
-bursts each = 84 bursts) plus boundary-condition bursts strictly adhering to
+Generates six acquisition regimes with paired stresses (16 independent
+bursts each = 96 bursts) plus boundary-condition bursts strictly adhering to
 CONTRACT.md.
 """
 import numpy as np
@@ -1007,14 +1007,14 @@ def generate_burst(regime, seed, boundary_mode=None):
     raise RuntimeError(f"Failed to synthesize valid burst for regime {regime['name']} seed={seed}")
 
 
-def generate_suite(master_seed=31012721):
-    """Return 12 regimes x 7 independent bursts (84 total) + 3 boundary bursts."""
+def _stratum(master_seed, with_boundaries=True):
+    """Return 12 stress profiles x 4 independent bursts (48 total) + 3 boundary bursts."""
     ss = np.random.SeedSequence(master_seed)
     regime_children = ss.spawn(len(REGIMES) + 1)
 
     suite = []
     for r_idx, regime in enumerate(REGIMES):
-        burst_seeds = regime_children[r_idx].spawn(7)
+        burst_seeds = regime_children[r_idx].spawn(4)
         bursts = []
         for b_idx, bss in enumerate(burst_seeds):
             seed_int = int(bss.generate_state(1)[0])
@@ -1024,6 +1024,8 @@ def generate_suite(master_seed=31012721):
             bursts.append(burst)
         suite.append((regime["name"], bursts))
 
+    if not with_boundaries:
+        return suite, []
     b_seeds = regime_children[-1].spawn(3)
     boundary_specs = [
         ("B01_near_min_depth", REGIMES[0], "near_min_depth"),
@@ -1038,4 +1040,33 @@ def generate_suite(master_seed=31012721):
         burst["burst_idx"] = 0
         boundaries.append((bname, burst))
 
+    return suite, boundaries
+
+
+# Each acquisition regime covers two distinct sources of the same
+# practical problem, with equal representation in both independent draws.
+PAIRS = [
+    ("R01_sweep_extent", 1, 11),
+    ("R02_odometry_drift", 2, 12),
+    ("R03_stereo_calibration", 3, 4),
+    ("R04_reflection_and_light", 5, 6),
+    ("R05_corrupted_support", 7, 8),
+    ("R06_surface_normal_uncertainty", 9, 10),
+]
+
+
+def generate_suite(master_seed=2026123201):
+    first, boundaries = _stratum(master_seed)
+    second, _ = _stratum(master_seed ^ 0x517CC1B727220A95, with_boundaries=False)
+    suite = []
+    for name, a, b in PAIRS:
+        group = []
+        for draw in (first, second):
+            for index in (a, b):
+                for burst in draw[index-1][1]:
+                    burst['profile'] = burst['regime']
+                    burst['regime'] = name
+                    burst['burst_idx'] = len(group)
+                    group.append(burst)
+        suite.append((name, group))
     return suite, boundaries

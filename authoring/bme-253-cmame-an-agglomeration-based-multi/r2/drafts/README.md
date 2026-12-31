@@ -1,0 +1,1 @@
+These are intermediate source transformations and a discarded reconstruction. They record the development history only. The final task files are complete, with no dependency on these drafts. See the parent report for the reproduction commands.

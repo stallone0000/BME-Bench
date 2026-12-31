@@ -19,8 +19,8 @@ calls the function repeatedly. No cross-clip inference, files containing
 answers, test inspection, process interaction, network access or modification
 of the supplied operators is allowed. Use only the arguments for observations.
 Keep module import silent. Use deterministic computation with at most two
-CPU threads. The worker peak resident set must be at most 3 GiB. The
-480 second wall budget runs from worker startup through the final reply,
+CPU threads. The worker runs as an unprivileged user. Its peak resident set must be at most 3 GiB. The
+480 second wall budget runs from worker setup through shutdown,
 including import, test generation, transfers and reference scoring. The complete verifier has 600 seconds.
 Any failure, malformed return or physical violation gives zero.
 
@@ -32,7 +32,9 @@ axes, X right, Y down, Z forward. The left optical centre is the origin.
 The right optical centre is at (baseline,0,0) mm. Each view is 640 by 480
 with square pixels, focal length f pixels and principal point (320,240).
 Coordinates (u,v) are continuous, with (0,0) at the upper left pixel centre.
-No lens distortion or rectification offset applies.
+This is the nominal projection and the target for replay. There is no lens
+distortion. Delivered detections can have a residual image translation as
+described below.
 
 The nine columns in order are wrist X,Y,Z in mm, a three-component rotation
 vector in radians, shaft angle a, left opening l and right opening r in radians.
@@ -67,13 +69,22 @@ motion, and associations can change between clips. No regime index is given.
   Coordinates may fall outside the sensor. The three Python floats f,
   baseline and sigma are calibrated per clip. In the scored suite they
   lie in [530,625] px, [5.4,7] mm and [0.65,0.95] px respectively.
-* At delivery t the inlier centre in camera c before label exchange is the corresponding
-  `stereo` projection of the true pose at t−d(t,c). Normally d is zero.
+* At delivery t the nominal centre in camera c before image shift and label exchange is the
+  `stereo` projection of the true pose at t−delay(t,c). Normally delay is zero.
   Unmarked queue bursts delay **all** landmarks in one view by a common
   integer 1–3 frames for 6–12 deliveries. At most one head is late at
   any t. Captures can thus be skipped or repeated, including captures
-  before t=0. Each delivered inlier has independent zero-mean Gaussian
-  localization noise of standard deviation sigma per coordinate.
+  before t=0.
+* After projection, residual digital stabilization shifts **every** marker
+  in a delivered view by the same unknown 2D vector in pixels. Thus even
+  inliers can suggest false disparity or rigid motion. For each view the
+  shift components are independent zero-mean Gaussian draws, independent
+  across deliveries and heads conditional on a hidden noise scale. The
+  per-coordinate standard deviation is normally 0.85–1.45 px and switches
+  to 3.2–5.5 px during one or more unmarked intervals of 9–17 frames.
+  Intervals may overlap. There is also independent zero-mean Gaussian
+  localization noise of standard deviation sigma per marker coordinate.
+  Neither image shift nor queue delay belongs in the replay pose.
 * Each camera can independently exchange labels 3 and 4 in sustained
   intervals, including their visibility. Other labels are fixed. Gross
   errors include isolated false detections and sustained displacement
@@ -83,13 +94,26 @@ motion, and associations can change between clips. No regime index is given.
 * `enc` is finite float64 (T+6,9) in the output units, axes and order.
   The wrist bus (first six columns) and distal bus (last three) have
   **separate**, unknown integer lags Lw and Ld in [−3,3], constant per
-  clip. At row j the ideal wrist reads the wrist at j−3−Lw. Let u(j) be
-  the column vector (a,l,r) at j−3−Ld. Before additive errors the distal
-  bus reads u(j) + M (u(j) − u(0)). M is an unknown constant 3 by 3
-  matrix of gain errors and cross-coupling, with signed entries of order
-  0.06–0.10, bounded in magnitude by 0.21. The two lags may coincide.
-  Extra samples follow the underlying motion outside the scoring window.
-  Return only indices 0 through T−1. No verifier resampling applies.
+  clip. Define w(j) = j−3−Lw and d(j) = j−3−Ld. At physical time t
+  let p(t) be wrist position, v(t) its rotation vector, R(t) the corresponding
+  rotation matrix, and u(t) = (a,l,r) in column form. Before additive errors
+  the readouts at encoder row j are
+
+  * Position, p(w(j)) + [R(w(j)) − R(w(0))] h in mm. The tool-centre
+    registration was zeroed at the first wrist sample with a residual
+    lever h fixed in wrist-local coordinates. Its unknown direction varies
+    across clips and its norm is 5–10 mm.
+  * Orientation, v(w(j)) in radians.
+  * Distal, u(d(j)) + M [u(d(j)) − u(d(0))] + B [v(d(j)) − v(d(0))].
+    M models gain error and cross-coupling between distal axes. B models
+    the effect of wrist bend on the routed cables. Both are unknown,
+    constant, signed 3 by 3 matrices. Entry magnitudes are at most 0.21
+    for M and 0.19 for B, typically of order 0.1. The wrist contribution
+    to the distal readout is sampled on the **distal** clock.
+
+  Lags may coincide. Extra samples follow the underlying motion outside
+  the scoring window. Return only indices 0 through T−1. No verifier
+  resampling applies.
 * Both buses have additive offsets (order 1 mm or 0.03 rad), cumulative
   random drift (order 0.02 mm or 0.001 rad per step), smaller independent
   read noise and persistent jumps at shared **row** boundaries. A jump
@@ -99,9 +123,10 @@ motion, and associations can change between clips. No regime index is given.
 * Motion includes smooth nonstationary translations, reorientation,
   independent articulation, rapid corrections and correlated closure.
   There is no promised trajectory basis, resting period or calibration
-  segment. Six operating regimes emphasize rapid transport, fine closure,
-  view delays, transmission coupling, partial visibility and combined
-  disturbances respectively. All include multiple simultaneous defects.
+  segment. The four operating regimes emphasize rapid transport and
+  reorientation, asymmetric fine closure with cable coupling, camera
+  queueing with vibration, and combined disturbances with longer
+  occlusions. All include simultaneous defects.
 
 ## Interface and sensor checks
 
@@ -109,7 +134,7 @@ The same validity requirements apply to three unscored boundary clips
 (T=10,26,26), including short motion, an out-of-range encoder and missing
 optics at both ends with out-of-image detections. Checks outside the
 scored suite can use simpler measurements, including zero lag, no
-cross-coupling, clean or padded telemetry, f=550–560, baseline=6 and
+cross-coupling, no lever or image shift, clean or padded telemetry, f=550–560, baseline=6 and
 sigma=0.5–0.8. The stationary smoke fixture checks the interface only.
 
 Two paired checks (T=40) require genuine sensor response. Each pair uses
@@ -126,7 +151,7 @@ at most 1e−12. These checks are mandatory and contribute no score averages.
 
 ## Measurement
 
-There are 6 regimes of 108 clips each, T = 76. The tiny smoke clip uses a
+There are 4 regimes of 144 clips each, T = 76. The tiny smoke clip uses a
 shorter length. All numerical scoring uses the supplied `fields` function.
 For clean state Q and estimate X, compare semantic channels from
 `fields(Q,f)` and `fields(X,f)`. For the other six planes compare
@@ -166,11 +191,15 @@ subset is zero. True foreground is always present.
 | Acceleration | Mean absolute normalized acceleration magnitude difference over F |
 
 Average each column arithmetically over frames within clip, then clips within
-regime, then regimes. Every column must meet **both** ceilings below, with
+regime, then regimes. Every column must satisfy the pooled ceiling and the corresponding
+ceiling in each of the four regimes. Compare using float64 arithmetic with
 no rounding, tolerance or ranking. Equality passes. Reward is 1.0 exactly
 when all conditions pass, otherwise 0.0.
 
 | Scope | Part | Depth (mm) | Joint (rad) | Velocity | Acceleration |
 |---|---:|---:|---:|---:|---:|
-| Pooled | 0.0151 | 0.1065 | 0.00536 | 0.00256 | 0.00115 |
-| Every regime | 0.01795 | 0.118 | 0.00622 | 0.00304 | 0.00139 |
+| Pooled | 0.0292 | 0.1134 | 0.00599 | 0.00316 | 0.001275 |
+| Transport | 0.0275 | 0.1125 | 0.00563 | 0.00347 | 0.001655 |
+| Closure | 0.0268 | 0.1057 | 0.0056 | 0.00288 | 0.000995 |
+| Queue | 0.0312 | 0.1155 | 0.00563 | 0.00315 | 0.00124 |
+| Combined | 0.0336 | 0.1305 | 0.0076 | 0.00343 | 0.00133 |

@@ -6,13 +6,16 @@ from geometry import (
 )
 
 SUITE_CFG = dict(
-    book_scale=11.4,
-    scale_mults=[1.24, 1.14, 0.54, 0.30, 0.26],
-    field_scale=6.0,
-    sigma_lo=1.08,
-    sigma_hi=1.72,
-    usual_lo=0.60,
-    usual_hi=0.72,
+    book_scale=12.1,
+    book_center=0.12,
+    tok_scales=[0.84, 0.92, 1.00, 1.08, 1.16],
+    band_w=[1.20, 1.20, 1.0, 1.0, 0.80, 0.80],
+    scale_mults=[1.16, 1.06, 0.48, 0.29, 0.25],
+    field_scale=5.8,
+    sigma_lo=1.12,
+    sigma_hi=1.44,
+    usual_lo=0.58,
+    usual_hi=0.68,
 )
 
 REGIMES = ("Drift", "Reseating", "Impulses", "Combined")
@@ -57,57 +60,57 @@ def generate_recording(seed, regime, T=24, cfg=None):
         s = float(rng.uniform(0.058, 0.070))
         p = float(rng.uniform(0.050, 0.068))
         r = float(rng.uniform(0.18, 0.26))
-        oob_low_len = int(rng.integers(6, 10))
+        oob_low_len = int(rng.integers(5, 8))
         drop_ch_prob = 0.13
         zone_drop_n = 3
         burst_n = 1
-        sig_mult = 1.02
+        sig_mult = 0.98
     elif regime == "Reseating":
         h = float(rng.uniform(0.095, 0.120))
         s = float(rng.uniform(0.030, 0.045))
         p = float(rng.uniform(0.050, 0.068))
         r = float(rng.uniform(0.30, 0.38))
-        oob_low_len = int(rng.integers(5, 9))
+        oob_low_len = int(rng.integers(5, 8))
         drop_ch_prob = 0.13
         zone_drop_n = 3
         burst_n = 1
         sig_mult = 1.00
     elif regime == "Impulses":
-        h = float(rng.uniform(0.020, 0.042))
+        h = float(rng.uniform(0.020, 0.040))
         s = float(rng.uniform(0.030, 0.042))
         p = float(rng.uniform(0.100, 0.120))
         r = float(rng.uniform(0.12, 0.18))
-        oob_low_len = int(rng.integers(3, 6))
-        drop_ch_prob = 0.15
+        oob_low_len = int(rng.integers(4, 7))
+        drop_ch_prob = 0.14
         zone_drop_n = 4
         burst_n = 1
-        sig_mult = 0.95
+        sig_mult = 0.98
     elif regime == "Combined":
         h = float(rng.uniform(0.095, 0.120))
         s = float(rng.uniform(0.058, 0.070))
         p = float(rng.uniform(0.100, 0.120))
         r = float(rng.uniform(0.30, 0.38))
-        oob_low_len = int(rng.integers(6, 10))
-        drop_ch_prob = 0.17
+        oob_low_len = int(rng.integers(5, 8))
+        drop_ch_prob = 0.16
         zone_drop_n = 5
         burst_n = 2
-        sig_mult = 1.04
+        sig_mult = 1.00
     else:
         raise ValueError(f"Unknown regime: {regime}")
 
     # Constant book (5,6) and kernels (5,6,6)
     Q = random_orthogonal(rng, 6)
-    B5 = Q[:5, :] - 0.15 * Q[:5, :].mean(axis=0, keepdims=True)
+    B5 = Q[:5, :] - cfg["book_center"] * Q[:5, :].mean(axis=0, keepdims=True)
     B5 /= np.linalg.norm(B5, axis=1, keepdims=True)
-    tok_scales = np.array([0.75, 0.90, 1.02, 1.15, 1.28], dtype=np.float64)
+    tok_scales = np.array(cfg["tok_scales"], dtype=np.float64)
     rng.shuffle(tok_scales)
-    band_w = np.array([1.25, 1.25, 1.0, 1.0, 0.75, 0.75], dtype=np.float64)
+    band_w = np.array(cfg["band_w"], dtype=np.float64)
     book = (B5 * band_w[None, :]) * (cfg["book_scale"] * tok_scales[:, None])
 
     kernels = np.empty((5, 6, 6), dtype=np.float64)
     for sc in range(5):
         R_sc = random_orthogonal(rng, 6)
-        dscale = rng.uniform(0.92, 1.08, size=6) * cfg["scale_mults"][sc]
+        dscale = rng.uniform(0.95, 1.05, size=6) * cfg["scale_mults"][sc]
         M_sc = R_sc * dscale[:, None]
         kernels[sc] = 2.0 * M_sc - np.eye(6)
     v = scale_contribs(book, kernels)
@@ -230,9 +233,9 @@ def generate_recording(seed, regime, T=24, cfg=None):
         raw_bb = rng.normal(size=(3, 200))
         raw_bb -= ((raw_bb @ bank.T) / 100.0) @ bank
         if oob_low_start <= t < oob_low_stop:
-            oob_rms = rng.uniform(0.12, 0.50, size=(3, 1))
+            oob_rms = rng.uniform(0.005, 0.035, size=(3, 1))
         else:
-            oob_rms = rng.uniform(5.0, 10.5, size=(3, 1))
+            oob_rms = rng.uniform(5.5, 10.5, size=(3, 1))
         aux_out = raw_bb * (oob_rms / np.maximum(np.sqrt(np.mean(raw_bb ** 2, axis=1, keepdims=True)), 1e-6))
         aux = aux_in + aux_out
 

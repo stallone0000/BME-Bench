@@ -1,0 +1,47 @@
+python3 - <<'PY'
+p='observation.py'
+s=open(p).read()
+s=s.replace('def _gain_precision(drift):','def _initial_gain_covariance():')
+s=s.replace('0.30**2 + drift**2', '0.28**2 + 0.14**2')
+s=s.replace('''    temporal += np.eye(WINDOWS) * 0.006**2
+    precision''','''    temporal += np.eye(WINDOWS) * 0.006**2
+    return temporal
+
+
+def _gain_precision(temporal):
+    precision''')
+s=s.replace('def _fit_fields(spectrum, weight, maps, precision):','def _fit_fields(spectrum, weight, maps, precision, learn):')
+s=s.replace('''    return measured, covariance
+
+
+def _measure(spectra, weights, maps, drift):
+    precision = _gain_precision(drift)
+    observations = [_fit_fields(x, w, m, precision) for x, w, m in zip(spectra, weights, maps)]
+    return tuple(np.stack(items) for items in zip(*observations))''','''    if learn:
+        posterior = cho_solve(factor, np.eye(SIZE), check_finite=False)
+        posterior = posterior.reshape(WINDOWS, ELECTRODES, WINDOWS, ELECTRODES)
+        gain_second_moment = (gain @ gain.T + np.einsum('ieje->ij', posterior)) / (ELECTRODES - 1)
+        return measured, covariance, gain_second_moment
+    return measured, covariance
+
+
+def _measure(spectra, weights, maps, temporal, learn=False):
+    precision = _gain_precision(temporal)
+    observations = [_fit_fields(x, w, m, precision, learn) for x, w, m in zip(spectra, weights, maps)]
+    return tuple(np.stack(items) for items in zip(*observations))
+
+
+def _calibrate_gains(spectra, weights, maps):
+    initial = temporal = _initial_gain_covariance()
+    if len(maps) >= 12:
+        for _ in range(3):
+            _, _, moments = _measure(spectra, weights, maps, temporal, learn=True)
+            temporal = 0.12 * initial + 0.88 * moments.mean(axis=0)
+    return temporal''')
+s=s.replace('''        drift = 0.105
+        cal_z, cal_noise = _measure(cal_spectrum, cal_weight, cal_maps, drift)
+        observed, noise = _measure(spectrum, weight, maps, drift)''','''        temporal = _calibrate_gains(cal_spectrum, cal_weight, cal_maps)
+        cal_z, cal_noise = _measure(cal_spectrum, cal_weight, cal_maps, temporal)
+        observed, noise = _measure(spectrum, weight, maps, temporal)''')
+open(p,'w').write(s)
+PY

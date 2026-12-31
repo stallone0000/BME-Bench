@@ -1,83 +1,90 @@
-# Role C Independent Quality, Real-BME-Systems Authenticity & Anonymity Audit (Round 1)
+# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-216-naturecommun-adaptive-riemannian-o` (Round 2)
 
-**Task ID**: `bme-216-naturecommun-adaptive-riemannian-o`  
-**Theme / Stack**: `T03_MIC` / `imaging-gpu`  
-**Audit Verdict**: **`ready_for_luna`**  
-**Audit Score**: **97 / 100** (0 blocking defects)
-
----
-
-## 1. Full-Text 2025–2026 Paper & Official Upstream Repo Verification (IRON LAW)
-
-- **Seed & Publication Year**: Verified `seed_spec.json` (`pub_year = 2026`, *Nature Communications*, DOI `10.1038/s41467-026-72508-3`, *"Adaptive Riemannian optimization for multi-scale diffeomorphic matching"*).
-- **Local Full-Text Paper**:
-  - `authoring/.../paper.pdf` resolves to a valid 55-page PDF (`12,831,267` bytes, PDF 1.7, `FireANTs: Adaptive Riemannian Optimization for Multi-Scale Diffeomorphic Matching`).
-  - `authoring/.../paper.txt` resolves to `155,174` characters (`>= 14,000` chars requirement) containing the full extracted paper text.
-- **Provenance Mapping (`PROVENANCE.md`)**: Maps concrete paper sections, equations, and algorithm steps (§4.1 Eq. 1 / Alg. 1, §4.1.1 Eq. 2, §4.4 Eqs. 7–8, §4.4.1, §4.5, §4.4.2, §4.3.1 Eqs. 3–5, Appendix E Eqs. 12–16, §§2.3–2.4) to 10 verified upstream files (`fireants/registration/greedy.py`, `fireants/interpolator/grid_sample.py`, `fireants/losses/cc.py`, `fireants/losses/lite_lncc_backend.py`, `fireants/registration/optimizers/adam.py`, `fireants/registration/deformation/compositive.py`, `fireants/utils/imageutils.py`, `fireants/utils/warputils.py`, `fireants/registration/deformation/svf.py`, `LICENSE`), and explicitly separates Round-1 synthetic acquisition additions (bead tracks, detector offsets) from the paper's experiments.
-- **Upstream Repo & Critical-Path Code Integration**:
-  - `authoring/.../upstream-repo/` exists at exact commit `HEAD = 9bd0b322f23a7aa8007f01530003367fcacaef38`, matching `seed_spec.json` and `PROVENANCE.md`.
-  - `environment/registration.py` directly integrates upstream `LiteLNCCLoss` and `_ScaleGrad` from `fireants/losses/lite_lncc_backend.py` (preserving `environment/LICENSE` Apache-2.0 and marking modifications on line 1), backed by native GPU `sensor.fused_lncc_loss`.
-  - Prefix digest (`3521` bytes, `c71bce64043c1314b42767a417da7d883d500dedc253e0c7b29b99ad68017737`), `sensor.py` digest (`d0e8a8103a7934a1cb3cd9e29e17dbacde4eea8e3aa474d52bbbd51d311ac139`), fixed-method integrity, dynamic loss/gradient equivalence, and positive CUDA event duration are enforced at runtime (`ctrl2_bypass` = `0.0`).
+- **Task ID**: `bme-216-naturecommun-adaptive-riemannian-o`
+- **Theme / Stack**: `T03_MIC` / `imaging-gpu` (`bmebench-base-imaging-gpu:arm64`)
+- **Audit Round**: Round 2
+- **Final Verdict**: **`ready_for_luna`** (**Score: 96 / 100**, **0 defects**)
 
 ---
 
-## 2. Day-1 Anonymity & Zero Provenance Leak Audit
+## 1. Strict Full-Text 2025–2026 Paper + Official Repo Verification — PASS
 
-- **Automated Leak Scan**: Full case-insensitive scan across the entire `tasks/bme-216-naturecommun-adaptive-riemannian-o/` tree returned **0 matches** for paper title/method (`fireant`), authors (`rohit`, `jena`, `pratik`, `chaudhari`, `james gee`), affiliations (`penn`, `upenn`), venue/DOI/arXiv/bioRxiv (`nature commun`, `s41467`, `10.1038`, `2404.01249`, `arxiv`, `biorxiv`), repository URLs (`github`, `gitlab`, `rohitrango`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), group (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`, `modelscope`).
-- **`task.toml` Hygiene**: `author_name = "BME-Bench"`, no `[verifier.environment]`, clean resource settings (`cpus = 2`, `memory_mb = 4096`, `gpus = 1`, `verifier.timeout_sec = 600.0`).
-- **Public Manifest Match**: All 9 SHA-256 digests in `PUBLIC-HANDOFF.md` match the files on disk in `tasks/.../` bit-for-bit.
-
----
-
-## 3. Real-BME-Systems Authenticity & Container Hygiene
-
-- **Authentic Biomedical Engineering Computation**: Executes genuine 3D GPU multi-resolution diffeomorphic fluorescence microscopy registration on `cuda:0` through `LiteLNCCLoss` + `sensor.py`, coupling:
-  1. Multi-level slice-wise detector drift/chromatic-runout/abrupt-slip rectification (`rectify`) from corrupted sparse 2-channel bead tracks (separating smooth boundary-clamped 3D tissue deformation from common stage wander, chromatic offsets, jitter, dim-region outlier bursts, and coherent false associations);
-  2. Multi-scale LNCC-driven 3D diffeomorphic registration (`advance`, `scales = [4, 2, 1]`, `counts = [14, 16, 22]`, `kernel_sizes = [3, 5, 5]`, `smooth_dr = 0.0006`) under anisotropic voxel pitches, uneven staining/attenuation, and mismatched optical PSF blur;
-  3. High-precision two-way diffeomorphic inversion (`inverse`) satisfying discrete 8-corner Jacobian volume preservation (`[0.05, 6.0]`) and physical Green-Lagrange strain fidelity.
-- **Container & Resource Hygiene**:
-  - `environment/Dockerfile` uses `FROM bmebench-base-imaging-gpu:arm64`, pins `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`, keeps default `root` user intact, and runs 100% offline deterministically.
-  - `environment/docker-compose.yaml` reserves 1 NVIDIA GPU cleanly.
-  - Oracle peak RSS = `1.857 GiB` (`<= 3.0 GiB`), peak PyTorch CUDA allocation = `0.168 GiB` (`<= 2.0 GiB`), wall time = `19.77 s` (`<= 480 s` suite / `600 s` verifier).
+| Check | Evidence | Status |
+|---|---|---|
+| Publication year in `{2025, 2026}` | `seed_spec.json`: `pub_year = 2026` (*Nature Communications*, DOI `10.1038/s41467-026-72508-3`; full-text arXiv v5 March 2026). | PASS |
+| `paper.txt` exists & `>= 14,000` chars | Linked to prefetched full text: **157,105 bytes** (verified full paper text starting with title/authors/abstract). | PASS |
+| `paper.pdf` exists & valid PDF | Linked to prefetched file: `PDF document, version 1.7, 15 page(s)`. | PASS |
+| `PROVENANCE.md` section/equation → repo mapping | Maps §4.1 (1) & Alg. 1, §4.1.1 (2), §4.4 (7–8), §4.4.1, §4.5, §4.4.2, §4.3.1 (3–5), Appendix E (12–16), and §§2.3–2.4 to concrete `fireants/` files (`registration/greedy.py`, `interpolator/grid_sample.py`, `losses/cc.py`, `losses/lite_lncc_backend.py`, `registration/optimizers/adam.py`, `registration/deformation/compositive.py`, `utils/imageutils.py`, `utils/warputils.py`, `registration/deformation/svf.py`, `scripts/evaluate_metrics.py`), with explicit Round 1 & Round 2 benchmark extension notes. | PASS |
+| `upstream-repo/` exists at exact `head_sha` | `git rev-parse HEAD` = `9bd0b322f23a7aa8007f01530003367fcacaef38`, matching `seed_spec.json` and `PROVENANCE.md` verbatim. | PASS |
+| Substantive source-code integration on critical path | `environment/registration.py` directly vendors and adapts `fireants/losses/lite_lncc_backend.py` (`LiteLNCCLoss`, `_ScaleGrad`, `_SUPPORTED_KERNEL_SIZES`, multi-scale hooks `set_scales`/`set_iterations`/`set_current_scale_and_iterations`, `get_image_padding`, gradient routing & `pred.numel() / kernel_size**3` backward scaling), preserving Apache-2.0 `environment/LICENSE` and replacing the optional external CUDA extension with a native PyTorch GPU kernel in `environment/sensor.py`. Anti-bypass control (`ctrl2_bypass`) fails immediately (`reward = 0.0`). | PASS |
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Discrimination Gate
+## 2. Day-1 Anonymity & Zero Provenance Leak Check — PASS
 
-- **No Algorithm Recipe Leak**: `instruction.md` and `environment/CONTRACT.md` specify only coordinate conventions, acquisition protocol, hard invariants, exact metric definitions, and acceptance thresholds — zero closed-form algorithm hints.
-- **Solution Hygiene**: `solution/solve.sh` only appends `solution/extension` below `# Editable extension` in `/workspace/registration.py`; zero `/tests/` access, zero runtime cheating.
-- **Discrimination Controls (verified directly from `authoring/.../b-controls/r1/frozen_*/results.json`)**:
-  - `frozen_ctrl1_nop`: `reward = 0.0` (`77/107`, fails 30/36 SLAs)
-  - `frozen_ctrl2_bypass`: `reward = 0.0` (`5/8`, rejected at integrity/loss-equivalence/CUDA gates)
-  - `frozen_ctrl3_naive_decoupled`: `reward = 0.0` (`77/107`, fails 30/36 SLAs)
-  - `frozen_ctrl4_strong_competent_baseline` (inspected source: genuine multi-res Adam + Gaussian smoothing + Huber-IRLS Tikhonov per-slice rectification + 10-step fixed-point inverse): `reward = 0.0` (`71/107`, passes all 71 non-SLA checks, fails **36/36** SLAs; Pooled `A=0.04366`, `B=0.06648`, `C=0.05065`, `D=0.09749`, `E=0.00253`, `F=0.02769`)
-  - `frozen_r0_winner` (archived Round-0 `gpt-6.2-sol medium` winner): `reward = 0.0` (`71/107`, fails **36/36** SLAs; Pooled `A=0.10227`, `B=0.17451`, `C=0.05901`, `D=0.10957`, `E=0.00236`, `F=0.12188`)
-- **Fair Oracle Headroom**: All 36 SLA cells pass with `min_headroom = +17.99%` (`>= 15%` fair headroom rule), `max_headroom = +75.29%` (Pooled: `A +22.4%`, `B +21.7%`, `C +24.2%`, `D +30.0%`, `E +72.9%`, `F +41.2%`).
+- **Exhaustive grep across entire `tasks/bme-216-naturecommun-adaptive-riemannian-o/`**:
+  - Checked all agent-visible files (`instruction.md`, `environment/**`, `task.toml`) as well as `solution/**` and `tests/**` for paper title/phrases, authors, venue, DOI, arXiv/bioRxiv IDs, GitHub/GitLab URLs, repo names (`fireants`, `rohitrango`), task IDs (`bme-216`, `bme26`), local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostname (`spark-7873`), internal group (`labdata`), `/data/shared`, and domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
+  - **Result**: `CLEAN_ZERO_MATCHES` (0 leaks).
+- **Public handoff digest integrity**: All 9 public files match `PUBLIC-HANDOFF.md` SHA-256 hashes byte-for-byte.
+- **`task.toml` compliance**: `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T03_MIC"`, `verifier.timeout_sec = 600.0`, `agent.timeout_sec = 3600.0`, `cpus = 2`, `memory_mb = 4096`, `storage_mb = 8192`, `gpus = 1`, and **no `[verifier.environment]`**.
 
 ---
 
-## 5. Verified Native Harbor 0.28.0 Receipts (No Redundant Re-Run)
+## 3. Real-BME-Systems Authenticity Gate — PASS
 
-Inspected Role B's native Harbor 0.28.0 job artifacts under `/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/` (executed at `15:38:39–15:40:27 +0800`, strictly after the last task file edit at `15:35:05 +0800`, sharing identical `task_checksum = 4e3f7fcae6c38b992f135fad58a41b06607b6ded2e809ef2d9b5497abd1577f3`):
-
-| Run | Trial ID | `reward.txt` | `exception_info` | `reward_valid` | Verifier Cases | Wall (s) | CUDA (ms) | Peak RSS (GiB) | Peak VRAM (GiB) |
-|---|---|---:|---|---|---:|---:|---:|---:|---:|
-| `oracle` | `bme-216-naturecommun-adaptive-ri__3joo9bQ` | **1.0** | `null` | `true` | **107 / 107** | 19.77 | 5211.6 | 1.857 | 0.168 |
-| `nop` | `bme-216-naturecommun-adaptive-ri__Rv9VRn5` | **0.0** | `null` | `true` | **77 / 107** | 51.94 | 503.5 | 1.772 | 0.168 |
-
-All 9 hidden families (`integrity_and_anti_bypass`, `block1`–`block5`, `hard_invariants_and_diffeomorphism`, `regime_and_pooled_slas`, `boundary_stability_determinism_and_resources`) executed completely.
+- **Authentic Biomedical Engineering Computation**: Genuine 3D two-color fluorescence/expansion microscopy GPU volumetric diffeomorphic registration coupled with depth-dependent lateral affine scanner calibration (`R(c, q, b)`), gel-matrix relative slip decoupling (`h(p)`), physical Green-Lagrange strain tensor fidelity (`E(w) = (J^T J - I)/2`), discrete 8-corner Jacobian diffeomorphism enforcement (`det(J) in [0.05, 6.0]`), two-way curvature-normalized cycle consistency, and bead-link contamination posterior calibration (Brier score). Executed on CUDA with PyTorch 3D `grid_sample`, Gaussian pyramids, and multi-scale 3D LNCC differentials via the upstream `LiteLNCCLoss`. Neither a JSONL stdin/stdout puzzle nor a black-box `model.fit()` wrapper.
+- **Container & GPU Compliance**:
+  - `environment/Dockerfile` uses authorized `FROM bmebench-base-imaging-gpu:arm64`, keeps default root user intact, and pins `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`.
+  - `environment/docker-compose.yaml` reserves 1 NVIDIA GPU and preserves default root user.
+  - 100% offline deterministic execution (verified by reverse-order fresh-instance replay within `<= 1e-5` max abs diff).
+  - Resource footprint well within bounds: Oracle peak RSS = `1.81 GiB` (`<= 3.0 GiB`), peak PyTorch CUDA = `0.19 GiB` (`<= 2.0 GiB`), wall time = `71.03 s` (`<= 480 s` suite cap, `600 s` Harbor timeout = 8.45x headroom).
 
 ---
 
-## 6. Ground-Truth Spot-Check (`tests/hidden_grader.py` vs `environment/CONTRACT.md`)
+## 4. Anti-Shortcut, Fairness & Discrimination Gate — PASS
 
-1. **Metric B (95th-percentile raw localization & `R(c, q, b)`) + Forward/Rectify Sign Consistency**: Verified `eval_table_R_f64` clamps `q_z` to `[0, D-1]`, linearly interpolates adjacent rows, leaves `x, y` unbounded, uses `a_list[-1]` over both channels and `floor(n/8)`-cropped centers, and linearly interpolates at zero-based rank `0.95*(M-1)`. Verified physical sign consistency across `generate_pair_data` (`raw_mov` sampled at `x - b_x, y - b_y`), `ref_rectify_scan` (`raw_mov` sampled at `q + a`), `ref_observe`, and bead tracks `r = R(c, p + t(p), b)`. **Exact match.**
-2. **Metrics C & D (Physical Jacobian & Green-Lagrange Strain)**: Verified `physical_jacobian_f64` computes centered differences `(2 * pitch)` in interior and one-sided differences on outer faces in `float64` **before** cropping `floor(n/8)` per end, clamps `det J(u)` at `1e-10` for `C`, and computes `||E(u) - E(t)||_F` over all 9 entries for `D`. **Exact match.**
-3. **Discrete 8-Corner Elementary-Cell Volume Ratios**: Verified `check_discrete_volume_ratios` evaluates all 8 corners `(cz, cy, cx) in {0, 1}^3` of every elementary cell with `high - low` incident edges in `(x, y, z)` column order and enforces `[0.05, 6.0]` on both final forward (`u`) and reverse (`v`) maps. **Exact match.**
-4. **Acceptance Table & Regime Scopes**: Verified all 36 SLA limits in `LIMITS` and all 6 block groupings in `REGIME_BLOCKS` match `CONTRACT.md` verbatim, alongside Metric E (two-way clamped `float64` trilinear RMS over all native centers) and Metric F (equal-weighted mean over all 3 pyramid levels, 2 channels, and `D` native slices). **Exact match.**
+- **Anti-Shortcut & Anti-Leak**:
+  - Images, true tissue deformation `t`, matrix slip `h`, true scanner table `b`, and genuine-link binary labels remain private to the host service; candidates interact only through the strict 3-level progressive acquisition schedule (`s in {4, 2, 1}`, prefixes `8D, 12D, 16D`). Not a self-fuzzable or self-certifiable convex KKT problem.
+  - `environment/CONTRACT.md` specifies interface, geometry, physics, hard checks, exact float64 metric definitions, and all 42 inclusive ceilings with **zero** leaked closed-form algorithm recipes.
+  - `solution/solve.sh` + `solution/extension` preserve the exact `registration.py` prefix up to `    # Editable extension`, never touch `/tests/`, and implement genuine GPU IRLS affine calibration, Dirichlet-sine bead anchoring, material-coordinate slip projection, adaptive compositional LNCC updates, density-weighted symmetric pullback inverse refinement, and residual-based contamination posterior modeling.
+- **Wrong-Control Discrimination (verified directly in `b-controls/r2/`)**:
+  - `ctrl1_nop`: `reward = 0.0` (`79 / 114`, fails `35 / 42` SLAs).
+  - `ctrl2_bypass` (standalone bypass): `reward = 0.0` (`5 / 10`, blocked immediately by integrity & anti-bypass suite).
+  - `ctrl3_decoupled_naive`: `reward = 0.0` (`9 / 72`, fails identical-frame and all `60 / 60` discrete Jacobian checks).
+  - `ctrl4_strong_competent` (genuinely competent classical baseline — passes all 60 hard checks, identical-frame, reverse-order replay, resources, AND passes metrics `C` and `F` across all 7 scopes): `reward = 0.0` (`86 / 114`, fails `28 / 42` SLAs across all 7 scopes on `A, B, D, E`).
+  - `ctrl5_r1_winner` (Round 1 `gpt-6.2-sol medium` winning strategy): `reward = 0.0` (`72 / 114`, passes all hard/integrity/replay/resource checks, fails `42 / 42` SLAs across all 7 scopes and all 6 metrics).
+- **Oracle Headroom**: Verified directly from Harbor `oracle` `verifier/results.json`: all **42 / 42** regime & pooled SLAs pass with headroom ranging from **+15.25%** (`Mild attenuation / C`: `0.089064 <= 0.105093`) to **+36.7%** (`Strong attenuation / C`), exceeding the `>= 15%` fairness requirement with zero flaky host-load microbenchmarks.
 
 ---
 
-## 7. Final Decision
+## 5. Ground-Truth Spot-Check (`tests/hidden_grader.py` vs `environment/CONTRACT.md`) — PASS
 
-Zero blocking defects across provenance, anonymity, real-BME-systems authenticity, fairness, discrimination, and native Harbor 0.28.0 verification receipts. Approved as **`ready_for_luna`** with score **97 / 100**.
+Spot-checked all tricky hidden assertions directly against `CONTRACT.md`:
+1. **All 42 Regime & Pooled Ceilings**: Programmatically parsed the 7×6 Markdown table in `CONTRACT.md` and compared against `CEILINGS` in `tests/hidden_grader.py` — **100% exact match** across all 42 entries and all 7 regime-to-block mappings (`REGIME_BLOCKS`).
+2. **Physical Green-Lagrange Strain (`Metric D`) & Cropping Order**: Verified `compute_green_lagrange_strain_f64` computes centered interior differences `(w[p+e_i] - w[p-e_i]) / (2 * s_i)` and one-sided outer-face differences BEFORE applying the `floor(n/8)` per-end crop (`sl`), computes `E(w) = 0.5 * (J^T J - I)` in `float64`, and averages the full 9-entry Frobenius norm `||E(u) - E(t)||_F` — exact match to `CONTRACT.md`.
+3. **8-Corner Elementary-Cell Discrete Jacobian Determinant**: Verified `check_discrete_jacobian_f64` constructs mapped index endpoints `phi = p + w` in `float64`, takes high-minus-low incident edges `(cx, cy, cz)` at all 8 corners `(dz, dy, dx) in {0, 1}^3` of every elementary cell, computes `det([cx, cy, cz]) = cx . (cy x cz)`, and enforces `[0.05, 6.0]` on both final maps `u` and `v` — exact match to `CONTRACT.md`.
+4. **Curvature-Normalized Two-Way Cycle Consistency (`Metric E`) & Scanner Lookup (`Metric B`, `Metric F`)**: Verified `apply_scanner_R_f64` clamps `z` only for table lookup while leaving `x, y` unbounded, `Metric B` computes linear interpolation at rank `0.95 * (M - 1)` over both channels and cropped centers combined, `Metric E` evaluates both `(u, v)` and `(v, u)` over all native centers via clamped `float64` trilinear interpolation normalized by `max(1e-8, K)` where `K = sqrt(sum_i mean ||S(t[p+e_i] - 2t[p] + t[p-e_i])||_2^2)`, and `Metric F` averages the `6D` slice RMS values equally across all 3 levels, 2 channels, and `D` slices — exact match to `CONTRACT.md`.
+5. **Prefix & Sensor Digests**: Recomputed `sensor.py` SHA-256 (`56199d6a...`) and `registration.py` prefix SHA-256 through `    # Editable extension` (`c71bce64...`); both match constants in `tests/hidden_grader.py`.
+
+---
+
+## 6. Verified Native Harbor 0.28.0 Receipts — PASS
+
+Inspected Role B's native Harbor 0.28.0 job directories directly (no redundant `harbor run` needed; all task file mtimes strictly precede the Harbor runs):
+
+- **Oracle** (`/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-216-naturecommun-adaptive-riemannian-o-oracle/bme-216-naturecommun-adaptive-ri__7bWsS7V`):
+  - `verifier/reward.txt`: `1.0`
+  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward: 1.0`, `n_errors: 0`
+  - `verifier/results.json`: `status: "pass"`, **`114 / 114`** passed across all 10 families (`integrity_and_anti_bypass: 6`, `identical_frame_boundary: 1`, `block_expansion: 12`, `block_chromatic: 12`, `block_axial: 12`, `block_blur: 12`, `block_combined: 12`, `reverse_order_determinism: 2`, `regime_and_pooled_slas: 42`, `resource_and_runtime_budget: 3`), `wall_sec = 71.025 s`, `aggregate_cuda_ms = 16071.986 ms`, `peak_rss_gib = 1.8105`, `peak_cuda_gib = 0.1869`.
+- **Nop** (`/data/shared/benchmarks/bme-bench/synth/b-verify-jobs/bme-216-naturecommun-adaptive-riemannian-o-nop/bme-216-naturecommun-adaptive-ri__Uumx4qS`):
+  - `verifier/reward.txt`: `0.0`
+  - `result.json`: `exception_info: null`, `verifier_result.rewards.reward: 0.0`, `n_errors: 0`
+  - `verifier/results.json`: `status: "fail"`, **`79 / 114`** passed (`35 / 42` regime/pooled SLAs failed).
+
+---
+
+## Summary & Decision
+
+All hard gates pass with zero defects: 2026 full-text paper & exact upstream `fireants` commit grounding, complete Day-1 anonymity, authentic GPU 3D microscopy registration & calibration physics, exact contract-to-verifier alignment, `>= 15.25%` oracle headroom across all 42 SLAs, proven failure of both a strong classical baseline and the Round 1 `gpt-6.2-sol medium` winner, and clean native Harbor 0.28.0 `oracle=1.0` / `nop=0.0` receipts.
+
+**Decision**: Approve **`ready_for_luna`** (Score: **96 / 100**).

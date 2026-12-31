@@ -3,34 +3,96 @@ from scipy.ndimage import gaussian_filter, median_filter
 from scipy.special import ndtr
 
 
-def register(c, edge):
-    # Robust translation, followed by inverse mapping of the polar contour.
-    b = c['bone']
-    shift = np.median(b, axis=1)
-    for _ in range(4):
-        d2 = ((b-shift[:,None])**2).sum(-1)
-        w = np.minimum(1., .64/np.maximum(d2,1.e-8))
-        shift = (w[...,None]*b).sum(1)/w.sum(1)[:,None]
-    a = edge.shape[-1]
-    angle = np.arange(a)*2*np.pi/a
-    dx, dy = shift.T[:,:,None,None]
-    co, si = np.cos(angle), np.sin(angle)
-    radius = c['plan']+edge
-    x, y = radius*co-dx, radius*si-dy
-    # Subtract planning radius at each displaced angle before resampling.
-    q = np.arctan2(y*co-x*si,x*co+y*si)*a/(2*np.pi)
-    i = np.floor(q).astype(int)
-    j = (i+np.arange(a))%a
+
+def pose(c):
+    # Consensus initialization with short, stratified minimal subsets.
+    z, a = c['plan'].shape
+    x,y,h = c['anchors'].T
+    u = h*(2./(3*(z-1)))-1.
+    o = np.ones_like(x)
+    b = np.zeros_like(x)
+    M = np.stack([np.stack([o,b,-y,u,b,-u*y],-1),
+                  np.stack([b,o,x,b,u,u*x],-1)],1)
+    d = c['bone'][0]
+    idx = np.random.default_rng(405).integers(0,8,(80,6))+np.arange(6)//2*8
+    L = M[idx].reshape(len(idx),12,6)
+    Lt = L.transpose(0,2,1)
+    par = np.linalg.solve(Lt@L+.002*np.eye(6),Lt@d[idx].reshape(len(idx),12,1))[:,:,0]
+    err = ((par@M.reshape(-1,6).T-d.ravel()).reshape(len(idx),24,2)**2).sum(-1)
+    p = par[np.minimum(err,.42**2).sum(1).argmin()]
+    for cutoff in [.48,.4,.38,.38]:
+        r = p[2]+u*p[5]
+        sn,cs = np.sin(r),np.cos(r)
+        off = np.stack([(cs-1)*x-sn*y,(cs-1)*y+sn*x],-1)
+        resid = d-off-p[:2]-u[:,None]*p[3:5]
+        M[:,:,2] = np.stack([-sn*x-cs*y,cs*x-sn*y],-1)
+        M[:,:,5] = u[:,None]*M[:,:,2]
+        w = 1/(1+(np.linalg.norm(resid,axis=1)/cutoff)**6)
+        mt = (M*w[:,None,None]).reshape(-1,6).T
+        p += np.linalg.solve(mt@M.reshape(-1,6)+1.e-7*np.eye(6),mt@resid.ravel())
+    return (p[:3]+np.linspace(-1,1,z)[:,None]*p[3:]).T[:,:,None]
+
+
+def register(c, edge, ok):
+    # Back-project measured endpoints. Compare with the planning polygon at
+    # the displaced angle before scattering residuals onto planning vertices.
     p = c['plan']
-    def take(k):
-        return np.take_along_axis(p[None],(j+k)%a,-1)
-    t = q-i
-    interp = take(0) + .5*t*((take(1)-take(-1)) + t*(
-        2*take(-1)-5*take(0)+4*take(1)-take(2) +
-        t*(-take(-1)+3*take(0)-3*take(1)+take(2))))
-    value = np.hypot(x,y)-interp
-    near = np.roll(value,-1,-1)
-    return value + abs(q)*(np.where(q>0,np.roll(value,1,-1),near)-value)
+    z,a = p.shape
+    angle = np.arange(a)*2*np.pi/a
+    dx,dy,yaw = pose(c)
+    co,si = np.cos(angle),np.sin(angle)
+    radius = p+edge[0]
+    x,y = radius*co-dx,radius*si-dy
+    q = (np.arctan2(y*co-x*si,x*co+y*si)-yaw)*a/(2*np.pi)
+    j = np.floor(q).astype(int)
+    t = q-j
+    left = (np.arange(a)+j)%a + a*np.arange(z)[:,None]
+    right = (np.arange(a)+j+1)%a + a*np.arange(z)[:,None]
+    step = 2*np.pi/a
+    base = np.sin(step)/(np.sin((1-t)*step)/p.ravel()[left]+np.sin(t*step)/p.ravel()[right])
+    d = np.hypot(x,y)-base
+    def scatter(v):
+        l = np.bincount(left.ravel(), ((1-t)*v).ravel(),minlength=p.size)
+        r = np.bincount(right.ravel(),(t*v).ravel(),minlength=p.size)
+        return (l+r).reshape(edge.shape)
+    weight = scatter(ok[0])
+    return scatter(ok[0]*d)/weight.clip(.05),weight>.45
+
+def detector(c):
+    # Detached profile segments provide a noisy circular array. Focus the
+    # spectrum by correcting the angular phase of each possible source.
+    from scipy.optimize import minimize
+    z,a = c['plan'].shape
+    theta = 2*np.pi*np.arange(a)/a
+    dirs = np.stack([np.cos(theta),np.sin(theta)],-1)
+    h = np.nan_to_num(c['hu'][0])
+    sel = np.r_[0:7,26:33]
+    y = h[...,sel].reshape(z,a,2,7)
+    y = (y-y.mean(-1,keepdims=True)).reshape(z,a,14)
+    f = np.arange(.48,2.04,.065)
+    u = np.linspace(-1.,1.,z)
+    X = np.exp(-1j*c['offset'][sel,None]*f)
+    spec = (y.reshape(-1,14)@X).reshape(z,a,-1)
+    spec *= np.exp(-1j*c['plan'][...,None]*f)
+    # Axial subarrays retain coherence under tilt.
+    groups = np.array_split(np.arange(z),4)
+    U = np.array([u[g].mean() for g in groups])
+    S = np.stack([spec[g].sum(0) for g in groups])
+    S /= np.linalg.norm(S)+1.e-10
+    grid = np.arange(-3.6,3.61,1.2)
+    trial = np.stack(np.meshgrid(grid,grid),-1).reshape(-1,2)
+    ph = np.exp(1j*(trial@dirs.T)[...,None]*f)
+    energy = np.abs(np.matmul(S.transpose(2,0,1),ph.transpose(2,1,0)))**2
+    start = np.linalg.lstsq(np.stack([np.ones_like(U),U],1),
+                            trial[energy.sum(0).argmax(1)],rcond=None)[0]
+    def fun(p):
+        v = p[:2]+U[:,None]*p[2:]
+        shifted = S*np.exp(1j*(v@dirs.T)[...,None]*f)
+        total = shifted.sum(1,keepdims=True)
+        grad = (2.*(shifted*total.conj()).imag*f).sum(2)@dirs
+        return -np.sum(abs(total)**2),np.r_[grad.sum(0),U@grad]
+    fit = minimize(fun,start.ravel(),jac=True,method='BFGS',options=dict(maxiter=12,gtol=.0002))
+    return fit.x, dirs
 
 
 def blur(x, scale):
@@ -88,10 +150,14 @@ def recover(case):
         weight = deriv/np.hypot(.23,res)
         step = (res*weight).sum(-1)/(deriv*weight).sum(-1).clip(.01)
         edge += np.clip(step,-1.,1.)*ok
-    # Remap with provisional values across holes to avoid boundary bias.
-    rough = smooth_fill(case,edge,ok,.93)
-    raw = register(case,np.where(ok,edge,rough))
-    return case['plan']+smooth_fill(case,raw,ok,.98)
+    raw, ok = register(case,edge,ok)
+    history = case['history']
+    base = smooth_fill(case,raw,ok,1.)
+    if len(history):
+        prior = history[-1:]-case['plan']
+        filled = prior + smooth_fill(case,raw-prior,ok,1.25)
+        base = np.where(ok, .7*base+.3*filled,filled)
+    return case['plan']+base
 
 
 def correct(c):
@@ -99,7 +165,11 @@ def correct(c):
     # Use a cubic spline basis at 1 mm knots. Fit only detached tissue
     # and air samples. Eliminate per-profile offsets via partial centering.
     h = c['hu']
-    r = c['plan'][...,None]+c['offset']
+    axis, dirs = detector(c)
+    u = np.linspace(-1.,1.,len(c['plan']))
+    xy = axis[:2]+u[:,None]*axis[2:]
+    s = c['plan'][...,None]+c['offset']
+    r = np.hypot(s*dirs[:,0,None]-xy[:,0,None,None],s*dirs[:,1,None]-xy[:,1,None,None])
     origin = int(np.floor(r.min()))-2
     K = int(r.max()-origin)+4
     i = r.astype(int)-origin

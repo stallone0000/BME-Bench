@@ -1,15 +1,28 @@
         from scipy.signal import firwin
         # Estimate the unobserved register state by interval likelihood in
         # the stop band. A change of state must also explain the return edge.
-        h = firwin(55, 56, pass_zero=False, fs=128)
+        h = firwin(55, 55, pass_zero=False, fs=128)
         gram = np.convolve(h, h[::-1])
         energy = np.array([np.linalg.norm(np.convolve(h, np.ones(j)))**2
                            for j in range(1, 25)])
         starts = np.arange(28, 464-28)
         ends = starts[None, :] + np.arange(1, 25)[:, None]
         fit = x.cpu().numpy().astype(float)
-        for row in fit:
-            for _ in range(10):
+        # Estimate lane imbalance on each page. The modulated signal is a
+        # regressor for its own mirror image. Suppress large innovations
+        # from register transitions while comparing calibration states.
+        pages = fit.reshape(-1, 116)
+        phase = np.tile([1., -1.], 58)
+        filt = firwin(33, 56, pass_zero=False, fs=128)
+        hp = np.lib.stride_tricks.sliding_window_view(pages, 33, axis=1) @ filt
+        mirror = np.lib.stride_tricks.sliding_window_view(pages*phase, 33, axis=1) @ filt
+        grid = np.arange(-2, 3)/16
+        residual = (hp[:,:,None] - mirror[:,:,None]*grid)/(1-grid**2)
+        score = np.log1p((residual/.06)**2).sum(1)
+        pages /= 1 + grid[score.argmin(1),None]*phase
+        def remove(row, gram, energy):
+            row = row.copy()
+            for _ in range(8):
                 response = np.convolve(row, gram, 'same')
                 c = np.r_[0., response.cumsum()]
                 score = c[ends] - c[starts]
@@ -20,4 +33,31 @@
                 if improvement[d,i] < .8:
                     break
                 row[starts[i]:ends[d,i]] -= gain[d,i]
-        x = torch.as_tensor(fit, dtype=x.dtype, device=x.device)
+            return row
+
+        # A page densely covered by offsets may mimic an incorrect
+        # lane calibration. Refit both nuisance states on suspect rows.
+        def cost(row):
+            return np.linalg.norm(np.convolve(row, h, 'same')[20:-20])
+        raw = x.cpu().numpy()
+        alt = firwin(45, 57, pass_zero=False, fs=128)
+        g2 = np.convolve(alt, alt[::-1])
+        e2 = np.array([np.linalg.norm(np.convolve(alt, np.ones(j)))**2
+                       for j in range(1, 25)])
+        wide = firwin(35, 53, pass_zero=False, fs=128)
+        g3 = np.convolve(wide, wide[::-1])
+        e3 = np.array([np.linalg.norm(np.convolve(wide, np.ones(j)))**2
+                       for j in range(1, 25)])
+        for i, obs in enumerate(fit):
+            best = remove(obs, gram, energy)
+            if cost(best) > .65:
+                best = min(best, remove(obs, g2, e2), remove(obs, g3, e3), key=cost)
+                for j in range(4):
+                    if cost(best) <= .65:
+                        break
+                    page = slice(116*j,116*(j+1))
+                    trial = obs.copy()
+                    for g in grid:
+                        trial[page] = raw[i,page]/(1+g*phase)
+                        best = min(best, remove(trial, gram, energy), key=cost)
+            fit[i] = best

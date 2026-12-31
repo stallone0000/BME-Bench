@@ -1,0 +1,3 @@
+# Archived solution replay
+
+The only submission artifacts are tracking.py and mapping.py. Source is the successful trial identified by HARBOR-SOL62M-R0.json. recover.py extracts all edits, in order, from the recorded tool calls including restores of saved versions. It omits test commands and redirects the temporary backup paths to the replay directory. runs/r1/replay.sh is the extracted script. Compare the two final files in runs/r1/replay with this directory. check-recovery.sh checks their numerical identity against the original unrounded first-regime results using the archived renderer, data generator, metric code and input seed. runs/r1/recovery.txt contains expected values, observed values and absolute differences.

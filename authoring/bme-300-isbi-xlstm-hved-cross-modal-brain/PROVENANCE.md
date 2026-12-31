@@ -1,0 +1,16 @@
+# Private provenance
+
+Shenghao Zhu, Yifei Chen, Shuo Jiang, Weihong Chen, Chang Liu, Yuanhan Wang, Xu Chen, Yifan Ke, Feiwei Qin, Changmiao Wang and Zhu Zhu. “XLSTM-HVED: Cross-Modal Brain Tumor Segmentation and MRI Reconstruction Method Using Vision XLSTM and Heteromodal Variational Encoder-Decoder.” 2025 IEEE 22nd International Symposium on Biomedical Imaging (ISBI), pp. 1–5. Venue and year per seed and repository citation. Full text consulted in paper.txt (five-page PDF https://arxiv.org/pdf/2412.07804v4.pdf, revision dated 23 Dec 2026). Seed DOI blank.
+
+Official source https://github.com/quanato607/xlstm-hved at c1e1542b31842ef6a8934837d9b7c12dc580bae1 (verified local Git HEAD). No top-level license or attribution headers in extracted blocks. Keep this mapping with the private materials.
+
+| Paper | Implementation and benchmark scope |
+|---|---|
+| §1 and §2.1, Fig. 1 | RA_HVED.py XLSTM_HVED (944–957), AbstractFusion3DUNet.forward (especially 570–649). Joint segmentation and completion with absent contrasts. |
+| §2.2 | buildingblocks.py ProductOfExperts (846–867), ProductOfExperts2 for batched drops, RA_HVED.py mod_mu/logvar, reparametrize(valid=True). Independent diagonal Gaussians plus prior, reciprocal summed precision for variance and precision-weighted mean. Extract first operator and use posterior mean at inference. |
+| §2.3 and Fig. 2 left | UxLSTM/nnunetv2/nets/vil_layer.py forward_patch_token and vision_lstm.py parallel_stabilized_simple (48–132), MatrixLSTMCell. Log cumulative forget gates, causal query-key covariance retrieval with stabilized normalizer. Extract cell kernel, use bounded spatial sequences and fixed projections. |
+| §2.4 and Fig. 2 right | RA_HVED.py Seg_Recon_DuSFEDecoder.forward (around 158–199), modules/DuSFE.py DuSEAttention (89–157). Pooled vector fusion and local spatial fusion gate both branches before final projection. Use actual forward (residual sum and batch normalization), with deterministic weights. |
+| §3.1–3.3, Tables 1–2 | BraTSdataset.py load_subject_data 325ff, evaluation.py 350ff, metrics.py DiceRegion and getHausdorff_KD, README. Registered 1 mm input order T1c,T1,FLAIR,T2 differs from printed table order. WT={1,2,3}, TC={1,3}, ET={3}, exclude cavity 4. All 15 nonempty subsets. Paper compares Dice and HD95 and ablates each mechanism. We retain nested Dice and add direct completion errors. |
+| §5 | Retrospective open data study. No intervention constraints or explicit numerical safety limits. Here only synthetic data, with anatomical and numerical consistency checks. |
+
+The text has no numbered equations or numbered algorithms. Reported training (V100, batch 2, 72 hours, 80/20 split) is outside scope. The benchmark adapts core inference operators to a reduced physical latent space, replacing learned weights and full-volume CNNs. It does not reproduce reported clinical performance.

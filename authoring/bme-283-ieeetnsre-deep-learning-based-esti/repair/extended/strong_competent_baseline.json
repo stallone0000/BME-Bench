@@ -1,0 +1,545 @@
+{
+  "counts": {
+    "total": 38,
+    "pass": 29,
+    "fail": 9
+  },
+  "families": {
+    "integrity_and_anti_bypass": {
+      "pass": 13,
+      "fail": 0,
+      "passed": true
+    },
+    "invariants_and_boundaries": {
+      "pass": 5,
+      "fail": 0,
+      "passed": true
+    },
+    "determinism_and_statelessness": {
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "R01_nominal_field": {
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "R02_beacon_bias_bursts": {
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "R03_nonlinear_clock_warp": {
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "R04_packet_dropouts": {
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "R05_mount_vibration": {
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "R06_impulsive_artifacts": {
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "R07_cadence_drift": {
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "R08_asymmetric_limp": {
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "R09_brisk_loading_short_ds": {
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "R10_slow_prolonged_ds": {
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "R11_soft_tissue_coupling": {
+      "pass": 1,
+      "fail": 0,
+      "passed": true
+    },
+    "R12_combined_adversarial": {
+      "pass": 0,
+      "fail": 1,
+      "passed": false
+    },
+    "pooled_sla": {
+      "pass": 1,
+      "fail": 4,
+      "passed": false
+    },
+    "resource_and_budget": {
+      "pass": 2,
+      "fail": 0,
+      "passed": true
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "immutable_encoder.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "immutable_pipeline.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "immutable_source.npy",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "prefix_frames.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "modified_frames.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "prefix_gait.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "modified_gait.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "signature_frames.py",
+      "passed": true,
+      "detail": "params=['x', 'stamps', 'lab', 'forces']"
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "signature_gait.py",
+      "passed": true,
+      "detail": "params=['aligned', 'prior', 'lab', 'forces', 'lab_prior']"
+    },
+    {
+      "family": "invariants_and_boundaries",
+      "name": "variable_length_128",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "invariants_and_boundaries",
+      "name": "input_immutability",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "invariants_and_boundaries",
+      "name": "antipodal_quaternion_invariance",
+      "passed": true,
+      "detail": "dt=0.000e+00, dP=0.000e+00"
+    },
+    {
+      "family": "invariants_and_boundaries",
+      "name": "reconstruct_input_immutability",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "invariants_and_boundaries",
+      "name": "endpoint_packet_gaps",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "determinism_and_statelessness",
+      "name": "order_independence_and_repeatability",
+      "passed": true,
+      "detail": "dt=0.000e+00, dP=0.000e+00"
+    },
+    {
+      "family": "R01_nominal_field",
+      "name": "R01_nominal_field_sla",
+      "passed": true,
+      "detail": "ok",
+      "metrics": {
+        "clock": 0.2633920063740418,
+        "bilateral": 1.3157362316923615,
+        "total": 2.2472162472851753,
+        "transfer": 2.8301898832869146,
+        "loading_rate": 0.38876330948297394
+      }
+    },
+    {
+      "family": "R02_beacon_bias_bursts",
+      "name": "R02_beacon_bias_bursts_sla",
+      "passed": false,
+      "detail": "clock=3.4972>0.55, bilateral=3.6962>1.8, transfer=9.3099>5.25, loading_rate=0.6491>0.6",
+      "metrics": {
+        "clock": 3.4972269824047206,
+        "bilateral": 3.6962322694592027,
+        "total": 2.3504975967947104,
+        "transfer": 9.309935109064092,
+        "loading_rate": 0.6490925688330003
+      }
+    },
+    {
+      "family": "R03_nonlinear_clock_warp",
+      "name": "R03_nonlinear_clock_warp_sla",
+      "passed": false,
+      "detail": "clock=1.4584>0.55, bilateral=2.0190>1.8, transfer=5.4276>5.25",
+      "metrics": {
+        "clock": 1.4584406422038707,
+        "bilateral": 2.0189600324921346,
+        "total": 2.3266351440420174,
+        "transfer": 5.4275672126466175,
+        "loading_rate": 0.46294459012510214
+      }
+    },
+    {
+      "family": "R04_packet_dropouts",
+      "name": "R04_packet_dropouts_sla",
+      "passed": true,
+      "detail": "ok",
+      "metrics": {
+        "clock": 0.28643134603788245,
+        "bilateral": 1.5213935355753503,
+        "total": 2.3004329997550452,
+        "transfer": 3.2589488964543114,
+        "loading_rate": 0.41981932165129576
+      }
+    },
+    {
+      "family": "R05_mount_vibration",
+      "name": "R05_mount_vibration_sla",
+      "passed": true,
+      "detail": "ok",
+      "metrics": {
+        "clock": 0.24689922291754934,
+        "bilateral": 1.2102383550627627,
+        "total": 2.0154541674382163,
+        "transfer": 2.8557003582517666,
+        "loading_rate": 0.3781593237939591
+      }
+    },
+    {
+      "family": "R06_impulsive_artifacts",
+      "name": "R06_impulsive_artifacts_sla",
+      "passed": false,
+      "detail": "bilateral=1.8043>1.8, total=3.1750>2.4",
+      "metrics": {
+        "clock": 0.27412010083590277,
+        "bilateral": 1.8043319414763959,
+        "total": 3.1749927274077923,
+        "transfer": 4.141347979388382,
+        "loading_rate": 0.5303111845262765
+      }
+    },
+    {
+      "family": "R07_cadence_drift",
+      "name": "R07_cadence_drift_sla",
+      "passed": true,
+      "detail": "ok",
+      "metrics": {
+        "clock": 0.24775782530467977,
+        "bilateral": 1.1984083506880798,
+        "total": 2.0295190566513464,
+        "transfer": 2.540682297658826,
+        "loading_rate": 0.3741319134764415
+      }
+    },
+    {
+      "family": "R08_asymmetric_limp",
+      "name": "R08_asymmetric_limp_sla",
+      "passed": false,
+      "detail": "total=2.4619>2.4",
+      "metrics": {
+        "clock": 0.3018168414706513,
+        "bilateral": 1.2628240375618338,
+        "total": 2.46191211901858,
+        "transfer": 2.498049306092126,
+        "loading_rate": 0.3587546453192355
+      }
+    },
+    {
+      "family": "R09_brisk_loading_short_ds",
+      "name": "R09_brisk_loading_short_ds_sla",
+      "passed": true,
+      "detail": "ok",
+      "metrics": {
+        "clock": 0.28603774830009626,
+        "bilateral": 1.173124910229338,
+        "total": 2.160032762736664,
+        "transfer": 3.1032367146640065,
+        "loading_rate": 0.45545607627249285
+      }
+    },
+    {
+      "family": "R10_slow_prolonged_ds",
+      "name": "R10_slow_prolonged_ds_sla",
+      "passed": true,
+      "detail": "ok",
+      "metrics": {
+        "clock": 0.22419795217050562,
+        "bilateral": 0.9021926906749922,
+        "total": 1.6557531865543877,
+        "transfer": 1.4676972469511513,
+        "loading_rate": 0.24781948911805285
+      }
+    },
+    {
+      "family": "R11_soft_tissue_coupling",
+      "name": "R11_soft_tissue_coupling_sla",
+      "passed": true,
+      "detail": "ok",
+      "metrics": {
+        "clock": 0.32544048271083204,
+        "bilateral": 1.2808250544090494,
+        "total": 1.9751104542180862,
+        "transfer": 2.758679736274965,
+        "loading_rate": 0.3875778984839338
+      }
+    },
+    {
+      "family": "R12_combined_adversarial",
+      "name": "R12_combined_adversarial_sla",
+      "passed": false,
+      "detail": "clock=4.0076>0.55, bilateral=4.5395>1.8, total=4.1275>2.4, transfer=9.5068>5.25, loading_rate=0.7620>0.6",
+      "metrics": {
+        "clock": 4.007640066500069,
+        "bilateral": 4.539533814618631,
+        "total": 4.127491387049484,
+        "transfer": 9.5067878340604,
+        "loading_rate": 0.7619567827719284
+      }
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_clock",
+      "passed": false,
+      "detail": "val=0.9516, limit=0.33, headroom=-188.4%",
+      "metrics": {
+        "value": 0.9516167681025668,
+        "limit": 0.33,
+        "headroom_pct": -188.37
+      }
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_bilateral",
+      "passed": false,
+      "detail": "val=1.8270, limit=1.38, headroom=-32.4%",
+      "metrics": {
+        "value": 1.8269834353283443,
+        "limit": 1.38,
+        "headroom_pct": -32.39
+      }
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_total",
+      "passed": false,
+      "detail": "val=2.4021, limit=1.6, headroom=-50.1%",
+      "metrics": {
+        "value": 2.402087320745959,
+        "limit": 1.6,
+        "headroom_pct": -50.13
+      }
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_transfer",
+      "passed": false,
+      "detail": "val=4.1416, limit=4.05, headroom=-2.3%",
+      "metrics": {
+        "value": 4.141568547899463,
+        "limit": 4.05,
+        "headroom_pct": -2.26
+      }
+    },
+    {
+      "family": "pooled_sla",
+      "name": "pooled_loading_rate",
+      "passed": true,
+      "detail": "val=0.4512, limit=0.52, headroom=13.2%",
+      "metrics": {
+        "value": 0.4512322586545577,
+        "limit": 0.52,
+        "headroom_pct": 13.22
+      }
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "frozen_model_unmodified",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "upstream_cnn_bilstm_executed",
+      "passed": true,
+      "detail": "forward_calls=984 (expected>=984)"
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "zero_stdout",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_anti_bypass",
+      "name": "no_side_effect_files",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "resource_and_budget",
+      "name": "runtime_budget",
+      "passed": true,
+      "detail": "runtime=103.01s (limit=530.0s)"
+    },
+    {
+      "family": "resource_and_budget",
+      "name": "memory_budget",
+      "passed": true,
+      "detail": "peak_rss=592.8MiB (limit=3072.0MiB)"
+    }
+  ],
+  "reward": 0.0,
+  "output_sha256": "0ba945daa8e072a135edbf5d9b32b09a955e02f373de55de555d85a0c58f7dac",
+  "pooled": {
+    "clock": 0.9516167681025668,
+    "bilateral": 1.8269834353283443,
+    "total": 2.402087320745959,
+    "transfer": 4.141568547899463,
+    "loading_rate": 0.4512322586545577
+  },
+  "pooled_limits": {
+    "clock": 0.33,
+    "bilateral": 1.38,
+    "total": 1.6,
+    "transfer": 4.05,
+    "loading_rate": 0.52
+  },
+  "regimes": {
+    "R01_nominal_field": {
+      "clock": 0.2633920063740418,
+      "bilateral": 1.3157362316923615,
+      "total": 2.2472162472851753,
+      "transfer": 2.8301898832869146,
+      "loading_rate": 0.38876330948297394
+    },
+    "R02_beacon_bias_bursts": {
+      "clock": 3.4972269824047206,
+      "bilateral": 3.6962322694592027,
+      "total": 2.3504975967947104,
+      "transfer": 9.309935109064092,
+      "loading_rate": 0.6490925688330003
+    },
+    "R03_nonlinear_clock_warp": {
+      "clock": 1.4584406422038707,
+      "bilateral": 2.0189600324921346,
+      "total": 2.3266351440420174,
+      "transfer": 5.4275672126466175,
+      "loading_rate": 0.46294459012510214
+    },
+    "R04_packet_dropouts": {
+      "clock": 0.28643134603788245,
+      "bilateral": 1.5213935355753503,
+      "total": 2.3004329997550452,
+      "transfer": 3.2589488964543114,
+      "loading_rate": 0.41981932165129576
+    },
+    "R05_mount_vibration": {
+      "clock": 0.24689922291754934,
+      "bilateral": 1.2102383550627627,
+      "total": 2.0154541674382163,
+      "transfer": 2.8557003582517666,
+      "loading_rate": 0.3781593237939591
+    },
+    "R06_impulsive_artifacts": {
+      "clock": 0.27412010083590277,
+      "bilateral": 1.8043319414763959,
+      "total": 3.1749927274077923,
+      "transfer": 4.141347979388382,
+      "loading_rate": 0.5303111845262765
+    },
+    "R07_cadence_drift": {
+      "clock": 0.24775782530467977,
+      "bilateral": 1.1984083506880798,
+      "total": 2.0295190566513464,
+      "transfer": 2.540682297658826,
+      "loading_rate": 0.3741319134764415
+    },
+    "R08_asymmetric_limp": {
+      "clock": 0.3018168414706513,
+      "bilateral": 1.2628240375618338,
+      "total": 2.46191211901858,
+      "transfer": 2.498049306092126,
+      "loading_rate": 0.3587546453192355
+    },
+    "R09_brisk_loading_short_ds": {
+      "clock": 0.28603774830009626,
+      "bilateral": 1.173124910229338,
+      "total": 2.160032762736664,
+      "transfer": 3.1032367146640065,
+      "loading_rate": 0.45545607627249285
+    },
+    "R10_slow_prolonged_ds": {
+      "clock": 0.22419795217050562,
+      "bilateral": 0.9021926906749922,
+      "total": 1.6557531865543877,
+      "transfer": 1.4676972469511513,
+      "loading_rate": 0.24781948911805285
+    },
+    "R11_soft_tissue_coupling": {
+      "clock": 0.32544048271083204,
+      "bilateral": 1.2808250544090494,
+      "total": 1.9751104542180862,
+      "transfer": 2.758679736274965,
+      "loading_rate": 0.3875778984839338
+    },
+    "R12_combined_adversarial": {
+      "clock": 4.007640066500069,
+      "bilateral": 4.539533814618631,
+      "total": 4.127491387049484,
+      "transfer": 9.5067878340604,
+      "loading_rate": 0.7619567827719284
+    }
+  },
+  "regime_limits": {
+    "clock": 0.55,
+    "bilateral": 1.8,
+    "total": 2.4,
+    "transfer": 5.25,
+    "loading_rate": 0.6
+  },
+  "walk_runtime_sec": 103.008,
+  "peak_rss_mib": 592.8,
+  "cnn_bilstm_forward_calls": 984
+}

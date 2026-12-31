@@ -3,12 +3,15 @@ set -eu
 cd /workspace
 cat > survival.py <<'PY'
 """Adapted survival loss and site integration points."""
+
 import numpy as np
 import torch
+
 
 class CoxLoss(torch.nn.Module):
     def __init__(self):
         super(CoxLoss, self).__init__()
+
     @staticmethod
     def get_R_matrix(survival_time):
         return survival_time[None, :] >= survival_time[:, None]
@@ -33,10 +36,10 @@ class CoxLoss(torch.nn.Module):
         risk_set_sum = R_matrix.mm(torch.exp(pred))
         diff = pred - torch.log(risk_set_sum)
         sum_diff_in_observed = torch.transpose(diff, 0, 1).mm(survival_event)
-        loss = (- (sum_diff_in_observed) / n_observed).reshape((-1,))
+        loss = (-(sum_diff_in_observed) / n_observed).reshape((-1,))
         return loss
 
-    def forward(self, y_pred,  labels, **_):
+    def forward(self, y_pred, labels, **_):
         """
         Compute the loss.
         Parameters
@@ -51,95 +54,106 @@ class CoxLoss(torch.nn.Module):
         loss = self.neg_par_log_likelihood(y_pred, labels)
         return loss
 
-
     def calibrate(self, score, labels):
         """Return a positive slope and the three baseline cumulative hazards."""
-        from scipy.optimize import minimize_scalar
-        y = torch.from_numpy(labels)
-        s = torch.from_numpy(score)
-        def fn(b):
-            return self(s*b, y).item()
-        b = minimize_scalar(fn, bounds=(.25,2.), method="bounded",
-                            options={"xatol":1e-8}).x
-        e, t = labels.T
-        mass = self.get_R_matrix(y[:,1]).to(s) @ torch.exp(s*b)
-        increments = e / mass.numpy()
-        return b, np.array([increments[t<=u].sum() for u in (12,36,60)])
+        from scipy.optimize import brentq
+
+        t = labels[:, 1].astype(int)
+        e = labels[:, 0]
+        count = np.bincount(t, e)
+
+        def at_risk(v):
+            return np.bincount(t, v)[::-1].cumsum()[::-1]
+
+        def gradient(b):
+            w = np.exp(b * score)
+            return count @ (at_risk(score * w) / at_risk(w)) - e @ score
+
+        b = (
+            0.25
+            if gradient(0.25) >= 0
+            else 2.0
+            if gradient(2.0) <= 0
+            else brentq(gradient, 0.25, 2.0)
+        )
+        increments = count / at_risk(np.exp(b * score))
+        return b, np.array([increments[: k + 1].sum() for k in (12, 36, 60)])
 
 
-
-def restore(central, local, x):
-    """Return corrected descriptors at the original support."""
-    out = np.full_like(x, np.nan)
-    keep = np.isfinite(x).any(axis=1)
-    if keep.any():
-        out[keep] = correct(central, local, x[keep])
-    return out
+def modes(x, cutoff):
+    eig, vec = np.linalg.eigh(x.T @ x / len(x))
+    keep = eig > max(cutoff, 6 * np.median(eig))
+    return vec[:, keep] * np.sqrt(eig[keep])
 
 
-def modes(a):
-    eig, vec = np.linalg.eigh(a.T @ a / len(a))
-    use = eig > max(.04, 6*np.median(eig))
-    return vec[:,use]*np.sqrt(eig[use])
-
-
-def correct(c, l, x):
-    # Learn tissue modes separately from the residual acquisition process.
+def panel(c, l):
+    # Infer the two transfer functions in central factor coordinates.
     mu = c.mean(0)
-    tissue = modes(c-mu)
-    residual = l-c
-    offset = np.median(residual,axis=0)
-    r = residual-offset
-    z = np.clip(r,-1.7,1.7)
-    for i in range(16):
-        u = modes(z)
-        fit = z@np.linalg.pinv(u.T)@u.T
-        scale = max(.18, 1.3*.77**i)
-        z = fit + np.clip(r-fit,-scale,scale)
-    # Recenter across paired reads after suppressing focal failures.
-    offset += z.mean(0)
-    artifact = modes(z-z.mean(0))*1.45
-    basis = np.column_stack((tissue,artifact))
-    a = np.nan_to_num(x-mu-offset)
-    present = np.isfinite(x)
-    w = present.astype(float)
-    eye = np.eye(basis.shape[1])
-    # Sparse corruption competes with large, genuine biological responses.
-    # Seek a compact set of exclusions with large predictive innovations.
-    def solve(w):
-        normal = basis.T @ (w[:,:,None]*basis) + .009*eye
-        rhs = (a*w)@basis
-        coeff = np.linalg.solve(normal,rhs[...,None])[...,0]
-        return coeff, a-coeff@basis.T, normal
+    bio = modes(c - mu, 0.05)
+    covariates = np.column_stack((np.ones(len(c)), (c - mu) @ np.linalg.pinv(bio.T)))
+    delta = l - c
+    trim = np.clip(delta - np.median(delta, axis=0), -1.65, 1.65)
+    v = np.linalg.eigh(np.cov(trim.T))[1][:, -1]
+    route = (trim - trim.mean(0)) @ v > 0
+    for scale in (1.0, 0.6, 0.45, 0.38):
+        if min(route.sum(), (~route).sum()) < 15:
+            route = np.arange(len(c)) % 2 == 0
+        estimates = []
+        for group in (route, ~route):
+            a, b = covariates[group], delta[group]
+            d = b.copy()
+            for _ in range(6):
+                coef = np.linalg.lstsq(a, d, rcond=None)[0]
+                fit = a @ coef
+                d = fit + np.clip(b - fit, -scale, scale)
+            estimates.append(coef)
+        err = np.array([delta - covariates @ coef for coef in estimates])
+        route = np.minimum(err**2, 1.2).sum(2).argmin(0) == 0
 
-    def cost(c,e):
-        return np.sum(np.minimum(e**2,.191)*present,axis=1)+.009*np.sum(c*c,axis=1)
+    # Estimate shared technical directions and refit both versions after
+    # removing sparse extraction errors in the paired residuals.
+    design = np.hstack((covariates * route[:, None], covariates * ~route[:, None]))
+    z = delta.copy()
+    for scale in (1.0, 0.65, 0.42, 0.32, 0.28, 0.28, 0.28, 0.28):
+        coef = np.linalg.lstsq(design, z, rcond=None)[0]
+        residual = z - design @ coef
+        robust = np.clip(residual, -max(1.0, scale), max(1.0, scale))
+        basis = modes(robust, 0.22)
+        fitted = design @ coef + residual @ basis @ np.linalg.pinv(basis)
+        z = fitted + np.clip(delta - fitted, -scale, scale)
+    tech = modes(z - design @ coef, 0.22)
+    return mu, bio, tech, np.split(coef, 2)
 
-    rows = np.arange(len(w))
-    for i in range(5):
-        coeff, error, normal = solve(w)
-        leverage = ((basis@np.linalg.inv(normal))*basis).sum(2)
-        d = w*error**2/np.maximum(1-leverage,.003)
-        worst = d.argmax(1)
-        active = d[rows,worst]>.19
-        w[active,worst[active]] = 0
-        if not active.any():
-            break
-    base, residual, _ = solve(w)
-    support = w
-    # Second candidate from continuous robust fitting.
-    w = present.astype(float)
-    for scale in (.80,.42,.26,.18,.17,.20,.31,.45):
-        coeff, error, _ = solve(w)
-        ratio = (error/scale)**2
-        w = present/(1+ratio**(2 if scale==.45 else 1))
-    choose = cost(base,residual) < cost(coeff,error)
-    w = np.where(choose[:,None], support, w)
-    for i in range(3):
-        coeff, error, _ = solve(w)
-        w = present * (abs(error)<.44)
-    estimate = mu+coeff[:,:tissue.shape[1]]@tissue.T
-    estimate += .27*w*error
-    return np.where(present,np.clip(estimate,-12,12),np.nan)
 
+def decode(x, mu, bio, tech, coef):
+    # Competing robust explanations with missing coordinates marginalized.
+    basis = np.column_stack((bio + coef[1:].T, tech))
+    mask = np.isfinite(x)
+    y = np.nan_to_num(x - mu - coef[0])
+    weights = mask.astype(float)
+    penalty = 0.014 * np.eye(basis.shape[1])
+    for scale in (1.0, 0.55, 0.34, 0.26, 0.28, 0.4, 0.5, 0.5):
+        normal = basis.T @ (weights[:, :, None] * basis) + penalty
+        rhs = (weights * y) @ basis
+        factors = np.linalg.solve(normal, rhs[..., None])[..., 0]
+        residual = y - factors @ basis.T
+        weights = mask / (
+            1 + (residual / scale) ** (2 if scale < 0.4 or scale >= 0.55 else 6)
+        )
+    deviance = np.sum(mask * np.minimum(residual**2, 0.42), 1) + 0.014 * np.sum(
+        factors**2, 1
+    )
+    out = mu + factors[:, : bio.shape[1]] @ bio.T + 0.20 * weights * residual
+    return deviance, out
+
+
+def restore_joint(central, local, x):
+    from threadpoolctl import threadpool_limits
+
+    with threadpool_limits(limits=1, user_api="blas"):
+        c, l, values = (v.reshape(len(v), -1) for v in (central, local, x))
+        mu, bio, tech, estimates = panel(c, l)
+        (d0, y0), (d1, y1) = [decode(values, mu, bio, tech, a) for a in estimates]
+        y = np.where((d0 < d1)[:, None], y0, y1).reshape(x.shape)
+        return np.where(np.isnan(x), np.nan, np.clip(y, -12.0, 12.0))
 PY

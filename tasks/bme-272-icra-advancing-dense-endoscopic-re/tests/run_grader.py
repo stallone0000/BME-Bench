@@ -1,4 +1,4 @@
-"""Blind independent hidden verifier for bme-272-icra-advancing-dense-endoscopic-re.
+"""Rolling-shutter hidden verifier for bme-272-icra-advancing-dense-endoscopic-re.
 
 Implements all contract, physical, anti-bypass, determinism, boundary, pooled
 and worst-regime SLAs strictly from CONTRACT.md.
@@ -8,6 +8,7 @@ import json
 import os
 import pickle
 import pwd
+import signal
 import shutil
 import stat
 import struct
@@ -31,7 +32,7 @@ from synth_endoscope import generate_suite, H_EVAL, W_EVAL, N_FRAMES  # noqa: E4
 
 # Frozen public file SHA-256 hashes from PUBLIC-HANDOFF.md
 FROZEN_PIPELINE_SHA256 = {
-    "CONTRACT.md": "3a7c7047bec6aad42d08a848ebcdc3b01e0b2c269df280e121d401d23d58b4cf",
+    "CONTRACT.md": "a005fd93f8004f555861564dc5a57ae354faf63db9202c8fcbbe990ba522ca9d",
     "engine.py": "c216597362495158dc15148ba864a8bb20677b9e996f96a24c7659d8e9ecab3b",
     "geometry.py": "afbcb0ad72720a39baab87d936ecf1b856d18fae53d5d46f4544247e16abb954",
     "renderer.py": "4397e6a160ed3e9b7943966e85c8f5b03840db88887d0a337f9ffc4325475029",
@@ -44,20 +45,20 @@ STARTER_SUBMISSION_SHA256 = {
 
 # Exact CONTRACT.md thresholds (no rounding precedes comparisons)
 POOLED_LIMITS = {
-    "scan_mm": 0.1,
-    "position_mm": 0.141,
-    "rotation_deg": 0.186,
-    "depth_mm": 0.0468,
-    "normal_deg": 1.055,
-    "color": 0.00515,
+    "scan_mm": 0.0575,
+    "position_mm": 0.204,
+    "rotation_deg": 0.303,
+    "depth_mm": 0.032,
+    "normal_deg": 0.975,
+    "color": 0.00475,
 }
 REGIME_LIMITS = {
-    "scan_mm": 0.1,
-    "position_mm": 0.208,
-    "rotation_deg": 0.27,
-    "depth_mm": 0.073,
-    "normal_deg": 1.35,
-    "color": 0.0066,
+    "scan_mm": 0.067,
+    "position_mm": 0.24,
+    "rotation_deg": 0.35,
+    "depth_mm": 0.0415,
+    "normal_deg": 1.145,
+    "color": 0.00515,
 }
 
 
@@ -387,8 +388,9 @@ def main():
         if not ok:
             integrity_ok = False
 
-    # Generate independent hidden test suite (84 bursts + 3 boundary bursts)
-    suite, boundaries = generate_suite(master_seed=31012721)
+    # Generate independent hidden test suite (96 bursts + 3 boundary bursts)
+    # Blind unseen master seed rotated independently by Role B for Round 1
+    suite, boundaries = generate_suite(master_seed=2026123201)
 
     peak_rss_mb = 0.0
     regime_metrics = {}
@@ -397,6 +399,17 @@ def main():
 
     if integrity_ok:
         worker = IsolatedWorker(WORKSPACE_DIR)
+        active_workers = [worker]
+
+        def _handle_sigterm(signum, frame):
+            for w in list(active_workers):
+                try:
+                    w.close()
+                except Exception:
+                    pass
+            raise SystemExit(128 + signum)
+
+        signal.signal(signal.SIGTERM, _handle_sigterm)
         try:
             hello = worker.start(deadline)
             peak_rss_mb = max(peak_rss_mb, float(hello.get("peak_rss_mb", 0.0)))
@@ -407,12 +420,13 @@ def main():
                      "imports isolated to trusted temp dir" if in_tmpdir else f"unexpected paths: {mod_paths}")
 
             # ----------------------------------------------------------
-            # Run 12 Regimes x 7 Bursts = 84 Bursts
+            # Run 6 Regimes x 16 Bursts = 96 Bursts
             # ----------------------------------------------------------
             inv_failures = []
             render_failures = []
             exec_failures = []
 
+            cutoff = None
             for r_idx, (r_name, bursts) in enumerate(suite):
                 r_scores = []
                 for b_idx, burst in enumerate(bursts):
@@ -438,7 +452,7 @@ def main():
 
                     r_scores.append(sc)
                     # Keep 4 bursts across distinct regimes for determinism & order-isolation check
-                    if (r_idx, b_idx) in ((0, 0), (3, 2), (7, 4), (11, 6)):
+                    if (r_idx, b_idx) in ((0, 0), (3, 2), (1, 9), (2, 12)):
                         saved_for_det[(r_idx, b_idx)] = (poses_p.copy(), depth_p.copy(), rgb_p.copy(), resp["scan"].copy())
 
                 if len(r_scores) == len(bursts):
@@ -448,13 +462,25 @@ def main():
                     }
                     regime_metrics[r_name]["min_mass"] = float(min(s["min_mass"] for s in r_scores))
 
-            add_case("F02_interface_and_physical_invariants", "all_84_bursts_executed",
-                     len(exec_failures) == 0,
-                     "84/84 executed cleanly" if not exec_failures else "; ".join(exec_failures[:5]))
-            add_case("F02_interface_and_physical_invariants", "all_84_bursts_physical_bounds",
+                # Nonnegative errors. Even perfect remaining bursts could
+                # not meet the pooled ceiling once this lower bound exceeds it.
+                if 4 <= len(regime_metrics) < len(suite):
+                    for k, limit in POOLED_LIMITS.items():
+                        bound = sum(v[k] for v in regime_metrics.values()) / len(suite)
+                        if bound > limit:
+                            cutoff = f"{k} lower bound {bound:.8f} > {limit} after {r_idx+1} regimes"
+                            break
+                    if cutoff:
+                        break
+            if cutoff:
+                add_case("F05_pooled_accuracy_sla", "irreversible_pooled_failure", False, cutoff)
+            add_case("F02_interface_and_physical_invariants", "all_96_bursts_executed",
+                     not cutoff and len(exec_failures) == 0,
+                     cutoff or ("96/96 executed cleanly" if not exec_failures else "; ".join(exec_failures[:5])))
+            add_case("F02_interface_and_physical_invariants", "all_96_bursts_physical_bounds",
                      len(inv_failures) == 0 and len(exec_failures) == 0,
                      "all poses SE(3), depth [18,65], rgb [0,1]" if not inv_failures else "; ".join(inv_failures[:5]))
-            add_case("F02_interface_and_physical_invariants", "all_84_bursts_render_mass",
+            add_case("F02_interface_and_physical_invariants", "all_96_bursts_render_mass",
                      len(render_failures) == 0 and len(exec_failures) == 0,
                      "all scored pixels mass >= 0.1" if not render_failures else "; ".join(render_failures[:5]))
 
@@ -488,6 +514,7 @@ def main():
             # ----------------------------------------------------------
             if len(saved_for_det) == 4:
                 worker2 = IsolatedWorker(WORKSPACE_DIR)
+                active_workers.append(worker2)
                 try:
                     hello2 = worker2.start(deadline)
                     peak_rss_mb = max(peak_rss_mb, float(hello2.get("peak_rss_mb", 0.0)))
@@ -502,6 +529,11 @@ def main():
                         peak_rss_mb = max(peak_rss_mb, float(resp2.get("peak_rss_mb", 0.0)))
                         if not resp2.get("ok"):
                             det_err = resp2.get("error", "failed")
+                            break
+                        repeat_errors = check_physical_invariants(
+                            resp2["final_poses"], resp2["depth"], resp2["rgb"], resp2["scan"])
+                        if repeat_errors:
+                            det_err = str(repeat_errors)
                             break
                         p0, d0, c0, s0 = saved_for_det[key]
                         max_pose_diff = max(max_pose_diff, float(np.max(np.abs(resp2["final_poses"] - p0))))
@@ -565,9 +597,17 @@ def main():
             add_case("F05_pooled_accuracy_sla", f"pooled_{metric}", False,
                      f"incomplete suite ({len(regime_metrics)}/{len(suite)} regimes)")
         for r_name, _ in suite:
-            add_case("F06_per_regime_worst_case_sla", r_name, False, "incomplete suite")
+            if r_name in regime_metrics:
+                rm = regime_metrics[r_name]
+                ok = all(rm[k] <= v for k,v in REGIME_LIMITS.items())
+                detail = " ".join(f"{k}={rm[k]:.6f}/{v}" for k,v in REGIME_LIMITS.items())
+                add_case("F06_per_regime_worst_case_sla", r_name, ok, detail)
+            else:
+                add_case("F06_per_regime_worst_case_sla", r_name, False, "incomplete suite")
 
     elapsed_sec = time.monotonic() - t0
+    add_case("F01_integrity_and_antibypass", "suite_deadline",
+             elapsed_sec <= INNER_TIMEOUT_SEC, f"{elapsed_sec:.3f}s <= {INNER_TIMEOUT_SEC}s")
     total = len(cases)
     passed = sum(1 for c in cases if c["passed"])
     failed = total - passed

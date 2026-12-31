@@ -234,9 +234,9 @@ def _generate_vascular_tree(
     parents = np.array([-1, 0, 0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6], dtype=np.int64)
     gen_depth = np.array([0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3], dtype=np.int64)
 
-    max_rad = 18.5 if crowded else 23.0
-    len_lo, len_hi = (10.5, 14.5) if crowded else (13.0, 18.5)
-    min_clear = 2.1 if crowded else 3.2
+    max_rad = 24.5 if crowded else 25.5
+    len_lo, len_hi = (19.5, 25.0) if crowded else (20.5, 26.5)
+    min_clear = 4.0 if crowded else 4.5
 
     # Structured 3D target sector directions so branches spread organically without self-collision
     # Root goes inferior -> center; gen 1 splits left/right; gen 2/3 fan into 3D hemispheres
@@ -268,27 +268,25 @@ def _generate_vascular_tree(
     if np.linalg.det(Q) < 0:
         Q[:, 0] *= -1.0
 
-    # Choose 4-5 junctions to have exact 2-way coincident primitives (testing CONTRACT.md junction ties),
-    # while remaining child branches emerge cleanly 1 step distal to avoid 3-way pileups & transmittance blackouts.
-    coinc_candidates = [1, 3, 5, 7, 9, 10, 12]
-    n_coinc = int(rng.integers(4, 6))
+    # Choose 3-4 primary/secondary bifurcation junctions to have exact 2-way coincident primitives
+    # (testing CONTRACT.md junction ties without degrading peripheral thin-branch SNR).
+    coinc_candidates = [1, 2, 3, 4, 5, 6]
+    n_coinc = int(rng.integers(3, 5))
     coinc_branches = set(rng.choice(coinc_candidates, size=n_coinc, replace=False).tolist())
 
     for b in range(B_SEGMENTS):
         par = int(parents[b])
         if b == 0:
-            p0 = np.array([rng.uniform(-1.0, 1.0), rng.uniform(-1.0, 1.0), -13.5 if not crowded else -11.0])
+            p0 = np.array([rng.uniform(-1.0, 1.0), rng.uniform(-1.0, 1.0), -18.5 if not crowded else -16.0])
             attach_idx = -1
             is_coinc = False
         else:
-            if b in (4, 6, 9, 13) and rng.random() < 0.30:
-                attach_idx = int(rng.integers(6, L_PRIMS - 1))
-            else:
-                attach_idx = L_PRIMS - 1
+            # Bifurcate cleanly from parent distal tip (avoiding parallel run-along with parent continuation)
+            attach_idx = L_PRIMS - 1
             is_coinc = b in coinc_branches
             p_anchor = seg_pts[par, attach_idx].copy()
 
-        # Sample candidate smooth cubic Bezier curves and pick the best non-colliding one
+        # Sample candidate smooth cubic Bezier curves and pick the best non-colliding full-length one
         best_score = -1e18
         best_pts = None
         best_tan = None
@@ -296,35 +294,60 @@ def _generate_vascular_tree(
 
         u = np.linspace(0.0, 1.0, L_PRIMS)
         om = 1.0 - u
-        n_tries = 24 if b > 0 else 6
+        n_tries = 96 if b > 0 else 8
+
+        # Precompute combined prior reference points once per branch (fast vectorized clearance)
+        if b > 0:
+            ref_chunks = []
+            for prev in range(b):
+                if prev == par:
+                    ref_chunks.append(seg_pts[prev, : L_PRIMS - 2])
+                elif parents[prev] == par:
+                    ref_chunks.append(seg_pts[prev, 2:])
+                else:
+                    ref_chunks.append(seg_pts[prev])
+            ref_all = np.concatenate(ref_chunks, axis=0)
+        else:
+            ref_all = None
 
         for _ in range(n_tries):
-            jitter_dir = sector_dirs[b] + rng.normal(0.0, 0.24 if crowded else 0.28, size=3)
+            jitter_dir = sector_dirs[b] + rng.normal(0.0, 0.30 if crowded else 0.36, size=3)
+            if b > 0:
+                r_anc = np.linalg.norm(p_anchor)
+                if r_anc > 0.42 * max_rad:
+                    radial_out = p_anchor / r_anc
+                    out_comp = float(np.dot(jitter_dir, radial_out))
+                    if out_comp > 0.20:
+                        jitter_dir = jitter_dir - (out_comp - 0.10) * radial_out
             init_dir = jitter_dir / max(np.linalg.norm(jitter_dir), 1e-12)
-            scale_gen = 1.0 - 0.07 * gen_depth[b]
+            scale_gen = 1.0 - 0.03 * gen_depth[b]
             length = rng.uniform(len_lo, len_hi) * scale_gen
 
             if b > 0:
                 if is_coinc:
                     p0 = p_anchor.copy()
                 else:
-                    # Start 1 primitive step away along branch direction (clean non-coincident emergence)
                     p0 = p_anchor + (length / (L_PRIMS - 1)) * init_dir
 
             bend_dir = _unit_vec(rng)
             bend_dir -= np.dot(bend_dir, init_dir) * init_dir
             bend_dir /= max(np.linalg.norm(bend_dir), 1e-12)
-            bend_amt = rng.uniform(0.10, 0.32) * length
+            bend_amt = rng.uniform(0.08, 0.26) * length
 
             p1 = p0 + (length / 3.0) * init_dir
             p2 = p0 + (2.0 * length / 3.0) * init_dir + 0.60 * bend_amt * bend_dir
             p3 = p0 + length * init_dir + bend_amt * bend_dir
 
-            # Keep inside sphere without folding back
-            for pt in (p1, p2, p3):
-                rn = np.linalg.norm(pt)
-                if rn > max_rad:
-                    pt *= max_rad / rn
+            max_pt_r = max(float(np.linalg.norm(pt)) for pt in (p0, p1, p2, p3))
+            if max_pt_r > max_rad:
+                shrink = max(0.50, (max_rad - 0.5) / max_pt_r)
+                p1 = p0 + shrink * (p1 - p0)
+                p2 = p0 + shrink * (p2 - p0)
+                p3 = p0 + shrink * (p3 - p0)
+                for pt in (p1, p2, p3):
+                    rn = np.linalg.norm(pt)
+                    if rn > max_rad:
+                        pt *= max_rad / rn
 
             pts = (
                 (om**3)[:, None] * p0
@@ -342,28 +365,19 @@ def _generate_vascular_tree(
             sl = float(np.sum(np.linalg.norm(np.diff(pts, axis=0), axis=1)))
 
             min_step = float(np.min(np.linalg.norm(np.diff(pts, axis=0), axis=1)))
-            clearance = 1e9
-            if b > 0:
-                test_pts = pts[2:]
-                for prev in range(b):
-                    ref_pts = seg_pts[prev]
-                    if prev == par:
-                        mask = np.abs(np.arange(L_PRIMS) - attach_idx) > 2
-                        ref_pts = ref_pts[mask]
-                    elif parents[prev] == par:
-                        ref_pts = ref_pts[2:]
-                    if len(ref_pts) == 0:
-                        continue
-                    dmat = np.linalg.norm(test_pts[:, None, :] - ref_pts[None, :, :], axis=2)
-                    clearance = min(clearance, float(np.min(dmat)))
+            if ref_all is not None and len(ref_all) > 0:
+                diff_c = pts[1:, None, :] - ref_all[None, :, :]
+                clearance = float(math.sqrt(float(np.min(np.sum(diff_c * diff_c, axis=2)))))
+            else:
+                clearance = 1e9
 
-            score = min(clearance, min_clear * 1.5) + 0.05 * sl + (0.0 if min_step >= 0.55 else -10.0)
+            score = 2.0 * min(clearance, min_clear * 1.6) + 0.08 * sl + (0.0 if min_step >= 0.85 else -12.0)
             if best_pts is None or score > best_score:
                 best_score = score
                 best_pts = pts
                 best_tan = tans
                 best_len = sl
-            if clearance >= min_clear and min_step >= 0.55 and sl >= len_lo * 0.65:
+            if clearance >= min_clear and min_step >= 0.85 and sl >= len_lo * 0.72:
                 break
 
         seg_pts[b] = best_pts
@@ -388,28 +402,29 @@ def _generate_vascular_tree(
     rotation = np.zeros((N_PRIMS, 4), dtype=np.float64)
     scale = np.zeros((N_PRIMS, 3), dtype=np.float64)
 
-    # Nominal widths: ensure >= 6 thin segments (< 0.75 mm) and >= 6 thick segments (>= 0.75 mm)
+    # Nominal widths: realistic cerebral artery calibers,
+    # with 6 thin segments (scale[:, 1] strictly < 0.75 mm) well-represented across the tree.
     base_widths = np.zeros(B_SEGMENTS, dtype=np.float64)
     for b in range(B_SEGMENTS):
         d = int(gen_depth[b])
         if d == 0:
-            base_widths[b] = rng.uniform(1.08, 1.32)
+            base_widths[b] = rng.uniform(1.02, 1.24)
         elif d == 1:
-            base_widths[b] = rng.uniform(0.92, 1.16)
+            base_widths[b] = rng.uniform(0.90, 1.12)
         elif d == 2:
-            base_widths[b] = rng.uniform(0.76, 1.00)
+            base_widths[b] = rng.uniform(0.76, 0.98)
         else:
-            base_widths[b] = rng.uniform(0.60, 0.73)
+            base_widths[b] = rng.uniform(0.71, 0.744)
     thin_idx = np.where(base_widths < 0.75)[0]
     if len(thin_idx) < 6:
         for b in np.argsort(base_widths)[:6]:
-            base_widths[b] = min(base_widths[b], rng.uniform(0.60, 0.72))
+            base_widths[b] = min(base_widths[b], rng.uniform(0.71, 0.742))
 
     for b in range(B_SEGMENTS):
         ref = _unit_vec(rng)
         ds = seg_len[b] / (L_PRIMS - 1)
         w1_base = base_widths[b]
-        aspect = rng.uniform(0.92, 1.10)
+        aspect = rng.uniform(1.08, 1.24) if w1_base < 0.75 else rng.uniform(1.00, 1.14)
         for l in range(L_PRIMS):
             idx = b * L_PRIMS + l
             Rmat = _orthonormal_frame(seg_tan[b, l], ref)
@@ -420,14 +435,14 @@ def _generate_vascular_tree(
             rotation[idx] = q
 
             u = l / (L_PRIMS - 1)
-            taper = 1.0 - 0.08 * (u - 0.5)
+            taper = 1.0 - 0.06 * (u - 0.5)
             s1 = w1_base * taper
             if w1_base < 0.75:
-                s1 = min(s1, 0.74)
+                s1 = min(s1, 0.745)
             else:
                 s1 = max(s1, 0.76)
-            s2 = s1 * aspect * rng.uniform(0.96, 1.04)
-            s0 = max(0.75, ds * rng.uniform(0.60, 0.76))
+            s2 = s1 * aspect * rng.uniform(0.97, 1.05)
+            s0 = max(1.42, ds * rng.uniform(0.84, 0.96)) if w1_base < 0.75 else max(1.30, ds * rng.uniform(0.78, 0.92))
             scale[idx] = (s0, s1, s2)
 
     return xyz, rotation, scale, branch, parents, gen_depth
@@ -450,6 +465,13 @@ def _lognormal_pulse(t: np.ndarray, t0: float, tau_peak: float, sigma: float) ->
     return out
 
 
+def _asym_gaussian_pulse(t: np.ndarray, t_peak: float, sig_rise: float, sig_fall: float) -> np.ndarray:
+    """Smooth asymmetric first-passage bolus pulse normalized to unit peak."""
+    dt = t - t_peak
+    sig = np.where(dt < 0.0, sig_rise, sig_fall)
+    return np.exp(-0.5 * (dt / np.maximum(sig, 1e-4)) ** 2)
+
+
 def _generate_bolus_table(
     rng: np.random.Generator,
     parents: np.ndarray,
@@ -459,26 +481,27 @@ def _generate_bolus_table(
 ) -> np.ndarray:
     """Generate (N, K) true bolus opacity offsets P in [0, 0.8]."""
     P = np.zeros((N_PRIMS, K_KNOTS), dtype=np.float64)
-    arr_prox = np.zeros(B_SEGMENTS, dtype=np.float64)
-    arr_dist = np.zeros(B_SEGMENTS, dtype=np.float64)
+    # Peak times stagger across the vascular tree:
+    # Proximal trunk peaks early (strong t=0 contrast for D[0]), while gen-2/3 branches peak
+    # progressively across [0.35, 0.85], yielding ~52-62% genuinely quiet entries (P < 0.065)
+    # with clean pre-arrival and post-washout quiet plateaus.
+    peak_prox = np.zeros(B_SEGMENTS, dtype=np.float64)
+    peak_dist = np.zeros(B_SEGMENTS, dtype=np.float64)
     peak_seg = np.zeros(B_SEGMENTS, dtype=np.float64)
 
-    # Root arrival: proximal trunk + primary split already carry early contrast at t=0
-    # so frame 0 has strong vessel SNR for D[0], while distal branches arrive continuously along the tree.
-    arr_prox[0] = rng.uniform(-0.24, -0.14) if not rapid_mixed else rng.uniform(-0.20, -0.11)
+    peak_prox[0] = rng.uniform(0.08, 0.16)
     for b in range(B_SEGMENTS):
         if b > 0:
             par = int(parents[b])
-            # Continuous hemodynamic transit across junctions (no unphysical jump at coincident nodes)
-            arr_prox[b] = arr_dist[par] + rng.uniform(0.0, 0.015)
-        transit = rng.uniform(0.06, 0.11) if rapid_mixed else rng.uniform(0.07, 0.13)
-        arr_dist[b] = arr_prox[b] + transit
-        # Peak enhancement by generation
-        base_amp = rng.uniform(0.54, 0.72) * (1.0 - 0.02 * gen_depth[b])
-        peak_seg[b] = float(np.clip(base_amp, 0.44, 0.74))
+            peak_prox[b] = peak_dist[par] + rng.uniform(0.01, 0.045)
+        transit = rng.uniform(0.085, 0.135) if not rapid_mixed else rng.uniform(0.075, 0.125)
+        peak_dist[b] = peak_prox[b] + transit
+        # Strong peak enhancement across all segments (including thin branches)
+        base_amp = rng.uniform(0.65, 0.77) if gen_depth[b] == 3 else rng.uniform(0.60, 0.74)
+        peak_seg[b] = float(np.clip(base_amp, 0.58, 0.77))
 
-    # Pick branches with mixed anterograde + distal collateral supply
-    n_col = int(rng.integers(5, 9)) if rapid_mixed else int(rng.integers(2, 5))
+    # Pick branches with distal collateral supply
+    n_col = int(rng.integers(5, 8)) if rapid_mixed else int(rng.integers(2, 4))
     col_branches = set(rng.choice(np.arange(2, B_SEGMENTS), size=min(n_col, B_SEGMENTS - 2), replace=False).tolist())
 
     # Pick branches with focal attenuation
@@ -486,41 +509,41 @@ def _generate_bolus_table(
     focal_branches = set(rng.choice(np.arange(1, B_SEGMENTS), size=n_focal, replace=False).tolist())
 
     for b in range(B_SEGMENTS):
-        tau_p = (
-            rng.uniform(0.14, 0.21) if rapid_mixed else rng.uniform(0.17, 0.25)
-        ) + 0.010 * gen_depth[b]
-        sig_p = rng.uniform(0.38, 0.50) if rapid_mixed else rng.uniform(0.42, 0.54)
+        # Mix of smooth asymmetric first-passage and well-sampled log-normal pulses per CONTRACT.md
+        use_lognorm = rng.random() < 0.28
+        sig_rise = (rng.uniform(0.064, 0.092) if rapid_mixed else rng.uniform(0.076, 0.106)) + 0.004 * gen_depth[b]
+        asym_ratio = rng.uniform(1.12, 1.38)
+        sig_fall = sig_rise * asym_ratio
+        ln_tau = rng.uniform(0.19, 0.25) if rapid_mixed else rng.uniform(0.22, 0.28)
+        ln_sig = rng.uniform(0.38, 0.46)
 
-        # Recirculation parameters (weaker late return on ~65% of branches)
-        has_recirc = rng.random() < 0.65
-        recirc_delay = rng.uniform(0.40, 0.54) if rapid_mixed else rng.uniform(0.44, 0.60)
-        recirc_amp = rng.uniform(0.14, 0.25) if has_recirc else 0.0
-        recirc_tau = rng.uniform(0.18, 0.26)
-        recirc_sig = rng.uniform(0.42, 0.54)
+        # Weaker late recirculation return on ~40% of early/mid branches
+        has_recirc = (gen_depth[b] <= 2) and (rng.random() < 0.40)
+        recirc_delay = rng.uniform(0.40, 0.54) if rapid_mixed else rng.uniform(0.44, 0.58)
+        recirc_amp = rng.uniform(0.12, 0.20) if has_recirc else 0.0
+        recirc_sig = 1.25 * sig_rise
 
-        # Collateral parameters
+        # Distal collateral retrograde front
         has_col = b in col_branches
         if has_col:
             if rng.random() < 0.55:
-                t_col0 = arr_dist[b] + rng.uniform(0.22, 0.38)
+                t_col_peak = min(0.95, peak_dist[b] + rng.uniform(0.24, 0.38))
             else:
-                t_col0 = max(0.05, arr_prox[b] + rng.uniform(-0.04, 0.14))
-            col_transit = rng.uniform(0.04, 0.09)
-            col_tau = rng.uniform(0.14, 0.21) if rapid_mixed else rng.uniform(0.17, 0.25)
-            col_sig = rng.uniform(0.38, 0.52)
-            col_amp = peak_seg[b] * rng.uniform(0.50, 0.85)
-            ant_fade = rng.uniform(0.25, 0.60)
+                t_col_peak = max(0.18, peak_prox[b] + rng.uniform(0.04, 0.16))
+            col_transit = rng.uniform(0.04, 0.08)
+            col_sr = rng.uniform(0.060, 0.086) if rapid_mixed else rng.uniform(0.072, 0.100)
+            col_sf = col_sr * rng.uniform(1.12, 1.38)
+            col_amp = peak_seg[b] * rng.uniform(0.42, 0.72)
+            ant_fade = rng.uniform(0.22, 0.50)
         else:
-            t_col0 = col_transit = col_tau = col_sig = col_amp = ant_fade = 0.0
+            t_col_peak = col_transit = col_sr = col_sf = col_amp = ant_fade = 0.0
 
-        # Focal attenuation profile along segment (interior, preserving junction continuity)
+        # Focal attenuation along interior of segment
         has_focal = b in focal_branches
         focal_u = rng.uniform(0.30, 0.72)
-        focal_w = rng.uniform(0.20, 0.32)
-        focal_depth = rng.uniform(0.22, 0.42)
-
-        # Smooth local peak variation along segment
-        slope_v = rng.uniform(-0.10, 0.10)
+        focal_w = rng.uniform(0.24, 0.36)
+        focal_depth = rng.uniform(0.16, 0.30)
+        slope_v = rng.uniform(-0.07, 0.07)
 
         for l in range(L_PRIMS):
             u = l / (L_PRIMS - 1)
@@ -528,15 +551,20 @@ def _generate_bolus_table(
             if has_focal:
                 local_mod *= 1.0 - focal_depth * math.exp(-0.5 * ((u - focal_u) / focal_w) ** 2)
 
-            t_ant = arr_prox[b] + (arr_dist[b] - arr_prox[b]) * u
-            disp = 1.0 + 0.10 * u
-            w_ant = _lognormal_pulse(knots, t_ant, tau_p * disp, sig_p)
-            w_rec = _lognormal_pulse(knots, t_ant + recirc_delay, recirc_tau, recirc_sig) if has_recirc else 0.0
+            tp = peak_prox[b] + (peak_dist[b] - peak_prox[b]) * u
+            disp = 1.0 + 0.08 * u
+            if use_lognorm:
+                w_ant = _lognormal_pulse(knots, tp - ln_tau * disp, ln_tau * disp, ln_sig)
+            else:
+                w_ant = _asym_gaussian_pulse(knots, tp, sig_rise * disp, sig_fall * disp)
+
+            w_rec = _asym_gaussian_pulse(knots, tp + recirc_delay, recirc_sig, recirc_sig * 1.2) if has_recirc else 0.0
             ant_weight = (1.0 - ant_fade * u) if has_col else 1.0
             curve = peak_seg[b] * local_mod * ant_weight * (w_ant + recirc_amp * w_rec)
+
             if has_col:
-                t_c = t_col0 + col_transit * (1.0 - u)
-                w_col = _lognormal_pulse(knots, t_c, col_tau * (1.0 + 0.08 * (1.0 - u)), col_sig)
+                t_c = t_col_peak + col_transit * (1.0 - u)
+                w_col = _asym_gaussian_pulse(knots, t_c, col_sr * (1.0 + 0.06 * (1.0 - u)), col_sf * (1.0 + 0.06 * (1.0 - u)))
                 col_weight = 0.15 + 0.85 * u
                 curve = curve + col_amp * local_mod * col_weight * w_col
 
@@ -815,7 +843,7 @@ def generate_study(
     base = np.full(N_PRIMS, BASE_OPACITY, dtype=np.float64)
 
     # True transverse multipliers R in [0.6, 1.4]
-    R_true = rng.uniform(0.66, 1.34, size=B_SEGMENTS)
+    R_true = rng.uniform(0.70, 1.32, size=B_SEGMENTS)
 
     # True bolus offsets P in [0, 0.8]
     P_true = _generate_bolus_table(rng, parents, gen_depth, knots, rapid_mixed=rapid_mixed)
@@ -831,11 +859,11 @@ def generate_study(
 
     # Nominal rotational cameras
     if crowded:
-        arc = rng.uniform(1.85, 2.38)  # limited arc ~106-136 deg
-        pitch_amp = rng.uniform(0.14, 0.24)
+        arc = rng.uniform(2.70, 3.25)  # limited arc ~155-186 deg
+        pitch_amp = rng.uniform(0.19, 0.29)
     else:
-        arc = rng.uniform(3.10, 4.10)  # wide arc ~178-235 deg
-        pitch_amp = rng.uniform(0.20, 0.36)
+        arc = rng.uniform(3.30, 4.25)  # wide arc ~189-244 deg
+        pitch_amp = rng.uniform(0.22, 0.36)
     az0 = rng.uniform(-math.pi, math.pi)
     az_dir = float(rng.choice([-1.0, 1.0]))
     pitch_ph = rng.uniform(0.0, 2.0 * math.pi)

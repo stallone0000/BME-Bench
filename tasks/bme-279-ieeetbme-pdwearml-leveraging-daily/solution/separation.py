@@ -1,46 +1,40 @@
-
-
+from functools import lru_cache
 from scipy.signal import butter, sosfiltfilt
+from scipy.ndimage import gaussian_filter1d
 
 
+@lru_cache(None)
+def filters(fs):
+    return [butter(5, edges, fs=fs, btype='band', output='sos')
+            for edges in ([3.25, 7.25], [7.8, 14.8], [15.6, 23.])]
 
-def axis(c):
-    return np.linalg.eigh(c)[1][:, -1]
 
-
-def gram(x):
-    return np.real(x.conj().T @ x)
+def smooth(x, width):
+    return gaussian_filter1d(x, width, axis=0)
 
 
 def featureExtract(x, y, z, ACCW2, windowsize, overlapping, frequency):
-    fs = frequency
-    r = _window_features(x, y, z, ACCW2, windowsize, overlapping, fs)
-    raw = r['signal'][:, :3]
-
-    def filt(lo, hi):
-        return sosfiltfilt(butter(4, [lo, hi], fs=fs, btype='band', output='sos'), raw, axis=0)
-
-    overtone = filt(7.65, 14.8)
-    overtone = overtone / np.maximum(1, np.linalg.norm(overtone, axis=1, keepdims=True)/.38)
-    v = axis(gram(overtone))
-    band = filt(3.25, 7.1)
-    robust = band / np.maximum(1, np.linalg.norm(band, axis=1, keepdims=True)/.87)
-    # Fit the plane of the two fast sources. A weak directional prior
-    # helps when one line carries little energy.
-    cov = gram(robust) / len(band)
-    normal = np.linalg.eigh(cov + .025*np.outer(v, v))[1][:, 0]
-
-    # Search for locally rank-one frames dominated by movement.
-    length = fs
-    chunks = np.lib.stride_tricks.sliding_window_view(band, length, axis=0)[::fs//10]
-    e, U = np.linalg.eigh(chunks @ chunks.transpose(0, 2, 1)/length)
-    lines = U[:, :, -1]
-    alignment = np.abs(lines @ v)
-    weight = (e[:, -1].clip(.02, .3) / (e[:, -2] + .0004))**2 * alignment**28
-    w = axis(gram(lines * np.sqrt(weight[:, None])))
-    if abs(w @ v) < .987:
-        w = v
-    else:
-        w = axis(.65*np.outer(w, w) + .35*np.outer(v, v))
-    r.update(w=w, normal=normal, band=band)
+    r = _window_features(x, y, z, ACCW2, windowsize, overlapping, frequency)
+    # Work at 50 Hz after band selection. Preserve the original filter delay.
+    step = frequency // 50
+    band, high, edge = [sosfiltfilt(b, r['signal'][:, :3], axis=0)[::step]
+                  for b in filters(frequency)]
+    high /= np.maximum(1, np.linalg.norm(high, axis=1, keepdims=True)/.32)
+    # Broadband contacts corrupt the vibration line. Downweight those
+    # instants using energy above the mechanical second harmonic.
+    shock = smooth((edge**2).sum(1), 2.)
+    clean = 1/(1+(shock/.002)**2)
+    cov = smooth((clean[:, None]*high)[:, :, None]*high[:, None, :], 6.)
+    val, vec = np.linalg.eigh(cov)
+    # Use projectors so a reversal in the eigenvector sign is harmless.
+    confidence = np.clip((val[:, 2]-2*val[:, 1])/.004, 0, 1)
+    project = vec[:, :, 2, None]*vec[:, None, :, 2]
+    field = smooth(project*confidence[:, None, None], 4.)
+    field += .14*smooth(project*confidence[:, None, None], 14.)
+    v = np.linalg.eigh(field)[1][:, :, 2]
+    normal = np.cross(band, v)
+    length = np.linalg.norm(normal, axis=1)
+    # Weight local plane constraints by coherent power and contact reliability.
+    weight = (.10 + .90*confidence) / np.maximum(1, length/.56)**2
+    r.update(band=band, v=v, normal=normal, weight=weight, confidence=confidence)
     return r

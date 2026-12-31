@@ -1,0 +1,49 @@
+cp activity_combination_loader.py /tmp/wrist_comb_spatial.py
+python3 - <<'PY'
+from pathlib import Path
+p=Path('activity_combination_loader.py');s=p.read_text()
+old=Path('/tmp/wrist_comb_model.py').read_text()
+s=s.replace('from scipy.signal import butter, sosfiltfilt','from scipy.signal import butter, freqz, sosfiltfilt\n\nfrom kernels import butter_bandpass')
+a=s.index('    change = (freqs[bins, None]'); b=s.index('\n\ndef _smooth',a)
+s=s[:a]+old[old.index('    return _continuous_path'):old.index('\n\ndef _smooth')]+s[b:]
+a=s.index('\ndef _recover')
+new=old[old.index('\ndef _demodulate'):old.index('\ndef _recover')]
+new=new.replace('    evidence = np.log1p(harmonic[:, bins] / 0.13)\n    evidence += 2.3 * np.log1p(harmonic[:, 2 * bins] / 0.055)', '''    lower = harmonic[:, bins]
+    upper = np.minimum(harmonic[:, 2 * bins], 0.47 * lower)
+    evidence = np.log1p(lower * upper / 0.012) + 0.48 * np.log1p(lower / 0.16)''')
+a1=new.index('    weight = 1 /');b1=new.index('    return model, strength',a1)
+new=new[:a1]+'''    weight = np.clip(amplitude / 0.12, 0, 1) / (0.20 + overlap)
+    support = _smooth(weight * template_amplitude**2, 0.66, fs)
+    coefficient = _smooth(weight * template_amplitude * fundamental, 0.66, fs)
+    coefficient /= support + 0.0002
+    for _ in range(2):
+        residual = abs(fundamental - coefficient * template_amplitude)
+        robust = weight / (1 + (residual / 0.24)**2)
+        support = _smooth(robust * template_amplitude**2, 0.62, fs)
+        coefficient = _smooth(robust * template_amplitude * fundamental, 0.62, fs)
+        coefficient /= support + 0.0002
+
+    residual = abs(fundamental - coefficient * template_amplitude)
+    energy = _smooth(weight * abs(fundamental)**2, 0.52, fs) + 1e-8
+    fit = 1 - _smooth(weight * residual**2, 0.52, fs) / energy
+    strength = np.clip((fit - 0.68) / 0.27, 0, 1) * record["confidence"]
+    strength *= np.clip((amplitude - 0.035) / 0.07, 0, 1)
+    model = np.real(coefficient * template_amplitude * oscillator)
+''' +new[b1:]
+s=s[:a]+new+s[a:]
+a=s.index('    # Estimate the local residual')
+s=s[:a]+'''    # A nearly parallel pair makes the spatial null noisy. Use the overtone
+    # to estimate vibration independently when it predicts the fundamental.
+    if length < 0.65:
+        overlap = np.interp(sample, centers, _vibration_overlap(record, ridge))
+        initial = np.real(main * carrier) * (axis @ vibration) / max(length, 0.28)
+        model, fit = _vibration_model(record, initial, overlap)
+        cleaned = _demodulate(signal @ vibration - model, carrier, fs, 1.28)
+        along = axis @ vibration
+        mix = (0.65 - length) / 0.65 * fit
+        main = (1 - mix) * main + mix * cleaned * length / along
+
+''' +s[a:]
+p.write_text(s)
+PY
+PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 python3 /tmp/wrist_check.py

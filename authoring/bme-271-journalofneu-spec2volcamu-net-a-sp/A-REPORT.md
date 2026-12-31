@@ -1,73 +1,118 @@
-# Role A hardening report · Round 1
+# Role A hardening report · Round 2
 
-**Ready for Role B.** The same recovered model earned 1.0 on the archived verifier (24/24, 507.360 s) and 0.0 on Round 1 (7/18, 497.317 s). Every one of the 60 archived regime scores and five pooled errors matched the original Harbor record exactly. On Round 1 the model passed all seven non-accuracy checks, used 1806.95 MiB and exceeded all five limits in all six regimes. The failure is numerical.
+**Ready for Role B.** The replayed winner went from 1.0 to 0.0 with all four regime output checks, interface checks and resource checks passing. All six private controls scored 0.0. The oracle passed all 37 checks in seven runs. The ten binding margins on development and on the worst observed validation errors span 15.16%–21.00%. The slowest oracle verification took 87.028 s, giving 6.89× headroom.
 
-The reference cleared all 18 cases four times. Binding error margins span 16.19%–23.17% across both panels. Worst runtime was 47.619 s under the 600 s budget (12.60×). All six private controls scored 0.0.
 
-## Reconstruction task
+## System and scope
 
-The same two estimation hooks still run in separate persistent processes. The grader uses trusted copies of the fixed feature, spatial and volume operators. The starter and instrument are byte-identical to the archive. The previous winner therefore enters through the same interface and sees all the observations allowed by the new contract.
+The task retains the simultaneous EEG to single-volume BOLD cascade. Each subject has a paired 48-trial run and two EEG-only runs. The split workers communicate through the prescribed regional array and trusted feature transform. The public model, fixed instrument and shape smoke are byte-identical to Round 1. The only editable regions are the same two method bodies. The CPU and wall-time allocation are unchanged. The sum of peak RSS of the two persistent workers and the parent is limited to 2016 MiB inside 4096 MiB. Inference is offline within a subject. The budget and split processes enforce the resource constraint.
 
-The paired run and both query runs now have separately sampled fractional cap displacement, six spectral peak displacements and new coherent scalp and spectral patterns. Contact losses, heteroscedastic noise, broadband drift and transient contamination coexist. One subject-wide decomposition no longer describes the observations. BOLD reconstruction also depends on a shared, trial-varying vascular gain driven by all six regions. The network history and sensitivity are unknown. Each local response then sends a subject-specific fraction to one of two adjacent territories, preserving the sum of the signed drives. The clean generator checks this equality before imaging. Only estimates and their stated bounds are required from solvers.
+The new recorder mode switches within a run, scaling the entire observed contrast and its noise together. Contact faults, coherent emissions, cap displacement and spectral shift coexist. Independently, a persistent state changes the expected signed activity of opposing regional networks and modulates the vascular response. Its weak early signature can be reversed by background and focal events. Network orientation, switch points, responsiveness and association between the pattern and vascular gain are latent. A high EEG amplitude can reflect scale, load, state or a genuine event. Calibration must resolve the ambiguity from noisy images in the first run. The target checks conservative signed redistribution before common scaling. There is no additional conservation output or claim of streaming causality.
 
-The 108 graded subjects span retuning, overlapping intermittent emissions, contact faults, directed drainage with overlapping anatomy, adaptation with corrupt calibration and compound stress. Each regime balances 18 combinations of history length and sensitivity band. Only calibration images are supplied. The two query runs supply no BOLD labels. The benchmark is offline within a subject and uses an enforced 2304 MiB sum of peak RSS over the verifier and both method processes. There is no online causality claim.
+The model is a synthetic stress experiment. Vigilance and recorder changes are benchmark extensions. See PROVENANCE.md for upstream revision ce9222c374a5a78f0818eb7c09e8c3799d4f11b7, mappings, simplifications and the unresolved redistribution caveat. The task makes no claim of clinical use or trained-network reproduction. In Docker, r2/check.sh ran the original convolution, temporal attention and four-direction traversal code with matched parameters and the compact CPU scan. Maximum absolute differences for both paths were zero. All three component contributions were nonzero. A separate check exercised 500 state sequences, reconstructed volumes and evaluated all five scores independently using explicit padded windows and NumPy percentiles in every regime. Agreement held to relative tolerance 1e−12. All ten limits matched the contract. See r2-runs/final_linkage.log.
 
-## Grounding and checks
+## Experimental design
 
-The pinned upstream revision is `ce9222c374a5a78f0818eb7c09e8c3799d4f11b7`. See `PROVENANCE.md` for the paper and file mapping, scope and redistribution caveat. The compact encoder retains the upstream multiscale branches, fusion and temporal attention. The decoder retains the four spatial traversals, scan and realignment. The synthetic remount and vascular laws are benchmark extensions. They do not claim clinical validity or reproduce trained model performance.
+Four regimes cross remount and coherent interference versus contact and dropout stresses with variable load versus convergent drainage and contaminated calibration. Each has 27 subjects covering all six history lengths and nine subjects per sensitivity band. This increases coverage per regime over the initial six-group pilots while retaining 108 subjects and six sensor profiles. The earlier pilot probing a removed fifth group failed during development. The final probes use valid group indices. All pilot logs are separate from final grading.
 
-In Docker, `r1/check.sh` executed the original forward code with matched parameters and the compact scan backend. Maximum differences for the encoder and spatial scan were both zero. Branch, attention and recurrent contributions were nonzero. A second implementation checked all five metrics on one extra subject per regime, including explicit padded 27-voxel windows, a sorted-percentile calculation and a separately reconstructed volume. Agreement held at relative tolerance 1e−12. All ten contract limits matched the executable limits. The solved public shape check passed. See `r1-runs/linkage.log`.
+The source lock penalizes attenuation and timing errors, relative tissue RMS measures global fidelity, local SSIM measures spatial contrast, relative L1 on the strongest decile penalizes missed activations, and quiet RMS penalizes leakage. The active score now normalizes by true absolute mass in the selected set to avoid giving a larger numerical scale to high-reactivity subjects. Over-smoothing, shrinkage and spreading activity to neighboring regions have different costs. Each metric has independent pooled and worst-regime limits. Every condition is conjunctive.
 
-The public tree contains one synthetic shape smoke. The manifest passed Harbor 0.28.0 schema validation. The task text and paths passed the identity and provenance audit. `PUBLIC-HANDOFF.md` contains public hashes only. The full private manifest is `r1/locked.sha256`. The previous B report was read before editing. Earlier B and C reports describe the prior task.
+The reference estimates recorder scale populations from robust within-run scatter, then recovers sources under missing and corrupted sensors. It estimates network orientation and bout probabilities from contextual early responses, and compares both vascular polarities jointly with the refractory history, kernel and drainage fits. No generator access, state labels or subject identifiers enter the solution. An earlier memoryless-transition model gave weaker volume recovery. The final model handles uncertain durations and right-censored last bouts.
 
-## Calibration and holdout
+## Freeze and validation
 
-An early local fatigue model gave the multivariate baseline insufficient separation from the oracle. The shared network model makes gain errors propagate across territories. A low-gain pilot subject had no coefficients above 0.5. Active now measures errors on the strongest absolute query decile per subject, keeping low-gain subjects represented. Quiet measures predicted activity near rest. Structure uses root mean SSIM dissimilarity. Source measures signed trace recovery, while Volume measures relative tissue error. Thus temporal smoothing, spatial spillover, amplitude shrinkage and quiet suppression carry different costs.
+The development base seed is 75239881. After exploratory runs the crossed design was checked on tuning seed 3304088770. An initial holdout at 3447978404 passed 37/37. Two nonbinding checks on the easier contact and variable-load group had 28.39% and 28.42% slack. That panel was retired to calibration. The only subsequent changes to the task lowered the regime Volume ceiling from 0.335 to 0.333 and Structure from 0.243 to 0.240. The model and data generator were unchanged. Both checks on the retired panel now have less than 28% slack.
 
-The oracle profiles common cap motion and regional tuning per run, estimates interference with missing data and uses uncertainty-weighted smoothing. It jointly refines robust hemodynamic fits, shared history-dependent gain and directed drainage from the paired observations. It reads no hidden data, labels, seeds or regime identifiers. Its parameter grid approximates the continuous phantom.
+The final task manifest in r2/locked.sha256 was written before any of the four new holdout seeds were drawn. The r2/validation copy differs only in the graded base seed, with interface probes unchanged. Final runs under r2-runs/final_* use the rebuilt image. Earlier runs are diagnostics. One early mount raced the build and had no test entrypoint, and the superseded winner run was stopped after the rebuild. Neither is counted. Each final run uses a clean container with two CPUs, 4 GiB, disabled networking, four numerical thread variables set to two on launch and single-thread verifier processes. The elapsed times come from the end-to-end Python verifier and exclude image build and the solution installer.
 
-Development used seed 169451823 and a separate tuning panel 4232265182 for the final design. The ten thresholds and all task files were locked before drawing validation seed 3518163603. The copy in `r1/validation/` differs only in the default graded seed. Interface probes are unchanged. No holdout adjustment was needed. Each panel ran twice in clean containers. All regime and pooled values matched exactly across repeats. The results below use 100 × (1 − error / limit) on the pooled mean and the largest regime mean separately for each metric. Easier individual regimes can have more slack. The reported maxima are the binding regime checks.
+The first final holdout seed was 3123796235. The development panel and first final holdout each ran twice with identical regime and pooled errors. For each limit, the binding validation error is the largest observed across the four fresh panels. The pooled column uses the largest single-panel pooled mean. The regime check uses the largest of 16 regime means. These are the errors that determine whether all four panels pass. Three validation seeds ran once apiece. Headroom is 100 × (1 − error / limit) computed on the pooled mean and the largest regime mean per axis. For each named regime and metric, the margins on development and the hardest panel for that check range from 15.16% to 27.06%.
 
-| Run | Passed | Seconds | 600 s / elapsed | MiB |
+| Run | Checks | Seconds | Runtime factor | Peak sum MiB |
 |---|---:|---:|---:|---:|
-| dev1 | 18/18 | 42.527 | 14.11× | 1567.90 |
-| dev2 | 18/18 | 47.619 | 12.60× | 1569.14 |
-| fresh1 | 18/18 | 44.860 | 13.37× | 1567.08 |
-| fresh2 | 18/18 | 39.097 | 15.35× | 1569.45 |
+| dev1 | 37/37 | 67.834 | 8.85× | 1557.36 |
+| dev2 | 37/37 | 63.117 | 9.51× | 1558.32 |
+| fresh1 | 37/37 | 65.211 | 9.20× | 1556.96 |
+| fresh2 | 37/37 | 70.210 | 8.55× | 1558.22 |
+| b1 | 37/37 | 61.296 | 9.79× | 1558.46 |
+| c1 | 37/37 | 83.469 | 7.19× | 1557.66 |
+| d1 | 37/37 | 87.028 | 6.89× | 1557.22 |
 
-| Metric | Lock | Limit | Dev | Dev margin | Fresh | Fresh margin |
+| Metric | Scope | Limit | Dev | Margin | Fresh maximum | Margin |
 |---|---|---:|---:|---:|---:|---:|
-| Source | pooled | 0.264 | 0.210864 | 20.13% | 0.213358 | 19.18% |
-| Source | max regime | 0.306 | 0.248989 | 18.63% | 0.244094 | 20.23% |
-| Volume | pooled | 0.306 | 0.241515 | 21.07% | 0.251323 | 17.87% |
-| Volume | max regime | 0.347 | 0.281311 | 18.93% | 0.276121 | 20.43% |
-| Structure | pooled | 0.175 | 0.139242 | 20.43% | 0.142403 | 18.63% |
-| Structure | max regime | 0.198 | 0.156792 | 20.81% | 0.152124 | 23.17% |
-| Active | pooled | 0.132 | 0.102728 | 22.18% | 0.106517 | 19.31% |
-| Active | max regime | 0.149 | 0.119910 | 19.52% | 0.121043 | 18.76% |
-| Quiet | pooled | 0.0465 | 0.037097 | 20.22% | 0.036779 | 20.91% |
-| Quiet | max regime | 0.0523 | 0.043834 | 16.19% | 0.041361 | 20.92% |
+| source | Pooled | 0.214 | 0.171441 | 19.89% | 0.172958 | 19.18% |
+| volume | Pooled | 0.314 | 0.259061 | 17.50% | 0.255614 | 18.59% |
+| structure | Pooled | 0.234 | 0.189025 | 19.22% | 0.190780 | 18.47% |
+| active | Pooled | 0.215 | 0.173668 | 19.22% | 0.173901 | 19.12% |
+| quiet | Pooled | 0.0386 | 0.030828 | 20.14% | 0.032351 | 16.19% |
+| source | Worst | 0.219 | 0.174978 | 20.10% | 0.176101 | 19.59% |
+| volume | Worst | 0.333 | 0.282526 | 15.16% | 0.263059 | 21.00% |
+| structure | Worst | 0.24 | 0.196961 | 17.93% | 0.192842 | 19.65% |
+| active | Worst | 0.225 | 0.186897 | 16.93% | 0.182817 | 18.75% |
+| quiet | Worst | 0.04 | 0.032285 | 19.29% | 0.032891 | 17.77% |
 
-## Private controls
+| Panel | Regime | Source | Volume | Structure | Active | Quiet |
+|---|---|---:|---:|---:|---:|---:|
+| Dev | remount_variable_load | 0.166870 | 0.251651 | 0.184475 | 0.171573 | 0.030819 |
+| Dev | contact_variable_load | 0.174262 | 0.251724 | 0.187850 | 0.170723 | 0.032285 |
+| Dev | remount_convergent | 0.169653 | 0.250342 | 0.186815 | 0.165478 | 0.029177 |
+| Dev | contact_convergent | 0.174978 | 0.282526 | 0.196961 | 0.186897 | 0.031030 |
+| Fresh maximum | remount_variable_load | 0.169791 | 0.263059 | 0.188101 | 0.182817 | 0.031596 |
+| Fresh maximum | contact_variable_load | 0.176101 | 0.257954 | 0.191140 | 0.178768 | 0.032891 |
+| Fresh maximum | remount_convergent | 0.174368 | 0.261856 | 0.192842 | 0.178298 | 0.032251 |
+| Fresh maximum | contact_convergent | 0.175548 | 0.246229 | 0.191039 | 0.166395 | 0.032668 |
+| Fresh mean | remount_variable_load | 0.165775 | 0.248551 | 0.184195 | 0.173803 | 0.030996 |
+| Fresh mean | contact_variable_load | 0.174392 | 0.250608 | 0.187250 | 0.173632 | 0.031748 |
+| Fresh mean | remount_convergent | 0.173539 | 0.250874 | 0.187376 | 0.168060 | 0.030466 |
+| Fresh mean | contact_convergent | 0.173019 | 0.243782 | 0.185939 | 0.164298 | 0.031231 |
 
-All control installations are in `a-controls/<name>/`. Each numerical control completed the interface, integrity, resource and repeatability checks. Counts below exclude skipped cases. A dash means the verifier rejected the entry point or unfinished starter before accuracy scoring.
+For comparison, the pooled mean across 432 validation subjects is 0.171681, 0.248454, 0.186190, 0.169948, 0.031110. The mean rows show the same average by regime.
 
-| Control | Reward | Regimes failed | Source | Volume | Structure | Active | Quiet | Seconds |
+### Variation across held-out seeds
+
+Every seed is graded separately under the unchanged verifier. The binding summary above uses maxima across the four independent panels. The supplementary means weight panels equally. The table below shows every seed separately, including nonbinding margins. All raw scores are in the named run directories.
+
+| Seed | Run | Pooled margins (%) | Worst-regime margins (%) | Range across all regime checks (%) |
+|---|---|---|---|---|
+| 3123796235 | fresh1 | 20.55, 23.60, 21.90, 24.62, 21.45 | 19.66, 26.06, 22.09, 26.13, 22.07 | 19.66–31.42 |
+| 3654773800 | b1 | 19.91, 21.26, 21.04, 20.14, 19.76 | 20.49, 23.46, 22.62, 20.55, 20.19 | 20.19–27.57 |
+| 3820248177 | c1 | 19.46, 20.04, 20.31, 19.12, 20.21 | 19.59, 21.36, 19.82, 20.76, 20.91 | 19.59–27.22 |
+| 1346655561 | d1 | 19.18, 18.59, 18.47, 19.94, 16.19 | 19.84, 21.00, 19.65, 18.75, 17.77 | 17.77–28.17 |
+
+Column order within each list is Source, Volume, Structure, Active and Quiet. The first holdout after the final freeze showed extra slack on Volume and Active. Three additional seeds were drawn together and all retained to measure that variability. No thresholds, oracle or workload were changed. On seed 3123796235 considered alone, the pooled Active margin and worst-regime Volume and Active margins exceed 24%. Four individual checks across the four seeds exceed 28% (peak 31.42%). None of those sets the largest validation error for its limit.
+
+## Control design
+
+* **r1_winner** replays the archived winner without an adapter. The trial stored tool calls but no final working tree. The ten model edits in the successful g2DZsr5 rollout were replayed on the archived starter. See a-controls/r1_winner/README.md, replay.py and model.py. The archived verifier returned 1.0 with 49/49 checks in 345.746 s. Every one of the 30 regime values and five pooled errors matched the original Harbor record exactly. Compare r2/harbor-original.json with r2-runs/archive/results.json.
+* **strong_competent_baseline** uses the full scale-aware reference encoder. It estimates the opposing network orientation, computes soft heteroscedastic trial-level state probabilities and fits both vascular polarities, history, response kernels and directed drainage with robust paired residuals. It treats trials as exchangeable. Its source score matches the reference, isolating the cost of neglecting persistence.
+* **fixed_recorder** retains the duration-aware reference decoder and robust cap, spectral and interference inference, but uses a single nominal recording scale.
+* **decoupled_or_static** uses the reference encoder followed by independent robust regional kernel fits with calibration outlier weighting.
+* **standalone_bypass** implements a direct scalp inverse and dual ridge volume regression at the outer entry point. It passes the public smoke and violates the required cascade boundary.
+* **nop** leaves the starter unchanged.
+
+The previous Role B report was read in full before edits. The existing split verifier, workload and metric code were adapted for Role A testing. Prior B and C verdicts cover Round 1 only. The public handoff covers the seven public files only. The plain-text and identity audit and Harbor manifest validation are recorded in r2/audit.log.
+
+The first final winner replay on the shared host hit the outer 600 s watchdog, exited 124 and produced no grade. It is excluded. A clean repeat under r2/diagnostic.sh allowed 1200 s for that control only, with identical model, image, test files, seed, CPU quota and thread limits. The repeat also finished within the 600 s budget. All oracle runs and other final controls used the 600 s watchdog. The task remains at 600 s.
+
+| Control | Checks passed | Seconds | Failed regimes | Pooled source | Volume | Structure | Active | Quiet |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `strong_competent_baseline` | 0.0 | 6/6 | 0.21086 | 0.33669 | 0.18179 | 0.16356 | 0.04405 | 42.889 |
-| `per_run_nominal_cap` | 0.0 | 6/6 | 0.53446 | 0.54999 | 0.29612 | 0.27268 | 0.07562 | 47.204 |
-| `decoupled_or_static` | 0.0 | 6/6 | 0.21086 | 0.70776 | 0.34263 | 0.26322 | 0.09421 | 41.291 |
-| `standalone_bypass` | 0.0 | — | — | — | — | — | — | 1.399 |
-| `nop` | 0.0 | — | — | — | — | — | — | 5.118 |
-| `r0_winner` | 0.0 | 6/6 | 0.55557 | 0.71086 | 0.36769 | 0.37482 | 0.08419 | 497.317 |
+| r1_winner | 17/37 | 372.972 | 4 | 0.358240 | 0.619525 | 0.347246 | 0.518620 | 0.033298 |
+| strong_competent_baseline | 22/37 | 67.760 | 4 | 0.171441 | 0.403868 | 0.261519 | 0.305211 | 0.031458 |
+| fixed_recorder | 17/37 | 67.306 | 4 | 0.377059 | 0.465526 | 0.272260 | 0.379221 | 0.030407 |
+| decoupled_or_static | 17/37 | 79.525 | 4 | 0.171441 | 0.850109 | 0.475291 | 0.582290 | 0.089731 |
+| standalone_bypass | 5/13 | 9.822 | probe failure | — | — | — | — | — |
+| nop | 6/13 | 11.858 | probe failure | — | — | — | — | — |
 
-- `r0_winner` installs the unedited recovered submission. Seven model-writing commands were replayed from the Harbor rollout against the archive. The replay and byte comparison are documented next to the model. Its SHA-256 is `bc4aee75006d97c0dfcce3873027dc7cc7608d60b48d0d3604a395a6d8c75ff9`.
-- `strong_competent_baseline` uses the full Round 1 encoder, spatial regression with tissue offset, a marginal gain over plausible histories and sensitivities, and robust leverage-adjusted smooth regression on both neighbors and the local trace. Its source error equals the oracle's. It exceeds the Active ceiling in every regime.
-- `per_run_nominal_cap` re-estimates each run's tuning and interference at the nominal montage, with the full coupled decoder. This isolates the effect of cap displacement.
-- `decoupled_or_static` pairs the full new encoder with the archived oracle's robust independent linear hemodynamic fits.
-- `standalone_bypass` implements a direct dual ridge reconstruction and nominal spectral source reconstruction. It passes the public smoke. The enclosing AST check rejects the changed cascade.
-- `nop` leaves the unimplemented starter untouched.
+| Control | Regime | Failed numerical limits |
+|---|---|---|
+| r1_winner | remount_variable_load | source, volume, structure, active |
+| r1_winner | contact_variable_load | source, volume, structure, active |
+| r1_winner | remount_convergent | source, volume, structure, active |
+| r1_winner | contact_convergent | source, volume, structure, active |
+| strong_competent_baseline | remount_variable_load | volume, structure, active |
+| strong_competent_baseline | contact_variable_load | volume, structure, active |
+| strong_competent_baseline | remount_convergent | volume, structure, active |
+| strong_competent_baseline | contact_convergent | volume, structure, active |
 
 ## Reproduction
 
-Build the task environment with tag `bmebench-a-bme-271-journalofneu-spec2volcamu-net-a-sp:r1`. From the private authoring directory, run `r1/run.sh LABEL oracle` for development or append the absolute path to `r1/validation` for holdout. Use a new label per run. Replace `oracle` with a control directory name for a negative test. The harness uses two CPUs, 4 GiB, network isolation, four two-thread environment caps, automatic removal and an exit cleanup trap. The verifier itself narrows its numerical libraries to one thread. These are manual Docker runs of the task verifier. The final evidence sits in `r1-runs/<label>/{results.json,reward.txt,run.log}`. Pilot and tuning logs are exploratory only. Run `python3 r1/evidence.py` to check the locked manifest, holdout delta, repeats, headroom, controls and archive replay.
+From the task directory build the environment using the requested Round 2 tag. In the authoring directory run `bash r2/check.sh`, then `bash r2/run.sh repeat_dev oracle` and `bash r2/run.sh repeat_fresh oracle "$PWD/r2/validation"`. Substitute a control name for oracle to exercise that control. For the long winner diagnostic use `bash r2/diagnostic.sh repeat_winner r1_winner`. Each label gets its own r2-runs subdirectory. The final evidence uses the final_ prefix. Run `python3 r2/report.py` to verify the evidence and regenerate this report and the status file.

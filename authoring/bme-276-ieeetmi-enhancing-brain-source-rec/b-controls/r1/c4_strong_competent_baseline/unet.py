@@ -55,7 +55,7 @@ class SpatialBlock(nn.Module):
         L = 0.5 * (model.fields[0] + model.fields[1])  # fixed midpoint conductivity
 
         D2 = cdist(xyz, xyz, metric="sqeuclidean")
-        w_grid = np.linspace(10.0, 30.0, 9)
+        w_grid = np.linspace(10.0, 30.0, 6)
         tau2 = ((0.6**2 + 0.6*1.6 + 1.6**2) / 3.0) / 3.0
         H_list = []
         G_list = []
@@ -102,7 +102,7 @@ class SpatialBlock(nn.Module):
                 if np.any(mask):
                     Y_t += H_list[wi][mask].T @ (w_row[mask, None] * thetas[wi, mask])
             fn = np.linalg.norm(Y_t)
-            if fn < 0.05 or fn > 4.0:
-                Y_t *= np.clip(fn, 0.05, 4.0) / max(fn, 1e-12)
+            if fn < 0.06 or fn > 3.9:
+                Y_t *= np.clip(fn, 0.06, 3.9) / max(fn, 1e-12)
             Y[t] = Y_t
         return model.vector_to_volume(th.from_numpy(Y))

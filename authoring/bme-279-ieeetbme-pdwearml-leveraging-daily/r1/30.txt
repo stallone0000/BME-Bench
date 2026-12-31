@@ -1,0 +1,12 @@
+cp utils_watch.py /tmp/wrist_old.py
+python3 - <<'PY'
+p='utils_watch.py'
+s=open(p).read().replace('envelope_filter = butter(3, 0.62, fs=fs, output="sos")','envelope_filter = butter(3, min(0.38, 0.48 * motion_frequency), fs=fs, output="sos")')
+s=s.replace('    for order in range(max(2, int(2.0 / motion_frequency)),\n                       min(16, int(8 / motion_frequency) + 1)):', '    for order in range(2, min(12, int(7 / motion_frequency) + 1)):')
+s=s.replace('0.70 * fs', '0.95 * fs').replace('0.52 * fs', '0.87 * fs')
+s=s.replace('np.percentile(amplitude[middle], 20)','np.percentile(amplitude[middle], 30)')
+s=s.replace('confidence *= np.clip(2.6 * (stability - 0.12), 0, 1)','confidence *= np.clip(3.5 * (stability - 0.32), 0, 1)')
+s=s.replace('(2.2 * typical + 0.02)', '(1.4 * level + 0.25 * typical)')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 python3 /tmp/wrist_check.py

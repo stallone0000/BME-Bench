@@ -12,6 +12,52 @@
         # Candidate refractory histories share a subject-level strength.
         prior = np.stack([(.28+.72/(1+np.exp((np.sqrt(np.mean(X[:,:,:h]**2,axis=(1,2)))-k)/.039)))[:,None]
                          for h in range(3,9) for k in np.arange(.25,.531,.02)])
+        # Obtain evidence for each network axis. The sign is not identifiable
+        # in the EEG alone. High-variance early responses give weaker evidence.
+        net = np.array([np.roll([1.,1.,1.,-1.,-1.,-1.],i) for i in range(3)])
+        early = X[:,:,:4]
+        ev = net@early.mean(2).T / 6
+        residual = early[None,:,:,:]-net[:,None,:,None]*ev[:,:,None,None]
+        var = .011+(residual**2).mean((2,3))*.14
+        logits = np.clip(.16*ev/var,-4.,4.)
+        emission = np.stack([-logits,logits],axis=-1)
+        def bouts(e):
+            # Augment the hidden state by elapsed bout age. A censored
+            # terminal bout needs no observed transition at the run end.
+            k,n,_ = e.shape
+            a = max(2,n//8)
+            b = max(a,n//4)
+            hazard = np.zeros(b)
+            hazard[a-1:] = 1./np.arange(b-a+1,0,-1)
+            likelihood = np.exp(e[:,:,:,None])
+            fwd = np.zeros((k,n,2,b))
+            fwd[:,0,:,0] = .5
+            logz = np.zeros(k)
+            for t in range(n):
+                if t:
+                    prev = fwd[:,t-1]
+                    fwd[:,t,:,0] = prev[:,::-1]@hazard
+                    fwd[:,t,:,1:] = prev[:,:,:-1]*(1-hazard[:-1])
+                fwd[:,t] *= likelihood[:,t]
+                z = fwd[:,t].sum((1,2))
+                logz += np.log(z)
+                fwd[:,t] /= z[:,None,None]
+            rev = np.ones_like(fwd[:,0])
+            for t in reversed(range(n)):
+                fwd[:,t] *= rev
+                fwd[:,t] /= fwd[:,t].sum((1,2),keepdims=True)
+                nxt = rev*likelihood[:,t]
+                rev = nxt[:,::-1,:1]*hazard
+                rev[:,:,:-1] += nxt[:,:,1:]*(1-hazard[:-1])
+                rev /= rev.sum((1,2),keepdims=True)
+            return logz, 2*fwd[:,:,1].sum(2)-1
+        blocks = [bouts(e) for e in np.array_split(emission,3,axis=1)]
+        orientation = sum(z for z,_ in blocks).argmax()
+        state = np.concatenate([v[orientation] for _,v in blocks])
+        # Competing vascular polarities must each explain a common history
+        # and the same spatial distribution throughout the paired run.
+        vascular = (1+np.array([-.48,.48])[:,None,None]*state[None,:,None])
+        prior = (prior[:,None]*vascular[None]).reshape(-1,len(X),1)
         attenuation = prior.mean(0)
         # Work in retained amplitude. L is the drained/retained ratio.
         L = np.zeros((6,6))
@@ -37,11 +83,11 @@
             w = (robust@(mat.T**2)).clip(1.e-8)
             z = drives[:m]+((resid*robust)@mat.T)/w
             center = 1/(1+L.sum(1)) if j else np.full(6,.7)
-            if j in (1,4,8):
+            if j in (1,3,5,8):
                 # Test shared gain across territories with bounded influence.
                 raw = np.einsum('nrt,rt->nr',X[:m],beta)@mat
                 err = prior[:,:m]*raw-y
-                costs = ((err**2)/(1+(err/.23)**2)).sum((1,2))
+                costs = ((err**2)/(1+(err/.34)**2)).sum((1,2))
                 p = np.exp((costs.min()-costs)/.009)
                 attenuation = np.tensordot(p/p.sum(),prior,axes=1)
             beta,_ = fit(w,z,attenuation[:m],center)

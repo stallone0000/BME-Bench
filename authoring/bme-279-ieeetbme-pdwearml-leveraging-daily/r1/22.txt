@@ -1,0 +1,62 @@
+python3 - <<'PY'
+p='utils_watch.py'
+s=open(p).read().replace('from scipy.ndimage import maximum_filter, maximum_filter1d','from scipy.ndimage import gaussian_filter1d, maximum_filter\nfrom scipy.signal import butter, hilbert, sosfiltfilt, welch')
+s=s.replace('    overtone_peak = maximum_filter1d(prominence, size=5, axis=1)\n    overtone = overtone_peak[:, harmonic_bins]','    overtone = prominence[:, harmonic_bins]')
+pos=s.index('\ndef featureExtract')
+s=s[:pos]+'''
+def _remove_repetition(signal, fs):
+    """Subtract harmonics that stay phase-locked with the slow motion."""
+    freqs, psd = welch(signal, fs, axis=0, nperseg=min(len(signal), 8 * fs))
+    slow = (freqs >= 0.20) & (freqs <= 1.65)
+    if not slow.any():
+        return signal
+    motion_frequency = freqs[slow][psd[slow].sum(axis=1).argmax()]
+    width = min(0.45, 0.58 * motion_frequency)
+    motion_band = butter(3, [motion_frequency - width, motion_frequency + width],
+                         btype="bandpass", fs=fs, output="sos")
+    motion = sosfiltfilt(motion_band, signal, axis=0)
+    _, vectors = np.linalg.eigh(motion.T @ motion)
+    phase = np.unwrap(np.angle(hilbert(motion @ vectors[:, -1])))
+    time = np.arange(len(signal)) / fs
+    residual_phase = phase - 2 * np.pi * motion_frequency * time
+    rate = gaussian_filter1d(np.gradient(residual_phase), 0.22 * fs)
+    rate = np.clip(motion_frequency + rate * fs / (2 * np.pi),
+                   0.50 * motion_frequency, 1.50 * motion_frequency)
+    phase = 2 * np.pi / fs * np.cumsum(rate)
+    corrected = signal.copy()
+    envelope_filter = butter(3, 0.62, fs=fs, output="sos")
+    for order in range(max(2, int(2.0 / motion_frequency)),
+                       min(16, int(8 / motion_frequency) + 1)):
+        carrier = np.exp(1j * order * phase)
+        demodulated = sosfiltfilt(envelope_filter, 2 * signal * carrier.conj()[:, None],
+                                 axis=0)
+        # Trim intermittent interference while estimating the sustained motion.
+        baseline = gaussian_filter1d(demodulated, 0.70 * fs, axis=0, mode="nearest")
+        for _ in range(2):
+            residual = np.linalg.norm(demodulated - baseline, axis=1)
+            scale = max(0.035, np.median(residual))
+            weight = 1 / (1 + (residual / (1.6 * scale)) ** 2)
+            baseline = gaussian_filter1d(demodulated * weight[:, None], 0.52 * fs,
+                                         axis=0, mode="nearest")
+            baseline /= gaussian_filter1d(weight, 0.52 * fs, mode="nearest")[:, None]
+        amplitude = np.linalg.norm(baseline, axis=1)
+        middle = slice(min(fs, len(signal) // 4), -min(fs, len(signal) // 4))
+        typical = np.median(amplitude[middle])
+        level = np.percentile(amplitude[middle], 20)
+        stability = abs(np.sum(baseline[middle], axis=0)).sum()
+        stability /= np.linalg.norm(baseline[middle], axis=1).sum() + 1e-12
+        confidence = np.clip((level - 0.026) / 0.058, 0, 1)
+        confidence *= np.clip(2.6 * (stability - 0.12), 0, 1)
+        capped = np.minimum(1, (2.2 * typical + 0.02) / (amplitude + 1e-8))
+        corrected -= (confidence * capped)[:, None] * np.real(baseline * carrier[:, None])
+    return corrected
+
+''' + s[pos:]
+s=s.replace('    centers, freqs, spectrum = _spectrum(signal, frequency)','''    signal = _remove_repetition(signal, frequency)
+    # Reduce spectral leakage from the remaining tilt and low-order motion.
+    highpass = butter(6, 2.7, btype="highpass", fs=frequency, output="sos")
+    signal = sosfiltfilt(highpass, signal, axis=0, padlen=min(len(signal) - 1, frequency))
+    centers, freqs, spectrum = _spectrum(signal, frequency)''')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 python3 /tmp/wrist_check.py

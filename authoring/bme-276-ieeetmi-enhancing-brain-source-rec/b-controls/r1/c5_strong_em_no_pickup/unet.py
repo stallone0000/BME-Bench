@@ -50,7 +50,7 @@ class SpatialBlock(nn.Module):
         N = xyz.shape[0]
         L0, L1 = model.fields[0], model.fields[1]
         D2 = cdist(xyz, xyz, metric="sqeuclidean")
-        w_grid = np.linspace(10.0, 30.0, 9)
+        w_grid = np.linspace(10.0, 30.0, 6)
         tau2 = ((0.6**2 + 0.6*1.6 + 1.6**2) / 3.0) / 3.0
         H_list = []
         G0_list = []
@@ -118,8 +118,8 @@ class SpatialBlock(nn.Module):
                         if np.any(mask):
                             Y_t += H_list[wi][mask].T @ (w_row[mask, None] * thetas[wi, mask])
                     fn = np.linalg.norm(Y_t)
-                    if fn < 0.05 or fn > 4.0:
-                        Y_t *= np.clip(fn, 0.05, 4.0) / max(fn, 1e-12)
+                    if fn < 0.06 or fn > 3.9:
+                        Y_t *= np.clip(fn, 0.06, 3.9) / max(fn, 1e-12)
                     Y[t] = Y_t
             if it < 2:
                 # Update per-segment gains and faults

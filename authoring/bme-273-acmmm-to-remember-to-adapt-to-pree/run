@@ -8,9 +8,10 @@ s=$a/a-controls/$1
 if [[ $1 == oracle ]]; then s=$t/solution; fi
 suite=$t/tests
 if [[ ${2:-dev} != dev ]]; then suite=$a/repair/$2; fi
+if [[ ${2:-dev} == archive ]]; then suite=$(realpath "../../easy-pool/${id}__round-0/tests"); fi
 job="sql-pulse-$$"
 trap 'docker rm -f "$job" >/dev/null 2>&1 || true' EXIT
-docker run --name "$job" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 -e OPENBLAS_THREAD_TIMEOUT=1 -e OMP_WAIT_POLICY=PASSIVE --memory=3g --memory-swap=3g --network=none -v "$suite:/tests:ro" -v "$s:/solution:ro" "bmebench-a-$id:dev" bash -ec '
+docker run --name "$job" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 -e OPENBLAS_THREAD_TIMEOUT=1 -e OMP_WAIT_POLICY=PASSIVE --memory=3g --memory-swap=3g --network=none -v "$suite:/tests:ro" -v "$s:/solution:ro" "bmebench-a-$id:r1" bash -ec '
 bash /solution/solve.sh >&2
 if [ -f /solution/features.py ]; then python3 smoke.py >&2; fi
 bash /tests/test.sh >&2

@@ -31,7 +31,7 @@ PREFIX_SPECS = {
 
 IMMUTABLE_FILES = {
     "LICENSE": "c7ae20aebe2740b2f1750d19f48a8973eba6964c99575457748b64d75022dbda",
-    "CONTRACT.md": "9f7d365a31e9252433c4fb52e97ab8844ffeb3fb053e8f5429786a33bd6a53ae",
+    "CONTRACT.md": "773cfe8fd95f9c6c9857b3530e6389918ee24df95477edc682987367580584ae",
     "smoke.py": "a8a5ca0d0027881f61a0727a4e3ff47f026a92601c32125501406cb05d25cb28",
     "weights.bin": "12a4698d29a0aee3a715620c7066aeb3776d69d3a93354ef7023d460dca92f7c",
 }
@@ -240,10 +240,12 @@ def compute_per_trace_sq(u: np.ndarray, y: np.ndarray, ref_model: _RefEncoder) -
     cs = np.pad(np.cumsum(e2, axis=-1), ((0, 0), (1, 0)))
     win = cs[:, 32:] - cs[:, :-32]
     t_sq = (464.0 / 32.0) * np.max(win, axis=-1) / d_val
-    fu = eval_ref_features(ref_model, u64.astype(np.float32))
-    fy = eval_ref_features(ref_model, y64.astype(np.float32))
-    r0_sq = 1_000_000.0 * np.mean((fy[:, 0] - fu[:, 0]) ** 2, axis=(1, 2))
-    r48_sq = 1_000_000.0 * np.mean((fy[:, 1] - fu[:, 1]) ** 2, axis=(1, 2))
+    by_sign = []
+    for polarity in (1., -1.):
+        fu = eval_ref_features(ref_model, polarity*u64)
+        fy = eval_ref_features(ref_model, polarity*y64)
+        by_sign.append(1e6 * np.mean((fy - fu)**2, axis=(2, 3)))
+    r0_sq, r48_sq = np.maximum(*by_sign).T
     return {"W": w_sq, "H": h_sq, "L": l_sq, "T": t_sq, "R0": r0_sq, "R48": r48_sq}
 
 
@@ -331,7 +333,7 @@ def main() -> int:
         shutil.copy2(WORKSPACE / "weights.bin", cand_dir / "weights.bin")
 
         # Generate deterministic hidden workloads
-        wl = workload.generate_quality_dataset(seed=20260719)
+        wl = workload.generate_quality_dataset(seed=2026123102)
         in_npz = tmp / "inputs.npz"
         out_npz = tmp / "outputs.npz"
         tel_json = tmp / "telemetry.json"
@@ -557,6 +559,9 @@ def main() -> int:
         y_all = np.zeros_like(wl["u_all"])
         y_all[wl["q1_idx"]] = decoded_map["q1"]
         y_all[wl["q2_idx"]] = decoded_map["q2"]
+        extra_info["packet_sha256"] = hashlib.sha256(
+            cand_out["q_q1"].tobytes() + cand_out["q_q2"].tobytes()
+        ).hexdigest()
         sq_all = compute_per_trace_sq(wl["u_all"], y_all, ref_model)
         reg_all = wl["reg_all"]
 

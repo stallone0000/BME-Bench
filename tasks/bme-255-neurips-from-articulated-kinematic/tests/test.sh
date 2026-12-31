@@ -1,26 +1,23 @@
 #!/usr/bin/env bash
 set -u
 
-OUT_DIR="/logs/verifier"
-mkdir -p "$OUT_DIR"
+mkdir -p /logs/verifier
 
-TMP_WORK="$(mktemp -d /tmp/bme_verifier_XXXXXX)"
 cleanup() {
-    rm -rf "$TMP_WORK"
+    # Ensure /tests permissions are sane on exit and remove any stray worker temp dirs
+    chmod 755 /tests 2>/dev/null || true
+    rm -rf /tmp/bme_worker_* 2>/dev/null || true
+    if [ ! -f /logs/verifier/reward.txt ]; then
+        echo "0.0" > /logs/verifier/reward.txt
+    fi
+    if [ ! -f /logs/verifier/results.json ]; then
+        printf '{"counts":{"total":1,"pass":0,"fail":1},"families":{"F0_harness":{"pass":0,"fail":1,"passed":false}},"cases":[{"family":"F0_harness","name":"verifier_exit","passed":false,"detail":"verifier exited without writing results"}]}\n' > /logs/verifier/results.json
+    fi
 }
 trap cleanup EXIT
 
-# Protect hidden verifier files from the unprivileged worker subprocess (nobody)
-if [ -d /tests ]; then
-    chmod 700 /tests 2>/dev/null || true
-    chmod 600 /tests/*.py 2>/dev/null || true
-    chmod 700 /tests/test.sh 2>/dev/null || true
-fi
-
-# Ensure candidate workspace is readable by unprivileged worker
-if [ -d /workspace ]; then
-    chmod -R a+rX /workspace 2>/dev/null || true
-fi
+# Hide /tests from the unprivileged nobody worker during verification
+chmod 700 /tests 2>/dev/null || true
 
 export PYTHONDONTWRITEBYTECODE=1
 export OPENBLAS_NUM_THREADS=2
@@ -29,13 +26,6 @@ export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export NUMEXPR_NUM_THREADS=2
 
-python3 /tests/verifier.py --out-dir "$OUT_DIR" --work-dir "$TMP_WORK"
+python3 -u /tests/run_verifier.py
 rc=$?
-
-if [ ! -f "$OUT_DIR/reward.txt" ]; then
-    printf "0.0\n" > "$OUT_DIR/reward.txt"
-fi
-if [ ! -f "$OUT_DIR/results.json" ]; then
-    printf '{"reward":0.0,"counts":{"total":1,"pass":0,"fail":1},"families":{"runtime_error":{"pass":0,"fail":1,"passed":false}},"cases":[{"family":"runtime_error","name":"grader_crash","passed":false,"detail":"verifier exited rc=%d"}]}\n' "$rc" > "$OUT_DIR/results.json"
-fi
 exit 0

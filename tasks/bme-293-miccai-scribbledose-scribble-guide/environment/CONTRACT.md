@@ -40,7 +40,7 @@ Compute five costs per case. Sums without an indicated region use the whole crop
 | Structure | Mean over k = T,O of 1 − 2 sum over k voxels of p_k / (sum p_k + voxel count of k) | 0.073 | 0.101 |
 | Cold target | 0.5 RMS in T of [1−d]+ plus 0.5 [1−D95]+ | 0.035 | 0.051 |
 | Hot and nonuniform target | RMS in T of [d−1]+ plus 0.1 (D2−D98)/(D50+1e−8) | 0.0318 | 0.038 |
-| Organ exposure | 0.5 mean dose in O plus 0.5 mean dose in the tail | 0.151 | 0.248 |
+| Organ exposure | 0.5 mean dose in O plus 0.5 mean dose in the tail | 0.151 | 0.240 |
 | Spill | Sum of d² over B divided by the voxel count of T | 0.67 | 0.725 |
 
 There are 12 hidden regimes with 16 cases each. Take arithmetic means within each regime, then the unweighted mean of those 12 vectors. Reward is 1 only for valid execution, all case constraints, all five pooled ceilings and all five ceilings in every regime. Otherwise reward is 0. The single smoke example checks only the interface.

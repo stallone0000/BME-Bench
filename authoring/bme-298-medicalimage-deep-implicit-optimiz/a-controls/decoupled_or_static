@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+cd /workspace
+cp /controls/static.py models/material.py
+sed -i '/^    def forward(self, scan):/,$d' models/lku2d.py
+cat >>models/lku2d.py <<'PY'
+    def forward(self, scan):
+        from .material import descriptors
+        x = torch.from_numpy(descriptors(scan)).permute(0,3,1,2)
+        return [F.avg_pool2d(x,2),x]
+PY

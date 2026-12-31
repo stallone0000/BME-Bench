@@ -1,7 +1,7 @@
 """Independent chest subtraction digital projection phantom generator.
 
-Implements 12 distinct clinical/physical acquisition regimes (2 independent sites
-per regime = 24 sites total) strictly adhering to CONTRACT.md.
+Implements 6 distinct clinical/physical acquisition regimes (3 independent sites
+per regime = 18 sites total) strictly adhering to CONTRACT.md.
 """
 
 import math
@@ -39,33 +39,9 @@ def render_batch_components(params, active=None):
     return comp
 
 
-# 12 distinct acquisition regimes; each regime evaluates 2 independent sites.
 REGIMES = [
     {
-        "name": "R01_baseline_clinical",
-        "bilateral_shift": (2.8, 3.8),
-        "lung_diff": 0.45,
-        "quad_warp": 0.40,
-        "mag_range": (0.93, 1.07),
-        "dtheta_site": 0.08,
-        "gain_grad": 0.12,
-        "gain_lung": 0.06,
-        "cal_jitter": (0.28, 0.034, 0.046, 0.040),
-        "cal_noise": 0.0042,
-        "test_jitter": (1.15, 0.11, 0.14, 0.12),
-        "test_noise": 0.0095,
-        "bias_amp": 0.028,
-        "rib_amp": 0.011,
-        "anat_amp": 0.013,
-        "dev_prob": 0.25,
-        "dist_rate": 0.65,
-        "near_dist_prob": 0.18,
-        "min_sep": 9.5,
-        "band_prob": 0.30,
-        "peak_scale": 1.0,
-    },
-    {
-        "name": "R02_bilateral_lung_warp",
+        "name": "R01_bilateral_lung_warp",
         "bilateral_shift": (3.8, 5.8),
         "lung_diff": 1.05,
         "quad_warp": 0.95,
@@ -88,30 +64,7 @@ REGIMES = [
         "peak_scale": 1.0,
     },
     {
-        "name": "R03_heel_attenuation_mag",
-        "bilateral_shift": (2.6, 4.0),
-        "lung_diff": 0.55,
-        "quad_warp": 0.55,
-        "mag_range": (0.83, 1.18),
-        "dtheta_site": 0.15,
-        "gain_grad": 0.26,
-        "gain_lung": 0.18,
-        "cal_jitter": (0.28, 0.034, 0.048, 0.041),
-        "cal_noise": 0.0044,
-        "test_jitter": (1.15, 0.12, 0.15, 0.12),
-        "test_noise": 0.0100,
-        "bias_amp": 0.030,
-        "rib_amp": 0.013,
-        "anat_amp": 0.015,
-        "dev_prob": 0.30,
-        "dist_rate": 0.70,
-        "near_dist_prob": 0.18,
-        "min_sep": 9.5,
-        "band_prob": 0.30,
-        "peak_scale": 1.0,
-    },
-    {
-        "name": "R04_heavy_subtraction_bias",
+        "name": "R02_heavy_subtraction_bias",
         "bilateral_shift": (3.0, 4.4),
         "lung_diff": 0.60,
         "quad_warp": 0.60,
@@ -134,30 +87,7 @@ REGIMES = [
         "peak_scale": 1.0,
     },
     {
-        "name": "R05_residual_ribs_anatomy",
-        "bilateral_shift": (3.0, 4.4),
-        "lung_diff": 0.60,
-        "quad_warp": 0.60,
-        "mag_range": (0.90, 1.10),
-        "dtheta_site": 0.10,
-        "gain_grad": 0.15,
-        "gain_lung": 0.08,
-        "cal_jitter": (0.28, 0.034, 0.046, 0.041),
-        "cal_noise": 0.0044,
-        "test_jitter": (1.20, 0.11, 0.15, 0.12),
-        "test_noise": 0.0100,
-        "bias_amp": 0.032,
-        "rib_amp": 0.024,
-        "anat_amp": 0.026,
-        "dev_prob": 0.30,
-        "dist_rate": 0.70,
-        "near_dist_prob": 0.20,
-        "min_sep": 9.5,
-        "band_prob": 0.30,
-        "peak_scale": 1.0,
-    },
-    {
-        "name": "R06_devices_tubes_leads",
+        "name": "R03_devices_tubes_leads",
         "bilateral_shift": (3.0, 4.4),
         "lung_diff": 0.60,
         "quad_warp": 0.60,
@@ -180,7 +110,7 @@ REGIMES = [
         "peak_scale": 1.0,
     },
     {
-        "name": "R07_unreported_distractors",
+        "name": "R04_unreported_distractors",
         "bilateral_shift": (3.0, 4.5),
         "lung_diff": 0.65,
         "quad_warp": 0.65,
@@ -203,30 +133,7 @@ REGIMES = [
         "peak_scale": 1.0,
     },
     {
-        "name": "R08_crowded_same_lung",
-        "bilateral_shift": (3.0, 4.5),
-        "lung_diff": 0.65,
-        "quad_warp": 0.65,
-        "mag_range": (0.90, 1.10),
-        "dtheta_site": 0.10,
-        "gain_grad": 0.15,
-        "gain_lung": 0.08,
-        "cal_jitter": (0.27, 0.033, 0.046, 0.039),
-        "cal_noise": 0.0044,
-        "test_jitter": (1.25, 0.11, 0.14, 0.12),
-        "test_noise": 0.0100,
-        "bias_amp": 0.032,
-        "rib_amp": 0.013,
-        "anat_amp": 0.015,
-        "dev_prob": 0.30,
-        "dist_rate": 0.80,
-        "near_dist_prob": 0.22,
-        "min_sep": 6.6,
-        "band_prob": 0.35,
-        "peak_scale": 1.0,
-    },
-    {
-        "name": "R09_band_anisotropy_angle",
+        "name": "R05_band_anisotropy_angle",
         "bilateral_shift": (3.0, 4.5),
         "lung_diff": 0.65,
         "quad_warp": 0.65,
@@ -249,53 +156,7 @@ REGIMES = [
         "peak_scale": 1.0,
     },
     {
-        "name": "R10_high_noise_low_snr",
-        "bilateral_shift": (2.8, 4.2),
-        "lung_diff": 0.60,
-        "quad_warp": 0.55,
-        "mag_range": (0.90, 1.10),
-        "dtheta_site": 0.10,
-        "gain_grad": 0.15,
-        "gain_lung": 0.08,
-        "cal_jitter": (0.28, 0.034, 0.048, 0.041),
-        "cal_noise": 0.0052,
-        "test_jitter": (1.15, 0.11, 0.15, 0.12),
-        "test_noise": 0.0165,
-        "bias_amp": 0.032,
-        "rib_amp": 0.014,
-        "anat_amp": 0.016,
-        "dev_prob": 0.30,
-        "dist_rate": 0.70,
-        "near_dist_prob": 0.20,
-        "min_sep": 9.5,
-        "band_prob": 0.30,
-        "peak_scale": 0.90,
-    },
-    {
-        "name": "R11_large_obs_jitter",
-        "bilateral_shift": (3.0, 4.5),
-        "lung_diff": 0.65,
-        "quad_warp": 0.65,
-        "mag_range": (0.90, 1.12),
-        "dtheta_site": 0.12,
-        "gain_grad": 0.16,
-        "gain_lung": 0.10,
-        "cal_jitter": (0.28, 0.034, 0.048, 0.041),
-        "cal_noise": 0.0044,
-        "test_jitter": (1.75, 0.15, 0.19, 0.15),
-        "test_noise": 0.0105,
-        "bias_amp": 0.032,
-        "rib_amp": 0.014,
-        "anat_amp": 0.016,
-        "dev_prob": 0.30,
-        "dist_rate": 0.75,
-        "near_dist_prob": 0.20,
-        "min_sep": 9.5,
-        "band_prob": 0.35,
-        "peak_scale": 1.0,
-    },
-    {
-        "name": "R12_combined_adverse",
+        "name": "R06_combined_adverse",
         "bilateral_shift": (3.4, 5.2),
         "lung_diff": 0.85,
         "quad_warp": 0.85,
@@ -325,6 +186,10 @@ class SiteModel:
 
     def __init__(self, regime, rng):
         self.regime = regime
+        # The thickness series is mounted on an oblique stage. Depth
+        # correlates with nominal attenuation, and changes projected position.
+        azimuth = rng.uniform(-math.pi, math.pi)
+        self.depth = rng.uniform(1.7, 2.3) * np.array([math.cos(azimuth), math.sin(azimuth)])
         lo, hi = regime["bilateral_shift"]
         mag_shift = rng.uniform(lo, hi)
         ang_base = rng.uniform(0.0, 2.0 * math.pi)
@@ -391,8 +256,9 @@ class SiteModel:
             + self.qy * (ny**2 - 0.35)
             + self.qyx * nx * ny
         )
-        xp = np.clip(xp, 5.5, 57.5)
-        yp = np.clip(yp, 5.5, 57.5)
+        depth = (pk - .089) / .031
+        xp += depth * (self.depth[0] + .85 * nx)
+        yp += depth * (self.depth[1] + .85 * ny)
 
         # Analytical local warp Jacobian * smooth isotropic magnification + site rotation
         j00 = 1.0 + self.dx_lung * dlung_dx + self.ax + (2.0 * self.qx * nx + self.qxy * ny) / 24.0
@@ -491,8 +357,8 @@ def sample_reports(n, regime, rng):
 def perturb_params(sys_params, jitter, rng):
     j_pos, j_w, j_th, j_pk = jitter
     p = sys_params.copy()
-    p[..., 0] = np.clip(p[..., 0] + rng.normal(0.0, j_pos, p[..., 0].shape), 4.5, 58.5)
-    p[..., 1] = np.clip(p[..., 1] + rng.normal(0.0, j_pos, p[..., 1].shape), 4.5, 58.5)
+    p[..., 0] = np.clip(p[..., 0] + rng.normal(0.0, j_pos, p[..., 0].shape), 2., 61.)
+    p[..., 1] = np.clip(p[..., 1] + rng.normal(0.0, j_pos, p[..., 1].shape), 2., 61.)
     p[..., 2] = np.clip(p[..., 2] * np.exp(rng.normal(0.0, j_w, p[..., 2].shape)), 1.0, 6.4)
     p[..., 3] = np.clip(p[..., 3] * np.exp(rng.normal(0.0, j_w, p[..., 3].shape)), 0.58, 4.6)
     p[..., 4] = p[..., 4] + rng.normal(0.0, j_th, p[..., 4].shape)
@@ -647,7 +513,7 @@ def add_nuisances(n, regime, true_params, active, rng):
     return nuis
 
 
-def generate_site(regime, seed, n_cal=128, n_test=256):
+def generate_site(regime, seed, n_cal=96, n_test=256):
     rng = np.random.default_rng(seed)
     site = SiteModel(regime, rng)
 
@@ -660,11 +526,26 @@ def generate_site(regime, seed, n_cal=128, n_test=256):
     ro_rep = sample_reports(n_test, regime, rng)
     ro_sys = site.map_nominal(ro_rep)
     ro_true = perturb_params(ro_sys, regime["cal_jitter"], rng)
-    ro_target = np.clip(render_batch_components(ro_true).sum(axis=1), 0.0, 0.75)
+    ro_target = render_batch_components(ro_true).sum(axis=1)
 
     pt_rep = sample_reports(n_test, regime, rng)
     pt_sys = site.map_nominal(pt_rep)
-    pt_true = perturb_params(pt_sys, regime["test_jitter"], rng)
+    # Independent runs on the same rig. The current stage moves between runs.
+    # The reference term in the reconstruction remains in archive coordinates.
+    reference = perturb_params(pt_sys, (.38, .055, .065, .13), rng)
+    current = pt_sys.copy()
+    strength = np.empty((n_test, 1, 1))
+    sensitivity = np.empty_like(strength)
+    flip = int(rng.integers(2))
+    for k, mode in enumerate(rng.permutation(4)):
+        take = slice(k*64, (k+1)*64)
+        angle = rng.uniform(-math.pi, math.pi)
+        distance = rng.uniform(4.7, 7.1)
+        current[take, :, :2] += distance * np.array([math.cos(angle), math.sin(angle)])
+        strength[take] = [-.78, -.46, .5, .82][mode] + rng.uniform(-.055, .055)
+        sensitivity[take] = [.78, 1.23, .81, 1.19][mode ^ flip] + rng.uniform(-.04, .04)
+    pos, width, theta, peak = regime["test_jitter"]
+    pt_true = perturb_params(current, (.78*pos, width, theta, peak), rng)
     active = np.zeros((n_test, 4), dtype=np.float64)
     for i in range(n_test):
         k_sup = int(rng.choice([2, 3, 4], p=[0.30, 0.45, 0.25]))
@@ -672,9 +553,12 @@ def generate_site(regime, seed, n_cal=128, n_test=256):
         active[i, chosen] = 1.0
     if active.sum() == n_test * 4:
         active[0, 0] = 0.0
+    # Prior visibility is distinct from current support.
+    seen = rng.random(active.shape) < rng.uniform(.68,.86)
     pt_T = render_batch_components(pt_true, active)
     nuis = add_nuisances(n_test, regime, pt_true, active, rng)
-    pt_img = pt_T.sum(axis=1) + nuis
+    pt_img = (sensitivity * pt_T.sum(axis=1)
+              + strength * render_batch_components(reference, seen).sum(axis=1) + nuis)
 
     return {
         "cal_images": np.ascontiguousarray(cal_img, dtype=np.float32),

@@ -1,15 +1,707 @@
 da1003193c4c248202bdb129f1a8a57aae0e57a0011d731f72add1065654b601  estimate.py
 e8069c6798eb8b2e12c41aa0ca4c27b739f15e9b94ef4a97fa741d81c4e21075  poly_utils.h
-seed 4186932
-0 0.124546533 0.056284590 0.064421262 0.044116917 0.094263408 1.103499355 iters 5
-1 0.129730846 0.068039707 0.064367099 0.046831686 0.097868110 1.078549052 iters 5
-2 0.142106272 0.062958527 0.064756837 0.044830440 0.103090117 1.128013017 iters 5
-3 0.120653106 0.057471888 0.065170233 0.044699408 0.084415827 1.004119754 iters 5
-4 0.130521176 0.065517642 0.073920182 0.052246956 0.117019017 1.141496041 iters 5
-5 0.129969155 0.059639703 0.069500879 0.047412631 0.088827803 1.292815732 iters 5
-6 0.122319755 0.064256220 0.065575931 0.048003503 0.109552175 0.941039760 iters 5
-7 0.123729000 0.067655140 0.069410006 0.047806024 0.126486656 0.974490301 iters 5
-{"seed": 4186932, "metrics": ["Core", "Spill", "Loss", "Intact", "Late", "Charge"], "regimes": [[0.12454653323897398, 0.056284589903429126, 0.06442126201473673, 0.044116917443133265, 0.09426340843861114, 1.1034993545689897], [0.12973084577987307, 0.0680397072420418, 0.06436709891151175, 0.04683168565861551, 0.09786811011588886, 1.0785490516476817], [0.14210627219736607, 0.06295852699006665, 0.0647568373265296, 0.04483044026479291, 0.10309011709175682, 1.1280130168076226], [0.12065310568063588, 0.057471887947851574, 0.06517023256498143, 0.044699407970168616, 0.08441582740260956, 1.0041197542981926], [0.13052117591084839, 0.06551764177870596, 0.07392018194448402, 0.052246955864891344, 0.11701901650539104, 1.1414960405863275], [0.12996915479226165, 0.05963970329255386, 0.0695008792065538, 0.047412631162340395, 0.08882780300768367, 1.2928157317970015], [0.12231975541558011, 0.06425622022979906, 0.06557593131762668, 0.04800350321132085, 0.10955217457425072, 0.9410397602444093], [0.12372899993794624, 0.06765514024782704, 0.06941000627845975, 0.047806024295773145, 0.12648665606089737, 0.9744903013514689]], "pooled": [0.1279469803691857, 0.06272792720403439, 0.06714030369561047, 0.0469934457338795, 0.10269038914963614, 1.0830028764127118], "worst": [0.14210627219736607, 0.0680397072420418, 0.07392018194448402, 0.052246955864891344, 0.12648665606089737, 1.2928157317970015], "limits": [[0.0194, 0.00215, 0.0033, 0.00174, 0.00342, 0.0349], [0.0214, 0.00254, 0.00386, 0.00199, 0.0045, 0.04]], "seconds": 21.719055452849716, "output_sha256": "46e330b269dd85b11b2b78359928ded9b0690b57d6c899a89ad6945e4b47edbf", "reward": 0.0}
-mean [0.12794698 0.06272793 0.0671403  0.04699345 0.10269039 1.08300288] max [0.14210627 0.06803971 0.07392018 0.05224696 0.12648666 1.29281573] seconds 21.728311577811837 rss KiB 156284 622524
-peak 665079808
+VERIFIER SUMMARY: pass=17/71 fail=54 reward=0.0 total_sec=24.1242s
+POOLED METRICS:
+  Core    : 0.175130 / 0.021950 (FAIL)
+  Spill   : 0.053146 / 0.002240 (FAIL)
+  Loss    : 0.087734 / 0.004900 (FAIL)
+  Intact  : 0.050210 / 0.002040 (FAIL)
+  Late    : 0.111339 / 0.004900 (FAIL)
+  Quiet   : 0.038604 / 0.001580 (FAIL)
+peak 666894336
 reward 0.0
+{
+  "seed": 6049327,
+  "output_sha256": "2be367176297ea9dd3be974a57b9527237ab8d4c41ab5557bd24ed3decf1985d",
+  "counts": {
+    "total": 71,
+    "pass": 17,
+    "fail": 54
+  },
+  "reward": 0.0,
+  "families": {
+    "transfer_and_interface": {
+      "total": 9,
+      "pass": 9,
+      "fail": 0
+    },
+    "r0_balanced_moderate": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "r1_aniso_x_fast": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "r2_aniso_y_high_blur": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "r3_heavy_missing_occ": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "r4_high_outliers_skew": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "r5_fast_diff_high_pre": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "r6_slow_diff_noisy_compact": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "r7_combined_aniso_asym": {
+      "total": 7,
+      "pass": 1,
+      "fail": 6
+    },
+    "pooled_accuracy": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    }
+  },
+  "metrics": {
+    "regimes": {
+      "r0_balanced_moderate": {
+        "Core": 0.16477117967285498,
+        "Spill": 0.04878433559337573,
+        "Loss": 0.08354795596230111,
+        "Intact": 0.04691860551822613,
+        "Late": 0.095329376446854,
+        "Quiet": 0.03566952677003768
+      },
+      "r1_aniso_x_fast": {
+        "Core": 0.19432694139464565,
+        "Spill": 0.05341684313445266,
+        "Loss": 0.09473312493693496,
+        "Intact": 0.050746092107923274,
+        "Late": 0.12268324442286757,
+        "Quiet": 0.040523688352044306
+      },
+      "r2_aniso_y_high_blur": {
+        "Core": 0.17733706924011652,
+        "Spill": 0.05236744492174774,
+        "Loss": 0.08515488397723353,
+        "Intact": 0.045824400180298125,
+        "Late": 0.11327488549129372,
+        "Quiet": 0.034575368219824716
+      },
+      "r3_heavy_missing_occ": {
+        "Core": 0.1690569103252637,
+        "Spill": 0.05706102720396213,
+        "Loss": 0.09048160832969376,
+        "Intact": 0.051987121971963396,
+        "Late": 0.10426520928294707,
+        "Quiet": 0.03885305344696748
+      },
+      "r4_high_outliers_skew": {
+        "Core": 0.1792498829947703,
+        "Spill": 0.058105272462040725,
+        "Loss": 0.09930735642681271,
+        "Intact": 0.05025393555620053,
+        "Late": 0.12542427525767397,
+        "Quiet": 0.0379450234341868
+      },
+      "r5_fast_diff_high_pre": {
+        "Core": 0.18238304489597854,
+        "Spill": 0.05172622783443667,
+        "Loss": 0.08807996978506125,
+        "Intact": 0.05198591341315795,
+        "Late": 0.12746360262959383,
+        "Quiet": 0.03924191800342797
+      },
+      "r6_slow_diff_noisy_compact": {
+        "Core": 0.16222009000181292,
+        "Spill": 0.04739904379728441,
+        "Loss": 0.06926044977621715,
+        "Intact": 0.050702421873653425,
+        "Late": 0.07946178994799996,
+        "Quiet": 0.04006708661854113
+      },
+      "r7_combined_aniso_asym": {
+        "Core": 0.1716965318441465,
+        "Spill": 0.056310954567199555,
+        "Loss": 0.0913090657543077,
+        "Intact": 0.053264379355201404,
+        "Late": 0.12280816578136723,
+        "Quiet": 0.041953643366933226
+      }
+    },
+    "pooled": {
+      "Core": 0.17513020629619863,
+      "Spill": 0.053146393689312454,
+      "Loss": 0.08773430186857027,
+      "Intact": 0.05021035874707803,
+      "Late": 0.11133881865757467,
+      "Quiet": 0.03860366352649541
+    }
+  },
+  "timings": {
+    "compile_transfer_sec": 6.356,
+    "generate_regimes_sec": 2.265,
+    "estimator_total_sec": 1.0292,
+    "estimator_per_regime_sec": [
+      0.0084,
+      0.0011,
+      0.0034,
+      0.0009,
+      0.0012,
+      0.0011,
+      0.0051,
+      0.0031
+    ],
+    "determinism_check_sec": 0.8335,
+    "replay_and_scoring_sec": 5.4556,
+    "total_sec": 24.1242
+  },
+  "peak_rss_mib": 208.52734375,
+  "cases": [
+    {
+      "family": "transfer_and_interface",
+      "name": "submission_files_present",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "partition_unchanged",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "compile_transfer",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "transfer_output_size_finite",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "transfer_q1_reproduction",
+      "passed": true,
+      "detail": "max_abs_err=0.000e+00",
+      "max_abs_err": 0.0
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "estimator_execution_and_bounds",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "no_stray_persistent_files",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "determinism_two_threads",
+      "passed": true,
+      "detail": "max_diff=0.000e+00"
+    },
+    {
+      "family": "r0_balanced_moderate",
+      "name": "replay_and_stability",
+      "passed": true,
+      "detail": "iters=5 rel=6.73e-09 imb=7.54e-08 v=[0.008,0.891]"
+    },
+    {
+      "family": "r0_balanced_moderate",
+      "name": "metric_Core",
+      "passed": false,
+      "detail": "val=0.164771 limit=0.024850",
+      "value": 0.16477117967285498,
+      "limit": 0.02485
+    },
+    {
+      "family": "r0_balanced_moderate",
+      "name": "metric_Spill",
+      "passed": false,
+      "detail": "val=0.048784 limit=0.002680",
+      "value": 0.04878433559337573,
+      "limit": 0.00268
+    },
+    {
+      "family": "r0_balanced_moderate",
+      "name": "metric_Loss",
+      "passed": false,
+      "detail": "val=0.083548 limit=0.005900",
+      "value": 0.08354795596230111,
+      "limit": 0.0059
+    },
+    {
+      "family": "r0_balanced_moderate",
+      "name": "metric_Intact",
+      "passed": false,
+      "detail": "val=0.046919 limit=0.002380",
+      "value": 0.04691860551822613,
+      "limit": 0.00238
+    },
+    {
+      "family": "r0_balanced_moderate",
+      "name": "metric_Late",
+      "passed": false,
+      "detail": "val=0.095329 limit=0.005900",
+      "value": 0.095329376446854,
+      "limit": 0.0059
+    },
+    {
+      "family": "r0_balanced_moderate",
+      "name": "metric_Quiet",
+      "passed": false,
+      "detail": "val=0.035670 limit=0.001730",
+      "value": 0.03566952677003768,
+      "limit": 0.00173
+    },
+    {
+      "family": "r1_aniso_x_fast",
+      "name": "replay_and_stability",
+      "passed": true,
+      "detail": "iters=5 rel=9.63e-09 imb=1.49e-08 v=[0.009,0.839]"
+    },
+    {
+      "family": "r1_aniso_x_fast",
+      "name": "metric_Core",
+      "passed": false,
+      "detail": "val=0.194327 limit=0.024850",
+      "value": 0.19432694139464565,
+      "limit": 0.02485
+    },
+    {
+      "family": "r1_aniso_x_fast",
+      "name": "metric_Spill",
+      "passed": false,
+      "detail": "val=0.053417 limit=0.002680",
+      "value": 0.05341684313445266,
+      "limit": 0.00268
+    },
+    {
+      "family": "r1_aniso_x_fast",
+      "name": "metric_Loss",
+      "passed": false,
+      "detail": "val=0.094733 limit=0.005900",
+      "value": 0.09473312493693496,
+      "limit": 0.0059
+    },
+    {
+      "family": "r1_aniso_x_fast",
+      "name": "metric_Intact",
+      "passed": false,
+      "detail": "val=0.050746 limit=0.002380",
+      "value": 0.050746092107923274,
+      "limit": 0.00238
+    },
+    {
+      "family": "r1_aniso_x_fast",
+      "name": "metric_Late",
+      "passed": false,
+      "detail": "val=0.122683 limit=0.005900",
+      "value": 0.12268324442286757,
+      "limit": 0.0059
+    },
+    {
+      "family": "r1_aniso_x_fast",
+      "name": "metric_Quiet",
+      "passed": false,
+      "detail": "val=0.040524 limit=0.001730",
+      "value": 0.040523688352044306,
+      "limit": 0.00173
+    },
+    {
+      "family": "r2_aniso_y_high_blur",
+      "name": "replay_and_stability",
+      "passed": true,
+      "detail": "iters=5 rel=6.77e-09 imb=3.42e-08 v=[0.009,0.893]"
+    },
+    {
+      "family": "r2_aniso_y_high_blur",
+      "name": "metric_Core",
+      "passed": false,
+      "detail": "val=0.177337 limit=0.024850",
+      "value": 0.17733706924011652,
+      "limit": 0.02485
+    },
+    {
+      "family": "r2_aniso_y_high_blur",
+      "name": "metric_Spill",
+      "passed": false,
+      "detail": "val=0.052367 limit=0.002680",
+      "value": 0.05236744492174774,
+      "limit": 0.00268
+    },
+    {
+      "family": "r2_aniso_y_high_blur",
+      "name": "metric_Loss",
+      "passed": false,
+      "detail": "val=0.085155 limit=0.005900",
+      "value": 0.08515488397723353,
+      "limit": 0.0059
+    },
+    {
+      "family": "r2_aniso_y_high_blur",
+      "name": "metric_Intact",
+      "passed": false,
+      "detail": "val=0.045824 limit=0.002380",
+      "value": 0.045824400180298125,
+      "limit": 0.00238
+    },
+    {
+      "family": "r2_aniso_y_high_blur",
+      "name": "metric_Late",
+      "passed": false,
+      "detail": "val=0.113275 limit=0.005900",
+      "value": 0.11327488549129372,
+      "limit": 0.0059
+    },
+    {
+      "family": "r2_aniso_y_high_blur",
+      "name": "metric_Quiet",
+      "passed": false,
+      "detail": "val=0.034575 limit=0.001730",
+      "value": 0.034575368219824716,
+      "limit": 0.00173
+    },
+    {
+      "family": "r3_heavy_missing_occ",
+      "name": "replay_and_stability",
+      "passed": true,
+      "detail": "iters=5 rel=5.62e-09 imb=7.66e-08 v=[0.006,0.969]"
+    },
+    {
+      "family": "r3_heavy_missing_occ",
+      "name": "metric_Core",
+      "passed": false,
+      "detail": "val=0.169057 limit=0.024850",
+      "value": 0.1690569103252637,
+      "limit": 0.02485
+    },
+    {
+      "family": "r3_heavy_missing_occ",
+      "name": "metric_Spill",
+      "passed": false,
+      "detail": "val=0.057061 limit=0.002680",
+      "value": 0.05706102720396213,
+      "limit": 0.00268
+    },
+    {
+      "family": "r3_heavy_missing_occ",
+      "name": "metric_Loss",
+      "passed": false,
+      "detail": "val=0.090482 limit=0.005900",
+      "value": 0.09048160832969376,
+      "limit": 0.0059
+    },
+    {
+      "family": "r3_heavy_missing_occ",
+      "name": "metric_Intact",
+      "passed": false,
+      "detail": "val=0.051987 limit=0.002380",
+      "value": 0.051987121971963396,
+      "limit": 0.00238
+    },
+    {
+      "family": "r3_heavy_missing_occ",
+      "name": "metric_Late",
+      "passed": false,
+      "detail": "val=0.104265 limit=0.005900",
+      "value": 0.10426520928294707,
+      "limit": 0.0059
+    },
+    {
+      "family": "r3_heavy_missing_occ",
+      "name": "metric_Quiet",
+      "passed": false,
+      "detail": "val=0.038853 limit=0.001730",
+      "value": 0.03885305344696748,
+      "limit": 0.00173
+    },
+    {
+      "family": "r4_high_outliers_skew",
+      "name": "replay_and_stability",
+      "passed": true,
+      "detail": "iters=5 rel=8.01e-09 imb=1.12e-07 v=[0.009,0.888]"
+    },
+    {
+      "family": "r4_high_outliers_skew",
+      "name": "metric_Core",
+      "passed": false,
+      "detail": "val=0.179250 limit=0.024850",
+      "value": 0.1792498829947703,
+      "limit": 0.02485
+    },
+    {
+      "family": "r4_high_outliers_skew",
+      "name": "metric_Spill",
+      "passed": false,
+      "detail": "val=0.058105 limit=0.002680",
+      "value": 0.058105272462040725,
+      "limit": 0.00268
+    },
+    {
+      "family": "r4_high_outliers_skew",
+      "name": "metric_Loss",
+      "passed": false,
+      "detail": "val=0.099307 limit=0.005900",
+      "value": 0.09930735642681271,
+      "limit": 0.0059
+    },
+    {
+      "family": "r4_high_outliers_skew",
+      "name": "metric_Intact",
+      "passed": false,
+      "detail": "val=0.050254 limit=0.002380",
+      "value": 0.05025393555620053,
+      "limit": 0.00238
+    },
+    {
+      "family": "r4_high_outliers_skew",
+      "name": "metric_Late",
+      "passed": false,
+      "detail": "val=0.125424 limit=0.005900",
+      "value": 0.12542427525767397,
+      "limit": 0.0059
+    },
+    {
+      "family": "r4_high_outliers_skew",
+      "name": "metric_Quiet",
+      "passed": false,
+      "detail": "val=0.037945 limit=0.001730",
+      "value": 0.0379450234341868,
+      "limit": 0.00173
+    },
+    {
+      "family": "r5_fast_diff_high_pre",
+      "name": "replay_and_stability",
+      "passed": true,
+      "detail": "iters=5 rel=8.86e-09 imb=1.18e-07 v=[0.007,0.851]"
+    },
+    {
+      "family": "r5_fast_diff_high_pre",
+      "name": "metric_Core",
+      "passed": false,
+      "detail": "val=0.182383 limit=0.024850",
+      "value": 0.18238304489597854,
+      "limit": 0.02485
+    },
+    {
+      "family": "r5_fast_diff_high_pre",
+      "name": "metric_Spill",
+      "passed": false,
+      "detail": "val=0.051726 limit=0.002680",
+      "value": 0.05172622783443667,
+      "limit": 0.00268
+    },
+    {
+      "family": "r5_fast_diff_high_pre",
+      "name": "metric_Loss",
+      "passed": false,
+      "detail": "val=0.088080 limit=0.005900",
+      "value": 0.08807996978506125,
+      "limit": 0.0059
+    },
+    {
+      "family": "r5_fast_diff_high_pre",
+      "name": "metric_Intact",
+      "passed": false,
+      "detail": "val=0.051986 limit=0.002380",
+      "value": 0.05198591341315795,
+      "limit": 0.00238
+    },
+    {
+      "family": "r5_fast_diff_high_pre",
+      "name": "metric_Late",
+      "passed": false,
+      "detail": "val=0.127464 limit=0.005900",
+      "value": 0.12746360262959383,
+      "limit": 0.0059
+    },
+    {
+      "family": "r5_fast_diff_high_pre",
+      "name": "metric_Quiet",
+      "passed": false,
+      "detail": "val=0.039242 limit=0.001730",
+      "value": 0.03924191800342797,
+      "limit": 0.00173
+    },
+    {
+      "family": "r6_slow_diff_noisy_compact",
+      "name": "replay_and_stability",
+      "passed": true,
+      "detail": "iters=5 rel=9.15e-09 imb=6.98e-08 v=[0.005,0.803]"
+    },
+    {
+      "family": "r6_slow_diff_noisy_compact",
+      "name": "metric_Core",
+      "passed": false,
+      "detail": "val=0.162220 limit=0.024850",
+      "value": 0.16222009000181292,
+      "limit": 0.02485
+    },
+    {
+      "family": "r6_slow_diff_noisy_compact",
+      "name": "metric_Spill",
+      "passed": false,
+      "detail": "val=0.047399 limit=0.002680",
+      "value": 0.04739904379728441,
+      "limit": 0.00268
+    },
+    {
+      "family": "r6_slow_diff_noisy_compact",
+      "name": "metric_Loss",
+      "passed": false,
+      "detail": "val=0.069260 limit=0.005900",
+      "value": 0.06926044977621715,
+      "limit": 0.0059
+    },
+    {
+      "family": "r6_slow_diff_noisy_compact",
+      "name": "metric_Intact",
+      "passed": false,
+      "detail": "val=0.050702 limit=0.002380",
+      "value": 0.050702421873653425,
+      "limit": 0.00238
+    },
+    {
+      "family": "r6_slow_diff_noisy_compact",
+      "name": "metric_Late",
+      "passed": false,
+      "detail": "val=0.079462 limit=0.005900",
+      "value": 0.07946178994799996,
+      "limit": 0.0059
+    },
+    {
+      "family": "r6_slow_diff_noisy_compact",
+      "name": "metric_Quiet",
+      "passed": false,
+      "detail": "val=0.040067 limit=0.001730",
+      "value": 0.04006708661854113,
+      "limit": 0.00173
+    },
+    {
+      "family": "r7_combined_aniso_asym",
+      "name": "replay_and_stability",
+      "passed": true,
+      "detail": "iters=5 rel=7.96e-09 imb=7.50e-08 v=[0.009,0.904]"
+    },
+    {
+      "family": "r7_combined_aniso_asym",
+      "name": "metric_Core",
+      "passed": false,
+      "detail": "val=0.171697 limit=0.024850",
+      "value": 0.1716965318441465,
+      "limit": 0.02485
+    },
+    {
+      "family": "r7_combined_aniso_asym",
+      "name": "metric_Spill",
+      "passed": false,
+      "detail": "val=0.056311 limit=0.002680",
+      "value": 0.056310954567199555,
+      "limit": 0.00268
+    },
+    {
+      "family": "r7_combined_aniso_asym",
+      "name": "metric_Loss",
+      "passed": false,
+      "detail": "val=0.091309 limit=0.005900",
+      "value": 0.0913090657543077,
+      "limit": 0.0059
+    },
+    {
+      "family": "r7_combined_aniso_asym",
+      "name": "metric_Intact",
+      "passed": false,
+      "detail": "val=0.053264 limit=0.002380",
+      "value": 0.053264379355201404,
+      "limit": 0.00238
+    },
+    {
+      "family": "r7_combined_aniso_asym",
+      "name": "metric_Late",
+      "passed": false,
+      "detail": "val=0.122808 limit=0.005900",
+      "value": 0.12280816578136723,
+      "limit": 0.0059
+    },
+    {
+      "family": "r7_combined_aniso_asym",
+      "name": "metric_Quiet",
+      "passed": false,
+      "detail": "val=0.041954 limit=0.001730",
+      "value": 0.041953643366933226,
+      "limit": 0.00173
+    },
+    {
+      "family": "pooled_accuracy",
+      "name": "pooled_Core",
+      "passed": false,
+      "detail": "val=0.175130 limit=0.021950",
+      "value": 0.17513020629619863,
+      "limit": 0.02195
+    },
+    {
+      "family": "pooled_accuracy",
+      "name": "pooled_Spill",
+      "passed": false,
+      "detail": "val=0.053146 limit=0.002240",
+      "value": 0.053146393689312454,
+      "limit": 0.00224
+    },
+    {
+      "family": "pooled_accuracy",
+      "name": "pooled_Loss",
+      "passed": false,
+      "detail": "val=0.087734 limit=0.004900",
+      "value": 0.08773430186857027,
+      "limit": 0.0049
+    },
+    {
+      "family": "pooled_accuracy",
+      "name": "pooled_Intact",
+      "passed": false,
+      "detail": "val=0.050210 limit=0.002040",
+      "value": 0.05021035874707803,
+      "limit": 0.00204
+    },
+    {
+      "family": "pooled_accuracy",
+      "name": "pooled_Late",
+      "passed": false,
+      "detail": "val=0.111339 limit=0.004900",
+      "value": 0.11133881865757467,
+      "limit": 0.0049
+    },
+    {
+      "family": "pooled_accuracy",
+      "name": "pooled_Quiet",
+      "passed": false,
+      "detail": "val=0.038604 limit=0.001580",
+      "value": 0.03860366352649541,
+      "limit": 0.00158
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "memory_budget_3gib",
+      "passed": true,
+      "detail": "combined_peak_rss=208.5 MiB (self=122.6, est=85.9)",
+      "combined_peak_rss_mib": 208.52734375
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+cp /controls/strong.py /workspace/standalone.py
+cat >>/workspace/standalone.py <<'PY'
+
+def register(scan):
+    fixed, moving = descriptors(scan)
+    return fixed - moving
+PY

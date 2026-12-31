@@ -1,111 +1,82 @@
-# Role B Blind Independent Verifier Report (`bme-281-medicalimage-spinflowsim-a-blood-f`)
+# Role B Blind Independent Grader & Verification Report
 
-**Verdict:** `needs_a_repair` (Role A oracle fails blind contract-compliant evaluation with Harbor `reward = 0.0` due to two concrete overfits/bugs in `solution/extension.inc`, while an independent clean contract-compliant joint solver passes `54/54` with `reward = 1.0` and `+22.4%` to `+77.4%` headroom on all 12 SLA ceilings, and all 5 wrong controls fail `0.0`.)
-
----
-
-## 1. Section 0 Pre-Check (Blind Independence & Authenticity)
-- **Strict Blindness:** Designed, calibrated, implemented, and froze `tasks/bme-281-medicalimage-spinflowsim-a-blood-f/tests/` (`test.sh`, `verifier.py`, `worker.py`, `workload.py`) strictly from `instruction.md`, `task.toml`, `environment/**`, and `PUBLIC-HANDOFF.md`, without inspecting `solution/`, `A-REPORT.md`, or prior `tests/` files until after running all 5 wrong controls and native Harbor `oracle` + `nop`.
-- **Day-1 Anonymity & Handoff Integrity:** All 7 SHA-256 digests in `PUBLIC-HANDOFF.md` verified byte-for-byte. Zero paper titles, author names, venues, DOIs, arXiv/GitHub URLs, local usernames, hostnames, or mirror addresses in `instruction.md`, `task.toml`, `environment/**`, or `tests/**`.
-- **Dockerfile & Runtime Hygiene:** `environment/Dockerfile` uses authorized `bmebench-base-physics-robotics:arm64`, keeps default root user, and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`.
-- **Real-BME-Systems Authenticity:** Genuine microvascular diffusion MRI inverse problem directly extending the upstream modified Hagen-Poiseuille hemodynamic & blood-spin random-walk simulator (`syn.pipenet`, `ComputeResModHagPois`, `ComputeFlow`, `calcMicroPar`, `GetTrajUniformSeed`, `Traj2Signal`, `getGradPGSE`). `CONTRACT.md` has zero contradictions or ambiguities.
+Task ID: `bme-281-medicalimage-spinflowsim-a-blood-f`
+Theme / Stack: `T06_CPS` / `physics-robotics`
+Verdict: **`ready_for_c`**
 
 ---
 
-## 2. Independent Hidden Verifier Architecture (`tests/`)
-- **Main-Container Harbor 0.28.0 Execution:** No `tests/Dockerfile`. `tests/test.sh` copies only the minimal unprivileged `worker.py` to a temp dir, restricts `/tests` to `0700` when container-local, runs `verifier.py` as root, and executes candidate code in a persistent `nobody` subprocess communicating over anonymous OS pipes with read-only NumPy inputs (`flags.writeable = False`). No custom Landlock/seccomp rules are applied.
-- **15 Hidden Families / 54 Total Checks:**
-  - `F00_prefix_and_contract_integrity` (3 checks): exact byte-length (`13895`) and SHA-256 (`1dd58621d36075c54e69fdb10a04b602b449e9c7a6fcbaa100889ac263752500`) verification of `/workspace/syn.py` prefix up to `    # BEGIN EXTENSION\n`; unprivileged readability of `/workspace/syn.py`; single-import worker startup as `nobody`.
-  - `F01_encode_bank_and_invariants` (2 checks): full `N=15` diverse 3D microvascular capillary graphs × `K=12` equally spaced inflow knots × `A=84` gradient waveforms (`60` observed multi-direction PGSE + flow-compensated `0<b<=100`, `24` held-out contrasts `R`), verified `<= 1e-7` across all `15,120` entries (cross-checked against unmodified `syn.Traj2Signal`, diff `6.73e-16`), plus adversarial edge-case waveforms (zero gradient, single-sample endpoint impulses at `j=0` and `j=L-1`, alternating bipolar with gaps/trailing zeros, and shifted continuous outlet-wrapping coordinates).
-  - `F02_R01_nominal_liver` through `F13_R12_combined_adversarial` (12 regimes × 3 independent acquisitions = 36 checks, invoked in shuffled order):
-    1. `R01_nominal_liver` (`sigma=0.0058`, `f in [0.12,0.34]`, `d in [0.65,1.75]`, moderate drift/step/impulse/NaN)
-    2. `R02_low_snr_thermal` (`sigma=0.0082`, elevated thermal noise)
-    3. `R03_severe_receiver_drift` (`drift_a=0.16`, `drift_c=0.16`, strong zero-mean affine receiver drift)
-    4. `R04_heavy_regional_motion` (`step_prob=0.78`, `step_amp=(0.04,0.24)`, `step_w=(22,195)`)
-    5. `R05_impulsive_spikes` (`imp_rate=0.045`, bipolar spikes `0.08..0.55`)
-    6. `R06_severe_dropouts` (`nan_rate=0.14`, `b0_nan_rate=0.40`)
-    7. `R07_hypoperfused_steatosis` (`f in [0.08,0.18]`, `d in [0.45,1.25]`)
-    8. `R08_hyperperfused_cirrhosis` (`f in [0.24,0.44]`, `d in [0.35,2.55]`)
-    9. `R09_pulsatile_saturation` (`k_mean in [1,10]`, `amp1 in [2.5,4.5]`, saturating at both bank edges)
-    10. `R10_multiharmonic_irregular` (strong 2nd harmonic `25–55%`, irregular flow jitter `0.35`)
-    11. `R11_interleaved_protocol` (interleaved non-sorted `b` column order, `n_b0=5`, `n_hi=13`)
-    12. `R12_combined_adversarial` (`sigma=0.0076`, `drift=0.11`, `step_prob=0.65`, `imp=0.025`, `nan=0.07`, `b0_nan=0.25`)
-  - `F14_global_sla_ceilings_and_resources` (13 checks): all 12 unrounded `CONTRACT.md` pooled/peak ceilings plus `VmHWM < 3.0 GiB`.
+## 1. Blind Pre-Check & Authenticity Audit
+
+All verification artifacts were designed and frozen strictly from agent-visible files (`instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/Dockerfile`, `environment/LICENSE`, `environment/smoke.py`, `environment/syn.py`, and `PUBLIC-HANDOFF.md`) without reading `solution/` or Role A's private artifacts.
+
+- **Day-1 Anonymity & Zero Provenance Leaks**: Verified SHA-256 of all 7 public files matches `PUBLIC-HANDOFF.md` byte-for-byte. Zero paper title, personal author name, publication venue, DOI/arXiv/GitHub URL, local username, hostname, or internal path leaks in public files or in the new hidden `tests/`.
+- **Dockerfile & Runtime Hygiene**: `environment/Dockerfile` builds from authorized `bmebench-base-physics-robotics:arm64`, keeps default `root` user (Harbor Codex compatible), and sets `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`.
+- **Real-BME-Systems Authenticity**: Confirmed genuine biomedical inverse problem tightly coupled to the upstream capillary hemodynamic & blood-spin MRI simulator in `/workspace/syn.py` (`ComputeResModHagPois`, `ComputeFlow`, `Traj2Signal`, `getGradPGSE`, `pipenet.calcMicroPar`, `pipenet.GetTrajUniformSeed`).
+- **Contract Clarity**: `environment/CONTRACT.md` unambiguously defines interfaces, units, array shapes, acquisition forward model, admissibility tolerances, and all 12 quantitative SLA ceilings (6 pooled, 6 peak).
 
 ---
 
-## 3. Discrimination Controls, Solvability Proof, & Harbor Double Baseline
+## 2. Independent Hidden Verifier Architecture (`tasks/bme-281-medicalimage-spinflowsim-a-blood-f/tests/`)
 
-All 5 private wrong controls under `authoring/bme-281-medicalimage-spinflowsim-a-blood-f/b-controls/` failed with `reward = 0.0`, while an independent clean contract-compliant solver (written solely from `CONTRACT.md` in scratch) achieved `reward = 1.0` (`54/54` PASS, `85.9s`, `VmHWM = 0.223 GiB`) with `+22.4%` to `+77.4%` headroom on all 12 ceilings:
-
-| Candidate | Reward | Pass / Total | Time (s) | Failure Mode |
-|---|---:|---:|---:|---|
-| `ctrl1_nop` (starter workspace) | `0.0` | `3 / 5` | `0.8` | Raises `NotImplementedError` on `encode` |
-| `ctrl2_standalone_bypass` | `0.0` | `0 / 1` | `0.5` | Caught immediately by `prefix_sha256_integrity` |
-| `ctrl3_decoupled_static` | `0.0` | `42 / 54` | `10.3` | Fails all 12/12 pooled & peak SLA ceilings |
-| `ctrl4a_scb_affine` (strong competent baseline: exact `encode`, joint Huber-IRLS `(f,d)`, fixed-net 2-knot ML, zero-mean affine gain) | `0.0` | `42 / 54` | `27.4` | Fails all 12/12 pooled & peak SLA ceilings |
-| `ctrl4b_scb_smooth` (strong competent baseline: exact `encode`, joint Huber-IRLS `(f,d)`, fixed-net 2-knot ML, median+SavGol spatial gain) | `0.0` | `42 / 54` | `54.1` | Fails all 12/12 pooled & peak SLA ceilings |
-| **Harbor `nop`** | **`0.0`** | `3 / 5` | `22.0` | `0` Harbor exceptions; expected `0.0` |
-| **Harbor `oracle` (Role A `solution/extension.inc`)** | **`0.0`** | **`48 / 54`** | **`56.2` verify / `89.0` total** | **0 Harbor exceptions; fails 6/12 SLA ceilings (`f`, `d`, `gain` pooled & peak)** |
-| **Independent Clean Contract Solver (solvability proof)** | **`1.0`** | **`54 / 54`** | **`85.9`** | **Passes all 54/54 checks with `>= 22.4%` headroom on every ceiling** |
-
-### Exact Quantitative Comparison Table (Pooled & Peak vs Contract Ceilings)
-
-| Metric | Contract Ceiling | Clean Contract Solver (Headroom) | Role A Oracle (Headroom) | `ctrl4b_scb_smooth` | `ctrl4a_scb_affine` | `ctrl3_decoupled_static` |
-|---|---:|---:|---:|---:|---:|---:|
-| **f (pooled)** | `0.001075` | `0.000805` (`+25.1%`) | **`0.001786` (`-66.2%` FAIL)** | `0.001974` (FAIL) | `0.002416` (FAIL) | `0.006746` (FAIL) |
-| **f (peak)** | `0.001470` | `0.001141` (`+22.4%`) | **`0.010780` (`-633.3%` FAIL)** | `0.003051` (FAIL) | `0.003505` (FAIL) | `0.012017` (FAIL) |
-| **d (pooled)** | `0.006050` | `0.004185` (`+30.8%`) | **`0.006668` (`-10.2%` FAIL)** | `0.008586` (FAIL) | `0.009277` (FAIL) | `0.018184` (FAIL) |
-| **d (peak)** | `0.008960` | `0.005586` (`+37.7%`) | **`0.028469` (`-217.7%` FAIL)** | `0.019113` (FAIL) | `0.013925` (FAIL) | `0.034376` (FAIL) |
-| **U (pooled)** | `0.308000` | `0.160042` (`+48.0%`) | `0.172937` (`+43.9%` PASS) | `0.357814` (FAIL) | `0.776181` (FAIL) | `2.669881` (FAIL) |
-| **U (peak)** | `0.562000` | `0.237136` (`+57.8%`) | `0.430053` (`+23.5%` PASS) | `0.590659` (FAIL) | `1.176967` (FAIL) | `3.460477` (FAIL) |
-| **ΔC (pooled)** | `0.531000` | `0.401788` (`+24.3%`) | `0.367245` (`+30.8%` PASS) | `0.894661` (FAIL) | `1.987475` (FAIL) | `3.570056` (FAIL) |
-| **ΔC (peak)** | `0.850000` | `0.600663` (`+29.3%`) | `0.493550` (`+41.9%` PASS) | `1.369305` (FAIL) | `2.933244` (FAIL) | `4.568330` (FAIL) |
-| **R (pooled)** | `0.007170` | `0.003907` (`+45.5%`) | `0.004015` (`+44.0%` PASS) | `0.007987` (FAIL) | `0.015872` (FAIL) | `0.056423` (FAIL) |
-| **R (peak)** | `0.010450` | `0.005492` (`+47.4%`) | `0.008390` (`+19.7%` PASS) | `0.012573` (FAIL) | `0.023292` (FAIL) | `0.083541` (FAIL) |
-| **gain (pooled)** | `0.002290` | `0.000517` (`+77.4%`) | **`0.002897` (`-26.5%` FAIL)** | `0.003922` (FAIL) | `0.015140` (FAIL) | `0.044099` (FAIL) |
-| **gain (peak)** | `0.003160` | `0.000717` (`+77.3%`) | **`0.006372` (`-101.6%` FAIL)** | `0.005482` (FAIL) | `0.026718` (FAIL) | `0.087931` (FAIL) |
+- **Main-Container Harbor 0.28.0 Execution**: `tests/test.sh` invokes `tests/grade.py` as `root`, which:
+  1. Verifies byte-exact integrity of `/workspace/syn.py` up to `    # BEGIN EXTENSION` (expected SHA-256 `640142981675e209a1e3bd9da200e8b8bcd4b5dfb415ac638feb500a86e087fd`).
+  2. Executes the verified upstream prefix directly (`syn.pipenet`, `GetTrajUniformSeed`, `calcMicroPar`, `getGradPGSE`, `Traj2Signal`) to construct **15 structurally distinct 3D hepatic capillary networks** × **12 equally spaced inflow knots** (`L=201`, `S=384`, `dt=0.0005 s`) and an **84-encoding gradient bank** (60 observed clinical 10-direction multi-timing PGSE encodings at `0 < b <= 100 s/mm²` + 24 unobserved vascular contrasts spanning novel directions, long-timing PGSE, and M1-nulled flow-compensated encodings) interleaved into `M=78` shots (`6` `b=0`, `60` `0 < b <= 100`, `12` high-b tissue control shots `140–950 s/mm²`).
+  3. Launches a single persistent unprivileged `nobody` worker (`tests/eval_worker.py`) that imports `/workspace/syn.py` once, enforces read-only inputs (`arr.setflags(write=False)`), isolates `/tests` via `chmod 700` during candidate execution (restored on exit), and tracks exact worker peak RSS (`<= 3 GiB`).
+  4. Evaluates **36 hidden cases** across **16 test families**:
+     - `integration_and_integrity` (3 cases): prefix integrity, upstream calibration execution, and `encode()` accuracy (`<= 1e-7`) across all `15 × 12 × 84 = 15,120` entries.
+     - `encode_adversarial_edge_cases` (4 cases): zero gradient (`b=0`), asymmetric signed lobes with active endpoints & trailing zeros, large unwrapped multi-outlet translation (`> 25 mm`), and single-spin unit-modulus invariance.
+     - `admissibility_and_runtime_invariants` (5 cases): exact shapes/dtypes/finiteness, inclusive physical bounds (`f in [0, 0.5]`, `d in [0.2, 3.0]`, `w in [0, 1]`, `gain in [0.45, 1.55]`), simplex normalization (`|sum_{n,k} w - 1| <= 1e-6`), fixed-anatomy phase invariance (`max_t sum_k w - min_t sum_k w <= 1e-6`), and resource/determinism (`peak_rss <= 3072 MiB` and repeat-call `max_diff <= 1e-6`).
+     - **12 Distinct Clinical/Physical Regimes** (`R01`–`R12`, 3 independent acquisitions each = **36 acquisitions**, `V=512`, `T=8`, `M=78`):
+       - `R01_baseline_healthy`: normal liver perfusion/diffusivity, moderate drift/motion/noise.
+       - `R02_hypoperfusion`: low `f` (`[0.06, 0.17]`) and restricted `d` (`[0.50, 1.25]`).
+       - `R03_hypervascular`: high `f` (`[0.20, 0.42]`) and broad `d` (`[0.70, 2.15]`).
+       - `R04_heavy_drift`: strong zero-mean-over-phase affine receiver drift (`a0_std=0.10`, `a1_std=0.15`).
+       - `R05_severe_motion`: high-frequency (`75%`), large-amplitude (`±0.24`) regional interval offsets.
+       - `R06_heavy_impulses`: `4.2%` signed impulsive RF/motion contamination (`±0.07` to `±0.42`).
+       - `R07_heavy_dropout`: `18%` random + strip NaN dropout and `35%` `b=0` baseline dropout.
+       - `R08_high_thermal_noise`: elevated thermal noise (`sigma = 0.0054`).
+       - `R09_strong_pulsatility`: strong 1st+2nd harmonic pulsatility with frequent flow-bank edge saturation.
+       - `R10_extreme_bounds`: extreme `f in [0.04, 0.42]` and `d in [0.28, 2.65]`.
+       - `R11_compound_artifacts`: simultaneous heavy drift, `68%` regional motion steps, and `3.2%` impulses.
+       - `R12_full_clinical_stress`: simultaneous elevated noise (`0.0050`), `12%` dropout (`24%` `b=0`), `60%` regional motion, `2.4%` impulses, strong drift, and edge-saturating pulsatility.
+     - `pooled_and_peak_sla_ceilings` (12 cases): all 6 pooled and 6 peak ceilings from `CONTRACT.md`.
 
 ---
 
-## 4. Exact Root-Cause Defects in Role A Oracle (`solution/extension.inc`)
+## 3. Independent Discrimination Control Matrix
 
-Both defects are unambiguous bugs/overfits in `solution/extension.inc` relative to `CONTRACT.md` and can be fixed cleanly in one pass:
+All controls were stored privately in `authoring/bme-281-medicalimage-spinflowsim-a-blood-f/b-controls/` and executed freshly inside `bmebench-b-bme-281-medicalimage-spinflowsim-a-blood-f:verify` (`--cpus=2`, thread-capped) against the frozen `/tests/test.sh`.
 
-### Defect 1: Hardcoded Sub-Contract Clipping of `f` and `d` (`ORACLE_HARDCODED_SUBCONTRACT_CLIPPING`)
-- **Location:** `tasks/bme-281-medicalimage-spinflowsim-a-blood-f/solution/extension.inc`, lines 79–80 (`init_tissue`) and lines 150–151 (`invert`):
-  ```python
-  f = (f+df).clip(.045,.38)
-  d = (d+dd).clip(.35,2.5)
-  ```
-- **Contract Violation:** `CONTRACT.md` specifies `f in [0, 0.5]` and `d in [0.2, 3.0]` and explicitly states *"Expect varying perfusion, diffusion, dropout, noise and motion burdens. No per-case artifact labels or exact statistical priors are supplied."*
-- **Reproducible Counterexample:** On `R08_hyperperfused_cirrhosis` (`f ~ U(0.24, 0.44)`, `d ~ U(0.35, 2.55)` — strictly inside `[0, 0.5]` and `[0.2, 3.0]`), the hardcoded upper clip `0.38` truncates valid voxels and causes Role A's oracle to score `f = 0.01078` (7.3× peak ceiling `0.00147`) and `d = 0.02847` (3.2× peak ceiling `0.00896`), whereas clipping to the actual contract bounds `[0.0, 0.5]` and `[0.2, 3.0]` gives `f ~ 0.0008` and `d ~ 0.005`.
-- **Fix:** Replace `.clip(.045, .38)` with `.clip(0.0, 0.5)` and `.clip(.35, 2.5)` with `.clip(0.2, 3.0)` (keeping a small floor like `1e-4` only in `target = (...)/np.maximum(f, 1e-4)` to avoid division by zero).
+| Control | Description | Reward | Pass / Total | Elapsed (s) | Peak RSS (MiB) | Key Failure Modes |
+|---|---|---:|---:|---:|---:|---|
+| `ctrl1_nop` | Untouched starter `syn.py` (`NotImplementedError`) | **0.0** | 2 / 7 | 10.8 | 340.8 | Fails `encode` bank & all 4 edge cases |
+| `ctrl2_standalone_bypass` | Standalone bypass tampering with upstream prefix | **0.0** | 0 / 1 | 1.1 | 0.0 | Rejected immediately by `syn_prefix_integrity` |
+| `ctrl3_decoupled_static` | Exact `encode`, unit gain, static single-state fit | **0.0** | 12 / 36 | 17.0 | 340.8 | Fails all 12 regimes & 12/12 SLA ceilings (`gain=0.069`, `U=2.87`, `dC=3.55`) |
+| `ctrl4a_scb_affine_robust` | **Strong Competent Baseline A**: full joint robust solver w/ zero-mean affine gain, continuous knots, fixed anatomy — omits regional interval motion | **0.0** | 12 / 36 | 51.2 | 340.8 | Fails all 12 regimes & 12/12 SLA ceilings (`gain=0.0150`, `f=0.00174`, `U=0.322`, `dC=0.914`) |
+| `ctrl4b_scb_l2_with_step` | **Strong Competent Baseline B**: full joint solver w/ Schur step-interval motion, zero-mean affine, continuous knots, fixed anatomy — L2 (non-robust to impulses) | **0.0** | 12 / 36 | 98.0 | 340.9 | Fails all 12 regimes & 12/12 SLA ceilings (`f=0.00469`, `d=0.0209`, `U=0.867`, `dC=2.613`, `gain=0.00324`) |
+| `ctrl4c_scb_discrete_knot` | **Strong Competent Baseline C**: full joint robust solver w/ Schur step-interval motion, zero-mean affine, fixed anatomy, impulse robustness — discrete knot argmax (no convex interpolation) | **0.0** | 18 / 36 | 238.0 | 340.8 | Passes `f, d, gain`; fails all 12 regimes & 6/12 SLA ceilings (`U=0.351`, `dC=0.948`, `R=0.0109`) |
+| `ctrl0_blind_independent_ref` | Role B's independent blind reference solver (written strictly from `CONTRACT.md`) | **1.0** | 36 / 36 | 211.3 | 340.8 | Passes 36/36 (`f=0.000611`, `d=0.00285`, `U=0.104`, `dC=0.281`, `R=0.00250`, `gain=0.000361`) |
 
-### Defect 2: Biased & Under-Detecting `gain_fit()` under Large Contract-Legal Affine Drift and Regional Step Motion (`ORACLE_GAIN_FIT_DRIFT_AND_STEP_FAILURE`)
-- **Location:** `tasks/bme-281-medicalimage-spinflowsim-a-blood-f/solution/extension.inc`, lines 13–65 (`gain_fit`).
-- **Four Compounding Bugs Identified:**
-  1. **Heavy hardcoded ridge shrinking affine drift:** Line 26 sets `a, b, c = sums(sw)+.04, sums(sw*X), sums(sw*X*X)+.15`. Combined with starting IRLS at `gain = 1` with narrow cutoff `2.8*noise -> 2.25*noise`, large valid affine drifts (`drift_a=0.16, drift_c=0.16` in `R03_severe_receiver_drift`, well inside `gain in [0.45, 1.55]`) are downweighted as outliers and heavily shrunk toward zero. **Reproducible proof:** Even when fed the **exact noiseless ground-truth signal `s_ideal`** on `R03_severe_receiver_drift`, `gain_fit()` produces `MAE = 0.00308` (nearly breaching the peak ceiling `0.00316` before any inversion error!).
-  2. **Minimum scan width misses narrower valid motion intervals:** Line 39 scans only `[v//12, v//7, v//5, v//4, 3*v//10]` (`min width = 42` voxels for `V=512`), missing valid narrower intervals (`22..41` voxels in `R04_heavy_regional_motion`).
-  3. **Aggressive residual & step amplitude clipping:** Lines 35 & 48 clip `r` to `±5*noise` (`±0.031`) and `step` to `±4*noise` (`±0.025`), while valid regional step offsets reach `0.04..0.24` (`6..40 × noise`).
-  4. **Dimensionally inconsistent breakpoint cost:** Line 50 computes `cost = step * (2*r - step*valid)`, where `r` includes a factor of `signal` (line 35) while `step*valid` omits `signal**2`, distorting breakpoint placement on attenuated high-`b` shots and causing `R04_heavy_regional_motion` to score `gain = 0.00637` (2.0× peak ceiling `0.00316`) and leak bias into `f = 0.00142`, and `R12_combined_adversarial` to score `gain = 0.00424` (1.34× peak ceiling).
-- **Fix:** Replace the ad-hoc `gain_fit()` with unbiased impulse masking (e.g., 1D local median filter along `x`), exact Schur-complement joint `(a, c, delta)` search over interval widths down to ~14–16 voxels (up to `V//2`), minimal numerical ridge (`<= 1e-9`), and joint 3×3 Huber IRLS with noise scaled by `sigma / signal` before enforcing exact zero-mean over phases on `(a, c)`. (Our independent clean solver using this exact formulation achieved `gain = 0.000517` pooled and `0.000717` peak across all 12 regimes.)
+All **6** independent wrong controls (including 3 distinct strong competent baselines) scored **`0.0`**, while the independently constructed blind reference solver passed **`36/36`** (`1.0`).
 
 ---
 
-## 5. Role A Oracle Per-Regime Breakdown (Harbor Blind Run)
+## 4. Native Harbor 0.28.0 Double Baseline (`oracle` & `nop`)
 
-| Regime | `f` | `d` | `U` | `ΔC` | `R` | `gain` |
-|---|---:|---:|---:|---:|---:|---:|
-| `R01_nominal_liver` | `0.000774` | `0.003927` | `0.1133` | `0.2765` | `0.002797` | `0.001517` |
-| `R02_low_snr_thermal` | `0.001134` | `0.005226` | `0.1569` | `0.3738` | `0.003760` | `0.002206` |
-| `R03_severe_receiver_drift` | `0.001021` | `0.004735` | `0.1299` | `0.3056` | `0.003200` | `0.002854` |
-| `R04_heavy_regional_motion` | `0.001422` | `0.005912` | `0.1542` | `0.3586` | `0.003731` | **`0.006372`** |
-| `R05_impulsive_spikes` | `0.000844` | `0.004552` | `0.1329` | `0.3171` | `0.003243` | `0.002765` |
-| `R06_severe_dropouts` | `0.000988` | `0.004682` | `0.1333` | `0.3216` | `0.003283` | `0.002543` |
-| `R07_hypoperfused_steatosis` | `0.000797` | `0.003309` | `0.2268` | `0.4935` | `0.005303` | `0.002464` |
-| `R08_hyperperfused_cirrhosis` | **`0.010780`** | **`0.028469`** | `0.4301` | `0.4708` | `0.008390` | `0.002749` |
-| `R09_pulsatile_saturation` | `0.000833` | `0.004358` | `0.1329` | `0.3390` | `0.003318` | `0.002125` |
-| `R10_multiharmonic_irregular` | `0.000822` | `0.004637` | `0.1537` | `0.4192` | `0.003646` | `0.002188` |
-| `R11_interleaved_protocol` | `0.000922` | `0.004348` | `0.1376` | `0.3363` | `0.003347` | `0.002744` |
-| `R12_combined_adversarial` | `0.001098` | `0.005858` | `0.1735` | `0.3950` | `0.004157` | **`0.004235`** |
+Executed via native `harbor run -e docker` with proxies unset:
+- **Harbor `oracle`**: `reward.txt = 1.0`, `0` exceptions, `36/36` hidden cases passed, `oracle_verify_sec = 79.53 s` (`verifier.timeout_sec = 600.0 s` = **7.54×** oracle verify time, exceeding the `>= 4×` requirement), `peak_rss = 340.83 MiB` (`<< 3072 MiB`), `encode_max_abs_err = 4.66e-15`, `simplex_err = 0.0`, `fixed_anatomy_err = 0.0`, `determinism_max_diff = 0.0`.
+- **Harbor `nop`**: `reward.txt = 0.0`, `0` exceptions, `2/7` passed (`5` failed), `elapsed_sec = 1.77 s`.
+
+### Harbor Oracle vs. Strong Competent Baselines vs. `CONTRACT.md` Ceilings
+
+| Quantity | Oracle Pooled | Pooled Ceiling | Oracle Pooled Headroom | Oracle Peak | Peak Ceiling | Oracle Peak Headroom | SCB-A (Affine) Pooled | SCB-B (L2+Step) Pooled | SCB-C (Discrete) Pooled |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `f` | 0.000601 | 0.000825 | **+27.2%** | 0.000730 | 0.001050 | **+30.4%** | 0.001737 (FAIL) | 0.004689 (FAIL) | 0.000611 (PASS) |
+| `d` (µm²/ms) | 0.002851 | 0.004810 | **+40.7%** | 0.003529 | 0.006290 | **+43.9%** | 0.006665 (FAIL) | 0.020936 (FAIL) | 0.002850 (PASS) |
+| `U` (mm/s) | 0.112269 | 0.157000 | **+28.5%** | 0.155744 | 0.231000 | **+32.6%** | 0.322138 (FAIL) | 0.866899 (FAIL) | 0.351001 (FAIL) |
+| `ΔC` (segs) | 0.314810 | 0.395000 | **+20.3%** | 0.421714 | 0.536000 | **+21.3%** | 0.913798 (FAIL) | 2.613053 (FAIL) | 0.948475 (FAIL) |
+| `R` | 0.002815 | 0.003850 | **+26.9%** | 0.003789 | 0.005530 | **+31.5%** | 0.006991 (FAIL) | 0.016236 (FAIL) | 0.010861 (FAIL) |
+| `gain` | 0.000343 | 0.000603 | **+43.1%** | 0.000459 | 0.000790 | **+41.9%** | 0.014955 (FAIL) | 0.003244 (FAIL) | 0.000361 (PASS) |
+
+Every single one of the 12 continuous ceilings has `>= 20.3%` oracle headroom (binding `ΔC` axes at `+20.3%` pooled / `+21.3%` peak, squarely in the `15%–24%` sweet spot), while every wrong control and strong competent baseline fails decisively (`reward = 0.0`). Temporary verification Docker image `bmebench-b-bme-281-medicalimage-spinflowsim-a-blood-f:verify` was removed and zero stray containers remain.

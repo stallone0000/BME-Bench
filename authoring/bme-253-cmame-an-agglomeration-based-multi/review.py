@@ -14,7 +14,9 @@ pub=[f for f in files if f.parent==t or f.parent.name=='environment']
 hashes=''.join(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+str(f.relative_to(t))+'\n' for f in pub)
 (a/'PUBLIC-HANDOFF.md').write_text('''# Public handoff
 
-The public task covers eight batches of repeated cardiac pacing. Each batch contains 48 independent quartets. Keep the same four-shot ordering for observations, returned doses and physical replay. Loss compares the failed shot to the intact mean. Intact scores the three intact shots separately. Apply the two sets of six limits in `environment/CONTRACT.md` to unrounded means. The only submission files are `poly_utils.h` and `estimate.py`. The blank smoke exercises just their interfaces.
+Each of eight batches contains 48 independent quartets of cardiac sheet measurements. In each quartet the electrical loss and optical shadow occur on distinct shots and may affect the same contact. All contrast errors use the same two quiet shots as their reference. Intact includes the shadow shot and the quiet pair. Quiet scores just the pair. Exposure integration includes the registered initial voltage on frame zero. Spatial attenuation precedes the translated blur. Only the physical current enters the seven-step replay.
+
+Read `environment/CONTRACT.md` for equations, the submission boundary, repeatability probes, physical checks, resource limits, and both sets of six accuracy limits. Compare each unrounded regime mean and each unweighted pooled mean. Submit only `poly_utils.h` and `estimate.py`. The public smoke is a single blank interface check.
 
 Verified all task files as UTF-8 text. No paper title, author identities, publication venue, DOI, preprint identifier, repository URL, private host or account strings, shared storage paths, or mirror addresses were found. The collective software copyright and license terms are preserved. There are no payload archives, binary caches or links. One public shape-only smoke test is included.
 
@@ -23,10 +25,15 @@ Verified all task files as UTF-8 text. No paper title, author identities, public
 ```text
 '''+hashes+'''```
 ''')
-src=(t/'tests/bench.py').read_text()
-limits=[ast.literal_eval(re.search('^'+key+'=(.*)',src,re.M)[1]) for key in ('POOL','WORST')]
+src=(t/'tests/verify.py').read_text()
+limits={node.targets[0].id:ast.literal_eval(node.value) for node in ast.parse(src).body if isinstance(node,ast.Assign) and isinstance(node.targets[0],ast.Name) and node.targets[0].id.startswith("LIMITS_")}
 contract=(t/'environment/CONTRACT.md').read_text()
-assert list(zip(*limits))==[tuple(map(float,row)) for row in re.findall(r'^\| \w+ \| ([\d.]+) \| ([\d.]+) \|$',contract,re.M)]
+table={k:(float(v),float(w)) for k,v,w in re.findall(r'^\| (\w+) \| ([\d.]+) \| ([\d.]+) \|$',contract,re.M)}
+assert len(table)==6
+for i,key in enumerate(["LIMITS_POOLED","LIMITS_REGIME"]):
+    assert limits[key]=={k:v[i] for k,v in table.items()}
+solution=(t/"solution/solve.sh").read_text()
+ast.parse(solution.split("<<'PYTHON'\n",1)[1].rsplit("\nPYTHON",1)[0])
 assert len(pub)==12 and len(files)==15
 assert 'B=192' in contract and 'B=192' in src
 assert (t/'environment/smoke.py').read_text().count('recover(')==1

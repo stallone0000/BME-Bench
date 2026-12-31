@@ -1,80 +1,91 @@
-def _noise_variance(total):
-    # Start with residual energy per retained degree of freedom. For white
-    # noise, the diagonal of P P.T is diag(P) for an orthogonal projector.
-    # At most five sources are present. Use the next eigenvalue as a
-    # noise reference so dormant modes never force a cut through a tied
-    # noise eigenspace. Refine the rank after whitening below.
-    values, vectors = np.linalg.eigh(total)
-    rank = np.count_nonzero(values[-5:] > 1.8 * values[-6])
-    complement = vectors[:, :len(values) - rank]
-    proj = complement @ complement.T
-    variance = np.diag(proj @ total @ proj) / np.maximum(np.diag(proj), .1)
-    variance = np.maximum(variance, .01)
+def _repair(x):
+    # Localized discontinuities can dwarf all four scene-wide factors.
+    # Initialize from temporal neighbors then regress across intact patches.
+    from scipy.linalg import eigh
+    from scipy.fft import dct
+    y = x.reshape(-1, 10, 3)
+    windows = np.lib.stride_tricks.sliding_window_view(
+        np.pad(y, ((3,3),(0,0),(0,0)), mode='reflect'), 7, axis=0)
+    median = np.partition(windows, 3, axis=-1)[..., 3]
+    d = y - median
+    missing = np.sum(d*d, axis=2) > 10**2
+    clean = y.copy()
+    clean[missing] = median[missing]
+    rows, regions = missing.nonzero()
+    if not len(rows):
+        return x, np.zeros_like(y)
+    noise = np.eye(30) * .35
+    for step in range(4):
+        z = clean.reshape(x.shape)
+        mu = z.mean(0)
+        z = z - mu
+        cov = z.T @ z / len(z)
+        if step:
+            fast = dct(z,axis=0,norm='ortho')[175:]
+            noise = (fast.T @ fast / len(fast)) * np.kron(np.eye(10),np.ones((3,3)))
+            noise += .024*np.eye(30)
+        val, vec = eigh(cov, noise)
+        common = (noise @ vec[:, -5:]) * np.sqrt(np.maximum(val[-5:] - 1, 0))
+        inv = np.linalg.inv(common @ common.T + noise)
+        blocks = inv.reshape(10,3,10,3)[np.arange(10),:,np.arange(10)]
+        residuals = (z @ inv).reshape(y.shape)
+        if step == 1:
+            # A run of adjacent errors can also corrupt the temporal median.
+            inferred = np.einsum('rij,trj->tri', np.linalg.inv(blocks), residuals)
+            missing |= np.sum(inferred**2,axis=2) > 11**2
+            rows, regions = missing.nonzero()
+        residual = residuals[rows, regions]
+        predicted = clean[rows, regions] - np.einsum(
+            'nij,nj->ni', np.linalg.inv(blocks)[regions], residual)
+        clean[rows, regions] = predicted
 
-    # Refine in whitened coordinates. Only remove resolved factors, so a
-    # dormant source doesn't cause a detector noise mode to be subtracted.
-    for _ in range(5):
-        scale = np.sqrt(variance)
-        white = total / np.outer(scale, scale)
-        values, vectors = np.linalg.eigh(white)
-        rank = np.count_nonzero(values[-5:] > 1.8)
-        if not rank:
-            return np.maximum(np.diag(total), .01)
-        # Subtract the fitted common variance, retaining one noise unit
-        # along each active whitened direction (diagonal FA update).
-        loadings = scale[:, None] * vectors[:, -rank:]
-        common = loadings**2 @ (values[-rank:] - 1).clip(min=0)
-        variance = np.maximum(np.diag(total) - common, .01)
-    return variance
+    jump = np.zeros_like(y)
+    jump[rows, regions] = y[rows, regions] - predicted
+    return clean.reshape(x.shape), jump
+
+
+def _local(jump):
+    # Fit a dominant local color line by robust scatter reweighting.
+    # Use antipodal angular consensus to reject preview glitches.
+    modes = np.zeros((8,30))
+    for r in range(8):
+        z = jump[:,r]
+        z = z[np.linalg.norm(z,axis=1)>12]
+        if len(z)<3:
+            continue
+        unit = z/np.linalg.norm(z,axis=1,keepdims=True)
+        align = abs(unit @ unit.T)
+        votes = (align>.99).sum(1)
+        if votes.max()<3:
+            continue
+        axis = unit[votes.argmax()]
+        for _ in range(4):
+            err = z - np.outer(z@axis,axis)
+            w = 1/(1+np.sum(err**2,axis=1)/5)**2
+            axis = np.linalg.eigh(z.T @ (z*w[:,None]))[1][:,-1]
+        modes[r,3*r:3*r+3] = axis
+    return modes.T @ modes
 
 
 def observations(video, memory):
     from scipy.fft import dct
-    x = video.reshape(len(video), -1)
-    total = x.T @ x / len(x)
-    fingerprint = np.log(_noise_variance(total))
+    x, jump = _repair(video.reshape(300,30))
+    f = dct(x - x.mean(0), axis=0, norm='ortho')
+    # The pulse harmonics and smooth motion contribute little in this tail.
+    tail = f[175:]
+    cov = (tail.T @ tail / len(tail)) * np.kron(np.eye(10),np.ones((3,3)))
     bank = memory.setdefault('bank', [])
-
-    def distance(item):
-        # Project into the *stored* whitening system. A returning camera
-        # need only excite a subset of the previously observed directions.
-        white = x / item['scale']
-        basis = item['basis']
-        residual = white - (white @ basis) @ basis.T
-        mismatch = np.mean(np.abs(item['log_var'] - fingerprint))
-        return mismatch + .55 * max(0., np.mean(residual**2) - .95)
-
-    # Resolve equal scores by insertion order and project each clip only once.
-    scores = [distance(item) for item in bank]
-    index = min(range(len(bank)), key=scores.__getitem__, default=None)
-    if index is not None and scores[index] <= .38:
-        best = bank[index]
-    else:
-        best = dict(log_var=fingerprint.copy(), total=total.copy(), spectra=[])
-        # Retain only the active camera after a change point.
-        bank[:] = [best]
-
-    f = dct(x, axis=0, norm='ortho')
-    spectra = best['spectra']
-    spectra.append(f)
-    # Keep all earlier excitations and update the basis and its coordinates
-    # together. The initial calibration observes all four interferences.
-    best['log_var'] += (fingerprint - best['log_var']) / len(spectra)
-    best['total'] += (total - best['total']) / len(spectra)
-    scale = best['scale'] = np.exp(.5 * best['log_var'])
-    best['basis'] = np.linalg.eigh(best['total'] / np.outer(scale, scale))[1][:, -5:]
-
-    hi = np.vstack([f[:11], f[130:]])
-    cov = hi.T @ hi / len(hi)
-    if len(spectra) == 1:
-        best['background'] = cov
-    else:
-        best['background'] += (cov - best['background']) / len(spectra)
-    cov = best['background']
-    diag = np.ones(30)
-    for _ in range(5):
-        scale = np.sqrt(diag)
-        eig, vec = np.linalg.eigh(cov / np.outer(scale, scale))
-        factors = scale[:, None] * vec[:, -4:] * np.sqrt(np.maximum(eig[-4:] - 1, 0))
-        diag = np.maximum(np.diag(cov) - np.sum(factors**2, axis=1), .018)
-    return spectra, factors, diag
+    def mismatch(item):
+        other = item['noise']
+        scale = np.sqrt(np.diag(other) + np.diag(cov))
+        diff = (cov - other) / np.outer(scale, scale)
+        delta = (diff**2).sum(1)
+        return np.sqrt(np.mean(np.minimum(delta,.18)))
+    best = min(bank, key=mismatch, default=None)
+    if best is None or mismatch(best) > .285:
+        best = dict(noise=cov.copy(), spectra=[])
+        bank.append(best)
+    history = best['spectra']
+    history.append(f)
+    best['noise'] += (cov - best['noise']) / len(history)
+    return history, best['noise'], _local(jump)

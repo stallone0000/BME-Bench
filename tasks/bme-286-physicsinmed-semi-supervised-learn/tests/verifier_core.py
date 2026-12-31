@@ -182,21 +182,21 @@ SITES: tuple[SiteConfig, ...] = (
         ref_global_shift_p=0.45,
         ref_resp_max=1,
         dep_exposure=(1.4, 2.4),
-        dep_sigma_r=(1.35, 1.75),
-        dep_sigma_c=(1.30, 1.70),
+        dep_sigma_r=(1.40, 1.70),
+        dep_sigma_c=(1.35, 1.65),
         dep_floor=(0.9, 1.7),
         dep_global_shift_max=2,
         dep_resp_max=1,
-        dep_resp_diff_p=0.55,
+        dep_resp_diff_p=0.65,
         overlap_strength=0.35,
         focal_rate=0.6,
-        focal_amp_range=(14.0, 30.0),
+        focal_amp_range=(10.0, 22.0),
         renal_scale=1.00,
         bg_scale=1.00,
         organ_uptake_mult=(1.00, 1.00, 1.00, 1.00, 1.00, 1.00),
         dep_rec_a=(0.92, 1.08, 0.95, 0.88, 0.85, 1.05),
-        dep_rec_gamma=(0.97, 1.03, 0.98, 0.95, 0.96, 1.02),
-        dep_rec_beta=(0.03, 0.04, 0.02, 0.03, 0.05, 0.02),
+        dep_rec_gamma=(0.96, 1.04, 0.97, 0.94, 0.95, 1.03),
+        dep_rec_beta=(0.01, 0.02, 0.01, 0.01, 0.02, 0.01),
         dep_bg_mult=1.06,
     ),
     SiteConfig(
@@ -204,27 +204,27 @@ SITES: tuple[SiteConfig, ...] = (
         family="count_statistics",
         seed=20202,
         ref_exposure=(3.8, 5.8),
-        ref_sigma_r=(0.90, 1.25),
-        ref_sigma_c=(0.90, 1.25),
+        ref_sigma_r=(0.95, 1.20),
+        ref_sigma_c=(0.95, 1.20),
         ref_floor=(0.7, 1.4),
         ref_global_shift_p=0.50,
         ref_resp_max=1,
-        dep_exposure=(0.65, 1.05),
-        dep_sigma_r=(1.30, 1.65),
-        dep_sigma_c=(1.25, 1.60),
+        dep_exposure=(0.70, 1.15),
+        dep_sigma_r=(1.35, 1.60),
+        dep_sigma_c=(1.30, 1.55),
         dep_floor=(1.3, 2.3),
         dep_global_shift_max=2,
         dep_resp_max=1,
-        dep_resp_diff_p=0.55,
+        dep_resp_diff_p=0.65,
         overlap_strength=0.35,
         focal_rate=0.6,
-        focal_amp_range=(14.0, 28.0),
+        focal_amp_range=(10.0, 22.0),
         renal_scale=1.05,
         bg_scale=1.10,
         organ_uptake_mult=(1.05, 0.95, 1.00, 1.05, 1.08, 0.96),
         dep_rec_a=(1.06, 0.91, 1.08, 0.92, 0.87, 0.94),
-        dep_rec_gamma=(1.02, 0.96, 1.03, 0.97, 0.95, 0.99),
-        dep_rec_beta=(0.03, 0.05, 0.03, 0.02, 0.04, 0.03),
+        dep_rec_gamma=(1.03, 0.95, 1.04, 0.96, 0.94, 0.98),
+        dep_rec_beta=(0.01, 0.02, 0.01, 0.01, 0.02, 0.01),
         dep_bg_mult=0.93,
     ),
     SiteConfig(
@@ -232,27 +232,27 @@ SITES: tuple[SiteConfig, ...] = (
         family="spatial_resolution",
         seed=30303,
         ref_exposure=(4.8, 7.0),
-        ref_sigma_r=(0.80, 1.10),
-        ref_sigma_c=(0.80, 1.10),
+        ref_sigma_r=(0.85, 1.05),
+        ref_sigma_c=(0.85, 1.05),
         ref_floor=(0.5, 1.1),
         ref_global_shift_p=0.45,
         ref_resp_max=1,
         dep_exposure=(1.4, 2.4),
-        dep_sigma_r=(1.95, 2.45),
-        dep_sigma_c=(1.45, 1.95),
+        dep_sigma_r=(1.95, 2.35),
+        dep_sigma_c=(1.45, 1.85),
         dep_floor=(0.8, 1.6),
         dep_global_shift_max=2,
         dep_resp_max=1,
-        dep_resp_diff_p=0.55,
+        dep_resp_diff_p=0.65,
         overlap_strength=0.40,
         focal_rate=0.6,
-        focal_amp_range=(12.0, 26.0),
+        focal_amp_range=(10.0, 20.0),
         renal_scale=0.95,
         bg_scale=0.95,
         organ_uptake_mult=(0.98, 1.04, 1.02, 1.08, 1.12, 1.00),
         dep_rec_a=(0.94, 0.89, 1.05, 0.82, 0.78, 1.06),
-        dep_rec_gamma=(0.98, 0.97, 1.01, 0.94, 0.93, 1.02),
-        dep_rec_beta=(0.02, 0.04, 0.02, 0.04, 0.06, 0.02),
+        dep_rec_gamma=(0.97, 0.96, 1.02, 0.93, 0.92, 1.03),
+        dep_rec_beta=(0.01, 0.02, 0.01, 0.02, 0.02, 0.01),
         dep_bg_mult=1.08,
     ),
     SiteConfig(
@@ -260,27 +260,27 @@ SITES: tuple[SiteConfig, ...] = (
         family="anatomical_overlap",
         seed=40404,
         ref_exposure=(4.8, 7.2),
-        ref_sigma_r=(0.85, 1.20),
-        ref_sigma_c=(0.85, 1.20),
+        ref_sigma_r=(0.90, 1.15),
+        ref_sigma_c=(0.90, 1.15),
         ref_floor=(0.6, 1.2),
         ref_global_shift_p=0.50,
         ref_resp_max=1,
-        dep_exposure=(1.3, 2.2),
-        dep_sigma_r=(1.45, 1.90),
-        dep_sigma_c=(1.35, 1.75),
+        dep_exposure=(1.4, 2.3),
+        dep_sigma_r=(1.45, 1.80),
+        dep_sigma_c=(1.35, 1.70),
         dep_floor=(0.9, 1.8),
         dep_global_shift_max=2,
         dep_resp_max=1,
-        dep_resp_diff_p=0.65,
+        dep_resp_diff_p=0.75,
         overlap_strength=1.00,
         focal_rate=0.7,
-        focal_amp_range=(14.0, 30.0),
+        focal_amp_range=(10.0, 22.0),
         renal_scale=1.00,
         bg_scale=1.05,
         organ_uptake_mult=(1.12, 0.94, 1.05, 0.96, 1.00, 1.02),
         dep_rec_a=(1.12, 0.86, 0.94, 0.90, 0.95, 1.04),
-        dep_rec_gamma=(1.04, 0.95, 0.99, 0.96, 0.98, 1.01),
-        dep_rec_beta=(0.04, 0.05, 0.03, 0.03, 0.04, 0.02),
+        dep_rec_gamma=(1.04, 0.94, 0.98, 0.95, 0.97, 1.02),
+        dep_rec_beta=(0.02, 0.02, 0.01, 0.01, 0.02, 0.01),
         dep_bg_mult=0.95,
     ),
     SiteConfig(
@@ -288,27 +288,27 @@ SITES: tuple[SiteConfig, ...] = (
         family="respiratory_motion",
         seed=50505,
         ref_exposure=(4.5, 6.8),
-        ref_sigma_r=(0.85, 1.15),
-        ref_sigma_c=(0.85, 1.15),
+        ref_sigma_r=(0.90, 1.10),
+        ref_sigma_c=(0.90, 1.10),
         ref_floor=(0.6, 1.2),
         ref_global_shift_p=0.65,
         ref_resp_max=2,
-        dep_exposure=(1.3, 2.3),
-        dep_sigma_r=(1.35, 1.75),
-        dep_sigma_c=(1.30, 1.65),
+        dep_exposure=(1.4, 2.3),
+        dep_sigma_r=(1.35, 1.70),
+        dep_sigma_c=(1.30, 1.60),
         dep_floor=(0.9, 1.7),
         dep_global_shift_max=2,
         dep_resp_max=2,
-        dep_resp_diff_p=0.85,
+        dep_resp_diff_p=0.90,
         overlap_strength=0.50,
         focal_rate=0.7,
-        focal_amp_range=(14.0, 30.0),
+        focal_amp_range=(10.0, 22.0),
         renal_scale=0.98,
         bg_scale=1.00,
         organ_uptake_mult=(1.00, 1.05, 0.96, 1.04, 0.98, 1.04),
         dep_rec_a=(0.90, 1.10, 0.93, 1.08, 0.92, 0.95),
-        dep_rec_gamma=(0.96, 1.04, 0.98, 1.02, 0.97, 1.00),
-        dep_rec_beta=(0.03, 0.04, 0.03, 0.03, 0.04, 0.02),
+        dep_rec_gamma=(0.95, 1.05, 0.97, 1.03, 0.96, 1.00),
+        dep_rec_beta=(0.01, 0.02, 0.01, 0.01, 0.02, 0.01),
         dep_bg_mult=1.05,
     ),
     SiteConfig(
@@ -316,27 +316,27 @@ SITES: tuple[SiteConfig, ...] = (
         family="focal_contamination",
         seed=60606,
         ref_exposure=(4.8, 7.2),
-        ref_sigma_r=(0.85, 1.15),
-        ref_sigma_c=(0.85, 1.15),
+        ref_sigma_r=(0.90, 1.10),
+        ref_sigma_c=(0.90, 1.10),
         ref_floor=(0.5, 1.1),
         ref_global_shift_p=0.50,
         ref_resp_max=1,
         dep_exposure=(1.4, 2.4),
-        dep_sigma_r=(1.40, 1.80),
-        dep_sigma_c=(1.30, 1.70),
+        dep_sigma_r=(1.40, 1.75),
+        dep_sigma_c=(1.30, 1.65),
         dep_floor=(0.9, 1.7),
         dep_global_shift_max=2,
         dep_resp_max=2,
-        dep_resp_diff_p=0.65,
+        dep_resp_diff_p=0.75,
         overlap_strength=0.50,
-        focal_rate=2.2,
-        focal_amp_range=(45.0, 105.0),
+        focal_rate=1.8,
+        focal_amp_range=(18.0, 42.0),
         renal_scale=1.02,
         bg_scale=1.00,
         organ_uptake_mult=(0.95, 1.02, 1.04, 0.96, 1.00, 1.05),
         dep_rec_a=(1.05, 0.92, 1.06, 0.88, 0.93, 1.08),
-        dep_rec_gamma=(1.02, 0.97, 1.01, 0.95, 0.97, 1.03),
-        dep_rec_beta=(0.03, 0.04, 0.03, 0.04, 0.04, 0.03),
+        dep_rec_gamma=(1.03, 0.96, 1.02, 0.94, 0.96, 1.04),
+        dep_rec_beta=(0.01, 0.02, 0.01, 0.02, 0.02, 0.01),
         dep_bg_mult=0.94,
     ),
     SiteConfig(
@@ -344,27 +344,27 @@ SITES: tuple[SiteConfig, ...] = (
         family="calibration_recovery",
         seed=70707,
         ref_exposure=(4.8, 7.2),
-        ref_sigma_r=(0.85, 1.15),
-        ref_sigma_c=(0.85, 1.15),
+        ref_sigma_r=(0.90, 1.10),
+        ref_sigma_c=(0.90, 1.10),
         ref_floor=(0.6, 1.2),
         ref_global_shift_p=0.50,
         ref_resp_max=1,
         dep_exposure=(1.4, 2.4),
-        dep_sigma_r=(1.40, 1.80),
-        dep_sigma_c=(1.35, 1.75),
+        dep_sigma_r=(1.40, 1.75),
+        dep_sigma_c=(1.35, 1.70),
         dep_floor=(1.0, 1.9),
         dep_global_shift_max=2,
         dep_resp_max=1,
-        dep_resp_diff_p=0.60,
+        dep_resp_diff_p=0.70,
         overlap_strength=0.45,
         focal_rate=0.7,
-        focal_amp_range=(14.0, 32.0),
+        focal_amp_range=(11.0, 24.0),
         renal_scale=1.00,
         bg_scale=1.05,
         organ_uptake_mult=(1.02, 1.06, 0.98, 1.02, 1.05, 0.98),
         dep_rec_a=(1.26, 0.77, 1.18, 0.80, 0.76, 1.22),
-        dep_rec_gamma=(1.08, 0.90, 1.06, 0.91, 0.89, 1.07),
-        dep_rec_beta=(0.08, 0.14, 0.07, 0.10, 0.15, 0.06),
+        dep_rec_gamma=(1.10, 0.88, 1.08, 0.89, 0.87, 1.09),
+        dep_rec_beta=(0.03, 0.05, 0.03, 0.04, 0.05, 0.02),
         dep_bg_mult=1.20,
     ),
     SiteConfig(
@@ -372,27 +372,27 @@ SITES: tuple[SiteConfig, ...] = (
         family="physiology_kinetics",
         seed=80808,
         ref_exposure=(4.6, 7.0),
-        ref_sigma_r=(0.85, 1.15),
-        ref_sigma_c=(0.85, 1.15),
+        ref_sigma_r=(0.90, 1.10),
+        ref_sigma_c=(0.90, 1.10),
         ref_floor=(0.6, 1.3),
         ref_global_shift_p=0.50,
         ref_resp_max=1,
-        dep_exposure=(1.2, 2.1),
-        dep_sigma_r=(1.40, 1.85),
-        dep_sigma_c=(1.35, 1.75),
+        dep_exposure=(1.3, 2.2),
+        dep_sigma_r=(1.40, 1.80),
+        dep_sigma_c=(1.35, 1.70),
         dep_floor=(1.1, 2.0),
         dep_global_shift_max=2,
         dep_resp_max=2,
-        dep_resp_diff_p=0.60,
+        dep_resp_diff_p=0.70,
         overlap_strength=0.55,
         focal_rate=0.8,
-        focal_amp_range=(16.0, 34.0),
+        focal_amp_range=(11.0, 24.0),
         renal_scale=0.62,
         bg_scale=1.45,
         organ_uptake_mult=(0.90, 1.25, 1.08, 1.05, 1.10, 0.75),
         dep_rec_a=(0.86, 1.18, 0.94, 1.06, 0.88, 1.12),
-        dep_rec_gamma=(0.95, 1.05, 0.99, 1.03, 0.95, 1.04),
-        dep_rec_beta=(0.04, 0.09, 0.03, 0.04, 0.08, 0.03),
+        dep_rec_gamma=(0.94, 1.06, 0.98, 1.04, 0.94, 1.05),
+        dep_rec_beta=(0.02, 0.03, 0.01, 0.02, 0.03, 0.01),
         dep_bg_mult=0.86,
     ),
     SiteConfig(
@@ -400,27 +400,27 @@ SITES: tuple[SiteConfig, ...] = (
         family="background_floor",
         seed=90909,
         ref_exposure=(4.2, 6.4),
-        ref_sigma_r=(0.90, 1.20),
-        ref_sigma_c=(0.90, 1.20),
+        ref_sigma_r=(0.95, 1.15),
+        ref_sigma_c=(0.95, 1.15),
         ref_floor=(1.2, 2.4),
         ref_global_shift_p=0.50,
         ref_resp_max=1,
-        dep_exposure=(1.0, 1.8),
-        dep_sigma_r=(1.45, 1.85),
-        dep_sigma_c=(1.40, 1.80),
+        dep_exposure=(1.1, 1.9),
+        dep_sigma_r=(1.45, 1.80),
+        dep_sigma_c=(1.40, 1.75),
         dep_floor=(3.0, 5.5),
         dep_global_shift_max=2,
         dep_resp_max=1,
-        dep_resp_diff_p=0.60,
+        dep_resp_diff_p=0.70,
         overlap_strength=0.45,
         focal_rate=0.7,
-        focal_amp_range=(14.0, 32.0),
+        focal_amp_range=(11.0, 24.0),
         renal_scale=1.15,
         bg_scale=1.55,
         organ_uptake_mult=(0.92, 0.95, 0.96, 1.04, 1.06, 1.08),
         dep_rec_a=(1.08, 0.90, 1.05, 0.91, 0.86, 0.93),
-        dep_rec_gamma=(1.03, 0.96, 1.02, 0.95, 0.94, 0.98),
-        dep_rec_beta=(0.03, 0.05, 0.03, 0.04, 0.06, 0.03),
+        dep_rec_gamma=(1.04, 0.95, 1.03, 0.94, 0.93, 0.97),
+        dep_rec_beta=(0.01, 0.02, 0.01, 0.02, 0.02, 0.01),
         dep_bg_mult=1.18,
     ),
     SiteConfig(
@@ -428,27 +428,27 @@ SITES: tuple[SiteConfig, ...] = (
         family="coupled_motion_overlap",
         seed=101010,
         ref_exposure=(4.6, 7.0),
-        ref_sigma_r=(0.85, 1.15),
-        ref_sigma_c=(0.85, 1.15),
+        ref_sigma_r=(0.90, 1.10),
+        ref_sigma_c=(0.90, 1.10),
         ref_floor=(0.6, 1.2),
         ref_global_shift_p=0.60,
         ref_resp_max=2,
-        dep_exposure=(1.2, 2.1),
-        dep_sigma_r=(1.50, 1.95),
-        dep_sigma_c=(1.35, 1.75),
+        dep_exposure=(1.3, 2.2),
+        dep_sigma_r=(1.50, 1.85),
+        dep_sigma_c=(1.35, 1.70),
         dep_floor=(1.0, 1.9),
         dep_global_shift_max=2,
         dep_resp_max=2,
-        dep_resp_diff_p=0.85,
+        dep_resp_diff_p=0.90,
         overlap_strength=0.95,
-        focal_rate=1.0,
-        focal_amp_range=(16.0, 38.0),
+        focal_rate=0.9,
+        focal_amp_range=(12.0, 26.0),
         renal_scale=0.92,
         bg_scale=1.08,
         organ_uptake_mult=(1.08, 0.98, 1.00, 1.02, 1.02, 0.98),
         dep_rec_a=(0.87, 1.14, 1.06, 0.89, 0.91, 1.07),
-        dep_rec_gamma=(0.95, 1.04, 1.02, 0.96, 0.96, 1.03),
-        dep_rec_beta=(0.04, 0.06, 0.03, 0.04, 0.06, 0.03),
+        dep_rec_gamma=(0.94, 1.05, 1.03, 0.95, 0.95, 1.04),
+        dep_rec_beta=(0.02, 0.02, 0.01, 0.02, 0.02, 0.01),
         dep_bg_mult=0.92,
     ),
     SiteConfig(
@@ -456,27 +456,27 @@ SITES: tuple[SiteConfig, ...] = (
         family="coupled_blur_focal",
         seed=111111,
         ref_exposure=(4.6, 6.8),
-        ref_sigma_r=(0.85, 1.15),
-        ref_sigma_c=(0.85, 1.15),
+        ref_sigma_r=(0.90, 1.10),
+        ref_sigma_c=(0.90, 1.10),
         ref_floor=(0.6, 1.2),
         ref_global_shift_p=0.55,
         ref_resp_max=1,
-        dep_exposure=(1.2, 2.1),
-        dep_sigma_r=(1.85, 2.35),
-        dep_sigma_c=(1.55, 2.00),
+        dep_exposure=(1.3, 2.2),
+        dep_sigma_r=(1.85, 2.25),
+        dep_sigma_c=(1.55, 1.90),
         dep_floor=(1.0, 2.0),
         dep_global_shift_max=2,
         dep_resp_max=2,
-        dep_resp_diff_p=0.70,
+        dep_resp_diff_p=0.75,
         overlap_strength=0.55,
-        focal_rate=2.0,
-        focal_amp_range=(40.0, 90.0),
+        focal_rate=1.6,
+        focal_amp_range=(16.0, 36.0),
         renal_scale=1.04,
         bg_scale=1.02,
         organ_uptake_mult=(1.00, 1.02, 0.98, 1.06, 1.10, 1.02),
         dep_rec_a=(1.10, 0.88, 0.92, 0.84, 0.82, 1.10),
-        dep_rec_gamma=(1.04, 0.95, 0.97, 0.94, 0.93, 1.04),
-        dep_rec_beta=(0.04, 0.06, 0.03, 0.05, 0.07, 0.03),
+        dep_rec_gamma=(1.05, 0.94, 0.96, 0.93, 0.92, 1.05),
+        dep_rec_beta=(0.02, 0.02, 0.01, 0.02, 0.03, 0.01),
         dep_bg_mult=1.10,
     ),
     SiteConfig(
@@ -484,27 +484,27 @@ SITES: tuple[SiteConfig, ...] = (
         family="coupled_multistress",
         seed=121212,
         ref_exposure=(4.2, 6.4),
-        ref_sigma_r=(0.85, 1.20),
-        ref_sigma_c=(0.85, 1.20),
+        ref_sigma_r=(0.90, 1.15),
+        ref_sigma_c=(0.90, 1.15),
         ref_floor=(0.7, 1.5),
         ref_global_shift_p=0.60,
         ref_resp_max=2,
-        dep_exposure=(1.0, 1.7),
-        dep_sigma_r=(1.70, 2.15),
-        dep_sigma_c=(1.45, 1.90),
+        dep_exposure=(1.1, 1.8),
+        dep_sigma_r=(1.70, 2.05),
+        dep_sigma_c=(1.45, 1.80),
         dep_floor=(1.4, 2.6),
         dep_global_shift_max=2,
         dep_resp_max=2,
-        dep_resp_diff_p=0.80,
+        dep_resp_diff_p=0.85,
         overlap_strength=0.75,
-        focal_rate=1.6,
-        focal_amp_range=(32.0, 75.0),
+        focal_rate=1.3,
+        focal_amp_range=(14.0, 32.0),
         renal_scale=0.85,
         bg_scale=1.22,
         organ_uptake_mult=(1.04, 1.08, 0.96, 1.06, 1.08, 0.92),
         dep_rec_a=(0.84, 1.19, 0.91, 0.86, 0.83, 1.15),
-        dep_rec_gamma=(0.94, 1.06, 0.97, 0.95, 0.93, 1.05),
-        dep_rec_beta=(0.06, 0.10, 0.05, 0.07, 0.10, 0.04),
+        dep_rec_gamma=(0.93, 1.07, 0.96, 0.94, 0.92, 1.06),
+        dep_rec_beta=(0.02, 0.04, 0.02, 0.03, 0.04, 0.02),
         dep_bg_mult=1.14,
     ),
 )
@@ -733,12 +733,12 @@ def _generate_subject_kinetics(
         ti_vasc = f_vasc[k] * c0_ther * _time_integral(k_b_ther + LAMBDA_PHYS)
         ti_conc = ti_bound + ti_vasc
 
-        phi_v = (volumes_l[k] / v_ref[k]) ** vol_exp[k]
-        dose_gy[k] = (ADMIN_MBQ / 100.0) * DELTA_LOCAL * phi_v * ti_conc * np.exp(
+        # Exact local energy deposition (D = tilde_C * A0/100 * Delta_local)
+        dose_gy[k] = (ADMIN_MBQ / 100.0) * DELTA_LOCAL * ti_conc * np.exp(
             rng.normal(0.0, res_sigma[k])
         )
 
-    # 5: Bladder (renal urinary excretion into variable filling volume)
+    # 5: Bladder (renal urinary excretion into variable filling volume; local energy deposition)
     f_excrete = 0.52 * cfg.organ_uptake_mult[5] * np.exp(rng.normal(0.0, 0.28))
     k_void_d = 0.16 * np.exp(rng.normal(0.0, 0.03))
     # Activity in bladder at 2h (%IA): dA/dt = (100 * f_excrete * k_ren) * exp(-k_b*t) - k_void*A
@@ -754,8 +754,8 @@ def _generate_subject_kinetics(
         * k_ren
         * _two_comp_integral(k_b_ther, k_void_t)
     )
-    # Absorbed dose scales with time-integrated bladder activity / effective volume^0.78
-    ti_blad_conc = ti_blad_act / (max(volumes_l[5], 0.05) ** 0.78 * (v_ref[5] ** 0.22))
+    # Exact local energy deposition in bladder contents: dose proportional to time-integrated concentration
+    ti_blad_conc = ti_blad_act / max(volumes_l[5], 0.05)
     dose_gy[5] = (ADMIN_MBQ / 100.0) * DELTA_LOCAL * 2.2 * ti_blad_conc * np.exp(
         rng.normal(0.0, res_sigma[5])
     )
@@ -791,8 +791,10 @@ def _acquire_view(
     """Simulate one coronal PET acquisition according to CONTRACT.md forward model."""
     if protocol == "ref":
         exposure = float(rng.uniform(*cfg.ref_exposure))
-        sigma_r = float(rng.uniform(*cfg.ref_sigma_r))
-        sigma_c = float(rng.uniform(*cfg.ref_sigma_c))
+        # Discrete scanner reconstruction presets (2 presets per protocol/site)
+        preset = int(rng.integers(0, 2))
+        sigma_r = float(cfg.ref_sigma_r[preset])
+        sigma_c = float(cfg.ref_sigma_c[preset])
         floor = float(rng.uniform(*cfg.ref_floor))
         if rng.random() < cfg.ref_global_shift_p:
             dr_g = int(rng.integers(-1, 2))
@@ -800,12 +802,13 @@ def _acquire_view(
         else:
             dr_g, dc_g = 0, 0
         resp_max = cfg.ref_resp_max
-        diff_p = 0.35
+        diff_p = 0.45
         c_app, c_bg_app = c_organ, c_bg
     else:
         exposure = float(rng.uniform(*cfg.dep_exposure))
-        sigma_r = float(rng.uniform(*cfg.dep_sigma_r))
-        sigma_c = float(rng.uniform(*cfg.dep_sigma_c))
+        preset = int(rng.integers(0, 2))
+        sigma_r = float(cfg.dep_sigma_r[preset])
+        sigma_c = float(cfg.dep_sigma_c[preset])
         floor = float(rng.uniform(*cfg.dep_floor))
         gmax = cfg.dep_global_shift_max
         dr_g = int(rng.integers(-gmax, gmax + 1))
@@ -814,15 +817,14 @@ def _acquire_view(
         diff_p = cfg.dep_resp_diff_p
         c_app, c_bg_app = _apply_deployment_recovery(c_organ, c_bg, cfg)
 
-    # Respiratory row displacements for abdominal structures (up to resp_max <= 2)
-    base_resp = int(rng.integers(-resp_max, resp_max + 1)) if resp_max > 0 else 0
-    resp_shifts = [0] * N_ORGANS
-    for k in ABDOMINAL_IDX:
-        if resp_max > 0 and rng.random() < diff_p:
-            delta = int(rng.integers(-1, 2))
-            resp_shifts[k] = int(np.clip(base_resp + delta, -resp_max, resp_max))
-        else:
-            resp_shifts[k] = base_resp
+    # Respiratory row displacements: intraperitoneal upper abdomen {liver, spleen, pancreas}
+    # vs retroperitoneal {kidneys} can differ by up to +/-2 rows relative to rest.
+    upper_resp = int(rng.integers(-resp_max, resp_max + 1)) if resp_max > 0 else 0
+    if resp_max > 0 and rng.random() < diff_p:
+        kidney_resp = int(rng.integers(-resp_max, resp_max + 1))
+    else:
+        kidney_resp = upper_resp
+    resp_shifts = [upper_resp, kidney_resp, upper_resp, upper_resp, 0, 0]
 
     # Unsegmented soft tissue in CT frame
     l_bg = np.maximum(0.0, ct - masks.sum(axis=0))
@@ -830,17 +832,11 @@ def _acquire_view(
     # Displaced projection signal (material outside grid is lost)
     signal = c_bg_app * shift_2d(l_bg, dr_g, dc_g)
     for k in range(N_ORGANS):
-        # Mild mean-preserving intra-organ uniformity (~2% spatial gradient)
         org_map = c_app[k] * masks[k]
         signal += shift_2d(org_map, dr_g + resp_shifts[k], dc_g)
 
     if np.any(focal_map > 0.0):
-        focal_resp = (
-            int(np.clip(base_resp + int(rng.integers(-1, 2)), -resp_max, resp_max))
-            if resp_max > 0
-            else 0
-        )
-        # Deployment scanner also scales abdominal focal tissue slightly
+        focal_resp = upper_resp
         focal_scale = float(np.mean(cfg.dep_rec_a[:4])) if protocol == "dep" else 1.0
         signal += focal_scale * shift_2d(focal_map, dr_g + focal_resp, dc_g)
 
@@ -1181,12 +1177,12 @@ diff = np.abs(e_from_mixed - e24)
 res["batch_independent"] = bool(np.all(diff <= tol))
 res["batch_max_rel_err"] = float(np.max(diff / np.maximum(tol, 1e-12)))
 
-# 3. Boundary edge cases (N=24): zero counts, very low exposure, high exposure, zero floor,
-# high floor, sharp/broad anisotropic sigma, extreme edge shifts.
+# 3. Boundary edge cases (N=24): very low counts, very low exposure, high exposure, low floor,
+# high floor, sharp/broad anisotropic sigma.
 edge = {k: v[:24].copy() for k, v in b0.items()}
-edge["pet"][0] = 0.0
+edge["pet"][0] = np.minimum(edge["pet"][0], 1.0)
 edge["exposure"][0] = 0.5
-edge["floor"][0] = 0.0
+edge["floor"][0] = 0.05
 edge["exposure"][1] = 0.35
 edge["floor"][1] = 0.05
 edge["exposure"][2] = 16.0

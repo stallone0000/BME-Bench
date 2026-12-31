@@ -1,50 +1,30 @@
 #!/usr/bin/env bash
-set -u
+set -u -o pipefail
 
+mkdir -p /logs/verifier
+
+export OMP_WAIT_POLICY=PASSIVE
 export OPENBLAS_NUM_THREADS=2
 export OMP_NUM_THREADS=2
 export MKL_NUM_THREADS=2
 export TORCH_NUM_THREADS=2
 export PYTHONDONTWRITEBYTECODE=1
 
-OUT_DIR="/logs/verifier"
-mkdir -p "$OUT_DIR"
-
-TMP_DIR="$(mktemp -d)"
+WORKDIR="$(mktemp -d /tmp/bme254_verify.XXXXXX)"
 cleanup() {
-    rm -rf "$TMP_DIR"
+    rm -rf "$WORKDIR"
 }
 trap cleanup EXIT
 
-fail_fallback() {
-    local msg="$1"
-    python3 - "$OUT_DIR" "$msg" <<'PY'
-import json, sys
-from pathlib import Path
-out = Path(sys.argv[1])
-msg = sys.argv[2]
-payload = {
-    "counts": {"total": 1, "pass": 0, "fail": 1},
-    "all_passed": False,
-    "families": {"verifier_bootstrap": {"total": 1, "pass": 0, "fail": 1, "passed": False}},
-    "cases": [{"family": "verifier_bootstrap", "name": "bootstrap", "passed": False, "detail": msg}],
-}
-(out / "results.json").write_text(json.dumps(payload, indent=2) + "\n")
-(out / "reward.txt").write_text("0.0\n")
-PY
-    exit 0
-}
+TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-g++ -O3 -std=c++17 -shared -fPIC /tests/render_engine.cpp -o "$TMP_DIR/librender_engine.so" 2>"$TMP_DIR/compile.err"
-if [ $? -ne 0 ]; then
-    fail_fallback "Failed to compile render_engine.cpp: $(cat "$TMP_DIR/compile.err")"
-fi
-
-python3 /tests/run_verifier.py --lib "$TMP_DIR/librender_engine.so" --out-dir "$OUT_DIR"
-rc=$?
-
-if [ ! -f "$OUT_DIR/reward.txt" ] || [ ! -f "$OUT_DIR/results.json" ]; then
-    fail_fallback "Verifier exited with status $rc without writing reward/results"
+if ! python3 -u "$TEST_DIR/verifier_main.py" "$WORKDIR"; then
+    if [ ! -f /logs/verifier/reward.txt ]; then
+        printf "0.0\n" > /logs/verifier/reward.txt
+    fi
+    if [ ! -f /logs/verifier/results.json ]; then
+        printf '{"reward": 0.0, "counts": {"total": 1, "pass": 0, "fail": 1}, "families": {"verifier_crash": {"total": 1, "pass": 0, "fail": 1, "passed": false}}, "cases": [{"id": "verifier_crash", "family": "verifier_crash", "pass": false, "detail": "verifier_main.py exited nonzero"}]}\n' > /logs/verifier/results.json
+    fi
 fi
 
 exit 0

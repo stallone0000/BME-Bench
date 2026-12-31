@@ -1,185 +1,40 @@
-"""Independent hidden physical workload generator for wrist tremor recovery.
-
-Strictly obeys CONTRACT.md:
-- 16 hidden regimes (12 individual stress + 4 combined stress), 32 triplets each = 512 triplets.
-- Both fs=100 Hz and fs=200 Hz (16 each per regime -> exact 50/50 sample-rate balance).
-- N = 21 * fs samples per recording, 3 recordings per triplet (walking, chair rises, drinking).
-- Latent tremor: characteristic person axis u0 & f0 in [4.0, 6.25] Hz, direction deviation <= 20 deg,
-  frequency wander <= 0.6 Hz, smooth envelope < 1.3 m/s^2, bouts and quiet stretches.
-- Additive mixture: tremor + gravity under time-varying tilt (9.81 m/s^2) + voluntary acceleration
-  (0.2-1.6 Hz & harmonics, distinct directions) + task-dependent AM mechanical vibration crossing
-  the tremor band with weaker overtone in the same direction + impulsive contacts & damped
-  oscillations in arbitrary directions + axis offsets + slow bias drift + broadband sensor noise,
-  rounded to 0.001 m/s^2 before processing.
-"""
+"""Rotating contact vibration under intermittent wrist tremor."""
 import math
 import numpy as np
 
 
+def regime(name, **changes):
+    settings = dict(name=name, family=name.split("_", 1)[1],
+                    f0=(4.65, 5.95), amp=(.38, .96), n_bouts=(2, 3),
+                    ramp=(.34, .86), df_max=.54, ang_max_deg=13, ellip=.10,
+                    vol_scale=1.12, tilt_scale=1., vib_amp=(.62, 1.10),
+                    vib_overtone=(.27, .43), outages=2, sweep=.75,
+                    imp_n=(4, 9), imp_amp=(.55, 2.35), ring_n=(2, 5),
+                    ring_amp=(.55, 1.45), drift=.12, noise=(.052, .094))
+    settings.update(changes)
+    return settings
+
+
 REGIME_SPECS = [
-    # --- 12 Individual Stress Regimes (C <= 0.0344) ---
-    dict(
-        name="R01_nominal_mix",
-        family="individual_stress_vibration_and_spectral",
-        kind="indiv",
-        amp=(0.38, 0.88), f0=(4.30, 5.90), df_max=0.24, ang_max_deg=9.0, ellip=0.02,
-        vib_amp=(0.45, 0.82), vib_cross=False, vib_quiet_boost=1.05, vib_min_deg=34.0,
-        vib_overtone=(0.20, 0.30),
-        imp_n=(1, 2), imp_amp=(0.7, 1.4), ring_n=(0, 1), ring_amp=(0.25, 0.55), ring_f=(6.0, 13.5),
-        vol_scale=1.05, tilt_scale=1.0, noise=(0.020, 0.034), drift=0.12,
-    ),
-    dict(
-        name="R02_crossing_vibration",
-        family="individual_stress_vibration_and_spectral",
-        kind="indiv",
-        amp=(0.38, 0.88), f0=(4.30, 5.90), df_max=0.24, ang_max_deg=9.0, ellip=0.02,
-        vib_amp=(0.75, 1.25), vib_cross=True, vib_quiet_boost=1.25, vib_min_deg=30.0,
-        vib_overtone=(0.18, 0.28),
-        imp_n=(1, 2), imp_amp=(0.7, 1.4), ring_n=(0, 1), ring_amp=(0.25, 0.55), ring_f=(6.0, 13.5),
-        vol_scale=1.05, tilt_scale=1.0, noise=(0.020, 0.034), drift=0.12,
-    ),
-    dict(
-        name="R03_quiet_decoy_vibration",
-        family="individual_stress_vibration_and_spectral",
-        kind="indiv",
-        amp=(0.34, 0.82), f0=(4.30, 5.90), df_max=0.24, ang_max_deg=9.0, ellip=0.02,
-        vib_amp=(0.70, 1.25), vib_cross=True, vib_quiet_boost=2.0, vib_min_deg=30.0,
-        vib_overtone=(0.20, 0.30),
-        imp_n=(1, 2), imp_amp=(0.7, 1.4), ring_n=(0, 1), ring_amp=(0.25, 0.55), ring_f=(6.0, 13.5),
-        vol_scale=1.05, tilt_scale=1.0, noise=(0.020, 0.034), drift=0.12,
-    ),
-    dict(
-        name="R04_close_axis_vibration",
-        family="individual_stress_vibration_and_spectral",
-        kind="indiv",
-        amp=(0.38, 0.88), f0=(4.30, 5.90), df_max=0.24, ang_max_deg=9.0, ellip=0.02,
-        vib_amp=(0.55, 0.95), vib_cross=True, vib_quiet_boost=1.15, vib_min_deg=26.0,
-        vib_close_one=True, vib_overtone=(0.20, 0.30),
-        imp_n=(1, 2), imp_amp=(0.7, 1.4), ring_n=(0, 1), ring_amp=(0.25, 0.55), ring_f=(6.0, 13.5),
-        vol_scale=1.05, tilt_scale=1.0, noise=(0.020, 0.032), drift=0.12,
-    ),
-    dict(
-        name="R05_axis_deviation",
-        family="individual_stress_nonstationary_tremor",
-        kind="indiv",
-        amp=(0.40, 0.92), f0=(4.30, 5.90), df_max=0.24, ang_max_deg=19.5, ellip=0.045,
-        vib_amp=(0.48, 0.85), vib_cross=False, vib_quiet_boost=1.05, vib_min_deg=34.0,
-        vib_overtone=(0.20, 0.30),
-        imp_n=(1, 2), imp_amp=(0.7, 1.4), ring_n=(0, 1), ring_amp=(0.25, 0.55), ring_f=(6.0, 13.5),
-        vol_scale=1.05, tilt_scale=1.0, noise=(0.020, 0.034), drift=0.12,
-    ),
-    dict(
-        name="R06_wide_freq_wander",
-        family="individual_stress_nonstationary_tremor",
-        kind="indiv",
-        amp=(0.40, 0.92), f0=(4.40, 5.80), df_max=0.58, ang_max_deg=10.0, ellip=0.02,
-        vib_amp=(0.48, 0.85), vib_cross=True, vib_quiet_boost=1.05, vib_min_deg=32.0,
-        vib_overtone=(0.20, 0.30),
-        imp_n=(1, 2), imp_amp=(0.7, 1.4), ring_n=(0, 1), ring_amp=(0.25, 0.55), ring_f=(6.0, 13.5),
-        vol_scale=1.05, tilt_scale=1.0, noise=(0.020, 0.034), drift=0.12,
-    ),
-    dict(
-        name="R07_band_edge_freq",
-        family="individual_stress_vibration_and_spectral",
-        kind="indiv",
-        amp=(0.38, 0.88), f0="edges", df_max=0.30, ang_max_deg=10.0, ellip=0.02,
-        vib_amp=(0.50, 0.88), vib_cross=True, vib_quiet_boost=1.05, vib_min_deg=32.0,
-        vib_overtone=(0.20, 0.30),
-        imp_n=(1, 2), imp_amp=(0.7, 1.4), ring_n=(0, 1), ring_amp=(0.25, 0.55), ring_f=(6.0, 13.5),
-        vol_scale=1.1, tilt_scale=1.0, noise=(0.020, 0.034), drift=0.12,
-    ),
-    dict(
-        name="R08_impulsive_damped",
-        family="individual_stress_artifacts_and_noise",
-        kind="indiv",
-        amp=(0.38, 0.88), f0=(4.30, 5.90), df_max=0.24, ang_max_deg=9.0, ellip=0.02,
-        vib_amp=(0.45, 0.82), vib_cross=False, vib_quiet_boost=1.05, vib_min_deg=34.0,
-        vib_overtone=(0.22, 0.32),
-        imp_n=(3, 6), imp_amp=(1.2, 2.6), ring_n=(2, 4), ring_amp=(0.45, 0.95), ring_f=(4.8, 13.0),
-        vol_scale=1.05, tilt_scale=1.0, noise=(0.020, 0.034), drift=0.12,
-    ),
-    dict(
-        name="R09_strong_voluntary",
-        family="individual_stress_artifacts_and_noise",
-        kind="indiv",
-        amp=(0.38, 0.88), f0=(4.30, 5.90), df_max=0.24, ang_max_deg=9.0, ellip=0.02,
-        vib_amp=(0.50, 0.88), vib_cross=True, vib_quiet_boost=1.05, vib_min_deg=32.0,
-        vib_overtone=(0.20, 0.30),
-        imp_n=(1, 3), imp_amp=(0.8, 1.6), ring_n=(1, 2), ring_amp=(0.30, 0.65), ring_f=(6.0, 13.5),
-        vol_scale=1.9, tilt_scale=1.35, noise=(0.022, 0.036), drift=0.18,
-    ),
-    dict(
-        name="R10_weak_intermittent",
-        family="individual_stress_nonstationary_tremor",
-        kind="indiv",
-        amp=(0.26, 0.46), f0=(4.30, 5.90), df_max=0.26, ang_max_deg=10.0, ellip=0.02,
-        vib_amp=(0.50, 0.88), vib_cross=True, vib_quiet_boost=1.25, vib_min_deg=32.0,
-        vib_overtone=(0.20, 0.30),
-        imp_n=(1, 2), imp_amp=(0.7, 1.4), ring_n=(0, 1), ring_amp=(0.25, 0.55), ring_f=(6.0, 13.5),
-        vol_scale=1.05, tilt_scale=1.0, noise=(0.020, 0.032), drift=0.12, n_bouts=(2, 3),
-    ),
-    dict(
-        name="R11_high_amp_dynamic",
-        family="individual_stress_nonstationary_tremor",
-        kind="indiv",
-        amp=(0.86, 1.24), f0=(4.30, 5.90), df_max=0.30, ang_max_deg=11.5, ellip=0.03,
-        vib_amp=(0.55, 0.92), vib_cross=True, vib_quiet_boost=1.15, vib_min_deg=32.0,
-        vib_overtone=(0.20, 0.30),
-        imp_n=(1, 3), imp_amp=(0.8, 1.6), ring_n=(0, 2), ring_amp=(0.30, 0.60), ring_f=(6.0, 13.5),
-        vol_scale=1.1, tilt_scale=1.05, noise=(0.022, 0.036), drift=0.14, ramp=(0.38, 0.72),
-    ),
-    dict(
-        name="R12_high_noise_drift",
-        family="individual_stress_artifacts_and_noise",
-        kind="indiv",
-        amp=(0.40, 0.90), f0=(4.30, 5.90), df_max=0.26, ang_max_deg=10.0, ellip=0.02,
-        vib_amp=(0.45, 0.85), vib_cross=False, vib_quiet_boost=1.05, vib_min_deg=34.0,
-        vib_overtone=(0.22, 0.32),
-        imp_n=(1, 2), imp_amp=(0.7, 1.4), ring_n=(0, 1), ring_amp=(0.25, 0.55), ring_f=(6.0, 13.5),
-        vol_scale=1.05, tilt_scale=1.0, noise=(0.068, 0.098), drift=0.45,
-    ),
-    # --- 4 Combined Stress Regimes (C <= 0.0365) ---
-    dict(
-        name="R13_comb_vib_wander",
-        family="combined_stress_regimes",
-        kind="comb",
-        amp=(0.40, 0.90), f0=(4.35, 5.85), df_max=0.46, ang_max_deg=13.0, ellip=0.03,
-        vib_amp=(0.68, 1.12), vib_cross=True, vib_quiet_boost=1.6, vib_min_deg=30.0,
-        vib_close_one=True, vib_overtone=(0.20, 0.30),
-        imp_n=(1, 3), imp_amp=(0.8, 1.6), ring_n=(1, 2), ring_amp=(0.30, 0.65), ring_f=(5.5, 13.5),
-        vol_scale=1.15, tilt_scale=1.05, noise=(0.024, 0.038), drift=0.16,
-    ),
-    dict(
-        name="R14_comb_impulses_vol",
-        family="combined_stress_regimes",
-        kind="comb",
-        amp=(0.40, 0.90), f0=(4.30, 5.90), df_max=0.28, ang_max_deg=11.0, ellip=0.02,
-        vib_amp=(0.58, 0.98), vib_cross=True, vib_quiet_boost=1.35, vib_min_deg=30.0,
-        vib_overtone=(0.20, 0.30),
-        imp_n=(3, 5), imp_amp=(1.1, 2.3), ring_n=(2, 3), ring_amp=(0.40, 0.85), ring_f=(4.8, 13.0),
-        vol_scale=1.7, tilt_scale=1.25, noise=(0.024, 0.038), drift=0.20,
-    ),
-    dict(
-        name="R15_comb_weak_noise_decoy",
-        family="combined_stress_regimes",
-        kind="comb",
-        amp=(0.28, 0.54), f0=(4.30, 5.90), df_max=0.28, ang_max_deg=11.0, ellip=0.02,
-        vib_amp=(0.60, 1.02), vib_cross=True, vib_quiet_boost=1.65, vib_min_deg=29.0,
-        vib_close_one=True, vib_overtone=(0.20, 0.30),
-        imp_n=(1, 3), imp_amp=(0.8, 1.5), ring_n=(1, 2), ring_amp=(0.30, 0.60), ring_f=(5.5, 13.5),
-        vol_scale=1.15, tilt_scale=1.05, noise=(0.046, 0.068), drift=0.28, n_bouts=(2, 3),
-    ),
-    dict(
-        name="R16_comb_full_stress",
-        family="combined_stress_regimes",
-        kind="comb",
-        amp=(0.38, 0.88), f0="edges", df_max=0.38, ang_max_deg=11.5, ellip=0.025,
-        vib_amp=(0.62, 1.05), vib_cross=True, vib_quiet_boost=1.55, vib_min_deg=30.0,
-        vib_close_one=True, vib_overtone=(0.20, 0.30),
-        imp_n=(2, 4), imp_amp=(0.9, 1.8), ring_n=(1, 3), ring_amp=(0.30, 0.68), ring_f=(5.5, 13.5),
-        vol_scale=1.35, tilt_scale=1.20, noise=(0.030, 0.046), drift=0.22,
-    ),
+    regime("R1_regrip", sweep=1.15, vib_amp=(.81, 1.22)),
+    regime("R2_interruption", outages=5, vib_overtone=(.23, .36), amp=(.32, .74)),
+    regime("R3_contact", imp_n=(10, 17), ring_n=(6, 10), vol_scale=1.48),
+    regime("R4_combined", sweep=1., outages=4, ang_max_deg=19, ellip=.16,
+           imp_n=(6, 12), df_max=.75, amp=(.34, 1.10), ramp=(.22, .62)),
 ]
+
+
+def contact_axis(t, rng, u, a, b, azimuth, sweep):
+    # Two reorientations during load transfer plus slow, continuous wrist roll.
+    az = azimuth + sweep * np.sin(2*np.pi*rng.uniform(.085,.18)*t + rng.uniform(0,6.28))
+    polar = rng.uniform(1.04, 1.9) + .32*np.sin(2*np.pi*rng.uniform(.1,.22)*t)
+    for start in (rng.uniform(4,9), rng.uniform(12,17)):
+        step = .5 + .5*np.tanh((t-start)/rng.uniform(.09,.32))
+        az += step * rng.choice([-1,1]) * rng.uniform(.68,1.45)
+        polar += step * rng.uniform(-.55,.55)
+    polar = np.clip(polar,.74,np.pi-.74)
+    lateral = np.cos(az[:,None])*a + np.sin(az[:,None])*b
+    return np.cos(polar[:,None])*u + np.sin(polar[:,None])*lateral
 
 
 def _rand_unit(rng):
@@ -258,35 +113,12 @@ def generate_triplet(spec, fs, seed):
 
     R_mount = _rand_rot(rng)
     u0 = _rand_unit(rng)
-    if spec["f0"] == "edges":
-        f0 = float(rng.uniform(4.0, 4.35) if rng.random() < 0.5 else rng.uniform(5.90, 6.25))
-    else:
-        f0 = float(rng.uniform(*spec["f0"]))
-
+    f0 = rng.uniform(*spec["f0"])
+    az0 = rng.uniform(-np.pi, np.pi)
     e1 = _rand_unit(rng)
     e1 = e1 - np.dot(e1, u0) * u0
     e1 /= np.linalg.norm(e1)
     e2 = np.cross(u0, e1)
-
-    Q_vib = _rand_rot(rng)
-    v_dirs = [Q_vib[:, s].copy() for s in range(3)]
-    min_deg = spec["vib_min_deg"]
-    for s in range(3):
-        ang = math.degrees(math.acos(min(1.0, abs(float(np.dot(v_dirs[s], u0))))))
-        if ang < min_deg:
-            perp = v_dirs[s] - np.dot(v_dirs[s], u0) * u0
-            nrm = float(np.linalg.norm(perp))
-            perp = (e1 if s != 0 else e2) if nrm < 1e-6 else perp / nrm
-            target_ang = math.radians(float(rng.uniform(min_deg, min_deg + 14.0)))
-            sign = 1.0 if float(np.dot(v_dirs[s], u0)) >= 0.0 else -1.0
-            v_dirs[s] = sign * math.cos(target_ang) * u0 + math.sin(target_ang) * perp
-
-    if spec.get("vib_close_one", False):
-        close_s = int(rng.integers(0, 3))
-        perp = v_dirs[close_s] - np.dot(v_dirs[close_s], u0) * u0
-        perp /= max(1e-8, float(np.linalg.norm(perp)))
-        target_ang = math.radians(float(rng.uniform(23.0, 31.0)))
-        v_dirs[close_s] = math.cos(target_ang) * u0 + math.sin(target_ang) * perp
 
     Q_vol = _rand_rot(rng)
     raw_triplet = np.zeros((3, N, 3), dtype=np.float64)
@@ -307,7 +139,9 @@ def generate_triplet(spec, fs, seed):
         df_rate = rng.uniform(0.06, 0.17)
         df_phi = rng.uniform(0.0, 2.0 * np.pi)
         f_inst = f0 + df_act + df_amp * np.sin(2.0 * np.pi * df_rate * t + df_phi)
-        f_inst = np.clip(f_inst, max(3.40, f0 - 0.59), min(6.85, f0 + 0.59))
+        # Load-induced shift, independent of the contact reorientations.
+        f_inst += rng.uniform(-.38,.38)*np.tanh((t-rng.uniform(6,15))/.42)
+        f_inst = np.clip(f_inst, f0-.82, f0+.82)
         phase = rng.uniform(0.0, 2.0 * np.pi) + 2.0 * np.pi * np.cumsum(f_inst) / fs
 
         ang_max = math.radians(spec["ang_max_deg"])
@@ -359,38 +193,21 @@ def generate_triplet(spec, fs, seed):
         )
 
         # Task-dependent AM mechanical vibration + weaker overtone in the same direction
-        v_dir = v_dirs[s]
+        v_dir = contact_axis(t, rng, u0, e1, e2, az0 + 2*np.pi*s/3, spec["sweep"])
         A_vib = rng.uniform(*spec["vib_amp"])
-        if spec["vib_cross"]:
-            f_start = f0 + rng.uniform(-1.1, -0.25)
-            f_end = f0 + rng.uniform(0.25, 1.1)
-            if rng.random() < 0.5:
-                f_start, f_end = f_end, f_start
-            f_vib_t = np.clip(
-                f_start + (f_end - f_start) * (t / t[-1])
-                + 0.20 * np.sin(2.0 * np.pi * rng.uniform(0.08, 0.20) * t + rng.uniform(0.0, 2.0 * np.pi)),
-                3.1,
-                7.6,
-            )
-        else:
-            offset = rng.choice([-1.0, 1.0]) * rng.uniform(0.35, 1.6)
-            f_vib_c = np.clip(f0 + offset, 3.3, 7.4)
-            f_vib_t = np.clip(
-                f_vib_c + rng.uniform(0.15, 0.45) * np.sin(2.0 * np.pi * rng.uniform(0.08, 0.22) * t + rng.uniform(0.0, 2.0 * np.pi)),
-                3.1,
-                7.6,
-            )
+        sweep = rng.choice([-1,1]) * rng.uniform(.52,1.18)
+        f_vib_t = np.clip(f0 + sweep*(t/10.5-1)
+                          + .32*np.sin(2*np.pi*rng.uniform(.08,.24)*t), 4.12,6.95)
         psi_vib = rng.uniform(0.0, 2.0 * np.pi) + 2.0 * np.pi * np.cumsum(f_vib_t) / fs
 
-        am_base = 0.22 + 0.78 * (0.5 + 0.5 * np.sin(phi_rep + rng.uniform(0.0, 2.0 * np.pi))) ** 1.5
-        if spec["vib_quiet_boost"] > 1.05:
-            quiet_w = np.clip(1.0 - env / 0.15, 0.0, 1.0)
-            am_env = A_vib * am_base * (0.65 + (spec["vib_quiet_boost"] - 0.65) * quiet_w)
-        else:
-            am_env = A_vib * am_base
-        rho_ov = rng.uniform(*spec["vib_overtone"])
-        ov_phi = rng.uniform(0.0, 2.0 * np.pi)
-        vib = (am_env * (np.cos(psi_vib) + rho_ov * np.cos(2.0 * psi_vib + ov_phi)))[:, None] * v_dir[None, :]
+        am_env = A_vib * (.69 + .31*np.sin(phi_rep + rng.uniform(0,2*np.pi)))
+        rho = np.full(N, rng.uniform(*spec["vib_overtone"]))
+        for _ in range(spec["outages"]):
+            dt = (t-rng.uniform(.5,20.5))/rng.uniform(.19,.48)
+            rho *= 1 - np.exp(-dt**4)
+        ov_phi = rng.uniform(0, 2*np.pi)
+        drive = np.cos(psi_vib) + rho*np.cos(2*psi_vib+ov_phi)
+        vib = (am_env * drive)[:, None] * v_dir
 
         # Impulsive contacts & damped oscillations in arbitrary directions
         imp = np.zeros((N, 3), dtype=np.float64)
@@ -449,7 +266,7 @@ def generate_boundary_cases():
         raw_zv[s] = np.round(raw_zv[s], 3)
     cases["zero_variance_channel"] = (raw_zv, fs)
 
-    raw_hi, _ = generate_triplet(REGIME_SPECS[10], 200, seed=991002)
+    raw_hi, _ = generate_triplet(REGIME_SPECS[-1], 200, seed=991002)
     for s in range(3):
         raw_hi[s, 1000:1006, :] += np.array([3.5, -2.8, 2.2])
         raw_hi[s, 2500:2505, :] += np.array([-3.0, 3.2, -2.5])

@@ -1,0 +1,59 @@
+cp activity_combination_loader.py /tmp/wrist_comb_model.py
+cp /tmp/wrist_comb_prev.py activity_combination_loader.py
+cp utils_watch.py /tmp/wrist_utils_before_refine.py
+python3 - <<'PY'
+p='utils_watch.py';s=open(p).read()
+s=s.replace('def _remove_repetition(signal, fs):','def _remove_repetition(signal, fs, target=None):')
+s=s.replace('    corrected = signal.copy()\n    envelope_filter', '''    corrected = signal.copy()
+    if target is None:
+        residual_signal = signal
+    else:
+        residual_signal = signal - target
+        target_strength = np.sqrt(gaussian_filter1d(
+            np.sum(target**2, axis=1), 0.23 * fs, mode="nearest"))
+        quiet = 1 / (1 + (target_strength / 0.11)**4)
+    envelope_filter''')
+s=s.replace('2 * signal * carrier.conj()[:, None]', '2 * residual_signal * carrier.conj()[:, None]')
+s=s.replace('        amplitude = np.linalg.norm(baseline)','''        if target is not None:
+            local_weight = quiet[margin:len(signal) - margin]
+            for _ in range(3):
+                deviation = np.linalg.norm(middle - baseline, axis=1)
+                scale = max(0.032, np.median(deviation))
+                weight = local_weight / (1 + (deviation / (1.6 * scale))**2)
+                baseline = np.sum(weight[:, None] * middle, axis=0) / weight.sum()
+        amplitude = np.linalg.norm(baseline)''')
+a=s.index('\ndef featureExtract')
+s=s[:a]+'''
+def _clean_signal(signal, fs, target=None):
+    corrected = _remove_repetition(signal, fs, target)
+    # Reduce spectral leakage from the remaining tilt and low-order motion.
+    highpass = butter(6, 2.7, btype="highpass", fs=fs, output="sos")
+    return sosfiltfilt(highpass, corrected, axis=0, padlen=min(len(signal) - 1, fs))
+
+
+def refine_record(record, target):
+    signal = _clean_signal(record["original"], record["fs"], target)
+    _, _, spectrum = _spectrum(signal, record["fs"])
+    return dict(record, signal=signal, spectrum=spectrum)
+
+
+def featureExtract(x, y, z, ACCW2, windowsize, overlapping, frequency):
+    original = np.column_stack((x, y, z))
+    signal = _clean_signal(original, frequency)
+    centers, freqs, spectrum = _spectrum(signal, frequency)
+    power = np.sum(abs(spectrum) ** 2, axis=-1)
+    prominence = _peak_power(power, 1 / freqs[1])
+    vibration, confidence = _vibration_axis(freqs, spectrum, power, prominence)
+    return dict(original=original, signal=signal, fs=frequency, centers=centers,
+                freqs=freqs, spectrum=spectrum, vibration=vibration, confidence=confidence)
+'''
+open(p,'w').write(s)
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('from scipy.signal import butter, sosfiltfilt','from scipy.signal import butter, sosfiltfilt\n\nfrom utils_watch import refine_record')
+s=s.replace('        result = np.stack([_recover(record, axis, frequency) for record in records])','''        initial = [_recover(record, axis, frequency) for record in records]
+        refined = [refine_record(record, target) for record, target in zip(records, initial)]
+        axis, frequency = _shared_parameters(refined)
+        result = np.stack([_recover(record, axis, frequency) for record in refined])''')
+open(p,'w').write(s)
+PY
+PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 python3 /tmp/wrist_check.py

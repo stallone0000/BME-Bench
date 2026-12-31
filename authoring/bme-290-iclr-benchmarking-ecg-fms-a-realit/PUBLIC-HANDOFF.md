@@ -5,7 +5,7 @@ The release anonymity scan and a separate check of file contents across the full
 ## SHA-256 relative to task root
 
 ```text
-e4bed6a58f5814fcf16c10d4ff87b64abfe5382e54f69249c665618c34fbf2cb  environment/CONTRACT.md
+02da039c1ed03b65283cb34d77ca74f2c1dcb37e7f43cf3a63c8926528aa2a16  environment/CONTRACT.md
 70bea99ec0ea60720ed8013f07b0eede842c13f89c1df497c3dbcfb87005f866  environment/Dockerfile
 238420efc68b181a822f36aa7e4966a183d09638db096f3f36cd8ec72c899e07  environment/clinical_ts/data/time_series_dataset.py
 5ec138bae81dcae41434fa3991d2e67a18d28e40b482c643958d0df78fe665e3  environment/clinical_ts/data/time_series_dataset_transforms.py

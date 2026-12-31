@@ -1,8 +1,4 @@
-"""Independent blind EEG phantom generator strictly following CONTRACT.md.
-
-Generates 12 hidden cohorts spanning 6 distinct biomedical acquisition regimes
-(2 cohorts per regime, K=48 calibration and B=288 query trials per cohort).
-"""
+"""Motor EEG with contact telemetry, changing bridges and reference noise."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -15,8 +11,8 @@ N_ELEC = 16
 N_SRC = 5
 N_SAMPLES = 200
 N_FEAT = 6
-CAL_TRIALS = 48
-QUERY_TRIALS = 288
+CAL_TRIALS = 80
+QUERY_TRIALS = 320
 
 REF_RMS = np.array([8.0, 8.0, 8.0, 5.0, 5.0, 5.0], dtype=np.float64)
 LOW_FREQS = np.array([8, 9, 10, 11, 12], dtype=np.float64)
@@ -68,56 +64,54 @@ class CohortSpec:
     noise_sigma: float
     fault_rate: float
     fault_cluster_prob: float
+    pairs: int
+    reference: float
+    motion: float
 
 
-COHORT_SPECS: List[CohortSpec] = [
-    # Family 1: Nominal multi-session sensorimotor
-    CohortSpec(0, "nominal_a", "nominal_multisession", 70101,
-               0.54, 0.60, 0.00, -0.05, 0.36, 0.50, 0.96, 0.55, False,
-               0.26, 0.16, 11.0, 11.0, 0.18, 1.85, 0.06, 0.08),
-    CohortSpec(1, "nominal_b", "nominal_multisession", 70102,
-               0.56, 0.62, 0.00, -0.08, 0.38, 0.52, 0.98, 0.60, False,
-               0.28, 0.18, 12.5, 12.0, 0.20, 1.95, 0.07, 0.10),
-    # Family 2: Strong electrode gain spread & smooth impedance drift
-    CohortSpec(2, "gain_drift_a", "severe_gain_drift", 70201,
-               0.55, 0.61, 0.00, -0.06, 0.36, 0.52, 0.98, 0.55, False,
-               0.38, 0.26, 12.5, 12.5, 0.18, 1.85, 0.07, 0.10),
-    CohortSpec(3, "gain_drift_b", "severe_gain_drift", 70202,
-               0.57, 0.63, 0.00, -0.10, 0.38, 0.54, 1.02, 0.65, False,
-               0.42, 0.30, 14.0, 14.0, 0.22, 1.90, 0.07, 0.10),
-    # Family 3: Heavy spatially-overlapping ocular & temporal muscle interference
-    CohortSpec(4, "heavy_interf_a", "overlapping_interference", 70301,
-               0.60, 0.66, 0.00, -0.05, 0.36, 0.52, 0.98, 0.55, False,
-               0.27, 0.18, 22.0, 20.0, 0.30, 1.70, 0.06, 0.08),
-    CohortSpec(5, "heavy_interf_b", "overlapping_interference", 70302,
-               0.62, 0.68, 0.00, -0.08, 0.37, 0.54, 1.02, 0.60, False,
-               0.29, 0.20, 26.0, 24.0, 0.35, 1.75, 0.06, 0.08),
-    # Family 4: Heavy contact failures, flatlines & broadband step artifacts
-    CohortSpec(6, "contact_faults_a", "contact_faults_steps", 70401,
-               0.55, 0.61, 0.00, -0.04, 0.36, 0.52, 0.98, 0.55, False,
-               0.27, 0.18, 12.5, 13.0, 0.20, 1.80, 0.12, 0.26),
-    CohortSpec(7, "contact_faults_b", "contact_faults_steps", 70402,
-               0.56, 0.62, 0.00, -0.06, 0.37, 0.54, 1.00, 0.60, False,
-               0.29, 0.20, 14.0, 14.5, 0.22, 1.85, 0.14, 0.30),
-    # Family 5: High white amplifier noise & deep low-SNR suppression
-    CohortSpec(8, "low_snr_a", "low_snr_deep_suppression", 70501,
-               0.54, 0.60, 0.00, -0.18, 0.36, 0.58, 1.06, 0.50, False,
-               0.25, 0.16, 12.0, 12.0, 0.18, 2.05, 0.07, 0.09),
-    CohortSpec(9, "low_snr_b", "low_snr_deep_suppression", 70502,
-               0.55, 0.61, 0.00, -0.20, 0.38, 0.60, 1.10, 0.55, False,
-               0.26, 0.17, 13.0, 13.0, 0.20, 2.15, 0.07, 0.10),
-    # Family 6: Rapid kinetics, asymmetric lateralization, dipolar maps & combined stress
-    CohortSpec(10, "combined_rapid_a", "rapid_dipolar_combined", 70601,
-               0.56, 0.62, 0.18, -0.08, 0.37, 0.55, 1.04, 0.72, True,
-               0.31, 0.22, 16.0, 16.0, 0.25, 1.85, 0.09, 0.18),
-    CohortSpec(11, "combined_rapid_b", "rapid_dipolar_combined", 70602,
-               0.58, 0.64, 0.22, -0.10, 0.38, 0.56, 1.06, 0.76, True,
-               0.33, 0.24, 18.0, 18.0, 0.28, 1.90, 0.10, 0.20),
-]
+def suite(seed=391853):
+    # Three independently instrumented sessions per stress stratum.
+    settings = {
+        "wet": (.55,.61,0.,-.07,.35,.53,1.,.58,False,.27,.17,12.,12.,.20,1.8,.065,.12,6,5.,.26),
+        "motion": (.54,.60,0.,-.06,.36,.50,.98,.60,False,.36,.26,12.,13.,.19,1.75,.092,.25,4,7.,.56),
+        "overlap": (.60,.67,0.,-.06,.35,.52,1.,.55,False,.25,.16,20.,19.,.29,1.65,.055,.08,4,9.,.30),
+        "rapid": (.56,.63,.20,-.16,.37,.60,1.1,.74,True,.30,.21,15.,14.,.23,2.,.075,.15,4,6.,.35),
+    }
+    return [CohortSpec(3*i+j, f"{name}_{j}", name, seed+3*i+j, *args)
+            for i,(name,args) in enumerate(settings.items()) for j in range(3)]
+
+
+COHORT_SPECS = suite()
+# RMS-orthonormal signed quadratures of four test carriers
+H = np.array([[1.]])
+for _ in range(3):
+    H = np.block([[H,H],[H,-H]])
+ROW, COL = np.divmod(np.arange(16),4)
+PILOT = 2.25 * H[(ROW+2*COL)%5] @ _make_band_basis(np.array([31,37,43,49])) / np.sqrt(8.)
+EDGES = np.argwhere(np.triu(abs(ROW[:,None]-ROW)+abs(COL[:,None]-COL)==1))
+
+
+def contacts(rng, spec, n):
+    # Random partial matchings. Conductive gel migration changes the layout.
+    matrices = np.broadcast_to(np.eye(16),(n,2,16,16)).copy()
+    for trial in matrices:
+        for block in trial:
+            left = spec.pairs
+            for i,j in rng.permutation(EDGES):
+                if block[i,i] == block[j,j] == 1:
+                    h = rng.uniform(.13,.36)
+                    block[i,i] = block[j,j] = 1-h
+                    block[i,j] = block[j,i] = h
+                    left -= 1
+                    if not left:
+                        break
+    switch = rng.integers(4,13,(n,1,1,1))
+    active = np.arange(16)[None,:,None,None] >= switch
+    return np.where(active, matrices[:,1:2], matrices[:,:1]), active[...,0]
 
 
 def _generate_maps(rng: np.random.Generator, n_trials: int, spec: CohortSpec) -> np.ndarray:
-    """Generate (N, 16, 5) authoritative individual sensor field maps, each column peak 1."""
+    """Generate (N, 16, 5) pre-contact individual sensor field maps, each column peak 1."""
     maps = np.empty((n_trials, N_ELEC, N_SRC), dtype=np.float64)
     for i in range(n_trials):
         best_M = None
@@ -307,7 +301,18 @@ def generate_split(spec: CohortSpec, n_trials: int, seed: int) -> Tuple[np.ndarr
     M64 = maps.astype(np.float64)
     elec_low = np.einsum("nem,nwmf->nwef", M64, c_all_low)
     elec_high = np.einsum("nem,nwmf->nwef", M64, c_all_high)
-    y_clean = elec_low @ BASIS_LOW + elec_high @ BASIS_HIGH
+    # Unknown session filter program shared with the calibration subjects.
+    hardware = np.random.default_rng(spec.seed * 10)
+    # Counterbalance filter levels within each band to keep calibration
+    # difficulty comparable across independent instrument programs.
+    levels = np.array([-.16,-.07,.07,.16])
+    tilt = hardware.permutation(levels)
+    profile = np.stack([tilt, -tilt],axis=1)
+    profile += hardware.uniform(-.03,.03,(4,2))
+    cuts = [0,hardware.integers(3,6),hardware.integers(7,10),hardware.integers(11,14),16]
+    f = np.exp(np.repeat(profile,np.diff(cuts),axis=0)).T[:,:,None,None]
+    bridge, switched = contacts(rng,spec,n_trials)
+    y_clean = bridge @ ((elec_low*f[0]) @ BASIS_LOW + (elec_high*f[1]) @ BASIS_HIGH + PILOT)
 
     tau = np.linspace(-1.0, 1.0, N_WINDOWS, dtype=np.float64)
     u0 = rng.normal(0.0, spec.log_g_static, (n_trials, 1, N_ELEC))
@@ -315,10 +320,23 @@ def generate_split(spec: CohortSpec, n_trials: int, seed: int) -> Tuple[np.ndarr
     u2 = rng.normal(0.0, spec.log_g_drift * 0.35, (n_trials, 1, N_ELEC)) * (tau[None, :, None] ** 2 - 1.0 / 3.0)
     u3 = rng.normal(0.0, spec.log_g_drift * 0.35, (n_trials, 1, N_ELEC)) * np.sin(np.pi * tau[None, :, None])
     log_g = u0 + u1 + u2 + u3
-    log_g = log_g - np.mean(log_g, axis=2, keepdims=True)
+    log_g += rng.normal(0,.14,(n_trials,1,1))
+    log_g += switched*rng.normal(0,.22,u0.shape)
+    log_g += rng.normal(0,.055,log_g.shape)
+    log_g += (np.arange(16)[None,:,None]>=rng.integers(3,14,(n_trials,1,1))) * rng.normal(0,.18,(n_trials,1,1))
+    log_g = np.clip(log_g,-1.,1.)
     gains = np.exp(log_g)
 
     eeg = gains[:, :, :, None] * y_clean
+    # Post-gain reference pickup and isolated electrode motion escape
+    # broadband quality flags. Neither is present on the test carriers.
+    for basis in [BASIS_LOW,BASIS_HIGH]:
+        eeg += spec.reference * _sample_unit_band_coeffs(rng,(n_trials,16,1)) @ basis
+    ii,ww = np.where(rng.random((n_trials,16)) < spec.motion)
+    ee = rng.integers(16,size=len(ii))
+    for basis in [BASIS_LOW,BASIS_HIGH]:
+        bursts = _sample_unit_band_coeffs(rng,(len(ii),)) * rng.uniform(4,22,(len(ii),1))
+        eeg[ii,ww,ee] += bursts @ basis
     eeg += rng.normal(0.0, spec.noise_sigma, size=eeg.shape)
 
     fault_mask = rng.random((n_trials, N_WINDOWS, N_ELEC)) < spec.fault_rate

@@ -1,0 +1,15 @@
+python3 - <<'PY'
+p='utils_watch.py';s=open(p).read()
+s=s.replace('from scipy.signal import butter, hilbert, sosfiltfilt, welch','from scipy.signal import butter, hilbert, resample_poly, sosfiltfilt, welch')
+s=s.replace('    hop = max(1, round(0.075 * fs))','''    decimation = max(1, int(fs) // 50)
+    if decimation > 1:
+        # Only the spectral analysis is decimated. Its passband ends at 17 Hz.
+        signal = resample_poly(signal, 1, decimation, axis=0)
+        fs = fs / decimation
+    hop = max(1, round(0.075 * fs))''')
+s=s.replace('    spectrum = rfft(frames, fft_size, axis=1)[:, :stop]', '    spectrum = rfft(frames, fft_size, axis=1)[:, :stop].copy()')
+s=s.replace('    return centers, freqs[:stop], spectrum', '    return centers * decimation, freqs[:stop], spectrum')
+open(p,'w').write(s)
+PY
+python3 smoke.py
+PYTHONPATH=/workspace OPENBLAS_NUM_THREADS=2 python3 /tmp/wrist_check.py

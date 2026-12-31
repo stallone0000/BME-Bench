@@ -21,3 +21,7 @@ The reproducible extraction in extract.sh takes setup_camera, all three unprojec
 ## Repair verification
 
 The authoring symlinks resolve to the seed paths. The upstream checkout still reports fcc08963016db97a98ccc41532c296e9f00e86d6. The revised fine-scale Jacobian uses the lifted normal from III-B (8) to differentiate the projected tangent plane from III-A (2–3). The robust exposure update is an adaptation of III-B (9) and scripts/main.py lines 72–75. The complete second-degree disparity field, clipped-step solver, glint handling and benchmark thresholds are engineering additions. None is a reported result from the paper.
+
+## Round 1 extension
+
+Verified HEAD fcc08963016db97a98ccc41532c296e9f00e86d6 again against the local checkout. The frozen lifting, footprint, camera, normal and quaternion transform implementations remain unchanged, as does virtual inspection. The oracle uses the initializer on the lifted RGB-D lattice, and uses normal projection to normalize local plane derivatives in the tracker. It estimates one orientation per exposure train. Row centers move during a train, and the mapping stage reprojects and fuses observations in that time convention. This kinematic extension, the illumination controller and all six engineering limits are benchmark designs. The paper and code do not supply these rolling shutter assumptions, a validation dataset for them or clinical performance claims. The scene remains a rigid vascular phantom.

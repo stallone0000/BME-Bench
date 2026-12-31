@@ -1,83 +1,78 @@
-# Role A repair and verification
+# Round 1 tracking and mapping
 
 ## What changed
 
-The original reference failed two pooled motion checks and seven acquisition regimes. Its color gates also discarded valid diffuse tissue. The archived submission, public contract, independent verifier and report are in calibration/b-review. No C report was present.
+The archived winner uses a single pose for an entire frame, a six-term disparity field, scalar gain and offset, a shared smooth surface and native-sample color refinement. A fixed pose cannot account for changing camera centers along a scan. Spatial lamp drift also looks like tissue contrast, and channel balance can change partway through a sweep. Incorrectly assigning those changes to motion distorts the inferred trajectory. Over-smoothing suppresses stereo noise and loses surface slopes and vessel detail. Strong rejection of highlights also reduces depth and color support under motion.
 
-* The reference now uses sensor saturation, relative residuals and disagreement of image gradients. A one-sided weight on bright samples depends on other observations of the same ray. No tissue chroma or absolute diffuse luminance interval determines eligibility.
-* Coarse image alignment precedes a robust multiscale registration. The pose prior scales are 2.5 mm and 0.07 radians. The joint step is limited by translation, rotation, exposure and field increments. Rotation updates stay on SO(3).
-* The full second-degree field includes independent radial, anisotropic and cross terms. The Jacobian and reprojection share the same inverse-depth units. The 40 mm normalization sets numerical units for the coefficients.
-* A channel-spread statistic initializes gain. Tracking updates gain and black level separately at every scale. Mapping refines both against matched RGB samples with robust weights before fusing the diffuse estimates. Exact integer frame-zero projection keeps all border pixels available.
+The phantom now traces synchronized rolling RGB-D rays at their own camera centers. Acceleration can reverse the motion during readout. The source of specular light moves with the camera, and the simulator solves for acquisition row when measuring overlap and arranging intermittent visibility. The light field, color balance, sensor drift and odometry change independently. The score measures within-scan displacement in camera coordinates separately from mid-scan position and orientation. A physical bound on endpoint derivative norms limits the whole readout since the derivative is affine. For Z ≥18, fy ≤61.2 and |y−cy| ≤25, the absolute projected row speed at a row crossing is at most 8 sqrt(61.2²+25²)/(47·18) < 1. This prevents a point overtaking the scan at the crossing. The fixed engine accepts an omitted scan as the physical zero-motion model so the archived solution runs unchanged.
 
-On the reviewer’s fixed acquisition cases, R02 motion error dropped from 0.3374 mm and 0.4544 degrees to 0.09284 mm and 0.12324 degrees. R04 depth error fell from 0.1028 mm to 0.03237 mm. R06 finished at 0.13987 degrees and 0.004242 RGB RMSE. These comparisons use the same physical fixtures and metric formulas throughout.
+The public smoke is still a single flat field. The contract covers scan timing, units, calibration classes, accepted tuples, physical and numerical bounds, the offline execution model, the renderer, aggregation, conservative early rejection and the exact twelve limits. The private simulator and solution are outside the image. The build uses the local arm64 imaging base without downloads. audit.py checks the anonymous files, copied operators, hashes and limits.
 
-## Imaging system
+## Implementation and provenance
 
-See PROVENANCE.md for the pin, license boundary and equation mapping. The upstream camera model, point cloud, footprint and finite-difference normal operators lift all 588 scored observations per evaluation. The isolated worker follows the engine call order with read-only inputs. The solve script replaces the two starter callbacks while retaining the upstream surface initializer and the normal projection in get_loss. Each fit combines axial depth, point-to-plane incidence and photometric information. A fused map supplies the final registration template. The renderer uses the original quaternion and rigid transform path, computes intersections with oriented Gaussian discs and composites them in depth order in an unseen camera. The fixed operators match the trusted copies byte for byte.
+PROVENANCE.md and UPSTREAM-LICENSE give the source pin and private attribution. The fixed camera, backprojection, projected footprint, central normals, pose conversion and oriented-disc inspection remain in the execution path. The engine now executes directly in the unprivileged worker. The oracle uses the starter surface initializer and point-to-plane projection. It updates camera, scan, inverse-depth field, channel gains, spatial gain and black level together. It intersects row rays with a shared tangent model, then addresses the reverse projection at the acquisition time in the mapping stage. Robust fusion discounts brighter outliers. Reliable frame-zero observations retain extra weight in map refinement to limit common drift. These are engineering tests on simulated rigid tissue, with no claim of measured patient performance or validation of nonrigid motion.
 
-The physical model covers rigid, folded, vascular surfaces, moving glints, radiometric changes, stereo field errors, missing observations, gross errors and correlated noise. The short CPU implementation avoids a separate CUDA rasterizer and large external datasets. This phantom study does not validate clinical use or rapid deformation.
+## Evidence and calibration
 
-## Calibration and independence
+The recorded workspace edits were replayed from the successful Harbor trial. See a-controls/r0_winner/README.md. check-recovery.sh reproduced all five archived unrounded R01 scores and minimum coverage exactly in Docker. On the first rolling-shutter diagnostic with 84 bursts the unchanged solver had 1.62938 mm position error, 2.51611 degrees rotation error and 0.03637 RGB RMSE, failing all 12 profile means. This already fails on inherited axes. runs/r1/prelim-r0.json retains that diagnostic with provisional ceilings.
 
-The original Role A phantom generator is absent from the current task. The independent Role B suite (master seed 20260729) is now development data. An intermediate repair passed the original 34 checks before recalibration (runs/repair/devfix.json). The first tightened version then failed one regime on the first held-out draw 4041149824427451828. The correlated stereo regime gave 0.295955 degrees against 0.295. The two failures are retained in calibration/lock1, and that seed became development data.
+The first seven-burst-per-profile pilot and two independent draws are in devpilot.json, validation.json and blind.json under runs/r1. Both validation draws passed their respective provisional checks. Worst-case headroom varied sharply, down to 2.25% for position. A subsequent 168-burst pilot (expanded.json) took 149.305 s, with excessive slack on worst motion errors. Those pilots are calibration data. They are excluded from the final run matrix.
 
-Fine registration now rotates the lifted template normals into each camera and derives the local axial warp from the tangent plane. This avoids differentiating noisy stereo in the fine solve. A full-resolution pass precedes fusion and the photometric term has more weight. On the previously failing draw, the same regime fell to 0.243946 degrees. All 34 checks passed with the first tightened limits (runs/repair/pilot4041149824427451828.json). The final limits are tighter again and the unrounded results of this draw also clear them. The fixed development draw passed all 34 checks with the revised solver (runs/repair/devplanes.json). The anonymous public contract now also specifies repeatability tolerance, boundary-only checks and the worker deadline. In the grader only the ten ceilings and the matching contract digest changed. All ceilings decreased relative to the initial public contract. The simulator, public pipeline, worker, scoring arithmetic and physical checks were preserved.
+The final 96 scored bursts represent six acquisition problems. Each contains four cases of each of two profiles on each of two independent draws. Sweep extent combines nominal and wide parallax. Odometry drift includes combined disturbances. Stereo calibration includes offset and curvature. Lighting includes reflection and radiometric drift. Corrupted support combines anchor holes and clustered mismatches. Surface-normal uncertainty combines correlated stereo noise and steep relief. Each regime has an independent ceiling on each of six axes. The paired design reduces sensitivity to a small number of camera paths. A single stress profile is not separately thresholded. Three further cases check range boundaries and strong glints with border loss. Four repeats in reversed order run in a second worker.
 
-The manifest frozen.sha256 covers the full task and was written before the independent draw 6173539201324432410. That seed supplies 84 new scored bursts and three new boundary cases using the same physical forward model. It is injected only in a container-local copy of the grader. Neither solution module receives a seed, regime index or hidden labels. Repeated runs use new containers. The report checks exact equality of the two sets of unrounded regime scores within each pair.
+The first paired trial (paireddev.json and paired.json) had 14.62% position margin on the fresh worst case. The next calibration split (runs/r1/final, seed in lock5.seed) passed but had only 0.69% worst position margin. This evidence, including the tail variation, informed the motion limits. The calibration history remains separate from runs/r1/verified. Superseded in-progress control jobs were stopped when their test versions were retired. No partial job counts as a control.
 
-## Results
+Development uses 31012721. The final independent validation master was drawn after lock6.sha256 and lock6-private.sha256 were written. The two seed streams use the same fixed transformation of their respective masters. The final validation master is 1563546542500120167. The seed audit in runs/r1/verified/seeds.txt found no burst overlap with development or calibration. Original, pre-tightening 30/30 results are in runs/r1/release/dev1.json and fresh1.json. Rotation had 25.59% worst-regime headroom on the unseen draw. I tightened that ceiling from 0.358 to 0.350 degrees, then reran the same seeds. This one final threshold used the held-out result. No solver change, distribution change or relaxation followed that draw. The original blind outputs clear the tighter threshold as well. The headroom target describes these measured populations, not a guarantee on arbitrary new draws. Role B should use an independent draw.
 
-Each margin is 100 × (1 − error / ceiling). Worst means the maximum of the 12 separate seven-burst means for that metric. The columns headed C4 and Plane give errors from the two strongest controls. Only displayed values are rounded.
+## Negative controls
 
-| Scope | Error | Limit | Dev | Margin | Fresh | Margin | C4 | Plane |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| pooled | Position (mm) | 0.141 | 0.1104684 | 21.65% | 0.1078642 | 23.50% | 0.3914454 | 0.1825073 |
-| pooled | Rotation (degrees) | 0.186 | 0.1462131 | 21.39% | 0.1428948 | 23.17% | 0.5546047 | 0.2451201 |
-| pooled | Depth (mm) | 0.0468 | 0.0364807 | 22.05% | 0.0366999 | 21.58% | 0.0834743 | 0.0720067 |
-| pooled | Normal (degrees) | 1.055 | 0.8372014 | 20.64% | 0.8367043 | 20.69% | 1.5880026 | 1.1101170 |
-| pooled | RGB | 0.00515 | 0.0040954 | 20.48% | 0.0041543 | 19.33% | 0.0064428 | 0.0041690 |
-| worst | Position (mm) | 0.208 | 0.1611290 | 22.53% | 0.1447188 | 30.42% | 0.8750317 | 0.2593999 |
-| worst | Rotation (degrees) | 0.27 | 0.2066834 | 23.45% | 0.1802599 | 33.24% | 1.1723013 | 0.3231509 |
-| worst | Depth (mm) | 0.073 | 0.0557903 | 23.57% | 0.0512559 | 29.79% | 0.1415451 | 0.1353526 |
-| worst | Normal (degrees) | 1.35 | 1.1378937 | 15.71% | 1.0445330 | 22.63% | 2.2151011 | 1.7485359 |
-| worst | RGB | 0.0066 | 0.0055934 | 15.25% | 0.0052103 | 21.06% | 0.0073154 | 0.0056144 |
+* r0_winner runs the unchanged, numerically cross-checked archived solution.
+* strong_competent_baseline uses the reference multiscale optimizer, robust residuals, quadratic disparity, full lighting and color model, scan velocity, midpoint pose and multiview refinement. It assumes a constant camera velocity within the short readout, a common first-order approximation. Its three acceleration columns have zero support. It loses on motion while still producing useful maps.
+* uniform_exposure retains acceleration and channel gains but assumes spatially uniform lighting. This tests a separate source of bias.
+* decoupled_or_static combines odometry with median filling and Gaussian filtering of the first view.
+* standalone_bypass implements multiview splatting in a separate entry point while leaving both required callbacks untouched. nop leaves the starter as distributed.
 
-The five pooled limits bind on the new draw, with 19.33% to 23.50% headroom. All ten development margins are between 15% and 24%. On the new draw the worst-regime checks for position, rotation and depth are looser than the target band. Each regime averages just seven bursts, so maxima can vary across draws. For example, on the earlier failed seed the repaired solver uses 90.35% of the final worst-regime rotation budget. These three checks still apply independently to every regime. The ceilings were kept fixed after the draw to preserve the independent comparison. No claim is made that every random suite falls in that band.
+The early rejection bound divides the sum of completed means by six. It gives every unseen burst zero error. Failed regime counts below include only measured failures. No partial pooled mean is presented as a full score. The standalone and nop controls fail the two required module checks. They have no measured regimes.
 
-The lowest scored support over the 84 bursts was 0.392789 on development and 0.490728 on the fresh draw against a required minimum of 0.1. All four reversed-order repeats per suite agreed exactly in every output array.
+## Measurement
 
-## Execution and discrimination
+Each margin is 100 × (1 − observed error / published ceiling). Worst denotes the largest regime mean on that axis. Each full run includes three physical probes, reverse-order replay in another process and the memory, integrity, physical and coverage tests. The audit compares unrounded regime dictionaries across repeats. Run from this directory using design.md. CPU pinning in the final local runner permits scheduling on the host's performance cores within the same two-CPU quota. The task itself has no affinity requirement.
 
-| Run | Reward | Checks passed | Seconds | Peak MiB | Pooled misses | Regimes missed | Regimes missing ≥2 axes |
-|---|---:|---:|---:|---:|---|---:|---:|
-| dev1 | 1.0 | 34/34 | 110.279 | 678.3 | none | 0/12 | 0/12 |
-| dev2 | 1.0 | 34/34 | 111.148 | 678.8 | none | 0/12 | 0/12 |
-| fresh1 | 1.0 | 34/34 | 112.693 | 678.7 | none | 0/12 | 0/12 |
-| fresh2 | 1.0 | 34/34 | 108.256 | 679.0 | none | 0/12 | 0/12 |
-| nop | 0.0 | 5/24 | 12.761 | 343.0 | starter rejection | — | — |
-| standalone_bypass | 0.0 | 5/24 | 8.443 | 342.7 | starter rejection | — | — |
-| decoupled_or_static | 0.0 | 17/34 | 37.972 | 656.1 | Position, Rotation, Depth, Normal, RGB | 12/12 | 12/12 |
-| strong_competent_baseline | 0.0 | 17/34 | 91.464 | 667.7 | Position, Rotation, Depth, Normal, RGB | 12/12 | 12/12 |
-| planar | 0.0 | 25/34 | 121.730 | 678.7 | Position, Rotation, Depth, Normal | 5/12 | 4/12 |
+| Scope | Axis | Ceiling | Development | Margin | Fresh | Margin |
+|---|---|---:|---:|---:|---:|---:|
+| Pooled | scan_mm | 0.0575 | 0.0458624 | 20.24% | 0.0474738 | 17.44% |
+| Pooled | position_mm | 0.204 | 0.1615974 | 20.79% | 0.1655760 | 18.84% |
+| Pooled | rotation_deg | 0.303 | 0.2391968 | 21.06% | 0.2429416 | 19.82% |
+| Pooled | depth_mm | 0.032 | 0.0255999 | 20.00% | 0.0256473 | 19.85% |
+| Pooled | normal_deg | 0.975 | 0.7815801 | 19.84% | 0.7859106 | 19.39% |
+| Pooled | color | 0.00475 | 0.0038144 | 19.70% | 0.0038925 | 18.05% |
+| Worst | scan_mm | 0.067 | 0.0563437 | 15.90% | 0.0544165 | 18.78% |
+| Worst | position_mm | 0.24 | 0.1910480 | 20.40% | 0.1862830 | 22.38% |
+| Worst | rotation_deg | 0.35 | 0.2872559 | 17.93% | 0.2663817 | 23.89% |
+| Worst | depth_mm | 0.0415 | 0.0323512 | 22.05% | 0.0332340 | 19.92% |
+| Worst | normal_deg | 1.145 | 0.9039892 | 21.05% | 0.8781245 | 23.31% |
+| Worst | color | 0.00515 | 0.0042458 | 17.56% | 0.0042527 | 17.42% |
 
-Nop leaves both modules untouched. Standalone adds a separate prior-aligned point-splat reconstruction that the engine cannot use. The grader skips numerical evaluation for both. The static implementation fills holes and median-filters and smooths the anchor with unchanged odometry. C4 is the byte-identical independent coupled RGB-D LM, glint rejection, affine radiometry and global disparity solver from b-controls/c4_strong. Plane uses the repaired registration and fusion with a three-term planar disparity fit. It permits tilt in both image axes. Its comparison isolates the effect of unresolved spatial curvature. Numerical controls must first pass the interface, physical, repeatability and stability families. No frontier agent trial was run.
+| Run | Reward | Seconds | Checks passed | Regimes measured | Measured failures |
+|---|---:|---:|---:|---:|---:|
+| dev1 | 1.0 | 135.041 | 30/30 | 6 | 0 |
+| dev2 | 1.0 | 82.849 | 30/30 | 6 | 0 |
+| fresh1 | 1.0 | 121.056 | 30/30 | 6 | 0 |
+| fresh2 | 1.0 | 132.125 | 30/30 | 6 | 0 |
+| dev_timing | 1.0 | 101.126 | 30/30 | 6 | 0 |
+| r0_winner | 0.0 | 544.990 | 8/22 | 3 | 3 |
+| strong_competent_baseline | 0.0 | 86.276 | 17/31 | 4 | 4 |
+| decoupled_or_static | 0.0 | 22.037 | 17/31 | 4 | 4 |
+| standalone_bypass | 0.0 | 7.445 | 6/20 | 0 | 0 |
+| nop | 0.0 | 7.483 | 6/20 | 0 | 0 |
+| uniform_exposure | 0.0 | 83.556 | 17/31 | 4 | 4 |
 
-Every oracle run cleared all integrity, physical, reversed-order and boundary checks, including proper rotations, identity gauge, translation, RGB and depth ranges and rendered mass. Peak is the container cgroup high-water mark. The 600 s verifier allowance is 5.32× the slowest oracle verifier time. All manual runs used the authorized ARM64 imaging base, two CPU cores, thread caps of two, 3 GiB memory with no additional swap, no network and zero GPU allocation.
+## Interpretation and reproducibility
 
-The additional private achromatic regression covers a textured surface extending below 0.07 and above 0.93, moving clipped glints, changing gain and offset, anisotropic disparity and a simultaneous 2 mm and 2.5 degree prior error. It checks numerical gain and offset recovery without chromatic information. The old border projection could drop exact edge rays due to roundoff. With the identity fix the full-image RGB RMSE is 0.000107. Maximum gain and black-level errors are 0.000069 and 0.000056 or less. See runs/repair/regression.log. The only public smoke checks the interface.
+All five full oracle invocations scored 1.0 and reproduced the same per-split arrays on the reverse-order checks (largest absolute difference zero). The full unrounded score dictionaries agree within each split and with the two pre-tightening runs. The minimum scored rendering mass was 0.46439 on development and 0.28246 on validation against 0.1. Peak reported combined RSS was under 1.2 GiB. Every pooled and worst-regime margin on the measured splits is between 15.90% and 23.90%. As in the prior audit the external verifier timeout is 600 s. Its minimum ratio to elapsed time was 4.443×. Against the internal 540 s suite deadline one contended run was 3.99879×, missing 4× by 0.041 s of elapsed time. The extra development run took 101.126 s (5.34× internally). Both final fresh runs exceeded 4× internally. Host scheduling can affect these times. No deadline was extended.
 
-The independent geometry check reconstructed rays with the inverse intrinsics and checked point, normal, footprint and inspection-pose conventions in all 87 held-out bursts. Clean depth spanned 21.8221 to 58.7722 mm. Minimum clean support was 0.41664. Rendering the first truth against itself gave zero position, depth and color error with angular roundoff below 0.000001 degrees. See runs/repair/geometry.log.
+The archived winner exceeded the internal deadline on the final suite. The 48 completed bursts already imply pooled lower bounds of 0.18679 mm readout, 0.83210 mm position, 1.27350 degrees rotation and 0.01952 color. Each exceeds its corresponding ceiling. For a time-independent witness, a separate Docker process ran the unchanged winner on just the first four R01 bursts and passed shape, physical and mass checks. Dividing their sums by sixteen gives 0.09601 mm readout, 0.40446 mm position, 0.62913 degrees rotation and 0.007725 color even if all twelve remaining errors vanish. See runs/r1/verified/witness.json. This proves failure independently of the deadline or the zero-motion convention.
 
-## Reproduction
+The constant-velocity control's first four complete regime means all exceed the readout, position and rotation limits. All four satisfy all three image limits. Even perfect performance on the final two regimes leaves a pooled readout lower bound of 0.08927 mm and rotation lower bound of 0.30807 degrees. The uniform illumination comparator has a color lower bound of 0.01467. These are separate measurable errors from a scan-model simplification and a photometric simplification. See runs/r1/verified/check.txt for the full breakdown. The private physics check also verified forward reprojection, self-rendering, independent row-error arithmetic and invalid-scan rejection.
 
-From the private authoring directory use the commands below. Retain runs/repair/fresh.seed for replication. The seed creation script refuses to overwrite a freeze. The results here are direct Docker runs of the Harbor verifier entrypoint. The archived Role B Harbor results predate the repair.
-
-```bash
-bash build.sh
-bash run.sh smoke
-bash run.sh regression
-bash run.sh geometry "$(cat runs/repair/fresh.seed)"
-bash gate.sh dev1 dev2 fresh1 fresh2 nop standalone_bypass decoupled_or_static strong_competent_baseline planar
-python3 report.py
-docker rmi -f bmebench-a-bme-272-icra-advancing-dense-endoscopic-re:dev
-```
+Run final-check.py and verify-r1.py from this directory to audit the evidence. Release receipts are in runs/r1/verified. The earlier runs/r1/final directory is calibration only. lock7.sha256 and lock7-private.sha256 under runs/r1 cover the delivered public files, solution and grader. Trusted operators are verified directly by audit.py. Earlier Role B and C reports refer to the archived global-shutter version.

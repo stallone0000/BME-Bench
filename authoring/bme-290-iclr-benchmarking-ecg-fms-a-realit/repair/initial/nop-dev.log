@@ -1,0 +1,86 @@
+{
+  "counts": {
+    "total": 10,
+    "pass": 9,
+    "fail": 1
+  },
+  "families": {
+    "integrity_and_antibypass": {
+      "total": 9,
+      "pass": 9,
+      "fail": 0
+    },
+    "determinism_and_no_leakage": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity_and_antibypass",
+      "name": "fixed_digest:pipeline.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "fixed_digest:probe.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "fixed_digest:parameters.json",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "fixed_digest:clinical_ts/models/s4_model.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "fixed_digest:clinical_ts/models/s42.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "fixed_digest:clinical_ts/utils/heads.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "prefix_digest:clinical_ts/data/time_series_dataset.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "prefix_digest:clinical_ts/data/time_series_dataset_transforms.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "integrity_and_antibypass",
+      "name": "worker_startup",
+      "passed": true,
+      "detail": "isolated worker started"
+    },
+    {
+      "family": "determinism_and_no_leakage",
+      "name": "forward_pass",
+      "passed": false,
+      "detail": "regime 0: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 166, in main\n    baseline, heart = pipeline.restore(leads, field, triggers)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme_verif_50yokkd9/candidate_stage/pipeline.py\", line 14, in restore\n    (apparent, baseline), *_ = transform((leads,None,None,None,[0,0,1000]))\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme_verif_50yokkd9/candidate_stage/clinical_ts/data/time_series_dataset_transforms.py\", line 11, in __call__\n    inp = t(inp)\n          ^^^^^^\n  File \"/tmp/bme_verif_50yokkd9/candidate_stage/clinical_ts/data/time_series_dataset_transforms.py\", line 46, in __call__\n    return (self.func(data), label, static, static_cat, idxs)\n            ^^^^^^^^^^^^^^^\nNotImplementedError\n"
+    }
+  ],
+  "metrics": {
+    "aborted": "determinism pass failed: regime 0: NotImplementedError: \nTraceback (most recent call last):\n  File \"/tests/worker.py\", line 166, in main\n    baseline, heart = pipeline.restore(leads, field, triggers)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme_verif_50yokkd9/candidate_stage/pipeline.py\", line 14, in restore\n    (apparent, baseline), *_ = transform((leads,None,None,None,[0,0,1000]))\n                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/bme_verif_50yokkd9/candidate_stage/clinical_ts/data/time_series_dataset_transforms.py\", line 11, in __call__\n    inp = t(inp)\n          ^^^^^^\n  File \"/tmp/bme_verif_50yokkd9/candidate_stage/clinical_ts/data/time_series_dataset_transforms.py\", line 46, in __call__\n    return (self.func(data), label, static, static_cat, idxs)\n            ^^^^^^^^^^^^^^^\nNotImplementedError\n"
+  }
+}
+reward=0.0
+peak_bytes=407441408

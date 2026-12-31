@@ -1,4 +1,6 @@
 #!/bin/bash
 set -eu
-cp /solution/action_utils.py /workspace/standalone.py
-sed 's/from action_utils/from standalone/' smoke.py | python3
+here=$(dirname "$(realpath "$0")")
+cd /workspace
+sed -i '/^# === TRACKING EXTENSION ===/q' action_utils.py
+cat "$here/tracker.py" >>action_utils.py

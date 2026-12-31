@@ -1,7 +1,7 @@
-# Ground uncertain findings in chest subtraction images
+# Ground current findings in mixed chest projections
 
-A radiography lab has paired calibration scans and structured reports, but no observation masks or reliable registration between the reporting and detector frames. A new report can describe opacity that has resolved, and the subtraction image can show unrelated changes. A match in the right lung alone is insufficient.
+A subtraction imaging lab is testing a new reconstruction protocol on a chest phantom. The scanner can retain evidence of a prior opacity even when that opacity has disappeared. Between acquisition runs the stage moves and the contrast response changes. Recover the current findings in calibrated units without assigning the same evidence twice.
 
-Complete the two extensions in `/workspace/encoder.py` and `/workspace/alignment.py`. From report data alone, recover spatial relationships between patches in held-out calibration studies. For other studies with images, ground the individual sentences, quantify the attenuation they explain and withhold support for absent findings. Preserve sentence identity even when several observations occupy the same side of the chest.
+Complete the extensions in /workspace/alignment.py and /workspace/encoder.py. Predict patch relationships from held-out reports alone. Then, as each paired acquisition packet arrives, ground the individual sentences and quantify the current opacity they explain. The fixed readers turn your projected features into spatial and sentence attention, support and attenuation fields.
 
-Read `/workspace/CONTRACT.md` for the interface, phantom conventions, fixed readout and acceptance limits. You may add local modules. Work offline on CPU with the installed packages. Run `python3 smoke.py` in the workspace for a shape check. The score requires both pooled accuracy and consistency under every acquisition condition.
+Read /workspace/CONTRACT.md for the information boundaries, phantom conventions, readout and acceptance limits. You may add local modules. Work offline on CPU with installed packages. Run python3 smoke.py for an interface check.

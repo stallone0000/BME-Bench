@@ -1,4 +1,4 @@
-"""Independent Role B hidden verifier orchestrator."""
+"""Regional response hidden verifier orchestrator."""
 from __future__ import annotations
 
 import argparse
@@ -18,14 +18,14 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from generator import REGIMES, build_regime_schedule, generate_subject
+from generator import REGIMES, profile, build_regime_schedule, generate_subject
 from scoring import METRIC_ORDER, POOLED_LIMITS, REGIME_LIMITS, score_subject
 
 EXPECTED_INSTRUMENT_SHA256 = "f409329d4c4f880ecbea38bf36fa783882ee50d658c3b38ada74b63bb065f51a"
 READY_TIMEOUT_SEC = 30.0
 READ_TIMEOUT_SEC = 45.0
 CASCADE_TIMEOUT_SEC = 45.0
-MAX_TOTAL_VMHWM_MIB = 2304.0
+MAX_TOTAL_VMHWM_MIB = 2016.0
 
 CANONICAL_MODEL_TEMPLATE = """import numpy as np
 import torch.nn as nn
@@ -569,7 +569,7 @@ def main() -> int:
             )
             distractor = generate_subject(
                 seed=20260703,
-                spec=REGIMES[4],
+                spec=REGIMES[3],
                 H=4,
                 k=0.31,
                 features_fn=features_fn,
@@ -616,7 +616,7 @@ def main() -> int:
                 record_case("pooled_sla", "pooled_all_metrics", False, f"Aborted after probe failures: {err1}")
             else:
                 # ------------------------------------------------------------------
-                # Six Hidden Regimes (18 subjects each = 108 subjects)
+                # Four Hidden Regimes (27 subjects each = 108 subjects)
                 # ------------------------------------------------------------------
                 regime_means: dict[str, dict[str, float]] = {}
                 all_regimes_completed = True
@@ -629,7 +629,7 @@ def main() -> int:
                     for s_i, (s_seed, H, k) in enumerate(schedule):
                         subj = generate_subject(
                             seed=s_seed,
-                            spec=reg,
+                            spec=profile(reg, s_i),
                             H=H,
                             k=k,
                             features_fn=features_fn,
@@ -668,13 +668,13 @@ def main() -> int:
                             reg.name,
                             f"{reg.name}_valid_outputs",
                             False,
-                            f"{len(subj_errors)}/18 subjects failed: {subj_errors[0]}",
+                            f"{len(subj_errors)}/27 subjects failed: {subj_errors[0]}",
                             extra={"errors": subj_errors[:5]},
                         )
                     else:
-                        record_case(reg.name, f"{reg.name}_valid_outputs", True, "All 18 subjects valid")
+                        record_case(reg.name, f"{reg.name}_valid_outputs", True, "All 27 subjects valid")
 
-                    if len(subj_metrics) == 18:
+                    if len(subj_metrics) == 27:
                         rmeans = {
                             m: float(np.mean([sm[m] for sm in subj_metrics]))
                             for m in METRIC_ORDER

@@ -1,53 +1,60 @@
 # Paired transfer audit for a frozen survival service
 
-## Scope
+## Clinical and measurement setting
 
-The inputs are compact, dimensionless descriptor vectors at treatment start in synthetic unresectable stage II–III lung cancer cohorts. Clinical indices summarize physiological reserve, comorbidities and disease extent. Planning CT indices capture macroscopic burden and texture. Biopsy slide indices summarize microscopic phenotype. Each stream has its own 16 continuous coordinates, standardized in a central measurement system. These correlated summaries have no pixel grid or discrete coding. Equal column numbers in different streams have no correspondence. Larger values on average indicate more adverse profiles, but individual channel responses vary.
+Each synthetic record describes one patient at treatment start for stage II–III lung cancer. The three streams in order are clinical summaries (reserve, comorbidity, extent), planning CT (burden and texture) and biopsy slide (microscopic phenotype). Each has 16 continuous, dimensionless descriptors standardized in a central system. Larger values tend to indicate adverse profiles. Column numbers have no correspondence across streams. There is no spatial grid. Biology includes both common and stream-specific variation. Each stream has a few dominant factors plus small coordinate-specific variation. The relative prevalence, mean and covariance of these factors can shift between cohorts.
 
-For a given center, central and local measurements describe the same biology. The local pipeline can introduce channel biases, correlated shifts within a specimen, moderate measurement noise and large errors in individual readings. Acquisition conditions and the case mix can change between and within batches. The paired panel samples the same instrument family as the patients but need not match the frequency or strength of artifacts. Both paired and patient measurements can suffer local errors. A patient's unobserved central descriptors exist only for audit. There are no patient matches to the panel. Biological factors can drive several streams and also affect what gets recorded. Missingness is potentially informative. The clinical stream is always represented. Whole imaging streams can be absent.
+A center uses two versions of a local feature pipeline. One unobserved version applies to all streams of a given profile. Both versions occur in the paired quality-control panel and in both patient cohorts. Version prevalence can change sharply and can depend on disease severity in patients. No version labels, patient matches to panel rows or other metadata are available.
 
-## Two entry points
+Within a version, local readings can have channel offsets and a linear transformation of the central channels within each stream, including off-diagonal mixing. These effects are stable for that center and version. Additive technical variation shared across streams within a profile can have version-dependent strength. Individual readings also have moderate measurement noise and occasional gross signed extraction errors, including bursts affecting multiple coordinates. Panel and patient readings can have different failure rates. These mechanisms apply to local measurements only. A faulty reading is still observed. Loss of individual coordinates and of entire imaging streams can depend on severity or version. The clinical stream is always represented.
 
-Edit `survival.py`. Local Python helper modules are allowed. The evaluator imports the functions directly. It does not execute command-line entry points. All array inputs are separately allocated, C-contiguous NumPy float64 arrays. Treat them as read-only. Use only the given arguments and fixed public code for each call. Keep no information across calls. Outputs must be deterministic. No files containing answers, network, external data, device acceleration, verifier access or changes to the frozen model are allowed. Imports and execution must fit the 600 s verifier budget on two CPU cores and stay below 3 GiB total. The evaluator supplies its own copy of the original input to the audit. A changed `backbone.py` fails its integrity check.
+## Submission and execution
 
-### Measurement transfer
+Edit `survival.py` in the workspace. Local Python helpers are allowed. The evaluator imports the module directly. Keep `backbone.py` byte-identical and leave its behavior unchanged. Use only the supplied arguments, fixed public code and installed CPU libraries. No network, external data, devices for acceleration, stored answers, grader access, process manipulation or cross-call information. Use deterministic functions. Repeating a call after other centers must give the same support and values within absolute tolerance 1e-12, with no relative tolerance.
 
-`restore(central, local, x) -> y` is called independently for each stream. Both panel arrays have shape (512,16), are complete, and align exactly by row and channel. Panel rows are independent quality-control profiles. `central` gives reference readings and `local` the corresponding site readings. `x` has shape (2560,16). The first 1024 rows are a historical cohort and the remaining 1536 are a disjoint evaluation cohort. Within either cohort all baseline measurements are available together, with no temporal meaning to row order. You may use their unlabeled joint distribution. No outcomes are available at this stage. Column and row indices start at zero. No padding, resampling, spatial transforms or temporal windows apply.
+Array inputs are separately allocated, read-only, C-contiguous NumPy float64. Preserve their contents. All indexing starts at zero. Six hidden regimes each contain four independent centers. The audit makes one restoration and one calibration per center plus one repeated center, and checks the supplied loss. A restoration with the single-stream interface below consists of three calls. Each center has its own processing parameters, panel, subjects and outcomes.
 
-Return corrected central-scale measurements as a float64 ndarray of exactly the same shape and order as `x`. NaN means unavailable. The entire NaN mask must match exactly, including fully absent rows. Every other output must be finite in [-12,12]. Never fill gaps, remove patients, or transfer information between streams. The three results are stacked in clinical, CT, slide order on axis 1. The frozen `MultimodalSurvivalLearner.scores` in `backbone.py` maps this (patients,3,16) array to a scalar log-risk index per patient. Missing entries are excluded from interactions. An absent stream has a zero representation. Higher score means greater modeled hazard.
+Run offline on two CPU cores. The summed Linux peak RSS of the grader and its candidate worker must be at most 3072 MiB, including libraries. The container has 4096 MiB. The verifier allows at most 550 seconds of wall time from startup through worker exit, including imports, generation and scoring. A 560 second subprocess guard and a 600 second outer timeout apply. The optional public smoke check uses tiny arrays and only exercises the interface.
 
-### Site survival calibration
+## Restore observed measurements
 
-`CoxLoss().calibrate(score, labels) -> (b, h)` receives only the historical fused scores (1024,) and aligned (1024,2) labels. Column 0 is 1 for observed death and 0 for right censoring. Column 1 is elapsed time from treatment start in months, rounded up to the next integer for noninteger times. Records lie in months 1 through 72 inclusive. At least one death occurs by month 12. Entry is simultaneous at month zero. There is no left truncation or competing event. Follow-up terminates at death, loss to follow-up or administrative closure, whichever comes first. Status is recorded before rounding. At a recorded month all deaths share one risk set, including everyone censored or dying that month. No interpolation between records applies.
+`restore_joint(central, local, x) -> y` receives two complete (512,3,16) arrays of paired panel measurements and a (2560,3,16) array of local patient measurements. The panel arrays align by profile, stream and coordinate. For patients the first 1024 rows are historical and the remaining 1536 are disjoint evaluation subjects. Within each cohort row order has no temporal meaning. All unlabeled measurements, including the other observed streams of the same patient, are available together. No outcomes are available during restoration.
 
-Return a real scalar slope b in [0.25,2] and a real vector h of shape (3,) containing baseline cumulative hazards at exactly 12, 36 and 60 months. Require 0 < h[0] ≤ h[1] ≤ h[2] ≤ 20. The baseline corresponds to an uncentered index of zero. With index s, survival at horizon k is exp(−h[k] exp(b s)). All curves must be finite, nonincreasing and within [0,1]. No per-patient cutoffs or thresholded predictions are used.
+Return a NumPy float64 array with exactly the shape, order and NaN mask of x. Every observed cell must be finite in [-12,12]. Never fill an unavailable cell or delete a patient. If the module omits `restore_joint` entirely, the evaluator instead calls `restore(central, local, x)` separately for each stream with axis 1 removed, subject to the same output rules, then stacks results on axis 1.
 
-## Audit reference
+The supplied `MultimodalSurvivalLearner.scores` produces a scalar log-risk index per row. Missing coordinates are masked and absent branches have a zero representation. Higher scores indicate greater modeled hazard.
 
-The audit replays the identical missingness pattern using ideal central measurements of the same historical and evaluation subjects. Let r be the resulting frozen index and s your corresponding index. Let E be the set of historical death rows and t their recorded follow-up clock, defined for censored rows as well. The reference slope B minimizes the supplied partial likelihood loss on the central historical indices over [0.25,2]. Explicitly its objective is the mean over i in E of
+## Calibrate the site
 
-    log(sum over historical j with t[j] >= t[i] of exp(B r[j])) − B r[i].
+`CoxLoss().calibrate(score, labels) -> (b, h)` receives the restored historical scores (1024,) and aligned labels (1024,2). Column 0 is 1 for observed death and 0 for right censoring. Column 1 is elapsed time in integer months 1 through 72. Everyone enters at month zero. Status is determined before rounding up follow-up to whole months. There is at least one death by month 12. There is no left truncation or competing event.
 
-Select the smaller minimizer in a tie. The reference cumulative hazard H[k] is the sum, over i in E with t[i] at or before horizon k, of the reciprocal of that same risk-set sum at B. The labels are shared. There are no held-out outcome labels to predict directly. The target is agreement with this paired central service, including the effects of calibration error. The central measurements, B and H are withheld.
+For an index vector v, let E contain historical deaths, t be the recorded months and
 
-## Five lower-is-better errors
+    D(i, a, v) = sum over historical j with t[j] >= t[i] of exp(a v[j])
+    L(a, v) = mean over i in E of (log D(i, a, v) − a v[i]).
 
-All means are arithmetic. For evaluation patient i, define e[i,k] as survival using (s,b,h) minus survival using (r,B,H). Positive values underestimate mortality. Brackets with subscript + denote max(value,0).
+All deaths in a month use the same risk set including that month's censorings. Keep CoxLoss a torch.nn.Module whose forward and neg_par_log_likelihood give L(1,v) for float64 tensor inputs, checked on a 64-row historical subset to absolute tolerance 1e-10.
 
-1. **Transfer** is mean absolute descriptor error over all observed cells of the stacked historical and evaluation arrays together. Pool individual cells, without equalizing streams.
-2. **Early** is mean |e| + [e]₊ over all evaluation patients and the 12 and 36 month horizons, averaging the entire expression. It penalizes missed early mortality twice.
-3. **Late** is mean |e| + [−e]₊ over all evaluation patients and the 36 and 60 month horizons, averaging the entire expression. It penalizes late overestimation of mortality twice.
-4. **Order** measures disagreement on censor-comparable historical pairs. Include exactly ordered pairs (i,j) with i in E and t[i] < t[j], regardless of j's status. Average the squared error (0.5 × (sign(s[i]−s[j]) − sign(r[i]−r[j])))². A zero difference has sign zero, with no tolerance. Equal follow-up times are excluded.
-5. **Withdrawal** measures loss of prognostic signal after a stream disappears. For each stream m, take evaluation patients with at least one observed coordinate in m and one elsewhere. Remove the entire stream after correction on both sides. Recompute the indices s⁻ and r⁻ with that branch absent, leaving all other inputs and calibration fixed. Compute the mean of |b(s−s⁻) − B(r−r⁻)| for those patients. Average the three stream means equally.
+Return a real scalar b minimizing L(a, score) on [0.25,2] and a real vector h of shape (3,) at horizons u = (12,36,60) months. Use the smaller minimizer in a tie. The uncentered baseline cumulative hazard h[k] is the sum over deaths i with t[i] <= u[k] of 1 / D(i,b,score). Each parameter must agree within absolute tolerance 1e-5 and satisfy 0.25 <= b <= 2 and 0 < h[0] <= h[1] <= h[2] <= 20. Survival at index s is exp(−h[k] exp(b s)), finite, in [0,1] and nonincreasing with horizon.
 
-The evaluation guarantees nonempty averaging sets. There are 12 hidden regimes with three independent center draws each. Each draw has its own panel, patients, labels and calibration. For each regime take the unweighted mean of the three draw errors on each axis. For Order take the square root of this regime mean to report RMS disagreement. The other four axes retain the original units. Pooled results average the 12 regime vectors equally. The second lock applies to the coordinatewise maximum over regime results. No rounding before comparisons.
+## Paired reference and five errors
+
+The grader replays the frozen model on hidden central patient measurements z with exactly the same missingness as x. Write r for these indices and s for the indices from y. Reference parameters B,H use the identical calibration definition on historical r and the same labels. All means are arithmetic and all averaging sets are nonempty. Lower errors are better.
+
+1. **Preserve** is mean |y−z| over observed cells without a gross extraction error. These readings still include ordinary local processing effects.
+2. **Repair** is mean |y−z| over observed cells with a gross extraction error. The hidden indicator records application of the sparse or burst fault, independent of its net effect on the reading. Both descriptor errors pool cells across all patients and streams within a center.
+3. **Order** uses all ordered historical pairs (i,j) with i in E and t[i] < t[j]. Compute the center mean of (0.5 × (sign(s[i]−s[j]) − sign(r[i]−r[j])))². Exact ties have sign zero. The square root is applied at regime level below.
+4. **Survival** uses evaluation subjects. Let e[i,k] be survival from s,b,h minus survival from r,B,H. Average |e[i,k]| + max(w[k] e[i,k],0) over all subjects and horizons with w = (1,0,−1). This doubles the cost of missing early mortality and overstating late mortality.
+5. **Withdrawal** measures reliance on each branch after restoration. For stream m include evaluation subjects with at least one observed entry there and at least one elsewhere. Replace that entire stream by NaNs on both sides and recompute frozen indices s⁻ and r⁻. Keep other descriptors and calibration fixed. Average |b(s−s⁻) − B(r−r⁻)| over eligible subjects, then average the three stream means equally.
+
+For each regime average its four center results equally, then take the square root of the Order component only. Pooled results average the six resulting vectors equally. Both limits below apply to unrounded values. The second limit applies separately to each regime, equivalently to the coordinatewise maximum.
 
 | Error | Pooled ≤ | Every regime ≤ |
 |---|---:|---:|
-| Transfer | 0.08300 | 0.09300 |
-| Early | 0.01945 | 0.02700 |
-| Late | 0.02245 | 0.02845 |
-| Order | 0.18300 | 0.21500 |
-| Withdrawal | 0.03630 | 0.04780 |
+| Preserve | 0.07060 | 0.08200 |
+| Repair | 0.10100 | 0.12200 |
+| Order | 0.15250 | 0.16700 |
+| Survival | 0.01220 | 0.01730 |
+| Withdrawal | 0.02430 | 0.03580 |
 
-Reward is 1.0 only if every pooled limit, every regime limit and all interface, integrity and safety constraints hold. A violation or execution failure gives 0.0. The public smoke check uses smaller arrays and tests the interface only.
+Reward is 1.0 only if all limits and interface, execution, integrity and resource requirements hold. Any violation, exception or timeout gives 0.0.

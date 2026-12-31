@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-224-ieeejbhi-singlem-single-channel-la",
+  "gate_mode": "sol62_medium_x1",
+  "round": 1,
+  "updated_utc": "2026-12-31T09:42:21+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-224-ieeejbhi-singlem-r1-a1-1798708515/bme-224-ieeejbhi-singlem-single__628p4KH",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 169,
+      "verifier_summary": "6,\n      \"T\": 1.443843574259062,\n      \"R0\": 0.08108281452146049,\n      \"R48\": 0.08105535909680578\n    },\n    \"regime_4_switches_blinks\": {\n      \"W\": 0.5165579355964811,\n      \"H\": 1.11833536879682,\n      \"L\": 0.065262179370669,\n      \"T\": 1.4544554740398508,\n      \"R0\": 0.08446837903144994,\n      \"R48\": 0.08273063894094683\n    },\n    \"regime_5_muscle_contact\": {\n      \"W\": 0.5525611399221777,\n      \"H\": 1.1361060272003762,\n      \"L\": 0.06822127071185224,\n      \"T\": 1.4679079509164759,\n      \"R0\": 0.08588454098119257,\n      \"R48\": 0.08381012302478667\n    }\n  },\n  \"total_verify_sec\": 239.731\n}",
+      "command_executions": 106,
+      "reasoning_output_tokens": 19954,
+      "solve_postmortem": "Total completed items: 8 agent messages, 53 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and inspect the supplied encoder and state before implementing the receiver and transmitter.\n[msg 2] The receiver now forms the two four-token contexts from the specified sample windows. I’m working on the packet encoder, including how to distinguish short digital offsets from genuine transients and how to fit the sparse reconstruction to both clients’ features.\n[msg 3] The final refit passed the smoke test. I’m now running two shuffled 192-row synthetic batches in one process to check the combined runtime, memory use, and encoder view count.\n[msg 4] The first 192-row batch passed the slot and decoder-bound checks, averaging 274 of the allowed 448 encoder views per row. The second batch is still running.\n[msg 5] Implemented the differentiable two-grid receiver in [model.py](/workspace/model.py:323) and the sparse transmitter in [adapter.py](/workspace/adapter.py:64), using the supplied frozen CUDA encoder and weights.\n\n`python3 smoke.py` passed. Additional checks passed for receiver gradients, row permutation, the 164-slot limit, decoder bounds, and the encoder view budget.\n\nThe 384-row synthetic run finished in 219 seconds and met all pooled distortion \n--- Key commands executed by winning solver ---\n  [exit=127] /bin/bash -lc 'ls -la && cat CONTRACT.md && rg --files'\n  [exit=0] /bin/bash -lc 'cat adapter.py smoke.py && cat model.py && nvidia-smi'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import torch,scipy print(torch.__version__, scipy.__version__) PY ls -a /workspace\"\n  [exit=0] /bin/bash -lc \"cp model.py /tmp/telemetry-model.orig cp adapter.py /tmp/telemetry-adapter.orig python3 - <<'PY' p='model.py' s=open(p).read().split('        \\\"\\\"\\\"Map a batch')[0] \n  [exit=0] /bin/bash -lc \"python3 - <<'PY' p='adapter.py' s=open(p).read().split('        \\\"\\\"\\\"Return the signed')[0] open(p,'w').write(s) PY cat >>adapter.py <<'PY'         \\\"\\\"\\\"Encode eac\n  [exit=0] /bin/bash -lc \"cat >/tmp/eegquality.py <<'PY' import os,time import torch, numpy as np from scipy.signal import butter,sosfiltfilt from scipy.fft import dct,idct from adapter impor\n  [exit=0] /bin/bash -lc \"cp adapter.py /tmp/telemetry-current python3 - <<'PY' p='adapter.py';s=open(p).read();s=s.replace('        local = error.square()', '''        if __import__('os').ge\n  [exit=0] /bin/bash -lc \"cp /tmp/telemetry-current adapter.py python3 - <<'PY' s=open('adapter.py').read() s=s[:s.index('def _fit_packet')] open('adapter.py','w').write(s) PY cat >>adapter.p\n  [exit=0] /bin/bash -lc \"cat >/tmp/eegfault.py <<'PY' import numpy as np from scipy.signal import butter,sosfiltfilt,sosfreqz from adapter import _remove_offsets sos=butter(4,[.5,50],fs=128,\n  [exit=127] /bin/bash -lc \"python3 - <<'PY' from scipy.signal import * import numpy as np f,h=sosfreqz(butter(4,[.5,50],fs=128,btype='bandpass',output='sos'),worN=[50,52,54,56,58,60,62,64],fs=\n  [exit=0] /bin/bash -lc \"cp adapter.py /tmp/telemetry-weakobs python3 - <<'PY' p='adapter.py'; s=open(p).read().replace('firwin2(65,','firwin2(97,').replace('np.pad(row, 32, mode=\\\"reflect\\\"\n  [exit=0] /bin/bash -lc 'N=192 PYTHONPATH=. python3 /tmp/eegquality.py'\n  [exit=0] /bin/bash -lc 'ps -eo pid,etime,rss,pcpu,args | head -20 && nvidia-smi'\n  [exit=0] /bin/bash -lc \"cp adapter.py /tmp/telemetry-strongfilter sed -i 's/0.20 \\\\/ (128/0.07 \\\\/ (128/;s/low_weight = 19.0/low_weight = 8.0/;s/weights = 3.0/weights ",
+      "elapsed_sec": 1625.62,
+      "job_name": "bme-sol-bme-224-ieeejbhi-singlem-r1-a1-1798708515",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 1
+    }
+  ]
+}

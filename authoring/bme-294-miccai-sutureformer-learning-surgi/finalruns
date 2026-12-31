@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+seed=$(cat holdout.seed)
+for i in oracle1 holdout1 oracle2 holdout2; do
+  arg=dev
+  [[ $i == holdout* ]] && arg=$seed
+  ./run oracle "$arg" > "$i.log" 2>&1
+  tail -3 "$i.log" |cut -c1-100
+done

@@ -28,15 +28,7 @@ for _, name, _, pool, cap, _ in rows:
     key = name.strip().lower()
     assert values['POOLED_CEILINGS'][key] == float(pool)
     assert values['REGIME_CEILINGS']['gain_adj' if key == 'gain' else key] == float(cap)
-for row in (root/'repair/original.sha256').read_text().splitlines():
-    digest, name = row.split()
-    if name == 'tests/phantom.py':
-        old = (root/'repair/original_phantom.py').read_bytes()
-        assert sha256(old).hexdigest() == digest
-        assert old.split(b'REGIME_SPECS =',1)[1] == source.encode().split(b'REGIME_SPECS =',1)[1]
-    else:
-        assert sha256((task/name).read_bytes()).hexdigest() == digest
-body="""# Public handoff
+body="""# Public handoff · Round 1
 
 The SHA-256 manifest below covers all distributed workspace files, the task configuration and the instructions. Paths are relative to the task directory. The Docker build context contains only the environment. No solutions, tests, archives, external links or hidden cases are in that context. The public fixture is one synthetic interface check.
 
@@ -48,31 +40,19 @@ for p in public:
     body+=sha256(p.read_bytes()).hexdigest()+'  '+str(p.relative_to(task))+'\n'
 (root/'PUBLIC-HANDOFF.md').write_text(body+'plain_end\n'.replace('plain_end','```'))
 print('audited',len(public),'public files')
-# Keep grading changes auditable. The only mutable grader data are limits.
-old = (root/'repair/original_phantom.py').read_text()
-assert old.split("POOLED_CEILINGS =")[0] == source.split("POOLED_CEILINGS =")[0]
-for stmt in ast.parse(old).body:
-    if isinstance(stmt, ast.Assign) and stmt.targets[0].id in values:
-        after = values[stmt.targets[0].id]
-        before = ast.literal_eval(stmt.value)
-        assert before.keys() == after.keys()
-        assert all(v > 0 for v in after.values())
-        for key in before:
-            if after[key] > before[key]:
-                print('Increased ceiling', stmt.targets[0].id, key, before[key], '->', after[key])
-# Compare release fixtures byte for byte except for the two seed values.
-suite = root/'repair/prospective'
-main, probe = (suite/'seed').read_text().split()
-assert len({main,probe,'741900','918273'}) == 4
-assert {p.name for p in suite.iterdir()} == {'seed','test.sh','verify.py','worker.py','phantom.py'}
-for p in (task/'tests').iterdir():
-    baseline = p.read_text()
-    if p.name == 'phantom.py':
-        baseline = baseline.replace('base_seed=741900','base_seed='+main).replace('base_seed=918273','base_seed='+probe)
-    assert (suite/p.name).read_text() == baseline
 assert (task/'solution/solve.sh').stat().st_mode & 0o111
 assert (task/'tests/test.sh').stat().st_mode & 0o111
-print('verified independent seed-only draw and original verifier diff')
+import sys
+subprocess.run([sys.executable,root/'round1/seal.py'],check=True)
+assert len(public)==8
+assert (root/'round1/seed').stat().st_mtime_ns >= (root/'round1/freeze.json').stat().st_mtime_ns
+assert {p.name for p in (task/'tests').iterdir()} == {'test.sh','verify.py','worker.py','phantom.py'}
+archive = root.parents[1]/'easy-pool'/(root.name+'__round-0')
+for rel in ['environment/trainer.py','environment/utils/util.py','environment/smoke.py','tests/worker.py']:
+    assert (archive/rel).read_bytes()==(task/rel).read_bytes()
+assert '3,456 scored pairs' in (task/'environment/CONTRACT.md').read_text()
+assert 'N_STREAMS_PER_REGIME = 24' in source
+print('verified source compatibility, suite size and seed-only resampling')
 
 def function_tree(path, name):
     (node,) = [n for n in ast.walk(ast.parse(path.read_text()))

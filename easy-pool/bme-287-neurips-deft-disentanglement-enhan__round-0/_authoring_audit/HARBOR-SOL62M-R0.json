@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-287-neurips-deft-disentanglement-enhan",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T09:53:31+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-287-neurips-deft-dis-r0-a1-1798710097/bme-287-neurips-deft-disentangle__RXGofUz",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 55,
+      "verifier_summary": "00 (headroom=+42.77%)\"\n    },\n    {\n      \"name\": \"global_mean_reconstruction\",\n      \"family\": \"global_mean_ceilings\",\n      \"passed\": true,\n      \"detail\": \"mean=0.033123 vs ceiling=0.058500 (headroom=+43.38%)\"\n    },\n    {\n      \"name\": \"resource_memory_budget\",\n      \"family\": \"resource_budgets\",\n      \"passed\": true,\n      \"detail\": \"combined_peak_rss=1887.0 MiB (worker=895.2, verifier=991.8) <= 3072 MiB\"\n    },\n    {\n      \"name\": \"resource_runtime_budget\",\n      \"family\": \"resource_budgets\",\n      \"passed\": true,\n      \"detail\": \"total_12_cohort_prepare_sec=104.68s <= 600s\"\n    }\n  ]\n}\n",
+      "command_executions": 30,
+      "reasoning_output_tokens": 7773,
+      "solve_postmortem": "Total completed items: 5 agent messages, 15 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the recording contract and inspect the adapter, then implement the observation stage and verify it on CPU.\n[msg 2] The recording model gives us two ways to separate contact changes from cortical activity. I’ll use off-band energy to identify unreliable electrodes and fit the gains jointly across windows using the supplied maps. The calibration trials will help estimate how much to trust the recovered amplitudes.\n[msg 3] The smoke check passes. In local simulations, stronger field overlap increased suppression error, so I’m testing whether calibration-based trajectory estimates improve suppression recovery while preserving window-to-window changes.\n[msg 4] The updated amplitude estimate reduced error in the moderate-overlap simulation. I also checked that the observation grid reproduces the intended estimates through the fixed decoder. The strongest-overlap simulations still exceeded several contract thresholds.\n[msg 5] Implemented the EEG observation stage in [model.py](/workspace/model.py) and [observation.py](/workspace/observation.py). The adapter screens for contact failures, estimates electrode gain drift, and uses the calibration cohort to recover cortical responses, resting profiles, and observation precision. The fixed decoder was preserved.\n\n`python3 smoke.py` passed. Additional checks confirmed deterministic outputs and valid decoded bounds under flat\n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat model.py'\n  [exit=0] /bin/bash -lc \"cat smoke.py; ls -la /workspace; python3 - <<'PY' import scipy, numpy, torch print(scipy.__version__,numpy.__version__,torch.__version__) PY\"\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' import threadpoolctl print(threadpoolctl.__version__) PY\"\n  [exit=0] /bin/bash -lc \"cat > observation.py <<'PY' \\\"\\\"\\\"Recover cortical band amplitudes and their uncertainty from the sensor fields.\\\"\\\"\\\"  import numpy as np from scipy.linalg import c\n  [exit=0] /bin/bash -lc \"cat > .check_observation.py <<'PY' import numpy as np import torch import time from model import GaussianBranchDisentangler as Branch from observation import _encode\n  [exit=0] /bin/bash -lc \"cp .check_observation.py .check_details.py python3 - <<'PY' p='.check_details.py' s=open(p).read() s=s[:s.index('for width, noise, drift in')]+\\\"\\\"\\\" from observatio\n  [exit=0] /bin/bash -lc \"cp observation.py .observation_v1 python3 - <<'PY' p='observation.py' s=open(p).read().replace('from scipy.special import expit','from scipy.special import expit, nd\n  [exit=0] /bin/bash -lc \"cp observation.py .observation_v2 python3 - <<'PY' p='observation.py' s=open(p).read() s=s.replace('def _gain_precision(drift):','def _initial_gain_covariance():') s\n  [exit=0] /bin/bash -lc \"python3 smoke.py python3 - <<'PY' import numpy as np import torch from observation import _encode from model import GaussianBranchDisentangler rng=np.random.default_\n  [exit=0] /bin/bash -lc \"cp observation.py .observation_v3 python3 - <<'PY' p='observation.py' s=open(p).read() start=s.index('    # The log of a noise-corrected norm') end=s.index('    dot \n  [exit=0] /bin/bash -lc \"sed -n '1,420p' observation.py\"\n  [exit=0] /bin/bash -lc \"cp observation.py .observation_v4 python3 - <<'PY' p='observation.py' s=open(p).read() s=s.replace('def _fit_fields(spectrum, weight, maps, precision, learn):','def \n  [exit=0] /bi",
+      "elapsed_sec": 714.13,
+      "job_name": "bme-sol-bme-287-neurips-deft-dis-r0-a1-1798710097",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

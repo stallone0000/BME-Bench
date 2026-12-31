@@ -1,0 +1,285 @@
+{
+  "task_id": "bme-272-icra-advancing-dense-endoscopic-re",
+  "reward": 0.0,
+  "elapsed_sec": 35.567,
+  "counts": {
+    "total": 31,
+    "pass": 17,
+    "fail": 14
+  },
+  "families": {
+    "F01_integrity_and_antibypass": {
+      "total": 11,
+      "pass": 11,
+      "fail": 0
+    },
+    "F05_pooled_accuracy_sla": {
+      "total": 7,
+      "pass": 0,
+      "fail": 7
+    },
+    "F02_interface_and_physical_invariants": {
+      "total": 3,
+      "pass": 2,
+      "fail": 1
+    },
+    "F04_boundary_and_stability": {
+      "total": 3,
+      "pass": 3,
+      "fail": 0
+    },
+    "F03_determinism_and_isolation": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "F06_per_regime_worst_case_sla": {
+      "total": 6,
+      "pass": 0,
+      "fail": 6
+    }
+  },
+  "pooled_metrics": {},
+  "pooled_limits": {
+    "scan_mm": 0.0575,
+    "position_mm": 0.204,
+    "rotation_deg": 0.303,
+    "depth_mm": 0.032,
+    "normal_deg": 0.975,
+    "color": 0.00475
+  },
+  "regime_limits": {
+    "scan_mm": 0.067,
+    "position_mm": 0.24,
+    "rotation_deg": 0.35,
+    "depth_mm": 0.0415,
+    "normal_deg": 1.145,
+    "color": 0.00515
+  },
+  "regime_metrics": {
+    "R01_sweep_extent": {
+      "scan_mm": 0.3977961339578374,
+      "position_mm": 1.3144366310442392,
+      "rotation_deg": 1.8696108651007153,
+      "depth_mm": 0.09553440373428881,
+      "normal_deg": 2.2798672207756496,
+      "color": 0.03023703777842649,
+      "min_mass": 0.6907035358276683
+    },
+    "R02_odometry_drift": {
+      "scan_mm": 0.3746702268141354,
+      "position_mm": 1.2822534771845087,
+      "rotation_deg": 1.7462254872834433,
+      "depth_mm": 0.14799755215004223,
+      "normal_deg": 3.1148359926179863,
+      "color": 0.043437019924047915,
+      "min_mass": 0.31822106169211706
+    },
+    "R03_stereo_calibration": {
+      "scan_mm": 0.378394079716734,
+      "position_mm": 1.6480509799955367,
+      "rotation_deg": 2.1403699517661687,
+      "depth_mm": 0.12137335829422975,
+      "normal_deg": 2.4150922256282534,
+      "color": 0.030820179367368597,
+      "min_mass": 0.7679458402719717
+    },
+    "R04_reflection_and_light": {
+      "scan_mm": 0.35905855005488146,
+      "position_mm": 1.0728803059920946,
+      "rotation_deg": 1.5380221742734554,
+      "depth_mm": 0.08832115316802723,
+      "normal_deg": 2.1248701921049555,
+      "color": 0.036811361748851246,
+      "min_mass": 0.6983360125525082
+    }
+  },
+  "cases": [
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "frozen_CONTRACT.md",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "frozen_engine.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "frozen_geometry.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "frozen_renderer.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "frozen_smoke.py",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "submission_tracking.py_modified",
+      "passed": true,
+      "detail": "modified"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "submission_mapping.py_modified",
+      "passed": true,
+      "detail": "modified"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "isolated_pipeline_import",
+      "passed": true,
+      "detail": "imports isolated to trusted temp dir"
+    },
+    {
+      "family": "F05_pooled_accuracy_sla",
+      "id": "irreversible_pooled_failure",
+      "passed": false,
+      "detail": "scan_mm lower bound 0.25165317 > 0.0575 after 4 regimes"
+    },
+    {
+      "family": "F02_interface_and_physical_invariants",
+      "id": "all_96_bursts_executed",
+      "passed": false,
+      "detail": "scan_mm lower bound 0.25165317 > 0.0575 after 4 regimes"
+    },
+    {
+      "family": "F02_interface_and_physical_invariants",
+      "id": "all_96_bursts_physical_bounds",
+      "passed": true,
+      "detail": "all poses SE(3), depth [18,65], rgb [0,1]"
+    },
+    {
+      "family": "F02_interface_and_physical_invariants",
+      "id": "all_96_bursts_render_mass",
+      "passed": true,
+      "detail": "all scored pixels mass >= 0.1"
+    },
+    {
+      "family": "F04_boundary_and_stability",
+      "id": "B01_near_min_depth",
+      "passed": true,
+      "detail": "pos=0.984mm depth=0.060mm mass=0.829"
+    },
+    {
+      "family": "F04_boundary_and_stability",
+      "id": "B02_near_max_depth",
+      "passed": true,
+      "detail": "pos=1.251mm depth=0.137mm mass=0.880"
+    },
+    {
+      "family": "F04_boundary_and_stability",
+      "id": "B03_extreme_glint_and_border",
+      "passed": true,
+      "detail": "pos=1.626mm depth=0.093mm mass=0.862"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "no_stdout_pollution",
+      "passed": true,
+      "detail": "clean stdout"
+    },
+    {
+      "family": "F03_determinism_and_isolation",
+      "id": "reversed_order_reproducibility",
+      "passed": true,
+      "detail": "max_diff pose=0.00e+00 depth=0.00e+00 rgb=0.00e+00 scan=0.00e+00"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "memory_budget_3gib",
+      "passed": true,
+      "detail": "worker=528.1 MiB + grader=583.9 MiB = 1111.9 MiB <= 3072 MiB"
+    },
+    {
+      "family": "F05_pooled_accuracy_sla",
+      "id": "pooled_scan_mm",
+      "passed": false,
+      "detail": "incomplete suite (4/6 regimes)"
+    },
+    {
+      "family": "F05_pooled_accuracy_sla",
+      "id": "pooled_position_mm",
+      "passed": false,
+      "detail": "incomplete suite (4/6 regimes)"
+    },
+    {
+      "family": "F05_pooled_accuracy_sla",
+      "id": "pooled_rotation_deg",
+      "passed": false,
+      "detail": "incomplete suite (4/6 regimes)"
+    },
+    {
+      "family": "F05_pooled_accuracy_sla",
+      "id": "pooled_depth_mm",
+      "passed": false,
+      "detail": "incomplete suite (4/6 regimes)"
+    },
+    {
+      "family": "F05_pooled_accuracy_sla",
+      "id": "pooled_normal_deg",
+      "passed": false,
+      "detail": "incomplete suite (4/6 regimes)"
+    },
+    {
+      "family": "F05_pooled_accuracy_sla",
+      "id": "pooled_color",
+      "passed": false,
+      "detail": "incomplete suite (4/6 regimes)"
+    },
+    {
+      "family": "F06_per_regime_worst_case_sla",
+      "id": "R01_sweep_extent",
+      "passed": false,
+      "detail": "scan_mm=0.397796/0.067 position_mm=1.314437/0.24 rotation_deg=1.869611/0.35 depth_mm=0.095534/0.0415 normal_deg=2.279867/1.145 color=0.030237/0.00515"
+    },
+    {
+      "family": "F06_per_regime_worst_case_sla",
+      "id": "R02_odometry_drift",
+      "passed": false,
+      "detail": "scan_mm=0.374670/0.067 position_mm=1.282253/0.24 rotation_deg=1.746225/0.35 depth_mm=0.147998/0.0415 normal_deg=3.114836/1.145 color=0.043437/0.00515"
+    },
+    {
+      "family": "F06_per_regime_worst_case_sla",
+      "id": "R03_stereo_calibration",
+      "passed": false,
+      "detail": "scan_mm=0.378394/0.067 position_mm=1.648051/0.24 rotation_deg=2.140370/0.35 depth_mm=0.121373/0.0415 normal_deg=2.415092/1.145 color=0.030820/0.00515"
+    },
+    {
+      "family": "F06_per_regime_worst_case_sla",
+      "id": "R04_reflection_and_light",
+      "passed": false,
+      "detail": "scan_mm=0.359059/0.067 position_mm=1.072880/0.24 rotation_deg=1.538022/0.35 depth_mm=0.088321/0.0415 normal_deg=2.124870/1.145 color=0.036811/0.00515"
+    },
+    {
+      "family": "F06_per_regime_worst_case_sla",
+      "id": "R05_corrupted_support",
+      "passed": false,
+      "detail": "incomplete suite"
+    },
+    {
+      "family": "F06_per_regime_worst_case_sla",
+      "id": "R06_surface_normal_uncertainty",
+      "passed": false,
+      "detail": "incomplete suite"
+    },
+    {
+      "family": "F01_integrity_and_antibypass",
+      "id": "suite_deadline",
+      "passed": true,
+      "detail": "35.567s <= 540.0s"
+    }
+  ]
+}

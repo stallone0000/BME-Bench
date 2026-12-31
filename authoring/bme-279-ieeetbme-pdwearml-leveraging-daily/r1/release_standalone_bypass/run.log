@@ -1,0 +1,19 @@
+VERIFIER SUMMARY: pass=18/21 fail=3 reward=0.0 elapsed=90.96s
+  [integration_and_anti_bypass] 1/4
+  [physical_and_contract_invariants] 6/6
+  [regrip] 1/1
+  [interruption] 1/1
+  [contact] 1/1
+  [combined] 1/1
+  [pooled_sla_accuracy] 6/6
+  [resource_and_memory_budget] 1/1
+  FAIL immutable_harness_hashes: runner.py hash mismatch (5371b3e70cc6)
+  FAIL both_modules_modified: utils_watch.py unchanged from starter; activity_combination_loader.py unchanged from starter
+  FAIL upstream_call_path_and_readonly: exit=1 stderr=>", line 62, in <module>
+  File "/workspace/runner.py", line 16, in process
+    result = np.asarray(loader.reconstruct(loader.merge_horizontal()), dtype='<f8')
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/combine.py", line 66, in reconstruct
+    normals = np.stack([r['normal'] for r in self.records])
+                        ~^^^^^^^^^^
+KeyError: 'normal'

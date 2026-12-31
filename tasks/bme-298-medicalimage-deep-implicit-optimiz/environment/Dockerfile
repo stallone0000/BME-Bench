@@ -1,0 +1,6 @@
+FROM bmebench-base-imaging-gpu:arm64
+WORKDIR /workspace
+ENV PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2
+COPY solver solver
+COPY models models
+COPY CONTRACT.md smoke.py ./

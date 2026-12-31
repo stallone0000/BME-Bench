@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+scratch=$(mktemp -d "$here"/verify.XXXXXX)
+trap 'rm -rf "$scratch"' EXIT
+cd "$scratch"
+bash -e "$here/replay.sh"
+for f in activity_combination_loader.py utils_watch.py; do
+  cmp "$f" "$here/../a-controls/r0_winner/$f"
+  sha256sum "$f"
+done

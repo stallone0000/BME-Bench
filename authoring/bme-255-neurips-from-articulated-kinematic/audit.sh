@@ -19,9 +19,11 @@ for p in Path('.').rglob('*.py'):
     compile(p.read_bytes(), str(p),'exec')
 PY
 {
-echo "# Public handoff for round 1"
+echo "# Public handoff for round 2"
 echo
 echo 'Harbor 0.28.0 parsed the task. CPU only. Public files were inspected and the full task tree scanned for source identifiers, author names, repository links, local paths, machine and account identifiers and mirror strings. No provenance or anonymity leaks found. Apache 2.0 text retained, no archive or symlink. Only the environment is copied into the image. One stationary smoke fixture.'
+echo
+echo 'The single entry point is reconstruct in action_utils.py. CONTRACT.md specifies the two telemetry clocks, the observation model, four operating regimes, boundary and sensor checks, all error definitions and all 25 ceilings. Compare every local mean to its own row. The pooled row is separately binding.'
 echo
 echo 'SHA-256 relative to the task directory'
 echo

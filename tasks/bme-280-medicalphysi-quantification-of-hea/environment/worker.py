@@ -1,4 +1,4 @@
-"""Serial adapter for the offline contour recovery call."""
+"""Serial adapter for the single-scan contour recovery call."""
 import io
 import sys
 import numpy as np

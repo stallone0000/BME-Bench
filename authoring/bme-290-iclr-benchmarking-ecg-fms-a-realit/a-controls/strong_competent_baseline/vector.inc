@@ -1,5 +1,4 @@
         from scipy.linalg import solve
-        from scipy.ndimage import median_filter
         z=np.nan_to_num(leads)
         h=self.field
         obs=np.isfinite(leads)
@@ -20,7 +19,8 @@
         after=np.min(np.where(k>=0,k,1000),axis=1)
         tp=(before>25)&(after>max(36,42+.24*(rr-85)))
         pr=(before>=7)&(before<=10)&(after>39)
-        reliability=tp+pr*.88
+        good = np.linalg.eigvalsh(normal)[:,0] > .06
+        reliability = good * (tp + pr*.88)
         # Damped Fourier series protects endpoints and avoids spline overshoot
         freq=np.arange(1,20)/20
         basis=np.column_stack([np.ones(len(t)),np.cos(np.pi*(t[:,None]+.5)*freq*2/100)])
@@ -31,4 +31,23 @@
             drift=basis@coeff
             e=np.mean((x-drift)**2,axis=1)
             w=reliability/np.sqrt(1+e/.0025)
+        # A phase-matched median supplies prior information in a lead outage.
+        # Keep constraints from the surviving channels in the spatial update.
+        if good.any() and not good.all():
+            heart = x - drift
+            missing = t[~good]
+            phase = k[missing, np.argmin(abs(k[missing]),axis=1)]
+            peers = phase[:,None] + self.triggers
+            inside = (peers>=0) & (peers<len(x))
+            peers = peers.clip(0,len(x)-1)
+            use = inside & good[peers]
+            prior = np.stack([np.interp(missing,t[good],col[good]) for col in heart.T],axis=1)
+            rows = use.any(axis=1)
+            if rows.any():
+                prior[rows] = np.nanmedian(np.where(use[rows,:,None],heart[peers[rows]],np.nan),axis=1)
+            target = prior + drift[missing]
+            w = obs[missing]/(1+((z[missing]-target@h.T)/.12)**2)
+            a = (w@(h[:,:,None]*h[:,None,:]).reshape(12,9)).reshape(-1,3,3)
+            rhs = (w*z[missing])@h + .5*target
+            x[missing] = np.linalg.solve(a+.5*np.eye(3),rhs[...,None])[...,0]
         return x,drift

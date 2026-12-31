@@ -46,23 +46,23 @@ PREFIX_SPECS = {
 # Contract grading limits
 METRIC_NAMES = ["clock", "bilateral", "total", "transfer", "loading_rate"]
 POOLED_LIMITS = {
-    "clock": 0.33,
-    "bilateral": 1.38,
-    "total": 1.60,
-    "transfer": 4.05,
-    "loading_rate": 0.52,
+    "clock": 0.16,
+    "bilateral": 1.34,
+    "total": 1.61,
+    "transfer": 3.85,
+    "loading_rate": 0.51,
 }
 REGIME_LIMITS = {
-    "clock": 0.55,
-    "bilateral": 1.80,
-    "total": 2.40,
-    "transfer": 5.25,
-    "loading_rate": 0.60,
+    "clock": 0.32,
+    "bilateral": 1.72,
+    "total": 2.42,
+    "transfer": 5.05,
+    "loading_rate": 0.59,
 }
 
-# Oversample combined exposure for a stable worst-regime estimate.
+# Oversample prolonged beacon bias with and without concurrent faults for a stable worst-regime estimate.
 def trial_count(regime):
-    return 96 if regime == "R12_combined_adversarial" else 36
+    return 44 if regime in ("R02_beacon_bias_bursts", "R12_combined_adversarial") else 20
 
 
 MAX_RUNTIME_SEC = 530.0
@@ -425,7 +425,7 @@ def main() -> int:
         record("determinism_and_statelessness", "determinism_exception", False, f"{type(exc).__name__}: {exc}")
 
     # =========================================================================
-    # Families 5-16: 12 adversarial regimes, 492 independent walks
+    # Families 5-16: 12 adversarial regimes, 288 independent walks
     # =========================================================================
     fwd_before_main = fwd_counter["calls"]
     digest = hashlib.sha256()

@@ -1,0 +1,12 @@
+        # Estimate lane imbalance on each page. The modulated signal is a
+        # regressor for its own mirror image. Suppress large innovations
+        # from register transitions while comparing calibration states.
+        pages = fit.reshape(-1, 116)
+        phase = np.tile([1., -1.], 58)
+        filt = firwin(33, 56, pass_zero=False, fs=128)
+        hp = np.lib.stride_tricks.sliding_window_view(pages, 33, axis=1) @ filt
+        mirror = np.lib.stride_tricks.sliding_window_view(pages*phase, 33, axis=1) @ filt
+        grid = np.arange(-2, 3)/16
+        residual = (hp[:,:,None] - mirror[:,:,None]*grid)/(1-grid**2)
+        score = np.log1p((residual/.06)**2).sum(1)
+        pages /= 1 + grid[score.argmin(1),None]*phase

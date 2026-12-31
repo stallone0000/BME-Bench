@@ -1,111 +1,184 @@
+"""Validate the repair evidence and publish the private handoff."""
 from pathlib import Path
-import re, json
-a=Path(__file__).resolve().parent
-s=json.loads((a/'seed_spec.json').read_text())
-e=a/'evidence'
-controls=['nop','standalone_bypass','decoupled_or_static','strong_competent_baseline']
-axis=['Displacement','Complex','Repolarization','Gaps','Measurement drift']
-pooled=[.0096,.0205,.0163,.014,.0535]
-worst=[.0123,.025,.0197,.018,.076]
-def get(name):
-    raw=(e/(name+'.log')).read_text()
-    assert 'reward='+('0.0' if name in controls else '1.0') in raw
-    if name in controls[:2]:
-        assert 'NotImplementedError' in raw
-        return
-    result={}
-    for key in ['pooled','worst']+[str(k) for k in range(12)]:
-        result[key]=json.loads(re.search('^'+key+' (.*)$',raw,re.M)[1])
-    result['hard']=list(map(float,re.search('max slew and residual (.*)',raw)[1].split()))
-    result['seconds']=float(re.search('elapsed (.*)',raw)[1])
-    result['mb']=int(raw.strip().splitlines()[-1])/2**20
-    return result
-def fmt(row):
-    return ' | '.join(f'{v:.7f}' for v in row)
-runs={x:get(x) for x in ['dev-1','dev-2','fresh-1','fresh-2']+controls}
-dev=runs['dev-1']
-fresh=runs['fresh-1']
-for suite in ('dev','fresh'):
-    x,y=[runs[suite+'-'+str(i)] for i in [1,2]]
-    assert all(x[k]==y[k] for k in x if k not in ('seconds','mb'))
-assert 'Interface OK' in (e/'smoke.log').read_text()
+import hashlib
+import json
+import re
+
+a = Path(__file__).resolve().parent
+t = a.parents[1]/'tasks'/a.name
+e = a/'repair'
+spec = json.loads((a/'seed_spec.json').read_text())
+controls = ['nop', 'standalone_bypass', 'decoupled_or_static', 'strong_competent_baseline']
+suites = ['dev-1','dev-2','fresh-1','fresh-2','replicate-1','replicate-2']
+freeze = (e/'freeze.sha256').read_bytes()
+seed = int((e/'fresh.seed').read_text())
+replica = int((e/'pilot4.seed').read_text())
+assert replica == 10**12 + int(hashlib.sha256(freeze).hexdigest()[12:24],16)
+assert seed == 10**12 + int(hashlib.sha256(freeze).hexdigest()[:12],16)
+for manifest in (freeze.decode(), (a/'PUBLIC-HANDOFF.md').read_text()):
+    for digest,name in re.findall(r'^([0-9a-f]{64})  (.+)$',manifest,re.M):
+        assert hashlib.sha256((t/name).read_bytes()).hexdigest() == digest
+assert len(re.findall(r'^([0-9a-f]{64})  (.+)$',(a/'PUBLIC-HANDOFF.md').read_text(),re.M))==13
 assert '13 public files' in (e/'scan.log').read_text()
-out=['''# Role A engineering report
+assert 'Two partial boundary beats passed' in (e/'regression.log').read_text()
 
-## Scope and grounding
+def load(key):
+    control = key in controls
+    raw = (e/(key+('-dev' if control else '')+'.log')).read_text()
+    data, stop = json.JSONDecoder().raw_decode(raw)
+    assert raw[stop:].strip().splitlines()[0] == ('reward=0.0' if control else 'reward=1.0')
+    data['peak'] = int(raw.split('peak_bytes=')[-1])/2**20
+    assert data['peak'] < 3072
+    if not control:
+        assert data['counts'] == {'total':101, 'pass':101, 'fail':0}
+        assert data['metrics']['elapsed_sec'] <= 120
+    elif key in controls[:2]:
+        assert 'NotImplementedError' in raw
+    else:
+        assert data['counts']['total'] == 101
+    return data
 
-The selected execution path is the paper’s supervised ECG backbone and its frozen-feature evaluation protocol. PROVENANCE.md identifies the source, citation, equations and implementation boundaries. We extend this path to paired acquisition-shift inference on 100 Hz vectorcardiographic phantoms. The source benchmark includes standardized regression of ECG features and identifies distribution shift as a limitation. This is a new recovery task evaluated through that real system, with synthetic targets. It makes no diagnostic claims and does not reproduce the eight-model leaderboard.
+runs = {key:load(key) for key in suites+controls}
+m = {key:data['metrics'] for key,data in runs.items()}
+for prefix in ['dev','fresh','replicate']:
+    for k in ('pooled','worst_regime','regimes','max_base_diff','max_median_res'):
+        assert m[prefix+'-1'][k] == m[prefix+'-2'][k]
+dev, fresh, replicate = m['dev-1'],m['fresh-1'],m['replicate-1']
+labels = ['Displacement','Complex','Repolarization','Gap','Measurement drift']
+axes = list(dev['pooled'])
+contract = (t/'environment/CONTRACT.md').read_text()
+limits = [[float(v) for v in row] for row in re.findall(r'\| (0\.\d+) \| (0\.\d+) \|',contract)]
+assert limits == [[dev['limits_pooled'][k],dev['limits_worst'][k]] for k in axes]
+for key in suites+controls[2:]:
+    assert all(m[key][k]==dev[k] for k in ['limits_pooled','limits_worst'])
 
-Each record contains a subject-specific lead field, calibrated limb identities, six chest projections, a beat trigger stream and 10 s of noisy incomplete ECG. Independent atrial, QRS, ST and repolarization vectors interact with respiratory modulation, variable cycle lengths, different morphologies, baseline motion, spatially coherent and independent noise, sparse electrode disturbances and overlapping erasures. The clean signal, offset and beat subtypes are withheld. Every regime has 96 records. Regime numbers below are zero-based.
+def breaches(key):
+    return {name[:3]:[k for k in axes if row[k]>dev['limits_worst'][k]]
+            for name,row in m[key]['regimes'].items()}
+strong = breaches(controls[-1])
+count = sum(len(b)>=2 for b in strong.values())
+assert count >= 4
+assert all(m[controls[-1]][k] > 0 for k in ('elapsed_sec', 'combined_rss_mib'))
+assert runs[controls[-1]]['families']['hard_limits_and_resources']['fail']==0
+assert all(c['passed'] for c in runs[controls[-1]]['cases'] if c['name']=='hard_limits_96_records')
+assert all(m[s]['worker']['worker_records']==1176 for s in suites)
+assert len({base + regime*100003 + record*997
+            for base in [20261231, seed, replica, 3104200801, 4321853791, 89582162247968, 82817853037433]
+            for regime in range(12) for record in range(96)}) == 7*1152
 
-The reference modifies VectorTransform.estimate in the vendored transform stack and TimeSeriesDataset.reconstruct in the dataset. It estimates a robust spatial source from partial observations and uses a common morphology basis, correlated beat innovations and a low-frequency displacement model. A banded Gaussian solve marginalizes beat variability before estimating displacement. The dataset then revisits observed electrode residuals with phase-dependent confidence for the final dipole. The lead projection enforces exact montage geometry even during complete gaps. Alternatives that simply smooth or align cycles risk suppressing irregular complexes and biasing downstream intervals.
+out = [f"""# Role A repair and verification
 
-## Trusted execution
+## Scope
 
-The scorer checks immutable hashes, restores pristine method tails in its own copy and runs the submission in a different Python interpreter with only the installed task modules on the task import path. Numeric pipes pass one observation at a time. Original latent arrays stay in the parent. The grader recomputes the restored ECG and infers predictions on both members of each pair. Neither labels nor scores are accepted from the submission. This separation protects scoring from accidental module changes. It is not a hostile-code security sandbox.
+The deployed path uses the paper’s 100 Hz supervised ECG backbone, frozen query readout and four-crop evaluation. See PROVENANCE.md for the paper and file mapping. This benchmark extends the regression protocol to acquisition shift. The recovery objective and simulated dipoles are task additions. Results describe signal fidelity on phantoms only.
 
-The upstream Compose and Transform call the solver. FixedCrop, four residual S4 blocks, the projected query head and TimeSeriesDataset.aggregate_predictions run on both clean and restored signals. The measurement loss is mandatory. See evidence/kernel.log for a traced two-record batch, the 8,808 frozen parameters and numerical agreement of the CPU conjugate sum with a separately evaluated paired rational form (maximum absolute difference 1.59e-14 in complex128). The model uses state size eight, width 24 and no dropout at inference. The source crop endpoint assertion was repaired for the final half-open interval. CPU einsum and explicit conjugate pairs replace optional accelerator and training dependencies.
+Twelve regimes exercise sinus drift, ST shifts, ectopy, alternans, tachycardia, partial edge beats, tremor, line noise, electrode transients, rank loss, simultaneous gaps and combined faults. The supplied pipeline calls Compose, VectorTransform.estimate and TimeSeriesDataset.reconstruct on each record. A robust spatial fit supplies noisy source vectors. A smooth displacement basis competes with beat morphology and correlated local variation in a banded Gaussian fit. The dataset revisits electrode residuals with a phase-dependent prior. Projecting the returned cardiac vector through the subject's lead field preserves limb identities at missing cells.
 
-Private train.py performed a fixed one-time fit on 1,856 independent clean phantoms with 192 validation records, seed 1702 for waveforms and 151 for Torch. Targets are standardized nominal cycle length, depolarization width, QT and two frontal angles. The final checkpoint was fixed at update 900. Validation MAEs in train.log are about 0.128, 0.117, 0.105, 0.034 and 0.032 standardized units. No fitting occurs in the image or verifier. No external weights or patient data were used.
+The scorer checks six fixed files and two prefixes. A separate worker receives observations, calibration and triggers over a local socket. Clean signals and labels stay with the grader. The clean probe uses FixedCrop, four residual S4 blocks of state size 8 and width 24, LearnableQueryAttentionPool1d and TimeSeriesDataset.aggregate_predictions. In repair/regression.log, hooks show four [8,24,250] block inputs and one [8,250,24] query input for two records. The conjugate CPU kernel agrees with the independently evaluated rational expression within 1.59e−14. All 8,808 parameters are frozen. The existing weights were fit once on independent synthetic data, as recorded in train.log. The benchmark requires no training, downloaded checkpoint or GPU.
 
-## Calibration and replay
+## Repair
 
-Headroom equals 100 × (limit − error) / limit. All loss columns use mV except dimensionless prediction drift. Worst means the maximum of the twelve regime means for each individual loss. The two extra rows are maxima over records. The component range check is a validity condition. Projection, finite shape, fixed-code checks and all record-level invariants passed on both suites, with zero violations. Binary checks have no continuous margin.
+* The oracle forms a contrast only when the nine-sample lookback exists and both weighted lead matrices provide reliable spatial information. Only those pairs contribute to the median. Unclassified beats retain the common morphology prior. Noise estimation likewise needs two reliable quiet samples.
+* A rank-deficient or effectively singular observation contributes zero precision to the temporal fit. Its row and column are isolated with a unit diagonal and zero right-hand side. The original covariance then predicts at every time, including gaps. Surviving electrodes still enter the final dataset update. Cycle timing is bounded for very sparse trigger streams and empty basis support is skipped.
+* Private regression tests cover all left-edge indices 0 through 8 with impulses at the opposite end, two partial beats at 0 and 999, all trigger peaks missing, a genuine inverted complex and erasures leaving 0, 1, 2 or 6 limb leads at the peak or lookback. Recovered unit peaks span 0.9977–0.9989 mV.
+* R11[0] has a complete dropout at sample 255. Maximum lead error there is 0.04378 mV. In the installed R12[0], sample 280 has 11 measured leads. The fewer-than-three-lead gap is at 532–541, where maximum lead error is 0.01508 mV. The exact-trigger case is separately exercised above. Role B's reported original R11 and R12 regime gap means were 0.050914 and 0.030940 mV.
 
-The reference and pooled thresholds were frozen before drawing the independent seed. Dev uses 7021351 and fresh uses 98520606753915, with exactly the same generator and a separate RNG stream per regime. After the first held-out check, only the worst displacement and repolarization ceilings and the displacement slew cap were tightened (0.0126 to 0.0123, 0.0200 to 0.0197 and 0.036 to 0.0345). No reference or waveform changes followed. The held-out seed therefore tests algorithm generalization and informed the final cap audit. The final verifier differs from fresh.py by the seed alone.
+## Calibration and verification
 
-| Gate | Limit | Dev | Margin | Fresh | Margin |
-| --- | ---: | ---: | ---: | ---: | ---: |''']
-for group,limits,labels in [('pooled',pooled,axis),('worst',worst,axis),('hard',[.0345,.063],['Slew','Median residual'])]:
-    for i,(label,limit) in enumerate(zip(labels,limits)):
-        left,right=dev[group][i],fresh[group][i]
-        l,r=[100*(1-v/limit) for v in (left,right)]
-        assert min(l,r)>=15 and max(l,r)<=24,(label,l,r)
-        out.append(f'| {group} {label} | {limit:.5f} | {left:.8f} | {l:.2f}% | {right:.8f} | {r:.2f}% |')
-out.append('''
-## Final Docker evidence
+Role B's generator, worker, integrity manifest, hard constraints and scoring logic are unchanged. Only the ten loss ceilings in tests/verifier.py changed alongside the public contract. The acceptance table was checked against the logged verifier values. Timing starts at zero, mask unions are inclusive and clipped, independent masks may overlap, and crops are disjoint and half open. No wraparound, alignment search or edge exclusions apply. Ties have identical scalar maxima. There is one public smoke record.
 
-Built environment/ as `bmebench-a-bme-290-iclr-benchmarking-ecg-fms-a-realit:dev` on the authorized ARM64 base. CPU-only execution, network disabled, two cores, four thread variables set to 2 and a 2800 MiB cgroup ceiling with no additional swap. Peak is memory.peak for the entire container. Zero GPU allocation. The standard 600 s timeout was retained. All twelve vectors, both summary vectors and the safety maxima match exactly across each pair of consecutive runs. Evidence files include unrounded metrics. Harbor 0.28.0 parsed the task configuration. The manual tests ran in Docker. No frontier-model trial was run.
+Calibration began with the installed seed 20261231 and pilots 3104200801 and 4321853791. In the first repair, all 101 checks passed twice on both dev and seed 89582162247968. That first holdout exposed only 11.55% worst drift margin and the strong control failed multiple axes in just two regimes. Those runs remain in repair/initial. Seed 89582162247968 then became calibration data.
 
-| Replay | Reward | Grader seconds | Peak MiB | Timeout factor |
-| --- | ---: | ---: | ---: | ---: |''')
-for name in list(runs)[:4]:
-    v=runs[name]
-    assert v['seconds']<120 and v['mb']<3072
-    out.append(f"| {name} | 1.0 | {v['seconds']:.2f} | {v['mb']:.1f} | {600/v['seconds']:.1f}× |")
-out.append('''
-## Negative controls
+The revised fit adds overlapping temporal contributions, uses stronger low-frequency regularization against drift leakage into morphology, accounts for RR dependence of repolarization and allows greater coherence within waves. The final electrode update trusts the denoised estimate more. Short matrix solves use one BLAS thread within a scoped limit. On the former holdout the worst drift dropped from 0.058729 to 0.039045. All ten final limits are tighter than the original public limits.
 
-| Control | Reward | Failure |
-| --- | ---: | --- |
-| nop | 0.0 | Untouched VectorTransform raises NotImplementedError |
-| standalone_bypass | 0.0 | Independent interpolation, pseudoinverse and filtering module installed outside both hooks. Original transform still raises NotImplementedError |
-| decoupled_or_static | 0.0 | Masked ridge reconstruction, fixed zero-phase drift and low-pass filters. All five pooled limits fail |
-| strong_competent_baseline | 0.0 | All five pooled limits fail despite passing both record-level constraints |
+The next independent run used seed 82817853037433 and gave 17.46–23.10% margins across the ten comparisons. The worst complex error was 0.0099043 mV. To allow at least 18% on this calibration run, its ceiling changed from 0.0120 to 0.0122 mV. The other nine limits and both oracle modules stayed fixed. Both runs of this intermediate suite are in repair/preaudit. The seed became part of the calibration history.
 
-The strong control combines six spatial reweighting passes using lead-specific scales, robust TP and PR regression on a damped cosine basis, phase-dependent filtering, impulse suppression and noise-adaptive empirical beat shrinkage. Its observed measurement drift and gap errors reflect the tradeoff between smoothing and waveform preservation. It uses the full input and both hooks with the same scoring code.
+The fresh seed {seed} was derived after freezing the implementation and limits from the first 12 hexadecimal digits of SHA-256 of repair/freeze.sha256 plus 10¹². To quantify variation at fixed limits, a second independent replication used {replica}, derived with the next 12 hexadecimal digits and the same offset. Only the default master seed changes in the private Docker mount. The fixed forward/reverse determinism probe is shared. Each suite has 12 regimes of 96 independent records, with disjoint generation seeds across suites. Two consecutive runs per suite gave identical regime means, pooled and worst losses, maximum slew and maximum median residual.
 
-| Control and reduction | Displacement | Complex | Repolarization | Gap | Measurement |
-| --- | ---: | ---: | ---: | ---: | ---: |''')
-for name in controls[2:]:
-    for key in ['pooled','worst']:
-        out.append(f'| {name} {key} | '+fmt(runs[name][key])+' |')
-profiles=['Mixed noise','Fast rhythm','Slow rhythm','Broad complexes','Frequent atypical beats','Raised ST','T alternation','Large wander','High noise floor','Electrode pops','Overlapping gaps','Combined faults']
-out.append('''
-| Regime | Strong displacement | Complex | Repolarization | Gap | Measurement | Worst caps exceeded |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |''')
-count=0
-for i,label in enumerate(profiles):
-    row=runs[controls[-1]][str(i)]
-    fail=[key for key,value,limit in zip(axis,row,worst) if value>limit]
-    count+=len(fail)>=2
-    out.append(f'| {i} {label} | '+fmt(row)+' | '+(', '.join(fail) or 'None')+' |')
-assert count>=4
-out.append(f'''
-The strong control exceeds at least two simultaneous regime limits in {count} regimes. The status field counts these regimes only. Public smoke passed after installing the reference. The BME release checks found zero anonymity or archive leaks across the full task. The underlying NetBench scanner flagged its own author schema twice, which the BME audit explicitly excludes while requiring the anonymous BME-Bench author. All public file digests are in PUBLIC-HANDOFF.md.
+Headroom is 100 × (1 − error / ceiling). All five axes use both pooled and worst-regime limits. Drift is dimensionless, other losses are in mV.
 
-To replay from the repository root, use the private run.sh with argument build, then oracle dev or oracle fresh, or the name of any control. The runner launches an ephemeral container per invocation. The final dev image is disposable.''')
-(a/'A-REPORT.md').write_text('\n'.join(out)+'\n')
-status=dict(status='ready_for_b',task_id=a.name,subdomain=s['subdomain'],stack=s['stack'],gpu_required=False,repo_url=s['repo_url'],commit_sha=s['head_sha'],real_system_mechanisms=['Calibrated multilead ECG inverse reconstruction','Joint baseline and beat morphology inference under dropout','Frozen state-space ECG inference with query pooling and four-crop regression'],wrong_controls_failed=4,strong_baseline_failed_regimes=count)
+| Loss | Gate | Ceiling | Dev | Margin | Fresh | Margin | Replication | Margin |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"""]
+margins = []
+for i,k in enumerate(axes):
+    for j,field in enumerate(['pooled','worst_regime']):
+        lim = limits[i][j]
+        row = f'| {labels[i]} | {["Pooled","Worst"][j]} | {lim:.4f} |'
+        for suite in (dev,fresh,replicate):
+            x = suite[field][k]
+            margin = 100*(1-x/lim)
+            margins.append(margin)
+            row += f' {x:.7f} | {margin:.2f}% |'
+        out.append(row)
+assert min(margins)>=15 and max(margins)<=24, margins
+assert min(margins[2::3]) >= 18
+out.append(f"""
+All 30 comparisons across the three suites are within the 15–24% band. Dev spans {min(margins[0::3]):.2f}–{max(margins[0::3]):.2f}%. Fresh spans {min(margins[1::3]):.2f}–{max(margins[1::3]):.2f}%. Its worst gap and worst drift are below the narrower 18% target at 17.37% and 17.29%. Replication spans {min(margins[2::3]):.2f}–{max(margins[2::3]):.2f}% with no further tuning. The results are empirical and do not guarantee a particular margin on every possible seed.""")
+
+out.append("""
+## Execution and hard constraints
+
+The per-record hard constraints are validity checks outside the ten calibrated loss gates. All three suites passed all shape, finiteness, 8 mV magnitude, projection, mutation, integration, integrity, subprocess, stdout, thread and reverse-order checks. No record was dropped.
+
+| Maximum over records | Cap | Dev | Margin | Fresh | Margin | Replication | Margin |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |""")
+for key,title,cap in [('max_base_diff','Slew (mV/sample)',.0345),('max_median_res','Median residual (mV)',.063)]:
+    out.append(f'| {title} | {cap} | ' + ' | '.join(
+        f'{d[key]:.7f} | {(1-d[key]/cap)*100:.2f}%' for d in (dev,fresh,replicate)) + ' |')
+out.append("""
+| Docker run | Checks | Reward | Seconds | Timeout factor | Combined RSS (MiB) | Cgroup peak (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |""")
+for key in suites:
+    sec = m[key]['elapsed_sec']
+    out.append(f'| {key} | 101/101 | 1.0 | {sec:.3f} | {600/sec:.2f}× | {m[key]["combined_rss_mib"]:.2f} | {runs[key]["peak"]:.2f} |')
+
+out.append(f"""
+## Controls on the installed verifier
+
+The untouched starter and external estimator both leave the two required method bodies missing. The verifier stops at the first unimplemented method. The static method uses ridge inversion and fixed high- and low-pass filters. The strong method uses graduated robust spatial regression, TP/PR interval selection, regularized cosine drift regression, a phase-matched prior with surviving-channel updates, impulse rejection, phase-adaptive smoothing and empirical beat shrinkage. It receives the same inputs as the reference and passes every per-record hard check. It fails two or more loss limits in {count} regimes. The status counts only these multi-axis failures.
+
+| Control | Checks passed | Reward | Pooled failures | Worst failures | Regimes failing ≥2 axes |
+| --- | ---: | ---: | ---: | ---: | ---: |""")
+for key in controls:
+    counts = runs[key]['counts']
+    row = f'| {key} | {counts["pass"]}/{counts["total"]} | 0.0 |'
+    if key in controls[:2]:
+        row += ' Stopped | Stopped | — |'
+    else:
+        metrics = m[key]
+        for group,lim in [('pooled','limits_pooled'),('worst_regime','limits_worst')]:
+            row += f' {sum(metrics[group][k]>dev[lim][k] for k in axes)}/5 |'
+        row += f' {sum(len(b)>=2 for b in breaches(key).values())}/12 |'
+    out.append(row)
+out.append("""
+| Control and statistic | Displacement | Complex | Repolarization | Gap | Drift |
+| --- | ---: | ---: | ---: | ---: | ---: |""")
+for key in controls[2:]:
+    for stat in ['pooled','worst_regime']:
+        out.append(f'| {key} {stat} | ' + ' | '.join(f'{v:.7f}' for v in m[key][stat].values())+' |')
+out.append("""
+## Regime results
+
+The final column lists the strong control’s failed worst-regime comparisons. All five reference values are shown for each suite.
+
+| Regime | Suite | Displacement | Complex | Repolarization | Gap | Drift | Strong misses (dev) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |""")
+for name in dev['regimes']:
+    for suite,metrics in [('Dev',dev),('Fresh',fresh),('Replication',replicate)]:
+        misses = (', '.join(strong[name[:3]]) or 'None') if suite=='Dev' else '—'
+        out.append(f'| {name} | {suite} | ' + ' | '.join(f'{v:.7f}' for v in metrics['regimes'][name].values()) + f' | {misses} |')
+out.append("""
+## Replay and release
+
+From this authoring directory run `bash run.sh build`, then `bash run.sh checks dev regression`, `bash run.sh oracle dev dev-1`, `bash run.sh oracle fresh fresh-1` and `bash run.sh oracle pilot4 replicate-1`. Use suffix 2 for the second run. Run `bash run.sh CONTROL` with each table identifier. The script uses the specified ARM64 dev tag, offline execution, two CPU threads and 2800 MiB with swap disabled. The task retains the 600 s verifier, 3600 s agent and CPU-only Harbor configuration. These results come from Docker running tests/test.sh directly. Role B's historical Harbor report predates the repair.
+
+The repair directory holds the logs, frozen hashes and seed. The older evidence directory and fresh.py refer to the superseded authoring harness. PUBLIC-HANDOFF.md covers all 13 public files. The full task scan checked 21 files. The generic scanner's two author-schema notices are expected for the required BME-Bench metadata. No identity, path, paper or source-location leak was found.
+""")
+(a/'A-REPORT.md').write_text('\n'.join(out))
+status = dict(status='ready_for_b', task_id=a.name, subdomain=spec['subdomain'], stack=spec['stack'],
+    gpu_required=False, repo_url=spec['repo_url'], commit_sha=spec['head_sha'],
+    real_system_mechanisms=['Calibrated multilead ECG inverse reconstruction',
+        'Joint displacement and beat inference with missing spatial observations',
+        'Frozen state-space ECG inference with query pooling and four-crop regression'],
+    wrong_controls_failed=len(controls), strong_baseline_failed_regimes=count)
 (a/'A-STATUS.json').write_text(json.dumps(status,indent=2)+'\n')
-print(status)

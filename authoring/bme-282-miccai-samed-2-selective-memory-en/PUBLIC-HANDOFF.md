@@ -3,7 +3,7 @@
 All environment files and both public task files, SHA-256 relative to the task root.
 
 ```text
-fb8ba39818078e318f08e0bf5596a21f80512a0f2f3740c9d7399b04a28a1cca  environment/CONTRACT.md
+ed2810a8d21b155ad64fa238e654d461250c1a06977120130ee00b6674376c3f  environment/CONTRACT.md
 cc1b043351d1584f8d36eb8092024534f4529e440cf00ff2f12c3deb888cb3cc  environment/Dockerfile
 c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4  environment/LICENSE
 57fb0bf4a6722f64f04bfb1e75f90e2fc4219d828378435a562ad3e2471462ef  environment/adapter.py

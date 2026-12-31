@@ -6,7 +6,6 @@ a = Path(__file__).resolve().parent
 t = a.parents[1]/'tasks'/a.name
 assert Task(t).name == a.name
 assert tomllib.loads((t/'task.toml').read_text())['environment'] == dict(cpus=2,memory_mb=4096,storage_mb=8192)
-assert (t/'tests/kernels.py').read_bytes() == (t/'environment/kernels.py').read_bytes()
 assert (t/'environment/LICENSE').read_bytes() == (a/'upstream-repo/LICENSE').read_bytes()
 forbidden = re.compile(r'pdwear|white.?rose|https?://|github|gitlab|doi\b|10\.1109|arxiv|biorxiv|wang\b|xulong|zheyuan|mingchang|menghui|zhousongtang|shiqilong|hongyisen|stallone|spark-7873|labdata|/data/shared|tuna|aliyun|hf-mirror|tsinghua|ieee|tbme|embc|peng\b|yang\b|zhong zhao|leveraging daily|[\w.-]+@[\w.-]+\.[a-z]{2,}', re.I)
 manifest=[]

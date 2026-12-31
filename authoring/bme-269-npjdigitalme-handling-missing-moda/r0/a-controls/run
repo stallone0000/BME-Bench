@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+a=$(realpath ..)
+id=$(basename "$a")
+t=$(realpath "../../../tasks/$id")
+case "$1" in
+    oracle) s="$t/solution/solve.sh";;
+    *) s="$PWD/$1.sh";;
+esac
+tests=${2:-$t/tests}
+docker run --name "sql-269-$1-$$" --rm --cpus=2 -e OPENBLAS_NUM_THREADS=2 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e TORCH_NUM_THREADS=2 --network none --memory=3g --memory-swap=3g -v "$tests:/tests:ro" -v "$s:/run.sh:ro" "bmebench-a-$id:dev" bash -ec '
+    bash /run.sh
+    time bash /tests/test.sh
+    echo reward $(cat /logs/verifier/reward.txt)
+    echo peak $(cat /sys/fs/cgroup/memory.peak)
+'

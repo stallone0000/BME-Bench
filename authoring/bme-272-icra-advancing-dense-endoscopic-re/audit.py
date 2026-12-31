@@ -46,10 +46,10 @@ for table in ['STARTER_SUBMISSION_SHA256','FROZEN_PIPELINE_SHA256']:
         assert h(env/name) == sha, name
 bounds = {k:list(defs[n].values()) for k,n in [('LIMIT','POOLED_LIMITS'),('WORST','REGIME_LIMITS')]}
 contract = (env/'CONTRACT.md').read_text()
-for i, row in enumerate(contract.strip().splitlines()[-5:]):
+for i, row in enumerate(contract.strip().splitlines()[-6:]):
     assert list(map(float,row.split('|')[2:4])) == [bounds[k][i] for k in ['LIMIT','WORST']]
 print(bounds)
-Path('PUBLIC-HANDOFF.md').write_text('''# Public freeze
+Path('PUBLIC-HANDOFF.md').write_text('''# Public freeze for round 1
 
 SHA-256 paths are relative to the task directory. All public files were inspected as UTF-8. The public files contain no source title, author, venue, source links, identifiers, personal or host identifiers, private paths, mirrors or embedded archives. The build context contains only the CPU workspace and one interface smoke. Fixed operators match the verifier copies. The private verifier retains the assigned task ID in its results schema. Private attribution, controls and run logs stay outside this handoff.
 

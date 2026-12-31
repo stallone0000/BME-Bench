@@ -1,0 +1,3 @@
+#!/bin/bash
+source /controls/integrate.sh
+cat /controls/strong >>adapter.py

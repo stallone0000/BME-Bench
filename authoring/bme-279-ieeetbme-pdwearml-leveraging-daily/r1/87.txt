@@ -1,0 +1,39 @@
+python3 - <<'PY'
+p='utils_watch.py';s=open(p).read()
+s=s.replace('from scipy.signal import butter, hilbert, resample_poly, sosfiltfilt, welch','from scipy.signal import butter, fftconvolve, hilbert, resample_poly, sosfiltfilt, welch')
+a=s.index('\ndef _spectrum')
+s=s[:a]+'''
+def smooth_time(values, sigma):
+    """Gaussian smoothing with endpoint extension along the sample axis."""
+    if sigma < 24:
+        return gaussian_filter1d(values, sigma, axis=0, mode="nearest")
+    radius = int(4 * sigma + 0.5)
+    kernel = np.exp(-0.5 * (np.arange(-radius, radius + 1) / sigma)**2)
+    kernel /= kernel.sum()
+    trailing_axes = (1,) * (values.ndim - 1)
+    padding = [(radius, radius)] + [(0, 0)] * len(trailing_axes)
+    padded = np.pad(values, padding, mode="edge")
+    return fftconvolve(padded, kernel.reshape((-1,) + trailing_axes),
+                       mode="valid", axes=0)
+
+''' +s[a:]
+s=s.replace('np.sqrt(gaussian_filter1d(\n            np.sum(target**2, axis=1), 0.23 * fs, mode="nearest"))','np.sqrt(np.maximum(smooth_time(np.sum(target**2, axis=1), 0.23 * fs), 0))')
+s=s.replace('gaussian_filter1d(np.clip(projection, 0.2, 2.2),\n                                       0.75 * fs, mode="nearest")', 'smooth_time(np.clip(projection, 0.2, 2.2), 0.75 * fs)')
+open(p,'w').write(s)
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('from utils_watch import refine_record','from utils_watch import refine_record, smooth_time')
+s=s.replace('return gaussian_filter1d(values, seconds * fs, axis=0, mode="nearest")','return smooth_time(values, seconds * fs)')
+open(p,'w').write(s)
+PY
+python3 smoke.py
+PYTHONPATH=/workspace:/tmp OPENBLAS_NUM_THREADS=2 python3 - <<'PY'
+from time import perf_counter
+from wrist_check import fixture
+from runner import process
+for fs in (100,200):
+ raw,*_=fixture(19,fs)
+ start=perf_counter()
+ for _ in range(8):
+  process(raw,fs)
+ print(fs, (perf_counter()-start)/8)
+PY

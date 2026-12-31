@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+id=bme-289-ieeejbhi-improving-medical-visual
+origin="../../../easy-pool/${id}__round-0/environment"
+trial=../../../synth/harbor-jobs/bme-sol-bme-289-ieeejbhi-improvi-r0-a1-1798709440/bme-289-ieeejbhi-improving-medic__HwTcLR4
+python3 compare_winner.py "$trial/agent/codex.txt"
+out=$(mktemp -d ./replay.XXXXXXXX)
+cp "$origin"/{alignment,encoder}.py "$out/"
+sed '/^cp phantom.py/d' recover.sh | (cd "$out" && bash -e)
+for f in encoder.py alignment.py phantom.py; do
+  cmp "$out/$f" "../a-controls/r0_winner/$f"
+done
+(cd "$out" && sha256sum *.py)

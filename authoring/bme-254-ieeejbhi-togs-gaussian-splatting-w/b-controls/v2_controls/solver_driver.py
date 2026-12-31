@@ -113,6 +113,8 @@ def solve_study(
         n_ab = 2
     elif ab_mode == "const_two_bank":
         n_ab = 4
+    elif ab_mode == "per_frame_single_bank_unidir":
+        n_ab = 2 * F
     elif ab_mode == "per_frame_two_bank":
         n_ab = 4 * F
     else:
@@ -183,6 +185,9 @@ def solve_study(
         elif ab_mode == "const_two_bank":
             a = np.tile(x[o_ab : o_ab + 2], (F, 1))
             b = np.tile(x[o_ab + 2 : o_ab + 4], (F, 1))
+        elif ab_mode == "per_frame_single_bank_unidir":
+            a = np.repeat(x[o_ab : o_ab + F, None], 2, axis=1)
+            b = np.repeat(x[o_ab + F : o_bg, None], 2, axis=1)
         else:
             a = np.ascontiguousarray(x[o_ab : o_ab + 2 * F].reshape(F, 2))
             b = np.ascontiguousarray(x[o_ab + 2 * F : o_bg].reshape(F, 2))
@@ -275,6 +280,9 @@ def solve_study(
             elif ab_mode == "const_two_bank":
                 grad[o_ab : o_ab + 2] = np.sum(grad_a, axis=0)
                 grad[o_ab + 2 : o_ab + 4] = np.sum(grad_b, axis=0)
+            elif ab_mode == "per_frame_single_bank_unidir":
+                grad[o_ab : o_ab + F] = np.sum(grad_a, axis=1)
+                grad[o_ab + F : o_bg] = np.sum(grad_b, axis=1)
             elif ab_mode == "per_frame_two_bank":
                 grad[o_ab : o_ab + 2 * F] = grad_a.ravel()
                 grad[o_ab + 2 * F : o_bg] = grad_b.ravel()

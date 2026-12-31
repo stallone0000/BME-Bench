@@ -1,0 +1,15 @@
+# Private source ledger
+
+Huanrong Liu, Chunlin Tian, Tongyu Jia, Tailai Zhou, Qin Liu, Yu Gao, Yutong Ban, Yun Gu, Guy Rosman, Xin Ma, and Qingbiao Li. **SutureFormer: Learning Surgical Trajectories via Goal-conditioned Offline RL in Pixel Space**. MICCAI 2026, paper 2703. Full text read from the linked 11-page arXiv:2603.26720v3 (5 July 2026), https://arxiv.org/pdf/2603.26720.pdf . No DOI in seed. Official release https://github.com/haroldhuanrongliu/miccai2026_sutureformer at 21dece4dbcb2fe8ab90f097b21e75f38185bd25e (verified HEAD). All paths below relative to its sutureformer/ package. Original MIT notice preserved in the verifier distribution, outside the anonymous agent workspace.
+
+| Paper | Release | Benchmark adaptation |
+|---|---|---|
+| §2 problem, §3 split and interpolated annotation | datasets/{keyframe_split,trajectory_dataset,collate}.py | Nine keyframes, observe 3 or 6, natural splines restricted to history. Masked batches. Dense phantom measurements replace uncertain interpolated future truth. |
+| §2.1 and §2.2 guidance | datasets/{crop,guidance}.py, models/{observation_encoder,spatial_cnn,coord_encoder,temporal_transformer}.py | Same 128 square RGB and dilated confidence, no future points. Replace trained CNN and temporal aggregation with an inverse observation model. |
+| §2.2 Eq 1 and Fig 1 | models/{sutureformer,state_encoder,action_heads}.py, utils/guidance_extrapolation.py | Extend test guidance and two-head prediction interface with offline jig observations and geometry, retain context, relative goal and step clock. |
+| §2.2 Eq 2 | trainers/evaluator.py Evaluator._rollout_batch, utils/direction_map.py | Retain masked soft direction, continuous magnitude, clipping and anisotropic pixel conversion. Record action traces for independent replay. |
+| §2.3 Eqs 3–5 | utils/expert_actions.py, losses/{cql_loss,rl_losses}.py, trainers/cql_trainer.py | Use expert compass quantization. No replication of stochastic three-step twin critic training, detached critic states or BC/actor updates. Evaluate the inference problem with empirical demonstration conditioning. |
+| §2.4 | utils/reward.py, datasets/bucketed_sampler.py | Training uses confidence-weighted proximity, time cost and terminal bonus. Here confidence enters observed channels only. |
+| §§3–4, Table 1 | metrics/{ade,fde,frechet}.py, trainers/evaluator.py evaluate_keyframe | Key-only ADE, FDE and discrete Fréchet on native pixel grid, plus dense dynamics and action uncertainty checks. Table columns govern FDE/FD order, which the prose interchanges. |
+
+The release has no patient recordings or trained checkpoint. This is a projected rigid-needle bench extension, not clinical validation, a reproduction of the 50-patient study, or an autonomous intervention. The paper imposes normalized bounds but gives no collision, force or tissue safety guarantees. Motion limits in this task pertain solely to the simulator.

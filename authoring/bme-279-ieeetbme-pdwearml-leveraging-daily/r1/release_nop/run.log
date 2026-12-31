@@ -1,0 +1,24 @@
+VERIFIER SUMMARY: pass=3/12 fail=9 reward=0.0 elapsed=8.74s
+  [integration_and_anti_bypass] 2/4
+  [physical_and_contract_invariants] 0/2
+  [pooled_sla_accuracy] 0/5
+  [resource_and_memory_budget] 1/1
+  FAIL both_modules_modified: utils_watch.py unchanged from starter; activity_combination_loader.py unchanged from starter
+  FAIL upstream_call_path_and_readonly: exit=1 stderr= 16, in process
+    result = np.asarray(loader.reconstruct(loader.merge_horizontal()), dtype='<f8')
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 45, in wrapped_recon
+  File "/workspace/activity_combination_loader.py", line 61, in reconstruct
+    raise NotImplementedError("recover three tremor traces")
+NotImplementedError: recover three tremor traces
+  FAIL smoke_short_record: rc=1 stderr=uct(loader.merge_horizontal()), dtype='<f8')
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/activity_combination_loader.py", line 61, in reconstruct
+    raise NotImplementedError("recover three tremor traces")
+NotImplementedError: recover three tremor traces
+  FAIL verifier_runner_session: unexpected error: Runner stdout closed early (expected 151200 bytes, got 0)
+  FAIL pooled_E: aborted: Runner stdout closed early (expected 151200 bytes, got 0)
+  FAIL pooled_Q: aborted: Runner stdout closed early (expected 151200 bytes, got 0)
+  FAIL pooled_A: aborted: Runner stdout closed early (expected 151200 bytes, got 0)
+  FAIL pooled_C: aborted: Runner stdout closed early (expected 151200 bytes, got 0)
+  FAIL pooled_P: aborted: Runner stdout closed early (expected 151200 bytes, got 0)

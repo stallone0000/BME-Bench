@@ -3,8 +3,12 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from r2_blind_ref import BLIND_REF_R2_TAIL
 
 TASK_DIR = "/data/shared/benchmarks/bme-bench/tasks/bme-221-neurips-thd-bar-topology-hierarchi"
 AUTH_DIR = "/data/shared/benchmarks/bme-bench/authoring/bme-221-neurips-thd-bar-topology-hierarchi"
@@ -355,24 +359,22 @@ STRONG_COMPETENT_TAIL = """    def forward(self, frame):
             lpack = marg_ge(J9_21, h9_21, yfq_21, llb_21, a_21, sig_21, gmu_21, gcov_21)
             cc_l, muo_l, Po_l = lpack[0], lpack[1], lpack[2]
 
+            Cov_l = np.linalg.inv(Po_l)  # (nl*21, 6, 6)
+            S_tot_all = Cov_l + 25.0 * np.eye(6)[None]
+            _, ld1_all = np.linalg.slogdet(Cov_l)
+            _, ld2_all = np.linalg.slogdet(S_tot_all)
+            f_exp_all = np.tensordot(p_u0, field[:, lr, :], axes=([0], [0]))  # (nl, 6)
+            target_all = E_C0[lane_chs] + f_exp_all  # (nl, 6)
+            d_all = np.repeat(target_all, 21, axis=0) - muo_l  # (nl*21, 6)
+            sol_all = np.linalg.solve(S_tot_all, d_all[:, :, None])[:, :, 0]
+            scores_all = (cc_l + 0.5 * (ld1_all - ld2_all) - 0.5 * np.sum(d_all * sol_all, axis=1)).reshape(nl, 21)
+
             best_indices = []
             for ic, ci in enumerate(lane_chs):
-                ri = lr[ic]
-                f_exp = np.tensordot(p_u0, field[:, ri, :], axes=([0], [0]))
-                target_c = E_C0[ci] + f_exp
                 base = ic * 21
-                scores = np.empty(21)
-                for ba in range(21):
-                    idx_it = base + ba
-                    d = target_c - muo_l[idx_it]
-                    # Inflated variance for C uncertainty (~6.0^2)
-                    S_tot = np.linalg.inv(Po_l[idx_it]) + 25.0 * np.eye(6)
-                    _, ld1 = np.linalg.slogdet(np.linalg.inv(Po_l[idx_it]))
-                    _, ld2 = np.linalg.slogdet(S_tot)
-                    lp_ba = cc_l[idx_it] + 0.5 * (ld1 - ld2) - 0.5 * float(d @ np.linalg.solve(S_tot, d))
-                    if self._t >= 1 and self._ba_prev[ci] == ba:
-                        lp_ba += math.log(0.75 / (0.25 / 21.0))
-                    scores[ba] = lp_ba
+                scores = scores_all[ic].copy()
+                if self._t >= 1 and self._ba_prev[ci] >= 0:
+                    scores[self._ba_prev[ci]] += math.log(0.75 / (0.25 / 21.0))
                 ba_best = int(np.argmax(scores))
                 chosen_ba[ci] = ba_best
                 self._ba_prev[ci] = ba_best
@@ -462,11 +464,18 @@ def run_one_control(name, setup_fn):
         counts = res["counts"]
         fam_fail = [f"{k}({v['pass']}/{v['total']})" for k, v in res["families"].items() if v["fail"] > 0]
         print(f"[{name:30s}] reward={rew} pass={counts['pass']}/{counts['total']} time={elapsed:.1f}s failed_fams={fam_fail}", flush=True)
-        # Print pooled metrics if present
-        pooled_cases = [c for c in res["cases"] if c["family"] == "F09_pooled_sla" and "metrics" in c]
-        if pooled_cases:
-            s_p = " ".join(f"{c['name'].split('_')[1]}={c['metrics']['value']:.4f}({c['metrics']['headroom_pct']:+.1f}%)" for c in pooled_cases)
-            print(f"   Pooled: {s_p}", flush=True)
+        # Print all regime & pooled metrics if present
+        for fam_key, fam_lbl in [
+            ("F05_regime_drift", "Drift"),
+            ("F06_regime_reseating", "Reseating"),
+            ("F07_regime_impulses", "Impulses"),
+            ("F08_regime_combined", "Combined"),
+            ("F09_pooled_sla", "Pooled"),
+        ]:
+            fam_cases = [c for c in res["cases"] if c["family"] == fam_key and "metrics" in c]
+            if fam_cases:
+                s_p = " ".join(f"{c['name'].split('_')[1]}={c['metrics']['value']:.4f}({c['metrics']['headroom_pct']:+5.1f}%)" for c in fam_cases)
+                print(f"   {fam_lbl:9s}: {s_p}", flush=True)
         return dict(name=name, reward=float(rew), counts=counts, elapsed=elapsed, failed_fams=fam_fail)
     finally:
         shutil.rmtree(tmp_ws, ignore_errors=True)
@@ -475,6 +484,12 @@ def run_one_control(name, setup_fn):
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     results = []
+
+    # 0. Independent Round 2 Blind Bayesian Reference (MUST PASS 1.0 with >=15% headroom on all 25 SLAs!)
+    def setup_blind_ref(ws):
+        with open(os.path.join(ws, "model", "norm_ms_quantizer.py"), "wb") as f:
+            f.write(PREFIX_BYTES + BLIND_REF_R2_TAIL.encode("utf-8"))
+    results.append(run_one_control("ref_blind_bayes", setup_blind_ref))
 
     # 1. nop
     results.append(run_one_control("ctrl1_nop", lambda ws: None))

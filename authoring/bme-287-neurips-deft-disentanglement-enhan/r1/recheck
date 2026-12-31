@@ -1,0 +1,9 @@
+#!/bin/bash
+# Run after r1/build. Set a distinct output directory before repeating
+# if preserving existing logs is important.
+set -eu
+cd "$(dirname "$0")"/..
+python3 r1/audit_limits.py
+r1/reconstruct
+r1/run-set oracle fresh repeat r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop
+python3 r1/verify_runs.py

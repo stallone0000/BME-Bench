@@ -1,89 +1,84 @@
-# Role A engineering report
+# Round 1 engineering and discrimination report
 
-## Fit and boundaries
+## Scope and source grounding
 
-T11_BHI, neuro-signal. The offline target begins at the cached modality interface, an explicit deployment option discussed in the manuscript. The historical outcome clock, paired acquisition and clean central counterfactual are synthetic. They model instrument transfer and nonrandom missingness, with no patient record, vision checkpoint, hospital access or training dependency. The 16-channel descriptors and frozen head are compact surrogates. Scores measure engineering agreement with a reference service. They do not estimate actual survival accuracy or reproduce the reported clinical C-index.
+This is one CPU task in T11_BHI on the neuro-signal stack. The system starts at the cached feature boundary. The public model is byte-identical to Round 0. Its numeric tokenizers, masked multihead attention, modality gather/scatter, intermediate fusion and fixed soft-tree readout run on corrected and central profiles. Removing a branch requires another forward pass on each side. The adapted upstream torch CoxLoss remains in the editable module. The grader checks both loss entry points and independently checks the tied risk sets, fitted slope and uncentered cumulative hazards on every center. See PROVENANCE.md for the adaptation and noncommercial attribution record. Local upstream HEAD was verified at b0331b68cf1a586e095198018de6144206f282ac.
 
-The upstream numeric tokenizers, feature embedding, attention, multihead projections and multimodal gather, scatter and concatenation execute in the grader for central and restored inputs. An immutable SHA-256 check fixes the model. The upstream Cox loss in the editable survival module retains the event-weighted partial likelihood with a vectorized risk matrix. The reference uses it for historical calibration. An independent implementation in the verifier solves the central score equation grouped by time. See PROVENANCE.md for section and source details, licensing and changes.
+The acquisition experiment, compact descriptors, synthetic clocks and paired service audit are benchmark extensions. They do not reproduce a clinical endpoint or claim clinical accuracy. No weights, patient records, GPU, network or auxiliary download are needed.
 
-## Coupling and controls
+## Engineering change
 
-Each draw has 512 paired QC profiles, 1,024 historical patients and 1,536 evaluation patients. Latent burden, frailty and grade influence correlated descriptors and recording availability. A hidden acquisition phase shifts technical factors and changes localized failure frequencies. Scanner loadings, patient profiles, censoring and all local errors are resampled in each draw. The reference separates biology from paired nuisance variation, recovers observed coordinates by competing sparse and continuous robust fits, then calibrates on tied, right-censored outcomes. A separate numerical worker sees one modality per call. Only the grader holds audit references in its own memory. Full support preservation, bounded values, calibrated parameter ranges, finite monotone survival and integrity checks are mandatory. The grader measures opposing early and late error costs, historical comparable-pair disagreement and intervention fidelity in addition to transfer error. Three draws per regime give 36 panels and 92,160 patients per suite.
+A hidden export version now couples all three streams of a patient. Each version has its own affine channel mixing within each stream. Site technical effects vary jointly across streams, while disease factors include shared and stream-specific contributions. The historical and evaluation referral distributions move in opposite directions. Severity changes both pipeline assignment and imaging availability. Local readings can have sparse and burst errors even in the QC panel. A large change along a biological direction can be genuine. Treating every outlying measurement as a fault damages the preserve score, while leaving suspect measurements alone harms repair and downstream risk.
 
-Regimes 00–11 stress archival coverage, outside planning scans, scarce tissue, digital referral, thin charts, reconstruction shift, stain shift, mixed referrals, focal extraction errors, short follow-up, advanced disease mix and earlier disease mix. See tests/cohort.py in the private evaluation package for exact distributions.
+The audit uses six stress regimes with four independent centers each. Migration shifts version prevalence, referral couples severity and assignment, archive contaminates QC disproportionately, bursts concentrates faults in patient profiles, coverage increases missingness and rebuild combines higher mixing and noise with a steeper hazard. Each run sees 12,288 complete paired QC profiles and 61,440 patient profiles. The missingness support is immutable. The batch design permits aligned cross-stream evidence and transductive use of unlabeled profiles. It makes no online causality claim.
 
-The initial single robust fit left too little separation from robust subspace recovery. The reference now uses predictive leverage to distinguish bad readings from large genuine responses. A preflight using seed 9205173 passed but exposed small margins on early errors and fluctuating raw ranking disagreement. Final thresholds use RMS sign disagreement and separate costs for early and late survival errors. The final independent runs below resample all random quantities and use the same limits as development. No stress seeds are shipped publicly.
+The reference separates central factors, protocol-dependent distortions and shared nuisance directions using the complete pairs. It evaluates competing robust reconstructions of each incomplete profile, then calibrates on restored historical scores. The public contract gives the observation model, interfaces, statistical objectives, comparison tolerances, scoring formulas, limits and resource rules. It omits the inference algorithm, parameters and seeds. The optional smoke check exercises shapes and masks only.
 
-## Final measured results
+The verifier owns the model and central counterfactuals. A separate candidate process receives only public arguments over NumPy array streams with pickle disabled. An immutable model hash, upstream loss checks, exact support and bounds, and a repeated center after intervening calls complement the five continuous axes. The limit is 3072 MiB for the sum of grader and worker peak RSS, 550 seconds measured with a 560 second guard and 600 second outer budget. Worker isolation separates numerical state. It is not a security sandbox against arbitrary hostile code.
 
-Headroom is 100 × (limit − error) / limit. Each metric must meet both locks. Values below are the eight decimals emitted by the verifier. Comparisons use full precision.
+## Reconstructing the archived winner
 
-| Suite and lock | Transfer | Early | Late | Order | Withdrawal |
+The trial stored edits and a source listing. The four source-changing commands from zero-based trajectory indices 10, 20, 31 and 37 were replayed on the archived starter. The intermediate file matched the full listing at index 30. The final replay matched the candidate byte for byte with SHA-256 `443c4891c6471a01eb087456d1b4138b55195a29632712071d14a7f463b60d87`. Run `python3 a-controls/r0_winner/replay.py` to repeat this check. The original 2D endpoint still receives the same panel and patient shapes and cohort split. No compatibility edits or degraded hyperparameters were used.
+
+In the first complete four-center regime, the archived winner passed the upstream and calibration checks and exceeded all five ceilings. Its errors were 0.12942520, 0.23955862, 0.18226166, 0.02514704 and 0.05763278 in table order. This independently establishes an accuracy failure even without the time guard.
+
+A separate lower-bound proof uses only the first three regime vectors printed by Docker. The Repair values were 0.23955862, 0.22762855 and 0.20221159. The corresponding Withdrawal values were 0.05763278, 0.05061987 and 0.04528356. Subtracting 0.00000001 from every displayed value to allow for rounding, assigning perfect reconstruction to every remaining center and dividing the sums by six gives pooled lower bounds above 0.11156 and 0.02558 respectively. Both exceed the locked caps of 0.10100 and 0.02430. The private audit script checks these inequalities directly from the raw log.
+
+Extending the same proof to the first five complete regimes rules out every pooled limit even with zero error in the sixth. Conservative lower bounds rounded down to six places are 0.111520, 0.212426, 0.168719, 0.021633, 0.048684 in table order. These are mathematical bounds only.
+
+## Locked limits and validation
+
+Headroom is 100 × (1 − error / limit). A regime lock binds at its coordinatewise worst regime. Values below are for display only. Development used base 30639875, with additional pilot bases 72148391 and 127431747. Pilot C passed but had 24.06% margin on worst-regime survival. The final ceilings for survival and withdrawal moved from 0.01750 and 0.03630 to 0.01730 and 0.03580. Only then was fresh validation base 446898091 drawn. The private validation copy differs solely in that base. No oracle change followed validation.
+
+| Suite and lock | Preserve | Repair | Order | Survival | Withdrawal |
 |---|---:|---:|---:|---:|---:|
-| Pooled limit | 0.08300000 | 0.01945000 | 0.02245000 | 0.18300000 | 0.03630000 |
-| Regime limit | 0.09300000 | 0.02700000 | 0.02845000 | 0.21500000 | 0.04780000 |
-| dev mean | 0.06759033 | 0.01558282 | 0.01804539 | 0.14845993 | 0.02907837 |
-| dev mean margin | 18.57% | 19.88% | 19.62% | 18.87% | 19.89% |
-| dev max | 0.07513872 | 0.02113421 | 0.02249505 | 0.18032040 | 0.03807677 |
-| dev max margin | 19.21% | 21.73% | 20.93% | 16.13% | 20.34% |
-| unseen mean | 0.06734249 | 0.01581026 | 0.01836607 | 0.14633226 | 0.03010915 |
-| unseen mean margin | 18.86% | 18.71% | 18.19% | 20.04% | 17.05% |
-| unseen max | 0.07702060 | 0.02257035 | 0.02372147 | 0.16401536 | 0.03859468 |
-| unseen max margin | 17.18% | 16.41% | 16.62% | 23.71% | 19.26% |
+| Pooled limit | 0.07060 | 0.10100 | 0.15250 | 0.01220 | 0.02430 |
+| Every-regime limit | 0.08200 | 0.12200 | 0.16700 | 0.01730 | 0.03580 |
+| Dev pooled | 0.05663779 | 0.08098966 | 0.12199681 | 0.00991458 | 0.01989791 |
+| Dev pooled margin | 19.78% | 19.81% | 20.00% | 18.73% | 18.12% |
+| Dev maximum | 0.06546929 | 0.09734640 | 0.12895489 | 0.01404637 | 0.02926678 |
+| Dev worst margin | 20.16% | 20.21% | 22.78% | 18.81% | 18.25% |
+| Fresh pooled | 0.05685661 | 0.08146300 | 0.12299695 | 0.00992957 | 0.02003633 |
+| Fresh pooled margin | 19.47% | 19.34% | 19.35% | 18.61% | 17.55% |
+| Fresh maximum | 0.06666073 | 0.09914646 | 0.13954150 | 0.01403769 | 0.03004178 |
+| Fresh worst margin | 18.71% | 18.73% | 16.44% | 18.86% | 16.08% |
 
-| Run | Reward | test.sh seconds | Cgroup peak bytes | Timeout ratio |
-|---|---:|---:|---:|---:|
-| dev 1 | 1.0 | 37.632 | 716865536 | 15.94× |
-| dev 2 | 1.0 | 32.553 | 718880768 | 18.43× |
-| unseen 1 | 1.0 | 38.118 | 714694656 | 15.74× |
-| unseen 2 | 1.0 | 35.348 | 715022336 | 16.97× |
+The independent private spot check uses another draw, dense inclusive risk sets and scalar minimization, explicit comparable pairs, and separate eligible-subject branch replays. It matched the grouped reference within 1e-6, matched all five scores to 1e-12 and gave exactly zero for central self-replay. Both starter and solved smoke checks ran on aarch64. See `a-controls/logs/spot.txt`.
 
-Every run used two CPU cores, two threads per configured math library, no network and a 3 GiB cgroup limit with swap disabled. No GPU allocation or VRAM. The upstream CPU path is sufficient despite the GPU seed hint. Development starts at 379421, independent stress at 71519761. The three replica seeds increment by one, each combined with regime index. Both repeats matched every reported regime and pooled value. Binary invariants require 100% compliance with no slack. The time and memory limits are resource guards.
+## Control design
 
-## Negative controls
+* The archived winner estimates gains, noise mixtures, patient distributions and sparse posteriors separately for each modality.
+* The strong control shares the reference's robust protocol identification and joint version selection, then reconstructs each stream using its marginal biological basis and technical directions. This preserves the ability to identify the right version while testing whether the actual latent reconstruction also needs shared evidence.
+* The static control fits robust panel modes and reweights residuals under one instrument model for each stream.
+* The standalone regression control predicts all central descriptors with one multi-output ridge fit and keeps the exact calibration interface. The additional standalone predictor fits a regularized censored survival model and produces 1,536 three-horizon curves in its own self-test. It cannot replace the required service entry points.
+* Nop uses the untouched image. No control changes the frozen model, scorer or hidden data.
 
-The standalone control supplies a separate pooled-risk and censor-calibration predictor, leaving the actual integration points untouched. Like nop it fails at the missing restore implementation. Static uses panel median offset correction. Adaptive ridge uses paired multivariate covariance and conditional innovation reweighting. The strongest control separates clean and nuisance modes with iteratively clipped residual SVD and solves mask-specific latent regression by 14 Huber IRLS iterations. All three integrated controls use the same full historical calibration as the reference.
+## Final Docker evidence
 
-| Control | Reward | Transfer | Early | Late | Order | Withdrawal | Regimes failing ≥2 caps |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| nop | 0.0 | — | — | — | — | — | interface failure |
-| standalone_bypass | 0.0 | — | — | — | — | — | interface failure |
-| decoupled_or_static | 0.0 | 0.83068618 | 0.14408656 | 0.16975577 | 0.44903789 | 0.26864812 | 12 |
-| adaptive_ridge | 0.0 | 0.19756957 | 0.04192295 | 0.04901018 | 0.24044932 | 0.08165473 | 12 |
-| strong_competent_baseline | 0.0 | 0.09983327 | 0.02648799 | 0.03065951 | 0.19584100 | 0.04839161 | 9 |
+| Suite | Run | Wall seconds | Combined peak MiB | 550 s / wall | Reward |
+|---|---:|---:|---:|---:|---:|
+| dev | 1 | 45.524 | 1153.0 | 12.08× | 1.0 |
+| dev | 2 | 52.613 | 1153.7 | 10.45× | 1.0 |
+| fresh | 1 | 52.900 | 1152.8 | 10.40× | 1.0 |
+| fresh | 2 | 58.282 | 1155.0 | 9.44× | 1.0 |
 
-Strong control by regime. Listed axes exceed the regime cap.
+All four oracle runs passed 41/41. Complete regime vectors were identical between runs of each suite. Times include the full test shell. Runtime ratios use the stricter internal limit.
 
-| Regime | Transfer | Early | Late | Order | Withdrawal | Failed |
-|---|---:|---:|---:|---:|---:|---|
-| 00 | 0.09012163 | 0.02436727 | 0.02872693 | 0.17667288 | 0.04849596 | Late, Withdrawal |
-| 01 | 0.09814191 | 0.02290694 | 0.02805939 | 0.20390101 | 0.04664617 | Transfer |
-| 02 | 0.09586612 | 0.01810755 | 0.02559078 | 0.18754625 | 0.04216884 | Transfer |
-| 03 | 0.10938594 | 0.03606751 | 0.03848809 | 0.20937362 | 0.06260193 | Transfer, Early, Late, Withdrawal |
-| 04 | 0.10354503 | 0.03150981 | 0.03453014 | 0.21440863 | 0.04666556 | Transfer, Early, Late |
-| 05 | 0.08759060 | 0.02411706 | 0.02529069 | 0.17672715 | 0.04106176 | none |
-| 06 | 0.10090358 | 0.02591688 | 0.02932314 | 0.18017507 | 0.04710565 | Transfer, Late |
-| 07 | 0.09912065 | 0.02202017 | 0.02902142 | 0.19464110 | 0.04775837 | Transfer, Late |
-| 08 | 0.11532757 | 0.03280654 | 0.03638671 | 0.22910979 | 0.05892517 | Transfer, Early, Late, Order, Withdrawal |
-| 09 | 0.09859242 | 0.02271003 | 0.02899932 | 0.18691751 | 0.04232593 | Transfer, Late |
-| 10 | 0.09837032 | 0.03063799 | 0.03111713 | 0.19937800 | 0.04836112 | Transfer, Early, Late, Withdrawal |
-| 11 | 0.10103350 | 0.02668812 | 0.03238038 | 0.19124096 | 0.04858293 | Transfer, Late, Withdrawal |
+| Control | Failed regimes | Wall seconds | Pooled preserve | Repair | Order | Survival | Withdrawal | Reward |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| r0_winner | — | 560.213 | — | — | — | — | — | 0.0 |
+| strong_competent_baseline | 6/6 | 45.464 | 0.0854776 | 0.2292451 | 0.1635536 | 0.0198244 | 0.0434766 | 0.0 |
+| decoupled_or_static | 6/6 | 48.033 | 0.3922335 | 0.7207071 | 0.3200958 | 0.0753909 | 0.1639575 | 0.0 |
+| standalone_bypass | 6/6 | 57.041 | 0.3023554 | 0.5040528 | 0.3163041 | 0.0711848 | 0.1182978 | 0.0 |
+| standalone_predictor | — | 9.613 | — | — | — | — | — | 0.0 |
+| nop | — | 8.225 | — | — | — | — | — | 0.0 |
 
-## Integration and replay
+The standalone Cox predictor has no integration hooks. Nop raises the starter exception. Neither reaches numerical scoring.
 
-The private probe checks bidirectional suppression, direct replay versus cached withdrawal, branch-context ablation and the independent tied-event solution. Recorded output follows.
+The archived winner reached the verifier time guard after 5 recorded accuracy failures. The guard emits a fallback zero. Raw per-regime failures are preserved in the Docker log. No pooled result is inferred from this partial run.
 
-```
-Frozen model OK, calibration module unfinished
-Interface OK
-withdrawal replay 0 1.1102230246251565e-16
-withdrawal replay 1 1.1102230246251565e-16
-withdrawal replay 2 2.220446049250313e-16
-bidirectional suppression 1499
-mean index effect removing branch context 0 0.14411546805439532
-mean index effect removing branch context 1 0.20818674727783676
-mean index effect removing branch context 2 0.0673349608800557
-tied event calibration 1.8506107757332302e-10 3.918498858723751e-11
-```
+## Reproduction and handoff
 
-The original and solved smoke fixture passed their expected checks. The Harbor task loader accepted the metadata. Full verification used the required manual Docker workflow. No frontier solver trial is claimed. Public hashes and anonymity review are in PUBLIC-HANDOFF.md. Private a-controls/run accepts oracle or a control name and a-controls/stress accepts the alternative starting seed. Rebuild the specified dev image first. The locked directory contains final logs. Earlier exploratory logs used provisional limits and do not represent final binary rewards.
+Build the task environment with the exact Round 1 tag. From a-controls use `./run oracle dev1` and `./run oracle fresh1 "$PWD/validation"`, then repeat with run labels dev2 and fresh2. Use `./run NAME` for each control. The runner supplies CPU, thread, network, memory and removal flags. The related smoke and independent mathematical checks use `./spot`.
+
+The final logs and full-precision JSON are under a-controls/logs. The private audit script checks the public hashes, the one-line seed change, deterministic metrics, pooled and worst-regime margins, runtime and all control failures. Development-only logs are separate under pilots. The private solution and tests are hashed in logs/package.sha256. The public eight-file manifest is in PUBLIC-HANDOFF.md. The prior independent B and C reports describe Round 0 only. Round 1 awaits independent Role B evaluation.

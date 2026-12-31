@@ -1,4 +1,9 @@
-"""Independent biomechanical gait and wearable 3-IMU field-recorder simulator."""
+"""Independent biomechanical gait and wearable 3-IMU field-recorder simulator.
+
+Strictly implements the physical envelope and recorder conventions in CONTRACT.md
+with fresh hidden seeds, non-integer smooth clock-warp spectra, varied beacon
+bias envelopes, and participant-consistent multi-segment inertial mechanics.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +14,7 @@ G = 9.80665
 N_FIELD = 2048
 M_LAB = 1536
 FS = 100.0
+DEFAULT_SEED_BASE = 739151
 
 REGIMES = [
     "R01_nominal_field",
@@ -45,15 +51,24 @@ def _quat_rotate_vec(q: np.ndarray, v: np.ndarray) -> np.ndarray:
     return np.stack([vx, vy, vz], axis=-1)
 
 
-def _smooth_stance_grf(phi: np.ndarray, duty: float, wa: float, po: float, dip: float) -> np.ndarray:
+def _smooth_stance_grf(
+    phi: np.ndarray,
+    duty: float,
+    wa: float,
+    po: float,
+    dip: float,
+    c1: float = 0.22,
+    c2: float = 0.78,
+    cdip: float = 0.50,
+) -> np.ndarray:
     u = ((phi % (2.0 * np.pi)) / (2.0 * np.pi)) / duty
     y = np.zeros_like(u, dtype=np.float64)
     m = (u > 0.0) & (u < 1.0)
     um = u[m]
     env = np.sin(np.pi * um) ** 0.85
-    h1 = (0.30 * wa) * np.exp(-0.5 * ((um - 0.22) / 0.14) ** 2)
-    h2 = (0.28 * po) * np.exp(-0.5 * ((um - 0.78) / 0.14) ** 2)
-    val = -(0.22 * dip) * np.exp(-0.5 * ((um - 0.50) / 0.16) ** 2)
+    h1 = (0.30 * wa) * np.exp(-0.5 * ((um - c1) / 0.14) ** 2)
+    h2 = (0.28 * po) * np.exp(-0.5 * ((um - c2) / 0.14) ** 2)
+    val = -(0.22 * dip) * np.exp(-0.5 * ((um - cdip) / 0.16) ** 2)
     y[m] = env * (0.96 + h1 + h2 + val)
     return y
 
@@ -71,6 +86,9 @@ def _make_phase_and_forces(
     po_r: float,
     dip: float,
     amp_asym: float,
+    c1: float,
+    c2: float,
+    cdip: float,
     cadence_ramp: float,
     cadence_sin_amp: float,
     cadence_sin_phase: float,
@@ -97,12 +115,12 @@ def _make_phase_and_forces(
     phi_l = phi
     phi_r = phi + np.pi + asym_rad
 
-    y_l = _smooth_stance_grf(phi_l, duty_l, wa_l, po_l, dip) * (1.0 + amp_asym)
-    y_r = _smooth_stance_grf(phi_r, duty_r, wa_r, po_r, dip) * (1.0 - amp_asym)
+    y_l = _smooth_stance_grf(phi_l, duty_l, wa_l, po_l, dip, c1, c2, cdip) * (1.0 + amp_asym)
+    y_r = _smooth_stance_grf(phi_r, duty_r, wa_r, po_r, dip, c1, c2, cdip) * (1.0 - amp_asym)
 
     grid = np.linspace(0.0, 2.0 * np.pi, 1024, endpoint=False)
-    ref_l = _smooth_stance_grf(grid, duty_l, wa_l, po_l, dip) * (1.0 + amp_asym)
-    ref_r = _smooth_stance_grf(grid + np.pi + asym_rad, duty_r, wa_r, po_r, dip) * (1.0 - amp_asym)
+    ref_l = _smooth_stance_grf(grid, duty_l, wa_l, po_l, dip, c1, c2, cdip) * (1.0 + amp_asym)
+    ref_r = _smooth_stance_grf(grid + np.pi + asym_rad, duty_r, wa_r, po_r, dip, c1, c2, cdip) * (1.0 - amp_asym)
     scale = float(np.mean(ref_l + ref_r))
     y_l = y_l / scale
     y_r = y_r / scale
@@ -136,6 +154,9 @@ def _eval_world_kinematics(
         po_r=walk_cfg["po_r"],
         dip=walk_cfg["dip"],
         amp_asym=walk_cfg["amp_asym"],
+        c1=walk_cfg["c1"],
+        c2=walk_cfg["c2"],
+        cdip=walk_cfg["cdip"],
         cadence_ramp=walk_cfg["cadence_ramp"],
         cadence_sin_amp=walk_cfg["cadence_sin_amp"],
         cadence_sin_phase=walk_cfg["cadence_sin_phase"],
@@ -341,6 +362,9 @@ def _sample_walk_cfg(
         po_r=float(np.clip(po_base - 0.5 * wa_diff, 0.75, 1.35)),
         dip=dip,
         amp_asym=amp_asym,
+        c1=float(rng.uniform(0.20, 0.24)),
+        c2=float(rng.uniform(0.76, 0.80)),
+        cdip=float(rng.uniform(0.48, 0.52)),
         excursion=excursion,
         cadence_ramp=cadence_ramp,
         cadence_sin_amp=cadence_sin_amp,
@@ -349,7 +373,13 @@ def _sample_walk_cfg(
     )
 
 
-def _generate_clock_warp(rng: np.random.Generator, N: int, regime: str) -> np.ndarray:
+def _generate_clock_warp(
+    rng: np.random.Generator,
+    N: int,
+    regime: str,
+    force_endpoint_sign: tuple[float, float] | None = None,
+) -> np.ndarray:
+    """Smooth nonlinear clock drift with non-integer spectral components."""
     i = np.arange(N, dtype=np.float64)
     u = i / max(N - 1, 1)
     T = np.zeros((N, 2), dtype=np.float64)
@@ -358,25 +388,37 @@ def _generate_clock_warp(rng: np.random.Generator, N: int, regime: str) -> np.nd
     for j in range(2):
         b0 = float(rng.uniform(-8.0, 8.0) if strong_warp else rng.uniform(-6.0, 6.0))
         slope = float(rng.uniform(-0.008, 0.008) if strong_warp else rng.uniform(-0.004, 0.004))
-        a1 = float(rng.uniform(3.5, 7.5) if strong_warp else rng.uniform(0.8, 2.5))
-        a2 = float(rng.uniform(2.0, 4.5) if strong_warp else rng.uniform(0.2, 0.9))
-        a3 = float(rng.uniform(1.5, 3.5) if strong_warp else 0.0)
+        a1 = float(rng.uniform(3.2, 7.0) if strong_warp else rng.uniform(0.8, 2.5))
+        a2 = float(rng.uniform(1.8, 4.2) if strong_warp else rng.uniform(0.2, 0.9))
+        a3 = float(rng.uniform(1.2, 3.0) if strong_warp else 0.0)
+        f1 = float(rng.uniform(0.65, 1.35))
+        f2 = float(rng.uniform(1.55, 2.45))
+        f3 = float(rng.uniform(2.55, 3.35))
         p1 = float(rng.uniform(0.0, 2.0 * np.pi))
         p2 = float(rng.uniform(0.0, 2.0 * np.pi))
         p3 = float(rng.uniform(0.0, 2.0 * np.pi))
         quad = float(rng.uniform(-3.0, 3.0) if strong_warp else rng.uniform(-0.8, 0.8))
+        cub = float(rng.uniform(-1.8, 1.8) if strong_warp else rng.uniform(-0.4, 0.4))
+
+        if force_endpoint_sign is not None:
+            b0 = float(force_endpoint_sign[j])
 
         offset = (
             b0
             + slope * (i - 0.5 * N)
-            + a1 * np.sin(2.0 * np.pi * u + p1)
-            + a2 * np.sin(4.0 * np.pi * u + p2)
-            + a3 * np.sin(6.0 * np.pi * u + p3)
+            + a1 * np.sin(2.0 * np.pi * f1 * u + p1)
+            + a2 * np.sin(2.0 * np.pi * f2 * u + p2)
+            + a3 * np.sin(2.0 * np.pi * f3 * u + p3)
             + quad * ((u - 0.5) ** 2 - 1.0 / 12.0)
+            + cub * ((u - 0.5) ** 3)
         )
-        mx = np.max(np.abs(offset))
+        mx = float(np.max(np.abs(offset)))
         if mx > 18.0:
             offset *= 18.0 / mx
+        doff = np.diff(offset)
+        max_slope = float(np.max(np.abs(doff)))
+        if max_slope > 0.145:
+            offset *= 0.145 / max_slope
         tj = i + offset
         dt = np.diff(tj)
         assert dt.min() >= 0.85 and dt.max() <= 1.15, f"Bad clock rate: {dt.min()}..{dt.max()}"
@@ -393,8 +435,10 @@ def _generate_beacons(rng: np.random.Generator, T: np.ndarray, regime: str) -> n
     for j in range(2):
         step_lo = 28 if sparse_warp else 18
         step_hi = 55 if sparse_warp else 36
+        if N < 400:
+            step_lo, step_hi = 18, 30
         idx = []
-        pos = int(rng.integers(5, 35))
+        pos = int(rng.integers(5, min(35, max(6, N // 4))))
         while pos < N - 5:
             idx.append(pos)
             pos += int(rng.integers(step_lo, step_hi))
@@ -402,17 +446,26 @@ def _generate_beacons(rng: np.random.Generator, T: np.ndarray, regime: str) -> n
         jitter_sd = 0.55 if heavy_bias else 0.35
         obs = T[idx, j] + rng.normal(0.0, jitter_sd, size=len(idx))
 
-        n_bursts = int(rng.integers(2, 4)) if heavy_bias else int(rng.integers(1, 3))
-        for _ in range(n_bursts):
-            b_len = int(rng.integers(220, 480)) if heavy_bias else int(rng.integers(100, 260))
-            b_start = int(rng.integers(0, max(1, N - b_len)))
-            b_end = b_start + b_len
-            in_b = (idx >= b_start) & (idx <= b_end)
-            if np.any(in_b):
-                bias_mag = float(rng.uniform(4.5, 11.5) if heavy_bias else rng.uniform(2.5, 6.5))
-                bias_sgn = float(rng.choice([-1.0, 1.0]))
-                rel = (idx[in_b] - b_start) / max(b_len, 1)
-                obs[in_b] += bias_sgn * bias_mag * (0.75 + 0.5 * np.sin(np.pi * rel))
+        if N >= 512:
+            n_bursts = int(rng.integers(2, 4)) if heavy_bias else int(rng.integers(1, 3))
+            for _ in range(n_bursts):
+                b_len = int(rng.integers(220, 480)) if heavy_bias else int(rng.integers(100, 260))
+                b_start = int(rng.integers(0, max(1, N - b_len)))
+                b_end = b_start + b_len
+                in_b = (idx >= b_start) & (idx <= b_end)
+                if np.any(in_b):
+                    bias_mag = float(rng.uniform(4.5, 11.5) if heavy_bias else rng.uniform(2.5, 6.5))
+                    bias_sgn = float(rng.choice([-1.0, 1.0]))
+                    rel = (idx[in_b] - b_start) / max(b_len, 1)
+                    shape_kind = int(rng.integers(0, 3))
+                    if shape_kind == 0:
+                        env = 0.75 + 0.50 * np.sin(np.pi * rel)
+                    elif shape_kind == 1:
+                        env = 0.65 + 0.55 * 0.5 * (1.0 - np.cos(2.0 * np.pi * rel))
+                    else:
+                        ramp = rel if rng.random() < 0.5 else (1.0 - rel)
+                        env = 0.70 + 0.50 * ramp
+                    obs[in_b] += bias_sgn * bias_mag * env
 
         stamps[idx, j] = obs
     return stamps
@@ -455,12 +508,13 @@ def _generate_quaternions(rng: np.random.Generator, N: int) -> np.ndarray:
 def generate_trial(
     regime: str,
     trial_idx: int,
-    seed_base: int = 283000,
+    seed_base: int = DEFAULT_SEED_BASE,
     N: int = N_FIELD,
     M: int = M_LAB,
+    force_endpoint_sign: tuple[float, float] | None = None,
 ) -> dict:
     r_idx = REGIMES.index(regime)
-    seed = seed_base + r_idx * 1000 + trial_idx * 17
+    seed = seed_base + r_idx * 1009 + trial_idx * 31
     rng = np.random.default_rng(seed)
 
     part = _sample_participant(rng, regime)
@@ -476,7 +530,7 @@ def generate_trial(
     ])
     lab = lab_clean + rng.normal(0.0, 0.012, size=lab_clean.shape) * chan_scale[None, :, :]
 
-    T = _generate_clock_warp(rng, N, regime)
+    T = _generate_clock_warp(rng, N, regime, force_endpoint_sign=force_endpoint_sign)
     t_master = np.arange(N, dtype=np.float64)
 
     x_master, Y = _eval_world_kinematics(t_master, fld_cfg, part)
@@ -509,7 +563,7 @@ def generate_trial(
                     2.0 * np.pi * fv * ts + rng.uniform(0, 6.28)
                 )
 
-    if regime in ("R06_impulsive_artifacts", "R12_combined_adversarial"):
+    if N >= 512 and regime in ("R06_impulsive_artifacts", "R12_combined_adversarial"):
         n_spikes = int(rng.integers(28, 52)) if regime == "R06_impulsive_artifacts" else int(rng.integers(16, 30))
         for _ in range(n_spikes):
             s = int(rng.integers(0, 3))
@@ -529,7 +583,7 @@ def generate_trial(
     w_loc = _quat_rotate_vec(q_inv, x_world[:, :, 3:])
     samples = np.concatenate([a_loc, w_loc], axis=-1)
 
-    if regime in ("R04_packet_dropouts", "R12_combined_adversarial"):
+    if N >= 512 and regime in ("R04_packet_dropouts", "R12_combined_adversarial"):
         n_gaps = int(rng.integers(4, 8)) if regime == "R04_packet_dropouts" else int(rng.integers(2, 5))
         for s in range(3):
             for _ in range(n_gaps):
@@ -540,7 +594,7 @@ def generate_trial(
             sf = 1 + (trial_idx % 2)
             samples[:8, sf, :] = np.nan
             samples[-8:, 3 - sf, :] = np.nan
-    elif regime != "R01_nominal_field":
+    elif N >= 512 and regime != "R01_nominal_field":
         for s in [1, 2]:
             if rng.random() < 0.5:
                 g_len = int(rng.integers(3, 10))
@@ -550,7 +604,7 @@ def generate_trial(
     assert np.all(Y >= -1e-12)
     sY = Y.sum(axis=1)
     assert sY.min() >= 0.55 and sY.max() <= 1.55, f"Y sum out of range: {sY.min()}..{sY.max()}"
-    assert np.sum(np.minimum(Y[:, 0], Y[:, 1]) >= 0.04) >= 10, "Transfer set too small"
+    assert np.sum(np.minimum(Y[:, 0], Y[:, 1]) >= 0.04) >= (10 if N >= 512 else 2), "Transfer set too small"
 
     return dict(
         regime=regime,

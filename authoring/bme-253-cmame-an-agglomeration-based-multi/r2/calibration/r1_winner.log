@@ -1,0 +1,76 @@
+b0ace747c2562cc75728d1d524a6b595a331df29c2656b6b7713eb6b71dd5c09  estimate.py
+a3be690878ca546cce478353eb221e8406d2482fa5387d6afdbb9a175a48cc50  poly_utils.h
+VERIFIER SUMMARY: pass=5/6 fail=1 reward=0.0 total_sec=437.3487s
+peak 667238400
+reward 0.0
+{
+  "seed": 6049327,
+  "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "counts": {
+    "total": 6,
+    "pass": 5,
+    "fail": 1
+  },
+  "reward": 0.0,
+  "families": {
+    "transfer_and_interface": {
+      "total": 5,
+      "pass": 5,
+      "fail": 0
+    },
+    "verifier_runtime": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    }
+  },
+  "metrics": {
+    "regimes": {},
+    "pooled": {}
+  },
+  "timings": {
+    "compile_transfer_sec": 5.3174,
+    "generate_regimes_sec": 3.5575,
+    "total_sec": 437.3487
+  },
+  "peak_rss_mib": 0.0,
+  "cases": [
+    {
+      "family": "transfer_and_interface",
+      "name": "submission_files_present",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "partition_unchanged",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "compile_transfer",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "transfer_output_size_finite",
+      "passed": true,
+      "detail": "ok"
+    },
+    {
+      "family": "transfer_and_interface",
+      "name": "transfer_q1_reproduction",
+      "passed": true,
+      "detail": "max_abs_err=0.000e+00",
+      "max_abs_err": 0.0
+    },
+    {
+      "family": "verifier_runtime",
+      "name": "unhandled_exception",
+      "passed": false,
+      "detail": "Command '['/usr/bin/python3', '-c', '\\nimport json, resource, sys, time\\nimport numpy as np\\n\\narmed = [False]\\nFORBIDDEN = {\\n    \"subprocess.Popen\",\\n    \"os.system\",\\n    \"os.posix_spawn\",\\n    \"os.fork\",\\n    \"os.exec\",\\n    \"socket.connect\",\\n}\\n\\ndef hook(event, args):\\n    if armed[0] and event in FORBIDDEN:\\n        raise RuntimeError(f\"Forbidden operation inside recover: {event}\")\\n\\nsys.addaudithook(hook)\\n\\nfrom estimate import recover\\n\\ncount = int(sys.argv[1])\\ntimes = []\\nfor i in range(count):\\n    with np.load(f\"{i}.npz\", allow_pickle=False) as f:\\n        case = {k: v.item() if v.ndim == 0 else v for k, v in f.items()}\\n    t0 = time.perf_counter()\\n    armed[0] = True\\n    try:\\n        shape = case[\"frames\"].shape[1:]\\n        q = recover(**case)\\n    finally:\\n        armed[0] = False\\n    times.append(time.perf_counter() - t0)\\n    if not isinstance(q, np.ndarray) or q.dtype != np.float64 or q.shape != shape:\\n        raise ValueError(f\"Invalid output shape or dtype on batch {i}: {type(q)}, {getattr(q, \\'dtype\\', None)}, {getattr(q, \\'shape\\', None)}\")\\n    if not (np.isfinite(q).all() and q.min() >= 0.0 and q.max() <= 0.8):\\n        raise ValueError(f\"Output values out of [0, 0.8] or non-finite on batch {i}\")\\n    q.tofile(f\"out/{i}.bin\")\\n\\nrss_kib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss\\nwith open(\"out/runner_meta.json\", \"w\", encoding=\"utf-8\") as mf:\\n    json.dump({\"times\": times, \"rss_kib\": rss_kib}, mf)\\n', '8']' timed out after 420.0 seconds\ne != np.float64 or q.shape != shape:\\n        raise ValueError(f\"Invalid output shape or dtype on batch {i}: {type(q)}, {getattr(q, \\'dtype\\', None)}, {getattr(q, \\'shape\\', None)}\")\\n    if not (np.isfinite(q).all() and q.min() >= 0.0 and q.max() <= 0.8):\\n        raise ValueError(f\"Output values out of [0, 0.8] or non-finite on batch {i}\")\\n    q.tofile(f\"out/{i}.bin\")\\n\\nrss_kib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss\\nwith open(\"out/runner_meta.json\", \"w\", encoding=\"utf-8\") as mf:\\n    json.dump({\"times\": times, \"rss_kib\": rss_kib}, mf)\\n', '8']' timed out after 420.0 seconds\n"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "task_id": "bme-273-acmmm-to-remember-to-adapt-to-pree",
+  "gate_mode": "sol62_medium_x1",
+  "round": 0,
+  "updated_utc": "2026-12-31T09:50:07+00:00",
+  "attempts": [
+    {
+      "trial_dir": "/data/shared/benchmarks/bme-bench/synth/harbor-jobs/bme-sol-bme-273-acmmm-to-remembe-r0-a1-1798709706/bme-273-acmmm-to-remember-to-ada__TU5h7hV",
+      "reward": 1.0,
+      "exception": null,
+      "exception_head": "",
+      "rate_limited": false,
+      "valid_execution": true,
+      "turns": 97,
+      "verifier_summary": "\"0.055854 <= 0.077\"\n    },\n    {\n      \"id\": \"pooled_motion\",\n      \"family\": \"pooled_sla\",\n      \"passed\": true,\n      \"detail\": \"0.045828 <= 0.0635\"\n    },\n    {\n      \"id\": \"pooled_noise\",\n      \"family\": \"pooled_sla\",\n      \"passed\": true,\n      \"detail\": \"0.238777 <= 0.295\"\n    },\n    {\n      \"id\": \"pooled_spectrum\",\n      \"family\": \"pooled_sla\",\n      \"passed\": true,\n      \"detail\": \"0.022684 <= 0.0295\"\n    },\n    {\n      \"id\": \"memory_budget\",\n      \"family\": \"resource_budget\",\n      \"passed\": true,\n      \"detail\": \"total=1701.6 MiB (worker=540.0, parent=1161.6) <= 3072 MiB\"\n    }\n  ]\n}",
+      "command_executions": 88,
+      "reasoning_output_tokens": 13181,
+      "solve_postmortem": "Total completed items: 4 agent messages, 44 commands.\n--- Solver opening/mid/final reasoning & strategy ---\n[msg 1] I’ll read the contract and adaptation engine, then implement the calibration and check it against the signal model and smoke test.\n[msg 2] The engine adds a crop-based residual update after receiving the proposal. I’ll account for that update when setting the head’s gain, and use calibration history to retain disturbance directions when a source becomes quiet.\n[msg 3] The engine adds a crop-based residual update after receiving the proposal. I’ll account for that update when setting the head’s gain, and use calibration history to retain disturbance directions when a source becomes quiet.\n[msg 4] The smoke test passes. Synthetic streams exposed a problem when a nuisance source went quiet, so I reduced how far a single clip can move a remembered disturbance direction. I’ll check the revised update on returning setups and verify deterministic replay.\n[msg 5] Implemented the calibration in [utils/util.py](/workspace/utils/util.py) and [trainer.py](/workspace/trainer.py). It estimates pulse sensitivity and disturbance patterns from unlabeled clips, recalls earlier optical setups, and compensates for the engine’s residual update before committing the projection.\n\n`python3 smoke.py` passed. Deterministic replay produced identical proposals after an intervening stream and reset. The synthetic stress test \n--- Key commands executed by winning solver ---\n  [exit=0] /bin/bash -lc 'ls -la; cat CONTRACT.md; cat utils/util.py; cat trainer.py'\n  [exit=127] /bin/bash -lc \"ls -la utils; cat smoke.py Dockerfile; ls -a; python -c 'import scipy,threadpoolctl; print(scipy.__version__)'\"\n  [exit=0] /bin/bash -lc \"python3 -c 'import scipy,threadpoolctl,torch; print(scipy.__version__, torch.get_num_threads())'; find /workspace -name AGENTS.md\"\n  [exit=128] /bin/bash -lc \"python3 -c 'import threadpoolctl; print(threadpoolctl.threadpool_info())'; git status --short\"\n  [exit=0] /bin/bash -lc \"cat > /tmp/pulse_util_edit <<'EOF' def observations(video, memory):     \\\"\\\"\\\"Center the clip and retain its orthonormal cosine coefficients.\\\"\\\"\\\"     from scipy.ff\n  [exit=0] /bin/bash -lc \"cat > /tmp/pulse_check.py <<'EOF' import sys, time sys.path.insert(0,'/workspace') import numpy as np from scipy.signal import lfilter from trainer import * from uti\n  [exit=0] /bin/bash -lc 'tail -20 /tmp/pulse_results; ls /tmp | head -20'\n  [exit=0] /bin/bash -lc 'tail -25 /tmp/pulse_results'\n  [exit=0] /bin/bash -lc \"python3 - <<'PY' from pathlib import Path p=Path('trainer.py') s=p.read_text() s=s.replace('def _disturbance(data, cosine, rate, direction):','def _disturbance(data,\n  [exit=0] /bin/bash -lc \"cp trainer.py /tmp/pulse_regression.py sed -i 's/updated = past_axes + innovation/updated = past_axes + 0.15 * innovation/' trainer.py python3 /tmp/pulse_check.py 20\n  [exit=0] /bin/bash -lc 'tail -20 /tmp/pulse_results'\n  [exit=0] /bin/bash -lc \"tail -22 /tmp/pulse_stress_results; sed -n '1,310p' trainer.py\"\n  [exit=0] /bin/bash -lc \"sed -e 's/\\\\.12,\\\\.51/.14,.84/' -e 's/0,\\\\.008/0,.025/' -e 's/\\\\.6,2\\\\.1/.60,3.1/' -e 's/\\\\.60\\\\*np.sin/.31*np.sin/' -e 's/(.4,1.6/(.55,1.4/' /tmp/pulse_check.py > /\n  [exit=0] /bin/bash -lc 'tail -15 /tmp/pulse_stress_results; tail -15 /tmp/pulse_stress_results2; python3 smoke.py'\n  ... (30 more commands) ...\n  [exit=0] /bin/bash -lc \"cp trainer.py /tmp/pulse_v9.py python3 - <<'PY' from pathlib import Path p=Path('trainer.py') s=p.read_t",
+      "elapsed_sec": 900.95,
+      "job_name": "bme-sol-bme-273-acmmm-to-remembe-r0-a1-1798709706",
+      "attempt_idx": 1,
+      "gate_mode": "sol62_medium_x1",
+      "gate_model": "openai/gpt-6.2-sol",
+      "gate_effort": "medium",
+      "round": 0
+    }
+  ]
+}

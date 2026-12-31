@@ -1,7 +1,7 @@
-# Diagnose intermittent loss of focal pacing
+# Distinguish pacing failure from optical shadow
 
-A cardiac sheet phantom is stimulated four times with the same contact array. One contact partially fails on one shot. Between shots, the tissue starts from different refractory states and the camera can shift and change sensitivity. Overcorrecting optical changes can hide the failed contact. Treating them as pacing changes can implicate intact contacts.
+A cardiac sheet phantom receives four shots from the same contact array. One shot has a partial electrical failure. A different shot has a local optical shadow, possibly at the same site. Motion and changes in exposure timing can also make the measured signal look weaker. The replay needs the electrical dose delivered to the tissue for each shot.
 
-In `/workspace`, complete the grouped transfer in `poly_utils.h` and implement the spatial dose estimator in `estimate.py`. Return a dose map for every shot from three early optical exposures per shot. The verifier uses your transfer and dose maps to replay the tissue beyond the last image. It checks absolute reconstruction, within-array changes, regional charge and delayed voltage in every regime and overall.
+In `/workspace`, complete the grouped transfer in `poly_utils.h` and implement `recover` in `estimate.py`. Use the supplied initial tissue states and three optical frames per shot. Your transfer and inferred impulses drive a seven-step insulated tissue replay. Accuracy is checked on high- and low-dose cells, on shot differences with and without each event, and on the later voltage field.
 
-Read `CONTRACT.md` for the experiment, interfaces and acceptance rules. Run `python3 smoke.py` for a small interface check. Submit only the two edited files in place. The supplied C++ and Python operators run offline on CPU.
+Read `CONTRACT.md` for the interfaces, experiment and scoring rules. Run `python3 smoke.py` for a blank interface check. Submit only those two edited files in place. The system runs offline on CPU.

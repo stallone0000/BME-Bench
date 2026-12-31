@@ -1,3 +1,9 @@
 #!/bin/bash
-set -eu
-cp "$(dirname "$0")/standalone.py" /workspace/standalone.py
+set -euo pipefail
+
+src="$(cd "$(dirname "$0")" && pwd)"
+cd /workspace
+for f in main.py transforms/fem.py; do sed -i '/^# --- implementation ---$/q' "$f"; done
+cat "$src/background.py" >> main.py
+cat "$src/standalone.py" >> main.py
+python3 -B smoke.py

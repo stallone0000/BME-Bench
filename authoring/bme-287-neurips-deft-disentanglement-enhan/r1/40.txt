@@ -1,0 +1,99 @@
+python3 - <<'PY'
+p='observation.py'
+s=open(p).read()
+s=s.replace('def _fit_fields(spectrum, weight, maps, precision, learn):','def _fit_fields(spectrum, weight, maps, precision, learn, screen=True):')
+s=s.replace('''    _, fields, unmix, coefficients, fitted, _ = state
+    factor = curvature''','''    _, fields, unmix, coefficients, fitted, residual = state
+    if screen:
+        leverage = np.einsum('wes,wse->we', fields, unmix)
+        score = (residual**2).sum(-1) / np.maximum(1. - leverage, 0.025)
+        worst = score.argmax(axis=-1)
+        time = np.arange(WINDOWS)
+        suspect = (score[time, worst] > 70.) & ((weight > 0.).sum(axis=-1) >= 9)
+        if suspect.any():
+            revised_weights = weight.copy()
+            revised_weights[time[suspect], worst[suspect]] = 0.
+            return _fit_fields(spectrum, revised_weights, maps, precision, learn, screen=False)
+    factor = curvature''')
+s=s.replace('def _recover(measured, noise_cov, coefficient_var, bias, prior_model):','def _recover(measured, noise_cov, coefficient_var, bias, prior_model, suppression_weight):')
+s=s.replace('''    suppression_weight = 2.4
+    numerator = (component_response * (1. + suppression_weight * probability)
+                 - suppression_weight * std * density)
+    response = (numerator @ mixture) / (1. + suppression_weight * (probability @ mixture))
+    response = np.clip(response, -2.5, 2.5)
+    full_response = np.zeros((WINDOWS, 6))
+    full_response[ACTIVE] = response.reshape(len(ACTIVE), 6)
+    return rest, full_response''','''    weighted_tail = (component_response * probability - std * density) @ mixture
+    suppression_weight = np.asarray(suppression_weight)[..., None]
+    response = (response + suppression_weight * weighted_tail) / (
+        1. + suppression_weight * (probability @ mixture)
+    )
+    response = np.clip(response, -2.5, 2.5)
+    full_response = np.zeros((*response.shape[:-1], WINDOWS, 6))
+    full_response[..., ACTIVE, :] = response.reshape(*response.shape[:-1], len(ACTIVE), 6)
+    return rest, full_response
+
+
+def _calibrate_suppression(measured, noise, variance, bias, response, resting):
+    if len(response) < 12 or np.count_nonzero(response < -0.35) < 24:
+        return 2.4
+    candidates = np.array([1.2, 2.4, 4.8, 8.])
+    deviations = []
+    for i in range(len(response)):
+        keep = np.arange(len(response)) != i
+        prior = _response_prior(response[keep], resting[keep])
+        _, estimates = _recover(measured[i], noise[i], variance[i], bias, prior, candidates)
+        deviations.append(estimates - response[i])
+    error = np.stack(deviations, axis=1)
+    suppression = np.mean(error[:, response < -0.35]**2, axis=-1) / 0.102**2
+    laterality = error[:, :, ACTIVE, :][..., [0, 3]] - error[:, :, ACTIVE, :][..., [2, 5]]
+    lateral_loss = np.mean(laterality**2, axis=(1, 2, 3)) / 0.1045**2
+    change = np.mean(np.diff(error, axis=2)**2, axis=(1, 2, 3)) / 0.058**2
+    total = np.mean(error**2, axis=(1, 2, 3)) / 0.0585**2
+    loss = suppression + 0.35 * (lateral_loss + change + total)
+    loss += 0.015 * np.log2(candidates / 2.4)**2
+    return candidates[loss.argmin()]''')
+s=s.replace('''    for _ in range(3):
+        state1''','''    scale_low = np.logaddexp(0., -2.6) + 0.001
+    scale_diff = np.logaddexp(0., -1.65) + 0.001 - scale_low
+    for _ in range(8):
+        state1''')
+s=s.replace('''            scale_low = np.logaddexp(0., -2.6) + 0.001
+            scale_diff = np.logaddexp(0., -1.65) + 0.001 - scale_low
+''','')
+s=s.replace('''    for _ in range(8):
+        state1''','''    for iteration in range(8):
+        state1''')
+s=s.replace('''        if np.abs(delta).max() < 1.e-6:''','''        if np.abs(delta).max() < 1.e-6 or iteration == 7:''')
+s=s.replace('''        prior_model = _response_prior(cal_c, cal_s)
+        recovered = [
+            _recover(z, cov, var, np.tile(bias, WINDOWS), prior_model)
+            for z, cov, var in zip(observed, noise, coefficient_var)
+        ]
+        rest, response = (np.stack(items) for items in zip(*recovered))
+        variance = np.diagonal(noise, axis1=-2, axis2=-1).reshape(-1, WINDOWS, 6)
+        # Normalize precision to the scale of the frozen recurrence.
+        logp = np.clip(np.log(np.median(variance) / variance) * 0.25, -0.55, 0.55)
+''','''        prior_model = _response_prior(cal_c, cal_s)
+        bias = np.tile(bias, WINDOWS)
+        cal_noise *= inflation
+        cal_noise[:, np.arange(96), np.arange(96)] += 0.009**2
+        suppression_weight = _calibrate_suppression(
+            cal_z, cal_noise, cal_var, bias, cal_c, cal_s
+        )
+        recovered = [
+            _recover(z, cov, var, bias, prior_model, suppression_weight)
+            for z, cov, var in zip(observed, noise, coefficient_var)
+        ]
+        rest, response = (np.stack(items) for items in zip(*recovered))
+        z = rest[:, None] + np.exp(0.5 * rest[:, None]) * response
+        _, sensitivity = _expected_observation(z.reshape(-1, 96), coefficient_var.reshape(-1, 96))
+        variance = np.diagonal(noise, axis1=-2, axis2=-1) / np.maximum(sensitivity, 0.05)**2
+        log_precision = -np.log(variance.reshape(-1, WINDOWS, 6))
+        # Pool precision over time so isolated contact failures do not abruptly
+        # change the filter weights on an already interpolated trajectory.
+        typical = np.median(log_precision, axis=1, keepdims=True)
+        logp = np.clip(typical + np.clip(log_precision - typical, -0.75, 0.75), -7., 6.)
+''')
+open(p,'w').write(s)
+PY

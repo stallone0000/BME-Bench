@@ -1,7 +1,22 @@
-# Repair design and reproducibility
+# Round 1 reproduction
 
-The earlier design and receipts are archived under calibration/b-review and runs/final. The earlier phantom is absent from the current verifier. Use the active independent simulator in tests for all comparisons. The fixed seed is development data. A different master seed draws new surfaces, trajectories, noise and artifacts in all 12 acquisition conditions plus three invariant probes. The seed is changed only in an ephemeral container copy of the grader. All candidate files and the image are unchanged between runs. The complete task is frozen before drawing the held-out seed.
+The task directory contains the public workspace, reference installer and scoring pipeline. The checkout with private attribution lives here. See PROVENANCE.md. B-REPORT.md and C-REPORT.md are prior-round documents. The previous Role A tools are in calibration/r0-authoring.
 
-The solver uses a coupled inverse-depth field, exposure and pose fit in a rigid seven-frame window. Private regression.py removes chroma entirely to force a nontrivial gain update. Controls include a constant disparity offset model and a stronger planar inverse-depth calibration with the same optimizer as the reference. The second model can absorb a boresight offset and tilt. Field curvature still produces coherent residuals that bias motion and map estimates.
+Run from this directory on the shared ARM64 host. The runner builds the exact local image and caps CPU, threads, memory and networking for each isolated run. It removes each container on exit. The fresh seed is substituted in the container copy of the verifier. The test harness receives a burst at a time, with no seeds or regime labels in candidate inputs.
 
-See A-REPORT.md for the final run matrix, measurements and reproduction steps.
+```bash
+python3 audit.py
+bash run-r1.sh build
+bash run-r1.sh smoke
+bash run-r1.sh physics
+bash run-r1.sh witness
+bash check-recovery.sh
+bash run-r1.sh oracle
+bash run-r1.sh oracle "$(cat runs/r1/final.seed)"
+for control in r0_winner strong_competent_baseline decoupled_or_static standalone_bypass nop uniform_exposure; do
+    bash run-r1.sh "$control"
+done
+docker rmi -f bmebench-a-bme-272-icra-advancing-dense-endoscopic-re:r1 || true
+```
+
+Raw records for the final build live under runs/r1/verified. verify-r1.py reads those records, checks score arithmetic, margins, replay equality and negative controls, and writes status and report tables. paired-audit.py uses NumPy to verify distinct burst seeds. constant-speed.sh regenerates the full constant-velocity comparator. The run scripts use the original callbacks for the recovered solution. No adaptation to the scan interface is needed.

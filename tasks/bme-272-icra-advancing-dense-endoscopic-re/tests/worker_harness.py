@@ -65,6 +65,7 @@ def main():
     # Import trusted pipeline + candidate modules once per isolated worker
     try:
         import engine
+        import geometry
         import renderer
         import tracking
         import mapping
@@ -77,13 +78,39 @@ def main():
         })
         return
 
+    # Snapshot trusted pipeline callables to detect runtime monkey-patching
+    _orig_reconstruct = engine.reconstruct
+    _orig_engine_lift = engine.lift
+    _orig_renderer_lift = renderer.lift
+    _orig_renderer_render = renderer.render
+    _orig_geom_fns = (
+        geometry.setup_camera,
+        geometry.depths_to_points,
+        geometry.depth_to_normal,
+        geometry.get_pointcloud,
+        geometry.build_rotation,
+        geometry.transform_to_frame,
+    )
+
     # Record expected module file locations to verify anti-bypass
     mod_paths = {
         "engine": os.path.realpath(engine.__file__),
+        "geometry": os.path.realpath(geometry.__file__),
         "renderer": os.path.realpath(renderer.__file__),
         "tracking": os.path.realpath(tracking.__file__),
         "mapping": os.path.realpath(mapping.__file__),
     }
+    eval_real = os.path.realpath(eval_dir)
+    if (os.path.realpath(_orig_reconstruct.__code__.co_filename) != mod_paths["engine"]
+            or os.path.realpath(_orig_renderer_lift.__code__.co_filename) != mod_paths["renderer"]
+            or not all(p.startswith(eval_real + os.sep) for p in mod_paths.values())):
+        _send_obj(resp_fd, {
+            "ok": False,
+            "error": "pipeline_tampered_on_import",
+            "traceback": f"Unexpected pipeline paths: {mod_paths}",
+            "peak_rss_mb": _peak_rss_mb(),
+        })
+        return
     _send_obj(resp_fd, {
         "ok": True,
         "ready": True,
@@ -105,16 +132,35 @@ def main():
             for arr in (depth, rgb, K, prior):
                 arr.setflags(write=False)
 
-            # Also verify lifted arrays inside tracking/mapping cannot mutate K/prior
+            # Verify read-only inputs cannot be mutated
+            d_hash = hashlib.sha256(depth.tobytes()).hexdigest()
+            c_hash = hashlib.sha256(rgb.tobytes()).hexdigest()
             k_hash = hashlib.sha256(K.tobytes()).hexdigest()
             p_hash = hashlib.sha256(prior.tobytes()).hexdigest()
 
             try:
                 packet = engine.reconstruct(depth, rgb, K, prior)
 
-                if (hashlib.sha256(K.tobytes()).hexdigest() != k_hash
+                if (hashlib.sha256(depth.tobytes()).hexdigest() != d_hash
+                        or hashlib.sha256(rgb.tobytes()).hexdigest() != c_hash
+                        or hashlib.sha256(K.tobytes()).hexdigest() != k_hash
                         or hashlib.sha256(prior.tobytes()).hexdigest() != p_hash):
                     raise RuntimeError("Candidate mutated read-only input arrays")
+
+                cur_geom_fns = (
+                    geometry.setup_camera,
+                    geometry.depths_to_points,
+                    geometry.depth_to_normal,
+                    geometry.get_pointcloud,
+                    geometry.build_rotation,
+                    geometry.transform_to_frame,
+                )
+                if (engine.reconstruct is not _orig_reconstruct
+                        or engine.lift is not _orig_engine_lift
+                        or renderer.lift is not _orig_renderer_lift
+                        or renderer.render is not _orig_renderer_render
+                        or any(a is not b for a, b in zip(cur_geom_fns, _orig_geom_fns))):
+                    raise RuntimeError("Candidate monkey-patched fixed pipeline functions")
 
                 _send_obj(resp_fd, {
                     "ok": True,

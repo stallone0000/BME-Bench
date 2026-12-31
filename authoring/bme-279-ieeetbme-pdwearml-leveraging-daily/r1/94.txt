@@ -1,0 +1,53 @@
+python3 - <<'PY'
+p='utils_watch.py';s=open(p).read()
+s=s.replace('import numpy as np','from functools import lru_cache\n\nimport numpy as np',1)
+s=s.replace('    motion_frequency = freqs[slow][psd[slow].sum(axis=1).argmax()]','''    slow_power = psd[slow].sum(axis=1)
+    if slow_power.max() * freqs[1] < 0.0025:
+        return signal
+    motion_frequency = freqs[slow][slow_power.argmax()]''')
+a=s.index('    for order in range(');b=s.index('        margin =',a)
+s=s[:a]+'''    orders = np.arange(max(2, int(2.25 / motion_frequency)),
+                       min(14, int(7.5 / motion_frequency) + 1))
+    carriers = np.exp(1j * phase[:, None] * orders)
+    demodulations = sosfiltfilt(
+        envelope_filter, 2 * residual_signal[:, None, :] * carriers.conj()[..., None],
+        axis=0,
+    )
+    for carrier, demodulated in zip(carriers.T, demodulations.transpose(1, 0, 2)):
+''' +s[b:]
+a=s.index('\ndef _clean_signal')
+s=s[:a]+'''
+@lru_cache(maxsize=2)
+def _tilt_filter(fs):
+    return butter(6, 2.7, btype="highpass", fs=fs, output="sos")
+
+''' +s[a:]
+s=s.replace('    highpass = butter(6, 2.7, btype="highpass", fs=fs, output="sos")','    highpass = _tilt_filter(fs)')
+open(p,'w').write(s)
+p='activity_combination_loader.py';s=open(p).read()
+s=s.replace('import numpy as np','from functools import lru_cache\n\nimport numpy as np',1)
+s=s.replace('def _directions(count):','@lru_cache(maxsize=1)\ndef _directions(count):')
+s=s.replace('def _demodulate(signal, carrier, fs, width):\n    lowpass = butter(4, width, fs=fs, output="sos")', '''@lru_cache(maxsize=6)
+def _envelope_filter(fs, width):
+    return butter(4, width, fs=fs, output="sos")
+
+
+def _demodulate(signal, carrier, fs, width):
+    lowpass = _envelope_filter(fs, width)''')
+s=s.replace('0.053 * length + 0.43 * np.minimum(noise, 0.23) + 0.95 * floor','0.056 * length + 0.43 * np.minimum(noise, 0.23) + 1.05 * floor')
+open(p,'w').write(s)
+PY
+python3 smoke.py
+PYTHONPATH=/workspace:/tmp OPENBLAS_NUM_THREADS=2 python3 - <<'PY'
+from time import perf_counter
+import numpy as np
+import wrist_check,wrist_stress
+from runner import process
+for case in [wrist_check,wrist_stress]:
+ a=[]; start=perf_counter()
+ for i in range(32):
+  fs=100 if i%2==0 else 200
+  raw,ref,*_=case.fixture(i,fs)
+  a.append(case.readout(ref,process(raw,fs),fs))
+ print(case.__name__,np.mean(a,axis=0),np.max(a,axis=0),perf_counter()-start,flush=True)
+PY

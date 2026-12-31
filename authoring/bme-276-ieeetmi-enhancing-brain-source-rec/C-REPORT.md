@@ -1,99 +1,81 @@
-# BME-Bench v1.0 — Role C Independent Engineering, Real-Systems & Anonymity Audit Report
+# Role C Independent Engineering, Real-Systems & Anonymity Audit — `bme-276-ieeetmi-enhancing-brain-source-rec` (Round 1)
 
-**Task ID:** `bme-276-ieeetmi-enhancing-brain-source-rec`  
-**Theme / Stack:** `T07_NRE` / `neuro-signal`  
-**Verdict:** `ready_for_luna`  
-**Score:** **96 / 100**  
-**Defects:** `0`
+- **Task ID**: `bme-276-ieeetmi-enhancing-brain-source-rec` (`T07_NRE`, stack `neuro-signal`)
+- **Audit Scope**: Independent Round 1 review of task package (`tasks/bme-276-ieeetmi-enhancing-brain-source-rec/`), authoring provenance & controls (`authoring/bme-276-ieeetmi-enhancing-brain-source-rec/`), and native Harbor 0.28.0 receipts (`synth/b-verify-jobs/bme-276-ieeetmi-enhancing-brain-source-rec-{oracle,nop}`).
+- **Verdict**: **`ready_for_luna`** — **Score: 96 / 100** (0 real defects).
 
 ---
 
-## 1. Strict Full-Text 2025–2026 Paper + Official Repo Verification
-
-- **Seed Metadata (`seed_spec.json`):** `pub_year = 2026` (valid in `{2025, 2026}`), IEEE TMI, DOI `10.1109/tmi.2025.3594724`, preprint `2411.00143v2`.
-- **Full-Text Paper Assets:**
-  - `authoring/.../paper.txt`: Present (symlink to prefetched), **67,979 chars** (68,633 bytes), well above the `>= 14,000` char requirement.
-  - `authoring/.../paper.pdf`: Present (symlink to prefetched), **8,894,633 bytes**, verified valid PDF 1.7 (`%PDF-1.7`, 13 pages).
-- **Provenance Mapping (`PROVENANCE.md`):** Maps 7 concrete paper sections/equations/figures (`II-A (1)`, `III-A (2) Fig. 1 Appendix A`, `III-B Fig. 2 (3)`, `III-C (4) V-F V-G`, `IV-B (5)–(6) Fig. 3`, `IV-C (7)–(12) V-A to V-D`, `Appendix B Fig. 11 V-E VI-A`) to concrete upstream repo files (`conditioning/EEG_forward_model.py`, `conditioning/utils.py`, `networks/unet.py`, `supervised_model.py`, `utils/data_utils.py`, `utils/metrics.py`, `evaluation_script.py`, `utils/things_eeg.py`, and nominal/alternate BEM lead-field arrays).
-- **Official Upstream Checkout (`upstream-repo/`):** Exists with clean working tree and exact `HEAD` SHA `4545f5f50ab4e74ed6a87ea297cb952b88c0aead`, matching `seed_spec.json` and `PROVENANCE.md`.
-- **Substantive Upstream Code Integration on Critical Path:**
-  - `environment/EEG_forward_model.py` directly adapts upstream `mkfilt_eloreta_v2` (vectorized as `inverse_filter`) and `EEGforward` (`forward_specific`, `pseudo_inv_specific`, `vector_to_volume`, `volume_to_vector` on the 15³ lattice with `(0,1,0,1,0,1)` high-side padding to 16³).
-  - `environment/unet.py` retains upstream `QKVAttention` verbatim from `networks/unet.py` lines 395–424 alongside `SpatialBlock` on the mandatory two-stage execution path (`pseudo_inv_specific -> condition -> SpatialBlock -> volume_to_vector`).
-  - `tests/head0.npz` (`(2, 61, 599, 3)` float32 lead fields, `xyz`, `ijk`) and `tests/head1.npz` (`(2, 61, 531, 3)` float32 lead fields, `xyz`, `ijk`) are extracted directly from the upstream anatomical head BEM models.
-  - `standalone-bypass` control verified at `reward = 0.0` (caught by `two_stage_pipeline_and_anti_bypass` and failing all 12 sessions).
-
-**Gate 1 Verdict:** PASS.
+## 1. Strict 2025–2026 Full-Text Paper & Official Repo Grounding (PASS)
+- **Publication Year & Source**: `seed_spec.json` confirms `pub_year = 2026`, venue `IEEE TMI`, DOI `10.1109/tmi.2025.3594724`, arXiv preprint v2 (`2411.00143v2`).
+- **Full-Text Paper Artifacts on Disk**:
+  - `paper.pdf`: Valid PDF 1.7, 13 pages, verified via `file` and `pdfinfo` (`Enhancing Brain Source Reconstruction by Initializing 3D Neural Networks with Physical Inverse Solutions`, Morik et al.).
+  - `paper.txt`: `68,633` bytes (`1,835` lines), well above the `14,000` char requirement.
+- **Official Upstream Repository**:
+  - `upstream-repo/` exists locally at exact verified `git rev-parse HEAD` = `4545f5f50ab4e74ed6a87ea297cb952b88c0aead`, matching `seed_spec.json` `head_sha` and `PROVENANCE.md`.
+  - `PROVENANCE.md` explicitly maps Paper Sections II-A, III-A–C, IV-A–D, V-A–G, VI-A, Appendices A–B, and Equations (1)–(13) to upstream files (`conditioning/EEG_forward_model.py`, `conditioning/utils.py`, `networks/unet.py`, `supervised_model.py`, `utils/data_utils.py`, `utils/metrics.py`, `evaluation_script.py`) and transparently documents the Round 1 switched-acquisition benchmark extensions.
+- **Substantive Source-Code Integration on Critical Path**:
+  - `environment/EEG_forward_model.py` directly embeds the vectorized block-weighted eLORETA solver (`inverse_filter`, from `conditioning/utils.py:mkfilt_eloreta_v2`) and the volumetric `EEGforward` forward/inverse gather-scatter operators (`forward_specific`, `pseudo_inv_specific`, `vector_to_volume`, `volume_to_vector` with high-side padding from `conditioning/EEG_forward_model.py`).
+  - `environment/unet.py` directly preserves `QKVAttention` from upstream `networks/unet.py`, which the oracle executes inside `SpatialBlock.forward` to pool candidate spatial current maps.
+  - `tests/head0.npz` (`(2, 61, 599, 3)`) and `tests/head1.npz` (`(2, 61, 531, 3)`) are extracted from the real prefetched dual-conductivity BEM head geometries (`fsaverage` and `OAS004`).
+  - Runtime two-stage enforcement verified: Role B's `c2_standalone_bypass` fails cleanly (`0.0`).
 
 ---
 
-## 2. Day-1 Anonymity & Zero Provenance Leak Audit
-
-- **Agent-Visible Files (`instruction.md`, `task.toml`, `environment/CONTRACT.md`, `environment/Dockerfile`, `environment/EEG_forward_model.py`, `environment/unet.py`, `environment/smoke.py`):**
-  - Full case-insensitive regex grep across all agent-visible files returned **0 matches** for paper title, author surnames (`Morik`, `Hashemi`, `Müller`/`Muller`, `Haufe`, `Nakajima`), venue (`IEEE TMI`), DOI (`10.1109`), arXiv/bioRxiv IDs (`2411.00143`), GitHub/GitLab URLs (`3d-piunet`), HTTP/HTTPS URLs, or upstream dataset/method identifiers (`eloreta`, `fsaverage`, `OAS004`).
-- **Entire Task Tree (`tasks/bme-276-ieeetmi-enhancing-brain-source-rec/`):**
-  - Full case-insensitive grep returned **0 matches** for local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`).
-- **Metadata & Packaging Hygiene:**
-  - `tests/head0.npz` and `tests/head1.npz` contain only pure numeric arrays (`fields.npy`, `xyz.npy`, `ijk.npy`) with normalized zip timestamps `(1980, 1, 1, 0, 0, 0)`.
-  - Required BSD-3 and MIT license notices are preserved in `tests/NOTICE` (outside the agent image).
-  - `task.toml` specifies `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T07_NRE"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, and contains **no** `[verifier.environment]` block.
-
-**Gate 2 (Anonymity) Verdict:** PASS (`anonymity_clean: true`).
+## 2. Day-1 Anonymity & Zero Provenance Leak Audit (PASS)
+- **Zero Paper/Author/Repo Leaks**: Automated case-insensitive regex grep across `instruction.md`, `task.toml`, `environment/**`, `solution/**`, and `tests/{test.sh,b_grader.py,b_worker.py}` returned **0 matches** for paper title, author surnames, venue, DOI, arXiv/bioRxiv IDs, or GitHub/GitLab URLs.
+- **Zero Internal Environment Leaks**: **0 matches** for local usernames (`zhousongtang`, `shiqilong`, `hongyisen`, `stallone`), hostnames (`spark-7873`), internal groups (`labdata`), `/data/shared`, or domestic mirror URLs (`pypi.tuna`, `mirrors.tuna`, `tsinghua.edu`, `hf-mirror`) across the entire task directory.
+- **Fixture & License Hygiene**:
+  - `tests/head0.npz` and `tests/head1.npz` zip entries verified with fixed `(1980, 1, 1, 0, 0, 0)` timestamps and `0` extra bytes.
+  - `tests/NOTICE` preserves upstream BSD-3/MIT attribution strictly outside `environment/` (never copied into the agent container).
+- **`task.toml` Compliance**: `author_name = "BME-Bench"`, `difficulty = "hard"`, `category = "T07_NRE"`, `cpus = 2`, `memory_mb = 4096`, `gpus = 0`, `verifier.timeout_sec = 600.0`, and **no** `[verifier.environment]` block.
 
 ---
 
-## 3. Real-BME-Systems Authenticity Audit
-
-- **Domain & Physics Authenticity:** Genuine volumetric 3D EEG brain source reconstruction over real 14 mm rotated-lattice anatomical BEM lead fields (`M = 50–61` electrodes, `N = 531–599` active cortical/subcortical voxels, free 3D dipole orientation). Solving the benchmark requires coupled biomedical inverse physics across each 448-event session:
-  1. Exact voltage recovery through the nominal eLORETA block-weight inverse operator $P$;
-  2. Robust rejection of isolated signed electrode contact transients (up to 65% of events, 1–4 electrodes, $2$–$8\times$ clean std);
-  3. Joint session-wide blind calibration of positive amplifier gains $g$ and tissue conductivity interpolation $\lambda \in [0, 1]$ between nominal and alternate BEM lead fields;
-  4. Adaptation to session-level spatial width distribution shifts (`10–30 mm`) and rotated/permuted volumetric storage lattices (`ijk` decoupled from head-frame `xyz`);
-  5. Uncertainty-aware Bayesian spatial current reconstruction balancing diffuse linear smearing against sharp MAP peak/width bias across 5 simultaneous metrics.
-- **Container & Runtime Hygiene:**
-  - `environment/Dockerfile` builds from authorized `bmebench-base-neuro-signal:arm64`, keeps the default `root` user, enforces `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2`, runs 100% offline deterministically on CPU, and peaks at **1636.53 MiB** combined RSS (`worker = 1480.21 MiB`, `grader = 156.32 MiB`) — well within the `<= 3072 MiB` budget.
-- **Oracle Integrity (`solution/solve.sh`):** Cleanly appends `EEG_forward_model.inc` and `unet.inc` below `# EDIT BELOW`; does not read `/tests/` or cheat; uses `QKVAttention` from `unet.py` for chunked posterior pooling.
-
-**Gate 3 (Real-Systems Authenticity) Verdict:** PASS (`real_systems_verified: true`).
+## 3. Real-BME-Systems Authenticity Audit (PASS)
+- **Authentic Biomedical Engineering Physics & Signal Processing**: Genuine volumetric EEG source imaging (ESI) on two real rotated 14 mm volumetric BEM head models (`N = 599`, `N = 531`; `M = 50..61` electrodes; dual skull-conductivity lead fields) with non-stationary cable reconnection switching (unmarked split `t_split ∈ {256, 288, 320, 352, 384}`), piecewise-constant amplifier gain mismatch, pre-gain reference fluctuations, post-gain spatial cable pickup, sparse transient contact faults, heteroscedastic channel noise, and unknown skull conductivity interpolation `λ ∈ [0, 1]`. Neither an offline stdin/stdout puzzle nor a generic black-box ML wrapper.
+- **Container & Determinism**:
+  - `environment/Dockerfile` uses authorized `FROM bmebench-base-neuro-signal:arm64`, keeps default `root` user, enforces `OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TORCH_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1`, and runs 100% offline deterministically (`max_abs_diff = 0.000e+00` on session-0 repeat).
+  - Resource budget stays well within limits: combined grader + worker peak RSS `1729.16 MiB <= 3072.00 MiB` (`<= 3 GiB`), worker wall time `80.225 s <= 510.0 s`.
 
 ---
 
-## 4. Anti-Shortcut, Fairness & Discrimination Controls Audit
-
-- **No Shortcut / No Recipe Leak:** The inverse problem is non-convex (blind $(g, \lambda)$ + heavy-tailed outliers + latent $(c, \sigma, u)$ posterior integration), not self-fuzzable or self-certifiable KKT. `CONTRACT.md` specifies exact interfaces, physical conventions, observation model, and evaluation equations without leaking algorithm recipes.
-- **Fair Oracle Headroom:** Across all 65 continuous metric gates (5 pooled + 12 sessions × 5 axes), oracle headroom is **24.70%–61.82%** (minimum `24.70%` on `B5_h1_high_noise_hetero` `Field`, pooled `25.66%–27.40%`, Band A min `30.93%`), comfortably exceeding `>= 15%`. Zero host-load microbenchmarks.
-- **Verified Role B Discrimination Controls (`authoring/.../b-controls/`):**
-  1. `nop`: `reward = 0.0` (`0/2` passed, aborted at static contract check).
-  2. `standalone-bypass`: `reward = 0.0` (`6/20` passed, `8/8` families failed including `two_stage_pipeline_and_anti_bypass` and all 12 sessions).
-  3. `decoupled-static`: `reward = 0.0` (`7/20` passed, `7/8` families failed; fails all 12 sessions + pooled).
-  4. `strong-competent-baseline` (exact $P$ inversion + 2-step robust Huber gain + dense 15-width Gaussian MAP search + per-event IRLS, fixed $\lambda=0.5$): `reward = 0.0` (`10/20` passed, **7/8 families failed** across 9/12 sessions + pooled).
-  5. `strong-mmse-fixed-lambda` (full Bayesian MMSE posterior expectation over 11 widths × $N$ voxels + 3-step robust gain + IRLS, fixed $\lambda=0.5$): `reward = 0.0` (`17/20` passed, **2/8 families failed**: `A3_h0_high_cond_gain`, `A4_h1_extreme_cond_gain`, `pooled_12_session_sla`), proving joint conductivity estimation is strictly load-bearing.
-
----
-
-## 5. Verification of Role B Native Harbor 0.28.0 Receipts
-
-All files in `tasks/bme-276-ieeetmi-enhancing-brain-source-rec/` have latest mtime `2026-12-31T08:28:17.71Z`, strictly preceding both Harbor trials, and both trials share identical `task_checksum = bbec24ba388085df31c776d8d3153a760d74b3c44a50eab1127f0cc177f875aa`:
-
-| Trial | Directory | `reward.txt` | `exception_info` | `reward_valid` | Cases Passed | Runtime |
-|---|---|---:|---|---|---:|---:|
-| **Oracle** | `bme-276-ieeetmi-enhancing-brain-source-rec-oracle/bme-276-ieeetmi-enhancing-brain__Vnokait` | **1.0** | `null` | `true` | **20 / 20** (`8/8` families) | `22.234 s` verify (`20.405 s` worker) |
-| **Nop** | `bme-276-ieeetmi-enhancing-brain-source-rec-nop/bme-276-ieeetmi-enhancing-brain__RERkFEQ` | **0.0** | `null` | `true` | **0 / 2** (static contract fail) | `0.0 s` verify |
+## 4. Anti-Shortcut, Fairness & Discrimination Audit (PASS)
+- **No Algorithm Leakage & Non-Self-Fuzzable**: `CONTRACT.md` specifies the physical observation equations, coordinate/unit conventions, hard norm bounds (`0.05 <= ||Y||_F <= 4.0 nA·m`), exact metric definitions, and ceilings without leaking the inference recipe (neural-covariance-whitened exterior contrast mode split detection, robust conditional fault screening, 5-parameter profiled residual-Jacobian gauge-constrained Gauss-Newton updates, and `QKVAttention` map pooling).
+- **Zero Cheating in Oracle**: `solution/solve.sh` only splices `/solution/EEG_forward_model.inc` and `/solution/unet.inc` below `# EDIT BELOW` in `/workspace/`. Neither `.inc` reads `/tests/`, accesses external files, or bypasses the two-stage pipeline.
+- **Role B Discrimination Controls Verified on Disk (`authoring/.../b-controls/r1/`)**:
+  - All **7 wrong controls** independently verified at `reward = 0.0`:
+    1. `c1_nop` (`1/34` pass) — untouched starter.
+    2. `c2_standalone_bypass` (`3/34` pass) — disguised pass-through rejected by `F1_two_stage_runtime_contract`.
+    3. `c3_decoupled_static` (`9/34` pass; fails all 5 quantitative families `F2`–`F6`) — single-segment CAR + static Tikhonov MNE.
+    4. `c4_strong_competent_baseline` (`9/34` pass; fails `F2`–`F6`) — segmented split detection + trimmed gain + MAD fault mask + top-2 SVD interference projection + Bayesian MMSE at `λ = 0.5`.
+    5. `c4b_strong_em_fixed_lambda` (`9/34` pass; fails `F2`–`F6`) — full segmented alternating EM (`g`, `k`, faults, split) + Bayesian MMSE at fixed midpoint `λ = 0.5`.
+    6. `c5_strong_em_no_pickup` (`9/34` pass; fails `F2`–`F6`) — full segmented alternating EM (`g`, `λ`, faults, split) removing reference only without cable pickup `k`.
+    7. `c6_r0_winner` (`9/34` pass; fails `F2`–`F6`) — archived Round 0 `gpt-6.2-sol medium` winning solver fails all 25 quantitative ceilings cleanly in Round 1.
 
 ---
 
-## 6. Ground-Truth Spot-Check (`tests/` vs `CONTRACT.md`)
+## 5. Verified Native Harbor 0.28.0 Receipts (No Redundant Re-Run)
+Verified directly from Role B's Harbor 0.28.0 output artifacts (executed at `2026-12-31T09:33:06Z`–`09:35:19Z`, strictly after the final task edit at `09:20:52Z`):
+- **Oracle Receipt** (`bme-276-ieeetmi-enhancing-brain-source-rec-oracle/bme-276-ieeetmi-enhancing-brain__dDRDMbT`):
+  - `verifier/reward.txt`: `1.0`
+  - `result.json`: `exception_info: null`, `verifier_result: {"rewards": {"reward": 1.0}}`
+  - `verifier/results.json`: `34 / 34` checks pass across all 7 families (`F1`–`F7`), `worker_wall_sec = 80.225 s` (`<= 510.0 s`), `total_rss_mib = 1729.16 MiB` (`<= 3072.00 MiB`), `max_torch_threads = 2`, `repeat_max_abs_diff = 0.000e+00`.
+  - **Fair Oracle Headroom**: Across all 25 continuous SLA checks (4 regimes + pooled × 5 metrics), headroom spans **+17.270%** (`Contact Peak`) to **+28.246%** (`Reference Transport`), with all 5 pooled axes tightly balanced between **+19.55%** and **+21.26%** (well above the `>= 15%` fairness requirement).
+- **Nop Receipt** (`bme-276-ieeetmi-enhancing-brain-source-rec-nop/bme-276-ieeetmi-enhancing-brain__eanTtg3`):
+  - `verifier/reward.txt`: `0.0`
+  - `result.json`: `exception_info: null`, `verifier_result: {"rewards": {"reward": 0.0}}`
+  - `verifier/results.json`: `1 / 34` pass (`F1_prefix_integrity` only; `33` failed).
 
-1. **Prefix/Suffix Integrity Digests (`run_verifier.py` `STARTER_SPEC` vs `environment/*.py`):** Independently recomputed SHA-256 digests through `# EDIT BELOW\n` for both `EEG_forward_model.py` and `unet.py`; both prefix and suffix hashes match `STARTER_SPEC` identically.
-2. **Exact Metric Formulas (`run_verifier.py` `_evaluate_session_metrics` vs `CONTRACT.md`):**
-   - `Direction`: $\sum_i p_i \sqrt{\max(0, 2 - 2 X_i \cdot Y_i / (a_i \max(b_i, 10^{-12})))}$ matches `CONTRACT.md` exactly.
-   - `Transport`: 7 exact projection axes normalized to unit vectors, ascending sort on `xyz @ d`, exact cumulative mass difference integrated over `np.diff(z[order])`, averaged over 7 directions — matches `CONTRACT.md` verbatim.
-   - `Current`, `Peak`, `Field`, hard bounds (`finite` and $0.05 \le \|Y\|_F \le 4.0$), and all 15 `LIMITS` entries (`Pooled`, `Band A (7)`, `Band B (5)`) match `CONTRACT.md` to every digit with inclusive `<=` in `float64`.
-3. **Physical Generative Bounds & Rotated Lattice (`run_verifier.py` `SESSION_SPECS` + `_transform_ijk` vs `CONTRACT.md`):**
-   - Every hidden session strictly obeys `B=448`, `M in [50, 61]`, `N in {531, 599} ⊂ [500, 650]`, `sigma in [10, 30] mm`, `||X||_F in [0.6, 1.6] nA·m`, `lam in [0, 1]`, `log g in [-0.5, 0.5]` before mean-1 normalization, `nl_ev in [0.06, 0.46] ⊂ [0.05, 0.50]`, minority transients (`1..4` channels), and proper 3D `ijk` rotations (`rot_a`, `rot_b`) staying inside `[0, 14]` while preserving head-frame `xyz` and component order.
-4. **Anti-Bypass Instrumentation (`worker_exec.py`):** Non-invasively checks 1-to-1 two-stage wiring, catches trivial pass-throughs without false positives on genuine Stage 1/Stage 2 implementations, checks immutability of fixed `EEGforward` methods, checks zero stdout on both Python `sys.stdout` and OS fd 1, and checks determinism + cross-session independence via a trailing rerun of session 0 (`max_abs_diff = 0.0 <= 1e-7`).
+---
+
+## 6. Ground-Truth Spot-Check of Hidden Tests vs `CONTRACT.md` (PASS)
+1. **Prefix Integrity Constants (`b_grader.py:21-40`)**: Independently hashed `environment/EEG_forward_model.py` (`3264` bytes through `# EDIT BELOW\n`, SHA-256 `e54dccef...705c`) and `environment/unet.py` (`1405` bytes, SHA-256 `0b33369c...4dc1`) — exact byte-for-byte match.
+2. **Generative Acquisition Model & Session Bounds (`b_grader.py:52-74, 195-274`)**: Verified `B = 640`, stratified uniform draws for widths/norms/noise fractions, population `ddof=0` standard deviation for `s` and cable vector `k`, `L = (1 - λ) fields[0] + λ fields[1]`, pre-gain reference `g * (V + s R u)` + post-gain pickup `s C v k` + `noise * e + fault`, and all 8 session parameter tuples strictly inside `CONTRACT.md` ranges.
+3. **Metric Formulas & All 25 Ceilings (`b_grader.py:42-48, 277-330`)**: Verified exact float64 formulas for Current, signed Direction chord error, 7-direction sliced Transport (mm), Peak, Clean Field, hard Frobenius norm bounds `[0.05, 4.0]`, inclusive `<=` checks with zero tolerance, and exact digit-for-digit match of all 25 ceilings against `CONTRACT.md`.
+4. **Isolated Worker Runtime Guards (`b_worker.py`)**: Verified clean staging directory import, targeted `/tests` and `/logs` open audit hook without breaking OpenBLAS/PyTorch, exact `features is cond_result` identity check, single-call tracking, and pass-through rejection.
 
 ---
 
 ## Final Decision
-
-Zero defects identified. All authenticity, provenance, anonymity, fairness, discrimination, and Harbor 0.28.0 receipt checks pass decisively. **Approved as `ready_for_luna` (score 96/100).**
+Zero defects identified across provenance, authenticity, anonymity, fairness, discrimination, and Harbor 0.28.0 verification receipts. Approved as **`ready_for_luna`** with score **96 / 100**.

@@ -1,0 +1,94 @@
+Standalone fitted survival curves (1536, 3)
+integrity backbone pass 
+Traceback (most recent call last):
+  File "/tests/worker.py", line 50, in <module>
+    send(sink, run(op, inputs))
+               ^^^^^^^^^^^^^^^
+  File "/tests/worker.py", line 26, in run
+    model = survival.CoxLoss()
+            ^^^^^^^^^^^^^^^^
+AttributeError: module 'survival' has no attribute 'CoxLoss'
+contract execution fail ValueError EOF: reading magic string, expected 8 bytes got 0
+Traceback (most recent call last):
+  File "/tests/verify.py", line 109, in <module>
+    run()
+  File "/tests/verify.py", line 52, in run
+    got = call("loss", r[:64], labels[:64])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 34, in call
+    return receive(worker.stdout)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/channel.py", line 17, in receive
+    return np.lib.format.read_array(Stream(pipe), allow_pickle=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/numpy/lib/_format_impl.py", line 820, in read_array
+    version = read_magic(fp)
+              ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/numpy/lib/_format_impl.py", line 242, in read_magic
+    magic_str = _read_bytes(fp, MAGIC_LEN, "magic string")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/numpy/lib/_format_impl.py", line 1023, in _read_bytes
+    raise ValueError(msg % (error_template, size, len(data)))
+ValueError: EOF: reading magic string, expected 8 bytes got 0
+resources combined_peak pass 1110.1 MiB
+resources runtime pass 8.04s
+
+real	0m9.613s
+user	0m3.193s
+sys	0m0.542s
+667611136
+BEGIN_RESULT
+{
+  "counts": {
+    "total": 4,
+    "pass": 3,
+    "fail": 1
+  },
+  "reward": 0.0,
+  "elapsed_sec": 8.043063072953373,
+  "peak_mib": 1110.08984375,
+  "metrics": {},
+  "families": {
+    "contract": {
+      "total": 1,
+      "pass": 0,
+      "fail": 1
+    },
+    "integrity": {
+      "total": 1,
+      "pass": 1,
+      "fail": 0
+    },
+    "resources": {
+      "total": 2,
+      "pass": 2,
+      "fail": 0
+    }
+  },
+  "cases": [
+    {
+      "family": "integrity",
+      "name": "backbone",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "family": "contract",
+      "name": "execution",
+      "status": "fail",
+      "detail": "ValueError EOF: reading magic string, expected 8 bytes got 0"
+    },
+    {
+      "family": "resources",
+      "name": "combined_peak",
+      "status": "pass",
+      "detail": "1110.1 MiB"
+    },
+    {
+      "family": "resources",
+      "name": "runtime",
+      "status": "pass",
+      "detail": "8.04s"
+    }
+  ]
+}

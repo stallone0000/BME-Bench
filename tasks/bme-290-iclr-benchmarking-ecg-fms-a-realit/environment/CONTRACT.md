@@ -54,14 +54,14 @@ The authoritative downstream mapping is supplied in `probe.py` and `parameters.j
 
 ## Acceptance
 
-There are 12 hidden acquisition and morphology regimes with 96 independent records each. For each loss, form the arithmetic mean of the record losses in each regime. The pooled value is the unweighted mean of the twelve means. The worst value is their maximum, separately for each column. No record weighting by mask size or dropping difficult cases is allowed. All ten comparisons use inclusive upper limits without rounding or extra tolerance.
+There are 12 hidden acquisition and morphology regimes with 96 independent records each. For each loss, form the arithmetic mean of the record losses in each regime. The pooled value is the unweighted mean of the twelve means. The worst value is their maximum, separately for each column. Ties have the same loss and require no regime selection. No record weighting by mask size or dropping difficult cases is allowed. All ten comparisons use inclusive upper limits without rounding or extra tolerance.
 
 | Loss | Pooled | Worst regime |
 | --- | ---: | ---: |
-| Displacement (mV) | 0.0096 | 0.0123 |
-| Complex (mV) | 0.0205 | 0.0250 |
-| Repolarization (mV) | 0.0163 | 0.0197 |
-| Gap (mV) | 0.0140 | 0.0180 |
-| Measurement drift | 0.0535 | 0.0760 |
+| Displacement (mV) | 0.0049 | 0.0071 |
+| Complex (mV) | 0.0094 | 0.0122 |
+| Repolarization (mV) | 0.0082 | 0.0126 |
+| Gap (mV) | 0.0073 | 0.0100 |
+| Measurement drift | 0.0340 | 0.0491 |
 
 Reward is 1.0 only if every requirement passes and 0.0 otherwise. The single smoke record checks shapes and execution only.

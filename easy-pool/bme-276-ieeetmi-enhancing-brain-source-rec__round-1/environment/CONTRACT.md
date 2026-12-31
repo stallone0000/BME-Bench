@@ -1,0 +1,58 @@
+# Switched-acquisition EEG current imaging
+
+## Interface
+
+Implement both methods below the literal `# EDIT BELOW` lines. Keep each file byte-for-byte intact through the newline of that marker. Both editable method bodies must change. A bare return of the starter argument still counts as unchanged. The worker imports just these two files from a clean directory. Put additional definitions and imports in their editable regions. No other submission files are loaded.
+
+* `EEGforward.condition(self, volume, noise)` in `EEG_forward_model.py` receives the inverse image and the noise calibration. Return features of your choice.
+* `SpatialBlock.forward(self, model, features)` in `unet.py` receives the same EEGforward instance and those features. Return a finite CPU floating torch tensor of shape (B,3,16,16,16) with reconstructed currents. The worker calls the provided forward path once per session under torch.no_grad(). It gathers the active sites and evaluates the resulting (B,N,3) array in float64.
+
+Use both stages for reconstruction. Each must run exactly once on its intended inputs. The feature object passed to the spatial stage must be the conditioning result itself. Passing through the unchanged inverse tensor or returning only unchanged volume and/or noise entries in a tuple, list or dictionary is invalid. Returning a spatial tensor identical to a tensor received as features is invalid. Preserve the fixed pipeline, including the supplied inverse, spatial mapping and gather. Do not replace methods at runtime, inspect the caller, access files or other processes, use external data, identify cases, or write to standard output. Diagnostics can use standard error. Use deterministic CPU computations with at most two threads. Verification has a 600 s outer budget, a 560 s grader timeout and a 510 s wall timeout for the entire worker including import and repeat. The sum of grader and worker peak resident sizes must be at most 3072 MiB (sum rounded to two decimals). The container has two CPUs, 4096 MiB RAM and no GPU. The first recording is run again after the other seven. Its gathered output must agree to a maximum absolute component difference of 10⁻⁷ nA·m or less. No training data or persistent state between sessions is available as part of the interface. Treat each batch independently. A fresh model is constructed per batch in a shared Python process.
+
+## Physical arrays and indexing
+
+All indices start at zero. B is 640 ordered snapshots in a session, M is 50–61 retained electrodes, N is 500–650 active sites. The smoke fixture has smaller arbitrary dimensions. Numeric inputs are finite float64 unless explicitly integer. Each row is a single event at one response latency. Row order tracks acquisition, with no within-event trace or auxiliary baseline. The complete batch is available at once. Return events in input order.
+
+* `model.xyz` is an (N,3) NumPy array of voxel centres in mm in the head frame. Its origin is the head coordinate origin. Axes are right, anterior and superior. Use the coordinates as given, without changes of basis. They specify physical distances on a rotated 14 mm lattice.
+* `model.ijk` is an integer (N,3) array of unique grid subscripts in [0,14]. The spatial array origin is the low corner of this lattice. The three storage dimensions follow the supplied index columns. They need not align with head axes. Component order always follows xyz, even when the lattice is rotated. The entry for site i is `volume[b,:,*model.ijk[i]]`. Inactive grid sites and the added high plane at index 15 on each dimension are zero on input and discarded on output. No wrapping, reflection or low-side padding. Every retained site has equal voxel weight.
+* `model.fields` is a NumPy array of shape (2,M,N,3). Each slice along the first axis is a lead field. Its coefficients map nA·m of dipole moment to nV. Sensor rows are aligned across all inputs, with unavailable electrodes removed. They have a common fixed reference. No additional referencing, centering or intercept is implicit.
+* `volume` is the (B,3,16,16,16) CPU torch tensor produced from noisy voltages by the supplied nominal inverse. Its units are nA·m. `model.forward_matrices[0]["P"]` contains the corresponding (M,N,3) coefficients, in nA·m per nV. The fixed inverse uses the first field. The raw voltage array is internal to the fixed acquisition path.
+* `noise` is a (B,M) NumPy array of known positive RMS noise levels in nV, before transient contamination. It excludes all coherent interference and calibration bias.
+
+## Signal family
+
+Each snapshot has one extended generator. Its centre is a retained voxel. Magnitude has an isotropic Gaussian profile in physical Euclidean distance with a spatial standard deviation between 10 and 30 mm. Evaluate only on the retained sites. The full map has Frobenius norm between 0.6 and 1.6 nA·m. All its nonzero moments share one signed unit direction, which is free in three dimensions. Each centre occurs once or twice in random order, with all sites represented. Signed directions are independent and uniform on the sphere. Widths and norms are independently shuffled stratified uniform samples (one random draw per equal interval). The width range depends on the acquisition cohort.
+
+For event t, centre j, width w, unit direction d and norm A, set hᵢ = exp(−‖xyzᵢ − xyzⱼ‖²/(2w²)) and Xᵢ = A hᵢ d / ‖h‖₂. The only target is X. The session field is L = (1−λ) fields[0] + λ fields[1] with unknown fixed λ in [0,1]. Define Vₘ = Σᵢ꜀ L[m,i,c] X[i,c] and s as the population standard deviation of V over retained electrodes. The fixed inverse receives the following measurement in nV.
+
+    measured[m] = g[m] (V[m] + s R u) + s C v k[m] + noise[t,m] e[m] + fault[m]
+
+* One unmarked reconnection splits the recording after 256, 288, 320, 352 or 384 events. Before and after it the gain vector g and pickup pattern k are independently drawn and constant within each segment. Electrode order, L and the relative noise profile remain unchanged.
+* For each segment, raw log gains are independent uniform in [−G,G]. Exponentiate then divide by the arithmetic mean. The cable pattern is an independent standard normal vector across retained channels, demeaned and divided by its population standard deviation.
+* At each event u, v and all e[m] are fresh independent standard normals. The reference disturbance precedes amplification. Cable pickup is additive after amplification. R and C are their respective scale factors. The independent noise calibration is s times a stratified uniform event fraction times a fixed channel profile. Profile log values are independently uniform in [−0.44,0.44] before exponentiation and arithmetic mean normalization.
+* With the session fault probability, choose one to four distinct channels uniformly (uniform count). Each gets a separate random sign times s times a uniform magnitude in [1.5,6]. Other fault entries are zero.
+* There are four acquisition regimes with two anatomical geometries per regime. Across them G ranges from 0.35 to 0.5, R from 0.6 to 1.3, C from 0.65 to 1.3, fault probability from 0.35 to 0.8 and noise fractions from 0.12 to 0.39. Each uses a subinterval of the stated width and noise ranges. Session parameters, segmentation, regime membership, true maps and interference realizations are withheld. Inputs include only the arrays and fixed operators described above.
+
+## Acceptance
+
+Write X for one true map and Y for the corresponding estimate. The hard bounds for each gathered map are finite components and 0.05 ≤ ‖Y‖F ≤ 4 nA·m. Any invalid map, invalid interface, unchanged starter stage or failed worker gives zero. The task concerns synthetic measurements only.
+
+Let aᵢ = ‖Xᵢ‖₂ and bᵢ = ‖Yᵢ‖₂. Define pᵢ = aᵢ / Σa and qᵢ = bᵢ / Σb. All following errors are lower-is-better and are computed separately per event.
+
+1. **Current** is ‖Y − X‖F / ‖X‖F.
+2. **Direction** is Σᵢ pᵢ √max(0, 2 − 2 Xᵢ·Yᵢ / (aᵢ max(bᵢ,10⁻¹²))). Every aᵢ is positive. Reversed orientation counts as a different direction.
+3. **Transport** is mean projected transport in mm over the seven directions (1,0,0), (0,1,0), (0,0,1), (1,1,1), (1,1,−1), (1,−1,1), (−1,1,1), each divided by its Euclidean norm. For each unit direction d, sort zᵢ = xyzᵢ·d ascending and apply the same permutation to p and q. Sum |Σᵢ₌₀ᵏ(pᵢ−qᵢ)| (zₖ₊₁−zₖ) over k from 0 through N−2. Equal positions have zero gap, so tie order does not affect the result.
+4. **Peak** is |max(b) / max(a) − 1|. Only the maximum value matters, including for ties.
+5. **Field** is ‖L(Y − X)‖₂ / ‖LX‖₂ across retained electrodes, using the true clean field before gain or noise.
+
+Average events equally within a session, then sessions equally within a regime. The pooled result averages all eight session means equally. Apply all five ceilings to each regime mean and to the pooled mean. No averaging of passes or compensation between axes is allowed. All comparisons use unrounded float64 metric values with inclusive upper bounds and no tolerance. Reward is 1.0 for passing all checks and 0.0 otherwise.
+
+| Scope | Current | Direction | Transport (mm) | Peak | Field |
+|---|---:|---:|---:|---:|---:|
+| Reference | 0.3146 | 0.0489 | 2.668 | 0.3318 | 0.07089 |
+| Pickup | 0.3202 | 0.05726 | 2.923 | 0.3162 | 0.08467 |
+| Contact | 0.338 | 0.05616 | 2.77 | 0.3416 | 0.08177 |
+| Sparse | 0.4437 | 0.07726 | 4.375 | 0.3753 | 0.1155 |
+| Pooled | 0.344 | 0.0586 | 3.095 | 0.3315 | 0.0857 |
+
+Reference emphasizes reference noise. Pickup emphasizes cable interference. Contact emphasizes local faults. Sparse combines a reduced montage with higher independent noise. These names describe acquisition stresses and are unavailable to the worker.

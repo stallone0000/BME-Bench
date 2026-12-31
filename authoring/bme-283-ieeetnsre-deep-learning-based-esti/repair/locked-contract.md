@@ -46,10 +46,10 @@ Each trial is scored separately. Let Y be field plate truth, T true foot acquisi
 
 | Error | Trial value | Pooled limit | Every regime |
 |---|---|---:|---:|
-| Clock (ticks) | mean absolute error of times vs T over both feet and all N samples | 0.33 | 0.55 |
-| Bilateral (%BW) | 100 × mean absolute E over N × 2 entries | 1.38 | 1.80 |
-| Total (%BW) | 100 × root mean square of S(E) over N rows | 1.60 | 2.40 |
-| Transfer (percentage points) | 100 × root mean square of P_left/S(P) − Y_left/S(Y) on the transfer set | 4.05 | 5.25 |
-| Loading rate (BW/s) | 100 × mean absolute value of E[i+1,j] − E[i,j] over both feet and i = 0,…,N−2 | 0.52 | 0.60 |
+| Clock (ticks) | mean absolute error of times vs T over both feet and all N samples | 0.16 | 0.32 |
+| Bilateral (%BW) | 100 × mean absolute E over N × 2 entries | 1.34 | 1.72 |
+| Total (%BW) | 100 × root mean square of S(E) over N rows | 1.61 | 2.42 |
+| Transfer (percentage points) | 100 × root mean square of P_left/S(P) − Y_left/S(Y) on the transfer set | 3.85 | 5.05 |
+| Loading rate (BW/s) | 100 × mean absolute value of E[i+1,j] − E[i,j] over both feet and i = 0,…,N−2 | 0.51 | 0.59 |
 
-All samples count, including interpolated and extrapolated rows. No wrapping at endpoints. Each regime averages independent trial values per column. Eleven regimes use 36 walks each and one mixed-exposure regime uses 96, for 492 accuracy walks in total. Pooled values give each of the 12 regime means equal weight regardless of walk count. The every-regime test uses the maximum of those 12 means separately for each error. Ties have no effect. Every pooled value and every regime value must be **at or below** its corresponding limit, in addition to all interface and physical constraints. Reward is 1.0 only for full success and 0.0 otherwise.
+All samples count, including interpolated and extrapolated rows. No wrapping at endpoints. Each regime averages independent trial values per column. Ten regimes use 20 walks each. Two populations with prolonged timing disturbances each use 44, for 288 accuracy walks in total. Pooled values give each of the 12 regime means equal weight regardless of walk count. The every-regime test uses the maximum of those 12 means separately for each error. Ties have no effect. Every pooled value and every regime value must be **at or below** its corresponding limit, in addition to all interface and physical constraints. Reward is 1.0 only for full success and 0.0 otherwise.

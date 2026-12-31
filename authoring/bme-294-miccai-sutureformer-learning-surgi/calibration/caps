@@ -1,0 +1,21 @@
+        # The two ends are diametrically opposed. Their tangential
+        # responses constrain the phase even for a foreshortened drive.
+        for side in (-1,1):
+            tangent = T[:,:,10] / np.maximum(.001,phase[:n,None])
+            tangent[0] = unit(theta[0]+np.pi/2)@axes
+            tangent = tangent/np.maximum(.1,np.linalg.norm(tangent,axis=1,keepdims=True))
+            cap = c+modes[:n]@flex+side*u@axes-tips+64
+            grid = np.linspace(-2,5,29)
+            loc = cap[:,None]+tangent[:,None]*grid[None,:,None]
+            loc[:,:,1] += np.arange(n)[:,None]*128
+            line = cv2.remap(strip,loc.astype('f'),None,cv2.INTER_LINEAR)
+            edge = np.maximum(0,line[:,:-1]-line[:,1:])
+            d = edge.sum(1)
+            obs = (edge@(grid[1:]-.125))/np.maximum(.1,d)-1.72
+            trust = (d>.31)&(line[:,0]>.46)&(line[:,-1]<.44)
+            weight = trust*3.5/(1+(obs/.92)**2)
+            jac = np.einsum('ni,nij->nj',tangent,T)
+            jac[:,2:6] *= side
+            jac[:,10:] *= side
+            H += jac.T@(jac*weight[:,None])
+            rhs += jac.T@(weight*obs)

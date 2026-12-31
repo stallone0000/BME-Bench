@@ -1,6 +1,6 @@
 # Peak-systolic carotid reconstruction
 
-Each call describes a different synthetic, single-lumen arterial segment at the instant of peak systole. The two acquisitions, stationary tissue references and geometry share a scanner frame and a clock. There is no time axis, interpolation between frames, or history across calls. Treat each case independently. The target is the clean, instantaneous fluid velocity on the supplied point cloud. These are research phantoms. All limits below are benchmark tolerances.
+Each call describes a different synthetic, single-lumen arterial segment at the instant of peak systole. The acquisitions, stationary references and geometry are registered to one scanner frame. The target corresponds to a reference heartbeat with known volume flux. The acquisitions combine slabs from different beats. There is no time series or history across calls. Treat each case independently. The target is the clean, instantaneous fluid velocity on the supplied point cloud. These are research phantoms. All limits below are benchmark tolerances.
 
 ## Submission
 
@@ -9,11 +9,11 @@ In both `main.py` and `transforms/fem.py`, edit only the region below the line `
 1. `main.background(data)` returns an (N,3) float64 array of additive scanner offsets at all nodes.
 2. `transforms.fem.reconstruct(data, corrected)` returns an (N,3) float64 array of physical velocities in scanner coordinates, m/s, including the wall, in input order. The supplied `corrected` is exactly `data.measure - background(data)[:,None,:]`. NaNs persist and nothing is wrapped again. Both functions see the same unmodified data.
 
-All returned arrays must be finite NumPy arrays. The fixed pipeline appends the three diagnostics below. Their values must agree with independent evaluation on the returned velocity to absolute tolerance 1e-8 plus 1e-9 times the absolute independent value per component. Treat inputs as read-only. Do not patch the pipeline, access tests, use external files or processes, write to stdout, or depend on case order. The runner imports the modules in one fresh, unprivileged Python 3 process with /workspace on the import path, bytecode disabled and one BLAS thread. Use the installed packages offline on CPU. Make results deterministic. Budget for all 384 calls together including scoring is 580 seconds inside a 600 second verifier. Keep total memory under 3 GiB. A crash, timeout or interface failure earns zero. Run `python3 -B smoke.py` from /workspace for a small interface check.
+All returned arrays must be finite NumPy arrays. The fixed pipeline returns the tuple (velocity, C, M, T) with the three diagnostics defined below. Their values must agree with independent evaluation on the returned velocity to absolute tolerance 1e-8 plus 1e-9 times the absolute independent value per component. Treat inputs as read-only. Do not patch the pipeline, access tests, use external files or processes, write to stdout, or depend on case order. Return the same velocity from the two stages called directly and from estimate, including on repeated calls in different orders. Maximum absolute component difference must be ≤ 1e-12. The corrected array may be read-only. The runner imports the modules in one fresh, unprivileged Python 3 process with /workspace on the import path, bytecode disabled and one BLAS thread. Use the installed packages offline on CPU. Make results deterministic. Budget for 576 scored cases, three additional direct stage checks, four repeat calls and scoring together is 580 seconds inside a 600 second verifier. Peak process RSS must be ≤ 3 GiB. A crash, timeout or interface failure earns zero. Run `python3 -B smoke.py` from /workspace for a small interface check.
 
 ## Coordinates and inputs
 
-`data` is a SimpleNamespace. Arrays are float64 except Boolean masks and zero-based int64 indices. Vectors in arrays are rows. A length is in metres, area in square metres, speed in m/s and volume flux in cubic metres per second. Hidden cases have K = 25 parallel cross sections of 84 points each, N = 2100. The smoke fixture is smaller. Node order has no spatial significance.
+`data` is a SimpleNamespace. Arrays are float64 except Boolean masks and zero-based int64 indices. Vectors in arrays are rows. A length is in metres, area in square metres, speed in m/s and volume flux in cubic metres per second. Hidden cases have K = 25 parallel cross sections of 60 interior and 24 wall points each, N = 2100. The smoke fixture is smaller. Node order has no spatial significance.
 
 | Attribute | Shape | Meaning |
 |---|---|---|
@@ -29,19 +29,33 @@ All returned arrays must be finite NumPy arrays. The fixed pipeline appends the 
 | wall | N | True on lateral wall including both end rims. These nodes have priority over inlet and outlet membership |
 | normal | N,3 | Outward unit scanner normal on the lateral wall, zero elsewhere |
 | edge_index | 2,13N | Directed edges (evaluation node, neighbor), grouped by increasing evaluation index. Each node has 13 distinct other nodes as neighbors |
-| measure | N,2,3 | Two scanner velocity observations per point. Missing vectors are all NaN. Neither channel measures the wall |
-| gain | N | Known positive dimensionless attenuation of the fluid signal in both acquisitions |
-| sigma | N | Nominal low-range component noise standard deviation |
-| venc | scalar | Positive half-period of low-range velocity encoding |
+| measure | N,2,3 | Principal phase expressed in velocity units per encoding and scanner component |
+| magnitude | N,2,3 | Dimensionless modulus of the same complex sample |
+| gain | N | Nominal moving signal fraction, dimensionless, before slab bias |
+| sigma | N | Dimensionless noise standard deviation per real or imaginary part |
+| venc, high | scalars | Positive velocity half-periods V₀, V₁ in m/s for channels 0 and 1 respectively |
+| slab | N | Zero-based acquisition slab index, section // 5 |
 | static_pos, static | M,3 each | Paired scanner positions and unwrapped apparent velocities in stationary tissue outside the vessel |
 
-A point at fixed local disk coordinate a has local transverse position c(z) + radius(z) a where c is the moving center. Its axial position differs from z only by a common origin shift. The target is smooth, approximately incompressible steady flow with a stationary wall. Profiles can be blunt, asymmetric and vary along the vessel. Secondary motion includes circulation and redistribution. No inlet profile or outlet pressure is prescribed. Beyond the end planes there are no samples, ghost nodes, padding or periodic extension. All boundary nodes participate in the graph. Supplied edges settle all distance ties and are authoritative. No neighborhood rebuilding, symmetrization or edge reversal is applied in scoring.
+A point at fixed local disk coordinate a has local transverse position c(z) + radius(z) a where c is the moving center. Its axial position differs from z only by a common origin shift. The reference is modeled as smooth, approximately incompressible steady flow with a stationary wall. Profiles can be blunt, asymmetric and vary along the vessel. Secondary motion includes circulation and redistribution. No inlet profile or outlet pressure is prescribed. Beyond the end planes there are no samples, ghost nodes, padding or periodic extension. All boundary nodes participate in the graph. Supplied edges settle all distance ties and are authoritative. No neighborhood rebuilding, symmetrization or edge reversal is applied in scoring.
 
 ## Acquisition
 
-For clean velocity u at p, the pre-encoding vector is gain times u plus a shared scanner background at p plus noise. Background is a smooth spatial drift of at most second order in Cartesian position, different for each case and scanner component. The static vectors sample that same background with noise and unit gain. Component noise is centered Gaussian for inliers. Its standard deviation is sigma in channel 0 and 2.1 sigma in channel 1. Static inlier noise is spatially uniform and smaller than typical channel 0 noise. Gross errors can affect entire vectors in any source. Coverage is incomplete, including spatially contiguous gaps. No correspondence exists between static and lumen sample indices.
+The background B(p) is an unwrapped additive scanner velocity offset shared by both channels. Each component is an unknown polynomial of degree at most two in Cartesian position. Stationary tissue measures B directly, with independent centered Gaussian component noise of uniform standard deviation 0.004 to 0.014 m/s within a case. Up to 21% of static vectors may have gross additive errors. Static points have no index correspondence with lumen points.
 
-Channel 0 wraps each component **after** additive errors into [-venc, venc) modulo 2 venc. The positive endpoint maps to the negative endpoint. Channel 1 is sparse and unwrapped. Background and reconstructed velocity outputs are unwrapped. The same direction and sign conventions apply to all scanner vectors. Missing values impose no direct measurement constraint.
+Both acquisitions are phase encoded. For node i, channel a and scanner component c let V = (venc, high)[a], h = slab[i], v = clean reference velocity. A dimensionless unknown beat factor t[h,a] in [0.75,1.25] scales fluid velocity. Each slab and channel also has an unknown additive bias b[h,a] in [−0.18,0.18] in the moving signal fraction. Both are constant across a slab and all three components. They may jump independently between slabs and between channels. Neither affects the static observations or the reference flux. No calibration labels are supplied.
+
+The normalized voxel signal is a coherent sum of stationary and moving contributions. With imaginary unit j, the observation model is
+
+    f = clip(gain[i] + b[h,a], 0.18, 0.98)
+    S = exp(j π B_c(pos[i])/V) * (1 − f + f exp(j π t[h,a] v[i,c]/V))
+    Z = S exp(j φ[i,a,c]) + ε_real + j ε_imag
+    measure[i,a,c]   = V Arg(Z)/π
+    magnitude[i,a,c] = |Z|
+
+Arg uses the principal branch [−π,π). Component noises ε_real and ε_imag are independent centered Gaussians with standard deviation sigma[i]. Inliers have φ = 0. Up to 15% of interior vectors per channel before masking can have arbitrary component phase errors. A corrupted vector can retain plausible magnitude. Each observed vector has all three components in both arrays. A missing vector has all three entries NaN in both arrays. Neither channel observes wall nodes. There are random missing vectors and contiguous gaps, including points with neither observation. Each scored case has at least one such interior point.
+
+For scored cases venc lies in [0.30,0.46], high in [0.85,1.10], gain in [0.30,0.95] and sigma in [0.10,0.21]. The higher-range channel is sparser on average. Measurements wrap in scanner axes. The provided corrected array subtracts your estimate of B in velocity units without changing the stored magnitudes. It need not lie in the principal interval. The target and background are unwrapped. The smoke fixture exercises only shapes and finite outputs and need not follow the scored ranges.
 
 ## Physical checks and errors
 
@@ -61,28 +75,23 @@ Use Euclidean norms for vectors and Frobenius norms for whole arrays. For field 
 
 Here n is the supplied unit normal, density is in kg/m³ and dynamic viscosity in Pa·s. The fixed diagnostics are C (N,), M (N,3), and T (number of wall nodes,3) in increasing node index. M excludes pressure and transient terms. T is a discrete tangential traction proxy. The graph is irregular, so even a clean field can have a nonzero discrete continuity residual. The target for each diagnostic is its value on the clean field.
 
-Let v denote hidden clean velocity, e = u − v, w = e @ axes, R_i = radius[section[i]], U_i = Q/(π R_i²). For any diagnostic D use ΔD = D(u) − D(v). The following five dimensionless errors are calculated **per case**. Means are unweighted over all N nodes including end planes and wall except where marked. No clipping or rounding is applied.
+Let v denote hidden clean velocity, e = u − v, w = e @ axes, R_i = radius[section[i]], U_i = Q/(π R_i²). For any diagnostic D use ΔD = D(u) − D(v). The following six dimensionless errors are calculated **per case**. Means are unweighted over all N nodes including end planes and wall except where marked. No clipping or rounding is applied.
 
     Field       = norm(e) / norm(v)
     Secondary   = sqrt(mean_i norm(w[i,:2] − slope[i] * w[i,2])² / U_i²)
     Wall        = mean_wall_i (norm(ΔT_i) R_i / (0.004 U_i))
     Continuity  = mean_i (abs(ΔC_i) R_i / U_i)
     Momentum    = mean_i (norm(ΔM_i) R_i / (1060 U_i²))
+    Blind       = sqrt(mean_{i in G} norm(e_i)² / U_i²)
 
-For Secondary the division by U_i² is inside the mean. Each hidden regime uses its own arithmetic mean over 32 independent instances. The pooled value is the arithmetic mean over all 384 cases. Regime IDs label evaluation groups only. Every error must be at or below its column limit in **every** row, along with all physical and interface checks, for reward 1.0. Otherwise reward is 0.0.
+G contains exactly the non-wall nodes missing both channels. For Secondary and Blind the division by U_i² is inside the mean. Each hidden regime uses its own arithmetic mean over 96 independent instances. The pooled value is the arithmetic mean over all 576 cases. Regime IDs label evaluation groups only. Every error must be at or below its column limit in **every** row, along with all physical and interface checks, for reward 1.0. Otherwise reward is 0.0.
 
-| Group | Field | Secondary | Wall | Continuity | Momentum |
-|---|---:|---:|---:|---:|---:|
-| R01 | 0.034094 | 0.027733 | 0.043748 | 0.008812 | 0.016592 |
-| R02 | 0.032390 | 0.028429 | 0.045002 | 0.008996 | 0.015230 |
-| R03 | 0.036339 | 0.030082 | 0.048188 | 0.009837 | 0.018384 |
-| R04 | 0.037412 | 0.031256 | 0.048656 | 0.009891 | 0.018045 |
-| R05 | 0.034297 | 0.027614 | 0.044459 | 0.009203 | 0.016738 |
-| R06 | 0.051263 | 0.041234 | 0.067468 | 0.012249 | 0.021963 |
-| R07 | 0.036243 | 0.029785 | 0.047887 | 0.009564 | 0.016796 |
-| R08 | 0.037112 | 0.030087 | 0.047800 | 0.009603 | 0.017698 |
-| R09 | 0.039262 | 0.031406 | 0.050315 | 0.009932 | 0.018362 |
-| R10 | 0.038159 | 0.031501 | 0.051353 | 0.009997 | 0.017977 |
-| R11 | 0.037180 | 0.031179 | 0.049960 | 0.009724 | 0.017200 |
-| R12 | 0.040879 | 0.034201 | 0.056148 | 0.011035 | 0.019076 |
-| Pooled | 0.036966 | 0.030452 | 0.048866 | 0.009663 | 0.017405 |
+| Group | Field | Secondary | Wall | Continuity | Momentum | Blind |
+|---|---:|---:|---:|---:|---:|---:|
+| R01 | 0.016041 | 0.011221 | 0.017703 | 0.004408 | 0.005937 | 0.022106 |
+| R02 | 0.017339 | 0.011831 | 0.020265 | 0.004561 | 0.006126 | 0.022988 |
+| R03 | 0.014228 | 0.010447 | 0.015355 | 0.004998 | 0.006010 | 0.020738 |
+| R04 | 0.017778 | 0.012845 | 0.019796 | 0.004715 | 0.007010 | 0.024699 |
+| R05 | 0.017454 | 0.011863 | 0.019919 | 0.004563 | 0.006169 | 0.023535 |
+| R06 | 0.019491 | 0.013775 | 0.022863 | 0.005176 | 0.007398 | 0.025911 |
+| Pooled | 0.017055 | 0.011997 | 0.019317 | 0.004737 | 0.006442 | 0.023330 |

@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/workspace/stream.py", line 42, in <module>
+    items = [tuple(packet[str(j+i)] for i in range(4)) for j in range(0,len(packet.files),4)]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/stream.py", line 42, in <genexpr>
+    items = [tuple(packet[str(j+i)] for i in range(4)) for j in range(0,len(packet.files),4)]
+                   ~~~~~~^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/numpy/lib/_npyio_impl.py", line 243, in __getitem__
+    raise KeyError(f"{key} is not a file in the archive") from None
+KeyError: '0 is not a file in the archive'
+Traceback (most recent call last):
+  File "/tests/verify.py", line 102, in <module>
+    ok = main()
+         ^^^^^^
+  File "/tests/verify.py", line 96, in main
+    return evaluate(proc,int(sys.argv[1]) if len(sys.argv)>1 else 30741)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tests/verify.py", line 71, in evaluate
+    arrays = [np.frombuffer(proc.stdout.read(4*8*h*c),dtype='f').reshape(8,h,c)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: cannot reshape array of size 0 into shape (8,18,2)
+0.0
+695545856

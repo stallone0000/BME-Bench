@@ -316,43 +316,41 @@ class pipenet:
         return rmat, visits/Nspins
 
     # BEGIN EXTENSION
-
     @staticmethod
     def encode(walk, gradients, dt):
         gamma = 267.522187e6
-        g_flat = np.asarray(gradients, dtype=np.float64).reshape(gradients.shape[0], -1)
-        w_flat = np.asarray(walk, dtype=np.float64).reshape(-1, walk.shape[2])
-        phase = -gamma * float(dt) * (g_flat @ w_flat)
-        return np.abs(np.exp(1j * phase).mean(axis=1))
+        phase = -gamma * float(dt) * np.einsum("acl,cls->as", gradients, walk, optimize=True)
+        sig = np.mean(np.exp(1j * phase), axis=1)
+        return np.abs(sig).astype(np.float64)
 
     @staticmethod
     def reconstruct(y, b, x, sigma, spectra, properties):
         V, T, M = y.shape
-        N, K, _ = spectra.shape
-        idx_hi = b > 100.0
-        idx_lo = (b > 0.0) & (b <= 100.0)
-        y_med = np.nanmedian(y, axis=1)
-        f_est = np.full(V, 0.20, dtype=np.float64)
-        d_est = np.full(V, 1.00, dtype=np.float64)
-        b_hi = b[idx_hi]
-        for v in range(V):
-            yv = y_med[v, idx_hi]
-            ok = np.isfinite(yv) & (yv > 0.02)
-            if ok.sum() >= 2:
-                X = np.column_stack([np.ones(ok.sum()), -b_hi[ok] / 1000.0])
-                coef, *_ = np.linalg.lstsq(X, np.log(yv[ok]), rcond=None)
-                d_est[v] = np.clip(coef[1], 0.2, 3.0)
-                f_est[v] = np.clip(1.0 - np.exp(coef[0]), 0.0, 0.5)
-        # Static flow across all phases: pick single (n, k) minimizing median low-b residual
-        S_obs = spectra[:, :, :60]
-        E_lo = np.exp(-np.outer(d_est, b[idx_lo]) / 1000.0)
-        y_lo = np.nan_to_num(y_med[:, idx_lo], nan=0.0)
-        ok_lo = np.isfinite(y_med[:, idx_lo])
-        w_est = np.zeros((V, T, N, K), dtype=np.float64)
-        for v in range(V):
-            pred_s = (1.0 - f_est[v]) * E_lo[v][None, None, :] + f_est[v] * S_obs
-            err = np.where(ok_lo[v][None, None, :], (y_lo[v][None, None, :] - pred_s) ** 2, 0.0).sum(axis=2)
-            n_best, k_best = divmod(int(np.argmin(err)), K)
-            w_est[v, :, n_best, k_best] = 1.0
+        N, K, _A = spectra.shape
+        is_hi = b > 100.0
+        is_vasc = (b > 0.0) & (b <= 100.0)
+        b_hi = b[is_hi]
+        b_vasc = b[is_vasc]
+        S_obs = spectra[:, :, :int(is_vasc.sum())]
         gain = np.ones((V, T, M), dtype=np.float64)
-        return f_est, d_est, w_est, gain
+        med_hi = np.nanmedian(y[:, :, is_hi], axis=1)
+        d_grid = np.linspace(0.2, 3.0, 141)
+        E_grid = np.exp(-d_grid[:, None] * b_hi[None, :] / 1000.0)
+        fin = np.isfinite(med_hi); mz = np.where(fin, med_hi, 0.0)
+        omf = np.clip(np.einsum("vm,gm->vg", mz, E_grid) / np.maximum(np.einsum("vm,gm->vg", fin.astype(float), E_grid * E_grid), 1e-12), 0.5, 1.0)
+        bg = np.argmin(np.sum(np.where(fin[:, None, :], (mz[:, None, :] - omf[:, :, None] * E_grid[None, :, :]) ** 2, 0.0), axis=2), axis=1)
+        d = d_grid[bg]
+        f = np.clip(1.0 - omf[np.arange(V), bg], 0.0, 0.5)
+        # Static average vascular spectrum across phases
+        med_v = np.nanmedian(y[:, :, is_vasc], axis=1)
+        E_v = np.exp(-d[:, None] * b_vasc[None, :] / 1000.0)
+        B_hat = (med_v - (1.0 - f[:, None]) * E_v) / np.maximum(f[:, None], 0.02)
+        fin_v = np.isfinite(B_hat)
+        B_z = np.where(fin_v, B_hat, 0.0)
+        diff = np.where(fin_v[:, None, None, :], B_z[:, None, None, :] - S_obs[None, :, :, :], 0.0)
+        sse = np.sum(diff * diff, axis=3)  # (V, N, K)
+        flat = np.argmin(sse.reshape(V, N * K), axis=1)
+        n_b, k_b = np.divmod(flat, K)
+        w = np.zeros((V, T, N, K), dtype=np.float64)
+        w[np.arange(V)[:, None], np.arange(T)[None, :], n_b[:, None], k_b[:, None]] = 1.0
+        return f, d, w, gain
